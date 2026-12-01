@@ -1,0 +1,29 @@
+{
+  "x": 420,
+  "y": 207,
+  "w": 304,
+  "h": 32,
+  "canvas": {
+    "width": 1600,
+    "height": 1000
+  },
+  "panel": {
+    "x": 404,
+    "y": 191,
+    "w": 336,
+    "h": 64
+  },
+  "png_box": {
+    "x": 380,
+    "y": 172,
+    "w": 384,
+    "h": 102,
+    "png_scale": 2
+  },
+  "emblem": {
+    "cx": 800,
+    "cy": 219,
+    "r_outer": 36
+  },
+  "note": "x,y,w,h = inner text area (inside the sky-blue tube). neon_board.png and neon_glow.png both go in png_box; add neon_glow.png at night (or with low opacity at dawn/sunset)."
+}

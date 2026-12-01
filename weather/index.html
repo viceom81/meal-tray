@@ -7,46 +7,50 @@
 <meta name="description" content="서울정문학교 교실 전자칠판용 오늘의 날씨·미세먼지 상황판">
 <link rel="icon" href="img/kma/kma_01_clear.png">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261201-4'; /* 그림·코드를 바꾸면 이 값을 바꿔요(브라우저 캐시 새로고침) */</script>
-<link rel="stylesheet" href="css/style.css?v=20261201-4">
+<script>window.APP_V = '20261201-6'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<link rel="stylesheet" href="css/style.css?v=20261201-6">
 </head>
 <body>
-<div id="stage" aria-live="off">
-  <!-- 1) 배경판(날씨별) → 2) 계절 층(나무·화분) → 마스코트 → 3) 캔버스 움직임 → 4) 화면 요소 -->
+<div id="stage">
+  <!-- 1) 배경판(날씨·시간대별) → 2) 밤 불빛·별 → 3) 계절 층(나무·화분) → 4) 장면 물건(해·달, 네온 간판, 미세먼지 신호등, 마스코트) → 5) 캔버스 움직임 → 6) 화면 요소 -->
   <div class="layer art" id="bgLayer" aria-hidden="true"></div>
-  <div class="layer art" id="seasonLayer" aria-hidden="true"></div>
+  <div class="layer" id="todLayer" aria-hidden="true">
+    <div class="tod tod-dawn"></div><div class="tod tod-sunset"></div><div class="tod tod-night"></div>
+    <img id="nightLights" class="tod-lights" alt="" hidden>
+    <img id="starsImg" class="tod-stars" alt="" hidden>
+  </div>
 
-  <button type="button" id="mascot" class="mascot" aria-label="마스코트 — 누르면 아래 메뉴가 열려요" aria-expanded="false" aria-controls="bar">
-    <img class="m-body" src="img/mascot/mascot_idle.png?v=20261201-4" alt="">
-    <img class="m-acc" alt="" hidden>
-  </button>
+  <div class="layer art" id="seasonLayer" aria-hidden="true"></div>
+  <div class="layer" id="sceneLayer">
+    <button type="button" id="skyObj" class="sky-obj" aria-haspopup="dialog">
+      <span id="skyArt" class="sky-art" aria-hidden="true"></span>
+      <span class="sky-hint" aria-hidden="true">눌러 보세요</span>
+    </button>
+
+    <button type="button" id="neon" class="neon">
+      <span id="neonBoard" class="neon-board" aria-hidden="true"></span>
+      <span id="neonText" class="neon-text"></span>
+    </button>
+
+    <button type="button" id="dustSig" class="dust-sig" aria-haspopup="dialog">
+      <span id="dustSigArt" class="ds-art" aria-hidden="true"></span>
+    </button>
+
+    <button type="button" id="mascot" class="mascot" aria-label="정이와 무니 — 누르면 아래 메뉴가 열려요" aria-expanded="false" aria-controls="bar">
+      <img class="m-body" src="img/mascot/mascot_idle.png?v=20261201-6" alt="">
+      <img class="m-acc" alt="" hidden>
+    </button>
+  </div>
 
   <canvas id="fx" aria-hidden="true"></canvas>
 
   <div id="ui">
-    <div class="date-panel">
-      <span id="dateText" class="date-text">12월 1일 화요일</span>
-      <span id="timeText" class="time-text">오전 8:40</span>
-      <span id="seasonPill" class="season-pill" aria-label="계절"></span>
-    </div>
-    <div class="status-row"><span id="sampleTag" class="sample-tag" hidden>예시 날씨(연습용)</span><span id="updTag" class="upd-tag" hidden></span></div>
-
-    <button type="button" id="nowBadge" class="now-badge" aria-haspopup="dialog">
-      <span class="kma-tile big"><img id="nowIcon" class="kma-ico" alt=""></span>
-      <span class="nb-words"><span id="nowTitle" class="nb-title">지금 날씨</span><span id="nowWord" class="nb-word">맑음</span></span>
-      <span id="nowTemp" class="nb-temp">3°</span>
-      <span class="tap-hint" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.8-2.4L3.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg>눌러 보세요</span>
-    </button>
+    <span id="sampleTag" class="sample-tag" hidden>예시 날씨(연습용)</span>
 
     <button type="button" id="spk" class="spk off" aria-pressed="false">
       <svg class="ic-on" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       <svg class="ic-off" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
       <span id="spkText">소리 켜기</span>
-    </button>
-
-    <button type="button" id="dustBadge" class="dust-badge" aria-haspopup="dialog">
-      <img id="dustFace" src="img/icons/dust_1_good.png" alt="">
-      <span class="db-words"><span class="db-title">미세먼지</span><span id="dustWord" class="db-word">좋음</span></span>
     </button>
 
     <button type="button" id="led" class="led" aria-haspopup="dialog">
@@ -56,17 +60,17 @@
       <span class="led-hint" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8F1FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.8-2.4L3.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg>달력</span>
     </button>
 
-    <nav id="hours" class="hours" aria-label="시간별 날씨">
+    <!-- 시간별 날씨 띠: 하단 바의 '날씨' 버튼으로 열어요 -->
+    <nav id="hours" class="hours" aria-label="시간별 날씨" aria-hidden="true">
       <div class="segs">
         <button type="button" class="seg on" data-day="today" aria-pressed="true">오늘</button>
         <button type="button" class="seg" data-day="tomorrow" aria-pressed="false">내일</button>
       </div>
       <div id="chips" class="chips"></div>
     </nav>
+    <p id="credLine" class="kma-credit" aria-hidden="true"><span id="dataCredit"></span>날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>), <a href="https://www.weather.go.kr/kma/guide/copyright.jsp" target="_blank" rel="noopener">공공누리 제4유형(출처표시·상업적이용금지·변경금지)</a> · <button type="button" id="credBtn" class="kma-cbtn">소리·그림 출처</button></p>
 
-    <p class="kma-credit"><span id="dataCredit"></span>날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>), <a href="https://www.weather.go.kr/kma/guide/copyright.jsp" target="_blank" rel="noopener">공공누리 제4유형(출처표시·상업적이용금지·변경금지)</a> · <button type="button" id="credBtn" class="kma-cbtn">소리·그림 출처</button></p>
-
-    <!-- 숨은 하단 바: 마스코트를 누르면 올라와요 -->
+    <!-- 숨은 하단 바: 정이·무니를 누르면 올라와요 -->
     <div id="bar" class="bar" role="toolbar" aria-label="메뉴" aria-hidden="true">
       <button type="button" id="barHandle" class="bar-handle" aria-label="메뉴 닫기"><span></span></button>
       <div id="barBtns" class="bar-btns"></div>
@@ -80,11 +84,12 @@
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261201-4"></script>
-<script src="js/weather-sound.js?v=20261201-4" charset="utf-8"></script>
-<script src="js/weather-data.js?v=20261201-4"></script>
-<script type="module" src="js/api/weather-data-bridge.js?v=20261201-4"></script>
-<script src="js/scene.js?v=20261201-4"></script>
-<script src="js/app.js?v=20261201-4"></script>
+<script src="js/config.js?v=20261201-6"></script>
+<script src="js/weather-sound.js?v=20261201-6" charset="utf-8"></script>
+<script src="js/weather-data.js?v=20261201-6"></script>
+<script type="module" src="js/api/weather-data-bridge.js?v=20261201-6"></script>
+<script src="js/news.js?v=20261201-6"></script>
+<script src="js/scene.js?v=20261201-6"></script>
+<script src="js/app.js?v=20261201-6"></script>
 </body>
 </html>

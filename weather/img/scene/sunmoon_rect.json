@@ -1,0 +1,29 @@
+{
+  "x": 1348,
+  "y": 32,
+  "w": 144,
+  "h": 144,
+  "png_scale": 2,
+  "center": {
+    "x": 1420,
+    "y": 104
+  },
+  "sun_disc_radius": 40,
+  "moon_disc_radius": 36,
+  "canvas": {
+    "width": 1600,
+    "height": 1000
+  },
+  "files": {
+    "sun_day": "sun_day.png",
+    "sun_low": "sun_low.png (dawn/sunset, orange)",
+    "moon": [
+      "moon_crescent.png",
+      "moon_half.png",
+      "moon_gibbous.png",
+      "moon_full.png"
+    ],
+    "stars": "stars.png (full 1600x1000 canvas, png_scale 1; twinkle sparkles - plates *_night for clear/mostly_cloudy already have faint baked stars)"
+  },
+  "note": "All sun/moon PNGs share this box; draw at x,y,w,h. Moon is lit on the right (waxing); mirror with scaleX(-1) for waning."
+}

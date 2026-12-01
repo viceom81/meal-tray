@@ -1,0 +1,107 @@
+/*
+ * news.js — '정문 소식' 전광판: 나이스(NEIS) 학사일정(SchoolSchedule) → 학생용 짧은 문장
+ * ------------------------------------------------------------
+ * - 인증키 없이(샘플 모드) 부르면 한 번에 5줄까지만 와요. 그래서 기간을 반으로 나눠 가며
+ *   5줄 이하가 될 때까지 다시 불러요(급식판과 같은 open.neis.go.kr 직접 호출, 브라우저 CORS 허용).
+ * - 나중에 키를 쓰려면: GitHub Actions 가 Secrets 의 키로 data/schedule.json 을 만들고,
+ *   config.js 의 news.scheduleJsonUrl 에 그 경로를 적어요(저장소에 키를 적지 않음).
+ * - 결과는 localStorage 에 6시간 보관해요.
+ * News.load(today) → Promise<{ live:boolean, items:[문장...], events:[{ymd,name,kind}] }>
+ */
+(function (global) {
+  'use strict';
+  var CFG = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.news) || {};
+  var API = 'https://open.neis.go.kr/hub/SchoolSchedule';
+  var ATPT = CFG.atpt || 'B10', SCHUL = CFG.school || '7010457', COURSE = CFG.course || '초등학교';
+  var DAYS = CFG.days || 30, MAX = CFG.maxItems || 4, TTL = (CFG.cacheHours || 6) * 3600000;
+  var LS = 'jm-weather.news.v1';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function parse(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function dayDiff(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+
+  // 받침에 따라 이/가, 이에요/예요
+  function batchim(w) { var c = String(w).trim().slice(-1).charCodeAt(0); if (c < 0xAC00 || c > 0xD7A3) return /[136780lmnr]$/i.test(w); return (c - 0xAC00) % 28 !== 0; }
+  function iga(w) { return w + (batchim(w) ? '이' : '가'); }
+  function ieyo(w) { return w + (batchim(w) ? '이에요' : '예요'); }
+
+  function call(from, to, key) {
+    var u = API + '?Type=json&pIndex=1&pSize=' + (key ? 100 : 5) + '&ATPT_OFCDC_SC_CODE=' + ATPT + '&SD_SCHUL_CODE=' + SCHUL +
+      (COURSE ? '&SCHUL_CRSE_SC_NM=' + encodeURIComponent(COURSE) : '') + '&AA_FROM_YMD=' + from + '&AA_TO_YMD=' + to + (key ? '&KEY=' + encodeURIComponent(key) : '');
+    return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('NEIS ' + r.status); return r.json(); }).then(function (j) {
+      var s = j.SchoolSchedule;
+      if (!s) { var code = j.RESULT && j.RESULT.CODE; if (code === 'INFO-200') return { total: 0, rows: [] }; throw new Error('NEIS ' + (code || 'bad')); }
+      return { total: +s[0].head[0].list_total_count || 0, rows: (s[1] && s[1].row) || [] };
+    });
+  }
+  // 샘플 모드: 5줄보다 많으면 기간을 반으로 나눠 다시 부름
+  function fetchRange(from, to, key, depth) {
+    return call(from, to, key).then(function (r) {
+      if (r.rows.length >= r.total || from === to || depth > 8) return r.rows;
+      var span = dayDiff(from, to), mid = ymd(addDays(parse(from), Math.floor(span / 2)));
+      var next = ymd(addDays(parse(mid), 1));
+      return fetchRange(from, mid, key, depth + 1).then(function (a) { return fetchRange(next, to, key, depth + 1).then(function (b) { return a.concat(b); }); });
+    });
+  }
+
+  // 날마다 있는 토요휴업일 같은 것은 빼고, 공휴일·방학·체험학습·행사·재량휴업은 남겨요
+  function keep(row) {
+    var n = String(row.EVENT_NM || '').trim();
+    if (!n) return false;
+    if (/토요휴업일/.test(n)) return false;
+    if (/^(일요일|토요일)$/.test(n)) return false;
+    return true;
+  }
+  function normalize(rows) {
+    var seen = {}, out = [];
+    rows.filter(keep).sort(function (a, b) { return a.AA_YMD < b.AA_YMD ? -1 : 1; }).forEach(function (r) {
+      var name = String(r.EVENT_NM).trim();
+      if (seen[name]) return; // 방학처럼 여러 날 이어지는 것은 첫날만
+      seen[name] = true;
+      out.push({ ymd: r.AA_YMD, name: name, kind: r.SBTR_DD_SC_NM || '' });
+    });
+    return out;
+  }
+
+  function lines(events, today) {
+    var t = ymd(today), out = ['오늘은 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일 ' + WD[today.getDay()] + '요일이에요'];
+    events.forEach(function (e) {
+      if (out.length >= MAX + 1) return;
+      var d = dayDiff(t, e.ymd), off = /휴업|공휴/.test(e.kind) || /방학|휴일|절$|날$/.test(e.name);
+      if (d < 0) return;
+      if (d === 0) out.push('오늘은 ' + ieyo(e.name));
+      else if (d === 1) out.push(off ? '내일은 ' + ieyo(e.name) : '내일은 ' + iga(e.name) + ' 있어요');
+      else out.push(d + '일 뒤 ' + ieyo(e.name));
+    });
+    return out;
+  }
+
+  function readCache(t) {
+    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.from === t && Date.now() - c.at < TTL) return c; } catch (e) {}
+    return null;
+  }
+
+  function load(today) {
+    today = today || new Date();
+    var from = ymd(today), to = ymd(addDays(today, DAYS)), key = CFG.key || '';
+    var cached = readCache(from);
+    if (cached) return Promise.resolve({ live: true, cached: true, events: cached.events, items: lines(cached.events, today) });
+    var src = CFG.scheduleJsonUrl
+      ? fetch(CFG.scheduleJsonUrl, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.rows || j; })
+      : fetchRange(from, to, key, 0);
+    return src.then(function (rows) {
+      var ev = normalize(rows.filter(function (r) { return r.AA_YMD >= from && r.AA_YMD <= to; }));
+      try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, events: ev })); } catch (e) {}
+      return { live: true, events: ev, items: lines(ev, today) };
+    }).catch(function (e) {
+      console.warn('[정문 소식] 학사일정을 못 받아 예시 문구를 보여요:', e && e.message);
+      try { var old = JSON.parse(localStorage.getItem(LS) || 'null'); if (old && old.events) return { live: true, stale: true, events: old.events, items: lines(old.events, today) }; } catch (x) {}
+      return { live: false, events: [], items: null };
+    });
+  }
+
+  global.News = { load: load, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo };
+})(window);

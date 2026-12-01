@@ -18,6 +18,18 @@
   },
   "buttons": [
     {
+      "id": "btn_weather",
+      "label": "날씨",
+      "speak": "시간별 날씨",
+      "icon": "btn_weather.svg",
+      "color": "#7CC8F2",
+      "action": {
+        "type": "strip"
+      },
+      "status": "live",
+      "teacher_note": "바 위에 시간별 날씨 띠(지금·9~15시, 오늘/내일)와 출처 한 줄을 열고 닫아요"
+    },
+    {
       "id": "btn_outfit",
       "label": "옷차림",
       "speak": "옷차림",
@@ -124,6 +136,18 @@
       "data_source": "앱의 오늘 날씨·미세먼지·옷차림 → A4 인쇄용(window.print) 학습지",
       "status": "live",
       "teacher_note": "교사용 기능에 가까움. 학생 바에서 빼고 교사 메뉴로 옮길지 결정 필요"
+    },
+    {
+      "id": "btn_credits",
+      "label": "출처",
+      "speak": "출처",
+      "icon": "btn_credits.svg",
+      "color": "#BFC8D6",
+      "action": {
+        "type": "credits"
+      },
+      "status": "live",
+      "teacher_note": "날씨 아이콘(기상청 공공누리 제4유형)·자료·소리·그림 출처 창"
     }
   ],
   "coming_soon_popup": {
@@ -134,5 +158,5 @@
     "auto_close_sec": 4,
     "image": "마스코트 손 흔들기(있으면) 또는 해당 버튼 아이콘 크게"
   },
-  "_note": "2026-12-01 선생님 결정: 하단 바는 7개(옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지)만. '더보기'와 그 페이지는 뺐어요."
+  "_note": "2026-12-01 선생님 결정: 하단 바는 날씨·옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지·출처 9개. 시간별 날씨 띠와 출처 줄은 평소에 숨기고 '날씨' 버튼으로 열어요."
 }

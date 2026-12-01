@@ -24,7 +24,17 @@
   var DUST_FACE = { 0: 'img/icons/dust_2_normal.png', 1: 'img/icons/dust_1_good.png', 2: 'img/icons/dust_2_normal.png', 3: 'img/icons/dust_3_bad.png', 4: 'img/icons/dust_4_very_bad.png' };
   var DUST_BG = { 0: '#F1F1F1', 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
-  var S = { board: null, day: 'today', sel: 0, season: 'winter', soundOn: false, mascot: null, people: null, bar: null, barOpen: false, barOpenedAt: 0, barTimer: 0, modal: null, lock: 0 };
+  var NEON_SEASON = { // 네온 간판용 선 그림(그림 문자 대신)
+    winter: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2"/></svg>',
+    spring: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8"><circle cx="12" cy="6.5" r="3.4"/><circle cx="17.2" cy="10.3" r="3.4"/><circle cx="15.2" cy="16.4" r="3.4"/><circle cx="8.8" cy="16.4" r="3.4"/><circle cx="6.8" cy="10.3" r="3.4"/><circle cx="12" cy="12" r="1.8"/></svg>',
+    summer: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',
+    autumn: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l1.8 4.2 3.6-1.6-.9 4 4.3.6-3 3 2.2 2.2-4.2.6.4 4.1L12 17l-4.2 2.1.4-4.1-4.2-.6 2.2-2.2-3-3 4.3-.6-.9-4 3.6 1.6z"/><path d="M12 17v5"/></svg>'
+  };
+  var SEASON_NEON = { winter: '#7FD8FF', spring: '#FF8FD0', summer: '#FFD24A', autumn: '#FF9A4A' };
+  var DUST_LAMP = { 1: '#3E8EF0', 2: '#22C55E', 3: '#FF9A1F', 4: '#F03A2E' };
+  var DUST_WORDS = { 1: '좋음', 2: '보통', 3: '나쁨', 4: '매우나쁨' };
+
+  var S = { stripOpen: false, sceneArt: {}, neonI: 0, news: null, board: null, day: 'today', sel: 0, season: 'winter', soundOn: false, mascot: null, people: null, bar: null, barOpen: false, barOpenedAt: 0, barTimer: 0, modal: null, lock: 0 };
 
   function V(u) { return window.APP_V && u && !/^https?:/.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.APP_V : u; } // 캐시 새로고침
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -32,6 +42,40 @@
     return fetch(V(url), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return fallback; });
   }
+
+  // 점검용: ?time=22:30 이면 그 시각인 것처럼 보여 줘요(시계·시간대·오늘/내일)
+  var TIME_OV = /^\d{1,2}:\d{2}$/.test(Q.get('time') || '') ? Q.get('time').split(':').map(Number) : null;
+  function now() { var d = new Date(); if (TIME_OV) d.setHours(TIME_OV[0], TIME_OV[1], 0, 0); return d; }
+
+  // ===== 해 뜨고 지는 시각 → 새벽·낮·노을·밤 =====
+  function solarTimes(d) { // 자료가 없을 때 쓰는 간단 계산(학교 위치, 오차 몇 분)
+    var lat = 37.4616 * Math.PI / 180, lon = 126.9164, tz = 9;
+    var start = new Date(d.getFullYear(), 0, 0), N = Math.floor((d - start) / 86400000);
+    var g = 2 * Math.PI / 365 * (N - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var ha = Math.acos(Math.cos(90.833 * Math.PI / 180) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl)) * 180 / Math.PI;
+    var noon = 720 - 4 * lon - eq + tz * 60;
+    return { rise: noon - 4 * ha, set: noon + 4 * ha }; // 하루 중 몇 분째
+  }
+  function minutesOf(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ''); return m ? +m[1] * 60 + +m[2] : null; }
+  function sunMinutes(d) {
+    var sun = S.board && S.board.board && S.board.board.sun, calc = solarTimes(d);
+    var r = sun ? minutesOf(sun.sunrise) : null, st = sun ? minutesOf(sun.sunset) : null;
+    return { rise: r != null ? r : calc.rise, set: st != null ? st : calc.set };
+  }
+  function phaseAt(d) {
+    var m = d.getHours() * 60 + d.getMinutes(), s = sunMinutes(d), w = 40;
+    if (Math.abs(m - s.rise) <= w) return 'dawn';
+    if (Math.abs(m - s.set) <= w) return 'sunset';
+    return m > s.rise && m < s.set ? 'day' : 'night';
+  }
+  function phaseOfSlot(slot) {
+    if (Q.get('phase')) return Q.get('phase');
+    if (!slot || slot.hour == null) return phaseAt(now());
+    var d = now(); d.setHours(slot.hour, 0, 0, 0); return phaseAt(d); // 9~15시 칩은 낮
+  }
+  function moonPhase(d) { var lp = 2551443, ref = Date.UTC(1970, 0, 7, 20, 35, 0), ph = ((d.getTime() - ref) / 1000) % lp; return (ph < 0 ? ph + lp : ph) / lp; } // 0 새달 · 0.5 보름
 
   // ===== 무대 맞추기(레터박스) =====
   function fit() {
@@ -41,29 +85,45 @@
   }
 
   // ===== 오늘/내일 자동 전환: 16시부터 내일 9~15시, 그 전에는 오늘 =====
-  function autoDay(d) { return (d || new Date()).getHours() >= (CFG.tomorrowFromHour || 16) ? 'tomorrow' : 'today'; }
+  function autoDay(d) { return (d || now()).getHours() >= (CFG.tomorrowFromHour || 16) ? 'tomorrow' : 'today'; }
   function checkAutoDay() {
     var a = autoDay(); if (a === S.lastAuto) return;
     S.lastAuto = a;
-    if (S.board && S.day !== a) { S.day = a; S.sel = 0; renderChips(); renderBadge(); applyScene(); if (WS && WS.isReady()) try { WS.setWeather(soundStateOf(curSlot())); } catch (e) {} }
+    if (S.board && S.day !== a) { S.day = a; S.sel = 0; renderChips(); renderSky(); applyScene(); }
   }
 
   // ===== 날짜·계절 =====
   function seasonOf(d) { var m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
   function dateText(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일'; }
+  function timeText(d) { var h = d.getHours(), m = d.getMinutes(); return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m; }
   function tick() {
-    var d = new Date(), h = d.getHours(), m = d.getMinutes();
-    $('dateText').textContent = dateText(d);
+    var d = now();
     checkAutoDay();
-    $('timeText').textContent = (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m;
     var se = SEASON_WORD[Q.get('season')] ? Q.get('season') : seasonOf(d);
-    if (se !== S.season || !$('seasonPill').innerHTML) {
-      S.season = se;
-      $('seasonPill').innerHTML = SEASON_SVG[se] + '<span>' + SEASON_WORD[se] + '</span>';
-      $('seasonPill').setAttribute('aria-label', '계절 ' + SEASON_WORD[se]);
-      if (S.board) applyScene();
+    if (se !== S.season || !S.tickedOnce) {
+      S.season = se; S.tickedOnce = true;
       if (WS && WS.isReady()) WS.setSeason(Q.get('season') ? se : 'auto');
     }
+    if (S.board) applyScene(); // 시간대(새벽·낮·노을·밤)가 바뀌면 부드럽게
+    renderNeon(false);
+  }
+  // 네온 간판: 날짜 → 계절 → 시각 (약 6초마다)
+  function neonItems() {
+    var d = now();
+    return [
+      { html: esc(dateText(d)), color: '#5CE1FF', say: '오늘은 ' + dateText(d) + '이에요' },
+      { html: '<span>' + SEASON_WORD[S.season] + '</span>' + NEON_SEASON[S.season], color: SEASON_NEON[S.season], say: '지금은 ' + SEASON_WORD[S.season] + '이에요' },
+      { html: esc(timeText(d)), color: '#FFE45C', say: '지금은 ' + timeText(d) + '이에요' }
+    ];
+  }
+  function renderNeon(advance) {
+    var items = neonItems(), el = $('neonText');
+    if (Q.get('neon') && !advance) S.neonI = Math.min(2, +Q.get('neon') || 0); // 점검용
+    if (advance) S.neonI = (S.neonI + 1) % items.length;
+    var it = items[S.neonI];
+    var put = function () { el.innerHTML = it.html; el.style.setProperty('--nc', it.color); el.classList.remove('fade'); };
+    if (advance) { el.classList.add('fade'); setTimeout(put, 600); } else put();
+    $('neon').setAttribute('aria-label', '네온 간판: ' + dateText(now()) + ', ' + SEASON_WORD[S.season] + ', ' + timeText(now()) + '. 누르면 읽어 줘요');
   }
 
   // ===== 소리 =====
@@ -94,36 +154,69 @@
   function speak(text) { if (sayOn()) try { WS.speak(text); } catch (e) {} }
 
   // ===== 자료·선택 =====
-  function slots() { return S.board ? S.board[S.day] : []; }
+  function slots() { if (!S.board) return []; return S.day === 'tomorrow' ? [S.board.today[0]].concat(S.board.tomorrow) : S.board.today; } // 내일 칸 앞에도 '지금'
   function curSlot() { return slots()[S.sel] || slots()[0]; }
-  function isNow() { return S.day === 'today' && S.sel === 0; }
-  function sceneStateOf(slot) { return slot ? WeatherData.sceneState(slot, S.board.dust, S.day === 'today' && slot === S.board.today[0]) : 'clear'; }
+  function isNow() { return S.sel === 0; }
+  function sceneStateOf(slot) { return slot ? WeatherData.sceneState(slot, S.board.dust, slot === S.board.today[0]) : 'clear'; }
   function soundStateOf(slot) { var sc = sceneStateOf(slot); return sc === 'dust_bad' ? 'dust_bad' : (slot && slot.soundState) || sc; } // 바람·천둥 소리까지
-  function slotTitle(slot) { return (S.day === 'tomorrow' ? '내일 ' : '') + slot.label; }
+  function slotTitle(slot) { return slot && slot.label === '지금' ? '지금' : (S.day === 'tomorrow' ? '내일 ' : '') + slot.label; }
 
   function applyScene() {
     var slot = curSlot(); if (!slot) return;
-    var st = sceneStateOf(slot);
-    Scene.set(st, S.season);
+    var st = sceneStateOf(slot), ph = phaseOfSlot(slot);
+    Scene.set(st, S.season, ph);
     mascotAcc(st, slot.temp);
+    if (ph !== S.lastPhase || st !== S.lastState) { S.lastPhase = ph; S.lastState = st; renderSky(); if (S.board) renderSignal(); }
   }
 
-  function renderBadge() {
-    var slot = curSlot(); if (!slot) return;
-    $('nowIcon').src = slot.icon; $('nowIcon').alt = '';
-    $('nowTitle').textContent = slotTitle(slot) + ' 날씨';
-    var w = $('nowWord'); w.textContent = slot.word;
-    w.className = 'nb-word' + (slot.word.length >= 6 ? ' xlong' : slot.word.length >= 4 ? ' long' : '');
-    $('nowTemp').textContent = slot.temp == null ? '-' : slot.temp + '°';
-    $('nowBadge').setAttribute('aria-label', slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 눌러서 자세히 보기');
+  // ===== 해·달(오른쪽 위 하늘): 누르면 날씨 창 =====
+  function moonSVG(p) {
+    var R = 46, k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * R, path;
+    if (p < 0.5) path = 'M0,-' + R + ' A' + R + ',' + R + ' 0 0,1 0,' + R + ' A' + rx + ',' + R + ' 0 0,' + (p < 0.25 ? 0 : 1) + ' 0,-' + R + ' Z';
+    else path = 'M0,-' + R + ' A' + R + ',' + R + ' 0 0,0 0,' + R + ' A' + rx + ',' + R + ' 0 0,' + (p < 0.75 ? 0 : 1) + ' 0,-' + R + ' Z';
+    return '<svg viewBox="-75 -75 150 150"><defs><radialGradient id="mg" r="0.5"><stop offset="0.55" stop-color="#DDE8FF" stop-opacity="0.35"/><stop offset="1" stop-color="#DDE8FF" stop-opacity="0"/></radialGradient></defs>' +
+      '<circle r="74" fill="url(#mg)"/><circle r="56" fill="#1B2550"/><circle r="' + R + '" fill="#3A4570"/>' +
+      '<path d="' + path + '" fill="#FFF6C8" stroke="#FFE98A" stroke-width="1.5"/></svg>';
   }
-  function renderDust() {
-    var d = S.board.dust, worst = Math.max(d.pm10.grade || 0, d.pm25.grade || 0) ? d.pm10 : d.pm10;
-    var g = d.pm10.grade || 0;
-    $('dustFace').src = DUST_FACE[g];
-    var w = $('dustWord'); w.textContent = d.pm10.word; w.className = 'db-word g' + g;
-    $('dustBadge').setAttribute('aria-label', '미세먼지 ' + d.pm10.word + ', 초미세먼지 ' + d.pm25.word + ', 눌러서 자세히 보기');
-    void worst;
+  function sunSVG(low) {
+    var c1 = low ? '#FFB060' : '#FFE15A', c2 = low ? '#F06A2A' : '#FFB21E', glow = low ? '#FFB27A' : '#FFF1A0';
+    return '<svg viewBox="-75 -75 150 150"><defs><radialGradient id="sg" r="0.5"><stop offset="0.5" stop-color="' + glow + '" stop-opacity="0.55"/><stop offset="1" stop-color="' + glow + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="sd" cx="0.4" cy="0.38" r="0.65"><stop offset="0" stop-color="#FFFBE0"/><stop offset="0.35" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></radialGradient></defs>' +
+      '<circle r="74" fill="url(#sg)"/><circle r="56" fill="url(#sd)"/></svg>';
+  }
+  function renderSky() {
+    var slot = curSlot(); if (!slot) return;
+    var ph = phaseOfSlot(slot), st = sceneStateOf(slot), SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
+    var mp = moonPhase(now()), spr = null, flip = false;
+    if (SA) {
+      if (ph === 'night' && SA.moon) {
+        var dn = Math.min(mp, 1 - mp); // 새달에서 얼마나 떨어졌나(0~0.5)
+        spr = SA.moon[dn < 0.19 ? 'crescent' : dn < 0.31 ? 'half' : dn < 0.44 ? 'gibbous' : 'full'];
+        flip = mp > 0.5 && (SA.moonLitSide || 'right') === 'right'; // 그믐 쪽은 왼쪽이 밝아요
+      } else if (ph !== 'night') spr = SA[ph === 'day' ? 'sun' : 'sun_low'];
+    }
+    if (art.dataset.key !== key) {
+      art.dataset.key = key;
+      art.innerHTML = spr ? '<img src="' + esc(V(spr)) + '" alt=""' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' : (ph === 'night' ? moonSVG(mp) : sunSVG(ph !== 'day'));
+    }
+    $('skyObj').classList.toggle('veiled', !(st === 'clear' || st === 'mostly_cloudy' || st === 'dust_bad'));
+    $('skyObj').setAttribute('aria-label', (ph === 'night' ? '달' : '해') + ' — ' + slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 누르면 날씨를 자세히 보여 줘요');
+  }
+  // ===== 미세먼지 신호등 =====
+  function renderSignal() {
+    var d = S.board.dust, g = Math.max(d.pm10.grade || 0, d.pm25.grade || 0), A = S.sceneArt.dustlight, el = $('dustSigArt');
+    if (A && A.base) {
+      var night = S.lastPhase === 'night', H = A.housing && A.rect ? (A.housing.y + A.housing.h - A.rect.y) * 1.2 : 210;
+      el.innerHTML = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
+        (g && A.lamps && A.lamps[g] ? '<img src="' + esc(V(A.lamps[g])) + '" alt="" style="left:0;top:0;width:100%;height:100%">' : '') +
+        '<span class="ds-word g' + g + '" style="top:' + (H + 6) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
+      el.dataset.night = night ? '1' : '';
+    } else {
+      var lamps = [1, 2, 3, 4].map(function (k) { return '<i class="lamp' + (k === g ? ' on' : '') + '" style="--lc:' + DUST_LAMP[k] + '"></i>'; }).join('');
+      el.innerHTML = '<span class="ds-css"><span class="box">' + lamps + '</span><span class="pole"></span><span class="base"></span>' +
+        '<span class="tag g' + g + '"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span></span>';
+    }
+    $('dustSig').setAttribute('aria-label', '미세먼지 신호등: 미세먼지 ' + d.pm10.word + ', 초미세먼지 ' + d.pm25.word + '. 누르면 자세히 보여 줘요');
   }
   function renderChips() {
     var box = $('chips'); box.innerHTML = '';
@@ -139,17 +232,18 @@
     document.querySelectorAll('.seg').forEach(function (b) { var on = b.dataset.day === S.day; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   function renderAll() {
-    renderChips(); renderBadge(); renderDust(); applyScene();
+    renderChips(); renderSky(); renderSignal(); applyScene();
     $('sampleTag').hidden = S.board.source === 'live';
     $('sampleTag').textContent = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : '예시 날씨(연습용)';
-    var u = S.board.updated instanceof Date ? S.board.updated : new Date(S.board.updated || Date.now()), tag = $('updTag');
-    tag.textContent = '업데이트 ' + (u.getHours() < 10 ? '0' : '') + u.getHours() + ':' + (u.getMinutes() < 10 ? '0' : '') + u.getMinutes() + (S.board.stale ? ' · 조금 전 자료' : '');
-    tag.classList.toggle('stale', !!S.board.stale); tag.hidden = false;
     var at = (S.board.attribution || []).filter(function (a) { return a && a.text; });
     $('dataCredit').innerHTML = at.map(function (a) {
       var t = String(a.text).replace('Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com', 'Air quality: CAMS via Open-Meteo'); // 화면 한 줄은 짧게(전체 문구는 출처 창)
       return a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t);
     }).join(' · ') + (at.length ? ' · ' : '');
+  }
+  function updatedText() {
+    var u = S.board.updated instanceof Date ? S.board.updated : new Date(S.board.updated || Date.now());
+    return '업데이트 ' + (u.getHours() < 10 ? '0' : '') + u.getHours() + ':' + (u.getMinutes() < 10 ? '0' : '') + u.getMinutes() + (S.board.stale ? ' · 조금 전 자료' : '') + (S.board.source === 'live' ? '' : ' · 예시 자료(연습용)');
   }
 
   function weatherSpeech(slot) {
@@ -160,7 +254,7 @@
     return info;
   }
   function pick(i) {
-    S.sel = i; renderChips(); renderBadge(); applyScene();
+    S.sel = i; renderChips(); renderSky(); applyScene();
     var slot = curSlot();
     if (WS && WS.isReady()) {
       try { WS.setWeather(soundStateOf(slot)); } catch (e) {}
@@ -172,7 +266,7 @@
   function outfitFor(slot) {
     var P = S.people; if (!P || !slot || slot.temp == null) return null;
     var R = P.rules || {}, cat;
-    var dustBad = isNow() && S.day === 'today' && Math.max(S.board.dust.pm10.grade || 0, S.board.dust.pm25.grade || 0) >= (R.dustBadGrade || 3);
+    var dustBad = slot === S.board.today[0] && Math.max(S.board.dust.pm10.grade || 0, S.board.dust.pm25.grade || 0) >= (R.dustBadGrade || 3);
     if (slot.state === 'rain' || slot.state === 'shower' || slot.state === 'snow') cat = 'rain';
     else cat = slot.temp >= (R.hotMin || 28) ? 'hot' : slot.temp >= (R.mildMin || 20) ? 'mild' : slot.temp >= (R.coolMin || 12) ? 'cool' : 'cold';
     var mask = dustBad && cat !== 'rain';
@@ -205,20 +299,21 @@
 
   function openDetail() {
     var slot = curSlot(); if (!slot) return;
-    var D = S.board.detail[S.day] || {};
+    var D = S.board.detail[isNow() ? 'today' : S.day] || {};
     var pop = slot.pop != null ? slot.pop : D.pop;
     var o = outfitFor(slot);
     var html = head(esc(slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '°')), '<span class="kma-tile mid"><img class="kma-ico" src="' + esc(slot.icon) + '" alt=""></span>') +
       '<div class="grid3">' +
-      '<div class="cell" style="background:#FDEEEE"><svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg><span class="col"><span class="k">' + (S.day === 'tomorrow' ? '내일 ' : '') + '최고</span>' + v(D.tmx, '°') + '</span></div>' +
-      '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg><span class="col"><span class="k">' + (S.day === 'tomorrow' ? '내일 ' : '') + '최저</span>' + v(D.tmn, '°') + '</span></div>' +
+      '<div class="cell" style="background:#FDEEEE"><svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최고</span>' + v(D.tmx, '°') + '</span></div>' +
+      '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최저</span>' + v(D.tmn, '°') + '</span></div>' +
       '<div class="cell" style="background:#FFF4E3"><svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg><span class="col"><span class="k">체감온도</span>' + v(isNow() ? D.feels : null, '°') + '</span></div>' +
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#00B0F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span class="col"><span class="k">습도</span>' + v(D.reh, '%') + '</span></div>' +
       '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span></span>') + '</span></div>' +
       '<div class="cell" style="background:#FDEFF4"><img src="img/icons/item_umbrella.png" alt=""><span class="col"><span class="k">비 올 확률</span>' + v(pop, '%') + '</span></div>' +
       '</div>' +
       (o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
-        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '');
+        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '') +
+      '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)</div>';
     openModal(html, { name: 'detail', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
     if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: true }); } catch (e) {}
   }
@@ -263,7 +358,7 @@
   }
 
   function openCalendar(fromBar) {
-    var d = new Date();
+    var d = now();
     var html = '<div class="m-head"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="m-title" style="font-size:64px">오늘의 달력</span><span class="soon-pill">준비 중</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +
       '<div class="cal-body"><span style="font-size:56px;color:#404040">오늘은 ' + dateText(d) + '</span><span>날짜·달력 공부 화면이 들어갈 자리 · 곧 만나요!</span></div>';
     openModal(html, { name: 'calendar', cls: 'cal-box red', label: '오늘의 달력 (준비 중)' });
@@ -300,7 +395,8 @@
     el.style.width = (M.w * 1.2) + 'px'; el.style.height = (M.h * 1.2) + 'px';
     el.querySelector('.m-body').src = mascotImg();
     // 오른쪽 끝 칩 줄이 마스코트를 가리지 않게
-    var free = 1920 - p.x + 8;
+    var sig = $('dustSig').getBoundingClientRect().width ? parseFloat($('dustSig').style.left || '1390') : 1920;
+    var free = 1920 - Math.min(p.x, sig) + 8;
     $('hours').style.right = free + 'px'; $('bar').style.right = free + 'px';
   }
   var mTimer = 0, mBusy = false;
@@ -348,7 +444,7 @@
       if (b.id === 'btn_more') return; // 선생님 결정(2026-12-01): 더보기 없음
       var el = document.createElement('button');
       var soon = b.action && b.action.type === 'coming_soon';
-      el.type = 'button'; el.className = 'bar-btn'; el.setAttribute('aria-label', b.label + (soon ? ' (준비 중)' : ''));
+      el.type = 'button'; el.className = 'bar-btn'; el.dataset.id = b.id; el.setAttribute('aria-label', b.label + (soon ? ' (준비 중)' : ''));
       el.innerHTML = '<img src="' + esc(V(base + b.icon)) + '" alt=""><span>' + esc(b.label) + '</span>' + (soon && S.bar.bar.show_coming_soon !== false ? '<i class="soon-dot" aria-hidden="true"></i>' : '');
       el.addEventListener('click', function () { barPress(el, b, base); });
       box.appendChild(el);
@@ -361,6 +457,8 @@
     if (S.bar.bar.speak_label_on_tap !== false) speak(b.speak || b.label);
     var a = b.action || {}, icon = base + b.icon;
     setTimeout(function () {
+      if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
+      if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else openSoon({ label: b.label, icon: icon }); return; }
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
@@ -371,19 +469,31 @@
     S.barOpen = open; S.barOpenedAt = Date.now();
     var bar = $('bar'); bar.classList.toggle('open', open); bar.setAttribute('aria-hidden', open ? 'false' : 'true');
     $('mascot').setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { chime(); armBarTimer(); } else clearTimeout(S.barTimer);
+    if (open) { chime(); armBarTimer(); } else { clearTimeout(S.barTimer); toggleStrip(false); }
+  }
+  // 시간별 날씨 띠(바 위): 닫으면 다시 '지금' 날씨로
+  function toggleStrip(open) {
+    if (S.stripOpen === open) return;
+    S.stripOpen = open;
+    ['hours', 'credLine'].forEach(function (id) { $(id).classList.toggle('open', open); $(id).setAttribute('aria-hidden', open ? 'false' : 'true'); });
+    document.querySelectorAll('.bar-btn[data-id="btn_weather"]').forEach(function (b) { b.classList.toggle('active', open); b.setAttribute('aria-pressed', open ? 'true' : 'false'); });
+    if (!open && S.board && S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); if (WS && WS.isReady()) try { WS.setWeather(soundStateOf(curSlot())); } catch (e) {} }
   }
   function armBarTimer() { clearTimeout(S.barTimer); if (!S.barOpen || S.modal) return; S.barTimer = setTimeout(function () { toggleBar(false); }, ((S.bar && S.bar.bar.auto_hide_sec) || 30) * 1000); }
   function pauseBarTimer() { clearTimeout(S.barTimer); }
 
-  // ===== 전광판 =====
-  function buildLed() {
-    var today = '오늘은 ' + dateText(new Date());
-    var items = (CFG.ledItems || []).map(function (s) { return s.replace('{today}', today); });
-    var one = items.map(function (s) { return '<span class="led-item">' + esc(s) + '</span><span class="led-dot"></span>'; }).join('');
+  // ===== 전광판: 나이스 학사일정(js/news.js) → 못 받으면 예시 문구 =====
+  function setLed(items, live) {
+    var one = items.map(function (t) { return '<span class="led-item">' + esc(t) + '</span><span class="led-dot"></span>'; }).join('');
     $('ledTrack').innerHTML = one + one; // 두 번 이어 붙여 끊김 없이 흐르게
-    $('ledEx').hidden = !CFG.ledIsSample;
-    $('led').setAttribute('aria-label', '정문 소식 전광판' + (CFG.ledIsSample ? '(예시)' : '') + ': ' + items.join(', ') + '. 누르면 오늘의 달력이 열려요');
+    $('ledEx').hidden = !!live;
+    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + ': ' + items.join(', ') + '. 누르면 오늘의 달력이 열려요');
+  }
+  function buildLed() {
+    var today = '오늘은 ' + dateText(now());
+    if (!S.news) setLed((CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }), false);
+    if (!window.News) return;
+    News.load(now()).then(function (r) { S.news = r; if (r.live && r.items && r.items.length) setLed(r.items, true); else setLed((CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }), false); });
   }
 
   // ===== 시작 =====
@@ -401,7 +511,7 @@
     document.addEventListener('pointerdown', function (e) {
       if (WS && !WS.isReady() && !e.target.closest('#spk')) initSound(soundPref());
       // 바 바깥을 누르면 닫기(열린 뒤 0.5초 동안은 무시)
-      if (S.barOpen && !S.modal && Date.now() - S.barOpenedAt > 500 && !e.target.closest('#bar, #mascot, #modal')) toggleBar(false);
+      if (S.barOpen && !S.modal && Date.now() - S.barOpenedAt > 500 && !e.target.closest('#bar, #mascot, #modal, #hours, #credLine')) toggleBar(false);
       if (S.barOpen) armBarTimer();
     }, true);
     $('spk').addEventListener('click', function () {
@@ -409,8 +519,9 @@
       if (!WS.isReady()) { initSound(true); saveSoundPref(true); WS.chime(); WS.speak('소리를 켰어요'); return; }
       var on = !S.soundOn; saveSoundPref(on); setSound(on);
     });
-    $('nowBadge').addEventListener('click', openDetail);
-    $('dustBadge').addEventListener('click', function () { openDust(false); });
+    $('skyObj').addEventListener('click', openDetail);
+    $('dustSig').addEventListener('click', function () { openDust(false); });
+    $('neon').addEventListener('click', function () { chime(); speak(neonItems().map(function (x) { return x.say; }).join('. ')); });
     $('led').addEventListener('click', function () { openCalendar(false); });
     $('credBtn').addEventListener('click', openCredits);
     $('mascot').addEventListener('click', tapMascot);
@@ -418,7 +529,7 @@
     document.querySelectorAll('.seg').forEach(function (b) {
       b.addEventListener('click', function () {
         if (S.day === b.dataset.day) return;
-        S.day = b.dataset.day; S.sel = 0; renderChips(); renderBadge(); applyScene();
+        S.day = b.dataset.day; S.sel = 0; renderChips(); renderSky(); applyScene();
         var slot = curSlot();
         if (WS && WS.isReady()) { try { WS.setWeather(soundStateOf(slot)); } catch (e) {} }
         chime(); speak(S.day === 'today' ? '오늘 날씨예요.' : '내일 날씨예요.');
@@ -437,6 +548,9 @@
     Scene.init(); fit(); tick(); buildLed(); bind();
     setSound(false, true);
     setInterval(tick, 15000);
+    setInterval(function () { if (!document.hidden && !Q.get('neon')) renderNeon(true); }, 6000);
+    setInterval(buildLed, 6 * 3600000); // 학사일정 6시간마다
+    getJSON('img/scene/scene.json', {}).then(applySceneArt);
     Promise.all([
       getJSON('img/mascot/mascot_rect.json', { x: 1466, y: 752, w: 104, h: 148, frames: ['mascot_idle.png'], accessories: {} }),
       getJSON('img/people/people.json', null),
@@ -449,7 +563,27 @@
       setInterval(load, Math.max(5, CFG.refreshMinutes || 10) * 60000);
       document.body.classList.add('ready');
     });
-    if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); }, 300); // 점검용
+    if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
+  }
+
+  // 그림 팀 파일(img/scene/scene.json 에 적힌 것만 불러요 → 없는 파일로 404 가 나지 않게)
+  function applySceneArt(A) {
+    A = A || {}; S.sceneArt = A;
+    function place(el, r) { if (!r) return; var p = Scene.art(r.x, r.y); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.width = r.w * 1.2 + 'px'; el.style.height = r.h * 1.2 + 'px'; }
+    if (A.sunmoon && A.sunmoon.rect) place($('skyObj'), A.sunmoon.rect);
+    if (A.dustlight && A.dustlight.rect) place($('dustSig'), A.dustlight.rect);
+    if (A.neon && A.neon.pngBox) {
+      var box = A.neon.pngBox; place($('neon'), box);
+      var nb = $('neonBoard'); nb.classList.add('art');
+      nb.innerHTML = (A.neon.board ? '<img src="' + esc(V(A.neon.board)) + '" alt="">' : '') + (A.neon.glow ? '<img class="glow" src="' + esc(V(A.neon.glow)) + '" alt="">' : '');
+      var r = A.neon.textRect; if (r) { var t = $('neonText'); t.classList.add('art'); t.style.inset = 'auto'; t.style.left = (r.x - box.x) * 1.2 + 'px'; t.style.top = (r.y - box.y) * 1.2 + 'px'; t.style.width = r.w * 1.2 + 'px'; t.style.height = r.h * 1.2 + 'px'; }
+    }
+    Scene.configure({
+      nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,
+      todPlate: A.todPlates ? function (plate, phase) { var m = A.todPlates[phase]; return m ? m.replace('{plate}', plate) : null; } : null
+    });
+    placeMascot();
+    $('skyArt').dataset.key = ''; if (S.board) { S.lastPhase = null; applyScene(); renderSky(); renderSignal(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

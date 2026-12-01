@@ -1,0 +1,32 @@
+{
+  "_설명": "그림 팀 시간대·장면 그림 목록(2026-12-01). 여기에 적힌 파일만 불러요. 좌표는 1600×1000 그림 좌표.",
+  "todPlates": {
+    "dawn": "img/plates_tod/{plate}_dawn.png",
+    "day": "img/plates_tod/{plate}_day.png",
+    "sunset": "img/plates_tod/{plate}_sunset.png",
+    "night": "img/plates_tod/{plate}_night.png"
+  },
+  "nightLights": "img/plates_tod/night_lights.png",
+  "stars": "img/scene/stars.png",
+  "sunmoon": {
+    "rect": { "x": 1348, "y": 32, "w": 144, "h": 144 },
+    "center": { "x": 1420, "y": 104 },
+    "sun": "img/scene/sun_day.png",
+    "sun_low": "img/scene/sun_low.png",
+    "moon": { "crescent": "img/scene/moon_crescent.png", "half": "img/scene/moon_half.png", "gibbous": "img/scene/moon_gibbous.png", "full": "img/scene/moon_full.png" },
+    "moonLitSide": "right"
+  },
+  "dustlight": {
+    "rect": { "x": 1280, "y": 722, "w": 128, "h": 268 },
+    "housing": { "x": 1300, "y": 734, "w": 90, "h": 162 },
+    "base": "img/scene/dustlight_base.png",
+    "baseNight": "img/scene/dustlight_base_night.png",
+    "lamps": { "1": "img/scene/dustlight_lamp_good_on.png", "2": "img/scene/dustlight_lamp_normal_on.png", "3": "img/scene/dustlight_lamp_bad_on.png", "4": "img/scene/dustlight_lamp_verybad_on.png" }
+  },
+  "neon": {
+    "pngBox": { "x": 380, "y": 172, "w": 384, "h": 102 },
+    "textRect": { "x": 420, "y": 207, "w": 304, "h": 32 },
+    "board": "img/scene/neon_board.png",
+    "glow": "img/scene/neon_glow.png"
+  }
+}

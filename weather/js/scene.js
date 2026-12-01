@@ -19,6 +19,8 @@
   var CALM = motion === 'calm', OFF = motion === 'off';
   var DENS = CALM ? 0.35 : 1, SPEED = CALM ? 0.6 : 1;
 
+  var PH = 'day', NIGHTK = 1; // 시간대: dawn | day | sunset | night (밤에는 움직임을 더 부드럽게)
+  var OPT = { todPlate: null, nightLights: null, stars: null, sunCenter: null };
   var cv, ctx, q2 = 1, sprites = {}, raf = 0, last = 0, t = 0, running = false;
   var bgLayer, seasonLayer, curPlate = null, curSeasonImg = null;
   var systems = []; // {kind, a, target, update(dt), draw()}
@@ -50,7 +52,7 @@
   function cloudSystem(state) {
     var grey = state === 'cloudy' || state === 'rain' || state === 'shower';
     var n = { clear: 2, mostly_cloudy: 4, cloudy: 5, rain: 5, shower: 5, snow: 3, dust_bad: 3 }[state] || 3;
-    var alpha = state === 'dust_bad' ? 0.35 : grey ? 0.75 : 0.85;
+    var alpha = (state === 'dust_bad' ? 0.35 : grey ? 0.75 : 0.85) * (PH === 'night' ? 0.35 : 1);
     var list = [];
     for (var i = 0; i < n; i++) {
       list.push({ x: rnd(-200, W), y: rnd(-55, 25), s: rnd(0.45, 0.7), v: rnd(6, 13) * SPEED * (i % 2 ? 1 : 0.8),
@@ -65,28 +67,58 @@
     };
   }
 
-  function sunSystem(state) { // 해 둘레 빛이 천천히 숨쉬듯
-    var p = art(1420, 90), dust = state === 'dust_bad', weak = state === 'mostly_cloudy';
+  function sunSystem(state) { // 해 둘레 빛이 천천히 숨쉬듯 (새벽·노을은 주황, 밤은 달빛)
+    var c = OPT.sunCenter || { x: 1420, y: 90 }, p = art(c.x, c.y), dust = state === 'dust_bad', weak = state === 'mostly_cloudy';
+    if (PH === 'night') return moonGlow(p, weak);
+    var low = PH === 'dawn' || PH === 'sunset';
     return {
       update: function () {},
       draw: function (a) {
         var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 4.5));
         var r = (dust ? 80 : 105) + 18 * k;
         var g = ctx.createRadialGradient(p.x, p.y, 20, p.x, p.y, r * 1.9);
-        var col = dust ? '255,190,120' : '255,236,150';
+        var col = dust ? '255,190,120' : low ? '255,150,90' : '255,236,150';
         var base = (dust ? 0.22 : weak ? 0.28 : 0.42) * (0.75 + 0.25 * k);
         g.addColorStop(0, 'rgba(' + col + ',' + base + ')');
         g.addColorStop(0.45, 'rgba(' + col + ',' + base * 0.45 + ')');
         g.addColorStop(1, 'rgba(' + col + ',0)');
         ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = g; ctx.fillRect(p.x - r * 2, p.y - r * 2, r * 4, r * 4);
-        if (!dust && !CALM) { // 아주 옅은 햇살 줄기, 느리게 회전
+        if (!dust && !CALM && !low) { // 아주 옅은 햇살 줄기, 느리게 회전
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t * 0.05);
           ctx.globalAlpha = a * (weak ? 0.06 : 0.1) * (0.6 + 0.4 * k); ctx.fillStyle = '#FFF4C0';
           for (var i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(r * 2.1, -18); ctx.lineTo(r * 2.1, 18); ctx.lineTo(0, 8); ctx.fill(); }
           ctx.restore();
         }
         ctx.globalCompositeOperation = 'source-over';
+      }
+    };
+  }
+
+  function moonGlow(p, weak) {
+    return {
+      update: function () {},
+      draw: function (a) {
+        var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 7)), r = 120 + 10 * k;
+        var g = ctx.createRadialGradient(p.x, p.y, 40, p.x, p.y, r);
+        g.addColorStop(0, 'rgba(210,225,255,' + (weak ? 0.18 : 0.28) + ')'); g.addColorStop(1, 'rgba(210,225,255,0)');
+        ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    };
+  }
+  function starSystem(state) { // 맑은 밤하늘 별(천천히 반짝, 깜빡이지 않게)
+    var n = state === 'clear' ? 46 : 18, list = [];
+    for (var i = 0; i < n; i++) {
+      var x = rnd(0, W), y = rnd(4, 150);
+      if (x > 1560 && y < 140) x = rnd(0, 1500); // 달 근처 비우기
+      list.push({ x: x, y: y, r: rnd(1.2, 2.8), ph: rnd(0, 6.28), sp: rnd(0.2, 0.6) });
+    }
+    return {
+      update: function (dt) { list.forEach(function (s) { s.ph += s.sp * dt; }); },
+      draw: function (a) {
+        ctx.fillStyle = '#FFFBE6';
+        list.forEach(function (s) { ctx.globalAlpha = a * (0.55 + 0.35 * Math.sin(s.ph)); ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); });
       }
     };
   }
@@ -216,6 +248,8 @@
 
   function buildSystems(state, season) {
     var out = [];
+    DENS = (CALM ? 0.35 : 1) * (PH === 'night' ? 0.6 : 1); SPEED = (CALM ? 0.6 : 1) * (PH === 'night' ? 0.8 : 1);
+    if (PH === 'night' && !OPT.stars && (state === 'clear' || state === 'mostly_cloudy')) out.push(sys('stars', function () { return starSystem(state); })); // 별 그림이 없을 때만
     out.push(sys('cloud', function () { return cloudSystem(state); }));
     if (state === 'clear' || state === 'mostly_cloudy' || state === 'dust_bad') out.push(sys('sun', function () { return sunSystem(state); }));
     if (state === 'rain') out.push(sys('rain', function () { return rainSystem(false); }));
@@ -257,15 +291,28 @@
     start();
   }
 
-  var curState = null, curSeason = null;
-  function set(state, season) {
+  var curState = null, curSeason = null, curPhase = null;
+  function setPhase(phase) {
+    PH = phase || 'day';
+    document.body.classList.toggle('night', PH === 'night');
+    ['dawn', 'sunset', 'night'].forEach(function (k) { var el = document.querySelector('.tod-' + k); if (el) el.classList.toggle('on', PH === k && !(OPT.todPlate && OPT.todPlate(curState ? PLATE[curState] : 'clear', k))); });
+    ['dawn', 'day', 'sunset', 'night'].forEach(function (k) { document.body.classList.toggle('tod-' + k, PH === k); });
+    var nl = document.getElementById('nightLights');
+    if (nl && OPT.nightLights) { if (!nl.getAttribute('src')) { nl.src = V(OPT.nightLights); nl.hidden = false; } nl.classList.toggle('on', PH === 'night'); }
+    var st = document.getElementById('starsImg'), clearSky = curState === 'clear' || curState === 'mostly_cloudy';
+    if (st && OPT.stars) { if (!st.getAttribute('src')) { st.src = V(OPT.stars); st.hidden = false; } st.classList.toggle('on', PH === 'night' && clearSky); }
+  }
+  function set(state, season, phase) {
     if (!PLATE[state]) state = 'clear';
+    phase = phase || 'day';
     var plate = PLATE[state];
-    swapImg(bgLayer, 'img/plates/' + plate + '.png', '서울정문학교 앞모습');
+    var todSrc = OPT.todPlate && OPT.todPlate(plate, phase);
+    swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습');
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
     swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
-    if (state === curState && season === curSeason) return;
-    curState = state; curSeason = season;
+    if (state === curState && season === curSeason && phase === curPhase) return;
+    curState = state; curSeason = season; curPhase = phase;
+    setPhase(phase);
     systems.forEach(function (s) { s.target = 0; });
     systems = systems.concat(buildSystems(state, season));
     start();
@@ -279,5 +326,7 @@
     if (CALM || OFF) document.body.classList.add('calm');
   }
 
-  global.Scene = { init: init, set: set, resize: resize, art: art, motion: motion, get state() { return curState; } };
+  global.Scene = { init: init, set: set, resize: resize, art: art, motion: motion, V: V,
+    configure: function (o) { Object.assign(OPT, o || {}); if (curPhase) { var a = curState, b = curSeason, c = curPhase; curState = null; set(a, b, c); } },
+    get state() { return curState; }, get phase() { return curPhase; } };
 })(window);

@@ -47,7 +47,16 @@ window.WEATHER_CONFIG = {
   // 소리: 첫 터치 뒤 소리를 켤지(교사가 끄면 그 브라우저에 기억)
   soundDefaultOn: true,
 
-  // 전광판(정문 소식) 예시 문구 — 나중에 '오늘의 달력'(나이스 학사일정)과 연결
+  // 전광판(정문 소식): 나이스 학사일정(SchoolSchedule)에서 오늘~30일 뒤 행사를 받아 짧은 문장으로 (js/news.js)
+  news: {
+    atpt: 'B10', school: '7010457',   // 서울특별시교육청 · 서울정문학교 (급식판과 같은 코드)
+    course: '초등학교',               // 학교급(초등학교·중학교·고등학교·전공과) — 비우면 전체
+    days: 30, maxItems: 3, cacheHours: 6,
+    key: '',                          // ← 비워 두세요(공개 저장소). 키 없이 샘플 모드로 나눠 불러요.
+    scheduleJsonUrl: ''               // GitHub Actions 가 만든 JSON 을 쓸 때 경로(예: 'data/schedule.json')
+  },
+
+  // 전광판 예시 문구 — 학사일정을 못 받을 때만 보여요('예시' 표시와 함께)
   ledItems: [
     '{today}이에요',
     '내일은 즐거운 체육대회가 있어요',

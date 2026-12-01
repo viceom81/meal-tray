@@ -1,0 +1,57 @@
+{
+  "x": 1280,
+  "y": 722,
+  "w": 128,
+  "h": 268,
+  "png_scale": 2,
+  "canvas": {
+    "width": 1600,
+    "height": 1000
+  },
+  "housing": {
+    "x": 1300,
+    "y": 734,
+    "w": 90,
+    "h": 162
+  },
+  "post_base": {
+    "x": 1345,
+    "y": 980
+  },
+  "lamps": {
+    "good": {
+      "label": "좋음",
+      "color": "#4E99DA",
+      "cx": 1323,
+      "cy": 775,
+      "r": 11.5,
+      "file": "dustlight_lamp_good_on.png"
+    },
+    "normal": {
+      "label": "보통",
+      "color": "#29BB56",
+      "cx": 1323,
+      "cy": 808,
+      "r": 11.5,
+      "file": "dustlight_lamp_normal_on.png"
+    },
+    "bad": {
+      "label": "나쁨",
+      "color": "#E3A075",
+      "cx": 1323,
+      "cy": 841,
+      "r": 11.5,
+      "file": "dustlight_lamp_bad_on.png"
+    },
+    "verybad": {
+      "label": "매우나쁨",
+      "color": "#F05E5E",
+      "cx": 1323,
+      "cy": 874,
+      "r": 11.5,
+      "file": "dustlight_lamp_verybad_on.png"
+    }
+  },
+  "night_base": "dustlight_base_night.png (same box, darker for night plates)",
+  "note": "Draw dustlight_base.png then ONE lamp_*_on.png in the same box (x,y,w,h). Kept clear of door, sign board, planters, LED board and mascot rect (x1398)."
+}
