@@ -76,7 +76,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <body>
 <header>
   <div>
-    <a class="home" id="homeBtn" href="weather/" title="날씨 상황판 첫 화면으로 돌아가요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .5.4.8.8.8H10v-5.2h4V20h3.2c.4 0 .8-.3.8-.8V10" fill="var(--acc2)" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/></svg>날씨 상황판</a>
+    <a class="home" id="homeBtn" href="weather/" title="정문학교 상황판 첫 화면으로 돌아가요" aria-label="정문학교 상황판으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .5.4.8.8.8H10v-5.2h4V20h3.2c.4 0 .8-.3.8-.8V10" fill="var(--acc2)" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/></svg>정문학교 상황판</a>
     <h1>오늘의 <b>급식판</b> 만들기</h1>
     <p class="sub">서울정문학교 · 나이스 급식 메뉴와 사진으로 매주 식판 학습지를 만들어요</p>
   </div>
@@ -132,7 +132,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <input type="file" id="file" accept="image/*" hidden>
 
 <script>
-// ---------- 날씨 상황판으로 돌아가기 ----------
+// ---------- 정문학교 상황판으로 돌아가기 ----------
 // 상황판(weather/)에서 같은 탭으로 열었으면 뒤로 가기(상황판 상태 유지), 아니면 주소로 이동
 (function(){
   const a = document.getElementById("homeBtn"); if (!a) return;
