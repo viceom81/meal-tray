@@ -1,0 +1,88 @@
+# 우리 반 시간표 — 핵심 모듈 안내 (`weather/js/timetable-core.js`)
+
+상황판(`/weather/`)과 시간표 페이지(`/timetable/`)가 **같은 모듈·같은 저장 칸**을 써요. 반 설정·고치기·장소는 어디서 바꿔도 다른 화면에 바로 반영돼요.
+
+```js
+import * as TT from '../weather/js/timetable-core.js';   // /timetable/ 에서
+// (선택) 시정표·장소 목록·그림 묶음을 상황판과 같게: <script src="../weather/js/config.js"></script> 를 먼저
+```
+설정 화면(첫 설정·장소 고르기·전공과 입력)은 `weather/js/timetable-ui.js` (`openWizard`, `openPlacePicker`, `openManualEditor`, host = 무대 요소 또는 `document.body`).
+상황판 팝업·설정 메뉴·네온 간판 연결은 `weather/js/timetable-board.js`.
+
+## 1. 우리 반(기기마다)
+| 함수 | 설명 |
+|---|---|
+| `getClass()` | `{course:'초등'|'중학'|'고등'|'전공과', grade, classNo, nickname}` 또는 `null`. 상황판 '과정'(`jm-weather.notices.course`)과 학교급이 다르면 `null`(다시 고르기) |
+| `saveClass(c)` | 저장 + 상황판 '과정'(네온 교시·정문 소식 필터)도 같이 바꿈. `jm-tt-class` 이벤트 |
+| `getSavedClass()` · `clearClass()` · `onClassChange(cb)` | |
+| `formatClassLabel(course, grade, classNo)` / `formatClassLabel(cls)` | 복도 이름표 꼴: **초6-1 · 중1-2 · 고3-1 · 전공1-2** (전공과 표기는 여기 한 곳만 고치면 됨) |
+| `classLabel(cls, {full})` | `초6-1` (full: `초6-1 햇살반`) · `classSpoken(cls)` 음성용 `초등 6학년 1반` |
+| `classKey(cls)` / `parseClassKey('초등-6-1')` | 저장 열쇠 `과정-학년-반` |
+| `getClassList({force, cacheOnly})` | 나이스 classInfo(B10/7010457, 올해 학년도) → `{초등:{1:[1,2],…}, 중학, 고등, 전공과}` 7일 보관, 실패 시 2026 기본값 |
+| `COURSES` · `courseInfo(id)` · `courseFromShared(v)` · `sharedCourse()` | 과정 표(나이스 이름·시정표·학년) |
+
+## 2. 시간표 받기 · 보기
+- 나이스 `spsTimetable`(열쇠 없음, 한 번에 5줄): **교시(PERIO)마다 한 주(월~금)** 를 불러 모아요(반·주당 6~7번). `list_total_count` 가 받은 줄보다 많으면(같은 교시 겹친 줄) 빠진 날만 날짜별로 다시. `[기]` 앞말 떼기, 겹친 줄은 첫 줄만. 반·주마다 **6시간** 보관, 인터넷이 안 되면 저장본(`source:'stale'`).
+- 전공과: 나이스 자료 없음 → `getManual(cls)` / `saveManual(cls, {1:[…],…,5:[…]})` (1=월). `setManualBackend({load, save})` 자리(TODO).
+- 열쇠가 생기면 `localStorage['jm-weather.tt.neisKey']` 또는 `WEATHER_CONFIG.timetable.neisKey` → 한 번에 받기.
+
+| 함수 | 결과 |
+|---|---|
+| `getTimetable(classKey|cls|null, {from, to}, {isOffDay, includeRemoved=true})` | **페이지·학습지·PPT 공통.** `{cls, days:[{date, ymd, off, source, rows}]}` (기본 이번 주 월~금) |
+| `getDay(cls|null, date, {isOffDay})` | `{cls, date, ymd, off, rows, empty, source, stale}` (빠진 칸 숨김 — 상황판용) |
+| `getWeekView(cls|null, anyDay, opts)` | 한 주 `{cls, monday, source, days:[{date, ymd, off, rows}]}` |
+| `nextSchoolDay(cls, from, opts)` | 다음 수업일 `getDay` 결과 |
+| `getWeek(cls, anyDay, {force, cacheOnly})` | 날것 `{monday, days:{ymd:[과목…]}, source:'neis'|'cache'|'stale'|'manual'|'none'|'error'}` |
+| `buildDay(cls, date, subjects, opts)` | 시정표 + 과목 + **고치기 층** → rows |
+| `markRows(rows, now, date)` | 각 줄 `state: 'past'|'now'|'next'|'later'` |
+| `currentPeriod(rows, now)` · `nextPeriod(rows, now)` · `dayPhase(rows, now)` | `before|class|lunch|break|after|empty` |
+| `currentRowSync(now)` · `neonLabelSync(now, '초등')` | 캐시만 보는 동기 함수(네온 간판·음성) |
+| `speechFor(day, now)` | "오늘 1교시 자립생활, … 공부를 해요. 지금은 의사소통 시간이에요." |
+| `bellTable(course)` | 시정표(정본: `config.js` 의 `bell`, 없으면 내장 같은 값) |
+
+**row 모양**
+```js
+{ kind:'class'|'lunch', period:2, label:'2교시', start:'9:50', end:'10:30', startMin, endMin,
+  subject:'체육', icon:{src, alt, fallback, slug, border:'blue'|'green'},
+  place:'체육관', placeFrom:'date'|'slot'|'subject'|'base'|'weekly', placeIcon:{src, alt, fallback, photo},
+  source:'neis'|'manual'|'weekly'|'date', neisSubject:'의사소통', edited:true, removed:false, note:'' }
+```
+쉬는 날: `isOffDay(date)` 를 넘기면(상황판은 학사일정 반영 `Bell.isOffDay`) 그날 `off:'겨울방학'` 처럼. 없으면 주말만. 그날만 고친 칸이 있으면 쉬는 날이어도 보여요.
+
+## 3. 시간표 고치기(덮어쓰기 층) — 나이스와 실제가 다를 때
+순서: **그날만(date) > 매주(weekly) > 나이스(neis)/직접 입력(manual)**. 이 기기 `localStorage['jm-weather.tt.ovr.<과정-학년-반>']`.
+
+```js
+TT.setOverride({ classKey:'초등-6-1', scope:'weekly', weekday:3, period:2, subject:'체육', place:'체육관', note:'' }); // 매주 수 2교시
+TT.setOverride({ classKey:'초등-6-1', scope:'date', date:'20261202', period:3, subject:'학급 산책' });              // 그날만(자유 글 = 기본 그림)
+TT.setOverride({ classKey:'초등-6-1', scope:'date', date:'20261202', period:6, remove:true });                     // 그 칸 없음(하교·행사)
+TT.setOverride({ classKey:'초등-6-1', scope:'weekly', weekday:3, period:7, subject:'방과후' });                      // 교시 늘리기
+TT.clearOverride({ classKey, scope:'weekly'|'date', weekday|date, period });   // 나이스대로 되돌리기(scope 빼면 둘 다)
+TT.clearAllOverrides(classKey); TT.listOverrides(classKey);  // [{scope, weekday|date, period, subject?, place?, note?, remove?}]
+TT.subjectChoices();   // [{name, slug, icon}] 그림 표의 모든 과목(별칭은 하나로) — 자유 글도 받아요
+```
+- 고친 칸: `row.edited=true`, 원래 과목 `row.neisSubject` → 페이지에서 "나이스: 수학 → 고침: 체육" + [나이스대로 되돌리기].
+- `getTimetable` 은 빠진 칸도 `removed:true` 로 돌려줘요(되돌리기 버튼용). `getDay`(상황판)는 숨겨요.
+- 고친 칸의 `place` 가 장소 층보다 먼저('-' = 장소 없음). 2주 지난 '그날만'은 저장할 때 정리.
+- 바뀌면 `window` 이벤트 **`jm-timetable-changed`** (`TT.onTimetableChange(cb)`), 다른 탭은 `storage` 이벤트(열쇠 `jm-weather.tt.ovr.*`, `tt.places.*`, `tt.manual.*`). 상황판 팝업·네온 간판은 바로 다시 그려요.
+
+**다른 기기로 옮기기**: `exportOverrides(classKey?)` → JSON 글(고치기·장소·전공과 입력, 파일/QR), `importOverrides(json, {replace})` → 넣은 반 수.
+
+**여러 기기 함께 쓰기(선택)**: `setSync({auto:true})` 후 `syncPull(cls)` / `syncPush(cls)`. 정문 소식 웹 앱(`notices-backend/Code.gs`)의 `ttGet`(GET)·`ttSet`(POST), 교사·관리자 비밀번호. 주소·교사 비밀번호는 상황판 설정이 저장한 값(`jm-weather.notices.api`, `…tpin`). **웹 앱 다시 배포 필요**(DEPLOY.md). 배포 전에는 기기에만 저장(오류 없음).
+
+## 4. 과목 그림
+- `subjectIcon(name)` → `{src, alt, fallback, slug, border}` · `subjectSlug(name)` · `SUBJECTS`(그림 팀 `mapping.json` 59키 그대로, 없으면 `study`)
+- 그림 묶음 한 곳에서 바꾸기: `WEATHER_CONFIG.timetable.iconSet = 'new' | 'cards'` (기기별 `setIconSet()`), 폴더 `img/subjects/` · `img/subjects/cards/`(코팅 카드, 비어 있으면 새 그림으로)
+- `<img src=icon.src data-alt=icon.alt data-fallback=icon.fallback>` + `onerror → TT.iconOnError(img)` (카드 → 새 그림 → 일반 그림)
+- 점심·하교 그림(`lunch.png`, `home.png`)은 아직 임시 그림.
+
+## 5. 장소 카드
+층: **고친 칸 place > 날짜·교시 > 요일·교시 > 우리 반 과목 기본 > 학교 기본표 > 없음** (기본은 아무 장소도 없음)
+- `placeFor(cls, date, period, subject)` → `{place, from}` · `basePlace(...)` 학교 기본표만
+- `setSubjectPlace(cls, subject, place)` · `setSlotPlace(cls, weekday1to5, period, place)` · `setDatePlace(cls, date, period, place)` (`''` 지움, `'-'` 이 칸 없음) · `getClassPlaces(cls)`
+- `PLACES`(그림 팀 places.json 11곳) · `placeList()` · `placeIcon(name)` → 사진(`img/places/photos/photos.json` 에 적힌 것) > 그림(`img/places/<slug>.png`)
+- **학교 기본표**: `weather/data/places_base.json` — 엑셀/CSV 에서 `python3 weather/tools/places_to_json.py 장소표.xlsx` (열: 과정, 학년, 반, 요일, 교시, 과목, 장소 · 빈 칸 = 모두 · 예시 `data/places_base.sample.csv`). 더 자세한 줄이 이겨요.
+
+## 6. 시험
+`node weather/test/timetable/core.test.mjs` — 가짜 나이스(`test/timetable/mock-neis.js`, 2026-11-30 주 실제 응답 833줄)·가짜 시계로 28개 반 한 주 비교, 상태·장소·전공과·고치기·옮기기 점검. `setClock(fn)` · `setFetch(fn)`.
+상황판 점검 주소: `?tt=popup|setup|places|manual`, `?nudge=0`, `?date=2026-12-02&time=10:05`.

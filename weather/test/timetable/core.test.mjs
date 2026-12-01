@@ -53,7 +53,7 @@ const sat = await TT.getDay(null, new Date(2026, 11, 5)); ok(sat.off === '주말
 TT.saveClass({ course: '전공과', grade: 1, classNo: 2 }); ok(store['jm-weather.notices.course'] === '전공', 'shared 전공');
 await TT.saveManual(TT.getClass(), { 3: ['직업준비', '[기]외식서비스', '', '체육'] });
 const j = await TT.getDay(null, new Date(2026, 11, 2)); console.log('전공과', j.rows.map((r) => r.label + ':' + r.subject).join(' / '));
-ok(j.rows.filter((r) => r.kind === 'class').length === 4 && j.rows[1].subject === '외식서비스', 'manual');
+ok(j.rows.filter((r) => r.kind === 'class').length === 3 && j.rows[1].subject === '외식서비스' && j.rows[0].source === 'manual', 'manual');
 // 7) 과정이 바뀌면 반 다시
 store['jm-weather.notices.course'] = '중학'; ok(TT.getClass() === null, 'mismatch');
 store['jm-weather.notices.course'] = '전체'; ok(TT.getClass() !== null, 'all');
@@ -61,5 +61,31 @@ store['jm-weather.notices.course'] = '전체'; ok(TT.getClass() !== null, 'all')
 TT.saveClass({ course: '초등', grade: 6, classNo: 1 }); TT.setFetch(makeMockFetch(week, ci, { fail: true }));
 const st = await TT.getWeek(null, new Date(2026, 11, 2), { force: true }); ok(st.source === 'stale', 'stale ' + st.source);
 ok(TT.subjectIcon('[기]국어').slug === 'korean' && TT.subjectIcon('학급특색').slug === 'study', 'icons'); ok(TT.formatClassLabel('초등', 6, 1) === '초6-1' && TT.placeIcon('체육관').slug === 'gym', 'labels');
+
+// 9) 시간표 고치기 층
+TT.setFetch(makeMockFetch(week, ci)); TT.setPlacesBase([]);
+store['jm-weather.notices.course'] = '초등'; TT.saveClass({ course: '초등', grade: 6, classNo: 1 });
+const K61 = '초등-6-1';
+TT.setOverride({ classKey: K61, scope: 'weekly', weekday: 3, period: 2, subject: '체육', place: '체육관' });
+TT.setOverride({ classKey: K61, scope: 'date', date: '20261202', period: 3, subject: '학급 산책', note: '날씨 좋으면' });
+TT.setOverride({ classKey: K61, scope: 'date', date: '20261202', period: 6, remove: true });
+TT.setOverride({ classKey: K61, scope: 'weekly', weekday: 3, period: 7, subject: '방과후' });
+const ov = await TT.getTimetable(K61, { from: '20261202', to: '20261202' });
+const r = ov.days[0].rows.filter((x) => x.kind === 'class');
+console.log(r.map((x) => x.period + ':' + (x.subject || '(없음)') + '[' + x.source + (x.neisSubject && x.neisSubject !== x.subject ? ' 나이스:' + x.neisSubject : '') + ']').join(' '));
+ok(r[1].subject === '체육' && r[1].source === 'weekly' && r[1].neisSubject === '의사소통' && r[1].place === '체육관', 'weekly ovr');
+ok(r[2].subject === '학급 산책' && r[2].source === 'date' && r[2].icon.slug === 'study', 'date ovr custom');
+ok(r.find((x) => x.period === 6).removed && r.find((x) => x.period === 7).subject === '방과후', 'remove/add');
+const dayB = await TT.getDay(null, new Date(2026, 11, 2));
+ok(!dayB.rows.some((x) => x.period === 6) && dayB.rows.some((x) => x.period === 7), 'board view hides removed');
+ok(TT.neonLabelSync(new Date(2026, 11, 2, 10, 5), '') === '2교시 · 체육', 'neon uses override');
+const other = await TT.getTimetable(K61, { from: '20261209', to: '20261209' }); // 다음 주 수요일: 매주만
+ok(TT.listOverrides(K61).length === 4, 'list');
+const exp = TT.exportOverrides(K61);
+TT.clearOverride({ classKey: K61, scope: 'weekly', weekday: 3, period: 2 });
+const back = await TT.getDay(null, new Date(2026, 11, 2)); ok(back.rows[1].subject === '의사소통' && back.rows[1].source === 'neis', 'revert');
+TT.clearAllOverrides(K61); ok(TT.listOverrides(K61).length === 0, 'clear all');
+ok(TT.importOverrides(exp) === 1 && TT.listOverrides(K61).length === 4, 'import');
+ok(TT.subjectChoices().length >= 35, 'choices ' + TT.subjectChoices().length);
 console.log(fails ? fails + ' FAILED' : 'ALL OK');
 process.exit(fails ? 1 : 0);

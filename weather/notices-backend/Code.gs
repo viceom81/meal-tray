@@ -15,6 +15,9 @@
  *   &callback=함수이름                             JSONP(선택)
  * 쓰기 (POST …/exec, 본문은 JSON 문자열, Content-Type: text/plain)
  *   { action:'add'|'update'|'delete'|'addMany', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
+ * 우리 반 시간표 고치기 함께 쓰기(2026-12-02 추가, 예전 동작은 그대로) — 탭 「시간표수정」(저절로 만들어요)
+ *   GET  ?action=ttGet&cls=초등-6-1&pin=교사또는관리자PIN   → { ok, cls, data:{overrides,places,manual}|null, at }
+ *   POST { action:'ttSet', pin:교사또는관리자PIN, cls:'초등-6-1', data:{overrides,places,manual} }
  */
 
 var SHEET_NAME = '안내';
@@ -91,6 +94,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = p.callback;
   try {
+    if (p.action === 'ttGet') return out_(ttGet_(p), cb);
     var mode = String(p.mode || 'student');
     var conf = readSettings_();
     var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
@@ -170,6 +174,7 @@ function doPost(e) {
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   try {
+    if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!checkPin_(body.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -460,4 +465,36 @@ function out_(obj, callback) {
     return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ───────────── 우리 반 시간표 고치기(교사 비밀번호) ───────────── */
+var TT_SHEET = '시간표수정';
+var TT_HEADERS = ['반', '자료', '고친때', '고친사람'];
+function ttSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(TT_SHEET);
+  if (!sh) { sh = ss.insertSheet(TT_SHEET); sh.getRange(1, 1, 1, TT_HEADERS.length).setValues([TT_HEADERS]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function ttClass_(v) { var m = /^(초등|중학|고등|전공과)-(\d{1,2})-(\d{1,2})$/.exec(String(v || '')); if (!m) throw userErr_('cls', '반 이름(예: 초등-6-1)이 맞지 않아요.'); return m[0]; }
+function ttFind_(sh, cls) { var last = sh.getLastRow(); if (last < 2) return 0; var keys = sh.getRange(2, 1, last - 1, 1).getValues(); for (var i = 0; i < keys.length; i++) if (String(keys[i][0]) === cls) return i + 2; return 0; }
+function ttGet_(p) {
+  if (!checkPin_(p.pin, ['TEACHER_PIN', 'ADMIN_PIN'])) return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
+  var cls = ttClass_(p.cls), sh = ttSheet_(), r = ttFind_(sh, cls);
+  if (!r) return { ok: true, cls: cls, data: null };
+  var row = sh.getRange(r, 1, 1, 4).getValues()[0], data = null;
+  try { data = JSON.parse(row[1] || 'null'); } catch (e) { data = null; }
+  return { ok: true, cls: cls, data: data, at: row[2] ? new Date(row[2]).toISOString() : '' };
+}
+function ttSet_(b) {
+  var who = checkPin_(b.pin, ['TEACHER_PIN', 'ADMIN_PIN']);
+  if (!who) return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
+  var cls = ttClass_(b.cls), json = JSON.stringify(b.data || {});
+  if (json.length > 45000) throw userErr_('size', '시간표 자료가 너무 커요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = ttSheet_(), r = ttFind_(sh, cls) || sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, 4).setValues([[cls, json, new Date(), who === 'ADMIN_PIN' ? '관리자' : '교사']]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { ok: true, cls: cls };
 }

@@ -27,6 +27,7 @@ const K = {
   sharedCourse: LS + 'notices.course',     // 상황판 설정 메뉴 '과정'(notices.js 와 같은 열쇠) — 하나로 맞춰요
   classList: LS + 'tt.classlist',
   week: LS + 'tt.week.',
+  ovr: LS + 'tt.ovr.',
   places: LS + 'tt.places.',
   manual: LS + 'tt.manual.',
   nudge: LS + 'tt.nudgeSkipped',
@@ -83,7 +84,10 @@ const fromMin = (m) => Math.floor(m / 60) + ':' + pad(m % 60);
 function lsGet(k) { try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
 function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function lsRaw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function emit(name, detail) { try { globalThis.dispatchEvent(new CustomEvent(name, { detail })); } catch (e) {} }
+function emit(name, detail) {
+  try { globalThis.dispatchEvent(new CustomEvent(name, { detail })); } catch (e) {}
+  if (name === 'jm-tt-data') try { globalThis.dispatchEvent(new CustomEvent('jm-timetable-changed', { detail })); } catch (e) {} // 시간표가 바뀜(고치기·장소·직접 입력) → 열린 화면 새로 그리기
+}
 
 // ───────────────────────── 1) 우리 반 설정 ─────────────────────────
 export function classKey(c) { return c ? c.course + '-' + c.grade + '-' + c.classNo : ''; }
@@ -455,16 +459,18 @@ export function placeFor(cls, date, period, subject) {
 export function buildDay(cls, date, subjects, opts) {
   const o = opts || {};
   const T = bellTable(cls ? cls.course : '초등');
-  const list = (subjects || []).map(cleanSubject);
-  let last = 0; list.forEach((s, i) => { if (s) last = i + 1; });
+  const cells = o.noOverrides ? (subjects || []).map((x) => (typeof x === 'object' && x ? x : { subject: cleanSubject(x), source: o.source || 'neis', neis: cleanSubject(x) })) : mergeCells(cls, date, subjects, o.source || (cls && courseInfo(cls.course) && courseInfo(cls.course).manual ? 'manual' : 'neis'));
+  const list = cells.map((c) => (c && !c.removed ? c.subject : ''));
+  let last = 0; cells.forEach((c, i) => { if (c && (c.subject || (o.includeRemoved && c.removed))) last = i + 1; });
+  const classRow = (cl, d, r) => cellRow(cl, d, r, cells[r.period - 1], o);
   const rows = [];
   let lastClass = null;
   T.forEach((r) => {
     if (r.kind === 'class') {
       lastClass = r;
       if (!r.period || r.period > last) return;
-      const s = list[r.period - 1] || '';
-      rows.push(classRow(cls, date, r, s));
+      const row = classRow(cls, date, r);
+      if (row.subject || (o.includeRemoved && row.removed)) rows.push(row);
     } else if (r.kind === 'lunch') {
       if (!last) return;
       rows.push(Object.assign({}, r, { subject: '점심', icon: subjectIcon('점심시간'), place: o.lunchPlace != null ? o.lunchPlace : (placeFor(cls, date, 0, '점심').place || ''), placeFrom: '' }));
@@ -475,15 +481,22 @@ export function buildDay(cls, date, subjects, opts) {
     for (let p = lastClass.period + 1; p <= last; p++) {
       const s0 = lastClass.endMin + 10 + (p - lastClass.period - 1) * 50;
       const r = { kind: 'class', period: p, label: p + '교시', startMin: s0, endMin: s0 + 40, start: fromMin(s0), end: fromMin(s0 + 40) };
-      const leave = rows.findIndex((x) => x.kind === 'leave'); const row = classRow(cls, date, r, list[p - 1] || '');
+      const leave = rows.findIndex((x) => x.kind === 'leave'); const row = classRow(cls, date, r);
+      if (!row.subject && !(o.includeRemoved && row.removed)) continue;
       if (leave >= 0) rows.splice(leave, 0, row); else rows.push(row);
     }
   }
   return rows;
 }
-function classRow(cls, date, r, s) {
-  const pl = s ? placeFor(cls, date, r.period, s) : { place: '', from: '' };
-  return Object.assign({}, r, { subject: s, icon: s ? subjectIcon(s) : null, place: pl.place, placeFrom: pl.from, placeIcon: pl.place ? placeIcon(pl.place) : null });
+function cellRow(cls, date, r, c, o) {
+  c = c || { subject: '', source: '', neis: '' };
+  const s = c.removed ? '' : (c.subject || '');
+  let pl = s ? placeFor(cls, date, r.period, s) : { place: '', from: '' };
+  if (s && c.place) pl = { place: c.place === '-' ? '' : c.place, from: c.source }; // 고친 칸에 적은 장소가 가장 먼저
+  return Object.assign({}, r, {
+    subject: s, icon: s ? subjectIcon(s) : null, place: pl.place, placeFrom: pl.from, placeIcon: pl.place ? placeIcon(pl.place) : null,
+    source: c.source || '', neisSubject: c.neis || '', edited: c.source === 'weekly' || c.source === 'date', removed: !!c.removed, note: c.note || ''
+  });
 }
 /** 각 줄의 상태 'past'|'now'|'next'|'later' 를 붙여 돌려줘요(시각 now 기준, 날짜가 오늘이 아니면 모두 'later' 또는 'past') */
 export function markRows(rows, at, date) {
@@ -529,7 +542,7 @@ export async function getDay(cls, date, opts) {
   const off = offName(d, o);
   if (!cls) return { cls: null, date: d, ymd: ymd(d), off, rows: [], empty: true, source: 'none' };
   await Promise.all([loadPlacesBase(), loadPlacePhotos()]);
-  if (off) return { cls, date: d, ymd: ymd(d), off, rows: [], empty: true, source: 'off' };
+  if (off && !hasDateOverrides(cls, d)) return { cls, date: d, ymd: ymd(d), off, rows: [], empty: true, source: 'off' };
   const w = await getWeek(cls, d, o);
   const subjects = w.days[ymd(d)] || [];
   const rows = buildDay(cls, d, subjects, o);
@@ -555,7 +568,7 @@ export async function getWeekView(cls, anyDay, opts) {
   const w = await getWeek(cls, anyDay || now(), o);
   return {
     cls, monday: w.monday, source: w.source,
-    days: weekDates(anyDay || now()).map((d) => { const off = offName(d, o); return { date: d, ymd: ymd(d), off, rows: off ? [] : buildDay(cls, d, w.days[ymd(d)] || [], o) }; })
+    days: weekDates(anyDay || now()).map((d) => { const off = hasDateOverrides(cls, d) ? '' : offName(d, o); return { date: d, ymd: ymd(d), off, rows: off ? [] : buildDay(cls, d, w.days[ymd(d)] || [], o) }; })
   };
 }
 /** 지금 줄(캐시만 보는 동기 함수) → { cls, row } | null  (row: 수업·점심 줄) */
@@ -592,3 +605,159 @@ export function speechFor(day, at) {
   if (day.ymd === ymd(at || now()) && cur) s += ' 지금은 ' + (cur.kind === 'lunch' ? '점심시간이에요.' : cur.subject + ' 시간이에요.');
   return s;
 }
+
+// ───────────────────────── 7) 시간표 고치기(덮어쓰기 층) ─────────────────────────
+// 나이스와 실제가 다를 때 선생님이 고쳐요. 순서: 그날만(date) > 매주(weekly) > 나이스(neis)·직접 입력(manual)
+// 저장(반마다, 이 기기): { weekly: { 'w3p2': {subject, place?, note?, remove?} }, dates: { '20261202p2': {…} }, updatedAt }
+//   remove:true = 그 칸 수업 없음(예: 하교·행사로 빠짐) · 나이스보다 뒤 교시(7교시 등)를 넣으면 교시가 늘어요
+//   place 는 그 칸에만 쓰는 장소('-' = 장소 없음). 고친 칸의 원래 나이스 과목은 row.neisSubject 로 남아요(되돌리기용)
+export function parseClassKey(k) {
+  if (k && typeof k === 'object') return k.course ? { course: k.course, grade: +k.grade, classNo: +k.classNo, nickname: k.nickname || '' } : null;
+  const m = /^(초등|중학|고등|전공과)-(\d+)-(\d+)$/.exec(String(k || ''));
+  return m ? { course: m[1], grade: +m[2], classNo: +m[3], nickname: '' } : null;
+}
+function ckey(c) { const x = parseClassKey(c) || getClass(); return x ? classKey(x) : ''; }
+function getOvr(c) { const v = lsGet(K.ovr + ckey(c)); return { weekly: (v && v.weekly) || {}, dates: (v && v.dates) || {}, updatedAt: (v && v.updatedAt) || 0 }; }
+function putOvr(c, v, quiet) {
+  const lim = ymd(addDays(now(), -14)); Object.keys(v.dates).forEach((k) => { if (k.slice(0, 8) < lim) delete v.dates[k]; }); // 2주 지난 '그날만'은 정리
+  v.updatedAt = Date.now();
+  lsSet(K.ovr + ckey(c), Object.keys(v.weekly).length || Object.keys(v.dates).length ? v : null);
+  if (!quiet) { emit('jm-tt-data', { cls: parseClassKey(c), overrides: true }); autoPush(c); }
+}
+function hasDateOverrides(c, d) { const v = getOvr(c), y = ymd(d); return Object.keys(v.dates).some((k) => k.slice(0, 8) === y && !v.dates[k].remove); }
+/** 나이스(또는 직접 입력) 과목 배열 + 덮어쓰기 → 칸 배열 [{ subject, source:'neis'|'manual'|'weekly'|'date', neis, note, place, removed }] */
+export function mergeCells(c, date, base, baseSource) {
+  const cells = (base || []).map((x) => { const sub = cleanSubject(typeof x === 'object' && x ? x.subject : x); return { subject: sub, source: sub ? (baseSource || 'neis') : '', neis: sub }; });
+  if (!date || !c) return cells;
+  const v = getOvr(c), wd = date.getDay(), y = ymd(date);
+  const apply = (p, ov, src) => {
+    const i = p - 1; while (cells.length <= i) cells.push({ subject: '', source: '', neis: '' });
+    const cur = cells[i];
+    cells[i] = { subject: ov.remove ? '' : cleanSubject(ov.subject || cur.subject), source: src, neis: cur.neis, note: ov.note || '', place: ov.place || '', removed: !!ov.remove };
+  };
+  Object.keys(v.weekly).forEach((k) => { const m = /^w(\d)p(\d+)$/.exec(k); if (m && +m[1] === wd) apply(+m[2], v.weekly[k], 'weekly'); });
+  Object.keys(v.dates).forEach((k) => { const m = /^(\d{8})p(\d+)$/.exec(k); if (m && m[1] === y) apply(+m[2], v.dates[k], 'date'); });
+  return cells;
+}
+/**
+ * 고치기 저장. { classKey, scope:'weekly'|'date', weekday(1~5)|date('YYYYMMDD'|Date), period, subject, place?, note?, remove? }
+ * subject 는 과목 목록(subjectChoices) 또는 아무 글(새 과목은 기본 그림)
+ */
+export function setOverride(o) {
+  const c = o.classKey || o.cls || getClass(); if (!ckey(c)) throw new Error('반이 없어요');
+  const p = +o.period; if (!(p >= 1 && p <= 9)) throw new Error('교시는 1~9');
+  const v = getOvr(c);
+  const rec = {}; if (o.remove) rec.remove = true; else { rec.subject = cleanSubject(o.subject).slice(0, 20); if (!rec.subject) throw new Error('과목을 적어 주세요'); }
+  if (o.place) rec.place = String(o.place).slice(0, 20); if (o.note) rec.note = String(o.note).slice(0, 60);
+  if (o.scope === 'date') { const d = typeof o.date === 'string' ? o.date : ymd(o.date); if (!/^\d{8}$/.test(d)) throw new Error('날짜(YYYYMMDD)'); v.dates[d + 'p' + p] = rec; }
+  else { const w = +o.weekday; if (!(w >= 1 && w <= 5)) throw new Error('요일은 1(월)~5(금)'); v.weekly['w' + w + 'p' + p] = rec; }
+  putOvr(c, v);
+  return rec;
+}
+/** 고친 칸 지우기(= 나이스대로 되돌리기). scope 를 빼면 그 칸의 매주·그날 둘 다(date 가 있을 때) */
+export function clearOverride(o) {
+  const c = o.classKey || o.cls || getClass(); const v = getOvr(c); const p = +o.period;
+  const d = o.date ? (typeof o.date === 'string' ? o.date : ymd(o.date)) : null;
+  const w = o.weekday != null ? +o.weekday : (d ? parseYmd(d).getDay() : null);
+  if ((o.scope === 'date' || !o.scope) && d) delete v.dates[d + 'p' + p];
+  if ((o.scope === 'weekly' || !o.scope) && w != null) delete v.weekly['w' + w + 'p' + p];
+  putOvr(c, v);
+}
+export function clearAllOverrides(c) { putOvr(c || getClass(), { weekly: {}, dates: {} }); }
+/** 고친 칸 목록 → [{ scope, weekday?, date?, period, subject?, place?, note?, remove? }] */
+export function listOverrides(c) {
+  const v = getOvr(c || getClass()), out = [];
+  Object.keys(v.weekly).forEach((k) => { const m = /^w(\d)p(\d+)$/.exec(k); if (m) out.push(Object.assign({ scope: 'weekly', weekday: +m[1], period: +m[2] }, v.weekly[k])); });
+  Object.keys(v.dates).sort().forEach((k) => { const m = /^(\d{8})p(\d+)$/.exec(k); if (m) out.push(Object.assign({ scope: 'date', date: m[1], period: +m[2] }, v.dates[k])); });
+  return out.sort((a, b) => (a.scope === b.scope ? 0 : a.scope === 'weekly' ? -1 : 1) || (a.weekday || 0) - (b.weekday || 0) || String(a.date || '').localeCompare(String(b.date || '')) || a.period - b.period);
+}
+/** 과목 고르기 목록(그림 표의 모든 과목, 같은 그림의 별칭은 대표 이름 하나) + 자유 글 가능 */
+export function subjectChoices() {
+  const seen = new Set(), out = [];
+  Object.keys(SUBJECTS).forEach((n) => { const sl = SUBJECTS[n]; if (['lunch', 'rest', 'morning', 'home', 'after'].indexOf(sl) >= 0) return; if (seen.has(sl)) return; seen.add(sl); out.push({ name: n, slug: sl, icon: subjectIcon(n) }); });
+  return out;
+}
+/**
+ * 기간의 합친 시간표(페이지·학습지·PPT 공통). classKey: '초등-6-1' 또는 {course,grade,classNo} 또는 null(이 기기 반)
+ * range: { from, to } (Date 또는 'YYYYMMDD', 기본 이번 주 월~금), opts: { isOffDay, includeRemoved(기본 true) }
+ * → { cls, days:[{ date, ymd, off, rows }] }  rows[i].source = 'neis'|'manual'|'weekly'|'date', neisSubject, edited, removed, note
+ */
+export async function getTimetable(classKeyOrCls, range, opts) {
+  const o = Object.assign({ includeRemoved: true }, opts || {});
+  const cls = parseClassKey(classKeyOrCls) || getClass(); if (!cls) return { cls: null, days: [] };
+  const toD = (x) => (x instanceof Date ? x : parseYmd(x));
+  const r = range || {}, wk = weekDates(now());
+  const from = r.from ? toD(r.from) : wk[0], to = r.to ? toD(r.to) : wk[4];
+  await Promise.all([loadPlacesBase(), loadPlacePhotos()]);
+  const days = [], weeks = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (d.getDay() === 0 || d.getDay() === 6) { if (!hasDateOverrides(cls, d)) continue; }
+    const mon = ymd(mondayOf(d));
+    if (!weeks[mon]) weeks[mon] = await getWeek(cls, d, o);
+    const off = hasDateOverrides(cls, d) ? '' : offName(d, o);
+    days.push({ date: d, ymd: ymd(d), off, source: weeks[mon].source, rows: off ? [] : buildDay(cls, d, weeks[mon].days[ymd(d)] || [], o) });
+  }
+  return { cls, days };
+}
+
+// ── 다른 기기로 옮기기(파일·QR 글) ──
+/** 이 기기의 시간표 설정(고치기·장소·전공과 입력)을 JSON 글로. classKey 를 주면 그 반만 */
+export function exportOverrides(c) {
+  const keys = c ? [ckey(c)] : allClassKeys();
+  const data = {};
+  keys.forEach((k) => { const o = lsGet(K.ovr + k), p = lsGet(K.places + k), m = lsGet(K.manual + k); if (o || p || m) data[k] = { overrides: o || undefined, places: p || undefined, manual: m || undefined }; });
+  return JSON.stringify({ kind: 'jm-timetable-settings', v: 1, school: SCHOOL.code, at: new Date().toISOString(), classes: data });
+}
+/** exportOverrides 글 받아 넣기 → 넣은 반 수. opts.replace=true 면 그 반 설정을 통째로 바꿔요(기본: 칸마다 합치기) */
+export function importOverrides(json, opts) {
+  const j = typeof json === 'string' ? JSON.parse(json) : json;
+  if (!j || j.kind !== 'jm-timetable-settings' || !j.classes) throw new Error('시간표 설정 파일이 아니에요');
+  let n = 0;
+  Object.keys(j.classes).forEach((k) => {
+    if (!parseClassKey(k)) return; const x = j.classes[k]; n++;
+    if (x.overrides) { const cur = opts && opts.replace ? { weekly: {}, dates: {} } : getOvr(k); Object.assign(cur.weekly, x.overrides.weekly || {}); Object.assign(cur.dates, x.overrides.dates || {}); putOvr(k, cur, true); }
+    if (x.places) { const cur = opts && opts.replace ? {} : (lsGet(K.places + k) || {}); ['subjects', 'slots', 'dates'].forEach((f) => { cur[f] = Object.assign({}, cur[f] || {}, x.places[f] || {}); }); lsSet(K.places + k, cur); }
+    if (x.manual && x.manual.days) lsSet(K.manual + k, x.manual);
+  });
+  emit('jm-tt-data', { imported: n });
+  return n;
+}
+function allClassKeys() {
+  const out = new Set();
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; [K.ovr, K.places, K.manual].forEach((pre) => { if (k.indexOf(pre) === 0) out.add(k.slice(pre.length)); }); } } catch (e) {}
+  return [...out].filter((k) => parseClassKey(k));
+}
+
+// ── 여러 기기 함께 쓰기(선택): 정문 소식 Apps Script 웹 앱의 ttGet / ttSet (교사·관리자 비밀번호) ──
+// 웹 앱 주소·교사 비밀번호는 상황판 설정(notices.js)이 이 기기에 저장한 값을 같이 써요. 웹 앱을 다시 배포한 뒤에만 동작(DEPLOY.md).
+let syncCfg = null;
+/** 함께 쓰기 켜기: setSync({ url, pin, auto:true }) — url/pin 을 빼면 상황판 설정 값. setSync(null) = 끄기 */
+export function setSync(cfg) { syncCfg = cfg ? Object.assign({ auto: true }, cfg) : null; }
+function syncUrlPin() {
+  const url = (syncCfg && syncCfg.url) || lsRaw(LS + 'notices.api') || (globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.notices && globalThis.WEATHER_CONFIG.notices.apiUrl) || '';
+  const pin = (syncCfg && syncCfg.pin) || lsRaw(LS + 'notices.tpin') || '';
+  return /^https:\/\//.test(url) && pin ? { url, pin } : null;
+}
+function classBundle(k) { return { overrides: lsGet(K.ovr + k) || null, places: lsGet(K.places + k) || null, manual: lsGet(K.manual + k) || null }; }
+/** 웹 앱에서 받아 이 기기에 넣기(웹 앱 쪽이 더 새것일 때만) → { ok, updated } */
+export async function syncPull(c) {
+  const up = syncUrlPin(); if (!up) return { ok: false, error: 'nosync' };
+  const k = ckey(c);
+  const r = await fetchImpl(up.url + (up.url.indexOf('?') < 0 ? '?' : '&') + 'action=ttGet&cls=' + encodeURIComponent(k) + '&pin=' + encodeURIComponent(up.pin), { cache: 'no-cache' });
+  const j = await r.json();
+  if (!j || !j.ok) return { ok: false, error: (j && j.error) || 'server', message: j && j.message };
+  const remote = j.data || {}, localAt = getOvr(k).updatedAt || 0;
+  if (remote.overrides && (remote.overrides.updatedAt || 0) > localAt) { lsSet(K.ovr + k, remote.overrides); if (remote.places) lsSet(K.places + k, remote.places); if (remote.manual) lsSet(K.manual + k, remote.manual); emit('jm-tt-data', { synced: k }); return { ok: true, updated: true }; }
+  return { ok: true, updated: false };
+}
+/** 이 기기 설정을 웹 앱에 올리기 */
+export async function syncPush(c) {
+  const up = syncUrlPin(); if (!up) return { ok: false, error: 'nosync' };
+  const k = ckey(c);
+  const r = await fetchImpl(up.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ttSet', pin: up.pin, cls: k, data: classBundle(k) }) });
+  const j = await r.json().catch(() => ({ ok: false }));
+  return j && j.ok ? { ok: true } : { ok: false, error: (j && j.error) || 'server', message: j && j.message };
+}
+function autoPush(c) { if (syncCfg && syncCfg.auto && syncUrlPin()) syncPush(c).catch((e) => console.warn('[시간표] 함께 쓰기', e)); }
+/** 시간표가 바뀔 때(고치기·장소·직접 입력·가져오기) 부르기 → 해제 함수 */
+export function onTimetableChange(cb) { const h = (e) => cb(e && e.detail); globalThis.addEventListener('jm-timetable-changed', h); return () => globalThis.removeEventListener('jm-timetable-changed', h); }

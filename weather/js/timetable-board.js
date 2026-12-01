@@ -24,7 +24,7 @@ function rowHTML(r) {
   const lunch = r.kind === 'lunch';
   const tag = r.state === 'now' ? '<span class="tt-tag now">지금</span>' : r.state === 'next' ? '<span class="tt-tag next">다음</span>' : '';
   const num = lunch ? '<span class="tt-n lunch">점심</span>' : '<span class="tt-n" style="color:' + (RAINBOW[r.period] || '#404040') + '">' + r.period + '</span><span class="tt-u">교시</span>';
-  return '<div class="tt-row ' + (lunch ? 'lunch ' : '') + (r.state || '') + (r.icon && r.icon.border === 'green' ? ' green' : '') + '">' +
+  return '<div class="tt-row ' + (lunch ? 'lunch ' : '') + (r.state || '') + (r.icon && r.icon.border === 'green' ? ' green' : '') + (r.edited ? ' edited' : '') + '"' + (r.edited && r.neisSubject && r.neisSubject !== r.subject ? ' title="나이스: ' + esc(r.neisSubject) + ' → 고침: ' + esc(r.subject) + '"' : '') + '>' +
     '<span class="tt-num">' + num + '</span>' + iconImg(r.icon) +
     '<span class="tt-name">' + esc(lunch ? '점심' : (r.subject || '—')) + (r.place ? '<span class="tt-place">' + (r.placeIcon ? '<img src="' + esc(r.placeIcon.src) + '" data-alt="' + esc(r.placeIcon.alt || '') + '" data-fallback="' + esc(r.placeIcon.fallback) + '" alt="">' : '') + esc(r.place) + '</span>' : '') + '</span>' +
     '<span class="tt-time">' + r.start + ' ~ ' + r.end + '</span>' + tag + '</div>';
@@ -46,7 +46,8 @@ async function openPopup() {
   if (!cls) { openSetup({ then: openPopup }); return; }
   const at = TT.now();
   const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="jm-plate tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
-  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/">자세히 보기</a><button type="button" class="tt-change" data-tt="change">반 바꾸기</button></div>';
+  const ck = encodeURIComponent(TT.classKey(cls));
+  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반 바꾸기</button></div></div>';
   B().openModal(H(TT.dateLabel(at)) + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box', width: 800, label: '오늘 우리 반 시간표' });
   bindBox();
   const day = await TT.getDay(cls, at, opts());
@@ -152,6 +153,11 @@ window.JMTT = {
   core: TT, ui: UI
 };
 TT.onClassChange(() => { renderSetRow(); if (B().refreshNeon) B().refreshNeon(); });
+// 시간표가 바뀌면(고치기·장소·직접 입력, 다른 탭의 시간표 페이지 포함) 네온 간판과 열린 팝업을 바로 새로
+let reT = 0;
+function onTTChanged() { clearTimeout(reT); reT = setTimeout(() => { if (B().refreshNeon) B().refreshNeon(); if (B().modalName && B().modalName() === 'timetable') openPopup(); }, 150); }
+TT.onTimetableChange(onTTChanged);
+addEventListener('storage', (e) => { if (e.key && /^jm-weather\.tt\.(ovr|places|manual|week)\./.test(e.key)) onTTChanged(); });
 
 function init() {
   buildSetRow();
