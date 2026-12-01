@@ -1,0 +1,55 @@
+/*
+ * config.js — 날씨·미세먼지 자료 층 설정 (서울정문학교 오늘의 날씨 상황판)
+ * ------------------------------------------------------------------
+ * ※ 이 파일은 GitHub Pages 에 그대로 공개됩니다. 인증키(서비스키)를 절대 적지 마세요.
+ *   기상청·에어코리아 키는 나중에 GitHub 저장소 Secrets 에만 두고,
+ *   GitHub Actions 가 만든 data/kma.json · data/airkorea.json 을 읽는 방식으로 바꿉니다(README-api.md).
+ */
+const CONFIG = {
+  schoolName: '서울정문학교',
+  address: '서울특별시 관악구 난향3길 31',
+  // 학교 위치: 나이스 학교기본정보 주소 → OpenStreetMap(Nominatim) 좌표로 확인(2026-12-01)
+  lat: 37.4616,
+  lon: 126.9164,
+  timezone: 'Asia/Seoul',
+
+  // ── 자료 공급자(provider) ──
+  // 'open-meteo'  : 지금 사용(키 없음, 브라우저에서 바로 호출)
+  // 'kma-json'    : 기상청 단기예보 — GitHub Actions 가 만든 JSON 파일(kmaJsonUrl)을 읽음
+  provider: 'open-meteo',
+  fallbackProviders: ['open-meteo'],   // 위 공급자가 실패하면 차례로 시도
+  // 'open-meteo-air' : 지금 사용(CAMS 모델값)
+  // 'airkorea-json'  : 에어코리아 실측값 — GitHub Actions 가 만든 JSON 파일(airkoreaJsonUrl)
+  dustProvider: 'open-meteo-air',
+  dustFallbackProviders: ['open-meteo-air'],
+
+  // Open-Meteo 예보 모델: 앞에서부터 시도하고 값이 비어 있으면 다음 것으로.
+  // ※ Open-Meteo 의 KMA 모델(kma_seamless)은 2026-03-31 부터 갱신 중단 → 실제 호출 시 값이 모두 null(2026-12-01 확인).
+  //   그래서 기본은 best_match(전 지구 모델 자동 조합) 하나만 씁니다. 재개되면 ['kma_seamless','best_match'] 로.
+  openMeteoModels: ['best_match'],
+
+  // GitHub Actions 가 만들 파일(웹앱 폴더 기준 상대 경로). 지금은 없어도 됨(없으면 fallback).
+  kmaJsonUrl: 'data/kma.json',
+  airkoreaJsonUrl: 'data/airkorea.json',
+  jsonMaxAgeHours: 6,        // 이보다 오래된 JSON 은 '실패'로 보고 다음 공급자 사용
+
+  // 기상청 격자(LCC 공식식으로 위 좌표 변환): 서울정문학교 nx=59, ny=124 / 에어코리아 측정소
+  kmaGrid: { nx: 59, ny: 124 },
+  airStation: '관악구',
+
+  // ── 화면 규칙 ──
+  refreshMinutes: 30,          // 자료 새로 받기 간격(전자칠판 상시 켜짐)
+  schoolHours: [9, 10, 11, 12, 13, 14, 15],
+  windyMs: 9,                  // 풍속 9 m/s 이상이면 windy 표시
+  dustBadGrade: 3,             // 1좋음 2보통 3나쁨 4매우나쁨 — 이 값 이상 + 비·눈 아님 → dust_bad 배경
+  sky: { clearBelow: 30, cloudyFrom: 60 },   // 구름양(%) 보정 기준(README 참고)
+  outfit: { hotMin: 28, mildMin: 20, coolMin: 12 }, // ≥28 hot, 20~27 mild, 12~19 cool, ≤11 cold
+
+  // ── 저장·연결 ──
+  cacheKey: 'jm-weather-api.v1',
+  timeoutMs: 10000,
+  mockWhenOffline: true,       // 캐시도 없을 때 '예시' 자료로라도 화면 유지
+  kmaIconBase: 'img/kma/'      // 기상청 아이콘 폴더(웹앱 기준)
+};
+
+export default CONFIG;

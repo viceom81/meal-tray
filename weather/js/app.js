@@ -65,7 +65,7 @@
       WS.init({ manifest: 'sounds/manifest.json' });
       WS.setSeason(Q.get('season') ? S.season : 'auto');
       WS.mute(!on);
-      WS.setWeather(curSlot() ? curSlot().state === 'dust_bad' ? 'dust_bad' : sceneStateOf(curSlot()) : 'clear');
+      WS.setWeather(curSlot() ? soundStateOf(curSlot()) : 'clear');
     } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
     setSound(on, true);
   }
@@ -77,7 +77,7 @@
     b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
     if (!WS || !WS.isReady()) return;
     WS.mute(!on);
-    if (on && !quiet) { WS.chime(); WS.setWeather(sceneStateOf(curSlot())); WS.speak('소리를 켰어요'); }
+    if (on && !quiet) { WS.chime(); WS.setWeather(soundStateOf(curSlot())); WS.speak('소리를 켰어요'); }
   }
   function sayOn() { return WS && WS.isReady() && S.soundOn; }
   function chime() { if (sayOn()) try { WS.chime(); } catch (e) {} }
@@ -88,6 +88,7 @@
   function curSlot() { return slots()[S.sel] || slots()[0]; }
   function isNow() { return S.day === 'today' && S.sel === 0; }
   function sceneStateOf(slot) { return slot ? WeatherData.sceneState(slot, S.board.dust, S.day === 'today' && slot === S.board.today[0]) : 'clear'; }
+  function soundStateOf(slot) { var sc = sceneStateOf(slot); return sc === 'dust_bad' ? 'dust_bad' : (slot && slot.soundState) || sc; } // 바람·천둥 소리까지
   function slotTitle(slot) { return (S.day === 'tomorrow' ? '내일 ' : '') + slot.label; }
 
   function applyScene() {
@@ -131,6 +132,14 @@
     renderChips(); renderBadge(); renderDust(); applyScene();
     $('sampleTag').hidden = S.board.source === 'live';
     $('sampleTag').textContent = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : '예시 날씨(연습용)';
+    var u = S.board.updated instanceof Date ? S.board.updated : new Date(S.board.updated || Date.now()), tag = $('updTag');
+    tag.textContent = '업데이트 ' + (u.getHours() < 10 ? '0' : '') + u.getHours() + ':' + (u.getMinutes() < 10 ? '0' : '') + u.getMinutes() + (S.board.stale ? ' · 조금 전 자료' : '');
+    tag.classList.toggle('stale', !!S.board.stale); tag.hidden = false;
+    var at = (S.board.attribution || []).filter(function (a) { return a && a.text; });
+    $('dataCredit').innerHTML = at.map(function (a) {
+      var t = String(a.text).replace('Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com', 'Air quality: CAMS via Open-Meteo'); // 화면 한 줄은 짧게(전체 문구는 출처 창)
+      return a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t);
+    }).join(' · ') + (at.length ? ' · ' : '');
   }
 
   function weatherSpeech(slot) {
@@ -144,7 +153,7 @@
     S.sel = i; renderChips(); renderBadge(); applyScene();
     var slot = curSlot();
     if (WS && WS.isReady()) {
-      try { WS.setWeather(sceneStateOf(slot)); } catch (e) {}
+      try { WS.setWeather(soundStateOf(slot)); } catch (e) {}
       if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: true }); } catch (e) {}
     }
   }
@@ -243,8 +252,16 @@
     setTimeout(function () { speak('오늘은 ' + dateText(d) + '이에요. 오늘의 달력은 준비 중이에요.'); }, fromBar ? 900 : 0);
   }
 
+  function dataCreditsHtml() {
+    var at = (S.board && S.board.attribution || []).filter(function (a) { return a && a.text; });
+    if (!at.length) return '<h3>날씨 자료</h3><ul><li>지금은 예시 자료(연습용)를 보여 주고 있어요.</li></ul>';
+    return '<h3>날씨·미세먼지 자료</h3><ul>' + at.map(function (a) {
+      return '<li>' + (a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.text) + '</a>' : esc(a.text)) + (a.licence ? ' (' + esc(a.licence) + ')' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
   function openCredits() {
     var html = '<div class="m-head"><h2>출처</h2><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG.replace('56', '44').replace('56', '44') + '</button></div>' +
+      dataCreditsHtml() +
       '<h3>날씨 아이콘</h3><ul><li>기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>) 날씨 아이콘, <a href="https://www.weather.go.kr/kma/guide/copyright.jsp" target="_blank" rel="noopener">공공누리 제4유형</a>(출처표시·상업적이용금지·변경금지) — 원본 그대로 표시</li></ul>' +
       '<h3>소리 (CC BY — 저작자 표시)</h3><ul>' +
       '<li>빗소리·소나기: <a href="https://freesound.org/people/alex36917/sounds/524605/" target="_blank" rel="noopener">"Rain"</a> by alex36917 (freesound), CC BY — 길이 줄임·반복 연결·음량 조정</li>' +
@@ -377,7 +394,7 @@
         if (S.day === b.dataset.day) return;
         S.day = b.dataset.day; S.sel = 0; renderChips(); renderBadge(); applyScene();
         var slot = curSlot();
-        if (WS && WS.isReady()) { try { WS.setWeather(sceneStateOf(slot)); } catch (e) {} }
+        if (WS && WS.isReady()) { try { WS.setWeather(soundStateOf(slot)); } catch (e) {} }
         chime(); speak(S.day === 'today' ? '오늘 날씨예요.' : '내일 날씨예요.');
       });
     });

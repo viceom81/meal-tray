@@ -8,6 +8,10 @@
  *   (2) 학교 프록시(예: Cloudflare Worker)를 만들어 proxyUrl 에 적기 — 키는 프록시 안에만 둡니다.
  *
  * 키가 없으면 "예시 날씨(연습용)" 자료로 화면이 움직여요. (화면 왼쪽 위에 '예시' 표시가 나와요)
+ *
+ * [2026-12-01] 지금은 js/api/ 의 실시간 자료 층(Open-Meteo, 키 없음)이 WeatherData.load 를 대신해요.
+ *   (index.html 의 js/api/weather-data-bridge.js). 그 설정은 js/api/config.js 에 있어요.
+ *   아래 kma/air 키 방식은 예비용(지금은 쓰지 않음). 기상청·에어코리아는 GitHub Actions JSON 방식으로 바꿀 예정.
  */
 window.WEATHER_CONFIG = {
   school: '서울정문학교',
@@ -17,10 +21,10 @@ window.WEATHER_CONFIG = {
   kma: {
     serviceKey: '',            // ← 비워 두세요(위 설명 참고). 일반 인증키(Decoding) 값.
     baseUrl: 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0',
-    // 서울 관악구 신림동 격자. 위경도→격자 변환(LCC, 기상청 공식식)으로 확인: nx=59, ny=125
-    // (관악구 행정동 대부분이 59,125 격자에 들어가요. 바꾸려면 lat/lon 만 고치고 nx/ny 를 null 로 두면 자동 계산)
-    lat: 37.4876, lon: 126.9270,
-    nx: 59, ny: 125
+    // 서울정문학교(관악구 난향3길 31) 좌표 → 기상청 격자(LCC 공식식으로 변환·확인): nx=59, ny=124
+    // (신림동 주민센터 쪽은 59,125 — 학교 위치는 한 칸 아래. lat/lon 만 고치고 nx/ny 를 null 로 두면 자동 계산)
+    lat: 37.4616, lon: 126.9164,
+    nx: 59, ny: 124
   },
 
   // ── 에어코리아 대기오염정보 (공공데이터포털: 한국환경공단_에어코리아_대기오염정보) ──
@@ -35,7 +39,7 @@ window.WEATHER_CONFIG = {
   // (프록시가 serviceKey 를 붙여 주면 위 serviceKey 는 비워 둬도 돼요)
   proxyUrl: '',
 
-  refreshMinutes: 10,          // 자료 새로 받기 간격(분)
+  refreshMinutes: 30,          // 자료 새로 받기 간격(분) — 실시간 자료 층(js/api)도 30분 캐시
   schoolHours: [9, 10, 11, 12, 13, 14, 15], // 시간 칩에 보여 줄 시각
   dustBadGrade: 3,             // 미세먼지 등급(1좋음 2보통 3나쁨 4매우나쁨) 이 값 이상이면 '미세먼지 나쁨' 배경
 

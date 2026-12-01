@@ -30,7 +30,8 @@ button:focus-visible, a:focus-visible { outline: 5px solid #FFB000; outline-offs
 .date-text { font-size: 64px; line-height: 1.05; }
 .time-text { font-size: 36px; color: #2C6E8C; }
 .season-pill { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 16px 4px 10px; background: #FFF; border: 3px solid #CFE6F5; border-radius: 999px; font-size: 32px; line-height: 1; color: #2C6E8C; }
-.sample-tag { position: absolute; left: 40px; top: 142px; padding: 4px 14px; border-radius: 999px; background: #FFF4C2; border: 2px solid #E9CF6A; color: #6B5A16; font-size: 22px; box-shadow: 0 4px 10px rgba(40,70,110,0.15); }
+.status-row { position: absolute; left: 40px; top: 142px; display: flex; gap: 10px; align-items: center; }
+.sample-tag { padding: 4px 14px; border-radius: 999px; background: #FFF4C2; border: 2px solid #E9CF6A; color: #6B5A16; font-size: 22px; box-shadow: 0 4px 10px rgba(40,70,110,0.15); }
 
 /* ── 지금 날씨 배지 ── */
 .now-badge { position: absolute; right: 390px; top: 22px; display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 16px; border: 5px solid #FFF; border-radius: 34px; cursor: pointer; text-align: left;
@@ -92,7 +93,7 @@ button:focus-visible, a:focus-visible { outline: 5px solid #FFB000; outline-offs
 .chip.missing { opacity: .55; }
 
 /* ── 출처 한 줄 ── */
-.kma-credit { position: absolute; left: 28px; bottom: 158px; margin: 0; padding: 6px 14px; background: rgba(255,255,255,0.92); border-radius: 12px; z-index: 3;
+.kma-credit { position: absolute; left: 28px; bottom: 158px; max-width: 1680px; margin: 0; padding: 6px 14px; background: rgba(255,255,255,0.92); border-radius: 12px; z-index: 3;
   font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.35; color: #2B2B2B; box-shadow: 0 4px 12px rgba(40,70,110,0.16); transition: opacity .3s; }
 .kma-credit a, .kma-cbtn { color: #0A5F86; text-decoration: underline; }
 .kma-cbtn { margin: 0; padding: 0 2px; border: 0; background: none; font: inherit; cursor: pointer; }
@@ -177,3 +178,7 @@ body.calm .modal-box { animation: fadein .25s ease; }
   .art img { transition-duration: .6s; }
 }
 body.calm .led-track { animation-duration: 80s; }
+
+.sample-tag[hidden], .upd-tag[hidden] { display: none; }
+.upd-tag { padding: 4px 14px; border-radius: 999px; background: rgba(255,255,255,0.88); color: #2C6E8C; font-size: 22px; box-shadow: 0 4px 10px rgba(40,70,110,0.15); }
+.upd-tag.stale { background: #FFF4C2; color: #6B5A16; }
