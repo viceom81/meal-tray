@@ -33,11 +33,12 @@ function normalize(v, mon) {
   return { mon, days, source: v.source, any: days.some(d => d.items.length) };
 }
 async function loadWeek(mon, force) {
-  if (!S.cls || (!force && S.weeks[mon]) || S.loading[mon]) return;
+  if (!S.cls || (!force && S.weeks[mon])) return;
+  if (S.loading[mon]) { if (force) S.again = Object.assign(S.again || {}, { [mon]: true }); return; }
   S.loading[mon] = true; delete S.err[mon];
   if (mon === S.mon) render();
   try {
-    const v = await core.weekView(S.cls, mon);
+    const v = await core.weekView(S.cls, mon, core.isOffDay);
     if (v.source === 'error') throw new Error(v.error || '나이스 연결 오류');
     S.weeks[mon] = normalize(v, mon);
     if (v.source === 'stale' && mon === S.mon) msg('나이스에 연결하지 못해 전에 받아 둔 시간표를 보여 줘요.');
@@ -45,6 +46,7 @@ async function loadWeek(mon, force) {
     S.err[mon] = (e && e.message) || '오류';
   }
   S.loading[mon] = false;
+  if (S.again && S.again[mon]) { delete S.again[mon]; return loadWeek(mon, true); }
   if (mon === S.mon) render();
 }
 export function currentWeek() { return S.weeks[S.mon]; }
@@ -109,7 +111,7 @@ function renderBoard() {
     h += `<div class="row"><div class="pn"><span class="n"><b style="color:${RAINBOW[(p - 1) % RAINBOW.length]}">${p}</b>교시</span><span class="t">${tm ? esc(tm.fromS + '~' + tm.toS) : ''}</span></div>`;
     h += w.days.map(d => {
       const isT = d.ymd === t;
-      if (!d.items.length) return `<div class="cell off">${p === 1 ? esc(d.off || '수업 없는 날') : ''}</div>`;
+      if (!d.items.length) return `<div class="cell off${d.off ? ' holiday' : ''}">${p === 1 ? (d.off ? `<b>쉬는 날</b><small>${esc(d.off)}</small>` : '수업 없는 날') : ''}</div>`;
       const it = d.items.find(x => x.period === p);
       if (!it) return `<div class="cell none">${p > Math.max(...d.items.map(x => x.period)) ? '하교' : ''}</div>`;
       const cls = ['cell', it.border === 'green' ? 'green' : it.border === 'red' ? 'red' : '', isT ? 'today' : '', isT && curPeriod === p ? 'now' : ''].filter(Boolean).join(' ');
@@ -123,7 +125,7 @@ function lunchBand(bi, on, place) {
   const l = bi.lunch;
   return `<div class="lunch${on ? ' now' : ''}">${imgTag(lunchItem())}점심 <span>${esc(l.fromS)} ~ ${esc(l.toS)} · ${esc(place || '급식실')}</span></div>`;
 }
-export function clsText(c) { return c ? (c.course === '전공과' ? '전공과 ' : c.course + ' ') + `${c.grade}학년 ${c.classNo}반` + (c.nickname ? ` · ${c.nickname}` : '') : ''; }
+export function clsText(c) { return c ? core.shortLabel(c) + (c.nickname ? ` · ${c.nickname}` : '') : ''; }
 function render() { renderClass(); renderWeeks(); renderBoard(); }
 
 // ---------- 이벤트 ----------
@@ -131,7 +133,7 @@ function setClass(c) {
   const key = c ? [c.course, c.grade, c.classNo].join('|') : '';
   const old = S.cls ? [S.cls.course, S.cls.grade, S.cls.classNo].join('|') : '';
   S.cls = c;
-  if (key !== old) { S.weeks = {}; S.loading = {}; S.err = {}; }
+  if (key !== old) { S.weeks = {}; S.loading = {}; S.err = {}; core.resetHolidays(); core.loadHolidays(c).then(() => { S.weeks = {}; loadWeek(S.mon, true); }); }
   else { S.weeks = {}; } // 장소·전공과 입력이 바뀌었을 수 있어 다시 만들기
   render(); loadWeek(S.mon, true);
 }
@@ -164,7 +166,7 @@ function wire() {
   let lastDay = todayYmd();
   setInterval(() => { if (todayYmd() !== lastDay) { lastDay = todayYmd(); S.center = S.mon = defaultMon(); loadWeek(S.mon); render(); } else if (!document.querySelector('#activity:not([hidden])')) renderBoard(); }, 60000);
 }
-export function ctx() { const w = currentWeek(); return { cls: S.cls, clsLabel: clsText(S.cls), fileLabel: S.cls ? (S.cls.nickname || ((S.cls.course === '전공과' ? '전공과' : S.cls.course) + S.cls.grade + '-' + S.cls.classNo)) : '우리반', bell: bellInfo(S.cls && S.cls.course), lunch: lunchItem(), today: todayYmd(), week: w }; }
+export function ctx() { const w = currentWeek(); return { cls: S.cls, clsLabel: clsText(S.cls), fileLabel: S.cls ? core.shortLabel(S.cls) : '우리반', placeIcon: core.placeIcon, bell: bellInfo(S.cls && S.cls.course), lunch: lunchItem(), today: todayYmd(), week: w }; }
 function defaultMon() {
   const d = now(), m = mondayOf(d);
   return (d.getDay() === 0 || d.getDay() === 6) ? addDays(m, 7) : m;
@@ -178,7 +180,12 @@ function defaultMon() {
   core.loadUI();
   S.cls = core.getClass();
   render();
-  if (S.cls) { await loadWeek(S.mon); loadWeek(addDays(S.mon, 7)); }
+  if (S.cls) {
+    const hp = core.loadHolidays(S.cls);
+    await Promise.race([hp, new Promise(r => setTimeout(r, 2500))]);   // 학사일정이 늦으면 먼저 그리고 나중에 다시
+    await loadWeek(S.mon); loadWeek(addDays(S.mon, 7));
+    hp.then(h => { if (h.events.length) { S.weeks = {}; loadWeek(S.mon, true); } });
+  }
   const q = new URLSearchParams(location.search);
   if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();
 })();

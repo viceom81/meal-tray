@@ -97,11 +97,11 @@ export function worksheetHTML(day, level) { return level === 'normal' ? normalSh
 export function cardsHTML(week, ctx) {
   const seen = new Map();
   week.days.forEach(d => d.items.forEach(it => { if (!seen.has(it.display)) seen.set(it.display, Object.assign({}, it, { name: it.display, kind: it.border === 'green' ? 'green' : 'blue' })); }));
-  const places = new Set(['급식실']);
+  const places = new Set([week.days.map(d => d.lunchPlace).find(Boolean) || '급식실']);
   week.days.forEach(d => d.items.forEach(it => { if (it.place) places.add(it.place); }));
   const list = [...seen.values()];
   list.push(Object.assign({}, ctx.lunch, { name: '점심', kind: 'red' }));
-  places.forEach(p => list.push({ name: p, icon: PLACE_ICON, fb: p, kind: 'red' }));
+  places.forEach(p => { const ic = ctx.placeIcon && ctx.placeIcon(p); list.push({ name: p, icon: (ic && ic.src) || PLACE_ICON, alt: ic && ic.alt, fallback: (ic && ic.fallback) || PLACE_ICON, fb: p, kind: 'red' }); });
   const per = 12; let h = '';
   for (let i = 0; i < list.length; i += per) {
     h += `<section class="sheet"><div class="cards">` + list.slice(i, i + per).map(c =>
@@ -121,7 +121,7 @@ async function doPrint(html, title) {
   setTimeout(() => { window.print(); document.title = old; }, 50);
 }
 export function printWorksheet(day, level, ctx) {
-  if (!day || !day.items.length) { alert('이 날은 시간표가 없어요. 위에서 요일을 눌러 다른 날을 골라 주세요.'); return; }
+  if (!day || !day.items.length) { alert(day && day.off ? `이 날은 쉬는 날(${day.off})이에요. 위에서 요일을 눌러 다른 날을 골라 주세요.` : '이 날은 시간표가 없어요. 위에서 요일을 눌러 다른 날을 골라 주세요.'); return; }
   return doPrint(worksheetHTML.call(ctx, day, level), `오늘의시간표_${level === 'normal' ? '보통' : '쉬움'}_${day.ymd}`);
 }
 export function printCards(week, ctx) {

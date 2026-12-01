@@ -65,6 +65,9 @@ h1 b{font-weight:400;color:#00A0DC}
 @keyframes glow{50%{box-shadow:0 0 0 5px #FFD54A,0 0 36px 12px #FFB000bb}}
 .cell.none{border:3px dashed #C9CFD3;background:#fff;justify-content:center;color:#8A9399;font:22px Jua,sans-serif}
 .cell.off{border:3px dashed #F2C94C;background:#FFFBEA;justify-content:center;color:#8A6D00;font:22px Jua,sans-serif;text-align:center}
+.cell.off.holiday{flex-direction:column;gap:2px;border-color:#F2994A;background:#FFF4E5;color:#B35C00}
+.cell.off.holiday b{font:28px Jua,sans-serif;font-weight:400}
+.cell.off.holiday small{font:17px "Gowun Dodum",sans-serif}
 .lunch{display:flex;align-items:center;gap:14px;min-height:52px;border-radius:16px;background:#FFF2F2;border:3px dashed var(--red);padding:0 18px;font:26px Jua,sans-serif}
 .lunch img{width:40px;height:40px}
 .lunch span{font:17px "Gowun Dodum",sans-serif;color:var(--soft)}

@@ -167,7 +167,7 @@ function onUp(e) {
 function onKey(e) { if (e.key === 'Escape') closeActivity(); }
 
 export function openActivity(day, ctx) {
-  if (!day || !day.items.length) { alert('이 날은 시간표가 없어요. 위에서 요일을 눌러 다른 날을 골라 주세요.'); return; }
+  if (!day || !day.items.length) { alert(day && day.off ? `이 날은 쉬는 날(${day.off})이에요. 위에서 요일을 눌러 다른 날을 골라 주세요.` : '이 날은 시간표가 없어요. 위에서 요일을 눌러 다른 날을 골라 주세요.'); return; }
   const root = document.getElementById('activity');
   const rows = rowsWithLunch(day, ctx);
   const slots = rows.map((r, k) => r.lunch ? { lunch: true, k } : Object.assign({ k }, r));
