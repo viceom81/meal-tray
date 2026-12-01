@@ -10,6 +10,7 @@
 (function (global) {
   'use strict';
   var W = 1920, H = 1080, ART_S = 1.2, ART_OY = -60;
+  function V(u) { return global.APP_V ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; } // 캐시 새로고침
   function art(x, y) { return { x: x * ART_S, y: y * ART_S + ART_OY }; }
 
   var PLATE = { clear: 'clear', mostly_cloudy: 'mostly_cloudy', cloudy: 'cloudy', rain: 'rain', shower: 'rain', snow: 'snow', dust_bad: 'dust_bad' };
@@ -23,7 +24,7 @@
   var systems = []; // {kind, a, target, update(dt), draw()}
 
   function loadSprite(name) {
-    var im = new Image(); im.decoding = 'async'; im.src = 'img/sprites/' + name + '.png'; sprites[name] = im; return im;
+    var im = new Image(); im.decoding = 'async'; im.src = V('img/sprites/' + name + '.png'); sprites[name] = im; return im;
   }
   function ok(im) { return im && im.complete && im.naturalWidth > 0; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -31,8 +32,8 @@
   // ===== 그림 층 교차 전환 =====
   function swapImg(layer, src, alt) {
     var cur = layer.querySelector('img:not(.out)');
-    if (cur && cur.getAttribute('src') === src) return;
-    var im = new Image(); im.alt = alt || ''; im.className = 'out'; im.src = src;
+    if (cur && cur.getAttribute('src') === V(src)) return;
+    var im = new Image(); im.alt = alt || ''; im.className = 'out'; im.src = V(src);
     var show = function () {
       layer.appendChild(im);
       requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.remove('out'); }); });

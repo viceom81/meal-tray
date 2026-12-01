@@ -26,9 +26,10 @@
 
   var S = { board: null, day: 'today', sel: 0, season: 'winter', soundOn: false, mascot: null, people: null, bar: null, barOpen: false, barOpenedAt: 0, barTimer: 0, modal: null, lock: 0 };
 
+  function V(u) { return window.APP_V && u && !/^https?:/.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.APP_V : u; } // 캐시 새로고침
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function getJSON(url, fallback) {
-    return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    return fetch(V(url), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return fallback; });
   }
 
@@ -39,12 +40,21 @@
     Scene.resize(s);
   }
 
+  // ===== 오늘/내일 자동 전환: 16시부터 내일 9~15시, 그 전에는 오늘 =====
+  function autoDay(d) { return (d || new Date()).getHours() >= (CFG.tomorrowFromHour || 16) ? 'tomorrow' : 'today'; }
+  function checkAutoDay() {
+    var a = autoDay(); if (a === S.lastAuto) return;
+    S.lastAuto = a;
+    if (S.board && S.day !== a) { S.day = a; S.sel = 0; renderChips(); renderBadge(); applyScene(); if (WS && WS.isReady()) try { WS.setWeather(soundStateOf(curSlot())); } catch (e) {} }
+  }
+
   // ===== 날짜·계절 =====
   function seasonOf(d) { var m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
   function dateText(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일'; }
   function tick() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     $('dateText').textContent = dateText(d);
+    checkAutoDay();
     $('timeText').textContent = (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m;
     var se = SEASON_WORD[Q.get('season')] ? Q.get('season') : seasonOf(d);
     if (se !== S.season || !$('seasonPill').innerHTML) {
@@ -62,7 +72,7 @@
   function initSound(on) {
     if (!WS || WS.isReady()) return;
     try {
-      WS.init({ manifest: 'sounds/manifest.json' });
+      WS.init({ manifest: V('sounds/manifest.json') });
       WS.setSeason(Q.get('season') ? S.season : 'auto');
       WS.mute(!on);
       WS.setWeather(curSlot() ? soundStateOf(curSlot()) : 'clear');
@@ -170,7 +180,8 @@
     var p = P.people[key] || P.people[cat];
     var items = (P.items[cat] || []).slice(0, 3);
     if (mask && P.items.mask) items = items.slice(0, 2).concat([P.items.mask]);
-    return { cat: cat, key: key, src: p.src, say: mask && key !== 'dust' ? p.say + ', 마스크도 써요' : p.say, sub: p.sub, items: items, mask: mask };
+    S.altFlip = !S.altFlip;
+    return { cat: cat, key: key, src: V(p.src), srcAlt: p.srcAlt ? V(p.srcAlt) : null, pick: V(p.srcAlt && S.altFlip ? p.srcAlt : p.src), say: mask && key !== 'dust' ? p.say + ', 마스크도 써요' : p.say, sub: p.sub, items: items, mask: mask };
   }
 
   // ===== 팝업 =====
@@ -206,7 +217,7 @@
       '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span></span>') + '</span></div>' +
       '<div class="cell" style="background:#FDEFF4"><img src="img/icons/item_umbrella.png" alt=""><span class="col"><span class="k">비 올 확률</span>' + v(pop, '%') + '</span></div>' +
       '</div>' +
-      (o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.src) + '" alt=""></span>' +
+      (o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
         o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '');
     openModal(html, { name: 'detail', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
     if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: true }); } catch (e) {}
@@ -226,10 +237,11 @@
     var slot = S.board.today[0], keepDay = S.day, keepSel = S.sel;
     S.day = 'today'; S.sel = 0; var o = outfitFor(slot); S.day = keepDay; S.sel = keepSel;
     if (!o) { openSoon({ label: '옷차림', icon: 'bar/icons/btn_outfit.png' }); return; }
-    var html = head('오늘 옷차림') + '<div class="outfit-big"><img class="person" src="' + esc(o.src) + '" alt="' + esc(o.sub) + '">' +
+    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons"><figure><img class="person" src="' + esc(o.src) + '" alt="정이: ' + esc(o.sub) + '"><figcaption>정이</figcaption></figure>' +
+      (o.srcAlt ? '<figure><img class="person" src="' + esc(o.srcAlt) + '" alt="무니: ' + esc(o.sub) + '"><figcaption>무니</figcaption></figure>' : '') + '</div>' +
       '<div><div class="say">' + esc(o.say) + '</div><div class="sub">지금 ' + esc(slot.word) + ' ' + slot.temp + '° · ' + esc(o.sub) + '</div>' +
       '<div class="extra">' + o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</div></div></div>';
-    openModal(html, { name: 'outfit', width: 1300, label: '오늘 옷차림' });
+    openModal(html, { name: 'outfit', width: 1500, label: '오늘 옷차림' });
     setTimeout(function () { speak('오늘은 ' + o.say + '.'); }, 900);
   }
 
@@ -240,7 +252,7 @@
     if (!w) location.href = 'worksheet/worksheet.html';
   }
 
-  function mascotImg() { return S.mascot ? 'img/mascot/' + (S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png') : 'img/mascot/mascot_idle.png'; }
+  function mascotImg() { return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
   function openSoon(b) {
     var cs = (S.bar && S.bar.coming_soon_popup) || { title: '준비 중이에요', body: '곧 만나요!', button: '알겠어요', auto_close_sec: 4, speak: '{label}, 준비 중이에요. 곧 만나요!' };
     var html = '<div class="pics"><img class="icon" src="' + esc(b.icon) + '" alt=""><img class="masc" src="' + mascotImg() + '" alt=""></div>' +
@@ -296,7 +308,7 @@
     var img = $('mascot').querySelector('.m-body'), i = 0; mBusy = true;
     (function step() {
       if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; }
-      var d = Array.isArray(ms) ? (ms[i] || 200) : ms; img.src = 'img/mascot/' + list[i++]; setTimeout(step, d);
+      var d = Array.isArray(ms) ? (ms[i] || 200) : ms; img.src = V('img/mascot/' + list[i++]); setTimeout(step, d);
     })();
   }
   function mascotLoop() {
@@ -324,7 +336,7 @@
   function tapMascot() {
     var el = $('mascot');
     el.classList.remove('hop'); void el.offsetWidth; if (Scene.motion !== 'off') el.classList.add('hop');
-    if (S.mascot && S.mascot.hover !== false) { var img = el.querySelector('.m-body'); img.src = 'img/mascot/' + (typeof S.mascot.hover === 'string' && /\.png$/.test(S.mascot.hover) ? S.mascot.hover : 'mascot_hover.png'); setTimeout(function () { if (!mBusy) img.src = mascotImg(); }, 320); }
+    if (S.mascot && S.mascot.hover !== false) { var img = el.querySelector('.m-body'); img.src = V('img/mascot/' + (typeof S.mascot.hover === 'string' && /\.png$/.test(S.mascot.hover) ? S.mascot.hover : 'mascot_hover.png')); setTimeout(function () { if (!mBusy) img.src = mascotImg(); }, 320); }
     toggleBar(!S.barOpen);
   }
 
@@ -337,7 +349,7 @@
       var el = document.createElement('button');
       var soon = b.action && b.action.type === 'coming_soon';
       el.type = 'button'; el.className = 'bar-btn'; el.setAttribute('aria-label', b.label + (soon ? ' (준비 중)' : ''));
-      el.innerHTML = '<img src="' + esc(base + b.icon) + '" alt=""><span>' + esc(b.label) + '</span>' + (soon && S.bar.bar.show_coming_soon !== false ? '<i class="soon-dot" aria-hidden="true"></i>' : '');
+      el.innerHTML = '<img src="' + esc(V(base + b.icon)) + '" alt=""><span>' + esc(b.label) + '</span>' + (soon && S.bar.bar.show_coming_soon !== false ? '<i class="soon-dot" aria-hidden="true"></i>' : '');
       el.addEventListener('click', function () { barPress(el, b, base); });
       box.appendChild(el);
     });
@@ -379,7 +391,7 @@
     return WeatherData.load().then(function (b) {
       var keepDay = S.day, keepSel = S.sel, first = !S.board;
       S.board = b;
-      if (first) { S.day = 'today'; S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
+      if (first) { S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : autoDay(); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
     });
   }

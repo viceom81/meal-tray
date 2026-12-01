@@ -3,6 +3,8 @@
 교실 전자칠판(1920×1080)용 날씨·미세먼지 상황판입니다. 빌드 과정이 없는 HTML/CSS/JS라서 GitHub Pages에서 바로 돌아갑니다.
 
 - 주소: https://viceom81.github.io/meal-tray/weather/
+- 시간 칩: 16시부터는 저절로 '내일' 9~15시로 바뀌고, 그 전에는 '오늘'을 보여 줘요(`js/config.js`의 `tomorrowFromHour`). 점검할 때는 `?day=today|tomorrow`.
+- 그림이나 코드를 바꾸면 `index.html`의 `APP_V` 값과 `?v=` 값을 함께 올려 주세요. 그래야 전자칠판 브라우저가 예전 파일을 쓰지 않아요.
 - 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`
 
 ## 화면 층

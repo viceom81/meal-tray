@@ -1,8 +1,8 @@
 {
-  "x": 1398,
-  "y": 728,
-  "w": 188,
-  "h": 176,
+  "x": 1282,
+  "y": 756,
+  "w": 122,
+  "h": 114,
   "png_scale": 2,
   "canvas": {
     "width": 1600,
@@ -22,5 +22,6 @@
     300
   ],
   "css_alternative": "img{transform-origin:50% 100%} @keyframes bounce{0%,100%{transform:scale(1,1)}30%{transform:scale(1.04,.955)}60%{transform:translateY(-4%) scale(.98,1.03)}80%{transform:rotate(-3deg)}}",
-  "hover": "mascot_hover.png (soft glow, raised)"
+  "hover": "mascot_hover.png (soft glow, raised)",
+  "_자리_메모": "2026-12-01 상황판 배치 조정: 원래 자리(x1398,y728,188×176)는 화분(x1410~1460)과 국기 게양대 밑동(x1560)을 가려서, 화분 사이 빈자리(x1280~1405)로 옮기고 같은 비율로 줄였어요(바닥선 y870)."
 }
