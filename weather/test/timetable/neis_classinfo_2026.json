@@ -1,0 +1,87 @@
+{
+ "_request": "classInfo?Type=json&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457&AY=2026 (+SCHUL_CRSE_SC_NM, GRADE 로 나눠 부름)",
+ "list_total_count": 32,
+ "sample_row": {
+  "ATPT_OFCDC_SC_CODE": "B10",
+  "ATPT_OFCDC_SC_NM": "서울특별시교육청",
+  "SD_SCHUL_CODE": "7010457",
+  "SCHUL_NM": "서울정문학교",
+  "AY": "2026",
+  "GRADE": "1",
+  "DGHT_CRSE_SC_NM": null,
+  "SCHUL_CRSE_SC_NM": "고등학교",
+  "ORD_SC_NM": null,
+  "DDDEP_NM": null,
+  "CLASS_NM": "1",
+  "LOAD_DTM": "20261201"
+ },
+ "classes": {
+  "초등학교": {
+   "1": [
+    "1",
+    "2"
+   ],
+   "2": [
+    "1",
+    "2"
+   ],
+   "3": [
+    "1",
+    "2"
+   ],
+   "4": [
+    "1",
+    "2"
+   ],
+   "5": [
+    "1",
+    "2"
+   ],
+   "6": [
+    "1",
+    "2"
+   ]
+  },
+  "중학교": {
+   "1": [
+    "1",
+    "2",
+    "3"
+   ],
+   "2": [
+    "1",
+    "2"
+   ],
+   "3": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "고등학교": {
+   "1": [
+    "1",
+    "2",
+    "3"
+   ],
+   "2": [
+    "1",
+    "2"
+   ],
+   "3": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "전공과": {
+   "7": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  }
+ },
+ "_note": "전공과는 SCHUL_CRSE_SC_NM='전공과', GRADE='7'(1~4반). 그러나 spsTimetable 에는 전공과 자료가 없음(INFO-200, 2025·2026 모두)."
+}
