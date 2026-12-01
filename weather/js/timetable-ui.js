@@ -76,7 +76,7 @@ function css() {
 .ttu-chip.none.on{border-color:#7A8A96;color:#404040;background:#EEF1F3;box-shadow:none}
 .ttu-grid{display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));gap:8px}
 .ttu-gh{font-size:28px;text-align:center;padding:6px;color:#007FAF}
-.ttu-cell{min-height:86px;border-radius:18px;border:3px solid #CFE6F5;background:#F4FBFE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:#404040;padding:6px}
+.ttu-cell{min-height:64px;border-radius:18px;border:3px solid #CFE6F5;background:#F4FBFE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:#404040;padding:6px}
 .ttu-cell.sel{border-color:#FF0000;box-shadow:0 0 0 4px #FFD0D0}.ttu-cell:disabled{opacity:.35;cursor:default}
 .ttu-cell .pc{font-size:17px;color:#D40000;border:2px solid #FF0000;border-radius:999px;padding:1px 10px;background:#fff}.ttu-cell .pc.b{color:#7A5A00;border-color:#F2C94C}
 .ttu-cellpick{display:flex;flex-direction:column;gap:10px;background:#FFF8F8;border:3px solid #FFD0D0;border-radius:22px;padding:14px 18px}
@@ -200,7 +200,7 @@ export function openPlacePicker(opts) {
   }
   function render() {
     const P = TT.getClassPlaces(cls);
-    let body = '';
+    let body = '', pick = '';
     if (!st.week) body = '<div class="ttu-note" style="font-size:28px">시간표를 불러오는 중…</div>';
     else if (st.tab === 'subject') {
       const subs = subjects();
@@ -223,11 +223,11 @@ export function openPlacePicker(opts) {
         });
       }
       body += '</div>';
-      if (st.sel) {
+      if (st.sel) { pick = '';
         const [wd, p] = st.sel.split('-').map(Number);
         const d = dates[wd - 1], s = (st.week.days[TT.ymd(d)] || [])[p - 1] || '';
         const cur = P.slots['w' + wd + 'p' + p] || '';
-        body += '<div class="ttu-cellpick"><div class="t">' + TT.WEEKDAYS[wd] + '요일 ' + p + '교시 · ' + esc(s) + ' — 매주 이 칸의 장소</div>' +
+        pick = '<div class="ttu-cellpick"><div class="t">' + TT.WEEKDAYS[wd] + '요일 ' + p + '교시 · ' + esc(s) + ' — 매주 이 칸의 장소</div>' +
           '<div class="ttu-chips"><button type="button" class="ttu-chip none' + (!cur ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="">과목 기본 따르기</button>' +
           '<button type="button" class="ttu-chip none' + (cur === '-' ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="-">이 칸은 장소 없음</button>' +
           places.map((x) => '<button type="button" class="ttu-chip' + (cur === x ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="' + esc(x) + '">' + placeImg(x) + esc(x) + '</button>').join('') + '</div></div>';
@@ -236,8 +236,8 @@ export function openPlacePicker(opts) {
     box.innerHTML = '<div class="ttu-ph"><div class="tt">장소 카드 고르기<small>' + esc(TT.classLabel(cls, { full: true })) + '</small></div><button type="button" class="ttu-x" data-act="close" aria-label="닫기">' + X + '</button></div>' +
       '<div class="ttu-note">고른 장소는 시간표에 빨간 테두리 카드로 보여요. 이 기기에만 저장돼요. 순서: 요일·교시 &gt; 과목 기본 &gt; 학교 기본표(관리자) &gt; 없음.</div>' +
       '<div class="ttu-tabs"><button type="button" class="ttu-tab' + (st.tab === 'subject' ? ' on' : '') + '" data-tab="subject">과목마다</button><button type="button" class="ttu-tab' + (st.tab === 'slot' ? ' on' : '') + '" data-tab="slot">요일·교시마다</button></div>' +
-      '<div class="ttu-scroll">' + body + '</div>' +
-      '<div class="ttu-foot"><span class="ttu-msg" role="status"></span><button type="button" class="ttu-btn" data-act="close">다 했어요</button></div>';
+      '<div class="ttu-scroll">' + body + '</div>' + pick +
+      '<div class="ttu-foot"><span class="ttu-msg" role="status">' + (st.tab === 'slot' && !st.sel ? '칸을 누르면 매주 그 칸의 장소를 고를 수 있어요' : '') + '</span><button type="button" class="ttu-btn" data-act="close">다 했어요</button></div>';
     wireIcons(box);
   }
   box.addEventListener('click', (e) => {

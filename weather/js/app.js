@@ -148,8 +148,10 @@
     if (fade && t.dataset.v) { t.classList.add('fade'); setTimeout(go, 350); } else go();
   }
   S.neonSec = 0;
-  function putRight(t, label, sub, color, fade) { // 과목까지 붙여 보고, 너무 길면(글자가 70%보다 작아지면) 과목은 빼요
-    var full = sub ? label + ' ' + sub : label;
+  // 오른쪽 칸: 우리 반 과목이 있으면 '2교시 국어'(과정 이름은 빼요), 너무 길면(글자가 70%보다 작아지면) '초등 2교시'로
+  function putRight(t, label, sub, color) {
+    var short = String(label || '').replace(/^(초등|초저|중학|고등|전공과)\s+/, '');
+    var full = sub ? short + ' ' + sub : label;
     if (t.dataset.full === full && t.dataset.c === color) return;
     t.dataset.full = full;
     putZone(t, full, color, false);
@@ -157,7 +159,6 @@
       var base = parseFloat(getComputedStyle(t.parentNode).fontSize) || 30;
       if (parseFloat(t.style.fontSize) < base * 0.7) putZone(t, label, color, false);
     }
-    if (fade) { t.classList.add('fade'); requestAnimationFrame(function () { setTimeout(function () { t.classList.remove('fade'); }, 30); }); }
   }
   function renderNeon(advance) {
     var d = now(), z = neonZones();
@@ -168,7 +169,7 @@
     if (z.l) {
       putZone(z.l, timeText(d), '#FFE45C', advance);
       var sub = b.kind === 'class' && !b.dim ? neonSubject(d) : '';
-      putRight(z.r, b.label || '', sub, NEON_KIND_COLOR[b.kind] || '#FFFFFF', false);
+      putRight(z.r, b.label || '', sub, NEON_KIND_COLOR[b.kind] || '#FFFFFF');
       z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
     }
     // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
