@@ -45,7 +45,8 @@
 
   // 점검용: ?time=22:30 이면 그 시각인 것처럼 보여 줘요(시계·시간대·오늘/내일)
   var TIME_OV = /^\d{1,2}:\d{2}$/.test(Q.get('time') || '') ? Q.get('time').split(':').map(Number) : null;
-  function now() { var d = new Date(); if (TIME_OV) d.setHours(TIME_OV[0], TIME_OV[1], 0, 0); return d; }
+  var DATE_OV = /^(\d{4})-(\d{2})-(\d{2})$/.exec(Q.get('date') || ''); // 점검용: ?date=2026-12-05
+  function now() { var d = new Date(); if (DATE_OV) d.setFullYear(+DATE_OV[1], +DATE_OV[2] - 1, +DATE_OV[3]); if (TIME_OV) d.setHours(TIME_OV[0], TIME_OV[1], 0, 0); return d; }
 
   // ===== 해 뜨고 지는 시각 → 새벽·낮·노을·밤 =====
   function solarTimes(d) { // 자료가 없을 때 쓰는 간단 계산(학교 위치, 오차 몇 분)
@@ -86,8 +87,10 @@
   }
 
   // ===== 오늘/내일 자동 전환: 16시부터 내일 9~15시, 그 전에는 오늘 =====
-  function autoDay(d) { return (d || now()).getHours() >= (CFG.tomorrowFromHour || 16) ? 'tomorrow' : 'today'; }
+  function autoDay(d) { return (d || now()).getHours() >= (CFG.tomorrowFromHour || 21) ? 'tomorrow' : 'today'; }
   function checkAutoDay() {
+    var hr = now().getHours(); // 한 시간이 지나면 지난 칸을 빼요
+    if (S.board && hr !== S.lastHour) { var first = S.lastHour == null; S.lastHour = hr; if (!first) { S.sel = Math.min(S.sel, slots().length - 1); renderChips(); } }
     var a = autoDay(); if (a === S.lastAuto) return;
     S.lastAuto = a;
     if (S.board && S.day !== a) { S.day = a; S.sel = 0; renderChips(); renderSky(); applyScene(); }
@@ -108,23 +111,52 @@
     if (S.board) applyScene(); // 시간대(새벽·낮·노을·밤)가 바뀌면 부드럽게
     renderNeon(false);
   }
-  // 네온 간판: 날짜 → 계절 → 시각 (약 6초마다)
-  function neonItems() {
-    var d = now();
-    return [
-      { html: esc(dateText(d)), color: '#5CE1FF', say: '오늘은 ' + dateText(d) + '이에요' },
-      { html: '<span>' + SEASON_WORD[S.season] + '</span>' + NEON_SEASON[S.season], color: SEASON_NEON[S.season], say: '지금은 ' + SEASON_WORD[S.season] + '이에요' },
-      { html: esc(timeText(d)), color: '#FFE45C', say: '지금은 ' + timeText(d) + '이에요' }
-    ];
+  // ===== 네온 간판: 왼쪽 = 시각(10초마다 잠깐 날짜) | 오른쪽 = 지금 몇 교시(config.js 시정표 · 설정 메뉴 과정) =====
+  var NEON = CFG.neon || {};
+  var NEON_KIND_COLOR = { class: '#7CFFB2', break: '#5CE1FF', lunch: '#FFB45C', arrive: '#FFE45C', leave: '#FF9AD5', before: '#B8C4D6', after: '#B8C4D6', off: '#C9A8FF' };
+  function shortDate(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()]; }
+  function viewCourse() { return window.Notices ? Notices.view().course : ((CFG.notices && CFG.notices.course) || '초등'); }
+  function offDay(d) {
+    if (!window.Bell) return '';
+    var ev = S.news && S.news.live ? S.news.events : [], it = S.notices ? S.notices.items : [];
+    return Bell.isOffDay(d, ev, it);
   }
+  function bellNow() { var d = now(); return window.Bell ? Bell.status(d, viewCourse(), offDay(d)) : { key: '', label: '', dim: true, say: '', kind: 'after' }; }
+  function neonSay() {
+    var d = now(), b = bellNow();
+    return '지금은 ' + timeText(d) + (b.label && !b.dim ? ', ' + b.label + (b.kind === 'off' ? '이에요' : '') : '') + '. 오늘은 ' + dateText(d) + ', ' + SEASON_WORD[S.season] + '이에요';
+  }
+  function fitText(el) { // 칸보다 길면 글자를 줄여요
+    el.style.fontSize = ''; var box = el.parentNode;
+    var w = el.scrollWidth, max = box.clientWidth - 2;
+    if (w > max && w > 0) el.style.fontSize = Math.max(10, Math.floor(parseFloat(getComputedStyle(el).fontSize) * max / w)) + 'px';
+  }
+  function neonZones() {
+    var el = $('neonText');
+    if (!el.querySelector('.nz-l')) el.innerHTML = '<span class="nz nz-l"><span class="nz-t"></span></span><i class="nz-div" aria-hidden="true"></i><span class="nz nz-r"><span class="nz-t"></span></span>';
+    return { l: el.querySelector('.nz-l .nz-t'), r: el.querySelector('.nz-r .nz-t'), rz: el.querySelector('.nz-r') };
+  }
+  function putZone(t, text, color, fade) {
+    if (t.dataset.v === text && t.dataset.c === color) return;
+    var go = function () { t.textContent = text; t.style.setProperty('--nc', color); t.dataset.v = text; t.dataset.c = color; fitText(t); t.classList.remove('fade'); };
+    if (fade && t.dataset.v) { t.classList.add('fade'); setTimeout(go, 350); } else go();
+  }
+  S.neonSec = 0;
   function renderNeon(advance) {
-    var items = neonItems(), el = $('neonText');
-    if (Q.get('neon') && !advance) S.neonI = Math.min(2, +Q.get('neon') || 0); // 점검용
-    if (advance) S.neonI = (S.neonI + 1) % items.length;
-    var it = items[S.neonI];
-    var put = function () { el.innerHTML = it.html; el.style.setProperty('--nc', it.color); el.classList.remove('fade'); };
-    if (advance) { el.classList.add('fade'); setTimeout(put, 600); } else put();
-    $('neon').setAttribute('aria-label', '네온 간판: ' + dateText(now()) + ', ' + SEASON_WORD[S.season] + ', ' + timeText(now()) + '. 누르면 읽어 줘요');
+    var d = now(), z = neonZones();
+    if (advance) S.neonSec++;
+    var every = NEON.dateEverySec || 10, show = NEON.dateShowSec || 2.5;
+    var dateOn = Q.get('neon') ? Q.get('neon') === '1' : (S.neonSec % every) >= every - show;
+    putZone(z.l, dateOn ? shortDate(d) : timeText(d), dateOn ? '#5CE1FF' : '#FFE45C', advance);
+    var b = bellNow();
+    putZone(z.r, b.label || '', NEON_KIND_COLOR[b.kind] || '#FFFFFF', advance);
+    z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
+    // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
+    if (S.bellKey && b.key !== S.bellKey && (CFG.bell || {}).announce !== false && b.say && !b.dim) {
+      chime(); if (b.say) setTimeout(function () { speak(b.say); }, 500);
+    }
+    S.bellKey = b.key;
+    $('neon').setAttribute('aria-label', '네온 간판: ' + timeText(d) + (b.label ? ', ' + b.label : '') + ', ' + dateText(d) + '. 누르면 읽어 줘요');
   }
 
   // ===== 소리 =====
@@ -188,7 +220,13 @@
   function speak(text) { if (sayOn()) try { WS.speak(text, { chime: false }); } catch (e) {} }
 
   // ===== 자료·선택 =====
-  function slots() { if (!S.board) return []; return S.day === 'tomorrow' ? [S.board.today[0]].concat(S.board.tomorrow) : S.board.today; } // 내일 칸 앞에도 '지금'
+  // 오늘: '지금' + 지금보다 뒤의 시각(~24시), 내일: '지금' + 9~24시
+  function slots() {
+    if (!S.board) return [];
+    if (S.day === 'tomorrow') return [S.board.today[0]].concat(S.board.tomorrow);
+    var h = now().getHours(), T = S.board.today;
+    return [T[0]].concat(T.slice(1).filter(function (s) { return s.hour != null && s.hour > h; }));
+  }
   function curSlot() { return slots()[S.sel] || slots()[0]; }
   function isNow() { return S.sel === 0; }
   function sceneStateOf(slot) { return slot ? WeatherData.sceneState(slot, S.board.dust, slot === S.board.today[0]) : 'clear'; }
@@ -244,7 +282,12 @@
       var night = S.lastPhase === 'night', H = A.housing && A.rect ? (A.housing.y + A.housing.h - A.rect.y) * 1.2 : 210;
       el.innerHTML = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
         (g && A.lamps && A.lamps[g] ? '<img src="' + esc(V(A.lamps[g])) + '" alt="" style="left:0;top:0;width:100%;height:100%">' : '') +
-        (A.headerPct ? '<span class="ds-head" style="left:' + A.headerPct.left + '%;top:' + A.headerPct.top + '%;width:' + A.headerPct.width + '%;height:' + A.headerPct.height + '%">미세먼지</span>' : '') +
+        // 그림에 박힌 작은 글자(머리판·등 이름)는 덮고, 또렷한 글자로 다시 써요(2026-12-02)
+        '<span class="ds-patch" style="left:46.5%;top:14.6%;width:38.5%;height:47.5%"></span>' +
+        '<span class="ds-labs">' + [1, 2, 3, 4].map(function (k, i) {
+          return '<span class="ds-lab' + (k === g ? ' on g' + k : '') + (k === 4 ? ' two' : '') + '" style="top:' + [19.8, 32.0, 44.3, 56.6][i] + '%;--lc:' + DUST_LAMP[k] + '">' + (k === 4 ? '매우<br>나쁨' : DUST_WORDS[k]) + '</span>';
+        }).join('') + '</span>' +
+        (A.headerPct ? '<span class="ds-head" style="left:14%;top:5%;width:72%;height:9%"><b>미세먼지</b></span>' : '') +
         '<span class="ds-word g' + g + '" style="top:' + (H + 2) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
       el.dataset.night = night ? '1' : '';
     } else {
@@ -256,12 +299,15 @@
   }
   function renderChips() {
     var box = $('chips'); box.innerHTML = '';
+    box.classList.toggle('dense', slots().length > 17);
     slots().forEach(function (s, i) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'chip' + (i === S.sel ? ' on' : '') + (s.missing ? ' missing' : '');
       b.setAttribute('aria-pressed', i === S.sel ? 'true' : 'false');
       b.setAttribute('aria-label', slotTitle(s) + ' ' + (s.missing ? '정보 없음' : s.word + ' ' + s.temp + '도'));
-      b.innerHTML = '<span class="c-label">' + esc(s.label) + '</span><span class="c-row"><span class="kma-tile sm"><img class="kma-ico" src="' + esc(s.icon) + '" alt=""></span><span class="c-temp">' + (s.temp == null ? '-' : s.temp + '°') + '</span></span>';
+      b.innerHTML = '<span class="c-label">' + esc(s.label) + '</span><span class="c-row"><span class="kma-tile xs"><img class="kma-ico" src="' + esc(s.icon) + '" alt=""></span><span class="c-temp">' + (s.temp == null ? '-' : s.temp + '°') + '</span></span>' +
+        (s.pop != null && s.pop >= 30 ? '<span class="c-pop" aria-hidden="true">' + s.pop + '%</span>' : '');
+      if (s.pop != null && s.pop >= 30) b.setAttribute('aria-label', b.getAttribute('aria-label') + ', 비 올 확률 ' + s.pop + '퍼센트');
       b.addEventListener('click', function () { pick(i); });
       box.appendChild(b);
     });
@@ -418,7 +464,8 @@
       '<li>천둥: <a href="https://freesound.org/people/digifishmusic/sounds/41739/" target="_blank" rel="noopener">"Storm"</a> by Digifish music (freesound), CC BY — 길이 줄임·반복 연결·음량 조정</li>' +
       '<li>미세먼지 배경: <a href="https://freesound.org/people/gezortenplotz/sounds/44796/" target="_blank" rel="noopener">"City"</a> by gezortenplotz (freesound), CC BY — 길이 줄임·반복 연결·음량 조정·저역 통과</li></ul>' +
       '<h3>소리 (CC0·퍼블릭 도메인)</h3><ul><li>새소리 kvgarlic · 바람 felix.blume · 시냇물 gluckose (freesound, CC0 1.0) · 귀뚜라미 Lisa Redfern (SoundBible, Public Domain) · 편집 모음: <a href="https://github.com/rafaelmardojai/blanket" target="_blank" rel="noopener">Blanket</a> (편집 Porrumentzio) · 딩동 소리는 직접 만듦 · 자세한 표: <a href="sounds/CREDITS.md" target="_blank" rel="noopener">sounds/CREDITS.md</a></li></ul>' +
-      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 미세먼지 얼굴·옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>';
+      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 미세먼지 얼굴·옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>' +
+      '<h3>만든 사람</h3><ul class="cred-maker"><li>제작: Eom. J. H (서울정문학교)</li></ul>';
     openModal(html, { name: 'credits', cls: 'cred-box', label: '출처' });
   }
 
@@ -433,7 +480,9 @@
     // 오른쪽 끝 칩 줄이 마스코트를 가리지 않게
     var sig = $('dustSig').getBoundingClientRect().width ? parseFloat($('dustSig').style.left || '1390') : 1920;
     var free = 1920 - Math.min(p.x, sig) + 8;
-    $('hours').style.right = free + 'px'; $('bar').style.right = free + 'px'; $('credLine').style.right = free + 'px'; // 신호등·정이무니를 가리지 않게
+    $('bar').style.right = free + 'px'; // 신호등·정이무니를 가리지 않게
+    var freeM = 1920 - p.x + 8; // 시간 띠는 지금~24시(17칸 안팎)라 정이·무니 앞까지 넓게(열려 있는 동안만 신호등 아래쪽을 덮어요)
+    $('hours').style.right = freeM + 'px'; $('credLine').style.maxWidth = (1920 - 24 - freeM) + 'px'; // 출처 줄은 글자 길이만큼
   }
   var mTimer = 0, mBusy = false;
   function mascotFrames(list, ms, done) { // ms: 숫자 하나 또는 그림마다 시간 목록
@@ -541,7 +590,7 @@
       NV ? NV.load() : Promise.resolve({ items: [] })
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
-      S.news = n; S.notices = t;
+      S.news = n; S.notices = t; S.bellKey = null; renderNeon(false);
       var items = t.items || [];
       if (!n.live && !items.length) { setLed(sampleLed(), false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
@@ -582,7 +631,7 @@
         else renderNoticeView(r.message || '비밀번호가 맞지 않아요.');
       }).catch(function () { renderNoticeView('웹 앱에 연결하지 못했어요.'); });
     });
-    $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); renderNoticeView('과정: ' + $('nvCourse').value); buildLed(); });
+    $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); S.bellKey = null; renderNeon(false); var cv = $('nvCourse').value; renderNoticeView('과정: ' + (cv === '전체' || !window.Bell ? cv : Bell.courseName(cv))); buildLed(); });
     renderNoticeView();
   }
   function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
@@ -613,7 +662,7 @@
     });
     $('skyObj').addEventListener('click', openDetail);
     $('dustSig').addEventListener('click', function () { openDust(false); });
-    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(neonItems().map(function (x) { return x.say; }).join('. ')); });
+    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(neonSay()); });
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
@@ -645,7 +694,7 @@
     Scene.init(); fit(); tick(); buildLed(); bind();
     renderSpk(); bindSndMenu(); bindNoticeView();
     setInterval(tick, 15000);
-    setInterval(function () { if (!document.hidden && !Q.get('neon')) renderNeon(true); }, 6000);
+    setInterval(function () { if (!document.hidden) renderNeon(true); }, 1000); // 시각·교시(1초마다 확인, 바뀔 때만 다시 그림)
     setInterval(function () { if (!document.hidden) buildLed(); }, 30 * 60000); // 선생님 안내 30분, 학사일정은 6시간 보관
     if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
@@ -704,10 +753,14 @@
     if (A.sunmoon && A.sunmoon.rect) place($('skyObj'), A.sunmoon.rect);
     if (A.dustlight && A.dustlight.rect) place($('dustSig'), A.dustlight.rect);
     if (A.neon && A.neon.pngBox) {
-      var box = A.neon.pngBox; place($('neon'), box);
+      // 선생님 요청(2026-12-02): 간판을 같은 자리 가운데 기준으로 줄여요(config.js neon.scale)
+      var ns = NEON.scale || 1, b0 = A.neon.pngBox, ncx = b0.x + b0.w / 2, ncy = b0.y + b0.h / 2;
+      var sc = function (r) { return r ? { x: ncx + (r.x - ncx) * ns, y: ncy + (r.y - ncy) * ns, w: r.w * ns, h: r.h * ns } : null; };
+      var box = sc(b0); place($('neon'), box);
       var nb = $('neonBoard'); nb.classList.add('art');
       nb.innerHTML = (A.neon.board ? '<img src="' + esc(V(A.neon.board)) + '" alt="">' : '') + (A.neon.glow ? '<img class="glow" src="' + esc(V(A.neon.glow)) + '" alt="">' : '');
-      var r = A.neon.textRect; if (r) { var t = $('neonText'); t.classList.add('art'); t.style.inset = 'auto'; t.style.left = (r.x - box.x) * 1.2 + 'px'; t.style.top = (r.y - box.y) * 1.2 + 'px'; t.style.width = r.w * 1.2 + 'px'; t.style.height = r.h * 1.2 + 'px'; }
+      var r = sc(A.neon.textRect); if (r) { var t = $('neonText'); t.classList.add('art'); t.style.inset = 'auto'; t.style.left = (r.x - box.x) * 1.2 + 'px'; t.style.top = (r.y - box.y) * 1.2 + 'px'; t.style.width = r.w * 1.2 + 'px'; t.style.height = r.h * 1.2 + 'px'; t.style.fontSize = Math.round(r.h * 1.2 * 0.9) + 'px'; }
+      S.neonSec = 0; $('neonText').innerHTML = ''; renderNeon(false);
     }
     Scene.configure({
       nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,

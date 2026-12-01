@@ -191,7 +191,7 @@ body.calm .sky-hint { animation: none; }
 .sky-obj:active .sky-art { transform: scale(0.95); }
 
 /* ── 네온 간판(정면 보 왼쪽): 날짜 → 계절 → 시각 ── */
-.neon { position: absolute; left: 456px; top: 164px; width: 432px; height: 82px; padding: 0; border: 0; background: none; cursor: pointer; }
+.neon { position: absolute; left: 525px; top: 177px; width: 294px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; }
 .neon-board { position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(180deg, #23202B, #15131B); border: 4px solid #3B3546;
   box-shadow: inset 0 0 18px rgba(0,0,0,0.7), 0 6px 14px rgba(0,0,0,0.35); }
 .neon-board.art { background: none; border: 0; box-shadow: none; }
@@ -243,14 +243,21 @@ body.tod-dawn .neon-board .glow, body.tod-sunset .neon-board .glow { opacity: 0.
 
 .m-x svg { width: 38px; height: 38px; }
 
-/* 신호등 머리판 '미세먼지': 뒤에서 불이 켜진 간판처럼 */
+/* 신호등 머리판 '미세먼지': 글자는 또렷하게, 빛은 판 가장자리(뒤에서 비추는 불)로 — 그림 속 글자는 판으로 완전히 덮어요 */
 .ds-head { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 999px; pointer-events: none;
-  background: linear-gradient(180deg, #7CC4FF 0%, #3C93F0 55%, #2F7FE0 100%); color: #FFF; font-family: 'Jua', sans-serif; font-size: 10px; line-height: 1; letter-spacing: 0.5px;
-  text-shadow: 0 0 2px #FFF, 0 0 5px #BFF3FF; box-shadow: 0 0 4px 1px rgba(150,225,255,0.85), inset 0 0 4px rgba(255,255,255,0.7); animation: headglow 4s ease-in-out infinite; }
-body.tod-night .ds-head, body.tod-dawn .ds-head, body.tod-sunset .ds-head { box-shadow: 0 0 7px 3px rgba(150,225,255,0.95), 0 0 16px 6px rgba(110,200,255,0.55), inset 0 0 5px rgba(255,255,255,0.85);
-  text-shadow: 0 0 3px #FFF, 0 0 8px #CFF7FF, 0 0 12px #8FE6FF; background: linear-gradient(180deg, #9AD4FF 0%, #4FA3FF 60%, #3C8DF0 100%); }
-@keyframes headglow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
-body.calm .ds-head { animation: none; }
+  background: linear-gradient(180deg, #5FA2F2 0%, #3A7FE0 55%, #2E6CCB 100%); border: 1px solid #1C4E9C;
+  box-shadow: 0 0 3px 1px rgba(140,210,255,0.55), inset 0 1px 0 rgba(255,255,255,0.45); }
+.ds-head b { font: normal 14px/1 'Jua', sans-serif; color: #FFF; letter-spacing: 0.3px; text-shadow: 0 1px 0 rgba(8,34,80,0.7); -webkit-font-smoothing: antialiased; }
+body.tod-night .ds-head, body.tod-dawn .ds-head, body.tod-sunset .ds-head { background: linear-gradient(180deg, #7DB8FF 0%, #4A90F0 60%, #3A7FE6 100%); border-color: #2A64C0;
+  box-shadow: 0 0 5px 2px rgba(130,210,255,0.85), 0 0 14px 5px rgba(90,180,255,0.45), inset 0 1px 0 rgba(255,255,255,0.6); }
+body.tod-night .ds-head b, body.tod-dawn .ds-head b, body.tod-sunset .ds-head b { color: #F2FDFF; }
+/* 등 이름(좋음·보통·나쁨·매우나쁨): 그림 글자를 덮는 판 + 또렷한 글자, 켜진 등은 색 띠 */
+.ds-patch { position: absolute; background: #222932; border-radius: 3px; pointer-events: none; }
+.ds-art[data-night="1"] .ds-patch { background: #161F32; }
+.ds-labs { position: absolute; inset: 0; pointer-events: none; }
+.ds-lab { position: absolute; left: 49%; transform: translateY(-50%); font: normal 12px/1 'Jua', sans-serif; color: #C3CDD9; text-shadow: 0 1px 0 rgba(0,0,0,0.6); white-space: nowrap; letter-spacing: -0.2px; }
+.ds-lab.two { font-size: 10.5px; line-height: 1.02; }
+.ds-lab.on { left: 47%; padding: 2px 3px; border-radius: 4px; background: var(--lc); color: #FFF; text-shadow: 0 1px 0 rgba(0,0,0,0.35); box-shadow: 0 0 4px var(--lc); }
 
 /* 소리 설정 메뉴 */
 .snd-menu { position: absolute; right: 20px; top: 104px; width: 340px; z-index: 9; padding: 14px 16px 12px; border-radius: 22px; background: rgba(255,255,255,0.97); border: 3px solid #CFE6F5;
@@ -357,3 +364,31 @@ body.calm .ds-head { animation: none; }
 .adm-draft input[type=checkbox] { width: 24px; height: 24px; }
 .adm-draft input, .adm-draft select { height: 40px; font-size: 16px; padding: 0 6px; }
 .adm-draft.off { opacity: 0.45; }
+
+/* ── 네온 간판 두 칸(2026-12-02): 왼쪽 시각·날짜 | 오른쪽 교시 ── */
+.neon-text { font-size: 30px; gap: 0; justify-content: stretch; padding: 0 2px; }
+.nz { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.nz-t { display: inline-block; white-space: nowrap; color: #FFF; --nc: #5CE1FF; text-shadow: 0 0 1px #FFF, 0 0 4px var(--nc), 0 0 10px var(--nc), 0 0 18px var(--nc); transition: opacity .35s ease; }
+.nz-t.fade { opacity: 0; }
+.nz-r.dim .nz-t { opacity: 0.5; text-shadow: 0 0 3px var(--nc), 0 0 8px var(--nc); }
+.nz-div { flex: none; align-self: center; width: 2px; height: 78%; margin: 0 3px; border-radius: 2px; background: #FFE3F3; box-shadow: 0 0 3px #FFF, 0 0 6px #FF8FD0, 0 0 12px #FF5FB8; }
+.nv-course small { font-size: 15px; color: #8A9AAA; }
+.neon-text.art { gap: 0; }
+
+/* ── 시간 띠(2026-12-02): 지금~24시를 한 줄에(약 17칸), 칩은 작게, 비 올 확률은 30% 이상일 때만 작은 파란 글자 ── */
+.hours { bottom: 100px; gap: 6px; }
+.segs { width: 66px; height: 80px; }
+.seg { font-size: 18px; border-radius: 12px; }
+.chips { gap: 6px; justify-content: flex-start; }
+.chip { position: relative; flex: 1 1 0; max-width: 104px; height: 80px; border-radius: 16px; gap: 3px; border-width: 2px; box-shadow: 0 6px 16px rgba(40,70,110,0.2); }
+.chip.on { border-width: 3px; }
+.chip .c-label { font-size: 17px; }
+.chip .c-row { gap: 3px; }
+.kma-tile.xs { width: 40px; height: 40px; border-radius: 22%; box-shadow: 0 2px 6px rgba(40,70,110,0.14); } .kma-tile.xs img { width: 36px; height: 36px; }
+.chip .c-temp { font-size: 22px; }
+.chip .c-pop { position: absolute; right: 5px; top: 3px; font: normal 13px/1 'Jua', sans-serif; color: #1E7FD8; }
+.kma-credit { bottom: 186px; padding: 3px 10px; font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 9px; }
+.chip { overflow: hidden; }
+.chips.dense .chip .c-label { font-size: 15px; } .chips.dense .kma-tile.xs { width: 34px; height: 34px; } .chips.dense .kma-tile.xs img { width: 31px; height: 31px; } .chips.dense .chip .c-temp { font-size: 19px; }
+.chips.dense .chip .c-pop { font-size: 11px; right: 3px; }
+.cred-maker { color: #4A5A6A; }

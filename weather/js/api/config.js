@@ -39,7 +39,9 @@ const CONFIG = {
 
   // ── 화면 규칙 ──
   refreshMinutes: 30,          // 자료 새로 받기 간격(전자칠판 상시 켜짐)
-  schoolHours: [9, 10, 11, 12, 13, 14, 15],
+  schoolHours: [9, 10, 11, 12, 13, 14, 15],   // 내일 날씨 요약·옷차림·미세먼지 평균에 쓰는 학교 시간
+  stripToHour: 24,             // 시간 띠: 오늘은 지금~24시, 내일은 stripTomorrowFrom~24시(한 시간마다)
+  stripTomorrowFrom: 9,
   windyMs: 9,                  // 풍속 9 m/s 이상이면 windy 표시
   dustBadGrade: 3,             // 1좋음 2보통 3나쁨 4매우나쁨 — 이 값 이상 + 비·눈 아님 → dust_bad 배경
   sky: { clearBelow: 30, cloudyFrom: 60 },   // 구름양(%) 보정 기준(README 참고)

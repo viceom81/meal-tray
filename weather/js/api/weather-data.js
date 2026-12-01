@@ -220,7 +220,7 @@ export function openMeteoUrl(cfg, model) {
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.lat + '&longitude=' + cfg.lon +
     '&hourly=' + OM_HOURLY + '&current=' + OM_CURRENT +
     '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset' +
-    '&timezone=' + encodeURIComponent(cfg.timezone || 'Asia/Seoul') + '&forecast_days=2&wind_speed_unit=ms' +
+    '&timezone=' + encodeURIComponent(cfg.timezone || 'Asia/Seoul') + '&forecast_days=3&wind_speed_unit=ms' +   // 3일: 내일 24시(모레 0시)까지
     (model && model !== 'best_match' ? '&models=' + model : '');
 }
 export function parseOpenMeteo(j, cfg = DEFAULTS, model = 'best_match') {
@@ -360,7 +360,7 @@ export function mockSeries(now = new Date(), cfg = DEFAULTS) {
   const winter = [12, 1, 2].includes(sp.month), summer = [6, 7, 8].includes(sp.month);
   const baseT = winter ? 0 : summer ? 26 : 14;
   const hourly = [], dust = [];
-  [sp.date, addDays(sp.date, 1)].forEach((d, di) => {
+  [sp.date, addDays(sp.date, 1), addDays(sp.date, 2)].forEach((d, di) => {
     for (let h = 0; h < 24; h++) {
       const t = baseT + 5 * Math.sin((h - 9) / 24 * 2 * Math.PI) - di;
       const sky = h < 11 ? 1 : h < 14 ? 3 : 4;
@@ -451,8 +451,12 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     tempMax: rnd(tempMax), tempMin: rnd(tempMin)
   };
 
+  // 시간 띠(2026-12-02): 오늘은 0~24시 전부 넣고 화면(app.js)이 지난 시각을 빼요, 내일은 9~24시. 24시 = 다음 날 0시
+  const toH = cfg.stripToHour || 24, tFrom = cfg.stripTomorrowFrom != null ? cfg.stripTomorrowFrom : 9;
+  const keyOf = (date, h) => (h >= 24 ? `${addDays(date, 1)}T${pad(h - 24)}:00` : `${date}T${pad(h)}:00`);
+  const span = (a, b) => { const r = []; for (let h = a; h <= b; h++) r.push(h); return r; };
   const hourly = [Object.assign(slot(c, '지금', '지금'), { state: current.state, word: current.word, kmaIcon: current.kmaIcon, iconPath: current.iconPath, temp: current.temp, precipProb: current.precipProb })]
-    .concat(hours.map(h => slot(H[`${today}T${pad(h)}:00`], h + '시', h)));
+    .concat(span(0, toH).map(h => slot(H[keyOf(today, h)], h + '시', h)));
 
   // 내일
   const tHours = hours.map(h => H[`${tomorrow}T${pad(h)}:00`]).filter(Boolean);
@@ -467,7 +471,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     date: tomorrow,
     state: rep ? rep.state : null, word: rep ? rep.word : '정보 없음', kmaIcon: rep ? rep.kmaIcon : null, iconPath: rep ? iconPath(rep.kmaIcon, cfg) : null,
     tempMax: rnd(tMax), tempMin: rnd(tMin), precipProbMax: pops.length ? Math.round(Math.max(...pops)) : null,
-    hourly: hours.map(h => slot(H[`${tomorrow}T${pad(h)}:00`], h + '시', h)),
+    hourly: span(tFrom, toH).map(h => slot(H[keyOf(tomorrow, h)], h + '시', h)),
     dust: dustTomorrow,
     outfit: rep ? outfitFor(avgSchoolTemp, rep, dustTomorrow, cfg) : null
   };
