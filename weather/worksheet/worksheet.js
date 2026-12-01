@@ -37,8 +37,9 @@ export const WS_CONFIG = {
       snow: 'kma/kma_07_snow.png'
     },
     dust: {
-      1: 'icons/dust_1_good.png', 2: 'icons/dust_2_normal.png',
-      3: 'icons/dust_3_bad.png', 4: 'icons/dust_4_very_bad.png'
+      // 서울정문학교 자체 제작(기상청 아이콘 풍)
+      1: 'icons/dust_kma/dust_good.png', 2: 'icons/dust_kma/dust_normal.png',
+      3: 'icons/dust_kma/dust_bad.png', 4: 'icons/dust_kma/dust_verybad.png'
     },
     // 옷 그림: 기본은 school_art/people 의 옷 그림을 네모로 자른 것(img/clothes).
     // 정이·무니 그림이 오면 예) padding: 'jeongmuni/padding.png' 처럼 바꾸면 됩니다.

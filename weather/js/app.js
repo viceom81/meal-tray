@@ -21,7 +21,8 @@
     autumn: '<svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 4.2 3.6-1.6-.9 4 4.3.6-3 3 2.2 2.2-4.2.6.4 4.1L12 17l-4.2 2.1.4-4.1-4.2-.6 2.2-2.2-3-3 4.3-.6-.9-4 3.6 1.6z" fill="#F07B2C" stroke="#C4561A" stroke-width="1" stroke-linejoin="round"/><path d="M12 17v5" stroke="#8A4A1C" stroke-width="2" stroke-linecap="round"/></svg>'
   };
   var X_SVG = '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  var DUST_FACE = { 0: 'img/icons/dust_2_normal.png', 1: 'img/icons/dust_1_good.png', 2: 'img/icons/dust_2_normal.png', 3: 'img/icons/dust_3_bad.png', 4: 'img/icons/dust_4_very_bad.png' };
+  // 미세먼지 얼굴: 서울정문학교 자체 제작(기상청 아이콘 풍) — 기상청·에어코리아 그림은 쓰지 않아요
+  var DUST_FACE = { 0: 'img/icons/dust_kma/dust_normal.png', 1: 'img/icons/dust_kma/dust_good.png', 2: 'img/icons/dust_kma/dust_normal.png', 3: 'img/icons/dust_kma/dust_bad.png', 4: 'img/icons/dust_kma/dust_verybad.png' };
   var DUST_BG = { 0: '#F1F1F1', 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   var NEON_SEASON = { // 네온 간판용 선 그림(그림 문자 대신)
@@ -404,7 +405,7 @@
     var d = S.board.dust, g1 = d.pm10.grade || 0, g2 = d.pm25.grade || 0, bad = Math.max(g1, g2) >= ((S.people && S.people.rules.dustBadGrade) || 3);
     function card(k, x, g) { return '<div class="dust-card" style="background:' + DUST_BG[g] + '"><span class="k">' + k + '</span><img src="' + DUST_FACE[g] + '" alt=""><span class="grade g' + g + '">' + esc(x.word) + '</span></div>'; }
     var html = head('오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
-      '<div class="tip-row"><img src="' + (bad ? 'img/icons/item_mask.png' : 'img/icons/dust_1_good.png') + '" alt="">' + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>';
+      '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>';
     openModal(html, { name: 'dust', width: 1200, label: '미세먼지 자세히' });
     if (sayOn()) setTimeout(function () { speak('오늘 미세먼지는 ' + d.pm10.word + ', 초미세먼지는 ' + d.pm25.word + '이에요. ' + (bad ? '마스크를 써요.' : '')); }, fromBar ? 900 : 0);
     if (!fromBar) chime();
@@ -464,7 +465,7 @@
       '<li>천둥: <a href="https://freesound.org/people/digifishmusic/sounds/41739/" target="_blank" rel="noopener">"Storm"</a> by Digifish music (freesound), CC BY — 길이 줄임·반복 연결·음량 조정</li>' +
       '<li>미세먼지 배경: <a href="https://freesound.org/people/gezortenplotz/sounds/44796/" target="_blank" rel="noopener">"City"</a> by gezortenplotz (freesound), CC BY — 길이 줄임·반복 연결·음량 조정·저역 통과</li></ul>' +
       '<h3>소리 (CC0·퍼블릭 도메인)</h3><ul><li>새소리 kvgarlic · 바람 felix.blume · 시냇물 gluckose (freesound, CC0 1.0) · 귀뚜라미 Lisa Redfern (SoundBible, Public Domain) · 편집 모음: <a href="https://github.com/rafaelmardojai/blanket" target="_blank" rel="noopener">Blanket</a> (편집 Porrumentzio) · 딩동 소리는 직접 만듦 · 자세한 표: <a href="sounds/CREDITS.md" target="_blank" rel="noopener">sounds/CREDITS.md</a></li></ul>' +
-      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 미세먼지 얼굴·옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>' +
+      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>미세먼지 아이콘: 서울정문학교 자체 제작(기상청 아이콘 풍)</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>' +
       '<h3>만든 사람</h3><ul class="cred-maker"><li>제작: Eom. J. H (서울정문학교)</li></ul>';
     openModal(html, { name: 'credits', cls: 'cred-box', label: '출처' });
   }
