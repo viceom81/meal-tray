@@ -1,5 +1,6 @@
 // page.js — 우리 반 주간 시간표 (서울정문학교)
 import * as core from './core.js';
+import * as holidays from './holidays.js';
 import { WD, RAINBOW, ymd, toDate, addDays, mondayOf, md, esc, dayLong, weekName, lenClass, wireIconFallback, imgTag } from './util.js';
 
 const $ = s => document.querySelector(s);
@@ -40,7 +41,12 @@ async function loadWeek(mon, force) {
   S.loading[mon] = true; delete S.err[mon];
   if (mon === S.mon) render();
   try {
-    const v = await core.weekView(S.cls, mon, core.isOffDay);
+    // 이 주의 학사일정(쉬는 날)을 먼저 — 늦으면 시간표부터 그리고 받은 뒤 다시 그려요
+    const hp = holidays.ensureWeek(mon, S.cls).catch(() => false);
+    let late = false;
+    await Promise.race([hp, new Promise(r => setTimeout(() => { late = true; r(); }, 4000))]);
+    if (late) hp.then(ok => { if (ok) { delete S.weeks[mon]; loadWeek(mon, true); } });
+    const v = await core.weekView(S.cls, mon, holidays.isOffDay);
     if (v.source === 'error') throw new Error(v.error || '나이스 연결 오류');
     S.weeks[mon] = normalize(v, mon);
     if (v.source === 'stale' && mon === S.mon) msg('나이스에 연결하지 못해 전에 받아 둔 시간표를 보여 줘요.');
@@ -87,7 +93,8 @@ function renderBoard() {
   }
   if (S.err[S.mon]) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 받아 오지 못했어요</p>잠시 뒤 다시 눌러 주세요. (${esc(S.err[S.mon])})<br><button type="button" class="act" data-retry>다시 받기</button></div>`; return; }
   if (!w) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 불러오는 중이에요…</p></div>`; return; }
-  if (!w.any && !S.edit) {
+  const offWeek = !w.any && w.days.some(d => d.off && d.off !== '주말');
+  if (!w.any && !S.edit && !offWeek) {
     if (S.cls.course === '전공과') {
       b.innerHTML = `<div class="empty"><img src="img/jeongmuni.png" alt="정이와 무니"><p class="jua">전공과 시간표는 나이스에 없어요</p>‘우리 반’ 설정에서 요일별 시간표를 한 번 입력해 주세요. 입력하면 여기와 상황판에 같이 나와요.<br><button type="button" class="act act-ppt" data-setup="manual">시간표 입력하러 가기</button></div>`;
     } else {
@@ -109,7 +116,7 @@ function renderBoard() {
     return `<button type="button" class="dh${isT ? ' today' : ''}${isP ? ' pick' : ''}" data-pick="${d.ymd}" aria-pressed="${isP}" title="이 날을 학습지·활동 날짜로">${isT ? '오늘 ' : ''}${WD[toDate(d.ymd).getDay()]}<small>${md(d.ymd)}</small>${isP ? '<span class="pk">학습지·활동 날짜</span>' : ''}</button>`;
   }).join('') + `</div>`;
   for (let p = 1; p <= nRows; p++) {
-    if (p === bi.lunchAfter + 1 && bi.lunch) h += lunchBand(bi, inLunch, lunchPlace);
+    if (p === bi.lunchAfter + 1 && bi.lunch && w.any) h += lunchBand(bi, inLunch, lunchPlace);
     const tm = bi.time[p];
     const extra = S.edit && p > maxP;
     h += `<div class="row${extra ? ' addrow' : ''}"><div class="pn"><span class="n"><b style="color:${RAINBOW[(p - 1) % RAINBOW.length]}">${p}</b>교시</span><span class="t">${tm ? esc(tm.fromS + '~' + tm.toS) : ''}</span></div>`;
@@ -127,7 +134,7 @@ function renderBoard() {
       return `<div class="${cls}${it.edited ? ' edited' : ''}"${ed}${tip ? ` title="${esc(tip)}" data-tip="${esc(tip)}"` : ''}>${imgTag(it)}<span class="nm"><b class="${lenClass(it.display)}">${esc(it.display)}</b>${it.place ? `<span class="place">${esc(it.place)}</span>` : ''}${it.note ? `<span class="note">${esc(it.note)}</span>` : ''}</span>${it.edited ? '<span class="pen" aria-label="고친 칸">✎</span>' : ''}</div>`;
     }).join('') + `</div>`;
   }
-  if (bi.lunch && bi.lunchAfter >= nRows) h += lunchBand(bi, inLunch, lunchPlace);
+  if (bi.lunch && w.any && bi.lunchAfter >= nRows) h += lunchBand(bi, inLunch, lunchPlace);
   b.innerHTML = h;
 }
 function lunchBand(bi, on, place) {
@@ -150,7 +157,7 @@ function setClass(c) {
   const key = c ? [c.course, c.grade, c.classNo].join('|') : '';
   const old = S.cls ? [S.cls.course, S.cls.grade, S.cls.classNo].join('|') : '';
   S.cls = c;
-  if (key !== old) { S.weeks = {}; S.loading = {}; S.err = {}; core.resetHolidays(); core.loadHolidays(c).then(() => { S.weeks = {}; loadWeek(S.mon, true); }); }
+  if (key !== old) { S.weeks = {}; S.loading = {}; S.err = {}; }
   else { S.weeks = {}; } // 장소·전공과 입력이 바뀌었을 수 있어 다시 만들기
   render(); loadWeek(S.mon, true);
 }
@@ -228,12 +235,7 @@ function defaultMon() {
   core.loadUI();
   S.cls = core.getClass();
   render();
-  if (S.cls) {
-    const hp = core.loadHolidays(S.cls);
-    await Promise.race([hp, new Promise(r => setTimeout(r, 2500))]);   // 학사일정이 늦으면 먼저 그리고 나중에 다시
-    await loadWeek(S.mon); loadWeek(addDays(S.mon, 7));
-    hp.then(h => { if (h.events.length) { S.weeks = {}; loadWeek(S.mon, true); } });
-  }
+  if (S.cls) { await loadWeek(S.mon); loadWeek(addDays(S.mon, 7)); }
   const q = new URLSearchParams(location.search);
   if (q.get('edit') === '1') toggleEdit(true);
   if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();

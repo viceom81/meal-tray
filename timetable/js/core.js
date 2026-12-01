@@ -48,17 +48,6 @@ export function placeIcon(place) {
   if (typeof f !== 'function') return null;
   try { const r = f(place); return r ? (typeof r === 'string' ? { src: r } : r) : null; } catch (e) { return null; }
 }
-// 쉬는 날(방학·공휴일·휴업일): 상황판과 같은 나이스 학사일정(news.js News.load) + bell.js Bell.isOffDay
-let holiday = { events: [], live: false, p: null };
-export function loadHolidays(cls) {
-  if (holiday.p) return holiday.p;
-  if (!window.News || !window.Bell) { holiday.p = Promise.resolve(holiday); return holiday.p; }
-  const ci = cls && TT.courseInfo(cls.course);
-  holiday.p = window.News.load(TT.now(), ci ? { course: ci.neis } : undefined).then(r => { holiday.events = (r && r.live && r.events) || []; holiday.live = !!(r && r.live); return holiday; }).catch(() => holiday);
-  return holiday.p;
-}
-export function resetHolidays() { holiday = { events: [], live: false, p: null }; }
-export function isOffDay(d) { return window.Bell ? window.Bell.isOffDay(d, holiday.events, []) : ((d.getDay() === 0 || d.getDay() === 6) ? '주말' : ''); }
 
 // 설정 화면: 상황판의 마법사가 있으면 그것, 없으면 이 페이지의 간단한 반 고르기
 export async function openClassSetup(onDone, mode) {
