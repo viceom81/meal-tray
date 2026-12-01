@@ -65,6 +65,7 @@
     return { rise: r != null ? r : calc.rise, set: st != null ? st : calc.set };
   }
   function phaseAt(d) {
+    if (window.JMEnv) return JMEnv.phaseAt(d); // 실시간 환경 엔진(js/env-engine.js): 해 고도로 경계를 정해요
     var m = d.getHours() * 60 + d.getMinutes(), s = sunMinutes(d), w = 40;
     if (Math.abs(m - s.rise) <= w) return 'dawn';
     if (Math.abs(m - s.set) <= w) return 'sunset';
@@ -198,6 +199,7 @@
     var slot = curSlot(); if (!slot) return;
     var st = sceneStateOf(slot), ph = phaseOfSlot(slot);
     Scene.set(st, S.season, ph);
+    if (window.JMEnv) JMEnv.focus(isNow() ? null : { day: S.day, hour: slot.hour }); // 고른 시간 칸의 예보·해 위치로 빛·색
     mascotAcc(st, slot.temp);
     if (ph !== S.lastPhase || st !== S.lastState) { S.lastPhase = ph; S.lastState = st; renderSky(); if (S.board) renderSignal(); }
   }

@@ -123,34 +123,52 @@
     };
   }
 
+  // 실시간 환경 엔진(js/env-engine.js)의 강수 세기·바람 → 입자 세기·기울기 (없으면 예전 값)
+  function envWind() { // 화면 가로 바람(m/s, + 오른쪽=동쪽: 남향 건물을 앞에서 본다고 가정), 돌풍 출렁임
+    var E = global.JM_ENV; if (!E || typeof E.windSpeed !== 'number') return null;
+    var wd = (typeof E.windDir === 'number' ? E.windDir : 270) * Math.PI / 180, ws = E.windSpeed, gu = typeof E.gust === 'number' ? Math.max(0, E.gust - ws) : 0;
+    return -Math.sin(wd) * (ws + gu * 0.45 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1));
+  }
+  function rainParams(heavy) {
+    var E = global.JM_ENV, r = E && typeof E.rainRate === 'number' && E.rainRate > 0 ? E.rainRate : E && typeof E.precipRate === 'number' && E.precipRate > 0 ? E.precipRate : (heavy ? 8 : 2.5);
+    var wx = envWind();
+    return { k: Math.max(0.22, Math.min(1.25, 0.15 + 0.85 * Math.log(1 + r) / Math.log(13))), // 0.2mm/h 이슬비 ≈0.22 … 10mm/h ≈0.94 … 20mm/h 1.13
+      len: 0.5 + 0.5 * Math.min(1, r / 4), v: 0.65 + 0.45 * Math.min(1, r / 8), w: 1.5 + 1.6 * Math.min(1, r / 8),
+      slant: wx == null ? 0.18 : Math.max(-0.65, Math.min(0.65, wx / 7)) }; // 빗방울 낙하 약 7m/s
+  }
   function rainSystem(heavy) {
-    var n = Math.round((heavy ? 190 : 120) * DENS), drops = [], rips = [], slant = 0.18;
+    var cap = Math.round(260 * DENS), drops = [], rips = [], P = rainParams(heavy), slant = P.slant, sm = P.slant;
     function drop(init) {
-      return { x: rnd(-100, W), y: init ? rnd(-H, H) : rnd(-160, -40), v: rnd(heavy ? 1250 : 950, heavy ? 1600 : 1250) * SPEED, l: rnd(0.7, 1.15),
+      var spread = Math.abs(slant) * H + 60;
+      return { x: slant > 0 ? rnd(-spread, W) : rnd(0, W + spread), y: init ? rnd(-H, H) : rnd(-160, -40), v: rnd(1150, 1550) * SPEED, l: rnd(0.7, 1.15),
         floor: Math.random() < 0.55 ? rnd(905, 1072) : H + 40, o: rnd(0.45, 0.85) };
     }
-    for (var i = 0; i < n; i++) drops.push(drop(true));
+    for (var i = 0; i < cap; i++) drops.push(drop(true));
+    var n = Math.round(cap * P.k / 1.25);
     return {
       update: function (dt) {
-        drops.forEach(function (d, i) {
-          d.y += d.v * dt; d.x += d.v * slant * dt;
+        P = rainParams(heavy); n = Math.round(cap * P.k / 1.25);
+        sm += (P.slant - sm) * Math.min(1, dt * 1.5); slant = sm; // 바람이 바뀌어도 부드럽게
+        for (var i = 0; i < n; i++) {
+          var d = drops[i], vy = d.v * P.v;
+          d.y += vy * dt; d.x += vy * slant * dt;
           if (d.y > d.floor) {
-            if (d.floor < H && rips.length < 70 * DENS + 10) rips.push({ x: d.x, y: d.floor, r: 2, a: 0.7 });
+            if (d.floor < H && rips.length < 70 * DENS * P.k + 6) rips.push({ x: d.x, y: d.floor, r: 2, a: 0.4 + 0.3 * Math.min(1, P.k) });
             drops[i] = drop(false);
           }
-        });
+        }
         for (var j = rips.length - 1; j >= 0; j--) { var r = rips[j]; r.r += 34 * dt; r.a -= 1.1 * dt; if (r.a <= 0) rips.splice(j, 1); }
       },
       draw: function (a) {
         // 빗줄기: 위는 투명, 아래는 밝은 선(스프라이트보다 칠판에서 잘 보여요)
-        ctx.lineCap = 'round';
-        drops.forEach(function (d) {
-          var len = 46 * d.l, x2 = d.x - len * slant, y2 = d.y - len;
+        ctx.lineCap = 'round'; ctx.lineWidth = P.w;
+        for (var i = 0; i < n; i++) {
+          var d = drops[i], len = 46 * d.l * P.len, x2 = d.x - len * slant, y2 = d.y - len;
           var g = ctx.createLinearGradient(x2, y2, d.x, d.y);
           g.addColorStop(0, 'rgba(225,238,255,0)'); g.addColorStop(1, 'rgba(235,245,255,0.95)');
-          ctx.globalAlpha = a * d.o; ctx.strokeStyle = g; ctx.lineWidth = heavy ? 3 : 2.4;
+          ctx.globalAlpha = a * d.o; ctx.strokeStyle = g;
           ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(d.x, d.y); ctx.stroke();
-        });
+        }
         ctx.strokeStyle = 'rgba(235,245,255,1)'; ctx.lineWidth = 2;
         rips.forEach(function (r) { ctx.globalAlpha = a * r.a; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke(); });
       }
@@ -158,23 +176,36 @@
   }
 
   function snowSystem(count, small) {
-    var n = Math.max(1, Math.round(count * DENS)), list = [];
+    var env = !small, cap = Math.max(1, Math.round(count * (env ? 1.3 : 1) * DENS)), list = [], drift = 0, gustK = 0;
     function flake(init) {
       var big = !small && Math.random() < 0.35;
-      return { x: rnd(0, W), y: init ? rnd(-H, H) : rnd(-80, -20), v: rnd(45, 95) * SPEED, s: big ? rnd(26, 38) : rnd(12, 20), img: big ? 'snowflake_large' : 'snowflake_small',
+      return { x: rnd(-60, W + 60), y: init ? rnd(-H, H) : rnd(-80, -20), v: rnd(45, 95) * SPEED, s: big ? rnd(26, 38) : rnd(12, 20), img: big ? 'snowflake_large' : 'snowflake_small',
         ph: rnd(0, 6.28), sw: rnd(20, 48), f: rnd(0.4, 0.9), rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6), o: rnd(0.7, 1) };
     }
-    for (var i = 0; i < n; i++) list.push(flake(true));
+    for (var i = 0; i < cap; i++) list.push(flake(true));
+    function active() { // 눈 세기(cm/h): 0.2 ≈ 0.45 … 2cm/h 이상 1.3(가득)
+      var E = global.JM_ENV; if (!env || !E || typeof E.snowRate !== 'number') return env ? Math.round(cap / 1.3) : cap;
+      var r = E.snowRate > 0 ? E.snowRate : 0.6;
+      return Math.round(cap * Math.max(0.25, Math.min(1.3, 0.25 + 1.05 * Math.log(1 + r * 3) / Math.log(7))) / 1.3);
+    }
+    var n = active();
     return {
       update: function (dt) {
-        list.forEach(function (p, i) { p.y += p.v * dt; p.ph += p.f * dt * SPEED; p.rot += p.vr * dt; if (p.y > H + 30) list[i] = flake(false); });
+        n = active();
+        var wx = envWind(); if (wx != null) { drift += (wx * 16 - drift) * Math.min(1, dt); gustK = Math.min(1.2, Math.abs(wx) / 6); } // 4m/s ≈ 64px/s 옆으로
+        for (var i = 0; i < n; i++) {
+          var p = list[i];
+          p.y += p.v * dt; p.x += drift * dt * SPEED; p.ph += p.f * dt * SPEED * (1 + gustK * 0.6); p.rot += p.vr * dt;
+          if (p.x > W + 80) p.x -= W + 140; else if (p.x < -80) p.x += W + 140;
+          if (p.y > H + 30) list[i] = flake(false);
+        }
       },
       draw: function (a) {
-        list.forEach(function (p) {
-          var im = sprites[p.img]; if (!ok(im)) return;
-          ctx.globalAlpha = a * p.o; ctx.save(); ctx.translate(p.x + Math.sin(p.ph) * p.sw, p.y); ctx.rotate(p.rot);
+        for (var i = 0; i < n; i++) {
+          var p = list[i], im = sprites[p.img]; if (!ok(im)) continue;
+          ctx.globalAlpha = a * p.o; ctx.save(); ctx.translate(p.x + Math.sin(p.ph) * p.sw * (1 + gustK * 0.5), p.y); ctx.rotate(p.rot);
           ctx.drawImage(im, -p.s / 2, -p.s / 2, p.s, p.s); ctx.restore();
-        });
+        }
       }
     };
   }
