@@ -576,7 +576,7 @@
       if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
-      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else openSoon({ label: b.label, icon: icon }); return; }
+      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else if (a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); } else openSoon({ label: b.label, icon: icon }); return; }
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
       if (b.id === 'btn_timetable' || a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); return; }
       openSoon({ label: b.label, icon: icon });
