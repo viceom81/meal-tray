@@ -115,12 +115,12 @@ let weeks = {}, photos = {}, cur = null, loading = {};
 let editing = null;
 const BG = "tray_bg.jpg";
 const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457";
-const KIM = ["김치","깍두기","섞박지","겉절이","단무지","피클","무생채"];
-const FRU = ["감","배","사과","귤","키위","메론","멜론","수박","참외","포도","파인애플","바나나","오렌지","딸기","자두","복숭아","요구르트","주스","푸딩","아이스"];
+const KIM = ["김치","깍두기","섞박지","겉절이","단무지","피클","무생채","소박이"];
+const FRU = ["감","배","사과","귤","키위","메론","멜론","수박","참외","포도","파인애플","바나나","오렌지","딸기","자두","복숭아","한라봉","천혜향","레드향","망고","블루베리","체리","방울토마토","요구르트","요플레","요거트","주스","푸딩","아이스"];
 const SOUP = ["국","찌개","탕","개장","전골","수제비","스프","짬뽕","우동"];
 function clean(s){
-  s = s.replace(/<[^>]+>/g,"").trim().replace(/^[@n*#]+/,"").replace(/\([^)]*\)/g,"").replace(/\s*&.*$/,"").replace(/(.)\*.*$/,"$1");
-  return s.replace(/\*/g,"").trim();
+  s = s.replace(/<[^>]+>/g,"").trim().replace(/^[@n*#]+/,"").replace(/\([^)]*\)/g,"").replace(/\s*&.*$/,"").replace(/(.)\*.*$/,"$1").split("/")[0];
+  return s.replace(/[\\:?"<>|*]/g,"").trim();
 }
 function classify(items){
   let n = items.map(clean).filter(Boolean).filter(x => !x.startsWith("우유"));
@@ -129,11 +129,14 @@ function classify(items){
   const rest = n.filter(x => x !== rice && x !== soup);
   const isF = x => FRU.some(f => x === f || x.endsWith(f));
   const main = rest.filter(x => !KIM.some(k => x.includes(k)) && !isF(x));
+  let r2 = rice, s2 = soup;
+  if (!r2 && main.length) r2 = main.shift();   // 밥이 없는 날(파스타·하이라이스 등)은 주메뉴를 큰 칸에
+  if (!s2 && main.length) s2 = main.shift();
   const kim = rest.filter(x => KIM.some(k => x.includes(k)));
-  const fru = rest.filter(x => !main.includes(x) && !kim.includes(x));
+  const fru = rest.filter(x => !main.includes(x) && !kim.includes(x) && x !== r2 && x !== s2);
   const small = [...main, ...kim, ...fru];
   while (small.length > 4){ const e = small.find(x => x.includes("요플레") || x.includes("요거트")) || small[small.length-1]; small.splice(small.indexOf(e),1); }
-  return {rice, soup, small};
+  return {rice:r2, soup:s2, small};
 }
 // ---- 이 브라우저 전용 저장(이름 고침: localStorage, 사진: IndexedDB) ----
 const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
