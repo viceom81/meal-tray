@@ -41,7 +41,9 @@ const DEFAULT_TT_CFG = {
   cacheHours: 6,
   classListDays: 7,
   placesBaseUrl: 'data/places_base.json',
-  places: ['우리 반 교실', '체육관', '운동놀이실', '음악실', '미술실', '강당', '급식실', '컴퓨터실', '도서실', '과학실', '실습실', '운동장']
+  // 장소 카드 이름(고르기 목록 순서). 그림: img/places/<slug>.png (PLACES 표), 사진이 있으면 사진 먼저
+  places: ['우리 반 교실', '체육관', '강당', '음악실', '미술실', '급식실', '도서실', '컴퓨터실', '운동장', '치료실', '현장체험'],
+  placePhotos: 'img/places/photos/'   // 학교 사진(<slug>.jpg) — photos.json 에 적힌 것만 써요
 };
 function ttCfg() {
   const c = (globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.timetable) || {};
@@ -110,11 +112,19 @@ export function saveClass(c) {
   return getClass();
 }
 export function clearClass() { lsSet(K.cls, null); emit('jm-tt-class', null); }
+/** 복도 반 이름표처럼: 초6-1 · 중1-2 · 고3-1 · 전공1-2 (전공과 표기는 이름표 팀 확인 뒤 여기 한 곳만 고치면 돼요) */
+export const CLASS_PREFIX = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
+export function formatClassLabel(course, grade, classNo) {
+  if (course && typeof course === 'object') { grade = course.grade; classNo = course.classNo; course = course.course; }
+  return (CLASS_PREFIX[course] || '') + grade + '-' + classNo;
+}
+/** '6학년 1반'처럼 풀어 쓴 이름(음성 안내용) */
+export function classSpoken(c) { return c ? (c.course === '전공과' ? '전공과 ' : c.course + ' ') + c.grade + '학년 ' + c.classNo + '반' : ''; }
 export function classLabel(c, opts) {
   if (!c) return '우리 반';
-  const base = (c.course === '전공과' ? '전공과 ' : '') + c.grade + '학년 ' + c.classNo + '반';
-  if (opts && opts.full) return c.nickname ? c.nickname + ' (' + base + ')' : base;
-  return c.nickname || base;
+  const base = formatClassLabel(c.course, c.grade, c.classNo);
+  if (opts && opts.full) return c.nickname ? base + ' ' + c.nickname : base;
+  return base;
 }
 export function onClassChange(cb) {
   const h = () => cb(getClass());
@@ -311,24 +321,27 @@ export function bellTable(course) {
 // ───────────────────────── 5) 과목 → 그림 ─────────────────────────
 // 이름(나이스, [기] 뗀 값) → 그림 이름(slug). 그림 파일: <iconSets[iconSet]><slug>.png
 export const SUBJECTS = {
-  '국어': 'kor', '수학': 'math', '사회': 'soc', '과학': 'sci', '체육': 'pe', '음악': 'music', '미술': 'art', '실과': 'prac',
-  '자립생활': 'life', '의사소통': 'come', '바른생활': 'good', '슬기로운생활': 'wise', '즐거운생활': 'joy',
-  '진로와 직업': 'job', '정보통신활용': 'info', '생활영어': 'eng',
-  '자율·자치활동': 'cre', '자율활동': 'cre', '동아리활동': 'club', '진로활동': 'career', '봉사활동': 'volunteer',
-  '진로탐색활동': 'career', '주제선택활동': 'topic', '예술·체육활동': 'artsport',
-  '신체활동': 'move', '보건': 'health', '여가활동': 'leisure', '여가활용': 'leisure',
-  '직업준비': 'workprep', '직업과 자립': 'workprep', '기초작업기술Ⅰ': 'worktool', '기초작업기술Ⅱ': 'worktool', '기초작업기술': 'worktool',
-  '재활': 'rehab', '외식서비스': 'foodsvc', '농생명': 'farm', '사무지원': 'office',
-  // 나이스에 없는 칸(시정표·학급 활동)
+  // 그림 팀 mapping.json(2026-12-02, 나이스 35과목 + 별칭) 그대로
+  '국어': 'korean', '수학': 'math', '사회': 'social', '과학': 'science', '체육': 'pe', '음악': 'music', '미술': 'art', '실과': 'practical_arts',
+  '자립생활': 'independent_living', '의사소통': 'communication', '바른생활': 'right_life', '슬기로운생활': 'wise_life', '즐거운생활': 'joyful_life', '진로와 직업': 'career',
+  '정보통신활용': 'informatics', '생활영어': 'english', '자율·자치활동': 'creative_activities', '자율활동': 'creative_activities', '동아리활동': 'club',
+  '진로활동': 'career_activities', '봉사활동': 'volunteer', '진로탐색활동': 'career_explore', '주제선택활동': 'topic_choice', '예술·체육활동': 'arts_sports', '신체활동': 'movement',
+  '보건': 'health', '여가활동': 'leisure', '여가활용': 'leisure', '직업준비': 'work_prep', '직업과 자립': 'work_independence', '기초작업기술Ⅰ': 'basic_work_skills',
+  '재활': 'rehab', '외식서비스': 'food_service', '농생명': 'farm', '사무지원': 'office', '영어': 'english', '정보': 'informatics', '창의적 체험활동': 'creative_activities',
+  '창체': 'creative_activities', '자율': 'creative_activities', '동아리': 'club', '봉사': 'volunteer', '진로': 'career_activities', '일상생활활동': 'daily_living',
+  '일상생활': 'daily_living', '건강': 'health', '보건/건강': 'health', '안전': 'safety', '안전한 생활': 'safety', '도덕': 'moral', '생활': 'moral', '재활/치료': 'rehab',
+  '치료': 'rehab', '치료지원': 'rehab', '기초작업기술': 'basic_work_skills', '기초작업기술Ⅱ': 'basic_work_skills', '여가': 'leisure', '공부': 'study',
+  // 나이스에 없는 칸(시정표·학급 활동) — lunch·home 은 임시 그림
   '점심시간': 'lunch', '점심': 'lunch', '쉬는 시간': 'rest', '등교·조회': 'morning', '하교 지도': 'home', '하교': 'home', '방과후': 'after'
 };
 // 창체(초록 테두리) — 시안 메모: 파랑=과목, 빨강=장소, 연두=창체·방과후
-const GREEN = new Set(['cre', 'club', 'career', 'volunteer', 'topic', 'artsport', 'after']);
+const GREEN = new Set(['creative_activities', 'club', 'career_activities', 'volunteer', 'career_explore', 'topic_choice', 'arts_sports', 'after']);
+const DEFAULT_SLUG = 'study'; // mapping.json 의 _default
 export function subjectSlug(name) {
   const n = cleanSubject(name);
   if (SUBJECTS[n]) return SUBJECTS[n];
   const k = Object.keys(SUBJECTS).find((s) => n.replace(/\s/g, '') === s.replace(/\s/g, ''));
-  return k ? SUBJECTS[k] : 'custom';
+  return k ? SUBJECTS[k] : DEFAULT_SLUG;
 }
 export function iconSet() { const v = lsRaw(K.iconSet); const sets = ttCfg().iconSets; return v && sets[v] ? v : (sets[ttCfg().iconSet] ? ttCfg().iconSet : 'new'); }
 export function setIconSet(v) { try { if (v) localStorage.setItem(K.iconSet, v); else localStorage.removeItem(K.iconSet); } catch (e) {} emit('jm-tt-data', {}); }
@@ -355,7 +368,31 @@ export function iconOnError(img) {
 // ───────────────────────── 6) 장소 카드 ─────────────────────────
 // 층: 학교 기본표(data/places_base.json) < 우리 반 과목 기본(subjects) < 요일·교시(slots 'w3p2') < 날짜·교시(dates '20261202p2')
 // 기본은 아무 장소도 없어요.
+// 그림 팀 places.json(2026-12-02): slug · 이름 · 다른 이름
+export const PLACES = [
+  { slug: 'classroom', label: '우리 반 교실', aliases: ['교실', '우리 반'] }, { slug: 'gym', label: '체육관', aliases: [] },
+  { slug: 'auditorium', label: '강당', aliases: ['다목적실'] }, { slug: 'music_room', label: '음악실', aliases: [] },
+  { slug: 'art_room', label: '미술실', aliases: [] }, { slug: 'cafeteria', label: '급식실', aliases: ['식당'] },
+  { slug: 'library', label: '도서실', aliases: ['도서관'] }, { slug: 'computer_room', label: '컴퓨터실', aliases: ['정보실'] },
+  { slug: 'playground', label: '운동장', aliases: ['놀이터'] }, { slug: 'therapy_room', label: '치료실', aliases: ['특수교육지원실'] },
+  { slug: 'outing', label: '현장체험', aliases: ['현장체험학습', '체험학습'] }
+];
 export function placeList() { return ttCfg().places.slice(); }
+export function placeSlug(name) { const n = String(name || '').trim(); const p = PLACES.find((x) => x.label === n || x.aliases.indexOf(n) >= 0); return p ? p.slug : ''; }
+let photoSet = null;
+/** 학교 사진 목록(img/places/photos/photos.json: { "gym": "gym.jpg", … }) — 없으면 그림만 */
+export function loadPlacePhotos() {
+  if (photoSet) return Promise.resolve(photoSet);
+  const url = new URL(ttCfg().placePhotos + 'photos.json', BASE).href;
+  return fetchImpl(url + '?v=' + (globalThis.APP_V || Date.now()), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { photoSet = j && typeof j === 'object' ? j : {}; return photoSet; });
+}
+/** 장소 카드 그림 { src, fallback, photo:bool } — 사진 > 그림 > 없음(null) */
+export function placeIcon(name) {
+  const slug = placeSlug(name); if (!slug) return null;
+  const drawn = new URL('img/places/' + slug + '.png', BASE).href;
+  const ph = photoSet && photoSet[slug] ? new URL(ttCfg().placePhotos + photoSet[slug], BASE).href : null;
+  return { slug, src: ph || drawn, alt: ph ? drawn : null, fallback: drawn, photo: !!ph };
+}
 let baseTable = null, basePromise = null;
 export function loadPlacesBase(force) {
   if (baseTable && !force) return Promise.resolve(baseTable);
@@ -385,6 +422,8 @@ function baseMatch(cls, date, period, subject) {
   });
   return best ? String(best.place) : '';
 }
+/** 학교 기본표에서만 찾기(반 설정 무시) */
+export function basePlace(cls, date, period, subject) { return baseMatch(cls, date, period, cleanSubject(subject)); }
 export function getClassPlaces(cls) { const p = lsGet(K.places + classKey(cls)) || {}; return { subjects: p.subjects || {}, slots: p.slots || {}, dates: p.dates || {} }; }
 function saveClassPlaces(cls, p) { lsSet(K.places + classKey(cls), p); emit('jm-tt-data', { cls }); }
 /** 우리 반 과목 기본 장소(place 가 ''/null 이면 지움) */
@@ -444,7 +483,7 @@ export function buildDay(cls, date, subjects, opts) {
 }
 function classRow(cls, date, r, s) {
   const pl = s ? placeFor(cls, date, r.period, s) : { place: '', from: '' };
-  return Object.assign({}, r, { subject: s, icon: s ? subjectIcon(s) : null, place: pl.place, placeFrom: pl.from });
+  return Object.assign({}, r, { subject: s, icon: s ? subjectIcon(s) : null, place: pl.place, placeFrom: pl.from, placeIcon: pl.place ? placeIcon(pl.place) : null });
 }
 /** 각 줄의 상태 'past'|'now'|'next'|'later' 를 붙여 돌려줘요(시각 now 기준, 날짜가 오늘이 아니면 모두 'later' 또는 'past') */
 export function markRows(rows, at, date) {
@@ -489,7 +528,7 @@ export async function getDay(cls, date, opts) {
   const d = date || now();
   const off = offName(d, o);
   if (!cls) return { cls: null, date: d, ymd: ymd(d), off, rows: [], empty: true, source: 'none' };
-  await loadPlacesBase();
+  await Promise.all([loadPlacesBase(), loadPlacePhotos()]);
   if (off) return { cls, date: d, ymd: ymd(d), off, rows: [], empty: true, source: 'off' };
   const w = await getWeek(cls, d, o);
   const subjects = w.days[ymd(d)] || [];
@@ -512,12 +551,23 @@ export async function nextSchoolDay(cls, from, opts) {
 export async function getWeekView(cls, anyDay, opts) {
   const o = opts || {};
   cls = cls || getClass();
-  await loadPlacesBase();
+  await Promise.all([loadPlacesBase(), loadPlacePhotos()]);
   const w = await getWeek(cls, anyDay || now(), o);
   return {
     cls, monday: w.monday, source: w.source,
     days: weekDates(anyDay || now()).map((d) => { const off = offName(d, o); return { date: d, ymd: ymd(d), off, rows: off ? [] : buildDay(cls, d, w.days[ymd(d)] || [], o) }; })
   };
+}
+/** 지금 줄(캐시만 보는 동기 함수) → { cls, row } | null  (row: 수업·점심 줄) */
+export function currentRowSync(at) {
+  const cls = getClass(); if (!cls) return null;
+  const t = at || now();
+  let days;
+  if (courseInfo(cls.course).manual) { const m = getManual(cls); const a = m.days[t.getDay()]; days = a ? { [ymd(t)]: a } : {}; }
+  else { const c = lsGet(K.week + classKey(cls) + '.' + ymd(mondayOf(t))); days = c ? c.days : null; }
+  if (!days) return null;
+  const row = currentPeriod(buildDay(cls, t, days[ymd(t)] || []), t);
+  return row ? { cls, row } : null;
 }
 /** 상황판 네온 간판용 짧은 글: '초등 2교시 · 국어' (반이 없거나 자료가 없으면 null) — 동기(캐시만) */
 export function neonLabelSync(at, courseLabel) {

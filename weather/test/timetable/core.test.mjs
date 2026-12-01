@@ -60,6 +60,6 @@ store['jm-weather.notices.course'] = '전체'; ok(TT.getClass() !== null, 'all')
 // 8) 나이스 실패 → 캐시
 TT.saveClass({ course: '초등', grade: 6, classNo: 1 }); TT.setFetch(makeMockFetch(week, ci, { fail: true }));
 const st = await TT.getWeek(null, new Date(2026, 11, 2), { force: true }); ok(st.source === 'stale', 'stale ' + st.source);
-console.log(TT.subjectIcon('[기]국어').src, TT.subjectIcon('학급특색').slug);
+ok(TT.subjectIcon('[기]국어').slug === 'korean' && TT.subjectIcon('학급특색').slug === 'study', 'icons'); ok(TT.formatClassLabel('초등', 6, 1) === '초6-1' && TT.placeIcon('체육관').slug === 'gym', 'labels');
 console.log(fails ? fails + ' FAILED' : 'ALL OK');
 process.exit(fails ? 1 : 0);

@@ -79,15 +79,12 @@
       "icon": "btn_timetable.png",
       "color": "#FFD36B",
       "action": {
-        "type": "coming_soon",
-        "future": {
-          "type": "link",
-          "url": "https://viceom81.github.io/meal-tray/timetable/"
-        }
+        "type": "popup",
+        "target": "popup_timetable"
       },
-      "data_source": "나이스 특수학교시간표 spsTimetable + 과목 그림(미리 준비)",
-      "status": "coming_soon",
-      "teacher_note": "12/2 착수 예정. 학년·반 값과 과목명→그림 대응표 필요"
+      "data_source": "나이스 spsTimetable(열쇠 없이, 교시별로 나눠 받기) — js/timetable-core.js · 팝업 js/timetable-board.js",
+      "status": "live",
+      "teacher_note": "오늘 우리 반 시간표 팝업. 반은 기기마다 처음 한 번 고르고(오른쪽 네온 간판·설정에서 바꾸기), 자세히 보기는 ../timetable/"
     },
     {
       "id": "btn_calendar",

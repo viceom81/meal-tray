@@ -123,19 +123,24 @@
     return Bell.isOffDay(d, ev, it);
   }
   function bellNow() { var d = now(); return window.Bell ? Bell.status(d, viewCourse(), offDay(d)) : { key: '', label: '', dim: true, say: '', kind: 'after' }; }
-  function neonSay() {
-    var d = now(), b = bellNow();
-    return '지금은 ' + timeText(d) + (b.label && !b.dim ? ', ' + b.label + (b.kind === 'off' ? '이에요' : '') : '') + '. 오늘은 ' + dateText(d) + ', ' + SEASON_WORD[S.season] + '이에요';
+  function neonSay() { // 오른쪽 간판: 시각 + 교시(+ 우리 반 과목)
+    var d = now(), b = bellNow(), sub = b.kind === 'class' && !b.dim ? neonSubject(d) : '';
+    return '지금은 ' + timeText(d) + (b.label && !b.dim ? ', ' + b.label + (sub ? ' ' + sub + ' 시간' : '') + (b.kind === 'off' ? '이에요' : '') : '') + '이에요';
   }
+  function dateSay() { var d = now(); return '오늘은 ' + dateText(d) + ', ' + SEASON_WORD[S.season] + '이에요'; } // 왼쪽 간판
+  // 우리 반 지금 과목(js/timetable-board.js · 캐시만) — 반을 안 골랐거나 자료가 없으면 ''
+  function neonSubject(d) { var r = window.JMTT && JMTT.nowRow ? JMTT.nowRow(d) : null; return r && r.row && r.row.kind === 'class' && r.row.subject ? r.row.subject : ''; }
   function fitText(el) { // 칸보다 길면 글자를 줄여요
     el.style.fontSize = ''; var box = el.parentNode;
     var w = el.scrollWidth, max = box.clientWidth - 2;
     if (w > max && w > 0) el.style.fontSize = Math.max(10, Math.floor(parseFloat(getComputedStyle(el).fontSize) * max / w)) + 'px';
   }
+  // 네온 간판 두 개(2026-12-02 선생님 요청): 왼쪽 = 날짜(계절 그림) · 오른쪽(학교 마크 건너편) = 시각 | 교시·과목
   function neonZones() {
-    var el = $('neonText');
-    if (!el.querySelector('.nz-l')) el.innerHTML = '<span class="nz nz-l"><span class="nz-t"></span></span><i class="nz-div" aria-hidden="true"></i><span class="nz nz-r"><span class="nz-t"></span></span>';
-    return { l: el.querySelector('.nz-l .nz-t'), r: el.querySelector('.nz-r .nz-t'), rz: el.querySelector('.nz-r') };
+    var el = $('neonText'), el2 = $('neonText2');
+    if (!el.querySelector('.nz-d')) el.innerHTML = '<span class="nz nz-d"><span class="nz-ic" aria-hidden="true"></span><span class="nz-t"></span></span>';
+    if (el2 && !el2.querySelector('.nz-l')) el2.innerHTML = '<span class="nz nz-l"><span class="nz-t"></span></span><i class="nz-div" aria-hidden="true"></i><span class="nz nz-r"><span class="nz-t"></span></span>';
+    return { d: el.querySelector('.nz-d .nz-t'), ic: el.querySelector('.nz-ic'), l: el2 ? el2.querySelector('.nz-l .nz-t') : null, r: el2 ? el2.querySelector('.nz-r .nz-t') : null, rz: el2 ? el2.querySelector('.nz-r') : null };
   }
   function putZone(t, text, color, fade) {
     if (t.dataset.v === text && t.dataset.c === color) return;
@@ -143,21 +148,36 @@
     if (fade && t.dataset.v) { t.classList.add('fade'); setTimeout(go, 350); } else go();
   }
   S.neonSec = 0;
+  function putRight(t, label, sub, color, fade) { // 과목까지 붙여 보고, 너무 길면(글자가 70%보다 작아지면) 과목은 빼요
+    var full = sub ? label + ' ' + sub : label;
+    if (t.dataset.full === full && t.dataset.c === color) return;
+    t.dataset.full = full;
+    putZone(t, full, color, false);
+    if (sub && t.style.fontSize) {
+      var base = parseFloat(getComputedStyle(t.parentNode).fontSize) || 30;
+      if (parseFloat(t.style.fontSize) < base * 0.7) putZone(t, label, color, false);
+    }
+    if (fade) { t.classList.add('fade'); requestAnimationFrame(function () { setTimeout(function () { t.classList.remove('fade'); }, 30); }); }
+  }
   function renderNeon(advance) {
     var d = now(), z = neonZones();
     if (advance) S.neonSec++;
-    var every = NEON.dateEverySec || 10, show = NEON.dateShowSec || 2.5;
-    var dateOn = Q.get('neon') ? Q.get('neon') === '1' : (S.neonSec % every) >= every - show;
-    putZone(z.l, dateOn ? shortDate(d) : timeText(d), dateOn ? '#5CE1FF' : '#FFE45C', advance);
+    if (z.ic && z.ic.dataset.s !== S.season) { z.ic.innerHTML = NEON_SEASON[S.season] || ''; z.ic.dataset.s = S.season; z.ic.style.setProperty('--nc', SEASON_NEON[S.season] || '#5CE1FF'); }
+    putZone(z.d, dateText(d), '#5CE1FF', advance);
     var b = bellNow();
-    putZone(z.r, b.label || '', NEON_KIND_COLOR[b.kind] || '#FFFFFF', advance);
-    z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
+    if (z.l) {
+      putZone(z.l, timeText(d), '#FFE45C', advance);
+      var sub = b.kind === 'class' && !b.dim ? neonSubject(d) : '';
+      putRight(z.r, b.label || '', sub, NEON_KIND_COLOR[b.kind] || '#FFFFFF', false);
+      z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
+    }
     // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
     if (S.bellKey && b.key !== S.bellKey && (CFG.bell || {}).announce !== false && b.say && !b.dim) {
       chime(); if (b.say) setTimeout(function () { speak(VL('bell', b, voiceSubject(d)) || b.say); }, 500);
     }
     S.bellKey = b.key;
-    $('neon').setAttribute('aria-label', '네온 간판: ' + timeText(d) + (b.label ? ', ' + b.label : '') + ', ' + dateText(d) + '. 누르면 읽어 줘요');
+    $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
+    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (b.label ? ', ' + b.label : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
   }
 
   // ===== 소리 =====
@@ -532,7 +552,7 @@
     (S.bar.buttons || []).forEach(function (b) {
       if (b.id === 'btn_more') return; // 선생님 결정(2026-12-01): 더보기 없음
       var el = document.createElement('button');
-      var soon = b.action && b.action.type === 'coming_soon';
+      var soon = b.action && b.action.type === 'coming_soon' && b.id !== 'btn_timetable';
       el.type = 'button'; el.className = 'bar-btn'; el.dataset.id = b.id; el.setAttribute('aria-label', b.label + (soon ? ' (준비 중)' : ''));
       el.innerHTML = '<img src="' + esc(V(base + b.icon)) + '" alt=""><span>' + esc(b.label) + '</span>' + (soon && S.bar.bar.show_coming_soon !== false ? '<i class="soon-dot" aria-hidden="true"></i>' : '');
       el.addEventListener('click', function () { barPress(el, b, base); });
@@ -551,6 +571,7 @@
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else openSoon({ label: b.label, icon: icon }); return; }
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
+      if (b.id === 'btn_timetable' || a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); return; }
       openSoon({ label: b.label, icon: icon });
     }, 600);
   }
@@ -666,7 +687,9 @@
     });
     $('skyObj').addEventListener('click', openDetail);
     $('dustSig').addEventListener('click', function () { openDust(false); });
-    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); var nd = now(); speak(VL('neon', nd, bellNow(), SEASON_WORD[S.season], voiceSubject(nd)) || neonSay()); });
+    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); });
+    // 오른쪽 간판: 이 기기의 과정·반 고르기(첫 설정과 같은 화면) — 바뀌면 교시 간판·시간표·정문 소식에 바로 반영
+    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMTT) JMTT.openSetup(); });
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
@@ -694,6 +717,14 @@
     addEventListener('resize', fit);
   }
 
+  // 시간표 모듈(js/timetable-board.js)이 쓰는 상황판 기능
+  window.JMBoard = {
+    now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
+    speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
+    offDay: function (d) { return offDay(d); },
+    refreshNeon: function () { S.bellKey = null; renderNeon(false); },
+    courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); }
+  };
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
     renderSpk(); bindSndMenu(); bindNoticeView();
@@ -768,8 +799,17 @@
       var box = sc(b0); place($('neon'), box);
       var nb = $('neonBoard'); nb.classList.add('art');
       nb.innerHTML = (A.neon.board ? '<img src="' + esc(V(A.neon.board)) + '" alt="">' : '') + (A.neon.glow ? '<img class="glow" src="' + esc(V(A.neon.glow)) + '" alt="">' : '');
-      var r = sc(A.neon.textRect); if (r) { var t = $('neonText'); t.classList.add('art'); t.style.inset = 'auto'; t.style.left = (r.x - box.x) * 1.2 + 'px'; t.style.top = (r.y - box.y) * 1.2 + 'px'; t.style.width = r.w * 1.2 + 'px'; t.style.height = r.h * 1.2 + 'px'; t.style.fontSize = Math.round(r.h * 1.2 * 0.9) + 'px'; }
-      S.neonSec = 0; $('neonText').innerHTML = ''; renderNeon(false);
+      var r = sc(A.neon.textRect);
+      var setText = function (t) { if (!r || !t) return; t.classList.add('art'); t.style.inset = 'auto'; t.style.left = (r.x - box.x) * 1.2 + 'px'; t.style.top = (r.y - box.y) * 1.2 + 'px'; t.style.width = r.w * 1.2 + 'px'; t.style.height = r.h * 1.2 + 'px'; t.style.fontSize = Math.round(r.h * 1.2 * 0.9) + 'px'; };
+      setText($('neonText'));
+      // 오른쪽 간판: 학교 마크(그림 좌표 cx 800) 기준으로 왼쪽 간판과 좌우 대칭 자리, 같은 그림을 거울로 뒤집어 써요(글자는 그대로)
+      if ($('neon2')) {
+        var ecx = A.neon.emblemCx || 800, dx = 2 * (ecx - (b0.x + b0.w / 2));
+        place($('neon2'), { x: box.x + dx, y: box.y, w: box.w, h: box.h });
+        var nb2 = $('neonBoard2'); nb2.classList.add('art', 'mirror'); nb2.innerHTML = nb.innerHTML;
+        setText($('neonText2'));
+      }
+      S.neonSec = 0; $('neonText').innerHTML = ''; if ($('neonText2')) $('neonText2').innerHTML = ''; renderNeon(false);
     }
     Scene.configure({
       nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,
