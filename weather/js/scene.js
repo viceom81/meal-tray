@@ -249,9 +249,10 @@
   function buildSystems(state, season) {
     var out = [];
     DENS = (CALM ? 0.35 : 1) * (PH === 'night' ? 0.6 : 1); SPEED = (CALM ? 0.6 : 1) * (PH === 'night' ? 0.8 : 1);
-    if (PH === 'night' && !OPT.stars && (state === 'clear' || state === 'mostly_cloudy')) out.push(sys('stars', function () { return starSystem(state); })); // 별 그림이 없을 때만
-    out.push(sys('cloud', function () { return cloudSystem(state); }));
-    if (state === 'clear' || state === 'mostly_cloudy' || state === 'dust_bad') out.push(sys('sun', function () { return sunSystem(state); }));
+    var SKY = global.SkyAnim && global.SkyAnim.active; // 하늘 움직임(js/sky-anim.js)이 구름·해·별을 맡아요
+    if (!SKY && PH === 'night' && !OPT.stars && (state === 'clear' || state === 'mostly_cloudy')) out.push(sys('stars', function () { return starSystem(state); })); // 별 그림이 없을 때만
+    if (!SKY) out.push(sys('cloud', function () { return cloudSystem(state); }));
+    if (!SKY && (state === 'clear' || state === 'mostly_cloudy' || state === 'dust_bad')) out.push(sys('sun', function () { return sunSystem(state); }));
     if (state === 'rain') out.push(sys('rain', function () { return rainSystem(false); }));
     if (state === 'shower') out.push(sys('rain', function () { return rainSystem(true); }));
     if (state === 'snow') out.push(sys('snow', function () { return snowSystem(110, false); }));
@@ -264,9 +265,10 @@
   function frame(now) {
     raf = 0;
     if (!running) return;
-    var dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+    var gap = last ? (now - last) / 1000 : 1; // 첫 장은 바로(예전엔 0.016 < 1/61 이라 영영 멈춰 있었어요)
     var minGap = CALM ? 1 / 31 : 1 / 61;
-    if (dt < minGap) { raf = requestAnimationFrame(frame); return; } // 30~60fps
+    if (gap < minGap) { raf = requestAnimationFrame(frame); return; } // 30~60fps
+    var dt = Math.min(0.1, gap);
     last = now; t += dt;
     ctx.setTransform(q2, 0, 0, q2, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -288,6 +290,7 @@
     var dpr = global.devicePixelRatio || 1;
     q2 = Math.max(0.5, Math.min(1, (scale || 1) * dpr)); // 무대 1920×1080 보다 크게 그릴 필요 없음
     cv.width = Math.round(W * q2); cv.height = Math.round(H * q2);
+    if (global.SkyAnim) global.SkyAnim.resize(q2);
     start();
   }
 
@@ -310,6 +313,7 @@
     swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습');
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
     swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
+    if (global.SkyAnim) global.SkyAnim.set(state, season, phase); // 같은 값이면 스스로 건너뛰어요
     if (state === curState && season === curSeason && phase === curPhase) return;
     curState = state; curSeason = season; curPhase = phase;
     setPhase(phase);
@@ -324,6 +328,7 @@
     ['cloud_1', 'cloud_2', 'snowflake_small', 'snowflake_large', 'dust_speck', 'cherry_petal_1', 'cherry_petal_2', 'leaf_red', 'leaf_orange', 'leaf_yellow'].forEach(loadSprite);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
     if (CALM || OFF) document.body.classList.add('calm');
+    if (global.SkyAnim) global.SkyAnim.init(motion);
   }
 
   global.Scene = { init: init, set: set, resize: resize, art: art, motion: motion, V: V,
