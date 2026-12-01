@@ -102,7 +102,7 @@
     var se = SEASON_WORD[Q.get('season')] ? Q.get('season') : seasonOf(d);
     if (se !== S.season || !S.tickedOnce) {
       S.season = se; S.tickedOnce = true;
-      if (WS && WS.isReady()) WS.setSeason(Q.get('season') ? se : 'auto');
+      applySoundPrefs();
     }
     if (S.board) applyScene(); // 시간대(새벽·낮·노을·밤)가 바뀌면 부드럽게
     renderNeon(false);
@@ -127,31 +127,64 @@
   }
 
   // ===== 소리 =====
-  function soundPref() { try { var v = localStorage.getItem(LS + 'sound'); if (v) return v === 'on'; } catch (e) {} return CFG.soundDefaultOn !== false; }
-  function saveSoundPref(on) { try { localStorage.setItem(LS + 'sound', on ? 'on' : 'off'); } catch (e) {} }
-  function initSound(on) {
-    if (!WS || WS.isReady()) return;
+  // ===== 소리 설정(스피커 버튼 → 작은 메뉴): 날씨 효과음·계절 소리·음성 안내·버튼 소리·음량 =====
+  var SP_KEY = LS + 'soundPrefs';
+  function loadPrefs() {
+    var d = { master: CFG.soundDefaultOn !== false, weather: true, season: true, voice: true, chime: true, volume: 0.7 };
     try {
-      WS.init({ manifest: V('sounds/manifest.json') });
-      WS.setSeason(Q.get('season') ? S.season : 'auto');
-      WS.mute(!on);
-      WS.setWeather(curSlot() ? soundStateOf(curSlot()) : 'clear');
-    } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
-    setSound(on, true);
+      var j = JSON.parse(localStorage.getItem(SP_KEY) || 'null'); if (j) return Object.assign(d, j);
+      var old = localStorage.getItem(LS + 'sound'); if (old) d.master = old === 'on'; // 예전 켜기/끄기 값 이어받기
+    } catch (e) {}
+    return d;
   }
-  function setSound(on, quiet) {
-    S.soundOn = on;
-    var b = $('spk'); b.classList.toggle('on', on); b.classList.toggle('off', !on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    $('spkText').textContent = on ? '소리 끄기' : '소리 켜기';
-    b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-    if (!WS || !WS.isReady()) return;
-    WS.mute(!on);
-    if (on && !quiet) { WS.chime(); WS.setWeather(soundStateOf(curSlot())); WS.speak('소리를 켰어요'); }
+  var P = loadPrefs();
+  function savePrefs() { try { localStorage.setItem(SP_KEY, JSON.stringify(P)); } catch (e) {} }
+  function ready() { return WS && WS.isReady(); }
+  function sndWeather(state) { if (ready()) try { WS.setWeather(P.master && P.weather ? state : null); } catch (e) {} }
+  function applySoundPrefs() {
+    if (!ready()) return;
+    try {
+      WS.setVolume(P.volume);
+      WS.mute(!P.master);
+      WS.setSeason(P.master && P.season ? (Q.get('season') ? S.season : 'auto') : null);
+      if (S.board) sndWeather(soundStateOf(curSlot()));
+    } catch (e) {}
+    renderSpk();
   }
-  function sayOn() { return WS && WS.isReady() && S.soundOn; }
-  function chime() { if (sayOn()) try { WS.chime(); } catch (e) {} }
-  function speak(text) { if (sayOn()) try { WS.speak(text); } catch (e) {} }
+  function initSound() {
+    if (!WS || ready()) return;
+    try { WS.init({ manifest: V('sounds/manifest.json'), volume: P.volume }); } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
+    applySoundPrefs();
+  }
+  function soundLevel() { // 'on' | 'partial' | 'off'
+    if (!P.master) return 'off';
+    var n = [P.weather, P.season, P.voice, P.chime].filter(Boolean).length;
+    return n === 0 ? 'off' : n === 4 ? 'on' : 'partial';
+  }
+  function renderSpk() {
+    var lv = soundLevel(), b = $('spk');
+    b.classList.remove('on', 'off', 'partial'); b.classList.add(lv);
+    $('spkText').textContent = '소리';
+    b.setAttribute('aria-label', '소리 설정 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
+    var m = $('sndMenu'); if (!m || m.hidden) return;
+    m.querySelectorAll('[data-k]').forEach(function (el) { var on = !!P[el.dataset.k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !P.master; });
+    var all = $('sndAll'); all.textContent = P.master ? '모두 끄기' : '모두 켜기'; all.classList.toggle('off', !P.master);
+    $('sndVol').value = Math.round(P.volume * 100); $('sndVolTxt').textContent = Math.round(P.volume * 100);
+  }
+  function sayOn() { return ready() && P.master && P.voice; }
+  function chime() { if (ready() && P.master && P.chime) try { WS.chime(); } catch (e) {} }
+  function sayWeather(slot) {
+    if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: P.chime }); } catch (e) {}
+    else chime();
+  }
+  var sndTimer = 0;
+  function openSndMenu(open) {
+    var m = $('sndMenu'); m.hidden = !open; $('spk').setAttribute('aria-expanded', open ? 'true' : 'false');
+    clearTimeout(sndTimer);
+    if (open) { S.sndOpenedAt = Date.now(); renderSpk(); armSnd(); }
+  }
+  function armSnd() { clearTimeout(sndTimer); sndTimer = setTimeout(function () { openSndMenu(false); }, 10000); }
+  function speak(text) { if (sayOn()) try { WS.speak(text, { chime: false }); } catch (e) {} }
 
   // ===== 자료·선택 =====
   function slots() { if (!S.board) return []; return S.day === 'tomorrow' ? [S.board.today[0]].concat(S.board.tomorrow) : S.board.today; } // 내일 칸 앞에도 '지금'
@@ -209,7 +242,8 @@
       var night = S.lastPhase === 'night', H = A.housing && A.rect ? (A.housing.y + A.housing.h - A.rect.y) * 1.2 : 210;
       el.innerHTML = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
         (g && A.lamps && A.lamps[g] ? '<img src="' + esc(V(A.lamps[g])) + '" alt="" style="left:0;top:0;width:100%;height:100%">' : '') +
-        '<span class="ds-word g' + g + '" style="top:' + (H + 6) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
+        (A.headerPct ? '<span class="ds-head" style="left:' + A.headerPct.left + '%;top:' + A.headerPct.top + '%;width:' + A.headerPct.width + '%;height:' + A.headerPct.height + '%">미세먼지</span>' : '') +
+        '<span class="ds-word g' + g + '" style="top:' + (H + 2) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
       el.dataset.night = night ? '1' : '';
     } else {
       var lamps = [1, 2, 3, 4].map(function (k) { return '<i class="lamp' + (k === g ? ' on' : '') + '" style="--lc:' + DUST_LAMP[k] + '"></i>'; }).join('');
@@ -257,8 +291,8 @@
     S.sel = i; renderChips(); renderSky(); applyScene();
     var slot = curSlot();
     if (WS && WS.isReady()) {
-      try { WS.setWeather(soundStateOf(slot)); } catch (e) {}
-      if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: true }); } catch (e) {}
+      sndWeather(soundStateOf(slot));
+      sayWeather(slot);
     }
   }
 
@@ -315,7 +349,7 @@
         o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '') +
       '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)</div>';
     openModal(html, { name: 'detail', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
-    if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: true }); } catch (e) {}
+    sayWeather(slot);
   }
 
   function openDust(fromBar) {
@@ -397,7 +431,7 @@
     // 오른쪽 끝 칩 줄이 마스코트를 가리지 않게
     var sig = $('dustSig').getBoundingClientRect().width ? parseFloat($('dustSig').style.left || '1390') : 1920;
     var free = 1920 - Math.min(p.x, sig) + 8;
-    $('hours').style.right = free + 'px'; $('bar').style.right = free + 'px';
+    $('hours').style.right = free + 'px'; $('bar').style.right = free + 'px'; $('credLine').style.right = free + 'px'; // 신호등·정이무니를 가리지 않게
   }
   var mTimer = 0, mBusy = false;
   function mascotFrames(list, ms, done) { // ms: 숫자 하나 또는 그림마다 시간 목록
@@ -477,7 +511,7 @@
     S.stripOpen = open;
     ['hours', 'credLine'].forEach(function (id) { $(id).classList.toggle('open', open); $(id).setAttribute('aria-hidden', open ? 'false' : 'true'); });
     document.querySelectorAll('.bar-btn[data-id="btn_weather"]').forEach(function (b) { b.classList.toggle('active', open); b.setAttribute('aria-pressed', open ? 'true' : 'false'); });
-    if (!open && S.board && S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); if (WS && WS.isReady()) try { WS.setWeather(soundStateOf(curSlot())); } catch (e) {} }
+    if (!open && S.board && S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); sndWeather(soundStateOf(curSlot())); }
   }
   function armBarTimer() { clearTimeout(S.barTimer); if (!S.barOpen || S.modal) return; S.barTimer = setTimeout(function () { toggleBar(false); }, ((S.bar && S.bar.bar.auto_hide_sec) || 30) * 1000); }
   function pauseBarTimer() { clearTimeout(S.barTimer); }
@@ -509,15 +543,16 @@
   function bind() {
     // 첫 터치: 소리 준비(브라우저 자동재생 규칙). 소리 버튼을 눌렀다면 버튼에서 처리
     document.addEventListener('pointerdown', function (e) {
-      if (WS && !WS.isReady() && !e.target.closest('#spk')) initSound(soundPref());
+      if (WS && !WS.isReady()) initSound();
+      var m = $('sndMenu'); if (m && !m.hidden && !e.target.closest('#sndMenu, #spk')) openSndMenu(false);
       // 바 바깥을 누르면 닫기(열린 뒤 0.5초 동안은 무시)
       if (S.barOpen && !S.modal && Date.now() - S.barOpenedAt > 500 && !e.target.closest('#bar, #mascot, #modal, #hours, #credLine')) toggleBar(false);
       if (S.barOpen) armBarTimer();
     }, true);
     $('spk').addEventListener('click', function () {
       if (!WS) return;
-      if (!WS.isReady()) { initSound(true); saveSoundPref(true); WS.chime(); WS.speak('소리를 켰어요'); return; }
-      var on = !S.soundOn; saveSoundPref(on); setSound(on);
+      if (!WS.isReady()) initSound();
+      openSndMenu($('sndMenu').hidden);
     });
     $('skyObj').addEventListener('click', openDetail);
     $('dustSig').addEventListener('click', function () { openDust(false); });
@@ -531,7 +566,7 @@
         if (S.day === b.dataset.day) return;
         S.day = b.dataset.day; S.sel = 0; renderChips(); renderSky(); applyScene();
         var slot = curSlot();
-        if (WS && WS.isReady()) { try { WS.setWeather(soundStateOf(slot)); } catch (e) {} }
+        sndWeather(soundStateOf(slot));
         chime(); speak(S.day === 'today' ? '오늘 날씨예요.' : '내일 날씨예요.');
       });
     });
@@ -546,7 +581,7 @@
 
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
-    setSound(false, true);
+    renderSpk(); bindSndMenu();
     setInterval(tick, 15000);
     setInterval(function () { if (!document.hidden && !Q.get('neon')) renderNeon(true); }, 6000);
     setInterval(buildLed, 6 * 3600000); // 학사일정 6시간마다
@@ -567,12 +602,35 @@
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
   }
 
+  function bindSndMenu() {
+    var m = $('sndMenu');
+    m.addEventListener('pointerdown', armSnd);
+    m.querySelectorAll('[data-k]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var k = el.dataset.k; P[k] = !P[k]; savePrefs(); applySoundPrefs();
+        if (k === 'chime' && P.chime) chime();
+        if (k === 'voice' && P.voice) speak('음성 안내를 켰어요');
+      });
+    });
+    $('sndAll').addEventListener('click', function () {
+      P.master = !P.master;
+      if (P.master && !P.weather && !P.season && !P.voice && !P.chime) { P.weather = P.season = P.voice = P.chime = true; }
+      savePrefs(); applySoundPrefs();
+      if (P.master) { chime(); speak('소리를 켰어요'); }
+    });
+    var vol = $('sndVol');
+    vol.addEventListener('input', function () { P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(P.volume); armSnd(); });
+    vol.addEventListener('change', function () { savePrefs(); chime(); });
+    $('sndClose').addEventListener('click', function () { openSndMenu(false); });
+    if (Q.get('snd') === 'open') setTimeout(function () { openSndMenu(true); }, 400); // 점검용
+  }
+
   // 새 버전 확인: index.html 을 캐시 없이 받아 APP_V 가 바뀌었으면 새로고침(팝업이 열려 있으면 다음 번에)
   function checkNewVersion() {
     if (!window.APP_V || document.hidden) return;
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
-      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen) location.reload();
+      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden) location.reload();
     }).catch(function () {});
   }
 

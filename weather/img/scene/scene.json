@@ -9,23 +9,68 @@
   "nightLights": "img/plates_tod/night_lights.png",
   "stars": "img/scene/stars.png",
   "sunmoon": {
-    "rect": { "x": 1348, "y": 32, "w": 144, "h": 144 },
-    "center": { "x": 1420, "y": 104 },
+    "rect": {
+      "x": 1348,
+      "y": 32,
+      "w": 144,
+      "h": 144
+    },
+    "center": {
+      "x": 1420,
+      "y": 104
+    },
     "sun": "img/scene/sun_day.png",
     "sun_low": "img/scene/sun_low.png",
-    "moon": { "crescent": "img/scene/moon_crescent.png", "half": "img/scene/moon_half.png", "gibbous": "img/scene/moon_gibbous.png", "full": "img/scene/moon_full.png" },
+    "moon": {
+      "crescent": "img/scene/moon_crescent.png",
+      "half": "img/scene/moon_half.png",
+      "gibbous": "img/scene/moon_gibbous.png",
+      "full": "img/scene/moon_full.png"
+    },
     "moonLitSide": "right"
   },
   "dustlight": {
-    "rect": { "x": 1280, "y": 722, "w": 128, "h": 268 },
-    "housing": { "x": 1300, "y": 734, "w": 90, "h": 162 },
+    "rect": {
+      "x": 1151,
+      "y": 707,
+      "w": 77,
+      "h": 161
+    },
+    "housing": {
+      "x": 1163,
+      "y": 714.2,
+      "w": 54,
+      "h": 97.2
+    },
     "base": "img/scene/dustlight_base.png",
     "baseNight": "img/scene/dustlight_base_night.png",
-    "lamps": { "1": "img/scene/dustlight_lamp_good_on.png", "2": "img/scene/dustlight_lamp_normal_on.png", "3": "img/scene/dustlight_lamp_bad_on.png", "4": "img/scene/dustlight_lamp_verybad_on.png" }
+    "lamps": {
+      "1": "img/scene/dustlight_lamp_good_on.png",
+      "2": "img/scene/dustlight_lamp_normal_on.png",
+      "3": "img/scene/dustlight_lamp_bad_on.png",
+      "4": "img/scene/dustlight_lamp_verybad_on.png"
+    },
+    "headerPct": {
+      "left": 21.5,
+      "top": 6.9,
+      "width": 58.6,
+      "height": 5.6
+    },
+    "_자리_메모": "2026-12-01 선생님 요청: 원래 크기(x1280,y722,128×268)의 60%로 줄여 오른쪽 기둥 벽(두 화분 사이)에 붙여 세움. 밑동은 화분 바닥선(y≈866)과 맞춤."
   },
   "neon": {
-    "pngBox": { "x": 380, "y": 172, "w": 384, "h": 102 },
-    "textRect": { "x": 420, "y": 207, "w": 304, "h": 32 },
+    "pngBox": {
+      "x": 380,
+      "y": 172,
+      "w": 384,
+      "h": 102
+    },
+    "textRect": {
+      "x": 420,
+      "y": 207,
+      "w": 304,
+      "h": 32
+    },
     "board": "img/scene/neon_board.png",
     "glow": "img/scene/neon_glow.png"
   }
