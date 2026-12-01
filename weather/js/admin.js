@@ -102,7 +102,7 @@
       '<p class="adm-note">선생님용 화면이에요. 관리자 비밀번호를 넣어 주세요. 비밀번호는 이 기기에 저장하지 않아요.</p>' +
       '<label class="adm-f wide"><span>소식 웹 앱 주소 (…/exec)</span><input id="admUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>' +
       '<label class="adm-f"><span>관리자 비밀번호</span><input id="admPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off"></label>' +
-      '<button type="submit" class="adm-btn main">들어가기</button>' +
+      '<div class="adm-actions"><button type="submit" class="adm-btn main">들어가기</button><button type="button" id="admOffline" class="adm-btn ghost">주소 없이 PDF → CSV만 만들기</button></div>' +
       '<p id="admLoginMsg" class="adm-msg" role="status"></p>' +
       '<p class="adm-note small">웹 앱 주소는 이 기기에만 저장돼요(공개 저장소에는 올라가지 않아요). 만드는 법: 시트의 「사용법」 탭 또는 DEPLOY.md</p>' +
       '</form>' +
@@ -122,6 +122,7 @@
       '<section class="adm-side">' +
       '<div class="adm-tabs" role="tablist">' +
       '<button type="button" class="adm-tab on" data-tab="form" role="tab">안내 입력</button>' +
+      '<button type="button" class="adm-tab" data-tab="pdf" role="tab">PDF로 가져오기</button>' +
       '<button type="button" class="adm-tab" data-tab="paste" role="tab">월간 계획 붙여넣기</button>' +
       '<button type="button" class="adm-tab" data-tab="conf" role="tab">화면 설정</button></div>' +
       // 2-1) 입력
@@ -155,6 +156,20 @@
       '<div class="adm-actions"><button type="button" id="pParse" class="adm-btn soft">줄 나누기(미리 보기)</button><button type="button" id="pSave" class="adm-btn main" disabled>고른 것 저장</button><span id="pMsg" class="adm-msg" role="status"></span></div>' +
       '<div id="pDrafts" class="adm-drafts"></div>' +
       '</div>' +
+      // 2-2b) PDF 가져오기(넓은 화면)
+      '<div class="adm-pane pdf-pane" data-pane="pdf" hidden>' +
+      '<div class="pdf-bar"><label class="adm-btn main pdf-file">PDF 고르기<input id="xFile" type="file" accept="application/pdf,.pdf"></label>' +
+      '<label class="adm-f inl"><span>문서 종류</span><select id="xType"><option value="auto">자동</option><option value="monthly">월간 교육행사 계획</option><option value="weekly">주간 안내</option><option value="daily">일일 안내</option></select></label>' +
+      '<label class="adm-f inl"><span>연도</span><input id="xYear" type="number" min="2020" max="2100"></label>' +
+      '<label class="adm-f inl"><span>월</span><input id="xMonth" type="number" min="1" max="12"></label>' +
+      '<button type="button" id="xRe" class="adm-btn soft" disabled>다시 나누기</button><span id="xMsg" class="adm-msg" role="status"></span></div>' +
+      '<div class="pdf-filters" id="xFilters" hidden>' +
+      '<label class="chk"><input type="checkbox" id="xAll" checked> 보이는 것 모두 고르기</label>' +
+      '<span class="pdf-f" role="group" aria-label="거르기">' + [['', '전체'], ['student', '학생'], ['teacher', '교사'], ['both', '모두'], ['warn', '⚠ 확인 필요'], ['dup', '이미 있음']].map(function (f, i) { return '<button type="button" class="pdf-fb' + (i ? '' : ' on') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</span>' +
+      '<span id="xSum" class="pdf-sum"></span></div>' +
+      '<div class="pdf-table" id="xTable"><p class="adm-note">월간 교육행사 계획·주간 안내·일일 안내 PDF(한글에서 PDF로 저장한 것)를 고르면 줄을 나눠 보여 줘요.<br>PDF는 이 기기 안에서만 읽고, 담당 교사 이름은 버려요. 선생님이 확인하고 고른 줄만 시트로 가요.</p></div>' +
+      '<div class="adm-actions pdf-actions"><button type="button" id="xSave" class="adm-btn main" disabled>선택한 항목 저장</button><button type="button" id="xCsv" class="adm-btn soft" disabled>CSV로 내려받기</button><span id="xSaveMsg" class="adm-msg" role="status"></span></div>' +
+      '</div>' +
       // 2-3) 화면 설정
       '<div class="adm-pane" data-pane="conf" hidden>' +
       '<label class="adm-f wide"><span>소식 웹 앱 주소 (이 기기에 저장)</span><input id="cUrl" type="url" spellcheck="false"></label>' +
@@ -186,6 +201,14 @@
     $('#qNew').addEventListener('click', function () { fill(null); });
     $('#admForm').elements.target.addEventListener('change', syncTargetHints);
     $('#pParse').addEventListener('click', parseDrafts);
+    $('#admOffline').addEventListener('click', function () { A.offline = true; A.pin = ''; showMain({ items: [] }); tab('pdf'); });
+    $('#xFile').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) readPdf(f); this.value = ''; });
+    $('#xRe').addEventListener('click', function () { runAnalyze(true); });
+    $('#xType').addEventListener('change', function () { if (A.pdfDoc) runAnalyze(true); });
+    $$('.pdf-fb').forEach(function (b) { b.addEventListener('click', function () { A.pdfFilter = b.dataset.f; $$('.pdf-fb').forEach(function (x) { x.classList.toggle('on', x === b); }); renderPdf(); }); });
+    $('#xAll').addEventListener('change', function () { var on = this.checked; visiblePdf().forEach(function (r) { r.pick = on; }); renderPdf(); });
+    $('#xSave').addEventListener('click', savePdf);
+    $('#xCsv').addEventListener('click', csvPdf);
     $('#pSave').addEventListener('click', saveDrafts);
     $('#cSave').addEventListener('click', function () {
       var u = $('#cUrl').value.trim();
@@ -208,7 +231,7 @@
     if (!NV) return;
     if (!A.el) build();
     A.onChange = (o && o.onChange) || A.onChange;
-    A.pin = ''; A.items = [];
+    A.pin = ''; A.items = []; A.offline = false;
     A.el.hidden = false; document.body.classList.add('adm-open');
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
     $('#admSub').textContent = '';
@@ -221,7 +244,8 @@
   function close() {
     if (!A.el || A.el.hidden) return;
     clearTimeout(A.idle);
-    A.pin = ''; A.items = []; A.drafts = []; // 비밀번호·교사용 내용을 화면과 기억에서 지워요
+    A.pin = ''; A.items = []; A.drafts = []; A.pdfDoc = null; A.pdf = null; A.offline = false; // 비밀번호·교사용 내용·PDF 를 화면과 기억에서 지워요
+    $('#xTable').innerHTML = ''; $('#xFilters').hidden = true;
     $('#admRows').innerHTML = ''; $('#pDrafts').innerHTML = ''; $('#admPin').value = '';
     A.el.hidden = true; document.body.classList.remove('adm-open');
   }
@@ -244,7 +268,9 @@
   }
 
   function showMain(j) {
-    $('#admLogin').hidden = true; $('#admMain').hidden = false; $('#admReload').hidden = false;
+    $('#admLogin').hidden = true; $('#admMain').hidden = false; $('#admReload').hidden = !!A.offline;
+    $$('.adm-tab').forEach(function (b) { b.disabled = !!A.offline && b.dataset.tab !== 'pdf'; });
+    if (A.offline) $('#admSub').textContent = '주소 없이 쓰는 중 — 저장 대신 CSV로 내려받아 시트에 붙여 넣어요';
     take(j);
     var t = today();
     $('#pYear').value = t.getFullYear(); $('#pMonth').value = t.getMonth() + 1;
@@ -255,7 +281,7 @@
     A.items = (j.items || []).slice().sort(function (a, b) { return (a.start || '') < (b.start || '') ? -1 : (a.start || '') > (b.start || '') ? 1 : 0; });
     A.sheetUrl = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(j.sheetUrl || '') ? j.sheetUrl : '';
     var a = $('#admSheet'); a.hidden = !A.sheetUrl; if (A.sheetUrl) a.href = A.sheetUrl;
-    $('#admSub').textContent = '안내 ' + A.items.length + '개';
+    if (!A.offline) $('#admSub').textContent = '안내 ' + A.items.length + '개';
     renderList();
   }
   function refresh() {
@@ -290,6 +316,8 @@
     A.tab = name;
     $$('.adm-tab').forEach(function (b) { var on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     $$('.adm-pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+    $('#admMain').classList.toggle('wide', name === 'pdf');
+    if (name === 'pdf') ensurePdfNotice();
   }
 
   function fill(it, preset) {
@@ -407,6 +435,122 @@
       A.drafts = []; renderDrafts(); $('#pText').value = '';
       return refresh().then(function () { msg('#pMsg', (j.saved || []).length + '줄을 저장했어요. 학생문구는 목록에서 눌러 쉬운 말로 다듬어 주세요.', 'ok'); changed(); });
     }).catch(function (e) { busy(false); msg('#pMsg', '보내지 못했어요: ' + (e && e.message), 'bad'); });
+  }
+
+  /* ───────── PDF로 가져오기: 고르기 → 나누기 → 확인 → 저장(또는 CSV) ───────── */
+  var pdfLibP = null;
+  function ensurePdfNotice() {
+    if (global.PdfNotice) return Promise.resolve(global.PdfNotice);
+    if (!pdfLibP) pdfLibP = new Promise(function (ok, no) {
+      var sc = document.createElement('script');
+      sc.src = 'js/pdf-notice.js' + (global.APP_V ? '?v=' + global.APP_V : '');
+      sc.onload = function () { ok(global.PdfNotice); }; sc.onerror = function () { pdfLibP = null; no(new Error('pdf-notice.js')); };
+      document.head.appendChild(sc);
+    });
+    return pdfLibP;
+  }
+  function readPdf(file) {
+    if (file.size > 30 * 1024 * 1024) { msg('#xMsg', 'PDF가 너무 커요(30MB까지).', 'bad'); return; }
+    msg('#xMsg', '「' + file.name + '」 읽는 중…');
+    A.pdfName = file.name.replace(/\.pdf$/i, '');
+    var fr = new FileReader();
+    fr.onload = function () {
+      ensurePdfNotice().then(function (PN) { return PN.extract(fr.result); }).then(function (doc) {
+        A.pdfDoc = doc; $('#xYear').value = ''; $('#xMonth').value = ''; $('#xType').value = 'auto';
+        runAnalyze(false);
+      }).catch(function (e) { msg('#xMsg', 'PDF를 읽지 못했어요: ' + (e && e.message), 'bad'); });
+    };
+    fr.onerror = function () { msg('#xMsg', '파일을 열지 못했어요.', 'bad'); };
+    fr.readAsArrayBuffer(file);
+  }
+  function runAnalyze(useInputs) {
+    if (!A.pdfDoc || !global.PdfNotice) return;
+    var o = { type: $('#xType').value };
+    if (useInputs) { o.year = $('#xYear').value; o.month = $('#xMonth').value; }
+    var r = PdfNotice.analyze(A.pdfDoc, o);
+    PdfNotice.markDuplicates(r.rows, A.items);
+    A.pdf = r; A.pdfFilter = ''; $$('.pdf-fb').forEach(function (x, i) { x.classList.toggle('on', i === 0); });
+    $('#xYear').value = r.year; $('#xMonth').value = r.month;
+    if (!useInputs && $('#xType').value === 'auto' && !r.typeSure) $('#xType').value = r.type;
+    $('#xRe').disabled = false;
+    var TN = { monthly: '월간 교육행사 계획', weekly: '주간 안내', daily: '일일 안내' };
+    msg('#xMsg', TN[r.type] + (r.typeSure ? '' : '(종류가 확실하지 않아요 — 위에서 골라 주세요)') + ' · ' + r.year + '년 ' + r.month + '월 · ' + r.rows.length + '줄 찾음' + (r.warnings.length ? ' · ' + r.warnings.join(' ') : ''), r.typeSure && !r.warnings.length ? 'ok' : 'bad');
+    renderPdf();
+  }
+  function visiblePdf() {
+    var f = A.pdfFilter || '';
+    return (A.pdf ? A.pdf.rows : []).filter(function (r) {
+      return !f || (f === 'warn' ? r.flags.length > 0 : f === 'dup' ? r.dup : r.target === f);
+    });
+  }
+  function renderPdf() {
+    var rows = A.pdf ? A.pdf.rows : [];
+    $('#xFilters').hidden = !A.pdf;
+    var c = { student: 0, teacher: 0, both: 0 }, warn = 0, dup = 0, pick = 0;
+    rows.forEach(function (r) { c[r.target] = (c[r.target] || 0) + 1; if (r.flags.length) warn++; if (r.dup) dup++; if (r.pick) pick++; });
+    $('#xSum').textContent = '모두 ' + rows.length + '줄 · 학생 ' + c.student + ' · 교사 ' + c.teacher + ' · 모두 ' + c.both + ' · ⚠ ' + warn + ' · 이미 있음 ' + dup + ' · 고름 ' + pick;
+    var vis = visiblePdf();
+    $('#xAll').checked = vis.length > 0 && vis.every(function (r) { return r.pick; });
+    $('#xTable').innerHTML = !A.pdf ? '' : !vis.length ? '<p class="adm-empty">보일 줄이 없어요.</p>' :
+      '<table class="pdf-t"><thead><tr><th></th><th>확인</th><th>시작</th><th>끝</th><th>제목</th><th>학생문구</th><th>교사문구</th><th>대상</th><th>과정</th><th>종류</th></tr></thead><tbody>' +
+      vis.map(function (r) {
+        var i = rows.indexOf(r);
+        return '<tr data-i="' + i + '" class="' + (r.pick ? '' : 'off ') + (r.target) + (r.saved ? ' saved' : '') + '" title="' + esc('원문: ' + r.src + (r.dept ? ' · 부서: ' + r.dept : '')) + '">' +
+          '<td><input type="checkbox" data-k="pick"' + (r.pick ? ' checked' : '') + (r.saved ? ' disabled' : '') + ' aria-label="고르기"></td>' +
+          '<td class="st">' + (r.saved ? '<i class="ok">저장됨</i>' : '') + (r.dup ? '<i class="dup">이미 있음</i>' : '') + (r.flags.length ? '<i class="warn" title="' + esc(r.flags.join(' / ')) + '">⚠</i>' : '') + '</td>' +
+          '<td><input type="date" data-k="start" value="' + iso(r.start) + '"></td><td><input type="date" data-k="end" value="' + iso(r.end) + '"></td>' +
+          '<td><input data-k="title" value="' + esc(r.title) + '" maxlength="100"></td>' +
+          '<td><input data-k="student" value="' + esc(r.student) + '" maxlength="300"' + (r.target === 'teacher' ? ' disabled placeholder="(교사 대상)"' : '') + '></td>' +
+          '<td><input data-k="teacher" value="' + esc(r.teacher) + '" maxlength="300"></td>' +
+          '<td><select data-k="target">' + opts(TARGETS, r.target) + '</select></td><td><select data-k="course">' + opts(COURSES, r.course) + '</select></td><td><select data-k="kind">' + opts(KINDS, r.kind) + '</select></td></tr>';
+      }).join('') + '</tbody></table>';
+    $$('.pdf-t [data-k]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var r = rows[+el.closest('tr').dataset.i], k = el.dataset.k;
+        if (k === 'pick') r.pick = el.checked;
+        else if (k === 'start' || k === 'end') { r[k] = unIso(el.value); if (k === 'start' && (!r.end || r.end < r.start)) r.end = r.start; }
+        else r[k] = el.value;
+        if (k === 'target') { if (r.target !== 'teacher' && !r.student) r.student = r.title; if (r.target === 'teacher') r.student = ''; }
+        if (k === 'start' && r.start) r.flags = r.flags.filter(function (f) { return !/날짜/.test(f); });
+        renderPdf();
+      });
+    });
+    $('#xSave').disabled = !pick || !!A.offline;
+    $('#xCsv').disabled = !pick;
+    if (A.offline) msg('#xSaveMsg', '웹 앱 주소 없이 쓰는 중이라 「CSV로 내려받기」로 받아서 시트 「안내」 탭 아래에 붙여 넣으세요.');
+  }
+  function pickedRows() {
+    return (A.pdf ? A.pdf.rows : []).filter(function (r) { return r.pick && !r.saved; }).map(function (r) {
+      return { start: r.start, end: r.end || r.start, title: r.title, student: r.target === 'teacher' ? '' : r.student, teacher: r.teacher, target: r.target, course: r.course, kind: r.kind, place: r.place, dept: r.dept, show: 'Y' };
+    });
+  }
+  function savePdf() {
+    var rows = pickedRows();
+    for (var i = 0; i < rows.length; i++) { var bad = check(rows[i]); if (bad) { msg('#xSaveMsg', '「' + rows[i].title + '」: ' + bad, 'bad'); return; } }
+    if (!rows.length || !A.pin) return;
+    msg('#xSaveMsg', rows.length + '줄 저장하는 중…'); busy(true);
+    var mark = function (j, note) {
+      busy(false);
+      if (!j || !j.ok) { msg('#xSaveMsg', (j && j.message) || '저장하지 못했어요.', 'bad'); return; }
+      var skipped = (j.skipped || []).map(function (s) { return s.index; });
+      var picked = A.pdf.rows.filter(function (r) { return r.pick && !r.saved; });
+      picked.forEach(function (r, k) { if (skipped.indexOf(k) >= 0) { r.dup = true; r.pick = false; } else { r.saved = true; r.pick = false; } });
+      return refresh().then(function () { renderPdf(); msg('#xSaveMsg', (j.saved || []).length + '줄 저장했어요' + (skipped.length ? ', 이미 있는 ' + skipped.length + '줄은 건너뛰었어요' : '') + '.' + (note || ''), 'ok'); changed(); });
+    };
+    send({ action: 'batchAdd', rows: rows }).then(function (j) {
+      if (j && !j.ok && j.error === 'action') { // 예전 웹 앱(batchAdd 없음) → addMany 로
+        return send({ action: 'addMany', rows: rows }).then(function (j2) { mark(j2, ' (웹 앱을 새 버전으로 다시 배포하면 겹침 확인도 시트에서 해요)'); });
+      }
+      return mark(j);
+    }).catch(function (e) { busy(false); msg('#xSaveMsg', '보내지 못했어요: ' + (e && e.message), 'bad'); });
+  }
+  function csvPdf() {
+    var rows = pickedRows(); if (!rows.length || !global.PdfNotice) return;
+    var blob = new Blob([PdfNotice.toCsv(rows)], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = '정문소식_가져오기_' + (A.pdf ? A.pdf.year + pad(A.pdf.month) : '') + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    msg('#xSaveMsg', rows.length + '줄을 CSV로 내려받았어요. 시트 「안내」 탭 마지막 줄 아래에 붙여 넣으면 돼요(첫 줄 제목은 빼고).', 'ok');
   }
 
   global.NoticeAdmin = { open: open, close: close, parsePlan: parsePlan, isOpen: function () { return !!(A.el && !A.el.hidden); } };

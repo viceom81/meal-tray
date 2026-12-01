@@ -14,10 +14,11 @@
  *   ?mode=admin&pin=관리자PIN                     모든 줄, 모든 칸 + 시트 주소
  *   &callback=함수이름                             JSONP(선택)
  * 쓰기 (POST …/exec, 본문은 JSON 문자열, Content-Type: text/plain)
- *   { action:'add'|'update'|'delete'|'addMany', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  * 우리 반 시간표 고치기 함께 쓰기(2026-12-02 추가, 예전 동작은 그대로) — 탭 「시간표수정」(저절로 만들어요)
  *   GET  ?action=ttGet&cls=초등-6-1&pin=교사또는관리자PIN   → { ok, cls, data:{overrides,places,manual}|null, at }
  *   POST { action:'ttSet', pin:교사또는관리자PIN, cls:'초등-6-1', data:{overrides,places,manual} }
+ *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
+ *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
 
 var SHEET_NAME = '안내';
@@ -189,9 +190,10 @@ function doPost(e) {
         var checked = list.map(function (r, i) { try { return validate_(r); } catch (x) { x.message = (i + 1) + '번째 줄: ' + x.message; throw x; } });
         res = { ok: true, saved: checked.map(function (v) { return writeNew_(v, by); }) };
       }
+      else if (body.action === 'batchAdd') res = batchAdd_(body.rows, by);
       else if (body.action === 'update') res = { ok: true, saved: [updateRow_(body.row, by)] };
       else if (body.action === 'delete') res = { ok: true, deleted: deleteRow_(body.id) };
-      else throw userErr_('action', 'action 은 add, addMany, update, delete 중 하나예요.');
+      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete 중 하나예요.');
       SpreadsheetApp.flush();
       clearCache_();
       return out_(res);
@@ -202,6 +204,29 @@ function doPost(e) {
 }
 
 function addRow_(row, by) { return writeNew_(validate_(row), by); }
+
+/** PDF 가져오기: 한꺼번에 검사(하나라도 틀리면 아무것도 안 씀) → 겹치는 줄은 건너뛰고 나머지를 한 번에 써요. */
+function batchAdd_(list, by) {
+  list = Array.isArray(list) ? list : [];
+  if (!list.length) throw userErr_('rows', '저장할 줄이 없어요.');
+  if (list.length > 200) throw userErr_('rows', '한 번에 200줄까지만 저장할 수 있어요.');
+  var checked = list.map(function (r, i) { try { return validate_(r); } catch (x) { x.message = (i + 1) + '번째 줄: ' + x.message; throw x; } });
+  var have = readRows_().map(function (r) { return { s: r.start, e: r.end || r.start, k: titleKey_(r.title) }; });
+  var sh = getSheet_(), map = headerMap_(sh), width = sh.getLastColumn(), lines = [], saved = [], skipped = [];
+  checked.forEach(function (v, i) {
+    var k = titleKey_(v.title);
+    var dup = have.some(function (h) { return h.s <= v.end && h.e >= v.start && h.k && k && (h.k === k || (k.length >= 3 && h.k.indexOf(k) >= 0) || (h.k.length >= 3 && k.indexOf(h.k) >= 0)); });
+    if (dup) { skipped.push({ index: i, start: v.start, title: v.title }); return; }
+    v.id = newId_() + i.toString(36);
+    var line = new Array(width).fill('');
+    putValues_(line, map, v, by);
+    lines.push(line); saved.push(v.id);
+    have.push({ s: v.start, e: v.end, k: k });
+  });
+  if (lines.length) sh.getRange(sh.getLastRow() + 1, 1, lines.length, width).setValues(lines);
+  return { ok: true, saved: saved, skipped: skipped };
+}
+function titleKey_(s) { return String(s || '').replace(/원크숍|워크샵/g, '워크숍').replace(/\([^)]*\)/g, '').replace(/[\s·.,!?~'"\-]/g, ''); }
 
 function writeNew_(v, by) {
   var sh = getSheet_(), map = headerMap_(sh);

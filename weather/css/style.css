@@ -466,3 +466,40 @@ body.calm .tt-row.now { animation: none; }
 .tt-links { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tt-links a.tt-change { display: block; }
 .tt-row.edited .tt-name::after { content: '고침'; display: inline-block; margin-left: 10px; vertical-align: middle; font-size: 18px; color: #7A5A00; background: #FFF1C2; border: 2px solid #F2C94C; border-radius: 999px; padding: 1px 10px; }
+
+/* 하단 바 '관리'(선생님용): 맨 오른쪽, 작고 흐리게 */
+.bar-btn.bar-admin { width: 58px; height: 62px; margin-left: 10px; padding: 0; border-left: 2px solid rgba(0,0,0,0.06); border-radius: 0 12px 12px 0; color: #8A96A3; opacity: 0.7; }
+.bar-btn.bar-admin svg { width: 24px; height: 24px; }
+.bar-btn.bar-admin span { font-size: 14px; color: #8A96A3; }
+.bar-btn.bar-admin:hover, .bar-btn.bar-admin:focus-visible { opacity: 1; }
+
+/* ── 관리자 화면: PDF로 가져오기(넓은 화면) ── */
+.adm-main.wide { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.adm-main.wide .adm-list { display: none; }
+.adm-tab:disabled { opacity: 0.35; cursor: default; }
+.pdf-pane { gap: 8px; }
+.pdf-bar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.pdf-file { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.pdf-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.adm-f.inl input { width: 110px; } .adm-f.inl select { width: 200px; }
+.pdf-filters { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 17px; }
+.pdf-filters[hidden] { display: none; }
+.pdf-filters .chk { display: inline-flex; align-items: center; gap: 6px; } .pdf-filters .chk input { width: 22px; height: 22px; }
+.pdf-f { display: inline-flex; gap: 4px; }
+.pdf-fb { height: 38px; padding: 0 12px; border-radius: 999px; border: 2px solid #D5DEE6; background: #FFF; font: 16px sans-serif; color: #4A5A6A; cursor: pointer; }
+.pdf-fb.on { border-color: #0A7FB0; background: #EEF7FC; color: #0A5F86; font-weight: 600; }
+.pdf-sum { color: #4A5A6A; font-size: 16px; }
+.pdf-table { flex: 1; min-height: 0; overflow: auto; border: 2px solid #E3EAF0; border-radius: 12px; }
+.pdf-table > .adm-note { padding: 30px; }
+.pdf-t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+.pdf-t th { position: sticky; top: 0; z-index: 1; background: #F4F7FA; color: #4A5A6A; font-weight: 600; font-size: 14px; padding: 6px 4px; text-align: left; border-bottom: 2px solid #E3EAF0; }
+.pdf-t th:nth-child(1) { width: 34px; } .pdf-t th:nth-child(2) { width: 92px; } .pdf-t th:nth-child(3), .pdf-t th:nth-child(4) { width: 138px; }
+.pdf-t th:nth-child(5) { width: 220px; } .pdf-t th:nth-child(8) { width: 74px; } .pdf-t th:nth-child(9) { width: 70px; } .pdf-t th:nth-child(10) { width: 78px; }
+.pdf-t td { padding: 3px 3px; border-bottom: 1px solid #EEF2F5; vertical-align: middle; }
+.pdf-t td input:not([type=checkbox]), .pdf-t td select { width: 100%; height: 34px; font-size: 14px; padding: 0 5px; border-width: 1px; border-radius: 6px; }
+.pdf-t td input[type=checkbox] { width: 22px; height: 22px; }
+.pdf-t tr.off td { opacity: 0.5; } .pdf-t tr.off td:first-child, .pdf-t tr.off td.st { opacity: 1; }
+.pdf-t tr.teacher td:nth-child(5) input { border-left: 4px solid #8B6CE0; } .pdf-t tr.student td:nth-child(5) input { border-left: 4px solid #F2C230; } .pdf-t tr.both td:nth-child(5) input { border-left: 4px solid #3BB36A; }
+.pdf-t .st i { display: inline-block; font-style: normal; font-size: 13px; padding: 1px 6px; border-radius: 999px; margin: 1px; }
+.pdf-t .st .warn { background: #FFF1D6; color: #9A5B00; font-size: 15px; } .pdf-t .st .dup { background: #ECEFF3; color: #5A6A7A; } .pdf-t .st .ok { background: #DDF5E4; color: #146C2E; }
+.pdf-actions { flex: none; }

@@ -559,6 +559,12 @@
       el.addEventListener('click', function () { barPress(el, b, base); });
       box.appendChild(el);
     });
+    // 선생님용 '관리' (맨 오른쪽, 작고 흐리게 — 관리자 비밀번호를 물어요. 네온 간판 3초 꾹도 그대로)
+    var adm = document.createElement('button');
+    adm.type = 'button'; adm.className = 'bar-btn bar-admin'; adm.dataset.id = 'btn_admin'; adm.setAttribute('aria-label', '관리 (선생님용, 비밀번호 필요)');
+    adm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>관리</span>';
+    adm.addEventListener('click', function () { var t = Date.now(); if (t - S.lock < 800) return; S.lock = t; openAdmin(false); });
+    box.appendChild(adm);
   }
   function barPress(el, b, base) {
     var now = Date.now(); if (now - S.lock < 800) return; S.lock = now; // 0.8초 잠금
