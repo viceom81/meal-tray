@@ -3,7 +3,7 @@ import * as core from './core.js';
 import { WD, RAINBOW, ymd, toDate, addDays, mondayOf, md, esc, dayLong, weekName, lenClass, wireIconFallback, imgTag } from './util.js';
 
 const $ = s => document.querySelector(s);
-const S = { cls: null, mon: null, center: null, weeks: {}, loading: {}, pick: null, err: {} };
+const S = { edit: false, ed: null, cls: null, mon: null, center: null, weeks: {}, loading: {}, pick: null, err: {} };
 const now = () => new Date();
 const todayYmd = () => ymd(now());
 
@@ -22,13 +22,15 @@ function bellInfo(course) {
 // ---------- 한 주 자료(코어 getWeekView → 페이지 모양) ----------
 function itemOf(r) {
   const ic = r.icon || {};
-  return { period: r.period, name: r.subject, display: r.subject, icon: ic.src || '', alt: ic.alt || '', fallback: ic.fallback || '', fb: r.subject, border: ic.border || 'blue', place: r.place || '', start: r.start, end: r.end, startMin: r.startMin, endMin: r.endMin };
+  return { period: r.period, name: r.subject, display: r.subject, icon: ic.src || '', alt: ic.alt || '', fallback: ic.fallback || '', fb: r.subject, border: ic.border || 'blue', place: r.place || '', start: r.start, end: r.end, startMin: r.startMin, endMin: r.endMin,
+    edited: !!r.edited, source: r.source || '', neisSubject: r.neisSubject || '', note: r.note || '', ownPlace: r.placeFrom === 'weekly' || r.placeFrom === 'date' };
 }
 function normalize(v, mon) {
   const days = (v.days || []).map(d => {
-    const items = (d.rows || []).filter(r => r.kind === 'class' && r.subject).map(itemOf);
+    const items = (d.rows || []).filter(r => r.kind === 'class' && r.subject && !r.removed).map(itemOf);
+    const removed = (d.rows || []).filter(r => r.kind === 'class' && r.removed).map(r => ({ period: r.period, neisSubject: r.neisSubject || '', source: r.source, note: r.note || '' }));
     const lr = (d.rows || []).find(r => r.kind === 'lunch');
-    return { ymd: d.ymd, off: d.off || '', items, rows: d.rows || [], lunchPlace: lr ? lr.place : '' };
+    return { ymd: d.ymd, off: d.off || '', items, removed, rows: (d.rows || []).filter(r => !r.removed), lunchPlace: lr ? lr.place : '' };
   });
   return { mon, days, source: v.source, any: days.some(d => d.items.length) };
 }
@@ -85,7 +87,7 @@ function renderBoard() {
   }
   if (S.err[S.mon]) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 받아 오지 못했어요</p>잠시 뒤 다시 눌러 주세요. (${esc(S.err[S.mon])})<br><button type="button" class="act" data-retry>다시 받기</button></div>`; return; }
   if (!w) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 불러오는 중이에요…</p></div>`; return; }
-  if (!w.any) {
+  if (!w.any && !S.edit) {
     if (S.cls.course === '전공과') {
       b.innerHTML = `<div class="empty"><img src="img/jeongmuni.png" alt="정이와 무니"><p class="jua">전공과 시간표는 나이스에 없어요</p>‘우리 반’ 설정에서 요일별 시간표를 한 번 입력해 주세요. 입력하면 여기와 상황판에 같이 나와요.<br><button type="button" class="act act-ppt" data-setup="manual">시간표 입력하러 가기</button></div>`;
     } else {
@@ -95,8 +97,9 @@ function renderBoard() {
   }
   const bi = bellInfo(S.cls.course);
   const t = todayYmd();
-  const maxP = Math.max(...w.days.flatMap(d => d.items.map(x => x.period)), 1);
-  const nRows = maxP;
+  const maxP = Math.max(...w.days.flatMap(d => d.items.map(x => x.period).concat(d.removed.map(x => x.period))), w.any ? 1 : 6);
+  const nRows = S.edit ? Math.min(9, maxP + 1) : maxP;   // 고치기: 한 교시 더(7교시 넣기)
+  S.maxP = maxP;
   let curPeriod = null, inLunch = false;
   const td = w.days.find(d => d.ymd === t);
   if (td && td.rows.length) { const cur = core.currentPeriod(td.rows, now()); if (cur) { if (cur.kind === 'lunch') inLunch = true; else curPeriod = cur.period; } }
@@ -108,14 +111,20 @@ function renderBoard() {
   for (let p = 1; p <= nRows; p++) {
     if (p === bi.lunchAfter + 1 && bi.lunch) h += lunchBand(bi, inLunch, lunchPlace);
     const tm = bi.time[p];
-    h += `<div class="row"><div class="pn"><span class="n"><b style="color:${RAINBOW[(p - 1) % RAINBOW.length]}">${p}</b>교시</span><span class="t">${tm ? esc(tm.fromS + '~' + tm.toS) : ''}</span></div>`;
+    const extra = S.edit && p > maxP;
+    h += `<div class="row${extra ? ' addrow' : ''}"><div class="pn"><span class="n"><b style="color:${RAINBOW[(p - 1) % RAINBOW.length]}">${p}</b>교시</span><span class="t">${tm ? esc(tm.fromS + '~' + tm.toS) : ''}</span></div>`;
     h += w.days.map(d => {
       const isT = d.ymd === t;
-      if (!d.items.length) return `<div class="cell off${d.off ? ' holiday' : ''}">${p === 1 ? (d.off ? `<b>쉬는 날</b><small>${esc(d.off)}</small>` : '수업 없는 날') : ''}</div>`;
+      const ed = S.edit ? ` data-ed="${d.ymd}|${p}" role="button" tabindex="0"` : '';
+      if (extra) return `<div class="cell add"${ed}>＋ ${p}교시 넣기</div>`;
+      const rm = d.removed.find(x => x.period === p);
+      if (rm && !d.items.find(x => x.period === p)) return `<div class="cell none removed"${ed} title="나이스: ${esc(rm.neisSubject || '없음')} → 수정: 비움">${S.edit ? '비움' : ''}<span class="pen" aria-label="고친 칸">✎</span></div>`;
+      if (!d.items.length && !S.edit) return `<div class="cell off${d.off ? ' holiday' : ''}">${p === 1 ? (d.off ? `<b>쉬는 날</b><small>${esc(d.off)}</small>` : '수업 없는 날') : ''}</div>`;
       const it = d.items.find(x => x.period === p);
-      if (!it) return `<div class="cell none">${p > Math.max(...d.items.map(x => x.period)) ? '하교' : ''}</div>`;
+      if (!it) return `<div class="cell none"${ed}>${S.edit ? (d.off && p === 1 ? esc(d.off) : '') : p > Math.max(...d.items.map(x => x.period)) ? '하교' : ''}</div>`;
       const cls = ['cell', it.border === 'green' ? 'green' : it.border === 'red' ? 'red' : '', isT ? 'today' : '', isT && curPeriod === p ? 'now' : ''].filter(Boolean).join(' ');
-      return `<div class="${cls}">${imgTag(it)}<span class="nm"><b class="${lenClass(it.display)}">${esc(it.display)}</b>${it.place ? `<span class="place">${esc(it.place)}</span>` : ''}</span></div>`;
+      const tip = it.edited ? `나이스: ${it.neisSubject || '없음'} → 수정: ${it.display}${it.note ? ' · ' + it.note : ''}` : '';
+      return `<div class="${cls}${it.edited ? ' edited' : ''}"${ed}${tip ? ` title="${esc(tip)}" data-tip="${esc(tip)}"` : ''}>${imgTag(it)}<span class="nm"><b class="${lenClass(it.display)}">${esc(it.display)}</b>${it.place ? `<span class="place">${esc(it.place)}</span>` : ''}${it.note ? `<span class="note">${esc(it.note)}</span>` : ''}</span>${it.edited ? '<span class="pen" aria-label="고친 칸">✎</span>' : ''}</div>`;
     }).join('') + `</div>`;
   }
   if (bi.lunch && bi.lunchAfter >= nRows) h += lunchBand(bi, inLunch, lunchPlace);
@@ -126,7 +135,15 @@ function lunchBand(bi, on, place) {
   return `<div class="lunch${on ? ' now' : ''}">${imgTag(lunchItem())}점심 <span>${esc(l.fromS)} ~ ${esc(l.toS)} · ${esc(place || '급식실')}</span></div>`;
 }
 export function clsText(c) { return c ? core.shortLabel(c) + (c.nickname ? ` · ${c.nickname}` : '') : ''; }
-function render() { renderClass(); renderWeeks(); renderBoard(); }
+function renderEdit() {
+  document.body.classList.toggle('editing', !!S.edit);
+  $('#btnEdit').setAttribute('aria-pressed', String(!!S.edit));
+  $('#btnEdit').textContent = S.edit ? '✎ 고치기 끝내기' : '✎ 시간표 고치기';
+  $('#edBar').hidden = !S.edit;
+  const pn = $('#edPanel'); pn.hidden = !S.edit;
+  if (S.edit && S.cls && S.ed) pn.innerHTML = S.ed.panelHTML(S.cls);
+}
+function render() { renderClass(); renderWeeks(); renderBoard(); renderEdit(); }
 
 // ---------- 이벤트 ----------
 function setClass(c) {
@@ -151,6 +168,9 @@ function wire() {
   $('#board').addEventListener('click', e => {
     const su = e.target.closest('[data-setup]'); if (su) return openSetup(su.dataset.setup || undefined);
     if (e.target.closest('[data-retry]')) { delete S.err[S.mon]; return loadWeek(S.mon); }
+    const ec = e.target.closest('[data-ed]');
+    if (ec && S.edit) { openCell(ec.dataset.ed); return; }
+    const tc = e.target.closest('[data-tip]'); if (tc && !S.edit) toast(tc.dataset.tip);
     const p = e.target.closest('[data-pick]'); if (p) { S.pick = p.dataset.pick; renderBoard(); msg(`${dayLong(S.pick)}을 학습지·활동 날짜로 정했어요.`); }
   });
   $('#btnSheet').addEventListener('click', async () => { const m = await import('./sheets.js'); m.printWorksheet(pickedDay(), $('#sheetLevel').value, ctx()); });
@@ -161,11 +181,39 @@ function wire() {
     catch (e) { msg('PPT를 만들지 못했어요: ' + ((e && e.message) || '알 수 없는 오류')); }
     btn.disabled = false;
   });
+  $('#btnEdit').addEventListener('click', () => toggleEdit());
+  $('#edDone').addEventListener('click', () => toggleEdit(false));
+  $('#board').addEventListener('keydown', e => { const c = e.target.closest('[data-ed]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
   $('#btnActivity').addEventListener('click', async () => { const m = await import('./activity.js'); m.openActivity(pickedDay(), ctx()); });
   // 1분마다 '지금' 표시 새로 고침, 날짜가 바뀌면 이번 주로
   let lastDay = todayYmd();
   setInterval(() => { if (todayYmd() !== lastDay) { lastDay = todayYmd(); S.center = S.mon = defaultMon(); loadWeek(S.mon); render(); } else if (!document.querySelector('#activity:not([hidden])')) renderBoard(); }, 60000);
 }
+// ---------- 시간표 고치기 ----------
+async function toggleEdit(on) {
+  const want = on == null ? !S.edit : on;
+  if (!want) { S.edit = false; render(); msg('고치기를 끝냈어요. 고친 내용은 이 기기에 저장돼 있어요.'); return; }
+  if (!S.cls) { openSetup(); return; }
+  const ed = S.ed || (S.ed = await import('./edit.js'));
+  if (!ed.available()) { alert('시간표 고치기 기능을 준비하는 중이에요. 잠시 뒤 새로고침해 주세요.'); return; }
+  if (!(await ed.askEnter())) { msg('비밀번호가 맞지 않거나 취소했어요.'); return; }
+  if (!S.edPanelWired) { ed.wirePanel($('#edPanel'), () => S.cls, refreshAfterEdit); S.edPanelWired = true; }
+  S.edit = true; render(); msg('고칠 칸을 눌러 주세요. ‘이번 주만’ 또는 ‘매주 이 시간’으로 저장할 수 있어요.');
+}
+function refreshAfterEdit() { S.weeks = {}; loadWeek(S.mon, true); renderEdit(); }
+function openCell(key) {
+  const [y, p] = key.split('|'); const w = currentWeek(); if (!w) return;
+  const d = w.days.find(x => x.ymd === y); if (!d) return;
+  const it = d.items.find(x => x.period === +p) || null;
+  const rm = d.removed.find(x => x.period === +p) || null;
+  S.ed.openPicker({ cls: S.cls, ymd: y, period: +p, item: it, removed: rm, maxPeriod: S.maxP || 6 }, act => {
+    msg(act === 'reset' ? '나이스대로 되돌렸어요.' : act === 'remove' ? '그 칸을 비웠어요.' : '저장했어요. 학습지·PPT·활동에도 똑같이 나와요.');
+    refreshAfterEdit();
+  });
+}
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3500); }
+
 export function ctx() { const w = currentWeek(); return { cls: S.cls, clsLabel: clsText(S.cls), fileLabel: S.cls ? core.shortLabel(S.cls) : '우리반', placeIcon: core.placeIcon, bell: bellInfo(S.cls && S.cls.course), lunch: lunchItem(), today: todayYmd(), week: w }; }
 function defaultMon() {
   const d = now(), m = mondayOf(d);
@@ -187,5 +235,6 @@ function defaultMon() {
     hp.then(h => { if (h.events.length) { S.weeks = {}; loadWeek(S.mon, true); } });
   }
   const q = new URLSearchParams(location.search);
+  if (q.get('edit') === '1') toggleEdit(true);
   if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();
 })();

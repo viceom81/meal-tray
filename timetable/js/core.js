@@ -18,7 +18,7 @@ function uiFn(...names) {
 
 export const getClass = () => TT.getClass();
 export const classLabel = (c, o) => TT.classLabel(c, o);
-export const onClassChange = cb => { TT.onClassChange(cb); addEventListener('jm-tt-data', () => cb(TT.getClass(), 'data')); };
+export const onClassChange = cb => { TT.onClassChange(cb); addEventListener('jm-tt-data', () => cb(TT.getClass(), 'data')); addEventListener('jm-timetable-changed', () => cb(TT.getClass(), 'data')); };
 export const bellTable = course => TT.bellTable(course);
 export const currentPeriod = (rows, at) => TT.currentPeriod(rows, at);
 export const iconOnError = img => TT.iconOnError(img);
@@ -26,7 +26,14 @@ export const lunchIcon = () => TT.subjectIcon('점심시간');
 
 // 한 주 → 페이지 모양 { mon, days:[{ymd, off, items:[…], lunch}], source, any }
 export async function weekView(cls, monYmd, isOffDay) {
-  return await TT.getWeekView(cls, TT.parseYmd(monYmd), isOffDay ? { isOffDay } : {});
+  const o = isOffDay ? { isOffDay } : {};
+  if (typeof TT.getTimetable === 'function') { // 나이스 + 선생님이 고친 칸을 합친 시간표
+    const mon = TT.parseYmd(monYmd), fri = TT.addDays(mon, 4);
+    const w = await TT.getWeek(cls, mon, { cacheOnly: false });
+    const v = await TT.getTimetable(cls, { from: mon, to: fri }, Object.assign({ includeRemoved: true }, o));
+    return { cls, monday: monYmd, source: w.source, error: w.error, days: v.days };
+  }
+  return await TT.getWeekView(cls, TT.parseYmd(monYmd), o);
 }
 // 반 이름: '초6-1' 모양(코어의 formatClassLabel 이 있으면 그것)
 const INIT = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
