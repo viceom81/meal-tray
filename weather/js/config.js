@@ -1,0 +1,52 @@
+/*
+ * 오늘의 날씨 상황판 — 설정 (서울정문학교)
+ * ------------------------------------------------------------
+ * ※ 이 파일은 GitHub에 그대로 공개됩니다. 인증키(서비스키)를 여기에 적어 올리지 마세요.
+ *   인증키는 아래 둘 중 한 가지로 넣어요.
+ *   (1) 전자칠판 브라우저에서 한 번만: 주소 뒤에 ?kmaKey=...&airKey=... 를 붙여 열면
+ *       그 브라우저(localStorage)에만 저장되고, 주소에서는 자동으로 지워져요.
+ *   (2) 학교 프록시(예: Cloudflare Worker)를 만들어 proxyUrl 에 적기 — 키는 프록시 안에만 둡니다.
+ *
+ * 키가 없으면 "예시 날씨(연습용)" 자료로 화면이 움직여요. (화면 왼쪽 위에 '예시' 표시가 나와요)
+ */
+window.WEATHER_CONFIG = {
+  school: '서울정문학교',
+
+  // ── 기상청 단기예보 (공공데이터포털: 기상청_단기예보 ((구)_동네예보) 조회서비스) ──
+  // 초단기실황(getUltraSrtNcst) · 초단기예보(getUltraSrtFcst) · 단기예보(getVilageFcst)
+  kma: {
+    serviceKey: '',            // ← 비워 두세요(위 설명 참고). 일반 인증키(Decoding) 값.
+    baseUrl: 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0',
+    // 서울 관악구 신림동 격자. 위경도→격자 변환(LCC, 기상청 공식식)으로 확인: nx=59, ny=125
+    // (관악구 행정동 대부분이 59,125 격자에 들어가요. 바꾸려면 lat/lon 만 고치고 nx/ny 를 null 로 두면 자동 계산)
+    lat: 37.4876, lon: 126.9270,
+    nx: 59, ny: 125
+  },
+
+  // ── 에어코리아 대기오염정보 (공공데이터포털: 한국환경공단_에어코리아_대기오염정보) ──
+  air: {
+    serviceKey: '',            // ← 비워 두세요(위 설명 참고)
+    baseUrl: 'https://apis.data.go.kr/B552584/ArpltnInforInqireSvc',
+    stationName: '관악구'       // 측정소 이름
+  },
+
+  // 브라우저에서 apis.data.go.kr 을 바로 부르면 CORS 로 막힐 수 있어요.
+  // 그럴 때는 프록시 주소를 적어요. 예: 'https://my-proxy.example.workers.dev/?url='
+  // (프록시가 serviceKey 를 붙여 주면 위 serviceKey 는 비워 둬도 돼요)
+  proxyUrl: '',
+
+  refreshMinutes: 10,          // 자료 새로 받기 간격(분)
+  schoolHours: [9, 10, 11, 12, 13, 14, 15], // 시간 칩에 보여 줄 시각
+  dustBadGrade: 3,             // 미세먼지 등급(1좋음 2보통 3나쁨 4매우나쁨) 이 값 이상이면 '미세먼지 나쁨' 배경
+
+  // 소리: 첫 터치 뒤 소리를 켤지(교사가 끄면 그 브라우저에 기억)
+  soundDefaultOn: true,
+
+  // 전광판(정문 소식) 예시 문구 — 나중에 '오늘의 달력'(나이스 학사일정)과 연결
+  ledItems: [
+    '{today}이에요',
+    '내일은 즐거운 체육대회가 있어요',
+    '12월 24일은 방학식이에요'
+  ],
+  ledIsSample: true
+};

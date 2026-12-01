@@ -1,0 +1,19 @@
+기상청 날씨누리 날씨 아이콘 (주간, Light, DY@256) 원본 그대로 저장
+출처: 기상청 날씨누리 https://www.weather.go.kr (날씨기호 설명: https://www.weather.go.kr/w/forecast/guide/fct-term-exp.do)
+이용조건: 공공누리 제4유형(출처표시·상업적이용금지·변경금지) https://www.weather.go.kr/kma/guide/copyright.jsp
+수집일: 2026-12-01 (내장 브라우저에서 같은 출처 fetch → base64 → 디코드, 바이트 동일성 sha256 검증)
+사이트 페이지는 DY@64를 표시하며, 같은 경로의 DY@256(256x256) 파일도 사이트가 직접 제공함
+
+kma_01_clear.png	맑음	DB01	9612 bytes	sha256=8a7959adef7092ad37c37120918d33198b832af43bc89246bc70d540dbdbb6d4	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB01.png
+kma_02_mostly_cloudy.png	구름많음	DB03	11299 bytes	sha256=f3cb7c0d52b427b56a5e810dd9f2edb1a7d11595c0e4ddc774cc4b47766c6c8c	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB03.png
+kma_03_cloudy.png	흐림	DB04	11588 bytes	sha256=345cc68af02f6c560b8cdd3a7d5e6c509078c3887e7c6f876e71d50c1d58be4a	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB04.png
+kma_04_rain.png	비	DB05	6982 bytes	sha256=31e8443c585db26396378a1107b61d5131779e607310ef5e037055ddf0c007a0	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB05.png
+kma_05_rain_snow.png	비 또는 눈	DB06	16572 bytes	sha256=759352c1fd82b8157e1637769b7da849f331e232fd8484d8c84bc34dd7506169	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB06.png
+kma_06_snow_rain.png	눈 또는 비	DB07	17092 bytes	sha256=0ee2cce148437fb72be09f7923c8ddfb6bc27d9ffb57d6627eceb9a5bf4ee268	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB07.png
+kma_07_snow.png	눈	DB08	15854 bytes	sha256=5a5036a0aa6d55c9921423459cb28f00f43134d5f2ecd44276f223154d568718	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB08.png
+kma_08_shower.png	소나기	DB09	5738 bytes	sha256=4ad2bfd40f338646e8824ee499bc6a8e72b50fa6d8a395259d8b2e49202fc4a9	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB09.png
+kma_09_drizzle.png	빗방울	DB10	11415 bytes	sha256=991edd29b46155d2b517b9f04f7987b6f99efd2968e4e555ec70c36200d22d98	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB10.png
+kma_10_drizzle_snowflurry.png	빗방울/눈날림	DB11	16242 bytes	sha256=042ad3da6b4466948a476252d94e96f72bb9644697fccf0ec555e75d2dcb9d81	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB11.png
+kma_11_snowflurry.png	눈날림	DB12	13013 bytes	sha256=5baf75e664d94089dfaa61d10b573303f14491c04899323303966dfc6e1dc312	https://www.weather.go.kr/w/resources/icon/DY@256/A/Light/DB12.png
+
+[2026-12-01 재확인] 소나기(DB09): 날씨누리 '날씨아이콘' 설정(A타입, 기본값) 미리보기가 CSS 클래스 .wic.DB09 → /w/resources/icon/DY@64/A/Light/DB09.png 를 사용하며, 이는 초록 원+역삼각형 기호와 '소나기' 글자로 된 그림임. A타입 세트에는 다른 그림문자형 소나기 아이콘이 없으므로 원본 그대로 유지. (B·C타입은 다른 세트라 혼용하지 않음)

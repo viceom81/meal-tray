@@ -1,0 +1,36 @@
+# 오늘의 날씨 상황판 (서울정문학교)
+
+교실 전자칠판(1920×1080)용 날씨·미세먼지 상황판입니다. 빌드 과정이 없는 HTML/CSS/JS라서 GitHub Pages에서 바로 돌아갑니다.
+
+- 주소: https://viceom81.github.io/meal-tray/weather/
+- 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`
+
+## 화면 층
+배경판(날씨별, `img/plates/`) → 계절 층(나무·화분, `img/season/`, 날짜로 자동) → 마스코트 → 캔버스 움직임(`js/scene.js`) → 화면 요소(`js/app.js`)
+
+- 움직임: 구름이 흐르고, 맑은 날에는 해가 은은하게 빛나요. 비가 오면 빗줄기와 바닥 물결, 눈이 오면 흔들리며 내리는 눈, 미세먼지가 나쁘면 떠다니는 먼지와 뿌연 공기가 나와요. 계절마다 봄 꽃잎·가을 낙엽·여름 반짝임·겨울 눈 한두 송이가 보여요. 시간 칩을 누르면 약 1초 동안 부드럽게 바뀌어요.
+- 탭을 숨기면 움직임이 멈춰요. 기기에서 '동작 줄이기'를 켜 두면(`prefers-reduced-motion`) 입자 수와 속도를 줄인 차분한 화면으로 바뀌어요.
+
+## 파일로 바꾸는 것(코드 수정 필요 없음)
+- 마스코트: `img/mascot/mascot_rect.json`(자리, 움직임 그림, 날씨 소품)과 같은 이름의 PNG 파일
+- 옷차림 사람 그림·문구·기온 구간: `img/people/people.json` (기본값: 28℃ 이상 더움, 20~27℃ 따뜻함, 12~19℃ 쌀쌀함, 11℃ 이하 추움, 비·눈이 오면 비옷, 미세먼지 '나쁨' 이상이면 마스크 추가)
+- 하단 바 버튼: `bar/bar_spec.json` (지금은 옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지 7개)
+- 소리: `sounds/manifest.json` (출처는 `sounds/CREDITS.md`)
+- 전광판 문구: `js/config.js`의 `ledItems`
+
+## 날씨 자료
+- 지금은 **예시 자료(연습용)** 로 움직여요. 화면 왼쪽 위에 '예시 날씨(연습용)' 표시가 나와요.
+- `js/weather-data.js`에는 기상청 단기예보(초단기실황·초단기예보·단기예보, 격자 nx=59, ny=125: 관악구 신림동을 위경도에서 변환해 확인)와 에어코리아(측정소 관악구) 연결부가 들어 있어요. SKY/PTY 값으로 상태를 정하고, 그 상태에 따라 기상청 아이콘·배경·소리를 고릅니다.
+- **인증키는 저장소에 올리지 않아요.** GitHub Pages는 공개 사이트라서 `config.js`에 적은 키가 누구에게나 보입니다.
+
+### TODO: GitHub Actions로 자료 받기 (아직 만들지 않음)
+1. 저장소 Settings → Secrets에 `DATA_GO_KR_KEY`를 넣어요.
+2. `.github/workflows/weather.yml`을 만들어서 학교 시간(평일 07~16시)에 30분마다 실행해요. 기상청 3종과 에어코리아 API를 받아 `weather/data/board.json`으로 저장하고 커밋합니다. 급식 사진 자동 추가와 같은 방식이에요.
+3. `weather-data.js`가 `data/board.json`을 먼저 읽고, 없거나 오래됐으면 예시 자료(또는 키 없이 쓰는 공개 API)를 쓰게 해요.
+4. 이렇게 하면 키는 Secrets에만 있고, 브라우저의 CORS 문제도 생기지 않아요.
+
+## 출처
+- 날씨 아이콘: 기상청 날씨누리(www.weather.go.kr). 공공누리 제4유형(출처표시·상업적이용금지·변경금지)이며, 원본을 바꾸지 않고 그대로 씁니다(`img/kma/SOURCE.txt`).
+- 소리: `sounds/CREDITS.md`. CC BY 음원은 화면의 '소리·그림 출처' 창에 저작자를 표시해요.
+- 글꼴: 배달의민족 주아체(BM JUA). SIL Open Font License 1.1을 따릅니다.
+- 학교 그림, 마스코트, 옷차림 그림, 아이콘: 서울정문학교에서 직접 만들었어요. 마스코트와 옷차림 그림은 공식 캐릭터 '정이·무니'로 바꿀 예정이에요.

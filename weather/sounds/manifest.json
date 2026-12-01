@@ -1,0 +1,222 @@
+{
+  "_설명": "파일 목록은 앞에서부터 차례로 시도해요(OGG가 먼저: 반복할 때 끊김이 없음, 안 되면 MP3). 출처는 CREDITS.md에 있어요.",
+  "_교체용_빈자리": "매미(season_summer_cicada_loop/_sig)·눈 밟는 소리(weather_snow_crunch_sig) 파일을 넣을 때는 이 폴더에 .ogg/.mp3를 올리고, 해당 항목 src 목록 맨 앞에 파일 이름을 추가하세요. (없는 파일을 목록에 두면 브라우저가 404 오류를 남겨서 빼 두었어요.)",
+  "baseUrl": "./",
+  "weather": {
+    "clear": {
+      "src": [
+        "weather_clear_loop.ogg",
+        "weather_clear_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.6,
+      "signature": {
+        "src": [
+          "weather_clear_sig.ogg",
+          "weather_clear_sig.mp3"
+        ],
+        "gain": 0.72
+      }
+    },
+    "mostly_cloudy": {
+      "src": [
+        "weather_mostly_cloudy_loop.ogg",
+        "weather_mostly_cloudy_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.55,
+      "signature": {
+        "src": [
+          "weather_mostly_cloudy_sig.ogg",
+          "weather_mostly_cloudy_sig.mp3"
+        ],
+        "gain": 0.66
+      }
+    },
+    "cloudy": {
+      "src": [
+        "weather_cloudy_loop.ogg",
+        "weather_cloudy_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.5,
+      "signature": {
+        "src": [
+          "weather_cloudy_sig.ogg",
+          "weather_cloudy_sig.mp3"
+        ],
+        "gain": 0.6
+      }
+    },
+    "rain": {
+      "src": [
+        "weather_rain_loop.ogg",
+        "weather_rain_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.6,
+      "signature": {
+        "src": [
+          "weather_rain_sig.ogg",
+          "weather_rain_sig.mp3"
+        ],
+        "gain": 0.72
+      }
+    },
+    "shower": {
+      "src": [
+        "weather_shower_loop.ogg",
+        "weather_shower_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.55,
+      "signature": {
+        "src": [
+          "weather_shower_sig.ogg",
+          "weather_shower_sig.mp3"
+        ],
+        "gain": 0.66
+      }
+    },
+    "snow": {
+      "src": [
+        "weather_snow_loop.ogg",
+        "weather_snow_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.4,
+      "signature": {
+        "src": [
+          "weather_snow_sig.ogg",
+          "weather_snow_sig.mp3"
+        ],
+        "gain": 0.48
+      }
+    },
+    "windy": {
+      "src": [
+        "weather_windy_loop.ogg",
+        "weather_windy_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.5,
+      "signature": {
+        "src": [
+          "weather_windy_sig.ogg",
+          "weather_windy_sig.mp3"
+        ],
+        "gain": 0.6
+      }
+    },
+    "dust_bad": {
+      "src": [
+        "weather_dust_bad_loop.ogg",
+        "weather_dust_bad_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.35,
+      "signature": {
+        "src": [
+          "weather_dust_bad_sig.ogg",
+          "weather_dust_bad_sig.mp3"
+        ],
+        "gain": 0.42
+      }
+    },
+    "thunder": {
+      "src": [
+        "weather_thunder_loop.ogg",
+        "weather_thunder_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.4,
+      "signature": {
+        "src": [
+          "weather_thunder_sig.ogg",
+          "weather_thunder_sig.mp3"
+        ],
+        "gain": 0.48
+      }
+    }
+  },
+  "season": {
+    "spring": {
+      "src": [
+        "season_spring_loop.ogg",
+        "season_spring_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.55,
+      "signature": {
+        "src": [
+          "season_spring_sig.ogg",
+          "season_spring_sig.mp3"
+        ]
+      }
+    },
+    "summer": {
+      "src": [
+        "season_summer_loop.ogg",
+        "season_summer_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.55,
+      "signature": {
+        "src": [
+          "season_summer_sig.ogg",
+          "season_summer_sig.mp3"
+        ]
+      }
+    },
+    "autumn": {
+      "src": [
+        "season_autumn_loop.ogg",
+        "season_autumn_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.5,
+      "signature": {
+        "src": [
+          "season_autumn_sig.ogg",
+          "season_autumn_sig.mp3"
+        ]
+      }
+    },
+    "winter": {
+      "src": [
+        "season_winter_loop.ogg",
+        "season_winter_loop.mp3"
+      ],
+      "loop": true,
+      "gain": 0.45,
+      "signature": {
+        "src": [
+          "season_winter_sig.ogg",
+          "season_winter_sig.mp3"
+        ]
+      }
+    }
+  },
+  "ui": {
+    "chime": {
+      "src": [
+        "ui_chime.ogg",
+        "ui_chime.mp3"
+      ],
+      "loop": false,
+      "gain": 0.5
+    }
+  },
+  "seasonMix": {
+    "none": 1,
+    "clear": 1,
+    "mostly_cloudy": 0.8,
+    "cloudy": 0.6,
+    "windy": 0.4,
+    "dust_bad": 0.4,
+    "rain": 0,
+    "shower": 0,
+    "snow": 0,
+    "thunder": 0
+  }
+}

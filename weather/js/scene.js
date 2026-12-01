@@ -1,0 +1,282 @@
+/*
+ * scene.js — 그림 층(배경판·계절) 교차 전환 + 캔버스 날씨 움직임
+ * ------------------------------------------------------------
+ * Scene.init()                 준비
+ * Scene.set(state, season)     state: clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad
+ *                              season: spring|summer|autumn|winter  (약 1초 교차 전환)
+ * Scene.art(x, y)              1600×1000 그림 좌표 → 1920×1080 무대 좌표
+ * 움직임 정도: 보통 / 차분(prefers-reduced-motion 또는 ?motion=calm) / 멈춤(?motion=off)
+ */
+(function (global) {
+  'use strict';
+  var W = 1920, H = 1080, ART_S = 1.2, ART_OY = -60;
+  function art(x, y) { return { x: x * ART_S, y: y * ART_S + ART_OY }; }
+
+  var PLATE = { clear: 'clear', mostly_cloudy: 'mostly_cloudy', cloudy: 'cloudy', rain: 'rain', shower: 'rain', snow: 'snow', dust_bad: 'dust_bad' };
+  var q = new URLSearchParams(global.location.search);
+  var motion = q.get('motion') || ((global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'calm' : 'normal');
+  var CALM = motion === 'calm', OFF = motion === 'off';
+  var DENS = CALM ? 0.35 : 1, SPEED = CALM ? 0.6 : 1;
+
+  var cv, ctx, q2 = 1, sprites = {}, raf = 0, last = 0, t = 0, running = false;
+  var bgLayer, seasonLayer, curPlate = null, curSeasonImg = null;
+  var systems = []; // {kind, a, target, update(dt), draw()}
+
+  function loadSprite(name) {
+    var im = new Image(); im.decoding = 'async'; im.src = 'img/sprites/' + name + '.png'; sprites[name] = im; return im;
+  }
+  function ok(im) { return im && im.complete && im.naturalWidth > 0; }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  // ===== 그림 층 교차 전환 =====
+  function swapImg(layer, src, alt) {
+    var cur = layer.querySelector('img:not(.out)');
+    if (cur && cur.getAttribute('src') === src) return;
+    var im = new Image(); im.alt = alt || ''; im.className = 'out'; im.src = src;
+    var show = function () {
+      layer.appendChild(im);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.remove('out'); }); });
+      if (cur) { cur.classList.add('out'); setTimeout(function () { if (cur.parentNode) cur.parentNode.removeChild(cur); }, 1100); }
+    };
+    if (im.decode) im.decode().then(show, show); else im.onload = show;
+  }
+
+  // ===== 입자 시스템 =====
+  function sys(kind, make) {
+    var s = make(); s.kind = kind; s.a = 0; s.target = 1; return s;
+  }
+
+  function cloudSystem(state) {
+    var grey = state === 'cloudy' || state === 'rain' || state === 'shower';
+    var n = { clear: 2, mostly_cloudy: 4, cloudy: 5, rain: 5, shower: 5, snow: 3, dust_bad: 3 }[state] || 3;
+    var alpha = state === 'dust_bad' ? 0.35 : grey ? 0.75 : 0.85;
+    var list = [];
+    for (var i = 0; i < n; i++) {
+      list.push({ x: rnd(-200, W), y: rnd(-55, 25), s: rnd(0.45, 0.7), v: rnd(6, 13) * SPEED * (i % 2 ? 1 : 0.8),
+        img: grey ? (i % 3 === 0 ? 'cloud_1' : 'cloud_2') : 'cloud_1' });
+    }
+    return {
+      update: function (dt) { list.forEach(function (c) { c.x += c.v * dt; if (c.x > W + 40) { c.x = -380 * c.s - rnd(0, 200); c.y = rnd(-55, 25); } }); },
+      draw: function (a) {
+        ctx.globalAlpha = a * alpha;
+        list.forEach(function (c) { var im = sprites[c.img]; if (ok(im)) ctx.drawImage(im, c.x, c.y, 380 * c.s, 190 * c.s); });
+      }
+    };
+  }
+
+  function sunSystem(state) { // 해 둘레 빛이 천천히 숨쉬듯
+    var p = art(1420, 90), dust = state === 'dust_bad', weak = state === 'mostly_cloudy';
+    return {
+      update: function () {},
+      draw: function (a) {
+        var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 4.5));
+        var r = (dust ? 80 : 105) + 18 * k;
+        var g = ctx.createRadialGradient(p.x, p.y, 20, p.x, p.y, r * 1.9);
+        var col = dust ? '255,190,120' : '255,236,150';
+        var base = (dust ? 0.22 : weak ? 0.28 : 0.42) * (0.75 + 0.25 * k);
+        g.addColorStop(0, 'rgba(' + col + ',' + base + ')');
+        g.addColorStop(0.45, 'rgba(' + col + ',' + base * 0.45 + ')');
+        g.addColorStop(1, 'rgba(' + col + ',0)');
+        ctx.globalAlpha = a; ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = g; ctx.fillRect(p.x - r * 2, p.y - r * 2, r * 4, r * 4);
+        if (!dust && !CALM) { // 아주 옅은 햇살 줄기, 느리게 회전
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t * 0.05);
+          ctx.globalAlpha = a * (weak ? 0.06 : 0.1) * (0.6 + 0.4 * k); ctx.fillStyle = '#FFF4C0';
+          for (var i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(r * 2.1, -18); ctx.lineTo(r * 2.1, 18); ctx.lineTo(0, 8); ctx.fill(); }
+          ctx.restore();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    };
+  }
+
+  function rainSystem(heavy) {
+    var n = Math.round((heavy ? 190 : 120) * DENS), drops = [], rips = [], slant = 0.18;
+    function drop(init) {
+      return { x: rnd(-100, W), y: init ? rnd(-H, H) : rnd(-160, -40), v: rnd(heavy ? 1250 : 950, heavy ? 1600 : 1250) * SPEED, l: rnd(0.7, 1.15),
+        floor: Math.random() < 0.55 ? rnd(905, 1072) : H + 40, o: rnd(0.45, 0.85) };
+    }
+    for (var i = 0; i < n; i++) drops.push(drop(true));
+    return {
+      update: function (dt) {
+        drops.forEach(function (d, i) {
+          d.y += d.v * dt; d.x += d.v * slant * dt;
+          if (d.y > d.floor) {
+            if (d.floor < H && rips.length < 70 * DENS + 10) rips.push({ x: d.x, y: d.floor, r: 2, a: 0.7 });
+            drops[i] = drop(false);
+          }
+        });
+        for (var j = rips.length - 1; j >= 0; j--) { var r = rips[j]; r.r += 34 * dt; r.a -= 1.1 * dt; if (r.a <= 0) rips.splice(j, 1); }
+      },
+      draw: function (a) {
+        // 빗줄기: 위는 투명, 아래는 밝은 선(스프라이트보다 칠판에서 잘 보여요)
+        ctx.lineCap = 'round';
+        drops.forEach(function (d) {
+          var len = 46 * d.l, x2 = d.x - len * slant, y2 = d.y - len;
+          var g = ctx.createLinearGradient(x2, y2, d.x, d.y);
+          g.addColorStop(0, 'rgba(225,238,255,0)'); g.addColorStop(1, 'rgba(235,245,255,0.95)');
+          ctx.globalAlpha = a * d.o; ctx.strokeStyle = g; ctx.lineWidth = heavy ? 3 : 2.4;
+          ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(d.x, d.y); ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(235,245,255,1)'; ctx.lineWidth = 2;
+        rips.forEach(function (r) { ctx.globalAlpha = a * r.a; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.32, 0, 0, Math.PI * 2); ctx.stroke(); });
+      }
+    };
+  }
+
+  function snowSystem(count, small) {
+    var n = Math.max(1, Math.round(count * DENS)), list = [];
+    function flake(init) {
+      var big = !small && Math.random() < 0.35;
+      return { x: rnd(0, W), y: init ? rnd(-H, H) : rnd(-80, -20), v: rnd(45, 95) * SPEED, s: big ? rnd(26, 38) : rnd(12, 20), img: big ? 'snowflake_large' : 'snowflake_small',
+        ph: rnd(0, 6.28), sw: rnd(20, 48), f: rnd(0.4, 0.9), rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6), o: rnd(0.7, 1) };
+    }
+    for (var i = 0; i < n; i++) list.push(flake(true));
+    return {
+      update: function (dt) {
+        list.forEach(function (p, i) { p.y += p.v * dt; p.ph += p.f * dt * SPEED; p.rot += p.vr * dt; if (p.y > H + 30) list[i] = flake(false); });
+      },
+      draw: function (a) {
+        list.forEach(function (p) {
+          var im = sprites[p.img]; if (!ok(im)) return;
+          ctx.globalAlpha = a * p.o; ctx.save(); ctx.translate(p.x + Math.sin(p.ph) * p.sw, p.y); ctx.rotate(p.rot);
+          ctx.drawImage(im, -p.s / 2, -p.s / 2, p.s, p.s); ctx.restore();
+        });
+      }
+    };
+  }
+
+  function dustSystem() {
+    var n = Math.round(80 * DENS), list = [];
+    for (var i = 0; i < n; i++) list.push({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-8, 8), vy: rnd(-5, 5), s: rnd(5, 12), ph: rnd(0, 6.28), o: rnd(0.35, 0.8) });
+    return {
+      update: function (dt) {
+        list.forEach(function (p) {
+          p.ph += dt * 0.7; p.x += (p.vx + Math.sin(p.ph) * 6) * dt * SPEED; p.y += (p.vy + Math.cos(p.ph * 0.8) * 4) * dt * SPEED;
+          if (p.x < -20) p.x = W + 10; if (p.x > W + 20) p.x = -10; if (p.y < -20) p.y = H + 10; if (p.y > H + 20) p.y = -10;
+        });
+      },
+      draw: function (a) {
+        var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 6));
+        ctx.globalAlpha = a * (0.07 + 0.06 * k); ctx.fillStyle = '#D9A866'; ctx.fillRect(0, 0, W, H); // 뿌연 공기가 숨쉬듯
+        var im = sprites.dust_speck;
+        list.forEach(function (p) { if (!ok(im)) return; ctx.globalAlpha = a * p.o; ctx.drawImage(im, p.x, p.y, p.s, p.s); });
+      }
+    };
+  }
+
+  // 계절 입자: 봄 꽃잎, 가을 낙엽(많이) / 여름 반짝임, 겨울 눈 한두 송이(가끔)
+  function seasonSystem(season, state) {
+    var wet = state === 'rain' || state === 'shower' || state === 'snow';
+    var tree = art(60, 470); // 왼쪽 나무 근처에서 많이 떨어져요
+    if (season === 'spring' || season === 'autumn') {
+      var spring = season === 'spring';
+      var n = Math.round((spring ? 34 : 24) * DENS * (wet ? 0.4 : 1)), list = [];
+      var imgs = spring ? ['cherry_petal_1', 'cherry_petal_2'] : ['leaf_red', 'leaf_orange', 'leaf_yellow'];
+      var mk = function (init) {
+        var fromTree = Math.random() < 0.6;
+        return { x: fromTree ? rnd(tree.x - 80, tree.x + 220) : rnd(0, W), y: init ? rnd(0, H) : (fromTree ? rnd(tree.y - 200, tree.y + 50) : rnd(-60, -20)),
+          vx: rnd(18, 60) * SPEED, vy: rnd(spring ? 38 : 55, spring ? 70 : 100) * SPEED, s: spring ? rnd(18, 28) : rnd(26, 40), img: imgs[Math.floor(Math.random() * imgs.length)],
+          rot: rnd(0, 6.28), vr: rnd(-1.6, 1.6) * SPEED, ph: rnd(0, 6.28), sw: spring ? rnd(18, 40) : rnd(30, 60), flip: rnd(1.2, 2.4), o: rnd(0.8, 1) };
+      };
+      for (var i = 0; i < n; i++) list.push(mk(true));
+      return {
+        update: function (dt) {
+          list.forEach(function (p, i) { p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.ph += dt * p.flip; if (p.y > H + 40 || p.x > W + 60) list[i] = mk(false); });
+        },
+        draw: function (a) {
+          list.forEach(function (p) {
+            var im = sprites[p.img]; if (!ok(im)) return;
+            ctx.globalAlpha = a * p.o; ctx.save(); ctx.translate(p.x + Math.sin(p.ph) * p.sw, p.y); ctx.rotate(p.rot);
+            ctx.scale(1, spring ? 1 : Math.max(0.25, Math.abs(Math.cos(p.ph)))); // 낙엽이 뒤집히며 굴러요
+            ctx.drawImage(im, -p.s / 2, -p.s / 2, p.s, p.s); ctx.restore();
+          });
+        }
+      };
+    }
+    if (season === 'winter' && state !== 'snow' && !wet) return snowSystem(4, true); // 가끔 한두 송이
+    if (season === 'summer' && !wet) { // 나무 옆 햇빛 반짝임(가끔, 깜빡임 없이 천천히)
+      var gl = [];
+      for (var k = 0; k < Math.max(2, Math.round(7 * DENS)); k++) gl.push({ x: rnd(tree.x - 40, tree.x + 260), y: rnd(tree.y - 260, tree.y + 120), ph: rnd(0, 6.28), sp: rnd(0.25, 0.5) });
+      return {
+        update: function (dt) { gl.forEach(function (g) { g.ph += dt * g.sp * SPEED; if (g.ph > 6.28) { g.ph = 0; g.x = rnd(tree.x - 40, tree.x + 260); g.y = rnd(tree.y - 260, tree.y + 120); } }); },
+        draw: function (a) {
+          gl.forEach(function (g) {
+            var v = Math.max(0, Math.sin(g.ph)); if (v <= 0) return;
+            var r = 10 + 8 * v, gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, r);
+            gr.addColorStop(0, 'rgba(255,250,210,0.9)'); gr.addColorStop(1, 'rgba(255,250,210,0)');
+            ctx.globalAlpha = a * v * 0.7; ctx.fillStyle = gr; ctx.fillRect(g.x - r, g.y - r, r * 2, r * 2);
+          });
+        }
+      };
+    }
+    return null;
+  }
+
+  function buildSystems(state, season) {
+    var out = [];
+    out.push(sys('cloud', function () { return cloudSystem(state); }));
+    if (state === 'clear' || state === 'mostly_cloudy' || state === 'dust_bad') out.push(sys('sun', function () { return sunSystem(state); }));
+    if (state === 'rain') out.push(sys('rain', function () { return rainSystem(false); }));
+    if (state === 'shower') out.push(sys('rain', function () { return rainSystem(true); }));
+    if (state === 'snow') out.push(sys('snow', function () { return snowSystem(110, false); }));
+    if (state === 'dust_bad') out.push(sys('dust', function () { return dustSystem(); }));
+    var ss = seasonSystem(season, state); if (ss) out.push(sys('season', function () { return ss; }));
+    return out;
+  }
+
+  // ===== 그리기 고리 =====
+  function frame(now) {
+    raf = 0;
+    if (!running) return;
+    var dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
+    var minGap = CALM ? 1 / 31 : 1 / 61;
+    if (dt < minGap) { raf = requestAnimationFrame(frame); return; } // 30~60fps
+    last = now; t += dt;
+    ctx.setTransform(q2, 0, 0, q2, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (var i = systems.length - 1; i >= 0; i--) {
+      var s = systems[i];
+      s.a += (s.target > s.a ? 1 : -1) * Math.min(Math.abs(s.target - s.a), dt); // 약 1초 교차
+      if (s.target === 0 && s.a <= 0.001) { systems.splice(i, 1); continue; }
+      if (!OFF) s.update(dt);
+    }
+    systems.forEach(function (s) { ctx.save(); s.draw(s.a); ctx.restore(); });
+    ctx.globalAlpha = 1;
+    if (OFF && systems.every(function (s) { return s.a === s.target; })) { running = false; return; } // 멈춤 모드: 한 장만 그림
+    raf = requestAnimationFrame(frame);
+  }
+  function start() { if (running || document.hidden) return; running = true; last = 0; raf = requestAnimationFrame(frame); }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  function resize(scale) {
+    var dpr = global.devicePixelRatio || 1;
+    q2 = Math.max(0.5, Math.min(1, (scale || 1) * dpr)); // 무대 1920×1080 보다 크게 그릴 필요 없음
+    cv.width = Math.round(W * q2); cv.height = Math.round(H * q2);
+    start();
+  }
+
+  var curState = null, curSeason = null;
+  function set(state, season) {
+    if (!PLATE[state]) state = 'clear';
+    var plate = PLATE[state];
+    swapImg(bgLayer, 'img/plates/' + plate + '.png', '서울정문학교 앞모습');
+    var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
+    swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
+    if (state === curState && season === curSeason) return;
+    curState = state; curSeason = season;
+    systems.forEach(function (s) { s.target = 0; });
+    systems = systems.concat(buildSystems(state, season));
+    start();
+  }
+
+  function init() {
+    cv = document.getElementById('fx'); ctx = cv.getContext('2d');
+    bgLayer = document.getElementById('bgLayer'); seasonLayer = document.getElementById('seasonLayer');
+    ['cloud_1', 'cloud_2', 'snowflake_small', 'snowflake_large', 'dust_speck', 'cherry_petal_1', 'cherry_petal_2', 'leaf_red', 'leaf_orange', 'leaf_yellow'].forEach(loadSprite);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+    if (CALM || OFF) document.body.classList.add('calm');
+  }
+
+  global.Scene = { init: init, set: set, resize: resize, art: art, motion: motion, get state() { return curState; } };
+})(window);

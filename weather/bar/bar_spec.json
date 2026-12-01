@@ -1,0 +1,141 @@
+{
+  "version": "2026-12-01",
+  "app": "서울정문학교 오늘의 날씨 상황판 (https://viceom81.github.io/meal-tray/weather/)",
+  "school": {
+    "ATPT_OFCDC_SC_CODE": "B10",
+    "SD_SCHUL_CODE": "7010457",
+    "note": "급식판 웹앱(viceom81/meal-tray index.html)에서 쓰는 코드와 같음"
+  },
+  "icon_base": "bar/icons/",
+  "bar": {
+    "trigger": "마스코트(국기 게양대 아래) 탭",
+    "also_open_calendar_from": "LED 전광판 탭 → btn_calendar 동작과 같음",
+    "height_px_1080p": 132,
+    "button_min_px": 112,
+    "auto_hide_sec": 30,
+    "show_coming_soon": true,
+    "speak_label_on_tap": true
+  },
+  "buttons": [
+    {
+      "id": "btn_outfit",
+      "label": "옷차림",
+      "speak": "옷차림",
+      "icon": "btn_outfit.png",
+      "color": "#8FD1C0",
+      "action": {
+        "type": "popup",
+        "target": "popup_outfit"
+      },
+      "data_source": "앱이 이미 받은 오늘 날씨(기온·강수·미세먼지)로 person_hot/mild/cool/cold/rain/dust 그림 선택 (/home/claude/school_art/people/)",
+      "status": "mock",
+      "teacher_note": "그림 6종이 들어오면 live. 기온 구간(예: 28℃↑ 더움, 20~27 따뜻, 12~19 쌀쌀, 11↓ 추움, 비 우선, 미세먼지 나쁨이면 마스크)은 선생님 확인 필요"
+    },
+    {
+      "id": "btn_dust",
+      "label": "미세먼지",
+      "speak": "미세먼지",
+      "icon": "btn_dust.png",
+      "color": "#00B0F0",
+      "action": {
+        "type": "popup",
+        "target": "popup_dust"
+      },
+      "data_source": "에어코리아 대기오염정보(ArpltnInforInqireSvc) — 앱 본판과 같은 데이터. 얼굴 4단계(좋음·보통·나쁨·매우나쁨) + 마스크 안내",
+      "status": "mock",
+      "teacher_note": "본판 미세먼지 연결이 끝나면 live. 기존 아이콘 dust_1~4 재사용"
+    },
+    {
+      "id": "btn_meal",
+      "label": "급식",
+      "speak": "오늘의 급식",
+      "icon": "btn_meal.png",
+      "color": "#FE91A1",
+      "action": {
+        "type": "link",
+        "url": "https://viceom81.github.io/meal-tray/",
+        "open": "same_tab"
+      },
+      "data_source": "나이스 급식식단정보 mealServiceDietInfo (B10/7010457, 중식) — 이미 운영 중인 웹앱",
+      "status": "live",
+      "teacher_note": "같은 저장소(viceom81/meal-tray) 루트. 급식판 쪽에 '날씨로 돌아가기' 버튼(../weather/) 추가 권장"
+    },
+    {
+      "id": "btn_timetable",
+      "label": "시간표",
+      "speak": "오늘의 시간표",
+      "icon": "btn_timetable.png",
+      "color": "#FFD36B",
+      "action": {
+        "type": "coming_soon",
+        "future": {
+          "type": "link",
+          "url": "https://viceom81.github.io/meal-tray/timetable/"
+        }
+      },
+      "data_source": "나이스 특수학교시간표 spsTimetable + 과목 그림(미리 준비)",
+      "status": "coming_soon",
+      "teacher_note": "12/2 착수 예정. 학년·반 값과 과목명→그림 대응표 필요"
+    },
+    {
+      "id": "btn_calendar",
+      "label": "달력",
+      "speak": "오늘은 몇 월 며칠",
+      "icon": "btn_calendar.png",
+      "color": "#00B0F0",
+      "action": {
+        "type": "coming_soon",
+        "future": {
+          "type": "link",
+          "url": "https://viceom81.github.io/meal-tray/calendar/"
+        }
+      },
+      "data_source": "나이스 학사일정 SchoolSchedule — 오늘·어제·내일, D-day(방학·체험학습)",
+      "status": "coming_soon",
+      "teacher_note": "LED 전광판을 눌러도 열림. 준비 전에는 '준비 중' 창"
+    },
+    {
+      "id": "btn_daily",
+      "label": "하루 일과",
+      "speak": "하루 일과",
+      "icon": "btn_daily.png",
+      "color": "#D4ACCF",
+      "action": {
+        "type": "coming_soon",
+        "future": {
+          "type": "link",
+          "url": "https://viceom81.github.io/meal-tray/morning/"
+        }
+      },
+      "data_source": "시간표+급식+날씨+학사일정 합친 아침 모임 화면 (위 API 모두)",
+      "status": "coming_soon",
+      "teacher_note": "시간표·달력이 나온 뒤 마지막에 묶음"
+    },
+    {
+      "id": "btn_worksheet",
+      "label": "학습지",
+      "speak": "날씨 학습지",
+      "icon": "btn_worksheet.png",
+      "color": "#8FD1C0",
+      "action": {
+        "type": "coming_soon",
+        "future": {
+          "type": "popup",
+          "target": "popup_worksheet_print"
+        }
+      },
+      "data_source": "앱의 오늘 날씨·미세먼지·옷차림 → A4 인쇄용(window.print) 학습지",
+      "status": "coming_soon",
+      "teacher_note": "교사용 기능에 가까움. 학생 바에서 빼고 교사 메뉴로 옮길지 결정 필요"
+    }
+  ],
+  "coming_soon_popup": {
+    "title": "준비 중이에요",
+    "body": "곧 만나요!",
+    "speak": "{label}, 준비 중이에요. 곧 만나요!",
+    "button": "알겠어요",
+    "auto_close_sec": 4,
+    "image": "마스코트 손 흔들기(있으면) 또는 해당 버튼 아이콘 크게"
+  },
+  "_note": "2026-12-01 선생님 결정: 하단 바는 7개(옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지)만. '더보기'와 그 페이지는 뺐어요."
+}

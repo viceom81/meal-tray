@@ -1,0 +1,16 @@
+{
+  "x": 105,
+  "y": 617,
+  "width": 1390,
+  "height": 40,
+  "frame_outer": {
+    "x": 100,
+    "y": 612,
+    "width": 1400,
+    "height": 50
+  },
+  "canvas": {
+    "width": 1600,
+    "height": 1000
+  }
+}

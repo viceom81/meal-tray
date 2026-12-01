@@ -1,0 +1,67 @@
+{
+  "source": "기상청 날씨누리 https://www.weather.go.kr (공공누리 제4유형: 출처표시·상업적이용금지·변경금지, 원본 그대로 표시만)",
+  "icon_set": "주간(DY) Light, DY@256, 2026-12-01 수집",
+  "sky_with_pty0": {
+    "1": {
+      "label": "맑음",
+      "file": "kma_01_clear.png",
+      "kma_code": "DB01"
+    },
+    "3": {
+      "label": "구름많음",
+      "file": "kma_02_mostly_cloudy.png",
+      "kma_code": "DB03"
+    },
+    "4": {
+      "label": "흐림",
+      "file": "kma_03_cloudy.png",
+      "kma_code": "DB04"
+    }
+  },
+  "pty": {
+    "1": {
+      "label": "비",
+      "file": "kma_04_rain.png",
+      "kma_code": "DB05"
+    },
+    "2": {
+      "label": "비/눈",
+      "file": "kma_05_rain_snow.png",
+      "kma_code": "DB06"
+    },
+    "3": {
+      "label": "눈",
+      "file": "kma_07_snow.png",
+      "kma_code": "DB08"
+    },
+    "4": {
+      "label": "소나기",
+      "file": "kma_08_shower.png",
+      "kma_code": "DB09",
+      "note": "날씨누리 A타입(기본) 설정 화면이 소나기에 DB09를 그대로 사용함(초록 원+역삼각형 기호와 '소나기' 글자). 같은 세트에 그림문자형 소나기 아이콘 없음 → 원본 그대로 사용(2026-12-01 확인)"
+    },
+    "5": {
+      "label": "빗방울",
+      "file": "kma_09_drizzle.png",
+      "kma_code": "DB10"
+    },
+    "6": {
+      "label": "빗방울눈날림",
+      "file": "kma_10_drizzle_snowflurry.png",
+      "kma_code": "DB11"
+    },
+    "7": {
+      "label": "눈날림",
+      "file": "kma_11_snowflurry.png",
+      "kma_code": "DB12"
+    }
+  },
+  "forecast_text_variants": {
+    "눈 또는 비": {
+      "file": "kma_06_snow_rain.png",
+      "kma_code": "DB07",
+      "note": "단기예보 PTY 코드에는 없고 예보 문구(중기예보 등) 변형. PTY 2는 '비 또는 눈'(DB06)"
+    }
+  },
+  "rule": "PTY가 0이 아니면 PTY 아이콘을 우선, PTY 0이면 SKY 아이콘. 파일은 수정 없이 표시만(CSS 크기 조절 가능)."
+}
