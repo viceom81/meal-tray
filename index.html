@@ -73,7 +73,8 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   <label class="kindwrap" for="kind">학습지</label>
   <select id="kind" class="kind" aria-label="학습지 종류">
     <option value="tray">오늘의 급식판</option>
-    <option value="match">선 긋기</option>
+    <option value="match">선 긋기 ① 그림–글자</option>
+    <option value="matchpic">선 긋기 ② 같은 그림 찾기</option>
     <option value="trace">크게 따라쓰기</option>
     <option value="cutpaste">빈 급식판에 오려 붙이기</option>
     <option value="all">전부 한 파일로</option>
@@ -85,7 +86,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <footer>
   <ul>
     <li>메뉴는 페이지를 열 때마다 나이스(교육정보 개방포털)에서 바로 받아 와요. 처음 나오는 메뉴의 AI 사진은 매주 월·목요일 아침에 자동으로 추가돼요(2027년 1월 8일 종업식까지).</li>
-    <li>학습지 종류: 오늘의 급식판, 선 긋기(사진–이름 잇기), 크게 따라쓰기(따라 쓰기+원고지 칸), 빈 급식판에 오려 붙이기(붙이는 판+오리는 종이). ‘전부 한 파일로’를 고르면 네 가지가 한 PPT에 들어가요.</li>
+    <li>학습지 종류: 오늘의 급식판, 선 긋기 ①그림–글자, 선 긋기 ②같은 그림 찾기, 크게 따라쓰기(따라 쓰기+원고지 칸), 빈 급식판에 오려 붙이기(붙이는 판+오리는 종이). ‘전부 한 파일로’를 고르면 다섯 가지가 한 PPT에 들어가요. 각 날짜의 ‘이 날 학습지 전부’ 버튼은 그날의 다섯 가지를 한 파일로 받아요.</li>
     <li>PPT의 이름표 글꼴은 원래 양식과 같은 ‘08서울남산체 B’예요. 화면 미리보기는 비슷한 글꼴로 보여요.</li>
     <li>이름표나 사진을 누르면 이름을 고치거나 실제 급식 사진으로 바꿀 수 있어요. 바꾼 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 저장되고, 같은 메뉴가 나올 때마다 다시 쓰여요.</li>
   </ul>
@@ -108,6 +109,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
 <script src="ws/match.js"></script>
+<script src="ws/matchpic.js"></script>
 <script src="ws/trace.js"></script>
 <script src="ws/cutpaste.js"></script>
 <script>
@@ -231,7 +233,7 @@ function renderDays(){
   }
   $("#days").innerHTML = w.days.map((d,i) => `
     <section class="day${canEdit?" edit":""}" aria-label="${esc(dayLabel(d.ymd))}">
-      <div class="dayhead"><h2>${esc(dayLabel(d.ymd))}</h2><button class="mini" data-dl="${i}">이 날만 PPT</button></div>
+      <div class="dayhead"><h2>${esc(dayLabel(d.ymd))}</h2><button class="mini" data-dl="${i}" title="이 날의 학습지 5종을 한 파일로">이 날 학습지 전부</button></div>
       <div class="tray" style="background-image:url('${BG}')">${trayHTML(d,i)}</div>
     </section>`).join("");
 }
@@ -266,7 +268,8 @@ async function softPhoto(url, wIn, hIn){
   }
   return c.toDataURL("image/png");
 }
-const KINDS = {tray:"급식판", match:"선긋기", trace:"따라쓰기", cutpaste:"오려붙이기", all:"전부"};
+const KINDS = {tray:"급식판", match:"선긋기1", matchpic:"선긋기2", trace:"따라쓰기", cutpaste:"오려붙이기", all:"전부"};
+const ALL_KINDS = ["tray","match","matchpic","trace","cutpaste"];
 async function addTraySlides(pres, days){
   const bg = await toDataURL(BG).catch(() => null);
   for (const d of days){
@@ -291,7 +294,7 @@ async function buildPPT(days, kind){
   pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
   pres.title = "오늘의 급식";
   const h = {W, H, FONT:"08서울남산체 B", SLOTS, BG, slotsOf, dayLabel, photoURL, softPhoto, toDataURL, fit};
-  const order = kind === "all" ? ["tray","match","trace","cutpaste"] : [kind || "tray"];
+  const order = kind === "all" ? ALL_KINDS.filter(k => k === "tray" || (window.WS && WS[k])) : [kind || "tray"];
   for (const k of order){
     if (k === "tray") await addTraySlides(pres, days);
     else if (window.WS && WS[k]) await WS[k](pres, days, h);
@@ -308,8 +311,8 @@ async function buildPPT(days, kind){
   }
   return out;
 }
-async function download(days, label){
-  const kind = $("#kind").value;
+async function download(days, label, forceKind){
+  const kind = forceKind || $("#kind").value;
   const msg = $("#msg");
   try{
     msg.textContent = "PPT 만드는 중… (사진이 많으면 10초쯤 걸려요)";
@@ -348,7 +351,7 @@ async function savePhoto(file){
 $("#weeks").addEventListener("click", e => { const b = e.target.closest(".wk"); if (!b) return; cur = b.dataset.m; renderAll(); loadWeek(cur); });
 $("#days").addEventListener("click", e => {
   const dl = e.target.closest("[data-dl]");
-  if (dl){ const d = weeks[cur].days[+dl.dataset.dl]; download([d], d.ymd.slice(4)); return; }
+  if (dl){ const d = weeks[cur].days[+dl.dataset.dl]; download([d], d.ymd.slice(4), "all"); return; }
   const t = e.target.closest(".lab,.food,.ph"); if (t) openEdit(+t.dataset.d, t.dataset.k);
 });
 $("#days").addEventListener("keydown", e => { const t = e.target.closest(".lab"); if (t && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); openEdit(+t.dataset.d, t.dataset.k); } });

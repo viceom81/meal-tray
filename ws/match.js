@@ -61,7 +61,7 @@
 
   root.WS.match = async function(pres, days, h){
     var W = h.W, M = 0.45, DOT = 0.25;
-    var TITLE = "오늘의 급식 · 선을 이어요";
+    var TITLE = "오늘의 급식 · 그림과 글자 잇기";
 
     for (var di = 0; di < days.length; di++){
       var d = days[di], a = h.slotsOf(d), items = [];
@@ -92,9 +92,9 @@
         if (L.compact){
           // 제목과 날짜를 한 줄로
           s.addText([
-            {text: TITLE, options: {fontFace: h.FONT, fontSize: 26, color: "333333"}},
-            {text: "   " + dateTxt, options: {fontFace: h.FONT, fontSize: 20, color: "666666"}}
-          ], {x: M, y: 0.4, w: headW, h: 0.6, align: "left", valign: "middle", margin: 0, isTextBox: true});
+            {text: TITLE, options: {fontFace: h.FONT, fontSize: 24, color: "333333"}},
+            {text: "   " + dateTxt, options: {fontFace: h.FONT, fontSize: 18, color: "666666"}}
+          ], {x: M, y: 0.4, w: headW, h: 0.6, align: "left", valign: "middle", margin: 0, wrap: false, isTextBox: true});
         } else {
           s.addText(TITLE, {x: M, y: 0.4, w: headW, h: 0.6, fontFace: h.FONT, fontSize: 30, color: "333333", align: "left", valign: "middle", margin: 0, isTextBox: true});
           s.addText(dateTxt, {x: M, y: 1.0, w: headW, h: 0.38, fontFace: h.FONT, fontSize: 20, color: "666666", align: "left", valign: "middle", margin: 0, isTextBox: true});
