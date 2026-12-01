@@ -118,14 +118,11 @@
       "icon": "btn_worksheet.png",
       "color": "#8FD1C0",
       "action": {
-        "type": "coming_soon",
-        "future": {
-          "type": "popup",
-          "target": "popup_worksheet_print"
-        }
+        "type": "popup",
+        "target": "popup_worksheet_print"
       },
       "data_source": "앱의 오늘 날씨·미세먼지·옷차림 → A4 인쇄용(window.print) 학습지",
-      "status": "coming_soon",
+      "status": "live",
       "teacher_note": "교사용 기능에 가까움. 학생 바에서 빼고 교사 메뉴로 옮길지 결정 필요"
     }
   ],

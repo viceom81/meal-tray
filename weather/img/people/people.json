@@ -1,21 +1,68 @@
 {
-  "_설명": "옷차림 그림 목록. 그림 파일만 같은 이름으로 바꾸면 코드 수정 없이 교체돼요(정이·무니 등). 기온 구간은 bar_ux.md 기준(선생님 확인 전 기본값).",
-  "size": { "width": 600, "height": 900 },
-  "rules": { "hotMin": 28, "mildMin": 20, "coolMin": 12, "rainOrSnow": "rain", "dustBadGrade": 3 },
+  "_설명": "옷차림 그림 목록. 그림 파일만 같은 이름으로 바꾸면 코드 수정 없이 교체돼요. 지금 그림: 학교 캐릭터 정이(원본 1200×1450을 600×725로 줄임). 기온 구간은 bar_ux.md 기준(선생님 확인 전 기본값).",
+  "size": {
+    "width": 600,
+    "height": 725
+  },
+  "rules": {
+    "hotMin": 28,
+    "mildMin": 20,
+    "coolMin": 12,
+    "rainOrSnow": "rain",
+    "dustBadGrade": 3
+  },
   "people": {
-    "hot":  { "src": "img/people/person_hot.png",  "say": "시원하게 입어요",   "sub": "반팔·반바지, 모자" },
-    "mild": { "src": "img/people/person_mild.png", "say": "가볍게 입어요",     "sub": "긴팔 옷" },
-    "cool": { "src": "img/people/person_cool.png", "say": "겉옷을 입어요",     "sub": "긴팔 옷 + 얇은 겉옷" },
-    "cold": { "src": "img/people/person_cold.png", "say": "따뜻하게 입어요",   "sub": "패딩, 목도리, 장갑, 털모자" },
-    "rain": { "src": "img/people/person_rain.png", "say": "비옷을 입어요",     "sub": "비옷, 장화, 우산" },
-    "dust": { "src": "img/people/person_dust.png", "say": "마스크를 써요",     "sub": "겉옷 + 마스크" }
+    "hot": {
+      "src": "img/people/person_hot.png",
+      "say": "시원하게 입어요",
+      "sub": "반팔·반바지, 모자"
+    },
+    "mild": {
+      "src": "img/people/person_mild.png",
+      "say": "가볍게 입어요",
+      "sub": "긴팔 옷"
+    },
+    "cool": {
+      "src": "img/people/person_cool.png",
+      "say": "겉옷을 입어요",
+      "sub": "긴팔 옷 + 얇은 겉옷"
+    },
+    "cold": {
+      "src": "img/people/person_cold.png",
+      "say": "따뜻하게 입어요",
+      "sub": "패딩, 목도리, 장갑, 귀마개"
+    },
+    "rain": {
+      "src": "img/people/person_rain.png",
+      "say": "비옷을 입어요",
+      "sub": "비옷, 장화, 우산"
+    },
+    "dust": {
+      "src": "img/people/person_dust.png",
+      "say": "마스크를 써요",
+      "sub": "겉옷 + 마스크"
+    }
   },
   "items": {
-    "hot":  ["img/icons/item_tshirt.png", "img/icons/item_sunhat.png"],
-    "mild": ["img/icons/item_tshirt.png"],
-    "cool": ["img/icons/item_padding.png"],
-    "cold": ["img/icons/item_padding.png", "img/icons/item_scarf.png", "img/icons/item_gloves.png"],
-    "rain": ["img/icons/item_umbrella.png", "img/icons/item_rainboots.png"],
+    "hot": [
+      "img/icons/item_tshirt.png",
+      "img/icons/item_sunhat.png"
+    ],
+    "mild": [
+      "img/icons/item_tshirt.png"
+    ],
+    "cool": [
+      "img/icons/item_padding.png"
+    ],
+    "cold": [
+      "img/icons/item_padding.png",
+      "img/icons/item_scarf.png",
+      "img/icons/item_gloves.png"
+    ],
+    "rain": [
+      "img/icons/item_umbrella.png",
+      "img/icons/item_rainboots.png"
+    ],
     "mask": "img/icons/item_mask.png"
   }
 }

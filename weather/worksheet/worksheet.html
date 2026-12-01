@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 날짜·날씨 학습지 · 서울정문학교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="worksheet.css">
+<style>
+  body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 12px 18px; background: rgba(255,255,255,.95); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .bar .grp { display: inline-flex; align-items: center; gap: 6px; }
+  .bar .lab { font-size: 18px; color: #6B6B6B; margin-right: 2px; }
+  .seg { display: inline-flex; background: #EEF1F5; border-radius: 14px; padding: 4px; }
+  .seg button, .tog, .btn { font: inherit; font-size: 20px; color: #404040; border: 0; cursor: pointer; border-radius: 11px; padding: 8px 14px; background: transparent; min-height: 44px; }
+  .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .tog { background: #EEF1F5; } .tog[aria-pressed="true"] { background: #FFE7A3; }
+  .tog.ans[aria-pressed="true"] { background: #FFD6D7; color: #C0272D; }
+  .btn.print { background: #48AF95; color: #fff; font-size: 22px; padding: 10px 22px; margin-left: auto; }
+  .btn.close { background: #EEF1F5; }
+  .hint { flex-basis: 100%; font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: #6B6B6B; }
+  .src { font-size: 16px; padding: 4px 10px; border-radius: 10px; background: #FFF3C4; }
+  .src.live { background: #DDF5EA; }
+  main { padding: 24px 12px 60px; }
+  @media print { main { padding: 0; } }
+</style>
+<!-- 날씨 앱 안(weather/worksheet/)에 둘 때: 앱의 자료 모듈을 함께 불러요(없으면 조용히 넘어감) -->
+<script src="../js/config.js" onerror="void 0"></script>
+<script src="../js/weather-data.js" onerror="void 0"></script>
+</head>
+<body>
+<div class="bar no-print" role="toolbar" aria-label="학습지 설정">
+  <span class="grp"><span class="lab">단계</span>
+    <span class="seg" data-k="level"><button data-v="easy">쉬움</button><button data-v="normal">보통</button></span></span>
+  <span class="grp"><span class="lab">그림</span>
+    <span class="seg" data-k="iconSet"><button data-v="ours">우리 아이콘</button><button data-v="color">색칠용</button><button data-v="kma">기상청 아이콘</button></span></span>
+  <button class="tog" data-k="cutStrip">✂ 오려 붙이기</button>
+  <button class="tog ans" data-k="answerKey">교사용 정답</button>
+  <span class="src" id="src">자료 불러오는 중…</span>
+  <button class="btn close" id="closeBtn" hidden>닫기</button>
+  <button class="btn print" id="printBtn">인쇄하기</button>
+  <div class="hint">PDF로 저장: [인쇄하기] → 인쇄 창의 ‘대상(프린터)’에서 <b>PDF로 저장</b>을 고르세요. 용지 A4 · 배율 100%(기본) · ‘배경 그래픽’ 켜기를 권장해요.</div>
+</div>
+<main><div class="ws-sheet" id="sheet"></div></main>
+
+<script type="module">
+import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js';
+
+const q = new URLSearchParams(location.search);
+const LS = 'jm-worksheet.opts';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+const bool = v => v === '1' || v === 'true';
+const opts = {
+  level: q.get('level') || saved.level || 'easy',
+  iconSet: q.get('icons') || saved.iconSet || 'ours',
+  answerKey: q.has('answer') ? bool(q.get('answer')) : false,      // 정답지는 늘 꺼진 채로 시작
+  cutStrip: q.has('cut') ? bool(q.get('cut')) : (saved.cutStrip ?? undefined)
+};
+
+// 자료 받기: ① 앱이 넘겨준 자료(window.opener / parent 의 WEATHER_BOARD·WS_BOARD)
+//           ② 실시간 자료 모듈(ES 모듈, export getBoardData) ③ 앱의 WeatherData ④ 예시 자료
+const DATA_MODULES = ['../js/api/weather-data.js'];   // weather/worksheet/ 에 둘 때의 기본 위치
+async function loadData() {
+  if (q.has('mock')) return mockBoard({ state: q.get('state'), temp: q.get('temp'), dust: q.get('dust') });
+  if (q.get('board')) {   // 저장된 Board JSON(예: GitHub Actions 가 만든 data/board.json, samples/*.json)
+    try { const r = await fetch(new URL(q.get('board'), location.href), { cache: 'no-store' }); if (r.ok) return await r.json(); } catch (e) { console.warn('[학습지] board JSON 실패', e); }
+  }
+  for (const w of [window.opener, window.parent !== window ? window.parent : null]) {
+    try {
+      if (!w) continue;
+      if (w.WEATHER_BOARD) return w.WEATHER_BOARD;
+      if (w.WS_BOARD) return typeof w.WS_BOARD === 'function' ? await w.WS_BOARD() : w.WS_BOARD;
+    } catch (e) { /* 다른 주소에서 열렸을 때 */ }
+  }
+  const mods = q.get('data') ? [q.get('data')] : DATA_MODULES;
+  for (const p of mods) {
+    try {
+      const m = await import(new URL(p, location.href).href);
+      const f = m.getBoardData || (m.default && m.default.getBoardData);
+      if (f) return await f({ force: q.get('fresh') === '1' });
+    } catch (e) { console.info('[학습지] 자료 모듈 없음:', p); }
+  }
+  try {
+    if (typeof window.getBoardData === 'function') return await window.getBoardData();
+    if (window.WeatherData && typeof window.WeatherData.getBoardData === 'function') return await window.WeatherData.getBoardData();
+    if (window.WeatherData && typeof window.WeatherData.load === 'function') return await window.WeatherData.load();
+  } catch (e) { console.warn('[학습지] 자료 모듈 오류 → 예시 자료', e); }
+  return mockBoard();
+}
+
+const sheet = document.getElementById('sheet');
+let data = null;
+function draw() {
+  renderWorksheet(sheet, data, opts);
+  document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(opts[s.dataset.k] === b.dataset.v))));
+  const cut = opts.cutStrip === undefined ? opts.level === 'easy' : opts.cutStrip;
+  document.querySelector('[data-k=cutStrip]').setAttribute('aria-pressed', String(cut));
+  document.querySelector('[data-k=answerKey]').setAttribute('aria-pressed', String(!!opts.answerKey));
+  try { localStorage.setItem(LS, JSON.stringify({ level: opts.level, iconSet: opts.iconSet, cutStrip: opts.cutStrip })); } catch (e) {}
+  document.title = `오늘의 날짜·날씨 학습지 (${opts.level === 'easy' ? '쉬움' : '보통'}${opts.answerKey ? ', 정답' : ''})`;
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  const k = b.closest('.seg').dataset.k; opts[k] = b.dataset.v;
+  if (k === 'level' && saved.cutStrip === undefined && !q.has('cut')) opts.cutStrip = undefined;
+  draw();
+}));
+document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.k; const cur = k === 'cutStrip' ? (opts.cutStrip === undefined ? opts.level === 'easy' : opts.cutStrip) : !!opts[k];
+  opts[k] = !cur; if (k === 'cutStrip') saved.cutStrip = opts[k]; draw();
+}));
+document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheet).then(() => window.print()));
+if (window.opener || window.parent !== window) {
+  const c = document.getElementById('closeBtn'); c.hidden = false;
+  c.addEventListener('click', () => { if (window.opener) window.close(); else window.parent.postMessage({ type: 'worksheet:close' }, '*'); });
+}
+
+data = normalizeBoard(await loadData());
+const src = document.getElementById('src');
+src.textContent = data.source === 'live' ? '실시간 날씨' : data.source === 'stale' ? '지난 자료' : data.source === 'partial' ? '일부 실시간' : '예시 날씨(연습용)';
+src.classList.toggle('live', data.source === 'live');
+draw();
+await whenImagesReady(sheet);
+document.body.dataset.ready = '1';
+if (bool(q.get('autoprint'))) window.print();
+window.JMWorksheetPage = { opts, get data() { return data; }, redraw: draw };
+</script>
+</body>
+</html>

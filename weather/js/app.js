@@ -233,6 +233,13 @@
     setTimeout(function () { speak('오늘은 ' + o.say + '.'); }, 900);
   }
 
+  // 학습지(새 창: 인쇄할 때 상황판 화면이 섞이지 않게). 상황판이 받은 자료를 넘겨요.
+  function openWorksheet() {
+    if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
+    var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
+    if (!w) location.href = 'worksheet/worksheet.html';
+  }
+
   function mascotImg() { return S.mascot ? 'img/mascot/' + (S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png') : 'img/mascot/mascot_idle.png'; }
   function openSoon(b) {
     var cs = (S.bar && S.bar.coming_soon_popup) || { title: '준비 중이에요', body: '곧 만나요!', button: '알겠어요', auto_close_sec: 4, speak: '{label}, 준비 중이에요. 곧 만나요!' };
@@ -268,7 +275,7 @@
       '<li>천둥: <a href="https://freesound.org/people/digifishmusic/sounds/41739/" target="_blank" rel="noopener">"Storm"</a> by Digifish music (freesound), CC BY — 길이 줄임·반복 연결·음량 조정</li>' +
       '<li>미세먼지 배경: <a href="https://freesound.org/people/gezortenplotz/sounds/44796/" target="_blank" rel="noopener">"City"</a> by gezortenplotz (freesound), CC BY — 길이 줄임·반복 연결·음량 조정·저역 통과</li></ul>' +
       '<h3>소리 (CC0·퍼블릭 도메인)</h3><ul><li>새소리 kvgarlic · 바람 felix.blume · 시냇물 gluckose (freesound, CC0 1.0) · 귀뚜라미 Lisa Redfern (SoundBible, Public Domain) · 편집 모음: <a href="https://github.com/rafaelmardojai/blanket" target="_blank" rel="noopener">Blanket</a> (편집 Porrumentzio) · 딩동 소리는 직접 만듦 · 자세한 표: <a href="sounds/CREDITS.md" target="_blank" rel="noopener">sounds/CREDITS.md</a></li></ul>' +
-      '<h3>그림·글꼴</h3><ul><li>학교 앞모습·계절 그림, 마스코트·옷차림 그림, 미세먼지 얼굴·옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>';
+      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 미세먼지 얼굴·옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>';
     openModal(html, { name: 'credits', cls: 'cred-box', label: '출처' });
   }
 
@@ -285,18 +292,25 @@
     $('hours').style.right = free + 'px'; $('bar').style.right = free + 'px';
   }
   var mTimer = 0, mBusy = false;
-  function mascotFrames(list, ms, done) {
+  function mascotFrames(list, ms, done) { // ms: 숫자 하나 또는 그림마다 시간 목록
     var img = $('mascot').querySelector('.m-body'), i = 0; mBusy = true;
-    (function step() { if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; } img.src = 'img/mascot/' + list[i++]; setTimeout(step, ms); })();
+    (function step() {
+      if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; }
+      var d = Array.isArray(ms) ? (ms[i] || 200) : ms; img.src = 'img/mascot/' + list[i++]; setTimeout(step, d);
+    })();
   }
   function mascotLoop() {
     clearTimeout(mTimer);
-    if (Scene.motion === 'off' || !S.mascot || !S.mascot.frames) return;
-    var F = S.mascot.frames, wave = Scene.motion !== 'calm' && Math.random() < 0.3 && F.length >= 4;
+    if (Scene.motion === 'off' || !S.mascot || !S.mascot.frames || S.mascot.frames.length < 2) return;
+    var F = S.mascot.frames, M = S.mascot;
     mTimer = setTimeout(function () {
-      if (!document.hidden && !mBusy) mascotFrames(wave ? [F[2], F[3], F[2], F[3]] : [F[1]], wave ? 260 : 160);
+      if (!document.hidden && !mBusy) {
+        if (M.frame_ms) mascotFrames(F, M.frame_ms);                 // mascot_rect.json 의 순서·시간 그대로(정이·무니)
+        else if (Scene.motion !== 'calm' && F.length >= 4 && Math.random() < 0.3) mascotFrames([F[2], F[3], F[2], F[3]], 260);
+        else mascotFrames([F[1]], 160);
+      }
       mascotLoop();
-    }, 3500 + Math.random() * 3500);
+    }, (Scene.motion === 'calm' ? 7000 : 4000) + Math.random() * 3500);
   }
   function mascotAcc(state, temp) {
     var A = (S.mascot && S.mascot.accessories) || {}, key = null;
@@ -310,7 +324,7 @@
   function tapMascot() {
     var el = $('mascot');
     el.classList.remove('hop'); void el.offsetWidth; if (Scene.motion !== 'off') el.classList.add('hop');
-    if (S.mascot && S.mascot.hover !== false) { var img = el.querySelector('.m-body'); img.src = 'img/mascot/mascot_hover.png'; setTimeout(function () { if (!mBusy) img.src = mascotImg(); }, 320); }
+    if (S.mascot && S.mascot.hover !== false) { var img = el.querySelector('.m-body'); img.src = 'img/mascot/' + (typeof S.mascot.hover === 'string' && /\.png$/.test(S.mascot.hover) ? S.mascot.hover : 'mascot_hover.png'); setTimeout(function () { if (!mBusy) img.src = mascotImg(); }, 320); }
     toggleBar(!S.barOpen);
   }
 
@@ -336,7 +350,7 @@
     var a = b.action || {}, icon = base + b.icon;
     setTimeout(function () {
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
-      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else openSoon({ label: b.label, icon: icon }); return; }
+      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else openSoon({ label: b.label, icon: icon }); return; }
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
       openSoon({ label: b.label, icon: icon });
     }, 600);

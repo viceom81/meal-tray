@@ -1,24 +1,26 @@
 {
-  "x": 1466,
-  "y": 752,
-  "w": 104,
-  "h": 148,
+  "x": 1398,
+  "y": 728,
+  "w": 188,
+  "h": 176,
   "png_scale": 2,
   "canvas": {
     "width": 1600,
     "height": 1000
   },
-  "note": "PNG files are rendered at png_scale x; draw them into x,y,w,h. Hover frame is raised 6 units inside the same box.",
+  "character": "정이(왼쪽)·무니(오른쪽) — 2026 PBS '따봉맞춤하는 정이문이' 원본 그림(다시 그리지 않음)",
   "frames": [
     "mascot_frame_01.png",
     "mascot_frame_02.png",
     "mascot_frame_03.png",
     "mascot_frame_04.png"
   ],
-  "accessories": {
-    "rain": "mascot_acc_umbrella.png",
-    "winter": "mascot_acc_winter.png",
-    "sunny": "mascot_acc_sunny.png",
-    "dust_bad": "mascot_acc_dust.png"
-  }
+  "frame_ms": [
+    400,
+    160,
+    220,
+    300
+  ],
+  "css_alternative": "img{transform-origin:50% 100%} @keyframes bounce{0%,100%{transform:scale(1,1)}30%{transform:scale(1.04,.955)}60%{transform:translateY(-4%) scale(.98,1.03)}80%{transform:rotate(-3deg)}}",
+  "hover": "mascot_hover.png (soft glow, raised)"
 }
