@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 급식판 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실 게시판처럼 다정하고 또렷하게. 선생님이 1분 안에 받아 가는 도구.
+   IDEA: 스테인리스 식판과 '오늘의 급식' 알람시계 배지 — 페이지 자체가 급식 배식대.
+   PICTURE: 선택한 주의 실제 식판 미리보기가 첫 화면의 절반 이상.
+   COLOUR and TYPE: 식판 은회색 바탕 + 배지의 주황 한 가지 강조. 제목 Jua, 본문 Gothic A1.
+   LAYOUT: 위에 주 선택 띠, 가운데 식판 미리보기 줄, 아래 안내. 600px 이하는 한 줄씩. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#16191c);--card:light-dark(#ffffff,#22272c);--ink:light-dark(#1d2226,#eef1f3);--soft:light-dark(#5d666e,#a7b0b8);--line:light-dark(#d5d9dd,#353c43);--acc:#f08a12;--acc2:light-dark(#fff1d6,#3a2a12);--ok:light-dark(#1f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.jua{font-family:Jua,"Gothic A1",sans-serif;font-weight:400}
+header{padding:28px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h1 b{color:var(--acc);font-weight:400}
+.sub{color:var(--soft);margin:6px 0 0;font-size:15px}
+.status{font-size:14px;color:var(--soft);text-align:right}
+.status strong{color:var(--ink)}
+.weeks{display:flex;gap:8px;overflow-x:auto;padding:8px max(5vw,16px) 14px;scroll-snap-type:x mandatory}
+.wk{flex:none;scroll-snap-align:start;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:44px;font:600 15px "Gothic A1",sans-serif;cursor:pointer;text-align:left}
+.wk small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.wk.on{border-color:var(--acc);background:var(--acc2)}
+.wk .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--line);vertical-align:1px}
+.wk.ready .dot{background:var(--ok)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:4px max(5vw,16px) 12px}
+.btn{border:0;border-radius:12px;padding:12px 18px;min-height:46px;font:800 16px "Gothic A1",sans-serif;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.wk:focus-visible,.lab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{font-size:14px;color:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px;padding:6px max(5vw,16px) 28px}
+.day{background:var(--card);border-radius:18px;padding:12px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px #0005}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 4px 8px}
+.dayhead h2{font-size:22px;margin:0}
+.mini{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 10px;min-height:38px;font:600 14px "Gothic A1",sans-serif;cursor:pointer}
+.tray{position:relative;aspect-ratio:10.833/7.5;background:#fff center/100% 100% no-repeat;border-radius:10px;overflow:hidden;container-type:inline-size}
+.tray img.food{position:absolute;object-fit:cover;-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
+.tray .ph{position:absolute;display:grid;place-items:center;color:#7a828a;font-size:2.4cqw;text-align:center}
+.lab{position:absolute;display:grid;place-items:center;text-align:center;background:#f2f2f2;border:.45cqw solid #d6d9dc;border-radius:1.6cqw;font-family:Jua,sans-serif;color:#fff;-webkit-text-stroke:.28cqw #2b2f33;paint-order:stroke fill;line-height:1.05;cursor:default;padding:0 .4cqw}
+.edit .lab{cursor:pointer}
+.date{position:absolute;left:1.7%;top:2.1%;width:38.6%;height:10.3%;border:.25cqw dashed #c4c8cc;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:4.6cqw;color:#fff;-webkit-text-stroke:.3cqw #2b2f33;paint-order:stroke fill}
+.empty{padding:40px max(5vw,16px);color:var(--soft)}
+.empty .jua{font-size:26px;color:var(--ink);margin:0 0 6px}
+footer{padding:8px max(5vw,16px) 40px;color:var(--soft);font-size:14px;max-width:900px}
+footer li{margin:4px 0}
+dialog{border:0;border-radius:18px;padding:20px;max-width:min(92vw,420px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0007}
+dialog input[type=text]{width:100%;font:16px "Gothic A1";padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin:8px 0 12px}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){header{align-items:start}.status{text-align:left}}
+@media(prefers-reduced-motion:no-preference){.day{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>오늘의 <b>급식판</b> 만들기</h1>
+    <p class="sub">서울정문학교 · 나이스 급식 메뉴와 사진으로 매주 식판 학습지를 만들어요</p>
+  </div>
+  <div class="status" id="status">불러오는 중…</div>
+</header>
+<nav class="weeks" id="weeks" aria-label="주 선택"></nav>
+<div class="bar">
+  <button class="btn" id="dlWeek" disabled>이번 주 PPT 내려받기</button>
+  <span class="msg" id="msg" role="status"></span>
+</div>
+<main id="days" class="days"></main>
+<footer>
+  <ul>
+    <li>메뉴는 페이지를 열 때마다 나이스(교육정보 개방포털)에서 바로 받아 와요. 처음 나오는 메뉴의 AI 사진은 매주 월·목요일 아침에 자동으로 추가돼요(2027년 1월 8일 종업식까지).</li>
+    <li>PPT의 이름표 글꼴은 원래 양식과 같은 ‘08서울남산체 B’예요. 화면 미리보기는 비슷한 글꼴로 보여요.</li>
+    <li>이름표나 사진을 누르면 이름을 고치거나 실제 급식 사진으로 바꿀 수 있어요. 바꾼 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 저장되고, 같은 메뉴가 나올 때마다 다시 쓰여요.</li>
+  </ul>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2 class="jua" id="dlgTitle" style="margin:0 0 4px;font-size:22px">메뉴 고치기</h2>
+    <label for="dlgName" class="msg">이름표에 보일 이름 (이 컴퓨터에만 저장)</label>
+    <input type="text" id="dlgName" maxlength="20">
+    <div class="row">
+      <button class="mini" value="cancel" type="submit">닫기</button>
+      <button class="mini" id="dlgPhoto" type="button">사진 바꾸기</button>
+      <button class="btn" value="save" id="dlgSave" type="submit">저장</button>
+    </div>
+  </form>
+</dialog>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const WEEKDAY = "일월화수목금토";
+const FIRST = "20261130", LAST = "20270108";
+// 원래 양식(10.833×7.5in) 기준 칸 위치: 사진, 이름표
+const SLOTS = {
+  s1:{p:[0.58,1.19,2.6,2.27], l:[0.67,3.21,2.51,0.65], base:32},
+  s2:{p:[3.19,1.23,2.46,2.28], l:[3.27,3.21,2.16,0.65], base:32},
+  s3:{p:[5.65,1.19,2.08,2.07], l:[5.49,3.09,2.56,0.76], base:32},
+  s4:{p:[8.14,1.47,2.15,1.72], l:[8.09,3.08,2.28,0.76], base:32},
+  rice:{p:[1.13,3.9,4.59,3.06], l:[1.27,6.3,3.84,0.79], base:40},
+  soup:{p:[6.32,3.82,3.94,2.94], l:[6.86,6.43,3.12,0.79], base:40}
+};
+const W = 10.833, H = 7.5;
+let canEdit = true;
+let weeks = {}, photos = {}, cur = null, loading = {};
+let editing = null;
+const BG = "tray_bg.jpg";
+const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457";
+const KIM = ["김치","깍두기","섞박지","겉절이","단무지","피클","무생채"];
+const FRU = ["감","배","사과","귤","키위","메론","멜론","수박","참외","포도","파인애플","바나나","오렌지","딸기","자두","복숭아","요구르트","주스","푸딩","아이스"];
+const SOUP = ["국","찌개","탕","개장","전골","수제비","스프","짬뽕","우동"];
+function clean(s){
+  s = s.replace(/<[^>]+>/g,"").trim().replace(/^[@n*#]+/,"").replace(/\([^)]*\)/g,"").replace(/\s*&.*$/,"").replace(/(.)\*.*$/,"$1");
+  return s.replace(/\*/g,"").trim();
+}
+function classify(items){
+  let n = items.map(clean).filter(Boolean).filter(x => !x.startsWith("우유"));
+  const rice = n.find(x => x.endsWith("밥")) || null;
+  const soup = n.find(x => x !== rice && SOUP.some(k => x.includes(k))) || null;
+  const rest = n.filter(x => x !== rice && x !== soup);
+  const isF = x => FRU.some(f => x === f || x.endsWith(f));
+  const main = rest.filter(x => !KIM.some(k => x.includes(k)) && !isF(x));
+  const kim = rest.filter(x => KIM.some(k => x.includes(k)));
+  const fru = rest.filter(x => !main.includes(x) && !kim.includes(x));
+  const small = [...main, ...kim, ...fru];
+  while (small.length > 4){ const e = small.find(x => x.includes("요플레") || x.includes("요거트")) || small[small.length-1]; small.splice(small.indexOf(e),1); }
+  return {rice, soup, small};
+}
+// ---- 이 브라우저 전용 저장(이름 고침: localStorage, 사진: IndexedDB) ----
+const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+let renames = LS.get("meal.renames", {});   // {"20261201|s2": "새 이름"}
+let localPhotos = {};                       // {메뉴: objectURL}
+function idb(){ return new Promise((res,rej) => { const r = indexedDB.open("meal-tray",1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbAll(){ try{ const d = await idb(); return await new Promise(res => { const out = {}; const tx = d.transaction("photos"); const st = tx.objectStore("photos"); st.openCursor().onsuccess = e => { const c = e.target.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; }); }catch(e){ return {}; } }
+async function idbPut(k,v){ const d = await idb(); return new Promise((res,rej) => { const tx = d.transaction("photos","readwrite"); tx.objectStore("photos").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+function photoURL(name){ return localPhotos[name] || (photos[name] ? "photos/" + encodeURIComponent(name) + ".png" : null); }
+
+const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
+const toDate = s => new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
+const md = s => `${+s.slice(4,6)}/${+s.slice(6,8)}`;
+const dayLabel = s => { const d = toDate(s); return `${d.getMonth()+1}월${d.getDate()}일 ${WEEKDAY[d.getDay()]}요일`; };
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function mondays(){
+  const out = []; let d = toDate(FIRST);
+  while (ymd(d) <= LAST){ out.push(ymd(d)); d.setDate(d.getDate()+7); }
+  return out;
+}
+function slotsOf(day){
+  const a = {rice:day.rice, soup:day.soup};
+  (day.small || []).slice(0,4).forEach((n,i) => a["s"+(i+1)] = n);
+  for (const k of Object.keys(a)){ const r = renames[day.ymd+"|"+k]; if (r && a[k]) a[k] = r; }
+  return a;
+}
+// 이름표 글자 크기: 한 줄에 들어가면 한 줄, 길면 두 줄로 나눔(PPT 생성기와 같은 규칙)
+function fit(name, wIn, base){
+  const n = [...name].length, one = wIn*72/(n*1.05);
+  if (one >= 28 || n <= 4) return {lines:[name], pt:Math.min(base, one)};
+  const ch = [...name], half = Math.ceil(n/2);
+  return {lines:[ch.slice(0,half).join(""), ch.slice(half).join("")], pt:Math.min(base, wIn*72/(half*1.05))};
+}
+function weekReady(w){
+  if (!w || !w.days || !w.days.length) return false;
+  return w.days.every(d => Object.values(slotsOf(d)).every(n => !n || photoURL(n)));
+}
+
+function renderWeeks(){
+  const today = ymd(new Date());
+  $("#weeks").innerHTML = mondays().map(m => {
+    const fri = new Date(toDate(m)); fri.setDate(fri.getDate()+4);
+    const w = weeks[m], ready = weekReady(w);
+    const state = loading[m] ? "불러오는 중" : w === undefined ? "메뉴 확인" : !w ? "메뉴 대기" : ready ? "준비됨" : "사진 준비 중";
+    return `<button class="wk${m===cur?" on":""}${ready?" ready":""}" data-m="${m}" aria-pressed="${m===cur}"><span class="dot"></span>${md(m)}~${md(ymd(fri))}<small>${state}</small></button>`;
+  }).join("");
+}
+
+function trayHTML(day, idx){
+  const a = slotsOf(day);
+  let h = `<div class="date">${esc(dayLabel(day.ymd))}</div>`;
+  for (const [k, s] of Object.entries(SLOTS)){
+    const name = a[k]; if (!name) continue;
+    const [px,py,pw,ph] = s.p;
+    const pos = `left:${px/W*100}%;top:${py/H*100}%;width:${pw/W*100}%;height:${ph/H*100}%`;
+    const pu = photoURL(name);
+    h += pu
+      ? `<img class="food" alt="${esc(name)}" src="${esc(pu)}" style="${pos}" data-d="${idx}" data-k="${k}">`
+      : `<div class="ph" style="${pos}" data-d="${idx}" data-k="${k}">사진<br>준비 중</div>`;
+    let [lx,ly,lw,lh] = s.l; const f = fit(name, lw, s.base);
+    if (f.lines.length > 1){ const g = f.pt*1.25/72; ly -= g; lh += g; }
+    const fs = f.pt/72/W*100;
+    h += `<div class="lab" tabindex="${canEdit?0:-1}" data-d="${idx}" data-k="${k}" style="left:${lx/W*100}%;top:${ly/H*100}%;width:${lw/W*100}%;height:${lh/H*100}%;font-size:${fs}cqw">${f.lines.map(esc).join("<br>")}</div>`;
+  }
+  return h;
+}
+
+function renderDays(){
+  const w = weeks[cur];
+  $("#dlWeek").disabled = !w;
+  if (loading[cur] || w === undefined){ $("#days").innerHTML = `<div class="empty"><p class="jua">나이스에서 메뉴를 받아 오는 중이에요…</p></div>`; return; }
+  if (!w){
+    const m = toDate(cur);
+    $("#days").innerHTML = `<div class="empty"><p class="jua">${m.getMonth()+1}월 ${m.getDate()}일 주 메뉴는 아직 나이스에 올라오지 않았어요</p>보통 전 주 중에 올라와요. 나중에 다시 열어 보세요.</div>`;
+    return;
+  }
+  $("#days").innerHTML = w.days.map((d,i) => `
+    <section class="day${canEdit?" edit":""}" aria-label="${esc(dayLabel(d.ymd))}">
+      <div class="dayhead"><h2>${esc(dayLabel(d.ymd))}</h2><button class="mini" data-dl="${i}">이 날만 PPT</button></div>
+      <div class="tray" style="background-image:url('${BG}')">${trayHTML(d,i)}</div>
+    </section>`).join("");
+}
+
+function renderStatus(){
+  const n = Object.keys(photos).length, mine = Object.keys(localPhotos).length;
+  $("#status").innerHTML = `메뉴 사진 <strong>${n}</strong>장${mine?` · 내가 바꾼 사진 <strong>${mine}</strong>장`:""}<br>나이스 교육정보 개방포털 연동`;
+}
+function renderAll(){ renderWeeks(); renderDays(); renderStatus(); }
+
+// ---------- PPT 만들기 ----------
+async function toDataURL(url){
+  const b = await fetch(url).then(r => { if(!r.ok) throw new Error("사진을 못 불러왔어요"); return r.blob(); });
+  return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+}
+async function softPhoto(url, wIn, hIn){
+  const img = new Image(); img.src = url; await img.decode();
+  const cw = 640, chh = Math.round(cw*hIn/wIn);
+  const c = document.createElement("canvas"); c.width = cw; c.height = chh;
+  const x = c.getContext("2d");
+  const m = .08, sw = img.naturalWidth*(1-2*m), sh = img.naturalHeight*(1-2*m), t = cw/chh;
+  let w2 = sw, h2 = sw/t; if (h2 > sh){ h2 = sh; w2 = sh*t; }
+  x.drawImage(img, img.naturalWidth*m+(sw-w2)/2, img.naturalHeight*m+(sh-h2)/2, w2, h2, 0, 0, cw, chh);
+  // 가장자리 부드럽게(원래 양식의 '부드러운 가장자리' 효과 재현)
+  const f = Math.round(cw*.07);
+  x.globalCompositeOperation = "destination-in";
+  for (const [x0,y0,x1,y1,rx,ry,rw,rh] of [[0,0,f,0,0,0,f,chh],[cw,0,cw-f,0,cw-f,0,f,chh],[0,0,0,f,0,0,cw,f],[0,chh,0,chh-f,0,chh-f,cw,f]]){
+    const g = x.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,"rgba(0,0,0,0)"); g.addColorStop(1,"rgba(0,0,0,1)");
+    const tmp = document.createElement("canvas"); tmp.width = cw; tmp.height = chh; const tx = tmp.getContext("2d");
+    tx.fillStyle = "#000"; tx.fillRect(0,0,cw,chh); tx.clearRect(rx,ry,rw,rh); tx.fillStyle = g; tx.fillRect(rx,ry,rw,rh);
+    x.drawImage(tmp,0,0);
+  }
+  return c.toDataURL("image/png");
+}
+async function buildPPT(days){
+  const pres = new PptxGenJS();
+  pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
+  pres.title = "오늘의 급식";
+  const bg = await toDataURL(BG).catch(() => null);
+  for (const d of days){
+    const s = pres.addSlide();
+    if (bg) s.addImage({data:bg, x:0, y:0, w:W, h:H});
+    s.addShape(pres.ShapeType.rect, {x:0.18, y:0.16, w:4.18, h:0.77, fill:{type:"none"}, line:{color:"C4C8CC", width:1.5, dashType:"dash"}});
+    s.addText(dayLabel(d.ymd), {x:0.18, y:0.16, w:4.18, h:0.77, align:"center", valign:"middle", fontFace:"08서울남산체 B", fontSize:36, bold:true, color:"FFFFFF", outline:{color:"000000", size:1}, isTextBox:true, margin:0});
+    const a = slotsOf(d);
+    for (const [k, sl] of Object.entries(SLOTS)){
+      const name = a[k]; if (!name) continue;
+      const [px,py,pw,ph] = sl.p;
+      const pu = photoURL(name);
+      if (pu) s.addImage({data:await softPhoto(pu, pw, ph), x:px, y:py, w:pw, h:ph});
+      let [lx,ly,lw,lh] = sl.l; const f = fit(name, lw, sl.base);
+      if (f.lines.length > 1){ const g = f.pt*1.25/72; ly -= g; lh += g; }
+      s.addText(f.lines.join("\n"), {shape:pres.ShapeType.roundRect, rectRadius:0.12, x:lx, y:ly, w:lw, h:lh, fill:{color:"F2F2F2"}, line:{color:"D6D9DC", width:3}, align:"center", valign:"middle", fontFace:"08서울남산체 B", fontSize:Math.round(f.pt), bold:true, color:"FFFFFF", outline:{color:"000000", size:1}, margin:0, lineSpacingMultiple:0.95});
+    }
+  }
+  const out = await pres.write({outputType:"blob"});
+  // 클라우드 드라이브에서 열리지 않는 빈 폴더 항목 제거
+  if (window.JSZip){
+    try{
+      const z = await JSZip.loadAsync(out);
+      Object.keys(z.files).forEach(k => { if (z.files[k].dir) delete z.files[k]; });
+      return await z.generateAsync({type:"blob", compression:"DEFLATE", mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation"});
+    }catch(e){}
+  }
+  return out;
+}
+async function download(days, label){
+  const msg = $("#msg");
+  try{
+    msg.textContent = "PPT 만드는 중… (사진이 많으면 10초쯤 걸려요)";
+    const b = await buildPPT(days);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `meal-tray_${label}.pptx`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    msg.textContent = "내려받기를 시작했어요. 브라우저의 다운로드 폴더를 확인하세요.";
+  }catch(e){
+    msg.textContent = "PPT를 만들지 못했어요: " + (e && e.message || "알 수 없는 오류");
+  }
+}
+
+// ---------- 편집 ----------
+function openEdit(di, k){
+  const d = weeks[cur].days[di], name = slotsOf(d)[k];
+  editing = {di, k, name, ymd:d.ymd};
+  $("#dlgName").value = name;
+  $("#dlg").showModal();
+}
+function saveName(newName){
+  renames[editing.ymd+"|"+editing.k] = newName; LS.set("meal.renames", renames);
+  $("#msg").textContent = "이름을 고쳤어요(이 컴퓨터에만 저장)."; renderAll();
+}
+async function savePhoto(file){
+  const name = editing.name;
+  try{
+    await idbPut(name, file);
+    if (localPhotos[name]) URL.revokeObjectURL(localPhotos[name]);
+    localPhotos[name] = URL.createObjectURL(file);
+    $("#msg").textContent = `‘${name}’ 사진을 바꿨어요. 이 컴퓨터에서는 같은 메뉴가 나올 때마다 이 사진이 쓰여요.`;
+    renderAll();
+  }catch(e){ $("#msg").textContent = "사진을 저장하지 못했어요."; }
+}
+
+// ---------- 이벤트 ----------
+$("#weeks").addEventListener("click", e => { const b = e.target.closest(".wk"); if (!b) return; cur = b.dataset.m; renderAll(); loadWeek(cur); });
+$("#days").addEventListener("click", e => {
+  const dl = e.target.closest("[data-dl]");
+  if (dl){ const d = weeks[cur].days[+dl.dataset.dl]; download([d], d.ymd.slice(4)); return; }
+  const t = e.target.closest(".lab,.food,.ph"); if (t) openEdit(+t.dataset.d, t.dataset.k);
+});
+$("#days").addEventListener("keydown", e => { const t = e.target.closest(".lab"); if (t && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); openEdit(+t.dataset.d, t.dataset.k); } });
+$("#dlWeek").addEventListener("click", () => { const w = weeks[cur]; const ds = w.days; download(ds, `${ds[0].ymd.slice(4)}-${ds[ds.length-1].ymd.slice(4)}`); });
+$("#dlgForm").addEventListener("submit", e => {
+  const v = e.submitter && e.submitter.value, nn = $("#dlgName").value.trim();
+  if (v === "save" && nn && nn !== editing.name) saveName(nn);
+});
+$("#dlgPhoto").addEventListener("click", () => { $("#dlg").close(); $("#file").click(); });
+$("#file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) savePhoto(f); });
+
+// ---------- 시작 ----------
+(function pickWeek(){
+  const t = ymd(new Date()), ms = mondays();
+  cur = ms.filter(m => m <= t).pop() || ms[0];
+  const d = toDate(t).getDay(); if ((d === 0 || d >= 5) && ms.includes(ymd(new Date(toDate(cur).getTime()+7*864e5)))) cur = ymd(new Date(toDate(cur).getTime()+7*864e5));
+})();
+renderAll();
+
+async function loadWeek(m){
+  if (weeks[m] !== undefined || loading[m]) return;
+  loading[m] = true; renderAll();
+  const fri = new Date(toDate(m)); fri.setDate(fri.getDate()+4);
+  try{
+    const j = await fetch(`${NEIS}&MLSV_FROM_YMD=${m}&MLSV_TO_YMD=${ymd(fri)}`).then(r => r.json());
+    const rows = (j.mealServiceDietInfo && j.mealServiceDietInfo[1].row || []).filter(r => r.MMEAL_SC_NM === "중식");
+    weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(r.DDISH_NM.split("<br/>"))}))} : null;
+  }catch(e){
+    weeks[m] = undefined; $("#msg").textContent = "나이스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+  }
+  loading[m] = false; renderAll();
+}
+(async () => {
+  try{ const list = await fetch("photos.json", {cache:"no-cache"}).then(r => r.json()); photos = Object.fromEntries(list.map(n => [n, true])); }catch(e){ photos = {}; }
+  const mine = await idbAll();
+  for (const [k,v] of Object.entries(mine)) localPhotos[k] = URL.createObjectURL(v);
+  renderAll();
+  await loadWeek(cur);
+  for (const m of mondays()) loadWeek(m);
+})();
+}
+</script>
+</body>
+</html>
