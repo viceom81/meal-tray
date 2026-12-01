@@ -80,7 +80,7 @@
   }
 
   function readCache(t) {
-    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.from === t && Date.now() - c.at < TTL) return c; } catch (e) {}
+    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.from === t && c.days === DAYS && Date.now() - c.at < TTL) return c; } catch (e) {}
     return null;
   }
 
@@ -94,7 +94,7 @@
       : fetchRange(from, to, key, 0);
     return src.then(function (rows) {
       var ev = normalize(rows.filter(function (r) { return r.AA_YMD >= from && r.AA_YMD <= to; }));
-      try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, events: ev })); } catch (e) {}
+      try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, days: DAYS, events: ev })); } catch (e) {}
       return { live: true, events: ev, items: lines(ev, today) };
     }).catch(function (e) {
       console.warn('[정문 소식] 학사일정을 못 받아 예시 문구를 보여요:', e && e.message);

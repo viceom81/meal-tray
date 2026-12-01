@@ -551,6 +551,7 @@
     setInterval(function () { if (!document.hidden && !Q.get('neon')) renderNeon(true); }, 6000);
     setInterval(buildLed, 6 * 3600000); // 학사일정 6시간마다
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
+    setInterval(checkNewVersion, 30 * 60000); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게
     Promise.all([
       getJSON('img/mascot/mascot_rect.json', { x: 1466, y: 752, w: 104, h: 148, frames: ['mascot_idle.png'], accessories: {} }),
       getJSON('img/people/people.json', null),
@@ -564,6 +565,15 @@
       document.body.classList.add('ready');
     });
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
+  }
+
+  // 새 버전 확인: index.html 을 캐시 없이 받아 APP_V 가 바뀌었으면 새로고침(팝업이 열려 있으면 다음 번에)
+  function checkNewVersion() {
+    if (!window.APP_V || document.hidden) return;
+    fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
+      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen) location.reload();
+    }).catch(function () {});
   }
 
   // 그림 팀 파일(img/scene/scene.json 에 적힌 것만 불러요 → 없는 파일로 404 가 나지 않게)

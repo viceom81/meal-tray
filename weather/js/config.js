@@ -51,7 +51,7 @@ window.WEATHER_CONFIG = {
   news: {
     atpt: 'B10', school: '7010457',   // 서울특별시교육청 · 서울정문학교 (급식판과 같은 코드)
     course: '초등학교',               // 학교급(초등학교·중학교·고등학교·전공과) — 비우면 전체
-    days: 30, maxItems: 3, cacheHours: 6,
+    days: 40, maxItems: 4, cacheHours: 6,   // 40일: 종업식·겨울방학까지 보이게
     key: '',                          // ← 비워 두세요(공개 저장소). 키 없이 샘플 모드로 나눠 불러요.
     scheduleJsonUrl: ''               // GitHub Actions 가 만든 JSON 을 쓸 때 경로(예: 'data/schedule.json')
   },
