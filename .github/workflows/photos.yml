@@ -1,0 +1,45 @@
+name: 급식 사진 자동 생성
+
+on:
+  schedule:
+    # 매일 오전 6시 17분(한국시간) = 전날 21:17 UTC, 월~금
+    - cron: "17 21 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      weeks_ahead:
+        description: "오늘부터 몇 주 앞까지"
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: photos
+  cancel-in-progress: false
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: 빠진 사진 만들기
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash-image' }}
+          WEEKS_AHEAD: ${{ github.event.inputs.weeks_ahead || '3' }}
+          UNTIL: "20270108"
+        run: python tools/gen_photos.py
+      - name: 저장소에 올리기
+        run: |
+          git config user.name "meal-tray-bot"
+          git config user.email "meal-tray-bot@users.noreply.github.com"
+          git add photos photos.json
+          if git diff --cached --quiet; then echo "새 사진 없음"; exit 0; fi
+          git commit -m "급식 사진 자동 추가 ($(TZ=Asia/Seoul date +%m/%d))"
+          git pull --rebase origin main
+          git push origin main

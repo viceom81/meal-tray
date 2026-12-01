@@ -1,0 +1,123 @@
+"""빠진 급식 사진을 Gemini API로 자동 생성해 photos/에 저장하는 스크립트 (GitHub Actions에서 실행)
+
+환경변수
+  GEMINI_API_KEY  : Google AI Studio에서 만든 API 키 (저장소 Settings > Secrets 에 저장)
+  GEMINI_MODEL    : 이미지 모델 (기본 gemini-2.5-flash-image)
+  WEEKS_AHEAD     : 오늘부터 몇 주 앞까지 볼지 (기본 3)
+  UNTIL           : 이 날짜(YYYYMMDD) 이후는 무시 (기본 20270108)
+  MAX_IMAGES      : 한 번 실행에 만들 최대 장수 (기본 60)
+"""
+import base64, datetime as dt, io, json, os, sys, time, urllib.request, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from classify import classify
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PHOTOS = os.path.join(ROOT, "photos")
+KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-image").strip()
+WEEKS = int(os.environ.get("WEEKS_AHEAD", "3"))
+UNTIL = os.environ.get("UNTIL", "20270108")
+MAX = int(os.environ.get("MAX_IMAGES", "60"))
+NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457"
+KST = dt.timezone(dt.timedelta(hours=9))
+
+
+def get_json(url, data=None, headers=None):
+    req = urllib.request.Request(url, data=data, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def menus_for_weeks():
+    today = dt.datetime.now(KST).date()
+    mon = today - dt.timedelta(days=today.weekday())
+    out = {}
+    for w in range(WEEKS):
+        a = mon + dt.timedelta(weeks=w); b = a + dt.timedelta(days=4)
+        f, t = a.strftime("%Y%m%d"), min(b.strftime("%Y%m%d"), UNTIL)
+        if f > UNTIL:
+            break
+        j = get_json(f"{NEIS}&MLSV_FROM_YMD={f}&MLSV_TO_YMD={t}")   # 나이스는 한 주씩 요청해야 전부 나옴
+        rows = j.get("mealServiceDietInfo", [{}, {}])[1].get("row", []) if "mealServiceDietInfo" in j else []
+        for r in rows:
+            if r.get("MMEAL_SC_NM") == "중식":
+                out[r["MLSV_YMD"]] = r["DDISH_NM"].split("<br/>")
+        print(f"{f}~{t}: {len(rows)} rows")
+    return out
+
+
+def prompt_for(name):
+    if name.endswith("밥"):
+        what = f"식판 밥칸에 담긴 {name}"
+    elif any(k in name for k in ("국", "찌개", "탕", "개장", "전골", "수제비", "국수", "스프")):
+        what = f"국그릇에 담긴 {name}"
+    elif any(name == f or name.endswith(f) for f in ("감", "배", "사과", "귤", "메론", "파인애플", "바나나", "한라봉", "딸기", "포도", "키위", "오렌지")):
+        what = f"먹기 좋게 까거나 자른 {name}"
+    else:
+        what = f"스테인리스 식판 칸에 담긴 {name}"
+    return (f"한국 학교 급식 메뉴 '{name}'의 실사 음식 사진. {what}, 한 그릇 분량을 위에서 내려다본 구도, "
+            "흰 배경, 밝고 깨끗한 조명, 글자·로고·사람 없음, 정사각형.")
+
+
+def generate(name):
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+    body = {"contents": [{"parts": [{"text": prompt_for(name)}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "1:1"}}}
+    for attempt in range(4):
+        try:
+            j = get_json(url, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": KEY})
+            for c in j.get("candidates", []):
+                for p in c.get("content", {}).get("parts", []):
+                    d = p.get("inlineData") or p.get("inline_data")
+                    if d and d.get("data"):
+                        return base64.b64decode(d["data"])
+            print("  no image in response:", json.dumps(j)[:300])
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode("utf-8", "ignore")[:300]
+            print(f"  HTTP {e.code}: {msg}")
+            if e.code in (400, 401, 403):
+                raise SystemExit("API 키나 모델 설정을 확인하세요.")
+        except Exception as e:
+            print("  error:", e)
+        time.sleep(10 * (attempt + 1))
+    return None
+
+
+def save_png(raw, path):
+    from PIL import Image
+    im = Image.open(io.BytesIO(raw)).convert("RGB")
+    im.thumbnail((512, 512))
+    im.save(path, "PNG", optimize=True)
+
+
+def main():
+    if not KEY:
+        raise SystemExit("GEMINI_API_KEY가 없습니다. 저장소 Settings > Secrets and variables > Actions 에 추가하세요.")
+    today = dt.datetime.now(KST).strftime("%Y%m%d")
+    if today > UNTIL:
+        print("운영 기간이 끝났습니다."); return
+    menus = menus_for_weeks()
+    have = {f[:-4] for f in os.listdir(PHOTOS) if f.endswith(".png")}
+    need = []
+    for d in sorted(menus):
+        c = classify(menus[d])
+        for n in [c["rice"], c["soup"], *c["small"]]:
+            if n and n not in have and n not in need:
+                need.append(n)
+    print("missing:", need)
+    made = []
+    for n in need[:MAX]:
+        print("generating", n)
+        raw = generate(n)
+        if raw:
+            save_png(raw, os.path.join(PHOTOS, f"{n}.png")); made.append(n)
+        time.sleep(4)
+    names = sorted(f[:-4] for f in os.listdir(PHOTOS) if f.endswith(".png"))
+    json.dump(names, open(os.path.join(ROOT, "photos.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    print(f"made {len(made)}: {made}")
+    with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as s:
+        s.write(f"### 급식 사진 자동 생성\n- 새로 만든 사진: {len(made)}장 {', '.join(made)}\n- 남은 메뉴: {len(need) - len(made)}개\n")
+
+
+if __name__ == "__main__":
+    main()
