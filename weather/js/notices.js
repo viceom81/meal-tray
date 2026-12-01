@@ -1,0 +1,167 @@
+/*
+ * notices.js — '정문 소식' 선생님 안내(구글 시트 + Apps Script 웹 앱) 받기 · 학사일정과 합치기
+ * ------------------------------------------------------------
+ * ※ 이 저장소는 공개예요. 교사용 안내·이름·비밀번호는 여기에 절대 적지 않아요.
+ *   안내는 학교 구글 시트에만 있고, 웹 앱이 비밀번호를 확인한 뒤에만 교사용 줄을 내보내요.
+ * - 웹 앱 주소: config.js 의 notices.apiUrl, 또는 관리자 화면에서 넣으면 그 기기(localStorage)에만 저장
+ * - 주소가 없으면 아무것도 부르지 않고 학사일정만 보여요(오류 없음).
+ * - 보기: 학생용(기본) / 교사용(교사 비밀번호를 한 번 넣으면 그 기기에 기억), 과정(전체·초등·초저·중학·고등·전공)
+ * - 받은 안내는 30분 동안 브라우저에 보관해요.
+ */
+(function (global) {
+  'use strict';
+  var CFG = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.notices) || {};
+  var LS = 'jm-weather.notices.';
+  var COURSES = ['전체', '초등', '초저', '중학', '고등', '전공'];
+  var NEIS_COURSE = { '전체': '', '초등': '초등학교', '초저': '초등학교', '중학': '중학교', '고등': '고등학교', '전공': '전공과' };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function lsGet(k, d) { try { var v = localStorage.getItem(LS + k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { if (v == null || v === '') localStorage.removeItem(LS + k); else localStorage.setItem(LS + k, v); } catch (e) {} }
+
+  // 웹 앱 주소는 https 만(시험용으로 이 컴퓨터 주소 http://127.0.0.1·localhost 는 허용)
+  function validUrl(u) {
+    u = String(u || '').trim();
+    return /^https:\/\/[^\s"'<>]+$/.test(u) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[^\s"'<>]*$/.test(u) ? u : '';
+  }
+  function apiUrl() { return validUrl(lsGet('api', '')) || validUrl(CFG.apiUrl); }
+  function setApiUrl(u) { var v = validUrl(u); lsSet('api', v); clearCache(); return v; }
+
+  function view() {
+    var m = lsGet('mode', 'student'), c = lsGet('course', CFG.course || '초등');
+    if (COURSES.indexOf(c) < 0) c = '초등';
+    if (m === 'teacher' && !lsGet('tpin', '')) m = 'student';
+    return { mode: m === 'teacher' ? 'teacher' : 'student', course: c };
+  }
+  function setCourse(c) { if (COURSES.indexOf(c) >= 0) { lsSet('course', c); clearCache(); } }
+  function setStudent() { lsSet('mode', 'student'); lsSet('tpin', ''); clearCache(); }
+  function setTeacher(pin) { lsSet('mode', 'teacher'); lsSet('tpin', pin); clearCache(); }
+  function maxItems() { var n = parseInt(lsGet('max', ''), 10) || CFG.maxItems || 6; return Math.max(1, Math.min(12, n)); }
+  function setMaxItems(n) { n = parseInt(n, 10); lsSet('max', n > 0 ? String(Math.min(12, n)) : ''); }
+  var TTL = (CFG.cacheMinutes || 30) * 60000, DAYS = CFG.days || 40;
+
+  // ── 웹 앱 부르기: fetch(Apps Script 는 googleusercontent 로 넘겨 주고 CORS 를 허용해요) → 안 되면 JSONP ──
+  function qs(o) { return Object.keys(o).filter(function (k) { return o[k] != null && o[k] !== ''; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
+  function jsonp(url, ms) {
+    return new Promise(function (ok, no) {
+      var name = '__jmNotice' + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement('script'), t;
+      function done() { clearTimeout(t); try { delete global[name]; } catch (e) { global[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      global[name] = function (j) { done(); ok(j); };
+      s.onerror = function () { done(); no(new Error('jsonp')); };
+      t = setTimeout(function () { done(); no(new Error('timeout')); }, ms || 15000);
+      s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + name;
+      document.head.appendChild(s);
+    });
+  }
+  function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
+  function get(params, base) {
+    var u = validUrl(base) || apiUrl();
+    if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
+    var url = u + (u.indexOf('?') < 0 ? '?' : '&') + qs(params);
+    return withTimeout(fetch(url, { cache: 'no-store', redirect: 'follow' }), 15000)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(function (e) { if (e && e.code) throw e; return jsonp(url, 15000); });
+  }
+  function post(body, base) {
+    var u = validUrl(base) || apiUrl();
+    if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
+    // text/plain → 브라우저 사전 확인(preflight) 없이 보내져요. Apps Script 는 e.postData.contents 로 받아요.
+    return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+
+  // ── 받은 안내 보관(30분) ──
+  function cacheKey(v) { return apiUrl() + '|' + v.mode + '|' + v.course; }
+  function readCache(k, any) { try { var c = JSON.parse(lsGet('cache', 'null')); if (c && c.key === k && (any || Date.now() - c.at < TTL)) return c.data; } catch (e) {} return null; }
+  function clearCache() { lsSet('cache', ''); }
+
+  // 안내 불러오기 → { configured, mode, course, items:[…] }
+  function load() {
+    var v = view(), base = { configured: !!apiUrl(), mode: v.mode, course: v.course, items: [] };
+    if (!base.configured) return Promise.resolve(base);
+    var k = cacheKey(v), hit = readCache(k);
+    if (hit) return Promise.resolve(Object.assign(base, { items: hit, cached: true }));
+    var p = { mode: v.mode, course: v.course, days: DAYS };
+    if (v.mode === 'teacher') p.pin = lsGet('tpin', '');
+    return get(p).then(function (j) {
+      if (j && j.ok === false && j.error === 'pin' && v.mode === 'teacher') { // 비밀번호가 바뀌었으면 학생용으로
+        setStudent(); return load().then(function (r) { r.pinReset = true; return r; });
+      }
+      if (!j || j.ok === false || !Array.isArray(j.items)) throw new Error((j && j.message) || '안내 형식이 달라요');
+      var items = j.items.filter(function (it) { return it && /^\d{8}$/.test(it.start || ''); });
+      try { localStorage.setItem(LS + 'cache', JSON.stringify({ key: k, at: Date.now(), data: items })); } catch (e) {}
+      return Object.assign(base, { items: items });
+    }).catch(function (e) {
+      console.warn('[정문 소식] 선생님 안내를 받지 못했어요(학사일정만 보여요):', e && e.message);
+      var old = readCache(k, true);
+      return Object.assign(base, { items: old || [], stale: !!old, error: e && e.message });
+    });
+  }
+
+  // 교사 비밀번호 확인(맞으면 그 기기에 기억)
+  function verifyTeacher(pin) {
+    return get({ mode: 'teacher', pin: pin, days: 1 }).then(function (j) {
+      if (j && j.ok) { setTeacher(pin); return { ok: true }; }
+      return { ok: false, message: (j && j.message) || '비밀번호가 맞지 않아요.' };
+    });
+  }
+
+  // ── 학사일정 + 선생님 안내 합치기: 오늘 → 내일 → 며칠 뒤 순서, 겹치면 하나만 ──
+  function key(s) { return String(s || '').replace(/[\s·.,!?~()\[\]'"-]/g, ''); }
+  function pd(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+  function ymd(d) { return d.getFullYear() + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + (d.getDate() < 10 ? '0' : '') + d.getDate(); }
+  function diff(a, b) { return Math.round((pd(b) - pd(a)) / 86400000); }
+  function shortDate(s) { var d = pd(s); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
+  function studentLine(text, d) {
+    if (d <= 0 || /^(오늘|이번 ?주)/.test(text)) return text;
+    if (d === 1) return /^내일/.test(text) ? text : '내일 ' + text;
+    return d + '일 뒤 ' + text;
+  }
+
+  /**
+   * merge(neisEvents, noticeItems, today, opts) → [{ text, teacher:boolean }]
+   * neisEvents: News 의 events([{ymd,name,kind}]), noticeItems: load().items, opts: { mode, max }
+   */
+  function merge(events, items, today, opts) {
+    opts = opts || {};
+    var t = ymd(today), max = opts.max || maxItems(), teacherMode = opts.mode === 'teacher';
+    var rows = [], noticeKeys = [];
+    (items || []).forEach(function (it, i) {
+      var end = it.end || it.start;
+      if (end < t) return;
+      var d = it.start <= t ? 0 : diff(t, it.start);
+      var kText = key(it.text), kTitle = key(it.title);
+      noticeKeys.push({ s: it.start, e: end, keys: [kText, kTitle].filter(Boolean) });
+      if (it.text) rows.push({ d: d, o: 1, i: i, text: studentLine(it.text, d), teacher: false });
+      if (teacherMode && it.teacherText) {
+        var kp = key(it.place).replace(/[,，]/g, ''), kt = key(it.teacherText).replace(/[,，]/g, '');
+        var extra = it.place && kt.indexOf(kp) < 0 ? ' · ' + it.place : ''; // 문구 안에 이미 있으면 덧붙이지 않아요
+        rows.push({ d: d, o: 2, i: i, text: (d <= 0 ? '오늘 ' : shortDate(it.start) + ' ') + it.teacherText + extra, teacher: true });
+      }
+    });
+    (events || []).forEach(function (e, i) {
+      var line = global.News && global.News.lineFor ? global.News.lineFor(e, today) : null;
+      if (!line) return;
+      var ke = key(e.name);
+      var dup = noticeKeys.some(function (n) { return e.ymd >= n.s && e.ymd <= n.e && n.keys.some(function (k) { return k && (k.indexOf(ke) >= 0 || ke.indexOf(k) >= 0); }); });
+      if (dup) return; // 선생님이 따로 적은 안내가 있으면 그것만
+      rows.push({ d: diff(t, e.ymd), o: 0, i: i, text: line, teacher: false });
+    });
+    rows.sort(function (a, b) { return a.d - b.d || a.o - b.o || a.i - b.i; });
+    var seen = {}, out = [{ text: global.News && global.News.todayLine ? global.News.todayLine(today) : '오늘은 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일이에요', teacher: false }];
+    rows.forEach(function (r) {
+      if (out.length >= max + 1) return;
+      var k = (r.teacher ? 'T' : 'S') + key(r.text); if (seen[k]) return; seen[k] = true;
+      out.push({ text: r.text, teacher: r.teacher });
+    });
+    return out;
+  }
+
+  global.Notices = {
+    COURSES: COURSES, NEIS_COURSE: NEIS_COURSE,
+    apiUrl: apiUrl, setApiUrl: setApiUrl, validUrl: validUrl,
+    view: view, setCourse: setCourse, setStudent: setStudent, verifyTeacher: verifyTeacher,
+    maxItems: maxItems, setMaxItems: setMaxItems, days: DAYS,
+    load: load, merge: merge, get: get, post: post, clearCache: clearCache
+  };
+})(window);

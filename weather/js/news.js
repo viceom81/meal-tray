@@ -28,7 +28,8 @@
   function iga(w) { return w + (batchim(w) ? '이' : '가'); }
   function ieyo(w) { return w + (batchim(w) ? '이에요' : '예요'); }
 
-  function call(from, to, key) {
+  function call(from, to, key, course) {
+    var COURSE = course;
     var u = API + '?Type=json&pIndex=1&pSize=' + (key ? 100 : 5) + '&ATPT_OFCDC_SC_CODE=' + ATPT + '&SD_SCHUL_CODE=' + SCHUL +
       (COURSE ? '&SCHUL_CRSE_SC_NM=' + encodeURIComponent(COURSE) : '') + '&AA_FROM_YMD=' + from + '&AA_TO_YMD=' + to + (key ? '&KEY=' + encodeURIComponent(key) : '');
     return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('NEIS ' + r.status); return r.json(); }).then(function (j) {
@@ -38,12 +39,12 @@
     });
   }
   // 샘플 모드: 5줄보다 많으면 기간을 반으로 나눠 다시 부름
-  function fetchRange(from, to, key, depth) {
-    return call(from, to, key).then(function (r) {
+  function fetchRange(from, to, key, depth, course) {
+    return call(from, to, key, course).then(function (r) {
       if (r.rows.length >= r.total || from === to || depth > 8) return r.rows;
       var span = dayDiff(from, to), mid = ymd(addDays(parse(from), Math.floor(span / 2)));
       var next = ymd(addDays(parse(mid), 1));
-      return fetchRange(from, mid, key, depth + 1).then(function (a) { return fetchRange(next, to, key, depth + 1).then(function (b) { return a.concat(b); }); });
+      return fetchRange(from, mid, key, depth + 1, course).then(function (a) { return fetchRange(next, to, key, depth + 1, course).then(function (b) { return a.concat(b); }); });
     });
   }
 
@@ -66,35 +67,42 @@
     return out;
   }
 
+  function todayLine(today) { return '오늘은 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일 ' + WD[today.getDay()] + '요일이에요'; }
+  // 행사 하나 → 문장(지난 행사는 null)
+  function lineFor(e, today) {
+    var d = dayDiff(ymd(today), e.ymd), off = /휴업|공휴/.test(e.kind) || /방학|휴일|절$|날$/.test(e.name);
+    if (d < 0) return null;
+    if (d === 0) return '오늘은 ' + ieyo(e.name);
+    if (d === 1) return off ? '내일은 ' + ieyo(e.name) : '내일은 ' + iga(e.name) + ' 있어요';
+    return d + '일 뒤 ' + ieyo(e.name);
+  }
   function lines(events, today) {
-    var t = ymd(today), out = ['오늘은 ' + (today.getMonth() + 1) + '월 ' + today.getDate() + '일 ' + WD[today.getDay()] + '요일이에요'];
+    var out = [todayLine(today)];
     events.forEach(function (e) {
       if (out.length >= MAX + 1) return;
-      var d = dayDiff(t, e.ymd), off = /휴업|공휴/.test(e.kind) || /방학|휴일|절$|날$/.test(e.name);
-      if (d < 0) return;
-      if (d === 0) out.push('오늘은 ' + ieyo(e.name));
-      else if (d === 1) out.push(off ? '내일은 ' + ieyo(e.name) : '내일은 ' + iga(e.name) + ' 있어요');
-      else out.push(d + '일 뒤 ' + ieyo(e.name));
+      var l = lineFor(e, today); if (l) out.push(l);
     });
     return out;
   }
 
-  function readCache(t) {
-    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.from === t && c.days === DAYS && Date.now() - c.at < TTL) return c; } catch (e) {}
+  function readCache(t, course) {
+    try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.from === t && c.days === DAYS && (c.course || '') === course && Date.now() - c.at < TTL) return c; } catch (e) {}
     return null;
   }
 
-  function load(today) {
+  // opts.course: 나이스 학교급 이름(초등학교·중학교·고등학교·전공과, '' = 전체). 없으면 config.js 의 값
+  function load(today, opts) {
     today = today || new Date();
+    var course = opts && opts.course != null ? opts.course : COURSE;
     var from = ymd(today), to = ymd(addDays(today, DAYS)), key = CFG.key || '';
-    var cached = readCache(from);
+    var cached = readCache(from, course);
     if (cached) return Promise.resolve({ live: true, cached: true, events: cached.events, items: lines(cached.events, today) });
     var src = CFG.scheduleJsonUrl
       ? fetch(CFG.scheduleJsonUrl, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.rows || j; })
-      : fetchRange(from, to, key, 0);
+      : fetchRange(from, to, key, 0, course);
     return src.then(function (rows) {
       var ev = normalize(rows.filter(function (r) { return r.AA_YMD >= from && r.AA_YMD <= to; }));
-      try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, days: DAYS, events: ev })); } catch (e) {}
+      try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, days: DAYS, course: course, events: ev })); } catch (e) {}
       return { live: true, events: ev, items: lines(ev, today) };
     }).catch(function (e) {
       console.warn('[정문 소식] 학사일정을 못 받아 예시 문구를 보여요:', e && e.message);
@@ -103,5 +111,5 @@
     });
   }
 
-  global.News = { load: load, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo };
+  global.News = { load: load, lineFor: lineFor, todayLine: todayLine, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo, ymd: ymd, dayDiff: dayDiff };
 })(window);

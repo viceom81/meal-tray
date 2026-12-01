@@ -56,6 +56,17 @@ window.WEATHER_CONFIG = {
     scheduleJsonUrl: ''               // GitHub Actions 가 만든 JSON 을 쓸 때 경로(예: 'data/schedule.json')
   },
 
+  // 전광판(정문 소식) 선생님 안내: 학교 구글 시트 + Apps Script 웹 앱 (js/notices.js, 관리자 화면 js/admin.js)
+  // ※ 공개 저장소예요. 웹 앱 주소(…/exec)는 적어도 되지만, 비밀번호·교사용 안내·시트 주소는 절대 적지 않아요.
+  //   주소를 비워 두면 학사일정만 보여요. 관리자 화면(네온 간판 3초 꾹)에서 넣으면 그 기기에만 저장돼요.
+  notices: {
+    apiUrl: '',                 // 예: 'https://script.google.com/macros/s/AKfy…/exec'
+    course: '초등',             // 교실 기본 과정(전체·초등·초저·중학·고등·전공) — 기기마다 설정 메뉴에서 바꿀 수 있어요
+    maxItems: 6,                // 전광판에 보일 소식 개수(날짜 줄 빼고)
+    days: 40,                   // 오늘부터 며칠 뒤까지
+    cacheMinutes: 30            // 받은 안내 보관 시간(분)
+  },
+
   // 전광판 예시 문구 — 학사일정을 못 받을 때만 보여요('예시' 표시와 함께)
   ledItems: [
     '{today}이에요',

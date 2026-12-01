@@ -181,7 +181,7 @@
   function openSndMenu(open) {
     var m = $('sndMenu'); m.hidden = !open; $('spk').setAttribute('aria-expanded', open ? 'true' : 'false');
     clearTimeout(sndTimer);
-    if (open) { S.sndOpenedAt = Date.now(); renderSpk(); armSnd(); }
+    if (open) { S.sndOpenedAt = Date.now(); renderSpk(); armSnd(); if ($('nvPin')) { $('nvPin').hidden = true; renderNoticeView(''); } }
   }
   function armSnd() { clearTimeout(sndTimer); sndTimer = setTimeout(function () { openSndMenu(false); }, 10000); }
   function speak(text) { if (sayOn()) try { WS.speak(text, { chime: false }); } catch (e) {} }
@@ -516,19 +516,74 @@
   function armBarTimer() { clearTimeout(S.barTimer); if (!S.barOpen || S.modal) return; S.barTimer = setTimeout(function () { toggleBar(false); }, ((S.bar && S.bar.bar.auto_hide_sec) || 30) * 1000); }
   function pauseBarTimer() { clearTimeout(S.barTimer); }
 
-  // ===== 전광판: 나이스 학사일정(js/news.js) → 못 받으면 예시 문구 =====
-  function setLed(items, live) {
-    var one = items.map(function (t) { return '<span class="led-item">' + esc(t) + '</span><span class="led-dot"></span>'; }).join('');
+  // ===== 전광판: 나이스 학사일정(js/news.js) + 선생님 안내(js/notices.js) → 못 받으면 예시 문구 =====
+  // items: 문장 또는 { text, teacher } — 교사용 줄은 '교사' 꼬리표와 다른 색
+  function setLed(items, live, teacherMode) {
+    items = items.map(function (x) { return typeof x === 'string' ? { text: x, teacher: false } : x; });
+    var one = items.map(function (it) {
+      return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + '</span><span class="led-dot"></span>';
+    }).join('');
     $('ledTrack').innerHTML = one + one; // 두 번 이어 붙여 끊김 없이 흐르게
     $('ledEx').hidden = !!live;
-    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + ': ' + items.join(', ') + '. 누르면 오늘의 달력이 열려요');
+    $('ledMode').hidden = !teacherMode;
+    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text; }).join(', ') + '. 누르면 오늘의 달력이 열려요');
   }
+  function sampleLed() { var today = '오늘은 ' + dateText(now()); return (CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }); }
   function buildLed() {
-    var today = '오늘은 ' + dateText(now());
-    if (!S.news) setLed((CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }), false);
+    if (!S.news) setLed(sampleLed(), false);
     if (!window.News) return;
-    News.load(now()).then(function (r) { S.news = r; if (r.live && r.items && r.items.length) setLed(r.items, true); else setLed((CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }), false); });
+    var NV = window.Notices, v = NV ? NV.view() : null;
+    var nc = v ? NV.NEIS_COURSE[v.course] : null;
+    Promise.all([
+      News.load(now(), nc == null ? undefined : { course: nc }),
+      NV ? NV.load() : Promise.resolve({ items: [] })
+    ]).then(function (r) {
+      var n = r[0] || {}, t = r[1] || { items: [] };
+      S.news = n; S.notices = t;
+      var items = t.items || [];
+      if (!n.live && !items.length) { setLed(sampleLed(), false); return; }
+      var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
+      setLed(list, true, t.mode === 'teacher');
+      if (t.pinReset) renderNoticeView('교사 비밀번호가 바뀌어서 학생용으로 돌아왔어요.');
+    }).catch(function (e) { console.warn('[정문 소식]', e); });
   }
+
+  // ===== 설정 메뉴 '소식 보기': 학생용(기본)/교사용(비밀번호 한 번, 그 기기에 기억) · 과정 =====
+  function renderNoticeView(note) {
+    var NV = window.Notices; if (!NV) return;
+    var v = NV.view();
+    document.querySelectorAll('.nv-b').forEach(function (b) { var on = b.dataset.nv === v.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    $('nvCourse').value = v.course;
+    if (note != null) { $('nvMsg').textContent = note; $('nvMsg').hidden = !note; }
+  }
+  function bindNoticeView() {
+    var NV = window.Notices; if (!NV) return;
+    document.querySelectorAll('.nv-b').forEach(function (b) {
+      b.addEventListener('click', function () {
+        armSnd();
+        if (b.dataset.nv === 'student') { $('nvPin').hidden = true; if (NV.view().mode !== 'student') { NV.setStudent(); buildLed(); } renderNoticeView('학생용 소식을 보여 줘요.'); chime(); return; }
+        if (NV.view().mode === 'teacher') { renderNoticeView('지금 교사용이에요.'); return; }
+        if (!NV.apiUrl()) { renderNoticeView('소식 웹 앱 주소가 아직 없어요. 관리자 화면에서 먼저 넣어 주세요.'); return; }
+        $('nvPin').hidden = false; $('nvPinIn').value = ''; renderNoticeView('교사 비밀번호를 넣어 주세요.');
+        setTimeout(function () { $('nvPinIn').focus(); }, 30);
+      });
+    });
+    $('nvPinIn').addEventListener('input', armSnd);
+    $('nvPin').addEventListener('submit', function (e) {
+      e.preventDefault(); armSnd();
+      var pin = $('nvPinIn').value.trim();
+      if (!/^\d{4,12}$/.test(pin)) { renderNoticeView('숫자 4~12자리로 넣어 주세요.'); return; }
+      renderNoticeView('확인하는 중…');
+      NV.verifyTeacher(pin).then(function (r) {
+        $('nvPinIn').value = '';
+        if (r.ok) { $('nvPin').hidden = true; renderNoticeView('교사용으로 바꿨어요(이 기기에 기억).'); chime(); buildLed(); }
+        else renderNoticeView(r.message || '비밀번호가 맞지 않아요.');
+      }).catch(function () { renderNoticeView('웹 앱에 연결하지 못했어요.'); });
+    });
+    $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); renderNoticeView('과정: ' + $('nvCourse').value); buildLed(); });
+    renderNoticeView();
+  }
+  function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
 
   // ===== 시작 =====
   function load() {
@@ -546,7 +601,7 @@
       if (WS && !WS.isReady()) initSound();
       var m = $('sndMenu'); if (m && !m.hidden && !e.target.closest('#sndMenu, #spk')) openSndMenu(false);
       // 바 바깥을 누르면 닫기(열린 뒤 0.5초 동안은 무시)
-      if (S.barOpen && !S.modal && Date.now() - S.barOpenedAt > 500 && !e.target.closest('#bar, #mascot, #modal, #hours, #credLine')) toggleBar(false);
+      if (S.barOpen && !S.modal && Date.now() - S.barOpenedAt > 500 && !e.target.closest('#bar, #mascot, #modal, #hours, #credLine, #adm')) toggleBar(false);
       if (S.barOpen) armBarTimer();
     }, true);
     $('spk').addEventListener('click', function () {
@@ -556,7 +611,12 @@
     });
     $('skyObj').addEventListener('click', openDetail);
     $('dustSig').addEventListener('click', function () { openDust(false); });
-    $('neon').addEventListener('click', function () { chime(); speak(neonItems().map(function (x) { return x.say; }).join('. ')); });
+    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(neonItems().map(function (x) { return x.say; }).join('. ')); });
+    // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
+    var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
+    $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('neon').addEventListener(ev, lpEnd); });
+    $('neon').addEventListener('contextmenu', function (e) { e.preventDefault(); });
     $('led').addEventListener('click', function () { openCalendar(false); });
     $('credBtn').addEventListener('click', openCredits);
     $('mascot').addEventListener('click', tapMascot);
@@ -571,7 +631,7 @@
       });
     });
     document.querySelector('.modal-back').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
     // 바를 아래로 밀어 닫기
     var y0 = null;
     $('bar').addEventListener('pointerdown', function (e) { y0 = e.clientY; });
@@ -581,10 +641,11 @@
 
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
-    renderSpk(); bindSndMenu();
+    renderSpk(); bindSndMenu(); bindNoticeView();
     setInterval(tick, 15000);
     setInterval(function () { if (!document.hidden && !Q.get('neon')) renderNeon(true); }, 6000);
-    setInterval(buildLed, 6 * 3600000); // 학사일정 6시간마다
+    setInterval(function () { if (!document.hidden) buildLed(); }, 30 * 60000); // 선생님 안내 30분, 학사일정은 6시간 보관
+    if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
     setInterval(checkNewVersion, 30 * 60000); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게
     Promise.all([
@@ -630,7 +691,7 @@
     if (!window.APP_V || document.hidden) return;
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
-      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden) location.reload();
+      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden && !document.body.classList.contains('adm-open')) location.reload();
     }).catch(function () {});
   }
 
