@@ -80,7 +80,7 @@ window.WEATHER_CONFIG = {
     announce: true,             // 시간이 바뀌면 딩동 + 짧은 음성(설정 메뉴의 버튼 소리·음성 안내가 켜져 있을 때만)
     tables: {
       elem: [ // 초등학교·전공과
-        { from: '08:50', to: '09:00', label: '등교·조회', kind: 'arrive' },
+        { from: '08:40', to: '09:00', label: '등교·조회', kind: 'arrive' },
         { from: '09:00', to: '09:40', label: '1교시' },
         { from: '09:50', to: '10:30', label: '2교시' },
         { from: '10:40', to: '11:20', label: '3교시' },
@@ -91,7 +91,7 @@ window.WEATHER_CONFIG = {
         { from: '14:30', to: '14:40', label: '하교 지도', kind: 'leave', say: '하교 시간이에요. 버스를 타요' } // 14:40 하교버스 출발
       ],
       mid: [ // 중학교·고등학교
-        { from: '08:50', to: '09:00', label: '등교·조회', kind: 'arrive' },
+        { from: '08:40', to: '09:00', label: '등교·조회', kind: 'arrive' },
         { from: '09:00', to: '09:40', label: '1교시' },
         { from: '09:50', to: '10:30', label: '2교시' },
         { from: '10:40', to: '11:20', label: '3교시' },
