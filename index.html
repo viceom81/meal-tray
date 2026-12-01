@@ -33,6 +33,8 @@ h1 b{color:var(--acc);font-weight:400}
 .btn{border:0;border-radius:12px;padding:12px 18px;min-height:46px;font:800 16px "Gothic A1",sans-serif;cursor:pointer;background:var(--acc);color:#fff}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn:disabled{opacity:.45;cursor:default}
+.kindwrap{font-weight:800;font-size:15px}
+.kind{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:600 16px "Gothic A1",sans-serif;background:var(--card);color:var(--ink)}
 .btn:focus-visible,.wk:focus-visible,.lab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{font-size:14px;color:var(--soft)}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px;padding:6px max(5vw,16px) 28px}
@@ -68,6 +70,14 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 </header>
 <nav class="weeks" id="weeks" aria-label="주 선택"></nav>
 <div class="bar">
+  <label class="kindwrap" for="kind">학습지</label>
+  <select id="kind" class="kind" aria-label="학습지 종류">
+    <option value="tray">오늘의 급식판</option>
+    <option value="match">선 긋기</option>
+    <option value="trace">크게 따라쓰기</option>
+    <option value="cutpaste">빈 급식판에 오려 붙이기</option>
+    <option value="all">전부 한 파일로</option>
+  </select>
   <button class="btn" id="dlWeek" disabled>이번 주 PPT 내려받기</button>
   <span class="msg" id="msg" role="status"></span>
 </div>
@@ -75,6 +85,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <footer>
   <ul>
     <li>메뉴는 페이지를 열 때마다 나이스(교육정보 개방포털)에서 바로 받아 와요. 처음 나오는 메뉴의 AI 사진은 매주 월·목요일 아침에 자동으로 추가돼요(2027년 1월 8일 종업식까지).</li>
+    <li>학습지 종류: 오늘의 급식판, 선 긋기(사진–이름 잇기), 크게 따라쓰기(따라 쓰기+원고지 칸), 빈 급식판에 오려 붙이기(붙이는 판+오리는 종이). ‘전부 한 파일로’를 고르면 네 가지가 한 PPT에 들어가요.</li>
     <li>PPT의 이름표 글꼴은 원래 양식과 같은 ‘08서울남산체 B’예요. 화면 미리보기는 비슷한 글꼴로 보여요.</li>
     <li>이름표나 사진을 누르면 이름을 고치거나 실제 급식 사진으로 바꿀 수 있어요. 바꾼 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 저장되고, 같은 메뉴가 나올 때마다 다시 쓰여요.</li>
   </ul>
@@ -95,6 +106,9 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <input type="file" id="file" accept="image/*" hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="ws/match.js"></script>
+<script src="ws/trace.js"></script>
+<script src="ws/cutpaste.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -251,10 +265,8 @@ async function softPhoto(url, wIn, hIn){
   }
   return c.toDataURL("image/png");
 }
-async function buildPPT(days){
-  const pres = new PptxGenJS();
-  pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
-  pres.title = "오늘의 급식";
+const KINDS = {tray:"급식판", match:"선긋기", trace:"따라쓰기", cutpaste:"오려붙이기", all:"전부"};
+async function addTraySlides(pres, days){
   const bg = await toDataURL(BG).catch(() => null);
   for (const d of days){
     const s = pres.addSlide();
@@ -272,6 +284,18 @@ async function buildPPT(days){
       s.addText(f.lines.join("\n"), {shape:pres.ShapeType.roundRect, rectRadius:0.12, x:lx, y:ly, w:lw, h:lh, fill:{color:"F2F2F2"}, line:{color:"D6D9DC", width:3}, align:"center", valign:"middle", fontFace:"08서울남산체 B", fontSize:Math.round(f.pt), bold:true, color:"FFFFFF", outline:{color:"000000", size:1}, margin:0, lineSpacingMultiple:0.95});
     }
   }
+}
+async function buildPPT(days, kind){
+  const pres = new PptxGenJS();
+  pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
+  pres.title = "오늘의 급식";
+  const h = {W, H, FONT:"08서울남산체 B", SLOTS, BG, slotsOf, dayLabel, photoURL, softPhoto, toDataURL, fit};
+  const order = kind === "all" ? ["tray","match","trace","cutpaste"] : [kind || "tray"];
+  for (const k of order){
+    if (k === "tray") await addTraySlides(pres, days);
+    else if (window.WS && WS[k]) await WS[k](pres, days, h);
+    else throw new Error("학습지 모듈을 불러오지 못했어요. 새로고침해 주세요.");
+  }
   const out = await pres.write({outputType:"blob"});
   // 클라우드 드라이브에서 열리지 않는 빈 폴더 항목 제거
   if (window.JSZip){
@@ -284,11 +308,12 @@ async function buildPPT(days){
   return out;
 }
 async function download(days, label){
+  const kind = $("#kind").value;
   const msg = $("#msg");
   try{
     msg.textContent = "PPT 만드는 중… (사진이 많으면 10초쯤 걸려요)";
-    const b = await buildPPT(days);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `meal-tray_${label}.pptx`;
+    const b = await buildPPT(days, kind);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `meal-tray_${kind}_${label}.pptx`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     msg.textContent = "내려받기를 시작했어요. 브라우저의 다운로드 폴더를 확인하세요.";
   }catch(e){
