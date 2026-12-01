@@ -23,6 +23,19 @@
 - 장면 그림 목록: `img/scene/scene.json`. 여기에 적힌 파일만 불러요.
 - 점검용 주소: `?time=22:00`(그 시각처럼 보기), `?phase=dawn|day|sunset|night`, `?bar=open&strip=open`, `?neon=0|1|2`
 
+## 음성 안내 — 목소리 고르기·자연스러운 말투 (2026-12-02, `js/voice.js`)
+- **목소리 순위(저절로 고름)**: 엣지 `Microsoft SunHi Online (Natural)` → `InJoon Online (Natural)` → 다른 `Online (Natural)` → 크롬 `Google 한국의`(인터넷 필요) → 삼성·안드로이드 신경망 목소리 → 애플 고급 목소리 → 그 밖 → `Microsoft Heami` 같은 옛 목소리(기계음)는 맨 뒤.
+- **설정 메뉴(스피커 버튼) → 목소리 고르기**: '여자 목소리 1 · 자연스러움 ★', '남자 목소리 1 …' 목록, 목소리마다 '들어 보기', 말 빠르기(느리게·보통·조금 빠르게), 목소리 높이(낮게·보통·높게). 기기마다 저장돼요(`localStorage` `jm-weather.voicePrefs`). 자연스러운 목소리는 기본 빠르기 0.95, 기계음 목소리는 0.9. 자연스러운 목소리가 없으면 "엣지(Edge) 브라우저로 열면 더 자연스러운 목소리를 쓸 수 있어요" 안내가 나와요.
+- **말투**: 선생님이 말하듯 짧은 문장으로, 같은 상황도 2~3가지 말투 중 하나를 골라요. "3°"→"3도", "-2°"→"영하 2도", "13시"→"오후 1시", 미세먼지는 숫자 대신 "공기는 괜찮아요"/"공기가 조금 나빠요. 마스크를 써요". 문장마다 끊어 짧게 쉬며 읽어요. 교시가 바뀔 때 우리 반 시간표(`js/timetable-core.js` 저장 자료)가 있으면 "2교시가 시작됐어요. 국어 시간이에요."
+- 문장 만드는 곳: `JMVoice.line.weather · bell · neon · timetable · news · dust · outfit · calendar · day · soundOn · voiceOn · soon · bar` (결과 `{text, key}`).
+
+### 사람 목소리 녹음(나중에, 선택)
+정해진 짧은 말은 선생님 목소리 녹음으로 바꿀 수 있어요(키·비용 없음).
+1. `sounds/voice/<열쇠>.mp3` 파일을 넣어요(짧게, 앞뒤 무음 없이).
+2. `sounds/voice/clips.json`의 `clips`에 `"<열쇠>": true`를 적어요(적힌 것만 틀어서 없는 파일을 찾지 않아요). 다른 이름이면 `"<열쇠>": "파일이름.mp3"`.
+3. 열쇠: `bell_class_1`~`bell_class_6`("1교시예요" 등, 과목 이름은 녹음 뒤에 기기 목소리로 이어 읽어요), `bell_break`, `bell_lunch`, `bell_arrive`, `bell_leave`, `bell_off`, `dust_1`~`dust_4`, `day_today`, `day_tomorrow`, `sound_on`, `voice_on`, `soon`, `bar_weather`·`bar_outfit`·`bar_dust`·`bar_meal`·`bar_timetable`·`bar_calendar`·`bar_daily`·`bar_worksheet`·`bar_credits`. 날씨·시각처럼 바뀌는 말은 기기 목소리로 읽어요.
+4. 녹음을 못 틀면 저절로 기기 목소리로 읽어요. `index.html`의 `APP_V`를 올려 주세요.
+
 ## 화면 층
 배경판(날씨별, `img/plates/`) → 계절 층(나무·화분, `img/season/`, 날짜로 자동) → 마스코트 → 캔버스 움직임(`js/scene.js`) → 화면 요소(`js/app.js`)
 
@@ -33,7 +46,7 @@
 - 마스코트: `img/mascot/mascot_rect.json`(자리, 움직임 그림, 날씨 소품)과 같은 이름의 PNG 파일
 - 옷차림 사람 그림·문구·기온 구간: `img/people/people.json` (기본값: 28℃ 이상 더움, 20~27℃ 따뜻함, 12~19℃ 쌀쌀함, 11℃ 이하 추움, 비·눈이 오면 비옷, 미세먼지 '나쁨' 이상이면 마스크 추가)
 - 하단 바 버튼: `bar/bar_spec.json` (지금은 옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지 7개. 학습지는 `worksheet/`가 새 창으로 열리고, 시간표·달력·하루 일과는 '준비 중' 창이 떠요)
-- 소리: `sounds/manifest.json` (출처는 `sounds/CREDITS.md`)
+- 소리: `sounds/manifest.json` (출처는 `sounds/CREDITS.md`), 사람 목소리 녹음: `sounds/voice/clips.json`
 - 전광판 문구: `js/config.js`의 `ledItems`
 
 ## 날씨 자료

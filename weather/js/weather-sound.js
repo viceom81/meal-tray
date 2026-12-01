@@ -6,7 +6,8 @@
  *     - 날씨(weather) 배경음 + 대표 효과음(signature), 계절(season) 배경층, UI 딩동(ui.chime)
  *     - 파일별 gain + 자동 음량 맞춤(RMS 기준, 최대 2배까지만 키움)
  *  2) 파일이 없거나 못 불러오면 → Web Audio 합성음으로 자동 대체(fallback)
- *  3) 음성 안내: 브라우저 내장 speechSynthesis (ko-KR)
+ *  3) 음성 안내: 브라우저 내장 speechSynthesis (ko-KR) — 목소리 고르기·자연스러운 문장은 js/voice.js(JMVoice)
+ *     문장마다 나눠 짧게 쉬며 읽고, sounds/voice/clips.json 에 적힌 열쇠는 사람 목소리 녹음을 먼저 틀어요
  *
  * [소리에 민감한 학생 배려]
  *  - 작은 기본 음량, 1.5초 이상 교차 전환(기본 2초), 최종 출력 소프트 리미터(상한 고정)
@@ -19,7 +20,7 @@
  *                            state: clear | mostly_cloudy | cloudy | rain | shower | snow | windy | dust_bad | thunder
  *  playSignature(state)      대표 효과음만 한 번 재생
  *  setSeason(season)         spring | summer | autumn | winter | 'auto'(날짜로 자동, 기본) | null
- *  speak(text, opts) / speakWeather(info, opts)
+ *  speak(text | {text,key}, opts) / speakWeather(info, opts)
  *  chime()                   딩동(파일 있으면 파일, 없으면 합성)
  *  setVolume(0..1), mute(bool), stopAll()
  *  보조: isReady(), isMuted(), getState(), getSeason(), getVolume(), getVoiceName(), getStatus(), toState(한글)
@@ -761,15 +762,18 @@
   // =====================================================================
   //  5부. 음성 안내 (speechSynthesis)
   // =====================================================================
+  // 목소리 고르기·순위는 js/voice.js(JMVoice)가 맡아요. 없으면 간단 순위로.
+  const JV = () => global.JMVoice || null;
   function pickVoice() {
     if (!synth) return null;
+    if (JV()) { const c = JV().chosen(); return c ? c.voice : null; }
     const ko = (synth.getVoices() || []).filter((v) => /^ko/i.test(String(v.lang || '').replace('_', '-')));
     if (!ko.length) return null;
     const score = (v) => {
       const nm = v.name || '';
       if (/natural|online/i.test(nm)) return 4;   // Edge 고품질
       if (/google/i.test(nm)) return 3;           // 크롬 구글
-      if (/yuna|sora|sunhi|heami|injoon|jian/i.test(nm)) return 2;
+      if (/heami/i.test(nm)) return 0;            // 윈도 옛 목소리(기계음)
       return 1;
     };
     return ko.sort((a, b) => score(b) - score(a))[0];
@@ -780,6 +784,7 @@
     '열세', '열네', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스무', '스물한', '스물두', '스물세', '스물네'];
 
   function normalizeForSpeech(text) {
+    if (JV()) return JV().clean(text); // 기호·단위를 사람 말로("13시"→"오후 1시", "-2°"→"영하 2도")
     return String(text)
       .replace(/[-−]\s?(\d+(?:\.\d+)?)\s*(?:도|℃|°C?)/g, '영하 $1도')      // -3도 → 영하 3도
       .replace(/(\d+(?:\.\d+)?)\s*(?:℃|°C?)/g, '$1도')
@@ -804,39 +809,88 @@
   function duck() { if (S.ctx) S.duck.gain.setTargetAtTime(DUCK_LEVEL, S.ctx.currentTime, 0.15); }
   function unduck() { if (S.ctx) S.duck.gain.setTargetAtTime(1, S.ctx.currentTime, 0.5); }
 
-  /** 문장 읽기. opts: {rate, pitch, chime:true(딩동 후 읽기), queue:true(앞 문장 끊지 않기)} */
+  const SENTENCE_GAP_MS = 260;   // 문장 사이 쉼(사람이 숨 쉬듯)
+
+  /** 사람 목소리 녹음 틀기(sounds/voice/clips.json 에 적힌 열쇠만) → Promise<boolean> */
+  function playClip(url) {
+    return new Promise((resolve) => {
+      if (!global.Audio) return resolve(false);
+      const a = new Audio(url); let done = false;
+      const fin = (ok) => { if (done) return; done = true; resolve(ok); };
+      a.volume = clamp(S.volume * 1.4, 0.05, 1);
+      a.onended = () => fin(true); a.onerror = () => fin(false);
+      S.clipAudio = a;
+      const p = a.play(); if (p && p.catch) p.catch(() => fin(false));
+      setTimeout(() => fin(true), 15000);
+    });
+  }
+
+  /**
+   * 문장 읽기. text: 문자열 또는 {text, key}(JMVoice.line.* 결과)
+   * opts: {rate, pitch, voice(JMVoice 목록 항목 · 들어 보기), chime:true(딩동 후 읽기), queue:true, force:true(음소거여도 들어 보기), key}
+   */
   function speak(text, opts) {
-    opts = opts || {};
-    if (!S.ready || S.muted || !synth || !Utter || !text) return Promise.resolve(false);
+    opts = Object.assign({}, opts || {});
+    let tail = '';
+    if (text && typeof text === 'object') { if (!opts.key) opts.key = text.key; tail = text.tail || ''; text = text.text; }
+    if (!S.ready || (S.muted && !opts.force) || !text) return Promise.resolve(false);
     const token = ++S.speakToken;
-    const sentences = normalizeForSpeech(text).split(/(?<=[.!?。])\s+/).map((s) => s.trim()).filter(Boolean);
-    if (!sentences.length) return Promise.resolve(false);
+    const sentences = JV() ? JV().splitSentences(text)
+      : normalizeForSpeech(text).split(/(?<=[.!?。])\s+/).map((s) => s.trim()).filter(Boolean);
+    if (!sentences.length || (!synth && !opts.key)) return Promise.resolve(false);
     let delay = 0;
     if (opts.chime) { chime(); delay = 450; }
-    if (!opts.queue) synth.cancel();
+    if (!opts.queue && synth) synth.cancel();
+    if (S.clipAudio) { try { S.clipAudio.pause(); } catch (e) { /* 무시 */ } S.clipAudio = null; }
+
+    // 목소리·빠르기·높이: 설정 메뉴(JMVoice) 값 → 자연스러운 목소리 0.95 / 기계음 0.9
+    const vs = JV() ? JV().settings(opts.voice) : null;
+    const voice = vs ? vs.voice : (S.voice || null);
+    const rate = opts.rate || (vs ? vs.rate : 0.9);
+    const pitch = opts.pitch || (vs ? vs.pitch : 1.0);
+    const clip = !opts.voice && JV() && opts.key ? JV().clipUrl(opts.key) : '';
 
     return new Promise((resolve) => {
       let done = false;
       const finish = (ok) => { if (done) return; done = true; if (token === S.speakToken) unduck(); resolve(ok); };
-      const est = sentences.join(' ').length * 0.28 / (opts.rate || 0.85) + 3; // onend 가 안 오는 기기 대비
-      setTimeout(() => finish(true), est * 1000 + delay);
-      setTimeout(() => { // cancel 직후 speak 무시되는 크롬 버그 회피
-        if (token !== S.speakToken || S.muted) return finish(false);
+      const sayAll = (list) => {
+        if (list) sentences.splice(0, sentences.length, ...list);
+        if (token !== S.speakToken || (S.muted && !opts.force)) return finish(false);
+        if (!synth || !Utter) return finish(false);
         if (!S.voice) refreshVoice();
         try { synth.resume(); } catch (e) { /* 무시 */ }
-        S.utterances = sentences.map((s, i) => { // 문장마다 나눠 읽기(긴 글 끊김 방지)
-          const u = new Utter(s);
-          u.lang = 'ko-KR';
-          if (S.voice) u.voice = S.voice;
-          u.rate = opts.rate || 0.85;
-          u.pitch = opts.pitch || 1.1;
-          u.volume = clamp(S.volume * 1.4, 0.05, 1);
-          if (i === sentences.length - 1) u.onend = () => finish(true);
-          u.onerror = () => finish(false);
-          return u;
-        });
-        S.utterances.forEach((u) => synth.speak(u));
         duck();
+        // 문장마다 하나씩 읽고 짧게 쉬어요(긴 글 끊김 방지 + 자연스러운 쉼)
+        let i = 0;
+        const next = () => {
+          if (token !== S.speakToken || done) return;
+          if (i >= sentences.length) return finish(true);
+          const s = sentences[i++];
+          const u = new Utter(s);
+          u.lang = (voice && voice.lang) || 'ko-KR';
+          if (voice) u.voice = voice;
+          u.rate = rate; u.pitch = pitch;
+          u.volume = clamp(S.volume * 1.4, 0.05, 1);
+          let moved = false;
+          const go = () => { if (moved) return; moved = true; setTimeout(next, SENTENCE_GAP_MS); };
+          u.onend = go;
+          u.onerror = (e) => { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return finish(false); go(); };
+          // onend 가 안 오는 기기 대비(문장 길이로 어림)
+          setTimeout(go, (s.length * 0.3 / rate + 2.5) * 1000);
+          S.utterances = [u];
+          try { synth.speak(u); } catch (e) { go(); }
+        };
+        next();
+      };
+      setTimeout(() => { // cancel 직후 speak 무시되는 크롬 버그 회피
+        if (token !== S.speakToken) return finish(false);
+        if (clip) { duck(); playClip(clip).then((ok) => {
+          if (token !== S.speakToken) return finish(false);
+          if (!ok) return sayAll();                       // 녹음을 못 틀면 기기 목소리로
+          if (tail) return setTimeout(() => sayAll(JV().splitSentences(tail)), SENTENCE_GAP_MS); // 녹음 + 과목 이름
+          finish(true);
+        }); }
+        else sayAll();
       }, delay + 60);
     });
   }
@@ -847,6 +901,7 @@
   }
   function buildWeatherText(info) {
     info = info || {};
+    if (JV()) return JV().line.weather(Object.assign({ stateWord: (S.state && STATE_WORDS[S.state]) || '' }, info)).text; // 자연스러운 말투(js/voice.js)
     const parts = [];
     if (info.dateText) {
       const d = String(info.dateText).trim();
@@ -935,12 +990,14 @@
   function mute(on) {
     S.muted = !!on;
     if (S.muted && synth) { S.speakToken++; synth.cancel(); }
+    if (S.muted && S.clipAudio) { try { S.clipAudio.pause(); } catch (e) { /* 무시 */ } S.clipAudio = null; }
     applyMaster(S.muted ? 0.3 : 1.5);
   }
 
   /** 모든 소리 서서히 끄기(배경·계절·효과음) + 음성 중단 */
   function stopAll() {
     if (synth) { S.speakToken++; synth.cancel(); }
+    if (S.clipAudio) { try { S.clipAudio.pause(); } catch (e) { /* 무시 */ } S.clipAudio = null; }
     if (!S.ctx) { S.state = null; S.pending = undefined; return; }
     unduck();
     S.weatherToken++; S.seasonToken++;

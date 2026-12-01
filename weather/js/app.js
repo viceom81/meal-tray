@@ -154,7 +154,7 @@
     z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
     // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
     if (S.bellKey && b.key !== S.bellKey && (CFG.bell || {}).announce !== false && b.say && !b.dim) {
-      chime(); if (b.say) setTimeout(function () { speak(b.say); }, 500);
+      chime(); if (b.say) setTimeout(function () { speak(VL('bell', b, voiceSubject(d)) || b.say); }, 500);
     }
     S.bellKey = b.key;
     $('neon').setAttribute('aria-label', '네온 간판: ' + timeText(d) + (b.label ? ', ' + b.label : '') + ', ' + dateText(d) + '. 누르면 읽어 줘요');
@@ -219,6 +219,9 @@
   }
   function armSnd() { clearTimeout(sndTimer); sndTimer = setTimeout(function () { openSndMenu(false); }, 10000); }
   function speak(text) { if (sayOn()) try { WS.speak(text, { chime: false }); } catch (e) {} }
+  // 자연스러운 안내 문장(js/voice.js): VL('bell', b) → {text, key} — 없으면 null(예전 문장 사용)
+  function VL(kind) { var J = window.JMVoice; if (!J || !J.line[kind]) return null; try { var r = J.line[kind].apply(null, [].slice.call(arguments, 1)); return r && r.text ? r : null; } catch (e) { return null; } }
+  function voiceSubject(d) { return window.JMVoice && JMVoice.subjectAt ? JMVoice.subjectAt(d || now()) : ''; }
 
   // ===== 자료·선택 =====
   // 오늘: '지금' + 지금보다 뒤의 시각(~24시), 내일: '지금' + 9~24시
@@ -407,7 +410,7 @@
     var html = head('오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
       '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>';
     openModal(html, { name: 'dust', width: 1200, label: '미세먼지 자세히' });
-    if (sayOn()) setTimeout(function () { speak('오늘 미세먼지는 ' + d.pm10.word + ', 초미세먼지는 ' + d.pm25.word + '이에요. ' + (bad ? '마스크를 써요.' : '')); }, fromBar ? 900 : 0);
+    if (sayOn()) setTimeout(function () { speak(VL('dust', d.pm10.word, d.pm25.word) || ('오늘 미세먼지는 ' + d.pm10.word + ', 초미세먼지는 ' + d.pm25.word + '이에요. ' + (bad ? '마스크를 써요.' : ''))); }, fromBar ? 900 : 0);
     if (!fromBar) chime();
   }
 
@@ -420,7 +423,7 @@
       '<div><div class="say">' + esc(o.say) + '</div><div class="sub">지금 ' + esc(slot.word) + ' ' + slot.temp + '° · ' + esc(o.sub) + '</div>' +
       '<div class="extra">' + o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</div></div></div>';
     openModal(html, { name: 'outfit', width: 1500, label: '오늘 옷차림' });
-    setTimeout(function () { speak('오늘은 ' + o.say + '.'); }, 900);
+    setTimeout(function () { speak(VL('outfit', o.say, slot.temp) || ('오늘은 ' + o.say + '.')); }, 900);
   }
 
   // 학습지(새 창: 인쇄할 때 상황판 화면이 섞이지 않게). 상황판이 받은 자료를 넘겨요.
@@ -437,7 +440,7 @@
       '<div class="t1">' + esc(cs.title) + '</div><div class="t2">' + esc(b.label) + ' · ' + esc(cs.body) + '</div>' +
       '<button type="button" class="ok-btn" data-close>' + esc(cs.button) + '</button>';
     openModal(html, { name: 'soon', cls: 'soon', width: 900, label: b.label + ' 준비 중', autoClose: (cs.auto_close_sec || 4) * 1000 });
-    setTimeout(function () { speak(String(cs.speak || '').replace('{label}', b.label)); }, 700);
+    setTimeout(function () { speak(VL('soon', b.label) || String(cs.speak || '').replace('{label}', b.label)); }, 700);
   }
 
   function openCalendar(fromBar) {
@@ -446,7 +449,7 @@
       '<div class="cal-body"><span style="font-size:56px;color:#404040">오늘은 ' + dateText(d) + '</span><span>날짜·달력 공부 화면이 들어갈 자리 · 곧 만나요!</span></div>';
     openModal(html, { name: 'calendar', cls: 'cal-box red', label: '오늘의 달력 (준비 중)' });
     if (!fromBar) chime();
-    setTimeout(function () { speak('오늘은 ' + dateText(d) + '이에요. 오늘의 달력은 준비 중이에요.'); }, fromBar ? 900 : 0);
+    setTimeout(function () { speak(VL('calendar', dateText(d)) || ('오늘은 ' + dateText(d) + '이에요. 오늘의 달력은 준비 중이에요.')); }, fromBar ? 900 : 0);
   }
 
   function dataCreditsHtml() {
@@ -540,7 +543,7 @@
     var now = Date.now(); if (now - S.lock < 800) return; S.lock = now; // 0.8초 잠금
     el.classList.add('press'); setTimeout(function () { el.classList.remove('press'); }, 140);
     armBarTimer();
-    if (S.bar.bar.speak_label_on_tap !== false) speak(b.speak || b.label);
+    if (S.bar.bar.speak_label_on_tap !== false) speak(VL('bar', b) || b.speak || b.label);
     var a = b.action || {}, icon = base + b.icon;
     setTimeout(function () {
       if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
@@ -663,7 +666,7 @@
     });
     $('skyObj').addEventListener('click', openDetail);
     $('dustSig').addEventListener('click', function () { openDust(false); });
-    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(neonSay()); });
+    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); var nd = now(); speak(VL('neon', nd, bellNow(), SEASON_WORD[S.season], voiceSubject(nd)) || neonSay()); });
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
@@ -679,7 +682,7 @@
         S.day = b.dataset.day; S.sel = 0; renderChips(); renderSky(); applyScene();
         var slot = curSlot();
         sndWeather(soundStateOf(slot));
-        chime(); speak(S.day === 'today' ? '오늘 날씨예요.' : '내일 날씨예요.');
+        chime(); speak(VL('day', S.day) || (S.day === 'today' ? '오늘 날씨예요.' : '내일 날씨예요.'));
       });
     });
     document.querySelector('.modal-back').addEventListener('click', closeModal);
@@ -699,6 +702,7 @@
     setInterval(function () { if (!document.hidden) buildLed(); }, 30 * 60000); // 선생님 안내 30분, 학사일정은 6시간 보관
     if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
+    if (window.JMVoice) JMVoice.loadClips(V('sounds/voice/clips.json')); // 사람 목소리 녹음(있을 때만)
     setInterval(checkNewVersion, 30 * 60000); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게
     Promise.all([
       getJSON('img/mascot/mascot_rect.json', { x: 1466, y: 752, w: 104, h: 148, frames: ['mascot_idle.png'], accessories: {} }),
@@ -722,19 +726,23 @@
       el.addEventListener('click', function () {
         var k = el.dataset.k; P[k] = !P[k]; savePrefs(); applySoundPrefs();
         if (k === 'chime' && P.chime) chime();
-        if (k === 'voice' && P.voice) speak('음성 안내를 켰어요');
+        if (k === 'voice' && P.voice) speak(VL('voiceOn') || '음성 안내를 켰어요');
       });
     });
     $('sndAll').addEventListener('click', function () {
       P.master = !P.master;
       if (P.master && !P.weather && !P.season && !P.voice && !P.chime) { P.weather = P.season = P.voice = P.chime = true; }
       savePrefs(); applySoundPrefs();
-      if (P.master) { chime(); speak('소리를 켰어요'); }
+      if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
     });
     var vol = $('sndVol');
     vol.addEventListener('input', function () { P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(P.volume); armSnd(); });
     vol.addEventListener('change', function () { savePrefs(); chime(); });
     $('sndClose').addEventListener('click', function () { openSndMenu(false); });
+    // 목소리 고르기(js/voice.js): 목록·들어 보기·빠르기·높이 — 기기마다 저장
+    if (window.JMVoice && $('vcBox')) JMVoice.mount($('vcBox'), {
+      preview: function (text, item) { if (!WS) return; if (!WS.isReady()) initSound(); try { WS.speak(text, { voice: item, force: true }); } catch (e) {} armSnd(); }
+    });
     if (Q.get('snd') === 'open') setTimeout(function () { openSndMenu(true); }, 400); // 점검용
   }
 
