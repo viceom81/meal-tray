@@ -105,7 +105,8 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 </dialog>
 <input type="file" id="file" accept="image/*" hidden>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="vendor/pptxgen.bundle.js"></script>
+<script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
 <script src="ws/match.js"></script>
 <script src="ws/trace.js"></script>
 <script src="ws/cutpaste.js"></script>
