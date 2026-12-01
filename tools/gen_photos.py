@@ -63,7 +63,7 @@ def generate(name):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     body = {"contents": [{"parts": [{"text": prompt_for(name)}]}],
             "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "1:1"}}}
-    for attempt in range(4):
+    for attempt in range(2):
         try:
             j = get_json(url, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": KEY})
             for c in j.get("candidates", []):
@@ -77,6 +77,8 @@ def generate(name):
             print(f"  HTTP {e.code}: {msg}")
             if e.code in (400, 401, 403):
                 raise SystemExit("API 키나 모델 설정을 확인하세요.")
+            if e.code == 429 and ("prepay" in msg.lower() or "billing" in msg.lower() or "credit" in msg.lower()):
+                return None   # 잔액/결제 문제는 재시도해도 소용없음
         except Exception as e:
             print("  error:", e)
         time.sleep(10 * (attempt + 1))
@@ -105,12 +107,17 @@ def main():
             if n and n not in have and n not in need:
                 need.append(n)
     print("missing:", need)
-    made = []
+    made, fails = [], 0
     for n in need[:MAX]:
-        print("generating", n)
+        print("generating", n, flush=True)
         raw = generate(n)
         if raw:
-            save_png(raw, os.path.join(PHOTOS, f"{n}.png")); made.append(n)
+            save_png(raw, os.path.join(PHOTOS, f"{n}.png")); made.append(n); fails = 0
+        else:
+            fails += 1
+            if fails >= 3:   # 결제·한도 문제로 연속 실패하면 비용·시간 낭비 없이 멈춤
+                print("연속 3번 실패해서 멈춥니다. 결제/한도를 확인하세요.", flush=True)
+                break
         time.sleep(4)
     names = sorted(f[:-4] for f in os.listdir(PHOTOS) if f.endswith(".png"))
     json.dump(names, open(os.path.join(ROOT, "photos.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
