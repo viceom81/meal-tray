@@ -1,0 +1,184 @@
+// page.js — 우리 반 주간 시간표 (서울정문학교)
+import * as core from './core.js';
+import { WD, RAINBOW, ymd, toDate, addDays, mondayOf, md, esc, dayLong, weekName, lenClass, wireIconFallback, imgTag } from './util.js';
+
+const $ = s => document.querySelector(s);
+const S = { cls: null, mon: null, center: null, weeks: {}, loading: {}, pick: null, err: {} };
+const now = () => new Date();
+const todayYmd = () => ymd(now());
+
+function msg(t) { $('#msg').textContent = t || ''; }
+
+// ---------- 시정표(코어) ----------
+function bellInfo(course) {
+  const rows = (core.bellTable(course) || []).map(r => ({ from: r.startMin, to: r.endMin, fromS: r.start, toS: r.end, label: r.label, kind: r.kind, period: r.period }));
+  const cls = rows.filter(r => r.kind === 'class' && r.period);
+  const lunch = rows.find(r => r.kind === 'lunch') || null;
+  const lunchAfter = lunch ? cls.filter(r => r.from < lunch.from).length : 99;
+  const time = {}; cls.forEach(r => { time[r.period] = r; });
+  return { rows, lunch, lunchAfter, time };
+}
+
+// ---------- 한 주 자료(코어 getWeekView → 페이지 모양) ----------
+function itemOf(r) {
+  const ic = r.icon || {};
+  return { period: r.period, name: r.subject, display: r.subject, icon: ic.src || '', alt: ic.alt || '', fallback: ic.fallback || '', fb: r.subject, border: ic.border || 'blue', place: r.place || '', start: r.start, end: r.end, startMin: r.startMin, endMin: r.endMin };
+}
+function normalize(v, mon) {
+  const days = (v.days || []).map(d => {
+    const items = (d.rows || []).filter(r => r.kind === 'class' && r.subject).map(itemOf);
+    const lr = (d.rows || []).find(r => r.kind === 'lunch');
+    return { ymd: d.ymd, off: d.off || '', items, rows: d.rows || [], lunchPlace: lr ? lr.place : '' };
+  });
+  return { mon, days, source: v.source, any: days.some(d => d.items.length) };
+}
+async function loadWeek(mon, force) {
+  if (!S.cls || (!force && S.weeks[mon]) || S.loading[mon]) return;
+  S.loading[mon] = true; delete S.err[mon];
+  if (mon === S.mon) render();
+  try {
+    const v = await core.weekView(S.cls, mon);
+    if (v.source === 'error') throw new Error(v.error || '나이스 연결 오류');
+    S.weeks[mon] = normalize(v, mon);
+    if (v.source === 'stale' && mon === S.mon) msg('나이스에 연결하지 못해 전에 받아 둔 시간표를 보여 줘요.');
+  } catch (e) {
+    S.err[mon] = (e && e.message) || '오류';
+  }
+  S.loading[mon] = false;
+  if (mon === S.mon) render();
+}
+export function currentWeek() { return S.weeks[S.mon]; }
+export function pickedDay() {
+  const w = currentWeek(); if (!w) return null;
+  return w.days.find(d => d.ymd === S.pick && d.items.length) || w.days.find(d => d.ymd === todayYmd() && d.items.length) || w.days.find(d => d.items.length) || w.days[0];
+}
+export function state() { return S; }
+
+// ---------- 그리기 ----------
+function renderClass() {
+  const c = S.cls;
+  $('#classLabel').textContent = c ? clsText(c) : '우리 반 정하기';
+  $('#classChip').classList.toggle('need', !c);
+  $('#sub').textContent = '서울정문학교 · ' + (c && c.course === '전공과' ? '선생님이 입력한 전공과 시간표예요' : '나이스 시간표와 과목 그림으로 이번 주 시간표를 보여 줘요');
+}
+function renderWeeks() {
+  const thisMon = mondayOf(now());
+  const list = [-7, 0, 7, 14].map(n => addDays(S.center, n));
+  $('#weeks').innerHTML =
+    `<button type="button" class="wk nav" data-shift="-7" aria-label="앞 주 더 보기">◀</button>` +
+    list.map(m => {
+      const on = m === S.mon, label = m === thisMon ? `이번 주 · ${md(m)} ~ ${md(addDays(m, 4))}` : weekName(m);
+      return `<button type="button" class="wk${on ? ' on' : ''}" data-m="${m}" aria-pressed="${on}" title="${md(m)} ~ ${md(addDays(m, 4))}">${esc(label)}</button>`;
+    }).join('') +
+    `<button type="button" class="wk nav" data-shift="7" aria-label="뒤 주 더 보기">▶</button>`;
+}
+function renderBoard() {
+  const b = $('#board');
+  const acts = ['#btnSheet', '#btnPpt', '#btnCards', '#btnActivity'];
+  const w = S.weeks[S.mon];
+  acts.forEach(s => { $(s).disabled = !(w && w.any); });
+  if (!S.cls) {
+    b.innerHTML = `<div class="empty"><img src="img/jeongmuni.png" alt="정이와 무니"><p class="jua">먼저 우리 반을 정해 주세요</p>상황판과 같은 설정이에요. 한 번 정하면 이 브라우저가 기억해요.<br><button type="button" class="act act-ppt" data-setup>우리 반 정하기</button></div>`;
+    return;
+  }
+  if (S.err[S.mon]) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 받아 오지 못했어요</p>잠시 뒤 다시 눌러 주세요. (${esc(S.err[S.mon])})<br><button type="button" class="act" data-retry>다시 받기</button></div>`; return; }
+  if (!w) { b.innerHTML = `<div class="empty"><p class="jua">시간표를 불러오는 중이에요…</p></div>`; return; }
+  if (!w.any) {
+    if (S.cls.course === '전공과') {
+      b.innerHTML = `<div class="empty"><img src="img/jeongmuni.png" alt="정이와 무니"><p class="jua">전공과 시간표는 나이스에 없어요</p>‘우리 반’ 설정에서 요일별 시간표를 한 번 입력해 주세요. 입력하면 여기와 상황판에 같이 나와요.<br><button type="button" class="act act-ppt" data-setup="manual">시간표 입력하러 가기</button></div>`;
+    } else {
+      b.innerHTML = `<div class="empty"><p class="jua">${esc(weekName(S.mon))} 시간표가 아직 나이스에 없어요</p>방학이거나 아직 올라오지 않았을 수 있어요. 다른 주를 눌러 보세요.</div>`;
+    }
+    return;
+  }
+  const bi = bellInfo(S.cls.course);
+  const t = todayYmd();
+  const maxP = Math.max(...w.days.flatMap(d => d.items.map(x => x.period)), 1);
+  const nRows = maxP;
+  let curPeriod = null, inLunch = false;
+  const td = w.days.find(d => d.ymd === t);
+  if (td && td.rows.length) { const cur = core.currentPeriod(td.rows, now()); if (cur) { if (cur.kind === 'lunch') inLunch = true; else curPeriod = cur.period; } }
+  const lunchPlace = (td && td.lunchPlace) || (w.days.find(d => d.lunchPlace) || {}).lunchPlace || '급식실';
+  let h = `<div class="row head"><div></div>` + w.days.map(d => {
+    const isT = d.ymd === t, isP = d.ymd === (pickedDay() || {}).ymd;
+    return `<button type="button" class="dh${isT ? ' today' : ''}${isP ? ' pick' : ''}" data-pick="${d.ymd}" aria-pressed="${isP}" title="이 날을 학습지·활동 날짜로">${isT ? '오늘 ' : ''}${WD[toDate(d.ymd).getDay()]}<small>${md(d.ymd)}</small>${isP ? '<span class="pk">학습지·활동 날짜</span>' : ''}</button>`;
+  }).join('') + `</div>`;
+  for (let p = 1; p <= nRows; p++) {
+    if (p === bi.lunchAfter + 1 && bi.lunch) h += lunchBand(bi, inLunch, lunchPlace);
+    const tm = bi.time[p];
+    h += `<div class="row"><div class="pn"><span class="n"><b style="color:${RAINBOW[(p - 1) % RAINBOW.length]}">${p}</b>교시</span><span class="t">${tm ? esc(tm.fromS + '~' + tm.toS) : ''}</span></div>`;
+    h += w.days.map(d => {
+      const isT = d.ymd === t;
+      if (!d.items.length) return `<div class="cell off">${p === 1 ? esc(d.off || '수업 없는 날') : ''}</div>`;
+      const it = d.items.find(x => x.period === p);
+      if (!it) return `<div class="cell none">${p > Math.max(...d.items.map(x => x.period)) ? '하교' : ''}</div>`;
+      const cls = ['cell', it.border === 'green' ? 'green' : it.border === 'red' ? 'red' : '', isT ? 'today' : '', isT && curPeriod === p ? 'now' : ''].filter(Boolean).join(' ');
+      return `<div class="${cls}">${imgTag(it)}<span class="nm"><b class="${lenClass(it.display)}">${esc(it.display)}</b>${it.place ? `<span class="place">${esc(it.place)}</span>` : ''}</span></div>`;
+    }).join('') + `</div>`;
+  }
+  if (bi.lunch && bi.lunchAfter >= nRows) h += lunchBand(bi, inLunch, lunchPlace);
+  b.innerHTML = h;
+}
+function lunchBand(bi, on, place) {
+  const l = bi.lunch;
+  return `<div class="lunch${on ? ' now' : ''}">${imgTag(lunchItem())}점심 <span>${esc(l.fromS)} ~ ${esc(l.toS)} · ${esc(place || '급식실')}</span></div>`;
+}
+export function clsText(c) { return c ? (c.course === '전공과' ? '전공과 ' : c.course + ' ') + `${c.grade}학년 ${c.classNo}반` + (c.nickname ? ` · ${c.nickname}` : '') : ''; }
+function render() { renderClass(); renderWeeks(); renderBoard(); }
+
+// ---------- 이벤트 ----------
+function setClass(c) {
+  const key = c ? [c.course, c.grade, c.classNo].join('|') : '';
+  const old = S.cls ? [S.cls.course, S.cls.grade, S.cls.classNo].join('|') : '';
+  S.cls = c;
+  if (key !== old) { S.weeks = {}; S.loading = {}; S.err = {}; }
+  else { S.weeks = {}; } // 장소·전공과 입력이 바뀌었을 수 있어 다시 만들기
+  render(); loadWeek(S.mon, true);
+}
+function openSetup(mode) { core.openClassSetup(c => setClass(c || core.getClass()), mode); }
+function lunchItem() { const ic = core.lunchIcon(); return { icon: ic.src, alt: ic.alt, fallback: ic.fallback, fb: '점심', display: '점심', border: 'red' }; }
+
+function wire() {
+  wireIconFallback(document.body, core.iconOnError);
+  $('#classChip').addEventListener('click', () => openSetup());
+  $('#weeks').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.shift) { S.center = addDays(S.center, +b.dataset.shift); renderWeeks(); return; }
+    S.mon = b.dataset.m; S.pick = null; render(); loadWeek(S.mon);
+  });
+  $('#board').addEventListener('click', e => {
+    const su = e.target.closest('[data-setup]'); if (su) return openSetup(su.dataset.setup || undefined);
+    if (e.target.closest('[data-retry]')) { delete S.err[S.mon]; return loadWeek(S.mon); }
+    const p = e.target.closest('[data-pick]'); if (p) { S.pick = p.dataset.pick; renderBoard(); msg(`${dayLong(S.pick)}을 학습지·활동 날짜로 정했어요.`); }
+  });
+  $('#btnSheet').addEventListener('click', async () => { const m = await import('./sheets.js'); m.printWorksheet(pickedDay(), $('#sheetLevel').value, ctx()); });
+  $('#btnCards').addEventListener('click', async () => { const m = await import('./sheets.js'); m.printCards(currentWeek(), ctx()); });
+  $('#btnPpt').addEventListener('click', async () => {
+    const btn = $('#btnPpt'); btn.disabled = true; msg('PPT 만드는 중… (그림이 많으면 몇 초 걸려요)');
+    try { const m = await import('./ppt.js'); const name = await m.downloadWeekPPT(currentWeek(), ctx()); msg(`‘${name}’ 내려받기를 시작했어요. 다운로드 폴더를 확인하세요.`); }
+    catch (e) { msg('PPT를 만들지 못했어요: ' + ((e && e.message) || '알 수 없는 오류')); }
+    btn.disabled = false;
+  });
+  $('#btnActivity').addEventListener('click', async () => { const m = await import('./activity.js'); m.openActivity(pickedDay(), ctx()); });
+  // 1분마다 '지금' 표시 새로 고침, 날짜가 바뀌면 이번 주로
+  let lastDay = todayYmd();
+  setInterval(() => { if (todayYmd() !== lastDay) { lastDay = todayYmd(); S.center = S.mon = defaultMon(); loadWeek(S.mon); render(); } else if (!document.querySelector('#activity:not([hidden])')) renderBoard(); }, 60000);
+}
+export function ctx() { const w = currentWeek(); return { cls: S.cls, clsLabel: clsText(S.cls), fileLabel: S.cls ? (S.cls.nickname || ((S.cls.course === '전공과' ? '전공과' : S.cls.course) + S.cls.grade + '-' + S.cls.classNo)) : '우리반', bell: bellInfo(S.cls && S.cls.course), lunch: lunchItem(), today: todayYmd(), week: w }; }
+function defaultMon() {
+  const d = now(), m = mondayOf(d);
+  return (d.getDay() === 0 || d.getDay() === 6) ? addDays(m, 7) : m;
+}
+
+(async function start() {
+  S.mon = S.center = defaultMon();
+  wire();
+  let tm = 0;
+  try { core.onClassChange(() => { clearTimeout(tm); tm = setTimeout(() => setClass(core.getClass()), 80); }); } catch (e) {}
+  core.loadUI();
+  S.cls = core.getClass();
+  render();
+  if (S.cls) { await loadWeek(S.mon); loadWeek(addDays(S.mon, 7)); }
+  const q = new URLSearchParams(location.search);
+  if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();
+})();

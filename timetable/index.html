@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 시간표 · 서울정문학교</title>
+<meta name="description" content="서울정문학교 우리 반 주간 시간표 — 나이스 시간표와 과목 그림, 학습지·PPT·과목 카드">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/timetable.css?v=20261202-1">
+<script>window.TT_V = '20261202-1';</script>
+</head>
+<body>
+<div id="app">
+<header class="top">
+  <a class="home" id="homeBtn" href="../weather/" title="정문학교 상황판 첫 화면으로 돌아가요" aria-label="정문학교 상황판으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="#00B0F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .5.4.8.8.8H10v-5.2h4V20h3.2c.4 0 .8-.3.8-.8V10" fill="#E5F7FE" stroke="#00B0F0" stroke-width="2.2" stroke-linejoin="round"/></svg>정문학교 상황판</a>
+  <div class="ttl">
+    <h1>우리 반 <b>시간표</b></h1>
+    <p class="sub" id="sub">서울정문학교 · 나이스 시간표와 과목 그림으로 이번 주 시간표를 보여 줘요</p>
+  </div>
+  <button type="button" class="chip" id="classChip" aria-haspopup="dialog" title="우리 반 바꾸기"><span id="classLabel">우리 반 정하기</span><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</header>
+
+<div class="toolbar">
+  <nav class="weeks" id="weeks" aria-label="주 선택"></nav>
+  <div class="grow"></div>
+  <div class="acts">
+    <button type="button" class="act act-activity" id="btnActivity" title="전자칠판으로 하는 아침 활동">오늘의 시간표 활동</button>
+    <span class="sheetgrp">
+      <button type="button" class="act act-sheet" id="btnSheet">오늘 시간표 학습지</button>
+      <select id="sheetLevel" class="lvl" aria-label="학습지 난이도"><option value="easy">쉬움</option><option value="normal">보통</option></select>
+    </span>
+    <button type="button" class="act act-ppt" id="btnPpt">이번 주 PPT 내려받기</button>
+    <button type="button" class="act" id="btnCards">과목 카드 인쇄</button>
+  </div>
+</div>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+<main class="board" id="board" aria-label="주간 시간표">
+  <div class="empty"><p class="jua">시간표를 불러오는 중이에요…</p></div>
+</main>
+
+<footer class="foot">
+  <ul>
+    <li>시간표는 페이지를 열 때 나이스(교육정보 개방포털)에서 바로 받아 와요. 과목 앞의 [기]는 떼서 보여 줘요.</li>
+    <li>요일 이름을 누르면 그날이 학습지·활동의 날짜가 돼요. 파란 테두리는 과목, 빨간 테두리는 장소(체육관·급식실 등), 연두 테두리는 창의적 체험활동이에요.</li>
+    <li>우리 반·장소·전공과 시간표는 ‘우리 반’ 단추(상황판과 같은 설정)에서 바꿔요. 설정은 이 브라우저에 저장돼요.</li>
+  </ul>
+</footer>
+</div>
+
+<!-- 인쇄할 때만 보이는 곳(학습지·과목 카드) -->
+<div id="printArea" aria-hidden="true"></div>
+
+<!-- 오늘의 시간표 활동(전자칠판) -->
+<div id="activity" class="activity" hidden role="dialog" aria-modal="true" aria-label="오늘의 시간표 활동"></div>
+
+<script>
+// ---------- 정문학교 상황판으로 돌아가기 (급식판과 같은 방식) ----------
+(function(){
+  var a = document.getElementById('homeBtn'); if (!a) return;
+  var ref = ''; try{ ref = document.referrer || ''; }catch(e){}
+  var boardRef = ref.indexOf(location.origin) === 0 && ref.indexOf('/weather/') !== -1;
+  var fromBoard = boardRef || (!ref && new URLSearchParams(location.search).get('from') === 'board');
+  a.addEventListener('click', function(e){
+    if (!fromBoard || history.length < 2) return;
+    e.preventDefault();
+    var left = false; addEventListener('pagehide', function(){ left = true; }, {once:true});
+    history.back();
+    setTimeout(function(){ if (!left) location.href = a.href; }, 700);
+  });
+})();
+</script>
+<script src="../weather/js/config.js?v=20261202-1"></script>
+<script src="../vendor/pptxgen.bundle.js"></script>
+<script type="module" src="js/page.js?v=20261202-1"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+/* 우리 반 시간표 — 급식판과 같은 집 모양 버튼·주 탭·카드, 시안(시간표 페이지 · 주간)의 파랑 #00B0F0 */
+@font-face{font-family:Jua;src:url(../../weather/fonts/Jua-Regular.woff2) format("woff2");font-display:swap}
+:root{--bg:#EEF0F2;--card:#fff;--ink:#404040;--soft:#5D666E;--line:#D5D9DD;--blue:#00B0F0;--blue2:#DDF4FD;--blue3:#F7FCFE;--red:#FF0000;--green:#6AA84F;--orange:#F08A12}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.jua,button,.chip,.act,.wk{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+button{cursor:pointer}
+a:focus-visible,button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:5px solid #FFB000;outline-offset:3px}
+
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:22px max(3vw,14px) 10px}
+.home{display:inline-flex;align-items:center;gap:8px;padding:10px 18px 10px 12px;min-height:48px;border:3px solid var(--line);border-radius:18px;background:#fff;color:#007FAF;font:22px Jua,sans-serif;text-decoration:none}
+.home svg{width:28px;height:28px;flex:none}
+.home:hover{border-color:var(--blue);background:#E5F7FE}
+.ttl{flex:1 1 340px}
+h1{margin:0;font-size:clamp(32px,3.4vw,48px);line-height:1.1}
+h1 b{font-weight:400;color:#00A0DC}
+.sub{margin:2px 0 0;font-size:16px;color:var(--soft)}
+.chip{display:inline-flex;align-items:center;gap:10px;font-size:clamp(22px,2vw,30px);color:var(--ink);background:#fff;border:4px solid var(--blue);border-radius:999px;padding:10px 24px;min-height:56px}
+.chip.need{border-color:var(--orange);background:#FFF1D6;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #F08A1233}}
+
+.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:6px max(3vw,14px) 4px}
+.weeks{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wk{font-size:20px;color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:16px;padding:9px 16px;min-height:50px}
+.wk.on{color:#fff;background:var(--blue);border-color:var(--blue)}
+.wk.nav{padding:9px 13px;font-size:22px}
+.grow{flex-grow:1}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.act{font-size:20px;color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:16px;padding:9px 16px;min-height:50px}
+.act:hover{border-color:var(--blue)}
+.act-sheet{background:#FFF1D6;border-color:var(--orange);border-radius:16px 0 0 16px}
+.act-ppt{color:#fff;background:var(--blue);border-color:var(--blue)}
+.act-activity{background:#E8F6E4;border-color:var(--green)}
+.act:disabled{opacity:.45;cursor:default}
+.sheetgrp{display:inline-flex}
+.lvl{font:20px Jua,sans-serif;border:3px solid var(--orange);border-left:0;border-radius:0 16px 16px 0;background:#fff;color:var(--ink);padding:0 8px;min-height:50px}
+.msg{margin:2px max(3vw,14px);min-height:24px;font-size:15px;color:var(--soft)}
+
+.board{margin:6px max(3vw,14px) 18px;background:#fff;border:2px solid var(--line);border-radius:24px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;overflow-x:auto}
+.row{display:grid;grid-template-columns:120px repeat(5,minmax(150px,1fr));gap:10px;min-height:92px}
+.row.head{min-height:0}
+.dh{text-align:center;font:28px/1.2 Jua,sans-serif;padding:8px 0;border-radius:16px;background:#F3F5F6;border:3px solid transparent;color:var(--ink);cursor:pointer}
+.dh small{font:16px "Gowun Dodum",sans-serif;margin-left:8px;color:var(--soft)}
+.dh.today{background:var(--blue);color:#fff}.dh.today small{color:#fff}
+.dh.pick{border-color:var(--orange)}
+.dh .pk{display:block;font:13px "Gowun Dodum",sans-serif;color:#B35C00;margin-top:-2px}
+.dh.today .pk{color:#FFF1D6}
+.pn{display:flex;flex-direction:column;justify-content:center}
+.pn .n{font:30px/1 Jua,sans-serif}.pn .n b{font-weight:400;font-size:40px}
+.pn .t{font-size:15px;color:var(--soft)}
+.cell{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:20px;border:4px solid var(--blue);background:var(--blue3);position:relative}
+.cell.green{border-color:#7AC943;background:#F6FBF1}
+.cell.red{border-color:var(--red);background:#FFF6F6}
+.cell img{width:58px;height:58px;flex:none;object-fit:contain}
+.cell .nm{display:flex;flex-direction:column;line-height:1.05}
+.cell .nm b{font:32px/1.05 Jua,sans-serif;font-weight:400;word-break:keep-all}
+.cell .nm b.long{font-size:24px}
+.cell .nm b.xlong{font-size:20px}
+.place{font:16px Jua,sans-serif;color:#D40000;border:2px solid var(--red);border-radius:999px;padding:0 8px;margin-top:4px;align-self:flex-start;background:#fff}
+.cell.today{background:var(--blue2);box-shadow:0 0 0 4px #BDEBFC}
+.cell.green.today{background:#E9F6DD;box-shadow:0 0 0 4px #D5EFC0}
+.cell.now{box-shadow:0 0 0 5px #FFD54A,0 0 26px 6px #FFB00099;animation:glow 1.8s ease-in-out infinite}
+.cell.now::after{content:"지금";position:absolute;top:-12px;right:10px;font:15px Jua,sans-serif;background:#FFB000;color:#fff;border-radius:999px;padding:0 10px}
+@keyframes glow{50%{box-shadow:0 0 0 5px #FFD54A,0 0 36px 12px #FFB000bb}}
+.cell.none{border:3px dashed #C9CFD3;background:#fff;justify-content:center;color:#8A9399;font:22px Jua,sans-serif}
+.cell.off{border:3px dashed #F2C94C;background:#FFFBEA;justify-content:center;color:#8A6D00;font:22px Jua,sans-serif;text-align:center}
+.lunch{display:flex;align-items:center;gap:14px;min-height:52px;border-radius:16px;background:#FFF2F2;border:3px dashed var(--red);padding:0 18px;font:26px Jua,sans-serif}
+.lunch img{width:40px;height:40px}
+.lunch span{font:17px "Gowun Dodum",sans-serif;color:var(--soft)}
+.lunch.now{box-shadow:0 0 0 5px #FFD54A}
+.empty{padding:40px 10px;color:var(--soft);text-align:center}
+.empty .jua{font-size:28px;color:var(--ink);margin:0 0 6px}
+.empty img{width:150px;height:auto}
+.empty button{margin-top:12px}
+.foot{padding:4px max(3vw,14px) 40px;color:var(--soft);font-size:15px;max-width:1000px}
+.foot li{margin:3px 0}
+@media(prefers-reduced-motion:reduce){.cell.now,.chip.need{animation:none}}
+@media(max-width:900px){.row{grid-template-columns:84px repeat(5,minmax(120px,1fr))}.cell img{width:40px;height:40px}.cell .nm b{font-size:24px}}
+
+/* ---------- 인쇄(학습지·과목 카드) ---------- */
+#printArea{display:none}
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff}
+  #app,#activity{display:none!important}
+  #printArea{display:block}
+  .sheet{break-after:page}
+  .sheet:last-child{break-after:auto}
+}
+.sheet{width:210mm;height:297mm;overflow:hidden;background:#fff;color:#404040;font-family:Jua,sans-serif;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen{
+  body.preview-print #app{display:none}
+  body.preview-print #printArea{display:block;background:#888;padding:10px 0}
+  body.preview-print .sheet{margin:0 auto 10px}
+}
+
+/* 학습지 공통 */
+.ws{padding:10mm 11mm 9mm;display:flex;flex-direction:column;gap:3.4mm;height:100%}
+.ws-head{display:flex;align-items:center;gap:4mm}
+.ws-head img{width:22mm;height:auto}
+.ws-head .t{flex-grow:1}
+.ws-head .t div:first-child{font-size:40px;line-height:1.1}
+.ws-head .t div:last-child{font-size:18px;color:#5A5A5A;font-family:"Gowun Dodum",sans-serif}
+.ws-name{font-size:22px;border-bottom:2px solid #404040;padding:0 22mm 1mm 0}
+.ws-guide{font-size:21px;background:#E5F7FE;border-radius:14px;padding:2mm 4mm}
+.ws-rows{display:flex;flex-direction:column;gap:2mm}
+.ws-row{display:flex;align-items:center;gap:3.6mm}
+.badge{width:26mm;height:17mm;border-radius:5mm;color:#fff;font-size:27px;display:flex;align-items:center;justify-content:center;flex:none}
+.badge.lunchb{background:#FFF2F2;color:#D40000;height:14mm}
+.slot{width:104mm;height:21mm;display:flex;align-items:center;gap:3mm;padding:0 4mm;border:3px dashed var(--blue);border-radius:4mm;background:#F7FCFE}
+.slot img{width:16mm;height:16mm;opacity:.18}
+.slot span{font-size:36px;color:#D9DEE1}
+.slot.lunchs{border:4px solid var(--red);background:#fff;height:16mm}
+.slot.lunchs img{opacity:1;width:12mm;height:12mm}
+.slot.lunchs span{color:#404040;font-size:30px}
+.cutzone{margin-top:auto;border-top:3px dashed #9AA3A9;padding-top:3mm;display:flex;flex-direction:column;gap:2.5mm}
+.cutzone .lab{display:flex;align-items:center;gap:2mm;font-size:19px;color:#5A5A5A}
+.cuts{display:grid;grid-template-columns:repeat(3,1fr)}
+.cut{border:2px dashed #9AA3A9;padding:2mm;display:flex}
+.cut .cd{flex-grow:1;display:flex;align-items:center;gap:2.5mm;padding:1.5mm 3mm;border-radius:4mm;border:4px solid var(--blue);height:20mm}
+.cut .cd img{width:15mm;height:15mm}
+.cut .cd span{font-size:28px;line-height:1.05;word-break:keep-all}
+.cut .cd span.long{font-size:21px}
+.cut .cd.green{border-color:#7AC943}
+/* 보통 */
+.ws.normal .slot{width:25mm;height:17mm;justify-content:center;padding:0}
+.ws.normal .slot.lunchs{height:15mm}
+.trace{width:62mm;font-size:46px;line-height:1;color:transparent;-webkit-text-stroke:1.5px #8E979D;letter-spacing:3px;white-space:nowrap}
+.trace.long{font-size:34px}
+.trace.solid{color:#404040;-webkit-text-stroke:0;font-size:38px}
+.wline{flex-grow:1;align-self:flex-end;border-bottom:2px dotted #9AA3A9;height:2px;margin-bottom:3mm}
+.clockbox{display:flex;gap:4mm;align-items:center;border:3px solid var(--blue);border-radius:5mm;padding:2.5mm 4mm}
+.clockbox svg{width:36mm;height:36mm;flex:none}
+.clockbox .q{font-size:29px}
+.clockbox .q small{font-size:19px;color:#5A5A5A}
+.clockbox .ch{display:flex;gap:3mm;margin-top:2mm}
+.clockbox .ch span{font-size:29px;border:3px solid var(--blue);border-radius:4mm;padding:1.5mm 4mm}
+.cuts.six{grid-template-columns:repeat(6,1fr)}
+.cuts.six .cut{justify-content:center;padding:1.5mm}
+.cuts.six .cd{flex-grow:0;padding:1.2mm;height:auto}
+.cuts.six .cd img{width:17mm;height:17mm}
+
+/* 과목 카드 */
+.cards{padding:12mm 11mm;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:41mm;gap:5mm 6mm;align-content:start}
+.scard{display:flex;align-items:center;gap:4mm;padding:2mm 5mm;border:2.4mm solid var(--blue);border-radius:6mm;background:#fff}
+.scard.red{border-color:var(--red)}
+.scard.green{border-color:#92D050}
+.scard img,.scard svg{width:30mm;height:30mm;flex:none;object-fit:contain}
+.scard span{flex-grow:1;text-align:center;font-size:58px;line-height:1.02;color:#404040;word-break:keep-all}
+.scard span.long{font-size:42px}
+.scard span.xlong{font-size:32px}
+.cards-foot{position:absolute;left:11mm;bottom:5mm;font:12px "Gowun Dodum",sans-serif;color:#9AA3A9}
+
+/* ---------- 오늘의 시간표 활동 ---------- */
+.activity{position:fixed;inset:0;z-index:50;background:#E8F6E4;color:#404040;font-family:Jua,sans-serif;overflow:hidden}
+.act-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;padding:36px 48px;display:flex;flex-direction:column;gap:24px}
+.act-top{display:flex;align-items:center;gap:20px}
+.act-tag{font-size:30px;color:#fff;background:var(--green);border-radius:16px;padding:10px 24px}
+.act-title{flex-grow:1;font-size:52px}
+.steps{display:flex;gap:12px}
+.steps button{font-size:30px;padding:12px 26px;border-radius:999px;border:4px solid var(--green);color:#404040;background:#fff}
+.steps button[aria-current=true]{color:#fff;background:var(--green)}
+.act-close{font-size:30px;padding:12px 24px;border-radius:999px;border:4px solid #C9CFD3;background:#fff;color:#404040}
+.panel{flex-grow:1;background:#fff;border-radius:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;position:relative}
+.q1{font-size:84px}
+.dbtns{display:flex;gap:32px}
+.dbtns button{width:220px;height:220px;border-radius:48px;font-size:110px;background:#fff;border:8px solid}
+.dbtns button.ok{color:#fff!important;box-shadow:0 0 0 12px #C9F0C9}
+.dbtns button.no{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
+.amsg{font-size:52px;min-height:64px}
+.mascot{position:absolute;right:56px;bottom:28px;width:230px;height:auto;pointer-events:none}
+.mascot.hop{animation:hop .6s ease 2}
+@keyframes hop{50%{transform:translateY(-36px)}}
+.slots{background:#fff;border-radius:40px;padding:28px 32px;display:flex;gap:18px;align-items:stretch}
+.sl{flex:1 1 0;display:flex;flex-direction:column;gap:12px}
+.sl.lunchsl{flex:0 0 150px}
+.sl .no{font-size:34px;text-align:center}
+.sl .bx{height:230px;border-radius:28px;border:5px dashed #9ED9F2;background:#F7FCFE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:background .2s}
+.sl .bx.full{border:6px solid var(--blue);background:#F2FBFE}
+.sl .bx.full.green{border-color:#7AC943}
+.sl .bx.over{background:#FFF6C9;border-color:#F2C94C}
+.sl .bx.next{border-color:var(--blue);box-shadow:0 0 0 6px #BDEBFC}
+.sl.lunchsl .bx{border:5px solid var(--red);background:#FFF2F2}
+.sl .bx img{width:96px;height:96px}
+.sl .bx span{font-size:40px;text-align:center;line-height:1.05;word-break:keep-all}
+.sl .bx span.long{font-size:30px}
+.s2bar{display:flex;align-items:center;gap:20px}
+.s2bar .h{font-size:40px;flex-grow:1}
+.s2bar .h small{font:24px "Gowun Dodum",sans-serif;color:#5A5A5A}
+.btn-soft{font-size:34px;color:#404040;background:#fff;border:4px solid #C9CFD3;border-radius:24px;padding:14px 32px}
+.tray{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;touch-action:none}
+.tcard{width:250px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#404040;border-radius:32px;background:#fff;border:6px solid var(--blue);box-shadow:0 8px 0 rgba(0,0,0,.08);touch-action:none;user-select:none;-webkit-user-select:none}
+.tcard.green{border-color:#7AC943}
+.tcard img{width:110px;height:110px;pointer-events:none}
+.tcard span{font-size:44px;line-height:1.05;text-align:center;pointer-events:none;word-break:keep-all}
+.tcard span.long{font-size:32px}
+.tcard.used{visibility:hidden}
+.tcard.no{animation:shake .5s}
+.tcard.hint{box-shadow:0 0 0 10px #FFE58A}
+.tcard.drag{position:fixed;z-index:60;pointer-events:none;transform:scale(1.06);box-shadow:0 18px 30px #0003}
+.readrow{display:flex;gap:18px}
+.rd{width:200px;padding:18px 0;border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:8px;border:5px solid var(--blue);background:#fff;transition:transform .2s}
+.rd.green{border-color:#7AC943}.rd.red{border-color:var(--red)}
+.rd .no{font-size:28px;color:#5A5A5A}
+.rd img{width:92px;height:92px}
+.rd span{font-size:40px;line-height:1.05;text-align:center;word-break:keep-all}
+.rd span.long{font-size:30px}
+.rd.on{border-width:8px;background:#FFF6C9;box-shadow:0 0 0 10px #FFE58A;transform:scale(1.06)}
+.rbtns{display:flex;gap:28px;align-items:center}
+.btn-say{display:flex;align-items:center;gap:16px;font-size:44px;color:#fff;background:var(--blue);border:0;border-radius:32px;padding:24px 44px;box-shadow:0 8px 0 #0089BC}
+.btn-me{display:flex;align-items:center;gap:16px;font-size:40px;color:#404040;background:#FFF1C2;border:4px solid #F2C94C;border-radius:32px;padding:22px 40px}
+.praise{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;background:#ffffffd9;border-radius:48px;font-size:96px;color:#1F7A4A;z-index:5}
+.praise img{width:300px}
+.praise .stars{font-size:80px;color:#FFB000;letter-spacing:20px}
