@@ -15,7 +15,8 @@ import * as TT from '../weather/js/timetable-core.js';   // /timetable/ 에서
 | `getClass()` | `{course:'초등'|'중학'|'고등'|'전공과', grade, classNo, nickname}` 또는 `null`. 상황판 '과정'(`jm-weather.notices.course`)과 학교급이 다르면 `null`(다시 고르기) |
 | `saveClass(c)` | 저장 + 상황판 '과정'(네온 교시·정문 소식 필터)도 같이 바꿈. `jm-tt-class` 이벤트 |
 | `getSavedClass()` · `clearClass()` · `onClassChange(cb)` | |
-| `formatClassLabel(course, grade, classNo)` / `formatClassLabel(cls)` | 복도 이름표 꼴: **초6-1 · 중1-2 · 고3-1 · 전공1-2** (전공과 표기는 여기 한 곳만 고치면 됨) |
+| `formatClassLabel(course, grade, classNo)` / `formatClassLabel(cls)` | 복도 이름표 꼴: **초6-1 · 중1-2 · 고3-1 · 전공1-2**. 이름표 모양 CSS: `css/nameplate.css` (`.np`, `.np-tag`, `.np-pick`) |
+| `JEONGONG_MAP` | 전공과: 나이스 GRADE 7 · 1~4반 → 전공1-1, 1-2, 2-1, 2-2 (이름표 팀 가정, 확인 필요) |
 | `classLabel(cls, {full})` | `초6-1` (full: `초6-1 햇살반`) · `classSpoken(cls)` 음성용 `초등 6학년 1반` |
 | `classKey(cls)` / `parseClassKey('초등-6-1')` | 저장 열쇠 `과정-학년-반` |
 | `getClassList({force, cacheOnly})` | 나이스 classInfo(B10/7010457, 올해 학년도) → `{초등:{1:[1,2],…}, 중학, 고등, 전공과}` 7일 보관, 실패 시 2026 기본값 |
@@ -80,7 +81,8 @@ TT.subjectChoices();   // [{name, slug, icon}] 그림 표의 모든 과목(별�
 층: **고친 칸 place > 날짜·교시 > 요일·교시 > 우리 반 과목 기본 > 학교 기본표 > 없음** (기본은 아무 장소도 없음)
 - `placeFor(cls, date, period, subject)` → `{place, from}` · `basePlace(...)` 학교 기본표만
 - `setSubjectPlace(cls, subject, place)` · `setSlotPlace(cls, weekday1to5, period, place)` · `setDatePlace(cls, date, period, place)` (`''` 지움, `'-'` 이 칸 없음) · `getClassPlaces(cls)`
-- `PLACES`(그림 팀 places.json 11곳) · `placeList()` · `placeIcon(name)` → 사진(`img/places/photos/photos.json` 에 적힌 것) > 그림(`img/places/<slug>.png`)
+- `PLACES`(22곳, slug = 사진·그림 파일 이름) · `placeList()` · `placeLabel(name)`(별칭 → 대표 이름: **체육관 → 운동놀이실**, 운동장 → 운동장(중정)) · `placeIcon(name)` → `{src(사진 400×400, 없으면 그림), photo, photoWide(800×600), icon, label}`
+- 장소 카드 모양: 빨간 테두리(#FF0000) + 사진(없으면 그림) + 아래 이름. 사진 17곳(`img/places/photos/`, 개인정보 흐림 처리 · 선생님 확인 권장), 그림 24곳(`img/places/`)
 - **학교 기본표**: `weather/data/places_base.json` — 엑셀/CSV 에서 `python3 weather/tools/places_to_json.py 장소표.xlsx` (열: 과정, 학년, 반, 요일, 교시, 과목, 장소 · 빈 칸 = 모두 · 예시 `data/places_base.sample.csv`). 더 자세한 줄이 이겨요.
 
 ## 6. 시험
