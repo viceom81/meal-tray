@@ -458,8 +458,9 @@ body.calm .tt-row.now { animation: none; }
 .tt-nudge::before { content: ''; position: absolute; left: 50%; top: -14px; margin-left: -12px; border: 12px solid transparent; border-top: 0; border-bottom-color: #00B0F0; }
 .tt-nudge button { font: 22px 'Jua', sans-serif; padding: 8px 16px; border-radius: 14px; border: 0; background: #00B0F0; color: #FFF; cursor: pointer; }
 .tt-nudge button.later { background: #F2F6F8; color: #5A6A7A; }
-.jm-plate { display: inline-block; background: #FFF; color: #2A3A2A; border: 4px solid #2E8B57; border-radius: 6px 22px 6px 6px; box-shadow: 5px 5px 0 #2E8B57; padding: 0 14px; line-height: 1.2; }
-.tt-plate { font-size: 42px; margin-right: 4px; }
+
+.tt-plate { font-size: 40px; margin-right: 6px; vertical-align: middle; }
+.tt-set-name .np-tag { font-size: 20px; }
 .tt-nick { font-size: 30px; color: #5A5A5A; }
 .tt-place { display: inline-flex; align-items: center; gap: 6px; }
 .tt-place img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }

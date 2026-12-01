@@ -20,6 +20,7 @@ const COURSE_SVG = {
 let cssDone = false;
 function css() {
   if (cssDone) return; cssDone = true;
+  if (!document.querySelector('link[href*="nameplate.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('css/nameplate.css', TT.BASE).href; document.head.appendChild(l); } // 반 이름표 모양
   const s = document.createElement('style'); s.id = 'ttu-css';
   s.textContent = `
 .ttu-wrap{position:absolute;inset:0;z-index:60;font-family:'Jua',sans-serif;color:#404040}
@@ -49,7 +50,7 @@ function css() {
 .ttu-helper{margin-top:auto;display:flex;align-items:flex-end;gap:16px}.ttu-helper img{width:150px;height:150px;object-fit:contain}
 .ttu-helper div{font-size:30px;background:#FFF8D9;border:4px solid #F2C94C;border-radius:28px 28px 28px 6px;padding:16px 24px;margin-bottom:50px}
 .ttu-side{width:520px;flex:none}
-.ttu-side .lab{font-size:30px;color:#5A5A5A}.ttu-side .ttl{font-size:72px;line-height:1;color:#007FAF}
+.ttu-side .lab{font-size:30px;color:#5A5A5A}.ttu-side{gap:14px!important}.ttu-side .ttl{font-size:72px;line-height:1;color:#007FAF}
 .ttu-side .line{font-family:'Gowun Dodum','Jua',sans-serif;font-size:22px;line-height:1.4}
 .ttu-side label{font-size:28px;margin-top:6px}.ttu-side label small{font-family:'Gowun Dodum','Jua',sans-serif;font-size:20px;color:#5A5A5A}
 .ttu-side input{font-family:'Jua',sans-serif;font-size:32px;color:#404040;border:4px solid #00B0F0;border-radius:20px;padding:14px 20px}
@@ -70,8 +71,8 @@ function css() {
 .ttu-chips{display:flex;flex-wrap:wrap;gap:8px;flex:1}
 .ttu-chip{font-size:22px;padding:6px 16px;border-radius:999px;border:3px solid #DDE4E8;background:#fff;color:#404040}
 .ttu-chip{display:inline-flex;align-items:center;gap:6px}.ttu-chip .pi{width:34px;height:34px;border-radius:8px;object-fit:cover}
-.jm-plate{display:inline-block;background:#fff;color:#2A3A2A;border:4px solid #2E8B57;border-radius:6px 22px 6px 6px;box-shadow:6px 6px 0 #2E8B57;padding:2px 18px;line-height:1.15}
-.jm-plate.big{font-size:84px;padding:6px 28px;align-self:flex-start;margin:6px 0 4px}
+.ttu-np{width:132px;flex:none}.ttu-np-big{width:250px;flex:none;align-self:flex-start;margin:2px 0}
+.ttu-wrap .np-pick[aria-pressed="true"]{box-shadow:0 0 0 6px #00B0F0,0 6px 14px rgb(0 0 0 / .25)}
 .ttu-chip.on{border-color:#FF0000;color:#D40000;background:#FFF2F2;box-shadow:0 0 0 3px #FFD0D0}
 .ttu-chip.none.on{border-color:#7A8A96;color:#404040;background:#EEF1F3;box-shadow:none}
 .ttu-grid{display:grid;grid-template-columns:110px repeat(5,minmax(0,1fr));gap:8px}
@@ -79,6 +80,17 @@ function css() {
 .ttu-cell{min-height:64px;border-radius:18px;border:3px solid #CFE6F5;background:#F4FBFE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:24px;color:#404040;padding:6px}
 .ttu-cell.sel{border-color:#FF0000;box-shadow:0 0 0 4px #FFD0D0}.ttu-cell:disabled{opacity:.35;cursor:default}
 .ttu-cell .pc{font-size:17px;color:#D40000;border:2px solid #FF0000;border-radius:999px;padding:1px 10px;background:#fff}.ttu-cell .pc.b{color:#7A5A00;border-color:#F2C94C}
+.ttu-sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ttu-sbtn{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;border:3px solid #CFE6F5;background:#F4FBFE;color:#404040;text-align:left;min-width:0}
+.ttu-sbtn.sel{border-color:#FF0000;box-shadow:0 0 0 4px #FFD0D0}
+.ttu-sbtn img{width:52px;height:52px;flex:none}.ttu-sbtn .nm{font-size:26px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttu-sbtn .pc,.ttu-cell .pc{font-size:17px;color:#D40000;border:2px solid #FF0000;border-radius:999px;padding:1px 10px;background:#fff;white-space:nowrap}
+.ttu-sbtn .pc.b{color:#7A5A00;border-color:#F2C94C}.ttu-sbtn .pc.none{color:#A0AAB4;border-color:#DDE4E8}
+.ttu-pcards{display:flex;flex-wrap:wrap;gap:9px;max-height:300px;overflow:auto;padding:4px}
+.ttu-pcard{width:104px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border-radius:14px;border:4px solid #FF0000;background:#fff;color:#404040}
+.ttu-pcard .ph{width:86px;height:86px;border-radius:9px;object-fit:cover;background:#F4F6F8;display:flex;align-items:center;justify-content:center;font-size:40px;color:#9AA3A9}
+.ttu-pcard .nm{font-size:17px;line-height:1.1;text-align:center;word-break:keep-all}
+.ttu-pcard.none{border-color:#C9CFD3}.ttu-pcard.on{box-shadow:0 0 0 5px #FFC531;background:#FFF8E0}
 .ttu-cellpick{display:flex;flex-direction:column;gap:10px;background:#FFF8F8;border:3px solid #FFD0D0;border-radius:22px;padding:14px 18px}
 .ttu-cellpick .t{font-size:26px}
 .ttu-man{display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:8px}
@@ -144,10 +156,10 @@ export function openWizard(opts) {
       '</div><div class="ttu-row2"><div style="display:flex;flex-direction:column;gap:14px"><div class="ttu-step"><i>2</i>학년</div><div class="ttu-pills">' +
       grades().map((g) => '<button type="button" class="ttu-pill' + (g === st.grade ? ' on' : '') + '" data-k="g' + g + '" data-grade="' + g + '" aria-pressed="' + (g === st.grade) + '" aria-label="' + g + '학년">' + g + '</button>').join('') +
       '</div></div><div style="display:flex;flex-direction:column;gap:14px"><div class="ttu-step"><i>3</i>반</div><div class="ttu-pills">' +
-      (st.grade ? classes().map((n) => '<button type="button" class="ttu-pill' + (n === st.classNo ? ' on' : '') + '" data-k="n' + n + '" data-cls="' + n + '" aria-pressed="' + (n === st.classNo) + '" aria-label="' + n + '반">' + n + '</button>').join('') : '<span class="ttu-note" style="font-size:24px;padding-top:30px">학년을 먼저 골라요</span>') +
+      (st.grade ? classes().map((n) => { const lb = TT.formatClassLabel(st.course, st.grade, n); return '<button type="button" class="np np-pick ttu-np" data-len="' + [...lb].length + '" data-k="n' + n + '" data-cls="' + n + '" aria-pressed="' + (n === st.classNo) + '" aria-label="' + esc(lb) + '"><span class="np__label">' + esc(lb) + '</span></button>'; }).join('') : '<span class="ttu-note" style="font-size:24px;padding-top:30px">학년을 먼저 골라요</span>') +
       '</div></div></div>' +
       '<div class="ttu-helper"><img src="' + IMG('img/mascot/mascot_idle.png') + '" alt="정이와 무니"><div>' + esc(say) + '</div></div></div>' +
-      '<div class="ttu-card ttu-side"><div class="lab">우리 반</div><div class="ttl' + (ready ? ' jm-plate big' : '') + '">' + esc(title) + '</div>' + (ready ? '<div class="line">' + esc(TT.classSpoken({ course: st.course, grade: st.grade, classNo: st.classNo })) + '</div>' : '') +
+      '<div class="ttu-card ttu-side"><div class="lab">우리 반</div>' + (ready ? '<div class="np ttu-np-big" data-len="' + [...title].length + '" aria-label="' + esc(title) + '"><span class="np__label">' + esc(title) + '</span></div>' : '<div class="ttl">' + esc(title) + '</div>') + (ready ? '<div class="line">' + esc(TT.classSpoken({ course: st.course, grade: st.grade, classNo: st.classNo })) + '</div>' : '') +
       '<div class="line">' + (ci.manual ? '전공과는 나이스 시간표가 없어요 · 선생님이 설정에서 한 번 직접 입력해요' : '서울정문학교 ' + ci.label + ' 과정 · 나이스 시간표와 자동 연결') + '</div>' +
       '<label for="ttuNick">반 별명 <small>(안 써도 돼요)</small></label><input id="ttuNick" type="text" maxlength="12" placeholder="예: 햇살반" value="' + esc(st.nickname) + '">' +
       (st.done ? '<div class="ttu-ok" role="status">저장했어요! 상황판으로 가요</div>' : '') +
@@ -194,6 +206,11 @@ export function openPlacePicker(opts) {
     Object.keys(TT.getClassPlaces(cls).subjects).forEach((s) => set.add(s));
     return [...set].sort((a, b) => a.localeCompare(b, 'ko'));
   }
+  // 장소 카드: 빨간 테두리 + 사진(없으면 그림) + 아래 이름
+  function cards(cur, attrs, extras) {
+    return '<div class="ttu-pcards">' + (extras || []).map(([v, t]) => '<button type="button" class="ttu-pcard none' + (cur === v ? ' on' : '') + '" ' + attrs + ' data-place="' + v + '"><span class="ph">' + (v === '-' ? '∅' : '·') + '</span><span class="nm">' + esc(t) + '</span></button>').join('') +
+      places.map((p) => { const ic = TT.placeIcon(p); return '<button type="button" class="ttu-pcard' + (cur === p ? ' on' : '') + '" ' + attrs + ' data-place="' + esc(p) + '">' + (ic ? '<img class="ph" src="' + esc(ic.src) + '" data-alt="' + esc(ic.alt || '') + '" data-fallback="' + esc(ic.fallback) + '" alt="">' : '<span class="ph"></span>') + '<span class="nm">' + esc(p) + '</span></button>'; }).join('') + '</div>';
+  }
   function chips(cur, attrs, extra) {
     return '<div class="ttu-chips">' + (extra || '') + '<button type="button" class="ttu-chip none' + (!cur ? ' on' : '') + '" ' + attrs + ' data-place="">없음</button>' +
       places.map((p) => '<button type="button" class="ttu-chip' + (cur === p ? ' on' : '') + '" ' + attrs + ' data-place="' + esc(p) + '">' + placeImg(p) + esc(p) + '</button>').join('') + '</div>';
@@ -204,10 +221,16 @@ export function openPlacePicker(opts) {
     if (!st.week) body = '<div class="ttu-note" style="font-size:28px">시간표를 불러오는 중…</div>';
     else if (st.tab === 'subject') {
       const subs = subjects();
-      body = subs.length ? subs.map((s) => {
+      body = subs.length ? '<div class="ttu-sgrid">' + subs.map((s) => {
         const baseOnly = TT.basePlace(cls, null, 0, s); // 학교 기본표(과목만 맞춘 줄)
-        return '<div class="ttu-prow">' + iconImg(TT.subjectIcon(s)) + '<div class="nm">' + esc(s) + (baseOnly ? '<small>학교 기본: ' + esc(baseOnly) + '</small>' : '') + '</div>' + chips(P.subjects[s] || '', 'data-subj="' + esc(s) + '"') + '</div>';
-      }).join('') : '<div class="ttu-note" style="font-size:26px">이번 주 시간표가 없어요. 시간표가 들어오면 과목이 보여요.</div>';
+        const cur = P.subjects[s] ? TT.placeLabel(P.subjects[s]) : '';
+        return '<button type="button" class="ttu-sbtn' + (st.selSub === s ? ' sel' : '') + '" data-pick-sub="' + esc(s) + '">' + iconImg(TT.subjectIcon(s)) + '<span class="nm">' + esc(s) + '</span>' +
+          (cur ? '<span class="pc">' + esc(cur) + '</span>' : baseOnly ? '<span class="pc b">학교: ' + esc(TT.placeLabel(baseOnly)) + '</span>' : '<span class="pc none">장소 없음</span>') + '</button>';
+      }).join('') + '</div>' : '<div class="ttu-note" style="font-size:26px">이번 주 시간표가 없어요. 시간표가 들어오면 과목이 보여요.</div>';
+      if (st.selSub) {
+        const cur = P.subjects[st.selSub] ? TT.placeLabel(P.subjects[st.selSub]) : '';
+        pick = '<div class="ttu-cellpick"><div class="t">' + esc(st.selSub) + ' — 이 과목의 장소(매번)</div>' + cards(cur, 'data-subj="' + esc(st.selSub) + '"', [['', '없음']]) + '</div>';
+      }
     } else {
       const dates = TT.weekDates(TT.now());
       let maxP = 6; dates.forEach((d) => { const a = st.week.days[TT.ymd(d)]; if (a && a.length > maxP) maxP = a.length; });
@@ -228,22 +251,21 @@ export function openPlacePicker(opts) {
         const d = dates[wd - 1], s = (st.week.days[TT.ymd(d)] || [])[p - 1] || '';
         const cur = P.slots['w' + wd + 'p' + p] || '';
         pick = '<div class="ttu-cellpick"><div class="t">' + TT.WEEKDAYS[wd] + '요일 ' + p + '교시 · ' + esc(s) + ' — 매주 이 칸의 장소</div>' +
-          '<div class="ttu-chips"><button type="button" class="ttu-chip none' + (!cur ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="">과목 기본 따르기</button>' +
-          '<button type="button" class="ttu-chip none' + (cur === '-' ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="-">이 칸은 장소 없음</button>' +
-          places.map((x) => '<button type="button" class="ttu-chip' + (cur === x ? ' on' : '') + '" data-slot="' + st.sel + '" data-place="' + esc(x) + '">' + placeImg(x) + esc(x) + '</button>').join('') + '</div></div>';
+          cards(cur === '-' ? '-' : (cur ? TT.placeLabel(cur) : ''), 'data-slot="' + st.sel + '"', [['', '과목 기본 따르기'], ['-', '이 칸은 장소 없음']]) + '</div>';
       }
     }
     box.innerHTML = '<div class="ttu-ph"><div class="tt">장소 카드 고르기<small>' + esc(TT.classLabel(cls, { full: true })) + '</small></div><button type="button" class="ttu-x" data-act="close" aria-label="닫기">' + X + '</button></div>' +
       '<div class="ttu-note">고른 장소는 시간표에 빨간 테두리 카드로 보여요. 이 기기에만 저장돼요. 순서: 요일·교시 &gt; 과목 기본 &gt; 학교 기본표(관리자) &gt; 없음.</div>' +
       '<div class="ttu-tabs"><button type="button" class="ttu-tab' + (st.tab === 'subject' ? ' on' : '') + '" data-tab="subject">과목마다</button><button type="button" class="ttu-tab' + (st.tab === 'slot' ? ' on' : '') + '" data-tab="slot">요일·교시마다</button></div>' +
       '<div class="ttu-scroll">' + body + '</div>' + pick +
-      '<div class="ttu-foot"><span class="ttu-msg" role="status">' + (st.tab === 'slot' && !st.sel ? '칸을 누르면 매주 그 칸의 장소를 고를 수 있어요' : '') + '</span><button type="button" class="ttu-btn" data-act="close">다 했어요</button></div>';
+      '<div class="ttu-foot"><span class="ttu-msg" role="status">' + (st.tab === 'slot' && !st.sel ? '칸을 누르면 매주 그 칸의 장소를 고를 수 있어요' : st.tab === 'subject' && !st.selSub ? '과목을 누르면 장소 카드를 고를 수 있어요' : '') + '</span><button type="button" class="ttu-btn" data-act="close">다 했어요</button></div>';
     wireIcons(box);
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'close') { m.close(); return; }
-    if (b.dataset.tab) { st.tab = b.dataset.tab; st.sel = null; }
+    if (b.dataset.tab) { st.tab = b.dataset.tab; st.sel = null; st.selSub = null; }
+    else if (b.dataset.pickSub != null) { st.selSub = st.selSub === b.dataset.pickSub ? null : b.dataset.pickSub; }
     else if (b.dataset.subj != null && b.dataset.place != null) { TT.setSubjectPlace(cls, b.dataset.subj, b.dataset.place); o.onChange && o.onChange(); }
     else if (b.dataset.cell) { st.sel = st.sel === b.dataset.cell ? null : b.dataset.cell; }
     else if (b.dataset.slot) { const [wd, p] = b.dataset.slot.split('-').map(Number); TT.setSlotPlace(cls, wd, p, b.dataset.place); o.onChange && o.onChange(); }

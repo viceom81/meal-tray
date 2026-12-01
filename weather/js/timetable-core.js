@@ -43,7 +43,7 @@ const DEFAULT_TT_CFG = {
   classListDays: 7,
   placesBaseUrl: 'data/places_base.json',
   // 장소 카드 이름(고르기 목록 순서). 그림: img/places/<slug>.png (PLACES 표), 사진이 있으면 사진 먼저
-  places: ['우리 반 교실', '체육관', '강당', '음악실', '미술실', '급식실', '도서실', '컴퓨터실', '운동장', '치료실', '현장체험'],
+  places: ['우리 반 교실', '운동놀이실', '강당', '음악실', '미술실', '급식실', '도서실', '컴퓨터실', '운동장(중정)', '종합놀이실', '체력단련실', '꿈터', '기초작업실', '초등교과실', '직업교과실', '가사실', '보건실', '과학실', '상상체험실', '치료실', '수영장', '체험학습(밖)'],
   placePhotos: 'img/places/photos/'   // 학교 사진(<slug>.jpg) — photos.json 에 적힌 것만 써요
 };
 function ttCfg() {
@@ -167,8 +167,10 @@ const CLASS_FALLBACK = {
   '초등': { 1: [1, 2], 2: [1, 2], 3: [1, 2], 4: [1, 2], 5: [1, 2], 6: [1, 2] },
   '중학': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
   '고등': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
-  '전공과': { 1: [1, 2, 3, 4], 2: [1, 2, 3, 4] }
+  '전공과': { 1: [1, 2], 2: [1, 2] }
 };
+// 전공과: 나이스 classInfo 는 GRADE 7 · 1~4반뿐 → 이름표 팀 가정(확인 필요): 1·2반 = 전공1-1·1-2, 3·4반 = 전공2-1·2-2
+export const JEONGONG_MAP = { 1: [1, 1], 2: [1, 2], 3: [2, 1], 4: [2, 2] };
 /** { 초등: {1:[1,2], …}, 중학: {...}, 고등: {...}, 전공과: {1:[…],2:[…]} , source:'neis'|'cache'|'fallback' } */
 export async function getClassList(opts) {
   const o = opts || {}, d = now(), ay = schoolYear(d);
@@ -184,7 +186,7 @@ export async function getClassList(opts) {
       const grades = ci.neisGrade ? [ci.neisGrade] : ci.grades;
       grades.forEach((g) => jobs.push(neis('classInfo', { AY: ay, SCHUL_CRSE_SC_NM: ci.neis, GRADE: g }).then((r) => {
         const nums = [...new Set(r.rows.map((x) => +x.CLASS_NM).filter((n) => n > 0))].sort((a, b) => a - b);
-        if (ci.neisGrade) ci.grades.forEach((gg) => { list[ci.id][gg] = nums; });   // 전공과: 나이스는 7학년 하나 → 1·2학년 모두 같은 반 목록
+        if (ci.neisGrade) nums.forEach((n) => { const [jg, jn] = JEONGONG_MAP[n] || [1, n]; (list[ci.id][jg] = list[ci.id][jg] || []).push(jn); });
         else list[ci.id][g] = nums;
       })));
     });
@@ -372,30 +374,52 @@ export function iconOnError(img) {
 // ───────────────────────── 6) 장소 카드 ─────────────────────────
 // 층: 학교 기본표(data/places_base.json) < 우리 반 과목 기본(subjects) < 요일·교시(slots 'w3p2') < 날짜·교시(dates '20261202p2')
 // 기본은 아무 장소도 없어요.
-// 그림 팀 places.json(2026-12-02): slug · 이름 · 다른 이름
+// 장소 표(그림 팀 places.json + 사진 팀 places.json, 2026-12-02) — slug = 사진·그림 파일 이름
+// 이 학교는 따로 체육관이 없어서 '체육관'은 운동놀이실로, '운동장'은 운동장(중정)으로 가요
 export const PLACES = [
-  { slug: 'classroom', label: '우리 반 교실', aliases: ['교실', '우리 반'] }, { slug: 'gym', label: '체육관', aliases: [] },
-  { slug: 'auditorium', label: '강당', aliases: ['다목적실'] }, { slug: 'music_room', label: '음악실', aliases: [] },
-  { slug: 'art_room', label: '미술실', aliases: [] }, { slug: 'cafeteria', label: '급식실', aliases: ['식당'] },
-  { slug: 'library', label: '도서실', aliases: ['도서관'] }, { slug: 'computer_room', label: '컴퓨터실', aliases: ['정보실'] },
-  { slug: 'playground', label: '운동장', aliases: ['놀이터'] }, { slug: 'therapy_room', label: '치료실', aliases: ['특수교육지원실'] },
-  { slug: 'outing', label: '현장체험', aliases: ['현장체험학습', '체험학습'] }
+  { slug: 'classroom', label: '우리 반 교실', aliases: ['교실', '우리 반', '우리반 교실'] },
+  { slug: 'motor_play_room', label: '운동놀이실', aliases: ['체육관', '놀이실', '볼풀'] },
+  { slug: 'auditorium', label: '강당', aliases: ['다목적실'] },
+  { slug: 'music_room', label: '음악실', aliases: [] },
+  { slug: 'art_room', label: '미술실', aliases: [] },
+  { slug: 'cafeteria', label: '급식실', aliases: ['식당'] },
+  { slug: 'library', label: '도서실', aliases: ['도서관'] },
+  { slug: 'computer_room', label: '컴퓨터실', aliases: ['정보실'] },
+  { slug: 'courtyard', label: '운동장(중정)', aliases: ['운동장', '중정', '학교 마당', '바깥 놀이', '놀이터'] },
+  { slug: 'play_room', label: '종합놀이실', aliases: [] },
+  { slug: 'fitness_room', label: '체력단련실', aliases: ['헬스장', '체력실'] },
+  { slug: 'dream_cafe', label: '꿈터', aliases: ['직업실습실', '카페', '꿈터 카페'] },
+  { slug: 'basic_work_room', label: '기초작업실', aliases: ['작업실'] },
+  { slug: 'elem_subject_room', label: '초등교과실', aliases: ['교과실'] },
+  { slug: 'vocational_room', label: '직업교과실', aliases: [] },
+  { slug: 'home_ec_room', label: '가사실', aliases: ['조리실', '요리실'] },
+  { slug: 'health_room', label: '보건실', aliases: [] },
+  { slug: 'science_room', label: '과학실', aliases: [] },
+  { slug: 'imagination_room', label: '상상체험실', aliases: ['상상체험교실', '실감형 체험교실', 'VR실'] },
+  { slug: 'therapy_room', label: '치료실', aliases: ['언어치료실', '감각통합실', '작업치료실', '음악치료실', '미술치료실'] },
+  { slug: 'swimming_pool', label: '수영장', aliases: ['생존수영'] },
+  { slug: 'outing', label: '체험학습(밖)', aliases: ['현장체험', '현장체험학습', '체험학습', '체험', '산행', '바깥'] }
 ];
 export function placeList() { return ttCfg().places.slice(); }
-export function placeSlug(name) { const n = String(name || '').trim(); const p = PLACES.find((x) => x.label === n || x.aliases.indexOf(n) >= 0); return p ? p.slug : ''; }
+export function placeSlug(name) { const n = String(name || '').trim(); const p = PLACES.find((x) => x.label === n || x.slug === n) || PLACES.find((x) => x.aliases.indexOf(n) >= 0); return p ? p.slug : ''; }
+/** 대표 이름(별칭 → 이름, 모르는 장소는 그대로) */
+export function placeLabel(name) { const sl = placeSlug(name); const p = sl && PLACES.find((x) => x.slug === sl); return p ? p.label : String(name || ''); }
 let photoSet = null;
-/** 학교 사진 목록(img/places/photos/photos.json: { "gym": "gym.jpg", … }) — 없으면 그림만 */
+/** 학교 장소 사진 목록(img/places/photos/photos.json: { places: { gym: {photo, photoWide, icon} } }) — 없으면 그림만 */
 export function loadPlacePhotos() {
   if (photoSet) return Promise.resolve(photoSet);
   const url = new URL(ttCfg().placePhotos + 'photos.json', BASE).href;
-  return fetchImpl(url + '?v=' + (globalThis.APP_V || Date.now()), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { photoSet = j && typeof j === 'object' ? j : {}; return photoSet; });
+  return fetchImpl(url + '?v=' + (globalThis.APP_V || Date.now()), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((j) => { photoSet = (j && j.places) || {}; return photoSet; });
 }
-/** 장소 카드 그림 { src, fallback, photo:bool } — 사진 > 그림 > 없음(null) */
+/** 장소 카드 그림 { slug, label, src(사진 있으면 사진 400×400, 없으면 그림), photo, photoWide, icon, alt, fallback } — 모르는 장소는 null
+ *  카드: 빨간 테두리(#FF0000) + 사진/그림 + 아래 이름 */
 export function placeIcon(name) {
   const slug = placeSlug(name); if (!slug) return null;
-  const drawn = new URL('img/places/' + slug + '.png', BASE).href;
-  const ph = photoSet && photoSet[slug] ? new URL(ttCfg().placePhotos + photoSet[slug], BASE).href : null;
-  return { slug, src: ph || drawn, alt: ph ? drawn : null, fallback: drawn, photo: !!ph };
+  const icon = new URL('img/places/' + slug + '.png', BASE).href;
+  const e = photoSet && photoSet[slug];
+  const dir = ttCfg().placePhotos;
+  const photo = e && e.photo ? new URL(dir + e.photo, BASE).href : null;
+  return { slug, label: placeLabel(name), src: photo || icon, photo, photoWide: e && e.photoWide ? new URL(dir + e.photoWide, BASE).href : null, icon, alt: photo ? icon : null, fallback: icon };
 }
 let baseTable = null, basePromise = null;
 export function loadPlacesBase(force) {
@@ -493,6 +517,7 @@ function cellRow(cls, date, r, c, o) {
   const s = c.removed ? '' : (c.subject || '');
   let pl = s ? placeFor(cls, date, r.period, s) : { place: '', from: '' };
   if (s && c.place) pl = { place: c.place === '-' ? '' : c.place, from: c.source }; // 고친 칸에 적은 장소가 가장 먼저
+  if (pl.place) pl.place = placeLabel(pl.place);
   return Object.assign({}, r, {
     subject: s, icon: s ? subjectIcon(s) : null, place: pl.place, placeFrom: pl.from, placeIcon: pl.place ? placeIcon(pl.place) : null,
     source: c.source || '', neisSubject: c.neis || '', edited: c.source === 'weekly' || c.source === 'date', removed: !!c.removed, note: c.note || ''

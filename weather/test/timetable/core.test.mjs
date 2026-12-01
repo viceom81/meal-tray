@@ -14,7 +14,7 @@ const mf = makeMockFetch(week, ci); TT.setFetch(mf);
 TT.setClock(() => new Date(2026, 11, 2, 10, 5));
 // 1) 반 목록
 const L = await TT.getClassList({ force: true });
-ok(L.source === 'neis' && L['초등'][6].join() === '1,2' && L['전공과'][1].length === 4, 'classlist ' + JSON.stringify(L));
+ok(L.source === 'neis' && L['초등'][6].join() === '1,2' && L['전공과'][2].join() === '1,2', 'classlist ' + JSON.stringify(L));
 // 2) 모든 반 한 주 → 정리본과 비교
 let calls = 0, cmp = 0, diff = 0;
 for (const key of Object.keys(clean)) {
@@ -60,7 +60,7 @@ store['jm-weather.notices.course'] = '전체'; ok(TT.getClass() !== null, 'all')
 // 8) 나이스 실패 → 캐시
 TT.saveClass({ course: '초등', grade: 6, classNo: 1 }); TT.setFetch(makeMockFetch(week, ci, { fail: true }));
 const st = await TT.getWeek(null, new Date(2026, 11, 2), { force: true }); ok(st.source === 'stale', 'stale ' + st.source);
-ok(TT.subjectIcon('[기]국어').slug === 'korean' && TT.subjectIcon('학급특색').slug === 'study', 'icons'); ok(TT.formatClassLabel('초등', 6, 1) === '초6-1' && TT.placeIcon('체육관').slug === 'gym', 'labels');
+ok(TT.subjectIcon('[기]국어').slug === 'korean' && TT.subjectIcon('학급특색').slug === 'study', 'icons'); ok(TT.formatClassLabel('초등', 6, 1) === '초6-1' && TT.placeIcon('체육관').slug === 'motor_play_room' && TT.placeLabel('체육관') === '운동놀이실', 'labels');
 
 // 9) 시간표 고치기 층
 TT.setFetch(makeMockFetch(week, ci)); TT.setPlacesBase([]);
@@ -73,7 +73,7 @@ TT.setOverride({ classKey: K61, scope: 'weekly', weekday: 3, period: 7, subject:
 const ov = await TT.getTimetable(K61, { from: '20261202', to: '20261202' });
 const r = ov.days[0].rows.filter((x) => x.kind === 'class');
 console.log(r.map((x) => x.period + ':' + (x.subject || '(없음)') + '[' + x.source + (x.neisSubject && x.neisSubject !== x.subject ? ' 나이스:' + x.neisSubject : '') + ']').join(' '));
-ok(r[1].subject === '체육' && r[1].source === 'weekly' && r[1].neisSubject === '의사소통' && r[1].place === '체육관', 'weekly ovr');
+ok(r[1].subject === '체육' && r[1].source === 'weekly' && r[1].neisSubject === '의사소통' && r[1].place === '운동놀이실', 'weekly ovr');
 ok(r[2].subject === '학급 산책' && r[2].source === 'date' && r[2].icon.slug === 'study', 'date ovr custom');
 ok(r.find((x) => x.period === 6).removed && r.find((x) => x.period === 7).subject === '방과후', 'remove/add');
 const dayB = await TT.getDay(null, new Date(2026, 11, 2));

@@ -1,0 +1,127 @@
+{
+ "_note": "학교 장소 사진(개인정보 흐림 처리, 2022~2024 촬영 · 선생님 확인 권장) — 사진이 있으면 사진, 없으면 같은 이름 그림(img/places/<id>.png). 원본 출처 기록은 저장소에 두지 않아요.",
+ "places": {
+  "classroom": {
+   "name": "우리 반 교실",
+   "icon": "classroom.png",
+   "photo": "classroom_400x400.jpg",
+   "photoWide": "classroom_800x600.jpg"
+  },
+  "library": {
+   "name": "도서실",
+   "icon": "library.png",
+   "photo": "library_400x400.jpg",
+   "photoWide": "library_800x600.jpg"
+  },
+  "dream_cafe": {
+   "name": "꿈터",
+   "icon": "dream_cafe.png",
+   "photo": "dream_cafe_400x400.jpg",
+   "photoWide": "dream_cafe_800x600.jpg"
+  },
+  "music_room": {
+   "name": "음악실",
+   "icon": "music_room.png",
+   "photo": "music_room_400x400.jpg",
+   "photoWide": "music_room_800x600.jpg"
+  },
+  "fitness_room": {
+   "name": "체력단련실",
+   "icon": "fitness_room.png",
+   "photo": "fitness_room_400x400.jpg",
+   "photoWide": "fitness_room_800x600.jpg"
+  },
+  "basic_work_room": {
+   "name": "기초작업실",
+   "icon": "basic_work_room.png",
+   "photo": "basic_work_room_400x400.jpg",
+   "photoWide": "basic_work_room_800x600.jpg"
+  },
+  "elem_subject_room": {
+   "name": "초등교과실",
+   "icon": "elem_subject_room.png",
+   "photo": "elem_subject_room_400x400.jpg",
+   "photoWide": "elem_subject_room_800x600.jpg"
+  },
+  "health_room": {
+   "name": "보건실",
+   "icon": "health_room.png",
+   "photo": "health_room_400x400.jpg",
+   "photoWide": "health_room_800x600.jpg"
+  },
+  "home_ec_room": {
+   "name": "가사실",
+   "icon": "home_ec_room.png",
+   "photo": "home_ec_room_400x400.jpg",
+   "photoWide": "home_ec_room_800x600.jpg"
+  },
+  "motor_play_room": {
+   "name": "운동놀이실",
+   "icon": "motor_play_room.png",
+   "photo": "motor_play_room_400x400.jpg",
+   "photoWide": "motor_play_room_800x600.jpg"
+  },
+  "play_room": {
+   "name": "종합놀이실",
+   "icon": "play_room.png",
+   "photo": "play_room_400x400.jpg",
+   "photoWide": "play_room_800x600.jpg"
+  },
+  "vocational_room": {
+   "name": "직업교과실",
+   "icon": "vocational_room.png",
+   "photo": "vocational_room_400x400.jpg",
+   "photoWide": "vocational_room_800x600.jpg"
+  },
+  "art_room": {
+   "name": "미술실",
+   "icon": "art_room.png",
+   "photo": "art_room_400x400.jpg",
+   "photoWide": "art_room_800x600.jpg"
+  },
+  "computer_room": {
+   "name": "컴퓨터실",
+   "icon": "computer_room.png",
+   "photo": "computer_room_400x400.jpg",
+   "photoWide": "computer_room_800x600.jpg"
+  },
+  "auditorium": {
+   "name": "강당",
+   "icon": "auditorium.png",
+   "photo": "auditorium_400x400.jpg",
+   "photoWide": "auditorium_800x600.jpg"
+  },
+  "cafeteria": {
+   "name": "급식실",
+   "icon": "cafeteria.png",
+   "photo": "cafeteria_400x400.jpg",
+   "photoWide": "cafeteria_800x600.jpg"
+  },
+  "courtyard": {
+   "name": "운동장(중정)",
+   "icon": "courtyard.png",
+   "photo": "courtyard_400x400.jpg",
+   "photoWide": "courtyard_800x600.jpg"
+  },
+  "imagination_room": {
+   "name": "상상체험실",
+   "icon": "imagination_room.png"
+  },
+  "therapy_room": {
+   "name": "치료실",
+   "icon": "therapy_room.png"
+  },
+  "swimming_pool": {
+   "name": "수영장",
+   "icon": "swimming_pool.png"
+  },
+  "science_room": {
+   "name": "과학실",
+   "icon": "science_room.png"
+  },
+  "outing": {
+   "name": "체험학습(밖)",
+   "icon": "outing.png"
+  }
+ }
+}

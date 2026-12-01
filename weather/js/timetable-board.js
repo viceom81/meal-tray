@@ -45,7 +45,7 @@ async function openPopup() {
   const cls = TT.getClass();
   if (!cls) { openSetup({ then: openPopup }); return; }
   const at = TT.now();
-  const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="jm-plate tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
+  const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="np-tag tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
   const ck = encodeURIComponent(TT.classKey(cls));
   const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반 바꾸기</button></div></div>';
   B().openModal(H(TT.dateLabel(at)) + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box', width: 800, label: '오늘 우리 반 시간표' });
@@ -119,7 +119,7 @@ function buildSetRow() {
 function renderSetRow() {
   const n = $('ttSetName'); if (!n) return;
   const c = TT.getClass();
-  n.textContent = c ? TT.classLabel(c, { full: true }) : '아직 안 골랐어요';
+  if (c) n.innerHTML = '<span class="np-tag">' + esc(TT.formatClassLabel(c)) + '</span>' + (c.nickname ? ' ' + esc(c.nickname) : ''); else n.textContent = '아직 안 골랐어요';
   n.classList.toggle('none', !c);
   $('ttSetManual').hidden = !(c && c.course === '전공과');
 }
