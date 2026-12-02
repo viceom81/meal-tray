@@ -62,6 +62,10 @@ window.WEATHER_CONFIG = {
   // 방문자 수(왼쪽 아래 알약) 전용 웹 앱 주소 — 공개돼도 되는 주소예요(숫자 읽기·입장 1 늘리기만 하고, 소식·시간표·비밀번호와는 별개 프로젝트).
   // 이 주소가 있으면 링크로만 들어온 기기에서도 입장이 세어지고 숫자가 보여요. 비어 있으면 그 기기에 넣은 소식 웹 앱 주소를 써요.
   visitApiUrl: 'https://script.google.com/macros/s/AKfycbzaZfn8Of6zSHPE3W1LcEZ9DEczKskGIY8rXHONyM4GkhYoyg6NboR9Rpu4Frrw9swT/exec',  // 방문자 수 전용 웹 앱(숫자 읽기·1 늘리기만 해요 — 공개돼도 돼요)
+  // 반별 사용 통계 전용 웹 앱 주소(notices-backend/Stats.gs + StatsEntry.gs, DEPLOY.md 「반별 사용 통계」) — 공개돼도 되는 주소예요.
+  //   교실 상황판이 5~10분마다 '반 이름 + 숫자'만 보내요(설정 메뉴에서 기기마다 끌 수 있어요). 읽기(관리자 「통계」 확장 보기)는 관리자 비밀번호가 있어야만 돼요.
+  //   비어 있으면 아무것도 보내지 않고, 「통계」는 이 기기 기록만 보여 줘요. 시험: 주소 뒤에 ?mockstats(가짜 서버)
+  statApiUrl: '',
 
   // 전광판(정문 소식) 선생님 안내: 학교 구글 시트 + Apps Script 웹 앱 (js/notices.js, 관리자 화면 js/admin.js)
   // ※ 공개 저장소예요. 웹 앱 주소(…/exec)는 적어도 되지만, 비밀번호·교사용 안내·시트 주소는 절대 적지 않아요.

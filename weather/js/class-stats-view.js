@@ -1,0 +1,493 @@
+/*
+ * class-stats-view.js — 관리자 「통계」 확장 보기: 반별 매일·누적 통계 · 서울정문학교 상황판
+ * ------------------------------------------------------------------------------------------
+ * 어디서 열리나: 정이·무니 바 「통계」 → 오른쪽 위 자물쇠(관리자 비밀번호 4자리) → 이 화면.
+ *   (관리 화면 「사용 통계」 탭에서도 같은 화면이 열려요.) 관리자 확인 전에는 반별 숫자를 받지도, 그리지도 않아요.
+ * 자료: 반통계 웹 앱(notices-backend/Stats.gs)의 classStatGet — config.js 의 statApiUrl. 시험: ?mockstats(가짜 서버).
+ * 보여 주는 것: 요약 카드(오늘 활동 반·총 사용·가장 많이 쓴 반/기능·직전 기록일 대비) · 반×날짜 히트맵 ·
+ *   반 상세(날마다 사용 분·학습 활동, 누적, 기능별 비율, 요일×시간대, 최근 기록, 연속 사용) · 기간/지표/반 고르기 · 일별↔누적 · CSV.
+ * 비밀번호는 이 화면의 메모리에만 있어요(저장 안 함). 화면을 닫거나 10분 만지지 않으면 지워요.
+ * 깜빡임 없이: 값이 바뀐 칸·글자만 고쳐요(전체를 다시 그리지 않아요). 60초마다 조용히 새로 받아요.
+ * 서버가 없거나 연결이 안 되면 「서버 연결 전이에요」만 보여 주고, 이 기기 통계는 그대로 쓸 수 있어요.
+ */
+(function (global) {
+  'use strict';
+  var TERM = { from: '20260820', to: '20270108' }; // 2026학년도 2학기(개학~종업식)
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var SEQ = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
+  var PERIODS = [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달'], ['term', '학기 전체']];
+  var MODES = [['day', '일별'], ['cum', '누적']];
+  var METRICS = [['min', '사용 분'], ['f', '기능 열기'], ['act', '학습 활동'], ['v', '방문']];
+  var UNIT = { min: '분', f: '번', act: '번', v: '번' };
+  var MNAME = { min: '사용 분', f: '기능 열기', act: '학습 활동(완료)', v: '방문(상황판 켠 횟수)' };
+  var REFRESH_MS = 60000, IDLE_MS = 10 * 60 * 1000;
+
+  var S = { root: null, pin: '', data: null, period: 'today', mode: 'day', metric: 'min', sel: {}, cls: null, fetchedAt: 0, err: '', timer: 0, idle: 0, tries: 0, wait: 0, host: null, busy: false, structSig: '', chipSig: '', mounted: false };
+
+  // ───────── 작은 도구 ─────────
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function pd(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtMin(m) { m = Math.round(m); if (m < 60) return m + '분'; var h = Math.floor(m / 60), r = m % 60; return h + '시간' + (r ? ' ' + r + '분' : ''); }
+  function fmtN(n) { n = Math.round(n); return n.toLocaleString('ko-KR'); }
+  function fmtVal(v, metric) { return metric === 'min' ? fmtMin(v) : fmtN(v) + '번'; }
+  function H(tag, attrs, html) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); }); if (html != null) e.innerHTML = html; return e; }
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  function setHidden(el, v) { if (el && el.hidden !== v) el.hidden = v; }
+  function setCls(el, c) { if (el && el.className !== c) el.className = c; }
+  function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }
+  function Q(sel, root) { return (root || S.root).querySelector(sel); }
+  function QA(sel, root) { return Array.prototype.slice.call((root || S.root).querySelectorAll(sel)); }
+  function featNames() { return (global.JMClassStatsSync && JMClassStatsSync.FEAT_NAMES) || {}; }
+  function fname(k) { return featNames()[k] || k; }
+  function isMock() { return !!(global.JMClassStatsApi && JMClassStatsApi.isMock); }
+
+  // ───────── 자료 가공 ─────────
+  function clsKey(c) { var m = /^(초|중|고|전공)(\d+)-(\d+)$/.exec(c); if (!m) return [9, 99, 99, c]; return [{ '초': 0, '중': 1, '고': 2, '전공': 3 }[m[1]], +m[2], +m[3], c]; }
+  function clsCmp(a, b) { var x = clsKey(a), y = clsKey(b); for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
+  function process(j) {
+    var by = {}, has = {}, names = {};
+    (j.rows || []).forEach(function (r) { if (!r || !r.c || !/^\d{8}$/.test(r.d || '')) return; (by[r.c] || (by[r.c] = {}))[r.d] = r; has[r.d] = 1; names[r.c] = 1; });
+    return { by: by, has: has, classes: Object.keys(names).sort(clsCmp), today: /^\d{8}$/.test(j.today || '') ? j.today : ymd(new Date()), now: j.now || '' };
+  }
+  function nowHour(D) { var m = /(\d{2}):(\d{2})$/.exec(D.now || ''); return m ? +m[1] : 23; }
+  function metricOf(r, metric) {
+    if (!r) return 0;
+    if (metric === 'min') return +r.m || 0;
+    if (metric === 'act') return +r.a || 0;
+    if (metric === 'v') return +r.v || 0;
+    var t = 0; Object.keys(r.f || {}).forEach(function (k) { if (k !== 'bar') t += +r.f[k] || 0; }); return t;
+  }
+  function selected(D) { var keys = Object.keys(S.sel); var list = D.classes.filter(function (c) { return !keys.length || S.sel[c]; }); return list; }
+  function sumOver(D, c, days, metric) { var t = 0, by = D.by[c]; if (!by) return 0; days.forEach(function (d) { t += metricOf(by[d], metric); }); return t; }
+  function termDays(D) { var out = [], t = pd(D.today), a = pd(TERM.from); for (var d = a; ymd(d) <= D.today && ymd(d) <= TERM.to; d = addDays(d, 1)) out.push(ymd(d)); if (!out.length) out.push(D.today); return out; }
+  function rangeDays(from, to) { var out = []; for (var d = from; ymd(d) <= ymd(to); d = addDays(d, 1)) out.push(ymd(d)); return out; }
+  // 기간 → 열(히트맵·막대의 칸), 합계에 쓰는 날, 시간대·비율에 쓰는 날. 기록이 없는 토·일은 숨겨요.
+  function period(D) {
+    var t = pd(D.today), cols = [], sumDays, patDays, label, colLabel, p = S.period;
+    function dayCol(k) { var d = pd(k); return { key: k, days: [k], label: String(d.getDate()), sub: WD[d.getDay()], wk: d.getDay() === 0 || d.getDay() === 6, today: k === D.today, title: md(d) + '(' + WD[d.getDay()] + ')' }; }
+    function visible(c) { return !c.wk || D.has[c.key]; }
+    if (p === 'today') {
+      var last14 = rangeDays(addDays(t, -13), t); cols = last14.map(dayCol).filter(visible); sumDays = [D.today]; patDays = last14;
+      label = '오늘 ' + md(t) + ' · 칸은 최근 14일'; colLabel = '오늘';
+    } else if (p === 'week') {
+      var mon = addDays(t, -((t.getDay() + 6) % 7)); cols = rangeDays(mon, addDays(mon, 6)).map(dayCol).filter(visible);
+      sumDays = rangeDays(mon, t); patDays = sumDays; label = '이번 주 ' + md(mon) + '~' + md(addDays(mon, 6)); colLabel = '이번 주';
+    } else if (p === 'month') {
+      var f = new Date(t.getFullYear(), t.getMonth(), 1), l = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+      cols = rangeDays(f, l).map(dayCol).filter(visible); sumDays = rangeDays(f, t); patDays = sumDays; label = (t.getMonth() + 1) + '월 ' + md(f) + '~' + md(l); colLabel = '이번 달';
+    } else {
+      var a = pd(TERM.from), e = pd(TERM.to), end = t < e ? t : e; sumDays = termDays(D); patDays = sumDays;
+      var mon0 = addDays(a, -((a.getDay() + 6) % 7));
+      for (var w = mon0; w <= end; w = addDays(w, 7)) {
+        var days = rangeDays(w, addDays(w, 6)).filter(function (k) { return k >= TERM.from && k <= TERM.to; });
+        cols.push({ key: ymd(w), days: days, label: md(w), sub: '주', wk: false, today: days.indexOf(D.today) >= 0, title: md(w) + ' 주' });
+      }
+      label = '학기 전체 ' + md(a) + '~' + md(e) + ' · 칸은 한 주'; colLabel = '학기';
+    }
+    return { cols: cols, sumDays: sumDays, patDays: patDays, label: label, colLabel: colLabel };
+  }
+  // 칸 값: 일별 = 그 칸의 합 · 누적 = 학기 시작부터 그 칸 끝날까지
+  function cellValue(D, c, col) {
+    if (S.mode === 'day') return sumOver(D, c, col.days, S.metric);
+    var upto = col.days[col.days.length - 1], t = 0, by = D.by[c] || {};
+    Object.keys(by).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(by[k], S.metric); });
+    return t;
+  }
+  function termTotal(D, c, metric) { return sumOver(D, c, termDays(D), metric); }
+  function colorOf(v, max) {
+    if (!(v > 0) || !(max > 0)) return { bg: '', fg: '' };
+    var i = Math.min(SEQ.length - 1, Math.max(0, Math.round(v / max * (SEQ.length - 1))));
+    return { bg: SEQ[i], fg: i >= 6 ? '#ffffff' : '#10243e' };
+  }
+
+  // ───────── 서버 ─────────
+  function fetchData() {
+    var Api = global.JMClassStatsApi;
+    if (!Api || !Api.url()) return Promise.reject(Object.assign(new Error('반별 통계 서버 주소가 없어요.'), { code: 'noapi' }));
+    return Api.call({ action: 'classStatGet', pin: S.pin, from: TERM.from, to: ymd(new Date(Date.now() + 864e5)) }).then(function (j) {
+      if (!j || !j.ok) throw Object.assign(new Error((j && j.message) || '통계를 받지 못했어요.'), { code: (j && j.error) || 'server' });
+      return j;
+    });
+  }
+
+  // ───────── 틀 ─────────
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function seg(k, label, items) {
+    return '<div class="cs-seg" role="radiogroup" aria-label="' + label + '" data-k="' + k + '">' + items.map(function (it) { return '<button type="button" role="radio" class="cs-sb" data-k="' + k + '" data-v="' + it[0] + '" aria-checked="false">' + it[1] + '</button>'; }).join('') + '</div>';
+  }
+  function skeleton() {
+    return '<div class="cs-pad" hidden><div class="cs-padbox" role="dialog" aria-label="관리자 비밀번호" tabindex="-1"><p class="cs-pt">관리자 비밀번호</p><p class="cs-ps">반별 통계는 관리자만 볼 수 있어요</p>' +
+      '<div class="cs-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="cs-pm" role="alert"></p><div class="cs-keys">' +
+      '123456789'.split('').map(function (n) { return '<button type="button" class="cs-key" data-n="' + n + '">' + n + '</button>'; }).join('') +
+      '<button type="button" class="cs-key sm" data-a="pad-back" aria-label="한 칸 지우기">지움</button><button type="button" class="cs-key" data-n="0">0</button><button type="button" class="cs-key sm" data-a="pad-cancel">그만</button></div></div></div>' +
+      '<div class="cs-offline" hidden><div class="cs-obox"><b class="cs-ot">서버 연결 전이에요</b><span class="cs-os"></span><div class="cs-oact"><button type="button" class="cs-btn" data-a="retry">다시 해 보기</button><button type="button" class="cs-btn" data-a="device">이 기기 통계 보기</button></div></div></div>' +
+      '<div class="cs-view" hidden>' +
+      '<div class="cs-ctl">' + seg('period', '기간', PERIODS) + seg('mode', '보기', MODES) + seg('metric', '지표', METRICS) +
+      '<div class="cs-ctl-r"><button type="button" class="cs-btn" data-a="refresh">새로 받기</button><button type="button" class="cs-btn" data-a="cs-csv">CSV로 내보내기</button></div></div>' +
+      '<div class="cs-row2"><div class="cs-chips" role="group" aria-label="반 고르기"></div><span class="cs-upd" role="status"></span></div>' +
+      '<div class="cs-list"><div class="cs-empty" hidden><b>아직 보낸 반이 없어요</b><span>교실 상황판이 켜져 있으면 5~10분 안에 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div><div class="cs-sum"></div><section class="cs-card cs-heatcard"><div class="cs-hh"><h3 class="cs-ht"></h3><span class="cs-hs"></span></div><div class="cs-scroll"><table class="cs-heat"></table></div><div class="cs-legend"></div></section></div>' +
+      '<div class="cs-detail" hidden></div></div>';
+  }
+  function build(host) {
+    S.host = host;
+    var root = H('div', { class: 'cs-root', 'data-state': 'none' }, skeleton());
+    host.appendChild(root); S.root = root; S.mounted = true;
+    root.addEventListener('click', onClick);
+    root.addEventListener('keydown', onKey);
+    ['pointerdown', 'keydown'].forEach(function (ev) { root.addEventListener(ev, touch, true); });
+  }
+  function show(state) {
+    S.root.setAttribute('data-state', state);
+    ['pad', 'offline', 'view'].forEach(function (k) { Q('.cs-' + k).hidden = k !== state; });
+  }
+  function touch() { clearTimeout(S.idle); if (S.pin) S.idle = setTimeout(function () { lock('안 만지는 동안 잠갔어요.'); }, IDLE_MS); }
+
+  // ───────── 비밀번호 칸 ─────────
+  var padBuf = '';
+  function padDots() { QA('.cs-dots i').forEach(function (d, i) { d.classList.toggle('on', i < padBuf.length); }); }
+  function padMsg(t) { setText(Q('.cs-pm'), t || ''); }
+  function openPad(msg) { padBuf = ''; padDots(); padMsg(msg || ''); show('pad'); var pb = Q('.cs-padbox'); if (pb) setTimeout(function () { pb.focus({ preventScroll: true }); }, 30); }
+  function padKey(n) {
+    if (Date.now() < S.wait) { padMsg('조금 뒤에 다시 눌러 주세요 (' + Math.ceil((S.wait - Date.now()) / 1000) + '초)'); return; }
+    if (padBuf.length >= 4) return; padBuf += n; padDots(); padMsg('');
+    if (padBuf.length === 4) { var pin = padBuf; setTimeout(function () { submitPin(pin); }, 120); }
+  }
+  function submitPin(pin) {
+    padMsg('확인하는 중…'); S.pin = pin;
+    load(true).then(function () { S.tries = 0; padBuf = ''; padDots(); }, function (e) {
+      S.pin = ''; padBuf = ''; padDots();
+      var c = e && e.code;
+      if (c === 'pin' || c === 'locked' || c === 'nopin') {
+        S.tries++; if (S.tries >= 3 && c === 'pin') { S.wait = Date.now() + 30000; S.tries = 0; }
+        padMsg((e.message || '비밀번호가 맞지 않아요.') + (S.wait > Date.now() ? ' 30초 뒤에 다시 해 주세요.' : ''));
+        log('blocked:' + c);
+      } else offline(e);
+    });
+  }
+  function log(t) { try { if (global.JMClassStatsMock) JMClassStatsMock.log.push({ ui: t }); } catch (e) {} }
+
+  // ───────── 서버 없음 · 연결 실패 ─────────
+  function offline(e) {
+    clearInterval(S.timer); S.data = null;
+    var noapi = !global.JMClassStatsApi || !JMClassStatsApi.url();
+    setText(Q('.cs-os'), noapi ? '반별 통계 서버를 연결하면 모든 반의 매일·누적 기록이 한곳에 모여요. 지금은 이 기기의 통계만 볼 수 있어요. (선생님: 연결 방법은 notices-backend/DEPLOY.md 「반별 사용 통계」)' : '서버에 닿지 않았어요. 인터넷이나 웹 앱 주소를 확인하고 다시 해 보세요. 이 기기의 통계는 그대로 볼 수 있어요.');
+    Q('[data-a=retry]').hidden = noapi;
+    show('offline');
+  }
+
+  // ───────── 불러오기 ─────────
+  function load(first) {
+    if (S.busy) return Promise.resolve();
+    S.busy = true;
+    return fetchData().then(function (j) {
+      S.busy = false; S.err = ''; S.fetchedAt = Date.now();
+      S.data = process(j);
+      if (first) { S.root.classList.remove('cs-fresh'); show('view'); S.structSig = ''; S.chipSig = ''; startTimer(); touch(); }
+      render();
+    }, function (e) {
+      S.busy = false;
+      if (first) throw e;
+      var c = e && e.code;
+      if (c === 'pin' || c === 'locked') { lock('다시 비밀번호가 필요해요.'); return; }
+      S.err = '연결이 끊겼어요. 마지막으로 받은 값을 보여 줘요.'; renderStatus();
+    });
+  }
+  function startTimer() { clearInterval(S.timer); S.timer = setInterval(function () { if (!document.hidden && S.pin) load(false); else renderStatus(); }, REFRESH_MS); }
+  function renderStatus() {
+    if (!S.root || !S.data) return;
+    var ago = Math.max(0, Math.round((Date.now() - S.fetchedAt) / 60000));
+    var t = (isMock() ? '연습 자료(가짜 서버) · ' : '') + (S.err ? S.err : (ago < 1 ? '방금 받았어요' : ago + '분 전에 받았어요'));
+    var el = Q('.cs-upd'); setText(el, t); if (el.classList.contains('bad') !== !!S.err) el.classList.toggle('bad', !!S.err);
+  }
+
+  // ───────── 그리기 ─────────
+  function render() {
+    var D = S.data; if (!D || !S.root) return;
+    renderControls(D); renderStatus();
+    var detail = S.cls && D.classes.indexOf(S.cls) >= 0;
+    setHidden(Q('.cs-list'), !!detail); setHidden(Q('.cs-detail'), !detail);
+    var empty = !D.classes.length;
+    setHidden(Q('.cs-empty'), !empty); setHidden(Q('.cs-sum'), empty); setHidden(Q('.cs-heatcard'), empty);
+    if (detail) renderDetail(D, S.cls); else if (!empty) { renderSummary(D); renderHeat(D); }
+  }
+  function renderControls(D) {
+    QA('.cs-sb').forEach(function (b) { var on = S[b.dataset.k] === b.dataset.v; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } });
+    var keys = Object.keys(S.sel), sig = D.classes.join(',') + '|' + keys.sort().join(',');
+    var box = Q('.cs-chips');
+    if (S.chipSig.split('|')[0] !== D.classes.join(',')) {
+      box.innerHTML = '<button type="button" class="cs-chip all" data-c="" aria-pressed="false">모든 반</button>' + D.classes.map(function (c) { return '<button type="button" class="cs-chip" data-c="' + esc(c) + '" aria-pressed="false">' + esc(c) + '</button>'; }).join('');
+    }
+    QA('.cs-chip', box).forEach(function (b) { var on = b.dataset.c ? !!S.sel[b.dataset.c] : !keys.length; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
+    S.chipSig = sig;
+  }
+
+  // 요약 카드 네 장(오늘 기준 · 고른 반만)
+  function renderSummary(D) {
+    var list = selected(D), box = Q('.cs-sum');
+    if (!box.firstChild) box.innerHTML = [0, 1, 2, 3].map(function (i) { return '<div class="cs-tile" data-i="' + i + '"><div class="cs-tl"></div><div class="cs-tv"></div><div class="cs-ts"></div><div class="cs-td"></div></div>'; }).join('');
+    var today = D.today, hr = nowHour(D), pk = '', k;
+    // 직전 기록일(오늘보다 앞선 날 중 고른 반의 기록이 있는 가장 최근 날)
+    Object.keys(D.has).sort().forEach(function (d) { if (d < today && list.some(function (c) { return D.by[c] && D.by[c][d]; })) pk = d; });
+    var act = list.filter(function (c) { return metricOf((D.by[c] || {})[today], 'min') > 0; });
+    var tot = 0, byC = [], featT = {};
+    list.forEach(function (c) { var r = (D.by[c] || {})[today], m = metricOf(r, 'min'); tot += m; if (m > 0) byC.push([c, m]); if (r) Object.keys(r.f || {}).forEach(function (f) { if (f !== 'bar') featT[f] = (featT[f] || 0) + (+r.f[f] || 0); }); });
+    byC.sort(function (a, b) { return b[1] - a[1]; });
+    var feats = Object.keys(featT).map(function (f) { return [f, featT[f]]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+    var prevSame = 0; if (pk) list.forEach(function (c) { var r = (D.by[c] || {})[pk]; if (r) (r.h || []).forEach(function (x, h) { if (h <= hr) prevSame += +x || 0; }); });
+    var prevAll = 0; if (pk) list.forEach(function (c) { prevAll += metricOf((D.by[c] || {})[pk], 'min'); });
+    var none = !tot && !act.length;
+    var absent = list.filter(function (c) { return act.indexOf(c) < 0; });
+    function tile(i, label, val, sub, delta, dcls) {
+      var t = Q('.cs-tile[data-i="' + i + '"]', box);
+      setText(t.children[0], label); setText(t.children[1], val); setText(t.children[2], sub); setText(t.children[3], delta || ''); setCls(t.children[3], 'cs-td ' + (dcls || ''));
+    }
+    tile(0, '오늘 활동한 반', act.length + ' / ' + list.length + '반', none ? '오늘 기록이 아직 없어요' : (absent.length ? '아직 안 켠 반: ' + absent.slice(0, 4).join(', ') + (absent.length > 4 ? ' 외 ' + (absent.length - 4) : '') : '모든 반이 켰어요'), '', '');
+    var d1 = '', dc = 'same';
+    if (!pk) d1 = '비교할 이전 기록이 없어요';
+    else if (!prevSame) d1 = '직전 기록일(' + md(pd(pk)) + ')에는 이 시각까지 기록이 없어요';
+    else { var diff = tot - prevSame, pct = Math.round(diff / prevSame * 100); dc = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same'; d1 = (diff > 0 ? '▲ 늘었어요 +' + diff + '분 (+' + pct + '%)' : diff < 0 ? '▼ 줄었어요 ' + diff + '분 (' + pct + '%)' : '＝ 같아요') + ' · ' + md(pd(pk)) + ' 같은 시각 대비'; }
+    tile(1, '오늘 총 사용', none ? '—' : fmtMin(tot), pk ? '직전 기록일 ' + md(pd(pk)) + ' 하루 전체 ' + fmtMin(prevAll) : '', d1, dc);
+    tile(2, '오늘 가장 많이 쓴 반', byC.length ? byC[0][0] + ' ' + fmtMin(byC[0][1]) : '—', byC[1] ? '2위 ' + byC[1][0] + ' ' + fmtMin(byC[1][1]) + (byC[2] ? ' · 3위 ' + byC[2][0] + ' ' + fmtMin(byC[2][1]) : '') : '', '', '');
+    tile(3, '오늘 가장 많이 쓴 기능', feats.length ? fname(feats[0][0]) + ' ' + fmtN(feats[0][1]) + '번' : '—', feats[1] ? '2위 ' + fname(feats[1][0]) + ' ' + fmtN(feats[1][1]) + '번' + (feats[2] ? ' · 3위 ' + fname(feats[2][0]) + ' ' + fmtN(feats[2][1]) + '번' : '') : '', '', '');
+  }
+
+  // 히트맵(구조는 한 번 만들고 값이 바뀐 칸만 고쳐요)
+  function renderHeat(D) {
+    var list = selected(D), P = period(D), table = Q('.cs-heat');
+    var sig = [S.period, list.join(','), P.cols.map(function (c) { return c.key; }).join(','), D.today].join('|');
+    if (sig !== S.structSig) {
+      S.structSig = sig;
+      var head = '<thead><tr><th class="cs-cn corner" scope="col">반</th>' + P.cols.map(function (c) { return '<th scope="col" class="cs-dh' + (c.wk ? ' wk' : '') + (c.today ? ' today' : '') + '" data-d="' + c.key + '"><b>' + esc(c.label) + '</b><i>' + esc(c.sub) + '</i></th>'; }).join('') + '<th scope="col" class="cs-dh sum"><b>' + esc(P.colLabel === '학기' ? '학기 합계' : P.colLabel + ' 합계') + '</b></th>' + (S.period === 'term' ? '' : '<th scope="col" class="cs-dh term"><b>학기 누적</b></th>') + '</tr></thead>';
+      var body = '<tbody>' + list.map(function (c) { return '<tr data-c="' + esc(c) + '"><th scope="row" class="cs-cn"><button type="button" class="cs-cb" data-open="' + esc(c) + '" aria-label="' + esc(c) + ' 자세히 보기">' + esc(c) + '<span aria-hidden="true">›</span></button></th>' + P.cols.map(function (col) { return '<td class="cs-c' + (col.wk ? ' wk' : '') + (col.today ? ' today' : '') + '" data-d="' + col.key + '" data-open="' + esc(c) + '"></td>'; }).join('') + '<td class="cs-c sum" data-open="' + esc(c) + '"></td>' + (S.period === 'term' ? '' : '<td class="cs-c term" data-open="' + esc(c) + '"></td>') + '</tr>'; }).join('') +
+        '<tr class="all" data-c=""><th scope="row" class="cs-cn all">모든 반 합</th>' + P.cols.map(function (col) { return '<td class="cs-c all" data-d="' + col.key + '"></td>'; }).join('') + '<td class="cs-c all sum"></td>' + (S.period === 'term' ? '' : '<td class="cs-c all term"></td>') + '</tr></tbody>';
+      table.innerHTML = head + body; table._h = null; QA('.cs-c', table).forEach(function (td) { td._v = null; });
+    }
+    var max = 0, vals = {}, tr;
+    list.forEach(function (c) { var row = vals[c] = {}; P.cols.forEach(function (col) { var v = cellValue(D, c, col); row[col.key] = v; if (v > max) max = v; }); });
+    var colTot = {}, allSum = 0, allTerm = 0;
+    list.forEach(function (c) { P.cols.forEach(function (col) { colTot[col.key] = (colTot[col.key] || 0) + vals[c][col.key]; }); });
+    var maxTot = 0; P.cols.forEach(function (col) { if ((colTot[col.key] || 0) > maxTot) maxTot = colTot[col.key] || 0; });
+    var mx = S.metric, un = UNIT[mx], sumMax = 0, termMax = 0, sums = {}, terms = {};
+    list.forEach(function (c) { sums[c] = sumOver(D, c, P.sumDays, mx); terms[c] = termTotal(D, c, mx); sumMax = Math.max(sumMax, sums[c]); termMax = Math.max(termMax, terms[c]); allSum += sums[c]; allTerm += terms[c]; });
+    function put(td, v, m2, ariaName, future) {
+      var key = v + '|' + m2 + '|' + (future ? 1 : 0); if (td._v === key) return; td._v = key;
+      td.classList.toggle('future', !!future);
+      var col = colorOf(v, m2), txt = v > 0 ? fmtN(v) : (future ? '' : '·');
+      if (td.textContent !== txt) td.textContent = txt;
+      td.style.backgroundColor = col.bg; td.style.color = col.fg || ''; td.classList.toggle('zero', !(v > 0));
+      td.setAttribute('aria-label', ariaName + ' ' + (v > 0 ? fmtVal(v, S.metric) : '기록 없음'));
+    }
+    QA('tbody tr', table).forEach(function (row) {
+      var c = row.dataset.c, isAll = !c;
+      QA('.cs-c', row).forEach(function (td) {
+        var d = td.dataset.d, v, m2, nm;
+        if (d) { v = isAll ? (colTot[d] || 0) : vals[c][d]; m2 = isAll ? maxTot : max; nm = (isAll ? '모든 반' : c) + ' ' + d.slice(4, 6) + '월 ' + d.slice(6) + '일'; if (S.period === 'term') nm = (isAll ? '모든 반' : c) + ' ' + md(pd(d)) + ' 주'; }
+        else if (td.classList.contains('sum')) { v = isAll ? allSum : sums[c]; m2 = isAll ? allSum : sumMax; nm = (isAll ? '모든 반' : c) + ' ' + P.colLabel + ' 합계'; }
+        else { v = isAll ? allTerm : terms[c]; m2 = isAll ? allTerm : termMax; nm = (isAll ? '모든 반' : c) + ' 학기 누적'; }
+        put(td, v, m2, nm, !!d && d > D.today);
+      });
+    });
+    setText(Q('.cs-ht'), MNAME[mx] + ' · ' + (S.mode === 'cum' ? '누적(학기 시작부터 그날까지)' : '일별'));
+    setText(Q('.cs-hs'), P.label + ' · 단위 ' + un + (S.mode === 'cum' ? ' · 칸 = 학기 시작부터 쌓은 값' : '') + ' · 토·일은 기록이 없으면 숨겨요');
+    var leg = Q('.cs-legend'), lh = '<span>적음</span><i class="cs-bar"></i><span>많음 (한 칸 최대 ' + fmtVal(max, mx) + ')</span><span class="cs-hint">반 이름이나 칸을 누르면 그 반을 자세히 봐요</span>';
+    if (!list.length) lh = '<span>이 조건에 맞는 반이 없어요</span>'; setHtml(leg, lh);
+    if (!list.length && table.firstChild) { table.innerHTML = ''; S.structSig = ''; }
+  }
+
+  // ───────── 반 상세 ─────────
+  function svgBars(o) {
+    var W = o.w, Ht = o.h, L = 86, R = 18, T = 30, B = 62, pw = W - L - R, ph = Ht - T - B, n = o.items.length, max = 0;
+    o.items.forEach(function (it) { if (it.v > max) max = it.v; });
+    var steps = o.min ? [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 3000] : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+    var step = steps[steps.length - 1]; for (var i = 0; i < steps.length; i++) if (Math.max(max, o.min ? 10 : 4) / steps[i] <= 4) { step = steps[i]; break; }
+    var top = Math.ceil(Math.max(max, 1) / step) * step, y = function (v) { return T + ph - v / top * ph; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + Ht + '" class="cs-svg" role="img" aria-label="' + esc(o.label) + '">';
+    for (var v = 0; v <= top + 1e-9; v += step) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v === 0 ? '#c2c2c2' : '#e7e7e7') + '"/><text x="' + (L - 12) + '" y="' + (y(v) + 7) + '" text-anchor="end" class="cs-tk">' + (o.min && v ? fmtMin(v) : fmtN(v)) + '</text>';
+    var slot = pw / Math.max(1, n), bw = Math.max(6, Math.min(34, slot - 8)), pts = [];
+    o.items.forEach(function (it, k) {
+      var x = L + slot * k + (slot - bw) / 2, cx = x + bw / 2, hgt = it.v / top * ph;
+      if (o.line) { if (!it.future) pts.push([cx, y(it.v)]); }
+      else if (hgt > 0) s += '<rect x="' + x + '" y="' + (T + ph - hgt) + '" width="' + bw + '" height="' + hgt + '" rx="4" fill="' + o.color + '"><title>' + esc(it.title + ' ' + (o.min ? fmtMin(it.v) : fmtN(it.v) + '번')) + '</title></rect>';
+      s += '<text x="' + cx + '" y="' + (T + ph + 28) + '" text-anchor="middle" class="cs-tk' + (it.today ? ' strong' : '') + '">' + esc(it.label) + '</text><text x="' + cx + '" y="' + (T + ph + 50) + '" text-anchor="middle" class="cs-tk sm">' + esc(it.sub) + '</text>';
+      if (!o.line && it.v > 0 && (it.today || it.v === max)) s += '<text x="' + cx + '" y="' + (T + ph - hgt - 10) + '" text-anchor="middle" class="cs-val">' + (o.min ? fmtMin(it.v) : fmtN(it.v)) + '</text>';
+    });
+    if (o.line && pts.length) {
+      s += '<path d="M' + pts[0][0] + ',' + (T + ph) + ' ' + pts.map(function (p) { return 'L' + p[0] + ',' + p[1]; }).join(' ') + ' L' + pts[pts.length - 1][0] + ',' + (T + ph) + 'Z" fill="' + o.color + '" opacity="0.14"/><polyline fill="none" stroke="' + o.color + '" stroke-width="4" stroke-linejoin="round" points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '"/>';
+      var lp = pts[pts.length - 1], lv = o.items.filter(function (x) { return !x.future; }).slice(-1)[0].v;
+      s += '<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="7" fill="' + o.color + '"/><text x="' + Math.min(lp[0], W - R - 4) + '" y="' + (lp[1] - 16) + '" text-anchor="end" class="cs-val">' + (o.min ? fmtMin(lv) : fmtN(lv)) + '</text>';
+    }
+    return s + '</svg>';
+  }
+  function rangeOfRows(D, c, days, f) { return days.map(function (k) { return f((D.by[c] || {})[k]); }); }
+  function streak(D, c) {
+    var n = 0, d = pd(D.today), by = D.by[c] || {};
+    for (var i = 0; i < 200 && ymd(d) >= TERM.from; i++, d = addDays(d, -1)) {
+      var k = ymd(d), r = by[k], wk = d.getDay() === 0 || d.getDay() === 6;
+      if (metricOf(r, 'min') > 0 || metricOf(r, 'v') > 0) n++;
+      else if (k === D.today || wk || !D.has[k]) continue; // 오늘 아직 안 켠 것·토일·모든 반이 쉰 날은 끊지 않아요
+      else break;
+    }
+    return n;
+  }
+  function lastSeen(D, c) {
+    var by = D.by[c] || {}, ks = Object.keys(by).sort(), t = '', d = '';
+    for (var i = ks.length - 1; i >= 0; i--) if (by[ks[i]].t) { t = by[ks[i]].t; d = ks[i]; break; }
+    if (!t) return ['—', ''];
+    var tm = t.slice(-5), day = t.slice(0, 10).replace(/-/g, '');
+    var diff = Math.round((pd(D.today) - pd(day)) / 864e5);
+    var when = diff === 0 ? '오늘' : diff === 1 ? '어제' : md(pd(day)) + '(' + WD[pd(day).getDay()] + ')';
+    return [when + ' ' + tm, diff > 1 ? diff + '일 전' : ''];
+  }
+  function renderDetail(D, c) {
+    var box = Q('.cs-detail'), P = period(D), list = selected(D), idx = list.indexOf(c);
+    var by = D.by[c] || {}, today = D.today, mx = S.metric;
+    var sumMin = sumOver(D, c, P.sumDays, 'min'), tdMin = metricOf(by[today], 'min'), tdAct = metricOf(by[today], 'act');
+    var used = P.sumDays.filter(function (k) { return metricOf(by[k], 'min') > 0; }).length;
+    var termUsed = termDays(D).filter(function (k) { return metricOf(by[k], 'min') > 0; });
+    var st = streak(D, c), ls = lastSeen(D, c);
+    var tiles = [
+      ['오늘 사용', tdMin ? fmtMin(tdMin) : '아직 없어요', '학습 활동 완료 ' + tdAct + '번'],
+      [P.colLabel === '학기' ? '학기 합계' : P.colLabel + ' 합계', fmtMin(sumMin), used + '일 사용 · 쓴 날 평균 ' + (used ? fmtMin(sumMin / used) : '—')],
+      ['학기 누적', fmtMin(termTotal(D, c, 'min')), termUsed.length + '일 사용 · 활동 완료 ' + fmtN(termTotal(D, c, 'act')) + '번'],
+      ['연속 사용', st + '일', '수업일 기준(토·일·쉬는 날은 건너뛰어요)'],
+      ['최근 기록', ls[0], ls[1] || '기록은 5~10분 간격으로 도착해요']
+    ];
+    var items = P.cols.map(function (col) { return { label: col.label, sub: col.sub, today: col.today, title: col.title, col: col }; });
+    function series(metric) {
+      var run = 0, all = termDays(D);
+      return items.map(function (it) {
+        var v = S.mode === 'cum' ? cellValueFor(D, c, it.col, metric) : sumOver(D, c, it.col.days, metric);
+        return { label: it.label, sub: it.sub, today: it.today, title: it.title, v: v, future: it.col.days[0] > D.today };
+      });
+    }
+    function cellValueFor(D2, c2, col, metric) { var upto = col.days[col.days.length - 1], t = 0; Object.keys(D2.by[c2] || {}).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(D2.by[c2][k], metric); }); return t; }
+    var cum = S.mode === 'cum', W = 920, HH = 330;
+    var ch1 = svgBars({ w: W, h: HH, items: series('min'), min: true, color: '#257de0', line: cum, label: c + ' ' + (cum ? '누적' : '날마다') + ' 사용 분' });
+    var ch2 = svgBars({ w: W, h: HH, items: series('act'), min: false, color: '#00b894', line: cum, label: c + ' ' + (cum ? '누적' : '날마다') + ' 학습 활동(완료)' });
+    // 기능별 비율
+    var ft = {}, ftot = 0; P.patDays.forEach(function (k) { var r = by[k]; if (r) Object.keys(r.f || {}).forEach(function (f) { if (f !== 'bar') { ft[f] = (ft[f] || 0) + (+r.f[f] || 0); ftot += +r.f[f] || 0; } }); });
+    var fr = Object.keys(ft).map(function (k) { return [k, ft[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var top = fr.slice(0, 7), rest = fr.slice(7).reduce(function (a, x) { return a + x[1]; }, 0); if (rest) top.push(['other', rest]);
+    var fmax = top.length ? top[0][1] : 1;
+    var fhtml = top.length ? top.map(function (x) { var pct = Math.round(x[1] / ftot * 100); return '<div class="cs-fr"><span class="cs-fn">' + esc(fname(x[0])) + '</span><span class="cs-ft"><i style="width:' + Math.max(2, Math.round(x[1] / fmax * 100)) + '%"></i></span><b>' + pct + '%</b><span class="cs-fc">' + fmtN(x[1]) + '번</span></div>'; }).join('') : '<p class="cs-none">이 기간 기능 열기 기록이 없어요</p>';
+    // 요일 × 시간대(평균 분)
+    var cell = {}, cnt = {}, hmax = 0;
+    P.patDays.forEach(function (k) { var r = by[k]; if (!r || !(metricOf(r, 'min') > 0)) return; var wd = pd(k).getDay(); cnt[wd] = (cnt[wd] || 0) + 1; (r.h || []).forEach(function (m, h) { cell[wd + ':' + h] = (cell[wd + ':' + h] || 0) + (+m || 0); }); });
+    var wds = [1, 2, 3, 4, 5].concat([6, 0].filter(function (w) { return cnt[w]; })), hrs = [8, 9, 10, 11, 12, 13, 14, 15, 16];
+    wds.forEach(function (w) { hrs.forEach(function (h) { var v = (cell[w + ':' + h] || 0) / (cnt[w] || 1); if (v > hmax) hmax = v; }); });
+    var phtml = '<table class="cs-pat"><thead><tr><th></th>' + hrs.map(function (h) { return '<th>' + h + '시</th>'; }).join('') + '</tr></thead><tbody>' + wds.map(function (w) {
+      return '<tr><th>' + WD[w] + '요일</th>' + hrs.map(function (h) { var v = (cell[w + ':' + h] || 0) / (cnt[w] || 1), col = colorOf(v, hmax); return '<td style="background:' + col.bg + ';color:' + (col.fg || '') + '" aria-label="' + WD[w] + '요일 ' + h + '시 평균 ' + Math.round(v) + '분">' + (v >= 0.5 ? Math.round(v) : '') + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+    var head = '<div class="cs-dhead"><button type="button" class="cs-btn" data-a="back">← 모든 반</button><div class="cs-dnav"><button type="button" class="cs-btn sq" data-a="prev" aria-label="앞 반"' + (idx <= 0 ? ' disabled' : '') + '>‹</button><h2 class="cs-dtitle">' + esc(c) + '</h2><button type="button" class="cs-btn sq" data-a="next" aria-label="다음 반"' + (idx < 0 || idx >= list.length - 1 ? ' disabled' : '') + '>›</button></div><span class="cs-dsub">' + esc(P.label) + ' · ' + (cum ? '누적' : '일별') + '</span></div>';
+    var html = head + '<div class="cs-dtiles">' + tiles.map(function (t) { return '<div class="cs-tile"><div class="cs-tl">' + esc(t[0]) + '</div><div class="cs-tv">' + esc(t[1]) + '</div><div class="cs-ts">' + esc(t[2]) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="cs-d2"><section class="cs-card"><h3>' + (cum ? '누적 사용 분' : '날마다 사용 분') + '</h3><p class="cs-sub">막대 위 숫자 = 가장 많이 쓴 날과 오늘</p>' + ch1 + '</section><section class="cs-card"><h3>' + (cum ? '누적 학습 활동' : '날마다 학습 활동') + '(완료)</h3><p class="cs-sub">달력·옷 입히기·날씨 고르기 등을 끝까지 한 횟수</p>' + ch2 + '</section></div>' +
+      '<div class="cs-d2"><section class="cs-card"><h3>기능별 비율</h3><p class="cs-sub">' + (S.period === 'today' ? '최근 14일' : esc(P.label)) + ' · 정이·무니 메뉴 열기는 뺐어요</p>' + fhtml + '</section><section class="cs-card"><h3>요일 · 시간대 패턴</h3><p class="cs-sub">' + (S.period === 'today' ? '최근 14일' : esc(P.label)) + ' · 칸 = 그 요일·시각 평균 사용 분</p>' + phtml + '</section></div>';
+    if (box._h !== html) { var sc = box.scrollTop; box._h = html; box.innerHTML = html; box.scrollTop = sc; }
+  }
+
+  // ───────── CSV ─────────
+  function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCsv() {
+    var D = S.data; if (!D) return '';
+    var P = period(D), list = selected(D), days = {};
+    P.cols.forEach(function (c) { c.days.forEach(function (k) { days[k] = 1; }); }); P.sumDays.forEach(function (k) { days[k] = 1; });
+    var fk = ['detail', 'hours', 'outfit', 'dust', 'meal', 'timetable', 'calendar', 'daily', 'worksheet', 'stats', 'classplate', 'settings', 'credits', 'other'];
+    var rows = [['날짜', '요일', '반', '사용 분', '기능 열기(메뉴 제외)', '학습 활동(완료)', '학습 활동(단계)', '내려받기', '방문(켠 횟수)', '정이·무니 메뉴 열기'].concat(fk.map(fname)).concat(['기록한 기기 수', '마지막 기록'])];
+    Object.keys(days).sort().forEach(function (k) {
+      list.forEach(function (c) {
+        var r = (D.by[c] || {})[k]; if (!r) return;
+        rows.push([k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6), WD[pd(k).getDay()], c, r.m || 0, metricOf(r, 'f'), r.a || 0, r.s || 0, r.dl || 0, r.v || 0, (r.f && r.f.bar) || 0].concat(fk.map(function (f) { return (r.f && r.f[f]) || 0; })).concat([r.n || 1, r.t || '']));
+      });
+    });
+    return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+  function downloadCsv() {
+    var txt = exportCsv(); if (!txt) return '';
+    var pn = (PERIODS.filter(function (p) { return p[0] === S.period; })[0] || [])[1] || '';
+    var name = '상황판_사용기록_반별_' + pn.replace(/\s/g, '') + '_' + (S.data ? S.data.today : ymd(new Date())) + (isMock() ? '_연습자료' : '') + '.csv';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return name;
+  }
+
+  // ───────── 누르기 · 키보드 ─────────
+  function onClick(e) {
+    var t = e.target.closest('button, td[data-open]'); if (!t || !S.root.contains(t)) return;
+    if (t.dataset.n != null && t.classList.contains('cs-key')) { padKey(t.dataset.n); return; }
+    if (t.classList.contains('cs-sb')) { S[t.dataset.k] = t.dataset.v; render(); return; }
+    if (t.classList.contains('cs-chip')) {
+      var c = t.dataset.c; if (!c) S.sel = {}; else { if (S.sel[c]) delete S.sel[c]; else S.sel[c] = 1; }
+      if (S.cls && Object.keys(S.sel).length && !S.sel[S.cls]) S.cls = null;
+      render(); return;
+    }
+    if (t.dataset.open) { S.cls = t.dataset.open; render(); var d = Q('.cs-detail'); if (d) d.scrollTop = 0; return; }
+    var a = t.dataset.a;
+    if (a === 'pad-back') { padBuf = padBuf.slice(0, -1); padDots(); return; }
+    if (a === 'pad-cancel') { if (S.host && S.onCancel) S.onCancel(); return; }
+    if (a === 'refresh') { t.disabled = true; load(false).then(function () { t.disabled = false; }); return; }
+    if (a === 'cs-csv') { var n = downloadCsv(); setText(Q('.cs-upd'), '내려받았어요: ' + n); return; }
+    if (a === 'back') { S.cls = null; render(); return; }
+    if (a === 'prev' || a === 'next') { var l = selected(S.data), i = l.indexOf(S.cls) + (a === 'prev' ? -1 : 1); if (l[i]) { S.cls = l[i]; render(); } return; }
+    if (a === 'retry') { padBuf = ''; if (S.pin) { load(true).catch(offline); } else openPad(''); return; }
+    if (a === 'device') { if (S.onCancel) S.onCancel(); return; }
+  }
+  function onKey(e) {
+    if (S.root.getAttribute('data-state') === 'pad') {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); padKey(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); padBuf = padBuf.slice(0, -1); padDots(); }
+    }
+  }
+
+  // ───────── 바깥에서 쓰는 길 ─────────
+  function lock(msg) {
+    S.pin = ''; S.data = null; S.cls = null; S.sel = {}; clearInterval(S.timer); clearTimeout(S.idle); S.structSig = ''; S.chipSig = ''; padBuf = '';
+    if (S.root) { Q('.cs-sum').textContent = ''; Q('.cs-heat').innerHTML = ''; Q('.cs-detail').innerHTML = ''; Q('.cs-detail')._h = null; Q('.cs-chips').textContent = ''; Q('.cs-legend')._h = null; if (msg !== false) openPad(typeof msg === 'string' ? msg : ''); }
+  }
+  /** 통계 화면 안에서: host 칸에 비밀번호 칸 → 반별 보기. onCancel: 「이 기기 통계」로 돌아갈 때 */
+  function enter(host, o) {
+    o = o || {};
+    if (!S.mounted || S.host !== host) { if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root); build(host); }
+    S.onCancel = o.onCancel || null;
+    if (S.pin && S.data) { show('view'); render(); startTimer(); return; }
+    if (!global.JMClassStatsApi || !JMClassStatsApi.url()) { offline(); return; } // 서버가 없으면 비밀번호부터 묻지 않아요
+    openPad('');
+  }
+  /** 이미 관리자 비밀번호로 들어온 화면(관리 화면 탭)에서: 비밀번호를 바로 받아 보여 줘요 */
+  function mount(host, o) {
+    o = o || {};
+    if (!S.mounted || S.host !== host) { if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root); build(host); }
+    S.onCancel = null;
+    if (!global.JMClassStatsApi || !JMClassStatsApi.url()) { offline(); return; }
+    if (!o.pin) { openPad(''); return; }
+    S.pin = String(o.pin);
+    load(true).catch(function (e) { S.pin = ''; if (e && (e.code === 'pin' || e.code === 'locked' || e.code === 'nopin')) openPad(e.message || ''); else offline(e); });
+  }
+  // 통계 화면(stats-view.js)이 만들어질 때 한 번 불러요: 오른쪽 위 「관리자 보기」 단추와 반별 보기 자리를 붙여요.
+  function attach(el) {
+    var acts = el.querySelector('.st-acts'), btn = H('button', { type: 'button', class: 'st-btn st-lock', 'data-a': 'cs-admin', 'aria-pressed': 'false', 'aria-label': '관리자 보기: 반별 통계' }, LOCK_SVG + '<span>관리자 보기</span>');
+    acts.insertBefore(btn, acts.firstChild);
+    var host = H('div', { class: 'cs-host', hidden: true }); el.insertBefore(host, el.querySelector('.st-confirm'));
+    function setMode(on) {
+      el.classList.toggle('st-admin', on); host.hidden = !on; btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.querySelector('span').textContent = on ? '이 기기 통계' : '관리자 보기';
+      var cl = el.querySelector('.st-cls'); if (on && cl) cl.textContent = '반별 통계 · 관리자';
+      if (on) enter(host, { onCancel: function () { setMode(false); } });
+      else { lock(false); var b2 = el.querySelector('[data-a=close]'); if (global.JMStats && JMStats.render) JMStats.render(); }
+    }
+    btn.addEventListener('click', function () { setMode(!el.classList.contains('st-admin')); btn.focus({ preventScroll: true }); });
+    S.leave = function () { if (el.classList.contains('st-admin')) { el.classList.remove('st-admin'); host.hidden = true; btn.setAttribute('aria-pressed', 'false'); btn.querySelector('span').textContent = '관리자 보기'; } };
+    if (new URLSearchParams(location.search).get('stats') === 'admin') setTimeout(function () { setMode(true); }, 1500);
+  }
+  function onClose() { lock(false); S.onCancel = null; if (S.leave) S.leave(); }
+  function active() { return !!(S.root && S.root.getAttribute('data-state') && S.root.getAttribute('data-state') !== 'none' && S.root.offsetParent !== null); }
+
+  global.JMClassStats = {
+    attach: attach, enter: enter, mount: mount, lock: lock, onClose: onClose, active: active, LOCK_SVG: LOCK_SVG,
+    _state: function () { return { pin: !!S.pin, data: !!S.data, state: S.root && S.root.getAttribute('data-state'), period: S.period, mode: S.mode, metric: S.metric, cls: S.cls }; },
+    _csv: exportCsv
+  };
+})(window);

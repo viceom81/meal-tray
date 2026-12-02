@@ -446,7 +446,7 @@
       '<div class="st-head">' +
       '<img class="st-masc" src="' + V('img/mascot/mascot_idle.png') + '" alt="">' +
       '<h2>통계</h2><span class="st-cls"></span><span class="st-demo" hidden>연습 자료 · 저장 안 됨</span>' +
-      '<div class="st-acts"><button type="button" class="st-btn" data-a="push" hidden>학교 전체 통계 보내기</button><button type="button" class="st-btn" data-a="csv">CSV로 내보내기</button><button type="button" class="st-btn danger" data-a="clear">기록 지우기</button>' +
+      '<div class="st-acts"><button type="button" class="st-btn" data-a="push" hidden>지금 바로 보내기</button><button type="button" class="st-btn" data-a="csv">CSV로 내보내기</button><button type="button" class="st-btn danger" data-a="clear">기록 지우기</button>' +
       '<button type="button" class="st-x" data-a="close" aria-label="통계 닫기">' + X_SVG + '</button></div></div>' +
       '<div class="st-bar"><div class="st-tabs" role="tablist" aria-label="보기"></div><div class="st-period" role="radiogroup" aria-label="기간"></div></div>' +
       '<p class="st-msg" role="status" aria-live="polite"></p>' +
@@ -479,11 +479,14 @@
     el.querySelector('.st-body').addEventListener('scroll', hideTip, { passive: true });
     (document.getElementById('ui') || document.body).appendChild(el);
     S.el = el;
+    if (global.JMClassStats && JMClassStats.attach) JMClassStats.attach(el); // 관리자 보기(반별 통계, js/class-stats-view.js)
   }
   function msg(t) { var m = S.el.querySelector('.st-msg'); m.textContent = t || ''; clearTimeout(S.msgT); if (t) S.msgT = setTimeout(function () { m.textContent = ''; }, 6000); }
   function push(b) {
     b.disabled = true; msg('보내는 중… (반 이름과 숫자만 보내요)');
-    UL().push().then(function (r) { msg('학교 전체 통계로 보냈어요: ' + r.cls + ' · ' + r.days + '일치'); })
+    var Sy = global.JMClassStatsSync; // 반별 통계 서버(js/class-stats-sync.js)로 지금 바로 보내기
+    (Sy ? Sy.flush().then(function (r) { if (r && r.error) throw new Error(r.error); if (r && r.skipped === 'nothing') return { days: 0, cls: UL().classLabel() || '반 없음' }; if (r && r.skipped) throw new Error('지금은 보낼 수 없어요(' + r.skipped + ')'); return { days: r.days, cls: UL().classLabel() || '반 없음' }; }) : UL().push())
+      .then(function (r) { msg(r.days ? '반별 통계로 보냈어요: ' + r.cls + ' · ' + r.days + '일치' : '이미 모두 보냈어요.'); })
       .catch(function (e) { msg('보내지 못했어요: ' + ((e && e.message) || e)); })
       .then(function () { b.disabled = false; });
   }
@@ -498,7 +501,7 @@
     var cl = UL().classLabel();
     el.querySelector('.st-cls').textContent = (cl ? cl + ' 교실' : '반을 아직 안 골랐어요') + ' · 이 기기 기록';
     el.querySelector('.st-demo').hidden = !UL().isDemo;
-    el.querySelector('[data-a=push]').hidden = !(global.Notices && Notices.apiUrl && Notices.apiUrl()) || UL().isDemo;
+    el.querySelector('[data-a=push]').hidden = !(global.JMClassStatsApi && JMClassStatsApi.url() && !JMClassStatsApi.isMock) || UL().isDemo;
     var body = el.querySelector('.st-body'); body.textContent = ''; body.scrollTop = 0;
     body.setAttribute('aria-label', (TABS.filter(function (t) { return t[0] === S.tab; })[0] || [])[1] || '');
     try { body.appendChild(VIEWS[S.tab](range(S.period))); }
@@ -522,6 +525,7 @@
   function close() {
     if (!S.el || S.el.hidden) return;
     hideTip(); S.el.hidden = true; S.el.querySelector('.st-confirm').hidden = true; document.body.classList.remove('st-open');
+    if (global.JMClassStats && JMClassStats.onClose) JMClassStats.onClose(); // 관리자 비밀번호·반별 숫자는 닫으면 지워요
     if (S.prevFocus && S.prevFocus.focus && document.contains(S.prevFocus)) try { S.prevFocus.focus({ preventScroll: true }); } catch (e) {}
   }
 
@@ -573,14 +577,14 @@
   (global.NoticeAdminExt = global.NoticeAdminExt || []).push({
     id: 'stats', label: '사용 통계', wide: true, html: '',
     init: function () {},
-    show: function (api) { var pane = api.el && api.el.querySelector('.adm-pane[data-pane=stats]'); renderSchool(pane, { pin: api.pin() }); }
+    show: function (api) { var pane = api.el && api.el.querySelector('.adm-pane[data-pane=stats]'); if (global.JMClassStats && JMClassStats.mount) { pane.classList.add('st-school'); JMClassStats.mount(pane, { pin: api.pin() }); } else renderSchool(pane, { pin: api.pin() }); }
   });
 
   global.JMStats = { open: open, close: close, render: render, renderSchool: renderSchool, isOpen: function () { return !!(S.el && !S.el.hidden); } };
 
   function init() {
     var q = new URLSearchParams(location.search), sv = q.get('stats');
-    if (sv === 'demo' || sv === 'open') setTimeout(function () { open({ tab: q.get('stab'), period: q.get('speriod') }); }, 1200);
+    if (sv === 'demo' || sv === 'open' || sv === 'admin') setTimeout(function () { open({ tab: q.get('stab'), period: q.get('speriod') }); }, 1200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(window);
