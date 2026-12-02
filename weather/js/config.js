@@ -110,5 +110,32 @@ window.WEATHER_CONFIG = {
     '내일은 즐거운 체육대회가 있어요',
     '12월 24일은 방학식이에요'
   ],
-  ledIsSample: true
+  ledIsSample: true,
+
+  // 정이·무니 옷차림(js/mascot-outfit.js): 실시간 날씨·체감온도에 맞춰 저절로 갈아입어요(약 1초 교차 전환)
+  //  bands: 체감온도(°C) 'max 이하'이면 그 옷 — 위에서부터 차례로 봐요. 흔히 쓰는 '기온별 옷차림' 표를 따랐어요
+  //  (28↑ 반팔·반바지 / 23~27 반팔 / 20~22 긴팔 / 17~19 얇은 겉옷 / 12~16 자켓·가디건 / 9~11 점퍼 / 5~8 코트 / 4↓ 패딩·목도리)
+  //  점검: 주소 뒤에 ?outfit=temp:-3,rain,dust (rain·heavy·snow·dust·wind·wind:l·sun·off) — 끄기: enabled:false
+  mascotOutfit: {
+    enabled: true,
+    feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산
+    bands: [
+      { max: 0,   key: 'freezing' }, // 두꺼운 패딩 + 목도리 + 귀마개 + 장갑
+      { max: 4,   key: 'cold' },     // 패딩 + 목도리
+      { max: 8,   key: 'chilly' },   // 코트 + 목도리
+      { max: 11,  key: 'cool' },     // 점퍼(잠바)
+      { max: 16,  key: 'brisk' },    // 가디건(얇은 겉옷)
+      { max: 22,  key: 'mild' },     // 긴팔
+      { max: 27,  key: 'warm' },     // 반팔
+      { max: 99,  key: 'hot' }       // 반팔·반바지 + 모자 + 부채
+    ],
+    rainMm: 0.1,               // 비 mm/h 이 값 이상이면 우산
+    heavyRainMm: 3,            // 이 값 이상(또는 강한 비·소나기·뇌우 코드)이면 우비 + 장화
+    snowCm: 0.05,              // 눈 cm/h 이 값 이상이면 눈 쌓인 우산 + 장갑
+    windMs: 8,                 // 바람 m/s(또는 돌풍 windGustMs) 이상이면 목도리가 바람에 날려요(체감 23° 아래일 때)
+    windGustMs: 13,
+    dustBadGrade: 3,           // 미세먼지 등급 이 값 이상(3 나쁨)이면 마스크
+    sunHatMin: 23,             // 맑은 낮 체감 23° 이상이면 모자(28° 이상은 늘 모자)
+    fadeMs: 1000               // 옷 바꿀 때 교차 전환 시간
+  }
 };
