@@ -99,15 +99,5 @@
 .cb-hrow { display: flex; flex-wrap: wrap; gap: 8px; }
 .cb-hl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
 .cb-hl li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 6px 10px; font-size: 22px; } .cb-hl li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cb-hl b { font-weight: normal; }
-/* 관리 화면 「달력 숨김」 탭(js/calendar-hide-admin.js) */
-.adm-ch { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 18px; min-height: 0; flex: 1; }
-.adm-ch-list, .adm-ch-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.adm-ch-side { overflow-y: auto; padding: 2px 4px; }
-.ch-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.ch-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 2px solid #D5E3EC; border-radius: 12px; background: #fff; font-size: 18px; }
-.ch-row.hid { background: #F1F1F1; border-style: dashed; } .ch-row.hid .ch-n { text-decoration: line-through; color: #777; }
-.ch-d { flex: none; width: 150px; color: #1F5670; } .ch-n { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ch-n i { display: block; font-style: normal; font-size: 14px; color: #7A8A9A; }
+/* 관리 화면 「일정 관리」 탭은 css/events-admin.css */
 .ch-sw { display: flex; align-items: center; gap: 10px; font-size: 18px; } .ch-sw input { width: 22px; height: 22px; }
-.ch-hid { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
-.ch-h { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid #D5E3EC; border-radius: 10px; font-size: 17px; } .ch-h span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ch-h b { font-weight: normal; }
-.adm-ch .adm-btn { height: 40px; font-size: 16px; padding: 0 14px; }

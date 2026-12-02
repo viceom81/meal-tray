@@ -205,7 +205,7 @@
     wire();
   }
 
-  /* 다른 파일에서 붙이는 탭(예: 행사 자료, admin-evt.js). window.NoticeAdminExt 에 { id, label, wide, html, init(api), show(), sync() } 를 넣어 두면 돼요. */
+  /* 다른 파일에서 붙이는 탭(예: 행사 자료, admin-evt.js). window.NoticeAdminExt 에 { id, label, wide, first?, home?, html, init(api), show(), sync() } 를 넣어 두면 돼요. first: 맨 앞에 · home: 들어오면 처음 보여요 */
   function extList() { return global.NoticeAdminExt || []; }
   function extApi() {
     return {
@@ -216,7 +216,7 @@
   function mountExt() {
     extList().forEach(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-tab'; b.dataset.tab = x.id; b.setAttribute('role', 'tab'); b.textContent = x.label;
-      $('.adm-tabs').appendChild(b);
+      if (x.first) $('.adm-tabs').insertBefore(b, $('.adm-tabs').firstChild); else $('.adm-tabs').appendChild(b); // first: 맨 앞 탭(예: 일정 관리)
       var p = document.createElement('div'); p.className = 'adm-pane' + (x.wide ? ' pdf-pane' : ''); p.dataset.pane = x.id; p.hidden = true; p.innerHTML = x.html;
       $('.adm-side').appendChild(p);
       try { x.init(extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id + ' 탭을 못 만들었어요', e); }
@@ -391,7 +391,8 @@
     $('#pYear').value = t.getFullYear(); $('#pMonth').value = t.getMonth() + 1;
     $('#admUrl').value = NV.apiUrl(); $('#cMax').value = NV.maxItems();
     A.items = []; A.sheetUrl = ''; renderList();
-    fill(null); tab(NV.apiUrl() ? 'form' : 'pdf');
+    fill(null); var home = extList().filter(function (x) { return x.home; })[0]; // home: 들어오면 처음 보이는 탭(예: 일정 관리)
+    tab(home ? home.id : NV.apiUrl() ? 'form' : 'pdf');
     if (A.wantTab && extList().some(function (x) { return x.id === A.wantTab; })) tab(A.wantTab); // 다른 화면(달력)에서 특정 탭으로 바로 열기
     A.wantTab = '';
   }

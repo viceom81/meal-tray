@@ -6,7 +6,7 @@
  * 판의 글씨(이름·안내문·단추 문구)와 그림 아이콘(방송·안전·강당·공지)은 행사마다 선생님이 정해요. 지진 같은 특정 행사에 묶여 있지 않아요.
  *
  * ※ 공개 저장소예요: 링크(줌 주소)는 여기 없어요. 관리 화면(7189) 「행사 방송」 탭에서 이 기기에만 저장돼요(기기마다 따로 입력).
- *   기본으로 들어 있는 「지진 안전교육」은 링크 없는 '예시'예요. 같은 날짜에 선생님이 입력한 행사가 있으면 예시는 쓰지 않아요.
+ *   기본으로 들어 있는 「지진 안전교육」은 링크 없는 '예시'예요. 실제 화면에는 나오지 않고(시험할 때만 주소에 ?evsample 또는 ?mock), 선생님이 입력한 행사만 나와요.
  *
  * 단계(phase): none(없음) · arrive(설치 연출) · installed(세워짐·시작 전) · running(행사 중) · teardown(철거 연출). 모두 '지금 시각'만으로 정해져서
  *   새로 고쳐도 바로 맞는 모습이에요. 연출은 설치/철거 시각 뒤 ~19초 안에 열었을 때만 보여요(그 뒤엔 바로 완성 모습).
@@ -59,10 +59,11 @@
     var s = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
     return { id: 'demo', title: '연습 안내', notice: '이름·글·그림은 행사마다 바꿔요', link: 'https://example.com/', date: ymdDash(d), install: '00:00', start: '00:01', teardown: '23:59', classes: 'all', icon: 'broadcast', _demo: 1, _s: s };
   }
+  function sampleOn() { return Q.has('evsample') || Q.has('mock'); }
   function events(d) {
     if (Q.get('event') === 'demo') return [demoEvent(d)];
     var today = ymdDash(d), loc = loadLocal();
-    var list = loc.length ? loc : (C.events || []);
+    var list = loc.length ? loc : (sampleOn() ? (C.events || []) : []); // 예시 행사는 실제 화면에 안 나와요(시험: ?mock 또는 ?evsample)
     return list.filter(function (e) { return e && e.date === today && forMe(e); });
   }
   function phaseOf(e, d) {
@@ -330,5 +331,5 @@
     var n = 0, t = setInterval(function () { place(); if (++n > 20) clearInterval(t); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  global.EventBroadcast = { ICONS: ICONS, ICON_NAMES: ICON_NAMES, DEFAULT_BTN: DEFAULT_BTN, loadLocal: loadLocal, saveLocal: saveLocal, update: function () { update(true); }, okLink: okLink, sample: (C.events || [])[0] || null, setAnim: setAnim, animOn: animOn, sound: function (n) { if (SND[n]) { unlock(); sfx(n); } }, soundLog: function () { return SND_LOG.slice(); } };
+  global.EventBroadcast = { ICONS: ICONS, ICON_NAMES: ICON_NAMES, DEFAULT_BTN: DEFAULT_BTN, loadLocal: loadLocal, saveLocal: saveLocal, update: function () { update(true); }, okLink: okLink, sample: sampleOn() ? ((C.events || [])[0] || null) : null, setAnim: setAnim, animOn: animOn, sound: function (n) { if (SND[n]) { unlock(); sfx(n); } }, soundLog: function () { return SND_LOG.slice(); } };
 })(window);

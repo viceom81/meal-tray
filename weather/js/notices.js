@@ -88,7 +88,11 @@
   }
   function withStatic(r, today) {
     var have = (r.items || []).map(function (it) { return key(it.title || it.text); });
-    var add = staticItems(today).filter(function (it) { return !have.some(function (h) { return h && (h.indexOf(key(it.title)) >= 0 || key(it.title).indexOf(h) >= 0); }); });
+    var HE = global.JMSchoolEvents; // 이름이 조금 달라도(지진교육 ↔ 특수학교 찾아가는 지진교육) 같은 날 같은 행사면 시트 쪽만
+    var add = staticItems(today).filter(function (it) {
+      if (HE && (r.items || []).some(function (x) { return x && (x.end || x.start) >= it.start && x.start <= it.end && (HE.same(x.title || x.text, it.title) || HE.same(x.text, it.title)); })) return false;
+      return !have.some(function (h) { return h && (h.indexOf(key(it.title)) >= 0 || key(it.title).indexOf(h) >= 0); });
+    });
     if (add.length) r.items = (r.items || []).concat(add);
     return r;
   }
@@ -151,7 +155,7 @@
       if (end < t) return;
       var d = it.start <= t ? 0 : diff(t, it.start);
       var kText = key(it.text), kTitle = key(it.title);
-      noticeKeys.push({ s: it.start, e: end, keys: [kText, kTitle].filter(Boolean) });
+      noticeKeys.push({ s: it.start, e: end, keys: [kText, kTitle].filter(Boolean), title: it.title || '' });
       if (it.text) rows.push({ d: d, o: 1, i: i, text: studentLine(it.text, d, it.start), teacher: false });
       if (teacherMode && it.teacherText) {
         var kp = key(it.place).replace(/[,，]/g, ''), kt = key(it.teacherText).replace(/[,，]/g, '');
@@ -163,7 +167,8 @@
       var line = global.News && global.News.lineFor ? global.News.lineFor(e, today) : null;
       if (!line) return;
       var ke = key(e.name);
-      var dup = noticeKeys.some(function (n) { return e.ymd >= n.s && e.ymd <= n.e && n.keys.some(function (k) { return k && (k.indexOf(ke) >= 0 || ke.indexOf(k) >= 0); }); });
+      var HE = global.JMSchoolEvents;
+      var dup = noticeKeys.some(function (n) { return e.ymd >= n.s && e.ymd <= n.e && (n.keys.some(function (k) { return k && (k.indexOf(ke) >= 0 || ke.indexOf(k) >= 0); }) || (HE && n.title && HE.same(n.title, e.name))); });
       if (dup) return; // 선생님이 따로 적은 안내가 있으면 그것만
       rows.push({ d: diff(t, e.ymd), o: 0, i: i, text: line, teacher: false });
     });

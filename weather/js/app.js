@@ -958,10 +958,11 @@
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
       S.news = n; S.notices = t; S.bellKey = null; renderNeon(false); vcPlan(); // 쉬는 날을 알게 되면 시정표 확인 시각도 다시
-      var none0 = !n.live && !(t.items || []).length; // 숨기기 전에 소식이 하나도 없었는지(숨겼다고 예시 문구로 돌아가면 안 돼요)
-      var HE = window.JMSchoolEvents; // 선생님이 숨긴 일정은 전광판에서도 빼요(js/school-events.js, 이 기기 설정)
+      var HE = window.JMSchoolEvents; // 선생님이 숨긴 일정은 전광판에서도 빼고, 「일정 관리」에서 넣은 일정을 더해요(js/school-events.js, 이 기기에만)
+      var mineLed = HE ? HE.ledNotices(now()) : [];
+      var none0 = !n.live && !(t.items || []).length && !mineLed.length; // 숨기기 전에 소식이 하나도 없었는지(숨겼다고 예시 문구로 돌아가면 안 돼요)
       if (HE) { n = Object.assign({}, n, { events: HE.filterNews(n.events || []) }); t = Object.assign({}, t, { items: HE.filterNotices(t.items || []) }); }
-      var items = t.items || [];
+      var items = HE ? HE.mergeNotices(t.items || [], mineLed) : (t.items || []); // 같은 행사는 한 줄만
       var em = window.EvtMedia ? EvtMedia.visible(now()).length : 0;
       if (none0 && !em) { setLed(sampleLed(), false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;

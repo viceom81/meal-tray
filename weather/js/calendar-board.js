@@ -110,7 +110,9 @@
   function collect(info, from, to, sch, label, now) {
     var map = {};
     function add(d, it) { if (d < from || d > to) return; (map[d] = map[d] || []).push(it); }
-    function has(d, name) { var k = key(name); return (map[d] || []).some(function (x) { var h = key(x.name); return h && k && (h.indexOf(k) >= 0 || k.indexOf(h) >= 0); }); }
+    function nm(a, b) { var HE = g.JMSchoolEvents; if (HE && HE.same(a, b)) return true; var h = key(a), k = key(b); return !!(h && k && (h.indexOf(k) >= 0 || k.indexOf(h) >= 0)); } // 이름이 조금 달라도 같은 행사
+    function has(d, name) { return (map[d] || []).some(function (x) { return x.src !== 'class' && x.src !== 'class0' && nm(x.name, name); }); }
+    function purge(d, name) { if (map[d]) map[d] = map[d].filter(function (x) { return x.src === 'class' || x.src === 'class0' || !nm(x.name, name); }); } // 내가 넣은 일정이 있으면 같은 행사의 다른 출처 것은 빼요
     function span(s, e, it) { for (var x = s < from ? from : s, last = e > to ? to : e; x <= last; x = addY(x, 1)) add(x, Object.assign({ start: s, end: e }, it)); }
     (info && info.events || []).forEach(function (e) {
       var o = { name: e.name, type: e.type, off: !!e.off, src: e.from === 'class' ? 'class0' : 'neis' };
@@ -123,13 +125,18 @@
     if (g.JMCalData) { var m0 = from.slice(0, 6), m1 = to.slice(0, 6); for (var ym = m0; ym <= m1; ym = (function (s) { var d = new Date(+s.slice(0, 4), +s.slice(4, 6), 1); return d.getFullYear() + pad(d.getMonth() + 1); })(ym)) {
       JMCalData.baseHolidays(ym).forEach(function (h) { if (!has(h.d, h.n)) add(h.d, { name: h.n, type: 'holiday', off: true, src: 'neis', start: h.d, end: h.d }); });
     } }
-    (sch || []).forEach(function (s) { if (s.end < from || s.start > to) return; if (has(s.start, s.name) && s.src === 'school') return; span(s.start, s.end, { name: s.name, type: s.type, off: false, src: s.src }); });
+    (sch || []).forEach(function (s) {
+      if (s.end < from || s.start > to) return;
+      if (s.src === 'mine') { for (var x = s.start < from ? from : s.start, last = s.end > to ? to : s.end; x <= last; x = addY(x, 1)) purge(x, s.name); }
+      else if (has(s.start, s.name) && s.src === 'school') return;
+      span(s.start, s.end, { name: s.name, type: s.type, off: false, src: s.src, time: s.time, id: s.id });
+    });
     var y0 = +from.slice(0, 4), y1 = +to.slice(0, 4);
     for (var y = y0; y <= y1; y++) ANNIV.forEach(function (a) { var d = y + a[0]; if (!has(d, a[1])) add(d, { name: a[1], type: 'anniv', off: false, src: 'anniv', start: d, end: d }); });
     listFor(label).forEach(function (ev) {
       for (var x = from; x <= to; x = addY(x, 1)) if (occurs(ev, x)) add(x, { name: ev.title, type: ev.type, off: false, src: 'class', id: ev.id, start: x, end: x, repeat: ev.repeat });
     });
-    var rank = { neis: 0, school: 1, teacher: 2, anniv: 3, class0: 4, class: 5 };
+    var rank = { neis: 0, mine: 0.5, school: 1, teacher: 2, anniv: 3, class0: 4, class: 5 };
     Object.keys(map).forEach(function (d) { map[d].sort(function (a, b) { return (b.off ? 1 : 0) - (a.off ? 1 : 0) || rank[a.src] - rank[b.src]; }); });
     return map;
   }
@@ -165,7 +172,10 @@
     if (td !== st.td) { st.td = td; infoMemo = {}; fetchAt = {}; try { JMCalData._clearMem(); } catch (e) {} fetchData(); return; } // 자정을 넘기면 오늘 표시·일정을 새로
     if (Date.now() - st.fetchedAt > REFRESH_MS && !st.form && !st.pop) { try { localStorage.removeItem('jm-weather.calboard.school.v1'); } catch (e) {} if (g.JMSchoolEvents) JMSchoolEvents.schoolItems(C.now(), { force: true }).then(function (r) { if (alive()) { st.sch = r; fetchData(); } }, function () { fetchData(); }); else fetchData(); }
   }
-  document.addEventListener('jm-calhide-change', function () { if (alive() && st && st.info !== undefined) setTimeout(paint, 0); }); // 숨김이 바뀌면(관리 화면·다른 곳) 바로 다시 그려요
+  document.addEventListener('jm-calhide-change', function () { // 숨김·일정 관리가 바뀌면(관리 화면·다른 곳) 학교 일정을 다시 모아서 바로 그려요
+    if (!(alive() && st && st.info !== undefined)) return;
+    if (g.JMSchoolEvents) JMSchoolEvents.schoolItems(C.now()).then(function (r) { if (alive()) { st.sch = r; paint(); } }, function () { paint(); }); else setTimeout(paint, 0);
+  }); // 숨김이 바뀌면(관리 화면·다른 곳) 바로 다시 그려요
 
   function range() { // 보이는 칸의 처음·끝
     var c = st.cur;
@@ -238,10 +248,10 @@
     else {
       h += '<ul class="cb-list">';
       items.forEach(function (x, ix) {
-        var T = TYPES[x.type] || TYPES.event, mine = x.src === 'class', tag = mine ? '우리 반' : x.src === 'anniv' ? '기념일' : x.src === 'teacher' ? '교사용' : x.off ? T[0] : (T[0] === '행사' ? '학교' : T[0]);
+        var T = TYPES[x.type] || TYPES.event, mine = x.src === 'class', tag = mine ? '우리 반' : x.src === 'anniv' ? '기념일' : x.src === 'teacher' ? '교사용' : x.off ? T[0] : (T[0] === '행사' ? '학교' : T[0]); if (x.time && g.JMSchoolEvents) tag += ' · ' + JMSchoolEvents.timeText(x.time);
         h += '<li style="--c:' + T[1] + ';--b:' + T[2] + '" class="' + (mine ? 'cls' : '') + (x.hid ? ' hid' : '') + '"><span class="cb-lic">' + (T[3] || '🎌') + '</span><span class="cb-lt"><b>' + esc(x.name) + '</b><small>' + esc(tag) + (x.start !== x.end ? ' · ' + (pd(x.start).getMonth() + 1) + '/' + pd(x.start).getDate() + '~' + (pd(x.end).getMonth() + 1) + '/' + pd(x.end).getDate() : '') + (mine && x.repeat === 'yearly' ? ' · 해마다' : mine && x.repeat === 'monthly' ? ' · 매달' : '') + '</small></span>' +
           (mine && unlocked() ? '<button type="button" class="cb-ed" data-a="edit" data-id="' + esc(x.id) + '">고치기</button>' : '') +
-          (adm && !mine ? (x.hid ? '<button type="button" class="cb-hd show" data-a="unhide" data-i="' + ix + '">다시 보이기</button>' : '<button type="button" class="cb-hd" data-a="hide" data-i="' + ix + '">숨기기</button>') : '') + '</li>';
+          (adm && !mine && x.src !== 'mine' ? (x.hid ? '<button type="button" class="cb-hd show" data-a="unhide" data-i="' + ix + '">다시 보이기</button>' : '<button type="button" class="cb-hd" data-a="hide" data-i="' + ix + '">숨기기</button>') : '') + '</li>';
       });
       h += '</ul>';
     }
@@ -329,7 +339,7 @@
     else if (a === 'weekend') { st.weekend = !st.weekend; try { localStorage.setItem('jm-weather.calboard.weekend', st.weekend ? '1' : '0'); } catch (x) {} paint(); }
     else if (a === 'gear') { if (!pressT && !st.pop) { /* 짧게 누르면 안내만 */ st.msg = unlocked() ? '우리 반 일정을 고칠 수 있어요. 톱니바퀴를 꾹 누르면 닫혀요.' : '톱니바퀴를 꾹 누르면 우리 반 일정을 넣을 수 있어요.'; paint(); } }
     else if (a === 'say') say();
-    else if (a === 'adm') { try { if (g.NoticeAdmin) { NoticeAdmin.open({ tab: 'calhide' }); } else { st.msg = '관리 화면을 불러오지 못했어요.'; paint(); } } catch (x) {} }
+    else if (a === 'adm') { try { if (g.NoticeAdmin) { NoticeAdmin.open({ tab: 'events' }); } else { st.msg = '관리 화면을 불러오지 못했어요.'; paint(); } } catch (x) {} }
     else if (/^(hide|unhide|hideday|unhideday|hidlist|restore)$/.test(a)) hideAct(a, t);
     else if (a === 'add') { if (!label()) return; st.form = { id: '', date: st.sel, title: '', repeat: 'once', type: 'birthday' }; paint(); }
     else if (a === 'edit') { var ev = listFor(label()).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ev) { st.form = { id: ev.id, date: ev.date, title: ev.title, repeat: ev.repeat, type: ev.type }; paint(); } }
