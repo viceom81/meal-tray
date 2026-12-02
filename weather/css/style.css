@@ -651,7 +651,7 @@ body.calm .tt-row.now { animation: none; }
 .outfit-row .ofp .of-fig { width: 150px; background: #FFF; border-radius: 22px; }
 
 /* 방문자 수: 왼쪽 아래 작은 알약(누를 수 없음, 장면 그림은 거의 안 가려요) */
-#ui > .vis-pill, .vis-pill { position: absolute; left: 24px; bottom: 14px; z-index: 1; display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px 5px 10px; border-radius: 999px; background: rgba(20, 32, 48, 0.58); color: #FFF; font-size: 17px; line-height: 1.2; white-space: nowrap; pointer-events: none !important; user-select: none; -webkit-user-select: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+#ui > .vis-pill, .vis-pill { position: absolute; left: 24px; bottom: 14px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px; background: rgba(20, 32, 48, 0.55); color: #FFF; font-size: 13px; line-height: 1.2; white-space: nowrap; pointer-events: none !important; user-select: none; -webkit-user-select: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 .vis-pill[hidden] { display: none; }
 .vis-pill svg { flex: none; opacity: .9; }
 .vis-pill.vis-local { background: rgba(60, 40, 8, 0.6); box-shadow: inset 0 0 0 2px rgba(255, 214, 120, .65); }
