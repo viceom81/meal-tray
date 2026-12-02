@@ -316,6 +316,21 @@
     }
     $('skyObj').classList.toggle('veiled', !(st === 'clear' || st === 'mostly_cloudy' || st === 'dust_bad'));
     $('skyObj').setAttribute('aria-label', (ph === 'night' ? '달' : '해') + ' — ' + slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 누르면 날씨를 자세히 보여 줘요');
+    renderSkyTemp();
+  }
+  // 해·달 아래 현재 기온(실시간 JM_ENV.temp, 없으면 '지금' 칸 기온) — 정수 도, 마이너스는 − 로
+  function curTemp() {
+    var E = window.JM_ENV, t = E && typeof E.temp === 'number' && isFinite(E.temp) ? E.temp : null;
+    if (t == null && S.board && S.board.today && S.board.today[0] && typeof S.board.today[0].temp === 'number') t = S.board.today[0].temp;
+    return t == null ? null : Math.round(t) + 0;
+  }
+  function renderSkyTemp() {
+    var el = $('skyTemp'), pill = el && el.parentNode, btn = $('skyObj'); if (!el) return;
+    var t = curTemp();
+    el.textContent = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°';
+    if (t == null) pill.setAttribute('data-empty', ''); else pill.removeAttribute('data-empty');
+    pill.setAttribute('data-band', t == null ? '' : t <= 5 ? 'cold' : t >= 28 ? 'hot' : t >= 25 ? 'warm' : 'mid');
+    btn.setAttribute('aria-label', t == null ? '날씨. 누르면 날씨가 열려요' : '지금 기온 ' + (t < 0 ? '영하 ' + Math.abs(t) : t) + '도. 누르면 날씨가 열려요');
   }
   // ===== 미세먼지 신호등 =====
   function renderSignal() {
@@ -864,6 +879,12 @@
       openSndMenu($('sndMenu').hidden);
     });
     $('skyObj').addEventListener('click', openDetail);
+    window.addEventListener('jm-env', renderSkyTemp);
+    // '눌러 보세요' 안내는 켠 뒤 처음 20초(손대기 전)에만 — 기온은 계속 보여요
+    document.body.classList.add('sky-hint-on');
+    var hintOff = function () { document.body.classList.remove('sky-hint-on'); };
+    setTimeout(hintOff, 20000); window.addEventListener('pointerdown', hintOff, { once: true });
+    renderSkyTemp();
     $('dustSig').addEventListener('click', function () { openDust(false); });
     $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); });
     // 오른쪽 간판: 이 기기의 과정·반 고르기(첫 설정과 같은 화면) — 바뀌면 교시 간판·시간표·정문 소식에 바로 반영
