@@ -253,6 +253,7 @@
     var m = $('sndMenu'); m.hidden = !open; $('spk').setAttribute('aria-expanded', open ? 'true' : 'false');
     clearTimeout(sndTimer);
     if (open) { S.sndOpenedAt = Date.now(); renderSpk(); armSnd(); if ($('nvPin')) { $('nvPin').hidden = true; renderNoticeView(''); } }
+    else vcSoon();
   }
   function armSnd() { clearTimeout(sndTimer); sndTimer = setTimeout(function () { openSndMenu(false); }, 10000); }
   function speak(text) { if (sayOn()) try { WS.speak(text, { chime: false }); } catch (e) {} }
@@ -416,7 +417,7 @@
     if (opts.autoClose) S.modalTimer = setTimeout(closeModal, opts.autoClose);
     pauseBarTimer();
   }
-  function closeModal() { $('modal').hidden = true; S.modal = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); }
+  function closeModal() { $('modal').hidden = true; S.modal = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); vcSoon(); }
   function head(title, extra) { return '<div class="m-head">' + (extra || '') + '<span class="m-title">' + title + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>'; }
   function v(x, unit) { return x == null ? '<span class="v">-</span>' : '<span class="v">' + esc(x) + (unit || '') + '</span>'; }
 
@@ -648,7 +649,7 @@
     S.barOpen = open; S.barOpenedAt = Date.now();
     var bar = $('bar'); bar.classList.toggle('open', open); bar.setAttribute('aria-hidden', open ? 'false' : 'true');
     $('mascot').setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) { chime(); armBarTimer(); } else { clearTimeout(S.barTimer); toggleStrip(false); }
+    if (open) { chime(); armBarTimer(); } else { clearTimeout(S.barTimer); toggleStrip(false); vcSoon(); }
   }
   // 시간별 날씨 띠(바 위): 닫으면 다시 '지금' 날씨로
   function toggleStrip(open) {
@@ -684,7 +685,7 @@
       NV ? NV.load() : Promise.resolve({ items: [] })
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
-      S.news = n; S.notices = t; S.bellKey = null; renderNeon(false);
+      S.news = n; S.notices = t; S.bellKey = null; renderNeon(false); vcPlan(); // 쉬는 날을 알게 되면 시정표 확인 시각도 다시
       var items = t.items || [];
       if (!n.live && !items.length) { setLed(sampleLed(), false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
@@ -725,7 +726,7 @@
         else renderNoticeView(r.message || '비밀번호가 맞지 않아요.');
       }).catch(function () { renderNoticeView('웹 앱에 연결하지 못했어요.'); });
     });
-    $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); S.bellKey = null; renderNeon(false); var cv = $('nvCourse').value; renderNoticeView('과정: ' + (cv === '전체' || !window.Bell ? cv : Bell.courseName(cv))); buildLed(); });
+    $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); S.bellKey = null; renderNeon(false); vcPlan(); var cv = $('nvCourse').value; renderNoticeView('과정: ' + (cv === '전체' || !window.Bell ? cv : Bell.courseName(cv))); buildLed(); });
     renderNoticeView();
   }
   function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
@@ -792,18 +793,18 @@
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
     offDay: function (d) { return offDay(d); },
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
-    courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); }
+    courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
     renderSpk(); bindSndMenu(); bindNoticeView();
     setInterval(tick, 15000);
-    setInterval(function () { if (!document.hidden) renderNeon(true); }, 1000); // 시각·교시(1초마다 확인, 바뀔 때만 다시 그림)
+    setTimeout(function () { renderNeon(true); setInterval(function () { if (!document.hidden) renderNeon(true); }, 1000); }, 1020 - Date.now() % 1000); // 시각·교시(초 경계에 맞춰 1초마다 확인, 바뀔 때만 다시 그림)
     setInterval(function () { if (!document.hidden) buildLed(); }, 30 * 60000); // 선생님 안내 30분, 학사일정은 6시간 보관
     if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
     if (window.JMVoice) JMVoice.loadClips(V('sounds/voice/clips.json')); // 사람 목소리 녹음(있을 때만)
-    setInterval(checkNewVersion, 30 * 60000); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게
+    vcStart(); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게: 30분마다 + 시정표 시작 2분 전·정각(창이 열려 있으면 닫은 뒤)
     Promise.all([
       getJSON('img/mascot/mascot_rect.json', { x: 1466, y: 752, w: 104, h: 148, frames: ['mascot_idle.png'], accessories: {} }),
       getJSON('img/people/people.json', null),
@@ -849,13 +850,99 @@
     if (Q.get('snd') === 'open') setTimeout(function () { openSndMenu(true); }, 400); // 점검용
   }
 
-  // 새 버전 확인: index.html 을 캐시 없이 받아 APP_V 가 바뀌었으면 새로고침(팝업이 열려 있으면 다음 번에)
-  function checkNewVersion() {
-    if (!window.APP_V || document.hidden) return;
-    fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+  // ===== 새 판(배포) 받기 =====
+  // index.html 을 캐시 없이 받아 APP_V 가 바뀌었으면 새로고침.
+  // 언제: 30분마다 + 시정표의 시작 시각마다(2분 전·정각 — 종이 울리기 전에 새 판을 받아 두게) + 화면이 다시 보일 때·창에 돌아올 때·인터넷이 다시 될 때.
+  // 팝업·메뉴 바·설정 창·관리자 화면이 열려 있거나 음성 안내 중이면 '기다림'으로 기억했다가 닫히는 대로(손을 3분 안 대면 그때) 새로고침.
+  var NV_KEY = 'jm_board_reload_to', VC = { pending: null, timer: 0, wait: 0, plan: 0, fails: 0, last: 0, busyFetch: false, touch: Date.now(), speak: 0, ev: [] };
+  function vcBusy() { // 지금 새로고침하면 안 되는 까닭(없으면 '')
+    if (document.body.classList.contains('adm-open')) return 'admin';
+    if (S.modal) return 'modal';
+    if (S.barOpen) return 'bar';
+    if ($('sndMenu') && !$('sndMenu').hidden) return 'snd';
+    if (document.querySelector('.jmcal')) return 'activity'; // 오늘의 달력 활동(js/calendar) 중
+    try { if (window.speechSynthesis && speechSynthesis.speaking) return 'speak'; } catch (e) {}
+    return '';
+  }
+  function vcNum(v) { var m = /^(\d{8})-(\d+)$/.exec(v || ''); return m ? +m[1] * 1000 + +m[2] : 0; } // '20261202-14' → 비교용 숫자
+  function vcReload(v) {
+    var rec = {}; try { rec = JSON.parse(sessionStorage.getItem(NV_KEY) || '{}') || {}; } catch (e) {}
+    var n = rec.v === v ? (rec.n || 0) + 1 : 1;
+    if (n > 3) return; // 같은 새 판으로 세 번 새로고침해도 옛 판이면 멈춤(새로고침 되풀이 막기) — 다음 배포나 F5 에서 다시
+    try { sessionStorage.setItem(NV_KEY, JSON.stringify({ v: v, n: n, t: Date.now() })); } catch (e) {}
+    if (n === 1) { location.reload(); return; }
+    // 다시 받아도 옛 index.html 이면(중간 캐시) 주소에 판 번호를 붙여 새로 받기
+    var q = new URLSearchParams(location.search); q.set('_v', v);
+    location.replace(location.pathname + '?' + q.toString() + location.hash);
+  }
+  function vcTryApply() {
+    if (!VC.pending || document.hidden) return; // 숨어 있으면 다시 보일 때
+    var why = vcBusy();
+    if (why === 'speak') { VC.speak = VC.speak || Date.now(); if (Date.now() - VC.speak > 60000) why = ''; } else VC.speak = 0; // 음성 안내는 끝날 때까지(멈춘 듯 1분 넘으면 그만 기다림)
+    if (!why || (why !== 'admin' && why !== 'speak' && Date.now() - VC.touch > 3 * 60000)) { vcReload(VC.pending); return; } // 관리자 화면은 스스로 닫힐 때까지(쓰던 글 보호)
+    clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 2000); // 닫히는 길을 모두 걸지 못해도 2초마다 살펴봐요(받아 오기 없이 가벼움)
+  }
+  function vcSoon() { if (VC.pending) { clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 400); } } // 창을 닫은 바로 뒤
+  function checkNewVersion(why) {
+    if (!window.APP_V || document.hidden || VC.busyFetch) return;
+    var gap = Date.now() - VC.last;
+    if (why !== 'periodic') { // 30분마다는 늘, 시정표 시각은 실패 뒤 쉬는 동안만 건너뜀
+      if (why.indexOf('bell') && gap < 10000) return; // 잇따른 focus·visible 은 10초에 한 번만
+      if (VC.fails && gap < Math.min(10, Math.pow(2, VC.fails - 1)) * 60000) return; // 받기에 실패했으면 1·2·4·8·10분 쉬었다가
+    }
+    VC.last = Date.now(); VC.busyFetch = true;
+    window.__vcLog && window.__vcLog.push({ why: why, t: Date.now() }); // 점검용(평소엔 없음)
+    fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (t) {
+      VC.busyFetch = false; VC.fails = 0;
       var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
-      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden && !document.body.classList.contains('adm-open') && !document.querySelector('.jmcal')) location.reload();
-    }).catch(function () {});
+      if (!m) return;
+      if (m[1] === window.APP_V) { VC.pending = null; try { sessionStorage.removeItem(NV_KEY); } catch (e) {} return; } // 지금 판이 최신(방금 새로고침한 판 포함)
+      if (vcNum(m[1]) && vcNum(window.APP_V) && vcNum(m[1]) < vcNum(window.APP_V)) return; // 받아 온 쪽이 더 옛 판이면(중간 캐시) 그대로
+      VC.pending = m[1]; vcTryApply();
+    }).catch(function () { VC.busyFetch = false; VC.fails = Math.min(VC.fails + 1, 5); });
+  }
+  // 오늘 시정표의 시작 시각마다: 2분 전·정각에 새 판 확인, 시작·끝 시각 정각에 네온 간판 다시 그리기
+  function vcPlan() {
+    clearTimeout(VC.plan);
+    var d = new Date(), day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), ev = [];
+    var T = window.Bell ? Bell.table(viewCourse()) : [], off = offDay(d);
+    T.forEach(function (r) {
+      if (!off) { ev.push({ t: day0 + (r.from - 2) * 60000, check: 'bell-2' }); ev.push({ t: day0 + r.from * 60000, check: 'bell' }); }
+      ev.push({ t: day0 + r.from * 60000, neon: 1 }); ev.push({ t: day0 + r.to * 60000, neon: 1 });
+    });
+    ev.push({ t: day0 + 86400000 + 60000, replan: 1 }); // 내일 00:01 에 다시 짜기(쉬는 날·과정)
+    VC.ev = ev.filter(function (e) { return e.t > Date.now(); }).sort(function (a, b) { return a.t - b.t; });
+    vcNext();
+  }
+  function vcNext() {
+    clearTimeout(VC.plan);
+    var e = VC.ev[0]; if (!e) return;
+    VC.plan = setTimeout(function () { // 다음 일 하나만 기다려요(잠들었다 깨면 지난 일을 한꺼번에 처리)
+      var t = Date.now(), check = '', neon = false, replan = false;
+      while (VC.ev.length && VC.ev[0].t <= t + 50) {
+        var x = VC.ev.shift();
+        if (t - x.t < 90000) { if (x.check) check = x.check; if (x.neon) neon = true; } // 1분 반 넘게 늦은 일은 건너뜀
+        if (x.replan) replan = true;
+      }
+      if (neon) renderNeon(false); // 교시가 정각에 바로 바뀌게
+      if (check) checkNewVersion(check);
+      if (replan) vcPlan(); else vcNext();
+    }, Math.max(0, Math.min(e.t - Date.now(), 6 * 3600000)) + 30); // 정각 조금 뒤(+30ms)
+  }
+  function vcLoop() { // 30분마다
+    clearTimeout(VC.timer);
+    VC.timer = setTimeout(function () { checkNewVersion('periodic'); vcLoop(); }, 30 * 60000);
+  }
+  function vcStart() {
+    vcLoop(); vcPlan();
+    var now0 = function (why) { return function () { if (!document.hidden) { if (VC.pending) vcTryApply(); checkNewVersion(why); } }; };
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) vcPlan(); now0('visible')(); }); // 숨어 있던 동안 밀린 시각도 다시
+    addEventListener('focus', now0('focus'));
+    addEventListener('online', function () { VC.fails = 0; checkNewVersion('online'); });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function () { VC.touch = Date.now(); }, { capture: true, passive: true }); });
+    // 관리자 화면(js/admin.js)이 닫힐 때도 바로
+    try { new MutationObserver(function () { if (!document.body.classList.contains('adm-open')) vcSoon(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    setTimeout(function () { checkNewVersion('start'); }, 5000); // 켜진 뒤 한 번(옛 index.html 을 캐시에서 열었을 때)
   }
 
   // 그림 팀 파일(img/scene/scene.json 에 적힌 것만 불러요 → 없는 파일로 404 가 나지 않게)
