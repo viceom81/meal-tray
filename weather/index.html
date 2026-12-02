@@ -10,11 +10,12 @@
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon/icon-192.png">
 <link rel="apple-touch-icon" href="img/icon/apple-touch-icon.png">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261202-40'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
-<link rel="stylesheet" href="css/style.css?v=20261202-40">
-<link rel="stylesheet" href="css/nameplate.css?v=20261202-40"><!-- 반 이름표(복도 반 표지판 모양) -->
-<link rel="stylesheet" href="css/stats.css?v=20261202-40"><!-- 통계 화면 -->
-<link rel="stylesheet" href="css/event-media.css?v=20261202-40"><!-- 행사 자료(포스터·사진·영상 링크) -->
+<script>window.APP_V = '20261202-41'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<link rel="stylesheet" href="css/style.css?v=20261202-41">
+<link rel="stylesheet" href="css/nameplate.css?v=20261202-41"><!-- 반 이름표(복도 반 표지판 모양) -->
+<link rel="stylesheet" href="css/suggest.css?v=20261202-41"><!-- 기둥 건의함 -->
+<link rel="stylesheet" href="css/stats.css?v=20261202-41"><!-- 통계 화면 -->
+<link rel="stylesheet" href="css/event-media.css?v=20261202-41"><!-- 행사 자료(포스터·사진·영상 링크) -->
 </head>
 <body>
 <div id="stage">
@@ -49,7 +50,7 @@
     </button>
 
     <button type="button" id="mascot" class="mascot" aria-label="정이와 무니 — 누르면 아래 메뉴가 열려요" aria-expanded="false" aria-controls="bar">
-      <img class="m-body" src="img/mascot/mascot_idle.png?v=20261202-40" alt="">
+      <img class="m-body" src="img/mascot/mascot_idle.png?v=20261202-41" alt="">
       <img class="m-acc" alt="" hidden>
     </button>
   </div>
@@ -77,6 +78,7 @@
       <button type="button" class="snd-row" role="switch" data-k="chime"><span>버튼 소리</span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row" role="switch" data-k="bell"><span>수업 종 <small>(딩동)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="visRow" role="switch" aria-checked="true"><span>방문자 수 보이기 <small>(왼쪽 아래)</small></span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="snd-row on" id="sgRow" role="switch" aria-checked="true"><span>건의함 보이기 <small>(기둥 우체통)</small></span><i class="sw" aria-hidden="true"></i></button>
       <label class="snd-vol"><span>소리 크기 <b id="sndVolTxt">70</b></span><input id="sndVol" type="range" min="0" max="100" step="5" value="70" aria-label="소리 크기"></label>
       <div id="vcBox" class="vc-box"></div>
       <p class="snd-note">소리는 처음 한 번 누른 뒤부터 나와요.</p>
@@ -127,28 +129,29 @@
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261202-40"></script>
-<script src="js/usage-log.js?v=20261202-40"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
-<script src="js/voice.js?v=20261202-40" charset="utf-8"></script>
-<script src="js/weather-sound.js?v=20261202-40" charset="utf-8"></script>
-<script src="js/weather-data.js?v=20261202-40"></script>
-<script type="module" src="js/api/weather-data-bridge.js?v=20261202-40"></script>
-<script src="js/news.js?v=20261202-40"></script>
-<script src="js/sky-anim.js?v=20261202-40"></script>
-<script src="js/bell.js?v=20261202-40"></script>
-<script src="js/notices.js?v=20261202-40"></script>
-<script src="js/event-media.js?v=20261202-40"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
-<script src="js/admin.js?v=20261202-40"></script>
-<script src="js/admin-evt.js?v=20261202-40"></script><!-- 관리 화면 「행사 자료」 탭 -->
-<script src="js/sun-position.js?v=20261202-40"></script>
-<script src="js/env-engine.js?v=20261202-40"></script>
-<script src="js/scene.js?v=20261202-40"></script>
-<script src="js/dust-worksheet.js?v=20261202-40"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
-<script src="js/app.js?v=20261202-40"></script>
-<script src="js/visitors.js?v=20261202-40"></script><!-- 방문자 수(왼쪽 아래 작게, 기기당 하루 한 번) -->
-<script src="js/stats-view.js?v=20261202-40"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
-<script src="js/mascot-outfit.js?v=20261202-40"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
-<script src="js/outfit-kit.js?v=20261202-40"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
-<script type="module" src="js/timetable-board.js?v=20261202-40"></script>
+<script src="js/config.js?v=20261202-41"></script>
+<script src="js/usage-log.js?v=20261202-41"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
+<script src="js/voice.js?v=20261202-41" charset="utf-8"></script>
+<script src="js/weather-sound.js?v=20261202-41" charset="utf-8"></script>
+<script src="js/weather-data.js?v=20261202-41"></script>
+<script type="module" src="js/api/weather-data-bridge.js?v=20261202-41"></script>
+<script src="js/news.js?v=20261202-41"></script>
+<script src="js/sky-anim.js?v=20261202-41"></script>
+<script src="js/bell.js?v=20261202-41"></script>
+<script src="js/notices.js?v=20261202-41"></script>
+<script src="js/event-media.js?v=20261202-41"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
+<script src="js/admin.js?v=20261202-41"></script>
+<script src="js/admin-evt.js?v=20261202-41"></script><!-- 관리 화면 「행사 자료」 탭 -->
+<script src="js/sun-position.js?v=20261202-41"></script>
+<script src="js/env-engine.js?v=20261202-41"></script>
+<script src="js/scene.js?v=20261202-41"></script>
+<script src="js/dust-worksheet.js?v=20261202-41"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
+<script src="js/app.js?v=20261202-41"></script>
+<script src="lib/qrcode.js?v=20261202-41"></script><script src="js/suggest.js?v=20261202-41"></script><!-- 기둥 건의함(패들렛, QR) -->
+<script src="js/visitors.js?v=20261202-41"></script><!-- 방문자 수(왼쪽 아래 작게, 기기당 하루 한 번) -->
+<script src="js/stats-view.js?v=20261202-41"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
+<script src="js/mascot-outfit.js?v=20261202-41"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
+<script src="js/outfit-kit.js?v=20261202-41"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
+<script type="module" src="js/timetable-board.js?v=20261202-41"></script>
 </body>
 </html>
