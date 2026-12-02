@@ -89,6 +89,15 @@ window.WEATHER_CONFIG = {
 
   // 네온 간판: 왼쪽 = 지금 시각(10초마다 잠깐 날짜), 오른쪽 = 지금 몇 교시(아래 시정표, 설정 메뉴의 '과정')
   // 건의함(기둥 우체통): 누구나 글을 쓸 수 있는 패들렛 주소(공개용 '쓰기' 주소만 — 관리자 주소·계정은 절대 넣지 않아요)
+  // 행사 방송 입장 안내판(js/event-broadcast.js): 평소엔 없음. 행사 시각에 캐릭터가 안내판을 세우고 철거해요. 링크(줌 등)는 공개 저장소에 두지 않아요 → 관리 화면 「행사 방송」 탭(이 기기에만).
+  // 아래 events 는 링크 없는 '예시'예요(선생님이 같은 날짜 행사를 입력하면 예시는 쓰지 않아요). 시각은 24시간 'HH:MM'.
+  eventBroadcast: {
+    enabled: true, animDefault: true,
+    board: { x: 800, y: 933, w: 230, h: 170 },   // 그림 좌표(1600×1000): 판 아래 가운데·크기. 건의함·신호등·화분·정이무니·피켓 자리를 피한 현관 앞 바닥
+    events: [
+      { id: 'sample', title: '지진 안전교육', notice: '방송 시간에 맞춰 들어가요', link: '', date: '2026-12-04', install: '09:30', start: '10:00', teardown: '11:00', classes: 'all', icon: 'safety', btnText: '' }
+    ]
+  },
   suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 

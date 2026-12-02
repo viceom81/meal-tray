@@ -80,7 +80,8 @@
     try {
       if (document.body.classList.contains('adm-open')) return true;
       if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return true;
-      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden])')) return true;
+      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]), #evtcast.ec-on .ec-blocked')) return true;
+      if (document.querySelector('#evtcast.ec-on')) return true; // 행사 안내판이 세워져 있으면 쉬는 시간 안내는 작은 배너로
       var s = $('sndMenu'); if (s && !s.hidden) return true;
       var b = $('bar'); if (b && b.classList.contains('open')) return true;
       var h = $('hours'); if (h && h.classList.contains('open')) return true;

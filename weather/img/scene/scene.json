@@ -88,5 +88,12 @@
     },
     "src": "img/scene/emblem.png",
     "tinted": "img/scene/emblem/{plate}_{phase}.png"
+  },
+  "eventBoard": {
+    "note": "행사 방송 안내판(js/event-broadcast.js) 기준점: 그림 좌표 1600x1000, 판 아래 가운데",
+    "x": 800,
+    "y": 933,
+    "w": 230,
+    "h": 170
   }
 }
