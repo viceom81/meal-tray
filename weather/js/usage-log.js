@@ -194,7 +194,7 @@
   var NAMES = {
     'board:open': '상황판 켜기', 'bar:open': '정이·무니 메뉴 열기',
     'btn:btn_weather': '메뉴: 날씨', 'btn:btn_outfit': '메뉴: 옷차림', 'btn:btn_dust': '메뉴: 미세먼지', 'btn:btn_meal': '메뉴: 급식', 'btn:btn_timetable': '메뉴: 시간표',
-    'btn:btn_calendar': '메뉴: 달력', 'btn:btn_daily': '메뉴: 하루 일과', 'btn:btn_worksheet': '메뉴: 학습지', 'btn:btn_credits': '메뉴: 출처', 'btn:btn_stats': '메뉴: 통계', 'btn:btn_admin': '메뉴: 관리',
+    'btn:btn_calendar': '메뉴: 달력', 'btn:btn_daily': '메뉴: 하루 일과', 'btn:btn_worksheet': '메뉴: 학습지', 'btn:btn_credits': '메뉴: 출처', 'btn:btn_stats': '메뉴: 통계', 'btn:btn_install': '메뉴: 앱 설치', 'popup:install': '창: 앱 설치', 'btn:install_go': '앱 설치 단추', 'btn:install_file': '바로가기 파일 받기', 'install:done': '앱 설치 완료', 'btn:btn_admin': '메뉴: 관리',
     'popup:detail': '창: 날씨 자세히', 'popup:hours': '창: 시간대별 날씨', 'popup:dust': '창: 오늘 공기', 'popup:outfit': '창: 옷차림', 'popup:calendar': '창: 달력', 'popup:timetable': '창: 시간표',
     'popup:led': '정문 소식(전광판)', 'popup:settings': '창: 설정(소리)', 'popup:credits': '창: 출처', 'popup:soon': '창: 준비 중', 'popup:stats': '창: 통계', 'popup:admin': '관리 화면',
     'voice:speak': '음성 안내', 'voice:weather': '음성 안내(날씨)', 'sound:chime': '버튼 소리',

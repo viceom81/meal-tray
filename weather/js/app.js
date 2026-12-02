@@ -843,6 +843,7 @@
     setTimeout(function () {
       if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
       if (a.type === 'credits') { openCredits(); return; }
+      if (a.type === 'install') { if (window.JMInstall) JMInstall.open(); else openSoon({ label: b.label, icon: icon }); return; } // 앱 설치(js/app-install.js)
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
