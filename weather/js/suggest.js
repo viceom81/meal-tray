@@ -25,7 +25,11 @@
     '<rect x="13" y="20" width="38" height="7" rx="3.5" fill="#5B1510"/>' +
     '<g transform="translate(15 33)"><rect width="34" height="22" rx="3" fill="#FFF"/><path d="M1 2l16 12L33 2" fill="none" stroke="#E8463B" stroke-width="2.4" stroke-linejoin="round"/></g>' +
     '<rect x="14" y="58" width="36" height="9" rx="4.5" fill="#FFF3C4"/>' +
-    '<text x="32" y="65.6" font-size="8" font-weight="700" text-anchor="middle" fill="#8A4B00" font-family="Jua,sans-serif">건의함</text></svg>';
+    '<text x="32" y="65.6" font-size="8" font-weight="700" text-anchor="middle" fill="#8A4B00" font-family="Jua,sans-serif">건의함</text>' +
+    // 개발자 각인: 위쪽 밝은 빨강 면에 음각처럼(아래 흐린 하이라이트 + 짙은 빨강 글씨)
+    '<g class="sg-engrave" font-family="\'Jua\',\'Malgun Gothic\',sans-serif" font-size="6.8" font-style="italic" font-weight="700" text-anchor="middle" aria-hidden="true">' +
+    '<text x="32" y="16.9" fill="#FFB1A8" fill-opacity=".6" textLength="38" lengthAdjust="spacingAndGlyphs">To. Eom J. H</text>' +
+    '<text x="32" y="16.2" fill="#8E1F18" fill-opacity=".85" textLength="38" lengthAdjust="spacingAndGlyphs">To. Eom J. H</text></g></svg>';
 
   function qrSvg(text) {
     try {
@@ -60,7 +64,7 @@
       '<ul><li>글로 써도 되고, <b>그림·사진·말(소리)</b>로 남겨도 돼요.</li><li>이름은 <b>안 써도</b> 돼요.</li><li>칸을 골라서 올려요: 좋아요·고마운 점 · 불편하거나 어려운 점 · 있었으면 좋겠어요 · 고쳐야 할 곳</li></ul>' +
       '<a class="sg-go" href="' + esc(C.url) + '" target="_blank" rel="noopener" data-sg-go>건의 쓰러 가기 ✏️</a>' +
       (C.embed ? '<button type="button" class="sg-pv" data-sg-pv>여기서 바로 보기</button>' : '') +
-      '</div></div><div class="sg-frame" hidden></div></div>';
+      '</div></div><div class="sg-frame" hidden></div><p class="sg-dev">To. Eom J. H · 상황판 개발자</p></div>';
     ov.querySelectorAll('[data-sg-x]').forEach(function (b) { b.addEventListener('click', close); });
     var go = ov.querySelector('[data-sg-go]'); if (go) go.addEventListener('click', function () { log('btn', 'suggest_go'); });
     var pv = ov.querySelector('[data-sg-pv]');
