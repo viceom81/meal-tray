@@ -107,15 +107,12 @@
       "icon": "btn_daily.png",
       "color": "#D4ACCF",
       "action": {
-        "type": "coming_soon",
-        "future": {
-          "type": "link",
-          "url": "https://viceom81.github.io/meal-tray/morning/"
-        }
+        "type": "popup",
+        "target": "popup_day_schedule"
       },
-      "data_source": "시간표+급식+날씨+학사일정 합친 아침 모임 화면 (위 API 모두)",
-      "status": "coming_soon",
-      "teacher_note": "시간표·달력이 나온 뒤 마지막에 묶음"
+      "data_source": "시정표(config.js bell.tables, 기기의 과정) + 오늘 우리 반 시간표 과목(시간표 팝업과 같은 출처) — js/day-schedule.js (누를 때만 불러옴)",
+      "status": "live",
+      "teacher_note": "오늘 하루 일과 그림 일과표(가로/세로·시간 켜기/끄기는 창 오른쪽 위 작은 스위치), A4 하루 일과표 인쇄(쉬움/보통)"
     },
     {
       "id": "btn_worksheet",

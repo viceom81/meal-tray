@@ -595,6 +595,11 @@
     if (!w) location.href = 'worksheet/worksheet.html';
   }
 
+  // 하루 일과(js/day-schedule.js): 버튼을 누를 때만 불러와요
+  function openDaySchedule(b, icon) {
+    var done = window.JMDay ? Promise.resolve() : import(new URL(V('js/day-schedule.js'), document.baseURI).href);
+    done.then(function () { return window.JMDay.open(); }).catch(function (e) { console.warn('[하루 일과]', e); openSoon({ label: b.label, icon: icon }); });
+  }
   function mascotImg() { return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
   function openSoon(b) {
     var cs = (S.bar && S.bar.coming_soon_popup) || { title: '준비 중이에요', body: '곧 만나요!', button: '알겠어요', auto_close_sec: 4, speak: '{label}, 준비 중이에요. 곧 만나요!' };
@@ -763,6 +768,7 @@
       if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
+      if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
       if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else if (a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); } else openSoon({ label: b.label, icon: icon }); return; }
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
       if (b.id === 'btn_timetable' || a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); return; }

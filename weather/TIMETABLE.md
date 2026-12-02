@@ -101,3 +101,6 @@ TT.subjectChoices();   // [{name, slug, icon}] 그림 표의 모든 과목(별�
 - 설정(⚙, 활동 시작 전에는 시간표 쪽 ‘활동 설정’): 수준·시간표 보기/자리·처음 보여 주는 시간·카드 수·힌트·칭찬 소리·할 단계·결과 자동 다음. 저장: `localStorage['jm-weather.tt.activity']`(이 기기). 소리는 상황판 `jm-weather.soundPrefs`(master·voice·chime)를 따라요.
 - 마치면 `document` 에 `jm-usage` 이벤트 `{type:'timetable_activity', detail:'level-N'}`.
 - PPT(`ppt.js`)는 모양 그대로, 발표자 메모에 수준별 진행 안내만 넣었어요.
+## 7. 하루 일과 창 (`js/day-schedule.js`, `css/day-schedule.css`)
+하단 바 '하루 일과'(`bar_spec.json` btn_daily, action popup `popup_day_schedule`) → 누를 때만 불러오는 ES 모듈. 시정표(`bellTable(과정)`) + 오늘 우리 반 과목(`TT.getDay`)으로 등교·조회 → 1교시… → 점심 → … → 하교를 그림 카드로 보여 줘요(반 없으면 교시 이름만, 쉬는 날이면 안내 띠).
+지금 칸 반짝임·움직이는 '지금' 표시·지난 칸 ✓, 정이·무니 말풍선, 카드 누르면 읽어 줌, 오른쪽 위 교사용 스위치(가로/세로, 시간 켬/끔, 인쇄). 인쇄: A4 '하루 일과표' 쉬움(그림·✓ 동그라미)/보통(시간 포함) PDF 내려받기·바로 인쇄(`JMDay.print({level, mode:'pdf'|'print'|'canvas'})`). 쓰면 `jm-usage {type:'day_schedule', detail:'open'}` 이벤트.
