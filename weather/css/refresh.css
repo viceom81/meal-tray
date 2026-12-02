@@ -1,0 +1,16 @@
+/* 지금 새로 고침(설정 메뉴 맨 위) · 모서리 꾹 누르기 확인 줄 — js/refresh.js */
+.rf-box { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; padding: 8px 10px 6px; border-radius: 16px; background: #EEF6FC; border: 2px solid #CFE6F5; }
+.rf-btn { height: 72px; border: 0; border-radius: 16px; background: #00B0F0; color: #fff; font-size: 26px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 0 #0A86B8; }
+.rf-btn small { font-size: 17px; font-weight: 400; opacity: .92; }
+.rf-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0A86B8; }
+.rf-btn:disabled { opacity: .7; cursor: default; }
+.rf-ver { text-align: center; font-size: 16px; color: #6A7A8A; min-height: 22px; }
+.rf-box.new { background: #FFF6DC; border-color: #FFC83D; }
+.rf-box.new .rf-ver { color: #B35A00; font-weight: 700; }
+.rf-box.new .rf-btn { background: #FF8A00; box-shadow: 0 4px 0 #C26500; }
+.rf-ask { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 99999; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 20px; background: #fff; border: 3px solid #CFE6F5; box-shadow: 0 12px 32px rgba(20,40,70,.35); font-family: inherit; }
+.rf-ask[hidden] { display: none; }
+.rf-ask .rf-q { font-size: 26px; color: #2C6E8C; font-weight: 700; margin-right: 4px; }
+.rf-ask button { height: 64px; padding: 0 22px; border: 0; border-radius: 14px; font-size: 24px; font-weight: 700; cursor: pointer; }
+.rf-ask .rf-y { background: #00B0F0; color: #fff; }
+.rf-ask .rf-n { background: #E6EDF3; color: #404040; }

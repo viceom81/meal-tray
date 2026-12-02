@@ -35,6 +35,13 @@ for f in pages+js:
         if 'github.io' not in t: pass
 for p,s in vs.items():
     if len(s)>1: bad.append((p,sorted(s),'같은 파일에 다른 ?v= 문자열'))
+# --- APP_V 형식 점검: 옛 판 상황판의 새 판 감지 정규식은 작은따옴표만 읽어요. 큰따옴표로 바뀌면 자동 갱신이 멈춰요(2026-12-02 사고).
+try:
+    _h=open('weather/index.html',encoding='utf-8').read()
+    if not re.search(r"window\.APP_V\s*=\s*'[0-9]{8}-[0-9]+'",_h): bad.append(('weather/index.html','','APP_V 는 작은따옴표 \'YYYYMMDD-NN\' 형식이어야 해요(옛 판 자동 갱신 호환)'))
+    _m=re.search(r"window\.APP_V\s*=\s*'([^']+)'",_h)
+    if _m and ('?v='+_m.group(1)) not in _h: bad.append(('weather/index.html',_m.group(1),'APP_V 와 같은 ?v= 가 하나도 없어요(캐시 번호 불일치)'))
+except Exception as e: bad.append(('APP_V 점검','',str(e)))
 # --- 하단 바 단추 ↔ 핸들러 짝 점검: bar_spec.json 의 모든 단추가 app.js barPress() 안에 처리 코드가 있어야 해요.
 # (예전에 popup_calendar 처리가 빠져 「달력」이 '준비 중'만 띄운 적이 있어요)
 import json

@@ -1169,8 +1169,8 @@
     window.__vcLog && window.__vcLog.push({ why: why, t: Date.now() }); // 점검용(평소엔 없음)
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (t) {
       VC.busyFetch = false; VC.fails = 0;
-      var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
-      if (!m) return;
+      var m = /window\.APP_V\s*=\s*(['"])([^'"]+)\1/.exec(t || ''); // 작은·큰따옴표 모두(2026-12-03: 큰따옴표로 바뀐 뒤 새 판을 못 알아본 적 있음)
+      if (!m) return; m[1] = m[2];
       if (m[1] === window.APP_V) { VC.pending = null; try { sessionStorage.removeItem(NV_KEY); } catch (e) {} return; } // 지금 판이 최신(방금 새로고침한 판 포함)
       if (vcNum(m[1]) && vcNum(window.APP_V) && vcNum(m[1]) < vcNum(window.APP_V)) return; // 받아 온 쪽이 더 옛 판이면(중간 캐시) 그대로
       VC.pending = m[1]; vcTryApply();
