@@ -30,7 +30,8 @@
   function hardReload() {
     try { sessionStorage.removeItem(NV_KEY); } catch (e) {}
     var q = new URLSearchParams(location.search); q.set('_r', String(Date.now())); // 새 주소 → 옛 index.html 캐시를 건너뜀
-    location.replace(location.pathname + '?' + q.toString() + location.hash);
+    var url = location.pathname + '?' + q.toString() + location.hash;
+    if (global.JMSmooth) global.JMSmooth.go(url); else location.replace(url); // 부드러운 전환(js/smooth.js)
   }
 
   function setVerText(latest) {

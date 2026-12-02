@@ -36,7 +36,7 @@
   var DUST_LAMP = { 1: '#3E8EF0', 2: '#22C55E', 3: '#FF9A1F', 4: '#F03A2E' };
   var DUST_WORDS = { 1: '좋음', 2: '보통', 3: '나쁨', 4: '매우나쁨' };
 
-  var S = { stripOpen: false, sceneArt: {}, neonI: 0, news: null, board: null, day: 'today', sel: 0, season: 'winter', soundOn: false, mascot: null, people: null, bar: null, barOpen: false, barOpenedAt: 0, barTimer: 0, modal: null, lock: 0 };
+  var S = { chipsFirst: true, stripOpen: false, sceneArt: {}, neonI: 0, news: null, board: null, day: 'today', sel: 0, season: 'winter', soundOn: false, mascot: null, people: null, bar: null, barOpen: false, barOpenedAt: 0, barTimer: 0, modal: null, lock: 0 };
 
   function V(u) { return window.APP_V && u && !/^https?:/.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.APP_V : u; } // 캐시 새로고침
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -147,7 +147,7 @@
   function putZone(t, text, color, fade) {
     if (t.dataset.v === text && t.dataset.c === color) return;
     var go = function () { t.textContent = text; t.style.setProperty('--nc', color); t.dataset.v = text; t.dataset.c = color; fitText(t); t.classList.remove('fade'); };
-    if (fade && t.dataset.v) { t.classList.add('fade'); setTimeout(go, 350); } else go();
+    if (t.dataset.v && Scene.motion !== 'off') { t.classList.add('fade'); setTimeout(go, 300); } else go(); // 글자가 바뀔 때는 늘 서서히(시각·날짜·교시)
   }
   S.neonSec = 0;
   // 오른쪽 칸: 교시만 보여 줘요(선생님 요청 2026-12-02: 과목 이름은 간판에서 빼요 — 시간표 팝업·음성 안내에는 그대로)
@@ -302,6 +302,23 @@
       '<radialGradient id="sd" cx="0.4" cy="0.38" r="0.65"><stop offset="0" stop-color="#FFFBE0"/><stop offset="0.35" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></radialGradient></defs>' +
       '<circle r="74" fill="url(#sg)"/><circle r="56" fill="url(#sd)"/></svg>';
   }
+  // 그림이 바뀔 때 옛 그림이 사라졌다 새 그림이 생기는 공백 없이 겹쳐 바꿔요(같은 내용이면 아무것도 안 해요, 그림은 미리 풀어 둔 뒤 보여 줘요)
+  function xfade(el, html) {
+    if (el._xh === html) return;
+    var first = el._xh == null, tok = el._xt = (el._xt || 0) + 1; el._xh = html;
+    var reduce = Scene.motion === 'off';
+    if (first || reduce) { el.innerHTML = '<span class="jm-xf">' + html + '</span>'; return; }
+    var nw = document.createElement('span'); nw.className = 'jm-xf in'; nw.innerHTML = html; el.appendChild(nw);
+    var waits = [].map.call(nw.querySelectorAll('img'), function (im) { return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); });
+    Promise.all(waits).then(function () {
+      if (el._xt !== tok) { if (nw.parentNode) nw.parentNode.removeChild(nw); return; } // 그 사이 더 새 것이 왔어요
+      var olds = [].filter.call(el.children, function (c) { return c !== nw; });
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        olds.forEach(function (o) { o.classList.add('in'); }); nw.classList.remove('in');
+        setTimeout(function () { olds.forEach(function (o) { if (o.parentNode) o.parentNode.removeChild(o); }); }, 520);
+      }); });
+    });
+  }
   function renderSky() {
     var slot = curSlot(); if (!slot) return;
     var ph = phaseOfSlot(slot), st = sceneStateOf(slot), SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
@@ -315,7 +332,7 @@
     }
     if (art.dataset.key !== key) {
       art.dataset.key = key;
-      art.innerHTML = spr ? '<img src="' + esc(V(spr)) + '" alt=""' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' : (ph === 'night' ? moonSVG(mp) : sunSVG(ph !== 'day'));
+      xfade(art, spr ? '<img src="' + esc(V(spr)) + '" alt=""' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' : (ph === 'night' ? moonSVG(mp) : sunSVG(ph !== 'day')));
     }
     $('skyObj').classList.toggle('veiled', !(st === 'clear' || st === 'mostly_cloudy' || st === 'dust_bad'));
     $('skyObj').setAttribute('aria-label', (ph === 'night' ? '달' : '해') + ' — ' + slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 누르면 날씨를 자세히 보여 줘요');
@@ -340,7 +357,7 @@
     var d = S.board.dust, g = Math.max(d.pm10.grade || 0, d.pm25.grade || 0), A = S.sceneArt.dustlight, el = $('dustSigArt');
     if (A && A.base) {
       var night = S.lastPhase === 'night', H = A.housing && A.rect ? (A.housing.y + A.housing.h - A.rect.y) * 1.2 : 210;
-      el.innerHTML = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
+      var sigHtml = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
         (g && A.lamps && A.lamps[g] ? '<img src="' + esc(V(A.lamps[g])) + '" alt="" style="left:0;top:0;width:100%;height:100%">' : '') +
         // 그림에 박힌 작은 글자(머리판·등 이름)는 덮고, 또렷한 글자로 다시 써요(2026-12-02)
         '<span class="ds-patch" style="left:46.5%;top:14.6%;width:38.5%;height:47.5%"></span>' +
@@ -349,39 +366,51 @@
         }).join('') + '</span>' +
         (A.headerPct ? '<span class="ds-head" style="left:14%;top:5%;width:72%;height:9%"><b>미세먼지</b></span>' : '') +
         '<span class="ds-word g' + g + '" style="top:' + (H + 2) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
-      el.dataset.night = night ? '1' : '';
+      xfade(el, sigHtml); el.dataset.night = night ? '1' : '';
     } else {
       var lamps = [1, 2, 3, 4].map(function (k) { return '<i class="lamp' + (k === g ? ' on' : '') + '" style="--lc:' + DUST_LAMP[k] + '"></i>'; }).join('');
-      el.innerHTML = '<span class="ds-css"><span class="box">' + lamps + '</span><span class="pole"></span><span class="base"></span>' +
-        '<span class="tag g' + g + '"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span></span>';
+      xfade(el, '<span class="ds-css"><span class="box">' + lamps + '</span><span class="pole"></span><span class="base"></span>' +
+        '<span class="tag g' + g + '"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span></span>');
     }
     $('dustSig').setAttribute('aria-label', '미세먼지 신호등: 미세먼지 ' + d.pm10.word + ', 초미세먼지 ' + d.pm25.word + '. 누르면 자세히 보여 줘요');
   }
+  function chipKey(s) { return [s.label, s.icon, s.temp, s.pop != null && s.pop >= 30 ? s.pop : '', s.missing ? 1 : 0, s.word, s.hour].join('|'); }
   function renderChips() {
-    var box = $('chips'); box.innerHTML = '';
-    box.classList.toggle('dense', slots().length > 17);
-    slots().forEach(function (s, i) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip' + (i === S.sel ? ' on' : '') + (s.missing ? ' missing' : '');
-      b.setAttribute('aria-pressed', i === S.sel ? 'true' : 'false');
-      b.setAttribute('aria-label', slotTitle(s) + ' ' + (s.missing ? '정보 없음' : s.word + ' ' + s.temp + '도'));
-      b.innerHTML = '<span class="c-label">' + esc(s.label) + '</span><span class="c-row"><span class="kma-tile xs"><img class="kma-ico" src="' + esc(s.icon) + '" alt=""></span><span class="c-temp">' + (s.temp == null ? '-' : s.temp + '°') + '</span></span>' +
-        (s.pop != null && s.pop >= 30 ? '<span class="c-pop" aria-hidden="true">' + s.pop + '%</span>' : '');
-      if (s.pop != null && s.pop >= 30) b.setAttribute('aria-label', b.getAttribute('aria-label') + ', 비 올 확률 ' + s.pop + '퍼센트');
-      b.addEventListener('click', function () { pick(i); });
-      box.appendChild(b);
+    // 값이 달라진 칸만 다시 만들고(그 칸만 서서히 나타나요), 같으면 아무것도 건드리지 않아요 — 선택 표시(.on)만 바꿔요
+    var box = $('chips'), list = slots();
+    box.classList.toggle('dense', list.length > 17);
+    list.forEach(function (s, i) {
+      var b = box.children[i], key = chipKey(s);
+      if (!b || b.dataset.k !== key) {
+        var nb = document.createElement('button');
+        nb.type = 'button'; nb.dataset.k = key; nb.className = 'chip' + (s.missing ? ' missing' : '') + (b && !S.chipsFirst ? ' jm-fadein' : '');
+        nb.setAttribute('aria-label', slotTitle(s) + ' ' + (s.missing ? '정보 없음' : s.word + ' ' + s.temp + '도') + (s.pop != null && s.pop >= 30 ? ', 비 올 확률 ' + s.pop + '퍼센트' : ''));
+        nb.innerHTML = '<span class="c-label">' + esc(s.label) + '</span><span class="c-row"><span class="kma-tile xs"><img class="kma-ico" src="' + esc(s.icon) + '" alt=""></span><span class="c-temp">' + (s.temp == null ? '-' : s.temp + '°') + '</span></span>' +
+          (s.pop != null && s.pop >= 30 ? '<span class="c-pop" aria-hidden="true">' + s.pop + '%</span>' : '');
+        nb.addEventListener('click', function () { pick(+nb.dataset.i); });
+        if (b) box.replaceChild(nb, b); else box.appendChild(nb);
+        b = nb;
+      }
+      b.dataset.i = i;
+      var on = i === S.sel;
+      if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
+      var ap = on ? 'true' : 'false'; if (b.getAttribute('aria-pressed') !== ap) b.setAttribute('aria-pressed', ap);
     });
+    while (box.children.length > list.length) box.removeChild(box.lastChild);
+    S.chipsFirst = false;
     document.querySelectorAll('.seg').forEach(function (b) { var on = b.dataset.day === S.day; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
   function renderAll() {
     renderChips(); renderSky(); renderSignal(); applyScene();
-    $('sampleTag').hidden = S.board.source === 'live';
-    $('sampleTag').textContent = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : '예시 날씨(연습용)';
+    if ($('sampleTag').hidden !== (S.board.source === 'live')) $('sampleTag').hidden = S.board.source === 'live';
     var at = (S.board.attribution || []).filter(function (a) { return a && a.text; });
-    $('dataCredit').innerHTML = at.map(function (a) {
+    var credHtml = at.map(function (a) {
       var t = String(a.text).replace('Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com', 'Air quality: CAMS via Open-Meteo'); // 화면 한 줄은 짧게(전체 문구는 출처 창)
       return a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t);
     }).join(' · ') + (at.length ? ' · ' : '');
+    if (S.credHtml !== credHtml) { S.credHtml = credHtml; $('dataCredit').innerHTML = credHtml; } // 같으면 건드리지 않아요
+    var stxt = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : '예시 날씨(연습용)';
+    if ($('sampleTag').textContent !== stxt) $('sampleTag').textContent = stxt;
   }
   function updatedText() {
     var u = S.board.updated instanceof Date ? S.board.updated : new Date(S.board.updated || Date.now());
@@ -868,7 +897,11 @@
     else if (state === 'snow' || (temp != null && temp <= 5)) key = 'winter';
     else if (state === 'clear' && temp != null && temp >= 15) key = 'sunny';
     var el = $('mascot').querySelector('.m-acc');
-    if (key && A[key]) { el.src = 'img/mascot/' + A[key]; el.hidden = false; } else el.hidden = true;
+    if (key && A[key]) { // 소품은 갑자기 나타나거나 사라지지 않고 서서히
+      var u = 'img/mascot/' + A[key]; if (el.getAttribute('src') !== u) el.src = u;
+      if (el.hidden) { el.classList.add('jm-off'); el.hidden = false; void el.offsetWidth; }
+      el.classList.remove('jm-off');
+    } else if (!el.hidden && !el.classList.contains('jm-off')) { el.classList.add('jm-off'); }
   }
   function tapMascot() {
     var el = $('mascot');
@@ -935,15 +968,24 @@
 
   // ===== 전광판: 나이스 학사일정(js/news.js) + 선생님 안내(js/notices.js) → 못 받으면 예시 문구 =====
   // items: 문장 또는 { text, teacher } — 교사용 줄은 '교사' 꼬리표와 다른 색
+  var LED = { pend: null, timer: 0, bound: false };
+  function ledApply(one) { var tr = $('ledTrack'); tr.innerHTML = one + one; tr.dataset.sig = one; LED.pend = null; clearTimeout(LED.timer); } // 두 번 이어 붙여 끊김 없이 흐르게
   function setLed(items, live, teacherMode) {
     items = items.map(function (x) { return typeof x === 'string' ? { text: x, teacher: false } : x; });
     var one = items.map(function (it) {
       return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + (it.media && window.EvtMedia ? EvtMedia.mark(it.media) : '') + '</span><span class="led-dot"></span>';
     }).join('');
-    $('ledTrack').innerHTML = one + one; // 두 번 이어 붙여 끊김 없이 흐르게
-    $('ledEx').hidden = !!live;
-    $('ledMode').hidden = !teacherMode;
-    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요');
+    var tr = $('ledTrack'), cur = tr.dataset.sig;
+    if (!LED.bound) { LED.bound = true; tr.addEventListener('animationiteration', function () { if (LED.pend != null) ledApply(LED.pend); }); }
+    // 같은 내용이면 건드리지 않고(흐름이 처음부터 다시 시작하지 않게), 달라졌으면 흐름을 끊지 않고 '한 바퀴 돈 자리'(앞뒤 그림이 같은 순간)에서 바꿔요
+    var running = cur != null && !document.hidden && Scene.motion !== 'off' && getComputedStyle(tr).animationName !== 'none';
+    if (cur === one) LED.pend = null;
+    else if (cur == null || !running) ledApply(one);
+    else { LED.pend = one; clearTimeout(LED.timer); LED.timer = setTimeout(function () { if (LED.pend != null) ledApply(LED.pend); }, 100000); }
+    var ex = !!live; if ($('ledEx').hidden !== ex) $('ledEx').hidden = ex;
+    if ($('ledMode').hidden !== !teacherMode) $('ledMode').hidden = !teacherMode;
+    var lab = '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
+    if ($('led').getAttribute('aria-label') !== lab) $('led').setAttribute('aria-label', lab);
   }
   function sampleLed() { var today = '오늘은 ' + dateText(now()); return (CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }); }
   function buildLed() {
@@ -1016,7 +1058,7 @@
     return WeatherData.load().then(function (b) {
       var keepDay = S.day, keepSel = S.sel, first = !S.board;
       S.board = b;
-      if (first) { S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : autoDay(); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
+      if (first) { var rs = window.JMSmooth && JMSmooth.restored(); S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : (rs && (rs.day === 'today' || rs.day === 'tomorrow') ? rs.day : autoDay()); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
     });
   }
@@ -1131,6 +1173,7 @@
     }).then(function () {
       setInterval(load, Math.max(5, CFG.refreshMinutes || 10) * 60000);
       document.body.classList.add('ready');
+      if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, 500); } // 첫 자료·그림이 자리 잡은 뒤 부드럽게 보여 줘요
     });
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
   }
@@ -1169,7 +1212,7 @@
   // index.html 을 캐시 없이 받아 APP_V 가 바뀌었으면 새로고침.
   // 언제: 30분마다 + 시정표의 시작 시각마다(2분 전·정각 — 종이 울리기 전에 새 판을 받아 두게) + 화면이 다시 보일 때·창에 돌아올 때·인터넷이 다시 될 때.
   // 팝업·메뉴 바·설정 창·관리자 화면이 열려 있거나 음성 안내 중이면 '기다림'으로 기억했다가 닫히는 대로(손을 3분 안 대면 그때) 새로고침.
-  var NV_KEY = 'jm_board_reload_to', VC = { pending: null, timer: 0, wait: 0, plan: 0, fails: 0, last: 0, busyFetch: false, touch: Date.now(), speak: 0, ev: [] };
+  var NV_KEY = 'jm_board_reload_to', VC = { QUIET: 20000, preOk: null, preAt: 0, pre: null, pending: null, timer: 0, wait: 0, plan: 0, fails: 0, last: 0, busyFetch: false, touch: Date.now(), speak: 0, ev: [] };
   function vcBusy() { // 지금 새로고침하면 안 되는 까닭(없으면 '')
     if (document.body.classList.contains('adm-open')) return 'admin';
     if (S.modal) return 'modal';
@@ -1185,16 +1228,20 @@
     var n = rec.v === v ? (rec.n || 0) + 1 : 1;
     if (n > 3) return; // 같은 새 판으로 세 번 새로고침해도 옛 판이면 멈춤(새로고침 되풀이 막기) — 다음 배포나 F5 에서 다시
     try { sessionStorage.setItem(NV_KEY, JSON.stringify({ v: v, n: n, t: Date.now() })); } catch (e) {}
-    if (n === 1) { location.reload(); return; }
-    // 다시 받아도 옛 index.html 이면(중간 캐시) 주소에 판 번호를 붙여 새로 받기
+    // 주소에 판 번호(_v)를 붙여 옛 index.html 캐시를 건너뛰고, js/smooth.js 가 옛 화면을 붙잡아 둔 채 새 화면이 준비되면 0.3초 겹쳐 바꿔요
+    // (예전엔 location.reload() 라 한순간 흰 화면이 보였어요). 열린 창은 없을 때만 오고, 고른 날짜·칸은 아래 state 로 이어 줘요.
     var q = new URLSearchParams(location.search); q.set('_v', v);
-    location.replace(location.pathname + '?' + q.toString() + location.hash);
+    var url = location.pathname + '?' + q.toString() + location.hash;
+    if (window.JMSmooth) JMSmooth.go(url, { day: S.day, sel: S.sel, strip: S.stripOpen ? 1 : 0 }); else location.replace(url);
   }
   function vcTryApply() {
     if (!VC.pending || document.hidden) return; // 숨어 있으면 다시 보일 때
     var why = vcBusy();
     if (why === 'speak') { VC.speak = VC.speak || Date.now(); if (Date.now() - VC.speak > 60000) why = ''; } else VC.speak = 0; // 음성 안내는 끝날 때까지(멈춘 듯 1분 넘으면 그만 기다림)
-    if (!why || (why !== 'admin' && why !== 'speak' && Date.now() - VC.touch > 3 * 60000)) { vcReload(VC.pending); return; } // 관리자 화면은 스스로 닫힐 때까지(쓰던 글 보호)
+    // 조용한 순간에만 바꿔요: 손댄 지 20초가 지났고(수업 중 아무도 안 만질 때), 새 판 파일을 미리 받아 둔 뒤(최대 40초만 기다림)
+    var idle = Date.now() - VC.touch, preOk = VC.preOk === VC.pending || Date.now() - (VC.preAt || 0) > 40000;
+    if (!why && idle > VC.QUIET && preOk) { vcReload(VC.pending); return; }
+    if (why && why !== 'admin' && why !== 'speak' && idle > 3 * 60000 && preOk) { vcReload(VC.pending); return; } // 관리자 화면은 스스로 닫힐 때까지(쓰던 글 보호)
     clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 2000); // 닫히는 길을 모두 걸지 못해도 2초마다 살펴봐요(받아 오기 없이 가벼움)
   }
   function vcSoon() { if (VC.pending) { clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 400); } } // 창을 닫은 바로 뒤
@@ -1213,7 +1260,12 @@
       if (!m) return; m[1] = m[2];
       if (m[1] === window.APP_V) { VC.pending = null; try { sessionStorage.removeItem(NV_KEY); } catch (e) {} return; } // 지금 판이 최신(방금 새로고침한 판 포함)
       if (vcNum(m[1]) && vcNum(window.APP_V) && vcNum(m[1]) < vcNum(window.APP_V)) return; // 받아 온 쪽이 더 옛 판이면(중간 캐시) 그대로
-      VC.pending = m[1]; vcTryApply();
+      if (VC.pending !== m[1]) { VC.pending = m[1]; VC.preOk = null; VC.preAt = Date.now(); }
+      if (window.JMSmooth && VC.pre !== m[1]) { // 새 판의 js·css 를 백그라운드로 먼저 받아 둬요(전환 순간에 빈 화면이 없게)
+        VC.pre = m[1]; var pv = m[1];
+        JMSmooth.preload(t, pv).then(function () { VC.preOk = pv; vcSoon(); }, function () { VC.preOk = pv; });
+      } else if (!window.JMSmooth) VC.preOk = m[1];
+      vcTryApply();
     }).catch(function () { VC.busyFetch = false; VC.fails = Math.min(VC.fails + 1, 5); });
   }
   // 오늘 시정표의 시작 시각마다: 2분 전·정각에 새 판 확인, 시작·끝 시각 정각에 네온 간판 다시 그리기

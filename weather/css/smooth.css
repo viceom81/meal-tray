@@ -1,0 +1,23 @@
+/* 깜빡임 없는 새로 고침 — js/smooth.js */
+@view-transition { navigation: auto; }
+/* 새 판으로 건너온 직후: 옛 화면 그림을 새 화면이 준비될 때까지 그대로 붙잡아 둬요(smooth.js 가 준비되면 0.3초 겹쳐 바꿔요) */
+html.jm-soft-vt::view-transition-old(root) { animation: jm-hold 8s linear both; }
+html.jm-soft-vt::view-transition-new(root) { animation: jm-hold-new 8s linear both; }
+@keyframes jm-hold { from, to { opacity: 1; } }
+@keyframes jm-hold-new { from, to { opacity: 0; } }
+/* 보기 전환이 안 되는 브라우저·첫 화면: 평균 색 위에서 부드럽게 */
+body { transition: opacity .4s ease; }
+html.jm-boot body, html.jm-leaving body { opacity: 0; }
+html.jm-leaving body { transition-duration: .3s; }
+/* 새로 생기는 칸·글자는 갑자기 나타나지 않고 서서히 */
+@keyframes jm-in { from { opacity: 0; } to { opacity: 1; } }
+.jm-fadein { animation: jm-in .35s ease both; }
+/* 겹쳐 바꾸기(그림이 바뀔 때 빈 틈 없이 새 그림이 옛 그림 위로 올라와요) */
+.jm-xf { position: absolute; inset: 0; transition: opacity .45s ease; }
+.jm-xf.in { opacity: 0; }
+.m-acc { transition: opacity .35s ease; }
+.m-acc.jm-off { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body, .jm-xf, .m-acc { transition-duration: .01s; }
+  .jm-fadein { animation: none; }
+}

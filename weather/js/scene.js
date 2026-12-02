@@ -40,14 +40,17 @@
     var p = art(e.rect.x, e.rect.y);
     el.style.cssText = 'position:absolute;z-index:2;left:' + p.x + 'px;top:' + p.y + 'px;width:' + e.rect.w * ART_S + 'px;height:' + e.rect.h * ART_S + 'px;background:url(' + V(e.tinted.replace('{plate}', plate).replace('{phase}', phase || 'day')) + ') center/100% 100% no-repeat;';
   }
-  function swapImg(layer, src, alt) {
+  function swapImg(layer, src, alt, opaque) {
+    if (layer._want === V(src)) return; // 이미 이 그림으로 바꾸는 중이거나 바뀐 뒤
     var cur = layer.querySelector('img:not(.out)');
-    if (cur && cur.getAttribute('src') === V(src)) return;
+    if (cur && cur.getAttribute('src') === V(src)) { layer._want = V(src); return; }
+    layer._want = V(src);
     var im = new Image(); im.alt = alt || ''; im.className = 'out'; im.src = V(src);
     var show = function () {
       layer.appendChild(im);
       requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.remove('out'); }); });
-      if (cur) { cur.classList.add('out'); setTimeout(function () { if (cur.parentNode) cur.parentNode.removeChild(cur); }, 1100); }
+      // 꽉 찬 배경판은 옛 그림을 끝까지 둔 채 새 그림이 위로 올라와요(둘 다 반투명해지는 순간의 비침·깜빡임이 없게). 투명한 층(계절 나무)은 서로 겹쳐 바꿔요
+      [].slice.call(layer.querySelectorAll('img')).forEach(function (o) { if (o === im) return; if (!opaque) o.classList.add('out'); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 1100); });
     };
     if (im.decode) im.decode().then(show, show); else im.onload = show;
   }
@@ -370,7 +373,7 @@
     phase = phase || 'day';
     var plate = PLATE[state];
     var todSrc = OPT.todPlate && OPT.todPlate(plate, phase);
-    swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습');
+    swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습', true);
     setBgEmblem(plate, todSrc ? phase : null);
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
     swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
