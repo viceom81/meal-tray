@@ -93,7 +93,7 @@ window.WEATHER_CONFIG = {
   // 아래 events 는 링크 없는 '예시'예요(선생님이 같은 날짜 행사를 입력하면 예시는 쓰지 않아요). 시각은 24시간 'HH:MM'.
   eventBroadcast: {
     enabled: true, animDefault: true,
-    board: { x: 800, y: 933, w: 230, h: 170 },   // 그림 좌표(1600×1000): 판 아래 가운데·크기. 건의함·신호등·화분·정이무니·피켓 자리를 피한 현관 앞 바닥
+    board: { x: 800, y: 938 },   // 그림 좌표(1600×1000): 안내판 바닥 가운데. 처마 아래 LED 창(전자칠판 y≈735)·화분·신호등·건의함·정이무니를 피한 현관 앞 바닥(판 440×252+받침)
     events: [
       { id: 'sample', title: '지진 안전교육', notice: '방송 시간에 맞춰 들어가요', link: '', date: '2026-12-04', install: '09:30', start: '10:00', teardown: '11:00', classes: 'all', icon: 'safety', btnText: '' }
     ]
