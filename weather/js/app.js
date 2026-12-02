@@ -26,9 +26,10 @@
   var DUST_BG = { 0: '#F1F1F1', 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   var NEON_SEASON = { // 네온 간판용 선 그림(그림 문자 대신)
-    winter: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.8L12 6l2.5-2.2M9.5 20.2L12 18l2.5 2.2"/></svg>',
+    // 겨울: 털모자(눈·비처럼 날씨로 읽히지 않게) / 여름: 수박 조각(해 그림 대신)
+    winter: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 15.5a7.2 7.2 0 0 1 14.4 0"/><path d="M3.8 15.5h16.4v4.6H3.8z"/><circle cx="12" cy="6" r="1.9"/><path d="M9.5 15.5v4.6M14.5 15.5v4.6" stroke-width="1.2"/></svg>',
     spring: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8"><circle cx="12" cy="6.5" r="3.4"/><circle cx="17.2" cy="10.3" r="3.4"/><circle cx="15.2" cy="16.4" r="3.4"/><circle cx="8.8" cy="16.4" r="3.4"/><circle cx="6.8" cy="10.3" r="3.4"/><circle cx="12" cy="12" r="1.8"/></svg>',
-    summer: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>',
+    summer: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 9h18.4a9.2 9.2 0 0 1-18.4 0z"/><path d="M5.6 9a6.4 6.4 0 0 0 12.8 0" stroke-width="1.3"/><path d="M9 12.2v.1M12 14.2v.1M15 12.2v.1" stroke-width="2.4"/></svg>',
     autumn: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l1.8 4.2 3.6-1.6-.9 4 4.3.6-3 3 2.2 2.2-4.2.6.4 4.1L12 17l-4.2 2.1.4-4.1-4.2-.6 2.2-2.2-3-3 4.3-.6-.9-4 3.6 1.6z"/><path d="M12 17v5"/></svg>'
   };
   var SEASON_NEON = { winter: '#7FD8FF', spring: '#FF8FD0', summer: '#FFD24A', autumn: '#FF9A4A' };
