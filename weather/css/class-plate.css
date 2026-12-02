@@ -39,10 +39,10 @@
 .cpm-save { display: inline-flex; align-items: center; min-height: 92px; margin-left: 20px; padding: 0 44px; border-radius: 46px; background: #E7F3EC; color: #1F6B4F; font-family: inherit; font-size: 40px; text-decoration: none; box-shadow: 0 5px 0 #A9CDB9; }
 .cpm-save:active { transform: translateY(3px); box-shadow: 0 2px 0 #A9CDB9; }
 
-/* ───── 관리자 모드(js/admin-mode.js): 반 깃발에 이름 크게 · 반·「관리자」 작게 ───── */
+/* ───── 관리자 모드(js/admin-mode.js): 반 깃발에 이름 크게 · 반·「개발자」 작게 ───── */
 #classPlate .cp-adm { display: block; width: 100%; }
-#classPlate .cp-adm-name { position: absolute; left: 44.5%; top: 37%; transform: translate(-50%, -50%); font-size: 23.5cqw; font-weight: 700; line-height: 1; letter-spacing: .02em; margin-right: -.02em; white-space: nowrap; color: var(--np-ink, #1A1A1A); }
-#classPlate .cp-adm-sub { position: absolute; left: 44.5%; top: 68%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .55em; white-space: nowrap; font-size: 10.5cqw; line-height: 1.2; }
+#classPlate .cp-adm-name { position: absolute; left: 44.5%; top: 40%; transform: translate(-50%, -50%); font-size: 23.5cqw; font-weight: 700; line-height: 1; letter-spacing: .02em; margin-right: -.02em; white-space: nowrap; color: var(--np-ink, #1A1A1A); }
+#classPlate .cp-adm-sub { position: absolute; left: 44.5%; top: 67%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .55em; white-space: nowrap; font-size: 10.5cqw; line-height: 1.2; }
 #classPlate .cp-adm-cls { font-weight: 700; color: #3B3B3B; font-variant-numeric: lining-nums; }
 #classPlate .cp-adm-chip { padding: .08em .6em .12em; border-radius: 99px; background: #64A048; color: #fff; font-weight: 700; }
 .cpm-adm { margin-left: 18px; font-size: 34px; color: #2F5D1F; white-space: nowrap; }

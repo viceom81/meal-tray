@@ -6,7 +6,7 @@
  * - 반을 정했으면: 「전공1-1」 같은 반 명패 → 누르면 그 반의 학습지·활동 묶음 창(바로가기 + 반 바꾸기)
  * - 반 저장은 시간표/달력/학습지와 같은 기기 설정(localStorage 'jm-weather.tt.class')을 그대로 써요. 따로 저장하지 않아요.
  * - 쓰는 것: window.JMTT(timetable-board.js, 반 이름·고르기 화면) · window.JMBoard(창·소리·바로가기) · UsageLog(사용 기록, 창 열기는 자동)
- * - 관리자 모드(js/admin-mode.js, 이 기기가 선생님 기기)일 때만 깃발에 「엄지현」(크게)·반·「관리자」를 그려요. 꺼진 기기·학생 화면에는 이름도 표시도 없어요(DOM 에도 안 넣어요).
+ * - 관리자 모드(js/admin-mode.js, 이 기기가 선생님 기기)일 때만 깃발에 「엄지현」(크게)·반·「개발자」를 그려요. 꺼진 기기·학생 화면에는 이름도 표시도 없어요(DOM 에도 안 넣어요).
  * 점검용: ?plate=unset(안내 명패만 미리 보기) — 저장된 반은 건드리지 않아요.
  */
 (function (global) {
@@ -55,18 +55,18 @@
     }
   }
 
-  // ───── 관리자 모드 깃발: 같은 흰 판 + 초록 띠 글씨 명패(.np)에 이름을 크게, 반·관리자는 작게 ─────
+  // ───── 관리자 모드 깃발: 같은 흰 판 + 초록 띠 글씨 명패(.np)에 이름을 크게, 관리자 칩은 작게(반 글씨 없음) ─────
   function AM() { return global.JMAdminMode && JMAdminMode.on() ? JMAdminMode : null; }
   function htmlAdmin(c, lab) {
     var nm = AM().name();
     return '<span class="cp-board"><span class="np np--fluid cp-adm" data-len="' + nm.length + '"><span class="cp-adm-name">' + esc(nm) + '</span>' +
-      '<span class="cp-adm-sub">' + (lab ? '<span class="cp-adm-cls">' + esc(lab) + '</span>' : '') + '<span class="cp-adm-chip">관리자</span></span></span></span>';
+      '<span class="cp-adm-sub"><span class="cp-adm-chip">개발자</span></span></span></span>'; // 관리자 깃발에는 반 글씨를 넣지 않아요(반은 반 창 안에서만)
   }
   function renderAdmin(c) {
-    var lab = c ? TT().formatClassLabel(c) : '', key = 'admin|' + AM().name() + '|' + lab;
+    var lab = c ? TT().formatClassLabel(c) : '', key = 'admin|' + AM().name(); // 반은 깃발에 안 그리니 키에도 넣지 않아요
     btn.className = 'cplate set admin';
     if (btn.getAttribute('data-key') !== key) { btn.setAttribute('data-key', key); btn.innerHTML = htmlAdmin(c, lab); } // 값이 바뀔 때만 다시 그려요(깜빡임 방지)
-    btn.setAttribute('aria-label', AM().name() + ' · 관리자' + (c ? ', 우리 반 ' + TT().classSpoken(c) : '') + ', 누르면 반 설정과 관리 화면이 나와요');
+    btn.setAttribute('aria-label', AM().name() + ' · 개발자' + (c ? ', 우리 반 ' + TT().classSpoken(c) : '') + ', 누르면 반 설정과 관리 화면이 나와요');
   }
   function tod() { var e = global.JM_ENV; btn && btn.setAttribute('data-tod', (e && e.tod) || 'day'); }
 
@@ -81,7 +81,7 @@
   function openClass() {
     var c = cls(), T = TT(), am = AM(); if ((!c && !am) || !T) return;
     var ck = c ? encodeURIComponent(T.classKey(c)) : '';
-    var admTag = am ? '<span class="cpm-adm"><b>' + esc(am.name()) + '</b> · 관리자</span>' : '';
+    var admTag = am ? '<span class="cpm-adm"><b>' + esc(am.name()) + '</b> · 개발자</span>' : '';
     var html = '<div class="m-head"><span class="m-title">' + (c ? '<span class="np-tag cpm-tag">' + esc(T.formatClassLabel(c)) + '</span> 우리 반 학습·활동' + (c.nickname ? ' <small class="cpm-nick">' + esc(c.nickname) + '</small>' : '') : '반 설정') + admTag + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
       (c ? '<p class="cpm-sub">누르면 우리 반에 맞게 열려요</p><div class="cpm-grid">' +
       GO.map(function (g) { return '<button type="button" class="cpm-btn cpm-' + g[0] + '" data-go="' + g[0] + '"><img src="' + esc(g[3]) + '" alt=""><span><b>' + g[1] + '</b><small>' + g[2] + '</small></span></button>'; }).join('') +
