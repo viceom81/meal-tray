@@ -655,3 +655,14 @@ body.calm .tt-row.now { animation: none; }
 .vis-pill[hidden] { display: none; }
 .vis-pill svg { flex: none; opacity: .9; }
 .vis-pill.vis-local { background: rgba(60, 40, 8, 0.6); box-shadow: inset 0 0 0 2px rgba(255, 214, 120, .65); }
+
+/* ── 오늘 날씨 고르기 진입(2026-12-02): 시간 띠 맨 오른쪽 작은 단추 · 오늘의 날씨 창 아래 큰 단추 ── */
+.wq-strip { flex: none; width: 84px; height: 80px; border-radius: 16px; border: 3px solid #FFB800; background: rgba(255,247,214,0.95); box-shadow: 0 6px 16px rgba(40,70,110,0.2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; cursor: pointer; font: inherit; font-size: 15px; line-height: 1.05; color: #7A5200; }
+.wq-strip img { width: 34px; height: 34px; object-fit: contain; }
+.wq-strip:active { transform: scale(0.97); }
+.wq-go { display: flex; align-items: center; gap: 18px; width: 100%; margin-top: 12px; padding: 10px 24px; border-radius: 26px; border: 5px solid #FFB800; background: #FFF7D6; cursor: pointer; font: inherit; color: #404040; text-align: left; box-shadow: 0 7px 0 rgba(180,120,0,.15); }
+.wq-go:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(180,120,0,.15); }
+.wq-go img { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.wq-go b { display: block; font-weight: normal; font-size: 44px; line-height: 1.05; }
+.wq-go small { display: block; font-size: 24px; color: #8A6A20; margin-top: 2px; }

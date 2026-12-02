@@ -201,13 +201,15 @@
     'download:worksheet_print': '학습지 인쇄', 'download:calendar_print': '달력 학습지 인쇄', 'download:timetable_print': '시간표 인쇄', 'download:pptx': 'PPT 내려받기', 'download:ppt': 'PPT 내려받기', 'download:pdf': 'PDF 내려받기',
     'activity:calendar_step': '달력 활동 단계', 'activity:calendar_done': '달력 활동 완료',
     'timetable_activity:level-1': '시간표 활동 1단계', 'timetable_activity:level-2': '시간표 활동 2단계', 'timetable_activity:level-3': '시간표 활동 3단계', 'timetable_activity:level-4': '시간표 활동 4단계',
-    'outfit_activity:level-1': '옷 입히기 1단계(쉬움)', 'outfit_activity:level-2': '옷 입히기 2단계(보통)', 'outfit_activity:level-3': '옷 입히기 3단계(도전)', 'outfit_activity:done': '옷 입히기 완료'
+    'outfit_activity:level-1': '옷 입히기 1단계(쉬움)', 'outfit_activity:level-2': '옷 입히기 2단계(보통)', 'outfit_activity:level-3': '옷 입히기 3단계(도전)', 'outfit_activity:done': '옷 입히기 완료',
+    'btn:wxquiz_detail': '날씨 고르기 단추(날씨 창)', 'btn:wxquiz_strip': '날씨 고르기 단추(시간 띠)', 'weather_quiz:done': '날씨 고르기 끝까지 함',
+    'weather_quiz:right-wx': '날씨 고르기: 날씨 맞힘', 'weather_quiz:right-tp': '날씨 고르기: 기온 맞힘', 'weather_quiz:wrong-wx': '날씨 고르기: 날씨 틀림', 'weather_quiz:wrong-tp': '날씨 고르기: 기온 틀림'
   };
   var WEATHER = { clear: '맑음', mostly_cloudy: '구름 많음', cloudy: '흐림', rain: '비', shower: '소나기', snow: '눈', dust_bad: '미세먼지 나쁨' };
   function nameOf(k) {
     if (NAMES[k]) return NAMES[k];
     var p = k.split(':'), t = p[0], d = p.slice(1).join(':');
-    var T0 = { btn: '메뉴', popup: '창', download: '내려받기', activity: '학습 활동', video: '영상 보기', voice: '음성', sound: '소리', timetable_activity: '시간표 활동', calendar_activity: '달력 활동', outfit_activity: '옷 입히기' }[t];
+    var T0 = { btn: '메뉴', popup: '창', download: '내려받기', activity: '학습 활동', video: '영상 보기', voice: '음성', sound: '소리', timetable_activity: '시간표 활동', calendar_activity: '달력 활동', outfit_activity: '옷 입히기', weather_quiz: '날씨 고르기' }[t];
     return T0 ? T0 + (d ? ': ' + d : '') : k;
   }
   function csvCell(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }

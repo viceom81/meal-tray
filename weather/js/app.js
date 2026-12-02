@@ -455,9 +455,11 @@
         OP.shown.slice(0, 3).map(function (k) { return '<span class="circ"><img src="' + esc(JMOutfitKit.iconUrl(k, 'j')) + '" alt=""></span>'; }).join('') + '</span></div>' :
       o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
         o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '') +
+      (isNow() ? '<button type="button" class="wq-go" data-wq="detail"><img src="' + esc(slot.icon) + '" alt=""><span><b>오늘 날씨 고르기</b><small>그림 중에서 오늘 날씨를 찾아요</small></span></button>' : '') +
       '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)</div>';
     openModal(html, { name: 'detail', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
     var orow = $('modalBox').querySelector('.outfit-row[data-of]'); if (orow && isNow()) { orow.style.cursor = 'pointer'; orow.addEventListener('click', function () { openOutfit(); }); }
+    var wqb = $('modalBox').querySelector('[data-wq]'); if (wqb) wqb.addEventListener('click', function () { chime(); openWxQuiz('detail'); });
     sayWeather(slot);
   }
 
@@ -590,6 +592,25 @@
       '<div class="extra">' + o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</div></div></div>';
     openModal(html, { name: 'outfit', width: 1500, label: '오늘 옷차림' });
     setTimeout(function () { speak(VL('outfit', o.say, slot.temp) || ('오늘은 ' + o.say + '.')); }, 900);
+  }
+
+  // ===== 오늘 날씨 고르기(js/weather-quiz.js): 정답은 상황판 '지금' 날씨 · 누를 때만 불러와요 =====
+  var WQL = null;
+  function wqLoad() {
+    if (WQL) return WQL;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V('css/weather-quiz.css'); document.head.appendChild(l);
+    WQL = window.JMWeatherQuiz ? Promise.resolve() : loadJs('js/weather-quiz.js');
+    WQL.catch(function () { WQL = null; if (l.parentNode) l.parentNode.removeChild(l); });
+    return WQL;
+  }
+  function openWxQuiz(from) {
+    if (!S.board || !S.board.today || !S.board.today[0]) return;
+    try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxquiz_' + (from || 'go') } })); } catch (e) {}
+    wqLoad().then(function () {
+      var slot = S.board.today[0], det = (S.board.detail && S.board.detail.today) || {};
+      if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
+      JMWeatherQuiz.open($('stage'), { slot: slot, feels: det.feels == null ? null : det.feels, speak: function (t) { speak(t); }, chime: function () { chime(); } });
+    }, function () { var m = $('ofMsg'); if (m) m.textContent = '활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; });
   }
 
   // ===== 오늘 옷차림 창 이어 붙임: 규칙 = JMOutfit(config.js mascotOutfit, 마스코트와 같은 것) · 그림 = 마스코트와 같은 옷 층 =====
@@ -984,6 +1005,7 @@
     $('neon').addEventListener('contextmenu', function (e) { e.preventDefault(); });
     $('led').addEventListener('click', function () { openCalendar(false); });
     $('credBtn').addEventListener('click', openCredits);
+    $('wqBtn').addEventListener('click', function () { chime(); openWxQuiz('strip'); });
     $('mascot').addEventListener('click', tapMascot);
     $('barHandle').addEventListener('click', function () { toggleBar(false); });
     document.querySelectorAll('.seg').forEach(function (b) {
