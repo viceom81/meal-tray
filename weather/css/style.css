@@ -150,9 +150,20 @@ body.calm .modal-box { animation: fadein .25s ease; }
 .soon .t1 { font-size: 50px; } .soon .t2 { font-size: 32px; color: #2C6E8C; }
 .ok-btn { min-width: 220px; height: 72px; padding: 0 30px; border-radius: 999px; border: 4px solid #FFC93C; background: #FFF8DC; font-size: 32px; cursor: pointer; }
 
-.cal-box { border-color: #E8463B; width: 760px; height: 480px; }
-.cal-body { flex: 1; border: 3px dashed #E7C9C6; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 22px; color: #8A6D6A; }
-.soon-pill { font-size: 22px; color: #7A6A2A; padding: 4px 14px; background: #FFF4C2; border-radius: 999px; }
+.cal-box { border-color: #E8463B; gap: 18px; }
+.calm-today { display: flex; align-items: center; gap: 18px; font-size: 44px; padding: 4px 18px; background: #FFF6F5; border-radius: 24px; }
+.calm-today img { width: 120px; height: 112px; object-fit: contain; }
+.calm-today b { font-weight: normal; color: #E8463B; }
+.calm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.calm-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 12px 20px; border-radius: 34px; border: 5px solid #F3C5C0; background: #FFF; cursor: pointer; font: inherit; color: #404040; box-shadow: 0 8px 0 rgba(200, 80, 70, .12); transition: transform .12s; touch-action: manipulation; }
+.calm-btn:active { transform: scale(.96); }
+.calm-btn:disabled { opacity: .55; }
+.calm-btn img { width: 210px; height: 210px; }
+.calm-btn b { font-weight: normal; font-size: 40px; line-height: 1.1; white-space: nowrap; }
+.calm-btn small { font-size: 24px; color: #8A6D6A; }
+.calm-activity { border-color: #00B0F0; background: #F2FBFF; box-shadow: 0 8px 0 rgba(0, 120, 170, .15); }
+.calm-activity b { color: #0A7FB0; }
+.calm-msg { margin: 0; min-height: 32px; text-align: center; font-size: 26px; color: #2C6E8C; }
 
 .cred-box { width: 1340px; border-color: #0A7FB0; border-width: 5px; border-radius: 32px; gap: 10px; padding: 26px 36px 30px;
   font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #2B2B2B; font-size: 19px; line-height: 1.5; user-select: text; -webkit-user-select: text; }

@@ -337,7 +337,7 @@
         '밖에 나갈 때는 ' + tl
       ]));
     },
-    calendar: function (dateText) { return L(join('오늘은 ' + josa(dateText, '이에요'), pick(['달력 공부는 곧 시작해요', '달력 화면은 지금 준비하고 있어요']))); },
+    calendar: function (dateText) { return L(join('오늘은 ' + josa(dateText, '이에요'), pick(['오늘의 달력 활동을 해 볼까요?', '다 같이 달력을 알아봐요']))); },
     day: function (which) { return which === 'tomorrow' ? L(pick(['내일 날씨를 알려 줄게요.', '내일 날씨예요.']), 'day_tomorrow') : L(pick(['오늘 날씨를 알려 줄게요.', '오늘 날씨예요.']), 'day_today'); },
     soundOn: function () { return L(pick(['소리를 켰어요.', '이제 소리가 나요.']), 'sound_on'); },
     voiceOn: function () { return L(pick(['음성 안내를 켰어요. 제가 알려 줄게요.', '안녕하세요. 이제 목소리로 알려 줄게요.']), 'voice_on'); },

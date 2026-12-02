@@ -93,15 +93,12 @@
       "icon": "btn_calendar.png",
       "color": "#00B0F0",
       "action": {
-        "type": "coming_soon",
-        "future": {
-          "type": "link",
-          "url": "https://viceom81.github.io/meal-tray/calendar/"
-        }
+        "type": "popup",
+        "target": "popup_calendar"
       },
       "data_source": "나이스 학사일정 SchoolSchedule — 오늘·어제·내일, D-day(방학·체험학습)",
-      "status": "coming_soon",
-      "teacher_note": "LED 전광판을 눌러도 열림. 준비 전에는 '준비 중' 창"
+      "status": "live",
+      "teacher_note": "LED 전광판을 눌러도 열림. 고르기 창: 오늘의 달력 활동(전자칠판) · 달력 학습지 · 이번 주 학습지(인쇄, ../calendar/print.html) · PPT 내려받기 — 코드는 ../calendar/"
     },
     {
       "id": "btn_daily",

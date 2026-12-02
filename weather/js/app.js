@@ -480,13 +480,59 @@
     setTimeout(function () { speak(VL('soon', b.label) || String(cs.speak || '').replace('{label}', b.label)); }, 700);
   }
 
+  // ===== 오늘의 달력: 고르기 창(활동 · 달력 학습지 · 이번 주 학습지 · PPT). 활동·PPT 코드는 ../calendar/ 에서 누를 때만 불러와요 =====
+  var CAL = '../calendar/', calLoaded = null;
+  function loadJs(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = V(src); s.onload = res; s.onerror = function () { rej(new Error(src)); }; document.head.appendChild(s); }); }
+  function calLoad() {
+    if (calLoaded) return calLoaded;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V(CAL + 'css/activity.css'); document.head.appendChild(l);
+    calLoaded = ['js/art.js', 'js/data.js', 'js/activity.js', 'js/ppt.js'].reduce(function (p, f) { return p.then(function () { return loadJs(CAL + f); }); }, Promise.resolve());
+    calLoaded.catch(function () { calLoaded = null; });
+    return calLoaded;
+  }
+  function calMsg(t) { var m = document.querySelector('#modalBox .calm-msg'); if (m) m.textContent = t || ''; }
+  function calPpt(ctx, btn) {
+    if (btn) btn.disabled = true;
+    calMsg('PPT를 만들고 있어요…');
+    return calLoad().then(function () { return ctx && ctx.info ? ctx.info : JMCalData.load(now()); }).then(function (info) {
+      return JMCalPpt.make({ today: ctx && ctx.today || now(), info: info });
+    }).then(function (r) { calMsg('내려받았어요: ' + r.fileName); }, function (e) { calMsg('PPT를 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); console.warn('[달력 PPT]', e); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  function calActivity() {
+    calMsg('불러오는 중…');
+    calLoad().then(function () {
+      closeModal();
+      if (S.barOpen) toggleBar(false);
+      JMCalActivity.open($('stage'), {
+        date: now(), speak: function (t) { speak(t); }, chime: function () { chime(); },
+        onPpt: function (ctx) { calPpt(ctx, ctx.button); }
+      });
+    }, function () { calMsg('활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+  function calSheet(kind) {
+    var q = 'print.html?sheet=' + kind + (DATE_OV ? '&date=' + DATE_OV[1] + '-' + DATE_OV[2] + '-' + DATE_OV[3] : '');
+    var w = null; try { w = window.open(CAL + q, 'jm-calendar-sheet'); } catch (e) {}
+    if (!w) location.href = CAL + q;
+  }
   function openCalendar(fromBar) {
     var d = now();
-    var html = '<div class="m-head"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="m-title" style="font-size:64px">오늘의 달력</span><span class="soon-pill">준비 중</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +
-      '<div class="cal-body"><span style="font-size:56px;color:#404040">오늘은 ' + dateText(d) + '</span><span>날짜·달력 공부 화면이 들어갈 자리 · 곧 만나요!</span></div>';
-    openModal(html, { name: 'calendar', cls: 'cal-box red', label: '오늘의 달력 (준비 중)' });
+    var B = function (k, img, t, sub) { return '<button type="button" class="calm-btn calm-' + k + '" data-cal="' + k + '"><img src="' + V(CAL + 'img/' + img) + '" alt=""><b>' + t + '</b><small>' + sub + '</small></button>'; };
+    var html = '<div class="m-head"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="m-title" style="font-size:64px">오늘의 달력</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +
+      '<div class="calm-today"><img src="' + mascotImg() + '" alt="정이와 무니"><span>오늘은 <b>' + esc(dateText(d)) + '</b>이에요</span></div>' +
+      '<div class="calm-grid">' + B('activity', 'menu_activity.svg', '오늘의 달력 활동', '다 같이 아침 활동') + B('month', 'menu_month.svg', '달력 학습지', (d.getMonth() + 1) + '월 · 인쇄') +
+      B('week', 'menu_week.svg', '이번 주 학습지', '월~금 · 인쇄') + B('ppt', 'menu_ppt.svg', 'PPT 내려받기', '오늘 아침 활동용') + '</div>' +
+      '<p class="calm-msg" role="status" aria-live="polite"></p>';
+    openModal(html, { name: 'calendar', cls: 'cal-box red', width: 1560, label: '오늘의 달력' });
+    $('modalBox').querySelectorAll('[data-cal]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.cal;
+        if (k === 'activity') calActivity(); else if (k === 'ppt') calPpt(null, b); else calSheet(k);
+      });
+    });
     if (!fromBar) chime();
-    setTimeout(function () { speak(VL('calendar', dateText(d)) || ('오늘은 ' + dateText(d) + '이에요. 오늘의 달력은 준비 중이에요.')); }, fromBar ? 900 : 0);
+    setTimeout(function () { speak(VL('calendar', dateText(d)) || ('오늘은 ' + dateText(d) + '이에요. 오늘의 달력 활동을 해 볼까요?')); }, fromBar ? 900 : 0);
+    calLoad(); // 미리 불러 두기(창을 연 동안)
   }
 
   function dataCreditsHtml() {
@@ -808,7 +854,7 @@
     if (!window.APP_V || document.hidden) return;
     fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var m = /window\.APP_V\s*=\s*'([^']+)'/.exec(t || '');
-      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden && !document.body.classList.contains('adm-open')) location.reload();
+      if (m && m[1] !== window.APP_V && !S.modal && !S.barOpen && $('sndMenu').hidden && !document.body.classList.contains('adm-open') && !document.querySelector('.jmcal')) location.reload();
     }).catch(function () {});
   }
 

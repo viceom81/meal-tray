@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>달력 학습지 · 서울정문학교</title>
+<meta name="description" content="서울정문학교 오늘의 달력 — 달력 학습지·이번 주 학습지(A4, 쉬움/보통, 정답지)">
+<link rel="preload" href="../weather/fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/print.css?v=20261202-18">
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="학습지 고르기">
+  <a class="home" id="homeBtn" href="../weather/">← 정문학교 상황판</a>
+  <span class="seg" id="segSheet"><button type="button" data-sheet="month">달력 학습지</button><button type="button" data-sheet="week">이번 주 학습지</button></span>
+  <span class="seg" id="segLevel"><button type="button" data-level="easy">쉬움</button><button type="button" data-level="normal">보통</button></span>
+  <span class="seg" id="segAns"><button type="button" data-ans="0">학습지</button><button type="button" data-ans="1">정답지</button><button type="button" data-ans="2">둘 다</button></span>
+  <button type="button" class="nav" id="prev" aria-label="앞으로">◀</button><span class="lab" id="lab"></span><button type="button" class="nav" id="next" aria-label="다음으로">▶</button>
+  <span class="grow"></span>
+  <button type="button" class="print" id="printBtn">인쇄하기</button>
+  <p class="note" id="note">A4 세로 · 여백 없음(기본)으로 인쇄해요. 쉬움은 흐린 글자를 따라 쓰고 그림에 동그라미, 보통은 빈칸에 직접 써요.</p>
+</div>
+<main id="pages" aria-live="polite"><div class="sheet"></div></main>
+
+<script>
+(function(){ // 상황판에서 열었으면 '돌아가기'는 창 닫기/뒤로
+  var a = document.getElementById('homeBtn');
+  a.addEventListener('click', function (e) {
+    if (window.opener && !window.opener.closed) { e.preventDefault(); try { window.opener.focus(); } catch (x) {} window.close(); }
+  });
+})();
+</script>
+<script src="../weather/js/config.js?v=20261202-18"></script>
+<script src="js/art.js?v=20261202-18"></script>
+<script src="js/data.js?v=20261202-18"></script>
+<script src="js/sheets.js?v=20261202-18"></script>
+<script>
+(function () {
+  'use strict';
+  var D = JMCalData, Q = new URLSearchParams(location.search);
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(Q.get('date') || '');
+  var today = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(); today.setHours(0, 0, 0, 0);
+  var LSK = 'jm-weather.cal.print';
+  var saved = {}; try { saved = JSON.parse(localStorage.getItem(LSK) || '{}') || {}; } catch (e) {}
+  var st = { sheet: Q.get('sheet') === 'week' ? 'week' : Q.get('sheet') === 'month' ? 'month' : (saved.sheet || 'month'), level: Q.get('level') || saved.level || 'easy', ans: Q.get('answer') != null ? +Q.get('answer') : 0, shift: 0 };
+  function mondayOf(d) { var w = d.getDay(); return D.addDays(d, w === 0 ? 1 : w === 6 ? 2 : 1 - w); } // 주말이면 다음 주
+  function ref() {
+    if (st.sheet === 'week') return D.addDays(mondayOf(today), st.shift * 7);
+    return new Date(today.getFullYear(), today.getMonth() + st.shift, st.shift ? 1 : today.getDate());
+  }
+  function press() {
+    [['segSheet', 'sheet', st.sheet], ['segLevel', 'level', st.level], ['segAns', 'ans', String(st.ans)]].forEach(function (g) {
+      document.querySelectorAll('#' + g[0] + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset[g[1]] === g[2] ? 'true' : 'false'); });
+    });
+    var r = ref();
+    document.getElementById('lab').textContent = st.sheet === 'week' ? D.md(r) + ' ~ ' + D.md(D.addDays(r, 4)) : r.getFullYear() + '년 ' + (r.getMonth() + 1) + '월';
+    document.title = (st.sheet === 'week' ? '이번 주 학습지' : '달력 학습지') + ' · 서울정문학교';
+    try { localStorage.setItem(LSK, JSON.stringify({ sheet: st.sheet, level: st.level })); } catch (e) {}
+  }
+  var seq = 0;
+  function draw() {
+    press();
+    var my = ++seq, r = ref();
+    var pages = document.getElementById('pages');
+    D.load(st.sheet === 'week' ? r : new Date(r.getFullYear(), r.getMonth(), 1)).then(function (info) {
+      if (my !== seq) return;
+      var list = st.ans === 2 ? [false, true] : [st.ans === 1];
+      pages.innerHTML = list.map(function (ans) {
+        var o = { today: today, level: st.level, answer: ans };
+        var html = st.sheet === 'week' ? JMCalSheets.week(info, Object.assign(o, { monday: r })) : JMCalSheets.month(info, Object.assign(o, { ref: r }));
+        return '<div class="sheet">' + html + '</div>';
+      }).join('');
+      document.body.dataset.ready = '1';
+      if (info.source === 'none') document.getElementById('note').textContent = '나이스 학교 일정을 받지 못해 공휴일만 넣었어요. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';
+    });
+  }
+  document.querySelector('.bar').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sheet) { st.sheet = b.dataset.sheet; st.shift = 0; }
+    else if (b.dataset.level) st.level = b.dataset.level;
+    else if (b.dataset.ans) st.ans = +b.dataset.ans;
+    else if (b.id === 'prev') st.shift--;
+    else if (b.id === 'next') st.shift++;
+    else if (b.id === 'printBtn') { (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { window.print(); }); return; }
+    else return;
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

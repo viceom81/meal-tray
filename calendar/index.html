@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 달력 · 서울정문학교</title>
+<meta name="description" content="서울정문학교 오늘의 달력 — 아침 달력 활동(몇 월 며칠 무슨 요일, 어제·오늘·내일, 이번 달 달력, 다가오는 학교 일정), 달력 학습지, 이번 주 학습지, PPT">
+<link rel="preload" href="../weather/fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/activity.css?v=20261202-18">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #DFF5FD; font-family: 'Jua', sans-serif; color: #404040; }
+  #app { position: fixed; inset: 0; }
+  .menu { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+  .menu h1 { margin: 0; font-weight: normal; font-size: 96px; color: #E8463B; display: flex; align-items: center; gap: 24px; }
+  .menu h1 img { width: 190px; height: 178px; }
+  .menu .today { font-size: 56px; } .menu .today b { font-weight: normal; color: #0A7FB0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 380px); gap: 34px; }
+  .grid button { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 10px; border-radius: 40px; border: 6px solid #F3C5C0; background: #FFF; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 10px 0 rgba(200,80,70,.12); touch-action: manipulation; }
+  .grid button:active { transform: scale(.96); }
+  .grid button.act { border-color: #00B0F0; background: #F2FBFF; }
+  .grid img { width: 240px; height: 240px; } .grid b { font-weight: normal; font-size: 48px; } .grid small { font-size: 28px; color: #8A6D6A; }
+  .msg { font-size: 32px; color: #2C6E8C; min-height: 40px; margin: 0; }
+  .home { position: absolute; left: 40px; top: 34px; font-size: 34px; color: #0A7FB0; text-decoration: none; padding: 10px 26px; border: 4px solid #BFE9F9; border-radius: 999px; background: #FFF; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="menu" id="menu">
+    <a class="home" href="../weather/">← 정문학교 상황판</a>
+    <h1><img src="../weather/img/mascot/mascot_idle.png" alt="정이와 무니">오늘의 달력</h1>
+    <div class="today" id="today"></div>
+    <div class="grid">
+      <button type="button" class="act" data-cal="activity"><img src="img/menu_activity.svg" alt=""><b>오늘의 달력 활동</b><small>다 같이 아침 활동</small></button>
+      <button type="button" data-cal="month"><img src="img/menu_month.svg" alt=""><b>달력 학습지</b><small>이번 달 · 인쇄</small></button>
+      <button type="button" data-cal="week"><img src="img/menu_week.svg" alt=""><b>이번 주 학습지</b><small>월~금 · 인쇄</small></button>
+      <button type="button" data-cal="ppt"><img src="img/menu_ppt.svg" alt=""><b>PPT 내려받기</b><small>오늘 아침 활동용</small></button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<script src="../weather/js/config.js?v=20261202-18"></script>
+<script src="../weather/js/voice.js?v=20261202-18" charset="utf-8"></script>
+<script src="js/art.js?v=20261202-18"></script>
+<script src="js/data.js?v=20261202-18"></script>
+<script src="js/activity.js?v=20261202-18"></script>
+<script src="js/ppt.js?v=20261202-18"></script>
+<script>
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search), mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(Q.get('date') || '');
+  var today = mm ? new Date(+mm[1], +mm[2] - 1, +mm[3]) : new Date();
+  var menu = document.getElementById('menu'), msg = document.getElementById('msg');
+  document.getElementById('today').innerHTML = '오늘은 <b>' + JMCalData.mdw(today) + '</b>이에요';
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080); menu.style.transform = 'translate(' + ((innerWidth - 1920 * s) / 2) + 'px,' + ((innerHeight - 1080 * s) / 2) + 'px) scale(' + s + ')'; }
+  addEventListener('resize', fit); fit();
+  function ppt(ctx, btn) {
+    if (btn) btn.disabled = true; msg.textContent = 'PPT를 만들고 있어요…';
+    return (ctx && ctx.info ? Promise.resolve(ctx.info) : JMCalData.load(today)).then(function (info) { return JMCalPpt.make({ today: today, info: info }); })
+      .then(function (r) { msg.textContent = '내려받았어요: ' + r.fileName; }, function () { msg.textContent = 'PPT를 만들지 못했어요.'; })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  menu.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cal]'); if (!b) return;
+    var k = b.dataset.cal, dq = mm ? '&date=' + mm[0] : '';
+    if (k === 'activity') JMCalActivity.open(document.getElementById('app'), { date: today, onPpt: function (c) { ppt(c, c.button); } });
+    else if (k === 'ppt') ppt(null, b);
+    else location.href = 'print.html?sheet=' + k + dq;
+  });
+  if (Q.get('start') === '1') JMCalActivity.open(document.getElementById('app'), { date: today, onPpt: function (c) { ppt(c, c.button); } });
+})();
+</script>
+</body>
+</html>
