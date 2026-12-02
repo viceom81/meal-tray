@@ -973,9 +973,9 @@
     setTimeout(hintOff, 20000); window.addEventListener('pointerdown', hintOff, { once: true });
     renderSkyTemp();
     $('dustSig').addEventListener('click', function () { openDust(false); });
-    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); });
+    $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); if (window.JMBundle) JMBundle.open('date'); }); // 날짜 간판 → 달력 묶음
     // 오른쪽 간판: 이 기기의 과정·반 고르기(첫 설정과 같은 화면) — 바뀌면 교시 간판·시간표·정문 소식에 바로 반영
-    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMTT) JMTT.openSetup(); });
+    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMBundle) JMBundle.open('time'); else if (window.JMTT) JMTT.openSetup(); }); // 시각·교시 간판 → 시간표 묶음(반 바꾸기는 묶음 안)
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
@@ -1014,6 +1014,9 @@
       else if (id === 'daily') openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); else if (id === 'worksheet') openWorksheet();
       else if (id === 'timetable' && window.JMTT) JMTT.openPopup();
     },
+    // 네온 간판 묶음 창(js/bundle.js)이 쓰는 기능
+    V: V, X: X_SVG, mascotImg: mascotImg, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
+    act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); } },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
   function start() {

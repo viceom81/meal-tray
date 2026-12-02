@@ -239,5 +239,6 @@ function defaultMon() {
   if (S.cls) { await loadWeek(S.mon); loadWeek(addDays(S.mon, 7)); }
   const q = new URLSearchParams(location.search);
   if (q.get('edit') === '1') toggleEdit(true);
+  if (q.get('actset') === '1') document.querySelector('#btnActSet').click(); // 상황판 시간표 모음 › 활동 설정
   if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();
 })();
