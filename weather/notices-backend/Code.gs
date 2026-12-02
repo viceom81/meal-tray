@@ -17,6 +17,12 @@
  * 우리 반 시간표 고치기 함께 쓰기(2026-12-02 추가, 예전 동작은 그대로) — 탭 「시간표수정」(저절로 만들어요)
  *   GET  ?action=ttGet&cls=초등-6-1&pin=교사또는관리자PIN   → { ok, cls, data:{overrides,places,manual}|null, at }
  *   POST { action:'ttSet', pin:교사또는관리자PIN, cls:'초등-6-1', data:{overrides,places,manual} }
+ * 행사 자료(포스터·사진·영상 링크, 2026-12-02 추가) — 탭 「행사자료」(저절로 만들어요). 파일 자체는 학교 공유 드라이브에 두고 여기엔 링크만 적어요.
+ *   GET  ?action=evtGet                          → 학생·모두 대상 + 오늘이 보이는 기간 안인 것만(공개)
+ *   GET  ?action=evtGet&pin=교사또는관리자PIN      → + 교사 대상
+ *   GET  ?action=evtGet&mode=admin&pin=관리자PIN   → 모든 줄(관리 화면용)
+ *   POST { action:'evtSet', pin:관리자PIN, row:{id?,date,title,type,link,from,to,aud,ref} } / { action:'evtDelete', pin:관리자PIN, id }
+ *   링크는 드라이브 파일 ID(drive:…)·유튜브 ID(yt:…)·그림 주소(https, 열쇠 없는 것)로만 바꿔 저장해요.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -95,6 +101,7 @@ function doGet(e) {
   var cb = p.callback;
   try {
     if (p.action === 'ttGet') return out_(ttGet_(p), cb);
+    if (p.action === 'evtGet') return out_(evtGet_(p), cb);
     var mode = String(p.mode || 'student');
     var conf = readSettings_();
     var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
@@ -192,7 +199,9 @@ function doPost(e) {
       else if (body.action === 'batchAdd') res = batchAdd_(body.rows, by);
       else if (body.action === 'update') res = { ok: true, saved: [updateRow_(body.row, by)] };
       else if (body.action === 'delete') res = { ok: true, deleted: deleteRow_(body.id) };
-      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete 중 하나예요.');
+      else if (body.action === 'evtSet') res = { ok: true, saved: [evtSet_(body.row, by)] };
+      else if (body.action === 'evtDelete') res = { ok: true, deleted: evtDelete_(body.id) };
+      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete 중 하나예요.');
       SpreadsheetApp.flush();
       clearCache_();
       return out_(res);
@@ -521,4 +530,158 @@ function ttSet_(b) {
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return { ok: true, cls: cls };
+}
+
+
+/* ───────────── 행사 자료(포스터·사진·영상 링크) ─────────────
+ * 시트 탭 「행사자료」 열: id, 행사일, 제목, 종류, 링크, 보이기시작, 보이기끝, 대상, 행사이름, 입력자, 입력일시
+ * 사진·포스터 파일은 학교 구글 워크스페이스 공유 드라이브에 두고(「링크가 있는 모든 사용자: 뷰어」), 여기엔 링크만 둬요.
+ * 공개(evtGet)에는 학생·모두 대상이고 오늘이 보이는 기간 안인 줄만 나가요. 교사 대상은 교사·관리자 비밀번호가 있을 때만. */
+var EVT_SHEET = '행사자료';
+var EVT_HEADERS = ['id', '행사일', '제목', '종류', '링크', '보이기시작', '보이기끝', '대상', '행사이름', '입력자', '입력일시'];
+var EVT_TYPES = ['포스터', '사진', '영상', '문서'];
+var EVT_MAX_PUBLIC = 40;
+var EVT_QUERY_OK = { w: 1, h: 1, width: 1, height: 1, size: 1, sz: 1, format: 1, fit: 1, q: 1, quality: 1 };
+
+/** 링크 → { ok, canon:'drive:ID'|'yt:ID'|'https://…그림', kind, msg }  (상황판 js/event-media.js 의 parseLink 와 같은 규칙) */
+function evtParseLink_(raw) {
+  var s = String(raw == null ? '' : raw).trim(), m;
+  function bad(msg) { return { ok: false, msg: msg }; }
+  if (!s) return bad('링크를 넣어 주세요.');
+  if (s.length > 500) return bad('링크가 너무 길어요.');
+  if (/\s/.test(s)) return bad('링크 안에 띄어쓰기가 있어요. 주소만 붙여 넣어 주세요.');
+  if ((m = /^drive:([\w-]{10,120})$/.exec(s))) return { ok: true, canon: s, kind: 'drive' };
+  if ((m = /^yt:([\w-]{11})$/.exec(s))) return { ok: true, canon: s, kind: 'yt' };
+  if (!/^https?:/i.test(s) && /^[\w-]{20,120}$/.test(s)) return { ok: true, canon: 'drive:' + s, kind: 'drive' };
+  if (!/^https:\/\//i.test(s)) return bad('https:// 로 시작하는 링크나 드라이브 파일 ID를 넣어 주세요.');
+  var u = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i.exec(s);
+  if (!u || u[1].indexOf('.') < 0) return bad('링크 모양이 맞지 않아요.');
+  var host = u[1].toLowerCase(), path = u[2] || '/', query = u[3] || '';
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return bad('컴퓨터 번호(IP) 주소는 받지 않아요.');
+  var q = {}; query.replace(/^\?/, '').split('&').forEach(function (kv) { if (!kv) return; var i = kv.indexOf('='); var k = i < 0 ? kv : kv.slice(0, i); var v = i < 0 ? '' : kv.slice(i + 1); try { v = decodeURIComponent(v); } catch (e) {} q[k] = v; });
+  if (host === 'drive.google.com' || host === 'docs.google.com' || host === 'drive.usercontent.google.com' || /^lh\d\.googleusercontent\.com$/.test(host)) {
+    if (/\/folders?\//.test(path) || /\/drive\/(u\/\d+\/)?folders/.test(path)) return bad('폴더 링크는 쓸 수 없어요. 폴더 안 파일 하나의 공유 링크를 넣어 주세요.');
+    if ((m = /\/(?:file|document|presentation|spreadsheets)\/d\/([\w-]{10,120})/.exec(path)) || (host !== 'docs.google.com' && (m = /^\/d\/([\w-]{10,120})/.exec(path)))) return { ok: true, canon: 'drive:' + m[1], kind: 'drive' };
+    if (q.id && /^[\w-]{10,120}$/.test(q.id)) return { ok: true, canon: 'drive:' + q.id, kind: 'drive' };
+    return bad('드라이브 링크에서 파일을 찾지 못했어요. 파일을 열고 「공유 → 링크 복사」로 받은 주소를 넣어 주세요.');
+  }
+  if (host === 'youtu.be' || host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com' || host === 'www.youtube-nocookie.com' || host === 'youtube-nocookie.com') {
+    var id = '';
+    if (host === 'youtu.be') id = path.slice(1).split('/')[0];
+    else if (/^\/(embed|shorts|live|v)\//.test(path)) id = path.split('/')[2];
+    else if (path === '/watch') id = q.v || '';
+    if (/^[\w-]{11}$/.test(id)) return { ok: true, canon: 'yt:' + id, kind: 'yt' };
+    return bad('유튜브 링크에서 영상을 찾지 못했어요. 영상 하나의 주소(https://youtu.be/…)를 넣어 주세요.');
+  }
+  if (!/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(path)) return bad('그림 파일 주소(.png, .jpg …)나 드라이브·유튜브 링크만 쓸 수 있어요.');
+  var keep = [];
+  for (var k in q) {
+    if (!Object.prototype.hasOwnProperty.call(q, k)) continue;
+    if (!EVT_QUERY_OK[k.toLowerCase()] || !/^[\w.,-]{0,12}$/.test(q[k])) return bad('이 주소 뒤쪽에 열쇠(토큰·키) 같은 값이 들어 있어 받지 않아요. 드라이브에 올려 공유 링크를 쓰거나, 뒤쪽 「?…」을 뺀 그림 주소를 넣어 주세요.');
+    keep.push(k + '=' + q[k]);
+  }
+  if (/[@]/.test(path) || /%40/.test(path)) return bad('주소에 계정 정보처럼 보이는 글자가 있어 받지 않아요.');
+  return { ok: true, canon: 'https://' + host + path + (keep.length ? '?' + keep.join('&') : ''), kind: 'img' };
+}
+
+function evtSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(EVT_SHEET);
+  if (!sh) { sh = ss.insertSheet(EVT_SHEET); sh.getRange(1, 1, 1, EVT_HEADERS.length).setValues([EVT_HEADERS]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function evtMap_(sh) {
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0], map = {};
+  head.forEach(function (h, i) { var k = String(h || '').replace(/\s+/g, ''); if (EVT_HEADERS.indexOf(k) >= 0 && map[k] == null) map[k] = i; });
+  EVT_HEADERS.forEach(function (h) { if (map[h] == null) { sh.getRange(1, sh.getLastColumn() + 1).setValue(h); map[h] = sh.getLastColumn() - 1; } });
+  return map;
+}
+function evtRows_() {
+  var sh = evtSheet_(), map = evtMap_(sh), n = sh.getLastRow() - 1, out = [];
+  if (n < 1) return out;
+  sh.getRange(2, 1, n, sh.getLastColumn()).getValues().forEach(function (line, i) {
+    function g(h) { return line[map[h]]; }
+    var id = String(g('id') == null ? '' : g('id')).trim();
+    var date = normDate_(g('행사일')); if (!date) return;
+    var lk = evtParseLink_(g('링크')); if (!lk.ok) return; // 틀린 링크 줄은 내보내지 않아요
+    var type = String(g('종류') || '').trim(); if (EVT_TYPES.indexOf(type) < 0) type = lk.kind === 'yt' ? '영상' : '포스터';
+    var aud = normTarget_(g('대상')) || 'teacher';           // 비었거나 모르는 값이면 교사용(학생 화면에 안 나가요)
+    var from = normDate_(g('보이기시작')) || ymd_(addDays_(toDate_(date), -7)), to = normDate_(g('보이기끝')) || date;
+    out.push({ _row: i + 2, id: id || 'row' + (i + 2), date: date, title: String(g('제목') || '').trim().slice(0, 100), type: type, link: lk.canon,
+      from: from, to: to < from ? from : to, aud: aud, ref: String(g('행사이름') || '').trim().slice(0, 100),
+      by: String(g('입력자') || '').trim(), at: g('입력일시') instanceof Date ? Utilities.formatDate(g('입력일시'), TZ, 'yyyy-MM-dd HH:mm') : String(g('입력일시') || '') });
+  });
+  return out;
+}
+function evtPublic_(r) { return { id: r.id, date: r.date, title: r.title, type: r.type, link: r.link, from: r.from, to: r.to, aud: r.aud, ref: r.ref }; }
+
+function evtGet_(p) {
+  var today = ymd_(new Date()), mode = String(p.mode || 'student'), teacher = false;
+  if (mode === 'admin') {
+    if (!checkPin_(p.pin, ['ADMIN_PIN'])) return { ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' };
+    var all = evtRows_().map(function (r) { var o = evtPublic_(r); o.by = r.by; o.at = r.at; return o; });
+    all.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return { ok: true, kind: 'evt', mode: 'admin', today: today, count: all.length, items: all };
+  }
+  if (p.pin) {
+    if (!checkPin_(p.pin, ['TEACHER_PIN', 'ADMIN_PIN'])) return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
+    teacher = true;
+  }
+  var cache = CacheService.getScriptCache(), key = 'evt:' + gen_() + ':' + (teacher ? 'T' : 'S') + ':' + today;
+  if (!teacher) { var hit = cache.get(key); if (hit) { try { return JSON.parse(hit); } catch (e) {} } }
+  var items = evtRows_().filter(function (r) {
+    if (r.from > today || r.to < today) return false;
+    return r.aud === 'student' || r.aud === 'both' || (teacher && r.aud === 'teacher');
+  }).map(evtPublic_);
+  items.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var res = { ok: true, kind: 'evt', mode: teacher ? 'teacher' : 'student', today: today, count: Math.min(items.length, EVT_MAX_PUBLIC), items: items.slice(0, EVT_MAX_PUBLIC) };
+  if (!teacher) { try { cache.put(key, JSON.stringify(res), 300); } catch (e) {} }
+  return res;
+}
+
+function evtValidate_(row) {
+  if (!row || typeof row !== 'object') throw userErr_('row', '행사 자료 내용이 비었어요.');
+  var date = normDate_(row.date); if (!date) throw userErr_('date', '행사 날짜를 날짜로 넣어 주세요(예: 2026-12-04).');
+  var lk = evtParseLink_(row.link); if (!lk.ok) throw userErr_('link', lk.msg);
+  var type = String(row.type || '').trim(); if (EVT_TYPES.indexOf(type) < 0) throw userErr_('type', '종류는 ' + EVT_TYPES.join('·') + ' 중 하나예요.');
+  var aud = normTarget_(row.aud); if (!aud) throw userErr_('aud', '대상은 학생, 교사, 모두 중 하나예요.');
+  var from = normDate_(row.from) || ymd_(addDays_(toDate_(date), -7)), to = normDate_(row.to) || date;
+  if (to < from) throw userErr_('to', '보이는 기간의 끝이 시작보다 앞이에요.');
+  if ((toDate_(to) - toDate_(from)) / 86400000 > 120) throw userErr_('to', '보이는 기간은 120일까지만 정할 수 있어요.');
+  var title = cleanText_(row.title, 100), ref = cleanText_(row.ref, 100);
+  if (!title && !ref) throw userErr_('title', '제목이나 행사 이름을 하나는 적어 주세요.');
+  return { date: date, title: title, type: type, link: lk.canon, from: from, to: to, aud: aud, ref: ref };
+}
+function evtWrite_(line, map, v, id, by) {
+  function set(h, val) { line[map[h]] = val; }
+  set('id', id); set('행사일', toDate_(v.date)); set('제목', v.title); set('종류', v.type); set('링크', v.link);
+  set('보이기시작', toDate_(v.from)); set('보이기끝', toDate_(v.to)); set('대상', v.aud); set('행사이름', v.ref); set('입력자', by); set('입력일시', new Date());
+}
+function evtSet_(row, by) {
+  var v = evtValidate_(row), sh = evtSheet_(), map = evtMap_(sh), width = sh.getLastColumn();
+  if (row.id) {
+    var r = evtFind_(sh, map, row.id);
+    if (!r) throw userErr_('id', '그 행사 자료를 찾지 못했어요(이미 지워졌을 수 있어요).');
+    var line = sh.getRange(r, 1, 1, width).getValues()[0];
+    evtWrite_(line, map, v, String(row.id), by);
+    sh.getRange(r, 1, 1, width).setValues([line]);
+    return String(row.id);
+  }
+  var id = 'E' + newId_().slice(1), nl = new Array(width).fill('');
+  evtWrite_(nl, map, v, id, by);
+  sh.appendRow(nl);
+  return id;
+}
+function evtFind_(sh, map, id) {
+  var n = sh.getLastRow() - 1; if (n < 1) return 0;
+  var ids = sh.getRange(2, map['id'] + 1, n, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === String(id)) return i + 2;
+  if (/^row\d+$/.test(String(id))) { var r = +String(id).slice(3); if (r >= 2 && r <= n + 1) return r; }
+  return 0;
+}
+function evtDelete_(id) {
+  if (!id) throw userErr_('id', '지울 행사 자료의 id 가 없어요.');
+  var sh = evtSheet_(), map = evtMap_(sh), r = evtFind_(sh, map, id);
+  if (!r) throw userErr_('id', '그 행사 자료를 찾지 못했어요.');
+  sh.deleteRow(r);
+  return String(id);
 }

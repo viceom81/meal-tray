@@ -304,6 +304,7 @@
             if (!st.solved.events) praise('events', e.say); else speak(e.say);
           });
         });
+        if (global.EvtMedia) global.EvtMedia.decorateCards(main, u, today); // 행사 자료가 있으면 카드에 작은 그림(누르면 큰 화면)
       },
       final: function () {
         setQ('오늘의 달력 끝!');

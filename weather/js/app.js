@@ -654,6 +654,7 @@
       B('week', 'menu_week.svg', '이번 주 학습지', '월~금 · 인쇄') + B('ppt', 'menu_ppt.svg', 'PPT 내려받기', '오늘 아침 활동용') + '</div>' +
       '<p class="calm-msg" role="status" aria-live="polite"></p>';
     openModal(html, { name: 'calendar', cls: 'cal-box red', width: 1560, label: '오늘의 달력' });
+    if (window.EvtMedia) EvtMedia.calButton($('modalBox'), d); // 지금 보이는 행사 자료가 있을 때만 「행사 자료」 단추
     $('modalBox').querySelectorAll('[data-cal]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.cal;
@@ -797,12 +798,12 @@
   function setLed(items, live, teacherMode) {
     items = items.map(function (x) { return typeof x === 'string' ? { text: x, teacher: false } : x; });
     var one = items.map(function (it) {
-      return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + '</span><span class="led-dot"></span>';
+      return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + (it.media && window.EvtMedia ? EvtMedia.mark(it.media) : '') + '</span><span class="led-dot"></span>';
     }).join('');
     $('ledTrack').innerHTML = one + one; // 두 번 이어 붙여 끊김 없이 흐르게
     $('ledEx').hidden = !!live;
     $('ledMode').hidden = !teacherMode;
-    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text; }).join(', ') + '. 누르면 오늘의 달력이 열려요');
+    $('led').setAttribute('aria-label', '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요');
   }
   function sampleLed() { var today = '오늘은 ' + dateText(now()); return (CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }); }
   function buildLed() {
@@ -812,13 +813,16 @@
     var nc = v ? NV.NEIS_COURSE[v.course] : null;
     Promise.all([
       News.load(now(), nc == null ? undefined : { course: nc }),
-      NV ? NV.load() : Promise.resolve({ items: [] })
+      NV ? NV.load() : Promise.resolve({ items: [] }),
+      window.EvtMedia ? EvtMedia.load().catch(function () {}) : null // 행사 자료(실패해도 전광판은 그대로)
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
       S.news = n; S.notices = t; S.bellKey = null; renderNeon(false); vcPlan(); // 쉬는 날을 알게 되면 시정표 확인 시각도 다시
       var items = t.items || [];
-      if (!n.live && !items.length) { setLed(sampleLed(), false); return; }
+      var em = window.EvtMedia ? EvtMedia.visible(now()).length : 0;
+      if (!n.live && !items.length && !em) { setLed(sampleLed(), false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
+      var ev = em ? EvtMedia.led(list, true, now()) : null; if (ev) list = ev.list; // 행사 자료가 있는 줄에 작은 표시
       setLed(list, true, t.mode === 'teacher');
       if (t.pinReset) renderNoticeView('교사 비밀번호가 바뀌어서 학생용으로 돌아왔어요.');
     }).catch(function (e) { console.warn('[정문 소식]', e); });

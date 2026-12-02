@@ -201,8 +201,28 @@
       '</div>';
     (document.getElementById('ui') || document.body).appendChild(d);
     A.el = d;
+    mountExt();
     wire();
   }
+
+  /* 다른 파일에서 붙이는 탭(예: 행사 자료, admin-evt.js). window.NoticeAdminExt 에 { id, label, wide, html, init(api), show(), sync() } 를 넣어 두면 돼요. */
+  function extList() { return global.NoticeAdminExt || []; }
+  function extApi() {
+    return {
+      el: A.el, pin: function () { return A.pin; }, url: function () { return NV.apiUrl(); }, offline: function () { return A.offline; }, conn: function () { return A.conn; },
+      changed: changed, poke: poke, today: today, close: close
+    };
+  }
+  function mountExt() {
+    extList().forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-tab'; b.dataset.tab = x.id; b.setAttribute('role', 'tab'); b.textContent = x.label;
+      $('.adm-tabs').appendChild(b);
+      var p = document.createElement('div'); p.className = 'adm-pane' + (x.wide ? ' pdf-pane' : ''); p.dataset.pane = x.id; p.hidden = true; p.innerHTML = x.html;
+      $('.adm-side').appendChild(p);
+      try { x.init(extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id + ' 탭을 못 만들었어요', e); }
+    });
+  }
+  function extCall(name, id) { extList().forEach(function (x) { if ((!id || x.id === id) && typeof x[name] === 'function') { try { x[name](extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id, e); } } }); }
 
   function wire() {
     $('.adm-back').addEventListener('click', function () {});
@@ -418,6 +438,7 @@
     if (lockTabs && (A.tab === 'form' || A.tab === 'paste')) tab('pdf');
     $('#admSub').textContent = wait ? '' : off ? '시트로 저장은 잠겨 있어요 — PDF → CSV로 내려받아 시트에 붙여 넣을 수 있어요' : '안내 ' + A.items.length + '개';
     pdfSaveState();
+    extCall('sync');
   }
   function pdfSaveState() {
     var pick = (A.pdf ? A.pdf.rows : []).filter(function (r) { return r.pick && !r.saved; }).length;
@@ -466,8 +487,9 @@
     A.tab = name;
     $$('.adm-tab').forEach(function (b) { var on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     $$('.adm-pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
-    $('#admMain').classList.toggle('wide', name === 'pdf');
+    $('#admMain').classList.toggle('wide', name === 'pdf' || extList().some(function (x) { return x.id === name && x.wide; }));
     if (name === 'pdf') ensurePdfNotice();
+    extCall('show', name);
   }
 
   function fill(it, preset) {
