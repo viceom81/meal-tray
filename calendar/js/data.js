@@ -230,8 +230,13 @@
   /** 지난달 · 이번 달 · 다음 두 달(다가오는 일 60일)을 받아요 */
   function load(today, opt) {
     opt = opt || {}; today = today || new Date();
-    var cls = classInfo(), set = settings(), ym = ymd(today).slice(0, 6);
-    var want = [ymAdd(ym, -1), ym, ymAdd(ym, 1), ymAdd(ym, 2)];
+    var ym = ymd(today).slice(0, 6);
+    return loadWant(today, [ymAdd(ym, -1), ym, ymAdd(ym, 1), ymAdd(ym, 2)], opt);
+  }
+  /** 달력판(큰 달력)용: 보고 있는 달 ym('YYYYMM')의 앞뒤 한 달씩 — 방학처럼 달을 넘는 일정도 이어 보여요 */
+  function month(ym, opt) { return loadWant(parseYmd(ym + '01'), [ymAdd(ym, -1), ym, ymAdd(ym, 1)], opt || {}); }
+  function loadWant(today, want, opt) {
+    var cls = classInfo(), set = settings();
     if (typeof fetch !== 'function') return Promise.resolve(finish([].concat.apply([], want.map(baseHolidays)), cls, set, today, 'none'));
     return Promise.all(want.map(function (m) {
       return loadMonth(m, cls.neis, opt.force).then(function (r) { return r; }, function (e) { return { rows: null, src: 'fail', err: e }; });
@@ -284,7 +289,7 @@
   }
 
   global.JMCalData = {
-    SCHOOL: SCHOOL, DAYS: DAYS, load: load, upcoming: upcoming, eventsOn: eventsOn, offName: offName, dayLine: dayLine,
+    SCHOOL: SCHOOL, DAYS: DAYS, load: load, month: month, upcoming: upcoming, eventsOn: eventsOn, offName: offName, dayLine: dayLine,
     classInfo: classInfo, settings: settings, saveSettings: saveSettings, classify: classify, baseHolidays: baseHolidays,
     ymd: ymd, parseYmd: parseYmd, addDays: addDays, dayDiff: dayDiff, md: md, mdw: mdw, ieyo: ieyo, iga: iga, eunNeun: eunNeun, badgeOf: badgeOf,
     _build: build, _clearMem: function () { months = {}; }

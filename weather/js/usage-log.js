@@ -199,6 +199,7 @@
     'popup:led': '정문 소식(전광판)', 'popup:settings': '창: 설정(소리)', 'popup:credits': '창: 출처', 'popup:soon': '창: 준비 중', 'popup:stats': '창: 통계', 'popup:admin': '관리 화면',
     'voice:speak': '음성 안내', 'voice:weather': '음성 안내(날씨)', 'sound:chime': '버튼 소리',
     'download:worksheet_print': '학습지 인쇄', 'download:calendar_print': '달력 학습지 인쇄', 'download:timetable_print': '시간표 인쇄', 'download:pptx': 'PPT 내려받기', 'download:ppt': 'PPT 내려받기', 'download:pdf': 'PDF 내려받기',
+    'calendar:view_month': '달력: 달 보기', 'calendar:view_week': '달력: 주 보기', 'calendar:class_add': '달력: 우리 반 일정 넣음', 'calendar:class_edit': '달력: 우리 반 일정 고침', 'calendar:class_del': '달력: 우리 반 일정 지움', 'calendar:class_unlock': '달력: 고치기 열기', 'calendar:backup_export': '달력: 백업 내려받기', 'calendar:backup_import': '달력: 백업 불러오기',
     'activity:calendar_step': '달력 활동 단계', 'activity:calendar_done': '달력 활동 완료',
     'timetable_activity:level-1': '시간표 활동 1단계', 'timetable_activity:level-2': '시간표 활동 2단계', 'timetable_activity:level-3': '시간표 활동 3단계', 'timetable_activity:level-4': '시간표 활동 4단계',
     'outfit_activity:level-1': '옷 입히기 1단계(쉬움)', 'outfit_activity:level-2': '옷 입히기 2단계(보통)', 'outfit_activity:level-3': '옷 입히기 3단계(도전)', 'outfit_activity:done': '옷 입히기 완료',

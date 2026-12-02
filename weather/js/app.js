@@ -724,7 +724,7 @@
     calLoaded.catch(function () { calLoaded = null; });
     return calLoaded;
   }
-  function calMsg(t) { var m = document.querySelector('#modalBox .calm-msg'); if (m) m.textContent = t || ''; }
+  function calMsg(t) { var m = document.querySelector('#modalBox .calm-msg, #modalBox .cb-msg'); if (m) m.textContent = t || ''; }
   function calPpt(ctx, btn) {
     if (btn) btn.disabled = true;
     calMsg('PPT를 만들고 있어요…');
@@ -750,6 +750,21 @@
     if (!w) location.href = CAL + q;
   }
   function openCalendar(fromBar) {
+    if (window.JMCalBoard) { // 큰 달력 창(달·주 보기 · 우리 반 일정) — js/calendar-board.js
+      var d0 = now();
+      JMCalBoard.open({
+        now: now, V: V, openModal: openModal, closeModal: closeModal, load: calLoad,
+        activity: function () { calActivity(); }, ppt: function (btn) { calPpt(null, btn); }, sheet: calSheet,
+        speak: function (t) { speak(t); }
+      });
+      if (!fromBar) chime();
+      setTimeout(function () { speak(VL('calendar', dateText(d0)) || ('오늘은 ' + dateText(d0) + '이에요. 오늘의 달력 활동을 해 볼까요?')); }, fromBar ? 900 : 0);
+      calLoad();
+      return;
+    }
+    openCalendarSimple(fromBar);
+  }
+  function openCalendarSimple(fromBar) { // 큰 달력 창을 못 불러왔을 때의 예전 고르기 창
     var d = now();
     var B = function (k, img, t, sub) { return '<button type="button" class="calm-btn calm-' + k + '" data-cal="' + k + '"><img src="' + V(CAL + 'img/' + img) + '" alt=""><b>' + t + '</b><small>' + sub + '</small></button>'; };
     var html = '<div class="m-head"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="m-title" style="font-size:64px">오늘의 달력</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +

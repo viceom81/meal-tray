@@ -82,6 +82,11 @@ window.WEATHER_CONFIG = {
     ]
   },
 
+  // 큰 달력(js/calendar-board.js)에만 보이는 학교 전체 날: 전광판에는 안 나와요(전광판에도 나오게 하려면 위 notices.staticItems 나 시트 안내에).
+  //   { date: 'YYYYMMDD'(그날 하루) 또는 'MMDD'(해마다), end?: 'YYYYMMDD', title: '학생에게 보여도 되는 이름', type?: 'anniv'|'event'|'holiday'|'show'… }
+  //   학교 전체 기념일·큰 행사는 선생님이 관리 화면(안내 시트)에 넣거나 여기에 적어요. 우리 반 일정은 각 반 기기에서만 넣어요.
+  calendarDays: [],
+
   // 네온 간판: 왼쪽 = 지금 시각(10초마다 잠깐 날짜), 오른쪽 = 지금 몇 교시(아래 시정표, 설정 메뉴의 '과정')
   // 건의함(기둥 우체통): 누구나 글을 쓸 수 있는 패들렛 주소(공개용 '쓰기' 주소만 — 관리자 주소·계정은 절대 넣지 않아요)
   suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
