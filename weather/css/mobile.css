@@ -1,0 +1,8 @@
+/* 휴대폰·태블릿용(전자칠판 1920×1080 은 해당 없음) — js/mobile.js */
+.mob-hint { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9000;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 20px); padding: 8px 8px 8px 14px; border-radius: 999px;
+  background: rgba(255, 246, 224, .96); color: #5A3A00; font: 15px/1.2 'Jua', 'Malgun Gothic', sans-serif; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+.mob-hint[hidden] { display: none; }
+.mob-hint .mh-ic { font-size: 18px; }
+.mob-hint .mh-x { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #F0D9A8; color: #5A3A00; font-size: 14px; cursor: pointer; }
+#wlRow[hidden] { display: none; }

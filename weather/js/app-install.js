@@ -23,6 +23,8 @@
     try { if (global.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches)) return true; } catch (e) {}
     return global.navigator && navigator.standalone === true;
   }
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ''); }
+  function isPhone() { return (isAndroid() || /iPhone|iPod/.test(navigator.userAgent || '')); }   // 폰(아이패드·PC 는 따로)
   function isIos() { return /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 
   // 설치 신호는 일찍 오기도 하니 스크립트가 켜지자마자 붙잡아 둬요(창을 열 때 쓰려고)
@@ -50,10 +52,33 @@
     '<li><b>저장 및 공유 → 바로가기 만들기</b>를 눌러요.</li>' +
     '<li><b>창으로 열기</b>에 체크하고 <b>만들기</b>를 누르면 바탕화면에 학교 마크 아이콘이 생겨요.</li></ol>';
 
+  var STEPS_AND = '<ol class="inst-steps">' +
+    '<li><b>크롬</b>으로 상황판을 열어요.<small>삼성 인터넷은 <b>≡</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b></small></li>' +
+    '<li>오른쪽 위 <b>⋮</b> → <b>앱 설치</b>(없으면 <b>홈 화면에 추가</b>)를 눌러요.</li>' +
+    '<li><b>설치</b>를 누르면 홈 화면에 <b>학교 마크 아이콘</b>이 생겨요.</li></ol>';
+  var STEPS_IOS = '<ol class="inst-steps">' +
+    '<li><b>사파리</b>로 상황판을 열어요.<small>다른 앱 안(카톡·쿨메신저)에서 연 화면은 안 될 수 있어요. 주소를 복사해서 사파리에 붙여 넣어요.</small></li>' +
+    '<li>아래쪽 <b>공유(□↑)</b>를 눌러요.<small>아이패드는 주소 줄 옆 위쪽에 있어요.</small></li>' +
+    '<li>아래로 밀어 <b>홈 화면에 추가</b> → <b>추가</b>를 누르면 홈 화면에 <b>학교 마크 아이콘</b>이 생겨요.</li></ol>';
+  var PHONE_NOTE = '<p class="inst-note">앱으로 열면 <b>가로 화면</b>이 가장 커요. 소리는 <b>화면을 한 번 눌러야</b> 나와요(폰이 막아 둬요). 오래 켜 둘 때는 설정의 <b>화면 항상 켜기</b>를 켜요.</p>';
+  function phoneOther() { // 폰: 파일 받기·QR 대신 주소 복사만
+    return '<div class="inst-other open"><div class="inst-row">' +
+      '<button type="button" class="inst-btn" data-inst-copy>주소 복사</button>' +
+      '<a class="inst-btn ghost" href="' + esc(PAGE) + '" target="_blank" rel="noopener">안내 페이지</a><span class="inst-ok" aria-live="polite"></span></div></div>';
+  }
+
   function bodyHtml() {
     if (standalone() || installed) {
-      return hero('이미 설치됐어요 ✅', '지금 앱으로 열려 있어요. 바탕화면(또는 시작 메뉴)의 <b>학교 마크 아이콘</b>을 누르면 이 상황판이 열려요.') +
+      return hero('이미 설치됐어요 ✅', '지금 앱으로 열려 있어요. ' + ((isPhone() || isIos()) ? '홈 화면' : '바탕화면(또는 시작 메뉴)') + '의 <b>학교 마크 아이콘</b>을 누르면 이 상황판이 열려요.') +
         '<p class="inst-note">다른 컴퓨터에도 만들려면 그 컴퓨터에서 상황판을 열고 「앱 설치」를 눌러요.</p>';
+    }
+    if (isPhone() || isIos()) { // 휴대폰·아이패드: 홈 화면에 추가
+      if (deferred) {
+        return hero('홈 화면에 앱이 생겨요', '설치하면 <b>홈 화면</b>에 학교 마크 아이콘이 생기고, 누르면 인터넷 창 없이 <b>앱처럼</b> 열려요.') +
+          '<button type="button" class="inst-go" data-inst-go>앱으로 설치</button>' + PHONE_NOTE + phoneOther();
+      }
+      return hero('홈 화면에 앱으로 만들어요', isIos() ? '아이폰·아이패드는 아래 <b>세 단계</b>로 홈 화면에 만들어요.' : '아래 <b>세 단계</b>로 홈 화면에 만들어요.') +
+        (isIos() ? STEPS_IOS : STEPS_AND) + PHONE_NOTE + phoneOther();
     }
     if (deferred) {
       return hero('바탕화면에 아이콘이 생겨요', '설치하면 <b>바탕화면</b>과 <b>시작 메뉴</b>에 학교 마크 아이콘이 생기고, 누르면 인터넷 창 없이 <b>앱처럼</b> 열려요.') +

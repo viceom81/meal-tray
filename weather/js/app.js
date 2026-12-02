@@ -83,8 +83,9 @@
 
   // ===== 무대 맞추기(레터박스) =====
   function fit() {
-    var w = innerWidth, h = innerHeight, s = Math.min(w / 1920, h / 1080);
-    $('stage').style.transform = 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    var I = window.JMMobile ? JMMobile.insets() : { t: 0, r: 0, b: 0, l: 0 }; // 폰 노치·둥근 모서리 안쪽에 맞춤(칠판·PC는 0)
+    var w = innerWidth - I.l - I.r, h = innerHeight - I.t - I.b, s = Math.min(w / 1920, h / 1080);
+    $('stage').style.transform = 'translate(' + (I.l + (w - 1920 * s) / 2) + 'px,' + (I.t + (h - 1080 * s) / 2) + 'px) scale(' + s + ')';
     Scene.resize(s);
   }
 
