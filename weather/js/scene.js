@@ -32,6 +32,14 @@
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
   // ===== 그림 층 교차 전환 =====
+  // 건물 위 학교 교표(환경 엔진을 끈 ?env=off 일 때의 대비책 — 평소에는 환경 엔진이 배경판 묶음 안에서 그려요)
+  function setBgEmblem(plate, phase) {
+    var e = OPT.emblem, el = bgLayer && bgLayer.querySelector('.bg-emblem');
+    if (!e || !e.rect || !e.tinted) { if (el) el.style.display = 'none'; return; }
+    if (!el) { el = document.createElement('span'); el.className = 'bg-emblem'; bgLayer.appendChild(el); }
+    var p = art(e.rect.x, e.rect.y);
+    el.style.cssText = 'position:absolute;z-index:2;left:' + p.x + 'px;top:' + p.y + 'px;width:' + e.rect.w * ART_S + 'px;height:' + e.rect.h * ART_S + 'px;background:url(' + V(e.tinted.replace('{plate}', plate).replace('{phase}', phase || 'day')) + ') center/100% 100% no-repeat;';
+  }
   function swapImg(layer, src, alt) {
     var cur = layer.querySelector('img:not(.out)');
     if (cur && cur.getAttribute('src') === V(src)) return;
@@ -363,6 +371,7 @@
     var plate = PLATE[state];
     var todSrc = OPT.todPlate && OPT.todPlate(plate, phase);
     swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습');
+    setBgEmblem(plate, todSrc ? phase : null);
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
     swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
     if (global.SkyAnim) global.SkyAnim.set(state, season, phase); // 같은 값이면 스스로 건너뛰어요

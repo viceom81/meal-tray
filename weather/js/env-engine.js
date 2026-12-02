@@ -375,23 +375,46 @@
     var pat = A && A.todPlates && A.todPlates[ph];
     return pat ? pat.replace('{plate}', plate) : 'img/plates_tod/' + plate + '_' + ph + '.png';
   }
+  // 건물 위 학교 교표: 배경판과 같은 묶음 안에 두어서, 시간대 섞임·밝기·채도·색 입힘을 배경판과 똑같이 받아요.
+  // 판마다 벽 색에 맞춰 곱해 둔 그림(img/scene/emblem/{판}_{시간대}.png)을 같은 비율로 섞어 올려요.
+  function embSrc(plate, ph) {
+    var A = global.__JM_SCENE_ART, e = A && A.emblem;
+    return e && e.tinted && e.rect ? V(e.tinted.replace('{plate}', plate).replace('{phase}', ph)) : null;
+  }
+  function embStyle(im) {
+    var r = global.__JM_SCENE_ART.emblem.rect;
+    im.style.left = (r.x * 1.2).toFixed(2) + 'px'; im.style.top = (r.y * 1.2 - 60).toFixed(2) + 'px';
+    im.style.width = (r.w * 1.2).toFixed(2) + 'px'; im.style.height = (r.h * 1.2).toFixed(2) + 'px';
+  }
   function setPlates(plate, w) {
     var g = group(plate), sum = 0, pending = 0, added = false;
+    g.embs = g.embs || {};
     PH_ORDER.forEach(function (ph) {
       var wt = w[ph] > 0.004 ? w[ph] : 0, im = g.imgs[ph];
       if (wt && !im) {
         im = g.imgs[ph] = new Image(); im.alt = ''; im.decoding = 'async'; im.dataset.ph = ph; im.src = V(plateSrc(plate, ph));
         g.div.appendChild(im); im._ok = false; added = true;
+        var es = embSrc(plate, ph), em = null;
+        if (es) { em = g.embs[ph] = new Image(); em.alt = ''; em.decoding = 'async'; em.className = 'emb'; em.src = es; embStyle(em); g.div.appendChild(em); }
         var done = function () { im._ok = true; if (lastEnv) paint(lastEnv); };
-        if (im.decode) im.decode().then(done, function () {}); else im.onload = done;
+        var pd = im.decode ? im.decode() : new Promise(function (ok, no) { im.onload = ok; im.onerror = no; });
+        var ed = em ? (em.decode ? em.decode().catch(function () {}) : Promise.resolve()) : Promise.resolve(); // 교표 그림이 없어도 배경판은 보여요
+        Promise.all([pd, ed]).then(done, function () {});
       }
+      var emb = g.embs[ph];
+      if (!emb && im && wt && !g.embDone) { var es2 = embSrc(plate, ph); if (es2) { emb = g.embs[ph] = new Image(); emb.alt = ''; emb.className = 'emb'; emb.src = es2; embStyle(emb); added = true; } } // scene.json 이 늦게 도착한 경우
       if (!im) return;
       if (wt && !im._ok) pending++;
       sum += im._ok ? wt : 0;
-      im.style.opacity = im._ok && wt ? (wt / sum).toFixed(3) : '0'; // 아래에서부터 쌓을 때 가중 평균이 되게
+      var op = im._ok && wt ? (wt / sum).toFixed(3) : '0'; // 아래에서부터 쌓을 때 가중 평균이 되게
+      im.style.opacity = op;
+      if (emb) emb.style.opacity = op;
     });
-    // DOM 순서도 night→dawn→sunset→day 로
-    if (added) PH_ORDER.forEach(function (ph) { if (g.imgs[ph]) g.div.appendChild(g.imgs[ph]); });
+    // DOM 순서: 배경판 night→dawn→sunset→day 먼저, 그 위에 교표 같은 순서(교표 첫 장은 불투명이라 벽이 비치지 않아요)
+    if (added) {
+      PH_ORDER.forEach(function (ph) { if (g.imgs[ph]) g.div.appendChild(g.imgs[ph]); });
+      PH_ORDER.forEach(function (ph) { if (g.embs[ph]) g.div.appendChild(g.embs[ph]); });
+    }
     if (!g.ready && sum > 0) {
       g.ready = true; g.div.classList.add('on');
       groups.forEach(function (o) { if (o !== g && !o.dying) { o.dying = true; o.div.classList.remove('on'); setTimeout(function () { if (o.div.parentNode) o.div.parentNode.removeChild(o.div); groups = groups.filter(function (x) { return x !== o; }); }, 1200); } });

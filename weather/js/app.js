@@ -1106,11 +1106,13 @@
       }
       S.neonSec = 0; $('neonText').innerHTML = ''; if ($('neonText2')) $('neonText2').innerHTML = ''; renderNeon(false);
     }
+    window.__JM_SCENE_ART = A; // 환경 엔진이 교표 그림 경로를 알 수 있게
     Scene.configure({
-      nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,
+      emblem: A.emblem || null, nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,
       todPlate: A.todPlates ? function (plate, phase) { var m = A.todPlates[phase]; return m ? m.replace('{plate}', plate) : null; } : null
     });
     placeMascot();
+    if (window.JMEnv && JMEnv.update) { try { JMEnv.update(); } catch (e) {} } // 교표 그림 경로가 늦게 와도 반영
     $('skyArt').dataset.key = ''; if (S.board) { S.lastPhase = null; applyScene(); renderSky(); renderSignal(); }
   }
 

@@ -73,5 +73,20 @@
     },
     "board": "img/scene/neon_board.png",
     "glow": "img/scene/neon_glow.png"
+  },
+  "emblem": {
+    "_설명": "학교 교표(2026-12-02 고해상도로 다시 그림). 배경판에는 교표를 그리지 않고 이 그림을 위에 올려요. 좌표는 1600×1000 그림 좌표, 중심(800,219) 지름 약 73. tinted 는 판 벽 색에 맞춰 곱해 둔 384px 그림(시간대 섞임은 환경 엔진이 배경판과 똑같이 처리).",
+    "rect": {
+      "x": 760.6,
+      "y": 179.6,
+      "w": 78.8,
+      "h": 78.8
+    },
+    "center": {
+      "x": 800,
+      "y": 219
+    },
+    "src": "img/scene/emblem.png",
+    "tinted": "img/scene/emblem/{plate}_{phase}.png"
   }
 }
