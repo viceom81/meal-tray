@@ -186,7 +186,7 @@
     return fetchData().then(function (j) {
       S.busy = false; S.err = ''; S.fetchedAt = Date.now();
       S.data = process(j);
-      if (first) { S.root.classList.remove('cs-fresh'); show('view'); S.structSig = ''; S.chipSig = ''; startTimer(); touch(); }
+      if (first) { try { if (global.JMAdminMode) JMAdminMode.set(true, 'stats'); } catch (e) {} S.root.classList.remove('cs-fresh'); show('view'); S.structSig = ''; S.chipSig = ''; startTimer(); touch(); }
       render();
     }, function (e) {
       S.busy = false;
@@ -442,6 +442,8 @@
     }
   }
 
+  // 「이 기기 통계」로 잠깐 돌아갈 때: 화면·갱신만 멈추고, 인증(메모리의 비밀번호)은 10분 무조작 전까지 그대로 둬요
+  function pause() { clearInterval(S.timer); if (S.root && S.root.getAttribute('data-state') === 'view') touch(); }
   // ───────── 바깥에서 쓰는 길 ─────────
   function lock(msg) {
     S.pin = ''; S.data = null; S.cls = null; S.sel = {}; clearInterval(S.timer); clearTimeout(S.idle); S.structSig = ''; S.chipSig = ''; padBuf = '';
@@ -462,6 +464,7 @@
     if (!S.mounted || S.host !== host) { if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root); build(host); }
     S.onCancel = null;
     if (!global.JMClassStatsApi || !JMClassStatsApi.url()) { offline(); return; }
+    if (!o.pin && S.pin && S.data) { show('view'); render(); startTimer(); touch(); return; } // 이 탭에서 이미 인증했고 10분 안 지났으면 다시 묻지 않아요(비밀번호는 메모리에만)
     if (!o.pin) { openPad(''); return; }
     S.pin = String(o.pin);
     load(true).catch(function (e) { S.pin = ''; if (e && (e.code === 'pin' || e.code === 'locked' || e.code === 'nopin')) openPad(e.message || ''); else offline(e); });
@@ -476,7 +479,7 @@
       btn.querySelector('span').textContent = on ? '이 기기 통계' : '관리자 보기';
       var cl = el.querySelector('.st-cls'); if (on && cl) cl.textContent = '반별 통계 · 관리자';
       if (on) enter(host, { onCancel: function () { setMode(false); } });
-      else { lock(false); var b2 = el.querySelector('[data-a=close]'); if (global.JMStats && JMStats.render) JMStats.render(); }
+      else { pause(); var b2 = el.querySelector('[data-a=close]'); if (global.JMStats && JMStats.render) JMStats.render(); }
     }
     btn.addEventListener('click', function () { setMode(!el.classList.contains('st-admin')); btn.focus({ preventScroll: true }); });
     S.leave = function () { if (el.classList.contains('st-admin')) { el.classList.remove('st-admin'); host.hidden = true; btn.setAttribute('aria-pressed', 'false'); btn.querySelector('span').textContent = '관리자 보기'; } };

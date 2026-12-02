@@ -1058,10 +1058,32 @@ function msgLogout_(b) {
   return { ok: true };
 }
 function msgAdminPoll_(b) {
-  msgAdmin_(b.atk);
-  var rev = msgRev_();
-  if (b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
-  return msgAdminList_(b);
+  var h = msgAdmin_(b.atk);
+  var exp = msgRenew_(h); // 쓸 때마다 열쇠 기간을 30일로 늘려요(하루에 한 번만 시트에 써요). 비밀번호 확인은 로그인 때만 해요.
+  var rev = msgRev_(), out;
+  if (b.rev && String(b.rev) === rev) out = { ok: true, same: true, rev: rev };
+  else out = msgAdminList_(b);
+  if (exp) out.expires = exp;
+  return out;
+}
+function msgRenew_(h) {
+  var cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var ck = 'msg:r:' + (props.getProperty('MSG_SESS_GEN') || '0') + ':' + h;
+  if (cache.get(ck)) return 0;
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = msgSSh_(), last = sh.getLastRow(), now = Date.now();
+    if (last >= 2) {
+      var vals = sh.getRange(2, 1, last - 1, 3).getValues();
+      for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === h && msgMs_(vals[i][2]) > now) {
+        var exp = new Date(now + MSG_SESSION_DAYS * 86400000);
+        sh.getRange(i + 2, 3).setValue(exp);
+        try { cache.put(ck, '1', 21600); } catch (e) {}
+        return exp.getTime();
+      }
+    }
+  } finally { lock.releaseLock(); }
+  return 0;
 }
 function msgAdminList_(b) {
   msgAdmin_(b.atk);

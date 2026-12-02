@@ -6,6 +6,7 @@
  * - 반을 정했으면: 「전공1-1」 같은 반 명패 → 누르면 그 반의 학습지·활동 묶음 창(바로가기 + 반 바꾸기)
  * - 반 저장은 시간표/달력/학습지와 같은 기기 설정(localStorage 'jm-weather.tt.class')을 그대로 써요. 따로 저장하지 않아요.
  * - 쓰는 것: window.JMTT(timetable-board.js, 반 이름·고르기 화면) · window.JMBoard(창·소리·바로가기) · UsageLog(사용 기록, 창 열기는 자동)
+ * - 관리자 모드(js/admin-mode.js, 이 기기가 선생님 기기)일 때만 깃발에 「엄지현」(크게)·반·「관리자」를 그려요. 꺼진 기기·학생 화면에는 이름도 표시도 없어요(DOM 에도 안 넣어요).
  * 점검용: ?plate=unset(안내 명패만 미리 보기) — 저장된 반은 건드리지 않아요.
  */
 (function (global) {
@@ -41,6 +42,8 @@
     if (!btn || !TT()) return;
     var c = cls();
     btn.hidden = false;
+    if (AM()) { renderAdmin(c); return; }
+    if (btn.classList.contains('admin')) btn.setAttribute('data-key', ''); // 관리자 모드가 꺼졌을 때: 이름 그림을 지우고 처음 모양으로
     btn.className = 'cplate ' + (c ? 'set' : 'unset');
     if (c) {
       var lab = TT().formatClassLabel(c), f = plateFile(c);
@@ -52,6 +55,19 @@
     }
   }
 
+  // ───── 관리자 모드 깃발: 같은 흰 판 + 초록 띠 글씨 명패(.np)에 이름을 크게, 반·관리자는 작게 ─────
+  function AM() { return global.JMAdminMode && JMAdminMode.on() ? JMAdminMode : null; }
+  function htmlAdmin(c, lab) {
+    var nm = AM().name();
+    return '<span class="cp-board"><span class="np np--fluid cp-adm" data-len="' + nm.length + '"><span class="cp-adm-name">' + esc(nm) + '</span>' +
+      '<span class="cp-adm-sub">' + (lab ? '<span class="cp-adm-cls">' + esc(lab) + '</span>' : '') + '<span class="cp-adm-chip">관리자</span></span></span></span>';
+  }
+  function renderAdmin(c) {
+    var lab = c ? TT().formatClassLabel(c) : '', key = 'admin|' + AM().name() + '|' + lab;
+    btn.className = 'cplate set admin';
+    if (btn.getAttribute('data-key') !== key) { btn.setAttribute('data-key', key); btn.innerHTML = htmlAdmin(c, lab); } // 값이 바뀔 때만 다시 그려요(깜빡임 방지)
+    btn.setAttribute('aria-label', AM().name() + ' · 관리자' + (c ? ', 우리 반 ' + TT().classSpoken(c) : '') + ', 누르면 반 설정과 관리 화면이 나와요');
+  }
   function tod() { var e = global.JM_ENV; btn && btn.setAttribute('data-tod', (e && e.tod) || 'day'); }
 
   var GO = [
@@ -63,18 +79,21 @@
     ['daily', '하루 일과', '일과표 · 학습지', 'bar/icons/btn_daily.png']
   ];
   function openClass() {
-    var c = cls(), T = TT(); if (!c || !T) return;
-    var ck = encodeURIComponent(T.classKey(c));
-    var html = '<div class="m-head"><span class="m-title"><span class="np-tag cpm-tag">' + esc(T.formatClassLabel(c)) + '</span> 우리 반 학습·활동' + (c.nickname ? ' <small class="cpm-nick">' + esc(c.nickname) + '</small>' : '') + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
-      '<p class="cpm-sub">누르면 우리 반에 맞게 열려요</p><div class="cpm-grid">' +
+    var c = cls(), T = TT(), am = AM(); if ((!c && !am) || !T) return;
+    var ck = c ? encodeURIComponent(T.classKey(c)) : '';
+    var admTag = am ? '<span class="cpm-adm"><b>' + esc(am.name()) + '</b> · 관리자</span>' : '';
+    var html = '<div class="m-head"><span class="m-title">' + (c ? '<span class="np-tag cpm-tag">' + esc(T.formatClassLabel(c)) + '</span> 우리 반 학습·활동' + (c.nickname ? ' <small class="cpm-nick">' + esc(c.nickname) + '</small>' : '') : '반 설정') + admTag + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
+      (c ? '<p class="cpm-sub">누르면 우리 반에 맞게 열려요</p><div class="cpm-grid">' +
       GO.map(function (g) { return '<button type="button" class="cpm-btn cpm-' + g[0] + '" data-go="' + g[0] + '"><img src="' + esc(g[3]) + '" alt=""><span><b>' + g[1] + '</b><small>' + g[2] + '</small></span></button>'; }).join('') +
-      '</div><div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">우리 반 바꾸기</button>' + (plateFile(c) ? '<a class="cpm-save" data-go="save" href="' + esc(plateFile(c, true)) + '" download="명패_' + esc(T.formatClassLabel(c)) + '.png">명패 이미지 저장</a>' : '') + '</div>';
+      '</div>' : '<p class="cpm-sub">아직 우리 반을 정하지 않았어요</p>') + '<div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">' + (c ? '우리 반 바꾸기' : '우리 반 고르기') + '</button>' + (c && plateFile(c) ? '<a class="cpm-save" data-go="save" href="' + esc(plateFile(c, true)) + '" download="명패_' + esc(T.formatClassLabel(c)) + '.png">명패 이미지 저장</a>' : '') + (am ? '<div class="cpm-admrow"><button type="button" class="cpm-admopen" data-go="admin">관리 화면 열기</button><button type="button" class="cpm-admoff" data-go="admoff">관리자 모드 끄기</button><p class="cpm-admnote">이 기기에만 저장돼요 · 관리 화면은 비밀번호 없이 열려요</p></div>' : '') + '</div>';
     B().openModal(html, { name: 'classplate', cls: 'cpm-box', width: 1240, label: '우리 반 학습과 활동' });
     var box = document.getElementById('modalBox');
     box.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.go; log('cp_' + k); if (B().chime) B().chime();
         if (k === 'save') return; // 링크 자체가 내려받아요
+        if (k === 'admin') { if (B().closeModal) B().closeModal(); if (global.NoticeAdmin) NoticeAdmin.open({}); return; }
+        if (k === 'admoff') { if (global.JMAdminMode) JMAdminMode.off(); if (B().closeModal) B().closeModal(); box.innerHTML = ''; render(); return; } // 닫은 창 안의 이름도 지워요
         if (k === 'change') { global.JMTT.openSetup({ then: openClass }); return; }
         if (k === 'ttact') { location.href = '../timetable/?from=board&activity=1&cls=' + ck; return; }
         B().feature(k);
@@ -86,7 +105,7 @@
   function onTap() {
     log('class_plate');
     if (B().chime) B().chime();
-    if (!cls()) { if (global.JMTT) global.JMTT.openSetup({ then: openClass }); return; }
+    if (!cls() && !AM()) { if (global.JMTT) global.JMTT.openSetup({ then: openClass }); return; }
     openClass();
   }
 
@@ -97,6 +116,10 @@
     layer.appendChild(btn);
     btn.addEventListener('click', onTap);
     global.addEventListener('jm-tt-class', function () { render(); });
+    global.addEventListener('jm-admin-mode', function () {
+      render();
+      if (!AM()) { var mb = document.getElementById('modalBox'); if (mb && mb.querySelector('.cpm-adm')) { if (B().closeModal) B().closeModal(); mb.innerHTML = ''; } } // 꺼지면 열려 있거나 닫힌 반 창에 남은 이름도 지워요
+    });
     global.addEventListener('jm-env', tod); tod();
   }
   function init() {

@@ -108,6 +108,7 @@
       '<div class="adm-head"><b class="adm-title">정문 소식 관리</b><span class="adm-sub" id="admSub"></span>' +
       '<a id="admSheet" class="adm-link" target="_blank" rel="noopener" hidden>구글 시트에서 직접 편집 ↗</a>' +
       '<button type="button" id="admReload" class="adm-btn ghost" hidden>새로 고침</button>' +
+      '<button type="button" id="admModeOff" class="adm-btn ghost" hidden>관리자 모드 끄기</button>' +
       '<button type="button" id="admClose" class="adm-btn ghost" aria-label="관리자 화면 닫기">닫기 ✕</button></div>' +
       // 1) 들어가기: 비밀번호 4자리만
       '<form id="admLogin" class="adm-login gate" autocomplete="off">' +
@@ -119,6 +120,7 @@
           k === 'ok' ? '<button type="submit" class="gate-key main" data-k="ok">들어가기</button>' :
           '<button type="button" class="gate-key" data-k="' + k + '">' + k + '</button>';
       }).join('') + '</div>' +
+      '<label class="gate-keep" id="admKeepRow"><input type="checkbox" id="admKeep" checked> 이 기기를 내 관리자 기기로 저장<small>다음부터 이 화면 비밀번호 없이 열려요. 끄기: 관리 화면 위쪽 「관리자 모드 끄기」</small></label>' +
       '<p id="admLoginMsg" class="adm-msg gate-msg" role="status" aria-live="polite"></p>' +
       '</form>' +
       // 2) 관리 화면
@@ -128,6 +130,7 @@
       '<input id="admUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" autocomplete="off">' +
       '<button type="button" id="admUrlSave" class="adm-btn soft">저장</button>' +
       '<button type="button" id="admUrlForget" class="adm-btn ghost" hidden>지우기</button>' +
+      '<button type="button" id="admNeedPin" class="adm-btn soft" hidden>시트 연결 비밀번호 넣기</button>' +
       '<span id="admUrlMsg" class="adm-msg" role="status"></span></div>' +
       '<section class="adm-list">' +
       '<div class="adm-filters">' +
@@ -227,6 +230,9 @@
   function wire() {
     $('.adm-back').addEventListener('click', function () {});
     $('#admClose').addEventListener('click', close);
+    $('#admModeOff').addEventListener('click', function () { if (global.JMAdminMode) JMAdminMode.off(); close(true); }); // 관리자 모드 끄기: 이 기기 표시를 지우고 잠가요
+    $('#admNeedPin').addEventListener('click', function () { var u = A.askUrl; lock(); showGate('시트로 저장하려면 관리자 비밀번호를 넣어 주세요.'); A.askUrl = u; });
+    global.addEventListener('jm-admin-mode', modeUi); modeUi();
     $('#admReload').addEventListener('click', function () { if (A.offline) connect(); else refresh(); });
     A.el.addEventListener('pointerdown', poke, true);
     A.el.addEventListener('keydown', function (e) { poke(); if (e.key === 'Escape') { e.stopPropagation(); close(); } });
@@ -286,7 +292,9 @@
   function ssOpen() { try { return +sessionStorage.getItem(SS_OPEN) || 0; } catch (e) { return 0; } }
   function markOpen(until) { try { if (until) sessionStorage.setItem(SS_OPEN, String(until)); else sessionStorage.removeItem(SS_OPEN); } catch (e) {} }
   // 열림 표시가 살아 있고, (웹 앱 주소가 없거나 이 탭이 비밀번호를 기억하고 있을 때) 다시 묻지 않아요
-  function unlocked() { return ssOpen() > Date.now() && (!!A.pin || !NV.apiUrl()); }
+  function amode() { return !!(global.JMAdminMode && JMAdminMode.on()); }
+  // 관리자 모드(이 기기가 선생님 기기)이면 화면 잠금 키패드는 건너뛰어요. 서버(시트) 비밀번호는 따로 서버가 확인해요.
+  function unlocked() { return amode() || (ssOpen() > Date.now() && (!!A.pin || !NV.apiUrl())); }
   function lock() { A.pin = ''; markOpen(0); clearTimeout(A.relock); }
 
   function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
@@ -322,7 +330,7 @@
     A.onChange = (o && o.onChange) || A.onChange;
     A.askUrl = !!(o && o.askUrl);
     A.wantTab = (o && o.tab) || '';
-    A.el.hidden = false; document.body.classList.add('adm-open');
+    A.el.hidden = false; document.body.classList.add('adm-open'); modeUi();
     clearTimeout(A.relock);
     var ok = unlocked(); // 열림 표시는 poke() 전에 확인해요(poke 가 늘려 주면 안 되니까)
     A.inside = false; poke();
@@ -342,8 +350,9 @@
     else { markOpen(Date.now() + REOPEN_MS); clearTimeout(A.relock); A.relock = setTimeout(lock, REOPEN_MS); }
   }
 
+  function modeUi() { if (!A.el) return; var on = amode(); $('#admModeOff').hidden = !on; var r = $('#admKeepRow'); if (r) r.hidden = on; }
   function showGate(text, kind) {
-    A.inside = false;
+    A.inside = false; modeUi();
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
     $('#admSub').textContent = '';
     $('#admPin').value = '';
@@ -359,7 +368,7 @@
     A.checking = true;
     sha256Hex(ADM_SALT + v).then(function (h) {
       A.checking = false;
-      if (h === ADM_HASH) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); enter(v); }
+      if (h === ADM_HASH) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(v); }
       else wrong();
     }).catch(function () { A.checking = false; wrong(); });
   }
@@ -410,7 +419,10 @@
     var url = NV.apiUrl(), seq = A.seq = (A.seq || 0) + 1;
     A.offline = true; A.sheetUrl = ''; A.connMsg = '';
     if (!url) { A.conn = 'none'; A.items = []; renderList(); syncServer(); return Promise.resolve(); }
-    if (!A.pin) { lock(); showGate('시트로 저장하려면 비밀번호를 한 번 더 넣어 주세요.'); return Promise.resolve(); }
+    if (!A.pin) {
+      if (amode()) { A.conn = 'needpin'; A.items = []; renderList(); syncServer(); return Promise.resolve(); } // 관리자 모드: 키패드 없이 들어오고, 시트 연결만 서버 비밀번호를 한 번 물어요
+      lock(); showGate('시트로 저장하려면 비밀번호를 한 번 더 넣어 주세요.'); return Promise.resolve();
+    }
     A.conn = 'wait'; syncServer();
     return NV.get({ mode: 'admin', pin: A.pin }).then(function (j) {
       if (seq !== A.seq) return;
@@ -427,6 +439,7 @@
     switch (A.conn) {
       case 'none': m = '아직 주소가 없어요. PDF → CSV는 그대로 쓸 수 있고, 시트로 저장하려면 주소를 먼저 넣어 주세요.'; break;
       case 'wait': m = '웹 앱에 연결하는 중…'; break;
+      case 'needpin': m = '시트로 저장·목록 보기는 서버 보호 때문에 관리자 비밀번호를 한 번 넣어야 해요. 다른 탭은 그대로 써요.'; break;
       case 'ok': m = '연결됐어요. 시트로 저장할 수 있어요.'; k = 'ok'; break;
       case 'pin': m = '웹 앱이 이 비밀번호를 받지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서 관리자 비밀번호를 같은 4자리로 맞춰 주세요.'; k = 'bad'; break;
       case 'net': m = '웹 앱에 연결하지 못했어요. 주소(…/exec)와 배포(액세스: 모든 사용자)를 확인하고 「새로 고침」을 눌러 주세요.'; k = 'bad'; break;
@@ -435,6 +448,7 @@
     msg('#admUrlMsg', m, k);
     $('#admUrlBar').classList.toggle('need', A.conn === 'none');
     $('#admUrlForget').hidden = !NV.apiUrl();
+    $('#admNeedPin').hidden = A.conn !== 'needpin';
     $('#admReload').hidden = !NV.apiUrl();
     $('#admSheet').hidden = off || !A.sheetUrl;
     var lockTabs = off && !wait;

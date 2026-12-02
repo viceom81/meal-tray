@@ -169,7 +169,7 @@
   function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
   function adminLogin(pin) {
     return api({ action: 'msgLogin', pin: pin, label: '상황판' }).then(function (j) {
-      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = ''; return refreshAdmin(true);
+      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = ''; try { if (global.JMAdminMode) JMAdminMode.set(true, 'msg'); } catch (e) {} // 서버 로그인 성공 = 선생님 기기(표시용) return refreshAdmin(true);
     });
   }
   function adminLogout() {
@@ -189,6 +189,7 @@
   function refreshAdmin(force) {
     if (!S.admin) return Promise.resolve();
     return api({ action: 'msgAdminPoll', atk: S.atk, rev: force ? '' : S.rev }).then(function (j) {
+      if (j && +j.expires > Date.now()) lsSet('atkExp', String(j.expires)); // 서버가 열쇠 기간을 늘려 주면(쓸 때마다 30일) 따라가요 — 안 늘려 줘도 그대로 써요
       var ch = applyAdmin(j); setBadge(); if (ch) updateAdminView();
     });
   }
