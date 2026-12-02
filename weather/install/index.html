@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정문학교 상황판 · 바탕화면에 만들기</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/icon/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<style>
+@font-face{font-family:"Jua";src:url("../fonts/Jua-Regular.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#fff6e0;color:#2b2b2b;font:22px/1.6 "Jua","Malgun Gothic","맑은 고딕",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+header img{width:72px;height:72px}
+h1{font-size:34px;margin:0;line-height:1.25}
+.sub{margin:0 0 24px;color:#555;font-size:21px}
+section{background:#fff;border:3px solid #e6d3a3;border-radius:20px;padding:20px 24px;margin:0 0 20px}
+h2{font-size:28px;margin:0 0 10px;color:#2f6f9f}
+.no{display:inline-block;min-width:40px;height:40px;line-height:40px;text-align:center;border-radius:50%;background:#2f6f9f;color:#fff;margin-right:8px;font-size:24px}
+ol{margin:6px 0 0;padding-left:32px}
+li{margin:6px 0}
+b{color:#1e5a14}
+.btn{display:inline-block;border:0;border-radius:16px;background:#3c9a3c;color:#fff;font:inherit;font-size:26px;padding:14px 28px;margin:6px 10px 6px 0;cursor:pointer;text-decoration:none}
+.btn.blue{background:#2f6f9f}
+.btn:active{transform:translateY(2px)}
+.addr{display:block;word-break:break-all;background:#f4f1e6;border-radius:12px;padding:10px 14px;font-size:20px;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+#qr{width:200px;height:200px;background:#fff;border:3px solid #e6d3a3;border-radius:12px;padding:8px}
+#qr svg{width:100%;height:100%;display:block}
+.note{font-size:19px;color:#666;margin:8px 0 0}
+#ok{color:#1e5a14;margin-left:6px;opacity:0;transition:opacity .2s}
+#ok.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="../img/icon/icon-192.png" alt="">
+  <div><h1>정문학교 상황판</h1></div>
+</header>
+<p class="sub">바탕화면에 아이콘으로 만들어 두면, 눌러서 바로 들어갈 수 있어요.</p>
+
+<section>
+  <h2><span class="no">1</span>크롬·엣지에서 아이콘 만들기 (제일 좋아요)</h2>
+  <ol>
+    <li><b>상황판 열기</b> 단추를 눌러 상황판을 열어요.</li>
+    <li>오른쪽 위 <b>⋮</b>(점 세 개) → <b>저장 및 공유</b> → <b>바로가기 만들기</b>를 눌러요. <br>(엣지는 <b>…</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>)</li>
+    <li><b>창으로 열기</b>에 체크하고 <b>만들기</b>를 누르면, 바탕화면에 <b>학교 마크 아이콘</b>이 생겨요.</li>
+  </ol>
+  <p><a class="btn blue" href="../" target="_blank" rel="noopener">상황판 열기</a></p>
+  <p class="note">주소 줄 오른쪽에 <b>설치 아이콘</b>(모니터와 화살표)이 보이면 그걸 눌러도 같아요.</p>
+</section>
+
+<section>
+  <h2><span class="no">2</span>파일 하나로 만들기</h2>
+  <p style="margin:0 0 6px">받은 파일을 <b>바탕화면에 끌어다 놓고</b>, 두 번 누르면 상황판이 열려요.</p>
+  <p><a class="btn" id="dl" href="jeongmun-board.url" download="정문학교 상황판.url">바로가기 파일 받기</a></p>
+  <p class="note">윈도우에서 처음 열 때 “이 파일을 열겠습니까?” 하고 물으면 <b>열기</b>를 누르세요. 아이콘은 인터넷 기본 모양이에요(학교 마크는 1번 방법).</p>
+</section>
+
+<section>
+  <h2><span class="no">3</span>주소만 따로 저장하기</h2>
+  <span class="addr" id="addr">https://viceom81.github.io/meal-tray/weather/</span>
+  <button class="btn blue" id="copy" type="button">주소 복사</button><span id="ok">복사했어요!</span>
+  <div class="row" style="margin-top:12px">
+    <div id="qr" aria-label="상황판 주소 QR 코드"></div>
+    <p class="note" style="margin:0;flex:1;min-width:200px">휴대폰·태블릿 카메라로 비추면 바로 열려요.<br>크롬 즐겨찾기(★)에 넣어 두어도 좋아요.</p>
+  </div>
+</section>
+
+<section>
+  <h2>교실 전자칠판에서는</h2>
+  <ol>
+    <li>위 1번 방법으로 <b>창으로 열기</b> 아이콘을 만들어 바탕화면에 두세요.</li>
+    <li>크롬 설정의 <b>시작 시</b>에 <b>특정 페이지 열기</b>로 위 주소를 넣으면, 켤 때마다 상황판이 저절로 떠요.</li>
+    <li>화면을 꽉 채우려면 상황판을 연 뒤 <b>F11</b>을 눌러요.</li>
+  </ol>
+  <p class="note">상황판은 스스로 새 버전을 받아 와요. 따로 업데이트할 필요가 없어요.</p>
+</section>
+</main>
+<script src="../lib/qrcode.js"></script>
+<script>
+(function(){
+  var url='https://viceom81.github.io/meal-tray/weather/';
+  try{
+    var q=qrcode(0,'M'); q.addData(url); q.make();
+    var n=q.getModuleCount(), m=2, size=n+m*2, d='';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))d+='M'+(c+m)+' '+(r+m)+'h1v1h-1z';
+    document.getElementById('qr').innerHTML='<svg viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges"><rect width="'+size+'" height="'+size+'" fill="#fff"/><path d="'+d+'" fill="#111"/></svg>';
+  }catch(e){document.getElementById('qr').style.display='none';}
+  var ok=document.getElementById('ok');
+  function done(){ok.classList.add('on');setTimeout(function(){ok.classList.remove('on');},2000);}
+  document.getElementById('copy').onclick=function(){
+    function fb(){var t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(t);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,fb);}else fb();
+  };
+})();
+</script>
+</body>
+</html>
