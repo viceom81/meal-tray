@@ -34,7 +34,7 @@ J2000 평균 궤도 요소 공식(공개 천문 공식)을 짧게 옮겨 쓴 자
 | `#envSky` (하늘 띠만) | 계산한 하늘색(위→아래)을 살짝 덧칠 | `colors.skyTop/skyBottom` |
 | `#seasonLayer` 필터 | 나무·화분도 같은 밝기(밤에는 판 섞임만큼 더 어둡게) | 위와 같음 |
 | `#envTint` (지붕선 아래만) | 곱하기 색(박명의 푸른빛, 비·흐림의 회청색), 부드러운 빛(황금 시간 주황, 눈 오는 날 푸른 흰빛), 햇빛 방향(남향 건물 가정, 오전은 오른쪽·오후는 왼쪽이 밝게) | `sunAlt`, `sunAz`, `directFrac`, `rainRate`, `snowRate` |
-| `#envTint` 안개 | 시정 5 km 아래부터 안개 막 + 천천히 흐르는 안개 무늬(img/env/fog.png). 비·눈 때문에 시정이 낮을 때는 거의 안 씌워요 | `visibility`, `humidity`, `cloudLow` |
+| `#envTint` 안개 | 시정 5 km 아래부터 안개 막 + 천천히 흐르는 안개 무늬(img/env/fog.png). 비·눈 때문에 시정이 낮을 때는 거의 안 씌워요. 안개 색은 한밤만 어둡고 새벽·낮엔 흰 회색, 그림에 쓰는 세기(`_fx.fogV`)는 해가 높아질수록 옅어지고(정오 쪽 약 40 %) 밝기를 누르지 않아요. 해·달 그림은 흐려질 뿐 숨지 않고(`--fog-sun-*`), 건물 그림은 살짝 부드러워져요 | `visibility`, `humidity`, `cloudLow` |
 | `#nightLights` | 창문·차양 불빛이 **밝기가 떨어지면** 서서히 켜져요(해 질 녘, 어두운 비 오는 날 낮에도 조금) | `light` |
 | `#starsImg` | 어둡고(해 -5° 아래) **구름이 적을 때만** 별, 구름·안개·밝은 달에 따라 흐려져요 | `sunAlt`, `opacity`(가림), `fog`, `moonFraction` |
 | scene.js 비·눈 입자 | 매 프레임 JM_ENV 를 읽어 개수·길이·굵기·속도(이슬비↔폭우), 기울기(바람 동서 성분), 돌풍 출렁임 | `rainRate`/`precipRate`, `snowRate`, `windSpeed`, `windDir`, `gust` |

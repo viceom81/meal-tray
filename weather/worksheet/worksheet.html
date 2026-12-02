@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="worksheet.css">
+<link rel="stylesheet" href="worksheet.css?v=20261202-29">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; }
   .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
@@ -47,7 +47,7 @@
 <main><div class="ws-sheet" id="sheet"></div></main>
 
 <script type="module">
-import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js';
+import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261202-29';
 
 const q = new URLSearchParams(location.search);
 const LS = 'jm-worksheet.opts';

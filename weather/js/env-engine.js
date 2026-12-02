@@ -252,6 +252,8 @@
     var moonUp = sstep(-1, 10, m.alt), Ln = 0.03 + 0.03 * cl + 0.04 * m.fraction * moonUp * (1 - opq);
     var light = clamp(1 - (1 - Ld) * (1 - Lt) * (1 - Ln), 0, 1);
     light *= 1 - 0.25 * fog;
+    // 안개 '보이는 정도': 아침엔 짙고 해가 높아질수록(정오 쪽) 옅어져요. 값(fog)은 그대로 두고 그림에만 써요.
+    var fogV = fog * (1 - 0.6 * sstep(4, 26, alt));
 
     var w = plateWeights(alt, s.az, over);
     var pl = PLATE[plate] || 'clear';
@@ -259,11 +261,12 @@
     var dayness = w.day + 0.5 * (w.dawn + w.sunset);
     var rainK = sstep(0.5, 8, rainRate);
     var bright = clamp(1 + TUNE.brightGain * (light - baked), TUNE.brightMin, TUNE.brightMax);
+    if (fogV > 0 && bright < 1) bright += (1 - bright) * 0.8 * fogV * (1 - w.night); // 안개는 장면을 어둡게 누르지 않고 하얗고 부드럽게(밤은 그대로)
     // 남향 건물 가정: 해가 건물 뒤(북쪽)로 가면 정면은 그늘
     var facing = Math.cos(alt * Math.PI / 180) * Math.cos((s.az - 180) * Math.PI / 180);
     if (alt > 0 && facing < 0) bright *= 1 - 0.06 * directFrac * sstep(0, 0.3, -facing);
-    var contrast = clamp(1 + 0.04 * directFrac * sstep(3, 15, alt) - 0.1 * over * dayness - 0.14 * fog - 0.05 * haze, 0.78, 1.06);
-    var sat = clamp(1 - 0.22 * (opq - (TUNE.plateCloud[pl] || 0.3)) - 0.12 * rainK - 0.25 * fog - 0.18 * Math.max(0, haze - (TUNE.plateHaze[pl] || 0)), 0.7, 1.08);
+    var contrast = clamp(1 + 0.04 * directFrac * sstep(3, 15, alt) - 0.1 * over * dayness - 0.1 * fogV - 0.05 * haze, 0.78, 1.06);
+    var sat = clamp(1 - 0.22 * (opq - (TUNE.plateCloud[pl] || 0.3)) - 0.12 * rainK - 0.2 * fogV - 0.18 * Math.max(0, haze - (TUNE.plateHaze[pl] || 0)), 0.7, 1.08);
 
     // 빛 색
     var golden = bell(alt, -1.5, 3.5, 12) * (1 - 0.85 * over);
@@ -271,6 +274,7 @@
     var blueK = TUNE.blueMax * bell(alt, -11, -4, 0.5) * (1 - 0.5 * over) * (1 - 0.6 * w.night);
     var gloomK = TUNE.gloomMax * clamp(rainK * 0.7 + Math.max(0, over - 0.5) * 0.5 * dayness + (snowRate > 0 ? 0.15 : 0), 0, 1);
     var snowK = TUNE.snowSoft * sstep(0, 1, snowRate) * dayness;
+    gloomK *= 1 - 0.75 * fogV; // 안개 낀 흐림은 곱하기 회청색을 줄여서 칙칙하지 않게
     var mulA = clamp(blueK + gloomK, 0, 0.5), mulC = mulA > 0 ? mix(TUNE.gloomColor, TUNE.blueColor, blueK / (blueK + gloomK)) : TUNE.gloomColor;
     var softA = clamp(warmK + snowK, 0, 0.4), softC = softA > 0 ? mix(TUNE.snowColor, TUNE.warmColor, warmK / (warmK + snowK)) : TUNE.warmColor;
     var side = Math.sin((s.az - 180) * Math.PI / 180); // -1 동쪽(화면 오른쪽) … +1 서쪽(화면 왼쪽)
@@ -290,7 +294,9 @@
 
     var lightsK = 1 - sstep(TUNE.lightsFull, TUNE.lightsOn, light);
     var starsK = (1 - sstep(-12, -5, alt)) * Math.pow(1 - opq, 1.6) * (1 - fog) * (1 - 0.5 * haze) * (1 - 0.3 * m.fraction * moonUp);
-    var fogC = mix(mix([60, 66, 80], [224, 228, 233], sstep(0.12, 0.5, light)), [246, 222, 198], golden * 0.4);
+    // 안개 색: 한밤만 어둡고, 새벽·낮에는 부드러운 흰 회색(어두운 하늘색으로 가라앉지 않게)
+    var fogDay = mix([172, 180, 192], [236, 238, 241], sstep(0.05, 0.3, light));
+    var fogC = mix(mix([60, 66, 80], fogDay, sstep(-9, -3, alt)), [246, 222, 198], golden * 0.4);
     var tod = alt < -6 ? 'night' : alt < 0 ? 'twilight' : alt < 6 ? 'golden' : 'day';
     var code = I.code;
 
@@ -306,7 +312,7 @@
       colors: { skyTop: hex(top), skyBottom: hex(bot), tint: hex(tint) },
       rgb: { skyTop: top.map(Math.round), skyBottom: bot.map(Math.round), tint: tint.map(Math.round) },
       _fx: { bright: bright, contrast: contrast, sat: sat, mulC: mulC, mulA: mulA, softC: softC, softA: softA, side: side, sunSide: sunSide,
-        haze: Math.max(0, haze - (TUNE.plateHaze[pl] || 0)), hazeC: hzN, fog: fog, fogC: fogC,
+        haze: Math.max(0, haze - (TUNE.plateHaze[pl] || 0)), hazeC: hzN, fog: fog, fogV: fogV, fogC: fogC,
         seasonB: w.day * TUNE.seasonBright.day + w.dawn * TUNE.seasonBright.dawn + w.sunset * TUNE.seasonBright.sunset + w.night * TUNE.seasonBright.night,
         seasonS: w.day * TUNE.seasonSat.day + (w.dawn + w.sunset) * TUNE.seasonSat.dawn + w.night * TUNE.seasonSat.night, w: w }
     };
@@ -398,9 +404,12 @@
     var F = E._fx;
     setPlates(E.plate, F.w);
     var filt = 'brightness(' + F.bright.toFixed(3) + ') contrast(' + F.contrast.toFixed(3) + ') saturate(' + F.sat.toFixed(3) + ')';
-    el.plates.style.filter = filt;
-    if (el.season) el.season.style.filter = 'brightness(' + (F.bright * F.seasonB).toFixed(3) + ') contrast(' + F.contrast.toFixed(3) + ') saturate(' + (F.sat * F.seasonS).toFixed(3) + ')';
+    var fb = F.fogV > 0.15 ? ' blur(' + (1.1 * F.fogV).toFixed(2) + 'px)' : ''; // 먼 건물 가장자리를 안개 속처럼 살짝 부드럽게
+    el.plates.style.filter = filt + fb;
+    if (el.season) el.season.style.filter = 'brightness(' + (F.bright * F.seasonB).toFixed(3) + ') contrast(' + F.contrast.toFixed(3) + ') saturate(' + (F.sat * F.seasonS).toFixed(3) + ')' + fb;
     el.sky.style.background = 'linear-gradient(180deg,' + E.colors.skyTop + ' 0%,' + E.colors.skyBottom + ' 170px)';
+    var rs = document.documentElement.style; // 해·달 그림: 안개 속에서는 흐릿하게(숨기지는 않아요)
+    rs.setProperty('--fog-sun-op', (1 - 0.42 * F.fogV).toFixed(3)); rs.setProperty('--fog-sun-blur', (1.6 * F.fogV).toFixed(2) + 'px'); rs.setProperty('--fog-sun-sat', (1 - 0.4 * F.fogV).toFixed(3));
     el.sky.style.opacity = (TUNE.skyMix * (0.6 + 0.4 * E.overcast) + 0.25 * E.fog).toFixed(3);
     el.mul.style.background = rgba(F.mulC, 1); el.mul.style.opacity = F.mulA.toFixed(3);
     el.soft.style.background = rgba(F.softC, 1); el.soft.style.opacity = F.softA.toFixed(3);
@@ -409,8 +418,8 @@
     el.haze.style.background = 'linear-gradient(180deg,' + rgba(F.hazeC, 1) + ' 0%,' + rgba(F.hazeC, 0.7) + ' 100%)';
     el.haze.style.opacity = (TUNE.hazeMax * F.haze).toFixed(3);
     el.fog.style.background = 'linear-gradient(180deg,' + rgba(F.fogC, 1) + ' 0%,' + rgba(F.fogC, 0.95) + ' 16%,' + rgba(F.fogC, 0.6) + ' 45%,' + rgba(F.fogC, 0.5) + ' 75%,' + rgba(F.fogC, 0.7) + ' 100%)'; // 먼 하늘이 가장 하얗고, 가까운 건물은 덜, 땅 가까이 다시 짙게
-    el.fog.style.opacity = (TUNE.fogMax * F.fog).toFixed(3);
-    [el.fogtex, el.fogtexb].forEach(function (d, i) { d.style.opacity = (F.fog * (i ? 0.55 : 0.75)).toFixed(3); d.style.filter = F.fogC[0] < 150 ? 'brightness(0.35)' : ''; }); // 움직이는 안개 무늬(밤에는 어둡게)
+    el.fog.style.opacity = (TUNE.fogMax * F.fogV).toFixed(3);
+    [el.fogtex, el.fogtexb].forEach(function (d, i) { d.style.opacity = (F.fogV * (i ? 0.55 : 0.75)).toFixed(3); d.style.filter = F.fogC[0] < 150 ? 'brightness(0.35)' : ''; }); // 움직이는 안개 무늬(밤에는 어둡게)
     // 창문·차양 불빛, 별 그림(원래 장면 요소) — 인라인 값이 시간대 class 보다 앞서요
     var nl = document.getElementById('nightLights');
     if (nl) {
