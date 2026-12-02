@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow
+      - run: pip install pillow numpy opencv-python-headless
       - name: 빠진 사진 만들기
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -34,11 +34,13 @@ jobs:
           WEEKS_AHEAD: ${{ github.event.inputs.weeks_ahead || '3' }}
           UNTIL: "20270108"
         run: python -u tools/gen_photos.py
+      - name: 음식만 오려 내기
+        run: python -u tools/cutout.py
       - name: 저장소에 올리기
         run: |
           git config user.name "meal-tray-bot"
           git config user.email "meal-tray-bot@users.noreply.github.com"
-          git add photos photos.json
+          git add photos photos.json photos_food photos_food.json photos_adjust.json
           if git diff --cached --quiet; then echo "새 사진 없음"; exit 0; fi
           git commit -m "급식 사진 자동 추가 ($(TZ=Asia/Seoul date +%m/%d))"
           git pull --rebase origin main

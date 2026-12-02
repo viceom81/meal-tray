@@ -47,16 +47,14 @@ def menus_for_weeks():
 
 
 def prompt_for(name):
-    if name.endswith("밥"):
-        what = f"식판 밥칸에 담긴 {name}"
-    elif any(k in name for k in ("국", "찌개", "탕", "개장", "전골", "수제비", "국수", "스프")):
-        what = f"국그릇에 담긴 {name}"
-    elif any(name == f or name.endswith(f) for f in ("감", "배", "사과", "귤", "메론", "파인애플", "바나나", "한라봉", "딸기", "포도", "키위", "오렌지")):
+    # 음식만! 식판·접시·그릇·팬은 그리지 않는다(식판 안에 또 식판이 보이는 문제 방지)
+    if any(name == f or name.endswith(f) for f in ("감", "배", "사과", "귤", "메론", "파인애플", "바나나", "한라봉", "딸기", "포도", "키위", "오렌지")):
         what = f"먹기 좋게 까거나 자른 {name}"
     else:
-        what = f"스테인리스 식판 칸에 담긴 {name}"
-    return (f"한국 학교 급식 메뉴 '{name}'의 실사 음식 사진. {what}, 한 그릇 분량을 위에서 내려다본 구도, "
-            "흰 배경, 밝고 깨끗한 조명, 글자·로고·사람 없음, 정사각형.")
+        what = f"{name} 음식 한 그릇 분량"
+    return (f"한국 학교 급식 메뉴 '{name}'의 실사 음식 사진. {what}만 가운데에 크게, 위에서 내려다본 구도. "
+            "접시·그릇·식판·냄비·팬·쟁반·수저·테이블 없이 음식만 단독으로, 완전한 순백 배경, 밝고 깨끗한 조명, "
+            "한 가지 음식만, 글자·로고·사람 없음, 정사각형.")
 
 
 def generate(name):
@@ -100,6 +98,13 @@ def main():
         print("운영 기간이 끝났습니다."); return
     menus = menus_for_weeks()
     have = {f[:-4] for f in os.listdir(PHOTOS) if f.endswith(".png")}
+    # 테두리를 못 지워 '새 사진 필요'로 표시된 메뉴는 음식만 나온 새 사진으로 다시 만든다
+    try:
+        adj = json.load(open(os.path.join(ROOT, "photos_adjust.json"), encoding="utf-8"))
+    except Exception:
+        adj = {}
+    redo = {k for k, v in adj.items() if v.get("skip")}
+    have -= redo
     need = []
     for d in sorted(menus):
         c = classify(menus[d])
@@ -113,6 +118,9 @@ def main():
         raw = generate(n)
         if raw:
             save_png(raw, os.path.join(PHOTOS, f"{n}.png")); made.append(n); fails = 0
+            if n in adj:
+                adj.pop(n)
+                json.dump(adj, open(os.path.join(ROOT, "photos_adjust.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         else:
             fails += 1
             if fails >= 3:   # 결제·한도 문제로 연속 실패하면 비용·시간 낭비 없이 멈춤

@@ -47,6 +47,7 @@ h1 b{color:var(--acc);font-weight:400}
 .mini{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 10px;min-height:38px;font:600 14px "Gothic A1",sans-serif;cursor:pointer}
 .tray{position:relative;aspect-ratio:10.833/7.5;background:#fff center/100% 100% no-repeat;border-radius:10px;overflow:hidden;container-type:inline-size}
 .tray img.food{position:absolute;object-fit:cover;-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
+.tray img.food.cut{object-fit:contain;-webkit-mask:none;mask:none;filter:drop-shadow(0 .4cqw .5cqw #0006)}
 .tray .ph{position:absolute;display:grid;place-items:center;color:#7a828a;font-size:2.4cqw;text-align:center}
 .lab{position:absolute;display:grid;place-items:center;text-align:center;background:#f2f2f2;border:.45cqw solid #d6d9dc;border-radius:1.6cqw;font-family:Jua,sans-serif;color:#fff;-webkit-text-stroke:.28cqw #2b2f33;paint-order:stroke fill;line-height:1.05;cursor:default;padding:0 .4cqw}
 .edit .lab{cursor:pointer}
@@ -222,7 +223,7 @@ const SLOTS = {
 };
 const W = 10.833, H = 7.5;
 let canEdit = true;
-let weeks = {}, photos = {}, cur = null, loading = {};
+let weeks = {}, photos = {}, foodCut = {}, cur = null, loading = {};
 let editing = null;
 const BG = "tray_bg.jpg";
 const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457";
@@ -256,7 +257,9 @@ let localPhotos = {};                       // {메뉴: objectURL}
 function idb(){ return new Promise((res,rej) => { const r = indexedDB.open("meal-tray",1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbAll(){ try{ const d = await idb(); return await new Promise(res => { const out = {}; const tx = d.transaction("photos"); const st = tx.objectStore("photos"); st.openCursor().onsuccess = e => { const c = e.target.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; }); }catch(e){ return {}; } }
 async function idbPut(k,v){ const d = await idb(); return new Promise((res,rej) => { const tx = d.transaction("photos","readwrite"); tx.objectStore("photos").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-function photoURL(name){ return localPhotos[name] || (photos[name] ? "photos/" + encodeURIComponent(name) + ".png" : null); }
+// 음식만 오려 낸 사진(photos_food/)만 쓴다 — 원본(photos/)은 식판·그릇이 같이 찍혀 '식판 속 식판'이 되므로 직접 쓰지 않음
+function photoURL(name){ return localPhotos[name] || (foodCut[name] ? "photos_food/" + encodeURIComponent(name) + ".png" : null); }
+const isCut = u => /(^|\/)photos_food\//.test(u || "");
 
 const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
 const toDate = s => new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8));
@@ -306,7 +309,7 @@ function trayHTML(day, idx){
     const pos = `left:${px/W*100}%;top:${py/H*100}%;width:${pw/W*100}%;height:${ph/H*100}%`;
     const pu = photoURL(name);
     h += pu
-      ? `<img class="food" alt="${esc(name)}" src="${esc(pu)}" style="${pos}" data-d="${idx}" data-k="${k}">`
+      ? `<img class="food${isCut(pu)?" cut":""}" alt="${esc(name)}" src="${esc(pu)}" style="${pos}" data-d="${idx}" data-k="${k}">`
       : `<div class="ph" style="${pos}" data-d="${idx}" data-k="${k}">사진<br>준비 중</div>`;
     let [lx,ly,lw,lh] = s.l; const f = fit(name, lw, s.base);
     if (f.lines.length > 1){ const g = f.pt*1.25/72; ly -= g; lh += g; }
@@ -348,6 +351,11 @@ async function softPhoto(url, wIn, hIn){
   const cw = 640, chh = Math.round(cw*hIn/wIn);
   const c = document.createElement("canvas"); c.width = cw; c.height = chh;
   const x = c.getContext("2d");
+  if (isCut(url)){   // 음식만 오린 사진: 잘리지 않게 칸 안에 가운데 맞춤
+    const r = Math.min(cw*.96/img.naturalWidth, chh*.96/img.naturalHeight), w2 = img.naturalWidth*r, h2 = img.naturalHeight*r;
+    x.drawImage(img, (cw-w2)/2, (chh-h2)/2, w2, h2);
+    return c.toDataURL("image/png");
+  }
   const m = .08, sw = img.naturalWidth*(1-2*m), sh = img.naturalHeight*(1-2*m), t = cw/chh;
   let w2 = sw, h2 = sw/t; if (h2 > sh){ h2 = sh; w2 = sh*t; }
   x.drawImage(img, img.naturalWidth*m+(sw-w2)/2, img.naturalHeight*m+(sh-h2)/2, w2, h2, 0, 0, cw, chh);
@@ -481,6 +489,7 @@ async function loadWeek(m){
 }
 (async () => {
   try{ const list = await fetch("photos.json", {cache:"no-cache"}).then(r => r.json()); photos = Object.fromEntries(list.map(n => [n, true])); }catch(e){ photos = {}; }
+  try{ const fl = await fetch("photos_food.json", {cache:"no-cache"}).then(r => r.json()); foodCut = Object.fromEntries(fl.map(n => [n, true])); }catch(e){ foodCut = {}; }
   const mine = await idbAll();
   for (const [k,v] of Object.entries(mine)) localPhotos[k] = URL.createObjectURL(v);
   renderAll();
