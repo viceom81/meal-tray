@@ -1,20 +1,17 @@
 /* 반 명패(학교 정면 깃발 자리) + 우리 반 학습·활동 창 — js/class-plate.js */
-#classPlate { position: absolute; left: 1696px; top: 200px; width: 168px; height: 112px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: 'Jua', sans-serif; -webkit-tap-highlight-color: transparent; }
+#classPlate { position: absolute; left: 1696px; top: 193px; width: 168px; height: 126px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; -webkit-tap-highlight-color: transparent; }
 #classPlate[hidden] { display: none; }
-#classPlate .cp-board { position: absolute; inset: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28); transition: transform .15s; }
+#classPlate .cp-board { position: absolute; inset: 0; border-radius: 3px; display: block; box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28); transition: transform .15s; }
 #classPlate:active .cp-board { transform: translateY(2px) scale(.985); }
-#classPlate .cp-screw { position: absolute; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d8, #b7954a 70%); box-shadow: 0 1px 1px rgba(0,0,0,.4); }
-#classPlate .cp-screw.a { left: 8px; } #classPlate .cp-screw.b { right: 8px; }
-/* 반을 정한 뒤: 크림 법랑 명패 + 갈색 테두리 */
-#classPlate.set .cp-board { background: linear-gradient(180deg, #FFF8E6, #F3E4BE); border: 5px solid #8B5A34; outline: 2px solid #D9B26A; outline-offset: -9px; }
-#classPlate .cp-top { font-size: 17px; color: #8B5A34; letter-spacing: 1px; line-height: 1; margin-top: 4px; }
-#classPlate .cp-name { font-weight: 400; font-size: 44px; line-height: 1.1; color: #1F6B4F; text-shadow: 0 2px 0 rgba(255,255,255,.8); white-space: nowrap; }
-#classPlate .cp-name.long { font-size: 36px; }
-#classPlate .cp-nick { font-size: 17px; color: #6B4A2D; line-height: 1; margin-top: 1px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 아직 안 정했을 때: 따뜻한 나무판 + 반짝이는 테두리 */
-#classPlate.unset .cp-board { background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 3px, transparent 3px 11px), linear-gradient(180deg, #D79A5B, #B97837); border: 5px solid #7A4A25; animation: cpglow 2.6s ease-in-out infinite; }
-#classPlate .cp-ask { font-weight: 400; font-size: 31px; line-height: 1.1; color: #FFF8E6; text-shadow: 0 2px 0 rgba(80,40,10,.55); margin-top: 6px; }
-#classPlate .cp-tap { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 1px 10px 1px 6px; border-radius: 14px; background: #FFF3C9; color: #7A4A25; font-size: 17px; line-height: 22px; }
+#classPlate .cp-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* 별명: 흰 판 아래쪽 */
+#classPlate .cp-nick { position: absolute; left: 6px; right: 22px; bottom: 15px; text-align: center; font-size: 15px; font-weight: 700; color: #3B3B3B; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 그림이 없을 때 글씨 명패(.np) */
+#classPlate .np { display: block; width: 100%; }
+#classPlate .cp-ask { position: absolute; left: 44.5%; top: 38%; transform: translate(-50%, -50%); text-align: center; font-weight: 700; font-size: 15.6cqw; line-height: 1.18; white-space: nowrap; }
+#classPlate .cp-tap { position: absolute; left: 44.5%; top: 72%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .25em; padding: .1em .7em .12em .5em; border-radius: 99px; background: #64A048; color: #fff; font-weight: 700; font-size: 11cqw; line-height: 1.2; white-space: nowrap; }
+/* 아직 안 정했을 때: 반짝이는 테두리로 눌러 보라고 알려요 */
+#classPlate.unset .cp-board { animation: cpglow 2.6s ease-in-out infinite; }
 @keyframes cpglow { 0%, 100% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 0 rgba(255,214,102,0); } 50% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 9px rgba(255,214,102,.55); } }
 @media (prefers-reduced-motion: reduce) { #classPlate.unset .cp-board { animation: none; } }
 /* 시간대에 맞게 살짝 어둡게(그림이 어두워질 때 혼자 튀지 않게) */
@@ -26,7 +23,7 @@
 .modal-box.cpm-box { padding: 28px 40px 34px; }
 .cpm-box .m-head { display: flex; align-items: center; }
 .cpm-box .m-title { font-size: 60px; flex: 1; }
-.cpm-tag { display: inline-block; padding: 0 22px; margin-right: 10px; border-radius: 16px; background: #1F6B4F; color: #FFF8E6; }
+.cpm-tag { margin-right: 14px; font-size: .8em; }
 .cpm-nick { font-size: 38px; color: #6B6B6B; }
 .cpm-sub { margin: 4px 0 18px; font-size: 32px; color: #5E5E5E; text-align: center; }
 .cpm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -38,3 +35,6 @@
 .cpm-foot { margin-top: 24px; text-align: center; }
 .cpm-change { min-height: 92px; padding: 0 56px; border: 0; border-radius: 46px; background: #FFE9A8; color: #6B4A12; font-family: inherit; font-size: 44px; cursor: pointer; box-shadow: 0 5px 0 #D9B65A; }
 .cpm-change:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9B65A; }
+
+.cpm-save { display: inline-flex; align-items: center; min-height: 92px; margin-left: 20px; padding: 0 44px; border-radius: 46px; background: #E7F3EC; color: #1F6B4F; font-family: inherit; font-size: 40px; text-decoration: none; box-shadow: 0 5px 0 #A9CDB9; }
+.cpm-save:active { transform: translateY(3px); box-shadow: 0 2px 0 #A9CDB9; }
