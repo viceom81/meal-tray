@@ -97,6 +97,13 @@
     Object.keys(by).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(by[k], S.metric); });
     return t;
   }
+  // 입장(방문) 횟수: 칸 값과 같은 기준(일별 = 그 칸의 합 · 누적 = 학기 시작부터)으로 따로 세요
+  function cellVisits(D, c, col) {
+    if (S.mode === 'day') return sumOver(D, c, col.days, 'v');
+    var upto = col.days[col.days.length - 1], t = 0, by = D.by[c] || {};
+    Object.keys(by).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(by[k], 'v'); });
+    return t;
+  }
   function termTotal(D, c, metric) { return sumOver(D, c, termDays(D), metric); }
   function colorOf(v, max) {
     if (!(v > 0) || !(max > 0)) return { bg: '', fg: '' };
@@ -129,7 +136,7 @@
       '<div class="cs-ctl">' + seg('period', '기간', PERIODS) + seg('mode', '보기', MODES) + seg('metric', '지표', METRICS) +
       '<div class="cs-ctl-r"><button type="button" class="cs-btn" data-a="refresh">새로 받기</button><button type="button" class="cs-btn" data-a="cs-csv">CSV로 내보내기</button></div></div>' +
       '<div class="cs-row2"><div class="cs-chips" role="group" aria-label="반 고르기"></div><span class="cs-upd" role="status"></span></div>' +
-      '<div class="cs-list"><div class="cs-empty" hidden><b>아직 보낸 반이 없어요</b><span>교실 상황판이 켜져 있으면 5~10분 안에 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div><div class="cs-sum"></div><section class="cs-card cs-heatcard"><div class="cs-hh"><h3 class="cs-ht"></h3><span class="cs-hs"></span></div><div class="cs-scroll"><table class="cs-heat"></table></div><div class="cs-legend"></div></section></div>' +
+      '<div class="cs-list"><div class="cs-empty" hidden><b>서버는 정상이에요 · 자료 0건 (아직 보낸 반이 없어요)</b><span>비밀번호와 서버 연결은 맞아요. 교실 기기가 새 버전(상황판을 새로고침하거나 다시 켜기)을 받고 5~10분 지나면 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div><div class="cs-sum"></div><section class="cs-card cs-heatcard"><div class="cs-hh"><h3 class="cs-ht"></h3><span class="cs-hs"></span></div><div class="cs-scroll"><table class="cs-heat"></table></div><div class="cs-legend"></div></section></div>' +
       '<div class="cs-detail" hidden></div></div>';
   }
   function build(host) {
@@ -171,10 +178,21 @@
   function log(t) { try { if (global.JMClassStatsMock) JMClassStatsMock.log.push({ ui: t }); } catch (e) {} }
 
   // ───────── 서버 없음 · 연결 실패 ─────────
+  function offlineMsg(e) {
+    var c = e && e.code, m = e && e.message ? String(e.message) : '';
+    if (c === 'noapi') return ['주소 미설정', '반별 통계 서버를 연결하면 모든 반의 매일·누적 기록이 한곳에 모여요. 지금은 이 기기의 통계만 볼 수 있어요. (선생님: config.js 의 statApiUrl 에 웹 앱 /exec 주소를 넣어요. notices-backend/DEPLOY.md 「반별 사용 통계」)'];
+    if (c === 'html') return ['서버 응답 오류 (JSON 이 아닌 답)', '웹 앱이 자료 대신 다른 화면을 돌려줬어요. 보통 배포의 「액세스 권한」이 「모든 사용자」가 아니거나, 주소가 옛 배포·다른 프로젝트일 때예요. (선생님: 배포 관리에서 액세스를 「모든 사용자」로 두고 새 버전 배포)'];
+    if (c === 'http') return ['서버 응답 오류 (' + m + ')', '웹 앱 주소가 맞는지, 배포가 살아 있는지 확인해 주세요.'];
+    if (c === 'timeout') return ['서버 응답 오류 (30초 넘게 답이 없어요)', '잠시 뒤에 「다시 해 보기」를 눌러 주세요. 계속되면 웹 앱 배포를 확인해요.'];
+    if (c === 'net') return ['서버에 닿지 않았어요', '이 기기의 인터넷(또는 학교 차단)을 확인하고 다시 해 보세요. 이 기기의 통계는 그대로 볼 수 있어요.'];
+    // 서버가 { ok:false, error, message } 로 답한 경우: 서버의 안내를 그대로 보여 줘요(시트 권한·시트 ID 오류 등)
+    return ['서버 응답 오류', (m || '서버가 오류로 답했어요.') + (c && c !== 'server' ? ' (' + c + ')' : '') + ' — 선생님: Apps Script 「실행 내역」에서 같은 시각의 오류를 확인해요(시트 ID·권한 승인).'];
+  }
   function offline(e) {
     clearInterval(S.timer); S.data = null;
     var noapi = !global.JMClassStatsApi || !JMClassStatsApi.url();
-    setText(Q('.cs-os'), noapi ? '반별 통계 서버를 연결하면 모든 반의 매일·누적 기록이 한곳에 모여요. 지금은 이 기기의 통계만 볼 수 있어요. (선생님: 연결 방법은 notices-backend/DEPLOY.md 「반별 사용 통계」)' : '서버에 닿지 않았어요. 인터넷이나 웹 앱 주소를 확인하고 다시 해 보세요. 이 기기의 통계는 그대로 볼 수 있어요.');
+    var mm = offlineMsg(noapi ? { code: 'noapi' } : e);
+    setText(Q('.cs-ot'), mm[0]); setText(Q('.cs-os'), mm[1]);
     Q('[data-a=retry]').hidden = noapi;
     show('offline');
   }
@@ -200,7 +218,8 @@
   function renderStatus() {
     if (!S.root || !S.data) return;
     var ago = Math.max(0, Math.round((Date.now() - S.fetchedAt) / 60000));
-    var t = (isMock() ? '연습 자료(가짜 서버) · ' : '') + (S.err ? S.err : (ago < 1 ? '방금 받았어요' : ago + '분 전에 받았어요'));
+    var nrow = 0, lastT = ''; Object.keys(S.data.by).forEach(function (c) { Object.keys(S.data.by[c]).forEach(function (d) { nrow++; var tt = S.data.by[c][d].t || ''; if (tt > lastT) lastT = tt; }); });
+    var t = (isMock() ? '연습 자료(가짜 서버) · ' : '') + (S.err ? S.err : (ago < 1 ? '서버 응답 정상 · 방금 받았어요' : '서버 응답 정상 · ' + ago + '분 전에 받았어요')) + ' · 자료 ' + nrow + '건' + (lastT ? ' · 마지막 기록 ' + lastT.slice(5) : '');
     var el = Q('.cs-upd'); setText(el, t); if (el.classList.contains('bad') !== !!S.err) el.classList.toggle('bad', !!S.err);
   }
 
@@ -228,7 +247,7 @@
   // 요약 카드 네 장(오늘 기준 · 고른 반만)
   function renderSummary(D) {
     var list = selected(D), box = Q('.cs-sum');
-    if (!box.firstChild) box.innerHTML = [0, 1, 2, 3].map(function (i) { return '<div class="cs-tile" data-i="' + i + '"><div class="cs-tl"></div><div class="cs-tv"></div><div class="cs-ts"></div><div class="cs-td"></div></div>'; }).join('');
+    if (!box.firstChild) box.innerHTML = [0, 1, 2, 3, 4].map(function (i) { return '<div class="cs-tile" data-i="' + i + '"><div class="cs-tl"></div><div class="cs-tv"></div><div class="cs-ts"></div><div class="cs-td"></div></div>'; }).join('');
     var today = D.today, hr = nowHour(D), pk = '', k;
     // 직전 기록일(오늘보다 앞선 날 중 고른 반의 기록이 있는 가장 최근 날)
     Object.keys(D.has).sort().forEach(function (d) { if (d < today && list.some(function (c) { return D.by[c] && D.by[c][d]; })) pk = d; });
@@ -252,6 +271,10 @@
     else { var diff = tot - prevSame, pct = Math.round(diff / prevSame * 100); dc = diff > 0 ? 'up' : diff < 0 ? 'down' : 'same'; d1 = (diff > 0 ? '▲ 늘었어요 +' + diff + '분 (+' + pct + '%)' : diff < 0 ? '▼ 줄었어요 ' + diff + '분 (' + pct + '%)' : '＝ 같아요') + ' · ' + md(pd(pk)) + ' 같은 시각 대비'; }
     tile(1, '오늘 총 사용', none ? '—' : fmtMin(tot), pk ? '직전 기록일 ' + md(pd(pk)) + ' 하루 전체 ' + fmtMin(prevAll) : '', d1, dc);
     tile(2, '오늘 가장 많이 쓴 반', byC.length ? byC[0][0] + ' ' + fmtMin(byC[0][1]) : '—', byC[1] ? '2위 ' + byC[1][0] + ' ' + fmtMin(byC[1][1]) + (byC[2] ? ' · 3위 ' + byC[2][0] + ' ' + fmtMin(byC[2][1]) : '') : '', '', '');
+    var vtot = 0, vby = [], vprev = 0;
+    list.forEach(function (c) { var n = metricOf((D.by[c] || {})[today], 'v'); vtot += n; if (n > 0) vby.push([c, n]); if (pk) vprev += metricOf((D.by[c] || {})[pk], 'v'); });
+    vby.sort(function (a, b) { return b[1] - a[1]; });
+    tile(4, '오늘 입장 횟수', vtot ? fmtN(vtot) + '회' : '—', vby.length ? '가장 많은 반 ' + vby[0][0] + ' ' + vby[0][1] + '회' + (vby[1] ? ' · 2위 ' + vby[1][0] + ' ' + vby[1][1] + '회' : '') + ' · 입장한 반 ' + vby.length + '반' : '오늘 입장 기록이 아직 없어요', pk ? '직전 기록일(' + md(pd(pk)) + ') ' + fmtN(vprev) + '회' : '', 'same');
     tile(3, '오늘 가장 많이 쓴 기능', feats.length ? fname(feats[0][0]) + ' ' + fmtN(feats[0][1]) + '번' : '—', feats[1] ? '2위 ' + fname(feats[1][0]) + ' ' + fmtN(feats[1][1]) + '번' + (feats[2] ? ' · 3위 ' + fname(feats[2][0]) + ' ' + fmtN(feats[2][1]) + '번' : '') : '', '', '');
   }
 
@@ -273,27 +296,35 @@
     var maxTot = 0; P.cols.forEach(function (col) { if ((colTot[col.key] || 0) > maxTot) maxTot = colTot[col.key] || 0; });
     var mx = S.metric, un = UNIT[mx], sumMax = 0, termMax = 0, sums = {}, terms = {};
     list.forEach(function (c) { sums[c] = sumOver(D, c, P.sumDays, mx); terms[c] = termTotal(D, c, mx); sumMax = Math.max(sumMax, sums[c]); termMax = Math.max(termMax, terms[c]); allSum += sums[c]; allTerm += terms[c]; });
-    function put(td, v, m2, ariaName, future) {
-      var key = v + '|' + m2 + '|' + (future ? 1 : 0); if (td._v === key) return; td._v = key;
+    function put(td, v, m2, ariaName, future, vis) {
+      var showV = mx !== 'v' && vis > 0;
+      var key = v + '|' + m2 + '|' + (future ? 1 : 0) + '|' + (showV ? vis : 0) + '|' + mx; if (td._v === key) return; td._v = key;
       td.classList.toggle('future', !!future);
       var col = colorOf(v, m2), txt = v > 0 ? fmtN(v) : (future ? '' : '·');
-      if (td.textContent !== txt) td.textContent = txt;
+      var html = esc(txt) + (showV ? '<small class="cs-vis">' + fmtN(vis) + '회</small>' : '');
+      if (td._html !== html) { td._html = html; td.innerHTML = html; }
       td.style.backgroundColor = col.bg; td.style.color = col.fg || ''; td.classList.toggle('zero', !(v > 0));
-      td.setAttribute('aria-label', ariaName + ' ' + (v > 0 ? fmtVal(v, S.metric) : '기록 없음'));
+      td.classList.toggle('hasvis', showV);
+      td.setAttribute('aria-label', ariaName + ' ' + (v > 0 ? fmtVal(v, S.metric) : '기록 없음') + (showV ? ' · 입장 ' + fmtN(vis) + '회' : ''));
     }
+    var vv = {}, colVis = {}, sumV = {}, termV = {}, allSumV = 0, allTermV = 0;
+    list.forEach(function (c) {
+      var row = vv[c] = {}; P.cols.forEach(function (col) { var n = cellVisits(D, c, col); row[col.key] = n; colVis[col.key] = (colVis[col.key] || 0) + n; });
+      sumV[c] = sumOver(D, c, P.sumDays, 'v'); termV[c] = termTotal(D, c, 'v'); allSumV += sumV[c]; allTermV += termV[c];
+    });
     QA('tbody tr', table).forEach(function (row) {
       var c = row.dataset.c, isAll = !c;
       QA('.cs-c', row).forEach(function (td) {
-        var d = td.dataset.d, v, m2, nm;
-        if (d) { v = isAll ? (colTot[d] || 0) : vals[c][d]; m2 = isAll ? maxTot : max; nm = (isAll ? '모든 반' : c) + ' ' + d.slice(4, 6) + '월 ' + d.slice(6) + '일'; if (S.period === 'term') nm = (isAll ? '모든 반' : c) + ' ' + md(pd(d)) + ' 주'; }
-        else if (td.classList.contains('sum')) { v = isAll ? allSum : sums[c]; m2 = isAll ? allSum : sumMax; nm = (isAll ? '모든 반' : c) + ' ' + P.colLabel + ' 합계'; }
-        else { v = isAll ? allTerm : terms[c]; m2 = isAll ? allTerm : termMax; nm = (isAll ? '모든 반' : c) + ' 학기 누적'; }
-        put(td, v, m2, nm, !!d && d > D.today);
+        var d = td.dataset.d, v, m2, nm, vis = 0;
+        if (d) { vis = isAll ? (colVis[d] || 0) : vv[c][d]; v = isAll ? (colTot[d] || 0) : vals[c][d]; m2 = isAll ? maxTot : max; nm = (isAll ? '모든 반' : c) + ' ' + d.slice(4, 6) + '월 ' + d.slice(6) + '일'; if (S.period === 'term') nm = (isAll ? '모든 반' : c) + ' ' + md(pd(d)) + ' 주'; }
+        else if (td.classList.contains('sum')) { vis = isAll ? allSumV : sumV[c]; v = isAll ? allSum : sums[c]; m2 = isAll ? allSum : sumMax; nm = (isAll ? '모든 반' : c) + ' ' + P.colLabel + ' 합계'; }
+        else { vis = isAll ? allTermV : termV[c]; v = isAll ? allTerm : terms[c]; m2 = isAll ? allTerm : termMax; nm = (isAll ? '모든 반' : c) + ' 학기 누적'; }
+        put(td, v, m2, nm, !!d && d > D.today, vis);
       });
     });
     setText(Q('.cs-ht'), MNAME[mx] + ' · ' + (S.mode === 'cum' ? '누적(학기 시작부터 그날까지)' : '일별'));
     setText(Q('.cs-hs'), P.label + ' · 단위 ' + un + (S.mode === 'cum' ? ' · 칸 = 학기 시작부터 쌓은 값' : '') + ' · 토·일은 기록이 없으면 숨겨요');
-    var leg = Q('.cs-legend'), lh = '<span>적음</span><i class="cs-bar"></i><span>많음 (한 칸 최대 ' + fmtVal(max, mx) + ')</span><span class="cs-hint">반 이름이나 칸을 누르면 그 반을 자세히 봐요</span>';
+    var leg = Q('.cs-legend'), lh = '<span>적음</span><i class="cs-bar"></i><span>많음 (한 칸 최대 ' + fmtVal(max, mx) + ')</span><span class="cs-hint">반 이름이나 칸을 누르면 그 반을 자세히 봐요</span>' + (mx === 'v' ? '' : '<span class="cs-hint">칸 아래 작은 숫자 = 입장 횟수(회)</span>') + '<span class="cs-hint">입장 = 상황판 화면을 켜거나 새로고침해 연 횟수(기기마다 셈)</span>';
     if (!list.length) lh = '<span>이 조건에 맞는 반이 없어요</span>'; setHtml(leg, lh);
     if (!list.length && table.firstChild) { table.innerHTML = ''; S.structSig = ''; }
   }
@@ -351,6 +382,7 @@
     var st = streak(D, c), ls = lastSeen(D, c);
     var tiles = [
       ['오늘 사용', tdMin ? fmtMin(tdMin) : '아직 없어요', '학습 활동 완료 ' + tdAct + '번'],
+      ['입장 횟수', '오늘 ' + fmtN(metricOf(by[today], 'v')) + '회', '학기 ' + fmtN(termTotal(D, c, 'v')) + '회 · ' + P.colLabel + (P.colLabel === '학기' ? '' : ' ' + fmtN(sumOver(D, c, P.sumDays, 'v')) + '회') + ' · 켠/새로고침한 횟수'],
       [P.colLabel === '학기' ? '학기 합계' : P.colLabel + ' 합계', fmtMin(sumMin), used + '일 사용 · 쓴 날 평균 ' + (used ? fmtMin(sumMin / used) : '—')],
       ['학기 누적', fmtMin(termTotal(D, c, 'min')), termUsed.length + '일 사용 · 활동 완료 ' + fmtN(termTotal(D, c, 'act')) + '번'],
       ['연속 사용', st + '일', '수업일 기준(토·일·쉬는 날은 건너뛰어요)'],

@@ -4,6 +4,7 @@
  * 무엇을 보내나(숫자뿐): 이 기기의 반 이름(초6-1 …) · 그날 켜져 보이던 분(0~23시) · 기능별 열기 횟수(정해진 이름) ·
  *   학습 활동 완료·단계 수 · 내려받기 수 · 상황판 켠 횟수.
  *   학생 이름·행사 내용·메시지·입력한 글자·IP는 보내지 않아요. 기능 이름은 아래 FEAT 표의 정해진 것만 나가요(나머지는 other).
+ * 소급: 새 버전을 처음 받은 기기는 이 기기에 남은 최근 31일 기록(서버가 받는 범위)을 14일씩 나눠 한 번에 올려요(서버가 덮어쓰기라 여러 번 보내도 안전).
  * 어떻게: 사용 기록(UsageLog, 이 기기에 저장)을 읽기만 해요(고치지 않아요). '그날 합계'를 통째로 보내고 서버가 같은
  *   (날짜·반·기기)를 덮어쓰기 때문에 두 번 더해지지 않아요. 5~10분마다(기기마다 조금씩 다르게) 바뀐 날만 묶어서 한 번에.
  *   실패하면 서버가 받았다고 알려 줄 때까지 '안 보낸 날'로 남아(사용 기록이 이 기기에 저장돼 있어서 그게 곧 대기열) 다음 때 다시 보내고,
@@ -18,7 +19,7 @@
   var KEY = 'jm-weather.cstat.v1';
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mockstats');
-  var DAY_CAP = 150, KEEP_DAYS = 14, FIRST_MS = 90 * 1000, MAX_BACKOFF = 60;
+  var DAY_CAP = 150, KEEP_DAYS = 31, PUSH_DAYS = 14, FIRST_MS = 90 * 1000, MAX_BACKOFF = 60;
   var timer = null, busy = false;
 
   // 기능 이름표(정해진 것만 서버로 나가요). 사용 기록 코드 → 짧은 영문 이름
@@ -69,8 +70,13 @@
     var u = apiUrl();
     if (!u) return Promise.reject(Object.assign(new Error('반별 통계 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
     if (MOCK) return loadMock().then(function () { return global.JMClassStatsMock.handle(body); });
+    // 실패 종류를 code 로 구분해요: timeout(30초 무응답) · net(인터넷·주소 차단) · http(웹 앱이 오류 번호로 답함) · html(JSON 이 아닌 쪽이 옴: 배포 권한·로그인 화면 등)
+    function bad(code, msg) { return Object.assign(new Error(msg), { code: code }); }
     return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) {
+        if (!r.ok) throw bad('http', 'HTTP ' + r.status);
+        return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { throw bad('html', 'JSON 이 아닌 답이 왔어요'); } });
+      }, function (e) { throw (e && e.message === 'timeout') ? bad('timeout', '30초 안에 답이 없어요') : bad('net', (e && e.message) || '연결 실패'); });
   }
 
   // ───────── 그날 합계 만들기(숫자만) ─────────
@@ -129,6 +135,7 @@
     var dev = deviceId(st), days = pending(collect(), st);
     if (!days.length) { save(st); return Promise.resolve({ skipped: 'nothing' }); }
     busy = true; st.cap.n++; save(st);
+    var all = days; days = all.slice(0, PUSH_DAYS); // 서버가 한 번에 14일까지 받아요: 오래된 날부터 나눠 보내요
     var body = { action: 'classStatPush', dev: dev, cls: (global.UsageLog && UsageLog.classLabel()) || '반미설정', app: global.APP_V || '', days: days };
     return call(body).then(function (j) {
       var s2 = load(); s2.acked = s2.acked || {};
@@ -140,7 +147,13 @@
       s2.fails = 0; s2.lastOk = Date.now(); save(s2);
       return { saved: j.saved || 0, days: days.length };
     }).catch(function (e) { var s3 = load(); s3.fails = Math.min(6, (s3.fails || 0) + 1); save(s3); return { error: (e && e.message) || String(e) }; })
-      .then(function (res) { busy = false; emit(); return res; });
+      .then(function (res) {
+        busy = false; emit();
+        if (res && res.saved != null && all.length > days.length && days.length) { // 남은 날이 있으면 이어서 보내요(소급 전송)
+          return flush(force).then(function (r2) { return (r2 && r2.saved != null) ? { saved: res.saved + r2.saved, days: res.days + (r2.days || 0) } : res; });
+        }
+        return res;
+      });
   }
   // 다음 보내기: 5~10분(기기마다 다르게) × 실패 횟수만큼 늘림(최대 1시간)
   function interval(st) { var base = 5 + (parseInt(hash(deviceId(st)), 36) % 6); return Math.min(MAX_BACKOFF, base * Math.pow(2, st.fails || 0)) * 60 * 1000; }

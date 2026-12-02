@@ -59,7 +59,7 @@
 .cs-detail { gap: 14px; }
 
 /* 요약 카드 */
-.cs-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: none; }
+.cs-sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: none; }
 .cs-tile { background: #fff; border-radius: 22px; border: 1px solid var(--line); padding: 12px 20px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cs-tl { font-size: 22px; color: var(--ink2); }
 .cs-tv { font-size: 50px; font-weight: 700; line-height: 1.15; color: #1757ac; word-break: keep-all; overflow-wrap: anywhere; }
@@ -108,8 +108,8 @@
 .cs-dnav { display: flex; align-items: center; gap: 14px; }
 .cs-dtitle { margin: 0; font-family: 'Jua', sans-serif; font-weight: normal; font-size: 64px; color: #1757ac; min-width: 170px; text-align: center; }
 .cs-dsub { font-size: 22px; color: var(--ink2); margin-left: auto; }
-.cs-dtiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: none; }
-.cs-dtiles .cs-tv { font-size: 42px; }
+.cs-dtiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; flex: none; }
+.cs-dtiles .cs-tv { font-size: 34px; }
 .cs-d2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: none; }
 .cs-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .cs-svg text { font-family: inherit; }
@@ -129,3 +129,9 @@
 .cs-pat tbody th { text-align: left; font-size: 22px; color: var(--ink); width: 96px; }
 .cs-pat td { height: 50px; border-radius: 8px; background: #F3F5F7; text-align: center; font-size: 22px; font-weight: 700; }
 @media (forced-colors: active) { .cs-sb.on, .cs-chip.on { outline: 3px solid CanvasText; } }
+
+/* 입장 횟수: 칸 아래 작은 숫자 */
+.cs-c.hasvis { line-height: 1.05; padding-top: 2px; }
+.cs-vis { display: block; font-size: 15px; font-weight: 600; opacity: .85; letter-spacing: -.2px; }
+.cs-sum .cs-tv { font-size: 40px; }
+.cs-sum .cs-ts, .cs-sum .cs-td { font-size: 18px; }
