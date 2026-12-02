@@ -23,6 +23,10 @@
  *   GET  ?action=evtGet&mode=admin&pin=관리자PIN   → 모든 줄(관리 화면용)
  *   POST { action:'evtSet', pin:관리자PIN, row:{id?,date,title,type,link,from,to,aud,ref} } / { action:'evtDelete', pin:관리자PIN, id }
  *   링크는 드라이브 파일 ID(drive:…)·유튜브 ID(yt:…)·그림 주소(https, 열쇠 없는 것)로만 바꿔 저장해요.
+ * 방문자 수(2026-12-02 추가, 비밀번호 없음·공개) — 탭 「방문」(기기·날짜 한 줄씩) + 「방문합계」(오늘·전체 숫자만, 저절로 만들어요)
+ *   GET  ?action=visitHit&dev=기기번호   → { ok, v:1, today, total }  한 기기는 하루에 한 번만 세요(날짜는 서버가 한국 시간으로 정해요)
+ *   GET  ?action=visitGet                → { ok, v:1, today, total }  숫자만
+ *   기기번호는 기기가 만든 무작위 글자(이름·IP·쿠키 없음)예요. 이 탭에는 날짜·기기번호·기록 시각만 남아요.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -102,6 +106,8 @@ function doGet(e) {
   try {
     if (p.action === 'ttGet') return out_(ttGet_(p), cb);
     if (p.action === 'evtGet') return out_(evtGet_(p), cb);
+    if (p.action === 'visitHit') return out_(visitHit_(p), cb);
+    if (p.action === 'visitGet') return out_(visitGet_(), cb);
     var mode = String(p.mode || 'student');
     var conf = readSettings_();
     var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
@@ -684,4 +690,97 @@ function evtDelete_(id) {
   if (!r) throw userErr_('id', '그 행사 자료를 찾지 못했어요.');
   sh.deleteRow(r);
   return String(id);
+}
+
+
+/* ───────────── 방문자 수(공개, 비밀번호 없음) ─────────────
+ * 센다: 한 기기(무작위 번호)가 하루(한국 시간)에 상황판을 연 것 = 1방문. 같은 기기가 그날 다시 열어도 늘지 않아요.
+ * 오늘 = 오늘 온 기기 수, 전체 = 세기 시작한 뒤 (기기×날) 합계. 이름·IP·쿠키는 받지도 남기지도 않아요. */
+var VISIT_SHEET = '방문', VISIT_SUM = '방문합계';
+var VISIT_HEADERS = ['날짜', '기기', '기록시각'];
+var VISIT_DAY_CAP = 3000;     // 하루 새 기기 상한(넘으면 더 세지 않고 숫자만 알려 줘요)
+var VISIT_MIN_CAP = 150;      // 1분에 새로 쓰는 줄 상한(전체)
+var VISIT_DEV_HOUR_CAP = 30;  // 한 기기가 1시간에 부를 수 있는 횟수
+
+function visitDay_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim(); }
+function visitToday_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function visitSheet_(name, headers) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    try { sh.getRange('A:B').setNumberFormat('@'); } catch (e) {}
+    try { sh.setFrozenRows(1); } catch (e) {}
+  }
+  return sh;
+}
+/** 방문합계 탭: 2행 = 전체(B열), 5행부터 날짜 | 그날 기기 수 */
+function visitSumRead_() {
+  var sh = visitSheet_(VISIT_SUM, ['날짜', '기기 수']);
+  if (String(sh.getRange(2, 1).getValue()) !== '전체') {
+    sh.getRange(2, 1, 1, 2).setValues([['전체', 0]]);
+    sh.getRange(3, 1, 1, 2).setValues([['세기 시작', visitToday_()]]);
+    sh.getRange(4, 1, 1, 2).setValues([['', '']]);
+  }
+  return sh;
+}
+function visitNumbers_(sh) {
+  var today = visitToday_(), total = Number(sh.getRange(2, 2).getValue()) || 0, n = 0, last = sh.getLastRow();
+  if (last >= 5) {
+    var from = Math.max(5, last - 2), vals = sh.getRange(from, 1, last - from + 1, 2).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) if (visitDay_(vals[i][0]) === today) { n = Number(vals[i][1]) || 0; break; }
+  }
+  return { ok: true, v: 1, today: n, total: total };
+}
+function visitGet_() {
+  var cache = CacheService.getScriptCache(), key = 'visit:get:' + visitToday_(), hit = cache.get(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var res = visitNumbers_(visitSumRead_());
+  try { cache.put(key, JSON.stringify(res), 60); } catch (e) {}
+  return res;
+}
+function visitHit_(p) {
+  var dev = String(p.dev || '').trim().toLowerCase();
+  if (!/^[a-z0-9]{8,24}$/.test(dev)) throw userErr_('dev', '기기 번호 모양이 맞지 않아요.');
+  var cache = CacheService.getScriptCache(), today = visitToday_();
+  var seenKey = 'visit:seen:' + today + ':' + dev;
+  if (cache.get(seenKey)) return visitGet_();                       // 오늘 이미 센 기기: 시트를 열지 않아요
+  var hKey = 'visit:rate:' + dev + ':' + Utilities.formatDate(new Date(), TZ, 'yyyyMMddHH');
+  var hn = Number(cache.get(hKey)) || 0;
+  if (hn >= VISIT_DEV_HOUR_CAP) return visitGet_();
+  try { cache.put(hKey, String(hn + 1), 3700); } catch (e) {}
+  var mKey = 'visit:min:' + Utilities.formatDate(new Date(), TZ, 'yyyyMMddHHmm'), mn = Number(cache.get(mKey)) || 0;
+  if (mn >= VISIT_MIN_CAP) return visitGet_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = visitSheet_(VISIT_SHEET, VISIT_HEADERS), sum = visitSumRead_();
+    var last = sh.getLastRow(), dup = false, todayRows = 0;
+    if (last >= 2) { // 줄은 날짜 순으로 쌓이니 맨 아래에서 오늘 줄만 거꾸로 훑어요
+      var step = 500, to = last;
+      while (to >= 2 && !dup) {
+        var from = Math.max(2, to - step + 1), vals = sh.getRange(from, 1, to - from + 1, 2).getValues(), stop = false;
+        for (var i = vals.length - 1; i >= 0; i--) {
+          if (visitDay_(vals[i][0]) !== today) { stop = true; break; }
+          todayRows++;
+          if (String(vals[i][1]) === dev) { dup = true; break; }
+        }
+        if (stop) break;
+        to = from - 1;
+      }
+    }
+    if (!dup) {
+      if (todayRows >= VISIT_DAY_CAP) return visitNumbers_(sum);
+      sh.appendRow([today, dev, Utilities.formatDate(new Date(), TZ, 'HH:mm:ss')]);
+      try { cache.put(mKey, String(mn + 1), 90); } catch (e) {}
+      // 합계: 전체 +1, 오늘 줄 +1(없으면 새로)
+      sum.getRange(2, 2).setValue((Number(sum.getRange(2, 2).getValue()) || 0) + 1);
+      var sl = sum.getLastRow();
+      if (sl >= 5 && visitDay_(sum.getRange(sl, 1).getValue()) === today) sum.getRange(sl, 2).setValue((Number(sum.getRange(sl, 2).getValue()) || 0) + 1);
+      else sum.getRange(Math.max(5, sl + 1), 1, 1, 2).setValues([[today, 1]]);
+      SpreadsheetApp.flush();
+    }
+    try { cache.put(seenKey, '1', 21600); cache.remove('visit:get:' + today); } catch (e) {}
+    return visitNumbers_(sum);
+  } finally { lock.releaseLock(); }
 }
