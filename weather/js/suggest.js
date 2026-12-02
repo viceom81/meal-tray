@@ -1,5 +1,5 @@
 /*
- * suggest.js — 기둥 건의함(우체통) · 누르면 QR·안내·「건의 쓰러 가기」(패들렛, 누구나 쓰기)
+ * suggest.js — 기둥 건의함(우체통) · 누르면 새 건의함(js/msgbox.js: 메시지·답장·관리자 받은편지함). 패들렛(QR·쓰러 가기)은 보조 「다른 방법」
  * ------------------------------------------------------------
  * - 주소: config.js 의 WEATHER_CONFIG.suggestBox.url (공개용 쓰기 주소만. 관리자 주소·계정 정보는 넣지 않아요)
  * - QR: lib/qrcode.js(MIT, 외부 호출 없이 그림으로 직접 그림)
@@ -46,45 +46,64 @@
     btn.style.left = p.x + 'px'; btn.style.top = p.y + 'px';
     btn.style.width = (C.w * 1.2) + 'px'; btn.style.height = (C.h * 1.2) + 'px';
   }
-  function render() { if (btn) btn.hidden = !(showOn() && C.url); }
+  function render() { if (btn) btn.hidden = !(showOn() && canOpen()); }
 
-  function close() { if (ov) { ov.hidden = true; ov.innerHTML = ''; } if (btn) btn.focus({ preventScroll: true }); }
+  function legacyHtml() {
+    if (!C.url) return '';
+    return '<details class="sg-legacy"><summary>패들렛으로 쓰기 <small>(다른 방법)</small></summary>' +
+      '<div class="sg-body"><div class="sg-qr">' + qrSvg(C.url) + '<p>휴대폰·태블릿으로 찍어 보세요</p></div>' +
+      '<div class="sg-info"><ul><li>글·<b>그림·사진·말(소리)</b>로 남겨도 돼요. 이름은 <b>안 써도</b> 돼요.</li></ul>' +
+      '<a class="sg-go" href="' + esc(C.url) + '" target="_blank" rel="noopener" data-sg-go>패들렛 건의 쓰러 가기 ✏️</a>' +
+      (C.embed ? '<button type="button" class="sg-pv" data-sg-pv>여기서 바로 보기</button>' : '') +
+      '</div></div><div class="sg-frame" hidden></div></details>';
+  }
+  function canOpen() { return !!(C.url || (global.MsgBox && MsgBox.available())); }
+  function close() { if (global.MsgBox) MsgBox.unmount(); if (ov) { ov.hidden = true; ov.innerHTML = ''; } if (btn) btn.focus({ preventScroll: true }); }
   function open() {
-    if (!C.url) return;
+    if (!canOpen()) return;
     log('popup', 'suggest');
     if (!ov) {
       ov = document.createElement('div'); ov.id = 'sgOv'; ov.className = 'sg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '건의함');
       (document.getElementById('ui') || document.body).appendChild(ov);
     }
     ov.hidden = false;
-    ov.innerHTML = '<div class="sg-back" data-sg-x></div><div class="sg-box">' +
+    ov.innerHTML = '<div class="sg-back" data-sg-x></div><div class="sg-box sg-wide">' +
       '<div class="sg-head"><span class="sg-title">📮 건의함</span><button type="button" class="sg-x" data-sg-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>' +
-      '<div class="sg-body"><div class="sg-qr">' + qrSvg(C.url) + '<p>휴대폰·태블릿으로 찍어 보세요</p></div>' +
-      '<div class="sg-info"><p class="sg-big">상황판을 쓰면서 든 생각을<br>들려주세요!</p>' +
-      '<ul><li>글로 써도 되고, <b>그림·사진·말(소리)</b>로 남겨도 돼요.</li><li>이름은 <b>안 써도</b> 돼요.</li><li>칸을 골라서 올려요: 좋아요·고마운 점 · 불편하거나 어려운 점 · 있었으면 좋겠어요 · 고쳐야 할 곳</li></ul>' +
-      '<a class="sg-go" href="' + esc(C.url) + '" target="_blank" rel="noopener" data-sg-go>건의 쓰러 가기 ✏️</a>' +
-      (C.embed ? '<button type="button" class="sg-pv" data-sg-pv>여기서 바로 보기</button>' : '') +
-      '</div></div><div class="sg-frame" hidden></div><p class="sg-dev">To. Eom J. H · 상황판 개발자</p></div>';
+      '<div id="sgMsgRoot" class="sg-msgroot"></div><p class="sg-dev">To. Eom J. H · 상황판 개발자</p></div>';
     ov.querySelectorAll('[data-sg-x]').forEach(function (b) { b.addEventListener('click', close); });
-    var go = ov.querySelector('[data-sg-go]'); if (go) go.addEventListener('click', function () { log('btn', 'suggest_go'); });
-    var pv = ov.querySelector('[data-sg-pv]');
-    if (pv) pv.addEventListener('click', function () {
-      log('btn', 'suggest_preview');
-      var fr = ov.querySelector('.sg-frame'); fr.hidden = false;
-      fr.innerHTML = '<iframe src="' + esc(C.embed) + '" title="건의함 미리 보기" loading="lazy" referrerpolicy="no-referrer"></iframe><p>화면이 비어 있으면 QR을 찍거나 「건의 쓰러 가기」를 눌러 주세요.</p>';
-      ov.querySelector('.sg-box').classList.add('sg-wide'); pv.hidden = true;
+    var root = ov.querySelector('#sgMsgRoot');
+    if (global.MsgBox) MsgBox.mount(root, { legacy: legacyHtml() }); else root.innerHTML = legacyHtml().replace('<details class="sg-legacy">', '<details class="sg-legacy" open>');
+    ov.addEventListener('click', function (e) {
+      var go = e.target.closest && e.target.closest('[data-sg-go]'); if (go) { log('btn', 'suggest_go'); return; }
+      var pv = e.target.closest && e.target.closest('[data-sg-pv]');
+      if (pv) {
+        log('btn', 'suggest_preview');
+        var fr = ov.querySelector('.sg-frame'); fr.hidden = false;
+        fr.innerHTML = '<iframe src="' + esc(C.embed) + '" title="패들렛 미리 보기" loading="lazy" referrerpolicy="no-referrer"></iframe><p>화면이 비어 있으면 QR을 찍거나 「패들렛 건의 쓰러 가기」를 눌러 주세요.</p>'; pv.hidden = true;
+      }
     });
     var x = ov.querySelector('.sg-x'); if (x) x.focus({ preventScroll: true });
+  }
+
+  // 우편함 아이콘 알림: 숫자 배지 + 은은한 빛(관리자: 안 읽은 건의, 사용자: 새 답장)
+  function setBadge(n, kind) {
+    if (!btn) return;
+    var b = btn.querySelector('.sg-badge'); if (!b) return;
+    n = n > 0 ? n : 0;
+    b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+    btn.classList.toggle('has-new', n > 0); btn.setAttribute('data-kind', n ? (kind || '') : '');
+    btn.setAttribute('aria-label', '건의함' + (n ? ' — 새 ' + (kind === 'admin' ? '건의' : '답장') + ' ' + n + '개' : ' — 누르면 건의 쓰는 방법이 나와요'));
   }
 
   var row;
   function renderRow() { if (!row) return; var on = showOn(); row.classList.toggle('on', on); row.setAttribute('aria-checked', on ? 'true' : 'false'); }
 
   function init() {
-    var layer = document.getElementById('sceneLayer'); if (!layer || !C.url) return;
+    var layer = document.getElementById('sceneLayer'); if (!layer || !canOpen()) return;
     btn = document.createElement('button'); btn.type = 'button'; btn.id = 'sgBox'; btn.className = 'sg-box-btn';
     btn.setAttribute('aria-label', '건의함 — 누르면 건의 쓰는 방법이 나와요'); btn.setAttribute('aria-haspopup', 'dialog');
-    btn.innerHTML = BOX_SVG; layer.appendChild(btn);
+    btn.innerHTML = BOX_SVG + '<span class="sg-badge" hidden aria-hidden="true"></span>'; layer.appendChild(btn);
+    try { if (global.MsgBox) setBadge(MsgBox.badge(), MsgBox.isAdmin() ? 'admin' : 'user'); } catch (e) {}
     btn.addEventListener('click', open);
     row = document.getElementById('sgRow');
     if (row) { row.addEventListener('click', function () { setShow(!showOn()); }); renderRow(); }
@@ -96,5 +115,5 @@
     document.addEventListener('jm-env', place);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  global.SuggestBox = { open: open, close: close, setShow: setShow, place: place };
+  global.SuggestBox = { open: open, close: close, setShow: setShow, place: place, setBadge: setBadge };
 })(window);

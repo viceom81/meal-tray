@@ -27,6 +27,7 @@
  *   GET  ?action=visitHit&dev=기기번호   → { ok, v:1, today, total }  한 기기는 하루에 한 번만 세요(날짜는 서버가 한국 시간으로 정해요)
  *   GET  ?action=visitGet                → { ok, v:1, today, total }  숫자만
  *   기기번호는 기기가 만든 무작위 글자(이름·IP·쿠키 없음)예요. 이 탭에는 날짜·기기번호·기록 시각만 남아요.
+ * 건의함 메시지(2026-12-03 추가) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -52,6 +53,8 @@ var FAIL_LIMIT = 15, FAIL_WINDOW_SEC = 900; // 15분 동안 PIN을 15번 틀리�
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('정문소식')
     .addItem('비밀번호(PIN) 설정', 'setup')
+    .addItem('메시지 관리자 PIN 설정', 'msgSetup')
+    .addItem('메시지 관리자 로그인 모두 끊기', 'msgRevokeAll')
     .addItem('안내 탭 제목 줄 점검', 'checkSheet')
     .addItem('웹 앱 시험(학생용 결과 보기)', 'testStudent')
     .addToUi();
@@ -187,6 +190,7 @@ function doPost(e) {
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   try {
+    if (/^msg/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!checkPin_(body.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     var lock = LockService.getScriptLock();
@@ -783,4 +787,336 @@ function visitHit_(p) {
     try { cache.put(seenKey, '1', 21600); cache.remove('visit:get:' + today); } catch (e) {}
     return visitNumbers_(sum);
   } finally { lock.releaseLock(); }
+}
+
+
+/* ───────────── 건의함 메시지(사용자 ↔ 관리자) — 2026-12-03 추가 ─────────────
+ * 탭: 「메시지」(글 한 줄씩) · 「메시지사용자」(기기 이름표) · 「메시지세션」(관리자 로그인 기기). 모두 저절로 만들어요. 손으로 지우지 마세요.
+ * 모든 동작은 POST { action:'msg…', … } 로만 받아요(열쇠가 주소에 남지 않게). 읽기·관리는 열쇠(token)가 있어야 해요.
+ *   사용자(교직원·학급): 기기가 만든 무작위 열쇠(token, 서버에는 해시만 저장)
+ *     msgHello {token,name,kind:'staff'|'class'}   이름(반) 정하기·바꾸기
+ *     msgSend  {token,text}                        관리자에게 건의·메시지 보내기(한도 있음)
+ *     msgMine  {token,rev?}                        내 대화만(내 글 + 관리자 답장 + 전체 공지). rev 가 같으면 {same:true}
+ *     msgRead  {token}                             내 건의함을 열어 봤다고 표시(관리자에게 「읽음」)
+ *   관리자: msgLogin {pin,label} → 서버가 만든 로그인 열쇠(atk, 30일)를 줘요. PIN 은 저장되지 않아요.
+ *     msgLogout {atk} · msgAdminPoll {atk,rev?} · msgAdminList {atk}
+ *     msgAdminAct {atk,op:'read'|'unread'|'ack'|'archive'|'unarchive'|'delete',ids:[…]}
+ *     msgAdminSend {atk,to:'uid'|'*',text,re?}     특정 사용자 또는 전체 공지
+ * 관리자 PIN: 스크립트 속성 MSG_PIN(메뉴 「메시지 관리자 PIN 설정」, 6자리 이상 권장)이 있으면 그것, 없으면 ADMIN_PIN. */
+var MSG_SHEET = '메시지', MSGU_SHEET = '메시지사용자', MSGS_SHEET = '메시지세션';
+var MSG_HEADERS = ['id', 'uid', '방향', '시각', '내용', '관리자읽음', '확인', '사용자읽음', '보관', '삭제', '답장대상', '공지'];
+var MSGU_HEADERS = ['uid', '해시', '이름', '종류', '만든때', '마지막'];
+var MSGS_HEADERS = ['해시', '만든때', '만료', '기기이름'];
+var MSG_MAX_USER = 500, MSG_MAX_ADMIN = 1000, MSG_NAME_MAX = 20;
+var MSG_HOUR_CAP = 6, MSG_DAY_CAP = 20, MSG_MIN_CAP = 30, MSG_HELLO_HOUR = 10, MSG_HELLO_MIN = 20, MSG_USERS_CAP = 400;
+var MSG_SESSION_DAYS = 30, MSG_LIST_CAP = 400, MSG_SCAN_CAP = 3000;
+var MSG_LOGIN_FAIL_LIMIT = 8, MSG_LOGIN_FAIL_SEC = 900;
+var MSG_BAD = ['시발', '씨발', '씨바', '시바', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '새끼야', '좆', '존나', '지랄', '꺼져', '섹스', '야동', '니애미', '느금마', '엿먹어'];
+
+
+function msgSetup() { // 시트 메뉴: 메시지 관리자 PIN
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('메시지 관리자 PIN', '건의함 메시지를 읽고 답장하는 관리자 PIN이에요(숫자 6~12자리).\n상황판 「관리」 4자리 비밀번호와 다르게 하세요(공개 저장소의 잠금은 4자리라 알아낼 수 있어요).\n비우고 확인하면 PIN을 지우고 관리자 비밀번호(ADMIN_PIN)를 써요.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var v = String(r.getResponseText() || '').trim(), props = PropertiesService.getScriptProperties();
+  if (!v) { props.deleteProperty('MSG_PIN'); msgRevokeAll(); ui.alert('MSG_PIN 을 지웠어요. 이제 관리자 비밀번호(ADMIN_PIN)로 로그인해요. 로그인 기기는 모두 끊었어요.'); return; }
+  if (!/^\d{6,12}$/.test(v)) { ui.alert('숫자 6~12자리로 넣어 주세요.'); return; }
+  props.setProperty('MSG_PIN', v);
+  msgRevokeAll();
+  ui.alert('저장했어요. 로그인되어 있던 기기는 모두 끊었어요(다시 PIN으로 로그인).');
+}
+/** 모든 관리자 로그인 열쇠를 지워요(메뉴에서도 실행 가능). */
+function msgRevokeAll() {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('MSG_SESS_GEN', String(Date.now()));
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MSGS_SHEET);
+  if (sh && sh.getLastRow() >= 2) sh.deleteRows(2, sh.getLastRow() - 1);
+}
+
+function msgSheet_(name, headers, textCols) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    try { sh.setFrozenRows(1); } catch (e) {}
+    (textCols || []).forEach(function (c) { try { sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@'); } catch (e) {} });
+  }
+  return sh;
+}
+function msgSh_() { return msgSheet_(MSG_SHEET, MSG_HEADERS, [1, 2, 3, 5, 9, 10, 11, 12]); }
+function msgUSh_() { return msgSheet_(MSGU_SHEET, MSGU_HEADERS, [1, 2, 3, 4]); }
+function msgSSh_() { return msgSheet_(MSGS_SHEET, MSGS_HEADERS, [1, 4]); }
+
+function msgHash_(s) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'jm-msg:' + String(s), Utilities.Charset.UTF_8);
+  return d.map(function (b) { return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1); }).join('');
+}
+function msgTok_(t, min) {
+  t = String(t == null ? '' : t);
+  if (!/^[A-Za-z0-9]{24,64}$/.test(t) || t.length < (min || 24)) throw userErr_('token', '열쇠 모양이 맞지 않아요.');
+  return t;
+}
+function msgMs_(v) { return v instanceof Date ? v.getTime() : (Number(v) || 0); }
+function msgNow_() { return new Date(); }
+
+/** 슬라이딩이 아닌 칸막이(시간대) 카운터. 넘으면 true(막아요). */
+function msgOver_(key, cap, ttl) {
+  var cache = CacheService.getScriptCache(), n = Number(cache.get(key)) || 0;
+  if (n >= cap) return true;
+  try { cache.put(key, String(n + 1), ttl); } catch (e) {}
+  return false;
+}
+function msgBucket_(fmt) { return Utilities.formatDate(new Date(), TZ, fmt); }
+
+/** 글 다듬기: 제어 문자 제거, 줄바꿈은 2줄까지, HTML 꺾쇠는 전각으로, 시트 수식 막기. */
+function msgText_(v, max) {
+  var s = String(v == null ? '' : v).replace(/\r/g, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u2028\u2029\uFEFF]/g, '');
+  s = s.replace(/[ \t\u00A0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  s = s.replace(/</g, '＜').replace(/>/g, '＞').replace(/&/g, '＆').replace(/"/g, '“').replace(/'/g, '’');
+  if (!s) throw userErr_('empty', '글을 적어 주세요.');
+  if (s.length > max) throw userErr_('long', '글이 너무 길어요(' + max + '자까지).');
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+function msgName_(v) {
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u200B-\u200F]/g, '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/[<>&"'`=+@]/g, '');
+  if (!s) throw userErr_('name', '이름(또는 반)을 적어 주세요.');
+  if (s.length > MSG_NAME_MAX) throw userErr_('name', '이름은 ' + MSG_NAME_MAX + '자까지예요.');
+  if (msgBad_(s)) throw userErr_('bad', '다른 이름으로 적어 주세요.');
+  return s;
+}
+function msgBad_(s) {
+  var t = String(s).toLowerCase().replace(/[\s.\-_*~!?,·]/g, '');
+  for (var i = 0; i < MSG_BAD.length; i++) if (t.indexOf(MSG_BAD[i]) >= 0) return true;
+  return false;
+}
+
+function msgRev_() { return PropertiesService.getScriptProperties().getProperty('MSG_REV') || '0'; }
+function msgBump_() { PropertiesService.getScriptProperties().setProperty('MSG_REV', Date.now() + '.' + Math.floor(Math.random() * 1000)); }
+
+function msgRoute_(b) {
+  try {
+    var a = String(b.action);
+    if (a === 'msgHello') return msgHello_(b);
+    if (a === 'msgSend') return msgSend_(b);
+    if (a === 'msgMine') return msgMine_(b);
+    if (a === 'msgRead') return msgRead_(b);
+    if (a === 'msgLogin') return msgLogin_(b);
+    if (a === 'msgLogout') return msgLogout_(b);
+    if (a === 'msgAdminPoll') return msgAdminPoll_(b);
+    if (a === 'msgAdminList') return msgAdminList_(b);
+    if (a === 'msgAdminAct') return msgAdminAct_(b);
+    if (a === 'msgAdminSend') return msgAdminSend_(b);
+    throw userErr_('action', '모르는 동작이에요.');
+  } catch (err) {
+    return { ok: false, error: err.code || 'server', message: String(err.message || err) };
+  }
+}
+
+/* ── 사용자 ── */
+function msgUserRows_() {
+  var sh = msgUSh_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 6).getValues().map(function (v, i) { return { r: i + 2, uid: String(v[0]), th: String(v[1]), name: String(v[2]), kind: String(v[3]), made: msgMs_(v[4]), last: msgMs_(v[5]) }; });
+}
+function msgUserBy_(token) {
+  var th = msgHash_(msgTok_(token)), cache = CacheService.getScriptCache();
+  var rows = msgUserRows_();
+  for (var i = 0; i < rows.length; i++) if (rows[i].th === th) return rows[i];
+  return null;
+}
+function msgHello_(b) {
+  var token = msgTok_(b.token), name = msgName_(b.name), kind = b.kind === 'class' ? 'class' : 'staff';
+  if (msgOver_('msg:hm:' + msgBucket_('yyyyMMddHHmm'), MSG_HELLO_MIN, 90)) throw userErr_('busy', '지금 사람이 많아요. 잠시 뒤에 다시 해 주세요.');
+  if (msgOver_('msg:hh:' + msgHash_(token).slice(0, 16) + ':' + msgBucket_('yyyyMMddHH'), MSG_HELLO_HOUR, 3700)) throw userErr_('rate', '이름을 너무 자주 바꿨어요. 잠시 뒤에 다시 해 주세요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var u = msgUserBy_(token), sh = msgUSh_();
+    if (u) { sh.getRange(u.r, 3, 1, 2).setValues([[name, kind]]); }
+    else {
+      if (msgUserRows_().length >= MSG_USERS_CAP) throw userErr_('full', '등록할 수 있는 기기가 가득 찼어요. 선생님께 알려 주세요.');
+      var th = msgHash_(token);
+      sh.appendRow([th.slice(0, 12), th, name, kind, msgNow_(), msgNow_()]);
+    }
+    msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, name: name, kind: kind, rev: msgRev_() };
+}
+function msgRows_() {
+  var sh = msgSh_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  var from = Math.max(2, last - MSG_SCAN_CAP + 1);
+  return sh.getRange(from, 1, last - from + 1, 12).getValues().map(function (v, i) {
+    return { r: from + i, id: String(v[0]), uid: String(v[1]), dir: String(v[2]), t: msgMs_(v[3]), text: String(v[4]).replace(/^'(?=[=+\-@])/, ''), aRead: msgMs_(v[5]), ack: msgMs_(v[6]), uRead: msgMs_(v[7]), arch: String(v[8]) === 'Y', del: String(v[9]) === 'Y', re: String(v[10]), bc: String(v[11]) === 'Y' };
+  });
+}
+function msgNewId_() { return 'M' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 46656).toString(36); }
+function msgAppend_(o) {
+  var id = msgNewId_();
+  msgSh_().appendRow([id, o.uid, o.dir, msgNow_(), o.text, '', '', '', '', '', o.re || '', o.bc ? 'Y' : '']);
+  return id;
+}
+function msgSend_(b) {
+  var token = msgTok_(b.token), text = msgText_(b.text, MSG_MAX_USER);
+  if (msgBad_(text)) throw userErr_('bad', '이 말은 보낼 수 없어요. 다른 말로 써 주세요.');
+  var u = msgUserBy_(token);
+  if (!u) throw userErr_('nouser', '먼저 이름(또는 반)을 정해 주세요.');
+  var key = u.uid;
+  if (msgOver_('msg:gm:' + msgBucket_('yyyyMMddHHmm'), MSG_MIN_CAP, 90)) throw userErr_('busy', '지금 보내는 사람이 많아요. 잠시 뒤에 다시 해 주세요.');
+  if (msgOver_('msg:uh:' + key + ':' + msgBucket_('yyyyMMddHH'), MSG_HOUR_CAP, 3700)) throw userErr_('rate', '한 시간에 ' + MSG_HOUR_CAP + '번까지 보낼 수 있어요. 조금 뒤에 다시 보내 주세요.');
+  if (msgOver_('msg:ud:' + key + ':' + msgBucket_('yyyyMMdd'), MSG_DAY_CAP, 90000)) throw userErr_('rate', '오늘은 더 보낼 수 없어요(하루 ' + MSG_DAY_CAP + '번). 내일 다시 보내 주세요.');
+  var cache = CacheService.getScriptCache(), dk = 'msg:dup:' + key + ':' + msgHash_(text).slice(0, 16);
+  if (cache.get(dk)) throw userErr_('dup', '같은 글을 방금 보냈어요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var id;
+  try {
+    id = msgAppend_({ uid: u.uid, dir: 'in', text: text });
+    msgUSh_().getRange(u.r, 6).setValue(msgNow_());
+    msgBump_();
+  } finally { lock.releaseLock(); }
+  try { cache.put(dk, '1', 600); } catch (e) {}
+  return { ok: true, id: id, rev: msgRev_() };
+}
+function msgPubMsg_(m) { return { id: m.id, dir: m.dir, t: m.t, text: m.text, ack: m.ack || 0, uRead: m.uRead || 0, bc: m.bc ? 1 : 0, re: m.re }; }
+function msgMine_(b) {
+  var token = msgTok_(b.token);
+  var rev = msgRev_();
+  if (b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
+  var u = msgUserBy_(token);
+  if (!u) return { ok: true, rev: rev, registered: false, msgs: [] };
+  var list = msgRows_().filter(function (m) { return !m.del && ((m.uid === u.uid) || (m.bc && m.t >= u.made - 60000)); }).map(msgPubMsg_);
+  list.sort(function (a, c) { return a.t - c.t; });
+  if (list.length > 200) list = list.slice(list.length - 200);
+  return { ok: true, rev: rev, registered: true, name: u.name, kind: u.kind, msgs: list };
+}
+function msgRead_(b) {
+  var u = msgUserBy_(msgTok_(b.token));
+  if (!u) return { ok: true, n: 0 };
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var n = 0;
+  try {
+    var sh = msgSh_(), now = msgNow_();
+    msgRows_().forEach(function (m) { if (m.uid === u.uid && m.dir === 'out' && !m.uRead && !m.del) { sh.getRange(m.r, 8).setValue(now); n++; } });
+    if (n) msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, n: n };
+}
+
+/* ── 관리자 ── */
+function msgAdminPin_() {
+  var p = PropertiesService.getScriptProperties();
+  return p.getProperty('MSG_PIN') || p.getProperty('ADMIN_PIN') || '';
+}
+function msgLogin_(b) {
+  var cache = CacheService.getScriptCache();
+  var fails = Number(cache.get('msg:loginfail')) || 0;
+  if (fails >= MSG_LOGIN_FAIL_LIMIT) throw userErr_('locked', '틀린 횟수가 많아 15분 동안 잠겼어요.');
+  var want = msgAdminPin_();
+  if (!want) throw userErr_('nopin', '아직 비밀번호가 설정되지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]을 먼저 해 주세요.');
+  var given = String(b.pin == null ? '' : b.pin).trim();
+  if (!given || !safeEq_(given, want)) {
+    try { cache.put('msg:loginfail', String(fails + 1), MSG_LOGIN_FAIL_SEC); } catch (e) {}
+    return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
+  }
+  try { cache.remove('msg:loginfail'); } catch (e) {}
+  var atk = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  var exp = new Date(Date.now() + MSG_SESSION_DAYS * 86400000);
+  var label = String(b.label || '').replace(/[<>&"'=+@\u0000-\u001F]/g, '').slice(0, 30);
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = msgSSh_(), last = sh.getLastRow(), now = Date.now();
+    if (last >= 2) { // 만료된 줄 정리
+      var vals = sh.getRange(2, 1, last - 1, 3).getValues();
+      for (var i = vals.length - 1; i >= 0; i--) if (msgMs_(vals[i][2]) < now) sh.deleteRow(i + 2);
+    }
+    sh.appendRow([msgHash_(atk), msgNow_(), exp, label]);
+  } finally { lock.releaseLock(); }
+  return { ok: true, atk: atk, expires: exp.getTime(), days: MSG_SESSION_DAYS, rev: msgRev_() };
+}
+function msgAdmin_(atk) {
+  atk = String(atk == null ? '' : atk);
+  if (!/^[A-Za-z0-9]{40,64}$/.test(atk)) throw userErr_('auth', '관리자 로그인이 필요해요.');
+  var h = msgHash_(atk), cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var ck = 'msg:s:' + (props.getProperty('MSG_SESS_GEN') || '0') + ':' + h;
+  if (cache.get(ck)) return h;
+  var sh = msgSSh_(), last = sh.getLastRow();
+  if (last >= 2) {
+    var vals = sh.getRange(2, 1, last - 1, 3).getValues(), now = Date.now();
+    for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === h && msgMs_(vals[i][2]) > now) { try { cache.put(ck, '1', 120); } catch (e) {} return h; }
+  }
+  throw userErr_('auth', '관리자 로그인이 필요해요(다시 로그인해 주세요).');
+}
+function msgLogout_(b) {
+  var h = msgAdmin_(b.atk), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = msgSSh_(), last = sh.getLastRow();
+    for (var r = last; r >= 2; r--) if (String(sh.getRange(r, 1).getValue()) === h) sh.deleteRow(r);
+    var props = PropertiesService.getScriptProperties();
+    CacheService.getScriptCache().remove('msg:s:' + (props.getProperty('MSG_SESS_GEN') || '0') + ':' + h);
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+function msgAdminPoll_(b) {
+  msgAdmin_(b.atk);
+  var rev = msgRev_();
+  if (b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
+  return msgAdminList_(b);
+}
+function msgAdminList_(b) {
+  msgAdmin_(b.atk);
+  var users = {}, rows = msgRows_().filter(function (m) { return !m.del; });
+  msgUserRows_().forEach(function (u) { users[u.uid] = { name: u.name, kind: u.kind, made: u.made, last: u.last }; });
+  rows.sort(function (a, c) { return a.t - c.t; });
+  if (rows.length > MSG_LIST_CAP) rows = rows.slice(rows.length - MSG_LIST_CAP);
+  var unread = 0;
+  var msgs = rows.map(function (m) {
+    if (m.dir === 'in' && !m.aRead && !m.arch) unread++;
+    return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead, ack: m.ack, uRead: m.uRead, arch: m.arch ? 1 : 0, re: m.re, bc: m.bc ? 1 : 0 };
+  });
+  return { ok: true, rev: msgRev_(), unread: unread, users: users, msgs: msgs, now: Date.now() };
+}
+function msgAdminAct_(b) {
+  msgAdmin_(b.atk);
+  var op = String(b.op), ids = Array.isArray(b.ids) ? b.ids.slice(0, 50).map(String) : [];
+  if (['read', 'unread', 'ack', 'archive', 'unarchive', 'delete'].indexOf(op) < 0) throw userErr_('op', '모르는 동작이에요.');
+  if (!ids.length) throw userErr_('ids', '고를 글이 없어요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var n = 0;
+  try {
+    var sh = msgSh_(), now = msgNow_(), want = {};
+    ids.forEach(function (i) { want[i] = 1; });
+    msgRows_().forEach(function (m) {
+      if (!want[m.id] || m.del) return;
+      if (op === 'read' && m.dir === 'in' && !m.aRead) { sh.getRange(m.r, 6).setValue(now); n++; }
+      else if (op === 'unread' && m.dir === 'in') { sh.getRange(m.r, 6).setValue(''); n++; }
+      else if (op === 'ack' && m.dir === 'in') { if (!m.aRead) sh.getRange(m.r, 6).setValue(now); if (!m.ack) { sh.getRange(m.r, 7).setValue(now); n++; } }
+      else if (op === 'archive') { sh.getRange(m.r, 9).setValue('Y'); n++; }
+      else if (op === 'unarchive') { sh.getRange(m.r, 9).setValue(''); n++; }
+      else if (op === 'delete') { sh.getRange(m.r, 10).setValue('Y'); n++; }
+    });
+    if (n) msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, n: n, rev: msgRev_() };
+}
+function msgAdminSend_(b) {
+  msgAdmin_(b.atk);
+  var text = msgText_(b.text, MSG_MAX_ADMIN), to = String(b.to || '');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var id;
+  try {
+    var bc = to === '*';
+    if (!bc) {
+      var ok = msgUserRows_().some(function (u) { return u.uid === to; });
+      if (!ok) throw userErr_('to', '받는 사람을 찾지 못했어요.');
+    }
+    var re = /^M[0-9a-z]{6,30}$/.test(String(b.re || '')) ? String(b.re) : '';
+    id = msgAppend_({ uid: bc ? '*' : to, dir: 'out', text: text, re: re, bc: bc });
+    if (re) { // 답장한 글은 확인·읽음으로 처리
+      var sh = msgSh_(), now = msgNow_();
+      msgRows_().forEach(function (m) { if (m.id === re && m.dir === 'in') { if (!m.aRead) sh.getRange(m.r, 6).setValue(now); } });
+    }
+    msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: id, rev: msgRev_() };
 }

@@ -98,7 +98,9 @@ window.WEATHER_CONFIG = {
       { id: 'sample', title: '지진 안전교육', notice: '방송 시간에 맞춰 들어가요', link: '', date: '2026-12-04', install: '09:30', start: '10:00', teardown: '11:00', classes: 'all', icon: 'safety', btnText: '' }
     ]
   },
-  suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
+  // 건의함: 새 건의함 서버 주소(msgApiUrl)는 공개돼도 되는 Apps Script 웹 앱 주소(…/exec)예요. 비워 두면(배포 전) 「준비 중」으로 보이고 패들렛 건의함만 써요.
+  //   읽기·관리는 서버가 열쇠(사용자 token·관리자 로그인 열쇠)로 막아요. PIN·열쇠·시트 주소는 여기에 적지 않아요. 점검: ?mockmsg (서버 없이 시험)
+  suggestBox: { enabled: true, msgApiUrl: '', msg: { adminPollSec: 60, userPollSec: 180 }, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
   // 쉬는 시간 안내창(js/recess.js): 수업 사이 빈 시간이 시작되면 「쉬는 시간 · 2교시 전 · 남은 시간」이 떠요(점심시간·수업 중·하교 뒤는 안 떠요)
