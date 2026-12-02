@@ -56,8 +56,8 @@
     ov.innerHTML = '<div class="sg-back" data-sg-x></div><div class="sg-box">' +
       '<div class="sg-head"><span class="sg-title">📮 건의함</span><button type="button" class="sg-x" data-sg-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>' +
       '<div class="sg-body"><div class="sg-qr">' + qrSvg(C.url) + '<p>휴대폰·태블릿으로 찍어 보세요</p></div>' +
-      '<div class="sg-info"><p class="sg-big">하고 싶은 것, 불편한 것, 고마운 것을<br>알려 주세요!</p>' +
-      '<ul><li>글로 써도 되고, <b>그림·사진·말(소리)</b>로 남겨도 돼요.</li><li>이름은 <b>안 써도</b> 돼요.</li><li>칸을 골라서 올려요: 하고 싶은 활동 · 불편한 점 · 고마운 점 · 상황판에 바라는 점</li></ul>' +
+      '<div class="sg-info"><p class="sg-big">상황판을 쓰면서 든 생각을<br>들려주세요!</p>' +
+      '<ul><li>글로 써도 되고, <b>그림·사진·말(소리)</b>로 남겨도 돼요.</li><li>이름은 <b>안 써도</b> 돼요.</li><li>칸을 골라서 올려요: 좋아요·고마운 점 · 불편하거나 어려운 점 · 있었으면 좋겠어요 · 고쳐야 할 곳</li></ul>' +
       '<a class="sg-go" href="' + esc(C.url) + '" target="_blank" rel="noopener" data-sg-go>건의 쓰러 가기 ✏️</a>' +
       (C.embed ? '<button type="button" class="sg-pv" data-sg-pv>여기서 바로 보기</button>' : '') +
       '</div></div><div class="sg-frame" hidden></div></div>';
