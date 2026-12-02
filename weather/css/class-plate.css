@@ -1,0 +1,40 @@
+/* 반 명패(학교 정면 깃발 자리) + 우리 반 학습·활동 창 — js/class-plate.js */
+#classPlate { position: absolute; left: 1696px; top: 200px; width: 168px; height: 112px; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: 'Jua', sans-serif; -webkit-tap-highlight-color: transparent; }
+#classPlate[hidden] { display: none; }
+#classPlate .cp-board { position: absolute; inset: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28); transition: transform .15s; }
+#classPlate:active .cp-board { transform: translateY(2px) scale(.985); }
+#classPlate .cp-screw { position: absolute; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d8, #b7954a 70%); box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+#classPlate .cp-screw.a { left: 8px; } #classPlate .cp-screw.b { right: 8px; }
+/* 반을 정한 뒤: 크림 법랑 명패 + 갈색 테두리 */
+#classPlate.set .cp-board { background: linear-gradient(180deg, #FFF8E6, #F3E4BE); border: 5px solid #8B5A34; outline: 2px solid #D9B26A; outline-offset: -9px; }
+#classPlate .cp-top { font-size: 17px; color: #8B5A34; letter-spacing: 1px; line-height: 1; margin-top: 4px; }
+#classPlate .cp-name { font-weight: 400; font-size: 44px; line-height: 1.1; color: #1F6B4F; text-shadow: 0 2px 0 rgba(255,255,255,.8); white-space: nowrap; }
+#classPlate .cp-name.long { font-size: 36px; }
+#classPlate .cp-nick { font-size: 17px; color: #6B4A2D; line-height: 1; margin-top: 1px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 아직 안 정했을 때: 따뜻한 나무판 + 반짝이는 테두리 */
+#classPlate.unset .cp-board { background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 3px, transparent 3px 11px), linear-gradient(180deg, #D79A5B, #B97837); border: 5px solid #7A4A25; animation: cpglow 2.6s ease-in-out infinite; }
+#classPlate .cp-ask { font-weight: 400; font-size: 31px; line-height: 1.1; color: #FFF8E6; text-shadow: 0 2px 0 rgba(80,40,10,.55); margin-top: 6px; }
+#classPlate .cp-tap { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 1px 10px 1px 6px; border-radius: 14px; background: #FFF3C9; color: #7A4A25; font-size: 17px; line-height: 22px; }
+@keyframes cpglow { 0%, 100% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 0 rgba(255,214,102,0); } 50% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 9px rgba(255,214,102,.55); } }
+@media (prefers-reduced-motion: reduce) { #classPlate.unset .cp-board { animation: none; } }
+/* 시간대에 맞게 살짝 어둡게(그림이 어두워질 때 혼자 튀지 않게) */
+#classPlate[data-tod="golden"] .cp-board { filter: brightness(.95) sepia(.08); }
+#classPlate[data-tod="twilight"] .cp-board { filter: brightness(.78) saturate(.9); }
+#classPlate[data-tod="night"] .cp-board { filter: brightness(.62) saturate(.85); }
+
+/* 우리 반 학습·활동 창 */
+.modal-box.cpm-box { padding: 28px 40px 34px; }
+.cpm-box .m-head { display: flex; align-items: center; }
+.cpm-box .m-title { font-size: 60px; flex: 1; }
+.cpm-tag { display: inline-block; padding: 0 22px; margin-right: 10px; border-radius: 16px; background: #1F6B4F; color: #FFF8E6; }
+.cpm-nick { font-size: 38px; color: #6B6B6B; }
+.cpm-sub { margin: 4px 0 18px; font-size: 32px; color: #5E5E5E; text-align: center; }
+.cpm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cpm-btn { display: flex; align-items: center; gap: 22px; min-height: 132px; padding: 14px 24px; border: 4px solid #E3D3A8; border-radius: 26px; background: #FFFBEF; text-align: left; font-family: inherit; cursor: pointer; box-shadow: 0 5px 0 #E3D3A8; }
+.cpm-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #E3D3A8; }
+.cpm-btn img { width: 96px; height: 96px; object-fit: contain; flex: none; }
+.cpm-btn b { display: block; font-weight: 400; font-size: 44px; line-height: 1.1; color: #3B3B3B; }
+.cpm-btn small { display: block; margin-top: 4px; font-size: 27px; color: #6B6B6B; }
+.cpm-foot { margin-top: 24px; text-align: center; }
+.cpm-change { min-height: 92px; padding: 0 56px; border: 0; border-radius: 46px; background: #FFE9A8; color: #6B4A12; font-family: inherit; font-size: 44px; cursor: pointer; box-shadow: 0 5px 0 #D9B65A; }
+.cpm-change:active { transform: translateY(3px); box-shadow: 0 2px 0 #D9B65A; }

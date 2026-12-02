@@ -1009,6 +1009,11 @@
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
     offDay: function (d) { return offDay(d); },
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
+    feature: function (id) { // 반 명패 창(js/class-plate.js)의 바로가기: 하단 바 버튼과 같은 창을 열어요
+      if (id === 'calendar') openCalendar(true); else if (id === 'dust') openDust(true); else if (id === 'outfit') openOutfit();
+      else if (id === 'daily') openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); else if (id === 'worksheet') openWorksheet();
+      else if (id === 'timetable' && window.JMTT) JMTT.openPopup();
+    },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
   function start() {

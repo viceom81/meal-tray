@@ -31,6 +31,7 @@
     ['meal', '급식', ['btn:btn_meal'], ICON + 'btn_meal.png'],
     ['worksheet', '학습지', ['btn:btn_worksheet'], ICON + 'btn_worksheet.png'],
     ['daily', '하루 일과', ['btn:btn_daily'], ICON + 'btn_daily.png'],
+    ['classplate', '우리 반 명패', ['popup:classplate'], ''],
     ['settings', '설정(소리)', ['popup:settings'], ''],
     ['credits', '출처', ['popup:credits'], ICON + 'btn_credits.svg'],
     ['stats', '통계', ['popup:stats'], ICON + 'btn_stats.svg']
