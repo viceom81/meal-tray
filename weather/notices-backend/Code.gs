@@ -56,10 +56,9 @@ function setup() {
   }
   var t = askPin_(ui, '교사용 비밀번호', '교실 상황판에서 「교사용」 소식을 볼 때 쓰는 비밀번호예요.\n숫자 4~12자리(6자리 이상 권장).');
   if (t === null) return;
-  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n교사용과 다르게, 숫자 6~12자리.');
+  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n상황판 「관리」 화면에 들어갈 때 넣는 숫자(선생님이 정한 4자리)와 똑같이 넣어 주세요. 교사용과는 달라야 해요.');
   if (a === null) return;
   if (a === t) { ui.alert('관리자 비밀번호는 교사용과 달라야 해요. 다시 실행해 주세요.'); return; }
-  if (a.length < 6) { ui.alert('관리자 비밀번호는 6자리 이상이어야 해요. 다시 실행해 주세요.'); return; }
   PropertiesService.getScriptProperties().setProperties({ TEACHER_PIN: t, ADMIN_PIN: a });
   ensureSheet_();
   clearCache_();

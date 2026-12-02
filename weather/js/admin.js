@@ -1,9 +1,17 @@
 /*
  * admin.js — '정문 소식' 관리자 화면 (선생님용, 숨은 입구)
  * ------------------------------------------------------------
- * 여는 법: 네온 간판(날짜·계절·시각)을 3초 동안 꾹 누르기 → 관리자 비밀번호
+ * 여는 법: 하단 바 '관리' 버튼 또는 네온 간판 3초 꾹 → 관리자 비밀번호 4자리만 넣으면 바로 들어가요.
+ * - 비밀번호 확인: 이 기기 안에서 소금(SALT)+입력 숫자의 SHA-256 을 아래 ADM_HASH 와 견줘요.
+ *   비밀번호 숫자 자체는 저장소 어디에도 적지 않아요. 단, 4자리는 경우의 수가 적어서 이 화면 잠금은
+ *   '학생이 실수로 들어오지 않게' 하는 문이고, 진짜 보호는 웹 앱(Apps Script)의 스크립트 속성 ADMIN_PIN 확인이에요.
+ * - 비밀번호를 바꾸려면: 새 ADM_SALT 를 정하고 ADM_HASH = sha256(ADM_SALT + 새 숫자) 로 바꿔요(숫자는 커밋 메시지에도 적지 않기).
+ * - 맞으면 sessionStorage 에 '열림' 표시(시각)만 남겨요. 비밀번호와 해시 결과는 localStorage·sessionStorage 어디에도 저장하지 않아요.
+ *   10분 동안 손대지 않으면 닫고 잠가요. 「닫기」로 닫으면 3분 안에 다시 열 때만 안 물어요.
+ * - 웹 앱 주소(…/exec)는 관리 화면 안 「소식 웹 앱 주소」에서 넣어요(이 기기 localStorage 에만 저장).
+ *   주소가 없어도 들어가서 PDF → 나누기 → 확인 → CSV 는 쓸 수 있고, 시트로 저장만 잠겨요.
+ * - 시트로 저장할 때는 들어올 때 넣은 숫자를 PIN 으로 보내요(이 탭의 기억에만, 창을 잠그면 잊음).
  * - 안내 목록 보기·거르기, 추가·고치기·지우기, 주간/일일 안내 빠른 추가, 월간 계획 붙여넣기(미리 보기 뒤 저장)
- * - 저장은 학교 구글 시트에 붙은 Apps Script 웹 앱(doPost)으로 보내요. 비밀번호는 저장하지 않아요(창을 닫으면 잊음).
  * - 구글 시트 주소는 웹 앱이 알려 줘요(저장소에 적지 않음).
  */
 (function (global) {
@@ -15,8 +23,12 @@
   var TARGETS = [['student', '학생'], ['teacher', '교사'], ['both', '모두']];
   var TNAME = { student: '학생', teacher: '교사', both: '모두' };
   var IDLE_MS = 10 * 60000; // 10분 동안 손대지 않으면 닫고 비밀번호를 잊어요
+  var REOPEN_MS = 3 * 60000; // 「닫기」 뒤 3분 안에 다시 열면 비밀번호를 묻지 않아요
+  var ADM_SALT = 'jm-board-adm1:ecv1pBFEvWtq0-Ls';
+  var ADM_HASH = '924d72a87d91e8fc98d488e87f3cfb7bb1ccf6c6b274d4e3095de6ca4d30fa4b';
+  var SS_OPEN = 'jm-weather.adm.until'; // sessionStorage: '열림' 표시가 끝나는 시각(숫자)만
 
-  var A = { el: null, pin: '', items: [], sheetUrl: '', edit: null, drafts: [], tab: 'form', idle: 0, onChange: null };
+  var A = { el: null, pin: '', items: [], sheetUrl: '', edit: null, drafts: [], tab: 'form', idle: 0, onChange: null, fails: 0, waitUntil: 0, checking: false, offline: true, conn: '' };
 
   function $(sel) { return A.el.querySelector(sel); }
   function $$(sel) { return Array.prototype.slice.call(A.el.querySelectorAll(sel)); }
@@ -92,22 +104,31 @@
     d.id = 'adm'; d.className = 'adm'; d.hidden = true;
     d.innerHTML =
       '<div class="adm-back"></div>' +
-      '<div class="adm-box" role="dialog" aria-modal="true" aria-label="정문 소식 관리">' +
+      '<div class="adm-box" role="dialog" aria-modal="true" aria-label="정문 소식 관리" tabindex="-1">' +
       '<div class="adm-head"><b class="adm-title">정문 소식 관리</b><span class="adm-sub" id="admSub"></span>' +
       '<a id="admSheet" class="adm-link" target="_blank" rel="noopener" hidden>구글 시트에서 직접 편집 ↗</a>' +
       '<button type="button" id="admReload" class="adm-btn ghost" hidden>새로 고침</button>' +
       '<button type="button" id="admClose" class="adm-btn ghost" aria-label="관리자 화면 닫기">닫기 ✕</button></div>' +
-      // 1) 로그인
-      '<form id="admLogin" class="adm-login" autocomplete="off">' +
-      '<p class="adm-note">선생님용 화면이에요. 관리자 비밀번호를 넣어 주세요. 비밀번호는 이 기기에 저장하지 않아요.</p>' +
-      '<label class="adm-f wide"><span>소식 웹 앱 주소 (…/exec)</span><input id="admUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"></label>' +
-      '<label class="adm-f"><span>관리자 비밀번호</span><input id="admPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off"></label>' +
-      '<div class="adm-actions"><button type="submit" class="adm-btn main">들어가기</button><button type="button" id="admOffline" class="adm-btn ghost">주소 없이 PDF → CSV만 만들기</button></div>' +
-      '<p id="admLoginMsg" class="adm-msg" role="status"></p>' +
-      '<p class="adm-note small">웹 앱 주소는 이 기기에만 저장돼요(공개 저장소에는 올라가지 않아요). 만드는 법: 시트의 「사용법」 탭 또는 DEPLOY.md</p>' +
+      // 1) 들어가기: 비밀번호 4자리만
+      '<form id="admLogin" class="adm-login gate" autocomplete="off">' +
+      '<p class="gate-note">선생님만 들어갈 수 있어요.<br>관리자 비밀번호 4자리를 넣어 주세요.</p>' +
+      '<input id="admPin" class="gate-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-label="관리자 비밀번호 4자리">' +
+      '<div class="gate-pad" role="group" aria-label="숫자 누르기">' +
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
+        return k === 'del' ? '<button type="button" class="gate-key soft" data-k="del" aria-label="한 자리 지우기">⌫</button>' :
+          k === 'ok' ? '<button type="submit" class="gate-key main" data-k="ok">들어가기</button>' :
+          '<button type="button" class="gate-key" data-k="' + k + '">' + k + '</button>';
+      }).join('') + '</div>' +
+      '<p id="admLoginMsg" class="adm-msg gate-msg" role="status" aria-live="polite"></p>' +
       '</form>' +
       // 2) 관리 화면
       '<div id="admMain" class="adm-main" hidden>' +
+      '<div class="adm-urlbar" id="admUrlBar">' +
+      '<label for="admUrl">소식 웹 앱 주소</label>' +
+      '<input id="admUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" autocomplete="off">' +
+      '<button type="button" id="admUrlSave" class="adm-btn soft">저장</button>' +
+      '<button type="button" id="admUrlForget" class="adm-btn ghost" hidden>지우기</button>' +
+      '<span id="admUrlMsg" class="adm-msg" role="status"></span></div>' +
       '<section class="adm-list">' +
       '<div class="adm-filters">' +
       '<select id="fWhen" aria-label="기간"><option value="up">다가오는 안내</option><option value="all">지난 안내 포함</option></select>' +
@@ -168,14 +189,13 @@
       '<span class="pdf-f" role="group" aria-label="거르기">' + [['', '전체'], ['student', '학생'], ['teacher', '교사'], ['both', '모두'], ['warn', '⚠ 확인 필요'], ['dup', '이미 있음']].map(function (f, i) { return '<button type="button" class="pdf-fb' + (i ? '' : ' on') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</span>' +
       '<span id="xSum" class="pdf-sum"></span></div>' +
       '<div class="pdf-table" id="xTable"><p class="adm-note">월간 교육행사 계획·주간 안내·일일 안내 PDF(한글에서 PDF로 저장한 것)를 고르면 줄을 나눠 보여 줘요.<br>PDF는 이 기기 안에서만 읽고, 담당 교사 이름은 버려요. 선생님이 확인하고 고른 줄만 시트로 가요.</p></div>' +
-      '<div class="adm-actions pdf-actions"><button type="button" id="xSave" class="adm-btn main" disabled>선택한 항목 저장</button><button type="button" id="xCsv" class="adm-btn soft" disabled>CSV로 내려받기</button><span id="xSaveMsg" class="adm-msg" role="status"></span></div>' +
+      '<div class="adm-actions pdf-actions"><button type="button" id="xSave" class="adm-btn main" disabled>선택한 항목 시트로 저장</button><button type="button" id="xCsv" class="adm-btn soft" disabled>CSV로 내려받기</button><span id="xSaveMsg" class="adm-msg" role="status"></span></div>' +
       '</div>' +
       // 2-3) 화면 설정
       '<div class="adm-pane" data-pane="conf" hidden>' +
-      '<label class="adm-f wide"><span>소식 웹 앱 주소 (이 기기에 저장)</span><input id="cUrl" type="url" spellcheck="false"></label>' +
       '<label class="adm-f"><span>전광판에 보일 소식 개수(날짜 줄 빼고)</span><input id="cMax" type="number" min="1" max="12"></label>' +
-      '<div class="adm-actions"><button type="button" id="cSave" class="adm-btn main">저장</button><button type="button" id="cForget" class="adm-btn danger">이 기기에서 주소 지우기</button><span id="cMsg" class="adm-msg" role="status"></span></div>' +
-      '<p class="adm-note small">교실 기기의 「학생용/교사용」, 「과정」은 오른쪽 위 스피커(설정) 메뉴에서 바꿔요. 시트를 직접 고치면 5분 안에 반영되고, 전광판은 30분마다 새로 받아요.</p>' +
+      '<div class="adm-actions"><button type="button" id="cSave" class="adm-btn main">저장</button><span id="cMsg" class="adm-msg" role="status"></span></div>' +
+      '<p class="adm-note small">소식 웹 앱 주소는 맨 위 「소식 웹 앱 주소」 칸에서 넣거나 지워요(이 기기에만 저장, 공개 저장소에는 올라가지 않아요). 만드는 법: DEPLOY.md<br>교실 기기의 「학생용/교사용」, 「과정」은 오른쪽 위 스피커(설정) 메뉴에서 바꿔요. 시트를 직접 고치면 5분 안에 반영되고, 전광판은 30분마다 새로 받아요.</p>' +
       '</div>' +
       '</section></div>' +
       '</div>';
@@ -187,10 +207,30 @@
   function wire() {
     $('.adm-back').addEventListener('click', function () {});
     $('#admClose').addEventListener('click', close);
-    $('#admReload').addEventListener('click', function () { refresh(); });
+    $('#admReload').addEventListener('click', function () { if (A.offline) connect(); else refresh(); });
     A.el.addEventListener('pointerdown', poke, true);
     A.el.addEventListener('keydown', function (e) { poke(); if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     $('#admLogin').addEventListener('submit', function (e) { e.preventDefault(); login(); });
+    $('#admPin').addEventListener('input', function () {
+      var v = this.value.replace(/\D/g, '').slice(0, 4);
+      if (v !== this.value) this.value = v;
+      if (v.length === 4) login();
+    });
+    $$('.gate-key').forEach(function (b) {
+      if (b.dataset.k === 'ok') return; // 들어가기 = submit
+      b.addEventListener('click', function () {
+        var inp = $('#admPin'); if (inp.disabled) return;
+        if (b.dataset.k === 'del') inp.value = inp.value.slice(0, -1);
+        else if (inp.value.length < 4) inp.value += b.dataset.k;
+        if (inp.value.length === 4) login();
+      });
+    });
+    $('#admUrlSave').addEventListener('click', saveUrl);
+    $('#admUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveUrl(); } });
+    $('#admUrlForget').addEventListener('click', function () {
+      if (!confirm('이 기기에 저장된 웹 앱 주소를 지울까요? (config.js 에 적힌 주소는 그대로예요)')) return;
+      NV.setApiUrl(''); changed(); $('#admUrl').value = NV.apiUrl(); connect();
+    });
     ['#fWhen', '#fTarget', '#fKind', '#fCourse'].forEach(function (s) { $(s).addEventListener('change', renderList); });
     $('#fText').addEventListener('input', renderList);
     $$('.adm-tab').forEach(function (b) { b.addEventListener('click', function () { tab(b.dataset.tab); }); });
@@ -201,7 +241,6 @@
     $('#qNew').addEventListener('click', function () { fill(null); });
     $('#admForm').elements.target.addEventListener('change', syncTargetHints);
     $('#pParse').addEventListener('click', parseDrafts);
-    $('#admOffline').addEventListener('click', function () { A.offline = true; A.pin = ''; showMain({ items: [] }); tab('pdf'); });
     $('#xFile').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) readPdf(f); this.value = ''; });
     $('#xRe').addEventListener('click', function () { runAnalyze(true); });
     $('#xType').addEventListener('change', function () { if (A.pdfDoc) runAnalyze(true); });
@@ -211,72 +250,183 @@
     $('#xCsv').addEventListener('click', csvPdf);
     $('#pSave').addEventListener('click', saveDrafts);
     $('#cSave').addEventListener('click', function () {
-      var u = $('#cUrl').value.trim();
-      if (u && !NV.validUrl(u)) { msg('#cMsg', '주소는 https:// 로 시작해야 해요.', 'bad'); return; }
-      if (u) NV.setApiUrl(u);
       NV.setMaxItems($('#cMax').value);
       msg('#cMsg', '저장했어요.', 'ok'); changed();
-    });
-    $('#cForget').addEventListener('click', function () {
-      if (!confirm('이 기기에 저장된 웹 앱 주소를 지울까요? (config.js 에 적힌 주소는 그대로예요)')) return;
-      NV.setApiUrl(''); msg('#cMsg', '지웠어요.', 'ok'); changed(); close();
     });
   }
 
   function msg(sel, text, kind) { var m = $(sel); m.textContent = text || ''; m.className = 'adm-msg' + (kind ? ' ' + kind : ''); }
-  function poke() { clearTimeout(A.idle); A.idle = setTimeout(close, IDLE_MS); }
+  function poke() {
+    clearTimeout(A.idle); A.idle = setTimeout(function () { close(true); }, IDLE_MS);
+    if (A.inside && A.el && !A.el.hidden) markOpen(Date.now() + IDLE_MS); // 들어와 있을 때만 열림 표시를 늘려요
+  }
   function changed() { NV.clearCache(); if (A.onChange) try { A.onChange(); } catch (e) {} }
+
+  /* ───────── 들어가기: 비밀번호 4자리 → 이 기기 안에서 해시 비교 ───────── */
+  function ssOpen() { try { return +sessionStorage.getItem(SS_OPEN) || 0; } catch (e) { return 0; } }
+  function markOpen(until) { try { if (until) sessionStorage.setItem(SS_OPEN, String(until)); else sessionStorage.removeItem(SS_OPEN); } catch (e) {} }
+  // 열림 표시가 살아 있고, (웹 앱 주소가 없거나 이 탭이 비밀번호를 기억하고 있을 때) 다시 묻지 않아요
+  function unlocked() { return ssOpen() > Date.now() && (!!A.pin || !NV.apiUrl()); }
+  function lock() { A.pin = ''; markOpen(0); clearTimeout(A.relock); }
+
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
+  function sha256Hex(text) {
+    if (global.crypto && global.crypto.subtle && global.TextEncoder) return global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex);
+    return Promise.resolve(sha256Lite(text)); // https 가 아닌 곳(옛 브라우저·file://)에서도 되게
+  }
+  function sha256Lite(s) { // ASCII 글자만(소금 + 숫자)
+    var K = [], H = [], i, j, p = 2, n = 0;
+    function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
+    for (; n < 64; p++) { for (i = 2; i * i <= p; i++) if (p % i === 0) break; if (i * i > p) { if (n < 8) H[n] = frac(Math.sqrt(p)); K[n++] = frac(Math.pow(p, 1 / 3)); } }
+    var b = [], l = s.length * 8, W = [];
+    for (i = 0; i < s.length; i++) b[i >> 2] |= (s.charCodeAt(i) & 255) << (24 - (i % 4) * 8);
+    b[l >> 5] |= 0x80 << (24 - l % 32);
+    b[((l + 64 >> 9) << 4) + 15] = l;
+    for (i = 0; i < b.length; i += 16) {
+      var a = H.slice(0, 8);
+      for (j = 0; j < 64; j++) {
+        if (j < 16) W[j] = b[i + j] | 0;
+        else { var x = W[j - 15], y = W[j - 2]; W[j] = ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + W[j - 7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) + W[j - 16] | 0; }
+        var e = a[4], t1 = a[7] + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & a[5] ^ ~e & a[6]) + K[j] + W[j] | 0;
+        var c = a[0], t2 = ((c >>> 2 | c << 30) ^ (c >>> 13 | c << 19) ^ (c >>> 22 | c << 10)) + (c & a[1] ^ c & a[2] ^ a[1] & a[2]) | 0;
+        a = [t1 + t2 | 0].concat(a); a[4] = a[4] + t1 | 0; a.length = 8;
+      }
+      for (j = 0; j < 8; j++) H[j] = H[j] + a[j] | 0;
+    }
+    return H.map(function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); }).join('');
+  }
 
   function open(o) {
     if (!NV) return;
     if (!A.el) build();
     A.onChange = (o && o.onChange) || A.onChange;
-    A.pin = ''; A.items = []; A.offline = false;
+    A.askUrl = !!(o && o.askUrl);
     A.el.hidden = false; document.body.classList.add('adm-open');
+    clearTimeout(A.relock);
+    var ok = unlocked(); // 열림 표시는 poke() 전에 확인해요(poke 가 늘려 주면 안 되니까)
+    A.inside = false; poke();
+    if (ok) enter('');
+    else { lock(); showGate(''); }
+  }
+  // lockNow: 10분 동안 손대지 않아 닫힐 때(true) → 바로 잠금. 「닫기」·Esc → 3분 뒤 잠금.
+  function close(lockNow) {
+    if (!A.el || A.el.hidden) return;
+    clearTimeout(A.idle); clearTimeout(A.waitT);
+    A.items = []; A.drafts = []; A.pdfDoc = null; A.pdf = null; A.seq = (A.seq || 0) + 1; // 교사용 내용·PDF 를 화면과 기억에서 지워요
+    $('#xTable').innerHTML = ''; $('#xFilters').hidden = true; $('#xRe').disabled = true; msg('#xMsg', ''); msg('#xSaveMsg', '');
+    $('#admRows').innerHTML = ''; $('#pDrafts').innerHTML = ''; $('#admPin').value = '';
+    var inside = A.inside; A.inside = false;
+    A.el.hidden = true; document.body.classList.remove('adm-open');
+    if (lockNow === true || !inside) lock();
+    else { markOpen(Date.now() + REOPEN_MS); clearTimeout(A.relock); A.relock = setTimeout(lock, REOPEN_MS); }
+  }
+
+  function showGate(text, kind) {
+    A.inside = false;
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
     $('#admSub').textContent = '';
-    $('#admUrl').value = NV.apiUrl();
-    $('#admUrl').parentNode.hidden = !!NV.apiUrl() && !(o && o.askUrl);
-    $('#admPin').value = ''; msg('#admLoginMsg', NV.apiUrl() ? '' : '처음 한 번은 웹 앱 주소를 넣어 주세요.');
-    poke();
-    setTimeout(function () { (NV.apiUrl() ? $('#admPin') : $('#admUrl')).focus(); }, 50);
+    $('#admPin').value = '';
+    msg('#admLoginMsg', text, kind);
+    if (A.waitUntil > Date.now()) gateWait();
+    else setTimeout(function () { if (A.el && !A.el.hidden && !$('#admLogin').hidden) $('#admPin').focus(); }, 50);
   }
-  function close() {
-    if (!A.el || A.el.hidden) return;
-    clearTimeout(A.idle);
-    A.pin = ''; A.items = []; A.drafts = []; A.pdfDoc = null; A.pdf = null; A.offline = false; // 비밀번호·교사용 내용·PDF 를 화면과 기억에서 지워요
-    $('#xTable').innerHTML = ''; $('#xFilters').hidden = true;
-    $('#admRows').innerHTML = ''; $('#pDrafts').innerHTML = ''; $('#admPin').value = '';
-    A.el.hidden = true; document.body.classList.remove('adm-open');
-  }
-
   function login() {
-    var url = $('#admUrl').value.trim(), pin = $('#admPin').value.trim();
-    if (!url) { $('#admUrl').parentNode.hidden = false; msg('#admLoginMsg', '웹 앱 주소를 넣어 주세요.', 'bad'); return; }
-    if (!NV.validUrl(url)) { msg('#admLoginMsg', '주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요.', 'bad'); return; }
-    if (!/^\d{4,12}$/.test(pin)) { msg('#admLoginMsg', '비밀번호는 숫자 4~12자리예요.', 'bad'); return; }
-    msg('#admLoginMsg', '확인하는 중…');
-    NV.get({ mode: 'admin', pin: pin }, url).then(function (j) {
-      if (!j || !j.ok) { msg('#admLoginMsg', (j && j.message) || '들어가지 못했어요.', 'bad'); $('#admPin').select(); return; }
-      if (url !== NV.apiUrl()) { NV.setApiUrl(url); changed(); }
-      A.pin = pin; $('#admPin').value = '';
-      showMain(j);
-    }).catch(function (e) {
-      msg('#admLoginMsg', '웹 앱에 연결하지 못했어요. 주소와 배포(액세스: 모든 사용자)를 확인해 주세요. (' + (e && e.message) + ')', 'bad');
-      $('#admUrl').parentNode.hidden = false;
-    });
+    var inp = $('#admPin'), v = inp.value.replace(/\D/g, '');
+    if (A.checking || inp.disabled) return;
+    if (A.waitUntil > Date.now()) { inp.value = ''; gateWait(); return; }
+    if (v.length !== 4) { msg('#admLoginMsg', '숫자 4자리를 넣어 주세요.', 'bad'); inp.focus(); return; }
+    A.checking = true;
+    sha256Hex(ADM_SALT + v).then(function (h) {
+      A.checking = false;
+      if (h === ADM_HASH) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); enter(v); }
+      else wrong();
+    }).catch(function () { A.checking = false; wrong(); });
+  }
+  function wrong() {
+    var inp = $('#admPin'); inp.value = ''; A.fails++;
+    var sec = A.fails >= 3 ? Math.min(30, 2 * (A.fails - 2)) : 0; // 세 번째부터 2초, 4초, … 최대 30초 쉬어요
+    if (!sec) { msg('#admLoginMsg', '비밀번호가 달라요. 다시 넣어 주세요.', 'bad'); inp.focus(); return; }
+    A.waitUntil = Date.now() + sec * 1000; gateWait();
+  }
+  function gateWait() {
+    var inp = $('#admPin'), left = Math.ceil((A.waitUntil - Date.now()) / 1000), on = left > 0;
+    inp.disabled = on; $$('.gate-key').forEach(function (b) { b.disabled = on; });
+    clearTimeout(A.waitT);
+    if (on) { msg('#admLoginMsg', '비밀번호가 여러 번 달랐어요. ' + left + '초 뒤에 다시 넣어 주세요.', 'bad'); A.waitT = setTimeout(gateWait, 500); }
+    else { msg('#admLoginMsg', '이제 다시 넣어 주세요.'); if (A.el && !A.el.hidden) inp.focus(); }
   }
 
-  function showMain(j) {
-    $('#admLogin').hidden = true; $('#admMain').hidden = false; $('#admReload').hidden = !!A.offline;
-    $$('.adm-tab').forEach(function (b) { b.disabled = !!A.offline && b.dataset.tab !== 'pdf'; });
-    if (A.offline) $('#admSub').textContent = '주소 없이 쓰는 중 — 저장 대신 CSV로 내려받아 시트에 붙여 넣어요';
-    take(j);
+  function enter(pin) {
+    if (pin) A.pin = pin; // 시트로 저장할 때 보낼 PIN(이 탭의 기억에만)
+    A.inside = true;
+    markOpen(Date.now() + IDLE_MS);
+    showMain();
+    connect();
+    setTimeout(function () { (A.askUrl ? $('#admUrl') : $('.adm-box')).focus(); }, 50); // Esc 로 닫을 수 있게 포커스를 창 안에
+  }
+  function showMain() {
+    $('#admLogin').hidden = true; $('#admMain').hidden = false;
     var t = today();
     $('#pYear').value = t.getFullYear(); $('#pMonth').value = t.getMonth() + 1;
-    $('#cUrl').value = NV.apiUrl(); $('#cMax').value = NV.maxItems();
-    fill(null); tab('form');
+    $('#admUrl').value = NV.apiUrl(); $('#cMax').value = NV.maxItems();
+    A.items = []; A.sheetUrl = ''; renderList();
+    fill(null); tab(NV.apiUrl() ? 'form' : 'pdf');
   }
+
+  /* ───────── 소식 웹 앱 연결(주소는 관리 화면 안에서) ───────── */
+  function saveUrl() {
+    var u = $('#admUrl').value.trim();
+    if (!u) { msg('#admUrlMsg', '주소를 넣어 주세요. https://script.google.com/macros/s/…/exec 모양이에요.', 'bad'); return; }
+    if (!NV.validUrl(u)) { msg('#admUrlMsg', '주소는 https://script.google.com/macros/s/…/exec 모양이어야 해요.', 'bad'); return; }
+    if (u !== NV.apiUrl()) { NV.setApiUrl(u); changed(); }
+    $('#admUrl').value = NV.apiUrl();
+    connect();
+  }
+  function connect() {
+    var url = NV.apiUrl(), seq = A.seq = (A.seq || 0) + 1;
+    A.offline = true; A.sheetUrl = ''; A.connMsg = '';
+    if (!url) { A.conn = 'none'; A.items = []; renderList(); syncServer(); return Promise.resolve(); }
+    if (!A.pin) { lock(); showGate('시트로 저장하려면 비밀번호를 한 번 더 넣어 주세요.'); return Promise.resolve(); }
+    A.conn = 'wait'; syncServer();
+    return NV.get({ mode: 'admin', pin: A.pin }).then(function (j) {
+      if (seq !== A.seq) return;
+      if (j && j.ok) { A.offline = false; A.conn = 'ok'; take(j); }
+      else { A.conn = (j && j.error) || 'fail'; A.connMsg = (j && j.message) || ''; }
+      syncServer();
+    }).catch(function (e) {
+      if (seq !== A.seq) return;
+      A.conn = 'net'; A.connMsg = (e && e.message) || ''; syncServer();
+    });
+  }
+  function syncServer() {
+    var off = !!A.offline, wait = A.conn === 'wait', m, k = '';
+    switch (A.conn) {
+      case 'none': m = '아직 주소가 없어요. PDF → CSV는 그대로 쓸 수 있고, 시트로 저장하려면 주소를 먼저 넣어 주세요.'; break;
+      case 'wait': m = '웹 앱에 연결하는 중…'; break;
+      case 'ok': m = '연결됐어요. 시트로 저장할 수 있어요.'; k = 'ok'; break;
+      case 'pin': m = '웹 앱이 이 비밀번호를 받지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서 관리자 비밀번호를 같은 4자리로 맞춰 주세요.'; k = 'bad'; break;
+      case 'net': m = '웹 앱에 연결하지 못했어요. 주소(…/exec)와 배포(액세스: 모든 사용자)를 확인하고 「새로 고침」을 눌러 주세요.'; k = 'bad'; break;
+      default: m = A.connMsg || '웹 앱이 저장을 받지 않았어요.'; k = 'bad';
+    }
+    msg('#admUrlMsg', m, k);
+    $('#admUrlBar').classList.toggle('need', A.conn === 'none');
+    $('#admUrlForget').hidden = !NV.apiUrl();
+    $('#admReload').hidden = !NV.apiUrl();
+    $('#admSheet').hidden = off || !A.sheetUrl;
+    var lockTabs = off && !wait;
+    $$('.adm-tab').forEach(function (b) { b.disabled = lockTabs && (b.dataset.tab === 'form' || b.dataset.tab === 'paste'); });
+    if (lockTabs && (A.tab === 'form' || A.tab === 'paste')) tab('pdf');
+    $('#admSub').textContent = wait ? '' : off ? '시트로 저장은 잠겨 있어요 — PDF → CSV로 내려받아 시트에 붙여 넣을 수 있어요' : '안내 ' + A.items.length + '개';
+    pdfSaveState();
+  }
+  function pdfSaveState() {
+    var pick = (A.pdf ? A.pdf.rows : []).filter(function (r) { return r.pick && !r.saved; }).length;
+    $('#xSave').disabled = !pick || !!A.offline;
+    $('#xCsv').disabled = !pick;
+    if (A.offline) msg('#xSaveMsg', NV.apiUrl() ? '웹 앱에 연결되지 않아 「시트로 저장」은 잠겨 있어요(맨 위 안내를 보세요). 「CSV로 내려받기」는 쓸 수 있어요.' : '「시트로 저장」은 맨 위 「소식 웹 앱 주소」를 먼저 넣어야 쓸 수 있어요. 지금은 「CSV로 내려받기」로 받아 시트 「안내」 탭 아래에 붙여 넣으면 돼요.');
+    else if (/잠겨 있어요|먼저 넣어야/.test($('#xSaveMsg').textContent)) msg('#xSaveMsg', '');
+  }
+
   function take(j) {
     A.items = (j.items || []).slice().sort(function (a, b) { return (a.start || '') < (b.start || '') ? -1 : (a.start || '') > (b.start || '') ? 1 : 0; });
     A.sheetUrl = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(j.sheetUrl || '') ? j.sheetUrl : '';
@@ -285,7 +435,7 @@
     renderList();
   }
   function refresh() {
-    if (!A.pin) return Promise.resolve();
+    if (!A.pin || A.offline) return Promise.resolve();
     return NV.get({ mode: 'admin', pin: A.pin }).then(function (j) { if (j && j.ok) take(j); else msg('#admFormMsg', (j && j.message) || '목록을 못 받았어요.', 'bad'); })
       .catch(function () { msg('#admFormMsg', '목록을 새로 받지 못했어요.', 'bad'); });
   }
@@ -367,9 +517,12 @@
     if (r.target === 'both' && !r.student) return '대상이 「모두」이면 학생문구를 적어 주세요.';
     return '';
   }
-  function busy(on) { $$('.adm-main button').forEach(function (b) { b.disabled = !!on; }); if (!on) $('#pSave').disabled = !A.drafts.some(function (d) { return d.pick; }); }
+  function busy(on) { $$('.adm-main button').forEach(function (b) { b.disabled = !!on; }); if (!on) { $('#pSave').disabled = !A.drafts.some(function (d) { return d.pick; }); pdfSaveState(); } }
 
-  function send(body) { body.pin = A.pin; return NV.post(body); }
+  function send(body) {
+    if (!A.pin || A.offline) return Promise.reject(new Error('웹 앱에 연결되지 않았어요(맨 위 「소식 웹 앱 주소」를 확인해 주세요)'));
+    body.pin = A.pin; return NV.post(body);
+  }
   function save() {
     var r = formRow(), bad = check(r);
     if (bad) { msg('#admFormMsg', bad, 'bad'); return; }
@@ -515,9 +668,7 @@
         renderPdf();
       });
     });
-    $('#xSave').disabled = !pick || !!A.offline;
-    $('#xCsv').disabled = !pick;
-    if (A.offline) msg('#xSaveMsg', '웹 앱 주소 없이 쓰는 중이라 「CSV로 내려받기」로 받아서 시트 「안내」 탭 아래에 붙여 넣으세요.');
+    pdfSaveState();
   }
   function pickedRows() {
     return (A.pdf ? A.pdf.rows : []).filter(function (r) { return r.pick && !r.saved; }).map(function (r) {
@@ -527,7 +678,7 @@
   function savePdf() {
     var rows = pickedRows();
     for (var i = 0; i < rows.length; i++) { var bad = check(rows[i]); if (bad) { msg('#xSaveMsg', '「' + rows[i].title + '」: ' + bad, 'bad'); return; } }
-    if (!rows.length || !A.pin) return;
+    if (!rows.length || !A.pin || A.offline) return;
     msg('#xSaveMsg', rows.length + '줄 저장하는 중…'); busy(true);
     var mark = function (j, note) {
       busy(false);
