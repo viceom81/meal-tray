@@ -876,7 +876,7 @@
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
-      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else if (a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); } else openSoon({ label: b.label, icon: icon }); return; }
+      if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else if (a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); } else if (a.target === 'popup_calendar') openCalendar(true); else openSoon({ label: b.label, icon: icon }); return; } // popup_calendar 를 빠뜨려 「달력」이 '준비 중'만 뜨던 문제 고침(tools/linkcheck.py 가 바 단추↔핸들러 짝을 점검)
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
       if (b.id === 'btn_timetable' || a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); return; }
       openSoon({ label: b.label, icon: icon });

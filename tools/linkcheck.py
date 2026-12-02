@@ -35,6 +35,27 @@ for f in pages+js:
         if 'github.io' not in t: pass
 for p,s in vs.items():
     if len(s)>1: bad.append((p,sorted(s),'같은 파일에 다른 ?v= 문자열'))
+# --- 하단 바 단추 ↔ 핸들러 짝 점검: bar_spec.json 의 모든 단추가 app.js barPress() 안에 처리 코드가 있어야 해요.
+# (예전에 popup_calendar 처리가 빠져 「달력」이 '준비 중'만 띄운 적이 있어요)
+import json
+try:
+    spec=json.load(open('weather/bar/bar_spec.json',encoding='utf-8'))
+    app=open('weather/js/app.js',encoding='utf-8').read()
+    i=app.index('function barPress'); j=app.index('function toggleBar',i)
+    body=app[i:j]
+    for b in spec.get('buttons',[]):
+        a=b.get('action') or {}; ty=a.get('type'); tg=a.get('target')
+        if ty=='coming_soon':
+            if b.get('status')=='live': bad.append(('bar_spec.json',b['id'],'status 가 live 인데 action 이 coming_soon'))
+            continue
+        ok = False
+        if ty=='popup': ok = bool(tg) and ("'"+tg+"'") in body  # 단추 id 만으로는 인정 안 함(popup 갈래가 먼저 return 해서 뒤쪽 id 처리는 닿지 않아요)
+        elif ty=='link': ok = bool(a.get('url')) and "a.type === 'link'" in body
+        else: ok = ("a.type === '"+str(ty)+"'") in body
+        checked+=1
+        if not ok: bad.append(('bar_spec.json',b['id']+' → '+str(ty)+(':'+tg if tg else ''),'barPress() 에 처리 코드가 없음(누르면 「준비 중」이 떠요)'))
+except Exception as e:
+    bad.append(('tools/linkcheck.py','bar 점검','실패: '+str(e)))
 print(f'검사한 링크 {checked}개, 문제 {len(bad)}개')
 for b in bad: print(' -',*b)
 sys.exit(1 if bad else 0)
