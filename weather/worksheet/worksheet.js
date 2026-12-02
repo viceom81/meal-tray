@@ -1,5 +1,5 @@
 /*
- * worksheet.js — 「오늘의 날짜·날씨」 학습지 (서울정문학교 날씨 상황판)
+ * worksheet.js — 「오늘의 날짜·날씨」 학습지 (서울정문학교 상황판)
  * ------------------------------------------------------------
  * ES 모듈입니다.
  *   import { renderWorksheet, normalizeBoard, mockBoard, WS_CONFIG } from './worksheet.js';

@@ -1,4 +1,4 @@
-# 효과음 출처 (서울정문학교 날씨 상황판)
+# 효과음 출처 (서울정문학교 상황판)
 
 모든 파일 공통 편집: **길이 줄임·반복 연결·음량 조정** (모노 44.1 kHz 변환, 배경음 -23 LUFS / 대표음 -20 LUFS 맞춤, MP3 96 kbps + OGG).
 원본: Blanket 앱 소리 모음 (https://github.com/rafaelmardojai/blanket, `data/resources/sounds/`), 라이선스 표: https://github.com/rafaelmardojai/blanket/blob/master/SOUNDS_LICENSING.md

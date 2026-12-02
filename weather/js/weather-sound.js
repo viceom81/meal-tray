@@ -1,5 +1,5 @@
 /*!
- * weather-sound.js — 날씨 상황판 소리 모듈 (서울정문학교)
+ * weather-sound.js — 정문학교 상황판 소리 모듈 (서울정문학교)
  * ------------------------------------------------------------
  * [구조]
  *  1) 실제 녹음 파일: sounds/manifest.json 에 적힌 파일을 Web Audio(decodeAudioData)로 재생
