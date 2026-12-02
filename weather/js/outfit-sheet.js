@@ -19,8 +19,8 @@
   var DUSTIMG = { 1: 'dust_good', 2: 'dust_normal', 3: 'dust_bad', 4: 'dust_verybad' };
   var WXOPT = [['clear', '맑음', 'kma_01_clear.png'], ['cloud', '구름', 'kma_02_mostly_cloudy.png'], ['rain', '비', 'kma_04_rain.png'], ['snow', '눈', 'kma_07_snow.png']];
   var FEELOPT = [['hot', '더워요', '#E5484D', 1], ['warm', '따뜻해요', '#F08A3C', .72], ['cool', '시원해요', '#4FA6DE', .45], ['cold', '추워요', '#2A5FC4', .2]];
-  var FILL = ['padding', 'tshirt', 'umbrella', 'shorts', 'scarf', 'sunhat', 'longsleeve', 'pants', 'mask', 'gloves', 'boots', 'jumper', 'coat', 'fan', 'cardigan', 'raincoat', 'earmuffs'];
-  var KEYPRI = ['umbrella', 'mask', 'padding', 'coat', 'jumper', 'cardigan', 'raincoat', 'sunhat', 'fan', 'longsleeve', 'tshirt'];
+  var FILL = ['padding', 'tshirt', 'umbrella', 'shorts', 'scarf', 'sunhat', 'longsleeve', 'pants', 'mask', 'gloves', 'boots', 'jumper', 'coat', 'fan', 'cardigan', 'raincoat', 'earmuffs', 'windbreaker', 'trench', 'sunglasses', 'winterboots'];
+  var KEYPRI = ['umbrella', 'mask', 'padding', 'coat', 'trench', 'windbreaker', 'jumper', 'cardigan', 'raincoat', 'handwarmer', 'drink', 'sunhat', 'fan', 'longsleeve', 'tshirt'];
 
   // ── 준비(글꼴·그림) ──
   var imgCache = {};
@@ -183,7 +183,7 @@
     y += h1 + 2.5;
 
     // ② 오늘 입을 옷에 ○
-    var list = I.grid[easy ? 'easy' : 'normal'], rows = Math.ceil(list.length / 4), chH = easy ? 34 : 29, h2 = 12.5 + rows * (chH + 2) + 2;
+    var list = I.grid[easy ? 'easy' : 'normal'], rows = Math.ceil(list.length / 4), chH = easy && rows < 3 ? 34 : 29, h2 = 12.5 + rows * (chH + 2) + 2;
     section(D, x0, y, W, h2, '#A6DCCB', '#ECF8F3');
     secHead(D, x0 + 3.5, y + 2, W - 7, 2, '오늘 입을 옷에 ○ 해요', ans ? '필요한 것 ' + I.need.length + '가지' : '모두 찾아요', '#48AF95');
     var cw2 = (W - 8 - 3 * 2.5) / 4;
@@ -215,11 +215,11 @@
     D.text(easy ? '글자를 따라 써요' : '알맞은 말을 써요', rx + rw - 4, ry + 4.5, 13, '#8A8A8A', 'right');
     if (!easy && !ans) D.text('(예: 우산)', rx + rw - 4, ry + 36, 13, '#8A8A8A', 'right');
     // 이유 쓰기 줄(보통) / 정답: 이유
-    var ly = ry + 44;
+    var ly = ry + 44, roomy = ry + 53 < y + h3;
     if (!easy) {
       D.text('이유:', rx + 5, ly + 8, 16, '#6B6B6B'); D.line(rx + 22, ly + 12, rx + rw - 5, ly + 12, LINE, .7);
       if (ans) D.text(K.reasonFor(I.key, I.P), rx + 23, ly + 8.6, 13, ANS);
-    } else {
+    } else if (roomy) {
       D.text(ans ? '필요한 옷: ' + I.need.map(K.labelOf).join(', ') : '그림 속 옷의 이름을 읽어 봐요', rx + 5, ly + 8, ans ? 13 : 15, ans ? ANS : '#6B6B6B');
     }
     // 바닥글

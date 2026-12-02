@@ -136,7 +136,7 @@
       $('.of-who').innerHTML = ['j', 'm'].map(function (w) { return '<button type="button" class="of-pill' + (set.who === w ? ' on' : '') + '" data-who="' + w + '">' + NAME[w] + (set.who === w ? '<small>입혀 줘요</small>' : '') + '</button>'; }).join('');
     }
     var ORDERL = K.BACK.concat(K.FRONT);
-    function wornLayers() { return K.layersForItems(st.chosen, st.plan); }
+    function wornLayers() { return st.solvedDress ? st.plan.layers : K.layersForItems(st.chosen, st.plan); }
     function setView(tall) {
       var fig = charBox.querySelector('.of-fig'), c = tall ? K.CROP.tall : K.CROP.both; if (!fig) return;
       fig.style.aspectRatio = c[2] + '/' + c[3]; fig.style.width = tall ? Math.round(charBox.clientHeight * c[2] / c[3]) + 'px' : '100%'; st.inner.setAttribute('style', K.innerStyle(c));
@@ -193,11 +193,11 @@
       } else if (st.phase === 'done') {
         right.innerHTML = answerHtml(true);
       }
-      var chk = $('[data-act=check]'); chk.hidden = st.phase !== 'dress'; chk.classList.toggle('glow', st.phase === 'dress' && st.chosen.length >= 2);
+      var chk = $('[data-act=check]'); chk.hidden = st.phase !== 'dress' || st.ans; chk.classList.toggle('glow', st.phase === 'dress' && st.chosen.length >= 2);
     }
     function answerHtml(done) {
       var p = st.plan, rows = p.items.map(function (k) { return '<div class="of-sum-row"><img src="' + esc(K.iconUrl(k, set.who)) + '" alt=""><span>' + esc(K.reasonFor(k, p)) + '</span></div>'; }).join('');
-      return '<div class="of-big-say">' + (done ? '오늘은 ' + esc(p.names.join(', ') || p.items.map(K.labelOf).join(', ')) + '<br>입어요!' : '오늘의 옷차림이에요') + '</div><div class="of-sum">' + rows + '</div>' +
+      return '<div class="of-big-say">' + (done ? '오늘은 ' + esc(p.names.join(', ') || p.items.map(K.labelOf).join(', ')) + '<br>입어요!' : '오늘의 옷차림이에요') + '</div><div class="of-sum' + (p.items.length > 6 ? ' tight' : '') + '">' + rows + '</div>' +
         (done ? '<div class="of-set" style="justify-content:center;margin-top:6px"><button type="button" class="of-small" data-act="again">다시 하기</button><button type="button" class="of-small" data-act="nextwx">다른 날씨로 해 봐요</button></div>' : '');
     }
     function setQ(t) { $('.of-q').textContent = t; }
