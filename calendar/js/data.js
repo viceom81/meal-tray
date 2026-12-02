@@ -241,8 +241,7 @@
   function ieyo(w) { return w + (batchim(w) ? '이에요' : '예요'); }
   function iga(w) { return w + (batchim(w) ? '이' : '가'); }
   function eunNeun(w) { return w + (batchim(w) ? '은' : '는'); }
-  var NAT = { 2: '이틀', 3: '사흘' };
-  function badgeOf(dd) { return dd <= 0 ? '오늘' : dd === 1 ? '내일' : NAT[dd] ? NAT[dd] + ' 뒤' : dd + '일 뒤'; }
+  function badgeOf(dd, d) { return dd <= 0 ? '오늘' : dd === 1 ? '내일' : md(d); }
   function md(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
   function mdw(d) { return md(d) + ' ' + DAYS[d.getDay()] + '요일'; }
 
@@ -253,10 +252,10 @@
       if (names[e.name]) return false; names[e.name] = 1; return true;
     }).slice(0, n || 4).map(function (e) {
       var dd = dayDiff(t, e.start);
-      var b = badgeOf(dd), say, short;
+      var sd = parseYmd(e.start), b = badgeOf(dd, sd), say, short;
       if (dd < 0) { short = '지금은 ' + e.name; say = '지금은 ' + ieyo(e.name) + '.'; }
-      else if (e.type === 'vacation') { short = b + ' ' + e.name; say = (dd === 0 ? '오늘부터 ' : dd === 1 ? '내일부터 ' : b + '에 ') + iga(e.name) + (dd <= 1 ? '이에요.' : ' 시작돼요.'); if (dd <= 1) say = (dd === 0 ? '오늘부터 ' : '내일부터 ') + ieyo(e.name) + '.'; }
-      else if (e.off) { short = b + ' ' + e.name; say = (dd === 0 ? '오늘은 ' : dd === 1 ? '내일은 ' : b + '는 ') + ieyo(e.name) + '.'; }
+      else if (e.type === 'vacation') { short = b + ' ' + e.name; say = (dd === 0 ? '오늘부터 ' : dd === 1 ? '내일부터 ' : b + '부터 ') + iga(e.name) + (dd <= 1 ? '이에요.' : ' 시작돼요.'); if (dd <= 1) say = (dd === 0 ? '오늘부터 ' : '내일부터 ') + ieyo(e.name) + '.'; }
+      else if (e.off) { short = b + ' ' + e.name; say = (dd === 0 ? '오늘은 ' : dd === 1 ? '내일은 ' : b + ' ') + ieyo(e.name) + '.'; }
       else { short = b + ' ' + e.name; say = (dd === 0 ? '오늘은 ' : dd === 1 ? '내일은 ' : b + '에 ') + iga(e.name) + ' 있어요.'; }
       return Object.assign({}, e, { dday: Math.max(0, dd), ongoing: dd < 0, badge: dd < 0 ? '지금' : b, short: short, say: say });
     });

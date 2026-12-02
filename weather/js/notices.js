@@ -112,10 +112,11 @@
   function ymd(d) { return d.getFullYear() + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + (d.getDate() < 10 ? '0' : '') + d.getDate(); }
   function diff(a, b) { return Math.round((pd(b) - pd(a)) / 86400000); }
   function shortDate(s) { var d = pd(s); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
-  function studentLine(text, d) {
+  function studentLine(text, d, start) {
     if (d <= 0 || /^(오늘|이번 ?주)/.test(text)) return text;
     if (d === 1) return /^내일/.test(text) ? text : '내일 ' + text;
-    return d + '일 뒤 ' + text;
+    var m = pd(start);
+    return (m.getMonth() + 1) + '월 ' + m.getDate() + '일 ' + text;
   }
 
   /**
@@ -132,7 +133,7 @@
       var d = it.start <= t ? 0 : diff(t, it.start);
       var kText = key(it.text), kTitle = key(it.title);
       noticeKeys.push({ s: it.start, e: end, keys: [kText, kTitle].filter(Boolean) });
-      if (it.text) rows.push({ d: d, o: 1, i: i, text: studentLine(it.text, d), teacher: false });
+      if (it.text) rows.push({ d: d, o: 1, i: i, text: studentLine(it.text, d, it.start), teacher: false });
       if (teacherMode && it.teacherText) {
         var kp = key(it.place).replace(/[,，]/g, ''), kt = key(it.teacherText).replace(/[,，]/g, '');
         var extra = it.place && kt.indexOf(kp) < 0 ? ' · ' + it.place : ''; // 문구 안에 이미 있으면 덧붙이지 않아요

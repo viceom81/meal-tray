@@ -180,7 +180,7 @@
         var yy = ys + i * (rh6 + 0.15);
         card(s6, { x: 0.9, y: yy, w: W - 1.8, h: rh6, r: 0.3 });
         if (P['ev_' + e.type]) s6.addImage({ data: P['ev_' + e.type], x: 1.12, y: yy + 0.13, w: 1.25, h: 1.25 });
-        text(s6, e.badge, { x: 2.7, y: yy + 0.3, w: 2.3, h: 0.9, fontSize: 34, color: 'FFFFFF', shape: R, fill: { color: e.dday <= 1 ? 'FF7A59' : BLUE }, rectRadius: 0.45 });
+        text(s6, e.badge, { x: 2.6, y: yy + 0.3, w: 2.5, h: 0.9, fontSize: 30, fit: 'shrink', color: 'FFFFFF', shape: R, fill: { color: e.dday <= 1 ? 'FF7A59' : BLUE }, rectRadius: 0.45 });
         text(s6, e.name, { x: 5.25, y: yy + 0.12, w: 6.9, h: 0.8, fontSize: 38, align: 'left', fit: 'shrink' });
         var dd = D.parseYmd(e.start);
         text(s6, (e.ongoing ? '~ ' + D.md(D.parseYmd(e.end)) + '까지' : D.mdw(dd)) + (e.from === 'class' ? '  · 우리 반' : ''), { x: 5.25, y: yy + 0.88, w: 6.9, h: 0.5, fontSize: 22, color: '6A7A88', align: 'left', bold: false });

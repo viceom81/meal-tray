@@ -290,14 +290,12 @@
         var u = upcoming();
         if (!u.length) { main.innerHTML = '<div class="jc-wait">앞으로 두 달 동안 학교 일정이 없어요</div>'; return; }
         main.innerHTML = '<div class="jc-evs n' + u.length + '">' + u.map(function (e, i) {
-          var d = D.parseYmd(e.start), moons = '';
-          if (!e.ongoing && e.dday > 0 && e.dday <= 10) for (var k = 0; k < e.dday; k++) moons += '<span class="jc-moon">' + A.ICONS.moon + '</span>';
+          var d = D.parseYmd(e.start), isDate = !e.ongoing && e.dday > 1;
           return '<button type="button" class="jc-card jc-ev t-' + e.type + '" data-i="' + i + '">' +
             '<span class="jc-badge' + (e.dday <= 1 ? ' soon' : '') + '">' + esc(e.badge) + '</span>' +
             '<span class="jc-evpic">' + svgI(e.type) + '</span>' +
             '<span class="jc-evname">' + esc(e.name) + '</span>' +
-            '<span class="jc-evdate">' + (e.ongoing ? '~ ' + D.md(D.parseYmd(e.end)) + '까지' : D.mdw(d)) + '</span>' +
-            (moons ? '<span class="jc-moons" aria-label="' + e.dday + '밤 자면">' + moons + '</span>' : '') +
+            '<span class="jc-evdate">' + (e.ongoing ? '~ ' + D.md(D.parseYmd(e.end)) + '까지' : isDate ? ['일','월','화','수','목','금','토'][d.getDay()] + '요일' : D.mdw(d)) + '</span>' +
             (e.from === 'class' ? '<span class="jc-mine">우리 반</span>' : '') + '</button>';
         }).join('') + '</div>';
         main.querySelectorAll('.jc-ev').forEach(function (b) {

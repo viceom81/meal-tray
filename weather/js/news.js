@@ -74,7 +74,7 @@
     if (d < 0) return null;
     if (d === 0) return '오늘은 ' + ieyo(e.name);
     if (d === 1) return off ? '내일은 ' + ieyo(e.name) : '내일은 ' + iga(e.name) + ' 있어요';
-    return d + '일 뒤 ' + ieyo(e.name);
+    return (+e.ymd.slice(4, 6)) + '월 ' + (+e.ymd.slice(6, 8)) + '일 ' + ieyo(e.name);
   }
   function lines(events, today) {
     var out = [todayLine(today)];
