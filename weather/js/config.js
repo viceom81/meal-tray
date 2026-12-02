@@ -87,6 +87,11 @@ window.WEATHER_CONFIG = {
   suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
+  // 쉬는 시간 안내창(js/recess.js): 수업 사이 빈 시간이 시작되면 「쉬는 시간 · 2교시 전 · 남은 시간」이 떠요(점심시간·수업 중·하교 뒤는 안 떠요)
+  //   enabled 켜기 · style 'card'(큰 창, 가운데 아래) 또는 'banner'(위쪽 작은 배너) · showSubject 다음 과목 보이기(기본 끔: 시간표를 받아 둔 반만)
+  //   설정 메뉴에서 기기마다 바꿀 수 있어요. 점검: ?time=09:42&date=2026-12-02 · ?recess=card|banner|off
+  recess: { enabled: true, style: 'card', showSubject: false, phrases: ['물을 마셔요', '화장실에 다녀와요', '기지개를 쭉 펴요', '다음 수업을 준비해요'] },
+
   // 시정표(2026학년도, 학교 문서) — 고치면 네온 간판에 바로 반영돼요. 줄 사이 빈 시간은 '쉬는 시간'.
   // 설정 메뉴 과정 → 어느 표를 쓸지(courseTable), 간판에 붙는 이름(courseLabel). 전공과는 초등 표를 써요.
   // 방과후·돌봄은 보여 주지 않아요. 주말·학사일정의 방학·공휴일·휴업일은 '쉬는 날'.

@@ -12,14 +12,15 @@
 <link rel="manifest" href="manifest.webmanifest"><!-- 앱으로 설치·바탕화면 바로가기 -->
 <meta name="theme-color" content="#2f6f9f">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261202-57'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
-<link rel="stylesheet" href="css/style.css?v=20261202-57">
+<script>window.APP_V = '20261202-58'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<link rel="stylesheet" href="css/style.css?v=20261202-58">
 <link rel="stylesheet" href="css/class-plate.css?v=20261202-52">
 <link rel="stylesheet" href="css/nameplate.css?v=20261202-52"><!-- 반 이름표(복도 반 표지판 모양) -->
 <link rel="stylesheet" href="css/suggest.css?v=20261202-52"><!-- 기둥 건의함 -->
 <link rel="stylesheet" href="css/app-install.css?v=20261202-52"><!-- 앱 설치 창 -->
 <link rel="stylesheet" href="css/stats.css?v=20261202-52"><!-- 통계 화면 -->
-<link rel="stylesheet" href="css/bundle.css?v=20261202-57"><!-- 네온 간판 묶음 창 -->
+<link rel="stylesheet" href="css/bundle.css?v=20261202-58"><!-- 네온 간판 묶음 창 -->
+<link rel="stylesheet" href="css/recess.css?v=20261202-58"><!-- 쉬는 시간 안내창 -->
 <link rel="stylesheet" href="css/event-media.css?v=20261202-52"><!-- 행사 자료(포스터·사진·영상 링크) -->
 </head>
 <body>
@@ -84,6 +85,12 @@
       <button type="button" class="snd-row" role="switch" data-k="bell"><span>수업 종 <small>(딩동)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="visRow" role="switch" aria-checked="true"><span>방문자 수 보이기 <small>(왼쪽 아래)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="sgRow" role="switch" aria-checked="true"><span>건의함 보이기 <small>(기둥 우체통)</small></span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="snd-row on" id="rcRow" role="switch" aria-checked="true"><span>쉬는 시간 안내창 <small>(쉬는 시간마다)</small></span><i class="sw" aria-hidden="true"></i></button>
+      <div id="rcStyle" class="nv-seg" role="radiogroup" aria-label="쉬는 시간 안내창 모양">
+        <button type="button" class="nv-b on" role="radio" data-rc="card" aria-checked="true">큰 창</button>
+        <button type="button" class="nv-b" role="radio" data-rc="banner" aria-checked="false">작은 배너</button>
+      </div>
+      <button type="button" class="snd-row" id="rcSubRow" role="switch" aria-checked="false"><span>다음 과목 보이기 <small>(쉬는 시간 창)</small></span><i class="sw" aria-hidden="true"></i></button>
       <label class="snd-vol"><span>소리 크기 <b id="sndVolTxt">70</b></span><input id="sndVol" type="range" min="0" max="100" step="5" value="70" aria-label="소리 크기"></label>
       <div id="vcBox" class="vc-box"></div>
       <p class="snd-note">소리는 처음 한 번 누른 뒤부터 나와요.</p>
@@ -135,9 +142,9 @@
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261202-57"></script>
+<script src="js/config.js?v=20261202-58"></script>
 <script src="js/app-install.js?v=20261202-52"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
-<script src="js/usage-log.js?v=20261202-57"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
+<script src="js/usage-log.js?v=20261202-58"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
 <script src="js/voice.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-sound.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-data.js?v=20261202-52"></script>
@@ -153,10 +160,11 @@
 <script src="js/env-engine.js?v=20261202-52"></script>
 <script src="js/scene.js?v=20261202-52"></script>
 <script src="js/dust-worksheet.js?v=20261202-52"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
-<script src="js/app.js?v=20261202-57"></script>
+<script src="js/app.js?v=20261202-58"></script>
 <script src="lib/qrcode.js?v=20261202-52"></script><script src="js/suggest.js?v=20261202-52"></script><!-- 기둥 건의함(패들렛, QR) -->
 <script src="js/class-plate.js?v=20261202-52"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
-<script src="js/bundle.js?v=20261202-57"></script><!-- 네온 간판 묶음 창 -->
+<script src="js/bundle.js?v=20261202-58"></script><!-- 네온 간판 묶음 창 -->
+<script src="js/recess.js?v=20261202-58"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
 <script src="js/visitors.js?v=20261202-56"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
 <script src="js/stats-view.js?v=20261202-52"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
 <script src="js/mascot-outfit.js?v=20261202-52"></script><!-- 정이·무니 옷차림(실시간 날씨) -->

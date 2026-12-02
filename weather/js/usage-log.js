@@ -203,6 +203,7 @@
     'timetable_activity:level-1': '시간표 활동 1단계', 'timetable_activity:level-2': '시간표 활동 2단계', 'timetable_activity:level-3': '시간표 활동 3단계', 'timetable_activity:level-4': '시간표 활동 4단계',
     'outfit_activity:level-1': '옷 입히기 1단계(쉬움)', 'outfit_activity:level-2': '옷 입히기 2단계(보통)', 'outfit_activity:level-3': '옷 입히기 3단계(도전)', 'outfit_activity:done': '옷 입히기 완료',
     'btn:bundle:wx_quiz': '날씨 학습 모음 › 날씨 고르기', 'btn:bundle:wx_detail': '날씨 학습 모음 › 오늘의 날씨', 'btn:bundle:wx_hours': '날씨 학습 모음 › 시간별 날씨', 'btn:bundle:wx_sheet': '날씨 학습 모음 › 날씨 학습지', 'btn:bundle:of_act': '날씨 학습 모음 › 옷 입혀 봐요', 'btn:bundle:of_sheet': '날씨 학습 모음 › 옷차림 학습지', 'btn:bundle:of_ppt': '날씨 학습 모음 › 옷차림 PPT', 'btn:bundle:of_now': '날씨 학습 모음 › 오늘의 옷차림', 'btn:bundle:dust': '날씨 학습 모음 › 오늘 공기', 'btn:bundle:dust_ws': '날씨 학습 모음 › 공기 학습지', 'btn:bundle:dust_vid': '날씨 학습 모음 › 영상', 'btn:bundle:wx_snd': '날씨 학습 모음 › 소리 설정', 'btn:bundle:wx_cred': '날씨 학습 모음 › 출처', 'btn:wxbundle_strip': '날씨 학습 칩(시간 띠)', 'popup:bundle_weather': '날씨 학습 모음 창', 'btn:wxquiz_bundle': '날씨 고르기 단추(날씨 학습 모음)', 'btn:wxquiz_detail': '날씨 고르기 단추(날씨 창)', 'btn:wxquiz_strip': '날씨 고르기 단추(시간 띠)', 'weather_quiz:done': '날씨 고르기 끝까지 함',
+    'popup:recess_card': '쉬는 시간 안내(큰 창)', 'popup:recess_banner': '쉬는 시간 안내(배너)', 'btn:recess_close': '쉬는 시간 안내 닫기',
     'weather_quiz:right-wx': '날씨 고르기: 날씨 맞힘', 'weather_quiz:right-tp': '날씨 고르기: 기온 맞힘', 'weather_quiz:wrong-wx': '날씨 고르기: 날씨 틀림', 'weather_quiz:wrong-tp': '날씨 고르기: 기온 틀림'
   };
   var WEATHER = { clear: '맑음', mostly_cloudy: '구름 많음', cloudy: '흐림', rain: '비', shower: '소나기', snow: '눈', dust_bad: '미세먼지 나쁨' };

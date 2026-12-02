@@ -177,6 +177,7 @@
       bellChime(); if (b.say) setTimeout(function () { if (bellOn()) speak(VL('bell', b, voiceSubject(d)) || b.say); }, 500);
     }
     S.bellKey = b.key;
+    if (S.bellEmit !== b.key) { S.bellEmit = b.key; try { document.dispatchEvent(new CustomEvent('jm-bell', { detail: { key: b.key, kind: b.kind } })); } catch (e) {} } // 쉬는 시간 안내창(js/recess.js) 등이 정각에 맞춰 바로 알도록
     $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
     if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
   }
