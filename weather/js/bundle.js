@@ -3,7 +3,8 @@
  * ------------------------------------------------------------------
  * 왼쪽 날짜 간판(예: 12월 2일 수요일)   → JMBundle.open('date') : 달력·날짜 묶음
  * 오른쪽 시각·교시 간판(오전 10:55 | 3교시) → JMBundle.open('time') : 시간표·수업 묶음
- * 하단 바(정이·무니)의 버튼 10개는 그대로 두고, 같은 기능을 쓰임새별로 한곳에 모아 보여 줘요(중복 OK).
+ * 시간별 날씨 띠 왼쪽 「날씨 학습」 칩                 → JMBundle.open('weather') : 날씨 학습 묶음
+ * 하단 바(정이·무니)의 버튼은 그대로 두고, 같은 기능을 쓰임새별로 한곳에 모아 보여 줘요(중복 OK).
  * 분류 근거: bar/bar_spec.json 의 버튼 + ../calendar · ../timetable 안의 기능(아래 DATE_CARDS / TIME_CARDS)
  *
  * 새 기능은 만들지 않고 app.js 가 열어 주는 기존 창(JMBoard.act)과 기존 페이지로 이어요.
@@ -51,6 +52,24 @@
     { id: 'tt_set', cls: 'sm', img: BAR + 'btn_timetable.png', t: '활동 설정', s: '수준 · 옆 시간표 · 카드 수', run: function () { needClass(function () { go(ttUrl('&actset=1')); }); }, teacher: true }
   ];
 
+  // 날씨 학습 묶음: 하단 바의 날씨·옷차림·미세먼지·학습지 안의 활동들 + 오늘 날씨 고르기(js/weather-quiz.js)
+  var KMA = 'img/kma/', OFT = 'img/outfit/';
+  var WX_CARDS = [
+    { sec: '오늘 날씨를 알아봐요', id: 'wx_quiz', img: KMA + 'kma_01_clear.png', t: '오늘 날씨 고르기', s: '그림 중에서 찾아요', run: function () { A().wx('quiz'); } },
+    { id: 'wx_detail', img: BAR + 'btn_weather.svg', t: '오늘의 날씨', s: '기온 · 바람 · 비 올 확률', run: function () { A().wx('detail'); } },
+    { id: 'wx_hours', img: BAR + 'btn_weather.svg', t: '시간별 날씨', s: '하루 날씨를 띠로 봐요', run: function () { A().wx('hours'); } },
+    { id: 'wx_sheet', img: BAR + 'btn_worksheet.png', t: '오늘의 날씨 학습지', s: '보고 · 그리고 · 인쇄', run: function () { A().wx('worksheet'); } },
+    { sec: '날씨에 맞게 입어요', id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', run: function () { A().wx('of_act'); } },
+    { id: 'of_sheet', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지', s: '미리 보고 · 인쇄', run: function () { A().wx('of_sheet'); } },
+    { id: 'of_ppt', img: OFT + 'menu_ppt.svg', t: '옷차림 PPT', s: '오늘 수업용 · 내려받기', run: function () { A().wx('of_ppt'); } },
+    { id: 'of_now', img: BAR + 'btn_outfit.png', t: '오늘의 옷차림', s: '지금 정이·무니 옷', run: function () { A().wx('of_now'); } },
+    { sec: '공기를 알아봐요', id: 'dust', img: BAR + 'btn_dust.png', t: '오늘 공기', s: '미세먼지 · 초미세먼지', run: function () { A().wx('dust'); } },
+    { id: 'dust_ws', img: BAR + 'btn_dust.png', t: '공기 학습지', s: '내려받기 · 인쇄', run: function () { A().wx('dust_ws'); } },
+    { id: 'dust_vid', img: BAR + 'btn_dust.png', t: '영상으로 배워요', s: '짧은 만화 · 노래 4편', run: function () { A().wx('dust_vid'); } },
+    { sec: '선생님 메뉴', id: 'wx_snd', cls: 'sm', img: BAR + 'btn_weather.svg', t: '소리 설정', s: '날씨 소리 · 음성 · 종', run: function () { A().wx('sound'); }, teacher: true },
+    { id: 'wx_cred', cls: 'sm', img: BAR + 'btn_credits.svg', t: '날씨 출처', s: '자료와 아이콘 출처', run: function () { A().wx('credits'); }, teacher: true }
+  ];
+
   function evtCount() { try { return global.EvtMedia ? EvtMedia.visible(B().now()).length : 0; } catch (e) { return 0; } }
   function evtSub() { try { var it = EvtMedia.visible(B().now()); return it.length ? (it[0].title || it[0].ref || '오늘의 자료') + (it.length > 1 ? ' 외 ' + (it.length - 1) + '개' : '') : ''; } catch (e) { return ''; } }
   function curLevel() { try { var s = JSON.parse(localStorage.getItem(TTK) || 'null') || {}; return Math.min(4, Math.max(1, +s.level || 2)); } catch (e) { return 2; } }
@@ -68,16 +87,19 @@
     return h;
   }
 
+  function cardsOf(k) { return k === 'date' ? DATE_CARDS : k === 'weather' ? WX_CARDS : TIME_CARDS; }
+  var TITLES = { date: '오늘의 달력 모음', time: '시간표 모음', weather: '날씨 학습 모음' }, THEMES = { date: 'red', time: 'yellow', weather: 'blue' };
+
   function build(k) {
-    var d = B().now(), cards = (k === 'date' ? DATE_CARDS : TIME_CARDS).filter(function (c) { return !c.when || c.when(); });
+    var d = B().now(), cards = cardsOf(k).filter(function (c) { return !c.when || c.when(); });
     var c0 = cls(), h = '', sec = null, open = false;
     cards.forEach(function (c) {
       if (c.sec && c.sec !== sec) { if (open) h += '</div>'; sec = c.sec; h += '<div class="bun-sec">' + esc(sec) + '</div><div class="bun-grid">'; open = true; }
       h += cardHtml(c, d);
     });
     if (open) h += '</div>';
-    var title = k === 'date' ? '오늘의 달력 모음' : '시간표 모음';
-    var sub = k === 'date' ? '오늘은 <b>' + esc(B().dateText(d)) + '</b>이에요' : '<b>' + esc(B().timeText ? B().timeText(d) : '') + '</b>' + (c0 ? ' · 우리 반 <b>' + esc(clsLabel(c0)) + '</b>' : '');
+    var title = TITLES[k];
+    var sub = k === 'date' ? '오늘은 <b>' + esc(B().dateText(d)) + '</b>이에요' : k === 'weather' ? '<b>' + esc(A().wxNow ? A().wxNow() : '오늘 날씨') + '</b>' + (c0 ? ' · 우리 반 <b>' + esc(clsLabel(c0)) + '</b>' : '') : '<b>' + esc(B().timeText ? B().timeText(d) : '') + '</b>' + (c0 ? ' · 우리 반 <b>' + esc(clsLabel(c0)) + '</b>' : '');
     return '<div class="m-head"><span class="m-title bun-title">' + title + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + B().X + '</button></div>' +
       '<div class="bun-today"><img src="' + esc(B().mascotImg()) + '" alt="정이와 무니"><span>' + sub + '</span></div>' + h;
   }
@@ -90,10 +112,10 @@
     if (!B().openModal || !B().act) return;
     kind = k;
     if (B().closeBar) B().closeBar();
-    B().openModal(build(k), { name: 'bundle', cls: 'bun-box ' + (k === 'date' ? 'red' : 'yellow'), width: 1560, label: k === 'date' ? '오늘의 달력 모음' : '시간표 모음' });
+    B().openModal(build(k), { name: 'bundle', cls: 'bun-box ' + THEMES[k], width: 1560, label: TITLES[k] });
     var box = document.getElementById('modalBox');
     log('popup', 'bundle_' + k);
-    var cards = (k === 'date' ? DATE_CARDS : TIME_CARDS), byId = {};
+    var cards = cardsOf(k), byId = {};
     cards.forEach(function (c) { byId[c.id] = c; });
     box.addEventListener('click', function (e) {
       var lv = e.target.closest('[data-bun-lv]');
@@ -114,5 +136,5 @@
   }
   document.addEventListener('jm-tt-class', function () { setTimeout(refresh, 200); });
 
-  global.JMBundle = { open: open, DATE_CARDS: DATE_CARDS, TIME_CARDS: TIME_CARDS };
+  global.JMBundle = { open: open, DATE_CARDS: DATE_CARDS, TIME_CARDS: TIME_CARDS, WX_CARDS: WX_CARDS };
 })(window);

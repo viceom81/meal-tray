@@ -1005,7 +1005,7 @@
     $('neon').addEventListener('contextmenu', function (e) { e.preventDefault(); });
     $('led').addEventListener('click', function () { openCalendar(false); });
     $('credBtn').addEventListener('click', openCredits);
-    $('wqBtn').addEventListener('click', function () { chime(); openWxQuiz('strip'); });
+    $('wqBtn').addEventListener('click', function () { chime(); try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxbundle_strip' } })); } catch (e) {} if (window.JMBundle) JMBundle.open('weather'); else openWxQuiz('strip'); }); // 날씨 학습 모음(없으면 날씨 고르기)
     $('mascot').addEventListener('click', tapMascot);
     $('barHandle').addEventListener('click', function () { toggleBar(false); });
     document.querySelectorAll('.seg').forEach(function (b) {
@@ -1027,6 +1027,26 @@
   }
 
   // 시간표 모듈(js/timetable-board.js)이 쓰는 상황판 기능
+  // ===== 날씨 학습 묶음(js/bundle.js 'weather'): 안의 카드가 열어 주는 기능 =====
+  function wxNow() { var sl = S.board && S.board.today && S.board.today[0]; return sl ? '지금 ' + sl.word + (sl.temp == null ? '' : ' ' + sl.temp + '°') : '오늘 날씨'; }
+  function wxGo(id) {
+    if (!S.board || !S.board.today) return;
+    if (S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); } // 늘 '지금' 날씨 기준
+    var ofClick = function (k) { openOutfit(); setTimeout(function () { var b = $('modalBox') && $('modalBox').querySelector('[data-of="' + k + '"]'); if (b) b.click(); }, 500); };
+    var dustGo = function (sel) { openDust(true); setTimeout(function () { var e = $(sel); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 400); };
+    if (id === 'quiz') openWxQuiz('bundle');
+    else if (id === 'detail') openDetail();
+    else if (id === 'hours') { closeModal(); toggleBar(true); setTimeout(function () { toggleStrip(true); }, 250); }
+    else if (id === 'worksheet') openWorksheet();
+    else if (id === 'of_now') openOutfit();
+    else if (id === 'of_act' || id === 'of_sheet' || id === 'of_ppt') ofClick(id.slice(3));
+    else if (id === 'dust') openDust(true);
+    else if (id === 'dust_ws') dustGo('dwsRow');
+    else if (id === 'dust_vid') dustGo('dvidRow');
+    else if (id === 'sound') { closeModal(); openSndMenu(true); }
+    else if (id === 'credits') openCredits();
+  }
+
   window.JMBoard = {
     now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
@@ -1039,7 +1059,7 @@
     },
     // 네온 간판 묶음 창(js/bundle.js)이 쓰는 기능
     V: V, X: X_SVG, mascotImg: mascotImg, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
-    act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); } },
+    act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); }, wx: wxGo, wxNow: wxNow },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
   function start() {

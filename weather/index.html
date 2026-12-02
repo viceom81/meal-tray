@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.webmanifest"><!-- 앱으로 설치·바탕화면 바로가기 -->
 <meta name="theme-color" content="#2f6f9f">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261202-56'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
-<link rel="stylesheet" href="css/style.css?v=20261202-56">
+<script>window.APP_V = '20261202-57'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<link rel="stylesheet" href="css/style.css?v=20261202-57">
 <link rel="stylesheet" href="css/class-plate.css?v=20261202-52">
 <link rel="stylesheet" href="css/nameplate.css?v=20261202-52"><!-- 반 이름표(복도 반 표지판 모양) -->
 <link rel="stylesheet" href="css/suggest.css?v=20261202-52"><!-- 기둥 건의함 -->
 <link rel="stylesheet" href="css/app-install.css?v=20261202-52"><!-- 앱 설치 창 -->
 <link rel="stylesheet" href="css/stats.css?v=20261202-52"><!-- 통계 화면 -->
-<link rel="stylesheet" href="css/bundle.css?v=20261202-52"><!-- 네온 간판 묶음 창 -->
+<link rel="stylesheet" href="css/bundle.css?v=20261202-57"><!-- 네온 간판 묶음 창 -->
 <link rel="stylesheet" href="css/event-media.css?v=20261202-52"><!-- 행사 자료(포스터·사진·영상 링크) -->
 </head>
 <body>
@@ -116,7 +116,7 @@
         <button type="button" class="seg on" data-day="today" aria-pressed="true">오늘</button>
         <button type="button" class="seg" data-day="tomorrow" aria-pressed="false">내일</button>
       </div>
-      <button type="button" id="wqBtn" class="wq-strip" aria-label="오늘 날씨 고르기"><img src="img/kma/kma_01_clear.png" alt=""><span>날씨<br>고르기</span></button>
+      <button type="button" id="wqBtn" class="wq-strip" aria-label="날씨 학습 모음 열기"><img src="img/kma/kma_01_clear.png" alt=""><span>날씨<br>학습</span></button>
       <div id="chips" class="chips"></div>
     </nav>
     <p id="credLine" class="kma-credit" aria-hidden="true"><span id="dataCredit"></span>날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>), <a href="https://www.weather.go.kr/kma/guide/copyright.jsp" target="_blank" rel="noopener">공공누리 제4유형(출처표시·상업적이용금지·변경금지)</a> · <button type="button" id="credBtn" class="kma-cbtn">소리·그림 출처</button></p>
@@ -135,9 +135,9 @@
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261202-56"></script>
+<script src="js/config.js?v=20261202-57"></script>
 <script src="js/app-install.js?v=20261202-52"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
-<script src="js/usage-log.js?v=20261202-56"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
+<script src="js/usage-log.js?v=20261202-57"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
 <script src="js/voice.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-sound.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-data.js?v=20261202-52"></script>
@@ -153,10 +153,10 @@
 <script src="js/env-engine.js?v=20261202-52"></script>
 <script src="js/scene.js?v=20261202-52"></script>
 <script src="js/dust-worksheet.js?v=20261202-52"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
-<script src="js/app.js?v=20261202-56"></script>
+<script src="js/app.js?v=20261202-57"></script>
 <script src="lib/qrcode.js?v=20261202-52"></script><script src="js/suggest.js?v=20261202-52"></script><!-- 기둥 건의함(패들렛, QR) -->
 <script src="js/class-plate.js?v=20261202-52"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
-<script src="js/bundle.js?v=20261202-52"></script><!-- 네온 간판 묶음 창 -->
+<script src="js/bundle.js?v=20261202-57"></script><!-- 네온 간판 묶음 창 -->
 <script src="js/visitors.js?v=20261202-56"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
 <script src="js/stats-view.js?v=20261202-52"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
 <script src="js/mascot-outfit.js?v=20261202-52"></script><!-- 정이·무니 옷차림(실시간 날씨) -->

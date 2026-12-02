@@ -2,15 +2,18 @@
 .modal-box.bun-box { top: 18px; transform: translateX(-50%); max-height: 1044px; overflow-y: auto; border: 0; border-radius: 44px; padding: 20px 30px 26px; gap: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
 .modal-box.bun-box.red { background: #FFF7F4; box-shadow: 0 0 0 6px #E8463B, 0 16px 40px rgba(0,0,0,.3); }
 .modal-box.bun-box.yellow { background: #FFFBEF; box-shadow: 0 0 0 6px #F2B33D, 0 16px 40px rgba(0,0,0,.3); }
+.modal-box.bun-box.blue { background: #F2F9FF; box-shadow: 0 0 0 6px #4FA8E8, 0 16px 40px rgba(0,0,0,.3); }
 .bun-title { font-size: 60px; }
 .bun-today { display: flex; align-items: center; gap: 18px; font-size: 38px; color: #404040; }
 .bun-today img { height: 84px; }
 .bun-today b { font-weight: normal; color: #D2382D; }
 .bun-box.yellow .bun-today b { color: #B97A00; }
+.bun-box.blue .bun-today b { color: #1C78C0; }
 .bun-sec { font-size: 34px; color: #7A6A5C; margin: 12px 4px 0; }
 .bun-sec::before { content: ''; display: inline-block; width: 14px; height: 34px; border-radius: 7px; background: currentColor; opacity: .35; vertical-align: -6px; margin-right: 12px; }
 .bun-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 .bun-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px 16px; border-radius: 34px; border: 5px solid #F3C5C0; background: #FFF; cursor: pointer; font: inherit; color: #404040; box-shadow: 0 8px 0 rgba(200,80,70,.12); touch-action: manipulation; transition: transform .12s; }
+.bun-box.blue .bun-card { border-color: #A9D3F5; box-shadow: 0 8px 0 rgba(60,130,200,.14); }
 .bun-box.yellow .bun-card { border-color: #F2D48A; box-shadow: 0 8px 0 rgba(190,140,30,.14); }
 .bun-card:active { transform: scale(.96); }
 .bun-card > img { width: 112px; height: 112px; object-fit: contain; }
@@ -36,3 +39,19 @@
 .bun-card.sm .bun-tx small { font-size: 22px; }
 .bun-sec { margin-top: 6px; font-size: 32px; }
 .bun-title { font-size: 56px; }
+
+/* 날씨 학습 모음: 카드가 많아 한 화면(1080)에 다 들어오게 조금 촘촘히 */
+.bun-box.blue { padding-top: 14px; padding-bottom: 18px; gap: 6px; }
+.bun-box.blue .bun-title { font-size: 52px; }
+.bun-box.blue .bun-today { gap: 14px; font-size: 34px; }
+.bun-box.blue .bun-today img { height: 68px; }
+.bun-box.blue .bun-sec { margin-top: 2px; font-size: 30px; }
+.bun-box.blue .bun-grid { gap: 14px; }
+.bun-box.blue .bun-card { padding: 10px 8px 12px; gap: 2px; border-radius: 30px; }
+.bun-box.blue .bun-card > img { width: 84px; height: 84px; }
+.bun-box.blue .bun-tx b { font-size: 34px; }
+.bun-box.blue .bun-tx small { font-size: 21px; }
+.bun-box.blue .bun-card.sm { padding: 8px 14px; }
+.bun-box.blue .bun-card.sm > img { width: 60px; height: 60px; }
+.bun-box.blue .bun-card.sm .bun-tx b { font-size: 30px; }
+.bun-box.blue .bun-card.sm .bun-tx small { font-size: 20px; }
