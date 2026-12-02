@@ -39,6 +39,30 @@
   }
   function loadMy() { S.my.name = lsGet('name') || ''; S.my.kind = lsGet('kind') === 'class' ? 'class' : 'staff'; S.my.registered = !!S.my.name; }
 
+  /* ───── 상황판 반(반 명패)을 건의함 반으로 자동 정하기 ─────
+     반 명패가 쓰는 저장값(jm-weather.tt.class)을 읽어요. 반이 있고 이름·반을 손으로 정한 적이 없으면 「초6-1」로 자동 등록해요.
+     반을 바꾸면 표시 반만 따라가요(token 은 그대로라 대화는 이어져요. 이름 변경은 반이 실제로 달라졌을 때만 서버에 한 번 보내요). */
+  var PFX = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
+  function plateClass() {
+    try {
+      var c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null');
+      if (c && PFX[c.course] && +c.grade > 0 && +c.classNo > 0) return PFX[c.course] + (+c.grade) + '-' + (+c.classNo);
+    } catch (e) {}
+    return '';
+  }
+  var autoBusy = false;
+  function autoClass() {
+    if (S.admin || autoBusy) return Promise.resolve();
+    var lab = plateClass(); if (!lab) return Promise.resolve();
+    if (S.my.registered && lsGet('auto') !== '1') return Promise.resolve();      // 손으로 정한 이름은 그대로
+    if (S.my.registered && S.my.name === lab && S.my.kind === 'class' && lsGet('autoSynced') === lab) return Promise.resolve();
+    S.my.name = lab; S.my.kind = 'class'; S.my.registered = true; lsSet('name', lab); lsSet('kind', 'class'); lsSet('auto', '1'); setBadge();
+    if (S.root && S.view === 'home') render();
+    if (!available()) return Promise.resolve();
+    autoBusy = true;
+    return api({ action: 'msgHello', token: token(), name: lab, kind: 'class' }).then(function () { lsSet('autoSynced', lab); S.my.rev = ''; }, function () {}).then(function () { autoBusy = false; if (S.root && S.view === 'home') updateHome(); });
+  }
+
   /* ───── 보조 ───── */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nl(s) { return esc(s).replace(/\n/g, '<br>'); }
@@ -217,6 +241,7 @@
     loadAdmin(); loadMy();
     if (S.admin) S.view = 'admin'; else S.view = S.my.registered ? 'home' : (available() ? 'home' : 'home');
     S.mounted = true;
+    autoClass();
     root.onclick = onClick; root.onchange = onChange; root.oninput = onInput;
     render();
     poll(true); schedule();
@@ -250,8 +275,8 @@
       h += '<div class="mb-hello"><p class="mb-big">선생님께 하고 싶은 말을<br>보내 보세요!</p><p class="mb-sub">먼저 <b>이름(또는 반)</b>을 한 번만 정하면 돼요. 답장도 여기로 와요.</p>' +
         '<button type="button" class="mb-btn main xl" data-act="toName">이름 정하기 ✏️</button></div>';
     } else {
-      h += '<div class="mb-me"><span class="mb-who">' + esc(S.my.name) + ' <small>' + (S.my.kind === 'class' ? '우리 반' : '선생님') + '</small></span>' +
-        '<button type="button" class="mb-btn ghost" data-act="toName">이름 바꾸기</button></div>' +
+      h += '<div class="mb-me"><span class="mb-who">' + (S.my.kind === 'class' ? esc(S.my.name) + ' <small>반으로 보내요</small>' : esc(S.my.name) + ' <small>선생님</small>') + '</span>' +
+        '<button type="button" class="mb-btn ghost" data-act="toName">이름·반 바꾸기</button></div>' +
         '<div id="mbReplyBar"></div>' +
         '<label class="mb-lab" for="mbText">건의하거나 하고 싶은 말을 써 주세요</label>' +
         '<textarea id="mbText" class="mb-ta" rows="4" maxlength="' + MAX_USER + '" placeholder="여기에 써요 (' + MAX_USER + '자까지)" data-focus></textarea>' +
@@ -432,7 +457,7 @@
       if (!name) { note('이름을 써 주세요.', 'err'); return; }
       busy(el, true); note('저장하는 중…');
       api({ action: 'msgHello', token: token(), name: name, kind: S.my.kind }).then(function (j) {
-        S.my.name = j.name; S.my.kind = j.kind; S.my.registered = true; lsSet('name', j.name); lsSet('kind', j.kind); S.my.rev = '';
+        S.my.name = j.name; S.my.kind = j.kind; S.my.registered = true; lsSet('name', j.name); lsSet('kind', j.kind); lsSet('auto', ''); lsSet('autoSynced', ''); S.my.rev = '';
         S.view = 'home'; render(); poll(true); schedule(); setBadge();
       }, function (er) { busy(el, false); note(friendly(er), 'err'); });
     },
@@ -440,7 +465,11 @@
       var ta = $('#mbText'), text = (ta.value || '').trim();
       if (!text) { note('글을 써 주세요.', 'err'); ta.focus(); return; }
       busy(el, true); note('보내는 중…');
-      api({ action: 'msgSend', token: token(), text: text }).then(function () {
+      var sendIt = function () { return api({ action: 'msgSend', token: token(), text: text }); };
+      sendIt().catch(function (er) { // 서버가 이 기기를 아직 모르면(자동 등록이 늦었거나 시트 초기화) 이름을 다시 등록하고 한 번 더
+        if (er && er.code === 'nouser' && S.my.name) return api({ action: 'msgHello', token: token(), name: S.my.name, kind: S.my.kind }).then(sendIt);
+        throw er;
+      }).then(function () {
         ta.value = ''; var c = $('#mbCount'); if (c) c.textContent = '0 / ' + MAX_USER; busy(el, false);
         note('보냈어요! 선생님이 확인하면 여기에 표시돼요.', 'ok'); log('btn', 'suggest_msg_send');
         S.my.rev = ''; return refreshMine(true);
@@ -500,7 +529,8 @@
 
   /* ───── 처음 ───── */
   function boot() {
-    loadAdmin(); loadMy(); setBadge();
+    loadAdmin(); loadMy(); setBadge(); autoClass();
+    global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인
     function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && (S.admin || S.my.registered) && available()) poll(true); }
     document.addEventListener('visibilitychange', onFocus); global.addEventListener('focus', onFocus);
