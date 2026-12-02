@@ -59,6 +59,10 @@ window.WEATHER_CONFIG = {
     scheduleJsonUrl: ''               // GitHub Actions 가 만든 JSON 을 쓸 때 경로(예: 'data/schedule.json')
   },
 
+  // 방문자 수(왼쪽 아래 알약) 전용 웹 앱 주소 — 공개돼도 되는 주소예요(숫자 읽기·입장 1 늘리기만 하고, 소식·시간표·비밀번호와는 별개 프로젝트).
+  // 이 주소가 있으면 링크로만 들어온 기기에서도 입장이 세어지고 숫자가 보여요. 비어 있으면 그 기기에 넣은 소식 웹 앱 주소를 써요.
+  visitApiUrl: '',            // 예: 'https://script.google.com/macros/s/AKfy…/exec'
+
   // 전광판(정문 소식) 선생님 안내: 학교 구글 시트 + Apps Script 웹 앱 (js/notices.js, 관리자 화면 js/admin.js)
   // ※ 공개 저장소예요. 웹 앱 주소(…/exec)는 적어도 되지만, 비밀번호·교사용 안내·시트 주소는 절대 적지 않아요.
   //   주소를 비워 두면 학사일정만 보여요. 관리자 화면(네온 간판 3초 꾹)에서 넣으면 그 기기에만 저장돼요.

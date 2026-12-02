@@ -1,13 +1,17 @@
 /*
  * visitors.js — 왼쪽 아래 작은 '방문자 수'(오늘 · 전체)
  * ------------------------------------------------------------
- * 세는 규칙(README 참고): 한 기기(무작위 기기 번호)가 하루(한국 시간)에 상황판을 연 것 = 1방문.
- *   · 같은 기기가 새로고침·자동 새 버전 불러오기·30분/종 확인을 해도 그날은 늘지 않아요(기기에 '오늘 셌음' 표시).
- *   · 오늘 = 오늘 온 기기 수, 전체 = 세기 시작한 뒤 (기기×날) 합계.
+ * 세는 규칙(README 참고): 상황판에 '입장'한 것 1번 = 1방문(2026-12-02 바꿈: 예전엔 기기당 하루 1번).
+ *   · 새 탭·새 창·브라우저를 새로 연 것(새 세션)이 입장이에요.
+ *   · 같은 탭에서 새로고침(F5)·자동 새 버전 불러오기·30분/종 확인을 해도 늘지 않아요(탭에 '이미 셌음' 표시).
+ *   · 같은 기기에서 30분 안에 다시 열어도 늘지 않아요(부풀지 않게). 켜 둔 채 밤을 넘긴 판은 다음 날 새로고침 때 세요.
+ *   · 오늘 = 오늘 입장 수, 전체 = 세기 시작한 뒤 입장 합계.
  *   · 연습·점검 주소(?stats=demo ?date= ?time= ?envmock= ?state= ?phase= ?env=), 자동 점검 도구(navigator.webdriver),
  *     관리 화면이 열려 있을 때는 세지 않아요(숫자는 그대로 보여 줘요).
- * 저장: 소식 웹 앱 주소(Notices.apiUrl — 관리 화면에서 그 기기에만 넣은 값)로 visitHit / visitGet(비밀번호 없음)을 불러요.
- *   주소가 없거나 웹 앱이 이 기능을 모르면 이 기기에서만 센 숫자를 「이 기기」로 분명히 달라 보여 줘요(학교 전체인 척 안 해요).
+ * 저장: 방문자 수 '전용' 웹 앱 주소(config.js 의 visitApiUrl — 공개돼도 되는 주소, 숫자 읽기·1 늘리기만 해요)로
+ *   visitHit / visitGet 을 불러요. 그래서 링크로만 들어온 기기(주소를 따로 안 넣은 기기)에서도 세어지고 숫자가 보여요.
+ *   visitApiUrl 이 비어 있으면 예전처럼 그 기기에 넣은 소식 웹 앱 주소(Notices.apiUrl)를 쓰고, 그것도 없으면
+ *   이 기기에서만 센 숫자를 「이 기기」로 분명히 달라 보여 줘요(학교 전체인 척 안 해요).
  * 보내는 것: 기기 번호(무작위 글자)뿐. 이름·IP·쿠키·제3자 추적 없음. 사용 기록(UsageLog)에는 아무것도 남기지 않아요.
  * 느리거나 실패해도 상황판은 기다리지 않아요(시작 3초 뒤 따로 불러요).
  */
@@ -20,6 +24,9 @@
 
   function lsGet(k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(P + k, v); } catch (e) {} }
+  function ssGet(k) { try { return sessionStorage.getItem(P + k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(P + k, v); } catch (e) {} }
+  var GAP_MS = 30 * 60 * 1000; // 같은 기기 재입장으로 보지 않는 시간
 
   function seoulYmd() {
     try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
@@ -76,30 +83,55 @@
   // ── 웹 앱 ──
   function valid(j) { return j && j.ok === true && j.v === 1 && typeof j.today === 'number' && typeof j.total === 'number'; }
   function apply(j) { S.mode = 'school'; S.today = j.today; S.total = j.total; render(); }
-  function call(params) {
-    var NV = global.Notices;
+  // 방문자 수 전용 주소(공개) → 없으면 그 기기에 넣은 소식 웹 앱 주소
+  function baseUrl() {
+    var c = global.WEATHER_CONFIG && WEATHER_CONFIG.visitApiUrl, u = String(c || '').trim();
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u)) return u;
+    return (global.Notices && Notices.apiUrl && Notices.apiUrl()) || '';
+  }
+  function jsonp(url, ms) {
     return new Promise(function (ok, no) {
-      if (!NV || !NV.apiUrl()) return no(Object.assign(new Error('noapi'), { code: 'noapi' }));
-      var done = false, t = setTimeout(function () { if (!done) { done = true; no(new Error('timeout')); } }, 12000);
-      NV.get(params).then(function (j) { if (!done) { done = true; clearTimeout(t); ok(j); } }, function (e) { if (!done) { done = true; clearTimeout(t); no(e); } });
+      var name = '__jmVisit' + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement('script'), t;
+      function done() { clearTimeout(t); try { delete global[name]; } catch (e) { global[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      global[name] = function (j) { done(); ok(j); };
+      s.onerror = function () { done(); no(new Error('jsonp')); };
+      t = setTimeout(function () { done(); no(new Error('timeout')); }, ms || 12000);
+      s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + name;
+      document.head.appendChild(s);
+    });
+  }
+  function call(params) {
+    var base = baseUrl();
+    return new Promise(function (ok, no) {
+      if (!base) return no(Object.assign(new Error('noapi'), { code: 'noapi' }));
+      var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+      var url = base + '?' + q, done = false;
+      var t = setTimeout(function () { if (!done) { done = true; no(new Error('timeout')); } }, 12000);
+      function fin(j) { if (!done) { done = true; clearTimeout(t); ok(j); } }
+      function fail(e) { if (!done) { done = true; clearTimeout(t); no(e); } }
+      fetch(url, { cache: 'no-store', redirect: 'follow' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(fin, function () { jsonp(url, 12000).then(fin, fail); });
     });
   }
   function unsupported(e) { return e && e.code === 'noapi'; }
 
   // 숫자 새로 받기(읽기만, 세지 않음)
   function refresh() {
-    if (!global.Notices || !Notices.apiUrl()) { localNumbers(false); return; }
+    if (!baseUrl()) { localNumbers(false); return; }
     call({ action: 'visitGet' }).then(function (j) { if (valid(j)) apply(j); else localNumbers(false); }, function (e) { if (unsupported(e)) localNumbers(false); /* 연결이 안 되면 있던 숫자를 그대로 */ });
   }
 
-  // 오늘 이 기기를 한 번 세기
+  // 입장 1번 세기(같은 탭 새로고침·30분 안 재입장은 제외)
   function count() {
-    var counted = !skipCount(), day = seoulYmd();
-    if (!global.Notices || !Notices.apiUrl()) { localNumbers(counted); return; }
-    if (!counted || lsGet('last') === day) { refresh(); return; } // 세지 않는 주소이거나 오늘 이미 셌으면 숫자만
+    var counted = !skipCount(), day = seoulYmd(), now = Date.now();
+    if (!baseUrl()) { localNumbers(counted); return; }
+    var lastAt = Number(lsGet('lastAt')) || 0;
+    var again = ssGet('day') === day || (lastAt && now - lastAt >= 0 && now - lastAt < GAP_MS);
+    if (!counted || again) { refresh(); return; } // 세지 않는 주소이거나 이미 센 입장이면 숫자만
     call({ action: 'visitHit', dev: deviceId() }).then(function (j) {
-      if (valid(j)) { lsSet('last', day); apply(j); } else localNumbers(true); // 예전 웹 앱(이 기능을 모름) → 이 기기 숫자
-    }, function (e) { if (unsupported(e)) localNumbers(true); }); // 연결 실패: 오늘 표시를 남기지 않아 다음에 다시 시도
+      if (valid(j)) { ssSet('day', day); lsSet('lastAt', String(Date.now())); apply(j); } else localNumbers(true); // 예전 웹 앱(이 기능을 모름) → 이 기기 숫자
+    }, function (e) { if (unsupported(e)) localNumbers(true); }); // 연결 실패: 표시를 남기지 않아 다음에 다시 시도
   }
 
   function init() {
