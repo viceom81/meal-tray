@@ -586,10 +586,11 @@
   function openOutfit() {
     var slot = S.board.today[0], keepDay = S.day, keepSel = S.sel;
     S.day = 'today'; S.sel = 0; var o = outfitFor(slot); S.day = keepDay; S.sel = keepSel;
-    var P = outfitPlan(slot); if (P) return openOutfitPlan(slot, P);
+    var P = outfitPlan(slot); if (P) return openOutfitPlan(slot, P, o);
     if (!o) { openSoon({ label: '옷차림', icon: 'bar/icons/btn_outfit.png' }); return; }
-    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons"><figure><img class="person" src="' + esc(o.src) + '" alt="정이: ' + esc(o.sub) + '"><figcaption>정이</figcaption></figure>' +
-      (o.srcAlt ? '<figure><img class="person" src="' + esc(o.srcAlt) + '" alt="무니: ' + esc(o.sub) + '"><figcaption>무니</figcaption></figure>' : '') + '</div>' +
+    var cw = castWho();   // 관리 「캐릭터」: both | j | m
+    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons">' + (cw !== 'm' ? '<figure><img class="person" src="' + esc(o.src) + '" alt="정이: ' + esc(o.sub) + '"><figcaption>정이</figcaption></figure>' : '') +
+      (o.srcAlt && cw !== 'j' ? '<figure><img class="person" src="' + esc(o.srcAlt) + '" alt="무니: ' + esc(o.sub) + '"><figcaption>무니</figcaption></figure>' : '') + '</div>' +
       '<div><div class="say">' + esc(o.say) + '</div><div class="sub">지금 ' + esc(slot.word) + ' ' + slot.temp + '° · ' + esc(o.sub) + '</div>' +
       '<div class="extra">' + o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</div></div></div>';
     openModal(html, { name: 'outfit', width: 1500, label: '오늘 옷차림' });
@@ -633,12 +634,30 @@
   }
   function ofMsg(t) { var m = $('ofMsg'); if (m) m.textContent = t || ''; }
   function ofData(slot, P) { return { plan: P, date: now(), slot: slot && slot.word ? { word: slot.word, icon: V(slot.icon) } : null, sample: S.board.source !== 'live' }; }
-  function openOutfitPlan(slot, P) {
+  // 「정이만」「무니만」이면 날씨에 맞는 그 친구 한 명의 그림(img/people)을 보여 줘요. 둘 다면 옷 층 그림(정이·무니 한 쌍).
+  function planFigure(K, P, o) {
+    var cw = castWho();
+    if (cw !== 'both' && o) {
+      var src = cw === 'm' ? (o.srcAlt || o.src) : o.src;
+      return '<figure class="of-solo"><img class="person" src="' + esc(src) + '" alt="' + (cw === 'm' ? '무니' : '정이') + ': ' + esc(o.sub) + '"><figcaption>' + (cw === 'm' ? '무니' : '정이') + '</figcaption></figure>';
+    }
+    return K.figureHtml(P.layers, {}) + '<div class="names"><span>정이</span><span>무니</span></div>';
+  }
+  // 날씨에 맞는 사람 그림(정이 'j' | 무니 'm') — 우하단 장면·「날씨 옷차림」 모습이 써요
+  function personUrl(side) {
+    var slot = S.board && S.board.today && S.board.today[0], keep = S.altFlip, o = null;
+    try { o = slot && outfitFor(slot); } catch (e) {}
+    S.altFlip = keep;
+    if (o) return side === 'm' ? (o.srcAlt || o.src) : o.src;
+    return V('img/people/person_mild' + (side === 'm' ? '_muni' : '') + '.png');
+  }
+  function castWho() { var w = window.JMDaily && JMDaily.cast ? JMDaily.cast() : 'both'; return w === 'j' || w === 'm' ? w : 'both'; }
+  function openOutfitPlan(slot, P, o) {
     var K = window.JMOutfitKit;
     var DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
     var PR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
     var B = function (k, img, t, sub) { return '<button type="button" class="ofm-btn ofm-' + k + '" data-of="' + k + '"><img src="' + V('img/outfit/' + img) + '" alt=""><span><b>' + t + '</b><small>' + sub + '</small></span></button>'; };
-    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons">' + K.figureHtml(P.layers, {}) + '<div class="names"><span>정이</span><span>무니</span></div></div>' +
+    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons">' + planFigure(K, P, o) + '</div>' +
       '<div class="ot"><div class="say">' + esc(P.say) + '</div><div class="sub">지금 ' + esc(K.wxOf(P, slot).word) + ' ' + (K.temp(P) == null ? slot.temp : K.temp(P)) + '° · ' + esc(P.names.join(', ')) + '</div>' +
       (P.special && window.JMDaily && JMDaily.sayFor(P.special) ? '<div class="sub md-sp">' + esc(JMDaily.sayFor(P.special)) + '</div>' : '') +
       '<div class="extra">' + P.shown.map(function (k) { return '<span class="circ"><img src="' + esc(K.iconUrl(k, 'j')) + '" alt="' + esc(K.labelOf(k)) + '"></span>'; }).join('') + '</div>' +
@@ -1086,7 +1105,7 @@
       else if (id === 'timetable' && window.JMTT) JMTT.openPopup();
     },
     // 네온 간판 묶음 창(js/bundle.js)이 쓰는 기능
-    V: V, X: X_SVG, mascotImg: mascotImg, bubbleImg: bubbleImg, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
+    V: V, X: X_SVG, mascotImg: mascotImg, bubbleImg: bubbleImg, personUrl: personUrl, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
     act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); }, wx: wxGo, wxNow: wxNow },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };

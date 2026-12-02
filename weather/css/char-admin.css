@@ -1,0 +1,27 @@
+/* 관리 화면 「캐릭터」 탭 (js/char-admin.js) */
+.adm-cc { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; min-height: 0; align-items: start; }
+.adm-cc .cc-main, .adm-cc .cc-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.adm-cc .cc-sec { margin-top: 4px; font-weight: 600; color: #1F5670; font-size: 20px; }
+.adm-cc .cc-seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-cc .cc-b { min-height: 52px; padding: 6px 20px; border-radius: 12px; border: 2px solid #9FC4D8; background: #FFF; font: 20px sans-serif; color: #1F5670; cursor: pointer; }
+.adm-cc .cc-b small { font-size: 15px; color: #5B7B8D; }
+.adm-cc .cc-b.on { background: #0A7FB0; border-color: #0A7FB0; color: #FFF; }
+.adm-cc .cc-b.on small { color: #DDF1FA; }
+.adm-cc .cc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.adm-cc .cc-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border-radius: 14px; border: 3px solid #D5DEE6; background: #FFF; cursor: pointer; font: 17px sans-serif; color: #1F3A4A; }
+.adm-cc .cc-card.on { border-color: #0A7FB0; background: #EEF7FC; }
+.adm-cc .cc-card.off { opacity: .55; }
+.adm-cc .cc-th { display: flex; width: 100%; height: 130px; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(#EAF5FC, #F6FBFE); }
+.adm-cc .cc-th img { max-width: 92%; max-height: 92%; object-fit: contain; }
+.adm-cc .cc-nm { font-weight: 600; text-align: center; line-height: 1.2; }
+.adm-cc .cc-card small { font-size: 14px; color: #5B7B8D; }
+.adm-cc .cc-mk { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #9FC4D8; background: #FFF; color: #FFF; font: 700 18px/24px sans-serif; text-align: center; font-style: normal; }
+.adm-cc .cc-card.on .cc-mk { background: #0A7FB0; border-color: #0A7FB0; }
+.adm-cc .cc-today { position: absolute; left: 6px; top: 6px; padding: 1px 8px; border-radius: 10px; background: #FFE08A; color: #6B4A00; font: 600 14px/20px sans-serif; font-style: normal; }
+.adm-cc .cc-now { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; background: #EEF7FC; border: 2px solid #CFE6F5; }
+.adm-cc .cc-now img { width: 130px; height: 120px; object-fit: contain; flex: none; }
+.adm-cc .cc-now b { font-size: 19px; color: #1F5670; line-height: 1.3; }
+.adm-cc .cc-next { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 18px; }
+.adm-cc .cc-next li { display: flex; gap: 10px; padding: 4px 10px; border-radius: 8px; background: #F4F7FA; }
+.adm-cc .cc-next li span { width: 78px; color: #5B7B8D; flex: none; }
+.adm-cc .cc-acts { display: flex; gap: 8px; flex-wrap: wrap; }

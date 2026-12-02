@@ -1,15 +1,18 @@
 /*
  * mascot-daily.js — 정이·무니 「매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓」 (서울정문학교 상황판)
  * ------------------------------------------------------------
- * ① 오늘의 모습(버전): 하루에 하나, 서울 날짜로 정해요(그날은 새로고침해도 같아요). 9가지를 한 바퀴씩 섞어 돌아가요(어제와 같은 모습이 연달아 나오지 않아요).
+ * ① 오늘의 모습(버전): 하루에 하나, 서울 날짜로 정해요(그날은 새로고침해도 같아요). 고를 수 있는 모습을 한 바퀴씩 섞어 돌아가요(어제와 같은 모습이 연달아 나오지 않아요).
  *    말풍선·메뉴 바·쉬는 시간 창·날씨 학습 모음 창의 정이·무니 그림이 오늘의 모습으로 바뀌어요.
- *    ※ 날씨 옷 층은 '따봉 맞춤' 한 가지 자세에만 그려져 있어서, 장면 속 마스코트는 그 자세 그대로 옷만 날씨·특별한 날에 맞춰 입어요.
+ *    ※ 날씨 옷 층은 '따봉 맞춤' 한 가지 자세에만 그려져 있어서, 둘 다 나올 때 장면 속 마스코트는 그 자세 그대로 옷만 날씨·특별한 날에 맞춰 입어요.
+ *    ※ 관리 화면 「캐릭터」 탭(js/char-admin.js)에서 ① 자동(매일 교체) / 직접 선택(고정) ② 누구를: 둘 다·정이만·무니만 ③ 자동 순환에 넣을 모습(제외 가능)을 정해요.
+ *       정이만/무니만이면 우하단 장면에도 그 친구 한 명(날씨 옷차림 그림, img/people)만 나와요. 소품을 덧붙이지 않고, 자세·표정·통째로 다른 그림으로만 바뀌어요.
+ *       설정은 이 기기(localStorage jm-weather.daily.v1)에만 저장돼요.
  * ② 특별한 날 옷: 명절·기념일·학교 행사 날(앞뒤 하루 이틀)에 어울리는 옷·소품을 날씨 옷 위에 더해요(아래 SPECIAL 표).
  *    우선순위: 마스크·우산·우비·목도리·장갑(안전·날씨) > 특별한 날 옷 > 오늘의 모습.  (자세한 규칙은 dress() 주석)
  * ③ 피켓: 그날이 ○○날이면 정이·무니가 작은 팻말을 들어요(글자는 HTML 이라 학교 글꼴 주아체로 또렷해요). 평소엔 안 보여요.
  * 점검: ?date=2026-12-25 (날짜) · ?special=none (특별한 날 끄기) · ?version=walk (모습 고르기)
- * 설정: 설정 메뉴 → 「정이·무니 매일 바꾸기」(켜짐이 기본) · 「오늘의 모습 고정」 · 「특별한 날 옷·피켓」
- * 공개: window.JMDaily = { special(date), dress(L, sp, ctx), versionFor(date), poseUrl(), picket(), prefs, VERSIONS, SPECIAL }
+ * 설정: 관리 화면 「캐릭터」 탭(위) · 설정 메뉴 → 「특별한 날 옷·피켓」
+ * 공개: window.JMDaily = { special(date), dress(L, sp, ctx), versionFor(date), poseUrl(), cast(), pool(), setPrefs(o), picket(), prefs, VERSIONS, SPECIAL }
  */
 (function (global) {
   'use strict';
@@ -20,23 +23,68 @@
   function V(u) { return global.APP_V ? u + '?v=' + global.APP_V : u; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  // ===== 오늘의 모습(9가지) =====
+  // ===== 오늘의 모습 =====
+  //  who: both(둘이 함께) | j(정이만) | m(무니만).  wx: 오늘 날씨에 맞는 옷차림 그림(img/people/person_*.png, 날씨가 바뀌면 같이 바뀌어요)
   var VERSIONS = [
-    { id: 'jjak',    file: 'v_jjak.png',    label: '엄지 척' },
-    { id: 'promise', file: 'v_promise.png', label: '새끼손가락 약속' },
-    { id: 'hug',     file: 'v_hug.png',     label: '꼭 안아요' },
-    { id: 'self',    file: 'v_self.png',    label: '힘내요' },
-    { id: 'hi_j',    file: 'v_hi_j.png',    label: '정이 인사' },
-    { id: 'hi_m',    file: 'v_hi_m.png',    label: '무니 인사' },
-    { id: 'j1',      file: 'v_j1.png',      label: '정이 반가워요' },
-    { id: 'm3',      file: 'v_m3.png',      label: '무니 반가워요' },
-    { id: 'walk',    file: 'v_walk.png',    label: '같이 걸어요' }
+    { id: 'jjak',    file: 'v_jjak.png',    label: '엄지 척',          who: 'both' },
+    { id: 'promise', file: 'v_promise.png', label: '새끼손가락 약속',  who: 'both' },
+    { id: 'hug',     file: 'v_hug.png',     label: '꼭 안아요',        who: 'both' },
+    { id: 'self',    file: 'v_self.png',    label: '힘내요',           who: 'both' },
+    { id: 'walk',    file: 'v_walk.png',    label: '같이 걸어요',      who: 'both' },
+    { id: 'hi_j',    file: 'v_hi_j.png',    label: '정이 인사',        who: 'j' },
+    { id: 'j1',      file: 'v_j1.png',      label: '정이 반가워요',    who: 'j' },
+    { id: 'wx_j',    file: '',              label: '정이 날씨 옷차림', who: 'j', wx: true },
+    { id: 'hi_m',    file: 'v_hi_m.png',    label: '무니 인사',        who: 'm' },
+    { id: 'm3',      file: 'v_m3.png',      label: '무니 반가워요',    who: 'm' },
+    { id: 'wx_m',    file: '',              label: '무니 날씨 옷차림', who: 'm', wx: true }
   ];
+  var WHO = { both: '정이·무니 둘 다', j: '정이만', m: '무니만' };
 
   // ===== 설정(이 기기에만) =====
-  var P = { daily: true, pin: '', special: true };
-  try { var j = JSON.parse(localStorage.getItem(LS) || 'null'); if (j) { if (typeof j.daily === 'boolean') P.daily = j.daily; if (typeof j.pin === 'string') P.pin = j.pin; if (typeof j.special === 'boolean') P.special = j.special; } } catch (e) {}
-  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, daily: P.daily, pin: P.pin, special: P.special })); } catch (e) {} }
+  //  mode: 'auto'(매일 바꾸기) | 'fixed'(직접 고른 모습 pin 고정) · who: 누구를 · excl: 자동 순환에서 뺀 모습 id 목록
+  //  (옛 설정 daily/pin 도 같이 적어 둬요 — 예전 판으로 돌아가도 같은 뜻이에요)
+  var P = { mode: 'auto', who: 'both', pin: '', excl: [], special: true };
+  function idOk(id) { return VERSIONS.some(function (v) { return v.id === id; }); }
+  function cleanPrefs(j) {
+    var o = { mode: P.mode, who: P.who, pin: P.pin, excl: P.excl.slice(), special: P.special };
+    if (!j || typeof j !== 'object') return o;
+    if (j.v >= 2) {
+      if (j.mode === 'auto' || j.mode === 'fixed') o.mode = j.mode;
+      if (WHO[j.who]) o.who = j.who;
+    } else {                                         // 옛 설정: daily(매일 바꾸기) · pin(오늘의 모습 고정)
+      if (typeof j.pin === 'string' && j.pin && idOk(j.pin)) { o.mode = 'fixed'; o.who = VERSIONS.filter(function (v) { return v.id === j.pin; })[0].who; }
+      else if (j.daily === false) { o.mode = 'fixed'; o.pin = 'jjak'; }
+    }
+    if (typeof j.pin === 'string' && (idOk(j.pin) || j.pin === '')) { if (j.pin) o.pin = j.pin; }
+    if (Array.isArray(j.excl)) o.excl = j.excl.filter(function (x, i, a) { return idOk(x) && a.indexOf(x) === i; });
+    if (typeof j.special === 'boolean') o.special = j.special;
+    return o;
+  }
+  function fit(o) {                                   // 앞뒤가 맞게: 고정 모습은 고른 '누구' 안에서, 자동에 넣을 모습은 하나 이상
+    var list = VERSIONS.filter(function (v) { return v.who === o.who; });
+    var pv = VERSIONS.filter(function (v) { return v.id === o.pin; })[0];
+    if (!pv || pv.who !== o.who) o.pin = list[0].id;
+    o.excl = o.excl.filter(function (id) { return list.some(function (v) { return v.id === id; }); });
+    if (list.length && o.excl.length >= list.length) o.excl = [];
+    return o;
+  }
+  function apply(o) { P.mode = o.mode; P.who = o.who; P.pin = o.pin; P.excl = o.excl; P.special = o.special; }
+  try { apply(fit(cleanPrefs(JSON.parse(localStorage.getItem(LS) || 'null')))); } catch (e) {}
+  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 2, mode: P.mode, who: P.who, pin: P.pin, excl: P.excl, special: P.special, daily: P.mode === 'auto', pinOn: P.mode === 'fixed' })); } catch (e) {} }
+  function changed() {
+    save();
+    if (global.JMOutfit && JMOutfit.update) { try { JMOutfit.update(); } catch (e) {} }
+    refresh();
+    try { global.dispatchEvent(new CustomEvent('jm-daily-pref')); } catch (e) {}
+  }
+  // 관리 화면·가져오기가 부르는 곳: 바꿀 값만 넘겨요
+  function setPrefs(part) {
+    var j = { v: 2, mode: P.mode, who: P.who, pin: P.pin, excl: P.excl, special: P.special };
+    Object.keys(part || {}).forEach(function (k) { j[k] = part[k]; });
+    apply(fit(cleanPrefs(j))); changed();
+  }
+  function dumpPrefs() { return { mode: P.mode, who: P.who, pin: P.pin, excl: P.excl.slice(), special: P.special }; }
+  function cast() { var q = Q.get('cast'); return q && WHO[q] ? q : P.who; }
 
   // ===== 오늘 날짜(서울) =====
   function seoulNow() {
@@ -51,26 +99,39 @@
   function fromYmd(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12); }
   function diff(a, b) { return dayNo(a) - dayNo(b); }
 
-  // 한 바퀴(9일)마다 순서를 새로 섞어요(고정된 씨앗이라 누가 열어도 같은 날엔 같은 모습)
+  // 자동 순환에 들어가는 모습: 고른 '누구'의 것 중 제외하지 않은 것(전부 제외했으면 전부)
+  function whoList(who) { return VERSIONS.filter(function (v) { return v.who === who; }); }
+  function pool(who) {
+    var all = whoList(who || cast()), a = all.filter(function (v) { return P.excl.indexOf(v.id) < 0; });
+    return a.length ? a : all;
+  }
+  // 한 바퀴(모습 수만큼의 날)마다 순서를 새로 섞어요(고정된 씨앗이라 누가 열어도 같은 날엔 같은 모습)
   function rng(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-  function order(cycle) {
-    var a = VERSIONS.map(function (_, i) { return i; }), r = rng(cycle * 2654435761 + 12345);
+  function order(cycle, N) {
+    var a = []; for (var q = 0; q < N; q++) a.push(q);
+    var r = rng(cycle * 2654435761 + 12345 + N);
     for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; }
     return a;
   }
   function versionFor(d) {
-    var n = dayNo(d || seoulNow()), N = VERSIONS.length, cyc = Math.floor(n / N), pos = n - cyc * N, o = order(cyc);
-    if (pos === 0) { var prev = order(cyc - 1); if (o[0] === prev[N - 1]) { var t = o[0]; o[0] = o[1]; o[1] = t; } } // 어제와 같은 모습 연달아 나오지 않게
-    return VERSIONS[o[pos]];
+    var L = pool(), N = L.length;
+    if (N < 2) return L[0];
+    var n = dayNo(d || seoulNow()), cyc = Math.floor(n / N), pos = n - cyc * N, o = order(cyc, N);
+    if (pos === 0) { var prev = order(cyc - 1, N); if (o[0] === prev[N - 1]) { var t = o[0]; o[0] = o[1]; o[1] = t; } } // 어제와 같은 모습 연달아 나오지 않게
+    return L[o[pos]];
   }
   function currentVersion() {
     var forced = Q.get('version'), f = forced && VERSIONS.filter(function (v) { return v.id === forced; })[0];
     if (f) return f;
-    if (P.pin) { var p = VERSIONS.filter(function (v) { return v.id === P.pin; })[0]; if (p) return p; }
-    if (!P.daily) return VERSIONS[0];
+    if (P.mode === 'fixed') { var p = VERSIONS.filter(function (v) { return v.id === P.pin && v.who === cast(); })[0]; return p || whoList(cast())[0]; }
     return versionFor(seoulNow());
   }
-  function poseUrl() { return V(DIR + currentVersion().file); }
+  function personFallback(side) { return V('img/people/person_mild' + (side === 'm' ? '_muni' : '') + '.png'); }
+  function urlOf(v) {      // 모습 하나의 그림 주소(날씨 옷차림은 오늘 날씨에 맞는 그림)
+    if (v.wx) { var side = v.who === 'm' ? 'm' : 'j'; return global.JMBoard && JMBoard.personUrl ? JMBoard.personUrl(side) : personFallback(side); }
+    return V(DIR + v.file);
+  }
+  function poseUrl() { return urlOf(currentVersion()); }
 
   // ===== 특별한 날 =====
   // 출처: 달력 data.js 의 LUNAR(한국천문연구원 월력요람 · 음력 환산) 설날·추석 연휴 [시작, 끝] — 해마다 data.js 와 같이 확인해요.
@@ -189,6 +250,8 @@
   function jong(w) { var c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c % 28 !== 0; }
   function sayFor(sp) {
     if (!sp) return '';
+    var solo = cast() !== 'both';                    // 한 명만 나올 땐 옷·소품을 입은 모습이 아니라서 옷 이야기는 빼요
+    if (solo && sp.layers && sp.layers.length) return sp.near != null && sp.near > 0 ? '' : (sp.near < 0 ? '곧 ' : '') + sp.name + (jong(sp.name) ? '이에요.' : '예요.');
     if (sp.say) return sp.say;                       // 행사·글자만 있는 날은 정해진 말
     var lead = sp.near === 0 || sp.near == null ? sp.name + (jong(sp.name) ? '이라' : '라') : sp.near < 0 ? '곧 ' + sp.name + (jong(sp.name) ? '이라' : '라') : sp.name + ' 기분이 남아서';
     var wear = sp.hanbok && sp.hanbokFull === false ? '한복 치마·바지를 입고 겉옷을 걸쳤어요.' : sp.wear;
@@ -233,7 +296,7 @@
     var st = global.JMOutfit && global.JMOutfit.state && global.JMOutfit.state();
     return st && st.info ? st.info.special : special(seoulNow());
   }
-  function refresh() { renderPicket(current()); try { global.dispatchEvent(new CustomEvent('jm-daily')); } catch (e) {} }
+  function refresh() { applyScene(); renderPicket(current()); try { global.dispatchEvent(new CustomEvent('jm-daily')); } catch (e) {} }
 
   // ===== 학교 행사(나이스) 받아 오기 — js/news.js 가 있으면 그 결과를 써요 =====
   function loadEvents() {
@@ -249,29 +312,37 @@
     } catch (e) {}
   }
 
-  // ===== 설정 메뉴(설정 창의 스위치 3개) =====
-  function bindMenu() {
-    function row(id, key, inv) {
-      var b = document.getElementById(id); if (!b) return;
-      function paint() { var on = key === 'pinOn' ? !!P.pin : P[key]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-      paint();
-      b.addEventListener('click', function () {
-        if (key === 'pinOn') P.pin = P.pin ? '' : versionFor(seoulNow()).id; else P[key] = !P[key];
-        save(); paint();
-        if (global.JMOutfit && JMOutfit.update) { try { JMOutfit.update(); } catch (e) {} }
-        refresh();
-        try { global.dispatchEvent(new CustomEvent('jm-daily-pref')); } catch (e) {}
-      });
-    }
-    row('mdDailyRow', 'daily'); row('mdPinRow', 'pinOn'); row('mdSpecialRow', 'special');
+  // ===== 우하단 장면: 정이만/무니만이면 그 친구 한 명(날씨 옷차림 그림)만 보여요 =====
+  //  둘 다면 mascot-outfit.js 의 옷 층 그림 그대로예요(여기서는 손대지 않아요).
+  var soloImg = null;
+  function applyScene() {
+    var m = document.getElementById('mascot'); if (!m) return;
+    var w = cast();
+    if (w === 'both') { m.classList.remove('mc-solo'); if (soloImg) soloImg.hidden = true; return; }
+    if (!soloImg) { soloImg = document.createElement('img'); soloImg.className = 'm-solo'; soloImg.alt = ''; soloImg.decoding = 'async'; m.insertBefore(soloImg, m.firstChild); }
+    var u = urlOf({ who: w, wx: true });
+    if (soloImg.getAttribute('src') !== u) soloImg.src = u;
+    soloImg.hidden = false; soloImg.dataset.who = w;
+    m.classList.add('mc-solo'); m.dataset.cast = w;
   }
 
-  global.JMDaily = { special: special, dress: dress, sayFor: sayFor, versionFor: versionFor, currentVersion: currentVersion, poseUrl: poseUrl, refresh: refresh, prefs: P, VERSIONS: VERSIONS, SPECIAL: SPECIAL, LUNAR: LUNAR,
+  // ===== 설정 메뉴(설정 창의 스위치) — 매일 바꾸기·모습 고정·누구는 관리 화면 「캐릭터」 탭으로 옮겼어요 =====
+  function bindMenu() {
+    var b = document.getElementById('mdSpecialRow'); if (!b) return;
+    function paint() { b.classList.toggle('on', P.special); b.setAttribute('aria-checked', P.special ? 'true' : 'false'); }
+    paint();
+    b.addEventListener('click', function () { P.special = !P.special; changed(); paint(); });
+    global.addEventListener('jm-daily-pref', paint);
+  }
+
+  global.JMDaily = { special: special, dress: dress, sayFor: sayFor, versionFor: versionFor, currentVersion: currentVersion, poseUrl: poseUrl, urlOf: urlOf, cast: cast, pool: pool, whoList: whoList, setPrefs: setPrefs, dumpPrefs: dumpPrefs, WHO: WHO, refresh: refresh, prefs: P, VERSIONS: VERSIONS, SPECIAL: SPECIAL, LUNAR: LUNAR,
+    today: seoulNow,
     _setEvents: function (m) { schoolEvents = m || {}; }, _short: shortText };
 
   function start() {
     bindMenu(); ensurePicket(); refresh(); loadEvents();
     global.addEventListener('jm-env', function () { setTimeout(refresh, 400); });
+    setTimeout(refresh, 3000); setTimeout(refresh, 12000);   // 날씨 그림(옷차림)이 늦게 준비돼도 한 명만 나오는 장면이 맞게
     setInterval(function () { if (!document.hidden) refresh(); }, 60000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

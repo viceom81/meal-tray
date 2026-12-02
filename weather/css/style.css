@@ -666,3 +666,10 @@ body.calm .tt-row.now { animation: none; }
 .wq-go img { width: 84px; height: 84px; object-fit: contain; flex: none; }
 .wq-go b { display: block; font-weight: normal; font-size: 44px; line-height: 1.05; }
 .wq-go small { display: block; font-size: 24px; color: #8A6A20; margin-top: 2px; }
+
+/* ===== 관리 「캐릭터」: 정이만/무니만 보이기 ===== */
+.outfit-box .persons .of-solo { width: 330px; }
+.outfit-box .persons .of-solo .person { width: 330px; height: 330px; background: linear-gradient(#EAF5FC, #F6FBFE); border-radius: 32px; }
+#mascot.mc-solo .m-body, #mascot.mc-solo .m-acc, #mascot.mc-solo .mo { display: none; }
+#mascot img.m-solo { position: absolute; inset: auto; left: 50%; bottom: -4px; width: auto; height: 112%; transform: translateX(-50%); object-fit: contain; }
+
