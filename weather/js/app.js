@@ -173,8 +173,9 @@
       z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
     }
     // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
-    if (S.bellKey && b.key !== S.bellKey && (CFG.bell || {}).announce !== false && b.say && !b.dim) {
-      chime(); if (b.say) setTimeout(function () { speak(VL('bell', b, voiceSubject(d)) || b.say); }, 500);
+    // 설정 메뉴 '수업 종(딩동)'이 꺼져 있으면 딩동도 음성도 없어요(음성은 '음성 안내'도 켜져 있어야)
+    if (S.bellKey && b.key !== S.bellKey && (CFG.bell || {}).announce !== false && b.say && !b.dim && bellOn()) {
+      bellChime(); if (b.say) setTimeout(function () { if (bellOn()) speak(VL('bell', b, voiceSubject(d)) || b.say); }, 500);
     }
     S.bellKey = b.key;
     $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
@@ -182,39 +183,54 @@
   }
 
   // ===== 소리 =====
-  // ===== 소리 설정(스피커 버튼 → 작은 메뉴): 날씨 효과음·계절 소리·음성 안내·버튼 소리·음량 =====
-  var SP_KEY = LS + 'soundPrefs';
+  // ===== 소리 설정(스피커 버튼 → 작은 메뉴): 배경 소리·날씨 효과음·음성 안내·버튼 소리·수업 종(딩동)·음량 =====
+  // 갈래(2026-12-02 고침 — '다 꺼도 배경에 소리가 나'):
+  //   ambient 배경 소리 = 날씨 반복음 + 계절 반복음(바람·새·귀뚜라미) — 예전엔 '날씨 효과음'·'계절 소리'로 나뉘어
+  //           날씨만 끄면 계절 배경음이 오히려 100%로 커져 계속 났어요
+  //   effect 날씨 효과음(날씨가 바뀔 때 한 번) · voice 음성 안내 · chime 버튼 소리 · bell 수업 종(교시가 바뀔 때 딩동+안내)
+  // 저장: localStorage 'jm-weather.soundPrefs'(자동 새로고침 뒤에도 그대로). 실제 막기는 WeatherSound.configure 가 시작하는 곳마다 해요
+  var SP_KEY = LS + 'soundPrefs', SP_KINDS = ['ambient', 'effect', 'voice', 'chime', 'bell'];
   function loadPrefs() {
-    var d = { master: CFG.soundDefaultOn !== false, weather: true, season: true, voice: true, chime: true, volume: 0.7 };
+    var d = { v: 2, master: CFG.soundDefaultOn !== false, ambient: true, effect: true, voice: true, chime: true, bell: true, volume: 0.7 };
     try {
-      var j = JSON.parse(localStorage.getItem(SP_KEY) || 'null'); if (j) return Object.assign(d, j);
-      var old = localStorage.getItem(LS + 'sound'); if (old) d.master = old === 'on'; // 예전 켜기/끄기 값 이어받기
+      var j = JSON.parse(localStorage.getItem(SP_KEY) || 'null');
+      if (j && j.v !== 2) { // 예전 설정(날씨 효과음·계절 소리) 이어받기: 둘 중 하나라도 껐으면 배경 소리 끔
+        j.ambient = j.weather !== false && j.season !== false;
+        j.effect = j.weather !== false;
+        j.bell = j.chime !== false;           // 예전엔 수업 종 딩동이 버튼 소리를 따랐어요
+        delete j.weather; delete j.season; j.v = 2;
+      }
+      if (j) { Object.assign(d, j); SP_KINDS.concat('master').forEach(function (k) { d[k] = d[k] !== false; }); d.volume = Math.max(0, Math.min(1, +d.volume || 0)); return d; }
+      var old = localStorage.getItem(LS + 'sound'); if (old) d.master = old === 'on'; // 더 예전 켜기/끄기 값
     } catch (e) {}
     return d;
   }
   var P = loadPrefs();
   function savePrefs() { try { localStorage.setItem(SP_KEY, JSON.stringify(P)); } catch (e) {} }
+  function wsPrefs() { return { master: P.master, ambient: P.ambient, effect: P.effect, voice: P.voice, chime: P.chime, bell: P.bell, volume: P.volume }; }
   function ready() { return WS && WS.isReady(); }
-  function sndWeather(state) { if (ready()) try { WS.setWeather(P.master && P.weather ? state : null); } catch (e) {} }
+  // 지금 날씨는 늘 알려 주고(기억), 소리를 낼지는 WeatherSound 가 설정을 보고 정해요
+  function sndWeather(state) { if (ready()) try { WS.setWeather(state); } catch (e) {} }
   function applySoundPrefs() {
-    if (!ready()) return;
+    if (!WS) return;
     try {
-      WS.setVolume(P.volume);
-      WS.mute(!P.master);
-      WS.setSeason(P.master && P.season ? (Q.get('season') ? S.season : 'auto') : null);
-      if (S.board) sndWeather(soundStateOf(curSlot()));
+      WS.configure(wsPrefs());               // 꺼진 갈래는 지금 나는 소리까지 바로 멈춤
+      if (ready()) {
+        WS.setSeason(Q.get('season') ? S.season : 'auto');
+        if (S.board) sndWeather(soundStateOf(curSlot()));
+      }
     } catch (e) {}
     renderSpk();
   }
   function initSound() {
     if (!WS || ready()) return;
-    try { WS.init({ manifest: V('sounds/manifest.json'), volume: P.volume }); } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
+    try { WS.init({ manifest: V('sounds/manifest.json'), volume: P.volume, prefs: wsPrefs() }); } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
     applySoundPrefs();
   }
   function soundLevel() { // 'on' | 'partial' | 'off'
     if (!P.master) return 'off';
-    var n = [P.weather, P.season, P.voice, P.chime].filter(Boolean).length;
-    return n === 0 ? 'off' : n === 4 ? 'on' : 'partial';
+    var n = SP_KINDS.filter(function (k) { return P[k]; }).length;
+    return n === 0 ? 'off' : n === SP_KINDS.length ? 'on' : 'partial';
   }
   function renderSpk() {
     var lv = soundLevel(), b = $('spk');
@@ -228,6 +244,8 @@
   }
   function sayOn() { return ready() && P.master && P.voice; }
   function chime() { if (ready() && P.master && P.chime) try { WS.chime(); } catch (e) {} }
+  function bellOn() { return P.master && P.bell; }
+  function bellChime() { if (ready() && bellOn()) try { WS.chime({ kind: 'bell' }); } catch (e) {} }
   function sayWeather(slot) {
     if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: P.chime }); } catch (e) {}
     else chime();
@@ -760,16 +778,19 @@
   function bindSndMenu() {
     var m = $('sndMenu');
     m.addEventListener('pointerdown', armSnd);
+    m.addEventListener('scroll', armSnd, { passive: true }); // 긴 메뉴를 밀어 보는 동안 닫히지 않게
     m.querySelectorAll('[data-k]').forEach(function (el) {
       el.addEventListener('click', function () {
         var k = el.dataset.k; P[k] = !P[k]; savePrefs(); applySoundPrefs();
         if (k === 'chime' && P.chime) chime();
+        if (k === 'bell' && P.bell) bellChime();
+        if (k === 'effect' && P.effect && ready()) try { WS.playSignature(); } catch (e) {}
         if (k === 'voice' && P.voice) speak(VL('voiceOn') || '음성 안내를 켰어요');
       });
     });
     $('sndAll').addEventListener('click', function () {
       P.master = !P.master;
-      if (P.master && !P.weather && !P.season && !P.voice && !P.chime) { P.weather = P.season = P.voice = P.chime = true; }
+      if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
       savePrefs(); applySoundPrefs();
       if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
     });

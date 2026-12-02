@@ -22,6 +22,10 @@
  *  setSeason(season)         spring | summer | autumn | winter | 'auto'(날짜로 자동, 기본) | null
  *  speak(text | {text,key}, opts) / speakWeather(info, opts)
  *  chime()                   딩동(파일 있으면 파일, 없으면 합성)
+ *  configure({master, ambient, effect, voice, chime, bell, volume})  소리 설정을 한 번에(설정 메뉴 → 여기 하나로)
+ *                            master=false(모두 끄기)면 지금 나는 소리까지 바로 멈추고, 다시 켤 때까지 아무것도 시작하지 않아요.
+ *                            ambient(배경: 날씨·계절 반복음) · effect(날씨 효과음) · voice(음성 안내) · chime(버튼 소리) · bell(수업 종 딩동)
+ *                            모두 꺼져 있으면 AudioContext 를 멈춰(suspend) 화면 전환·터치로도 다시 깨지 않아요.
  *  setVolume(0..1), mute(bool), stopAll()
  *  보조: isReady(), isMuted(), getState(), getSeason(), getVolume(), getVoiceName(), getStatus(), toState(한글)
  */
@@ -68,6 +72,9 @@
     ctx: null, master: null, duck: null, ambientBus: null, weatherBus: null,
     seasonBus: null, sigBus: null, fxBus: null, noise: null,
     ready: false, timer: null, volume: 0.7, muted: false, normalize: true,
+    // 갈래별 허용(설정 메뉴). 꺼진 갈래는 시작하는 곳마다 막아요
+    allow: { ambient: true, effect: true, voice: true, chime: true, bell: true },
+    weatherStarting: false, seasonStarting: false, suspendTimer: 0,
     // 매니페스트
     manifest: null, baseUrl: null, manifestPromise: null,
     // 재생 중인 층
@@ -377,7 +384,7 @@
   /** 대표 효과음만 한 번 (배경음은 그대로) */
   function playSignature(state) {
     state = normState(state || S.state);
-    if (!S.ready || !S.ctx || !state || S.muted) return Promise.resolve(0);
+    if (!fxOn() || !state) return Promise.resolve(0);
     resumeCtx();
     return playSignatureInner(state);
   }
@@ -388,17 +395,22 @@
     const st = normState(state);
     if (st === undefined) { console.warn('[WeatherSound] 알 수 없는 날씨:', state); return; }
     if (!S.ready || !S.ctx) { S.pending = st; S.state = st; return; }
-    if (st === S.state && (S.weatherLayer || !st)) return;
-    resumeCtx();
+    // S.state 는 '지금 날씨'(바라는 값) — 배경 소리가 꺼져 있어도 기억해 두었다가 다시 켜면 그 날씨로 이어요
+    const changed = st !== S.state;
+    if (!changed && (!st || !ambOn() || S.weatherLayer || S.weatherStarting)) return;
     const ctx = S.ctx;
     const token = ++S.weatherToken;
     S.state = st;
     if (S.seasonAuto) setSeason('auto');            // 오래 켜 둔 칠판도 계절 자동 갱신
 
     fadeOutLayer(S.weatherLayer, FADE_SEC);         // 이전 배경음 서서히 끄기
-    S.weatherLayer = null;
+    S.weatherLayer = null; S.weatherStarting = false;
     if (!st) { mixSeason(); return; }
-    if (!S.seasonLayer) startSeason();              // stopAll 뒤 다시 켤 때
+    const wantSig = changed && opts.signature !== false && fxOn();   // 효과음은 날씨가 바뀔 때만
+    if (!wantSig && !ambOn()) return;               // 둘 다 꺼져 있으면 아무것도 시작하지 않아요
+    resumeCtx();
+    if (ambOn() && !S.seasonLayer && !S.seasonStarting) startSeason(); // stopAll·다시 켜기 뒤
+    S.weatherStarting = ambOn();
 
     // 파일 불러오기(최대 2.5초 기다림)
     if (S.manifestPromise) await withTimeout(S.manifestPromise, LOAD_WAIT_MS);
@@ -410,12 +422,14 @@
       withTimeout(ambP, LOAD_WAIT_MS),
       sigUrl ? withTimeout(loadBuffer(sigUrl, { loop: false }), LOAD_WAIT_MS) : null
     ]);
-    if (token !== S.weatherToken) return;           // 그 사이 다른 날씨가 눌림
+    if (token !== S.weatherToken) return;           // 그 사이 다른 날씨가 눌림(또는 소리를 끔)
 
     // ① 대표 효과음 (계절층은 그동안 살짝 줄임)
-    const sigDur = opts.signature === false ? 0
+    const sigDur = !(wantSig && fxOn()) ? 0
       : await playSignatureInner(st, { sigBuf: sigBuf || null, sigUrl, ambBuf: ambBuf || null, ambUrl });
     if (token !== S.weatherToken) return;
+    S.weatherStarting = false;
+    if (!ambOn()) return;                           // 배경 소리는 꺼져 있음(효과음만)
     const ambStart = ctx.currentTime + Math.max(0, sigDur - FADE_SEC * 0.75);
     if (sigDur) rampTo(S.seasonBus.gain, seasonMixFor(st) * 0.4, 0.5, ctx);
 
@@ -434,7 +448,7 @@
     // 파일이 늦게 도착했으면(시간 초과) → 도착 후 합성음에서 파일로 조용히 교체
     if (ambBuf === undefined && ambUrl) {
       ambP.then((buf) => {
-        if (!buf || token !== S.weatherToken || !S.weatherLayer || S.weatherLayer.kind !== 'synth') return;
+        if (!buf || token !== S.weatherToken || !ambOn() || !S.weatherLayer || S.weatherLayer.kind !== 'synth') return;
         const fl = fileLayer(buf, ambUrl, S.weatherBus, { loop: true });
         rampTo(fl.out.gain, fileGain(ambUrl, e.gain, 'ambient'), FADE_SEC, ctx);
         fadeOutLayer(S.weatherLayer, FADE_SEC);
@@ -468,7 +482,7 @@
     if (season === undefined || season === 'auto') { S.seasonAuto = true; season = seasonFromDate(new Date()); }
     else S.seasonAuto = false;
     if (season !== null && SEASONS.indexOf(season) < 0) { console.warn('[WeatherSound] 알 수 없는 계절:', season); return; }
-    if (season === S.season && (S.seasonLayer || !S.ready)) return;
+    if (season === S.season && (S.seasonLayer || S.seasonStarting || !S.ready || !ambOn())) return;
     S.season = season;
     if (S.ready && S.ctx) startSeason();
   }
@@ -476,13 +490,16 @@
   async function startSeason() {
     const ctx = S.ctx, token = ++S.seasonToken, season = S.season;
     fadeOutLayer(S.seasonLayer, FADE_SEC);
-    S.seasonLayer = null;
-    if (!season) return;
+    S.seasonLayer = null; S.seasonStarting = false;
+    if (!season || !ambOn()) return;                // 배경 소리가 꺼져 있으면 시작하지 않아요
+    S.seasonStarting = true;
     if (S.manifestPromise) await withTimeout(S.manifestPromise, LOAD_WAIT_MS);
     const e = getEntry('season', season);
     const url = e ? resolveUrl(e.src) : null;
     const buf = url ? await withTimeout(loadBuffer(url, e), LOAD_WAIT_MS) : null;
     if (token !== S.seasonToken) return;
+    S.seasonStarting = false;
+    if (!ambOn()) return;
     const layer = buf ? fileLayer(buf, url, S.seasonBus, { loop: true }) : synthLayer('season:' + season, S.seasonBus);
     if (!layer) return; // 이 계절은 합성 대체음 없음(조용히)
     rampTo(layer.out.gain, buf ? fileGain(url, e.gain, 'season') : 1, FADE_SEC, ctx);
@@ -754,9 +771,62 @@
     const now = S.ctx.currentTime;
     S.synthLayers.forEach((sc) => sc.tick(now, now + LOOKAHEAD));
   }
+  // 소리가 모두 꺼져 있으면 깨우지 않아요(화면 전환·터치·날씨 갱신이 다시 켜지 않게)
   function resumeCtx() {
+    if (allOff()) return Promise.resolve();
+    clearTimeout(S.suspendTimer);
     if (S.ctx && S.ctx.state !== 'running' && S.ctx.state !== 'closed') return S.ctx.resume().catch(() => {});
     return Promise.resolve();
+  }
+
+  // ----- 소리 설정(갈래별 허용) -----
+  function ambOn() { return S.ready && !!S.ctx && !S.muted && S.allow.ambient; }
+  function fxOn() { return S.ready && !!S.ctx && !S.muted && S.allow.effect; }
+  function allOff() { const a = S.allow; return S.muted || (!a.ambient && !a.effect && !a.voice && !a.chime && !a.bell); }
+
+  function stopVoice() {
+    S.speakToken++;
+    if (synth) { try { synth.cancel(); } catch (e) { /* 무시 */ } }
+    if (S.clipAudio) { try { S.clipAudio.pause(); } catch (e) { /* 무시 */ } S.clipAudio = null; }
+    if (S.ctx) unduck();
+  }
+  // 배경(날씨·계절 반복음)을 멈춤 — 바라는 날씨·계절(S.state, S.season)은 기억해요
+  function stopAmbient(sec) {
+    S.weatherToken++; S.seasonToken++;              // 불러오는 중인 배경음도 취소
+    S.weatherStarting = false; S.seasonStarting = false;
+    if (!S.ctx) return;
+    fadeOutLayer(S.weatherLayer, sec); S.weatherLayer = null;
+    fadeOutLayer(S.seasonLayer, sec); S.seasonLayer = null;
+  }
+  // 배경 소리를 다시 켤 때: 지금 날씨·계절 배경음 이어 틀기(효과음 없이 서서히)
+  function syncAmbient() {
+    if (!ambOn()) return;
+    if (S.seasonAuto) S.season = seasonFromDate(new Date());
+    if (S.season && !S.seasonLayer && !S.seasonStarting) startSeason();
+    if (S.state && !S.weatherLayer && !S.weatherStarting) setWeather(S.state, { signature: false });
+    else mixSeason();
+  }
+  // 설정을 소리에 반영: 꺼진 갈래는 지금 나는 소리까지 바로 멈춤
+  function applyGates(fast) {
+    if (S.muted || !S.allow.voice) stopVoice();
+    if (!S.ctx) return;
+    if ((S.muted || !S.allow.effect) && S.sigVoice) { fadeOutLayer(S.sigVoice, 0.15); S.sigVoice = null; }
+    if (!ambOn()) stopAmbient(0.3);
+    applyMaster(S.muted ? 0.3 : (fast ? 0.25 : 1.5));
+    clearTimeout(S.suspendTimer);
+    if (allOff()) {
+      // 줄어드는 소리가 끝난 뒤 AudioContext 를 멈춰요(스피커로 아무것도 안 나가게)
+      S.suspendTimer = setTimeout(() => { if (allOff() && S.ctx && S.ctx.state === 'running') S.ctx.suspend().catch(() => {}); }, 450);
+    } else {
+      resumeCtx().then(syncAmbient);
+    }
+  }
+  function configure(p) {
+    p = p || {};
+    if (p.volume != null) S.volume = clamp01(p.volume);
+    if (p.master != null) S.muted = !p.master;
+    Object.keys(S.allow).forEach((k) => { if (p[k] != null) S.allow[k] = !!p[k]; });
+    if (S.ready) applyGates(false);
   }
 
   // =====================================================================
@@ -833,7 +903,7 @@
     opts = Object.assign({}, opts || {});
     let tail = '';
     if (text && typeof text === 'object') { if (!opts.key) opts.key = text.key; tail = text.tail || ''; text = text.text; }
-    if (!S.ready || (S.muted && !opts.force) || !text) return Promise.resolve(false);
+    if (!S.ready || ((S.muted || !S.allow.voice) && !opts.force) || !text) return Promise.resolve(false);
     const token = ++S.speakToken;
     const sentences = JV() ? JV().splitSentences(text)
       : normalizeForSpeech(text).split(/(?<=[.!?。])\s+/).map((s) => s.trim()).filter(Boolean);
@@ -855,7 +925,7 @@
       const finish = (ok) => { if (done) return; done = true; if (token === S.speakToken) unduck(); resolve(ok); };
       const sayAll = (list) => {
         if (list) sentences.splice(0, sentences.length, ...list);
-        if (token !== S.speakToken || (S.muted && !opts.force)) return finish(false);
+        if (token !== S.speakToken || ((S.muted || !S.allow.voice) && !opts.force)) return finish(false);
         if (!synth || !Utter) return finish(false);
         if (!S.voice) refreshVoice();
         try { synth.resume(); } catch (e) { /* 무시 */ }
@@ -884,6 +954,7 @@
       };
       setTimeout(() => { // cancel 직후 speak 무시되는 크롬 버그 회피
         if (token !== S.speakToken) return finish(false);
+        if ((S.muted || !S.allow.voice) && !opts.force) return finish(false);
         if (clip) { duck(); playClip(clip).then((ok) => {
           if (token !== S.speakToken) return finish(false);
           if (!ok) return sayAll();                       // 녹음을 못 틀면 기기 목소리로
@@ -953,21 +1024,24 @@
       if (synth.addEventListener) synth.addEventListener('voiceschanged', refreshVoice);
       else synth.onvoiceschanged = refreshVoice;
     }
+    if (opts.prefs) configure(opts.prefs);      // 설정을 먼저(꺼져 있으면 처음부터 아무 소리도 시작하지 않게)
     S.ready = true;
-    applyMaster(1.5); // 켤 때도 서서히
+    applyMaster(1.5); // 켤 때도 서서히(꺼져 있으면 0)
     if (S.manifest) preload();
     if (S.season === null && S.seasonAuto) S.season = seasonFromDate(new Date());
     if (S.ctx) {
-      startSeason();
+      startSeason();                            // 배경 소리가 꺼져 있으면 안에서 멈춰요
       if (S.pending !== undefined) { const p = S.pending; S.pending = undefined; S.state = null; setWeather(p); }
       else mixSeason();
+      applyGates(false);                        // 모두 꺼져 있으면 AudioContext 멈춤
     }
     return resumeCtx().then(() => !!S.ctx);
   }
 
-  /** 딩동: ui.chime 파일이 준비되어 있으면 파일, 아니면 합성 */
-  function chime() {
-    if (!S.ready || !S.ctx || S.muted) return;
+  /** 딩동: ui.chime 파일이 준비되어 있으면 파일, 아니면 합성. opts.kind: 'button'(기본, 버튼 소리) | 'bell'(수업 종) */
+  function chime(opts) {
+    const kind = opts && opts.kind === 'bell' ? 'bell' : 'chime';
+    if (!S.ready || !S.ctx || S.muted || !S.allow[kind]) return;
     const nowMs = Date.now();
     if (nowMs - S.lastChime < 150) return; // 연타 겹침 방지
     S.lastChime = nowMs;
@@ -984,14 +1058,12 @@
     }
   }
 
-  function setVolume(v) { S.volume = clamp01(v); applyMaster(0.25); }
+  function setVolume(v) { S.volume = clamp01(v); applyMaster(0.25); if (S.clipAudio) S.clipAudio.volume = clamp(S.volume * 1.4, 0.05, 1); }
 
-  /** 음소거: 끌 때는 빠르게(0.3초), 켤 때는 천천히(1.5초) */
+  /** 음소거(= 모두 끄기): 끌 때는 빠르게(0.3초) 지금 나는 소리까지 멈춤, 켤 때는 천천히(1.5초) */
   function mute(on) {
     S.muted = !!on;
-    if (S.muted && synth) { S.speakToken++; synth.cancel(); }
-    if (S.muted && S.clipAudio) { try { S.clipAudio.pause(); } catch (e) { /* 무시 */ } S.clipAudio = null; }
-    applyMaster(S.muted ? 0.3 : 1.5);
+    if (S.ready) applyGates(false); else if (S.muted) stopVoice();
   }
 
   /** 모든 소리 서서히 끄기(배경·계절·효과음) + 음성 중단 */
@@ -1043,7 +1115,8 @@
     }
     return {
       ready: S.ready, audio: S.ctx ? S.ctx.state : 'none', state: S.state, season: S.season,
-      seasonAuto: S.seasonAuto, muted: S.muted, volume: S.volume, voice: S.voice ? S.voice.name : null,
+      seasonAuto: S.seasonAuto, muted: S.muted, allow: Object.assign({}, S.allow), volume: S.volume, voice: S.voice ? S.voice.name : null,
+      master: S.master ? S.master.gain.value : null,
       manifest: !!S.manifest,
       weatherLayer: S.weatherLayer ? S.weatherLayer.kind : null,
       seasonLayer: S.seasonLayer ? S.seasonLayer.kind : null,
@@ -1067,7 +1140,7 @@
   };
 
   const api = {
-    init, loadManifest, setWeather, playSignature, setSeason, speak, speakWeather, buildWeatherText, chime,
+    init, configure, loadManifest, setWeather, playSignature, setSeason, speak, speakWeather, buildWeatherText, chime,
     setVolume, mute, stopAll, toState, getStatus,
     isReady: () => S.ready, isMuted: () => S.muted, getState: () => S.state, getSeason: () => S.season,
     getVolume: () => S.volume, getVoiceName: () => (S.voice ? S.voice.name : null),
