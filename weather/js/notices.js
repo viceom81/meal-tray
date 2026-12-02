@@ -75,8 +75,27 @@
   function readCache(k, any) { try { var c = JSON.parse(lsGet('cache', 'null')); if (c && c.key === k && (any || Date.now() - c.at < TTL)) return c.data; } catch (e) {} return null; }
   function clearCache() { lsSet('cache', ''); }
 
+  // ── 저장소에 적어 둔 학생용 행사 안내(config.js notices.staticItems) ──
+  // 웹 앱 주소가 없어도(또는 시트에 아직 없어도) 전광판에 나와요. 학생에게 보여도 되는 문장만 적어요(교사용·담당자 이름 없음).
+  // { start:'YYYYMMDD', end?, title, body, ahead? } — ahead: 며칠 전부터 보일지(기본 7). 날짜가 지나면 저절로 빠져요.
+  function staticItems(today) {
+    var t = ymd(today || new Date());
+    return (CFG.staticItems || []).map(function (e) {
+      var end = e.end || e.start, d = e.start <= t ? 0 : diff(t, e.start);
+      if (end < t || d > (e.ahead == null ? 7 : e.ahead)) return null;
+      return { start: e.start, end: end, title: e.title, text: (d <= 0 ? '오늘 ' : '') + e.body, static: true };
+    }).filter(Boolean);
+  }
+  function withStatic(r, today) {
+    var have = (r.items || []).map(function (it) { return key(it.title || it.text); });
+    var add = staticItems(today).filter(function (it) { return !have.some(function (h) { return h && (h.indexOf(key(it.title)) >= 0 || key(it.title).indexOf(h) >= 0); }); });
+    if (add.length) r.items = (r.items || []).concat(add);
+    return r;
+  }
+
   // 안내 불러오기 → { configured, mode, course, items:[…] }
-  function load() {
+  function load(today) { return loadRaw().then(function (r) { return withStatic(r, today || new Date()); }); }
+  function loadRaw() {
     var v = view(), base = { configured: !!apiUrl(), mode: v.mode, course: v.course, items: [] };
     if (!base.configured) return Promise.resolve(base);
     var k = cacheKey(v), hit = readCache(k);
@@ -85,7 +104,7 @@
     if (v.mode === 'teacher') p.pin = lsGet('tpin', '');
     return get(p).then(function (j) {
       if (j && j.ok === false && j.error === 'pin' && v.mode === 'teacher') { // 비밀번호가 바뀌었으면 학생용으로
-        setStudent(); return load().then(function (r) { r.pinReset = true; return r; });
+        setStudent(); return loadRaw().then(function (r) { r.pinReset = true; return r; });
       }
       if (!j || j.ok === false || !Array.isArray(j.items)) throw new Error((j && j.message) || '안내 형식이 달라요');
       var items = j.items.filter(function (it) { return it && /^\d{8}$/.test(it.start || ''); });
@@ -116,7 +135,7 @@
     if (d <= 0 || /^(오늘|이번 ?주)/.test(text)) return text;
     if (d === 1) return /^내일/.test(text) ? text : '내일 ' + text;
     var m = pd(start);
-    return (m.getMonth() + 1) + '월 ' + m.getDate() + '일 ' + text;
+    return (m.getMonth() + 1) + '월 ' + m.getDate() + '일 ' + WD[m.getDay()] + '요일 ' + text;
   }
 
   /**
@@ -163,6 +182,6 @@
     apiUrl: apiUrl, setApiUrl: setApiUrl, validUrl: validUrl,
     view: view, setCourse: setCourse, setStudent: setStudent, verifyTeacher: verifyTeacher,
     maxItems: maxItems, setMaxItems: setMaxItems, days: DAYS,
-    load: load, merge: merge, get: get, post: post, clearCache: clearCache
+    load: load, merge: merge, staticItems: staticItems, get: get, post: post, clearCache: clearCache
   };
 })(window);

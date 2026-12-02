@@ -889,7 +889,7 @@
     var nc = v ? NV.NEIS_COURSE[v.course] : null;
     Promise.all([
       News.load(now(), nc == null ? undefined : { course: nc }),
-      NV ? NV.load() : Promise.resolve({ items: [] }),
+      NV ? NV.load(now()) : Promise.resolve({ items: [] }),
       window.EvtMedia ? EvtMedia.load().catch(function () {}) : null // 행사 자료(실패해도 전광판은 그대로)
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
