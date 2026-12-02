@@ -190,6 +190,7 @@
           if (!more) { st.done = true; usage('done'); }
         }, 900);
       } else {
+        if (btn.classList.contains('shake')) return; /* 같은 카드를 빠르게 두 번 톡 눌러도 한 번만 틀린 걸로 세요 */
         st.wrong++;
         btn.classList.add('shake'); setTimeout(function () { btn.classList.remove('shake'); }, 600);
         showPraise(rnd(SOFT), '', true);
@@ -205,6 +206,7 @@
       if (T.practice) parts.push('<span class="wq-chip">연습 날씨예요</span>');
       else {
         parts.push('<span class="wq-chip"><img src="' + esc(V(w.icon)) + '" alt="">오늘은 ' + esc(w.say) + '</span>');
+        if (options.dustBad) parts.push('<span class="wq-chip">공기는 나빠요 · 마스크를 써요</span>');
         if (T.temp != null) parts.push('<span class="wq-chip">지금 ' + T.temp + '°' + (T.feels != null && T.feels !== T.temp ? ' <small>체감 ' + T.feels + '°</small>' : '') + ' · ' + esc(TPI[T.tp].say) + '</span>');
       }
       i.innerHTML = parts.join(''); i.hidden = false;

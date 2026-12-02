@@ -609,7 +609,7 @@
     wqLoad().then(function () {
       var slot = S.board.today[0], det = (S.board.detail && S.board.detail.today) || {};
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
-      JMWeatherQuiz.open($('stage'), { slot: slot, feels: det.feels == null ? null : det.feels, speak: function (t) { speak(t); }, chime: function () { chime(); } });
+      JMWeatherQuiz.open($('stage'), { slot: slot, feels: det.feels == null ? null : det.feels, dustBad: Math.max((S.board.dust.pm10 || {}).grade || 0, (S.board.dust.pm25 || {}).grade || 0) >= ((S.people && S.people.rules.dustBadGrade) || 3), speak: function (t) { speak(t); }, chime: function () { chime(); } });
     }, function () { var m = $('ofMsg'); if (m) m.textContent = '활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; });
   }
 
