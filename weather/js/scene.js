@@ -175,16 +175,16 @@
     };
   }
 
-  function snowSystem(count, small) {
-    var env = !small, cap = Math.max(1, Math.round(count * (env ? 1.3 : 1) * DENS)), list = [], drift = 0, gustK = 0;
+  function snowSystem(count) { // 실제로 눈이 올 때만(buildSystems 에서 state 'snow')
+    var cap = Math.max(1, Math.round(count * 1.3 * DENS)), list = [], drift = 0, gustK = 0;
     function flake(init) {
-      var big = !small && Math.random() < 0.35;
+      var big = Math.random() < 0.35;
       return { x: rnd(-60, W + 60), y: init ? rnd(-H, H) : rnd(-80, -20), v: rnd(45, 95) * SPEED, s: big ? rnd(26, 38) : rnd(12, 20), img: big ? 'snowflake_large' : 'snowflake_small',
         ph: rnd(0, 6.28), sw: rnd(20, 48), f: rnd(0.4, 0.9), rot: rnd(0, 6.28), vr: rnd(-0.6, 0.6), o: rnd(0.7, 1) };
     }
     for (var i = 0; i < cap; i++) list.push(flake(true));
     function active() { // 눈 세기(cm/h): 0.2 ≈ 0.45 … 2cm/h 이상 1.3(가득)
-      var E = global.JM_ENV; if (!env || !E || typeof E.snowRate !== 'number') return env ? Math.round(cap / 1.3) : cap;
+      var E = global.JM_ENV; if (!E || typeof E.snowRate !== 'number') return Math.round(cap / 1.3);
       var r = E.snowRate > 0 ? E.snowRate : 0.6;
       return Math.round(cap * Math.max(0.25, Math.min(1.3, 0.25 + 1.05 * Math.log(1 + r * 3) / Math.log(7))) / 1.3);
     }
@@ -210,26 +210,48 @@
     };
   }
 
+  // 미세먼지: 눈처럼 '떨어지는' 하얀 점이 아니라, 누런 회갈색 작은 알갱이가 땅 가까이 둥둥 떠 있어요
+  var DUST_RGB = [150, 120, 82], moteCv = null;
+  function dustMote() { // 먼지 알갱이 한 장을 미리 물들여 둬요(스프라이트 색이 무엇이든 회갈색으로)
+    if (moteCv) return moteCv;
+    var c = document.createElement('canvas'), x = c.getContext('2d'), S = 24, im = sprites.dust_speck;
+    c.width = c.height = S;
+    if (ok(im)) {
+      x.drawImage(im, 0, 0, S, S);
+      x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgb(' + DUST_RGB.join(',') + ')'; x.fillRect(0, 0, S, S);
+      moteCv = c; // 스프라이트로 만든 것만 보관(아직 안 받았으면 다음에 다시)
+    } else {
+      var g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+      g.addColorStop(0, 'rgba(' + DUST_RGB.join(',') + ',1)'); g.addColorStop(0.55, 'rgba(' + DUST_RGB.join(',') + ',0.6)'); g.addColorStop(1, 'rgba(' + DUST_RGB.join(',') + ',0)');
+      x.fillStyle = g; x.fillRect(0, 0, S, S);
+    }
+    return c;
+  }
   function dustSystem() {
-    var n = Math.round(80 * DENS), list = [];
-    for (var i = 0; i < n; i++) list.push({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-8, 8), vy: rnd(-5, 5), s: rnd(5, 12), ph: rnd(0, 6.28), o: rnd(0.35, 0.8) });
+    var n = Math.round(140 * DENS), list = [];
+    function groundY() { return H * (1 - Math.pow(Math.random(), 1.7) * 0.9); } // 아래(땅 가까이)일수록 많이
+    for (var i = 0; i < n; i++) list.push({ x: rnd(0, W), y: groundY(), vx: rnd(-3, 3), vy: rnd(-1.2, 1.2), s: rnd(4, 9), ph: rnd(0, 6.28), f: rnd(0.15, 0.4), o: rnd(0.3, 0.6) });
     return {
-      update: function (dt) {
+      update: function (dt) { // 떨어지지 않고 제자리 근처에서 천천히 맴돌아요
         list.forEach(function (p) {
-          p.ph += dt * 0.7; p.x += (p.vx + Math.sin(p.ph) * 6) * dt * SPEED; p.y += (p.vy + Math.cos(p.ph * 0.8) * 4) * dt * SPEED;
-          if (p.x < -20) p.x = W + 10; if (p.x > W + 20) p.x = -10; if (p.y < -20) p.y = H + 10; if (p.y > H + 20) p.y = -10;
+          p.ph += dt * p.f; p.x += (p.vx + Math.sin(p.ph) * 3) * dt * SPEED; p.y += (p.vy + Math.cos(p.ph * 0.7) * 2) * dt * SPEED;
+          if (p.x < -10) p.x = W + 5; else if (p.x > W + 10) p.x = -5;
+          if (p.y < H * 0.08 || p.y > H + 6) p.vy = -p.vy;
         });
       },
       draw: function (a) {
-        var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 6));
-        ctx.globalAlpha = a * (0.07 + 0.06 * k); ctx.fillStyle = '#D9A866'; ctx.fillRect(0, 0, W, H); // 뿌연 공기가 숨쉬듯
-        var im = sprites.dust_speck;
-        list.forEach(function (p) { if (!ok(im)) return; ctx.globalAlpha = a * p.o; ctx.drawImage(im, p.x, p.y, p.s, p.s); });
+        var k = OFF ? 0.5 : 0.5 + 0.5 * Math.sin(t * (2 * Math.PI / 8));
+        var g = ctx.createLinearGradient(0, 0, 0, H), c = DUST_RGB.join(','); // 뿌연 공기: 위는 옅게, 땅 가까이 짙게, 숨쉬듯
+        g.addColorStop(0, 'rgba(' + c + ',' + (0.04 + 0.02 * k) + ')'); g.addColorStop(0.6, 'rgba(' + c + ',' + (0.08 + 0.03 * k) + ')'); g.addColorStop(1, 'rgba(' + c + ',' + (0.15 + 0.04 * k) + ')');
+        ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        var im = dustMote();
+        list.forEach(function (p) { ctx.globalAlpha = a * p.o * (0.75 + 0.25 * Math.sin(p.ph * 1.3)); ctx.drawImage(im, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); });
       }
     };
   }
 
-  // 계절 입자: 봄 꽃잎, 가을 낙엽(많이) / 여름 반짝임, 겨울 눈 한두 송이(가끔)
+  // 계절 입자: 봄 꽃잎, 가을 낙엽(많이) / 여름 반짝임
+  // 겨울에는 입자 없음 — 눈송이는 실제로 눈이 올 때만(state 'snow') 그려요. 겨울 느낌은 앙상한 나무·계절 그림이 맡아요.
   function seasonSystem(season, state) {
     var wet = state === 'rain' || state === 'shower' || state === 'snow';
     var tree = art(60, 470); // 왼쪽 나무 근처에서 많이 떨어져요
@@ -258,7 +280,6 @@
         }
       };
     }
-    if (season === 'winter' && state !== 'snow' && !wet) return snowSystem(4, true); // 가끔 한두 송이
     if (season === 'summer' && !wet) { // 나무 옆 햇빛 반짝임(가끔, 깜빡임 없이 천천히)
       var gl = [];
       for (var k = 0; k < Math.max(2, Math.round(7 * DENS)); k++) gl.push({ x: rnd(tree.x - 40, tree.x + 260), y: rnd(tree.y - 260, tree.y + 120), ph: rnd(0, 6.28), sp: rnd(0.25, 0.5) });
@@ -286,7 +307,7 @@
     if (!SKY && (state === 'clear' || state === 'mostly_cloudy' || state === 'dust_bad')) out.push(sys('sun', function () { return sunSystem(state); }));
     if (state === 'rain') out.push(sys('rain', function () { return rainSystem(false); }));
     if (state === 'shower') out.push(sys('rain', function () { return rainSystem(true); }));
-    if (state === 'snow') out.push(sys('snow', function () { return snowSystem(110, false); }));
+    if (state === 'snow') out.push(sys('snow', function () { return snowSystem(110); }));
     if (state === 'dust_bad') out.push(sys('dust', function () { return dustSystem(); }));
     var ss = seasonSystem(season, state); if (ss) out.push(sys('season', function () { return ss; }));
     return out;
