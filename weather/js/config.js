@@ -80,7 +80,7 @@ window.WEATHER_CONFIG = {
 
   // 네온 간판: 왼쪽 = 지금 시각(10초마다 잠깐 날짜), 오른쪽 = 지금 몇 교시(아래 시정표, 설정 메뉴의 '과정')
   // 건의함(기둥 우체통): 누구나 글을 쓸 수 있는 패들렛 주소(공개용 '쓰기' 주소만 — 관리자 주소·계정은 절대 넣지 않아요)
-  suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1160, y: 392, w: 62, h: 82 },
+  suggestBox: { enabled: true, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
   // 시정표(2026학년도, 학교 문서) — 고치면 네온 간판에 바로 반영돼요. 줄 사이 빈 시간은 '쉬는 시간'.
