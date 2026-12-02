@@ -337,7 +337,7 @@ export const SUBJECTS = {
   '창체': 'creative_activities', '자율': 'creative_activities', '동아리': 'club', '봉사': 'volunteer', '진로': 'career_activities', '일상생활활동': 'daily_living',
   '일상생활': 'daily_living', '건강': 'health', '보건/건강': 'health', '안전': 'safety', '안전한 생활': 'safety', '도덕': 'moral', '생활': 'moral', '재활/치료': 'rehab',
   '치료': 'rehab', '치료지원': 'rehab', '기초작업기술': 'basic_work_skills', '기초작업기술Ⅱ': 'basic_work_skills', '여가': 'leisure', '공부': 'study',
-  // 나이스에 없는 칸(시정표·학급 활동) — lunch·home 은 임시 그림
+  // 나이스에 없는 칸(시정표·학급 활동) — 그림은 2026-12-02 최종(식판·스쿨버스·교문·기지개)
   '점심시간': 'lunch', '점심': 'lunch', '쉬는 시간': 'rest', '등교·조회': 'morning', '하교 지도': 'home', '하교': 'home', '방과후': 'after'
 };
 // 창체(초록 테두리) — 시안 메모: 파랑=과목, 빨강=장소, 연두=창체·방과후
