@@ -55,3 +55,19 @@
 .bun-box.blue .bun-card.sm > img { width: 60px; height: 60px; }
 .bun-box.blue .bun-card.sm .bun-tx b { font-size: 30px; }
 .bun-box.blue .bun-card.sm .bun-tx small { font-size: 20px; }
+
+/* 학습지 총모음(초록) + 종류 표시(인쇄·PPT·PDF·활동) */
+.modal-box.bun-box.green { background: #F4FBF6; box-shadow: 0 0 0 6px #5DBB85, 0 16px 40px rgba(0,0,0,.3); }
+.bun-box.green .bun-today b { color: #23844F; }
+.bun-box.green .bun-card { border-color: #A9DDBE; box-shadow: 0 8px 0 rgba(50,150,90,.14); }
+.bun-card { position: relative; }
+.bun-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.bun-card.wide .bun-tags { margin-left: 6px; }
+.bun-tag { font-style: normal; font-size: 22px; line-height: 1; padding: 6px 12px; border-radius: 999px; color: #fff; background: #8A8A8A; }
+.bun-tag.t-print { background: #2F7FC1; }
+.bun-tag.t-ppt { background: #E0702B; }
+.bun-tag.t-pdf { background: #C8443B; }
+.bun-tag.t-act { background: #2E9B5F; }
+.bun-box.green .bun-card > img { width: 84px; height: 84px; }
+.bun-box.green .bun-card { padding: 12px 10px; gap: 4px; }
+.bun-box.green .bun-sec { margin-top: 6px; }

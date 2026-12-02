@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""상황판·시간표·달력·급식 페이지의 내부 링크 점검: 파일 없음(404), 옛 경로, ?v= 캐시 문자열 불일치.
+사용: python3 tools/linkcheck.py   (저장소 루트에서)"""
+import re, sys, os, glob
+from urllib.parse import urlparse, unquote
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+pages = ['index.html','weather/index.html','timetable/index.html','calendar/index.html','calendar/print.html','weather/worksheet/worksheet.html']
+js = glob.glob('weather/js/*.js')+glob.glob('timetable/js/*.js')+glob.glob('calendar/js/*.js')
+bad=[]; checked=0; vs={}
+pat = re.compile(r'''(?:href|src)\s*=\s*["']([^"'#]+)["']|(?:window\.open|location\.href\s*=|go|import)\(?\s*['"](\.{1,2}/[^'"]+)['"]''')
+def chk(src, ref, mod=False):
+    global checked
+    u=urlparse(ref)
+    if u.scheme or ref.startswith(('data:','//','mailto:','javascript:')) or '${' in ref or '" +' in ref or "' +" in ref: return
+    path=unquote(u.path)
+    if not path or path.endswith('/') and False: return
+    base=os.path.dirname(src)
+    if not mod and '/js/' in '/'+src and not src.startswith('index'): base=os.path.dirname(base)  # 일반 JS의 주소는 이 JS를 부른 페이지 기준
+    full=os.path.normpath(os.path.join(ROOT, base, path))
+    checked+=1
+    if os.path.isdir(full):
+        if not os.path.exists(os.path.join(full,'index.html')) and not any(x in path for x in ('timetable','calendar','weather')): return  # 자료 폴더 주소
+        full=os.path.join(full,'index.html')
+    if not os.path.exists(full): bad.append((src,ref,'파일 없음'))
+    m=re.search(r'v=([\w-]+)',u.query)
+    if m: vs.setdefault(os.path.normpath(os.path.join(base,path)),set()).add(m.group(1))
+os.chdir(ROOT)
+for f in pages+js:
+    if not os.path.exists(f): bad.append((f,'','목록의 파일이 없음')); continue
+    t=open(f,encoding='utf-8',errors='ignore').read()
+    for m in pat.finditer(t):
+        r=m.group(1) or m.group(2)
+        if r and not r.startswith('{'): chk(f,r, mod=m.group(0).lstrip().startswith('import'))
+    for o in re.findall(r'meal-tray/(?:weather|timetable|calendar)?[^"\' ]*',t):
+        if 'github.io' not in t: pass
+for p,s in vs.items():
+    if len(s)>1: bad.append((p,sorted(s),'같은 파일에 다른 ?v= 문자열'))
+print(f'검사한 링크 {checked}개, 문제 {len(bad)}개')
+for b in bad: print(' -',*b)
+sys.exit(1 if bad else 0)

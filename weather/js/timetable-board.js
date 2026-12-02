@@ -47,7 +47,7 @@ async function openPopup() {
   const at = TT.now();
   const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="np-tag tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
   const ck = encodeURIComponent(TT.classKey(cls));
-  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반 바꾸기</button></div></div>';
+  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><button type="button" class="tt-change" data-tt="bundle">활동·학습지·PPT</button><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반 바꾸기</button></div></div>';
   B().openModal(H(TT.dateLabel(at)) + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box', width: 800, label: '오늘 우리 반 시간표' });
   bindBox();
   const day = await TT.getDay(cls, at, opts());
@@ -80,6 +80,7 @@ async function openPopup() {
 }
 function bindBox() {
   const box = $('modalBox'); if (!box) return;
+  box.querySelector('[data-tt="bundle"]').addEventListener('click', () => { if (window.JMBundle) JMBundle.open('time'); });
   box.querySelector('[data-tt="change"]').addEventListener('click', () => { B().closeModal(); openSetup({ then: openPopup }); });
 }
 

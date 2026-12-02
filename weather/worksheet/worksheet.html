@@ -117,9 +117,13 @@ document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () =>
   opts[k] = !cur; if (k === 'cutStrip') saved.cutStrip = opts[k]; draw();
 }));
 document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheet).then(() => window.print()));
-if (window.opener || window.parent !== window) {
+{ // 닫기: 새 창이면 창을 닫고, 같은 창으로 열렸으면 상황판으로 돌아가요
   const c = document.getElementById('closeBtn'); c.hidden = false;
-  c.addEventListener('click', () => { if (window.opener) window.close(); else window.parent.postMessage({ type: 'worksheet:close' }, '*'); });
+  c.addEventListener('click', () => {
+    if (window.opener) { window.close(); return; }
+    if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; }
+    location.href = '../';
+  });
 }
 
 data = normalizeBoard(await loadData());

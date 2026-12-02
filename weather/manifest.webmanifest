@@ -5,7 +5,7 @@
   "description": "서울정문학교 교실 전자칠판용 상황판 (날씨·미세먼지·시간표·달력)",
   "lang": "ko",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#fff6e0",

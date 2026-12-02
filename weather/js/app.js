@@ -688,7 +688,10 @@
   }
 
   // 학습지(새 창: 인쇄할 때 상황판 화면이 섞이지 않게). 상황판이 받은 자료를 넘겨요.
-  function openWorksheet() {
+  function openWorksheet() { // 하단 바 「학습지」: 영역별 총모음(js/bundle.js). 못 열면 날씨 학습지로
+    if (window.JMBundle) JMBundle.open('all'); else openWxWorksheet();
+  }
+  function openWxWorksheet() {
     if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
     var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
     if (!w) location.href = 'worksheet/worksheet.html';
@@ -1042,7 +1045,7 @@
     if (id === 'quiz') openWxQuiz('bundle');
     else if (id === 'detail') openDetail();
     else if (id === 'hours') { closeModal(); toggleBar(true); setTimeout(function () { toggleStrip(true); }, 250); }
-    else if (id === 'worksheet') openWorksheet();
+    else if (id === 'worksheet') openWxWorksheet();
     else if (id === 'of_now') openOutfit();
     else if (id === 'of_act' || id === 'of_sheet' || id === 'of_ppt') ofClick(id.slice(3));
     else if (id === 'dust') openDust(true);

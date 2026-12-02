@@ -241,4 +241,6 @@ function defaultMon() {
   if (q.get('edit') === '1') toggleEdit(true);
   if (q.get('actset') === '1') document.querySelector('#btnActSet').click(); // 상황판 시간표 모음 › 활동 설정
   if (q.get('activity') === '1' && currentWeek() && currentWeek().any) document.querySelector('#btnActivity').click();
+  const hl = { sheet: '#btnSheet', ppt: '#btnPpt', cards: '#btnCards' }[q.get('hl')]; // 상황판 시간표 모음 › 학습지·PPT·카드: 그 단추로 안내해요
+  if (hl) { const b = document.querySelector(hl); if (b) { if (!document.getElementById('hlStyle')) { const st = document.createElement('style'); st.id = 'hlStyle'; st.textContent = '@keyframes hlp{0%,100%{box-shadow:0 0 0 0 rgba(242,179,61,.9)}50%{box-shadow:0 0 0 14px rgba(242,179,61,0)}}.hl-pulse{animation:hlp 1.1s ease-in-out 5;outline:4px solid #F2B33D;outline-offset:3px}'; document.head.appendChild(st); } b.scrollIntoView({ block: 'center' }); b.classList.add('hl-pulse'); try { b.focus({ preventScroll: true }); } catch (e) {} } }
 })();

@@ -117,14 +117,14 @@
     {
       "id": "btn_worksheet",
       "label": "학습지",
-      "speak": "날씨 학습지",
+      "speak": "학습지 모음",
       "icon": "btn_worksheet.png",
       "color": "#8FD1C0",
       "action": {
         "type": "popup",
         "target": "popup_worksheet_print"
       },
-      "data_source": "앱의 오늘 날씨·미세먼지·옷차림 → A4 인쇄용(window.print) 학습지",
+      "data_source": "학습지 총모음 창(js/bundle.js · JMBundle.open('all')): 날씨·옷차림·공기·급식·시간표·달력·하루 일과·행사의 학습지·PPT·활동을 영역별로 모음",
       "status": "live",
       "teacher_note": "교사용 기능에 가까움. 학생 바에서 빼고 교사 메뉴로 옮길지 결정 필요"
     },
