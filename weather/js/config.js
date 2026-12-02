@@ -115,30 +115,67 @@ window.WEATHER_CONFIG = {
   ],
   ledIsSample: true,
 
-  // 정이·무니 옷차림(js/mascot-outfit.js): 실시간 날씨·체감온도에 맞춰 저절로 갈아입어요(약 1초 교차 전환)
-  //  bands: 체감온도(°C) 'max 이하'이면 그 옷 — 위에서부터 차례로 봐요. 흔히 쓰는 '기온별 옷차림' 표를 따랐어요
-  //  (28↑ 반팔·반바지 / 23~27 반팔 / 20~22 긴팔 / 17~19 얇은 겉옷 / 12~16 자켓·가디건 / 9~11 점퍼 / 5~8 코트 / 4↓ 패딩·목도리)
-  //  점검: 주소 뒤에 ?outfit=temp:-3,rain,dust (rain·heavy·snow·dust·wind·wind:l·sun·off) — 끄기: enabled:false
+  // 정이·무니 옷차림(js/mascot-outfit.js): 상황판의 계절·날씨·체감온도에 맞춰 저절로 갈아입어요(약 1초 교차 전환)
+  //  ① 계절 = 상황판 날짜(3~5 봄 · 6~8 여름 · 9~11 가을 · 12~2 겨울)  ② 체감온도 → bands(기온 구간)  ③ wear 표(구간 × 계절 옷)
+  //  ④ 날씨 덧입기(아래 숫자 기준): 이슬비·비·소나기·장마·폭우·뇌우·눈·진눈깨비·강풍·미세먼지·안개·자외선·폭염·한파·일교차·열대야
+  //  점검: 주소 뒤에 ?outfit=season:summer,rain,heavy  /  ?outfit=temp:-3,snow,dust:4  (자세한 글자는 mascot-outfit.js 맨 위) — 끄기: enabled:false
   mascotOutfit: {
     enabled: true,
     feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산
+    // 체감온도(°C) 'max 이하'이면 그 구간 — 위에서부터 차례로 봐요 (흔한 '기온별 옷차림' 표)
     bands: [
-      { max: 0,   key: 'freezing' }, // 두꺼운 패딩 + 목도리 + 귀마개 + 장갑
-      { max: 4,   key: 'cold' },     // 패딩 + 목도리
-      { max: 8,   key: 'chilly' },   // 코트 + 목도리
-      { max: 11,  key: 'cool' },     // 점퍼(잠바)
-      { max: 16,  key: 'brisk' },    // 가디건(얇은 겉옷)
-      { max: 22,  key: 'mild' },     // 긴팔
-      { max: 27,  key: 'warm' },     // 반팔
-      { max: 99,  key: 'hot' }       // 반팔·반바지 + 모자 + 부채
+      { max: 0,   key: 'freezing' }, // 0° 이하
+      { max: 4,   key: 'cold' },     // 1~4°
+      { max: 8,   key: 'chilly' },   // 5~8°
+      { max: 11,  key: 'cool' },     // 9~11°
+      { max: 16,  key: 'brisk' },    // 12~16°
+      { max: 22,  key: 'mild' },     // 17~22°
+      { max: 27,  key: 'warm' },     // 23~27°
+      { max: 99,  key: 'hot' }       // 28° 이상
     ],
+    seasonShift: { spring: 0, summer: 0, autumn: 0, winter: 0 },   // 계절 적응: 값만큼 체감온도에 더해 구간을 골라요(예: winter: -2 → 겨울엔 더 두껍게)
+    // ── 기온 구간 × 계절 옷 표 ── 층 이름을 띄어 써요. all = 모든 계절, 계절 칸이 있으면 그 계절에 그 칸을 써요.
+    //  층: pants shorts longsleeve tshirt | cardigan windbreaker jumper trench coat padding | scarf scarf_thin gloves earmuffs | fan bottle
+    //  (비·눈·마스크·모자·선글라스·핫팩·겉옷 팔에 걸기 등은 아래 날씨 규칙이 알아서 더해요)
+    wear: {
+      freezing: { all: 'pants longsleeve padding scarf gloves earmuffs' },
+      cold:     { all: 'pants longsleeve padding scarf', winter: 'pants longsleeve padding scarf gloves' },
+      chilly:   { all: 'pants longsleeve coat scarf', spring: 'pants longsleeve trench', summer: 'pants longsleeve trench', autumn: 'pants longsleeve trench scarf_thin' },
+      cool:     { all: 'pants longsleeve jumper', spring: 'pants longsleeve windbreaker', summer: 'pants longsleeve cardigan', autumn: 'pants longsleeve windbreaker scarf_thin', winter: 'pants longsleeve jumper scarf' },
+      brisk:    { all: 'pants longsleeve cardigan', autumn: 'pants longsleeve cardigan scarf_thin', winter: 'pants longsleeve jumper' },
+      mild:     { all: 'pants longsleeve', summer: 'pants tshirt' },
+      warm:     { all: 'pants tshirt', summer: 'shorts tshirt bottle' },
+      hot:      { all: 'shorts tshirt fan' }
+    },
+    // ── 비·눈 ──
     rainMm: 0.1,               // 비 mm/h 이 값 이상이면 우산
-    heavyRainMm: 3,            // 이 값 이상(또는 강한 비·소나기·뇌우 코드)이면 우비 + 장화
-    snowCm: 0.05,              // 눈 cm/h 이 값 이상이면 눈 쌓인 우산 + 장갑
-    windMs: 8,                 // 바람 m/s(또는 돌풍 windGustMs) 이상이면 목도리가 바람에 날려요(체감 23° 아래일 때)
+    drizzleMm: 0.5,            // 이보다 약하면 이슬비 → 투명 우산(clearUmbrellaForDrizzle)
+    bootsMm: 1.5,              // 이 값 이상이면 장화도 신어요
+    heavyRainMm: 3,            // 이 값 이상(또는 강한 비·소나기·뇌우 코드)이면 우비 + 장화(+ 우산)
+    snowCm: 0.05,              // 눈 cm/h 이 값 이상이면 눈 쌓인 우산 + 장갑 + 털장화
+    sleetMaxTemp: 1.5,         // 비가 이 기온(°C) 이하로 오면 진눈깨비(우산 + 털장화 + 장갑)
+    jangma: { from: '06-20', to: '07-31' },   // 장마철(여름·비): 보통 비에도 우비 + 장화
+    thunderNoUmbrella: true,   // 뇌우(천둥 번개)에는 우산을 접고 우비만(말로 '건물 안에 있어요' 안내)
+    clearUmbrellaForDrizzle: true,
+    umbrellaStyle: 'duo',      // 우산 모양: duo(정이 산호 물방울 + 무니 남색 줄무늬) | jeongi | muni
+    // ── 바람 ──
+    windMs: 8,                 // 바람 m/s(또는 돌풍 windGustMs) 이상이면 목도리가 날려요(체감 23° 아래일 때)
     windGustMs: 13,
-    dustBadGrade: 3,           // 미세먼지 등급 이 값 이상(3 나쁨)이면 마스크
-    sunHatMin: 23,             // 맑은 낮 체감 23° 이상이면 모자(28° 이상은 늘 모자)
+    hatWindMs: 10,             // 이 바람이면 모자는 벗어요(날아가요)
+    umbrellaWindMs: 14,        // 비 + 이 돌풍이면 우산(뒤집혀요) 대신 우비
+    // ── 공기·시야·햇볕·더위·추위 ──
+    dustBadGrade: 3,           // 미세먼지 등급 이 값 이상(3 나쁨)이면 마스크, 4(매우나쁨)는 마스크 + 걱정 표정
+    pollenMask: false,         // true 면 봄 맑은 날에도 꽃가루 마스크
+    fogVisM: 1000,             // 시정(m) 이 값 미만이면 안개 → 눈에 잘 띄는 안전 조끼
+    sunHatMin: 23,             // 맑은 낮 체감 23° 이상이면 모자
+    uvRadiation: 650,          // 일사량(W/m²) 이 값 이상 맑은 낮이면 모자 + 선글라스
+    heatwaveFeels: 33,         // 체감 33° 이상 = 폭염(땀 + 시원한 음료 + 모자 + 선글라스)
+    coldwaveFeels: -10,        // 체감 -10° 이하(또는 기온 coldwaveTemp 이하) = 한파(핫팩 + 털장화 + 덜덜)
+    coldwaveTemp: -12,
+    icyBootsTemp: -5,          // 겨울 기온 이 값 이하면 빙판길 털장화
+    // ── 일교차 ── 시간별 예보로 낮(12~16시)이 지금보다 gapC° 이상 따뜻하면 겉옷을 벗어 팔에, 저녁(~21시)이 gapC° 이상 추워지면 겉옷을 챙겨요
+    diurnal: { gapC: 8, dropOuterBands: ['brisk', 'cool'], jacketLayer: 'jacket_arm' },
+    debugTemp: { spring: 15, summer: 28, autumn: 14, winter: 1 },   // ?outfit= 에 temp 가 없을 때 계절별 기온
     fadeMs: 1000               // 옷 바꿀 때 교차 전환 시간
   }
 };
