@@ -939,15 +939,20 @@
     ]).then(function (r) {
       var n = r[0] || {}, t = r[1] || { items: [] };
       S.news = n; S.notices = t; S.bellKey = null; renderNeon(false); vcPlan(); // 쉬는 날을 알게 되면 시정표 확인 시각도 다시
+      var none0 = !n.live && !(t.items || []).length; // 숨기기 전에 소식이 하나도 없었는지(숨겼다고 예시 문구로 돌아가면 안 돼요)
+      var HE = window.JMSchoolEvents; // 선생님이 숨긴 일정은 전광판에서도 빼요(js/school-events.js, 이 기기 설정)
+      if (HE) { n = Object.assign({}, n, { events: HE.filterNews(n.events || []) }); t = Object.assign({}, t, { items: HE.filterNotices(t.items || []) }); }
       var items = t.items || [];
       var em = window.EvtMedia ? EvtMedia.visible(now()).length : 0;
-      if (!n.live && !items.length && !em) { setLed(sampleLed(), false); return; }
+      if (none0 && !em) { setLed(sampleLed(), false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
       var ev = em ? EvtMedia.led(list, true, now()) : null; if (ev) list = ev.list; // 행사 자료가 있는 줄에 작은 표시
       setLed(list, true, t.mode === 'teacher');
       if (t.pinReset) renderNoticeView('교사 비밀번호가 바뀌어서 학생용으로 돌아왔어요.');
     }).catch(function (e) { console.warn('[정문 소식]', e); });
   }
+
+  document.addEventListener('jm-calhide-change', function () { if (S.news || S.notices) buildLed(); }); // 일정 숨김·복원 → 전광판 다시 만들기
 
   // ===== 설정 메뉴 '소식 보기': 학생용(기본)/교사용(비밀번호 한 번, 그 기기에 기억) · 과정 =====
   function renderNoticeView(note) {

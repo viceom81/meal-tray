@@ -9,7 +9,7 @@
  *   eventsOn(info, date) · offName(info, date) · classInfo() · settings() · saveSettings(s)
  *
  * - 열쇠 없이(샘플 모드) 부르면 나이스는 한 번에 5줄만 줘요 → 기간을 반으로 나눠 가며 모두 받아요(시간표 페이지와 같은 방식).
- * - 달마다 이 브라우저에 보관해요(이번 달·앞으로 12시간, 지난 달 7일). 상황판 시간표의 학사일정 보관과 따로예요(학년 정보까지 담아요).
+ * - 달마다 이 브라우저에 보관해요(이번 달·앞으로 30분, 지난 달 7일 — 못 받으면 마지막 성공 값). 상황판 시간표의 학사일정 보관과 따로예요(학년 정보까지 담아요).
  * - 우리 반: 상황판·시간표가 쓰는 설정(jm-weather.tt.class)을 그대로 읽어요 → 과정(초·중·고·전공과)으로 받고,
  *   학년 표시(1~6학년 행사 여부)가 있으면 '우리 학년 행사만' 보여 줘요(쉬는 날은 모두에게 보여요).
  * - 방학: 시작한 날부터 다음 개학(식)·시업식·입학식 전날까지(시간표 페이지와 같은 규칙).
@@ -113,7 +113,7 @@
     var p = new Promise(function (res, rej) {
       var past = ym < ymd(new Date()).slice(0, 6);
       var c = lsGet(K_SCHED + key);
-      if (!force && c && Date.now() - c.at < (past ? 7 * 864e5 : 12 * 3600e3)) { res({ rows: c.rows, src: 'cache' }); return; }
+      if (!force && c && Date.now() - c.at < (past ? 7 * 864e5 : 30 * 60e3)) { res({ rows: c.rows, src: 'cache' }); return; }
       var from = ym + '01', to = ym + pad(lastDay(ym));
       range(from, to, course, 0).then(function (rows) {
         if (!rows.length && course) return range(from, to, '', 0); // 그 과정 일정이 없으면 학교 전체

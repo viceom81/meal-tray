@@ -321,6 +321,7 @@
     if (!A.el) build();
     A.onChange = (o && o.onChange) || A.onChange;
     A.askUrl = !!(o && o.askUrl);
+    A.wantTab = (o && o.tab) || '';
     A.el.hidden = false; document.body.classList.add('adm-open');
     clearTimeout(A.relock);
     var ok = unlocked(); // 열림 표시는 poke() 전에 확인해요(poke 가 늘려 주면 안 되니까)
@@ -391,6 +392,8 @@
     $('#admUrl').value = NV.apiUrl(); $('#cMax').value = NV.maxItems();
     A.items = []; A.sheetUrl = ''; renderList();
     fill(null); tab(NV.apiUrl() ? 'form' : 'pdf');
+    if (A.wantTab && extList().some(function (x) { return x.id === A.wantTab; })) tab(A.wantTab); // 다른 화면(달력)에서 특정 탭으로 바로 열기
+    A.wantTab = '';
   }
 
   /* ───────── 소식 웹 앱 연결(주소는 관리 화면 안에서) ───────── */

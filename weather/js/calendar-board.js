@@ -103,42 +103,8 @@
       date: x.date, title: t, repeat: ['once', 'yearly', 'monthly'].indexOf(x.repeat) >= 0 ? x.repeat : 'once', type: CLS_TYPES.indexOf(x.type) >= 0 ? x.type : 'event' };
   }
 
-  /* ───────── 학교 전체 일정(시트 안내 · 저장소) ───────── */
-  var schCache = null;
-  function schoolItems(now) {
-    var N = g.Notices, C = g.WEATHER_CONFIG || {}, out = [];
-    ((C.notices && C.notices.staticItems) || []).forEach(function (e) { out.push({ start: e.start, end: e.end || e.start, name: e.title, type: classifyName(e.title), src: 'school' }); });
-    ((C.calendarDays) || []).forEach(function (e) { // { date:'YYYYMMDD' 또는 'MMDD'(해마다), title, type }
-      if (!e || !e.title) return;
-      var y = now.getFullYear();
-      [y - 1, y, y + 1].forEach(function (yy) {
-        var d = /^\d{8}$/.test(e.date) ? e.date : (/^\d{4}$/.test(e.date) ? yy + e.date : '');
-        if (d && (!/^\d{8}$/.test(e.date) || yy === y)) out.push({ start: d, end: e.end || d, name: e.title, type: TYPES[e.type] ? e.type : 'anniv', src: 'school' });
-      });
-    });
-    if (!N || !N.apiUrl || !N.apiUrl()) return Promise.resolve(out);
-    var v = N.view(), k = N.apiUrl() + '|' + v.mode + '|' + v.course;
-    function conv(items) {
-      items.forEach(function (it) {
-        if (!it || !/^\d{8}$/.test(it.start || '')) return;
-        var end = /^\d{8}$/.test(it.end || '') ? it.end : it.start, nm = it.title || it.text;
-        if (nm) out.push({ start: it.start, end: end, name: String(nm), type: classifyName(nm), src: 'school' });
-        if (v.mode === 'teacher' && it.teacherText) out.push({ start: it.start, end: end, name: String(it.teacherText), type: 'event', src: 'teacher' });
-      });
-      return out;
-    }
-    if (schCache && schCache.k === k && Date.now() - schCache.at < 30 * 60000) return Promise.resolve(conv(schCache.items));
-    try { var c = JSON.parse(localStorage.getItem(LS_SCH) || 'null'); if (c && c.k === k && Date.now() - c.at < 30 * 60000) { schCache = c; return Promise.resolve(conv(c.items)); } } catch (e) {}
-    var p = { mode: v.mode, course: v.course, days: 400 };
-    if (v.mode === 'teacher') { try { p.pin = localStorage.getItem('jm-weather.notices.tpin') || ''; } catch (e) {} }
-    return N.get(p).then(function (j) {
-      if (!j || j.ok === false || !Array.isArray(j.items)) throw new Error('bad');
-      schCache = { k: k, at: Date.now(), items: j.items };
-      try { localStorage.setItem(LS_SCH, JSON.stringify(schCache)); } catch (e) {}
-      return conv(j.items);
-    }).catch(function () { return N.load(now).then(function (r) { return conv(r.items || []); }, function () { return out; }); });
-  }
-  function classifyName(n) { return g.JMCalData ? JMCalData.classify(n, '') : 'event'; }
+  /* ───────── 학교 전체 일정(저장소 행사 · 시트 안내): js/school-events.js 한 곳에서 — 전광판과 같은 출처 ───────── */
+  function schoolItems(now, opt) { return g.JMSchoolEvents ? JMSchoolEvents.schoolItems(now, opt) : Promise.resolve([]); }
 
   /* ───────── 날짜별 모으기 ───────── */
   function collect(info, from, to, sch, label, now) {
@@ -171,24 +137,35 @@
   /* ───────── 창 ───────── */
   var C = null, st = null;
   function open(ctx) {
-    C = ctx; var today = ctx.now();
-    st = { cur: new Date(today.getFullYear(), today.getMonth(), today.getDate()), sel: ymd(today), mode: 'month', weekend: false, unlock: 0, info: null, sch: [], loading: true, msg: '', form: null, pop: null };
+    C = ctx; var today = ctx.now(); infoMemo = {}; fetchAt = {};
+    st = { td: ymd(today), full: {}, hidList: false, cur: new Date(today.getFullYear(), today.getMonth(), today.getDate()), sel: ymd(today), mode: 'month', weekend: false, unlock: 0, info: null, sch: [], loading: true, msg: '', form: null, pop: null };
     try { var m = localStorage.getItem('jm-weather.calboard.mode'); if (m === 'week') st.mode = 'week'; if (localStorage.getItem('jm-weather.calboard.weekend') === '1') st.weekend = true; } catch (e) {}
     C.openModal('<div class="cb-load">달력을 불러오는 중…</div>', { name: 'calendar', cls: 'cb-box', width: 1840, label: '오늘의 달력' });
-    Promise.all([C.load(), init()]).then(function () { fetchData(); }, function () { st.loading = false; st.msg = '달력을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; paint(); });
+    clearInterval(tickT); tickT = setInterval(tick, 60000); // 날짜가 바뀌면·30분이 지나면 학교 일정을 다시 받아요
+    Promise.all([C.load(), init(), g.JMSchoolEvents ? JMSchoolEvents.init() : null]).then(function () { fetchData(); }, function () { st.loading = false; st.msg = '달력을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; paint(); });
   }
   function box() { return document.getElementById('modalBox'); }
   function alive() { var b = box(); return b && b.classList.contains('cb-box') && !document.getElementById('modal').hidden; }
   function label() { return g.JMCalData ? JMCalData.classInfo().label : ''; }
-  var infoMemo = {};
+  var infoMemo = {}, fetchAt = {}, tickT = 0, REFRESH_MS = 30 * 60000;
   function fetchData() {
-    var ym = ymd(st.cur).slice(0, 6), today = C.now();
-    st.loading = true; paint();
-    var pInfo = infoMemo[ym] || (infoMemo[ym] = JMCalData.month(ym).catch(function () { delete infoMemo[ym]; return null; }));
-    Promise.all([pInfo, schoolItems(today).catch(function () { return []; })]).then(function (r) {
+    var ym = ymd(st.cur).slice(0, 6), today = C.now(), HE = g.JMSchoolEvents, mock = HE && HE.isMock();
+    if (!mock && Date.now() - (fetchAt[ym] || 0) > REFRESH_MS) { // 30분이 지났으면 메모를 비워 새로 받아요(받지 못하면 마지막 성공 값 → data.js)
+      try { JMCalData._clearMem(); } catch (e) {} delete infoMemo[ym]; fetchAt[ym] = Date.now();
+    }
+    st.loading = true; st.fetchedAt = Date.now(); paint();
+    var pInfo = mock ? Promise.resolve(HE.mockInfo(ym)) : (infoMemo[ym] || (infoMemo[ym] = JMCalData.month(ym).catch(function () { delete infoMemo[ym]; return null; })));
+    Promise.all([pInfo, schoolItems(today, { force: false }).catch(function () { return []; })]).then(function (r) {
       if (!alive()) return; st.info = r[0]; st.sch = r[1]; st.loading = false; paint();
     });
   }
+  function tick() {
+    if (!alive()) { clearInterval(tickT); return; }
+    var td = ymd(C.now());
+    if (td !== st.td) { st.td = td; infoMemo = {}; fetchAt = {}; try { JMCalData._clearMem(); } catch (e) {} fetchData(); return; } // 자정을 넘기면 오늘 표시·일정을 새로
+    if (Date.now() - st.fetchedAt > REFRESH_MS && !st.form && !st.pop) { try { localStorage.removeItem('jm-weather.calboard.school.v1'); } catch (e) {} if (g.JMSchoolEvents) JMSchoolEvents.schoolItems(C.now(), { force: true }).then(function (r) { if (alive()) { st.sch = r; fetchData(); } }, function () { fetchData(); }); else fetchData(); }
+  }
+  document.addEventListener('jm-calhide-change', function () { if (alive() && st && st.info !== undefined) setTimeout(paint, 0); }); // 숨김이 바뀌면(관리 화면·다른 곳) 바로 다시 그려요
 
   function range() { // 보이는 칸의 처음·끝
     var c = st.cur;
@@ -204,8 +181,10 @@
     if (st.mode === 'week') { for (i = 0; i < R.n; i++) cells.push(addD(R.first, i)); if (st.weekend) { /* 월~일 */ } }
     else for (i = 0; i < R.n; i++) cells.push(addD(R.first, i));
     var from = ymd(cells[0]), to = ymd(cells[cells.length - 1]);
-    var map = collect(st.info, from, to, st.sch, lab, C.now());
-    st.map = map;
+    var HE = g.JMSchoolEvents, full = collect(st.info, from, to, st.sch, lab, C.now());
+    var map = HE ? HE.filterMap(full, 'cal') : full;            // 달력 칸: 숨긴 일정 빼기
+    st.full = full; st.map = HE ? HE.filterMap(full, 'panel') : full; // 오른쪽 목록(·읽어 주기)
+    var adm = HE && HE.adminOpen();
     var td = ymd(C.now()), cm = st.cur.getMonth();
     var title = st.mode === 'month' ? st.cur.getFullYear() + '년 ' + (cm + 1) + '월' : (function () { var a = cells[0], z = cells[cells.length - 1]; return (a.getMonth() + 1) + '/' + a.getDate() + ' ~ ' + (z.getMonth() === a.getMonth() ? '' : (z.getMonth() + 1) + '/') + z.getDate(); })();
     var weekHdr = st.mode === 'week' ? (st.weekend ? [1, 2, 3, 4, 5, 6, 0] : [1, 2, 3, 4, 5]) : [0, 1, 2, 3, 4, 5, 6];
@@ -215,7 +194,7 @@
       '<span class="cb-sp"></span>' + (st.loading ? '<span class="cb-ld">불러오는 중…</span>' : '') +
       '<div class="cb-seg" role="group" aria-label="보기"><button type="button" data-a="m-month" class="' + (st.mode === 'month' ? 'on' : '') + '">달</button><button type="button" data-a="m-week" class="' + (st.mode === 'week' ? 'on' : '') + '">주</button></div>' +
       (st.mode === 'week' ? '<button type="button" class="cb-wk' + (st.weekend ? ' on' : '') + '" data-a="weekend">토·일 ' + (st.weekend ? '빼기' : '보기') + '</button>' : '') +
-      '<button type="button" class="cb-gear' + (unlocked() ? ' on' : '') + '" data-a="gear" aria-label="우리 반 일정 고치기(꾹 누르기)" title="꾹 누르면 우리 반 일정을 고칠 수 있어요"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>' +
+      (adm ? '' : '<button type="button" class="cb-lock" data-a="adm" aria-label="학교 일정 숨기기(선생님)" title="선생님: 학교 일정 숨기기·복원">🔒</button>') + '<button type="button" class="cb-gear' + (unlocked() ? ' on' : '') + '" data-a="gear" aria-label="우리 반 일정 고치기(꾹 누르기)" title="꾹 누르면 우리 반 일정을 고칠 수 있어요"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>' +
       '<button type="button" class="m-x" data-close aria-label="닫기"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
     var g1 = '<div class="cb-grid ' + st.mode + (st.mode === 'week' && !st.weekend ? ' c5' : '') + '" style="' + (st.mode === 'month' ? 'grid-template-rows:44px repeat(' + R.rows + ',1fr)' : '') + '">';
     weekHdr.forEach(function (w) { g1 += '<div class="cb-wd w' + w + '">' + WD[w] + '</div>'; });
@@ -231,8 +210,8 @@
     });
     g1 += '</div>';
     var legend = '<div class="cb-leg"><span><i class="lg red"></i>공휴일·쉬는 날</span><span><i class="lg sch"></i>학교 행사</span><span><i class="lg an"></i>기념일</span><span><i class="lg cls"></i>우리 반' + (lab ? '(' + esc(lab) + ')' : '') + '</span>' +
-      (st.info && (st.info.source === 'none' || st.info.source === 'stale') ? '<span class="cb-warn">학교 일정을 못 받아 공휴일·기념일만 보여요</span>' : '') + '</div>';
-    h += '<div class="cb-body"><div class="cb-main">' + g1 + legend + '</div><aside class="cb-side">' + side(map, lab) + '</aside></div>' +
+      (HE && HE.isMock() ? '<span class="cb-warn">시험용 자료(?mock) — 실제 나이스 일정이 아니에요</span>' : '') + (st.info && (st.info.source === 'none' || st.info.source === 'stale') ? '<span class="cb-warn">학교 일정을 못 받아 공휴일·기념일만 보여요</span>' : '') + '</div>';
+    h += '<div class="cb-body"><div class="cb-main">' + g1 + legend + '</div><aside class="cb-side">' + side(st.map, lab) + '</aside></div>' +
       '<p class="cb-msg" role="status" aria-live="polite">' + esc(st.msg || '') + '</p>' + (st.form ? formHtml(lab) : '') + (st.pop ? popHtml() : '');
     b.innerHTML = h;
     var sd = b.querySelector('.cb-side'); if (sd) sd.scrollTop = keepScroll;
@@ -248,18 +227,25 @@
   }
 
   function side(map, lab) {
+    var HE = g.JMSchoolEvents, adm = !!(HE && HE.adminOpen());
     var d = pd(st.sel), items = map[st.sel] || [], day = '' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일';
     var h = '<div class="cb-day"><div class="cb-dh"><b>' + day + '</b>' + (st.sel === ymd(C.now()) ? '<i>오늘</i>' : '') + '<button type="button" class="cb-say" data-a="say" aria-label="읽어 주기">🔊 읽어 주기</button></div>';
+    if (adm) { // 선생님(관리 화면 비밀번호를 넣은 뒤)만: 숨긴 것도 흐리게 보여 주고 숨기기·복원
+      items = (st.full[st.sel] || []).map(function (x) { return x.src === 'class' || x.src === 'class0' ? x : Object.assign({}, x, { hid: !!HE.isHidden(x, null, st.sel) }); });
+    }
+    st.panelItems = items;
     if (!items.length) h += '<p class="cb-none">이날은 적힌 일정이 없어요.</p>';
     else {
       h += '<ul class="cb-list">';
-      items.forEach(function (x) {
+      items.forEach(function (x, ix) {
         var T = TYPES[x.type] || TYPES.event, mine = x.src === 'class', tag = mine ? '우리 반' : x.src === 'anniv' ? '기념일' : x.src === 'teacher' ? '교사용' : x.off ? T[0] : (T[0] === '행사' ? '학교' : T[0]);
-        h += '<li style="--c:' + T[1] + ';--b:' + T[2] + '" class="' + (mine ? 'cls' : '') + '"><span class="cb-lic">' + (T[3] || '🎌') + '</span><span class="cb-lt"><b>' + esc(x.name) + '</b><small>' + esc(tag) + (x.start !== x.end ? ' · ' + (pd(x.start).getMonth() + 1) + '/' + pd(x.start).getDate() + '~' + (pd(x.end).getMonth() + 1) + '/' + pd(x.end).getDate() : '') + (mine && x.repeat === 'yearly' ? ' · 해마다' : mine && x.repeat === 'monthly' ? ' · 매달' : '') + '</small></span>' +
-          (mine && unlocked() ? '<button type="button" class="cb-ed" data-a="edit" data-id="' + esc(x.id) + '">고치기</button>' : '') + '</li>';
+        h += '<li style="--c:' + T[1] + ';--b:' + T[2] + '" class="' + (mine ? 'cls' : '') + (x.hid ? ' hid' : '') + '"><span class="cb-lic">' + (T[3] || '🎌') + '</span><span class="cb-lt"><b>' + esc(x.name) + '</b><small>' + esc(tag) + (x.start !== x.end ? ' · ' + (pd(x.start).getMonth() + 1) + '/' + pd(x.start).getDate() + '~' + (pd(x.end).getMonth() + 1) + '/' + pd(x.end).getDate() : '') + (mine && x.repeat === 'yearly' ? ' · 해마다' : mine && x.repeat === 'monthly' ? ' · 매달' : '') + '</small></span>' +
+          (mine && unlocked() ? '<button type="button" class="cb-ed" data-a="edit" data-id="' + esc(x.id) + '">고치기</button>' : '') +
+          (adm && !mine ? (x.hid ? '<button type="button" class="cb-hd show" data-a="unhide" data-i="' + ix + '">다시 보이기</button>' : '<button type="button" class="cb-hd" data-a="hide" data-i="' + ix + '">숨기기</button>') : '') + '</li>';
       });
       h += '</ul>';
     }
+    if (adm) h += hideAdmin(items);
     if (unlocked()) {
       h += lab ? '<div class="cb-adm"><button type="button" class="cb-add" data-a="add">＋ 우리 반 일정 넣기</button><button type="button" class="cb-bk" data-a="backup">백업</button></div><p class="cb-hint">' + esc(lab) + ' 반 화면에만 보이고, 이 기기에만 저장돼요.</p>'
         : '<p class="cb-hint warn">먼저 우리 반을 정해 주세요(학교 앞 반 명패를 눌러요). 반을 정해야 우리 반 일정을 넣을 수 있어요.</p>';
@@ -268,6 +254,16 @@
       F('activity', 'menu_activity.svg', '오늘의 달력 활동', '다 같이 아침 활동') + F('month', 'menu_month.svg', '달력 학습지', (st.cur.getMonth() + 1) + '월 · 인쇄') +
       F('week', 'menu_week.svg', '이번 주 학습지', '월~금 · 인쇄') + F('ppt', 'menu_ppt.svg', 'PPT 내려받기', '오늘 아침 활동용') + evBtn() + '</div></div>';
     return h;
+  }
+  /* 선생님 전용 줄: 이 날 모두 숨기기 · 숨긴 일정 N개 보기/복원 */
+  function hideAdmin(items) {
+    var HE = g.JMSchoolEvents, n = HE.count(), sch = items.some(function (x) { return x.src !== 'class' && x.src !== 'class0'; }), dayHid = HE.list().some(function (x) { return x.t === 'day' && x.d === st.sel; });
+    var h = '<div class="cb-hadm"><div class="cb-hrow">' + (sch || dayHid ? (dayHid ? '<button type="button" class="cb-hd show" data-a="unhideday">이 날 숨김 풀기</button>' : '<button type="button" class="cb-hd" data-a="hideday">이 날 학교 일정 모두 숨기기</button>') : '') +
+      '<button type="button" class="cb-hd show" data-a="hidlist">숨긴 일정 ' + n + '개 ' + (st.hidList ? '닫기' : '보기·복원') + '</button><button type="button" class="cb-hd" data-a="adm" aria-label="숨김 설정·백업">설정·백업</button></div>';
+    if (st.hidList) {
+      h += n ? '<ul class="cb-hl">' + HE.list().map(function (x, i) { var dd = pd(x.d); return '<li><span>' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' ' + (x.t === 'day' ? '<b>(이 날 전부)</b>' : '<b>' + esc(x.n) + '</b>') + '</span><button type="button" class="cb-hd show" data-a="restore" data-i="' + i + '">복원</button></li>'; }).join('') + '</ul>' : '<p class="cb-hint">숨긴 일정이 없어요.</p>';
+    }
+    return h + '<p class="cb-hint">숨기면 이 기기의 달력·목록·전광판에서 안 보여요(앱을 다시 켜도 그대로). 학생 화면에는 이 줄이 안 보여요.</p></div>';
   }
   function F(k, img, t, sub) { return '<button type="button" class="cb-f cb-f-' + k + '" data-f="' + k + '"><img src="' + esc(C.V('../calendar/img/' + img)) + '" alt=""><span><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span></button>'; }
   function evBtn() {
@@ -313,7 +309,7 @@
     if (unlocked()) { st.unlock = 0; st.msg = '우리 반 일정 고치기를 닫았어요.'; paint(); return; }
     st.pop = { text: '우리 반 일정을 넣고 고치는 화면을 열까요? (10분 동안 열려요)', btns: [{ id: 'unlock', t: '열기', cls: 'ok' }, { id: 'no', t: '그만두기' }] }; paint();
   }
-  function selectDay(s) { st.sel = s; var d = pd(s); if (st.mode === 'month' && d.getMonth() !== st.cur.getMonth()) { st.cur = d; fetchData(); } else paint(); }
+  function selectDay(s) { st.sel = s; st.msg = ''; var d = pd(s); if (st.mode === 'month' && d.getMonth() !== st.cur.getMonth()) { st.cur = d; fetchData(); } else paint(); }
   function nav(n) {
     var c = st.cur;
     st.cur = st.mode === 'month' ? new Date(c.getFullYear(), c.getMonth() + n, 1) : addD(c, 7 * n);
@@ -333,9 +329,22 @@
     else if (a === 'weekend') { st.weekend = !st.weekend; try { localStorage.setItem('jm-weather.calboard.weekend', st.weekend ? '1' : '0'); } catch (x) {} paint(); }
     else if (a === 'gear') { if (!pressT && !st.pop) { /* 짧게 누르면 안내만 */ st.msg = unlocked() ? '우리 반 일정을 고칠 수 있어요. 톱니바퀴를 꾹 누르면 닫혀요.' : '톱니바퀴를 꾹 누르면 우리 반 일정을 넣을 수 있어요.'; paint(); } }
     else if (a === 'say') say();
+    else if (a === 'adm') { try { if (g.NoticeAdmin) { NoticeAdmin.open({ tab: 'calhide' }); } else { st.msg = '관리 화면을 불러오지 못했어요.'; paint(); } } catch (x) {} }
+    else if (/^(hide|unhide|hideday|unhideday|hidlist|restore)$/.test(a)) hideAct(a, t);
     else if (a === 'add') { if (!label()) return; st.form = { id: '', date: st.sel, title: '', repeat: 'once', type: 'birthday' }; paint(); }
     else if (a === 'edit') { var ev = listFor(label()).filter(function (x) { return x.id === t.dataset.id; })[0]; if (ev) { st.form = { id: ev.id, date: ev.date, title: ev.title, repeat: ev.repeat, type: ev.type }; paint(); } }
     else if (a === 'backup') { st.pop = { text: '우리 반 일정을 백업 파일로 내려받거나, 백업 파일에서 불러올 수 있어요. 파일은 이 기기에만 있고 인터넷으로 보내지 않아요. 설치한 앱과 인터넷 창은 저장 공간이 따로라서, 옮길 때도 이 백업을 쓰면 돼요.', btns: [{ id: 'exp', t: '내려받기', cls: 'ok' }, { id: 'imp', t: '불러오기' }, { id: 'no', t: '닫기' }] }; paint(); }
+  }
+  function hideAct(a, t) {
+    var HE = g.JMSchoolEvents; if (!HE) return;
+    if (!HE.adminOpen()) { st.msg = '선생님만 바꿀 수 있어요. 🔒를 눌러 비밀번호를 넣어 주세요.'; paint(); return; }
+    var x = st.panelItems && st.panelItems[+t.dataset.i];
+    if (a === 'hidlist') { st.hidList = !st.hidList; paint(); }
+    else if (a === 'hide' && x) { st.pop = { text: '「' + x.name + '」을(를) 숨길까요? 달력·오른쪽 목록·전광판 소식에서 안 보이게 돼요(이 기기에서만, 언제든 다시 보이게 할 수 있어요).', x: x, btns: [{ id: 'hideok', t: '숨기기', cls: 'del' }, { id: 'no', t: '그만두기' }] }; paint(); }
+    else if (a === 'unhide' && x) { var m = HE.match(x.name, x.start, x.end, st.sel); if (m && m.t === 'day') { HE.restore(m).then(function () { st.msg = '다시 보이게 했어요.'; usage('hide_restore'); }); } else if (m) { HE.restore(m).then(function () { st.msg = '다시 보이게 했어요.'; usage('hide_restore'); }); } }
+    else if (a === 'hideday') { st.pop = { text: (pd(st.sel).getMonth() + 1) + '월 ' + pd(st.sel).getDate() + '일의 학교 일정을 모두 숨길까요? (우리 반 일정은 그대로예요)', btns: [{ id: 'hidedayok', t: '모두 숨기기', cls: 'del' }, { id: 'no', t: '그만두기' }] }; paint(); }
+    else if (a === 'unhideday') { HE.restore({ t: 'day', d: st.sel, n: '' }).then(function () { st.msg = '이 날 숨김을 풀었어요.'; usage('hide_restore'); }); }
+    else if (a === 'restore') { var it = HE.list()[+t.dataset.i]; if (it) HE.restore(it).then(function () { st.msg = '복원했어요.'; usage('hide_restore'); }); }
   }
   function say() {
     try { var d = pd(st.sel), items = (st.map && st.map[st.sel]) || [], t = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일. ';
@@ -349,6 +358,8 @@
   function popAct(id) {
     var p = st.pop; st.pop = null;
     if (id === 'unlock') { st.unlock = Date.now() + 10 * 60000; lockSoon(); st.msg = '우리 반 일정을 넣고 고칠 수 있어요(10분).'; usage('class_unlock'); paint(); }
+    else if (id === 'hideok' && p.x && g.JMSchoolEvents && JMSchoolEvents.adminOpen()) { JMSchoolEvents.hideEvent(p.x.name, p.x.start).then(function (ok) { st.msg = ok ? '숨겼어요. 다시 보이게 하려면 「숨긴 일정」에서 복원해요.' : '저장하지 못했어요.'; usage('hide_event'); if (alive()) paint(); }); }
+    else if (id === 'hidedayok' && g.JMSchoolEvents && JMSchoolEvents.adminOpen()) { JMSchoolEvents.hideDay(st.sel).then(function (ok) { st.msg = ok ? '이 날 학교 일정을 숨겼어요.' : '저장하지 못했어요.'; usage('hide_day'); if (alive()) paint(); }); }
     else if (id === 'exp') exportFile();
     else if (id === 'imp') importPick();
     else if (id === 'delok') { var f = p.f; var lab = label(); store.byClass[lab] = listFor(lab).filter(function (x) { return x.id !== f.id; }); st.form = null; done('지웠어요.', 'class_del'); }
