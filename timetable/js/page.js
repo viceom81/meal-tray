@@ -191,7 +191,8 @@ function wire() {
   $('#btnEdit').addEventListener('click', () => toggleEdit());
   $('#edDone').addEventListener('click', () => toggleEdit(false));
   $('#board').addEventListener('keydown', e => { const c = e.target.closest('[data-ed]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
-  $('#btnActivity').addEventListener('click', async () => { const m = await import('./activity.js'); m.openActivity(pickedDay(), ctx()); });
+  $('#btnActivity').addEventListener('click', async () => { const m = await import('./activity.js?v=' + (window.TT_V || '1')); m.openActivity(pickedDay(), ctx()); });
+  $('#btnActSet').addEventListener('click', async () => { const m = await import('./activity.js?v=' + (window.TT_V || '1')); m.openSettings({ onStart: () => $('#btnActivity').click() }); });
   // 1분마다 '지금' 표시 새로 고침, 날짜가 바뀌면 이번 주로
   let lastDay = todayYmd();
   setInterval(() => { if (todayYmd() !== lastDay) { lastDay = todayYmd(); S.center = S.mon = defaultMon(); loadWeek(S.mon); render(); } else if (!document.querySelector('#activity:not([hidden])')) renderBoard(); }, 60000);

@@ -13,8 +13,13 @@ async function dataURL(url) {
   return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
 }
 
+// 수준별 활동 안내(발표자 메모에만 넣어요 — 슬라이드 모양은 그대로)
+const LEVEL_NOTE = '수준별 활동(전자칠판 ‘오늘의 시간표 활동’): 1단계 따라 놓기 · 2단계 보고 놓기(시간표를 옆에 두고) · 3단계 기억해서 놓기(잠깐 보고 가림) · 4단계 고르기·말하기(질문 활동). 학생 수준에 맞춰 PPT를 이렇게 진행해도 좋아요 — 1단계: 시간표를 켜 두고 같은 그림 짚기, 2단계: 보면서 순서 말하기, 3단계: 시간표를 가린 뒤 말하기, 4단계: “○교시는?” “점심 다음은?” 묻고 답하기.';
+function addLevelNote(s) { try { if (s && typeof s.addNotes === 'function') s.addNotes(LEVEL_NOTE); } catch (e) {} }
+
 function titleSlide(pres, day, mascot) {
   const s = pres.addSlide();
+  addLevelNote(s);
   s.background = { color: 'FFFFFF' };
   s.addShape(pres.ShapeType.ellipse, { x: W / 2 - 2.6, y: 0.85, w: 5.2, h: 5.2, fill: { color: 'FFF8CC' }, line: { color: 'FFF1A8', width: 2 } });
   if (mascot) s.addImage({ data: mascot, x: W / 2 - 1.05, y: 1.05, w: 2.1, h: 1.97 });
@@ -34,6 +39,7 @@ function offSlide(pres, day, mascot) {
 
 async function boardSlide(pres, day, ctx, mascot) {
   const s = pres.addSlide();
+  addLevelNote(s);
   s.background = { color: 'C5E0B4' };
   s.addText('오늘의 시간표', { shape: pres.ShapeType.rect, x: 0.75, y: 0.14, w: 2.8, h: 0.6, fill: { color: '6AA84F' }, color: 'FFFFFF', fontFace: FONT, fontSize: 24, bold: true, align: 'center', valign: 'middle', margin: 0 });
   s.addText(dayLong(day.ymd), { x: 3.75, y: 0.14, w: 4.5, h: 0.6, color: '385723', fontFace: FONT, fontSize: 22, bold: true, valign: 'middle', margin: 0 });

@@ -7,8 +7,8 @@
 <meta name="description" content="서울정문학교 우리 반 주간 시간표 — 나이스 시간표와 과목 그림, 학습지·PPT·과목 카드">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/timetable.css?v=20261202-4">
-<script>window.TT_V = '20261202-4';</script>
+<link rel="stylesheet" href="css/timetable.css?v=20261202-25">
+<script>window.TT_V = '20261202-25';</script>
 </head>
 <body>
 <div id="app">
@@ -25,7 +25,7 @@
   <nav class="weeks" id="weeks" aria-label="주 선택"></nav>
   <div class="grow"></div>
   <div class="acts">
-    <button type="button" class="act act-activity" id="btnActivity" title="전자칠판으로 하는 아침 활동">오늘의 시간표 활동</button>
+    <span class="actgrp"><button type="button" class="act act-activity" id="btnActivity" title="전자칠판으로 하는 아침 활동(수준 1~4단계)">오늘의 시간표 활동</button><button type="button" class="act act-aset" id="btnActSet" title="활동 설정: 수준·시간표 보기·시간 등" aria-label="활동 설정">⚙ 활동 설정</button></span>
     <span class="sheetgrp">
       <button type="button" class="act act-sheet" id="btnSheet">오늘 시간표 학습지</button>
       <select id="sheetLevel" class="lvl" aria-label="학습지 난이도"><option value="easy">쉬움</option><option value="normal">보통</option></select>
@@ -78,8 +78,8 @@
   });
 })();
 </script>
-<script src="../weather/js/config.js?v=20261202-4"></script>
+<script src="../weather/js/config.js?v=20261202-25"></script>
 <script src="../vendor/pptxgen.bundle.js"></script>
-<script type="module" src="js/page.js?v=20261202-4"></script>
+<script type="module" src="js/page.js?v=20261202-25"></script>
 </body>
 </html>

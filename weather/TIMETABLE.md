@@ -94,3 +94,10 @@ TT.subjectChoices();   // [{name, slug, icon}] 그림 표의 모든 과목(별�
 ## 6. 시험
 `node weather/test/timetable/core.test.mjs` — 가짜 나이스(`test/timetable/mock-neis.js`, 2026-11-30 주 실제 응답 833줄)·가짜 시계로 28개 반 한 주 비교, 상태·장소·전공과·고치기·옮기기 점검. `setClock(fn)` · `setFetch(fn)`.
 상황판 점검 주소: `?tt=popup|setup|places|manual`, `?nudge=0`, `?date=2026-12-02&time=10:05`.
+
+## 시간표 활동 — 수준별 4단계·곁보기·설정 (/timetable/ ‘오늘의 시간표 활동’)
+- 수준: 1 따라 놓기(흐린 그림·큰 화살표·카드 2~3장) · 2 보고 놓기(옆 시간표·힌트) · 3 기억해서 놓기(‘잘 봐요’ n초 뒤 가림·다시 보기) · 4 고르기·말하기(질문 3개/5개, 그림 고르기 또는 말로).
+- 시간표 곁보기: 활동 위쪽 ‘시간표 보기’ 켜짐/꺼짐(왼쪽·오른쪽 자리는 설정). 꺼지면 ‘기억해서 하기’.
+- 설정(⚙, 활동 시작 전에는 시간표 쪽 ‘활동 설정’): 수준·시간표 보기/자리·처음 보여 주는 시간·카드 수·힌트·칭찬 소리·할 단계·결과 자동 다음. 저장: `localStorage['jm-weather.tt.activity']`(이 기기). 소리는 상황판 `jm-weather.soundPrefs`(master·voice·chime)를 따라요.
+- 마치면 `document` 에 `jm-usage` 이벤트 `{type:'timetable_activity', detail:'level-N'}`.
+- PPT(`ppt.js`)는 모양 그대로, 발표자 메모에 수준별 진행 안내만 넣었어요.
