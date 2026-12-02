@@ -59,7 +59,10 @@
     today.setHours(0, 0, 0, 0);
     var yest = D.addDays(today, -1), tomo = D.addDays(today, 1);
     var set = D.settings();
-    var st = { i: 0, solved: {}, info: null, timers: [], closed: false, answer: null };
+    var st = { i: 0, solved: {}, info: null, timers: [], closed: false, answer: null, logged: {} };
+    // 상황판 통계(이 기기에만·짧은 이름표만): activity:calendar_start|step|done
+    function usage(d) { try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'activity', detail: d } })); } catch (e) {} }
+    usage('calendar_start');
     var MASCOT = ROOT + '../weather/img/mascot/';
 
     var root = document.createElement('div');
@@ -119,6 +122,7 @@
     function setQ(t) { $('.jc-q').textContent = t; }
     function setTag(t) { var g = $('.jc-tag'); g.hidden = !t; g.textContent = t || ''; }
     function dots() {
+      Object.keys(st.solved).forEach(function (k) { if (st.solved[k] && k !== 'final' && !st.logged[k]) { st.logged[k] = 1; usage('calendar_step'); } });
       $('.jc-dots').innerHTML = steps().map(function (k, i) {
         return '<button type="button" class="jc-dot' + (i === st.i ? ' on' : '') + (st.solved[k] ? ' done' : '') + '" data-go="' + i + '" aria-label="' + STEP_NAME[k] + '" title="' + STEP_NAME[k] + '"></button>';
       }).join('');
@@ -309,6 +313,7 @@
       final: function () {
         setQ('오늘의 달력 끝!');
         st.solved.final = true; dots();
+        if (!st.logged.final) { st.logged.final = 1; usage('calendar_done'); }
         var u = set.steps.events !== false ? upcoming()[0] : null;
         main.innerHTML = '<div class="jc-final">' +
           '<img class="jc-final-masc" src="' + MASCOT + 'mascot_hover.png" alt="정이와 무니">' +
@@ -379,7 +384,7 @@
       else if (act === 'prev') go(st.i - 1);
       else if (act === 'say') sayNow();
       else if (act === 'close') close();
-      else if (act === 'restart') { st.solved = {}; go(0); }
+      else if (act === 'restart') { st.solved = {}; st.logged = {}; usage('calendar_start'); go(0); }
       else if (act === 'settings') openSettings();
       else if (act === 'answer') { if (st.answer) st.answer(); }
       else if (act === 'ppt') { if (options.onPpt) options.onPpt({ today: today, info: st.info, button: a }); }
