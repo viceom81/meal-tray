@@ -135,7 +135,7 @@
     var w = el.scrollWidth, max = box.clientWidth - 2;
     if (w > max && w > 0) el.style.fontSize = Math.max(10, Math.floor(parseFloat(getComputedStyle(el).fontSize) * max / w)) + 'px';
   }
-  // 네온 간판 두 개(2026-12-02 선생님 요청): 왼쪽 = 날짜(계절 그림) · 오른쪽(학교 마크 건너편) = 시각 | 교시·과목
+  // 네온 간판 두 개(2026-12-02 선생님 요청): 왼쪽 = 날짜(계절 그림) · 오른쪽(학교 마크 건너편) = 시각 | 교시
   function neonZones() {
     var el = $('neonText'), el2 = $('neonText2');
     if (!el.querySelector('.nz-d')) el.innerHTML = '<span class="nz nz-d"><span class="nz-ic" aria-hidden="true"></span><span class="nz-t"></span></span>';
@@ -148,28 +148,26 @@
     if (fade && t.dataset.v) { t.classList.add('fade'); setTimeout(go, 350); } else go();
   }
   S.neonSec = 0;
-  // 오른쪽 칸: 우리 반 과목이 있으면 '2교시 국어'(과정 이름은 빼요), 너무 길면(글자가 70%보다 작아지면) '초등 2교시'로
-  function putRight(t, label, sub, color) {
-    var short = String(label || '').replace(/^(초등|초저|중학|고등|전공과)\s+/, '');
-    var full = sub ? short + ' ' + sub : label;
-    if (t.dataset.full === full && t.dataset.c === color) return;
-    t.dataset.full = full;
-    putZone(t, full, color, false);
-    if (sub && t.style.fontSize) {
-      var base = parseFloat(getComputedStyle(t.parentNode).fontSize) || 30;
-      if (parseFloat(t.style.fontSize) < base * 0.7) putZone(t, label, color, false);
-    }
+  // 오른쪽 칸: 교시만 보여 줘요(선생님 요청 2026-12-02: 과목 이름은 간판에서 빼요 — 시간표 팝업·음성 안내에는 그대로)
+  //   이 교실의 반을 골랐으면 과정 이름도 빼고 '1교시', 아니면 시정표 그대로 '초등 1교시'
+  function chosenClass() { try { return !!(window.JMTT && JMTT.core && JMTT.core.getClass && JMTT.core.getClass()); } catch (e) { return false; } }
+  function neonRightText(label, hasClass) {
+    return hasClass ? String(label || '').replace(/^(초등|초저|중학|고등|전공과)\s+/, '') : String(label || '');
+  }
+  function putRight(t, text, color) {
+    if (t.dataset.full === text && t.dataset.c === color) return;
+    t.dataset.full = text;
+    putZone(t, text, color, false);
   }
   function renderNeon(advance) {
     var d = now(), z = neonZones();
     if (advance) S.neonSec++;
     if (z.ic && z.ic.dataset.s !== S.season) { z.ic.innerHTML = NEON_SEASON[S.season] || ''; z.ic.dataset.s = S.season; z.ic.style.setProperty('--nc', SEASON_NEON[S.season] || '#5CE1FF'); }
     putZone(z.d, dateText(d), '#5CE1FF', advance);
-    var b = bellNow();
+    var b = bellNow(), rText = neonRightText(b.label, b.kind === 'class' && !b.dim && (!!neonSubject(d) || chosenClass()));
     if (z.l) {
       putZone(z.l, timeText(d), '#FFE45C', advance);
-      var sub = b.kind === 'class' && !b.dim ? neonSubject(d) : '';
-      putRight(z.r, b.label || '', sub, NEON_KIND_COLOR[b.kind] || '#FFFFFF');
+      putRight(z.r, rText, NEON_KIND_COLOR[b.kind] || '#FFFFFF');
       z.rz.classList.toggle('dim', !!b.dim); z.rz.dataset.kind = b.kind;
     }
     // 시간이 바뀌면 딩동 + 짧은 음성(첫 화면에서는 조용히)
@@ -179,7 +177,7 @@
     }
     S.bellKey = b.key;
     $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
-    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (b.label ? ', ' + b.label : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
+    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
   }
 
   // ===== 소리 =====
