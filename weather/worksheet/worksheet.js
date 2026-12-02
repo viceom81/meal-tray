@@ -266,11 +266,12 @@ export function renderWorksheet(container, data, opts = {}) {
   const D = W.date;
   const ansMode = o.answerKey ? 'answer' : null;
 
-  /* 머리 */
+  /* 머리 — 이 기기에서 고른 우리 반이 있으면 학년·반만 미리 채워요(이름은 비움) */
+  const myClass = (() => { try { const c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null'); if (c && +c.grade > 0 && +c.classNo > 0) return { grade: +c.grade, classNo: +c.classNo }; } catch (e) {} return { grade: '', classNo: '' }; })();
   const head = `<header class="ws-head">
     <div class="ws-title"><img src="${esc(src(P.weather.clear))}" alt="" class="${o.iconSet === 'color' ? 'pale' : ''}">오늘의 날짜·날씨</div>
     ${o.answerKey ? '<div class="ws-stamp">교사용 정답지</div>' : `<div class="ws-who">
-      <span class="f"><i class="sm"></i>학년</span><span class="f"><i class="sm"></i>반</span>
+      <span class="f"><i class="sm">${myClass.grade}</i>학년</span><span class="f"><i class="sm">${myClass.classNo}</i>반</span>
       <span class="f">이름<i class="lg"></i></span>
     </div>`}
   </header>`;

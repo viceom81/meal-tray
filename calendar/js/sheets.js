@@ -31,8 +31,9 @@
     return '<span class="wbox ' + (cls || '') + '">' + t + '</span>';
   }
   function head(title, iconSvg, o) {
+    var ci = (D.classInfo && D.classInfo()) || {}; // 이 기기에서 고른 우리 반(학년·반만 미리 채워요, 이름은 비워 둬요)
     return '<header class="ws-head"><div class="ws-title"><span class="ti">' + iconSvg + '</span>' + esc(title) + (o.answer ? '<span class="ws-stamp">정답</span>' : '') + '</div>' +
-      '<div class="ws-who"><span class="f"><i class="sm"></i>학년</span><span class="f"><i class="sm"></i>반</span><span class="f">이름<i class="lg"></i></span></div>' + '</header>';
+      '<div class="ws-who"><span class="f"><i class="sm">' + (ci.grade > 0 ? ci.grade : '') + '</i>학년</span><span class="f"><i class="sm">' + (ci.classNo > 0 ? ci.classNo : '') + '</i>반</span><span class="f">이름<i class="lg"></i></span></div>' + '</header>';
   }
   function sec(n, title, how, cls, body) {
     return '<section class="ws-sec ' + cls + '"><h2 class="ws-h"><b>' + n + '</b><span class="t">' + title + '</span>' + (how ? '<span class="how">' + how + '</span>' : '') + '</h2>' + body + '</section>';

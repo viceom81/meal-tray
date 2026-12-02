@@ -24,7 +24,7 @@
 .ws-title img { width: 12mm; height: 12mm; }
 .ws-who { display: flex; align-items: flex-end; gap: 3mm; font-size: 20pt; white-space: nowrap; }
 .ws-who .f { display: inline-flex; align-items: flex-end; gap: 1.2mm; }
-.ws-who i { display: inline-block; border-bottom: .7mm solid var(--line); height: 8mm; }
+.ws-who i { display: inline-block; border-bottom: .7mm solid var(--line); height: 8mm; text-align: center; font-style: normal; line-height: 8mm; color: #333; }
 .ws-who i.sm { width: 10mm; } .ws-who i.lg { width: 30mm; }
 .ws-stamp { font-size: 22pt; color: var(--ans); border: .8mm solid var(--ans); border-radius: 3mm; padding: .5mm 3mm; background: #fff; transform: rotate(-2deg); white-space: nowrap; }
 

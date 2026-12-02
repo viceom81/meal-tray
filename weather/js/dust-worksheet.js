@@ -201,8 +201,17 @@
       ctx.save(); ctx.translate((x0 + W - 3 - sw / 2) * K, (y + 8.5) * K); ctx.rotate(-0.03);
       D.box(-sw / 2, -5, sw, 10, 3, '#fff', ANS, .8); D.text(st, 0, .3, 19, ANS, 'center'); ctx.restore();
     } else {
-      D.text('이름', x0 + W - 46, y + 9.4, 20);
-      D.line(x0 + W - 33, y + 13, x0 + W - 4, y + 13, LINE, .7);
+      // 오른쪽 위: 학년·반(이 기기에서 고른 우리 반이 있으면 숫자만 미리 채움) / 이름(늘 비워 둠)
+      var cl = myClass(), rx = x0 + W - 4, ry1 = y + 7.2, ry2 = y + 14.2, ps = 13;
+      function field(label, val, xr, yb, lw) { // 오른쪽 끝(xr)에서 거꾸로: 밑줄 → 글자
+        D.line(xr - lw, yb + 1.6, xr, yb + 1.6, LINE, .6);
+        if (val !== '') D.text(String(val), xr - lw / 2, yb - .2, ps + 2, INK, 'center');
+        D.text(label, xr - lw - 1.2, yb, ps, INK, 'right');
+        return xr - lw - 1.2 - D.tw(label, ps) - 3;
+      }
+      var nx = field('이름', '', rx, ry2, 29);
+      var bx = field('반', cl.classNo, rx, ry1, 9);
+      field('학년', cl.grade, bx, ry1, 9);
     }
     y += 17 + 3;
 
@@ -356,6 +365,12 @@
     for (var q = 1; q < total; q++) xs += ('0000000000' + xref[q]).slice(-10) + ' 00000 n \n';
     put(xs + 'trailer\n<< /Size ' + total + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + x + '\n%%EOF\n');
     return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  // 이 기기에서 고른 우리 반(상황판·시간표 설정 jm-weather.tt.class). 없으면 빈칸. 학생 이름은 다루지 않아요.
+  function myClass() {
+    try { var c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null'); if (c && +c.grade > 0 && +c.classNo > 0) return { grade: +c.grade, classNo: +c.classNo }; } catch (e) {}
+    return { grade: '', classNo: '' };
   }
 
   // ── 바깥에서 쓰는 기능 ──
