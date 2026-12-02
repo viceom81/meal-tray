@@ -90,7 +90,7 @@
 
   // ----- 그리기 -----
   var CLOCK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2"/><path d="M5 4.5 3 6.5M19 4.5l2 2"/></svg>';
-  function mascot() { return global.JMBoard && JMBoard.mascotImg ? JMBoard.mascotImg() : 'img/mascot/mascot_idle.png'; }
+  function mascot() { return global.JMBoard && JMBoard.mascotImg ? (JMBoard.bubbleImg ? JMBoard.bubbleImg() : JMBoard.mascotImg()) : 'img/mascot/mascot_idle.png'; }
   function ensure() {
     if (el) return el;
     var host = $('ui') || document.body;

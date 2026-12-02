@@ -58,9 +58,11 @@
   var BACK = ['umbrella_back', 'umbrella_snow_back', 'umbrella_jeongi_back', 'umbrella_jeongi_snow_back', 'umbrella_muni_back', 'umbrella_muni_snow_back', 'umbrella_clear_back',
     'sunhat_back', 'earmuffs_back'];
   var HAND = ['jacket_arm', 'drink', 'handwarmer', 'fan', 'bottle'];   // 내린 손에 쥐는 것은 한 번에 하나(앞에 있는 것이 먼저)
-  var FRONT = ['shorts', 'pants', 'tshirt', 'longsleeve', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat', 'vest',
+  var FRONT = ['shorts', 'pants', 'hanbok_bottom', 'tshirt', 'longsleeve', 'hanbok', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat', 'vest',
+    'carnation', 'taeguk_badge', 'hangul_badge', 'black_ribbon',
     'boots', 'winterboots', 'jacket_arm', 'drink', 'handwarmer', 'fan', 'bottle', 'gloves', 'umbrella_front',
-    'scarf_thin', 'scarf', 'scarf_wind_l', 'scarf_wind_r', 'earmuffs', 'mask', 'worry', 'sweat', 'shiver', 'sunglasses', 'sunhat'];
+    'scarf_thin', 'scarf', 'scarf_wind_l', 'scarf_wind_r', 'earmuffs', 'mask', 'worry', 'sweat', 'shiver', 'sunglasses', 'sunhat',
+    'flower_crown', 'leaf_crown', 'party_hat', 'santa_hat', 'grad_cap'];   // 특별한 날 옷(js/mascot-daily.js)
   var OUTER = ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding'];
   var LIGHT_OUTER = ['cardigan', 'windbreaker', 'jumper', 'trench'];
   var SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -188,7 +190,7 @@
   function wearOf(band, season) { var r = WEAR[band] || WEAR.mild; return (r[season] || r.all || '').split(/\s+/).filter(Boolean); }
 
   // ===== 옷 고르기 =====
-  function compute(env, dust) {
+  function compute(env, dust, opt) {
     env = env || global.JM_ENV || {};
     if (OV_LAYERS) return { layers: OV_LAYERS.slice(), key: OV_LAYERS.join('+'), band: null, info: {} };
     var o = OV || {};
@@ -292,18 +294,24 @@
     if (sunglasses) L.push('sunglasses');
     if (L.indexOf('earmuffs') >= 0) L.push('earmuffs_back');
     if (L.indexOf('sunhat') >= 0) L.push('sunhat_back');
+    // --- 특별한 날 옷(js/mascot-daily.js): 안전·날씨 옷 위에 더해요. 연습 날씨(opt.noSpecial)는 날씨 규칙만 써요 ---
+    var baseL = L.slice(), spec = null;
+    if (!(opt && opt.noSpecial) && global.JMDaily) {
+      try { spec = global.JMDaily.special(date); if (spec) L = global.JMDaily.dress(L, spec, { feels: feels, band: bandKey, rainwear: rainwear }); if (L.indexOf('sunhat') < 0) hat = false; } catch (e) { spec = null; }
+    }
     // 손에 쥐는 것은 하나만
     var hp = HAND.filter(function (k) { return L.indexOf(k) >= 0; });
     if (hp.length > 1) L = L.filter(function (k) { return HAND.indexOf(k) < 0 || k === hp[0]; });
     // 정해진 순서로(중복 없이)
-    var order = BACK.concat(FRONT), uniq = order.filter(function (k) { return L.indexOf(k) >= 0; });
+    var order = BACK.concat(FRONT), uniq = order.filter(function (k) { return L.indexOf(k) >= 0; }), baseUniq = order.filter(function (k) { return baseL.indexOf(k) >= 0; });
     Object.assign(info, {
       rain: rain || sleet, heavy: heavy, snow: snow || (sleet && snowOn), dust: dg, mask: masked, windy: windy, hat: hat,
       sleet: sleet, drizzle: drizzle, shower: shower, thunder: thunder, jangma: jangma, umbrella: !!umb, umbrellaLayer: umb, rainwear: rainwear,
       heatwave: heatwave, coldwave: coldwave, uv: uvStrong, sunglasses: sunglasses, hatBlow: hatBlow, fog: foggy, night: !day, tropicalNight: tropicalNight,
       swing: sw, jacket: jacket, windScarf: windScarf, rainMm: rainR, gust: gust, wetKind: sleet ? 'sleet' : snow ? 'snow' : rain ? (thunder ? 'thunder' : heavy ? 'heavy' : shower ? 'shower' : drizzle ? 'drizzle' : 'rain') : null
     });
-    return { layers: uniq, key: uniq.join('+'), band: bandKey, season: season, info: info };
+    info.special = spec;
+    return { layers: uniq, baseLayers: baseUniq, key: uniq.join('+'), band: bandKey, season: season, info: info };
   }
 
   // ===== 말하기 문장(누를 때) =====
@@ -361,6 +369,7 @@
     if (I.swing) out.push(I.swing.dir === 'warmer'
       ? (I.jacket ? '아침엔 쌀쌀해도 낮에는 따뜻해져서 겉옷을 팔에 걸었어요.' : '낮에는 따뜻해지니 더우면 겉옷을 벗어요.')
       : (I.jacket ? '저녁에는 쌀쌀해지니 겉옷을 챙겼어요.' : '저녁에는 더 추워지니 옷을 잘 여며요.'));
+    if (I.special && global.JMDaily) { var ssy = global.JMDaily.sayFor(I.special); if (ssy) out.unshift(ssy); }
     var t = out.join(' ').replace(/\s+/g, ' ').trim();
     return t ? (/^오늘은/.test(t) ? t : '오늘은 ' + t) : '';
   }

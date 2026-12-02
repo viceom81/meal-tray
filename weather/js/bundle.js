@@ -101,7 +101,7 @@
     var title = TITLES[k];
     var sub = k === 'date' ? '오늘은 <b>' + esc(B().dateText(d)) + '</b>이에요' : k === 'weather' ? '<b>' + esc(A().wxNow ? A().wxNow() : '오늘 날씨') + '</b>' + (c0 ? ' · 우리 반 <b>' + esc(clsLabel(c0)) + '</b>' : '') : '<b>' + esc(B().timeText ? B().timeText(d) : '') + '</b>' + (c0 ? ' · 우리 반 <b>' + esc(clsLabel(c0)) + '</b>' : '');
     return '<div class="m-head"><span class="m-title bun-title">' + title + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + B().X + '</button></div>' +
-      '<div class="bun-today"><img src="' + esc(B().mascotImg()) + '" alt="정이와 무니"><span>' + sub + '</span></div>' + h;
+      '<div class="bun-today"><img src="' + esc(B().bubbleImg ? B().bubbleImg() : B().mascotImg()) + '" alt="정이와 무니"><span>' + sub + '</span></div>' + h;
   }
 
   function resetIdle() {

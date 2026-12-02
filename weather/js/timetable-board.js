@@ -38,7 +38,7 @@ function bubbleHTML(day, rows, at) {
   else if (ph === 'before' && nx) t = '오늘 첫 시간은<br><b>' + esc(nx.subject) + '</b>!';
   else if (ph === 'after') t = '오늘도<br><b>수고했어요!</b>';
   if (!t) return '';
-  return '<div class="tt-bubble" aria-hidden="true"><div class="tt-say">' + t + '</div><img src="img/mascot/mascot_idle.png" alt=""></div>';
+  return '<div class="tt-bubble" aria-hidden="true"><div class="tt-say">' + t + '</div><img src="' + ((window.JMDaily && JMDaily.poseUrl) ? JMDaily.poseUrl() : 'img/mascot/mascot_idle.png') + '" alt=""></div>';
 }
 let lastSpeech = '';
 async function openPopup() {
@@ -57,7 +57,7 @@ async function openPopup() {
     const next = await TT.nextSchoolDay(cls, at, opts());
     const restTitle = day.off ? '오늘은 쉬는 날' : (day.source === 'error' ? '시간표를 받지 못했어요' : '오늘 시간표가 아직 없어요');
     const restSub = day.off ? (day.off === '주말' ? '주말이에요. 푹 쉬어요!' : day.off + '이에요.') : (day.source === 'error' ? '인터넷 연결을 확인해 주세요.' : (cls.course === '전공과' ? '설정 › 시간표 직접 입력에서 넣을 수 있어요.' : '나이스에 시간표가 올라오면 보여요.'));
-    body = '<div class="tt-rest"><img src="img/mascot/mascot_idle.png" alt="정이와 무니"><div><div class="t1">' + esc(restTitle) + '</div><div class="t2">' + esc(restSub) + '</div></div></div>';
+    body = '<div class="tt-rest"><img src="' + ((window.JMDaily && JMDaily.poseUrl) ? JMDaily.poseUrl() : 'img/mascot/mascot_idle.png') + '" alt="정이와 무니"><div><div class="t1">' + esc(restTitle) + '</div><div class="t2">' + esc(restSub) + '</div></div></div>';
     if (next) {
       const first = next.rows.filter((r) => r.kind === 'class').slice(0, 3).map((r) => Object.assign({}, r, { state: 'later' }));
       body += '<div class="tt-nextday">다음 학교 가는 날 · <b>' + esc(TT.dateLabel(next.date)) + '</b></div><div class="tt-rows">' + first.map(rowHTML).join('') + '</div>';

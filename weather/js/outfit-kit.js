@@ -54,9 +54,11 @@
   // 그림 층 순서(js/mascot-outfit.js 와 같아요)
   // 그림 층 순서(js/mascot-outfit.js 와 같아요)
   var BACK = ['umbrella_back', 'umbrella_snow_back', 'umbrella_jeongi_back', 'umbrella_jeongi_snow_back', 'umbrella_muni_back', 'umbrella_muni_snow_back', 'umbrella_clear_back', 'sunhat_back', 'earmuffs_back'];
-  var FRONT = ['shorts', 'pants', 'tshirt', 'longsleeve', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat', 'vest',
+  var FRONT = ['shorts', 'pants', 'hanbok_bottom', 'tshirt', 'longsleeve', 'hanbok', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat', 'vest',
+    'carnation', 'taeguk_badge', 'hangul_badge', 'black_ribbon',
     'boots', 'winterboots', 'jacket_arm', 'drink', 'handwarmer', 'fan', 'bottle', 'gloves', 'umbrella_front',
-    'scarf_thin', 'scarf', 'scarf_wind_l', 'scarf_wind_r', 'earmuffs', 'mask', 'worry', 'sweat', 'shiver', 'sunglasses', 'sunhat'];
+    'scarf_thin', 'scarf', 'scarf_wind_l', 'scarf_wind_r', 'earmuffs', 'mask', 'worry', 'sweat', 'shiver', 'sunglasses', 'sunhat',
+    'flower_crown', 'leaf_crown', 'party_hat', 'santa_hat', 'grad_cap'];   // 특별한 날 옷(js/mascot-daily.js)
   // 층 이름 → 옷 이름(표정·팔에 건 겉옷은 옷 카드가 아니에요)
   function itemOfLayer(l) {
     if (/^umbrella/.test(l)) return 'umbrella';
@@ -98,12 +100,13 @@
   var SAY = { freezing: '따뜻하게 입어요', cold: '따뜻하게 입어요', chilly: '따뜻하게 입어요', cool: '겉옷을 입어요', brisk: '겉옷을 입어요', mild: '가볍게 입어요', warm: '가볍게 입어요', hot: '시원하게 입어요' };
   var FEEL = { freezing: '아주 추워요', cold: '추워요', chilly: '쌀쌀해요', cool: '조금 쌀쌀해요', brisk: '선선해요', mild: '따뜻해요', warm: '조금 더워요', hot: '아주 더워요' };
   var DUSTW = ['', '좋음', '보통', '나쁨', '매우 나쁨'];
-  function compute(env, dust) {
+  function compute(env, dust, opt) {
     var J = global.JMOutfit;
-    return J && J.compute ? J.compute(env, dust) : { layers: ['pants', 'longsleeve'], band: 'mild', info: {} };
+    return J && J.compute ? J.compute(env, dust, opt) : { layers: ['pants', 'longsleeve'], band: 'mild', info: {} };
   }
-  function plan(env, dust) {
-    var p = compute(env, dust), info = p.info || {}, items = itemsFromLayers(p.layers);
+  // 정답(필요한 옷 카드)은 날씨 옷(baseLayers)만으로 정해요. 그림(layers)에는 마스코트와 똑같이 특별한 날 옷이 더해져요.
+  function plan(env, dust, noSpecial) {
+    var p = compute(env, dust, noSpecial ? { noSpecial: true } : null), info = p.info || {}, items = itemsFromLayers(p.baseLayers || p.layers);
     var say = SAY[p.band] || '알맞게 입어요';
     if (info.rainwear || info.heavy) say = '우비를 입고 장화를 신어요' + (info.umbrella ? ', 우산도 써요' : '');
     else if (info.rain || info.snow) say += ', 우산도 써요';
@@ -112,7 +115,7 @@
     if (info.coldwave) say += ', 핫팩을 들어요';
     var hasOuter = items.some(function (k) { return ITEMS[k].cat === 'outer'; });
     var shown = items.filter(function (k) { var c = ITEMS[k].cat; return c !== 'bottom' && !(c === 'top' && hasOuter); });
-    return { layers: p.layers, band: p.band, info: info, items: items, shown: shown, say: say, names: shown.map(labelOf), feel: FEEL[p.band] || '', env: env || null };
+    return { layers: p.layers, special: info.special || null, band: p.band, info: info, items: items, shown: shown, say: say, names: shown.map(labelOf), feel: FEEL[p.band] || '', env: env || null };
   }
   function today() { return plan(global.JM_ENV, null); }
 
@@ -130,7 +133,7 @@
   function planFor(id) {
     var P = PRACTICE.filter(function (x) { return x.id === id; })[0];
     if (!P || P.id === 'real') return today();
-    var p = plan(P.env, P.dust); p.practice = P.id; return p;
+    var p = plan(P.env, P.dust, true); p.practice = P.id; return p;
   }
 
   // 날씨 그림·말(상황판의 오늘 칸이 있으면 그대로, 연습 날씨는 규칙으로)

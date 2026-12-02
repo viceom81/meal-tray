@@ -620,7 +620,7 @@
     var K = window.JMOutfitKit; if (!K || !window.JMOutfit || !slot || slot.temp == null) return null;
     if (slot === S.board.today[0]) return K.today();
     var st = slot.state, snow = st === 'snow', rain = st === 'rain' || st === 'shower';
-    return K.plan({ temp: slot.temp, cloud: st === 'clear' ? 0.1 : st === 'mostly_cloudy' ? 0.5 : 0.9, sunAlt: 30, plate: st, rainRate: rain ? (st === 'shower' ? 4 : 1) : 0, snowRate: snow ? 0.5 : 0, wmo: snow ? 73 : rain ? (st === 'shower' ? 81 : 61) : 0, windSpeed: 0 }, 0);
+    return K.plan({ temp: slot.temp, cloud: st === 'clear' ? 0.1 : st === 'mostly_cloudy' ? 0.5 : 0.9, sunAlt: 30, plate: st, rainRate: rain ? (st === 'shower' ? 4 : 1) : 0, snowRate: snow ? 0.5 : 0, wmo: snow ? 73 : rain ? (st === 'shower' ? 81 : 61) : 0, windSpeed: 0 }, 0, true);
   }
   var OFL = {}; // 활동·학습지·PPT 코드는 누를 때만 불러와요
   function ofLoad(kind) {
@@ -640,6 +640,7 @@
     var B = function (k, img, t, sub) { return '<button type="button" class="ofm-btn ofm-' + k + '" data-of="' + k + '"><img src="' + V('img/outfit/' + img) + '" alt=""><span><b>' + t + '</b><small>' + sub + '</small></span></button>'; };
     var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons">' + K.figureHtml(P.layers, {}) + '<div class="names"><span>정이</span><span>무니</span></div></div>' +
       '<div class="ot"><div class="say">' + esc(P.say) + '</div><div class="sub">지금 ' + esc(K.wxOf(P, slot).word) + ' ' + (K.temp(P) == null ? slot.temp : K.temp(P)) + '° · ' + esc(P.names.join(', ')) + '</div>' +
+      (P.special && window.JMDaily && JMDaily.sayFor(P.special) ? '<div class="sub md-sp">' + esc(JMDaily.sayFor(P.special)) + '</div>' : '') +
       '<div class="extra">' + P.shown.map(function (k) { return '<span class="circ"><img src="' + esc(K.iconUrl(k, 'j')) + '" alt="' + esc(K.labelOf(k)) + '"></span>'; }).join('') + '</div>' +
       '<div class="why">' + K.whyChips(P).map(function (c) { return '<span class="' + c.k + '">' + esc(c.text) + '</span>'; }).join('') + '</div></div></div>' +
       '<div class="ofm-grid">' + B('act', 'menu_activity.svg', '옷 입혀 봐요', '정이·무니에게 옷 입히기') + B('sheet', 'menu_sheet.svg', '옷차림 학습지', '미리 보고 · 인쇄') + B('ppt', 'menu_ppt.svg', '옷차림 PPT', '오늘 수업용 · 내려받기') + '</div>' +
@@ -699,9 +700,11 @@
     done.then(function () { return window.JMDay.open(); }).catch(function (e) { console.warn('[하루 일과]', e); openSoon({ label: b.label, icon: icon }); });
   }
   function mascotImg() { return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
+  // 말풍선·메뉴 바·학습 모음 창에 보이는 정이·무니: 오늘의 모습(js/mascot-daily.js). 장면 속 마스코트(옷 층)는 mascotImg 그대로예요.
+  function bubbleImg() { return window.JMDaily && JMDaily.poseUrl ? JMDaily.poseUrl() : mascotImg(); }
   function openSoon(b) {
     var cs = (S.bar && S.bar.coming_soon_popup) || { title: '준비 중이에요', body: '곧 만나요!', button: '알겠어요', auto_close_sec: 4, speak: '{label}, 준비 중이에요. 곧 만나요!' };
-    var html = '<div class="pics"><img class="icon" src="' + esc(b.icon) + '" alt=""><img class="masc" src="' + mascotImg() + '" alt=""></div>' +
+    var html = '<div class="pics"><img class="icon" src="' + esc(b.icon) + '" alt=""><img class="masc" src="' + bubbleImg() + '" alt=""></div>' +
       '<div class="t1">' + esc(cs.title) + '</div><div class="t2">' + esc(b.label) + ' · ' + esc(cs.body) + '</div>' +
       '<button type="button" class="ok-btn" data-close>' + esc(cs.button) + '</button>';
     openModal(html, { name: 'soon', cls: 'soon', width: 900, label: b.label + ' 준비 중', autoClose: (cs.auto_close_sec || 4) * 1000 });
@@ -747,7 +750,7 @@
     var d = now();
     var B = function (k, img, t, sub) { return '<button type="button" class="calm-btn calm-' + k + '" data-cal="' + k + '"><img src="' + V(CAL + 'img/' + img) + '" alt=""><b>' + t + '</b><small>' + sub + '</small></button>'; };
     var html = '<div class="m-head"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E8463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="m-title" style="font-size:64px">오늘의 달력</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +
-      '<div class="calm-today"><img src="' + mascotImg() + '" alt="정이와 무니"><span>오늘은 <b>' + esc(dateText(d)) + '</b>이에요</span></div>' +
+      '<div class="calm-today"><img src="' + bubbleImg() + '" alt="정이와 무니"><span>오늘은 <b>' + esc(dateText(d)) + '</b>이에요</span></div>' +
       '<div class="calm-grid">' + B('activity', 'menu_activity.svg', '오늘의 달력 활동', '다 같이 아침 활동') + B('month', 'menu_month.svg', '달력 학습지', (d.getMonth() + 1) + '월 · 인쇄') +
       B('week', 'menu_week.svg', '이번 주 학습지', '월~금 · 인쇄') + B('ppt', 'menu_ppt.svg', 'PPT 내려받기', '오늘 아침 활동용') + '</div>' +
       '<p class="calm-msg" role="status" aria-live="polite"></p>';
@@ -1060,7 +1063,7 @@
       else if (id === 'timetable' && window.JMTT) JMTT.openPopup();
     },
     // 네온 간판 묶음 창(js/bundle.js)이 쓰는 기능
-    V: V, X: X_SVG, mascotImg: mascotImg, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
+    V: V, X: X_SVG, mascotImg: mascotImg, bubbleImg: bubbleImg, dateText: dateText, timeText: timeText, closeBar: function () { if (S.barOpen) toggleBar(false); },
     act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); }, wx: wxGo, wxNow: wxNow },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
