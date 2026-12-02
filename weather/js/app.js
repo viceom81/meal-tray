@@ -417,7 +417,7 @@
     if (opts.autoClose) S.modalTimer = setTimeout(closeModal, opts.autoClose);
     pauseBarTimer();
   }
-  function closeModal() { $('modal').hidden = true; S.modal = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); vcSoon(); }
+  function closeModal() { closeDustVideo(); $('modal').hidden = true; S.modal = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); vcSoon(); }
   function head(title, extra) { return '<div class="m-head">' + (extra || '') + '<span class="m-title">' + title + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>'; }
   function v(x, unit) { return x == null ? '<span class="v">-</span>' : '<span class="v">' + esc(x) + (unit || '') + '</span>'; }
 
@@ -445,11 +445,119 @@
   function openDust(fromBar) {
     var d = S.board.dust, g1 = d.pm10.grade || 0, g2 = d.pm25.grade || 0, bad = Math.max(g1, g2) >= ((S.people && S.people.rules.dustBadGrade) || 3);
     function card(k, x, g) { return '<div class="dust-card" style="background:' + DUST_BG[g] + '"><span class="k">' + k + '</span><img src="' + DUST_FACE[g] + '" alt=""><span class="grade g' + g + '">' + esc(x.word) + '</span></div>'; }
+    var DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
+    var PR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
     var html = head('오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
-      '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>';
-    openModal(html, { name: 'dust', width: 1200, label: '미세먼지 자세히' });
+      '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>' +
+      '<div class="dws-row" id="dwsRow" data-mode="dl"><span class="dws-k"><b class="m-dl">학습지</b><b class="m-pr">인쇄할 것</b></span>' +
+      '<button type="button" class="dws-b easy" data-lv="easy">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(쉬움)</em></span></button>' +
+      '<button type="button" class="dws-b normal" data-lv="normal">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(보통)</em></span></button>' +
+      '<button type="button" class="dws-b ans" data-lv="answer">' + DL + PR + '<span>정답지</span></button>' +
+      '<button type="button" class="dws-p" id="dwsPrint"><span class="m-dl">' + PR + '바로 인쇄</span><span class="m-pr">← 내려받기</span></button></div>' +
+      '<div class="dvid"><div class="dvid-k">영상으로 배워요 <small>짧은 만화·노래 · 누르면 크게 나와요</small></div><div class="dvid-row" id="dvidRow"><span class="dvid-wait">영상 목록을 불러오는 중…</span></div></div>';
+    openModal(html, { name: 'dust', cls: 'dust-box', width: 1500, label: '미세먼지 자세히' });
+    var row = $('dwsRow');
+    row.querySelectorAll('.dws-b').forEach(function (b) { b.addEventListener('click', function () { dustWorksheet(b, b.dataset.lv, row.dataset.mode === 'pr'); }); });
+    $('dwsPrint').addEventListener('click', function () { row.dataset.mode = row.dataset.mode === 'pr' ? 'dl' : 'pr'; chime(); });
+    loadDustVideos().then(renderDustVideos);
     if (sayOn()) setTimeout(function () { speak(VL('dust', d.pm10.word, d.pm25.word) || ('오늘 미세먼지는 ' + d.pm10.word + ', 초미세먼지는 ' + d.pm25.word + '이에요. ' + (bad ? '마스크를 써요.' : ''))); }, fromBar ? 900 : 0);
     if (!fromBar) chime();
+  }
+
+  // ── 오늘의 공기 학습지(js/dust-worksheet.js): 버튼을 누르면 PDF 파일을 바로 내려받아요 ──
+  function dustWsData() {
+    var d = S.board.dust, at = (S.board.attribution || []).filter(function (a) { return a && a.text && /air|CAMS|에어코리아|미세/i.test(a.text); });
+    var credit = at.length ? String(at[0].text).replace('Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo.com', 'CAMS via Open-Meteo') + (at[0].licence ? ' (' + at[0].licence + ')' : '') : '';
+    return { date: now(), pm10: { grade: d.pm10.grade || 0, word: d.pm10.word }, pm25: { grade: d.pm25.grade || 0, word: d.pm25.word }, credit: credit, sample: S.board.source !== 'live' };
+  }
+  function dustWorksheet(btn, level, printMode) {
+    if (!window.DustWorksheet || btn.classList.contains('busy')) return;
+    var lab = btn.querySelector('span'), keep = lab.innerHTML;
+    btn.classList.add('busy'); lab.textContent = '만드는 중…'; chime();
+    var job = printMode ? DustWorksheet.print({ level: level, data: dustWsData() }) : DustWorksheet.download({ level: level, data: dustWsData() });
+    job.then(function () {
+      lab.textContent = printMode ? '인쇄 창을 열었어요' : '내려받았어요!';
+      if (!printMode) speak('학습지를 내려받았어요.');
+    }, function (e) { console.warn('[학습지]', e); lab.textContent = '다시 눌러 주세요'; })
+      .then(function () { setTimeout(function () { btn.classList.remove('busy'); lab.innerHTML = keep; }, 1800); });
+  }
+
+  // ── 영상으로 배워요(data/dust_videos.json): 유튜브 개인정보 보호 모드로 상황판 안에서 틀어요 ──
+  var VLEN = LS + 'vidLen:';
+  function loadDustVideos() {
+    if (S.dustVids) return Promise.resolve(S.dustVids);
+    return fetch(V('data/dust_videos.json')).then(function (r) { return r.json(); }).then(function (j) { S.dustVids = (j.videos || []).filter(function (v) { return v && /^[\w-]{11}$/.test(v.id); }).slice(0, 6); return S.dustVids; })
+      .catch(function () { return []; });
+  }
+  function fmtLen(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
+  function vidLen(v) { var l = v.length; if (!l) try { l = localStorage.getItem(VLEN + v.id) || ''; } catch (e) {} return l; }
+  function renderDustVideos(list) {
+    var row = $('dvidRow'); if (!row || S.modal !== 'dust') return;
+    if (!list.length) { row.innerHTML = '<span class="dvid-wait">영상 목록을 불러오지 못했어요.</span>'; return; }
+    row.style.gridTemplateColumns = 'repeat(' + Math.max(list.length, 3) + ', minmax(0, 1fr))';
+    row.innerHTML = list.map(function (v, i) {
+      var len = vidLen(v);
+      return '<button type="button" class="dvid-card" data-i="' + i + '" aria-label="영상: ' + esc(v.title) + ' (' + esc(v.channel) + ')">' +
+        '<span class="th"><img src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"><i class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg></i>' +
+        (len ? '<span class="len">' + esc(len) + '</span>' : '') + (v.tag ? '<span class="tag">' + esc(v.tag) + '</span>' : '') + '</span>' +
+        '<span class="tt">' + esc(v.short || v.title) + '</span><span class="ch">' + esc(v.channel) + '</span></button>';
+    }).join('');
+    row.querySelectorAll('.dvid-card').forEach(function (b) { b.addEventListener('click', function () { playDustVideo(list[+b.dataset.i]); }); });
+  }
+  var ytApiP = null;
+  function loadYtApi() {
+    if (window.YT && YT.Player) return Promise.resolve(true);
+    if (ytApiP) return ytApiP;
+    ytApiP = new Promise(function (res) {
+      var prev = window.onYouTubeIframeAPIReady, t = setTimeout(function () { res(false); }, 4000);
+      window.onYouTubeIframeAPIReady = function () { clearTimeout(t); if (prev) try { prev(); } catch (e) {} res(true); };
+      var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true; sc.onerror = function () { clearTimeout(t); ytApiP = null; res(false); };
+      document.head.appendChild(sc);
+    });
+    return ytApiP;
+  }
+  function watchUrl(v) { return 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id); }
+  function playDustVideo(v) {
+    if (!v) return;
+    if (v.embed === false) { window.open(watchUrl(v), '_blank', 'noopener'); return; }
+    closeDustVideo();
+    var ov = document.createElement('div'); ov.id = 'vidOv'; ov.className = 'vid-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '영상: ' + v.title);
+    ov.innerHTML = '<div class="vid-back"></div><div class="vid-box"><div class="vid-head"><span class="vid-title">' + esc(v.title) + '</span><span class="vid-ch">' + esc(v.channel) + '</span>' +
+      '<button type="button" class="vid-x" aria-label="영상 닫기">' + X_SVG + '<span>닫기</span></button></div>' +
+      '<div class="vid-frame"><div id="vidPlayer"></div><div class="vid-fail" hidden><p>이 영상은 상황판 안에서 볼 수 없어요.</p><a class="vid-yt" href="' + esc(watchUrl(v)) + '" target="_blank" rel="noopener">유튜브에서 보기</a></div></div>' +
+      '<div class="vid-foot">유튜브 개인정보 보호 모드(youtube-nocookie.com)로 재생 · 영상 저작권은 만든 곳에 있어요 · <a href="' + esc(watchUrl(v)) + '" target="_blank" rel="noopener">유튜브에서 열기</a></div></div>';
+    $('ui').appendChild(ov); S.vid = { v: v, player: null };
+    ov.querySelector('.vid-x').addEventListener('click', closeDustVideo);
+    ov.querySelector('.vid-back').addEventListener('click', closeDustVideo);
+    ov.querySelector('.vid-x').focus({ preventScroll: true });
+    try { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    clearTimeout(S.modalTimer); pauseBarTimer();
+    function fail() { var f = ov.querySelector('.vid-fail'); if (f) { f.hidden = false; var p = $('vidPlayer'); if (p) p.style.visibility = 'hidden'; } }
+    function plain() {
+      var el = $('vidPlayer'); if (!el) return;
+      el.outerHTML = '<iframe id="vidPlayer" src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    }
+    loadYtApi().then(function (ok) {
+      if (!S.vid || S.vid.v !== v) return;
+      if (!ok) { plain(); return; }
+      try {
+        S.vid.player = new YT.Player('vidPlayer', {
+          host: 'https://www.youtube-nocookie.com', videoId: v.id, width: '100%', height: '100%',
+          playerVars: { autoplay: 1, rel: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
+          events: {
+            onReady: function (e) { try { var sec = e.target.getDuration(); if (sec > 0) localStorage.setItem(VLEN + v.id, fmtLen(sec)); e.target.playVideo(); } catch (x) {} },
+            onError: function (e) { if (e.data === 100 || e.data === 101 || e.data === 150 || e.data === 153) fail(); }
+          }
+        });
+      } catch (e) { plain(); }
+    });
+  }
+  function closeDustVideo() {
+    var ov = $('vidOv'); if (!ov) return;
+    try { if (S.vid && S.vid.player && S.vid.player.destroy) S.vid.player.destroy(); } catch (e) {}
+    ov.remove(); S.vid = null;
+    applySoundPrefs();
+    if (S.modal === 'dust') { loadDustVideos().then(renderDustVideos); var b = document.querySelector('#modalBox .m-x'); if (b) b.focus({ preventScroll: true }); }
   }
 
   function openOutfit() {
@@ -552,7 +660,7 @@
       '<li>천둥: <a href="https://freesound.org/people/digifishmusic/sounds/41739/" target="_blank" rel="noopener">"Storm"</a> by Digifish music (freesound), CC BY — 길이 줄임·반복 연결·음량 조정</li>' +
       '<li>미세먼지 배경: <a href="https://freesound.org/people/gezortenplotz/sounds/44796/" target="_blank" rel="noopener">"City"</a> by gezortenplotz (freesound), CC BY — 길이 줄임·반복 연결·음량 조정·저역 통과</li></ul>' +
       '<h3>소리 (CC0·퍼블릭 도메인)</h3><ul><li>새소리 kvgarlic · 바람 felix.blume · 시냇물 gluckose (freesound, CC0 1.0) · 귀뚜라미 Lisa Redfern (SoundBible, Public Domain) · 편집 모음: <a href="https://github.com/rafaelmardojai/blanket" target="_blank" rel="noopener">Blanket</a> (편집 Porrumentzio) · 딩동 소리는 직접 만듦 · 자세한 표: <a href="sounds/CREDITS.md" target="_blank" rel="noopener">sounds/CREDITS.md</a></li></ul>' +
-      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>미세먼지 아이콘: 서울정문학교 자체 제작(기상청 아이콘 풍)</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>' +
+      '<h3>그림·글꼴</h3><ul><li>마스코트·옷차림: 서울정문학교 캐릭터 정이·무니 · 학교 앞모습·계절 그림, 옷 그림, 메뉴 아이콘: 서울정문학교 자체 제작</li><li>미세먼지 아이콘: 서울정문학교 자체 제작(기상청 아이콘 풍)</li><li>오늘의 공기 학습지 그림(손 씻기·바깥 놀이·창문·물컵·신호등): 서울정문학교 상황판에서 직접 그림</li><li>‘영상으로 배워요’: 유튜브 각 채널의 영상을 개인정보 보호 모드(youtube-nocookie.com)로 퍼가기 — 저작권은 만든 곳(행정안전부 안전한TV·기후에너지환경부·세이프키즈코리아·전북특별자치도교육청 유아교육진흥원)에 있음, 목록: data/dust_videos.json</li><li>글꼴: 배달의민족 주아체(BM JUA), SIL Open Font License 1.1</li></ul>' +
       '<h3>만든 사람</h3><ul class="cred-maker"><li>제작: Eom. J. H (서울정문학교)</li></ul>';
     openModal(html, { name: 'credits', cls: 'cred-box', label: '출처' });
   }
@@ -779,7 +887,7 @@
       });
     });
     document.querySelector('.modal-back').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if ($('vidOv')) closeDustVideo(); else if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
     // 바를 아래로 밀어 닫기
     var y0 = null;
     $('bar').addEventListener('pointerdown', function (e) { y0 = e.clientY; });
