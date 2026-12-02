@@ -73,9 +73,15 @@ TT.subjectChoices();   // [{name, slug, icon}] 그림 표의 모든 과목(별�
 
 ## 4. 과목 그림
 - `subjectIcon(name)` → `{src, alt, fallback, slug, border}` · `subjectSlug(name)` · `SUBJECTS`(그림 팀 `mapping.json` 59키 그대로, 없으면 `study`)
-- 그림 묶음 한 곳에서 바꾸기: `WEATHER_CONFIG.timetable.iconSet = 'new' | 'cards'` (기기별 `setIconSet()`), 폴더 `img/subjects/` · `img/subjects/cards/`(코팅 카드, 비어 있으면 새 그림으로)
+- **기본 = 'new'(학교가 새로 그린 그림)**, 숨은 스위치 `WEATHER_CONFIG.subjectIconSet = 'new' | 'cards'`(config.js 맨 위). 순서: 기기 `setIconSet()` > `subjectIconSet` > `timetable.iconSet`
+- (이전 표기) `WEATHER_CONFIG.timetable.iconSet = 'new' | 'cards'` (기기별 `setIconSet()`), 폴더 `img/subjects/` · `img/subjects/cards/`(코팅 카드, 비어 있으면 새 그림으로)
 - `<img src=icon.src data-alt=icon.alt data-fallback=icon.fallback>` + `onerror → TT.iconOnError(img)` (카드 → 새 그림 → 일반 그림)
-- 점심·하교 그림(`lunch.png`, `home.png`)은 아직 임시 그림.
+- 점심(식판)·하교(스쿨버스)·등교·조회(교문)·쉬는 시간(기지개)·방과후(가방) 그림은 2026-12-02에 최종으로 그렸어요(`lunch/home/morning/rest/after.png`). 원본 SVG·생성 스크립트: `/home/claude/school_art/subject_icons_final/`.
+
+### 그림체 결정 (A 코팅 카드 vs B 새 그림 → **B 채택**, 선생님 위임으로 우리가 정함)
+1. 한 장에 물건 하나, 같은 윤곽 없는 부드러운 입체·높은 대비로 그려 중증 지적장애 학생이 한눈에 알아봐요. 코팅 카드(A)는 클립아트·사진이 섞여 그림체가 제각각이고 기본교육과정 과목 그림이 없어요.
+2. 정이·무니·미세먼지 아이콘과 같은 그림체라 한 화면에서 어울리고, 기상청 날씨 아이콘(원본 그대로)과 섞이지 않게 그림 영역이 따로 있어요.
+3. A는 출처 불명(공개 GitHub에 못 올림). 필요하면 `subjectIconSet:'cards'` + `img/subjects/cards/` 에 넣으면 돼요(없는 그림은 새 그림으로 자동 대체).
 
 ## 5. 장소 카드
 층: **고친 칸 place > 날짜·교시 > 요일·교시 > 우리 반 과목 기본 > 학교 기본표 > 없음** (기본은 아무 장소도 없음)

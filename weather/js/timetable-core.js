@@ -349,7 +349,11 @@ export function subjectSlug(name) {
   const k = Object.keys(SUBJECTS).find((s) => n.replace(/\s/g, '') === s.replace(/\s/g, ''));
   return k ? SUBJECTS[k] : DEFAULT_SLUG;
 }
-export function iconSet() { const v = lsRaw(K.iconSet); const sets = ttCfg().iconSets; return v && sets[v] ? v : (sets[ttCfg().iconSet] ? ttCfg().iconSet : 'new'); }
+/** 과목 그림 묶음: 기기 설정(setIconSet) > WEATHER_CONFIG.subjectIconSet(숨은 스위치) > timetable.iconSet > 'new'(새로 그린 그림, 기본) */
+export function iconSet() {
+  const v = lsRaw(K.iconSet), cfg = ttCfg(), sets = cfg.iconSets, top = globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.subjectIconSet;
+  return v && sets[v] ? v : (top && sets[top] ? top : (sets[cfg.iconSet] ? cfg.iconSet : 'new'));
+}
 export function setIconSet(v) { try { if (v) localStorage.setItem(K.iconSet, v); else localStorage.removeItem(K.iconSet); } catch (e) {} emit('jm-tt-data', {}); }
 /** 과목 그림 주소 { src, fallback, slug, border:'blue'|'green' } — 그림이 없으면 <img onerror> 에서 fallback(일반 그림)으로 */
 export function subjectIcon(name, set) {

@@ -16,6 +16,9 @@
 window.WEATHER_CONFIG = {
   school: '서울정문학교',
 
+  // 과목 그림 묶음(숨은 스위치): 'new' = 학교가 새로 그린 그림(기본, 2026-12-02 결정) | 'cards' = 코팅 카드 그림(img/subjects/cards/, 출처 확인 뒤 넣을 자리 · 없으면 새 그림)
+  subjectIconSet: 'new',
+
   // ── 기상청 단기예보 (공공데이터포털: 기상청_단기예보 ((구)_동네예보) 조회서비스) ──
   // 초단기실황(getUltraSrtNcst) · 초단기예보(getUltraSrtFcst) · 단기예보(getVilageFcst)
   kma: {
