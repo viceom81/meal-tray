@@ -63,6 +63,8 @@
     'boots', 'winterboots', 'jacket_arm', 'drink', 'handwarmer', 'fan', 'bottle', 'gloves', 'umbrella_front',
     'scarf_thin', 'scarf', 'scarf_wind_l', 'scarf_wind_r', 'earmuffs', 'mask', 'worry', 'sweat', 'shiver', 'sunglasses', 'sunhat',
     'flower_crown', 'leaf_crown', 'party_hat', 'santa_hat', 'grad_cap'];   // 특별한 날 옷(js/mascot-daily.js)
+  // 오늘의 모습 소품(js/mascot-daily.js dailyLayers): daily_N_a 위에 떠 있는 큰 소품 · daily_N_h 머리 · daily_N_f 얼굴 (N=0..8)
+  for (var di = 0; di < 9; di++) FRONT.push('daily_' + di + '_f', 'daily_' + di + '_h', 'daily_' + di + '_a');
   var OUTER = ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding'];
   var LIGHT_OUTER = ['cardigan', 'windbreaker', 'jumper', 'trench'];
   var SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -298,6 +300,10 @@
     var baseL = L.slice(), spec = null;
     if (!(opt && opt.noSpecial) && global.JMDaily) {
       try { spec = global.JMDaily.special(date); if (spec) L = global.JMDaily.dress(L, spec, { feels: feels, band: bandKey, rainwear: rainwear }); if (L.indexOf('sunhat') < 0) hat = false; } catch (e) { spec = null; }
+    }
+    // 오늘의 모습 소품(매일 달라요): 날씨·특별한 날 옷과 자리가 겹치면 그 자리 소품만 빼요
+    if (!(opt && opt.noSpecial) && global.JMDaily && global.JMDaily.dailyLayers) {
+      try { L = L.concat(global.JMDaily.dailyLayers(date, L)); } catch (e) {}
     }
     // 손에 쥐는 것은 하나만
     var hp = HAND.filter(function (k) { return L.indexOf(k) >= 0; });

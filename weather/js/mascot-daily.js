@@ -70,6 +70,26 @@
     if (!P.daily) return VERSIONS[0];
     return versionFor(seoulNow());
   }
+  // 장면 속 정이·무니: 날씨 옷 층이 한 자세에만 있어서, 오늘의 모습 번호(0~8)마다 소품 층을 더해 매일 눈에 띄게 달라져요.
+  //   a = 머리 위에 떠 있는 큰 소품(별·하트·풍선·달·음표·해·꽃·무지개·깃발) / h = 머리 소품 / f = 얼굴 소품(안경)
+  //   머리·얼굴 자리가 날씨 옷(챙 모자·귀마개·마스크·선글라스)이나 특별한 날 머리 옷과 겹치면 그 자리 소품만 빼요.
+  var DAILY_SLOT = { 0: 'h', 1: 'h', 2: 'f', 3: 'h', 4: 'h', 5: 'f', 6: 'h', 7: 'h', 8: 'h' };
+  function versionIndexFor(date) {
+    var forced = Q.get('version'), i, f = forced && VERSIONS.filter(function (v) { return v.id === forced; })[0];
+    if (f) return VERSIONS.indexOf(f);
+    if (P.pin) { for (i = 0; i < VERSIONS.length; i++) if (VERSIONS[i].id === P.pin) return i; }
+    if (!P.daily) return -1;
+    var v = versionFor(seoulNow()); return VERSIONS.indexOf(v);   // 항상 서울 날짜(?date= 점검값 포함)
+  }
+  function dailyLayers(date, L) {
+    var n = versionIndexFor(date); if (n < 0) return [];
+    L = L || []; var out = ['daily_' + n + '_a'], slot = DAILY_SLOT[n];
+    var headBusy = L.some(function (k) { return HEAD.indexOf(k) >= 0 || k === 'sunhat' || k === 'earmuffs'; });
+    var faceBusy = L.indexOf('mask') >= 0 || L.indexOf('sunglasses') >= 0;
+    if (slot === 'h' && !headBusy) out.push('daily_' + n + '_h');
+    if (slot === 'f' && !faceBusy) out.push('daily_' + n + '_f');
+    return out;
+  }
   function poseUrl() { return V(DIR + currentVersion().file); }
 
   // ===== 특별한 날 =====
@@ -266,7 +286,7 @@
     row('mdDailyRow', 'daily'); row('mdPinRow', 'pinOn'); row('mdSpecialRow', 'special');
   }
 
-  global.JMDaily = { special: special, dress: dress, sayFor: sayFor, versionFor: versionFor, currentVersion: currentVersion, poseUrl: poseUrl, refresh: refresh, prefs: P, VERSIONS: VERSIONS, SPECIAL: SPECIAL, LUNAR: LUNAR,
+  global.JMDaily = { dailyLayers: dailyLayers, special: special, dress: dress, sayFor: sayFor, versionFor: versionFor, currentVersion: currentVersion, poseUrl: poseUrl, refresh: refresh, prefs: P, VERSIONS: VERSIONS, SPECIAL: SPECIAL, LUNAR: LUNAR,
     _setEvents: function (m) { schoolEvents = m || {}; }, _short: shortText };
 
   function start() {
