@@ -58,7 +58,7 @@
         var act = Math.round(c[5] * (rnd() * 1.8)), step = act * 3 + Math.round(rnd() * 3);
         var hh = back === 0 ? Math.min(lastH, nowH) : 14, mm = back === 0 ? nowM : Math.floor(rnd() * 50);
         while (hrs.length && !hrs[hrs.length - 1]) hrs.pop();
-        rows.push({ d: key, c: c[0], m: tot, h: hrs, f: f, a: act, s: step, dl: rnd() < 0.2 ? 1 : 0, v: 1 + (rnd() < 0.3 ? 1 : 0), n: ci === 0 ? 2 : 1, t: iso(d) + ' ' + pad(Math.max(9, hh)) + ':' + pad(mm) });
+        rows.push({ d: key, c: c[0], m: tot, h: hrs, f: f, a: act, s: step, dl: rnd() < 0.2 ? 1 : 0, v: 1 + Math.round(rnd() * c[1] * 9 * (back === 0 ? 0.6 : 1)), n: ci === 0 ? 2 : 1, t: iso(d) + ' ' + pad(Math.max(9, hh)) + ':' + pad(mm) });
       });
     }
     return { rows: rows, today: ymd(today), now: iso(now) + ' ' + pad(nowH) + ':' + pad(nowM) };

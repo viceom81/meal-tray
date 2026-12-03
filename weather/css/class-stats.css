@@ -55,7 +55,7 @@
 .cs-chip { min-height: 52px; padding: 0 20px; border-radius: 26px; border: 2px solid #CFDCE8; background: #fff; font-size: 24px; color: #333; cursor: pointer; }
 .cs-chip.on { background: #1757ac; border-color: #1757ac; color: #fff; font-weight: 700; }
 .cs-chip.on::before { content: '✓ '; }
-.cs-list, .cs-detail { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; display: flex; flex-direction: column; gap: 14px; }
+.cs-list, .cs-detail { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
 .cs-detail { gap: 14px; }
 
 /* 요약 카드 */
@@ -72,7 +72,8 @@
 .cs-card { background: #fff; border-radius: 22px; border: 1px solid var(--line); padding: 18px 22px 16px; min-width: 0; }
 .cs-card h3 { margin: 0; font-size: 30px; color: var(--ink); }
 .cs-sub { margin: 2px 0 6px; font-size: 20px; color: var(--ink2); }
-.cs-hh { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.cs-hh { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.cs-htw { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; flex: 1 1 560px; min-width: 0; }
 .cs-ht { margin: 0; font-size: 30px; }
 .cs-hs { font-size: 20px; color: var(--ink2); }
 .cs-scroll { overflow-x: auto; margin-top: 8px; }
@@ -99,9 +100,11 @@
 .cs-c.all { cursor: default; font-size: 22px; }
 .cs-heat tr.all td { margin-top: 6px; }
 .cs-heat tbody tr.all .cs-cn, .cs-heat tbody tr.all td { border-top: 2px solid #D5E0EA; }
-.cs-legend { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 20px; color: var(--ink2); }
-.cs-bar { width: 360px; height: 18px; border-radius: 9px; background: linear-gradient(90deg, #cce3fd, #519ced 50%, #0e3d7e); }
-.cs-hint { margin-left: auto; }
+.cs-legend { display: flex; align-items: center; flex-wrap: wrap; column-gap: 26px; row-gap: 6px; margin-top: 10px; font-size: 20px; line-height: 1.35; color: var(--ink2); }
+.cs-scale { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.cs-bar { width: 300px; height: 18px; border-radius: 9px; background: linear-gradient(90deg, #cce3fd, #519ced 50%, #0e3d7e); flex: none; }
+.cs-hint { white-space: nowrap; }
+.cs-hint::before { content: '· '; color: #9aa5b1; }
 
 /* 반 상세 */
 .cs-dhead { display: flex; align-items: center; gap: 22px; flex: none; }
@@ -135,3 +138,39 @@
 .cs-vis { display: block; font-size: 15px; font-weight: 600; opacity: .85; letter-spacing: -.2px; }
 .cs-sum .cs-tv { font-size: 40px; }
 .cs-sum .cs-ts, .cs-sum .cs-td { font-size: 18px; }
+
+/* 표 ↔ 그래프 보기 (js/class-stats-chart.js) */
+.cs-vbar { display: flex; align-items: center; gap: 12px; margin-left: auto; flex: none; }
+.cs-vbar .cs-sb { min-height: 50px; font-size: 22px; padding: 0 16px; }
+.cs-vbar .cs-btn { min-height: 54px; font-size: 21px; padding: 0 16px; }
+.cs-clegend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.cs-lg { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px 0 8px; border-radius: 24px; border: 2px solid #D5E0EA; background: #fff; font-size: 22px; font-weight: 600; color: #191919; cursor: pointer; }
+.cs-lg:hover { background: #F1F6FB; }
+.cs-lg.off { color: #8a95a1; font-weight: 400; background: #F6F8FA; border-style: dashed; }
+.cs-lg.off .csx-key { opacity: .28; filter: grayscale(1); }
+.cs-lg.off span { text-decoration: line-through; text-decoration-thickness: 2px; }
+.cs-lg.tot { margin-left: 8px; }
+.cs-lg:focus-visible { outline: 4px solid #257de0; outline-offset: 2px; }
+.cs-lgh { font-size: 18px; color: var(--ink2); margin-left: 6px; }
+.cs-chart { position: relative; margin-top: 8px; }
+.cs-cv { min-height: 200px; }
+.csx-svg { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.csx-svg:focus { outline: none; }
+.csx-svg:focus-visible { outline: 4px solid #257de0; outline-offset: 4px; border-radius: 8px; }
+.csx-key { display: block; flex: none; }
+.cs-dline { position: relative; }
+.cs-dline .csx-svg { width: 100%; }
+.cs-dlcard { flex: none; }
+/* 툴팁: 값이 먼저(굵게), 반 이름은 뒤에 */
+.csx-tip { position: absolute; z-index: 5; pointer-events: none; min-width: 220px; max-width: 420px; padding: 12px 16px 12px; border-radius: 16px; background: #fff; border: 1px solid rgba(11,11,11,.12); box-shadow: 0 8px 28px rgba(20,40,70,.18); color: #191919; font-size: 22px; }
+.csx-tip[hidden] { display: none; }
+.csx-th { font-size: 21px; font-weight: 700; color: #5b6672; margin-bottom: 6px; }
+.csx-tr { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.csx-tr .csx-key { width: 34px; height: 20px; }
+.csx-tk { width: 34px; flex: none; }
+.csx-tv { font-size: 24px; font-variant-numeric: tabular-nums; min-width: 92px; }
+.csx-tn { font-size: 20px; color: #5b6672; }
+.csx-tr.on { background: #EEF4FB; border-radius: 8px; margin: 0 -6px; padding: 0 6px; }
+.csx-tr.on .csx-tn { color: #191919; font-weight: 700; }
+.csx-tr.tot { border-top: 1px solid #e7e7e7; margin-top: 4px; padding-top: 4px; }
+.csx-tnote { font-size: 19px; color: #5b6672; margin-top: 4px; max-width: 360px; }

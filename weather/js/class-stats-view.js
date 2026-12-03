@@ -17,12 +17,16 @@
   var SEQ = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
   var PERIODS = [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달'], ['term', '학기 전체']];
   var MODES = [['day', '일별'], ['cum', '누적']];
-  var METRICS = [['min', '사용 분'], ['f', '기능 열기'], ['act', '학습 활동'], ['v', '방문']];
-  var UNIT = { min: '분', f: '번', act: '번', v: '번' };
-  var MNAME = { min: '사용 분', f: '기능 열기', act: '학습 활동(완료)', v: '방문(상황판 켠 횟수)' };
+  var METRICS = [['min', '사용 분'], ['f', '기능 열기'], ['act', '학습 활동'], ['v', '방문(입장)']];
+  var UNIT = { min: '분', f: '번', act: '번', v: '회' };
+  var MNAME = { min: '사용 분', f: '기능 열기', act: '학습 활동(완료)', v: '방문(입장 횟수)' };
+  // 보기: 표(열지도) · 그래프 4가지. 고른 보기는 이 기기에 기억해요(jm-weather.statsview).
+  var VIEWS = [['heat', '표'], ['line', '꺾은선'], ['bar', '막대'], ['stack', '쌓은 막대'], ['rank', '반 비교']];
+  var VNAME = { heat: '표', line: '꺾은선', bar: '막대', stack: '쌓은 막대', rank: '반 비교' };
+  var PREF_KEY = 'jm-weather.statsview';
   var REFRESH_MS = 60000, IDLE_MS = 10 * 60 * 1000;
 
-  var S = { root: null, pin: '', data: null, period: 'today', mode: 'day', metric: 'min', sel: {}, cls: null, fetchedAt: 0, err: '', timer: 0, idle: 0, tries: 0, wait: 0, host: null, busy: false, structSig: '', chipSig: '', mounted: false };
+  var S = { root: null, pin: '', data: null, period: 'today', mode: 'day', metric: 'min', view: 'heat', hide: {}, tot: false, lm: 'v', metricPicked: false, chart: null, sel: {}, cls: null, fetchedAt: 0, err: '', timer: 0, idle: 0, tries: 0, wait: 0, host: null, busy: false, structSig: '', chipSig: '', mounted: false };
 
   // ───────── 작은 도구 ─────────
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -33,7 +37,14 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtMin(m) { m = Math.round(m); if (m < 60) return m + '분'; var h = Math.floor(m / 60), r = m % 60; return h + '시간' + (r ? ' ' + r + '분' : ''); }
   function fmtN(n) { n = Math.round(n); return n.toLocaleString('ko-KR'); }
-  function fmtVal(v, metric) { return metric === 'min' ? fmtMin(v) : fmtN(v) + '번'; }
+  function fmtVal(v, metric) { return metric === 'min' ? fmtMin(v) : fmtN(v) + (metric === 'v' ? '회' : '번'); }
+  // 그래프 글자: 짧게(선 끝·막대 위) = 127분 · 3회 / 길게(툴팁) = 2시간 7분
+  function fmtFor(metric) { return function (v, short) { v = Math.round(v || 0); if (metric === 'min') return fmtN(v) + '분' + (!short && v >= 60 ? ' (' + fmtMin(v) + ')' : ''); return fmtN(v) + UNIT[metric]; }; }
+  function loadPrefs() {
+    try { var o = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; if (VNAME[o.view]) S.view = o.view; S.tot = !!o.tot; if (UNIT[o.lm]) S.lm = o.lm; } catch (e) {}
+    if (S.view === 'line') S.metric = S.lm;
+  }
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ view: S.view, tot: S.tot ? 1 : 0, lm: S.lm })); } catch (e) {} }
   function H(tag, attrs, html) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); }); if (html != null) e.innerHTML = html; return e; }
   function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
   function setHidden(el, v) { if (el && el.hidden !== v) el.hidden = v; }
@@ -136,7 +147,7 @@
       '<div class="cs-ctl">' + seg('period', '기간', PERIODS) + seg('mode', '보기', MODES) + seg('metric', '지표', METRICS) +
       '<div class="cs-ctl-r"><button type="button" class="cs-btn" data-a="refresh">새로 받기</button><button type="button" class="cs-btn" data-a="cs-csv">CSV로 내보내기</button></div></div>' +
       '<div class="cs-row2"><div class="cs-chips" role="group" aria-label="반 고르기"></div><span class="cs-upd" role="status"></span></div>' +
-      '<div class="cs-list"><div class="cs-empty" hidden><b>서버는 정상이에요 · 자료 0건 (아직 보낸 반이 없어요)</b><span>비밀번호와 서버 연결은 맞아요. 교실 기기가 새 버전(상황판을 새로고침하거나 다시 켜기)을 받고 5~10분 지나면 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div><div class="cs-sum"></div><section class="cs-card cs-heatcard"><div class="cs-hh"><h3 class="cs-ht"></h3><span class="cs-hs"></span></div><div class="cs-scroll"><table class="cs-heat"></table></div><div class="cs-legend"></div></section></div>' +
+      '<div class="cs-list"><div class="cs-empty" hidden><b>서버는 정상이에요 · 자료 0건 (아직 보낸 반이 없어요)</b><span>비밀번호와 서버 연결은 맞아요. 교실 기기가 새 버전(상황판을 새로고침하거나 다시 켜기)을 받고 5~10분 지나면 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div><div class="cs-sum"></div><section class="cs-card cs-heatcard"><div class="cs-hh"><div class="cs-htw"><h3 class="cs-ht"></h3><span class="cs-hs"></span></div><div class="cs-vbar">' + seg('view', '보기', VIEWS) + '<button type="button" class="cs-btn cs-png" data-a="cs-png" hidden>그림 저장(PNG)</button></div></div><div class="cs-clegend" role="group" aria-label="반 켜고 끄기" hidden></div><div class="cs-scroll"><table class="cs-heat"></table></div><div class="cs-chart" hidden><div class="cs-cv"></div></div><div class="cs-legend"></div></section></div>' +
       '<div class="cs-detail" hidden></div></div>';
   }
   function build(host) {
@@ -145,6 +156,8 @@
     host.appendChild(root); S.root = root; S.mounted = true;
     root.addEventListener('click', onClick);
     root.addEventListener('keydown', onKey);
+    loadPrefs();
+    var rz = 0; global.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (S.data && S.root && S.root.getAttribute('data-state') === 'view') { var cv = Q('.cs-cv'); if (cv) cv._h = null; render(); } }, 200); });
     ['pointerdown', 'keydown'].forEach(function (ev) { root.addEventListener(ev, touch, true); });
   }
   function show(state) {
@@ -231,7 +244,9 @@
     setHidden(Q('.cs-list'), !!detail); setHidden(Q('.cs-detail'), !detail);
     var empty = !D.classes.length;
     setHidden(Q('.cs-empty'), !empty); setHidden(Q('.cs-sum'), empty); setHidden(Q('.cs-heatcard'), empty);
-    if (detail) renderDetail(D, S.cls); else if (!empty) { renderSummary(D); renderHeat(D); }
+    var chartOn = S.view !== 'heat';
+    setHidden(Q('.cs-scroll'), chartOn); setHidden(Q('.cs-chart'), !chartOn); setHidden(Q('.cs-png'), !chartOn); setHidden(Q('.cs-clegend'), !(S.view === 'line' || S.view === 'stack'));
+    if (detail) renderDetail(D, S.cls); else if (!empty) { renderSummary(D); if (chartOn) renderChart(D); else renderHeat(D); }
   }
   function renderControls(D) {
     QA('.cs-sb').forEach(function (b) { var on = S[b.dataset.k] === b.dataset.v; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } });
@@ -324,9 +339,95 @@
     });
     setText(Q('.cs-ht'), MNAME[mx] + ' · ' + (S.mode === 'cum' ? '누적(학기 시작부터 그날까지)' : '일별'));
     setText(Q('.cs-hs'), P.label + ' · 단위 ' + un + (S.mode === 'cum' ? ' · 칸 = 학기 시작부터 쌓은 값' : '') + ' · 토·일은 기록이 없으면 숨겨요');
-    var leg = Q('.cs-legend'), lh = '<span>적음</span><i class="cs-bar"></i><span>많음 (한 칸 최대 ' + fmtVal(max, mx) + ')</span><span class="cs-hint">반 이름이나 칸을 누르면 그 반을 자세히 봐요</span>' + (mx === 'v' ? '' : '<span class="cs-hint">칸 아래 작은 숫자 = 입장 횟수(회)</span>') + '<span class="cs-hint">입장 = 상황판 화면을 켜거나 새로고침해 연 횟수(기기마다 셈)</span>';
+    var leg = Q('.cs-legend'), lh = '<span class="cs-scale"><span>적음</span><i class="cs-bar"></i><span>많음 (한 칸 최대 ' + fmtVal(max, mx) + ')</span></span><span class="cs-hint">반 이름이나 칸을 누르면 그 반을 자세히 봐요</span>' + (mx === 'v' ? '' : '<span class="cs-hint">칸 아래 작은 숫자 = 입장 횟수(회)</span>') + '<span class="cs-hint">입장 = 상황판 화면을 켜거나 새로고침해 연 횟수(기기마다 셈)</span>';
     if (!list.length) lh = '<span>이 조건에 맞는 반이 없어요</span>'; setHtml(leg, lh);
     if (!list.length && table.firstChild) { table.innerHTML = ''; S.structSig = ''; }
+  }
+
+  // ───────── 그래프(꺾은선 · 막대 · 쌓은 막대 · 반 비교) ─────────
+  // x 칸은 표와 같아요(기록 없는 토·일 숨김). 빈 칸 규칙:
+  //   · 어느 반도 기록이 없는 날(쉬는 날·서버 연결 전)과 아직 오지 않은 날 → 값 없음(선이 끊기고 막대 없음)
+  //   · 다른 반은 기록이 있는데 이 반만 없는 날 → 0(그날 안 켠 것)
+  //   · 누적: 첫 기록 전 날만 비우고, 그 뒤로는 쌓인 값을 이어 그려요
+  function chartCols(D, P) {
+    var first = Object.keys(D.has).sort()[0] || D.today;
+    return P.cols.map(function (col) {
+      var fut = col.days[0] > D.today, any = col.days.some(function (k) { return D.has[k]; });
+      var nod = S.mode === 'cum' ? col.days[col.days.length - 1] < first : !any;
+      return { label: col.label, sub: col.sub, title: col.title, today: col.today, future: fut, nodata: !fut && nod, skip: fut || nod, col: col };
+    });
+  }
+  function valueFor(D, c, col, metric) {
+    if (S.mode === 'day') return sumOver(D, c, col.days, metric);
+    var upto = col.days[col.days.length - 1], t = 0, by = D.by[c] || {};
+    Object.keys(by).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(by[k], metric); });
+    return t;
+  }
+  function classVals(D, c, cc, metric) { return cc.map(function (x) { return x.skip ? null : valueFor(D, c, x.col, metric); }); }
+  function idxOf(D, c) { return D.classes.indexOf(c); }
+  function clsColor(D, c) { return global.JMClassStatsChart.colorAt(idxOf(D, c)); }
+  function totName(D) { return selected(D).length === D.classes.length ? '모든 반 합' : '고른 반 합'; }
+  function chartBox(box, minH, maxH) {
+    var list = Q('.cs-list'), lr = list.getBoundingClientRect(), br = box.getBoundingClientRect(), k = (lr.height / (list.offsetHeight || 1)) || 1;
+    var top = (br.top - lr.top) / k + list.scrollTop, legH = Q('.cs-legend').offsetHeight || 40;
+    return Math.max(minH, Math.min(maxH, Math.round(list.clientHeight - top - legH - 40)));
+  }
+  function renderChart(D) {
+    var C = global.JMClassStatsChart, box = Q('.cs-chart'), cv = Q('.cs-cv'); if (!C || !box) return;
+    var list = selected(D), P = period(D), mx = S.metric, un = UNIT[mx], cc = chartCols(D, P), fmt = fmtFor(mx), cum = S.mode === 'cum';
+    var W = Math.round(box.clientWidth); if (W < 300) { requestAnimationFrame(function () { if (Q('.cs-chart').clientWidth >= 300) renderChart(S.data); }); return; }
+    var vis = list.filter(function (c) { return !S.hide[c]; }), out = null, legend = [], tn = totName(D);
+    function ser(c, metric) { return { id: c, name: c, color: clsColor(D, c), shape: idxOf(D, c), vals: classVals(D, c, cc, metric || mx) }; }
+    function totVals(metric) { return cc.map(function (x) { if (x.skip) return null; var t = 0; list.forEach(function (c) { t += valueFor(D, c, x.col, metric || mx); }); return t; }); }
+    var what = MNAME[mx] + ' · ' + (cum ? '누적(학기 시작부터)' : '일별');
+    if (S.view === 'line') {
+      var sr = vis.map(function (c) { return ser(c); });
+      if (S.tot && list.length > 1) sr.push({ id: '__tot', name: tn, color: C.TOTAL, total: true, vals: totVals() });
+      legend = sr.map(function (x) { return { name: x.name, color: x.color, shape: x.shape, total: x.total, kind: 'line' }; });
+      if (sr.length) out = C.line({ w: W, h: chartBox(box, 400, 700), cols: cc, panels: [{ unit: un, fmt: fmt, series: sr }], endLabels: true, label: what + ' 꺾은선 그래프 · 반별 선 ' + sr.length + '개' });
+    } else if (S.view === 'bar') {
+      var one = list.length === 1;
+      out = C.bars({ w: W, h: chartBox(box, 400, 700), cols: cc, series: [{ name: one ? list[0] : tn, color: one ? clsColor(D, list[0]) : C.TOTAL, shape: one ? idxOf(D, list[0]) : 0, vals: one ? classVals(D, list[0], cc, mx) : totVals() }], unit: un, fmt: fmt, label: what + ' 막대 그래프 · ' + (one ? list[0] : tn), totalName: tn });
+    } else if (S.view === 'stack') {
+      var ss = vis.map(function (c) { return ser(c); });
+      legend = ss.map(function (x) { return { name: x.name, color: x.color, shape: x.shape, kind: 'rect' }; });
+      if (ss.length) out = C.bars({ w: W, h: chartBox(box, 400, 700), cols: cc, series: ss, stack: true, unit: un, fmt: fmt, label: what + ' 쌓은 막대 그래프 · 반 ' + ss.length + '개', totalName: vis.length === list.length ? tn : '켠 반 합' });
+    } else {
+      // 반 비교: 고른 기간의 합계(누적이면 학기 누적). 왼쪽 = 고른 지표(순서 기준), 오른쪽 = 짝 지표(사용 분 ↔ 입장 횟수)
+      var m2 = mx === 'v' ? 'min' : 'v', tot = function (c, m) { return cum ? termTotal(D, c, m) : sumOver(D, c, P.sumDays, m); };
+      var rows = list.map(function (c) { return { name: c, color: clsColor(D, c), shape: idxOf(D, c), vals: [tot(c, mx), tot(c, m2)] }; }).sort(function (a, b) { return b.vals[0] - a.vals[0] || b.vals[1] - a.vals[1]; });
+      var span = cum ? '학기 누적' : P.colLabel + ' 합계';
+      var avail = chartBox(box, 300, 900), rowH = Math.max(46, Math.min(66, Math.floor((avail - 80) / Math.max(1, rows.length))));
+      if (rows.length) out = C.rank({ w: W, rowH: rowH, rows: rows, panels: [{ title: MNAME[mx] + ' · ' + span, tip: MNAME[mx], unit: un, fmt: fmtFor(mx) }, { title: MNAME[m2] + ' · ' + span, tip: MNAME[m2], unit: UNIT[m2], fmt: fmtFor(m2) }], label: '반 비교 · ' + span + ' · ' + MNAME[mx] + ' 많은 순' });
+    }
+    // 반 켜고 끄기(꺾은선·쌓은 막대)
+    var lg = Q('.cs-clegend');
+    if (S.view === 'line' || S.view === 'stack') {
+      var kind = S.view === 'stack' ? 'rect' : 'line';
+      var lh = list.map(function (c) { var off = !!S.hide[c]; return '<button type="button" class="cs-lg' + (off ? ' off' : '') + '" data-a="cs-tog" data-c="' + esc(c) + '" aria-pressed="' + (off ? 'false' : 'true') + '">' + C.keySvg({ color: clsColor(D, c), shape: idxOf(D, c) }, kind) + '<span>' + esc(c) + '</span></button>'; }).join('');
+      if (S.view === 'line' && list.length > 1) lh += '<button type="button" class="cs-lg tot' + (S.tot ? '' : ' off') + '" data-a="cs-tog" data-c="__tot" aria-pressed="' + (S.tot ? 'true' : 'false') + '">' + C.keySvg({ color: C.TOTAL, total: true }, 'line') + '<span>' + esc(tn) + ' (굵은 선)</span></button>';
+      lh += '<span class="cs-lgh">이름을 누르면 ' + (S.view === 'line' ? '선' : '막대') + '을 켜고 꺼요</span>';
+      setHtml(lg, lh);
+    }
+    var sub = P.label + ' · 단위 ' + un + ' · 토·일은 기록이 없으면 숨겨요';
+    setText(Q('.cs-ht'), S.view === 'rank' ? '반 비교 · ' + (cum ? '학기 누적' : P.colLabel + ' 합계') : what);
+    setText(Q('.cs-hs'), S.view === 'rank' ? (cum ? '학기 시작부터 오늘까지' : P.label) + ' · ' + MNAME[mx] + ' 많은 순 · 오른쪽은 ' + MNAME[mx === 'v' ? 'min' : 'v'] : sub);
+    var notes = {
+      line: ['선이 끊긴 곳 = 어느 반도 기록이 없는 날(쉬는 날·서버 연결 전)', '그날 안 켠 반은 0', '선 위를 누르거나 손가락을 대면 그날 값을 모두 보여 줘요', '입장 = 상황판 화면을 켜거나 새로고침해 연 횟수'],
+      bar: [list.length === 1 ? '막대 = ' + list[0] + '의 날마다 값' : '막대 = 고른 반을 모두 더한 값(반 하나만 고르면 그 반)', '막대 위 숫자 = 가장 큰 날과 마지막 날', '막대를 누르면 값을 보여 줘요'],
+      stack: ['아래부터 반 이름 순서로 쌓았어요', '막대 위 숫자 = 켠 반의 합', '막대를 누르면 반마다 값을 보여 줘요'],
+      rank: ['두 지표는 눈금이 따로예요(줄 순서는 같아요)', '줄을 누르면 두 값을 함께 보여 줘요', '입장 = 상황판 화면을 켜거나 새로고침해 연 횟수']
+    }[S.view] || [];
+    setHtml(Q('.cs-legend'), out ? notes.map(function (t) { return '<span class="cs-hint">' + esc(t) + '</span>'; }).join('') : '<span>' + (list.length ? '켠 반이 없어요. 위에서 반 이름을 눌러 켜 주세요.' : '이 조건에 맞는 반이 없어요') + '</span>');
+    if (!out) { cv.innerHTML = ''; cv._h = null; S.chart = null; C.hide(box); return; }
+    if (cv._h !== out.svg) { cv._h = out.svg; cv.innerHTML = out.svg; C.bind(box, out.geo); }
+    S.chart = { svg: out.svg, w: out.geo.w, h: out.geo.h, legend: legend, title: Q('.cs-ht').textContent + ' · ' + VNAME[S.view], sub: Q('.cs-hs').textContent };
+  }
+  function savePng() {
+    var C = global.JMClassStatsChart; if (!C || !S.chart) return Promise.resolve('');
+    var pn = (PERIODS.filter(function (p) { return p[0] === S.period; })[0] || [])[1] || '';
+    var name = '상황판_반별통계_' + VNAME[S.view].replace(/\s/g, '') + '_' + MNAME[S.metric].replace(/\(.*\)/, '').replace(/\s/g, '') + '_' + pn.replace(/\s/g, '') + '_' + (S.data ? S.data.today : ymd(new Date())) + (isMock() ? '_연습자료' : '') + '.png';
+    return C.savePng(S.chart.svg, { w: S.chart.w, h: S.chart.h, title: S.chart.title, sub: S.chart.sub, legend: S.chart.legend, foot: '서울정문학교 상황판 · 반별 통계' + (isMock() ? ' · 연습 자료(가짜 서버)' : ''), name: name });
   }
 
   // ───────── 반 상세 ─────────
@@ -398,6 +499,14 @@
     }
     function cellValueFor(D2, c2, col, metric) { var upto = col.days[col.days.length - 1], t = 0; Object.keys(D2.by[c2] || {}).forEach(function (k) { if (k >= TERM.from && k <= upto) t += metricOf(D2.by[c2][k], metric); }); return t; }
     var cum = S.mode === 'cum', W = 920, HH = 330;
+    // 이 반의 사용 분 · 입장 횟수 꺾은선(두 칸, x 는 같이 · 눈금은 따로 — 한 그림에 두 눈금을 겹치지 않아요)
+    var C = global.JMClassStatsChart, dcc = chartCols(D, P), dl = null;
+    if (C) {
+      var col0 = clsColor(D, c), sh0 = idxOf(D, c);
+      dl = C.line({ w: 1640, h: 470, cols: dcc, endValue: true, area: true, label: c + ' ' + (cum ? '누적' : '날마다') + ' 사용 분과 입장 횟수 꺾은선',
+        panels: [{ title: (cum ? '누적 ' : '') + '사용 분', unit: '분', fmt: fmtFor('min'), series: [{ id: 'min', name: '사용 분', color: col0, shape: sh0, vals: classVals(D, c, dcc, 'min') }] },
+          { title: (cum ? '누적 ' : '') + '입장 횟수', unit: '회', fmt: fmtFor('v'), series: [{ id: 'v', name: '입장 횟수', color: col0, shape: sh0, vals: classVals(D, c, dcc, 'v') }] }] });
+    }
     var ch1 = svgBars({ w: W, h: HH, items: series('min'), min: true, color: '#257de0', line: cum, label: c + ' ' + (cum ? '누적' : '날마다') + ' 사용 분' });
     var ch2 = svgBars({ w: W, h: HH, items: series('act'), min: false, color: '#00b894', line: cum, label: c + ' ' + (cum ? '누적' : '날마다') + ' 학습 활동(완료)' });
     // 기능별 비율
@@ -416,9 +525,10 @@
     }).join('') + '</tbody></table>';
     var head = '<div class="cs-dhead"><button type="button" class="cs-btn" data-a="back">← 모든 반</button><div class="cs-dnav"><button type="button" class="cs-btn sq" data-a="prev" aria-label="앞 반"' + (idx <= 0 ? ' disabled' : '') + '>‹</button><h2 class="cs-dtitle">' + esc(c) + '</h2><button type="button" class="cs-btn sq" data-a="next" aria-label="다음 반"' + (idx < 0 || idx >= list.length - 1 ? ' disabled' : '') + '>›</button></div><span class="cs-dsub">' + esc(P.label) + ' · ' + (cum ? '누적' : '일별') + '</span></div>';
     var html = head + '<div class="cs-dtiles">' + tiles.map(function (t) { return '<div class="cs-tile"><div class="cs-tl">' + esc(t[0]) + '</div><div class="cs-tv">' + esc(t[1]) + '</div><div class="cs-ts">' + esc(t[2]) + '</div></div>'; }).join('') + '</div>' +
+      (dl ? '<section class="cs-card cs-dlcard"><h3>' + (cum ? '누적 사용 분 · 입장 횟수' : '날마다 사용 분 · 입장 횟수') + '</h3><p class="cs-sub">' + esc(P.label) + ' · 위 = 사용 분, 아래 = 입장 횟수(눈금 따로) · 선이 끊긴 곳 = 어느 반도 기록이 없는 날 · 누르면 그날 값</p><div class="cs-dline">' + dl.svg + '</div></section>' : '') +
       '<div class="cs-d2"><section class="cs-card"><h3>' + (cum ? '누적 사용 분' : '날마다 사용 분') + '</h3><p class="cs-sub">막대 위 숫자 = 가장 많이 쓴 날과 오늘</p>' + ch1 + '</section><section class="cs-card"><h3>' + (cum ? '누적 학습 활동' : '날마다 학습 활동') + '(완료)</h3><p class="cs-sub">달력·옷 입히기·날씨 고르기 등을 끝까지 한 횟수</p>' + ch2 + '</section></div>' +
       '<div class="cs-d2"><section class="cs-card"><h3>기능별 비율</h3><p class="cs-sub">' + (S.period === 'today' ? '최근 14일' : esc(P.label)) + ' · 정이·무니 메뉴 열기는 뺐어요</p>' + fhtml + '</section><section class="cs-card"><h3>요일 · 시간대 패턴</h3><p class="cs-sub">' + (S.period === 'today' ? '최근 14일' : esc(P.label)) + ' · 칸 = 그 요일·시각 평균 사용 분</p>' + phtml + '</section></div>';
-    if (box._h !== html) { var sc = box.scrollTop; box._h = html; box.innerHTML = html; box.scrollTop = sc; }
+    if (box._h !== html) { var sc = box.scrollTop; box._h = html; box.innerHTML = html; box.scrollTop = sc; var dh = Q('.cs-dline', box); if (dh && dl) C.bind(dh, dl.geo); }
   }
 
   // ───────── CSV ─────────
@@ -450,7 +560,14 @@
   function onClick(e) {
     var t = e.target.closest('button, td[data-open]'); if (!t || !S.root.contains(t)) return;
     if (t.dataset.n != null && t.classList.contains('cs-key')) { padKey(t.dataset.n); return; }
-    if (t.classList.contains('cs-sb')) { S[t.dataset.k] = t.dataset.v; render(); return; }
+    if (t.classList.contains('cs-sb')) {
+      var k = t.dataset.k, v = t.dataset.v; S[k] = v;
+      if (k === 'view') { if (v === 'line' && !S.metricPicked) S.metric = S.lm; savePrefs(); } // 꺾은선의 기본 지표 = 방문(입장 횟수)
+      if (k === 'metric') { S.metricPicked = true; if (S.view === 'line') { S.lm = v; savePrefs(); } }
+      render(); return;
+    }
+    if (t.dataset.a === 'cs-tog') { var tc = t.dataset.c; if (tc === '__tot') { S.tot = !S.tot; savePrefs(); } else if (S.hide[tc]) delete S.hide[tc]; else S.hide[tc] = 1; render(); return; }
+    if (t.dataset.a === 'cs-png') { t.disabled = true; savePng().then(function (n) { t.disabled = false; if (n) setText(Q('.cs-upd'), '그림을 저장했어요: ' + n); }, function () { t.disabled = false; setText(Q('.cs-upd'), '그림 저장이 안 됐어요. 이 브라우저에서는 화면 캡처를 써 주세요.'); }); return; }
     if (t.classList.contains('cs-chip')) {
       var c = t.dataset.c; if (!c) S.sel = {}; else { if (S.sel[c]) delete S.sel[c]; else S.sel[c] = 1; }
       if (S.cls && Object.keys(S.sel).length && !S.sel[S.cls]) S.cls = null;
@@ -479,7 +596,8 @@
   // ───────── 바깥에서 쓰는 길 ─────────
   function lock(msg) {
     S.pin = ''; S.data = null; S.cls = null; S.sel = {}; clearInterval(S.timer); clearTimeout(S.idle); S.structSig = ''; S.chipSig = ''; padBuf = '';
-    if (S.root) { Q('.cs-sum').textContent = ''; Q('.cs-heat').innerHTML = ''; Q('.cs-detail').innerHTML = ''; Q('.cs-detail')._h = null; Q('.cs-chips').textContent = ''; Q('.cs-legend')._h = null; if (msg !== false) openPad(typeof msg === 'string' ? msg : ''); }
+    S.hide = {}; S.chart = null; S.metricPicked = false; if (S.view === 'line') S.metric = S.lm;
+    if (S.root) { var cv0 = Q('.cs-cv'); if (cv0) { cv0.innerHTML = ''; cv0._h = null; } Q('.cs-sum').textContent = ''; Q('.cs-heat').innerHTML = ''; Q('.cs-detail').innerHTML = ''; Q('.cs-detail')._h = null; Q('.cs-chips').textContent = ''; Q('.cs-legend')._h = null; if (msg !== false) openPad(typeof msg === 'string' ? msg : ''); }
   }
   /** 통계 화면 안에서: host 칸에 비밀번호 칸 → 반별 보기. onCancel: 「이 기기 통계」로 돌아갈 때 */
   function enter(host, o) {
@@ -522,7 +640,8 @@
 
   global.JMClassStats = {
     attach: attach, enter: enter, mount: mount, lock: lock, onClose: onClose, active: active, LOCK_SVG: LOCK_SVG,
-    _state: function () { return { pin: !!S.pin, data: !!S.data, state: S.root && S.root.getAttribute('data-state'), period: S.period, mode: S.mode, metric: S.metric, cls: S.cls }; },
+    _state: function () { return { pin: !!S.pin, data: !!S.data, state: S.root && S.root.getAttribute('data-state'), period: S.period, mode: S.mode, metric: S.metric, view: S.view, tot: S.tot, hide: Object.keys(S.hide), cls: S.cls }; },
+    _png: savePng,
     _csv: exportCsv
   };
 })(window);
