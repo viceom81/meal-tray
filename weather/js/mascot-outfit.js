@@ -487,6 +487,7 @@
 
   function say() {
     var t = lineOf(S.state || compute());
+    if (global.JMMascotVoice && !JMMascotVoice.allow()) return t; // 정이·무니 옆 「말하기」 스위치가 꺼져 있으면 멘트만 안 해요(js/mascot-voice-toggle.js)
     if (t && global.JMBoard && global.JMBoard.speak) global.JMBoard.speak(t); // 설정 메뉴의 '음성 안내'를 따라요
     return t;
   }

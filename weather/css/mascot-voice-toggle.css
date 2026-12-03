@@ -1,0 +1,62 @@
+/* mascot-voice-toggle.css — 정이·무니 옆 「말하기」 · 하단 바 「안내 멘트」 작은 스위치 (js/mascot-voice-toggle.js) */
+
+/* ① 정이·무니 오른쪽 아래(무대 좌표 1920×1080 안) — 44×80, 눈에 덜 띄게 반투명 흰 알약 */
+.mv-tg { position: absolute; left: 1874px; top: 994px; width: 44px; height: 80px; z-index: 4; margin: 0; padding: 7px 0 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  border: 0; border-radius: 22px; background: rgba(255,255,255,0.72); color: #7A8794; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(40,60,80,0.18), inset 0 0 0 1.5px rgba(255,255,255,0.9);
+  font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background .2s, opacity .2s, transform .12s; }
+.mv-tg::before { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; } /* 누르기 쉬운 영역(무대가 줄어도 44px 넘게) */
+.mv-tg:active { transform: scale(0.94); }
+.mv-tg:focus-visible { outline: 3px solid #00B0F0; outline-offset: 2px; }
+.mv-tg[hidden] { display: none; }
+.mv-tg .mv-ic { width: 22px; height: 22px; display: block; }
+.mv-tg .mv-ic svg { width: 100%; height: 100%; display: block; }
+.mv-tg .mv-tx { font-size: 11px; line-height: 1; letter-spacing: -0.5px; color: #5E6B78; white-space: nowrap; }
+.mv-tg.on { color: #F0783C; }         /* 정이 리본 주황 */
+.mv-tg.dim { opacity: 0.55; }
+.mv-tg.dim .mv-tx { color: #8A96A3; }
+
+/* 작은 스위치(두 곳 같은 모양) */
+.mv-sw { position: relative; display: block; width: 30px; height: 16px; border-radius: 8px; background: #C9D1DA; transition: background .2s; flex: none; }
+.mv-sw i { position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #FFF; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
+.on > .mv-sw, .on .mv-sw { background: #3CB878; } /* 무니 초록 */
+.on > .mv-sw i, .on .mv-sw i { transform: translateX(14px); }
+
+/* 누르면 잠깐 뜨는 말풍선(토끼 위쪽 왼편) */
+.mv-tg .mv-tip { position: absolute; right: 0; bottom: calc(100% + 8px); padding: 6px 10px; border-radius: 12px; background: rgba(40,48,60,0.86); color: #FFF;
+  font-size: 15px; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; }
+.mv-tg .mv-tip:empty { display: none; }
+.mv-tg.tip-on .mv-tip { opacity: 1; transform: none; }
+body.calm .mv-tg, body.calm .mv-tg .mv-sw, body.calm .mv-tg .mv-sw i { transition: none; }
+
+/* ② 하단 바: 「관리」와 한 열 — 위 「안내 멘트」(44) · 아래 「관리」(42) */
+.mvb-col { flex: none; height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin-left: 10px; border-left: 2px solid rgba(0,0,0,0.06); padding-left: 4px; }
+.mvb-col .bar-btn.bar-admin { margin-left: 0; border-left: 0; height: 40px; width: 64px; border-radius: 10px; gap: 0; }
+.mvb-col .bar-btn.bar-admin svg { width: 20px; height: 20px; }
+.mvb-col .bar-btn.bar-admin span { font-size: 13px; }
+.mvb-col.mvb-solo .bar-btn.bar-admin { height: 62px; width: 58px; }
+.mvb-col.mvb-solo .bar-btn.bar-admin svg { width: 24px; height: 24px; }
+.mvb-col.mvb-solo .bar-btn.bar-admin span { font-size: 14px; }
+.mvb-tg { width: 72px; height: 44px; margin: 0; padding: 3px 0 2px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.55); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8A96A3; font-family: inherit;
+  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,0.05); -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background .2s, transform .12s; }
+.mvb-tg[hidden] { display: none; }
+.mvb-tg:active { transform: scale(0.95); }
+.mvb-tg:focus-visible { outline: 3px solid #00B0F0; outline-offset: 1px; }
+.mvb-tg .mvb-row { display: flex; align-items: center; gap: 5px; }
+.mvb-tg .mv-ic { width: 18px; height: 18px; display: block; }
+.mvb-tg .mv-ic svg { width: 100%; height: 100%; display: block; }
+.mvb-tg .mvb-tx { font-size: 12px; line-height: 1; color: #6B7783; white-space: nowrap; letter-spacing: -0.3px; }
+.mvb-tg.on { color: #F0783C; background: rgba(255,255,255,0.8); }
+.mvb-tg.on .mvb-tx { color: #4A5560; }
+
+/* 관리 화면 「화면 설정」 줄(admin.js 는 고치지 않고 열릴 때 붙여요) */
+.mv-adm { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; padding: 12px 14px; border-radius: 12px; background: #F6F9FC; border: 1px solid #E3EAF1; }
+.mv-adm .mv-adm-h { display: block; font-size: 17px; color: #33414F; }
+.mv-adm .mv-adm-h small { font-size: 13px; font-weight: normal; color: #8A9AAA; }
+.mv-adm .mv-adm-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: #4A5A6A; cursor: pointer; }
+.mv-adm .mv-adm-row input { width: 24px; height: 24px; flex: none; margin: 0; }
+.mv-adm .mv-adm-row small { display: block; font-size: 13px; color: #8A9AAA; }
+.mv-adm .adm-note { margin: 2px 0 0; }

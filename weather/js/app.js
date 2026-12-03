@@ -1140,6 +1140,7 @@
   window.JMBoard = {
     now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
+    voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } return !!(P.master && P.voice); }, // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요
     offDay: function (d) { return offDay(d); },
     duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
