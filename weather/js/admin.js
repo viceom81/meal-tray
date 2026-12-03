@@ -216,13 +216,30 @@
       changed: changed, poke: poke, today: today, close: close
     };
   }
+  function mountOne(x) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-tab'; b.dataset.tab = x.id; b.setAttribute('role', 'tab'); b.textContent = x.label;
+    if (x.first) $('.adm-tabs').insertBefore(b, $('.adm-tabs').firstChild); else $('.adm-tabs').appendChild(b); // first: 맨 앞 탭(예: 일정 관리)
+    if (A.wired) b.addEventListener('click', function () { tab(x.id); }); // 처음 만들 때 붙인 탭은 wire() 가 한꺼번에 이어 줘요
+    var p = document.createElement('div'); p.className = 'adm-pane' + (x.wide ? ' pdf-pane' : ''); p.dataset.pane = x.id; p.hidden = true; p.innerHTML = x.html;
+    $('.adm-side').appendChild(p);
+    x._mounted = true;
+    try { x.init(extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id + ' 탭을 못 만들었어요', e); }
+  }
   function mountExt() {
+    extList().forEach(function (x) { if (x.adminOnly && !amode()) return; mountOne(x); }); // adminOnly: 관리자 모드 기기에서만 탭을 만들어요(일반 기기는 DOM 에도 없어요)
+  }
+  /* adminOnly 탭: 관리자 모드가 켜졌으면 붙이고 꺼졌으면 떼요(관리 화면을 열 때·관리자 모드가 바뀔 때) */
+  function syncAdminExt() {
+    if (!A.el) return;
+    var on = amode();
     extList().forEach(function (x) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'adm-tab'; b.dataset.tab = x.id; b.setAttribute('role', 'tab'); b.textContent = x.label;
-      if (x.first) $('.adm-tabs').insertBefore(b, $('.adm-tabs').firstChild); else $('.adm-tabs').appendChild(b); // first: 맨 앞 탭(예: 일정 관리)
-      var p = document.createElement('div'); p.className = 'adm-pane' + (x.wide ? ' pdf-pane' : ''); p.dataset.pane = x.id; p.hidden = true; p.innerHTML = x.html;
-      $('.adm-side').appendChild(p);
-      try { x.init(extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id + ' 탭을 못 만들었어요', e); }
+      if (!x.adminOnly) return;
+      if (on && !x._mounted) mountOne(x);
+      else if (!on && x._mounted) {
+        var b = $('.adm-tab[data-tab="' + x.id + '"]'), p = $('.adm-pane[data-pane="' + x.id + '"]');
+        if (b) b.remove(); if (p) p.remove(); x._mounted = false;
+        if (A.tab === x.id) tab(NV && NV.apiUrl() ? 'form' : 'pdf');
+      }
     });
   }
   function extCall(name, id) { extList().forEach(function (x) { if ((!id || x.id === id) && typeof x[name] === 'function') { try { x[name](extApi()); } catch (e) { console.warn('[관리 화면] ' + x.id, e); } } }); }
@@ -259,7 +276,7 @@
     });
     ['#fWhen', '#fTarget', '#fKind', '#fCourse'].forEach(function (s) { $(s).addEventListener('change', renderList); });
     $('#fText').addEventListener('input', renderList);
-    $$('.adm-tab').forEach(function (b) { b.addEventListener('click', function () { tab(b.dataset.tab); }); });
+    $$('.adm-tab').forEach(function (b) { b.addEventListener('click', function () { tab(b.dataset.tab); }); }); A.wired = true;
     $('#admForm').addEventListener('submit', function (e) { e.preventDefault(); save(); });
     $('#admDel').addEventListener('click', del);
     $('#qWeek').addEventListener('click', function () { quick('주간'); });
@@ -350,7 +367,7 @@
     else { markOpen(Date.now() + REOPEN_MS); clearTimeout(A.relock); A.relock = setTimeout(lock, REOPEN_MS); }
   }
 
-  function modeUi() { if (!A.el) return; var on = amode(); $('#admModeOff').hidden = !on; var r = $('#admKeepRow'); if (r) r.hidden = on; }
+  function modeUi() { if (!A.el) return; syncAdminExt(); var on = amode(); $('#admModeOff').hidden = !on; var r = $('#admKeepRow'); if (r) r.hidden = on; }
   function showGate(text, kind) {
     A.inside = false; modeUi();
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
@@ -744,5 +761,6 @@
     msg('#xSaveMsg', rows.length + '줄을 CSV로 내려받았어요. 시트 「안내」 탭 마지막 줄 아래에 붙여 넣으면 돼요(첫 줄 제목은 빼고).', 'ok');
   }
 
-  global.NoticeAdmin = { open: open, close: close, parsePlan: parsePlan, isOpen: function () { return !!(A.el && !A.el.hidden); } };
+  global.addEventListener('jm-admin-mode', function () { syncAdminExt(); });
+  global.NoticeAdmin = { syncExt: syncAdminExt, open: open, close: close, parsePlan: parsePlan, isOpen: function () { return !!(A.el && !A.el.hidden); } };
 })(window);

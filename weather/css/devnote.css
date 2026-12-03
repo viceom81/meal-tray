@@ -50,3 +50,19 @@
 .dn-done { display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 120px 0; font-size: 28px; color: #4A6275; text-align: center; }
 .dn-done b { font-weight: 400; font-size: 54px; color: #2E7D32; }
 @media (prefers-reduced-motion: reduce) { .dn-ov, .dn-panel { animation: none; } }
+
+/* ───── 관리 화면 「업데이트 노트」 탭(admin.js 안) ───── */
+.adm-dn { display: flex; flex-direction: column; gap: 10px; }
+.adm-dn .dt-srv { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #F1F4F7; font-weight: 700; }
+.adm-dn .dt-dot { width: 14px; height: 14px; border-radius: 50%; background: #9AA7B2; flex: none; }
+.adm-dn .dt-srv.ready { background: #E3F4E5; color: #1F6B2A; } .adm-dn .dt-srv.ready .dt-dot { background: #3FAE4C; }
+.adm-dn .dt-srv.old { background: #FFF1DA; color: #8A4B00; } .adm-dn .dt-srv.old .dt-dot { background: #F08A00; }
+.adm-dn .dt-srvt { flex: 1; }
+.adm-dn .dt-help { padding: 10px 14px; border-radius: 12px; border: 2px solid #F5C77A; background: #FFFAF0; line-height: 1.5; font-size: 16px; }
+.adm-dn .dt-help ol { margin: 6px 0; padding-left: 22px; } .adm-dn .dt-help span { color: #7A5A2A; }
+.adm-dn .dt-sec { margin-top: 6px; font-weight: 700; color: #12507A; font-size: 17px; } .adm-dn .dt-sec i { font-style: normal; color: #E8463B; }
+.adm-dn .dt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.adm-dn .dt-list li { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #FFF; border: 2px solid #CFE6F5; }
+.adm-dn .dt-list li b { flex: 1; font-weight: 600; } .adm-dn .dt-list li span { color: #6A7A8A; font-size: 15px; }
+.adm-dn .dt-list.sent li { background: #F7FAFC; border-color: #E1EAF0; }
+.adm-dn .dt-empty { margin: 0; color: #6A7A8A; font-size: 15px; }

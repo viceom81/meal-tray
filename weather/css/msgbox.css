@@ -123,3 +123,10 @@
 .mb-nlines li { position: relative; padding-left: 52px; font-size: 32px; line-height: 1.45; word-break: keep-all; }
 .mb-nlines li::before { content: '✓'; position: absolute; left: 0; top: 4px; width: 36px; height: 36px; border-radius: 50%; background: #5CB85C; color: #FFF; font-size: 24px; line-height: 36px; text-align: center; }
 .mb-nfoot { margin: 16px 0 0; text-align: right; font-size: 22px; color: #9AA8B2; }
+
+/* 관리자 받은편지함 위 「보낼 초안 N건」 칩(관리자 모드·초안이 있을 때만 그려져요) */
+.mb-dchip-row:empty { display: none; }
+.mb-dchip-row { margin: 0 0 8px; }
+.mb-dchip { font: inherit; font-size: 30px; padding: 8px 28px; min-height: 64px; border-radius: 32px; border: 4px solid #D9730A; background: #FF9F2E; color: #FFF; cursor: pointer; box-shadow: 0 4px 0 #D9730A; }
+.mb-dchip small { font-size: 22px; opacity: .92; margin-left: 10px; }
+.mb-dchip:active { transform: translateY(3px); box-shadow: 0 1px 0 #D9730A; }

@@ -259,6 +259,8 @@
       if (S.view === 'notes') updateNotes(); else if (S.view === 'home') updateHome(); else if (S.view === 'admin') updateAdminView();
     }, function (e) { if (noteOldErr(e)) S.noteOld = true; /* 연결 오류는 다음 확인 때 다시 */ });
   }
+  function draftCount() { try { return global.JMAdminMode && JMAdminMode.on() && global.JMDevNote && JMDevNote.count ? JMDevNote.count() : 0; } catch (e) { return 0; } }
+  global.addEventListener('jm-devnote-count', function () { if (S.view === 'admin') updateAdminView(); else if (S.view === 'notes') updateNotes(); });
   function adminKey() { loadAdmin(); return S.admin ? S.atk : ''; }
   /* 관리자 승인 팝업에서 「보내기」: 관리자 열쇠(atk)로 서버에 저장. 같은 id 는 서버가 한 번만 받아요(dup:true). */
   function noteSend(note) {
@@ -451,6 +453,7 @@
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
       '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
       '<div class="mb-cols"><div id="mbList" class="mb-list" role="list"></div><div id="mbDetail" class="mb-detail"></div></div></div>';
   }
   function userName(uid, m) { if (uid === '*') return '전체 공지'; var u = S.users[uid]; return u ? u.name : '(알 수 없음)'; }
@@ -471,6 +474,9 @@
     if (S.view !== 'admin' || !S.root) return;
     var c = counts();
     setHtml($('#mbTabs'), FILTERS.map(function (f) { return '<button type="button" role="tab" class="mb-tab ' + (S.filter === f[0] ? 'on' : '') + '" aria-selected="' + (S.filter === f[0]) + '" data-act="filter" data-f="' + f[0] + '">' + f[1] + (c[f[0]] ? ' <i class="mb-cnt' + (f[0] === 'unread' ? ' hot' : '') + '">' + c[f[0]] + '</i>' : '') + '</button>'; }).join(''));
+    var dn0 = draftCount(); // 보낼 개발자 노트 초안(관리자 모드일 때만, 0건이면 숨김)
+    setHtml($('#mbDraftChip'), S.admin && dn0 ? '<button type="button" class="mb-dchip" data-act="draftOpen">✍️ 보낼 초안 ' + dn0 + '건 <small>눌러서 확인하고 보내기</small></button>' : '');
+    if (!S._dnAsk && global.JMDevNote && JMDevNote.reload && !JMDevNote.loaded()) { S._dnAsk = 1; JMDevNote.reload().catch(function () {}); }
     var un = unreadNotes().length;
     setHtml($('#mbNoteBtn'), '📝 노트' + (un ? ' <i class="mb-cnt hot">' + un + '</i>' : ''));
     var ns = notifyState();
@@ -634,7 +640,7 @@
   function loadDevNote() {
     try { if (dnP || !global.JMAdminMode || !JMAdminMode.on()) return; } catch (e) { return; }
     dnP = new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'js/devnote-admin.js' + (global.APP_V ? '?v=' + global.APP_V : ''); sc.onload = ok; sc.onerror = function () { dnP = null; no(new Error('devnote')); }; document.head.appendChild(sc); });
-    dnP.catch(function () {});
+    dnP.then(function () { try { JMDevNote.reload(); } catch (e) {} }, function () {});
   }
   function boot() {
     loadAdmin(); loadMy(); setBadge(); autoClass();
@@ -652,7 +658,7 @@
     mount: mount, unmount: unmount, available: available, isAdmin: function () { return S.admin; },
     badge: function () { return (S.admin ? S.unread : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
     // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문
-    note: { send: noteSend, refresh: function () { return refreshNotes(true); }, list: function () { return S.notes.slice(); }, loaded: function () { return S.noteLoaded; }, old: function () { return S.noteOld; },
+    note: { recheck: function () { S.noteOld = false; S.nrev = ''; return refreshNotes(true); }, send: noteSend, refresh: function () { return refreshNotes(true); }, list: function () { return S.notes.slice(); }, loaded: function () { return S.noteLoaded; }, old: function () { return S.noteOld; },
       adminKey: adminKey, login: function (pin) { return adminLogin(pin).then(function () { schedule(); setBadge(); }); }, view: noteView, html: noteHtml, friendly: friendly },
     _state: S
   };

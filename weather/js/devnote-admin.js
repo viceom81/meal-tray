@@ -20,7 +20,7 @@
   var ID_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{2,48}$/;
   var IMG_OK = /^devnotes\/img\/[A-Za-z0-9][A-Za-z0-9._-]{0,60}\.(jpg|jpeg|png|webp)$/;
   var MAX_TITLE = 40, MAX_LINE = 120, MAX_LINES = 8;
-  var D = { list: [], sel: 0, ov: null, shown: false, held: false, loaded: false, busy: false, needPin: false, msg: '', msgKind: '', checking: false, idleT: 0 };
+  var D = { manual: false, list: [], sel: 0, ov: null, shown: false, held: false, loaded: false, busy: false, needPin: false, msg: '', msgKind: '', checking: false, idleT: 0 };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { return []; } }
@@ -29,6 +29,7 @@
   function laterAdd(ids) { try { var a = laterGet(); ids.forEach(function (i) { if (a.indexOf(i) < 0) a.push(i); }); sessionStorage.setItem(SS_LATER, JSON.stringify(a)); } catch (e) {} }
   function on() { try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
   function NB() { return global.MsgBox && MsgBox.note; }
+  function emit() { try { global.dispatchEvent(new CustomEvent('jm-devnote-count', { detail: { n: D.list.length } })); } catch (e) {} } // 메시지함 칩·관리 탭이 숫자를 다시 그려요
   function V(u) { return global.APP_V ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; }
 
   /* ───── 초안 읽기(관리자 모드일 때만) ───── */
@@ -52,17 +53,19 @@
     }).then(function (arr) {
       var old = {}; D.list.forEach(function (d) { old[d.id] = d; });
       D.list = arr.filter(Boolean).map(function (d) { return old[d.id] || d; });
-      D.loaded = true; if (D.sel >= D.list.length) D.sel = 0;
+      D.loaded = true; if (D.sel >= D.list.length) D.sel = 0; emit();
       return D.list;
-    }, function () { D.loaded = true; return D.list; }); // 초안 폴더가 없으면(아직 한 번도 안 올림) 조용히 없는 것으로
+    }, function () { D.loaded = true; emit(); return D.list; }); // 초안 폴더가 없으면(아직 한 번도 안 올림) 조용히 없는 것으로
   }
 
   /* ───── 겹침 규칙 ───── */
   function busy() {
     try {
-      if (document.body.classList.contains('adm-open')) return true;
-      if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return true;
-      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]):not(#dnOv), .sng-fs, .lnc-fs, #evtcast.ec-on.ec-running')) return true;
+      if (!D.manual) { // 선생님이 관리 화면·메시지함에서 직접 연 팝업은 그 위에 떠요(자동 팝업만 기다려요)
+        if (document.body.classList.contains('adm-open')) return true;
+        if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return true;
+      }
+      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]):not(#dnOv)' + (D.manual ? ':not(#sgOv)' : '') + ', .sng-fs, .lnc-fs, #evtcast.ec-on.ec-running')) return true;
       var s = document.getElementById('sndMenu'); if (s && !s.hidden) return true;
     } catch (e) {}
     return false;
@@ -135,18 +138,18 @@
   }
 
   /* ───── 열기·닫기 ───── */
-  function open(force) {
+  function open(force, manual) {
     if (!on()) return;
-    var go = function () { if (!D.list.length) { if (force) { ensure(); } return; } D.shown = true; D.held = false; ensure().hidden = false; D.needPin = false; msg(''); paint(true); startWatch(); var b = D.ov.querySelector('#dnTitle'); if (b) try { b.blur(); } catch (e) {} };
+    var go = function () { if (!D.list.length) { if (force) { ensure(); } return; } D.manual = !!manual; ensure().style.zIndex = manual ? '60' : ''; D.shown = true; D.held = false; ensure().hidden = false; D.needPin = false; msg(''); paint(true); startWatch(); var b = D.ov.querySelector('#dnTitle'); if (b) try { b.blur(); } catch (e) {} };
     if (force) load().then(go); else go();
   }
   function hide() { if (D.ov) D.ov.hidden = true; D.shown = false; }
-  function close() { hide(); D.held = false; clearInterval(D.idleT); D.idleT = 0; }
+  function close() { hide(); D.held = false; D.manual = false; clearInterval(D.idleT); D.idleT = 0; }
   function later() { readEdits(); laterAdd(D.list.map(function (d) { return d.id; })); close(); }
   function drop() {
     var d = cur(); if (!d) return;
     if (!global.confirm('이 초안을 버릴까요?\n(이 기기에서 숨겨요. 저장소의 파일은 Claude 에게 말하면 지워 줘요.)')) return;
-    lsAdd(KEY_DROP, d.id); D.list.splice(D.sel, 1); if (D.sel >= D.list.length) D.sel = 0; D.needPin = false; msg('');
+    lsAdd(KEY_DROP, d.id); D.list.splice(D.sel, 1); if (D.sel >= D.list.length) D.sel = 0; D.needPin = false; msg(''); emit();
     if (!D.list.length) close(); else paint(true);
   }
   function startWatch() { // 떠 있는 동안 다른 큰 창·행사 방송이 시작되면 잠깐 접고, 끝나면 다시 띄워요
@@ -171,7 +174,7 @@
   function after(j, d) {
     D.busy = false; D.needPin = false;
     var idx = D.list.indexOf(d); if (idx >= 0) D.list.splice(idx, 1);
-    if (D.sel >= D.list.length) D.sel = 0;
+    if (D.sel >= D.list.length) D.sel = 0; emit();
     if (!D.list.length) {
       var o = ensure(); o.querySelector('#dnEdit') && (o.querySelector('#dnEdit').innerHTML = '<div class="dn-done"><b>보냈어요! 🎉</b><span>' + (j && j.dup ? '이미 보낸 노트였어요.' : '모든 기기의 메시지함 「개발자 노트」에 나타나요.') + '</span></div>');
       setTimeout(close, 1800); return;
@@ -199,6 +202,57 @@
     NB().login(pin).then(function () { if (p) p.value = ''; D.needPin = false; D.busy = false; repaintEdit(); send(); }, function (e) { if (p) { p.value = ''; } fail(e && e.code === 'auth' ? { message: '비밀번호가 맞지 않아요.' } : e); if (D.needPin) { var q = D.ov.querySelector('#dnPin'); if (q) q.focus(); } });
   }
 
+
+  /* ───── 관리 화면 「업데이트 노트」 탭(admin.js 의 adminOnly 탭: 관리자 모드 기기에서만 만들어져요) ─────
+   * 보낼 초안 목록 + 「확인하고 보내기」(위의 승인 팝업 그대로) + 이미 보낸 노트 + 서버 상태.
+   * 서버 상태는 noteList 결과로만 판단해요(옛 서버는 pin 오류) — 비밀값은 쓰지도 보여 주지도 않아요. */
+  var TA = { api: null };
+  function tq(s) { return TA.api && TA.api.el ? TA.api.el.querySelector('.adm-dn ' + s) : null; }
+  function srvState() {
+    var nb = NB();
+    if (!nb || !global.MsgBox || !MsgBox.available()) return 'unknown';
+    if (nb.old()) return 'old';
+    return nb.loaded() ? 'ready' : 'unknown';
+  }
+  function fmtDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
+  function tabPaint() {
+    var root = tq('#dnTabRoot'); if (!root) return;
+    var st = srvState(), n = D.list.length, sent = NB() ? NB().list() : [];
+    var label = { ready: '서버 준비됨', old: '서버 업데이트 필요', unknown: '확인 안 됨' }[st];
+    var h = '<div class="dt-srv ' + st + '"><b class="dt-dot"></b><span class="dt-srvt">' + label + '</span><button type="button" class="adm-btn ghost" data-dt="recheck">다시 확인</button></div>';
+    if (st === 'old') h += '<div class="dt-help"><b>서버를 한 번만 새 버전으로 올려 주세요(주소는 그대로예요).</b><ol><li>구글 시트 → 확장 프로그램 → Apps Script를 열고, 새 Code.gs 전체를 붙여 넣어 저장해요.</li><li>배포 → 배포 관리 → 연필 → 버전: 새 버전 → 배포(「새 배포」는 만들지 마세요).</li><li>여기로 돌아와 「다시 확인」을 눌러요. 자세한 단계는 DEPLOY.md 「개발자 노트」 절이에요.</li></ol><span>그 전에는 보내도 서버가 받지 못하고, 초안은 그대로 남아요.</span></div>';
+    else if (st === 'unknown') h += '<p class="adm-note small">서버 연결을 아직 확인하지 못했어요. 인터넷과 소식 웹 앱 주소(맨 위 칸)를 확인한 뒤 「다시 확인」을 눌러 보세요.</p>';
+    h += '<div class="dt-sec">보낼 초안 <i>' + n + '건</i></div>';
+    if (!D.loaded) h += '<p class="adm-note">초안을 불러오는 중…</p>';
+    else if (!n) h += '<p class="dt-empty">보낼 초안이 없어요. 새 업데이트가 생기면 Claude가 초안을 올려요.</p>';
+    else h += '<ul class="dt-list">' + D.list.map(function (d) { return '<li><b>' + esc(d.title) + '</b><span>' + esc(fmtDate(d.date)) + '</span></li>'; }).join('') + '</ul>';
+    h += '<div class="adm-actions"><button type="button" class="adm-btn main" data-dt="open"' + (n ? '' : ' disabled') + '>확인하고 보내기 ✉️</button><span class="adm-msg" id="dtMsg" role="status"></span></div>';
+    h += '<div class="dt-sec">이미 보낸 노트 <i>' + sent.length + '건</i></div>';
+    h += sent.length ? '<ul class="dt-list sent">' + sent.slice(0, 20).map(function (x) { return '<li><b>' + esc(x.title) + '</b><span>' + esc(fmtDate(x.date)) + '</span></li>'; }).join('') + '</ul>' : '<p class="dt-empty">' + (st === 'old' ? '서버를 새로 올린 뒤부터 보여요.' : st === 'unknown' ? '서버를 확인하지 못해 보낸 노트를 알 수 없어요.' : '아직 보낸 노트가 없어요.') + '</p>';
+    if (root._h !== h) { root._h = h; root.innerHTML = h; }
+  }
+  function tabRefresh() {
+    tabPaint();
+    var pre = NB() ? NB().refresh().catch(function () {}) : Promise.resolve();
+    Promise.all([pre, load()]).then(tabPaint, tabPaint);
+  }
+  var EXT = {
+    id: 'devnote', label: '업데이트 노트', adminOnly: true,
+    html: '<div class="adm-dn"><p class="adm-note">Claude가 쓴 업데이트 노트 초안을 확인하고, 선생님이 승인하면 모든 기기의 메시지함 「개발자 노트」로 보내요. 승인 전에는 아무에게도 안 보여요.</p><div id="dnTabRoot"></div></div>',
+    init: function (api) {
+      TA.api = api;
+      api.el.querySelector('.adm-dn').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-dt]') : null; if (!b) return;
+        if (b.getAttribute('data-dt') === 'open') { if (JMDevNote) { open(true, true); } }
+        else if (b.getAttribute('data-dt') === 'recheck') { var nb = NB(); if (nb && nb.recheck) { b.disabled = true; nb.recheck().then(function () { return load(); }).then(tabPaint, tabPaint); } else tabRefresh(); }
+      });
+      global.addEventListener('jm-devnote-count', tabPaint);
+    },
+    show: function () { tabRefresh(); }
+  };
+  (global.NoticeAdminExt = global.NoticeAdminExt || []).push(EXT);
+  try { if (global.NoticeAdmin && NoticeAdmin.syncExt) NoticeAdmin.syncExt(); } catch (e) {} // 관리 화면이 이미 만들어져 있으면 탭을 바로 붙여요
+
   /* ───── 처음 ───── */
   function check1() {
     if (!on() || D.checking) return; D.checking = true;
@@ -218,8 +272,8 @@
     if (!document.getElementById(cssId)) { var l = document.createElement('link'); l.id = cssId; l.rel = 'stylesheet'; l.href = V('css/devnote.css'); document.head.appendChild(l); }
     setTimeout(check1, 8000);
     setInterval(function () { if (on() && !D.shown && !document.hidden) check1(); }, 30 * 60 * 1000);
-    global.addEventListener('jm-admin-mode', function (e) { if (e.detail && e.detail.on) setTimeout(check1, 1500); else { D.list = []; close(); } });
+    global.addEventListener('jm-admin-mode', function (e) { if (e.detail && e.detail.on) setTimeout(check1, 1500); else { D.list = []; close(); emit(); } });
   }
   init();
-  global.JMDevNote = { open: function () { open(true); }, count: function () { return D.list.length; }, reload: function () { return load(); }, _state: D };
+  global.JMDevNote = { open: function () { open(true, true); }, drafts: function () { return D.list.map(function (d) { return { id: d.id, date: d.date, title: d.title }; }); }, loaded: function () { return D.loaded; }, count: function () { return D.list.length; }, reload: function () { return load(); }, _state: D };
 })(window);
