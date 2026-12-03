@@ -9,6 +9,8 @@
  * 비밀번호는 이 화면의 메모리에만 있어요(저장 안 함). 화면을 닫거나 10분 만지지 않으면 지워요.
  * 깜빡임 없이: 값이 바뀐 칸·글자만 고쳐요(전체를 다시 그리지 않아요). 60초마다 조용히 새로 받아요.
  * 서버가 없거나 연결이 안 되면 「서버 연결 전이에요」만 보여 주고, 이 기기 통계는 그대로 쓸 수 있어요.
+ * 「외부인 둘러보기」 줄(서버 반 이름 초6-15, js/class-user.js TOUR_CLS): 둘러보기 모드 방문 수(같은 브라우저·같은 날 1명). 사용 분·기능은 0이에요.
+ *   표·그래프에는 한 줄로 보이고, 요약 카드의 반 수·순위에서는 빼고 「오늘 입장 횟수」 칸에 「외부인 둘러보기 N명」으로 따로 적어요.
  */
 (function (global) {
   'use strict';
@@ -265,7 +267,10 @@
 
   // 요약 카드 네 장(오늘 기준 · 고른 반만)
   function renderSummary(D) {
-    var list = selected(D), box = Q('.cs-sum');
+    // 「외부인 둘러보기」(둘러보기 모드 방문, js/tour.js)는 반이 아니라서 요약의 반 수·순위에서 빼고, 입장 칸에 따로 적어요
+    var TN = (global.JMClassUser && JMClassUser.TOUR_NAME) || '외부인 둘러보기';
+    var list = selected(D).filter(function (c) { return c !== TN; }), box = Q('.cs-sum');
+    var guestToday = selected(D).indexOf(TN) >= 0 ? metricOf((D.by[TN] || {})[D.today], 'v') : 0;
     if (!box.firstChild) box.innerHTML = [0, 1, 2, 3, 4].map(function (i) { return '<div class="cs-tile" data-i="' + i + '"><div class="cs-tl"></div><div class="cs-tv"></div><div class="cs-ts"></div><div class="cs-td"></div></div>'; }).join('');
     var today = D.today, hr = nowHour(D), pk = '', k;
     // 직전 기록일(오늘보다 앞선 날 중 고른 반의 기록이 있는 가장 최근 날)
@@ -293,7 +298,7 @@
     var vtot = 0, vby = [], vprev = 0;
     list.forEach(function (c) { var n = metricOf((D.by[c] || {})[today], 'v'); vtot += n; if (n > 0) vby.push([c, n]); if (pk) vprev += metricOf((D.by[c] || {})[pk], 'v'); });
     vby.sort(function (a, b) { return b[1] - a[1]; });
-    tile(4, '오늘 입장 횟수', vtot ? fmtN(vtot) + '회' : '—', vby.length ? '가장 많은 반 ' + vby[0][0] + ' ' + vby[0][1] + '회' + (vby[1] ? ' · 2위 ' + vby[1][0] + ' ' + vby[1][1] + '회' : '') + ' · 입장한 반 ' + vby.length + '반' : '오늘 입장 기록이 아직 없어요', pk ? '직전 기록일(' + md(pd(pk)) + ') ' + fmtN(vprev) + '회' : '', 'same');
+    tile(4, '오늘 입장 횟수', vtot ? fmtN(vtot) + '회' : '—', vby.length ? '가장 많은 반 ' + vby[0][0] + ' ' + vby[0][1] + '회' + (vby[1] ? ' · 2위 ' + vby[1][0] + ' ' + vby[1][1] + '회' : '') + ' · 입장한 반 ' + vby.length + '반' + (guestToday ? ' · 외부인 둘러보기 ' + guestToday + '명' : '') : (guestToday ? '외부인 둘러보기 ' + guestToday + '명' : '오늘 입장 기록이 아직 없어요'), pk ? '직전 기록일(' + md(pd(pk)) + ') ' + fmtN(vprev) + '회' : '', 'same');
     tile(3, '오늘 가장 많이 쓴 기능', feats.length ? fname(feats[0][0]) + ' ' + fmtN(feats[0][1]) + '번' : '—', feats[1] ? '2위 ' + fname(feats[1][0]) + ' ' + fmtN(feats[1][1]) + '번' + (feats[2] ? ' · 3위 ' + fname(feats[2][0]) + ' ' + fmtN(feats[2][1]) + '번' : '') : '', '', '');
   }
 
@@ -652,6 +657,7 @@
   /** 이미 관리자 비밀번호로 들어온 화면(관리 화면 탭)에서: 비밀번호를 바로 받아 보여 줘요 */
   function mount(host, o) {
     o = o || {};
+    if (global.JMTour && JMTour.on) return; // 둘러보기: 관리 화면 탭도 열리지 않지만 한 번 더
     if (!S.mounted || S.host !== host) { if (S.root && S.root.parentNode) S.root.parentNode.removeChild(S.root); build(host); }
     S.onCancel = null;
     if (!global.JMClassStatsApi || !JMClassStatsApi.url()) { offline(); return; }
@@ -672,9 +678,12 @@
       if (on) enter(host, { onCancel: function () { setMode(false); } });
       else { pause(); var b2 = el.querySelector('[data-a=close]'); if (global.JMStats && JMStats.render) JMStats.render(); }
     }
-    btn.addEventListener('click', function () { setMode(!el.classList.contains('st-admin')); btn.focus({ preventScroll: true }); });
+    btn.addEventListener('click', function () {
+      if (global.JMTour && JMTour.on) { if (JMTour.deny) JMTour.deny('반별 통계(관리자 보기)'); return; } // 둘러보기: 관리자 비밀번호·반별 숫자 없음
+      setMode(!el.classList.contains('st-admin')); btn.focus({ preventScroll: true });
+    });
     S.leave = function () { if (el.classList.contains('st-admin')) { el.classList.remove('st-admin'); host.hidden = true; btn.setAttribute('aria-pressed', 'false'); btn.querySelector('span').textContent = '관리자 보기'; } };
-    if (new URLSearchParams(location.search).get('stats') === 'admin') setTimeout(function () { setMode(true); }, 1500);
+    if (new URLSearchParams(location.search).get('stats') === 'admin' && !(global.JMTour && JMTour.on)) setTimeout(function () { setMode(true); }, 1500);
   }
   function onClose() { lock(false); S.onCancel = null; if (S.leave) S.leave(); }
   function active() { return !!(S.root && S.root.getAttribute('data-state') && S.root.getAttribute('data-state') !== 'none' && S.root.offsetParent !== null); }

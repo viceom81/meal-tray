@@ -1039,6 +1039,7 @@
       b.addEventListener('click', function () {
         armSnd();
         if (b.dataset.nv === 'student') { $('nvPin').hidden = true; if (NV.view().mode !== 'student') { NV.setStudent(); buildLed(); } renderNoticeView('학생용 소식을 보여 줘요.'); chime(); return; }
+        if (window.JMTour && JMTour.on) { renderNoticeView('둘러보기에서는 교사용 소식을 볼 수 없어요.'); if (JMTour.deny) JMTour.deny('교사용 소식'); return; } // 둘러보기: 교사 비밀번호 없음
         if (NV.view().mode === 'teacher') { renderNoticeView('지금 교사용이에요.'); return; }
         if (!NV.apiUrl()) { renderNoticeView('소식 웹 앱 주소가 아직 없어요. 관리자 화면에서 먼저 넣어 주세요.'); return; }
         $('nvPin').hidden = false; $('nvPinIn').value = ''; renderNoticeView('교사 비밀번호를 넣어 주세요.');
@@ -1048,6 +1049,7 @@
     $('nvPinIn').addEventListener('input', armSnd);
     $('nvPin').addEventListener('submit', function (e) {
       e.preventDefault(); armSnd();
+      if (window.JMTour && JMTour.on) { $('nvPinIn').value = ''; $('nvPin').hidden = true; renderNoticeView('둘러보기에서는 교사용 소식을 볼 수 없어요.'); return; }
       var pin = $('nvPinIn').value.trim();
       if (!/^\d{4,12}$/.test(pin)) { renderNoticeView('숫자 4~12자리로 넣어 주세요.'); return; }
       renderNoticeView('확인하는 중…');

@@ -345,6 +345,7 @@
   }
 
   function open(o) {
+    if (global.JMTour && JMTour.on) { if (JMTour.deny) JMTour.deny('관리 화면'); return; } // 둘러보기: 관리 화면(비밀번호·서버 저장) 없음
     if (!NV) return;
     if (!A.el) build();
     A.onChange = (o && o.onChange) || A.onChange;

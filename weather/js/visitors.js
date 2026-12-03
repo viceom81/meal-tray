@@ -7,7 +7,7 @@
  *   · 같은 기기에서 30분 안에 다시 열어도 늘지 않아요(부풀지 않게). 켜 둔 채 밤을 넘긴 판은 다음 날 새로고침 때 세요.
  *   · 오늘 = 오늘 입장 수, 전체 = 세기 시작한 뒤 입장 합계.
  *   · 연습·점검 주소(?stats=demo ?date= ?time= ?envmock= ?state= ?phase= ?env=), 자동 점검 도구(navigator.webdriver),
- *     관리 화면이 열려 있을 때는 세지 않아요(숫자는 그대로 보여 줘요).
+ *     관리 화면이 열려 있을 때, 둘러보기 모드(?tour=1)일 때는 세지 않아요(숫자는 그대로 보여 줘요).
  * 저장: 방문자 수 '전용' 웹 앱 주소(config.js 의 visitApiUrl — 공개돼도 되는 주소, 숫자 읽기·1 늘리기만 해요)로
  *   visitHit / visitGet 을 불러요. 그래서 링크로만 들어온 기기(주소를 따로 안 넣은 기기)에서도 세어지고 숫자가 보여요.
  *   visitApiUrl 이 비어 있으면 예전처럼 그 기기에 넣은 소식 웹 앱 주소(Notices.apiUrl)를 쓰고, 그것도 없으면
@@ -46,6 +46,7 @@
 
   // 세지 않는 경우
   function skipCount() {
+    if (global.JMTour && JMTour.on) return true; // 둘러보기: 방문자 수에 더하지 않아요(외부인 방문은 js/tour.js 가 반별 통계 「외부인 둘러보기」로)
     if (Q.get('stats') === 'demo' || (global.UsageLog && UsageLog.isDemo)) return true;
     var keys = ['date', 'time', 'envmock', 'state', 'phase', 'env', 'admin', 'day'];
     for (var i = 0; i < keys.length; i++) if (Q.has(keys[i])) return true;

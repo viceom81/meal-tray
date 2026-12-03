@@ -8,6 +8,7 @@
  *   (켜져 있으면 관리 화면의 화면 잠금 키패드를 건너뛸 뿐, 시트 저장·반별 통계처럼 서버가 묻는 것은 서버가 물어요.)
  * - 이름은 코드 상수예요(공개 저장소라 이름 말고 다른 개인정보는 넣지 않아요). 관리자 모드가 꺼진 기기·학생 화면에는 이름도 관리자 표시도 그려지지 않아요.
  * - 바뀌면 window 에 'jm-admin-mode' 이벤트({detail:{on}})를 보내요(다른 탭의 변경도 따라가요).
+ * - 둘러보기 모드(js/tour-guard.js): 이 기기의 진짜 설정을 읽지 않으니 꺼져 있고, 켤 수도 없어요.
  */
 (function (global) {
   'use strict';
@@ -19,6 +20,7 @@
   function emit() { paint(); try { global.dispatchEvent(new CustomEvent('jm-admin-mode', { detail: { on: cur } })); } catch (e) {} }
   function set(on, why) {
     on = !!on;
+    if (on && global.JMTour && JMTour.on) { if (JMTour.deny) JMTour.deny('개발자 모드'); return cur; } // 둘러보기: 개발자 모드 켜기 없음
     try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch (e) {}
     if (on === cur) return cur;
     cur = on; emit(); return cur;

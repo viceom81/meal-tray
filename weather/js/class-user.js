@@ -13,6 +13,7 @@
  *   깃발·시간표 설정 줄·네온 묶음 창·메시지함 이름·사용 기록(통계 반 이름)은 이 이벤트 하나로 바로 바뀌어요.
  * 반별 통계 이름: 서버(Stats.gs statClsOk_)는 「초6-1」 모양만 받아요. 교과 선생님은 서버를 바꾸지 않고 받을 수 있는 자리
  *   (쓰지 않는 반 번호 10~15반)에 교과 번호를 실어 보내고, 통계 화면에서 「교과 음악」으로 되돌려 보여 줘요(STAT_SUBJ 표, 뒤에만 덧붙이기).
+ *   맨 끝 자리 초6-15 는 「외부인 둘러보기」(js/tour.js, 둘러보기 모드 방문 수) 몫이에요(TOUR_CLS).
  */
 (function (global) {
   'use strict';
@@ -28,6 +29,9 @@
   var STAT_SUBJ = ['국어', '수학', '사회', '과학', '실과', '체육', '음악', '미술', '영어', '정보', '진로와 직업', '생활영어', '자립생활', '의사소통', '보건', '정보통신활용', '여가활용', '기타',
     '바른생활', '슬기로운생활', '즐거운생활', '직업준비', '재활', '창의적 체험활동', '도덕', '안전한 생활', '일상생활활동', '건강'];
   var OTHER = 17;
+  // 외부인 둘러보기(js/tour.js) 자리: 초6-15(= 번호 35, 초등 교과 번호의 맨 끝). 교과 번호는 34번까지만 써요(35 → 기타).
+  //   서버(Stats.gs)를 고치지 않고 받을 수 있는 「초6-1」 모양이고, 통계 화면에는 「외부인 둘러보기」로 보여요.
+  var TOUR_CLS = '초6-15', TOUR_NAME = '외부인 둘러보기', TOUR_IDX = 35;
 
   function lsJson(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function lsPut(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -85,11 +89,12 @@
   function serverCls(lab) {
     var m = /^교과 (.+)\((초|중|고|전공)\)$/.exec(String(lab || ''));
     if (!m) return lab;
-    var n = statIndex(m[1]); if (m[2] !== '초' && n > OTHER) n = OTHER;
+    var n = statIndex(m[1]); if ((m[2] !== '초' && n > OTHER) || n >= TOUR_IDX) n = OTHER;
     return m[2] + (Math.floor(n / 6) + 1) + '-' + (10 + n % 6);
   }
   /** 서버 반 이름 → 화면 이름('초2-10' → '교과 음악', 중·고·전공과는 '교과 음악·중') */
   function displayCls(c) {
+    if (String(c || '') === TOUR_CLS) return TOUR_NAME;
     var m = /^(초|중|고|전공)([1-6])-(1[0-5])$/.exec(String(c || ''));
     if (!m) return c;
     var n = (+m[2] - 1) * 6 + (+m[3] - 10), nm = STAT_SUBJ[n];
@@ -140,7 +145,7 @@
   global.JMClassUser = {
     get: get, type: type, dev: dev, homeroom: homeroom, subject: subject, isSubject: function () { return !!subject(); },
     label: label, subjLabel: subjLabel, gradesText: gradesText, clsLabel: clsLabel, statLabel: statLabel, msgName: msgName, msgKind: msgKind, spoken: spoken,
-    serverCls: serverCls, displayCls: displayCls,
+    serverCls: serverCls, displayCls: displayCls, TOUR_CLS: TOUR_CLS, TOUR_NAME: TOUR_NAME,
     saveSubject: saveSubject, markHomeroom: markHomeroom, savedSubject: savedSubject, savedHomeroom: savedHomeroom,
     DEFAULT_SUBJECTS: DEFAULT_SUBJECTS.slice(), GRADES: GRADES, PFX: PFX, COURSE_OF_PFX: COURSE_OF_PFX, KEY: KEY, EVENT: 'jm-class-change'
   };

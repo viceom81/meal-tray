@@ -9,6 +9,7 @@
  * - 관리자 모드(js/admin-mode.js, 이 기기가 선생님 기기)일 때만 깃발에 「엄지현」(크게)·반·「개발자」를 그려요. 꺼진 기기·학생 화면에는 이름도 표시도 없어요(DOM 에도 안 넣어요).
  * - 교과 선생님(js/class-user.js)으로 저장한 기기: 같은 명패 모양에 교과(크게)·학년 칩(「음악 · 초5·6」), 아래에 교과 선생님 별명.
  * - 반·사용자가 바뀌면 'jm-class-change' 한 이벤트로 바로 다시 그려요(새로고침 필요 없음).
+ * - 둘러보기 모드(?tour=1): 깃발에 「둘러보기」(크게) + 지금 고른 반 칩(처음은 「예시 초6-1」). 반을 바꿔 봐도 저장되지 않아요.
  * 점검용: ?plate=unset(안내 명패만 미리 보기) — 저장된 반은 건드리지 않아요.
  */
 (function (global) {
@@ -46,6 +47,7 @@
     if (!btn || !TT()) return;
     var c = cls();
     btn.hidden = false;
+    if (TOUR()) { renderTour(c); return; }
     if (AM()) { renderAdmin(c); return; }
     if (btn.classList.contains('admin')) btn.setAttribute('data-key', ''); // 관리자 모드가 꺼졌을 때: 이름 그림을 지우고 처음 모양으로
     var s = c ? null : subj();
@@ -83,6 +85,17 @@
     btn.className = 'cplate set admin';
     if (btn.getAttribute('data-key') !== key) { btn.setAttribute('data-key', key); btn.innerHTML = htmlAdmin(c, lab); } // 값이 바뀔 때만 다시 그려요(깜빡임 방지)
     btn.setAttribute('aria-label', AM().name() + ' · 개발자' + (c ? ', 우리 반 ' + TT().classSpoken(c) : '') + ', 누르면 반 설정과 관리 화면이 나와요');
+  }
+  // ───── 둘러보기 모드(js/tour-guard.js): 깃발에 「둘러보기」(크게) + 지금 고른 반·교과 칩(처음은 「예시 초6-1」) ─────
+  function TOUR() { return !!(global.JMTour && JMTour.on); }
+  function renderTour(c) {
+    var s = c ? null : subj(), chip = c ? '예시 ' + TT().formatClassLabel(c) : s ? CU().subjLabel(s) : '반 고르기', key = 'tour|' + chip;
+    btn.className = 'cplate set admin tour' + (s ? ' subj' : '');
+    if (btn.getAttribute('data-key') !== key) {
+      btn.setAttribute('data-key', key);
+      btn.innerHTML = '<span class="cp-board"><span class="np np--fluid cp-adm cp-tour"><span class="cp-adm-name">둘러보기</span><span class="cp-adm-sub"><span class="cp-adm-chip">' + esc(chip) + '</span></span></span></span>';
+    }
+    btn.setAttribute('aria-label', '둘러보기 · ' + chip + ', 누르면 ' + (c ? '반 학습지와 활동' : s ? '오늘 내 수업과 활동' : '반을 고르는 화면') + '이 나와요');
   }
   function tod() { var e = global.JM_ENV; btn && btn.setAttribute('data-tod', (e && e.tod) || 'day'); }
 

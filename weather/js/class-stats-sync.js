@@ -15,6 +15,7 @@
  * 교과 선생님: 사용 기록의 반 이름 「교과 음악(초)」은 서버가 받는 「초6-1」 모양 자리(쓰지 않는 10~15반)로 바꿔 보내요(JMClassUser.serverCls).
  *   통계 화면(class-stats-view.js)이 「교과 음악」으로 되돌려 보여 줘요. 서버(Stats.gs)는 그대로예요.
  * 시험: ?mockstats → 서버 대신 이 화면 안의 가짜 서버(js/class-stats-mock.js)를 써요. 실제 서버로는 아무것도 보내지 않아요.
+ * 둘러보기 모드(?tour=1, js/tour-guard.js): 반별 통계는 보내지 않아요(skip 'tour'). 대신 js/tour.js 가 「외부인 둘러보기」 방문 1만 보내요.
  */
 (function (global) {
   'use strict';
@@ -115,6 +116,7 @@
 
   // ───────── 보내기 ─────────
   function skipReason() {
+    if (global.JMTour && JMTour.on) return 'tour';   // 둘러보기: 반별 통계 보내기 없음(외부인 방문은 js/tour.js)
     if (!apiUrl()) return 'noapi';
     if (!enabled()) return 'off';
     if (MOCK) return '';
@@ -162,7 +164,7 @@
   function interval(st) { var base = 5 + (parseInt(hash(deviceId(st)), 36) % 6); return Math.min(MAX_BACKOFF, base * Math.pow(2, st.fails || 0)) * 60 * 1000; }
   function schedule(first) {
     clearTimeout(timer);
-    if (skipReason() === 'noapi' || !enabled()) return;
+    var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) return;
     var st = load();
     timer = setTimeout(function () { flush().then(function () { schedule(false); }); }, first === true && !busy ? FIRST_MS : interval(st));
   }
@@ -187,7 +189,7 @@
 
   function init() {
     addRow();
-    if (skipReason() !== 'noapi') schedule(true);
+    var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') schedule(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

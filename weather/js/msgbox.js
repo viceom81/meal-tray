@@ -15,6 +15,7 @@
  * 개발자 노트: 관리자가 승인해 보낸 업데이트 노트(서버 noteList, 누구나 받음·반 구분 없음). 기기마다 읽음 표시는 localStorage(noteRead). 안 읽은 노트는 최근 14일 것만 세요.
  *   서버가 아직 note 동작을 모르면(재배포 전) 조용히 건너뛰고, 관리자가 보내려 할 때만 「서버 업데이트 필요」 안내를 보여요.
  * 소리: 새 글이 오면 기존 「버튼 소리」 설정을 따라 조용한 딩 한 번(JMBoard.chime).
+ * 둘러보기 모드(?tour=1): 개발자 노트 읽기만 서버에 물어요. 보내기·이름 등록·관리자 로그인은 막고 「둘러보기에서는 쓸 수 없어요」.
  */
 (function (global) {
   'use strict';
@@ -58,8 +59,9 @@
     return '';
   }
   var autoBusy = false;
+  function tour() { return !!(global.JMTour && JMTour.on); }
   function autoClass() {
-    if (S.admin || autoBusy) return Promise.resolve();
+    if (S.admin || autoBusy || tour()) return Promise.resolve(); // 둘러보기: 서버에 이름 등록 안 해요
     var lab = plateClass(); if (!lab) return Promise.resolve();
     if (S.my.registered && lsGet('auto') !== '1') return Promise.resolve();      // 손으로 정한 이름은 그대로
     if (S.my.registered && S.my.name === lab && S.my.kind === 'class' && lsGet('autoSynced') === lab) return Promise.resolve();
@@ -110,7 +112,10 @@
     return OK_URL.test(n || '') ? n : '';
   }
   function available() { return !!base(); }
+  // 둘러보기 모드: 서버에는 읽기(개발자 노트 목록)만. 보내기·이름 등록·관리자 로그인·읽음 표시는 막아요.
+  var TOUR_READ = { noteList: 1 };
   function call(body) {
+    if (tour() && !(body && TOUR_READ[body.action])) return Promise.reject(Object.assign(new Error('둘러보기에서는 쓸 수 없어요.'), { code: 'tour' }));
     var b = base();
     if (!b) return Promise.reject(Object.assign(new Error('서버 없음'), { code: 'noapi' }));
     if (b === 'mock') return loadMock().then(function () { return JMMsgMock.call(body); });
@@ -132,6 +137,7 @@
   function friendly(e) {
     var c = e && e.code;
     if (c === 'noapi') return '메시지함 서버가 아직 준비되지 않았어요.';
+    if (c === 'tour') return '둘러보기에서는 메시지를 보낼 수 없어요(구경만 할 수 있어요).';
     if (S.offline || c === 'timeout' || c === 'http') return '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.';
     return (e && e.message) || '잘 안 됐어요.';
   }
@@ -566,10 +572,11 @@
     notesBack: function () { S.view = S.admin ? 'admin' : 'home'; render(); },
     noteOpen: function (el) { S.nsel = el.getAttribute('data-id'); updateNotes(); },
     draftOpen: function () { try { JMDevNote.open(); } catch (e) {} },
-    toLogin: function () { S.adminErr = ''; S.view = 'adminLogin'; render(); },
+    toLogin: function () { if (tour()) { if (JMTour.deny) JMTour.deny('메시지함 관리자'); note('둘러보기에서는 관리자로 들어갈 수 없어요.', 'err'); return; } S.adminErr = ''; S.view = 'adminLogin'; render(); },
     kind: function (el) { S.my.kind = el.getAttribute('data-kind'); S.view = 'name'; render(); },
     saveName: function (el) {
       var name;
+      if (tour()) { if (JMTour.deny) JMTour.deny('메시지함 이름 정하기'); note(friendly({ code: 'tour' }), 'err'); return; }
       if (S.my.kind === 'class') name = $('#mbLv').value + ' ' + $('#mbGr').value + '학년 ' + $('#mbCl').value + '반';
       else name = ($('#mbName').value || '').replace(/\s+/g, ' ').trim();
       if (!name) { note('이름을 써 주세요.', 'err'); return; }
@@ -581,6 +588,7 @@
     },
     send: function (el) {
       var ta = $('#mbText'), text = (ta.value || '').trim();
+      if (tour()) { if (JMTour.deny) JMTour.deny('메시지 보내기'); note(friendly({ code: 'tour' }), 'err'); return; }
       if (!text) { note('글을 써 주세요.', 'err'); ta.focus(); return; }
       busy(el, true); note('보내는 중…');
       var sendIt = function () { return api({ action: 'msgSend', token: token(), text: text }); };
@@ -595,6 +603,7 @@
     },
     login: function (el) {
       var pin = ($('#mbPin').value || '').trim();
+      if (tour()) { if ($('#mbPin')) $('#mbPin').value = ''; if (JMTour.deny) JMTour.deny('메시지함 관리자'); return; }
       if (!pin) { note('비밀번호를 넣어 주세요.', 'err'); return; }
       busy(el, true); note('확인하는 중…');
       adminLogin(pin).then(function () { $('#mbPin') && ($('#mbPin').value = ''); S.view = 'admin'; render(); schedule(); }, function (er) { busy(el, false); var p = $('#mbPin'); if (p) { p.value = ''; p.focus(); } note(friendly(er), 'err'); });

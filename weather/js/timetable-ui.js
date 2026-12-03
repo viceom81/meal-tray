@@ -2,6 +2,7 @@
  * timetable-ui.js — 시간표 설정 화면들(상황판·시간표 페이지 공통, ES module)
  *   openWizard({ host, onSave, onClose, initial, user, tab })   첫 설정 · 우리 반 바꾸기 (과정 → 학년 → 반, 반 별명)
  *     user = window.JMClassUser(상황판)이면 맨 위 「사용자」 탭: 담임(우리 반) · 교과 선생님 · 개발자(메시지함 관리자 PIN)
+ *     개발자 모드면 개발자 탭에 「외부인 둘러보기 주소」(복사 · QR, js/tour.js). 둘러보기 모드에서는 개발자 탭이 「쓸 수 없어요」 안내만.
  *   openPlacePicker({ host, cls, onChange })          장소 카드 고르기(과목마다 · 요일·교시마다)
  *   openManualEditor({ host, cls, onSave })           전공과 시간표 직접 입력(이 기기)
  * host: 1920×1080 무대 요소(상황판 #ui) 또는 document.body(이때는 화면에 맞춰 줄여요)
@@ -310,6 +311,14 @@ export function openWizard(opts) {
     const msg = st.devMsg ? '<div class="cu-devmsg ' + st.devKind + '" role="status" aria-live="polite">' + esc(st.devMsg) + '</div>' : '<div class="cu-devmsg" role="status" aria-live="polite"></div>';
     const combo = g.cls ? '담임 반 <b>' + esc(TT.formatClassLabel(g.cls)) + '</b>' : g.subj ? '교과 <b>' + esc(U.subjLabel(g.subj)) + '</b>' : '아직 안 정했어요';
     let card;
+    const TR = window.JMTour;
+    if (TR && TR.on) { // 둘러보기: 개발자 로그인 없음
+      card = '<div class="ttu-step"><i>🔒</i>둘러보기에서는 쓸 수 없어요</div>' +
+        '<p class="cu-devp">개발자(관리자) 로그인은 학교 선생님 기기에서만 할 수 있어요.<br>둘러보기에서는 <b>담임</b>·<b>교과 선생님</b> 탭을 눌러 반·교과를 바꿔 볼 수 있어요. 바꾼 것은 저장되지 않아요.</p>';
+      return topHTML('개발자로 들어가기', '개발자') +
+        '<div class="ttu-body"><div class="ttu-card cu-devcard" style="flex:1;min-width:0">' + card + '</div>' +
+        '<div class="ttu-card ttu-side"><div class="lab">둘러보기 중</div><div class="np cu-pl cu-pl-dev" aria-label="둘러보기"><span class="cu-pl-main" data-n="4">둘러보기</span></div><div class="line">깃발은 「둘러보기」로 보여요.</div></div></div>';
+    }
     if (!dv) {
       card = '<div class="ttu-step"><i>🔑</i>개발자 비밀번호</div>' +
         '<p class="cu-devp">메시지함 관리자 PIN(시트 메뉴 「메시지 관리자 PIN 설정」, 숫자 6~12자리)으로 확인해요.<br>맞으면 서버가 관리자 열쇠(30일)를 주고 이 기기가 개발자 기기가 돼요. PIN 은 이 기기에 저장하지 않아요.' + (mock() ? '<br><b>(시험용 서버 · PIN 246810)</b>' : '') + '</p>' +
@@ -319,7 +328,7 @@ export function openWizard(opts) {
     } else {
       card = '<div class="ttu-step"><i>✓</i>지금 개발자 모드예요</div>' +
         '<p class="cu-devp">이 기기는 반 설정과 상관없이 깃발에 <b>「' + esc(g.devName) + ' · 개발자」</b>가 보여요.<br>시간표·하루 열기 등은 함께 정해 둔 것을 써요: ' + combo + '</p>' +
-        '<div class="cu-devbtns"><button type="button" class="cu-devbtn" data-tab="homeroom">담임 반 정하기</button><button type="button" class="cu-devbtn" data-tab="subject">교과로 정하기</button><button type="button" class="cu-devbtn off" data-act="devoff">개발자 모드 끄기</button></div>' + msg;
+        '<div class="cu-devbtns"><button type="button" class="cu-devbtn" data-tab="homeroom">담임 반 정하기</button><button type="button" class="cu-devbtn" data-tab="subject">교과로 정하기</button><button type="button" class="cu-devbtn off" data-act="devoff">개발자 모드 끄기</button></div>' + msg + tourShare();
     }
     return topHTML(dv ? '개발자 모드예요' : '개발자로 들어가기', '개발자') +
       '<div class="ttu-body"><div class="ttu-card cu-devcard" style="flex:1;min-width:0">' + card + '</div>' +
@@ -330,6 +339,14 @@ export function openWizard(opts) {
       '</div></div>';
   }
 
+  // 개발자 모드에서만: 외부인에게 보낼 「둘러보기 주소」(복사 · QR) — js/tour.js
+  function tourShare() {
+    const TR = window.JMTour; if (!TR || TR.on || !TR.shareUrl) return '';
+    const u = TR.shareUrl();
+    return '<div class="cu-tour"><div class="cu-tqr">' + (TR.qrSvg ? TR.qrSvg(u) : '') + '</div><div class="cu-tbody"><div class="cu-tt">외부인 둘러보기 주소</div>' +
+      '<code class="cu-turl">' + esc(u) + '</code><div class="cu-tnote">이 주소로 들어온 사람은 자유롭게 만져 볼 수 있지만 설정은 저장되지 않아요. 통계에는 「외부인 둘러보기」 방문 수만 남아요.</div>' +
+      '<button type="button" class="cu-tcopy' + (st.tourCopied ? ' ok' : '') + '" data-act="tourcopy">' + (st.tourCopied ? '복사했어요 ✓' : '둘러보기 주소 복사') + '</button></div></div>';
+  }
   function render() {
     if (!U && st.tab !== 'homeroom') st.tab = 'homeroom';
     const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
@@ -343,6 +360,7 @@ export function openWizard(opts) {
     if (pinFocus && pinNew) pinNew.focus({ preventScroll: true });
   }
   function devLogin() {
+    if (window.JMTour && JMTour.on) { if (JMTour.deny) JMTour.deny('개발자 로그인'); return; }
     const p = box.querySelector('#cuPin'); const pin = p ? String(p.value || '').trim() : '';
     if (p) p.value = '';                                   // PIN 은 화면에도 남기지 않아요
     if (!pin) { st.devMsg = '비밀번호를 넣어 주세요.'; st.devKind = 'err'; render(); return; }
@@ -377,6 +395,7 @@ export function openWizard(opts) {
     else if (b.dataset.act === 'custom') { const v = TT.cleanSubject(st.sCustom).slice(0, 12); if (!v) return; st.sSubject = v; st.sCustom = ''; st.done = false; }
     else if (b.dataset.act === 'close') { m.close(); return; }
     else if (b.dataset.act === 'devin') { devLogin(); return; }
+    else if (b.dataset.act === 'tourcopy') { const TR = window.JMTour; if (TR && TR.copy) TR.copy().then((ok) => { st.tourCopied = !!ok; render(); setTimeout(() => { st.tourCopied = false; if (box.isConnected) render(); }, 2500); }); return; }
     else if (b.dataset.act === 'devoff') { try { if (window.JMAdminMode) JMAdminMode.off(); } catch (er) {} st.devMsg = '개발자 모드를 껐어요.'; st.devKind = 'ok'; st.tab = U && U.isSubject() ? 'subject' : 'homeroom'; }
     else if (b.dataset.act === 'save') {
       let c;
