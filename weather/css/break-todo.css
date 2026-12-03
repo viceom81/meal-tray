@@ -1,0 +1,88 @@
+/* 쉬는 시간 할 일 창 (js/break-todo.js) — 왼쪽 위 x28~1000 · y292~668(공부 시간 준비 창과 같은 자리, 시간대가 달라 같이 뜨지 않아요).
+   쉬는 시간 안내창(가운데 아래 x530~1390 · y736~998)·정문 소식 띠(y680~728)와 겹치지 않아요. 1920×1080 상황판 좌표. */
+#ui > #breakTodo { pointer-events: auto; }
+.btd-card { position: absolute; left: 28px; top: 292px; width: 972px; height: 376px; z-index: 6; box-sizing: border-box; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #12507A;
+  border-radius: 38px; background: rgba(255, 255, 255, .96); border: 6px solid #FFB45C; box-shadow: 0 14px 30px rgba(18, 55, 95, .36), inset 0 0 0 3px rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translateX(-28px); overflow: hidden; }
+.btd-card[hidden] { display: none; }
+.btd-card.in { animation: btd-in .38s ease-out forwards; }
+.btd-card.out { opacity: 0; transform: translateX(-28px); transition: opacity .3s, transform .3s; }
+@keyframes btd-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+
+.btd-head { position: absolute; left: 0; right: 0; top: 0; height: 96px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 18px; box-sizing: border-box; }
+.btd-head::after { content: ''; position: absolute; left: 18px; right: 120px; bottom: 6px; height: 6px; border-radius: 999px; background: linear-gradient(90deg, #FFB45C, #FFE0B0 70%, rgba(255, 224, 176, 0)); }
+.btd-mas { flex: 0 0 auto; height: 78px; width: auto; max-width: 104px; object-fit: contain; }
+.btd-h { margin: 0; font-weight: 400; font-size: 54px; line-height: 1.05; color: #12507A; letter-spacing: -1px; white-space: nowrap; }
+.btd-x { margin: 0 0 0 auto; flex: 0 0 84px; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(18, 80, 122, .1); color: #3F6585; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btd-x:hover { background: rgba(18, 80, 122, .18); }
+.btd-x:active { transform: scale(.94); }
+.btd-x:focus-visible { outline: 4px solid #1B8FC6; outline-offset: 2px; }
+
+.btd-list { position: absolute; left: 16px; right: 16px; top: 104px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.btd-item { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 5px solid #1F3A5F; border-radius: 26px; background: #FFF; overflow: hidden; cursor: pointer; font: inherit; color: inherit; text-align: center;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: border-color .25s, box-shadow .25s; }
+.btd-item:focus-visible { outline: 5px solid #1B8FC6; outline-offset: 2px; }
+.btd-item.tap { animation: btd-tap .32s ease-out; }
+@keyframes btd-tap { 0% { transform: scale(1); } 35% { transform: scale(.975); } 100% { transform: scale(1); } }
+.btd-item.talk { border-color: #F08A24; box-shadow: 0 0 0 4px rgba(255, 180, 92, .3), 0 6px 14px rgba(240, 138, 36, .28); }
+.btd-pic { position: relative; flex: 1 1 auto; min-height: 0; background: #FFF; overflow: hidden; }
+.btd-still, .btd-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 60%; background: #FFF; }
+.btd-pic video { opacity: 0; transition: opacity .2s; }
+.btd-pic.playing video { opacity: 1; } /* 영상은 누른 뒤 재생하는 동안만 보이고, 평소엔 포스터 그림(.btd-still) */
+.btd-lab { flex: 0 0 66px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #EEF3F8; border-top: 4px solid #1F3A5F; padding: 0 8px; transition: background .25s, border-color .25s; }
+.btd-lab b { font-weight: 400; font-size: 39px; line-height: 1; color: #1F3A5F; white-space: nowrap; letter-spacing: -1px; transition: color .25s; }
+.btd-spk { flex: 0 0 auto; width: 38px; height: 38px; color: #1F3A5F; transition: color .25s; }
+.btd-item.talk .btd-lab { background: #FFB45C; border-top-color: #F08A24; }
+.btd-item.talk .btd-lab b, .btd-item.talk .btd-spk { color: #FFF; }
+.btd-item.talk .btd-w1 { animation: btd-wave 1s ease-in-out infinite; }
+.btd-item.talk .btd-w2 { animation: btd-wave 1s ease-in-out .2s infinite; }
+@keyframes btd-wave { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* 말풍선: 정이·무니가 제목 자리에서 말해요(말하는 동안 제목은 잠깐 숨어요 · 소리가 꺼져 있어도 늘 보여요) */
+.btd-h { transition: opacity .2s; }
+.btd-card.saying .btd-h { opacity: 0; }
+.btd-bub { position: absolute; left: 132px; top: 12px; max-width: 740px; height: 70px; margin: 0; box-sizing: border-box; display: block; padding: 0 28px; line-height: 58px; border-radius: 26px; background: #FFF; border: 5px solid #F08A24; color: #12507A;
+  font-size: 46px; box-shadow: 0 6px 14px rgba(18, 55, 95, .2); opacity: 0; transform: translateX(-12px) scale(.85); transform-origin: 0 50%; pointer-events: none; z-index: 2; }
+.btd-bub > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btd-bub.long { font-size: 34px; line-height: 60px; }
+.btd-bub::before { content: ''; position: absolute; left: -15px; top: 50%; width: 20px; height: 20px; margin-top: -12px; background: #FFF; border-left: 5px solid #F08A24; border-bottom: 5px solid #F08A24; transform: rotate(45deg); }
+.btd-bub.show { animation: btd-bub .32s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+@keyframes btd-bub { from { opacity: 0; transform: translateX(-12px) scale(.85); } to { opacity: 1; transform: translateX(0) scale(1); } }
+
+/* 정지 그림일 때 누르면 나오는 짧은 움직임(영상이 있으면 영상을 재생해요) */
+.btd-pic:not(.hasvid) .btd-still { transform-origin: 50% 100%; }
+.btd-m-toilet.act .btd-pic:not(.hasvid) .btd-still { animation: btd-toilet 1.8s ease-in-out; }
+.btd-m-water.act .btd-pic:not(.hasvid) .btd-still { animation: btd-water 1.8s ease-in-out; transform-origin: 50% 85%; }
+.btd-m-play.act .btd-pic:not(.hasvid) .btd-still { animation: btd-play 1.8s ease-in-out; }
+@keyframes btd-toilet { 0%, 100% { transform: translateX(0) rotate(0); } 15% { transform: translateX(-14px) rotate(-3deg); } 32% { transform: translateX(14px) rotate(3deg); } 50% { transform: translateX(-10px) rotate(-2deg); } 68% { transform: translateX(8px) rotate(1.5deg); } 84% { transform: translateX(-3px) rotate(0); } }
+@keyframes btd-water { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-16deg) translateY(-10px); } 55% { transform: rotate(-22deg) translateY(-14px); } 80% { transform: rotate(-4deg) translateY(-2px); } }
+@keyframes btd-play { 0%, 100% { transform: translateY(0) scale(1, 1); } 18% { transform: translateY(-22px) scale(.98, 1.03); } 34% { transform: translateY(0) scale(1.04, .95); } 50% { transform: translateY(-14px) scale(.99, 1.02); } 64% { transform: translateY(0) scale(1.03, .97); } 78% { transform: translateY(0) scale(1, 1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btd-card.in { animation: none; opacity: 1; transform: none; }
+  .btd-item.tap, .btd-m-toilet.act .btd-pic:not(.hasvid) .btd-still, .btd-m-water.act .btd-pic:not(.hasvid) .btd-still, .btd-m-play.act .btd-pic:not(.hasvid) .btd-still { animation: none; }
+  .btd-bub.show { animation: none; opacity: 1; transform: none; }
+  .btd-item.talk .btd-w1, .btd-item.talk .btd-w2 { animation: none; }
+}
+
+/* ---------- 관리 화면 「쉬는 시간 할 일」 탭 ---------- */
+.adm-bt { max-width: 820px; }
+.adm-bt .bt-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.adm-bt .bt-row > b { flex: 0 0 188px; font-weight: 600; color: #2B2B2B; }
+.adm-bt input[type=text], .adm-bt input[type=url] { flex: 1 1 260px; min-width: 0; height: 40px; padding: 0 12px; border: 2px solid #CFE0EC; border-radius: 10px; font-size: 16px; }
+.adm-bt input.bt-t { flex: 0 0 170px; }
+.adm-bt input.bt-s { flex: 1 1 220px; }
+.adm-bt input[type=number] { width: 84px; height: 40px; padding: 0 10px; border: 2px solid #CFE0EC; border-radius: 10px; font-size: 16px; text-align: right; }
+.adm-bt .bt-sw { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+.adm-bt .bt-hint { margin: 2px 0 0 200px; font-size: 13px; color: #5A6A7A; }
+.adm-bt .bt-card { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 12px 0 2px; padding: 10px 12px; border: 2px solid #F3E3CF; border-radius: 14px; background: #FFFCF7; }
+.adm-bt .bt-card img { flex: 0 0 auto; width: 96px; height: 72px; object-fit: contain; background: #FFF; border: 2px solid #F3E3CF; border-radius: 10px; }
+.adm-bt .bt-card .bt-no { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #F08A24; color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.adm-bt .bt-card .bt-u { flex: 1 0 calc(100% - 160px); margin-left: 150px; }
+.adm-bt .bt-card .bt-say { flex: 0 0 auto; height: 40px; padding: 0 12px; border: 2px solid #F3C58F; border-radius: 10px; background: #FFF; color: #9A5200; font-size: 15px; font-weight: 600; cursor: pointer; }
+.adm-bt .bt-card .bt-msg { flex: 1 0 100%; margin: 0 0 0 150px; font-size: 13px; color: #5A6A7A; }
+.adm-bt .bt-card .bt-msg:empty { display: none; }
+.adm-bt .bt-state { padding: 12px 16px; border-radius: 12px; background: #FFF6E5; border: 2px solid #FFD58A; color: #7A4A00; font-size: 15px; line-height: 1.5; margin-top: 12px; }
+.adm-bt .bt-state.ok { background: #E9F8EF; border-color: #8FD6A8; color: #14633A; }
+.adm-bt .adm-actions { margin: 14px 0 8px; }
+@media (max-width: 760px) { .adm-bt .bt-row > b { flex-basis: 100%; } .adm-bt .bt-hint, .adm-bt .bt-card .bt-msg { margin-left: 0; } .adm-bt .bt-card .bt-u { margin-left: 0; flex-basis: 100%; } }
