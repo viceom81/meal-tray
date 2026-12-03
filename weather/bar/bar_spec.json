@@ -65,12 +65,12 @@
       "color": "#FE91A1",
       "action": {
         "type": "link",
-        "url": "https://viceom81.github.io/meal-tray/",
+        "url": "../?from=board",
         "open": "same_tab"
       },
       "data_source": "나이스 급식식단정보 mealServiceDietInfo (B10/7010457, 중식) — 이미 운영 중인 웹앱",
       "status": "live",
-      "teacher_note": "같은 저장소(viceom81/meal-tray) 루트. 급식판 쪽에 '날씨로 돌아가기' 버튼(../weather/) 추가 권장"
+      "teacher_note": "같은 저장소(viceom81/meal-tray) 루트(../). ?from=board 를 꼭 붙여요 — 급식판은 이 표시 없이 주소로 바로 들어오면 상황판 첫 화면으로 돌려보내요(?via=meal, 2026-12-03)"
     },
     {
       "id": "btn_timetable",

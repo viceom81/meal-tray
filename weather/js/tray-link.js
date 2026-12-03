@@ -10,6 +10,11 @@
  *   전자칠판 터치: 닫기 단추는 크게(높이 84px), 바깥 어두운 곳을 눌러도 닫히지 않아요(학생이 놓다가 실수로 닫히지 않게). Esc 로도 닫혀요.
  * 켜기/끄기: 관리 화면 「급식판 차리기」 탭(기본 켬, 이 기기에만 저장 localStorage 'jm-weather.tray'). 끄면 학습 모음의 카드가 사라져요. ?tray=off 로 이번에만 끄기, ?tray=on 으로 켜기.
  * 사용 기록: jm-usage { type:'popup', detail:'tray' } (열 때마다 1번) — 반별 통계에서는 「급식」으로 합쳐 세요.
+ * 직접 주소 접속(2026-12-03): 급식판(루트 ../ · ../tray/)은 상황판을 거치지 않고 주소로 바로 들어오면 이 상황판 첫 화면으로 돌려보내요
+ *   (두 페이지 <head> 맨 위 「상황판 거쳐 오기」, 상황판 링크는 ?from=board 를 붙여요). 그때 붙는 ?via=meal|tray 를 여기서
+ *   ① 주소에서 바로 지우고(새로 고침해도 다시 세지 않게) ② 사용 기록 direct:meal / direct:tray 를 1번 남기고(「직접 주소 접속(급식판)」)
+ *   ③ 정이·무니 위에 「급식판은 여기서 열어요」 말풍선을 몇 초 보여 줘요(누르면 정이·무니 메뉴가 열려요). 관리자 모드 기기는 「직접 열기」 링크가 더 붙어요.
+ *   반별 통계 서버는 정해진 기능 이름만 받아서 direct:* 는 보내지 않아요(돌려보내진 뒤 「급식」 단추를 누르면 그게 '급식'으로 세어져요. 두 번 세지 않게).
  */
 (function (global) {
   'use strict';
@@ -97,5 +102,64 @@
   };
   (global.NoticeAdminExt = global.NoticeAdminExt || []).push(ext);
 
-  global.JMTray = { open: open, close: close, isOpen: isOpen, enabled: enabled, setOn: setOn, icon: ICON, src: SRC };
+  // ───────── 직접 주소 접속 → 상황판으로 돌려보내진 경우(?via=meal|tray) ─────────
+  var DIRECT_NAMES = { 'direct:meal': '직접 주소 접속(급식판)', 'direct:tray': '직접 주소 접속(급식판 차리기)' };
+  try { if (global.UsageLog && UsageLog.NAMES) Object.keys(DIRECT_NAMES).forEach(function (k) { if (!UsageLog.NAMES[k]) UsageLog.NAMES[k] = DIRECT_NAMES[k]; }); } catch (e) {}
+  var via = Q.get('via'); via = via === 'meal' || via === 'tray' ? via : '';
+  if (Q.has('via')) try { var u0 = new URL(location.href); u0.searchParams.delete('via'); history.replaceState(history.state, '', u0.pathname + u0.search + u0.hash); } catch (e) {}
+  function adminOn() { try { return global.JMAdminMode ? JMAdminMode.on() : localStorage.getItem('jm-weather.adminmode') === '1'; } catch (e) { return false; } }
+  var toast = null, toastT = 0;
+  function hideToast() {
+    clearTimeout(toastT); if (!toast) return;
+    var el = toast; toast = null; el.classList.remove('on');
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 400);
+  }
+  function placeToast(el) { // 정이·무니(#mascot) 바로 위에 꼬리가 오게(무대 1920×1080 좌표). 글꼴이 늦게 와도 다시 맞춰요
+    if (!el || !el.parentNode) return;
+    var ui = el.parentNode, m = document.getElementById('mascot'), W = ui.offsetWidth || 1920, s = el.style;
+    var ur = ui.getBoundingClientRect(), sc = ur.width / W, mr = m ? m.getBoundingClientRect() : null;
+    var w = el.offsetWidth, hh = el.offsetHeight;
+    if (mr && mr.width > 0 && sc > 0 && w > 0) {
+      var cx = (mr.left + mr.width / 2 - ur.left) / sc, top = (mr.top - ur.top) / sc;
+      var left = Math.max(24, Math.min(W - w - 24, cx - w + 120));
+      s.right = 'auto'; s.bottom = 'auto'; s.left = Math.round(left) + 'px'; s.top = Math.round(Math.max(24, top - hh - 26)) + 'px';
+      s.setProperty('--tail', Math.round(Math.max(40, Math.min(w - 40, cx - left))) + 'px');
+    } else { s.left = 'auto'; s.top = 'auto'; s.right = '40px'; s.bottom = '240px'; s.setProperty('--tail', '80%'); }
+  }
+  function showToast(kind) {
+    if (toast) return;
+    var adm = adminOn(), tray = kind === 'tray';
+    var el = document.createElement('div'); el.className = 'tl-toast' + (adm ? ' adm' : ''); el.setAttribute('role', 'status'); el.setAttribute('data-no-shot', '');
+    el.innerHTML = '<img class="tl-toast-mas" alt="" src="' + esc(mascot()) + '">' +
+      '<div class="tl-toast-tx"><b>' + (tray ? '급식판 차리기도 여기서 열어요' : '급식판은 여기서 열어요') + '</b>' +
+      '<span>정이·무니를 누르고 <em>「급식」</em> 단추를 골라요</span>' +
+      (adm ? '<a class="tl-toast-go" href="' + (tray ? '../tray/?from=board' : '../?from=board') + '">관리자 기기 · 직접 열기</a>' : '') + '</div>' +
+      '<i class="tl-toast-tail" aria-hidden="true"></i>';
+    el.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a')) return; // 「직접 열기」 링크는 그대로
+      var m = document.getElementById('mascot');
+      hideToast();
+      if (m && m.getAttribute('aria-expanded') !== 'true') m.click(); // 정이·무니 메뉴 열기(급식 단추가 보여요)
+    });
+    (document.getElementById('ui') || document.body).appendChild(el);
+    placeToast(el);
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeToast(el); }); } catch (e) {}
+    setTimeout(function () { placeToast(el); }, 450);
+    toast = el;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+    toastT = setTimeout(hideToast, adm ? 12000 : 7000);
+    var bar = document.getElementById('bar'); // 메뉴가 열리면 말풍선은 물러나요
+    if (bar && global.MutationObserver) { var mo = new MutationObserver(function () { if (bar.classList.contains('open')) { hideToast(); mo.disconnect(); } }); mo.observe(bar, { attributes: true, attributeFilter: ['class'] }); }
+  }
+  if (via) {
+    try { if (global.UsageLog) UsageLog.log('direct', via); else document.addEventListener('DOMContentLoaded', function () { log('direct', via); }); } catch (e) {}
+    var waited = 0;
+    (function wait() { // 첫 화면 준비(js/smooth.js 의 jm-boot)가 끝나고 조금 뒤에
+      var h = document.documentElement;
+      if ((h.classList.contains('jm-boot') || !document.getElementById('mascot')) && waited < 8000) { waited += 200; setTimeout(wait, 200); return; }
+      setTimeout(function () { showToast(via); }, 900);
+    })();
+  }
+
+  global.JMTray = { open: open, close: close, isOpen: isOpen, enabled: enabled, setOn: setOn, icon: ICON, src: SRC, directToast: showToast };
 })(window);

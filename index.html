@@ -2,6 +2,27 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 상황판 거쳐 오기(2026-12-03): 이 주소로 바로 들어오면 정문학교 상황판 첫 화면(../weather/)으로 보내요 → 모든 이용이 상황판(반별 통계)을 거쳐요.
+   통과: ?from=board(상황판 링크가 붙여요) · 상황판(/weather/) 안의 창(iframe) · 상황판에서 넘어온 같은 탭(referrer) · 이 탭에서 이미 통과(sessionStorage 'jm-board.via').
+   예외: localhost·127.0.0.1·file:(개발·자동 점검). 보낼 때 ?via=meal 를 붙여요(상황판 js/tray-link.js 가 1번 기록하고 주소에서 지워요). 같은 코드: tray/index.html */
+(function(){
+  var VIA='meal', HOME='weather/', K='jm-board.via', L=location, h=L.hostname, how='', q=null;
+  if (L.protocol==='file:' || !h || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)) { window.MT_VIA_BOARD='dev'; return; }
+  try{ q=new URLSearchParams(L.search); if(q.get('from')==='board') how='param'; }catch(e){}
+  if(!how) try{ var P=window.parent; if(P!==window && P.location.origin===L.origin && /\/weather\//.test(P.location.pathname)) how='frame'; }catch(e){}
+  if(!how) try{ var r=document.referrer; if(r && r.indexOf(L.origin+'/')===0 && /\/weather\//.test(new URL(r).pathname)) how='ref'; }catch(e){}
+  if(!how) try{ if(sessionStorage.getItem(K)==='1') how='session'; }catch(e){}
+  if(how){
+    window.MT_VIA_BOARD=how;
+    try{ sessionStorage.setItem(K,'1'); }catch(e){}
+    if(how==='param') try{ q.delete('from'); var s=q.toString(); history.replaceState(history.state,'',L.pathname+(s?'?'+s:'')+L.hash); }catch(e){}
+    return;
+  }
+  document.documentElement.style.visibility='hidden';
+  L.replace(new URL(HOME+'?via='+VIA, L.href).href);
+  document.write('<plaintext style="display:none">');   // 나머지 화면·스크립트(급식 API·방문 수)는 실행하지 않아요
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>오늘의 급식판 만들기</title>
 <link rel="icon" type="image/png" sizes="32x32" href="weather/img/icon/favicon-32.png">
@@ -104,7 +125,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 </header>
 <aside class="trylink" aria-label="학생이 직접 해 보기">
   <div class="tx"><b>학생이 직접 해 보기: 급식판 차리기</b><span>학습지를 만들지 않고, 학생이 전자칠판·태블릿에서 오늘 급식 사진을 식판 칸에 직접 놓아 봐요.</span></div>
-  <a id="trayBtn" href="tray/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 6v13M10 12.5h11.5" stroke="currentColor" stroke-width="2"/></svg>급식판 차리기 열기</a>
+  <a id="trayBtn" href="tray/?from=board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 6v13M10 12.5h11.5" stroke="currentColor" stroke-width="2"/></svg>급식판 차리기 열기</a>
 </aside>
 <nav class="weeks" id="weeks" aria-label="주 선택"></nav>
 <div class="bar">
@@ -168,7 +189,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   const a = document.getElementById("homeBtn"); if (!a) return;
   let ref = ""; try{ ref = document.referrer || ""; }catch(e){}
   const boardRef = ref.indexOf(location.origin) === 0 && ref.indexOf("/weather/") !== -1;
-  const fromBoard = boardRef || (!ref && new URLSearchParams(location.search).get("from") === "board");
+  const fromBoard = boardRef || (!ref && (window.MT_VIA_BOARD === "param" || new URLSearchParams(location.search).get("from") === "board"));   // ?from=board 는 맨 위 「상황판 거쳐 오기」가 주소에서 지워요(MT_VIA_BOARD)
   a.addEventListener("click", e => {
     if (!fromBoard || history.length < 2) return;   // 그냥 링크로 이동
     e.preventDefault();
@@ -227,15 +248,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261203c";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261203d";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js?v=20261203c"></script>
-<script src="ws/matchpic.js?v=20261203c"></script>
-<script src="ws/trace.js?v=20261203c"></script>
-<script src="ws/sets.js?v=20261203c"></script>
-<script src="ws/cutpaste.js?v=20261203c"></script>
+<script src="ws/match.js?v=20261203d"></script>
+<script src="ws/matchpic.js?v=20261203d"></script>
+<script src="ws/trace.js?v=20261203d"></script>
+<script src="ws/sets.js?v=20261203d"></script>
+<script src="ws/cutpaste.js?v=20261203d"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
