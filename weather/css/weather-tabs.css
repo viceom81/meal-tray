@@ -1,0 +1,109 @@
+/* 「지금 날씨」 창 탭(js/weather-tabs.js, 2026-12-04): 지금 · 시간별 · 이번 주 · 자세히
+   1920×1080 무대 좌표 그대로(창 높이는 네 칸 중 가장 큰 칸 = 탭을 바꿔도 창 크기가 그대로). */
+.modal-box.wxt-box { gap: 14px; padding: 20px 30px 22px; }
+.wxt-box .wq-go { margin-top: 2px; }
+.wxt-box .pop-foot { min-height: 48px; } /* 탭마다 붙는 출처 한 줄(.wxt-src)까지 두 줄 자리 → 창 높이가 그대로 */
+.wxt { display: flex; flex-direction: column; gap: 14px; }
+
+/* 탭 줄 */
+.wxt-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 6px; border-radius: 22px; background: #EEF5FA; }
+.wxt-tab { display: flex; align-items: center; justify-content: center; gap: 10px; height: 62px; padding: 0 12px; border-radius: 17px; border: 3px solid transparent; background: transparent;
+  font: inherit; font-size: 31px; line-height: 1; color: #5B6B7B; cursor: pointer; }
+.wxt-tab svg { width: 34px; height: 34px; flex: none; }
+.wxt-tab img { width: 42px; height: 42px; flex: none; object-fit: contain; }
+.wxt-tab.on { background: #FFF; border-color: #00B0F0; color: #0A6F9C; box-shadow: 0 3px 10px rgba(40, 70, 110, .12); }
+.wxt-tab:not(.on):active { background: rgba(255, 255, 255, .6); }
+
+/* 칸: 같은 자리에 겹쳐 두고 고른 칸만 보여요 → 높이는 가장 큰 칸 */
+.wxt-pans { display: grid; }
+.wxt-pan { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; visibility: hidden; }
+.wxt-pan.on { visibility: visible; }
+.wxt-pan.on > * { animation: wxtin .22s ease; }
+body.calm .wxt-pan.on > * { animation: none; }
+@keyframes wxtin { from { opacity: 0; } to { opacity: 1; } }
+
+/* 못 받았을 때 */
+.wxt-empty { flex: 1; min-height: 300px; display: flex; align-items: center; justify-content: center; gap: 24px; border-radius: 22px; background: #F4F8FB; border: 3px dashed #CBDCE8; color: #4A5868; }
+.wxt-empty img { width: 104px; height: 104px; opacity: .8; }
+.wxt-empty b { display: block; font-weight: normal; font-size: 38px; line-height: 1.15; color: #404040; }
+.wxt-empty small { display: block; font-size: 24px; margin-top: 6px; color: #6B7C8C; }
+
+/* 날씨 아이콘 자리(기상청 그림) */
+.wxt .kma-tile.wxt-ic { width: 66px; height: 66px; box-shadow: 0 2px 8px rgba(40, 70, 110, .14); }
+.wxt .kma-tile.wxt-ic img { width: 58px; height: 58px; }
+.wxt .pp { display: inline-flex; align-items: center; gap: 4px; font-size: 23px; color: #8B9AA8; }
+.wxt .pp svg { width: 24px; height: 24px; }
+.wxt .pp.mid { color: #3A7FC4; }
+.wxt .pp.hi { color: #FFF; background: #3A8FD9; border-radius: 999px; padding: 1px 10px 1px 6px; }
+
+/* ── 시간별 ── */
+.wxt-hwrap { position: relative; margin-top: auto; }
+.wxt-pan[data-pan="hours"] .wxt-note { margin-bottom: auto; }
+.wxt-hrow { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 4px 12px; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #B9D6E8 transparent;
+  -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+.wxt-hrow.drag { scroll-behavior: auto; cursor: grabbing; }
+.wxt-hrow::-webkit-scrollbar { height: 10px; } .wxt-hrow::-webkit-scrollbar-thumb { background: #B9D6E8; border-radius: 10px; }
+.wxt-h { flex: none; width: 116px; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 12px 0 14px; border-radius: 20px; background: #F4F8FB; }
+.wxt-h .t { font-size: 28px; line-height: 1; color: #4A5868; }
+.wxt-h .tp { font-size: 42px; line-height: 1; }
+.wxt-h .kma-tile.wxt-ic { width: 76px; height: 76px; } .wxt-h .kma-tile.wxt-ic img { width: 68px; height: 68px; }
+.wxt-h .pp { font-size: 25px; }
+.wxt-h.now { background: #E3F5FD; box-shadow: inset 0 0 0 4px #00B0F0; }
+.wxt-h.now .t { color: #0A6F9C; }
+.wxt-h.missing { opacity: .5; }
+.wxt-day { flex: none; align-self: stretch; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 18px; background: #FFF; border: 3px solid #DCE8F1; }
+.wxt-day b { font-weight: normal; font-size: 26px; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 4px; color: #2C6E8C; }
+.wxt-day.tm { margin-left: 8px; }
+.wxt-cls { flex: none; display: flex; flex-direction: column; gap: 0; border-radius: 22px; background: #FFE7A8; padding: 0 6px 6px; }
+.wxt-clsk { font-size: 19px; line-height: 1; color: #8A5A00; padding: 7px 8px 6px; }
+.wxt-clsrow { display: flex; gap: 6px; }
+.wxt-cls .wxt-h { background: #FFF8E1; }
+.wxt-scr { position: absolute; top: calc(50% - 34px); width: 56px; height: 56px; border-radius: 50%; border: 3px solid #BFE3F5; background: rgba(255, 255, 255, .96); color: #2C6E8C; display: flex; align-items: center; justify-content: center;
+  padding: 0; cursor: pointer; z-index: 2; box-shadow: 0 4px 12px rgba(40, 70, 110, .18); }
+.wxt-scr svg { width: 30px; height: 30px; }
+.wxt-scr.l { left: -16px; } .wxt-scr.r { right: -16px; }
+.wxt-scr:disabled { opacity: 0; pointer-events: none; }
+.wxt-note { display: flex; align-items: center; gap: 8px; font-size: 21px; color: #5B6B7B; }
+.wxt-note .sw { width: 22px; height: 22px; border-radius: 7px; background: #FFE7A8; flex: none; }
+.wxt-note .sw.now { background: #E3F5FD; box-shadow: inset 0 0 0 3px #00B0F0; margin-left: 14px; }
+.wxt-note .hint { margin-left: auto; color: #8B9AA8; }
+
+/* ── 이번 주 ── */
+.wxt-week { display: grid; gap: 10px; }
+.wxt-d { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px 10px; border-radius: 20px; background: #F4F8FB; min-width: 0; }
+.wxt-d.today { background: #E3F5FD; box-shadow: inset 0 0 0 4px #00B0F0; }
+.wxt-d.off:not(.today) { background: #FBF5F5; }
+.wxt-d .dn { font-size: 32px; line-height: 1; }
+.wxt-d .dd { font-size: 19px; color: #6B7C8C; line-height: 1; }
+.wxt-d.sun .dn { color: #D8352A; } .wxt-d.sat .dn { color: #2F6FD0; }
+.wxt-d .hol { height: 24px; font-size: 17px; line-height: 24px; padding: 0 9px; border-radius: 999px; background: #FDE3E1; color: #C2352B; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.wxt-d.sat .hol.wk { background: #E3ECFB; color: #2F6FD0; }
+.wxt-d .hol.none { background: none; }
+.wxt-d .wd { font-size: 22px; line-height: 1; color: #4A5868; white-space: nowrap; }
+.wxt-d .rng { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 2px; }
+.wxt-d .rng b { font-weight: normal; font-size: 27px; line-height: 1; }
+.wxt-d .rng .mx { color: #D8352A; } .wxt-d .rng .mn { color: #1F78B4; }
+.wxt-d .track { position: relative; width: 16px; border-radius: 8px; background: #E2EAF1; }
+.wxt-d .track .wbar { position: absolute; left: 0; right: 0; border-radius: 8px; background: linear-gradient(#FF8A5B, #FFC069 45%, #6EC1F0); }
+
+/* ── 자세히 ── */
+.wxt-more { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
+.wxt-c { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 14px; border-radius: 20px; min-width: 0; min-height: 152px; }
+.wxt-c .k { font-size: 21px; color: #4A5868; }
+.wxt-c .row { display: flex; align-items: center; gap: 14px; flex: 1; }
+.wxt-c .pic { width: 70px; height: 70px; flex: none; display: flex; align-items: center; justify-content: center; }
+.wxt-c .pic svg, .wxt-c .pic img { width: 70px; height: 70px; object-fit: contain; }
+.wxt-c .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wxt-c .col b { font-weight: normal; font-size: 34px; line-height: 1.05; }
+.wxt-c .col small { font-size: 20px; line-height: 1.2; color: #5B6B7B; }
+.wxt-c.na .col b { color: #9AA7B3; font-size: 28px; } .wxt-c.na .pic { opacity: .5; }
+.wxt-c .row.two { gap: 10px; justify-content: space-between; }
+.wxt-c .ds, .wxt-c .sn { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wxt-c .ds img { width: 58px; height: 58px; flex: none; }
+.wxt-c .sn svg { width: 52px; height: 36px; flex: none; }
+.wxt-c .ds > span, .wxt-c .sn > span { display: flex; flex-direction: column; min-width: 0; }
+.wxt-c em { font-style: normal; font-size: 18px; color: #5B6B7B; line-height: 1.1; white-space: nowrap; }
+.wxt-c .ds b, .wxt-c .sn b { font-weight: normal; font-size: 29px; line-height: 1.1; white-space: nowrap; }
+.wxt-c .ds small { font-size: 16px; color: #6B7C8C; }
+.wxt-c .cbar { display: inline-block; vertical-align: middle; width: 70px; height: 10px; border-radius: 5px; background: #DDE5EC; margin-right: 8px; overflow: hidden; }
+.wxt-c .cbar i { display: block; height: 100%; background: #8FA3B5; }

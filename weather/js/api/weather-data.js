@@ -195,6 +195,8 @@ const rnd = v => (v == null ? null : Math.round(v));
  *      current: { time:'YYYY-MM-DDTHH:MM', temp, humidity, windMs, precip, sky, pty, thunder } | null,
  *      hourly:  [{ time:'YYYY-MM-DDTHH:00', temp, humidity, windMs, precipProb, precip, snowfall, sky, pty, thunder }],
  *      daily:   [{ date:'YYYY-MM-DD', tempMax, tempMin, sunrise, sunset }] }
+ *      (Open-Meteo 만, 2026-12-04 날씨 창 탭용) hourly 에 uv·visibility·windDir·gust·pressure,
+ *        current 에 windDir·gust·pressure, daily 에 wmo·precipSum·popMax·uvMax·gustMax — 다른 공급자는 없어도 돼요
  *  먼지: fetch(cfg, ctx) → DustSeries
  *    DustSeries = { provider, fetchedAt, attribution, station?,
  *      current: { time, pm10, pm25, grade10?, grade25? }, hourly: [{ time, pm10, pm25 }] }
@@ -214,13 +216,17 @@ async function getJSON(url, ctx) {
 }
 
 // ----- Open-Meteo 예보 -----
-const OM_HOURLY = 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,snowfall';
-const OM_CURRENT = 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m,precipitation,snowfall';
+// 날씨 창 탭(시간별·이번 주·자세히, 2026-12-04): 자외선·가시거리·풍향·돌풍·기압 + 7일 일별 값을 같은 호출에 더 받아요(무료 항목만)
+const OM_HOURLY = 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,snowfall,' +
+  'uv_index,visibility,wind_direction_10m,wind_gusts_10m,pressure_msl';
+const OM_CURRENT = 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m,precipitation,snowfall,' +
+  'wind_direction_10m,wind_gusts_10m,pressure_msl';
+const OM_DAILY = 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,uv_index_max,wind_gusts_10m_max';
 export function openMeteoUrl(cfg, model) {
   return 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.lat + '&longitude=' + cfg.lon +
     '&hourly=' + OM_HOURLY + '&current=' + OM_CURRENT +
-    '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset' +
-    '&timezone=' + encodeURIComponent(cfg.timezone || 'Asia/Seoul') + '&forecast_days=3&wind_speed_unit=ms' +   // 3일: 내일 24시(모레 0시)까지
+    '&daily=' + OM_DAILY +
+    '&timezone=' + encodeURIComponent(cfg.timezone || 'Asia/Seoul') + '&forecast_days=' + (cfg.forecastDays || 7) + '&wind_speed_unit=ms' +   // 7일: 「이번 주」 탭(시간 띠는 내일 24시까지만 써요)
     (model && model !== 'best_match' ? '&models=' + model : '');
 }
 export function parseOpenMeteo(j, cfg = DEFAULTS, model = 'best_match') {
@@ -235,7 +241,9 @@ export function parseOpenMeteo(j, cfg = DEFAULTS, model = 'best_match') {
       humidity: num(H.relative_humidity_2m[i]), windMs: num(H.wind_speed_10m[i]),
       precipProb: num(H.precipitation_probability && H.precipitation_probability[i]),
       precip: num(H.precipitation[i]), snowfall: num(H.snowfall && H.snowfall[i]),
-      sky: k.sky, pty: k.pty, thunder: k.thunder, wmo: num(H.weather_code[i]), cloud: num(H.cloud_cover[i])
+      sky: k.sky, pty: k.pty, thunder: k.thunder, wmo: num(H.weather_code[i]), cloud: num(H.cloud_cover[i]),
+      uv: num(H.uv_index && H.uv_index[i]), visibility: num(H.visibility && H.visibility[i]),
+      windDir: num(H.wind_direction_10m && H.wind_direction_10m[i]), gust: num(H.wind_gusts_10m && H.wind_gusts_10m[i]), pressure: num(H.pressure_msl && H.pressure_msl[i])
     };
   });
   let current = null;
@@ -244,13 +252,17 @@ export function parseOpenMeteo(j, cfg = DEFAULTS, model = 'best_match') {
     const k = wmoToKma(C.weather_code, C.cloud_cover, C.precipitation, C.snowfall, cfg);
     current = {
       time: C.time, temp: num(C.temperature_2m), apparent: num(C.apparent_temperature), humidity: num(C.relative_humidity_2m),
-      windMs: num(C.wind_speed_10m), precip: num(C.precipitation), sky: k.sky, pty: k.pty, thunder: k.thunder, wmo: num(C.weather_code), cloud: num(C.cloud_cover)
+      windMs: num(C.wind_speed_10m), precip: num(C.precipitation), sky: k.sky, pty: k.pty, thunder: k.thunder, wmo: num(C.weather_code), cloud: num(C.cloud_cover),
+      windDir: num(C.wind_direction_10m), gust: num(C.wind_gusts_10m), pressure: num(C.pressure_msl)
     };
   }
   const D = j.daily || { time: [] };
   const daily = (D.time || []).map((date, i) => ({
     date, tempMax: num(D.temperature_2m_max && D.temperature_2m_max[i]), tempMin: num(D.temperature_2m_min && D.temperature_2m_min[i]),
-    sunrise: D.sunrise ? D.sunrise[i] : null, sunset: D.sunset ? D.sunset[i] : null
+    sunrise: D.sunrise ? D.sunrise[i] : null, sunset: D.sunset ? D.sunset[i] : null,
+    wmo: num(D.weather_code && D.weather_code[i]), precipSum: num(D.precipitation_sum && D.precipitation_sum[i]),
+    popMax: num(D.precipitation_probability_max && D.precipitation_probability_max[i]),
+    uvMax: num(D.uv_index_max && D.uv_index_max[i]), gustMax: num(D.wind_gusts_10m_max && D.wind_gusts_10m_max[i])
   }));
   return { provider: 'open-meteo', model, fetchedAt: new Date().toISOString(), attribution: ATTRIBUTION.weather, current, hourly, daily };
 }
@@ -476,7 +488,59 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     outfit: rep ? outfitFor(avgSchoolTemp, rep, dustTomorrow, cfg) : null
   };
 
+  // ── 날씨 창 탭(2026-12-04): 시간별(오늘·내일 0~23시) · 이번 주(최대 7일) · 자세히 ──
   const isSample = weather.provider === 'mock';
+  const timeline = [];
+  [today, tomorrow].forEach((date, di) => {
+    for (let h = 0; h < 24; h++) {
+      const src = H[`${date}T${pad(h)}:00`];
+      if (!src) continue;
+      timeline.push(Object.assign(slot(src, h + '시', h), { date, day: di, precip: src.precip == null ? null : Math.round(src.precip * 10) / 10 }));
+    }
+  });
+  const dates = uniq((weather.daily || []).map(d => d.date).concat(weather.hourly.map(h => h.time.slice(0, 10)))).filter(d => d >= today).sort().slice(0, 7);
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const week = dates.map(date => {
+    const dd = (weather.daily || []).find(d => d.date === date) || {};
+    const hs = weather.hourly.filter(h => h.time.slice(0, 10) === date);
+    const school = hs.filter(h => hours.includes(+h.time.slice(11, 13)));
+    let k = null;
+    if (school.length >= 3) { const r = representative(school); k = condition(r.sky, r.pty, r.thunder, null, cfg); }
+    else if (dd.wmo != null) { const w = wmoToKma(dd.wmo, null, dd.precipSum, 0, cfg); k = condition(w.sky, w.pty, w.thunder, null, cfg); }
+    const df = dailyFromHourly(weather.hourly, date);
+    const hp = hs.filter(h => h.precipProb != null).map(h => h.precipProb);
+    const hm = hs.filter(h => h.precip != null).map(h => h.precip);
+    const tx = dd.tempMax != null ? dd.tempMax : (hs.length >= 18 ? df.tempMax : null);
+    const tn = dd.tempMin != null ? dd.tempMin : (hs.length >= 18 ? df.tempMin : null);
+    return {
+      date, dow: new Date(date + 'T12:00:00Z').getUTCDay(),
+      state: k ? k.state : null, word: k ? k.word : '정보 없음', kmaIcon: k ? k.kmaIcon : null, iconPath: k ? iconPath(k.kmaIcon, cfg) : null,
+      tempMax: rnd(tx), tempMin: rnd(tn),
+      precipProbMax: dd.popMax != null ? Math.round(dd.popMax) : hp.length ? Math.round(Math.max(...hp)) : null,
+      precipSum: dd.precipSum != null ? Math.round(dd.precipSum * 10) / 10 : hm.length >= 18 ? Math.round(sum(hm) * 10) / 10 : null
+    };
+  }).filter(d => d.kmaIcon || d.tempMax != null);
+  const todayHs = weather.hourly.filter(h => h.time.slice(0, 10) === today);
+  const uvs = todayHs.filter(h => h.uv != null).map(h => h.uv);
+  const pick = (a, b) => (a != null ? a : b != null ? b : null);
+  const more = {
+    uvNow: nowH.uv == null ? null : Math.round(nowH.uv * 10) / 10,
+    uvMax: pick(dT.uvMax, uvs.length ? Math.max(...uvs) : null),
+    sunrise: dT.sunrise || null, sunset: dT.sunset || null,
+    precipToday: pick(dT.precipSum, todayHs.length >= 18 && todayHs.some(h => h.precip != null) ? sum(todayHs.map(h => h.precip || 0)) : null),
+    precipNow: c.precip == null ? null : +c.precip,
+    windMs: current.windMs, windDir: pick(c.windDir, nowH.windDir), gust: pick(c.gust, nowH.gust), gustMax: dT.gustMax == null ? null : dT.gustMax,
+    pressure: pick(c.pressure, nowH.pressure), visibility: nowH.visibility == null ? null : nowH.visibility,
+    cloud: pick(c.cloud, nowH.cloud), humidity: current.humidity
+  };
+  if (more.precipToday != null) more.precipToday = Math.round(more.precipToday * 10) / 10;
+  const moreKeys = ['uvMax', 'sunrise', 'precipToday', 'windDir', 'gust', 'pressure', 'visibility', 'cloud'];
+  const ext = {
+    hourly: !isSample && timeline.length >= 6,
+    week: !isSample && week.length >= 3,
+    more: !isSample && moreKeys.some(k => more[k] != null)
+  };
+
   return {
     updatedAt: weather.fetchedAt,
     builtAt: now.toISOString(),
@@ -488,6 +552,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     attribution: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean),
     attributionText: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean).map(a => a.text).join(' · '),
     current, hourly, tomorrow: tomorrowSum, dust,
+    timeline, week, more, ext,
     outfit: outfitFor(current.temp, kc, dust, cfg),
     season: seasonOf(sp.month),
     sun: { sunrise: dT.sunrise || null, sunset: dT.sunset || null },
@@ -502,6 +567,7 @@ function storageOf(opt) {
   if (opt.storage !== undefined) return opt.storage;
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; }
 }
+const CACHE_V = 2;
 function readCache(st, key) { try { const v = st && st.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function writeCache(st, key, val) { try { st && st.setItem(key, JSON.stringify(val)); } catch (e) { /* 저장 공간 부족 등 */ } }
 
@@ -529,7 +595,8 @@ export async function getBoardData(options = {}) {
   const st = storageOf(options);
   const key = cfg.cacheKey + '.' + cfg.provider + '.' + cfg.lat + ',' + cfg.lon;
   const cache = readCache(st, key);
-  const fresh = cache && (now - new Date(cache.savedAt)) < (cfg.refreshMinutes || 30) * 60000;
+  // 캐시 판(v): 2 = 날씨 창 탭용 값(7일·자외선 등)이 들어 있음. 예전 캐시는 '새 자료'로 보지 않고 한 번 새로 받아요(실패하면 예전 캐시라도 써요)
+  const fresh = cache && cache.v === CACHE_V && (now - new Date(cache.savedAt)) < (cfg.refreshMinutes || 30) * 60000;
   const errors = [];
 
   if (fresh && !options.force) {
@@ -549,7 +616,7 @@ export async function getBoardData(options = {}) {
   if (weather && !dust && cache && cache.dust && (now - new Date(cache.savedAt)) < 3 * 3600000) dust = cache.dust;
 
   if (weather) {
-    writeCache(st, key, { savedAt: now.toISOString(), weather, dust });
+    writeCache(st, key, { v: CACHE_V, savedAt: now.toISOString(), weather, dust });
     try { return buildBoard(weather, dust, { cfg, now, errors }); } catch (e) { errors.push('build ' + e.message); }
   }
   // 새로 못 받음 → 지난 캐시(오늘 날짜가 들어 있으면 시각만 다시 맞춰서)

@@ -474,8 +474,7 @@
     var D = S.board.detail[isNow() ? 'today' : S.day] || {};
     var pop = slot.pop != null ? slot.pop : D.pop;
     var o = outfitFor(slot), OP = outfitPlan(slot);
-    var html = head(esc(slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '°')), '<span class="kma-tile mid"><img class="kma-ico" src="' + esc(slot.icon) + '" alt=""></span>') +
-      '<div class="grid3">' +
+    var nowHtml = '<div class="grid3">' +
       '<div class="cell" style="background:#FDEEEE"><svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최고</span>' + v(D.tmx, '°') + '</span></div>' +
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최저</span>' + v(D.tmn, '°') + '</span></div>' +
       '<div class="cell" style="background:#FFF4E3"><svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg><span class="col"><span class="k">체감온도</span>' + v(isNow() ? D.feels : null, '°') + '</span></div>' +
@@ -486,10 +485,18 @@
       (OP ? '<div class="outfit-row" data-of="1"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(OP.say) + '</span></span><span class="items"><span class="ofp">' + JMOutfitKit.figureHtml(OP.layers, {}) + '</span>' +
         OP.shown.slice(0, 3).map(function (k) { return '<span class="circ"><img src="' + esc(JMOutfitKit.iconUrl(k, 'j')) + '" alt=""></span>'; }).join('') + '</span></div>' :
       o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
-        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '') +
+        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '');
+    // 탭(js/weather-tabs.js, 2026-12-04): 지금 · 시간별 · 이번 주 · 자세히 — 열 때마다 「지금」부터
+    var TB = window.JMWxTabs;
+    var html = head(esc(slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '°')), '<span class="kma-tile mid"><img class="kma-ico" src="' + esc(slot.icon) + '" alt=""></span>') +
+      (TB ? TB.html(nowHtml, slotTitle(slot), slot.icon) : nowHtml) +
       (isNow() ? '<button type="button" class="wq-go" data-wq="detail"><img src="' + esc(slot.icon) + '" alt=""><span><b>오늘 날씨 고르기</b><small>그림 중에서 오늘 날씨를 찾아요</small></span></button>' : '') +
-      '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)</div>';
-    openModal(html, { name: 'detail', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
+      '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)<span class="wxt-src"></span></div>';
+    openModal(html, { name: 'detail', cls: TB ? 'wxt-box' : '', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
+    if (TB) try {
+      TB.bind($('modalBox'), { board: S.board.board || null, now: now(), offDay: offDay, V: V, esc: esc, chime: chime, dustFace: DUST_FACE,
+        setSrc: function (t) { var e = $('modalBox').querySelector('.wxt-src'); if (e) e.textContent = t ? ' · ' + t : ''; } });
+    } catch (e) { console.warn('[날씨 탭]', e); }
     var orow = $('modalBox').querySelector('.outfit-row[data-of]'); if (orow && isNow()) { orow.style.cursor = 'pointer'; orow.addEventListener('click', function () { openOutfit(); }); }
     var wqb = $('modalBox').querySelector('[data-wq]'); if (wqb) wqb.addEventListener('click', function () { chime(); openWxQuiz('detail'); });
     sayWeather(slot);
