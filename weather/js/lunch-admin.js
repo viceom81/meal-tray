@@ -2,7 +2,7 @@
  * lunch-admin.js — 관리 화면 「점심시간 영상」 탭 · 서울정문학교 상황판
  * ------------------------------------------------------------
  * js/lunch-break.js(점심시간 남은 시간 + 후반 양치·청결 영상 창)의 설정을 한 곳에서 바꿔요. 관리 화면 비밀번호를 넣은 뒤에만 보여요(admin.js 의 NoticeAdminExt 방식).
- *   ① 영상 창 켜기/끄기  ② 남은 시간 표시 켜기/끄기  ③ 후반 길이(점심이 끝나기 몇 분 전부터 영상 창을 띄울지, 기본 30분)  ④ 이어 보기 기본값
+ *   ① 영상 창 켜기/끄기  ② 남은 시간 표시 켜기/끄기  ③ 후반 길이(점심이 끝나기 몇 분 전부터 영상 창을 띄울지, 기본 20분)  ④ 이어 보기 기본값
  *   ⑤ 영상 목록: 주소 붙여넣기로 추가 · 삭제 · 위/아래 순서(최대 12개)  ⑥ 지금 재생해 보기
  * 저장: 이 기기(localStorage jm-weather.lunch)에만. 목록을 비우거나 config.js 목록과 같게 두면 저장하지 않고 config 공통 목록을 따라가요(빈 값이 config 를 덮어쓰지 않아요).
  */
@@ -19,7 +19,7 @@
     '<p class="adm-note">점심시간(시정표의 「점심시간」) 동안 화면 위쪽에 <b>「점심시간 N분 남았어요」</b>가 떠요. 점심이 끝나기 정해 둔 시간 전부터(후반) 왼쪽 아래에 <b>양치·청결 영상 창</b>이 더 떠요. 카드를 누르면 전체 화면으로 재생되고, 끝나면 다음 영상이 이어져요. 아무도 안 눌러도 점심시간이 끝나면 저절로 사라져요. 쉬는 날에는 안 떠요. 이 기기에만 저장돼요.</p>' +
     '<div class="sg-row"><b>영상 창 쓰기</b><label class="sg-sw"><input type="checkbox" id="lvOn"> <span id="lvOnT"></span></label></div>' +
     '<div class="sg-row"><b>남은 시간 표시</b><label class="sg-sw"><input type="checkbox" id="lvClock"> <span id="lvClockT"></span></label></div>' +
-    '<div class="sg-row"><b>후반 길이</b><span>점심이 끝나기</span><input type="number" id="lvLast" min="5" max="45" step="1" aria-label="후반 길이(분)"> <span>분 전부터 영상 창 (5~45, 기본 30)</span></div>' +
+    '<div class="sg-row"><b>후반 길이</b><span>점심이 끝나기</span><input type="number" id="lvLast" min="5" max="45" step="1" aria-label="후반 길이(분)"> <span>분 전부터 영상 창 (5~45, 기본 20)</span></div>' +
     '<p class="sg-hint" id="lvLastHint"></p>' +
     '<div class="sg-row"><b>이어 보기</b><label class="sg-sw"><input type="checkbox" id="lvNext"> <span id="lvNextT"></span></label><span>영상이 끝나면 다음 영상을 이어서 틀어요(전체 화면에서도 바꿀 수 있어요).</span></div>' +
     '<div class="sg-row"><b>영상 목록</b><span id="lvCount"></span></div>' +
@@ -49,7 +49,7 @@
     renderList(); state();
   }
   function state() {
-    var J = L(), on = $('#lvOn').checked, last = +$('#lvLast').value || 30;
+    var J = L(), on = $('#lvOn').checked, last = +$('#lvLast').value || 20;
     $('#lvLastHint').textContent = '점심시간 50분(초등 11:20~12:10)이면 앞 ' + Math.max(0, 50 - last) + '분은 밥 먹는 시간, 뒤 ' + Math.min(50, last) + '분에 영상 창이 떠요.';
     var st = $('#lvState'); st.className = 'sg-state' + (on && list.length ? ' ok' : '');
     st.textContent = !list.length ? '영상이 없어서 영상 창은 안 떠요(남은 시간만 표시돼요).'

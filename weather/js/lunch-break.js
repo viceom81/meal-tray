@@ -3,7 +3,7 @@
  * ------------------------------------------------------------------
  * 점심시간(시정표 config.js bell 의 kind:'lunch' 줄 — 초등 11:20~12:10 · 중고등 12:10~13:00, 코드 기준 50분)이 되면
  *   ① 화면 위쪽 가운데에 「점심시간 N분 남았어요」가 점심이 끝날 때까지 떠 있어요(마지막 5분은 「4분 32초」처럼 초까지). 전반·후반 모두.
- *   ② 점심이 끝나기 lastMin 분 전부터(후반, 기본 30분) 왼쪽 아래에 「양치·청결 영상」 창이 더 떠요(영상 6개 안팎 카드: 양치질·손 씻기·입 헹구기·화장실).
+ *   ② 점심이 끝나기 lastMin 분 전부터(후반, 기본 20분 · 초등 11:50~12:10) 왼쪽 아래에 「양치·청결 영상」 창이 더 떠요(영상 6개 안팎 카드: 양치질·손 씻기·입 헹구기·화장실).
  *      전반(밥 먹는 시간)에는 영상 창이 없어요. lastMin 이 점심 길이 이상이면 처음부터 떠요.
  *   · 카드를 누르면 전체 화면으로 재생돼요(브라우저는 손으로 누르기 전엔 소리를 막아서, 재생은 반드시 '누르는 순간'에 시작해요).
  *   · 영상이 끝나면 다음 영상이 이어서 재생돼요(전체 화면 위쪽 「이어 보기」 단추로 끌 수 있어요). 마지막 영상이 끝나거나 닫기(×)·Esc·전체 화면 해제를 하면 창으로 돌아와요.
@@ -54,8 +54,9 @@
 
   // ───────── 설정(기기별) ─────────
   function defaults() {
-    return { on: C.enabled !== false, clock: C.clock !== false, last: clampInt(C.lastMin, 5, 45, 30), next: C.autoNext !== false, videos: cleanList(C.videos) };
+    return { on: C.enabled !== false, clock: C.clock !== false, last: clampInt(C.lastMin, 5, 45, 20), next: C.autoNext !== false, videos: cleanList(C.videos) };
   }
+  function defaults0() { return { last: clampInt(C.lastMin, 5, 45, 20) }; } // 후반 길이가 config 기본값과 같으면 저장하지 않아 config 를 바꾸면 따라가요
   function load() {
     var d = defaults();
     try {
@@ -80,7 +81,7 @@
   function save() {
     try {
       var cv = cleanList(C.videos);
-      localStorage.setItem(LS, JSON.stringify({ v: 1, on: P.on, clock: P.clock, last: P.last, next: P.next, videos: (!P.videos.length || same(P.videos, cv)) ? [] : P.videos }));
+      localStorage.setItem(LS, JSON.stringify({ v: 1, on: P.on, clock: P.clock, last: (P.last === defaults0().last ? null : P.last), next: P.next, videos: (!P.videos.length || same(P.videos, cv)) ? [] : P.videos }));
     } catch (e) {}
   }
 
@@ -132,8 +133,8 @@
   function current() {
     var d = now();
     if (FORCE === 'expired') return null;
-    if (FORCE) { // 점검용: 11:20~12:10 중 11:30(전반) 또는 11:44(후반)
-      var m = FORCE === 'first' ? 11 * 60 + 30 : 11 * 60 + 44;
+    if (FORCE) { // 점검용: 11:20~12:10 중 11:30(전반) 또는 11:55(후반)
+      var m = FORCE === 'first' ? 11 * 60 + 30 : 11 * 60 + 55;
       return phaseAt(m, [{ id: 'test:' + ymd(d), from: 680, to: 730 }], P.last);
     }
     return phaseAt(minutesOf(d), lunchOf(d, course()), P.last);
