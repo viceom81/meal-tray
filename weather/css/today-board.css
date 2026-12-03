@@ -1,0 +1,44 @@
+/* today-board.css — 오늘의 특별 안내판(현관 좌우 조명판 자리의 흰 천 안내판 2장) */
+#todayBoard { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-family: 'Jua', 'Malgun Gothic', sans-serif; }
+#todayBoard[hidden] { display: none; }
+.tb-panel { position: absolute; box-sizing: border-box; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 9px; transition: box-shadow .3s; }
+.tb-panel:focus-visible { outline: 3px solid #2E86DE; outline-offset: 3px; }
+/* 흰 천: 살짝 결이 보이는 미색, 아래쪽은 부드럽게 늘어진 그림자 */
+.tb-cloth { position: absolute; inset: 0; box-sizing: border-box; padding: 6px 7px 5px; border-radius: 9px; overflow: hidden; color: #263449;
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 2px, rgba(0,0,0,0) 2px 5px), linear-gradient(#FFFFFD, #F6F3EA);
+  box-shadow: 0 6px 14px rgba(0,0,0,.35), inset 0 -6px 10px rgba(120,100,70,.08); display: flex; flex-direction: column; gap: 4px; }
+/* 위쪽 집게 2개 */
+.tb-clip { position: absolute; top: -6px; width: 14px; height: 12px; border-radius: 3px; background: linear-gradient(#FFC266, #F2A13A); box-shadow: 0 1px 2px rgba(0,0,0,.35); z-index: 1; }
+.tb-clip.a { left: 24px; } .tb-clip.b { right: 24px; }
+.tb-top { display: flex; align-items: center; gap: 5px; height: 32px; }
+.tb-badge { flex: 0 0 auto; height: 22px; line-height: 23px; padding: 0 8px; border-radius: 11px; color: #fff; font-size: 15px; white-space: nowrap; }
+.tb-badge.o { background: #F57F17; } .tb-badge.g { background: #1F8A57; }
+.tb-lap { width: 46px; height: 32px; display: block; }
+.tb-lab { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.1; color: #3A4A5A; word-break: keep-all; }
+.tb-lab.r { font-size: 17px; color: #263449; }
+.tb-go { display: block; height: 30px; line-height: 31px; border-radius: 15px; text-align: center; text-decoration: none; font-size: 17px; color: #fff; white-space: nowrap;
+  background: linear-gradient(#FFA040, #F57F17); box-shadow: 0 3px 0 #C25E0C, inset 0 1px 0 rgba(255,255,255,.35); }
+.tb-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #C25E0C; }
+.tb-steps { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 2px; }
+.tb-st { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.tb-st img { width: 22px; height: 22px; display: block; }
+.tb-st i { font-style: normal; font-size: 10px; line-height: 1; color: #4A5A68; white-space: nowrap; letter-spacing: -.3px; }
+.tb-ar { flex: 0 0 auto; font-size: 18px; line-height: 20px; color: #9AA7B3; font-weight: 400; }
+.tb-cells { flex: 1 1 auto; display: flex; gap: 5px; min-height: 0; }
+.tb-cell { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2px 2px 3px; border-radius: 7px; background: #F1F6F9; border: 1px solid #DCE5EC; min-width: 0; }
+.tb-cell b { font-weight: 400; font-size: 14px; line-height: 1.1; color: #263449; }
+.tb-cell img { width: 56px; height: 37px; display: block; }
+.tb-cell i { font-style: normal; font-size: 12px; line-height: 1; color: #1C7C5E; white-space: nowrap; }
+/* 지금 할 차례인 판: 살짝 빛나요 */
+.tb-panel.glow { animation: tbGlow 1.8s ease-in-out infinite; }
+.tb-l.glow .tb-go { animation: tbPulse 1.3s ease-in-out infinite; }
+@keyframes tbGlow { 0%, 100% { box-shadow: 0 0 0 3px rgba(255,214,102,.75), 0 0 16px 6px rgba(255,214,102,.45); } 50% { box-shadow: 0 0 0 4px rgba(255,214,102,.95), 0 0 30px 12px rgba(255,214,102,.7); } }
+@keyframes tbPulse { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .tb-panel.glow, .tb-l.glow .tb-go { animation: none; } .tb-panel.glow { box-shadow: 0 0 0 4px rgba(255,214,102,.95), 0 0 24px 10px rgba(255,214,102,.6); } }
+/* 자세한 안내 창 */
+.tbd { padding: 6px 28px 24px; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #263449; }
+.tbd .tb-go.big { height: 64px; line-height: 66px; border-radius: 32px; font-size: 32px; margin: 4px auto 16px; max-width: 460px; box-shadow: 0 5px 0 #C25E0C, inset 0 2px 0 rgba(255,255,255,.35); }
+.tbd-sec { margin: 0 0 12px; padding: 12px 18px; border-radius: 16px; background: #F4F8FB; }
+.tbd-sec h3 { margin: 0 0 6px; font-weight: 400; font-size: 26px; color: #1C5E86; }
+.tbd-sec ul { margin: 0; padding-left: 24px; }
+.tbd-sec li { font-size: 22px; line-height: 1.45; }

@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#2f6f9f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="정문 상황판"><!-- 휴대폰 홈 화면 앱 -->
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261203-107'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<script>window.APP_V = '20261203-108'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
 <script>/* 깜빡임 없는 새로 고침(js/smooth.js): 새 판으로 건너온 직후·첫 화면의 준비 표시 */
 (function(){var h=document.documentElement,r=null,vt=!!(window.CSSViewTransitionRule||(window.PageRevealEvent&&window.PageSwapEvent));try{r=JSON.parse(sessionStorage.getItem('jm_soft')||'null');if(r&&Date.now()-r.t>30000)r=null}catch(e){}
 addEventListener('pagereveal',function(e){window.__jmvt=e.viewTransition||null});
@@ -44,6 +44,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <link rel="stylesheet" href="css/char-admin.css?v=20261203-71"><!-- 관리 「캐릭터」 탭 -->
 <link rel="stylesheet" href="css/mascot-voice-toggle.css?v=20261203-98"><!-- 정이·무니 옆 「말하기」 · 하단 바 「안내 멘트」 작은 스위치 -->
 <link rel="stylesheet" href="css/dayopen.css?v=20261203-105"><!-- 하루 열기(차례대로 열기 창·진행 띠·칭찬 화면·알림 칩) -->
+<link rel="stylesheet" href="css/today-board.css?v=20261203-108"><!-- 오늘의 특별 안내판(현관 조명판 자리 흰 천 2장) -->
 </head>
 <body>
 <div id="stage">
@@ -168,7 +169,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261203-94"></script>
+<script src="js/config.js?v=20261203-108"></script>
 <script src="js/app-install.js?v=20261202-60"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
 <script src="js/usage-log.js?v=20261203-107"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
 <script src="js/voice.js?v=20261202-52" charset="utf-8"></script>
@@ -180,7 +181,8 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/scene-fill.js?v=20261203-100"></script><!-- 16:9 가 아닌 화면: 장면을 옆·위아래로 이어 끝까지 채워요(무대 좌표는 그대로) -->
 <script src="js/sky-anim.js?v=20261203-100"></script>
 <script src="js/bell.js?v=20261202-52"></script>
-<script src="js/notices.js?v=20261203-73"></script>
+<script src="js/notices.js?v=20261203-108"></script>
+<script src="js/today-board.js?v=20261203-108"></script><!-- 오늘의 특별 안내판(config todayBoard: 그날 그 시각에만, 누르면 자세한 안내 · 링크는 새 탭) -->
 <script src="js/event-media.js?v=20261202-52"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
 <script src="js/admin-mode.js?v=20261203-81"></script><!-- 관리자 모드(이 기기가 선생님 기기, 표시용) -->
 <script src="js/class-user.js?v=20261203-107"></script><!-- 사용자 한 곳(담임·교과 선생님·개발자) · 바뀌면 jm-class-change 하나로 -->

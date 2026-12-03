@@ -102,6 +102,27 @@ window.WEATHER_CONFIG = {
       { id: 'sample', title: '지진 안전교육', notice: '방송 시간에 맞춰 들어가요', link: '', date: '2026-12-04', install: '09:30', start: '10:00', teardown: '11:00', classes: 'all', icon: 'safety', btnText: '' }
     ]
   },
+  // 오늘의 특별 안내판(js/today-board.js): 그날·그 시각에만 현관 좌우 조명판 자리에 흰 천 안내판 2장을 걸어요. 시간이 지나면 저절로 사라져요.
+  //   date 'YYYY-MM-DD', from/until 'HH:MM'(보이는 때), glowL/glowR: 왼쪽·오른쪽 판이 빛나는 때. led: 그 시간에만 전광판에 넣는 한 줄(같은 행사 줄은 이 줄로 바뀜, event 이름으로 견줘요).
+  //   link: 누르면 새 탭으로 열려요(구글 미트는 학교 계정으로 로그인해야 들어가져요). 학생에게 보여도 되는 문장만 — 담당자 이름·내선번호 금지.
+  //   점검: ?quake=demo(날짜·시각 상관없이 보여요) · ?date=2026-12-04&time=09:10
+  todayBoard: {
+    enabled: true,
+    boards: [
+      { id: 'quake-20261204', kind: 'quake', date: '2026-12-04', from: '08:00', until: '10:40', event: '특수학교 찾아가는 지진교육',
+        link: 'https://meet.google.com/pod-fpeg-vmj', btnText: '▶ 방송 들어가기',
+        glowL: ['09:00', '09:40'], glowR: ['09:50', '10:30'],
+        led: '1교시 지진 교육 방송 · 현관 안내판의 「방송 들어가기」를 눌러요',
+        title: '오늘은 지진 안전교육 날',
+        left: { badge: '1교시', label: '지진 교육 방송', steps: ['로그인', '지금 참여하기', '방송 보기'] },
+        right: { badge: '2교시', label: '대피 훈련', cells: [{ k: '실내', t: '책상 밑' }, { k: '실외', t: '복도까지' }] },
+        detail: [
+          { h: '1교시 · 지진 교육 방송 보기(구글 미트)', lines: ['「방송 들어가기」를 누르면 새 창으로 열려요.', '학교 계정으로 구글 로그인 → 화면 오른쪽 「지금 참여하기」를 눌러요.', '시작 전에는 화면에 아무것도 안 나와요. 그래도 괜찮아요.', '강의가 끝나면 미트를 꺼 주세요.'] },
+          { h: '2교시 · 대피 훈련(교내 음성 방송)', lines: ['실내 대피: 책상 밑으로 들어가 머리를 감싸요.', '실외 대피: 교실 앞 복도까지만 나갔다가 교실로 돌아와요.'] },
+          { h: '알아 두세요', lines: ['진로교육프로그램이 있는 중1-1·고1-1은 음성 방송을 꺼 둬요(소리가 나오면 교무실로).', '문의: 생활안전부'] }
+        ] }
+    ]
+  },
   // 건의함: 새 건의함 서버 주소(msgApiUrl)는 공개돼도 되는 Apps Script 웹 앱 주소(…/exec)예요. 비워 두면(배포 전) 「준비 중」으로 보이고 패들렛 건의함만 써요.
   //   읽기·관리는 서버가 열쇠(사용자 token·관리자 로그인 열쇠)로 막아요. PIN·열쇠·시트 주소는 여기에 적지 않아요. 점검: ?mockmsg (서버 없이 시험)
   suggestBox: { enabled: true, msgApiUrl: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec', msg: { adminPollSec: 60, userPollSec: 180 }, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },

@@ -94,6 +94,12 @@
       return !have.some(function (h) { return h && (h.indexOf(key(it.title)) >= 0 || key(it.title).indexOf(h) >= 0); });
     });
     if (add.length) r.items = (r.items || []).concat(add);
+    // 오늘의 특별 안내판(js/today-board.js)이 걸려 있는 동안의 한 줄: 맨 앞에 넣어서 같은 행사 줄(시트·저장소) 대신 이 줄이 보여요
+    var TB = global.JMTodayBoard, tb = [];
+    try { tb = TB && TB.ledItems ? TB.ledItems(today) : []; } catch (e) { tb = []; }
+    if (tb.length) {
+      r.items = tb.concat((r.items || []).filter(function (x) { return !(x && x.static && HE && tb.some(function (y) { return HE.same(x.title || x.text, y.title); })); }));
+    }
     return r;
   }
 
