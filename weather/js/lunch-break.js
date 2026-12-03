@@ -11,6 +11,9 @@
  *   · 쉬는 날(주말·휴업일), 점심이 아닌 때에는 아무것도 안 떠요. 시각은 상황판 시계(JMBoard.now)·시정표(Bell.table)·쉬는 날 판단(JMBoard.offDay)을 그대로 써요.
  * 영상 출처: 영상 파일은 저장소에 없어요. config.js lunch.videos 의 유튜브 영상 ID 만 써요(모든 기기 공통). 관리 「점심시간 영상」 탭에서 이 기기만 따로 바꿀 수 있어요.
  *   기기에서 목록을 따로 안 바꿨거나 비워 두면 config 목록을 써요(빈 값이 config 를 덮어쓰지 않아요).
+ * 다시 열기: 영상 창을 ×로 닫아도(또는 후반이 아니어도) 위쪽 「점심시간 N분」 칩(전반 「이따가 양치·청결 영상 · 11:50」, 후반 「양치·청결 영상 열기」)을 누르면 닫음 상태를 풀고 영상 창이 열려요.
+ *   전반에도 열 수 있게 한 까닭: 선생님이 밥을 일찍 먹은 반에 영상을 먼저 보여 주고 싶을 수 있어서예요(눌러야만 열리고 저절로 뜨지는 않아요). 점심이 끝나면 칩·창이 함께 사라지고 미리 열기 상태도 지워져요.
+ *   전체 화면 재생을 닫으면(Esc·닫기·끝) 영상 창이 바로 돌아와요(닫음 상태가 아니니까) — 창의 ×만 「이번 점심은 닫기」예요. 남은 시간 표시를 끄면 칩도 없으니 다시 열 길은 없어요.
  * 겹칠 때 우선순위(위가 먼저):
  *   1) 전체 화면 영상 재생 중 — 맨 위(상황판 소리·음성 안내는 잠시 꺼요). 동요 창 전체 화면(#songFs)이 열려 있으면 점심 영상은 안 열려요.
  *   2) 다른 창(학습·설정·관리·영상·건의함)이 열려 있거나, 행사 방송이 진행 중(running)이거나, 쉬는 시간 동요 창(#songCard)이 떠 있으면 「영상 창」은 잠깐 숨어요(시간은 그대로 흘러요). 닫히면 남은 시간 안에서 다시 떠요. 남은 시간 표시는 작아서 그대로 남아요.
@@ -154,23 +157,29 @@
   var CLOCK = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2"/><path d="M5 4.5 3 6.5M19 4.5l2 2"/></svg>';
   var PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10-6.4a1.05 1.05 0 0 0 0-1.8l-10-6.4c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>';
   var CLOSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  var clk = null, win = null, tickT = 0, slowT = 0, cur = null, playing = false, loggedWin = '', winKey = '';
+  var winOn = false, openEarly = '', clk = null, win = null, tickT = 0, slowT = 0, cur = null, playing = false, loggedWin = '', winKey = '';
 
   function ensureClock() {
     if (clk) return clk;
     clk = document.createElement('div'); clk.id = 'lunchClock'; clk.className = 'lnc-clock'; clk.hidden = true;
     clk.setAttribute('role', 'timer'); clk.setAttribute('aria-live', 'off');
-    clk.innerHTML = '<span class="lnc-ic">' + CLOCK + '</span><b class="lnc-t">점심시간</b><span class="lnc-cd" data-cd></span><span class="lnc-s">남았어요</span><span class="lnc-note" data-note></span><i class="lnc-pg"><u data-pg></u></i>';
+    clk.innerHTML = '<span class="lnc-ic">' + CLOCK + '</span><b class="lnc-t">점심시간</b><span class="lnc-cd" data-cd></span><span class="lnc-s">남았어요</span><button type="button" class="lnc-note" data-note></button><i class="lnc-pg"><u data-pg></u></i>';
+    clk.querySelector('[data-note]').addEventListener('click', chipOpen);
     ($('ui') || document.body).appendChild(clk);
     return clk;
   }
+  // 영상 창을 띄울지(순수 함수): 후반이거나 칩으로 미리 열었으면(early) 띄우고, 닫기(done)·재생 중·다른 창에 가려짐이면 숨겨요
+  function winWanted(o) { return !!(o.on && o.hasVideos && (o.phase === 'second' || o.early) && !o.done && !o.playing && !o.blocked); }
+  // 칩 글자: 전반은 「이따가 …」(눌러서 미리 열기), 후반은 열기(닫힌 상태)/시간(열린 상태)
+  function chipText(info, open) { return info.phase === 'first' && !open ? '이따가 양치·청결 영상 · ' + hhmm(info.secondFrom) : open ? '양치·청결 영상 보는 중' : '양치·청결 영상 열기'; }
   function paintClock(info) {
     var cd = clk.querySelector('[data-cd]'), nt = clk.querySelector('[data-note]'), pg = clk.querySelector('[data-pg]');
     var t = leftText(info.left); if (cd.textContent !== t) cd.textContent = t;
     clk.classList.toggle('lnc-last', info.left <= 300);
     clk.classList.toggle('lnc-second', info.phase === 'second');
-    var n = !hasVideos() || !isOn() ? '' : info.phase === 'first' ? hhmm(info.secondFrom) + '부터 양치·청결 영상' : '양치·청결 영상 시간';
+    var open = winOn, n = !hasVideos() || !isOn() ? '' : chipText(info, open);
     if (nt.textContent !== n) nt.textContent = n; nt.hidden = !n;
+    nt.setAttribute('aria-label', n ? (open ? '양치·청결 영상 창이 열려 있어요' : '양치·청결 영상 창 열기') : ''); nt.classList.toggle('lnc-open', open); nt.setAttribute('aria-pressed', open ? 'true' : 'false');
     pg.style.width = Math.max(2, Math.min(100, Math.round(info.frac * 100))) + '%';
     clk.setAttribute('aria-label', '점심시간 ' + leftText(info.left) + ' 남았어요');
   }
@@ -209,7 +218,7 @@
       '<button type="button" class="lnc-x" aria-label="영상 창 닫기">' + CLOSE + '</button></div><div class="lnc-row">' + P.videos.map(cardHtml).join('') + '</div>';
   }
   function showWin() {
-    ensureWin(); buildWin();
+    winOn = true; ensureWin(); buildWin();
     if (win.hidden) {
       win.hidden = false; void win.offsetWidth; win.classList.remove('out'); win.classList.add('in');
       var id = cur && cur.lunch.id; if (loggedWin !== id) { loggedWin = id; log('popup', 'lunch_video'); }
@@ -217,20 +226,32 @@
     var im = win.querySelector('.lnc-mas'), s = mascot(); if (im && im.getAttribute('src') !== s) im.setAttribute('src', s);
   }
   function hideWin() {
+    winOn = false;
     if (!win || win.hidden) return;
     var e = win; e.classList.remove('in'); e.classList.add('out');
     setTimeout(function () { if (e.classList.contains('out')) { e.hidden = true; e.classList.remove('out'); } }, 320);
   }
-  function dismiss(user) { if (cur && user) { doneSet(cur.lunch.id); log('btn', 'lunch_close'); } hideWin(); }
+  function dismiss(user) { if (cur && user) { doneSet(cur.lunch.id); openEarly = ''; log('btn', 'lunch_close'); } hideWin(); if (clk && cur) paintClock(cur); }
+  // 위쪽 칩을 누르면: 닫아 둔 상태를 풀고 영상 창을 다시(전반이면 미리) 열어요. 이미 열려 있으면 창이 잠깐 통통 튀어 알려 줘요.
+  function chipOpen() {
+    if (!cur || !isOn() || !hasVideos()) return;
+    log('btn', 'lunch_chip');
+    try { if (doneGet() === cur.lunch.id) localStorage.removeItem(DONE); } catch (e) {}
+    openEarly = cur.lunch.id;
+    var was = winOn;
+    update();
+    if (was && win) { win.classList.remove('lnc-pulse'); void win.offsetWidth; win.classList.add('lnc-pulse'); }
+  }
 
   function update() {
     if (!browser || document.hidden) return;
     var info = (isOn() || isClock()) ? current() : null;
     cur = info;
-    if (!info) { if (!playing) { hideClock(); hideWin(); } stop(); return; }
-    if (isClock()) showClock(info); else hideClock();
-    var wantWin = isOn() && hasVideos() && info.phase === 'second' && doneGet() !== info.lunch.id && !playing && !blocked();
+    if (!info) { openEarly = ''; if (!playing) { hideClock(); hideWin(); } stop(); return; }
+    if (openEarly && openEarly !== info.lunch.id) openEarly = '';
+    var wantWin = winWanted({ on: isOn(), hasVideos: hasVideos(), phase: info.phase, early: openEarly === info.lunch.id, done: doneGet() === info.lunch.id, playing: playing, blocked: blocked() });
     if (wantWin) showWin(); else hideWin();
+    if (isClock()) showClock(info); else hideClock();
     if (!tickT) tickT = setInterval(update, 1000);
   }
   function stop() { if (tickT) { clearInterval(tickT); tickT = 0; } }
@@ -344,7 +365,7 @@
   if (browser) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 
   global.JMLunch = {
-    phaseAt: phaseAt, lunchOf: lunchOf, leftText: leftText, checkUrl: checkUrl, ytId: ytId, cleanList: cleanList, update: update, cats: CATS,
+    winWanted: winWanted, chipText: chipText, chipOpen: chipOpen, phaseAt: phaseAt, lunchOf: lunchOf, leftText: leftText, checkUrl: checkUrl, ytId: ytId, cleanList: cleanList, update: update, cats: CATS,
     videos: function () { return P.videos.slice(); },
     prefs: function () { return { on: P.on, clock: P.clock, last: P.last, next: P.next, videos: P.videos.slice() }; },
     setPrefs: function (o) {

@@ -5,7 +5,7 @@
 .lnc-clock[hidden], .lnc-win[hidden] { display: none; }
 
 /* ---------- 남은 시간 ---------- */
-.lnc-clock { position: absolute; left: 50%; top: 22px; z-index: 6; height: 104px; padding: 0 30px 8px 22px; display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; overflow: hidden;
+.lnc-clock { position: absolute; left: 50%; top: 22px; z-index: 6; height: 104px; padding: 0 24px 8px 22px; display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; overflow: hidden;
   border-radius: 999px; background: rgba(255, 255, 255, .94); border: 5px solid #5CE1FF; box-shadow: 0 10px 26px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .7);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translate(-50%, -18px); }
 .lnc-clock.in { animation: lnc-down .36s ease-out forwards; }
@@ -15,9 +15,17 @@
 .lnc-t { font-weight: 400; font-size: 44px; line-height: 1; color: #1B8FC6; letter-spacing: -.5px; }
 .lnc-cd { font-weight: 400; font-size: 64px; line-height: 1; color: #E8463B; font-variant-numeric: tabular-nums; letter-spacing: .5px; min-width: 96px; text-align: right; }
 .lnc-s { font-size: 40px; line-height: 1; color: #12507A; }
-.lnc-note { padding: 4px 16px 6px; border-radius: 999px; background: #FFB45C; color: #FFF; font-size: 22px; line-height: 1.15; text-shadow: 0 1px 0 rgba(150, 80, 0, .3); }
+.lnc-note { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 20px 2px 22px; margin: 0; border: 0; border-radius: 999px; background: #FFB45C; color: #FFF; font: inherit; font-size: 24px; line-height: 1.1; text-shadow: 0 1px 0 rgba(150, 80, 0, .3); cursor: pointer; box-shadow: 0 3px 0 rgba(150, 80, 0, .28); -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s, box-shadow .12s; }
+.lnc-note::after { content: ''; width: 11px; height: 11px; margin-left: 2px; border-right: 3.5px solid currentColor; border-bottom: 3.5px solid currentColor; transform: rotate(-45deg); opacity: .9; flex: none; } /* 눌러 보라는 오른쪽 화살표 */
+.lnc-note:hover { filter: brightness(1.05); }
+.lnc-note:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(150, 80, 0, .28); }
+.lnc-note:focus-visible { outline: 4px solid #1B8FC6; outline-offset: 3px; }
 .lnc-note[hidden] { display: none; }
-.lnc-second .lnc-note { background: #1B8FC6; text-shadow: none; }
+.lnc-second .lnc-note { background: #1B8FC6; text-shadow: none; box-shadow: 0 3px 0 rgba(10, 70, 110, .3); }
+.lnc-note.lnc-open { background: #2FA36B; box-shadow: 0 3px 0 rgba(10, 80, 45, .3); }
+.lnc-note.lnc-open::after { display: none; }
+.lnc-win.lnc-pulse { animation: lnc-pulse .5s ease-out forwards; }
+@keyframes lnc-pulse { 0%, 100% { opacity: 1; transform: none; } 35% { opacity: 1; transform: translateY(-10px); } 65% { opacity: 1; transform: translateY(2px); } }
 .lnc-pg { position: absolute; left: 30px; right: 30px; bottom: 9px; height: 8px; border-radius: 999px; background: rgba(27, 143, 198, .2); overflow: hidden; }
 .lnc-pg u { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #5CE1FF, #7CFFB2); transition: width .9s linear; text-decoration: none; }
 .lnc-last { border-color: #FFB45C; }

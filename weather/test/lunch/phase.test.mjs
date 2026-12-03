@@ -57,6 +57,15 @@ J.setPrefs({ videos: [] }); ok(J.videos().length === 6, '빈 목록 → config 6
 J.setPrefs({ videos: [{ id: 'dQw4w9WgXcQ', title: 'x', cat: 'hands' }] }); ok(J.videos().length === 1 && JSON.parse(store['jm-weather.lunch']).videos.length === 1, '기기 목록 저장');
 J.setPrefs({ videos: J.defaults().videos }); ok(JSON.parse(store['jm-weather.lunch']).videos.length === 0, 'config 와 같으면 저장 안 함(따라가기)');
 store['jm-weather.lunch'] = JSON.stringify({ v: 1, on: true, videos: [] }); 
+// 영상 창 표시 판단(닫힘 → 칩으로 다시 열기)
+const W = (o) => J.winWanted(Object.assign({ on: true, hasVideos: true, phase: 'second', early: false, done: false, playing: false, blocked: false }, o));
+ok(W({}) && !W({ phase: 'first' }), '후반엔 뜨고 전반엔 안 뜸');
+ok(!W({ done: true }), '× 로 닫으면 숨음');
+ok(W({ done: false }), '칩으로 닫음 상태를 풀면 다시 뜸');
+ok(W({ phase: 'first', early: true }) && !W({ phase: 'first', early: true, done: true }), '전반에도 칩으로 미리 열 수 있고, 거기서 ×로 닫으면 숨음');
+ok(!W({ playing: true }) && !W({ blocked: true }) && !W({ blocked: true, early: true }), '재생 중·다른 창/행사 방송/동요 창에 가려지면 숨음(우선순위 유지)');
+ok(!W({ on: false }) && !W({ hasVideos: false }), '영상 창 끔·영상 없음이면 안 뜸');
+ok(J.chipText({ phase: 'first', secondFrom: 710 }, false) === '이따가 양치·청결 영상 · 11:50' && J.chipText({ phase: 'second' }, false) === '양치·청결 영상 열기' && J.chipText({ phase: 'second' }, true) === '양치·청결 영상 보는 중', 'chipText');
 ok(J.defaults().last === 20, 'config 기본 후반 길이 20');
 J.setPrefs({ last: 20 }); ok(JSON.parse(store['jm-weather.lunch']).last === null, '기본값이면 저장 안 함(config 따라감)');
 J.setPrefs({ last: 25 }); ok(JSON.parse(store['jm-weather.lunch']).last === 25, '바꾼 값은 기기 저장');
