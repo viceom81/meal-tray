@@ -6,6 +6,7 @@
 - 저장값 이전: `jm-tray.level`(옛 1→1, 옛 2→3, 옛 3→3, 옛 4→4, `jm-tray.levelv=2` 로 표시), `jm-tray.stats` v1→v2(옛 1→1, 옛 2→3, 옛 4→4, 옛 3 횟수는 `legacy.oldLevel3Memory` 에만 보관).
 - 사진·분류 규칙은 루트 앱과 같음: `../photos_food/`, `../photos_food.json`, `../tray_bg.jpg`. 2단계 흑백 견본은 `js/bw.js`(루트 `ws/sets.js` bwFood 의 독립 복사본, 질감 잡음을 줄이도록 조정)가 같은 사진에서 화면에서 바로 만듭니다. `js/core.js` 의 `clean/classify/SLOTS` 는 루트 `index.html` 의 복사본이며 `test/core.test.js` 가 같은지 확인합니다.
 - 시험용 주소: `?mock`(목업 메뉴), `?mock=nophoto`(사진 없는 메뉴), `?mock=none`(급식 없음), `?mock=fail`(불러오기 실패), `?date=2026-12-03`(오늘 날짜 고정), `?level=1..4`
+- 소리 점검: `?sounddebug` 를 붙이면 화면 왼쪽 아래에 AudioContext 상태·상황판 소리 설정·마지막 재생과 맞음/틀림/완료 시험 단추가 보입니다. 효과음은 상황판의 「버튼 소리」·음량과 무관하게 나고, 상황판 「모두 끄기」일 때만 꺼진 채 시작합니다(화면에 「소리 꺼짐(상황판 설정)」 표시, 누르면 켬). 소리 끄기는 창을 연 동안만 유지됩니다.
 - 테스트: `node tray/test/core.test.js` (오늘 메뉴 ↔ 사진·이름 일치, 4단계 헷갈리는 그림이 오늘 메뉴와 겹치지 않는지)
 - 기록: 단계별 완료 횟수(`jm-tray.stats`)와 급식 캐시(`jm-tray.cache`)만 이 기기에 저장. 서버 전송 없음.
 - 상황판 연결: 상황판 쪽 메뉴/바로가기에 `../tray/`(같은 오리진) 링크 한 줄을 추가하면 됩니다.

@@ -33,34 +33,51 @@
   var foodCut = {}, allNames = [];
 
   // ---------- 소리(Web Audio, 첫 터치 전에는 소리 없음) ----------
+  // 효과음은 상황판의 「버튼 소리(chime)」·「음량 0」과 무관하게 이 앱이 정한다(학생이 직접 하는 앱이라 기본은 켬).
+  // 상황판에서 「모두 끄기(master)」를 껐을 때만 꺼진 채 시작하고, 화면에 「소리 꺼짐(상황판 설정)」으로 보이며 눌러서 켤 수 있다.
+  // 소리 끄기는 이 창을 연 동안만 유지한다(sessionStorage) — 한 번 잘못 눌러 영영 무음이 되는 일이 없도록.
   function prefs() { try { return JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { return {}; } }
-  var muted = lsGet(LS_MUTE) === '1';
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  var muted = ssGet(LS_MUTE) === '1';
+  var override = ssGet('jm-tray.override') === '1';   // 상황판이 껐어도 이 앱에서는 켜기로 누름
+  var boardOff = function () { return prefs().master === false && !override; };
   var actx = null, gestured = false;
-  function boardOk(kind) { var p = prefs(); return p.master !== false && p[kind] !== false; }
-  function soundOk() { return !muted && boardOk('chime'); }
-  function voiceOk() { return !muted && boardOk('voice') && 'speechSynthesis' in window; }
-  function unlock() {
+  var DBG = { last: '-', kind: '-', count: 0, peak: 0, err: '', plays: [] };
+  function soundOk() { return !muted && !boardOff(); }
+  function voiceOk() { return !muted && !boardOff() && prefs().voice !== false && 'speechSynthesis' in window; }
+  function volume() { var v = +prefs().volume; return (isNaN(v) || v <= 0) ? 0.8 : Math.min(1, v); }   // 0·미정의는 기본값(소리 켬/끔은 master 로만)
+  function unlock() {   // 터치(iOS 는 pointerup·touchend·click 에서만 풀림)·키보드 어느 쪽에서든 만들고 깨운다
     gestured = true;
-    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-    if (actx && actx.state === 'suspended') try { actx.resume(); } catch (e) {}
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { DBG.err = String(e); }
+      if (actx) try { var b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); } catch (e) {}   // iOS 깨우기용 무음
+    }
+    if (actx && actx.state !== 'running') try { actx.resume(); } catch (e) {}
+    paintDbg();
   }
-  ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, unlock, { passive: true }); });
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (n) { document.addEventListener(n, unlock, { passive: true, capture: true }); });
   function tone(freq, t0, dur, vol, type) {
-    var v = prefs().volume; v = (v == null || isNaN(+v)) ? 0.7 : Math.max(0, Math.min(1, +v));
     var o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
-    o.type = type || 'sine'; o.frequency.value = freq; lp.type = 'lowpass'; lp.frequency.value = 2600;
-    var peak = vol * v, t = actx.currentTime + t0;
+    o.type = type || 'sine'; o.frequency.value = freq; lp.type = 'lowpass'; lp.frequency.value = 3200;
+    var peak = Math.min(0.9, vol * volume()), t = actx.currentTime + t0;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(lp); lp.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+    DBG.peak = Math.max(DBG.peak, peak);
+  }
+  function playKind(kind) {
+    if (kind === 'ok') { tone(659, 0, 0.32, 0.4); tone(880, 0.09, 0.4, 0.36); tone(1319, 0.09, 0.3, 0.08, 'triangle'); }
+    else if (kind === 'soft') { tone(392, 0, 0.35, 0.2, 'triangle'); tone(330, 0.16, 0.45, 0.18, 'triangle'); }
+    else if (kind === 'pick') tone(740, 0, 0.12, 0.16);
+    else if (kind === 'done') [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.55, 0.26); });
+    DBG.last = new Date().toLocaleTimeString('ko-KR'); DBG.kind = kind; DBG.count++; paintDbg();
   }
   function sfx(kind) {
     if (!gestured || !actx || !soundOk()) return;
     try {
-      if (kind === 'ok') { tone(659, 0, 0.28, 0.16); tone(880, 0.09, 0.34, 0.14); }
-      else if (kind === 'soft') { tone(392, 0, 0.3, 0.07, 'triangle'); tone(330, 0.16, 0.4, 0.06, 'triangle'); }
-      else if (kind === 'pick') tone(740, 0, 0.1, 0.06);
-      else if (kind === 'done') [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.5, 0.13); });
-    } catch (e) {}
+      if (actx.state === 'running') playKind(kind);
+      else actx.resume().then(function () { if (actx.state === 'running') playKind(kind); paintDbg(); }, function (e) { DBG.err = String(e); paintDbg(); });   // 드롭·애니메이션 뒤(제스처 밖)에도 깨워서 재생
+    } catch (e) { DBG.err = String(e); }
   }
   var koVoice = null;
   function speak(text) {
@@ -70,20 +87,42 @@
       var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.85;
       var vs = ss.getVoices(); koVoice = koVoice || vs.find(function (x) { return /^ko/i.test(x.lang); });
       if (koVoice) u.voice = koVoice;
-      var v = prefs().volume; if (v != null && !isNaN(+v)) u.volume = Math.max(0.1, Math.min(1, +v));
+      u.volume = volume();
       ss.speak(u);
     } catch (e) {}
   }
   function paintMute() {
-    var b = $('#mute'); b.setAttribute('aria-pressed', String(muted)); b.setAttribute('aria-label', muted ? '소리 꺼짐, 누르면 켜요' : '소리 켜짐, 누르면 꺼요');
-    $('#muteText').textContent = muted ? '소리 꺼짐' : '소리 켜짐';
-    $('#muteIcon').innerHTML = muted
+    var b = $('#mute'), off = muted || boardOff();
+    var label = muted ? '소리 꺼짐' : boardOff() ? '소리 꺼짐(상황판 설정)' : '소리 켜짐';
+    b.setAttribute('aria-pressed', String(off)); b.setAttribute('aria-label', label + (off ? ', 누르면 켜요' : ', 누르면 꺼요'));
+    $('#muteText').textContent = label;
+    $('#muteIcon').innerHTML = off
       ? '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/>'
       : '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 010 6"/>';
+    paintDbg();
   }
   $('#mute').addEventListener('click', function () {
-    unlock(); muted = !muted; lsSet(LS_MUTE, muted ? '1' : '0'); if (muted && window.speechSynthesis) speechSynthesis.cancel(); paintMute(); if (!muted) sfx('pick');
+    unlock();
+    if (muted || boardOff()) { muted = false; ssSet(LS_MUTE, '0'); if (boardOff()) { override = true; ssSet('jm-tray.override', '1'); } paintMute(); sfx('ok'); }
+    else { muted = true; ssSet(LS_MUTE, '1'); if (window.speechSynthesis) speechSynthesis.cancel(); paintMute(); }
   });
+  // ?sounddebug: 화면 한쪽에 소리 상태(컨텍스트·설정·마지막 재생)와 시험 단추를 보인다
+  var dbgEl = null;
+  function paintDbg() {
+    if (!Q.has('sounddebug')) return;
+    if (!dbgEl) {
+      dbgEl = document.createElement('div'); dbgEl.id = 'sdbg';
+      dbgEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000d;color:#fff;font:13px/1.45 monospace;padding:8px 10px;border-radius:10px;max-width:46vw;pointer-events:auto;white-space:pre-wrap';
+      document.body.appendChild(dbgEl);
+      dbgEl.addEventListener('click', function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { unlock(); sfx(k); } });
+    }
+    var p = prefs();
+    dbgEl.innerHTML = 'AudioContext: ' + (actx ? actx.state : '(없음, 첫 터치 전)') + ' sr=' + (actx ? actx.sampleRate : '-') + '\n제스처 받음: ' + gestured +
+      '\nsoundPrefs: master=' + p.master + ' chime=' + p.chime + ' voice=' + p.voice + ' volume=' + p.volume + '\n앱 음소거=' + muted + ' 상황판꺼짐=' + boardOff() + ' → 효과음 ' + (soundOk() ? '켜짐' : '꺼짐') + ', 읽기 ' + (voiceOk() ? '켜짐' : '꺼짐') +
+      '\n실제 음량(volume())=' + volume().toFixed(2) + ' 최대 gain=' + DBG.peak.toFixed(2) + '\n마지막 재생: ' + DBG.last + ' (' + DBG.kind + ') 횟수 ' + DBG.count + (DBG.err ? '\n오류: ' + DBG.err : '') +
+      '\n<button data-k="ok">맞음</button> <button data-k="soft">틀림</button> <button data-k="done">완료</button> <button data-k="pick">고름</button>';
+    window.__trayAudio = { ctx: actx, DBG: DBG };
+  }
 
   // ---------- 사용 기록(단계·완료 횟수만) ----------
   // 통계 v1(옛 단계)은 새 번호로 옮긴다: 옛1→1, 옛2→3, 옛4→4. 옛3(기억 단계)은 삭제된 단계라 legacy 에만 남긴다.
