@@ -74,11 +74,12 @@
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function shuffle(arr, r) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
+  // 단계(2026-12 개편): 1 같은 그림(컬러 견본) / 2 흑백 견본 / 3 이름 보고 / 4 골라서
   var LEVELS = {
-    1: { id: 1, name: '같은 그림 찾기', sample: true, labels: true, distract: false, intro: false },
-    2: { id: 2, name: '이름 보고 놓기', sample: false, labels: true, distract: false, intro: false },
-    3: { id: 3, name: '이름 없이 놓기', sample: false, labels: false, distract: false, intro: true },
-    4: { id: 4, name: '골라서 차리기', sample: false, labels: true, distract: true, intro: false }
+    1: { id: 1, name: '같은 그림 찾기', sample: 'color', labels: true, distract: false },
+    2: { id: 2, name: '흑백 그림 보고 찾기', sample: 'bw', labels: false, distract: false },
+    3: { id: 3, name: '이름 보고 놓기', sample: null, labels: true, distract: false },
+    4: { id: 4, name: '골라서 차리기', sample: null, labels: true, distract: true }
   };
   function similar(a, b) { return a === b || a.includes(b) || b.includes(a); }
 
@@ -99,7 +100,10 @@
     var names = slotsOf(o.day), has = function (n) { return !!o.foodCut[n]; };
     var slots = SLOT_ORDER.filter(function (k) { return names[k]; }).map(function (k) {
       var n = names[k];
-      return { key: k, name: n, photo: has(n) ? photoPath(n, o.photoBase) : null, p: SLOTS[k].p, l: SLOTS[k].l, base: SLOTS[k].base, zone: ZONES[k] };
+      var ph = has(n) ? photoPath(n, o.photoBase) : null;
+      // sample: 칸에 보이는 견본(정답 사진과 같은 원본). 2단계는 흑백(bw)으로 보여 주고, 사진이 없는 메뉴는 견본 대신 이름표를 보인다
+      return { key: k, name: n, photo: ph, sample: lv.sample && ph ? { src: ph, mode: lv.sample } : null,
+        forceLabel: lv.sample === 'bw' && !ph, p: SLOTS[k].p, l: SLOTS[k].l, base: SLOTS[k].base, zone: ZONES[k] };
     });
     var r = rng(hash(o.day.ymd + '|' + lv.id + '|' + (o.attempt || 0)));
     var cards = slots.map(function (s, i) { return { id: 't' + i, name: s.name, photo: s.photo, today: true }; });
@@ -135,7 +139,16 @@
     round.slots.forEach(function (s) {
       var c = todayCards.find(function (x) { return x.name === s.name; });
       if (!c) p.push('칸에 맞는 카드가 없음: ' + s.name);
-      else if (c.photo !== s.photo) p.push('칸 견본과 카드 사진이 다름: ' + s.name);
+      else if (c.photo !== s.photo) p.push('칸 정답 사진과 카드 사진이 다름: ' + s.name);
+      var want = round.cfg.sample;
+      if (want && s.photo) {
+        if (!s.sample) p.push('견본이 없음: ' + s.name);
+        else if (!c || s.sample.src !== c.photo) p.push('견본 사진이 정답 사진과 다름: ' + s.name);
+        else if (s.sample.mode !== want) p.push('견본 종류(컬러/흑백)가 단계와 다름: ' + s.name);
+      }
+      if (!want && s.sample) p.push('견본이 없어야 하는 단계에 견본이 있음: ' + s.name);
+      if (want === 'bw' && !s.photo && !s.forceLabel) p.push('사진 없는 메뉴인데 흑백 견본도 이름표도 없음: ' + s.name);
+      if (round.cfg.labels === false && !s.photo && !s.forceLabel) p.push('이름표 없는 단계에서 사진 없는 칸에 안내가 없음: ' + s.name);
     });
     return p;
   }

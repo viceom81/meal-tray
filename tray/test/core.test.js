@@ -29,12 +29,16 @@ const day = C.mockDay('20261203');
 const exp = { rice: '흑미밥', soup: '콩비지찌개' };
 assert.strictEqual(day.rice, exp.rice); assert.strictEqual(day.soup, exp.soup);
 assert.deepStrictEqual(day.small, ['임연수카레구이', '삼색나물무침', '배추김치', '메론']); ok(true, '목업 분류');
+ok(C.LEVELS[1].name==='같은 그림 찾기'&&C.LEVELS[2].name==='흑백 그림 보고 찾기'&&C.LEVELS[3].name==='이름 보고 놓기'&&C.LEVELS[4].name==='골라서 차리기'&&!C.LEVELS[5], '새 단계 이름');
 for (let lv = 1; lv <= 4; lv++) {
   for (let att = 0; att < 30; att++) {
     const r = C.buildRound({ day, level: lv, foodCut, allNames: names, attempt: att });
     assert.deepStrictEqual(C.validateRound(r, foodCut), []);
     ok(r.slots.length === 6, '칸 수');
     r.slots.forEach(s => { const c = r.cards.find(x => x.today && x.name === s.name); ok(c && c.photo === C.photoPath(s.name) && s.photo === c.photo, '칸-카드-사진 일치 ' + s.name); });
+    if (lv <= 2) r.slots.forEach(s => { ok(s.sample && s.sample.src === s.photo && s.sample.mode === (lv === 1 ? 'color' : 'bw'), '견본=정답 사진 ' + lv + ' ' + s.name); });
+    else r.slots.forEach(s => ok(!s.sample, '3·4단계는 견본 없음'));
+    if (lv === 2) ok(r.cfg.labels === false && r.slots.every(s => !s.forceLabel), '2단계는 이름표 숨김');
     if (lv === 4) { ok(r.cards.length === 10, '후보 10장'); r.cards.filter(c => !c.today).forEach(c => ok(!r.slots.some(s => C.similar(s.name, c.name)), '오늘 메뉴와 겹침 ' + c.name)); }
     else ok(r.cards.every(c => c.today), '1~3단계는 오늘 카드만');
   }
@@ -43,6 +47,13 @@ for (let lv = 1; lv <= 4; lv++) {
 const np = C.mockDay('20261203', 'nophoto');
 const rn = C.buildRound({ day: np, level: 2, foodCut, allNames: names });
 assert.deepStrictEqual(C.validateRound(rn, foodCut), []);
+for (let lv = 1; lv <= 4; lv++) {
+  const q = C.buildRound({ day: np, level: lv, foodCut, allNames: names });
+  assert.deepStrictEqual(C.validateRound(q, foodCut), []);
+  const sl = q.slots.find(s => s.name === '새로나온쌈장무침');
+  ok(sl.photo === null && sl.sample === null, '사진 없는 칸은 견본 없음 ' + lv);
+  if (lv === 2) ok(sl.forceLabel === true, '2단계 사진 없는 칸은 이름표로 대체');
+}
 const miss = rn.cards.find(c => c.name === '새로나온쌈장무침'); ok(miss && miss.photo === null, '사진 없음 대체');
 
 // 5) 고의로 어긋난 데이터는 검증이 잡는다
@@ -52,6 +63,9 @@ const bad2 = C.buildRound({ day, level: 2, foodCut, allNames: names });
 bad2.cards[0].photo = C.photoPath('메론'); ok(C.validateRound(bad2, foodCut).length > 0, '사진-이름 불일치 감지');
 const bad3 = C.buildRound({ day, level: 2, foodCut, allNames: names }); bad3.cards.pop(); ok(C.validateRound(bad3, foodCut).length > 0, '카드 부족 감지');
 
+const bad4 = C.buildRound({ day, level: 2, foodCut, allNames: names }); bad4.slots[0].sample.src = C.photoPath('메론'); ok(C.validateRound(bad4, foodCut).length > 0, '견본-정답 불일치 감지');
+const bad5 = C.buildRound({ day, level: 2, foodCut, allNames: names }); bad5.slots[0].sample.mode = 'color'; ok(C.validateRound(bad5, foodCut).length > 0, '견본 종류 불일치 감지');
+const bad6 = C.buildRound({ day, level: 2, foodCut, allNames: names }); bad6.slots[1].sample = null; ok(C.validateRound(bad6, foodCut).length > 0, '견본 누락 감지');
 // 6) NEIS 응답 파싱·주말·없는 날
 const j = { mealServiceDietInfo: [{}, { row: [{ MMEAL_SC_NM: '중식', MLSV_YMD: '20261203', DDISH_NM: '흑미밥<br/>콩비지찌개 (5.9)<br/>메론' }, { MMEAL_SC_NM: '석식', MLSV_YMD: '20261203', DDISH_NM: '라면' }] }] };
 const pd = C.parseNeis(j, '20261203'); ok(pd.rice === '흑미밥' && pd.soup === '콩비지찌개' && !JSON.stringify(pd).includes('5.9'), '알레르기 번호 제거');

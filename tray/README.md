@@ -2,8 +2,9 @@
 
 서울정문학교 특수학급 학생이 전자칠판·태블릿에서 직접 하는 화면입니다. 그날 실제 급식(나이스 API) 메뉴 사진을 식판 칸에 올려 놓습니다. 주소: `/meal-tray/tray/`
 
-- 단계(위에서 고름, 마지막 선택은 `jm-tray.level` 에 기억): 1 같은 그림 찾기 / 2 이름 보고 놓기 / 3 이름 없이 놓기(먼저 오늘 메뉴를 읽어 주는 화면) / 4 골라서 차리기(다른 날 그림이 섞임)
-- 사진·분류 규칙은 루트 앱과 같음: `../photos_food/`, `../photos_food.json`, `../tray_bg.jpg`. `js/core.js` 의 `clean/classify/SLOTS` 는 루트 `index.html` 의 복사본이며 `test/core.test.js` 가 같은지 확인합니다.
+- 단계(위에서 고름, 마지막 선택은 `jm-tray.level` 에 기억): 1 같은 그림 찾기(칸에 흐린 컬러 견본+이름표) / 2 흑백 그림 보고 찾기(칸에 흑백 견본, 이름표 숨김, 컬러 카드를 골라 올림) / 3 이름 보고 놓기(이름표만 보고) / 4 골라서 차리기(다른 날 그림이 섞임). 2026-12 개편으로 옛 「이름 없이 놓기(기억)」 단계는 없앴습니다.
+- 저장값 이전: `jm-tray.level`(옛 1→1, 옛 2→3, 옛 3→3, 옛 4→4, `jm-tray.levelv=2` 로 표시), `jm-tray.stats` v1→v2(옛 1→1, 옛 2→3, 옛 4→4, 옛 3 횟수는 `legacy.oldLevel3Memory` 에만 보관).
+- 사진·분류 규칙은 루트 앱과 같음: `../photos_food/`, `../photos_food.json`, `../tray_bg.jpg`. 2단계 흑백 견본은 `js/bw.js`(루트 `ws/sets.js` bwFood 의 독립 복사본, 질감 잡음을 줄이도록 조정)가 같은 사진에서 화면에서 바로 만듭니다. `js/core.js` 의 `clean/classify/SLOTS` 는 루트 `index.html` 의 복사본이며 `test/core.test.js` 가 같은지 확인합니다.
 - 시험용 주소: `?mock`(목업 메뉴), `?mock=nophoto`(사진 없는 메뉴), `?mock=none`(급식 없음), `?mock=fail`(불러오기 실패), `?date=2026-12-03`(오늘 날짜 고정), `?level=1..4`
 - 테스트: `node tray/test/core.test.js` (오늘 메뉴 ↔ 사진·이름 일치, 4단계 헷갈리는 그림이 오늘 메뉴와 겹치지 않는지)
 - 기록: 단계별 완료 횟수(`jm-tray.stats`)와 급식 캐시(`jm-tray.cache`)만 이 기기에 저장. 서버 전송 없음.

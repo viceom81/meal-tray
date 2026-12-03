@@ -23,6 +23,12 @@
   // ---------- 상태 ----------
   var S = { today: todayOf(), ymd: todayOf(), follow: !fixed, level: 1, status: 'loading', day: null, offline: false,
     round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0 };
+  // 단계 개편(2026-12): 옛 1→1, 옛 2(이름 보고)→3, 옛 3(기억, 삭제)→3, 옛 4→4. 저장 형식 표시는 jm-tray.levelv=2
+  (function migrate() {
+    if (lsGet('jm-tray.levelv') === '2') return;
+    var old = parseInt(lsGet(LS_LEVEL), 10), m = { 1: 1, 2: 3, 3: 3, 4: 4 };
+    if (m[old]) lsSet(LS_LEVEL, String(m[old])); lsSet('jm-tray.levelv', '2');
+  })();
   var lv = parseInt(Q.get('level') || lsGet(LS_LEVEL), 10); S.level = C.LEVELS[lv] ? lv : 1;
   var foodCut = {}, allNames = [];
 
@@ -80,8 +86,20 @@
   });
 
   // ---------- 사용 기록(단계·완료 횟수만) ----------
-  function stats() { try { var j = JSON.parse(lsGet(LS_STATS) || 'null'); if (j && j.done) return j; } catch (e) {} return { v: 1, done: {} }; }
-  function bumpDone(level) { var s = stats(); s.done[level] = (s.done[level] || 0) + 1; lsSet(LS_STATS, JSON.stringify(s)); }
+  // 통계 v1(옛 단계)은 새 번호로 옮긴다: 옛1→1, 옛2→3, 옛4→4. 옛3(기억 단계)은 삭제된 단계라 legacy 에만 남긴다.
+  function stats() {
+    try {
+      var j = JSON.parse(lsGet(LS_STATS) || 'null');
+      if (j && j.done) {
+        if (j.v === 2) return j;
+        var o = j.done, n = { v: 2, done: {}, legacy: { oldLevel3Memory: o[3] || 0 } };
+        if (o[1]) n.done[1] = o[1]; if (o[2]) n.done[3] = o[2]; if (o[4]) n.done[4] = o[4];
+        lsSet(LS_STATS, JSON.stringify(n)); return n;
+      }
+    } catch (e) {}
+    return { v: 2, done: {} };
+  }
+  function bumpDone(level) { var s = stats(); s.v = 2; s.done[level] = (s.done[level] || 0) + 1; lsSet(LS_STATS, JSON.stringify(s)); }
 
   // ---------- 급식 불러오기(+오프라인 캐시) ----------
   var memory = {};   // ymd -> day|null (이번 방문 중 확인한 것)
@@ -127,7 +145,7 @@
 
   // ---------- 한 판 ----------
   function newRound() {
-    $('#done').hidden = true; $('#intro').hidden = true;
+    $('#done').hidden = true;
     S.placed = {}; S.selected = null; S.wrong = 0;
     if (S.status === 'ok' && S.day) {
       var r = null, att = S.attempt;
@@ -145,7 +163,6 @@
       if (!r) { S.status = 'error'; }
     } else S.round = null;
     render();
-    if (S.round && S.round.cfg.intro) openIntro();
   }
 
   // ---------- 그리기 ----------
@@ -159,14 +176,17 @@
   function stageHTML(round, o) {   // o: {filled:all, placed:{}, sample, labels, interactive}
     var h = '';
     round.slots.forEach(function (s, i) {
-      var z = s.zone, filled = o.all || o.placed[s.key] != null;
-      var showLab = o.labels || filled;
+      var z = s.zone, filled = o.placed[s.key] != null;
+      var showLab = o.labels || filled || s.forceLabel;
       var rel = function (r) { return 'left:' + pct(r[0], z[0], z[2]) + ';top:' + pct(r[1], z[1], z[3]) + ';width:' + (r[2] / z[2] * 100).toFixed(3) + '%;height:' + (r[3] / z[3] * 100).toFixed(3) + '%'; };
       var inner = '';
-      if (filled || o.sample) {
-        var cls = 'food' + (filled ? '' : ' sample');
-        inner += s.photo ? '<img class="' + cls + '" alt="" src="' + esc(s.photo) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">'
-          : '<div class="ph" style="' + rel(s.p) + (filled ? '' : ';opacity:.45') + '">사진<br>준비 중</div>';
+      if (filled) {
+        inner += s.photo ? '<img class="food" alt="" src="' + esc(s.photo) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">'
+          : '<div class="ph" style="' + rel(s.p) + '">사진<br>준비 중</div>';
+      } else if (o.sample && s.sample) {   // 견본: 컬러(1단계, 흐리게) 또는 흑백(2단계, 또렷하게; 만들어지는 대로 src 를 채움)
+        inner += s.sample.mode === 'bw'
+          ? '<img class="food sample bw" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-bw="' + esc(s.sample.src) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">'
+          : '<img class="food sample" alt="" src="' + esc(s.sample.src) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">';
       }
       if (showLab) {
         var l = s.l.slice(), f = fit(s.name, l[2], s.base);
@@ -184,11 +204,11 @@
   var slotOf = function (key) { return S.round.slots.find(function (s) { return s.key === key; }); };
   var LV_ICON = {
     1: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="24" height="32" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="37" y="8" width="24" height="32" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><circle cx="15" cy="24" r="6" fill="#e47a8f"/><circle cx="49" cy="24" r="6" fill="#e47a8f"/><path d="M28 24h8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/></svg>',
-    2: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="4" width="58" height="18" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><text x="32" y="19" font-size="14" font-weight="800" text-anchor="middle" fill="#2a2622">가나다</text><path d="M32 25v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M26 30l6 7 6-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="43" r="3" fill="#e47a8f"/></svg>',
-    3: '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M8 6h48a5 5 0 015 5v18a5 5 0 01-5 5H30l-10 9v-9H8a5 5 0 01-5-5V11a5 5 0 015-5z" fill="#fff" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><text x="32" y="29" font-size="22" font-weight="800" text-anchor="middle" fill="#e47a8f">?</text></svg>',
+    2: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="24" height="32" rx="6" fill="#f2f2f2" stroke="currentColor" stroke-width="3"/><rect x="37" y="8" width="24" height="32" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><circle cx="15" cy="24" r="6" fill="#fff" stroke="#2a2622" stroke-width="3"/><circle cx="49" cy="24" r="6" fill="#e47a8f"/><path d="M28 24h8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/></svg>',
+    3: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="4" width="58" height="18" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><text x="32" y="19" font-size="14" font-weight="800" text-anchor="middle" fill="#2a2622">가나다</text><path d="M32 25v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M26 30l6 7 6-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="43" r="3" fill="#e47a8f"/></svg>',
     4: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="23" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="43" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="13" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="33" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><path d="M38 35l4 4 7-8" fill="none" stroke="#2f8f61" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
-  var LV_SUB = { 1: '견본과 같은 그림', 2: '이름을 보고', 3: '기억해서', 4: '오늘 것만 골라서' };
+  var LV_SUB = { 1: '컬러 견본과 같은 그림', 2: '흑백 견본을 보고', 3: '이름을 보고', 4: '오늘 것만 골라서' };
   function renderLevels() {
     var done = stats().done;
     $('#levels').innerHTML = [1, 2, 3, 4].map(function (n) {
@@ -197,7 +217,7 @@
         '<span class="t"><span class="n">' + n + '단계</span><span class="m">' + L.name + '</span><span class="c">' + (done[n] ? '완료 ' + done[n] + '번' : LV_SUB[n]) + '</span></span></button>';
     }).join('');
   }
-  var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 3: '오늘 급식을 기억해서 알맞은 칸에 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
+  var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '흑백 그림을 보고 같은 그림을 찾아 올려요.', 3: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
   var msgTimer = 0;
   function say(text, kind, keep) {
     var m = $('#msg'); m.textContent = text; m.className = 'msg' + (kind ? ' ' + kind : '');
@@ -212,21 +232,24 @@
     var diff = Math.round((C.toDate(d) - C.toDate(S.today)) / 864e5);
     $('#dateChip').textContent = diff === 0 ? '오늘' : diff === -1 ? '어제' : diff === 1 ? '내일' : diff < 0 ? (-diff) + '일 전' : diff + '일 뒤';
     $('#goToday').hidden = isToday;
-    $('#peek').hidden = !(S.round && S.round.cfg.intro);
     $('#readAll').hidden = !S.day;
     var banner = $('#banner');
     banner.hidden = !S.offline; if (S.offline) banner.textContent = '인터넷이 연결되지 않아서, 저장해 둔 급식을 보여 줘요.';
     var play = $('#play'), notice = $('#notice');
     if (S.status === 'ok' && S.round) {
       notice.hidden = true; play.hidden = false;
-      $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: S.round.cfg.sample, labels: S.round.cfg.labels });
+      $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: !!S.round.cfg.sample, labels: S.round.cfg.labels });
       renderShelf(); renderProgress(); say(baseMsg(), '', true);
     } else {
       play.hidden = true; notice.hidden = false; renderNotice();
     }
     wireImages();
   }
-  function wireImages() {   // 사진 파일을 못 불러오면 '사진 준비 중' 으로 대체
+  function wireImages() {
+    document.querySelectorAll('img[data-bw]').forEach(function (img) {
+      var src = img.dataset.bw; img.removeAttribute('data-bw');
+      window.JMTrayBW.bwFood(src).then(function (u) { img.src = u; }, function () { img.dispatchEvent(new Event('error')); });
+    });   // 사진 파일을 못 불러오면 '사진 준비 중' 으로 대체
     document.querySelectorAll('img[data-fallback]').forEach(function (img) {
       img.addEventListener('error', function () {
         var ph = document.createElement('div'); ph.className = 'ph'; ph.style.cssText = img.style.cssText; ph.innerHTML = '사진<br>준비 중'; img.replaceWith(ph);
@@ -393,15 +416,6 @@
   $('#reset').addEventListener('click', function () { S.attempt++; newRound(); });
   function menuSentence() { return '오늘 급식은 ' + C.SLOT_ORDER.map(function (k) { return C.slotsOf(S.day)[k]; }).filter(Boolean).join(', ') + ' 입니다.'; }
   $('#readAll').addEventListener('click', function () { if (S.day) { speak((S.ymd === S.today ? '' : dayText(S.ymd) + ' ') + menuSentence().replace(/^오늘 급식은/, S.ymd === S.today ? '오늘 급식은' : '급식은')); } });
-  function openIntro() {
-    var r = S.round; $('#introStage').innerHTML = stageHTML(r, { all: true, placed: {}, labels: true });
-    $('#intro').hidden = false; wireImages(); $('#introGo').focus();
-    setTimeout(function () { speak(menuSentence()); }, 300);
-  }
-  $('#peek').addEventListener('click', openIntro);
-  $('#introRead').addEventListener('click', function () { speak(menuSentence()); });
-  $('#introStage').addEventListener('click', function (e) { var el = e.target.closest('.slot'); if (el) speak(slotOf(el.dataset.key).name); });
-  $('#introGo').addEventListener('click', function () { $('#intro').hidden = true; if (window.speechSynthesis) speechSynthesis.cancel(); say(baseMsg(), '', true); });
   $('#doneAgain').addEventListener('click', function () { S.attempt++; newRound(); });
   $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound(); });
   $('#doneClose').addEventListener('click', function () { $('#done').hidden = true; });
