@@ -15,7 +15,9 @@
  *   · 동요·양치 영상은 진행 중엔 브라우저 전체 화면 대신 창 가득으로 재생해요(진행 띠가 보이게 — song-break.js·lunch-break.js fsReq 가 JMDayOpen.noFs() 를 봐요).
  *   · 인터넷 사이트: 고르기 판 「인터넷 사이트」 → 주소(http/https만)·칸 이름·열기 방식(자동 판단) → 칸에 넣기. 내 사이트 목록(최근 20개)에서 다시 고르기·지우기.
  *     실행 때는 상황판 안 창(iframe)으로 — 유튜브는 embed(nocookie)로 바꿔 재생, 막힌 사이트는 「새 탭으로 열기」(자세한 규칙은 아래 「인터넷 사이트 칸」).
- * 저장(기기별): localStorage 'jm-weather.dayopen' { v:1, slots:[프로그램 id | { t:'site', u, n } | null], remind:{ on, time:'HH:MM' } } · 'jm-weather.dayopen.chip' = 알림 칩을 닫은/누른 날(yyyymmdd)
+ *   · 묶음: 반마다 순서를 5개까지 이름 붙여 저장(창 위쪽 묶음 줄 — ★ 기본 묶음으로 열려요, 새 묶음·이름 바꾸기·복제·지우기, 알림도 묶음마다).
+ * 저장(기기별·반별): localStorage 'jm-weather.dayopen' { v:2, classes:{ 반 키:{ sets:[{ id, name, slots:[프로그램 id | { t:'site', u, n } | null], remind:{ on, time:'HH:MM' } }], current, def } } }
+ *   (v1 { v:1, slots, remind } 은 첫 묶음 「아침 열기」로 옮기고 'jm-weather.dayopen.v1' 에 남겨요) · 'jm-weather.dayopen.chip' = 오늘 알림 칩을 닫은/누른 묶음 { d, ids }
  *   · 'jm-weather.dayopen.sites' = 내 사이트 목록 [{ u, n, tab }] — 주소는 이 기기에만(서버로 보내지 않아요)
  * 사용 기록: popup:dayopen(창 — usage-log 가 공용 창 이름으로 자동) · btn:dayopen_start · btn:dayopen_next · btn:dayopen_prev · btn:dayopen_stop · activity:dayopen_done · popup:dayopen_meal(급식 앱 안 창)
  *   · popup:dayopen_site(사이트 안 창) · btn:dayopen_site_tab(사이트 새 탭) — 주소·사이트 이름은 기록하지 않아요
@@ -194,29 +196,90 @@
     } catch (e) {}
     return '09:00';
   }
-  function load() {
-    var o = null; try { o = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
-    var st = { slots: DEF.slice(), def: true, remind: { on: false, time: '' } };
-    if (o && Array.isArray(o.slots) && o.slots.length) {
-      st.slots = o.slots.slice(0, MAXN).map(function (v) {
-        if (typeof v === 'string') return BYID[v] ? v : null;
-        if (isSite(v) && typeof v.u === 'string') { var pi = parseSite(v.u); return pi.ok ? { t: 'site', u: pi.url, n: cleanName(v.n) } : null; }
-        return null;
-      }); st.def = false;
-    }
-    if (o && o.remind) { st.remind.on = o.remind.on === true; st.remind.time = /^\d{2}:\d{2}$/.test(o.remind.time || '') ? o.remind.time : ''; }
-    return st;
+  // 묶음(순서 세트): 반마다 5개까지 이름을 붙여 저장해 골라 써요(예: 아침 열기 · 월요일 아침 · 점심 준비 · 하루 닫기 · 체육 있는 날).
+  // localStorage 'jm-weather.dayopen' = { v:2, classes: { '<반 키>': { sets:[{ id, name, slots, remind:{on,time}, ex? }], current, def } } }
+  //   반 키 = 이 기기의 우리 반(jm-weather.tt.class 를 읽기만 — 시간표·반 명패와 같은 값) 'course-grade-classNo', 반을 안 정했으면 'none'.
+  //   current = 지금 고른 묶음(바꾸기는 이 묶음만 고쳐요) · def = ★ 기본 묶음(하단 바로 열면 이 묶음이 골라져 있어요) · ex = 손대지 않은 「처음 예시」
+  //   v1({ v:1, slots, remind }) 은 처음 읽을 때 그때의 반의 첫 묶음 「아침 열기」로 옮기고, 옛 값은 'jm-weather.dayopen.v1' 에 그대로 남겨 둬요.
+  //   처음 보는 반은 '반 없음' 묶음이 있으면 그것을 복사해서 시작해요(반을 정하기 전에 만든 순서가 사라지지 않게).
+  // 반이 바뀌면(jm-tt-class · jm-class-change 이벤트 · 다른 탭 storage · 창을 열 때 다시 읽기) 그 반의 묶음으로 바뀌어요.
+  var MAXSETS = 5, SETNAME = 12, SUGGEST = ['아침 열기', '월요일 아침', '점심 준비', '하루 닫기', '체육 있는 날'];
+  function classKey() {
+    try {
+      var c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null');
+      if (c && c.course && +c.grade > 0 && +c.classNo > 0) return String(c.course).replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 8) + '-' + (+c.grade) + '-' + (+c.classNo);
+    } catch (e) {}
+    return 'none';
   }
-  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, slots: ST.slots, remind: ST.remind })); } catch (e) {} ST.def = false; }
-  var ST = load();
-  function remindTime() { return ST.remind.time || firstClass(); }
+  function cleanSlots(a) {
+    return (Array.isArray(a) ? a : []).slice(0, MAXN).map(function (v) {
+      if (typeof v === 'string') return BYID[v] ? v : null;
+      if (isSite(v) && typeof v.u === 'string') { var pi = parseSite(v.u); return pi.ok ? { t: 'site', u: pi.url, n: cleanName(v.n) } : null; }
+      return null;
+    });
+  }
+  function cleanRemind(r) { r = r || {}; return { on: r.on === true, time: /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : '' }; }
+  function setName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, SETNAME); }
+  function newId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function exampleSet(name) { return { id: newId(), name: name || SUGGEST[0], slots: DEF.slice(), remind: { on: false, time: '' }, ex: true }; }
+  function cleanBucket(b) {
+    var seen = {}, sets = (b && Array.isArray(b.sets) ? b.sets : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, MAXSETS).map(function (x, i) {
+      var id = typeof x.id === 'string' && /^[\w-]{1,24}$/.test(x.id) && !seen[x.id] ? x.id : newId(); seen[id] = 1;
+      var sl = cleanSlots(x.slots); if (!sl.length) sl = [null];
+      return { id: id, name: setName(x.name) || ('묶음 ' + (i + 1)), slots: sl, remind: cleanRemind(x.remind), ex: x.ex === true };
+    });
+    if (!sets.length) sets = [exampleSet()];
+    var has = function (id) { return sets.some(function (x) { return x.id === id; }); };
+    var def = b && has(b.def) ? b.def : sets[0].id;
+    return { sets: sets, current: b && has(b.current) ? b.current : def, def: def };
+  }
+  function dbRead() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
+    if (o && o.v === 2 && o.classes && typeof o.classes === 'object') return { v: 2, classes: o.classes };
+    var db = { v: 2, classes: {} };
+    if (o && Array.isArray(o.slots) && o.slots.length) { // v1 → v2: 지금 반의 첫 묶음 「아침 열기」로(옛 값은 따로 남겨요)
+      try { if (!localStorage.getItem(LS + '.v1')) localStorage.setItem(LS + '.v1', JSON.stringify(o)); } catch (e) {}
+      var sl = cleanSlots(o.slots); if (!sl.length) sl = [null];
+      var id = newId();
+      db.classes[classKey()] = { sets: [{ id: id, name: SUGGEST[0], slots: sl, remind: cleanRemind(o.remind) }], current: id, def: id };
+      try { localStorage.setItem(LS, JSON.stringify(db)); } catch (e) {}
+    }
+    return db;
+  }
+  var DB = null, CK = 'none', BK = null;
+  function bucketFor(key) {
+    var raw = DB.classes[key];
+    if (!raw && key !== 'none' && DB.classes.none) { // 반을 정하기 전에 만든 묶음을 이 반의 시작 묶음으로 복사
+      raw = JSON.parse(JSON.stringify(DB.classes.none)); (raw.sets || []).forEach(function (x) { x.id = newId(); }); raw.current = raw.def = null;
+    }
+    var b = cleanBucket(raw), fresh = !DB.classes[key]; DB.classes[key] = b;
+    if (fresh) dbSave(); // 새로 만든 묶음은 바로 저장(id 가 다시 읽을 때마다 바뀌지 않게)
+    return b;
+  }
+  function classWord() { // 저장 안내: 「이 기기의 초6-1 묶음에」
+    var m = /^(.+)-(\d+)-(\d+)$/.exec(CK), P = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
+    return m ? '이 기기의 ' + (P[m[1]] || m[1]) + m[2] + '-' + m[3] + ' 묶음에' : '이 기기에';
+  }
+  function setById(id) { return BK.sets.filter(function (x) { return x.id === id; })[0] || null; }
+  // 다시 읽기: 저장값·반을 새로 읽고, pick(묶음 id)이 있으면 그 묶음을, 'def' 이면 ★ 기본 묶음을 골라요. ST = 지금 고른 묶음(이 객체를 고치면 그 묶음이 바뀌어요)
+  function load(pick) {
+    DB = dbRead(); CK = classKey(); BK = bucketFor(CK);
+    if (pick === 'def') BK.current = BK.def; else if (pick && setById(pick)) BK.current = pick;
+    return setById(BK.current) || BK.sets[0];
+  }
+  function dbSave() { try { localStorage.setItem(LS, JSON.stringify({ v: 2, classes: DB.classes })); } catch (e) {} }
+  function save() { if (ST) delete ST.ex; dbSave(); }
+  function selectSet(id) { var x = setById(id); if (!x) return; BK.current = id; ST = x; dbSave(); }
+  var ST = load('def');
+  function remindTime(x) { x = x || ST; return x.remind.time || firstClass(); }
 
   // ───────── 창(보기 · 바꾸기) ─────────
-  var E = { edit: false, sel: -1, pick: -1, site: null };
-  function open(mode) {
+  var E = { edit: false, sel: -1, pick: -1, site: null, panel: null };
+  // open(mode, setId): 하단 바·알림 칩·?dayopen= 로 열 때. setId 를 안 주면 ★ 기본 묶음이 골라진 채로 열려요.
+  function open(mode, setId) {
     if (!B().openModal) return;
     if (R) return;
-    ST = load(); E = { edit: mode === 'edit', sel: -1, pick: -1, site: null };
+    ST = load(setId || 'def'); E = { edit: mode === 'edit', sel: -1, pick: -1, site: null, panel: null };
     hideChip();
     B().openModal('<div class="do-wrap"></div>', { name: 'dayopen', cls: 'do-box', width: 1700, label: '하루 열기' });
     render();
@@ -242,25 +305,31 @@
     var w = bx.querySelector('.do-wrap'); if (!w) return;
     bx.classList.toggle('editing', E.edit);
     var head = '<div class="do-head"><img class="do-hic" src="' + esc(V(IC + 'btn_dayopen.svg')) + '" alt=""><span class="m-title">하루 열기</span>' +
-      '<span class="do-hsub">' + (E.edit ? '· 바꾸기 <small>우리 반 아침 순서를 정해요</small>' : '차례대로 열려요') + '</span>' +
+      '<span class="do-hsub">' + (E.edit ? '· 바꾸기 <small>「' + esc(ST.name) + '」 순서를 정해요</small>' : '차례대로 열려요') + '</span>' +
       '<button type="button" class="m-x do-x" data-do="close" aria-label="닫기">' + X + '</button></div>';
     var html;
     if (!E.edit) {
       var cnt = ST.slots.filter(function (id) { var p = progOf(id); return p && !availOf(p); }).length;
-      html = head + slotsRow(false) +
-        '<p class="do-hint">' + (ST.def ? '<b>처음 예시</b>예요. 「바꾸기」를 눌러 우리 반 아침 순서로 바꿔 보세요.' : (cnt ? '창을 닫거나 「다음」을 누르면 다음 칸이 열려요.' : '열 수 있는 칸이 없어요. 「바꾸기」에서 골라 주세요.')) + '</p>' +
+      html = head + setsRow() + slotsRow(false) +
+        '<p class="do-hint">' + (ST.ex ? '<b>처음 예시</b>예요. 「바꾸기」를 눌러 우리 반 아침 순서로 바꿔 보세요.' : (cnt ? '창을 닫거나 「다음」을 누르면 다음 칸이 열려요.' : '열 수 있는 칸이 없어요. 「바꾸기」에서 골라 주세요.')) + '</p>' +
         '<div class="do-foot"><div class="do-say"><img src="' + esc(mascot()) + '" alt="정이와 무니"><span>오늘 하루를<br>열어 볼까요?</span></div>' +
         '<button type="button" class="do-start" data-do="start"' + (cnt ? '' : ' disabled') + '>' + PLAY + '<span>시작</span></button>' +
         '<button type="button" class="do-btn do-editb" data-do="edit">바꾸기</button></div>';
     } else {
       var n = ST.slots.length, s = E.sel, sp = s >= 0 ? progOf(ST.slots[s]) : null;
       var rt = remindTime();
-      html = head +
+      var nS = BK.sets.length, isDef = BK.def === ST.id;
+      html = head + setsRow() +
         '<div class="do-cnt"><span class="do-lab">칸 수</span>' +
         '<button type="button" class="do-rnd" data-do="minus" aria-label="칸 줄이기"' + (n <= MINN ? ' disabled' : '') + '>−</button>' +
         '<b class="do-n" aria-live="polite">' + n + '</b>' +
         '<button type="button" class="do-rnd" data-do="plus" aria-label="칸 늘리기"' + (n >= MAXN ? ' disabled' : '') + '>+</button>' +
         '<small class="do-cnt-note">1~10칸</small>' +
+        '<span class="do-bkops" role="group" aria-label="「' + esc(ST.name) + '」 묶음">' +
+          '<button type="button" class="do-btn soft do-bkstar' + (isDef ? ' on' : '') + '" data-do="setdef"' + (isDef ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (isDef ? '★ 기본 묶음' : '☆ 기본으로') + '</button>' +
+          '<button type="button" class="do-btn soft" data-do="setname">이름 바꾸기</button>' +
+          '<button type="button" class="do-btn soft" data-do="setcopy"' + (nS >= MAXSETS ? ' disabled title="묶음은 ' + MAXSETS + '개까지예요"' : '') + '>복제</button>' +
+          '<button type="button" class="do-btn soft warn" data-do="setdel"' + (nS <= 1 ? ' disabled title="마지막 묶음은 지울 수 없어요"' : '') + '>지우기</button></span>' +
         '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></div>' +
         slotsRow(true) +
         '<div class="do-tools" aria-label="고른 칸 바꾸기">' + (s >= 0 ?
@@ -272,16 +341,49 @@
           '<button type="button" class="do-btn warn" data-do="clear"' + (sp ? '' : ' disabled') + '>비우기</button>' :
           '<span class="do-tnote">칸을 누르면 순서를 바꾸거나 비울 수 있어요. 빈 칸(+)을 누르면 프로그램을 골라요.<em class="do-tdrag">' + GRIP + '칸을 끌어서 순서를 바꿀 수 있어요</em></span>') + '</div>' +
         '<span class="do-sr" role="status" aria-live="polite">' + esc(E.say || '') + '</span>' +
-        '<div class="do-set"><span class="do-lab">하루 열기 시간 알림 <small>그 시각에 정이·무니 위에 「하루 열기 시간이에요」</small></span>' +
+        '<div class="do-set"><span class="do-lab">하루 열기 시간 알림 <small>' + (nS > 1 ? '「' + esc(ST.name) + '」 묶음만 · ' : '') + '그 시각에 정이·무니 위에 「하루 열기 시간이에요」</small></span>' +
         '<button type="button" class="do-sw' + (ST.remind.on ? ' on' : '') + '" data-do="remind" role="switch" aria-checked="' + ST.remind.on + '"><i></i><span>' + (ST.remind.on ? '켜짐' : '꺼짐') + '</span></button>' +
         '<span class="do-time' + (ST.remind.on ? '' : ' off') + '"><button type="button" class="do-rnd sm" data-do="tminus" aria-label="5분 앞으로"' + (ST.remind.on ? '' : ' disabled') + '>−</button>' +
         '<b>' + esc(rt) + '</b><button type="button" class="do-rnd sm" data-do="tplus" aria-label="5분 뒤로"' + (ST.remind.on ? '' : ' disabled') + '>+</button></span></div>' +
-        '<div class="do-foot edit"><span class="do-saved">바꾼 것은 이 기기에 바로 저장돼요</span><button type="button" class="do-btn main" data-do="done">다 했어요</button></div>';
+        '<div class="do-foot edit"><span class="do-saved">바꾼 것은 ' + esc(classWord()) + ' 바로 저장돼요</span><button type="button" class="do-btn main" data-do="done">다 했어요</button></div>';
     }
-    w.innerHTML = html + (E.pick >= 0 ? pickHtml() : '');
+    w.innerHTML = html + (E.pick >= 0 ? pickHtml() : E.panel ? panelHtml() : '');
     w.onclick = onClick; w.oninput = onInput; w.onkeydown = onKey;
     w.onpointerdown = dragDown; w.oncontextmenu = dragMenu;
     E.say = '';
+  }
+  // 묶음 줄(탭): ★ 기본 · 이름 · 칸 수, 누르면 그 묶음으로(바꾸기 중이면 그 묶음을 고쳐요). 5개보다 적으면 「+ 새 묶음」
+  function setsRow() {
+    var h = BK.sets.map(function (x) {
+      var cur = x.id === ST.id, d = x.id === BK.def;
+      return '<button type="button" class="do-bk' + (cur ? ' cur' : '') + '" role="tab" aria-selected="' + cur + '" data-set="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' 묶음 ' + x.slots.length + '칸' + (d ? ' 기본' : '') + '">' +
+        (d ? '<i class="do-bkst" aria-hidden="true">★</i>' : '') + '<b>' + esc(x.name) + '</b><small>' + x.slots.length + '칸</small></button>';
+    }).join('');
+    h += BK.sets.length < MAXSETS ? '<button type="button" class="do-bknew" data-do="setnew"><span aria-hidden="true">+</span> 새 묶음</button>'
+      : '<small class="do-bkmax">묶음은 ' + MAXSETS + '개까지</small>';
+    return '<div class="do-bks" role="tablist" aria-label="하루 열기 묶음">' + h + '</div>';
+  }
+  // 묶음 이름 짓기·지우기 확인 판(고르기 판과 같은 자리)
+  function panelHtml() {
+    var P = E.panel, x = setById(P.id);
+    if (P.k === 'del') return '<div class="do-pick do-pnl" role="dialog" aria-label="묶음 지우기"><div class="do-phead"><b>「' + esc(x ? x.name : '') + '」 묶음을 지울까요?</b></div>' +
+      '<p class="do-pmsg">이 묶음의 칸 ' + (x ? x.slots.length : 0) + '개 순서가 없어져요. 다른 묶음은 그대로예요.</p>' +
+      '<div class="do-pbtns"><button type="button" class="do-btn soft" data-do="pnlx">그만두기</button><button type="button" class="do-btn main warnm" data-do="delok">지우기</button></div></div>';
+    var used = BK.sets.map(function (y) { return y.id === P.id ? '' : y.name; });
+    return '<div class="do-pick do-pnl" role="dialog" aria-label="묶음 이름"><div class="do-phead"><b>' + (P.isNew ? '새 묶음 이름' : '묶음 이름 바꾸기') + '</b>' +
+      '<button type="button" class="do-btn soft" data-do="pnlx">' + (P.isNew ? '이름은 나중에' : '닫기') + '</button></div>' +
+      '<label class="do-sl" for="doSetN">묶음 이름 <small>' + SETNAME + '자까지 · 아래에서 골라도 돼요</small></label>' +
+      '<div class="do-srow"><input id="doSetN" class="do-sin name do-setn" type="text" maxlength="' + SETNAME + '" autocomplete="off" enterkeyhint="done" placeholder="예: 점심 준비" value="' + esc(P.val) + '">' +
+      '<button type="button" class="do-btn main" data-do="nameok">이름 정하기</button></div>' +
+      '<p class="do-serr" role="alert">' + esc(P.err || '') + '</p>' +
+      '<div class="do-sug">' + SUGGEST.map(function (n) { return '<button type="button" class="do-btn soft' + (used.indexOf(n) >= 0 ? ' used' : '') + '" data-sug="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div></div>';
+  }
+  function nameFocus() { var u = $('doSetN'); if (u) try { u.focus({ preventScroll: true }); u.select(); } catch (e) {} }
+  function uniqName(base) {
+    var names = BK.sets.map(function (x) { return x.name; }), n = setName(base), i = 2;
+    if (names.indexOf(n) < 0) return n;
+    while (names.indexOf(setName(base).slice(0, SETNAME - 2) + ' ' + i) >= 0) i++;
+    return setName(base).slice(0, SETNAME - 2) + ' ' + i;
   }
   function pickHtml() {
     var cur = ST.slots[E.pick];
@@ -331,6 +433,7 @@
   function siteFocus(force) { var u = $('doSiteU'); if (u && (force || !E.site.url)) try { u.focus({ preventScroll: true }); } catch (e) {} }
   function putSite(i, u, n) { ST.slots[i] = { t: 'site', u: u, n: cleanName(n) }; siteRemember(u, n); E.sel = i; E.pick = -1; E.site = null; save(); }
   function onInput(e) {
+    if (E.panel && e.target && e.target.id === 'doSetN') { E.panel.val = e.target.value; E.panel.err = ''; return; }
     if (!E.site || !e.target) return;
     if (e.target.id === 'doSiteU') {
       E.site.url = e.target.value; E.site.err = '';
@@ -351,14 +454,21 @@
       var kb = box(), ks = kb && kb.querySelector('[data-slot="' + kj + '"]'); if (ks) try { ks.focus({ preventScroll: true }); } catch (x) {}
       return;
     }
+    if (E.panel && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); E.panel = null; render(); return; }
+    if (E.panel && e.key === 'Enter' && e.target && e.target.id === 'doSetN') { e.preventDefault(); var nb = e.currentTarget.querySelector('[data-do="nameok"]'); if (nb) nb.click(); return; }
     if (!E.site || !e.target || !e.target.classList || !e.target.classList.contains('do-sin')) return;
     if (e.key === 'Enter') { e.preventDefault(); var b = e.currentTarget.querySelector('[data-do="sitesave"]'); if (b) b.click(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); E.site = null; render(); } // 상황판 창 닫기(Esc)보다 먼저: 입력 창만 닫아요
   }
   function onClick(e) {
     if (D || Date.now() < dragNoClick) return; // 끌어 옮긴 직후의 click 은 칸 고르기로 보지 않아요
-    var t = e.target.closest('[data-do], [data-slot], [data-p], [data-su], [data-sd]'); if (!t || t.disabled) return;
+    var t = e.target.closest('[data-do], [data-slot], [data-p], [data-su], [data-sd], [data-set], [data-sug]'); if (!t || t.disabled) return;
     siteSync();
+    if (t.dataset.set) { // 묶음 고르기
+      chime(); if (t.dataset.set !== ST.id) { selectSet(t.dataset.set); E.sel = -1; E.pick = -1; E.site = null; E.panel = null; log('btn', 'dayopen_set'); }
+      render(); return;
+    }
+    if (t.dataset.sug && E.panel) { E.panel.val = t.dataset.sug; E.panel.err = ''; chime(); render(); nameFocus(); return; }
     if (t.dataset.p === 'site') { var c = ST.slots[E.pick]; E.site = { url: isSite(c) ? c.u : '', name: isSite(c) ? c.n : '', err: '' }; chime(); render(); siteFocus(); return; }
     if (t.dataset.p) { ST.slots[E.pick] = t.dataset.p; E.sel = E.pick; E.pick = -1; save(); chime(); render(); return; }
     if (t.dataset.su != null) { var x = sitesLoad()[+t.dataset.su]; if (x && E.pick >= 0) putSite(E.pick, x.u, x.n); chime(); render(); return; }
@@ -372,6 +482,32 @@
     if (k === 'close') { B().closeModal(); return; }
     chime();
     if (k === 'start') { start(); return; }
+    if (k === 'setnew' && BK.sets.length < MAXSETS) { // 새 묶음: 처음 예시 칸으로 만들고 바꾸기 화면 + 이름 짓기
+      var nx = exampleSet(uniqName('새 묶음')); BK.sets.push(nx); selectSet(nx.id);
+      E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = { k: 'name', id: nx.id, val: '', isNew: true }; log('btn', 'dayopen_set_new');
+      render(); nameFocus(); return;
+    }
+    if (k === 'setcopy' && BK.sets.length < MAXSETS) {
+      var cp = JSON.parse(JSON.stringify(ST)); cp.id = newId(); cp.name = uniqName(ST.name.slice(0, SETNAME - 3) + ' 복사'); cp.remind.on = false; delete cp.ex; // 알림은 꺼서(같은 시각 칩이 겹치지 않게)
+      BK.sets.splice(BK.sets.indexOf(ST) + 1, 0, cp); selectSet(cp.id); E.sel = -1;
+      E.panel = { k: 'name', id: cp.id, val: cp.name }; render(); nameFocus(); return;
+    }
+    if (k === 'setname') { E.panel = { k: 'name', id: ST.id, val: ST.name }; E.sel = -1; render(); nameFocus(); return; }
+    if (k === 'nameok' && E.panel) {
+      var nv = setName(E.panel.val), px = setById(E.panel.id);
+      if (!nv) { if (E.panel.isNew) { E.panel = null; render(); return; } E.panel.err = '이름을 써 주세요'; render(); nameFocus(); return; }
+      if (BK.sets.some(function (y) { return y.id !== E.panel.id && y.name === nv; })) { E.panel.err = '같은 이름의 묶음이 있어요'; render(); nameFocus(); return; }
+      if (px) { px.name = nv; dbSave(); } E.panel = null; render(); return;
+    }
+    if (k === 'pnlx') { E.panel = null; render(); return; }
+    if (k === 'setdel' && BK.sets.length > 1) { E.panel = { k: 'del', id: ST.id }; E.sel = -1; render(); return; }
+    if (k === 'delok' && E.panel && BK.sets.length > 1) {
+      var di = BK.sets.indexOf(setById(E.panel.id)); if (di < 0) { E.panel = null; render(); return; }
+      var gone = BK.sets.splice(di, 1)[0];
+      if (BK.def === gone.id) BK.def = BK.sets[0].id;
+      selectSet(BK.sets[Math.min(di, BK.sets.length - 1)].id); E.panel = null; E.sel = -1; chipCheck(); render(); return;
+    }
+    if (k === 'setdef') { BK.def = ST.id; dbSave(); chipCheck(); render(); return; }
     if (k === 'edit') { E.edit = true; E.sel = -1; log('btn', 'dayopen_edit'); }
     else if (k === 'done') { E.edit = false; E.sel = -1; E.pick = -1; E.site = null; }
     else if (k === 'plus' && n < MAXN) { ST.slots.push(null); save(); }
@@ -731,11 +867,11 @@
   }
   function runList() { return ST.slots.map(progOf).filter(function (p) { return p && !availOf(p); }); }
   function start() {
-    ST = load();
+    ST = load(ST && ST.id); // 지금 고른 묶음 그대로(다른 탭에서 바뀐 것까지 다시 읽어요)
     var list = runList(); if (!list.length) return;
     try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     try { if (B().closeBar) B().closeBar(); } catch (e) {}
-    hideChip(); markChip();
+    hideChip(); markChip(ST.id);
     R = { list: list, i: 0, phase: 'switch', t0: Date.now(), quiet: 0, lock: 0 };
     lastTouch = Date.now();
     setRun(true);
@@ -804,7 +940,8 @@
   function end() {
     if (!R) return;
     clearTimeout(R.sw); clearTimeout(R.endT); clearInterval(poll); poll = 0;
-    R = null;
+    var cc = R.clsChanged; R = null;
+    if (cc) setTimeout(classChanged, 0); // 진행 중에 반이 바뀌었으면 끝난 뒤 그 반의 묶음으로
     var d = layer.querySelector('.do-done'); d.hidden = true; d.classList.remove('in');
     layer.querySelector('.do-band').hidden = false;
     itemMode(null); setRun(false);
@@ -814,32 +951,73 @@
   }
 
   // ───────── 하루 열기 시간 알림 칩 ─────────
+  // 묶음마다 알림을 따로 켜요. 같은 때에 둘 이상이면 ★ 기본 묶음 → 묶음 줄 순서. 닫거나 누른 것은 그날 그 묶음만 다시 안 떠요.
+  // 'jm-weather.dayopen.chip' = { d:yyyymmdd, ids:[묶음 id] } (옛 값 'yyyymmdd' 문자열은 그날 모두 닫은 것으로)
   var chip = null;
-  function chipDone() { try { return localStorage.getItem(CHIP) === ymd(nowD()); } catch (e) { return false; } }
-  function markChip() { try { localStorage.setItem(CHIP, ymd(nowD())); } catch (e) {} }
+  function chipRead() {
+    var v = null; try { v = localStorage.getItem(CHIP); } catch (e) {}
+    var today = ymd(nowD());
+    if (v === today) return { d: today, ids: ['*'] };
+    try { var o = JSON.parse(v || 'null'); if (o && o.d === today && Array.isArray(o.ids)) return o; } catch (e) {}
+    return { d: today, ids: [] };
+  }
+  function chipDone(id) { var o = chipRead(); return o.ids.indexOf('*') >= 0 || o.ids.indexOf(id) >= 0; }
+  function markChip(id) { var o = chipRead(); if (id && o.ids.indexOf(id) < 0) o.ids.push(id); try { localStorage.setItem(CHIP, JSON.stringify(o)); } catch (e) {} }
   function hideChip() { if (chip && !chip.hidden) { chip.classList.remove('on'); var c = chip; setTimeout(function () { if (!c.classList.contains('on')) c.hidden = true; }, 300); } }
-  function chipCheck() {
-    if (!ST.remind.on || R || chipDone()) { hideChip(); return; }
-    var d = nowD(), m = /^(\d{2}):(\d{2})$/.exec(remindTime()), t = +m[1] * 60 + +m[2], cur = d.getHours() * 60 + d.getMinutes();
+  function chipSet() { // 지금 알릴 묶음(없으면 null)
+    var d = nowD(), cur = d.getHours() * 60 + d.getMinutes();
     var off = false; try { off = !!(B().offDay && B().offDay(d)); } catch (e) {}
-    if (off || cur < t || cur >= t + 15) { hideChip(); return; }
+    if (off) return null;
+    var c = BK.sets.filter(function (x) {
+      if (!x.remind.on || chipDone(x.id)) return false;
+      var m = /^(\d{2}):(\d{2})$/.exec(remindTime(x)), t = +m[1] * 60 + +m[2];
+      return cur >= t && cur < t + 15;
+    });
+    return c.filter(function (x) { return x.id === BK.def; })[0] || c[0] || null;
+  }
+  function chipCheck() {
+    if (R) { hideChip(); return; }
+    if (!box()) ST = load(ST && ST.id); // 반이 바뀌었거나 다른 탭에서 고쳤을 수 있어 다시 읽어요
+    var x = chipSet();
+    if (!x) { hideChip(); return; }
     if (B().modalName && B().modalName()) return; // 창이 열려 있으면 닫힌 뒤에
     if (!chip) {
       chip = document.createElement('div'); chip.id = 'doChip'; chip.className = 'do-chip'; chip.hidden = true;
       chip.innerHTML = '<button type="button" class="do-cgo"><img alt=""><span><b>하루 열기 시간이에요</b><small>눌러서 시작해요</small></span></button>' +
         '<button type="button" class="do-cx" aria-label="오늘은 그만 보기">' + X.replace(/40/g, '30') + '</button><i class="do-ctail" aria-hidden="true"></i>';
-      chip.querySelector('.do-cgo').addEventListener('click', function () { markChip(); hideChip(); chime(); log('btn', 'dayopen_chip'); open(); });
-      chip.querySelector('.do-cx').addEventListener('click', function () { markChip(); hideChip(); });
+      chip.querySelector('.do-cgo').addEventListener('click', function () { var id = chip.dataset.set; markChip(id); hideChip(); chime(); log('btn', 'dayopen_chip'); open(null, id); });
+      chip.querySelector('.do-cx').addEventListener('click', function () { markChip(chip.dataset.set); hideChip(); });
       ($('ui') || document.body).appendChild(chip);
+    }
+    if (chip.dataset.set !== x.id || chip.hidden) {
+      chip.dataset.set = x.id;
+      chip.querySelector('small').textContent = BK.sets.length > 1 ? '「' + x.name + '」 · 눌러서 시작해요' : '눌러서 시작해요';
     }
     if (chip.hidden) { chip.querySelector('img').src = mascot(); chip.hidden = false; void chip.offsetWidth; chip.classList.add('on'); }
   }
 
+  // 반이 바뀌면 그 반의 묶음으로(진행 중이면 끝난 뒤에). 반 설정은 읽기만 해요.
+  function classChanged() {
+    if (classKey() === CK) return;
+    if (R) { R.clsChanged = true; return; }
+    hideChip();
+    var open_ = !!box();
+    ST = load('def');
+    if (open_) { E.sel = -1; E.pick = -1; E.site = null; E.panel = null; render(); }
+    chipCheck();
+  }
+  function onStorage(e) {
+    if (!e.key || e.key === 'jm-weather.tt.class') { classChanged(); return; }
+    if (e.key === LS && !R) { var keep = ST && ST.id; ST = load(keep); if (box() && E.pick < 0 && !E.site && !E.panel && !D) render(); }
+  }
+
   function init() {
     setInterval(chipCheck, 15000); setTimeout(chipCheck, 2500);
+    addEventListener('jm-tt-class', classChanged); addEventListener('jm-class-change', classChanged); document.addEventListener('jm-class-change', classChanged);
+    addEventListener('storage', onStorage);
     var q = Q.get('dayopen');
     if (q === 'open' || q === 'edit' || q === 'run') setTimeout(function () { if (q === 'run') start(); else open(q); }, 1600);
-    if (Q.get('dayopenchip') === '1') setTimeout(function () { ST.remind.on = true; var d = nowD(); ST.remind.time = pad(d.getHours()) + ':' + pad(Math.floor(d.getMinutes() / 5) * 5); try { localStorage.removeItem(CHIP); } catch (e) {} chipCheck(); }, 1800);
+    if (Q.get('dayopenchip') === '1') setTimeout(function () { ST.remind.on = true; var d = nowD(); ST.remind.time = pad(d.getHours()) + ':' + pad(Math.floor(d.getMinutes() / 5) * 5); dbSave(); try { localStorage.removeItem(CHIP); } catch (e) {} chipCheck(); }, 1800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
@@ -847,6 +1025,7 @@
     open: open, start: start, stop: function () { if (R) { closeAll(R.list[R.i]); end(); } }, next: next,
     running: function () { return !!R; }, noFs: function () { return !!R; },
     programs: PROGS, defaults: DEF.slice(), parseSite: parseSite, sites: sitesLoad,
-    state: function () { return { slots: ST.slots.slice(), def: ST.def, remind: Object.assign({}, ST.remind), run: R ? { i: R.i, n: R.list.length, phase: R.phase, id: R.list[R.i] && R.list[R.i].id } : null }; }
+    state: function () { return { cls: CK, set: ST.id, name: ST.name, sets: BK.sets.map(function (x) { return { id: x.id, name: x.name, n: x.slots.length, remind: x.remind.on ? remindTime(x) : '' }; }), defSet: BK.def,
+      slots: ST.slots.slice(), def: !!ST.ex, remind: Object.assign({}, ST.remind), run: R ? { i: R.i, n: R.list.length, phase: R.phase, id: R.list[R.i] && R.list[R.i].id } : null }; }
   };
 })(window);

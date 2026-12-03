@@ -259,3 +259,34 @@ html.do-running .sng-fs, html.do-running .lnc-fs { bottom: var(--do-fs-bottom, 0
   background: rgba(35, 113, 92, .92); color: #FFF; font-size: 28px; line-height: 1.3; text-align: center; word-break: keep-all; box-shadow: 0 10px 26px rgba(20, 40, 70, .3); transition: opacity .6s ease; }
 .do-shint[hidden] { display: none; }
 .do-shint.out { opacity: 0; }
+
+/* ── 묶음(반마다 5개까지 이름 붙인 순서) ── */
+.do-bks { display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; min-height: 80px; padding: 4px 0 2px; overflow: hidden; }
+.do-bk { flex: 0 1 auto; min-width: 0; height: 78px; max-width: 300px; padding: 0 22px 0 20px; display: inline-flex; align-items: center; gap: 10px; border-radius: 24px;
+  border: 4px solid #F1D8CF; background: #FFFAF7; box-shadow: 0 5px 0 #F1D8CF; color: #7A635B !important; }
+.do-bk b { font-weight: 400; font-size: 32px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.do-bk small { flex: none; font-size: 22px; color: #B39A91; background: #FFF; border-radius: 12px; padding: 4px 10px 5px; }
+.do-bk:active { transform: translateY(3px); box-shadow: 0 2px 0 #F1D8CF; }
+.do-bk.cur { border-color: var(--do); background: var(--do); color: #FFF !important; box-shadow: 0 5px 0 var(--do-d); }
+.do-bk.cur small { color: var(--do-d); }
+.do-bkst { flex: none; font-style: normal; font-size: 30px; line-height: 1; color: #F2A81D; }
+.do-bk.cur .do-bkst { color: #FFE27A; }
+.do-bknew { flex: none; height: 78px; padding: 0 24px; display: inline-flex; align-items: center; gap: 8px; border-radius: 24px; border: 4px dashed #E6B3A3; background: #FFF; color: var(--do-d) !important; font-size: 30px !important; }
+.do-bknew span { font-size: 40px; line-height: 1; margin-top: -4px; }
+.do-bkmax { flex: none; font-size: 24px; color: #B39A91; }
+.do-box.editing .do-wrap { gap: 18px; }
+.do-box.editing .do-slots { min-height: 262px; }
+.do-bkops { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.do-bkops .do-btn { min-width: 0; padding: 0 22px; font-size: 28px !important; height: 70px; }
+.do-bkops + .do-reset { margin-left: 0; }
+.do-bkstar.on { border-color: #F2C14E; color: #A86F00 !important; background: #FFF8E1; box-shadow: 0 5px 0 #F3DFA6; }
+/* 이름 짓기 · 지우기 확인 판 */
+.do-pnl { gap: 16px; }
+.do-pnl .do-srow .do-btn.main { height: 84px; }
+.do-pmsg { margin: 20px 0 10px; font-size: 34px; color: #6E5A53; }
+.do-pbtns { display: flex; gap: 22px; }
+.do-pbtns .do-btn { height: 92px; min-width: 260px; font-size: 36px !important; }
+.do-btn.main.warnm { background: #D9485F; border-color: #D9485F; box-shadow: 0 5px 0 #A83246; }
+.do-sug { display: flex; flex-wrap: wrap; gap: 14px; }
+.do-sug .do-btn { height: 76px; font-size: 30px !important; }
+.do-sug .do-btn.used { opacity: .5; }
