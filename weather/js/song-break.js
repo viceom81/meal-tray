@@ -213,7 +213,7 @@
   }
   function update() {
     if (!browser || document.hidden || playing) return;
-    var info = P.on && source() ? current() : null;
+    var info = (P.on || FORCE) && source() ? current() : null; // 점검(?songphase=)은 이 기기 설정이 꺼져 있어도 떠요
     if (!info || doneGet() === info.brk.id) { cur = null; hide(); return; }
     if (blocked()) { cur = info; hide(); return; }
     show(info);

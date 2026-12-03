@@ -461,8 +461,9 @@
         return c;
       }
       back = cv('skyBack'); front = cv('skyFront');
-      stage.insertBefore(back, tod ? tod.nextSibling : stage.firstChild);
-      stage.insertBefore(front, fxEl);
+      var host = document.getElementById('skyBackHost'); // 화면이 넓으면 양옆으로 비춰 이어요(index.html .rfl-o/.rfl-i, js/scene-fill.js)
+      if (host) host.appendChild(back); else stage.insertBefore(back, tod ? tod.nextSibling : stage.firstChild);
+      fxEl.parentNode.insertBefore(front, fxEl);
       bx = back.getContext('2d'); fx = front.getContext('2d');
       ['cloud_1', 'cloud_2', 'cherry_petal_1', 'cherry_petal_2', 'leaf_red', 'leaf_orange', 'leaf_yellow'].forEach(function (n) {
         var im = new Image(); im.decoding = 'async'; im.src = V('img/sprites/' + n + '.png'); sprites[n] = im;

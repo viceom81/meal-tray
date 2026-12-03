@@ -15,6 +15,28 @@ button:focus-visible, a:focus-visible { outline: 5px solid #FFB000; outline-offs
 .art img { position: absolute; left: 0; top: -60px; width: 1920px; height: 1200px; transition: opacity 1s ease; will-change: opacity; }
 .art img.out { opacity: 0; }
 #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+
+/* ── 화면 끝까지 채우기(js/scene-fill.js): 16:9 보다 넓으면 fill-w(양옆), 좁으면 fill-t(위아래) ──
+   무대·화면 요소 좌표는 그대로 두고, 그림 층만 무대 밖까지 보여 줘요(늘리지 않아요). 화면 요소(#ui)·장면 물건(#sceneLayer)은 예전처럼 무대 안에서 잘라요. */
+#stage.fill-w, #stage.fill-t { overflow: visible; }
+#stage.fill-w > #ui, #stage.fill-t > #ui, #stage.fill-w > #sceneLayer, #stage.fill-t > #sceneLayer { overflow: hidden; overflow: clip; }
+/* 넓은 그림(img/.../wide/ 2400×1000 = 양옆 400px씩) · 높은 그림(img/.../tall/ 1600×2160 = 위아래 580px씩) — 원본과 같은 1.2배 */
+.art img[src*="/wide/"], #envPlates img[src*="/wide/"], img.tod-lights[src*="/wide/"], img.tod-stars[src*="/wide/"] { left: -480px; width: 2880px; }
+.art img[src*="/tall/"], #envPlates img[src*="/tall/"], img.tod-lights[src*="/tall/"], img.tod-stars[src*="/tall/"] { top: -756px; height: 2592px; }
+#stage.fill-w .tod { left: -480px; right: -480px; }
+#stage.fill-t .tod { top: -756px; bottom: -756px; }
+/* 움직이는 하늘·비·눈 캔버스: 넓은 화면에서 양옆으로 비춰 이어요(바깥 상자 = 왼쪽, 안 상자 = 오른쪽) */
+.rfl-o, .rfl-i { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#stage.fill-w .rfl-o { -webkit-box-reflect: left; }
+#stage.fill-w .rfl-i { -webkit-box-reflect: right; }
+/* 큰 창이 열리면 무대 밖(양옆·위아래)도 같이 어둡게 — 무대 크기 상자의 바깥 그림자만 보여요 */
+#stage::after { content: ''; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 2147483000;
+  box-shadow: 0 0 0 3000px var(--wing-shade, rgba(25,45,75,0.45)); opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s linear .25s; }
+#stage.fill-w:has(#modal:not([hidden]), .sg-ov:not([hidden]), .jmof, .jmwq, .vid-ov, .evt-v, #adm:not([hidden]))::after,
+#stage.fill-t:has(#modal:not([hidden]), .sg-ov:not([hidden]), .jmof, .jmwq, .vid-ov, .evt-v, #adm:not([hidden]))::after { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+#stage:has(#adm:not([hidden])) { --wing-shade: rgba(15,30,50,0.6); }
+#stage:has(.vid-ov) { --wing-shade: rgba(10,20,35,0.82); }
+#stage:has(.evt-v) { --wing-shade: rgba(10,16,28,0.97); }
 #ui { position: absolute; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 #ui > .hours, #ui > .kma-credit { pointer-events: none; }

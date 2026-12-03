@@ -86,6 +86,7 @@
     var I = window.JMMobile ? JMMobile.insets() : { t: 0, r: 0, b: 0, l: 0 }; // 폰 노치·둥근 모서리 안쪽에 맞춤(칠판·PC는 0)
     var w = innerWidth - I.l - I.r, h = innerHeight - I.t - I.b, s = Math.min(w / 1920, h / 1080);
     $('stage').style.transform = 'translate(' + (I.l + (w - 1920 * s) / 2) + 'px,' + (I.t + (h - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    if (window.JMFill) JMFill.fit(innerWidth, innerHeight, s); // 남는 옆·위아래를 장면 그림으로 이어 채워요(js/scene-fill.js, 무대 좌표는 그대로)
     Scene.resize(s);
   }
 

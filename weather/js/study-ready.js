@@ -341,7 +341,7 @@
   }
   function update() {
     if (!browser || document.hidden || praising) return;
-    var info = P.on || previewOn ? current() : null;
+    var info = P.on || previewOn || FORCE ? current() : null; // 점검(?ready=demo · ?readyphase=)은 이 기기 설정이 꺼져 있어도 떠요
     if (!info) { cur = null; hide(); return; }
     stLoad(info.brk.id);
     if (ST.x || ST.d) { cur = info; hide(); return; }

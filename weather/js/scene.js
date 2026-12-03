@@ -11,6 +11,7 @@
   'use strict';
   var W = 1920, H = 1080, ART_S = 1.2, ART_OY = -60;
   function V(u) { return global.APP_V ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; } // 캐시 새로고침
+  function F(u) { return global.JMFill ? global.JMFill.src(u) : u; } // 화면이 16:9 보다 넓거나 좁으면 옆·위아래로 이어 그린 그림(js/scene-fill.js)
   function art(x, y) { return { x: x * ART_S, y: y * ART_S + ART_OY }; }
 
   var PLATE = { clear: 'clear', mostly_cloudy: 'mostly_cloudy', cloudy: 'cloudy', rain: 'rain', shower: 'rain', snow: 'snow', dust_bad: 'dust_bad' };
@@ -364,19 +365,19 @@
     ['dawn', 'sunset', 'night'].forEach(function (k) { var el = document.querySelector('.tod-' + k); if (el) el.classList.toggle('on', PH === k && !(OPT.todPlate && OPT.todPlate(curState ? PLATE[curState] : 'clear', k))); });
     ['dawn', 'day', 'sunset', 'night'].forEach(function (k) { document.body.classList.toggle('tod-' + k, PH === k); });
     var nl = document.getElementById('nightLights');
-    if (nl && OPT.nightLights) { if (!nl.getAttribute('src')) { nl.src = V(OPT.nightLights); nl.hidden = false; } nl.classList.toggle('on', PH === 'night'); }
+    if (nl && OPT.nightLights) { if (!nl.getAttribute('src')) { nl.src = V(F(OPT.nightLights)); nl.hidden = false; } nl.classList.toggle('on', PH === 'night'); }
     var st = document.getElementById('starsImg'), clearSky = curState === 'clear' || curState === 'mostly_cloudy';
-    if (st && OPT.stars) { if (!st.getAttribute('src')) { st.src = V(OPT.stars); st.hidden = false; } st.classList.toggle('on', PH === 'night' && clearSky); }
+    if (st && OPT.stars) { if (!st.getAttribute('src')) { st.src = V(F(OPT.stars)); st.hidden = false; } st.classList.toggle('on', PH === 'night' && clearSky); }
   }
   function set(state, season, phase) {
     if (!PLATE[state]) state = 'clear';
     phase = phase || 'day';
     var plate = PLATE[state];
     var todSrc = OPT.todPlate && OPT.todPlate(plate, phase);
-    swapImg(bgLayer, todSrc || ('img/plates/' + plate + '.png'), '서울정문학교 앞모습', true);
+    swapImg(bgLayer, F(todSrc || ('img/plates/' + plate + '.png')), '서울정문학교 앞모습', true);
     setBgEmblem(plate, todSrc ? phase : null);
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
-    swapImg(seasonLayer, 'img/season/' + sImg + '.png', '');
+    swapImg(seasonLayer, F('img/season/' + sImg + '.png'), '');
     if (global.SkyAnim) global.SkyAnim.set(state, season, phase); // 같은 값이면 스스로 건너뛰어요
     if (state === curState && season === curSeason && phase === curPhase) return;
     curState = state; curSeason = season; curPhase = phase;

@@ -15,7 +15,7 @@
  * 말하기(Web Speech API, ko-KR): 상황판 설정(jm-weather.soundPrefs)의 「모두 끄기(master)」나 「음성 안내(voice)」가 꺼져 있으면 말하지 않고 말풍선만 보여요.
  *   목소리·빠르기는 설정 메뉴의 목소리 고르기(JMVoice)를 따라요. 기기에 한국어 목소리가 없으면 말풍선만. 누를 때만 말하므로 첫 터치 전엔 소리가 없어요.
  * 겹칠 때: 다른 큰 창(학습·설정·관리·영상·건의함·메시지함·급식판 차리기·점심 영상)이 열려 있거나 행사 방송이 진행 중이면 잠깐 숨어요(시간은 그대로 흘러요).
- * 점검: ?btodo=demo(쉬는 시간이 아니어도 보여요, 기록 안 함) · ?btodo=off · ?time=09:40&date=2026-12-02(시작) · ?time=09:48&date=2026-12-02(사라짐 → 엉덩이 쿵)
+ * 점검: ?btodo=demo(쉬는 시간이 아니어도·수업이 끝난 뒤에도·이 기기 설정이 꺼져 있어도 보여요, 기록 안 함 — 큰 창이 열려 있을 때만 잠깐 숨어요) · JMBreakTodo.why()(안 보이는 까닭) · ?btodo=off · ?time=09:40&date=2026-12-02(시작) · ?time=09:48&date=2026-12-02(사라짐 → 엉덩이 쿵)
  * 저장(기기별): localStorage 'jm-weather.breaktodo' { v:1, on, end, cards:[{title, say, src}×3] } — 빈 칸은 config.js breakTodo 값을 덮어쓰지 않아요.
  *   이번 쉬는 시간의 닫음·기록: sessionStorage 'jm-weather.breaktodo.state' { id: 날짜:시각, x:닫음, l:뜸 기록, a:[카드별 기록×3] }
  * 사용 기록: jm-usage { popup:'break_todo' }(뜰 때 1번) · { activity:'break_todo_<toilet|water|play>' }(쉬는 시간마다 카드별 처음 누를 때 1번) · { btn:'break_todo_close' }.
@@ -133,16 +133,19 @@
     return phaseAt(minutesOf(d), JMRecess.breaksOf(d), P.end);
   }
   function shown(id) { var e = $(id); return !!(e && !e.hidden); }
-  function blocked() { // 다른 큰 창이 열려 있으면 잠깐 숨어요(시간은 그대로 흘러요)
+  function blocker() { // 다른 큰 창이 열려 있으면 잠깐 숨어요(시간은 그대로 흘러요) → 가린 것 이름 또는 ''
     try {
-      if (document.body.classList.contains('adm-open')) return true;
-      if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return true;
-      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]), #lunchVid:not([hidden]), #evtcast.ec-on.ec-running')) return true;
-      if ($('songFs') || shown('sndMenu')) return true;
-      if (shown('readyCard')) return true; // 같은 자리의 공부 시간 준비 창이 떠 있으면 양보(기본 설정에선 시간대가 안 겹쳐요)
+      if (document.body.classList.contains('adm-open')) return 'admin';
+      if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return 'modal:' + JMBoard.modalName();
+      var o = document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]), #lunchVid:not([hidden]), #evtcast.ec-on.ec-running');
+      if (o) return 'overlay:' + (o.id || o.className);
+      if ($('songFs')) return 'songFs';
+      if (shown('sndMenu')) return 'sndMenu';
+      if (shown('readyCard')) return 'readyCard'; // 같은 자리의 공부 시간 준비 창이 떠 있으면 양보(기본 설정에선 시간대가 안 겹쳐요)
     } catch (e) {}
-    return false;
+    return '';
   }
+  function blocked() { return !!blocker(); }
 
   // ───────── 이번 쉬는 시간의 상태(닫음·기록) ─────────
   var ST = null;
@@ -312,7 +315,7 @@
   }
   function update() {
     if (!browser || document.hidden) return;
-    var info = P.on || previewOn ? current() : null;
+    var info = P.on || previewOn || DEMO ? current() : null; // 점검(?btodo=demo)은 이 기기 설정이 꺼져 있어도·시각과 관계없이 떠요
     if (!info) { cur = null; hide(); return; }
     stLoad(info.brk.id);
     if (ST.x) { cur = info; hide(); return; }
@@ -356,6 +359,15 @@
       save();
       if (card && !card.hidden) { card.hidden = true; } // 바뀐 글씨·그림으로 다시 그려요
       update();
+    },
+    // 왜 안 보이는지(점검용): JMBreakTodo.why() → 'shown' | 'off'(이 기기 설정 꺼짐) | 'not-break'(쉬는 시간 아님) | 'closed'(× 누름) | 'blocked:<가린 것>' | 'hidden-tab'
+    why: function () {
+      if (document.hidden) return 'hidden-tab';
+      if (card && !card.hidden) return 'shown';
+      if (!(P.on || previewOn || DEMO)) return 'off';
+      var info = current(); if (!info) return 'not-break';
+      if (stLoad(info.brk.id).x) return 'closed';
+      var b = blocker(); return b ? 'blocked:' + b : 'waiting';
     },
     defaults: defaults, state: function () { return ST ? JSON.parse(JSON.stringify(ST)) : null; }, speech: DBG,
     say: function (t) { t = cleanSay(t); return t ? speak(t) : false; }, // 관리 화면 「들어 보기」

@@ -69,6 +69,7 @@
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
   function lum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
   function V(u) { return global.APP_V ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; }
+  function FS(u) { return global.JMFill ? global.JMFill.src(u) : u; } // 16:9 가 아닌 화면: 옆·위아래로 이어 그린 그림(js/scene-fill.js)
   function r3(x) { return x == null ? null : Math.round(x * 1000) / 1000; }
 
   // ===== 시각(app.js 와 같은 ?time= 규칙 + ?date=) =====
@@ -323,6 +324,26 @@
   var ROOF = [[0, 194], [353, 194], [353, 172], [1247, 172], [1247, 194], [1600, 194]]; // 그림 좌표 지붕선(sky-anim.js 와 같은 값)
   function sx(x, y) { return [x * 1.2, y * 1.2 - 60]; }
   function roofPts() { return ROOF.map(function (p) { var q = sx(p[0], p[1]); return q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }); }
+  // 화면 옆·위아래 채우기(js/scene-fill.js): 넓은 그림이 무대 밖으로 가로 480px · 세로 756px(원래 잘라 두던 60px 포함) 더 있어요 → 하늘 띠·빛 색 층도 그만큼 넓혀요
+  var FILL_X = 480, FILL_Y = 756;
+  function fillOff() { var st = document.getElementById('stage'); return { x: st && st.classList.contains('fill-w') ? FILL_X : 0, y: st && st.classList.contains('fill-t') ? FILL_Y : 0 }; }
+  function extPoly(kind, ex, ey) { // 무대 좌표 → 넓힌 상자 좌표(왼쪽 위가 -ex, -ey)
+    var r = ROOF.map(function (p) { return sx(p[0], p[1]); }), side = r[0][1], pts;
+    if (kind === 'sky') pts = [[-ex, -ey], [1920 + ex, -ey], [1920 + ex, side]].concat(r.slice().reverse(), [[-ex, side]]);
+    else pts = [[-ex, side]].concat(r, [[1920 + ex, side], [1920 + ex, 1080 + ey], [-ex, 1080 + ey]]);
+    return 'polygon(' + pts.map(function (q) { return (q[0] + ex).toFixed(1) + 'px ' + (q[1] + ey).toFixed(1) + 'px'; }).join(', ') + ')';
+  }
+  function fillCss() {
+    var out = [];
+    [['w', FILL_X, 0], ['t', 0, FILL_Y]].forEach(function (f) {
+      var k = '#stage.fill-' + f[0] + ' ', ex = f[1], ey = f[2];
+      out.push(k + '#envSky, ' + k + '#envTint > div { left:' + -ex + 'px; right:' + -ex + 'px; top:' + -ey + 'px; bottom:' + -ey + 'px; }');
+      out.push(k + '#envSky { clip-path:' + extPoly('sky', ex, ey) + '; }');
+      out.push(k + '#envTint .env-mul, ' + k + '#envTint .env-soft, ' + k + '#envTint .env-sun, ' + k + '#envTint .env-haze { clip-path:' + extPoly('ground', ex, ey) + '; }');
+      if (ey) out.push(k + '#envTint .env-fogtex { background-position:0 ' + (640 + ey) + 'px; } ' + k + '#envTint .env-fogtex.b { background-position:0 ' + (420 + ey) + 'px; }');
+    });
+    return out;
+  }
   function css() {
     var sky = 'polygon(0 0, 1920px 0, ' + roofPts().slice().reverse().join(', ') + ')';
     var ground = 'polygon(' + roofPts().join(', ') + ', 1920px 1080px, 0 1080px)';
@@ -345,7 +366,7 @@
       'body.calm #envTint .env-fogtex { animation:none; }',
       '#seasonLayer.env-on { transition: filter 2.5s linear; }',
       '#envDebug { position:absolute; left:12px; bottom:12px; z-index:50; font:13px/1.35 ui-monospace,monospace; color:#fff; background:rgba(0,0,0,.55); padding:8px 10px; border-radius:8px; white-space:pre; pointer-events:none; }'
-    ].join('\n');
+    ].concat(fillCss()).join('\n');
   }
   function build() {
     if (built) return true;
@@ -392,7 +413,7 @@
     PH_ORDER.forEach(function (ph) {
       var wt = w[ph] > 0.004 ? w[ph] : 0, im = g.imgs[ph];
       if (wt && !im) {
-        im = g.imgs[ph] = new Image(); im.alt = ''; im.decoding = 'async'; im.dataset.ph = ph; im.src = V(plateSrc(plate, ph));
+        im = g.imgs[ph] = new Image(); im.alt = ''; im.decoding = 'async'; im.dataset.ph = ph; im.src = V(FS(plateSrc(plate, ph)));
         g.div.appendChild(im); im._ok = false; added = true;
         var es = embSrc(plate, ph), em = null;
         if (es) { em = g.embs[ph] = new Image(); em.alt = ''; em.decoding = 'async'; em.className = 'emb'; em.src = es; embStyle(em); g.div.appendChild(em); }
@@ -430,28 +451,29 @@
     var fb = F.fogV > 0.15 ? ' blur(' + (1.1 * F.fogV).toFixed(2) + 'px)' : ''; // 먼 건물 가장자리를 안개 속처럼 살짝 부드럽게
     el.plates.style.filter = filt + fb;
     if (el.season) el.season.style.filter = 'brightness(' + (F.bright * F.seasonB).toFixed(3) + ') contrast(' + F.contrast.toFixed(3) + ') saturate(' + (F.sat * F.seasonS).toFixed(3) + ')' + fb;
-    el.sky.style.background = 'linear-gradient(180deg,' + E.colors.skyTop + ' 0%,' + E.colors.skyBottom + ' 170px)';
+    var o = fillOff(), py = function (p) { return (o.y + p * 1080).toFixed(0) + 'px'; }; // 넓힌 상자에서도 무대 부분 색은 그대로(위·아래로는 끝 색이 이어져요)
+    el.sky.style.background = 'linear-gradient(180deg,' + E.colors.skyTop + ' ' + o.y + 'px,' + E.colors.skyBottom + ' ' + (o.y + 170) + 'px)';
     var rs = document.documentElement.style; // 해·달 그림: 안개 속에서는 흐릿하게(숨기지는 않아요)
     rs.setProperty('--fog-sun-op', (1 - 0.42 * F.fogV).toFixed(3)); rs.setProperty('--fog-sun-blur', (1.6 * F.fogV).toFixed(2) + 'px'); rs.setProperty('--fog-sun-sat', (1 - 0.4 * F.fogV).toFixed(3));
     el.sky.style.opacity = (TUNE.skyMix * (0.6 + 0.4 * E.overcast) + 0.25 * E.fog).toFixed(3);
     el.mul.style.background = rgba(F.mulC, 1); el.mul.style.opacity = F.mulA.toFixed(3);
     el.soft.style.background = rgba(F.softC, 1); el.soft.style.opacity = F.softA.toFixed(3);
-    el.sun.style.background = 'linear-gradient(' + (F.side < 0 ? 270 : 90) + 'deg, rgba(255,238,205,1) 0%, rgba(255,238,205,0.35) 45%, rgba(255,238,205,0) 80%)';
+    el.sun.style.background = 'linear-gradient(' + (F.side < 0 ? 270 : 90) + 'deg, rgba(255,238,205,1) ' + o.x + 'px, rgba(255,238,205,0.35) ' + (o.x + 864) + 'px, rgba(255,238,205,0) ' + (o.x + 1536) + 'px)';
     el.sun.style.opacity = F.sunSide.toFixed(3);
-    el.haze.style.background = 'linear-gradient(180deg,' + rgba(F.hazeC, 1) + ' 0%,' + rgba(F.hazeC, 0.7) + ' 100%)';
+    el.haze.style.background = 'linear-gradient(180deg,' + rgba(F.hazeC, 1) + ' ' + py(0) + ',' + rgba(F.hazeC, 0.7) + ' ' + py(1) + ')';
     el.haze.style.opacity = (TUNE.hazeMax * F.haze).toFixed(3);
-    el.fog.style.background = 'linear-gradient(180deg,' + rgba(F.fogC, 1) + ' 0%,' + rgba(F.fogC, 0.95) + ' 16%,' + rgba(F.fogC, 0.6) + ' 45%,' + rgba(F.fogC, 0.5) + ' 75%,' + rgba(F.fogC, 0.7) + ' 100%)'; // 먼 하늘이 가장 하얗고, 가까운 건물은 덜, 땅 가까이 다시 짙게
+    el.fog.style.background = 'linear-gradient(180deg,' + rgba(F.fogC, 1) + ' ' + py(0) + ',' + rgba(F.fogC, 0.95) + ' ' + py(0.16) + ',' + rgba(F.fogC, 0.6) + ' ' + py(0.45) + ',' + rgba(F.fogC, 0.5) + ' ' + py(0.75) + ',' + rgba(F.fogC, 0.7) + ' ' + py(1) + ')'; // 먼 하늘이 가장 하얗고, 가까운 건물은 덜, 땅 가까이 다시 짙게
     el.fog.style.opacity = (TUNE.fogMax * F.fogV).toFixed(3);
     [el.fogtex, el.fogtexb].forEach(function (d, i) { d.style.opacity = (F.fogV * (i ? 0.55 : 0.75)).toFixed(3); d.style.filter = F.fogC[0] < 150 ? 'brightness(0.35)' : ''; }); // 움직이는 안개 무늬(밤에는 어둡게)
     // 창문·차양 불빛, 별 그림(원래 장면 요소) — 인라인 값이 시간대 class 보다 앞서요
     var nl = document.getElementById('nightLights');
     if (nl) {
-      if (!nl.getAttribute('src') && E.lights > 0.01) { nl.src = V('img/plates_tod/night_lights.png'); nl.hidden = false; }
+      if (!nl.getAttribute('src') && E.lights > 0.01) { nl.src = V(FS('img/plates_tod/night_lights.png')); nl.hidden = false; }
       nl.style.opacity = E.lights.toFixed(3);
     }
     var st = document.getElementById('starsImg');
     if (st) {
-      if (!st.getAttribute('src') && E.stars > 0.01) { st.src = V('img/scene/stars.png'); st.hidden = false; }
+      if (!st.getAttribute('src') && E.stars > 0.01) { st.src = V(FS('img/scene/stars.png')); st.hidden = false; }
       st.style.opacity = '1'; st.style.filter = 'opacity(' + E.stars.toFixed(3) + ')'; // 반짝임(애니메이션 opacity) × 구름에 가린 정도
     }
     if (el.debug) el.debug.textContent = debugText(E);
@@ -541,6 +563,7 @@
     setInterval(function () { if (!document.hidden) update(false); }, MIN);         // 1분마다 빛·색(보간)
     setInterval(function () { if (!document.hidden) refresh(); }, REFRESH_MIN * MIN); // 12분마다 새 자료
     document.addEventListener('visibilitychange', function () { if (!document.hidden) update(true); });
+    global.addEventListener('jm-fill', function () { if (lastEnv) paint(lastEnv); }); // 화면 비율이 바뀌면 넓힌 층의 그라디언트 위치를 다시
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })(window);
