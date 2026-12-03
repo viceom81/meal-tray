@@ -12,8 +12,12 @@
  *     (그 창들의 blocked() 가 .sg-ov 를 봐요). 단, 「공부 시간에 해야 할 일」·「쉬는 시간에 해야 할 일」 칸에서는 그 창 자체를 미리보기로 띄워야 해서 그 칸 동안만 꺼요.
  *     새 판 자동 새로고침도 진행 중엔 기다려요(app.js vcBusy 'dayopen'). 20분 동안 아무도 안 만지면 저절로 끝나요.
  *   · 동요·양치 영상은 진행 중엔 브라우저 전체 화면 대신 창 가득으로 재생해요(진행 띠가 보이게 — song-break.js·lunch-break.js fsReq 가 JMDayOpen.noFs() 를 봐요).
- * 저장(기기별): localStorage 'jm-weather.dayopen' { v:1, slots:[프로그램 id | null], remind:{ on, time:'HH:MM' } } · 'jm-weather.dayopen.chip' = 알림 칩을 닫은/누른 날(yyyymmdd)
+ *   · 인터넷 사이트: 고르기 판 「인터넷 사이트」 → 주소(http/https만)·칸 이름·열기 방식(자동 판단) → 칸에 넣기. 내 사이트 목록(최근 20개)에서 다시 고르기·지우기.
+ *     실행 때는 상황판 안 창(iframe)으로 — 유튜브는 embed(nocookie)로 바꿔 재생, 막힌 사이트는 「새 탭으로 열기」(자세한 규칙은 아래 「인터넷 사이트 칸」).
+ * 저장(기기별): localStorage 'jm-weather.dayopen' { v:1, slots:[프로그램 id | { t:'site', u, n } | null], remind:{ on, time:'HH:MM' } } · 'jm-weather.dayopen.chip' = 알림 칩을 닫은/누른 날(yyyymmdd)
+ *   · 'jm-weather.dayopen.sites' = 내 사이트 목록 [{ u, n, tab }] — 주소는 이 기기에만(서버로 보내지 않아요)
  * 사용 기록: popup:dayopen(창 — usage-log 가 공용 창 이름으로 자동) · btn:dayopen_start · btn:dayopen_next · btn:dayopen_prev · btn:dayopen_stop · activity:dayopen_done · popup:dayopen_meal(급식 앱 안 창)
+ *   · popup:dayopen_site(사이트 안 창) · btn:dayopen_site_tab(사이트 새 탭) — 주소·사이트 이름은 기록하지 않아요
  * 점검: ?dayopen=open(창 바로 열기) · ?dayopen=edit(바꾸기 화면) · ?dayopen=run(바로 시작) · JMDayOpen.state()
  */
 (function (global) {
@@ -70,6 +74,114 @@
   function availOf(p) { try { return p && p.avail ? p.avail() : ''; } catch (e) { return ''; } }
   function shortName(p) { return p.short || p.name; }
 
+  // ───────── 인터넷 사이트 칸(선생님이 넣은 주소) ─────────
+  // 칸 값: 프로그램 id(문자열) 또는 { t:'site', u:주소, n:칸 이름('' 이면 도메인) }. 같은 사이트를 여러 칸에, 10칸 모두 사이트도 돼요.
+  // 내 사이트 목록: localStorage 'jm-weather.dayopen.sites' [{ u, n, tab }] 최근 것이 앞, 20개까지(이 기기에만, 서버로 보내지 않아요).
+  //   tab:1 = 상황판 안에서 안 보여 「새 탭으로」를 누른 적 있음 → 다음부터 바로 새 탭 안내.
+  // 열기 방식(자동 판단 — 네트워크로 미리 알아보지 않고 주소 모양만 봐요):
+  //   yt   유튜브 영상·쇼츠·라이브·재생목록 주소 → youtube-nocookie embed 로 바꿔 상황판 안 창에서 재생
+  //   gdoc 구글 문서·슬라이드·시트·드라이브 파일 → /preview(설문은 embedded=true), 게시한 문서는 그대로 → 안 창
+  //   tab  다른 화면 안에 넣기를 막는 것으로 알려진 사이트(BLOCK) · https 상황판에서 http:// 주소 · 지난번에 안 보였던 주소 → 새 탭 단추
+  //   frame 그 밖 → 안 창으로 열어 보고, 6초 안에 load 가 안 오거나(막힘·느림) 같은 출처인데 막힌 문서(contentDocument null)·빈 문서면 「새 탭으로 열기」 판.
+  //         (다른 출처 사이트가 X-Frame-Options·CSP 로 막아도 브라우저는 load 를 보내고 막혔는지 알려 주지 않아요 → 머리줄의 「안 보이면 새 탭으로」가 늘 있어요)
+  var SITES = 'jm-weather.dayopen.sites', MAXSITES = 20, NAMEMAX = 20, LOAD_WAIT = 6000;
+  var BLOCK = ['google.com', 'google.co.kr', 'youtube.com', 'naver.com', 'naver.me', 'daum.net', 'kakao.com', 'facebook.com', 'instagram.com', 'threads.net', 'x.com', 'twitter.com',
+    'tiktok.com', 'github.com', 'linkedin.com', 'reddit.com', 'amazon.com', 'coupang.com', 'netflix.com', 'chatgpt.com', 'openai.com', 'claude.ai', 'notion.so', 'office.com', 'live.com', 'microsoftonline.com'];
+  var MODE_TAG = { yt: '유튜브', gdoc: '문서', frame: '안 창', tab: '새 탭' };
+  function hostIn(h, list) { return list.some(function (d) { return h === d || h.slice(-d.length - 1) === '.' + d; }); }
+  function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAMEMAX); }
+  function ytSecs(t) {
+    if (/^\d+s?$/.test(t)) return parseInt(t, 10);
+    var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t || ''); return m && t ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : 0;
+  }
+  function ytEmbed(u) {
+    var h = u.hostname.replace(/^(www|m|music)\./, ''), p = u.pathname, id = '', list = u.searchParams.get('list') || '', m;
+    if (h === 'youtu.be') id = p.split('/')[1] || '';
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      if (p === '/watch') id = u.searchParams.get('v') || '';
+      else if ((m = /^\/(?:shorts|live|embed|v)\/([^\/?#]+)/.exec(p))) id = m[1];
+      else if (p !== '/playlist') return '';
+    } else return '';
+    if (id === 'videoseries') id = '';
+    if (id && !/^[A-Za-z0-9_-]{6,20}$/.test(id)) return '';
+    if (list && !/^[A-Za-z0-9_-]{2,64}$/.test(list)) list = '';
+    if (!id && !list) return '';
+    var q = 'autoplay=1&rel=0&playsinline=1';
+    if (!id) return 'https://www.youtube-nocookie.com/embed/videoseries?list=' + list + '&' + q;
+    var s = ytSecs(u.searchParams.get('t') || u.searchParams.get('start') || '');
+    return 'https://www.youtube-nocookie.com/embed/' + id + '?' + q + (list ? '&list=' + list : '') + (s ? '&start=' + s : '');
+  }
+  function gEmbed(u) {
+    var h = u.hostname, p = u.pathname, m;
+    if (h === 'docs.google.com') {
+      if ((m = /^\/forms\/d\/e\/([\w-]{10,})\/viewform/.exec(p))) return 'https://docs.google.com/forms/d/e/' + m[1] + '/viewform?embedded=true';
+      if ((m = /^\/presentation\/d\/e\/([\w-]{10,})\/(pub|embed)/.exec(p))) return 'https://docs.google.com/presentation/d/e/' + m[1] + '/embed';
+      if (/^\/(document|spreadsheets)\/d\/e\/[\w-]{10,}\/pub/.test(p)) return u.href;
+      if ((m = /^\/(document|presentation|spreadsheets)\/d\/([\w-]{10,})/.exec(p))) return 'https://docs.google.com/' + m[1] + '/d/' + m[2] + '/preview';
+    }
+    if (h === 'drive.google.com' && (m = /^\/file\/d\/([\w-]{10,})/.exec(p))) return 'https://drive.google.com/file/d/' + m[1] + '/preview';
+    return '';
+  }
+  function siteMode(u) {
+    var h = u.hostname, e, tab = { k: 'tab', label: '새 탭으로 열어요' };
+    if (hostIn(h, ['youtube.com', 'youtu.be', 'youtube-nocookie.com'])) {
+      if ((e = ytEmbed(u))) return { k: 'yt', src: e, label: '유튜브 영상 · 상황판 안에서 재생해요', why: '추적 쿠키를 덜 쓰는 재생 화면(youtube-nocookie)으로 바꿔서 열어요' };
+      return Object.assign(tab, { why: '유튜브는 영상·쇼츠·재생목록 주소만 상황판 안에서 재생돼요' });
+    }
+    if (global.location && location.protocol === 'https:' && u.protocol === 'http:') return Object.assign(tab, { why: 'http:// 주소는 보안 때문에 상황판 안에서 열리지 않아요' });
+    if ((e = gEmbed(u))) return { k: 'gdoc', src: e, label: '구글 문서 미리보기 · 상황판 안 창', why: '링크 공유(링크가 있는 모든 사용자)가 켜져 있어야 보여요' };
+    if (hostIn(h, BLOCK)) return Object.assign(tab, { why: '이 사이트는 다른 화면 안에 넣는 것을 막아 두었어요' });
+    var f = siteFind(u.href); if (f && f.tab) return Object.assign(tab, { learned: true, why: '지난번에 상황판 안에서 안 보였어요' });
+    return { k: 'frame', src: u.href, label: '상황판 안 창으로 열어 봐요', why: '안 보이면 「새 탭으로 열기」 단추가 나와요' };
+  }
+  // 주소 확인: 앞뒤 빈칸·따옴표·꺾쇠를 떼고, http(s) 가 없으면 https:// 를 붙여요. javascript: data: file: 등 다른 방식은 거절.
+  function parseSite(raw) {
+    var s = String(raw == null ? '' : raw).trim().replace(/^[<"'“‘「『(]+|[>"'”’」』)]+$/g, '').trim(), bad = function (m) { return { ok: false, err: m }; };
+    if (!s) return bad('사이트 주소를 넣어 주세요');
+    if (/\s/.test(s)) { var mm = /https?:\/\/[^\s<>"']+/i.exec(s); if (!mm) return bad('주소에 띄어쓰기가 있어요. 주소창의 주소를 그대로 복사해 붙여 주세요'); s = mm[0]; }
+    var hostPort = /^[a-z0-9-]+(\.[a-z0-9-]+)*:\d+([\/?#]|$)/i.test(s);
+    var sc = hostPort ? null : /^([a-z][a-z0-9+.-]*):/i.exec(s);
+    if (sc && !/^https?$/i.test(sc[1])) return bad('「' + sc[1].toLowerCase().slice(0, 16) + ':」 주소는 넣을 수 없어요. http:// 나 https:// 로 시작하는 주소만 돼요');
+    if (!sc) {
+      if (/^\/\//.test(s)) s = 'https:' + s;
+      else if (hostPort || /^(localhost|[^\s\/?#:.@]+(\.[^\s\/?#:.@]+)+)([\/?#:]|$)/i.test(s)) s = 'https://' + s;
+      else return bad('주소 모양이 아니에요. 주소창의 주소를 그대로 복사해 붙여 주세요');
+    }
+    if (s.length > 2048) return bad('주소가 너무 길어요');
+    var u; try { u = new URL(s); } catch (e) { return bad('주소 모양이 아니에요. 주소창의 주소를 그대로 복사해 붙여 주세요'); }
+    if (!/^https?:$/.test(u.protocol) || !u.hostname) return bad('http:// 나 https:// 로 시작하는 주소만 돼요');
+    if (u.username || u.password) return bad('아이디·비밀번호가 들어간 주소는 넣을 수 없어요');
+    if (global.location && u.origin === location.origin && /\/weather\/?(index\.html)?$/.test(u.pathname)) return bad('상황판 자기 자신은 칸에 넣을 수 없어요');
+    return { ok: true, url: u.href, host: u.hostname.replace(/^www\./, ''), mode: siteMode(u) };
+  }
+  function shortUrl(s) {
+    var t = s; try { var u = new URL(s); t = u.host.replace(/^www\./, '') + (u.pathname === '/' ? '' : u.pathname) + u.search; } catch (e) {}
+    return t.length > 46 ? t.slice(0, 44) + '…' : t;
+  }
+  function okUrl(s) { try { var u = new URL(s); return /^https?:$/.test(u.protocol) && !u.username && !u.password && s.length <= 2048; } catch (e) { return false; } }
+  function sitesLoad() {
+    var a = null; try { a = JSON.parse(localStorage.getItem(SITES) || '[]'); } catch (e) {}
+    if (!Array.isArray(a)) return [];
+    var seen = {};
+    return a.filter(function (x) { if (!x || typeof x.u !== 'string' || seen[x.u] || !okUrl(x.u)) return false; seen[x.u] = 1; return true; })
+      .slice(0, MAXSITES).map(function (x) { return { u: x.u, n: cleanName(x.n), tab: x.tab === 1 ? 1 : 0 }; });
+  }
+  function sitesSave(a) { try { localStorage.setItem(SITES, JSON.stringify(a.slice(0, MAXSITES))); } catch (e) {} }
+  function siteFind(u) { return sitesLoad().filter(function (x) { return x.u === u; })[0] || null; }
+  function siteRemember(u, n) { // 맨 앞으로(이미 있으면 이름만 새로) — 21번째부터는 오래된 것이 빠져요
+    var a = sitesLoad(), old = null;
+    a = a.filter(function (x) { if (x.u === u) { old = x; return false; } return true; });
+    a.unshift({ u: u, n: cleanName(n), tab: old ? old.tab : 0 }); sitesSave(a);
+  }
+  function siteMarkTab(u, on) { var a = sitesLoad(); a.forEach(function (x) { if (x.u === u) x.tab = on ? 1 : 0; }); sitesSave(a); }
+  function siteProg(s) {
+    var info = parseSite(s.u); if (!info.ok) return null;
+    return { id: 'site', site: { u: info.url, n: s.n || '' }, info: info, name: s.n || info.host, sub: s.n ? info.host : (info.mode.k === 'yt' ? '유튜브 영상' : '인터넷 사이트'),
+      icon: 'btn_site.svg', open: function () { return openSite(this); } };
+  }
+  function isSite(v) { return !!(v && typeof v === 'object' && v.t === 'site'); }
+  function progOf(v) { return !v ? null : typeof v === 'string' ? (BYID[v] || null) : isSite(v) ? siteProg(v) : null; }
+
   // ───────── 저장(기기별) ─────────
   function firstClass() {
     try {
@@ -84,7 +196,11 @@
     var o = null; try { o = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) {}
     var st = { slots: DEF.slice(), def: true, remind: { on: false, time: '' } };
     if (o && Array.isArray(o.slots) && o.slots.length) {
-      st.slots = o.slots.slice(0, MAXN).map(function (id) { return id && BYID[id] ? id : null; }); st.def = false;
+      st.slots = o.slots.slice(0, MAXN).map(function (v) {
+        if (typeof v === 'string') return BYID[v] ? v : null;
+        if (isSite(v) && typeof v.u === 'string') { var pi = parseSite(v.u); return pi.ok ? { t: 'site', u: pi.url, n: cleanName(v.n) } : null; }
+        return null;
+      }); st.def = false;
     }
     if (o && o.remind) { st.remind.on = o.remind.on === true; st.remind.time = /^\d{2}:\d{2}$/.test(o.remind.time || '') ? o.remind.time : ''; }
     return st;
@@ -94,11 +210,11 @@
   function remindTime() { return ST.remind.time || firstClass(); }
 
   // ───────── 창(보기 · 바꾸기) ─────────
-  var E = { edit: false, sel: -1, pick: -1 };
+  var E = { edit: false, sel: -1, pick: -1, site: null };
   function open(mode) {
     if (!B().openModal) return;
     if (R) return;
-    ST = load(); E = { edit: mode === 'edit', sel: -1, pick: -1 };
+    ST = load(); E = { edit: mode === 'edit', sel: -1, pick: -1, site: null };
     hideChip();
     B().openModal('<div class="do-wrap"></div>', { name: 'dayopen', cls: 'do-box', width: 1700, label: '하루 열기' });
     render();
@@ -106,8 +222,8 @@
   function box() { var b = $('modalBox'); return b && b.classList.contains('do-box') && B().modalName && B().modalName() === 'dayopen' ? b : null; }
   function slotW(n, gap) { return Math.max(132, Math.min(250, Math.floor((1560 - (n - 1) * gap) / n))); }
   function slotHtml(id, i, edit) {
-    var p = id ? BYID[id] : null, na = p ? availOf(p) : '';
-    var cls = 'do-slot' + (p ? '' : ' empty') + (na ? ' na' : '') + (edit && E.sel === i ? ' sel' : '');
+    var p = progOf(id), na = p ? availOf(p) : '';
+    var cls = 'do-slot' + (p ? '' : ' empty') + (p && p.id === 'site' ? ' site' + (shortName(p).length > 6 ? ' long' : '') : '') + (na ? ' na' : '') + (edit && E.sel === i ? ' sel' : '');
     var inner = '<i class="do-num">' + (i + 1) + '</i>' + (p ?
       '<img src="' + esc(V(IC + p.icon)) + '" alt=""><b>' + esc(shortName(p)) + '</b>' + (na ? '<small class="do-na">' + esc(na) + '</small>' : '<small>' + esc(p.sub || '') + '</small>') :
       '<span class="do-plus" aria-hidden="true">+</span><b>' + (edit ? '눌러서 고르기' : '빈 칸') + '</b><small>' + (edit ? '' : '건너뛰어요') + '</small>');
@@ -115,7 +231,7 @@
       : '<div class="' + cls + '" role="listitem" aria-label="' + (i + 1) + '번 ' + (p ? esc(p.name) : '빈 칸') + '">' + inner + '</div>';
   }
   function slotsRow(edit) {
-    var n = ST.slots.length, gap = edit ? 18 : 44, w = slotW(n, gap);
+    var n = ST.slots.length, gap = edit ? 18 : n >= 10 ? 26 : 44, w = slotW(n, gap); // 10칸이면 화살표 사이를 좁혀 창 안에 들어가게
     var h = ST.slots.map(function (id, i) { return (i && !edit ? CHEV : '') + slotHtml(id, i, edit); }).join('');
     return '<div class="do-slots' + (edit ? ' edit' : '') + '" role="list" style="--sw:' + w + 'px;--gap:' + gap + 'px">' + h + '</div>';
   }
@@ -128,14 +244,14 @@
       '<button type="button" class="m-x do-x" data-do="close" aria-label="닫기">' + X + '</button></div>';
     var html;
     if (!E.edit) {
-      var cnt = ST.slots.filter(function (id) { return id && !availOf(BYID[id]); }).length;
+      var cnt = ST.slots.filter(function (id) { var p = progOf(id); return p && !availOf(p); }).length;
       html = head + slotsRow(false) +
         '<p class="do-hint">' + (ST.def ? '<b>처음 예시</b>예요. 「바꾸기」를 눌러 우리 반 아침 순서로 바꿔 보세요.' : (cnt ? '창을 닫거나 「다음」을 누르면 다음 칸이 열려요.' : '열 수 있는 칸이 없어요. 「바꾸기」에서 골라 주세요.')) + '</p>' +
         '<div class="do-foot"><div class="do-say"><img src="' + esc(mascot()) + '" alt="정이와 무니"><span>오늘 하루를<br>열어 볼까요?</span></div>' +
         '<button type="button" class="do-start" data-do="start"' + (cnt ? '' : ' disabled') + '>' + PLAY + '<span>시작</span></button>' +
         '<button type="button" class="do-btn do-editb" data-do="edit">바꾸기</button></div>';
     } else {
-      var n = ST.slots.length, s = E.sel, sp = s >= 0 ? ST.slots[s] : null;
+      var n = ST.slots.length, s = E.sel, sp = s >= 0 ? progOf(ST.slots[s]) : null;
       var rt = remindTime();
       html = head +
         '<div class="do-cnt"><span class="do-lab">칸 수</span>' +
@@ -146,10 +262,11 @@
         '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></div>' +
         slotsRow(true) +
         '<div class="do-tools" aria-label="고른 칸 바꾸기">' + (s >= 0 ?
-          '<span class="do-tsel"><b>' + (s + 1) + '번 칸</b>' + (sp ? esc(shortName(BYID[sp])) : '빈 칸') + '</span>' +
+          '<span class="do-tsel"><b>' + (s + 1) + '번 칸</b>' + (sp ? esc(shortName(sp)) : '빈 칸') + '</span>' +
           '<button type="button" class="do-btn" data-do="left"' + (s <= 0 ? ' disabled' : '') + '>' + L_ARR + '앞으로</button>' +
           '<button type="button" class="do-btn" data-do="right"' + (s >= n - 1 ? ' disabled' : '') + '>뒤로' + R_ARR + '</button>' +
           '<button type="button" class="do-btn" data-do="pick">' + (sp ? '다른 것 고르기' : '고르기') + '</button>' +
+          (sp && sp.id === 'site' ? '<button type="button" class="do-btn" data-do="siteedit">주소 고치기</button>' : '') +
           '<button type="button" class="do-btn warn" data-do="clear"' + (sp ? '' : ' disabled') + '>비우기</button>' :
           '<span class="do-tnote">칸을 누르면 순서를 바꾸거나 비울 수 있어요. 빈 칸(+)을 누르면 프로그램을 골라요.</span>') + '</div>' +
         '<div class="do-set"><span class="do-lab">하루 열기 시간 알림 <small>그 시각에 정이·무니 위에 「하루 열기 시간이에요」</small></span>' +
@@ -159,21 +276,78 @@
         '<div class="do-foot edit"><span class="do-saved">바꾼 것은 이 기기에 바로 저장돼요</span><button type="button" class="do-btn main" data-do="done">다 했어요</button></div>';
     }
     w.innerHTML = html + (E.pick >= 0 ? pickHtml() : '');
-    w.onclick = onClick;
+    w.onclick = onClick; w.oninput = onInput; w.onkeydown = onKey;
   }
   function pickHtml() {
     var cur = ST.slots[E.pick];
-    return '<div class="do-pick" role="dialog" aria-label="프로그램 고르기"><div class="do-phead"><b>' + (E.pick + 1) + '번 칸에 넣을 프로그램</b>' +
-      '<button type="button" class="do-btn soft" data-do="pickx">닫기</button></div><div class="do-pgrid">' +
+    var head = '<div class="do-pick' + (E.site ? ' site' : '') + '" role="dialog" aria-label="' + (E.site ? '인터넷 사이트 넣기' : '프로그램 고르기') + '"><div class="do-phead"><b>' + (E.pick + 1) + '번 칸에 넣을 ' + (E.site ? '인터넷 사이트' : '프로그램') + '</b>' +
+      (E.site ? '<button type="button" class="do-btn soft" data-do="siteback">' + L_ARR + '프로그램 고르기로</button>' : '') +
+      '<button type="button" class="do-btn soft" data-do="pickx">닫기</button></div>';
+    if (E.site) return head + siteFormHtml() + '</div>';
+    var nS = sitesLoad().length;
+    return head + '<div class="do-pgrid">' +
       PROGS.map(function (p) {
         var na = availOf(p);
         return '<button type="button" class="do-pc' + (cur === p.id ? ' cur' : '') + (na ? ' na' : '') + '" data-p="' + p.id + '"' + (na ? ' disabled' : '') + '>' +
           '<img src="' + esc(V(IC + p.icon)) + '" alt=""><b>' + esc(p.name) + '</b><small>' + esc(na || p.sub || '') + '</small></button>';
-      }).join('') + '</div></div>';
+      }).join('') +
+      '<button type="button" class="do-pc do-pcsite' + (isSite(cur) ? ' cur' : '') + '" data-p="site"><img src="' + esc(V(IC + 'btn_site.svg')) + '" alt=""><b>인터넷 사이트</b><small>' +
+        (nS ? '내 사이트 ' + nS + '개' : '주소를 넣어요') + '</small></button></div></div>';
+  }
+  // 인터넷 사이트 입력 창(고르기 판 안): 주소 · 칸 이름 · 열기 방식(자동 판단) | 내 사이트 목록
+  function modeHtml(info) {
+    if (!info) return '<span class="do-mk none">열기 방식</span><span class="do-mt"><small>주소를 넣으면 어떻게 열지 알려 드려요</small></span>';
+    if (!info.ok) return '<span class="do-mk bad">확인</span><span class="do-mt"><small>' + esc(info.err) + '</small></span>';
+    return '<span class="do-mk ' + info.mode.k + '">' + MODE_TAG[info.mode.k] + '</span><span class="do-mt"><b>' + esc(info.mode.label) + '</b><small>' + esc(info.mode.why) + '</small></span>';
+  }
+  function siteFormHtml() {
+    var S = E.site, info = S.url.trim() ? parseSite(S.url) : null, list = sitesLoad();
+    var canPaste = !!(global.navigator && navigator.clipboard && navigator.clipboard.readText);
+    var XS = X.replace(/40/g, '30');
+    return '<div class="do-sform"><div class="do-sf">' +
+      '<label class="do-sl" for="doSiteU">사이트 주소 <small>주소창의 주소를 복사해 붙여 넣어요 · http:// https:// 만</small></label>' +
+      '<div class="do-srow"><input id="doSiteU" class="do-sin" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="2048" placeholder="https://" value="' + esc(S.url) + '">' +
+        (canPaste ? '<button type="button" class="do-btn" data-do="sitepaste">붙여넣기</button>' : '') +
+        '<button type="button" class="do-btn soft" data-do="siteclr"' + (S.url ? '' : ' disabled') + '>지우기</button></div>' +
+      '<label class="do-sl" for="doSiteN">칸에 보일 이름 <small>안 쓰면 사이트 도메인 · ' + NAMEMAX + '자까지</small></label>' +
+      '<input id="doSiteN" class="do-sin name" type="text" maxlength="' + NAMEMAX + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(info && info.ok ? info.host : '예: 우리 반 노래') + '" value="' + esc(S.name) + '">' +
+      '<div class="do-smode" aria-live="polite">' + modeHtml(info) + '</div>' +
+      '<p class="do-serr" role="alert">' + esc(S.err || '') + '</p>' +
+      '<div class="do-sbtns"><button type="button" class="do-btn main" data-do="sitesave">이 칸에 넣기</button><span class="do-snote">주소는 이 기기에만 저장돼요</span></div>' +
+      '</div><div class="do-sl2"><b>내 사이트 목록</b><small>한 번 넣은 사이트 · 최근 ' + MAXSITES + '개까지 · 누르면 바로 이 칸에</small>' +
+      (list.length ? '<ul class="do-slist">' + list.map(function (x, i) {
+        var pi = parseSite(x.u), h = pi.ok ? pi.host : x.u, k = pi.ok ? pi.mode.k : 'tab';
+        return '<li><button type="button" class="do-si" data-su="' + i + '"><span class="do-mk ' + k + '">' + MODE_TAG[k] + '</span><span class="do-sit"><b>' + esc(x.n || h) + '</b><small>' + esc(shortUrl(x.u)) + '</small></span></button>' +
+          '<button type="button" class="do-sdel" data-sd="' + i + '" aria-label="' + esc(x.n || h) + ' 목록에서 지우기">' + XS + '</button></li>';
+      }).join('') + '</ul>' : '<p class="do-sempty">아직 없어요.<br>주소를 넣으면 여기에 모여요.</p>') +
+      '</div></div>';
+  }
+  function siteSync() { var u = $('doSiteU'), n = $('doSiteN'); if (E.site) { if (u) E.site.url = u.value; if (n) E.site.name = n.value; } }
+  function siteFocus(force) { var u = $('doSiteU'); if (u && (force || !E.site.url)) try { u.focus({ preventScroll: true }); } catch (e) {} }
+  function putSite(i, u, n) { ST.slots[i] = { t: 'site', u: u, n: cleanName(n) }; siteRemember(u, n); E.sel = i; E.pick = -1; E.site = null; save(); }
+  function onInput(e) {
+    if (!E.site || !e.target) return;
+    if (e.target.id === 'doSiteU') {
+      E.site.url = e.target.value; E.site.err = '';
+      var info = E.site.url.trim() ? parseSite(E.site.url) : null, w = e.currentTarget;
+      var m = w.querySelector('.do-smode'); if (m) m.innerHTML = modeHtml(info);
+      var er = w.querySelector('.do-serr'); if (er) er.textContent = '';
+      var c = w.querySelector('[data-do="siteclr"]'); if (c) c.disabled = !E.site.url;
+      var nm = $('doSiteN'); if (nm) nm.placeholder = info && info.ok ? info.host : '예: 우리 반 노래';
+    } else if (e.target.id === 'doSiteN') E.site.name = e.target.value;
+  }
+  function onKey(e) {
+    if (!E.site || !e.target || !e.target.classList || !e.target.classList.contains('do-sin')) return;
+    if (e.key === 'Enter') { e.preventDefault(); var b = e.currentTarget.querySelector('[data-do="sitesave"]'); if (b) b.click(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); E.site = null; render(); } // 상황판 창 닫기(Esc)보다 먼저: 입력 창만 닫아요
   }
   function onClick(e) {
-    var t = e.target.closest('[data-do], [data-slot], [data-p]'); if (!t || t.disabled) return;
+    var t = e.target.closest('[data-do], [data-slot], [data-p], [data-su], [data-sd]'); if (!t || t.disabled) return;
+    siteSync();
+    if (t.dataset.p === 'site') { var c = ST.slots[E.pick]; E.site = { url: isSite(c) ? c.u : '', name: isSite(c) ? c.n : '', err: '' }; chime(); render(); siteFocus(); return; }
     if (t.dataset.p) { ST.slots[E.pick] = t.dataset.p; E.sel = E.pick; E.pick = -1; save(); chime(); render(); return; }
+    if (t.dataset.su != null) { var x = sitesLoad()[+t.dataset.su]; if (x && E.pick >= 0) putSite(E.pick, x.u, x.n); chime(); render(); return; }
+    if (t.dataset.sd != null) { var a = sitesLoad(); a.splice(+t.dataset.sd, 1); sitesSave(a); chime(); render(); return; }
     if (t.dataset.slot != null) {
       var i = +t.dataset.slot; chime();
       if (!ST.slots[i]) { E.sel = i; E.pick = i; } else E.sel = E.sel === i ? -1 : i;
@@ -184,15 +358,29 @@
     chime();
     if (k === 'start') { start(); return; }
     if (k === 'edit') { E.edit = true; E.sel = -1; log('btn', 'dayopen_edit'); }
-    else if (k === 'done') { E.edit = false; E.sel = -1; E.pick = -1; }
+    else if (k === 'done') { E.edit = false; E.sel = -1; E.pick = -1; E.site = null; }
     else if (k === 'plus' && n < MAXN) { ST.slots.push(null); save(); }
     else if (k === 'minus' && n > MINN) { ST.slots.pop(); if (E.sel >= ST.slots.length) E.sel = -1; save(); }
     else if (k === 'reset') { ST.slots = DEF.slice(); E.sel = -1; save(); }
     else if (k === 'left' && s > 0) { swap(s, s - 1); E.sel = s - 1; save(); }
     else if (k === 'right' && s >= 0 && s < n - 1) { swap(s, s + 1); E.sel = s + 1; save(); }
     else if (k === 'clear' && s >= 0) { ST.slots[s] = null; save(); }
-    else if (k === 'pick' && s >= 0) { E.pick = s; }
-    else if (k === 'pickx') { E.pick = -1; }
+    else if (k === 'pick' && s >= 0) { E.pick = s; E.site = null; }
+    else if (k === 'pickx') { E.pick = -1; E.site = null; }
+    else if (k === 'siteedit' && s >= 0 && isSite(ST.slots[s])) { E.pick = s; E.site = { url: ST.slots[s].u, name: ST.slots[s].n || '', err: '' }; }
+    else if (k === 'siteback') { E.site = null; }
+    else if (k === 'siteclr' && E.site) { E.site.url = ''; E.site.err = ''; render(); siteFocus(true); return; }
+    else if (k === 'sitesave' && E.site) {
+      var pi = parseSite(E.site.url);
+      if (!pi.ok) { E.site.err = pi.err; render(); siteFocus(true); return; }
+      putSite(E.pick, pi.url, E.site.name);
+    }
+    else if (k === 'sitepaste' && E.site) {
+      navigator.clipboard.readText().then(function (tx) {
+        if (!E.site) return; E.site.url = String(tx || '').trim().slice(0, 2048); E.site.err = E.site.url ? '' : '복사해 둔 주소가 없어요'; render();
+      }, function () { if (!E.site) return; E.site.err = '붙여넣기 단추를 쓸 수 없어요. 주소 칸을 길게 누르거나 Ctrl+V 로 붙여 넣어 주세요'; render(); siteFocus(true); });
+      return;
+    }
     else if (k === 'remind') { ST.remind.on = !ST.remind.on; if (ST.remind.on && !ST.remind.time) ST.remind.time = firstClass(); save(); chipCheck(); }
     else if (k === 'tminus' || k === 'tplus') {
       var m = /^(\d{2}):(\d{2})$/.exec(remindTime()), v = (+m[1] * 60 + +m[2] + (k === 'tplus' ? 5 : -5) + 1440) % 1440;
@@ -247,6 +435,115 @@
   }
   function mealKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeMeal(); } }
 
+  // ───────── 인터넷 사이트 칸을 상황판 안 창으로 ─────────
+  // 급식 창과 같은 .sg-ov 창(진행 중엔 90%로 위쪽에). iframe sandbox: 스크립트·같은 출처·양식·팝업만(상황판 자체를 다른 곳으로 보내지 못해요).
+  // 위쪽에 사이트 이름·짧은 주소, 「안 보이면 새 탭으로」, 큰 「닫기」. 열기 방식이 tab 이거나 막힘이 의심되면 「새 탭으로 열기」 판.
+  // 새 탭으로 연 뒤에는 창은 「새 탭에서 열었어요」 판으로 남아(창이 닫힌 것으로 보고 다음 칸으로 넘어가지 않게) 진행 띠에 「다 보셨으면 「다음」을 눌러 주세요」.
+  // 통계는 popup:dayopen_site · btn:dayopen_site_tab 만(주소·사이트 이름은 남기지 않아요).
+  var siteOv = null, siteT = 0, siteCur = null;
+  function duck(on) { try { if (B().duck) B().duck(on); } catch (e) {} }
+  function openSite(p) {
+    if (document.querySelector('#lunchFs, #songFs')) return false;
+    var info = p && p.info; if (!info || !info.ok) return false;
+    if (!siteOv) {
+      siteOv = document.createElement('div'); siteOv.id = 'doSiteOv'; siteOv.className = 'sg-ov tl-ov do-site'; siteOv.hidden = true;
+      siteOv.setAttribute('role', 'dialog'); siteOv.setAttribute('aria-modal', 'true');
+      siteOv.innerHTML = '<div class="tl-back"></div><div class="tl-box do-sbox"><div class="tl-head do-shead"><img class="do-sic" alt=""><div class="do-stt"><b class="tl-title"></b><small class="do-surl"></small></div>' +
+        '<button type="button" class="do-stab" data-s="tab">안 보이면 새 탭으로</button>' +
+        '<button type="button" class="tl-x" data-s="close" aria-label="사이트 닫기">' + X.replace(/40/g, '34') + '<span>닫기</span></button></div>' +
+        '<div class="tl-body"><p class="tl-wait">사이트를 여는 중이에요…</p><p class="do-shint" hidden>화면이 비어 있거나 「연결을 거부했습니다」가 보이면 → 위 「안 보이면 새 탭으로」</p>' +
+        '<div class="do-sblk" hidden><img class="do-sbm" alt=""><div class="do-sbt"><b></b><span></span><div class="do-sbb"></div></div></div></div></div>';
+      siteOv.addEventListener('click', siteClick);
+      ($('ui') || document.body).appendChild(siteOv);
+    }
+    closeSite();
+    siteCur = { p: p, info: info, loaded: false, tab: false, blk: '' };
+    siteOv.setAttribute('aria-label', p.name);
+    siteOv.querySelector('.do-sic').src = V(IC + 'btn_site.svg');
+    siteOv.querySelector('.tl-title').textContent = p.name;
+    siteOv.querySelector('.do-surl').textContent = shortUrl(info.url);
+    siteOv.querySelector('.do-stab').hidden = info.mode.k === 'tab';
+    siteOv.querySelector('.tl-wait').hidden = false;
+    if (info.mode.k === 'tab') siteBlock('tab');
+    else {
+      var f = document.createElement('iframe'); f.className = 'tl-frame do-sframe'; f.title = p.name;
+      f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation');
+      f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); // 유튜브 embed 는 Referer(상황판 출처)가 있어야 재생돼요 — 주소 경로는 보내지 않아요
+      f.addEventListener('load', siteLoaded);
+      f.src = info.mode.src;
+      siteOv.querySelector('.tl-body').insertBefore(f, siteOv.querySelector('.do-sblk'));
+      siteT = setTimeout(function () { if (siteCur && !siteCur.loaded && !siteCur.tab) siteBlock('slow'); }, LOAD_WAIT);
+    }
+    siteOv.hidden = false;
+    log('popup', 'dayopen_site');
+    duck(true);
+    document.addEventListener('keydown', siteKey, true);
+    return true;
+  }
+  function siteLoaded(e) {
+    var f = e.target; if (!siteCur || !f.isConnected || siteCur.tab) return;
+    var blank = false, same = false;
+    try { same = new URL(f.src).origin === location.origin; } catch (x) {}
+    try { // 같은 출처일 때만 속을 볼 수 있어요: 막힌 문서(오류 화면)는 contentDocument 가 null, 빈 문서도 막힘으로
+      var d = f.contentDocument;
+      if (d) { var bd = d.body; blank = d.URL === 'about:blank' || !bd || (!bd.children.length && !bd.textContent.trim()); } else blank = same;
+    } catch (x) { blank = same; }
+    siteCur.loaded = true; clearTimeout(siteT);
+    siteOv.querySelector('.tl-wait').hidden = true;
+    if (blank) siteBlock('blank'); else if (siteCur.blk === 'slow') siteUnblock();
+    if (!blank && !same && siteCur.info.mode.k === 'frame') { // 다른 출처는 막혔는지 알 수 없어서 잠깐 안내(7초)
+      var h = siteOv.querySelector('.do-shint'); h.hidden = false; h.classList.remove('out');
+      clearTimeout(siteCur.hintT); siteCur.hintT = setTimeout(function () { h.classList.add('out'); }, 7000);
+    }
+  }
+  function siteBlock(why) {
+    if (!siteCur) return; siteCur.blk = why;
+    var bl = siteOv.querySelector('.do-sblk'), m = siteCur.info.mode, op = why === 'opened';
+    bl.querySelector('.do-sbm').src = mascot();
+    bl.querySelector('b').textContent = op ? '새 탭에서 열었어요' : '이 사이트는 상황판 안에서 열 수 없어요';
+    bl.querySelector('span').textContent = op ? '다 보셨으면 이 화면으로 돌아와 아래 ' + nextWord() + ' 눌러 주세요' : why === 'slow' ? '사이트가 대답하지 않아요(막혀 있거나 느려요). 새 탭으로 열어 보세요.' :
+      why === 'blank' ? '사이트가 상황판 안에서 열리는 것을 막아 두었어요.' : (m.why || '') + '.';
+    bl.querySelector('.do-sbb').innerHTML = '<button type="button" class="do-btn main do-sgo" data-s="tab">' + (op ? '새 탭으로 다시 열기' : '새 탭으로 열기') + '</button>' +
+      (why === 'slow' ? '<button type="button" class="do-btn soft" data-s="wait">조금 더 기다리기</button>' : '') +
+      (why === 'tab' && m.learned ? '<button type="button" class="do-btn soft" data-s="retry">상황판 안에서 다시 해 보기</button>' : '');
+    bl.classList.toggle('opened', op);
+    bl.hidden = false; siteOv.querySelector('.tl-wait').hidden = true;
+  }
+  function nextWord() { return R && R.i >= R.list.length - 1 ? '「다 했어요」를' : '「다음」을'; } // 진행 띠 오른쪽 단추 이름과 맞춰요
+  function siteUnblock() { if (siteOv) siteOv.querySelector('.do-sblk').hidden = true; if (siteCur) siteCur.blk = ''; }
+  function siteClick(e) {
+    var b = e.target.closest('[data-s]'); if (!b || !siteCur) return;
+    var k = b.dataset.s; chime();
+    if (k === 'close') closeSite();
+    else if (k === 'tab') siteTab(b.classList.contains('do-stab'));
+    else if (k === 'wait') { siteUnblock(); clearTimeout(siteT); siteT = setTimeout(function () { if (siteCur && !siteCur.loaded && !siteCur.tab) siteBlock('slow'); }, LOAD_WAIT * 2); }
+    else if (k === 'retry') { var p = siteCur.p; siteMarkTab(siteCur.info.url, false); p.info = parseSite(p.site.u); openSite(p); }
+  }
+  function siteTab(fromHead) {
+    var info = siteCur.info;
+    try { global.open(info.url, '_blank', 'noopener,noreferrer'); } catch (x) {}
+    log('btn', 'dayopen_site_tab');
+    if (info.mode.k === 'frame' && (fromHead || siteCur.blk === 'slow' || siteCur.blk === 'blank')) siteMarkTab(info.url, true); // 다음부터는 바로 새 탭 안내
+    var f = siteOv.querySelector('iframe'); if (f) { f.src = 'about:blank'; f.remove(); } // 안 창 소리와 겹치지 않게
+    siteCur.tab = true; clearTimeout(siteT); siteOv.querySelector('.do-shint').hidden = true;
+    siteOv.querySelector('.do-stab').hidden = true;
+    siteBlock('opened');
+    if (R) { R.tabMsg = true; paint(); }
+  }
+  function closeSite() {
+    clearTimeout(siteT);
+    if (!siteOv) return;
+    var f = siteOv.querySelector('iframe'); if (f) { f.src = 'about:blank'; f.remove(); }
+    siteOv.querySelector('.do-sblk').hidden = true; siteOv.querySelector('.do-shint').hidden = true;
+    if (siteCur) clearTimeout(siteCur.hintT);
+    var was = !siteOv.hidden;
+    siteOv.hidden = true; siteCur = null;
+    if (was) { document.removeEventListener('keydown', siteKey, true); duck(false); }
+  }
+  function siteKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeSite(); } }
+
   // ───────── 실행 ─────────
   var R = null, layer = null, poll = 0, lastTouch = Date.now();
   var OVSEL = '.jmof, .jmwq, .jmcal, .vid-ov, .evt-v, .ttu-wrap.fixed, #songFs, #lunchFs, .sg-ov:not([hidden]):not(#doMark)';
@@ -263,7 +560,7 @@
     try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     ['.jmof [data-act="close"]', '.jmwq [data-act="close"]', '.jmcal [data-act="close"]', '#songFs .sng-fx', '#lunchFs .lnc-fx'].forEach(click);
     try { if (global.JMTray && JMTray.isOpen && JMTray.isOpen()) JMTray.close(); } catch (e) {}
-    closeMeal();
+    closeMeal(); closeSite();
     if (p && p.card) { var c = document.querySelector(p.card); if (c && !c.hidden) click(p.closeSel); }
   }
   function ensureLayer() {
@@ -315,7 +612,7 @@
     $('doMark').hidden = card; $('doDim').hidden = card;
     var st = $('stage'); if (st) st.classList.toggle('do-card', card);
   }
-  function runList() { return ST.slots.map(function (id) { return id ? BYID[id] : null; }).filter(function (p) { return p && !availOf(p); }); }
+  function runList() { return ST.slots.map(progOf).filter(function (p) { return p && !availOf(p); }); }
   function start() {
     ST = load();
     var list = runList(); if (!list.length) return;
@@ -333,7 +630,7 @@
   function go(i) {
     if (!R) return;
     var was = R.list[R.i];
-    R.phase = 'switch'; closeAll(was);
+    R.phase = 'switch'; R.tabMsg = false; closeAll(was);
     R.i = i; paint();
     clearTimeout(R.sw);
     R.sw = setTimeout(function () { // 앞 창이 사라지는 움직임(0.25초 안팎)이 끝난 뒤 열어요
@@ -348,6 +645,7 @@
   function tick() {
     if (!R) return;
     place();
+    if (document.hidden) lastTouch = Date.now(); // 새 탭으로 연 사이트를 보는 동안은 「안 만짐」으로 세지 않아요
     if (Date.now() - lastTouch > IDLE_END && R.phase !== 'done') { closeAll(R.list[R.i]); end(); return; }
     var p = R.list[R.i];
     if (R.phase === 'opening') {
@@ -366,7 +664,9 @@
     layer.querySelector('.do-steps').innerHTML = R.list.map(function (q, i) {
       return '<i class="do-st' + (i < R.i ? ' done' : i === R.i ? ' cur' : '') + '"><img src="' + esc(V(IC + q.icon)) + '" alt=""></i>';
     }).join('<span class="do-stl' + '"></span>');
-    layer.querySelector('.do-bmsg').textContent = R.phase === 'fail' ? '열지 못했어요 · 곧 다음으로 넘어가요' : (R.i < n - 1 ? '다음: ' + shortName(R.list[R.i + 1]) : '마지막이에요');
+    var bm = layer.querySelector('.do-bmsg');
+    bm.textContent = R.phase === 'fail' ? '열지 못했어요 · 곧 다음으로 넘어가요' : R.tabMsg ? '다 보셨으면 ' + nextWord() + ' 눌러 주세요' : (R.i < n - 1 ? '다음: ' + shortName(R.list[R.i + 1]) : '마지막이에요');
+    bm.classList.toggle('hl', !!R.tabMsg);
     layer.querySelector('[data-r="prev"]').disabled = R.i === 0;
     var nb = layer.querySelector('[data-r="next"] span'); nb.textContent = R.i < n - 1 ? '다음' : '다 했어요';
   }
@@ -429,7 +729,7 @@
   global.JMDayOpen = {
     open: open, start: start, stop: function () { if (R) { closeAll(R.list[R.i]); end(); } }, next: next,
     running: function () { return !!R; }, noFs: function () { return !!R; },
-    programs: PROGS, defaults: DEF.slice(),
+    programs: PROGS, defaults: DEF.slice(), parseSite: parseSite, sites: sitesLoad,
     state: function () { return { slots: ST.slots.slice(), def: ST.def, remind: Object.assign({}, ST.remind), run: R ? { i: R.i, n: R.list.length, phase: R.phase, id: R.list[R.i] && R.list[R.i].id } : null }; }
   };
 })(window);
