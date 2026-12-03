@@ -109,10 +109,12 @@ function cssOnce() {
 const imgTag = (icn, cls) => icn ? '<img class="' + cls + '" src="' + esc(icn.src) + '" data-alt="' + esc(icn.alt || '') + '" data-fallback="' + esc(icn.fallback) + '" alt="">' : '';
 function cardHTML(b, i, times) {
   const nm = b.name, len = [...nm].length, fs = len <= 4 ? 'l' : len <= 6 ? 'm' : 's';
+  let tb = null; try { tb = b.kind === 'class' && window.JMTodayBoard && window.JMTodayBoard.routine ? window.JMTodayBoard.routine(b.period) : null; } catch (e) { tb = null; } // 오늘만 안내(config todayBoard.routine): 배지 + 새 탭 단추
   const no = b.kind === 'class' ? '<span class="dsc-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + '">' + b.period + '교시</span>' : '<span class="dsc-no kind"></span>';
   return '<button type="button" class="dsc-card k-' + b.kind + ' later" data-i="' + i + '" aria-label="' + esc(cardSpeech(b, times)) + '">' +
-    '<span class="dsc-ck">' + CHECK_SVG + '</span>' + no + imgTag(b.icon, 'dsc-ic') +
+    '<span class="dsc-ck">' + CHECK_SVG + '</span>' + no + (tb ? '<span class="dsc-tbb">' + esc(tb.badge) + '</span>' : '') + imgTag(b.icon, 'dsc-ic') +
     '<span class="dsc-nm f-' + fs + '">' + esc(nm) + '</span>' +
+    (tb ? '<span class="dsc-tbgo" role="link" tabindex="0" data-tblink="' + esc(tb.link) + '">' + esc(tb.btnText) + '</span>' : '') +
     '<span class="dsc-tm"' + (times ? '' : ' hidden') + '>' + esc(ampm(b.startMin)) + '</span></button>';
 }
 let cur = null; // { D, timer, S }
@@ -184,11 +186,13 @@ function placeMark(box, S, first) {
 function bindBox(box, D) {
   const b = B();
   box.querySelector('.dsc-cards').addEventListener('click', (e) => {
+    const g = e.target.closest('.dsc-tbgo'); if (g) { e.stopPropagation(); try { window.open(g.dataset.tblink, '_blank', 'noopener,noreferrer'); } catch (x) {} if (b.chime) b.chime(); return; } // 오늘만 단추: 새 탭(미트는 창 안에 못 넣어요)
     const c = e.target.closest('.dsc-card'); if (!c || !cur) return;
     const blk = D.blocks[+c.dataset.i]; if (!blk) return;
     c.classList.remove('tap'); void c.offsetWidth; c.classList.add('tap');
     if (b.speak) b.speak(cardSpeech(blk, cur.times));
   });
+  box.querySelector('.dsc-cards').addEventListener('keydown', (e) => { const g = e.target.closest && e.target.closest('.dsc-tbgo'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); g.click(); } });
   box.querySelectorAll('.dsc-seg button').forEach((x) => x.addEventListener('click', () => { lsSet('layout', x.dataset.l); if (b.chime) b.chime(); open(); }));
   box.querySelector('[data-act="times"]').addEventListener('click', () => { lsSet('times', cur && cur.times ? '0' : '1'); open(); });
   const pr = box.querySelector('.dsc-print');

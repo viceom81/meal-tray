@@ -42,3 +42,16 @@
 .tbd-sec h3 { margin: 0 0 6px; font-weight: 400; font-size: 26px; color: #1C5E86; }
 .tbd-sec ul { margin: 0; padding-left: 24px; }
 .tbd-sec li { font-size: 22px; line-height: 1.45; }
+/* 하루 열기: 오늘만 칸(기본 창 맨 앞) */
+.do-slot.today { border-color: #F57F17; background: #FFF8EC; }
+.do-slot.today .do-num { background: #F57F17; box-shadow: 0 3px 0 #C25E0C; }
+.do-today { position: absolute; right: 10px; top: 12px; font-style: normal; font-size: 18px; line-height: 1; padding: 6px 10px 5px; border-radius: 999px; color: #fff; background: #D6372E; white-space: nowrap; }
+.do-hint.do-todayn { color: #C25E0C; }
+/* 하루 일과: 1교시 카드의 오늘만 배지·단추 */
+.dsc-tbb { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); z-index: 3; font: 17px/1 'Jua', sans-serif; color: #fff; background: #D6372E; padding: 6px 10px 5px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+.dsc-tbgo { display: block; margin-top: auto; font: 19px/1.15 'Jua', sans-serif; color: #fff; text-align: center; word-break: keep-all; padding: 7px 10px 6px; border-radius: 16px; background: linear-gradient(#FFA040, #F57F17); box-shadow: 0 3px 0 #C25E0C; cursor: pointer; max-width: 100%; box-sizing: border-box; }
+.dsc-tbgo:active { transform: translateY(2px); box-shadow: 0 1px 0 #C25E0C; }
+.dsc-tbgo + .dsc-tm { margin-top: 4px; }
+.day-box[data-layout="v"] .dsc-tbb { left: 130px; top: -10px; transform: none; font-size: 15px; padding: 4px 8px 3px; }
+.day-box[data-layout="v"] .dsc-tbgo { margin-top: 0; flex: 0 0 auto; font-size: 22px; white-space: nowrap; padding: 8px 14px 7px; }
+.day-box[data-layout="v"] .dsc-tbgo + .dsc-tm { margin-top: 0; }

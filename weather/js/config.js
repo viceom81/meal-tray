@@ -113,6 +113,8 @@ window.WEATHER_CONFIG = {
         link: 'https://meet.google.com/pod-fpeg-vmj', btnText: '▶ 방송 들어가기',
         glowL: ['09:00', '09:40'], glowR: ['09:50', '10:30'],
         led: '1교시 지진 교육 방송 · 현관 안내판의 「방송 들어가기」를 눌러요',
+        dayopen: { name: '지진교육 방송', from: '06:00', until: '12:00' },   // 하루 열기 기본 창 맨 앞 「오늘만」 칸(저장된 묶음은 그대로)
+        routine: { period: 1, badge: '지진교육 방송', from: '06:00', until: '12:00' }, // 하루 일과 1교시 카드 배지 + 단추
         title: '오늘은 지진 안전교육 날',
         left: { badge: '1교시', label: '지진 교육 방송', steps: ['로그인', '지금 참여하기', '방송 보기'] },
         right: { badge: '2교시', label: '대피 훈련', cells: [{ k: '실내', t: '책상 밑' }, { k: '실외', t: '복도까지' }] },

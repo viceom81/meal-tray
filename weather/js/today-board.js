@@ -126,7 +126,19 @@
     return [{ start: t, end: t, title: b.event || b.title || '', text: b.led, todayBoard: true }];
   }
 
-  global.JMTodayBoard = { ledItems: ledItems, update: update, active: function () { return active(now()); } };
+  // 하루 일과 1교시 카드 등 「오늘만」 붙임(board.routine: { period, badge, from, until }) → { badge, link, btnText } | null
+  function routine(period) {
+    if (C.enabled === false) return null;
+    var d = now(), day = ymdDash(d), m = mins(d);
+    var b = (C.boards || []).filter(function (x) {
+      var r = x && x.routine; if (!r || !okLink(x.link) || +r.period !== +period) return false;
+      if (demo()) return true;
+      var a = hm(r.from || '00:00'), z = hm(r.until); return x.date === day && a != null && z != null && m >= a && m < z;
+    })[0];
+    return b ? { badge: b.routine.badge || b.title || '', link: b.link, btnText: b.btnText || '▶ 들어가기' } : null;
+  }
+
+  global.JMTodayBoard = { ledItems: ledItems, update: update, routine: routine, active: function () { return active(now()); } };
 
   function start() {
     ledSig = ''; update();

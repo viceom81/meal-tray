@@ -184,6 +184,19 @@
       icon: 'btn_site.svg', open: function () { return openSite(this); } };
   }
   function isSite(v) { return !!(v && typeof v === 'object' && v.t === 'site'); }
+  // 오늘만 칸(config todayBoard 의 dayopen: 그날 from~until 동안): 저장된 묶음(LS)은 건드리지 않고 기본 창 칸 줄 맨 앞·실행 순서 1번에만 임시로 끼워요.
+  //   사이트 칸 규칙 그대로(meet.google.com 은 BLOCK 의 google.com → 「새 탭으로 열기」). 점검: ?date=2026-12-04&time=11:59
+  function todayExtra() {
+    try {
+      var tb = global.WEATHER_CONFIG && WEATHER_CONFIG.todayBoard; if (!tb || tb.enabled === false) return null;
+      var d = nowD(), day = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), m = d.getHours() * 60 + d.getMinutes();
+      var hm = function (x) { var r = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return r ? (+r[1]) * 60 + (+r[2]) : null; };
+      var b = (tb.boards || []).filter(function (x) { var o = x && x.dayopen; if (!o || x.date !== day || !x.link) return false; var a = hm(o.from || '00:00'), z = hm(o.until); return a != null && z != null && m >= a && m < z; })[0];
+      if (!b) return null;
+      var p = siteProg({ t: 'site', u: b.link, n: b.dayopen.name || '오늘만' }); if (!p) return null;
+      p.today = true; return p;
+    } catch (e) { return null; }
+  }
   function progOf(v) { return !v ? null : typeof v === 'string' ? (BYID[v] || null) : isSite(v) ? siteProg(v) : null; }
 
   // ───────── 저장(기기별) ─────────
@@ -287,17 +300,18 @@
   function box() { var b = $('modalBox'); return b && b.classList.contains('do-box') && B().modalName && B().modalName() === 'dayopen' ? b : null; }
   function slotW(n, gap) { return Math.max(132, Math.min(250, Math.floor((1560 - (n - 1) * gap) / n))); }
   function slotHtml(id, i, edit) {
-    var p = progOf(id), na = p ? availOf(p) : '';
-    var cls = 'do-slot' + (p ? '' : ' empty') + (p && p.id === 'site' ? ' site' + (shortName(p).length > 6 ? ' long' : '') : '') + (na ? ' na' : '') + (edit && E.sel === i ? ' sel' : '');
-    var inner = '<i class="do-num">' + (i + 1) + '</i>' + (p ?
+    var p = id && id.today ? id : progOf(id), na = p ? availOf(p) : '';
+    var cls = 'do-slot' + (p && p.today ? ' today' : '') + (p ? '' : ' empty') + (p && p.id === 'site' ? ' site' + (shortName(p).length > 6 ? ' long' : '') : '') + (na ? ' na' : '') + (edit && E.sel === i ? ' sel' : '');
+    var inner = '<i class="do-num">' + (i + 1) + '</i>' + (p && p.today ? '<em class="do-today">오늘만</em>' : '') + (p ?
       '<img src="' + esc(V(IC + p.icon)) + '" alt=""><b>' + esc(shortName(p)) + '</b>' + (na ? '<small class="do-na">' + esc(na) + '</small>' : '<small>' + esc(p.sub || '') + '</small>') :
       '<span class="do-plus" aria-hidden="true">+</span><b>' + (edit ? '눌러서 고르기' : '빈 칸') + '</b><small>' + (edit ? '' : '건너뛰어요') + '</small>');
     return edit ? '<button type="button" class="' + cls + '" data-slot="' + i + '" aria-label="' + (i + 1) + '번 칸 ' + (p ? esc(p.name) : '비어 있음') + '">' + inner + '</button>'
       : '<div class="' + cls + '" role="listitem" aria-label="' + (i + 1) + '번 ' + (p ? esc(p.name) : '빈 칸') + '">' + inner + '</div>';
   }
   function slotsRow(edit) {
-    var n = ST.slots.length, gap = edit ? 18 : n >= 10 ? 26 : 44, w = slotW(n, gap); // 10칸이면 화살표 사이를 좁혀 창 안에 들어가게
-    var h = ST.slots.map(function (id, i) { return (i && !edit ? CHEV : '') + slotHtml(id, i, edit); }).join('');
+    var ex = edit ? null : todayExtra(), arr = ex ? [ex].concat(ST.slots) : ST.slots; // 오늘만 칸은 기본 창에만(바꾸기 화면엔 없음)
+    var n = arr.length, gap = edit ? 18 : n >= 10 ? 26 : 44, w = slotW(n, gap); // 10칸이면 화살표 사이를 좁혀 창 안에 들어가게
+    var h = arr.map(function (id, i) { return (i && !edit ? CHEV : '') + slotHtml(id, i, edit); }).join('');
     return '<div class="do-slots' + (edit ? ' edit' : '') + '" role="list" style="--sw:' + w + 'px;--gap:' + gap + 'px">' + h + '</div>';
   }
   function render() {
@@ -309,7 +323,7 @@
       '<button type="button" class="m-x do-x" data-do="close" aria-label="닫기">' + X + '</button></div>';
     var html;
     if (!E.edit) {
-      var cnt = ST.slots.filter(function (id) { var p = progOf(id); return p && !availOf(p); }).length;
+      var cnt = runList().length;
       html = head + setsRow() + slotsRow(false) +
         '<p class="do-hint">' + (ST.ex ? '<b>처음 예시</b>예요. 「바꾸기」를 눌러 우리 반 아침 순서로 바꿔 보세요.' : (cnt ? '창을 닫거나 「다음」을 누르면 다음 칸이 열려요.' : '열 수 있는 칸이 없어요. 「바꾸기」에서 골라 주세요.')) + '</p>' +
         '<div class="do-foot"><div class="do-say"><img src="' + esc(mascot()) + '" alt="정이와 무니"><span>오늘 하루를<br>열어 볼까요?</span></div>' +
@@ -331,7 +345,7 @@
           '<button type="button" class="do-btn soft" data-do="setcopy"' + (nS >= MAXSETS ? ' disabled title="묶음은 ' + MAXSETS + '개까지예요"' : '') + '>복제</button>' +
           '<button type="button" class="do-btn soft warn" data-do="setdel"' + (nS <= 1 ? ' disabled title="마지막 묶음은 지울 수 없어요"' : '') + '>지우기</button></span>' +
         '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></div>' +
-        slotsRow(true) +
+        slotsRow(true) + (todayExtra() ? '<p class="do-hint do-todayn">「오늘만」 칸(' + esc(shortName(todayExtra())) + ')은 기본 창에만 보이고 정오에 사라져요</p>' : '') +
         '<div class="do-tools" aria-label="고른 칸 바꾸기">' + (s >= 0 ?
           '<span class="do-tsel"><b>' + (s + 1) + '번 칸</b>' + (sp ? esc(shortName(sp)) : '빈 칸') + '</span>' +
           '<button type="button" class="do-btn" data-do="left"' + (s <= 0 ? ' disabled' : '') + '>' + L_ARR + '앞으로</button>' +
@@ -865,7 +879,7 @@
     $('doMark').hidden = card; $('doDim').hidden = card;
     var st = $('stage'); if (st) st.classList.toggle('do-card', card);
   }
-  function runList() { return ST.slots.map(progOf).filter(function (p) { return p && !availOf(p); }); }
+  function runList() { var ex = todayExtra(); return (ex ? [ex] : []).concat(ST.slots.map(progOf).filter(function (p) { return p && !availOf(p); })); }
   function start() {
     ST = load(ST && ST.id); // 지금 고른 묶음 그대로(다른 탭에서 바뀐 것까지 다시 읽어요)
     var list = runList(); if (!list.length) return;
