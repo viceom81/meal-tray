@@ -4,6 +4,7 @@
  * 아침 1교시에 담임이 하는 하루 루틴(오늘 날짜 → 시간표 → 날씨 → 하루 일과 …)을 상황판의 여러 프로그램을 차례대로 이어서 열어 줘요.
  *   · 하단 바(정이·무니 메뉴) 「하루 열기」 → 창: 위에 칸 줄(1·2·3… 칸마다 고른 프로그램), 아래에 「시작」 · 「바꾸기」.
  *   · 바꾸기(PIN 없음 — 담임이 자기 교실 칠판에서 바로): 칸 수(1~10), 빈 칸(+) → 프로그램 고르기 판, 칸을 눌러 고른 뒤 앞으로/뒤로·다른 것·비우기,
+ *     칸을 끌어서(0.2초 누르기 또는 8px 끌기) 순서 바꾸기 · 키보드 Alt+←/→ (아래 「칸을 끌어서 순서 바꾸기」),
  *     「처음 예시로」, 「하루 열기 시간 알림」(기본 꺼짐, 시각 설정 — 그 시각부터 15분 동안 정이·무니 위에 안내 칩).
  *   · 시작: 1번 프로그램을 열고, 무대 맨 아래에 진행 띠(「하루 열기 2/4 · 시간표」, 칸 그림, ◀ 이전 · 다음 ▶ · 끝내기)를 띄워요.
  *     프로그램 창은 진행 띠를 가리지 않게 90% 크기로 위쪽에 보여요(창 안 배치·좌표는 그대로). 창을 닫거나 「다음」을 누르면 다음 프로그램.
@@ -44,6 +45,7 @@
   var PLAY = '<svg viewBox="0 0 24 24" width="54" height="54" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8a1.05 1.05 0 0 0 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z" fill="currentColor"/></svg>';
   var L_ARR = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   var R_ARR = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var GRIP = '<svg class="do-grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.9"/><circle cx="15" cy="6" r="1.9"/><circle cx="9" cy="12" r="1.9"/><circle cx="15" cy="12" r="1.9"/><circle cx="9" cy="18" r="1.9"/><circle cx="15" cy="18" r="1.9"/></svg>';
   var CHEV = '<svg class="do-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
   // ───────── 고를 수 있는 프로그램(코드에서 실제로 열 수 있는 것만) ─────────
@@ -268,7 +270,8 @@
           '<button type="button" class="do-btn" data-do="pick">' + (sp ? '다른 것 고르기' : '고르기') + '</button>' +
           (sp && sp.id === 'site' ? '<button type="button" class="do-btn" data-do="siteedit">주소 고치기</button>' : '') +
           '<button type="button" class="do-btn warn" data-do="clear"' + (sp ? '' : ' disabled') + '>비우기</button>' :
-          '<span class="do-tnote">칸을 누르면 순서를 바꾸거나 비울 수 있어요. 빈 칸(+)을 누르면 프로그램을 골라요.</span>') + '</div>' +
+          '<span class="do-tnote">칸을 누르면 순서를 바꾸거나 비울 수 있어요. 빈 칸(+)을 누르면 프로그램을 골라요.<em class="do-tdrag">' + GRIP + '칸을 끌어서 순서를 바꿀 수 있어요</em></span>') + '</div>' +
+        '<span class="do-sr" role="status" aria-live="polite">' + esc(E.say || '') + '</span>' +
         '<div class="do-set"><span class="do-lab">하루 열기 시간 알림 <small>그 시각에 정이·무니 위에 「하루 열기 시간이에요」</small></span>' +
         '<button type="button" class="do-sw' + (ST.remind.on ? ' on' : '') + '" data-do="remind" role="switch" aria-checked="' + ST.remind.on + '"><i></i><span>' + (ST.remind.on ? '켜짐' : '꺼짐') + '</span></button>' +
         '<span class="do-time' + (ST.remind.on ? '' : ' off') + '"><button type="button" class="do-rnd sm" data-do="tminus" aria-label="5분 앞으로"' + (ST.remind.on ? '' : ' disabled') + '>−</button>' +
@@ -277,6 +280,8 @@
     }
     w.innerHTML = html + (E.pick >= 0 ? pickHtml() : '');
     w.onclick = onClick; w.oninput = onInput; w.onkeydown = onKey;
+    w.onpointerdown = dragDown; w.oncontextmenu = dragMenu;
+    E.say = '';
   }
   function pickHtml() {
     var cur = ST.slots[E.pick];
@@ -337,11 +342,21 @@
     } else if (e.target.id === 'doSiteN') E.site.name = e.target.value;
   }
   function onKey(e) {
+    if (D && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dragEnd(false); return; }
+    if (E.edit && E.pick < 0 && e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target && e.target.matches && e.target.matches('button.do-slot[data-slot]')) {
+      e.preventDefault(); e.stopPropagation(); // 키보드: 칸에서 Alt+←/→ 로 한 칸씩 옮겨요(앞으로/뒤로 단추와 같아요)
+      var ki = +e.target.dataset.slot, kj = ki + (e.key === 'ArrowLeft' ? -1 : 1);
+      if (kj < 0 || kj >= ST.slots.length) return;
+      swap(ki, kj); E.sel = kj; save(); chime(); render(); E.say = (ki + 1) + '번 칸을 ' + (kj + 1) + '번 자리로 옮겼어요'; sayNow();
+      var kb = box(), ks = kb && kb.querySelector('[data-slot="' + kj + '"]'); if (ks) try { ks.focus({ preventScroll: true }); } catch (x) {}
+      return;
+    }
     if (!E.site || !e.target || !e.target.classList || !e.target.classList.contains('do-sin')) return;
     if (e.key === 'Enter') { e.preventDefault(); var b = e.currentTarget.querySelector('[data-do="sitesave"]'); if (b) b.click(); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); E.site = null; render(); } // 상황판 창 닫기(Esc)보다 먼저: 입력 창만 닫아요
   }
   function onClick(e) {
+    if (D || Date.now() < dragNoClick) return; // 끌어 옮긴 직후의 click 은 칸 고르기로 보지 않아요
     var t = e.target.closest('[data-do], [data-slot], [data-p], [data-su], [data-sd]'); if (!t || t.disabled) return;
     siteSync();
     if (t.dataset.p === 'site') { var c = ST.slots[E.pick]; E.site = { url: isSite(c) ? c.u : '', name: isSite(c) ? c.n : '', err: '' }; chime(); render(); siteFocus(); return; }
@@ -389,6 +404,108 @@
     render();
   }
   function swap(a, b) { var x = ST.slots[a]; ST.slots[a] = ST.slots[b]; ST.slots[b] = x; }
+  function sayNow() { var bx = box(), sr = bx && bx.querySelector('.do-sr'); if (sr) sr.textContent = E.say || ''; E.say = ''; }
+
+  // ───────── 바꾸기: 칸을 끌어서 순서 바꾸기(pointer events — 터치 칠판·태블릿·마우스) ─────────
+  // 칸을 약 0.2초 누르고 있거나 8px 넘게 끌면 칸이 떠올라 손가락을 따라와요(살짝 커지고 그림자). 다른 칸 위로 가면 그 칸들이 한 칸씩 비켜 주고,
+  // 놓으면 그 자리에 들어가며 바로 저장(앞뒤 칸은 한 칸씩 밀려요 — 서로 바꾸기가 아니라 끼워 넣기). 칸 줄 밖에서 놓거나 Esc·취소되면 원래 자리로.
+  // 빈 칸(+)도 똑같이 끌어 옮겨요(실행할 때는 어차피 건너뛰어요). 짧게 누르면(끌지 않으면) 지금처럼 칸 고르기 → 아래 줄.
+  // 0.2초를 넘겨 눌렀어도 움직이지 않고 제자리에서 떼면 짧게 누른 것과 같아요(느리게 누르는 손가락도 칸이 골라지게).
+  // touch-action:none 은 바꾸기 화면의 칸에만(css). 보기 화면(실행 전 창)의 칸은 끌리지 않아요. 움직임 줄이기 설정이면 비켜 주기·내려앉기 움직임 없이 바로.
+  var D = null, dragNoClick = 0, HOLD = 200, SLOP = 8;
+  function calm() { try { return global.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function dragMenu(e) { if (E.edit && e.target.closest && e.target.closest('button.do-slot')) e.preventDefault(); } // 길게 누르기 메뉴(터치) 막기
+  function dragDown(e) {
+    if (D || !E.edit || E.pick >= 0 || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    var el = e.target.closest && e.target.closest('button.do-slot[data-slot]'); if (!el) return;
+    var row = el.parentNode, els = [].slice.call(row.querySelectorAll('button.do-slot[data-slot]'));
+    if (els.length < 2) return;
+    D = { id: e.pointerId, el: el, row: row, els: els, o: +el.dataset.slot, t: +el.dataset.slot, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, moved: false, out: false };
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    el.addEventListener('pointermove', dragMove); el.addEventListener('pointerup', dragUp); el.addEventListener('pointercancel', dragCancel); el.addEventListener('lostpointercapture', dragCancel);
+    document.addEventListener('keydown', dragKey, true);
+    D.hold = setTimeout(function () { if (D && !D.on) dragLift(); }, HOLD);
+  }
+  function dragLift() {
+    var r = D.el.getBoundingClientRect();
+    D.s = r.width / (D.el.offsetWidth || r.width) || 1; // 상황판은 1920×1080 무대를 화면 크기로 줄여 보여요 → 손가락 이동(px)을 무대 좌표로
+    D.rects = D.els.map(function (x) { return x.getBoundingClientRect(); });
+    D.step = D.rects.length > 1 ? (D.rects[1].left - D.rects[0].left) / D.s : 0;
+    var a = D.rects[0], z = D.rects[D.rects.length - 1], mx = (a.width) * .45, my = a.height * .6;
+    D.zone = { l: a.left - mx, r: z.right + mx, t: a.top - my, b: a.bottom + my };
+    D.c0 = (r.left + r.right) / 2;
+    D.sel = D.el.classList.contains('sel');
+    D.on = true; clearTimeout(D.hold);
+    D.row.classList.add('dragging'); D.el.classList.add('drag');
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
+    dragPaint();
+  }
+  function dragMove(e) {
+    if (!D || e.pointerId !== D.id) return;
+    D.x = e.clientX; D.y = e.clientY;
+    var far = Math.abs(D.x - D.x0) > SLOP || Math.abs(D.y - D.y0) > SLOP;
+    if (far) D.moved = true;
+    if (!D.on) { if (far) dragLift(); return; }
+    e.preventDefault();
+    var px = D.x, py = D.y, z = D.zone;
+    D.out = px < z.l || px > z.r || py < z.t || py > z.b;
+    if (D.out) D.t = D.o;
+    else { // 끌고 있는 칸의 가운데가 지난 칸 수만큼 자리를 옮겨요
+      var c = D.c0 + (px - D.x0), t = 0;
+      D.rects.forEach(function (r, j) { if (j !== D.o && (r.left + r.right) / 2 < c) t++; });
+      D.t = t;
+    }
+    dragPaint();
+  }
+  function dragPaint() {
+    var dx = (D.x - D.x0) / D.s, dy = (D.y - D.y0) / D.s, o = D.o, t = D.t;
+    D.el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + (calm() ? 1.03 : 1.08) + ')';
+    D.el.classList.toggle('out', D.out);
+    D.els.forEach(function (x, j) {
+      if (j === o) return;
+      var sh = o < t && j > o && j <= t ? -D.step : t < o && j >= t && j < o ? D.step : 0;
+      x.style.transform = sh ? 'translateX(' + sh + 'px)' + (x.classList.contains('sel') ? ' translateY(-6px)' : '') : '';
+    });
+  }
+  function dragKey(e) { if (D && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dragEnd(false); } }
+  function dragUp(e) { if (D && e.pointerId === D.id) dragEnd(true); }
+  function dragCancel(e) { if (D && (!e || e.pointerId === D.id)) dragEnd(false); }
+  function dragUnbind() {
+    var el = D.el; clearTimeout(D.hold);
+    el.removeEventListener('pointermove', dragMove); el.removeEventListener('pointerup', dragUp); el.removeEventListener('pointercancel', dragCancel); el.removeEventListener('lostpointercapture', dragCancel);
+    document.removeEventListener('keydown', dragKey, true);
+    try { if (el.hasPointerCapture && el.hasPointerCapture(D.id)) el.releasePointerCapture(D.id); } catch (x) {}
+  }
+  function dragEnd(drop) {
+    if (!D) return;
+    var d = D; dragUnbind(); D = null;
+    if (!d.on) return; // 끌기 전에 뗌 → 보통 click(칸 고르기)
+    var o = d.o, t = drop && !d.out ? d.t : o, still = !d.moved && t === o;
+    if (!still) dragNoClick = Date.now() + 450; // 움직였다면 이어서 오는 click 은 무시. 제자리 길게 누르기는 click 그대로 → 칸 고르기
+    if (t === o) { // 원래 자리로 내려앉기
+      d.row.classList.remove('dragging');
+      d.els.forEach(function (x) { if (x !== d.el) x.style.transform = ''; });
+      var el = d.el;
+      if (calm()) { el.classList.remove('drag', 'out'); el.style.transform = ''; return; }
+      el.classList.add('back'); el.classList.remove('out'); el.style.transform = d.sel ? 'translateY(-6px)' : 'translate(0,0)';
+      setTimeout(function () { el.classList.remove('drag', 'back'); el.style.transform = ''; }, 230);
+      if (!still) chime();
+      return;
+    }
+    var fr = d.el.getBoundingClientRect();
+    var v = ST.slots.splice(o, 1)[0]; ST.slots.splice(t, 0, v);
+    if (E.sel === o) E.sel = t; else if (E.sel > o && E.sel <= t) E.sel--; else if (E.sel >= t && E.sel < o) E.sel++;
+    save(); chime(); render();
+    E.say = (o + 1) + '번 칸을 ' + (t + 1) + '번 자리로 옮겼어요'; sayNow();
+    var bx = box(), ne = bx && bx.querySelector('button.do-slot[data-slot="' + t + '"]');
+    if (!ne || calm()) return;
+    var nr = ne.getBoundingClientRect(); // 놓은 곳에서 새 자리로 살짝 내려앉기(FLIP)
+    var fx = ((fr.left + fr.right) - (nr.left + nr.right)) / 2 / d.s, fy = ((fr.top + fr.bottom) - (nr.top + nr.bottom)) / 2 / d.s;
+    ne.classList.add('drag'); ne.style.transform = 'translate(' + fx.toFixed(1) + 'px,' + fy.toFixed(1) + 'px) scale(1.08)';
+    void ne.offsetWidth;
+    ne.classList.add('back'); ne.style.transform = E.sel === t ? 'translateY(-6px)' : 'translate(0,0)';
+    setTimeout(function () { ne.classList.remove('drag', 'back'); ne.style.transform = ''; }, 260);
+  }
 
   // ───────── 급식(오늘의 급식판 학습지 앱)을 상황판 안 창으로 ─────────
   // 같은 탭으로 가면(하단 바 「급식」) 상황판을 떠나서 하루 열기가 끊겨요 → 급식판 차리기 창(js/tray-link.js)과 같은 모양의 iframe 창으로 열어요.

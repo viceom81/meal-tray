@@ -32,6 +32,18 @@
 button.do-slot { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
 button.do-slot:active { transform: translateY(4px); box-shadow: 0 3px 0 #F4CBBE; }
 button.do-slot.sel { border-color: var(--do); box-shadow: 0 0 0 7px rgba(240, 128, 95, .28), 0 7px 0 var(--do-d); transform: translateY(-6px); }
+/* 바꾸기: 칸 끌어서 순서 바꾸기 — touch-action:none 은 바꾸기 화면의 칸에만(보기 화면·다른 곳은 그대로 스크롤·확대) */
+.do-slots.edit .do-slot { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.do-slots.edit .do-slot img { -webkit-user-drag: none; pointer-events: none; }
+.do-slots.dragging .do-slot { transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
+.do-slots button.do-slot.drag { z-index: 6; cursor: grabbing; transition: none; border-color: var(--do); box-shadow: 0 26px 44px rgba(120, 60, 40, .30), 0 7px 0 var(--do-d); }
+.do-slots button.do-slot.drag.back { transition: transform .22s cubic-bezier(.2, .8, .3, 1), box-shadow .22s ease, opacity .15s; }
+.do-slots button.do-slot.drag.out { opacity: .72; border-style: dashed; }
+.do-tnote { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.do-tdrag { display: inline-flex; align-items: center; gap: 6px; font-style: normal; font-size: 26px; color: #C9785F; }
+.do-grip { width: 30px; height: 30px; flex: none; }
+.do-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .do-slots.dragging .do-slot, .do-slots button.do-slot.drag.back, button.do-slot { transition: none; } }
 
 .do-hint { margin: 0; text-align: center; font-size: 30px; color: #8C7A74; }
 .do-hint b { font-weight: 400; color: var(--do-d); }
