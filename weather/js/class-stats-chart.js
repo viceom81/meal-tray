@@ -94,7 +94,7 @@
    */
   function line(o) {
     var w = o.w, h = o.h, cols = o.cols, n = cols.length, P = o.panels, np = P.length;
-    var longest = 0; P.forEach(function (p) { p.series.forEach(function (s) { var mx = 0; s.vals.forEach(function (v) { if (v != null && v > mx) mx = v; }); longest = Math.max(longest, tw(s.name, 20) + tw(p.fmt(mx, true), 19)); }); });
+    var longest = 0; P.forEach(function (p) { p.series.forEach(function (s) { var mx = 0; s.vals.forEach(function (v) { if (v != null && v > mx) mx = v; }); longest = Math.max(longest, tw(s.name, 20) + tw((s.fmt || p.fmt)(mx, true), 19)); }); });
     var L = 96, R = o.endLabels ? Math.min(300, 50 + longest) : 34, T = 44, B = 64, gapP = 58;
     var ph = (h - T - B - gapP * (np - 1)) / np, pw = w - L - R, slot = pw / Math.max(1, n);
     var xs = cols.map(function (c, i) { return L + slot * (i + 0.5); });
@@ -130,7 +130,7 @@
           var lx = w - R + 22;
           s += '<line x1="' + r1(lb.x + 9) + '" y1="' + r1(lb.y) + '" x2="' + (lx - 6) + '" y2="' + r1(lb.ly) + '" stroke="' + (lb.sr.total ? TOTAL : '#9aa5b1') + '" stroke-width="1"/>';
           s += txt(lx, lb.ly + 7, lb.name, { size: 20, fill: INK, weight: lb.sr.total ? 700 : 600 });
-          s += txt(lx + tw(lb.name, 20) + 10, lb.ly + 7, p.fmt(lb.v, true), { size: 19, fill: INK2 });
+          s += txt(lx + tw(lb.name, 20) + 10, lb.ly + 7, (lb.sr.fmt || p.fmt)(lb.v, true), { size: 19, fill: INK2 });
         });
       }
     });
@@ -187,7 +187,7 @@
    */
   function rank(o) {
     var rows = o.rows, rowH = o.rowH || 50, T = 58, NAMEW = 176, GAP = 70, w = o.w, n = rows.length, h = T + n * rowH + 16;
-    var pw = (w - NAMEW - GAP - 30) / 2, bh = Math.min(24, rowH - 18);
+    var np = o.panels.length, pw = (w - NAMEW - GAP * (np - 1) - 30) / np, bh = Math.min(24, rowH - 18);
     var s = svgOpen(w, h, o.label) + '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="' + SURF + '"/>';
     s += '<rect class="csx-band" x="0" y="' + T + '" width="' + w + '" height="' + rowH + '" fill="#eef4fb" visibility="hidden"/>';
     var maxes = o.panels.map(function (p, k) { var m = 0; rows.forEach(function (r) { if (r.vals[k] > m) m = r.vals[k]; }); return Math.max(m, 1); });
@@ -274,7 +274,7 @@
           if (g.panels.length === 1) rows.sort(function (a, b) { return (b[1] == null ? -1 : b[1]) - (a[1] == null ? -1 : a[1]); });
           rows.forEach(function (rw) {
             var s = rw[0], v = rw[1];
-            tipRow(tip, s, v == null ? '기록 없음' : pn.fmt(v), g.panels.length > 1 ? pn.title : s.name, 'line', !!s.total);
+            tipRow(tip, s, v == null ? '기록 없음' : (s.fmt || pn.fmt)(v), g.panels.length > 1 && pn.series.length === 1 ? pn.title : s.name, 'line', !!s.total);
             if (v != null) dh += s.total ? '<circle cx="' + r1(x) + '" cy="' + r1(pn.y0 + pn.ph - v / pn.top * pn.ph) + '" r="7" fill="' + s.color + '" stroke="#fff" stroke-width="2.5" paint-order="stroke"/>' : marker(s.shape, x, pn.y0 + pn.ph - v / pn.top * pn.ph, 8, s.color);
           });
         });

@@ -174,3 +174,11 @@
 .csx-tr.on .csx-tn { color: #191919; font-weight: 700; }
 .csx-tr.tot { border-top: 1px solid #e7e7e7; margin-top: 4px; padding-top: 4px; }
 .csx-tnote { font-size: 19px; color: #5b6672; margin-top: 4px; max-width: 360px; }
+/* 학교 전체: 요약 줄(기간 합계 · 하루 평균) */
+.cs-ssum { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 8px 16px; border-radius: 14px; background: #F4F7FA; }
+.cs-srow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+.cs-sl { font-size: 19px; font-weight: 700; color: #5b6672; min-width: 300px; }
+.cs-si { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.cs-si i { font-style: normal; font-size: 19px; color: #5b6672; }
+.cs-si b { font-size: 23px; color: #191919; font-variant-numeric: tabular-nums; }
+.cs-lgsep { width: 2px; height: 30px; background: #D5E0EA; margin: 0 6px; }
