@@ -40,6 +40,13 @@ h1 b{color:var(--acc);font-weight:400}
 .kind{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:600 16px "Gothic A1",sans-serif;background:var(--card);color:var(--ink)}
 .btn:focus-visible,.wk:focus-visible,.lab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{font-size:14px;color:var(--soft)}
+.setwrap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:0 12px;min-height:46px;margin:0;background:var(--card)}
+.setwrap legend{font-weight:800;font-size:15px;padding:0 4px}
+.setwrap label{display:inline-flex;align-items:center;gap:6px;min-height:40px;font:600 15px "Gothic A1",sans-serif;cursor:pointer}
+.setwrap input{width:18px;height:18px;accent-color:var(--acc)}
+.setwrap label.hide{color:var(--soft);padding-left:12px;border-left:2px solid var(--line)}
+.setwrap.off{opacity:.5}
+.setwrap:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px;padding:6px max(5vw,16px) 28px}
 .day{background:var(--card);border-radius:18px;padding:12px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px #0005}
 .dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 4px 8px}
@@ -97,6 +104,13 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
     <option value="cutpaste">빈 급식판에 오려 붙이기</option>
     <option value="all">전부 한 파일로</option>
   </select>
+  <fieldset class="setwrap" id="setwrap" aria-label="오려 붙이기 학습지 세트">
+    <legend>세트</legend>
+    <label><input type="radio" name="set" value="basic" checked>기본</label>
+    <label><input type="radio" name="set" value="bw">흑백</label>
+    <label><input type="radio" name="set" value="small">작은 그림</label>
+    <label class="hide" id="hideLabWrap"><input type="checkbox" id="hideLab">이름표 숨기기</label>
+  </fieldset>
   <button class="btn" id="dlWeek" disabled>이번 주 PPT 내려받기</button>
   <span class="msg" id="msg" role="status"></span>
 </div>
@@ -116,6 +130,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   <ul>
     <li>메뉴는 페이지를 열 때마다 나이스(교육정보 개방포털)에서 바로 받아 와요. 처음 나오는 메뉴의 사진은 AI(제미나이)가 만든 예시 그림이라 실제 급식과 조금 다를 수 있고, 새 메뉴 사진은 매주 월·목요일 아침에 자동으로 추가돼요(2027년 1월 8일 종업식까지).</li>
     <li>학습지 종류: 오늘의 급식판, 선 긋기 ①그림–글자, 선 긋기 ②같은 그림 찾기, 크게 따라쓰기(따라 쓰기+원고지 칸), 빈 급식판에 오려 붙이기(붙이는 판+오리는 종이). ‘전부 한 파일로’를 고르면 다섯 가지가 한 PPT에 들어가요. 각 날짜의 ‘이 날 학습지 전부’ 버튼은 그날의 다섯 가지를 한 파일로 받아요.</li>
+    <li>세트(‘빈 급식판에 오려 붙이기’에 적용): <b>기본</b>은 지금까지처럼 빈 식판에 음식 그림 붙이기, <b>흑백</b>은 식판과 음식 그림을 모두 흑백 윤곽으로 바꿔 인쇄·색칠용으로, <b>작은 그림</b>은 식판 칸에 작은 견본 그림만 있고 뒷장의 큰 그림 조각을 오려 맞는 칸에 붙여요(‘이름표 숨기기’를 켜면 칸 이름이 비어 더 어려워요). 하루가 앞장·뒷장 한 장(양면)이 되도록 쪽이 맞춰져요.</li>
     <li>PPT의 이름표 글꼴은 원래 양식과 같은 ‘08서울남산체 B’예요. 화면 미리보기는 비슷한 글꼴로 보여요.</li>
     <li>이름표나 사진을 누르면 이름을 고치거나 실제 급식 사진으로 바꿀 수 있어요. 바꾼 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 저장되고, 같은 메뉴가 나올 때마다 다시 쓰여요.</li>
   </ul>
@@ -206,6 +221,7 @@ window.MTStats = (function(){
 <script src="ws/match.js"></script>
 <script src="ws/matchpic.js"></script>
 <script src="ws/trace.js"></script>
+<script src="ws/sets.js"></script>
 <script src="ws/cutpaste.js"></script>
 <script>
 {
@@ -395,7 +411,8 @@ async function buildPPT(days, kind){
   const pres = new PptxGenJS();
   pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
   pres.title = "오늘의 급식";
-  const h = {W, H, FONT:"08서울남산체 B", SLOTS, BG, slotsOf, dayLabel, photoURL, softPhoto, toDataURL, fit};
+  const set = ($("input[name=set]:checked") || {}).value || "basic";   // 오려 붙이기 학습지의 세트(기본/흑백/작은 그림)
+  const h = {W, H, FONT:"08서울남산체 B", SLOTS, BG, slotsOf, dayLabel, photoURL, softPhoto, toDataURL, fit, set, hideLabels: set === "small" && $("#hideLab").checked};
   const order = kind === "all" ? ALL_KINDS.filter(k => k === "tray" || (window.WS && WS[k])) : [kind || "tray"];
   for (const k of order){
     if (k === "tray") await addTraySlides(pres, days);
@@ -419,7 +436,9 @@ async function download(days, label, forceKind){
   try{
     msg.textContent = "PPT 만드는 중… (사진이 많으면 10초쯤 걸려요)";
     const b = await buildPPT(days, kind);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `meal-tray_${kind}_${label}.pptx`;
+    const set = ($("input[name=set]:checked") || {}).value || "basic";
+    const sfx = (kind === "cutpaste" || kind === "all") && set !== "basic" ? "_" + set : "";   // 기본 세트는 파일 이름이 그대로
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `meal-tray_${kind}${sfx}_${label}.pptx`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     try{ window.MTStats && MTStats.dl(kind); }catch(e){}
     msg.textContent = "내려받기를 시작했어요. 브라우저의 다운로드 폴더를 확인하세요.";
@@ -449,6 +468,17 @@ async function savePhoto(file){
     renderAll();
   }catch(e){ $("#msg").textContent = "사진을 저장하지 못했어요."; }
 }
+
+// ---------- 세트 선택(오려 붙이기 학습지에만 적용) ----------
+function syncSets(){
+  const k = $("#kind").value, on = k === "cutpaste" || k === "all", set = ($("input[name=set]:checked") || {}).value;
+  $("#setwrap").classList.toggle("off", !on);
+  $("#setwrap").title = on ? "" : "세트는 ‘빈 급식판에 오려 붙이기’ 학습지에 적용돼요";
+  $("#hideLabWrap").style.display = set === "small" ? "" : "none";
+}
+$("#kind").addEventListener("change", syncSets);
+$("#setwrap").addEventListener("change", syncSets);
+syncSets();
 
 // ---------- 이벤트 ----------
 $("#weeks").addEventListener("click", e => { const b = e.target.closest(".wk"); if (!b) return; cur = b.dataset.m; renderAll(); loadWeek(cur); });

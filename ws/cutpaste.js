@@ -119,7 +119,12 @@ window.WS = window.WS || {};
     s.addText(sub, {x: W - MARGIN - 4.2, y: 0.3, w: 4.2, h: 0.6, align: "right", valign: "middle", fontFace: F, fontSize: 24, bold: true, color: "333333", isTextBox: true, margin: 0});
   }
 
-  async function pasteBoard(pres, h, d, a, bg){
+  // 세트: h.set = "basic"(기본) | "bw"(흑백) | "small"(작은 그림). 기본값은 기본 — 기존 동작 그대로.
+  // small: opts.samples = {칸: 견본 그림 dataURL}, h.hideLabels = true 이면 이름표 글자를 비워 둠
+  var SAMPLE_W = 0.42, SAMPLE_H = 0.52, SAMPLE_PAD = 0.08;   // 견본 그림 상자 = 붙이는 칸의 42%×52%, 왼쪽 위 모서리
+  async function pasteBoard(pres, h, d, a, bg, opts){
+    opts = opts || {};
+    var set = h.set || "basic", bw = set === "bw", small = set === "small";
     var F = fontOf(h);
     var s = pres.addSlide();
     if (bg) s.addImage({data: bg, x: 0, y: 0, w: h.W, h: h.H});
@@ -131,12 +136,19 @@ window.WS = window.WS || {};
       if (!g) return;
       var P = g.paste, L = g.label;
       // 붙이는 칸(점선) — 이름표와 LABEL_GAP 이상 떨어져 있음
-      s.addShape(pres.ShapeType.rect, {x: P.x, y: P.y, w: P.w, h: P.h, fill: {type: "none"}, line: {color: "999999", width: 1.5, dashType: "dash"}});
+      s.addShape(pres.ShapeType.rect, {x: P.x, y: P.y, w: P.w, h: P.h, fill: {type: "none"}, line: {color: bw ? "444444" : "999999", width: bw ? 1.75 : 1.5, dashType: "dash"}});
       // '여기에 붙여요'는 붙이는 칸 가운데, 은색 식판 위에서도 읽히도록 반투명 흰 바탕
       var th = Math.min(0.36, P.h - 0.1), tw = Math.min(1.6, P.w - 0.1);
-      s.addText("여기에 붙여요", {shape: pres.ShapeType.roundRect, rectRadius: 0.18, x: P.x + (P.w - tw) / 2, y: P.y + (P.h - th) / 2, w: tw, h: th, fill: {color: "FFFFFF", transparency: 20}, line: {type: "none"}, align: "center", valign: "middle", fontFace: F, fontSize: 14, color: "999999", isTextBox: true, margin: 0});
+      var ty = P.y + (P.h - th) / 2;
+      if (small){ ty = P.y + P.h - th - 0.08; }   // 작은 그림 세트: 견본이 위쪽, 안내 글은 아래쪽
+      s.addText("여기에 붙여요", {shape: pres.ShapeType.roundRect, rectRadius: 0.18, x: P.x + (P.w - tw) / 2, y: ty, w: tw, h: th, fill: {color: "FFFFFF", transparency: 20}, line: {type: "none"}, align: "center", valign: "middle", fontFace: F, fontSize: 14, color: bw ? "555555" : "999999", isTextBox: true, margin: 0});
+      if (small && opts.samples && opts.samples[k]){
+        var sm = opts.samples[k];
+        s.addShape(pres.ShapeType.roundRect, {rectRadius: 0.1, x: P.x + SAMPLE_PAD, y: P.y + SAMPLE_PAD, w: sm.bw, h: sm.bh, fill: {color: "FFFFFF", transparency: 10}, line: {color: "999999", width: 1}});
+        s.addImage({data: sm.data, x: P.x + SAMPLE_PAD + 0.04, y: P.y + SAMPLE_PAD + 0.04, w: sm.bw - 0.08, h: sm.bh - 0.08});
+      }
       // 이름표(따라 쓰는 칸) — 원래 위치·스타일
-      s.addText(L.lines.join("\n"), {shape: pres.ShapeType.roundRect, rectRadius: 0.12, x: L.x, y: L.y, w: L.w, h: L.h, fill: {color: "F2F2F2"}, line: {color: "D6D9DC", width: 3}, align: "center", valign: "middle", fontFace: F, fontSize: Math.round(L.pt), bold: true, color: "FFFFFF", outline: {color: "000000", size: 1}, margin: 0, lineSpacingMultiple: 0.95, isTextBox: true});
+      s.addText((small && h.hideLabels) ? "" : L.lines.join("\n"), {shape: pres.ShapeType.roundRect, rectRadius: 0.12, x: L.x, y: L.y, w: L.w, h: L.h, fill: {color: bw ? "FFFFFF" : "F2F2F2"}, line: {color: bw ? "555555" : "D6D9DC", width: bw ? 2 : 3}, align: "center", valign: "middle", fontFace: F, fontSize: Math.round(L.pt), bold: true, color: "FFFFFF", outline: {color: "000000", size: 1}, margin: 0, lineSpacingMultiple: 0.95, isTextBox: true});
     });
     return G;
   }
@@ -149,7 +161,7 @@ window.WS = window.WS || {};
       var it = placed[i].it, bx = placed[i].x, by = placed[i].y;
       var x = bx + CUT, y = by + CUT;
       var url = h.photoURL(it.name), img = null;
-      if (url){ try{ img = await h.softPhoto(url, it.w, it.h); }catch(e){ img = null; } }
+      if (url){ try{ img = await h.softPhoto(url, it.w, it.h); if (h.set === "bw") img = await WS.sets.bwFood(img, /(^|\/)photos_food\//.test(url)); }catch(e){ img = null; } }
       if (img){
         s.addImage({data: img, x: x, y: y, w: it.w, h: it.h});
       } else {
@@ -160,10 +172,12 @@ window.WS = window.WS || {};
     }
   }
 
+  function F0(h){ return fontOf(h); }
   WS.cutpasteGeometry = geometry; // 확인용
   WS.cutpaste = async function(pres, days, h){
     var bg = null;
-    try{ bg = await h.toDataURL(h.BG); }catch(e){ bg = null; }
+    try{ bg = (h.set === "bw" && window.WS && WS.sets) ? await WS.sets.bwBackground(h.BG) : await h.toDataURL(h.BG); }catch(e){ bg = null; }
+    var setName = h.set || "basic", pad = setName !== "basic";   // 흑백·작은 그림 세트는 양면 인쇄 짝이 맞게 맞춤
     var area = {x: MARGIN, y: 1.1, w: h.W - 2 * MARGIN, h: h.H - MARGIN - 1.1};
     for (var di = 0; di < days.length; di++){
       var d = days[di], a = h.slotsOf(d);
@@ -180,19 +194,35 @@ window.WS = window.WS || {};
         items.push(it);
       });
       if (!items.length) continue;
-      await pasteBoard(pres, h, d, a, bg);
+      var samples = null;
+      if (setName === "small"){
+        samples = {};
+        for (var si = 0; si < items.length; si++){
+          var itm = items[si], pb = G[itm.k].paste, url2 = h.photoURL(itm.name);
+          if (!url2) continue;
+          var bw0 = pb.w * SAMPLE_W, bh0 = pb.h * SAMPLE_H;
+          try{ samples[itm.k] = {data: await h.softPhoto(url2, bw0, bh0), bw: bw0, bh: bh0}; }catch(e){}
+        }
+      }
+      await pasteBoard(pres, h, d, a, bg, {samples: samples});
+      var made = 1;
       var rnd = rng(parseInt(d.ymd, 10) || 7);
       var label = h.dayLabel(d.ymd);
       var one = layout(items, area, rnd);
       if (one){
-        await cutSheet(pres, h, d, one, label);
+        await cutSheet(pres, h, d, one, label); made++;
       } else {
         var groups = [items.filter(function(x){ return x.big; }), items.filter(function(x){ return !x.big; })].filter(function(g){ return g.length; });
         for (var gi = 0; gi < groups.length; gi++){
           var p = layout(groups[gi], area, rnd);
           if (!p) continue;
-          await cutSheet(pres, h, d, p, label + (groups.length > 1 ? "  (" + (gi + 1) + "/" + groups.length + ")" : ""));
+          await cutSheet(pres, h, d, p, label + (groups.length > 1 ? "  (" + (gi + 1) + "/" + groups.length + ")" : "")); made++;
         }
+      }
+      // 앞장(식판) 1쪽 + 뒷장(오리는 종이) 1쪽이 한 장의 앞뒤가 되도록, 쪽수가 홀수면 빈 면을 하나 채움
+      if (pad && made % 2 === 1){
+        var bl = pres.addSlide();
+        bl.addText("(양면 인쇄용 빈 면)", {x: 0, y: h.H - 0.45, w: h.W, h: 0.3, align: "center", valign: "middle", fontFace: F0(h), fontSize: 10, color: "BBBBBB", isTextBox: true, margin: 0});
       }
     }
   };
