@@ -1,10 +1,12 @@
 /*
  * song-break.js — 쉬는 시간 동요 준비 창 · 서울정문학교 상황판
  * ------------------------------------------------------------------
- * 수업과 수업 사이 「쉬는 시간」이 시작되기 1분 전에 왼쪽 아래에 작은 「엉덩이 쿵 · 쉬는 시간 동요」 창이 떠요.
+ * 「엉덩이 쿵」은 쉬는 시간이 '끝나고 수업을 시작하기 전'에 부르는 동요예요. 그래서 수업과 수업 사이 「쉬는 시간」이 끝나기 2분 전(기본)에
+ * 왼쪽 아래에 작은 「엉덩이 쿵 · 쉬는 시간 동요」 창이 떠요.
  *   · 누르면 전체 화면으로 재생돼요(브라우저는 손으로 누르기 전엔 소리를 막아서, 재생은 반드시 '누르는 순간'에 시작해요).
  *   · 영상이 끝나거나, 닫기(×)·Esc·전체 화면 해제를 하면 화면에서 사라져요(그 쉬는 시간엔 다시 안 떠요).
- *   · 아무도 안 눌러도 쉬는 시간이 끝나고 5분 뒤엔 저절로 사라져요. 몇 분 전에 띄울지·몇 분 뒤에 사라질지는 관리 화면에서 바꿔요.
+ *   · 아무도 안 눌러도 수업이 시작되고 5분 뒤(= 쉬는 시간 종료 +5분)엔 저절로 사라져요. 끝나기 몇 분 전에 띄울지·수업 시작 몇 분 뒤에 사라질지는 관리 화면에서 바꿔요.
+ *   · 보이는 구간 = [쉬는 시간 끝 − lead분, 쉬는 시간 끝 + after분). 쉬는 시간보다 lead 가 길면 쉬는 시간 시작부터 떠요.
  *   · 시각은 쉬는 시간 안내창(js/recess.js)과 같은 시정표·쉬는 날 판단을 그대로 써요(JMRecess.breaksOf). 서울 시각은 상황판 시계(JMBoard.now).
  *   · 수업→수업 사이만 떠요: 점심시간·등교·하교·쉬는 날(주말·휴업일)에는 안 떠요.
  * 영상 출처(저작권): 이 공개 저장소에는 동요 영상 파일이 없어요. 아래 둘 중 하나를 관리 화면 「쉬는 시간 동요」 탭에서 넣어요(이 기기에만 저장).
@@ -16,10 +18,12 @@
  * 겹칠 때 우선순위(위가 먼저):
  *   1) 전체 화면 재생 중 — 맨 위(상황판 소리·음성 안내·딩동은 잠시 꺼요). 쉬는 시간 창·행사 방송 등은 뒤에 가려져요.
  *   2) 다른 창(학습·설정·관리·영상·건의함)이 열려 있거나 행사 방송이 진행 중(running)이면 준비 창은 잠깐 숨어요(시간은 그대로 흘러요). 닫히면 남은 시간 안에서 다시 떠요.
- *   3) 쉬는 시간 안내창은 가운데 아래, 준비 창은 왼쪽 아래라 서로 겹치지 않아요(둘 다 보여요). 시간표 알림·종소리는 그대로 나오고, 전체 화면 재생이 시작될 때만 잠시 비켜요.
- * 점검: ?song=demo(연습 영상 test/song/demo.webm) · ?song=off(끄기) · ?songphase=ready|playing|expired(그 단계 모습: 준비 창 · 전체 화면 · 사라짐)
- *       · ?time=09:39&date=2026-12-02(시각 흉내: 09:39 준비 창 · 09:45 쉬는 시간 중 · 09:55 사라짐)
- * 저장(기기별): localStorage 'jm-weather.song' { on, lead, after, url, title, file:{name,size} } · 'jm-weather.song.done'(이번 쉬는 시간은 끝남) · 영상 파일은 IndexedDB 'jm-weather-song'
+ *   3) 쉬는 시간 안내창은 가운데 아래(x 530~1390), 준비 창은 왼쪽 아래(x 28~514)라 서로 겹치지 않아요(쉬는 시간 끝 2분 전~끝까지는 둘 다 보여요). 점심 영상 창(#lunchVid, 같은 왼쪽 아래 자리)이 열려 있으면 준비 창은 숨어요. 시간표 알림·종소리는 그대로 나오고, 전체 화면 재생이 시작될 때만 잠시 비켜요.
+ * 점검: ?song=demo(연습 영상 test/song/demo.webm) · ?song=off(끄기) · ?songphase=ready|playing|expired(그 단계 모습: 끝 2분 전 준비 창 · 전체 화면 · 사라짐)
+ *       · ?time=09:48&date=2026-12-02(시각 흉내: 09:48 끝 2분 전 준비 창 · 09:49 쉬는 시간 끝 1분 전 · 09:54 수업 시작 4분 뒤 · 09:55 사라짐. 09:40~09:47 쉬는 시간 앞쪽엔 안 떠요)
+ * 저장(기기별): localStorage 'jm-weather.song' { v:2, on, lead(끝 몇 분 전), after(수업 시작 몇 분 뒤), url, title, file:{name,size} }
+ *   v:2 이전(v 없음·1)에 저장된 lead 는 「쉬는 시간 시작 몇 분 전」이라 뜻이 달라서 무시하고 새 기본(2분)을 써요. after(끝나고 몇 분 뒤)는 뜻이 같아 그대로 이어받아요.
+ *   · 'jm-weather.song.done'(이번 쉬는 시간은 끝남) · 영상 파일은 IndexedDB 'jm-weather-song'
  * 사용 기록: jm-usage { popup:'song_ready' } · { btn:'song_play' } · { btn:'song_close' } · { video:'song_end' } (영상 주소·파일 이름은 기록 안 함)
  */
 (function (global) {
@@ -34,15 +38,16 @@
   // ───────── 설정(기기별) ─────────
   function clampInt(v, lo, hi, def) { v = Math.round(+v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; }
   function defaults() {
-    return { on: C.enabled !== false, lead: clampInt(C.leadMin, 0, 10, 1), after: clampInt(C.afterMin, 0, 30, 5), url: String(C.url || ''), title: String(C.title || '엉덩이 쿵'), file: null };
+    return { on: C.enabled !== false, lead: clampInt(C.leadMin, 0, 10, 2), after: clampInt(C.afterMin, 0, 30, 5), url: String(C.url || ''), title: String(C.title || '엉덩이 쿵'), file: null };
   }
+  var migrated = false;
   function load() {
     var d = defaults();
     try {
       var j = JSON.parse(localStorage.getItem(LS) || 'null');
       if (j) {
         if (typeof j.on === 'boolean') d.on = j.on;
-        if (j.lead != null) d.lead = clampInt(j.lead, 0, 10, d.lead);
+        if (+j.v >= 2) { if (j.lead != null) d.lead = clampInt(j.lead, 0, 10, d.lead); } else migrated = true; // 옛 lead(쉬는 시간 시작 전)는 버려요
         if (j.after != null) d.after = clampInt(j.after, 0, 30, d.after);
         if (typeof j.url === 'string' && j.url.trim()) d.url = j.url.trim(); // 빈칸은 「따로 안 넣음」 → config 공통 주소를 써요
         if (typeof j.title === 'string' && j.title.trim()) d.title = j.title.trim().slice(0, 20);
@@ -53,18 +58,20 @@
     return d;
   }
   var P = load();
-  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, on: P.on, lead: P.lead, after: P.after, url: (String(P.url || '').trim() === String(C.url || '').trim() ? '' : P.url), title: P.title, file: P.file })); } catch (e) {} }
+  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 2, on: P.on, lead: P.lead, after: P.after, url: (String(P.url || '').trim() === String(C.url || '').trim() ? '' : P.url), title: P.title, file: P.file })); } catch (e) {} }
 
   // ───────── 시각 계산(화면과 무관한 순수 함수) ─────────
+  if (migrated) save(); // 옛 기기 저장값을 새 뜻(v:2)으로 한 번 고쳐 써요
   // 수업→수업 사이 쉬는 시간만 골라요(점심·등교·하교 앞뒤는 제외)
   function usable(list) { return (list || []).filter(function (b) { return b.prev && b.next && b.prev.kind === 'class' && b.next.kind === 'class'; }); }
-  // mins: 하루 중 분(소수 가능). 돌려주는 값: null(안 뜸) 또는 { brk, phase:'ready'|'break'|'late', toStart(초), left(초: 사라질 때까지), total(초) }
+  // mins: 하루 중 분(소수 가능). 보이는 구간 = [쉬는 시간 끝 − lead, 쉬는 시간 끝 + after) (단, 쉬는 시간 시작보다 앞서진 않아요)
+  // 돌려주는 값: null(안 뜸) 또는 { brk, phase:'ready'(수업 시작 전)|'late'(수업 시작 뒤), toStart(초: 수업 시작까지), left(초: 사라질 때까지), total(초) }
   function phaseAt(mins, list, lead, after) {
     var hit = null;
     usable(list).forEach(function (b) {
-      var a = b.from - lead, z = b.to + after;
+      var a = Math.max(b.from, b.to - lead), z = b.to + after;
       if (mins >= a && mins < z && (!hit || b.from > hit.brk.from)) {
-        hit = { brk: b, phase: mins < b.from ? 'ready' : mins < b.to ? 'break' : 'late', toStart: Math.max(0, Math.round((b.from - mins) * 60)), left: Math.max(0, Math.round((z - mins) * 60)), total: Math.round((z - a) * 60) };
+        hit = { brk: b, phase: mins < b.to ? 'ready' : 'late', toStart: Math.max(0, Math.round((b.to - mins) * 60)), left: Math.max(0, Math.round((z - mins) * 60)), total: Math.round((z - a) * 60) };
       }
     });
     return hit;
@@ -150,7 +157,7 @@
     try {
       if (document.body.classList.contains('adm-open')) return true;
       if (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) return true;
-      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]), #evtcast.ec-on.ec-running')) return true;
+      if (document.querySelector('.jmof, .jmwq, .evt-v, .vid-ov, .sg-ov:not([hidden]), #lunchVid:not([hidden]), #evtcast.ec-on.ec-running')) return true;
       var s = $('sndMenu'); if (s && !s.hidden) return true;
     } catch (e) {}
     return false;
@@ -177,7 +184,7 @@
   }
   function paint(info) {
     var eye = card.querySelector('[data-eye]'), ti = card.querySelector('[data-title]'), im = card.querySelector('.sng-mas');
-    var t = info.phase === 'ready' ? '쉬는 시간 ' + mmss(info.toStart) + ' 전' : '쉬는 시간 동요';
+    var t = info.phase === 'ready' ? '수업 시작 ' + mmss(info.toStart) + ' 전' : '쉬는 시간 동요';
     if (eye.textContent !== t) eye.textContent = t;
     card.classList.toggle('sng-soon', info.phase === 'ready');
     if (ti.textContent !== P.title) ti.textContent = P.title;

@@ -2,7 +2,7 @@
  * song-admin.js — 관리 화면 「쉬는 시간 동요」 탭 · 서울정문학교 상황판
  * ------------------------------------------------------------
  * js/song-break.js(쉬는 시간 동요 준비 창)의 설정을 한 곳에서 바꿔요. 관리 화면 비밀번호를 넣은 뒤에만 보여요(admin.js 의 NoticeAdminExt 방식).
- *   ① 켜기/끄기  ② 몇 분 전에 띄울지(기본 1분)  ③ 사라지는 시간: 쉬는 시간이 끝나고 몇 분 뒤(기본 5분)
+ *   ① 켜기/끄기  ② 쉬는 시간 끝나기 몇 분 전부터 띄울지(기본 2분)  ③ 수업 시작 후 몇 분까지 떠 있을지(기본 5분)
  *   ④ 이름(창에 보이는 글씨, 기본 「엉덩이 쿵」)  ⑤ 영상 주소(유튜브 등) 또는 이 기기에 영상 파일 넣기  ⑥ 지금 재생해 보기
  * 저장: 이 기기(localStorage jm-weather.song · 영상 파일은 IndexedDB)에만. 공개 저장소에는 아무 영상도 올라가지 않아요(저작권).
  */
@@ -16,11 +16,11 @@
   function size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
 
   var HTML = '<div class="adm-sg">' +
-    '<p class="adm-note">수업 사이 <b>쉬는 시간이 시작되기 조금 전</b>에 왼쪽 아래에 동요 창이 떠요. 누르면 전체 화면으로 재생되고, 끝나거나 닫으면 사라져요. 아무도 안 눌러도 <b>쉬는 시간이 끝난 뒤 정해 둔 시간</b>이 지나면 저절로 사라져요. 점심시간·하교·쉬는 날에는 안 떠요. 이 기기에만 저장돼요.</p>' +
+    '<p class="adm-note">동요는 쉬는 시간이 끝나고 수업을 시작하기 전에 불러요. 수업 사이 <b>쉬는 시간이 끝나기 조금 전</b>에 왼쪽 아래에 동요 창이 떠요. 누르면 전체 화면으로 재생되고, 끝나거나 닫으면 그 쉬는 시간엔 다시 안 떠요. 아무도 안 눌러도 <b>수업이 시작되고 정해 둔 시간</b>이 지나면 저절로 사라져요. 점심시간·하교·쉬는 날에는 안 떠요. 이 기기에만 저장돼요.</p>' +
     '<div class="sg-row"><b>동요 창 쓰기</b><label class="sg-sw"><input type="checkbox" id="sgOn"> <span id="sgOnT"></span></label></div>' +
-    '<div class="sg-row"><b>몇 분 전에 띄울까요</b><input type="number" id="sgLead" min="0" max="10" step="1" aria-label="몇 분 전"> <span>분 전 (0~10, 기본 1)</span></div>' +
-    '<div class="sg-row"><b>사라지는 시간</b><span>쉬는 시간이 끝나고</span><input type="number" id="sgAfter" min="0" max="30" step="1" aria-label="몇 분 뒤"> <span>분 뒤 (0~30, 기본 5)</span></div>' +
-    '<p class="sg-hint">0분이면 쉬는 시간이 끝나는 순간(수업 시작)에 사라져요.</p>' +
+    '<div class="sg-row"><b>동요 창이 뜨는 때</b><span>쉬는 시간 끝나기</span><input type="number" id="sgLead" min="0" max="10" step="1" aria-label="쉬는 시간 끝나기 몇 분 전"> <span>분 전부터 (0~10, 기본 2)</span></div>' +
+    '<div class="sg-row"><b>사라지는 때</b><span>수업 시작 후</span><input type="number" id="sgAfter" min="0" max="30" step="1" aria-label="수업 시작 후 몇 분까지"> <span>분까지 (0~30, 기본 5)</span></div>' +
+    '<p class="sg-hint">끝나기 0분 전이면 수업 시작 순간부터 떠요. 수업 시작 후 0분이면 수업이 시작되는 순간 사라져요. 쉬는 시간보다 길게 정하면 쉬는 시간이 시작될 때부터 떠요.</p>' +
     '<div class="sg-row"><b>창에 보일 이름</b><input type="text" id="sgTitle" maxlength="20" placeholder="엉덩이 쿵" aria-label="동요 이름"></div>' +
     '<div class="sg-row"><b>영상 주소</b><input type="url" id="sgUrl" placeholder="https://www.youtube.com/watch?v=…  또는  https://…/동요.mp4" autocomplete="off" aria-label="영상 주소"></div>' +
     '<p class="sg-hint" id="sgUrlHint">유튜브 영상 한 개의 주소 또는 .mp4/.webm 파일 주소를 넣어요. 저작권이 있는 영상은 공개 저장소에 올리지 않고 주소만 이 기기에 저장해요.</p>' +
@@ -42,8 +42,8 @@
     var st = $('#sgState');
     st.className = 'sg-state' + (has && P.on ? ' ok' : '');
     st.textContent = !has ? '영상 주소가 필요해요. 위에 유튜브 주소를 넣거나 영상 파일을 넣으면 쉬는 시간마다 동요 창이 떠요. (지금은 아무것도 안 떠요)'
-      : !P.on ? '꺼져 있어요. 켜면 쉬는 시간 ' + P.lead + '분 전부터 동요 창이 떠요.'
-      : '준비됐어요. 쉬는 시간 ' + P.lead + '분 전부터 쉬는 시간이 끝나고 ' + P.after + '분 뒤까지 동요 창이 떠요.';
+      : !P.on ? '꺼져 있어요. 켜면 쉬는 시간이 끝나기 ' + P.lead + '분 전부터 동요 창이 떠요.'
+      : '준비됐어요. 쉬는 시간이 끝나기 ' + P.lead + '분 전부터 수업 시작 후 ' + P.after + '분까지 동요 창이 떠요.';
   }
   function save(quiet) {
     var J = S(), u = $('#sgUrl').value.trim(), c = J.checkUrl(u);

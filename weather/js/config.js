@@ -111,12 +111,12 @@ window.WEATHER_CONFIG = {
   //   enabled 켜기 · style 'card'(큰 창, 가운데 아래) 또는 'banner'(위쪽 작은 배너) · showSubject 다음 과목 보이기(기본 끔: 시간표를 받아 둔 반만)
   //   설정 메뉴에서 기기마다 바꿀 수 있어요. 점검: ?time=09:42&date=2026-12-02 · ?recess=card|banner|off
   recess: { enabled: true, style: 'card', showSubject: false, phrases: ['물을 마셔요', '화장실에 다녀와요', '기지개를 쭉 펴요', '다음 수업을 준비해요'] },
-  // 쉬는 시간 동요 준비 창(js/song-break.js): 수업→수업 사이 쉬는 시간이 시작되기 leadMin 분 전에 왼쪽 아래에 작은 「동요」 창이 떠요.
-  //   누르면 전체 화면으로 재생, 끝나거나 닫으면 사라져요. 아무도 안 눌러도 쉬는 시간이 끝나고 afterMin 분 뒤엔 저절로 사라져요.
+  // 쉬는 시간 동요 준비 창(js/song-break.js): 「엉덩이 쿵」은 쉬는 시간 끝(수업 시작 전) 동요예요: 수업→수업 사이 쉬는 시간이 끝나기 leadMin 분 전부터 왼쪽 아래에 작은 「동요」 창이 떠요.
+  //   누르면 전체 화면으로 재생, 끝나거나 닫으면 사라져요. 아무도 안 눌러도 수업이 시작되고(= 쉬는 시간 종료) afterMin 분 뒤엔 저절로 사라져요.
   //   점심시간·하교·등교·쉬는 날에는 안 떠요. 영상 주소(url)는 비워 둬요: 저작권이 있는 동요 영상은 이 공개 저장소에 올리지 않아요.
   //   → 관리 화면(7189) 「쉬는 시간 동요」 탭에서 주소(유튜브 등)를 넣거나 이 기기에 영상 파일을 넣어요(이 기기에만 저장). 모든 기기에 같은 주소를 쓰려면 아래 url 에 적어도 돼요.
-  //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:39&date=2026-12-02(시각 흉내) · ?song=off
-  song: { enabled: true, title: '엉덩이 쿵', url: 'https://www.youtube.com/watch?v=i6eSBXc1Pq0', leadMin: 1, afterMin: 5 },
+  //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:48&date=2026-12-02(시각 흉내: 쉬는 시간 끝 2분 전) · ?song=off
+  song: { enabled: true, title: '엉덩이 쿵', url: 'https://www.youtube.com/watch?v=i6eSBXc1Pq0', leadMin: 2, afterMin: 5 },
 
   // 점심시간 양치·청결 영상 창(js/lunch-break.js): 점심시간(시정표 '점심시간' 줄) 동안 화면 위쪽에 「점심시간 N분 남았어요」가 떠 있고,
   //   점심이 끝나기 lastMin 분 전부터(기본 20분 = 후반, 초등은 11:50~12:10) 왼쪽 아래에 「양치·청결 영상」 창이 떠요. 누르면 전체 화면 재생, 끝나면 다음 영상 이어 재생(autoNext), 아무도 안 눌러도 점심시간이 끝나면 사라져요.
