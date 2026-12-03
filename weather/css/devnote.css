@@ -1,0 +1,52 @@
+/* devnote.css — 업데이트 노트 초안 승인 팝업(js/devnote-admin.js, 관리자 모드 기기에서만 불러와요). 노트 카드 모양은 css/msgbox.css 의 .mb-ncard 를 그대로 써요(미리보기 = 실제 모습). */
+.dn-ov { z-index: 13; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #2B3A45; animation: dnIn .28s ease-out; }
+@keyframes dnIn { from { opacity: 0; } to { opacity: 1; } }
+.dn-back { position: absolute; inset: 0; background: rgba(18, 50, 85, .55); }
+.dn-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1780px; max-height: 1000px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px 30px 26px; border-radius: 36px; background: linear-gradient(180deg, #F3FAFE 0%, #FFFFFF 38%); border: 6px solid #5CE1FF; box-shadow: 0 24px 60px rgba(18, 55, 95, .45), inset 0 0 0 3px rgba(255, 255, 255, .8); animation: dnUp .3s ease-out; }
+@keyframes dnUp { from { transform: translate(-50%, -46%); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.dn-top { display: flex; align-items: center; gap: 20px; }
+.dn-mas { width: 92px; height: 92px; object-fit: contain; flex: none; border-radius: 50%; background: #E4F4FB; border: 4px solid #A8DAF0; padding: 4px; box-sizing: border-box; }
+.dn-ttl { flex: 1; min-width: 0; }
+.dn-ttl b { display: block; font-weight: 400; font-size: 50px; line-height: 1.15; color: #12507A; }
+.dn-ttl span { display: block; margin-top: 4px; font-size: 25px; color: #5E7384; }
+.dn-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.dn-tab { font: inherit; font-size: 27px; min-height: 64px; padding: 6px 22px 6px 12px; border-radius: 32px; border: 4px solid #CFE6F5; background: #FFF; color: #4A6275; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.dn-tab i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; background: #E4F4FB; color: #0A7FB0; line-height: 40px; text-align: center; font-size: 24px; }
+.dn-tt { max-width: 390px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-tab.on { border-color: #00B0F0; background: #E4F4FB; color: #12507A; }
+.dn-tab.on i { background: #00B0F0; color: #FFF; }
+.dn-cols { display: flex; gap: 24px; min-height: 0; flex: 1; }
+.dn-edit { width: 640px; flex: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding-right: 6px; }
+.dn-lab { font-size: 28px; color: #12507A; margin-top: 6px; }
+.dn-lab small { font-size: 22px; color: #8497A5; }
+.dn-in, .dn-ta { font: inherit; font-size: 30px; width: 100%; box-sizing: border-box; padding: 12px 16px; border: 4px solid #CFE6F5; border-radius: 18px; background: #FFF; color: #222; }
+.dn-ta { resize: none; line-height: 1.4; }
+.dn-in:focus, .dn-ta:focus { outline: 4px solid #8FD3F4; border-color: #00B0F0; }
+.dn-in.pin { max-width: 320px; letter-spacing: 10px; text-align: center; }
+.dn-imgs { display: flex; gap: 14px; }
+.dn-img { position: relative; padding: 0; border: 4px solid #5CB85C; border-radius: 16px; background: #FFF; cursor: pointer; width: 200px; height: 130px; overflow: hidden; }
+.dn-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dn-img span { position: absolute; right: 6px; bottom: 6px; padding: 0 12px; border-radius: 14px; background: #5CB85C; color: #FFF; font: 22px/32px 'Jua', sans-serif; }
+.dn-img.off { border-color: #CCC; }
+.dn-img.off img { opacity: .3; filter: grayscale(1); }
+.dn-img.off span { background: #999; }
+.dn-msg { min-height: 34px; font-size: 26px; color: #555; }
+.dn-msg.ok { color: #2E7D32; }
+.dn-msg.err { color: #C62828; }
+.dn-pin { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 14px; border-radius: 18px; background: #FFF9E5; border: 3px dashed #F2D25F; }
+.dn-pin .dn-lab { width: 100%; margin: 0; }
+.dn-btns { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 10px 0 6px; position: sticky; bottom: 0; background: linear-gradient(180deg, rgba(255,255,255,0), #FFF 22%); }
+.dn-btn { font: inherit; font-size: 28px; min-height: 72px; padding: 8px 26px; border-radius: 20px; border: 4px solid #CFCFCF; background: #FFF; color: #555; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dn-btn.main { background: #00A6E8; border-color: #0A7FB0; color: #FFF; box-shadow: 0 5px 0 #0A7FB0; }
+.dn-btn.main:active { transform: translateY(3px); box-shadow: 0 2px 0 #0A7FB0; }
+.dn-btn.xl { font-size: 36px; min-height: 84px; padding: 8px 38px; flex: 1; }
+.dn-btn.ghost { border-color: #CFE6F5; color: #4A6275; }
+.dn-btn.danger { border-color: #E3B1AC; color: #B8281F; }
+.dn-btn[disabled] { opacity: .55; cursor: default; }
+.dn-prev { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.dn-prevlab { font-size: 24px; color: #0A7FB0; margin-bottom: 6px; }
+.dn-prevbox .mb-nimg { max-height: 300px; }
+.dn-prevbox { flex: 1; overflow-y: auto; border: 4px dashed #A8DAF0; border-radius: 26px; padding: 14px; background: #F7FBFE; max-height: 760px; }
+.dn-done { display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 120px 0; font-size: 28px; color: #4A6275; text-align: center; }
+.dn-done b { font-weight: 400; font-size: 54px; color: #2E7D32; }
+@media (prefers-reduced-motion: reduce) { .dn-ov, .dn-panel { animation: none; } }

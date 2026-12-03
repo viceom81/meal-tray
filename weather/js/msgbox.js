@@ -1,15 +1,18 @@
 /*
- * msgbox.js — 건의함 메시지(사용자 ↔ 관리자). suggest.js 의 건의함 창 안에 그려져요.
+ * msgbox.js — 메시지함(예전 이름 건의함: 사용자 ↔ 관리자 메시지 + 개발자 노트). suggest.js 의 메시지함 창 안에 그려져요.
+ *   ※ 화면에 보이는 이름만 「메시지함」으로 바꿨어요. 내부 이름(suggest·SuggestBox·localStorage·주소 파라미터·usage log 키)은 호환을 위해 그대로예요.
  * ------------------------------------------------------------
  * 사용자(교직원·학급): 이름(또는 반)을 한 번 정하면 이 기기의 무작위 열쇠(token)로 구분돼요(이름은 서버에서 열쇠와 짝지음).
- *   건의·메시지를 보내고, 관리자 답장은 「내 건의함」에만 쌓여요. 내 대화만 볼 수 있어요(열쇠가 있는 기기만).
- * 관리자: 건의함 창 아래쪽 작은 「관리자」 → 서버 PIN(시트 메뉴로 정한 비밀번호)으로 로그인 → 서버가 로그인 열쇠(atk, 30일)를 줘요.
+ *   건의·메시지를 보내고, 관리자 답장은 「내 메시지함」에만 쌓여요. 내 대화만 볼 수 있어요(열쇠가 있는 기기만).
+ * 관리자: 메시지함 창 아래쪽 작은 「관리자」 → 서버 PIN(시트 메뉴로 정한 비밀번호)으로 로그인 → 서버가 로그인 열쇠(atk, 30일)를 줘요.
  *   · 이 기기에는 PIN 을 저장하지 않아요(열쇠만 localStorage). 「로그아웃」하면 서버에서도 열쇠를 지워요. 키패드(7189 같은 화면 잠금)는 서버와 상관없어요.
  *   · 관리자 화면은 서버가 열쇠를 확인해 줄 때만 자료가 와요. 열쇠가 없으면 서버는 아무 글도 주지 않아요.
  * 서버: Apps Script 웹 앱(weather/notices-backend/Code.gs 의 msg… 동작). 주소 = config.js suggestBox.msgApiUrl(공개돼도 되는 주소).
- *   주소가 없으면(배포 전) 「새 건의함 준비 중」으로 보이고 패들렛 건의함은 그대로 써요.
+ *   주소가 없으면(배포 전) 「새 메시지함 준비 중」으로 보이고 패들렛 건의는 그대로 써요.
  * 시험: 주소에 ?mockmsg → 서버 없이 이 브라우저 안의 시험 서버(js/msgbox-mock.js, 시험용 PIN 은 화면에 나와요).
  * 폴링: 관리자 60초 · 사용자 3분 · 화면이 다시 보일 때(20초 이상 지났을 때). 바뀐 곳만 고쳐 그려서 깜빡이지 않아요.
+ * 개발자 노트: 관리자가 승인해 보낸 업데이트 노트(서버 noteList, 누구나 받음·반 구분 없음). 기기마다 읽음 표시는 localStorage(noteRead). 안 읽은 노트는 최근 14일 것만 세요.
+ *   서버가 아직 note 동작을 모르면(재배포 전) 조용히 건너뛰고, 관리자가 보내려 할 때만 「서버 업데이트 필요」 안내를 보여요.
  * 소리: 새 글이 오면 기존 「버튼 소리」 설정을 따라 조용한 딩 한 번(JMBoard.chime).
  */
 (function (global) {
@@ -18,14 +21,15 @@
   var MC = CFG.msg || {};
   var P = 'jm-weather.msg.';
   var Q = new URLSearchParams(location.search);
-  var MOCK = Q.has('mockmsg');
+  var MOCK = Q.has('mockmsg') || Q.has('mocknote'); // ?mocknote 도 시험 서버를 써요(개발자 노트 시험, ?mocknote=old 는 「옛 서버」 흉내)
   var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
   var ADMIN_POLL = (MC.adminPollSec || 60) * 1000, USER_POLL = (MC.userPollSec || 180) * 1000, FOCUS_GAP = 20000;
   var MAX_USER = 500, MAX_ADMIN = 1000;
   var S = {
     root: null, view: 'home', admin: false, atk: '', users: {}, msgs: [], rev: '', unread: 0, filter: 'unread', sel: null, compose: false,
     my: { msgs: [], rev: '', name: '', kind: 'staff', registered: false }, busy: false, offline: false, note: '', polling: 0, lastPoll: 0, pollT: 0,
-    legacy: '', mounted: false, newFlash: 0, adminErr: ''
+    legacy: '', mounted: false, newFlash: 0, adminErr: '',
+    notes: [], nrev: '', nsel: null, noteOld: false, noteLoaded: false, nbusy: 0
   };
 
   /* ───── 저장 ───── */
@@ -39,7 +43,7 @@
   }
   function loadMy() { S.my.name = lsGet('name') || ''; S.my.kind = lsGet('kind') === 'class' ? 'class' : 'staff'; S.my.registered = !!S.my.name; }
 
-  /* ───── 상황판 반(반 명패)을 건의함 반으로 자동 정하기 ─────
+  /* ───── 상황판 반(반 명패)을 메시지함 반으로 자동 정하기 ─────
      반 명패가 쓰는 저장값(jm-weather.tt.class)을 읽어요. 반이 있고 이름·반을 손으로 정한 적이 없으면 「초6-1」로 자동 등록해요.
      반을 바꾸면 표시 반만 따라가요(token 은 그대로라 대화는 이어져요. 이름 변경은 반이 실제로 달라졌을 때만 서버에 한 번 보내요). */
   var PFX = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
@@ -122,7 +126,7 @@
   }
   function friendly(e) {
     var c = e && e.code;
-    if (c === 'noapi') return '건의함 서버가 아직 준비되지 않았어요.';
+    if (c === 'noapi') return '메시지함 서버가 아직 준비되지 않았어요.';
     if (S.offline || c === 'timeout' || c === 'http') return '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.';
     return (e && e.message) || '잘 안 됐어요.';
   }
@@ -132,6 +136,8 @@
     var n = 0, kind = '';
     if (S.admin) { n = S.unread; kind = 'admin'; }
     else if (S.my.registered) { n = newReplies().length; kind = 'user'; }
+    var nn = unreadNotes().length; // 안 읽은 개발자 노트도 같은 배지·앱 아이콘 숫자에 더해요
+    if (nn) { kind = n ? 'mix' : 'note'; n += nn; }
     try { global.SuggestBox && SuggestBox.setBadge && SuggestBox.setBadge(n, kind); } catch (e) {}
     appBadge(n);
   }
@@ -153,10 +159,10 @@
   function notifyOn() { return lsGet('notify') !== '0'; }
   function notifySupported() { return typeof global.Notification === 'function'; }
   function notifyState() { return !notifySupported() ? 'none' : Notification.permission; }
-  function osNotify(n) {
-    if (!S.admin || !notifyOn() || notifyState() !== 'granted' || n < 1) return;
+  function osNotify(n, what, anyDevice) { // 메시지는 관리자 기기만, 개발자 노트는 알림 권한을 허락한 어느 기기든(같은 tag 라 합쳐져요)
+    if ((!S.admin && !anyDevice) || !notifyOn() || notifyState() !== 'granted' || n < 1) return;
     if (!document.hidden && document.hasFocus()) return; // 보고 있을 때는 배지만
-    try { new Notification('정문학교 상황판', { body: '새 메시지 ' + n + '개', tag: 'jm-msg', renotify: false, silent: true }); } catch (e) {}
+    try { new Notification('정문학교 상황판', { body: (what || '새 메시지') + ' ' + n + '개', tag: 'jm-msg', renotify: false, silent: true }); } catch (e) {}
   }
   function seenOut() { return +lsGet('seenOut') || 0; }
   function newReplies() { return S.my.msgs.filter(function (m) { return m.dir === 'out' && m.t > seenOut(); }); }
@@ -169,7 +175,9 @@
   function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
   function adminLogin(pin) {
     return api({ action: 'msgLogin', pin: pin, label: '상황판' }).then(function (j) {
-      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = ''; try { if (global.JMAdminMode) JMAdminMode.set(true, 'msg'); } catch (e) {} // 서버 로그인 성공 = 선생님 기기(표시용) return refreshAdmin(true);
+      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = '';
+      try { if (global.JMAdminMode) JMAdminMode.set(true, 'msg'); } catch (e) {} // 서버 로그인 성공 = 선생님 기기(표시용)
+      return refreshAdmin(true).catch(function () {}); // (같은 줄 주석에 가려져 빠져 있던 첫 목록 가져오기를 되살림)
     });
   }
   function adminLogout() {
@@ -209,15 +217,72 @@
       if (ch && S.view === 'thread') { updateThread(); markMySeen(); } else if (ch && S.view === 'home') updateHome();
     });
   }
+
+  /* ───── 개발자 노트(받기·읽음·보내기) ───── */
+  var NOTE_FRESH_DAYS = 14, IMG_OK = /^devnotes\/img\/[A-Za-z0-9][A-Za-z0-9._-]{0,60}\.(jpg|jpeg|png|webp)$/;
+  function noteReadIds() { try { var a = JSON.parse(lsGet('noteRead') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function noteMarkRead(id) { var a = noteReadIds(); if (a.indexOf(id) < 0) { a.push(id); lsSet('noteRead', JSON.stringify(a.slice(-100))); } }
+  function unreadNotes() { var lim = now() - NOTE_FRESH_DAYS * 86400000, ids = noteReadIds(); return S.notes.filter(function (n) { return n.t > lim && ids.indexOf(n.id) < 0; }); }
+  function noteById(id) { for (var i = 0; i < S.notes.length; i++) if (S.notes[i].id === id) return S.notes[i]; return null; }
+  function cleanNote(n) {
+    n = n || {};
+    return { id: String(n.id || ''), date: String(n.date || ''), title: String(n.title || ''), t: +n.t || 0, ver: String(n.ver || ''),
+      lines: (Array.isArray(n.lines) ? n.lines : []).map(String).filter(function (x) { return x.trim(); }),
+      images: (Array.isArray(n.images) ? n.images : []).map(String).filter(function (u) { return IMG_OK.test(u); }) };
+  }
+  function dateLabel(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[2]) + '월 ' + (+m[3]) + '일' : ''; }
+  function mascotSrc() { try { return global.JMBoard && JMBoard.bubbleImg ? JMBoard.bubbleImg() : 'img/mascot/mascot_idle.png'; } catch (e) { return 'img/mascot/mascot_idle.png'; } }
+  /* 노트 한 장의 모습: 사용자 화면과 관리자 승인 팝업 미리보기가 같은 것을 써요. */
+  function noteHtml(n) {
+    var imgs = (n.images || []).filter(function (u) { return IMG_OK.test(u); }).map(function (u) { return '<img class="mb-nimg" src="' + esc(u) + '" alt="' + esc(n.title) + ' 그림" loading="lazy">'; }).join('');
+    return '<article class="mb-ncard"><header class="mb-nhead"><img class="mb-nmas" src="' + esc(mascotSrc()) + '" alt=""><div><small>' + esc(dateLabel(n.date)) + ' · 개발자 노트</small><h3>' + esc(n.title) + '</h3></div></header>' +
+      (imgs ? '<div class="mb-nimgs n' + (n.images || []).length + '">' + imgs + '</div>' : '') +
+      '<ul class="mb-nlines">' + (n.lines || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
+      '<p class="mb-nfoot">To. 선생님들께 · 상황판 개발자 드림</p></article>';
+  }
+  function noteView(el, n) {
+    if (!el) return;
+    el.innerHTML = noteHtml(n);
+    Array.prototype.forEach.call(el.querySelectorAll('img.mb-nimg'), function (im) { im.onerror = function () { im.style.display = 'none'; }; });
+    el.querySelector('.mb-nmas') && (el.querySelector('.mb-nmas').onerror = function () { this.style.display = 'none'; });
+  }
+  function noteOldErr(e) { return !!e && (e.code === 'pin' || e.code === 'action'); } // 옛 서버는 note 동작을 몰라 「pin」 오류를 돌려줘요
+  function refreshNotes(force) {
+    if (!available() || S.noteOld) return Promise.resolve();
+    return api({ action: 'noteList', rev: force ? '' : S.nrev }).then(function (j) {
+      if (j.same) { S.nrev = j.rev || S.nrev; return; }
+      var before = unreadNotes().length, first = !S.noteLoaded;
+      S.notes = (j.notes || []).map(cleanNote).filter(function (x) { return x.id; }).sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : x.t - y.t; }); /* 날짜 새것이 위, 같은 날은 보낸 순서대로 */ S.nrev = j.rev || ''; S.noteLoaded = true;
+      var n = unreadNotes().length;
+      setBadge();
+      if (!first && n > before) { chime(); osNotify(n - before, '새 개발자 노트', true); }
+      if (S.view === 'notes') updateNotes(); else if (S.view === 'home') updateHome(); else if (S.view === 'admin') updateAdminView();
+    }, function (e) { if (noteOldErr(e)) S.noteOld = true; /* 연결 오류는 다음 확인 때 다시 */ });
+  }
+  function adminKey() { loadAdmin(); return S.admin ? S.atk : ''; }
+  /* 관리자 승인 팝업에서 「보내기」: 관리자 열쇠(atk)로 서버에 저장. 같은 id 는 서버가 한 번만 받아요(dup:true). */
+  function noteSend(note) {
+    if (!available()) return Promise.reject(Object.assign(new Error('메시지함 서버가 아직 준비되지 않았어요.'), { code: 'noapi' }));
+    loadAdmin();
+    if (!S.admin) return Promise.reject(Object.assign(new Error('관리자 로그인이 필요해요.'), { code: 'auth' }));
+    return api({ action: 'noteSend', atk: S.atk, note: note }).then(function (j) {
+      noteMarkRead(note.id); S.nrev = '';
+      return refreshNotes(true).then(function () { return j; }, function () { return j; });
+    }, function (e) {
+      if (noteOldErr(e)) { S.noteOld = true; throw Object.assign(new Error('서버가 아직 개발자 노트를 몰라요. 시트의 Apps Script(Code.gs)를 새 버전으로 다시 배포해 주세요(DEPLOY.md).'), { code: 'noteold' }); }
+      throw e;
+    });
+  }
+
   function poll(force) {
     var t = now();
     if (S.polling || (!force && t - S.lastPoll < 5000)) return;
     S.polling = 1; S.lastPoll = t;
-    (S.admin ? refreshAdmin(false) : refreshMine(false)).catch(function () {}).then(function () { S.polling = 0; });
+    Promise.all([(S.admin ? refreshAdmin(false) : refreshMine(false)).catch(function () {}), refreshNotes(force).catch(function () {})]).then(function () { S.polling = 0; });
   }
   function schedule() {
     clearTimeout(S.pollT);
-    if (!available() || (!S.admin && !S.my.registered)) { S.pollT = setTimeout(schedule, 30000); return; }
+    if (!available()) { S.pollT = setTimeout(schedule, 30000); return; }
     S.pollT = setTimeout(function () { if (!document.hidden) poll(); schedule(); }, S.admin ? ADMIN_POLL : USER_POLL);
   }
 
@@ -258,10 +323,12 @@
     else if (v === 'adminLogin') h = loginHtml();
     else if (v === 'name') h = nameHtml();
     else if (v === 'thread') h = threadShell();
+    else if (v === 'notes') h = notesShell();
     else h = homeHtml();
     S.root.innerHTML = h;
     if (v === 'admin' && S.admin) updateAdminView();
     else if (v === 'thread') { updateThread(); markMySeen(); }
+    else if (v === 'notes') updateNotes();
     else if (v === 'home') updateHome();
     var f = S.root.querySelector('[data-focus]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -271,29 +338,33 @@
     var ready = available(), reg = S.my.registered;
     var h = '<div class="mb-home">';
     if (!ready) {
-      h += '<div class="mb-soon"><b>📮 새 건의함은 곧 열려요</b><span>지금은 아래 「패들렛으로 쓰기」를 써 주세요.</span></div>';
+      h += '<div class="mb-soon"><b>📮 새 메시지함은 곧 열려요</b><span>지금은 아래 「패들렛으로 쓰기」를 써 주세요.</span></div>';
     } else if (!reg) {
       h += '<div class="mb-hello"><p class="mb-big">선생님께 하고 싶은 말을<br>보내 보세요!</p><p class="mb-sub">먼저 <b>이름(또는 반)</b>을 한 번만 정하면 돼요. 답장도 여기로 와요.</p>' +
-        '<button type="button" class="mb-btn main xl" data-act="toName">이름 정하기 ✏️</button></div>';
+        '<button type="button" class="mb-btn main xl" data-act="toName">이름 정하기 ✏️</button></div><div id="mbNoteBar"></div>';
     } else {
       h += '<div class="mb-me"><span class="mb-who">' + (S.my.kind === 'class' ? esc(S.my.name) + ' <small>반으로 보내요</small>' : esc(S.my.name) + ' <small>선생님</small>') + '</span>' +
         '<button type="button" class="mb-btn ghost" data-act="toName">이름·반 바꾸기</button></div>' +
-        '<div id="mbReplyBar"></div>' +
+        '<div id="mbReplyBar"></div><div id="mbNoteBar"></div>' +
         '<label class="mb-lab" for="mbText">건의하거나 하고 싶은 말을 써 주세요</label>' +
         '<textarea id="mbText" class="mb-ta" rows="4" maxlength="' + MAX_USER + '" placeholder="여기에 써요 (' + MAX_USER + '자까지)" data-focus></textarea>' +
         '<div class="mb-row"><span id="mbCount" class="mb-count">0 / ' + MAX_USER + '</span><span id="mbNote" class="mb-note" role="status" aria-live="polite"></span>' +
         '<button type="button" id="mbSend" class="mb-btn main xl" data-act="send">보내기 ✉️</button></div>' +
-        '<div class="mb-priv">내가 쓴 글과 답장은 <b>이 기기의 「내 건의함」</b>에서만 볼 수 있어요. 학생 칠판에서는 열기 전에 꼭 확인하세요.</div>';
+        '<div class="mb-priv">내가 쓴 글과 답장은 <b>이 기기의 「내 메시지함」</b>에서만 볼 수 있어요. 학생 칠판에서는 열기 전에 꼭 확인하세요.</div>';
     }
     h += '<div id="mbLegacy" class="mb-legacy">' + S.legacy + '</div>';
     h += '<div class="mb-foot">' + (ready ? '<button type="button" class="mb-link" data-act="toLogin">관리자</button>' : '') + '</div></div>';
     return h;
   }
   function updateHome() {
-    var bar = $('#mbReplyBar'); if (!bar) return;
-    var n = newReplies().length, tot = S.my.msgs.length;
-    var h = tot || n ? '<button type="button" class="mb-btn open ' + (n ? 'has-new' : '') + '" data-act="toThread">📬 내 건의함 보기' + (n ? ' <i class="mb-pill">새 답장 ' + n + '</i>' : '') + '</button>' : '';
-    setHtml(bar, h);
+    var bar = $('#mbReplyBar');
+    if (bar) {
+      var n = newReplies().length, tot = S.my.msgs.length;
+      var h = tot || n ? '<button type="button" class="mb-btn open ' + (n ? 'has-new' : '') + '" data-act="toThread">📬 내 메시지함 보기' + (n ? ' <i class="mb-pill">새 답장 ' + n + '</i>' : '') + '</button>' : '';
+      setHtml(bar, h);
+    }
+    var nb = $('#mbNoteBar');
+    if (nb) { var u = unreadNotes().length; setHtml(nb, S.notes.length ? '<button type="button" class="mb-btn open note ' + (u ? 'has-new' : '') + '" data-act="toNotes">📝 개발자 노트 보기' + (u ? ' <i class="mb-pill">새 노트 ' + u + '</i>' : '') + '</button>' : ''); }
   }
   function nameHtml() {
     var kind = S.my.kind, nm = S.my.name || '';
@@ -314,9 +385,9 @@
     return h;
   }
 
-  /* ───── 화면: 내 건의함(대화) ───── */
+  /* ───── 화면: 내 메시지함(대화) ───── */
   function threadShell() {
-    return '<div class="mb-thread-wrap"><div class="mb-me"><button type="button" class="mb-btn ghost" data-act="toHome">← 돌아가기</button><span class="mb-who">' + esc(S.my.name) + '의 건의함</span></div>' +
+    return '<div class="mb-thread-wrap"><div class="mb-me"><button type="button" class="mb-btn ghost" data-act="toHome">← 돌아가기</button><span class="mb-who">' + esc(S.my.name) + '의 메시지함</span></div>' +
       '<div id="mbThread" class="mb-thread" aria-live="polite"></div>' +
       '<textarea id="mbText" class="mb-ta" rows="3" maxlength="' + MAX_USER + '" placeholder="또 하고 싶은 말이 있으면 써요" data-focus></textarea>' +
       '<div class="mb-row"><span id="mbCount" class="mb-count">0 / ' + MAX_USER + '</span><span id="mbNote" class="mb-note" role="status"></span><button type="button" id="mbSend" class="mb-btn main xl" data-act="send">보내기 ✉️</button></div></div>';
@@ -340,13 +411,37 @@
     if (first || nearBottom) box.scrollTop = box.scrollHeight;
   }
 
+  /* ───── 화면: 개발자 노트(받은 노트 목록 + 읽기) ───── */
+  function notesShell() {
+    return '<div class="mb-notes"><div class="mb-me"><button type="button" class="mb-btn ghost" data-act="notesBack">← 돌아가기</button><span class="mb-who">📝 개발자 노트 <small>상황판에 새로 생긴 것을 알려 드려요</small></span><span id="mbDraftBtn"></span></div>' +
+      '<div class="mb-cols mb-ncols"><div id="mbNList" class="mb-list mb-nlist" role="list"></div><div id="mbNDetail" class="mb-detail mb-ndetail"></div></div></div>';
+  }
+  function updateNotes() {
+    if (S.view !== 'notes' || !S.root) return;
+    var ids = noteReadIds(), cur = S.nsel && noteById(S.nsel);
+    if (!cur && S.notes.length) { cur = S.notes.filter(function (n) { return ids.indexOf(n.id) < 0; })[0] || S.notes[0]; S.nsel = cur.id; } // 안 읽은 것 중 가장 새것, 없으면 가장 새것
+    if (cur && ids.indexOf(cur.id) < 0) { noteMarkRead(cur.id); ids = noteReadIds(); setBadge(); }
+    var list = $('#mbNList'), box = $('#mbNDetail');
+    var items = S.notes.map(function (n) {
+      var un = ids.indexOf(n.id) < 0 && n.t > now() - NOTE_FRESH_DAYS * 86400000;
+      return { k: n.id, c: 'mb-row-i mb-nrow' + (un ? ' unread' : '') + (n.id === S.nsel ? ' sel' : ''), a: { role: 'listitem', 'data-act': 'noteOpen', 'data-id': n.id, tabindex: '0' },
+        h: (un ? '<i class="mb-dot" aria-label="안 읽음"></i>' : '') + '<span class="mb-ri-n">' + esc(n.title) + '</span><span class="mb-ri-t">' + esc(dateLabel(n.date)) + '</span><span class="mb-ri-s">' + esc((n.lines[0] || '').slice(0, 50)) + '</span>' + (un ? '<i class="mb-chip new">새 노트</i>' : '') };
+    });
+    if (!items.length) { setHtml(list, '<p class="mb-empty">' + (S.noteOld ? '개발자 노트는 서버를 새로 올린 뒤부터 보여요.' : '아직 노트가 없어요.') + '</p>'); list._empty = 1; }
+    else { if (list._empty) { list.innerHTML = ''; list._h = null; list._empty = 0; } patch(list, items); }
+    if (cur) { if (box._k !== cur.id) { box._k = cur.id; box._h = null; noteView(box, cur); box.scrollTop = 0; } }
+    else if (box._k !== '-') { box._k = '-'; box._h = null; box.innerHTML = '<p class="mb-empty big">📝<br>아직 받은 노트가 없어요.</p>'; }
+    var db = $('#mbDraftBtn'), dn = global.JMDevNote && JMDevNote.count ? JMDevNote.count() : 0;
+    setHtml(db, S.admin && dn ? '<button type="button" class="mb-btn main" data-act="draftOpen">✍️ 보낼 초안 ' + dn + '건 확인</button>' : '');
+  }
+
   /* ───── 화면: 관리자 로그인 ───── */
   function loginHtml() {
     var h = '<div class="mb-login"><p class="mb-big">관리자 로그인</p>' +
       '<p class="mb-sub">시트 메뉴 「정문소식 → 메시지 관리자 PIN 설정」으로 정한 비밀번호예요. 이 기기에는 저장하지 않고, 서버가 준 로그인 열쇠만 30일 동안 기억해요.' + (MOCK ? '<br><b>(시험용 서버 · PIN ' + esc(global.JMMsgMock ? JMMsgMock.PIN : '246810') + ')</b>' : '') + '</p>' +
       (available() ? '<input id="mbPin" class="mb-in pin" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="12" aria-label="관리자 PIN" data-focus>' +
         '<div class="mb-row"><span id="mbNote" class="mb-note" role="status" aria-live="polite">' + esc(S.adminErr) + '</span><button type="button" class="mb-btn ghost" data-act="toHome">취소</button><button type="button" id="mbLogin" class="mb-btn main xl" data-act="login">로그인</button></div>'
-        : '<p class="mb-note err">건의함 서버가 아직 없어요(배포 전). DEPLOY.md 를 따라 주세요.</p><div class="mb-row"><button type="button" class="mb-btn ghost" data-act="toHome">돌아가기</button></div>') + '</div>';
+        : '<p class="mb-note err">메시지함 서버가 아직 없어요(배포 전). DEPLOY.md 를 따라 주세요.</p><div class="mb-row"><button type="button" class="mb-btn ghost" data-act="toHome">돌아가기</button></div>') + '</div>';
     return h;
   }
 
@@ -355,7 +450,7 @@
   function adminShell() {
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
-      '<button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
       '<div class="mb-cols"><div id="mbList" class="mb-list" role="list"></div><div id="mbDetail" class="mb-detail"></div></div></div>';
   }
   function userName(uid, m) { if (uid === '*') return '전체 공지'; var u = S.users[uid]; return u ? u.name : '(알 수 없음)'; }
@@ -376,6 +471,8 @@
     if (S.view !== 'admin' || !S.root) return;
     var c = counts();
     setHtml($('#mbTabs'), FILTERS.map(function (f) { return '<button type="button" role="tab" class="mb-tab ' + (S.filter === f[0] ? 'on' : '') + '" aria-selected="' + (S.filter === f[0]) + '" data-act="filter" data-f="' + f[0] + '">' + f[1] + (c[f[0]] ? ' <i class="mb-cnt' + (f[0] === 'unread' ? ' hot' : '') + '">' + c[f[0]] + '</i>' : '') + '</button>'; }).join(''));
+    var un = unreadNotes().length;
+    setHtml($('#mbNoteBtn'), '📝 노트' + (un ? ' <i class="mb-cnt hot">' + un + '</i>' : ''));
     var ns = notifyState();
     setHtml($('#mbNotif'), ns === 'none' ? '' : ns === 'denied' ? '🔕 알림 막힘(배지만)' : (notifyOn() && ns === 'granted' ? '🔔 알림 켬' : '🔕 알림 꺼짐'));
     setHtml($('#mbConn'), S.offline ? '연결 안 됨 · 마지막 자료를 보여 줘요' : '');
@@ -449,6 +546,10 @@
     toName: function () { S.view = 'name'; render(); },
     toHome: function () { S.view = S.admin ? 'admin' : 'home'; render(); if (!S.admin) poll(true); },
     toThread: function () { S.view = 'thread'; render(); },
+    toNotes: function () { S.view = 'notes'; S.nsel = null; render(); refreshNotes(true).catch(function () {}); },
+    notesBack: function () { S.view = S.admin ? 'admin' : 'home'; render(); },
+    noteOpen: function (el) { S.nsel = el.getAttribute('data-id'); updateNotes(); },
+    draftOpen: function () { try { JMDevNote.open(); } catch (e) {} },
     toLogin: function () { S.adminErr = ''; S.view = 'adminLogin'; render(); },
     kind: function (el) { S.my.kind = el.getAttribute('data-kind'); S.view = 'name'; render(); },
     saveName: function (el) {
@@ -529,19 +630,30 @@
   };
 
   /* ───── 처음 ───── */
+  var dnP = null;
+  function loadDevNote() {
+    try { if (dnP || !global.JMAdminMode || !JMAdminMode.on()) return; } catch (e) { return; }
+    dnP = new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'js/devnote-admin.js' + (global.APP_V ? '?v=' + global.APP_V : ''); sc.onload = ok; sc.onerror = function () { dnP = null; no(new Error('devnote')); }; document.head.appendChild(sc); });
+    dnP.catch(function () {});
+  }
   function boot() {
     loadAdmin(); loadMy(); setBadge(); autoClass();
     global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인
-    function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && (S.admin || S.my.registered) && available()) poll(true); }
+    function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && available()) poll(true); }
     document.addEventListener('visibilitychange', onFocus); global.addEventListener('focus', onFocus);
-    if (available() && (S.admin || S.my.registered)) { setTimeout(function () { poll(true); }, 4000); schedule(); }
+    if (available()) { setTimeout(function () { poll(true); }, 4000); schedule(); }
+    // 관리자 모드 기기에서만 업데이트 노트 초안 승인 팝업(js/devnote-admin.js)을 불러와요(일반 기기는 이 파일도 초안도 받지 않아요)
+    loadDevNote(); global.addEventListener('jm-admin-mode', loadDevNote);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   global.MsgBox = {
     mount: mount, unmount: unmount, available: available, isAdmin: function () { return S.admin; },
-    badge: function () { return S.admin ? S.unread : newReplies().length; }, poll: function () { poll(true); },
+    badge: function () { return (S.admin ? S.unread : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
+    // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문
+    note: { send: noteSend, refresh: function () { return refreshNotes(true); }, list: function () { return S.notes.slice(); }, loaded: function () { return S.noteLoaded; }, old: function () { return S.noteOld; },
+      adminKey: adminKey, login: function (pin) { return adminLogin(pin).then(function () { schedule(); setBadge(); }); }, view: noteView, html: noteHtml, friendly: friendly },
     _state: S
   };
 })(window);

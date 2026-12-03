@@ -1,5 +1,5 @@
 /*
- * msgbox-mock.js — 건의함 메시지 시험 서버(?mockmsg 일 때만 불러와요). 진짜 서버(Code.gs)와 같은 동작 이름·권한 규칙을 이 브라우저 안에서 흉내 내요.
+ * msgbox-mock.js — 메시지함(예전 건의함) 시험 서버(?mockmsg 또는 ?mocknote 일 때만 불러와요). ?mocknote=old 는 재배포 전 「옛 서버」 흉내(note 동작을 몰라 pin 오류). 진짜 서버(Code.gs)와 같은 동작 이름·권한 규칙을 이 브라우저 안에서 흉내 내요.
  * 자료는 localStorage 'jm-weather.mockmsg.db' 에만 저장(실제 학교 자료와 아무 상관 없음). 시험용 관리자 PIN 은 아래 PIN(공개 값, 진짜 PIN 아님).
  * 같은 브라우저에서 사용자 열쇠를 바꿔 가며(다른 token) 여러 사용자를 시험할 수 있어요.
  */
@@ -19,8 +19,38 @@
   function user(d, t) { var u = d.users[h(String(t || ''))]; return u || null; }
   function pub(m) { return { id: m.id, dir: m.dir, t: m.t, text: m.text, ack: m.ack || 0, uRead: m.uRead || 0, bc: m.bc ? 1 : 0, re: m.re || '' }; }
   function rnd() { return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
+  var OLD = new URLSearchParams(location.search).get('mocknote') === 'old';
+  var IMG_OK = /^devnotes\/img\/[A-Za-z0-9][A-Za-z0-9._-]{0,60}\.(jpg|jpeg|png|webp)$/;
+  function noteClean(n) { // Code.gs noteClean_ 과 같은 규칙
+    n = n || {}; var id = String(n.id == null ? '' : n.id);
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,48}$/.test(id)) return err('id', '노트 번호(id) 모양이 맞지 않아요.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(n.date || ''))) return err('date', '날짜는 2026-12-03 모양이어야 해요.');
+    var title = txt(String(n.title == null ? '' : n.title).replace(/\n+/g, ' '), 40); if (!title) return err('empty', '제목을 적어 주세요.');
+    var lines = []; (Array.isArray(n.lines) ? n.lines : []).forEach(function (l) { if (String(l == null ? '' : l).trim()) lines.push(txt(l, 120)); });
+    if (!lines.length || lines.some(function (l) { return l === false || l === null; })) return err('empty', '본문을 적어 주세요(한 줄 120자까지).');
+    if (lines.length > 8) return err('long', '본문은 8줄까지예요.');
+    var imgs = Array.isArray(n.images) ? n.images.map(String) : [];
+    if (imgs.length > 2 || imgs.some(function (u) { return !IMG_OK.test(u); })) return err('image', '그림 경로가 맞지 않아요(devnotes/img/…, 2장까지).');
+    return { ok: true, n: { id: id, date: n.date, title: title, lines: lines, images: imgs, ver: /^\d{8}-\d{1,4}$/.test(String(n.ver || '')) ? n.ver : '' } };
+  }
   function run(b) {
     var d = db(), a = b.action, t = Date.now();
+    if (/^note/.test(String(a))) {
+      if (OLD) return err('pin', '관리자 비밀번호가 맞지 않아요.'); // 재배포 전 서버: note 동작을 몰라 PIN 확인에서 막혀요
+      d.notes = d.notes || []; d.nrev = d.nrev || '0';
+      if (a === 'noteList') {
+        if (b.rev && b.rev === d.nrev) return { ok: true, same: true, rev: d.nrev };
+        return { ok: true, rev: d.nrev, notes: d.notes.slice().sort(function (x, y) { return y.t - x.t; }).slice(0, 40) };
+      }
+      if (a === 'noteSend') {
+        if (!admin(d, b.atk)) return err('auth', '관리자 로그인이 필요해요.');
+        var c = noteClean(b.note); if (!c.ok) return c;
+        if (d.notes.some(function (x) { return x.id === c.n.id; })) return { ok: true, dup: true, id: c.n.id, rev: d.nrev };
+        c.n.t = t; d.notes.push(c.n); d.nrev = t + '.' + (++d.seq); save(d);
+        return { ok: true, id: c.n.id, rev: d.nrev };
+      }
+      return err('action', '모르는 동작이에요.');
+    }
     if (a === 'msgHello') {
       if (!/^[A-Za-z0-9]{24,64}$/.test(b.token || '')) return err('token', '열쇠 모양이 맞지 않아요.');
       var nm = txt(b.name, 20); if (!nm) return err('name', '이름(또는 반)을 적어 주세요.');

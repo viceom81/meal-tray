@@ -1,4 +1,4 @@
-/* msgbox.css — 건의함 메시지(js/msgbox.js). 전자칠판 터치용 큰 글씨(본문 30px 안팎, 단추 높이 72px 이상) */
+/* msgbox.css — 메시지함(예전 건의함) 메시지(js/msgbox.js). 전자칠판 터치용 큰 글씨(본문 30px 안팎, 단추 높이 72px 이상) */
 .sg-msgroot { font-size: 30px; color: #222; min-height: 700px; }
 .sg-box.sg-wide { width: 1700px; }
 .mb-btn { font: inherit; font-size: 30px; min-height: 72px; padding: 10px 28px; border-radius: 20px; border: 4px solid #CFCFCF; background: #FFF; color: #444; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -100,3 +100,26 @@
 .sg-box-btn.has-new svg { animation: sgGlow 3.2s ease-in-out infinite; }
 @keyframes sgGlow { 0%, 100% { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); } 50% { filter: drop-shadow(0 0 10px rgba(255,200,60,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.25)); } }
 @media (prefers-reduced-motion: reduce) { .sg-box-btn.has-new svg { animation: none; filter: drop-shadow(0 0 8px rgba(255,200,60,.9)); } }
+/* 메시지함 이름 변경 + 개발자 노트(받은 노트 목록·노트 카드). 노트 카드는 승인 팝업 미리보기(css/devnote.css)도 그대로 써요 */
+.mb-btn.open.note { border-color: #5CB85C; color: #2E7D32; margin-top: 12px; }
+.mb-btn.open.note.has-new { background: #FFF6E0; border-color: #F5A400; color: #8A4B00; }
+.mb-notes .mb-who { color: #12507A; }
+.mb-ncols { height: 760px; flex: none; }
+.mb-nlist { width: 520px; }
+.mb-nrow { padding-left: 46px; }
+.mb-nrow .mb-ri-n { font-size: 30px; white-space: normal; line-height: 1.25; }
+.mb-nrow.unread .mb-ri-n { color: #12507A; }
+.mb-chip.new { background: #E8463B; color: #FFF; }
+.mb-ndetail { padding: 14px 18px; background: #F7FBFE; }
+.mb-ncard { background: #FFFDF7; border: 4px solid #BFE6F8; border-radius: 28px; padding: 22px 28px 18px; box-shadow: 0 6px 0 #D9EEF9; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #2B3A45; }
+.mb-nhead { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+.mb-nmas { width: 96px; height: 96px; object-fit: contain; flex: none; border-radius: 50%; background: #E4F4FB; border: 4px solid #A8DAF0; padding: 4px; box-sizing: border-box; }
+.mb-nhead small { display: block; font-size: 26px; color: #0A7FB0; }
+.mb-nhead h3 { margin: 2px 0 0; font-size: 46px; line-height: 1.2; font-weight: 400; color: #12507A; }
+.mb-nimgs { display: flex; gap: 16px; margin: 10px 0 18px; }
+.mb-nimg { flex: 1 1 0; min-width: 0; max-height: 380px; object-fit: contain; background: #EEF6FB; border: 4px solid #FFF; border-radius: 22px; box-shadow: 0 4px 14px rgba(18,80,122,.22); outline: 3px solid #CFE6F5; }
+.mb-nimgs.n1 .mb-nimg { flex: 0 1 auto; max-width: 100%; margin: 0 auto; }
+.mb-nlines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mb-nlines li { position: relative; padding-left: 52px; font-size: 32px; line-height: 1.45; word-break: keep-all; }
+.mb-nlines li::before { content: '✓'; position: absolute; left: 0; top: 4px; width: 36px; height: 36px; border-radius: 50%; background: #5CB85C; color: #FFF; font-size: 24px; line-height: 36px; text-align: center; }
+.mb-nfoot { margin: 16px 0 0; text-align: right; font-size: 22px; color: #9AA8B2; }

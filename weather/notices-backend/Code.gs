@@ -27,7 +27,8 @@
  *   GET  ?action=visitHit&dev=기기번호   → { ok, v:1, today, total }  한 기기는 하루에 한 번만 세요(날짜는 서버가 한국 시간으로 정해요)
  *   GET  ?action=visitGet                → { ok, v:1, today, total }  숫자만
  *   기기번호는 기기가 만든 무작위 글자(이름·IP·쿠키 없음)예요. 이 탭에는 날짜·기기번호·기록 시각만 남아요.
- * 건의함 메시지(2026-12-03 추가) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
+ * 건의함 메시지(2026-12-03 추가; 화면 이름은 「메시지함」) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
+ * 개발자 노트(2026-12-03 추가) — POST 전용 note… 동작(noteSend 관리자 / noteList 누구나). 맨 아래 「개발자 노트」 절.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -190,7 +191,7 @@ function doPost(e) {
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   try {
-    if (/^msg/.test(String(body.action || ''))) return out_(msgRoute_(body));
+    if (/^(msg|note)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!checkPin_(body.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     var lock = LockService.getScriptLock();
@@ -816,7 +817,7 @@ var MSG_BAD = ['시발', '씨발', '씨바', '시바', 'ㅅㅂ', 'ㅆㅂ', '병�
 
 function msgSetup() { // 시트 메뉴: 메시지 관리자 PIN
   var ui = SpreadsheetApp.getUi();
-  var r = ui.prompt('메시지 관리자 PIN', '건의함 메시지를 읽고 답장하는 관리자 PIN이에요(숫자 6~12자리).\n상황판 「관리」 4자리 비밀번호와 다르게 하세요(공개 저장소의 잠금은 4자리라 알아낼 수 있어요).\n비우고 확인하면 PIN을 지우고 관리자 비밀번호(ADMIN_PIN)를 써요.', ui.ButtonSet.OK_CANCEL);
+  var r = ui.prompt('메시지 관리자 PIN', '메시지함(예전 이름 건의함) 메시지를 읽고 답장하고 개발자 노트를 보내는 관리자 PIN이에요(숫자 6~12자리).\n상황판 「관리」 4자리 비밀번호와 다르게 하세요(공개 저장소의 잠금은 4자리라 알아낼 수 있어요).\n비우고 확인하면 PIN을 지우고 관리자 비밀번호(ADMIN_PIN)를 써요.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   var v = String(r.getResponseText() || '').trim(), props = PropertiesService.getScriptProperties();
   if (!v) { props.deleteProperty('MSG_PIN'); msgRevokeAll(); ui.alert('MSG_PIN 을 지웠어요. 이제 관리자 비밀번호(ADMIN_PIN)로 로그인해요. 로그인 기기는 모두 끊었어요.'); return; }
@@ -908,6 +909,8 @@ function msgRoute_(b) {
     if (a === 'msgAdminList') return msgAdminList_(b);
     if (a === 'msgAdminAct') return msgAdminAct_(b);
     if (a === 'msgAdminSend') return msgAdminSend_(b);
+    if (a === 'noteSend') return noteSend_(b);
+    if (a === 'noteList') return noteList_(b);
     throw userErr_('action', '모르는 동작이에요.');
   } catch (err) {
     return { ok: false, error: err.code || 'server', message: String(err.message || err) };
@@ -1141,4 +1144,77 @@ function msgAdminSend_(b) {
     msgBump_();
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, rev: msgRev_() };
+}
+
+/* ───────────── 개발자 노트(2026-12-03 추가) ─────────────
+ * 선생님(관리자)이 승인한 「업데이트 노트」를 모든 기기의 메시지함 「개발자 노트」 구역에 보여 줘요.
+ *   noteSend {atk, note:{id,date,title,lines[],images[],ver}}  관리자 열쇠(atk) 필수. 같은 id 는 한 번만 저장(멱등, dup:true 로 알려 줘요)
+ *   noteList {rev?}                                              누구나(열쇠 없음). 최신 40개. rev 가 같으면 {same:true}
+ * 시트 탭 「개발자노트」: id | 날짜 | 제목 | 본문(줄바꿈) | 이미지(줄바꿈, 저장소 경로) | 버전 | 발송시각. 이미지는 큰 자료를 넣지 않고 저장소(GitHub Pages) 경로만 적어요.
+ * 서버를 다시 배포하기 전에는 이 동작을 몰라 「pin」 오류가 돌아오는데, 화면은 「서버 업데이트 필요」 안내만 보여 줘요. */
+var NOTE_SHEET = '개발자노트';
+var NOTE_HEADERS = ['id', '날짜', '제목', '본문', '이미지', '버전', '발송시각'];
+var NOTE_MAX_TITLE = 40, NOTE_MAX_LINE = 120, NOTE_MAX_LINES = 8, NOTE_MAX_IMG = 2, NOTE_LIST_CAP = 40, NOTE_DAY_CAP = 20;
+function noteSh_() { return msgSheet_(NOTE_SHEET, NOTE_HEADERS, [1, 2, 3, 4, 5, 6]); }
+function noteRev_() { return PropertiesService.getScriptProperties().getProperty('NOTE_REV') || '0'; }
+function noteBump_() { PropertiesService.getScriptProperties().setProperty('NOTE_REV', Date.now() + '.' + Math.floor(Math.random() * 1000)); }
+function noteLine_(v, max) { // 글 다듬기(msgText_)에서 시트 수식 막음용 맨 앞 작은따옴표는 빼요(칸 단위로 다시 붙여요)
+  return msgText_(v, max).replace(/^'(?=[=+\-@])/, '');
+}
+function noteClean_(n) {
+  n = n || {};
+  var id = String(n.id == null ? '' : n.id);
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,48}$/.test(id)) throw userErr_('id', '노트 번호(id) 모양이 맞지 않아요.');
+  var date = String(n.date == null ? '' : n.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw userErr_('date', '날짜는 2026-12-03 모양이어야 해요.');
+  var title = noteLine_(String(n.title == null ? '' : n.title).replace(/\n+/g, ' '), NOTE_MAX_TITLE);
+  var src = Array.isArray(n.lines) ? n.lines : [];
+  var lines = [];
+  src.forEach(function (l) { if (String(l == null ? '' : l).trim()) lines.push(noteLine_(l, NOTE_MAX_LINE)); });
+  if (!lines.length) throw userErr_('empty', '본문을 적어 주세요.');
+  if (lines.length > NOTE_MAX_LINES) throw userErr_('long', '본문은 ' + NOTE_MAX_LINES + '줄까지예요.');
+  var imgs = [];
+  (Array.isArray(n.images) ? n.images : []).forEach(function (u) {
+    u = String(u == null ? '' : u);
+    if (!/^devnotes\/img\/[A-Za-z0-9][A-Za-z0-9._-]{0,60}\.(jpg|jpeg|png|webp)$/.test(u)) throw userErr_('image', '그림 경로가 맞지 않아요(devnotes/img/…).');
+    imgs.push(u);
+  });
+  if (imgs.length > NOTE_MAX_IMG) throw userErr_('image', '그림은 ' + NOTE_MAX_IMG + '장까지예요.');
+  var ver = String(n.ver == null ? '' : n.ver);
+  if (ver && !/^\d{8}-\d{1,4}$/.test(ver)) ver = '';
+  return { id: id, date: date, title: title, lines: lines, images: imgs, ver: ver };
+}
+function noteCell_(s) { return /^[=+\-@]/.test(s) ? "'" + s : s; }
+function noteSend_(b) {
+  var h = msgAdmin_(b.atk);
+  msgRenew_(h);
+  var n = noteClean_(b.note);
+  if (msgOver_('note:d:' + msgBucket_('yyyyMMdd'), NOTE_DAY_CAP, 90000)) throw userErr_('rate', '오늘은 노트를 더 보낼 수 없어요(하루 ' + NOTE_DAY_CAP + '건).');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = noteSh_(), last = sh.getLastRow();
+    if (last >= 2) {
+      var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === n.id) return { ok: true, dup: true, id: n.id, rev: noteRev_() }; // 이미 보냈어요
+    }
+    sh.appendRow([n.id, n.date, noteCell_(n.title), noteCell_(n.lines.join('\n')), n.images.join('\n'), n.ver, msgNow_()]);
+    noteBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: n.id, rev: noteRev_() };
+}
+function noteList_(b) {
+  var rev = noteRev_();
+  if (b && b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
+  if (msgOver_('note:lm:' + msgBucket_('yyyyMMddHHmm'), 300, 90)) throw userErr_('busy', '지금 사람이 많아요. 잠시 뒤에 다시 해 주세요.');
+  var sh = noteSh_(), last = sh.getLastRow(), list = [];
+  if (last >= 2) {
+    var from = Math.max(2, last - NOTE_LIST_CAP + 1);
+    sh.getRange(from, 1, last - from + 1, 7).getValues().forEach(function (v) {
+      if (!String(v[0])) return;
+      var d = v[1] instanceof Date ? Utilities.formatDate(v[1], TZ, 'yyyy-MM-dd') : String(v[1]);
+      list.push({ id: String(v[0]), date: d, title: String(v[2]).replace(/^'(?=[=+\-@])/, ''), lines: String(v[3]).replace(/^'(?=[=+\-@])/, '').split('\n'), images: String(v[4]).split('\n').filter(String), ver: String(v[5]), t: msgMs_(v[6]) });
+    });
+  }
+  list.sort(function (a, c) { return c.t - a.t; });
+  return { ok: true, rev: rev, notes: list };
 }

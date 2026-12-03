@@ -1,10 +1,11 @@
 /*
- * suggest.js — 기둥 건의함(우체통) · 누르면 새 건의함(js/msgbox.js: 메시지·답장·관리자 받은편지함). 패들렛(QR·쓰러 가기)은 보조 「다른 방법」
+ * suggest.js — 기둥 메시지함(우체통, 예전 이름 건의함) · 누르면 메시지함 창(js/msgbox.js: 메시지·답장·개발자 노트·관리자 받은편지함). 패들렛(QR·쓰러 가기)은 보조 「다른 방법」
+ * ※ 화면에 보이는 이름만 「메시지함」으로 바꿨어요. 파일·함수 이름·localStorage 키·usage log 키는 그대로예요.
  * ------------------------------------------------------------
  * - 주소: config.js 의 WEATHER_CONFIG.suggestBox.url (공개용 쓰기 주소만. 관리자 주소·계정 정보는 넣지 않아요)
  * - QR: lib/qrcode.js(MIT, 외부 호출 없이 그림으로 직접 그림)
  * - 미리 보기(iframe)는 「여기서 바로 쓰기」를 눌렀을 때만 불러와요(안 열리면 QR·새 창 링크 사용)
- * - 설정 > 「건의함 보이기」 스위치(기기별). 사용 기록: popup:suggest · btn:suggest_go · btn:suggest_preview
+ * - 설정 > 「메시지함 보이기」 스위치(기기별). 사용 기록: popup:suggest · btn:suggest_go · btn:suggest_preview
  */
 (function (global) {
   'use strict';
@@ -25,7 +26,7 @@
     '<rect x="13" y="20" width="38" height="7" rx="3.5" fill="#5B1510"/>' +
     '<g transform="translate(15 33)"><rect width="34" height="22" rx="3" fill="#FFF"/><path d="M1 2l16 12L33 2" fill="none" stroke="#E8463B" stroke-width="2.4" stroke-linejoin="round"/></g>' +
     '<rect x="14" y="58" width="36" height="9" rx="4.5" fill="#FFF3C4"/>' +
-    '<text x="32" y="65.6" font-size="8" font-weight="700" text-anchor="middle" fill="#8A4B00" font-family="Jua,sans-serif">건의함</text>' +
+    '<text x="32" y="65.6" font-size="8" font-weight="700" text-anchor="middle" fill="#8A4B00" font-family="Jua,sans-serif">메시지함</text>' +
     // 개발자 각인: 위쪽 밝은 빨강 면에 음각처럼(아래 흐린 하이라이트 + 짙은 빨강 글씨)
     '<g class="sg-engrave" font-family="\'Jua\',\'Malgun Gothic\',sans-serif" font-size="6.8" font-style="italic" font-weight="700" text-anchor="middle" aria-hidden="true">' +
     '<text x="32" y="16.9" fill="#FFB1A8" fill-opacity=".6" textLength="38" lengthAdjust="spacingAndGlyphs">To. Eom J. H</text>' +
@@ -36,7 +37,7 @@
       var q = global.qrcode(0, 'M'); q.addData(text); q.make();
       var n = q.getModuleCount(), m = 3, size = n + m * 2, d = '';
       for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
-      return '<svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="건의함 QR 코드"><rect width="' + size + '" height="' + size + '" fill="#FFF"/><path d="' + d + '" fill="#111"/></svg>';
+      return '<svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="패들렛 QR 코드"><rect width="' + size + '" height="' + size + '" fill="#FFF"/><path d="' + d + '" fill="#111"/></svg>';
     } catch (e) { return ''; }
   }
 
@@ -63,12 +64,12 @@
     if (!canOpen()) return;
     log('popup', 'suggest');
     if (!ov) {
-      ov = document.createElement('div'); ov.id = 'sgOv'; ov.className = 'sg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '건의함');
+      ov = document.createElement('div'); ov.id = 'sgOv'; ov.className = 'sg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '메시지함');
       (document.getElementById('ui') || document.body).appendChild(ov);
     }
     ov.hidden = false;
     ov.innerHTML = '<div class="sg-back" data-sg-x></div><div class="sg-box sg-wide">' +
-      '<div class="sg-head"><span class="sg-title">📮 건의함</span><button type="button" class="sg-x" data-sg-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>' +
+      '<div class="sg-head"><span class="sg-title">📮 메시지함</span><button type="button" class="sg-x" data-sg-x aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#404040" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>' +
       '<div id="sgMsgRoot" class="sg-msgroot"></div><p class="sg-dev">To. Eom J. H · 상황판 개발자</p></div>';
     ov.querySelectorAll('[data-sg-x]').forEach(function (b) { b.addEventListener('click', close); });
     var root = ov.querySelector('#sgMsgRoot');
@@ -85,14 +86,14 @@
     var x = ov.querySelector('.sg-x'); if (x) x.focus({ preventScroll: true });
   }
 
-  // 우편함 아이콘 알림: 숫자 배지 + 은은한 빛(관리자: 안 읽은 건의, 사용자: 새 답장)
+  // 우편함 아이콘 알림: 숫자 배지 + 은은한 빛(관리자: 안 읽은 메시지, 사용자: 새 답장, 모두: 새 개발자 노트)
   function setBadge(n, kind) {
     if (!btn) return;
     var b = btn.querySelector('.sg-badge'); if (!b) return;
     n = n > 0 ? n : 0;
     b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
     btn.classList.toggle('has-new', n > 0); btn.setAttribute('data-kind', n ? (kind || '') : '');
-    btn.setAttribute('aria-label', '건의함' + (n ? ' — 새 ' + (kind === 'admin' ? '건의' : '답장') + ' ' + n + '개' : ' — 누르면 건의 쓰는 방법이 나와요'));
+    btn.setAttribute('aria-label', '메시지함' + (n ? ' — 새 ' + (kind === 'admin' ? '메시지' : kind === 'note' ? '개발자 노트' : kind === 'mix' ? '알림' : '답장') + ' ' + n + '개' : ' — 누르면 메시지·건의를 쓸 수 있어요'));
   }
 
   var row;
@@ -101,7 +102,7 @@
   function init() {
     var layer = document.getElementById('sceneLayer'); if (!layer || !canOpen()) return;
     btn = document.createElement('button'); btn.type = 'button'; btn.id = 'sgBox'; btn.className = 'sg-box-btn';
-    btn.setAttribute('aria-label', '건의함 — 누르면 건의 쓰는 방법이 나와요'); btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-label', '메시지함 — 누르면 메시지·건의를 쓸 수 있어요'); btn.setAttribute('aria-haspopup', 'dialog');
     btn.innerHTML = BOX_SVG + '<span class="sg-badge" hidden aria-hidden="true"></span>'; layer.appendChild(btn);
     try { if (global.MsgBox) setBadge(MsgBox.badge(), MsgBox.isAdmin() ? 'admin' : 'user'); } catch (e) {}
     btn.addEventListener('click', open);
