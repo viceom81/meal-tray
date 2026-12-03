@@ -941,6 +941,7 @@
       if (a.type === 'strip') { toggleStrip(!S.stripOpen); return; }
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'install') { if (window.JMInstall) JMInstall.open(); else openSoon({ label: b.label, icon: icon }); return; } // 앱 설치(js/app-install.js)
+      if (a.type === 'dayopen') { if (window.JMDayOpen) JMDayOpen.open(); else openSoon({ label: b.label, icon: icon }); return; } // 하루 열기(js/dayopen.js): 고른 프로그램을 차례대로
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
@@ -1221,7 +1222,8 @@
     if (S.modal) return 'modal';
     if (S.barOpen) return 'bar';
     if ($('sndMenu') && !$('sndMenu').hidden) return 'snd';
-    if (document.querySelector('.jmcal')) return 'activity'; // 오늘의 달력 활동(js/calendar) 중
+    if (document.querySelector('.jmcal')) return 'activity';
+    if (window.JMDayOpen && JMDayOpen.running && JMDayOpen.running()) return 'dayopen'; // 하루 열기 진행 중(창과 창 사이에 새로고침되지 않게) // 오늘의 달력 활동(js/calendar) 중
     try { if (window.speechSynthesis && speechSynthesis.speaking) return 'speak'; } catch (e) {}
     return '';
   }
@@ -1244,7 +1246,7 @@
     // 조용한 순간에만 바꿔요: 손댄 지 20초가 지났고(수업 중 아무도 안 만질 때), 새 판 파일을 미리 받아 둔 뒤(최대 40초만 기다림)
     var idle = Date.now() - VC.touch, preOk = VC.preOk === VC.pending || Date.now() - (VC.preAt || 0) > 40000;
     if (!why && idle > VC.QUIET && preOk) { vcReload(VC.pending); return; }
-    if (why && why !== 'admin' && why !== 'speak' && idle > 3 * 60000 && preOk) { vcReload(VC.pending); return; } // 관리자 화면은 스스로 닫힐 때까지(쓰던 글 보호)
+    if (why && why !== 'admin' && why !== 'speak' && why !== 'dayopen' && idle > 3 * 60000 && preOk) { vcReload(VC.pending); return; } // 관리자 화면은 스스로 닫힐 때까지(쓰던 글 보호)
     clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 2000); // 닫히는 길을 모두 걸지 못해도 2초마다 살펴봐요(받아 오기 없이 가벼움)
   }
   function vcSoon() { if (VC.pending) { clearTimeout(VC.wait); VC.wait = setTimeout(vcTryApply, 400); } } // 창을 닫은 바로 뒤

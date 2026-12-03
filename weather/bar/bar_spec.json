@@ -115,6 +115,18 @@
       "teacher_note": "오늘 하루 일과 그림 일과표(가로/세로·시간 켜기/끄기는 창 오른쪽 위 작은 스위치), A4 하루 일과표 인쇄(쉬움/보통)"
     },
     {
+      "id": "btn_dayopen",
+      "label": "하루 열기",
+      "speak": "하루 열기",
+      "icon": "btn_dayopen.svg",
+      "color": "#F0805F",
+      "action": {
+        "type": "dayopen"
+      },
+      "status": "live",
+      "teacher_note": "아침 루틴: 고른 프로그램(오늘 날짜·시간표·날씨·하루 일과 …)을 차례대로 열어요. 칸 수·순서는 「바꾸기」에서(이 기기에만 저장, js/dayopen.js)"
+    },
+    {
       "id": "btn_worksheet",
       "label": "학습지",
       "speak": "학습지 모음",

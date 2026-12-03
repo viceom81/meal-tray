@@ -272,6 +272,7 @@
   }
   function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
   function fsReq(el) {
+    if (global.JMDayOpen && JMDayOpen.noFs && JMDayOpen.noFs()) return Promise.resolve(false); // 하루 열기 진행 중엔 창 가득으로만(진행 띠가 보이게)
     try { var f = el.requestFullscreen || el.webkitRequestFullscreen; if (!f) return Promise.resolve(false); var r = f.call(el); return r && r.then ? r.then(function () { return true; }, function () { return false; }) : Promise.resolve(true); } catch (e) { return Promise.resolve(false); }
   }
   function fsExit() { try { var f = document.exitFullscreen || document.webkitExitFullscreen; if (fsEl() && f) { var r = f.call(document); if (r && r.catch) r.catch(function () {}); } } catch (e) {} }
