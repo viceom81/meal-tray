@@ -118,6 +118,20 @@ window.WEATHER_CONFIG = {
   //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:39&date=2026-12-02(시각 흉내) · ?song=off
   song: { enabled: true, title: '엉덩이 쿵', url: 'https://www.youtube.com/watch?v=i6eSBXc1Pq0', leadMin: 1, afterMin: 5 },
 
+  // 점심시간 양치·청결 영상 창(js/lunch-break.js): 점심시간(시정표 '점심시간' 줄) 동안 화면 위쪽에 「점심시간 N분 남았어요」가 떠 있고,
+  //   점심이 끝나기 lastMin 분 전부터(기본 30분 = 후반) 왼쪽 아래에 「양치·청결 영상」 창이 떠요. 누르면 전체 화면 재생, 끝나면 다음 영상 이어 재생(autoNext), 아무도 안 눌러도 점심시간이 끝나면 사라져요.
+  //   영상은 이 저장소에 복사하지 않고 유튜브 주소(영상 ID)만 적어요. 모두 임베드 재생 가능(playableInEmbed)을 2026-12-03 에 확인했어요. 관리 화면 「점심시간 영상」 탭에서 이 기기에만 바꿀 수도 있어요.
+  //   cat: brush 양치질 · hands 손 씻기 · rinse 입 헹구기·물 · toilet 화장실 예절 / sec: 영상 길이(초, 표시용)
+  //   점검: ?lunch=demo&lunchphase=first|second|expired · ?lunch=off · ?time=11:44&date=2026-12-02
+  lunch: { enabled: true, clock: true, lastMin: 30, autoNext: true, videos: [
+    { id: 'jaEt8qwrahY', title: '치카치카 양치해요', cat: 'brush', sec: 87 },     // 핑크퐁(인기 동요·동화) 양치송
+    { id: 'cmew4NkLZPc', title: '바른 칫솔질 순서', cat: 'brush', sec: 153 },      // 대한구강보건협회 「하니와 함께 하는 바른 잇솔질」
+    { id: 'pyoVHOl2rrU', title: '손씻기송', cat: 'hands', sec: 91 },              // 핑크퐁(인기 동요·동화)
+    { id: 'wd6XR9Q1IM8', title: '손씻기 6단계', cat: 'hands', sec: 49 },          // 질병관리청 아프지마TV
+    { id: '5fbGiX73RiI', title: '꿀꺽 물을 마셔요', cat: 'rinse', sec: 157 },      // 핑크퐁(인기 동요·동화)
+    { id: 'u8-w-1XT_FY', title: '화장실 이용 방법과 순서', cat: 'toilet', sec: 83 } // 지학사 티솔루션 통합교과
+  ] },
+
   // 시정표(2026학년도, 학교 문서) — 고치면 네온 간판에 바로 반영돼요. 줄 사이 빈 시간은 '쉬는 시간'.
   // 설정 메뉴 과정 → 어느 표를 쓸지(courseTable), 간판에 붙는 이름(courseLabel). 전공과는 초등 표를 써요.
   // 방과후·돌봄은 보여 주지 않아요. 주말·학사일정의 방학·공휴일·휴업일은 '쉬는 날'.

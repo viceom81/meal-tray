@@ -1,0 +1,89 @@
+/* 점심시간 남은 시간 + 양치·청결 영상 창 (js/lunch-break.js) — 남은 시간은 위쪽 가운데 하늘 칸, 영상 창은 왼쪽 아래(쉬는 시간 동요 창과 같은 자리·같은 때에 안 떠요) */
+#ui > #lunchClock, #ui > #lunchVid { pointer-events: none; }
+#ui > #lunchVid { pointer-events: auto; }
+.lnc-clock, .lnc-win { font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #12507A; box-sizing: border-box; }
+.lnc-clock[hidden], .lnc-win[hidden] { display: none; }
+
+/* ---------- 남은 시간 ---------- */
+.lnc-clock { position: absolute; left: 50%; top: 22px; z-index: 6; height: 104px; padding: 0 30px 8px 22px; display: inline-flex; align-items: center; gap: 14px; white-space: nowrap; overflow: hidden;
+  border-radius: 999px; background: rgba(255, 255, 255, .94); border: 5px solid #5CE1FF; box-shadow: 0 10px 26px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .7);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translate(-50%, -18px); }
+.lnc-clock.in { animation: lnc-down .36s ease-out forwards; }
+.lnc-clock.out { opacity: 0; transform: translate(-50%, -18px); transition: opacity .3s, transform .3s; }
+@keyframes lnc-down { from { opacity: 0; transform: translate(-50%, -18px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.lnc-ic { display: inline-flex; color: #1B8FC6; }
+.lnc-t { font-weight: 400; font-size: 44px; line-height: 1; color: #1B8FC6; letter-spacing: -.5px; }
+.lnc-cd { font-weight: 400; font-size: 64px; line-height: 1; color: #E8463B; font-variant-numeric: tabular-nums; letter-spacing: .5px; min-width: 96px; text-align: right; }
+.lnc-s { font-size: 40px; line-height: 1; color: #12507A; }
+.lnc-note { padding: 4px 16px 6px; border-radius: 999px; background: #FFB45C; color: #FFF; font-size: 22px; line-height: 1.15; text-shadow: 0 1px 0 rgba(150, 80, 0, .3); }
+.lnc-note[hidden] { display: none; }
+.lnc-second .lnc-note { background: #1B8FC6; text-shadow: none; }
+.lnc-pg { position: absolute; left: 30px; right: 30px; bottom: 9px; height: 8px; border-radius: 999px; background: rgba(27, 143, 198, .2); overflow: hidden; }
+.lnc-pg u { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #5CE1FF, #7CFFB2); transition: width .9s linear; text-decoration: none; }
+.lnc-last { border-color: #FFB45C; }
+.lnc-last .lnc-pg u { background: linear-gradient(90deg, #FFB45C, #E8463B); }
+
+/* ---------- 영상 창(후반) ---------- */
+.lnc-win { position: absolute; left: 28px; top: 752px; z-index: 6; padding: 14px 18px 16px; border-radius: 34px; background: rgba(255, 255, 255, .95); border: 5px solid #5CE1FF; box-shadow: 0 12px 28px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .75);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translateX(-24px); max-width: 1120px; }
+.lnc-win.in { animation: lnc-in .36s ease-out forwards; }
+.lnc-win.out { opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .3s; }
+@keyframes lnc-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+.lnc-head { display: flex; align-items: center; gap: 14px; height: 54px; margin: 0 4px 8px 0; position: relative; }
+.lnc-mas { width: 64px; height: 54px; object-fit: contain; }
+.lnc-wt { font-weight: 400; font-size: 40px; line-height: 1; color: #1B8FC6; letter-spacing: -.5px; }
+.lnc-wh { font-size: 21px; color: #4A6A86; padding-top: 6px; }
+.lnc-x { position: absolute; right: 0; top: 4px; width: 42px; height: 42px; padding: 0; margin: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(18, 80, 122, .08); color: #5E7C96; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.lnc-x:hover { background: rgba(18, 80, 122, .16); }
+.lnc-x:focus-visible, .lnc-card:focus-visible { outline: 4px solid #1B8FC6; outline-offset: 2px; }
+.lnc-row { display: flex; gap: 12px; align-items: flex-start; }
+.lnc-card { flex: 0 0 166px; width: 166px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; border-radius: 16px; }
+.lnc-card:active { transform: scale(.97); }
+.lnc-th { position: relative; display: block; width: 166px; height: 93px; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #E6F8FF 0%, #FFF1DC 100%); box-shadow: 0 0 0 3px #FFF, 0 0 0 5px rgba(27, 143, 198, .25); margin: 3px 0 5px 3px; width: 160px; }
+.lnc-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lnc-pl { position: absolute; right: 7px; bottom: 7px; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #E8463B; color: #FFF; box-shadow: 0 0 0 3px #FFF, 0 3px 8px rgba(120, 30, 20, .35); }
+.lnc-pl svg { margin-left: 2px; }
+.lnc-len { position: absolute; left: 6px; top: 6px; padding: 1px 8px 2px; border-radius: 999px; background: rgba(18, 55, 95, .72); color: #FFF; font-style: normal; font-size: 15px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.lnc-cat { display: inline-block; margin-left: 3px; padding: 1px 11px 2px; border-radius: 999px; background: #1B8FC6; color: #FFF; font-size: 16px; line-height: 1.25; white-space: nowrap; }
+.lnc-card[data-cat="hands"] .lnc-cat { background: #2FA36B; }
+.lnc-card[data-cat="rinse"] .lnc-cat { background: #8A6FD6; }
+.lnc-card[data-cat="toilet"] .lnc-cat { background: #E58A1F; }
+.lnc-name { margin-left: 3px; font-weight: 400; font-size: 21px; line-height: 1.15; color: #12507A; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 160px; }
+
+/* ---------- 전체 화면 재생 ---------- */
+.lnc-fs { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+.lnc-stage { position: absolute; inset: 0; }
+.lnc-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.lnc-bar { position: absolute; right: 24px; top: 20px; z-index: 2; display: flex; gap: 12px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.lnc-fs.lnc-ctl .lnc-bar { opacity: 1; pointer-events: auto; }
+.lnc-fx, .lnc-nx { display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 22px 0 16px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #12507A; font: inherit; font-size: 24px; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, .4); -webkit-tap-highlight-color: transparent; }
+.lnc-nx { padding: 0 22px 0 14px; }
+.lnc-nx i { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #B8C7D4; transition: background .2s; }
+.lnc-nx i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFF; transition: transform .2s; }
+.lnc-nx[aria-pressed="true"] i { background: #2FA36B; }
+.lnc-nx[aria-pressed="true"] i::after { transform: translateX(18px); }
+.lnc-fx:focus-visible, .lnc-nx:focus-visible { outline: 4px solid #5CE1FF; }
+.lnc-fail { position: absolute; left: 50%; top: 50%; z-index: 3; width: 560px; max-width: 86%; transform: translate(-50%, -50%); padding: 22px 30px 26px; border-radius: 34px; background: #FFF; border: 6px solid #5CE1FF; text-align: center; color: #12507A; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); box-sizing: border-box; }
+.lnc-fail[hidden] { display: none; }
+.lnc-fail img { width: 150px; height: 120px; object-fit: contain; }
+.lnc-fail p { margin: 6px 0 16px; font-size: 28px; line-height: 1.35; }
+.lnc-fb { height: 56px; padding: 0 36px; border: 0; border-radius: 999px; background: #1B8FC6; color: #FFF; font: inherit; font-size: 26px; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lnc-clock.in { animation: none; opacity: 1; transform: translate(-50%, 0); }
+  .lnc-win.in { animation: none; opacity: 1; transform: none; }
+}
+
+/* ---------- 관리 화면 「점심시간 영상」 탭 (공통 줄 모양은 song-break.css 의 .adm-sg 를 같이 써요) ---------- */
+.adm-lv .lv-list { margin: 8px 0 4px; padding: 0; list-style: none; border: 2px solid #CFE0EC; border-radius: 12px; overflow: hidden; }
+.adm-lv .lv-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #FFF; border-bottom: 1px solid #E3EDF4; }
+.adm-lv .lv-list li:last-child { border-bottom: 0; }
+.adm-lv .lv-n { flex: 0 0 22px; color: #5A6A7A; font-variant-numeric: tabular-nums; }
+.adm-lv .lv-t { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #1B3A55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-lv .lv-t small { margin-left: 8px; font-weight: 400; color: #5A6A7A; }
+.adm-lv .lv-c { flex: 0 0 auto; padding: 1px 10px; border-radius: 999px; background: #E6F4FB; color: #12507A; font-size: 13px; }
+.adm-lv .lv-b { flex: 0 0 auto; height: 32px; min-width: 34px; padding: 0 8px; border: 2px solid #CFE0EC; border-radius: 8px; background: #FFF; cursor: pointer; font-size: 14px; }
+.adm-lv .lv-b:disabled { opacity: .35; cursor: default; }
+.adm-lv .lv-empty { padding: 12px; color: #5A6A7A; }
+.adm-lv select { height: 40px; padding: 0 10px; border: 2px solid #CFE0EC; border-radius: 10px; font-size: 16px; background: #FFF; }
+.adm-lv .lv-add input[type=text] { flex: 1 1 200px; }
