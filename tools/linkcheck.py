@@ -63,6 +63,38 @@ try:
         if not ok: bad.append(('bar_spec.json',b['id']+' → '+str(ty)+(':'+tg if tg else ''),'barPress() 에 처리 코드가 없음(누르면 「준비 중」이 떠요)'))
 except Exception as e:
     bad.append(('tools/linkcheck.py','bar 점검','실패: '+str(e)))
+# --- 「상황판 거쳐 오기」 점검(2026-12-03): 급식판·시간표·달력 페이지는 <head> 맨 위 같은 코드로, 상황판을 거치지 않은 주소 접속을 상황판으로 돌려보내요.
+# ① 다섯 페이지의 코드가 VIA·HOME 만 빼고 똑같은지 ② 다른 <script> 보다 먼저인지 ③ 상황판에서 그 페이지로 가는 주소에 ?from=board 가 붙었는지.
+GATE={'index.html':('meal','weather/'),'tray/index.html':('tray','../weather/'),'timetable/index.html':('timetable','../weather/'),'calendar/index.html':('calendar','../weather/'),'calendar/print.html':('calendar','../weather/')}
+_gref=None
+for f,(via,home) in GATE.items():
+    try:
+        t=open(f,encoding='utf-8').read(); checked+=1
+        m=re.search(r"<script>/\* 상황판 거쳐 오기.*?\n(\(function\(\)\{.*?\}\)\(\);)\s*</script>",t,re.S)
+        if not m: bad.append((f,'','「상황판 거쳐 오기」 코드가 없어요')); continue
+        if t.find('<script')!=m.start(): bad.append((f,'','「상황판 거쳐 오기」가 첫 <script> 가 아니에요(앞 스크립트가 먼저 실행돼요)'))
+        g=m.group(1); want="var VIA='%s', HOME='%s'"%(via,home)
+        if want not in g: bad.append((f,want,'VIA·HOME 값이 달라요'))
+        g=re.sub(r"//[^\n]*","",g.replace(want,"var VIA='', HOME=''")); g=re.sub(r"\s+"," ",g).strip()
+        if _gref is None: _gref=(f,g)
+        elif g!=_gref[1]: bad.append((f,_gref[0],'「상황판 거쳐 오기」 코드가 다른 페이지와 달라요(VIA·HOME 말고는 똑같아야 해요)'))
+    except Exception as e: bad.append((f,'거쳐 오기 점검',str(e)))
+_navpat=re.compile(r"""['"](\.\./(?:timetable/|calendar/|tray/)?(?:index\.html|print\.html)?(?:\?[^'"]*)?|print\.html\?[^'"]*)['"]""")
+for f in glob.glob('weather/js/*.js')+['weather/index.html','calendar/index.html','index.html']:
+    t=open(f,encoding='utf-8',errors='ignore').read()
+    for m in _navpat.finditer(t):
+        u=m.group(1)
+        if u in ('../','../timetable/','../calendar/','../tray/') and not re.search(r"(href=|location\.href\s*=|window\.open\(|go\()\s*$",t[max(0,m.start()-30):m.start()]): continue  # 자료 폴더 이름(그림·코드 불러오기)
+        if u.startswith('../calendar/js') or u.startswith('../calendar/img'): continue
+        checked+=1
+        if 'from=board' not in u: bad.append((f,u,'상황판 → 급식판·시간표·달력 주소에 ?from=board 가 없어요(누르면 상황판으로 돌아와요)'))
+try:
+    for b in json.load(open('weather/bar/bar_spec.json',encoding='utf-8')).get('buttons',[]):
+        u=(b.get('action') or {}).get('url') or ''
+        if re.match(r"\.\./(timetable/|calendar/|tray/)?(\?|index|print|$)",u):
+            checked+=1
+            if 'from=board' not in u: bad.append(('bar_spec.json',b['id']+' → '+u,'?from=board 가 없어요'))
+except Exception as e: bad.append(('bar_spec.json','from=board 점검',str(e)))
 print(f'검사한 링크 {checked}개, 문제 {len(bad)}개')
 for b in bad: print(' -',*b)
 sys.exit(1 if bad else 0)

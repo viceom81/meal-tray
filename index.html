@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>/* 상황판 거쳐 오기(2026-12-03): 이 주소로 바로 들어오면 정문학교 상황판 첫 화면(../weather/)으로 보내요 → 모든 이용이 상황판(반별 통계)을 거쳐요.
    통과: ?from=board(상황판 링크가 붙여요) · 상황판(/weather/) 안의 창(iframe) · 상황판에서 넘어온 같은 탭(referrer) · 이 탭에서 이미 통과(sessionStorage 'jm-board.via').
-   예외: localhost·127.0.0.1·file:(개발·자동 점검). 보낼 때 ?via=meal 를 붙여요(상황판 js/tray-link.js 가 1번 기록하고 주소에서 지워요). 같은 코드: tray/index.html */
+   예외: localhost·127.0.0.1·file:(개발·자동 점검). 보낼 때 ?via=meal 를 붙여요(상황판 js/tray-link.js 가 1번 기록하고 주소에서 지워요). 같은 코드(VIA·HOME 만 달라요, tools/linkcheck.py 가 점검): index.html · tray/index.html · timetable/index.html · calendar/index.html · calendar/print.html */
 (function(){
   var VIA='meal', HOME='weather/', K='jm-board.via', L=location, h=L.hostname, how='', q=null;
   if (L.protocol==='file:' || !h || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)) { window.MT_VIA_BOARD='dev'; return; }

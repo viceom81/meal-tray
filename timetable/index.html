@@ -2,6 +2,28 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 상황판 거쳐 오기(2026-12-03, 급식판과 같은 방식): 이 주소로 바로 들어오면 정문학교 상황판 첫 화면(../weather/)으로 보내요 → 모든 이용이 상황판(반별 통계)을 거쳐요.
+   통과: ?from=board(상황판 링크가 붙여요) · 상황판(/weather/) 안의 창(iframe) · 상황판에서 넘어온 같은 탭·새 탭(referrer) · 이 탭에서 이미 통과(sessionStorage 'jm-board.via').
+   예외: localhost·127.0.0.1·file:(개발·자동 점검). 보낼 때 ?via=timetable 를 붙여요(상황판 js/tray-link.js 가 1번 기록하고 주소에서 지워요).
+   같은 코드(VIA·HOME 만 달라요, tools/linkcheck.py 가 똑같은지 점검): index.html · tray/index.html · timetable/index.html · calendar/index.html · calendar/print.html */
+(function(){
+  var VIA='timetable', HOME='../weather/', K='jm-board.via', L=location, h=L.hostname, how='', q=null;
+  if (L.protocol==='file:' || !h || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)) { window.MT_VIA_BOARD='dev'; return; }
+  try{ q=new URLSearchParams(L.search); if(q.get('from')==='board') how='param'; }catch(e){}
+  if(!how) try{ var P=window.parent; if(P!==window && P.location.origin===L.origin && /\/weather\//.test(P.location.pathname)) how='frame'; }catch(e){}
+  if(!how) try{ var r=document.referrer; if(r && r.indexOf(L.origin+'/')===0 && /\/weather\//.test(new URL(r).pathname)) how='ref'; }catch(e){}
+  if(!how) try{ if(sessionStorage.getItem(K)==='1') how='session'; }catch(e){}
+  if(how){
+    window.MT_VIA_BOARD=how;
+    try{ sessionStorage.setItem(K,'1'); }catch(e){}
+    if(how==='param') try{ q.delete('from'); var s=q.toString(); history.replaceState(history.state,'',L.pathname+(s?'?'+s:'')+L.hash); }catch(e){}
+    return;
+  }
+  document.documentElement.style.visibility='hidden';
+  L.replace(new URL(HOME+'?via='+VIA, L.href).href);
+  document.write('<plaintext style="display:none">');   // 나머지 화면·스크립트(사용 기록 등)는 실행하지 않아요
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="../weather/js/usage-log.js?v=20261203-90"></script><!-- 상황판 통계용 사용 기록(이 기기에만·이름 없음): 활동 완료·PPT 내려받기·인쇄 -->
 <title>우리 반 시간표 · 서울정문학교</title>
@@ -72,7 +94,7 @@
   var a = document.getElementById('homeBtn'); if (!a) return;
   var ref = ''; try{ ref = document.referrer || ''; }catch(e){}
   var boardRef = ref.indexOf(location.origin) === 0 && ref.indexOf('/weather/') !== -1;
-  var fromBoard = boardRef || (!ref && new URLSearchParams(location.search).get('from') === 'board');
+  var fromBoard = boardRef || (!ref && (window.MT_VIA_BOARD === 'param' || new URLSearchParams(location.search).get('from') === 'board'));   // ?from=board 는 맨 위 「상황판 거쳐 오기」가 주소에서 지워요(MT_VIA_BOARD)
   a.addEventListener('click', function(e){
     if (!fromBoard || history.length < 2) return;
     e.preventDefault();

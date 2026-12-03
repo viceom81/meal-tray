@@ -84,7 +84,7 @@
       },
       "data_source": "나이스 spsTimetable(열쇠 없이, 교시별로 나눠 받기) — js/timetable-core.js · 팝업 js/timetable-board.js",
       "status": "live",
-      "teacher_note": "오늘 우리 반 시간표 팝업. 반은 기기마다 처음 한 번 고르고(오른쪽 네온 간판·설정에서 바꾸기), 자세히 보기는 ../timetable/"
+      "teacher_note": "오늘 우리 반 시간표 팝업. 반은 기기마다 처음 한 번 고르고(오른쪽 네온 간판·설정에서 바꾸기), 자세히 보기는 ../timetable/ — 상황판에서 가는 주소에는 ?from=board 를 꼭 붙여요(시간표는 이 표시 없이 주소로 바로 들어오면 상황판 첫 화면으로 돌려보내요 ?via=timetable, 2026-12-03)"
     },
     {
       "id": "btn_calendar",
@@ -98,7 +98,7 @@
       },
       "data_source": "나이스 학사일정 SchoolSchedule — 오늘·어제·내일, D-day(방학·체험학습)",
       "status": "live",
-      "teacher_note": "LED 전광판을 눌러도 열림. 고르기 창: 오늘의 달력 활동(전자칠판) · 달력 학습지 · 이번 주 학습지(인쇄, ../calendar/print.html) · PPT 내려받기 — 코드는 ../calendar/"
+      "teacher_note": "LED 전광판을 눌러도 열림. 고르기 창: 오늘의 달력 활동(전자칠판) · 달력 학습지 · 이번 주 학습지(인쇄, ../calendar/print.html) · PPT 내려받기 — 코드는 ../calendar/. 인쇄 주소(print.html)에는 ?from=board 를 붙여요(달력·인쇄 페이지는 주소로 바로 들어오면 상황판 첫 화면으로 돌려보내요 ?via=calendar, 2026-12-03)"
     },
     {
       "id": "btn_daily",

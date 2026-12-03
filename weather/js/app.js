@@ -794,7 +794,7 @@
     }, function () { calMsg('활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
   }
   function calSheet(kind) {
-    var q = 'print.html?sheet=' + kind + (DATE_OV ? '&date=' + DATE_OV[1] + '-' + DATE_OV[2] + '-' + DATE_OV[3] : '');
+    var q = 'print.html?from=board&sheet=' + kind + (DATE_OV ? '&date=' + DATE_OV[1] + '-' + DATE_OV[2] + '-' + DATE_OV[3] : '');
     var w = null; try { w = window.open(CAL + q, 'jm-calendar-sheet'); } catch (e) {}
     if (!w) location.href = CAL + q;
   }
