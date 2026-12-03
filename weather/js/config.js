@@ -118,6 +118,18 @@ window.WEATHER_CONFIG = {
   //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:48&date=2026-12-02(시각 흉내: 쉬는 시간 끝 2분 전) · ?song=off
   song: { enabled: true, title: '엉덩이 쿵', url: 'https://www.youtube.com/watch?v=i6eSBXc1Pq0', leadMin: 2, afterMin: 5 },
 
+  // 공부 시간 준비 창(js/study-ready.js): 수업 사이 쉬는 시간이 끝나기 leadMin 분 전부터(기본 1분, 「엉덩이 쿵」 창보다 1분 늦게) 왼쪽 위(엉덩이 쿵 창 바로 위)에
+  //   「공부 시간에 해야 할 일」 카드 3장(자리에 앉아요 · 선생님을 보세요 · 책을 펴요)이 떠요. 카드를 누르면 파란 O 가 찍히고, 셋 다 찍으면 정이·무니가 「준비 완료!」 하고 창이 접혀요.
+  //   수업이 시작되고 afterMin 분(기본 5분) 뒤엔 아무도 안 눌러도 저절로 사라져요. 점심 앞뒤·등교·하교·쉬는 날(주말·휴업일)에는 엉덩이 쿵 창과 똑같이 안 떠요.
+  //   그림·영상: 카드마다 src 를 비워 두면 기본(img/ready/seat|look|book.mp4 + .jpg 영상이 있으면 영상, 없으면 still_*.png 정지 그림에 가벼운 움직임). 주소(https 또는 이 사이트 안 경로)를 적으면 그것을 써요.
+  //   기기별 설정은 관리 화면 「공부 시간 준비」 탭(localStorage jm-weather.studyready) — 기기에서 비워 둔 칸은 아래 값을 덮어쓰지 않아요.
+  //   점검: ?ready=demo&readyphase=ready|late|expired · ?ready=off · ?time=09:49&date=2026-12-02(쉬는 시간 끝 1분 전)
+  studyReady: { enabled: true, leadMin: 1, afterMin: 5, cards: [
+    { id: 'seat', title: '자리에 앉아요', src: '' },
+    { id: 'look', title: '선생님을 보세요', src: '' },
+    { id: 'book', title: '책을 펴요', src: '' }
+  ] },
+
   // 점심시간 양치·청결 영상 창(js/lunch-break.js): 점심시간(시정표 '점심시간' 줄) 동안 화면 위쪽에 「점심시간 N분 남았어요」가 떠 있고,
   //   점심이 끝나기 lastMin 분 전부터(기본 20분 = 후반, 초등은 11:50~12:10) 왼쪽 아래에 「양치·청결 영상」 창이 떠요. 누르면 전체 화면 재생, 끝나면 다음 영상 이어 재생(autoNext), 아무도 안 눌러도 점심시간이 끝나면 사라져요.
   //   영상은 이 저장소에 복사하지 않고 유튜브 주소(영상 ID)만 적어요. 모두 임베드 재생 가능(playableInEmbed)을 2026-12-03 에 확인했어요. 관리 화면 「점심시간 영상」 탭에서 이 기기에만 바꿀 수도 있어요.
