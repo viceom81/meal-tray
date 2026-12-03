@@ -6,12 +6,13 @@
  *   · 엉덩이 쿵 창: 쉬는 시간 끝나기 2분 전부터(왼쪽 아래 x28~514, y776~926).  이 창: 끝나기 1분 전부터(기본) — 그래서 1분 전부터는 두 창이 함께 보여요.
  *   · 이 창은 쿵 창 바로 위, 같은 왼쪽 가장자리에 떠요(x28~1000, y292~668). 쉬는 시간 안내창(가운데 아래 x530~1390, y736~998)·「정문 소식」 띠(y680~728)와 겹치지 않아요.
  *     두 창은 서로 따로예요: 한쪽을 닫아도 다른 쪽은 그대로예요(이 창의 닫기·완료는 이 쉬는 시간 이 창만, 쿵 창의 닫기·재생은 쿵 창만).
- *   · 카드를 누르면 파란 O 가 스탬프처럼 찍혀요(다시 누르면 지워져요). 셋 다 찍으면 정이·무니가 「준비 완료!」 하고 칭찬한 뒤 창이 부드럽게 접혀요. 다음 쉬는 시간에 다시 떠요.
+ *   · 카드를 누르면 파란 O 가 스탬프처럼 찍혀요(다시 누르면 지워져요). O 자리는 카드 아래 글씨 줄 왼쪽의 번호 동그라미(점선)예요 — 영상·그림 위를 덮지 않아요(카드 어디를 눌러도 체크돼요). 셋 다 찍으면 정이·무니가 「준비 완료!」 하고 칭찬한 뒤 창이 부드럽게 접혀요. 다음 쉬는 시간에 다시 떠요.
  *   · 닫기(×, 큼직하게 84px)를 누르면 그 쉬는 시간엔 이 창이 다시 안 떠요.
  *   · 보이는 구간 = [쉬는 시간 끝 − lead분, 쉬는 시간 끝 + after분). 기본 lead 1분 · after 5분. 아무도 안 눌러도 수업 시작 after 분 뒤엔 저절로 사라져요(학생 화면엔 이 안내를 쓰지 않아요 — 교사용 관리 화면에만).
  *   · 시각 계산은 쉬는 시간 안내창(js/recess.js)과 같은 시정표·쉬는 날 판단(JMRecess.breaksOf)을 그대로 써요. 수업→수업 사이만 떠요: 점심 앞뒤·등교·하교·쉬는 날(주말·휴업일)에는 안 떠요(엉덩이 쿵과 같은 규칙).
- * 그림·영상(카드마다): img/ready/{seat,look,book}.mp4(+ 같은 이름 .jpg)가 있으면 소리 없이 반복 재생해요(muted loop playsinline). 파일이 없거나 못 읽으면
- *   img/ready/still_{seat,look,book}.png 정지 그림에 가벼운 움직임(들썩·끄덕·책 들기, 「움직임 줄이기」 설정이면 정지)을 줘요. 영상이 읽히면 그 자리에서 부드럽게 영상으로 바뀌어요.
+ * 그림·영상(카드마다): img/ready/{seat,look,book}.mp4 를 소리 없이 반복 재생해요(muted loop playsinline). 재생 전에는 같은 그림체의 포스터 img/ready/{seat,look,book}.jpg 를
+ *   바로 보여 주고(영상이 읽히면 그 위로 부드럽게 겹쳐져요 — 그림체가 바뀌는 깜빡임 없음), 포스터를 못 읽을 때만 img/ready/still_{seat,look,book}.png 정지 그림에
+ *   가벼운 움직임(들썩·끄덕·책 들기, 「움직임 줄이기」 설정이면 정지)을 줘요. 「움직임 줄이기」면 영상 없이 포스터만 보여요.
  *   관리 화면에서 카드마다 다른 영상(.mp4 · .webm) 주소나 그림 주소를 넣을 수 있어요(https 또는 이 사이트 안 경로).
  * 소리(Web Audio, 이 창이 직접 짧은 음을 만들어요): 첫 터치 전엔 소리가 없어요. 상황판 설정의 「모두 끄기(master)」가 꺼짐이면 소리도 없어요. 상황판 음량은 따르되 0 이면 기본 크기(0.8)로 들려요
  *   (소리를 끄는 길은 「모두 끄기」 하나예요 — 학생이 직접 하는 창이라 효과음이 안 나는 일이 없게). 동요 전체 화면(#songFs)이 열려 있는 동안엔 안 내요.
@@ -211,9 +212,10 @@
   // ───────── 창 ─────────
   var card = null, listEl = null, tickT = 0, slowT = 0, cur = null, praising = false, praiseT = [], vidBad = {};
   var CLOSE = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  var O_SVG = '<svg class="rdy-o" viewBox="0 0 100 100" aria-hidden="true"><circle class="rdy-slot" cx="50" cy="50" r="34"/>' +
-    '<g class="rdy-stamp"><ellipse class="rdy-o-ring" cx="50" cy="50" rx="35" ry="32" transform="rotate(-14 50 50)"/><ellipse class="rdy-o-hi" cx="50" cy="50" rx="26" ry="23" transform="rotate(-14 50 50)"/></g>' +
-    '<circle class="rdy-ripple" cx="50" cy="50" r="34"/></svg>';
+  // 파란 O(글씨 줄 왼쪽 번호 동그라미 위): 점선 자리 → 누르면 흰 동그라미 배지 + 굵은 파란 O 가 쿵 찍혀요(번호는 O 안에 비쳐 보여요)
+  var O_SVG = '<svg class="rdy-o" viewBox="0 0 100 100" aria-hidden="true"><circle class="rdy-slot" cx="50" cy="50" r="44"/>' +
+    '<g class="rdy-stamp"><circle class="rdy-o-halo" cx="50" cy="50" r="49"/><ellipse class="rdy-o-ring" cx="50" cy="50" rx="39" ry="36" transform="rotate(-14 50 50)"/><ellipse class="rdy-o-hi" cx="50" cy="50" rx="29" ry="26" transform="rotate(-14 50 50)"/></g>' +
+    '<circle class="rdy-ripple" cx="50" cy="50" r="44"/></svg>';
   function mascot() { return global.JMBoard && JMBoard.bubbleImg ? JMBoard.bubbleImg() : V('img/mascot/mascot_idle.png'); }
   function cheer() { return V('img/mascot/mascot_hover.png'); }
 
@@ -244,7 +246,7 @@
     if (!m.video || vidBad[m.video] || reduced()) return;
     v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
     v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
-    if (m.poster) v.addEventListener('loadedmetadata', function () { v.poster = m.poster; }, { once: true }); // 영상 파일이 있을 때만 같은 이름 .jpg 를 불러요(없는 포스터 주소로 헛걸음 안 해요)
+    if (m.poster && pic.classList.contains('pst')) v.poster = m.poster; // 아래 <img> 와 같은 포스터(이미 읽혀 있어 바로 보여요)
     v.addEventListener('playing', function () { pic.classList.add('vid'); });
     v.addEventListener('error', function () { vidBad[m.video] = 1; pic.classList.remove('vid'); try { v.remove(); } catch (e) {} });
     pic.appendChild(v);
@@ -257,13 +259,16 @@
     P.cards.forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'rdy-item rdy-m-' + c.id; b.dataset.i = i;
       b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', 'false');
-      b.innerHTML = '<span class="rdy-pic"><img class="rdy-still" alt=""></span><span class="rdy-lab"><i class="rdy-n"></i><b></b></span>' + O_SVG;
+      b.innerHTML = '<span class="rdy-pic"><img class="rdy-still" alt=""></span><span class="rdy-lab"><span class="rdy-ck"><i class="rdy-n"></i>' + O_SVG + '</span><b></b></span>';
       b.querySelector('.rdy-n').textContent = String(i + 1);
       b.querySelector('b').textContent = c.title;
       b.setAttribute('aria-label', c.title);
       var m = media(c), pic = b.querySelector('.rdy-pic'), im = b.querySelector('.rdy-still');
-      im.addEventListener('error', function () { if (m.still !== media({ id: c.id, src: '' }).still) im.src = media({ id: c.id, src: '' }).still; }, { once: true });
-      im.src = m.still;
+      // 먼저 보일 그림: 포스터 JPG(영상과 같은 그림체) → 못 읽으면 정지 그림(움직임) → 그것도 못 읽으면 기본 정지 그림
+      var seq = [m.poster, m.still, media({ id: c.id, src: '' }).still].filter(function (u, k, a) { return u && a.indexOf(u) === k; }), at = 0;
+      var setPic = function () { im.src = seq[at]; pic.classList.toggle('pst', !!m.poster && seq[at] === m.poster); };
+      im.addEventListener('error', function () { if (at < seq.length - 1) { at++; setPic(); } });
+      setPic();
       if (ST.c[i]) { b.classList.add('on'); b.setAttribute('aria-checked', 'true'); }
       listEl.appendChild(b);
       setupVideo(document.createElement('video'), pic, m); // 영상이 있으면 정지 그림 위에 겹쳐 재생(없으면 정지 그림)

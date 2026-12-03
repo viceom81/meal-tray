@@ -72,5 +72,6 @@ const c = S.checkSrc;
 ok(c('').ok && c('https://a.com/x.mp4').kind === 'video' && c('https://a.com/x.webm?y=1').kind === 'video' && c('img/ready/a.png').kind === 'image' && c('https://a.com/x.jpg').kind === 'image', '주소 종류');
 ok(!c('javascript:alert(1)').ok && !c('data:image/png;base64,AA').ok && !c('http://a.com/x.mp4').ok && !c('//a.com/x.mp4').ok && !c('https://www.youtube.com/watch?v=abcdefghijk').ok && !c('a b.png').ok, '위험·지원 안 하는 주소 거절');
 ok(S.media({ id: 'seat', src: '' }).video.indexOf('img/ready/seat.mp4') === 0 && S.media({ id: 'seat', src: '' }).still.indexOf('img/ready/still_seat.png') === 0 && S.media({ id: 'look', src: 'https://a.com/z.png' }).video === '', '기본 영상·정지 그림 경로 / 그림 주소는 영상 없음');
+ok(S.media({ id: 'look', src: '' }).poster.indexOf('img/ready/look.jpg') === 0 && S.media({ id: 'look', src: 'https://a.com/v.mp4' }).poster === '' && S.media({ id: 'look', src: 'https://a.com/z.png' }).poster === '', '기본 카드는 포스터 JPG 먼저 / 사용자 주소면 포스터 없음');
 console.log(fails ? fails + '건 실패' : '모두 통과');
 process.exit(fails ? 1 : 0);
