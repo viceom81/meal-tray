@@ -24,7 +24,7 @@
 
   // 기능 이름표(정해진 것만 서버로 나가요). 사용 기록 코드 → 짧은 영문 이름
   var FEAT = { 'popup:detail': 'detail', 'popup:hours': 'hours', 'popup:timetable': 'timetable', 'popup:dust': 'dust', 'popup:outfit': 'outfit', 'popup:calendar': 'calendar',
-    'btn:btn_meal': 'meal', 'btn:btn_worksheet': 'worksheet', 'btn:btn_daily': 'daily', 'popup:classplate': 'classplate', 'popup:settings': 'settings', 'popup:credits': 'credits', 'popup:stats': 'stats', 'bar:open': 'bar' };
+    'btn:btn_meal': 'meal', 'popup:tray': 'meal', 'btn:btn_worksheet': 'worksheet', 'btn:btn_daily': 'daily', 'popup:classplate': 'classplate', 'popup:settings': 'settings', 'popup:credits': 'credits', 'popup:stats': 'stats', 'bar:open': 'bar' };
   var SKIP_POPUP = { 'popup:soon': 1, 'popup:admin': 1, 'popup:led': 1, 'popup:popup': 1 };
   var FEAT_NAMES = { detail: '날씨', hours: '시간대별 날씨', outfit: '옷차림', dust: '미세먼지', meal: '급식', timetable: '시간표', calendar: '달력', daily: '하루 일과', worksheet: '학습지', stats: '통계', classplate: '반 명패', settings: '설정', credits: '출처', bar: '정이·무니 메뉴', other: '그 밖' };
 

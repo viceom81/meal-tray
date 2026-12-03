@@ -1,0 +1,16 @@
+/* 급식판 차리기 창 (js/tray-link.js) — 상황판 안에서 ../tray/ 를 iframe 으로 열어요. .sg-ov(z-index 12) 규칙을 그대로 따라요 */
+.tl-ov { font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #7A2B3A; }
+.tl-back { position: absolute; inset: 0; background: rgba(25, 45, 75, .55); }
+.tl-box { position: absolute; left: 50%; top: 50%; width: 1800px; height: 1008px; transform: translate(-50%, -50%); box-sizing: border-box; display: flex; flex-direction: column;
+  background: #FFF7F8; border: 6px solid #FE91A1; border-radius: 34px; overflow: hidden; box-shadow: 0 26px 64px rgba(20, 40, 70, .5); animation: tl-in .26s ease-out; }
+@keyframes tl-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.tl-head { flex: none; height: 92px; display: flex; align-items: center; gap: 16px; padding: 0 18px 0 22px; background: linear-gradient(180deg, #FFE3E8, #FFD2DA); border-bottom: 4px solid #FE91A1; }
+.tl-mas { height: 70px; width: auto; flex: none; filter: drop-shadow(0 3px 3px rgba(120, 40, 60, .25)); }
+.tl-title { font-weight: 400; font-size: 46px; line-height: 1; color: #C2334F; letter-spacing: -.5px; }
+.tl-x { margin-left: auto; height: 68px; min-width: 150px; padding: 0 28px 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; border: 4px solid #E8463B; background: #FFF; color: #C2334F;
+  font: inherit; font-size: 34px; cursor: pointer; box-shadow: 0 5px 0 #C7352B; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tl-x:active { transform: translateY(3px); box-shadow: 0 2px 0 #C7352B; }
+.tl-x:focus-visible { outline: 5px solid #1B8FC6; outline-offset: 3px; }
+.tl-body { position: relative; flex: 1 1 auto; min-height: 0; background: #FFF; }
+.tl-wait { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #C98A97; }
+.tl-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #FFF; }

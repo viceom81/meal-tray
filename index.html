@@ -78,6 +78,17 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .home:hover{border-color:var(--acc);background:var(--acc2)}
 .home:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media print{.home{display:none!important}}
+.trylink{display:flex;align-items:center;gap:14px;margin:4px max(5vw,16px) 12px;padding:12px 16px;border:2px solid var(--acc);border-radius:16px;background:var(--acc2);flex-wrap:wrap}
+.trylink .tx{flex:1 1 260px;min-width:0}
+.trylink b{display:block;font-size:16px}
+.trylink span{font-size:14px;color:var(--soft)}
+.trylink a{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;background:var(--acc);color:#fff;font:800 16px "Gothic A1",sans-serif;text-decoration:none;white-space:nowrap}
+.trylink a:hover{filter:brightness(1.06)}
+.trylink a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.trylink svg{width:22px;height:22px;flex:none}
+.kindhint{flex:1 1 100%;margin:0;font-size:13px;color:var(--soft)}
+.kindhint[hidden]{display:none}
+@media print{.trylink{display:none!important}}
 @media(max-width:600px){header{align-items:start}.status{text-align:left}}
 @media(prefers-reduced-motion:no-preference){.day{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
 </style>
@@ -91,6 +102,10 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   </div>
   <div class="status" id="status">불러오는 중…</div>
 </header>
+<aside class="trylink" aria-label="학생이 직접 해 보기">
+  <div class="tx"><b>학생이 직접 해 보기: 급식판 차리기</b><span>학습지를 만들지 않고, 학생이 전자칠판·태블릿에서 오늘 급식 사진을 식판 칸에 직접 놓아 봐요.</span></div>
+  <a id="trayBtn" href="tray/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 6v13M10 12.5h11.5" stroke="currentColor" stroke-width="2"/></svg>급식판 차리기 열기</a>
+</aside>
 <nav class="weeks" id="weeks" aria-label="주 선택"></nav>
 <div class="bar">
   <label class="kindwrap" for="kind">학습지</label>
@@ -105,6 +120,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
     <option value="all">전부 한 파일로</option>
   </select>
   <label class="hidewrap" id="hideLabWrap" title="작은 그림 학습지에서 식판 칸의 이름표 글자를 비워요" hidden><input type="checkbox" id="hideLab">이름표 숨기기</label>
+  <p class="kindhint" id="kindHint" hidden></p>
   <button class="btn" id="dlWeek" disabled>이번 주 PPT 내려받기</button>
   <span class="msg" id="msg" role="status"></span>
 </div>
@@ -124,7 +140,8 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
   <ul>
     <li>메뉴는 페이지를 열 때마다 나이스(교육정보 개방포털)에서 바로 받아 와요. 처음 나오는 메뉴의 사진은 AI(제미나이)가 만든 예시 그림이라 실제 급식과 조금 다를 수 있고, 새 메뉴 사진은 매주 월·목요일 아침에 자동으로 추가돼요(2027년 1월 8일 종업식까지).</li>
     <li>학습지 종류: 오늘의 급식판, 선 긋기 ①그림–글자, 선 긋기 ②같은 그림 찾기, 크게 따라쓰기(따라 쓰기+원고지 칸), 빈 급식판에 오려 붙이기(붙이는 판+오리는 종이, 기본·흑백·작은 그림). ‘전부 한 파일로’를 고르면 일곱 가지가 한 PPT에 들어가요. 각 날짜의 ‘이 날 학습지 전부’ 버튼은 그날의 일곱 가지를 한 파일로 받아요.</li>
-    <li>오려 붙이기 학습지는 세 가지예요. <b>빈 급식판에 오려 붙이기</b>(기본), <b>(흑백)</b>은 식판과 음식 그림을 흑백 윤곽으로 바꿔 인쇄·색칠용으로, <b>(작은 그림)</b>은 앞장 식판 칸에 작은 견본만 있고 뒷장의 큰 그림 조각을 오려 맞는 칸에 붙여요(‘이름표 숨기기’를 켜면 칸 이름이 비어 더 어려워요). 흑백·작은 그림은 양면 인쇄하면 앞장·뒷장이 한 장의 앞뒤가 돼요.</li>
+    <li>종류 목록의 <b>오려 붙이기</b>는 세 가지예요. <b>빈 급식판에 오려 붙이기</b>(기본), <b>(흑백)</b>은 식판과 음식 그림을 흑백 윤곽으로 바꿔 인쇄·색칠용으로, <b>(작은 그림)</b>은 앞장 식판 칸에 작은 견본만 있고 뒷장의 큰 그림 조각을 오려 맞는 칸에 붙여요(‘이름표 숨기기’를 켜면 칸 이름이 비어 더 어려워요). 흑백·작은 그림은 양면 인쇄하면 앞장·뒷장이 한 장의 앞뒤가 돼요. 종류를 고르면 목록 아래에 짧은 안내가 나와요.</li>
+    <li>학생이 직접 화면에서 해 보는 <b>급식판 차리기</b>(위쪽 단추)는 학습지가 아니라 활동이에요. 정문학교 상황판의 학습 모음에서도 열 수 있어요.</li>
     <li>PPT의 이름표 글꼴은 원래 양식과 같은 ‘08서울남산체 B’예요. 화면 미리보기는 비슷한 글꼴로 보여요.</li>
     <li>이름표나 사진을 누르면 이름을 고치거나 실제 급식 사진으로 바꿀 수 있어요. 바꾼 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 저장되고, 같은 메뉴가 나올 때마다 다시 쓰여요.</li>
   </ul>
@@ -210,15 +227,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261203b";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261203c";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js?v=20261203b"></script>
-<script src="ws/matchpic.js?v=20261203b"></script>
-<script src="ws/trace.js?v=20261203b"></script>
-<script src="ws/sets.js?v=20261203b"></script>
-<script src="ws/cutpaste.js?v=20261203b"></script>
+<script src="ws/match.js?v=20261203c"></script>
+<script src="ws/matchpic.js?v=20261203c"></script>
+<script src="ws/trace.js?v=20261203c"></script>
+<script src="ws/sets.js?v=20261203c"></script>
+<script src="ws/cutpaste.js?v=20261203c"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -467,7 +484,9 @@ async function savePhoto(file){
 
 // ---------- 이름표 숨기기: 작은 그림(과 전부)을 고를 때만 보임 ----------
 function syncHide(){ const k = $("#kind").value; $("#hideLabWrap").hidden = !(k === "cutpastesmall" || k === "all"); }
-$("#kind").addEventListener("change", syncHide); syncHide();
+const KIND_HINT = {cutpastebw:"흑백: 식판과 음식 그림이 흑백 윤곽이라 인쇄하거나 색칠하기 좋아요.", cutpastesmall:"작은 그림: 앞장 식판 칸에 작은 견본이 있고, 뒷장의 큰 그림 조각을 오려 맞는 칸에 붙여요. 양면 인쇄하면 앞뒤 한 장이 돼요."};
+function syncHint(){ const h = KIND_HINT[$("#kind").value] || ""; const e = $("#kindHint"); e.textContent = h; e.hidden = !h; }
+$("#kind").addEventListener("change", () => { syncHide(); syncHint(); }); syncHide(); syncHint();
 
 // ---------- 이벤트 ----------
 $("#weeks").addEventListener("click", e => { const b = e.target.closest(".wk"); if (!b) return; cur = b.dataset.m; renderAll(); loadWeek(cur); });
