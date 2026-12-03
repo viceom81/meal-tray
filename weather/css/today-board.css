@@ -55,3 +55,5 @@
 .day-box[data-layout="v"] .dsc-tbb { left: 130px; top: -10px; transform: none; font-size: 15px; padding: 4px 8px 3px; }
 .day-box[data-layout="v"] .dsc-tbgo { margin-top: 0; flex: 0 0 auto; font-size: 22px; white-space: nowrap; padding: 8px 14px 7px; }
 .day-box[data-layout="v"] .dsc-tbgo + .dsc-tm { margin-top: 0; }
+/* 설치·철거하는 정문 아저씨(행사 방송 그림 재사용) — 판보다 앞(인도 위) */
+#todayBoard .tb-guy { z-index: 2; pointer-events: none; }

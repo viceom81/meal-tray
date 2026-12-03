@@ -331,5 +331,5 @@
     var n = 0, t = setInterval(function () { place(); if (++n > 20) clearInterval(t); }, 500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  global.EventBroadcast = { ICONS: ICONS, ICON_NAMES: ICON_NAMES, DEFAULT_BTN: DEFAULT_BTN, loadLocal: loadLocal, saveLocal: saveLocal, update: function () { update(true); }, okLink: okLink, sample: sampleOn() ? ((C.events || [])[0] || null) : null, setAnim: setAnim, animOn: animOn, sound: function (n) { if (SND[n]) { unlock(); sfx(n); } }, soundLog: function () { return SND_LOG.slice(); } };
+  global.EventBroadcast = { ICONS: ICONS, ICON_NAMES: ICON_NAMES, DEFAULT_BTN: DEFAULT_BTN, loadLocal: loadLocal, saveLocal: saveLocal, update: function () { update(true); }, okLink: okLink, sample: sampleOn() ? ((C.events || [])[0] || null) : null, setAnim: setAnim, animOn: animOn, sound: function (n) { if (SND[n]) { unlock(); sfx(n); } }, sfx: function (n) { if (SND[n]) sfx(n); }, /* 다른 연출(오늘의 특별 안내판)이 같은 소리를 써요 — 설정·첫 터치 전 무음 그대로 */ soundLog: function () { return SND_LOG.slice(); } };
 })(window);
