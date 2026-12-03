@@ -1,0 +1,20 @@
+/* class-user.css — 사용자(담임 · 교과 선생님 · 개발자) 표시 · 서울정문학교 상황판
+   - 학교 앞 깃발(#classPlate)의 교과 선생님 명패, 시간표 창 「오늘 내 수업」, 설정 줄 개발자 칩
+   - 바꾸기 창(탭)의 모양은 js/timetable-ui.js 안에 있어요(시간표 페이지와 같이 쓰는 창이라서). */
+#classPlate .cp-subj .cp-adm-name[data-n="3"] { font-size: 20cqw; }
+#classPlate .cp-subj .cp-adm-name[data-n="4"] { font-size: 16cqw; }
+#classPlate .cp-subj .cp-adm-name[data-n="5"], #classPlate .cp-subj .cp-adm-name[data-n="6"] { font-size: 13cqw; }
+#classPlate .cp-subj-chip { background: #2E8BE6; }
+#classPlate .cp-subj.nick .cp-adm-name { top: 33%; }
+#classPlate .cp-subj.nick .cp-adm-sub { top: 58%; }
+/* 오늘 내 수업 */
+.ml-row .tt-name { display: flex; align-items: center; gap: 14px; }
+.ml-row .ml-cls { font-size: 34px; flex: none; }
+.ml-plate { font-size: 34px; }
+.ml-sub { font-size: 26px; color: #5A5A5A; margin-top: 6px; }
+.ml-foot { flex-wrap: wrap; justify-content: flex-end; }
+.ml-foot .tt-links { display: flex; flex-direction: row; gap: 22px; }
+.ml-src { flex: 1 1 100%; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-size: 20px; color: #5A5A5A; }
+/* 설정 줄: 개발자 칩 · 교과 */
+.cu-devchip { display: inline-block; font-size: 15px; line-height: 1; padding: 4px 9px; border-radius: 99px; background: #64A048; color: #fff; vertical-align: middle; }
+.tt-set-name .cu-subjtag { font-size: 18px; }

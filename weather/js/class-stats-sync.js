@@ -12,6 +12,8 @@
  * 끄기: 설정(소리) 메뉴 「반별 사용 통계 보내기」. 꺼 두면 아무것도 보내지 않아요.
  * 주소: config.js 의 statApiUrl(반별 통계 웹 앱). 비어 있으면 아무것도 하지 않고 오류도 없어요.
  * 안 보내는 경우: 연습·점검 주소(?stats=demo ?date= ?time= ?envmock= ?state= ?phase= ?env=), 자동 점검 도구(navigator.webdriver).
+ * 교과 선생님: 사용 기록의 반 이름 「교과 음악(초)」은 서버가 받는 「초6-1」 모양 자리(쓰지 않는 10~15반)로 바꿔 보내요(JMClassUser.serverCls).
+ *   통계 화면(class-stats-view.js)이 「교과 음악」으로 되돌려 보여 줘요. 서버(Stats.gs)는 그대로예요.
  * 시험: ?mockstats → 서버 대신 이 화면 안의 가짜 서버(js/class-stats-mock.js)를 써요. 실제 서버로는 아무것도 보내지 않아요.
  */
 (function (global) {
@@ -32,6 +34,7 @@
   function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function srv(c) { try { return global.JMClassUser ? JMClassUser.serverCls(c) : c; } catch (e) { return c; } } // 「교과 음악(초)」 → 서버가 받는 모양
   function okId(s) { return /^[a-z0-9]{8,24}$/.test(String(s || '')) ? String(s) : ''; }
 
   // ───────── 저장(이 기기) ─────────
@@ -95,7 +98,7 @@
       else if (k === 'board:open') v += n;
     });
     while (h.length && !h[h.length - 1]) h.pop();
-    return { d: key, cls: o.k || cls, min: Math.round(tot / 60), h: h, f: f, act: act, step: step, dl: dl, v: v };
+    return { d: key, cls: srv(o.k || cls), min: Math.round(tot / 60), h: h, f: f, act: act, step: step, dl: dl, v: v };
   }
   function collect() {
     var UL = global.UsageLog; if (!UL || UL.isDemo) return [];
@@ -136,7 +139,7 @@
     if (!days.length) { save(st); return Promise.resolve({ skipped: 'nothing' }); }
     busy = true; st.cap.n++; save(st);
     var all = days; days = all.slice(0, PUSH_DAYS); // 서버가 한 번에 14일까지 받아요: 오래된 날부터 나눠 보내요
-    var body = { action: 'classStatPush', dev: dev, cls: (global.UsageLog && UsageLog.classLabel()) || '반미설정', app: global.APP_V || '', days: days };
+    var body = { action: 'classStatPush', dev: dev, cls: srv((global.UsageLog && UsageLog.classLabel()) || '반미설정'), app: global.APP_V || '', days: days };
     return call(body).then(function (j) {
       var s2 = load(); s2.acked = s2.acked || {};
       if (!j || !j.ok) throw new Error((j && j.message) || '웹 앱이 받지 못했어요.');

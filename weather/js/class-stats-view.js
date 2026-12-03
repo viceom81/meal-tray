@@ -59,11 +59,13 @@
   function isMock() { return !!(global.JMClassStatsApi && JMClassStatsApi.isMock); }
 
   // ───────── 자료 가공 ─────────
+  // 교과 선생님 자리(10~15반, js/class-user.js)는 「교과 음악」으로 보여요
+  function dispCls(c) { try { return global.JMClassUser ? JMClassUser.displayCls(c) : c; } catch (e) { return c; } }
   function clsKey(c) { var m = /^(초|중|고|전공)(\d+)-(\d+)$/.exec(c); if (!m) return [9, 99, 99, c]; return [{ '초': 0, '중': 1, '고': 2, '전공': 3 }[m[1]], +m[2], +m[3], c]; }
   function clsCmp(a, b) { var x = clsKey(a), y = clsKey(b); for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
   function process(j) {
     var by = {}, has = {}, names = {};
-    (j.rows || []).forEach(function (r) { if (!r || !r.c || !/^\d{8}$/.test(r.d || '')) return; (by[r.c] || (by[r.c] = {}))[r.d] = r; has[r.d] = 1; names[r.c] = 1; });
+    (j.rows || []).forEach(function (r) { if (!r || !r.c || !/^\d{8}$/.test(r.d || '')) return; r.c = dispCls(r.c); (by[r.c] || (by[r.c] = {}))[r.d] = r; has[r.d] = 1; names[r.c] = 1; });
     return { by: by, has: has, classes: Object.keys(names).sort(clsCmp), today: /^\d{8}$/.test(j.today || '') ? j.today : ymd(new Date()), now: j.now || '' };
   }
   function nowHour(D) { var m = /(\d{2}):(\d{2})$/.exec(D.now || ''); return m ? +m[1] : 23; }

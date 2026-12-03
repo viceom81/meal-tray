@@ -29,6 +29,8 @@
   function go(url) { var w = null; try { w = window.open(url, 'jm-bundle-page'); } catch (e) {} if (!w) location.href = url; }
   function ttUrl(extra) { var c = cls(); return '../timetable/?from=board' + (extra || '') + (c ? '&cls=' + encodeURIComponent(clsKey(c)) : ''); }
   function needClass(then) { if (cls()) { then(); return; } if (global.JMTT) JMTT.openSetup({ then: then }); }
+  function isSubj() { try { return !!(global.JMClassUser && JMClassUser.isSubject()); } catch (e) { return false; } }
+  function todayTT() { if (isSubj() && global.JMTT) { JMTT.openPopup(); return; } needClass(function () { JMTT.openPopup(); }); } // 교과 선생님은 「오늘 내 수업」
 
   // 카드: id · 그림 · 제목 · 설명 · 누르면 · (조건)
   // 급식판 차리기(js/tray-link.js): 상황판 안 창으로 열어요. 관리 화면에서 끄면(JMTray.enabled) 카드가 사라져요
@@ -42,10 +44,10 @@
     { sec: '오늘 하루', id: 'day', img: BAR + 'btn_daily.png', t: '하루 일과', s: '오늘 일과 그림표', run: function () { A().daySchedule(); } },
     { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '오늘 점심은 뭘까요', run: function () { location.href = '../?from=board'; } },
     TRAY_CARD,
-    { id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: '오늘 우리 반 수업', run: function () { needClass(function () { JMTT.openPopup(); }); } }
+    { id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: function () { return isSubj() ? '오늘 내 수업' : '오늘 우리 반 수업'; }, run: todayTT }
   ];
   var TIME_CARDS = [
-    { sec: '오늘 시간표', id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: '오늘 우리 반 수업', run: function () { needClass(function () { JMTT.openPopup(); }); } },
+    { sec: '오늘 시간표', id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: function () { return isSubj() ? '오늘 내 수업' : '오늘 우리 반 수업'; }, run: todayTT },
     { id: 'day', img: BAR + 'btn_daily.png', t: '하루 일과', s: '일과를 그림으로', run: function () { A().daySchedule(); } },
     { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '점심 시간 메뉴', run: function () { location.href = '../?from=board'; } },
     TRAY_CARD,
@@ -54,7 +56,7 @@
     { id: 'tt_sheet', img: BAR + 'btn_timetable.png', t: '시간표 학습지', s: '수준을 골라 인쇄해요', run: function () { needClass(function () { go(ttUrl('&hl=sheet')); }); } },
     { id: 'tt_ppt', img: BAR + 'btn_timetable.png', t: '이번 주 시간표 PPT', s: '월~금 · 내려받기', run: function () { needClass(function () { go(ttUrl('&hl=ppt')); }); } },
     { id: 'tt_cards', img: BAR + 'btn_timetable.png', t: '과목 카드 인쇄', s: '오려서 붙여요', run: function () { needClass(function () { go(ttUrl('&hl=cards')); }); } },
-    { sec: '우리 반', id: 'cls', cls: 'sm', img: BAR + 'btn_timetable.png', t: function () { var c = cls(); return c ? '우리 반 바꾸기' : '우리 반 고르기'; }, s: function () { var c = cls(); return c ? '지금은 ' + clsLabel(c) : '처음 한 번만 골라요'; }, run: function () { if (global.JMTT) JMTT.openSetup({ then: function () { open('time'); } }); } },
+    { sec: '우리 반·사용자', id: 'cls', cls: 'sm', img: BAR + 'btn_timetable.png', t: function () { return cls() || isSubj() ? '우리 반·사용자 바꾸기' : '우리 반·사용자 고르기'; }, s: function () { var c = cls(), U = global.JMClassUser, l = U ? U.label() : clsLabel(c), dv = U && U.dev(); return (dv ? '개발자 · ' : '') + (l ? '지금은 ' + l : (dv ? '반은 안 정했어요' : '처음 한 번만 골라요')); }, run: function () { if (global.JMTT) JMTT.openSetup({ then: function () { open('time'); } }); } },
     { id: 'tt_edit', cls: 'sm', img: BAR + 'btn_timetable.png', t: '시간표 고치기', s: '선생님이 고쳐요', run: function () { needClass(function () { go(ttUrl('&edit=1')); }); }, teacher: true },
     { id: 'tt_set', cls: 'sm', img: BAR + 'btn_timetable.png', t: '활동 설정', s: '수준 · 옆 시간표 · 카드 수', run: function () { needClass(function () { go(ttUrl('&actset=1')); }); }, teacher: true }
   ];
@@ -165,7 +167,9 @@
     if (!B().modalName || B().modalName() !== 'bundle') return;
     var st = document.getElementById('modalBox'), sc = st ? st.scrollTop : 0; open(kind, true); var b = document.getElementById('modalBox'); if (b) b.scrollTop = sc;
   }
-  document.addEventListener('jm-tt-class', function () { setTimeout(refresh, 200); });
+  // 반·사용자가 바뀌면 바로 다시 그려요 — 예전에는 document 에서 들어서(시간표 모듈은 window 로 보냄) 한 번도 안 불렸어요
+  global.addEventListener('jm-class-change', function () { setTimeout(refresh, 200); });
+  if (!global.JMClassUser) global.addEventListener('jm-tt-class', function () { setTimeout(refresh, 200); });
 
   global.JMBundle = { open: open, allCards: allCards, DATE_CARDS: DATE_CARDS, TIME_CARDS: TIME_CARDS, WX_CARDS: WX_CARDS };
 })(window);

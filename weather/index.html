@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#2f6f9f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="정문 상황판"><!-- 휴대폰 홈 화면 앱 -->
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261203-106'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
+<script>window.APP_V = '20261203-107'; /* 그림·코드를 바꾸면 이 값과 아래 ?v= 를 함께 올려요(브라우저 캐시 새로고침) */</script>
 <script>/* 깜빡임 없는 새로 고침(js/smooth.js): 새 판으로 건너온 직후·첫 화면의 준비 표시 */
 (function(){var h=document.documentElement,r=null,vt=!!(window.CSSViewTransitionRule||(window.PageRevealEvent&&window.PageSwapEvent));try{r=JSON.parse(sessionStorage.getItem('jm_soft')||'null');if(r&&Date.now()-r.t>30000)r=null}catch(e){}
 addEventListener('pagereveal',function(e){window.__jmvt=e.viewTransition||null});
@@ -23,6 +23,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <link rel="stylesheet" href="css/style.css?v=20261203-100">
 <link rel="stylesheet" href="css/weather-tabs.css?v=20261203-106"><!-- 「지금 날씨」 창 탭(지금·시간별·이번 주·자세히) -->
 <link rel="stylesheet" href="css/class-plate.css?v=20261203-81">
+<link rel="stylesheet" href="css/class-user.css?v=20261203-107"><!-- 사용자(담임·교과·개발자) 표시: 교과 깃발 · 오늘 내 수업 -->
 <link rel="stylesheet" href="css/calendar-board.css?v=20261203-73"><link rel="stylesheet" href="css/events-admin.css?v=20261203-73"><!-- 「달력」 큰 창(달·주) -->
 <link rel="stylesheet" href="css/nameplate.css?v=20261202-52"><!-- 반 이름표(복도 반 표지판 모양) -->
 <link rel="stylesheet" href="css/suggest.css?v=20261202-59"><link rel="stylesheet" href="css/msgbox.css?v=20261203-89"><!-- 메시지함(메시지·개발자 노트) --><!-- 기둥 메시지함 -->
@@ -169,7 +170,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 
 <script src="js/config.js?v=20261203-94"></script>
 <script src="js/app-install.js?v=20261202-60"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
-<script src="js/usage-log.js?v=20261203-103"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
+<script src="js/usage-log.js?v=20261203-107"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
 <script src="js/voice.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-sound.js?v=20261202-52" charset="utf-8"></script>
 <script src="js/weather-data.js?v=20261202-52"></script>
@@ -182,6 +183,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/notices.js?v=20261203-73"></script>
 <script src="js/event-media.js?v=20261202-52"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
 <script src="js/admin-mode.js?v=20261203-81"></script><!-- 관리자 모드(이 기기가 선생님 기기, 표시용) -->
+<script src="js/class-user.js?v=20261203-107"></script><!-- 사용자 한 곳(담임·교과 선생님·개발자) · 바뀌면 jm-class-change 하나로 -->
 <script src="js/admin.js?v=20261203-95"></script>
 <script src="js/admin-evt.js?v=20261202-52"></script><!-- 관리 화면 「행사 자료」 탭 -->
 <script src="js/event-broadcast-admin.js?v=20261203-69"></script><!-- 관리 화면 「행사 방송」 탭 -->
@@ -193,17 +195,17 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/mobile.js?v=20261202-60"></script><script src="js/refresh.js?v=20261202-64"></script><!-- 지금 새로 고침(설정 맨 위)·왼쪽 위 모서리 꾹 누르기 --><!-- 휴대폰 안전 영역·세로 안내·화면 항상 켜기 -->
 <script src="js/weather-tabs.js?v=20261203-106"></script><!-- 「지금 날씨」 창 탭 -->
 <script src="js/app.js?v=20261203-106"></script>
-<script src="lib/qrcode.js?v=20261202-52"></script><script src="js/app-badge.js?v=20261203-95"></script><!-- 앱 아이콘 숫자(작업 표시줄 배지·파비콘·제목, ?badgedebug) --><script src="js/msgbox.js?v=20261203-95"></script><script src="js/suggest.js?v=20261203-87"></script><!-- 기둥 메시지함(패들렛, QR) -->
+<script src="lib/qrcode.js?v=20261202-52"></script><script src="js/app-badge.js?v=20261203-95"></script><!-- 앱 아이콘 숫자(작업 표시줄 배지·파비콘·제목, ?badgedebug) --><script src="js/msgbox.js?v=20261203-107"></script><script src="js/suggest.js?v=20261203-87"></script><!-- 기둥 메시지함(패들렛, QR) -->
 <script src="js/calendar-board.js?v=20261203-73"></script><!-- 「달력」 큰 창: 달·주 보기, 우리 반 일정(이 기기에만 저장) -->
-<script src="js/class-plate.js?v=20261203-81"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
+<script src="js/class-plate.js?v=20261203-107"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
 <script src="js/tray-link.js?v=20261203-101"></script><!-- 「급식판 차리기」 창 열기(학습 모음의 급식 카드) + 관리 「급식판 차리기」 탭 -->
-<script src="js/bundle.js?v=20261203-90"></script><!-- 네온 간판 묶음 창 -->
+<script src="js/bundle.js?v=20261203-107"></script><!-- 네온 간판 묶음 창 -->
 <script src="js/event-broadcast.js?v=20261203-73"></script><!-- 행사 방송 입장 안내판(캐릭터가 설치·철거) -->
 <script src="js/recess.js?v=20261203-83"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
 <script src="js/visitors.js?v=20261202-56"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
-<script src="js/class-stats-sync.js?v=20261203-90"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
+<script src="js/class-stats-sync.js?v=20261203-107"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
 <script src="js/class-stats-chart.js?v=20261203-99"></script><!-- 반별 통계 그래프(꺾은선·막대·쌓은 막대·반 비교, SVG 직접 그리기) -->
-<script src="js/class-stats-view.js?v=20261203-99"></script><!-- 관리자 「통계」 확장 보기(반별 매일·누적) -->
+<script src="js/class-stats-view.js?v=20261203-107"></script><!-- 관리자 「통계」 확장 보기(반별 매일·누적) -->
 <script src="js/stats-view.js?v=20261203-78"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
 <script src="js/mascot-daily.js?v=20261203-71"></script><!-- 정이·무니 매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓 -->
 <script src="js/char-admin.js?v=20261203-71"></script><!-- 관리 화면 「캐릭터」 탭(자동/고정 · 정이/무니 고르기) -->
@@ -219,6 +221,6 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/mascot-voice-toggle.js?v=20261203-98"></script><!-- 정이·무니 옆 「말하기」(옷차림 멘트만) · 하단 바 「관리」 위 「안내 멘트」(전체 멘트) 스위치 -->
 <script src="js/dayopen.js?v=20261203-105"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) -->
 <script src="js/outfit-kit.js?v=20261202-64"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
-<script type="module" src="js/timetable-board.js?v=20261202-64"></script>
+<script type="module" src="js/timetable-board.js?v=20261203-107"></script>
 </body>
 </html>

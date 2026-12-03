@@ -60,6 +60,7 @@
   // 이 기기의 반 이름(예: 초6-1) — 시간표 모듈 설정(jm-weather.tt.class)에서 읽어요
   var PREFIX = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
   function classLabel() {
+    try { if (global.JMClassUser) return JMClassUser.statLabel() || ''; } catch (e) {} // 담임 「초6-1」 · 교과 선생님 「교과 음악(초)」(js/class-user.js)
     try {
       var core = global.JMTT && JMTT.core;
       if (core && core.getClass) { var c = core.getClass(); return c ? core.formatClassLabel(c) : ''; }
@@ -160,6 +161,7 @@
     // 켜져 보이던 시간
     T.last = document.visibilityState === 'visible' ? Date.now() : 0;
     setInterval(tickTime, 15000);
+    addEventListener('jm-class-change', function () { if (DEMO) return; var st = load(), o = day(st), k = classLabel(); if (!k) delete o.k; save(st); }); // 반·사용자를 바꾸면 오늘 기록의 반 이름도 바로
     setInterval(flushTime, 60000);
     document.addEventListener('visibilitychange', flushTime);
     addEventListener('pagehide', flushTime);

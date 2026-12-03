@@ -45,10 +45,12 @@
   function loadMy() { S.my.name = lsGet('name') || ''; S.my.kind = lsGet('kind') === 'class' ? 'class' : 'staff'; S.my.registered = !!S.my.name; }
 
   /* ───── 상황판 반(반 명패)을 메시지함 반으로 자동 정하기 ─────
-     반 명패가 쓰는 저장값(jm-weather.tt.class)을 읽어요. 반이 있고 이름·반을 손으로 정한 적이 없으면 「초6-1」로 자동 등록해요.
+     사용자(js/class-user.js)가 있으면 그 이름: 담임은 「초6-1」, 교과 선생님은 「교과 음악」. 없으면 반 명패가 쓰는 저장값(jm-weather.tt.class)을 읽어요.
+     'jm-class-change' 하나로 바로 따라가요. 반이 있고 이름·반을 손으로 정한 적이 없으면 「초6-1」로 자동 등록해요.
      반을 바꾸면 표시 반만 따라가요(token 은 그대로라 대화는 이어져요. 이름 변경은 반이 실제로 달라졌을 때만 서버에 한 번 보내요). */
   var PFX = { '초등': '초', '중학': '중', '고등': '고', '전공과': '전공' };
   function plateClass() {
+    try { if (global.JMClassUser) return JMClassUser.msgName() || ''; } catch (e) {}
     try {
       var c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null');
       if (c && PFX[c.course] && +c.grade > 0 && +c.classNo > 0) return PFX[c.course] + (+c.grade) + '-' + (+c.classNo);
@@ -61,11 +63,13 @@
     var lab = plateClass(); if (!lab) return Promise.resolve();
     if (S.my.registered && lsGet('auto') !== '1') return Promise.resolve();      // 손으로 정한 이름은 그대로
     if (S.my.registered && S.my.name === lab && S.my.kind === 'class' && lsGet('autoSynced') === lab) return Promise.resolve();
-    S.my.name = lab; S.my.kind = 'class'; S.my.registered = true; lsSet('name', lab); lsSet('kind', 'class'); lsSet('auto', '1'); setBadge();
+    var kind = global.JMClassUser ? JMClassUser.msgKind() : 'class';
+    if (S.my.registered && S.my.name === lab && S.my.kind === kind && lsGet('autoSynced') === lab) return Promise.resolve();
+    S.my.name = lab; S.my.kind = kind; S.my.registered = true; lsSet('name', lab); lsSet('kind', kind); lsSet('auto', '1'); setBadge();
     if (S.root && S.view === 'home') render();
     if (!available()) return Promise.resolve();
     autoBusy = true;
-    return api({ action: 'msgHello', token: token(), name: lab, kind: 'class' }).then(function () { lsSet('autoSynced', lab); S.my.rev = ''; }, function () {}).then(function () { autoBusy = false; if (S.root && S.view === 'home') updateHome(); });
+    return api({ action: 'msgHello', token: token(), name: lab, kind: kind }).then(function () { lsSet('autoSynced', lab); S.my.rev = ''; }, function () {}).then(function () { autoBusy = false; if (S.root && S.view === 'home') updateHome(); });
   }
 
   /* ───── 보조 ───── */
@@ -650,7 +654,8 @@
   }
   function boot() {
     loadAdmin(); loadMy(); setBadge(); autoClass();
-    global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
+    global.addEventListener('jm-class-change', function () { setTimeout(autoClass, 200); }); // 담임·교과 저장(시간표의 jm-tt-class 도 여기로 모여요)
+    if (!global.JMClassUser) global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인
     function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && available()) poll(true); }
     document.addEventListener('visibilitychange', onFocus); global.addEventListener('focus', onFocus);
