@@ -11,6 +11,7 @@
  *   주소가 없으면(배포 전) 「새 메시지함 준비 중」으로 보이고 패들렛 건의는 그대로 써요.
  * 시험: 주소에 ?mockmsg → 서버 없이 이 브라우저 안의 시험 서버(js/msgbox-mock.js, 시험용 PIN 은 화면에 나와요).
  * 폴링: 관리자 60초 · 사용자 3분 · 화면이 다시 보일 때(20초 이상 지났을 때). 바뀐 곳만 고쳐 그려서 깜빡이지 않아요.
+ *   창이 최소화·뒤에 있어도(document.hidden) 계속 확인해요 → 작업 표시줄 앱 아이콘 숫자(js/app-badge.js)가 갱신돼요(2026-12-03).
  * 개발자 노트: 관리자가 승인해 보낸 업데이트 노트(서버 noteList, 누구나 받음·반 구분 없음). 기기마다 읽음 표시는 localStorage(noteRead). 안 읽은 노트는 최근 14일 것만 세요.
  *   서버가 아직 note 동작을 모르면(재배포 전) 조용히 건너뛰고, 관리자가 보내려 할 때만 「서버 업데이트 필요」 안내를 보여요.
  * 소리: 새 글이 오면 기존 「버튼 소리」 설정을 따라 조용한 딩 한 번(JMBoard.chime).
@@ -133,20 +134,22 @@
 
   /* ───── 배지·새 글 알림 ───── */
   function setBadge() {
-    var n = 0, kind = '';
-    if (S.admin) { n = S.unread; kind = 'admin'; }
-    else if (S.my.registered) { n = newReplies().length; kind = 'user'; }
+    var n = 0, kind = '', ad = 0, rp = 0;
+    if (S.admin) { n = ad = S.unread; kind = 'admin'; }
+    else if (S.my.registered) { n = rp = newReplies().length; kind = 'user'; }
     var nn = unreadNotes().length; // 안 읽은 개발자 노트도 같은 배지·앱 아이콘 숫자에 더해요
     if (nn) { kind = n ? 'mix' : 'note'; n += nn; }
     try { global.SuggestBox && SuggestBox.setBadge && SuggestBox.setBadge(n, kind); } catch (e) {}
-    appBadge(n);
+    appBadge(n, { admin: ad, replies: rp, notes: nn, kind: kind });
   }
-  /* 설치 앱(작업표시줄) 알림: Badging API 숫자 · 탭 제목 「(2) …」 · (관리자만, 선택) 조용한 알림 1건. 지원 안 되면 조용히 건너뛰어요.
-     ※ 서비스워커·푸시가 없어서 앱(상황판)이 켜져 있는 동안 확인할 때만 동작해요(최소화·백그라운드는 가능, 완전히 닫으면 불가). */
+  /* 설치 앱(작업표시줄) 알림: Badging API 숫자 · 탭 제목 「(2) …」 · 일반 탭 파비콘 숫자 → js/app-badge.js(JMAppBadge)가 맡아요(?badgedebug 진단).
+     · (관리자만, 선택) 조용한 알림 1건은 아래 osNotify.
+     ※ 푸시가 없어서 앱(상황판)이 켜져 있는 동안 확인할 때만 동작해요(최소화·백그라운드는 가능, 완전히 닫으면 불가). */
   var TITLE0 = '', lastBadge = -1;
-  function appBadge(n) {
+  function appBadge(n, detail) {
     n = n > 0 ? n : 0;
-    if (n === lastBadge) return; lastBadge = n;
+    if (global.JMAppBadge) { try { JMAppBadge.set(n, detail, 'msgbox'); } catch (e) {} return; }
+    if (n === lastBadge) return; lastBadge = n; // (app-badge.js 를 못 불렀을 때만 쓰는 옛 길)
     try {
       if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n).catch(function () {});
       else if (n === 0 && navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
@@ -284,8 +287,11 @@
   }
   function schedule() {
     clearTimeout(S.pollT);
-    if (!available()) { S.pollT = setTimeout(schedule, 30000); return; }
-    S.pollT = setTimeout(function () { if (!document.hidden) poll(); schedule(); }, S.admin ? ADMIN_POLL : USER_POLL);
+    if (!available()) { S.pollT = setTimeout(schedule, 30000); S.nextPoll = 0; return; }
+    var every = S.admin ? ADMIN_POLL : USER_POLL;
+    S.every = every; S.nextPoll = now() + every;
+    // 창이 최소화·뒤에 있어도 확인해요(예전에는 document.hidden 이면 건너뛰어 작업 표시줄 숫자가 멈춰 있었어요)
+    S.pollT = setTimeout(function () { poll(); schedule(); }, every);
   }
 
   /* ───── 깜빡임 없는 목록 고치기(키별로 바뀐 칸만) ───── */
@@ -657,6 +663,7 @@
   global.MsgBox = {
     mount: mount, unmount: unmount, available: available, isAdmin: function () { return S.admin; },
     badge: function () { return (S.admin ? S.unread : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
+    diag: function () { return { api: base() === 'mock' ? 'mock' : (base() ? 'server' : ''), admin: S.admin, atkExp: +lsGet('atkExp') || 0, registered: S.my.registered, lastPoll: S.lastPoll, nextPoll: S.nextPoll || 0, every: S.every || 0, offline: S.offline, noteOld: S.noteOld }; },
     // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문
     note: { recheck: function () { S.noteOld = false; S.nrev = ''; return refreshNotes(true); }, send: noteSend, refresh: function () { return refreshNotes(true); }, list: function () { return S.notes.slice(); }, loaded: function () { return S.noteLoaded; }, old: function () { return S.noteOld; },
       adminKey: adminKey, login: function (pin) { return adminLogin(pin).then(function () { schedule(); setBadge(); }); }, view: noteView, html: noteHtml, friendly: friendly },
