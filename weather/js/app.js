@@ -1141,6 +1141,7 @@
     now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
     offDay: function (d) { return offDay(d); },
+    duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
     feature: function (id) { // 반 명패 창(js/class-plate.js)의 바로가기: 하단 바 버튼과 같은 창을 열어요
       if (id === 'calendar') openCalendar(true); else if (id === 'dust') openDust(true); else if (id === 'outfit') openOutfit();

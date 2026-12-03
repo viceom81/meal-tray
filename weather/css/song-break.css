@@ -1,0 +1,60 @@
+/* 쉬는 시간 동요 준비 창 (js/song-break.js) — 왼쪽 아래(쉬는 시간 안내창은 가운데 아래라 서로 겹치지 않아요), 누르면 전체 화면 */
+#ui > #songCard { pointer-events: auto; }
+.sng-card { position: absolute; left: 28px; top: 776px; width: 486px; height: 150px; z-index: 6; box-sizing: border-box; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #12507A;
+  border-radius: 34px; background: rgba(255, 255, 255, .95); border: 5px solid #FFB45C; box-shadow: 0 12px 28px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .75);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translateX(-24px); }
+.sng-card[hidden] { display: none; }
+.sng-card.in { animation: sng-in .36s ease-out forwards; }
+.sng-card.out { opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .3s; }
+@keyframes sng-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+.sng-main { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; gap: 18px; padding: 0 56px 0 16px; margin: 0; border: 0; background: none; border-radius: 28px; cursor: pointer; text-align: left; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sng-main:active { transform: scale(.985); }
+.sng-main:focus-visible { outline: 4px solid #1B8FC6; outline-offset: -4px; }
+.sng-thumb { position: relative; flex: 0 0 150px; height: 112px; border-radius: 30px; background: linear-gradient(160deg, #E6F8FF 0%, #FFF1DC 100%); box-shadow: inset 0 0 0 2px rgba(27, 143, 198, .14); }
+.sng-mas { position: absolute; left: 6px; right: 6px; bottom: 4px; width: calc(100% - 12px); height: calc(100% - 10px); object-fit: contain; }
+.sng-play { position: absolute; right: -10px; bottom: -10px; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #E8463B; color: #FFF; box-shadow: 0 0 0 4px #FFF, 0 6px 12px rgba(120, 30, 20, .35); }
+.sng-play svg { margin-left: 3px; }
+.sng-play::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid rgba(232, 70, 59, .55); animation: sng-ring 2.2s ease-out infinite; }
+@keyframes sng-ring { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.5); opacity: 0; } }
+.sng-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sng-eye { display: inline-block; padding: 2px 14px 4px; border-radius: 999px; background: #1B8FC6; color: #FFF; font-size: 21px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sng-soon .sng-eye { background: #FFB45C; text-shadow: 0 1px 0 rgba(150, 80, 0, .3); }
+.sng-title { font-weight: 400; font-size: 54px; line-height: 1.05; color: #1B8FC6; letter-spacing: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sng-sub { font-size: 22px; line-height: 1.1; color: #4A6A86; }
+.sng-x { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; padding: 0; margin: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(18, 80, 122, .08); color: #5E7C96; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sng-x:hover { background: rgba(18, 80, 122, .16); }
+.sng-x:focus-visible { outline: 3px solid #1B8FC6; }
+
+/* ---------- 전체 화면 재생 ---------- */
+.sng-fs { position: fixed; inset: 0; z-index: 2147483000; background: #000; display: flex; align-items: center; justify-content: center; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+.sng-stage { position: absolute; inset: 0; }
+.sng-video, .sng-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
+.sng-fx { position: absolute; right: 24px; top: 20px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 22px 0 16px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #12507A; font: inherit; font-size: 24px; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .25s; -webkit-tap-highlight-color: transparent; }
+.sng-fs.sng-ctl .sng-fx { opacity: 1; pointer-events: auto; }
+.sng-fx:focus-visible { outline: 4px solid #5CE1FF; }
+.sng-fail { position: absolute; left: 50%; top: 50%; z-index: 3; width: 560px; max-width: 86%; transform: translate(-50%, -50%); box-sizing: border-box; padding: 22px 30px 26px; border-radius: 34px; background: #FFF; border: 6px solid #5CE1FF; text-align: center; color: #12507A; box-shadow: 0 16px 40px rgba(0, 0, 0, .5); }
+.sng-fail[hidden] { display: none; }
+.sng-fail img { width: 150px; height: 120px; object-fit: contain; }
+.sng-fail p { margin: 6px 0 16px; font-size: 28px; line-height: 1.35; }
+.sng-fb { height: 56px; padding: 0 36px; border: 0; border-radius: 999px; background: #1B8FC6; color: #FFF; font: inherit; font-size: 26px; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sng-card.in { animation: none; opacity: 1; transform: none; }
+  .sng-play::after { animation: none; display: none; }
+}
+
+/* ---------- 관리 화면 「쉬는 시간 동요」 탭 ---------- */
+.adm-sg { max-width: 760px; }
+.adm-sg .sg-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.adm-sg .sg-row > b { flex: 0 0 188px; font-weight: 600; color: #2B2B2B; }
+.adm-sg input[type=text], .adm-sg input[type=url] { flex: 1 1 320px; min-width: 0; height: 40px; padding: 0 12px; border: 2px solid #CFE0EC; border-radius: 10px; font-size: 16px; }
+.adm-sg input[type=number] { width: 84px; height: 40px; padding: 0 10px; border: 2px solid #CFE0EC; border-radius: 10px; font-size: 16px; text-align: right; }
+.adm-sg .sg-sw { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+.adm-sg .sg-hint { margin: 2px 0 0 200px; font-size: 13px; color: #5A6A7A; }
+.adm-sg .sg-state { padding: 12px 16px; border-radius: 12px; background: #FFF6E5; border: 2px solid #FFD58A; color: #7A4A00; font-size: 15px; line-height: 1.5; }
+.adm-sg .sg-state.ok { background: #E9F8EF; border-color: #8FD6A8; color: #14633A; }
+.adm-sg .adm-actions { margin: 14px 0 8px; }
+.adm-sg .sg-state { margin-top: 12px; }
+.adm-sg .sg-file { margin: 6px 0 4px 200px; font-size: 14px; color: #3A4A5A; }
+@media (max-width: 760px) { .adm-sg .sg-row > b { flex-basis: 100%; } .adm-sg .sg-hint { margin-left: 0; } }

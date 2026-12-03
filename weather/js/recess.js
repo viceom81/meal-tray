@@ -58,6 +58,19 @@
     }
     return null;
   }
+  // 오늘의 '수업 사이 빈 시간' 목록(쉬는 날은 빈 목록) — 동요 준비 창(js/song-break.js)이 같은 시정표를 그대로 써요
+  //   → [{ id, from, to, prev, next }] (분 단위, from=앞 수업 끝 · to=다음 수업 시작)
+  function breaksOf(d) {
+    var out = [];
+    if (!global.Bell || !Bell.table) return out;
+    try { if (global.JMBoard && JMBoard.offDay && JMBoard.offDay(d)) return out; } catch (e) {}
+    var T = Bell.table(course());
+    for (var i = 0; i + 1 < T.length; i++) {
+      var a = T[i], b = T[i + 1];
+      if (b.from > a.to) out.push({ id: ymd(d) + ':' + a.to + '-' + b.from, from: a.to, to: b.from, prev: a, next: b });
+    }
+    return out;
+  }
   function nextText(n) { // 「2교시 전」
     if (!n) return '';
     if (n.kind === 'lunch') return '점심시간 전';
@@ -186,7 +199,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   global.JMRecess = {
-    update: update, dismiss: function () { dismiss(true); }, breakAt: breakAt,
+    update: update, dismiss: function () { dismiss(true); }, breakAt: breakAt, breaksOf: breaksOf,
     reset: function () { try { localStorage.removeItem(DONE); } catch (e) {} mode = ''; curId = ''; update(); },
     prefs: function () { return { on: P.on, style: P.style, subject: P.subject }; }
   };

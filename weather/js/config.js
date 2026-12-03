@@ -111,6 +111,12 @@ window.WEATHER_CONFIG = {
   //   enabled 켜기 · style 'card'(큰 창, 가운데 아래) 또는 'banner'(위쪽 작은 배너) · showSubject 다음 과목 보이기(기본 끔: 시간표를 받아 둔 반만)
   //   설정 메뉴에서 기기마다 바꿀 수 있어요. 점검: ?time=09:42&date=2026-12-02 · ?recess=card|banner|off
   recess: { enabled: true, style: 'card', showSubject: false, phrases: ['물을 마셔요', '화장실에 다녀와요', '기지개를 쭉 펴요', '다음 수업을 준비해요'] },
+  // 쉬는 시간 동요 준비 창(js/song-break.js): 수업→수업 사이 쉬는 시간이 시작되기 leadMin 분 전에 왼쪽 아래에 작은 「동요」 창이 떠요.
+  //   누르면 전체 화면으로 재생, 끝나거나 닫으면 사라져요. 아무도 안 눌러도 쉬는 시간이 끝나고 afterMin 분 뒤엔 저절로 사라져요.
+  //   점심시간·하교·등교·쉬는 날에는 안 떠요. 영상 주소(url)는 비워 둬요: 저작권이 있는 동요 영상은 이 공개 저장소에 올리지 않아요.
+  //   → 관리 화면(7189) 「쉬는 시간 동요」 탭에서 주소(유튜브 등)를 넣거나 이 기기에 영상 파일을 넣어요(이 기기에만 저장). 모든 기기에 같은 주소를 쓰려면 아래 url 에 적어도 돼요.
+  //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:39&date=2026-12-02(시각 흉내) · ?song=off
+  song: { enabled: true, title: '엉덩이 쿵', url: '', leadMin: 1, afterMin: 5 },
 
   // 시정표(2026학년도, 학교 문서) — 고치면 네온 간판에 바로 반영돼요. 줄 사이 빈 시간은 '쉬는 시간'.
   // 설정 메뉴 과정 → 어느 표를 쓸지(courseTable), 간판에 붙는 이름(courseLabel). 전공과는 초등 표를 써요.
