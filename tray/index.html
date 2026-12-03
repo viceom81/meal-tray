@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>오늘의 급식판 차리기 · 서울정문학교</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
+<link rel="apple-touch-icon" href="../weather/img/icon/apple-touch-icon.png">
+<link rel="stylesheet" href="css/tray.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <img src="../weather/img/mascot/mascot_idle.png" alt="" width="64" height="60">
+      <h1>오늘의 <b>급식판</b> 차리기</h1>
+    </div>
+    <nav class="datenav" aria-label="날짜 고르기">
+      <button class="nav" id="prevDay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>전날</span></button>
+      <div class="datebox" id="dateBox" aria-live="polite"><strong id="dateText">…</strong><span class="chip" id="dateChip"></span></div>
+      <button class="nav" id="nextDay" type="button"><span>다음날</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="nav today" id="goToday" type="button">오늘</button>
+    </nav>
+    <div class="tools">
+      <button class="tool" id="peek" type="button" aria-label="메뉴 다시 보기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>메뉴 다시 보기</span></button>
+      <button class="tool" id="readAll" type="button" aria-label="메뉴 읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>메뉴 읽어 주기</span></button>
+      <button class="tool" id="mute" type="button" aria-pressed="false"><svg id="muteIcon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="muteText">소리 켜짐</span></button>
+    </div>
+  </header>
+
+  <nav class="levels" id="levels" aria-label="단계 고르기" role="radiogroup"></nav>
+
+  <main class="main" id="main">
+    <p class="banner" id="banner" hidden></p>
+    <div class="play" id="play">
+      <div class="stagewrap"><div class="stage" id="stage"></div></div>
+      <aside class="side">
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+        <div class="shelf" id="shelf" aria-label="음식 그림 카드"></div>
+        <div class="progress"><span id="progText"></span><button class="reset" id="reset" type="button">처음부터 다시</button></div>
+      </aside>
+    </div>
+    <section class="notice" id="notice" hidden></section>
+  </main>
+</div>
+
+<div class="overlay" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="sheet">
+    <h2 id="introTitle">오늘 급식을 잘 보고 기억해요</h2>
+    <div class="stage mini" id="introStage"></div>
+    <div class="row">
+      <button class="big ghost" id="introRead" type="button">읽어 주기</button>
+      <button class="big" id="introGo" type="button">기억했어요! 시작</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="sheet praise">
+    <img src="../weather/img/mascot/versions/v_jjak.png" alt="정이와 무니가 함께 손을 들어 칭찬해요" width="320" height="306">
+    <h2 id="doneTitle">참 잘했어요!</h2>
+    <p id="doneText">오늘의 급식판이 완성됐어요.</p>
+    <div class="row">
+      <button class="big ghost" id="doneAgain" type="button">한 번 더</button>
+      <button class="big" id="doneNext" type="button">다음 단계로</button>
+      <button class="big ghost" id="doneClose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

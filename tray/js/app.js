@@ -1,0 +1,425 @@
+/* 오늘의 급식판 차리기 — 화면·소리·입력. 사용 기록은 단계별 완료 횟수만 이 기기에 저장(서버 전송 없음). */
+(function () {
+  'use strict';
+  var C = window.JMTrayCore, $ = function (s) { return document.querySelector(s); };
+  var Q = new URLSearchParams(location.search);
+  var MOCK = Q.has('mock') ? (Q.get('mock') || '') : null;
+  var WEEKDAY = '일월화수목금토';
+  var LS_LEVEL = 'jm-tray.level', LS_MUTE = 'jm-tray.muted', LS_STATS = 'jm-tray.stats', LS_CACHE = 'jm-tray.cache';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- 날짜(한국 시간) ----------
+  function kstToday() {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return p.replace(/-/g, '');
+  }
+  var fixed = /^\d{4}-\d{2}-\d{2}$/.test(Q.get('date') || '') ? Q.get('date').replace(/-/g, '') : null;
+  var todayOf = function () { return fixed || kstToday(); };
+  function dayText(s) { var d = C.toDate(s); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAY[d.getDay()] + '요일'; }
+
+  // ---------- 상태 ----------
+  var S = { today: todayOf(), ymd: todayOf(), follow: !fixed, level: 1, status: 'loading', day: null, offline: false,
+    round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0 };
+  var lv = parseInt(Q.get('level') || lsGet(LS_LEVEL), 10); S.level = C.LEVELS[lv] ? lv : 1;
+  var foodCut = {}, allNames = [];
+
+  // ---------- 소리(Web Audio, 첫 터치 전에는 소리 없음) ----------
+  function prefs() { try { return JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { return {}; } }
+  var muted = lsGet(LS_MUTE) === '1';
+  var actx = null, gestured = false;
+  function boardOk(kind) { var p = prefs(); return p.master !== false && p[kind] !== false; }
+  function soundOk() { return !muted && boardOk('chime'); }
+  function voiceOk() { return !muted && boardOk('voice') && 'speechSynthesis' in window; }
+  function unlock() {
+    gestured = true;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (actx && actx.state === 'suspended') try { actx.resume(); } catch (e) {}
+  }
+  ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, unlock, { passive: true }); });
+  function tone(freq, t0, dur, vol, type) {
+    var v = prefs().volume; v = (v == null || isNaN(+v)) ? 0.7 : Math.max(0, Math.min(1, +v));
+    var o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
+    o.type = type || 'sine'; o.frequency.value = freq; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    var peak = vol * v, t = actx.currentTime + t0;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sfx(kind) {
+    if (!gestured || !actx || !soundOk()) return;
+    try {
+      if (kind === 'ok') { tone(659, 0, 0.28, 0.16); tone(880, 0.09, 0.34, 0.14); }
+      else if (kind === 'soft') { tone(392, 0, 0.3, 0.07, 'triangle'); tone(330, 0.16, 0.4, 0.06, 'triangle'); }
+      else if (kind === 'pick') tone(740, 0, 0.1, 0.06);
+      else if (kind === 'done') [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * 0.11, 0.5, 0.13); });
+    } catch (e) {}
+  }
+  var koVoice = null;
+  function speak(text) {
+    if (!voiceOk() || !gestured) return;
+    try {
+      var ss = window.speechSynthesis; ss.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.85;
+      var vs = ss.getVoices(); koVoice = koVoice || vs.find(function (x) { return /^ko/i.test(x.lang); });
+      if (koVoice) u.voice = koVoice;
+      var v = prefs().volume; if (v != null && !isNaN(+v)) u.volume = Math.max(0.1, Math.min(1, +v));
+      ss.speak(u);
+    } catch (e) {}
+  }
+  function paintMute() {
+    var b = $('#mute'); b.setAttribute('aria-pressed', String(muted)); b.setAttribute('aria-label', muted ? '소리 꺼짐, 누르면 켜요' : '소리 켜짐, 누르면 꺼요');
+    $('#muteText').textContent = muted ? '소리 꺼짐' : '소리 켜짐';
+    $('#muteIcon').innerHTML = muted
+      ? '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/>'
+      : '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 010 6"/>';
+  }
+  $('#mute').addEventListener('click', function () {
+    unlock(); muted = !muted; lsSet(LS_MUTE, muted ? '1' : '0'); if (muted && window.speechSynthesis) speechSynthesis.cancel(); paintMute(); if (!muted) sfx('pick');
+  });
+
+  // ---------- 사용 기록(단계·완료 횟수만) ----------
+  function stats() { try { var j = JSON.parse(lsGet(LS_STATS) || 'null'); if (j && j.done) return j; } catch (e) {} return { v: 1, done: {} }; }
+  function bumpDone(level) { var s = stats(); s.done[level] = (s.done[level] || 0) + 1; lsSet(LS_STATS, JSON.stringify(s)); }
+
+  // ---------- 급식 불러오기(+오프라인 캐시) ----------
+  var memory = {};   // ymd -> day|null (이번 방문 중 확인한 것)
+  function cacheGet() { try { return JSON.parse(lsGet(LS_CACHE) || '{}') || {}; } catch (e) { return {}; } }
+  function cachePut(day) {
+    var c = cacheGet(); c[day.ymd] = day;
+    Object.keys(c).sort().slice(0, Math.max(0, Object.keys(c).length - 30)).forEach(function (k) { delete c[k]; });
+    lsSet(LS_CACHE, JSON.stringify(c));
+  }
+  async function fetchMeals(ymd) {
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 7000);
+    try {
+      var url = C.NEIS + '&MLSV_FROM_YMD=' + C.addDays(ymd, -1) + '&MLSV_TO_YMD=' + C.addDays(ymd, 6);
+      var r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status);
+      var j = await r.json();
+      var rows = (j.mealServiceDietInfo && j.mealServiceDietInfo[1] && j.mealServiceDietInfo[1].row) || [];
+      var seen = {}; rows.forEach(function (x) { seen[x.MLSV_YMD] = 1; });
+      Object.keys(seen).forEach(function (d) { var day = C.parseNeis(j, d); if (day) { memory[d] = day; cachePut(day); } });
+      if (!(ymd in memory)) memory[ymd] = null;
+      return true;
+    } finally { clearTimeout(t); }
+  }
+  async function loadDay(ymd) {
+    var token = ++S.token; S.ymd = ymd; S.offline = false; S.day = null;
+    if (MOCK !== null) {
+      S.day = C.mockDay(ymd, MOCK); S.status = MOCK === 'fail' ? 'error' : S.day ? 'ok' : C.isWeekend(ymd) ? 'weekend' : 'none';
+      if (MOCK === 'fail') { var cd = cacheGet()[ymd]; if (cd) { S.day = cd; S.status = 'ok'; S.offline = true; } }
+      return finishLoad();
+    }
+    if (C.isWeekend(ymd)) { S.status = 'weekend'; return finishLoad(); }
+    S.status = 'loading'; render();
+    var ok = true;
+    if (!(ymd in memory)) { try { await fetchMeals(ymd); } catch (e) { ok = false; } }
+    if (token !== S.token) return;
+    if (ymd in memory) { S.day = memory[ymd]; S.status = S.day ? 'ok' : 'none'; }
+    else if (!ok) {
+      var c = cacheGet()[ymd];
+      if (c) { S.day = c; S.status = 'ok'; S.offline = true; } else S.status = 'error';
+    }
+    finishLoad();
+  }
+  function finishLoad() { S.finished = false; newRound(); }
+
+  // ---------- 한 판 ----------
+  function newRound() {
+    $('#done').hidden = true; $('#intro').hidden = true;
+    S.placed = {}; S.selected = null; S.wrong = 0;
+    if (S.status === 'ok' && S.day) {
+      var r = null, att = S.attempt;
+      for (var i = 0; i < 6; i++) {
+        r = C.buildRound({ day: S.day, level: S.level, foodCut: foodCut, allNames: allNames, attempt: att + i });
+        var bad = C.validateRound(r, foodCut);
+        if (!bad.length) break;
+        console.error('[급식판] 검증 실패', bad); r = null;
+      }
+      if (!r) { // 헷갈리는 그림 없이 오늘 메뉴만으로 안전하게
+        r = C.buildRound({ day: S.day, level: Math.min(S.level, 3), foodCut: foodCut, allNames: allNames, attempt: att });
+        if (C.validateRound(r, foodCut).length) r = null;
+      }
+      S.round = r;
+      if (!r) { S.status = 'error'; }
+    } else S.round = null;
+    render();
+    if (S.round && S.round.cfg.intro) openIntro();
+  }
+
+  // ---------- 그리기 ----------
+  function pct(v, o, t) { return ((v - o) / t * 100).toFixed(3) + '%'; }
+  function fit(name, wIn, base) {
+    var ch = [].concat(Array.from(name)), n = ch.length, one = wIn * 72 / (n * 1.05);
+    if (one >= 28 || n <= 4) return { lines: [name], pt: Math.min(base, one) };
+    var half = Math.ceil(n / 2);
+    return { lines: [ch.slice(0, half).join(''), ch.slice(half).join('')], pt: Math.min(base, wIn * 72 / (half * 1.05)) };
+  }
+  function stageHTML(round, o) {   // o: {filled:all, placed:{}, sample, labels, interactive}
+    var h = '';
+    round.slots.forEach(function (s, i) {
+      var z = s.zone, filled = o.all || o.placed[s.key] != null;
+      var showLab = o.labels || filled;
+      var rel = function (r) { return 'left:' + pct(r[0], z[0], z[2]) + ';top:' + pct(r[1], z[1], z[3]) + ';width:' + (r[2] / z[2] * 100).toFixed(3) + '%;height:' + (r[3] / z[3] * 100).toFixed(3) + '%'; };
+      var inner = '';
+      if (filled || o.sample) {
+        var cls = 'food' + (filled ? '' : ' sample');
+        inner += s.photo ? '<img class="' + cls + '" alt="" src="' + esc(s.photo) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">'
+          : '<div class="ph" style="' + rel(s.p) + (filled ? '' : ';opacity:.45') + '">사진<br>준비 중</div>';
+      }
+      if (showLab) {
+        var l = s.l.slice(), f = fit(s.name, l[2], s.base);
+        if (f.lines.length > 1) { var g = f.pt * 1.25 / 72; l[1] -= g; l[3] += g; }
+        var bottom = z[1] + z[3] - 0.08; if (l[1] + l[3] > bottom) l[1] = bottom - l[3];
+        var lx = Math.max(l[0], z[0] + 0.05), lw = Math.min(l[2], z[0] + z[2] - 0.05 - lx);
+        inner += '<span class="lab" style="left:' + pct(lx, z[0], z[2]) + ';top:' + pct(l[1], z[1], z[3]) + ';width:' + (lw / z[2] * 100).toFixed(3) + '%;height:' + (l[3] / z[3] * 100).toFixed(3) + '%;font-size:' + (f.pt / 72 / C.W * 100).toFixed(3) + 'cqw">' + f.lines.map(esc).join('<br>') + '</span>';
+      }
+      var aria = filled ? '칸 ' + (i + 1) + ': ' + s.name + ', 놓았어요' : o.labels ? '칸 ' + (i + 1) + ': ' + s.name + ' 놓을 자리' : '빈 칸 ' + (i + 1);
+      h += '<button type="button" class="slot' + (filled ? ' filled' : '') + '" data-key="' + s.key + '" aria-label="' + esc(aria) + '" style="left:' + pct(z[0], 0, C.W) + ';top:' + pct(z[1], C.CROP_Y, C.STAGE_H) + ';width:' + (z[2] / C.W * 100).toFixed(3) + '%;height:' + (z[3] / C.STAGE_H * 100).toFixed(3) + '%">' + inner + '</button>';
+    });
+    return h;
+  }
+  var cardOf = function (id) { return S.round.cards.find(function (c) { return c.id === id; }); };
+  var slotOf = function (key) { return S.round.slots.find(function (s) { return s.key === key; }); };
+  var LV_ICON = {
+    1: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="24" height="32" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="37" y="8" width="24" height="32" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><circle cx="15" cy="24" r="6" fill="#e47a8f"/><circle cx="49" cy="24" r="6" fill="#e47a8f"/><path d="M28 24h8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 5"/></svg>',
+    2: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="4" width="58" height="18" rx="6" fill="#fff" stroke="currentColor" stroke-width="3"/><text x="32" y="19" font-size="14" font-weight="800" text-anchor="middle" fill="#2a2622">가나다</text><path d="M32 25v8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M26 30l6 7 6-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="43" r="3" fill="#e47a8f"/></svg>',
+    3: '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M8 6h48a5 5 0 015 5v18a5 5 0 01-5 5H30l-10 9v-9H8a5 5 0 01-5-5V11a5 5 0 015-5z" fill="#fff" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><text x="32" y="29" font-size="22" font-weight="800" text-anchor="middle" fill="#e47a8f">?</text></svg>',
+    4: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="23" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="43" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="13" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="33" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><path d="M38 35l4 4 7-8" fill="none" stroke="#2f8f61" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  var LV_SUB = { 1: '견본과 같은 그림', 2: '이름을 보고', 3: '기억해서', 4: '오늘 것만 골라서' };
+  function renderLevels() {
+    var done = stats().done;
+    $('#levels').innerHTML = [1, 2, 3, 4].map(function (n) {
+      var L = C.LEVELS[n], on = n === S.level;
+      return '<button type="button" class="lv" role="radio" aria-checked="' + on + '" data-lv="' + n + '" aria-label="' + n + '단계 ' + L.name + (done[n] ? ', 완료 ' + done[n] + '번' : '') + '">' + LV_ICON[n] +
+        '<span class="t"><span class="n">' + n + '단계</span><span class="m">' + L.name + '</span><span class="c">' + (done[n] ? '완료 ' + done[n] + '번' : LV_SUB[n]) + '</span></span></button>';
+    }).join('');
+  }
+  var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 3: '오늘 급식을 기억해서 알맞은 칸에 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
+  var msgTimer = 0;
+  function say(text, kind, keep) {
+    var m = $('#msg'); m.textContent = text; m.className = 'msg' + (kind ? ' ' + kind : '');
+    clearTimeout(msgTimer); if (!keep) msgTimer = setTimeout(function () { say(baseMsg()); }, 3200);
+  }
+  function baseMsg() { var left = S.round ? S.round.slots.length - Object.keys(S.placed).length : 0; return S.selected ? '이제 놓을 칸을 눌러요.' : (INSTR[S.round ? S.round.level : S.level] + (left ? '' : '')); }
+
+  function render() {
+    renderLevels();
+    var d = S.ymd, isToday = d === S.today;
+    $('#dateText').textContent = dayText(d);
+    var diff = Math.round((C.toDate(d) - C.toDate(S.today)) / 864e5);
+    $('#dateChip').textContent = diff === 0 ? '오늘' : diff === -1 ? '어제' : diff === 1 ? '내일' : diff < 0 ? (-diff) + '일 전' : diff + '일 뒤';
+    $('#goToday').hidden = isToday;
+    $('#peek').hidden = !(S.round && S.round.cfg.intro);
+    $('#readAll').hidden = !S.day;
+    var banner = $('#banner');
+    banner.hidden = !S.offline; if (S.offline) banner.textContent = '인터넷이 연결되지 않아서, 저장해 둔 급식을 보여 줘요.';
+    var play = $('#play'), notice = $('#notice');
+    if (S.status === 'ok' && S.round) {
+      notice.hidden = true; play.hidden = false;
+      $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: S.round.cfg.sample, labels: S.round.cfg.labels });
+      renderShelf(); renderProgress(); say(baseMsg(), '', true);
+    } else {
+      play.hidden = true; notice.hidden = false; renderNotice();
+    }
+    wireImages();
+  }
+  function wireImages() {   // 사진 파일을 못 불러오면 '사진 준비 중' 으로 대체
+    document.querySelectorAll('img[data-fallback]').forEach(function (img) {
+      img.addEventListener('error', function () {
+        var ph = document.createElement('div'); ph.className = 'ph'; ph.style.cssText = img.style.cssText; ph.innerHTML = '사진<br>준비 중'; img.replaceWith(ph);
+      }, { once: true });
+    });
+  }
+  function cardFace(c) {
+    return c.photo ? '<img src="' + esc(c.photo) + '" alt="" draggable="false" data-fallback="' + esc(c.name) + '">'
+      : '<span class="ph"><span>' + esc(c.name) + '<small>사진 준비 중</small></span></span>';
+  }
+  function renderShelf() {
+    $('#shelf').innerHTML = S.round.cards.map(function (c, i) {
+      var gone = Object.keys(S.placed).some(function (k) { return S.placed[k] === c.id; });
+      return '<button type="button" class="card' + (gone ? ' gone' : '') + (S.selected === c.id ? ' sel' : '') + '" data-id="' + c.id + '" aria-label="음식 그림 ' + (i + 1) + ': ' + esc(c.name) + '" aria-pressed="' + (S.selected === c.id) + '"' + (gone ? ' tabindex="-1" aria-hidden="true"' : '') + '>' + cardFace(c) + '</button>';
+    }).join('');
+    $('#shelf').querySelectorAll('img[data-fallback]').forEach(function (img) {
+      img.addEventListener('error', function () { var c = S.round.cards.find(function (x) { return x.id === img.closest('.card').dataset.id; }); if (c) { c.photo = null; } img.closest('.card').innerHTML = cardFace({ name: img.dataset.fallback, photo: null }); }, { once: true });
+    });
+  }
+  function renderProgress() {
+    var n = Object.keys(S.placed).length, t = S.round.slots.length;
+    $('#progText').textContent = n + ' / ' + t + ' 차렸어요';
+  }
+  function renderNotice() {
+    var n = $('#notice'), img, h, p, btns = '';
+    var prevBtn = '<button class="big ghost" data-act="prev" type="button">전날 급식 보기</button>';
+    if (S.status === 'loading') { img = 'v_walk.png'; h = '오늘 급식을 가져오고 있어요'; p = '잠깐만 기다려요.'; }
+    else if (S.status === 'weekend') { img = 'v_j1.png'; h = '오늘은 쉬는 날이에요'; p = '토요일, 일요일에는 급식이 없어요. 푹 쉬고 월요일에 만나요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
+    else if (S.status === 'none') { img = 'v_m3.png'; h = '이 날은 급식이 없어요'; p = '학교에 가지 않는 날이거나 급식이 없는 날이에요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
+    else { img = 'v_self.png'; h = '급식 정보를 아직 못 가져왔어요'; p = '인터넷이 연결되어 있는지 선생님과 함께 확인해 봐요.'; btns = '<button class="big" data-act="retry" type="button">다시 해 보기</button>' + prevBtn; }
+    if (S.ymd !== S.today && (S.status === 'weekend' || S.status === 'none')) btns += '<button class="big ghost" data-act="today" type="button">오늘로 가기</button>';
+    n.innerHTML = '<img src="../weather/img/mascot/versions/' + img + '" alt="">' + '<h2>' + h + '</h2><p>' + p + '</p>' + (btns ? '<div class="row">' + btns + '</div>' : '');
+  }
+  $('#notice').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act;
+    if (a === 'prev') go(-1); else if (a === 'next') go(1); else if (a === 'today') loadDay(S.today); else if (a === 'retry') { delete memory[S.ymd]; loadDay(S.ymd); }
+  });
+
+  // ---------- 놓기 ----------
+  function select(id) {
+    if (S.selected === id) { S.selected = null; } else { S.selected = id; sfx('pick'); }
+    document.querySelectorAll('.card').forEach(function (el) { var on = el.dataset.id === S.selected; el.classList.toggle('sel', on); el.setAttribute('aria-pressed', String(on)); });
+    document.querySelectorAll('.slot:not(.filled)').forEach(function (el) { el.classList.toggle('ready', !!S.selected); });
+    say(baseMsg(), '', true);
+  }
+  function rectOf(el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+  function makeFly(cardEl, r) {
+    var f = document.createElement('div'); f.className = 'flycard'; f.innerHTML = cardEl.innerHTML;
+    f.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px'; document.body.appendChild(f); return f;
+  }
+  function moveFly(f, to, ms, scale) {
+    var cur = f.getBoundingClientRect(), cx = cur.left + cur.width / 2, cy = cur.top + cur.height / 2;
+    f.getAnimations().forEach(function (x) { x.cancel(); }); f.style.transform = '';
+    f.style.left = (cx - f.offsetWidth / 2) + 'px'; f.style.top = (cy - f.offsetHeight / 2) + 'px'; cur = f.getBoundingClientRect();
+    var a = f.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + (to.x + to.w / 2 - cur.left - cur.width / 2) + 'px,' + (to.y + to.h / 2 - cur.top - cur.height / 2) + 'px) scale(' + (scale || 1) + ')' }], { duration: reduceMotion ? 1 : ms, easing: 'ease-out', fill: 'forwards' });
+    return a.finished.catch(function () {});
+  }
+  async function attempt(cardId, slotKey, fly) {   // fly: 지금 위치에 떠 있는 카드 복사본(없으면 만든다)
+    var card = cardOf(cardId), slot = slotOf(slotKey), cardEl = document.querySelector('.card[data-id="' + cardId + '"]');
+    var slotEl = document.querySelector('.slot[data-key="' + slotKey + '"]');
+    if (!fly) { fly = makeFly(cardEl, rectOf(cardEl)); cardEl.classList.add('lift'); await moveFly(fly, rectOf(slotEl), 220, 0.9); }
+    var right = card.today && card.name === slot.name && S.placed[slotKey] == null;
+    if (right) {
+      await moveFly(fly, rectOf(slotEl), 110, 0.8); fly.remove();
+      S.placed[slotKey] = cardId; S.selected = null; S.wrong = 0;
+      var n = Object.keys(S.placed).length, total = S.round.slots.length, kbd = document.activeElement && document.activeElement.classList.contains('card');
+      renderShelfPlaced(cardId); updateSlot(slotKey);
+      sparkle(slotEl); sfx('ok'); renderProgress();
+      say(n === total ? '모두 차렸어요!' : '맞아요! ' + slot.name, 'good');
+      if (n === total) { setTimeout(function () { speak(slot.name); }, 0); setTimeout(complete, 900); }
+      else { speak(slot.name); if (kbd) { var nx = document.querySelector('.card:not(.gone)'); if (nx) nx.focus(); } }
+    } else {
+      S.wrong++;
+      slotEl.classList.add('soft'); setTimeout(function () { slotEl.classList.remove('soft'); }, 1200);
+      sfx('soft');
+      var back = rectOf(cardEl); await moveFly(fly, back, 360, 1); fly.remove(); cardEl.classList.remove('lift');
+      if (!card.today) say('이 그림은 오늘 급식에 없어요. 다른 그림을 찾아봐요.', 'gentle');
+      else if (S.placed[slotKey] != null) say('이 칸에는 이미 놓았어요. 다른 칸을 찾아봐요.', 'gentle');
+      else say('음, 여기가 아니에요. 다시 해 봐요.', 'gentle');
+      if (card.today && S.wrong >= 3) { var rightKey = S.round.slots.find(function (s) { return s.name === card.name && S.placed[s.key] == null; }); if (rightKey) { var he = document.querySelector('.slot[data-key="' + rightKey.key + '"]'); he.classList.add('hint'); setTimeout(function () { he.classList.remove('hint'); }, 2600); say('여기에 놓아 볼까요?', 'gentle'); } }
+    }
+  }
+  function renderShelfPlaced(id) { var el = document.querySelector('.card[data-id="' + id + '"]'); if (el) { el.classList.remove('sel', 'lift'); el.classList.add('gone'); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1; } document.querySelectorAll('.slot').forEach(function (s) { s.classList.remove('ready'); }); }
+  function updateSlot(key) {
+    var old = document.querySelector('.slot[data-key="' + key + '"]');
+    var tmp = document.createElement('div');
+    tmp.innerHTML = stageHTML({ slots: S.round.slots.filter(function (s) { return s.key === key; }) }, { placed: S.placed, sample: false, labels: S.round.cfg.labels });
+    var neu = tmp.firstChild; neu.classList.add('pop'); old.replaceWith(neu); wireImages();
+  }
+  function sparkle(el) {
+    if (reduceMotion) return; var st = $('#stage'), sr = st.getBoundingClientRect(), r = el.getBoundingClientRect();
+    for (var i = 0; i < 9; i++) {
+      var s = document.createElement('i'); s.className = 'spark'; var a = i / 9 * Math.PI * 2, d = 5 + (i % 3) * 2;
+      s.style.cssText = 'left:' + ((r.left + r.width / 2 - sr.left) / sr.width * 100) + '%;top:' + ((r.top + r.height / 2 - sr.top) / sr.height * 100) + '%;--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d).toFixed(1) + 'cqw';
+      st.appendChild(s); setTimeout(function (x) { x.remove(); }, 1000, s);
+    }
+  }
+  function complete() {
+    if (!S.round) return;
+    bumpDone(S.round.level); renderLevels(); sfx('done');
+    $('#doneNext').hidden = S.round.level >= 4;
+    $('#doneText').textContent = S.round.level + '단계 「' + S.round.cfg.name + '」를 해냈어요! ' + dayText(S.ymd) + ' 급식판이 완성됐어요.';
+    $('#done').hidden = false; $('#doneNext').hidden ? $('#doneAgain').focus() : $('#doneNext').focus();
+    if (!reduceMotion) for (var i = 0; i < 14; i++) { var s = document.createElement('i'); s.style.left = (8 + Math.random() * 84) + '%'; s.style.top = (70 + Math.random() * 25) + '%'; s.style.animationDelay = (Math.random() * .8) + 's'; var w = document.createElement('span'); w.className = 'stars'; w.appendChild(s); document.body.appendChild(w); setTimeout(function (x) { x.remove(); }, 3400, w); }
+    speak('참 잘했어요!');
+  }
+
+  // 끌어 놓기(pointer events) + 누르고 칸 누르기
+  var drag = null;
+  $('#shelf').addEventListener('pointerdown', function (e) {
+    var el = e.target.closest('.card'); if (!el || el.classList.contains('gone') || e.button > 0) return;
+    drag = { id: el.dataset.id, el: el, x0: e.clientX, y0: e.clientY, moving: false, fly: null, pid: e.pointerId, rect: rectOf(el), over: null };
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  function slotAt(x, y) {
+    var hit = null; document.querySelectorAll('.slot').forEach(function (s) { var r = s.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) hit = s; }); return hit;
+  }
+  $('#shelf').addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    if (!drag.moving && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 10) {
+      drag.moving = true; drag.fly = makeFly(drag.el, drag.rect); drag.el.classList.add('lift');
+      if (S.selected !== drag.id) { S.selected = drag.id; document.querySelectorAll('.card').forEach(function (c) { c.classList.toggle('sel', c === drag.el); }); }
+      document.querySelectorAll('.slot:not(.filled)').forEach(function (s) { s.classList.add('ready'); });
+    }
+    if (drag.moving) {
+      drag.fly.style.transform = 'translate(' + (e.clientX - drag.x0) + 'px,' + (e.clientY - drag.y0) + 'px) scale(1.05)';
+      var s = slotAt(e.clientX, e.clientY); if (s !== drag.over) { if (drag.over) drag.over.classList.remove('over'); if (s && !s.classList.contains('filled')) s.classList.add('over'); drag.over = s; }
+    }
+  });
+  function endDrag(e, cancel) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag; drag = null; try { d.el.releasePointerCapture(d.pid); } catch (x) {}
+    if (d.over) d.over.classList.remove('over');
+    if (!d.moving) { if (!cancel) select(d.id); return; }
+    // 끌던 복사본을 고정 위치로 바꿔 이어서 처리
+    var cur = d.fly.getBoundingClientRect(); d.fly.style.transform = ''; d.fly.style.left = (cur.left + cur.width / 2 - d.rect.w / 2) + 'px'; d.fly.style.top = (cur.top + cur.height / 2 - d.rect.h / 2) + 'px';
+    var s = cancel ? null : slotAt(e.clientX, e.clientY);
+    document.querySelectorAll('.slot').forEach(function (x) { x.classList.remove('ready'); });
+    if (s) { S.selected = null; attempt(d.id, s.dataset.key, d.fly); }
+    else { moveFly(d.fly, d.rect, 300, 1).then(function () { d.fly.remove(); d.el.classList.remove('lift'); }); S.selected = null; d.el.classList.remove('sel'); say(baseMsg()); }
+  }
+  $('#shelf').addEventListener('pointerup', function (e) { endDrag(e, false); });
+  $('#shelf').addEventListener('pointercancel', function (e) { endDrag(e, true); });
+  $('#shelf').addEventListener('click', function (e) {   // 키보드(Enter/Space)로 누른 경우만. 포인터는 pointerup 에서 처리
+    if (e.detail !== 0) return; var el = e.target.closest('.card'); if (el && !el.classList.contains('gone')) select(el.dataset.id);
+  });
+  $('#stage').addEventListener('click', function (e) {
+    var el = e.target.closest('.slot'); if (!el || !S.round) return;
+    var key = el.dataset.key, slot = slotOf(key);
+    if (S.selected && !el.classList.contains('filled')) { attempt(S.selected, key, null); return; }
+    var show = el.classList.contains('filled') || S.round.cfg.labels;
+    if (show) { speak(slot.name); say(slot.name, '', false); } else say('먼저 그림을 눌러요. 그다음 놓을 칸을 눌러요.', '');
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.selected) select(S.selected); });
+
+  // ---------- 위 띠 단추 ----------
+  $('#levels').addEventListener('click', function (e) {
+    var b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.lv; lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound();
+  });
+  function go(n) { S.follow = false; loadDay(C.addDays(S.ymd, n)); }
+  $('#prevDay').addEventListener('click', function () { go(-1); });
+  $('#nextDay').addEventListener('click', function () { go(1); });
+  $('#goToday').addEventListener('click', function () { S.follow = !fixed; loadDay(S.today); });
+  $('#reset').addEventListener('click', function () { S.attempt++; newRound(); });
+  function menuSentence() { return '오늘 급식은 ' + C.SLOT_ORDER.map(function (k) { return C.slotsOf(S.day)[k]; }).filter(Boolean).join(', ') + ' 입니다.'; }
+  $('#readAll').addEventListener('click', function () { if (S.day) { speak((S.ymd === S.today ? '' : dayText(S.ymd) + ' ') + menuSentence().replace(/^오늘 급식은/, S.ymd === S.today ? '오늘 급식은' : '급식은')); } });
+  function openIntro() {
+    var r = S.round; $('#introStage').innerHTML = stageHTML(r, { all: true, placed: {}, labels: true });
+    $('#intro').hidden = false; wireImages(); $('#introGo').focus();
+    setTimeout(function () { speak(menuSentence()); }, 300);
+  }
+  $('#peek').addEventListener('click', openIntro);
+  $('#introRead').addEventListener('click', function () { speak(menuSentence()); });
+  $('#introStage').addEventListener('click', function (e) { var el = e.target.closest('.slot'); if (el) speak(slotOf(el.dataset.key).name); });
+  $('#introGo').addEventListener('click', function () { $('#intro').hidden = true; if (window.speechSynthesis) speechSynthesis.cancel(); say(baseMsg(), '', true); });
+  $('#doneAgain').addEventListener('click', function () { S.attempt++; newRound(); });
+  $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound(); });
+  $('#doneClose').addEventListener('click', function () { $('#done').hidden = true; });
+
+  // ---------- 자정 자동 전환 ----------
+  setInterval(function () {
+    if (!S.follow) return; var t = kstToday();
+    if (t !== S.today) { var viewingToday = S.ymd === S.today; S.today = t; if (viewingToday) loadDay(t); else render(); }
+  }, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.follow && kstToday() !== S.today) { var v = S.ymd === S.today; S.today = kstToday(); if (v) loadDay(S.today); } });
+
+  // ---------- 시작 ----------
+  async function init() {
+    paintMute(); renderLevels();
+    try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); } catch (e) { allNames = []; }
+    foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
+    window.__tray = { S: S, C: C };
+    loadDay(S.today);
+  }
+  init();
+})();
