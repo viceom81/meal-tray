@@ -40,7 +40,10 @@ h1 b{color:var(--acc);font-weight:400}
 .kind{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:600 16px "Gothic A1",sans-serif;background:var(--card);color:var(--ink)}
 .btn:focus-visible,.wk:focus-visible,.lab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{font-size:14px;color:var(--soft)}
+.stale{background:var(--acc2);border-bottom:2px solid var(--acc);padding:8px max(5vw,16px);font-weight:600;display:flex;gap:10px;align-items:center}
+.inc{margin:8px 4px 0;font-size:13px;color:var(--soft)}
 .hidewrap{display:inline-flex;align-items:center;gap:8px;min-height:46px;font:600 15px "Gothic A1",sans-serif;cursor:pointer}
+.hidewrap[hidden]{display:none}
 .hidewrap input{width:18px;height:18px;accent-color:var(--acc)}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:18px;padding:6px max(5vw,16px) 28px}
 .day{background:var(--card);border-radius:18px;padding:12px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px #0005}
@@ -207,13 +210,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
+<script>window.MEAL_V="20261203b";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+(function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js"></script>
-<script src="ws/matchpic.js"></script>
-<script src="ws/trace.js"></script>
-<script src="ws/sets.js"></script>
-<script src="ws/cutpaste.js"></script>
+<script src="ws/match.js?v=20261203b"></script>
+<script src="ws/matchpic.js?v=20261203b"></script>
+<script src="ws/trace.js?v=20261203b"></script>
+<script src="ws/sets.js?v=20261203b"></script>
+<script src="ws/cutpaste.js?v=20261203b"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -339,6 +344,7 @@ function renderDays(){
     <section class="day${canEdit?" edit":""}" aria-label="${esc(dayLabel(d.ymd))}">
       <div class="dayhead"><h2>${esc(dayLabel(d.ymd))}</h2><button class="mini" data-dl="${i}" title="이 날의 학습지 7종을 한 파일로">이 날 학습지 전부</button></div>
       <div class="tray" style="background-image:url('${BG}')">${trayHTML(d,i)}</div>
+      <p class="inc">‘이 날 학습지 전부’에 들어 있는 것: 급식판 · 선 긋기 ① · 선 긋기 ② · 따라쓰기 · 오려 붙이기 · 오려 붙이기(흑백) · 오려 붙이기(작은 그림)</p>
     </section>`).join("");
 }
 
@@ -403,7 +409,9 @@ async function buildPPT(days, kind){
   pres.defineLayout({name:"TRAY", width:W, height:H}); pres.layout = "TRAY";
   pres.title = "오늘의 급식";
   const h = {W, H, FONT:"08서울남산체 B", SLOTS, BG, slotsOf, dayLabel, photoURL, softPhoto, toDataURL, fit, hideLabels: $("#hideLab").checked};
-  const order = kind === "all" ? ALL_KINDS.filter(k => k === "tray" || (window.WS && WS[k])) : [kind || "tray"];
+  const order = kind === "all" ? ALL_KINDS : [kind || "tray"];
+  const miss = order.filter(k => k !== "tray" && !(window.WS && WS[k]));
+  if (miss.length) throw new Error("학습지 모듈을 불러오지 못했어요(" + miss.join(", ") + "). 새로고침(Ctrl+F5)해 주세요.");
   for (const k of order){
     if (k === "tray") await addTraySlides(pres, days);
     else if (window.WS && WS[k]) await WS[k](pres, days, h);
