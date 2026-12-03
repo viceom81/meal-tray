@@ -119,14 +119,15 @@ window.WS = window.WS || {};
     s.addText(sub, {x: W - MARGIN - 4.2, y: 0.3, w: 4.2, h: 0.6, align: "right", valign: "middle", fontFace: F, fontSize: 24, bold: true, color: "333333", isTextBox: true, margin: 0});
   }
 
-  // 세트: h.set = "basic"(기본) | "bw"(흑백) | "small"(작은 그림). 기본값은 기본 — 기존 동작 그대로.
+  // 종류: h.set = "basic"(기본) | "bw"(흑백) | "small"(작은 그림). 기본값은 기본 — 기존 동작 그대로.
   // small: opts.samples = {칸: 견본 그림 dataURL}, h.hideLabels = true 이면 이름표 글자를 비워 둠
+  var NOTE = "";
   var SAMPLE_W = 0.42, SAMPLE_H = 0.52, SAMPLE_PAD = 0.08;   // 견본 그림 상자 = 붙이는 칸의 42%×52%, 왼쪽 위 모서리
   async function pasteBoard(pres, h, d, a, bg, opts){
     opts = opts || {};
     var set = h.set || "basic", bw = set === "bw", small = set === "small";
     var F = fontOf(h);
-    var s = pres.addSlide();
+    var s = pres.addSlide(); if (NOTE) s.addNotes(NOTE + " — 앞장(식판)");
     if (bg) s.addImage({data: bg, x: 0, y: 0, w: h.W, h: h.H});
     s.addShape(pres.ShapeType.rect, {x: 0.18, y: 0.16, w: 4.18, h: 0.77, fill: {type: "none"}, line: {color: "C4C8CC", width: 1.5, dashType: "dash"}});
     s.addText(h.dayLabel(d.ymd), {x: 0.18, y: 0.16, w: 4.18, h: 0.77, align: "center", valign: "middle", fontFace: F, fontSize: 36, bold: true, color: "FFFFFF", outline: {color: "000000", size: 1}, isTextBox: true, margin: 0});
@@ -140,7 +141,7 @@ window.WS = window.WS || {};
       // '여기에 붙여요'는 붙이는 칸 가운데, 은색 식판 위에서도 읽히도록 반투명 흰 바탕
       var th = Math.min(0.36, P.h - 0.1), tw = Math.min(1.6, P.w - 0.1);
       var ty = P.y + (P.h - th) / 2;
-      if (small){ ty = P.y + P.h - th - 0.08; }   // 작은 그림 세트: 견본이 위쪽, 안내 글은 아래쪽
+      if (small){ ty = P.y + P.h - th - 0.08; }   // 작은 그림: 견본이 위쪽, 안내 글은 아래쪽
       s.addText("여기에 붙여요", {shape: pres.ShapeType.roundRect, rectRadius: 0.18, x: P.x + (P.w - tw) / 2, y: ty, w: tw, h: th, fill: {color: "FFFFFF", transparency: 20}, line: {type: "none"}, align: "center", valign: "middle", fontFace: F, fontSize: 14, color: bw ? "555555" : "999999", isTextBox: true, margin: 0});
       if (small && opts.samples && opts.samples[k]){
         var sm = opts.samples[k];
@@ -155,7 +156,7 @@ window.WS = window.WS || {};
 
   async function cutSheet(pres, h, d, placed, sub){
     var F = fontOf(h);
-    var s = pres.addSlide();
+    var s = pres.addSlide(); if (NOTE) s.addNotes(NOTE + " — 뒷장(오리는 종이)");
     addHeader(s, h, "오려서 식판에 붙여요", sub);
     for (var i = 0; i < placed.length; i++){
       var it = placed[i].it, bx = placed[i].x, by = placed[i].y;
@@ -174,10 +175,42 @@ window.WS = window.WS || {};
 
   function F0(h){ return fontOf(h); }
   WS.cutpasteGeometry = geometry; // 확인용
-  WS.cutpaste = async function(pres, days, h){
-    var bg = null;
-    try{ bg = (h.set === "bw" && window.WS && WS.sets) ? await WS.sets.bwBackground(h.BG) : await h.toDataURL(h.BG); }catch(e){ bg = null; }
-    var setName = h.set || "basic", pad = setName !== "basic";   // 흑백·작은 그림 세트는 양면 인쇄 짝이 맞게 맞춤
+  // 독립된 학습지 종류 3개: cutpaste(기본, 기존 그대로) / cutpastebw(흑백) / cutpastesmall(작은 그림)
+  // 흑백·작은 그림은 앞장+뒷장이 양면 한 장이 되도록 쪽수를 맞추고, 쪽 메모에 이름을 적는다.
+  var SET_NAMES = {basic: "빈 급식판에 오려 붙이기", bw: "빈 급식판에 오려 붙이기 (흑백)", small: "빈 급식판에 오려 붙이기 (작은 그림)"};
+  function make(set){
+    return async function(pres, days, h){
+      var bg = null;
+      try{ bg = (set === "bw" && window.WS && WS.sets) ? await WS.sets.bwBackground(h.BG) : await h.toDataURL(h.BG); }catch(e){ bg = null; }
+      var memo = {};
+      var soft = function(u, w, hh){ var k = u + "|" + w.toFixed(3) + "|" + hh.toFixed(3); return memo[k] || (memo[k] = h.softPhoto(u, w, hh).then(function(d){ return shrink(d, w); })); };
+      var h2 = Object.assign({}, h, {set: set});
+      if (set !== "basic") h2.softPhoto = soft;   // 기본은 기존 그대로, 새 종류만 파일 크기를 줄임
+      for (var di = 0; di < days.length; di++) await buildDay(pres, [days[di]], h2, bg);
+    };
+  }
+  // 파일 크기 줄이기: 그림을 인쇄 크기(약 170dpi)에 맞게 줄임(새 종류만)
+  function shrink(dataURL, wIn){
+    return new Promise(function(res){
+      var im = new Image();
+      im.onload = function(){
+        var tw = Math.min(im.naturalWidth, Math.max(100, Math.round(wIn * 170)));
+        if (tw >= im.naturalWidth){ res(dataURL); return; }
+        var th = Math.round(im.naturalHeight * tw / im.naturalWidth);
+        var c = document.createElement("canvas"); c.width = tw; c.height = th;
+        var x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, tw, th);
+        res(c.toDataURL("image/png"));
+      };
+      im.onerror = function(){ res(dataURL); };
+      im.src = dataURL;
+    });
+  }
+  WS.cutpaste = make("basic");
+  WS.cutpastebw = make("bw");
+  WS.cutpastesmall = make("small");
+  async function buildDay(pres, days, h, bg){
+    var setName = h.set || "basic", pad = setName !== "basic";
+    NOTE = pad ? SET_NAMES[setName] : "";
     var area = {x: MARGIN, y: 1.1, w: h.W - 2 * MARGIN, h: h.H - MARGIN - 1.1};
     for (var di = 0; di < days.length; di++){
       var d = days[di], a = h.slotsOf(d);
@@ -221,9 +254,9 @@ window.WS = window.WS || {};
       }
       // 앞장(식판) 1쪽 + 뒷장(오리는 종이) 1쪽이 한 장의 앞뒤가 되도록, 쪽수가 홀수면 빈 면을 하나 채움
       if (pad && made % 2 === 1){
-        var bl = pres.addSlide();
+        var bl = pres.addSlide(); bl.addNotes(NOTE + " (양면 인쇄용 빈 면)");
         bl.addText("(양면 인쇄용 빈 면)", {x: 0, y: h.H - 0.45, w: h.W, h: 0.3, align: "center", valign: "middle", fontFace: F0(h), fontSize: 10, color: "BBBBBB", isTextBox: true, margin: 0});
       }
     }
-  };
+  }
 })();

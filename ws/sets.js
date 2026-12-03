@@ -1,4 +1,4 @@
-// 학습지 세트(기본 / 흑백 / 작은 그림)용 그림 처리 도구 — 오려 붙이기 학습지(ws/cutpaste.js)가 사용
+// 흑백 변환용 그림 처리 도구 — 오려 붙이기 학습지(ws/cutpaste.js)가 사용
 // 사용: WS.sets.bwBackground(url) → dataURL, WS.sets.bwFood(dataURL, isCut) → dataURL
 window.WS = window.WS || {};
 (function(){
