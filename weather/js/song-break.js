@@ -11,6 +11,8 @@
  *   ① 영상 주소 — 유튜브 주소(watch · youtu.be · embed · shorts) 또는 직접 재생되는 영상 주소(.mp4 · .webm)
  *   ② 이 기기에 영상 파일 넣기 — 브라우저 저장소(IndexedDB)에만 저장돼 서버·저장소로 올라가지 않아요.
  *   config.js 의 song.url 에 적어 두면 모든 기기가 같은 주소를 써요(기기에서 따로 넣은 것이 먼저).
+ * 영상 고르는 순서(위가 먼저): ① ?song=demo(점검) → ② 이 기기에 넣은 영상 파일 → ③ 이 기기 관리 화면에서 넣은 주소(빈칸이면 건너뜀) → ④ config.js song.url(모든 기기 공통, 지금 엉덩이 쿵 유튜브).
+ *   기기에서 넣은 주소·파일을 지우면 ④ 공통 주소로 돌아가요. 공통 주소와 같은 주소를 넣으면 기기엔 따로 저장하지 않아 config 를 바꾸면 따라가요.
  * 겹칠 때 우선순위(위가 먼저):
  *   1) 전체 화면 재생 중 — 맨 위(상황판 소리·음성 안내·딩동은 잠시 꺼요). 쉬는 시간 창·행사 방송 등은 뒤에 가려져요.
  *   2) 다른 창(학습·설정·관리·영상·건의함)이 열려 있거나 행사 방송이 진행 중(running)이면 준비 창은 잠깐 숨어요(시간은 그대로 흘러요). 닫히면 남은 시간 안에서 다시 떠요.
@@ -42,7 +44,7 @@
         if (typeof j.on === 'boolean') d.on = j.on;
         if (j.lead != null) d.lead = clampInt(j.lead, 0, 10, d.lead);
         if (j.after != null) d.after = clampInt(j.after, 0, 30, d.after);
-        if (typeof j.url === 'string') d.url = j.url;
+        if (typeof j.url === 'string' && j.url.trim()) d.url = j.url.trim(); // 빈칸은 「따로 안 넣음」 → config 공통 주소를 써요
         if (typeof j.title === 'string' && j.title.trim()) d.title = j.title.trim().slice(0, 20);
         if (j.file && j.file.name) d.file = { name: String(j.file.name).slice(0, 80), size: +j.file.size || 0 };
       }
@@ -51,7 +53,7 @@
     return d;
   }
   var P = load();
-  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, on: P.on, lead: P.lead, after: P.after, url: P.url, title: P.title, file: P.file })); } catch (e) {} }
+  function save() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, on: P.on, lead: P.lead, after: P.after, url: (String(P.url || '').trim() === String(C.url || '').trim() ? '' : P.url), title: P.title, file: P.file })); } catch (e) {} }
 
   // ───────── 시각 계산(화면과 무관한 순수 함수) ─────────
   // 수업→수업 사이 쉬는 시간만 골라요(점심·등교·하교 앞뒤는 제외)

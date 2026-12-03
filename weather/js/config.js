@@ -116,7 +116,7 @@ window.WEATHER_CONFIG = {
   //   점심시간·하교·등교·쉬는 날에는 안 떠요. 영상 주소(url)는 비워 둬요: 저작권이 있는 동요 영상은 이 공개 저장소에 올리지 않아요.
   //   → 관리 화면(7189) 「쉬는 시간 동요」 탭에서 주소(유튜브 등)를 넣거나 이 기기에 영상 파일을 넣어요(이 기기에만 저장). 모든 기기에 같은 주소를 쓰려면 아래 url 에 적어도 돼요.
   //   점검: ?song=demo(연습 영상) · ?songphase=ready|playing|expired(그 단계 흉내) · ?time=09:39&date=2026-12-02(시각 흉내) · ?song=off
-  song: { enabled: true, title: '엉덩이 쿵', url: '', leadMin: 1, afterMin: 5 },
+  song: { enabled: true, title: '엉덩이 쿵', url: 'https://www.youtube.com/watch?v=i6eSBXc1Pq0', leadMin: 1, afterMin: 5 },
 
   // 시정표(2026학년도, 학교 문서) — 고치면 네온 간판에 바로 반영돼요. 줄 사이 빈 시간은 '쉬는 시간'.
   // 설정 메뉴 과정 → 어느 표를 쓸지(courseTable), 간판에 붙는 이름(courseLabel). 전공과는 초등 표를 써요.
