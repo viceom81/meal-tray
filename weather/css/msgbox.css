@@ -130,3 +130,14 @@
 .mb-dchip { font: inherit; font-size: 30px; padding: 8px 28px; min-height: 64px; border-radius: 32px; border: 4px solid #D9730A; background: #FF9F2E; color: #FFF; cursor: pointer; box-shadow: 0 4px 0 #D9730A; }
 .mb-dchip small { font-size: 22px; opacity: .92; margin-left: 10px; }
 .mb-dchip:active { transform: translateY(3px); box-shadow: 0 1px 0 #D9730A; }
+
+/* 관리자 화면 「📱 폰 관리자 앱」: QR + 주소 + 설치 3단계(2026-12-05) */
+.mb-phone-row { margin: 0 0 10px; }
+.mb-phone { display: flex; gap: 28px; align-items: center; background: #F2FBF8; border: 4px solid #8FD3C3; border-radius: 28px; padding: 16px 24px; }
+.mb-phone-qr { flex: none; width: 230px; height: 230px; background: #FFF; border-radius: 16px; padding: 6px; box-shadow: 0 4px 0 #BFE4DC; }
+.mb-phone-qr svg { display: block; width: 100%; height: 100%; }
+.mb-phone-tx { display: flex; flex-direction: column; gap: 6px; font-size: 26px; color: #1F3F3A; min-width: 0; }
+.mb-phone-tx > b { font-size: 34px; font-weight: 400; color: #1F7A6B; }
+.mb-phone-url { font-size: 30px; color: #12507A; word-break: break-all; letter-spacing: .3px; }
+.mb-phone-tx ol { margin: 2px 0 6px; padding-left: 34px; line-height: 1.45; }
+.mb-phone-tx .mb-btn { align-self: flex-start; text-decoration: none; }

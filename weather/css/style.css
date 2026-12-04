@@ -696,3 +696,8 @@ body.calm .tt-row.now { animation: none; }
 #mascot.mc-solo .m-body, #mascot.mc-solo .m-acc, #mascot.mc-solo .mo { display: none; }
 #mascot img.m-solo { position: absolute; inset: auto; left: 50%; bottom: -4px; width: auto; height: 112%; transform: translateX(-50%); object-fit: contain; }
 
+
+/* 폰 관리자 앱이 정한 항목(js/remote-ctl.js): 「🔒 관리자가 정함」 작은 딱지 · 소리 메뉴 알림 한 줄 */
+.ctl-fixed { display: inline-block; margin-left: 10px; padding: 2px 12px; border-radius: 14px; background: #FFF1DA; border: 2px solid #F5C77A; color: #8A4B00; font-style: normal; font-size: 16px; line-height: 1.4; white-space: nowrap; vertical-align: middle; }
+.snd-row .ctl-fixed { margin-left: auto; margin-right: 10px; }
+.ctl-note { margin: 6px 6px 4px; padding: 6px 12px; border-radius: 12px; background: #FFF1DA; color: #8A4B00; font-size: 17px; line-height: 1.4; }

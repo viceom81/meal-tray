@@ -167,7 +167,7 @@
   function stSave() { try { sessionStorage.setItem(SS, JSON.stringify(ST)); } catch (e) {} }
 
   // ───────── 소리(Web Audio, 첫 터치 전에는 소리 없음) ─────────
-  function prefs() { try { return JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { return {}; } }
+  function prefs() { var o; try { o = JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { o = {}; } return global.JMCtl ? JMCtl.sound(o) : o; } // 폰 관리자 앱이 정한 소리 값을 겹쳐 써요
   function soundOk() { return prefs().master !== false && !$('songFs') && !document.hidden; }
   function volume() { var v = +prefs().volume; return (isNaN(v) || v <= 0) ? 0.8 : Math.min(1, v); }
   var actx = null, gestured = false, DBG = { count: 0, last: '', peak: 0, err: '' };
@@ -341,7 +341,7 @@
   }
   function update() {
     if (!browser || document.hidden || praising) return;
-    var info = P.on || previewOn || FORCE ? current() : null; // 점검(?ready=demo · ?readyphase=)은 이 기기 설정이 꺼져 있어도 떠요
+    var info = (global.JMCtl ? JMCtl.on('studyready', P.on) : P.on) || previewOn || FORCE ? current() : null; // 점검(?ready=demo · ?readyphase=)은 이 기기 설정이 꺼져 있어도 떠요
     if (!info) { cur = null; hide(); return; }
     stLoad(info.brk.id);
     if (ST.x || ST.d) { cur = info; hide(); return; }
@@ -357,6 +357,7 @@
   }
 
   function init() {
+    global.addEventListener('jm-ctl-change', function () { try { update(); } catch (e) {} }); // 폰 관리자 앱이 켜기/끄기를 바꾸면 바로(js/remote-ctl.js)
     if (!browser) return;
     if (FORCE) { try { sessionStorage.removeItem(SS); } catch (e) {} } // 점검 모드는 늘 처음 모습부터
     document.addEventListener('jm-bell', update);

@@ -34,7 +34,7 @@
   function render() {
     var J = S(); if (!J || !api) return;
     var P = J.prefs(), has = !!J.source();
-    $('#sgOn').checked = P.on; $('#sgOnT').textContent = P.on ? '켜짐' : '꺼짐';
+    $('#sgOn').checked = P.on; $('#sgOnT').textContent = P.on ? '켜짐' : '꺼짐'; if (global.JMCtl) JMCtl.mark($('#sgOn'), 'song', $('#sgOnT')); // 폰 관리자 앱이 정했으면 「관리자가 정함」
     $('#sgLead').value = P.lead; $('#sgAfter').value = P.after; $('#sgTitle').value = P.title;
     if (document.activeElement !== $('#sgUrl')) $('#sgUrl').value = P.url;
     $('#sgFileDel').hidden = !P.file;
@@ -48,7 +48,7 @@
   function save(quiet) {
     var J = S(), u = $('#sgUrl').value.trim(), c = J.checkUrl(u);
     if (!c.ok) { msg(c.msg, 'bad'); return false; }
-    J.setPrefs({ on: $('#sgOn').checked, lead: $('#sgLead').value, after: $('#sgAfter').value, title: $('#sgTitle').value, url: u });
+    J.setPrefs({ on: $('#sgOn').disabled ? J.prefs().on : $('#sgOn').checked, lead: $('#sgLead').value, after: $('#sgAfter').value, title: $('#sgTitle').value, url: u });
     render(); if (!quiet) msg('저장했어요.' + (c.msg ? ' ' + c.msg : ''), 'ok');
     return true;
   }

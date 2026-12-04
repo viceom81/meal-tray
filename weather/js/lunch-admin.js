@@ -42,7 +42,7 @@
   function render() {
     var J = L(); if (!J || !api) return;
     var P = J.prefs(); list = P.videos.slice();
-    $('#lvOn').checked = P.on; $('#lvOnT').textContent = P.on ? '켜짐' : '꺼짐';
+    $('#lvOn').checked = P.on; $('#lvOnT').textContent = P.on ? '켜짐' : '꺼짐'; if (global.JMCtl) JMCtl.mark($('#lvOn'), 'lunch', $('#lvOnT')); // 폰 관리자 앱이 정했으면 「관리자가 정함」
     $('#lvClock').checked = P.clock; $('#lvClockT').textContent = P.clock ? '켜짐' : '꺼짐';
     $('#lvNext').checked = P.next; $('#lvNextT').textContent = P.next ? '켜짐' : '꺼짐';
     $('#lvLast').value = P.last;
@@ -56,7 +56,7 @@
       : !on ? '영상 창은 꺼져 있어요(남은 시간 표시는 따로 켜고 끌 수 있어요).'
       : '준비됐어요. 점심이 끝나기 ' + last + '분 전부터 영상 ' + list.length + '개가 창에 떠요.';
   }
-  function collect() { return { on: $('#lvOn').checked, clock: $('#lvClock').checked, last: $('#lvLast').value, next: $('#lvNext').checked, videos: list }; }
+  function collect() { return { on: $('#lvOn').disabled ? L().prefs().on : $('#lvOn').checked, clock: $('#lvClock').checked, last: $('#lvLast').value, next: $('#lvNext').checked, videos: list }; }
   function save(quiet) { L().setPrefs(collect()); render(); if (!quiet) msg('저장했어요.', 'ok'); return true; }
 
   var ext = {

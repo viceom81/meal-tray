@@ -78,7 +78,7 @@
   var P = load();
   // 주소 점검 값(?lunch=off|demo)은 이번에만 — 저장값(P)을 바꾸지 않아서 관리 화면에서 저장해도 꺼짐이 남지 않아요
   var QV = Q.get('lunch');
-  function isOn() { return QV === 'off' ? false : QV === 'demo' ? true : P.on; }
+  function isOn() { return QV === 'off' ? false : QV === 'demo' ? true : (global.JMCtl ? JMCtl.on('lunch', P.on) : P.on); } // 폰 관리자 앱이 정했으면 그 값
   function isClock() { return QV === 'off' ? false : QV === 'demo' ? true : P.clock; }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function save() {
@@ -355,6 +355,7 @@
   function testPlay(i) { if (!P.videos.length) return false; testing = true; openPlayer(i || 0); return true; } // 관리 화면 「지금 재생해 보기」: 점심이 아니어도 이어 보기까지 시험
 
   function init() {
+    global.addEventListener('jm-ctl-change', function () { try { update(); } catch (e) {} }); // 폰 관리자 앱이 켜기/끄기를 바꾸면 바로(js/remote-ctl.js)
     if (!browser) return;
     document.addEventListener('jm-bell', update);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) update(); });

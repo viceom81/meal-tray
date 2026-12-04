@@ -213,7 +213,7 @@
   }
   function update() {
     if (!browser || document.hidden || playing) return;
-    var info = (P.on || FORCE) && source() ? current() : null; // 점검(?songphase=)은 이 기기 설정이 꺼져 있어도 떠요
+    var info = ((global.JMCtl ? JMCtl.on('song', P.on) : P.on) || FORCE) && source() ? current() : null; // 점검(?songphase=)은 이 기기 설정이 꺼져 있어도 떠요
     if (!info || doneGet() === info.brk.id) { cur = null; hide(); return; }
     if (blocked()) { cur = info; hide(); return; }
     show(info);
@@ -333,6 +333,7 @@
   }
 
   function init() {
+    global.addEventListener('jm-ctl-change', function () { try { update(); } catch (e) {} }); // 폰 관리자 앱이 켜기/끄기를 바꾸면 바로(js/remote-ctl.js)
     if (!browser) return;
     document.addEventListener('jm-bell', update);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) update(); });

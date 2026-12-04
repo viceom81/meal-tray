@@ -167,9 +167,10 @@
   }
 
   // ----- 판단 -----
+  function isOn() { return global.JMCtl ? JMCtl.on('recess', P.on) : P.on; } // 폰 관리자 앱이 정했으면 그 값(js/remote-ctl.js), 아니면 이 기기 설정
   function update() {
     if (document.hidden) return;
-    var info = P.on ? breakAt(now()) : null; lastInfo = info;
+    var info = isOn() ? breakAt(now()) : null; lastInfo = info;
     if (!info || doneGet() === info.id) { hide(); return; }
     show(info);
   }
@@ -178,21 +179,23 @@
   function bindMenu() {
     var on = $('rcRow'), subj = $('rcSubRow'), seg = $('rcStyle');
     function paintMenu() {
-      if (on) { on.classList.toggle('on', P.on); on.setAttribute('aria-checked', P.on ? 'true' : 'false'); }
+      if (on) { on.classList.toggle('on', P.on); on.setAttribute('aria-checked', P.on ? 'true' : 'false'); if (global.JMCtl) JMCtl.mark(on, 'recess'); }
       if (subj) { subj.classList.toggle('on', P.subject); subj.setAttribute('aria-checked', P.subject ? 'true' : 'false'); }
       if (seg) [].forEach.call(seg.querySelectorAll('[data-rc]'), function (b) { var a = b.dataset.rc === P.style; b.setAttribute('aria-checked', a ? 'true' : 'false'); b.classList.toggle('on', a); });
     }
-    if (on) on.addEventListener('click', function () { P.on = !P.on; save(); paintMenu(); if (!P.on) { dismiss(false); } else { mode = ''; update(); } });
+    if (on) on.addEventListener('click', function () { if (on.disabled) return; P.on = !P.on; save(); paintMenu(); if (!P.on) { dismiss(false); } else { mode = ''; update(); } });
     if (subj) subj.addEventListener('click', function () { P.subject = !P.subject; save(); paintMenu(); update(); });
     if (seg) seg.addEventListener('click', function (e) { var b = e.target.closest('[data-rc]'); if (!b) return; P.style = b.dataset.rc === 'banner' ? 'banner' : 'card'; save(); paintMenu(); mode = ''; update(); });
-    paintMenu();
+    paintMenu(); paintMenu2 = paintMenu;
   }
+  var paintMenu2 = function () {};
 
   function init() {
     bindMenu();
     document.addEventListener('jm-bell', function () { update(); });         // 네온 간판이 시정표에 맞춰 바뀔 때(정각)
     document.addEventListener('visibilitychange', function () { if (!document.hidden) update(); });
     global.addEventListener('focus', update);
+    global.addEventListener('jm-ctl-change', function () { paintMenu2(); mode = ''; update(); }); // 폰 관리자 앱이 켜기/끄기를 바꾸면 바로
     slowT = setInterval(function () { if (!tickT) update(); }, 10000);      // 빠뜨린 신호 보충(가벼움)
     setTimeout(update, 1200);                                              // 쉬는 시간 한가운데에 켜져도 바로
   }

@@ -126,6 +126,9 @@ window.WEATHER_CONFIG = {
   //   rulesUrl: 서버 판 주의사항(rules.json) 주소. 있으면 우선 쓰고, 없거나 못 받으면 상황판 쪽 기본본(gallery/rules.json)을 써요.
   //   backend: 올리기(galleryUpload)를 받는 Apps Script 웹 앱 주소(…/exec) — 공개돼도 되는 주소(PIN·토큰은 여기에 적지 않아요).
   //   점검: 주소 뒤에 ?mockgallery (가짜 목록·가짜 올리기, 비밀번호 없이 이름만) · ?mockgallery=empty|slow|down
+  // 상황판 원격 제어(폰 「정문 관리자」 앱 → 전자칠판, js/remote-ctl.js): enabled 를 false 로 두면 서버를 읽지 않아요(모든 것이 이 기기 설정대로).
+  // apiUrl 이 비면 위 suggestBox.msgApiUrl(메시지함 웹 앱)을 써요. 따로 배포한 Code.gs 웹 앱 주소(…/exec)를 넣어도 돼요. 시험: 주소 뒤 ?mockctl
+  control: { enabled: true, apiUrl: '', adminAppUrl: 'https://viceom81.github.io/meal-tray/weather/admin/' },
   gallery: { base: 'https://viceom81.github.io/jm-gallery/', rulesUrl: 'https://viceom81.github.io/jm-gallery/rules.json', backend: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec' },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 

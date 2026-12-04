@@ -38,7 +38,7 @@
   function render() {
     var J = B(); if (!J || !api) return;
     var P = J.prefs();
-    $('#btOn').checked = P.on; $('#btOnT').textContent = P.on ? '켜짐' : '꺼짐';
+    $('#btOn').checked = P.on; $('#btOnT').textContent = P.on ? '켜짐' : '꺼짐'; if (global.JMCtl) JMCtl.mark($('#btOn'), 'breaktodo', $('#btOnT')); // 폰 관리자 앱이 정했으면 「관리자가 정함」
     $('#btEnd').value = P.end;
     P.cards.forEach(function (c, i) {
       var el = cardEl(i), m = J.media(c);
@@ -70,7 +70,7 @@
   function save(quiet) {
     var k = collect();
     if (k.bad) { msg(k.bad, 'bad'); return false; }
-    B().setPrefs({ on: $('#btOn').checked, end: $('#btEnd').value, cards: k.cards });
+    B().setPrefs({ on: $('#btOn').disabled ? B().prefs().on : $('#btOn').checked, end: $('#btEnd').value, cards: k.cards });
     render(); if (!quiet) msg('저장했어요.', 'ok');
     return true;
   }

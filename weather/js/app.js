@@ -209,7 +209,10 @@
   }
   var P = loadPrefs();
   function savePrefs() { try { localStorage.setItem(SP_KEY, JSON.stringify(P)); } catch (e) {} }
-  function wsPrefs() { return { master: P.master, ambient: P.ambient, effect: P.effect, voice: P.voice, chime: P.chime, bell: P.bell, volume: P.volume }; }
+  // 실제로 쓰는 값 = 이 기기 설정(P) 위에 폰 관리자 앱이 정한 전체 소리·음성·볼륨(js/remote-ctl.js, 서버 값이 null 이면 기기 설정 그대로). P 자체(저장값)는 바꾸지 않아요.
+  function EP() { return window.JMCtl ? JMCtl.sound(P) : P; }
+  function ctlFixed(k) { return !!(window.JMCtl && JMCtl.fixed('sound.' + k)); }
+  function wsPrefs() { var e = EP(); return { master: e.master, ambient: e.ambient, effect: e.effect, voice: e.voice, chime: e.chime, bell: e.bell, volume: e.volume }; }
   function ready() { return WS && WS.isReady(); }
   // 지금 날씨는 늘 알려 주고(기억), 소리를 낼지는 WeatherSound 가 설정을 보고 정해요
   function sndWeather(state) { if (ready()) try { WS.setWeather(state); } catch (e) {} }
@@ -217,6 +220,7 @@
     if (!WS) return;
     try {
       WS.configure(wsPrefs());               // 꺼진 갈래는 지금 나는 소리까지 바로 멈춤
+      if (ready()) WS.setVolume(EP().volume);
       if (ready()) {
         WS.setSeason(Q.get('season') ? S.season : 'auto');
         if (S.board) sndWeather(soundStateOf(curSlot()));
@@ -226,12 +230,13 @@
   }
   function initSound() {
     if (!WS || ready()) return;
-    try { WS.init({ manifest: V('sounds/manifest.json'), volume: P.volume, prefs: wsPrefs() }); } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
+    try { WS.init({ manifest: V('sounds/manifest.json'), volume: EP().volume, prefs: wsPrefs() }); } catch (e) { console.warn('[날씨] 소리 준비 실패', e); }
     applySoundPrefs();
   }
   function soundLevel() { // 'on' | 'partial' | 'off'
-    if (!P.master) return 'off';
-    var n = SP_KINDS.filter(function (k) { return P[k]; }).length;
+    var E = EP();
+    if (!E.master) return 'off';
+    var n = SP_KINDS.filter(function (k) { return E[k]; }).length;
     return n === 0 ? 'off' : n === SP_KINDS.length ? 'on' : 'partial';
   }
   function renderSpk() {
@@ -240,13 +245,19 @@
     $('spkText').textContent = '소리';
     b.setAttribute('aria-label', '소리 설정 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
     var m = $('sndMenu'); if (!m || m.hidden) return;
-    m.querySelectorAll('[data-k]').forEach(function (el) { var on = !!P[el.dataset.k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !P.master; });
-    var all = $('sndAll'); all.textContent = P.master ? '모두 끄기' : '모두 켜기'; all.classList.toggle('off', !P.master);
-    $('sndVol').value = Math.round(P.volume * 100); $('sndVolTxt').textContent = Math.round(P.volume * 100);
+    var E = EP();
+    m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!E[k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
+    var all = $('sndAll'); all.textContent = E.master ? '모두 끄기' : '모두 켜기'; all.classList.toggle('off', !E.master); all.disabled = ctlFixed('master');
+    $('sndVol').value = Math.round(E.volume * 100); $('sndVolTxt').textContent = Math.round(E.volume * 100); $('sndVol').disabled = ctlFixed('volume');
+    // 폰 관리자 앱이 정한 항목 알림 한 줄(js/remote-ctl.js)
+    var fx = [['master', '전체 소리'], ['voice', '음성 안내'], ['volume', '음량']].filter(function (x) { return ctlFixed(x[0]); }).map(function (x) { return x[1]; });
+    var note = $('sndCtl');
+    if (fx.length && !note) { note = document.createElement('p'); note.id = 'sndCtl'; note.className = 'ctl-note'; all.parentNode.insertBefore(note, all.nextSibling); }
+    if (note) { note.hidden = !fx.length; note.textContent = fx.length ? '🔒 관리자가 정함: ' + fx.join(' · ') + ' (폰 관리자 앱)' : ''; }
   }
-  function sayOn() { return ready() && P.master && P.voice; }
-  function chime() { if (ready() && P.master && P.chime) try { WS.chime(); } catch (e) {} }
-  function bellOn() { return P.master && P.bell; }
+  function sayOn() { var E = EP(); return ready() && E.master && E.voice; }
+  function chime() { var E = EP(); if (ready() && E.master && E.chime) try { WS.chime(); } catch (e) {} }
+  function bellOn() { var E = EP(); return E.master && E.bell; }
   function bellChime() { if (ready() && bellOn()) try { WS.chime({ kind: 'bell' }); } catch (e) {} }
   function sayWeather(slot) {
     if (sayOn()) try { WS.speakWeather(weatherSpeech(slot), { chime: P.chime }); } catch (e) {}
@@ -1187,7 +1198,8 @@
   window.JMBoard = {
     now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
-    voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } return !!(P.master && P.voice); }, // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요
+    voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } var E = EP(); return !!(E.master && E.voice); },
+    ctlReload: function (kind, n) { ctlReload(kind, n); }, // 폰 관리자 앱의 새로고침·강제 재시작 신호(js/remote-ctl.js) // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요
     offDay: function (d) { return offDay(d); },
     duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
@@ -1233,7 +1245,7 @@
     m.addEventListener('scroll', armSnd, { passive: true }); // 긴 메뉴를 밀어 보는 동안 닫히지 않게
     m.querySelectorAll('[data-k]').forEach(function (el) {
       el.addEventListener('click', function () {
-        var k = el.dataset.k; P[k] = !P[k]; savePrefs(); applySoundPrefs();
+        var k = el.dataset.k; if (ctlFixed(k)) { renderSpk(); return; } P[k] = !P[k]; savePrefs(); applySoundPrefs();
         if (k === 'chime' && P.chime) chime();
         if (k === 'bell' && P.bell) bellChime();
         if (k === 'effect' && P.effect && ready()) try { WS.playSignature(); } catch (e) {}
@@ -1241,13 +1253,14 @@
       });
     });
     $('sndAll').addEventListener('click', function () {
+      if (ctlFixed('master')) { renderSpk(); return; } // 폰 관리자 앱이 정한 동안은 이 기기에서 못 바꿔요
       P.master = !P.master;
       if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
       savePrefs(); applySoundPrefs();
       if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
     });
     var vol = $('sndVol');
-    vol.addEventListener('input', function () { P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(P.volume); armSnd(); });
+    vol.addEventListener('input', function () { if (ctlFixed('volume')) { renderSpk(); return; } P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(EP().volume); armSnd(); });
     vol.addEventListener('change', function () { savePrefs(); chime(); });
     $('sndClose').addEventListener('click', function () { openSndMenu(false); });
     // 목소리 고르기(js/voice.js): 목록·들어 보기·빠르기·높이 — 기기마다 저장
@@ -1362,6 +1375,41 @@
     try { new MutationObserver(function () { if (!document.body.classList.contains('adm-open')) vcSoon(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
     setTimeout(function () { checkNewVersion('start'); }, 5000); // 켜진 뒤 한 번(옛 index.html 을 캐시에서 열었을 때)
   }
+
+  // ===== 폰 관리자 앱의 새로고침 신호(js/remote-ctl.js) =====
+  // soft: 새 판 받기와 같은 규칙 — 학습 창·설정·관리 화면·하루 열기·에이랩 창이 열려 있거나 음성 안내 중이면(vcBusy) 닫힐 때까지 기다렸다가, 손댄 지 8초 지난 조용한 순간에.
+  // hard(강제 재시작): 같은 규칙으로 최대 3분까지만 기다려요(관리자 화면은 쓰던 글 보호로 끝까지 기다림). 화면 파일(js·css)을 캐시 없이 다시 받아 둔 뒤 새 주소로 다시 열어요.
+  var CR = { kind: '', n: 0, since: 0, t: 0 };
+  function ctlReload(kind, n) {
+    if (kind === 'hard' || !CR.kind) CR.kind = kind === 'hard' ? 'hard' : 'soft';
+    CR.n = n || Date.now(); CR.since = CR.since || Date.now(); ctlTry();
+  }
+  function ctlTry() {
+    clearTimeout(CR.t); if (!CR.kind) return;
+    if (document.hidden) { CR.t = setTimeout(ctlTry, 5000); return; }
+    var why = vcBusy(), waited = Date.now() - CR.since, idle = Date.now() - VC.touch;
+    if (why === 'speak' && waited > 60000) why = '';
+    var go = !why && idle > 8000;
+    if (!go && CR.kind === 'hard' && why !== 'admin' && waited > 180000) go = true;
+    window.__ctlLog && window.__ctlLog.push({ kind: CR.kind, why: why, idle: idle, go: go, t: Date.now() }); // 점검용(평소엔 없음)
+    if (go) { ctlGo(); return; }
+    CR.t = setTimeout(ctlTry, 2000);
+  }
+  function ctlGo() {
+    var kind = CR.kind; CR.kind = ''; CR.since = 0;
+    var q = new URLSearchParams(location.search); q.set('_r', String(CR.n));
+    if (kind === 'hard') q.set('_h', String(Date.now()).slice(-6));
+    var url = location.pathname + '?' + q.toString() + location.hash;
+    try { sessionStorage.setItem('jm_ctl_reload', JSON.stringify({ kind: kind, n: CR.n, t: Date.now() })); } catch (e) {}
+    if (kind !== 'hard') { if (window.JMSmooth) JMSmooth.go(url, { day: S.day, sel: S.sel, strip: S.stripOpen ? 1 : 0 }); else location.replace(url); return; }
+    // 강제: 이 화면이 쓰는 같은 사이트 js·css 를 캐시 없이 다시 받아 HTTP 캐시를 새것으로 바꾼 뒤(최대 8초) 다시 열어요
+    var urls = [];
+    document.querySelectorAll('script[src],link[rel="stylesheet"][href]').forEach(function (el) { var u = el.src || el.href; if (u && u.indexOf(location.origin) === 0) urls.push(u); });
+    var all = Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }));
+    var cs = window.caches && caches.keys ? caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return !/^jm-admin-/.test(k); }).map(function (k) { return caches.delete(k); })); }).catch(function () {}) : Promise.resolve();
+    Promise.race([Promise.all([all, cs]), new Promise(function (ok) { setTimeout(ok, 8000); })]).then(function () { location.replace(url); });
+  }
+  window.addEventListener('jm-ctl-change', function () { applySoundPrefs(); });
 
   // 그림 팀 파일(img/scene/scene.json 에 적힌 것만 불러요 → 없는 파일로 404 가 나지 않게)
   function applySceneArt(A) {

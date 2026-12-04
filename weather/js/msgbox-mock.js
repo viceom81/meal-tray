@@ -70,8 +70,88 @@
       tot: { min: 250 * k, v: 12 * k, act: 10 * k, dl: 2 * k }, daily: vis.map(function (o) { return { d: o.d, min: o.n * 20, v: o.n }; }),
       gal: { wait: 2, pub: 7, rej: 1, hide: 0, up: days === 1 ? 0 : days === 7 ? 3 : 9 } };
   }
+  /* ── 상황판 원격 제어·메일 알림·행사 자료(2026-12-05): Code.gs ctlGet/ctlSet/ctlNotify · evtList/evtSet/evtDelete 와 같은 규칙(시험용) ── */
+  var CTL_BREAK = ['recess', 'song', 'studyready', 'breaktodo', 'lunch'], CTL_SOUND = ['master', 'voice', 'volume'];
+  function ctlEmpty() { return { reloadNonce: null, hardReload: null, sound: { master: null, voice: null, volume: null }, breakWins: { recess: null, song: null, studyready: null, breaktodo: null, lunch: null } }; }
+  function isN(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 1 && v <= 9007199254740991; }
+  function isV(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0 && v <= 100; }
+  function ctlPatch(cur, set) {
+    if (!set || typeof set !== 'object' || Array.isArray(set) || !Object.keys(set).length) return err('empty', '바꿀 설정이 없어요.');
+    var o = JSON.parse(JSON.stringify(cur)), ks = Object.keys(set);
+    for (var i = 0; i < ks.length; i++) {
+      var k = ks[i], v = set[k];
+      if (k === 'reloadNonce' || k === 'hardReload') { if (v !== null && !isN(v)) return err('range', k + ' 값은 숫자(1 이상 정수)나 null 이어야 해요.'); o[k] = v; continue; }
+      if (k !== 'sound' && k !== 'breakWins') return err('key', '바꿀 수 없는 설정이에요: ' + k);
+      if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) return err('range', k + ' 는 묶음이어야 해요.');
+      var al = k === 'sound' ? CTL_SOUND : CTL_BREAK, sub = Object.keys(v);
+      for (var j = 0; j < sub.length; j++) {
+        var x = v[sub[j]]; if (al.indexOf(sub[j]) < 0) return err('key', '바꿀 수 없는 설정이에요: ' + k + '.' + sub[j]);
+        if (x !== null && (sub[j] === 'volume' ? !isV(x) : typeof x !== 'boolean')) return err('range', k + '.' + sub[j] + ' 값이 범위 밖이에요.');
+        o[k][sub[j]] = x;
+      }
+    }
+    return { ok: true, c: o };
+  }
+  function seedEvt(d) {
+    if (d.evts) return; var n = new Date(), D = function (k) { return ymdOf(new Date(n.getTime() + k * 86400000)); };
+    d.evts = [
+      { id: 'E-seed1', date: D(12), title: '학예회 포스터', type: '포스터', link: 'drive:1AbCdEfGhIjKlMnOpQrStUv', from: D(0), to: D(12), aud: 'both', ref: '학예회', by: '시험', at: '' },
+      { id: 'E-seed2', date: D(-3), title: '김장 체험 사진', type: '사진', link: 'drive:1ZyXwVuTsRqPoNmLkJiHgF', from: D(-3), to: D(4), aud: 'student', ref: '김장 체험', by: '시험', at: '' },
+      { id: 'E-seed3', date: D(20), title: '교직원 연수 안내', type: '문서', link: 'drive:1QwErTyUiOpAsDfGhJkLzX', from: D(5), to: D(20), aud: 'teacher', ref: '', by: '시험', at: '' }
+    ];
+  }
+  function evtLink(raw) { // Code.gs evtParseLink_ 의 큰 줄기만(시험용)
+    var s = String(raw == null ? '' : raw).trim(), m;
+    if (!s) return err('link', '링크를 넣어 주세요.');
+    if (/\s/.test(s)) return err('link', '링크 안에 띄어쓰기가 있어요. 주소만 붙여 넣어 주세요.');
+    if (/^(drive:[\w-]{10,120}|yt:[\w-]{11})$/.test(s)) return { ok: true, canon: s };
+    if ((m = /^https:\/\/(?:drive|docs)\.google\.com\/.*?\/d\/([\w-]{10,120})/.exec(s))) return { ok: true, canon: 'drive:' + m[1] };
+    if (/\/folders?\//.test(s)) return err('link', '폴더 링크는 쓸 수 없어요. 폴더 안 파일 하나의 공유 링크를 넣어 주세요.');
+    if ((m = /^https:\/\/(?:youtu\.be\/|(?:www\.)?youtube\.com\/watch\?v=)([\w-]{11})/.exec(s))) return { ok: true, canon: 'yt:' + m[1] };
+    if (/^https:\/\/[^?#]+\.(png|jpe?g|gif|webp)$/i.test(s)) return { ok: true, canon: s };
+    if (/[?&](token|key|sig|signature|auth)=/i.test(s)) return err('link', '이 주소 뒤쪽에 열쇠(토큰·키) 같은 값이 들어 있어 받지 않아요.');
+    return err('link', '그림 파일 주소(.png, .jpg …)나 드라이브·유튜브 링크만 쓸 수 있어요.');
+  }
+  function evtRow(r) {
+    r = r || {}; var dt = String(r.date || '').replace(/-/g, ''); if (!/^\d{8}$/.test(dt)) return err('date', '행사 날짜를 날짜로 넣어 주세요(예: 2026-12-04).');
+    var lk = evtLink(r.link); if (!lk.ok) return lk;
+    if (['포스터', '사진', '영상', '문서'].indexOf(r.type) < 0) return err('type', '종류는 포스터·사진·영상·문서 중 하나예요.');
+    if (!/^(student|teacher|both)$/.test(r.aud)) return err('aud', '대상은 학생, 교사, 모두 중 하나예요.');
+    var fr = String(r.from || '').replace(/-/g, '') || dt, to = String(r.to || '').replace(/-/g, '') || dt; if (to < fr) return err('to', '보이는 기간의 끝이 시작보다 앞이에요.');
+    var title = String(r.title || '').trim().slice(0, 100), ref = String(r.ref || '').trim().slice(0, 100); if (!title && !ref) return err('title', '제목이나 행사 이름을 하나는 적어 주세요.');
+    return { ok: true, e: { date: dt, title: title, type: r.type, link: lk.canon, from: fr, to: to, aud: r.aud, ref: ref } };
+  }
+  var MOCK_NTF = { sent: 0 };
   function run(b) {
     var d = db(), a = b.action, t = Date.now();
+    if (a === 'ctlGet') {
+      d.ctl = d.ctl || { rev: 0, at: 0, c: ctlEmpty() };
+      if (b.rev != null && b.rev !== '' && String(b.rev) === String(d.ctl.rev)) return { ok: true, same: true };
+      return { ok: true, rev: d.ctl.rev, at: d.ctl.at, c: d.ctl.c };
+    }
+    if (a === 'ctlSet' || a === 'ctlNotify') {
+      if (!admin(d, b.atk)) return err('auth', '관리자 로그인이 필요해요.');
+      if (a === 'ctlSet') {
+        d.ctl = d.ctl || { rev: 0, at: 0, c: ctlEmpty() };
+        var pr = ctlPatch(d.ctl.c, b.set); if (!pr.ok) return pr;
+        d.ctl = { rev: d.ctl.rev + 1, at: t, c: pr.c }; d.ctlLog = (d.ctlLog || []).concat([{ rev: d.ctl.rev, t: t, set: b.set }]).slice(-50); save(d);
+        return { ok: true, rev: d.ctl.rev, at: t, c: d.ctl.c, by: String(b.by || '관리자 앱').slice(0, 20) + ' #mock00' };
+      }
+      d.ntf = d.ntf || { on: true, sentAt: 0, today: 0 };
+      if (b.op === 'set') { if (typeof b.on !== 'boolean') return err('range', 'on 은 참/거짓이어야 해요.'); d.ntf.on = b.on; save(d); }
+      else if (b.op === 'test') { if (d.ntf.today >= 50) return err('limit', '오늘은 메일을 너무 많이 보냈어요(하루 50통).'); d.ntf.today++; MOCK_NTF.sent++; save(d); }
+      else if (b.op && b.op !== 'get') return err('op', '모르는 동작이에요.');
+      return { ok: true, on: d.ntf.on, to: 'vi***@example.com', hasTo: true, own: true, pending: { gal: 0, msg: 0 }, today: d.ntf.today, cap: 50, gapMin: 10, sentAt: d.ntf.sentAt, err: '', tested: b.op === 'test' ? 'vi***@example.com' : '' };
+    }
+    if (a === 'evtList' || a === 'evtSet' || a === 'evtDelete') {
+      if (b.atk ? (OLD2 || !admin(d, b.atk)) : String(b.pin || '') !== PIN) return b.atk && !OLD2 ? err('auth', '관리자 로그인이 필요해요.') : err('pin', '관리자 비밀번호가 맞지 않아요.');
+      seedEvt(d);
+      if (a === 'evtList') return { ok: true, kind: 'evt', mode: 'admin', today: ymdOf(new Date()), count: d.evts.length, items: d.evts.map(function (o) { return Object.assign({}, o); }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), types: ['포스터', '사진', '영상', '문서'] };
+      if (a === 'evtDelete') { var n0 = d.evts.length; d.evts = d.evts.filter(function (o) { return o.id !== b.id; }); if (n0 === d.evts.length) return err('id', '그 행사 자료를 찾지 못했어요.'); save(d); return { ok: true, deleted: b.id }; }
+      var er = evtRow(b.row); if (!er.ok) return er;
+      if (b.row.id) { var ex3 = null; d.evts.forEach(function (o) { if (o.id === b.row.id) ex3 = o; }); if (!ex3) return err('id', '그 행사 자료를 찾지 못했어요(이미 지워졌을 수 있어요).'); Object.assign(ex3, er.e); save(d); return { ok: true, saved: [ex3.id] }; }
+      er.e.id = 'E' + t.toString(36); er.e.by = String(b.by || '관리자 화면').slice(0, 30); er.e.at = ''; d.evts.push(er.e); save(d); return { ok: true, saved: [er.e.id] };
+    }
     if (/^note/.test(String(a))) {
       if (OLD) return err('pin', '관리자 비밀번호가 맞지 않아요.'); // 재배포 전 서버: note 동작을 몰라 PIN 확인에서 막혀요
       d.notes = d.notes || []; d.nrev = d.nrev || '0';
@@ -155,5 +235,5 @@
     }
     return err('action', '모르는 동작이에요.');
   }
-  global.JMMsgMock = { PIN: PIN, call: function (b) { return new Promise(function (ok) { setTimeout(function () { ok(run(b || {})); }, 30); }); }, reset: function () { localStorage.removeItem(KEY); } };
+  global.JMMsgMock = { PIN: PIN, ntf: MOCK_NTF, ctlSet: function (set) { var d = db(); d.ctl = d.ctl || { rev: 0, at: 0, c: ctlEmpty() }; var pr = ctlPatch(d.ctl.c, set); if (!pr.ok) return pr; d.ctl = { rev: d.ctl.rev + 1, at: Date.now(), c: pr.c }; save(d); return { ok: true, rev: d.ctl.rev, c: d.ctl.c }; }, call: function (b) { return new Promise(function (ok) { setTimeout(function () { ok(run(b || {})); }, 30); }); }, reset: function () { localStorage.removeItem(KEY); } };
 })(window);

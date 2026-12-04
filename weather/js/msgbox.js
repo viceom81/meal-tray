@@ -469,10 +469,28 @@
   function adminShell() {
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
-      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" id="mbPhoneBtn" class="mb-btn ghost" data-act="phoneApp" aria-expanded="' + (S.phoneOpen ? 'true' : 'false') + '">📱 폰 관리자 앱</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<div id="mbPhoneRow" class="mb-phone-row"' + (S.phoneOpen ? '' : ' hidden') + '>' + (S.phoneOpen ? phoneHtml() : '') + '</div>' +
       '<div id="mbGalChip" class="mb-dchip-row mb-gal-row"></div>' +
       '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
       '<div class="mb-cols"><div id="mbList" class="mb-list" role="list"></div><div id="mbDetail" class="mb-detail"></div></div></div>';
+  }
+  /* 폰 「정문 관리자」 앱 열기·설치 안내(관리자 화면에서만): QR 은 lib/qrcode.js(MIT, 외부 호출 없이 그림으로 직접) */
+  var ADMIN_APP = (global.WEATHER_CONFIG && WEATHER_CONFIG.control && WEATHER_CONFIG.control.adminAppUrl) || 'https://viceom81.github.io/meal-tray/weather/admin/';
+  function qrSvg(text) {
+    try {
+      var q = global.qrcode(0, 'M'); q.addData(text); q.make();
+      var n = q.getModuleCount(), m = 3, size = n + m * 2, d = '';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+      return '<svg viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="폰 관리자 앱 주소 QR 코드"><rect width="' + size + '" height="' + size + '" fill="#FFF"/><path d="' + d + '" fill="#111"/></svg>';
+    } catch (e) { return ''; }
+  }
+  function phoneHtml() {
+    var qr = qrSvg(ADMIN_APP);
+    return '<div class="mb-phone">' + (qr ? '<span class="mb-phone-qr">' + qr + '</span>' : '') +
+      '<div class="mb-phone-tx"><b>📱 폰 「정문 관리자」 앱</b><span class="mb-phone-url">' + esc(ADMIN_APP.replace(/^https:\/\//, '')) + '</span>' +
+      '<ol><li>폰 카메라로 QR 을 찍어 크롬으로 열어요.</li><li>크롬 메뉴 <b>⋮</b> → <b>홈 화면에 추가</b>(또는 앱 설치)를 눌러요.</li><li>같은 관리자 비밀번호로 들어가요. 메시지·에이랩 승인·전광판·상황판 원격 조절을 폰에서 해요.</li></ol>' +
+      '<a class="mb-btn main" href="' + esc(ADMIN_APP) + '" target="_blank" rel="noopener">이 기기에서 열기 ↗</a></div></div>';
   }
   function userName(uid, m) { if (uid === '*') return '전체 공지'; var u = S.users[uid]; return u ? u.name : '(알 수 없음)'; }
   function visible(m) {
@@ -578,6 +596,7 @@
     notesBack: function () { S.view = S.admin ? 'admin' : 'home'; render(); },
     noteOpen: function (el) { S.nsel = el.getAttribute('data-id'); updateNotes(); },
     draftOpen: function () { try { JMDevNote.open(); } catch (e) {} },
+    phoneApp: function () { S.phoneOpen = !S.phoneOpen; var row = $('#mbPhoneRow'), b = $('#mbPhoneBtn'); if (row) { row.hidden = !S.phoneOpen; row.innerHTML = S.phoneOpen ? phoneHtml() : ''; } if (b) b.setAttribute('aria-expanded', S.phoneOpen ? 'true' : 'false'); },
     gaChip: function () { try { JMGalleryAdmin.chipClick(); } catch (e) {} },
     toLogin: function () { if (tour()) { if (JMTour.deny) JMTour.deny('메시지함 관리자'); note('둘러보기에서는 관리자로 들어갈 수 없어요.', 'err'); return; } S.adminErr = ''; S.view = 'adminLogin'; render(); },
     kind: function (el) { S.my.kind = el.getAttribute('data-kind'); S.view = 'name'; render(); },

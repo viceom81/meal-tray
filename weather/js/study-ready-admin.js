@@ -37,7 +37,7 @@
   function render() {
     var J = S(); if (!J || !api) return;
     var P = J.prefs();
-    $('#srOn').checked = P.on; $('#srOnT').textContent = P.on ? '켜짐' : '꺼짐';
+    $('#srOn').checked = P.on; $('#srOnT').textContent = P.on ? '켜짐' : '꺼짐'; if (global.JMCtl) JMCtl.mark($('#srOn'), 'studyready', $('#srOnT')); // 폰 관리자 앱이 정했으면 「관리자가 정함」
     $('#srLead').value = P.lead; $('#srAfter').value = P.after;
     P.cards.forEach(function (c, i) {
       var el = api.el.querySelector('.adm-sr .sr-card[data-i="' + i + '"]'), m = J.media(c);
@@ -65,7 +65,7 @@
   function save(quiet) {
     var J = S(), k = collect();
     if (k.bad) { msg(k.bad, 'bad'); return false; }
-    J.setPrefs({ on: $('#srOn').checked, lead: $('#srLead').value, after: $('#srAfter').value, cards: k.cards.map(function (c) { return { title: c.title, src: c.src == null ? '' : c.src }; }) });
+    J.setPrefs({ on: $('#srOn').disabled ? J.prefs().on : $('#srOn').checked, lead: $('#srLead').value, after: $('#srAfter').value, cards: k.cards.map(function (c) { return { title: c.title, src: c.src == null ? '' : c.src }; }) });
     render(); if (!quiet) msg('저장했어요.', 'ok');
     return true;
   }

@@ -99,11 +99,11 @@
     ['pointerup', 'pointercancel'].forEach(function (k) { document.addEventListener(k, cancelHold, true); });
   }
 
-  // 새로 고침으로 붙인 임시 표(_r·_v)는 주소에서 지워요(주소를 복사해 쓰거나 다시 열 때 깨끗하게)
+  // 새로 고침으로 붙인 임시 표(_r·_v·_h — _h 는 폰 관리자 앱 강제 재시작)는 주소에서 지워요(주소를 복사해 쓰거나 다시 열 때 깨끗하게)
   function cleanUrl() {
     try {
-      var q = new URLSearchParams(location.search), had = q.has('_r') || q.has('_v');
-      if (!had) return; q.delete('_r'); q.delete('_v');
+      var q = new URLSearchParams(location.search), had = q.has('_r') || q.has('_v') || q.has('_h');
+      if (!had) return; q.delete('_r'); q.delete('_v'); q.delete('_h');
       var s = q.toString(); history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
     } catch (e) {}
   }

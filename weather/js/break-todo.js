@@ -162,7 +162,7 @@
   var synth = (typeof global.speechSynthesis !== 'undefined') ? global.speechSynthesis : null;
   var Utter = global.SpeechSynthesisUtterance || null;
   var DBG = { calls: 0, spoken: 0, bubbleOnly: 0, last: '', why: '', voice: '', err: '' }, myUtter = null;
-  function prefs() { try { return JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { return {}; } }
+  function prefs() { var o; try { o = JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { o = {}; } return global.JMCtl ? JMCtl.sound(o) : o; } // 폰 관리자 앱이 정한 소리 값을 겹쳐 써요
   function voiceAllowed() { var p = prefs(); return p.master !== false && p.voice !== false; }
   function isKo(v) { return /^ko([-_]|$)/i.test(String(v && v.lang || '')) || /korean|한국/i.test(String(v && v.name || '')); }
   function pickVoice() { // → { ok, voice, rate, pitch, why }
@@ -315,7 +315,7 @@
   }
   function update() {
     if (!browser || document.hidden) return;
-    var info = P.on || previewOn || DEMO ? current() : null; // 점검(?btodo=demo)은 이 기기 설정이 꺼져 있어도·시각과 관계없이 떠요
+    var info = (global.JMCtl ? JMCtl.on('breaktodo', P.on) : P.on) || previewOn || DEMO ? current() : null; // 점검(?btodo=demo)은 이 기기 설정이 꺼져 있어도·시각과 관계없이 떠요
     if (!info) { cur = null; hide(); return; }
     stLoad(info.brk.id);
     if (ST.x) { cur = info; hide(); return; }
@@ -332,6 +332,7 @@
   }
 
   function init() {
+    global.addEventListener('jm-ctl-change', function () { try { update(); } catch (e) {} }); // 폰 관리자 앱이 켜기/끄기를 바꾸면 바로(js/remote-ctl.js)
     if (!browser) return;
     if (DEMO) { try { sessionStorage.removeItem(SS); } catch (e) {} }
     document.addEventListener('jm-bell', update); // 쉬는 시간 시작 정각에 바로
@@ -364,7 +365,7 @@
     why: function () {
       if (document.hidden) return 'hidden-tab';
       if (card && !card.hidden) return 'shown';
-      if (!(P.on || previewOn || DEMO)) return 'off';
+      if (!((global.JMCtl ? JMCtl.on('breaktodo', P.on) : P.on) || previewOn || DEMO)) return 'off';
       var info = current(); if (!info) return 'not-break';
       if (stLoad(info.brk.id).x) return 'closed';
       var b = blocker(); return b ? 'blocked:' + b : 'waiting';

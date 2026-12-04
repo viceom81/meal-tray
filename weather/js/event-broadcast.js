@@ -85,7 +85,7 @@
   // ───── 소리(Web Audio로 직접 합성 · 외부 파일 없음 · 작고 부드럽게) ─────
   // 설정 메뉴의 소리 설정을 따라요: 「모두 끄기」이거나 「버튼 소리」를 끄면 무음. 브라우저 규칙상 화면을 한 번 만진 뒤부터 소리가 나요(그 전엔 무음).
   var SND_LOG = [];
-  function prefs() { try { return JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { return {}; } }
+  function prefs() { var o; try { o = JSON.parse(localStorage.getItem('jm-weather.soundPrefs') || 'null') || {}; } catch (e) { o = {}; } return global.JMCtl ? JMCtl.sound(o) : o; } // 폰 관리자 앱이 정한 소리 값을 겹쳐 써요
   function soundOk() { var j = prefs(); return j.master !== false && j.chime !== false; }
   var bus = null, noiseBuf = null;
   function audio() {
