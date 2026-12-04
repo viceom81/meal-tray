@@ -30,6 +30,7 @@
  * 건의함 메시지(2026-12-03 추가; 화면 이름은 「메시지함」) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
  * 개발자 노트(2026-12-03 추가) — POST 전용 note… 동작(noteSend 관리자 / noteList 누구나). 맨 아래 「개발자 노트」 절.
  * 선생님 프로그램 갤러리(2026-12-04 추가) — POST 전용 gallery… 동작(접수·승인·비공개·삭제·주의사항판). 맨 아래 「선생님 프로그램 갤러리」 절.
+ * 상황판 원격 제어(2026-12-05 추가) — ctlGet(공개 읽기) · ctlSet(atk) · ctlNotify(atk, 메일 알림). 맨 아래 「상황판 원격 제어」·「메일 알림」 절.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -115,6 +116,7 @@ function doGet(e) {
     if (p.action === 'evtGet') return out_(evtGet_(p), cb);
     if (p.action === 'visitHit') return out_(visitHit_(p), cb);
     if (p.action === 'visitGet') return out_(visitGet_(), cb);
+    if (p.action === 'ctlGet') return out_(ctlRoute_({ action: 'ctlGet', rev: p.rev }), cb); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만)
     var mode = String(p.mode || 'student');
     var conf = readSettings_();
     var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
@@ -195,6 +197,7 @@ function doPost(e) {
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   try {
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
+    if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!adminAuth_(body)) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     if (body.action === 'adminList') return out_(adminListRes_()); // 폰 관리자 앱: 정문소식 전체 목록(atk 또는 PIN, 본문으로만)
@@ -1049,6 +1052,7 @@ function msgSend_(b) {
     msgBump_();
   } finally { lock.releaseLock(); }
   try { cache.put(dk, '1', 600); } catch (e) {}
+  ntfEvent_('msg'); // 선생님 메일 알림(숫자만, 10분 묶음 · 실패해도 접수는 그대로)
   return { ok: true, id: id, rev: msgRev_() };
 }
 function msgPubMsg_(m) { return { id: m.id, dir: m.dir, t: m.t, text: m.text, ack: m.ack || 0, uRead: m.uRead || 0, bc: m.bc ? 1 : 0, re: m.re }; }
@@ -1729,10 +1733,10 @@ function galUpload_(b) {
   if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 올려 주세요.', checks: res };
   var th = galThumb_(b.meta && b.meta.thumb, lim);
   var cc = b.checks && typeof b.checks === 'object' ? { block: galList3_(b.checks.block, 40, 20, /^C-[a-z0-9-]+$/), warn: galList3_(b.checks.warn, 40, 20, /^C-[a-z0-9-]+$/), v: R.version } : null;
-  var id, lock = LockService.getScriptLock();
+  var id, waitN = null, lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length;
+    var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length; waitN = pend + 1;
     if (pend >= GAL_PENDING_CAP) throw userErr_('limit', '승인을 기다리는 프로그램이 너무 많아요. 관리자가 정리한 뒤 다시 올려 주세요.');
     var samePend = rows.filter(function (o) { return o.status === GAL_ST.wait && (o.name === name || o.name === noteCell_(name)); }).length;
     if (samePend >= GAL_NAME_PENDING_CAP) throw userErr_('limit', '같은 이름으로 승인을 기다리는 프로그램이 너무 많아요(' + GAL_NAME_PENDING_CAP + '개). 관리자가 확인한 뒤 다시 올려 주세요.');
@@ -1748,6 +1752,7 @@ function galUpload_(b) {
     galBump_();
     try { cache.put(kd, String((Number(cache.get(kd)) || 0) + 1), 90000); cache.put(ka, String((Number(cache.get(ka)) || 0) + 1), 90000); } catch (e) {}
   } finally { lock.releaseLock(); }
+  ntfEvent_('gal', meta.title, waitN); // 선생님 메일 알림(제목 앞 40자·숫자만, 10분 묶음 · 실패해도 접수는 그대로)
   return { ok: true, id: id, status: 'pending', message: '올렸어요. 관리자가 확인한 뒤에 갤러리에 나와요.', checks: res, rev: galRev_() };
 }
 function galMine_(b) {
@@ -1870,4 +1875,225 @@ function galDelete_(b) {
     galFileDrop_(o.id); galBump_();
   } finally { lock.releaseLock(); }
   return { ok: true, id: String(b.id), status: GAL_ST.del, rev: galRev_() };
+}
+
+/* ───────────── 상황판 원격 제어(2026-12-05 추가) ─────────────
+ * 폰 관리자 앱에서 바꾼 몇 가지 설정을 전자칠판(보드)이 1~5분마다 읽어 적용해요. 보드 쪽은 weather/js/remote-ctl.js.
+ *   ctlGet {rev?}           누구나(열쇠 없음, GET ?action=ctlGet&rev= 도 돼요). 학생에게 보여도 되는 값만(허용 목록). 보드가 보낸 rev 가 지금과 같으면 {ok:true, same:true}만.
+ *                           시트를 읽지 않아요: 캐시(6시간) → 없으면 스크립트 속성 CTL_STATE 한 번.
+ *   ctlSet {atk, set:{…}, by?}  관리자 열쇠(atk) 필수. 허용 키·값 범위만 받고, 모르는 키나 범위 밖 값이 하나라도 있으면 통째로 거절해요.
+ *                           rev +1, 시트 「상황판제어」(처음 쓸 때 만들어요)에 rev·시각·바꾼 사람·키·값을 한 줄씩 남겨요.
+ *   ctlNotify {atk, op:'get'|'set'|'test', on?}  메일 알림 상태·켜기/끄기·시험 메일(아래 「메일 알림」 절).
+ * 값(null = 「기기 설정 따르기」 — 보드는 그 기기에 저장된 설정을 그대로 써요):
+ *   reloadNonce: 정수|null   바뀌면 보드가 안전하게 새로고침(열린 창이 닫힌 뒤). 보드가 켜질 때 받은 값으로는 새로고침하지 않아요.
+ *   hardReload:  정수|null   바뀌면 캐시를 건너뛰고 다시 열기(강제 재시작)
+ *   sound:     { master: 참/거짓|null, voice: 참/거짓|null, volume: 0~100 정수|null }
+ *   breakWins: { recess(쉬는 시간 안내창), song(동요), studyready(공부 준비), breaktodo(할 일), lunch(점심 영상) : 참/거짓|null }
+ * 비밀번호·링크·교사용 글·학생 정보는 이 저장소에 넣을 수 없어요(허용 목록에 없는 키는 거절). */
+var CTL_SHEET = '상황판제어', CTL_HEADERS = ['rev', '시각', '수정자', '키', '값'];
+var CTL_BREAK = ['recess', 'song', 'studyready', 'breaktodo', 'lunch'], CTL_SOUND = ['master', 'voice', 'volume'];
+var CTL_NONCE_MAX = 9007199254740991, CTL_CACHE = 'ctl:v1';
+function ctlEmpty_() { return { reloadNonce: null, hardReload: null, sound: { master: null, voice: null, volume: null }, breakWins: { recess: null, song: null, studyready: null, breaktodo: null, lunch: null } }; }
+function ctlIsNonce_(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 1 && v <= CTL_NONCE_MAX; }
+function ctlIsVol_(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0 && v <= 100; }
+/** 저장된 값을 다시 허용 모양으로(틀린 칸은 null). */
+function ctlClean_(c) {
+  var o = ctlEmpty_(); c = c && typeof c === 'object' ? c : {};
+  if (ctlIsNonce_(c.reloadNonce)) o.reloadNonce = c.reloadNonce;
+  if (ctlIsNonce_(c.hardReload)) o.hardReload = c.hardReload;
+  var s = c.sound && typeof c.sound === 'object' ? c.sound : {};
+  if (typeof s.master === 'boolean') o.sound.master = s.master;
+  if (typeof s.voice === 'boolean') o.sound.voice = s.voice;
+  if (ctlIsVol_(s.volume)) o.sound.volume = s.volume;
+  var w = c.breakWins && typeof c.breakWins === 'object' ? c.breakWins : {};
+  CTL_BREAK.forEach(function (k) { if (typeof w[k] === 'boolean') o.breakWins[k] = w[k]; });
+  return o;
+}
+/** 바꿀 값(set)을 엄격하게 검사해서 새 상태를 돌려줘요. 하나라도 틀리면 userErr_. */
+function ctlPatch_(cur, set) {
+  if (!set || typeof set !== 'object' || Array.isArray(set)) throw userErr_('empty', '바꿀 설정이 없어요.');
+  if (JSON.stringify(set).length > 1500) throw userErr_('range', '설정이 너무 길어요.');
+  var o = ctlClean_(JSON.parse(JSON.stringify(cur || {}))), keys = Object.keys(set);
+  if (!keys.length) throw userErr_('empty', '바꿀 설정이 없어요.');
+  keys.forEach(function (k) {
+    var v = set[k];
+    if (k === 'reloadNonce' || k === 'hardReload') {
+      if (v !== null && !ctlIsNonce_(v)) throw userErr_('range', k + ' 값은 숫자(1 이상 정수)나 null 이어야 해요.');
+      o[k] = v;
+    } else if (k === 'sound' || k === 'breakWins') {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw userErr_('range', k + ' 는 묶음({…})이어야 해요.');
+      var allow = k === 'sound' ? CTL_SOUND : CTL_BREAK, sub = Object.keys(v);
+      if (!sub.length) throw userErr_('empty', '바꿀 설정이 없어요.');
+      sub.forEach(function (s) {
+        if (allow.indexOf(s) < 0) throw userErr_('key', '바꿀 수 없는 설정이에요: ' + k + '.' + s);
+        var x = v[s];
+        if (x !== null && (s === 'volume' ? !ctlIsVol_(x) : typeof x !== 'boolean')) throw userErr_('range', k + '.' + s + (s === 'volume' ? ' 값은 0~100 정수나 null 이어야 해요.' : ' 값은 참/거짓이나 null 이어야 해요.'));
+        o[k][s] = x;
+      });
+    } else throw userErr_('key', '바꿀 수 없는 설정이에요: ' + String(k).slice(0, 30));
+  });
+  return o;
+}
+function ctlStored_() { // 시트가 아니라 스크립트 속성에서(잠금 안에서 새로 읽을 때)
+  var st = galJson_(PropertiesService.getScriptProperties().getProperty('CTL_STATE') || '', null);
+  if (!st || typeof st !== 'object') st = { rev: 0, at: 0, c: null };
+  return { rev: Number(st.rev) || 0, at: Number(st.at) || 0, c: ctlClean_(st.c) };
+}
+function ctlLoad_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get(CTL_CACHE);
+  if (hit) { var j = galJson_(hit, null); if (j && j.c) return j; }
+  var st = ctlStored_();
+  try { cache.put(CTL_CACHE, JSON.stringify(st), 21600); } catch (e) {}
+  return st;
+}
+function ctlGet_(p) {
+  var st = ctlLoad_();
+  try { ntfMaybeFlush_(); } catch (e) {} // 보드가 자주 부르니, 10분 묶음으로 미뤄 둔 알림 메일이 있으면 이때 보내요(가벼운 캐시 확인 한 번)
+  if (p && p.rev != null && p.rev !== '' && String(p.rev) === String(st.rev)) return { ok: true, same: true };
+  return { ok: true, rev: st.rev, at: st.at, c: st.c };
+}
+function ctlSheet_() { return msgSheet_(CTL_SHEET, CTL_HEADERS, [3, 4, 5]); }
+function ctlSet_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  if (msgOver_('ctl:set:' + msgBucket_('yyyyMMddHHmm'), 30, 90)) throw userErr_('busy', '너무 자주 바꿨어요. 잠시 뒤에 다시 해 주세요.');
+  var by = (String(b.by == null ? '' : b.by).replace(/[<>&"'`=+@\u0000-\u001F]/g, '').trim().slice(0, 20) || '관리자 앱') + ' #' + h.slice(0, 6);
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var ns;
+  try {
+    var st = ctlStored_(), c = ctlPatch_(st.c, b.set), now = Date.now();
+    ns = { rev: st.rev + 1, at: now, c: c };
+    PropertiesService.getScriptProperties().setProperty('CTL_STATE', JSON.stringify(ns));
+    try { CacheService.getScriptCache().put(CTL_CACHE, JSON.stringify(ns), 21600); } catch (e) {}
+    var sh = ctlSheet_(), when = new Date(now);
+    Object.keys(b.set).forEach(function (k) { sh.appendRow([ns.rev, when, by, k, JSON.stringify(b.set[k])]); });
+  } finally { lock.releaseLock(); }
+  return { ok: true, rev: ns.rev, at: ns.at, c: ns.c, by: by };
+}
+function ctlRoute_(b) {
+  try {
+    var a = String(b.action);
+    if (a === 'ctlGet') return ctlGet_(b);
+    if (a === 'ctlSet') return ctlSet_(b);
+    if (a === 'ctlNotify') return ntfAdmin_(b);
+    throw userErr_('action', '모르는 동작이에요.');
+  } catch (err) {
+    return { ok: false, error: err.code || 'server', message: String(err.message || err) };
+  }
+}
+
+/* ───────────── 메일 알림(2026-12-05 추가) ─────────────
+ * 에이랩 새 접수(galUpload_ 성공)·메시지함 새 글(msgSend_ 성공) 때 선생님 메일로 알려 줘요. MailApp.sendEmail 사용.
+ *   받는 주소: 스크립트 속성 NOTIFY_EMAIL, 비어 있으면 이 스크립트를 배포한 계정(Session.getEffectiveUser().getEmail()).
+ *   켜기/끄기: 스크립트 속성 NOTIFY_ON('0' 이면 끔, 없거나 '1' 이면 켬) — 폰 관리자 앱 설정에서 바꿔요(ctlNotify, atk).
+ *   묶음: 마지막 메일 뒤 10분 안의 접수는 숫자만 모아 두었다가, 10분이 지난 뒤 첫 접수(또는 보드의 ctlGet) 때 한 통에 모아 보내요. 시간 트리거는 쓰지 않아요.
+ *   하루 50통을 넘으면 그날은 멈춰요(쌓인 숫자는 다음 날 첫 메일에 들어가요).
+ *   메일에는 숫자·프로그램 제목(앞 40자)·관리자 앱 주소만 넣어요. 메시지 내용·이름·연락처·기기 번호는 넣지 않아요.
+ *   메일이 실패해도 접수는 그대로 성공해요(모든 곳을 try/catch). 처음 한 번은 편집기에서 galNotifyAuthorize() 를 실행해 권한을 허락해야 해요(DEPLOY.md). */
+var NTF_GAP_MS = 600000, NTF_DAY_CAP = 50, NTF_ADMIN_URL = 'https://viceom81.github.io/meal-tray/weather/admin/';
+function ntfOn_() { return (PropertiesService.getScriptProperties().getProperty('NOTIFY_ON') || '1') !== '0'; }
+function ntfTo_() {
+  var p = String(PropertiesService.getScriptProperties().getProperty('NOTIFY_EMAIL') || '').trim();
+  if (/^[^\s@<>,;]{1,64}@[^\s@<>,;]{1,190}\.[A-Za-z]{2,}$/.test(p)) return p;
+  try { return String(Session.getEffectiveUser().getEmail() || ''); } catch (e) { return ''; }
+}
+function ntfMask_(e) { var m = /^([^@]{0,2})[^@]*(@.+)$/.exec(e || ''); return m ? m[1] + '***' + m[2] : ''; }
+function ntfState_() {
+  var s = galJson_(PropertiesService.getScriptProperties().getProperty('NOTIFY_STATE') || '', null) || {};
+  return { gal: Number(s.gal) || 0, msg: Number(s.msg) || 0, titles: Array.isArray(s.titles) ? s.titles.slice(0, 5) : [], wait: s.wait == null ? null : Number(s.wait) || 0,
+    last: Number(s.last) || 0, day: String(s.day || ''), dayN: Number(s.dayN) || 0, err: String(s.err || ''), sentAt: Number(s.sentAt) || 0 };
+}
+function ntfSave_(s) { PropertiesService.getScriptProperties().setProperty('NOTIFY_STATE', JSON.stringify(s)); }
+function ntfTitle_(t) { return galUnc_(t).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); }
+function ntfBody_(s, test) {
+  var L = [];
+  if (test) L.push('선생님, 정문 상황판 메일 알림 시험 메일이에요. 이 메일이 보이면 알림이 잘 켜진 거예요.', '');
+  else L.push('선생님, 정문 상황판에 확인할 것이 있어요.', '');
+  L.push('· 에이랩 승인 대기 ' + s.gal + '건' + (s.wait != null && s.wait > s.gal ? ' (지금 기다리는 것 모두 ' + s.wait + '건)' : ''));
+  s.titles.forEach(function (t) { L.push('    - ' + t); });
+  L.push('· 새 메시지 ' + s.msg + '건', '', '관리자 앱에서 확인해요: ' + NTF_ADMIN_URL, '', '(이 메일은 10분에 한 통까지만 모아서 보내요. 끄려면 관리자 앱 → 설정 → 메일 알림을 꺼요.)');
+  return L.join('\n');
+}
+function ntfSubject_(s, test) { return '[정문 상황판] ' + (test ? '시험 메일 · ' : '') + '에이랩 승인 대기 ' + s.gal + '건 · 새 메시지 ' + s.msg + '건'; }
+/** 잠금 안에서 불러요. 보낼 때가 됐으면 보내고 결과('sent'|'wait'|'cap'|'noto'|'fail'|'none'|'off')를 돌려줘요. */
+function ntfTry_(s) {
+  var cache = CacheService.getScriptCache(), now = Date.now();
+  if (!(s.gal || s.msg)) { try { cache.remove('ntf:due'); } catch (e) {} return 'none'; }
+  if (!ntfOn_()) return 'off';
+  if (now - s.last < NTF_GAP_MS) { try { cache.put('ntf:due', String(s.last + NTF_GAP_MS), 21600); } catch (e) {} ntfSave_(s); return 'wait'; }
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
+  if (s.day !== today) { s.day = today; s.dayN = 0; }
+  if (s.dayN >= NTF_DAY_CAP) { s.err = 'cap'; ntfSave_(s); try { cache.remove('ntf:due'); } catch (e) {} return 'cap'; }
+  var to = ntfTo_();
+  s.last = now; // 실패해도 10분은 쉬어요(같은 오류로 계속 부르지 않게)
+  if (!to) { s.err = 'noto'; ntfSave_(s); return 'noto'; }
+  s.dayN++;
+  var res = 'sent';
+  try {
+    MailApp.sendEmail({ to: to, subject: ntfSubject_(s, false), body: ntfBody_(s, false), name: '정문 상황판' });
+    s.gal = 0; s.msg = 0; s.titles = []; s.wait = null; s.err = ''; s.sentAt = now;
+  } catch (e) { s.err = String((e && e.message) || e).slice(0, 120); res = 'fail'; }
+  ntfSave_(s);
+  try { if (res === 'sent') cache.remove('ntf:due'); else cache.put('ntf:due', String(s.last + NTF_GAP_MS), 21600); } catch (e) {}
+  return res;
+}
+/** 접수 성공 뒤에 불러요(접수 잠금을 푼 다음). 어떤 오류도 밖으로 내보내지 않아요. */
+function ntfEvent_(kind, title, waitN) {
+  try {
+    if (!ntfOn_()) return 'off';
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return 'busy';
+    try {
+      var s = ntfState_();
+      if (kind === 'gal') { s.gal++; var t = ntfTitle_(title); if (t && s.titles.length < 5) s.titles.push(t); if (waitN != null) s.wait = Number(waitN) || 0; }
+      else s.msg++;
+      ntfSave_(s);
+      return ntfTry_(s);
+    } finally { lock.releaseLock(); }
+  } catch (e) { return 'fail'; }
+}
+function ntfMaybeFlush_() {
+  var due = Number(CacheService.getScriptCache().get('ntf:due')) || 0;
+  if (!due || Date.now() < due) return '';
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(500)) return '';
+  try { return ntfTry_(ntfState_()); } finally { lock.releaseLock(); }
+}
+function ntfSendTest_(s) {
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
+  if (s.day !== today) { s.day = today; s.dayN = 0; }
+  if (s.dayN >= NTF_DAY_CAP) throw userErr_('limit', '오늘은 메일을 너무 많이 보냈어요(하루 ' + NTF_DAY_CAP + '통). 내일 다시 해 주세요.');
+  var to = ntfTo_();
+  if (!to) throw userErr_('noto', '받을 메일 주소를 찾지 못했어요. 스크립트 속성 NOTIFY_EMAIL 에 주소를 넣어 주세요.');
+  s.dayN++;
+  try { MailApp.sendEmail({ to: to, subject: ntfSubject_(s, true), body: ntfBody_(s, true), name: '정문 상황판' }); s.err = ''; ntfSave_(s); }
+  catch (e) {
+    s.err = String((e && e.message) || e).slice(0, 120); ntfSave_(s);
+    throw userErr_('mail', '메일을 보내지 못했어요. Apps Script 편집기에서 galNotifyAuthorize 를 한 번 실행해 권한을 허락해 주세요.');
+  }
+  return to;
+}
+function ntfAdmin_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var op = String(b.op || 'get'), props = PropertiesService.getScriptProperties(), sentTo = '';
+  if (op === 'set') {
+    if (typeof b.on !== 'boolean') throw userErr_('range', 'on 은 참/거짓이어야 해요.');
+    props.setProperty('NOTIFY_ON', b.on ? '1' : '0');
+  } else if (op === 'test') {
+    if (msgOver_('ntf:test:' + msgBucket_('yyyyMMddHH'), 5, 3700)) throw userErr_('rate', '시험 메일은 한 시간에 5번까지예요.');
+    var lock = LockService.getScriptLock(); lock.waitLock(10000);
+    try { sentTo = ntfSendTest_(ntfState_()); } finally { lock.releaseLock(); }
+  } else if (op !== 'get') throw userErr_('op', '모르는 동작이에요.');
+  var s = ntfState_(), to = ntfTo_();
+  return { ok: true, on: ntfOn_(), to: ntfMask_(to), hasTo: !!to, own: !String(props.getProperty('NOTIFY_EMAIL') || '').trim(), pending: { gal: s.gal, msg: s.msg }, today: s.day === Utilities.formatDate(new Date(), TZ, 'yyyyMMdd') ? s.dayN : 0,
+    cap: NTF_DAY_CAP, gapMin: NTF_GAP_MS / 60000, sentAt: s.sentAt, err: s.err === 'cap' ? '오늘 보낼 수 있는 메일 수를 다 썼어요.' : s.err === 'noto' ? '받을 메일 주소가 없어요.' : s.err ? '마지막 메일이 실패했어요(권한 확인 필요).' : '', tested: op === 'test' ? ntfMask_(sentTo) : '' };
+}
+/** Apps Script 편집기에서 한 번 실행하세요: 메일 보내기 권한 창이 뜨고, 허락하면 시험 메일 1통이 가요(알림도 켜져요). */
+function galNotifyAuthorize() {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('NOTIFY_ON', '1');
+  var to = ntfTo_();
+  if (!to) { Logger.log('받을 메일 주소를 찾지 못했어요. 프로젝트 설정 → 스크립트 속성에 NOTIFY_EMAIL 을 넣어 주세요.'); return; }
+  var s = ntfState_();
+  MailApp.sendEmail({ to: to, subject: '[정문 상황판] 메일 알림이 켜졌어요', body: ntfBody_({ gal: s.gal, msg: s.msg, titles: [], wait: null }, true), name: '정문 상황판' });
+  Logger.log('시험 메일을 ' + ntfMask_(to) + ' 로 보냈어요. 남은 하루 메일 수: ' + MailApp.getRemainingDailyQuota());
 }

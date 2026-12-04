@@ -210,3 +210,12 @@
 - 정문소식·행사자료 관리 동작(`add` `update` `delete` `addMany` `batchAdd` `evtSet` `evtDelete`)과 새 `adminList` 가 **로그인 열쇠(`atk`)도** 받아요(`adminAuth_`). `atk` 가 없으면 예전처럼 `ADMIN_PIN`(본문 `pin`)이에요. 열쇠가 틀리면 PIN 으로 넘어가지 않고 `auth` 오류예요.
 - 새 `msgAdminStats {atk, days:1|7|30}`: 읽기 전용 · 숫자 합계만(방문합계 탭, 반통계 탭, 에이랩 접수 상태별 건수). 시트를 만들거나 고치지 않아요. 반통계 탭이 소식 시트에 없으면(통계 웹 앱이 다른 시트를 쓰면) 반별 숫자는 비어 보여요. 통계 전용 웹 앱(Stats.gs)은 그대로예요.
 - 새 판을 올리기 전에는 앱의 전광판·통계 화면이 「서버를 새 판으로 올리면 쓸 수 있어요」라고 안내해요.
+
+## (2026-12-05) 상황판 원격 제어 · 메일 알림 (Code.gs·appsscript.json 새 판 배포 필요)
+- 새 동작: `ctlGet`(공개 읽기, 시트 안 읽음) · `ctlSet {atk, set}`(허용 키만: `reloadNonce` `hardReload` `sound{master,voice,volume}` `breakWins{recess,song,studyready,breaktodo,lunch}`, 값 `null` = 기기 설정 따르기) · `ctlNotify {atk, op:get|set|test}`. 바꾼 기록은 시트 「상황판제어」(처음 쓸 때 만들어요). 현재 값은 스크립트 속성 `CTL_STATE`.
+- 보드는 수업 시간 60초, 그 밖 5분마다 `ctlGet` 을 불러요(기기마다 0~20초 흩어짐, 바뀐 게 없으면 `{same:true}`만). 같은 웹 앱을 쓰기 싫으면 이 Code.gs 를 따로 배포하고 `config.js control.apiUrl` 에 그 주소를 넣어요(비면 메시지함 주소).
+
+### 메일 알림 켜는 법
+1. Code.gs·appsscript.json 을 붙여 넣고 저장 → 함수 목록에서 `galNotifyAuthorize` 를 골라 ▶ 실행 → 권한 창에서 계정 선택 → 「고급 → 이동」 → **허용**(메일 보내기·내 메일 주소 보기 권한이 새로 생겨요).
+2. 시험 메일 1통이 오면 성공이에요. 다른 주소로 받으려면 프로젝트 설정 → 스크립트 속성에 `NOTIFY_EMAIL` 을 넣어요(비면 배포한 계정 주소).
+3. 배포 → 배포 관리 → 연필 → 새 버전 → 배포(주소 그대로). 폰 관리자 앱 → 설정 → 「메일 알림」에서 켜기/끄기·「시험 메일 보내기」를 해요.

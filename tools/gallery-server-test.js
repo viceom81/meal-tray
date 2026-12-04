@@ -11,7 +11,7 @@ const SRC = fs.readFileSync(path.join(ROOT, 'weather/notices-backend/Code.gs'), 
 
 /* ───── 가짜 구글 서비스 ───── */
 function makeEnv() {
-  const props = {}, cache = {}, sheets = {}, gh = { files: {}, calls: [], seq: 0, token: 'ghp_TESTTOKEN0123456789abcdefghij', fail: null };
+  const props = {}, cache = {}, sheets = {}, mail = { sent: [], fail: false, email: 'teacher@school.test', quota: 100 }, gh = { files: {}, calls: [], seq: 0, token: 'ghp_TESTTOKEN0123456789abcdefghij', fail: null };
   class Sheet {
     constructor(name) { this.name = name; this.d = []; }
     getLastRow() { return this.d.length; }
@@ -85,14 +85,16 @@ function makeEnv() {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({}), flush() {} },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, setProperties: o => Object.assign(props, o) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
+    MailApp: { sendEmail(o) { if (mail.fail) throw new Error('Exception: 권한이 없어요(시험)'); mail.sent.push(typeof o === 'object' ? o : { to: arguments[0], subject: arguments[1], body: arguments[2] }); }, getRemainingDailyQuota: () => mail.quota },
+    Session: { getEffectiveUser: () => ({ getEmail: () => mail.email }) },
     UrlFetchApp: { fetch: ghFetch },
     ContentService: { MimeType: { JSON: 'j', JAVASCRIPT: 'js' }, createTextOutput: t => ({ t, setMimeType() { return this; }, getContent() { return t; } }) }
   };
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx, { filename: 'Code.gs' });
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).getContent());
-  return { ctx, props, cache, sheets, gh, post };
+  return { ctx, props, cache, sheets, gh, mail, post };
 }
 
 /* ───── 시험 틀 ───── */
@@ -424,6 +426,125 @@ section('정문소식 관리·통계 읽기를 로그인 열쇠(atk)로');
   x = EA.post({ action: 'msgAdminStats', pin: '246810', days: 7 }); eq([x.ok, x.error], [false, 'auth'], '통계: PIN 만으로는 이 동작을 못 써요(PIN 방식은 별도 통계 웹 앱 classStatGet)');
   ok(x.gal === undefined, '실패 응답에 통계 숫자가 없어요');
   x = EA.post({ action: 'msgAdminStats', atk: A, days: 7 }); ok(x.gal && x.gal.wait === 0 && x.gal.pub === 0, '에이랩 건수 필드가 있어요(접수 없음)');
+}
+
+/* ═════ 3c. 상황판 원격 제어(ctlGet/ctlSet, 2026-12-05) ═════ */
+section('상황판 원격 제어: ctlGet 공개 읽기 · ctlSet 관리자 열쇠');
+{
+  const EC = makeEnv(); EC.props.MSG_PIN = '987654';
+  const A = EC.post({ action: 'msgLogin', pin: '987654', label: '시험' }).atk, BAD = 'z'.repeat(48);
+  let g0 = EC.post({ action: 'ctlGet' });
+  ok(g0.ok && g0.rev === 0 && g0.c.reloadNonce === null && g0.c.sound.master === null && g0.c.breakWins.recess === null, '처음 ctlGet: rev 0, 모두 null(기기 설정 따르기)');
+  eq(Object.keys(g0.c).sort(), ['breakWins', 'hardReload', 'reloadNonce', 'sound'], 'ctlGet 은 허용된 네 묶음만 돌려줘요');
+  ok(!EC.sheets['상황판제어'], 'ctlGet 은 시트를 만들지도 읽지도 않아요');
+  eq(EC.post({ action: 'ctlGet', rev: 0 }), { ok: true, same: true }, 'rev 가 같으면 {ok:true, same:true}만');
+  const gG = JSON.parse(EC.ctx.doGet({ parameter: { action: 'ctlGet', rev: '0' } }).getContent()); eq(gG, { ok: true, same: true }, 'GET ?action=ctlGet&rev=0 도 같아요');
+  // 열쇠 없음·틀림
+  let x = EC.post({ action: 'ctlSet', set: { sound: { master: false } } }); eq([x.ok, x.error], [false, 'auth'], 'atk 없는 ctlSet 은 auth 로 거절');
+  x = EC.post({ action: 'ctlSet', atk: BAD, set: { sound: { master: false } } }); eq([x.ok, x.error], [false, 'auth'], '틀린 atk 는 auth');
+  x = EC.post({ action: 'ctlSet', pin: '987654', set: { sound: { master: false } } }); eq([x.ok, x.error], [false, 'auth'], 'PIN 만으로는 ctlSet 못 해요');
+  eq(EC.post({ action: 'ctlGet' }).rev, 0, '거절되면 rev 그대로');
+  // 허용 키
+  x = EC.post({ action: 'ctlSet', atk: A, set: { sound: { master: false, volume: 40 } }, by: '관리자 앱' });
+  ok(x.ok && x.rev === 1 && x.c.sound.master === false && x.c.sound.volume === 40 && x.c.sound.voice === null && /^관리자 앱 #[0-9a-f]{6}$/.test(x.by), 'ctlSet 소리: rev 1, 바꾼 것만 바뀌고 나머지는 null');
+  let g1 = EC.post({ action: 'ctlGet', rev: 0 }); ok(g1.rev === 1 && g1.c.sound.volume === 40 && g1.at > 0 && g1.by === undefined, 'ctlGet 이 새 값(바꾼 사람은 공개 읽기에 없음)');
+  eq(EC.post({ action: 'ctlGet', rev: 1 }), { ok: true, same: true }, '새 rev 와 같으면 same');
+  x = EC.post({ action: 'ctlSet', atk: A, set: { breakWins: { song: false, lunch: true } } }); ok(x.ok && x.rev === 2 && x.c.breakWins.song === false && x.c.breakWins.lunch === true && x.c.sound.volume === 40, '쉬는 시간 창: 앞서 바꾼 소리 값은 남아요');
+  x = EC.post({ action: 'ctlSet', atk: A, set: { reloadNonce: 1765000000000 } }); ok(x.ok && x.rev === 3 && x.c.reloadNonce === 1765000000000, '새로고침 신호(reloadNonce)');
+  x = EC.post({ action: 'ctlSet', atk: A, set: { hardReload: 1765000000001 } }); ok(x.ok && x.rev === 4 && x.c.hardReload === 1765000000001, '강제 재시작 신호(hardReload)');
+  x = EC.post({ action: 'ctlSet', atk: A, set: { sound: { master: null }, breakWins: { song: null } } }); ok(x.ok && x.rev === 5 && x.c.sound.master === null && x.c.breakWins.song === null && x.c.breakWins.lunch === true, 'null 로 되돌리기(기기 설정 따르기)');
+  // 범위 밖·모르는 키
+  const before = JSON.stringify(EC.post({ action: 'ctlGet' }));
+  [[{ sound: { volume: 101 } }, 'range'], [{ sound: { volume: -1 } }, 'range'], [{ sound: { volume: 40.5 } }, 'range'], [{ sound: { volume: '40' } }, 'range'], [{ sound: { master: 'off' } }, 'range'],
+   [{ breakWins: { recess: 1 } }, 'range'], [{ reloadNonce: 0 }, 'range'], [{ reloadNonce: -5 }, 'range'], [{ reloadNonce: 'now' }, 'range'], [{ hardReload: 1.5 }, 'range'], [{ sound: [] }, 'range'],
+   [{ pin: '1234' }, 'key'], [{ sound: { bell: false } }, 'key'], [{ breakWins: { dayopen: false } }, 'key'], [{ link: 'https://x' }, 'key'], [{ sound: { master: false }, secret: 'x' }, 'key'],
+   [{}, 'empty'], [null, 'empty'], [{ sound: {} }, 'empty']].forEach(([set, code]) => {
+    const r2 = EC.post({ action: 'ctlSet', atk: A, set }); eq([r2.ok, r2.error], [false, code], '거절: ' + JSON.stringify(set));
+  });
+  eq(JSON.stringify(EC.post({ action: 'ctlGet' })), before, '거절된 요청은 값·rev 를 바꾸지 않아요(일부만 적용되지도 않아요)');
+  const log = EC.sheets['상황판제어'].d; ok(log.length === 1 + 6 && log[0].join() === 'rev,시각,수정자,키,값', '시트 「상황판제어」를 처음 쓸 때 만들고 바꾼 키마다 한 줄(rev·시각·수정자·키·값)');
+  ok(log.slice(1).every(r => /#[0-9a-f]{6}$/.test(r[2])) && log[1][3] === 'sound' && log[1][4] === '{"master":false,"volume":40}', '기록에 바꾼 사람(열쇠 앞 6자리)·키·값');
+  ok(!JSON.stringify(EC.post({ action: 'ctlGet' })).match(/#|관리자 앱|pin|atk|by/i), '공개 읽기에는 바꾼 사람·열쇠 흔적이 없어요');
+  // 캐시가 비어도(만료) 속성에서 같은 값
+  delete EC.cache['ctl:v1']; const g2 = EC.post({ action: 'ctlGet' }); ok(g2.rev === 5 && g2.c.breakWins.lunch === true, '캐시가 비면 스크립트 속성에서 읽어요(시트 아님)');
+  // 저장된 값이 망가져도 공개 읽기는 허용 모양만
+  EC.props.CTL_STATE = JSON.stringify({ rev: 9, at: 1, c: { sound: { master: 'x', volume: 500 }, breakWins: { recess: false, evil: true }, pin: '1234', reloadNonce: 'a' } }); delete EC.cache['ctl:v1'];
+  const g3 = EC.post({ action: 'ctlGet' }); ok(g3.rev === 9 && g3.c.sound.master === null && g3.c.sound.volume === null && g3.c.breakWins.recess === false && !('evil' in g3.c.breakWins) && !('pin' in g3.c) && g3.c.reloadNonce === null, '망가진 저장값도 허용 모양으로만 내보내요');
+  // 너무 잦은 쓰기
+  let busy = null; for (let i = 0; i < 35; i++) { const r3 = EC.post({ action: 'ctlSet', atk: A, set: { sound: { volume: i } } }); if (!r3.ok) { busy = r3; break; } }
+  ok(busy && busy.error === 'busy', '1분에 30번 넘게 바꾸면 busy');
+  x = EC.post({ action: 'ctlNope', atk: A }); eq([x.ok, x.error], [false, 'action'], '모르는 ctl 동작은 거절');
+}
+
+/* ═════ 3d. 메일 알림(2026-12-05) ═════ */
+section('메일 알림: 10분 묶음 · 하루 한도 · 개인정보 없음 · 실패해도 접수 성공');
+{
+  const EN = makeEnv(); EN.props.MSG_PIN = '987654';
+  const A = EN.post({ action: 'msgLogin', pin: '987654', label: '시험' }).atk;
+  const st = () => JSON.parse(EN.props.NOTIFY_STATE || '{}');
+  const later = () => { const s = st(); s.last -= 601000; EN.props.NOTIFY_STATE = JSON.stringify(s); if (EN.cache['ntf:due']) EN.cache['ntf:due'] = String(+EN.cache['ntf:due'] - 601000); }; // 10분이 지난 것처럼(시각 기록·캐시 모두)
+  const SECRET = '010-1234-5678 김비밀 학생이 보낸 비밀 이야기';
+  const TOKU = 'u'.repeat(32), TOKV = 'v'.repeat(32);
+  ok(EN.post({ action: 'msgHello', token: TOKU, name: '초6-1', kind: 'class' }).ok, '사용자 등록');
+  let r = EN.post({ action: 'msgSend', token: TOKU, text: SECRET }); ok(r.ok, '새 메시지 접수');
+  eq(EN.mail.sent.length, 1, '첫 접수에 바로 메일 1통');
+  let m = EN.mail.sent[0];
+  ok(m.to === 'teacher@school.test' && /새 메시지 1건/.test(m.subject) && /에이랩 승인 대기 0건/.test(m.subject), '받는 사람: NOTIFY_EMAIL 이 없으면 배포 계정 · 제목에 건수');
+  ok(m.body.indexOf('https://viceom81.github.io/meal-tray/weather/admin/') >= 0, '본문에 관리자 앱 주소');
+  ok(m.body.indexOf('김비밀') < 0 && m.body.indexOf('010') < 0 && m.body.indexOf('비밀 이야기') < 0 && m.body.indexOf('초6-1') < 0 && m.subject.indexOf('초6-1') < 0, '메시지 내용·이름·연락처는 메일에 없어요');
+  // 10분 안의 접수는 모아요
+  ok(EN.post({ action: 'msgHello', token: TOKV, name: '교과 음악', kind: 'staff' }).ok, '두 번째 사용자');
+  EN.post({ action: 'msgSend', token: TOKV, text: '두 번째 글이에요' }); EN.post({ action: 'msgSend', token: TOKU, text: '세 번째 글이에요' });
+  eq(EN.mail.sent.length, 1, '10분 안의 접수는 메일을 더 보내지 않아요');
+  eq([st().msg, st().gal], [2, 0], '대기 숫자를 모아 둬요(메시지 2)');
+  eq(EN.post({ action: 'ctlGet' }).ok, true, '보드 ctlGet 이 와도 10분 전이면 그대로');
+  eq(EN.mail.sent.length, 1, '10분 전에는 ctlGet 이 와도 안 보내요');
+  // 에이랩 접수(10분 안)
+  let up = EN.post(withMeta({ token: 'w'.repeat(32), tok: 'w'.repeat(32), name: '김올림' }, { title: '아주아주 긴 프로그램 제목 0123456789 abc' }));
+  ok(up.ok, '에이랩 접수 성공(10분 안)'); eq(EN.mail.sent.length, 1, '에이랩 접수도 10분 안이면 모아 둬요');
+  // 10분 뒤 보드 ctlGet 이 묶음 메일을 보내요(트리거 없이)
+  later(); EN.post({ action: 'ctlGet', rev: 0 });
+  eq(EN.mail.sent.length, 2, '10분이 지난 뒤 첫 ctlGet 때 모아 둔 것을 한 통으로');
+  m = EN.mail.sent[1];
+  ok(/에이랩 승인 대기 1건/.test(m.subject) && /새 메시지 2건/.test(m.subject), '묶음 메일: 에이랩 1 · 메시지 2');
+  const tline = m.body.split('\n').find(l => /^\s+- /.test(l)) || '';
+  ok(tline.indexOf('아주아주 긴 프로그램 제목 0123456789 abc') >= 0, '프로그램 제목이 들어가요');
+  eq(EN.ctx.ntfTitle_('가'.repeat(30) + 'ABCDEFGHIJKLMNOP\n=수식'), '가'.repeat(30) + 'ABCDEFGHIJ', '제목은 앞 40자만(줄바꿈·뒤쪽은 잘라요)');
+  ok(m.body.indexOf('김올림') < 0 && m.body.indexOf('두 번째 글') < 0, '올린 사람 이름·글 내용은 없어요');
+  eq([st().msg, st().gal], [0, 0], '보낸 뒤 대기 숫자는 0');
+  // 다음 접수(10분 지난 뒤 첫 이벤트)도 바로
+  later(); EN.post({ action: 'msgSend', token: TOKV, text: '네 번째 글이에요' }); eq(EN.mail.sent.length, 3, '10분 지난 뒤 첫 접수는 바로 한 통');
+  // 메일 실패해도 접수 성공
+  EN.mail.fail = true; later();
+  r = EN.post({ action: 'msgSend', token: TOKU, text: '메일이 실패해도 접수돼요' }); ok(r.ok && r.id, '메일이 실패해도 메시지 접수는 성공');
+  ok(EN.sheets['메시지'].d.some(row => String(row[4]).indexOf('메일이 실패해도') >= 0), '실패한 때도 시트에 글이 저장돼요');
+  ok(st().err && st().msg === 1, '실패하면 숫자를 지우지 않고 오류만 적어 둬요');
+  later(); up = EN.post(withMeta({ token: 'x'.repeat(32), tok: 'x'.repeat(32), name: '이올림' }, { title: '실패 중 접수' })); ok(up.ok, '메일이 실패해도 에이랩 접수 성공');
+  EN.mail.fail = false;
+  // 하루 한도
+  const s0 = st(); s0.dayN = 50; s0.last = 0; EN.props.NOTIFY_STATE = JSON.stringify(s0);
+  const n0 = EN.mail.sent.length; r = EN.post({ action: 'msgSend', token: TOKV, text: '한도 시험 글이에요' });
+  ok(r.ok && EN.mail.sent.length === n0, '하루 50통을 넘기면 멈추고 접수는 성공');
+  eq(EN.post({ action: 'ctlNotify', atk: A, op: 'get' }).err, '오늘 보낼 수 있는 메일 수를 다 썼어요.', '관리자 앱에 한도 안내');
+  let t = EN.post({ action: 'ctlNotify', atk: A, op: 'test' }); eq([t.ok, t.error], [false, 'limit'], '한도면 시험 메일도 거절');
+  const s1 = st(); s1.dayN = 0; s1.day = ''; EN.props.NOTIFY_STATE = JSON.stringify(s1);
+  // 관리자 앱: 상태·끄기·시험 메일
+  let g = EN.post({ action: 'ctlNotify', atk: A, op: 'get' });
+  ok(g.ok && g.on === true && g.to === 'te***@school.test' && g.cap === 50 && g.gapMin === 10 && g.own === true, 'ctlNotify get: 켬 · 주소는 가려서');
+  eq([EN.post({ action: 'ctlNotify', op: 'get' }).error, EN.post({ action: 'ctlNotify', atk: 'z'.repeat(48), op: 'set', on: false }).error], ['auth', 'auth'], 'ctlNotify 는 atk 필수');
+  eq(EN.post({ action: 'ctlNotify', atk: A, op: 'set', on: 'no' }).error, 'range', 'on 은 참/거짓만');
+  g = EN.post({ action: 'ctlNotify', atk: A, op: 'set', on: false }); ok(g.ok && g.on === false && EN.props.NOTIFY_ON === '0', '메일 알림 끄기(NOTIFY_ON=0)');
+  const n1 = EN.mail.sent.length; later();
+  EN.post({ action: 'msgSend', token: TOKU, text: '끈 동안 온 글이에요' }); EN.post(withMeta({ token: 'y'.repeat(32), tok: 'y'.repeat(32), name: '박올림' }, { title: '끈 동안' })); later(); EN.post({ action: 'ctlGet' });
+  eq(EN.mail.sent.length, n1, '끄면 접수가 와도 메일을 안 보내요');
+  g = EN.post({ action: 'ctlNotify', atk: A, op: 'set', on: true }); ok(g.on === true && EN.props.NOTIFY_ON === '1', '다시 켜기');
+  t = EN.post({ action: 'ctlNotify', atk: A, op: 'test' }); ok(t.ok && t.tested === 'te***@school.test' && EN.mail.sent.length === n1 + 1 && /시험 메일/.test(EN.mail.sent[n1].subject), '시험 메일 보내기');
+  EN.props.NOTIFY_EMAIL = 'school.admin@example.org'; t = EN.post({ action: 'ctlNotify', atk: A, op: 'test' }); ok(t.ok && EN.mail.sent[EN.mail.sent.length - 1].to === 'school.admin@example.org' && t.own === false, 'NOTIFY_EMAIL 이 있으면 그 주소로');
+  EN.mail.fail = true; t = EN.post({ action: 'ctlNotify', atk: A, op: 'test' }); eq([t.ok, t.error], [false, 'mail'], '권한이 없으면 시험 메일은 mail 오류로 알려 줘요'); EN.mail.fail = false;
+  // 편집기 권한 함수
+  EN.props.NOTIFY_ON = '0'; const n2 = EN.mail.sent.length; EN.ctx.galNotifyAuthorize();
+  ok(EN.mail.sent.length === n2 + 1 && EN.props.NOTIFY_ON === '1', 'galNotifyAuthorize: 시험 메일 1통 + 알림 켬');
+  ok(EN.mail.sent.every(x => x.body.indexOf('김비밀') < 0 && x.body.indexOf('010-1234') < 0), '모든 메일에 개인정보가 없어요');
 }
 
 /* ═════ 4. 기존 동작 ═════ */
