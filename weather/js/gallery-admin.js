@@ -1,0 +1,427 @@
+/*
+ * gallery-admin.js — 「선생님 프로그램 갤러리」 관리자 승인 팝업 (관리자 모드 기기에서만 쓰여요)
+ * ------------------------------------------------------------------------------------------------
+ * 서버: weather/notices-backend/Code.gs 「선생님 프로그램 갤러리」 절(gallery… 동작). 주소·관리자 열쇠(atk)는 메시지함과 같아요.
+ *   → 주소: config.js gallery.backend(없으면 suggestBox.msgApiUrl → 소식 웹 앱 주소). 열쇠: MsgBox.note.adminKey()/login(pin) — PIN 은 서버에 한 번 보내 열쇠를 받는 데만 쓰고 저장하지 않아요.
+ * 하는 일(시안 art_src/gallery/screens/08_admin_approve):
+ *   ① 승인 대기 목록 + 최근 처리  ② 격리된 sandbox iframe 미리보기(srcdoc, allow-same-origin 없음, CSP 앞에 붙임, 올린 파일은 이 화면의 주소·저장 자료에 닿지 못해요)
+ *   ③ 자동 점검 결과(서버 점검 + 올린 기기 점검, 주의사항 이름별로 묶어 통과/주의/실패를 색+아이콘으로)  ④ 승인(GitHub 커밋은 서버가 해요)/반려(사유)  ⑤ 비공개·다시 공개·삭제
+ *   ⑥ 「주의사항 고치기」: 문구·한도 수정 → 서버가 형식을 검사하고 판번호를 올려 보관(막기 점검·꼭 확인 항목은 지울 수 없어요)
+ * 열기: JMGalleryAdmin.open()  ·  관리 화면(하단 바 「관리」) 「갤러리」 탭의 단추  ·  window.JMGallery(갤러리 창)가 있으면 「갤러리 열기」 단추가 그것을 열어요.
+ * 이 파일은 입구 파일을 건드리지 않아요: 관리자 모드(JMAdminMode.on())가 켜진 기기에서 이 스크립트가 불러와졌을 때만 탭·팝업이 생겨요(불러오는 줄은 index.html 이나 msgbox.js 의 loadDevNote 옆에 한 줄).
+ * 시험: 주소에 ?mockgalleryadmin → 서버 없이 이 브라우저 안의 시험 서버(js/gallery-admin-mock.js)로 팝업이 바로 떠요(시험용, 진짜 자료 아님).
+ * 겹침: .sg-ov 를 써서 동요·점심 준비 창이 숨어요. JMGalleryAdmin.running() 이 true 인 동안은 「새 판 자동 새로고침」(app.js vcBusy)도 기다려야 해요(입구에서 한 줄 연결).
+ */
+(function (global) {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var MOCK = Q.has('mockgalleryadmin');
+  var CFG = (global.WEATHER_CONFIG && WEATHER_CONFIG.gallery) || {};
+  var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  // 올린 프로그램을 여는 격리 설정. allow-same-origin·allow-top-navigation·allow-popups·allow-forms 는 절대 주지 않아요.
+  var SANDBOX = 'allow-scripts allow-modals';
+  var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'";
+  var D = { ov: null, shown: false, tab: 'wait', wait: [], done: [], rules: null, rev: '', sel: '', body: {}, bodyBusy: '', busy: false, needPin: false, msg: '', msgKind: '', loaded: false,
+    rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function on() { if (MOCK) return true; try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
+  function NB() { return global.MsgBox && MsgBox.note; }
+  function V(u) { return global.APP_V ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function md(iso) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ''); return m ? (+m[1]) + '/' + (+m[2]) : ''; }
+  function hm(iso) { var m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || ''); return m ? (+m[1]) + '/' + (+m[2]) + ' ' + m[3] + ':' + m[4] : ''; }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function emit() { try { global.dispatchEvent(new CustomEvent('jm-gallery-admin-count', { detail: { n: D.wait.length } })); } catch (e) {} }
+
+  /* ───── 서버 부르기 ───── */
+  var mockP = null;
+  function loadMock() {
+    if (global.JMGalleryAdminMock) return Promise.resolve();
+    if (mockP) return mockP;
+    mockP = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = V('js/gallery-admin-mock.js'); s.onload = ok; s.onerror = function () { mockP = null; no(new Error('mock')); }; document.head.appendChild(s); });
+    return mockP;
+  }
+  function base() {
+    if (MOCK) return 'mock';
+    var u = String(CFG.backend || CFG.apiUrl || '').trim();
+    if (OK_URL.test(u)) return u;
+    var c = global.WEATHER_CONFIG && WEATHER_CONFIG.suggestBox && String(WEATHER_CONFIG.suggestBox.msgApiUrl || '').trim();
+    if (OK_URL.test(c || '')) return c;
+    var n = global.Notices && Notices.apiUrl && Notices.apiUrl();
+    return OK_URL.test(n || '') ? n : '';
+  }
+  function perr(code, message) { var e = new Error(message); e.code = code; return e; }
+  function call(body) {
+    var b = base();
+    if (!b) return Promise.reject(perr('noapi', '갤러리 서버 주소가 아직 없어요.'));
+    var p = b === 'mock' ? loadMock().then(function () { return JMGalleryAdminMock.call(body); })
+      : Promise.race([
+        fetch(b, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw perr('http', 'HTTP ' + r.status); return r.json(); }),
+        new Promise(function (_, no) { setTimeout(function () { no(perr('timeout', '서버가 늦게 답해요. 잠시 뒤에 다시 해 주세요.')); }, 60000); }) // 승인은 GitHub 에 올리느라 오래 걸릴 수 있어요
+      ]);
+    return p.then(function (j) {
+      if (!j || j.ok !== true) { var e = perr((j && j.error) || 'server', (j && j.message) || '실패했어요.'); e.data = j; throw e; }
+      return j;
+    });
+  }
+  function atk() { if (MOCK) return 'mock-admin-key'; try { return NB() && NB().adminKey ? NB().adminKey() : ''; } catch (e) { return ''; } }
+  function adminCall(body) {
+    var k = atk();
+    if (!k) return Promise.reject(perr('auth', '관리자 로그인이 필요해요.'));
+    body.atk = k;
+    return call(body);
+  }
+  function friendly(e) {
+    var c = e && e.code;
+    if (c === 'noapi') return '갤러리 서버 주소가 아직 없어요(config.js 의 gallery.backend 또는 메시지함 서버 주소).';
+    if (c === 'timeout' || c === 'http' || (e && e.name === 'TypeError')) return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.';
+    if (c === 'pin' || (c === 'action' && !D.loaded)) return '서버를 새 버전으로 올려야 해요(갤러리 기능이 아직 서버에 없어요). SETUP_STEPS 3단계를 해 주세요.';
+    return (e && e.message) || '실패했어요. 잠시 뒤에 다시 해 주세요.';
+  }
+
+  /* ───── 불러오기 ───── */
+  function loadRules() {
+    return call({ action: 'galleryRules' }).then(function (j) { D.rules = { version: j.version, hash: j.hash, rules: j.rules }; });
+  }
+  function refresh(force) {
+    if (!on()) return Promise.resolve();
+    D.srvErr = '';
+    var p = D.rules ? Promise.resolve() : loadRules();
+    return p.then(function () { return adminCall({ action: 'galleryList', rev: force ? '' : D.rev }); }).then(function (j) {
+      D.needPin = false; D.loaded = true;
+      if (j.same) { paint(); return; }
+      D.rev = j.rev; D.wait = j.wait || []; D.done = j.done || []; D.gh = j.gh || D.gh;
+      if (j.rules && D.rules && j.rules.version !== D.rules.version) D.rules = null;
+      emit();
+      if (!D.sel || !findRow(D.sel)) D.sel = D.wait[0] ? D.wait[0].id : (D.done[0] ? D.done[0].id : '');
+      paint(true); loadBody(D.sel);
+      tabPaint();
+    }, function (e) {
+      D.loaded = true;
+      if (e && e.code === 'auth') { D.needPin = true; paint(true); return; }
+      D.srvErr = friendly(e); paint(true); tabPaint();
+    });
+  }
+  function findRow(id) { var a = D.wait.concat(D.done); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function cur() { return findRow(D.sel); }
+
+  /* ───── 미리보기(격리) ───── */
+  function b64text(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(u);
+  }
+  /** 올린 HTML 을 격리 칸(srcdoc)에 넣을 글로 바꿔요: 맨 앞에 doctype + CSP 를 먼저 붙여서 그 뒤 어떤 코드보다 앞서요. 갤러리 창도 이 모양을 써요. */
+  function buildSrcdoc(html) {
+    html = String(html == null ? '' : html).replace(/^﻿/, '').replace(/^\s*<!doctype[^>]*>/i, '');
+    return '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="' + CSP + '">' + html;
+  }
+  function loadBody(id) {
+    if (!id || D.body[id] || D.bodyBusy === id) return;
+    var r = findRow(id); if (!r) return;
+    D.bodyBusy = id; paintPreview();
+    adminCall({ action: 'galleryGet', id: id }).then(function (j) {
+      D.bodyBusy = '';
+      D.body[id] = j.html ? { html: b64text(j.html), thumb: j.thumb || '', ext: j.thumbExt || '' } : { gone: true };
+      if (D.sel === id) { paintPreview(); paintInfo(); }
+    }, function (e) { D.bodyBusy = ''; D.body[id] = { err: friendly(e) }; if (D.sel === id) paintPreview(); });
+  }
+  function paintPreview() {
+    var box = D.ov && D.ov.querySelector('#gaPv'); if (!box) return;
+    var r = cur(), b = r && D.body[r.id], key = r ? r.id + '|' + (b ? (b.html ? 'h' : b.gone ? 'g' : 'e') : D.bodyBusy === r.id ? 'w' : '-') : 'none';
+    if (box._k === key) return; box._k = key;
+    var bar = '<div class="ga-pvbar"><span>👁 미리보기</span><i>격리됨 sandbox</i><span>학교 정보 접근 없음 · 외부 연결 없음</span>' + (b && b.html ? '<button type="button" data-ga="restart">처음부터 다시</button>' : '') + '</div>';
+    if (!r) { box.innerHTML = bar + '<div class="ga-note">왼쪽에서 프로그램을 골라 주세요.</div>'; return; }
+    if (!b) { box.innerHTML = bar + '<div class="ga-note">불러오는 중…</div>'; return; }
+    if (b.err) { box.innerHTML = bar + '<div class="ga-note">' + esc(b.err) + '</div>'; return; }
+    if (b.gone) { box.innerHTML = bar + '<div class="ga-note">' + (r.status === '게시' || r.status === '비공개' ? '이미 갤러리에 올라간 프로그램이에요.<br>갤러리에서 열어 볼 수 있어요.' : '파일 자료는 처리된 뒤에 지워요.') + '</div>'; return; }
+    box.innerHTML = bar;
+    var fr = document.createElement('iframe');
+    fr.className = 'ga-fr'; fr.title = '프로그램 미리보기(격리됨)';
+    fr.setAttribute('sandbox', SANDBOX); // allow-same-origin 이 없어서 이 화면의 저장 자료·부모 화면에 닿지 못해요
+    fr.setAttribute('csp', CSP);         // 지원하는 브라우저에서는 iframe 자체에도 CSP 를 걸어요
+    fr.setAttribute('referrerpolicy', 'no-referrer');
+    fr.setAttribute('allow', '');
+    fr.srcdoc = buildSrcdoc(b.html);
+    box.appendChild(fr);
+  }
+
+  /* ───── 점검 결과 → 화면 줄 ───── */
+  function rowsFor(r) {
+    var R = D.rules && D.rules.rules, out = [];
+    if (!r) return out;
+    var ck = r.checks || { block: [], warn: [], pass: [] };
+    var by = {}; (ck.block || []).forEach(function (h) { by[h.id] = { sev: 'block', h: h }; }); (ck.warn || []).forEach(function (h) { by[h.id] = { sev: 'warn', h: h }; });
+    var lim = R && R.limits ? R.limits : { maxBytes: 0 };
+    out.push({ c: ck.bytes > lim.maxBytes && lim.maxBytes ? 'no' : 'ok', t: '파일 하나(HTML)예요', s: kb(r.bytes) + (lim.maxBytes ? ' · 한도 ' + kb(lim.maxBytes) + ' 이하' : '') });
+    if (!R) return out;
+    R.items.forEach(function (it) {
+      var ids = it.checks || []; if (!ids.length) return;
+      var bad = [], worst = 'ok';
+      ids.forEach(function (id) {
+        var x = by[id], def = R.checks[id]; if (!x || !def) return;
+        var h = x.h, where = (h.line ? h.line + '번째 줄 · ' : '') + (h.n > 1 ? h.n + '곳' : '1곳'), sn = h.snip ? ' 「' + h.snip + '」' : '';
+        bad.push(def.label + ' — ' + (h.d ? String(h.d).trim() : where + sn));
+        if (x.sev === 'block') worst = 'no'; else if (worst !== 'no') worst = 'wn';
+      });
+      if (!bad.length) out.push({ c: 'ok', t: '「' + it.title + '」 점검을 통과했어요', s: ids.length + '가지 모두 문제 없음' });
+      else out.push({ c: worst, t: '「' + it.title + '」 ' + (worst === 'no' ? '막히는 곳이 있어요' : '주의할 곳이 있어요'), s: bad.join(' / ') + (it.human ? ' · 직접 확인해 주세요' : '') });
+    });
+    var cc = r.cchecks;
+    if (cc) {
+      var cb = (cc.block || []).length, cw = (cc.warn || []).length, sw = (ck.warn || []).map(function (h) { return h.id; }), more = sw.filter(function (id) { return (cc.warn || []).indexOf(id) < 0; });
+      out.push({ c: cb ? 'no' : (cw ? 'wn' : 'ok'), t: '올린 기기의 점검: ' + (cb ? '막힘 ' + cb + '건' : cw ? '주의 ' + cw + '건' : '통과'), s: more.length ? '서버가 더 찾은 것: ' + more.join(', ') : '서버 점검과 비슷해요' });
+    } else out.push({ c: 'in', t: '올린 기기의 점검 기록이 없어요', s: '서버 점검 결과를 믿고 보세요' });
+    var cv = r.consent && r.consent.v, now = D.rules && D.rules.version;
+    out.push({ c: cv && cv === now ? 'ok' : 'wn', t: cv ? '확인 문구에 모두 동의했어요(판 ' + cv + ')' : '동의 기록이 없어요', s: String(r.name || '') + ' 선생님 · ' + hm(r.consent && r.consent.at) + (cv && now && cv !== now ? ' · 지금은 판 ' + now + '(주의사항이 바뀌었어요)' : '') });
+    return out;
+  }
+  function humanItems() { var R = D.rules && D.rules.rules; return R ? R.items.filter(function (it) { return it.human; }) : []; }
+  function humanOk(r) { var h = humanItems(), m = D.human[r && r.id] || {}; return h.every(function (it) { return m[it.id]; }); }
+
+  /* ───── 화면 ───── */
+  function ensure() {
+    if (D.ov) return D.ov;
+    var o = document.createElement('div'); o.id = 'gaOv'; o.className = 'sg-ov ga-ov'; o.hidden = true;
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '갤러리 관리자 승인');
+    (document.getElementById('ui') || document.body).appendChild(o);
+    o.addEventListener('click', onClick); o.addEventListener('input', onInput);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && D.shown && !D.busy) close(); });
+    D.ov = o; return o;
+  }
+  function frame() {
+    var masc = esc((global.JMBoard && JMBoard.bubbleImg && JMBoard.bubbleImg()) || V('img/mascot/mascot_idle.png'));
+    return '<div class="ga-back"></div><div class="ga-panel" role="document">' +
+      '<div class="ga-top"><img class="ga-mas" src="' + masc + '" alt=""><span class="ga-ttl" id="gaTtl"></span><span class="ga-cnt" id="gaCnt"></span><span class="ga-sp"></span>' +
+      '<div class="ga-seg" role="tablist"><button type="button" data-ga="tab" data-t="wait" id="gaTabW">승인하기</button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항 고치기</button></div>' +
+      '<button type="button" class="ga-btn sm blue" data-ga="gallery" id="gaOpenG">갤러리 열기</button>' +
+      '<button type="button" class="ga-btn sm blue" data-ga="reload" id="gaReload" aria-label="새로 고침">↻ 새로고침</button>' +
+      '<button type="button" class="ga-x" data-ga="close" aria-label="닫기">✕</button></div>' +
+      '<div class="ga-body" id="gaBody"></div></div>';
+  }
+  function paint(full) {
+    var o = ensure();
+    if (full || !o.firstChild) { o.innerHTML = frame(); }
+    var ttl = o.querySelector('#gaTtl'), cnt = o.querySelector('#gaCnt');
+    ttl.textContent = D.tab === 'rules' ? '관리자 · 주의사항' : '관리자 · 승인하기';
+    cnt.textContent = D.tab === 'rules' ? (D.rules ? '지금 판 ' + D.rules.version : '') : '대기 ' + D.wait.length + '건';
+    o.querySelector('#gaTabW').className = D.tab === 'wait' ? 'on' : ''; o.querySelector('#gaTabR').className = D.tab === 'rules' ? 'on' : '';
+    var g = o.querySelector('#gaOpenG'); g.hidden = !(global.JMGallery && typeof JMGallery.open === 'function');
+    var body = o.querySelector('#gaBody'), k = D.tab + '|' + D.needPin + '|' + (D.srvErr ? 1 : 0);
+    if (full || body._k !== k) { body._k = k; body._sel = null; body.innerHTML = D.needPin ? pinHtml() : D.tab === 'rules' ? rulesHtml() : waitHtml(); body.querySelector('#gaPv') && (body.querySelector('#gaPv')._k = ''); }
+    if (!D.needPin && D.tab === 'wait') { paintLists(); paintRight(); paintPreview(); }
+    msg(D.msg, D.msgKind);
+  }
+  function pinHtml() {
+    return '<div class="ga-pin"><div>관리자 로그인이 필요해요.<br>서버 비밀번호(PIN)를 넣어 주세요.</div><input id="gaPin" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="12" aria-label="서버 비밀번호"><div class="ga-msg" id="gaMsg" role="status"></div><button type="button" class="ga-btn blue" data-ga="login">들어가기</button></div>';
+  }
+  function waitHtml() {
+    if (D.srvErr) return '<div class="ga-pin"><div>' + esc(D.srvErr) + '</div><button type="button" class="ga-btn blue" data-ga="reload">다시 불러오기</button></div>';
+    return '<div class="ga-col" id="gaLeft"></div><div class="ga-col"><div class="ga-pv" id="gaPv"></div></div><div class="ga-col" id="gaRight"></div>';
+  }
+  function itemHtml(r, done) {
+    var warn = (r.checks && r.checks.warn || []).length, blk = (r.checks && r.checks.block || []).length;
+    var sub = done ? esc(r.status) + ' · ' + md(r.byAt || r.at) : esc(r.name) + ' · ' + md(r.at) + ' · ' + (blk ? '점검 실패' : warn ? '점검 통과 ' + warn + '건 주의' : '점검 통과');
+    return '<button type="button" class="ga-qi' + (done ? ' done st-' + esc(r.status) : '') + (r.id === D.sel ? ' on' : '') + '" data-ga="pick" data-id="' + esc(r.id) + '"><b>' + (done && r.status === '게시' ? '✓ ' : done && r.status === '반려' ? '↩ ' : done && r.status === '비공개' ? '🔒 ' : '') + esc(r.title) + '</b><small>' + sub + '</small></button>';
+  }
+  function paintLists() {
+    var el = D.ov.querySelector('#gaLeft'); if (!el) return;
+    var h = '<div class="ga-lab">승인을 기다리는 것</div><div class="ga-list" style="flex:none;max-height:520px">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
+      '<div class="ga-lab">최근 처리</div><div class="ga-list">' + (D.done.length ? D.done.map(function (r) { return itemHtml(r, true); }).join('') : '<div class="ga-empty">아직 처리한 것이 없어요.</div>') + '</div>';
+    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  }
+  function infoHtml(r) {
+    var b = D.body[r.id], th = b && b.thumb ? '<img src="data:image/' + (b.ext === 'jpg' ? 'jpeg' : esc(b.ext || 'jpeg')) + ';base64,' + esc(b.thumb) + '" alt="대표 그림">' : '';
+    var tags = [].concat(r.subjects || [], r.grades || [], r.level || [], r.tags || []).map(esc).join(' · ');
+    return '<div class="ga-info">' + th + '<div><b>' + esc(r.title) + '</b><span>' + esc(r.desc) + '</span><span>' + esc(r.name) + (r.showName ? '' : '(이름 숨김 요청)') + ' · ' + hm(r.at) + ' · ' + kb(r.bytes) + (tags ? ' · ' + tags : '') + (/^preset:/.test(r.thumb) ? ' · 대표 그림: 기본 그림(' + esc(r.thumb.slice(7)) + ')' : '') + '</span>' + (r.how ? '<span>사용법: ' + esc(String(r.how).replace(/\n+/g, ' / ')) + '</span>' : '') + '<span>출처: ' + (esc(r.sources) || '(적지 않았어요)') + '</span></div></div>';
+  }
+  function paintInfo() { var el = D.ov && D.ov.querySelector('#gaInfo'), r = cur(); if (el && r) el.innerHTML = infoHtml(r); }
+  function paintRight() {
+    var el = D.ov.querySelector('#gaRight'); if (!el) return;
+    var r = cur(), h = '';
+    if (!r) { h = '<div class="ga-empty">처리할 프로그램을 왼쪽에서 골라 주세요.</div>'; }
+    else {
+      var isWait = r.status === '대기';
+      h += '<div id="gaInfo">' + infoHtml(r) + '</div>';
+      if (!D.gh.token) h += '<div class="ga-banner">GitHub 토큰이 아직 서버에 없어요. 승인해도 올라가지 않아요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요(SETUP_STEPS 2단계).</div>';
+      h += '<div class="ga-sec">자동 점검 결과</div><div class="ga-res">';
+      rowsFor(r).forEach(function (x) { h += '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; });
+      h += '</div>';
+      if (isWait) {
+        h += '<div class="ga-hums">';
+        humanItems().forEach(function (it) {
+          var on = (D.human[r.id] || {})[it.id];
+          h += '<button type="button" class="ga-hum' + (on ? ' on' : '') + '" data-ga="human" data-i="' + esc(it.id) + '" aria-pressed="' + (!!on) + '"><span class="bx">' + (on ? '✓' : '') + '</span><span>직접 확인했어요 — 「' + esc(it.title) + '」<small>' + esc(it.text) + '</small></span></button>';
+        });
+        h += '</div>';
+      }
+      h += '<div class="ga-msg" id="gaMsg" role="status" aria-live="polite"></div>';
+      if (isWait) {
+        if (D.rejecting) {
+          h += '<div class="ga-rej"><div class="ga-chips">' + ['학생 이름·얼굴이 보여요', '저작권이 걱정돼요', '화면이 안 돌아가요', '설명을 더 적어 주세요', '용량·형식을 줄여 주세요'].map(function (t) { return '<button type="button" data-ga="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+            '<textarea id="gaReason" maxlength="100" placeholder="반려 이유를 적어 주세요(100자까지, 올린 선생님이 봐요)">' + esc(D.reason) + '</textarea>' +
+            '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="rejcancel">취소</button><button type="button" class="ga-btn red" data-ga="rejsend"' + (D.busy ? ' disabled' : '') + '>반려하기</button></div></div>';
+        } else {
+          h += '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy ? ' disabled' : '') + '>✓ 승인하고 전시</button></div>';
+        }
+      } else {
+        h += '<div class="ga-more">' + (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="hide"' + (D.busy ? ' disabled' : '') + '>🔒 비공개로 바꾸기</button>' : '') + (r.status === '비공개' ? '<button type="button" class="ga-btn sm blue" data-ga="unhide"' + (D.busy ? ' disabled' : '') + '>다시 공개</button>' : '') +
+          ((r.status === '게시' || r.status === '비공개' || r.status === '반려') ? '<button type="button" class="ga-btn sm red" data-ga="del"' + (D.busy ? ' disabled' : '') + '>삭제</button>' : '') + '</div>' +
+          (r.status === '반려' ? '<div class="ga-empty">반려 이유: ' + esc(r.reason) + '</div>' : '') + (r.commit ? '<div class="ga-empty">GitHub 기록 ' + esc(r.commit) + '</div>' : '');
+      }
+    }
+    var sig = r ? r.id + '|' + h : h;
+    if (el._h !== sig) { var ta = el.querySelector('#gaReason'), keep = ta && document.activeElement === ta ? ta.selectionStart : -1; el._h = sig; el.innerHTML = h; if (keep >= 0) { var t2 = el.querySelector('#gaReason'); if (t2) { t2.focus(); t2.setSelectionRange(keep, keep); } } }
+  }
+  function msg(t, kind) { D.msg = t || ''; D.msgKind = kind || ''; var m = D.ov && D.ov.querySelector('#gaMsg'); if (m) { m.textContent = D.msg; m.className = 'ga-msg' + (kind ? ' ' + kind : ''); } }
+
+  /* ───── 주의사항 고치기 ───── */
+  function startEdit() { if (!D.rules) return; D.edit = JSON.parse(JSON.stringify(D.rules.rules)); D.reconsent = true; }
+  function rulesHtml() {
+    if (!D.rules) return '<div class="ga-pin"><div>주의사항을 불러오는 중…</div></div>';
+    if (!D.edit) startEdit();
+    var E = D.edit, L = E.limits, h = '<div class="ga-ed"><div class="ga-lim">' +
+      '<label>파일 한도(KB)<input type="number" min="10" max="3072" data-lim="maxBytes" value="' + Math.round(L.maxBytes / 1024) + '"></label>' +
+      '<label>제목(자)<input type="number" min="5" max="60" data-lim="maxTitle" value="' + L.maxTitle + '"></label>' +
+      '<label>설명(자)<input type="number" min="20" max="300" data-lim="maxDesc" value="' + L.maxDesc + '"></label>' +
+      '<label>사용법(자)<input type="number" min="20" max="800" data-lim="maxHow" value="' + L.maxHow + '"></label>' +
+      '<label>하루 올리기(번)<input type="number" min="1" max="20" data-lim="perDay" value="' + L.perDay + '"></label>' +
+      '<label style="flex:1">마지막 확인 문구<input style="width:100%;font-size:24px" data-fin="1" maxlength="100" value="' + esc(E.finalCheck || '') + '"></label></div>' +
+      '<div class="ga-edlist">';
+    E.items.forEach(function (it, i) {
+      h += '<div class="ga-card"><h4>' + esc(it.id) + ' <em class="' + (it.level === 'must' ? '' : 'info') + '">' + (it.level === 'must' ? '꼭 확인' : '읽어 보기') + '</em></h4>' +
+        '<label>제목</label><input data-ed="title" data-i="' + i + '" maxlength="20" value="' + esc(it.title) + '">' +
+        '<label>한 줄 문구(올리는 사람이 체크하는 말)</label><textarea data-ed="text" data-i="' + i + '" maxlength="300">' + esc(it.text) + '</textarea>' +
+        '<label>자세한 안내(300자까지)</label><textarea data-ed="detail" data-i="' + i + '" maxlength="300" style="height:80px">' + esc(it.detail || '') + '</textarea>' +
+        (it.checks && it.checks.length ? '<label>연결된 자동 점검: ' + esc(it.checks.map(function (c) { return (E.checks[c] && E.checks[c].label) || c; }).join(', ')) + '</label>' : '') + '</div>';
+    });
+    h += '</div><div class="ga-edbar"><label><input type="checkbox" id="gaReco" ' + (D.reconsent ? 'checked' : '') + '> 뜻이 바뀌었어요(이미 동의한 선생님께도 다시 물어요)</label><span class="ga-sp"></span><div class="ga-msg" id="gaMsg" role="status" style="flex:1"></div>' +
+      '<button type="button" class="ga-btn" data-ga="edreset">고친 것 되돌리기</button><button type="button" class="ga-btn green" data-ga="edsave"' + (D.busy ? ' disabled' : '') + '>저장(판 ' + (D.rules.version + 1) + '번으로)</button></div></div>';
+    return h;
+  }
+  function readEdit(e) {
+    var t = e.target, E = D.edit; if (!E) return;
+    if (t.getAttribute('data-fin')) { E.finalCheck = t.value; return; }
+    if (t.getAttribute('data-lim')) { var k = t.getAttribute('data-lim'), v = Number(t.value); E.limits[k] = k === 'maxBytes' ? Math.round(v * 1024) : Math.round(v); return; }
+    var f = t.getAttribute('data-ed'), i = +t.getAttribute('data-i'); if (!f || !E.items[i]) return;
+    E.items[i][f] = t.value;
+  }
+  function saveRules() {
+    if (D.busy || !D.edit) return;
+    var E = JSON.parse(JSON.stringify(D.edit)); E.items.forEach(function (it) { it.title = String(it.title || '').trim(); it.text = String(it.text || '').trim(); if (!it.detail) delete it.detail; });
+    D.busy = true; msg('저장하는 중…'); paint(false);
+    adminCall({ action: 'galleryRules', rules: E, reconsent: D.reconsent }).then(function (j) {
+      D.busy = false; D.rules = { version: j.version, hash: j.hash, rules: j.rules }; D.edit = null;
+      paint(true); msg('판 ' + j.version + '번으로 저장했어요.' + (j.gh === 'ok' ? ' (저장소 rules.json 에도 올렸어요)' : j.gh === 'err' ? ' (저장소 rules.json 에는 못 올렸어요 — 토큰을 확인해 주세요)' : ' (GitHub 토큰이 없어서 서버에만 저장했어요)'), j.gh === 'err' ? 'err' : 'ok');
+    }, function (e) { D.busy = false; if (e && e.code === 'auth') { D.needPin = true; paint(true); return; } paint(false); msg(friendly(e), 'err'); });
+  }
+
+  /* ───── 동작 ───── */
+  function onInput(e) {
+    if (e.target.id === 'gaReason') { D.reason = e.target.value; return; }
+    if (e.target.id === 'gaReco') { D.reconsent = e.target.checked; return; }
+    if (e.target.getAttribute && (e.target.getAttribute('data-ed') || e.target.getAttribute('data-lim') || e.target.getAttribute('data-fin'))) readEdit(e);
+  }
+  function onClick(e) {
+    var el = e.target.closest ? e.target.closest('[data-ga]') : null; if (!el) return;
+    var a = el.getAttribute('data-ga');
+    if (a === 'close') close();
+    else if (a === 'reload') { D.rev = ''; refresh(true); }
+    else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
+    else if (a === 'tab') { D.tab = el.getAttribute('data-t'); D.rejecting = false; msg(''); if (D.tab === 'rules') { D.edit = null; (D.rules ? Promise.resolve() : loadRules()).then(function () { paint(true); }, function (er) { msg(friendly(er), 'err'); }); } paint(true); }
+    else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
+    else if (a === 'restart') { var box = D.ov.querySelector('#gaPv'); if (box) box._k = ''; paintPreview(); }
+    else if (a === 'human') { var r = cur(); if (!r) return; var m = D.human[r.id] = D.human[r.id] || {}, id = el.getAttribute('data-i'); m[id] = !m[id]; paintRight(); }
+    else if (a === 'reject') { D.rejecting = true; msg(''); paintRight(); var ta = D.ov.querySelector('#gaReason'); if (ta) ta.focus(); }
+    else if (a === 'rejcancel') { D.rejecting = false; paintRight(); }
+    else if (a === 'chip') { D.reason = el.getAttribute('data-t'); paintRight(); }
+    else if (a === 'rejsend') act('galleryReject', { reason: (D.reason || '').trim() }, '반려했어요. 올린 선생님이 「내 프로그램」에서 이유를 봐요.', function () { return !(D.reason || '').trim() ? '반려 이유를 적어 주세요.' : ''; });
+    else if (a === 'approve') act('galleryApprove', {}, '갤러리에 올렸어요!', function (r) { return !humanOk(r) ? '위의 「직접 확인했어요」를 모두 눌러 확인해 주세요.' : ''; });
+    else if (a === 'hide') act('galleryHide', { hide: true }, '비공개로 바꿨어요(갤러리에서 안 보여요).');
+    else if (a === 'unhide') act('galleryHide', { hide: false }, '다시 공개했어요.');
+    else if (a === 'del') { if (!global.confirm('이 프로그램을 삭제할까요?\n저장소에서 파일이 지워지고 갤러리에서도 없어져요.\n(GitHub 기록에는 남아 있어요. 개인정보가 올라간 경우는 선생님과 의논해 주세요.)')) return; act('galleryDelete', {}, '삭제했어요.'); }
+    else if (a === 'login') login();
+    else if (a === 'edreset') { D.edit = null; paint(true); }
+    else if (a === 'edsave') saveRules();
+  }
+  function act(action, extra, okMsg, pre) {
+    if (D.busy) return;
+    var r = cur(); if (!r) return;
+    var bad = pre && pre(r); if (bad) { msg(bad, 'err'); return; }
+    D.busy = true; msg(action === 'galleryApprove' ? 'GitHub 에 올리는 중… (몇 초 걸려요)' : '처리하는 중…'); paintRight();
+    var body = { action: action, id: r.id }; Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    adminCall(body).then(function () {
+      D.busy = false; D.rejecting = false; D.reason = ''; D.rev = ''; var was = D.sel;
+      return refresh(true).then(function () { if (D.sel === was) D.sel = D.wait[0] ? D.wait[0].id : ''; paint(true); msg(okMsg, 'ok'); });
+    }, function (e) {
+      D.busy = false;
+      if (e && e.code === 'auth') { D.needPin = true; paint(true); return; }
+      if (e && e.code === 'state') { D.rev = ''; refresh(true).then(function () { msg(friendly(e), 'err'); }); return; }
+      paintRight(); msg(friendly(e), 'err');
+    });
+  }
+  function login() {
+    var p = D.ov.querySelector('#gaPin'), pin = p ? (p.value || '').trim() : '';
+    if (!pin) { msg('비밀번호를 넣어 주세요.', 'err'); return; }
+    if (!NB() || !NB().login) { msg('메시지함을 아직 불러오지 못했어요.', 'err'); return; }
+    msg('확인하는 중…');
+    NB().login(pin).then(function () { if (p) p.value = ''; D.needPin = false; msg(''); refresh(true); }, function (e) { if (p) p.value = ''; msg(e && e.code === 'auth' || e && e.code === 'pin' ? '비밀번호가 맞지 않아요.' : friendly(e), 'err'); });
+  }
+
+  /* ───── 열기·닫기 ───── */
+  function open(tab) {
+    if (!on()) return;
+    D.tab = tab === 'rules' ? 'rules' : 'wait'; D.shown = true; D.rejecting = false;
+    ensure().hidden = false; ensure().style.zIndex = '60'; paint(true);
+    refresh(true).then(function () { if (D.tab === 'rules') paint(true); });
+    clearInterval(D.pollT); D.pollT = setInterval(function () { if (D.shown && !D.busy && !document.hidden && D.tab === 'wait' && !D.needPin && !D.rejecting) refresh(false); }, 45000);
+  }
+  function close() { if (D.ov) D.ov.hidden = true; D.shown = false; clearInterval(D.pollT); D.pollT = 0; if (D.ov) D.ov.innerHTML = ''; D.edit = null; D.body = {}; D.bodyBusy = ''; }
+
+  /* ───── 관리 화면(admin.js) 「갤러리」 탭 ───── */
+  function tq(s) { return D.tabApi && D.tabApi.el ? D.tabApi.el.querySelector('.adm-ga ' + s) : null; }
+  function tabPaint() {
+    var root = tq('#gaTabRoot'); if (!root) return;
+    var api = !!base(), st = !api ? 'warn' : D.srvErr ? 'warn' : D.loaded ? (D.gh.token ? 'ready' : 'warn') : 'warn';
+    var label = !api ? '서버 주소 없음' : D.srvErr ? '서버 확인 필요' : !D.loaded ? '확인 안 됨(「다시 확인」)' : D.gh.token ? '서버·GitHub 토큰 준비됨' : 'GitHub 토큰이 없어요';
+    var h = '<div class="gt-srv ' + st + '"><b class="gt-dot"></b><span class="gt-srvt">' + esc(label) + '</span><button type="button" class="adm-btn ghost" data-gt="recheck">다시 확인</button></div>';
+    if (D.srvErr) h += '<p class="adm-note small">' + esc(D.srvErr) + '</p>';
+    h += '<div class="gt-sec">승인을 기다리는 것 <i style="font-style:normal;color:#E8463B">' + D.wait.length + '건</i></div>';
+    h += D.wait.length ? '<ul class="gt-list">' + D.wait.slice(0, 20).map(function (r) { return '<li><b>' + esc(r.title) + '</b><span>' + esc(r.name) + ' · ' + md(r.at) + '</span></li>'; }).join('') + '</ul>' : '<p class="gt-empty">기다리는 프로그램이 없어요.</p>';
+    h += '<div class="adm-actions"><button type="button" class="adm-btn main" data-gt="open">확인하고 승인하기</button><button type="button" class="adm-btn" data-gt="rules">주의사항 고치기</button><button type="button" class="adm-btn ghost" data-gt="gallery"' + (global.JMGallery && JMGallery.open ? '' : ' disabled title="갤러리 창이 아직 없어요"') + '>갤러리 열기</button></div>';
+    if (root._h !== h) { root._h = h; root.innerHTML = h; }
+  }
+  var EXT = {
+    id: 'gallery', label: '갤러리', adminOnly: true,
+    html: '<div class="adm-ga"><p class="adm-note">선생님들이 올린 프로그램을 확인하고 승인해요. 승인 전에는 아무에게도 안 보여요.</p><div id="gaTabRoot"></div></div>',
+    init: function (api) {
+      D.tabApi = api;
+      api.el.querySelector('.adm-ga').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-gt]') : null; if (!b) return;
+        var a = b.getAttribute('data-gt');
+        if (a === 'open') open('wait'); else if (a === 'rules') open('rules');
+        else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
+        else if (a === 'recheck') { D.rev = ''; refresh(true).then(tabPaint, tabPaint); }
+      });
+      global.addEventListener('jm-gallery-admin-count', tabPaint);
+    },
+    show: function () { tabPaint(); refresh(true).then(tabPaint, tabPaint); }
+  };
+  (global.NoticeAdminExt = global.NoticeAdminExt || []).push(EXT);
+  try { if (global.NoticeAdmin && NoticeAdmin.syncExt) NoticeAdmin.syncExt(); } catch (e) {}
+
+  /* ───── 처음 ───── */
+  function init() {
+    var id = 'gaCss';
+    if (!document.getElementById(id)) { var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = V('css/gallery-admin.css'); document.head.appendChild(l); }
+    global.addEventListener('jm-admin-mode', function (e) { if (!(e.detail && e.detail.on) && !MOCK) { close(); D.wait = []; D.done = []; emit(); } });
+    if (MOCK && Q.get('mockgalleryadmin') !== 'quiet') setTimeout(function () { open(Q.get('mockgalleryadmin') === 'rules' ? 'rules' : 'wait'); }, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  global.JMGalleryAdmin = {
+    open: function (tab) { open(tab); }, close: close, running: function () { return D.shown; }, count: function () { return D.wait.length; }, refresh: function () { return refresh(true); },
+    buildSrcdoc: buildSrcdoc, sandbox: SANDBOX, csp: CSP, _state: D
+  };
+})(window);
