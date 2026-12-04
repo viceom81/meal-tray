@@ -1,0 +1,101 @@
+/* gallery-admin.css — 갤러리 관리자 승인 팝업(js/gallery-admin.js, 관리자 모드 기기에서만 불러와요). 시안: art_src/gallery/screens/08_admin_approve.
+   .sg-ov 를 함께 써서 동요·점심 준비 창은 이 팝업이 떠 있는 동안 숨어요. 색은 상태마다 색+글자(아이콘)를 같이 써요(색만으로 구분하지 않아요). */
+.ga-ov { z-index: 60; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #2B3A45; animation: gaIn .25s ease-out; }
+@keyframes gaIn { from { opacity: 0; } to { opacity: 1; } }
+.ga-back { position: absolute; inset: 0; background: rgba(18, 50, 85, .55); }
+.ga-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1700px; height: 1040px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 18px 36px 24px; border-radius: 44px; background: #FFFDF8; border: 6px solid #2F86C6; box-shadow: 0 24px 80px rgba(0, 0, 0, .35); }
+.ga-top { display: flex; align-items: center; gap: 18px; flex: none; }
+.ga-mas { height: 92px; width: auto; max-width: 150px; object-fit: contain; flex: none; }
+.ga-ttl { font-size: 60px; line-height: 1.1; color: #2B3A45; white-space: nowrap; }
+.ga-cnt { font-size: 30px; color: #5E6E7A; white-space: nowrap; }
+.ga-sp { flex: 1; }
+.ga-seg { display: flex; border: 4px solid #2F86C6; border-radius: 30px; overflow: hidden; flex: none; }
+.ga-seg button { font: inherit; font-size: 28px; min-height: 60px; padding: 0 24px; border: 0; background: #FFF; color: #1B5E92; cursor: pointer; }
+.ga-seg button.on { background: #2F86C6; color: #FFF; }
+.ga-x { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #2F86C6; background: #FFF; color: #2F86C6; font: inherit; font-size: 46px; line-height: 1; cursor: pointer; flex: none; }
+.ga-btn { font: inherit; font-size: 28px; min-height: 72px; padding: 6px 26px; border-radius: 22px; border: 4px solid #CFCFCF; background: #FFF; color: #555; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ga-btn:disabled { opacity: .5; cursor: default; }
+.ga-btn.sm { font-size: 24px; min-height: 56px; padding: 4px 18px; }
+.ga-btn.blue { border-color: #2F86C6; color: #1B5E92; }
+.ga-btn.red { border-color: #A31515; color: #A31515; }
+.ga-btn.green { background: #2E7D32; border-color: #1F5E24; color: #FFF; box-shadow: 0 6px 0 #1F5E24; }
+.ga-btn.green:active { transform: translateY(3px); box-shadow: 0 3px 0 #1F5E24; }
+.ga-btn.green:disabled { box-shadow: none; }
+.ga-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 420px 1fr 520px; gap: 20px; }
+.ga-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ga-lab { font-size: 28px; color: #555; margin-top: 4px; flex: none; }
+.ga-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.ga-qi { font: inherit; text-align: left; background: #FFF; border: 4px solid #E5DAD0; border-radius: 22px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 92px; cursor: pointer; color: inherit; }
+.ga-qi.on { border-color: #2F86C6; background: #EAF4FC; }
+.ga-qi b { font-weight: 400; font-size: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-qi small { font-size: 23px; color: #555; }
+.ga-qi.done { min-height: 70px; }
+.ga-qi.st-게시 b { color: #1F5E24; } .ga-qi.st-반려 b { color: #8A1F3D; } .ga-qi.st-비공개 b { color: #6A5400; }
+.ga-empty { font-size: 26px; color: #6A7A8A; padding: 14px 4px; line-height: 1.5; }
+.ga-pv { border: 4px solid #404040; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; background: #FFF; min-height: 0; flex: 1; }
+.ga-pvbar { background: #404040; color: #FFF; font-size: 24px; padding: 8px 16px; display: flex; gap: 10px; align-items: center; flex: none; flex-wrap: wrap; }
+.ga-pvbar i { font-style: normal; background: #F2B33D; color: #4A2C00; border-radius: 20px; padding: 0 14px; line-height: 34px; font-size: 22px; white-space: nowrap; }
+.ga-pvbar button { margin-left: auto; font: inherit; font-size: 22px; min-height: 38px; padding: 0 16px; border-radius: 19px; border: 2px solid #AAA; background: transparent; color: #FFF; cursor: pointer; }
+.ga-fr { border: 0; flex: 1; width: 100%; min-height: 0; background: #FFF; }
+.ga-note { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 30px; line-height: 1.5; color: #5E6E7A; }
+.ga-info { background: #F4F8FB; border-radius: 18px; padding: 10px 16px; display: flex; gap: 12px; align-items: flex-start; flex: none; }
+.ga-info img { width: 120px; height: 68px; object-fit: cover; border-radius: 10px; border: 3px solid #CFE6F5; flex: none; }
+.ga-info b { display: block; font-weight: 400; font-size: 30px; line-height: 1.2; }
+.ga-info span { display: block; font-size: 22px; color: #55697A; line-height: 1.35; }
+.ga-res { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; flex: 1; padding-right: 4px; }
+.ga-cr { display: flex; align-items: center; gap: 12px; border-radius: 18px; padding: 6px 14px; min-height: 60px; font-size: 26px; line-height: 1.25; flex: none; }
+.ga-cr .ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 26px; }
+.ga-cr small { display: block; font-size: 21px; color: #44525E; line-height: 1.3; word-break: break-all; }
+.ga-cr.ok { background: #EEF8EF; } .ga-cr.ok .ic { background: #2E7D32; }
+.ga-cr.wn { background: #FFF4D6; } .ga-cr.wn .ic { background: #B26A00; }
+.ga-cr.no { background: #FDECEA; } .ga-cr.no .ic { background: #B71C1C; }
+.ga-cr.in { background: #EEF3F8; } .ga-cr.in .ic { background: #4F6D86; }
+.ga-hums { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.ga-hum { display: flex; align-items: flex-start; gap: 12px; border-radius: 18px; padding: 8px 14px; border: 4px solid #D5D5D5; background: #FFF; font: inherit; font-size: 24px; line-height: 1.3; text-align: left; cursor: pointer; color: inherit; flex: none; }
+.ga-hum .bx { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 4px solid #666; background: #FFF; color: #FFF; display: flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; }
+.ga-hum.on { border-color: #2E7D32; background: #F1FAF2; } .ga-hum.on .bx { background: #2E7D32; border-color: #2E7D32; }
+.ga-hum small { display: block; font-size: 20px; color: #55697A; }
+.ga-sec { font-size: 28px; flex: none; }
+.ga-acts { display: flex; gap: 14px; flex: none; padding-top: 4px; }
+.ga-acts .ga-btn { flex: 1; font-size: 30px; min-height: 76px; }
+.ga-msg { min-height: 30px; font-size: 24px; flex: none; line-height: 1.3; }
+.ga-msg.ok { color: #2E7D32; } .ga-msg.err { color: #B71C1C; }
+.ga-banner { font-size: 22px; line-height: 1.35; border-radius: 14px; padding: 8px 14px; background: #FFF1DA; color: #8A4B00; border: 3px solid #F5C77A; flex: none; }
+.ga-rej { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.ga-rej textarea, .ga-pin input, .ga-ed input, .ga-ed textarea { font: inherit; font-size: 26px; width: 100%; box-sizing: border-box; padding: 8px 12px; border: 4px solid #CFE6F5; border-radius: 16px; background: #FFF; color: #222; }
+.ga-rej textarea { resize: none; height: 96px; }
+.ga-rej textarea:focus, .ga-pin input:focus, .ga-ed input:focus, .ga-ed textarea:focus { outline: 4px solid #8FD3F4; border-color: #2F86C6; }
+.ga-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ga-chips button { font: inherit; font-size: 22px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 3px solid #E3B1AC; background: #FFF; color: #8A1F3D; cursor: pointer; }
+.ga-pin { align-self: center; margin: auto; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; font-size: 30px; grid-column: 1 / -1; }
+.ga-pin input { max-width: 320px; letter-spacing: 10px; text-align: center; }
+.ga-more { display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+/* 주의사항 고치기 */
+.ga-ed { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ga-edlist { overflow-y: auto; min-height: 0; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; padding-right: 6px; }
+.ga-card { border: 4px solid #CFE6F5; border-radius: 22px; background: #FFF; padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.ga-card h4 { margin: 0; font-weight: 400; font-size: 30px; display: flex; gap: 10px; align-items: center; }
+.ga-card h4 em { font-style: normal; font-size: 20px; border-radius: 16px; padding: 0 12px; line-height: 30px; background: #FDE3EA; color: #8A1F3D; }
+.ga-card h4 em.info { background: #E4EEF5; color: #3C566B; }
+.ga-card label { font-size: 22px; color: #55697A; }
+.ga-card textarea { height: 80px; resize: vertical; }
+.ga-lim { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 24px; flex: none; }
+.ga-lim label { display: flex; align-items: center; gap: 8px; }
+.ga-lim input { width: 130px; }
+.ga-edbar { display: flex; gap: 14px; align-items: center; flex: none; flex-wrap: wrap; }
+.ga-edbar label { font-size: 24px; display: flex; gap: 8px; align-items: center; }
+.ga-edbar input[type=checkbox] { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { .ga-ov { animation: none; } }
+
+/* 관리 화면(admin.js) 안 「갤러리」 탭 */
+.adm-ga { display: flex; flex-direction: column; gap: 10px; }
+.adm-ga .gt-srv { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #F1F4F7; font-weight: 700; }
+.adm-ga .gt-dot { width: 14px; height: 14px; border-radius: 50%; background: #9AA7B2; flex: none; }
+.adm-ga .gt-srv.ready { background: #E3F4E5; color: #1F6B2A; } .adm-ga .gt-srv.ready .gt-dot { background: #3FAE4C; }
+.adm-ga .gt-srv.warn { background: #FFF1DA; color: #8A4B00; } .adm-ga .gt-srv.warn .gt-dot { background: #F08A00; }
+.adm-ga .gt-srvt { flex: 1; }
+.adm-ga .gt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.adm-ga .gt-list li { display: flex; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #FFF; border: 2px solid #CFE6F5; }
+.adm-ga .gt-list li b { flex: 1; font-weight: 600; } .adm-ga .gt-list li span { color: #6A7A8A; font-size: 15px; }
+.adm-ga .gt-sec { margin-top: 6px; font-weight: 700; color: #12507A; font-size: 17px; }
+.adm-ga .gt-empty { margin: 0; color: #6A7A8A; font-size: 15px; }

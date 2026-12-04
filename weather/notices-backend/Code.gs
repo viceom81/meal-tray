@@ -29,6 +29,7 @@
  *   기기번호는 기기가 만든 무작위 글자(이름·IP·쿠키 없음)예요. 이 탭에는 날짜·기기번호·기록 시각만 남아요.
  * 건의함 메시지(2026-12-03 추가; 화면 이름은 「메시지함」) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
  * 개발자 노트(2026-12-03 추가) — POST 전용 note… 동작(noteSend 관리자 / noteList 누구나). 맨 아래 「개발자 노트」 절.
+ * 선생님 프로그램 갤러리(2026-12-04 추가) — POST 전용 gallery… 동작(접수·승인·비공개·삭제·주의사항판). 맨 아래 「선생님 프로그램 갤러리」 절.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
  */
@@ -56,6 +57,8 @@ function onOpen() {
     .addItem('비밀번호(PIN) 설정', 'setup')
     .addItem('메시지 관리자 PIN 설정', 'msgSetup')
     .addItem('메시지 관리자 로그인 모두 끊기', 'msgRevokeAll')
+    .addItem('갤러리 GitHub 토큰 넣기', 'galSetToken')
+    .addItem('갤러리 GitHub 연결 확인', 'galCheckToken')
     .addItem('안내 탭 제목 줄 점검', 'checkSheet')
     .addItem('웹 앱 시험(학생용 결과 보기)', 'testStudent')
     .addToUi();
@@ -191,7 +194,7 @@ function doPost(e) {
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   try {
-    if (/^(msg|note)/.test(String(body.action || ''))) return out_(msgRoute_(body));
+    if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!checkPin_(body.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     var lock = LockService.getScriptLock();
@@ -911,6 +914,7 @@ function msgRoute_(b) {
     if (a === 'msgAdminSend') return msgAdminSend_(b);
     if (a === 'noteSend') return noteSend_(b);
     if (a === 'noteList') return noteList_(b);
+    if (/^gallery/.test(a)) return galRoute_(b);
     throw userErr_('action', '모르는 동작이에요.');
   } catch (err) {
     return { ok: false, error: err.code || 'server', message: String(err.message || err) };
@@ -1217,4 +1221,582 @@ function noteList_(b) {
   }
   list.sort(function (a, c) { return c.t - a.t; });
   return { ok: true, rev: rev, notes: list };
+}
+
+
+/* ───────────── 선생님 프로그램 갤러리(2026-12-04 추가) ─────────────
+ * 교사가 만든 HTML 프로그램 1개를 접수 → 관리자가 미리보고 승인 → 별도 저장소(viceom81/jm-gallery)에 커밋 → 갤러리 창(js/gallery.js)에 나와요.
+ * 모든 동작은 POST { action:'gallery…', … } 로만 받아요(열쇠·PIN 이 주소에 남지 않게). 관리자 열쇠(atk)는 메시지함 로그인(msgLogin)과 같아요.
+ *   galleryRules  {}                          누구나: 현재 주의사항판 { version, hash, updated, rules, raw }
+ *   galleryRules  {atk, rules, reconsent?}    관리자: 주의사항 고쳐 저장(판번호 +1). 저장한 원문(raw)의 sha256 이 rulesHash 예요(갤러리 창이 받은 rules.json 원문의 sha256 과 같아요)
+ *   galleryUpload {pin,name,token|tok,clientV,meta{title,desc,how,sources,subjects[],grades[],level[],tags[],authorShown,thumb},html,bytes,sha256,rulesVersion,rulesHash,agreed[],checks{block[],warn[],detail[]}}
+ *                  → {ok:true,id,status:'pending',message} | {ok:false,error:'pin|locked|name|agree|rules|block|size|limit|bad|server…',message,checks?}
+ *                  meta.thumb: null | {kind:'preset',key} | {kind:'image',data:'data:image/jpeg|png|webp;base64,…'}. html 은 UTF-8 파일 바이트의 base64.
+ *   galleryMine   {token}                     내가 올린 것의 상태(반려 사유 포함)
+ *   galleryBlocklist {}                       누구나: 비공개·삭제된 id 목록 → {ok,ids:[…]}
+ *   galleryList   {atk,rev?} · galleryGet {atk,id} · galleryApprove {atk,id} · galleryReject {atk,id,reason} · galleryHide {atk,id,hide} · galleryDelete {atk,id}   (관리자)
+ * 저장소 모양: apps/<id>/app.html.txt(글자 파일로 저장 → 주소를 직접 열어도 실행 안 돼요) · apps/<id>/thumb.jpg|png|webp(선택) · index.json(마지막에 갱신) · rules.json
+ * 시트 탭(저절로 만들어요): 「갤러리접수」 · 「갤러리파일」(승인 전 파일 본문 조각, 처리 뒤 지워요) · 「갤러리동의」 · 「주의사항판」(판마다 원문 전체)
+ * GitHub 토큰은 스크립트 속성 GH_TOKEN 에만 둬요(시트 메뉴 「갤러리 GitHub 토큰 넣기」). 저장소 이름은 GAL_REPO 속성으로 바꿀 수 있어요(기본 viceom81/jm-gallery).
+ * 이 절의 galRunChecks_·galRulesValidate_·galIndexEntry_ 는 시트·네트워크를 쓰지 않는 순수 함수예요(tools/gallery-server-test.js 가 시험해요). */
+var GAL_SHEET = '갤러리접수', GALF_SHEET = '갤러리파일', GALC_SHEET = '갤러리동의', GALR_SHEET = '주의사항판';
+var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt'];
+var GAL_HEADERS = ['id', '접수일시', '업로더이름', '기기열쇠', '제목', '설명', '사용법', '교과', '학년', '수준', '태그', '출처', '이름표시', '파일크기', 'sha256', '대표그림', '점검결과', '올린기기점검', '상태', '반려사유', '처리자', '처리일시', '커밋sha', '버전', '동의판', '동의일시'];
+var GALF_HEADERS = ['id', '종류', '순번', '자료'];
+var GALC_HEADERS = ['일시', '이름', '기기열쇠', '앱id', '판번호', 'rules해시', '동의항목'];
+var GALR_HEADERS = ['판번호', '일시', '수정자', '원문', 'sha256'];
+var GAL_ST = { wait: '대기', pub: '게시', rej: '반려', hide: '비공개', del: '삭제' };
+var GAL_CHUNK = 45000, GAL_PENDING_CAP = 100, GAL_ALL_DAY = 60, GAL_PRESETS = ['num', 'meal', 'bell', 'clock', 'coin', 'plant', 'shape', 'song'];
+
+/** 처음 쓰는 주의사항판(판 1)의 원문. 갤러리 창이 상황판 쪽에 두는 gallery/rules.json 과 글자 하나까지 같아요(해시가 같아지게). */
+var GAL_DEFAULT_RAW = "{\n  \"version\": 2,\n  \"updated\": \"2026-12-04\",\n  \"reconsent\": true,\n  \"killSwitch\": false,\n  \"reviewerName\": \"엄지현\",\n  \"limits\": { \"maxBytes\": 512000, \"maxTitle\": 30, \"maxDesc\": 120, \"maxHow\": 300, \"maxSources\": 100, \"maxThumbBytes\": 150000, \"perDay\": 5 },\n  \"finalCheck\": \"위 주의사항을 모두 읽었고, 지켰어요.\",\n  \"items\": [\n    { \"id\": \"R-priv\", \"ic\": \"🚫\", \"title\": \"개인정보\", \"level\": \"must\", \"human\": true,\n      \"text\": \"학생 이름·사진·얼굴·개인정보를 넣지 않았어요.\", \"detail\": \"학번, 목소리, 그림 속 이름표도 안 돼요.\", \"checks\": [\"C-pii\", \"C-store\"] },\n    { \"id\": \"R-copy\", \"ic\": \"©\", \"title\": \"저작권\", \"level\": \"must\", \"human\": true,\n      \"text\": \"저작권이 있는 그림·캐릭터·음악을 쓰지 않았어요.\", \"detail\": \"내가 만들었거나 쓰도록 허락받은 것만 넣어요.\", \"checks\": [\"C-copy\", \"C-ext-res\"] },\n    { \"id\": \"R-send\", \"ic\": \"📡\", \"title\": \"외부 전송 금지\", \"level\": \"must\",\n      \"text\": \"외부 사이트로 정보를 보내는 코드가 없어요.\", \"detail\": \"자동 점검에서도 확인해요.\", \"checks\": [\"C-ext-script\", \"C-net\", \"C-eval\", \"C-form\", \"C-frame\", \"C-nav\", \"C-parent\", \"C-obf\"] },\n    { \"id\": \"R-size\", \"ic\": \"📦\", \"title\": \"용량·형식\", \"level\": \"must\",\n      \"text\": \"파일 크기는 {maxKB} KB 이하의 HTML 파일 하나예요.\", \"detail\": \"그림·소리는 파일 안에 넣어 주세요.\", \"checks\": [\"C-size\", \"C-type\"] },\n    { \"id\": \"R-review\", \"ic\": \"⏳\", \"title\": \"승인·반려\", \"level\": \"must\",\n      \"text\": \"승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.\", \"detail\": \"반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요.\" },\n    { \"id\": \"R-edit\", \"ic\": \"✏\", \"title\": \"수정·삭제 요청\", \"level\": \"info\",\n      \"text\": \"수정·삭제는 엄지현 선생님께 직접 말씀해 주세요.\", \"detail\": \"고치거나 내리고 싶은 프로그램이 있으면 알려 주세요.\" }\n  ],\n  \"checks\": {\n    \"C-size\": { \"kind\": \"size\", \"label\": \"파일 크기\", \"severity\": \"block\", \"hint\": \"한도를 넘었어요. 그림·소리를 줄여 주세요.\" },\n    \"C-type\": { \"kind\": \"type\", \"label\": \"HTML 파일 하나\", \"severity\": \"block\", \"hint\": \"HTML 문서 하나만 올릴 수 있어요(압축 파일·여러 파일은 안 돼요).\" },\n    \"C-ext-script\": { \"label\": \"바깥 스크립트\", \"severity\": \"block\", \"pattern\": \"<script\\\\b[^>]*\\\\bsrc\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|\\\\bimport\\\\s*\\\\(?\\\\s*[\\\"'](?:https?:)?//|\\\\bimportScripts\\\\s*\\\\(\", \"hint\": \"인터넷에서 프로그램을 불러올 수 없어요. 파일 안에 넣어 주세요.\" },\n    \"C-ext-res\": { \"label\": \"바깥 그림·글꼴\", \"severity\": \"warn\", \"pattern\": \"<(?:link|img|source|audio|video|track)\\\\b[^>]*\\\\b(?:href|src)\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|url\\\\(\\\\s*[\\\"']?\\\\s*(?:https?:)?//|@import\\\\s+[\\\"'](?:https?:)?//\", \"hint\": \"격리된 창에서는 바깥 그림·글꼴이 안 보여요. 파일 안에 넣어 주세요.\" },\n    \"C-net\": { \"label\": \"인터넷 연결 코드\", \"severity\": \"warn\", \"pattern\": \"\\\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\\\b\", \"escalate\": { \"severity\": \"block\", \"ifAny\": \"[\\\"'`]\\\\s*(?:https?:)?//(?!www\\\\.w3\\\\.org/)[A-Za-z0-9]\" }, \"hint\": \"인터넷으로 보내거나 받는 코드는 막혀요(바깥 주소가 있으면 올릴 수 없어요).\" },\n    \"C-eval\": { \"label\": \"글자를 코드로 실행\", \"severity\": \"block\", \"pattern\": \"\\\\beval\\\\s*\\\\(|\\\\bnew\\\\s+Function\\\\s*\\\\(|\\\\bFunction\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\bset(?:Timeout|Interval)\\\\s*\\\\(\\\\s*[\\\"'`]\", \"hint\": \"eval·new Function·글자로 된 setTimeout 은 쓸 수 없어요.\" },\n    \"C-form\": { \"label\": \"입력 내용 전송\", \"severity\": \"block\", \"pattern\": \"<form\\\\b[^>]*\\\\b(?:action\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|method\\\\s*=\\\\s*[\\\"']?post)\", \"hint\": \"form 으로 보내는 기능은 쓸 수 없어요.\" },\n    \"C-frame\": { \"label\": \"창 속의 창\", \"severity\": \"block\", \"pattern\": \"<(?:iframe|frame|frameset|object|embed)\\\\b\", \"hint\": \"iframe·object·embed 는 쓸 수 없어요.\" },\n    \"C-nav\": { \"label\": \"화면 이동·새 창\", \"severity\": \"warn\", \"pattern\": \"<meta\\\\b[^>]*http-equiv\\\\s*=\\\\s*[\\\"']?refresh|\\\\bwindow\\\\s*\\\\.\\\\s*open\\\\s*\\\\(|(?:^|[^.\\\\w$])open\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\blocation\\\\s*(?:\\\\.\\\\s*(?:href|assign|replace))?\\\\s*(?:=[^=]|\\\\()\", \"hint\": \"다른 곳으로 이동하거나 새 창을 여는 코드는 격리된 창에서 막혀요.\" },\n    \"C-parent\": { \"label\": \"부모 창 접근\", \"severity\": \"warn\", \"pattern\": \"(?:^|[^.\\\\w$])(?:window\\\\s*\\\\.\\\\s*)?(?:top|parent|opener)\\\\s*[.\\\\[]\", \"hint\": \"상황판(부모 창)에는 닿을 수 없어요.\" },\n    \"C-store\": { \"label\": \"저장소·쿠키\", \"severity\": \"warn\", \"pattern\": \"\\\\bdocument\\\\s*\\\\.\\\\s*cookie\\\\b|\\\\bindexedDB\\\\b|\\\\blocalStorage\\\\b|\\\\bsessionStorage\\\\b\", \"hint\": \"격리된 창에서는 저장 기능이 동작하지 않아요(오류가 날 수 있어요).\" },\n    \"C-obf\": { \"label\": \"읽기 어려운 코드\", \"severity\": \"warn\", \"kind\": \"obf\", \"pattern\": \"(?:\\\\\\\\x[0-9a-fA-F]{2}){12,}|fromCharCode\\\\s*\\\\(\\\\s*(?:\\\\d+\\\\s*,\\\\s*){20,}\", \"longLine\": 20000, \"hint\": \"일부러 읽기 어렵게 만든 코드처럼 보여요. 관리자가 한 번 더 살펴봐요.\" },\n    \"C-pii\": { \"label\": \"개인정보 모양\", \"severity\": \"warn\", \"pattern\": \"\\\\d{6}\\\\s?-\\\\s?[1-4]\\\\d{6}|01[016789][- .]?\\\\d{3,4}[- .]?\\\\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\\\\.[A-Za-z]{2,}|(?:^|[^가-힣])[가-힣]{3}\\\\s?학생\", \"hint\": \"이름·전화번호·이메일처럼 보이는 글자가 있어요. 직접 확인해 주세요.\" },\n    \"C-copy\": { \"label\": \"출처 확인\", \"severity\": \"warn\", \"kind\": \"source\", \"minMedia\": 30000, \"hint\": \"그림·소리 자료가 큰데 출처 칸이 비어 있어요. 출처를 적어 주세요.\" }\n  }\n}\n";
+function galDefaultRules_() { return JSON.parse(GAL_DEFAULT_RAW); }
+
+/* ── 순수 함수: 점검 · 규칙 검사 · index 항목 ── */
+function galHex_(d) { return d.map(function (b) { return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1); }).join(''); }
+function galSha_(bytesOrText) {
+  return galHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytesOrText, Utilities.Charset.UTF_8));
+}
+function galLineOf_(text, idx) { var n = 1; for (var i = text.indexOf('\n'); i >= 0 && i < idx; i = text.indexOf('\n', i + 1)) n++; return n; }
+function galSnip_(text, idx) { var a = Math.max(0, idx - 10), s = text.slice(a, a + 60).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 40) : s; }
+function galMask_(text) { // data: 주소의 긴 본문은 같은 길이의 'A' 로 덮어서 검사(줄 번호 그대로, 속도·헛걸림 줄이기)
+  return text.replace(/data:[A-Za-z0-9.+\/-]+;base64,[A-Za-z0-9+\/=\s]{200,}/gi, function (m) { return m.replace(/[^\n]/g, 'A'); });
+}
+function galMediaBytes_(text) { var n = 0, re = /data:(?:image|audio|video)\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text)) !== null) n += Math.floor(m[1].length * 3 / 4); return n; }
+function galImgMax_(text) { var mx = 0, re = /data:image\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text)) !== null) mx = Math.max(mx, Math.floor(m[1].length * 3 / 4)); return mx; }
+function galRuleOf_(rules, id) { var its = rules.items || []; for (var i = 0; i < its.length; i++) if ((its[i].checks || []).indexOf(id) >= 0) return its[i].id; return ''; }
+/** 파일 하나를 규칙대로 점검해요(갤러리 창 gallery-core.js 의 runChecks 와 같은 규칙).
+ *  돌려주는 값: {v, bytes, block:[{id,n,line,snip,d}], warn:[…], pass:[id…]} — 등급은 escalate 까지 반영한 값이에요. */
+function galRunChecks_(text, byteLen, rules, meta) {
+  var defs = rules.checks || {}, lim = rules.limits || {}, masked = null, res = { v: rules.version, bytes: byteLen, block: [], warn: [], pass: [] };
+  function mk() { if (masked == null) masked = galMask_(text); return masked; }
+  Object.keys(defs).forEach(function (id) {
+    var d = defs[id], hit = null, sev = d.severity;
+    try {
+      if (d.kind === 'size') { if (byteLen > Number(lim.maxBytes)) hit = { id: id, n: 1, d: Math.round(byteLen / 1024) + 'KB(한도 ' + Math.round(Number(lim.maxBytes) / 1024) + 'KB)' }; }
+      else if (d.kind === 'type') {
+        if (text.slice(0, 4) === 'PK\u0003\u0004' || /\u0000/.test(text.slice(0, 4096))) hit = { id: id, n: 1, d: '압축·바이너리 파일 같아요' };
+        else if (!/<\s*(?:!doctype\s+html|html|head|body|script)\b/i.test(text)) hit = { id: id, n: 1, d: 'HTML 문서가 아니에요' };
+      } else if (d.kind === 'source') {
+        var mb = galMediaBytes_(text);
+        if (mb >= (Number(d.minMedia) || 30000) && !String((meta && meta.sources) || '').replace(/\s/g, '').length) hit = { id: id, n: 1, d: '그림·소리 자료 약 ' + Math.round(mb / 1024) + 'KB인데 출처가 비어 있어요' };
+      } else {
+        var n = 0, first = 0, snip = '';
+        if (d.pattern) {
+          var re = new RegExp(d.pattern, 'gmi'), m, t = mk(), guard = 0; // i: 대소문자 구분 없이(갤러리 창보다 조금 더 엄격해요)
+          while ((m = re.exec(t)) !== null && guard++ < 200) {
+            if (m[0] === '') { re.lastIndex++; continue; }
+            if (!n) { first = galLineOf_(text, m.index); snip = galSnip_(text, m.index); }
+            n++;
+          }
+        }
+        if (d.kind === 'obf' && d.longLine) {
+          var lines = text.replace(/data:[A-Za-z0-9.+\/-]+;base64,[A-Za-z0-9+\/=\s]{200,}/gi, function (m) { return 'data:' + m.replace(/[^\n]/g, ''); }).split('\n'); // 그림 데이터는 길이에서 빼요
+          for (var i = 0; i < lines.length; i++) if (lines[i].length > d.longLine) { if (!n) { first = i + 1; snip = '아주 긴 한 줄'; } n++; break; }
+        }
+        if (n) {
+          hit = { id: id, n: n, line: first, snip: snip };
+          if (d.escalate && d.escalate.ifAny) { var er = new RegExp(d.escalate.ifAny); if (er.test(mk())) sev = d.escalate.severity || 'block'; }
+        }
+      }
+    } catch (e) { hit = { id: id, n: 1, d: '점검을 돌리지 못했어요' }; }
+    if (!hit) res.pass.push(id); else (sev === 'block' ? res.block : res.warn).push(hit);
+  });
+  return res;
+}
+/** 관리자가 고친 규칙이 올바른지 확인해요. 올바르면 null, 아니면 이유 글. prev 는 지금 판(지워지면 안 되는 항목 확인용). */
+function galRulesValidate_(r, prev) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return '주의사항 형식이 맞지 않아요.';
+  var L = r.limits || {};
+  function intIn(v, lo, hi) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi; }
+  if (!intIn(L.maxBytes, 10240, 3145728)) return '파일 크기 한도는 10KB~3MB 사이여야 해요.';
+  if (!intIn(L.maxThumbBytes, 10000, 400000)) return '대표 그림 한도가 맞지 않아요.';
+  if (!intIn(L.maxTitle, 5, 60)) return '제목 글자 수 한도는 5~60이어야 해요.';
+  if (!intIn(L.maxDesc, 20, 300)) return '설명 글자 수 한도는 20~300이어야 해요.';
+  if (!intIn(L.maxHow, 20, 800)) return '사용법 글자 수 한도는 20~800이어야 해요.';
+  if (!intIn(L.maxSources, 20, 300)) return '출처 글자 수 한도는 20~300이어야 해요.';
+  if (!intIn(L.perDay, 1, 20)) return '하루 올리기 횟수는 1~20이어야 해요.';
+  if (r.finalCheck != null && (typeof r.finalCheck !== 'string' || !r.finalCheck.trim() || r.finalCheck.length > 100)) return '마지막 확인 문구는 1~100자예요.';
+  if (!Array.isArray(r.items) || !r.items.length || r.items.length > 20) return '주의사항 항목은 1~20개여야 해요.';
+  var ids = {}, owner = {};
+  for (var i = 0; i < r.items.length; i++) {
+    var it = r.items[i] || {};
+    if (!/^R-[a-z]{2,12}$/.test(String(it.id))) return (i + 1) + '번째 항목의 번호(id)가 맞지 않아요.';
+    if (ids[it.id]) return '항목 번호가 겹쳐요: ' + it.id;
+    ids[it.id] = it;
+    if (it.level !== 'must' && it.level !== 'info') return it.id + ': 등급은 must 또는 info 예요.';
+    var t = String(it.title == null ? '' : it.title).trim(), x = String(it.text == null ? '' : it.text).trim();
+    if (!t || t.length > 20) return it.id + ': 제목은 1~20자예요.';
+    if (!x || x.length > 300) return it.id + ': 문구는 1~300자예요.';
+    if (it.detail != null && (typeof it.detail !== 'string' || it.detail.length > 300)) return it.id + ': 자세한 안내는 300자까지예요.';
+    if (it.checks != null && !Array.isArray(it.checks)) return it.id + ': checks 는 목록이어야 해요.';
+  }
+  var C = r.checks;
+  if (!C || typeof C !== 'object' || Array.isArray(C)) return '점검 규칙(checks)이 없어요.';
+  var cids = Object.keys(C);
+  if (cids.length > 40) return '점검은 40개까지예요.';
+  for (var j = 0; j < cids.length; j++) {
+    var cid = cids[j], d = C[cid] || {};
+    if (!/^C-[a-z0-9-]{2,16}$/.test(cid)) return '점검 번호가 맞지 않아요: ' + cid;
+    if (d.severity !== 'block' && d.severity !== 'warn') return cid + ': 등급은 block 또는 warn 이에요.';
+    if (!d.label || String(d.label).length > 30) return cid + ': 이름은 1~30자예요.';
+    if (d.kind != null && ['size', 'type', 'source', 'obf'].indexOf(d.kind) < 0) return cid + ': 모르는 종류(kind)예요.';
+    if (d.pattern != null) {
+      if (typeof d.pattern !== 'string' || !d.pattern || d.pattern.length > 600) return cid + ': 찾을 글(pattern)은 1~600자예요.';
+      try { new RegExp(d.pattern, 'gm'); } catch (e) { return cid + ': 찾을 글 모양이 틀렸어요.'; }
+    } else if (!d.kind) return cid + ': 찾을 글(pattern)이나 종류(kind)가 있어야 해요.';
+    if (d.escalate != null) {
+      if (typeof d.escalate !== 'object' || typeof d.escalate.ifAny !== 'string' || d.escalate.ifAny.length > 400 || (d.escalate.severity && d.escalate.severity !== 'block' && d.escalate.severity !== 'warn')) return cid + ': escalate 모양이 맞지 않아요.';
+      try { new RegExp(d.escalate.ifAny); } catch (e2) { return cid + ': escalate 찾을 글 모양이 틀렸어요.'; }
+    }
+    if (d.hint != null && String(d.hint).length > 200) return cid + ': 안내 글(hint)은 200자까지예요.';
+  }
+  for (var q = 0; q < r.items.length; q++) { // 항목이 가리키는 점검은 모두 있어야 하고, 점검 하나는 한 항목에만 연결돼요
+    var cl = r.items[q].checks || [];
+    for (var w = 0; w < cl.length; w++) { if (!C[cl[w]]) return r.items[q].id + ': 없는 점검(' + cl[w] + ')을 가리켜요.'; if (owner[cl[w]]) return cl[w] + ': 두 항목에 연결돼 있어요.'; owner[cl[w]] = 1; }
+  }
+  for (var u = 0; u < cids.length; u++) if (!owner[cids[u]]) return cids[u] + ': 어느 주의사항에도 연결되지 않았어요.';
+  if (prev) { // 꼭 확인(must) 항목과 막기(block) 점검은 지우거나 낮출 수 없어요
+    for (var a = 0; a < (prev.items || []).length; a++) {
+      var pi = prev.items[a];
+      if (pi.level === 'must' && (!ids[pi.id] || ids[pi.id].level !== 'must')) return '「' + pi.title + '」(꼭 확인) 항목은 지우거나 낮출 수 없어요.';
+    }
+    var pk = Object.keys(prev.checks || {});
+    for (var b = 0; b < pk.length; b++) {
+      if (prev.checks[pk[b]].severity === 'block' && (!C[pk[b]] || C[pk[b]].severity !== 'block')) return '막기 점검(' + pk[b] + ')은 지우거나 낮출 수 없어요.';
+    }
+  }
+  return null;
+}
+/** index.json 에 들어갈 앱 한 칸. row 는 galRowObj_ 모양, status 는 'published'|'hidden'. thumbPath 는 저장소 안 그림 경로('' 가능). */
+function galIndexEntry_(row, rules, status, hash, thumbPath) {
+  var chk = row.checks || {}, th = /^preset:/.test(row.thumb) ? row.thumb : (thumbPath || '');
+  return {
+    id: row.id, title: row.title, desc: row.desc, how: row.how,
+    author: row.showName ? row.name : '', authorShown: !!row.showName,
+    subjects: row.subjects, grades: row.grades, level: row.level, tags: row.tags,
+    file: 'apps/' + row.id + '/app.html.txt', thumb: th,
+    bytes: row.bytes, sha256: row.sha, version: 1,
+    created: String(row.at).slice(0, 10), updated: String(row.at).slice(0, 10),
+    status: status, sources: row.sources,
+    checks: { warn: (chk.warn || []).map(function (h) { return h.id; }), block: (chk.block || []).map(function (h) { return h.id; }) },
+    approvedBy: '관리자', rules: { version: rules.version, hash: hash }
+  };
+}
+function galJson_(s, dflt) { try { var v = JSON.parse(s); return v == null ? dflt : v; } catch (e) { return dflt; } }
+
+/* ── 시트 ── */
+function galSh_() { return msgSheet_(GAL_SHEET, GAL_HEADERS, GAL_KEYS.map(function (_, i) { return i + 1; })); }
+function galFSh_() { return msgSheet_(GALF_SHEET, GALF_HEADERS, [1, 2, 3, 4]); }
+function galCSh_() { return msgSheet_(GALC_SHEET, GALC_HEADERS, [1, 2, 3, 4, 5, 6, 7]); }
+function galRSh_() { return msgSheet_(GALR_SHEET, GALR_HEADERS, [1, 2, 3, 4, 5]); }
+function galNow_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ssXXX"); }
+function galRev_() { return PropertiesService.getScriptProperties().getProperty('GAL_REV') || '0'; }
+function galBump_() { PropertiesService.getScriptProperties().setProperty('GAL_REV', Date.now() + '.' + Math.floor(Math.random() * 1000)); try { CacheService.getScriptCache().remove('gal:block'); } catch (e) {} }
+function galRepo_() { return PropertiesService.getScriptProperties().getProperty('GAL_REPO') || 'viceom81/jm-gallery'; }
+function galUnc_(s) { return String(s == null ? '' : s).replace(/^'(?=[=+\-@])/, ''); }
+function galRowObj_(v, r) {
+  var o = { r: r };
+  GAL_KEYS.forEach(function (k, i) { o[k] = v[i] == null ? '' : String(v[i]); });
+  ['title', 'desc', 'how', 'name', 'sources', 'reason'].forEach(function (k) { o[k] = galUnc_(o[k]); });
+  o.subjects = galJson_(o.subjects, []); o.grades = galJson_(o.grades, []); o.level = galJson_(o.level, []); o.tags = galJson_(o.tags, []);
+  o.showName = o.showName === 'Y'; o.bytes = Number(o.bytes) || 0; // thumb: '' | 'preset:키' | 'image:jpg|png|webp'
+  o.checks = galJson_(o.checks, { block: [], warn: [], pass: [] }); o.cchecks = galJson_(o.cchecks, null);
+  return o;
+}
+function galRows_() {
+  var sh = galSh_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, GAL_KEYS.length).getValues().map(function (v, i) { return galRowObj_(v, i + 2); }).filter(function (o) { return o.id; });
+}
+function galRowBy_(id) {
+  var rows = galRows_();
+  for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i];
+  return null;
+}
+function galSet_(row, fields) { // fields: {키: 값}
+  var sh = galSh_();
+  Object.keys(fields).forEach(function (k) {
+    var c = GAL_KEYS.indexOf(k); if (c < 0) return;
+    var v = fields[k]; if (typeof v === 'string') v = noteCell_(v);
+    sh.getRange(row.r, c + 1).setValue(v);
+  });
+}
+function galId_(rows) {
+  var day = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'), mx = 0;
+  rows.forEach(function (o) { var m = /^g-(\d{8})-(\d{3})$/.exec(o.id); if (m && m[1] === day) mx = Math.max(mx, Number(m[2])); });
+  return 'g-' + day + '-' + ('00' + (mx + 1)).slice(-3);
+}
+function galFileGet_(id, kind) { // 조각을 이어 붙인 base64 (없으면 '')
+  var sh = galFSh_(), last = sh.getLastRow();
+  if (last < 2) return '';
+  var parts = [];
+  sh.getRange(2, 1, last - 1, 4).getValues().forEach(function (v) { if (String(v[0]) === id && String(v[1]) === kind) parts.push({ s: Number(v[2]) || 0, d: String(v[3]) }); });
+  parts.sort(function (a, b) { return a.s - b.s; });
+  return parts.map(function (p) { return p.d; }).join('');
+}
+function galFilePut_(id, kind, b64) {
+  var rows = [];
+  for (var i = 0, n = 0; i < b64.length; i += GAL_CHUNK, n++) rows.push([id, kind, n, b64.slice(i, i + GAL_CHUNK)]);
+  if (!rows.length) return;
+  var sh = galFSh_(), at = sh.getLastRow() + 1;
+  sh.getRange(at, 1, rows.length, 4).setValues(rows);
+}
+function galFileDrop_(id) {
+  var sh = galFSh_(), last = sh.getLastRow();
+  for (var r = last; r >= 2; r--) if (String(sh.getRange(r, 1).getValue()) === id) sh.deleteRow(r);
+}
+
+/* ── 주의사항판: 시트에 원문(raw) 그대로 보관, 해시 = 원문의 sha256 ── */
+function galRules_() { // {rules, raw, version, hash, fromSheet}
+  var sh = galRSh_(), last = sh.getLastRow(), raw = '', rules = null;
+  if (last >= 2) { raw = String(sh.getRange(last, 4).getValue()); rules = galJson_(raw, null); }
+  var fromSheet = !!(rules && rules.version);
+  if (!fromSheet) { raw = GAL_DEFAULT_RAW; rules = galDefaultRules_(); }
+  return { rules: rules, raw: raw, version: rules.version, hash: galSha_(raw), fromSheet: fromSheet };
+}
+function galRulesPub_() { var R = galRules_(); return { ok: true, version: R.version, hash: R.hash, updated: R.rules.updated || '', rules: R.rules, raw: R.raw }; }
+function galRulesSave_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var cur = galRules_(), r = b.rules;
+  if (!r || typeof r !== 'object') throw userErr_('rules', '저장할 주의사항이 없어요.');
+  r = JSON.parse(JSON.stringify(r));
+  var bad = galRulesValidate_(r, cur.rules);
+  if (bad) throw userErr_('rules', bad);
+  r.version = cur.version + 1;
+  r.updated = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  r.reconsent = b.reconsent === false ? false : true;
+  var raw = JSON.stringify(r, null, 2) + '\n', hash = galSha_(raw);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { galRSh_().appendRow([r.version, galNow_(), '관리자', raw, hash]); galBump_(); } finally { lock.releaseLock(); }
+  var gh = 'skip', tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (tok) {
+    try { galGhPut_(tok, 'rules.json', Utilities.base64Encode(raw, Utilities.Charset.UTF_8), '주의사항 판 ' + r.version); gh = 'ok'; }
+    catch (e) { gh = 'err'; }
+  }
+  return { ok: true, version: r.version, hash: hash, rules: r, gh: gh };
+}
+
+/* ── GitHub Contents API (토큰은 스크립트 속성 GH_TOKEN 에만) ── */
+function galGh_(tok, method, path, payload) {
+  var url = 'https://api.github.com/repos/' + galRepo_() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+  var opt = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'jm-gallery-server' } };
+  if (payload) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(payload); }
+  var res = UrlFetchApp.fetch(url, opt), text = res.getContentText();
+  return { code: res.getResponseCode(), json: galJson_(text, {}) };
+}
+function galGhFail_(g, what) {
+  var c = g.code;
+  if (c === 401) return userErr_('ghauth', 'GitHub 토큰이 맞지 않거나 만료됐어요. 시트 메뉴 「갤러리 GitHub 토큰 넣기」로 새 토큰을 넣어 주세요.');
+  if (c === 403) return userErr_('ghauth', 'GitHub가 막았어요(권한 부족이거나 잠시 너무 많이 불렀어요). 토큰의 Contents 쓰기 권한을 확인하고 조금 뒤에 다시 해 주세요.');
+  if (c === 404) return userErr_('ghrepo', 'GitHub 저장소(' + galRepo_() + ')를 찾지 못했어요. 저장소 이름과 토큰의 저장소 선택을 확인해 주세요.');
+  if (c === 409 || c === 422) return userErr_('ghconflict', 'GitHub에서 파일이 겹쳤어요. 잠시 뒤에 다시 눌러 주세요.');
+  return userErr_('github', 'GitHub에 ' + what + ' 중 문제가 생겼어요(번호 ' + c + '). 잠시 뒤에 다시 해 주세요.');
+}
+/** 파일 하나 만들기/덮어쓰기. 돌려주는 값: 커밋 sha */
+function galGhPut_(tok, path, b64, message) {
+  var g = galGh_(tok, 'GET', path), sha = '';
+  if (g.code === 200 && g.json && g.json.sha) sha = g.json.sha;
+  else if (g.code !== 404) throw galGhFail_(g, '파일을 확인하는');
+  var body = { message: message, content: b64 }; if (sha) body.sha = sha;
+  var p = galGh_(tok, 'PUT', path, body);
+  if (p.code !== 200 && p.code !== 201) throw galGhFail_(p, '파일을 올리는');
+  return (p.json.commit && p.json.commit.sha) || '';
+}
+function galGhDelete_(tok, path, message) {
+  var g = galGh_(tok, 'GET', path);
+  if (g.code === 404) return '';
+  if (g.code !== 200 || !g.json.sha) throw galGhFail_(g, '파일을 확인하는');
+  var d = galGh_(tok, 'DELETE', path, { message: message, sha: g.json.sha });
+  if (d.code !== 200) throw galGhFail_(d, '파일을 지우는');
+  return (d.json.commit && d.json.commit.sha) || '';
+}
+/** index.json 을 읽어 mutate(index) 로 고친 뒤 올려요(겹치면 3번까지 다시). 커밋 sha 를 돌려줘요. */
+function galIndexUpdate_(tok, mutate, message) {
+  var last = null;
+  for (var t = 0; t < 3; t++) {
+    var g = galGh_(tok, 'GET', 'index.json'), idx = { v: 1, updated: '', rulesVersion: 0, apps: [] }, sha = '';
+    if (g.code === 200 && g.json.content) {
+      sha = g.json.sha;
+      idx = galJson_(Utilities.newBlob(Utilities.base64Decode(String(g.json.content).replace(/\s+/g, ''))).getDataAsString('UTF-8'), idx);
+    } else if (g.code !== 404) throw galGhFail_(g, 'index.json 을 읽는');
+    if (!Array.isArray(idx.apps)) idx.apps = [];
+    mutate(idx);
+    idx.v = 1; idx.updated = galNow_();
+    var body = { message: message, content: Utilities.base64Encode(JSON.stringify(idx, null, 2) + '\n', Utilities.Charset.UTF_8) }; if (sha) body.sha = sha;
+    var p = galGh_(tok, 'PUT', 'index.json', body);
+    if (p.code === 200 || p.code === 201) return (p.json.commit && p.json.commit.sha) || '';
+    last = p;
+    if (p.code !== 409 && p.code !== 422) break;
+  }
+  throw galGhFail_(last, 'index.json 을 올리는');
+}
+function galToken_() {
+  var tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!tok) throw userErr_('ghtoken', 'GitHub 토큰이 아직 없어요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요.');
+  return tok;
+}
+
+/* ── 시트 메뉴: 토큰 넣기·확인 ── */
+function galSetToken() {
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('갤러리 GitHub 토큰', '저장소 ' + galRepo_() + ' 에 파일을 올릴 때 쓰는 토큰이에요(github_pat_ 로 시작).\n이 글자는 스크립트 속성에만 저장되고 시트·코드·화면에는 남지 않아요.\n비우고 확인하면 저장된 토큰을 지워요.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var v = String(r.getResponseText() || '').trim(), props = PropertiesService.getScriptProperties();
+  if (!v) { props.deleteProperty('GH_TOKEN'); ui.alert('저장된 GitHub 토큰을 지웠어요.'); return; }
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { ui.alert('토큰 모양이 맞지 않아요. github_pat_ 로 시작하는 긴 글자를 통째로 붙여 넣어 주세요.'); return; }
+  props.setProperty('GH_TOKEN', v);
+  ui.alert('저장했어요. 이어서 「갤러리 GitHub 연결 확인」을 눌러 보세요.');
+}
+/** Apps Script 편집기에서 한 번 실행해 「외부 서비스 연결」 권한을 허락하는 데 써요(갤러리 새 버전을 올린 직후 1번). */
+function galAuthorize() {
+  var r = UrlFetchApp.fetch('https://api.github.com/zen', { muteHttpExceptions: true, headers: { 'User-Agent': 'jm-gallery-server' } });
+  Logger.log('GitHub 연결 권한 확인 끝(응답 ' + r.getResponseCode() + '). 이제 이 창을 닫아도 돼요.');
+}
+function galCheckToken() {
+  var ui = SpreadsheetApp.getUi(), tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!tok) { ui.alert('아직 토큰이 없어요. 「갤러리 GitHub 토큰 넣기」를 먼저 해 주세요.'); return; }
+  var res = UrlFetchApp.fetch('https://api.github.com/repos/' + galRepo_(), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'jm-gallery-server' } });
+  var c = res.getResponseCode(), j = galJson_(res.getContentText(), {}), h = res.getHeaders() || {}, exp = h['github-authentication-token-expiration'] || h['GitHub-Authentication-Token-Expiration'] || '';
+  var msg;
+  if (c === 200 && j.permissions && j.permissions.push) msg = '연결 좋아요! 저장소 ' + galRepo_() + ' 에 파일을 올릴 수 있어요.' + (exp ? '\n토큰 만료일: ' + exp : '');
+  else if (c === 200) msg = '저장소는 보이지만 쓰기 권한이 없어요. 토큰의 「Contents」 권한을 Read and write 로 해 주세요.';
+  else if (c === 401) msg = '토큰이 맞지 않거나 만료됐어요. 새 토큰을 만들어 다시 넣어 주세요.';
+  else if (c === 404) msg = '저장소 ' + galRepo_() + ' 를 찾지 못했어요. 저장소 이름과, 토큰을 만들 때 고른 저장소를 확인해 주세요.';
+  else msg = 'GitHub 응답 번호 ' + c + ' — 잠시 뒤에 다시 해 보세요.';
+  ui.alert(msg);
+}
+
+/* ── 라우터 ── */
+function galRoute_(b) {
+  var a = String(b.action);
+  if (a === 'galleryRules') return b.atk ? galRulesSave_(b) : galRulesPub_();
+  if (a === 'galleryUpload') return galUpload_(b);
+  if (a === 'galleryMine') return galMine_(b);
+  if (a === 'galleryBlocklist') return galBlocklist_();
+  if (a === 'galleryList') return galList_(b);
+  if (a === 'galleryGet') return galGet_(b);
+  if (a === 'galleryApprove') return galApprove_(b);
+  if (a === 'galleryReject') return galReject_(b);
+  if (a === 'galleryHide') return galHide_(b);
+  if (a === 'galleryDelete') return galDelete_(b);
+  throw userErr_('action', '모르는 동작이에요.');
+}
+
+/* ── 올리기(교사) ── */
+function galList3_(v, maxN, maxLen, re) { // 짧은 글 목록 다듬기
+  var out = [];
+  (Array.isArray(v) ? v : []).forEach(function (x) {
+    var s = String(x == null ? '' : x).replace(/[\u0000-\u001F<>&"'`=+@]/g, '').trim();
+    if (s && s.length <= maxLen && (!re || re.test(s)) && out.indexOf(s) < 0 && out.length < maxN) out.push(s);
+  });
+  return out;
+}
+function galTxt_(v, max, label, required) { // 한 줄 글 다듬기: 줄바꿈 → 공백(사용법은 줄바꿈 유지)
+  var s = String(v == null ? '' : v).trim();
+  if (!s) { if (required) throw userErr_('bad', label + '을(를) 적어 주세요.'); return ''; }
+  s = noteLine_(s.replace(/\n+/g, ' '), 2000);
+  if (s.length > max) throw userErr_('bad', label + '은(는) ' + max + '자까지예요.');
+  return s;
+}
+function galMeta_(m, lim) {
+  m = m || {};
+  var how = String(m.how == null ? '' : m.how).trim(), howOut = '';
+  if (how) {
+    var lines = how.split(/\n+/).map(function (x) { return x.trim(); }).filter(String).slice(0, 8);
+    howOut = noteLine_(lines.join('\n'), 2000);
+    if (howOut.length > lim.maxHow) throw userErr_('bad', '사용법은 ' + lim.maxHow + '자까지예요.');
+  }
+  return {
+    title: galTxt_(m.title, lim.maxTitle, '제목', true), desc: galTxt_(m.desc, lim.maxDesc, '설명', false), how: howOut, sources: galTxt_(m.sources, lim.maxSources, '출처', false),
+    subjects: galList3_(m.subjects, 4, 30, /^[a-z][a-z0-9_]*$/), grades: galList3_(m.grades, 6, 10), level: galList3_(m.level, 4, 12), tags: galList3_(m.tags, 8, 12),
+    showName: m.authorShown === false ? false : true
+  };
+}
+/** 대표 그림: null → '' · preset → 'preset:키' · image(data URL) → {ext, b64}. 모양이 틀리면 userErr_. */
+function galThumb_(t, lim) {
+  if (t == null || t === '') return { spec: '', b64: '' };
+  if (typeof t !== 'object') throw userErr_('bad', '대표 그림 모양이 맞지 않아요.');
+  if (t.kind === 'preset') {
+    if (GAL_PRESETS.indexOf(String(t.key)) < 0) throw userErr_('bad', '모르는 대표 그림이에요.');
+    return { spec: 'preset:' + t.key, b64: '' };
+  }
+  if (t.kind !== 'image') throw userErr_('bad', '대표 그림 모양이 맞지 않아요.');
+  var m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/]+={0,2})$/.exec(String(t.data == null ? '' : t.data).replace(/\s+/g, ''));
+  if (!m) throw userErr_('bad', '대표 그림은 JPEG·PNG·WEBP 그림만 돼요.');
+  if (m[2].length > Math.ceil(lim.maxThumbBytes * 4 / 3) + 8) throw userErr_('size', '대표 그림이 너무 커요(' + Math.round(lim.maxThumbBytes / 1000) + 'KB 이하).');
+  var tb = Utilities.base64Decode(m[2]), k = function (i) { return tb[i] & 255; }, ok = false;
+  if (m[1] === 'jpeg') ok = tb.length > 3 && k(0) === 0xFF && k(1) === 0xD8 && k(2) === 0xFF;
+  else if (m[1] === 'png') ok = tb.length > 8 && k(0) === 0x89 && k(1) === 0x50 && k(2) === 0x4E && k(3) === 0x47;
+  else ok = tb.length > 12 && k(0) === 0x52 && k(1) === 0x49 && k(2) === 0x46 && k(3) === 0x46 && k(8) === 0x57 && k(9) === 0x45 && k(10) === 0x42 && k(11) === 0x50;
+  if (!ok) throw userErr_('bad', '대표 그림 파일이 깨졌어요.');
+  var ext = m[1] === 'jpeg' ? 'jpg' : m[1];
+  return { spec: 'image:' + ext, b64: m[2] };
+}
+function galUpload_(b) {
+  var who = checkPin_(b.pin, ['TEACHER_PIN', 'ADMIN_PIN']); // 틀리면 '', 너무 많이 틀리면 locked 오류
+  if (!who) return { ok: false, error: 'pin', message: '교사 비밀번호가 맞지 않아요.' };
+  var name = msgName_(b.name), token = msgTok_(b.token != null ? b.token : b.tok), dev = msgHash_(token).slice(0, 16), today = msgBucket_('yyyyMMdd');
+  var R = galRules_(), rules = R.rules, lim = rules.limits;
+  // 접수 한도는 「접수가 끝난 것」만 세요(점검에 걸려 고쳐 다시 올리는 것은 안 세요). 시도 횟수는 따로 넉넉하게 막아요.
+  var cache = CacheService.getScriptCache(), kd = 'gal:ud:' + dev + ':' + today, ka = 'gal:all:' + today;
+  if ((Number(cache.get(kd)) || 0) >= lim.perDay) throw userErr_('limit', '오늘은 더 올릴 수 없어요(한 기기에서 하루 ' + lim.perDay + '번까지예요). 내일 다시 올려 주세요.');
+  if ((Number(cache.get(ka)) || 0) >= GAL_ALL_DAY) throw userErr_('limit', '오늘 접수가 너무 많아요. 내일 다시 올려 주세요.');
+  if (msgOver_('gal:try:' + dev + ':' + today, 60, 90000)) throw userErr_('limit', '오늘은 시도가 너무 많아요. 내일 다시 해 주세요.');
+  if (rules.killSwitch === true) throw userErr_('closed', '갤러리 올리기가 잠시 멈춰 있어요.');
+  // 동의: 지금 판과 같아야 하고(판번호), 시트에 원문이 있는 판이면 원문 해시도 같아야 해요. 꼭 확인(must) 항목이 모두 들어 있어야 해요
+  if (Number(b.rulesVersion) !== R.version || (R.fromSheet && String(b.rulesHash || '') !== R.hash)) throw userErr_('rules', '주의사항이 새로 바뀌었어요. 다시 확인해 주세요.');
+  var agreed = Array.isArray(b.agreed) ? b.agreed.map(String) : [], need = [];
+  rules.items.forEach(function (it) { if (it.level === 'must') need.push(it.id); });
+  for (var i = 0; i < need.length; i++) if (agreed.indexOf(need[i]) < 0) throw userErr_('agree', '주의사항 「' + need[i] + '」에 동의 표시를 해 주세요.');
+  var meta = galMeta_(b.meta, lim);
+  var b64 = String(b.html == null ? '' : b.html).replace(/\s+/g, '');
+  if (!b64) throw userErr_('bad', '올릴 파일이 없어요.');
+  if (b64.length > Math.ceil(lim.maxBytes * 4 / 3) + 8) throw userErr_('size', '파일이 너무 커요(' + Math.round(lim.maxBytes / 1024) + 'KB 이하만 돼요).');
+  if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(b64)) throw userErr_('bad', '파일 자료 모양이 맞지 않아요.');
+  var bytes = Utilities.base64Decode(b64), sha = galSha_(bytes);
+  if ((b.bytes != null && Number(b.bytes) !== bytes.length) || (b.sha256 && String(b.sha256).toLowerCase() !== sha)) throw userErr_('bad', '파일이 보내는 동안 달라졌어요. 다시 올려 주세요.');
+  var text = Utilities.newBlob(bytes).getDataAsString('UTF-8');
+  var res = galRunChecks_(text, bytes.length, rules, meta);
+  if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 올려 주세요.', checks: res };
+  var th = galThumb_(b.meta && b.meta.thumb, lim);
+  var cc = b.checks && typeof b.checks === 'object' ? { block: galList3_(b.checks.block, 40, 20, /^C-[a-z0-9-]+$/), warn: galList3_(b.checks.warn, 40, 20, /^C-[a-z0-9-]+$/), v: R.version } : null;
+  var id, lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length;
+    if (pend >= GAL_PENDING_CAP) throw userErr_('limit', '승인을 기다리는 프로그램이 너무 많아요. 관리자가 정리한 뒤 다시 올려 주세요.');
+    id = galId_(rows);
+    var at = galNow_(), checksJson = JSON.stringify(res);
+    if (checksJson.length > 40000) checksJson = JSON.stringify({ v: res.v, bytes: res.bytes, block: [], warn: res.warn.slice(0, 40), pass: res.pass });
+    var line = [id, at, noteCell_(name), dev, noteCell_(meta.title), noteCell_(meta.desc), noteCell_(meta.how), JSON.stringify(meta.subjects), JSON.stringify(meta.grades), JSON.stringify(meta.level), JSON.stringify(meta.tags),
+      noteCell_(meta.sources), meta.showName ? 'Y' : 'N', bytes.length, sha, th.spec, checksJson, cc ? JSON.stringify(cc) : '', GAL_ST.wait, '', '', '', '', 1, R.version, at];
+    galSh_().appendRow(line);
+    galFilePut_(id, 'html', b64);
+    if (th.b64) galFilePut_(id, 'thumb', th.b64);
+    galCSh_().appendRow([at, noteCell_(name), dev, id, R.version, String(b.rulesHash || R.hash), agreed.filter(function (x) { return /^R-[a-z]{2,12}$/.test(x); }).join(',')]);
+    galBump_();
+    try { cache.put(kd, String((Number(cache.get(kd)) || 0) + 1), 90000); cache.put(ka, String((Number(cache.get(ka)) || 0) + 1), 90000); } catch (e) {}
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: id, status: 'pending', message: '올렸어요. 관리자가 확인한 뒤에 갤러리에 나와요.', checks: res, rev: galRev_() };
+}
+function galMine_(b) {
+  var dev = msgHash_(msgTok_(b.token != null ? b.token : b.tok)).slice(0, 16);
+  var list = galRows_().filter(function (o) { return o.dev === dev && o.status !== GAL_ST.del; }).map(function (o) {
+    return { id: o.id, title: o.title, at: o.at, status: o.status, reason: o.status === GAL_ST.rej ? o.reason : '', warn: (o.checks.warn || []).length };
+  });
+  list.sort(function (a, c) { return a.at < c.at ? 1 : -1; });
+  return { ok: true, items: list.slice(0, 50) };
+}
+function galBlocklist_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('gal:block');
+  if (hit) return { ok: true, ids: JSON.parse(hit) };
+  var ids = galRows_().filter(function (o) { return o.status === GAL_ST.hide || o.status === GAL_ST.del; }).map(function (o) { return o.id; });
+  try { cache.put('gal:block', JSON.stringify(ids), 60); } catch (e) {}
+  return { ok: true, ids: ids };
+}
+
+/* ── 관리자 ── */
+function galPubRow_(o) {
+  return { id: o.id, at: o.at, name: o.name, dev: o.dev.slice(0, 6), title: o.title, desc: o.desc, how: o.how, subjects: o.subjects, grades: o.grades, level: o.level, tags: o.tags, sources: o.sources, showName: o.showName,
+    bytes: o.bytes, sha: o.sha.slice(0, 12), thumb: o.thumb, checks: o.checks, cchecks: o.cchecks, status: o.status, reason: o.reason, by: o.by, byAt: o.byAt, commit: o.commit ? o.commit.slice(0, 7) : '',
+    consent: { at: o.consentAt, v: Number(o.rulesV) || 0 } };
+}
+function galList_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var rev = galRev_();
+  if (b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
+  var rows = galRows_(), R = galRules_();
+  var wait = rows.filter(function (o) { return o.status === GAL_ST.wait; });
+  wait.sort(function (a, c) { return a.at < c.at ? -1 : 1; });
+  var done = rows.filter(function (o) { return o.status !== GAL_ST.wait && o.status !== GAL_ST.del; });
+  done.sort(function (a, c) { return (a.byAt || a.at) < (c.byAt || c.at) ? 1 : -1; });
+  return { ok: true, rev: rev, wait: wait.map(galPubRow_), done: done.slice(0, 40).map(galPubRow_), rules: { version: R.version, hash: R.hash },
+    gh: { token: !!PropertiesService.getScriptProperties().getProperty('GH_TOKEN'), repo: galRepo_() }, now: Date.now() };
+}
+function galGet_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var o = galRowBy_(String(b.id || ''));
+  if (!o) throw userErr_('none', '그 프로그램을 찾지 못했어요.');
+  var html = galFileGet_(o.id, 'html');
+  return { ok: true, id: o.id, html: html, thumb: /^image:/.test(o.thumb) ? galFileGet_(o.id, 'thumb') : '', thumbExt: /^image:/.test(o.thumb) ? o.thumb.slice(6) : '', gone: !html, bytes: o.bytes };
+}
+function galFindWait_(id, allow) {
+  var o = galRowBy_(String(id || ''));
+  if (!o) throw userErr_('none', '그 프로그램을 찾지 못했어요.');
+  if (allow.indexOf(o.status) < 0) throw userErr_('state', '이미 처리된 프로그램이에요(지금 상태: ' + o.status + '). 목록을 새로 불러 주세요.');
+  return o;
+}
+function galThumbPath_(o) { return /^image:(jpg|png|webp)$/.test(o.thumb) ? 'apps/' + o.id + '/thumb.' + o.thumb.slice(6) : ''; }
+function galApprove_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var o = galFindWait_(b.id, [GAL_ST.wait]), tok = galToken_(), R = galRules_();
+    var b64 = galFileGet_(o.id, 'html');
+    if (!b64) throw userErr_('nofile', '올라온 파일 자료를 찾지 못했어요. 올린 선생님께 다시 올려 달라고 해 주세요.');
+    var bytes = Utilities.base64Decode(b64);
+    if (galSha_(bytes) !== o.sha) throw userErr_('sha', '파일이 접수 때와 달라요(자료가 깨졌어요). 반려하고 다시 올려 달라고 해 주세요.');
+    var text = Utilities.newBlob(bytes).getDataAsString('UTF-8');
+    var again = galRunChecks_(text, bytes.length, R.rules, { sources: o.sources });
+    if (again.block.length) throw userErr_('check', '지금 주의사항으로 다시 점검하니 막히는 곳이 있어요(' + again.block.map(function (x) { return x.id; }).join(', ') + '). 반려해 주세요.');
+    var thumbPath = galThumbPath_(o), tb64 = thumbPath ? galFileGet_(o.id, 'thumb') : '';
+    // 순서: 파일 → 대표 그림 → index.json(마지막). 중간에 실패해도 index 에 안 올라가서 갤러리에는 안 보여요(다시 누르면 이어서 해요).
+    galGhPut_(tok, 'apps/' + o.id + '/app.html.txt', b64, '프로그램 ' + o.id + ' 추가');
+    if (tb64) galGhPut_(tok, thumbPath, tb64, '프로그램 ' + o.id + ' 대표 그림');
+    var entry = galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : '');
+    entry.checks = { warn: again.warn.map(function (x) { return x.id; }), block: [] };
+    var commit = galIndexUpdate_(tok, function (idx) {
+      idx.rulesVersion = R.version;
+      var pos = -1; idx.apps.forEach(function (a, i) { if (a.id === o.id) pos = i; });
+      if (pos >= 0) idx.apps[pos] = entry; else idx.apps.push(entry);
+    }, '프로그램 ' + o.id + ' 갤러리에 올림');
+    galSet_(o, { status: GAL_ST.pub, by: '관리자', byAt: galNow_(), commit: commit, reason: '' });
+    galFileDrop_(o.id);
+    galBump_();
+    return { ok: true, id: o.id, status: GAL_ST.pub, commit: commit.slice(0, 7), rev: galRev_() };
+  } finally { lock.releaseLock(); }
+}
+function galReject_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var reason = noteLine_(String(b.reason == null ? '' : b.reason).replace(/\n+/g, ' '), 100);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var o = galFindWait_(b.id, [GAL_ST.wait]);
+    galSet_(o, { status: GAL_ST.rej, reason: reason, by: '관리자', byAt: galNow_() });
+    galFileDrop_(o.id); galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: String(b.id), status: GAL_ST.rej, rev: galRev_() };
+}
+function galHide_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var hide = b.hide !== false;
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var o = galFindWait_(b.id, hide ? [GAL_ST.pub] : [GAL_ST.hide]), tok = galToken_();
+    var commit = galIndexUpdate_(tok, function (idx) {
+      var hit = false;
+      idx.apps.forEach(function (a) { if (a.id === o.id) { a.status = hide ? 'hidden' : 'published'; hit = true; } });
+      if (!hit && !hide) { var R = galRules_(); idx.apps.push(galIndexEntry_(o, R.rules, 'published', R.hash, galThumbPath_(o))); }
+    }, '프로그램 ' + o.id + (hide ? ' 비공개' : ' 다시 공개'));
+    galSet_(o, { status: hide ? GAL_ST.hide : GAL_ST.pub, by: '관리자', byAt: galNow_(), commit: commit });
+    galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: String(b.id), status: hide ? GAL_ST.hide : GAL_ST.pub, rev: galRev_() };
+}
+function galDelete_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var o = galFindWait_(b.id, [GAL_ST.wait, GAL_ST.rej, GAL_ST.pub, GAL_ST.hide]), commit = '';
+    if (o.status === GAL_ST.pub || o.status === GAL_ST.hide) {
+      var tok = galToken_();
+      commit = galIndexUpdate_(tok, function (idx) { idx.apps = idx.apps.filter(function (a) { return a.id !== o.id; }); }, '프로그램 ' + o.id + ' 삭제');
+      galGhDelete_(tok, 'apps/' + o.id + '/app.html.txt', '프로그램 ' + o.id + ' 파일 삭제');
+      if (galThumbPath_(o)) galGhDelete_(tok, galThumbPath_(o), '프로그램 ' + o.id + ' 대표 그림 삭제');
+    }
+    galSet_(o, { status: GAL_ST.del, by: '관리자', byAt: galNow_(), commit: commit || o.commit });
+    galFileDrop_(o.id); galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: String(b.id), status: GAL_ST.del, rev: galRev_() };
 }
