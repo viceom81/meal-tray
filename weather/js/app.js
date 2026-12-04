@@ -949,6 +949,7 @@
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'install') { if (window.JMInstall) JMInstall.open(); else openSoon({ label: b.label, icon: icon }); return; } // 앱 설치(js/app-install.js)
       if (a.type === 'dayopen') { if (window.JMDayOpen) JMDayOpen.open(); else openSoon({ label: b.label, icon: icon }); return; } // 하루 열기(js/dayopen.js): 고른 프로그램을 차례대로
+      if (a.type === 'gallery') { if (window.JMGallery && JMGallery.open) JMGallery.open(); else openSoon({ label: b.label, icon: icon }); return; } // 만듦터(js/gallery.js · 입구는 js/gallery-entry.js)
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }

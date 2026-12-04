@@ -1,0 +1,35 @@
+/* 갤러리 입구 「만듦터」 — 왼쪽 작은 유리문 위 작은 초록 차양 + 베이지 문패 (js/gallery-entry.js) · 2026-12-04 */
+.ge { position: absolute; left: 0; top: 0; width: 1px; height: 1px; z-index: 4; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #263449; pointer-events: none; }
+.ge * { box-sizing: border-box; }
+.ge .awn { position: absolute; left: 202px; top: 743px; width: 136px; height: 27px; border-radius: 8px 8px 4px 4px; border: 2px solid #63443D; border-bottom-color: #4B342F;
+  background: linear-gradient(180deg, #6B998D 0%, #58897B 22%, #4C8274 55%, #3F7669 100%); box-shadow: 0 5px 6px rgba(30,20,20,.35); }
+.ge .awn::before { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.4); }
+.ge .awn i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(30,80,70,.55); }
+.ge .rod { position: absolute; top: 768px; height: 14px; width: 4px; background: #8C8F96; border: 1px solid #63443D; border-radius: 2px; }
+.ge .plate { position: absolute; left: 212px; top: 776px; width: 116px; height: 42px; background: linear-gradient(#D6D2C8, #C4C0B6); border: 3px solid #63443D; border-radius: 9px;
+  box-shadow: 0 5px 6px rgba(30,20,20,.38), inset 0 2px 0 rgba(255,255,255,.55); display: flex; align-items: center; justify-content: center; font-size: 27px; line-height: 1; color: #263449; white-space: nowrap; transition: box-shadow .15s; }
+.ge.hov .plate, .ge:hover .plate, .ge .hit:focus-visible ~ .plate { box-shadow: 0 0 0 3px #FFE27A, 0 0 14px #FFE27A, 0 5px 6px rgba(30,20,20,.3), inset 0 2px 0 rgba(255,255,255,.55); }
+/* 눌러지는 자리: 차양~문패(136×75) + 사방 12px 여유 */
+.ge .hit { position: absolute; left: 202px; top: 743px; width: 136px; height: 75px; display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.ge .hit::after { content: ''; position: absolute; inset: -12px; }
+.ge .hit:focus-visible { outline: 4px solid #FFB000; outline-offset: 4px; border-radius: 10px; }
+.ge .hit:active { transform: scale(.97); }
+.ge .bd { position: absolute; left: 310px; top: 762px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; background: linear-gradient(#FFA040, #F57F17); border: 3px solid #fff; color: #fff;
+  font-size: 19px; line-height: 24px; text-align: center; box-shadow: 0 3px 0 #C25E0C, 0 5px 8px rgba(30,50,70,.3); z-index: 2; }
+.ge .bd[hidden], .ge .tip[hidden] { display: none; }
+.ge .tip { position: absolute; left: 362px; top: 770px; display: none; z-index: 3; background: #fff; border: 5px solid #fff; border-radius: 22px; padding: 8px 14px; white-space: nowrap;
+  box-shadow: 0 10px 22px rgba(30,50,70,.32), 0 0 0 2px #CFE3D6; }
+.ge.hov .tip:not([hidden]), .ge:hover .tip:not([hidden]), .ge.focus .tip:not([hidden]) { display: block; }
+.ge .tip .r { display: flex; align-items: center; gap: 10px; font-size: 24px; line-height: 1.2; }
+.ge .tip .r + .r { margin-top: 6px; }
+.ge .tip b { color: #E8662A; font-weight: 400; }
+.ge .tip u { position: absolute; left: -11px; top: 26px; width: 22px; height: 22px; background: #fff; transform: rotate(45deg); box-shadow: -3px 3px 4px rgba(30,50,70,.1); }
+.ge .av { flex: none; width: 44px; height: 44px; border-radius: 50%; background-color: #fff; background-repeat: no-repeat; border: 3px solid #fff; box-shadow: 0 0 0 2px #CFE3D6; }
+/* 밤: 차양·문패가 그림 속 벽처럼 어두워지고, 문패 위 작은 등이 켜진 듯 따뜻한 빛 */
+body.night .ge .awn, body.night .ge .rod { filter: brightness(.62) saturate(.9); }
+body.night .ge .plate { filter: brightness(.82); box-shadow: 0 0 16px 2px rgba(255,214,120,.38), 0 5px 6px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.4); }
+body.night .ge.hov .plate, body.night .ge:hover .plate { filter: brightness(.95); box-shadow: 0 0 0 3px #FFE27A, 0 0 18px #FFE27A, 0 5px 6px rgba(0,0,0,.35); }
+.ge-toast { position: absolute; left: 50%; top: 860px; transform: translateX(-50%); z-index: 9; padding: 12px 26px; border-radius: 999px; background: rgba(38,52,73,.94); color: #fff; font-family: 'Jua', 'Malgun Gothic', sans-serif; font-size: 28px; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+@media (prefers-reduced-motion: reduce) { .ge .plate { transition: none; } }
+/* 밤: 지붕 띠 가운데로 올라온 전광판이 켜진 듯 주변 벽에 따뜻한 빛 번짐(전광판 자체 규칙은 style.css .led) */
+body.night #led { box-shadow: inset 0 0 0 1px #5A626C, inset 0 3px 6px rgba(0,0,0,.55), 0 2px 0 rgba(20,14,14,.6), 0 0 22px 4px rgba(255,205,90,.28), 0 6px 8px rgba(0,0,0,.4); }

@@ -69,7 +69,8 @@ button:focus-visible, a:focus-visible { outline: 5px solid #FFB000; outline-offs
 .g1 { color: #4E99DA; } .g2 { color: #29BB56; } .g3 { color: #F08A24; } .g4 { color: #E0342B; } .g0 { color: #8A8A8A; }
 
 /* ── LED 전광판(간판 안쪽 화면: led_screen_rect.json x105 y617 1390×40 → ×1.2, y-60) ── */
-.led { position: absolute; left: 126px; top: 680px; width: 1668px; height: 48px; margin: 0; padding: 0 6px; display: flex; align-items: center; gap: 10px; overflow: hidden; background: #15181E; border: 0; border-radius: 4px; cursor: pointer; text-align: left; }
+.led { position: absolute; left: 126px; top: 610px; width: 1668px; height: 48px; box-sizing: border-box; margin: 0; padding: 0 5px; display: flex; align-items: center; gap: 10px; overflow: hidden; background: #15181E; border: 3px solid #AEB4BC; border-radius: 8px; cursor: pointer; text-align: left;
+  box-shadow: inset 0 0 0 1px #5A626C, inset 0 3px 6px rgba(0,0,0,.55), 0 2px 0 rgba(60,40,36,.55), 0 6px 8px rgba(40,28,26,.32); } /* 2026-12-04 만듦터: 건물 지붕(초록 차양) 아래 띠로 올림, 길이는 예전 그대로(그림에 구워 둔 검은 띠는 벽으로 메움) */
 .led-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; background: #E8463B; color: #FFF; font-size: 24px; line-height: 1; box-shadow: 0 0 10px rgba(232,70,59,0.55); }
 .led-ex { flex: none; padding: 2px 8px; border-radius: 6px; border: 2px solid #9FB3C8; color: #CFE0F0; font-size: 16px; line-height: 1.1; }
 .led-win { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden;
