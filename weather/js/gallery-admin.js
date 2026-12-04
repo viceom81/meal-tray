@@ -22,7 +22,7 @@
   var SANDBOX = 'allow-scripts allow-modals';
   var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'";
   var D = { ov: null, shown: false, tab: 'wait', wait: [], done: [], rules: null, rev: '', sel: '', body: {}, bodyBusy: '', busy: false, needPin: false, msg: '', msgKind: '', loaded: false,
-    st: 'idle', stAt: 0, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
+    st: 'idle', stAt: 0, pii: {}, scan: {}, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function on() { if (MOCK) return true; try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
@@ -152,7 +152,7 @@
     adminCall({ action: 'galleryGet', id: id }).then(function (j) {
       D.bodyBusy = '';
       D.body[id] = j.html ? { html: b64text(j.html), thumb: j.thumb || '', ext: j.thumbExt || '' } : { gone: true };
-      if (D.sel === id) { paintPreview(); paintInfo(); }
+      if (D.sel === id) { paintPreview(); paintInfo(); paintRight(); }
     }, function (e) { D.bodyBusy = ''; D.body[id] = { err: friendly(e) }; if (D.sel === id) paintPreview(); });
   }
   function paintPreview() {
@@ -173,6 +173,70 @@
     fr.setAttribute('allow', '');
     fr.srcdoc = buildSrcdoc(b.html);
     box.appendChild(fr);
+  }
+
+  /* ───── 관리자용 「확인할 곳」(개인정보 의심 · 그림) — 규칙(rules.json)과 별개라 판 번호·동의 기록이 바뀌지 않아요 ───── */
+  var NAME_STOP = /^(우리|모든|각|새로운|다른|여러|초등|중학|고등|특수|담임|교과|담당|친구|선생|학생|어린이|전체|오늘|이번|한|두|세|네)$/;
+  var MID_STOP = /(진행|연습|사용|실행|학습|게임|공부|작업|준비|입력|로딩|선택|재생|도중|그중|집중|연주|공연|여행|운동|수업|활동|계산|측정|듣는|하는|되는|있는|없는|이미|지금|현재|한창|다시|아직|가운데|무리|대부분)$/;
+  function pushHit(out, kind, m, idx) { if (m) out.push({ kind: kind, at: idx, len: m.length }); }
+  function scanText(text) {
+    var hits = [], re, m;
+    function all(kind, rx, ok) { rx.lastIndex = 0; while ((m = rx.exec(text)) !== null) { if (!ok || ok(m)) pushHit(hits, kind, m[0], m.index); if (m[0].length === 0) rx.lastIndex++; if (hits.length > 400) break; } }
+    all('주민등록번호 모양', /\d{6}\s?-\s?[1-4]\d{6}/g);
+    all('전화번호 모양', /01[016789][- .]?\d{3,4}[- .]?\d{4}/g);
+    all('이메일 모양', /[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\.[A-Za-z]{2,}/g);
+    all('생년월일 모양', /(?:19|20)\d{2}\s?(?:[-./]|년)\s?\d{1,2}\s?(?:[-./]|월)\s?\d{1,2}\s?일?/g);
+    all('이름 모양', /([가-힣]{2,4})\s?(선생님|학생|어린이|님)(?![가-힣])/g, function (x) { return !NAME_STOP.test(x[1]); });
+    all('이름 모양', /(?:이름|성명|학부모|보호자|담임)\s*[:：]\s*[가-힣]{2,4}/g);
+    all('학교 이름 모양', /[가-힣]{2,6}(?:초등학교|중학교|고등학교)|[가-힣]{2,6}(?:특수)?학교(?![가-힣])/g, function (x) { return !/^(우리|이|그|저|다니는|다닐|학교)/.test(x[0]) && x[0].length >= 4; });
+    all('학교 이름 모양', /([가-힣]{2,4})초(?![가-힣])/g, function (x) { return !/(초등|처음|최초|시초|연초|월초|분초|매초|몇초|1초|5초)$/.test(x[1] + '초'); });
+    all('학교 이름 모양', /([가-힣]{2,4})중(?![가-힣])/g, function (x) { return !MID_STOP.test(x[1] + '중') && !MID_STOP.test(x[1]); });
+    all('반·번호 모양', /\d{1,2}\s?학년\s?\d{1,2}\s?반(?:\s?\d{1,2}\s?번)?|\d{1,2}\s?반\s?\d{1,2}\s?번/g);
+    all('주소 모양', /[가-힣]{2,10}(?:로|길)\s?\d{1,4}(?:-\d{1,3})?(?:\s?\d{1,4}동)?(?:\s?\d{1,4}호)?|\d{1,4}\s?동\s?\d{1,4}\s?호/g);
+    hits.sort(function (a, b) { return a.at - b.at || b.len - a.len; });
+    var out = [], end = -1;
+    hits.forEach(function (h) { if (h.at >= end) { out.push(h); end = h.at + h.len; } else if (h.at + h.len > end) { var last = out[out.length - 1]; last.len = h.at + h.len - last.at; end = h.at + h.len; } });
+    return out;
+  }
+  function mark(text, h) {
+    var a = Math.max(0, h.at - 25), z = Math.min(text.length, h.at + h.len + 25), fl = function (t) { return esc(t.replace(/\s+/g, ' ')); };
+    return (a > 0 ? '…' : '') + fl(text.slice(a, h.at)) + '<mark>' + fl(text.slice(h.at, h.at + h.len)) + '</mark>' + fl(text.slice(h.at + h.len, z)) + (z < text.length ? '…' : '');
+  }
+  /** 올라온 HTML 을 훑어 {hits:[{kind,html}], total, imgs:[data URL…], imgTotal, ext:[바깥 주소]} 를 만들어요. 코드는 실행하지 않고 글자로만 읽어요. */
+  function scanFile(html) {
+    var imgs = [], seen = {}, ext = [], m;
+    var rx = /data:image\/(?:png|jpe?g|gif|webp|svg\+xml|bmp);base64,[A-Za-z0-9+\/=\s]{16,}/gi;
+    while ((m = rx.exec(html)) !== null) { var u = m[0].replace(/\s+/g, ''); if (!seen[u]) { seen[u] = 1; imgs.push(u); } }
+    var rj = /<img\b[^>]*\bsrc\s*=\s*["']?\s*([^"'\s>]+)/gi;
+    while ((m = rj.exec(html)) !== null) { if (!/^data:/i.test(m[1]) && ext.length < 20) ext.push(m[1].slice(0, 80)); }
+    // 긴 data: 본문은 검사에서 빼요(헛걸림·속도). 글자 위치는 그대로 두려고 같은 길이의 공백으로 덮어요.
+    var text = html.replace(/data:[A-Za-z0-9.+\/-]+;base64,[A-Za-z0-9+\/=\s]{200,}/g, function (x) { return 'data:…' + new Array(x.length - 5).join(' '); });
+    var hs = scanText(text), list = hs.slice(0, 30).map(function (h) { return { kind: h.kind, html: mark(text, h) }; });
+    return { hits: list, total: hs.length, imgs: imgs, imgTotal: imgs.length + ext.length, ext: ext };
+  }
+  function scanOf(r) { var b = D.body[r.id]; if (!b || !b.html) return null; return D.scan[r.id] || (D.scan[r.id] = scanFile(b.html)); }
+  function piiHtml(r) {
+    var sc = scanOf(r);
+    if (!sc) return '';
+    var sum = sc.total || sc.imgTotal ? '의심 ' + sc.total + '곳 · 그림 ' + sc.imgTotal + '장 — 직접 열어 보고 학생 이름·얼굴이 없는지 확인하세요' : '자동으로 찾은 의심 부분은 없어요(그래도 직접 열어 확인해 주세요)';
+    var h = '<div class="ga-pii"><div class="ga-pii-sum ' + (sc.total || sc.imgTotal ? 'hot' : 'ok') + '">' + (sc.total || sc.imgTotal ? '⚠ ' : '✓ ') + esc(sum) + '</div>';
+    if (sc.imgs.length || sc.ext.length) {
+      h += '<div class="ga-thumbs">' + sc.imgs.slice(0, 12).map(function (u, i) { return '<button type="button" class="ga-th" data-ga="img" data-i="' + i + '" aria-label="그림 ' + (i + 1) + ' 크게 보기"><img src="' + esc(u) + '" alt="올라온 그림 ' + (i + 1) + '"></button>'; }).join('') +
+        (sc.imgs.length > 12 ? '<span class="ga-thmore">외 ' + (sc.imgs.length - 12) + '장</span>' : '') + '</div>';
+      if (sc.ext.length) h += '<div class="ga-pii-more">바깥 주소로 불러오는 그림 ' + sc.ext.length + '장(안전을 위해 여기서는 불러오지 않아요): ' + sc.ext.slice(0, 3).map(esc).join(', ') + '</div>';
+    }
+    if (sc.hits.length) h += '<ul class="ga-pii-list">' + sc.hits.map(function (x) { return '<li><b>' + esc(x.kind) + '</b><span>' + x.html + '</span></li>'; }).join('') + '</ul>' + (sc.total > sc.hits.length ? '<div class="ga-pii-more">외 ' + (sc.total - sc.hits.length) + '곳</div>' : '');
+    h += '</div>';
+    return h;
+  }
+  function piiOk(r) { return !!D.pii[r && r.id]; }
+  function showImg(i) {
+    var r = cur(), sc = r && scanOf(r); if (!sc || !sc.imgs[i]) return;
+    var lb = D.ov.querySelector('.ga-lb'); if (lb) lb.remove();
+    lb = document.createElement('div'); lb.className = 'ga-lb'; lb.setAttribute('data-ga', 'imgclose');
+    var im = document.createElement('img'); im.src = sc.imgs[i]; im.alt = '올라온 그림 크게 보기';
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'ga-lbx'; x.textContent = '✕ 닫기'; x.setAttribute('data-ga', 'imgclose');
+    lb.appendChild(im); lb.appendChild(x); D.ov.appendChild(lb);
   }
 
   /* ───── 점검 결과 → 화면 줄 ───── */
@@ -273,10 +337,12 @@
       var isWait = r.status === '대기';
       h += '<div id="gaInfo">' + infoHtml(r) + '</div>';
       if (!D.gh.token) h += '<div class="ga-banner">GitHub 토큰이 아직 서버에 없어요. 승인해도 올라가지 않아요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요(SETUP_STEPS 2단계).</div>';
+      if (isWait) h += D.body[r.id] && D.body[r.id].html ? '<div class="ga-sec">확인할 곳 <small>개인정보·그림</small></div>' + piiHtml(r) : '<div class="ga-pii-wait">확인할 곳을 찾는 중…</div>';
       h += '<div class="ga-sec">자동 점검 결과</div><div class="ga-res">';
       rowsFor(r).forEach(function (x) { h += '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; });
       h += '</div>';
       if (isWait) {
+        h += '<button type="button" class="ga-hum ga-piichk' + (piiOk(r) ? ' on' : '') + '" data-ga="piiok" aria-pressed="' + piiOk(r) + '"><span class="bx">' + (piiOk(r) ? '✓' : '') + '</span><span>학생 이름·얼굴·연락처가 없는지 확인했어요</span></button>';
         h += '<div class="ga-hums">';
         humanItems().forEach(function (it) {
           var on = (D.human[r.id] || {})[it.id];
@@ -292,7 +358,7 @@
             '<textarea id="gaReason" maxlength="100" placeholder="반려 이유를 적어 주세요(100자까지, 올린 선생님이 봐요)">' + esc(D.reason) + '</textarea>' +
             '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="rejcancel">취소</button><button type="button" class="ga-btn red" data-ga="rejsend"' + (D.busy ? ' disabled' : '') + '>반려하기</button></div></div>';
         } else {
-          h += '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy ? ' disabled' : '') + '>✓ 승인하고 전시</button></div>';
+          h += '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy || !piiOk(r) ? ' disabled' : '') + (piiOk(r) ? '' : ' title="먼저 「학생 이름·얼굴·연락처가 없는지 확인했어요」를 눌러 주세요"') + '>✓ 승인하고 전시</button></div>';
         }
       } else {
         h += '<div class="ga-more">' + (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="hide"' + (D.busy ? ' disabled' : '') + '>🔒 비공개로 바꾸기</button>' : '') + (r.status === '비공개' ? '<button type="button" class="ga-btn sm blue" data-ga="unhide"' + (D.busy ? ' disabled' : '') + '>다시 공개</button>' : '') +
@@ -361,12 +427,15 @@
     else if (a === 'tab') { D.tab = el.getAttribute('data-t'); D.rejecting = false; msg(''); if (D.tab === 'rules') { D.edit = null; (D.rules ? Promise.resolve() : loadRules()).then(function () { paint(true); }, function (er) { msg(friendly(er), 'err'); }); } paint(true); }
     else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
     else if (a === 'restart') { var box = D.ov.querySelector('#gaPv'); if (box) box._k = ''; paintPreview(); }
+    else if (a === 'piiok') { var rp = cur(); if (!rp) return; D.pii[rp.id] = !D.pii[rp.id]; paintRight(); }
+    else if (a === 'img') showImg(+el.getAttribute('data-i'));
+    else if (a === 'imgclose') { var lb = D.ov.querySelector('.ga-lb'); if (lb) lb.remove(); }
     else if (a === 'human') { var r = cur(); if (!r) return; var m = D.human[r.id] = D.human[r.id] || {}, id = el.getAttribute('data-i'); m[id] = !m[id]; paintRight(); }
     else if (a === 'reject') { D.rejecting = true; msg(''); paintRight(); var ta = D.ov.querySelector('#gaReason'); if (ta) ta.focus(); }
     else if (a === 'rejcancel') { D.rejecting = false; paintRight(); }
     else if (a === 'chip') { D.reason = el.getAttribute('data-t'); paintRight(); }
     else if (a === 'rejsend') act('galleryReject', { reason: (D.reason || '').trim() }, '반려했어요. 올린 선생님이 「내 프로그램」에서 이유를 봐요.', function () { return !(D.reason || '').trim() ? '반려 이유를 적어 주세요.' : ''; });
-    else if (a === 'approve') act('galleryApprove', {}, '갤러리에 올렸어요!', function (r) { return !humanOk(r) ? '위의 「직접 확인했어요」를 모두 눌러 확인해 주세요.' : ''; });
+    else if (a === 'approve') act('galleryApprove', {}, '갤러리에 올렸어요!', function (r) { return !piiOk(r) ? '「학생 이름·얼굴·연락처가 없는지 확인했어요」를 먼저 눌러 주세요.' : !humanOk(r) ? '위의 「직접 확인했어요」를 모두 눌러 확인해 주세요.' : ''; });
     else if (a === 'hide') act('galleryHide', { hide: true }, '비공개로 바꿨어요(갤러리에서 안 보여요).');
     else if (a === 'unhide') act('galleryHide', { hide: false }, '다시 공개했어요.');
     else if (a === 'del') { if (!global.confirm('이 프로그램을 삭제할까요?\n저장소에서 파일이 지워지고 갤러리에서도 없어져요.\n(GitHub 기록에는 남아 있어요. 개인정보가 올라간 경우는 선생님과 의논해 주세요.)')) return; act('galleryDelete', {}, '삭제했어요.'); }
@@ -406,7 +475,7 @@
     refresh(true).then(function () { if (D.tab === 'rules') paint(true); });
     clearInterval(D.pollT); D.pollT = setInterval(function () { if (D.shown && !D.busy && !document.hidden && D.tab === 'wait' && !D.needPin && !D.rejecting) refresh(false); }, 45000);
   }
-  function close() { if (D.ov) D.ov.hidden = true; D.shown = false; clearInterval(D.pollT); D.pollT = 0; if (D.ov) D.ov.innerHTML = ''; D.edit = null; D.body = {}; D.bodyBusy = ''; }
+  function close() { if (D.ov) D.ov.hidden = true; D.shown = false; clearInterval(D.pollT); D.pollT = 0; if (D.ov) D.ov.innerHTML = ''; D.edit = null; D.body = {}; D.scan = {}; D.bodyBusy = ''; }
 
   /* ───── 관리 화면(admin.js) 「갤러리」 탭 ───── */
   function tq(s) { return D.tabApi && D.tabApi.el ? D.tabApi.el.querySelector('.adm-ga ' + s) : null; }
@@ -451,6 +520,6 @@
 
   global.JMGalleryAdmin = {
     open: function (tab) { open(tab); }, close: close, peek: peek, chipHtml: chipHtml, chipClick: chipClick, status: function () { return { st: D.st, n: D.wait.length }; }, running: function () { return D.shown; }, count: function () { return D.wait.length; }, refresh: function () { return refresh(true); },
-    buildSrcdoc: buildSrcdoc, sandbox: SANDBOX, csp: CSP, _state: D
+    buildSrcdoc: buildSrcdoc, scanFile: scanFile, sandbox: SANDBOX, csp: CSP, _state: D
   };
 })(window);
