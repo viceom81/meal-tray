@@ -1229,10 +1229,12 @@ function noteList_(b) {
  * 모든 동작은 POST { action:'gallery…', … } 로만 받아요(열쇠·PIN 이 주소에 남지 않게). 관리자 열쇠(atk)는 메시지함 로그인(msgLogin)과 같아요.
  *   galleryRules  {}                          누구나: 현재 주의사항판 { version, hash, updated, rules, raw }
  *   galleryRules  {atk, rules, reconsent?}    관리자: 주의사항 고쳐 저장(판번호 +1). 저장한 원문(raw)의 sha256 이 rulesHash 예요(갤러리 창이 받은 rules.json 원문의 sha256 과 같아요)
- *   galleryUpload {pin,name,token|tok,clientV,meta{title,desc,how,sources,subjects[],grades[],level[],tags[],authorShown,thumb},html,bytes,sha256,rulesVersion,rulesHash,agreed[],checks{block[],warn[],detail[]}}
- *                  → {ok:true,id,status:'pending',message} | {ok:false,error:'pin|locked|name|agree|rules|block|size|limit|bad|server…',message,checks?}
+ *   galleryUpload {name,token|tok,clientV,meta{title,desc,how,sources,subjects[],grades[],level[],tags[],authorShown,thumb},html,bytes,sha256,rulesVersion,rulesHash,agreed[],checks{block[],warn[],detail[]}}
+ *                  → {ok:true,id,status:'pending',message} | {ok:false,error:'name|agree|rules|block|size|limit|bad|server…',message,checks?}
  *                  meta.thumb: null | {kind:'preset',key} | {kind:'image',data:'data:image/jpeg|png|webp;base64,…'}. html 은 UTF-8 파일 바이트의 base64.
  *   galleryMine   {token}                     내가 올린 것의 상태(반려 사유 포함)
+ *   ※ 2026-12-05: 올리기·내 작품 조회는 교사 비밀번호(PIN)를 받지 않아요(누구나 이름을 적어 올려요). 스팸은 기기·하루 한도, 같은 이름 대기 한도, 크기 제한, 자동점검, 동의 검사로 막고 승인은 관리자만 해요.
+ *      「내 작품」은 기기 열쇠(token) 기준이라 이름이 남의 것과 같아도 본인 확인은 되지 않아요(이름은 적은 대로 기록돼요).
  *   galleryBlocklist {}                       누구나: 비공개·삭제된 id 목록 → {ok,ids:[…]}
  *   galleryList   {atk,rev?} · galleryGet {atk,id} · galleryApprove {atk,id} · galleryReject {atk,id,reason} · galleryHide {atk,id,hide} · galleryDelete {atk,id}   (관리자)
  * 저장소 모양: apps/<id>/app.html.txt(글자 파일로 저장 → 주소를 직접 열어도 실행 안 돼요) · apps/<id>/thumb.jpg|png|webp(선택) · index.json(마지막에 갱신) · rules.json
@@ -1246,7 +1248,7 @@ var GALF_HEADERS = ['id', '종류', '순번', '자료'];
 var GALC_HEADERS = ['일시', '이름', '기기열쇠', '앱id', '판번호', 'rules해시', '동의항목'];
 var GALR_HEADERS = ['판번호', '일시', '수정자', '원문', 'sha256'];
 var GAL_ST = { wait: '대기', pub: '게시', rej: '반려', hide: '비공개', del: '삭제' };
-var GAL_CHUNK = 45000, GAL_PENDING_CAP = 100, GAL_ALL_DAY = 60, GAL_PRESETS = ['num', 'meal', 'bell', 'clock', 'coin', 'plant', 'shape', 'song'];
+var GAL_CHUNK = 45000, GAL_PENDING_CAP = 100, GAL_NAME_PENDING_CAP = 10, GAL_ALL_DAY = 60, GAL_PRESETS = ['num', 'meal', 'bell', 'clock', 'coin', 'plant', 'shape', 'song'];
 
 /** 처음 쓰는 주의사항판(판 1)의 원문. 갤러리 창이 상황판 쪽에 두는 gallery/rules.json 과 글자 하나까지 같아요(해시가 같아지게). */
 var GAL_DEFAULT_RAW = "{\n  \"version\": 2,\n  \"updated\": \"2026-12-04\",\n  \"reconsent\": true,\n  \"killSwitch\": false,\n  \"reviewerName\": \"엄지현\",\n  \"limits\": { \"maxBytes\": 512000, \"maxTitle\": 30, \"maxDesc\": 120, \"maxHow\": 300, \"maxSources\": 100, \"maxThumbBytes\": 150000, \"perDay\": 5 },\n  \"finalCheck\": \"위 주의사항을 모두 읽었고, 지켰어요.\",\n  \"items\": [\n    { \"id\": \"R-priv\", \"ic\": \"🚫\", \"title\": \"개인정보\", \"level\": \"must\", \"human\": true,\n      \"text\": \"학생 이름·사진·얼굴·개인정보를 넣지 않았어요.\", \"detail\": \"학번, 목소리, 그림 속 이름표도 안 돼요.\", \"checks\": [\"C-pii\", \"C-store\"] },\n    { \"id\": \"R-copy\", \"ic\": \"©\", \"title\": \"저작권\", \"level\": \"must\", \"human\": true,\n      \"text\": \"저작권이 있는 그림·캐릭터·음악을 쓰지 않았어요.\", \"detail\": \"내가 만들었거나 쓰도록 허락받은 것만 넣어요.\", \"checks\": [\"C-copy\", \"C-ext-res\"] },\n    { \"id\": \"R-send\", \"ic\": \"📡\", \"title\": \"외부 전송 금지\", \"level\": \"must\",\n      \"text\": \"외부 사이트로 정보를 보내는 코드가 없어요.\", \"detail\": \"자동 점검에서도 확인해요.\", \"checks\": [\"C-ext-script\", \"C-net\", \"C-eval\", \"C-form\", \"C-frame\", \"C-nav\", \"C-parent\", \"C-obf\"] },\n    { \"id\": \"R-size\", \"ic\": \"📦\", \"title\": \"용량·형식\", \"level\": \"must\",\n      \"text\": \"파일 크기는 {maxKB} KB 이하의 HTML 파일 하나예요.\", \"detail\": \"그림·소리는 파일 안에 넣어 주세요.\", \"checks\": [\"C-size\", \"C-type\"] },\n    { \"id\": \"R-review\", \"ic\": \"⏳\", \"title\": \"승인·반려\", \"level\": \"must\",\n      \"text\": \"승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.\", \"detail\": \"반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요.\" },\n    { \"id\": \"R-edit\", \"ic\": \"✏\", \"title\": \"수정·삭제 요청\", \"level\": \"info\",\n      \"text\": \"수정·삭제는 엄지현 선생님께 직접 말씀해 주세요.\", \"detail\": \"고치거나 내리고 싶은 프로그램이 있으면 알려 주세요.\" }\n  ],\n  \"checks\": {\n    \"C-size\": { \"kind\": \"size\", \"label\": \"파일 크기\", \"severity\": \"block\", \"hint\": \"한도를 넘었어요. 그림·소리를 줄여 주세요.\" },\n    \"C-type\": { \"kind\": \"type\", \"label\": \"HTML 파일 하나\", \"severity\": \"block\", \"hint\": \"HTML 문서 하나만 올릴 수 있어요(압축 파일·여러 파일은 안 돼요).\" },\n    \"C-ext-script\": { \"label\": \"바깥 스크립트\", \"severity\": \"block\", \"pattern\": \"<script\\\\b[^>]*\\\\bsrc\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|\\\\bimport\\\\s*\\\\(?\\\\s*[\\\"'](?:https?:)?//|\\\\bimportScripts\\\\s*\\\\(\", \"hint\": \"인터넷에서 프로그램을 불러올 수 없어요. 파일 안에 넣어 주세요.\" },\n    \"C-ext-res\": { \"label\": \"바깥 그림·글꼴\", \"severity\": \"warn\", \"pattern\": \"<(?:link|img|source|audio|video|track)\\\\b[^>]*\\\\b(?:href|src)\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|url\\\\(\\\\s*[\\\"']?\\\\s*(?:https?:)?//|@import\\\\s+[\\\"'](?:https?:)?//\", \"hint\": \"격리된 창에서는 바깥 그림·글꼴이 안 보여요. 파일 안에 넣어 주세요.\" },\n    \"C-net\": { \"label\": \"인터넷 연결 코드\", \"severity\": \"warn\", \"pattern\": \"\\\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\\\b\", \"escalate\": { \"severity\": \"block\", \"ifAny\": \"[\\\"'`]\\\\s*(?:https?:)?//(?!www\\\\.w3\\\\.org/)[A-Za-z0-9]\" }, \"hint\": \"인터넷으로 보내거나 받는 코드는 막혀요(바깥 주소가 있으면 올릴 수 없어요).\" },\n    \"C-eval\": { \"label\": \"글자를 코드로 실행\", \"severity\": \"block\", \"pattern\": \"\\\\beval\\\\s*\\\\(|\\\\bnew\\\\s+Function\\\\s*\\\\(|\\\\bFunction\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\bset(?:Timeout|Interval)\\\\s*\\\\(\\\\s*[\\\"'`]\", \"hint\": \"eval·new Function·글자로 된 setTimeout 은 쓸 수 없어요.\" },\n    \"C-form\": { \"label\": \"입력 내용 전송\", \"severity\": \"block\", \"pattern\": \"<form\\\\b[^>]*\\\\b(?:action\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|method\\\\s*=\\\\s*[\\\"']?post)\", \"hint\": \"form 으로 보내는 기능은 쓸 수 없어요.\" },\n    \"C-frame\": { \"label\": \"창 속의 창\", \"severity\": \"block\", \"pattern\": \"<(?:iframe|frame|frameset|object|embed)\\\\b\", \"hint\": \"iframe·object·embed 는 쓸 수 없어요.\" },\n    \"C-nav\": { \"label\": \"화면 이동·새 창\", \"severity\": \"warn\", \"pattern\": \"<meta\\\\b[^>]*http-equiv\\\\s*=\\\\s*[\\\"']?refresh|\\\\bwindow\\\\s*\\\\.\\\\s*open\\\\s*\\\\(|(?:^|[^.\\\\w$])open\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\blocation\\\\s*(?:\\\\.\\\\s*(?:href|assign|replace))?\\\\s*(?:=[^=]|\\\\()\", \"hint\": \"다른 곳으로 이동하거나 새 창을 여는 코드는 격리된 창에서 막혀요.\" },\n    \"C-parent\": { \"label\": \"부모 창 접근\", \"severity\": \"warn\", \"pattern\": \"(?:^|[^.\\\\w$])(?:window\\\\s*\\\\.\\\\s*)?(?:top|parent|opener)\\\\s*[.\\\\[]\", \"hint\": \"상황판(부모 창)에는 닿을 수 없어요.\" },\n    \"C-store\": { \"label\": \"저장소·쿠키\", \"severity\": \"warn\", \"pattern\": \"\\\\bdocument\\\\s*\\\\.\\\\s*cookie\\\\b|\\\\bindexedDB\\\\b|\\\\blocalStorage\\\\b|\\\\bsessionStorage\\\\b\", \"hint\": \"격리된 창에서는 저장 기능이 동작하지 않아요(오류가 날 수 있어요).\" },\n    \"C-obf\": { \"label\": \"읽기 어려운 코드\", \"severity\": \"warn\", \"kind\": \"obf\", \"pattern\": \"(?:\\\\\\\\x[0-9a-fA-F]{2}){12,}|fromCharCode\\\\s*\\\\(\\\\s*(?:\\\\d+\\\\s*,\\\\s*){20,}\", \"longLine\": 20000, \"hint\": \"일부러 읽기 어렵게 만든 코드처럼 보여요. 관리자가 한 번 더 살펴봐요.\" },\n    \"C-pii\": { \"label\": \"개인정보 모양\", \"severity\": \"warn\", \"pattern\": \"\\\\d{6}\\\\s?-\\\\s?[1-4]\\\\d{6}|01[016789][- .]?\\\\d{3,4}[- .]?\\\\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\\\\.[A-Za-z]{2,}|(?:^|[^가-힣])[가-힣]{3}\\\\s?학생\", \"hint\": \"이름·전화번호·이메일처럼 보이는 글자가 있어요. 직접 확인해 주세요.\" },\n    \"C-copy\": { \"label\": \"출처 확인\", \"severity\": \"warn\", \"kind\": \"source\", \"minMedia\": 30000, \"hint\": \"그림·소리 자료가 큰데 출처 칸이 비어 있어요. 출처를 적어 주세요.\" }\n  }\n}\n";
@@ -1255,7 +1257,9 @@ function galDefaultRules_() { return JSON.parse(GAL_DEFAULT_RAW); }
 /* ── 순수 함수: 점검 · 규칙 검사 · index 항목 ── */
 function galHex_(d) { return d.map(function (b) { return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1); }).join(''); }
 function galSha_(bytesOrText) {
-  return galHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytesOrText, Utilities.Charset.UTF_8));
+  // Apps Script 규칙: 바이트 배열이면 (알고리즘, byte[]) 만, 글자면 (알고리즘, string, Charset) — 바이트 배열에 Charset 을 같이 넘기면 「메소드 서명과 일치하지 않습니다」 오류예요.
+  if (Array.isArray(bytesOrText)) return galHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytesOrText));
+  return galHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(bytesOrText), Utilities.Charset.UTF_8));
 }
 function galLineOf_(text, idx) { var n = 1; for (var i = text.indexOf('\n'); i >= 0 && i < idx; i = text.indexOf('\n', i + 1)) n++; return n; }
 function galSnip_(text, idx) { var a = Math.max(0, idx - 10), s = text.slice(a, a + 60).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 40) : s; }
@@ -1633,8 +1637,7 @@ function galThumb_(t, lim) {
   return { spec: 'image:' + ext, b64: m[2] };
 }
 function galUpload_(b) {
-  var who = checkPin_(b.pin, ['TEACHER_PIN', 'ADMIN_PIN']); // 틀리면 '', 너무 많이 틀리면 locked 오류
-  if (!who) return { ok: false, error: 'pin', message: '교사 비밀번호가 맞지 않아요.' };
+  // 교사 PIN 은 받지 않아요(2026-12-05). 이름 필수·기기 한도·크기·자동점검·동의 검사로 막고, 게시는 관리자 승인으로만 돼요.
   var name = msgName_(b.name), token = msgTok_(b.token != null ? b.token : b.tok), dev = msgHash_(token).slice(0, 16), today = msgBucket_('yyyyMMdd');
   var R = galRules_(), rules = R.rules, lim = rules.limits;
   // 접수 한도는 「접수가 끝난 것」만 세요(점검에 걸려 고쳐 다시 올리는 것은 안 세요). 시도 횟수는 따로 넉넉하게 막아요.
@@ -1665,6 +1668,8 @@ function galUpload_(b) {
   try {
     var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length;
     if (pend >= GAL_PENDING_CAP) throw userErr_('limit', '승인을 기다리는 프로그램이 너무 많아요. 관리자가 정리한 뒤 다시 올려 주세요.');
+    var samePend = rows.filter(function (o) { return o.status === GAL_ST.wait && (o.name === name || o.name === noteCell_(name)); }).length;
+    if (samePend >= GAL_NAME_PENDING_CAP) throw userErr_('limit', '같은 이름으로 승인을 기다리는 프로그램이 너무 많아요(' + GAL_NAME_PENDING_CAP + '개). 관리자가 확인한 뒤 다시 올려 주세요.');
     id = galId_(rows);
     var at = galNow_(), checksJson = JSON.stringify(res);
     if (checksJson.length > 40000) checksJson = JSON.stringify({ v: res.v, bytes: res.bytes, block: [], warn: res.warn.slice(0, 40), pass: res.pass });
@@ -1680,6 +1685,7 @@ function galUpload_(b) {
   return { ok: true, id: id, status: 'pending', message: '올렸어요. 관리자가 확인한 뒤에 갤러리에 나와요.', checks: res, rev: galRev_() };
 }
 function galMine_(b) {
+  // 비밀번호 없이 기기 열쇠(token)로만 조회해요. 열쇠를 모르면 남의 목록은 볼 수 없지만, 이름이 같아도 본인 확인은 되지 않아요.
   var dev = msgHash_(msgTok_(b.token != null ? b.token : b.tok)).slice(0, 16);
   var list = galRows_().filter(function (o) { return o.dev === dev && o.status !== GAL_ST.del; }).map(function (o) {
     return { id: o.id, title: o.title, at: o.at, status: o.status, reason: o.status === GAL_ST.rej ? o.reason : '', warn: (o.checks.warn || []).length };

@@ -10,18 +10,18 @@
  *   그 밖: close() · isOpen() · busy()(새 판 자동 새로고침을 미룰 때: 창이 열려 있으면 true) · mode()('live'|'mock'|'sample'|'none')
  *
  * 데이터(config.js gallery): base = 갤러리 저장소 주소(끝에 /, index.json·apps/… 가 있어요) · rulesUrl = 서버 판 rules.json(있으면 우선) · backend = Apps Script 웹 앱(…/exec).
- *   base 가 비면 「준비 중」 안내(교실)예요. 시험: ?mockgallery (가짜 목록·가짜 올리기, 교사 비밀번호 1234) — 둘러보기(?tour=1)에서 base 가 비면 예시 작품을 보여 줘요.
+ *   base 가 비면 「준비 중」 안내(교실)예요. 시험: ?mockgallery (가짜 목록·가짜 올리기, 비밀번호 없이 이름만) — 둘러보기(?tour=1)에서 base 가 비면 예시 작품을 보여 줘요.
  *
  * 보안: 갤러리 프로그램은 반드시 「격리된 창」(sandbox iframe, allow-same-origin 없음 + CSP, srcdoc)으로만 열어요 → gallery-core.js.
  *   업로드 파일은 서버가 .html.txt 로 저장해서, 여기서 글자로 받아(fetch) srcdoc 에 넣어요. dayopen.js 사이트 칸 iframe 설정은 쓰지 않아요.
  *
- * 올리기 → 서버(backend)로 POST text/plain JSON (msgbox 와 같은 방식). 교사 PIN 은 저장하지 않아요(보내고 바로 지움).
- *   { action:'galleryUpload', pin, name, token, tok, clientV:1,
+ * 올리기 → 서버(backend)로 POST text/plain JSON (msgbox 와 같은 방식). 비밀번호(PIN)는 받지 않아요(이름만 적어요). 「내 작품」은 이 기기의 열쇠로만 찾으므로 이름이 같아도 본인 확인은 되지 않아요.
+ *   { action:'galleryUpload', name, token, tok, clientV:1,
  *     meta:{ title, desc, how, sources, subjects:[slug], grades:['초5~6'], level:['기본교육과정'], tags:[], authorShown:bool,
  *            thumb: null | {kind:'preset',key} | {kind:'image',data:'data:image/jpeg;base64,…'} },
  *     html:'<파일 바이트 base64>', bytes, sha256,
  *     rulesVersion, rulesHash(받은 rules.json 원문의 sha256), agreed:['R-priv',…], checks:{block:[],warn:[],detail:[…]} }
- *   ← { ok:true, id, status:'pending', message? } | { ok:false, error:'pin|locked|name|agree|rules|block|size|limit|bad|server…', message }
+ *   ← { ok:true, id, status:'pending', message? } | { ok:false, error:'name|agree|rules|block|size|limit|bad|server…', message }
  *   목록 숨김 확인: { action:'galleryBlocklist' } ← { ok:true, ids:[…] } (없거나 실패해도 조용히 넘어가요)
  * 둘러보기(?tour=1): 올리기는 막고 구경(열람)만 돼요.
  */
@@ -234,7 +234,6 @@
     if (!S.open) return;
     closeRun(); S.open = false; S.root.hidden = true; clearTimeout(S.idleT);
     document.removeEventListener('keydown', onKey, true);
-    if (S.U) { S.U.pin = ''; }
     try { if (S.lastFocus && S.lastFocus.focus) S.lastFocus.focus({ preventScroll: true }); } catch (e) {}
     changed();
   }
@@ -328,7 +327,7 @@
   /* ───── 올리기 ───── */
   function freshU() {
     var nm = lsGet(K.name) || lsGet('jm-weather.msg.name') || '';
-    return { step: 1, file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, pin: '', busy: false, err: '', msg: '', done: null, thumbBusy: false };
+    return { step: 1, file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false };
   }
   function uploadHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -429,8 +428,8 @@
     return '<div class="gl-up"><div class="gl-pane">' +
       '<div style="display:flex;gap:18px;align-items:center"><div class="gl-card" style="width:300px;min-height:0;box-shadow:none;flex:none">' + art + '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span></div><div style="font-size:27px;line-height:1.5">' + tagsHtml(a) + '<br>파일 ' + C.fmtKB(U.file.size) + '<br><span style="color:#1F5E24">' + (U.chk && U.chk.warns ? '확인한 주의 ' + U.chk.warns + '곳' : '✓ 자동 점검 통과') + '</span></div></div>' +
       '<button type="button" class="gl-chk' + (U.finalOk ? ' on' : '') + '" data-act="final" role="checkbox" aria-checked="' + U.finalOk + '"><span class="bx">' + (U.finalOk ? '✓' : '') + '</span><span>' + esc(rules.finalCheck) + '<small style="display:block;font-size:23px;color:#555">주의사항 ' + n + '개 확인' + ver + '</small></span></button>' +
-      '<div class="gl-lab2">선생님 확인 <small>비밀번호는 저장하지 않아요</small></div>' +
-      '<div style="display:flex;gap:12px"><input class="gl-field" id="fName" data-f="name" maxlength="20" placeholder="선생님 이름" value="' + esc(U.name) + '" autocomplete="off" aria-label="선생님 이름"><input class="gl-field" id="fPin" data-f="pin" type="password" inputmode="numeric" maxlength="12" placeholder="교사 비밀번호" autocomplete="off" spellcheck="false" aria-label="교사 비밀번호"></div>' +
+      '<div class="gl-lab2">선생님 이름</div>' +
+      '<div style="display:flex;gap:12px"><input class="gl-field" id="fName" data-f="name" maxlength="20" placeholder="선생님 이름" value="' + esc(U.name) + '" autocomplete="off" aria-label="선생님 이름"></div>' +
       '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button></div>' +
       '<div class="gl-wait"><img src="' + esc(mascot()) + '" alt=""><h2>올리면 승인을 기다려요</h2><p>' + esc((rules.reviewerName || '관리자') + ' 선생님이 살펴본 뒤에 전시관에 걸려요.') + '<br>보통 하루에서 사흘쯤 걸려요.</p><div class="gl-track"><span class="on">① 올렸어요</span>→<span>② 살펴보는 중</span>→<span>③ 전시돼요</span></div><p style="font-size:24px;color:#6B5A52">반려되면 이유도 알려 드려요. 고쳐서 다시 올릴 수 있어요.</p></div></div>' +
       '<div class="gl-foot"><span class="msg" id="glMsg" role="status">' + msgOf(U) + '</span><span class="sp"></span><button type="button" class="gl-btn xl" data-act="prev"' + (U.busy ? ' disabled' : '') + '>← 이전</button><button type="button" class="gl-btn main xl" id="glNext" data-act="send"' + (U.finalOk && !U.busy ? '' : ' disabled') + '>' + (U.busy ? '올리는 중…' : '⬆ 승인 요청하기') + '</button></div>';
@@ -472,18 +471,17 @@
     if (U.busy) return;
     U.err = '';
     if (tour()) { U.err = '둘러보기에서는 올릴 수 없어요.'; return render(); }
-    var name = U.name.trim(), pin = (($('#fPin') && $('#fPin').value) || U.pin || '').trim();
+    var name = U.name.trim();
     if (!U.finalOk) { U.err = '마지막 확인 칸을 눌러 주세요.'; return render(); }
     if (!name) { U.err = '선생님 이름을 적어 주세요.'; render(); var n = $('#fName'); if (n) n.focus(); return; }
-    if (!pin) { U.err = '교사 비밀번호를 넣어 주세요.'; render(); var p = $('#fPin'); if (p) p.focus(); return; }
     if (!U.file || !U.file.buf || (U.chk && U.chk.blocks)) { U.err = '파일을 다시 확인해 주세요.'; return render(); }
     lsSet(K.name, name);
     var tok = token();
-    var body = { action: ACT.upload, pin: pin, name: name, token: tok, tok: tok, clientV: 1,
+    var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1,
       meta: { title: m.title.trim(), desc: m.desc.trim(), how: m.how.trim(), sources: m.sources.trim(), subjects: m.subjects, grades: m.grades, level: ['기본교육과정'], tags: [], authorShown: m.authorShown,
         thumb: m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
       html: C.toBase64(U.file.buf), bytes: U.file.size, sha256: U.file.sha, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: C.checkSummary(U.chk) };
-    U.busy = true; U.pin = ''; var pi = $('#fPin'); if (pi) pi.value = ''; render();
+    U.busy = true; render();
     log('btn', 'gallery_upload');
     post(body, 90000).then(function (j) {
       U.busy = false;
@@ -495,9 +493,9 @@
   }
   function rememberMine(title, id) { var l = jget(K.mine) || []; if (!Array.isArray(l)) l = []; l.unshift({ id: id, t: title.slice(0, 40), at: Date.now() }); lsSet(K.mine, JSON.stringify(l.slice(0, 10))); }
   function friendly(code, msg) {
-    var M = { pin: '비밀번호가 맞지 않아요. 다시 넣어 주세요.', locked: '틀린 횟수가 많아 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.', rules: '주의사항이 새로 바뀌었어요. 다시 확인해 주세요.', noapi: '갤러리 서버가 아직 준비되지 않았어요.',
+    var M = { rules: '주의사항이 새로 바뀌었어요. 다시 확인해 주세요.', noapi: '갤러리 서버가 아직 준비되지 않았어요.',
       timeout: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.', http: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.', net: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.' };
-    if (code === 'pin' || code === 'locked' || code === 'rules' || code === 'noapi' || code === 'timeout' || code === 'http' || code === 'net') return M[code];
+    if (code === 'rules' || code === 'noapi' || code === 'timeout' || code === 'http' || code === 'net') return M[code];
     return msg || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
   }
 
@@ -586,7 +584,7 @@
     var t = e.target, U = S.U;
     if (t.id === 'glQ') { S.f.q = t.value; renderShelf(); return; }
     var f = t.getAttribute && t.getAttribute('data-f'); if (!f || !U) return;
-    if (f === 'name') U.name = t.value; else if (f === 'pin') U.pin = ''; else { U.meta[f] = t.value; if (U.step === 2) syncCounts(); }
+    if (f === 'name') U.name = t.value; else { U.meta[f] = t.value; if (U.step === 2) syncCounts(); }
   }
   function onChange(e) {
     var t = e.target, U = S.U;

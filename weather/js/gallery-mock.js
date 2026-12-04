@@ -1,14 +1,13 @@
 /*
  * gallery-mock.js — 「에이랩」 갤러리 시험용 가짜 서버(?mockgallery). 서버·저장소 없이 이 브라우저 안에서만 움직여요.
  *   · 목록(index.json 모양) · 프로그램 파일(.html.txt 대신 글자 그대로) · 올리기(galleryUpload 흉내) · 비공개 목록
- *   · 시험용 교사 비밀번호는 1234 예요(화면에 나와요). 이름이 「오류」로 시작하면 서버 오류, 「끊김」이면 연결 끊김을 흉내내요.
+ *   · 비밀번호 없이 이름만 적으면 돼요. 이름이 「오류」로 시작하면 서버 오류, 「끊김」이면 연결 끊김을 흉내내요.
  *   · ?mockgallery=empty 목록이 비어 있음 · =slow 느린 서버 · =down 연결 안 됨(목록을 못 받음)
  * 올린 것은 이 탭 안에서만 「승인 기다림」으로 기록돼요(목록에는 나오지 않아요).
  */
 (function (global) {
   'use strict';
   var MODE = (new URLSearchParams(location.search).get('mockgallery') || '').toLowerCase();
-  var PIN = '1234';
   var DAY = 86400000;
   function ymd(off) { var d = new Date(Date.now() - off * DAY); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 
@@ -43,7 +42,6 @@
 
   var api = {
     mode: MODE,
-    pin: PIN,
     index: function () {
       if (MODE === 'down') return wait(300).then(function () { throw new Error('mock-down'); });
       var apps = MODE === 'empty' ? [] : APPS.map(function (a) { var c = {}; for (var k in a) if (k.charAt(0) !== '_') c[k] = a[k]; return c; });
@@ -57,7 +55,6 @@
       return wait(700).then(function () {
         if (/^끊김/.test(String(b.name || ''))) throw Object.assign(new Error('network'), { code: 'timeout' });
         if (/^오류/.test(String(b.name || ''))) return err('server', '서버에서 문제가 생겼어요(시험용 오류).');
-        if (String(b.pin) !== PIN) return err('pin', '비밀번호가 맞지 않아요.');
         if (!b.name || !String(b.name).trim()) return err('name', '이름을 적어 주세요.');
         if (!b.html || !b.meta || !b.meta.title) return err('bad', '올릴 내용이 비었어요.');
         if (!Array.isArray(b.agreed) || !b.agreed.length) return err('agree', '주의사항에 모두 확인해 주세요.');

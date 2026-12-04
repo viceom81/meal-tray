@@ -57,10 +57,18 @@ function makeEnv() {
   const toBytes = a => Buffer.from(a.map(x => x & 255));
   const U = {
     DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
-    computeDigest: (alg, input) => Array.from(crypto.createHash('sha256').update(Array.isArray(input) ? toBytes(input) : Buffer.from(String(input), 'utf8')).digest()).map(b => (b > 127 ? b - 256 : b)),
-    base64Decode: s => Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)),
-    base64Encode: (x) => (Array.isArray(x) ? toBytes(x) : Buffer.from(String(x), 'utf8')).toString('base64'),
-    newBlob: bytes => ({ getDataAsString: () => toBytes(bytes).toString('utf8') }),
+    // Apps Script 실제 서명: computeDigest(algorithm, byte[]) | computeDigest(algorithm, string[, charset]) — 바이트 배열에 charset 을 같이 주면 오류
+    computeDigest: function (alg, input, cs) {
+      const sig = 'computeDigest(' + [typeof alg, Array.isArray(input) ? 'number[]' : typeof input, cs === undefined ? null : 'Charset'].filter(Boolean).join(',') + ')';
+      const bad = () => { throw new Error('매개변수 (' + [alg === 'sha256' ? 'DigestAlgorithm' : typeof alg, Array.isArray(input) ? 'number[]' : typeof input].concat(cs === undefined ? [] : ['Utilities.Charset']).join(',') + ')가 Utilities.computeDigest에 대한 메소드 서명과 일치하지 않습니다.'); };
+      if (alg !== 'sha256') bad();
+      if (Array.isArray(input)) { if (cs !== undefined || input.some(x => typeof x !== 'number')) bad(); }
+      else if (typeof input !== 'string') bad();
+      else if (cs !== undefined && cs !== 'utf8') bad();
+      return Array.from(crypto.createHash('sha256').update(Array.isArray(input) ? toBytes(input) : Buffer.from(input, 'utf8')).digest()).map(b => (b > 127 ? b - 256 : b));
+    },    base64Decode: s => { if (typeof s !== 'string') throw new Error('base64Decode 서명 불일치'); return Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)); },
+    base64Encode: (x, cs) => { if (!Array.isArray(x) && typeof x !== 'string') throw new Error('base64Encode 서명 불일치'); if (cs !== undefined && (Array.isArray(x) || cs !== 'utf8')) throw new Error('매개변수 (number[],Utilities.Charset)가 Utilities.base64Encode에 대한 메소드 서명과 일치하지 않습니다.'); return (Array.isArray(x) ? toBytes(x) : Buffer.from(x, 'utf8')).toString('base64'); },
+    newBlob: bytes => { if (!Array.isArray(bytes)) throw new Error('newBlob 서명 불일치'); return { getDataAsString: () => toBytes(bytes).toString('utf8') }; },
     getUuid: () => crypto.randomUUID(),
     formatDate: (d, tz, fmt) => {
       const k = new Date(d.getTime() + 9 * 3600000), p = (n, w) => String(n).padStart(w || 2, '0');
@@ -198,21 +206,23 @@ const TOK = 'a'.repeat(32), TOK2 = 'b'.repeat(32);
 const rules = post({ action: 'galleryRules' }), V0 = rules.version;
 ok(rules.ok && V0 >= 1 && /^[0-9a-f]{64}$/.test(rules.hash) && rules.hash === sha256(rules.raw), '주의사항판 읽기(판 1, 해시 = 원문 sha256)');
 const must = rules.rules.items.filter(i => i.level === 'must').map(i => i.id);
-const base = (o) => Object.assign({ action: 'galleryUpload', pin: '123456', name: '엄지현', token: TOK, tok: TOK, clientV: 1,
+const base = (o) => Object.assign({ action: 'galleryUpload', name: '엄지현', token: TOK, tok: TOK, clientV: 1,
   meta: { title: '숫자 세기', desc: '1부터 세어요.', how: '1. 열기를 눌러요\n2. 숫자를 눌러요', sources: '직접 만듦', subjects: ['math'], grades: ['초5~6'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null },
   html: b64(GOOD), bytes: Buffer.byteLength(GOOD), sha256: sha256(GOOD), rulesVersion: rules.version, rulesHash: rules.hash, agreed: must, checks: { block: [], warn: [], detail: [] } }, o || {});
 const withMeta = (o, m) => base(Object.assign({ meta: Object.assign({}, base().meta, m) }, o || {}));
 
-let r = post(base({ pin: '000000' }));
-eq([r.ok, r.error], [false, 'pin'], '틀린 PIN 은 거절');
+let r;
 r = post(base({ rulesVersion: 9 }));
 eq([r.ok, r.error], [false, 'rules'], '다른 판 번호는 rules');
 r = post(base({ agreed: must.slice(1) }));
 eq([r.ok, r.error], [false, 'agree'], '동의 빠뜨리면 agree');
 r = post(base({ token: 'short', tok: 'short' }));
 eq([r.ok, r.error], [false, 'token'], '기기 열쇠 모양이 틀리면 거절');
-r = post(base({ token: undefined }));
-ok(r.ok === true, 'token 없이 tok 만 와도 받아요'); const first = r;
+r = post(base({ token: undefined, pin: '000000' }));
+ok(r.ok === true, 'token 없이 tok 만 와도 받아요 · 교사 PIN 없이(엉뚱한 pin 값이 와도 무시) 이름만으로 접수'); const first = r;
+ok(/^[0-9a-f]{64}$/.test(E.ctx.galSha_([1, 2, 3])) && E.ctx.galSha_('abc') === sha256('abc') && E.ctx.galSha_(Array.from(Buffer.from('abc')).map(x => x)) === sha256('abc'), 'galSha_ 는 바이트 배열·글자 모두 서명에 맞게 계산');
+let thrown = ''; try { E.ctx.Utilities.computeDigest(E.ctx.Utilities.DigestAlgorithm.SHA_256, [1, 2], E.ctx.Utilities.Charset.UTF_8); } catch (e) { thrown = e.message; }
+ok(/서명과 일치하지 않습니다/.test(thrown), '모의 Utilities 가 바이트 배열 + Charset 을 거절(실제 Apps Script 와 같아요)');
 r = post(base({ name: '' }));
 eq([r.ok, r.error], [false, 'name'], '이름이 비면 거절');
 r = post(base({ html: b64(GOOD.replace('var n=0;', 'eval("1");')), bytes: undefined, sha256: undefined }));
@@ -365,9 +375,14 @@ r = post({ action: 'add', pin: 'bad', row: {} }); eq([r.ok, r.error], [false, 'p
 r = post({ action: 'galleryNope' }); eq([r.ok, r.error], [false, 'action'], '모르는 gallery 동작은 거절');
 r = JSON.parse(E.ctx.doGet({ parameter: { mode: 'student' } }).getContent()); ok(r.ok === true || r.error, 'doGet(학생용)이 예외 없이 응답');
 // PIN 잠금
-const E2 = makeEnv(); E2.props.TEACHER_PIN = '123456'; E2.props.ADMIN_PIN = '987654';
-let lockErr = null; for (let i = 0; i < 20; i++) { const x = E2.post(Object.assign(base(), { pin: '0' + i })); if (x.error === 'locked') lockErr = x; }
-ok(lockErr, 'PIN 을 여러 번 틀리면 locked');
+const E2 = makeEnv(); E2.props.ADMIN_PIN = '987654'; // TEACHER_PIN 속성이 없어도 올리기·내 작품은 동작
+r = E2.post(base()); ok(r.ok === true, 'TEACHER_PIN 속성이 없어도 올리기 가능');
+r = E2.post({ action: 'galleryMine', token: TOK }); ok(r.ok && r.items.length === 1, 'PIN 없이 내 작품 조회(기기 열쇠 기준)');
+r = E2.post({ action: 'galleryMine', token: TOK2 }); ok(r.ok && r.items.length === 0, '다른 기기 열쇠로는 목록이 비어 있어요');
+let capErr = null; for (let i = 0; i < 12; i++) { const E3 = E2; const tk = String.fromCharCode(99 + (i % 20)).repeat(32); const x = E3.post(base({ token: tk, tok: tk })); if (x.error === 'limit') capErr = x; }
+ok(capErr && /같은 이름/.test(capErr.message), '같은 이름으로 대기 10건을 넘으면 limit');
+let aerr = 0; for (let i = 0; i < 3; i++) { const x = E2.post({ action: 'galleryApprove', id: 'g-x', atk: 'bad' }); if (!x.ok) aerr++; }
+ok(aerr === 3, '승인은 여전히 관리자 열쇠가 있어야 해요');
 
 console.log('\n통과 ' + pass + ' · 실패 ' + fail);
 if (process.argv[2] === '--write-scaffold') { const d = process.argv[3]; fs.writeFileSync(path.join(d, 'rules.json'), vm.runInContext('GAL_DEFAULT_RAW', C0)); console.log('rules.json 을 썼어요: ' + d); }
