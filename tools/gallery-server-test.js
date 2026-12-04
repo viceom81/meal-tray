@@ -26,6 +26,8 @@ function makeEnv() {
         setNumberFormat() { return this; }, setFontWeight() { return this; }
       };
     }
+    getLastColumn() { return this.d.reduce((m, r) => Math.max(m, (r || []).length), 0); }
+    getSheetId() { return 1; }
     appendRow(row) { this.d.push(row.slice()); }
     deleteRow(r) { this.d.splice(r - 1, 1); }
     deleteRows(r, n) { this.d.splice(r - 1, n); }
@@ -80,7 +82,7 @@ function makeEnv() {
     console, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, parseInt, isFinite, encodeURIComponent, decodeURIComponent, Buffer,
     Logger: { log() {} },
     Utilities: U,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({}) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({}), flush() {} },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, setProperties: o => Object.assign(props, o) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -365,6 +367,61 @@ const ks = JSON.parse(JSON.stringify(JSON.parse(repoRaw))); ks.killSwitch = true
 ok(post({ action: 'galleryRules', atk, rules: ks }).ok, 'killSwitch 저장');
 r = post(withMeta({ token: '2'.repeat(32), tok: '2'.repeat(32), rulesVersion: V0 + 2, rulesHash: post({ action: 'galleryRules' }).hash }, { title: '멈춤' }));
 eq([r.ok, r.error], [false, 'closed'], 'killSwitch 이면 올리기 거절');
+
+
+/* ═════ 3b. 폰 관리자 앱: 정문소식·통계를 atk 로(2026-12-05) ═════ */
+section('정문소식 관리·통계 읽기를 로그인 열쇠(atk)로');
+{
+  const EA = makeEnv(); EA.props.ADMIN_PIN = '246810'; EA.props.MSG_PIN = '987654';
+  const lg = EA.post({ action: 'msgLogin', pin: '987654', label: '시험' }); ok(lg.ok && lg.atk, '관리자 로그인(msgLogin)');
+  const A = lg.atk, BAD = 'z'.repeat(48);
+  const row = { start: '20261207', end: '20261209', title: '현장체험학습 안내', student: '12월 8일 현장체험학습을 가요', teacher: '', target: 'student', course: '전체', kind: '월간', place: '', dept: '', show: 'Y' };
+  let x = EA.post({ action: 'adminList', atk: A }); ok(x.ok && Array.isArray(x.items) && x.items.length === 0 && x.max.text === 300, 'atk 로 정문소식 목록 읽기(adminList)');
+  x = EA.post({ action: 'add', atk: A, row }); ok(x.ok && x.saved.length === 1, 'atk 로 정문소식 추가');
+  const nid = x.saved[0];
+  x = EA.post({ action: 'adminList', atk: A }); ok(x.items.length === 1 && x.items[0].id === nid && x.items[0].student === row.student && x.items[0].show === 'Y', '추가한 줄이 목록에 같은 필드로 보여요');
+  x = EA.post({ action: 'update', atk: A, row: Object.assign({}, row, { id: nid, student: '12월 8일 체험학습, 도시락을 챙겨요', show: 'N' }) }); ok(x.ok, 'atk 로 수정(숨김 포함)');
+  x = EA.post({ action: 'adminList', atk: A }); ok(x.items[0].student === '12월 8일 체험학습, 도시락을 챙겨요' && x.items[0].show === 'N', '수정·숨김이 저장돼요');
+  const st0 = JSON.parse(EA.ctx.doGet({ parameter: { mode: 'student', days: '60' } }).getContent()); ok(st0.ok && st0.items.length === 0, '숨긴 줄은 학생 전광판 읽기에서 빠져요');
+  x = EA.post({ action: 'update', atk: A, row: Object.assign({}, row, { id: nid, student: '12월 8일 체험학습, 도시락을 챙겨요', show: 'Y' }) }); ok(x.ok, '다시 보이게');
+  const st1 = JSON.parse(EA.ctx.doGet({ parameter: { mode: 'student', days: '60' } }).getContent()); ok(st1.items.length === 1 && st1.items[0].text.indexOf('도시락') > 0, '보이는 줄은 보드(doGet student)에 같은 문구로 나와요');
+  x = EA.post({ action: 'add', atk: A, row: Object.assign({}, row, { student: '가'.repeat(301) }) }); eq([x.ok, x.error], [false, 'text'], '서버 글자 제한(300자)은 atk 로도 지켜져요');
+  x = EA.post({ action: 'add', atk: A, row: Object.assign({}, row, { title: '', student: '', teacher: '' }) }); eq([x.ok, x.error], [false, 'title'], '빈 문구는 서버가 거절');
+  x = EA.post({ action: 'delete', atk: A, id: nid }); ok(x.ok && x.deleted === nid, 'atk 로 삭제');
+  x = EA.post({ action: 'adminList', atk: A }); eq(x.items.length, 0, '삭제하면 목록에서 사라져요');
+  // 잘못된 열쇠
+  ['adminList', 'add', 'update', 'delete'].forEach(a => { const r2 = EA.post({ action: a, atk: BAD, row, id: 'x' }); eq([r2.ok, r2.error], [false, 'auth'], '잘못된 atk 로 ' + a + ' 는 auth 로 거절'); });
+  x = EA.post({ action: 'add', atk: BAD, pin: '246810', row }); eq([x.ok, x.error], [false, 'auth'], '열쇠가 틀리면 PIN 이 맞아도 열쇠 오류(조용히 PIN 으로 넘어가지 않아요)');
+  eq(EA.post({ action: 'adminList', atk: A }).items.length, 0, '거절된 요청은 시트에 아무것도 쓰지 않아요');
+  // 기존 PIN 방식
+  x = EA.post({ action: 'add', pin: '246810', row }); ok(x.ok && x.saved.length === 1, '기존 방식: ADMIN_PIN 으로 추가');
+  const pid = x.saved[0];
+  x = EA.post({ action: 'adminList', pin: '246810' }); ok(x.ok && x.items.length === 1, '기존 방식: ADMIN_PIN 으로 adminList');
+  x = JSON.parse(EA.ctx.doGet({ parameter: { mode: 'admin', pin: '246810' } }).getContent()); ok(x.ok && x.items.length === 1, '기존 방식: doGet mode=admin&pin');
+  x = EA.post({ action: 'update', pin: '246810', row: Object.assign({}, row, { id: pid, title: '고침' }) }); ok(x.ok, '기존 방식: PIN 으로 수정');
+  x = EA.post({ action: 'delete', pin: '246810', id: pid }); ok(x.ok, '기존 방식: PIN 으로 삭제');
+  x = EA.post({ action: 'add', pin: 'wrong', row }); eq([x.ok, x.error], [false, 'pin'], '기존 방식: 틀린 PIN 은 pin 오류');
+  x = EA.post({ action: 'add', row }); eq([x.ok, x.error], [false, 'pin'], 'PIN 도 열쇠도 없으면 거절');
+  // 통계(읽기 전용)
+  const todayS = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), yS = new Date(Date.now() + 9 * 3600000 - 86400000 * 3).toISOString().slice(0, 10), oldS = new Date(Date.now() + 9 * 3600000 - 86400000 * 20).toISOString().slice(0, 10);
+  x = EA.post({ action: 'msgAdminStats', atk: A, days: 7 }); ok(x.ok && x.visits.has === false && x.hasCls === false && x.cls.length === 0, '통계: 자료가 없으면 비어 있어요(시트를 새로 만들지도 않아요)');
+  ok(!EA.sheets['방문합계'] && !EA.sheets['반통계'], '통계 읽기는 탭을 만들지 않아요');
+  EA.sheets['방문합계'] = (function () { const sh = EA.ctx.SpreadsheetApp.getActiveSpreadsheet().insertSheet('방문합계'); sh.d = [['날짜', '기기 수'], ['전체', 321], ['세기 시작', oldS], ['', ''], [oldS, 5], [yS, 12], [todayS, 7]]; return sh; })();
+  EA.sheets['반통계'] = (function () { const sh = EA.ctx.SpreadsheetApp.getActiveSpreadsheet().insertSheet('반통계'); sh.d = [['날짜', '반', '기기', '사용분', '시간대분', '기능열기(JSON)', '활동완료', '활동단계', '내려받기', '방문', '마지막기록', '앱판'],
+    [todayS, '초6-1', 'devaaaa1', 100, '', '{"meal":4,"dust":2}', 3, 5, 1, 2, '', 'v'], [todayS, '초6-1', 'devaaaa2', 20, '', '{"meal":1}', 0, 0, 0, 1, '', 'v'], [yS, '초5-2', 'devbbbb1', 50, '', '{"calendar":6}', 2, 4, 0, 3, '', 'v'], [oldS, '초6-1', 'devaaaa1', 999, '', '{"meal":99}', 9, 9, 9, 9, '', 'v']]; return sh; })();
+  x = EA.post({ action: 'msgAdminStats', atk: A, days: 7 });
+  ok(x.ok && x.days === 7 && x.visits.today === 7 && x.visits.total === 321 && x.visits.sum === 19 && x.visits.days.length === 2, '통계 7일: 방문 오늘 7 · 합 19 · 전체 321');
+  eq(x.cls.map(c => [c.c, c.min, c.v]), [['초6-1', 120, 3], ['초5-2', 50, 3]], '통계 7일: 반별 사용 분·방문(기간 밖은 빠져요)');
+  eq([x.feat.meal, x.feat.dust, x.feat.calendar], [5, 2, 6], '통계 7일: 기능별 열기 횟수');
+  x = EA.post({ action: 'msgAdminStats', atk: A, days: 30 }); ok(x.visits.sum === 24 && x.feat.meal === 104 && x.daily.length === 3, '통계 30일은 더 넓게 합쳐요');
+  x = EA.post({ action: 'msgAdminStats', atk: A, days: 1 }); ok(x.visits.sum === 7 && x.cls.length === 1 && x.cls[0].min === 120, '통계 오늘 하루');
+  ok(!JSON.stringify(x).match(/devaaaa|devbbbb/), '통계에는 기기 번호가 들어 있지 않아요');
+  x = EA.post({ action: 'msgAdminStats', atk: BAD, days: 7 }); eq([x.ok, x.error], [false, 'auth'], '통계: 잘못된 atk 는 auth');
+  x = EA.post({ action: 'msgAdminStats', days: 7 }); eq([x.ok, x.error], [false, 'auth'], '통계: 열쇠가 없으면 auth');
+  x = EA.post({ action: 'msgAdminStats', pin: '246810', days: 7 }); eq([x.ok, x.error], [false, 'auth'], '통계: PIN 만으로는 이 동작을 못 써요(PIN 방식은 별도 통계 웹 앱 classStatGet)');
+  ok(x.gal === undefined, '실패 응답에 통계 숫자가 없어요');
+  x = EA.post({ action: 'msgAdminStats', atk: A, days: 7 }); ok(x.gal && x.gal.wait === 0 && x.gal.pub === 0, '에이랩 건수 필드가 있어요(접수 없음)');
+}
 
 /* ═════ 4. 기존 동작 ═════ */
 section('기존 엔드포인트는 그대로');

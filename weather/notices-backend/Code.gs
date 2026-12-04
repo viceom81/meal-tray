@@ -196,7 +196,8 @@ function doPost(e) {
   try {
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (body.action === 'ttSet') return out_(ttSet_(body));
-    if (!checkPin_(body.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
+    if (!adminAuth_(body)) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
+    if (body.action === 'adminList') return out_(adminListRes_()); // 폰 관리자 앱: 정문소식 전체 목록(atk 또는 PIN, 본문으로만)
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -215,7 +216,7 @@ function doPost(e) {
       else if (body.action === 'delete') res = { ok: true, deleted: deleteRow_(body.id) };
       else if (body.action === 'evtSet') res = { ok: true, saved: [evtSet_(body.row, by)] };
       else if (body.action === 'evtDelete') res = { ok: true, deleted: evtDelete_(body.id) };
-      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete 중 하나예요.');
+      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList 중 하나예요.');
       SpreadsheetApp.flush();
       clearCache_();
       return out_(res);
@@ -223,6 +224,18 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: err.code || 'server', message: String(err.message || err) });
   }
+}
+
+/** 정문소식·행사자료 관리 인증: 폰 관리자 앱의 로그인 열쇠(atk)가 있으면 그것으로, 없으면 기존처럼 ADMIN_PIN. (열쇠가 틀리면 PIN 으로 넘어가지 않고 'auth' 오류) */
+function adminAuth_(b) {
+  if (b && b.atk) { var h = msgAdmin_(b.atk); msgRenew_(h); return 'atk'; }
+  return checkPin_(b && b.pin, ['ADMIN_PIN']);
+}
+function adminListRes_() {
+  var res = buildList_('admin', { course: '전체', days: MAX_DAYS });
+  res.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + getSheet_().getSheetId();
+  res.courses = COURSES; res.kinds = KINDS; res.max = { title: 100, text: MAX_TEXT, place: 100, dept: 30 };
+  return res;
 }
 
 function addRow_(row, by) { return writeNew_(validate_(row), by); }
@@ -794,6 +807,58 @@ function visitHit_(p) {
 }
 
 
+/* ───────────── 폰 관리자 앱 「통계」(읽기 전용, atk) — 2026-12-05 추가 ─────────────
+ * POST { action:'msgAdminStats', atk, days:1|7|30 } → 숫자만(이름·번호 단위 기록은 내보내지 않아요). 시트를 만들거나 고치지 않아요.
+ *   visits : 방문합계 탭(오늘·전체·날짜별 기기 수)       cls/feat/daily : 반통계 탭(반별 사용 분·방문·활동, 기능별 열기 횟수, 날짜별)
+ *   gal    : 에이랩 접수 상태별 건수(대기·게시·반려·비공개)와 기간 안에 올라온 건수
+ * 반통계 탭이 이 시트에 없으면(통계 웹 앱이 다른 시트를 쓰면) cls 는 비어 있어요 → 앱이 「아직 모인 통계가 없어요」로 보여 줘요. */
+var ASTAT_SHEET = '반통계', ASTAT_SCAN = 8000;
+function astatDay_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim(); }
+function msgAdminStats_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var days = parseInt(b.days, 10); days = days >= 30 ? 30 : days >= 7 ? 7 : 1;
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), now = Date.now();
+  var today = Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd'), from = Utilities.formatDate(new Date(now - (days - 1) * 86400000), TZ, 'yyyy-MM-dd');
+  var out = { ok: true, v: 1, days: days, today: today, from: from, now: now };
+  // 방문
+  var vs = ss.getSheetByName(VISIT_SUM), vis = { has: false, today: 0, total: 0, sum: 0, days: [] };
+  if (vs && vs.getLastRow() >= 2 && String(vs.getRange(2, 1).getValue()) === '전체') {
+    vis.has = true; vis.total = Number(vs.getRange(2, 2).getValue()) || 0;
+    var last = vs.getLastRow();
+    if (last >= 5) {
+      var f0 = Math.max(5, last - 59), vals = vs.getRange(f0, 1, last - f0 + 1, 2).getValues();
+      vals.forEach(function (r) { var d = astatDay_(r[0]), n = Number(r[1]) || 0; if (d === today) vis.today = n; if (d >= from && d <= today) { vis.days.push({ d: d, n: n }); vis.sum += n; } });
+    }
+  }
+  out.visits = vis;
+  // 반통계(집계만)
+  var cs = ss.getSheetByName(ASTAT_SHEET), cls = {}, feat = {}, daily = {}, tot = { min: 0, v: 0, act: 0, dl: 0 }, hasCls = false;
+  if (cs && cs.getLastRow() >= 2) {
+    var cl = cs.getLastRow(), c0 = Math.max(2, cl - ASTAT_SCAN + 1), cv = cs.getRange(c0, 1, cl - c0 + 1, 10).getValues();
+    cv.forEach(function (r) {
+      var d = astatDay_(r[0]); if (d < from || d > today) return;
+      hasCls = true;
+      var c = String(r[1]).trim() || '반미설정', m = Number(r[3]) || 0, v = Number(r[9]) || 0, a = Number(r[6]) || 0, dl = Number(r[8]) || 0;
+      var o = cls[c] || (cls[c] = { c: c, min: 0, v: 0, act: 0 }); o.min += m; o.v += v; o.act += a;
+      var dd = daily[d] || (daily[d] = { d: d, min: 0, v: 0 }); dd.min += m; dd.v += v;
+      tot.min += m; tot.v += v; tot.act += a; tot.dl += dl;
+      var f = {}; try { f = JSON.parse(r[5] || '{}') || {}; } catch (e) { f = {}; }
+      Object.keys(f).forEach(function (k) { feat[k] = (feat[k] || 0) + (Number(f[k]) || 0); });
+    });
+  }
+  out.cls = Object.keys(cls).map(function (k) { return cls[k]; }).sort(function (x, y) { return y.min - x.min; }).slice(0, 40);
+  out.feat = feat; out.tot = tot; out.hasCls = hasCls;
+  out.daily = Object.keys(daily).sort().map(function (k) { return daily[k]; });
+  // 에이랩(접수 상태별 건수)
+  var rows = galRows_(), g = { wait: 0, pub: 0, rej: 0, hide: 0, up: 0 };
+  rows.forEach(function (o) {
+    if (o.status === GAL_ST.wait) g.wait++; else if (o.status === GAL_ST.pub) g.pub++; else if (o.status === GAL_ST.rej) g.rej++; else if (o.status === GAL_ST.hide) g.hide++;
+    if (o.status !== GAL_ST.del && String(o.at || '').slice(0, 10) >= from) g.up++;
+  });
+  out.gal = g;
+  return out;
+}
+
 /* ───────────── 건의함 메시지(사용자 ↔ 관리자) — 2026-12-03 추가 ─────────────
  * 탭: 「메시지」(글 한 줄씩) · 「메시지사용자」(기기 이름표) · 「메시지세션」(관리자 로그인 기기). 모두 저절로 만들어요. 손으로 지우지 마세요.
  * 모든 동작은 POST { action:'msg…', … } 로만 받아요(열쇠가 주소에 남지 않게). 읽기·관리는 열쇠(token)가 있어야 해요.
@@ -912,6 +977,7 @@ function msgRoute_(b) {
     if (a === 'msgAdminList') return msgAdminList_(b);
     if (a === 'msgAdminAct') return msgAdminAct_(b);
     if (a === 'msgAdminSend') return msgAdminSend_(b);
+    if (a === 'msgAdminStats') return msgAdminStats_(b);
     if (a === 'noteSend') return noteSend_(b);
     if (a === 'noteList') return noteList_(b);
     if (/^gallery/.test(a)) return galRoute_(b);
