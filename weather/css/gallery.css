@@ -148,3 +148,17 @@ textarea.gl-field { min-height: 120px; line-height: 1.4; padding-top: 10px; resi
 .gl-runfoot span.r { margin-left: auto; font-size: 22px; color: #8A6E50; }
 .gl-ov [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .gl-box, .gl-run { animation: none; } }
+
+/* 올리기 한 화면(2026-12-05) */
+.gl-one .gl-pane { gap: 10px; }
+.gl-one-chk { font-size: 30px; border-radius: 18px; padding: 10px 18px; line-height: 1.35; }
+.gl-one-chk.ok { background: #F4FBF6; color: #1F5E24; border: 3px solid #7FC48C; }
+.gl-one-chk.ok small { font-size: 23px; color: #555; }
+.gl-one-chk.no { background: #FFF1EF; color: #A31515; border: 3px solid #E8A39B; }
+.gl-one-chk ul { margin: 6px 0; padding-left: 28px; font-size: 25px; color: #5A2A26; } .gl-one-chk li b { font-weight: 400; color: #A31515; }
+.gl-link { align-self: flex-start; font: inherit; font-size: 27px; color: #14554B; background: none; border: 0; border-bottom: 3px dotted var(--g); padding: 4px 2px; cursor: pointer; min-height: 48px; }
+.gl-rl { background: #FFFAF0; border: 3px solid #F0DFC0; border-radius: 18px; padding: 8px 16px; display: flex; flex-direction: column; gap: 6px; }
+.gl-rli { display: flex; gap: 12px; font-size: 26px; line-height: 1.35; } .gl-rli small { display: block; font-size: 22px; color: #666; } .gl-rli .ic { flex: none; width: 36px; text-align: center; }
+.gl-more { display: flex; flex-direction: column; gap: 8px; }
+#glNext:disabled { opacity: .45; }
+.gl-admchip { margin-left: auto; align-self: center; }
