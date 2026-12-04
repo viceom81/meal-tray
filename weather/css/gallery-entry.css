@@ -2,12 +2,12 @@
    문 주변 규칙은 이 파일 1~33줄 한 곳에 모여 있어요(교체할 때 이 부분만). 색은 건물 네온 간판의 푸른 관(#6C98B8) 한 색 + 새 작품 배지 한 점만 주황 */
 .ge { position: absolute; left: 0; top: 0; width: 1px; height: 1px; z-index: 4; font-family: 'Jua', 'Malgun Gothic', sans-serif; color: #263449; pointer-events: none; }
 .ge * { box-sizing: border-box; }
-/* 눌러지는 자리: 글씨 줄 + 위아래 여유(116×44, y732~776. ::after 로 좌우 12px·아래 40px 더 눌림. 위로는 전광판 y680~728 과 겹치지 않게 넓히지 않아요) */
-.ge .hit { position: absolute; left: 212px; top: 732px; width: 116px; height: 44px; display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* 눌러지는 자리: 글씨 줄 + 위아래 여유(116×44, y738~782. 2026-12-05 간판 글자 6px 아래로 — nm·hit·bd·tip 을 같은 양만큼 옮겼어요.  ::after 로 좌우 12px·아래 40px 더 눌림. 위로는 전광판 y680~728 과 겹치지 않게 넓히지 않아요) */
+.ge .hit { position: absolute; left: 212px; top: 738px; width: 116px; height: 44px; display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .ge .hit::after { content: ''; position: absolute; inset: 0 -12px -40px; } /* 전광판(y680~728)과 안 겹치게 위쪽은 넓히지 않고, 좌우 12px·아래로만 넓혀 1024 화면(0.53배)에서도 눌리는 높이 44px 이상 */
 .ge .hit:focus-visible { outline: 4px solid #FFB000; outline-offset: 4px; border-radius: 6px; }
 /* 작은 네온 한 줄. 새 작품이 없을 땐 꺼진 관처럼 흐리게, 있으면 켜짐. 낮에는 벽돌 위에서 번져 보이지 않게 번짐을 아주 작게, 밤에는 은은하게 */
-.ge .nm { position: absolute; left: 218px; top: 738px; width: 104px; height: 24px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; pointer-events: none;
+.ge .nm { position: absolute; left: 218px; top: 744px; width: 104px; height: 24px; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; pointer-events: none;
   font-size: 19px; letter-spacing: .14em; padding-left: .14em; color: rgba(140,172,196,.62); transition: color .3s, text-shadow .3s; }
 .ge.lit .nm { color: #E4F3FB; text-shadow: 0 0 1px rgba(255,255,255,.7), 0 0 3px rgba(108,152,184,.55); }
 .ge.lit:hover .nm, .ge.lit.hov .nm, .ge.lit .hit:focus-visible ~ .nm { text-shadow: 0 0 1px #fff, 0 0 4px rgba(120,170,205,.7); }
@@ -16,10 +16,10 @@ body.night .ge .nm { color: rgba(108,152,184,.5); }
 body.night .ge.lit .nm { color: #E4F3FB; text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 6px rgba(108,152,184,.85), 0 0 12px rgba(108,152,184,.3); }
 body.night .ge.lit:hover .nm, body.night .ge.lit.hov .nm, body.night .ge.lit .hit:focus-visible ~ .nm { text-shadow: 0 0 2px #fff, 0 0 8px rgba(120,170,205,1), 0 0 16px rgba(108,152,184,.5); }
 /* 새 작품 배지 — 주황은 여기 한 점에만 */
-.ge .bd { position: absolute; left: 314px; top: 735px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #E8801C; color: #fff; font-size: 14px; line-height: 22px; text-align: center; z-index: 2; }
+.ge .bd { position: absolute; left: 314px; top: 741px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #E8801C; color: #fff; font-size: 14px; line-height: 22px; text-align: center; z-index: 2; }
 .ge .bd[hidden], .ge .tip[hidden] { display: none; }
 /* 말풍선(정이·무니) — 문 오른쪽 위 빈 벽에 */
-.ge .tip { position: absolute; left: 348px; top: 736px; display: none; z-index: 3; background: #fff; border: 5px solid #fff; border-radius: 22px; padding: 8px 14px; white-space: nowrap;
+.ge .tip { position: absolute; left: 348px; top: 742px; display: none; z-index: 3; background: #fff; border: 5px solid #fff; border-radius: 22px; padding: 8px 14px; white-space: nowrap;
   box-shadow: 0 10px 22px rgba(30,50,70,.32), 0 0 0 2px #CFE3D6; }
 .ge.hov .tip:not([hidden]), .ge:hover .tip:not([hidden]), .ge.focus .tip:not([hidden]) { display: block; }
 .ge .tip .r { display: flex; align-items: center; gap: 10px; font-size: 24px; line-height: 1.2; }
