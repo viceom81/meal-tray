@@ -9,7 +9,7 @@
  * 설치·철거 연출: from 시각에 정문 아저씨(행사 방송과 같은 그림·소리)가 걸어와 두 판을 차례로 걸고, until 시각에 다시 와서 떼어 들고 나가요(각 약 18초).
  *   지금 시각만으로 단계가 정해져요(arrive·installed·teardown·none) → 이미 켜져 있던 칠판·새로 고친 칠판은 연출 없이 완성 모습. 설정 「행사 방송 연출」을 끄면 연출 없이 바로.
  *   행사 방송 판(event-broadcast.js)이 같은 때 연출 중이면 그쪽이 끝난 뒤 이어서 해요(아저씨가 둘이 되지 않게). 소리는 EventBroadcast.sfx(설정·첫 터치 전 무음).
- * 점검: ?quake=demo(날짜·시각 상관없이 첫 안내판) · ?date=2026-12-04&time=09:10 · ?quake=demo&quakephase=arrive|teardown&quaket=초 · &quakefreeze=1
+ * 점검: ?quake=demo(날짜·시각 상관없이 첫 안내판) · ?date=그날&time=09:10 · ?quake=demo&quakephase=arrive|teardown&quaket=초 · &quakefreeze=1
  * 사용 기록: jm-usage { btn:'todayboard_enter' } · { popup:'todayboard_detail' }(링크는 기록 안 함)
  */
 (function (global) {

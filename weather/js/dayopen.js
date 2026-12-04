@@ -185,7 +185,7 @@
   }
   function isSite(v) { return !!(v && typeof v === 'object' && v.t === 'site'); }
   // 오늘만 칸(config todayBoard 의 dayopen: 그날 from~until 동안): 저장된 묶음(LS)은 건드리지 않고 기본 창 칸 줄 맨 앞·실행 순서 1번에만 임시로 끼워요.
-  //   사이트 칸 규칙 그대로(meet.google.com 은 BLOCK 의 google.com → 「새 탭으로 열기」). 점검: ?date=2026-12-04&time=11:59
+  //   사이트 칸 규칙 그대로(구글 미트처럼 BLOCK 목록 주소는 「새 탭으로 열기」). 점검: ?date=그날&time=11:59
   function todayExtra() {
     try {
       var tb = global.WEATHER_CONFIG && WEATHER_CONFIG.todayBoard; if (!tb || tb.enabled === false) return null;
@@ -345,7 +345,7 @@
           '<button type="button" class="do-btn soft" data-do="setcopy"' + (nS >= MAXSETS ? ' disabled title="묶음은 ' + MAXSETS + '개까지예요"' : '') + '>복제</button>' +
           '<button type="button" class="do-btn soft warn" data-do="setdel"' + (nS <= 1 ? ' disabled title="마지막 묶음은 지울 수 없어요"' : '') + '>지우기</button></span>' +
         '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></div>' +
-        slotsRow(true) + (todayExtra() ? '<p class="do-hint do-todayn">「오늘만」 칸(' + esc(shortName(todayExtra())) + ')은 기본 창에만 보이고 정오에 사라져요</p>' : '') +
+        slotsRow(true) + (todayExtra() ? '<p class="do-hint do-todayn">「오늘만」 칸(' + esc(shortName(todayExtra())) + ')은 기본 창에만 보이고 정해진 시각이 지나면 사라져요</p>' : '') +
         '<div class="do-tools" aria-label="고른 칸 바꾸기">' + (s >= 0 ?
           '<span class="do-tsel"><b>' + (s + 1) + '번 칸</b>' + (sp ? esc(shortName(sp)) : '빈 칸') + '</span>' +
           '<button type="button" class="do-btn" data-do="left"' + (s <= 0 ? ' disabled' : '') + '>' + L_ARR + '앞으로</button>' +
