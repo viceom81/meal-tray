@@ -1,4 +1,4 @@
-/* gallery.css — 「만듦터」 갤러리 창(js/gallery.js). 시안: art_src/gallery/screens/gallery_mockup.html
+/* gallery.css — 「에이랩」 갤러리 창(js/gallery.js). 시안: art_src/gallery/screens/gallery_mockup.html
    창 틀은 msgbox·dayopen 과 같은 톤(두꺼운 색 테두리 · 큰 둥근 모서리 · 바닥 그림자 단추). 터치 목표는 모두 56px 이상. 상황판 한 칸 = 1920×1080. */
 .gl-ov { --g: #2E9C8C; --gd: #1E7468; --gl: #E3F5F1; z-index: 13; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #404040; }
 .gl-ov *, .gl-ov *::before, .gl-ov *::after { box-sizing: border-box; }

@@ -949,7 +949,7 @@
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'install') { if (window.JMInstall) JMInstall.open(); else openSoon({ label: b.label, icon: icon }); return; } // 앱 설치(js/app-install.js)
       if (a.type === 'dayopen') { if (window.JMDayOpen) JMDayOpen.open(); else openSoon({ label: b.label, icon: icon }); return; } // 하루 열기(js/dayopen.js): 고른 프로그램을 차례대로
-      if (a.type === 'gallery') { if (window.JMGallery && JMGallery.open) JMGallery.open(); else openSoon({ label: b.label, icon: icon }); return; } // 만듦터(js/gallery.js · 입구는 js/gallery-entry.js)
+      if (a.type === 'gallery') { if (window.JMGallery && JMGallery.open) JMGallery.open(); else openSoon({ label: b.label, icon: icon }); return; } // 에이랩(js/gallery.js · 입구는 js/gallery-entry.js)
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { location.href = a.url; return; }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
@@ -1243,7 +1243,7 @@
     if ($('sndMenu') && !$('sndMenu').hidden) return 'snd';
     if (document.querySelector('.jmcal')) return 'activity';
     if (window.JMDayOpen && JMDayOpen.running && JMDayOpen.running()) return 'dayopen'; // 하루 열기 진행 중(창과 창 사이에 새로고침되지 않게) // 오늘의 달력 활동(js/calendar) 중
-    if ((window.JMGallery && JMGallery.busy && JMGallery.busy()) || (window.JMGalleryAdmin && JMGalleryAdmin.running && JMGalleryAdmin.running())) return 'gallery'; // 만듦터 창·올리기·격리 실행 중, 관리자 승인 팝업 중에는 새 판 자동 새로고침을 미뤄요
+    if ((window.JMGallery && JMGallery.busy && JMGallery.busy()) || (window.JMGalleryAdmin && JMGalleryAdmin.running && JMGalleryAdmin.running())) return 'gallery'; // 에이랩 창·올리기·격리 실행 중, 관리자 승인 팝업 중에는 새 판 자동 새로고침을 미뤄요
     try { if (window.speechSynthesis && speechSynthesis.speaking) return 'speak'; } catch (e) {}
     return '';
   }

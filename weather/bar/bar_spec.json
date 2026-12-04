@@ -142,8 +142,8 @@
     },
     {
       "id": "btn_gallery",
-      "label": "만듦터",
-      "speak": "만듦터, 우리가 만든 작품",
+      "label": "에이랩",
+      "speak": "에이랩, 우리가 만든 작품",
       "icon": "btn_gallery.svg",
       "color": "#B5DA7A",
       "action": {
@@ -151,7 +151,7 @@
       },
       "data_source": "갤러리 창(js/gallery.js · JMGallery.open()). 입구 문패 숫자는 JMGallery.newCount()",
       "status": "live",
-      "teacher_note": "왼쪽 작은 유리문 위 「만듦터」 문패와 같은 곳으로 가요(js/gallery-entry.js)"
+      "teacher_note": "왼쪽 작은 유리문 위 「에이랩」 문패와 같은 곳으로 가요(js/gallery-entry.js)"
     },
     {
       "id": "btn_stats",

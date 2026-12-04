@@ -1,5 +1,5 @@
 /*
- * gallery.js — 「만듦터」 갤러리 창(선생님들이 만든 프로그램 모음). 상황판 안 창(.sg-ov)이에요 — 별도 페이지가 아니에요.
+ * gallery.js — 「에이랩」 갤러리 창(선생님들이 만든 프로그램 모음). 상황판 안 창(.sg-ov)이에요 — 별도 페이지가 아니에요.
  *   설계서: art_src/gallery/design/gallery-design.md · 화면 시안: art_src/gallery/screens/gallery_mockup.html
  * ------------------------------------------------------------
  * 공개 API(입구 js/gallery-entry.js 가 불러요):
@@ -198,7 +198,7 @@
     if (S.root) return;
     var r = document.createElement('div');
     r.id = 'galleryOv'; r.className = 'sg-ov gl-ov'; r.hidden = true;
-    r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '만듦터 갤러리');
+    r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', '에이랩 갤러리');
     r.innerHTML = '<div class="gl-back"></div><div class="gl-box" id="glBox"></div>';
     r.addEventListener('click', onClick);
     r.addEventListener('input', onInput);
@@ -249,7 +249,7 @@
 
   /* ───── 그리기 ───── */
   function headHtml() {
-    return '<div class="gl-head"><img class="gl-mas" src="' + esc(mascot()) + '" alt=""><h1>만듦터</h1><small>선생님들이 만든 프로그램</small><button type="button" class="gl-x" data-act="close" aria-label="닫기">×</button></div>';
+    return '<div class="gl-head"><img class="gl-mas" src="' + esc(mascot()) + '" alt=""><h1>에이랩</h1><small>선생님들이 만든 프로그램</small><button type="button" class="gl-x" data-act="close" aria-label="닫기">×</button></div>';
   }
   function tabsHtml() {
     var n = newCount(), t = S.tab;

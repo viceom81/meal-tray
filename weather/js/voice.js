@@ -350,7 +350,7 @@
         btn_dust: ['오늘 공기는 어떨까요?', '미세먼지를 알아봐요.'], btn_meal: ['오늘의 급식을 볼까요?', '오늘은 무엇을 먹을까요?'],
         btn_timetable: ['오늘 시간표를 볼까요?', '오늘은 무엇을 공부할까요?'], btn_calendar: ['오늘은 몇 월 며칠일까요?'],
         btn_daily: ['하루 일과를 볼까요?'], btn_worksheet: ['날씨 학습지를 열어요.'], btn_credits: ['출처를 볼까요?'],
-        btn_gallery: ['만듦터를 볼까요?', '친구들이 만든 프로그램을 봐요.']
+        btn_gallery: ['에이랩을 볼까요?', '친구들이 만든 프로그램을 봐요.']
       };
       if (M[b.id]) return L(pick(M[b.id]), 'bar_' + String(b.id).replace(/^btn_/, ''));
       var t = String(b.speak || b.label || '').trim();
