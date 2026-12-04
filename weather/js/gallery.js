@@ -224,6 +224,7 @@
     if (tab === 'upload') ensureRules();
     S.snapDone = false; if (S.idx.loaded) snap();
     render(); log('popup', 'gallery');
+    try { if (global.JMGalleryAdmin && JMGalleryAdmin.peek) JMGalleryAdmin.peek(false); } catch (e) {} // 관리자 모드면 「승인 대기 N건」 단추의 건수를 가볍게 확인
     loadIndex().then(function () { if (S.open) { if (!S.snapDone && S.idx.loaded) snap(); if (S.tab === 'shelf') markSeen(); renderIfList(); } });
     if (S.idx.loaded && tab === 'shelf') markSeen();
     var x = $('.gl-x'); if (x) try { x.focus({ preventScroll: true }); } catch (e) {}
@@ -254,6 +255,7 @@
     var n = newCount(), t = S.tab;
     return '<div class="gl-tabs"><button type="button" class="gl-tab' + (t === 'shelf' ? ' on' : '') + '" data-act="tab" data-t="shelf" aria-pressed="' + (t === 'shelf') + '">🖼 전시관' + (n && t !== 'shelf' ? '<i>새것 ' + n + '</i>' : '') + '</button>' +
       '<button type="button" class="gl-tab' + (t === 'upload' ? ' on' : '') + '" data-act="tab" data-t="upload" aria-pressed="' + (t === 'upload') + '">⬆ 올리기</button>' +
+      (global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? '<span class="gl-admchip">' + JMGalleryAdmin.chipHtml('gl') + '</span>' : '') +
       (tour() ? '<span class="gl-tour">둘러보기 · 구경만 할 수 있어요</span>' : '') + (S.sampleOn ? '<span class="gl-tour">예시 작품이에요</span>' : '') + '</div>';
   }
   function render() {
@@ -539,12 +541,15 @@
     });
   }
 
+  global.addEventListener('jm-gallery-admin-count', function () { try { var c = S.root && S.open && S.root.querySelector('.gl-admchip'); if (c && global.JMGalleryAdmin) c.innerHTML = JMGalleryAdmin.chipHtml('gl'); } catch (e) {} });
+
   /* ───── 이벤트 ───── */
   function onClick(e) {
     var t = e.target.closest && e.target.closest('[data-act]'); if (!t || !S.root.contains(t) || t.disabled) return;
     var act = t.getAttribute('data-act'), U = S.U;
     switch (act) {
       case 'close': close(); break;
+      case 'gaChip': try { JMGalleryAdmin.chipClick(); } catch (x) {} break;
       case 'tab': S.tab = t.getAttribute('data-t') === 'upload' ? 'upload' : 'shelf'; S.view = 'list'; if (S.tab === 'upload') ensureRules(); else { S.newIds = S.newIds || {}; } render(); if (S.tab === 'shelf') markSeen(); break;
       case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v'); render(); break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;

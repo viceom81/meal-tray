@@ -273,6 +273,7 @@
     }, function (e) { if (noteOldErr(e)) S.noteOld = true; /* 연결 오류는 다음 확인 때 다시 */ });
   }
   function draftCount() { try { return global.JMAdminMode && JMAdminMode.on() && global.JMDevNote && JMDevNote.count ? JMDevNote.count() : 0; } catch (e) { return 0; } }
+  global.addEventListener('jm-gallery-admin-count', function () { if (S.view === 'admin') updateAdminView(); });
   global.addEventListener('jm-devnote-count', function () { if (S.view === 'admin') updateAdminView(); else if (S.view === 'notes') updateNotes(); });
   function adminKey() { loadAdmin(); return S.admin ? S.atk : ''; }
   /* 관리자 승인 팝업에서 「보내기」: 관리자 열쇠(atk)로 서버에 저장. 같은 id 는 서버가 한 번만 받아요(dup:true). */
@@ -469,6 +470,7 @@
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
       '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<div id="mbGalChip" class="mb-dchip-row mb-gal-row"></div>' +
       '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
       '<div class="mb-cols"><div id="mbList" class="mb-list" role="list"></div><div id="mbDetail" class="mb-detail"></div></div></div>';
   }
@@ -490,6 +492,10 @@
     if (S.view !== 'admin' || !S.root) return;
     var c = counts();
     setHtml($('#mbTabs'), FILTERS.map(function (f) { return '<button type="button" role="tab" class="mb-tab ' + (S.filter === f[0] ? 'on' : '') + '" aria-selected="' + (S.filter === f[0]) + '" data-act="filter" data-f="' + f[0] + '">' + f[1] + (c[f[0]] ? ' <i class="mb-cnt' + (f[0] === 'unread' ? ' hot' : '') + '">' + c[f[0]] + '</i>' : '') + '</button>'; }).join(''));
+    // 에이랩 승인 대기 띠(맨 위): 승인 창(gallery-admin.js)이 불러와진 관리자 모드 기기에서만, 가볍게 건수를 확인해요
+    var gh = global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? JMGalleryAdmin.chipHtml('mb') : '';
+    setHtml($('#mbGalChip'), gh);
+    try { if (gh && JMGalleryAdmin.peek) JMGalleryAdmin.peek(false); } catch (e) {}
     var dn0 = draftCount(); // 보낼 개발자 노트 초안(관리자 모드일 때만, 0건이면 숨김)
     setHtml($('#mbDraftChip'), S.admin && dn0 ? '<button type="button" class="mb-dchip" data-act="draftOpen">✍️ 보낼 초안 ' + dn0 + '건 <small>눌러서 확인하고 보내기</small></button>' : '');
     if (!S._dnAsk && global.JMDevNote && JMDevNote.reload && !JMDevNote.loaded()) { S._dnAsk = 1; JMDevNote.reload().catch(function () {}); }
@@ -572,6 +578,7 @@
     notesBack: function () { S.view = S.admin ? 'admin' : 'home'; render(); },
     noteOpen: function (el) { S.nsel = el.getAttribute('data-id'); updateNotes(); },
     draftOpen: function () { try { JMDevNote.open(); } catch (e) {} },
+    gaChip: function () { try { JMGalleryAdmin.chipClick(); } catch (e) {} },
     toLogin: function () { if (tour()) { if (JMTour.deny) JMTour.deny('메시지함 관리자'); note('둘러보기에서는 관리자로 들어갈 수 없어요.', 'err'); return; } S.adminErr = ''; S.view = 'adminLogin'; render(); },
     kind: function (el) { S.my.kind = el.getAttribute('data-kind'); S.view = 'name'; render(); },
     saveName: function (el) {

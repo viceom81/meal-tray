@@ -22,7 +22,7 @@
   var SANDBOX = 'allow-scripts allow-modals';
   var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'";
   var D = { ov: null, shown: false, tab: 'wait', wait: [], done: [], rules: null, rev: '', sel: '', body: {}, bodyBusy: '', busy: false, needPin: false, msg: '', msgKind: '', loaded: false,
-    rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
+    st: 'idle', stAt: 0, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function on() { if (MOCK) return true; try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
@@ -90,8 +90,8 @@
     D.srvErr = '';
     var p = D.rules ? Promise.resolve() : loadRules();
     return p.then(function () { return adminCall({ action: 'galleryList', rev: force ? '' : D.rev }); }).then(function (j) {
-      D.needPin = false; D.loaded = true;
-      if (j.same) { paint(); return; }
+      D.needPin = false; D.loaded = true; D.st = 'ok'; D.stAt = Date.now();
+      if (j.same) { paint(); emit(); return; }
       D.rev = j.rev; D.wait = j.wait || []; D.done = j.done || []; D.gh = j.gh || D.gh;
       if (j.rules && D.rules && j.rules.version !== D.rules.version) D.rules = null;
       emit();
@@ -99,10 +99,37 @@
       paint(true); loadBody(D.sel);
       tabPaint();
     }, function (e) {
-      D.loaded = true;
-      if (e && e.code === 'auth') { D.needPin = true; paint(true); return; }
-      D.srvErr = friendly(e); paint(true); tabPaint();
+      D.loaded = true; D.st = 'err'; D.stAt = Date.now();
+      if (e && e.code === 'auth') { D.needPin = true; paint(true); emit(); return; }
+      D.srvErr = friendly(e); paint(true); tabPaint(); emit();
     });
+  }
+  /* 팝업을 열지 않고 대기 건수만 가볍게 확인해요(메시지함 관리자 화면·에이랩 창의 「승인 대기 N건」 단추용). 60초 안에는 다시 묻지 않아요. */
+  function peek(force) {
+    if (!on()) return Promise.resolve();
+    if (D.shown) return refresh(!!force);
+    if (D.st === 'loading') return Promise.resolve();
+    if (!force && (D.st === 'ok' || D.st === 'err') && Date.now() - D.stAt < 60000) return Promise.resolve(); // 실패해도 60초 안에는 저절로 다시 묻지 않아요(「다시 확인」 단추는 바로)
+    D.st = 'loading'; emit();
+    return adminCall({ action: 'galleryList', rev: '' }).then(function (j) {
+      D.loaded = true; D.st = 'ok'; D.stAt = Date.now(); D.srvErr = '';
+      D.rev = j.rev; D.wait = j.wait || []; D.done = j.done || []; D.gh = j.gh || D.gh;
+      emit(); tabPaint();
+    }, function (e) {
+      D.st = 'err'; D.stAt = Date.now(); D.needPin = !!(e && e.code === 'auth'); D.srvErr = D.needPin ? '' : friendly(e);
+      emit();
+    });
+  }
+  /** 「에이랩 승인 대기 N건 · 검토하기」 띠 단추의 HTML(관리자 모드가 아니면 빈 글). 누르면 data-act="gaChip" → chipClick(). */
+  function chipHtml(where) {
+    if (!on()) return '';
+    var n = D.wait.length, st = D.st === 'loading' || D.st === 'idle' ? 'load' : D.st === 'err' ? 'err' : n > 0 ? 'hot' : 'zero';
+    var t = st === 'load' ? '에이랩 승인 · 확인 중…' : st === 'err' ? '에이랩 승인 대기를 확인하지 못했어요 · <u>다시 확인</u>' : n > 0 ? '🔔 에이랩 승인 대기 <i class="ga-num">' + n + '</i>건 · <u>검토하기</u>' : '에이랩 승인 대기 없음 · <u>에이랩 열기</u>';
+    return '<button type="button" class="ga-chip ' + st + (where ? ' in-' + esc(where) : '') + '" data-act="gaChip" aria-label="에이랩 승인 대기 ' + (st === 'hot' ? n + '건 검토하기' : st === 'err' ? '확인 실패, 다시 확인' : st === 'load' ? '확인 중' : '없음, 열기') + '">' + t + '</button>';
+  }
+  function chipClick() {
+    if (D.st === 'err' && !D.needPin) { peek(true); return; }
+    open('wait');
   }
   function findRow(id) { var a = D.wait.concat(D.done); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function cur() { return findRow(D.sel); }
@@ -258,6 +285,7 @@
         h += '</div>';
       }
       h += '<div class="ga-msg" id="gaMsg" role="status" aria-live="polite"></div>';
+      if (isWait) h += '<div class="ga-how"><b>승인</b>하면 전시관에 걸려요 · <b>반려</b>하면 사유를 적어요(올린 선생님이 봐요)</div>';
       if (isWait) {
         if (D.rejecting) {
           h += '<div class="ga-rej"><div class="ga-chips">' + ['학생 이름·얼굴이 보여요', '저작권이 걱정돼요', '화면이 안 돌아가요', '설명을 더 적어 주세요', '용량·형식을 줄여 주세요'].map(function (t) { return '<button type="button" data-ga="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
@@ -422,7 +450,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   global.JMGalleryAdmin = {
-    open: function (tab) { open(tab); }, close: close, running: function () { return D.shown; }, count: function () { return D.wait.length; }, refresh: function () { return refresh(true); },
+    open: function (tab) { open(tab); }, close: close, peek: peek, chipHtml: chipHtml, chipClick: chipClick, status: function () { return { st: D.st, n: D.wait.length }; }, running: function () { return D.shown; }, count: function () { return D.wait.length; }, refresh: function () { return refresh(true); },
     buildSrcdoc: buildSrcdoc, sandbox: SANDBOX, csp: CSP, _state: D
   };
 })(window);
