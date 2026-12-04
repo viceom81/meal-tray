@@ -490,7 +490,7 @@
   // 놓기(끌기)와 겹치지 않도록, 쓰기는 화면 가운데 큰 판(겹침 창)에서 한 칸씩 한다. 채점은 하지 않고 쓴 흔적(획)만 이름표에 남긴다.
   var askTimer = 0;
   var PENS = [{ c: '#2a2622', n: '검정' }, { c: '#2f62c9', n: '파랑' }, { c: '#e0485e', n: '빨강' }];
-  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, pid: null, cur: null, scale: 1, dpr: 1, warned: false };
+  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), pid: null, cur: null, scale: 1, dpr: 1, warned: false };
   var cv = $('#trCanvas'), cx = cv.getContext('2d');
   function paintTraceSw() {
     var b = $('#traceSw'), on = traceOn();
@@ -524,8 +524,14 @@
     $('#trPens').innerHTML = PENS.map(function (p, i) {
       return '<button type="button" class="pen" role="radio" aria-checked="' + (i === T.pen) + '" aria-label="' + p.n + ' 펜" data-pen="' + i + '" style="--pc:' + p.c + '"><i></i></button>';
     }).join('');
+    // 굵기 단추: 지금 펜 색으로, 그 굵기의 짧은 선 그림(글자 없이 알아보게)
+    $('#trWidths').innerHTML = C.PEN_WIDTHS.map(function (w, i) {
+      return '<button type="button" class="pen pw" role="radio" aria-checked="' + (i === T.penw) + '" aria-label="펜 굵기 ' + w.n + '" data-penw="' + i + '" style="--pc:' + PENS[T.pen].c + '">' +
+        '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 30 Q24 14 36 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="' + (16 * w.k).toFixed(1) + '"/></svg></button>';
+    }).join('');
   }
   $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; paintPens(); sfx('pick'); });
+  $('#trWidths').addEventListener('click', function (e) { var b = e.target.closest('.pw'); if (!b) return; T.penw = +b.dataset.penw; lsSet(C.PENW_KEY, String(T.penw)); paintPens(); sfx('pick'); });   // 새 획부터 적용(이미 쓴 획은 그대로)
   function openTrace(key, seq) {
     var s = slotOf(key); if (!s) return;
     var idx = S.round.slots.indexOf(s);
@@ -580,7 +586,7 @@
     if (T.pid != null || !T.L) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: T.L.pen, p: [ptOf(e)] }; T.strokes.push(T.cur);
+    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: C.penWidth(T.L, T.penw), p: [ptOf(e)] }; T.strokes.push(T.cur);
     setT(); drawStroke(T.cur); hint('');
   });
   cv.addEventListener('pointermove', function (e) {

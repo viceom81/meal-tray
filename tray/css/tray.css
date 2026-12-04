@@ -155,12 +155,16 @@ h1 b{color:var(--brown);font-weight:400}
 .pen{display:grid;place-items:center;width:72px;height:72px;padding:0;border:3px solid var(--line);border-radius:50%;background:var(--card)}
 .pen i{width:44px;height:44px;border-radius:50%;background:var(--pc)}
 .pen[aria-checked=true]{border-color:var(--pc);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--pc)}
+.widths{padding-left:clamp(6px,1vw,16px);border-left:3px solid var(--line)}
+.pen.pw{color:var(--pc)}
+.pen.pw svg{width:52px;height:52px}
+.pen.pw[aria-checked=true]{border-color:var(--ink);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--ink);background:#fff}
 .thint{flex:1;margin:0;min-width:8em;font-weight:800;font-size:clamp(17px,1.35vw,26px);color:#2c4a86}
-.tfoot .big{min-height:80px}
+.tfoot .big{min-height:80px;white-space:nowrap}
 #trDone{min-width:clamp(200px,16vw,300px);background:var(--ok);border-color:var(--ok)}
 @keyframes nudge{0%,80%,100%{transform:none}86%{transform:rotate(-6deg) scale(1.08)}92%{transform:rotate(5deg) scale(1.08)}}
 @keyframes slidein{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
-@media(max-aspect-ratio:3/4){.tracesw{flex-direction:column;gap:2px;padding:6px 8px;justify-content:center}.tracesw .t{justify-items:center}.tracesw .m{font-size:18px}.tbtn span{display:none}.tfoot .big{flex:1}.thint{order:-1;flex-basis:100%}}
+@media(max-aspect-ratio:3/4){.tracesw{flex-direction:column;gap:2px;padding:6px 8px;justify-content:center}.tracesw .t{justify-items:center}.tracesw .m{font-size:18px}.tbtn span{display:none}.tfoot .big{flex:1 1 200px}.thint{order:-1;flex-basis:100%}}
 @media(max-height:960px){.tracesw{min-height:78px}}
 @media(max-height:800px){.tracesw{min-height:64px;padding:4px 12px}.tracesw .tg{font-size:13px}.tracesw .tg i{width:40px;height:22px}.tracesw .tg i::after{width:16px;height:16px}.tracesw[aria-checked=true] .tg i::after{transform:translateX(18px)}.tthumb{width:72px;height:72px}.tfoot .big{min-height:72px}.big.friend{min-height:84px}}
 @media(max-height:660px){.tracesw{min-height:52px}.tracesw .tg{display:none}}

@@ -96,4 +96,12 @@ ok(C.traceLayout('흑미밥').vbW === C.traceLayout('흑미밥').vbW && JSON.str
 assert.deepStrictEqual(C.traceQueue(['s1', 's2', 'rice', 'soup'], { s1: 't0', rice: 't2', soup: 't3' }, { rice: { strokes: [] } }), ['s1', 'soup']);
 assert.deepStrictEqual(C.traceQueue(['s1'], {}, {}), []); ok(true, '따라 쓰기 차례(칸 순서, 놓은 칸만, 쓴 칸 빼고)');
 ok(C.strokePath([]) === '' && C.strokePath([[1, 2]]) === 'M1 2l0.1 0' && C.strokePath([[1.04, 2], [3.26, 4]]) === 'M1 2L3.3 4', '획 경로');
+// 8) 펜 굵기 4단계: 기본=가장 굵게(예전 굵기), 점점 가늘게, 글자 칸에 비례, 저장값 읽기
+ok(C.PENW_KEY === 'jm-tray.penw' && C.PEN_WIDTHS.length === 4, '굵기 4단계');
+ok(C.parsePenW(null) === 0 && C.parsePenW('') === 0 && C.parsePenW('9') === 0 && C.parsePenW('-1') === 0 && C.parsePenW('2.5') === 0 && C.parsePenW('x') === 0, '굵기 저장값 기본/잘못된 값 → 가장 굵게');
+ok(C.parsePenW('3') === 3 && C.parsePenW('1') === 1, '굵기 저장값 읽기');
+const LW = C.traceLayout('흑미밥');
+ok(C.penWidth(LW, 0) === LW.pen, '가장 굵게 = 예전 굵기');
+ok([0, 1, 2].every(i => C.penWidth(LW, i) > C.penWidth(LW, i + 1)) && C.penWidth(LW, 3) > 0, '단계마다 가늘어짐');
+ok(C.penWidth(C.traceLayout('임연수카레구이'), 2) === C.penWidth(LW, 2), '굵기는 글자 칸(가상 단위) 기준이라 이름·판 크기와 무관한 비율');
 console.log('OK ' + n + ' checks');

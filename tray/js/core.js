@@ -206,6 +206,12 @@
     });
     return { name: String(name), lines: lines, fs: fs, vbW: vbW, vbH: vbH, cells: cells, pen: Math.round(fs * 0.12), dash: [fs * 0.07, fs * 0.05], stroke: fs * 0.034 };
   }
+  // 펜 굵기 4단계(0 아주 굵게=기본 · 1 굵게 · 2 보통 · 3 가늘게): 글자 칸(가상 단위)에 비례하므로 판 크기가 바뀌어도 비율이 같다.
+  // 마지막 선택은 localStorage 'jm-tray.penw'(0~3)에 기억한다.
+  var PENW_KEY = 'jm-tray.penw';
+  var PEN_WIDTHS = [{ k: 1, n: '아주 굵게' }, { k: 0.72, n: '굵게' }, { k: 0.5, n: '보통' }, { k: 0.3, n: '가늘게' }];
+  function parsePenW(str) { var v = parseInt(str, 10); return (String(v) === String(str).trim() && v >= 0 && v < PEN_WIDTHS.length) ? v : 0; }
+  function penWidth(L, idx) { var w = PEN_WIDTHS[idx] || PEN_WIDTHS[0]; return +(L.pen * w.k).toFixed(2); }
   // 따라 쓰기 차례: 칸 순서대로, 놓았고 아직 안 쓴 칸
   function traceQueue(slotKeys, placed, traced) {
     return slotKeys.filter(function (k) { return placed && placed[k] != null && !(traced && traced[k]); });
@@ -222,6 +228,7 @@
 
   return { W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
+    PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });
