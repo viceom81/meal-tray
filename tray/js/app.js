@@ -22,7 +22,7 @@
 
   // ---------- 상태 ----------
   var S = { today: todayOf(), ymd: todayOf(), follow: !fixed, level: 1, status: 'loading', day: null, offline: false,
-    round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0 };
+    round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0, traced: {} };
   // 단계 개편(2026-12): 옛 1→1, 옛 2(이름 보고)→3, 옛 3(기억, 삭제)→3, 옛 4→4. 저장 형식 표시는 jm-tray.levelv=2
   (function migrate() {
     if (lsGet('jm-tray.levelv') === '2') return;
@@ -31,6 +31,9 @@
   })();
   var lv = parseInt(Q.get('level') || lsGet(LS_LEVEL), 10); S.level = C.LEVELS[lv] ? lv : 1;
   var foodCut = {}, allNames = [];
+  // 따라 쓰기 켬/끔(단계별, 기본은 3단계만 켬): localStorage 'jm-tray.trace'
+  var traceMap = C.parseTrace(lsGet(C.TRACE_KEY));
+  function traceOn() { return !!traceMap[S.level]; }
 
   // ---------- 소리(Web Audio, 첫 터치 전에는 소리 없음) ----------
   // 효과음은 상황판의 「버튼 소리(chime)」·「음량 0」과 무관하게 이 앱이 정한다(학생이 직접 하는 앱이라 기본은 켬).
@@ -184,8 +187,8 @@
 
   // ---------- 한 판 ----------
   function newRound() {
-    $('#done').hidden = true;
-    S.placed = {}; S.selected = null; S.wrong = 0;
+    $('#done').hidden = true; $('#traceAsk').hidden = true; closeTrace();
+    S.placed = {}; S.selected = null; S.wrong = 0; S.traced = {}; S.finished = false; clearTimeout(askTimer);
     if (S.status === 'ok' && S.day) {
       var r = null, att = S.attempt;
       for (var i = 0; i < 6; i++) {
@@ -227,17 +230,47 @@
           ? '<img class="food sample bw" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-bw="' + esc(s.sample.src) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">'
           : '<img class="food sample" alt="" src="' + esc(s.sample.src) + '" style="' + rel(s.p) + '" data-fallback="' + esc(s.name) + '">';
       }
-      if (showLab) {
-        var l = s.l.slice(), f = fit(s.name, l[2], s.base);
-        if (f.lines.length > 1) { var g = f.pt * 1.25 / 72; l[1] -= g; l[3] += g; }
+      var labBox = function (l) {
         var bottom = z[1] + z[3] - 0.08; if (l[1] + l[3] > bottom) l[1] = bottom - l[3];
         var lx = Math.max(l[0], z[0] + 0.05), lw = Math.min(l[2], z[0] + z[2] - 0.05 - lx);
-        inner += '<span class="lab" style="left:' + pct(lx, z[0], z[2]) + ';top:' + pct(l[1], z[1], z[3]) + ';width:' + (lw / z[2] * 100).toFixed(3) + '%;height:' + (l[3] / z[3] * 100).toFixed(3) + '%;font-size:' + (f.pt / 72 / C.W * 100).toFixed(3) + 'cqw">' + f.lines.map(esc).join('<br>') + '</span>';
+        return 'left:' + pct(lx, z[0], z[2]) + ';top:' + pct(l[1], z[1], z[3]) + ';width:' + (lw / z[2] * 100).toFixed(3) + '%;height:' + (l[3] / z[3] * 100).toFixed(3) + '%';
+      };
+      var tr = filled && o.trace, wrote = tr && o.traced && o.traced[s.key];
+      if (showLab && tr) {   // 따라 쓰기: 놓은 칸의 이름표가 점선 글씨로 바뀌고(쓴 뒤에는 아이가 쓴 획이 그 위에 남음), 칸을 누르면 따라 쓰기 판이 열린다
+        var TL = C.traceLayout(s.name), tl = s.l.slice();
+        if (TL.lines.length > 1) { var tg = tl[3] * 0.75 * (TL.lines.length - 1); tl[1] -= tg; tl[3] += tg; }
+        inner += '<span class="lab tr' + (wrote ? ' wrote' : '') + '" style="' + labBox(tl) + '">' + traceSVG(TL, { strokes: wrote ? wrote.strokes : null }) + '</span>';
+        inner += '<span class="tpill' + (wrote ? ' done' : '') + '">' + (wrote ? CHECK_SVG + '다시 쓰기' : PENCIL_SVG + '따라 쓰기') + '</span>';
+      } else if (showLab) {
+        var l = s.l.slice(), f = fit(s.name, l[2], s.base);
+        if (f.lines.length > 1) { var g = f.pt * 1.25 / 72; l[1] -= g; l[3] += g; }
+        inner += '<span class="lab" style="' + labBox(l) + ';font-size:' + (f.pt / 72 / C.W * 100).toFixed(3) + 'cqw">' + f.lines.map(esc).join('<br>') + '</span>';
       }
-      var aria = filled ? '칸 ' + (i + 1) + ': ' + s.name + ', 놓았어요' : o.labels ? '칸 ' + (i + 1) + ': ' + s.name + ' 놓을 자리' : '빈 칸 ' + (i + 1);
-      h += '<button type="button" class="slot' + (filled ? ' filled' : '') + '" data-key="' + s.key + '" aria-label="' + esc(aria) + '" style="left:' + pct(z[0], 0, C.W) + ';top:' + pct(z[1], C.CROP_Y, C.STAGE_H) + ';width:' + (z[2] / C.W * 100).toFixed(3) + '%;height:' + (z[3] / C.STAGE_H * 100).toFixed(3) + '%">' + inner + '</button>';
+      var aria = filled ? '칸 ' + (i + 1) + ': ' + s.name + ', 놓았어요' + (tr ? (wrote ? '. 따라 썼어요, 누르면 다시 써요' : '. 누르면 이름을 따라 써요') : '') : o.labels ? '칸 ' + (i + 1) + ': ' + s.name + ' 놓을 자리' : '빈 칸 ' + (i + 1);
+      h += '<button type="button" class="slot' + (filled ? ' filled' : '') + (tr ? ' traceable' : '') + '" data-key="' + s.key + '" aria-label="' + esc(aria) + '" style="left:' + pct(z[0], 0, C.W) + ';top:' + pct(z[1], C.CROP_Y, C.STAGE_H) + ';width:' + (z[2] / C.W * 100).toFixed(3) + '%;height:' + (z[3] / C.STAGE_H * 100).toFixed(3) + '%">' + inner + '</button>';
     });
     return h;
+  }
+  var PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg>';
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.strokes: 아이가 쓴 획
+  function traceSVG(L, o) {
+    o = o || {};
+    var h = '<svg viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    if (o.guides) L.cells.forEach(function (c) {
+      var x = c.x - c.w / 2 + 5, y = c.y - c.h / 2 + 6, w = c.w - 10, hh = c.h - 12;
+      h += '<rect class="gcell" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10"/>' +
+        '<path class="gx" d="M' + c.x + ' ' + y.toFixed(1) + 'V' + (y + hh).toFixed(1) + 'M' + x.toFixed(1) + ' ' + c.y + 'H' + (x + w).toFixed(1) + '"/>';
+    });
+    h += '<g class="dots" font-size="' + L.fs + '" stroke-width="' + L.stroke.toFixed(1) + '" stroke-dasharray="' + L.dash.map(function (v) { return v.toFixed(1); }).join(' ') + '">';
+    L.cells.forEach(function (c) { h += '<text x="' + c.x + '" y="' + (c.y + L.fs * 0.36).toFixed(1) + '" text-anchor="middle">' + esc(c.ch) + '</text>'; });
+    h += '</g>';
+    if (o.strokes && o.strokes.length) {
+      h += '<g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round">';
+      o.strokes.forEach(function (s) { h += '<path d="' + C.strokePath(s.p) + '" stroke="' + esc(s.c) + '" stroke-width="' + s.w + '"/>'; });
+      h += '</g>';
+    }
+    return h + '</svg>';
   }
   var cardOf = function (id) { return S.round.cards.find(function (c) { return c.id === id; }); };
   var slotOf = function (key) { return S.round.slots.find(function (s) { return s.key === key; }); };
@@ -257,15 +290,16 @@
     }).join('');
   }
   var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '흑백 그림을 보고 같은 그림을 찾아 올려요.', 3: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
+  var INSTR_TRACE = ' 다 놓으면 이름을 따라 써요.';
   var msgTimer = 0;
   function say(text, kind, keep) {
     var m = $('#msg'); m.textContent = text; m.className = 'msg' + (kind ? ' ' + kind : '');
     clearTimeout(msgTimer); if (!keep) msgTimer = setTimeout(function () { say(baseMsg()); }, 3200);
   }
-  function baseMsg() { var left = S.round ? S.round.slots.length - Object.keys(S.placed).length : 0; return S.selected ? '이제 놓을 칸을 눌러요.' : (INSTR[S.round ? S.round.level : S.level] + (left ? '' : '')); }
+  function baseMsg() { var left = S.round ? S.round.slots.length - Object.keys(S.placed).length : 0; if (S.selected) return '이제 놓을 칸을 눌러요.'; if (!left && S.round && traceOn()) return '칸을 누르면 이름을 따라 쓸 수 있어요.'; return INSTR[S.round ? S.round.level : S.level] + (traceOn() ? INSTR_TRACE : ''); }
 
   function render() {
-    renderLevels();
+    renderLevels(); paintTraceSw();
     var d = S.ymd, isToday = d === S.today;
     $('#dateText').textContent = dayText(d);
     var diff = Math.round((C.toDate(d) - C.toDate(S.today)) / 864e5);
@@ -277,7 +311,7 @@
     var play = $('#play'), notice = $('#notice');
     if (S.status === 'ok' && S.round) {
       notice.hidden = true; play.hidden = false;
-      $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: !!S.round.cfg.sample, labels: S.round.cfg.labels });
+      $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: !!S.round.cfg.sample, labels: S.round.cfg.labels, trace: traceOn(), traced: S.traced });
       renderShelf(); renderProgress(); say(baseMsg(), '', true);
     } else {
       play.hidden = true; notice.hidden = false; renderNotice();
@@ -358,7 +392,7 @@
       renderShelfPlaced(cardId); updateSlot(slotKey);
       sparkle(slotEl); sfx('ok'); renderProgress();
       say(n === total ? '모두 차렸어요!' : '맞아요! ' + slot.name, 'good');
-      if (n === total) { setTimeout(function () { speak(slot.name); }, 0); setTimeout(complete, 900); }
+      if (n === total) { setTimeout(function () { speak(slot.name); }, 0); clearTimeout(askTimer); askTimer = setTimeout(traceOn() ? askTrace : complete, traceOn() ? 1300 : 900); }
       else { speak(slot.name); if (kbd) { var nx = document.querySelector('.card:not(.gone)'); if (nx) nx.focus(); } }
     } else {
       S.wrong++;
@@ -372,11 +406,11 @@
     }
   }
   function renderShelfPlaced(id) { var el = document.querySelector('.card[data-id="' + id + '"]'); if (el) { el.classList.remove('sel', 'lift'); el.classList.add('gone'); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1; } document.querySelectorAll('.slot').forEach(function (s) { s.classList.remove('ready'); }); }
-  function updateSlot(key) {
+  function updateSlot(key, noPop) {
     var old = document.querySelector('.slot[data-key="' + key + '"]');
     var tmp = document.createElement('div');
-    tmp.innerHTML = stageHTML({ slots: S.round.slots.filter(function (s) { return s.key === key; }) }, { placed: S.placed, sample: false, labels: S.round.cfg.labels });
-    var neu = tmp.firstChild; neu.classList.add('pop'); old.replaceWith(neu); wireImages();
+    tmp.innerHTML = stageHTML({ slots: S.round.slots.filter(function (s) { return s.key === key; }) }, { placed: S.placed, sample: false, labels: S.round.cfg.labels, trace: traceOn(), traced: S.traced });
+    var neu = tmp.firstChild; if (!noPop) neu.classList.add('pop'); old.replaceWith(neu); wireImages();
   }
   function sparkle(el) {
     if (reduceMotion) return; var st = $('#stage'), sr = st.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -387,11 +421,14 @@
     }
   }
   function complete() {
-    if (!S.round) return;
+    if (!S.round || S.finished) return;
+    S.finished = true; clearTimeout(askTimer); $('#traceAsk').hidden = true;
     bumpDone(S.round.level); renderLevels(); sfx('done');
+    var friend = traceOn(), wroteAny = Object.keys(S.traced).some(function (k) { return S.traced[k].strokes.length; });
     $('#doneNext').hidden = S.round.level >= 4;
-    $('#doneText').textContent = S.round.level + '단계 「' + S.round.cfg.name + '」를 해냈어요! ' + dayText(S.ymd) + ' 급식판이 완성됐어요.';
-    $('#done').hidden = false; $('#doneNext').hidden ? $('#doneAgain').focus() : $('#doneNext').focus();
+    $('#doneFriend').hidden = !friend; $('#doneAgain').hidden = friend;   // 따라 쓰기 켬: 아이가 한 명씩 돌아가며 하므로 「다음 친구」(처음부터 다시)를 크게
+    $('#doneText').textContent = S.round.level + '단계 「' + S.round.cfg.name + '」를 해냈어요! ' + dayText(S.ymd) + ' 급식판이 완성됐어요.' + (wroteAny ? ' 이름도 따라 썼어요!' : '');
+    $('#done').hidden = false; (friend ? $('#doneFriend') : $('#doneNext').hidden ? $('#doneAgain') : $('#doneNext')).focus();
     if (!reduceMotion) for (var i = 0; i < 14; i++) { var s = document.createElement('i'); s.style.left = (8 + Math.random() * 84) + '%'; s.style.top = (70 + Math.random() * 25) + '%'; s.style.animationDelay = (Math.random() * .8) + 's'; var w = document.createElement('span'); w.className = 'stars'; w.appendChild(s); document.body.appendChild(w); setTimeout(function (x) { x.remove(); }, 3400, w); }
     speak('참 잘했어요!');
   }
@@ -439,10 +476,141 @@
     var el = e.target.closest('.slot'); if (!el || !S.round) return;
     var key = el.dataset.key, slot = slotOf(key);
     if (S.selected && !el.classList.contains('filled')) { attempt(S.selected, key, null); return; }
+    if (el.classList.contains('filled') && traceOn()) { openTrace(key, false); return; }
     var show = el.classList.contains('filled') || S.round.cfg.labels;
     if (show) { speak(slot.name); say(slot.name, '', false); } else say('먼저 그림을 눌러요. 그다음 놓을 칸을 눌러요.', '');
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.selected) select(S.selected); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!$('#trace').hidden) { traceClose(); return; }
+    if (S.selected) select(S.selected);
+  });
+
+  // ---------- 따라 쓰기 ----------
+  // 놓기(끌기)와 겹치지 않도록, 쓰기는 화면 가운데 큰 판(겹침 창)에서 한 칸씩 한다. 채점은 하지 않고 쓴 흔적(획)만 이름표에 남긴다.
+  var askTimer = 0;
+  var PENS = [{ c: '#2a2622', n: '검정' }, { c: '#2f62c9', n: '파랑' }, { c: '#e0485e', n: '빨강' }];
+  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, pid: null, cur: null, scale: 1, dpr: 1, warned: false };
+  var cv = $('#trCanvas'), cx = cv.getContext('2d');
+  function paintTraceSw() {
+    var b = $('#traceSw'), on = traceOn();
+    b.setAttribute('aria-checked', String(on));
+    b.setAttribute('aria-label', '따라 쓰기 ' + (on ? '켜짐' : '꺼짐') + ' (' + S.level + '단계), 누르면 ' + (on ? '꺼요' : '켜요'));
+    $('#traceSwText').textContent = on ? '켬' : '끔';
+  }
+  $('#traceSw').addEventListener('click', function () {
+    var on = !traceOn(); traceMap = C.setTrace(traceMap, S.level, on); lsSet(C.TRACE_KEY, JSON.stringify(traceMap));
+    sfx('pick');
+    if (S.status === 'ok' && S.round) {
+      render();
+      say(on ? '따라 쓰기를 켰어요. ' + (Object.keys(S.placed).length ? '놓은 칸을 누르면 이름을 따라 써요.' : '음식을 다 놓으면 이름을 따라 써요.') : '따라 쓰기를 껐어요.', '', false);
+    } else paintTraceSw();
+  });
+  function order() { return S.round ? S.round.slots.map(function (s) { return s.key; }) : []; }
+  function askTrace() {
+    if (!S.round || S.finished) return;
+    var q = C.traceQueue(order(), S.placed, S.traced);
+    if (!q.length) return complete();
+    $('#traceAsk').hidden = false; $('#askStart').focus();
+    speak('이제 이름을 따라 써 볼까요?');
+  }
+  $('#askStart').addEventListener('click', function () {
+    $('#traceAsk').hidden = true; var q = C.traceQueue(order(), S.placed, S.traced);
+    if (q.length) openTrace(q[0], true); else complete();
+  });
+  $('#askSkip').addEventListener('click', function () { $('#traceAsk').hidden = true; complete(); });
+  function hint(text) { $('#trHint').textContent = text || ''; }
+  function paintPens() {
+    $('#trPens').innerHTML = PENS.map(function (p, i) {
+      return '<button type="button" class="pen" role="radio" aria-checked="' + (i === T.pen) + '" aria-label="' + p.n + ' 펜" data-pen="' + i + '" style="--pc:' + p.c + '"><i></i></button>';
+    }).join('');
+  }
+  $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; paintPens(); sfx('pick'); });
+  function openTrace(key, seq) {
+    var s = slotOf(key); if (!s) return;
+    var idx = S.round.slots.indexOf(s);
+    T.key = key; T.seq = seq; T.L = C.traceLayout(s.name); T.warned = false; T.pid = null; T.cur = null;
+    T.strokes = S.traced[key] ? S.traced[key].strokes.map(function (k) { return { c: k.c, w: k.w, p: k.p.slice() }; }) : [];
+    var card = S.round.cards.find(function (c) { return c.today && c.name === s.name; }), ph = card && card.photo;
+    $('#trThumb').innerHTML = ph ? '<img src="' + esc(ph) + '" alt="">' : '<span class="ph">사진<br>준비 중</span>';
+    var im = $('#trThumb img'); if (im) im.addEventListener('error', function () { $('#trThumb').innerHTML = '<span class="ph">사진<br>준비 중</span>'; }, { once: true });
+    $('#trStep').textContent = seq ? '따라 쓰기 ' + (idx + 1) + ' / ' + S.round.slots.length : '따라 쓰기';
+    $('#trTitle').textContent = s.name;
+    $('#trCloseText').textContent = seq ? '그만 쓰기' : '닫기';
+    $('#trDone').lastChild.textContent = seq && C.traceQueue(order(), S.placed, S.traced).filter(function (k) { return k !== key; }).length ? '다 썼어요 · 다음' : '다 썼어요';
+    var svg = $('#trSvg'); svg.outerHTML = traceSVG(T.L, { guides: true }).replace('<svg ', '<svg id="trSvg" ');
+    hint(''); paintPens();
+    $('#trace').hidden = false; layoutBoard();
+    if ($('#trace').classList.contains('next')) { $('#trace').classList.remove('next'); void $('#trace').offsetWidth; }
+    $('#trace').classList.add('next');
+    try { $('#trDone').focus({ preventScroll: true }); } catch (e) {}
+    speak(s.name);
+  }
+  function closeTrace() { var t = $('#trace'); if (!t || t.hidden) return; t.hidden = true; T.key = null; T.pid = null; T.cur = null; }
+  function traceClose() {   // 닫기(한 칸만) / 그만 쓰기(차례대로 쓰는 중이면 칭찬 화면으로)
+    var seq = T.seq; closeTrace();
+    if (seq) complete(); else maybeFinish();
+  }
+  function maybeFinish() {
+    if (!S.round || S.finished || !traceOn()) return;
+    if (Object.keys(S.placed).length === S.round.slots.length && !C.traceQueue(order(), S.placed, S.traced).length) complete();
+  }
+  function layoutBoard() {
+    if (!T.L || $('#trace').hidden) return;
+    var pad = $('#trPad').getBoundingClientRect(), a = T.L.vbW / T.L.vbH;
+    var w = Math.max(10, Math.min(pad.width, pad.height * a)), h = w / a;
+    var box = $('#trBox'); box.style.width = w + 'px'; box.style.height = h + 'px';
+    T.dpr = Math.min(3, window.devicePixelRatio || 1); T.scale = w / T.L.vbW;
+    cv.width = Math.round(w * T.dpr); cv.height = Math.round(h * T.dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    redraw();
+  }
+  window.addEventListener('resize', layoutBoard);
+  if (window.ResizeObserver) new ResizeObserver(function () { layoutBoard(); }).observe($('#trPad'));
+  function setT() { cx.setTransform(T.scale * T.dpr, 0, 0, T.scale * T.dpr, 0, 0); cx.lineCap = 'round'; cx.lineJoin = 'round'; }
+  function drawStroke(s) {
+    var p = s.p; cx.strokeStyle = s.c; cx.lineWidth = s.w; cx.beginPath(); cx.moveTo(p[0][0], p[0][1]);
+    if (p.length === 1) cx.lineTo(p[0][0] + 0.1, p[0][1]);
+    else if (p.length === 2) cx.lineTo(p[1][0], p[1][1]);
+    else { for (var i = 1; i < p.length - 1; i++) { var mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; cx.quadraticCurveTo(p[i][0], p[i][1], mx, my); } cx.lineTo(p[p.length - 1][0], p[p.length - 1][1]); }
+    cx.stroke();
+  }
+  function redraw() { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); setT(); T.strokes.forEach(drawStroke); }
+  function ptOf(e) { var r = cv.getBoundingClientRect(); return [+((e.clientX - r.left) / T.scale).toFixed(1), +((e.clientY - r.top) / T.scale).toFixed(1)]; }
+  cv.addEventListener('pointerdown', function (e) {
+    if (T.pid != null || !T.L) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: T.L.pen, p: [ptOf(e)] }; T.strokes.push(T.cur);
+    setT(); drawStroke(T.cur); hint('');
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== T.pid || !T.cur) return; e.preventDefault();
+    var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; if (!evs.length) evs = [e];
+    setT(); cx.strokeStyle = T.cur.c; cx.lineWidth = T.cur.w;
+    evs.forEach(function (ev) {
+      var q = ptOf(ev), p = T.cur.p[T.cur.p.length - 1];
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5) return;
+      T.cur.p.push(q); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke();
+    });
+  });
+  function penUp(e) { if (e.pointerId !== T.pid) return; T.pid = null; T.cur = null; redraw(); }
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { cv.addEventListener(n, penUp); });
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('#trace').addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   // 쓰는 동안 화면이 밀리거나 확대되지 않게
+  $('#trClear').addEventListener('click', function () { T.strokes = []; T.pid = null; T.cur = null; redraw(); sfx('pick'); hint('깨끗해졌어요. 다시 써 봐요.'); });
+  $('#trSay').addEventListener('click', function () { var s = slotOf(T.key); if (s) speak(s.name); });
+  $('#trClose').addEventListener('click', traceClose);
+  $('#trDone').addEventListener('click', function () {
+    if (!T.key) return;
+    if (!T.strokes.length && !T.warned) { T.warned = true; hint('점선 글씨 위를 손가락이나 펜으로 따라 써 봐요.'); return; }   // 채점은 안 함: 한 번 더 누르면 그냥 넘어가요
+    var key = T.key; S.traced[key] = { strokes: T.strokes.map(function (k) { return { c: k.c, w: k.w, p: k.p }; }) };
+    updateSlot(key, true); sfx('ok');
+    var s = slotOf(key); say('잘 썼어요! ' + s.name, 'good');
+    if (T.seq) {
+      var q = C.traceQueue(order(), S.placed, S.traced);
+      if (q.length) openTrace(q[0], true); else { closeTrace(); complete(); }
+    } else { closeTrace(); maybeFinish(); }
+  });
 
   // ---------- 위 띠 단추 ----------
   $('#levels').addEventListener('click', function (e) {
@@ -456,6 +624,7 @@
   function menuSentence() { return '오늘 급식은 ' + C.SLOT_ORDER.map(function (k) { return C.slotsOf(S.day)[k]; }).filter(Boolean).join(', ') + ' 입니다.'; }
   $('#readAll').addEventListener('click', function () { if (S.day) { speak((S.ymd === S.today ? '' : dayText(S.ymd) + ' ') + menuSentence().replace(/^오늘 급식은/, S.ymd === S.today ? '오늘 급식은' : '급식은')); } });
   $('#doneAgain').addEventListener('click', function () { S.attempt++; newRound(); });
+  $('#doneFriend').addEventListener('click', function () { S.attempt++; newRound(); say('다음 친구 차례예요! ' + baseMsg(), '', false); speak('다음 친구 차례예요!'); });
   $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound(); });
   $('#doneClose').addEventListener('click', function () { $('#done').hidden = true; });
 
@@ -471,7 +640,7 @@
     paintMute(); renderLevels();
     try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); } catch (e) { allNames = []; }
     foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
-    window.__tray = { S: S, C: C };
+    window.__tray = { S: S, C: C, T: T };
     loadDay(S.today);
   }
   init();

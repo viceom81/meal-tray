@@ -163,7 +163,65 @@
     return { ymd: ymd, rice: c.rice, soup: c.soup, small: c.small };
   }
 
+  // ---------- 따라 쓰기(2026-12) ----------
+  // 설정: localStorage 'jm-tray.trace' = {"1":false,"2":false,"3":true,"4":false} (단계별 켬/끔, 기본은 3단계만 켬)
+  var TRACE_KEY = 'jm-tray.trace';
+  var TRACE_DEFAULT = { 1: false, 2: false, 3: true, 4: false };
+  function parseTrace(str) {
+    var o = { 1: TRACE_DEFAULT[1], 2: TRACE_DEFAULT[2], 3: TRACE_DEFAULT[3], 4: TRACE_DEFAULT[4] }, j = null;
+    try { j = JSON.parse(str); } catch (e) { j = null; }
+    if (j && typeof j === 'object' && !Array.isArray(j)) [1, 2, 3, 4].forEach(function (k) { if (typeof j[k] === 'boolean') o[k] = j[k]; });
+    return o;
+  }
+  function setTrace(map, level, on) {
+    var o = parseTrace(JSON.stringify(map || {}));
+    if (o.hasOwnProperty(level)) o[level] = !!on;
+    return o;
+  }
+  // 이름을 줄로 나눈다: 6글자까지 한 줄, 12글자까지 두 줄(띄어쓰기가 있으면 가운데에 가까운 띄어쓰기에서), 그보다 길면 세 줄
+  function traceLines(name) {
+    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(), ch = Array.from(s), n = ch.length;
+    if (n <= 6) return [s];
+    var parts = n <= 12 ? 2 : 3, out = [], words = s.split(' ');
+    if (parts === 2 && words.length > 1) {
+      var best = null;
+      for (var i = 1; i < words.length; i++) {
+        var a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), d = Math.abs(Array.from(a).length - Array.from(b).length);
+        if (!best || d < best.d) best = { a: a, b: b, d: d };
+      }
+      if (Math.max(Array.from(best.a).length, Array.from(best.b).length) <= 8) return [best.a, best.b];
+    }
+    var nos = ch.filter(function (c) { return c !== ' '; }), per = Math.ceil(nos.length / parts);
+    for (var k = 0; k < nos.length; k += per) out.push(nos.slice(k, k + per).join(''));
+    return out;
+  }
+  // 따라 쓰기 판·칸 이름표가 같이 쓰는 배치(가상 단위, 글자 크기 fs=100). 판과 이름표가 같은 viewBox 를 써서, 아이가 쓴 획이 이름표 위에서도 그 자리에 맞는다.
+  function traceLayout(name) {
+    var fs = 100, cell = fs * 1.12, lineH = fs * 1.3, pad = fs * 0.2;
+    var lines = traceLines(name), maxLen = Math.max(1, Math.max.apply(null, lines.map(function (l) { return Array.from(l).length; })));
+    var vbW = Math.round(maxLen * cell + pad * 2), vbH = Math.round(lines.length * lineH + pad * 2), cells = [];
+    lines.forEach(function (l, i) {
+      var ch = Array.from(l), x0 = (vbW - ch.length * cell) / 2, cy = pad + (i + 0.5) * lineH;
+      ch.forEach(function (c, j) { cells.push({ ch: c, x: +(x0 + (j + 0.5) * cell).toFixed(1), y: +cy.toFixed(1), w: cell, h: lineH, line: i }); });
+    });
+    return { name: String(name), lines: lines, fs: fs, vbW: vbW, vbH: vbH, cells: cells, pen: Math.round(fs * 0.12), dash: [fs * 0.07, fs * 0.05], stroke: fs * 0.034 };
+  }
+  // 따라 쓰기 차례: 칸 순서대로, 놓았고 아직 안 쓴 칸
+  function traceQueue(slotKeys, placed, traced) {
+    return slotKeys.filter(function (k) { return placed && placed[k] != null && !(traced && traced[k]); });
+  }
+  // 획(가상 단위 점 목록) → SVG path. 점 하나는 아주 짧은 선(둥근 끝)으로 점을 찍는다.
+  function strokePath(pts) {
+    if (!pts || !pts.length) return '';
+    var f = function (v) { return (Math.round(v * 10) / 10).toString(); };
+    var d = 'M' + f(pts[0][0]) + ' ' + f(pts[0][1]);
+    if (pts.length === 1) return d + 'l0.1 0';
+    for (var i = 1; i < pts.length; i++) d += 'L' + f(pts[i][0]) + ' ' + f(pts[i][1]);
+    return d;
+  }
+
   return { W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
+    TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });

@@ -29,7 +29,7 @@
 <title>오늘의 급식판 차리기 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../weather/img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tray.css">
+<link rel="stylesheet" href="css/tray.css?v=20261204t">
 </head>
 <body>
 <div class="app" id="app">
@@ -50,7 +50,10 @@
     </div>
   </header>
 
-  <nav class="levels" id="levels" aria-label="단계 고르기" role="radiogroup"></nav>
+  <div class="levelbar">
+    <nav class="levels" id="levels" aria-label="단계 고르기" role="radiogroup"></nav>
+    <button class="tracesw" id="traceSw" type="button" role="switch" aria-checked="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg><span class="t"><span class="m">따라 쓰기</span><span class="tg" aria-hidden="true"><i></i><b id="traceSwText">끔</b></span></span></button>
+  </div>
 
   <main class="main" id="main">
     <p class="banner" id="banner" hidden></p>
@@ -72,6 +75,7 @@
     <h2 id="doneTitle">참 잘했어요!</h2>
     <p id="doneText">오늘의 급식판이 완성됐어요.</p>
     <div class="row">
+      <button class="big friend" id="doneFriend" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.6-3.6 3.1-5.6 6.2-5.6s5.6 2 6.2 5.6"/><path d="M17.5 8.5v6M14.5 11.5h6"/></svg>다음 친구</button>
       <button class="big ghost" id="doneAgain" type="button">한 번 더</button>
       <button class="big" id="doneNext" type="button">다음 단계로</button>
       <button class="big ghost" id="doneClose" type="button">닫기</button>
@@ -79,8 +83,38 @@
   </div>
 </div>
 
-<script src="js/core.js"></script>
-<script src="js/bw.js"></script>
-<script src="js/app.js"></script>
+<div class="overlay" id="traceAsk" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+  <div class="sheet ask">
+    <img src="../weather/img/mascot/versions/v_promise.png" alt="정이와 무니가 약속해요" width="302" height="320">
+    <h2 id="askTitle">이제 이름을 따라 써 볼까요?</h2>
+    <p>점선 글씨 위를 손가락이나 펜으로 따라 써요.</p>
+    <div class="row">
+      <button class="big" id="askStart" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg>따라 쓰기 시작</button>
+      <button class="big ghost" id="askSkip" type="button">그냥 끝내기</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay trace" id="trace" hidden role="dialog" aria-modal="true" aria-labelledby="trTitle">
+  <div class="tboard">
+    <div class="thead">
+      <div class="tthumb" id="trThumb"></div>
+      <div class="tname"><span id="trStep"></span><h2 id="trTitle"></h2></div>
+      <button class="tbtn" id="trSay" type="button" aria-label="이름 읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>읽어 주기</span></button>
+      <button class="tbtn" id="trClose" type="button" aria-label="따라 쓰기 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span id="trCloseText">닫기</span></button>
+    </div>
+    <div class="tpad" id="trPad"><div class="tbox" id="trBox"><svg id="trSvg" aria-hidden="true"></svg><canvas id="trCanvas" aria-label="따라 쓰는 곳: 손가락이나 펜으로 점선 글씨 위를 따라 써요" role="img"></canvas></div></div>
+    <div class="tfoot">
+      <div class="pens" id="trPens" role="radiogroup" aria-label="펜 색"></div>
+      <p class="thint" id="trHint" role="status" aria-live="polite"></p>
+      <button class="big ghost" id="trClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h12"/><path d="M5.5 15.5l8.8-8.8a2 2 0 012.8 0l1.2 1.2a2 2 0 010 2.8L11 18H8z"/></svg>지우기</button>
+      <button class="big" id="trDone" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>다 썼어요</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js?v=20261204t"></script>
+<script src="js/bw.js?v=20261204t"></script>
+<script src="js/app.js?v=20261204t"></script>
 </body>
 </html>

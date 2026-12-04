@@ -71,4 +71,29 @@ const j = { mealServiceDietInfo: [{}, { row: [{ MMEAL_SC_NM: '중식', MLSV_YMD:
 const pd = C.parseNeis(j, '20261203'); ok(pd.rice === '흑미밥' && pd.soup === '콩비지찌개' && !JSON.stringify(pd).includes('5.9'), '알레르기 번호 제거');
 ok(C.parseNeis(j, '20261204') === null && C.parseNeis({ RESULT: { CODE: 'INFO-200' } }, '20261203') === null, '급식 없는 날');
 ok(C.isWeekend('20261205') && !C.isWeekend('20261203') && C.addDays('20261231', 1) === '20270101', '날짜 계산');
+// 7) 따라 쓰기(순수 로직): 설정 기본값·저장값, 줄 나누기, 배치, 차례, 획 경로
+const td = C.parseTrace(null); ok(td[1] === false && td[2] === false && td[3] === true && td[4] === false, '따라 쓰기 기본: 3단계만 켬');
+ok(C.TRACE_KEY === 'jm-tray.trace', '설정 키');
+ok(JSON.stringify(C.parseTrace('망가진{')) === JSON.stringify(td) && JSON.stringify(C.parseTrace('[true]')) === JSON.stringify(td), '깨진 저장값은 기본값');
+const t1 = C.parseTrace(JSON.stringify({ 1: true, 3: false, 9: true, 2: 'yes' })); ok(t1[1] === true && t1[3] === false && t1[2] === false && !(9 in t1), '저장값 읽기(불린만, 1~4단계만)');
+const t2 = C.setTrace(td, 1, true); ok(t2[1] === true && td[1] === false && t2[3] === true, 'setTrace 는 새 객체');
+ok(C.parseTrace(JSON.stringify(C.setTrace(t2, 3, false)))[3] === false, '저장→읽기 왕복');
+ok(JSON.stringify(C.setTrace(td, 7, true)) === JSON.stringify(td), '없는 단계는 무시');
+assert.deepStrictEqual(C.traceLines('메론'), ['메론']);
+assert.deepStrictEqual(C.traceLines('삼색나물무침'), ['삼색나물무침']);
+assert.deepStrictEqual(C.traceLines('임연수카레구이'), ['임연수카', '레구이']);
+assert.deepStrictEqual(C.traceLines('새로나온쌈장무침'), ['새로나온', '쌈장무침']);
+assert.deepStrictEqual(C.traceLines('수제 돈까스 정식'), ['수제', '돈까스 정식']);   // 띄어쓰기에서 나눔(길이 차가 같으면 앞쪽)
+ok(C.traceLines('가나다라마바사아자차카타파하').length === 3, '아주 긴 이름은 세 줄'); ok(true, '줄 나누기');
+['흑미밥', '삼색나물무침', '임연수카레구이', '새로나온쌈장무침', '가나다라마바사아자차카타파하'].forEach(nm => {
+  const L = C.traceLayout(nm);
+  ok(L.cells.map(c => c.ch).join('') === Array.from(nm).filter(c => c !== ' ').join(''), '배치 글자 순서 ' + nm);
+  ok(L.cells.every(c => c.x - c.w / 2 >= 0 && c.x + c.w / 2 <= L.vbW && c.y - c.h / 2 >= 0 && c.y + c.h / 2 <= L.vbH), '배치가 판 안 ' + nm);
+  ok(L.pen > 0 && L.stroke > 0 && L.dash.length === 2, '펜·점선 굵기 ' + nm);
+});
+ok(C.traceLayout('흑미밥').vbW / C.traceLayout('흑미밥').vbH > 1.8 && C.traceLayout('임연수카레구이').lines.length === 2, '긴 이름은 두 줄 배치');
+ok(C.traceLayout('흑미밥').vbW === C.traceLayout('흑미밥').vbW && JSON.stringify(C.traceLayout('메론')) === JSON.stringify(C.traceLayout('메론')), '같은 이름은 같은 배치(판·이름표 획 위치 일치)');
+assert.deepStrictEqual(C.traceQueue(['s1', 's2', 'rice', 'soup'], { s1: 't0', rice: 't2', soup: 't3' }, { rice: { strokes: [] } }), ['s1', 'soup']);
+assert.deepStrictEqual(C.traceQueue(['s1'], {}, {}), []); ok(true, '따라 쓰기 차례(칸 순서, 놓은 칸만, 쓴 칸 빼고)');
+ok(C.strokePath([]) === '' && C.strokePath([[1, 2]]) === 'M1 2l0.1 0' && C.strokePath([[1.04, 2], [3.26, 4]]) === 'M1 2L3.3 4', '획 경로');
 console.log('OK ' + n + ' checks');
