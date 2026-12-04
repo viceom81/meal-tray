@@ -428,6 +428,24 @@ section('정문소식 관리·통계 읽기를 로그인 열쇠(atk)로');
   x = EA.post({ action: 'msgAdminStats', atk: A, days: 7 }); ok(x.gal && x.gal.wait === 0 && x.gal.pub === 0, '에이랩 건수 필드가 있어요(접수 없음)');
 }
 
+/* ═════ 3b2. 행사 자료 관리(폰 관리자 앱, atk) ═════ */
+section('행사 자료 목록·추가·수정·삭제를 로그인 열쇠(atk)로');
+{
+  const EV = makeEnv(); EV.props.ADMIN_PIN = '246810'; EV.props.MSG_PIN = '987654';
+  const A = EV.post({ action: 'msgLogin', pin: '987654', label: '시험' }).atk;
+  let x = EV.post({ action: 'evtList', atk: A }); ok(x.ok && x.items.length === 0 && x.types.join() === '포스터,사진,영상,문서', 'evtList(atk): 빈 목록 + 종류');
+  x = EV.post({ action: 'evtSet', atk: A, row: { date: '20261218', title: '학예회 포스터', type: '포스터', link: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing', aud: 'both' } });
+  ok(x.ok && x.saved.length === 1, 'evtSet(atk) 추가'); const eid = x.saved[0];
+  x = EV.post({ action: 'evtList', atk: A }); ok(x.items.length === 1 && x.items[0].link === 'drive:1AbCdEfGhIjKlMnOpQrStUv' && x.items[0].aud === 'both', '드라이브 링크는 파일 ID 로 바꿔 저장');
+  x = EV.post({ action: 'evtSet', atk: A, row: { id: eid, date: '20261218', title: '학예회 포스터(고침)', type: '포스터', link: 'drive:1AbCdEfGhIjKlMnOpQrStUv', aud: 'teacher' } }); ok(x.ok, 'evtSet(atk) 수정');
+  x = EV.post({ action: 'evtSet', atk: A, row: { date: '20261218', title: '열쇠 든 주소', type: '포스터', link: 'https://x.example.com/a.png?token=abc', aud: 'both' } }); eq([x.ok, x.error], [false, 'link'], '열쇠가 든 그림 주소는 거절(기존 규칙 그대로)');
+  x = EV.post({ action: 'evtList', atk: 'z'.repeat(48) }); eq([x.ok, x.error], [false, 'auth'], '틀린 atk 로 evtList 는 auth');
+  x = EV.post({ action: 'evtList', pin: '246810' }); ok(x.ok && x.items[0].title === '학예회 포스터(고침)' && x.items[0].aud === 'teacher', 'evtList 는 ADMIN_PIN 으로도(기존 방식)');
+  x = JSON.parse(EV.ctx.doGet({ parameter: { action: 'evtGet', mode: 'admin', pin: '246810' } }).getContent()); ok(x.ok && x.items.length === 1, 'GET evtGet mode=admin 그대로');
+  x = EV.post({ action: 'evtDelete', atk: A, id: eid }); ok(x.ok && x.deleted === eid, 'evtDelete(atk)');
+  eq(EV.post({ action: 'evtList', atk: A }).items.length, 0, '지우면 목록에서 사라져요');
+}
+
 /* ═════ 3c. 상황판 원격 제어(ctlGet/ctlSet, 2026-12-05) ═════ */
 section('상황판 원격 제어: ctlGet 공개 읽기 · ctlSet 관리자 열쇠');
 {

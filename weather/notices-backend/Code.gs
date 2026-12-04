@@ -22,6 +22,7 @@
  *   GET  ?action=evtGet&pin=교사또는관리자PIN      → + 교사 대상
  *   GET  ?action=evtGet&mode=admin&pin=관리자PIN   → 모든 줄(관리 화면용)
  *   POST { action:'evtSet', pin:관리자PIN, row:{id?,date,title,type,link,from,to,aud,ref} } / { action:'evtDelete', pin:관리자PIN, id }
+ *   POST { action:'evtList', atk 또는 pin }      → 모든 줄(폰 관리자 앱용, 2026-12-05). evtSet·evtDelete 도 pin 대신 atk 를 받아요.
  *   링크는 드라이브 파일 ID(drive:…)·유튜브 ID(yt:…)·그림 주소(https, 열쇠 없는 것)로만 바꿔 저장해요.
  * 방문자 수(2026-12-02 추가, 비밀번호 없음·공개) — 탭 「방문」(기기·날짜 한 줄씩) + 「방문합계」(오늘·전체 숫자만, 저절로 만들어요)
  *   GET  ?action=visitHit&dev=기기번호   → { ok, v:1, today, total }  한 기기는 하루에 한 번만 세요(날짜는 서버가 한국 시간으로 정해요)
@@ -201,6 +202,7 @@ function doPost(e) {
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!adminAuth_(body)) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     if (body.action === 'adminList') return out_(adminListRes_()); // 폰 관리자 앱: 정문소식 전체 목록(atk 또는 PIN, 본문으로만)
+    if (body.action === 'evtList') return out_(evtAdminRes_()); // 폰 관리자 앱: 행사 자료 전체 목록(atk 또는 PIN, 본문으로만, 2026-12-05)
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -219,7 +221,7 @@ function doPost(e) {
       else if (body.action === 'delete') res = { ok: true, deleted: deleteRow_(body.id) };
       else if (body.action === 'evtSet') res = { ok: true, saved: [evtSet_(body.row, by)] };
       else if (body.action === 'evtDelete') res = { ok: true, deleted: evtDelete_(body.id) };
-      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList 중 하나예요.');
+      else throw userErr_('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList, evtList 중 하나예요.');
       SpreadsheetApp.flush();
       clearCache_();
       return out_(res);
@@ -648,9 +650,7 @@ function evtGet_(p) {
   var today = ymd_(new Date()), mode = String(p.mode || 'student'), teacher = false;
   if (mode === 'admin') {
     if (!checkPin_(p.pin, ['ADMIN_PIN'])) return { ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' };
-    var all = evtRows_().map(function (r) { var o = evtPublic_(r); o.by = r.by; o.at = r.at; return o; });
-    all.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    return { ok: true, kind: 'evt', mode: 'admin', today: today, count: all.length, items: all };
+    return evtAdminRes_();
   }
   if (p.pin) {
     if (!checkPin_(p.pin, ['TEACHER_PIN', 'ADMIN_PIN'])) return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
@@ -668,6 +668,11 @@ function evtGet_(p) {
   return res;
 }
 
+function evtAdminRes_() {
+  var all = evtRows_().map(function (r) { var o = evtPublic_(r); o.by = r.by; o.at = r.at; return o; });
+  all.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  return { ok: true, kind: 'evt', mode: 'admin', today: ymd_(new Date()), count: all.length, items: all, types: EVT_TYPES };
+}
 function evtValidate_(row) {
   if (!row || typeof row !== 'object') throw userErr_('row', '행사 자료 내용이 비었어요.');
   var date = normDate_(row.date); if (!date) throw userErr_('date', '행사 날짜를 날짜로 넣어 주세요(예: 2026-12-04).');
