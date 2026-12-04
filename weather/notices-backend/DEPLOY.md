@@ -191,3 +191,13 @@
 - Code.gs 가 든 프로젝트에 같이 넣고 싶다면 `StatsEntry.gs` 는 빼고, Code.gs 의 doGet/doPost 에서 `statDoGet_(p)` / `statDoPost_(body)` 를 불러요(Stats.gs 맨 위 설명). 건의함 팀의 관리자 열쇠(token)를 쓰고 싶으면 같은 프로젝트에 `adminTokenOk_(token)` 이 있을 때 `token` 도 받아요.
 - 코드를 고친 뒤 다시 배포: 배포 → 배포 관리 → 연필 → 새 버전 → 배포(주소는 그대로).
 - 시험(서버 없이): 상황판 주소 뒤에 `?mockstats&stats=admin`(가짜 서버, 연습 자료). 서버 코드 시험: `node weather/test/stats-server/run.js`.
+
+## 에이랩 GitHub 토큰 갱신 (1년마다)
+
+에이랩(갤러리) 서버가 `viceom81/jm-gallery` 저장소에 파일을 올릴 때 쓰는 GitHub 토큰(스크립트 속성 `GH_TOKEN`, fine-grained, 저장소 1개, Contents Read and write, 최대 1년)이 만료되면 승인해도 에이랩에 안 나타나요. **상세 순서는 `weather/gallery/TOKEN_RENEW.md`** 에 있어요.
+
+- 증상: 승인했는데 에이랩에 안 나타남 / 승인 화면에 「토큰이 만료됐거나 권한이 없을 수 있어요」 / 시트 메뉴 「갤러리 GitHub 연결 확인」 실패.
+- 갱신: GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token (이름 `jm-gallery-publisher`, 저장소 `viceom81/jm-gallery` 하나, Contents Read and write, Metadata read-only, 만료 최대 1년) → 복사 → Apps Script 스크립트 속성 `GH_TOKEN` 덮어쓰기.
+- **토큰 값은 AI가 입력하지 않아요.** 선생님이 직접 복사해 직접 붙여 넣어요(채팅·저장소·문서에 적지 않아요).
+- 갱신 뒤: 옛 토큰은 GitHub 설정에서 Delete, 시트 메뉴 「갤러리 GitHub 연결 확인」과 시험용 올리기로 확인, 만료일은 TOKEN_RENEW.md 의 「토큰 이력」 표에 적어요. 만료 7일 전 선생님 폰 알림 예약이 있어요.
+- 새 대화의 Claude에게: 「에이랩 토큰이 만료됐어요. 저장소 weather/gallery/TOKEN_RENEW.md 대로 도와줘」

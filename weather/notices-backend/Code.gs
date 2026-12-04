@@ -1487,8 +1487,7 @@ function galGh_(tok, method, path, payload) {
 }
 function galGhFail_(g, what) {
   var c = g.code;
-  if (c === 401) return userErr_('ghauth', 'GitHub 토큰이 맞지 않거나 만료됐어요. 시트 메뉴 「갤러리 GitHub 토큰 넣기」로 새 토큰을 넣어 주세요.');
-  if (c === 403) return userErr_('ghauth', 'GitHub가 막았어요(권한 부족이거나 잠시 너무 많이 불렀어요). 토큰의 Contents 쓰기 권한을 확인하고 조금 뒤에 다시 해 주세요.');
+  if (c === 401 || c === 403) return userErr_('ghauth', '토큰이 만료됐거나 권한이 없을 수 있어요. weather/gallery/TOKEN_RENEW.md 대로 새로 만들어 넣어 주세요. (잠시 너무 많이 불러서 막힌 경우라면 조금 뒤에 다시 해 보세요.)');
   if (c === 404) return userErr_('ghrepo', 'GitHub 저장소(' + galRepo_() + ')를 찾지 못했어요. 저장소 이름과 토큰의 저장소 선택을 확인해 주세요.');
   if (c === 409 || c === 422) return userErr_('ghconflict', 'GitHub에서 파일이 겹쳤어요. 잠시 뒤에 다시 눌러 주세요.');
   return userErr_('github', 'GitHub에 ' + what + ' 중 문제가 생겼어요(번호 ' + c + '). 잠시 뒤에 다시 해 주세요.');
@@ -1561,7 +1560,7 @@ function galCheckToken() {
   var msg;
   if (c === 200 && j.permissions && j.permissions.push) msg = '연결 좋아요! 저장소 ' + galRepo_() + ' 에 파일을 올릴 수 있어요.' + (exp ? '\n토큰 만료일: ' + exp : '');
   else if (c === 200) msg = '저장소는 보이지만 쓰기 권한이 없어요. 토큰의 「Contents」 권한을 Read and write 로 해 주세요.';
-  else if (c === 401) msg = '토큰이 맞지 않거나 만료됐어요. 새 토큰을 만들어 다시 넣어 주세요.';
+  else if (c === 401) msg = '토큰이 만료됐거나 권한이 없을 수 있어요. weather/gallery/TOKEN_RENEW.md 대로 새로 만들어 넣어 주세요.';
   else if (c === 404) msg = '저장소 ' + galRepo_() + ' 를 찾지 못했어요. 저장소 이름과, 토큰을 만들 때 고른 저장소를 확인해 주세요.';
   else msg = 'GitHub 응답 번호 ' + c + ' — 잠시 뒤에 다시 해 보세요.';
   ui.alert(msg);

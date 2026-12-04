@@ -270,7 +270,11 @@ eq([r.ok, r.error], [false, 'ghtoken'], 'GH 토큰이 없으면 승인 안 되�
 props.GH_TOKEN = 'ghp_WRONG0000000000000000000000';
 r = post({ action: 'galleryApprove', atk, id: up1.id });
 eq([r.ok, r.error], [false, 'ghauth'], '토큰이 틀리면 ghauth'); ok(!JSON.stringify(r).includes('WRONG'), '오류 글에 토큰이 안 나와요');
-props.GH_TOKEN = gh.token; gh.fail = 500;
+ok(/TOKEN_RENEW\.md/.test(r.message || ''), '401 이면 토큰 갱신 설명서(TOKEN_RENEW.md)를 안내해요');
+props.GH_TOKEN = gh.token; gh.fail = 403;
+r = post({ action: 'galleryApprove', atk, id: up1.id });
+eq([r.ok, r.error], [false, 'ghauth'], '403 도 ghauth'); ok(/TOKEN_RENEW\.md/.test(r.message || '') && /만료됐거나 권한이 없을 수 있어요/.test(r.message || ''), '403 이면 알아보기 쉬운 갱신 안내');
+gh.fail = 500;
 r = post({ action: 'galleryApprove', atk, id: up1.id });
 eq([r.ok, r.error], [false, 'github'], 'GitHub 오류는 다시 하라는 안내'); gh.fail = null;
 ok(Object.keys(gh.files).length === 0, '실패 때는 저장소에 아무것도 없어요');

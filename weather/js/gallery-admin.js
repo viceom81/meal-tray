@@ -75,6 +75,7 @@
   function friendly(e) {
     var c = e && e.code;
     if (c === 'noapi') return '갤러리 서버 주소가 아직 없어요(config.js 의 gallery.backend 또는 메시지함 서버 주소).';
+    if (c === 'ghauth') return '토큰이 만료됐거나 권한이 없을 수 있어요. weather/gallery/TOKEN_RENEW.md 대로 새로 만들어 넣어 주세요.';
     if (c === 'timeout' || c === 'http' || (e && e.name === 'TypeError')) return '서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.';
     if (c === 'pin' || (c === 'action' && !D.loaded)) return '서버를 새 버전으로 올려야 해요(갤러리 기능이 아직 서버에 없어요). SETUP_STEPS 3단계를 해 주세요.';
     return (e && e.message) || '실패했어요. 잠시 뒤에 다시 해 주세요.';
@@ -313,7 +314,7 @@
     D.busy = true; msg('저장하는 중…'); paint(false);
     adminCall({ action: 'galleryRules', rules: E, reconsent: D.reconsent }).then(function (j) {
       D.busy = false; D.rules = { version: j.version, hash: j.hash, rules: j.rules }; D.edit = null;
-      paint(true); msg('판 ' + j.version + '번으로 저장했어요.' + (j.gh === 'ok' ? ' (저장소 rules.json 에도 올렸어요)' : j.gh === 'err' ? ' (저장소 rules.json 에는 못 올렸어요 — 토큰을 확인해 주세요)' : ' (GitHub 토큰이 없어서 서버에만 저장했어요)'), j.gh === 'err' ? 'err' : 'ok');
+      paint(true); msg('판 ' + j.version + '번으로 저장했어요.' + (j.gh === 'ok' ? ' (저장소 rules.json 에도 올렸어요)' : j.gh === 'err' ? ' (저장소 rules.json 에는 못 올렸어요 — 토큰이 만료됐거나 권한이 없을 수 있어요. weather/gallery/TOKEN_RENEW.md 대로 새로 만들어 넣어 주세요)' : ' (GitHub 토큰이 없어서 서버에만 저장했어요)'), j.gh === 'err' ? 'err' : 'ok');
     }, function (e) { D.busy = false; if (e && e.code === 'auth') { D.needPin = true; paint(true); return; } paint(false); msg(friendly(e), 'err'); });
   }
 
