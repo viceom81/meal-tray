@@ -11,7 +11,7 @@ var VER = '20261205-124';
 var CACHE = 'jm-admin-shell-' + VER;
 var SHELL = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
-  'css/admin-app.css?v=' + VER, 'js/shim.js?v=' + VER, 'js/app.js?v=' + VER,
+  'css/admin-app.css?v=' + VER, 'js/shim.js?v=' + VER, 'js/app.js?v=' + VER, 'js/panels.js?v=' + VER,
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png',
   '../js/config.js', '../css/gallery-admin.css', '../js/gallery-admin.js',
   '../fonts/Jua-Regular.woff2', '../img/mascot/mascot_idle.png'

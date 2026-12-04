@@ -66,6 +66,28 @@
         </div>
       </section>
 
+      <section id="v-tk" class="view" data-view="tk" aria-label="전광판" hidden>
+        <div class="tkpv" id="tkPv" aria-label="전광판 미리보기">
+          <div class="tkpv-lab" id="tkPvLab">전광판 미리보기</div>
+          <div class="tkpv-win" id="tkPvWin" role="img" aria-live="off"><div class="tkpv-track" id="tkPvTrack"></div></div>
+        </div>
+        <div class="msgs tkw" id="tkWrap" data-pane="list">
+          <div class="pane plist">
+            <div class="mbar">
+              <div class="chips" id="tkChips" role="tablist" aria-label="소식 거르기"></div>
+              <button type="button" class="btn main sm" data-act="tkNew">✏️ 새 소식</button>
+            </div>
+            <div class="scroll ptr-zone" id="tkList" role="list"></div>
+          </div>
+          <div class="pane pdetail" id="tkEdit"></div>
+        </div>
+      </section>
+
+      <section id="v-st" class="view" data-view="st" aria-label="통계" hidden>
+        <div class="stbar"><div class="chips" id="stChips" role="tablist" aria-label="기간 고르기"></div></div>
+        <div class="scroll ptr-zone" id="stScroll"></div>
+      </section>
+
       <section id="v-set" class="view" data-view="set" aria-label="설정" hidden>
         <div class="scroll" id="setScroll"></div>
       </section>
@@ -75,6 +97,8 @@
       <button type="button" class="tab on" data-act="go" data-v="home" aria-current="page"><span class="ti" aria-hidden="true">🏠</span><span>홈</span></button>
       <button type="button" class="tab" data-act="go" data-v="msgs"><span class="ti" aria-hidden="true">💬</span><span>메시지</span><i class="bdg" id="bdgMsg" hidden></i></button>
       <button type="button" class="tab" data-act="ga"><span class="ti" aria-hidden="true">🔔</span><span>에이랩</span><i class="bdg" id="bdgGa" hidden></i></button>
+      <button type="button" class="tab" data-act="go" data-v="tk"><span class="ti" aria-hidden="true">📺</span><span>전광판</span></button>
+      <button type="button" class="tab" data-act="go" data-v="st"><span class="ti" aria-hidden="true">📊</span><span>통계</span></button>
       <button type="button" class="tab" data-act="go" data-v="set"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
     </nav>
   </div>
@@ -87,5 +111,6 @@
 <script src="../js/config.js"></script>
 <script src="js/shim.js?v=20261205-124"></script>
 <script src="js/app.js?v=20261205-124"></script>
+<script src="js/panels.js?v=20261205-124"></script>
 </body>
 </html>

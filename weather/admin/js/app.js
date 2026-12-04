@@ -1,5 +1,5 @@
 /*
- * app.js — 「정문 관리자」 앱 본체(홈 · 메시지함 · 설정). 서울정문학교 상황판 관리자용 설치형 웹 앱(PWA).
+ * app.js — 「정문 관리자」 앱 본체(홈 · 메시지함 · 설정; 전광판·통계 화면은 panels.js). 서울정문학교 상황판 관리자용 설치형 웹 앱(PWA).
  * ------------------------------------------------------------------------------------------------
  * 서버: 기존 메시지함 웹 앱(config.js suggestBox.msgApiUrl) — 동작 msgLogin · msgAdminPoll · msgAdminAct · msgAdminSend · msgLogout. 서버 코드는 바꾸지 않아요.
  * 에이랩 승인: 기존 승인 창 ../js/gallery-admin.js(JMGalleryAdmin)를 그대로 불러 써요. 올라온 프로그램 미리보기는 그 창의 격리(sandbox) 칸에서만 열려요.
@@ -16,6 +16,7 @@
   var SS = 'jm-admin-app.';
   var POLL_MS = 60000, FOCUS_GAP = 20000;
   var $ = function (id) { return document.getElementById(id); };
+  function P() { return g.JMAdminApp && g.JMAdminApp.panels; } // 전광판·통계 화면(panels.js)이 등록해요
   var S = { view: 'home', filter: 'unread', sel: null, compose: false, users: {}, msgs: [], rev: '', unread: 0, offline: false, loaded: false, lastPoll: 0, busy: false, err: '',
     seen: readSeen(), drafts: {}, gaLoaded: false, gaErr: '', pollT: 0, first: true, prevUnread: -1, prevGa: -1, installEv: null };
 
@@ -37,7 +38,7 @@
   function saveSeen() { lsSet('seen', JSON.stringify(S.seen)); } // 어디까지 봤는지 숫자·번호만(글 내용은 저장하지 않아요)
   function saveUi() { ssSet('ui', JSON.stringify({ view: S.view, filter: S.filter, sel: S.sel })); }
   function loadUi() {
-    try { var o = JSON.parse(ssGet('ui') || 'null'); if (o) { S.view = /^(home|msgs|set)$/.test(o.view) ? o.view : 'home'; S.filter = /^(unread|all|sent|arch)$/.test(o.filter) ? o.filter : 'unread'; S.sel = typeof o.sel === 'string' ? o.sel : null; } } catch (e) {}
+    try { var o = JSON.parse(ssGet('ui') || 'null'); if (o) { S.view = /^(home|msgs|tk|st|set)$/.test(o.view) ? o.view : 'home'; S.filter = /^(unread|all|sent|arch)$/.test(o.filter) ? o.filter : 'unread'; S.sel = typeof o.sel === 'string' ? o.sel : null; } } catch (e) {}
   }
   var toastT = 0;
   function toast(t, err) { var el = $('toast'); el.textContent = t; el.className = 'toast' + (err ? ' err' : ''); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, err ? 4500 : 2600); }
@@ -62,13 +63,14 @@
   }
   function setView(v, quiet) {
     S.view = v; saveUi();
-    ['home', 'msgs', 'set'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+    ['home', 'msgs', 'tk', 'st', 'set'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     var tabs = document.querySelectorAll('.tab[data-v]');
     for (var i = 0; i < tabs.length; i++) { var on = tabs[i].getAttribute('data-v') === v; tabs[i].classList.toggle('on', on); if (on) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current'); }
-    $('topTtl').textContent = v === 'msgs' ? '메시지함' : v === 'set' ? '설정' : '정문 관리자';
+    $('topTtl').textContent = v === 'msgs' ? '메시지함' : v === 'tk' ? '전광판' : v === 'st' ? '통계' : v === 'set' ? '설정' : '정문 관리자';
     if (v === 'msgs') { markMsgSeen(); renderMsgs(); }
     if (v === 'set') renderSet();
     if (v === 'home') renderHome();
+    if (P() && P()[v] && P()[v].show) P()[v].show();
     if (!quiet && history.pushState && v !== 'home') { /* 안드로이드 뒤로가기: 홈으로 */ }
   }
   function renderAll() { renderHome(); renderMsgs(); renderSet(); badges(); }
@@ -149,7 +151,8 @@
     if (!A.loggedIn() || S.busy) return Promise.resolve();
     S.busy = true; var b = $('btnRefresh'); b.classList.add('spin');
     var gaP2 = S.gaLoaded ? Promise.resolve(JMGalleryAdmin.peek(true)).catch(function () {}) : loadGa();
-    return Promise.all([pollMsgs(true), gaP2]).then(function () {
+    var pj = P() && P().refresh ? P().refresh(!!manual) : Promise.resolve();
+    return Promise.all([pollMsgs(true), gaP2, pj]).then(function () {
       S.busy = false; b.classList.remove('spin'); S.first = false;
       if (manual && !S.offline) toast('새로 확인했어요');
       var s = gaState(); if (s.needPin) lockOut('로그인이 풀렸어요. 비밀번호를 다시 넣어 주세요.');
@@ -161,7 +164,7 @@
     else if (S.offline) { n.hidden = false; n.textContent = '서버에 연결하지 못했어요. ' + (S.err || '') ; }
     else n.hidden = true;
   }
-  function lockOut(msg) { stopPoll(); S.msgs = []; S.users = {}; S.rev = ''; S.unread = 0; S.prevUnread = -1; S.prevGa = -1; S.loaded = false; try { if (g.JMGalleryAdmin) { JMGalleryAdmin.close(); } } catch (e) {} showLock(msg); }
+  function lockOut(msg) { if (P() && P().reset) P().reset(); stopPoll(); S.msgs = []; S.users = {}; S.rev = ''; S.unread = 0; S.prevUnread = -1; S.prevGa = -1; S.loaded = false; try { if (g.JMGalleryAdmin) { JMGalleryAdmin.close(); } } catch (e) {} showLock(msg); }
 
   /* ───── 새로 온 것 알림(앱이 열려 있을 때) ───── */
   function notifyNew(text) { toast('🔔 ' + text); try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {} }
@@ -192,6 +195,7 @@
     var h = '<div class="greet">' + esc(dayText()) + ' · 안녕하세요, 선생님</div><div class="cards">' +
       '<button type="button" class="bigcard ga ' + gcls + '" data-act="ga" aria-label="에이랩 승인 대기 ' + (n || 0) + '건 열기">' + (gaNew > 0 && s.st === 'ok' ? '<i class="newpill">새로 ' + gaNew + '</i>' : '') + '<span class="bc-l">' + gl + '</span><span class="bc-n">' + gn + '</span><span class="bc-s">' + esc(gs) + '</span></button>' +
       '<button type="button" class="bigcard msg ' + mcls + '" data-act="go" data-v="msgs" aria-label="안 읽은 메시지 ' + un + '건 열기">' + (mn > 0 ? '<i class="newpill">새로 ' + mn + '</i>' : '') + '<span class="bc-l">💬 안 읽은 메시지</span><span class="bc-n">' + (S.loaded ? un : '…') + '<small>건</small></span><span class="bc-s">' + (S.offline && !S.loaded ? esc(S.err) : un > 0 ? '눌러서 읽고 답장해요' : '모두 읽었어요 · 눌러서 열기') + '</span></button></div>';
+    if (P() && P().homeHtml) h += P().homeHtml();
     h += '<div class="sec">최근 메시지<button type="button" class="more" data-act="go" data-v="msgs">모두 보기 ›</button></div>';
     if (!S.loaded) h += '<div class="empty">' + (S.offline ? esc(S.err) : '불러오는 중…') + '</div>';
     else if (!recent.length) h += '<div class="empty">받은 메시지가 없어요.</div>';
@@ -365,6 +369,7 @@
   g.addEventListener('popstate', function () {
     try { if (g.JMGalleryAdmin && JMGalleryAdmin.running()) { S.gaPushed = false; JMGalleryAdmin.close(); setTimeout(function () { try { JMGalleryAdmin.peek(true); } catch (e) {} renderHome(); badges(); }, 120); return; } } catch (e) {}
     if ($('main').hidden) return;
+    if (P() && P().back && P().back()) return;
     if (S.view === 'msgs' && (S.sel || S.compose)) { S.sel = null; S.compose = false; detKey = ''; saveUi(); renderMsgs(); return; }
   });
   g.addEventListener('online', function () { setNet(); refreshAll(false); });
@@ -416,7 +421,7 @@
   function boot() {
     if (lsGet('big') === '1') document.documentElement.classList.add('big');
     loadUi();
-    var go = Q.get('go'); if (go === 'msgs') S.view = 'msgs'; else if (go === 'ga') S.view = 'home';
+    var go = Q.get('go'); if (go === 'msgs') S.view = 'msgs'; else if (go === 'tk' || go === 'st') S.view = go; else if (go === 'ga') S.view = 'home';
     if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
         reg.addEventListener('updatefound', function () { var w = reg.installing; if (w) w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('새 판이 준비됐어요. 다음에 열 때 바뀌어요.'); }); });
@@ -429,5 +434,5 @@
     setNet();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  g.JMAdminApp = { state: S, refresh: refreshAll };
+  g.JMAdminApp = { state: S, refresh: refreshAll, panels: null, ext: { $: $, esc: esc, toast: toast, ask: ask, fail: fail, ACT: ACT, setView: setView, pushDetail: pushDetail, renderHome: renderHome, saveUi: saveUi, A: A, gaState: gaState, pad: pad } };
 })(window);

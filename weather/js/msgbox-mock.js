@@ -33,6 +33,43 @@
     if (imgs.length > 2 || imgs.some(function (u) { return !IMG_OK.test(u); })) return err('image', '그림 경로가 맞지 않아요(devnotes/img/…, 2장까지).');
     return { ok: true, n: { id: id, date: n.date, title: title, lines: lines, images: imgs, ver: /^\d{8}-\d{1,4}$/.test(String(n.ver || '')) ? n.ver : '' } };
   }
+  /* ── 정문소식·통계(폰 관리자 앱, 2026-12-05): Code.gs adminAuth_·adminList·add/update/delete·msgAdminStats 와 같은 규칙. ?mockold 는 새 판 배포 전 「옛 서버」 흉내 ── */
+  var OLD2 = new URLSearchParams(location.search).has('mockold');
+  function ymdOf(dt) { return dt.getFullYear() + ('0' + (dt.getMonth() + 1)).slice(-2) + ('0' + dt.getDate()).slice(-2); }
+  function seedNotices(d) {
+    if (d.notices) return; var n = new Date(), D = function (k) { var x = new Date(n.getTime() + k * 86400000); return ymdOf(x); };
+    d.notices = [
+      { id: 'N-seed1', start: D(0), end: D(0), title: '오늘은 체육 수업이 있어요', student: '오늘은 체육 수업이 있어요. 운동화를 신어요', teacher: '', target: 'student', course: ['전체'], kind: '일일', place: '', dept: '', show: 'Y', by: '시험', at: '' },
+      { id: 'N-seed2', start: D(1), end: D(2), title: '현장체험학습', student: '현장체험학습을 가요. 도시락과 물을 챙겨요', teacher: '버스 8:40 출발, 교문 앞 집합', target: 'both', course: ['전체'], kind: '월간', place: '교문 앞', dept: '교육과정부', show: 'Y', by: '시험', at: '' },
+      { id: 'N-seed3', start: D(0), end: D(6), title: '교직원 회의', student: '', teacher: '수요일 협의회는 4시에 시작해요', target: 'teacher', course: ['전체'], kind: '주간', place: '', dept: '', show: 'Y', by: '시험', at: '' },
+      { id: 'N-seed4', start: D(3), end: D(3), title: '독감 예방 안내', student: '손을 깨끗이 씻어요', teacher: '', target: 'student', course: ['전체'], kind: '월간', place: '', dept: '', show: 'N', by: '시험', at: '' },
+      { id: 'N-seed5', start: D(-9), end: D(-8), title: '지난 행사', student: '지난 행사 안내예요', teacher: '', target: 'student', course: ['전체'], kind: '월간', place: '', dept: '', show: 'Y', by: '시험', at: '' }
+    ];
+  }
+  function noticeRow(r) {
+    r = r || {}; var s0 = String(r.start || '').replace(/-/g, ''), e0 = String(r.end || r.start || '').replace(/-/g, '');
+    if (!/^\d{8}$/.test(s0)) return err('start', '시작일을 날짜로 넣어 주세요(예: 2026-12-03).');
+    if (!/^\d{8}$/.test(e0)) return err('end', '종료일을 날짜로 넣어 주세요.');
+    if (e0 < s0) return err('end', '종료일이 시작일보다 앞이에요.');
+    var tg = /^(student|teacher|both)$/.test(r.target) ? r.target : ''; if (!tg) return err('target', '대상은 학생, 교사, 모두 중 하나예요.');
+    function cl(v, max) { var x = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (x.length > max) return false; return x; }
+    var title = cl(r.title, 100), st = cl(r.student, 300), te = cl(r.teacher, 300);
+    if (title === false || st === false || te === false) return err('text', '글이 너무 길어요(제목 100자·문구 300자까지).');
+    if (!title && !st && !te) return err('title', '제목이나 문구를 하나는 적어 주세요.');
+    if (!title) title = st || te; if (tg === 'student' && !st) st = title; if (tg === 'teacher' && !te) te = title; if (tg === 'teacher') st = '';
+    if (tg === 'both' && !st) return err('student', '대상이 「모두」이면 학생문구를 적어 주세요.');
+    return { ok: true, n: { start: s0, end: e0, title: title, student: st, teacher: te, target: tg, course: [String(Array.isArray(r.course) ? r.course[0] : r.course || '전체')], kind: String(r.kind || '월간'), place: cl(r.place, 100) || '', dept: cl(r.dept, 30) || '', show: r.show === 'N' ? 'N' : 'Y' } };
+  }
+  function mockStats(days) {
+    var n = new Date(), vis = [], sum = 0, i;
+    for (i = days - 1; i >= 0; i--) { var x = new Date(n.getTime() - i * 86400000), v = 6 + ((x.getDate() * 7 + 3) % 13); vis.push({ d: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2), n: v }); sum += v; }
+    var k = days === 1 ? 1 : days === 7 ? 6 : 24;
+    return { ok: true, v: 1, days: days, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
+      cls: [{ c: '초6-1', min: 95 * k, v: 4 * k, act: 3 * k }, { c: '초5-2', min: 70 * k, v: 3 * k, act: 2 * k }, { c: '초4-1', min: 52 * k, v: 3 * k, act: 1 * k }, { c: '중2-3', min: 33 * k, v: 2 * k, act: 4 * k }],
+      feat: { meal: 31 * k, timetable: 24 * k, calendar: 17 * k, dust: 12 * k, outfit: 9 * k, daily: 6 * k, worksheet: 3 * k }, hasCls: true,
+      tot: { min: 250 * k, v: 12 * k, act: 10 * k, dl: 2 * k }, daily: vis.map(function (o) { return { d: o.d, min: o.n * 20, v: o.n }; }),
+      gal: { wait: 2, pub: 7, rej: 1, hide: 0, up: days === 1 ? 0 : days === 7 ? 3 : 9 } };
+  }
   function run(b) {
     var d = db(), a = b.action, t = Date.now();
     if (/^note/.test(String(a))) {
@@ -78,6 +115,16 @@
       if (String(b.pin || '') !== PIN) return err('pin', '비밀번호가 맞지 않아요.');
       var atk = rnd(); d.sess[h(atk)] = t + 30 * 86400000; save(d); return { ok: true, atk: atk, expires: t + 30 * 86400000, days: 30, rev: d.rev };
     }
+    if (a === 'adminList' || a === 'add' || a === 'update' || a === 'delete') { // 정문소식(atk 또는 PIN)
+      if (b.atk ? (OLD2 || !admin(d, b.atk)) : String(b.pin || '') !== PIN) return b.atk && !OLD2 ? err('auth', '관리자 로그인이 필요해요.') : err('pin', '관리자 비밀번호가 맞지 않아요.');
+      seedNotices(d);
+      if (a === 'adminList') return { ok: true, mode: 'admin', count: d.notices.length, items: d.notices.map(function (o) { return Object.assign({}, o); }), courses: ['전체', '초등', '초저', '중학', '고등', '전공'], kinds: ['월간', '주간', '일일', '공휴일'], max: { title: 100, text: 300 } };
+      if (a === 'delete') { var bi = d.notices.length; d.notices = d.notices.filter(function (o) { return o.id !== b.id; }); if (d.notices.length === bi) return err('id', '그 안내를 찾지 못했어요.'); save(d); return { ok: true, deleted: b.id }; }
+      var nr = noticeRow(b.row); if (!nr.ok) return nr;
+      if (a === 'add') { nr.n.id = 'N' + t.toString(36); nr.n.by = String(b.by || '관리자 화면').slice(0, 30); nr.n.at = ''; d.notices.push(nr.n); save(d); return { ok: true, saved: [nr.n.id] }; }
+      var ex2 = null; d.notices.forEach(function (o) { if (b.row && o.id === b.row.id) ex2 = o; }); if (!ex2) return err('id', '그 안내를 찾지 못했어요(이미 지워졌을 수 있어요).');
+      Object.assign(ex2, nr.n); save(d); return { ok: true, saved: [ex2.id] };
+    }
     if (!admin(d, b.atk)) return err('auth', '관리자 로그인이 필요해요.');
     if (a === 'msgLogout') { delete d.sess[h(b.atk)]; save(d); return { ok: true }; }
     if (a === 'msgAdminPoll' || a === 'msgAdminList') {
@@ -87,6 +134,7 @@
       var ms = d.msgs.filter(function (m) { return !m.del; });
       return { ok: true, rev: d.rev, expires: ex, unread: ms.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length, users: us, msgs: ms.map(function (m) { return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead || 0, ack: m.ack || 0, uRead: m.uRead || 0, arch: m.arch ? 1 : 0, re: m.re || '', bc: m.bc ? 1 : 0 }; }), now: t };
     }
+    if (a === 'msgAdminStats') { if (OLD2) return err('action', '모르는 동작이에요.'); return mockStats(+b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1); }
     if (a === 'msgAdminAct') {
       var want = {}; (b.ids || []).forEach(function (i) { want[i] = 1; }); var c = 0;
       d.msgs.forEach(function (m) {
