@@ -130,7 +130,7 @@
         return;
       }
       if (d.pattern) {
-        var re = new RegExp(d.pattern, 'gm'), m, t = mk(), guard = 0;
+        var re = new RegExp(d.pattern, 'gmi'), m, t = mk(), guard = 0; // i: 대소문자 구분 없이(서버 점검 Code.gs 와 같게)
         while ((m = re.exec(t)) && guard++ < 200) { if (m[0] === '') { re.lastIndex++; continue; } hits.push({ line: lineOf(text, m.index), excerpt: excerpt(text, m.index) }); }
       }
       if (d.kind === 'obf' && d.longLine) {

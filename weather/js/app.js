@@ -1243,6 +1243,7 @@
     if ($('sndMenu') && !$('sndMenu').hidden) return 'snd';
     if (document.querySelector('.jmcal')) return 'activity';
     if (window.JMDayOpen && JMDayOpen.running && JMDayOpen.running()) return 'dayopen'; // 하루 열기 진행 중(창과 창 사이에 새로고침되지 않게) // 오늘의 달력 활동(js/calendar) 중
+    if ((window.JMGallery && JMGallery.busy && JMGallery.busy()) || (window.JMGalleryAdmin && JMGalleryAdmin.running && JMGalleryAdmin.running())) return 'gallery'; // 만듦터 창·올리기·격리 실행 중, 관리자 승인 팝업 중에는 새 판 자동 새로고침을 미뤄요
     try { if (window.speechSynthesis && speechSynthesis.speaking) return 'speak'; } catch (e) {}
     return '';
   }

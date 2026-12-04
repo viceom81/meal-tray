@@ -661,6 +661,13 @@
     dnP = new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'js/devnote-admin.js' + (global.APP_V ? '?v=' + global.APP_V : ''); sc.onload = ok; sc.onerror = function () { dnP = null; no(new Error('devnote')); }; document.head.appendChild(sc); });
     dnP.then(function () { try { JMDevNote.reload(); } catch (e) {} }, function () {});
   }
+  // 선생님 프로그램 갤러리 승인 팝업·관리 화면 「갤러리」 탭(js/gallery-admin.js, css 는 그 파일이 스스로 불러와요): 관리자 모드 기기(또는 ?mockgalleryadmin 시험)에서만 불러와요
+  var gaP = null;
+  function loadGalleryAdmin() {
+    try { if (gaP) return; if (!(/[?&]mockgalleryadmin(=|&|$)/.test(location.search) || (global.JMAdminMode && JMAdminMode.on()))) return; } catch (e) { return; }
+    gaP = new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = 'js/gallery-admin.js' + (global.APP_V ? '?v=' + global.APP_V : ''); sc.onload = ok; sc.onerror = function () { gaP = null; no(new Error('gallery-admin')); }; document.head.appendChild(sc); });
+    gaP.then(function () {}, function () {});
+  }
   function boot() {
     loadAdmin(); loadMy(); setBadge(); autoClass();
     global.addEventListener('jm-class-change', function () { setTimeout(autoClass, 200); }); // 담임·교과 저장(시간표의 jm-tt-class 도 여기로 모여요)
@@ -671,6 +678,7 @@
     if (available()) { setTimeout(function () { poll(true); }, 4000); schedule(); }
     // 관리자 모드 기기에서만 업데이트 노트 초안 승인 팝업(js/devnote-admin.js)을 불러와요(일반 기기는 이 파일도 초안도 받지 않아요)
     loadDevNote(); global.addEventListener('jm-admin-mode', loadDevNote);
+    loadGalleryAdmin(); global.addEventListener('jm-admin-mode', loadGalleryAdmin);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 

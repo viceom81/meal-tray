@@ -152,7 +152,7 @@ const coreFile = process.env.JM_GALLERY_CORE && fs.existsSync(process.env.JM_GAL
 let core = null; if (coreFile) core = require(coreFile);
 SAMPLES.forEach(([name, text, meta]) => {
   const r = run(text, meta);
-  if (core && name !== 'form post') { // 'form post'(method="POST" 대문자)는 서버가 대소문자 구분 없이 봐서 갤러리 창보다 엄격해요
+  if (core) { // 2026-12 통합: 갤러리 창 점검에도 i(대소문자 무시)를 넣어 서버와 같아졌어요(예전엔 'form post' 만 예외였어요)
     const o = core.runChecks(text, Buffer.byteLength(text), meta, def);
     const cb = o.results.filter(x => x.severity === 'block').map(x => x.id).sort(), cw = o.results.filter(x => x.severity === 'warn').map(x => x.id).sort();
     eq(ids(r), { b: cb, w: cw }, '[' + name + '] 서버 점검 = 갤러리 창 점검');

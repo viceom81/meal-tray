@@ -154,6 +154,7 @@
     var st = state(), key = st.count + ':' + st.newCount;
     if (key === lastNote) return; lastNote = key;
     S.listeners.slice().forEach(function (cb) { try { cb(st); } catch (e) {} });
+    try { global.dispatchEvent(new CustomEvent('jm-gallery-new', { detail: st })); } catch (e) {} // 입구 문패(js/gallery-entry.js)의 새 작품 배지가 바로 고쳐 그려져요
   }
 
   /* ───── 규칙 문서 ───── */
