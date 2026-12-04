@@ -28,11 +28,16 @@
   function iga(w) { return w + (batchim(w) ? '이' : '가'); }
   function ieyo(w) { return w + (batchim(w) ? '이에요' : '예요'); }
 
+  // 나이스가 답을 안 하면(멈춤) 15초 뒤 실패로 → 보관해 둔 일정이나 날짜 한 줄로 넘어가요
+  function timeout(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error('timeout')); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); }); }
+  // 금요일에 다음 주 월요일(3일 뒤) 행사: 「내일」이 아니라 「다음 주 월요일」이라고 말해요
+  function nextMon(today, d) { return today.getDay() === 5 && d === 3; }
+
   function call(from, to, key, course) {
     var COURSE = course;
     var u = API + '?Type=json&pIndex=1&pSize=' + (key ? 100 : 5) + '&ATPT_OFCDC_SC_CODE=' + ATPT + '&SD_SCHUL_CODE=' + SCHUL +
       (COURSE ? '&SCHUL_CRSE_SC_NM=' + encodeURIComponent(COURSE) : '') + '&AA_FROM_YMD=' + from + '&AA_TO_YMD=' + to + (key ? '&KEY=' + encodeURIComponent(key) : '');
-    return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('NEIS ' + r.status); return r.json(); }).then(function (j) {
+    return timeout(fetch(u, { cache: 'no-store' }), 15000).then(function (r) { if (!r.ok) throw new Error('NEIS ' + r.status); return r.json(); }).then(function (j) {
       var s = j.SchoolSchedule;
       if (!s) { var code = j.RESULT && j.RESULT.CODE; if (code === 'INFO-200') return { total: 0, rows: [] }; throw new Error('NEIS ' + (code || 'bad')); }
       return { total: +s[0].head[0].list_total_count || 0, rows: (s[1] && s[1].row) || [] };
@@ -74,6 +79,7 @@
     if (d < 0) return null;
     if (d === 0) return '오늘은 ' + ieyo(e.name);
     if (d === 1) return off ? '내일은 ' + ieyo(e.name) : '내일은 ' + iga(e.name) + ' 있어요';
+    if (nextMon(today, d)) return off ? '다음 주 월요일은 ' + ieyo(e.name) : '다음 주 월요일에는 ' + iga(e.name) + ' 있어요';
     return (+e.ymd.slice(4, 6)) + '월 ' + (+e.ymd.slice(6, 8)) + '일 ' + ieyo(e.name);
   }
   function lines(events, today) {
@@ -105,11 +111,11 @@
       try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, days: DAYS, course: course, events: ev })); } catch (e) {}
       return { live: true, events: ev, items: lines(ev, today) };
     }).catch(function (e) {
-      console.warn('[정문 소식] 학사일정을 못 받아 예시 문구를 보여요:', e && e.message);
+      console.warn('[정문 소식] 학사일정을 못 받았어요(보관한 일정 또는 날짜 한 줄만):', e && e.message);
       try { var old = JSON.parse(localStorage.getItem(LS) || 'null'); if (old && old.events) return { live: true, stale: true, events: old.events, items: lines(old.events, today) }; } catch (x) {}
       return { live: false, events: [], items: null };
     });
   }
 
-  global.News = { load: load, lineFor: lineFor, todayLine: todayLine, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo, ymd: ymd, dayDiff: dayDiff };
+  global.News = { load: load, lineFor: lineFor, nextMon: nextMon, todayLine: todayLine, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo, ymd: ymd, dayDiff: dayDiff };
 })(window);

@@ -145,6 +145,7 @@
     if (d <= 0 || /^(오늘|이번 ?주)/.test(text)) return text;
     if (d === 1) return /^내일/.test(text) ? text : '내일 ' + text;
     var m = pd(start);
+    if (d === 3 && m.getDay() === 1) return /^다음 ?주/.test(text) ? text : '다음 주 월요일 ' + text.replace(/^내일 ?/, ''); // 금요일 → 다음 주 월요일
     return (m.getMonth() + 1) + '월 ' + m.getDate() + '일 ' + WD[m.getDay()] + '요일 ' + text;
   }
 

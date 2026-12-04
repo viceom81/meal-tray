@@ -979,7 +979,8 @@
   // items: 문장 또는 { text, teacher } — 교사용 줄은 '교사' 꼬리표와 다른 색
   var LED = { pend: null, timer: 0, bound: false };
   function ledApply(one) { var tr = $('ledTrack'); tr.innerHTML = one + one; tr.dataset.sig = one; LED.pend = null; clearTimeout(LED.timer); } // 두 번 이어 붙여 끊김 없이 흐르게
-  function setLed(items, live, teacherMode) {
+  // placeholder: 소식을 받기 전 임시 줄(날짜 한 줄·예시) — 다음에 오는 진짜 소식은 한 바퀴를 기다리지 않고 바로 바꿔요
+  function setLed(items, live, teacherMode, placeholder) {
     items = items.map(function (x) { return typeof x === 'string' ? { text: x, teacher: false } : x; });
     var one = items.map(function (it) {
       return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + (it.media && window.EvtMedia ? EvtMedia.mark(it.media) : '') + '</span><span class="led-dot"></span>';
@@ -988,17 +989,25 @@
     if (!LED.bound) { LED.bound = true; tr.addEventListener('animationiteration', function () { if (LED.pend != null) ledApply(LED.pend); }); }
     // 같은 내용이면 건드리지 않고(흐름이 처음부터 다시 시작하지 않게), 달라졌으면 흐름을 끊지 않고 '한 바퀴 돈 자리'(앞뒤 그림이 같은 순간)에서 바꿔요
     var running = cur != null && !document.hidden && Scene.motion !== 'off' && getComputedStyle(tr).animationName !== 'none';
+    var wasHolder = LED.holder; LED.holder = !!placeholder;
     if (cur === one) LED.pend = null;
-    else if (cur == null || !running) ledApply(one);
+    else if (cur == null || !running || wasHolder) ledApply(one);
     else { LED.pend = one; clearTimeout(LED.timer); LED.timer = setTimeout(function () { if (LED.pend != null) ledApply(LED.pend); }, 100000); }
     var ex = !!live; if ($('ledEx').hidden !== ex) $('ledEx').hidden = ex;
     if ($('ledMode').hidden !== !teacherMode) $('ledMode').hidden = !teacherMode;
     var lab = '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
     if ($('led').getAttribute('aria-label') !== lab) $('led').setAttribute('aria-label', lab);
   }
+  // 예시 문구(config.js ledItems: 「내일은 즐거운 체육대회가 있어요」 등)는 시험(?mock)·둘러보기(?tour=1)에서만 보여요.
+  // 교실(일반 화면)에서 학사일정·안내를 못 받으면 '오늘 날짜' 한 줄만 — 없는 행사를 진짜처럼 흘리지 않아요(2026-12-04 금 제보).
+  function sampleOk() { return /[?&]mock(=|&|$)/.test(location.search) || !!(window.JMTour && JMTour.on); }
   function sampleLed() { var today = '오늘은 ' + dateText(now()); return (CFG.ledItems || []).map(function (t) { return t.replace('{today}', today); }); }
+  function fallbackLed(placeholder) {
+    if (sampleOk()) setLed(sampleLed(), false, false, placeholder);
+    else setLed(['오늘은 ' + dateText(now()) + '이에요'], true, false, placeholder);
+  }
   function buildLed() {
-    if (!S.news) setLed(sampleLed(), false);
+    if (!S.news) fallbackLed(true);
     if (!window.News) return;
     var NV = window.Notices, v = NV ? NV.view() : null;
     var nc = v ? NV.NEIS_COURSE[v.course] : null;
@@ -1015,7 +1024,7 @@
       if (HE) { n = Object.assign({}, n, { events: HE.filterNews(n.events || []) }); t = Object.assign({}, t, { items: HE.filterNotices(t.items || []) }); }
       var items = HE ? HE.mergeNotices(t.items || [], mineLed) : (t.items || []); // 같은 행사는 한 줄만
       var em = window.EvtMedia ? EvtMedia.visible(now()).length : 0;
-      if (none0 && !em) { setLed(sampleLed(), false); return; }
+      if (none0 && !em) { fallbackLed(false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
       var ev = em ? EvtMedia.led(list, true, now()) : null; if (ev) list = ev.list; // 행사 자료가 있는 줄에 작은 표시
       setLed(list, true, t.mode === 'teacher');
