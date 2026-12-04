@@ -132,7 +132,140 @@
 .ga-lbx { position: absolute; top: 24px; right: 30px; font: inherit; font-size: 30px; padding: 8px 24px; border-radius: 24px; border: 0; background: #FFF; cursor: pointer; }
 .ga-piichk { flex: none; }
 .ga-btn.green:disabled { background: #9FBFA2; border-color: #7FA583; color: #F2F2F2; box-shadow: none; }
+/* 전자칠판(무대) 모양: 정보·점검·작업줄 덮개를 풀어서(display: contents) 오른쪽 칸에 예전처럼 한 줄로 이어요 */
 #gaRight { overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+.ga-r-info, .ga-r-act, .ga-r-sheet { display: contents; }
+.ga-actrow { display: block; position: sticky; bottom: 0; background: #FFF; z-index: 2; padding-top: 6px; }
+.ga-actrow .ga-piichk { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.ga-sheetbtn { display: none; }
 #gaRight .ga-res { flex: none; overflow: visible; }
 .ga-pii { max-height: 300px; }
-#gaRight .ga-acts, #gaRight .ga-more { position: sticky; bottom: 0; background: #FFF; padding: 6px 0 2px; z-index: 2; }
+#gaRight .ga-more { position: sticky; bottom: 0; background: #FFF; padding: 6px 0 2px; z-index: 2; }
+.ga-donebox > summary { list-style: none; cursor: default; } .ga-donebox > summary::-webkit-details-marker { display: none; }
+.ga-lab small { font-size: .75em; color: #777; }
+
+/* ═════ 화면 가득 한 화면(.ga-fit): 폰 앱·일반 창. 전자칠판(무대 안)에서는 쓰지 않아요. 글씨는 em 이라 .ga-ov 의 font-size 로 한꺼번에 키워요 ═════ */
+html:has(.ga-ov.ga-fit:not([hidden])), body:has(.ga-ov.ga-fit:not([hidden])) { overflow: hidden; }
+.ga-ov.ga-fit { position: fixed; inset: 0; height: 100dvh; font-size: 16px; overscroll-behavior: contain; }
+@media (min-width: 1100px) { .ga-ov.ga-fit { font-size: 19px; } }
+.ga-ov.ga-fit .ga-back { position: absolute; inset: 0; }
+.ga-ov.ga-fit .ga-panel { position: absolute; left: 0; top: 0; transform: none; width: 100%; height: 100%; box-sizing: border-box; border-radius: 0; border: 0; gap: 6px; overflow: hidden;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+@media (min-width: 1000px) and (min-height: 700px) { .ga-ov.ga-fit .ga-panel { left: 3vw; top: 3dvh; width: 94vw; height: 94dvh; border-radius: 22px; border: 4px solid #2F86C6; padding: 12px 18px 14px; } }
+/* 위 줄: 제목·탭·새로고침·닫기를 한 줄로 */
+.ga-ov.ga-fit .ga-top { flex-wrap: nowrap; gap: 6px; min-height: 44px; }
+.ga-ov.ga-fit .ga-mas { display: none; }
+.ga-ov.ga-fit .ga-ttl { display: none; font-size: 1.35em; }
+.ga-ov.ga-fit .ga-cnt { font-size: .9em; order: 0; }
+.ga-ov.ga-fit .ga-sp { display: block; flex: 1; }
+.ga-ov.ga-fit .ga-seg { order: 0; flex: none; border-width: 3px; }
+.ga-ov.ga-fit .ga-seg button { font-size: .95em; min-height: 44px; padding: 0 .8em; }
+.ga-ov.ga-fit .gx { display: none; }
+.ga-ov.ga-fit #gaOpenG { display: none; }
+.ga-ov.ga-fit #gaReload { font-size: 0; width: 44px; min-height: 44px; padding: 0; flex: none; order: 0; }
+.ga-ov.ga-fit #gaReload::before { content: '↻'; font-size: 1.5rem; line-height: 1; }
+.ga-ov.ga-fit .ga-x { width: 44px; height: 44px; font-size: 1.5rem; border-width: 3px; order: 0; }
+.ga-ov.ga-fit .ga-btn { font-size: 1em; min-height: 44px; padding: 2px 14px; border-width: 3px; border-radius: 22px; }
+.ga-ov.ga-fit .ga-btn.sm { font-size: .9em; min-height: 44px; }
+@media (max-width: 399px) { .ga-ov.ga-fit .ga-cnt { display: none; } }
+@media (min-width: 700px) {
+  .ga-ov.ga-fit .ga-mas { display: block; height: 40px; max-width: 70px; }
+  .ga-ov.ga-fit .ga-ttl { display: block; }
+  .ga-ov.ga-fit .gx { display: inline; }
+  .ga-ov.ga-fit #gaOpenG { display: inline-block; }
+  .ga-ov.ga-fit #gaReload { font-size: .9em; width: auto; padding: 2px 14px; } .ga-ov.ga-fit #gaReload::before { content: none; }
+}
+/* 몸통: 승인 화면은 격자(칩/목록 · 정보 · 미리보기(남는 높이 전부) · 작업줄), 그 밖(주의사항 고치기·로그인)은 안에서 스크롤 */
+.ga-ov.ga-fit .ga-body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 4px; }
+.ga-ov.ga-fit .ga-body.ga-b-wait { display: grid; overflow: hidden; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 6px; padding: 0; }
+.ga-ov.ga-fit .ga-b-wait > .ga-col { min-height: 0; flex: none; }
+.ga-ov.ga-fit .ga-b-wait > #gaLeft { grid-column: 1; grid-row: 1; }
+.ga-ov.ga-fit .ga-b-wait > .ga-col:nth-child(2) { grid-column: 1; grid-row: 3; display: flex; }
+.ga-ov.ga-fit .ga-b-wait > #gaRight { display: contents; overflow: visible; padding: 0; }
+.ga-ov.ga-fit #gaRight .ga-r-info { display: block; grid-column: 1; grid-row: 2; min-width: 0; }
+.ga-ov.ga-fit #gaRight .ga-r-act { display: flex; flex-direction: column; gap: 4px; grid-column: 1; grid-row: 4; position: relative; min-width: 0; }
+.ga-ov.ga-fit #gaRight > .ga-empty { grid-column: 1; grid-row: 2 / span 3; }
+@media (min-width: 700px) {
+  .ga-ov.ga-fit .ga-body.ga-b-wait { grid-template-columns: minmax(200px, 30%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 12px; }
+  .ga-ov.ga-fit .ga-b-wait > #gaLeft { grid-column: 1; grid-row: 1 / span 3; }
+  .ga-ov.ga-fit .ga-b-wait > .ga-col:nth-child(2) { grid-column: 2; grid-row: 2; }
+  .ga-ov.ga-fit #gaRight .ga-r-info { grid-column: 2; grid-row: 1; }
+  .ga-ov.ga-fit #gaRight .ga-r-act { grid-column: 2; grid-row: 3; }
+  .ga-ov.ga-fit #gaRight > .ga-empty { grid-column: 2; grid-row: 1 / span 3; }
+}
+/* 대기 목록: 좁으면 가로 칩(옆으로 밀어 보기), 넓으면 세로 목록 */
+.ga-ov.ga-fit #gaLeft { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
+.ga-ov.ga-fit .ga-lab { font-size: .9em; margin: 0; flex: none; }
+.ga-ov.ga-fit .ga-lab small { font-size: .85em; }
+.ga-ov.ga-fit .ga-waitlist { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 0 0 4px; gap: 6px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.ga-ov.ga-fit .ga-waitlist .ga-qi { flex: 0 0 auto; min-width: 150px; max-width: 230px; min-height: 52px; padding: 4px 10px; scroll-snap-align: start; border-width: 3px; border-radius: 14px; }
+.ga-ov.ga-fit .ga-qi b { font-size: 1em; } .ga-ov.ga-fit .ga-qi small { font-size: .78em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-ov.ga-fit .ga-empty { font-size: .95em; padding: 6px 4px; }
+.ga-ov.ga-fit .ga-donebox > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: #1B5E92; }
+.ga-ov.ga-fit .ga-donebox > summary::after { content: '▾'; margin-left: 8px; } .ga-ov.ga-fit .ga-donebox[open] > summary::after { content: '▴'; }
+.ga-ov.ga-fit .ga-donebox .ga-list { flex-direction: column; max-height: 24dvh; overflow-y: auto; overflow-x: hidden; }
+.ga-ov.ga-fit .ga-donebox .ga-qi { min-height: 48px; }
+@media (min-width: 700px) {
+  .ga-ov.ga-fit #gaLeft { overflow-y: auto; }
+  .ga-ov.ga-fit .ga-waitlist { flex-direction: column; overflow-x: hidden; overflow-y: auto; flex: 1 1 auto; min-height: 120px; scroll-snap-type: none; }
+  .ga-ov.ga-fit .ga-waitlist .ga-qi { min-width: 0; max-width: none; min-height: 60px; }
+  .ga-ov.ga-fit .ga-donebox { flex: none; } .ga-ov.ga-fit .ga-donebox .ga-list { max-height: 30dvh; }
+}
+/* 정보 줄·미리보기 */
+.ga-ov.ga-fit .ga-info { padding: 4px 10px; gap: 8px; border-radius: 12px; align-items: center; }
+.ga-ov.ga-fit .ga-info img { width: 56px; height: 32px; }
+.ga-ov.ga-fit .ga-info > div { min-width: 0; }
+.ga-ov.ga-fit .ga-info b { font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-ov.ga-fit .ga-info span { font-size: .8em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ga-ov.ga-fit .ga-info span + span { display: none; }
+.ga-ov.ga-fit .ga-banner { font-size: .8em; padding: 4px 10px; }
+.ga-ov.ga-fit .ga-pv { flex: 1; height: auto; min-height: 120px; border-width: 3px; border-radius: 14px; }
+.ga-ov.ga-fit .ga-pvbar { font-size: .85em; padding: 4px 10px; gap: 6px; flex-wrap: nowrap; }
+.ga-ov.ga-fit .ga-pvbar i { font-size: .85em; line-height: 24px; padding: 0 10px; }
+.ga-ov.ga-fit .ga-pvbar span + i + span { display: none; }
+.ga-ov.ga-fit .ga-pvbar button { font-size: .85em; min-height: 36px; white-space: nowrap; }
+.ga-ov.ga-fit .ga-note { font-size: 1em; padding: 16px; }
+/* 아래 고정 작업줄 + 「확인할 곳」 시트 */
+.ga-ov.ga-fit .ga-sheetbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font: inherit; font-size: .95em; text-align: left; border: 3px solid #CFE6F5; background: #FFF; color: #1B5E92; border-radius: 14px; padding: 0 12px; cursor: pointer; }
+.ga-ov.ga-fit .ga-sheetbtn.hot { background: #FF9F2E; border-color: #D9730A; color: #FFF; }
+.ga-ov.ga-fit .ga-sheetbtn i { font-style: normal; }
+.ga-ov.ga-fit .ga-r-sheet { display: none; position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 6px; max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; z-index: 4; flex-direction: column; gap: 8px; box-sizing: border-box;
+  background: #FFFDF8; border: 3px solid #2F86C6; border-radius: 16px; padding: 8px 10px; box-shadow: 0 -8px 24px rgba(18, 50, 85, .3); }
+.ga-ov.ga-fit .sheet-open .ga-r-sheet { display: flex; animation: gaUp .2s ease-out; }
+@keyframes gaUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ga-ov.ga-fit .sheet-open .ga-r-sheet { animation: none; } }
+.ga-ov.ga-fit .ga-r-sheet .ga-sec { font-size: .95em; } .ga-ov.ga-fit .ga-r-sheet .ga-sec small { font-size: .8em; }
+.ga-ov.ga-fit .ga-pii { max-height: none; overflow: visible; border-width: 3px; padding: 6px 8px; }
+.ga-ov.ga-fit .ga-pii-sum { font-size: .9em; } .ga-ov.ga-fit .ga-pii-list li { font-size: .85em; } .ga-ov.ga-fit .ga-pii-list b { font-size: .8em; }
+.ga-ov.ga-fit .ga-pii-more, .ga-ov.ga-fit .ga-thmore { font-size: .85em; }
+.ga-ov.ga-fit .ga-th { width: 56px; height: 56px; border-width: 2px; }
+.ga-ov.ga-fit .ga-res { overflow: visible; flex: none; }
+.ga-ov.ga-fit .ga-cr { font-size: .9em; min-height: 44px; padding: 4px 10px; gap: 8px; } .ga-ov.ga-fit .ga-cr small { font-size: .8em; } .ga-ov.ga-fit .ga-cr .ic { width: 28px; height: 28px; font-size: 1em; }
+.ga-ov.ga-fit .ga-hum { font-size: .9em; padding: 4px 10px; border-width: 3px; gap: 8px; min-height: 44px; align-items: center; } .ga-ov.ga-fit .ga-hum small { font-size: .8em; } .ga-ov.ga-fit .ga-hum .bx { width: 32px; height: 32px; border-width: 3px; font-size: 1.2em; }
+.ga-ov.ga-fit .ga-msg { min-height: 0; font-size: .9em; } .ga-ov.ga-fit .ga-msg:empty { display: none; }
+.ga-ov.ga-fit .ga-how { display: none; font-size: .8em; padding: 4px 10px; }
+@media (min-width: 700px) and (min-height: 600px) { .ga-ov.ga-fit .ga-how { display: block; } }
+.ga-ov.ga-fit .ga-actrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ga-ov.ga-fit .ga-piichk { flex: 1 1 100%; }
+.ga-ov.ga-fit .ga-acts { position: static; background: none; padding: 0; flex: 1 1 100%; gap: 8px; }
+.ga-ov.ga-fit .ga-acts .ga-btn { font-size: 1em; min-height: 48px; }
+.ga-ov.ga-fit .ga-more { position: static; padding: 0; }
+@media (min-width: 700px) { .ga-ov.ga-fit .ga-piichk { flex: 1 1 280px; } .ga-ov.ga-fit .ga-acts { flex: 0 0 auto; min-width: 280px; } }
+.ga-ov.ga-fit .ga-rej { gap: 4px; }
+.ga-ov.ga-fit .ga-chips { flex-wrap: nowrap; overflow-x: auto; } .ga-ov.ga-fit .ga-chips button { font-size: .85em; white-space: nowrap; flex: none; }
+.ga-ov.ga-fit .ga-rej textarea { height: 64px; font-size: 1em; border-width: 3px; }
+@media (max-height: 520px) { .ga-ov.ga-fit .ga-chips { display: none; } .ga-ov.ga-fit .ga-rej textarea { height: 44px; } }
+.ga-ov.ga-fit .ga-lb { position: fixed; }
+/* 로그인·주의사항 고치기 */
+.ga-ov.ga-fit .ga-pin { font-size: 1.05em; } .ga-ov.ga-fit .ga-pin input { font-size: 1em; border-width: 3px; }
+.ga-ov.ga-fit .ga-ed { overflow: visible; flex: none; }
+.ga-ov.ga-fit .ga-edlist { grid-template-columns: 1fr; overflow: visible; flex: none; }
+@media (min-width: 700px) { .ga-ov.ga-fit .ga-edlist { grid-template-columns: 1fr 1fr; } }
+.ga-ov.ga-fit .ga-card { border-width: 3px; } .ga-ov.ga-fit .ga-card h4 { font-size: 1.1em; } .ga-ov.ga-fit .ga-card label { font-size: .85em; }
+.ga-ov.ga-fit .ga-lim { font-size: .9em; } .ga-ov.ga-fit .ga-lim input { width: 100px; }
+.ga-ov.ga-fit .ga-edbar { position: sticky; bottom: 0; background: #FFFDF8; padding: 6px 0; } .ga-ov.ga-fit .ga-edbar label { font-size: .9em; }
+.ga-ov.ga-fit .ga-ed input, .ga-ov.ga-fit .ga-ed textarea { font-size: 1em; border-width: 3px; }
+.ga-ov.ga-fit .ga-seg button { white-space: nowrap; font-size: .9em; padding: 0 .6em; }
+.ga-ov.ga-fit .ga-donebox > summary small { margin-left: 6px; }
+.ga-ov.ga-fit .ga-pvbar { padding: 0 10px; min-height: 44px; }
+.ga-ov.ga-fit .ga-pvbar button { min-height: 44px; }

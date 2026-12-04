@@ -22,7 +22,7 @@
   var SANDBOX = 'allow-scripts allow-modals';
   var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'";
   var D = { ov: null, shown: false, tab: 'wait', wait: [], done: [], rules: null, rev: '', sel: '', body: {}, bodyBusy: '', busy: false, needPin: false, msg: '', msgKind: '', loaded: false,
-    st: 'idle', stAt: 0, pii: {}, scan: {}, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
+    st: 'idle', stAt: 0, pii: {}, scan: {}, sheet: false, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function on() { if (MOCK) return true; try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
@@ -277,8 +277,11 @@
     if (D.ov) return D.ov;
     var o = document.createElement('div'); o.id = 'gaOv'; o.className = 'sg-ov ga-ov'; o.hidden = true;
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', '갤러리 관리자 승인');
-    (document.getElementById('ui') || document.body).appendChild(o);
+    var host = document.getElementById('ui') || document.body, stg = document.getElementById('stage');
+    if (!stg || !stg.contains(host)) o.classList.add('ga-fit'); // 전자칠판(1920×1080 무대) 밖(폰 앱·일반 창)에서는 화면 가득 한 화면 배치(.ga-fit)
+    host.appendChild(o);
     o.addEventListener('click', onClick); o.addEventListener('input', onInput);
+    o.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('ga-donebox')) D.doneOpen = e.target.open; }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && D.shown && !D.busy) close(); });
     D.ov = o; return o;
   }
@@ -286,7 +289,7 @@
     var masc = esc((global.JMBoard && JMBoard.bubbleImg && JMBoard.bubbleImg()) || V('img/mascot/mascot_idle.png'));
     return '<div class="ga-back"></div><div class="ga-panel" role="document">' +
       '<div class="ga-top"><img class="ga-mas" src="' + masc + '" alt=""><span class="ga-ttl" id="gaTtl"></span><span class="ga-cnt" id="gaCnt"></span><span class="ga-sp"></span>' +
-      '<div class="ga-seg" role="tablist"><button type="button" data-ga="tab" data-t="wait" id="gaTabW">승인하기</button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항 고치기</button></div>' +
+      '<div class="ga-seg" role="tablist"><button type="button" data-ga="tab" data-t="wait" id="gaTabW">승인<span class="gx">하기</span></button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항<span class="gx"> 고치기</span></button></div>' +
       '<button type="button" class="ga-btn sm blue" data-ga="gallery" id="gaOpenG">갤러리 열기</button>' +
       '<button type="button" class="ga-btn sm blue" data-ga="reload" id="gaReload" aria-label="새로 고침">↻ 새로고침</button>' +
       '<button type="button" class="ga-x" data-ga="close" aria-label="닫기">✕</button></div>' +
@@ -301,6 +304,7 @@
     o.querySelector('#gaTabW').className = D.tab === 'wait' ? 'on' : ''; o.querySelector('#gaTabR').className = D.tab === 'rules' ? 'on' : '';
     var g = o.querySelector('#gaOpenG'); g.hidden = !(global.JMGallery && typeof JMGallery.open === 'function');
     var body = o.querySelector('#gaBody'), k = D.tab + '|' + D.needPin + '|' + (D.srvErr ? 1 : 0);
+    body.classList.toggle('ga-b-wait', !D.needPin && D.tab === 'wait' && !D.srvErr);
     if (full || body._k !== k) { body._k = k; body._sel = null; body.innerHTML = D.needPin ? pinHtml() : D.tab === 'rules' ? rulesHtml() : waitHtml(); body.querySelector('#gaPv') && (body.querySelector('#gaPv')._k = ''); }
     if (!D.needPin && D.tab === 'wait') { paintLists(); paintRight(); paintPreview(); }
     msg(D.msg, D.msgKind);
@@ -319,8 +323,8 @@
   }
   function paintLists() {
     var el = D.ov.querySelector('#gaLeft'); if (!el) return;
-    var h = '<div class="ga-lab">승인을 기다리는 것</div><div class="ga-list" style="flex:none;max-height:520px">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
-      '<div class="ga-lab">최근 처리</div><div class="ga-list">' + (D.done.length ? D.done.map(function (r) { return itemHtml(r, true); }).join('') : '<div class="ga-empty">아직 처리한 것이 없어요.</div>') + '</div>';
+    var h = '<div class="ga-lab">승인을 기다리는 것 <small>' + D.wait.length + '건</small></div><div class="ga-list ga-waitlist">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
+      '<details class="ga-donebox"' + ((D.doneOpen == null ? !D.ov.classList.contains('ga-fit') : D.doneOpen) ? ' open' : '') + '><summary class="ga-lab">최근 처리 <small>' + D.done.length + '건</small></summary><div class="ga-list">' + (D.done.length ? D.done.map(function (r) { return itemHtml(r, true); }).join('') : '<div class="ga-empty">아직 처리한 것이 없어요.</div>') + '</div></details>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   function infoHtml(r) {
@@ -332,24 +336,31 @@
   function paintRight() {
     var el = D.ov.querySelector('#gaRight'); if (!el) return;
     var r = cur(), h = '';
-    if (!r) { h = '<div class="ga-empty">처리할 프로그램을 왼쪽에서 골라 주세요.</div>'; }
+    if (!r) { h = '<div class="ga-empty">처리할 프로그램을 ' + (D.ov.classList.contains('ga-fit') ? '위' : '왼') + '쪽에서 골라 주세요.</div>'; }
     else {
-      var isWait = r.status === '대기';
-      h += '<div id="gaInfo">' + infoHtml(r) + '</div>';
+      var isWait = r.status === '대기', sc = isWait ? scanOf(r) : null;
+      // ① 정보 줄 ② 「확인할 곳」 시트(점검 결과·직접 확인) ③ 아래 고정 작업줄. 전자칠판(무대)에서는 세 덩어리가 풀려서(display: contents) 예전처럼 한 줄로 이어져요.
+      h += '<div class="ga-r-info"><div id="gaInfo">' + infoHtml(r) + '</div>';
       if (!D.gh.token) h += '<div class="ga-banner">GitHub 토큰이 아직 서버에 없어요. 승인해도 올라가지 않아요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요(SETUP_STEPS 2단계).</div>';
-      if (isWait) h += D.body[r.id] && D.body[r.id].html ? '<div class="ga-sec">확인할 곳 <small>개인정보·그림</small></div>' + piiHtml(r) : '<div class="ga-pii-wait">확인할 곳을 찾는 중…</div>';
-      h += '<div class="ga-sec">자동 점검 결과</div><div class="ga-res">';
-      rowsFor(r).forEach(function (x) { h += '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; });
       h += '</div>';
+      var sheet = '';
+      if (isWait) sheet += D.body[r.id] && D.body[r.id].html ? '<div class="ga-sec">확인할 곳 <small>개인정보·그림</small></div>' + piiHtml(r) : '<div class="ga-pii-wait">확인할 곳을 찾는 중…</div>';
+      sheet += '<div class="ga-sec">자동 점검 결과</div><div class="ga-res">';
+      rowsFor(r).forEach(function (x) { sheet += '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; });
+      sheet += '</div>';
       if (isWait) {
-        h += '<button type="button" class="ga-hum ga-piichk' + (piiOk(r) ? ' on' : '') + '" data-ga="piiok" aria-pressed="' + piiOk(r) + '"><span class="bx">' + (piiOk(r) ? '✓' : '') + '</span><span>학생 이름·얼굴·연락처가 없는지 확인했어요</span></button>';
-        h += '<div class="ga-hums">';
+        sheet += '<div class="ga-hums">';
         humanItems().forEach(function (it) {
           var on = (D.human[r.id] || {})[it.id];
-          h += '<button type="button" class="ga-hum' + (on ? ' on' : '') + '" data-ga="human" data-i="' + esc(it.id) + '" aria-pressed="' + (!!on) + '"><span class="bx">' + (on ? '✓' : '') + '</span><span>직접 확인했어요 — 「' + esc(it.title) + '」<small>' + esc(it.text) + '</small></span></button>';
+          sheet += '<button type="button" class="ga-hum' + (on ? ' on' : '') + '" data-ga="human" data-i="' + esc(it.id) + '" aria-pressed="' + (!!on) + '"><span class="bx">' + (on ? '✓' : '') + '</span><span>직접 확인했어요 — 「' + esc(it.title) + '」<small>' + esc(it.text) + '</small></span></button>';
         });
-        h += '</div>';
+        sheet += '</div>';
       }
+      var sumTxt = isWait ? (sc ? '확인할 곳 · 의심 ' + sc.total + '곳 · 그림 ' + sc.imgTotal + '장' : '확인할 곳 · 찾는 중…') : '점검 결과';
+      var hot = isWait && sc && sc.total > 0;
+      h += '<div class="ga-r-act' + (D.sheet ? ' sheet-open' : '') + '">' +
+        '<div class="ga-r-sheet" id="gaSheet" role="region" aria-label="확인할 곳">' + sheet + '</div>' +
+        '<button type="button" class="ga-sheetbtn' + (hot ? ' hot' : '') + '" data-ga="sheet" aria-expanded="' + !!D.sheet + '"><span>' + esc(sumTxt) + '</span><i>' + (D.sheet ? '▴' : '▾') + '</i></button>';
       h += '<div class="ga-msg" id="gaMsg" role="status" aria-live="polite"></div>';
       if (isWait) h += '<div class="ga-how"><b>승인</b>하면 전시관에 걸려요 · <b>반려</b>하면 사유를 적어요(올린 선생님이 봐요)</div>';
       if (isWait) {
@@ -358,16 +369,18 @@
             '<textarea id="gaReason" maxlength="100" placeholder="반려 이유를 적어 주세요(100자까지, 올린 선생님이 봐요)">' + esc(D.reason) + '</textarea>' +
             '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="rejcancel">취소</button><button type="button" class="ga-btn red" data-ga="rejsend"' + (D.busy ? ' disabled' : '') + '>반려하기</button></div></div>';
         } else {
-          h += '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy || !piiOk(r) ? ' disabled' : '') + (piiOk(r) ? '' : ' title="먼저 「학생 이름·얼굴·연락처가 없는지 확인했어요」를 눌러 주세요"') + '>✓ 승인하고 전시</button></div>';
+          h += '<div class="ga-actrow"><button type="button" class="ga-hum ga-piichk' + (piiOk(r) ? ' on' : '') + '" data-ga="piiok" aria-pressed="' + piiOk(r) + '"><span class="bx">' + (piiOk(r) ? '✓' : '') + '</span><span>학생 이름·얼굴·연락처가 없는지 확인했어요</span></button>' +
+            '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy || !piiOk(r) ? ' disabled' : '') + (piiOk(r) ? '' : ' title="먼저 「학생 이름·얼굴·연락처가 없는지 확인했어요」를 눌러 주세요"') + '>✓ 승인하고 전시</button></div></div>';
         }
       } else {
         h += '<div class="ga-more">' + (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="hide"' + (D.busy ? ' disabled' : '') + '>🔒 비공개로 바꾸기</button>' : '') + (r.status === '비공개' ? '<button type="button" class="ga-btn sm blue" data-ga="unhide"' + (D.busy ? ' disabled' : '') + '>다시 공개</button>' : '') +
           ((r.status === '게시' || r.status === '비공개' || r.status === '반려') ? '<button type="button" class="ga-btn sm red" data-ga="del"' + (D.busy ? ' disabled' : '') + '>삭제</button>' : '') + '</div>' +
           (r.status === '반려' ? '<div class="ga-empty">반려 이유: ' + esc(r.reason) + '</div>' : '') + (r.commit ? '<div class="ga-empty">GitHub 기록 ' + esc(r.commit) + '</div>' : '');
       }
+      h += '</div>';
     }
     var sig = r ? r.id + '|' + h : h;
-    if (el._h !== sig) { var ta = el.querySelector('#gaReason'), keep = ta && document.activeElement === ta ? ta.selectionStart : -1; el._h = sig; el.innerHTML = h; if (keep >= 0) { var t2 = el.querySelector('#gaReason'); if (t2) { t2.focus(); t2.setSelectionRange(keep, keep); } } }
+    if (el._h !== sig) { var ta = el.querySelector('#gaReason'), keep = ta && document.activeElement === ta ? ta.selectionStart : -1, ss = el.querySelector('#gaSheet'), st = ss ? ss.scrollTop : 0; el._h = sig; el.innerHTML = h; if (keep >= 0) { var t2 = el.querySelector('#gaReason'); if (t2) { t2.focus(); t2.setSelectionRange(keep, keep); } } var s2 = el.querySelector('#gaSheet'); if (s2 && st) s2.scrollTop = st; }
   }
   function msg(t, kind) { D.msg = t || ''; D.msgKind = kind || ''; var m = D.ov && D.ov.querySelector('#gaMsg'); if (m) { m.textContent = D.msg; m.className = 'ga-msg' + (kind ? ' ' + kind : ''); } }
 
@@ -425,8 +438,9 @@
     else if (a === 'reload') { D.rev = ''; refresh(true); }
     else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
     else if (a === 'tab') { D.tab = el.getAttribute('data-t'); D.rejecting = false; msg(''); if (D.tab === 'rules') { D.edit = null; (D.rules ? Promise.resolve() : loadRules()).then(function () { paint(true); }, function (er) { msg(friendly(er), 'err'); }); } paint(true); }
-    else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
+    else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.sheet = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
     else if (a === 'restart') { var box = D.ov.querySelector('#gaPv'); if (box) box._k = ''; paintPreview(); }
+    else if (a === 'sheet') { D.sheet = !D.sheet; paintRight(); }
     else if (a === 'piiok') { var rp = cur(); if (!rp) return; D.pii[rp.id] = !D.pii[rp.id]; paintRight(); }
     else if (a === 'img') showImg(+el.getAttribute('data-i'));
     else if (a === 'imgclose') { var lb = D.ov.querySelector('.ga-lb'); if (lb) lb.remove(); }
@@ -446,11 +460,11 @@
   function act(action, extra, okMsg, pre) {
     if (D.busy) return;
     var r = cur(); if (!r) return;
-    var bad = pre && pre(r); if (bad) { msg(bad, 'err'); return; }
+    var bad = pre && pre(r); if (bad) { if (!D.sheet) { D.sheet = true; paintRight(); } msg(bad, 'err'); return; }
     D.busy = true; msg(action === 'galleryApprove' ? 'GitHub 에 올리는 중… (몇 초 걸려요)' : '처리하는 중…'); paintRight();
     var body = { action: action, id: r.id }; Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
     adminCall(body).then(function () {
-      D.busy = false; D.rejecting = false; D.reason = ''; D.rev = ''; var was = D.sel;
+      D.busy = false; D.rejecting = false; D.sheet = false; D.reason = ''; D.rev = ''; var was = D.sel;
       return refresh(true).then(function () { if (D.sel === was) D.sel = D.wait[0] ? D.wait[0].id : ''; paint(true); msg(okMsg, 'ok'); });
     }, function (e) {
       D.busy = false;
