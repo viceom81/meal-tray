@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-04",
   "reconsent": true,
   "killSwitch": false,
@@ -18,7 +18,7 @@
     { "id": "R-review", "ic": "⏳", "title": "승인·반려", "level": "must",
       "text": "승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.", "detail": "반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요." },
     { "id": "R-edit", "ic": "✏", "title": "수정·삭제 요청", "level": "info",
-      "text": "수정·삭제는 게시판 「질문과 답」에 요청하면 돼요.", "detail": "관리자(엄지현 선생님)에게 말해도 돼요." }
+      "text": "수정·삭제는 엄지현 선생님께 직접 말씀해 주세요.", "detail": "고치거나 내리고 싶은 프로그램이 있으면 알려 주세요." }
   ],
   "checks": {
     "C-size": { "kind": "size", "label": "파일 크기", "severity": "block", "hint": "한도를 넘었어요. 그림·소리를 줄여 주세요." },
