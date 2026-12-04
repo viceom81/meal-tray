@@ -126,7 +126,7 @@ window.WEATHER_CONFIG = {
   //   rulesUrl: 서버 판 주의사항(rules.json) 주소. 있으면 우선 쓰고, 없거나 못 받으면 상황판 쪽 기본본(gallery/rules.json)을 써요.
   //   backend: 올리기(galleryUpload)를 받는 Apps Script 웹 앱 주소(…/exec) — 공개돼도 되는 주소(PIN·토큰은 여기에 적지 않아요).
   //   점검: 주소 뒤에 ?mockgallery (가짜 목록·가짜 올리기, 교사 비밀번호 1234) · ?mockgallery=empty|slow|down
-  gallery: { base: '', rulesUrl: '', backend: '' },
+  gallery: { base: 'https://viceom81.github.io/jm-gallery/', rulesUrl: 'https://viceom81.github.io/jm-gallery/rules.json', backend: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec' },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
   // 쉬는 시간 안내창(js/recess.js): 수업 사이 빈 시간이 시작되면 「쉬는 시간 · 2교시 전 · 남은 시간」이 떠요(점심시간·수업 중·하교 뒤는 안 떠요)
