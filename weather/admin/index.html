@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>정문 관리자</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="서울정문학교 상황판 관리자 앱">
+<meta name="theme-color" content="#2E9C8A">
+<!-- 다른 사이트로 글을 보내지 못하게(서버는 메시지함 웹 앱 하나뿐). 이 글은 올린 프로그램 미리보기(격리 창)에도 물려져서, 스크립트·그림 제한은 두지 않고 보내기·양식·기준 주소만 막아요. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="정문 관리자">
+<link rel="preload" href="../fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<script>window.APP_V = '20261205-1'; /* 코드·그림을 바꾸면 이 값과 아래 ?v= , sw.js 의 VER 을 함께 올려요(캐시 새로고침) */</script>
+<link id="gaCss" rel="stylesheet" href="../css/gallery-admin.css"><!-- 기존 승인 창 모양(id 를 gaCss 로 두면 gallery-admin.js 가 또 불러오지 않아요) -->
+<link rel="stylesheet" href="css/admin-app.css?v=20261205-1">
+</head>
+<body>
+<div id="app">
+
+  <!-- 잠금(로그인) 화면 -->
+  <section id="lock" class="lock" hidden aria-labelledby="lockTtl">
+    <div class="lock-card">
+      <img class="lock-mas" src="../img/mascot/mascot_idle.png" alt="" width="188" height="176">
+      <h1 id="lockTtl">정문 관리자</h1>
+      <p class="lock-sub">관리자 비밀번호(PIN)를 넣어 주세요.</p>
+      <form id="lockForm" autocomplete="off">
+        <input id="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" aria-label="관리자 PIN" enterkeyhint="go">
+        <label class="rem"><input id="rem" type="checkbox"><span class="bx" aria-hidden="true"></span><span>이 기기에서 기억해요<small>끄면 앱을 닫을 때 다시 물어요. 비밀번호 자체는 저장하지 않아요.</small></span></label>
+        <div id="lockMsg" class="lock-msg" role="status" aria-live="polite"></div>
+        <button id="lockGo" class="btn big main" type="submit">들어가기</button>
+      </form>
+      <p id="mockHint" class="mock-hint" hidden></p>
+    </div>
+  </section>
+
+  <!-- 본 화면 -->
+  <div id="main" class="main" hidden>
+    <header class="top">
+      <img class="top-mas" src="../img/mascot/mascot_idle.png" alt="" width="44" height="41">
+      <h1 class="top-ttl" id="topTtl">정문 관리자</h1>
+      <button type="button" class="ico" id="btnRefresh" data-act="refresh" aria-label="새로고침">↻</button>
+      <button type="button" class="ico lockbtn" id="btnLock" data-act="lock" aria-label="잠그기(로그아웃)"><span aria-hidden="true">🔒</span><b>잠금</b></button>
+    </header>
+    <div id="ptr" class="ptr" aria-hidden="true"><span id="ptrTxt">↓ 당겨서 새로고침</span></div>
+    <div id="netBar" class="netbar" hidden role="status"></div>
+
+    <main id="views" class="views">
+      <section id="v-home" class="view" data-view="home" aria-label="홈">
+        <div class="scroll ptr-zone" id="homeScroll"></div>
+      </section>
+
+      <section id="v-msgs" class="view" data-view="msgs" aria-label="메시지함" hidden>
+        <div class="msgs" id="msgWrap" data-pane="list">
+          <div class="pane plist">
+            <div class="mbar">
+              <div class="chips" id="mChips" role="tablist" aria-label="메시지 거르기"></div>
+              <button type="button" class="btn main sm" data-act="compose">✏️ 새 메시지</button>
+            </div>
+            <div class="scroll ptr-zone" id="mList" role="list"></div>
+          </div>
+          <div class="pane pdetail" id="mDetail"></div>
+        </div>
+      </section>
+
+      <section id="v-set" class="view" data-view="set" aria-label="설정" hidden>
+        <div class="scroll" id="setScroll"></div>
+      </section>
+    </main>
+
+    <nav class="tabs" id="tabs" aria-label="화면 고르기">
+      <button type="button" class="tab on" data-act="go" data-v="home" aria-current="page"><span class="ti" aria-hidden="true">🏠</span><span>홈</span></button>
+      <button type="button" class="tab" data-act="go" data-v="msgs"><span class="ti" aria-hidden="true">💬</span><span>메시지</span><i class="bdg" id="bdgMsg" hidden></i></button>
+      <button type="button" class="tab" data-act="ga"><span class="ti" aria-hidden="true">🔔</span><span>에이랩</span><i class="bdg" id="bdgGa" hidden></i></button>
+      <button type="button" class="tab" data-act="go" data-v="set"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="dlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlgTxt"><div class="dlg-back"></div><div class="dlg-box"><p id="dlgTxt"></p><div class="dlg-btns"><button type="button" class="btn" id="dlgNo">아니요</button><button type="button" class="btn danger" id="dlgYes">네</button></div></div></div>
+</div>
+
+<noscript><p style="padding:24px;font-size:20px">이 앱은 자바스크립트가 필요해요.</p></noscript>
+<script src="../js/config.js"></script>
+<script src="js/shim.js?v=20261205-1"></script>
+<script src="js/app.js?v=20261205-1"></script>
+</body>
+</html>

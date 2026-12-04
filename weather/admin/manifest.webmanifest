@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "정문 관리자",
+  "short_name": "정문 관리자",
+  "description": "서울정문학교 상황판 관리자용: 에이랩 승인 대기와 메시지함을 휴대폰에서 확인해요",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E9F6F3",
+  "theme_color": "#2E9C8A",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "에이랩 승인", "short_name": "승인", "url": "./?go=ga", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "메시지함", "short_name": "메시지", "url": "./?go=msgs", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

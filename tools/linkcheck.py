@@ -4,8 +4,8 @@
 import re, sys, os, glob
 from urllib.parse import urlparse, unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-pages = ['index.html','weather/index.html','timetable/index.html','calendar/index.html','calendar/print.html','weather/worksheet/worksheet.html']
-js = glob.glob('weather/js/*.js')+glob.glob('timetable/js/*.js')+glob.glob('calendar/js/*.js')
+pages = ['index.html','weather/index.html','timetable/index.html','calendar/index.html','calendar/print.html','weather/worksheet/worksheet.html','weather/admin/index.html']
+js = glob.glob('weather/js/*.js')+glob.glob('weather/admin/js/*.js')+glob.glob('timetable/js/*.js')+glob.glob('calendar/js/*.js')
 bad=[]; checked=0; vs={}
 pat = re.compile(r'''(?:href|src)\s*=\s*["']([^"'#]+)["']|(?:window\.open|location\.href\s*=|go|import)\(?\s*['"](\.{1,2}/[^'"]+)['"]''')
 def chk(src, ref, mod=False):
