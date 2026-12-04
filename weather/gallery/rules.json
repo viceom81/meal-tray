@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "updated": "2026-12-04",
+  "reconsent": true,
+  "killSwitch": false,
+  "reviewerName": "엄지현",
+  "limits": { "maxBytes": 512000, "maxTitle": 30, "maxDesc": 120, "maxHow": 300, "maxSources": 100, "maxThumbBytes": 150000, "perDay": 5 },
+  "finalCheck": "위 주의사항을 모두 읽었고, 지켰어요.",
+  "items": [
+    { "id": "R-priv", "ic": "🚫", "title": "개인정보", "level": "must", "human": true,
+      "text": "학생 이름·사진·얼굴·개인정보를 넣지 않았어요.", "detail": "학번, 목소리, 그림 속 이름표도 안 돼요.", "checks": ["C-pii", "C-store"] },
+    { "id": "R-copy", "ic": "©", "title": "저작권", "level": "must", "human": true,
+      "text": "저작권이 있는 그림·캐릭터·음악을 쓰지 않았어요.", "detail": "내가 만들었거나 쓰도록 허락받은 것만 넣어요.", "checks": ["C-copy", "C-ext-res"] },
+    { "id": "R-send", "ic": "📡", "title": "외부 전송 금지", "level": "must",
+      "text": "외부 사이트로 정보를 보내는 코드가 없어요.", "detail": "자동 점검에서도 확인해요.", "checks": ["C-ext-script", "C-net", "C-eval", "C-form", "C-frame", "C-nav", "C-parent", "C-obf"] },
+    { "id": "R-size", "ic": "📦", "title": "용량·형식", "level": "must",
+      "text": "파일 크기는 {maxKB} KB 이하의 HTML 파일 하나예요.", "detail": "그림·소리는 파일 안에 넣어 주세요.", "checks": ["C-size", "C-type"] },
+    { "id": "R-review", "ic": "⏳", "title": "승인·반려", "level": "must",
+      "text": "승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.", "detail": "반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요." },
+    { "id": "R-edit", "ic": "✏", "title": "수정·삭제 요청", "level": "info",
+      "text": "수정·삭제는 게시판 「질문과 답」에 요청하면 돼요.", "detail": "관리자(엄지현 선생님)에게 말해도 돼요." }
+  ],
+  "checks": {
+    "C-size": { "kind": "size", "label": "파일 크기", "severity": "block", "hint": "한도를 넘었어요. 그림·소리를 줄여 주세요." },
+    "C-type": { "kind": "type", "label": "HTML 파일 하나", "severity": "block", "hint": "HTML 문서 하나만 올릴 수 있어요(압축 파일·여러 파일은 안 돼요)." },
+    "C-ext-script": { "label": "바깥 스크립트", "severity": "block", "pattern": "<script\\b[^>]*\\bsrc\\s*=\\s*[\"']?\\s*(?:https?:)?//|\\bimport\\s*\\(?\\s*[\"'](?:https?:)?//|\\bimportScripts\\s*\\(", "hint": "인터넷에서 프로그램을 불러올 수 없어요. 파일 안에 넣어 주세요." },
+    "C-ext-res": { "label": "바깥 그림·글꼴", "severity": "warn", "pattern": "<(?:link|img|source|audio|video|track)\\b[^>]*\\b(?:href|src)\\s*=\\s*[\"']?\\s*(?:https?:)?//|url\\(\\s*[\"']?\\s*(?:https?:)?//|@import\\s+[\"'](?:https?:)?//", "hint": "격리된 창에서는 바깥 그림·글꼴이 안 보여요. 파일 안에 넣어 주세요." },
+    "C-net": { "label": "인터넷 연결 코드", "severity": "warn", "pattern": "\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\b", "escalate": { "severity": "block", "ifAny": "[\"'`]\\s*(?:https?:)?//(?!www\\.w3\\.org/)[A-Za-z0-9]" }, "hint": "인터넷으로 보내거나 받는 코드는 막혀요(바깥 주소가 있으면 올릴 수 없어요)." },
+    "C-eval": { "label": "글자를 코드로 실행", "severity": "block", "pattern": "\\beval\\s*\\(|\\bnew\\s+Function\\s*\\(|\\bFunction\\s*\\(\\s*[\"'`]|\\bset(?:Timeout|Interval)\\s*\\(\\s*[\"'`]", "hint": "eval·new Function·글자로 된 setTimeout 은 쓸 수 없어요." },
+    "C-form": { "label": "입력 내용 전송", "severity": "block", "pattern": "<form\\b[^>]*\\b(?:action\\s*=\\s*[\"']?\\s*(?:https?:)?//|method\\s*=\\s*[\"']?post)", "hint": "form 으로 보내는 기능은 쓸 수 없어요." },
+    "C-frame": { "label": "창 속의 창", "severity": "block", "pattern": "<(?:iframe|frame|frameset|object|embed)\\b", "hint": "iframe·object·embed 는 쓸 수 없어요." },
+    "C-nav": { "label": "화면 이동·새 창", "severity": "warn", "pattern": "<meta\\b[^>]*http-equiv\\s*=\\s*[\"']?refresh|\\bwindow\\s*\\.\\s*open\\s*\\(|(?:^|[^.\\w$])open\\s*\\(\\s*[\"'`]|\\blocation\\s*(?:\\.\\s*(?:href|assign|replace))?\\s*(?:=[^=]|\\()", "hint": "다른 곳으로 이동하거나 새 창을 여는 코드는 격리된 창에서 막혀요." },
+    "C-parent": { "label": "부모 창 접근", "severity": "warn", "pattern": "(?:^|[^.\\w$])(?:window\\s*\\.\\s*)?(?:top|parent|opener)\\s*[.\\[]", "hint": "상황판(부모 창)에는 닿을 수 없어요." },
+    "C-store": { "label": "저장소·쿠키", "severity": "warn", "pattern": "\\bdocument\\s*\\.\\s*cookie\\b|\\bindexedDB\\b|\\blocalStorage\\b|\\bsessionStorage\\b", "hint": "격리된 창에서는 저장 기능이 동작하지 않아요(오류가 날 수 있어요)." },
+    "C-obf": { "label": "읽기 어려운 코드", "severity": "warn", "kind": "obf", "pattern": "(?:\\\\x[0-9a-fA-F]{2}){12,}|fromCharCode\\s*\\(\\s*(?:\\d+\\s*,\\s*){20,}", "longLine": 20000, "hint": "일부러 읽기 어렵게 만든 코드처럼 보여요. 관리자가 한 번 더 살펴봐요." },
+    "C-pii": { "label": "개인정보 모양", "severity": "warn", "pattern": "\\d{6}\\s?-\\s?[1-4]\\d{6}|01[016789][- .]?\\d{3,4}[- .]?\\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\\.[A-Za-z]{2,}|(?:^|[^가-힣])[가-힣]{3}\\s?학생", "hint": "이름·전화번호·이메일처럼 보이는 글자가 있어요. 직접 확인해 주세요." },
+    "C-copy": { "label": "출처 확인", "severity": "warn", "kind": "source", "minMedia": 30000, "hint": "그림·소리 자료가 큰데 출처 칸이 비어 있어요. 출처를 적어 주세요." }
+  }
+}

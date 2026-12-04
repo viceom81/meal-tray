@@ -121,6 +121,12 @@ window.WEATHER_CONFIG = {
   // 건의함: 새 건의함 서버 주소(msgApiUrl)는 공개돼도 되는 Apps Script 웹 앱 주소(…/exec)예요. 비워 두면(배포 전) 「준비 중」으로 보이고 패들렛 건의함만 써요.
   //   읽기·관리는 서버가 열쇠(사용자 token·관리자 로그인 열쇠)로 막아요. PIN·열쇠·시트 주소는 여기에 적지 않아요. 점검: ?mockmsg (서버 없이 시험)
   suggestBox: { enabled: true, msgApiUrl: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec', msg: { adminPollSec: 60, userPollSec: 180 }, url: 'https://padlet.com/newviceom1/padlet-s025zv81d4wdsflm51id', embed: 'https://padlet.com/embed/s025zv81d4wdsflm51id', x: 1446, y: 722, w: 56, h: 74 },
+  // 「만듦터」 갤러리(js/gallery.js · gallery-core.js · css/gallery.css): 선생님들이 만든 프로그램 모음 + 올리기. 비워 두면 「준비 중」 안내예요.
+  //   base: 갤러리 저장소 주소(끝에 /). index.json 과 apps/<id>/app.html.txt 가 있는 곳 — 공개돼도 되는 주소예요.
+  //   rulesUrl: 서버 판 주의사항(rules.json) 주소. 있으면 우선 쓰고, 없거나 못 받으면 상황판 쪽 기본본(gallery/rules.json)을 써요.
+  //   backend: 올리기(galleryUpload)를 받는 Apps Script 웹 앱 주소(…/exec) — 공개돼도 되는 주소(PIN·토큰은 여기에 적지 않아요).
+  //   점검: 주소 뒤에 ?mockgallery (가짜 목록·가짜 올리기, 교사 비밀번호 1234) · ?mockgallery=empty|slow|down
+  gallery: { base: '', rulesUrl: '', backend: '' },
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
   // 쉬는 시간 안내창(js/recess.js): 수업 사이 빈 시간이 시작되면 「쉬는 시간 · 2교시 전 · 남은 시간」이 떠요(점심시간·수업 중·하교 뒤는 안 떠요)
