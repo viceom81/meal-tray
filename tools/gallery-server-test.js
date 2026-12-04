@@ -382,8 +382,11 @@ section('정문소식 관리·통계 읽기를 로그인 열쇠(atk)로');
   x = EA.post({ action: 'adminList', atk: A }); ok(x.items.length === 1 && x.items[0].id === nid && x.items[0].student === row.student && x.items[0].show === 'Y', '추가한 줄이 목록에 같은 필드로 보여요');
   x = EA.post({ action: 'update', atk: A, row: Object.assign({}, row, { id: nid, student: '12월 8일 체험학습, 도시락을 챙겨요', show: 'N' }) }); ok(x.ok, 'atk 로 수정(숨김 포함)');
   x = EA.post({ action: 'adminList', atk: A }); ok(x.items[0].student === '12월 8일 체험학습, 도시락을 챙겨요' && x.items[0].show === 'N', '수정·숨김이 저장돼요');
+  const tick = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3); // 캐시 세대(GEN=Date.now())가 같은 밀리초로 겹치지 않게
+  tick();
   const st0 = JSON.parse(EA.ctx.doGet({ parameter: { mode: 'student', days: '60' } }).getContent()); ok(st0.ok && st0.items.length === 0, '숨긴 줄은 학생 전광판 읽기에서 빠져요');
-  x = EA.post({ action: 'update', atk: A, row: Object.assign({}, row, { id: nid, student: '12월 8일 체험학습, 도시락을 챙겨요', show: 'Y' }) }); ok(x.ok, '다시 보이게');
+  tick(); x = EA.post({ action: 'update', atk: A, row: Object.assign({}, row, { id: nid, student: '12월 8일 체험학습, 도시락을 챙겨요', show: 'Y' }) }); ok(x.ok, '다시 보이게');
+  tick();
   const st1 = JSON.parse(EA.ctx.doGet({ parameter: { mode: 'student', days: '60' } }).getContent()); ok(st1.items.length === 1 && st1.items[0].text.indexOf('도시락') > 0, '보이는 줄은 보드(doGet student)에 같은 문구로 나와요');
   x = EA.post({ action: 'add', atk: A, row: Object.assign({}, row, { student: '가'.repeat(301) }) }); eq([x.ok, x.error], [false, 'text'], '서버 글자 제한(300자)은 atk 로도 지켜져요');
   x = EA.post({ action: 'add', atk: A, row: Object.assign({}, row, { title: '', student: '', teacher: '' }) }); eq([x.ok, x.error], [false, 'title'], '빈 문구는 서버가 거절');

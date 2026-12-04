@@ -64,7 +64,7 @@
     var n = new Date(), vis = [], sum = 0, i;
     for (i = days - 1; i >= 0; i--) { var x = new Date(n.getTime() - i * 86400000), v = 6 + ((x.getDate() * 7 + 3) % 13); vis.push({ d: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2), n: v }); sum += v; }
     var k = days === 1 ? 1 : days === 7 ? 6 : 24;
-    return { ok: true, v: 1, days: days, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
+    return { ok: true, v: 1, days: days, from: vis[0].d, today: vis[vis.length - 1].d, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
       cls: [{ c: '초6-1', min: 95 * k, v: 4 * k, act: 3 * k }, { c: '초5-2', min: 70 * k, v: 3 * k, act: 2 * k }, { c: '초4-1', min: 52 * k, v: 3 * k, act: 1 * k }, { c: '중2-3', min: 33 * k, v: 2 * k, act: 4 * k }],
       feat: { meal: 31 * k, timetable: 24 * k, calendar: 17 * k, dust: 12 * k, outfit: 9 * k, daily: 6 * k, worksheet: 3 * k }, hasCls: true,
       tot: { min: 250 * k, v: 12 * k, act: 10 * k, dl: 2 * k }, daily: vis.map(function (o) { return { d: o.d, min: o.n * 20, v: o.n }; }),

@@ -111,12 +111,12 @@
     return '<div class="dhead"><button type="button" class="btn sm back" data-act="tkBack" aria-label="목록으로">‹ 목록</button><b class="dwho">' + (ex ? '소식 고치기' : '새 소식 쓰기') + '</b></div>' +
       '<div class="tkbody">' +
       '<label class="fl" for="tkText">전광판에 흐를 문구 <small id="tkCnt" class="' + (n > T.max.text ? 'over' : '') + '">' + n + ' / ' + T.max.text + '</small></label>' +
-      '<textarea id="tkText" rows="4" maxlength="' + T.max.text + '" placeholder="예: 내일은 현장체험학습을 가요. 도시락을 챙겨요" aria-describedby="tkHint"></textarea>' +
-      '<p class="tk-hint" id="tkHint">쉬운 말로 한두 문장이 좋아요. 위쪽 띠에서 흐르는 모습을 미리 볼 수 있어요.</p>' +
+      '<textarea id="tkText" rows="3" maxlength="' + T.max.text + '" placeholder="예: 내일은 현장체험학습을 가요. 도시락을 챙겨요" aria-describedby="tkHint"></textarea>' +
+      '<p class="tk-hint" id="tkHint">쉬운 말로 한두 문장이 좋아요. 위 띠에서 흐르는 모습을 미리 봐요.</p>' +
+      '<div class="fl" id="tkWho">누구에게 보일까요?</div><div class="seg" role="group" aria-labelledby="tkWho">' + [['student', '학생'], ['both', '모두'], ['teacher', '교사']].map(function (o) { return '<button type="button" data-act="tkSeg" data-t="' + o[0] + '" class="' + (f.target === o[0] ? 'on' : '') + '" aria-pressed="' + (f.target === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="tk-hint">' + (f.target === 'teacher' ? '교사용 보기에서만 보여요. 학생 화면에는 나오지 않아요.' : '학생 화면 전광판에 흘러요.') + '</p>' +
       '<div class="tk-dates"><label class="fl" for="tkS">시작하는 날<input type="date" id="tkS" value="' + esc(f.start) + '"></label><label class="fl" for="tkE">끝나는 날<input type="date" id="tkE" value="' + esc(f.end) + '"></label></div>' +
       '<div class="chips tk-quick" role="group" aria-label="기간 빠르게 고르기"><button type="button" class="chip" data-act="tkRange" data-n="0">오늘만</button><button type="button" class="chip" data-act="tkRange" data-n="2">3일</button><button type="button" class="chip" data-act="tkRange" data-n="6">1주일</button></div>' +
-      '<div class="fl">누구에게 보일까요?</div><div class="seg" role="group" aria-label="대상">' + [['student', '학생'], ['both', '모두'], ['teacher', '교사']].map(function (o) { return '<button type="button" data-act="tkSeg" data-t="' + o[0] + '" class="' + (f.target === o[0] ? 'on' : '') + '" aria-pressed="' + (f.target === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      '<p class="tk-hint">' + (f.target === 'teacher' ? '교사용 보기에서만 보여요. 학생 화면에는 나오지 않아요.' : '학생 화면 전광판에 흘러요.') + '</p>' +
       '<button type="button" class="tk-sw' + (f.show ? ' on' : '') + '" role="switch" aria-checked="' + f.show + '" data-act="tkSw"><span class="bx" aria-hidden="true"></span><span>전광판에 보이기<small>' + (f.show ? '켜져 있어요. 끄면 지우지 않고 숨겨요.' : '꺼져 있어요(숨김). 보드에는 나오지 않아요.') + '</small></span></button>' +
       '</div>' +
       '<div class="tkdock"><div class="note" id="tkNote" role="status" aria-live="polite"></div><div class="tkacts">' + (ex ? '<button type="button" class="btn danger" data-act="tkDel">🗑 지우기</button>' : '') + '<button type="button" class="btn" data-act="tkBack">취소</button><button type="button" class="btn main" data-act="tkSave">저장하기</button></div></div>';
@@ -239,7 +239,7 @@
       var v = d.visits || {}, hasV = !!v.has, g2 = d.gal || {}, mc = msgCounts(d.days), tot = d.tot || {};
       var gSum = (g2.wait || 0) + (g2.pub || 0) + (g2.rej || 0) + (g2.hide || 0), mSum = mc.inn + mc.out;
       var any = hasV || d.hasCls || gSum > 0 || mSum > 0;
-      h += '<p class="st-per">' + esc(d.from) + (d.days > 1 ? ' ~ ' + esc(d.today) : '') + ' · 서버가 모은 숫자 합계만 보여요(이름·번호 없음)</p>';
+      h += '<p class="st-per">' + (d.from ? esc(d.from) + (d.days > 1 ? ' ~ ' + esc(d.today) : '') + ' · ' : '') + '서버가 모은 숫자 합계만 보여요(이름·번호 없음)</p>';
       if (!any) h += '<div class="empty">아직 모인 통계가 없어요.</div>';
       else {
         h += '<div class="st-tiles">' +
