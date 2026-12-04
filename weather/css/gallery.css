@@ -162,3 +162,15 @@ textarea.gl-field { min-height: 120px; line-height: 1.4; padding-top: 10px; resi
 .gl-more { display: flex; flex-direction: column; gap: 8px; }
 #glNext:disabled { opacity: .45; }
 .gl-admchip { margin-left: auto; align-self: center; }
+
+/* 대표 그림 칸(올리기 한 화면): 작은 미리보기 + 단추 + 한 줄 안내 */
+.gl-throw { display: flex; gap: 14px; align-items: center; border: 3px dashed #CFC3B8; border-radius: 20px; padding: 8px 12px; background: #FFFCF8; }
+.gl-throw.over { background: #E3F5F1; border-color: var(--g); border-style: solid; }
+.gl-thbox, .gl-art.gl-thbox { flex: none; width: 140px; height: 84px; border-radius: 14px; overflow: hidden; position: relative; background: #E3F5F1; border: 2px solid #E5DAD0; }
+.gl-thbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gl-art.gl-thbox.def img { position: static; width: 56px; height: 56px; object-fit: contain; }
+.gl-thside { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.gl-thbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.gl-thbtns .gl-btn { min-height: 52px; font-size: 25px; padding: 0 14px; }
+.gl-thhint { font-size: 21px; color: #6B5A52; line-height: 1.25; }
+.gl-capmsg { font-size: 22px; color: #1F5E24; max-width: 560px; line-height: 1.2; } .gl-capmsg.bad { color: #A31515; }

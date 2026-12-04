@@ -43,7 +43,7 @@
     root: null, open: false, tab: 'shelf', view: 'list', sel: null, f: { subj: 'all', grade: 'all', q: '' },
     idx: { apps: [], loaded: false, updated: '' }, err: '', loading: null, block: {}, newIds: {}, stale: false,
     rules: null, rulesHash: '', rulesSrc: '', rulesErr: '', rulesLoading: null,
-    U: null, run: null, lastFocus: null, idleT: 0, runT: 0, listeners: [], mockP: null, sampleOn: false
+    U: null, run: null, cap: null, capT: 0, lastFocus: null, idleT: 0, runT: 0, listeners: [], mockP: null, sampleOn: false
   };
 
   /* ───── 보조 ───── */
@@ -203,9 +203,9 @@
     r.addEventListener('click', onClick);
     r.addEventListener('input', onInput);
     r.addEventListener('change', onChange);
-    r.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('.gl-drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
-    r.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('.gl-drop'); if (d) d.classList.remove('over'); });
-    r.addEventListener('drop', function (e) { var d = e.target.closest && e.target.closest('.gl-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pickFile(f); });
+    r.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+    r.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) d.classList.remove('over'); });
+    r.addEventListener('drop', function (e) { var th = e.target.closest && e.target.closest('.gl-throw'); if (th) { e.preventDefault(); th.classList.remove('over'); var tf = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (tf && S.U && !S.U.thumbBusy && !S.U.busy) setThumb(tf, '끌어놓은 그림으로 대표 그림을 만들었어요.'); return; } var d = e.target.closest && e.target.closest('.gl-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pickFile(f); });
     r.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.def')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th')) { var p = t.parentNode; t.outerHTML = '<img src="' + esc(t.getAttribute('data-fb')) + '" alt="">'; p.classList.add('def'); p.style.background = t.getAttribute('data-bg') || ''; } }, true);
     ['pointerdown', 'keydown'].forEach(function (ev) { r.addEventListener(ev, bump, true); });
     (document.getElementById('ui') || document.getElementById('stage') || document.body).appendChild(r);
@@ -329,7 +329,7 @@
   /* ───── 올리기 ───── */
   function freshU() {
     var nm = lsGet(K.name) || lsGet('jm-weather.msg.name') || '';
-    return { file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false };
+    return { file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
   }
   function uploadHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -343,8 +343,8 @@
     return oneHtml();
   }
   /* 올리기는 한 화면이에요(2026-12-05): ① 파일 ② 프로그램 이름 ③ 한 줄 설명 ④ 올리는 선생님 이름(이 기기에 기억) ⑤ 동의 한 칸(+「주의사항 보기」 펼침) ⑥ 올리기.
-     교과·학년·사용법·출처는 「더 적기(선택)」에 접어 두고, 비워 두면 교과 「기타」·학년 「전 학년」으로 보내요. 대표 그림은 기본 그림(thumb: null).
-     ※ 나중에 「대표 화면 촬영」을 붙일 때는 이 화면의 U.meta.thumb 에 { kind:'image', data:'data:image/…' } 만 넣어 주면 돼요(보내는 쪽 sendUpload 는 그대로 써요). */
+     교과·학년·사용법·출처는 「더 적기(선택)」에 접어 두고, 비워 두면 교과 「기타」·학년 「전 학년」으로 보내요. 대표 그림은 기본 그림(thumb: null)이고, 「화면으로 찍기」(격리 미리보기 창에서 한 장 찍기) · Ctrl+V 붙여넣기 · 이미지 끌어놓기/고르기로 바꿀 수 있어요.
+     어느 길이든 C.recompress 로 480×288 JPEG(목표 60KB·상한 80KB·서버 maxThumbBytes 이하)로 다시 그려서 U.meta.thumb = { kind:'image', data } 에 넣어요. 실패하면 기본 그림(thumb: null)으로 돌아가고 올리기는 막지 않아요. */
   var DESC_MAX = 60;
   function descMax() { return Math.min(DESC_MAX, lim('maxDesc', 120)); }
   function readyInfo() { // 올리기에 모자란 것 목록(비면 올릴 수 있어요)
@@ -368,6 +368,18 @@
     return '<div class="gl-file' + (bl ? ' bad' : '') + '"><span style="font-size:44px">📄</span><div>' + esc(f.name) + '<small>' + C.fmtKB(f.size) + '</small></div><button type="button" class="gl-btn sm" style="margin-left:auto" data-act="pickfile">바꾸기</button></div>' + line +
       (bl ? '' : '<div><button type="button" class="gl-btn green" data-act="preview"' + (f.text == null ? ' disabled' : '') + '>▶ 먼저 열어 보기</button></div>') + (U.fileErr ? '<div class="gl-hint" style="color:#A31515">' + esc(U.fileErr) + '</div>' : '');
   }
+  function thumbRowHtml() { // 대표 그림 칸(작게 한 줄): 미리보기 + 단추 둘 + 안내
+    var U = S.U, m = U.meta, t = m.thumb && m.thumb.kind === 'image' ? m.thumb : null, can = !!(U.file && U.file.text != null && !(U.chk && U.chk.blocks));
+    var pv = t ? '<div class="gl-thbox"><img src="' + esc(t.data) + '" alt="내 대표 그림"></div>' : artBox({ id: m.title || 'x', subjects: m.subjects }, 'gl-thbox gl-art');
+    var kb = t ? ' · ' + C.fmtKB(C.dataBytes(t.data)) : '';
+    return '<div class="gl-lab2">대표 그림 <small>' + (t ? '내가 정한 그림' + kb : '안 정하면 기본 그림이에요') + '</small></div>' +
+      '<div class="gl-throw" id="glThumbDrop">' + pv + '<div class="gl-thside"><div class="gl-thbtns">' +
+      '<button type="button" class="gl-btn sm green" data-act="capture"' + (can && !U.thumbBusy ? '' : ' disabled') + ' title="' + (can ? '프로그램을 열어 한 장 찍어요' : '먼저 파일을 골라 주세요') + '">📸 화면으로 찍기</button>' +
+      '<button type="button" class="gl-btn sm" data-act="thumbfile"' + (U.thumbBusy ? ' disabled' : '') + '>🖼 그림 고르기</button>' +
+      (t ? '<button type="button" class="gl-btn sm" data-act="thumbdef">기본으로</button>' : '') + '</div>' +
+      '<small class="gl-thhint" id="glThumbMsg" role="status">' + (U.thumbBusy ? '만드는 중이에요…' : U.thumbMsg ? esc(U.thumbMsg) : 'Ctrl+V 로 붙여넣거나 그림 파일을 여기에 끌어놓아도 돼요') + '</small></div>' +
+      '<input type="file" id="glThumbFile" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" hidden></div>';
+  }
   function oneHtml() {
     var U = S.U, m = U.meta, rules = S.rules, n = mustItems().length;
     var ver = ' (판 ' + esc(rules.version) + (rules.updated ? ', ' + esc(rules.updated) : '') + ')';
@@ -377,7 +389,7 @@
       '<div class="gl-lab2">학년 <small>고르지 않으면 「전 학년」</small></div><div class="gl-filters">' + chipsMulti(C.GRADES, m.grades, 'grades') + '</div>' +
       '<div class="gl-lab2">이렇게 써요 (줄마다 한 가지) <small id="cHow"></small></div><textarea class="gl-field" id="fHow" data-f="how" maxlength="' + lim('maxHow', 300) + '" rows="2" placeholder="예) 열기를 눌러요">' + esc(m.how) + '</textarea>' +
       '<div class="gl-lab2">그림·소리 출처 <small>없으면 「직접 만듦」</small></div><input class="gl-field" id="fSrc" data-f="sources" maxlength="' + lim('maxSources', 100) + '" value="' + esc(m.sources) + '" autocomplete="off"></div>' : '';
-    return '<div class="gl-up gl-one"><div class="gl-pane">' + fileSideHtml() + '<input type="file" id="glFile" accept=".html,.htm,text/html" hidden></div>' +
+    return '<div class="gl-up gl-one"><div class="gl-pane">' + fileSideHtml() + thumbRowHtml() + '<input type="file" id="glFile" accept=".html,.htm,text/html" hidden></div>' +
       '<div class="gl-pane">' +
       '<div class="gl-lab2">프로그램 이름 <small id="cTitle"></small></div><input class="gl-field" id="fTitle" data-f="title" maxlength="' + lim('maxTitle', 30) + '" value="' + esc(m.title) + '" autocomplete="off" placeholder="예) 숫자 세기">' +
       '<div class="gl-lab2">한 줄 설명 <small id="cDesc"></small></div><input class="gl-field" id="fDesc" data-f="desc" maxlength="' + descMax() + '" value="' + esc(m.desc) + '" autocomplete="off" placeholder="예) 1부터 10까지 세어 봐요">' +
@@ -445,7 +457,7 @@
     var tok = token();
     var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1,
       meta: { title: m.title.trim(), desc: m.desc.trim(), how: m.how.trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown,
-        thumb: m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
+        thumb: m.thumb && m.thumb.kind === 'image' && C.dataBytes(m.thumb.data) > thumbCap() ? null : m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
       html: C.toBase64(U.file.buf), bytes: U.file.size, sha256: U.file.sha, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: C.checkSummary(U.chk) };
     U.busy = true; render();
     log('btn', 'gallery_upload');
@@ -468,7 +480,7 @@
   /* ───── 격리된 창으로 열기 ───── */
   function closeRun() {
     if (!S.run) return;
-    clearTimeout(S.runT);
+    clearTimeout(S.runT); clearTimeout(S.capT); S.cap = null;
     if (S.run.el && S.run.el.parentNode) S.run.el.parentNode.removeChild(S.run.el); // iframe 도 같이 사라져요
     S.run = null; bump();
     var f = $('.gl-x'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
@@ -476,7 +488,7 @@
   function openRun(a) { // a: 목록의 작품 | { local:true, title, html }
     closeRun();
     var el = document.createElement('div'); el.className = 'gl-run'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', a.title + ' 실행 창');
-    el.innerHTML = '<div class="gl-runbar"><img src="' + esc(mascot()) + '" alt=""><div><b>' + esc(a.title) + '</b><br><small>' + (a.local ? '내 파일을 먼저 열어 보는 중이에요 · 아직 올리지 않았어요' : byLine(a) + '이 만들었어요') + '</small></div><span class="gl-iso" title="상황판의 저장소·열쇠에 닿지 못하는 창이에요">🛡 격리된 창 · 학교 정보와 분리</span><span class="sp"></span>' +
+    el.innerHTML = '<div class="gl-runbar"><img src="' + esc(mascot()) + '" alt=""><div><b>' + esc(a.title) + '</b><br><small>' + (a.capture ? '찍고 싶은 화면을 띄운 뒤 「이 화면 찍기」를 눌러요 · 학생 얼굴·이름이 보이지 않게 해 주세요' : a.local ? '내 파일을 먼저 열어 보는 중이에요 · 아직 올리지 않았어요' : byLine(a) + '이 만들었어요') + '</small></div><span class="gl-iso" title="상황판의 저장소·열쇠에 닿지 못하는 창이에요">🛡 격리된 창 · 학교 정보와 분리</span><span class="sp"></span>' + (a.capture ? '<span class="gl-capmsg" id="glCapMsg" role="status"></span><button type="button" class="gl-btn green" style="min-height:64px" data-act="capnow" id="glCapNow" disabled>📸 이 화면 찍기</button>' : '') +
       '<button type="button" class="gl-btn" style="min-height:64px" data-act="runfs" aria-pressed="false">⛶ 꽉 차게</button><button type="button" class="gl-btn main" style="min-height:64px" data-act="runclose">닫기 ×</button></div>' +
       '<div class="gl-runbody"><div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>여는 중이에요…</h2><p>잠시만 기다려 주세요.</p></div></div>' +
       '<div class="gl-runfoot">💡 이 창은 프로그램만 보여 줘요. 닫으면 갤러리로 돌아와요.<span class="r">sandbox · 쿠키·저장소·부모 창·바깥 연결 없음</span></div>';
@@ -488,7 +500,8 @@
     function show(html) {
       if (S.run !== run) return;
       var b = el.querySelector('.gl-runbody'); b.innerHTML = '';
-      b.appendChild(C.makeFrame(html, a.title));
+      b.appendChild(C.makeFrame(html, a.title, !!a.capture));
+      if (a.capture) { var cn = el.querySelector('#glCapNow'); if (cn) cn.disabled = false; }
     }
     if (a.local) { show(a.html); return; }
     loadBlock().then(function () {
@@ -506,6 +519,54 @@
   }
 
   global.addEventListener('jm-gallery-admin-count', function () { try { var c = S.root && S.open && S.root.querySelector('.gl-admchip'); if (c && global.JMGalleryAdmin) c.innerHTML = JMGalleryAdmin.chipHtml('gl'); } catch (e) {} });
+
+  /* ───── 대표 그림 만들기(화면 찍기 · 붙여넣기 · 파일) ───── */
+  function thumbCap() { return Math.min(C.THUMB_CAP, lim('maxThumbBytes', 150000)); }
+  function setThumb(src, okMsg) { // 어떤 길이든 같은 재압축을 거쳐요. 실패하면 기본 그림으로 돌아가요(올리기는 막지 않아요)
+    var U = S.U; if (!U) return Promise.resolve();
+    U.thumbBusy = true; U.thumbMsg = ''; keepFields(); render();
+    return C.recompress(src, { maxBytes: lim('maxThumbBytes', 150000), goal: C.THUMB_GOAL, cap: C.THUMB_CAP }).then(function (d) {
+      if (C.dataBytes(d) > thumbCap()) throw new Error('size');
+      U.meta.thumb = { kind: 'image', data: d }; U.thumbMsg = okMsg || '대표 그림을 만들었어요.';
+    }, function (e) { U.meta.thumb = null; U.thumbMsg = '그림을 쓰지 못했어요(' + String(e && e.message || '오류').slice(0, 40) + '). 기본 그림으로 올라가요.'; })
+      .then(function () { U.thumbBusy = false; if (S.U === U && S.open && S.tab === 'upload' && !U.done) { keepFields(); render(); } });
+  }
+  function capFrame() { return S.run && S.run.el ? S.run.el.querySelector('iframe') : null; }
+  function capStatus(txt, bad) { var m = S.run && S.run.el.querySelector('#glCapMsg'); if (m) { m.textContent = txt || ''; m.className = 'gl-capmsg' + (bad ? ' bad' : ''); } }
+  function capNow() { // 「이 화면 찍기」: 1회용 값을 보내고, 10초 안에 답이 없으면 안내만 하고 창은 그대로 둬요
+    var fr = capFrame(); if (!S.run || !S.run.a.capture || !fr || !fr.contentWindow) return;
+    var b = S.run.el.querySelector('#glCapNow'); if (S.cap && !S.cap.used) return;
+    var cap = S.cap = { nonce: rnd(32), used: false, run: S.run }; clearTimeout(S.capT);
+    if (b) b.disabled = true; capStatus('찍는 중이에요…');
+    S.capT = setTimeout(function () {
+      if (S.cap !== cap || cap.used) return; cap.used = true;
+      capStatus('이 프로그램은 화면을 못 찍었어요. 닫고 그림을 고르거나 붙여넣어 주세요(기본 그림이 그대로예요).', true); var nb = S.run && S.run.el.querySelector('#glCapNow'); if (nb) nb.disabled = false;
+    }, 10000);
+    try { fr.contentWindow.postMessage({ t: 'jmcap', n: cap.nonce }, '*'); } catch (e) { cap.used = true; clearTimeout(S.capT); capStatus('찍지 못했어요. 기본 그림이 그대로예요.', true); if (b) b.disabled = false; }
+  }
+  var CAP_MAX_CHARS = 700000, CAP_DATA = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}$/;
+  function onCapMsg(e) { // 촬영 틀이 보낸 답: 보낸 창·1회용 값·형식을 모두 확인해요(하나라도 틀리면 조용히 무시)
+    var cap = S.cap, fr = capFrame(), d = e.data;
+    if (!cap || cap.used || !fr || e.source !== fr.contentWindow || e.origin !== 'null') return;
+    if (!d || typeof d !== 'object' || d.t !== 'jmcap' || typeof d.n !== 'string' || d.n !== cap.nonce) return;
+    cap.used = true; clearTimeout(S.capT);
+    var run = cap.run, U = S.U, fail = function (why) { capStatus(why || '이 프로그램은 화면을 못 찍었어요. 닫고 그림을 고르거나 붙여넣어 주세요(기본 그림이 그대로예요).', true); var nb = S.run && S.run.el.querySelector('#glCapNow'); if (nb) nb.disabled = false; };
+    if (d.ok !== true || typeof d.data !== 'string' || d.data.length > CAP_MAX_CHARS || !CAP_DATA.test(d.data)) return fail();
+    C.recompress(d.data, { maxBytes: lim('maxThumbBytes', 150000), goal: C.THUMB_GOAL, cap: C.THUMB_CAP }).then(function (out) {
+      if (S.run !== run || !S.U || S.U !== U) return;
+      if (C.dataBytes(out) > thumbCap()) throw new Error('size');
+      U.meta.thumb = { kind: 'image', data: out }; U.thumbMsg = '화면을 찍어서 대표 그림을 만들었어요.'; closeRun(); keepFields(); render();
+    }).catch(function () { if (S.run === run) fail('찍은 그림을 쓸 수 없었어요. 다시 찍거나 닫아 주세요(기본 그림이 그대로예요).'); });
+  }
+  global.addEventListener('message', onCapMsg);
+  document.addEventListener('paste', function (e) { // Ctrl+V 로 붙여넣은 이미지(OS 화면 캡처 등)
+    var U = S.U; if (!S.open || S.tab !== 'upload' || !U || U.done || U.busy || U.thumbBusy || S.run || (S.rules && S.rules.killSwitch) || tour()) return;
+    var cd = e.clipboardData, f = null, i; if (!cd) return;
+    var tg = e.target, isText = tg && /^(?:INPUT|TEXTAREA)$/.test(tg.tagName) && tg.type !== 'file';
+    if (isText && cd.types && [].indexOf.call(cd.types, 'text/plain') >= 0) return; // 글자 칸에는 글자 붙여넣기가 우선
+    var its = cd.items || []; for (i = 0; i < its.length; i++) if (its[i].kind === 'file' && /^image\//i.test(its[i].type)) { f = its[i].getAsFile(); break; }
+    if (!f) return; e.preventDefault(); setThumb(f, '붙여넣은 그림으로 대표 그림을 만들었어요.');
+  });
 
   /* ───── 이벤트 ───── */
   function onClick(e) {
@@ -531,6 +592,9 @@
         var fl = t.parentNode; render(); break;
       case 'thumb': var k = t.getAttribute('data-k'); U.meta.thumb = k ? { kind: 'preset', key: k } : null; render(); break;
       case 'thumbfile': var ti = $('#glThumbFile'); if (ti) { ti.value = ''; ti.click(); } break;
+      case 'thumbdef': U.meta.thumb = null; U.thumbMsg = ''; keepFields(); render(); break;
+      case 'capture': if (U && U.file && U.file.text != null && !(U.chk && U.chk.blocks) && !U.thumbBusy) openRun({ local: true, capture: true, title: U.meta.title || U.file.name, html: U.file.text }); break;
+      case 'capnow': capNow(); break;
       case 'agree': var iid = t.getAttribute('data-id'), it = S.rules.items.filter(function (x) { return x.id === iid; })[0];
         if (it && it.level !== 'info' && t.getAttribute('aria-disabled') !== 'true') { U.agreed[iid] = !U.agreed[iid]; U.finalOk = false; render(); } break;
       case 'final': U.finalOk = !U.finalOk; U.agreed = {}; if (U.finalOk) mustItems().forEach(function (it) { U.agreed[it.id] = true; }); /* 동의 한 칸 = 꼭 확인(must) 항목 전부에 동의(서버 동의 기록은 그대로 항목별로 남아요) */ U.err = ''; keepFields(); render(); break;
@@ -551,10 +615,7 @@
   function onChange(e) {
     var t = e.target, U = S.U;
     if (t.id === 'glFile' && t.files && t.files[0]) pickFile(t.files[0]);
-    else if (t.id === 'glThumbFile' && t.files && t.files[0] && U) {
-      U.thumbBusy = true; render();
-      C.shrinkImage(t.files[0], lim('maxThumbBytes', 150000)).then(function (d) { U.meta.thumb = { kind: 'image', data: d }; }, function () { U.err = '그림을 열지 못했어요.'; }).then(function () { U.thumbBusy = false; render(); });
-    }
+    else if (t.id === 'glThumbFile' && t.files && t.files[0] && U) setThumb(t.files[0], '고른 그림으로 대표 그림을 만들었어요.');
   }
 
   /* ───── 시작 ───── */

@@ -161,47 +161,127 @@
      srcdoc 맨 앞의 CSP: 바깥 연결·폼·창 속의 창·바깥 스크립트 모두 브라우저 차원에서 막아요. */
   var SANDBOX = 'allow-scripts allow-modals';
   var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'";
-  function buildSrcdoc(html) {
-    var meta = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">';
-    var s = String(html == null ? '' : html), m = /^(﻿?\s*<!doctype[^>]*>)/i.exec(s); // 문서 형식 선언이 있으면 그 바로 뒤(표준 모드 유지)
+  function buildSrcdoc(html, extra) { // extra: 미리보기(촬영) 전용으로 CSP 바로 뒤에 덧붙일 <script> 글자(게시본 실행 창에는 쓰지 않아요)
+    var meta = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">' + (extra || '');
+    var s = String(html == null ? '' : html), m = /^(\uFEFF?\s*<!doctype[^>]*>)/i.exec(s); // 문서 형식 선언이 있으면 그 바로 뒤(표준 모드 유지)
     return m ? m[1] + meta + s.slice(m[1].length) : meta + s;
   }
-  function makeFrame(html, title) {
+  function makeFrame(html, title, capture) { // capture 가 참이면 「화면 찍기」 미리보기 틀(촬영 리스너 포함)
     var f = document.createElement('iframe');
     f.setAttribute('sandbox', SANDBOX);   // srcdoc 보다 먼저
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.setAttribute('allow', '');
     f.setAttribute('title', title || '갤러리 프로그램');
-    f.srcdoc = buildSrcdoc(html);
+    f.srcdoc = capture ? buildCaptureSrcdoc(html) : buildSrcdoc(html);
     return f;
   }
 
-  /* ───── 사진 줄이기(내 그림 올리기): 480×288 안으로, JPEG ───── */
-  function shrinkImage(file, maxBytes) {
+  /* ───── 화면 찍기(미리보기 전용) ─────
+     올리기 화면의 「화면으로 찍기」 미리보기 틀에만 아래 작은 리스너(capListener)를 덧붙여요. 게시본 실행 창(makeFrame 기본)에는 절대 들어가지 않아요.
+     ※ html2canvas 계열은 쓰지 못해요: 화면을 복제하려고 iframe 을 새로 만들어 그 안을 읽는데, allow-same-origin 이 없는 격리 창에서는 그 iframe 이
+        다른 출처로 막혀요(시험 확인). 그래서 SVG foreignObject 방식으로 직접 찍어요(바깥 파일·라이브러리 없음, 격리·CSP 그대로).
+     리스너는 올린 프로그램보다 먼저 실행돼서 postMessage 등을 미리 잡아 둬요. 부모(상황판)가 {t:'jmcap', n:1회용 값} 을 보내면 그때만 찍어서
+     960×576 JPEG 으로 줄여 {t:'jmcap', n, ok, data} 로 돌려줘요. 받는 쪽(gallery.js)은 source·n·형식을 검사하고 recompress 로 다시 그려 저장해요. */
+  function capListener() {
+    var par = window.parent, pm = par.postMessage, AE = window.addEventListener, XS = window.XMLSerializer, JP = 'jmcap';
+    var doc = document, de = doc.documentElement, mk = function (t) { return doc.createElement(t); };
+    function bgOf(cs) { return { c: cs.backgroundColor, i: cs.backgroundImage, r: cs.backgroundRepeat, p: cs.backgroundPosition, s: cs.backgroundSize }; }
+    function snap(w, h) {
+      return new Promise(function (ok, no) {
+        var all = de.querySelectorAll('*'); if (all.length > 5000) { no(new Error('big')); return; }
+        var root = de.cloneNode(true), src = de.querySelectorAll('*'), cl = root.querySelectorAll('*'), css = '', i, k;
+        for (i = 0; i < src.length; i++) {
+          var o = src[i], c = cl[i], t = o.localName;
+          if (t === 'canvas') { try { var im = mk('img'); im.setAttribute('src', o.toDataURL('image/png')); ['class', 'id', 'style', 'width', 'height'].forEach(function (a) { if (o.hasAttribute(a)) im.setAttribute(a, o.getAttribute(a)); }); c.parentNode.replaceChild(im, c); } catch (e) {} }
+          else if (t === 'img') { c.removeAttribute('srcset'); c.removeAttribute('loading'); if (!/^data:/i.test(o.currentSrc || o.src || '') && o.complete && o.naturalWidth) { try { var cv = mk('canvas'); cv.width = o.naturalWidth; cv.height = o.naturalHeight; cv.getContext('2d').drawImage(o, 0, 0); c.setAttribute('src', cv.toDataURL('image/png')); } catch (e) {} } else if (/^data:/i.test(o.currentSrc || '')) c.setAttribute('src', o.currentSrc); }
+          else if (t === 'input') { if (o.type === 'checkbox' || o.type === 'radio') { if (o.checked) c.setAttribute('checked', ''); else c.removeAttribute('checked'); } else c.setAttribute('value', o.value); }
+          else if (t === 'textarea') c.textContent = o.value;
+          else if (t === 'option') { if (o.selected) c.setAttribute('selected', ''); else c.removeAttribute('selected'); }
+          else if (t === 'script' || t === 'noscript' || t === 'link' || t === 'iframe' || t === 'frame' || t === 'object' || t === 'embed' || t === 'base' || t === 'style' || (t === 'meta' && o.hasAttribute('http-equiv'))) c.setAttribute('data-jm-rm', '1');
+        }
+        var rm = root.querySelectorAll('[data-jm-rm]'); for (i = 0; i < rm.length; i++) if (rm[i].parentNode) rm[i].parentNode.removeChild(rm[i]);
+        var sheets = [].slice.call(doc.styleSheets || []).concat([].slice.call(doc.adoptedStyleSheets || []));
+        sheets.forEach(function (sh) { try { for (k = 0; k < sh.cssRules.length; k++) css += sh.cssRules[k].cssText + '\n'; } catch (e) {} });
+        var st = mk('style'); st.textContent = css; var hd = root.querySelector('head'); (hd || root).appendChild(st);
+        var hb = bgOf(getComputedStyle(de)), bb = doc.body ? bgOf(getComputedStyle(doc.body)) : hb, use = (hb.c === 'rgba(0, 0, 0, 0)' && hb.i === 'none') ? bb : hb;
+        root.setAttribute('style', 'margin:0;width:' + w + 'px;height:' + h + 'px;overflow:hidden;background-color:' + use.c + ';background-image:' + use.i + ';background-repeat:' + use.r + ';background-position:' + use.p + ';background-size:' + use.s);
+        var xml = new XS().serializeToString(root);
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + xml + '</foreignObject></svg>';
+        var img = new Image(); img.onload = function () { ok(img); }; img.onerror = function () { no(new Error('svg')); };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+    }
+    function go(e) {
+      var d = e.data; if (e.source !== par || !d || d.t !== JP || typeof d.n !== 'string' || d.n.length > 64) return;
+      var n = d.n; function re(o) { o.t = JP; o.n = n; try { pm.call(par, o, '*'); } catch (x) {} }
+      var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+      snap(w, h).then(function (img) {
+        var W = 960, H = 576, c = mk('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+        var r = Math.max(W / w, H / h), dw = w * r, dh = h * r; g.imageSmoothingQuality = 'high'; g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        re({ ok: true, data: c.toDataURL('image/jpeg', 0.85) });
+      }).then(null, function () { re({ ok: false, why: 'fail' }); });
+    }
+    AE.call(window, 'message', go);
+  }
+  var CAP_SCRIPT = '<script>(' + capListener.toString().replace(/<\/(script)/gi, '<\\/$1') + ')();</' + 'script>';
+  function buildCaptureSrcdoc(html) { return buildSrcdoc(html, CAP_SCRIPT); }
+
+  /* ───── 대표 그림 다시 그리기: 어떤 입력이든 480×288 JPEG 으로 새로 만들어요(받은 바이트는 믿지 않아요) ─────
+     src: File/Blob 또는 data:image/(jpeg|png|webp);base64,… 글자. opt: { maxBytes(서버 한도), goal(목표, 기본 60000), cap(상한, 기본 80000) }
+     → Promise<'data:image/jpeg;base64,…'>. 용량은 품질을 낮추고, 그래도 크면 크기를 줄여 다시 만들어요. */
+  var THUMB_W = 480, THUMB_H = 288, IMG_IN_MAX = 10 * 1048576, THUMB_GOAL = 60000, THUMB_CAP = 80000;
+  var IMG_TYPES = /^image\/(?:jpeg|png|webp|gif|bmp)$/i, IMG_DATA = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;
+  function dataBytes(d) { var i = String(d).indexOf(','), n = String(d).length - i - 1; return Math.floor(n * 3 / 4) - (/==$/.test(d) ? 2 : /=$/.test(d) ? 1 : 0); }
+  function recompress(src, opt) {
+    opt = opt || {};
     return new Promise(function (ok, no) {
-      if (!file || !/^image\//.test(file.type || '')) { no(new Error('그림 파일이 아니에요')); return; }
-      var url = URL.createObjectURL(file), im = new Image();
+      var url = '', blobUrl = false;
+      if (typeof src === 'string') {
+        if (src.length > IMG_IN_MAX * 1.4 || !IMG_DATA.test(src)) { no(new Error('그림 형식이 맞지 않아요')); return; }
+        url = src;
+      } else if (src && typeof src === 'object' && typeof src.size === 'number') {
+        if (!IMG_TYPES.test(src.type || '')) { no(new Error('그림 파일이 아니에요(JPEG·PNG·WEBP·GIF·BMP)')); return; }
+        if (src.size >= IMG_IN_MAX) { no(new Error('그림이 너무 커요(10MB 미만)')); return; }
+        if (src.size < 1) { no(new Error('빈 파일이에요')); return; }
+        url = URL.createObjectURL(src); blobUrl = true;
+      } else { no(new Error('그림이 없어요')); return; }
+      var im = new Image(), done = false, tm = setTimeout(function () { fin(new Error('그림을 여는 데 너무 오래 걸려요')); }, 15000);
+      function fin(err, d) { if (done) return; done = true; clearTimeout(tm); if (blobUrl) URL.revokeObjectURL(url); im.onload = im.onerror = null; if (err) no(err); else ok(d); }
+      im.onerror = function () { fin(new Error('그림을 열 수 없어요')); };
       im.onload = function () {
         try {
-          var W = 480, H = 288, c = document.createElement('canvas'); c.width = W; c.height = H;
-          var x = c.getContext('2d'), r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
-          x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-          var q = 0.85, d = c.toDataURL('image/jpeg', q);
-          while (d.length * 0.75 > (maxBytes || 150000) && q > 0.3) { q -= 0.1; d = c.toDataURL('image/jpeg', q); }
-          URL.revokeObjectURL(url); ok(d);
-        } catch (e) { URL.revokeObjectURL(url); no(e); }
+          var iw = im.naturalWidth, ih = im.naturalHeight;
+          if (!(iw > 0 && ih > 0) || iw > 16384 || ih > 16384 || iw * ih > 80e6) { fin(new Error('그림 크기가 맞지 않아요')); return; }
+          var cap = Math.min(+opt.cap > 0 ? +opt.cap : THUMB_CAP, +opt.maxBytes > 0 ? +opt.maxBytes : 1e9), goal = Math.min(+opt.goal > 0 ? +opt.goal : THUMB_GOAL, cap);
+          var sizes = [[THUMB_W, THUMB_H], [400, 240], [320, 192]], qs = [0.85, 0.78, 0.7, 0.62, 0.54, 0.46, 0.38, 0.3], best = null;
+          for (var s = 0; s < sizes.length && !best; s++) {
+            var W = sizes[s][0], H = sizes[s][1], c = document.createElement('canvas'); c.width = W; c.height = H;
+            var x = c.getContext('2d'), r = Math.max(W / iw, H / ih), w = iw * r, h = ih * r, fit = null;
+            x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+            for (var k = 0; k < qs.length; k++) {
+              var d = c.toDataURL('image/jpeg', qs[k]);
+              if (!/^data:image\/jpeg;base64,/.test(d)) { fin(new Error('JPEG 으로 바꾸지 못했어요')); return; }
+              var b = dataBytes(d);
+              if (b <= goal) { best = d; break; }
+              if (b <= cap) fit = d; else if (fit) break; // 상한 안에 든 가장 좋은 것(목표엔 못 미쳐도)
+            }
+            if (!best && fit) best = fit;
+          }
+          if (!best) { fin(new Error('용량을 줄이지 못했어요')); return; }
+          fin(null, best);
+        } catch (e) { fin(e); }
       };
-      im.onerror = function () { URL.revokeObjectURL(url); no(new Error('그림을 열 수 없어요')); };
       im.src = url;
     });
   }
+  function shrinkImage(file, maxBytes) { return recompress(file, { maxBytes: maxBytes }); }
 
   var api = {
     SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,
     sha256Hex: sha256Hex, toBase64: toBase64, decodeUtf8: decodeUtf8,
     validateRules: validateRules, loadRules: loadRules, itemText: itemText, ruleOf: ruleOf,
-    runChecks: runChecks, checkSummary: checkSummary, buildSrcdoc: buildSrcdoc, makeFrame: makeFrame, shrinkImage: shrinkImage, maskData: maskData
+    runChecks: runChecks, checkSummary: checkSummary, buildSrcdoc: buildSrcdoc, buildCaptureSrcdoc: buildCaptureSrcdoc, makeFrame: makeFrame, shrinkImage: shrinkImage, recompress: recompress, dataBytes: dataBytes, THUMB_GOAL: THUMB_GOAL, THUMB_CAP: THUMB_CAP, maskData: maskData
   };
   global.JMGalleryCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
