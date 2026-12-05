@@ -22,6 +22,7 @@ window.WEATHER_CONFIG = {
 
   // 과목 그림 묶음(숨은 스위치): 'new' = 학교가 새로 그린 그림(기본, 2026-12-02 결정) | 'cards' = 코팅 카드 그림(img/subjects/cards/, 출처 확인 뒤 넣을 자리 · 없으면 새 그림)
   subjectIconSet: 'new',
+  fxLite: 'auto',              // 큰 창이 일부만 그려질 때(폴드7 등): true = 이 학교 기기 모두 「가벼운 화면 효과」 기본 켬 | false = 끔 | 'auto' = 자동 (기기 하나만: 주소 뒤 ?fx=lite / ?fx=full / ?fx=auto, js/fx-lite.js)
 
   // ── 기상청 단기예보 (공공데이터포털: 기상청_단기예보 ((구)_동네예보) 조회서비스) ──
   // 초단기실황(getUltraSrtNcst) · 초단기예보(getUltraSrtFcst) · 단기예보(getVilageFcst)

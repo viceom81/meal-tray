@@ -21,3 +21,21 @@ html.fx-lite.modal-open #sceneLayer *, html.fx-lite.modal-open #todLayer *, html
 html.fx-lite.modal-open .led-track, html.fx-lite.modal-open .neon-board .glow, html.fx-lite.modal-open .neon-text,
 html.fx-lite.modal-open .tod-stars, html.fx-lite.modal-open .tt-row.now, html.fx-lite.modal-open .bar *,
 html.fx-lite.modal-open .mascot, html.fx-lite.modal-open .mascot * { animation-play-state: paused !important; }
+
+/* ───────── 큰 창 그리기 지킴이(js/fx-lite.js 가 붙이는 mg-* 클래스, 폭 좁은 화면(가로/세로 1.5 미만)에서만 · 전자칠판·PC 는 해당 없음) ─────────
+   창이 열리면 무대를 1.5배 안팎으로 확대해 창을 화면 가득 보여 줘요. 이때 확대된 장면 전체를 다시 그리다 GPU 타일이 모자라 창 아래쪽이 비는 증상(폴드7)을 막으려고,
+   창이 열려 있는 동안만 뒤 장면을 그리지 않고 가볍게 해요. 창이 닫히면 모두 원래대로예요. */
+/* 창 열림 애니메이션은 opacity 만(확대·이동 애니메이션 중에 창 레이어가 새로 잡히며 틀어지는 것 방지) */
+html.mg-narrow .modal-box, html.mg-narrow .gl-box { animation-name: fxl-in; animation-duration: .18s; }
+/* 창이 열려 있는 동안 뒤 장면의 끝없는 애니메이션 멈춤 */
+html.mg-open #sceneLayer *, html.mg-open #todLayer *, html.mg-open #envTint *, html.mg-open .led-track, html.mg-open .neon-board .glow, html.mg-open .neon-text,
+html.mg-open .tod-stars, html.mg-open .bar *, html.mg-open .mascot, html.mg-open .mascot * { animation-play-state: paused !important; }
+/* 창이 화면을 채우게 확대된 동안: 뒤 장면 층(그림·하늘 캔버스·장면 물건)은 숨겨요(자리는 그대로 → 닫으면 바로 돌아와요) */
+html.mg-zoom #stage { background: #4B5F76; }
+/* (활동 창 온도계·옷 입기는 #stage 바로 아래에 붙으니 장면 층만 이름으로 골라요) */
+html.mg-zoom #bgLayer, html.mg-zoom #todLayer, html.mg-zoom #seasonLayer, html.mg-zoom #sceneLayer, html.mg-zoom #skyBackWrap, html.mg-zoom #fxWrap, html.mg-zoom #envTint, html.mg-zoom #envPlates { visibility: hidden !important; }
+html.mg-zoom #stage .art img, html.mg-zoom #stage .led-track, html.mg-zoom #stage .ec-guy { will-change: auto; }
+html.mg-zoom #ui > :not(#modal) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.mg-zoom .bar, html.mg-zoom .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(255,255,255,.92); }
+html.mg-zoom #stage::after { display: none; }
+html.mg-zoom .modal-box, html.mg-zoom .gl-box { box-shadow: 0 6px 14px rgba(0,0,0,.28); }
