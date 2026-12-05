@@ -77,6 +77,27 @@
   }
   /** 어제·오늘을 한 눈금자(10칸)에 올릴 수 있으면(차이 8° 이하) 눈금자 아래 끝, 아니면 null */
   function compareLo(a, b) { a = Math.round(a); b = Math.round(b); var mn = Math.min(a, b), span = Math.max(a, b) - mn; return span > 8 ? null : mn - 1 - Math.floor((9 - span) / 2); }
+  /** 「오늘 날씨 한눈에」 창들(카드 탭): 그림 + 큰 숫자 + 낱말 한 개. 낱말은 화면의 오늘 기온(반올림) 4칸 하나만 따라요. 값이 없는 창은 만들지 않아요(새 외부 호출 없음).
+   *  info = { temp, rain:{status,when,at}|null, pop, dust:{grade,word,face}|null, hi, lo, icon, isNow } — app.js 의 glanceInfo 모양(날씨 자세히 창 자료) */
+  var OUTFIT_EMOJI = { hot: '🩳', warm: '👕', cool: '🧥', cold: '🧣' };
+  function tourCards(info, sample) {
+    info = info || {}; var out = [], t = isNum(info.temp) ? Math.round(info.temp) : null, z = t == null ? null : TB.simple4(t), live = info.isNow !== false;
+    var pre = sample ? '연습이에요. 온도는 ' : '지금 밖은 ';
+    if (z) out.push({ id: 'now', ico: '🌡', tab: z.word, big: fmt(t), word: z.word, sub: sample ? '연습' : '지금', face: z.id, icon: info.icon || '', c: z.color, bg: z.bg, ink: z.ink, say: pre + sayNum(t) + '예요. ' + z.word + '.' });
+    var r = live ? info.rain : null, rw = null;
+    if (r && r.status === 'need') rw = r.when === 'now' ? { w: '비가 와요', sub: '' } : { w: '곧 비가 와요', sub: r.at ? (+r.at.slice(0, 2)) + '시쯤' : '' };
+    else if (r && r.status === 'none') rw = { w: '비가 안 와요', sub: '앞으로 2시간' };
+    else if (live && isNum(info.pop)) rw = { w: info.pop >= 50 ? '비 올 수 있어요' : '비가 안 와요', sub: '' };
+    if (rw) { var wet = rw.w !== '비가 안 와요'; out.push({ id: 'rain', ico: '☔', tab: '비', big: wet ? '☔' : '🌂', word: rw.w, sub: rw.sub + (isNum(info.pop) ? (rw.sub ? ' · ' : '') + '확률 ' + Math.round(info.pop) + '%' : ''), c: wet ? '#3A8FD9' : '#8A97A3', bg: wet ? '#E6F1FC' : '#F1F4F7', ink: wet ? '#1E5E9E' : '#4A5A68', say: rw.w + '.' + (rw.sub ? ' ' + rw.sub + '.' : '') }); }
+    var d = live ? info.dust : null;
+    if (d && d.grade >= 1 && d.word) { var DC = { 1: ['#1F7BD8', '#EAF3FB'], 2: ['#14A048', '#E8F7EC'], 3: ['#E0761F', '#FFF0E0'], 4: ['#E03B3B', '#FDECEC'] }[Math.min(4, d.grade)]; out.push({ id: 'dust', ico: '😷', tab: '미세먼지', big: d.face ? '' : (d.grade >= 3 ? '😷' : '🙂'), img: d.face || '', word: d.word, sub: '미세먼지', c: DC[0], bg: DC[1], ink: DC[0], say: '미세먼지는 ' + d.word + '.' }); }
+    if (z) out.push({ id: 'dress', ico: '👕', tab: '옷', big: OUTFIT_EMOJI[z.id] || '👕', word: z.say, sub: z.word, c: z.color, bg: z.bg, ink: z.ink, say: z.word + '. ' + z.say + '.' });
+    if (isNum(info.hi) || isNum(info.lo)) {
+      var hz = isNum(info.hi) ? TB.simple4(Math.round(info.hi)) : null, lz = isNum(info.lo) ? TB.simple4(Math.round(info.lo)) : null;
+      out.push({ id: 'day', ico: '↕', tab: '하루', big: (isNum(info.lo) ? '↓ ' + fmt(Math.round(info.lo)) : '') + (isNum(info.lo) && isNum(info.hi) ? '  ' : '') + (isNum(info.hi) ? '↑ ' + fmt(Math.round(info.hi)) : ''), word: '오늘 하루', sub: (lz ? '아침 ' + lz.word : '') + (lz && hz ? ' → ' : '') + (hz ? '낮 ' + hz.word : ''), c: '#F08A3C', bg: '#FFF4E3', ink: '#B5470A', say: '오늘 하루. ' + (isNum(info.lo) ? '가장 낮은 기온 ' + sayNum(info.lo) + '. ' : '') + (isNum(info.hi) ? '가장 높은 기온 ' + sayNum(info.hi) + '.' : '') });
+    }
+    return out;
+  }
   var COUNTS = ['하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
   /** 기록에서 단계 제안: 최근 days 일 중 pass 일 이상 통과 → 'up' / 이틀 연속 통과율 50% 미만 → 'down' (제안만 해요) */
   function suggest(days, level, opt) {
@@ -129,7 +150,7 @@
     var f = '<circle cx="60" cy="66" r="44" fill="' + P[0] + '" stroke="' + P[1] + '" stroke-width="6"/>', eyes = '<circle cx="44" cy="60" r="5.5" fill="#404040"/><circle cx="76" cy="60" r="5.5" fill="#404040"/>', m = '', x = '';
     if (id === 'hot') { m = '<path d="M42 80Q60 102 78 80Z" fill="#B43A3F"/>'; x = '<path d="M94 38q7 11 0 16q-7-5 0-16z" fill="#5BC0F0"/><g stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M100 8v10M112 14l-7 7M88 14l7 7"/></g><circle cx="38" cy="76" r="6" fill="#E5484D" opacity=".35"/><circle cx="82" cy="76" r="6" fill="#E5484D" opacity=".35"/>'; }
     else if (id === 'warm') { m = '<path d="M42 78Q60 94 78 78" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<circle cx="100" cy="18" r="12" fill="#FFD45C"/>'; }
-    else if (id === 'cool') { m = '<path d="M46 82h28" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M2 40q8-6 16 0t16 0"/><path d="M2 56q8-6 16 0t16 0"/></g>'; }
+    else if (id === 'cool') { m = '<path d="M46 82h28" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M2 40q8-6 16 0t16 0"/><path d="M2 56q8-6 16 0t16 0"/></g><path d="M30 106l14 10 16-6 16 6 14-10" fill="#4FA6DE" stroke="#0A6E9C" stroke-width="3" stroke-linejoin="round"/><path d="M60 110v10" stroke="#0A6E9C" stroke-width="3"/>'; }
     else if (id === 'cold') { m = '<path d="M44 84l8-6 8 6 8-6 8 6" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; x = '<g stroke="#2A5FC4" stroke-width="5" stroke-linecap="round"><path d="M100 8v26M88 21h24M91 12l18 18M109 12l-18 18"/></g><circle cx="38" cy="76" r="6" fill="#2A5FC4" opacity=".3"/><circle cx="82" cy="76" r="6" fill="#2A5FC4" opacity=".3"/>'; }
     else { m = '<path d="M46 80Q60 88 74 80" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; }
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' + f + eyes + m + x + '</svg>';
@@ -189,7 +210,7 @@
     function later(fn, ms) { var t = setTimeout(function () { if (!st.closed) fn(); }, ms); st.timers.push(t); return t; }
     function clearTimers() { st.timers.forEach(clearTimeout); st.timers = []; }
 
-    function word() { return TB.simpleWord(st.feels, firstMode); }
+    function word() { return TB.simple4(st.feels); }   // 보기·정답·카드·음성 모두 화면에 보이는 오늘 기온의 4칸 낱말 하나(temp-bands simple4)
     function cat4() { return TB.simple4(st.feels); }
     function extreme() { var E = CFG.extreme || {}, f = st.feels; return f != null && ((isNum(E.hot) && f >= E.hot) ? 'hot' : (isNum(E.cold) && f <= E.cold) ? 'cold' : ''); }
     function lv() { return st.level === 3 && st.yest == null ? 2 : st.level; }   // 어제 기온이 없으면 3단계는 2단계로
@@ -317,9 +338,13 @@
     function neighbor(dir) { var a = availLv(), j = a.indexOf(lv()) + dir; return j >= 0 && j < a.length ? a[j] : 0; }
     function renderLevels() {
       var l = st.mode === 'photos' ? ['', '그림 놀이', '🖼'] : LEVELS[lv() - 1];
-      $('.th-name').innerHTML = '<span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + l[1] + '</b><em aria-hidden="true">▾</em>';
+      if (st.mode === 'tour') l = ['', '한눈에', '🗺'];
+      $('.th-name').innerHTML = '<span class="th-lvi" aria-hidden="true">' + l[2] + '</span><span class="th-nm"><small>문제 고르기</small><b>' + l[1] + '</b></span><em aria-hidden="true">▾</em>';
+      if (st.mode === 'tour') { var ti = TOUR.i, tn = TOUR.cards.length, tp = $('.th-nav.prev'), tx = $('.th-nav.next');
+        tp.disabled = ti <= 0; tp.classList.toggle('off', ti <= 0); tp.dataset.dress = ''; tp.querySelector('small').textContent = '앞 창'; tp.querySelector('b').textContent = ti > 0 ? TOUR.cards[ti - 1].ico + ' ' + TOUR.cards[ti - 1].tab : '';
+        tx.disabled = ti >= tn - 1; tx.classList.toggle('off', ti >= tn - 1); tx.dataset.dress = ''; tx.querySelector('small').textContent = '다음 창'; tx.querySelector('b').textContent = ti < tn - 1 ? TOUR.cards[ti + 1].ico + ' ' + TOUR.cards[ti + 1].tab : ''; return; }
       var pv = neighbor(-1), nx = neighbor(1), pb = $('.th-nav.prev'), nb = $('.th-nav.next');
-      pb.disabled = !pv; pb.classList.toggle('off', !pv); pb.querySelector('b').textContent = pv ? LEVELS[pv - 1][2] + ' ' + LEVELS[pv - 1][1] : '';
+      pb.querySelector('small').textContent = '앞 단계'; pb.disabled = !pv; pb.classList.toggle('off', !pv); pb.querySelector('b').textContent = pv ? LEVELS[pv - 1][2] + ' ' + LEVELS[pv - 1][1] : '';
       var dress = !nx && !!options.onDress;
       nb.disabled = !nx && !dress; nb.classList.toggle('off', !nx && !dress); nb.dataset.dress = dress ? '1' : '';
       nb.querySelector('small').textContent = dress ? '끝났어요' : '다음 단계'; nb.querySelector('b').textContent = nx ? LEVELS[nx - 1][2] + ' ' + LEVELS[nx - 1][1] : dress ? '👕 옷 입으러' : '';
@@ -330,10 +355,10 @@
     }
     function openPicker() {
       var cur = lv(), avail = availLv();
-      $('.th-picker').innerHTML = '<div class="th-pbox"><button type="button" class="th-round th-px" data-act="pickclose" aria-label="닫기">' + X_SVG + '</button><h3>어느 단계로 갈까요?</h3><div class="th-pgrid">' +
-        LEVELS.map(function (l, i) { var n = i + 1, off = avail.indexOf(n) < 0; return '<button type="button" class="th-pc' + (n === cur ? ' on' : '') + (off ? ' off' : '') + '" data-act="gopick" data-v="' + n + '"' + (off ? ' disabled' : '') + '><span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + l[1] + '</b><small>' + n + '단계' + (off ? ' · 어제 기온 없음' : n === cur ? ' · 지금' : '') + '</small></button>'; }).join('') +
-        '</div><button type="button" class="th-small" data-act="pickclose">닫기</button></div>';
-      $('.th-picker').hidden = false; speak('어느 단계로 갈까요?');
+      $('.th-picker').innerHTML = '<div class="th-pbox"><button type="button" class="th-round th-px" data-act="pickclose" aria-label="닫기">' + X_SVG + '</button><h3>어떤 문제를 할까요?</h3><div class="th-pgrid">' +
+        LEVELS.map(function (l, i) { var n = i + 1, off = avail.indexOf(n) < 0; return '<button type="button" class="th-pc' + (n === cur ? ' on' : '') + (off ? ' off' : '') + '" data-act="gopick" data-v="' + n + '"' + (off ? ' disabled' : '') + '><span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + l[1] + '</b><small>' + n + '번' + (off ? ' · 어제 기온 없음' : n === cur && st.mode !== 'tour' ? ' · 지금' : '') + '</small></button>'; }).join('') +
+        '<button type="button" class="th-pc tour' + (st.mode === 'tour' ? ' on' : '') + '" data-act="tour"><span class="th-lvi" aria-hidden="true">🗺</span><b>오늘 날씨 한눈에</b><small>여러 창으로 보기</small></button></div><button type="button" class="th-small" data-act="pickclose">닫기</button></div>';
+      $('.th-picker').hidden = false; speak('어떤 문제를 할까요?');
     }
     function info(html) { var i = $('.th-info'); i.innerHTML = html || ''; i.hidden = !html; }
     function setHead(t, icon, say) { $('.th-q').textContent = t; $('.th-qi').textContent = icon || ''; st.say = say || t; }
@@ -345,7 +370,7 @@
     function toTry() { if (st.phase !== 'demo') return; clearTimers(); st.phase = 'try'; hideNext(); demoBox(''); cardsShow(true); if (st.sc && st.sc.tryIn) st.sc.tryIn(); }
 
     function restart() {
-      clearTimers(); hidePraise(); $('.th-panel').hidden = true; $('.th-picker').hidden = true; zoomOff(); st.mode = 'main'; st.phase = 'try'; st.wrong = 0; st.solved = false; st.moves = 0; hideNext(); info(''); demoBox(''); cardsShow(true);
+      clearTimers(); hidePraise(); $('.th-panel').hidden = true; $('.th-picker').hidden = true; zoomOff(); leaveTour(); st.mode = 'main'; st.phase = 'try'; st.wrong = 0; st.solved = false; st.moves = 0; hideNext(); info(''); demoBox(''); cardsShow(true);
       $('.th-ctl').hidden = true; $('.th-ctl').innerHTML = ''; st.sc = null;
       $('.th-foot').classList.remove('hide-lv'); root.setAttribute('data-level', st.level);
       renderLevels();
@@ -377,16 +402,8 @@
     // 1·2단계 — ① 보세요: 기둥이 올라가고 「8° 추워요」 크게 ② 맞는 그림 누르기(1단계는 정답에 테두리 힌트)
     function qWord(L) {
       var A = word(), g = $('.th-gauge'), w = gauge({ scale: 'words', flag: DAYS + fmt(tNow()) }); g.appendChild(w); w.classList.add('hl');
-      var list;
-      if (L === 1) {
-        var all = firstMode === '1-ga' ? [TB.simpleWord(30, '1-ga'), TB.simpleWord(0, '1-ga')] : [TB.simpleWord(30), BTW(), TB.simpleWord(0)];
-        var others = all.filter(function (c) { return c.id !== A.id; });
-        var dis = A.id === 'between' ? rnd(others) : (others.indexOf(BTW()) >= 0 ? others.filter(function (c) { return c.id !== 'between'; })[0] || others[0] : others[0]);
-        list = shuffle([A, dis]);
-      } else {
-        list = CFG.shuffleCards ? shuffle(TB.S4.slice()) : TB.S4.slice().reverse();   // 추워요 → 더워요 차례로 늘 같은 자리(섞으려면 config thermoAct.shuffleCards: true)
-      }
-      var ans = L === 2 ? cat4() : A;
+      var CH = TB.choices(st.feels, L === 1 ? 2 : 4), list = CH.list;   // 쉬움 2장(오늘이 중간 칸이면 3장) · 어려움 4장 — 정답 낱말은 늘 카드에 있어요
+      var ans = A;
       st.q = { kind: 'word', ans: ans.id, L: L };
       var box = $('.th-cards'); box.className = 'th-cards n' + list.length;
       box.innerHTML = list.map(wordCard).join('');
@@ -556,7 +573,7 @@
       }
     }
     function sayWin(q) {
-      if (q.kind === 'word') { var A = q.L === 1 ? word() : cat4(); return sayNum(st.temp) + '는 ' + A.word + '.'; }
+      if (q.kind === 'word') { var A = word(); return sayNum(st.temp) + '는 ' + A.word + '.'; }
       if (q.kind === 'cmp') return st.rel ? st.rel.say : '';
       return '오늘은 ' + sayNum(q.ans) + '예요.';
     }
@@ -568,7 +585,7 @@
       chime(); showPraise(rnd(PRAISE), '');
       speak(rnd(PRAISE) + ' ' + sayWin(q));
       var w = gaugeEl(0); if (w) { w.classList.remove('look'); }
-      var shown = q.kind === 'word' ? (q.L === 1 ? word().word : cat4().word) : q.kind === 'cmp' && st.rel ? st.rel.big + ' ' + st.rel.arrow + ' ' + st.rel.small : '';
+      var shown = q.kind === 'word' ? word().word : q.kind === 'cmp' && st.rel ? st.rel.big + ' ' + st.rel.arrow + ' ' + st.rel.small : '';
       info('<span class="th-chip">' + DAYS + '<b>' + esc(fmt(tNow())) + '</b>' + (shown ? ' · ' + esc(shown) : '') + '</span>');
       if (q.kind === 'read') { st.streak = ind ? st.streak + 1 : 0; if (ind && st.streak >= 2 && st.step > 1) { st.step = st.step > 5 ? 5 : 1; st.streak = 0; } var gd = $('.th-guide'); if (gd) { gd.classList.add('on'); gd.classList.remove('faint'); } }
       later(function () {
@@ -597,7 +614,7 @@
       loadPhotos(function (items) {
         if (st.closed) return;
         clearTimers(); hidePraise(); hideNext(); info('');
-        st.mode = 'photos'; renderLevels(); st.phase = 'try'; st.wrong = 0; st.solved = false; $('.th-gauge').innerHTML = ''; $('.th-ctl').hidden = true; demoBox(''); cardsShow(true);
+        leaveTour(); st.mode = 'photos'; renderLevels(); st.phase = 'try'; st.wrong = 0; st.solved = false; $('.th-gauge').innerHTML = ''; $('.th-ctl').hidden = true; demoBox(''); cardsShow(true);
         var it = items[Math.floor(Math.random() * items.length)];
         setHead('어울리는 그림을 눌러요', '👆', it.word + '. 어울리는 그림을 눌러요.');
         var a = firstMode === '1-ga' ? [TB.simpleWord(30, '1-ga'), TB.simpleWord(0, '1-ga')] : [TB.simpleWord(30), BTW(), TB.simpleWord(0)];
@@ -610,6 +627,34 @@
       });
     }
 
+    // ── 오늘 날씨 한눈에: 여러 창(탭)을 넘겨 보며 읽어 줘요 ──
+    var TOUR = { cards: [], i: 0 };
+    function glanceInfo() { var g = options.glance; try { if (typeof g === 'function') g = g(); } catch (e) { g = null; } var o = {}; if (g && typeof g === 'object') for (var k in g) o[k] = g[k]; o.temp = st.temp; return o; }
+    function tourShow(i, quiet) {
+      var c = TOUR.cards[i]; if (!c) return; TOUR.i = i; clearTimers();
+      var el = $('.th-tour'); if (!el) return;
+      el.querySelectorAll('.tt-tab').forEach(function (b, j) { b.classList.toggle('on', j === i); });
+      var pic = c.face ? '<span class="tt-face">' + faceSvg(c.face) + '</span>' + (c.icon ? '<span class="tt-ico"><img src="' + esc(c.icon) + '" alt=""></span>' : '') : c.img ? '<img class="tt-img" src="' + esc(c.img) + '" alt="">' : '<span class="tt-emoji" aria-hidden="true">' + esc(c.id === 'day' ? '🌤' : c.big) + '</span>';
+      var big = c.face ? '<b class="tt-big">' + esc(c.big) + '</b>' : (c.id === 'day' ? '<b class="tt-big day">' + esc(c.big) + '</b>' : '');
+      $('.tt-card').innerHTML = '<div class="tt-pic">' + pic + '</div><div class="tt-tx">' + (c.sub && c.id !== 'dress' && c.id !== 'day' ? '<small class="tt-sub">' + esc(c.sub) + '</small>' : '') + big + '<span class="tt-word">' + esc(c.word) + '</span>' + (c.id === 'dress' || c.id === 'day' ? '<small class="tt-sub">' + esc(c.sub) + '</small>' : '') + '</div>';
+      var cd = $('.tt-card'); cd.style.setProperty('--c', c.c); cd.style.setProperty('--bg', c.bg); cd.style.setProperty('--ink', c.ink); cd.dataset.id = c.id;
+      setHead(c.id === 'now' ? '오늘 날씨' : c.tab, c.ico, c.say); renderLevels();
+      if (!quiet) later(function () { speak(c.say); }, 250);
+    }
+    function openTour() {
+      clearTimers(); hidePraise(); $('.th-panel').hidden = true; $('.th-picker').hidden = true; zoomOff(); hideNext(); info(''); demoBox(''); cardsShow(false);
+      $('.th-ctl').hidden = true; st.q = null; st.mode = 'tour'; st.phase = 'try'; st.solved = false;
+      var m = $('.th-main'); m.hidden = true; var old = $('.th-tour'); if (old) old.remove();
+      TOUR.cards = tourCards(glanceInfo(), SAMPLE); TOUR.i = 0;
+      var t = document.createElement('section'); t.className = 'th-tour'; t.setAttribute('aria-label', '오늘 날씨 한눈에');
+      if (!TOUR.cards.length) { t.innerHTML = '<div class="tt-empty">날씨를 아직 몰라요</div>'; m.parentNode.insertBefore(t, m.nextSibling); setQ('날씨를 아직 몰라요'); renderLevels(); return; }
+      t.innerHTML = '<div class="tt-tabs">' + TOUR.cards.map(function (c, j) { return '<button type="button" class="tt-tab" data-act="ttab" data-i="' + j + '" aria-label="' + esc(c.tab) + '"><span aria-hidden="true">' + c.ico + '</span><b>' + esc(c.tab) + '</b></button>'; }).join('') + '</div><div class="tt-card"></div>';
+      m.parentNode.insertBefore(t, m.nextSibling);
+      $('.th-foot').classList.remove('hide-lv'); root.setAttribute('data-level', 'tour'); usage('open-tour');
+      tourShow(0);
+    }
+    function leaveTour() { var t = $('.th-tour'); if (t) t.remove(); $('.th-main').hidden = false; }
+
     // ── 선생님 설정(톱니 꾹 누르기) ──
     function openPanel() {
       rec = loadRec();
@@ -620,7 +665,6 @@
         '<div class="th-row"><b>단계</b><div class="th-lvgrid">' + LEVELS.map(function (l, i) { return '<button type="button" class="th-lv' + (st.level === i + 1 ? ' on' : '') + '" data-set="level" data-v="' + (i + 1) + '"><span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + (i + 1) + '단계</b><small>' + l[1] + '</small></button>'; }).join('') + '</div></div>' +
         (st.yest == null ? '<div class="th-row"><b></b><small>어제 기온이 없는 날에는 3단계 대신 「고르기」가 나와요</small></div>' : '') +
         '<div class="th-row"><b>놀이</b><button type="button" class="th-opt" data-act="photos">🖼 그림 놀이 하기</button></div>' +
-        '<div class="th-row"><b>1단계 낱말</b>' + seg('mode', '1-na', '확실한 날만(23° 이상 더워요 · 8° 이하 추워요)', firstMode === '1-na') + seg('mode', '1-ga', '17° 이상 더워요 · 16° 이하 추워요', firstMode === '1-ga') + '</div>' +
         '<div class="th-row"><b>최근 기록</b><ul class="th-days">' + days + '</ul><small>도움 없이 맞힌 수 / 푼 수</small></div>' +
         (sug ? '<div class="th-row sug"><b>제안</b><span>' + (sug === 'up' ? '잘하고 있어요 — ' + (st.home + 1) + '단계로 올려 볼까요?' : '어려워 보여요 — ' + (st.home - 1) + '단계로 내려 볼까요?') + '</span>' + seg('level', sug === 'up' ? st.home + 1 : st.home - 1, '바꾸기', false) + '</div>' : '') +
         '<div class="th-panel-foot"><button type="button" class="th-small" data-act="resetrec">기록 지우기</button><button type="button" class="th-small" data-act="panelclose">닫기</button></div></div>';
@@ -652,12 +696,17 @@
             var a = b.dataset.act, s = b.dataset.set;
       if (s) { if (s === 'level') { setLevel(b.dataset.v); } else if (s === 'mode') { firstMode = b.dataset.v === '1-ga' ? '1-ga' : '1-na'; rec = loadRec(); rec.mode = firstMode; saveRec(rec); restart(); openPanel(); } return; }
       if (a === 'close') close();
+      else if (a === 'lvprev' && st.mode === 'tour') { if (TOUR.i > 0) tourShow(TOUR.i - 1); }
+      else if (a === 'lvnext' && st.mode === 'tour') { if (TOUR.i < TOUR.cards.length - 1) tourShow(TOUR.i + 1); }
       else if (a === 'lvprev') { var pv = neighbor(-1); if (pv) goTo(pv); }
       else if (a === 'lvnext') { var nx = neighbor(1); if (nx) goTo(nx); else if (b.dataset.dress === '1' && options.onDress) { var tt = Math.round(st.temp); close(); options.onDress(tt); } }
+      else if (a === 'tour') openTour();
+      else if (a === 'ttab') { tourShow(+b.dataset.i); }
       else if (a === 'pick') openPicker();
       else if (a === 'pickclose') { $('.th-picker').hidden = true; }
       else if (a === 'gopick') { goTo(b.dataset.v); }
       else if (a === 'say') { b.classList.remove('pulse'); speak(st.say); }
+      else if (a === 'replay' && st.mode === 'tour') { var tc = TOUR.cards[TOUR.i]; if (tc) speak(tc.say); }
       else if (a === 'replay') { st.seen[lv()] = 0; if (st.mode === 'photos') st.mode = 'main'; restart(); }
       else if (a === 'gear') { if (global.navigator && !gearTimer) info('<span class="th-chip">선생님은 톱니를 꾹 눌러요</span>'); }
       else if (a === 'next') { if (b.dataset.go === '1') { toTry(); } else if (b.dataset.dress === '1' && options.onDress) { var t = Math.round(st.temp); close(); options.onDress(t); } else if (st.mode === 'photos') photoGame(); else restart(); }
@@ -691,7 +740,7 @@
     return { close: close, state: st, setLevel: setLevel, root: root };
   }
 
-  var API = { open: open, logic: { zoomLo: zoomLo, zoneSegs: zoneSegs, compareLo: compareLo, compare: compare, setHit: setHit, readChoices: readChoices, yToTemp: yToTemp, suggest: suggest, levelKind: levelKind, addResult: addResult, clampLevel: clampLevel }, savedLevel: savedLevel, KEY: LSK };
+  var API = { open: open, logic: { zoomLo: zoomLo, zoneSegs: zoneSegs, compareLo: compareLo, compare: compare, setHit: setHit, readChoices: readChoices, yToTemp: yToTemp, suggest: suggest, levelKind: levelKind, addResult: addResult, clampLevel: clampLevel, tourCards: tourCards }, savedLevel: savedLevel, KEY: LSK };
   global.JMThermoAct = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

@@ -168,6 +168,21 @@
   }
 
 
+  /** 그림 고르기 카드(2026-12-06): 보기·정답·카드·음성이 모두 오늘 기온의 4칸 낱말 하나(simple4)만 따라요. 정답 낱말은 늘 카드에 들어 있어요.
+   *  n=2 쉬움: 추워요·더워요 두 장(오늘이 쌀쌀해요·따뜻해요면 정직하게 세 장) · n=3 보통 · n=4 어려움(네 장 모두). 차례는 추워요 → 더워요.
+   *  → { ans:'cold|cool|warm|hot', ids:[...], list:[4칸 정보...], n } (값이 없으면 null) */
+  function choices(feels, n) {
+    var a = simple4(feels); if (!a) return null;
+    var order = ['cold', 'cool', 'warm', 'hot'], extreme = a.id === 'cold' || a.id === 'hot', ids;
+    n = n >= 4 ? 4 : n === 3 ? 3 : 2;
+    if (n === 4) ids = order.slice();
+    else if (n === 3 && extreme) ids = ['cold', a.id === 'cold' ? 'warm' : 'cool', 'hot'];
+    else if (n === 2 && extreme) ids = ['cold', 'hot'];
+    else ids = ['cold', a.id, 'hot'];
+    ids.sort(function (x, y) { return order.indexOf(x) - order.indexOf(y); });
+    return { ans: a.id, ids: ids, list: ids.map(function (i) { return S4I[i]; }), n: ids.length };
+  }
+
   /** 어제와 견주기(구간별 표현): 오늘 구간 낱말을 앞에, 방향 화살표 + 작은 줄(덜/더 + 낱말).
    *  오른 때: 추운 쪽(추워요·쌀쌀해요) → 「덜 ‹어제 구간›」 / 따뜻한 쪽 → 「더 ‹오늘 구간›」
    *  내린 때: 따뜻한 쪽 → 「덜 ‹어제 구간›」 / 추운 쪽 → 「더 ‹오늘 구간›」
@@ -190,7 +205,7 @@
     bandOf: bandOf, band: band, bandInfo: bandInfo, simple4: simple4, s4: s4, s4OfBand: s4OfBand, rangeText: rangeText,
     feelsLike: feelsLike, feelWord: feelWord, peopleKeyOf: peopleKeyOf,
     THERMO: { min: TH_MIN, max: TH_MAX }, thermoLevel: thermoLevel, thermoY: thermoY, thermoInner: thermoInner, setThermo: setThermo,
-    BETWEEN: BETWEEN, simpleWord: simpleWord
+    BETWEEN: BETWEEN, simpleWord: simpleWord, choices: choices
   };
   root.JMTempBands = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;

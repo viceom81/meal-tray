@@ -303,3 +303,31 @@ body.wx-sample .jmth .th-zoomcol { padding-top: 46px; }
 .th-main.has-zoom .th-cards.n4 .th-card { width: 150px; }
 .th-main.has-zoom .th-banner, .th-banner { max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto; }
 .th-main.has-zoom .th-b-w { white-space: normal; }
+
+/* ── 문제 고르기(2026-12-06) · 오늘 날씨 한눈에 ── */
+.th-main[hidden] { display: none; }
+.th-name .th-nm { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1; }
+.th-name .th-nm small { font-size: 26px; color: #E5484D; }
+.th-name .th-nm b { font-size: 40px; }
+.th-pgrid { grid-template-columns: repeat(4, 1fr); }
+.th-pc { height: 200px; }
+.th-pc.tour { grid-column: span 2; background: #EAF7FD; border-color: #6BB8DC; }
+.th-pc.tour.on { background: #D6EEF9; border-color: #1F7BD8; }
+.th-tour { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+.tt-tabs { flex: none; display: flex; gap: 16px; justify-content: center; }
+.tt-tab { min-width: 220px; height: 120px; padding: 0 22px; border-radius: 36px; border: 8px solid #D5DCE3; background: #FFF; display: flex; align-items: center; justify-content: center; gap: 14px; line-height: 1; }
+.tt-tab span { font-size: 60px; } .tt-tab b { font-weight: 400; font-size: 44px; color: #5A6A78; }
+.tt-tab.on { border-color: #E5484D; background: #FFE9E9; } .tt-tab.on b { color: #B43A3F; }
+.tt-card { flex: 1; min-height: 0; border-radius: 56px; border: 12px solid var(--c, #F4C6C8); background: var(--bg, #FFF); display: flex; align-items: center; justify-content: center; gap: 70px; padding: 20px 60px; }
+.tt-pic { position: relative; width: 520px; height: 520px; flex: none; display: flex; align-items: center; justify-content: center; }
+.tt-face { width: 100%; height: 100%; } .tt-face svg { width: 100%; height: 100%; }
+.tt-ico { position: absolute; right: -10px; bottom: -6px; width: 170px; height: 170px; border-radius: 40px; background: #FFF; border: 6px solid var(--c); padding: 8px; display: flex; }
+.tt-ico img { width: 100%; height: 100%; object-fit: contain; }
+.tt-emoji { font-size: 380px; line-height: 1; } .tt-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tt-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; line-height: 1.05; }
+.tt-big { font-weight: 400; font-size: 240px; line-height: 1; color: var(--ink, #404040); }
+.tt-big.day { font-size: 150px; white-space: pre; }
+.tt-word { font-size: 120px; color: var(--ink, #404040); word-break: keep-all; }
+.tt-card[data-id="dress"] .tt-word, .tt-card[data-id="dust"] .tt-word, .tt-card[data-id="rain"] .tt-word { font-size: 130px; }
+.tt-sub { font-size: 50px; color: #5A6A78; }
+.tt-empty { margin: auto; font-size: 90px; color: #5A6A78; }
