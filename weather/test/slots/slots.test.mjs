@@ -25,7 +25,7 @@ const R = globalThis.JMActivities;
 ok(R.count() >= 20, 'built-ins registered');
 for (const id of ['thermo', 'wquiz', 'ofact', 'dress', 'calact', 'ttact', 'tray', 'worksheet', 'study', 'break']) ok(R.get(id), id + ' registered');
 ok(R.get('thermo').group === '날씨' && R.get('thermo').kind === 'activity', 'thermo = 날씨 활동');
-ok(R.list({ group: '날씨', kind: 'activity' }).map(e => e.id).join() === 'thermo,wquiz', '날씨 활동 순서');
+ok(R.list({ group: '날씨', kind: 'activity' }).map(e => e.id).join() === 'thermo,wquiz,windact,windsheets', '날씨 활동 순서');
 ok(R.register({ id: 'bad id', name: 'x', open() {} }) === null && R.register({ id: 'ok1', name: 'x' }) === null, 'invalid ids/open rejected');
 let calls = 0;
 R.register({ id: 'fake-act', name: '가짜 활동', icon: 'btn_site.svg', group: '날씨', open() { calls++; return true; } });
