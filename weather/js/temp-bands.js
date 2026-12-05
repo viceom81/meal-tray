@@ -123,10 +123,42 @@
     return s.people;
   }
 
+  // ── 실제 기온 온도계(2026-12-05 선생님 결정) ──
+  // 화면에 보이는 숫자와 빨간 기둥 높이가 언제나 같아요: 기온 안내가 7°면 기둥도 눈금 7°까지 올라가요.
+  // 눈금 범위는 config.js mascotOutfit.thermoMin/thermoMax(없으면 −15° ~ 35°), 범위 밖은 끝에 멈춰요.
+  var TH_MIN = isNum(CFG.thermoMin) ? CFG.thermoMin : -15, TH_MAX = isNum(CFG.thermoMax) ? CFG.thermoMax : 35;
+  var TH_TOP = 8, TH_BOT = 76;           // 관 안쪽: 눈금 최고(TH_MAX)가 y=8, 최저(TH_MIN)가 y=76 (viewBox 0 0 40 100)
+  function thermoLevel(t) { var n = toNum(t); if (n == null) return null; return Math.max(0, Math.min(1, (n - TH_MIN) / (TH_MAX - TH_MIN))); }
+  function thermoY(t) { var l = thermoLevel(t); return l == null ? null : TH_BOT - l * (TH_BOT - TH_TOP); }
+  /** 온도계 그림 속(svg 안쪽). ticks: 10° 마다 오른쪽 눈금(0°는 길게) */
+  function thermoInner(opt) {
+    opt = opt || {};
+    var ticks = '';
+    if (opt.ticks !== false) for (var v = Math.ceil(TH_MIN / 10) * 10; v <= TH_MAX; v += 10) {
+      var y = thermoY(v).toFixed(1);
+      ticks += '<line x1="28" x2="' + (v === 0 ? 37 : 33) + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="' + (v === 0 ? 3 : 2.2) + '" stroke-linecap="round" opacity="' + (v === 0 ? 0.9 : 0.55) + '"/>';
+    }
+    return '<rect x="12" y="2" width="16" height="80" rx="8" fill="#FFFFFF" stroke="currentColor" stroke-width="3"/>' +
+      '<circle class="th-bulb" cx="20" cy="86" r="12" fill="#E5484D" stroke="currentColor" stroke-width="3"/>' +
+      '<rect class="th-col" x="16" y="' + TH_BOT + '" width="8" height="' + (90 - TH_BOT) + '" rx="4" fill="#E5484D"/>' + ticks;
+  }
+  /** 이미 그린 온도계(svg)의 빨간 기둥을 기온 t 까지 올려요(값이 없으면 기둥을 비우고 공을 회색으로) */
+  function setThermo(svg, t) {
+    if (!svg) return;
+    if (!svg.querySelector('.th-col')) svg.innerHTML = thermoInner();
+    var col = svg.querySelector('.th-col'), bulb = svg.querySelector('.th-bulb'), y = thermoY(t);
+    var top = y == null ? 90 : y, h = 90 - top;
+    col.setAttribute('y', top.toFixed(1)); col.setAttribute('height', h.toFixed(1));
+    col.style.y = top.toFixed(1) + 'px'; col.style.height = h.toFixed(1) + 'px';   // CSS transition 으로 천천히 올라가요(크롬·엣지·웨일)
+    bulb.setAttribute('fill', y == null ? '#B8C2CC' : '#E5484D');
+    svg.setAttribute('data-level', y == null ? '' : thermoLevel(t).toFixed(3));
+  }
+
   var API = {
     BANDS: BANDS, S4: S4, WORDS: WORDS,
     bandOf: bandOf, band: band, bandInfo: bandInfo, simple4: simple4, s4: s4, s4OfBand: s4OfBand, rangeText: rangeText,
-    feelsLike: feelsLike, feelWord: feelWord, peopleKeyOf: peopleKeyOf
+    feelsLike: feelsLike, feelWord: feelWord, peopleKeyOf: peopleKeyOf,
+    THERMO: { min: TH_MIN, max: TH_MAX }, thermoLevel: thermoLevel, thermoY: thermoY, thermoInner: thermoInner, setThermo: setThermo
   };
   root.JMTempBands = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;

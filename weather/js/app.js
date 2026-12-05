@@ -368,6 +368,7 @@
     var el = $('skyTemp'), pill = el && el.parentNode, btn = $('skyObj'); if (!el) return;
     var t = curTemp();
     el.textContent = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°';
+    if (window.JMTempBands && window.JMTempBands.setThermo) window.JMTempBands.setThermo($('skyTh'), t);   // 빨간 기둥 = 화면에 보이는 그 숫자(7°면 눈금 7°까지)
     if (t == null) pill.setAttribute('data-empty', ''); else pill.removeAttribute('data-empty');
     pill.setAttribute('data-band', t == null ? '' : skyBand());   // 색: 체감온도 4칸(js/temp-bands.js — 옷차림과 같은 기준)
     btn.setAttribute('aria-label', t == null ? '날씨. 누르면 날씨가 열려요' : '지금 기온 ' + (t < 0 ? '영하 ' + Math.abs(t) : t) + '도. 누르면 날씨가 열려요');
