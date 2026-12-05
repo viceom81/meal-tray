@@ -1,0 +1,151 @@
+/* wind-sheets.css — 바람 학습지 세트 (worksheet.css 의 .ws-page·.ws-head·.ws-sec·.ws-cut·.ws-box 위에 얹어요) · 접두사 wd- */
+.wd-sheets { display: flex; flex-direction: column; align-items: center; gap: 8mm; }
+.wd-page { --ans: #E5484D; --ink: #404040; gap: 2mm; position: relative; word-break: keep-all; }
+.wd-page.land { width: 273mm; height: 186mm; }
+.wd-page svg { display: block; }
+.wd-page.is-pale .wd-pic svg { filter: grayscale(1) contrast(.5) brightness(1.4); }
+.wd-sheets.bw .wd-page { filter: grayscale(1) contrast(1.1); }
+.wd-sheets.bw .wd-page .ws-sec { background: #fff !important; }
+
+.wd-head { padding: 1mm 4mm; }
+.wd-head .ws-title img { width: auto; height: 14mm; }
+.wd-head .ws-title .nm { font-size: 26pt; }
+.wd-lv { display: flex; align-items: center; gap: 3mm; font-size: 14pt; flex: 0 0 auto; margin-top: -.5mm; }
+.wd-lv .lt { color: #fff; border-radius: 4mm; padding: .4mm 3.5mm; font-size: 16pt; }
+.wd-lv .dots { display: inline-flex; gap: 1.2mm; }
+.wd-lv .dots i { width: 6.5mm; height: 6.5mm; border-radius: 50%; border: .5mm solid #B8B8B8; color: #B8B8B8; font-style: normal; font-size: 11pt; display: inline-flex; align-items: center; justify-content: center; }
+.wd-lv .dots i.on { background: #404040; border-color: #404040; color: #fff; }
+.wd-lv .who { color: #6B6B6B; } .wd-lv .mt { margin-left: auto; color: #6B6B6B; }
+
+.wd-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2.4mm; }
+.wd-sec { padding: 2mm 3.5mm 2.5mm; }
+.wd-sec.grow { flex: 1 1 0; }
+.wd-h { margin: 0; display: flex; align-items: center; gap: 2.2mm; font-size: 19pt; font-weight: normal; line-height: 1.05; flex: 0 0 auto; }
+.wd-h b { flex: 0 0 auto; width: 7mm; height: 7mm; border-radius: 50%; background: var(--k); color: var(--k); font-size: 1pt; display: inline-block; }
+.wd-h .t { min-width: 0; }
+.wd-h .hows { margin-left: auto; display: inline-flex; gap: 1.5mm; }
+.wd-page .how { font-size: 14pt; color: #5A5A5A; display: inline-flex; align-items: center; gap: 1mm; background: rgba(255,255,255,.8); border-radius: 4mm; padding: .6mm 2.2mm; white-space: nowrap; }
+.wd-page .hi { width: 5mm; height: 5mm; }
+
+/* 그림·카드 */
+.wd-pic { display: inline-flex; align-items: center; justify-content: center; }
+.wd-pic svg { height: var(--p, 28mm); width: auto; max-width: 100%; }
+.wd-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; border-radius: 4.5mm; padding: 1.5mm 1mm 1mm; min-width: 0; min-height: 0; }
+.wd-card .pic { position: relative; display: flex; align-items: center; justify-content: center; }
+.wd-card .w { font-size: 20pt; line-height: 1.1; margin-top: .5mm; text-align: center; }
+.wd-card.wc .wd-pic svg { height: var(--wp, 12mm); }
+.wd-ring { position: absolute; inset: -1.2mm -1.5mm; border: 1mm solid var(--ans); border-radius: 50%; pointer-events: none; }
+.wd-card .wd-ring { inset: -1.2mm -2mm; border-radius: 5mm; }
+.wd-slot { border: .8mm dashed #A9A9A9; border-radius: 4mm; background: #fff; display: flex; align-items: center; justify-content: center; min-width: 30mm; min-height: 24mm; }
+.wd-slot span { color: #A9A9A9; font-size: 16pt; }
+.wd-slot .wd-pic svg { height: 20mm; }
+.wd-slot.filled { border-color: #C9C9C9; padding: 1mm; }
+
+/* 오늘 바람 띠 */
+.wd-stage { flex: 0 0 auto; display: flex; align-items: center; gap: 4mm; background: var(--sbg); border: 1.1mm solid #E3E3E3; border-radius: 6mm; padding: 1.5mm 4mm; position: relative; }
+.wd-stage .sc .wd-pic svg { height: 22mm; border-radius: 3mm; }
+.wd-stage .tx { flex: 0 0 auto; display: flex; flex-direction: column; }
+.wd-stage .d { font-size: 14pt; color: #6B6B6B; } .wd-stage .f { font-size: 34pt; color: var(--ink); line-height: 1.05; white-space: nowrap; } .wd-stage .t { font-size: 20pt; }
+.wd-stage .gz { flex: 1 1 0; min-width: 0; } .wd-stage .gz .wd-pic svg { height: auto; width: 100%; max-height: 24mm; }
+.wd-stage .sv { position: absolute; right: 3mm; top: 1mm; background: #D6343A; color: #fff; border-radius: 3mm; padding: .3mm 3mm; font-size: 13pt; }
+.wd-stage.big .sc .wd-pic svg { height: 30mm; } .wd-stage.big .f { font-size: 42pt; }
+
+/* 줄 */
+.wd-row { display: flex; align-items: center; gap: 3mm; flex: 1 1 0; min-height: 0; }
+.wd-row .chs { flex: 1 1 0; min-width: 0; display: grid; gap: 2.5mm; align-items: stretch; }
+.wd-row .chs.n2 { grid-template-columns: repeat(2, 1fr); } .wd-row .chs.n3 { grid-template-columns: repeat(3, 1fr); } .wd-row .chs.n4 { grid-template-columns: repeat(4, 1fr); }
+.wd-row.same { --p: 28mm; } .wd-row.same .tgt .wd-pic svg { height: 36mm; } .wd-row.same .chs.n4 { --p: 22mm; }
+.wd-row.same .eq { font-size: 36pt; }
+.wd-row.flagrow { --wp: 15mm; } .wd-row.flagrow .fl { flex: 0 0 52mm; } .wd-row.flagrow .fl .wd-pic svg { height: 38mm; }
+.wd-row.scalerow { --wp: 12mm; flex-direction: column; align-items: stretch; gap: 1mm; } .wd-row.scalerow .gg { flex: 0 0 auto; } .wd-row.scalerow .gg .wd-pic { display: block; } .wd-row.scalerow .gg .wd-pic svg { height: auto; width: 100%; max-height: 30mm; }
+.wd-legend { flex: 0 0 auto; font-family: 'Noto Sans KR', sans-serif; font-size: 10pt; color: #555; }
+.wd-legend b { font-weight: 700; } .wd-legend .g0 { color: #5F7388; } .wd-legend .g1 { color: #1F7A41; } .wd-legend .g2 { color: #B35A12; } .wd-legend .g3 { color: #B3262B; }
+
+/* 선 잇기 */
+.wd-line { position: relative; flex: 1 1 0; min-height: 0; display: flex; justify-content: space-between; }
+.wd-line .col { display: flex; flex-direction: column; justify-content: space-around; gap: 2mm; width: 40%; }
+.wd-line .wd-card.side { flex: 1 1 0; flex-direction: row; justify-content: center; position: relative; padding: .5mm; margin: 1mm 0; --p: 22mm; --wp: 13mm; }
+.wd-line.n4 .wd-card.side { --p: 15mm; --wp: 10mm; }
+.wd-line .wd-card .wd-card { padding: 0; background: transparent; }
+.wd-line .dot { position: absolute; top: 50%; width: 5mm; height: 5mm; margin-top: -2.5mm; border-radius: 50%; background: #fff; border: .9mm solid #6B6B6B; }
+.wd-line .L .dot { right: -2.5mm; } .wd-line .R .dot { left: -2.5mm; }
+.wd-line .R .wd-card.side .wd-card .w { font-size: 22pt; }
+.wd-links { position: absolute; left: 40%; width: 20%; top: 0; height: 100%; pointer-events: none; overflow: visible; }
+
+/* 순서 */
+.wd-orderhint { display: flex; align-items: center; justify-content: center; gap: 3mm; font-size: 16pt; color: #5A5A5A; } .wd-orderhint svg { width: 40mm; height: 7mm; }
+.wd-ord { flex: 1 1 0; display: grid; gap: 4mm; align-items: center; } .wd-ord.n3 { grid-template-columns: repeat(3, 1fr); } .wd-ord.n4 { grid-template-columns: repeat(2, 1fr); }
+.wd-ord .oc { display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.wd-ord .wd-card { --p: 40mm; padding: 2mm; } .wd-ord.n4 .wd-card { --p: 32mm; }
+.ws-box.wd-num { min-width: 22mm; height: 20mm; font-size: 44pt; } .wd-num .ans { color: var(--ans); }
+
+/* 나누기 */
+.wd-zones { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; min-height: 0; }
+.wd-zone { background: #fff; border-radius: 4.5mm; padding: 2mm; display: flex; flex-direction: column; gap: 2mm; }
+.wd-zone .zh { display: flex; align-items: center; gap: 3mm; justify-content: center; } .wd-zone .zh .wd-pic svg { height: 12mm; } .wd-zone .zw { font-size: 24pt; }
+.wd-zone .zs { flex: 1; display: flex; flex-wrap: wrap; gap: 2mm; align-content: flex-start; justify-content: center; }
+.wd-cut .card { width: 26mm; height: 22mm; border: .5mm dashed #7A7A7A; display: flex; align-items: center; justify-content: center; padding: .8mm; background: #fff; }
+.wd-cut .card .wd-pic svg { height: 18mm; max-width: 100%; }
+.wd-cut .cut-row { gap: 2mm; flex-wrap: wrap; justify-content: center; }
+
+/* ○× */
+.wd-row.bag { --p: 24mm; gap: 3mm; } .wd-row.bag .it { flex: 1 1 0; min-width: 0; } .wd-row.bag .it .wd-card { flex-direction: row; gap: 3mm; justify-content: flex-start; padding: 1.5mm 3mm; } .wd-row.bag .it .wd-card .pic { flex: 0 0 auto; } .wd-row.bag .it .wd-card .w { font-size: 18pt; }
+.wd-row.bag .opt { position: relative; flex: 0 0 38mm; align-self: stretch; margin: 1mm 0; border: .8mm solid #D0D0D0; border-radius: 4.5mm; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16pt; }
+.wd-row.bag .opt .g { font-size: 36pt; line-height: 1; } .wd-row.bag .opt .wd-ring { inset: 1mm; border-radius: 4mm; }
+
+/* 이유 쓰기 */
+.wd-sec:not(.grow) .wd-grid { flex: 0 0 auto; }
+.wd-grid { display: grid; gap: 2.5mm; } .wd-grid.n3 { grid-template-columns: repeat(3, 1fr); } .wd-grid.n4 { grid-template-columns: repeat(4, 1fr); }
+.wd-grid .wd-card { --p: 20mm; --wp: 12mm; }
+.wd-sent { display: flex; align-items: center; gap: 2mm; font-size: 26pt; margin-bottom: 1.5mm; }
+.wd-sent .rb { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: flex-start; min-width: 52mm; height: 17mm; background: #fff; border: .9mm solid var(--b); border-radius: 4.5mm; padding: 0 3mm; font-size: 26pt; }
+.wd-sent .rb .trace { color: #BFBFBF; } .wd-sent .rb .ans { color: var(--ans); }
+.wd-say { display: flex; align-items: center; gap: 2mm; margin-top: 1mm; font-size: 16pt; color: #6B6B6B; }
+
+/* 일기 */
+.wd-sec.diary { gap: 1.2mm; }
+.wd-dl { display: flex; align-items: center; gap: 2mm; font-size: 24pt; }
+.ws-box.db { min-width: 16mm; height: 14mm; font-size: 32pt; } .ws-box.db.wide { min-width: 30mm; } .wd-dl .u { font-size: 22pt; } .wd-dl .l { margin-right: 2mm; } .wd-dl .note { font-size: 12pt; color: #8A8A8A; }
+.wd-dl .ws-box .ans { color: var(--ans); }
+.wd-sub { display: flex; align-items: center; gap: 2mm; font-size: 18pt; margin-top: .8mm; }
+.wd-wxrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; } .wd-wxrow .wd-card { --wp: 11mm; padding: 1mm; } .wd-wxrow .wd-card .w { font-size: 15pt; }
+.wd-draw { flex: 1 1 0; min-height: 18mm; border: .8mm dashed #A9A9A9; border-radius: 4mm; background: #fff; padding: 1mm 3mm; color: var(--ans); font-size: 14pt; }
+.wd-lines { display: flex; flex-direction: column; gap: 7mm; padding: 4mm 2mm 0; } .wd-lines i { border-bottom: .7mm solid #9A9A9A; height: 4mm; }
+
+/* 교사용 안내 */
+.wd-guide { gap: 3mm; } .wd-gl { font-size: 16pt; } .wd-gn { font-family: 'Noto Sans KR', sans-serif; font-size: 10pt; color: #555; }
+.wd-gt { width: 100%; border-collapse: collapse; font-family: 'Noto Sans KR', sans-serif; font-size: 9.5pt; line-height: 1.3; }
+.wd-gt th, .wd-gt td { border: .3mm solid #BBB; padding: 1.3mm 2mm; vertical-align: top; text-align: left; }
+.wd-gt th { background: #F1F3F6; } .wd-gt td.n { text-align: center; width: 9mm; } .wd-gt td.a { color: #C0272D; width: 52mm; } .wd-gt small { color: #666; }
+
+/* 가로 */
+.wd-page.land .wd-body { gap: 2mm; }
+.wd-page.land .wd-head .ws-title .nm { font-size: 22pt; } .wd-page.land .wd-head .ws-title img { height: 11mm; }
+.wd-page.land .wd-h { font-size: 16pt; }
+.wd-page.land .wd-stage { padding: 1mm 4mm; } .wd-page.land .wd-stage .sc .wd-pic svg, .wd-page.land .wd-stage.big .sc .wd-pic svg { height: 15mm; } .wd-page.land .wd-stage .f, .wd-page.land .wd-stage.big .f { font-size: 26pt; } .wd-page.land .wd-stage .gz .wd-pic svg { max-height: 16mm; } .wd-page.land .wd-stage .t { font-size: 15pt; } .wd-page.land .wd-stage .d { font-size: 11pt; }
+.wd-page.land .wd-row.same { --p: 17mm; } .wd-page.land .wd-row.same .tgt .wd-pic svg { height: 23mm; } .wd-page.land .wd-row.same .chs.n4 { --p: 15mm; }
+.wd-page.land .wd-row.flagrow { --wp: 9mm; } .wd-page.land .wd-row.flagrow .fl .wd-pic svg { height: 22mm; } .wd-page.land .wd-row.flagrow .fl { flex-basis: 36mm; } .wd-page.land .wd-card .w { font-size: 15pt; }
+.wd-page.land .wd-row.scalerow .gg .wd-pic svg { max-height: 20mm; } .wd-page.land .wd-row.scalerow { --wp: 9mm; }
+.wd-page.land .wd-line .wd-card.side { --p: 15mm; --wp: 9mm; } .wd-page.land .wd-line.n4 .wd-card.side { --p: 11mm; --wp: 8mm; } .wd-page.land .wd-line .R .wd-card.side .wd-card .w { font-size: 16pt; }
+.wd-page.land .wd-ord .wd-card { --p: 24mm; } .wd-page.land .wd-ord.n4 { grid-template-columns: repeat(4, 1fr); } .wd-page.land .wd-ord.n4 .wd-card { --p: 20mm; } .wd-page.land .ws-box.wd-num { height: 14mm; font-size: 32pt; min-width: 18mm; }
+.wd-page.land .wd-zone .zs .wd-slot { min-width: 24mm; min-height: 18mm; } .wd-page.land .wd-slot .wd-pic svg { height: 14mm; } .wd-page.land .wd-cut .card { width: 22mm; height: 17mm; } .wd-page.land .wd-cut .card .wd-pic svg { height: 13mm; }
+.wd-page.land .wd-row.bag { --p: 14mm; } .wd-page.land .wd-row.bag .opt { flex-basis: 30mm; font-size: 13pt; } .wd-page.land .wd-row.bag .opt .g { font-size: 26pt; } .wd-page.land .wd-row.bag .it .wd-card .w { font-size: 15pt; }
+.wd-page.land .wd-grid .wd-card { --p: 12mm; --wp: 8mm; } .wd-page.land .wd-sent, .wd-page.land .wd-sent .rb { font-size: 18pt; } .wd-page.land .wd-sent .rb { height: 11mm; }
+.wd-page.land .wd-dl { font-size: 17pt; } .wd-page.land .ws-box.db { height: 10mm; font-size: 22pt; } .wd-page.land .wd-sub { font-size: 13pt; margin-top: 0; }
+.wd-page.land .wd-wxrow .wd-card { --wp: 8mm; } .wd-page.land .wd-wxrow .wd-card .w { font-size: 12pt; } .wd-page.land .wd-lines i:nth-child(2) { display: none; } .wd-page.land .wd-lines { padding-top: 0; } .wd-page.land .wd-draw { min-height: 10mm; }
+.wd-page.land .wd-sec.diary { gap: .6mm; }
+
+/* 화면·인쇄 */
+.wd-sheets .ws-page { box-shadow: 0 2mm 8mm rgba(0,0,0,.15); }
+@media print {
+  .wd-sheets { display: block; gap: 0; }
+  .wd-sheets .ws-page { box-shadow: none; break-after: page; page-break-after: always; break-inside: avoid; }
+  .wd-sheets .ws-page:last-child { break-after: auto; page-break-after: auto; }
+  .no-print { display: none !important; }
+}
+.wd-page.land.wd-guide { gap: 1.5mm; } .wd-page.land.wd-guide .wd-gt { font-size: 7.5pt; line-height: 1.2; } .wd-page.land.wd-guide .wd-gt th, .wd-page.land.wd-guide .wd-gt td { padding: .5mm 1.5mm; }
+.wd-page.land.wd-guide .wd-gl { font-size: 12pt; } .wd-page.land.wd-guide .wd-gn { font-size: 8pt; } .wd-page.land.wd-guide .wd-head { padding: .5mm 4mm; }
+/* 나누기 칸: 붙일 칸을 크게 */
+.wd-zone .zs { display: grid; grid-template-columns: repeat(2, 1fr); align-content: start; gap: 3mm; }
+.wd-zone .zs .wd-slot { min-width: 0; min-height: 46mm; } .wd-zone .zs .wd-slot .wd-pic svg { height: 38mm; }
+.wd-page.land .wd-zone .zs { grid-template-columns: repeat(3, 1fr); } .wd-page.land .wd-zone .zs .wd-slot { min-height: 34mm; } .wd-page.land .wd-zone .zs .wd-slot .wd-pic svg { height: 26mm; }

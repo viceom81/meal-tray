@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바람 공부 시연</title>
+<link rel="stylesheet" href="../../css/level-kit.css"><link rel="stylesheet" href="../../css/wind-activity.css">
+<style>body{margin:0;background:#ddd;font-family:'Jua','Noto Sans KR',sans-serif}</style></head>
+<body><button id="go" style="font-size:24px;padding:12px 24px;margin:20px">바람 공부 열기</button>
+<script src="../../js/level-kit.js"></script><script src="../../js/wind-logic.js"></script><script src="../../js/wind-art.js"></script><script src="../../js/wind-activity.js"></script>
+<script>
+  // 상황판 자료 흉내(?wind=숫자, ?none=1 이면 풍속 없음)
+  var q = new URLSearchParams(location.search), w = q.has('none') ? null : +(q.get('wind') || 4);
+  if (w != null) { window.WS_BOARD = { detail: { today: { wsd: w } } }; window.WEATHER_BOARD = { current: { windMs: w + 0.3 } }; }
+  if (q.get('lite') === '1') document.documentElement.classList.add('fx-lite');
+  window.openIt = function (o) { return JMWindAct.open(document.body, Object.assign({ base: '../../', wind: JMWindAct.read(), speak: function () {}, chime: function () {} }, o || {})); };
+  document.getElementById('go').onclick = function () { window.__inst = openIt(); };
+  if (q.get('auto') !== '0') window.__inst = openIt();
+</script></body></html>
