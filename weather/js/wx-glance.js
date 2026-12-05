@@ -1,0 +1,111 @@
+/*
+ * wx-glance.js — 「날씨 자세히」 창 첫 화면(지금 탭)의 「오늘 한눈에」 (서울정문학교 정문학교 상황판, 2026-12-06)
+ * ------------------------------------------------------------------
+ * 학생은 글을 거의 못 읽어서 그림 · 큰 숫자 · 낱말 한 개로 보여요. 이미 받은 자료만 써요(새 외부 호출 없음) — 값이 없으면 그 칸은 숨겨요.
+ *   큰 그림 + 기온 숫자 + 낱말(더워요·따뜻해요·쌀쌀해요·추워요 = js/temp-bands.js 4칸, 체감온도 기준)
+ *   체감 · 최고/최저 · 비(지금·앞으로 2시간) · 미세먼지 · 해 뜨고 지는 시각
+ * 비 판정: js/dress-rules.js 의 rainJudge 가 있으면 그 결과를 읽기만 해요(옷 입히기 쪽과 같은 판정). 없으면 시간별 자료로 단순 표시.
+ * 쓰는 곳: app.js openDetail() → JMWxGlance.html(info) · info.say 는 누르면 읽어 줄 문장(JMWxGlance.sayOf)
+ *   info = { temp, feels, hi, lo, pop, icon, state, rain:{status,when,at}|null, dust:{grade,word,face}|null, sunrise:'HH:MM'|null, sunset:'HH:MM'|null, isNow, dayLabel }
+ * 공개: window.JMWxGlance = { html, wordOf, rainOf, rainFromTimeline, sayOf }  (node 에서도 globalThis 로 생겨요)
+ */
+(function (root) {
+  'use strict';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var isNum = function (v) { return typeof v === 'number' && isFinite(v); };
+  function TBands() { return root.JMTempBands || null; }
+
+  /** 낱말 한 개 + 색: 체감온도(없으면 기온) → temp-bands.js 4칸 { word, color, bg, ink, id } (없으면 null) */
+  function wordOf(feels, temp) {
+    var TB = TBands(), t = isNum(feels) ? feels : (isNum(temp) ? temp : null);
+    if (!TB || t == null) return null;
+    var s = TB.simple4(t); return s ? { id: s.id, word: s.word, color: s.color, bg: s.bg, ink: s.ink } : null;
+  }
+
+  /** 시간별 자료만으로 단순 판정(rainJudge 가 없을 때): 지금부터 hours 시간 안에 비·눈 신호가 있나. → { status:'need'|'none'|'unknown', when, at } */
+  function rainFromTimeline(timeline, now, hours, prob) {
+    hours = hours || 2; prob = prob == null ? 40 : prob;
+    if (!timeline || !timeline.length || !now) return { status: 'unknown', when: null, at: null };
+    var nh = now.getHours(), y = now.getFullYear(), mo = now.getMonth(), d = now.getDate();
+    var wet = { rain: 1, shower: 1, snow: 1, thunder: 1, sleet: 1 }, miss = 0, n = 0;
+    for (var k = 0; k < hours; k++) {
+      var dt = new Date(y, mo, d, nh + k), ymd = dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2), hh = dt.getHours();
+      var s = null; n++;
+      for (var i = 0; i < timeline.length; i++) if (timeline[i].date === ymd && timeline[i].hour === hh) { s = timeline[i]; break; }
+      if (!s || s.missing) { miss++; continue; }
+      if (wet[s.state] || (s.precipProb != null && s.precipProb >= prob)) return { status: 'need', when: k === 0 ? 'now' : 'soon', at: ('0' + hh).slice(-2) + ':00' };
+    }
+    return miss ? { status: 'unknown', when: null, at: null } : { status: 'none', when: null, at: null };
+  }
+  /** 옷 입히기 쪽 판정(JMDressRules.rainJudge)을 읽기만 해요. 없거나 못 구하면 시간별 자료로 단순 판정 */
+  function rainOf(board, now, timeline) {
+    var R = root.JMDressRules;
+    if (R && typeof R.rainJudge === 'function' && typeof R.rainInput === 'function') {
+      try { var r = R.rainJudge(R.rainInput({ board: board || undefined })); if (r && r.status && r.status !== 'unknown') return { status: r.status, when: r.when, at: r.at }; } catch (e) {}
+    }
+    return rainFromTimeline(timeline || (board && board.timeline), now);
+  }
+
+  var ICON = {
+    umb: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#3A8FD9"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/></svg>',
+    umbNo: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#C9D3DC"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/></svg>',
+    feel: '<svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>',
+    rise: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FFB547"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 2l4.5 4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    set: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FF8A5B"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 11l4.5-4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  var DUST_COL = { 1: '#1F7BD8', 2: '#14A048', 3: '#E0761F', 4: '#E03B3B' };
+  var DUST_BG = { 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
+
+  function rainText(r, pop) {
+    if (r && r.status === 'need') {
+      var hh = r.at ? (+r.at.slice(0, 2)) + '시' : '';
+      return r.when === 'now' ? { word: '비가 와요', sub: '', on: true } : { word: '곧 비가 와요', sub: hh ? hh + '쯤' : '', on: true };
+    }
+    if (r && r.status === 'none') return { word: '비가 안 와요', sub: '앞으로 2시간', on: false };
+    if (isNum(pop)) return { word: pop >= 50 ? '비 올 수 있어요' : '비가 안 와요', sub: '', on: pop >= 50 };
+    return null;
+  }
+
+  /** 읽어 줄 문장(음성) */
+  function sayOf(info) {
+    var w = wordOf(info.feels, info.temp), parts = [];
+    if (isNum(info.temp)) parts.push((info.isNow === false ? (info.dayLabel || '') + ' ' : '지금 ') + info.temp + '도' + (w ? ', ' + w.word : '') + '.');
+    var rt = info.isNow === false ? null : rainText(info.rain, info.pop);
+    if (rt) parts.push(rt.word + '.');
+    if (info.isNow !== false && info.dust && info.dust.word) parts.push('미세먼지는 ' + info.dust.word + '.');
+    return parts.join(' ');
+  }
+
+  function tile(cls, bg, pic, k, big, sub) {
+    return '<div class="wxg-t ' + cls + '" style="background:' + bg + '"><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
+  }
+
+  /** 오늘 한눈에 html — 값이 없는 칸은 숨겨요 */
+  function html(info) {
+    info = info || {};
+    var w = wordOf(info.feels, info.temp), now = info.isNow !== false, T = [];
+    var hero = '<button type="button" class="wxg-hero" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)"' + (w ? ' style="background:' + w.bg + '"' : '') + '>' +
+      (info.icon ? '<span class="kma-tile wxg-pic"><img class="kma-ico" src="' + esc(info.icon) + '" alt=""></span>' : '') +
+      '<span class="wxg-temp">' + (isNum(info.temp) ? info.temp + '<i>°</i>' : '-') + '</span>' +
+      (w ? '<span class="wxg-word" style="color:' + w.ink + '">' + esc(w.word) + '</span>' : '') + '</button>';
+    if (isNum(info.feels) && now) T.push(tile('feel', '#FFF4E3', ICON.feel, '체감', info.feels + '°'));
+    if (isNum(info.hi) || isNum(info.lo)) {
+      T.push('<div class="wxg-t hl" style="background:#F2F6FA"><span class="hl1">' + ICON.up + '<em>최고</em><b>' + (isNum(info.hi) ? info.hi + '°' : '-') + '</b></span>' +
+        '<span class="hl1">' + ICON.down + '<em>최저</em><b>' + (isNum(info.lo) ? info.lo + '°' : '-') + '</b></span></div>');
+    }
+    var rt = rainText(now ? info.rain : null, info.pop);
+    if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), rt.on ? '#E6F1FC' : '#F1F4F7', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), (rt.sub ? rt.sub + ' ' : '') + (isNum(info.pop) ? '확률 ' + info.pop + '%' : '')));
+    if (now && info.dust && info.dust.grade >= 1) {
+      var g = info.dust.grade;
+      T.push('<div class="wxg-t dust" style="background:' + DUST_BG[g] + '"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
+    }
+    if (now && (info.sunrise || info.sunset)) {
+      T.push('<div class="wxg-t sun" style="background:#FFF6E6"><span class="sn">' + ICON.rise + '<em>해 뜸</em><b>' + esc(info.sunrise || '-') + '</b></span><span class="sn">' + ICON.set + '<em>해 짐</em><b>' + esc(info.sunset || '-') + '</b></span></div>');
+    }
+    return '<div class="wxg" role="group" aria-label="' + esc((info.dayLabel || '오늘') + ' 한눈에') + '">' + hero + (T.length ? '<div class="wxg-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + '</div>';
+  }
+
+  root.JMWxGlance = { html: html, wordOf: wordOf, rainOf: rainOf, rainFromTimeline: rainFromTimeline, sayOf: sayOf };
+})(typeof window !== 'undefined' ? window : globalThis);
