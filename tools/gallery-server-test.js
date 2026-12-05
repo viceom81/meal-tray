@@ -71,7 +71,7 @@ function makeEnv() {
     },    base64Decode: s => { if (typeof s !== 'string') throw new Error('base64Decode 서명 불일치'); return Array.from(Buffer.from(s, 'base64')).map(b => (b > 127 ? b - 256 : b)); },
     base64Encode: (x, cs) => { if (!Array.isArray(x) && typeof x !== 'string') throw new Error('base64Encode 서명 불일치'); if (cs !== undefined && (Array.isArray(x) || cs !== 'utf8')) throw new Error('매개변수 (number[],Utilities.Charset)가 Utilities.base64Encode에 대한 메소드 서명과 일치하지 않습니다.'); return (Array.isArray(x) ? toBytes(x) : Buffer.from(x, 'utf8')).toString('base64'); },
     newBlob: bytes => { if (!Array.isArray(bytes)) throw new Error('newBlob 서명 불일치'); return { getDataAsString: () => toBytes(bytes).toString('utf8') }; },
-    getUuid: () => crypto.randomUUID(),
+    getUuid: () => crypto.randomUUID(), sleep: () => {},
     formatDate: (d, tz, fmt) => {
       const k = new Date(d.getTime() + 9 * 3600000), p = (n, w) => String(n).padStart(w || 2, '0');
       const map = { yyyy: k.getUTCFullYear(), yy: p(k.getUTCFullYear() % 100), MM: p(k.getUTCMonth() + 1), dd: p(k.getUTCDate()), HH: p(k.getUTCHours()), mm: p(k.getUTCMinutes()), ss: p(k.getUTCSeconds()), XXX: '+09:00' };
@@ -83,7 +83,7 @@ function makeEnv() {
     Logger: { log() {} },
     Utilities: U,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ({}), flush() {} },
-    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; }, getAll: ks => { const o = {}; ks.forEach(k => { if (k in cache && cache[k] != null) o[k] = cache[k]; }); return o; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, setProperties: o => Object.assign(props, o) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
     MailApp: { sendEmail(o) { if (mail.fail) throw new Error('Exception: 권한이 없어요(시험)'); mail.sent.push(typeof o === 'object' ? o : { to: arguments[0], subject: arguments[1], body: arguments[2] }); }, getRemainingDailyQuota: () => mail.quota },

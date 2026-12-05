@@ -35,7 +35,7 @@ function inShell(url) {
   var p = url.pathname, scope = new URL(self.registration.scope).pathname, up = scope.replace(/admin\/$/, '');
   if (p.indexOf(scope) === 0) return true;                       // weather/admin/ 안
   // 기존 상황판에서 빌려 쓰는 정적 파일만(JS·CSS·글꼴·정이무니 그림)
-  return p === up + 'js/config.js' || p === up + 'js/gallery-admin.js' || p === up + 'js/gallery-admin-mock.js' || p === up + 'js/msgbox-mock.js' ||
+  return p === up + 'js/config.js' || p === up + 'js/gallery-admin.js' || p === up + 'js/gallery-manage.js' || p === up + 'js/gallery-core.js' || p === up + 'css/gallery-manage.css' || p === up + 'js/gallery-admin-mock.js' || p === up + 'js/msgbox-mock.js' ||
     p === up + 'css/gallery-admin.css' || p === up + 'fonts/Jua-Regular.woff2' || p === up + 'img/mascot/mascot_idle.png';
 }
 

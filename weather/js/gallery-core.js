@@ -285,8 +285,10 @@
     if (typeof u !== 'string' || u.length > 300 || u.indexOf(LINK_PREFIX) !== 0 || /[\s\u0000-\u001f\\]/.test(u)) return false;
     try { var x = new URL(u); return x.protocol === 'https:' && x.hostname === LINK_HOST && !x.username && !x.password && !x.port; } catch (e) { return false; }
   }
-  function cleanLink(a) { // 한 줄 → 카드 모양(gallery.js 의 index 카드와 같은 필드 + url·isLink). 맞지 않으면 null
+  function cleanLink(a, opt) { // 한 줄 → 카드 모양(gallery.js 의 index 카드와 같은 필드 + url·isLink). 맞지 않으면 null. status:'hidden'(관리자가 숨김)은 opt.keepHidden(관리자 화면)일 때만 hidden:true 로 남겨요
     if (!a || typeof a !== 'object' || !LINK_RE.id.test(a.id || '') || typeof a.title !== 'string' || !a.title.trim() || !isAllowedUrl(a.url)) return null;
+    var hid = a.status === 'hidden';
+    if (hid && !(opt && opt.keepHidden)) return null;
     var sk = {}; SUBJECTS.forEach(function (s) { sk[s.k] = 1; });
     var gk = {}; GRADES.forEach(function (g) { gk[g.k] = 1; });
     var subs = [].concat(a.subjects || a.subject || []).map(String).filter(function (s) { return sk[s]; }).slice(0, 3);
@@ -294,17 +296,71 @@
     var th = String(a.thumb || '');
     return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
-      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true };
+      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4) };
   }
   // lists: [links.json 의 links 배열, …](앞쪽이 우선) · takenIds: 이미 쓰는 index.json 의 id(겹치면 index 쪽이 이겨요). 중복 id 는 먼저 나온 것만 남겨요.
-  function mergeLinks(lists, takenIds) {
+  function mergeLinks(lists, takenIds, opt) {
     var seen = {}, out = [];
     (takenIds || []).forEach(function (i) { seen[i] = 1; });
-    (lists || []).forEach(function (l) { (Array.isArray(l) ? l : []).forEach(function (a) { var c = cleanLink(a); if (!c || seen[c.id]) return; seen[c.id] = 1; out.push(c); }); });
+    (lists || []).forEach(function (l) { (Array.isArray(l) ? l : []).forEach(function (a) { var c = cleanLink(a, opt); if (!c || seen[c.id]) return; seen[c.id] = 1; out.push(c); }); });
     return out;
   }
 
+  /* ───── 관리자 수정 도우미(순수 함수) ───── */
+  // 바깥 카드의 코드는 이 앱에서 못 고쳐요 → 그 저장소의 GitHub 편집 주소를 만들어 줘요. https://viceom81.github.io/<저장소>/<경로> → github.com/viceom81/<저장소>/edit/main/<경로>
+  // 경로가 비었거나 /로 끝나면 index.html. 모양이 이상하면 null.
+  var GH_USER = 'viceom81';
+  function githubEditUrl(u) {
+    if (!isAllowedUrl(u)) return null;
+    var rest = u.slice(LINK_PREFIX.length).replace(/[?#].*$/, '');
+    if (/%(?:[01][0-9a-f]|2[ef]|5c)/i.test(rest)) return null; // 제어 글자·/·.·\\ 를 퍼센트로 숨긴 주소는 편집 주소를 만들지 않아요
+    var segs = rest.split('/'), repo = segs.shift();
+    if (!repo) return { repo: GH_USER + '.github.io', path: 'index.html', editUrl: 'https://github.com/' + GH_USER + '/' + GH_USER + '.github.io/edit/main/index.html', repoUrl: 'https://github.com/' + GH_USER + '/' + GH_USER + '.github.io' };
+    var last = segs.length ? segs[segs.length - 1] : '';
+    if (!segs.length || last === '') { segs = segs.filter(Boolean); segs.push('index.html'); }
+    var ok = /^[A-Za-z0-9._-]{1,100}$/.test(repo) && repo !== '.' && repo !== '..' && segs.every(function (x) { return /^[A-Za-z0-9._%~-]{1,120}$/.test(x) && x !== '.' && x !== '..'; });
+    if (!ok) return null;
+    var path = segs.join('/');
+    return { repo: repo, path: path, editUrl: 'https://github.com/' + GH_USER + '/' + repo + '/edit/main/' + path, repoUrl: 'https://github.com/' + GH_USER + '/' + repo };
+  }
+  // 서버(Code.gs galmUrlOk_)와 같은 눈높이로 미리 알려 줘요. 문제가 없으면 ''.
+  function linkUrlProblem(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '주소를 넣어 주세요.';
+    if (u.indexOf(LINK_PREFIX) !== 0) return '주소는 ' + LINK_PREFIX + ' 로 시작하는 것만 쓸 수 있어요.';
+    if (/[\s\u0000-\u001f\\<>"'`]/.test(u)) return '주소에 띄어쓰기나 특수 글자가 있어요.';
+    if (u.length > 300) return '주소가 너무 길어요(300자까지).';
+    if (!isAllowedUrl(u)) return '이 주소는 쓸 수 없어요.';
+    return '';
+  }
+  // 글 고치기 입력을 서버 한도(rules.limits)로 미리 점검. 문제 글 목록(없으면 빈 배열)
+  function metaProblems(m, lim) {
+    lim = lim || {}; var out = [];
+    var t = String(m.title || '').trim(); if (!t) out.push('제목을 적어 주세요.');
+    if (t.length > (+lim.maxTitle || 30)) out.push('제목은 ' + (+lim.maxTitle || 30) + '자까지예요.');
+    if (String(m.desc || '').length > (+lim.maxDesc || 120)) out.push('설명은 ' + (+lim.maxDesc || 120) + '자까지예요.');
+    if (m.how != null && String(m.how).length > (+lim.maxHow || 300)) out.push('사용법은 ' + (+lim.maxHow || 300) + '자까지예요.');
+    if (m.sources != null && String(m.sources).length > (+lim.maxSources || 100)) out.push('출처는 ' + (+lim.maxSources || 100) + '자까지예요.');
+    return out;
+  }
+  function tagList(s) { var out = []; String(s == null ? '' : s).split(/[,，\n]/).forEach(function (x) { x = x.replace(/[\u0000-\u001F<>&"'`=+@]/g, '').trim(); if (x && x.length <= 12 && out.indexOf(x) < 0 && out.length < 8) out.push(x); }); return out; }
+  function utf8Bytes(text) { return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(String(text == null ? '' : text)) : Uint8Array.from(unescape(encodeURIComponent(String(text))).split('').map(function (c) { return c.charCodeAt(0); })); }
+  function textToBase64(text) { return toBase64(utf8Bytes(text)); }
+  function base64ToText(b64) { var bin = atob(String(b64).replace(/\s+/g, '')), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder('utf-8').decode(u); }
+  // 코드 편집 화면의 저장 전 점검: 글자 수(바이트)·한도·자동 점검(runChecks, 서버와 같은 규칙). → {bytes, tooBig, out(runChecks 결과), canSave}
+  function codeReview(text, rules, sources) {
+    var bytes = utf8Bytes(text).length, max = +(rules && rules.limits && rules.limits.maxBytes) || 512000;
+    var out = runChecks(String(text == null ? '' : text), bytes, { sources: sources || '' }, rules);
+    return { bytes: bytes, max: max, tooBig: bytes > max, out: out, canSave: out.blocks === 0 && bytes <= max && bytes > 0 };
+  }
+  // 옛 버전 파일 이름(20261205-134501-v7.html.txt)을 화면 글로
+  function histInfo(name) {
+    var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-v(\d{1,5})\.html\.txt$/.exec(String(name));
+    return m ? { at: +m[2] + '월 ' + +m[3] + '일 ' + m[4] + ':' + m[5], ver: +m[7] } : null;
+  }
+
   var api = {
+    githubEditUrl: githubEditUrl, linkUrlProblem: linkUrlProblem, metaProblems: metaProblems, tagList: tagList, textToBase64: textToBase64, base64ToText: base64ToText, codeReview: codeReview, histInfo: histInfo, utf8Bytes: utf8Bytes,
     LINK_PREFIX: LINK_PREFIX, isAllowedUrl: isAllowedUrl, cleanLink: cleanLink, mergeLinks: mergeLinks,
     SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,

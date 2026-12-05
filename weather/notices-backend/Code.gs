@@ -1338,6 +1338,7 @@ function noteList_(b) {
  *      「내 작품」은 기기 열쇠(token) 기준이라 이름이 남의 것과 같아도 본인 확인은 되지 않아요(이름은 적은 대로 기록돼요).
  *   galleryBlocklist {}                       누구나: 비공개·삭제된 id 목록 → {ok,ids:[…]}
  *   galleryList   {atk,rev?} · galleryGet {atk,id} · galleryApprove {atk,id} · galleryReject {atk,id,reason} · galleryHide {atk,id,hide} · galleryDelete {atk,id}   (관리자)
+ *   관리자 수정(2026-12-05): galleryManageList/GetCode/History/EditMeta/EditCode/Restore/EditLink/Hide/Delete — 아래 「에이랩 관리자 수정」 절.
  * 저장소 모양: apps/<id>/app.html.txt(글자 파일로 저장 → 주소를 직접 열어도 실행 안 돼요) · apps/<id>/thumb.jpg|png|webp(선택) · index.json(마지막에 갱신) · rules.json
  * 시트 탭(저절로 만들어요): 「갤러리접수」 · 「갤러리파일」(승인 전 파일 본문 조각, 처리 뒤 지워요) · 「갤러리동의」 · 「주의사항판」(판마다 원문 전체)
  * GitHub 토큰은 스크립트 속성 GH_TOKEN 에만 둬요(시트 메뉴 「갤러리 GitHub 토큰 넣기」). 저장소 이름은 GAL_REPO 속성으로 바꿀 수 있어요(기본 viceom81/jm-gallery).
@@ -1684,6 +1685,15 @@ function galRoute_(b) {
   if (a === 'galleryReject') return galReject_(b);
   if (a === 'galleryHide') return galHide_(b);
   if (a === 'galleryDelete') return galDelete_(b);
+  if (a === 'galleryManageList') return galmList_(b);
+  if (a === 'galleryManageGetCode') return galmGetCode_(b);
+  if (a === 'galleryManageHistory') return galmHistory_(b);
+  if (a === 'galleryManageEditMeta') return galmEditMeta_(b);
+  if (a === 'galleryManageEditCode') return galmEditCode_(b);
+  if (a === 'galleryManageRestore') return galmRestore_(b);
+  if (a === 'galleryManageEditLink') return galmEditLink_(b);
+  if (a === 'galleryManageHide') return galmHide_(b);
+  if (a === 'galleryManageDelete') return galmDelete_(b);
   throw userErr_('action', '모르는 동작이에요.');
 }
 
@@ -1799,6 +1809,7 @@ function galBlocklist_() {
   var cache = CacheService.getScriptCache(), hit = cache.get('gal:block');
   if (hit) return { ok: true, ids: JSON.parse(hit) };
   var ids = galRows_().filter(function (o) { return o.status === GAL_ST.hide || o.status === GAL_ST.del; }).map(function (o) { return o.id; });
+  galmHideIds_().forEach(function (i) { if (ids.indexOf(i) < 0) ids.push(i); }); // 관리자가 숨긴·삭제한 카드(바깥 카드 포함)도 바로 안 보이게
   try { cache.put('gal:block', JSON.stringify(ids), 60); } catch (e) {}
   return { ok: true, ids: ids };
 }
@@ -1906,6 +1917,323 @@ function galDelete_(b) {
     galFileDrop_(o.id); galBump_();
   } finally { lock.releaseLock(); }
   return { ok: true, id: String(b.id), status: GAL_ST.del, rev: galRev_() };
+}
+
+/* ───────────── 에이랩 관리자 수정 (2026-12-05 추가) ─────────────
+ * 관리자(atk 열쇠)만. 프로그램 카드의 글·그림·숨김·삭제와, 올린 프로그램의 코드(HTML)를 고쳐요. 저장은 모두 이 서버가 GitHub 토큰으로 해요(토큰·PIN 은 화면에 없어요).
+ *   galleryManageList     {atk}                     → {apps:[index.json 의 모든 칸(숨긴 것 포함)], links:[links.json 의 모든 카드], limits, repo}  (GitHub 에서 바로 읽어서 Pages 지연이 없어요)
+ *   galleryManageGetCode  {atk,id,hist?}            → {html(base64), sha, bytes, version}  hist = 옛 버전 파일 이름(history 폴더 안)
+ *   galleryManageHistory  {atk,id}                  → {items:[{name,at,ver,bytes}]}  최신순
+ *   galleryManageEditMeta {atk,id,meta{title,desc,how,sources,subjects,grades,level,tags,authorShown},thumb?}  thumb: 없으면 그대로 · null → 그림 없음 · {kind:'preset',key} · {kind:'image',data}
+ *   galleryManageEditCode {atk,id,html(base64),baseSha}  baseSha = 편집기가 불러온 파일의 sha256(다른 곳에서 먼저 고쳤으면 stale). 자동 점검(막기)에 걸리면 저장 안 해요. 저장 전 현재 파일을 apps/<id>/history/ 에 백업.
+ *   galleryManageRestore  {atk,id,name}             옛 버전으로 되돌리기(되돌리기 전 현재 파일도 백업 → 새 버전 번호)
+ *   galleryManageEditLink {atk,id,link{title,desc,author,authorShown,subjects,grades,level,tags,url},thumb?}  url 은 https://viceom81.github.io/ 로 시작하는 것만
+ *   galleryManageHide     {atk,id,hide}             올린 프로그램·바깥 카드 모두. 숨겨도 관리자 목록에는 남아요(index.json·links.json 의 status:'hidden').
+ *   galleryManageDelete   {atk,id}                  올린 프로그램(파일·그림 포함)·바깥 카드 삭제
+ * 감사 기록: 시트 「갤러리수정기록」에 일시·처리자(로그인 이름표)·동작·대상·요약(바뀐 칸 이름·크기만, 내용·비밀번호는 안 남겨요)·커밋을 한 줄씩. 숨김 목록은 스크립트 속성 GAL_HIDE_IDS 에도 두어 galleryBlocklist 가 바로 반영해요.
+ * galm…_ 중 시트·네트워크를 쓰지 않는 함수(galmUrlOk_·galmLinkClean_·galmApplyMeta_·galmHistName_·galmHistParse_)는 tools/gallery-manage-test.js 가 시험해요. */
+var GALM_SHEET = '갤러리수정기록', GALM_HEADERS = ['일시', '처리자', '동작', '대상', '요약', '커밋sha'];
+var GALM_KEEP = 30, GALM_LINK_PREFIX = 'https://viceom81.github.io/', GALM_HIDE_PROP = 'GAL_HIDE_IDS';
+var GALM_SUBJ = ['korean', 'math', 'social', 'science', 'practical_arts', 'music', 'art', 'pe', 'daily_living', 'study'];
+var GALM_GRADE = ['초1~2', '초3~4', '초5~6', '중고', '전학년'];
+function galmSh_() { return msgSheet_(GALM_SHEET, GALM_HEADERS, [1, 2, 3, 4, 5, 6]); }
+function galmId_(v) {
+  var id = String(v == null ? '' : v);
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(id)) throw userErr_('bad', '프로그램 번호 모양이 맞지 않아요.');
+  return id;
+}
+function galmUrlOk_(u) {
+  if (typeof u !== 'string' || u.length > 300 || u.indexOf(GALM_LINK_PREFIX) !== 0 || /[\s\u0000-\u001f\\<>"'`]/.test(u)) return false;
+  var rest = u.slice(GALM_LINK_PREFIX.length);
+  return !/^[:@]/.test(rest) && !/^[^\/?#]*[@:]/.test(rest); // 사용자·포트 흉내 막기(https://viceom81.github.io@evil.com 은 접두사부터 달라요)
+}
+function galmWho_(h) { // 로그인 이름표(없으면 「관리자」)
+  try {
+    var sh = msgSSh_(), last = sh.getLastRow();
+    if (last >= 2) { var v = sh.getRange(2, 1, last - 1, 4).getValues(); for (var i = 0; i < v.length; i++) if (String(v[i][0]) === h && String(v[i][3] || '')) return galUnc_(String(v[i][3])).slice(0, 30); }
+  } catch (e) {}
+  return '관리자';
+}
+function galmLog_(h, op, id, summary, commit) {
+  try { galmSh_().appendRow([galNow_(), noteCell_(galmWho_(h)), op, noteCell_(String(id)), noteCell_(String(summary).slice(0, 300)), commit ? String(commit).slice(0, 7) : '']); } catch (e) {}
+}
+/** 시트·GitHub 와 상관없는 순수 함수: 바깥 카드 한 줄을 검사·다듬어요. prev 는 지금 카드(id·thumb·status 를 이어받아요). 틀리면 userErr_ */
+function galmLinkClean_(l, prev) {
+  l = l || {}; prev = prev || {};
+  if (!galmUrlOk_(String(l.url == null ? '' : l.url))) throw userErr_('url', '주소는 https://viceom81.github.io/ 로 시작하는 것만 쓸 수 있어요.');
+  var subs = galList3_(l.subjects, 3, 30, /^[a-z][a-z0-9_]*$/).filter(function (s) { return GALM_SUBJ.indexOf(s) >= 0; });
+  var grs = galList3_(l.grades, 4, 10).filter(function (g) { return GALM_GRADE.indexOf(g) >= 0; });
+  var out = {
+    id: prev.id, title: galTxt_(l.title, 30, '제목', true), desc: galTxt_(l.desc, 120, '설명', false), author: galTxt_(l.author, 30, '만든 사람', false),
+    subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], level: galList3_(l.level, 4, 12), tags: galList3_(l.tags, 8, 12),
+    thumb: String(prev.thumb || ''), url: String(l.url), status: prev.status === 'hidden' ? 'hidden' : 'published'
+  };
+  if (l.authorShown === false) out.authorShown = false;
+  return out;
+}
+/** 순수 함수: index.json 칸(entry)에 글 고침(meta = galMeta_ 결과)을 적용. authorName 은 이름 표시를 켤 때 쓸 이름(시트 접수 줄에 있으면). 바뀐 칸 이름 목록을 돌려줘요. */
+function galmApplyMeta_(entry, meta, authorName) {
+  var changed = [];
+  function put(k, v) { if (JSON.stringify(entry[k]) !== JSON.stringify(v)) { entry[k] = v; changed.push(k); } }
+  put('title', meta.title); put('desc', meta.desc); put('how', meta.how); put('sources', meta.sources);
+  put('subjects', meta.subjects); put('grades', meta.grades); put('level', meta.level); put('tags', meta.tags);
+  if (meta.showName) { if (entry.authorShown === false || !entry.author) { put('author', String(entry.author || authorName || '선생님')); put('authorShown', true); } }
+  else { put('author', ''); put('authorShown', false); }
+  return changed;
+}
+function galmHistName_(stamp, ver) { return stamp + '-v' + ver + '.html.txt'; }
+function galmHistParse_(name) {
+  var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-v(\d{1,5})\.html\.txt$/.exec(String(name));
+  return m ? { at: m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5], ver: Number(m[7]) } : null;
+}
+function galmStamp_() { return Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss'); }
+function galmDec_(b64) { return Utilities.newBlob(Utilities.base64Decode(String(b64).replace(/\s+/g, ''))).getDataAsString('UTF-8'); }
+
+/* ── GitHub 도우미 ── */
+function galmGetFile_(tok, path) { // → {b64, sha} | null
+  var g = galGh_(tok, 'GET', path);
+  if (g.code === 404) return null;
+  if (g.code !== 200 || !g.json || !g.json.sha) throw galGhFail_(g, '파일을 읽는');
+  return { b64: String(g.json.content || '').replace(/\s+/g, ''), sha: g.json.sha };
+}
+function galmReadJson_(tok, path, dflt) {
+  var f = galmGetFile_(tok, path);
+  return f ? galJson_(galmDec_(f.b64), dflt) : dflt;
+}
+/** index.json·links.json 처럼 한 JSON 파일을 읽어 mutate(obj) 로 고쳐 올려요(겹치면 3번까지 다시). mutate 가 throw 하면 그대로 올라가요. 커밋 sha 를 돌려줘요. */
+function galmJsonUpdate_(tok, path, dflt, mutate, message) {
+  var last = null;
+  for (var t = 0; t < 3; t++) {
+    var f = galmGetFile_(tok, path), obj = f ? galJson_(galmDec_(f.b64), dflt) : dflt;
+    if (!obj || typeof obj !== 'object') obj = dflt;
+    mutate(obj);
+    obj.updated = galNow_();
+    var body = { message: message, content: Utilities.base64Encode(JSON.stringify(obj, null, 2) + '\n', Utilities.Charset.UTF_8) }; if (f) body.sha = f.sha;
+    var p = galGh_(tok, 'PUT', path, body);
+    if (p.code === 200 || p.code === 201) return (p.json.commit && p.json.commit.sha) || '';
+    last = p;
+    if (p.code !== 409 && p.code !== 422) break;
+  }
+  throw galGhFail_(last, path + ' 을 올리는');
+}
+function galmFindApp_(idx, id) {
+  var list = (idx && Array.isArray(idx.apps)) ? idx.apps : [];
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+  return null;
+}
+function galmFindLink_(lk, id) {
+  var list = (lk && Array.isArray(lk.links)) ? lk.links : [];
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+  return null;
+}
+function galmHideSet_(id, hide) { // 바로 반영되는 숨김 목록(스크립트 속성). 갤러리 창이 galleryBlocklist 로 읽어요
+  var p = PropertiesService.getScriptProperties(), cur = galJson_(p.getProperty(GALM_HIDE_PROP), []), out = [];
+  if (!Array.isArray(cur)) cur = [];
+  cur.forEach(function (x) { if (x !== id && out.length < 300) out.push(x); });
+  if (hide) out.push(id);
+  p.setProperty(GALM_HIDE_PROP, JSON.stringify(out));
+}
+function galmHideIds_() { var v = galJson_(PropertiesService.getScriptProperties().getProperty(GALM_HIDE_PROP), []); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : []; }
+function galmThumbPutApp_(tok, id, th, entry, oldThumb) { // → 새 thumb 값('' | 'preset:키' | 'apps/<id>/thumb.ext'). 이전 그림 파일이 필요 없어지면 지워요
+  var val = th.spec === '' ? '' : /^preset:/.test(th.spec) ? th.spec : 'apps/' + id + '/thumb.' + th.spec.slice(6);
+  if (th.b64) galGhPut_(tok, val, th.b64, '프로그램 ' + id + ' 대표 그림 고침');
+  if (/^apps\/[A-Za-z0-9_-]+\/thumb\.(jpg|png|webp)$/.test(String(oldThumb || '')) && oldThumb !== val) { try { galGhDelete_(tok, oldThumb, '프로그램 ' + id + ' 이전 대표 그림 삭제'); } catch (e) {} }
+  return val;
+}
+function galmSheetSync_(id, fields) { var row = galRowBy_(id); if (row) galSet_(row, fields); return row; }
+
+/* ── 동작 ── */
+function galmList_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var tok = galToken_(), R = galRules_();
+  var idx = galmReadJson_(tok, 'index.json', { apps: [] }), lk = galmReadJson_(tok, 'links.json', { links: [] });
+  return { ok: true, apps: (idx.apps || []).slice(0, 300), links: (lk.links || []).slice(0, 300), limits: R.rules.limits, repo: galRepo_(), hidden: galmHideIds_(), v: 1 };
+}
+function galmGetCode_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), tok = galToken_(), path = 'apps/' + id + '/app.html.txt';
+  if (b.hist != null) { if (!galmHistParse_(b.hist)) throw userErr_('bad', '옛 버전 이름이 맞지 않아요.'); path = 'apps/' + id + '/history/' + b.hist; }
+  var f = galmGetFile_(tok, path);
+  if (!f) throw userErr_('none', '파일을 찾지 못했어요.');
+  var bytes = Utilities.base64Decode(f.b64);
+  return { ok: true, id: id, html: f.b64, sha: galSha_(bytes), bytes: bytes.length };
+}
+function galmHistory_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), tok = galToken_(), g = galGh_(tok, 'GET', 'apps/' + id + '/history');
+  if (g.code === 404) return { ok: true, items: [] };
+  if (g.code !== 200 || !Array.isArray(g.json)) throw galGhFail_(g, '이전 버전 목록을 읽는');
+  var items = [];
+  g.json.forEach(function (x) { var p = x && galmHistParse_(x.name); if (p) items.push({ name: x.name, at: p.at, ver: p.ver, bytes: Number(x.size) || 0 }); });
+  items.sort(function (a, c) { return a.name < c.name ? 1 : -1; });
+  return { ok: true, items: items.slice(0, GALM_KEEP) };
+}
+function galmEditMeta_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), R = galRules_(), lim = R.rules.limits, meta = galMeta_(b.meta, lim);
+  var th = (b.thumb === undefined) ? null : (b.thumb === null ? { spec: '', b64: '' } : galThumb_(b.thumb, lim));
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id);
+    if (!cur) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    var row = galRowBy_(id), changed = [], newThumb = cur.thumb;
+    if (th) { newThumb = galmThumbPutApp_(tok, id, th, cur, cur.thumb); }
+    var commit = galmJsonUpdate_(tok, 'index.json', { v: 1, apps: [] }, function (o) {
+      var e = galmFindApp_(o, id); if (!e) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+      changed = galmApplyMeta_(e, meta, row ? row.name : '');
+      if (th && e.thumb !== newThumb) { e.thumb = newThumb; changed.push('thumb'); }
+      e.updated = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+      o.v = 1;
+    }, '프로그램 ' + id + ' 정보 고침');
+    if (row) galSet_(row, { title: meta.title, desc: meta.desc, how: meta.how, sources: meta.sources, subjects: JSON.stringify(meta.subjects), grades: JSON.stringify(meta.grades), level: JSON.stringify(meta.level), tags: JSON.stringify(meta.tags), showName: meta.showName ? 'Y' : 'N', thumb: !th ? row.thumb : (/^preset:/.test(newThumb) ? newThumb : newThumb ? 'image:' + newThumb.split('.').pop() : ''), commit: commit });
+    galmLog_(h, '정보 수정', id, (changed.join(',') || '바뀐 곳 없음'), commit);
+    galBump_();
+    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7), rev: galRev_() };
+  } finally { lock.releaseLock(); }
+}
+/** 코드 한 벌 쓰기(수정·되돌리기 공통). entry 는 index.json 칸, 점검(res)은 호출한 쪽에서 끝냈어요. baseSha(편집기가 불러온 파일의 sha256)가 있으면 저장소의 실제 파일과 같아야 해요. */
+function galmWriteCode_(tok, h, id, entry, b64, bytes, res, op, note, baseSha) {
+  var sha = galSha_(bytes), cur = galmGetFile_(tok, 'apps/' + id + '/app.html.txt');
+  if (!cur) throw userErr_('none', '저장소에서 프로그램 파일을 찾지 못했어요.');
+  var curSha = galSha_(Utilities.base64Decode(cur.b64));
+  if (baseSha != null && (!/^[0-9a-f]{64}$/i.test(String(baseSha)) || String(baseSha).toLowerCase() !== curSha)) throw userErr_('stale', '다른 곳에서 먼저 고쳐졌어요. 「다시 불러오기」를 한 뒤 고쳐 주세요.');
+  if (sha === curSha) throw userErr_('same', '지금 버전과 같아서 바뀐 곳이 없어요.');
+  var backup = 'apps/' + id + '/history/' + galmHistName_(galmStamp_(), Number(entry.version) || 1);
+  galGhPut_(tok, backup, cur.b64, '프로그램 ' + id + ' 고치기 전 백업');
+  galGhPut_(tok, 'apps/' + id + '/app.html.txt', b64, '프로그램 ' + id + ' ' + note);
+  var ver = (Number(entry.version) || 1) + 1;
+  var commit = galmJsonUpdate_(tok, 'index.json', { v: 1, apps: [] }, function (o) {
+    var e = galmFindApp_(o, id); if (!e) throw userErr_('none', '그 프로그램을 찾지 못했어요.');
+    e.bytes = bytes.length; e.sha256 = sha; e.version = ver; e.updated = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    e.checks = { warn: res.warn.map(function (x) { return x.id; }), block: [] }; o.v = 1;
+  }, '프로그램 ' + id + ' ' + note);
+  galmSheetSync_(id, { bytes: bytes.length, sha: sha, ver: ver, commit: commit });
+  try { // 오래된 백업 정리(실패해도 저장은 그대로)
+    var l = galGh_(tok, 'GET', 'apps/' + id + '/history');
+    if (l.code === 200 && Array.isArray(l.json)) {
+      var names = l.json.map(function (x) { return x && x.name; }).filter(function (n) { return galmHistParse_(n); }).sort();
+      while (names.length > GALM_KEEP) galGhDelete_(tok, 'apps/' + id + '/history/' + names.shift(), '오래된 백업 정리');
+    }
+  } catch (e) {}
+  galmLog_(h, op, id, 'v' + (ver - 1) + ' → v' + ver + ' · ' + bytes.length + ' B (고치기 전 ' + Math.floor(cur.b64.length * 3 / 4) + ' B)', commit);
+  return { commit: commit, ver: ver, sha: sha, bytes: bytes.length, backup: backup.split('/').pop() };
+}
+function galmCodeInput_(b64raw, lim) {
+  var b64 = String(b64raw == null ? '' : b64raw).replace(/\s+/g, '');
+  if (!b64) throw userErr_('bad', '저장할 코드가 없어요.');
+  if (b64.length > Math.ceil(lim.maxBytes * 4 / 3) + 8) throw userErr_('size', '코드가 너무 커요(' + Math.round(lim.maxBytes / 1024) + 'KB 이하만 돼요).');
+  if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(b64)) throw userErr_('bad', '코드 자료 모양이 맞지 않아요.');
+  var bytes = Utilities.base64Decode(b64);
+  if (bytes.length > lim.maxBytes) throw userErr_('size', '코드가 너무 커요(' + Math.round(lim.maxBytes / 1024) + 'KB 이하만 돼요).');
+  return { b64: b64, bytes: bytes, text: Utilities.newBlob(bytes).getDataAsString('UTF-8') };
+}
+function galmEditCode_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), R = galRules_(), inp = galmCodeInput_(b.html, R.rules.limits);
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id);
+    if (!cur) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    var res = galRunChecks_(inp.text, inp.bytes.length, R.rules, { sources: cur.sources });
+    if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 저장해 주세요.', checks: res };
+    var w = galmWriteCode_(tok, h, id, cur, inp.b64, inp.bytes, res, '코드 수정', '코드 고침', String(b.baseSha == null ? '' : b.baseSha));
+    galBump_();
+    return { ok: true, id: id, version: w.ver, sha: w.sha, bytes: w.bytes, backup: w.backup, commit: w.commit.slice(0, 7), checks: res, rev: galRev_() };
+  } finally { lock.releaseLock(); }
+}
+function galmRestore_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), name = String(b.name == null ? '' : b.name), R = galRules_();
+  if (!galmHistParse_(name)) throw userErr_('bad', '옛 버전 이름이 맞지 않아요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id);
+    if (!cur) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    var f = galmGetFile_(tok, 'apps/' + id + '/history/' + name);
+    if (!f) throw userErr_('none', '그 옛 버전 파일을 찾지 못했어요.');
+    var inp = galmCodeInput_(f.b64, R.rules.limits);
+    var res = galRunChecks_(inp.text, inp.bytes.length, R.rules, { sources: cur.sources });
+    if (res.block.length) return { ok: false, error: 'block', message: '지금 주의사항으로는 막히는 코드예요. 되돌릴 수 없어요.', checks: res };
+    var w = galmWriteCode_(tok, h, id, cur, inp.b64, inp.bytes, res, '옛 버전 되돌리기', '옛 버전(' + name.replace('.html.txt', '') + ')으로 되돌림', null);
+    galBump_();
+    return { ok: true, id: id, version: w.ver, sha: w.sha, bytes: w.bytes, backup: w.backup, commit: w.commit.slice(0, 7), checks: res, rev: galRev_() };
+  } finally { lock.releaseLock(); }
+}
+function galmEditLink_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), R = galRules_(), lim = R.rules.limits;
+  var th = (b.thumb === undefined) ? null : (b.thumb === null ? { spec: '', b64: '' } : galThumb_(b.thumb, lim));
+  if (th && /^preset:/.test(th.spec)) throw userErr_('bad', '바깥 카드는 기본 그림 대신 그림 파일을 올려 주세요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var tok = galToken_(), lk = galmReadJson_(tok, 'links.json', { links: [] }), cur = galmFindLink_(lk, id);
+    if (!cur) throw userErr_('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.');
+    var clean = galmLinkClean_(b.link, cur), changed = [];
+    if (th) {
+      var oldT = String(cur.thumb || '');
+      clean.thumb = th.spec === '' ? '' : 'link-thumbs/' + id + '.' + th.spec.slice(6);
+      if (th.b64) galGhPut_(tok, clean.thumb, th.b64, '카드 ' + id + ' 그림 고침');
+      if (/^link-thumbs\/[A-Za-z0-9._-]+$/.test(oldT) && oldT !== clean.thumb) { var used = (lk.links || []).some(function (x) { return x && x.id !== id && x.thumb === oldT; }); if (!used) { try { galGhDelete_(tok, oldT, '카드 ' + id + ' 이전 그림 삭제'); } catch (e) {} } }
+    }
+    var commit = galmJsonUpdate_(tok, 'links.json', { v: 1, links: [] }, function (o) {
+      var e = galmFindLink_(o, id); if (!e) throw userErr_('none', '그 카드를 찾지 못했어요.');
+      var before = JSON.stringify(e); changed = [];
+      Object.keys(clean).forEach(function (k) { if (JSON.stringify(e[k]) !== JSON.stringify(clean[k])) changed.push(k); });
+      ['subject', 'grade'].forEach(function (k) { delete e[k]; }); // 예전 한 칸짜리 이름은 지워요(subjects·grades 로 바꿔 써요)
+      Object.keys(clean).forEach(function (k) { e[k] = clean[k]; });
+      if (clean.authorShown === undefined) delete e.authorShown;
+      o.v = 1;
+    }, '카드 ' + id + ' 고침');
+    galmLog_(h, '바깥 카드 수정', id, (changed.join(',') || '바뀐 곳 없음'), commit);
+    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7) };
+  } finally { lock.releaseLock(); }
+}
+function galmHide_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id), hide = b.hide !== false;
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), isApp = !!galmFindApp_(idx, id), commit = '', kind = '업로드';
+    if (isApp) {
+      commit = galmJsonUpdate_(tok, 'index.json', { v: 1, apps: [] }, function (o) { var e = galmFindApp_(o, id); if (!e) throw userErr_('none', '그 프로그램을 찾지 못했어요.'); e.status = hide ? 'hidden' : 'published'; o.v = 1; }, '프로그램 ' + id + (hide ? ' 숨김' : ' 다시 보이기'));
+      var row = galRowBy_(id);
+      if (row && (row.status === GAL_ST.pub || row.status === GAL_ST.hide)) galSet_(row, { status: hide ? GAL_ST.hide : GAL_ST.pub, by: '관리자', byAt: galNow_(), commit: commit });
+    } else {
+      kind = '바깥 카드';
+      var lk = galmReadJson_(tok, 'links.json', { links: [] });
+      if (!galmFindLink_(lk, id)) throw userErr_('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.');
+      commit = galmJsonUpdate_(tok, 'links.json', { v: 1, links: [] }, function (o) { var e = galmFindLink_(o, id); if (!e) throw userErr_('none', '그 카드를 찾지 못했어요.'); e.status = hide ? 'hidden' : 'published'; o.v = 1; }, '카드 ' + id + (hide ? ' 숨김' : ' 다시 보이기'));
+    }
+    galmHideSet_(id, hide); galBump_();
+    galmLog_(h, hide ? '숨기기' : '나타내기', id, kind, commit);
+    return { ok: true, id: id, hidden: hide, commit: commit.slice(0, 7), rev: galRev_() };
+  } finally { lock.releaseLock(); }
+}
+function galmDelete_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = galmId_(b.id);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id), commit = '', kind = '업로드';
+    if (cur) {
+      commit = galmJsonUpdate_(tok, 'index.json', { v: 1, apps: [] }, function (o) { o.apps = (o.apps || []).filter(function (a) { return a.id !== id; }); o.v = 1; }, '프로그램 ' + id + ' 삭제');
+      galGhDelete_(tok, 'apps/' + id + '/app.html.txt', '프로그램 ' + id + ' 파일 삭제');
+      if (/^apps\/[A-Za-z0-9_-]+\/thumb\.(jpg|png|webp)$/.test(String(cur.thumb || ''))) { try { galGhDelete_(tok, cur.thumb, '프로그램 ' + id + ' 대표 그림 삭제'); } catch (e) {} }
+      try { var l = galGh_(tok, 'GET', 'apps/' + id + '/history'); if (l.code === 200 && Array.isArray(l.json)) l.json.forEach(function (x) { if (x && galmHistParse_(x.name)) galGhDelete_(tok, 'apps/' + id + '/history/' + x.name, '프로그램 ' + id + ' 백업 삭제'); }); } catch (e2) {}
+      var row = galRowBy_(id); if (row) galSet_(row, { status: GAL_ST.del, by: '관리자', byAt: galNow_(), commit: commit });
+      galFileDrop_(id);
+    } else {
+      kind = '바깥 카드';
+      var lk = galmReadJson_(tok, 'links.json', { links: [] }), lc = galmFindLink_(lk, id);
+      if (!lc) throw userErr_('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.');
+      commit = galmJsonUpdate_(tok, 'links.json', { v: 1, links: [] }, function (o) { o.links = (o.links || []).filter(function (a) { return a.id !== id; }); o.v = 1; }, '카드 ' + id + ' 삭제');
+      var t = String(lc.thumb || '');
+      if (/^link-thumbs\/[A-Za-z0-9._-]+$/.test(t) && !(lk.links || []).some(function (x) { return x && x.id !== id && x.thumb === t; })) { try { galGhDelete_(tok, t, '카드 ' + id + ' 그림 삭제'); } catch (e3) {} }
+    }
+    galmHideSet_(id, true); galBump_(); // 삭제한 번호도 차단 목록에 남겨 Pages 지연 동안 안 보이게
+    galmLog_(h, '삭제', id, kind, commit);
+    return { ok: true, id: id, deleted: true, commit: commit.slice(0, 7), rev: galRev_() };
+  } finally { lock.releaseLock(); }
 }
 
 /* ───────────── 상황판 원격 제어(2026-12-05 추가) ─────────────

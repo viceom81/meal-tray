@@ -459,6 +459,7 @@
     var pub = done.filter(function (r) { return r.status === '게시'; }), hid = done.filter(function (r) { return r.status === '비공개'; });
     var cls = s.st === 'err' ? 'err' : n > 0 ? 'hot' : 'zero';
     var h = '<div class="lab-wrap"><button type="button" class="bigcard ga ' + cls + '" data-act="ga" aria-label="에이랩 승인 대기 ' + n + '건 열기"><span class="bc-l">' + (n > 0 ? '🔔 ' : '') + '에이랩 승인 대기</span><span class="bc-n">' + (s.st === 'ok' ? n + '<small>건</small>' : s.st === 'err' ? '!' : '…') + '</span><span class="bc-s">' + (s.st === 'err' ? esc(S.gaErr || (D && D.srvErr) || '확인하지 못했어요 · 눌러서 다시') : n > 0 ? '눌러서 미리보고 승인·반려해요' : '기다리는 프로그램이 없어요 · 눌러서 승인 창 열기') + '</span></button>';
+    h += '<div class="card ctl-card"><h2>✏️ 프로그램 고치기</h2><button type="button" class="btn" data-act="labManage">✏️ 글·코드 고치기 · 숨기기/나타내기</button><p class="ctl-hint">카드의 제목·설명·그림, 올린 프로그램의 코드(HTML), 바깥 프로그램 주소를 고쳐요. 숨긴 카드는 흐리게 남아 있어서 다시 나타낼 수 있어요.</p></div>';
     if (L.note) h += '<div class="lab-note" role="status">' + esc(L.note) + '</div>';
     h += '<div class="card ctl-card"><h2>🎨 전시 중 <i class="ctl-n">' + pub.length + '개</i></h2>' + (s.st !== 'ok' && !done.length ? '<p class="ctl-hint">불러오는 중…</p>' : pub.length ? pub.map(function (r) { return galRow(r, 'pub'); }).join('') : '<p class="ctl-hint">전시 중인 프로그램이 없어요.</p>') +
       '<p class="ctl-hint">숨기기: 지우지 않고 갤러리에서만 안 보이게 해요(다시 공개할 수 있어요). 삭제: 저장소 파일까지 지워요.</p></div>';
@@ -485,6 +486,7 @@
   }
   function galTitle(id) { var D = GA(), r = ((D && D.done) || []).filter(function (x) { return x.id === id; })[0]; return r ? r.title : id; }
   ACT.labHide = function (el) { var id = el.getAttribute('data-id'); E.ask('「' + galTitle(id) + '」을(를) 숨길까요? 갤러리에서 안 보이고, 나중에 다시 공개할 수 있어요.', function () { labAct('galleryHide', { id: id, hide: true }, '숨겼어요(갤러리에서 안 보여요).'); }); };
+  ACT.labManage = function () { E.loadGa().then(function () { return JMGalleryAdmin.openManage(); }).catch(function () { E.toast('고치기 화면을 불러오지 못했어요.', true); }); };
   ACT.labShow = function (el) { var id = el.getAttribute('data-id'); labAct('galleryHide', { id: id, hide: false }, '다시 공개했어요.'); };
   ACT.labDel = function (el) { var id = el.getAttribute('data-id'); E.ask('「' + galTitle(id) + '」을(를) 삭제할까요? 저장소에서 파일이 지워지고 갤러리에서도 없어져요. (GitHub 기록에는 남아요)', function () { labAct('galleryDelete', { id: id }, '삭제했어요.'); }); };
   ACT.labKill = function () {

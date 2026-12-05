@@ -76,6 +76,75 @@
     db.files['g-20261203-002'] = HTML2; db.files['g-20261203-003'] = HTML3;
   }
   function err(code, message) { return { ok: false, error: code, message: message }; }
+  /* ───── 프로그램 고치기(galleryManage…) 시험 서버: 진짜 서버(Code.gs)와 같은 모양으로 답해요. ?mockmanage=old 면 옛 서버(모르는 동작)를 흉내 내요. ───── */
+  var md = null;
+  function hsh(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; var x = (h >>> 0).toString(16); return ('0000000000000000000000000000000000000000000000000000000000000000' + x).slice(-64); }
+  function txt(b) { return decodeURIComponent(escape(atob(b))); }
+  function mseed() {
+    var app = function (id, t, d, subj, html, extra) { return Object.assign({ id: id, title: t, desc: d, how: '단추를 눌러요', author: '엄OO', authorShown: true, subjects: [subj], grades: ['초5~6'], level: ['기본교육과정'], tags: [], file: 'apps/' + id + '/app.html.txt', thumb: 'preset:meal', bytes: html.length, sha256: hsh(html), version: 1, created: '2026-12-04', updated: '2026-12-04', status: 'published', sources: '직접 만듦', checks: { warn: [], block: [] }, _html: html }, extra || {}); };
+    var h1 = HTML1, h2 = HTML2;
+    var L = function (id, t, d, subj, url, extra) { return Object.assign({ id: id, title: t, desc: d, author: '지구별 선생님', subjects: [subj], grades: ['전학년'], level: ['기본교육과정'], thumb: '', url: url, tags: [], status: 'published' }, extra || {}); };
+    md = { hist: { 'g-mock-001': [{ name: '20261204-153000-v1.html.txt', bytes: 2100, text: h1.replace('식판에 담아요', '식판에 담아요 (옛 글)') }] }, hide: {}, apps: [
+      app('g-mock-001', '급식판 차려요', '식판 칸에 맞게 음식을 담아 봐요.', 'practical_arts', h1, { thumb: 'preset:meal' }),
+      app('g-mock-002', '동전 모아 계산해요', '동전을 모아 더해 봐요.', 'math', h2, { thumb: 'preset:coin', version: 2, authorShown: false, author: '' }),
+      app('g-mock-003', '숨겨 둔 프로그램', '지금은 선생님 화면에 안 보여요.', 'music', h2, { thumb: 'preset:bell', status: 'hidden' })
+    ], links: [
+      L('l-math-playground', '수학 놀이터', '수 세기·계산·패턴 같은 수학 활동을 놀이로 해 보는 모음이에요.', 'math', 'https://viceom81.github.io/math-playground/', { tags: ['수', '놀이'] }),
+      L('l-animal-sound', '동물 소리 퀴즈', '동물 소리를 듣고 어떤 동물인지 맞혀요.', 'science', 'https://viceom81.github.io/animal-sound/', { grades: ['초1~2'] }),
+      L('l-map-coding', '나의 지도 코딩', '지도를 보며 코딩 놀이를 해요.', 'study', 'https://viceom81.github.io/map-self-coding-programs/grade4-A1-choose-favorite.html', { status: 'hidden' })
+    ] };
+    for (var n = 4; n <= 9; n++) md.apps.push(app('g-mock-00' + n, '시험 프로그램 ' + n, '갤러리 시험 목록과 같은 번호예요.', 'math', h2, { thumb: 'preset:num' }));
+    md.apps.forEach(function (a) { if (a.status === 'hidden') md.hide[a.id] = 1; }); md.links.forEach(function (a) { if (a.status === 'hidden') md.hide[a.id] = 1; });
+  }
+  function blockOf(text) { var out = []; if (/\beval\s*\(|new\s+Function\s*\(/i.test(text)) out.push({ id: 'C-eval', n: 1 }); if (/<iframe\b/i.test(text)) out.push({ id: 'C-frame', n: 1 }); return out; }
+  function manage(b) {
+    if (Q.get('mockmanage') === 'old') return err('action', '모르는 동작이에요.');
+    if (!md) mseed();
+    var a = b.action, ap = function (id) { return md.apps.filter(function (x) { return x.id === id; })[0]; }, lk = function (id) { return md.links.filter(function (x) { return x.id === id; })[0]; };
+    var pubA = function (x) { var o = Object.assign({}, x); delete o._html; return o; };
+    if (a === 'galleryManageList') return { ok: true, apps: md.apps.map(pubA), links: md.links, limits: R.limits, repo: 'viceom81/jm-gallery', hidden: Object.keys(md.hide), v: 1 };
+    var id = String(b.id || ''), x = ap(id), l = lk(id);
+    if (a === 'galleryManageEditMeta') {
+      if (!x) return err('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+      var m = b.meta || {}; if (!String(m.title || '').trim()) return err('bad', '제목을 적어 주세요.'); if (String(m.title).length > R.limits.maxTitle) return err('bad', '제목은 ' + R.limits.maxTitle + '자까지예요.');
+      var ch = []; ['title', 'desc', 'how', 'sources', 'subjects', 'grades', 'level', 'tags'].forEach(function (k) { if (JSON.stringify(x[k]) !== JSON.stringify(m[k] == null ? x[k] : m[k])) { x[k] = m[k] == null ? x[k] : m[k]; ch.push(k); } });
+      if ((m.authorShown !== false) !== (x.authorShown !== false)) { x.authorShown = m.authorShown !== false; x.author = x.authorShown ? '엄OO' : ''; ch.push('authorShown'); }
+      if (b.thumb !== undefined) { x.thumb = b.thumb === null ? '' : b.thumb.kind === 'preset' ? 'preset:' + b.thumb.key : 'apps/' + id + '/thumb.jpg'; ch.push('thumb'); }
+      return { ok: true, id: id, changed: ch, commit: 'abc1234' };
+    }
+    if (a === 'galleryManageEditLink') {
+      if (!l) return err('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.');
+      var k = b.link || {}; if (!/^https:\/\/viceom81\.github\.io\//.test(String(k.url || '')) || /[\s"'<>\\]/.test(k.url)) return err('url', '주소는 https://viceom81.github.io/ 로 시작하는 것만 쓸 수 있어요.');
+      if (!String(k.title || '').trim()) return err('bad', '제목을 적어 주세요.');
+      var cl = []; ['title', 'desc', 'author', 'subjects', 'grades', 'level', 'tags', 'url'].forEach(function (f) { if (JSON.stringify(l[f]) !== JSON.stringify(k[f])) { l[f] = k[f]; cl.push(f); } });
+      if (b.thumb !== undefined) { l.thumb = b.thumb === null ? '' : 'link-thumbs/' + id + '.jpg'; cl.push('thumb'); }
+      return { ok: true, id: id, changed: cl, commit: 'abc1235' };
+    }
+    if (a === 'galleryManageHide') { var t = x || l; if (!t) return err('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.'); var hd = b.hide !== false; t.status = hd ? 'hidden' : 'published'; if (hd) md.hide[id] = 1; else delete md.hide[id]; return { ok: true, id: id, hidden: hd, commit: 'abc1236' }; }
+    if (a === 'galleryManageDelete') { if (!x && !l) return err('none', '그 카드를 찾지 못했어요.'); md.apps = md.apps.filter(function (q) { return q.id !== id; }); md.links = md.links.filter(function (q) { return q.id !== id; }); return { ok: true, id: id, deleted: true }; }
+    if (!x) return err('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    if (a === 'galleryManageGetCode') {
+      if (b.hist != null) { var hh = (md.hist[id] || []).filter(function (q) { return q.name === b.hist; })[0]; if (!hh) return err('none', '파일을 찾지 못했어요.'); return { ok: true, id: id, html: b64(hh.text), sha: hsh(hh.text), bytes: hh.text.length }; }
+      return { ok: true, id: id, html: b64(x._html), sha: hsh(x._html), bytes: x._html.length };
+    }
+    if (a === 'galleryManageHistory') return { ok: true, items: (md.hist[id] || []).map(function (q) { var m2 = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(q.name); return { name: q.name, at: m2[1] + '-' + m2[2] + '-' + m2[3] + ' ' + m2[4] + ':' + m2[5], ver: +/-v(\d+)/.exec(q.name)[1], bytes: q.bytes }; }).sort(function (p, q2) { return p.name < q2.name ? 1 : -1; }) };
+    function write(text, note) {
+      var bl = blockOf(text); if (bl.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요.', checks: { block: bl, warn: [], pass: [] } };
+      var nm = '20261205-' + ('0' + (10 + (md.hist[id] || []).length)).slice(-2) + '0000-v' + x.version + '.html.txt';
+      (md.hist[id] = md.hist[id] || []).push({ name: nm, bytes: x._html.length, text: x._html });
+      x._html = text; x.bytes = text.length; x.sha256 = hsh(text); x.version++; x.updated = '2026-12-05';
+      return { ok: true, id: id, version: x.version, sha: x.sha256, bytes: x.bytes, backup: nm, commit: 'abc1237', checks: { block: [], warn: [], pass: [] } };
+    }
+    if (a === 'galleryManageEditCode') {
+      if (String(b.baseSha) !== x.sha256) return err('stale', '다른 곳에서 먼저 고쳐졌어요. 「다시 불러오기」를 한 뒤 고쳐 주세요.');
+      var tx = txt(b.html); if (tx === x._html) return err('same', '지금 버전과 같아서 바뀐 곳이 없어요.');
+      if (tx.length > R.limits.maxBytes) return err('size', '코드가 너무 커요.');
+      return write(tx, '코드 고침');
+    }
+    if (a === 'galleryManageRestore') { var rh = (md.hist[id] || []).filter(function (q) { return q.name === b.name; })[0]; if (!rh) return err('none', '그 옛 버전 파일을 찾지 못했어요.'); if (rh.text === x._html) return err('same', '지금 버전과 같아요.'); return write(rh.text, '되돌림'); }
+    return err('action', '모르는 동작이에요.');
+  }
+
   function pub(r) { var o = Object.assign({}, r); return o; }
   function find(id) { return db.rows.filter(function (r) { return r.id === id; })[0]; }
   function run(b) {
@@ -83,6 +152,7 @@
     var a = b.action;
     if (a === 'galleryRules' && !b.atk) return { ok: true, version: db.rules.version, hash: 'mockhash' + db.rules.version, updated: db.rules.updated, rules: db.rules };
     if (!b.atk) return err('auth', '관리자 로그인이 필요해요.');
+    if (/^galleryManage/.test(a)) return manage(b);
     if (a === 'galleryList') {
       if (b.rev && String(b.rev) === String(db.rev)) return { ok: true, same: true, rev: db.rev };
       var w = db.rows.filter(function (r) { return r.status === '대기'; }).sort(function (x, y) { return x.at < y.at ? -1 : 1; });

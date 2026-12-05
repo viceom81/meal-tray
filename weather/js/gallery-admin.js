@@ -7,6 +7,7 @@
  *   ① 승인 대기 목록 + 최근 처리  ② 격리된 sandbox iframe 미리보기(srcdoc, allow-same-origin 없음, CSP 앞에 붙임, 올린 파일은 이 화면의 주소·저장 자료에 닿지 못해요)
  *   ③ 자동 점검 결과(서버 점검 + 올린 기기 점검, 주의사항 이름별로 묶어 통과/주의/실패를 색+아이콘으로)  ④ 승인(GitHub 커밋은 서버가 해요)/반려(사유)  ⑤ 비공개·다시 공개·삭제
  *   ⑥ 「주의사항 고치기」: 문구·한도 수정 → 서버가 형식을 검사하고 판번호를 올려 보관(막기 점검·꼭 확인 항목은 지울 수 없어요)
+ * 프로그램 고치기(2026-12-05): 글·코드·숨기기·삭제 화면은 js/gallery-manage.js(JMGalleryManage) — JMGalleryAdmin.openManage(id?) 로 열려요(처음 눌렀을 때 스크립트·css/gallery-manage.css 를 불러와요).
  * 열기: JMGalleryAdmin.open()  ·  관리 화면(하단 바 「관리」) 「갤러리」 탭의 단추  ·  window.JMGallery(갤러리 창)가 있으면 「갤러리 열기」 단추가 그것을 열어요.
  * 이 파일은 입구 파일을 건드리지 않아요: 관리자 모드(JMAdminMode.on())가 켜진 기기에서 이 스크립트가 불러와졌을 때만 탭·팝업이 생겨요(불러오는 줄은 index.html 이나 msgbox.js 의 loadDevNote 옆에 한 줄).
  * 시험: 주소에 ?mockgalleryadmin → 서버 없이 이 브라우저 안의 시험 서버(js/gallery-admin-mock.js)로 팝업이 바로 떠요(시험용, 진짜 자료 아님).
@@ -14,6 +15,7 @@
  */
 (function (global) {
   'use strict';
+  var SELF = (function () { try { var sc = document.currentScript; return sc && sc.src ? new URL(sc.src) : null; } catch (e) { return null; } })(); // 이 파일의 주소(관리자 앱처럼 다른 폴더의 페이지에서 불러와도 옆 파일을 찾으려고)
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mockgalleryadmin');
   var CFG = (global.WEATHER_CONFIG && WEATHER_CONFIG.gallery) || {};
@@ -290,7 +292,7 @@
     return '<div class="ga-back"></div><div class="ga-panel" role="document">' +
       '<div class="ga-top"><img class="ga-mas" src="' + masc + '" alt=""><span class="ga-ttl" id="gaTtl"></span><span class="ga-cnt" id="gaCnt"></span><span class="ga-sp"></span>' +
       '<div class="ga-seg" role="tablist"><button type="button" data-ga="tab" data-t="wait" id="gaTabW">승인<span class="gx">하기</span></button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항<span class="gx"> 고치기</span></button></div>' +
-      '<button type="button" class="ga-btn sm blue" data-ga="gallery" id="gaOpenG">갤러리 열기</button>' +
+      '<button type="button" class="ga-btn sm blue" data-ga="manage" id="gaManage">✏️ 프로그램 고치기</button><button type="button" class="ga-btn sm blue" data-ga="gallery" id="gaOpenG">갤러리 열기</button>' +
       '<button type="button" class="ga-btn sm blue" data-ga="reload" id="gaReload" aria-label="새로 고침">↻ 새로고침</button>' +
       '<button type="button" class="ga-x" data-ga="close" aria-label="닫기">✕</button></div>' +
       '<div class="ga-body" id="gaBody"></div></div>';
@@ -437,6 +439,7 @@
     if (a === 'close') close();
     else if (a === 'reload') { D.rev = ''; refresh(true); }
     else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
+    else if (a === 'manage') openManage();
     else if (a === 'tab') { D.tab = el.getAttribute('data-t'); D.rejecting = false; msg(''); if (D.tab === 'rules') { D.edit = null; (D.rules ? Promise.resolve() : loadRules()).then(function () { paint(true); }, function (er) { msg(friendly(er), 'err'); }); } paint(true); }
     else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.sheet = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
     else if (a === 'restart') { var box = D.ov.querySelector('#gaPv'); if (box) box._k = ''; paintPreview(); }
@@ -481,6 +484,33 @@
     NB().login(pin).then(function () { if (p) p.value = ''; D.needPin = false; msg(''); refresh(true); }, function (e) { if (p) p.value = ''; msg(e && e.code === 'auth' || e && e.code === 'pin' ? '비밀번호가 맞지 않아요.' : friendly(e), 'err'); });
   }
 
+/* ───── 프로그램 고치기(js/gallery-manage.js) — 처음 누를 때 불러와요(입구 파일을 건드리지 않으려고) ───── */
+  function sib(rel) { // gallery-admin.js 와 같은 폴더 기준(rel: 'gallery-manage.js' · '../css/gallery-manage.css')
+    if (SELF) { var u = new URL(rel, SELF.href); if (!u.search && SELF.searchParams.get('v')) u.searchParams.set('v', SELF.searchParams.get('v')); return u.href; }
+    return V(rel.replace(/^\.\.\//, '').replace(/^(?!css\/)/, 'js/'));
+  }
+  function loadAsset(tag, rel) {
+    return new Promise(function (ok, no) {
+      var el = document.createElement(tag), url = sib(rel);
+      if (tag === 'link') { el.rel = 'stylesheet'; el.href = url; el.id = 'gmCss'; } else el.src = url;
+      el.onload = ok; el.onerror = function () { no(new Error(rel)); };
+      document.head.appendChild(el);
+    });
+  }
+  var manageP = null;
+  function ensureManage() {
+    if (global.JMGalleryManage) return Promise.resolve();
+    if (manageP) return manageP;
+    var core = global.JMGalleryCore ? Promise.resolve() : loadAsset('script', 'gallery-core.js');
+    var css = document.getElementById('gmCss') ? Promise.resolve() : loadAsset('link', '../css/gallery-manage.css');
+    manageP = core.then(function () { return css; }).then(function () { return loadAsset('script', 'gallery-manage.js'); }).then(null, function (e) { manageP = null; throw e; });
+    return manageP;
+  }
+  function openManage(id) {
+    if (!on()) return Promise.resolve();
+    return ensureManage().then(function () { JMGalleryManage.open(id); }, function () { msg('프로그램 고치기 화면을 불러오지 못했어요. 인터넷을 확인해 주세요.', 'err'); });
+  }
+
   /* ───── 열기·닫기 ───── */
   function open(tab) {
     if (!on()) return;
@@ -501,7 +531,7 @@
     if (D.srvErr) h += '<p class="adm-note small">' + esc(D.srvErr) + '</p>';
     h += '<div class="gt-sec">승인을 기다리는 것 <i style="font-style:normal;color:#E8463B">' + D.wait.length + '건</i></div>';
     h += D.wait.length ? '<ul class="gt-list">' + D.wait.slice(0, 20).map(function (r) { return '<li><b>' + esc(r.title) + '</b><span>' + esc(r.name) + ' · ' + md(r.at) + '</span></li>'; }).join('') + '</ul>' : '<p class="gt-empty">기다리는 프로그램이 없어요.</p>';
-    h += '<div class="adm-actions"><button type="button" class="adm-btn main" data-gt="open">확인하고 승인하기</button><button type="button" class="adm-btn" data-gt="rules">주의사항 고치기</button><button type="button" class="adm-btn ghost" data-gt="gallery"' + (global.JMGallery && JMGallery.open ? '' : ' disabled title="갤러리 창이 아직 없어요"') + '>갤러리 열기</button></div>';
+    h += '<div class="adm-actions"><button type="button" class="adm-btn main" data-gt="open">확인하고 승인하기</button><button type="button" class="adm-btn" data-gt="manage">✏️ 프로그램 고치기</button><button type="button" class="adm-btn" data-gt="rules">주의사항 고치기</button><button type="button" class="adm-btn ghost" data-gt="gallery"' + (global.JMGallery && JMGallery.open ? '' : ' disabled title="갤러리 창이 아직 없어요"') + '>갤러리 열기</button></div>';
     if (root._h !== h) { root._h = h; root.innerHTML = h; }
   }
   var EXT = {
@@ -512,7 +542,7 @@
       api.el.querySelector('.adm-ga').addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-gt]') : null; if (!b) return;
         var a = b.getAttribute('data-gt');
-        if (a === 'open') open('wait'); else if (a === 'rules') open('rules');
+        if (a === 'open') open('wait'); else if (a === 'rules') open('rules'); else if (a === 'manage') openManage();
         else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
         else if (a === 'recheck') { D.rev = ''; refresh(true).then(tabPaint, tabPaint); }
       });
@@ -534,6 +564,8 @@
 
   global.JMGalleryAdmin = {
     open: function (tab) { open(tab); }, close: close, peek: peek, chipHtml: chipHtml, chipClick: chipClick, status: function () { return { st: D.st, n: D.wait.length }; }, running: function () { return D.shown; }, count: function () { return D.wait.length; }, refresh: function () { return refresh(true); },
-    buildSrcdoc: buildSrcdoc, scanFile: scanFile, sandbox: SANDBOX, csp: CSP, _state: D
+    buildSrcdoc: buildSrcdoc, scanFile: scanFile, sandbox: SANDBOX, csp: CSP, _state: D,
+    openManage: openManage, canManage: on, ensureManage: ensureManage,
+    _api: { adminCall: adminCall, call: call, on: on, friendly: friendly, V: V }
   };
 })(window);

@@ -161,6 +161,7 @@
     lsSet(K.seen, JSON.stringify({ t: Date.now(), ids: visibleApps().map(function (a) { return a.id; }) }));
     changed();
   }
+  global.addEventListener('jm-gallery-manage-changed', function (e) { var d = e.detail || {}; if (d.id) { if (d.hidden) S.block[d.id] = 1; else delete S.block[d.id]; } if (S.open) { if (S.view === 'detail' && S.block[S.sel]) S.view = 'list'; render(); } });
   var lastNote = '';
   function changed() {
     var st = state(), key = st.count + ':' + st.newCount;
@@ -271,7 +272,7 @@
     var n = newCount(), t = S.tab;
     return '<div class="gl-tabs"><button type="button" class="gl-tab' + (t === 'shelf' ? ' on' : '') + '" data-act="tab" data-t="shelf" aria-pressed="' + (t === 'shelf') + '">🖼 전시관' + (n && t !== 'shelf' ? '<i>새것 ' + n + '</i>' : '') + '</button>' +
       '<button type="button" class="gl-tab' + (t === 'upload' ? ' on' : '') + '" data-act="tab" data-t="upload" aria-pressed="' + (t === 'upload') + '">⬆ 올리기</button>' +
-      (global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? '<span class="gl-admchip">' + JMGalleryAdmin.chipHtml('gl') + '</span>' : '') +
+      (global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? '<span class="gl-admchip">' + JMGalleryAdmin.chipHtml('gl') + '</span>' : '') + (isAdmin() ? '<button type="button" class="gl-admbtn" data-act="gmManage">✏️ 프로그램 고치기</button>' : '') +
       (tour() ? '<span class="gl-tour">둘러보기 · 구경만 할 수 있어요</span>' : '') + (S.sampleOn ? '<span class="gl-tour">예시 작품이에요</span>' : '') + '</div>';
   }
   function render() {
@@ -323,6 +324,7 @@
     return '<div class="gl-filters"><span class="gl-lab">교과</span>' + chips(subjs, f.subj, 'subj') + '<span class="gl-lab" style="margin-left:18px">학년</span>' + chips(grades, f.grade, 'grade') +
       '<label class="gl-search">🔍<input id="glQ" type="search" placeholder="이름·선생님 찾기" value="' + esc(f.q) + '" maxlength="30" autocomplete="off" aria-label="프로그램 이름이나 선생님 찾기"></label></div>' +
       (S.stale ? '<div class="gl-hint">⚠ 새 목록을 받지 못해서 전에 받아 둔 목록을 보여 줘요.</div>' : '') +
+      (S.adminNote && isAdmin() ? '<div class="gl-hint gl-admnote' + (S.adminNote.err ? ' err' : '') + '" role="status">' + esc(S.adminNote.t) + (S.adminNote.undo ? ' <button type="button" class="gl-btn blue" data-act="gmUnhide" data-id="' + esc(S.adminNote.id) + '">↩ 되돌리기(나타내기)</button>' : '') + '</div>' : '') +
       '<div id="glShelfWrap" style="flex:1;min-height:0;display:flex;flex-direction:column">' + shelfInner() + '</div>';
   }
   function renderShelf() { var w = $('#glShelfWrap'); if (w) w.innerHTML = shelfInner(); }
@@ -339,7 +341,22 @@
       '<div class="gl-dtext"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
-      '<div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div></div></div>';
+      '<div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
+  }
+  /* 관리자 전용(관리자 모드 기기에서만): 카드 상세의 [✏️ 수정] [🙈 숨기기]. 저장·숨김은 서버가 관리자 열쇠를 확인하고 해요(js/gallery-manage.js). */
+  function isAdmin() { try { return !!(global.JMGalleryAdmin && JMGalleryAdmin.canManage && JMGalleryAdmin.canManage()); } catch (e) { return false; } }
+  function adminBar(a) {
+    if (!isAdmin()) return '';
+    return '<div class="gl-admbar" role="group" aria-label="관리자 전용"><span class="gl-admtag">🔧 관리자</span><button type="button" class="gl-btn xl blue" data-act="gmEdit" data-id="' + esc(a.id) + '">✏️ 수정</button><button type="button" class="gl-btn xl" data-act="gmHide" data-id="' + esc(a.id) + '">🙈 숨기기</button></div>';
+  }
+  function adminHide(id, hide) {
+    var a = null; S.idx.apps.concat(S.links.items).forEach(function (x) { if (x.id === id) a = x; });
+    S.adminNote = { id: id, t: '처리하는 중…', busy: true }; if (S.view === 'detail') { S.view = 'list'; } render();
+    JMGalleryAdmin.ensureManage().then(function () { return JMGalleryManage.quickHide(id, hide); }).then(function () {
+      if (hide) S.block[id] = 1; else delete S.block[id];
+      S.adminNote = hide ? { id: id, t: '「' + (a ? a.title : id) + '」을 숨겼어요. 선생님 화면에는 안 보여요.', undo: true } : { id: id, t: '다시 나타냈어요. (인터넷 사정에 따라 몇 분 걸릴 수 있어요)' };
+      changed(); render();
+    }, function (e) { S.adminNote = { id: id, t: '실패했어요: ' + ((global.JMGalleryManage && JMGalleryManage.explain && JMGalleryManage.explain(e)) || (e && e.message) || ''), err: true }; render(); });
   }
 
   /* ───── 올리기 ───── */
@@ -608,6 +625,10 @@
       case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v'); render(); break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;
       case 'back': S.view = 'list'; render(); break;
+      case 'gmEdit': if (isAdmin()) JMGalleryAdmin.openManage(t.getAttribute('data-id')); break;
+      case 'gmManage': if (isAdmin()) JMGalleryAdmin.openManage(); break;
+      case 'gmHide': if (isAdmin()) adminHide(t.getAttribute('data-id'), true); break;
+      case 'gmUnhide': if (isAdmin()) adminHide(t.getAttribute('data-id'), false); break;
       case 'retry': S.err = ''; render(); loadIndex().then(function () { if (S.open) render(); }); break;
       case 'retryrules': S.rulesErr = ''; ensureRules(true); render(); break;
       case 'run': var id = t.getAttribute('data-id'); S.idx.apps.forEach(function (a) { if (a.id === id) openRun(a); }); break;

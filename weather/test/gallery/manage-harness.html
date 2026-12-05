@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../"><title>에이랩 프로그램 고치기 — 시험 틀(목 서버)</title>
+<!-- 시험 전용: 상황판 index.html 없이 갤러리·관리자 화면만 불러와요. 주소: test/gallery/manage-harness.html?mockgalleryadmin=quiet&mockgallery  (&mockmanage=old 옛 서버 흉내) -->
+<link rel="stylesheet" href="css/gallery.css"><link rel="stylesheet" href="css/gallery-admin.css">
+<style>body{margin:0;font-family:sans-serif;background:#cfe3f0}#stage{position:relative;min-height:100vh}</style></head>
+<body><div id="ui"></div>
+<script src="js/gallery-core.js"></script><script src="js/gallery.js"></script><script src="js/gallery-admin.js"></script>
+<script>window.addEventListener('load',function(){var q=new URLSearchParams(location.search);if(q.has('open'))setTimeout(function(){JMGalleryAdmin.openManage(q.get('open')==='1'?undefined:q.get('open'))},400);if(q.has('gallery'))setTimeout(function(){JMGallery.open()},300);});</script>
+</body></html>

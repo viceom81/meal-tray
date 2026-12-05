@@ -179,3 +179,11 @@ textarea.gl-field { min-height: 120px; line-height: 1.4; padding-top: 10px; resi
 .gl-ext { position: absolute; left: 12px; top: 12px; background: #E8F4FD; color: #0F4C75; border: 3px solid #8CC4EA; border-radius: 30px; padding: 0 14px; line-height: 38px; font-size: 22px; z-index: 1; }
 a.gl-btn { text-decoration: none; }
 .gl-safe.gl-extsafe { color: #0F4C75; background: #E8F4FD; border-color: #8CC4EA; }
+/* 관리자 전용(관리자 모드 기기에서만 그려져요): 카드 상세의 [✏️ 수정]/[🙈 숨기기] 띠 · 전시관 윗줄 [프로그램 고치기] · 숨김 안내 */
+.gl-admbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 8px; border: 4px dashed #2F86C6; border-radius: 22px; background: #EAF4FC; }
+.gl-admtag { font-size: 28px; color: #1B5E92; }
+.gl-btn.blue { border-color: #2F86C6; color: #1B5E92; }
+.gl-admbtn { white-space: nowrap; align-self: center; min-height: 60px; padding: 0 22px; border-radius: 20px; border: 4px solid #2F86C6; background: #FFF; color: #1B5E92; font-size: 28px; }
+.gl-admchip + .gl-admbtn { margin-left: 12px; }
+.gl-admnote { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: #EAF4FC; border: 3px solid #9CCBEA; border-radius: 16px; padding: 8px 14px; color: #1B5E92; font-size: 26px; }
+.gl-admnote.err { background: #FDECEA; border-color: #E3A09A; color: #8F241D; }
