@@ -60,7 +60,7 @@
 .du-sent b { font-weight: normal; }
 .du-thermo { list-style: none; margin: 0; padding: 0 0 0 10px; display: flex; flex-direction: column; gap: 0; position: relative; }
 .du-thermo li { display: flex; align-items: center; gap: 22px; height: 74px; opacity: .38; font-size: 40px; position: relative; }
-.du-thermo li .seg { width: 56px; height: 74px; background: var(--c); border-left: 5px solid #5A5048; border-right: 5px solid #5A5048; }
+.du-thermo li .seg { flex: 0 0 64px; width: 64px; height: 74px; background: var(--c); border-left: 5px solid #5A5048; border-right: 5px solid #5A5048; }
 .du-thermo li:first-child .seg { border-radius: 28px 28px 0 0; border-top: 5px solid #5A5048; }
 .du-thermo li:last-child .seg { border-radius: 0 0 28px 28px; border-bottom: 5px solid #5A5048; }
 .du-thermo li b { font-weight: normal; }
@@ -83,7 +83,8 @@
 .du-pc-fig .du-char { height: 570px; }
 
 /* 캐릭터 */
-.du-char { position: relative; height: 100%; flex: none; }
+.du-char { position: relative; height: 100%; flex: none; pointer-events: none; }
+.du-char * { pointer-events: none; }
 .du-char .du-ci { position: absolute; inset: 0; transform-origin: 50% 96%; }
 .du-masc .du-ci { inset: auto; }
 .du-char img, .du-char svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -129,16 +130,16 @@
 .du-zone.empty .du-its { opacity: 0; }
 .du-item { position: relative; width: 150px; height: 170px; border-radius: 26px; border: 5px solid #D9C4A3; background: #FFFDF8; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 6px 4px 8px;
   box-shadow: 0 6px 0 rgba(90, 60, 30, .15); touch-action: none; }
-.du-item img { width: 108px; height: 108px; object-fit: contain; pointer-events: none; }
+.du-item .du-ic { width: 108px; height: 108px; object-fit: contain; pointer-events: none; flex: none; }
 .du-item b { font-weight: normal; font-size: 28px; line-height: 1.05; white-space: nowrap; }
 .z-rack .du-item { width: 154px; height: 236px; padding-top: 52px; border-radius: 22px; margin-top: 4px; }
-.z-rack .du-item img { width: 128px; height: 128px; }
+.z-rack .du-item .du-ic { width: 128px; height: 128px; }
 .du-hanger { position: absolute; left: 50%; top: -20px; width: 96px; height: 44px; transform: translateX(-50%); }
 .z-basket .du-item { width: 214px; height: 128px; flex-direction: row; justify-content: center; gap: 8px; padding: 6px 10px; }
-.z-basket .du-item img { width: 92px; height: 92px; }
+.z-basket .du-item .du-ic { width: 92px; height: 92px; }
 .du-item .du-chk { position: absolute; right: -14px; top: -14px; width: 50px; height: 50px; border-radius: 50%; background: #2F9C8A; color: #FFF; font-style: normal; font-size: 34px; line-height: 50px; text-align: center; display: none; box-shadow: 0 3px 0 #1F6E61; }
 .du-item.on { border-color: #2F9C8A; background: #E3F6EF; }
-.du-item.on img { opacity: .55; }
+.du-item.on .du-ic { opacity: .55; }
 .du-item.on .du-chk { display: block; }
 .du-item.ans.must { outline: 6px dashed #E5484D; outline-offset: 3px; }
 .du-item.ans.rec { outline: 6px dashed #F28C28; outline-offset: 3px; }
@@ -147,6 +148,20 @@
 .du-foot > * { pointer-events: auto; }
 .du-closet .du-foot { left: 700px; bottom: 14px; }
 .du-closet .du-foot .du-out { min-height: 104px; font-size: 50px; }
+
+/* 「전체」처럼 옷이 많을 때: 칸을 조금 작게 */
+.du-zones.many { grid-template-rows: 248px 200px 1fr; }
+.du-zones.many .du-its { gap: 10px 12px; padding: 4px 6px; }
+.du-zones.many .z-rack .du-its { padding-top: 18px; }
+.du-zones.many .z-rack .du-item { height: 206px; padding-top: 44px; }
+.du-zones.many .z-drawer .du-item, .du-zones.many .z-shoes .du-item, .du-zones.many .z-stand .du-item { width: 132px; height: 160px; }
+.du-zones.many .z-drawer .du-item .du-ic, .du-zones.many .z-shoes .du-item .du-ic { width: 96px; height: 96px; }
+.du-zones.many .z-rack .du-item { width: 136px; }
+.du-zones.many .z-rack .du-item .du-ic { width: 112px; height: 112px; }
+.du-zones.many .z-basket .du-its { padding-top: 34px; align-content: flex-start; }
+.du-zones.many .z-basket .du-item { width: 176px; height: 108px; padding: 4px 8px; gap: 4px; }
+.du-zones.many .z-basket .du-item .du-ic { width: 76px; height: 76px; }
+.du-zones.many .z-basket .du-item b { font-size: 25px; }
 
 /* ④ 밖으로 */
 .du-out .du-out-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -158,13 +173,13 @@
 .du-bubble { position: absolute; left: 1060px; top: 220px; width: 800px; min-height: 260px; z-index: 6; background: #FFF; border: 6px solid #33465A; border-radius: 50px; padding: 30px 40px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 14px 0 rgba(0, 0, 0, .15); animation: du-pop .35s ease; }
 .du-bubble::before { content: ''; position: absolute; left: -54px; top: 120px; border: 26px solid transparent; border-right: 34px solid #33465A; }
 .du-bubble::after { content: ''; position: absolute; left: -38px; top: 126px; border: 20px solid transparent; border-right: 28px solid #FFF; }
-.du-say { margin: 0; font-size: 62px; line-height: 1.18; }
+.du-say { margin: 0; font-size: 58px; line-height: 1.18; }
 .du-out[data-result="good"] .du-say { color: #E8463B; font-size: 92px; }
 .du-need, .du-tip { display: inline-flex; align-items: center; gap: 16px; font-size: 40px; padding: 8px 26px 8px 10px; border-radius: 999px; background: #FFF6D8; border: 4px solid #F2C230; align-self: flex-start; }
-.du-need img, .du-tip img { width: 96px; height: 96px; object-fit: contain; }
+.du-need .du-ic, .du-tip .du-ic { width: 96px; height: 96px; object-fit: contain; flex: none; }
 .du-need b { font-weight: normal; }
 .du-tip { font-size: 34px; background: #EFF7FF; border-color: #8EB6CF; }
-.du-tip img { width: 70px; height: 70px; }
+.du-tip .du-ic { width: 70px; height: 70px; }
 @keyframes du-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
 .du-foot.out { justify-content: flex-end; }
 .du-retry { background: #F08A24; box-shadow: 0 10px 0 #B5600F; animation: du-glow 1.6s ease-in-out infinite; }

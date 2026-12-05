@@ -1,0 +1,59 @@
+// node weather/test/dress/words.test.mjs — 「오늘 뭐 입을까?」 말: 옷마다 입는 동사 · 벗는 동사 · 이름 조사 · 캐릭터 그림 manifest
+import { readFileSync, existsSync } from 'node:fs';
+import vm from 'node:vm';
+const noop = () => {};
+const win = {
+  localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+  location: { search: '' }, addEventListener: noop, setInterval: noop, setTimeout: noop, clearInterval: noop, clearTimeout: noop,
+  document: { readyState: 'loading', getElementById: () => null, addEventListener: noop, querySelector: () => null, createElement: () => ({ style: {}, appendChild: noop, setAttribute: noop }), head: { appendChild: noop } },
+  CustomEvent: class {}, URLSearchParams, Date, Math, JSON, console, encodeURIComponent,
+};
+win.window = win; win.globalThis = win;
+vm.createContext(win);
+const dir = new URL('../../js/', import.meta.url);
+for (const f of ['config.js', 'temp-bands.js', 'mascot-outfit.js', 'outfit-kit.js', 'dress-rules.js', 'dress-art.js', 'dress-up.js']) vm.runInContext(readFileSync(new URL(f, dir), 'utf8'), win, { filename: f });
+const U = win.JMDressUp, R = win.JMDressRules;
+let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
+// 1) 입는 동사
+const ON = { longsleeve: '입어요', tshirt: '입어요', pants: '입어요', shorts: '입어요', jacket: '입어요', padding: '입어요', raincoat: '입어요', vest: '입어요',
+  boots: '신어요', winterboots: '신어요', sandals: '신어요', socks: '신어요',
+  sunhat: '써요', beanie: '써요', umbrella: '써요', mask: '써요', sunglasses: '써요', gloves: '껴요', scarf: '둘러요', scarf_thin: '둘러요' };
+for (const [k, v] of Object.entries(ON)) ok(U.verbOf(k, true) === v, k + ' 입기 ' + U.verbOf(k, true) + ' ≠ ' + v);
+// 2) 벗는 동사: 모두 벗어요(장갑·모자도), 우산만 접어요
+for (const k of Object.keys(ON)) ok(U.verbOf(k, false) === (k === 'umbrella' ? '접어요' : '벗어요'), k + ' 벗기 ' + U.verbOf(k, false));
+// 3) 이름 조사
+ok(U.nameGa('율이') === '율이가' && U.nameNeun('율이') === '율이는' && U.nameReul('율이') === '율이를', '율이가/율이는/율이를');
+ok(U.nameGa('별이') === '별이가' && U.nameNeun('별이') === '별이는' && U.nameReul('별이') === '별이를', '별이가/별이는/별이를');
+ok(U.nameGa('도담') === '도담이가', '받침 있는 이름은 「이」를 붙여 불러요');
+ok(U.nameGa('정이') === '정이가' && U.nameGa('무니') === '무니가', '정이가 · 무니가');
+ok(U.ALL_CHARS.map((c) => c.name).join(',') === '율이,별이,정이,무니', '캐릭터 4종 ' + U.ALL_CHARS.map((c) => c.name));
+// 율이·별이는 config.js dressUp.kids 가 켜질 때만(지금은 꺼 둠 → 정이·무니만)
+ok(win.WEATHER_CONFIG.dressUp && win.WEATHER_CONFIG.dressUp.kids === false && !U.KIDS_ON && U.CHARS.map((c) => c.name).join(',') === '정이,무니', '지금은 정이·무니만 ' + U.CHARS.map((c) => c.name));
+// 정이·무니 칸의 옷은 모두 그 친구 그림(옷 층 · 우산 · 소품)이 있어요 — 없는 옷은 목록에서 빠져요
+const K = win.JMOutfitKit, ART = win.JMDressArt, P = R.mockPlan('rain');
+for (const k of R.availFor('mascot')) ok(k === 'umbrella' || K.layersOf(k, P).length > 0 || ART.prop(k, 'j'), '정이·무니 그림 있음 ' + k);
+for (const k of R.availFor('mascot')) ok(!!K.iconUrl(k, 'j') && !!K.iconUrl(k, 'm'), '정이·무니 아이콘 ' + k);
+// 4) 칸에 나오는 모든 옷에 동사가 있어요(기본은 입어요)
+for (const k of R.ALL) ok(typeof U.verbOf(k, true) === 'string' && U.verbOf(k, true).endsWith('요'), k + ' 동사');
+// 5) manifest(있을 때만): 율이·별이 그림이 칸의 옷을 모두 그려요(소품 제외) · z 순서 주의점
+const MANU = new URL('../../img/dressup/chars/manifest.json', import.meta.url);
+const man = existsSync(MANU) ? JSON.parse(readFileSync(MANU, 'utf8')) : { layers: [] };
+if (!man.layers.length) console.log('(율이·별이 그림이 아직 없어요 — manifest 시험은 건너뛰어요)');
+else {
+const Z = Object.fromEntries(man.layers.map((L) => [L.id, L.z]));
+const LAYER_OF = { boots: 'rainboots', winterboots: 'furboots' };
+const PROPS = ['fan', 'drink', 'handwarmer', 'vest'];
+for (const k of R.availFor('svg')) if (!PROPS.includes(k) && k !== 'scarf_thin') ok(Z[LAYER_OF[k] || k] != null, k + ' 그림 층');
+ok(Z.gloves > Z.umbrella, '장갑이 우산(손가락) 위');
+ok(Z.pants > Z.shorts, '긴바지가 반바지 위');
+for (const w of ['boy', 'girl']) for (const L of man.layers) ok(!L.files[w] || readFileSync(new URL('../../img/dressup/chars/' + L.files[w], import.meta.url), 'utf8').includes('viewBox="0 0 580 960"'), w + ' ' + L.id + ' viewBox');
+}
+// 5-1) v3 그림 manifest(characters 키 yul · byeol)도 읽어요 — boy · girl 과 같은 자리로
+{ const m = { viewBox: '0 0 580 960', characters: { yul: { name: '율이', base: 'yul/base.svg', faces: { smile: 'yul/face_smile.svg' } }, byeol: { name: '별이', base: 'byeol/base.svg', faces: {} } },
+    layers: [{ id: 'pants', z: 21, files: { yul: 'yul/pants.svg', byeol: 'byeol/pants.svg' }, bbox: { yul: [1, 2, 3, 4] } }] };
+  const nm = U.normManifest(m, 'D/');
+  ok(nm.boy && nm.boy.base === 'D/yul/base.svg' && nm.boy.layer.pants.src === 'D/yul/pants.svg' && nm.boy.layer.pants.bbox[3] === 4 && nm.girl.layer.pants.src === 'D/byeol/pants.svg', 'v3 manifest(yul · byeol) 읽기'); }
+// 6) 외부 그림·CDN 없음
+for (const f of ['dress-up.js', 'dress-art.js', 'dress-rules.js']) ok(!/https?:\/\//.test(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '').replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), f + ' 외부 주소 없음');
+console.log(fails ? '실패 ' + fails + ' / ' + n : '모두 통과 (' + n + ')');
+process.exit(fails ? 1 : 0);

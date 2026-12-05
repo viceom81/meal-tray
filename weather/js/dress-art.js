@@ -143,7 +143,7 @@
       '<rect x="166" y="520" width="368" height="360" rx="10" fill="none" stroke="#9C7651" stroke-width="6"/>' +
       '<rect x="500" y="560" width="22" height="90" rx="10" fill="#E2C35A" stroke="#9E8230" stroke-width="3"/>' +
       '<ellipse cx="350" cy="1010" rx="300" ry="40" fill="#5E8C7A"/><ellipse cx="350" cy="1004" rx="270" ry="30" fill="#77A893"/>' +
-      '<text x="350" y="112" text-anchor="middle" font-size="34" fill="#8A6A4E" font-family="Jua, sans-serif">현관</text>';
+      '';
     o += '</svg>';
     return o;
   }
@@ -242,19 +242,16 @@
       (long ? '<path d="M' + (236 - w) + ',358 C' + (212 - w) + ',380 ' + (198 - w) + ',460 ' + (194 - w) + ',560 L' + (224 + w) + ',566 C' + (228 + w) + ',480 ' + (238 + w) + ',420 252,392Z M' + (344 + w) + ',358 C' + (368 + w) + ',380 ' + (382 + w) + ',460 ' + (386 + w) + ',560 L' + (356 - w) + ',566 C' + (352 - w) + ',480 ' + (342 - w) + ',420 328,392Z" fill="' + col + '" stroke="#43291D" stroke-width="3"/>' : '') +
       (outer ? '<path d="M290,360 L290,584" stroke="#43291D" stroke-width="3"/>' : ''));
   }
-  var PH_LAYERS = {
-    longsleeve: phTorso('#F3EFE6', true), tshirt: phTorso('#F3EFE6', false),
-    pants: svgDoc('<path d="M230,536 L350,536 L344,872 L300,872 L290,620 L280,872 L236,872Z" fill="#4F6487" stroke="#43291D" stroke-width="3"/>'),
-    shorts: svgDoc('<path d="M232,536 L348,536 L352,640 L296,640 L290,600 L284,640 L228,640Z" fill="#6C7FA0" stroke="#43291D" stroke-width="3"/>'),
-    cardigan: phTorso('#E7B9C8', true, true), windbreaker: phTorso('#8FD06A', true, true), jumper: phTorso('#4C79B8', true, true), trench: phTorso('#C9A877', true, true),
-    coat: phTorso('#7A5A48', true, true), padding: phTorso('#2E3A57', true, true), raincoat: phTorso('#F7D34A', true, true)
-  };
+  var PH_LAYERS = [
+    { id: 'shorts', z: 20, d: svgDoc('<path d="M232,536 L348,536 L352,640 L296,640 L290,600 L284,640 L228,640Z" fill="#6C7FA0" stroke="#43291D" stroke-width="3"/>') },
+    { id: 'pants', z: 21, d: svgDoc('<path d="M230,536 L350,536 L344,872 L300,872 L290,620 L280,872 L236,872Z" fill="#4F6487" stroke="#43291D" stroke-width="3"/>') },
+    { id: 'tshirt', z: 30, d: phTorso('#F3EFE6', false) }, { id: 'longsleeve', z: 31, d: phTorso('#F3EFE6', true) },
+    { id: 'jacket', z: 40, d: phTorso('#8FD06A', true, true) }, { id: 'padding', z: 42, d: phTorso('#2E3A57', true, true) }, { id: 'raincoat', z: 44, d: phTorso('#F7D34A', true, true) }
+  ];
   var PLACEHOLDER = {
     placeholder: true, viewBox: '0 0 580 920',
-    characters: {
-      boy: { name: '남학생', base: phBase(false), layers: PH_LAYERS },
-      girl: { name: '여학생', base: phBase(true), layers: PH_LAYERS }
-    }
+    characters: { boy: { name: '율이', viewBox: '0 0 580 920', base: phBase(false), faces: {} }, girl: { name: '별이', viewBox: '0 0 580 920', base: phBase(true), faces: {} } },
+    layers: PH_LAYERS.map(function (l) { return { id: l.id, z: l.z, files: { boy: l.d, girl: l.d } }; })
   };
 
   global.JMDressArt = { windowView: windowView, outside: outside, entrance: entrance, FURN: FURN, HANGER: HANGER, fx: fx, frost: frost, prop: prop, propSvg: propSvg, mood: mood, PLACEHOLDER: PLACEHOLDER, anchors: A, setAnchors: setAnchors, SKY: SKY };

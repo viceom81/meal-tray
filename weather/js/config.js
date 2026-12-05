@@ -226,6 +226,9 @@ window.WEATHER_CONFIG = {
   //  ① 계절 = 상황판 날짜(3~5 봄 · 6~8 여름 · 9~11 가을 · 12~2 겨울)  ② 체감온도 → bands(기온 구간)  ③ wear 표(구간 × 계절 옷)
   //  ④ 날씨 덧입기(아래 숫자 기준): 이슬비·비·소나기·장마·폭우·뇌우·눈·진눈깨비·강풍·미세먼지·안개·자외선·폭염·한파·일교차·열대야
   //  점검: 주소 뒤에 ?outfit=season:summer,rain,heavy  /  ?outfit=temp:-3,snow,dust:4  (자세한 글자는 mascot-outfit.js 맨 위) — 끄기: enabled:false
+  // 「오늘 뭐 입을까?」(js/dress-up.js) 캐릭터: kids 를 true 로 바꾸면 남학생 율이·여학생 별이도 고를 수 있어요
+  //   (그림 img/dressup/chars/manifest.json 이 오면 켜요 — 지금은 정이·무니만). 점검: 주소 뒤에 ?dresskids=1
+  dressUp: { kids: false, charDir: 'img/dressup/chars/' },   // charDir: manifest.json(characters 키 boy·girl 또는 yul·byeol) 이 있는 폴더
   mascotOutfit: {
     enabled: true,
     feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산

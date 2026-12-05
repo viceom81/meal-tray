@@ -4,10 +4,9 @@
  * 기온 숫자를 여기에 새로 적지 않아요. 옷이 필요한지는 늘 마스코트 규칙(js/mascot-outfit.js 의 JMOutfit.compute,
  * 설정은 config.js mascotOutfit)을 JMOutfitKit.plan 으로 불러 정해요. 아래는 그 결과를 「필수 · 권장 · 필요 없음」으로 나누고,
  * 학생이 고른 옷과 비교해 부족한 것 하나만 부드럽게 알려 주는 일만 해요.
- *  - 학생 표시 4칸(더워요 · 따뜻해요 · 쌀쌀해요 · 추워요): 기온 공용 모듈(window.JMTempScale)이 있으면 그것을, 없으면
- *    마스코트 8구간 이름(hot·warm | mild | brisk·cool | chilly·cold·freezing)을 4칸으로 묶어요(경계는 config.js bands 그대로).
+ *  - 학생 표시 4칸(더워요 · 따뜻해요 · 쌀쌀해요 · 추워요): 기온 공용 모듈 js/temp-bands.js(JMTempBands.s4OfBand)를 그대로 써요.
  *  - 겉옷이 「너무 얇은지 · 너무 두꺼운지」도 숫자가 아니라 config.js wear 표에서 그 겉옷이 나오는 구간으로 정해요.
- * 공개: window.JMDressRules = { MOCK, mockPlan, cat4, sky, classify, choices, toggle, evaluate, startWorn, ZONES }
+ * 공개: window.JMDressRules = { MOCK, mockPlan, S4, cat4, sky, classify, choices, toggle, evaluate, startWorn, ZONES }
  * node 시험: weather/test/dress/rules.test.mjs
  */
 (function (global) {
@@ -34,25 +33,17 @@
     var p = K().plan(M.env, M.dust, true); p.practice = M.id; p.mock = M; p.env = M.env; return p;
   }
 
-  // ── 학생 표시 4칸 ──
-  var CAT4 = [
-    { id: 'hot', word: '더워요', say: '더워요', color: '#E8463B' },
-    { id: 'warm', word: '따뜻해요', say: '따뜻해요', color: '#F28C28' },
-    { id: 'chilly', word: '쌀쌀해요', say: '쌀쌀해요', color: '#2F9C8A' },
-    { id: 'cold', word: '추워요', say: '추워요', color: '#2F6FD0' }
-  ];
-  var BAND4 = { hot: 'hot', warm: 'hot', mild: 'warm', brisk: 'chilly', cool: 'chilly', chilly: 'cold', cold: 'cold', freezing: 'cold' };
+  // ── 학생 표시 4칸 ── 기온 공용 모듈(js/temp-bands.js · JMTempBands)의 4칸을 그대로 써요(경계·낱말·색 모두 그쪽)
+  var FALLBACK4 = [{ id: 'hot', word: '더워요', color: '#E5484D', bands: ['warm', 'hot'] }, { id: 'warm', word: '따뜻해요', color: '#F08A3C', bands: ['mild'] },
+    { id: 'cool', word: '쌀쌀해요', color: '#4FA6DE', bands: ['brisk', 'cool'] }, { id: 'cold', word: '추워요', color: '#2A5FC4', bands: ['chilly', 'cold', 'freezing'] }];
+  function S4() { var T = global.JMTempBands; return T && T.S4 && T.S4.length ? T.S4 : FALLBACK4; }
   function cat4(plan) {
-    var id = null, T = global.JMTempScale;
-    try { // 공용 기온 모듈(temp-unify)이 생기면 그쪽 판단을 먼저 따라요
-      if (T && plan && plan.info) {
-        var r = T.student4 ? T.student4(plan.info.feels, plan.band) : T.cat4 ? T.cat4(plan.info.feels, plan.band) : null;
-        id = r && (r.id || r.key || r);
-      }
-    } catch (e) { id = null; }
-    if (typeof id !== 'string' || !CAT4.some(function (c) { return c.id === id; })) id = BAND4[plan && plan.band] || 'warm';
-    for (var i = 0; i < CAT4.length; i++) if (CAT4[i].id === id) return Object.assign({ idx: i }, CAT4[i]);
-    return Object.assign({ idx: 1 }, CAT4[1]);
+    var T = global.JMTempBands, list = S4(), s = null;
+    if (plan && T) s = (plan.band && T.s4OfBand(plan.band)) || (plan.info && T.simple4(plan.info.feels, plan.info.season));
+    if (!s && plan) s = list.filter(function (c) { return c.bands && c.bands.indexOf(plan.band) >= 0; })[0];
+    s = s || list[1];
+    var idx = 0; list.forEach(function (c, i) { if (c.id === s.id) idx = i; });
+    return Object.assign({}, s, { idx: idx, say: s.word });
   }
 
   // ── 창밖 하늘 모습 ──
@@ -79,9 +70,9 @@
   var ZONES = [
     { id: 'rack', name: '옷걸이', items: ['jacket', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat'] },
     { id: 'drawer', name: '옷 서랍', items: ['longsleeve', 'tshirt', 'pants', 'shorts'] },
-    { id: 'shoes', name: '신발장', items: ['boots', 'winterboots'] },
+    { id: 'shoes', name: '신발장', items: ['boots', 'winterboots', 'sandals'] },
     { id: 'stand', name: '우산꽂이', items: ['umbrella'] },
-    { id: 'basket', name: '소품 바구니', items: ['mask', 'scarf', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'fan', 'drink', 'handwarmer', 'vest'] }
+    { id: 'basket', name: '소품 바구니', items: ['mask', 'scarf', 'scarf_thin', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'fan', 'drink', 'handwarmer', 'vest'] }
   ];
   var ALL = []; ZONES.forEach(function (z) { ALL = ALL.concat(z.items); });
   var CAT = { tshirt: 'top', longsleeve: 'top', pants: 'bottom', shorts: 'bottom' };
@@ -89,11 +80,13 @@
   var BASE = { top: 'tshirt', bottom: 'shorts' };       // 집에서 입고 있는 옷(늘 입고 있어요 — 바꾸면 그 자리에 들어가요)
   var MUST_KINDS = ['top', 'bottom', 'outer'];
   var MUST_ITEMS = ['umbrella', 'raincoat', 'mask', 'vest'];
-  var WARM_GEAR = { scarf: ['scarf', 'scarf_thin'], gloves: ['gloves'], earmuffs: ['earmuffs'], beanie: ['earmuffs'] };
-  // 남학생·여학생 그림(레이어 SVG)에 있는 옷으로 바꿔 읽기: 얇은 겉옷 하나(jacket)가 가디건·바람막이·잠바·트렌치·코트를 대신하고, 털모자(beanie)가 귀마개를 대신해요
-  var SUB = { cardigan: 'jacket', windbreaker: 'jacket', jumper: 'jacket', trench: 'jacket', coat: 'jacket', earmuffs: 'beanie' };
+  var WARM_GEAR = { scarf: ['scarf'], scarf_thin: ['scarf_thin'], gloves: ['gloves'], earmuffs: ['earmuffs'], beanie: ['earmuffs'] };
+  // 율이·별이 그림(레이어 SVG)에 있는 옷으로 바꿔 읽기: 얇은 겉옷 하나(jacket)가 가디건·바람막이·잠바·트렌치·코트를 대신하고, 털모자(beanie)가 귀마개를 대신해요
+  var SUB = { cardigan: 'jacket', windbreaker: 'jacket', jumper: 'jacket', trench: 'jacket', coat: 'jacket', earmuffs: 'beanie', scarf_thin: 'scarf' };
   var SPAN_OF = { jacket: ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat'], beanie: ['earmuffs'] };
-  var EXTRA = { jacket: { label: '얇은 겉옷', icon: 'img/outfit/icon_windbreaker_{w}.png' }, beanie: { label: '털모자', icon: 'img/outfit/icon_earmuffs_{w}.png' } };
+  // EXTRA: 율이·별이 그림에만 있는 옷(정이·무니 칸에는 안 나와요)
+  var EXTRA = { jacket: { label: '얇은 겉옷', icon: 'img/outfit/icon_windbreaker_{w}.png' }, beanie: { label: '털모자', icon: 'img/outfit/icon_earmuffs_{w}.png' }, sandals: { label: '샌들', icon: 'img/outfit/icon_sunhat_{w}.png' } };
+  var SHOES = ['boots', 'winterboots', 'sandals'];
   var AVAIL = { svg: null, mascot: null };
   function availFor(kind) {
     if (kind === 'svg') return ALL.filter(function (k) { return !SUB[k]; });
@@ -186,8 +179,7 @@
       return { worn: w, action: 'off' };
     }
     if (c === 'top' || c === 'bottom' || c === 'outer') w = w.filter(function (x) { return CAT[x] !== c; });
-    if (k === 'boots') w = w.filter(function (x) { return x !== 'winterboots'; });
-    if (k === 'winterboots') w = w.filter(function (x) { return x !== 'boots'; });
+    if (SHOES.indexOf(k) >= 0) w = w.filter(function (x) { return SHOES.indexOf(x) < 0; });   // 신발은 한 켤레만
     w.push(k);
     return { worn: w, action: 'on' };
   }
@@ -221,6 +213,9 @@
     if (nBot === 'pants' && has('shorts') && inScope('pants')) return issue('cold', 'pants', '다리가 추워요, 긴바지가 있으면 좋겠어요', 'cold');
     // 눈·한파: 장갑은 필수만큼 중요해요
     if ((i.snow || i.coldwave) && cls.gloves !== 'none' && !has('gloves') && inScope('gloves')) return issue('cold', 'gloves', '손이 시려요, 장갑이 있으면 좋겠어요', 'cold');
+    // 샌들: 쌀쌀해요·추워요 칸(기온 공용 모듈 4칸)이면 발이 추워요
+    var c4id = cat4(plan).id;
+    if (has('sandals') && (c4id === 'cold' || c4id === 'cool')) { var shoe = (plan.items || []).filter(function (k) { return SHOES.indexOf(k) >= 0; })[0]; return issue('cold', shoe || 'sandals', shoe ? '발이 추워요, ' + eul(K_(shoe)) + ' 신으면 좋겠어요' : '발이 추워요, 운동화를 신으면 좋겠어요', 'cold'); }
     // 3) 미세먼지 · 4) 안개
     if (cls.mask === 'must' && !has('mask') && inScope('mask')) return issue('dust', 'mask', '콜록콜록, 마스크가 필요해요', 'dust');
     if (cls.vest === 'must' && !has('vest') && inScope('vest')) return issue('fog', 'vest', '안개 때문에 잘 안 보여요. 눈에 잘 띄는 조끼가 있으면 좋겠어요', 'fog');
@@ -228,7 +223,7 @@
     if (nTop === 'tshirt' && has('longsleeve') && bi != null) { var sl = wearSpan(['longsleeve']); if (sl && bi > sl.hi + 1) return issue('hot', 'longsleeve', '더워요, 반팔이 좋겠어요', 'hot'); }
     if (bi != null) {
       var hotGear = Object.keys(WARM_GEAR).filter(function (g) { if (!has(g)) return false; var s = wearSpan(WARM_GEAR[g]); return s && bi > s.hi + 2; })[0];
-      if (hotGear) return issue('hot', hotGear, '더워요, ' + eul(K_(hotGear)) + ' 빼도 돼요', 'hot');
+      if (hotGear) return issue('hot', hotGear, '더워요, ' + eul(K_(hotGear)) + ' 벗어도 돼요', 'hot');
       if (has('padding') && !needOuter) return issue('hot', 'padding', '더워요, 패딩을 벗으면 좋겠어요', 'hot');
     }
     // 다 맞았어요 — 있으면 더 좋은 것 하나만 살짝
@@ -238,6 +233,6 @@
     return res;
   }
 
-  global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, CAT4: CAT4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE,
+  global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, S4: S4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE, SHOES: SHOES,
     classify: classify, choices: choices, forChar: forChar, availFor: availFor, label: label, EXTRA: EXTRA, SUB: SUB, startWorn: startWorn, toggle: toggle, evaluate: evaluate, wearSpan: wearSpan, bandIdx: bandIdx };
 })(typeof window !== 'undefined' ? window : globalThis);
