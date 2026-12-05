@@ -11,6 +11,15 @@
     { "name": "음식 주세요", "sub": "만들고 듣고 맞히기", "url": "https://viceom81.github.io/food-please-app/" },
     { "name": "감정 탐험대 · 화난 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/class-of-hug_second-project-U-_Angry/" },
     { "name": "감정 탐험대 · 놀란 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/surprise-class_Hug-project/" },
-    { "name": "모양·친구 얼굴 찾기", "sub": "찾기 게임", "url": "https://viceom81.github.io/Mproject26_1/" }
+    { "name": "모양·친구 얼굴 찾기", "sub": "찾기 게임", "url": "https://viceom81.github.io/Mproject26_1/" },
+    { "name": "손끝 꽃밭 피아노", "sub": "손가락으로 연주", "url": "https://viceom81.github.io/map-self-coding-programs/flower-piano/" },
+    { "name": "날 따라해봐요", "sub": "따라 하기", "url": "https://viceom81.github.io/map-self-coding-programs/follow-me/" },
+    { "name": "내가 좋아하는 것 고르기", "sub": "좋아하는 것 고르기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A1-choose-favorite.html" },
+    { "name": "마음 이모티콘 교실", "sub": "내 기분 말하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A2-mood-emoji-class.html" },
+    { "name": "필요한 물건을 요구해요", "sub": "요구하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A3-request-items.html" },
+    { "name": "선생님, 도와주세요!", "sub": "도움 요청하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A4-help-me-teacher.html" },
+    { "name": "간식가게 주문하기", "sub": "주문 연습", "url": "https://viceom81.github.io/snack-kiosk/order.html" },
+    { "name": "간식가게 주문 받기", "sub": "주문 받기 연습", "url": "https://viceom81.github.io/snack-kiosk/receive.html" },
+    { "name": "이건 뭐예요?", "sub": "낱말 묻고 답하기", "url": "https://viceom81.github.io/-P-ON1-/" }
   ]
 }
