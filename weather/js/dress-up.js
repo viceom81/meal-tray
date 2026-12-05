@@ -331,6 +331,8 @@
       var line = S.sentence + '. 오늘은 ' + c4.say + '.';
       $('[data-act="say"]').dataset.say = line;
       later(function () { speak('창밖을 봐요. ' + line); }, 400);
+      var th = body.querySelector('.du-thermo');
+      if (th && options.onThermo) { th.classList.add('du-tap'); th.setAttribute('role', 'button'); th.setAttribute('tabindex', '0'); th.setAttribute('aria-label', '온도계 활동 열기'); th.addEventListener('click', function () { options.onThermo(); }); th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); options.onThermo(); } }); }
       focusFirst('.du-go');
     }
 

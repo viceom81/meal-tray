@@ -364,10 +364,46 @@
     var t = E && typeof E.temp === 'number' ? TB.feelsLike(E.temp, E.windSpeed, E.humidity) : curTemp(), s = TB.simple4(t);
     return s ? s.id : '';
   }
+  // 온도계 학습활동 단계(이 기기 localStorage jm.level.temp · 이름 없음) — 낮은 단계에서는 알약에 숫자 대신 낱말
+  function thermoLevelNow() { try { var j = JSON.parse(localStorage.getItem('jm.level.temp') || '{}'), l = Math.round(+j.level); if (l >= 1 && l <= 6) return { level: l, mode: j.mode === '1-ga' ? '1-ga' : (TCFG().firstMode === '1-ga' ? '1-ga' : '1-na') }; } catch (e) {} var c = Math.round(+TCFG().level); return { level: c >= 1 && c <= 6 ? c : 2, mode: TCFG().firstMode === '1-ga' ? '1-ga' : '1-na' }; }
+  function TCFG() { return (window.WEATHER_CONFIG && window.WEATHER_CONFIG.thermoAct) || {}; }
+  function pillWord(t) {
+    var TB = window.JMTempBands, C = TCFG(), E = window.JM_ENV; if (!TB || C.enabled === false || t == null) return null;
+    var L = thermoLevelNow(); if (L.level >= (C.pillNumberFromLevel || 5)) return null;
+    var f = E && typeof E.temp === 'number' ? TB.feelsLike(E.temp, E.windSpeed, E.humidity) : t;
+    if (L.level === 1) return TB.simpleWord(f, L.mode);
+    return TB.simple4(f);
+  }
+  // ===== 온도계 학습활동(js/thermo-activity.js): 알약 온도계·창밖 보기 온도계를 누르면 · 누를 때만 불러와요 =====
+  var THL = null;
+  function thLoad() {
+    if (THL) return THL;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V('css/thermo-activity.css'); document.head.appendChild(l);
+    THL = window.JMThermoAct ? Promise.resolve() : loadJs('js/thermo-activity.js');
+    THL.catch(function () { THL = null; if (l.parentNode) l.parentNode.removeChild(l); });
+    return THL;
+  }
+  function openThermo(from) {
+    if (TCFG().enabled === false) return false;
+    try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'thermo_' + (from || 'go') } })); } catch (e) {}
+    thLoad().then(function () {
+      var E = window.JM_ENV, t = curTemp(), TB = window.JMTempBands, feels = t;
+      try { if (TB && E && typeof E.temp === 'number') { var f = TB.feelsLike(E.temp, E.windSpeed, E.humidity); if (typeof f === 'number' && isFinite(f)) feels = Math.round(f); } } catch (e) {}
+      var yest = null; try { yest = window.JMEnv && window.JMEnv.yesterdayTemp ? window.JMEnv.yesterdayTemp() : null; } catch (e) {}
+      if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
+      var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, speak: function (x) { speak(x); }, chime: function () { chime(); },
+        onClose: function () { renderSkyTemp(); }, onDress: function () { openDressUp(); } });
+      window.__thermoAct = A;
+    }, function () {});
+    return true;
+  }
+  window.openThermoActivity = openThermo;
   function renderSkyTemp() {
     var el = $('skyTemp'), pill = el && el.parentNode, btn = $('skyObj'); if (!el) return;
     var t = curTemp();
-    el.textContent = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°';
+    var num = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°', wd = pillWord(t);
+    el.textContent = wd ? wd.word : num;   // 1~4단계: 낱말 + 기둥(기둥 높이 = 실제 기온) · 5단계부터 숫자(config thermoAct.pillNumberFromLevel)
+    el.classList.toggle('word', !!wd); el.setAttribute('data-num', num);
     if (window.JMTempBands && window.JMTempBands.setThermo) window.JMTempBands.setThermo($('skyTh'), t);   // 빨간 기둥 = 화면에 보이는 그 숫자(7°면 눈금 7°까지)
     if (t == null) pill.setAttribute('data-empty', ''); else pill.removeAttribute('data-empty');
     pill.setAttribute('data-band', t == null ? '' : skyBand());   // 색: 체감온도 4칸(js/temp-bands.js — 옷차림과 같은 기준)
@@ -699,7 +735,7 @@
   function openDressUp(onFail) {
     ofLoad('dress').then(function () {
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
-      JMDressUp.open($('stage'), { speak: function (t) { speak(t); }, chime: function () { chime(); } });
+      JMDressUp.open($('stage'), { speak: function (t) { speak(t); }, chime: function () { chime(); }, onThermo: function () { openThermo('dressup'); } });
     }, function () { if (onFail) onFail(); });
   }
   function ofData(slot, P) { return { plan: P, date: now(), slot: slot && slot.word ? { word: slot.word, icon: V(slot.icon) } : null, sample: S.board.source !== 'live' }; }
@@ -1135,7 +1171,10 @@
       if (!WS.isReady()) initSound();
       openSndMenu($('sndMenu').hidden);
     });
-    $('skyObj').addEventListener('click', openDetail);
+    $('skyObj').addEventListener('click', function (e) {
+      if (TCFG().enabled !== false && e.target && e.target.closest && e.target.closest('#skyTh, #skyTemp')) { e.stopPropagation(); openThermo('pill'); return; }   // 알약 온도계·숫자(낱말) = 온도계 활동
+      openDetail(e);
+    });
     window.addEventListener('jm-env', renderSkyTemp);
     // '눌러 보세요' 안내는 켠 뒤 처음 20초(손대기 전)에만 — 기온은 계속 보여요
     document.body.classList.add('sky-hint-on');

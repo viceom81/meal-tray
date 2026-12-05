@@ -550,6 +550,9 @@
       var s = global.JMSun.sun(d, LAT, LON);
       return dominant(plateWeights(s.alt, s.az, 0));
     },
+    yesterdayTemp: function () { // 어제 같은 시각 기온(°C, 정수) — 자료가 없으면 null (온도계 학습활동 3단계가 숨어요)
+      try { if (!data || !data.f || !data.f.temperature_2m) return null; var v = at('temperature_2m', Date.now() - 24 * 3600 * 1000); return v == null ? null : Math.round(v); } catch (e) { return null; }
+    },
     at: function (date) { return compute(date, inputsFor(date, false), PLATE[sceneState()] || 'clear', false); },
     refresh: refresh, update: function () { update(true); }, tune: TUNE,
     get data() { return data; }, get state() { return global.JM_ENV; }

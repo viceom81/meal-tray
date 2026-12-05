@@ -345,3 +345,4 @@
 .du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) { width: 176px; height: 108px; padding: 4px 8px; gap: 4px; }
 .du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) .du-ic { width: 76px; height: 76px; }
 .du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) b { font-size: 25px; }
+.du-thermo.du-tap { cursor: pointer; }

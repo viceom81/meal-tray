@@ -154,11 +154,25 @@
     svg.setAttribute('data-level', y == null ? '' : thermoLevel(t).toFixed(3));
   }
 
+  // ── 온도계 학습활동 1단계 낱말(js/thermo-activity.js · 상황판 알약이 같이 써요) ──
+  // 구간 경계는 위 8구간(config.js mascotOutfit.bands)에서만 와요. 새 숫자를 따로 두지 않아요.
+  //  mode '1-na'(기본): 확실한 날만 — 더워요(4칸 '더워요') · 추워요(4칸 '추워요') · 나머지는 「덥지도 춥지도 않아요」
+  //  mode '1-ga': 더워요 = 더워요·따뜻해요(17° 이상) · 추워요 = 쌀쌀해요·추워요(16° 이하)
+  var BETWEEN = { id: 'between', word: '덥지도 춥지도 않아요', say: '덥지도 춥지도 않아요', color: '#8A97A3', bg: '#EEF1F4', ink: '#4A5A68' };
+  function simpleWord(feels, mode) {
+    var c = simple4(feels); if (!c) return null;
+    if (mode === '1-ga') return (c.id === 'hot' || c.id === 'warm') ? { id: 'hot', word: S4I.hot.word, say: S4I.hot.say, color: S4I.hot.color } : { id: 'cold', word: S4I.cold.word, say: S4I.cold.say, color: S4I.cold.color };
+    if (c.id === 'hot') return { id: 'hot', word: S4I.hot.word, say: S4I.hot.say, color: S4I.hot.color };
+    if (c.id === 'cold') return { id: 'cold', word: S4I.cold.word, say: S4I.cold.say, color: S4I.cold.color };
+    return BETWEEN;
+  }
+
   var API = {
     BANDS: BANDS, S4: S4, WORDS: WORDS,
     bandOf: bandOf, band: band, bandInfo: bandInfo, simple4: simple4, s4: s4, s4OfBand: s4OfBand, rangeText: rangeText,
     feelsLike: feelsLike, feelWord: feelWord, peopleKeyOf: peopleKeyOf,
-    THERMO: { min: TH_MIN, max: TH_MAX }, thermoLevel: thermoLevel, thermoY: thermoY, thermoInner: thermoInner, setThermo: setThermo
+    THERMO: { min: TH_MIN, max: TH_MAX }, thermoLevel: thermoLevel, thermoY: thermoY, thermoInner: thermoInner, setThermo: setThermo,
+    BETWEEN: BETWEEN, simpleWord: simpleWord
   };
   root.JMTempBands = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;

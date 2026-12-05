@@ -224,6 +224,8 @@ body.night .mascot img, body.night .ds-art { filter: brightness(0.82) saturate(0
 body.calm .sky-th .th-col { transition: none; }
 body.night .sky-th { color: #C9D8EA; }
 .sky-temp { font-weight: normal; font-size: 42px; line-height: 1; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.sky-temp.word { font-size: 30px; min-width: 0; padding: 0 4px; }   /* 1~4단계: 숫자 대신 낱말(온도계 학습활동) */
+.sky-th { cursor: pointer; }
 .sky-tap { font-size: 18px; color: #4A7A96; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .6s ease, opacity .6s ease, margin .6s ease; }
 body.sky-hint-on .sky-tap { max-width: 120px; opacity: 1; margin-left: 4px; }
 .sky-hint[data-band="cold"] { background: rgba(228,244,255,0.94); color: #0B5FA5; } /* 4칸(js/temp-bands.js): cold 추워요 · cool 쌀쌀해요 · warm 따뜻해요 · hot 더워요 */

@@ -1,0 +1,17 @@
+{
+  "_설명": "온도계 활동 「사진 나누기」 목록이에요. 지금은 이모지 그림이에요. img 에 사진 주소(예: img/thermo/ice-cream.jpg)를 넣으면 사진으로 바뀌어요. t: hot(더워요) · cold(추워요) · between(덥지도 춥지도 않아요)",
+  "items": [
+    { "id": "icecream", "emoji": "🍦", "word": "아이스크림", "t": "hot" },
+    { "id": "fan", "emoji": "🌀", "word": "선풍기", "t": "hot" },
+    { "id": "swim", "emoji": "🏊", "word": "수영", "t": "hot" },
+    { "id": "sun", "emoji": "🌞", "word": "뜨거운 해", "t": "hot" },
+    { "id": "snowman", "emoji": "⛄", "word": "눈사람", "t": "cold" },
+    { "id": "mitten", "emoji": "🧤", "word": "장갑", "t": "cold" },
+    { "id": "scarf", "emoji": "🧣", "word": "목도리", "t": "cold" },
+    { "id": "ice", "emoji": "🧊", "word": "얼음", "t": "cold" },
+    { "id": "leaf", "emoji": "🍂", "word": "가을 낙엽", "t": "between" },
+    { "id": "bike", "emoji": "🚲", "word": "자전거 타기", "t": "between" },
+    { "id": "picnic", "emoji": "🧺", "word": "소풍", "t": "between" },
+    { "id": "flower", "emoji": "🌸", "word": "봄꽃", "t": "between" }
+  ]
+}

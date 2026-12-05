@@ -232,6 +232,18 @@ window.WEATHER_CONFIG = {
   // 「오늘 뭐 입을까?」(js/dress-up.js) 캐릭터: kids 를 true 로 바꾸면 남학생 율이·여학생 별이도 고를 수 있어요
   //   (그림 img/dressup/chars/manifest.json 이 오면 켜요 — 지금은 정이·무니만). 점검: 주소 뒤에 ?dresskids=1
   dressUp: { kids: true, charDir: 'img/dressup/chars/' },   // kids: 율이·별이(v3 그림) 켜기 — 정이·무니와 4명   // charDir: manifest.json(characters 키 boy·girl 또는 yul·byeol) 이 있는 폴더
+  // 「온도계로 하는 학습활동」(js/thermo-activity.js) — 선생님이 한 곳에서 바꾸는 스위치
+  //  해·달 아래 알약 온도계, 창밖 보기 온도계, 온도계 공부 큰 온도계를 누르면 열려요. 학생 기록은 이 기기(localStorage jm.level.temp)에만, 이름 없이 저장돼요.
+  thermoAct: {
+    enabled: true,
+    level: 2,                    // 처음 단계(1~6). 활동 창 아래 숫자 줄이나 톱니(꾹 누르기)에서 바꿔요. 이 기기에 저장돼요
+    firstMode: '1-na',           // 1단계 낱말: '1-na' = 확실한 날만(23° 이상 더워요 · 8° 이하 추워요 · 사이는 「덥지도 춥지도 않아요」) / '1-ga' = 17° 이상 더워요 · 16° 이하 추워요 (경계는 mascotOutfit.bands 에서만 와요)
+    pillNumberFromLevel: 5,      // 알약에 숫자를 보여 주는 단계(그 아래 단계는 낱말 + 기둥만)
+    extreme: { hot: 33, cold: -10 },   // 체감온도가 이 이상/이하면 활동 대신 안내 그림만(선생님 폰 알림은 아직 화면 표시만)
+    passRate: 0.7,               // 하루 '통과' = 도움 없이 맞힌 비율이 이 이상
+    suggestDays: 5, suggestPass: 4,    // 최근 5일 중 4일 통과 → 「올려 볼까요?」(제안만, 자동으로 바뀌지 않아요)
+    readStep: 10                 // 5단계 숫자 카드 처음 간격(10° → 5° → 1°로 차츰 좁아져요)
+  },
   mascotOutfit: {
     enabled: true,
     feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산
