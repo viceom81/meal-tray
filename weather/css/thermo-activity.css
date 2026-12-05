@@ -269,3 +269,6 @@ button.th-name em { font-style: normal; font-size: 34px; color: #E5484D; }
 .th-pc .th-lvi { font-size: 84px; } .th-pc b { font-weight: 400; font-size: 60px; } .th-pc small { font-size: 32px; color: #5A6A78; }
 .th-pc.on { background: #FFE9E9; border-color: #E5484D; }
 .th-pc.off { opacity: .35; }
+
+/* 예시(연습) 날씨 딱지가 확대 칸 위쪽 「0° ~ 10°」 이름표를 가리지 않게 칸을 조금 아래로 */
+body.wx-sample .jmth .th-zoomcol { padding-top: 46px; }
