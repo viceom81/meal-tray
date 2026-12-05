@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>단계 틀 시연 (level-kit)</title>
+<link rel="stylesheet" href="../css/level-kit.css">
+<style>body{margin:0;font:20px 'Malgun Gothic',sans-serif;background:#EEF3F7;padding:24px}button.s{min-height:72px;margin:6px;padding:0 24px;font-size:24px;border-radius:18px;border:3px solid #00B0F0;background:#fff}</style>
+</head><body>
+<h2>단계 틀 시연 — 두 활동이 같은 틀을 써요</h2>
+<p>이 페이지는 시연용이에요(index.html 에 넣지 않아요). 개발 중에 <code>?lk=date</code> / <code>?lk=temp</code> 로 바로 열 수 있어요.</p>
+<button class="s" id="d">📅 몇 월 며칠 (날짜 읽기)</button><button class="s" id="t">🌡 오늘 날씨 낱말 (JMTempBands)</button>
+<script>window.WEATHER_CONFIG = window.WEATHER_CONFIG || {};</script>
+<script src="../js/temp-bands.js"></script>
+<script src="../js/level-kit.js"></script>
+<script>
+(function () {
+  var NOW = new Date(), TB = window.JMTempBands, M = function (n) { return n + '월'; };
+  function months(ans, n) { var s = [ans], i = 0; while (s.length < n) { var m = ((ans + 2 + i * 3) % 12) + 1; if (s.indexOf(m) < 0) s.push(m); i++; } return s.sort(function (a, b) { return a - b; }); }
+  var date = JMLevelKit.create({
+    id: 'demo-date', name: '날짜 읽기', icon: '📅', group: '아침',
+    levels: [{ id: 'm', name: '몇 월', icon: '🗓' }, { id: 'd', name: '며칠', icon: '🔢' }, { id: 'w', name: '무슨 요일', icon: '📆' }],
+    today: function () { return { date: JMLevelKit.logic.ymd(NOW), dateText: JMLevelKit.logic.dateLine(NOW), m: NOW.getMonth() + 1, d: NOW.getDate(), w: NOW.getDay() }; },
+    stimulus: function (L, t) { return { text: t.dateText, say: t.dateText + '이에요.' }; },
+    buildQuestion: function (L, t, help) {
+      var DOWN = ['일', '월', '화', '수', '목', '금', '토'];
+      if (L === 1) return { answer: t.m, prompt: '위 글을 보고 몇 월인지 눌러요', options: months(t.m, 3).map(function (m) { return { id: m, label: M(m), say: M(t.m) + '이에요' }; }) };
+      if (L === 2) { var ds = [t.d, (t.d % 28) + 1, ((t.d + 9) % 28) + 1].filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return a - b; }); return { answer: t.d, prompt: '며칠인지 눌러요', options: ds.map(function (d) { return { id: d, label: d + '일' }; }) }; }
+      return { answer: t.w, prompt: '무슨 요일인지 눌러요', options: [t.w, (t.w + 2) % 7, (t.w + 4) % 7].sort().map(function (w) { return { id: w, label: DOWN[w] + '요일' }; }) };
+    }
+  });
+  var temp = JMLevelKit.create({
+    id: 'demo-temp', name: '오늘 날씨 낱말', icon: '🌡', group: '아침',
+    levels: [{ id: 'w', name: '낱말 고르기', icon: '👆' }],
+    today: function () { var p = new URLSearchParams(location.search); return { date: JMLevelKit.logic.ymd(NOW), dateText: JMLevelKit.logic.dateLine(NOW), feels: +(p.get('t') || 5) }; },
+    stimulus: function (L, t) { return { text: '지금 ' + t.feels + '도', say: '지금 ' + t.feels + '도예요.' }; },
+    // 구간·낱말은 JMTempBands 만 써요(틀은 정의하지 않아요)
+    buildQuestion: function (L, t) { var z = TB.simple4(t.feels); return { answer: z.id, prompt: '맞는 그림을 눌러요', options: TB.S4.slice().reverse().map(function (c) { return { id: c.id, label: c.word, say: c.word, pic: c.svg, color: c.color }; }) }; }
+  });
+  document.getElementById('d').onclick = function () { date.open(); };
+  document.getElementById('t').onclick = function () { temp.open(); };
+  var q = new URLSearchParams(location.search).get('lk'); if (q === 'date') date.open(); if (q === 'temp') temp.open();
+})();
+</script></body></html>
