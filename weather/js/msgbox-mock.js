@@ -124,6 +124,7 @@
   var MOCK_NTF = { sent: 0 };
   function run(b) {
     var d = db(), a = b.action, t = Date.now();
+    if (OLD2 && /^ctl/.test(String(a)) && b.atk) return err('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList 중 하나예요.'); // 옛 서버: ctl 동작을 몰라요
     if (a === 'ctlGet') {
       d.ctl = d.ctl || { rev: 0, at: 0, c: ctlEmpty() };
       if (b.rev != null && b.rev !== '' && String(b.rev) === String(d.ctl.rev)) return { ok: true, same: true };
