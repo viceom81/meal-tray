@@ -11,3 +11,10 @@
 .ms-tip { position: fixed; z-index: 2147482001; padding: 8px 16px; border-radius: 999px; background: #FFF; border: 3px solid #F4C6C8; color: #404040;
   font: 400 clamp(14px, 1.6vw, 28px)/1.2 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; white-space: nowrap; }
 .ms-tip[hidden] { display: none; }
+/* 깜박임 줄이기(2026-12-05): 활동 창의 힌트 반짝임은 끝없이 되풀이하지 않고 3번만, 움직임 줄임 설정이면 아예 멈춰요.
+   (폰에서 그림자·필터 애니메이션이 여럿 겹쳐 계속 깜박여 보인다는 말이 있어서) */
+.jmth .th-wrap.look .th-svg, .jmth .th-ghost.pulse, .jmth .th-card.hint, .jmth .th-big.glow, .jmth .th-dir,
+.jmof .of-big.glow, .jmof .of-char .of-in img.ghost { animation-iteration-count: 3 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .jmth *, .jmof *, .jmdu * { animation: none !important; }
+}
