@@ -1,11 +1,13 @@
 /*
  * admin.js — '정문 소식' 관리자 화면 (선생님용, 숨은 입구)
  * ------------------------------------------------------------
- * 여는 법: 하단 바 '관리' 버튼 또는 네온 간판 3초 꾹 → 관리자 비밀번호 4자리만 넣으면 바로 들어가요.
- * - 비밀번호 확인: 이 기기 안에서 소금(SALT)+입력 숫자의 SHA-256 을 아래 ADM_HASH 와 견줘요.
- *   비밀번호 숫자 자체는 저장소 어디에도 적지 않아요. 단, 4자리는 경우의 수가 적어서 이 화면 잠금은
- *   '학생이 실수로 들어오지 않게' 하는 문이고, 진짜 보호는 웹 앱(Apps Script)의 스크립트 속성 ADMIN_PIN 확인이에요.
- * - 비밀번호를 바꾸려면: 새 ADM_SALT 를 정하고 ADM_HASH = sha256(ADM_SALT + 새 숫자) 로 바꿔요(숫자는 커밋 메시지에도 적지 않기).
+ * 여는 법: 하단 바 '관리' 버튼 또는 네온 간판 3초 꾹 → 관리자 비밀번호(숫자 4~12자리)를 넣어요.
+ * - 비밀번호 확인: 이 파일에는 비밀번호도, 비밀번호의 해시도 없어요(공개 저장소라서, 2026-12-05).
+ *   넣은 숫자를 웹 앱(Apps Script)에 보내 스크립트 속성 ADMIN_PIN 과 맞는지 서버가 확인해요.
+ *   확인 주소 = 이 기기에 넣은 「소식 웹 앱 주소」, 없으면 config.js suggestBox.msgApiUrl(같은 Code.gs 웹 앱).
+ * - 인터넷이 없을 때: 비밀번호를 확인할 수 없어서 들어갈 수 없어요. 「이 기기를 내 관리자 기기로 저장」해 둔 기기는
+ *   비밀번호 화면 없이 열려서 PDF → CSV 는 그대로 쓸 수 있어요(시트로 저장은 원래 인터넷이 있어야 해요).
+ * - 비밀번호를 바꾸려면: 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서만 바꿔요(8자리 이상 권장). 이 파일은 고칠 것이 없어요.
  * - 맞으면 sessionStorage 에 '열림' 표시(시각)만 남겨요. 비밀번호와 해시 결과는 localStorage·sessionStorage 어디에도 저장하지 않아요.
  *   10분 동안 손대지 않으면 닫고 잠가요. 「닫기」로 닫으면 3분 안에 다시 열 때만 안 물어요.
  * - 웹 앱 주소(…/exec)는 관리 화면 안 「소식 웹 앱 주소」에서 넣어요(이 기기 localStorage 에만 저장).
@@ -24,8 +26,7 @@
   var TNAME = { student: '학생', teacher: '교사', both: '모두' };
   var IDLE_MS = 10 * 60000; // 10분 동안 손대지 않으면 닫고 비밀번호를 잊어요
   var REOPEN_MS = 3 * 60000; // 「닫기」 뒤 3분 안에 다시 열면 비밀번호를 묻지 않아요
-  var ADM_SALT = 'jm-board-adm1:ecv1pBFEvWtq0-Ls';
-  var ADM_HASH = '924d72a87d91e8fc98d488e87f3cfb7bb1ccf6c6b274d4e3095de6ca4d30fa4b';
+  var PIN_MIN = 4, PIN_MAX = 12; // 서버(ADMIN_PIN)가 받는 길이. 8자리 이상을 권해요
   var SS_OPEN = 'jm-weather.adm.until'; // sessionStorage: '열림' 표시가 끝나는 시각(숫자)만
 
   var A = { el: null, pin: '', items: [], sheetUrl: '', edit: null, drafts: [], tab: 'form', idle: 0, onChange: null, fails: 0, waitUntil: 0, checking: false, offline: true, conn: '' };
@@ -110,10 +111,10 @@
       '<button type="button" id="admReload" class="adm-btn ghost" hidden>새로 고침</button>' +
       '<button type="button" id="admModeOff" class="adm-btn ghost" hidden>관리자 모드 끄기</button>' +
       '<button type="button" id="admClose" class="adm-btn ghost" aria-label="관리자 화면 닫기">닫기 ✕</button></div>' +
-      // 1) 들어가기: 비밀번호 4자리만
+      // 1) 들어가기: 관리자 비밀번호(서버가 확인)
       '<form id="admLogin" class="adm-login gate" autocomplete="off">' +
-      '<p class="gate-note">선생님만 들어갈 수 있어요.<br>관리자 비밀번호 4자리를 넣어 주세요.</p>' +
-      '<input id="admPin" class="gate-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-label="관리자 비밀번호 4자리">' +
+      '<p class="gate-note">선생님만 들어갈 수 있어요.<br>관리자 비밀번호를 넣고 「들어가기」를 눌러 주세요.</p>' +
+      '<input id="admPin" class="gate-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" spellcheck="false" aria-label="관리자 비밀번호">' +
       '<div class="gate-pad" role="group" aria-label="숫자 누르기">' +
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
         return k === 'del' ? '<button type="button" class="gate-key soft" data-k="del" aria-label="한 자리 지우기">⌫</button>' :
@@ -258,17 +259,15 @@
     A.el.addEventListener('keydown', function (e) { poke(); if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     $('#admLogin').addEventListener('submit', function (e) { e.preventDefault(); login(); });
     $('#admPin').addEventListener('input', function () {
-      var v = this.value.replace(/\D/g, '').slice(0, 4);
-      if (v !== this.value) this.value = v;
-      if (v.length === 4) login();
+      var v = this.value.replace(/\D/g, '').slice(0, PIN_MAX);
+      if (v !== this.value) this.value = v; // 길이가 정해져 있지 않아서 저절로 들어가지 않아요 → 「들어가기」
     });
     $$('.gate-key').forEach(function (b) {
       if (b.dataset.k === 'ok') return; // 들어가기 = submit
       b.addEventListener('click', function () {
         var inp = $('#admPin'); if (inp.disabled) return;
         if (b.dataset.k === 'del') inp.value = inp.value.slice(0, -1);
-        else if (inp.value.length < 4) inp.value += b.dataset.k;
-        if (inp.value.length === 4) login();
+        else if (inp.value.length < PIN_MAX) inp.value += b.dataset.k;
       });
     });
     $('#admUrlSave').addEventListener('click', saveUrl);
@@ -308,7 +307,7 @@
   }
   function changed() { NV.clearCache(); if (A.onChange) try { A.onChange(); } catch (e) {} }
 
-  /* ───────── 들어가기: 비밀번호 4자리 → 이 기기 안에서 해시 비교 ───────── */
+  /* ───────── 들어가기: 비밀번호 → 서버(웹 앱)가 확인 ───────── */
   function ssOpen() { try { return +sessionStorage.getItem(SS_OPEN) || 0; } catch (e) { return 0; } }
   function markOpen(until) { try { if (until) sessionStorage.setItem(SS_OPEN, String(until)); else sessionStorage.removeItem(SS_OPEN); } catch (e) {} }
   // 열림 표시가 살아 있고, (웹 앱 주소가 없거나 이 탭이 비밀번호를 기억하고 있을 때) 다시 묻지 않아요
@@ -317,31 +316,11 @@
   function unlocked() { return amode() || (ssOpen() > Date.now() && (!!A.pin || !NV.apiUrl())); }
   function lock() { A.pin = ''; markOpen(0); clearTimeout(A.relock); }
 
-  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
-  function sha256Hex(text) {
-    if (global.crypto && global.crypto.subtle && global.TextEncoder) return global.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex);
-    return Promise.resolve(sha256Lite(text)); // https 가 아닌 곳(옛 브라우저·file://)에서도 되게
-  }
-  function sha256Lite(s) { // ASCII 글자만(소금 + 숫자)
-    var K = [], H = [], i, j, p = 2, n = 0;
-    function frac(x) { return (x - Math.floor(x)) * 4294967296 | 0; }
-    for (; n < 64; p++) { for (i = 2; i * i <= p; i++) if (p % i === 0) break; if (i * i > p) { if (n < 8) H[n] = frac(Math.sqrt(p)); K[n++] = frac(Math.pow(p, 1 / 3)); } }
-    var b = [], l = s.length * 8, W = [];
-    for (i = 0; i < s.length; i++) b[i >> 2] |= (s.charCodeAt(i) & 255) << (24 - (i % 4) * 8);
-    b[l >> 5] |= 0x80 << (24 - l % 32);
-    b[((l + 64 >> 9) << 4) + 15] = l;
-    for (i = 0; i < b.length; i += 16) {
-      var a = H.slice(0, 8);
-      for (j = 0; j < 64; j++) {
-        if (j < 16) W[j] = b[i + j] | 0;
-        else { var x = W[j - 15], y = W[j - 2]; W[j] = ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + W[j - 7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10) + W[j - 16] | 0; }
-        var e = a[4], t1 = a[7] + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + (e & a[5] ^ ~e & a[6]) + K[j] + W[j] | 0;
-        var c = a[0], t2 = ((c >>> 2 | c << 30) ^ (c >>> 13 | c << 19) ^ (c >>> 22 | c << 10)) + (c & a[1] ^ c & a[2] ^ a[1] & a[2]) | 0;
-        a = [t1 + t2 | 0].concat(a); a[4] = a[4] + t1 | 0; a.length = 8;
-      }
-      for (j = 0; j < 8; j++) H[j] = H[j] + a[j] | 0;
-    }
-    return H.map(function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); }).join('');
+  // 비밀번호를 확인할 웹 앱 주소: 이 기기의 소식 웹 앱 주소 → 없으면 메시지함 웹 앱(같은 Code.gs, ADMIN_PIN 을 같이 써요)
+  function verifyUrl() {
+    var u = NV.apiUrl(); if (u) return u;
+    var c = global.WEATHER_CONFIG && WEATHER_CONFIG.suggestBox;
+    return NV.validUrl(c && c.msgApiUrl) || '';
   }
 
   function open(o) {
@@ -385,13 +364,21 @@
     var inp = $('#admPin'), v = inp.value.replace(/\D/g, '');
     if (A.checking || inp.disabled) return;
     if (A.waitUntil > Date.now()) { inp.value = ''; gateWait(); return; }
-    if (v.length !== 4) { msg('#admLoginMsg', '숫자 4자리를 넣어 주세요.', 'bad'); inp.focus(); return; }
-    A.checking = true;
-    sha256Hex(ADM_SALT + v).then(function (h) {
+    if (v.length < PIN_MIN || v.length > PIN_MAX) { msg('#admLoginMsg', '숫자 ' + PIN_MIN + '~' + PIN_MAX + '자리를 넣어 주세요.', 'bad'); inp.focus(); return; }
+    var url = verifyUrl();
+    if (!url) { inp.value = ''; msg('#admLoginMsg', '비밀번호를 확인할 웹 앱 주소가 없어요. 담당 선생님께 알려 주세요.', 'bad'); return; }
+    if (global.navigator && navigator.onLine === false) { inp.value = ''; msg('#admLoginMsg', '인터넷이 끊겨 있어 비밀번호를 확인할 수 없어요. 연결한 뒤 다시 넣어 주세요.', 'bad'); return; }
+    A.checking = true; msg('#admLoginMsg', '비밀번호를 확인하는 중…');
+    NV.get({ mode: 'admin', pin: v }, url).then(function (j) {
       A.checking = false;
-      if (h === ADM_HASH) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(v); }
-      else wrong();
-    }).catch(function () { A.checking = false; wrong(); });
+      if (!A.el || A.el.hidden || $('#admLogin').hidden) return; // 기다리는 사이 창을 닫았어요
+      if (j && j.ok) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(v); }
+      else if (j && j.error === 'pin') wrong();
+      else { inp.value = ''; msg('#admLoginMsg', (j && j.message) || '웹 앱이 비밀번호를 확인해 주지 않았어요. 잠시 뒤에 다시 해 주세요.', 'bad'); }
+    }).catch(function () {
+      A.checking = false; if (!A.el || A.el.hidden) return;
+      inp.value = ''; msg('#admLoginMsg', '웹 앱에 연결하지 못해 비밀번호를 확인할 수 없어요. 인터넷을 확인한 뒤 다시 넣어 주세요.', 'bad');
+    });
   }
   function wrong() {
     var inp = $('#admPin'); inp.value = ''; A.fails++;
@@ -462,7 +449,7 @@
       case 'wait': m = '웹 앱에 연결하는 중…'; break;
       case 'needpin': m = '시트로 저장·목록 보기는 서버 보호 때문에 관리자 비밀번호를 한 번 넣어야 해요. 다른 탭은 그대로 써요.'; break;
       case 'ok': m = '연결됐어요. 시트로 저장할 수 있어요.'; k = 'ok'; break;
-      case 'pin': m = '웹 앱이 이 비밀번호를 받지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서 관리자 비밀번호를 같은 4자리로 맞춰 주세요.'; k = 'bad'; break;
+      case 'pin': m = '웹 앱이 이 비밀번호를 받지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서 관리자 비밀번호를 확인해 주세요.'; k = 'bad'; break;
       case 'net': m = '웹 앱에 연결하지 못했어요. 주소(…/exec)와 배포(액세스: 모든 사용자)를 확인하고 「새로 고침」을 눌러 주세요.'; k = 'bad'; break;
       default: m = A.connMsg || '웹 앱이 저장을 받지 않았어요.'; k = 'bad';
     }

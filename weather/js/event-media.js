@@ -131,7 +131,7 @@
   function fetchItems() {
     var url = apiUrl();
     if (!url) return Promise.resolve(localItems());
-    var tp = ''; try { tp = localStorage.getItem('jm-weather.notices.tpin') || ''; } catch (e) {}
+    var tp = ''; try { tp = (global.Notices && Notices.teacherPin) ? Notices.teacherPin() : ''; } catch (e) {}
     var t = NV.view().mode === 'teacher' && tp;
     var ck = url + '|' + (t ? 'T' : 'S') + '|' + ymd(new Date());
     try { var c = JSON.parse(lsGet('cache', 'null')); if (c && c.key === ck && Date.now() - c.at < TTL) return Promise.resolve(c.data); } catch (e) {}

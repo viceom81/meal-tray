@@ -324,7 +324,7 @@ export function openWizard(opts) {
         '<p class="cu-devp">메시지함 관리자 PIN(시트 메뉴 「메시지 관리자 PIN 설정」, 숫자 6~12자리)으로 확인해요.<br>맞으면 서버가 관리자 열쇠(30일)를 주고 이 기기가 개발자 기기가 돼요. PIN 은 이 기기에 저장하지 않아요.' + (mock() ? '<br><b>(시험용 서버 · PIN 246810)</b>' : '') + '</p>' +
         (can ? '<form class="cu-devform" autocomplete="off" onsubmit="return false"><input id="cuPin" class="cu-pin" type="password" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="12" aria-label="개발자 비밀번호" placeholder="비밀번호"' + (st.devBusy ? ' disabled' : '') + '>' +
           '<button type="submit" class="cu-devgo" data-act="devin"' + (st.devBusy ? ' disabled' : '') + '>' + (st.devBusy ? '확인하는 중…' : '들어가기') + '</button></form>' : '<p class="cu-devmsg err">메시지함 서버가 아직 없어서 개발자로 들어갈 수 없어요(DEPLOY.md).</p>') + msg +
-        '<p class="cu-devp sm">8번 틀리면 15분 동안 잠겨요(서버 규칙). 관리 키패드(4자리)와는 다른 비밀번호예요.</p>';
+        '<p class="cu-devp sm">8번 틀리면 15분 동안 잠겨요(서버 규칙). 관리 화면 비밀번호와는 다른 비밀번호예요.</p>';
     } else {
       card = '<div class="ttu-step"><i>✓</i>지금 개발자 모드예요</div>' +
         '<p class="cu-devp">이 기기는 반 설정과 상관없이 깃발에 <b>「' + esc(g.devName) + ' · 개발자」</b>가 보여요.<br>시간표·하루 열기 등은 함께 정해 둔 것을 써요: ' + combo + '</p>' +

@@ -187,7 +187,7 @@
   /* ───── 관리자 로그인·로그아웃 ───── */
   function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
   function adminLogin(pin) {
-    return api({ action: 'msgLogin', pin: pin, label: '상황판' }).then(function (j) {
+    return api({ action: 'msgLogin', pin: pin, label: '상황판', dev: (global.Notices && Notices.devId) ? Notices.devId() : '' }).then(function (j) {
       lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = '';
       try { if (global.JMAdminMode) JMAdminMode.set(true, 'msg'); } catch (e) {} // 서버 로그인 성공 = 선생님 기기(표시용)
       return refreshAdmin(true).catch(function () {}); // (같은 줄 주석에 가려져 빠져 있던 첫 목록 가져오기를 되살림)

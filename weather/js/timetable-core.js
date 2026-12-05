@@ -840,7 +840,8 @@ let syncCfg = null;
 export function setSync(cfg) { syncCfg = cfg ? Object.assign({ auto: true }, cfg) : null; }
 function syncUrlPin() {
   const url = (syncCfg && syncCfg.url) || lsRaw(LS + 'notices.api') || (globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.notices && globalThis.WEATHER_CONFIG.notices.apiUrl) || '';
-  const pin = (syncCfg && syncCfg.pin) || lsRaw(LS + 'notices.tpin') || '';
+  const NVp = globalThis.Notices && globalThis.Notices.teacherPin; // 교사용 비밀번호는 탭이 열린 동안만 기억(notices.js)
+  const pin = (syncCfg && syncCfg.pin) || (NVp ? NVp() : lsRaw(LS + 'notices.tpin')) || '';
   return /^https:\/\//.test(url) && pin ? { url, pin } : null;
 }
 function classBundle(k) { return { overrides: lsGet(K.ovr + k) || null, places: lsGet(K.places + k) || null, manual: lsGet(K.manual + k) || null }; }

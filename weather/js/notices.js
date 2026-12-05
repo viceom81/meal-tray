@@ -24,18 +24,35 @@
     u = String(u || '').trim();
     return /^https:\/\/[^\s"'<>]+$/.test(u) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[^\s"'<>]*$/.test(u) ? u : '';
   }
+  // 교사용 비밀번호는 이 탭이 열려 있는 동안만(sessionStorage) 기억해요. 예전에 기기(localStorage)에 남긴 값은 한 번 옮기고 지워요.
+  function tpinGet() {
+    var v = ''; try { v = sessionStorage.getItem(LS + 'tpin') || ''; } catch (e) {}
+    var old = lsGet('tpin', ''); if (old) { lsSet('tpin', ''); if (!v) { v = old; tpinSet(v); } }
+    return v;
+  }
+  function tpinSet(v) { try { if (v) sessionStorage.setItem(LS + 'tpin', v); else sessionStorage.removeItem(LS + 'tpin'); } catch (e) {} lsSet('tpin', ''); }
+  // 기기 표시(아무 뜻 없는 난수): 서버가 「비밀번호 틀린 횟수」를 기기별로 세는 데만 써요(다른 기기가 틀려도 이 기기는 안 잠기게)
+  function devId() {
+    var d = lsGet('dev', '');
+    if (!/^[a-z0-9]{16,40}$/.test(d)) {
+      d = ''; try { var a = new Uint8Array(12); crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) d += (a[i] < 16 ? '0' : '') + a[i].toString(16); } catch (e) { d = ''; }
+      if (!d) d = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + '0000000000000000').slice(0, 24);
+      lsSet('dev', d);
+    }
+    return d;
+  }
   function apiUrl() { return validUrl(lsGet('api', '')) || validUrl(CFG.apiUrl); }
   function setApiUrl(u) { var v = validUrl(u); lsSet('api', v); clearCache(); return v; }
 
   function view() {
     var m = lsGet('mode', 'student'), c = lsGet('course', CFG.course || '초등');
     if (COURSES.indexOf(c) < 0) c = '초등';
-    if (m === 'teacher' && !lsGet('tpin', '')) m = 'student';
+    if (m === 'teacher' && !tpinGet()) m = 'student';
     return { mode: m === 'teacher' ? 'teacher' : 'student', course: c };
   }
   function setCourse(c) { if (COURSES.indexOf(c) >= 0) { lsSet('course', c); clearCache(); } }
-  function setStudent() { lsSet('mode', 'student'); lsSet('tpin', ''); clearCache(); }
-  function setTeacher(pin) { lsSet('mode', 'teacher'); lsSet('tpin', pin); clearCache(); }
+  function setStudent() { lsSet('mode', 'student'); tpinSet(''); clearCache(); }
+  function setTeacher(pin) { lsSet('mode', 'teacher'); tpinSet(pin); clearCache(); }
   function maxItems() { var n = parseInt(lsGet('max', ''), 10) || CFG.maxItems || 6; return Math.max(1, Math.min(12, n)); }
   function setMaxItems(n) { n = parseInt(n, 10); lsSet('max', n > 0 ? String(Math.min(12, n)) : ''); }
   var TTL = (CFG.cacheMinutes || 30) * 60000, DAYS = CFG.days || 40;
@@ -57,6 +74,7 @@
   function get(params, base) {
     var u = validUrl(base) || apiUrl();
     if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
+    if (params && params.pin && !params.dev) params = Object.assign({}, params, { dev: devId() });
     var url = u + (u.indexOf('?') < 0 ? '?' : '&') + qs(params);
     return withTimeout(fetch(url, { cache: 'no-store', redirect: 'follow' }), 15000)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -65,6 +83,7 @@
   function post(body, base) {
     var u = validUrl(base) || apiUrl();
     if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
+    if (body && body.pin && !body.dev) body = Object.assign({}, body, { dev: devId() });
     // text/plain → 브라우저 사전 확인(preflight) 없이 보내져요. Apps Script 는 e.postData.contents 로 받아요.
     return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -111,7 +130,7 @@
     var k = cacheKey(v), hit = readCache(k);
     if (hit) return Promise.resolve(Object.assign(base, { items: hit, cached: true }));
     var p = { mode: v.mode, course: v.course, days: DAYS };
-    if (v.mode === 'teacher') p.pin = lsGet('tpin', '');
+    if (v.mode === 'teacher') p.pin = tpinGet();
     return get(p).then(function (j) {
       if (j && j.ok === false && j.error === 'pin' && v.mode === 'teacher') { // 비밀번호가 바뀌었으면 학생용으로
         setStudent(); return loadRaw().then(function (r) { r.pinReset = true; return r; });
@@ -191,7 +210,7 @@
 
   global.Notices = {
     COURSES: COURSES, NEIS_COURSE: NEIS_COURSE,
-    apiUrl: apiUrl, setApiUrl: setApiUrl, validUrl: validUrl,
+    devId: devId, teacherPin: tpinGet, apiUrl: apiUrl, setApiUrl: setApiUrl, validUrl: validUrl,
     view: view, setCourse: setCourse, setStudent: setStudent, verifyTeacher: verifyTeacher,
     maxItems: maxItems, setMaxItems: setMaxItems, days: DAYS,
     load: load, merge: merge, staticItems: staticItems, get: get, post: post, clearCache: clearCache

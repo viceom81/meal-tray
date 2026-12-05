@@ -50,7 +50,9 @@ var KINDS = ['월간', '주간', '일일', '공휴일']; // 시트 「종류」 
 var TARGET_WORD = { student: 'student', teacher: 'teacher', both: 'both' }; // 시트 「대상」 드롭다운 값
 var MAX_TEXT = 300;
 var DEFAULT_DAYS = 40, MAX_DAYS = 120;
-var FAIL_LIMIT = 15, FAIL_WINDOW_SEC = 900; // 15분 동안 PIN을 15번 틀리면 15분 잠금
+var FAIL_LIMIT = 15, FAIL_WINDOW_SEC = 900; // 한 기기가 15분 동안 PIN을 15번 틀리면 그 기기만 15분 잠금
+var FAIL_GLOBAL_LIMIT = 200; // 모든 기기를 합쳐 15분에 200번 틀리면(기계로 마구 넣는 경우) 잠깐 모두 막아요. 최근에 맞게 넣은 기기는 계속 돼요
+var REQ_DEV_ = ''; // 이번 요청을 보낸 기기 표시(난수, doGet·doPost 가 채움). 틀린 횟수를 기기별로 세는 데만 써요
 
 /* ───────────── 시트 메뉴 · 처음 설정 ───────────── */
 
@@ -73,9 +75,9 @@ function setup() {
   if (!ui) {
     throw new Error('시트 화면에서 [정문소식 → 비밀번호(PIN) 설정] 메뉴로 실행해 주세요. (메뉴가 안 보이면 시트를 새로고침)');
   }
-  var t = askPin_(ui, '교사용 비밀번호', '교실 상황판에서 「교사용」 소식을 볼 때 쓰는 비밀번호예요.\n숫자 4~12자리(6자리 이상 권장).');
+  var t = askPin_(ui, '교사용 비밀번호', '교실 상황판에서 「교사용」 소식을 볼 때 쓰는 비밀번호예요.\n숫자 4~12자리(6자리 이상 권장).', 4);
   if (t === null) return;
-  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n상황판 「관리」 화면에 들어갈 때 넣는 숫자(선생님이 정한 4자리)와 똑같이 넣어 주세요. 교사용과는 달라야 해요.');
+  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n상황판 「관리」 화면에 들어갈 때 넣는 숫자예요(서버가 확인해요).\n숫자 8~12자리로 정해 주세요. 교사용과는 달라야 해요.', 8);
   if (a === null) return;
   if (a === t) { ui.alert('관리자 비밀번호는 교사용과 달라야 해요. 다시 실행해 주세요.'); return; }
   PropertiesService.getScriptProperties().setProperties({ TEACHER_PIN: t, ADMIN_PIN: a });
@@ -84,13 +86,14 @@ function setup() {
   ui.alert('저장했어요.\n이제 [배포 → 새 배포 → 웹 앱]으로 배포하고, 나온 주소(…/exec)를 상황판 관리자 화면에 붙여 넣으세요.');
 }
 
-function askPin_(ui, title, msg) {
+function askPin_(ui, title, msg, min) {
+  min = min || 4;
   while (true) {
     var r = ui.prompt(title, msg, ui.ButtonSet.OK_CANCEL);
     if (r.getSelectedButton() !== ui.Button.OK) return null;
     var v = String(r.getResponseText() || '').trim();
-    if (/^\d{4,12}$/.test(v)) return v;
-    ui.alert('숫자 4~12자리로 넣어 주세요.');
+    if (/^\d{4,12}$/.test(v) && v.length >= min) return v;
+    ui.alert('숫자 ' + min + '~12자리로 넣어 주세요.');
   }
 }
 
@@ -112,6 +115,7 @@ function testStudent() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = p.callback;
+  REQ_DEV_ = devKey_(p.dev);
   try {
     if (p.action === 'ttGet') return out_(ttGet_(p), cb);
     if (p.action === 'evtGet') return out_(evtGet_(p), cb);
@@ -196,6 +200,7 @@ function doPost(e) {
   var body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
+  REQ_DEV_ = devKey_(body.dev);
   try {
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
@@ -491,10 +496,33 @@ function userErr_(code, msg) { var e = new Error(msg); e.code = code; return e; 
 
 /* ───────────── 비밀번호 확인(틀린 횟수 제한) ───────────── */
 
+/** 기기 표시를 캐시 열쇠로 쓸 수 있게 다듬어요. 옛 화면(표시를 안 보냄)은 모두 'old' 한 칸을 같이 써요. */
+function devKey_(d) { d = String(d == null ? '' : d); return /^[a-z0-9]{16,40}$/.test(d) ? d : 'old'; }
+
+/** 틀린 횟수 문지기(2026-12-05): 기기별로 세요. 누가 일부러 틀려도 다른 선생님 기기는 잠기지 않아요.
+ *  - 기기별: FAIL_LIMIT 번 틀리면 그 기기만 15분 잠금
+ *  - 전체: FAIL_GLOBAL_LIMIT 번 틀리면 잠깐 모두 막되, 최근 6시간 안에 맞게 넣은 기기는 그대로 통과
+ *  - 틀릴수록 답을 조금씩 늦게 줘요(기계로 빨리 넣지 못하게)
+ *  ns: 'pin'(소식·시간표·통계) 또는 'msg'(메시지함 로그인) */
+function failGate_(ns, limit) {
+  limit = limit || FAIL_LIMIT;
+  var cache = CacheService.getScriptCache(), dev = REQ_DEV_ || 'old';
+  var got = cache.getAll([ns + 'fail:' + dev, ns + 'fail:all', ns + 'ok:' + dev]);
+  var mine = +(got[ns + 'fail:' + dev] || 0), all = +(got[ns + 'fail:all'] || 0), trusted = !!got[ns + 'ok:' + dev];
+  if (mine >= limit) throw userErr_('locked', '이 기기에서 비밀번호를 여러 번 틀려서 15분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요.');
+  if (all >= FAIL_GLOBAL_LIMIT && !trusted) throw userErr_('locked', '비밀번호를 틀린 요청이 너무 많아서 잠깐 막았어요. 15분 뒤에 다시 해 주세요.');
+  return { cache: cache, dev: dev, mine: mine, all: all, ns: ns };
+}
+function failMiss_(g) {
+  try { g.cache.put(g.ns + 'fail:' + g.dev, String(g.mine + 1), FAIL_WINDOW_SEC); g.cache.put(g.ns + 'fail:all', String(g.all + 1), FAIL_WINDOW_SEC); } catch (e) {}
+  try { Utilities.sleep(Math.min(3000, 300 * (g.mine + 1))); } catch (e) {}
+}
+function failHit_(g) {
+  try { if (g.mine) g.cache.remove(g.ns + 'fail:' + g.dev); if (g.dev !== 'old') g.cache.put(g.ns + 'ok:' + g.dev, '1', 21600); } catch (e) {}
+}
+
 function checkPin_(pin, keys) {
-  var cache = CacheService.getScriptCache();
-  var fails = +(cache.get('pinfail') || 0);
-  if (fails >= FAIL_LIMIT) throw userErr_('locked', '비밀번호를 여러 번 틀려서 15분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요.');
+  var gate = failGate_('pin');
   var props = PropertiesService.getScriptProperties();
   var given = String(pin == null ? '' : pin).trim();
   var hasAny = false;
@@ -502,10 +530,10 @@ function checkPin_(pin, keys) {
     var want = props.getProperty(keys[i]);
     if (!want) continue;
     hasAny = true;
-    if (given && safeEq_(given, want)) return keys[i];
+    if (given && safeEq_(given, want)) { failHit_(gate); return keys[i]; }
   }
   if (!hasAny) throw userErr_('nopin', '아직 비밀번호가 설정되지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]을 먼저 해 주세요.');
-  cache.put('pinfail', String(fails + 1), FAIL_WINDOW_SEC);
+  failMiss_(gate);
   return '';
 }
 
@@ -1091,17 +1119,15 @@ function msgAdminPin_() {
   return p.getProperty('MSG_PIN') || p.getProperty('ADMIN_PIN') || '';
 }
 function msgLogin_(b) {
-  var cache = CacheService.getScriptCache();
-  var fails = Number(cache.get('msg:loginfail')) || 0;
-  if (fails >= MSG_LOGIN_FAIL_LIMIT) throw userErr_('locked', '틀린 횟수가 많아 15분 동안 잠겼어요.');
+  var gate = failGate_('msg', MSG_LOGIN_FAIL_LIMIT); // 기기별로 세요(checkPin_ 과 같은 문지기)
   var want = msgAdminPin_();
   if (!want) throw userErr_('nopin', '아직 비밀번호가 설정되지 않았어요. 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]을 먼저 해 주세요.');
   var given = String(b.pin == null ? '' : b.pin).trim();
   if (!given || !safeEq_(given, want)) {
-    try { cache.put('msg:loginfail', String(fails + 1), MSG_LOGIN_FAIL_SEC); } catch (e) {}
+    failMiss_(gate);
     return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
   }
-  try { cache.remove('msg:loginfail'); } catch (e) {}
+  failHit_(gate);
   var atk = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   var exp = new Date(Date.now() + MSG_SESSION_DAYS * 86400000);
   var label = String(b.label || '').replace(/[<>&"'=+@\u0000-\u001F]/g, '').slice(0, 30);

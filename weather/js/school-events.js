@@ -279,7 +279,7 @@
     var c = null; try { c = JSON.parse(localStorage.getItem(LS_SCH) || 'null'); } catch (e) {}
     if (!force && c && c.k === k && Date.now() - c.at < 30 * 60000) { schCache = c; return Promise.resolve(conv(c.items)); }
     var p = { mode: v.mode, course: v.course, days: 400 };
-    if (v.mode === 'teacher') { try { p.pin = localStorage.getItem('jm-weather.notices.tpin') || ''; } catch (e) {} }
+    if (v.mode === 'teacher') { try { p.pin = (g.Notices && g.Notices.teacherPin) ? g.Notices.teacherPin() : ''; } catch (e) {} }
     return N.get(p).then(function (j) {
       if (!j || j.ok === false || !Array.isArray(j.items)) throw new Error('bad');
       schCache = { k: k, at: Date.now(), items: j.items };
