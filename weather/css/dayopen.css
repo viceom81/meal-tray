@@ -313,3 +313,11 @@ html.do-running .sng-fs, html.do-running .lnc-fs { bottom: var(--do-fs-bottom, 0
 .do-pc.lab img, .do-pc.mine img { width: 84px; height: 84px; }
 .do-pc small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .do-gal .tl-x { margin-left: auto; }
+/* 「더 보기」: 복제·지우기·처음 예시로를 접어 둬요(디자인 점검 2026-12-05) */
+.do-more { position: relative; margin-left: auto; flex: none; }
+.do-more > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+.do-more > summary::-webkit-details-marker { display: none; }
+.do-more > summary::after { content: '▾'; margin-left: 8px; font-size: .8em; }
+.do-more[open] > summary::after { content: '▴'; }
+.do-morein { position: absolute; right: 0; top: calc(100% + 8px); z-index: 6; display: flex; gap: 10px; padding: 12px; border-radius: 20px; background: #FFF; border: 3px solid #F1D8CF; box-shadow: 0 12px 28px rgba(60,40,30,.25); white-space: nowrap; }
+.do-morein .do-reset { margin-left: 0; }

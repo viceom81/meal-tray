@@ -16,7 +16,7 @@
 .cb-ld { font-size: 24px; color: #8A6D6A; }
 .cb-gear { width: 56px; height: 56px; border-radius: 50%; border: 3px solid #E6E6E6; background: #fff; color: #B5B5B5; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
 .cb-gear.on { color: #2A8A3A; border-color: #7CC48A; background: #EAF7EC; }
-.cb-head .m-x { width: 64px; height: 64px; flex: none; }
+.cb-head .m-x { width: 72px; height: 72px; flex: none; }
 .cb-body { flex: 1; min-height: 0; display: flex; gap: 20px; }
 .cb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .cb-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -101,3 +101,8 @@
 .cb-hl li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 6px 10px; font-size: 22px; } .cb-hl li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cb-hl b { font-weight: normal; }
 /* 관리 화면 「일정 관리」 탭은 css/events-admin.css */
 .ch-sw { display: flex; align-items: center; gap: 10px; font-size: 18px; } .ch-sw input { width: 22px; height: 22px; }
+/* 범례를 색만이 아니라 모양으로도 구별(달력 칸의 표시와 같은 단서): 쉬는 날=굵은 글자, 우리 반=점선 테두리 */
+.cb-leg span:has(.lg.red) { font-weight: 700; color: #C22A22; }
+.cb-leg .lg.cls { outline: 2px dashed #7CC48A; outline-offset: 2px; border-radius: 3px; }
+.cb-leg .lg.an { border-radius: 50%; }
+.cb-leg .lg.sch { width: 8px; border-radius: 2px; height: 20px; vertical-align: -3px; }

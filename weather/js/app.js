@@ -87,6 +87,10 @@
   function fit() {
     var I = window.JMMobile ? JMMobile.insets() : { t: 0, r: 0, b: 0, l: 0 }; // 폰 노치·둥근 모서리 안쪽에 맞춤(칠판·PC는 0)
     var w = innerWidth - I.l - I.r, h = innerHeight - I.t - I.b, s = Math.min(w / 1920, h / 1080);
+    // 폰 세로·폴드 펼침에서 창이 열려 있으면 그 창 상자에 맞춰 무대를 키워요(js/mobile.js zoomBox · 전자칠판·PC는 늘 null 이라 그대로)
+    var z = window.JMMobile && JMMobile.zoomBox ? JMMobile.zoomBox() : null, zs = z ? Math.min(w / (z.w + 24), h / (z.h + 24)) : 0;
+    if (z && zs > s * 1.04) $('stage').style.transform = 'translate(' + (I.l + w / 2 - z.cx * zs) + 'px,' + (I.t + h / 2 - z.cy * zs) + 'px) scale(' + zs + ')';
+    else
     $('stage').style.transform = 'translate(' + (I.l + (w - 1920 * s) / 2) + 'px,' + (I.t + (h - 1080 * s) / 2) + 'px) scale(' + s + ')';
     if (window.JMFill) JMFill.fit(innerWidth, innerHeight, s); // 남는 옆·위아래를 장면 그림으로 이어 채워요(js/scene-fill.js, 무대 좌표는 그대로)
     Scene.resize(s);
@@ -244,8 +248,8 @@
   function renderSpk() {
     var lv = soundLevel(), b = $('spk');
     b.classList.remove('on', 'off', 'partial'); b.classList.add(lv);
-    $('spkText').textContent = '소리';
-    b.setAttribute('aria-label', '소리 설정 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
+    $('spkText').textContent = '설정'; // 창 제목 「설정」과 같은 이름으로(소리 말고도 화면·우리 반 설정이 있어요)
+    b.setAttribute('aria-label', '설정 · 소리 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
     var m = $('sndMenu'); if (!m || m.hidden) return;
     var E = EP();
     m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!E[k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
@@ -598,7 +602,7 @@
     function card(k, x, g) { return '<div class="dust-card" style="background:' + DUST_BG[g] + '"><span class="k">' + k + '</span><img src="' + DUST_FACE[g] + '" alt=""><span class="grade g' + g + '">' + esc(x.word) + '</span></div>'; }
     var DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
     var PR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
-    var html = head('오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
+    var html = head('미세먼지 · 오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
       '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>' +
       '<div class="dws-row" id="dwsRow" data-mode="dl"><span class="dws-k"><b class="m-dl">학습지</b><b class="m-pr">인쇄할 것</b></span>' +
       '<button type="button" class="dws-b easy" data-lv="easy">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(쉬움)</em></span></button>' +
@@ -1243,6 +1247,7 @@
     $('bar').addEventListener('pointerdown', function (e) { y0 = e.clientY; });
     $('bar').addEventListener('pointerup', function (e) { if (y0 != null && e.clientY - y0 > 40) toggleBar(false); y0 = null; });
     addEventListener('resize', fit);
+    $('stage').addEventListener('scroll', function () { var st = $('stage'); if (st.scrollTop || st.scrollLeft) { st.scrollTop = 0; st.scrollLeft = 0; } }); // 무대는 스크롤하지 않아요(아래 메뉴 단추 포커스로 60px 밀리던 것 방지)
   }
 
   // 시간표 모듈(js/timetable-board.js)이 쓰는 상황판 기능

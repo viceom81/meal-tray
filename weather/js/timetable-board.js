@@ -198,7 +198,7 @@ function nudge() {
   if (TT.getClass() || TT.nudgeSkipped() || new URLSearchParams(location.search).get('nudge') === '0') return;
   const n2 = $('neon2'); if (!n2) return;
   const el = document.createElement('div'); el.className = 'tt-nudge'; el.setAttribute('role', 'status');
-  el.innerHTML = '<span>이 교실은 어느 반인가요?</span><button type="button" data-a="go">고르기</button><button type="button" data-a="later" class="later">나중에</button>';
+  el.innerHTML = '<span>우리 반을 고르면 시간표가 나와요</span><button type="button" data-a="go">고르기</button><button type="button" data-a="later" class="later">나중에</button>';
   const left = parseFloat(n2.style.left) || 1100, top = (parseFloat(n2.style.top) || 170) + (parseFloat(n2.style.height) || 70) + 10;
   el.style.left = (left + (parseFloat(n2.style.width) || 300) / 2) + 'px'; el.style.top = top + 'px';
   host().appendChild(el);

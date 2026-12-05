@@ -351,10 +351,12 @@
         '<small class="do-cnt-note">1~10칸</small>' +
         '<span class="do-bkops" role="group" aria-label="「' + esc(ST.name) + '」 묶음">' +
           '<button type="button" class="do-btn soft do-bkstar' + (isDef ? ' on' : '') + '" data-do="setdef"' + (isDef ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (isDef ? '★ 기본 묶음' : '☆ 기본으로') + '</button>' +
-          '<button type="button" class="do-btn soft" data-do="setname">이름 바꾸기</button>' +
+          '<button type="button" class="do-btn soft" data-do="setname">이름 바꾸기</button></span>' +
+        // 자주 안 쓰는 단추(복제·지우기·처음 예시로)는 「더 보기」 안에 접어 둬요(실수로 누르지 않게)
+        '<details class="do-more"><summary class="do-btn soft">더 보기</summary><span class="do-morein" role="group" aria-label="「' + esc(ST.name) + '」 묶음 더 보기">' +
           '<button type="button" class="do-btn soft" data-do="setcopy"' + (nS >= MAXSETS ? ' disabled title="묶음은 ' + MAXSETS + '개까지예요"' : '') + '>복제</button>' +
-          '<button type="button" class="do-btn soft warn" data-do="setdel"' + (nS <= 1 ? ' disabled title="마지막 묶음은 지울 수 없어요"' : '') + '>지우기</button></span>' +
-        '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></div>' +
+          '<button type="button" class="do-btn soft warn" data-do="setdel"' + (nS <= 1 ? ' disabled title="마지막 묶음은 지울 수 없어요"' : '') + '>지우기</button>' +
+          '<button type="button" class="do-btn soft do-reset" data-do="reset">처음 예시로</button></span></details></div>' +
         slotsRow(true) + (todayExtra() ? '<p class="do-hint do-todayn">「오늘만」 칸(' + esc(shortName(todayExtra())) + ')은 기본 창에만 보이고 정해진 시각이 지나면 사라져요</p>' : '') +
         '<div class="do-tools" aria-label="고른 칸 바꾸기">' + (s >= 0 ?
           '<span class="do-tsel"><b>' + (s + 1) + '번 칸</b>' + (sp ? esc(shortName(sp)) : '빈 칸') + '</span>' +
