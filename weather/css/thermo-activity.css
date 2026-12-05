@@ -46,8 +46,10 @@
 .th-w { font-size: 56px; line-height: 1.1; text-align: center; word-break: keep-all; }
 .th-cards.n2 .th-card { width: 440px; height: 560px; }
 .th-cards.n2 .th-w { font-size: 66px; }
-.th-cards.n4 .th-card { width: 300px; height: 500px; }
-.th-cards.n4 .th-w { font-size: 52px; }
+.th-cards.n4 { gap: 18px; }
+.th-cards.n4 .th-card { width: 262px; height: 500px; padding: 18px 4px; }
+.th-cards.n4 .th-pic { width: 200px; height: 260px; }
+.th-cards.n4 .th-w { font-size: 46px; }
 .th-cards.n3 .th-card { width: 310px; height: 500px; }
 .th-cards.num .th-card { height: 300px; justify-content: center; }
 .th-card.num .th-w { font-size: 96px; }

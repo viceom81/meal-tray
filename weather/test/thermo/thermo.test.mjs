@@ -1,0 +1,53 @@
+// 온도계 학습활동 점검: node weather/test/thermo/thermo.test.mjs
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis;
+require('../../js/config.js');
+const TB = require('../../js/temp-bands.js');
+globalThis.JMTempBands = TB;
+const A = require('../../js/thermo-activity.js'), L = A.logic;
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+// 기둥 높이 = 숫자 (눈금 −15~35): 7°·12°·23° 는 위로 갈수록 작은 y, 범위 밖은 끝에 멈춤
+ok(TB.thermoY(7) > TB.thermoY(12) && TB.thermoY(12) > TB.thermoY(23), 'higher temp = higher column');
+ok(TB.thermoY(-99) === TB.thermoY(-15) && TB.thermoY(99) === TB.thermoY(35), 'clamped');
+// 눈금 그림 → 기온 되돌리기가 thermoY 와 맞아요(±0)
+for (const t of [-15, -3, 0, 7, 12, 23, 35]) assert.equal(L.yToTemp(TB.thermoY(t)), t), n++;
+
+// 1단계 낱말: 경계는 mascotOutfit.bands 에서만 — 1-나(기본) 23°↑ 더워요 · 8°↓ 추워요 · 사이 「덥지도 춥지도 않아요」
+const cfg = window.WEATHER_CONFIG.mascotOutfit.bands;
+const w = (f, m) => TB.simpleWord(f, m).id;
+ok(w(23) === 'hot' && w(22) === 'between' && w(17) === 'between' && w(9) === 'between' && w(8) === 'cold' && w(-5) === 'cold', '1-na');
+ok(w(17, '1-ga') === 'hot' && w(16, '1-ga') === 'cold' && w(23, '1-ga') === 'hot', '1-ga');
+ok(cfg.find(b => b.key === 'mild').max === 22 && cfg.find(b => b.key === 'chilly').max === 8, 'bands in config');
+ok(TB.simpleWord(null) === null, 'no temp = null');
+
+// 3단계: 어제와 견주기
+ok(L.compare(12, 7) === 'hot' && L.compare(7, 12) === 'cold' && L.compare(7, 8) === 'same' && L.compare(7, 7) === 'same' && L.compare(7, null) === null, 'compare');
+ok(L.levelKind(3, false) === 2 && L.levelKind(3, true) === 3 && L.levelKind(5, false) === 5, '3단계는 어제 기온이 없으면 2단계');
+
+// 5단계 숫자 카드: 정답 포함 · 서로 달라요 · 간격 10→5→1
+for (const step of [10, 5, 1]) for (const t of [-14, 0, 7, 12, 23, 34]) {
+  const c = L.readChoices(t, step, -15, 35); ok(c.length === 3 && new Set(c).size === 3 && c.includes(t), 'choices ' + step + '/' + t);
+}
+const c10 = L.readChoices(7, 10, -15, 35).sort((a, b) => a - b); ok(c10.join() === '-3,7,17', '10° steps');
+const c1 = L.readChoices(7, 1, -15, 35).sort((a, b) => a - b); ok(c1.join() === '5,6,7' || c1.join() === '6,7,8' || c1.join() === '7,8,9' || c1.join() === '6,7,8', '1° steps ' + c1);
+
+// 기록·제안: 자동으로 바꾸지 않고 제안만
+const d = (n, i) => ({ n, ind: i });
+ok(L.suggest({ '12-01': d(5, 4), '12-02': d(5, 5), '12-03': d(5, 4), '12-04': d(5, 2), '12-05': d(5, 4) }, 2) === 'up', '5일 중 4일 통과');
+ok(L.suggest({ '12-04': d(5, 2), '12-05': d(5, 1) }, 3) === 'down', '이틀 연속 50% 미만');
+ok(L.suggest({ '12-04': d(5, 2), '12-05': d(5, 4) }, 3) === null, '하루만 낮으면 제안 없음');
+ok(L.suggest({ '12-04': d(5, 1), '12-05': d(5, 1) }, 1) !== 'down', '1단계는 더 내리지 않아요');
+
+// 기록 저장은 이름 없이 날짜별 숫자만
+const rec = L.addResult({}, true); L.addResult(rec, false);
+const day = Object.values(rec.days)[0]; ok(day.n === 2 && day.ind === 1 && Object.keys(day).sort().join() === 'ind,n', 'record shape');
+ok(A.KEY === 'jm.level.temp', 'key');
+
+// 사진 나누기 목록(바꿀 수 있는 JSON)
+const P = JSON.parse(readFileSync(new URL('../../data/thermo_photos.json', import.meta.url), 'utf8'));
+ok(P.items.length >= 6 && P.items.every(i => ['hot', 'cold', 'between'].includes(i.t) && (i.emoji || i.img) && i.word), 'photos json');
+console.log('thermo OK (' + n + ' checks)');
