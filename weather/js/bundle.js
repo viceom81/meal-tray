@@ -26,6 +26,11 @@
   function cls() { try { return core() && core().getClass ? core().getClass() : null; } catch (e) { return null; } }
   function clsLabel(c) { try { return c ? core().formatClassLabel(c) : ''; } catch (e) { return ''; } }
   function clsKey(c) { try { return c ? core().classKey(c) : ''; } catch (e) { return ''; } }
+  // 급식 앱은 상황판 안 창(js/meal-link.js)으로 — 같은 탭으로 가면 열어 둔 창·하루 열기가 사라져요. 안 창을 못 열면 새 창(js/meal-link.js 가 없을 때만 예전처럼 같은 탭)
+  function openMeal() {
+    try { if (global.JMMeal) { if (!JMMeal.open()) window.open('../?from=board', 'jm-meal-page'); return; } } catch (e) {}
+    location.href = '../?from=board';
+  }
   function go(url) { var w = null; try { w = window.open(url, 'jm-bundle-page'); } catch (e) {} if (!w) location.href = url; }
   function ttUrl(extra) { var c = cls(); return '../timetable/?from=board' + (extra || '') + (c ? '&cls=' + encodeURIComponent(clsKey(c)) : ''); }
   function needClass(then) { if (cls()) { then(); return; } if (global.JMTT) JMTT.openSetup({ then: then }); }
@@ -42,14 +47,14 @@
     { id: 'cal_ppt', img: CAL + 'menu_ppt.svg', t: 'PPT 내려받기', s: '오늘 아침 활동용', run: function () { A().calPpt(null, null); }, keep: true },
     { id: 'evt', img: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect x="14" y="22" width="100" height="80" rx="12" fill="#FFE9D6" stroke="#E8463B" stroke-width="6"/><circle cx="44" cy="52" r="9" fill="#F2B33D"/><path d="M22 94l28-28 18 18 14-14 24 24z" fill="#7CC8A8"/></svg>'), t: '행사 자료', s: function () { return evtSub(); }, run: function () { var it = global.EvtMedia && EvtMedia.visible(B().now()); if (it && it.length) { B().closeModal(); EvtMedia.open(it, 0); } }, when: function () { return evtCount() > 0; } },
     { sec: '오늘 하루', id: 'day', img: BAR + 'btn_daily.png', t: '하루 일과', s: '오늘 일과 그림표', run: function () { A().daySchedule(); } },
-    { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '오늘 점심은 뭘까요', run: function () { location.href = '../?from=board'; } },
+    { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '오늘 점심은 뭘까요', run: openMeal },
     TRAY_CARD,
     { id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: function () { return isSubj() ? '오늘 내 수업' : '오늘 우리 반 수업'; }, run: todayTT }
   ];
   var TIME_CARDS = [
     { sec: '오늘 시간표', id: 'tt_today', img: BAR + 'btn_timetable.png', t: '오늘의 시간표', s: function () { return isSubj() ? '오늘 내 수업' : '오늘 우리 반 수업'; }, run: todayTT },
     { id: 'day', img: BAR + 'btn_daily.png', t: '하루 일과', s: '일과를 그림으로', run: function () { A().daySchedule(); } },
-    { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '점심 시간 메뉴', run: function () { location.href = '../?from=board'; } },
+    { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '점심 시간 메뉴', run: openMeal },
     TRAY_CARD,
     { id: 'tt_week', img: BAR + 'btn_timetable.png', t: '이번 주 시간표', s: '월~금 한눈에', run: function () { needClass(function () { go(ttUrl()); }); } },
     { sec: '시간표 활동 · 학습지 · PPT', id: 'tt_act', cls: 'wide', img: BAR + 'btn_timetable.png', t: '시간표 활동', s: '옆 시간표를 보며 카드를 놓아요', run: function () { startAct(); }, levels: true },
@@ -108,7 +113,7 @@
       mk('wx_sheet', '날씨', ['인쇄']), mk('wx_quiz', '날씨', ['활동']),
       mk('of_dress', '옷차림', ['활동']), mk('of_act', '옷차림', ['활동']), mk('of_sheet', '옷차림', ['인쇄', 'PDF']), mk('of_ppt', '옷차림', ['PPT']),
       mk('dust_ws', '공기', ['PDF', '인쇄']), mk('dust_vid', '공기', ['영상']),
-      { sec: '급식', id: 'meal_sheet', img: BAR + 'btn_meal.png', t: '급식 학습지 · PPT', s: '식판 · 선 긋기 · 따라쓰기', tags: ['인쇄', 'PPT'], run: function () { location.href = '../?from=board'; } },
+      { sec: '급식', id: 'meal_sheet', img: BAR + 'btn_meal.png', t: '급식 학습지 · PPT', s: '식판 · 선 긋기 · 따라쓰기', tags: ['인쇄', 'PPT'], run: openMeal },
       mk('tray', '급식', ['활동']),
       mk('tt_sheet', '시간표', ['인쇄']), mk('tt_ppt', '시간표', ['PPT']), mk('tt_cards', '시간표', ['인쇄']),
       mk('tt_act', '시간표', ['활동'], { cls: 'wide', levels: true }),
@@ -124,8 +129,9 @@
   function cardsOf(k) { return k === 'all' ? allCards() : k === 'date' ? DATE_CARDS : k === 'weather' ? WX_CARDS : TIME_CARDS; }
   var TITLES = { date: '오늘의 달력 모음', time: '시간표 모음', weather: '날씨 학습 모음', all: '학습지 총모음' }, THEMES = { date: 'red', time: 'yellow', weather: 'blue', all: 'green' };
 
+  function teacherHidden() { return !!(global.JMAdminGate && !JMAdminGate.allowed()); }
   function build(k) {
-    var d = B().now(), cards = cardsOf(k).filter(function (c) { return !c.when || c.when(); });
+    var d = B().now(), cards = cardsOf(k).filter(function (c) { return (!c.when || c.when()) && !(c.teacher && teacherHidden()); }); // 교사 카드는 선생님 기기에서만(js/admin-gate.js, 문 꺼짐·없음이면 예전처럼 모두)
     var c0 = cls(), h = '', sec = null, open = false;
     cards.forEach(function (c) {
       if (c.sec && c.sec !== sec) { if (open) h += '</div>'; sec = c.sec; h += '<div class="bun-sec">' + esc(sec) + '</div><div class="bun-grid">'; open = true; }

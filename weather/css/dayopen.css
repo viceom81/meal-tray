@@ -380,3 +380,11 @@ html.do-running .sng-fs, html.do-running .lnc-fs { bottom: var(--do-fs-bottom, 0
 .do-box.editing .do-slots { min-height: 226px; }
 .do-box.editing .do-slot { height: 214px; padding-top: 22px; }
 .do-box.editing .do-slot img { max-width: 96px; max-height: 96px; }
+
+/* 창을 닫아 하루 열기가 일시정지일 때: 「하루 열기를 멈출까요? [계속][멈추기]」(다음 칸은 「다음」 단추로만) */
+.do-bmsg[hidden], .do-ask[hidden] { display: none; }
+.do-ask { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.do-ask b { font-weight: 400; font-size: 30px; color: #C95B3D; white-space: nowrap; }
+.do-layer .do-ab { flex: none; height: 66px; min-width: 130px; padding: 0 24px; border-radius: 999px; border: 4px solid #F0805F; background: #FFF; color: #C95B3D; font-size: 32px; box-shadow: 0 4px 0 #F0C0B0; }
+.do-layer .do-ab.main { background: #F0805F; color: #FFF; box-shadow: 0 4px 0 #C95B3D; }
+.do-layer .do-ab:active { transform: translateY(3px); box-shadow: none; }

@@ -350,7 +350,7 @@
   function open(mode, setId) {
     if (!B().openModal) return;
     if (R) return;
-    ST = load(setId || 'def'); E = { edit: mode === 'edit', sel: -1, pick: -1, site: null, panel: null };
+    ST = load(setId || 'def'); E = { edit: mode === 'edit' && !locked(), sel: -1, pick: -1, site: null, panel: null };
     hideChip();
     B().openModal('<div class="do-wrap"></div>', { name: 'dayopen', cls: 'do-box', width: 1700, label: '하루 열기' });
     render();
@@ -388,7 +388,7 @@
         '<p class="do-hint">' + (ST.ex ? '<b>처음 예시</b>예요. 「바꾸기」를 눌러 우리 반 아침 순서로 바꿔 보세요.' : (cnt ? '창을 닫거나 「다음」을 누르면 다음 칸이 열려요.' : '열 수 있는 칸이 없어요. 「바꾸기」에서 골라 주세요.')) + '</p>' +
         '<div class="do-foot"><div class="do-say"><img src="' + esc(mascot()) + '" alt="정이와 무니"><span>오늘 하루를<br>열어 볼까요?</span></div>' +
         '<button type="button" class="do-start" data-do="start"' + (cnt ? '' : ' disabled') + '>' + PLAY + '<span>시작</span></button>' +
-        '<button type="button" class="do-btn do-editb" data-do="edit">바꾸기</button></div>';
+        '<button type="button" class="do-btn do-editb" data-do="edit"' + lockAttr() + '>바꾸기</button></div>';
     } else {
       var n = ST.slots.length, s = E.sel, sp = s >= 0 ? progOf(ST.slots[s]) : null;
       var rt = remindTime();
@@ -433,6 +433,11 @@
 
   // ───────── 첫 화면: 시간대 묶음 카드(그림 + 이름) ─────────
   // 카드를 누르면 그 묶음이 차례대로 열려요(저절로 열리지 않아요). 지금 시간대 카드에만 「지금」 — 어느 것을 열지는 선생님이 골라요.
+  // 교사 전용 문(js/admin-gate.js): 선생님 기기(JMAdminMode)가 아니면 바꾸기로 들어가는 모든 길(「바꾸기」 단추·톱니·「+ 새 묶음」)을 꾹(0.7초) + 「선생님이세요?」 확인 뒤에만 열어요.
+  // 문이 꺼져 있거나(config adminGate:false · ?admin=off) js/admin-gate.js 가 없으면 예전 그대로예요.
+  function locked() { return !!(global.JMAdminGate && !JMAdminGate.allowed()); }
+  function lockAttr() { return locked() ? ' data-lock="1" aria-label="바꾸기 (선생님은 꾹 눌러요)"' : ''; }
+  function gateEdit(go) { if (locked()) JMAdminGate.ask(go, { text: '하루 열기를 바꾸면 우리 반 모두에게 적용돼요.' }); else go(); }
   // 바꾸기는 카드를 꾹(0.7초) 눌러요(톱니 꾹 누르기와 같은 규칙). 짧게 누른 톱니는 안내만.
   function cardOrder() {
     var rank = function (x) { var i = TSL.map(function (t) { return t.k; }).indexOf(x.ts); return i < 0 ? 99 : i; };
@@ -462,14 +467,18 @@
   }
   var cardT = 0, cardId = null;
   function cardDown(e) {
-    var t = e.target.closest && e.target.closest('[data-card], [data-gear]'); if (!t || !E || E.edit) return false;
-    cardUp(); cardId = t.dataset.card || t.dataset.gear;
+    var t = e.target.closest && e.target.closest('[data-card], [data-gear], [data-lock]'); if (!t || !E || E.edit) return false;
+    cardUp(); cardId = t.dataset.card || t.dataset.gear; var lk = t.dataset.lock != null ? t.dataset.do : null;
     cardT = setTimeout(function () {
-      cardT = 0; var id = cardId; cardId = null; if (!setById(id)) return;
-      dragNoClick = Date.now() + 900; chime();
-      selectSet(id); E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = null; log('btn', 'dayopen_edit'); render();
+      cardT = 0; var id = cardId; cardId = null; dragNoClick = Date.now() + 900;
+      if (lk) { gateEdit(function () { E.pass = Date.now() + 3000; var b = box() && box().querySelector('[data-do="' + lk + '"]'); if (b) b.click(); }); return; } // 「바꾸기」·「+ 새 묶음」: 확인 뒤 원래 단추 동작
+      if (!setById(id)) return;
+      gateEdit(function () {
+        if (!setById(id) || E.edit) return;
+        chime(); selectSet(id); E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = null; log('btn', 'dayopen_edit'); render();
+      });
     }, 700);
-    return t.dataset.gear != null; // 톱니는 끌기 시작 안 함
+    return t.dataset.gear != null || lk != null; // 톱니·잠긴 단추는 끌기 시작 안 함
   }
   function cardUp() { if (cardT) { clearTimeout(cardT); cardT = 0; } cardId = null; }
   // 묶음 줄(탭): ★ 기본 · 이름 · 칸 수, 누르면 그 묶음으로(바꾸기 중이면 그 묶음을 고쳐요). 5개보다 적으면 「+ 새 묶음」
@@ -479,7 +488,7 @@
       return '<button type="button" class="do-bk' + (cur ? ' cur' : '') + '" role="tab" aria-selected="' + cur + '" data-set="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' 묶음 ' + x.slots.length + '칸' + (d ? ' 기본' : '') + '">' +
         (d ? '<i class="do-bkst" aria-hidden="true">★</i>' : '') + '<b>' + esc(x.name) + '</b><small>' + x.slots.length + '칸</small></button>';
     }).join('');
-    h += BK.sets.length < MAXSETS ? '<button type="button" class="do-bknew" data-do="setnew"><span aria-hidden="true">+</span> 새 묶음</button>'
+    h += BK.sets.length < MAXSETS ? '<button type="button" class="do-bknew" data-do="setnew"' + lockAttr() + '><span aria-hidden="true">+</span> 새 묶음</button>'
       : '<small class="do-bkmax">묶음은 ' + MAXSETS + '개까지</small>';
     return '<div class="do-bks" role="tablist" aria-label="하루 열기 묶음">' + h + '</div>';
   }
@@ -692,6 +701,10 @@
     }
     var k = t.dataset.do, n = ST.slots.length, s = E.sel;
     if (k === 'close') { B().closeModal(); return; }
+    if ((k === 'edit' || k === 'setnew') && locked()) { // 짧게 누르면 안내만(꾹 누르면 cardDown 이 확인을 거쳐 E.pass 로 들여보내요)
+      if (!(E.pass > Date.now())) { E.say = '선생님은 꾹 눌러요'; sayNow(); var lh = box() && box().querySelector('.do-hint'); if (lh) { lh.classList.add('hl'); setTimeout(function () { lh.classList.remove('hl'); }, 2200); } return; }
+      E.pass = 0;
+    }
     chime();
     if (k === 'start') { start(); return; }
     if (k === 'setnew' && BK.sets.length < MAXSETS) { // 새 묶음: 처음 예시 칸으로 만들고 바꾸기 화면 + 이름 짓기
@@ -862,6 +875,7 @@
   // 앱 안의 「상황판으로 돌아가기」(../weather/) 를 누르거나 그쪽으로 이동하면 창을 닫아요(상황판 안에 상황판이 또 뜨지 않게).
   var mealOv = null;
   function openMeal() {
+    if (global.JMMeal) return JMMeal.open(); // 한 가지 방식(js/meal-link.js: 안 창 + 「상황판으로」 + 막히면 새 창 안내). 없으면 아래 예전 창
     if (document.querySelector('#lunchFs, #songFs')) return false;
     if (!mealOv) {
       mealOv = document.createElement('div'); mealOv.id = 'doMealOv'; mealOv.className = 'sg-ov tl-ov do-meal'; mealOv.hidden = true;
@@ -1076,7 +1090,7 @@
     try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     ['.jmof [data-act="close"]', '.jmwq [data-act="close"]', '.jmcal [data-act="close"]', '.jmth [data-act="close"]', '#songFs .sng-fx', '#lunchFs .lnc-fx'].forEach(click);
     try { if (global.JMTray && JMTray.isOpen && JMTray.isOpen()) JMTray.close(); } catch (e) {}
-    closeMeal(); closeSite(); closeGal();
+    closeMeal(); try { if (global.JMMeal && JMMeal.isOpen()) JMMeal.close(); } catch (e) {} closeSite(); closeGal();
     try { if (global.JMGallery && JMGallery.isOpen && JMGallery.isOpen()) JMGallery.close(); } catch (e) {}
     click('.jmdu [data-act="close"]');
     if (p && p.card) { var c = document.querySelector(p.card); if (c && !c.hidden) click(p.closeSel); }
@@ -1093,6 +1107,8 @@
       '<div class="do-btx"><small>하루 열기</small><b class="do-bnow"></b></div>' +
       '<div class="do-steps" aria-hidden="true"></div>' +
       '<p class="do-bmsg" role="status" aria-live="polite"></p>' +
+      '<div class="do-ask" role="group" aria-label="하루 열기를 멈출까요?" hidden><b>하루 열기를 멈출까요?</b>' +
+      '<button type="button" class="do-ab main" data-r="resume">계속</button><button type="button" class="do-ab" data-r="halt">멈추기</button></div>' +
       '<button type="button" class="do-bb" data-r="prev">' + L_ARR + '<span>이전</span></button>' +
       '<button type="button" class="do-bb main" data-r="next"><span>다음</span>' + R_ARR + '</button>' +
       '<button type="button" class="do-bb stop" data-r="stop"><span>끝내기</span></button></div>' +
@@ -1107,6 +1123,8 @@
       chime();
       if (b.dataset.r === 'next') { log('btn', 'dayopen_next'); next(); }
       else if (b.dataset.r === 'prev') { log('btn', 'dayopen_prev'); if (R.i > 0) go(R.i - 1); }
+      else if (b.dataset.r === 'resume') { log('btn', 'dayopen_resume'); go(R.i); } // 같은 칸을 다시 열어요
+      else if (b.dataset.r === 'halt') { log('btn', 'dayopen_stop'); closeAll(R.list[R.i]); end(); }
       else { log('btn', 'dayopen_stop'); closeAll(R.list[R.i]); end(); }
     });
     addEventListener('resize', place);
@@ -1168,7 +1186,7 @@
   // 단계 창 아래 활동 단추(예: 날씨 단계의 「온도계 공부」): 등록부의 같은 묶음 활동 · 묶음마다 켜기/끄기·순서(바꾸기 화면)
   function stepActs(p) { return p && p.group && p.id !== 'site' && p.id !== 'gal' && !p.today ? effActs(ST, p.group, false, p.id).map(function (x) { return x.e; }).filter(function (e) { return !availOf(e); }) : []; }
   function runAct(id) {
-    if (!R || R.act || (R.phase !== 'open' && R.phase !== 'opening')) return;
+    if (!R || R.act || (R.phase !== 'open' && R.phase !== 'opening' && R.phase !== 'paused')) return;
     var e = REG.get(id); if (!e || availOf(e)) return;
     var cur = R.list[R.i]; log('btn', 'dayopen_act');
     R.act = e; R.phase = 'actopen'; R.t0 = Date.now(); R.quiet = 0; paint();
@@ -1191,7 +1209,11 @@
       if (busy(p)) { R.phase = 'open'; paint(); }
       else if (Date.now() - R.t0 > 8000) { R.phase = 'fail'; R.t0 = Date.now(); paint(); }
     } else if (R.phase === 'open') {
-      if (!busy(p)) { if (++R.quiet >= 3) next(); } else R.quiet = 0; // 0.9초 동안 아무 창도 없으면 닫힌 것(창에서 창으로 넘어가는 순간은 건너뛰어요)
+      // 0.9초 동안 아무 창도 없으면 닫힌 것(창에서 창으로 넘어가는 순간은 건너뛰어요).
+      // 뒤로·✕·기기 뒤로 가기로 닫은 것은 「다음」이 아니라 일시정지: 진행 띠에 「하루 열기를 멈출까요? [계속][멈추기]」(다음 칸은 진행 띠의 「다음」 단추로만)
+      if (!busy(p)) { if (++R.quiet >= 3) { R.phase = 'paused'; R.quiet = 0; log('btn', 'dayopen_pause'); paint(); } } else R.quiet = 0;
+    } else if (R.phase === 'paused') { // 멈춰 있는 동안 창이 다시 뜨면(다른 길로 열었어요) 진행으로 돌아가요
+      if (busy(p)) { R.phase = 'open'; R.quiet = 0; paint(); }
     } else if (R.phase === 'actopen') { // 활동 단추를 눌렀어요: 창이 뜨면 'act', 안 뜨면 단계 창으로 돌아가요
       if (busy(R.act)) { R.phase = 'act'; R.quiet = 0; paint(); }
       else if (Date.now() - R.t0 > 8000) backToStep();
@@ -1216,6 +1238,7 @@
     var bm = layer.querySelector('.do-bmsg');
     bm.textContent = R.phase === 'fail' ? '열지 못했어요 · 곧 다음으로 넘어가요' : R.act ? '다 하고 닫으면 「' + shortName(p) + '」으로 돌아와요' : R.tabMsg ? '다 보셨으면 ' + nextWord() + ' 눌러 주세요' : (R.i < n - 1 ? '다음: ' + shortName(R.list[R.i + 1]) : '마지막이에요');
     bm.classList.toggle('hl', !!R.tabMsg);
+    var paused = R.phase === 'paused'; bm.hidden = paused; layer.querySelector('.do-ask').hidden = !paused;
     layer.querySelector('[data-r="prev"]').disabled = R.i === 0;
     var nb = layer.querySelector('[data-r="next"] span'); nb.textContent = R.i < n - 1 ? '다음' : '다 했어요';
   }

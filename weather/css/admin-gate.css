@@ -1,0 +1,12 @@
+/* 교사 전용 기능 숨기기(js/admin-gate.js): 선생님 기기가 아닐 때 <html class="jm-gate-lock"> */
+html.jm-gate-lock #sndAll,
+html.jm-gate-lock #sndMenu .nv-course { display: none !important; }
+.ag-ov { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(25, 45, 75, .55); font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+.ag-box { width: 820px; box-sizing: border-box; padding: 44px 48px 40px; border-radius: 34px; background: #FFFDFC; border: 6px solid #F0805F; box-shadow: 0 26px 64px rgba(20, 40, 70, .5); display: flex; flex-direction: column; gap: 18px; text-align: center; color: #404040; }
+.ag-box b { font-weight: 400; font-size: 58px; color: #C95B3D; }
+.ag-box span { font-size: 34px; line-height: 1.4; }
+.ag-btns { display: flex; gap: 22px; justify-content: center; margin-top: 12px; }
+.ag-btns button { height: 96px; min-width: 260px; padding: 0 34px; border-radius: 999px; border: 4px solid #F0805F; background: #FFF; color: #C95B3D; font: inherit; font-size: 38px; cursor: pointer; box-shadow: 0 6px 0 #F0C0B0; touch-action: manipulation; }
+.ag-btns .ag-yes { background: #F0805F; color: #FFF; box-shadow: 0 6px 0 #C95B3D; }
+.ag-btns button:active { transform: translateY(3px); box-shadow: none; }
+.ag-btns button:focus-visible { outline: 5px solid #1B8FC6; outline-offset: 3px; }
