@@ -76,6 +76,7 @@
     { sec: '날씨에 맞게 입어요', id: 'of_dress', img: OFT + 'menu_dress.svg', t: '오늘 뭐 입을까?', s: '창밖 보고 · 골라 입고 · 나가 봐요', run: function () { A().wx('of_dress'); } },
     { id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', run: function () { A().wx('of_act'); } },
     { id: 'of_sheet', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지', s: '미리 보고 · 인쇄', run: function () { A().wx('of_sheet'); } },
+    { id: 'of_sheets', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지 모음', s: '12종 · 0~5단계 · 인쇄', run: function () { go('worksheet/outfit-sheets.html'); } },
     { id: 'of_ppt', img: OFT + 'menu_ppt.svg', t: '옷차림 PPT', s: '오늘 수업용 · 내려받기', run: function () { A().wx('of_ppt'); } },
     { id: 'of_now', img: BAR + 'btn_outfit.png', t: '오늘의 옷차림', s: '지금 정이·무니 옷', run: function () { A().wx('of_now'); } },
     { sec: '공기를 알아봐요', id: 'dust', img: BAR + 'btn_dust.png', t: '오늘 공기', s: '미세먼지 · 초미세먼지', run: function () { A().wx('dust'); } },

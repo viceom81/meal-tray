@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="../js/tour-guard.js?v=20261206-146"></script><!-- 둘러보기 모드(?tour=1) -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>옷차림 학습지 세트 · 서울정문학교</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/icon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="worksheet.css?v=20261206-146">
+<link rel="stylesheet" href="outfit-sheets.css?v=20261206-146">
+<style>
+  body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; -webkit-text-size-adjust: 100%; }
+  .top { position: sticky; top: 0; z-index: 6; background: rgba(255,255,255,.97); box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .ttl { font-size: 26px; display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .ttl img { height: 44px; width: auto; }
+  .grp { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lab { font-size: 18px; color: #6B6B6B; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: #EEF1F5; border-radius: 16px; padding: 4px; gap: 4px; }
+  .seg button, .tog, .btn { font: inherit; font-size: 20px; color: #404040; border: 0; cursor: pointer; border-radius: 12px; padding: 8px 16px; background: transparent; min-height: 52px; min-width: 52px; }
+  .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); outline: 3px solid #7C9BD6; }
+  .tog { background: #EEF1F5; } .tog[aria-pressed="true"] { background: #FFE7A3; }
+  .tog.ans[aria-pressed="true"] { background: #FFD6D7; color: #C0272D; }
+  .btn.print { background: #48AF95; color: #fff; font-size: 24px; padding: 10px 26px; min-height: 60px; }
+  .btn.close { background: #EEF1F5; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .sh { font: inherit; text-align: left; border: 3px solid transparent; background: var(--bg); border-radius: 16px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 72px; color: #404040; }
+  .sh[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--k); }
+  .sh .n { flex: 0 0 38px; height: 38px; border-radius: 50%; background: var(--k); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .sh .t { font-size: 20px; line-height: 1.15; } .sh .s { font-size: 14px; color: #666; display: block; font-family: 'Noto Sans KR', sans-serif; }
+  .sh.all { --bg: #EEF1F5; --k: #6B7280; }
+  .hint { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: #6B6B6B; }
+  .src { font-size: 17px; padding: 4px 12px; border-radius: 10px; background: #FFF3C4; } .src.live { background: #DDF5EA; }
+  main { padding: 18px 8px 60px; overflow-x: auto; }
+  #sheet { zoom: var(--z, 1); }
+  /* 폰·폴드(좁거나 낮은 화면)에서는 설정 막대가 화면을 다 덮지 않게 위에 고정하지 않아요 */
+  @media (max-height: 800px), (max-width: 700px) { .top { position: static; } }
+  @media (max-width: 900px) { .ttl { font-size: 22px; } .seg button, .tog, .btn { font-size: 18px; padding: 6px 12px; } }
+  @media print { main { padding: 0; overflow: visible; } body { background: #fff; } #sheet { zoom: 1 !important; } }
+</style>
+<script src="../js/config.js" onerror="void 0"></script>
+<script src="../js/temp-bands.js?v=20261206-146" onerror="void 0"></script>
+<script src="../js/mascot-outfit.js?v=20261206-146" onerror="void 0"></script>
+<script src="../js/outfit-kit.js?v=20261206-146" onerror="void 0"></script>
+<script src="../js/usage-log.js" onerror="void 0"></script>
+</head>
+<body>
+<div class="top no-print" role="toolbar" aria-label="옷차림 학습지 설정">
+  <div class="row">
+    <div class="ttl"><img src="../img/people/person_mild.png" alt=""><span>옷차림 학습지</span></div>
+    <span class="src" id="src">불러오는 중…</span>
+    <button class="btn close" id="closeBtn" hidden>닫기</button>
+    <button class="btn print" id="printBtn">인쇄 · PDF 저장</button>
+  </div>
+  <div class="row">
+    <span class="grp"><span class="lab">날씨</span><span class="seg" data-k="weather">
+      <button data-v="today">오늘 날씨</button><button data-v="cold">추워요</button><button data-v="cool">쌀쌀해요</button><button data-v="warm">따뜻해요</button><button data-v="hot">더워요</button></span></span>
+    <span class="grp" id="fixedOpts"><span class="seg" data-k="rain"><button data-v="0">비 안 와요</button><button data-v="1">비 와요</button></span>
+      <span class="seg" data-k="dust"><button data-v="0">공기 보통</button><button data-v="1">미세먼지 나쁨</button></span></span>
+    <span class="grp"><span class="lab">보기</span><span class="seg" data-k="choices"><button data-v="few">적게</button><button data-v="many">많이</button></span></span>
+  </div>
+  <div class="row">
+    <span class="grp"><span class="lab">종이</span><span class="seg" data-k="orient"><button data-v="portrait">세로</button><button data-v="land">가로</button></span></span>
+    <span class="grp"><span class="lab">색</span><span class="seg" data-k="color"><button data-v="color">컬러</button><button data-v="pale">연하게(색칠용)</button><button data-v="bw">흑백</button></span></span>
+    <span class="grp"><span class="lab">캐릭터</span><span class="seg" data-k="char"><button data-v="jeongi">정이</button><button data-v="muni">무니</button></span></span>
+    <button class="tog ans" data-k="answer">교사용 정답</button>
+    <button class="tog" data-k="guide">교사용 안내 쪽 더하기</button>
+  </div>
+  <div class="picks" id="picks" role="group" aria-label="학습지 고르기"></div>
+  <div class="hint">PDF로 저장: [인쇄 · PDF 저장] → 인쇄 창 ‘대상’에서 <b>PDF로 저장</b> · 용지 A4(<span id="hintOri">세로</span>) · 배율 100% · ‘배경 그래픽’ 켜기. 옷 정답은 상황판 옷 규칙(정이·무니 옷)과 같아요. 이름·얼굴 사진은 쓰지 않아요.</div>
+</div>
+<main><div id="sheet"></div></main>
+
+<script type="module">
+import { renderSet, whenImagesReady, LEVELS, SHEETS } from './outfit-sheets.js?v=20261206-146';
+import { scenarioFromBoard, scenarioFixed } from './outfit-sheets-core.js?v=20261206-146';
+import { normalizeBoard, mockBoard } from './worksheet.js?v=20261206-146';
+
+const q = new URLSearchParams(location.search), LS = 'jm-outfit-sheets.opts';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+const bool = v => v === '1' || v === 'true';
+const opts = {
+  weather: q.get('weather') || saved.weather || 'today', rain: q.get('rain') ?? saved.rain ?? '0', dust: q.get('dust') ?? saved.dust ?? '0',
+  sheet: q.get('sheet') || saved.sheet || 'today', choices: q.get('choices') || saved.choices || 'few', orient: q.get('orient') || saved.orient || 'portrait',
+  color: q.get('color') || saved.color || 'color', char: q.get('char') || saved.char || 'jeongi',
+  answer: q.has('answer') ? bool(q.get('answer')) : false, guide: q.has('guide') ? bool(q.get('guide')) : false
+};
+
+// 자료: 옷 학습지·날씨 학습지와 같은 방식(앱이 넘겨준 자료 → 실시간 모듈 → 예시)
+const DATA_MODULES = ['../js/api/weather-data.js'];
+async function loadData() {
+  if (q.has('mock')) return mockBoard({ state: q.get('state'), temp: q.get('temp'), dust: q.get('mdust') });
+  for (const w of [window.opener, window.parent !== window ? window.parent : null]) {
+    try { if (!w) continue; if (w.WEATHER_BOARD) return w.WEATHER_BOARD; if (w.WS_BOARD) return typeof w.WS_BOARD === 'function' ? await w.WS_BOARD() : w.WS_BOARD; } catch (e) {}
+  }
+  for (const p of DATA_MODULES) {
+    try { const m = await import(new URL(p, location.href).href); const f = m.getBoardData || (m.default && m.default.getBoardData); if (f) return await f({ force: q.get('fresh') === '1' }); } catch (e) { console.info('[옷 학습지] 자료 모듈 없음', p); }
+  }
+  try { if (window.WeatherData && window.WeatherData.getBoardData) return await window.WeatherData.getBoardData(); } catch (e) {}
+  return mockBoard();
+}
+function boardEnv() {
+  if (q.has('mock')) return null;
+  for (const w of [window.opener, window.parent !== window ? window.parent : null]) { try { if (w && w.JM_ENV && typeof w.JM_ENV.temp === 'number') return w.JM_ENV; } catch (e) {} }
+  return null;
+}
+const board = normalizeBoard(await loadData(), { env: boardEnv() });
+const todaySc = scenarioFromBoard(board);
+
+const sheetEl = document.getElementById('sheet'), picks = document.getElementById('picks');
+const COL = [['#F2B93B', '#FFF6DC'], ['#4FA6DE', '#E8F4FC'], ['#48AF95', '#E3F6EF'], ['#EB8C4E', '#FFEFE0'], ['#9B7BD3', '#F0EAFB'], ['#E87474', '#FDECEC']];
+const sel = id => id === 'all' ? SHEETS.map(s => s.id) : /^L\d$/.test(id) ? SHEETS.filter(s => 'L' + s.level === id).map(s => s.id) : [id];
+function pickButtons() {
+  picks.innerHTML = `<button class="sh all" data-id="all"><span class="n">12</span><span class="t">12장 모두<span class="s">0~5단계 한 번에</span></span></button>` +
+    LEVELS.map(l => `<button class="sh" data-id="L${l.n}" style="--k:${COL[l.n][0]};--bg:${COL[l.n][1]}"><span class="n">${l.n}</span><span class="t">${l.n}단계 모두<span class="s">${l.name}</span></span></button>`).join('') +
+    SHEETS.map(s => `<button class="sh" data-id="${s.id}" style="--k:${COL[s.level][0]};--bg:${COL[s.level][1]}"><span class="n">${s.level}</span><span class="t">${s.name}<span class="s">${s.type}</span></span></button>`).join('');
+  picks.querySelectorAll('.sh').forEach(b => b.addEventListener('click', () => { opts.sheet = b.dataset.id; speak(b.querySelector('.t').firstChild.textContent); draw(); }));
+}
+function speak(t) { try { if (!window.speechSynthesis || /장 모두$/.test(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }
+function scenario() { return opts.weather === 'today' ? todaySc : scenarioFixed(opts.weather, { rain: opts.rain === '1', dust: opts.dust === '1' ? 3 : 1 }); }
+const pageStyle = document.createElement('style'); document.head.appendChild(pageStyle);
+function draw() {
+  const o = { sc: scenario(), ids: sel(opts.sheet), choices: opts.choices, pale: opts.color === 'pale', bw: opts.color === 'bw', orient: opts.orient, answer: opts.answer, guide: opts.guide, char: opts.char };
+  renderSet(sheetEl, o);
+  pageStyle.textContent = `@page { size: A4 ${opts.orient === 'land' ? 'landscape' : 'portrait'}; margin: 12mm; }`;
+  document.getElementById('hintOri').textContent = opts.orient === 'land' ? '가로' : '세로';
+  document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(opts[s.dataset.k]) === b.dataset.v))));
+  document.querySelectorAll('.tog').forEach(b => b.setAttribute('aria-pressed', String(!!opts[b.dataset.k])));
+  document.getElementById('fixedOpts').style.display = opts.weather === 'today' ? 'none' : '';
+  picks.querySelectorAll('.sh').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === opts.sheet)));
+  fit();
+  document.title = '옷차림 학습지 · ' + (SHEETS.find(s => s.id === opts.sheet) || { name: opts.sheet }).name + (opts.answer ? ' (정답)' : '');
+  try { localStorage.setItem(LS, JSON.stringify({ weather: opts.weather, rain: opts.rain, dust: opts.dust, sheet: opts.sheet, choices: opts.choices, orient: opts.orient, color: opts.color, char: opts.char })); } catch (e) {}
+}
+function fit() { const pw = opts.orient === 'land' ? 1032 : 703; document.getElementById('sheet').style.setProperty('--z', Math.min(1, (document.documentElement.clientWidth - 16) / pw).toFixed(3)); }
+window.addEventListener('resize', fit);
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { opts[b.closest('.seg').dataset.k] = b.dataset.v; draw(); }));
+document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () => { opts[b.dataset.k] = !opts[b.dataset.k]; draw(); }));
+document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheetEl).then(() => window.print()));
+{ const c = document.getElementById('closeBtn'); c.hidden = false;
+  c.addEventListener('click', () => { if (window.opener) { window.close(); return; } if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; } location.href = './worksheet.html'; }); }
+const src = document.getElementById('src');
+src.textContent = board.source === 'live' ? '오늘 날씨(실시간)' : board.source === 'stale' ? '지난 자료' : '예시 날씨(연습용)';
+src.classList.toggle('live', board.source === 'live');
+pickButtons(); draw(); fit();
+await whenImagesReady(sheetEl);
+document.body.dataset.ready = '1';
+window.JMOutfitSheetsPage = { opts, redraw: draw };
+</script>
+</body>
+</html>
