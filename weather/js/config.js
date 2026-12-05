@@ -228,7 +228,7 @@ window.WEATHER_CONFIG = {
   //  점검: 주소 뒤에 ?outfit=season:summer,rain,heavy  /  ?outfit=temp:-3,snow,dust:4  (자세한 글자는 mascot-outfit.js 맨 위) — 끄기: enabled:false
   // 「오늘 뭐 입을까?」(js/dress-up.js) 캐릭터: kids 를 true 로 바꾸면 남학생 율이·여학생 별이도 고를 수 있어요
   //   (그림 img/dressup/chars/manifest.json 이 오면 켜요 — 지금은 정이·무니만). 점검: 주소 뒤에 ?dresskids=1
-  dressUp: { kids: false, charDir: 'img/dressup/chars/' },   // charDir: manifest.json(characters 키 boy·girl 또는 yul·byeol) 이 있는 폴더
+  dressUp: { kids: true, charDir: 'img/dressup/chars/' },   // kids: 율이·별이(v3 그림) 켜기 — 정이·무니와 4명   // charDir: manifest.json(characters 키 boy·girl 또는 yul·byeol) 이 있는 폴더
   mascotOutfit: {
     enabled: true,
     feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산

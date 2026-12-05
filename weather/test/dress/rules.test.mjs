@@ -64,11 +64,42 @@ t = R.toggle(['tshirt', 'shorts', 'sandals'], 'winterboots'); ok(t.worn.includes
 { const p = R.forChar(R.mockPlan('coldwave'), 'svg'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn; w = R.toggle(w, 'sandals').worn;
   const e2 = R.evaluate(p, w); ok(e2.kind === 'cold' && /발이 추워요/.test(e2.say) && /신으면/.test(e2.say), '한파 + 샌들 → 발이 추워요 ' + e2.say); }
 { const p = R.mockPlan('heat'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn; w = R.toggle(w, 'sandals').worn; ok(R.evaluate(p, w).ok, '폭염 + 샌들 → 딱 좋아요'); }
-// 더울 때 소품은 「벗어도 돼요」(벗길 때 동사는 벗어요)
-{ const p = R.mockPlan('heat'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn; w = R.toggle(w, 'scarf').worn; const e3 = R.evaluate(p, w); ok(e3.kind === 'hot' && /벗어도 돼요/.test(e3.say), '폭염 + 목도리 → 벗어도 돼요 ' + e3.say); }
+// 더울 때 소품은 「○○을 벗어 볼까요?」 + [벗을래요]
+{ const p = R.mockPlan('heat'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn; w = R.toggle(w, 'scarf').worn; const e3 = R.evaluate(p, w); ok(e3.kind === 'hot' && /목도리를 벗어 볼까요\?/.test(e3.say) && e3.off === 'scarf', '폭염 + 목도리 → 목도리를 벗어 볼까요? ' + e3.say); }
 // 율이·별이 칸에는 그림이 있는 옷만(가디건 등은 얇은 겉옷 하나로) · 정이·무니 칸에는 샌들·얇은 겉옷이 없어요
 ok(!R.availFor('svg').includes('cardigan') && R.availFor('svg').includes('jacket') && R.availFor('svg').includes('sandals'), '율이·별이 옷 목록');
 ok(!R.availFor('mascot').includes('sandals') && !R.availFor('mascot').includes('jacket'), '정이·무니 옷 목록');
+// 날씨와 맞지 않는 옷: 맑은 날 우비·장화 / 더운 날 패딩 → 표시 + 「벗어 볼까요?」, 판정이 없는 옷(맑은 날 우산·마스크)은 표시 안 해요
+{ const p = R.mockPlan('clear'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn;
+  let e4 = R.evaluate(p, R.toggle(w, 'raincoat').worn); ok(!e4.ok && e4.off === 'raincoat' && /비가 안 와요\. 우비를 벗어 볼까요\?/.test(e4.say), '맑은 날 우비 → ' + e4.say);
+  e4 = R.evaluate(p, R.toggle(w, 'boots').worn); ok(!e4.ok && e4.off === 'boots' && /장화를 벗어 볼까요\?/.test(e4.say), '맑은 날 장화 → ' + e4.say);
+  e4 = R.evaluate(p, R.toggle(R.toggle(w, 'umbrella').worn, 'mask').worn); ok(e4.ok && !e4.off && !e4.unfit.length, '맑은 날 우산·마스크는 표시 안 해요'); }
+{ const p = R.mockPlan('heat'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn;
+  const e5 = R.evaluate(p, R.toggle(w, 'padding').worn); ok(!e5.ok && e5.off === 'padding' && /패딩을 벗어 볼까요\?/.test(e5.say), '폭염 + 패딩 → ' + e5.say); }
+{ const p = R.mockPlan('coldwave'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn;
+  const e6 = R.evaluate(p, R.toggle(w, 'fan').worn); ok(!e6.ok && e6.off === 'fan', '한파 + 부채 → ' + e6.say); }
+// 율이·별이 v3: 니트·치마(옷 서랍) · 귀마개는 그대로(털모자로 바꾸지 않아요) · 머리띠(꾸미기)는 하나만 · 판정에서 빠져요
+ok(R.availFor('svg').includes('knit') && R.availFor('svg').includes('skirt') && R.availFor('svg').includes('earmuffs') && !R.availFor('mascot').includes('knit') && !R.availFor('mascot').includes('skirt'), '니트·치마는 율이·별이 칸에만');
+ok(R.CAT.knit === 'top' && R.CAT.skirt === 'bottom' && R.label('knit') === '니트' && R.label('skirt') === '치마', '니트 = 윗옷 · 치마 = 바지 자리');
+ok(R.forChar(R.mockPlan('coldwave'), 'svg').items.includes('earmuffs'), '한파: 율이·별이도 귀마개');
+ok(R.DECO.length === 3 && R.DECO.every((k) => !R.ALL.includes(k)), '머리띠 3종은 판정 목록(ALL) 밖');
+{ let w = R.toggle(['tshirt', 'shorts'], 'hairband_ribbon').worn; w = R.toggle(w, 'hairband_flower_pink').worn; ok(w.includes('hairband_flower_pink') && !w.includes('hairband_ribbon'), '머리띠는 셋 중 하나만'); }
+{ let w = R.toggle(['tshirt', 'shorts'], 'skirt').worn; ok(w.includes('skirt') && !w.includes('shorts'), '치마를 입으면 반바지 대신'); w = R.toggle(w, 'skirt').worn; ok(w.includes('shorts'), '치마를 벗으면 반바지로'); }
+{ const p = R.forChar(R.mockPlan('snow'), 'svg'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn;
+  ok(R.evaluate(p, w).ok, '눈 + 정답 → 딱 좋아요');
+  const e7 = R.evaluate(p, R.toggle(w, 'hairband_flower_yellow').worn); ok(e7.ok, '머리띠를 해도 판정은 같아요 ' + e7.say);
+  const e8 = R.evaluate(p, R.toggle(w, 'skirt').worn); ok(!e8.ok && e8.item === 'pants' && /다리가 추워요/.test(e8.say), '눈 오는 날 치마 → 다리가 추워요 ' + e8.say);
+  const e9 = R.evaluate(p, R.toggle(w, 'knit').worn); ok(e9.ok, '눈 오는 날 니트(+패딩) → 괜찮아요 ' + e9.say); }
+{ const p = R.forChar(R.mockPlan('heat'), 'svg'); let w = ['tshirt', 'shorts']; for (const k of p.items) w = R.toggle(w, k).worn;
+  const e10 = R.evaluate(p, R.toggle(w, 'knit').worn); ok(!e10.ok && e10.off === 'knit' && e10.say === '더워요. 니트를 벗어 볼까요?', '폭염 + 니트 → ' + e10.say);
+  ok(R.evaluate(p, R.toggle(w, 'skirt').worn).ok, '폭염 + 치마 → 딱 좋아요'); }
+ok(R.blockerOf(['knit', 'pants', 'padding'], 'knit') === 'padding' && R.blockerOf(['tshirt', 'skirt', 'boots'], 'skirt') === null, '패딩 안의 니트 · 치마는 장화와 상관없어요');
+ok(R.blockerOf(['tshirt', 'shorts', 'hairband_ribbon', 'beanie'], 'hairband_ribbon') === 'beanie' && R.blockerOf(['tshirt', 'shorts', 'hairband_ribbon'], 'hairband_ribbon') === null, '털모자 아래 머리띠 → 먼저 털모자');
+// 겹친 옷 순서: 겉옷 안의 윗옷 · 장화 안의 바지 · 조끼 안의 겉옷
+ok(R.blockerOf(['longsleeve', 'pants', 'padding'], 'longsleeve') === 'padding', '패딩 안의 긴팔 → 먼저 패딩');
+ok(R.blockerOf(['longsleeve', 'pants', 'boots'], 'pants') === 'boots', '장화 안의 긴바지 → 먼저 장화');
+ok(R.blockerOf(['longsleeve', 'pants', 'padding', 'vest'], 'padding') === 'vest', '조끼 안의 패딩 → 먼저 조끼');
+ok(R.blockerOf(['longsleeve', 'pants', 'padding'], 'scarf') === null && R.blockerOf(['longsleeve', 'pants'], 'longsleeve') === null, '막는 옷 없음');
 // 4) 4칸: 기온 공용 모듈(js/temp-bands.js)과 같아요
 const B = win.WEATHER_CONFIG.mascotOutfit.bands, map = {};
 for (const b of B) { if (b.max > 60) { map[b.key] = R.cat4(K.plan({ temp: 35, cloud: 0.5, sunAlt: 30, windSpeed: 0, humidity: 50 }, 0, true)).id; continue; } const t0 = b.max - 0.5; const p = K.plan({ temp: t0, cloud: 0.5, sunAlt: 30, windSpeed: 0, humidity: 50 }, 0, true); map[b.key] = R.cat4(p).id; }

@@ -109,7 +109,7 @@
 /* ③ 현관 */
 .du-closet .du-ent-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .du-door-sky { position: absolute; left: 166px; top: 176px; width: 368px; height: 300px; overflow: hidden; border-radius: 8px; pointer-events: none; }
-.du-stand-wrap { position: absolute; left: 40px; width: 620px; top: 170px; height: 830px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.du-stand-wrap { position: absolute; left: 14px; width: 530px; top: 170px; height: 830px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .du-char-slot { height: 800px; display: flex; align-items: flex-end; justify-content: center; border-radius: 40px; transition: background .2s; }
 .du-char-slot.drop { background: rgba(72, 175, 149, .18); box-shadow: 0 0 0 8px rgba(72, 175, 149, .5); }
 .du-char-slot .du-char { height: 800px; }
@@ -277,7 +277,7 @@
 /* ── 입히는 모습 ── */
 .du-fly { position: absolute; z-index: 40; transform-origin: 0 0; pointer-events: none; filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .18)); }
 .du-fly > * { width: 100%; height: 100%; object-fit: contain; display: block; }
-.du-done { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); margin: 0; z-index: 6; white-space: nowrap; font-size: 58px; padding: 10px 36px; border-radius: 999px;
+.du-done { position: absolute; left: 10px; top: -6px; margin: 0; z-index: 6; white-space: nowrap; font-size: 58px; padding: 10px 36px; border-radius: 999px;
   background: #FFF; color: #2F9C8A; border: 6px solid #2F9C8A; box-shadow: 0 8px 0 rgba(0, 0, 0, .12); animation: du-pop .3s ease; }
 .du-spark { position: absolute; z-index: 41; width: 0; height: 0; pointer-events: none; }
 .du-spark i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; background: #FFD54A; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: du-burst .9s ease-out forwards; }
@@ -285,3 +285,63 @@
 .du-spark i:nth-child(4) { --dx: 150px; --dy: 40px; } .du-spark i:nth-child(5) { --dx: -40px; --dy: -150px; background: #FF8FA3; } .du-spark i:nth-child(6) { --dx: 50px; --dy: 130px; background: #8ED1C0; }
 @keyframes du-burst { from { transform: translate(0, 0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; } }
 .jmdu.still .du-fly, .jmdu.still .du-spark { display: none; }
+
+/* ── 벗기: 몸에서 바로 · 입은 옷 줄 · 모두 벗기 ── */
+.du-char-slot { pointer-events: auto; cursor: pointer; }
+.du-worn { position: absolute; left: 546px; top: 124px; width: 132px; bottom: 112px; z-index: 4; display: flex; flex-direction: column; gap: 8px; padding: 10px 6px; box-sizing: border-box;
+  border-radius: 28px; background: rgba(255, 253, 248, .92); border: 4px solid #D9C4A3; box-shadow: 0 6px 0 rgba(90, 60, 30, .12); }
+.du-worn-h { font-weight: normal; font-size: 28px; text-align: center; color: #6E5038; }
+.du-worn-list { flex: 1; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.du-wi { position: relative; height: 96px; border-radius: 18px; background: #FFF; border: 3px solid #E7D3B0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 2px; flex: none; }
+.du-wi .du-wi-ic { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+.du-wi .du-wi-ic > * { width: 64px; height: 64px; object-fit: contain; }
+.du-wi b { font-weight: normal; font-size: 20px; line-height: 1.1; white-space: nowrap; overflow: hidden; max-width: 112px; }
+.du-wx { position: absolute; right: -12px; top: -12px; width: 54px; height: 54px; border-radius: 50%; border: 4px solid #FFF; background: #E5484D; color: #FFF; padding: 11px; box-shadow: 0 3px 0 #A8262B; }
+.du-wx svg { width: 100%; height: 100%; display: block; }
+.du-worn.many .du-wi { height: 74px; } .du-worn.many .du-wi .du-wi-ic, .du-worn.many .du-wi .du-wi-ic > * { width: 48px; height: 48px; } .du-worn.many .du-wi b { font-size: 17px; }
+.du-worn.many .du-wx { width: 46px; height: 46px; padding: 9px; }
+.du-worn-none { margin: 6px 0 0; font-size: 22px; line-height: 1.25; text-align: center; color: #8A7660; }
+.du-alloff { border-color: #E5A0A3; color: #A8262B; }
+.du-hl { filter: drop-shadow(0 0 6px #FFD54A) drop-shadow(0 0 14px #FFB300) brightness(1.06); animation: du-hlp 1s ease-in-out infinite; }
+@keyframes du-hlp { 50% { filter: drop-shadow(0 0 2px #FFD54A) drop-shadow(0 0 22px #FFB300) brightness(1.12); } }
+.du-ask { position: absolute; z-index: 35; width: 420px; padding: 22px 24px; border-radius: 34px; background: #FFF; border: 6px solid #33465A; box-shadow: 0 12px 0 rgba(0, 0, 0, .15); animation: du-pop .25s ease; }
+.du-ask p { margin: 0 0 14px; font-size: 46px; line-height: 1.2; color: #33465A; }
+.du-ask-btns { display: flex; gap: 14px; align-items: center; }
+.du-ask .du-askoff { flex: 1; min-height: 96px; font-size: 46px; background: #E5484D; box-shadow: 0 8px 0 #A8262B; }
+.du-ask .du-askx { width: 84px; height: 84px; flex: none; }
+.du-need.off { background: #FFE9E9; border-color: #E5484D; position: relative; }
+.du-need-x { position: absolute; left: 66px; top: -6px; width: 44px; height: 44px; border-radius: 50%; background: #E5484D; color: #FFF; padding: 9px; box-sizing: border-box; }
+.du-need-x svg { width: 100%; height: 100%; display: block; }
+.du-offnow { background: #E5484D; box-shadow: 0 10px 0 #A8262B; }
+.jmdu.still .du-hl { animation: none; }
+
+/* ── 율이·별이 기본 몸을 받는 동안: 흐린 실루엣 + 「불러오는 중」 ── */
+.du-char.loading::before { content: ''; position: absolute; left: 30%; right: 30%; top: 4%; bottom: 3%; border-radius: 46% 46% 18% 18% / 16% 16% 6% 6%;
+  background: linear-gradient(180deg, #E9E1D6 0 17%, transparent 17% 19%, #EFE8DE 19% 62%, #E6DDD1 62%); opacity: .85; animation: du-wait 1.2s ease-in-out infinite; }
+.du-char.loading::after { content: '불러오는 중'; position: absolute; left: 50%; top: 46%; transform: translateX(-50%); white-space: nowrap; font-size: 30px; color: #8A7660; background: rgba(255, 253, 248, .9); padding: 4px 16px; border-radius: 999px; }
+.du-pc-fig .du-char.loading::after, .du-walker .du-char.loading::after { font-size: 26px; }
+.du-char.loading .du-ci { opacity: 0; }
+@keyframes du-wait { 50% { opacity: .5; } }
+.jmdu.still .du-char.loading::before { animation: none; }
+
+/* ── 율이·별이 「전체」 현관: 옷걸이 3 · 신발장 3 · 우산꽂이 한 줄 → 옷 서랍 6칸 한 줄 → 소품 바구니(+ 꾸미기) ── */
+.du-zones.kids { grid-template-columns: 520px 1fr 170px; grid-template-rows: 232px 186px 1fr; grid-template-areas: 'rack shoes stand' 'drawer drawer drawer' 'basket basket basket'; }
+.du-zones.kids .z-rack .du-zname { right: auto; left: 0; top: -18px; }
+.du-zones.kids .z-drawer .du-item { height: 146px; } .du-zones.kids .z-drawer .du-item .du-ic { width: 88px; height: 88px; }
+.du-zones.kids .z-basket .du-its { padding-top: 30px; }
+.du-zones.kids .z-shoes .du-its, .du-zones.kids .z-stand .du-its { flex-wrap: nowrap; }
+.du-zones.kids .z-basket .du-its { gap: 10px 10px; }
+/* 꾸미기(별이 머리띠): 소품 바구니 끝에 점선 칸, 그림만 크게(이름은 누르면 말해 줘요) */
+.du-deco { position: relative; display: flex; align-items: center; gap: 4px; padding: 14px 6px 4px; box-sizing: border-box; border: 4px dashed #E7A9C0; border-radius: 22px; background: rgba(255, 240, 246, .9); }
+.du-deco-h { position: absolute; left: 8px; top: -17px; font-size: 21px; padding: 0 10px; border-radius: 999px; background: #FFF0F6; color: #B4507A; border: 3px solid #E7A9C0; }
+.du-deco-its { display: flex; gap: 4px; }
+.z-basket .du-item.deco, .du-zones.many .z-basket .du-item.deco { width: 70px; height: 78px; padding: 2px; border-radius: 16px; border-width: 4px; justify-content: center; }
+.z-basket .du-item.deco .du-ic, .du-zones.many .z-basket .du-item.deco .du-ic { width: 60px; height: 60px; }
+.du-item.deco b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.du-item.deco .du-chk { width: 38px; height: 38px; line-height: 38px; font-size: 26px; right: -10px; top: -10px; }
+.du-wi b.long { font-size: 15px; letter-spacing: -1px; } .du-worn.many .du-wi b.long { font-size: 14px; }
+/* 꾸미기 칸이 있으면 소품 바구니 칸을 조금 작게(한 줄에 꾸미기까지 들어가요) */
+.du-zones.hasdeco .z-basket .du-its { align-content: flex-start; gap: 10px 10px; padding-left: 4px; padding-right: 4px; }
+.du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) { width: 176px; height: 108px; padding: 4px 8px; gap: 4px; }
+.du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) .du-ic { width: 76px; height: 76px; }
+.du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) b { font-size: 25px; }

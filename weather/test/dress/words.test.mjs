@@ -27,8 +27,8 @@ ok(U.nameGa('별이') === '별이가' && U.nameNeun('별이') === '별이는' &&
 ok(U.nameGa('도담') === '도담이가', '받침 있는 이름은 「이」를 붙여 불러요');
 ok(U.nameGa('정이') === '정이가' && U.nameGa('무니') === '무니가', '정이가 · 무니가');
 ok(U.ALL_CHARS.map((c) => c.name).join(',') === '율이,별이,정이,무니', '캐릭터 4종 ' + U.ALL_CHARS.map((c) => c.name));
-// 율이·별이는 config.js dressUp.kids 가 켜질 때만(지금은 꺼 둠 → 정이·무니만)
-ok(win.WEATHER_CONFIG.dressUp && win.WEATHER_CONFIG.dressUp.kids === false && !U.KIDS_ON && U.CHARS.map((c) => c.name).join(',') === '정이,무니', '지금은 정이·무니만 ' + U.CHARS.map((c) => c.name));
+// 율이·별이(v3 그림)를 켰어요: config.js dressUp.kids = true → 율이 · 별이 · 정이 · 무니 4명
+ok(win.WEATHER_CONFIG.dressUp && win.WEATHER_CONFIG.dressUp.kids === true && U.KIDS_ON && U.CHARS.map((c) => c.name).join(',') === '율이,별이,정이,무니', '율이·별이·정이·무니 ' + U.CHARS.map((c) => c.name));
 // 정이·무니 칸의 옷은 모두 그 친구 그림(옷 층 · 우산 · 소품)이 있어요 — 없는 옷은 목록에서 빠져요
 const K = win.JMOutfitKit, ART = win.JMDressArt, P = R.mockPlan('rain');
 for (const k of R.availFor('mascot')) ok(k === 'umbrella' || K.layersOf(k, P).length > 0 || ART.prop(k, 'j'), '정이·무니 그림 있음 ' + k);

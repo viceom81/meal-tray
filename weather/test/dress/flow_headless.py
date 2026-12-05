@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""「오늘 뭐 입을까?」 헤드리스 흐름 시험 — ?mockweather 6가지 × 캐릭터(정이·무니 — 율이·별이는 config.js dressUp.kids 로 켜면 ?dresskids=1 과 함께 시험해요)
+"""「오늘 뭐 입을까?」 헤드리스 흐름 시험 — ?mockweather 6가지 × 캐릭터(정이·무니 · --kids 를 붙이면 율이·별이도 — config.js dressUp.kids = true 라 고르기 화면에는 늘 4명)
    창밖(4칸 = 기온 공용 모듈) → 누가 나갈까요 → 현관(그대로 나가기: 피드백 = 규칙 결과) → 다시 입어 볼래요 → 정답대로 입기(크게 보기 카드 → 입혀 줄래요) → 「딱 좋아요!」
    + 옷 크게 보기 카드 · 입히는 모습 · 비교 줄 · 다른 옷 볼래요 · 벗기 · 끌어서 입히기 · 바로 입히기 설정 · 애니메이션 줄이기(motion_tests)
    쓰는 법: (저장소 맨 위에서) python3 -m http.server 8731 &  →  python3 weather/test/dress/flow_headless.py [http://127.0.0.1:8731] [--shots 폴더]
@@ -59,7 +59,7 @@ async def run(b, wx, who):
     await pg.wait_for_selector('.du-pick', timeout=5000)
     if SHOTS and who == 'j' and wx == 'clear': await pg.wait_for_timeout(500); await pg.screenshot(path=os.path.join(SHOTS, 'character-pick.png'))
     names = await pg.eval_on_selector_all('.du-pc b', 'els => els.map(e => e.textContent)')
-    ok(names == [NAME[w] for w in WHO], f'{tag} 캐릭터 이름 {names}')
+    ok(names == [NAME[w] for w in ['boy', 'girl', 'j', 'm']], f'{tag} 캐릭터 이름 {names}')
     await pg.click(f'.du-pc[data-who="{who}"]', force=True)
     await pg.wait_for_selector('.du-closet', timeout=5000)
     await pg.wait_for_timeout(400)
@@ -107,7 +107,7 @@ async def run(b, wx, who):
     if k0:
         await pg.click(f'.du-item[data-k="{k0}"]', force=True); await wait_idle(pg)
         s2 = await state(pg)
-        ok(k0 not in s2['worn'] and s2['said'][-1].endswith('접었어요' if k0 == 'umbrella' else '벗었어요'), f'{tag} 다시 누르면 벗기 {k0} {s2["said"][-1]}')
+        ok(k0 not in s2['worn'] and s2['said'][-1].endswith('접어요' if k0 == 'umbrella' else '벗어요'), f'{tag} 다시 누르면 벗기 {k0} {s2["said"][-1]}')
         await wear_item(pg, k0)
     await pg.click('[data-act="out"]', force=True)
     await pg.wait_for_selector('.du-bubble:not([hidden])', timeout=6000)
@@ -180,7 +180,7 @@ async def motion_tests(b):
     await pg.click('.du-item[data-k="padding"]', force=True); await pg.wait_for_timeout(300)
     ok(await pg.query_selector('.du-fly') is not None, f'{tag} 벗을 때도 옷이 옷걸이로 날아가요')
     await wait_idle(pg); s = await state(pg)
-    ok('padding' not in s['worn'] and s['said'][-1] == '패딩을 벗었어요', f'{tag} 벗기 {s["worn"]} {s["said"][-1]}')
+    ok('padding' not in s['worn'] and s['said'][-1] == '패딩을 벗어요', f'{tag} 벗기 {s["worn"]} {s["said"][-1]}')
     # 6) 끌어서 바로 입히기(입히는 모습도)
     src = await pg.eval_on_selector('.du-item[data-k="scarf"]', 'e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }')
     dst = await pg.eval_on_selector('.du-char-slot', 'e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }')
@@ -219,15 +219,188 @@ async def motion_tests(b):
     ok(nofly and dt < 0.8 and 'padding' in s['worn'], f'{tag} 애니메이션 줄이기 {nofly} {dt:.2f}s')
     await ctx.close()
 
+async def click_body_on(pg, k, tries=60):
+    """캐릭터 몸에서 그 옷이 보이는 곳을 찾아 눌러요(그림 픽셀 판정) → 「○○을 벗을까요?」"""
+    pts = await pg.evaluate("""(k) => { const r = JMDressUp.current.hitRect(k), s = document.querySelector('.du-stage').getBoundingClientRect(), sc = s.width / 1920, out = [];
+      if (!r) return out; for (let j = 1; j < 8; j++) for (let i = 1; i < 8; i++) out.push([s.left + (r.x + r.w * i / 8) * sc, s.top + (r.y + r.h * j / 8) * sc]); return out; }""", k)
+    for x, y in pts[:tries]:
+        await pg.mouse.click(x, y); await pg.wait_for_timeout(40)
+        got = await pg.evaluate("() => JMDressUp.current.ask()")
+        if got == k: return True
+        if got: await pg.keyboard.press('Escape')
+    return False
+
+async def undress_tests(b, who):
+    tag = 'undress/' + who
+    extra = '&dresskids=1' if who in ('boy', 'girl') else ''
+    ctx, pg, errs = await open_closet(b, 'snow', who, extra)
+    outer = 'padding'
+    await pg.evaluate("() => { for (const k of ['longsleeve', 'pants', 'padding', 'scarf', 'umbrella', 'winterboots']) JMDressUp.current.wear(k) }"); await pg.wait_for_timeout(400)
+    strip = await pg.eval_on_selector_all('.du-wi', 'els => els.map(e => e.dataset.k)')
+    ok(set(strip) == {'longsleeve', 'pants', 'padding', 'scarf', 'umbrella', 'winterboots'} and len(await pg.query_selector_all('.du-wx')) == len(strip), f'{tag} 입은 옷 줄 {strip}')
+    if SHOTS and who == 'j': await pg.screenshot(path=os.path.join(SHOTS, 'undress-strip.png'))
+    # 입은 옷 줄 ✕ → 그 옷만
+    await pg.click('.du-wx[data-off="scarf"]'); await wait_idle(pg); s = await state(pg)
+    ok('scarf' not in s['worn'] and 'padding' in s['worn'] and s['said'][-1] == '목도리를 벗어요', f'{tag} ✕ 목도리 {s["worn"]} {s["said"][-1]}')
+    await pg.click('.du-wx[data-off="umbrella"]'); await wait_idle(pg); s = await state(pg)
+    ok('umbrella' not in s['worn'] and s['said'][-1] == '우산을 접어요', f'{tag} ✕ 우산은 접어요 {s["said"][-1]}')
+    # 겹친 옷: 패딩 안의 긴팔 · 장화 안의 긴바지
+    await pg.click('.du-wx[data-off="longsleeve"]'); await pg.wait_for_timeout(150); s = await state(pg)
+    ok('longsleeve' in s['worn'] and 'padding' in s['worn'] and s['said'][-1] == '먼저 패딩을 벗어야 해요', f'{tag} 겹친 옷 안내 {s["said"][-1]}')
+    await pg.click('.du-wx[data-off="pants"]'); await pg.wait_for_timeout(150); s = await state(pg)
+    ok('pants' in s['worn'] and s['said'][-1] == '먼저 털장화를 벗어야 해요', f'{tag} 장화 안의 바지 {s["said"][-1]}')
+    # 몸에서 바로 벗기
+    hit = await click_body_on(pg, outer)
+    q = await pg.text_content('.du-ask p') if hit else ''
+    ok(hit and q == '패딩을 벗을까요?' and await pg.query_selector(f'.du-char-slot .du-hl[data-k="{outer}"]'), f'{tag} 몸에서 누르기 → {q}')
+    if SHOTS and who == 'j': await pg.screenshot(path=os.path.join(SHOTS, 'undress-body.png'))
+    if hit:
+        await pg.wait_for_timeout(200)
+        ok(await pg.evaluate("() => document.activeElement && document.activeElement.classList.contains('du-askoff')"), f'{tag} [벗을래요]에 키보드 초점')
+        await pg.keyboard.press('Enter'); await wait_idle(pg); s = await state(pg)
+        ok(outer not in s['worn'] and s['said'][-1] == '패딩을 벗어요' and not await pg.query_selector('.du-ask'), f'{tag} 몸에서 벗기 {s["worn"]} {s["said"][-1]}')
+    # 이제 긴팔은 벗을 수 있어요(반팔로 돌아가요) — 키보드로 ✕
+    await pg.focus('.du-wx[data-off="longsleeve"]'); await pg.keyboard.press('Enter'); await wait_idle(pg); s = await state(pg)
+    ok('longsleeve' not in s['worn'] and 'tshirt' in s['worn'] and s['said'][-1] == '긴팔을 벗어요', f'{tag} 키보드 ✕ 긴팔 {s["worn"]}')
+    # 설정 「겹친 옷 순서 지키기」 끄면 안쪽 옷도 바로
+    await pg.evaluate("() => { for (const k of ['longsleeve', 'padding']) JMDressUp.current.wear(k) }"); await pg.wait_for_timeout(200)
+    await pg.click('[data-act="settings"]', force=True); await pg.click('[data-order="0"]', force=True); await pg.click('[data-act="pclose"]', force=True)
+    await pg.click('.du-wx[data-off="longsleeve"]'); await wait_idle(pg); s = await state(pg)
+    ok('longsleeve' not in s['worn'] and 'padding' in s['worn'], f'{tag} 순서 끄기 → 안쪽 긴팔만 {s["worn"]}')
+    # 모두 벗기
+    await pg.click('[data-act="alloff"]', force=True); await wait_idle(pg); s = await state(pg)
+    ok(s['worn'] == ['tshirt', 'shorts'] and s['said'][-1].startswith('모두 벗어요') and not await pg.query_selector('.du-wx'), f'{tag} 모두 벗기 {s["worn"]}')
+    ok(not errs, f'{tag} 오류 없음 {errs[:2]}')
+    await ctx.close()
+    # 나가기 피드백: 더운 날 패딩 → 표시 + 「패딩을 벗어 볼까요?」 + [벗을래요] → 현관에서 그 옷만 벗겨져요
+    for wx, extra_k, want in (('heat', 'padding', '더워요. 패딩을 벗어 볼까요?'), ('clear', 'raincoat', '오늘은 비가 안 와요. 우비를 벗어 볼까요?')):
+        ctx, pg, errs = await open_closet(b, wx, who, extra)
+        await pg.evaluate("(ex) => { const s = JMDressUp.current.state(); for (const k of (s.cplan || s.plan).items.concat([ex])) if (!JMDressUp.current.state().worn.includes(k)) JMDressUp.current.wear(k) }", extra_k)
+        before = (await state(pg))['worn']
+        await pg.click('[data-act="out"]', force=True); await pg.wait_for_selector('.du-bubble:not([hidden])', timeout=6000); await pg.wait_for_timeout(300)
+        say = await pg.text_content('.du-say'); hl = await pg.eval_on_selector_all('.du-walker .du-hl', 'els => [...new Set(els.map(e => e.dataset.k))]')
+        btn = await pg.text_content('[data-act="offnow"]') if await pg.query_selector('[data-act="offnow"]') else ''
+        ok(say == want and hl == [extra_k] and btn == '벗을래요', f'{tag} 피드백 {wx} {say} {hl} {btn}')
+        if SHOTS and who == 'j' and wx == 'heat': await pg.screenshot(path=os.path.join(SHOTS, 'undress-feedback.png'))
+        await pg.click('[data-act="offnow"]', force=True); await pg.wait_for_selector('.du-closet'); await wait_idle(pg, 6000); await pg.wait_for_timeout(700); await wait_idle(pg)
+        s = await state(pg)
+        ok(s['phase'] == 'closet' and s['worn'] == [k for k in before if k != extra_k], f'{tag} [벗을래요] → 현관, 그 옷만 {s["worn"]}')
+        ok(not errs, f'{tag} {wx} 오류 없음 {errs[:2]}')
+        await ctx.close()
+
+async def kids_tests(b):
+    """율이·별이(v3 그림): 앞머리 겹치기 · 옷 칸(니트·치마·귀마개·안전 조끼) · 꾸미기 머리띠(하나만 · 판정 제외 · 모자가 덮음) · v3 카드 · 표정 · 미리 불러오기/자리 표시 · 이름 조사"""
+    # 1) 기본 몸을 받는 동안 자리 표시(.du-char.loading) → 다 받으면 사라져요
+    ctx = await b.new_context(viewport={'width': 1920, 'height': 1080}); pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    gate = asyncio.Event()
+    async def hold(route):
+        await gate.wait(); await route.continue_()
+    await pg.route('**/dressup/chars/*/base.svg*', hold)
+    await pg.add_init_script("try{localStorage.removeItem('jm-weather.dressUp')}catch(e){}")
+    await pg.goto(f'{BASE}?dressup=1&mockweather=clear', wait_until='load')
+    await pg.wait_for_selector('.jmdu .du-win', timeout=20000)
+    await pg.evaluate("() => JMDressUp.current.go('pick')"); await pg.wait_for_selector('.du-pick')
+    n_load = len(await pg.query_selector_all('.du-pc .du-char.loading'))
+    ok(n_load == 2, f'kids 기본 몸 받는 동안 자리 표시 {n_load}')
+    gate.set(); await pg.wait_for_timeout(1500)
+    ok(len(await pg.query_selector_all('.du-char.loading')) == 0 and await pg.evaluate("() => Object.keys(JMDressUp.BASE_OK).length") == 2, 'kids 다 받으면 자리 표시 사라짐(율이·별이 미리 불러오기)')
+    if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'kids-pick.png'))
+    ok(len(await pg.query_selector_all('.du-pc[data-who="girl"] img.du-over')) == 1 and len(await pg.query_selector_all('.du-pc[data-who="boy"] img.du-over')) == 0, 'kids 별이만 앞머리(hair_front) 겹치기')
+    await pg.click('.du-pc[data-who="girl"]', force=True); await pg.wait_for_selector('.du-closet', timeout=5000); await pg.wait_for_timeout(500)
+    s = await state(pg)
+    ok(any('별이가 나가요' in t for t in s['said']) and any(t.startswith('별이는 무엇을 입을까요') for t in s['said']), f'kids 별이가/별이는 {s["said"][-3:]}')
+    ok(not errs, f'kids 자리 표시 오류 없음 {errs[:2]}')
+    await ctx.close()
+    # 2) 별이 현관(전체): 칸 · 꾸미기 · 카드 · 겹치기
+    ctx, pg, errs = await open_closet(b, 'snow', 'girl')
+    ks = await pg.eval_on_selector_all('.du-item:not(.deco)', 'els => els.map(e => e.dataset.k)')
+    want = ['jacket', 'padding', 'raincoat', 'longsleeve', 'tshirt', 'knit', 'pants', 'shorts', 'skirt', 'boots', 'winterboots', 'sandals', 'umbrella', 'mask', 'scarf', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'vest']
+    ok(all(k in ks for k in want), f'kids 별이 옷 21종 모두 {[k for k in want if k not in ks]}')
+    deco = await pg.eval_on_selector_all('.du-deco .du-item', 'els => els.map(e => e.dataset.k)')
+    ok(deco == ['hairband_flower_pink', 'hairband_flower_yellow', 'hairband_ribbon'], f'kids 꾸미기 머리띠 3종 {deco}')
+    ov = await pg.evaluate("""() => { const z = document.querySelector('.du-zones').getBoundingClientRect(), f = document.querySelector('.du-foot').getBoundingClientRect(); const its = [...document.querySelectorAll('.du-item')].map(e => e.getBoundingClientRect());
+      return { out: its.filter(r => r.bottom > f.top + 4 || r.right > z.right + 4).length } }""")
+    ok(ov['out'] == 0, f'kids 옷 칸이 아래 단추·화면 밖으로 넘치지 않아요 {ov}')
+    icon = await pg.get_attribute('.du-item[data-k="padding"] image', 'href')
+    ok(icon and 'cards/byeol/padding.svg' in icon, f'kids 옷 칸 그림 = v3 카드 {icon}')
+    await pg.click('.du-item[data-k="padding"]', force=True); await pg.wait_for_selector('.du-card')
+    card = await pg.get_attribute('.du-card .du-art image', 'href')
+    ok(card and 'cards/byeol/padding.svg' in card, f'kids 크게 보기 = v3 카드 {card}')
+    await pg.click('.du-card [data-act="wearit"]', force=True); await wait_idle(pg)
+    zs = await pg.evaluate("() => [...document.querySelectorAll('.du-char-slot .du-ci > img')].map(e => (e.dataset.k || e.className) + ':' + e.getAttribute('src').split('/').pop().split('?')[0])")
+    ok(zs.index('du-over:hair_front.svg') > zs.index('padding:padding.svg'), f'kids 앞머리가 패딩 위 {zs}')
+    # 꾸미기: 하나만 · 판정 제외 · 모자·털모자·후드가 덮어요
+    await wear_item(pg, 'hairband_ribbon'); await wear_item(pg, 'hairband_flower_pink'); s = await state(pg)
+    ok('hairband_flower_pink' in s['worn'] and 'hairband_ribbon' not in s['worn'] and s['said'][-1] == '분홍 꽃 머리띠를 했어요!', f'kids 머리띠는 하나만 {s["worn"]} {s["said"][-1]}')
+    ok(await pg.query_selector('.du-char-slot img[data-k="hairband_flower_pink"]') is not None, 'kids 머리띠 그림')
+    same = await pg.evaluate("() => { const s = JMDressUp.current.state(), p = s.cplan || s.plan, a = JMDressRules.evaluate(p, s.worn), b = JMDressRules.evaluate(p, s.worn.filter(k => !k.startsWith('hairband'))); return a.ok === b.ok && a.kind === b.kind && a.item === b.item && a.say === b.say }")
+    ok(same, 'kids 머리띠는 피드백 판정에서 빠져요')
+    await wear_item(pg, 'beanie')
+    ok(await pg.query_selector('.du-char-slot img[data-k="hairband_flower_pink"]') is None and 'hairband_flower_pink' in (await state(pg))['worn'], 'kids 털모자가 머리띠를 덮어요')
+    await pg.click('.du-wx[data-off="beanie"]'); await wait_idle(pg)
+    await wear_item(pg, 'earmuffs'); await wear_item(pg, 'vest')
+    srcs = await pg.evaluate("() => ['earmuffs', 'vest'].map(k => { const e = document.querySelector('.du-char-slot img[data-k=\"' + k + '\"]'); return e ? e.getAttribute('src').split('?')[0] : '' })")
+    ok(srcs[0].endswith('byeol/earmuffs.svg') and srcs[1].endswith('byeol/vest.svg'), f'kids 귀마개·안전 조끼 그림 층 {srcs}')
+    await pg.click('.du-wx[data-off="hairband_flower_pink"]'); await wait_idle(pg); s = await state(pg)
+    ok('hairband_flower_pink' not in s['worn'] and s['said'][-1] == '분홍 꽃 머리띠를 벗어요', f'kids 머리띠 벗기 {s["said"][-1]}')
+    await wear_item(pg, 'skirt'); s = await state(pg)
+    ok('skirt' in s['worn'] and 'shorts' not in s['worn'], f'kids 치마 {s["worn"]}')
+    await wear_item(pg, 'hairband_flower_yellow')
+    if SHOTS: await pg.wait_for_timeout(300); await pg.screenshot(path=os.path.join(SHOTS, 'kids-closet.png'))
+    # 눈 오는 날 치마 → 다리가 추워요 · 추운 얼굴 덧그림(다른 옷은 정답대로)
+    await pg.evaluate("() => { const s = JMDressUp.current.state(); for (const k of (s.cplan || s.plan).items) if (k !== 'pants' && !JMDressUp.current.state().worn.includes(k)) JMDressUp.current.wear(k); if (!JMDressUp.current.state().worn.includes('skirt')) JMDressUp.current.wear('skirt') }"); await pg.wait_for_timeout(300)
+    await pg.click('[data-act="out"]', force=True); await pg.wait_for_selector('.du-bubble:not([hidden])', timeout=6000); await pg.wait_for_timeout(300)
+    s = await state(pg); face = await pg.evaluate("() => { const e = document.querySelector('.du-walker img.du-face'); return e ? e.getAttribute('src').split('?')[0] : '' }")
+    ok(s['ev']['kind'] == 'cold' and s['ev']['item'] == 'pants' and face.endswith('byeol/face_cold.svg'), f'kids 추운 날 치마 → 긴바지 · 추운 표정 {s["ev"]} {face}')
+    ok(not errs, f'kids 별이 오류 없음 {errs[:2]}')
+    await ctx.close()
+    # 3) 율이: 치마·머리띠는 없어요(니트는 있어요) · 비 오는 날 정답대로 → 딱 좋아요(웃는 얼굴)
+    ctx, pg, errs = await open_closet(b, 'rain', 'boy')
+    ks = await pg.eval_on_selector_all('.du-item', 'els => els.map(e => e.dataset.k)')
+    ok('knit' in ks and 'skirt' not in ks and not any(k.startswith('hairband') for k in ks) and 'earmuffs' in ks, f'kids 율이 옷 칸 {ks}')
+    await pg.evaluate("() => { const s = JMDressUp.current.state(); for (const k of (s.cplan || s.plan).items) if (!JMDressUp.current.state().worn.includes(k)) JMDressUp.current.wear(k) }"); await pg.wait_for_timeout(300)
+    await pg.click('[data-act="out"]', force=True); await pg.wait_for_selector('.du-bubble:not([hidden])', timeout=6000); await pg.wait_for_timeout(900)
+    s = await state(pg); face = await pg.evaluate("() => { const e = document.querySelector('.du-walker img.du-face'); return e ? e.getAttribute('src').split('?')[0] : '' }")
+    ok(s['ev']['ok'] and face.endswith('yul/face_smile.svg') and any('율이가 날씨에 맞게 입었어요' in t for t in s['said']), f'kids 율이 비 오는 날 딱 좋아요 {s["ev"]} {face}')
+    if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'kids-outside.png'))
+    await pg.click('[data-act="again"]', force=True); await pg.wait_for_timeout(300)
+    ok(not errs, f'kids 율이 오류 없음 {errs[:2]}')
+    await ctx.close()
+    # 3-1) 칸 넘침 없음: 별이·율이 × 날씨 6 × 4개·8개
+    ctx = await b.new_context(viewport={'width': 1920, 'height': 1080}, reduced_motion='reduce'); pg = await ctx.new_page()
+    await pg.add_init_script("try{localStorage.removeItem('jm-weather.dressUp')}catch(e){}")
+    for who in ('girl', 'boy'):
+        for wx in WX:
+            for lv in (4, 8):
+                await pg.goto(f'{BASE}?dressup=1&mockweather={wx}&dresschar={who}&dresslevel={lv}', wait_until='load'); await pg.wait_for_selector('.jmdu .du-win', timeout=20000)
+                await pg.evaluate("() => JMDressUp.current.go('closet')"); await pg.wait_for_selector('.du-closet')
+                r = await pg.evaluate("""() => { const z = document.querySelector('.du-zones').getBoundingClientRect(), f = document.querySelector('.du-foot .du-out').getBoundingClientRect(), m = document.querySelector('.du-foot .du-alloff').getBoundingClientRect();
+                  const its = [...document.querySelectorAll('.du-item')].map(e => e.getBoundingClientRect()), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+                  return its.filter(r => r.right > z.right + 4 || r.bottom > z.bottom + 4 || hit(r, f) || hit(r, m)).length + (JMDressUp.current.state().choice.items.length === document.querySelectorAll('.du-item:not(.deco)').length ? 0 : 100) }""")
+                ok(r == 0, f'kids 칸 넘침 없음 {who}/{wx}/{lv} {r}')
+    await ctx.close()
+    # 4) 율이를: 다시 입어 볼래요 → 「율이를 도와줘요.」
+    ctx, pg, errs = await open_closet(b, 'rain', 'boy')
+    await pg.click('[data-act="out"]', force=True); await pg.wait_for_selector('.du-bubble:not([hidden])', timeout=6000); await pg.wait_for_timeout(300)
+    await pg.click('[data-act="retry"]', force=True); await pg.wait_for_timeout(300); s = await state(pg)
+    ok(any(t.startswith('율이를 도와줘요.') for t in s['said']), f'kids 율이를 {s["said"][-2:]}')
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+        if '--only-kids' in sys.argv:   # 율이·별이 시험만 빠르게
+            await kids_tests(b); await b.close()
+            print(('실패 %d / %d' % (len(fails), n)) if fails else '모두 통과 (%d)' % n); sys.exit(1 if fails else 0)
         fast = await b.new_context(viewport={'width': 1920, 'height': 1080}, reduced_motion='reduce')
         for wx in WX:
             for who in WHO:
                 await run(fast, wx, who)
         await fast.close()
         await motion_tests(b)
+        for w in WHO: await undress_tests(b, w)
+        if KIDS: await kids_tests(b)
         # 애니메이션 줄이기: prefers-reduced-motion 이면 still
         ctx = await b.new_context(viewport={'width': 1920, 'height': 1080}, reduced_motion='reduce')
         pg = await ctx.new_page()
