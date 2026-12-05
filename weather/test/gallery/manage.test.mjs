@@ -51,3 +51,26 @@ for (const a of [...new Set([...man.matchAll(/'(galleryManage\w+)'/g)].map(m => 
 // 토큰·PIN 이 클라이언트에 없어요
 for (const f of ['../../js/gallery-manage.js', '../../js/gallery-core.js', '../../js/gallery-admin.js']) { const s = readFileSync(new URL(f, import.meta.url), 'utf8'); ok(!/github_pat_|ghp_[A-Za-z0-9]{10}|GH_TOKEN\s*[:=]\s*['"]/.test(s), 'no token in ' + f); }
 console.log('gallery manage ok', n);
+
+// ───── 사용법 영상 입력칸(관리자 수정 · 올리기) ─────
+{
+  const mj = readFileSync(new URL('../../js/gallery-manage.js', import.meta.url), 'utf8');
+  const V = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing';
+  ok(C.metaProblems({ title: 'a', videoUrl: V }, {}).length === 0 && C.metaProblems({ title: 'a', videoUrl: '' }, {}).length === 0 && C.metaProblems({ title: 'a' }, {}).length === 0, 'metaProblems: video ok/empty');
+  ok(C.metaProblems({ title: 'a', videoUrl: 'javascript:alert(1)' }, {}).length === 1 && C.metaProblems({ title: 'a', videoUrl: 'https://evil.com/x' }, {}).length === 1 && C.metaProblems({ title: 'a', videoUrl: V, videoThumb: 'https://evil.com/x.jpg' }, {}).length === 1 && C.metaProblems({ title: 'a', videoUrl: V, videoTitle: 'x'.repeat(41) }, {}).length === 1, 'metaProblems: video blocked');
+  // 입력칸·단추·안내·검사·저장 본문이 화면 코드에 있어요
+  ok(/id="gmVideo"/.test(mj) && /data-gm="vpaste">📋 드라이브 링크 붙여넣기/.test(mj) && /data-gm="vpreview">↗ 미리 열기/.test(mj) && /링크가 있는 모든 사용자/.test(mj), 'manage form: input, paste, preview, share hint');
+  ok(/videoUrl: F\.videoUrl\.trim\(\)/.test(mj) && (mj.match(/videoUrl: F\.videoUrl\.trim\(\)/g) || []).length === 2, 'both EditMeta and EditLink bodies carry video');
+  ok(/C\.videoUrlProblem\(F\.videoUrl\)/.test(mj) && /서버 업데이트가 필요해요/.test(mj) && /!r\.video/.test(mj), 'format check + old-server notice reuse');
+  ok(/global\.open\(C\.cleanVideoUrl\(vu2\), '_blank'\)/.test(mj) && /vw\.opener = null/.test(mj), 'preview opens cleaned url in new window');
+  const gj = readFileSync(new URL('../../js/gallery.js', import.meta.url), 'utf8');
+  ok(/id="fVideo"/.test(gj) && /사용법 영상 링크\(있으면\)/.test(gj) && /videoUrl: C\.cleanVideoUrl\(m\.videoUrl\)/.test(gj), 'upload form field + submit body');
+  const ga = readFileSync(new URL('../../js/gallery-admin.js', import.meta.url), 'utf8');
+  ok(/r\.video && r\.video\.url/.test(ga), 'approval screen shows the submitted video');
+  // 시험 서버(목)가 저장·검증해요: 영상 칸 저장, 허용 밖 주소 거절, 지우기, 옛 서버 신호(video:1)
+  globalThis.window = globalThis; globalThis.location = { search: '?mockgalleryadmin=quiet' };
+  const noop = () => {}; Object.assign(globalThis, { document: { readyState: 'complete', addEventListener: noop, getElementById: () => null, createElement: () => ({ style: {} }), body: {}, head: {} }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, setInterval: noop, addEventListener: noop, dispatchEvent: noop });
+  const mk = readFileSync(new URL('../../js/gallery-admin-mock.js', import.meta.url), 'utf8');
+  ok(/video: 1/.test(mk) && /applyVideo\(x, m, ch\)/.test(mk) && /applyVideo\(l, k, cl\)/.test(mk), 'mock server saves video for apps and cards');
+}
+console.log('manage video ok', n);

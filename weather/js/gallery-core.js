@@ -276,6 +276,66 @@
   }
   function shrinkImage(file, maxBytes) { return recompress(file, { maxBytes: maxBytes }); }
 
+
+  /* ───── 사용법 영상(선택 필드 videoUrl · videoTitle · videoThumb) ─────
+     카드(index.json 작품·links.json 바깥 카드 모두)에 있으면 상세에 큼직한 영상 박스(16:9)가 생겨요. 서버(Code.gs galmVideoUrlOk_)와 같은 눈높이로 거르고, 틀리면 조용히 무시해요.
+     주소: https 만 · 호스트는 아래 목록 · 사용자·포트·공백·따옴표·꺾쇠·역슬래시 없음 · 300자 이하. 썸네일(videoThumb)은 영상 호스트 + 유튜브 그림 서버(i.ytimg.com·img.youtube.com). */
+  var VIDEO_HOSTS = ['drive.google.com', 'youtube.com', 'www.youtube.com', 'youtu.be', 'viceom81.github.io'];
+  var VIDEO_THUMB_HOSTS = VIDEO_HOSTS.concat(['i.ytimg.com', 'img.youtube.com']);
+  function hostOkUrl(u, hosts) {
+    if (typeof u !== 'string') return '';
+    u = u.trim();
+    if (u.length < 12 || u.length > 300 || /[\s\u0000-\u001f\\<>"'`]/.test(u)) return '';
+    var m = /^https:\/\/([^\/?#:@]+)(?:[\/?#].*)?$/.exec(u);
+    if (!m || hosts.indexOf(m[1].toLowerCase()) < 0) return '';
+    try { var x = new URL(u); if (x.protocol !== 'https:' || x.username || x.password || x.port) return ''; } catch (e) { return ''; }
+    return u;
+  }
+  function cleanVideoUrl(u) { return hostOkUrl(u, VIDEO_HOSTS); }
+  function cleanVideoThumb(u) { return hostOkUrl(u, VIDEO_THUMB_HOSTS); }
+  function cleanVideoTitle(t) { return String(t == null ? '' : t).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); }
+  function videoKind(u) { var m = /^https:\/\/([^\/?#:@]+)/.exec(String(u || '')); var h = m ? m[1].toLowerCase() : ''; return h === 'drive.google.com' ? 'drive' : (h === 'youtube.com' || h === 'www.youtube.com' || h === 'youtu.be') ? 'youtube' : h ? 'site' : ''; }
+  function driveId(u) { var m = /^https:\/\/drive\.google\.com\/(?:file\/d\/|file\/u\/\d+\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,80})/.exec(String(u || '')); return m ? m[1] : ''; }
+  function youtubeId(u) {
+    var s = String(u || ''), m = /^https:\/\/youtu\.be\/([A-Za-z0-9_-]{6,20})/.exec(s) || /^https:\/\/(?:www\.)?youtube\.com\/(?:embed\/|shorts\/|live\/)([A-Za-z0-9_-]{6,20})/.exec(s) || /^https:\/\/(?:www\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{6,20})/.exec(s);
+    return m ? m[1] : '';
+  }
+  // 박스 자리에서 재생할 수 있는 주소(드라이브 /preview · 유튜브 embed). 안 되는 주소(예: viceom81.github.io 페이지)는 ''(새 창으로만 열어요)
+  function videoEmbedUrl(u) {
+    u = cleanVideoUrl(u); if (!u) return '';
+    var k = videoKind(u), id;
+    if (k === 'drive') { id = driveId(u); return id ? 'https://drive.google.com/file/d/' + id + '/preview' : ''; }
+    if (k === 'youtube') { id = youtubeId(u); return id ? 'https://www.youtube.com/embed/' + id + '?rel=0' : ''; }
+    return '';
+  }
+  // 영상 박스 그림 후보: videoThumb → (드라이브) 드라이브 썸네일 → (유튜브) 유튜브 그림. 모두 없으면 ''(앱 대표 그림 위에 ▶)
+  function videoThumbUrl(card) {
+    card = card || {};
+    var t = cleanVideoThumb(card.videoThumb); if (t) return t;
+    var u = cleanVideoUrl(card.videoUrl), k = videoKind(u), id;
+    if (k === 'drive' && (id = driveId(u))) return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800';
+    if (k === 'youtube' && (id = youtubeId(u))) return 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+    return '';
+  }
+  // 박스 자리 재생 iframe 의 sandbox. 주소는 videoEmbedUrl 이 만든 구글 드라이브·유튜브 것뿐이라(다른 출처) allow-same-origin 을 줘도 상황판 저장소에는 닿지 않아요(그 영상 사이트가 제대로 돌아가려면 필요). 상황판과 같은 출처 주소(viceom81.github.io)는 embed 하지 않고 새 창으로만 열어요.
+  var VIDEO_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
+  // 입력칸 점검: 비어 있으면 '' (선택). 문제가 있으면 안내 글.
+  function videoUrlProblem(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '';
+    if (u.length > 300) return '주소가 너무 길어요(300자까지).';
+    if (/[\s\u0000-\u001f\\<>"'`]/.test(u)) return '주소에 띄어쓰기나 특수 글자가 있어요.';
+    if (u.indexOf('https://') !== 0) return '주소는 https:// 로 시작해야 해요.';
+    if (!cleanVideoUrl(u)) return '구글 드라이브·유튜브 주소만 쓸 수 있어요(drive.google.com · youtube.com · youtu.be).';
+    return '';
+  }
+  function videoThumbProblem(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '';
+    if (/[\s\u0000-\u001f\\<>"'`]/.test(u) || u.length > 300) return '그림 주소에 띄어쓰기·특수 글자가 있거나 너무 길어요.';
+    return cleanVideoThumb(u) ? '' : 'https:// 로 시작하는 구글 드라이브·유튜브·viceom81.github.io 그림 주소만 쓸 수 있어요.';
+  }
+
   /* ───── 바깥 프로그램 카드(links.json) ─────
      에이랩은 갤러리 서버가 쓰는 index.json(격리 창으로 열리는 작품)과, 서버가 건드리지 않는 links.json(바깥 GitHub Pages 주소로 열리는 카드)을 합쳐 보여 줘요.
      보안: url 은 아래 화이트리스트(https://viceom81.github.io/ 로 시작, 사용자·포트·공백 없음)만 허용하고, 아니면 카드를 보여 주지 않아요. 열 때는 새 창(noopener)이에요. */
@@ -300,7 +360,7 @@
     var th = String(a.thumb || '');
     return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
-      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, openMode: openModeOf(a), hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4) };
+      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, openMode: openModeOf(a), hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4), videoUrl: cleanVideoUrl(a.videoUrl), videoTitle: cleanVideoTitle(a.videoTitle), videoThumb: cleanVideoThumb(a.videoThumb) };
   }
   // lists: [links.json 의 links 배열, …](앞쪽이 우선) · takenIds: 이미 쓰는 index.json 의 id(겹치면 index 쪽이 이겨요). 중복 id 는 먼저 나온 것만 남겨요.
   function mergeLinks(lists, takenIds, opt) {
@@ -345,6 +405,9 @@
     if (String(m.desc || '').length > (+lim.maxDesc || 120)) out.push('설명은 ' + (+lim.maxDesc || 120) + '자까지예요.');
     if (m.how != null && String(m.how).length > (+lim.maxHow || 300)) out.push('사용법은 ' + (+lim.maxHow || 300) + '자까지예요.');
     if (m.sources != null && String(m.sources).length > (+lim.maxSources || 100)) out.push('출처는 ' + (+lim.maxSources || 100) + '자까지예요.');
+    if (m.videoUrl != null) { var vp = videoUrlProblem(m.videoUrl); if (vp) out.push(vp); }
+    if (m.videoThumb != null) { var tp = videoThumbProblem(m.videoThumb); if (tp) out.push(tp); }
+    if (m.videoTitle != null && String(m.videoTitle).length > 40) out.push('영상 이름은 40자까지예요.');
     return out;
   }
   function tagList(s) { var out = []; String(s == null ? '' : s).split(/[,，\n]/).forEach(function (x) { x = x.replace(/[\u0000-\u001F<>&"'`=+@]/g, '').trim(); if (x && x.length <= 12 && out.indexOf(x) < 0 && out.length < 8) out.push(x); }); return out; }
@@ -365,6 +428,7 @@
 
   var api = {
     githubEditUrl: githubEditUrl, linkUrlProblem: linkUrlProblem, metaProblems: metaProblems, tagList: tagList, textToBase64: textToBase64, base64ToText: base64ToText, codeReview: codeReview, histInfo: histInfo, utf8Bytes: utf8Bytes,
+    VIDEO_HOSTS: VIDEO_HOSTS, cleanVideoUrl: cleanVideoUrl, cleanVideoThumb: cleanVideoThumb, cleanVideoTitle: cleanVideoTitle, videoKind: videoKind, videoEmbedUrl: videoEmbedUrl, VIDEO_SANDBOX: VIDEO_SANDBOX, videoThumbUrl: videoThumbUrl, videoUrlProblem: videoUrlProblem, videoThumbProblem: videoThumbProblem, driveId: driveId, youtubeId: youtubeId,
     LINK_PREFIX: LINK_PREFIX, isAllowedUrl: isAllowedUrl, cleanLink: cleanLink, mergeLinks: mergeLinks,
     SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,

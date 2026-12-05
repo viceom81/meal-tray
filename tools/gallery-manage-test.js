@@ -233,5 +233,52 @@ const hp = s => vm.runInContext('galmHistParse_(' + JSON.stringify(s) + ')', U);
 eq(hp('20261205-134501-v7.html.txt'), { at: '2026-12-05 13:45', ver: 7 }, 'galmHistParse_'); eq(hp('../x'), null, 'galmHistParse_ 나쁜 이름');
 eq(vm.runInContext('galmHistName_("20261205-134501", 7)', U), '20261205-134501-v7.html.txt', 'galmHistName_');
 
+/* ═════ 사용법 영상 칸(videoUrl · videoTitle · videoThumb) ═════ */
+section('사용법 영상: 허용 호스트 검증 · 저장 · 기존 필드 보존 · 지우기 · 수정기록');
+{
+  const V = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing', YT = 'https://youtu.be/dQw4w9WgXcQ';
+  const okU = s => vm.runInContext('galmVideoUrlOk_(' + JSON.stringify(s) + ')', U);
+  ok(okU(V) && okU(YT) && okU('https://www.youtube.com/watch?v=abc') && okU('https://youtube.com/watch?v=abc') && okU(P + 'x/') && okU('https://DRIVE.google.com/file/d/abcdefghij/view'), 'galmVideoUrlOk_ 허용 호스트');
+  for (const bad of ['http://drive.google.com/file/d/abcdefghij/view', 'javascript:alert(1)', 'https://evil.com/x', 'https://drive.google.com.evil.com/x', 'https://drive.google.com@evil.com/x', 'https://drive.google.com:8080/x', 'https://drive.google.com/a b', 'https://drive.google.com/a"b', 'https://drive.google.com/' + 'x'.repeat(300), '', null, 5, 'data:text/html,x', 'https://m.youtube.com/watch?v=abc'])
+    ok(!okU(bad), 'galmVideoUrlOk_ 거절: ' + String(bad).slice(0, 40));
+  const E2 = env(); const id = ID;
+  const meta = (extra) => ({ title: '숫자 세기', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
+  // 영상 칸이 없는 저장은 기존 영상 칸을 건드리지 않아요
+  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: V, videoTitle: '숫자 세기 사용법', videoThumb: 'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOp&sz=w800' }) });
+  ok(rr.ok && rr.video === 1 && ['videoUrl', 'videoTitle', 'videoThumb'].every(k => rr.changed.includes(k)), '영상 저장 성공 + 서버가 video:1 로 알려요: ' + JSON.stringify(rr));
+  let a2 = E2.idx().apps[0]; ok(a2.videoUrl === V && a2.videoTitle === '숫자 세기 사용법' && a2.videoThumb.startsWith('https://drive.google.com/thumbnail') && a2.title === '숫자 세기' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드(file·sha256) 보존');
+  ok(E2.idx().apps[1].videoUrl === undefined, '다른 카드에는 안 생겨요');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ title: '글만 고침' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === V && a2.videoTitle === '숫자 세기 사용법' && !rr.changed.some(k => /^video/.test(k)), '영상 칸 없이 저장하면 영상은 그대로');
+  const row2 = E2.ctx.galRowBy_(id); ok(row2.video && row2.video.u === V && row2.video.t === '숫자 세기 사용법', '접수 시트 「사용법영상」 열에도 기록(27번째 칸이 자동으로 생겨요)');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: YT, videoTitle: '' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === YT && a2.videoTitle === undefined && a2.videoThumb === undefined, '유튜브로 바꾸고 제목·이미지를 비우면 그 칸은 지워져요');
+  for (const [why, vm2] of [['허용 밖 호스트', { videoUrl: 'https://evil.com/a.mp4' }], ['javascript:', { videoUrl: 'javascript:alert(1)' }], ['http', { videoUrl: 'http://drive.google.com/file/d/abcdefghij/view' }], ['너무 긴 제목', { videoUrl: V, videoTitle: 'ㄱ'.repeat(41) }], ['허용 밖 이미지 주소', { videoUrl: V, videoThumb: 'https://evil.com/x.jpg' }], ['긴 주소', { videoUrl: 'https://drive.google.com/' + 'x'.repeat(300) }]]) {
+    const x = E2.m('galleryManageEditMeta', { id, meta: meta(vm2) }); ok(!x.ok && /^(video|bad)$/.test(x.error), why + ' 거절 → ' + x.error);
+  }
+  a2 = E2.idx().apps[0]; ok(a2.videoUrl === YT, '거절된 요청은 저장소를 안 바꿔요');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: '' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === undefined && a2.videoTitle === undefined && !('videoUrl' in a2), '주소를 비우면 영상 칸이 지워져요');
+  const logRows = E2.sheets['갤러리수정기록'] ? E2.sheets['갤러리수정기록'].d || [] : null;
+  const logTxt = JSON.stringify(E2.sheets['갤러리수정기록'] || {}); ok(/영상 drive\.google\.com/.test(logTxt) && /영상 지움/.test(logTxt) && !logTxt.includes('1AbCdEfGhIjKlMnOp'), '수정기록 시트에 영상 호스트만 남고 주소 원문은 없어요');
+  // 바깥 카드
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터', desc: '설명', author: '지구별 선생님', subjects: ['math'], grades: ['전학년'], level: ['기본교육과정'], tags: ['수'], url: P + 'math-playground/', videoUrl: V, videoTitle: '놀이터 사용법' } });
+  let l2 = E2.lnk().links[0]; ok(rr.ok && rr.video === 1 && l2.videoUrl === V && l2.videoTitle === '놀이터 사용법' && l2.thumb === 'link-thumbs/math-playground.jpg' && l2.id === LID, '바깥 카드 영상 저장 + 기존 필드(thumb) 보존');
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터 둘', url: P + 'math-playground/', subjects: ['math'], grades: ['전학년'] } });
+  l2 = E2.lnk().links[0]; ok(rr.ok && l2.videoUrl === V && l2.title === '수학 놀이터 둘', '영상 칸 없이 저장하면 영상은 그대로');
+  rr = E2.m('galleryManageEditLink', { id: LID, link: { title: 'a', url: P + 'a/', videoUrl: 'https://evil.com/x' } }); ok(!rr.ok && rr.error === 'video', '바깥 카드도 허용 밖 호스트는 거절');
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터 둘', url: P + 'math-playground/', subjects: ['math'], grades: ['전학년'], videoUrl: '' } });
+  l2 = E2.lnk().links[0]; ok(rr.ok && !('videoUrl' in l2) && !('videoTitle' in l2) && !('videoThumb' in l2), '바깥 카드 영상 지우기');
+  // 올리기 → 접수 줄 → 승인 때 index 칸
+  const mm = vm.runInContext('galMeta_(' + JSON.stringify({ title: 't', desc: 'd', videoUrl: V, videoTitle: '제목' }) + ', {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100})', U);
+  ok(mm.video && mm.video.url === V && mm.video.title === '제목', 'galMeta_(올리기)가 영상을 받아요');
+  eq(vm.runInContext('galMeta_({title:"t"}, {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100}).video', U), null, '영상 칸이 없으면 video=null');
+  let thrown = ''; try { vm.runInContext('galMeta_({title:"t",videoUrl:"https://evil.com/x"}, {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100})', U); } catch (e) { thrown = e.code; } eq(thrown, 'video', 'galMeta_ 허용 밖 주소는 video 오류');
+  const ent = vm.runInContext('galIndexVideo_({id:"x"}, {video:{u:' + JSON.stringify(V) + ',t:"제목",h:""}})', U); ok(ent.videoUrl === V && ent.videoTitle === '제목' && !('videoThumb' in ent), 'galIndexVideo_ 승인 때 index 칸으로');
+  ok(!('videoUrl' in vm.runInContext('galIndexVideo_({id:"x"}, {video:{u:"https://evil.com/x",t:""}})', U)) && !('videoUrl' in vm.runInContext('galIndexVideo_({id:"x"}, {video:null})', U)), '시트에 손으로 넣은 나쁜 주소·빈 칸은 승인 때 무시');
+  // 옛 시트(26칸)에 새 열이 자동으로 덧붙는지
+  const E3b = env(); const sh = E3b.ctx.galSh_(); ok(typeof sh.getMaxColumns !== 'function' || sh.getMaxColumns() >= 27, '시트에 27번째 칸 확보');
+}
+
 console.log('\n통과 ' + pass + ' · 실패 ' + fail);
 process.exit(fail ? 1 : 0);

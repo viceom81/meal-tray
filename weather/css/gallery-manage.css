@@ -124,3 +124,9 @@ html:has(.gm-ov:not([hidden]):not(.gm-stage)), body:has(.gm-ov:not([hidden]):not
 .gm-dbar { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
 .gm-dtag { color: #1B5E92; }
 @media (prefers-reduced-motion: reduce) { .gm-ov { animation: none; } }
+
+/* 사용법 영상 칸(수정 화면) */
+.gm-vidbox { border: .15em dashed #E6B422; border-radius: .9em; background: #FFFBEA; padding: .6em .7em; display: flex; flex-direction: column; gap: .5em; }
+.gm-vidbox > b { font-size: .95em; color: #5C4300; font-weight: 600; }
+.gm-vidrow { display: flex; gap: .5em; align-items: stretch; flex-wrap: wrap; } .gm-vidrow input { flex: 1; min-width: 12em; }
+.gm-vidbox .gm-btn { min-height: 2.6em; }

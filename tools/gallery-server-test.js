@@ -345,6 +345,14 @@ ok(up4.ok && String(sheets['갤러리접수'].d[sheets['갤러리접수'].d.leng
 ok(post({ action: 'galleryList', atk }).wait.some(x => x.id === up4.id && !x.title.startsWith("'")), '목록으로 읽을 때는 따옴표를 떼요');
 
 /* ═════ 3. 주의사항 고치기 ═════ */
+{ // 사용법 영상(선택): 올리기에서 받고, 허용 밖 주소는 거절, 접수 시트 끝 칸에 기록
+  const T2 = 'd'.repeat(32), VU = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing';
+  let rv = post(withMeta({ token: T2, tok: T2 }, { title: '영상 있는 것', videoUrl: VU, videoTitle: '사용법' }));
+  ok(rv.ok, '영상 링크가 있는 올리기 접수'); const rowV = S.d.find(x => x[0] === rv.id);
+  ok(rowV && rowV.length >= 27 && JSON.parse(rowV[26]).u === VU && JSON.parse(rowV[26]).t === '사용법', '접수 시트 27번째 칸에 영상 기록');
+  rv = post(withMeta({ token: T2, tok: T2 }, { title: '나쁜 영상', videoUrl: 'https://evil.com/a.mp4' })); eq([rv.ok, rv.error], [false, 'video'], '허용 밖 영상 주소는 거절');
+  rv = post(withMeta({ token: T2, tok: T2 }, { title: '영상 없는 것' })); ok(rv.ok, '영상 칸이 없어도 접수'); ok(S.d.find(x => x[0] === rv.id)[26] === '', '영상 칸 빈값');
+}
 section('주의사항 고치기 · 원문 해시');
 const edited = JSON.parse(JSON.stringify(rules.rules));
 edited.items.find(i => i.id === 'R-review').text = '승인 뒤에 전시관에 올라가요(고침).';

@@ -169,7 +169,7 @@
     if (dirty() && M.sel !== id && !global.confirm('저장하지 않은 고침이 있어요. 다른 카드를 열까요?')) return;
     M.sel = id; M.edit = true; M.tab = 'info'; M.code = null; M.msg = ''; M.msgKind = '';
     var lv = x.level.length ? x.level.slice() : [];
-    M.form = { id: id, kind: x.kind, title: x.title, desc: x.desc || '', how: x.how || '', sources: x.sources || '', author: x.author || '', url: x.url || '', tags: (x.tags || []).join(', '), subjects: x.subjects.slice(), grades: x.grades.slice(), level: lv,
+    M.form = { id: id, kind: x.kind, title: x.title, desc: x.desc || '', how: x.how || '', sources: x.sources || '', author: x.author || '', url: x.url || '', videoUrl: x.videoUrl || '', videoTitle: x.videoTitle || '', videoThumb: x.videoThumb || '', tags: (x.tags || []).join(', '), subjects: x.subjects.slice(), grades: x.grades.slice(), level: lv,
       authorShown: x.authorShown !== false, thumb: undefined, thumbMsg: '', touched: false };
     paint();
   }
@@ -186,6 +186,7 @@
       '<div class="gm-f"><label for="gmDesc">설명 <small>(' + (+L.maxDesc || 120) + '자까지)</small></label><textarea id="gmDesc" data-f="desc" rows="2" maxlength="' + (+L.maxDesc || 120) + '">' + esc(F.desc) + '</textarea></div>' +
       (isApp ? '<div class="gm-f"><label for="gmHow">사용법 <small>(한 줄에 한 단계 · ' + (+L.maxHow || 300) + '자까지)</small></label><textarea id="gmHow" data-f="how" rows="4" maxlength="' + (+L.maxHow || 300) + '">' + esc(F.how) + '</textarea></div><div class="gm-f"><label for="gmSrc">출처 <small>(그림·소리를 어디서 가져왔는지)</small></label><input id="gmSrc" data-f="sources" value="' + esc(F.sources) + '" maxlength="' + (+L.maxSources || 100) + '" autocomplete="off"></div>' : '') +
       url +
+      videoHtml(F) +
       '<div class="gm-f"><label>교과 <small>(3개까지)</small></label><div class="gm-chips">' + chipRow(C.SUBJECTS, F.subjects, 'subjects') + '</div></div>' +
       '<div class="gm-f"><label>학년</label><div class="gm-chips">' + chipRow(C.GRADES, F.grades, 'grades') + '</div></div>' +
       '<div class="gm-f"><label>수준</label><div class="gm-chips">' + chipRow(lvOpts, F.level, 'level') + '</div></div>' +
@@ -195,29 +196,43 @@
       '<div class="gm-f"><label>대표 그림</label><div class="gm-thumbrow"><div class="gm-thumbprev">' + thumbPrev + '</div><div class="gm-thumbbtns"><label class="gm-btn sm blue gm-file">그림 파일 고르기<input type="file" id="gmThumbFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label><button type="button" class="gm-btn sm" data-gm="thumbnone">그림 없애기</button>' + (F.thumb !== undefined ? '<button type="button" class="gm-btn sm" data-gm="thumbkeep">원래대로</button>' : '') + '</div></div>' + presets + (F.thumbMsg ? '<small class="gm-hint">' + esc(F.thumbMsg) + '</small>' : '<small class="gm-hint">' + (isApp ? '기본 그림을 고르거나 그림 파일을 올려요(작게 줄여 줘요).' : '그림 파일을 올리면 갤러리 저장소에 저장돼요.') + '</small>') + '</div>' +
       '</div>';
   }
+  function videoMsg(F) { var p = C.videoUrlProblem(F.videoUrl); return p || (String(F.videoUrl || '').trim() ? '✓ 쓸 수 있는 주소예요' : '비워 두면 영상 칸이 없어져요(선택).'); }
+  function videoHtml(F) {
+    var p = C.videoUrlProblem(F.videoUrl), tp = C.videoThumbProblem(F.videoThumb);
+    return '<div class="gm-f gm-vidbox"><b>🎬 사용법 영상 링크 <small>(선택)</small></b>' +
+      '<div class="gm-vidrow"><input id="gmVideo" data-f="videoUrl" type="url" value="' + esc(F.videoUrl) + '" maxlength="300" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view?usp=sharing" aria-label="사용법 영상 링크"><button type="button" class="gm-btn sm blue" data-gm="vpaste">📋 드라이브 링크 붙여넣기</button><button type="button" class="gm-btn sm" data-gm="vpreview">↗ 미리 열기</button></div>' +
+      '<small id="gmVideoMsg" class="' + (p ? 'bad' : String(F.videoUrl || '').trim() ? 'good' : '') + '">' + esc(videoMsg(F)) + '</small>' +
+      '<small class="gm-hint">드라이브에서 영상 파일의 공유를 <b>「링크가 있는 모든 사용자」</b>로 바꾼 뒤 링크를 복사해 붙여넣어요. (유튜브 주소도 돼요)</small>' +
+      '<label for="gmVideoTitle">영상 이름 <small>(40자까지 · 비우면 「사용법 영상」)</small></label><input id="gmVideoTitle" data-f="videoTitle" value="' + esc(F.videoTitle) + '" maxlength="40" autocomplete="off">' +
+      '<label for="gmVideoThumb">영상 대표 이미지 주소 <small>(선택 · 비우면 드라이브 썸네일 → 카드 대표 그림)</small></label><input id="gmVideoThumb" data-f="videoThumb" type="url" value="' + esc(F.videoThumb) + '" maxlength="300" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/thumbnail?id=…&sz=w800"><small id="gmVideoThumbMsg" class="' + (tp ? 'bad' : '') + '">' + esc(tp) + '</small></div>';
+  }
   function readForm() {
     var F = M.form; if (!F) return;
     var get = function (id) { var e = $(id); return e ? e.value : null; };
     var t = get('#gmTitle'); if (t !== null) F.title = t; var d = get('#gmDesc'); if (d !== null) F.desc = d; var h = get('#gmHow'); if (h !== null) F.how = h; var s = get('#gmSrc'); if (s !== null) F.sources = s;
     var u = get('#gmUrl'); if (u !== null) F.url = u; var tg = get('#gmTags'); if (tg !== null) F.tags = tg; var au = get('#gmAuth'); if (au !== null) F.author = au;
+    var vu = get('#gmVideo'); if (vu !== null) F.videoUrl = vu; var vt = get('#gmVideoTitle'); if (vt !== null) F.videoTitle = vt; var vh = get('#gmVideoThumb'); if (vh !== null) F.videoThumb = vh;
   }
   function saveInfo() {
     if (M.busy) return; readForm();
     var F = M.form, x = cur(); if (!F || !x) return;
     var lim = M.limits || {}, probs = C.metaProblems({ title: F.title, desc: F.desc, how: F.kind === 'app' ? F.how : null, sources: F.kind === 'app' ? F.sources : null }, lim);
     if (F.kind === 'link') { var up = C.linkUrlProblem(F.url); if (up) probs.push(up); }
+    { var vp = C.videoUrlProblem(F.videoUrl) || C.videoThumbProblem(F.videoThumb); if (vp) probs.push(vp); if (String(F.videoTitle || '').length > 40) probs.push('영상 이름은 40자까지예요.'); }
     if (!F.subjects.length) probs.push('교과를 하나 이상 골라 주세요.'); if (!F.grades.length) probs.push('학년을 하나 이상 골라 주세요.');
     if (probs.length) { setMsg(probs[0], 'err'); return; }
     var tags = C.tagList(F.tags), body = { id: F.id };
-    if (F.kind === 'app') body.meta = { title: F.title.trim(), desc: F.desc.trim(), how: F.how, sources: F.sources.trim(), subjects: F.subjects, grades: F.grades, level: F.level, tags: tags, authorShown: F.authorShown };
-    else body.link = { title: F.title.trim(), desc: F.desc.trim(), author: F.author.trim(), subjects: F.subjects, grades: F.grades, level: F.level, tags: tags, url: F.url.trim() };
+    if (F.kind === 'app') body.meta = { title: F.title.trim(), desc: F.desc.trim(), how: F.how, sources: F.sources.trim(), subjects: F.subjects, grades: F.grades, level: F.level, tags: tags, authorShown: F.authorShown, videoUrl: F.videoUrl.trim(), videoTitle: F.videoTitle.trim(), videoThumb: F.videoThumb.trim() };
+    else body.link = { title: F.title.trim(), desc: F.desc.trim(), author: F.author.trim(), subjects: F.subjects, grades: F.grades, level: F.level, tags: tags, url: F.url.trim(), videoUrl: F.videoUrl.trim(), videoTitle: F.videoTitle.trim(), videoThumb: F.videoThumb.trim() };
     if (F.thumb !== undefined) body.thumb = F.thumb;
     busy(true, '저장하는 중… (GitHub 에 올려요, 몇 초 걸려요)');
     req(F.kind === 'app' ? 'galleryManageEditMeta' : 'galleryManageEditLink', body).then(function (r) {
-      busy(false); var id = F.id; return load(true).then(function () { M.form = null; startEdit(id); M.form.touched = false; setMsg('저장했어요.' + (r.changed && r.changed.length ? ' (바뀐 곳: ' + r.changed.map(fieldName).join(', ') + ')' : ' (바뀐 곳은 없었어요)') + ' 갤러리에는 잠시 뒤에 반영돼요.', 'ok'); });
+      busy(false); var id = F.id, vWas = (x.videoUrl || '') + '|' + (x.videoTitle || '') + '|' + (x.videoThumb || ''), vNow = F.videoUrl.trim() + '|' + F.videoTitle.trim() + '|' + F.videoThumb.trim(), vOld = vWas !== vNow && !r.video; // 옛 서버는 영상 칸을 모르고 그냥 지나가요
+      if (vOld) { M.old = true; paintBanner(); }
+      return load(true).then(function () { M.form = null; startEdit(id); M.form.touched = false; if (vOld) { setMsg('다른 글은 저장했지만 사용법 영상은 저장되지 않았어요. 서버 업데이트가 필요해요(DEPLOY.md 「에이랩 관리자 수정」).', 'err'); return; } setMsg('저장했어요.' + (r.changed && r.changed.length ? ' (바뀐 곳: ' + r.changed.map(fieldName).join(', ') + ')' : ' (바뀐 곳은 없었어요)') + ' 갤러리에는 잠시 뒤에 반영돼요.', 'ok'); });
     }, function (e) { busy(false); setMsg(explain(e), 'err'); if (e && e.code === 'action') { M.old = true; paintBanner(); } });
   }
-  function fieldName(k) { return ({ title: '제목', desc: '설명', how: '사용법', sources: '출처', subjects: '교과', grades: '학년', level: '수준', tags: '태그', author: '작성자', authorShown: '이름 표시', thumb: '대표 그림', url: '주소', subject: '교과', grade: '학년', status: '상태' })[k] || k; }
+  function fieldName(k) { return ({ title: '제목', desc: '설명', how: '사용법', sources: '출처', subjects: '교과', grades: '학년', level: '수준', tags: '태그', author: '작성자', authorShown: '이름 표시', thumb: '대표 그림', url: '주소', videoUrl: '사용법 영상', videoTitle: '영상 이름', videoThumb: '영상 이미지', subject: '교과', grade: '학년', status: '상태' })[k] || k; }
   function busy(on, t) { M.busy = !!on; if (t) setMsg(t, ''); M.ov && M.ov.classList.toggle('gm-busy', !!on); var bs = M.ov ? M.ov.querySelectorAll('.gm-acts .gm-btn, [data-gm=codesave]') : []; for (var i = 0; i < bs.length; i++) bs[i].disabled = !!on; }
 
   /* ───── 코드 고치기 ───── */
@@ -323,10 +338,19 @@
   }
 
   /* ───── 이벤트 ───── */
+  function pasteVideo() {
+    var vi = $('#gmVideo'); if (!vi) return;
+    function put(t) { vi.value = String(t || '').trim(); if (M.form) M.form.touched = true; vi.dispatchEvent(new Event('input', { bubbles: true })); vi.focus(); }
+    var cb = global.navigator && navigator.clipboard;
+    if (!cb || !cb.readText) { vi.focus(); setMsg('이 칸을 누르고 붙여넣기(길게 누르기 → 붙여넣기)를 해 주세요.', ''); return; }
+    cb.readText().then(function (t) { if (!String(t || '').trim()) { setMsg('복사해 둔 링크가 없어요. 드라이브에서 「링크 복사」를 먼저 해 주세요.', 'err'); return; } put(t); setMsg(C.videoUrlProblem(t) || '붙여넣었어요. [↗ 미리 열기]로 확인한 뒤 [💾 저장]을 눌러요.', C.videoUrlProblem(t) ? 'err' : 'ok'); }, function () { vi.focus(); setMsg('붙여넣기를 허용하지 않았어요. 이 칸을 누르고 직접 붙여넣어 주세요.', ''); });
+  }
   function onClick(e) {
     var t = e.target.closest && e.target.closest('[data-gm]'); if (!t || !M.ov.contains(t) || t.disabled) return;
     var a = t.getAttribute('data-gm'), F = M.form;
     switch (a) {
+      case 'vpaste': pasteVideo(); break;
+      case 'vpreview': { var vi = $('#gmVideo'), vu2 = vi ? vi.value.trim() : '', vpb = C.videoUrlProblem(vu2); if (!vu2) { setMsg('먼저 영상 링크를 붙여넣어 주세요.', 'err'); break; } if (vpb) { setMsg(vpb, 'err'); break; } var vw = null; try { vw = global.open(C.cleanVideoUrl(vu2), '_blank'); if (vw) vw.opener = null; } catch (er) {} if (!vw) setMsg('새 창이 막혔어요. 브라우저의 팝업 허용을 확인해 주세요.', 'err'); else setMsg('새 창에서 영상이 열려요. 안 보이면 드라이브 공유를 「링크가 있는 모든 사용자」로 바꿔 주세요.', ''); break; }
       case 'close': close(); break;
       case 'back': back(); break;
       case 'reload': if (!dirty() || global.confirm('저장하지 않은 고침이 있어요. 새로 불러오면 사라져요. 계속할까요?')) { M.form = null; M.code = null; load(true).then(function () { if (M.edit && cur()) startEdit(M.sel); }); } break;
@@ -365,6 +389,7 @@
     if (t.id === 'gmCode' && M.code) { M.code.text = t.value; clearTimeout(codeT); codeT = setTimeout(syncCodeUi, 250); return; }
     if (t.getAttribute && t.getAttribute('data-f') && M.form) {
       M.form.touched = true;
+      if (t.id === 'gmVideo' || t.id === 'gmVideoThumb') { var vf = { videoUrl: $('#gmVideo') ? $('#gmVideo').value : '', videoThumb: $('#gmVideoThumb') ? $('#gmVideoThumb').value : '' }, vm = $('#gmVideoMsg'), tm = $('#gmVideoThumbMsg'); if (vm) { var vpp = C.videoUrlProblem(vf.videoUrl); vm.textContent = videoMsg(vf); vm.className = vpp ? 'bad' : vf.videoUrl.trim() ? 'good' : ''; } if (tm) { var tpp = C.videoThumbProblem(vf.videoThumb); tm.textContent = tpp; tm.className = tpp ? 'bad' : ''; } }
       if (t.id === 'gmUrl') { var p = C.linkUrlProblem(t.value), m = $('#gmUrlMsg'); if (m) { m.textContent = p || '✓ 쓸 수 있는 주소예요'; m.className = p ? 'bad' : 'good'; } }
     }
   }

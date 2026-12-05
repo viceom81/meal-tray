@@ -267,3 +267,6 @@
 - **감사 기록**: 시트 「갤러리수정기록」(처음 쓸 때 만들어요) — 일시 · 처리자(관리자 로그인 때 적은 이름표) · 동작 · 대상 번호 · 요약(바뀐 칸 이름·크기만, 글 내용·코드·비밀번호는 안 남겨요) · 커밋.
 - 이제 `links.json` 도 서버가 고쳐 써요(카드 수정·숨김·삭제). 손으로 고쳐도 되지만, 서버가 쓰는 동안 겹치면 서버가 다시 읽어 3번까지 다시 시도해요.
 - 서버 시험: `node tools/gallery-manage-test.js` · 화면 시험: `weather/test/gallery/manage-harness.html?mockgalleryadmin=quiet&open=1`(시험 서버, `&mockmanage=old` 는 옛 서버 흉내).
+
+### (2026-12-06) 에이랩 「사용법 영상」 칸 — Code.gs 재배포 한 번 더 필요
+`galleryUpload`·`galleryManageEditMeta`·`galleryManageEditLink` 가 `videoUrl`·`videoTitle`·`videoThumb`(허용 호스트: drive.google.com · youtube.com · www.youtube.com · youtu.be · viceom81.github.io, 그림은 + i.ytimg.com · img.youtube.com)을 저장해요. **Code.gs 를 다시 배포(새 버전)** 해야 하고, 시트 「갤러리」 탭 맨 끝(AA열)에 「사용법영상」 열이 자동으로 덧붙어요. 재배포 전에 영상 칸을 저장하면 화면이 「서버 업데이트가 필요해요」 안내를 해요(다른 글은 저장돼요). 값 넣기: `node tools/set-video-link.mjs <id> <url> [제목]`(README 는 jm-gallery 의 「사용법 영상」 절).

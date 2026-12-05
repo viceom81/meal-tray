@@ -198,3 +198,27 @@ a.gl-btn { text-decoration: none; }
 .gl-lfslow { z-index: 2; background: rgba(255, 253, 249, .96); align-items: center; justify-content: center; }
 .gl-lfslow a { text-decoration: none; }
 .gl-lfslow[hidden] { display: none; }
+
+/* 사용법 영상 박스(카드에 videoUrl 이 있을 때): 16:9 고정이라 어떤 화면에서도 잘리지 않아요. 상황판 한 칸(1920×1080)이 통째로 줄어들어서 비율이 그대로 유지돼요. */
+.gl-vidmark { position: absolute; right: 12px; top: 12px; z-index: 1; min-width: 46px; height: 46px; padding: 0 8px; border-radius: 24px; background: #FFF3C4; border: 3px solid #E6B422; font-size: 28px; line-height: 40px; text-align: center; }
+.gl-video { width: 100%; max-width: 900px; margin: 4px 0 16px; flex: none; }
+.gl-vbox { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 4px solid #E6B422; border-radius: 30px; background: #1F2A30; box-shadow: 0 7px 0 #E5DAD0; cursor: pointer; min-height: 56px; }
+.gl-vbox:active { transform: translateY(3px); box-shadow: 0 3px 0 #E5DAD0; }
+.gl-vbox.playing { cursor: default; border-color: #2E9C8C; } .gl-vbox.playing:active { transform: none; box-shadow: 0 7px 0 #E5DAD0; }
+.gl-vart { position: absolute; inset: 0; background: #E3F5F1; }
+.gl-vart.def { display: flex; align-items: center; justify-content: center; } .gl-vart.def img { width: 36%; height: 60%; object-fit: contain; }
+.gl-vart svg, .gl-vart img.gl-th { position: absolute; inset: 0; width: 100%; height: 100%; } .gl-vart img.gl-th { object-fit: cover; }
+.gl-vimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gl-vbox::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .18); pointer-events: none; }
+.gl-vbox.playing::after { display: none; }
+.gl-vplay { position: absolute; left: 50%; top: 50%; z-index: 2; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: rgba(255, 255, 255, .94); border: 8px solid #E6B422; color: #C0392B; font-size: 78px; line-height: 134px; text-align: center; padding-left: 10px; box-shadow: 0 8px 18px rgba(0, 0, 0, .35); pointer-events: none; }
+.gl-vbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.gl-vwait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #FFF; pointer-events: none; }
+.gl-vcap { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+.gl-vt { flex: 1; min-width: 0; font-size: 32px; line-height: 1.2; color: #2F2F2F; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-vnew { min-height: 56px; padding: 0 22px; display: inline-flex; align-items: center; border-radius: 28px; border: 4px solid #E5DAD0; background: #FFF; color: #404040; font-size: 26px; text-decoration: none; }
+.gl-vnote { margin-top: 10px; padding: 10px 16px; border-radius: 20px; background: #FFF3C4; border: 3px solid #E6B422; font-size: 26px; color: #5C4300; }
+.gl-vnote a { color: #0F4C75; font-weight: 700; display: inline-block; min-height: 44px; line-height: 44px; }
+.gl-vhint { display: block; font-size: 22px; color: #6A7A8A; margin-top: 4px; } .gl-vhint.bad { color: #B71C1C; }
+.gl-video { max-width: 500px; }
+.gl-dtext .gl-actions { position: sticky; bottom: 0; z-index: 3; background: linear-gradient(to bottom, rgba(255, 253, 249, 0), #FFFDF9 14px); padding-top: 18px; }

@@ -7,6 +7,7 @@
  *   JMGallery.newCount()     마지막으로 전시관을 연 뒤 새로 등록된 작품 수(기기별 localStorage 'jm-gallery.seen')
  *   JMGallery.refresh()      목록(index.json) 다시 받기 → Promise<{count,newCount}>
  *   JMGallery.onChange(cb)   목록·새 작품 수가 바뀔 때 cb({count,newCount}) (해제 함수를 돌려줘요)
+ *   사용법 영상: 카드(index.json 작품·links.json 바깥 카드)에 선택 칸 videoUrl(허용 호스트만)·videoTitle·videoThumb 이 있으면 상세에 16:9 영상 박스, 목록 카드에 🎬. 올리기 meta.videoUrl(선택).
  *   그 밖: close() · isOpen() · busy()(새 판 자동 새로고침을 미룰 때: 창이 열려 있으면 true) · mode()('live'|'mock'|'sample'|'none')
  *
  * 데이터(config.js gallery): base = 갤러리 저장소 주소(끝에 /, index.json·apps/… 가 있어요) · rulesUrl = 서버 판 rules.json(있으면 우선) · backend = Apps Script 웹 앱(…/exec).
@@ -97,7 +98,7 @@
     var o = { id: a.id, title: String(a.title).slice(0, 60), desc: String(a.desc || '').slice(0, 400), how: String(a.how || '').slice(0, 800), author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: [].concat(a.subjects || []).map(String).slice(0, 4), grades: [].concat(a.grades || []).map(String).slice(0, 6), tags: [].concat(a.tags || []).map(String).slice(0, 8),
       file: APP_RE.file.test(a.file || '') ? a.file : '', thumb: '', bytes: +a.bytes || 0, sha256: /^[0-9a-f]{64}$/i.test(a.sha256 || '') ? String(a.sha256).toLowerCase() : '', version: +a.version || 1,
-      created: String(a.created || '').slice(0, 10), updated: String(a.updated || a.created || '').slice(0, 10), sources: String(a.sources || '').slice(0, 200) };
+      created: String(a.created || '').slice(0, 10), updated: String(a.updated || a.created || '').slice(0, 10), sources: String(a.sources || '').slice(0, 200), videoUrl: C.cleanVideoUrl(a.videoUrl), videoTitle: C.cleanVideoTitle(a.videoTitle), videoThumb: C.cleanVideoThumb(a.videoThumb) };
     var th = String(a.thumb || '');
     if (/^preset:[a-z]+$/.test(th) && C.ART[th.slice(7)]) o.thumb = th; else if (APP_RE.thumb.test(th)) o.thumb = th;
     return o;
@@ -223,7 +224,7 @@
     r.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) { e.preventDefault(); d.classList.add('over'); } });
     r.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) d.classList.remove('over'); });
     r.addEventListener('drop', function (e) { var th = e.target.closest && e.target.closest('.gl-throw'); if (th) { e.preventDefault(); th.classList.remove('over'); var tf = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (tf && S.U && !S.U.thumbBusy && !S.U.busy) setThumb(tf, '끌어놓은 그림으로 대표 그림을 만들었어요.'); return; } var d = e.target.closest && e.target.closest('.gl-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pickFile(f); });
-    r.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.def')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th') && t.getAttribute('data-alt')) { var al = t.getAttribute('data-alt'); t.removeAttribute('data-alt'); t.src = al; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th')) { var p = t.parentNode; t.outerHTML = '<img src="' + esc(t.getAttribute('data-fb')) + '" alt="">'; p.classList.add('def'); p.style.background = t.getAttribute('data-bg') || ''; } }, true);
+    r.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('gl-vimg')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.closest && t.closest('.def')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th') && t.getAttribute('data-alt')) { var al = t.getAttribute('data-alt'); t.removeAttribute('data-alt'); t.src = al; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th')) { var p = t.parentNode; t.outerHTML = '<img src="' + esc(t.getAttribute('data-fb')) + '" alt="">'; p.classList.add('def'); p.style.background = t.getAttribute('data-bg') || ''; } }, true);
     ['pointerdown', 'keydown'].forEach(function (ev) { r.addEventListener(ev, bump, true); });
     (document.getElementById('ui') || document.getElementById('stage') || document.body).appendChild(r);
     S.root = r;
@@ -300,7 +301,7 @@
     });
   }
   function cardHtml(a) {
-    return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + '</div>' +
+    return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + '</div>' +
       '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span><div class="gl-meta">' + tagsHtml(a) + '</div></button>';
   }
   function shelfInner() {
@@ -338,11 +339,48 @@
     return '<div class="gl-detail"><div class="gl-dleft">' + artBox(a, 'gl-dart') +
       '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small></div></div>' +
       (a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
-      '<div class="gl-dtext"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' +
+      '<div class="gl-dtext"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' + videoBoxHtml(a) +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
       '<div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
   }
+
+  /* ───── 사용법 영상 박스(카드에 videoUrl 이 있을 때만) ─────
+     16:9 고정 큰 박스(그림 + 가운데 ▶ + 아래 한 줄 제목). 누르면 박스 자리에서 재생해요: 드라이브 /preview · 유튜브 embed 를 iframe 으로.
+     embed 가 안 되는 주소(예: viceom81.github.io 페이지)나 안 열리면 새 창(noopener)으로 열고, 새 창이 막히면 같은 창으로 가는 링크를 보여 줘요. */
+  var VID_WAIT_MS = 9000;
+  function videoBoxHtml(a) {
+    if (!a || !a.videoUrl) return '';
+    var title = a.videoTitle || '사용법 영상', th = C.videoThumbUrl(a), x = artInner(a);
+    var art = '<div class="gl-vart' + (x.cls || '') + '"' + (x.bg ? ' style="background:' + x.bg + '"' : '') + '>' + x.html + '</div>';
+    var img = th ? '<img class="gl-vimg" src="' + esc(th) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '';
+    return '<div class="gl-video" id="glVideo" data-id="' + esc(a.id) + '"><button type="button" class="gl-vbox" data-act="vplay" data-id="' + esc(a.id) + '" aria-label="' + esc(title) + ' 재생">' + art + img + '<span class="gl-vplay" aria-hidden="true">▶</span></button>' +
+      '<div class="gl-vcap"><span class="gl-vt">🎬 ' + esc(title) + '</span><a class="gl-vnew" data-act="vopen" data-id="' + esc(a.id) + '" href="' + esc(a.videoUrl) + '" target="_blank" rel="noopener noreferrer">↗ 새 창</a></div></div>';
+  }
+  function findCard(id) { var r = null; S.idx.apps.concat(S.links.items).forEach(function (x) { if (x.id === id) r = x; }); return r; }
+  function videoNote(box, a, msg) { // 새 창이 막혔을 때: 같은 창 링크
+    var n = box.querySelector('.gl-vnote'); if (!n) { n = document.createElement('div'); n.className = 'gl-vnote'; n.setAttribute('role', 'status'); box.appendChild(n); }
+    n.innerHTML = esc(msg) + ' <a href="' + esc(a.videoUrl) + '" rel="noopener noreferrer">같은 창에서 열기</a>';
+  }
+  function openVideoWindow(a, box) {
+    var w = null; try { w = global.open(a.videoUrl, '_blank'); if (w) w.opener = null; } catch (e) {} // noopener 를 주면 성공해도 null 이라 막힘을 알 수 없어요 → 열고 나서 opener 를 끊어요
+    log('btn', 'gallery_video');
+    if (!w && box) videoNote(box, a, '새 창이 막혔어요.');
+    return !!w;
+  }
+  function playVideo(id) {
+    var a = findCard(id), box = $('#glVideo'); if (!a || !a.videoUrl || !box) return;
+    var emb = C.videoEmbedUrl(a.videoUrl);
+    if (!emb) { openVideoWindow(a, box); return; }
+    var vb = box.querySelector('.gl-vbox'); if (!vb) return;
+    log('btn', 'gallery_video');
+    vb.outerHTML = '<div class="gl-vbox playing" id="glVPlay"><iframe src="' + esc(emb) + '" title="' + esc(a.videoTitle || '사용법 영상') + '" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="' + esc(C.VIDEO_SANDBOX) + '"></iframe><div class="gl-vwait" id="glVWait">불러오는 중이에요…</div></div>';
+    var f = box.querySelector('iframe'), wait = box.querySelector('#glVWait'), done = false;
+    f.addEventListener('load', function () { done = true; if (wait && wait.parentNode) wait.parentNode.removeChild(wait); var n = box.querySelector('.gl-vnote'); if (n && n.parentNode) n.parentNode.removeChild(n); });
+    S.vidT = setTimeout(function () { if (!done && box.isConnected) videoNote(box, a, '영상이 잘 안 열려요. 새 창에서 열어 보세요.'); }, VID_WAIT_MS);
+    var cap = box.querySelector('.gl-vcap'); if (cap && !cap.querySelector('[data-act="vstop"]')) { var b = document.createElement('button'); b.type = 'button'; b.className = 'gl-btn sm'; b.setAttribute('data-act', 'vstop'); b.textContent = '✕ 영상 닫기'; cap.appendChild(b); }
+  }
+  function stopVideo() { clearTimeout(S.vidT); if (S.view === 'detail') render(); }
   /* 관리자 전용(관리자 모드 기기에서만): 카드 상세의 [✏️ 수정] [🙈 숨기기]. 저장·숨김은 서버가 관리자 열쇠를 확인하고 해요(js/gallery-manage.js). */
   function isAdmin() { try { return !!(global.JMGalleryAdmin && JMGalleryAdmin.canManage && JMGalleryAdmin.canManage()); } catch (e) { return false; } }
   function adminBar(a) {
@@ -362,7 +400,7 @@
   /* ───── 올리기 ───── */
   function freshU() {
     var nm = lsGet(K.name) || lsGet('jm-weather.msg.name') || '';
-    return { file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
+    return { file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', videoUrl: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
   }
   function uploadHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -417,11 +455,12 @@
     var U = S.U, m = U.meta, rules = S.rules, n = mustItems().length;
     var ver = ' (판 ' + esc(rules.version) + (rules.updated ? ', ' + esc(rules.updated) : '') + ')';
     var rl = U.showRules ? '<div class="gl-rl">' + rules.items.map(function (it) { return '<div class="gl-rli"><span class="ic">' + esc(it.ic || '•') + '</span><span>' + esc(C.itemText(rules, it)) + (it.detail ? '<small>' + esc(it.detail) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '';
+    var vprob = C.videoUrlProblem(m.videoUrl), vid = '<div class="gl-lab2">사용법 영상 링크(있으면) <small>구글 드라이브·유튜브 주소</small></div><input class="gl-field" id="fVideo" data-f="videoUrl" type="url" inputmode="url" maxlength="300" value="' + esc(m.videoUrl) + '" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view?usp=sharing"><small class="gl-vhint' + (vprob ? ' bad' : '') + '" id="cVideo">' + esc(vprob || (m.videoUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 영상이 보여요.')) + '</small>';
     var more = U.more ? '<div class="gl-more">' +
       '<div class="gl-lab2">교과 <small>고르지 않으면 「기타」</small></div><div class="gl-filters">' + chipsMulti(C.SUBJECTS, m.subjects, 'subjects') + '</div>' +
       '<div class="gl-lab2">학년 <small>고르지 않으면 「전 학년」</small></div><div class="gl-filters">' + chipsMulti(C.GRADES, m.grades, 'grades') + '</div>' +
       '<div class="gl-lab2">이렇게 써요 (줄마다 한 가지) <small id="cHow"></small></div><textarea class="gl-field" id="fHow" data-f="how" maxlength="' + lim('maxHow', 300) + '" rows="2" placeholder="예) 열기를 눌러요">' + esc(m.how) + '</textarea>' +
-      '<div class="gl-lab2">그림·소리 출처 <small>없으면 「직접 만듦」</small></div><input class="gl-field" id="fSrc" data-f="sources" maxlength="' + lim('maxSources', 100) + '" value="' + esc(m.sources) + '" autocomplete="off"></div>' : '';
+      '<div class="gl-lab2">그림·소리 출처 <small>없으면 「직접 만듦」</small></div><input class="gl-field" id="fSrc" data-f="sources" maxlength="' + lim('maxSources', 100) + '" value="' + esc(m.sources) + '" autocomplete="off">' + vid + '</div>' : '';
     return '<div class="gl-up gl-one"><div class="gl-pane">' + fileSideHtml() + thumbRowHtml() + '<input type="file" id="glFile" accept=".html,.htm,text/html" hidden></div>' +
       '<div class="gl-pane">' +
       '<div class="gl-lab2">프로그램 이름 <small id="cTitle"></small></div><input class="gl-field" id="fTitle" data-f="title" maxlength="' + lim('maxTitle', 30) + '" value="' + esc(m.title) + '" autocomplete="off" placeholder="예) 숫자 세기">' +
@@ -430,7 +469,7 @@
       '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button>' +
       '<button type="button" class="gl-chk' + (U.finalOk ? ' on' : '') + '" data-act="final" role="checkbox" aria-checked="' + U.finalOk + '"><span class="bx">' + (U.finalOk ? '✓' : '') + '</span><span>올리기 전 주의사항을 읽었고 지킬게요<small style="display:block;font-size:23px;color:#555">주의사항 ' + n + '개' + ver + '</small></span></button>' +
       '<button type="button" class="gl-link" data-act="rules" aria-expanded="' + !!U.showRules + '">' + (U.showRules ? '▲ 주의사항 접기' : '▼ 주의사항 보기') + '</button>' + rl +
-      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — 교과·학년·사용법·출처') + '</button>' + more +
+      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — 교과·학년·사용법·출처·영상') + '</button>' + more +
       '</div></div>' +
       '<div class="gl-foot"><span class="msg" id="glMsg" role="status">' + (U.err ? esc(U.err) : '') + '</span><span class="sp"></span><button type="button" class="gl-btn main xl" id="glNext" data-act="send" disabled>⬆ 올리기</button></div>';
   }
@@ -438,6 +477,7 @@
     var U = S.U; if (!U || U.done) return;
     var m = U.meta, set = function (id, txt) { var e = $('#' + id); if (e) e.textContent = txt; };
     set('cTitle', m.title.length + ' / ' + lim('maxTitle', 30)); set('cDesc', m.desc.length + ' / ' + descMax()); set('cHow', m.how.length + ' / ' + lim('maxHow', 300));
+    var vh = $('#cVideo'); if (vh) { var vp = C.videoUrlProblem(m.videoUrl); vh.textContent = vp || (m.videoUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 영상이 보여요.'); vh.className = 'gl-vhint' + (vp ? ' bad' : ''); }
     var miss = readyInfo(), n = $('#glNext');
     if (n) { n.disabled = !!miss.length || U.busy; n.textContent = U.busy ? '올리는 중…' : '⬆ 올리기'; }
     var g = $('#glMsg'); if (g && !U.err) g.textContent = miss.length && !U.busy ? '남은 것: ' + miss.join(' · ') : '';
@@ -484,12 +524,13 @@
     if (!U.finalOk) { U.err = '마지막 확인 칸을 눌러 주세요.'; return render(); }
     if (!m.title.trim()) { U.err = '프로그램 이름을 적어 주세요.'; render(); var tt = $('#fTitle'); if (tt) tt.focus(); return; }
     if (!m.desc.trim()) { U.err = '한 줄 설명을 적어 주세요.'; render(); var dd = $('#fDesc'); if (dd) dd.focus(); return; }
+    var vpb = C.videoUrlProblem(m.videoUrl); if (vpb) { U.err = vpb; U.more = true; render(); var vv = $('#fVideo'); if (vv) vv.focus(); return; }
     if (!name) { U.err = '선생님 이름을 적어 주세요.'; render(); var n = $('#fName'); if (n) n.focus(); return; }
     if (!U.file || !U.file.buf || (U.chk && U.chk.blocks)) { U.err = '파일을 다시 확인해 주세요.'; return render(); }
     lsSet(K.name, name);
     var tok = token();
     var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1,
-      meta: { title: m.title.trim(), desc: m.desc.trim(), how: m.how.trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown,
+      meta: { title: m.title.trim(), desc: m.desc.trim(), how: m.how.trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown, videoUrl: C.cleanVideoUrl(m.videoUrl),
         thumb: m.thumb && m.thumb.kind === 'image' && C.dataBytes(m.thumb.data) > thumbCap() ? null : m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
       html: C.toBase64(U.file.buf), bytes: U.file.size, sha256: U.file.sha, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: C.checkSummary(U.chk) };
     U.busy = true; render();
@@ -671,7 +712,7 @@
       case 'tab': S.tab = t.getAttribute('data-t') === 'upload' ? 'upload' : 'shelf'; S.view = 'list'; if (S.tab === 'upload') ensureRules(); else { S.newIds = S.newIds || {}; } render(); if (S.tab === 'shelf') markSeen(); break;
       case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v'); render(); break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;
-      case 'back': S.view = 'list'; render(); break;
+      case 'back': clearTimeout(S.vidT); S.view = 'list'; render(); break;
       case 'gmEdit': if (isAdmin()) JMGalleryAdmin.openManage(t.getAttribute('data-id')); break;
       case 'gmManage': if (isAdmin()) JMGalleryAdmin.openManage(); break;
       case 'gmHide': if (isAdmin()) adminHide(t.getAttribute('data-id'), true); break;
@@ -681,6 +722,9 @@
       case 'run': var id = t.getAttribute('data-id'); S.idx.apps.forEach(function (a) { if (a.id === id) openRun(a); }); break;
       case 'linkframe': openLinkFrame(findLink(t.getAttribute('data-id'))); break;
       case 'lfhome': close(); break;
+      case 'vplay': playVideo(t.getAttribute('data-id')); break;
+      case 'vstop': stopVideo(); break;
+      case 'vopen': log('btn', 'gallery_video'); break; // <a target=_blank rel=noopener> 가 열어요
       case 'linkopen': log('btn', 'gallery_link'); break; // 주소 이동은 <a target=_blank rel=noopener> 가 해요(여기서 막지 않아요)
       case 'runclose': closeRun(); break;
       case 'runfs': if (S.run) { var fs = S.run.el.classList.toggle('fs'); t.setAttribute('aria-pressed', fs); t.textContent = fs ? '⛶ 작게' : '⛶ 꽉 차게'; } break;
@@ -734,6 +778,6 @@
     apps: function () { return loadIndex().then(function () { return visibleApps().map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
     loadHtml: fetchAppHtml, openLink: openLinkById,
     onChange: function (cb) { if (typeof cb !== 'function') return function () {}; S.listeners.push(cb); return function () { var i = S.listeners.indexOf(cb); if (i >= 0) S.listeners.splice(i, 1); }; },
-    _state: S
+    _state: S, _videoBox: videoBoxHtml
   };
 })(window);
