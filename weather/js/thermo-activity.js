@@ -202,8 +202,26 @@
     container.appendChild(root);
     var stage = root.querySelector('.th-stage');
     var $ = function (sel) { return root.querySelector(sel); };
-    function fit() { var w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; var s = Math.min(w / 1920, h / 1080); stage.style.transform = 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')'; try { drawLinks(); } catch (e) {} }
-    var ro = global.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(root); else global.addEventListener('resize', fit); fit();
+    // 창 크기: 가로 화면은 1920×1080 무대를 맞춰 그리고, 세로 화면(폭 700 미만 또는 세로가 훨씬 긴 비율)은 폭 960 · 높이는 화면 비율대로 늘린 세로 무대를 화면 전체에 펼쳐요.
+    //   (상황판 무대가 16:9 로 줄어 있어서, 세로 화면에서는 이 창만 무대 밖 위아래까지 넓혀 써요 — 무대 좌표→화면 배율을 직접 재서 맞춰요)
+    var PW = 960;
+    function fit() {
+      var cont = root.parentNode, vw = global.innerWidth || 0, vh = global.innerHeight || 0, S = 1, por = false;
+      try { var cr = cont.getBoundingClientRect(); S = cont.offsetWidth ? cr.width / cont.offsetWidth : 1; if (!(S > 0)) S = 1;
+        por = vw > 0 && vh > 0 && (vw < 700 || vw / vh < 0.8) && vw < vh;
+        if (por) { root.style.left = (-cr.left / S) + 'px'; root.style.top = (-cr.top / S) + 'px'; root.style.width = (vw / S) + 'px'; root.style.height = (vh / S) + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto'; }
+        else { root.style.left = root.style.top = root.style.width = root.style.height = root.style.right = root.style.bottom = ''; }
+      } catch (e) { por = false; }
+      root.classList.toggle('th-portrait', por);
+      var w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+      var lw = por ? PW : 1920, lh = por ? Math.round(PW * h / w) : 1080, s = por ? w / PW : Math.min(w / 1920, h / 1080);
+      stage.style.width = lw + 'px'; stage.style.height = lh + 'px';
+      root.style.setProperty('--k', (s * S).toFixed(4)); root.style.setProperty('--s', s.toFixed(4));   // --k: 화면 1px 당 무대 몇 칸 · --s: 이 창 안 좌표 배율
+      stage.style.transform = por ? 'scale(' + s + ')' : 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')';
+      try { var hd = root.querySelector('.th-head'); if (hd && por) root.style.setProperty('--hb', (hd.offsetTop + hd.offsetHeight + 8) + 'px'); } catch (e) {}
+      try { drawLinks(); } catch (e) {}
+    }
+    var ro = global.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(root); global.addEventListener('resize', fit); global.addEventListener('orientationchange', fit); fit();
 
     function speak(t) { if (!t) return; if (options.speak) { try { options.speak(t); } catch (e) {} } else ownSpeak(t); }
     function chime() { if (options.chime) { try { options.chime(); } catch (e) {} } else if (!options.speak) ownChime(); }
@@ -246,7 +264,7 @@
     function zoomOff() { var z = $('.th-zoomcol'); z.hidden = true; z.innerHTML = ''; z.className = 'th-zoomcol'; $('.th-main').classList.remove('has-zoom'); st.zoom = null; drawLinks(); }
     function zoneOfV(v) { return v < TH.min || v > TH.max ? null : TB.simple4(v); }
     function zoomOn(lo, o) {
-      o = o || {}; var z = $('.th-zoomcol'), win = !!o.win, n = win ? 7 : 10, rh = win ? 84 : 58, h = '';
+      o = o || {}; var z = $('.th-zoomcol'), win = !!o.win, n = win ? 7 : 10, por = root.classList.contains('th-portrait'), rh = win ? (por ? 70 : 84) : (por ? 50 : 58), h = '';
       h = '<div class="th-zhead"><i></i><b></b></div><div class="th-zcells" style="height:' + (n * rh) + 'px;--rh:' + rh + 'px"><div class="th-zstrip">';
       for (var v = LENS_TOP; v >= LENS_BOT; v--) {
         var zn = zoneOfV(v), zb = zoneOfV(v - 1), start = zn && (!zb || zb.id !== zn.id), mk = o.marks && o.marks[v], inR = !!zn;
@@ -304,7 +322,7 @@
       var X = function (x) { return (x - mr.left) / sc; }, Y = function (y) { return (y - mr.top) / sc; };
       var Z = st.zoom, rLo = Z.win ? Z.c - 3 : Z.lo, rHi = Z.win ? Z.c + 3 : Z.lo + 10;
       var yT = Y(wr.top + wr.height * TB.thermoY(Math.min(TH.max, rHi)) / 100), yB = Y(wr.top + wr.height * TB.thermoY(Math.max(TH.min, rLo)) / 100);
-      var x0 = X(wr.left) + 196, x1 = X(wr.left) + 578, zl = X(cr.left), zT = Y(cr.top), zB = Y(cr.bottom);
+      var scEl = w.querySelector('.th-scale'), sr = scEl ? scEl.getBoundingClientRect() : null, x0 = sr ? X(sr.left) - 10 : X(wr.left) + 196, x1 = sr ? X(sr.right) + 12 : X(wr.left) + 578, zl = X(cr.left), zT = Y(cr.top), zB = Y(cr.bottom);
       svg.setAttribute('viewBox', '0 0 ' + (mr.width / sc).toFixed(1) + ' ' + (mr.height / sc).toFixed(1));
       var cy = Z.win ? Y(wr.top + wr.height * TB.thermoY(Z.c) / 100) : null, zc2 = (zT + zB) / 2;
       svg.innerHTML = '<polygon points="' + x1 + ',' + yT + ' ' + zl + ',' + zT + ' ' + zl + ',' + zB + ' ' + x1 + ',' + yB + '" fill="#FF9500" fill-opacity=".13"/>' +
@@ -731,7 +749,7 @@
 
     function close() {
       if (st.closed) return; st.closed = true; clearTimers(); stopGear();
-      document.removeEventListener('keydown', onKey); if (ro) ro.disconnect(); else global.removeEventListener('resize', fit);
+      document.removeEventListener('keydown', onKey); if (ro) ro.disconnect(); global.removeEventListener('resize', fit); global.removeEventListener('orientationchange', fit);
       try { if (global.speechSynthesis && !options.speak) global.speechSynthesis.cancel(); } catch (e) {}
       if (root.parentNode) root.parentNode.removeChild(root);
       if (options.onClose) { try { options.onClose(); } catch (e) {} }
