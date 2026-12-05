@@ -1,25 +1,142 @@
 {
-  "note": "선생님이 만든 다른 웹앱(GitHub Pages). 하루 열기 「내 프로그램」 쪽에 나와요. 주소를 열어 보고 살아 있는 것만 넣었어요. 새로 만들면 한 줄 더하세요.",
+  "note": "선생님이 만든 다른 웹앱(GitHub Pages). 하루 열기 「내 프로그램」 쪽에 나와요. 주소를 열어 보고 살아 있는 것만 넣었어요. 새로 만들면 한 줄 더하세요. thumb(그림)·desc(한 줄 설명)은 없어도 글자 카드로 나와요.",
   "programs": [
-    { "name": "수학 놀이터", "sub": "수학 놀이", "url": "https://viceom81.github.io/math-playground/" },
-    { "name": "동물 소리 퀴즈", "sub": "소리 듣고 맞히기", "url": "https://viceom81.github.io/animal-sound-special-education-/" },
-    { "name": "학교에서 안전하게 이동해요", "sub": "안전 이동", "url": "https://viceom81.github.io/safe-move/" },
-    { "name": "스마트 핸드벨 교실", "sub": "핸드벨 합주", "url": "https://viceom81.github.io/handbell/" },
-    { "name": "띵동! 내 주문 카드", "sub": "간식 세기", "url": "https://viceom81.github.io/ddingdong-snack/" },
-    { "name": "분리배출 교실", "sub": "깨끗한 우리학교", "url": "https://viceom81.github.io/recycling/" },
-    { "name": "주말 이야기 공감판", "sub": "주말 이야기", "url": "https://viceom81.github.io/weekend-empathy-board/" },
-    { "name": "음식 주세요", "sub": "만들고 듣고 맞히기", "url": "https://viceom81.github.io/food-please-app/" },
-    { "name": "감정 탐험대 · 화난 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/class-of-hug_second-project-U-_Angry/" },
-    { "name": "감정 탐험대 · 놀란 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/surprise-class_Hug-project/" },
-    { "name": "모양·친구 얼굴 찾기", "sub": "찾기 게임", "url": "https://viceom81.github.io/Mproject26_1/" },
-    { "name": "손끝 꽃밭 피아노", "sub": "손가락으로 연주", "url": "https://viceom81.github.io/map-self-coding-programs/flower-piano/" },
-    { "name": "날 따라해봐요", "sub": "따라 하기", "url": "https://viceom81.github.io/map-self-coding-programs/follow-me/" },
-    { "name": "내가 좋아하는 것 고르기", "sub": "좋아하는 것 고르기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A1-choose-favorite.html" },
-    { "name": "마음 이모티콘 교실", "sub": "내 기분 말하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A2-mood-emoji-class.html" },
-    { "name": "필요한 물건을 요구해요", "sub": "요구하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A3-request-items.html" },
-    { "name": "선생님, 도와주세요!", "sub": "도움 요청하기", "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A4-help-me-teacher.html" },
-    { "name": "간식가게 주문하기", "sub": "주문 연습", "url": "https://viceom81.github.io/snack-kiosk/order.html" },
-    { "name": "간식가게 주문 받기", "sub": "주문 받기 연습", "url": "https://viceom81.github.io/snack-kiosk/receive.html" },
-    { "name": "이건 뭐예요?", "sub": "낱말 묻고 답하기", "url": "https://viceom81.github.io/-P-ON1-/" }
+    {
+      "name": "수학 놀이터",
+      "sub": "수학 놀이",
+      "url": "https://viceom81.github.io/math-playground/",
+      "desc": "수 세기·계산·패턴 같은 수학 활동을 놀이로 해 보는 모음이에요.",
+      "thumb": "data/program-thumbs/math-playground.jpg"
+    },
+    {
+      "name": "동물 소리 퀴즈",
+      "sub": "소리 듣고 맞히기",
+      "url": "https://viceom81.github.io/animal-sound-special-education-/",
+      "desc": "동물 소리를 듣고 어떤 동물인지 맞혀요. 듣고 고르기 연습에 써요.",
+      "thumb": "data/program-thumbs/animal-sound.jpg"
+    },
+    {
+      "name": "학교에서 안전하게 이동해요",
+      "sub": "안전 이동",
+      "url": "https://viceom81.github.io/safe-move/",
+      "desc": "소리를 듣고 안전하게 걷는 쪽(오른쪽)을 찾아요. 교내 안전 이동 수업에 써요.",
+      "thumb": "data/program-thumbs/safe-move.jpg"
+    },
+    {
+      "name": "스마트 핸드벨 교실",
+      "sub": "핸드벨 합주",
+      "url": "https://viceom81.github.io/handbell/",
+      "desc": "핸드벨 역할을 나눠 함께 합주해요. 음악 시간 합주 활동에 써요.",
+      "thumb": "data/program-thumbs/handbell.jpg"
+    },
+    {
+      "name": "띵동! 내 주문 카드",
+      "sub": "간식 세기",
+      "url": "https://viceom81.github.io/ddingdong-snack/",
+      "desc": "간식 주문 카드를 만들고 개수를 세어 봐요. 간식 세기·주문 수업에 써요.",
+      "thumb": "data/program-thumbs/ddingdong-snack.jpg"
+    },
+    {
+      "name": "분리배출 교실",
+      "sub": "깨끗한 우리학교",
+      "url": "https://viceom81.github.io/recycling/",
+      "desc": "쓰레기를 알맞은 분리배출 통에 버려 봐요. 분리배출 교육에 써요.",
+      "thumb": "data/program-thumbs/recycling.jpg"
+    },
+    {
+      "name": "주말 이야기 공감판",
+      "sub": "주말 이야기",
+      "url": "https://viceom81.github.io/weekend-empathy-board/",
+      "desc": "주말에 한 일을 사진으로 나누고 서로 공감해요. 월요일 주말 이야기 시간에 써요.",
+      "thumb": "data/program-thumbs/weekend-empathy-board.jpg"
+    },
+    {
+      "name": "음식 주세요",
+      "sub": "만들고 듣고 맞히기",
+      "url": "https://viceom81.github.io/food-please-app/",
+      "desc": "음식을 만들고, 듣고, 맞히며 \"주세요\" 말하기를 연습해요.",
+      "thumb": "data/program-thumbs/food-please-app.jpg"
+    },
+    {
+      "name": "감정 탐험대 · 화난 친구",
+      "sub": "감정 찾기",
+      "url": "https://viceom81.github.io/class-of-hug_second-project-U-_Angry/",
+      "desc": "화가 난 친구의 마음을 장소별로 찾아보며 감정을 배워요.",
+      "thumb": "data/program-thumbs/angry.jpg"
+    },
+    {
+      "name": "감정 탐험대 · 놀란 친구",
+      "sub": "감정 찾기",
+      "url": "https://viceom81.github.io/surprise-class_Hug-project/",
+      "desc": "놀란 친구의 마음을 장소별로 찾아보며 감정을 배워요.",
+      "thumb": "data/program-thumbs/surprise.jpg"
+    },
+    {
+      "name": "모양·친구 얼굴 찾기",
+      "sub": "찾기 게임",
+      "url": "https://viceom81.github.io/Mproject26_1/",
+      "desc": "모양과 얼굴을 보고 같은 것을 찾는 게임이에요."
+    },
+    {
+      "name": "손끝 꽃밭 피아노",
+      "sub": "손가락으로 연주",
+      "url": "https://viceom81.github.io/map-self-coding-programs/flower-piano/",
+      "desc": "카메라로 손가락을 보여 주면 소리가 나고 꽃이 피어요. 음악·손가락 움직임 활동에 써요.",
+      "thumb": "data/program-thumbs/flower-piano.jpg"
+    },
+    {
+      "name": "날 따라해봐요",
+      "sub": "따라 하기",
+      "url": "https://viceom81.github.io/map-self-coding-programs/follow-me/",
+      "desc": "그림 속 자세를 보고 똑같이 몸으로 따라 해요. 따라 하기 활동에 써요.",
+      "thumb": "data/program-thumbs/follow-me.jpg"
+    },
+    {
+      "name": "내가 좋아하는 것 고르기",
+      "sub": "좋아하는 것 고르기",
+      "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A1-choose-favorite.html",
+      "desc": "좋아하는 과일 등을 눌러 골라요. 선택하기·좋아하는 것 말하기 수업에 써요.",
+      "thumb": "data/program-thumbs/choose-favorite.jpg"
+    },
+    {
+      "name": "마음 이모티콘 교실",
+      "sub": "내 기분 말하기",
+      "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A2-mood-emoji-class.html",
+      "desc": "이모티콘으로 내 기분을 고르고 말해요. 감정 표현 수업에 써요."
+    },
+    {
+      "name": "필요한 물건을 요구해요",
+      "sub": "요구하기",
+      "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A3-request-items.html",
+      "desc": "불편한 상황 그림을 보고 필요한 물건을 요구해 봐요.",
+      "thumb": "data/program-thumbs/request-items.jpg"
+    },
+    {
+      "name": "선생님, 도와주세요!",
+      "sub": "도움 요청하기",
+      "url": "https://viceom81.github.io/map-self-coding-programs/grade4-A4-help-me-teacher.html",
+      "desc": "어려운 상황 그림을 보고 선생님께 도움을 요청해 봐요.",
+      "thumb": "data/program-thumbs/help-me-teacher.jpg"
+    },
+    {
+      "name": "간식가게 주문하기",
+      "sub": "주문 연습",
+      "url": "https://viceom81.github.io/snack-kiosk/order.html",
+      "desc": "손님이 되어 간식을 골라 주문해요. 키오스크 주문 연습에 써요."
+    },
+    {
+      "name": "간식가게 주문 받기",
+      "sub": "주문 받기 연습",
+      "url": "https://viceom81.github.io/snack-kiosk/receive.html",
+      "desc": "가게 직원이 되어 들어온 주문을 받아요. 주문 받기 연습에 써요(주문하기와 짝).",
+      "thumb": "data/program-thumbs/snack-receive.jpg"
+    },
+    {
+      "name": "이건 뭐예요?",
+      "sub": "낱말 묻고 답하기",
+      "url": "https://viceom81.github.io/-P-ON1-/",
+      "desc": "그림을 보고 \"이건 뭐예요?\" 묻고 답해요. 낱말 묻고 답하기 수업에 써요.",
+      "thumb": "data/program-thumbs/what-is-this.jpg"
+    }
   ]
 }
