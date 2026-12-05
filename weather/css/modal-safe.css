@@ -1,7 +1,13 @@
-/* 큰 창이 열린 동안 아래 가운데 「닫기」 단추(js/modal-safe.js) — 오른쪽 위 ✕ 가 가려질 때를 위한 두 번째 길 */
-.ms-close { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147482000;
-  min-width: 112px; height: 48px; padding: 0 22px; border-radius: 999px; border: 3px solid #E5484D; background: #FFF; color: #B3363B;
-  font: 700 20px/1 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.28); cursor: pointer;
+/* 작은 터치 화면(폰·태블릿)에서만: 큰 창이 열린 동안 아래 가운데 작은 「닫기」(js/modal-safe.js) — 오른쪽 위 ✕ 가 가려질 때를 위한 두 번째 길 */
+.ms-close { position: fixed; left: 50%; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147482000;
+  min-width: 84px; height: 36px; padding: 0 16px; border-radius: 999px; border: 2px solid #C9D6DF; background: rgba(255,255,255,.96); color: #5A6A78;
+  font: 700 15px/1 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,.22); cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ms-close[hidden] { display: none; }
 .ms-close:active { transform: translateX(-50%) scale(.95); }
+/* 가로로 든 폰: 아래 줄 단추들과 떨어지게 왼쪽 아래 구석으로 */
+@media (orientation: landscape) and (max-height: 560px) { .ms-close { left: calc(8px + env(safe-area-inset-left, 0px)); transform: none; } .ms-close:active { transform: scale(.95); } }
+/* 선생님 톱니 안내(짧게 눌렀을 때) */
+.ms-tip { position: fixed; z-index: 2147482001; padding: 8px 16px; border-radius: 999px; background: #FFF; border: 3px solid #F4C6C8; color: #404040;
+  font: 400 clamp(14px, 1.6vw, 28px)/1.2 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; white-space: nowrap; }
+.ms-tip[hidden] { display: none; }

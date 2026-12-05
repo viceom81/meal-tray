@@ -147,9 +147,8 @@
       '<button type="button" class="th-round" data-act="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</header>' +
       '<main class="th-main"><section class="th-gauge"></section><section class="th-act"><div class="th-demo" hidden></div><div class="th-cards"></div><div class="th-ctl" hidden></div><div class="th-info" hidden></div></section></main>' +
-      '<footer class="th-foot"><div class="th-levels" role="group" aria-label="단계"></div><span class="th-grow"></span>' +
+      '<footer class="th-foot"><div class="th-name" aria-label="지금 하는 활동"></div><span class="th-grow"></span>' +
       '<button type="button" class="th-small" data-act="replay">▶ 다시 보기</button>' +
-      '<button type="button" class="th-small" data-act="photos">그림 놀이</button>' +
       '<button type="button" class="th-big" data-act="next" hidden>다음</button></footer>' +
       '<div class="th-praise" hidden></div><div class="th-panel" hidden></div>' +
       '</div>';
@@ -203,8 +202,10 @@
     // ── 화면 틀(머리 글·단계 단추·시범) ──
     function nextBtn(label, glow) { var b = $('.th-big'); b.textContent = label; b.hidden = false; b.classList.toggle('glow', !!glow); }
     function hideNext() { var b = $('.th-big'); b.hidden = true; b.dataset.go = ''; b.dataset.dress = ''; }
+    // 학생 화면 아래에는 지금 하는 활동 이름만 보여요(단계 바꾸기·그림 놀이는 톱니 꾹 누르기 → 선생님 설정)
     function renderLevels() {
-      $('.th-levels').innerHTML = LEVELS.map(function (l, i) { return '<button type="button" class="th-lv' + (st.level === i + 1 ? ' on' : '') + '" data-lv="' + (i + 1) + '" aria-label="' + l[1] + '"><span class="th-lvi" aria-hidden="true">' + l[2] + '</span><small>' + l[1] + '</small></button>'; }).join('');
+      var l = st.mode === 'photos' ? ['', '그림 놀이', '🖼'] : LEVELS[lv() - 1];
+      $('.th-name').innerHTML = '<span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + l[1] + '</b>';
     }
     function info(html) { var i = $('.th-info'); i.innerHTML = html || ''; i.hidden = !html; }
     function setHead(t, icon, say) { $('.th-q').textContent = t; $('.th-qi').textContent = icon || ''; st.say = say || t; }
@@ -228,8 +229,10 @@
       usage('open-L' + st.level);
       var L = lv(), sc = (L === 1 || L === 2) ? qWord(L) : L === 3 ? qCompare() : L === 4 ? qSet() : qRead(L);
       st.sc = sc;
+      st.noYest = st.level === 3 && st.yest == null;
       if (sc.demo && !st.seen[L]) { st.seen[L] = 1; st.phase = 'demo'; if (sc.hideCards) cardsShow(false); demoHeader(); sc.demo(); demoReady(sc.ready); }
       else { sc.tryIn(); }
+      if (st.noYest) { info('<span class="th-chip">어제 기온이 없어서 고르기를 해요</span>'); later(function () { speak('어제 기온이 없어서 고르기를 해요.'); }, st.phase === 'demo' ? 5200 : 2200); }
     }
 
     function showExtreme(ex) {
@@ -253,7 +256,7 @@
         var dis = A.id === 'between' ? rnd(others) : (others.indexOf(BTW()) >= 0 ? others.filter(function (c) { return c.id !== 'between'; })[0] || others[0] : others[0]);
         list = shuffle([A, dis]);
       } else {
-        list = shuffle(TB.S4.slice());
+        list = CFG.shuffleCards ? shuffle(TB.S4.slice()) : TB.S4.slice().reverse();   // 추워요 → 더워요 차례로 늘 같은 자리(섞으려면 config thermoAct.shuffleCards: true)
       }
       var ans = L === 2 ? cat4() : A;
       st.q = { kind: 'word', ans: ans.id, L: L };
@@ -341,7 +344,7 @@
       setCol(w, st.cur);
       var gr = w.querySelector('.th-grab'); if (gr) gr.style.top = TB.thermoY(st.cur).toFixed(2) + '%';
       var nv = $('.th-now i'); if (nv) nv.textContent = fmt(st.cur);
-      var d = w.querySelector('.th-dir'); if (d && st.q) { var diff = st.q.ans - st.cur; d.hidden = Math.abs(diff) <= 1; d.textContent = diff > 0 ? '⬆' : '⬇'; d.style.top = TB.thermoY(st.cur).toFixed(2) + '%'; }
+      var d = w.querySelector('.th-dir'); if (d && st.q) { var diff = st.q.ans - st.cur; d.hidden = Math.abs(diff) <= 1; d.textContent = diff > 0 ? '⬆' : '⬇'; d.classList.toggle('dn', diff < 0); d.style.top = TB.thermoY(st.cur).toFixed(2) + '%'; }
     }
     function checkSet() {
       var q = st.q; if (!q || q.kind !== 'set' || st.solved || q.demo) return;
@@ -446,7 +449,7 @@
       loadPhotos(function (items) {
         if (st.closed) return;
         clearTimers(); hidePraise(); hideNext(); info('');
-        st.mode = 'photos'; st.phase = 'try'; st.wrong = 0; st.solved = false; $('.th-gauge').innerHTML = ''; $('.th-ctl').hidden = true; demoBox(''); cardsShow(true);
+        st.mode = 'photos'; renderLevels(); st.phase = 'try'; st.wrong = 0; st.solved = false; $('.th-gauge').innerHTML = ''; $('.th-ctl').hidden = true; demoBox(''); cardsShow(true);
         var it = items[Math.floor(Math.random() * items.length)];
         setHead('어울리는 그림을 눌러요', '👆', it.word + '. 어울리는 그림을 눌러요.');
         var a = firstMode === '1-ga' ? [TB.simpleWord(30, '1-ga'), TB.simpleWord(0, '1-ga')] : [TB.simpleWord(30), BTW(), TB.simpleWord(0)];
@@ -466,7 +469,9 @@
       var days = Object.keys(rec.days || {}).sort().slice(-7).map(function (k) { var d = rec.days[k]; return '<li><span>' + esc(k.slice(5)) + '</span><b>' + d.ind + ' / ' + d.n + '</b></li>'; }).join('') || '<li><span>아직 기록이 없어요</span></li>';
       var seg = function (k, v, label, on) { return '<button type="button" class="th-opt' + (on ? ' on' : '') + '" data-set="' + k + '" data-v="' + v + '">' + label + '</button>'; };
       $('.th-panel').innerHTML = '<div class="th-panel-box"><h3>선생님 설정 <small>이 기기에만 저장돼요 · 이름은 저장하지 않아요</small></h3>' +
-        '<div class="th-row"><b>단계</b>' + LEVELS.map(function (l, i) { return seg('level', i + 1, (i + 1) + '단계 ' + l[1], st.level === i + 1); }).join('') + '</div>' +
+        '<div class="th-row"><b>단계</b><div class="th-lvgrid">' + LEVELS.map(function (l, i) { return '<button type="button" class="th-lv' + (st.level === i + 1 ? ' on' : '') + '" data-set="level" data-v="' + (i + 1) + '"><span class="th-lvi" aria-hidden="true">' + l[2] + '</span><b>' + (i + 1) + '단계</b><small>' + l[1] + '</small></button>'; }).join('') + '</div></div>' +
+        (st.yest == null ? '<div class="th-row"><b></b><small>어제 기온이 없는 날에는 3단계 대신 「고르기」가 나와요</small></div>' : '') +
+        '<div class="th-row"><b>놀이</b><button type="button" class="th-opt" data-act="photos">🖼 그림 놀이 하기</button></div>' +
         '<div class="th-row"><b>1단계 낱말</b>' + seg('mode', '1-na', '확실한 날만(23° 이상 더워요 · 8° 이하 추워요)', firstMode === '1-na') + seg('mode', '1-ga', '17° 이상 더워요 · 16° 이하 추워요', firstMode === '1-ga') + '</div>' +
         '<div class="th-row"><b>최근 기록</b><ul class="th-days">' + days + '</ul><small>도움 없이 맞힌 수 / 푼 수</small></div>' +
         (sug ? '<div class="th-row sug"><b>제안</b><span>' + (sug === 'up' ? '잘하고 있어요 — ' + (st.level + 1) + '단계로 올려 볼까요?' : '어려워 보여요 — ' + (st.level - 1) + '단계로 내려 볼까요?') + '</span>' + seg('level', sug === 'up' ? st.level + 1 : st.level - 1, '바꾸기', false) + '</div>' : '') +
@@ -495,15 +500,14 @@
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !root.contains(b)) return;
       if (b.classList.contains('th-card')) { pick(b.dataset.k, b); return; }
-      if (b.classList.contains('th-lv')) { setLevel(b.dataset.lv); return; }
-      var a = b.dataset.act, s = b.dataset.set;
-      if (s) { if (s === 'level') { setLevel(b.dataset.v); openPanel(); } else if (s === 'mode') { firstMode = b.dataset.v === '1-ga' ? '1-ga' : '1-na'; rec = loadRec(); rec.mode = firstMode; saveRec(rec); restart(); openPanel(); } return; }
+            var a = b.dataset.act, s = b.dataset.set;
+      if (s) { if (s === 'level') { setLevel(b.dataset.v); } else if (s === 'mode') { firstMode = b.dataset.v === '1-ga' ? '1-ga' : '1-na'; rec = loadRec(); rec.mode = firstMode; saveRec(rec); restart(); openPanel(); } return; }
       if (a === 'close') close();
       else if (a === 'say') { b.classList.remove('pulse'); speak(st.say); }
       else if (a === 'replay') { st.seen[lv()] = 0; if (st.mode === 'photos') st.mode = 'main'; restart(); }
       else if (a === 'gear') { if (global.navigator && !gearTimer) info('<span class="th-chip">선생님은 톱니를 꾹 눌러요</span>'); }
       else if (a === 'next') { if (b.dataset.go === '1') { toTry(); } else if (b.dataset.dress === '1' && options.onDress) { var t = Math.round(st.temp); close(); options.onDress(t); } else if (st.mode === 'photos') photoGame(); else restart(); }
-      else if (a === 'photos') photoGame();
+      else if (a === 'photos') { $('.th-panel').hidden = true; photoGame(); }
       else if (a === 'up' || a === 'down') { if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try') { setGrab(gaugeEl(0), st.cur + (a === 'up' ? 1 : -1)); checkSet(); } }
             else if (a === 'panelclose') { $('.th-panel').hidden = true; }
       else if (a === 'resetrec') { var r = loadRec(); delete r.days; saveRec(r); openPanel(); }

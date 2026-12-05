@@ -48,7 +48,7 @@
 .of-pill.on { background: #FFF4C2; border-color: #FFB800; color: #8A5A00; }
 .of-pill small { font-size: 22px; margin-left: 6px; }
 .of-right { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
-.of-hint { font-size: 34px; color: #2C6E8C; text-align: center; min-height: 40px; }
+.of-hint { font-size: 60px; line-height: 1.1; color: #1F5C78; text-align: center; min-height: 66px; white-space: nowrap; }   /* 아이가 할 일 — 제목만큼 크게 */
 .of-wait { font-size: 56px; color: #7A8A99; text-align: center; }
 
 /* 옷 카드 */

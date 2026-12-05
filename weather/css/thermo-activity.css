@@ -177,3 +177,21 @@
 
 .th-banner.read { --c: #C26A00; --bg: #FFF6E5; border-style: dashed; padding: 30px 70px; }
 .th-banner.read .th-b-w { font-size: 80px; color: #5A6A78; }
+
+/* ── 학생 화면 정리(2026-12-05): 아래엔 활동 이름만 · 고르기 전 테두리는 중립색 · 눈금 글자 · 화살표 자리 ── */
+.th-name { display: flex; align-items: center; gap: 14px; height: 84px; padding: 0 30px; border-radius: 999px; background: #FFF4F4; border: 5px solid #F4C6C8; font-size: 44px; color: #5A6A78; flex: none; }
+.th-name b { font-weight: 400; }
+.th-name .th-lvi { font-size: 44px; }
+.th-card { border-color: #D5DCE3; }                       /* 고르기 전에는 어느 카드도 더 눈에 띄지 않게 */
+.th-card.right { border-color: #FFB800; }
+.th-card.hint { border-style: solid; border-color: #FFB800; border-width: 16px; }
+.th-labels { margin-left: 10px; }
+.th-ghost { right: 32px; }                                /* 목표 점선은 관까지만(눈금 글자를 지나가지 않게) */                          /* 0° 긴 눈금선에 글자가 가려지지 않게 오른쪽으로 */
+.th-dir { left: 50%; transform: translate(-50%, -50%); margin-top: -112px; width: 84px; height: 84px; border-radius: 50%; background: #FFF; border: 6px solid #E5484D; display: flex; align-items: center; justify-content: center; font-size: 48px; line-height: 1; }   /* 화살표는 동그라미 바로 위/아래(목표 표지와 안 겹치게) */
+.th-dir.dn { margin-top: 112px; }
+.th-lvgrid { display: flex; gap: 14px; flex-wrap: wrap; }
+.th-panel .th-lv { width: 186px; height: 150px; border-radius: 28px; border: 6px solid #C9D6DF; background: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.05; padding: 0; }
+.th-panel .th-lv b { font-weight: 400; font-size: 38px; }
+.th-panel .th-lv small { font-size: 30px; color: #4A5A68; margin: 0; }
+.th-panel .th-lv .th-lvi { font-size: 40px; }
+.th-panel .th-lv.on { background: #FFE9E9; border-color: #E5484D; }

@@ -118,7 +118,7 @@
       var th = '<svg viewBox="0 0 24 24" fill="none" stroke="#E5484D" stroke-width="2.2" stroke-linecap="round"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z" fill="#fff"/><path d="M12 9v7" stroke-width="2.6"/></svg>';
       $('.of-wx').innerHTML =
         '<div class="of-chip sky"><img src="' + esc(w.icon) + '" alt=""><span>' + esc(w.word) + '</span></div>' +
-        '<div class="of-chip tmp">' + th + '<span><b>' + (t == null ? '-' : t) + '°</b>' + (f != null && f !== t ? '<small>체감 ' + f + '°</small>' : '') + '</span></div>' +
+        (t == null ? '' : '<div class="of-chip tmp">' + th + '<span><b>' + t + '°</b>' + (f != null && f !== t ? '<small>체감 ' + f + '°</small>' : '') + '</span></div>') +
         '<div class="of-chip pre' + (i.rain || i.snow ? '' : ' no') + '">' + umb + '<span>' + preWord + '</span></div>' +
         '<div class="of-chip dst' + (i.mask ? ' bad' : '') + '">' + (dg ? '<img src="' + V('img/icons/dust_kma/' + DUSTIMG[dg] + '.png') + '" alt="">' : '') + '<span>미세먼지<small>' + dWord + '</small></span></div>' +
         '<div class="of-chip wnd"><img src="' + V('img/icons/weather_06_wind.png') + '" alt=""><span>바람<small>' + K.windWord(p) + '</small></span></div>';

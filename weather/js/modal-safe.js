@@ -1,11 +1,22 @@
-/* modal-safe.js — 큰 창(온도계 활동·옷 입기·갤러리 …)이 열려 있는 동안, 오른쪽 위 ✕ 가 폰 앱이 띄운 떠 있는 띠(「…」·소리 단추)에
-   가려져도 닫을 수 있게 화면 아래 가운데에 「닫기」 단추를 하나 더 보여 줘요. 창이 닫히면 단추도 사라져요.
-   (창 쪽 파일은 건드리지 않고, 열린 창 안의 닫기 단추를 대신 눌러 줘요) */
+/* modal-safe.js — 두 가지 작은 안전장치(창 쪽 파일은 건드리지 않아요)
+   ① 폰·태블릿처럼 작은 터치 화면에서만: 큰 창(온도계 활동·옷 입기·갤러리 …)이 열려 있는 동안 창 아래쪽에 작은 「닫기」 단추를 하나 더 보여 줘요.
+      오른쪽 위 ✕ 가 폰 앱이 띄운 떠 있는 띠에 가려져도 닫을 수 있게 하는 두 번째 길이에요. 전자칠판 같은 큰 화면에서는 나오지 않아요.
+      선생님 설정처럼 「닫기」 글자 단추가 이미 보이는 동안에도 나오지 않아요(닫기가 둘로 보이지 않게).
+   ② 선생님 톱니(옷 입기·옷 입혀 봐요·날씨 고르기)는 온도계 활동과 같이 「꾹 누르기」로 열어요. 짧게 누르면 안내만 나와요. */
 (function () {
   'use strict';
   var ROOTS = '.jmth, .jmof, .jmdu, .gl-ov, .ga-ov';
   var CLOSERS = '[data-act="close"], .gl-x, [data-ga="close"]';
+  var TEXT_CLOSE = '[data-act="panelclose"], [data-act="setclose"], [data-act="settings-close"]';   // 글자 「닫기」가 이미 있는 속 창
   var btn = null;
+  function smallTouch() {
+    try {
+      var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      var short = Math.min(window.innerWidth, window.innerHeight);
+      return !!coarse && short <= 920;   // 폰(세로·가로)·폴드 펼침·작은 태블릿까지. 전자칠판(1080 이상)은 빼요
+    } catch (e) { return false; }
+  }
+  function visible(el) { return !!el && el.getClientRects().length > 0; }
   function openRoot() {
     var list = document.querySelectorAll(ROOTS), i, r;
     for (i = list.length - 1; i >= 0; i--) {
@@ -13,6 +24,13 @@
       if (!r.hidden && r.getClientRects().length && r.querySelector(CLOSERS)) return r;
     }
     return null;
+  }
+  function hasTextClose(r) {
+    var l = r.querySelectorAll(TEXT_CLOSE), i;
+    for (i = 0; i < l.length; i++) if (visible(l[i])) return true;
+    l = r.querySelectorAll('button');
+    for (i = 0; i < l.length; i++) if (l[i] !== btn && visible(l[i]) && /^\s*(닫기|✕ 닫기|닫기 ×)\s*$/.test(l[i].textContent || '')) return true;
+    return false;
   }
   function ensure() {
     if (btn) return btn;
@@ -29,8 +47,39 @@
     return btn;
   }
   var raf = 0;
-  function sync() { raf = 0; var on = !!openRoot(); if (on || btn) ensure().hidden = !on; }
+  function sync() {
+    raf = 0;
+    var r = smallTouch() ? openRoot() : null, on = !!r && !hasTextClose(r);
+    if (on || btn) ensure().hidden = !on;
+  }
   function sched() { if (!raf) raf = requestAnimationFrame(sync); }
   new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('resize', sched);
   sched();
+
+  // ② 선생님 톱니 꾹 누르기(0.7초) — 짧게 누르면 「선생님은 톱니를 꾹 눌러요」
+  var GEARS = '.of-gear, .du-gear, .wq-gear';
+  var HOLD = 700, heldAt = 0, timer = 0, pass = null, tip = null, tipT = 0;
+  function showTip(g) {
+    if (!tip) { tip = document.createElement('div'); tip.className = 'ms-tip'; tip.setAttribute('role', 'status'); tip.textContent = '선생님은 톱니를 꾹 눌러요'; document.body.appendChild(tip); }
+    var r = g.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - 8, r.left)) + 'px'; tip.style.top = (r.bottom + 8) + 'px';
+    tip.hidden = false; clearTimeout(tipT); tipT = setTimeout(function () { tip.hidden = true; }, 2200);
+  }
+  function stop() { if (timer) { clearTimeout(timer); timer = 0; } }
+  document.addEventListener('pointerdown', function (e) {
+    var g = e.target.closest && e.target.closest(GEARS); if (!g) return;
+    stop();
+    timer = setTimeout(function () { timer = 0; pass = g; heldAt = Date.now(); if (tip) tip.hidden = true; g.click(); }, HOLD);
+  }, true);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { document.addEventListener(n, stop, true); });
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest(GEARS)) e.preventDefault(); }, true);
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest && e.target.closest(GEARS); if (!g) return;
+    if (pass === g) { pass = null; return; }            // 꾹 누른 뒤 우리가 보낸 누름 → 통과
+    if (Date.now() - heldAt < 1200) { e.preventDefault(); e.stopPropagation(); return; }   // 꾹 누른 손을 뗄 때 따라오는 누름은 버려요
+    if (e.detail === 0 && !e.isTrusted) return;          // 다른 코드가 직접 부른 누름은 그대로
+    if (e.detail === 0) return;                          // 글쇠판(Enter)으로는 바로 열려요
+    e.preventDefault(); e.stopPropagation(); showTip(g);
+  }, true);
 })();
