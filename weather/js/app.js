@@ -397,6 +397,7 @@
       var yest = null; try { yest = window.JMEnv && window.JMEnv.yesterdayTemp ? window.JMEnv.yesterdayTemp() : null; } catch (e) {}
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
       var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, sample: wxSample(), speak: function (x) { speak(x); }, chime: function () { chime(); }, soundOn: function () { var E = EP(); return !!(ready() && E.master && E.chime); },
+        glance: function () { var sl = curSlot(); if (!sl) return null; var DD = (S.board && S.board.detail && S.board.detail.today) || {}; return glanceInfo(sl, DD, sl.pop != null ? sl.pop : DD.pop); },
         onClose: function () { renderSkyTemp(); }, onDress: function () { openDressUp(); } });
       window.__thermoAct = A;
     }, function () {});

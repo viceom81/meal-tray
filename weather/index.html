@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="js/tour-guard.js?v=20261206-146"></script><!-- 둘러보기 모드(?tour=1): 이 탭에서는 저장소를 둘러보기 보관함으로(다른 스크립트보다 먼저) -->
+<script src="js/tour-guard.js?v=20261206-147"></script><!-- 둘러보기 모드(?tour=1): 이 탭에서는 저장소를 둘러보기 보관함으로(다른 스크립트보다 먼저) -->
 <script>if(!window.JMTour)try{if((/[?&](tour|guest)(=|&|$)/.test(location.search)&&!/[?&]tour=(done|0|off)(&|$)/.test(location.search))||sessionStorage.getItem('jm-tour')==='1'){document.write('<p style="font:22px sans-serif;padding:24px">둘러보기를 준비하지 못했어요. 잠시 뒤 새로고침해 주세요.</p><plaintext style="display:none">')}}catch(e){}</script>
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,47 +15,48 @@
 <meta name="theme-color" content="#2f6f9f">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="정문 상황판"><!-- 휴대폰 홈 화면 앱 -->
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<script>window.APP_V = '20261206-146'; /* 그림·코드를 바꾸면 「node tools/bump-version.mjs」로 이 값과 모든 ?v= 를 한꺼번에 올려요 */</script>
+<script>window.APP_V = '20261206-147'; /* 그림·코드를 바꾸면 「node tools/bump-version.mjs」로 이 값과 모든 ?v= 를 한꺼번에 올려요 */</script>
 <script>/* 깜빡임 없는 새로 고침(js/smooth.js): 새 판으로 건너온 직후·첫 화면의 준비 표시 */
 (function(){var h=document.documentElement,r=null,vt=!!(window.CSSViewTransitionRule||(window.PageRevealEvent&&window.PageSwapEvent));try{r=JSON.parse(sessionStorage.getItem('jm_soft')||'null');if(r&&Date.now()-r.t>30000)r=null}catch(e){}
 addEventListener('pagereveal',function(e){window.__jmvt=e.viewTransition||null});
 if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm-boot');if(r)h.classList.add('jm-soft');var c=r&&r.bg;try{c=c||localStorage.getItem('jm_bg')}catch(e){}h.style.background=c||'#cfe3ee'}})();</script>
-<link rel="stylesheet" href="css/smooth.css?v=20261206-146">
-<script src="js/smooth.js?v=20261206-146"></script>
-<link rel="stylesheet" href="css/style.css?v=20261206-146">
-<link rel="stylesheet" href="css/weather-tabs.css?v=20261206-146"><!-- 「지금 날씨」 창 탭(지금·시간별·이번 주·자세히) -->
-<link rel="stylesheet" href="css/class-plate.css?v=20261206-146">
-<link rel="stylesheet" href="css/class-user.css?v=20261206-146"><!-- 사용자(담임·교과·개발자) 표시: 교과 깃발 · 오늘 내 수업 -->
-<link rel="stylesheet" href="css/calendar-board.css?v=20261206-146"><link rel="stylesheet" href="css/events-admin.css?v=20261206-146"><!-- 「달력」 큰 창(달·주) -->
-<link rel="stylesheet" href="css/nameplate.css?v=20261206-146"><!-- 반 이름표(복도 반 표지판 모양) -->
-<link rel="stylesheet" href="css/suggest.css?v=20261206-146"><link rel="stylesheet" href="css/msgbox.css?v=20261206-146"><!-- 메시지함(메시지·개발자 노트) --><!-- 기둥 메시지함 -->
-<link rel="stylesheet" href="css/app-install.css?v=20261206-146"><!-- 앱 설치 창 -->
-<link rel="stylesheet" href="css/stats.css?v=20261206-146">
-<link rel="stylesheet" href="css/class-stats.css?v=20261206-146">
-<link rel="stylesheet" href="css/refresh.css?v=20261206-146"><!-- 지금 새로 고침 --><!-- 통계 화면 -->
-<link rel="stylesheet" href="css/bundle.css?v=20261206-146"><!-- 네온 간판 묶음 창 -->
-<link rel="stylesheet" href="css/event-broadcast.css?v=20261206-146"><!-- 행사 방송 입장 안내판 -->
-<link rel="stylesheet" href="css/recess.css?v=20261206-146"><!-- 쉬는 시간 안내창 -->
-<link rel="stylesheet" href="css/song-break.css?v=20261206-146"><!-- 쉬는 시간 동요 준비 창 · 관리 탭 -->
-<link rel="stylesheet" href="css/study-ready.css?v=20261206-146"><!-- 공부 시간 준비 창(쉬는 시간 끝 1분 전, 엉덩이 쿵 창 위) · 관리 탭 -->
-<link rel="stylesheet" href="css/break-todo.css?v=20261206-146"><!-- 쉬는 시간 할 일 창(쉬는 시간 시작 ~ 끝 2분 전, 공부 시간 준비 창 자리) · 관리 탭 -->
-<link rel="stylesheet" href="css/tray-link.css?v=20261206-146"><!-- 급식판 차리기 창(상황판 안 iframe) -->
-<link rel="stylesheet" href="css/lunch-break.css?v=20261206-146"><!-- 점심시간 남은 시간 · 양치·청결 영상 창 · 관리 탭 -->
-<link rel="stylesheet" href="css/mobile.css?v=20261206-146"><!-- 휴대폰 안내·안전 영역 -->
-<link rel="stylesheet" href="css/event-media.css?v=20261206-146"><!-- 행사 자료(포스터·사진·영상 링크) -->
-<link rel="stylesheet" href="css/char-admin.css?v=20261206-146"><!-- 관리 「캐릭터」 탭 -->
-<link rel="stylesheet" href="css/mascot-voice-toggle.css?v=20261206-146"><!-- 정이·무니 옆 「말하기」 · 하단 바 「안내 멘트」 작은 스위치 -->
-<link rel="stylesheet" href="css/dayopen.css?v=20261206-146"><!-- 하루 열기(차례대로 열기 창·진행 띠·칭찬 화면·알림 칩) -->
-<link rel="stylesheet" href="css/gallery.css?v=20261206-146"><!-- 「에이랩」 갤러리 창 -->
-<link rel="stylesheet" href="css/today-board.css?v=20261206-146"><!-- 오늘의 특별 안내판(현관 조명판 자리 흰 천 2장) -->
-<link rel="stylesheet" href="css/gallery-entry.css?v=20261206-146"><!-- 갤러리 입구 「에이랩」(문 위 차양·문패) -->
-<link rel="stylesheet" href="css/modal-safe.css?v=20261206-146"><!-- 큰 창 아래 가운데 「닫기」 단추 -->
-<link rel="stylesheet" href="css/fx-lite.css?v=20261206-146"><!-- 폴드 화면 깨짐 완화: 큰 창 열릴 때 무거운 효과 줄이기(?fx=lite/full) -->
-<link rel="stylesheet" href="css/back-nav.css?v=20261206-146"><!-- 창·활동 왼쪽 위 「◀ 뒤로」 -->
-<link rel="stylesheet" href="css/touch-min.css?v=20261206-146"><!-- 작은 화면 터치 크기 46px -->
-<link rel="stylesheet" href="css/admin-gate.css?v=20261206-146"><!-- 교사 기능 잠금 -->
-<link rel="stylesheet" href="css/level-kit.css?v=20261206-146"><!-- 공통 단계 틀 -->
-<link rel="stylesheet" href="css/tour.css?v=20261206-146"><!-- 둘러보기 모드 띠·안내 · 개발자 탭 둘러보기 주소 -->
+<link rel="stylesheet" href="css/smooth.css?v=20261206-147">
+<script src="js/smooth.js?v=20261206-147"></script>
+<link rel="stylesheet" href="css/style.css?v=20261206-147">
+<link rel="stylesheet" href="css/wx-glance.css?v=20261206-147">
+<link rel="stylesheet" href="css/weather-tabs.css?v=20261206-147"><!-- 「지금 날씨」 창 탭(지금·시간별·이번 주·자세히) -->
+<link rel="stylesheet" href="css/class-plate.css?v=20261206-147">
+<link rel="stylesheet" href="css/class-user.css?v=20261206-147"><!-- 사용자(담임·교과·개발자) 표시: 교과 깃발 · 오늘 내 수업 -->
+<link rel="stylesheet" href="css/calendar-board.css?v=20261206-147"><link rel="stylesheet" href="css/events-admin.css?v=20261206-147"><!-- 「달력」 큰 창(달·주) -->
+<link rel="stylesheet" href="css/nameplate.css?v=20261206-147"><!-- 반 이름표(복도 반 표지판 모양) -->
+<link rel="stylesheet" href="css/suggest.css?v=20261206-147"><link rel="stylesheet" href="css/msgbox.css?v=20261206-147"><!-- 메시지함(메시지·개발자 노트) --><!-- 기둥 메시지함 -->
+<link rel="stylesheet" href="css/app-install.css?v=20261206-147"><!-- 앱 설치 창 -->
+<link rel="stylesheet" href="css/stats.css?v=20261206-147">
+<link rel="stylesheet" href="css/class-stats.css?v=20261206-147">
+<link rel="stylesheet" href="css/refresh.css?v=20261206-147"><!-- 지금 새로 고침 --><!-- 통계 화면 -->
+<link rel="stylesheet" href="css/bundle.css?v=20261206-147"><!-- 네온 간판 묶음 창 -->
+<link rel="stylesheet" href="css/event-broadcast.css?v=20261206-147"><!-- 행사 방송 입장 안내판 -->
+<link rel="stylesheet" href="css/recess.css?v=20261206-147"><!-- 쉬는 시간 안내창 -->
+<link rel="stylesheet" href="css/song-break.css?v=20261206-147"><!-- 쉬는 시간 동요 준비 창 · 관리 탭 -->
+<link rel="stylesheet" href="css/study-ready.css?v=20261206-147"><!-- 공부 시간 준비 창(쉬는 시간 끝 1분 전, 엉덩이 쿵 창 위) · 관리 탭 -->
+<link rel="stylesheet" href="css/break-todo.css?v=20261206-147"><!-- 쉬는 시간 할 일 창(쉬는 시간 시작 ~ 끝 2분 전, 공부 시간 준비 창 자리) · 관리 탭 -->
+<link rel="stylesheet" href="css/tray-link.css?v=20261206-147"><!-- 급식판 차리기 창(상황판 안 iframe) -->
+<link rel="stylesheet" href="css/lunch-break.css?v=20261206-147"><!-- 점심시간 남은 시간 · 양치·청결 영상 창 · 관리 탭 -->
+<link rel="stylesheet" href="css/mobile.css?v=20261206-147"><!-- 휴대폰 안내·안전 영역 -->
+<link rel="stylesheet" href="css/event-media.css?v=20261206-147"><!-- 행사 자료(포스터·사진·영상 링크) -->
+<link rel="stylesheet" href="css/char-admin.css?v=20261206-147"><!-- 관리 「캐릭터」 탭 -->
+<link rel="stylesheet" href="css/mascot-voice-toggle.css?v=20261206-147"><!-- 정이·무니 옆 「말하기」 · 하단 바 「안내 멘트」 작은 스위치 -->
+<link rel="stylesheet" href="css/dayopen.css?v=20261206-147"><!-- 하루 열기(차례대로 열기 창·진행 띠·칭찬 화면·알림 칩) -->
+<link rel="stylesheet" href="css/gallery.css?v=20261206-147"><!-- 「에이랩」 갤러리 창 -->
+<link rel="stylesheet" href="css/today-board.css?v=20261206-147"><!-- 오늘의 특별 안내판(현관 조명판 자리 흰 천 2장) -->
+<link rel="stylesheet" href="css/gallery-entry.css?v=20261206-147"><!-- 갤러리 입구 「에이랩」(문 위 차양·문패) -->
+<link rel="stylesheet" href="css/modal-safe.css?v=20261206-147"><!-- 큰 창 아래 가운데 「닫기」 단추 -->
+<link rel="stylesheet" href="css/fx-lite.css?v=20261206-147"><!-- 폴드 화면 깨짐 완화: 큰 창 열릴 때 무거운 효과 줄이기(?fx=lite/full) -->
+<link rel="stylesheet" href="css/back-nav.css?v=20261206-147"><!-- 창·활동 왼쪽 위 「◀ 뒤로」 -->
+<link rel="stylesheet" href="css/touch-min.css?v=20261206-147"><!-- 작은 화면 터치 크기 46px -->
+<link rel="stylesheet" href="css/admin-gate.css?v=20261206-147"><!-- 교사 기능 잠금 -->
+<link rel="stylesheet" href="css/level-kit.css?v=20261206-147"><!-- 공통 단계 틀 -->
+<link rel="stylesheet" href="css/tour.css?v=20261206-147"><!-- 둘러보기 모드 띠·안내 · 개발자 탭 둘러보기 주소 -->
 </head>
 <body>
 <div id="stage">
@@ -91,7 +92,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
     </button>
 
     <button type="button" id="mascot" class="mascot" aria-label="정이와 무니 — 누르면 아래 메뉴가 열려요" aria-expanded="false" aria-controls="bar">
-      <img class="m-body" src="img/mascot/mascot_idle.png?v=20261206-146" alt="">
+      <img class="m-body" src="img/mascot/mascot_idle.png?v=20261206-147" alt="">
       <img class="m-acc" alt="" hidden>
     </button>
   </div>
@@ -180,74 +181,75 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
-<script src="js/config.js?v=20261206-146"></script>
-<script src="js/fx-lite.js?v=20261206-146"></script>
-<script src="js/temp-bands.js?v=20261206-146"></script><!-- 기온 구간 한 곳: 체감온도 8구간 → 학생 4칸(더워요·따뜻해요·쌀쌀해요·추워요). 옷차림·학습지·날씨 고르기·음성이 모두 이것을 봐요 -->
-<script src="js/remote-ctl.js?v=20261206-146"></script><!-- 폰 관리자 앱 원격 제어(새로고침 신호·소리·쉬는 시간 창, 서버 ctlGet 을 1~5분마다 · ?mockctl 시험) -->
-<script src="js/app-install.js?v=20261206-146"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
-<script src="js/usage-log.js?v=20261206-146"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
-<script src="js/voice.js?v=20261206-146" charset="utf-8"></script>
-<script src="js/weather-sound.js?v=20261206-146" charset="utf-8"></script>
-<script src="js/weather-data.js?v=20261206-146"></script>
-<script type="module" src="js/api/weather-data-bridge.js?v=20261206-146"></script>
-<script src="js/school-events.js?v=20261206-146"></script><!-- 학교 일정 한 곳 모으기 + 숨김(이 기기에만) -->
-<script src="js/news.js?v=20261206-146"></script>
-<script src="js/scene-fill.js?v=20261206-146"></script><!-- 16:9 가 아닌 화면: 장면을 옆·위아래로 이어 끝까지 채워요(무대 좌표는 그대로) -->
-<script src="js/sky-anim.js?v=20261206-146"></script>
-<script src="js/bell.js?v=20261206-146"></script>
-<script src="js/notices.js?v=20261206-146"></script>
-<script src="js/today-board.js?v=20261206-146"></script><!-- 오늘의 특별 안내판(config todayBoard: 그날 그 시각에만, 누르면 자세한 안내 · 링크는 새 탭) -->
-<script src="js/event-media.js?v=20261206-146"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
-<script src="js/admin-mode.js?v=20261206-146"></script><!-- 관리자 모드(이 기기가 선생님 기기, 표시용) -->
-<script src="js/admin-gate.js?v=20261206-146"></script><!-- 교사 전용 기능은 선생님 기기에서만(?admin=off로 해제) -->
-<script src="js/class-user.js?v=20261206-146"></script><!-- 사용자 한 곳(담임·교과 선생님·개발자) · 바뀌면 jm-class-change 하나로 -->
-<script src="js/admin.js?v=20261206-146"></script>
-<script src="js/admin-evt.js?v=20261206-146"></script><!-- 관리 화면 「행사 자료」 탭 -->
-<script src="js/event-broadcast-admin.js?v=20261206-146"></script><!-- 관리 화면 「행사 방송」 탭 -->
-<script src="js/events-admin.js?v=20261206-146"></script><!-- 관리 화면 「일정 관리」 탭(전광판·달력·행사 방송 한 곳에서, 숨김 포함) -->
-<script src="js/sun-position.js?v=20261206-146"></script>
-<script src="js/env-engine.js?v=20261206-146"></script>
-<script src="js/scene.js?v=20261206-146"></script>
-<script src="js/dust-worksheet.js?v=20261206-146"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
-<script src="js/mobile.js?v=20261206-146"></script><script src="js/refresh.js?v=20261206-146"></script><!-- 지금 새로 고침(설정 맨 위)·왼쪽 위 모서리 꾹 누르기 --><!-- 휴대폰 안전 영역·세로 안내·화면 항상 켜기 -->
-<script src="js/weather-tabs.js?v=20261206-146"></script><!-- 「지금 날씨」 창 탭 -->
-<script src="js/app.js?v=20261206-146"></script>
-<script src="lib/qrcode.js?v=20261206-146"></script><script src="js/app-badge.js?v=20261206-146"></script><!-- 앱 아이콘 숫자(작업 표시줄 배지·파비콘·제목, ?badgedebug) --><script src="js/msgbox.js?v=20261206-146"></script><script src="js/suggest.js?v=20261206-146"></script><!-- 기둥 메시지함(패들렛, QR) -->
-<script src="js/calendar-board.js?v=20261206-146"></script><!-- 「달력」 큰 창: 달·주 보기, 우리 반 일정(이 기기에만 저장) -->
-<script src="js/class-plate.js?v=20261206-146"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
-<script src="js/meal-link.js?v=20261206-146"></script><!-- 급식 앱을 상황판 안 창으로 -->
-<script src="js/tray-link.js?v=20261206-146"></script><!-- 「급식판 차리기」 창 열기(학습 모음의 급식 카드) + 관리 「급식판 차리기」 탭 -->
-<script src="js/bundle.js?v=20261206-146"></script><!-- 네온 간판 묶음 창 -->
-<script src="js/event-broadcast.js?v=20261206-146"></script><!-- 행사 방송 입장 안내판(캐릭터가 설치·철거) -->
-<script src="js/recess.js?v=20261206-146"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
-<script src="js/visitors.js?v=20261206-146"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
-<script src="js/class-stats-sync.js?v=20261206-146"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
-<script src="js/modal-safe.js?v=20261206-146"></script><!-- 큰 창이 열리면 아래 가운데 「닫기」 -->
-<script src="js/back-nav.js?v=20261206-146"></script><!-- 왼쪽 위 「◀ 뒤로」 + 기기 뒤로 가기 연동(modal-safe 뒤) -->
-<script src="js/touch-min.js?v=20261206-146"></script><!-- 작은 화면 단추 크기 -->
-<script src="js/tour.js?v=20261206-146"></script><!-- 둘러보기 모드: 위쪽 띠 · 막힌 곳 안내 · 외부인 방문 1회(반별 통계 「외부인 둘러보기」) -->
-<script src="js/class-stats-chart.js?v=20261206-146"></script><!-- 반별 통계 그래프(꺾은선·막대·쌓은 막대·반 비교, SVG 직접 그리기) -->
-<script src="js/class-stats-view.js?v=20261206-146"></script><!-- 관리자 「통계」 확장 보기(반별 매일·누적) -->
-<script src="js/stats-view.js?v=20261206-146"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
-<script src="js/mascot-daily.js?v=20261206-146"></script><!-- 정이·무니 매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓 -->
-<script src="js/char-admin.js?v=20261206-146"></script><!-- 관리 화면 「캐릭터」 탭(자동/고정 · 정이/무니 고르기) -->
-<script src="js/song-break.js?v=20261206-146"></script><!-- 쉬는 시간 동요 준비 창(쉬는 시간 끝 2분 전 → 누르면 전체 화면 재생) -->
-<script src="js/study-ready.js?v=20261206-146"></script><!-- 공부 시간 준비 창(쉬는 시간 끝 1분 전 → 「공부 시간에 해야 할 일」 카드 3장, 눌러서 O · 엉덩이 쿵 창과 함께) -->
-<script src="js/break-todo.js?v=20261206-146"></script><!-- 쉬는 시간 할 일 창(쉬는 시간 시작 → 「화장실에 가요 · 물 마셔요 · 놀아요」 카드, 누르면 움직임 + 한국어로 말하기, 끝 2분 전에 사라짐) -->
-<script src="js/lunch-break.js?v=20261206-146"></script><!-- 점심시간 남은 시간 + 후반 양치·청결 영상 창(누르면 전체 화면, 이어 보기) -->
-<script src="js/lunch-admin.js?v=20261206-146"></script><!-- 관리 화면 「점심시간 영상」 탭 -->
-<script src="js/song-admin.js?v=20261206-146"></script><!-- 관리 화면 「쉬는 시간 동요」 탭(켜기·시간·영상 주소/파일) -->
-<script src="js/study-ready-admin.js?v=20261206-146"></script><!-- 관리 화면 「공부 시간 준비」 탭(켜기·시간·카드 글씨·그림/영상 주소·미리보기) -->
-<script src="js/break-todo-admin.js?v=20261206-146"></script><!-- 관리 화면 「쉬는 시간 할 일」 탭(켜기·끄는 때·카드 글씨·말할 문장·그림/영상 주소·미리보기) -->
-<script src="js/gallery-entry.js?v=20261206-146"></script><!-- 갤러리 입구 「에이랩」: 왼쪽 문 위 문패·새 작품 배지·말풍선(JMGallery.newCount/open) -->
-<script src="js/mascot-outfit.js?v=20261206-146"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
-<script src="js/mascot-voice-toggle.js?v=20261206-146"></script><!-- 정이·무니 옆 「말하기」(옷차림 멘트만) · 하단 바 「관리」 위 「안내 멘트」(전체 멘트) 스위치 -->
-<script src="js/level-kit.js?v=20261206-146"></script><!-- 공통 단계 틀(활동 자동 등록) -->
-<script src="js/activities.js?v=20261206-146"></script><!-- 활동 등록부: 하루 열기·단계 창이 읽음 -->
-<script src="js/dayopen.js?v=20261206-146"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) -->
-<script src="js/gallery-core.js?v=20261206-146"></script><script src="js/gallery.js?v=20261206-146"></script><!-- 「에이랩」 갤러리: JMGallery.open(tab?) · newCount() · refresh() · onChange(cb) (입구가 불러요) -->
-<script src="js/outfit-kit.js?v=20261206-146"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
-<script src="js/sw-register.js?v=20261206-146"></script><!-- 인터넷이 끊겨도 화면이 뜨게: 서비스 워커(sw.js) 등록 · 끄기는 config offlineShell:false 또는 ?sw=off -->
-<script type="module" src="js/timetable-board.js?v=20261206-146"></script>
+<script src="js/config.js?v=20261206-147"></script>
+<script src="js/fx-lite.js?v=20261206-147"></script>
+<script src="js/temp-bands.js?v=20261206-147"></script><!-- 기온 구간 한 곳: 체감온도 8구간 → 학생 4칸(더워요·따뜻해요·쌀쌀해요·추워요). 옷차림·학습지·날씨 고르기·음성이 모두 이것을 봐요 -->
+<script src="js/remote-ctl.js?v=20261206-147"></script><!-- 폰 관리자 앱 원격 제어(새로고침 신호·소리·쉬는 시간 창, 서버 ctlGet 을 1~5분마다 · ?mockctl 시험) -->
+<script src="js/app-install.js?v=20261206-147"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
+<script src="js/usage-log.js?v=20261206-147"></script><!-- 사용 기록(이 기기에만, 반 이름만) — UsageLog.log(type, detail) -->
+<script src="js/voice.js?v=20261206-147" charset="utf-8"></script>
+<script src="js/weather-sound.js?v=20261206-147" charset="utf-8"></script>
+<script src="js/weather-data.js?v=20261206-147"></script>
+<script type="module" src="js/api/weather-data-bridge.js?v=20261206-147"></script>
+<script src="js/school-events.js?v=20261206-147"></script><!-- 학교 일정 한 곳 모으기 + 숨김(이 기기에만) -->
+<script src="js/news.js?v=20261206-147"></script>
+<script src="js/scene-fill.js?v=20261206-147"></script><!-- 16:9 가 아닌 화면: 장면을 옆·위아래로 이어 끝까지 채워요(무대 좌표는 그대로) -->
+<script src="js/sky-anim.js?v=20261206-147"></script>
+<script src="js/bell.js?v=20261206-147"></script>
+<script src="js/notices.js?v=20261206-147"></script>
+<script src="js/today-board.js?v=20261206-147"></script><!-- 오늘의 특별 안내판(config todayBoard: 그날 그 시각에만, 누르면 자세한 안내 · 링크는 새 탭) -->
+<script src="js/event-media.js?v=20261206-147"></script><!-- 행사 자료: 링크만 받아서 보여 줘요(파일은 학교 드라이브) -->
+<script src="js/admin-mode.js?v=20261206-147"></script><!-- 관리자 모드(이 기기가 선생님 기기, 표시용) -->
+<script src="js/admin-gate.js?v=20261206-147"></script><!-- 교사 전용 기능은 선생님 기기에서만(?admin=off로 해제) -->
+<script src="js/class-user.js?v=20261206-147"></script><!-- 사용자 한 곳(담임·교과 선생님·개발자) · 바뀌면 jm-class-change 하나로 -->
+<script src="js/admin.js?v=20261206-147"></script>
+<script src="js/admin-evt.js?v=20261206-147"></script><!-- 관리 화면 「행사 자료」 탭 -->
+<script src="js/event-broadcast-admin.js?v=20261206-147"></script><!-- 관리 화면 「행사 방송」 탭 -->
+<script src="js/events-admin.js?v=20261206-147"></script><!-- 관리 화면 「일정 관리」 탭(전광판·달력·행사 방송 한 곳에서, 숨김 포함) -->
+<script src="js/sun-position.js?v=20261206-147"></script>
+<script src="js/env-engine.js?v=20261206-147"></script>
+<script src="js/scene.js?v=20261206-147"></script>
+<script src="js/dust-worksheet.js?v=20261206-147"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
+<script src="js/mobile.js?v=20261206-147"></script><script src="js/refresh.js?v=20261206-147"></script><!-- 지금 새로 고침(설정 맨 위)·왼쪽 위 모서리 꾹 누르기 --><!-- 휴대폰 안전 영역·세로 안내·화면 항상 켜기 -->
+<script src="js/wx-glance.js?v=20261206-147"></script>
+<script src="js/weather-tabs.js?v=20261206-147"></script><!-- 「지금 날씨」 창 탭 -->
+<script src="js/app.js?v=20261206-147"></script>
+<script src="lib/qrcode.js?v=20261206-147"></script><script src="js/app-badge.js?v=20261206-147"></script><!-- 앱 아이콘 숫자(작업 표시줄 배지·파비콘·제목, ?badgedebug) --><script src="js/msgbox.js?v=20261206-147"></script><script src="js/suggest.js?v=20261206-147"></script><!-- 기둥 메시지함(패들렛, QR) -->
+<script src="js/calendar-board.js?v=20261206-147"></script><!-- 「달력」 큰 창: 달·주 보기, 우리 반 일정(이 기기에만 저장) -->
+<script src="js/class-plate.js?v=20261206-147"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
+<script src="js/meal-link.js?v=20261206-147"></script><!-- 급식 앱을 상황판 안 창으로 -->
+<script src="js/tray-link.js?v=20261206-147"></script><!-- 「급식판 차리기」 창 열기(학습 모음의 급식 카드) + 관리 「급식판 차리기」 탭 -->
+<script src="js/bundle.js?v=20261206-147"></script><!-- 네온 간판 묶음 창 -->
+<script src="js/event-broadcast.js?v=20261206-147"></script><!-- 행사 방송 입장 안내판(캐릭터가 설치·철거) -->
+<script src="js/recess.js?v=20261206-147"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
+<script src="js/visitors.js?v=20261206-147"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
+<script src="js/class-stats-sync.js?v=20261206-147"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
+<script src="js/modal-safe.js?v=20261206-147"></script><!-- 큰 창이 열리면 아래 가운데 「닫기」 -->
+<script src="js/back-nav.js?v=20261206-147"></script><!-- 왼쪽 위 「◀ 뒤로」 + 기기 뒤로 가기 연동(modal-safe 뒤) -->
+<script src="js/touch-min.js?v=20261206-147"></script><!-- 작은 화면 단추 크기 -->
+<script src="js/tour.js?v=20261206-147"></script><!-- 둘러보기 모드: 위쪽 띠 · 막힌 곳 안내 · 외부인 방문 1회(반별 통계 「외부인 둘러보기」) -->
+<script src="js/class-stats-chart.js?v=20261206-147"></script><!-- 반별 통계 그래프(꺾은선·막대·쌓은 막대·반 비교, SVG 직접 그리기) -->
+<script src="js/class-stats-view.js?v=20261206-147"></script><!-- 관리자 「통계」 확장 보기(반별 매일·누적) -->
+<script src="js/stats-view.js?v=20261206-147"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
+<script src="js/mascot-daily.js?v=20261206-147"></script><!-- 정이·무니 매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓 -->
+<script src="js/char-admin.js?v=20261206-147"></script><!-- 관리 화면 「캐릭터」 탭(자동/고정 · 정이/무니 고르기) -->
+<script src="js/song-break.js?v=20261206-147"></script><!-- 쉬는 시간 동요 준비 창(쉬는 시간 끝 2분 전 → 누르면 전체 화면 재생) -->
+<script src="js/study-ready.js?v=20261206-147"></script><!-- 공부 시간 준비 창(쉬는 시간 끝 1분 전 → 「공부 시간에 해야 할 일」 카드 3장, 눌러서 O · 엉덩이 쿵 창과 함께) -->
+<script src="js/break-todo.js?v=20261206-147"></script><!-- 쉬는 시간 할 일 창(쉬는 시간 시작 → 「화장실에 가요 · 물 마셔요 · 놀아요」 카드, 누르면 움직임 + 한국어로 말하기, 끝 2분 전에 사라짐) -->
+<script src="js/lunch-break.js?v=20261206-147"></script><!-- 점심시간 남은 시간 + 후반 양치·청결 영상 창(누르면 전체 화면, 이어 보기) -->
+<script src="js/lunch-admin.js?v=20261206-147"></script><!-- 관리 화면 「점심시간 영상」 탭 -->
+<script src="js/song-admin.js?v=20261206-147"></script><!-- 관리 화면 「쉬는 시간 동요」 탭(켜기·시간·영상 주소/파일) -->
+<script src="js/study-ready-admin.js?v=20261206-147"></script><!-- 관리 화면 「공부 시간 준비」 탭(켜기·시간·카드 글씨·그림/영상 주소·미리보기) -->
+<script src="js/break-todo-admin.js?v=20261206-147"></script><!-- 관리 화면 「쉬는 시간 할 일」 탭(켜기·끄는 때·카드 글씨·말할 문장·그림/영상 주소·미리보기) -->
+<script src="js/gallery-entry.js?v=20261206-147"></script><!-- 갤러리 입구 「에이랩」: 왼쪽 문 위 문패·새 작품 배지·말풍선(JMGallery.newCount/open) -->
+<script src="js/mascot-outfit.js?v=20261206-147"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
+<script src="js/mascot-voice-toggle.js?v=20261206-147"></script><!-- 정이·무니 옆 「말하기」(옷차림 멘트만) · 하단 바 「관리」 위 「안내 멘트」(전체 멘트) 스위치 -->
+<script src="js/level-kit.js?v=20261206-147"></script><!-- 공통 단계 틀(활동 자동 등록) -->
+<script src="js/activities.js?v=20261206-147"></script><!-- 활동 등록부: 하루 열기·단계 창이 읽음 -->
+<script src="js/dayopen.js?v=20261206-147"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) -->
+<script src="js/gallery-core.js?v=20261206-147"></script><script src="js/gallery.js?v=20261206-147"></script><!-- 「에이랩」 갤러리: JMGallery.open(tab?) · newCount() · refresh() · onChange(cb) (입구가 불러요) -->
+<script src="js/outfit-kit.js?v=20261206-147"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
+<script src="js/sw-register.js?v=20261206-147"></script><!-- 인터넷이 끊겨도 화면이 뜨게: 서비스 워커(sw.js) 등록 · 끄기는 config offlineShell:false 또는 ?sw=off -->
+<script type="module" src="js/timetable-board.js?v=20261206-147"></script>
 </body>
 </html>
