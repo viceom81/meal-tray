@@ -245,3 +245,43 @@
   .jmdu *, .jmdu *::before, .jmdu *::after { animation: none !important; transition: none !important; }
   .du-flash { opacity: 0; } .du-bolt { opacity: .9; }
 }
+
+/* ── 옷 크게 보기 카드 ── */
+.du-cardwrap { position: absolute; inset: 0; z-index: 30; background: rgba(40, 32, 24, .42); display: flex; align-items: center; justify-content: center; }
+.du-card { position: relative; width: 1640px; height: 900px; margin-top: 70px; border-radius: 56px; background: #FFFDF8; border: 8px solid #E7D3B0; box-shadow: 0 24px 0 rgba(0, 0, 0, .18);
+  display: flex; gap: 40px; padding: 40px 50px 40px 40px; box-sizing: border-box; }
+.du-card-art { position: relative; flex: 0 0 780px; height: 812px; border-radius: 40px; background: radial-gradient(ellipse at 50% 42%, #FFFFFF 0%, #FFF6E6 70%, #F7E8CF 100%); border: 5px solid #EBDDC4; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; }
+.du-card-art.floor::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 46px; height: 46px; border-radius: 50%; background: rgba(120, 90, 50, .14); }
+.du-card-art.rack { padding-top: 70px; box-sizing: border-box; }
+.du-card-hanger { position: absolute; left: 50%; top: 18px; width: 220px; height: 92px; transform: translateX(-50%); z-index: 2; }
+.du-card-art .du-art { position: relative; z-index: 1; width: 700px; height: 700px; display: flex; align-items: center; justify-content: center; }
+.du-art-img, .du-art-svg { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.du-card-txt { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.du-card-name { margin: 6px 0 0; font-size: 120px; line-height: 1.05; color: #33465A; font-weight: normal; }
+.du-card-desc { margin: 0; font-size: 56px; line-height: 1.25; color: #3F3A34; }
+.du-cmp { margin-top: 6px; padding: 18px 22px; border-radius: 30px; background: #F1F8FF; border: 4px solid #B9D5EA; display: flex; flex-direction: column; gap: 14px; }
+.du-diff { margin: 0; font-size: 38px; line-height: 1.3; color: #2E4A63; }
+.du-diff b { font-weight: normal; display: inline-block; padding: 2px 16px; margin-right: 8px; border-radius: 999px; background: #2F6FD0; color: #FFF; font-size: 32px; vertical-align: 4px; }
+.du-cmp-row { display: flex; align-items: center; gap: 18px; }
+.du-cmp-it { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 230px; padding: 10px; border-radius: 26px; border: 5px solid #D9C4A3; background: #FFF; color: #33465A; font: inherit; }
+.du-cmp-it.on { border-color: #2F9C8A; background: #E3F6EF; }
+.du-cmp-it[disabled] { opacity: 1; cursor: default; }
+.du-cmp-art { width: 190px; height: 160px; display: flex; align-items: center; justify-content: center; }
+.du-cmp-it b { font-weight: normal; font-size: 34px; }
+.du-vs { font-size: 36px; color: #6E5038; }
+.du-card-btns { margin-top: auto; display: flex; gap: 24px; align-items: center; }
+.du-card-btns .du-big { flex: 1; min-height: 130px; font-size: 60px; }
+.du-card-btns .du-mid { min-height: 130px; font-size: 44px; }
+
+/* ── 입히는 모습 ── */
+.du-fly { position: absolute; z-index: 40; transform-origin: 0 0; pointer-events: none; filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .18)); }
+.du-fly > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+.du-done { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); margin: 0; z-index: 6; white-space: nowrap; font-size: 58px; padding: 10px 36px; border-radius: 999px;
+  background: #FFF; color: #2F9C8A; border: 6px solid #2F9C8A; box-shadow: 0 8px 0 rgba(0, 0, 0, .12); animation: du-pop .3s ease; }
+.du-spark { position: absolute; z-index: 41; width: 0; height: 0; pointer-events: none; }
+.du-spark i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; background: #FFD54A; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: du-burst .9s ease-out forwards; }
+.du-spark i:nth-child(1) { --dx: -120px; --dy: -90px; } .du-spark i:nth-child(2) { --dx: 120px; --dy: -100px; } .du-spark i:nth-child(3) { --dx: -150px; --dy: 30px; }
+.du-spark i:nth-child(4) { --dx: 150px; --dy: 40px; } .du-spark i:nth-child(5) { --dx: -40px; --dy: -150px; background: #FF8FA3; } .du-spark i:nth-child(6) { --dx: 50px; --dy: 130px; background: #8ED1C0; }
+@keyframes du-burst { from { transform: translate(0, 0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; } }
+.jmdu.still .du-fly, .jmdu.still .du-spark { display: none; }

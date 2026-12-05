@@ -53,6 +53,23 @@ for (const w of ['boy', 'girl']) for (const L of man.layers) ok(!L.files[w] || r
     layers: [{ id: 'pants', z: 21, files: { yul: 'yul/pants.svg', byeol: 'byeol/pants.svg' }, bbox: { yul: [1, 2, 3, 4] } }] };
   const nm = U.normManifest(m, 'D/');
   ok(nm.boy && nm.boy.base === 'D/yul/base.svg' && nm.boy.layer.pants.src === 'D/yul/pants.svg' && nm.boy.layer.pants.bbox[3] === 4 && nm.girl.layer.pants.src === 'D/byeol/pants.svg', 'v3 manifest(yul · byeol) 읽기'); }
+// 7) 옷 크게 보기 카드 말: 「패딩이에요. 아주 추운 날 입어요.」「장화예요. 비가 많이 오는 날 신어요.」 · 다 입은 뒤 「패딩을 입었어요!」 · 벗으면 「벗었어요」, 우산은 「접었어요」
+ok(U.iyeyo('패딩') + '. ' + U.descOf('padding') === '패딩이에요. 아주 추운 날 입어요.', '패딩 카드 말 ' + U.descOf('padding'));
+ok(U.iyeyo('장화') + '. ' + U.descOf('boots') === '장화예요. 비가 많이 오는 날 신어요.', '장화 카드 말 ' + U.descOf('boots'));
+for (const k of R.ALL) { const d = U.descOf(k); ok(U.CLUE[k] && d.endsWith(U.verbOf(k, true) + '.'), k + ' 카드 설명(날씨 단서 + 동사) ' + d); }
+ok(U.pastOf('padding', true) === '입었어요' && U.pastOf('boots', true) === '신었어요' && U.pastOf('gloves', true) === '꼈어요' && U.pastOf('scarf', true) === '둘렀어요' && U.pastOf('sunhat', true) === '썼어요', '다 입은 뒤 말');
+for (const k of Object.keys(ON)) ok(U.pastOf(k, false) === (k === 'umbrella' ? '접었어요' : '벗었어요'), k + ' 벗은 뒤 말 ' + U.pastOf(k, false));
+// 헷갈리는 옷 짝: 선생님이 말한 다섯 짝이 있어요
+const has = (a, b) => U.PAIRS.some((P) => (P[0] === a && P[1] === b) || (P[0] === b && P[1] === a));
+ok(has('longsleeve', 'knit') && has('jacket', 'padding') && has('boots', 'winterboots') && has('sunhat', 'beanie') && has('scarf', 'scarf_thin'), '헷갈리는 옷 짝 다섯');
+for (const P of U.PAIRS) ok(/요\.$/.test(P[2]), '다른 점 문장 ' + P[2]);
+// 입히는 동작: 칸의 모든 옷에 동작 종류가 있어요
+for (const k of R.ALL) ok(['top', 'bottom', 'feet', 'hat', 'face', 'hand', 'wrap', 'umb'].includes(U.MOTION[k]), k + ' 입히는 동작 ' + U.MOTION[k]);
+// 정이·무니 크게 보기 그림: 칸에 나오는 옷(우산은 SVG)마다 그림·좌표가 있어요
+{ const CJ = JSON.parse(readFileSync(new URL('../../img/dressup/cards/cards.json', import.meta.url), 'utf8')).items;
+  for (const k of R.availFor('mascot')) if (k !== 'umbrella') for (const w of ['j', 'm']) {
+    const c = CJ[k] && CJ[k][w]; ok(c && c.crop.length === 4 && c.box.length === 4 && existsSync(new URL('../../img/dressup/cards/' + k + '_' + w + '.webp', import.meta.url)), '크게 보기 그림 ' + k + '_' + w);
+  } }
 // 6) 외부 그림·CDN 없음
 for (const f of ['dress-up.js', 'dress-art.js', 'dress-rules.js']) ok(!/https?:\/\//.test(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '').replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), f + ' 외부 주소 없음');
 console.log(fails ? '실패 ' + fails + ' / ' + n : '모두 통과 (' + n + ')');
