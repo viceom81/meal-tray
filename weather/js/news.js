@@ -30,6 +30,7 @@
 
   // 나이스가 답을 안 하면(멈춤) 15초 뒤 실패로 → 보관해 둔 일정이나 날짜 한 줄로 넘어가요
   function timeout(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error('timeout')); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); }); }
+  window.JMTimeout = timeout; // 다른 파일도 같이 써요(app.js·dayopen.js·dress-up.js·thermo-activity.js …): 답이 없으면 끝없이 기다리지 않게
   // 금요일에 다음 주 월요일(3일 뒤) 행사: 「내일」이 아니라 「다음 주 월요일」이라고 말해요
   function nextMon(today, d) { return today.getDay() === 5 && d === 3; }
 
@@ -104,7 +105,7 @@
     var cached = readCache(from, course);
     if (cached) return Promise.resolve({ live: true, cached: true, events: cached.events, items: lines(cached.events, today) });
     var src = CFG.scheduleJsonUrl
-      ? fetch(CFG.scheduleJsonUrl, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.rows || j; })
+      ? timeout(fetch(CFG.scheduleJsonUrl, { cache: 'no-cache' }), 15000).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.rows || j; })
       : fetchRange(from, to, key, 0, course);
     return src.then(function (rows) {
       var ev = normalize(rows.filter(function (r) { return r.AA_YMD >= from && r.AA_YMD <= to; }));

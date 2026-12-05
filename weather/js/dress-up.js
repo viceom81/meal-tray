@@ -97,11 +97,12 @@
   var SMALL_ICON = ['gloves', 'sunglasses', 'fan', 'drink', 'handwarmer', 'earmuffs', 'sunhat'];   // 손에 드는 것·작은 소품은 그림 아이콘이 더 잘 보여요
   function iyeyo(w) { return w + (jong(w) ? '이에요' : '예요'); }
   // 정이·무니 크게 보기 그림(img/dressup/cards/{옷}_{j|m}.webp — 원본 해상도 옷 층 + 원본 정이·무니, 옷 둘레 밖은 흐리게)
+  function TMO(p) { return global.JMTimeout ? global.JMTimeout(p, 12000) : p; } // 답이 없으면 12초 뒤 실패로(js/news.js)
   var CARD_DIR = 'img/dressup/cards/', CARDS = null, CARDS_P = null;
   function loadCards() {
     if (CARDS_P) return CARDS_P;
     if (!global.fetch) return (CARDS_P = Promise.resolve((CARDS = {})));
-    CARDS_P = fetch(V(CARD_DIR + 'cards.json')).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { CARDS = (j && j.items) || {}; return CARDS; }).catch(function () { CARDS = {}; return CARDS; });
+    CARDS_P = TMO(fetch(V(CARD_DIR + 'cards.json'))).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { CARDS = (j && j.items) || {}; return CARDS; }).catch(function () { CARDS = {}; return CARDS; });
     return CARDS_P;
   }
   var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -171,7 +172,7 @@
     if (!KIDS_ON) return (MAN_P = Promise.resolve(null));   // 율이·별이를 꺼 두면 그림을 안 불러요
     var ph = function () { MAN = normManifest(ART.PLACEHOLDER, ''); MAN.placeholder = true; return MAN; };
     if (!global.fetch) return (MAN_P = Promise.resolve(ph()));
-    MAN_P = fetch(V(CHAR_DIR + 'manifest.json'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    MAN_P = TMO(fetch(V(CHAR_DIR + 'manifest.json'), { cache: 'no-cache' })).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (m) { var n = normManifest(m, CHAR_DIR); if (!n.boy || !n.girl || !n.boy.base) throw new Error('empty'); MAN = n; preloadBases(n); return n; })
       .catch(function () { return ph(); });
     return MAN_P;

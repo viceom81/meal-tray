@@ -132,6 +132,8 @@
     var st = { level: clampLevel(options.level) || savedLevel(), temp: isNum(options.temp) ? options.temp : null, feels: isNum(options.feels) ? options.feels : null,
       yest: isNum(options.yesterday) ? options.yesterday : null, closed: false, timers: [], wrong: 0, solved: false, q: null, moves: 0, step: CFG.readStep || 10, streak: 0, mode: 'main', phase: 'try', seen: {}, nOk: {}, say: '', sc: null };
     if (st.feels == null) st.feels = st.temp;
+    // 예시(연습용) 기온일 때: 「오늘 5°」「지금 밖은 5도」처럼 진짜인 듯 말하지 않아요(app.js 가 sample 을 넘겨요)
+    var SAMPLE = !!options.sample, DAYS = SAMPLE ? '연습 ' : '오늘 ', NOWS = SAMPLE ? '연습이에요. 온도는 ' : '지금 밖은 ';
     var rec = loadRec(), firstMode = (rec.mode === '1-ga' || rec.mode === '1-na') ? rec.mode : (CFG.firstMode === '1-ga' ? '1-ga' : '1-na');
     var TH = TB.THERMO;
     var root = document.createElement('div');
@@ -209,7 +211,7 @@
     function setQ(t) { setHead(t, '', t); }
     function demoBox(html) { var d = $('.th-demo'); d.innerHTML = html || ''; d.hidden = !html; }
     function cardsShow(on) { $('.th-cards').classList.toggle('gone', !on); }
-    function demoHeader() { setHead('지금 밖은 ' + sayNum(st.temp) + '예요', '👀', ''); }   // 항상 지금 기온을 먼저
+    function demoHeader() { setHead(NOWS + sayNum(st.temp) + '예요', '👀', ''); }   // 항상 지금 기온을 먼저
     function demoReady(ms) { later(function () { nextBtn('이제 해 봐요 ▶', true); $('.th-big').dataset.go = '1'; }, ms || 2800); }
     function toTry() { if (st.phase !== 'demo') return; clearTimers(); st.phase = 'try'; hideNext(); demoBox(''); cardsShow(true); if (st.sc && st.sc.tryIn) st.sc.tryIn(); }
 
@@ -232,9 +234,9 @@
 
     function showExtreme(ex) {
       setQ(ex === 'hot' ? '오늘은 아주 더워요' : '오늘은 아주 추워요');
-      var g = $('.th-gauge'); var w = gauge({ labels: false, ticks: false, flag: '오늘 ' + fmt(tNow()) }); g.appendChild(w); rise(w, st.temp, 150);
+      var g = $('.th-gauge'); var w = gauge({ labels: false, ticks: false, flag: DAYS + fmt(tNow()) }); g.appendChild(w); rise(w, st.temp, 150);
       $('.th-cards').innerHTML = '<div class="th-alert ' + ex + '"><div class="th-alert-pic" aria-hidden="true">' + (ex === 'hot' ? '🥵' : '🥶') + '</div><b>' + (ex === 'hot' ? '밖에 오래 있지 않아요 · 물을 마셔요' : '밖에 오래 있지 않아요 · 따뜻하게 입어요') + '</b><span>선생님과 함께 해요</span></div>';
-      speak('지금 밖은 ' + sayNum(st.temp) + '예요. ' + (ex === 'hot' ? '오늘은 아주 더워요.' : '오늘은 아주 추워요.') + ' 선생님과 함께 해요.');
+      speak(NOWS + sayNum(st.temp) + '예요. ' + (ex === 'hot' ? '오늘은 아주 더워요.' : '오늘은 아주 추워요.') + ' 선생님과 함께 해요.');
       usage('extreme-' + ex);
     }
 
@@ -243,7 +245,7 @@
 
     // 1·2단계 — ① 보세요: 기둥이 올라가고 「8° 추워요」 크게 ② 맞는 그림 누르기(1단계는 정답에 테두리 힌트)
     function qWord(L) {
-      var A = word(), g = $('.th-gauge'), w = gauge({ labels: false, ticks: true, flag: '오늘 ' + fmt(tNow()) }); g.appendChild(w);
+      var A = word(), g = $('.th-gauge'), w = gauge({ labels: false, ticks: true, flag: DAYS + fmt(tNow()) }); g.appendChild(w);
       var list;
       if (L === 1) {
         var all = firstMode === '1-ga' ? [TB.simpleWord(30, '1-ga'), TB.simpleWord(0, '1-ga')] : [TB.simpleWord(30), BTW(), TB.simpleWord(0)];
@@ -265,11 +267,11 @@
           later(function () {
             demoBox('<div class="th-banner' + (ans.word.length > 6 ? ' long' : '') + '" style="--c:' + m.color + ';--bg:' + bgOf(ans.id) + '"><div class="th-b-pic">' + faceSvg(ans.id) + '</div><div class="th-b-row"><b class="th-b-num">' + esc(fmt(tNow())) + '</b><span class="th-b-w">' + esc(ans.word) + '</span></div></div>');
           }, 1500);
-          speak('지금 밖은 ' + sayNum(st.temp) + '예요. ' + sayNum(st.temp) + '는 ' + ans.word + '.');
+          speak(NOWS + sayNum(st.temp) + '예요. ' + sayNum(st.temp) + '는 ' + ans.word + '.');
         },
         tryIn: function () {
           if (!gaugeEl(0).querySelector('.th-flag.on')) rise(w, st.temp, 200); else setCol(w, st.temp);
-          setHead('맞는 그림을 눌러요', '👆', '맞는 그림을 눌러요. 지금 밖은 ' + sayNum(st.temp) + '예요.');
+          setHead('맞는 그림을 눌러요', '👆', '맞는 그림을 눌러요. ' + NOWS + sayNum(st.temp) + '예요.');
           if (L === 1 && (st.nOk[1] || 0) < 2) { var c = $('.th-card[data-k="' + ans.id + '"]'); if (c) c.classList.add('hint'); }
           later(function () { speak('맞는 그림을 눌러요.'); }, 300);
         }
@@ -318,7 +320,7 @@
       return {
         demo: function () {
           st.q.demo = true; $('.th-ctl').hidden = true;
-          later(function () { speak('지금 밖은 ' + sayNum(ans) + '예요. 빨간 동그라미를 ' + sayNum(ans) + ' 점선까지 올려요.'); }, 200);
+          later(function () { speak(NOWS + sayNum(ans) + '예요. 빨간 동그라미를 ' + sayNum(ans) + ' 점선까지 올려요.'); }, 200);
           var dir = ans > st.cur ? 1 : -1, n = Math.abs(ans - st.cur), ms = Math.max(25, Math.min(90, 2000 / Math.max(1, n)));
           for (var i = 1; i <= n; i++) (function (k) { later(function () { setGrab(w, st.start + dir * k); }, 600 + k * ms); })(i);
           later(function () { chime(); w.classList.add('spark'); }, 700 + n * ms);
@@ -355,7 +357,7 @@
 
     // 5·6단계 — 기둥 끝에서 옆으로 선을 그어 눈금 숫자를 읽고 숫자 카드를 눌러요(보조선은 처음 두 번만 또렷하게)
     function qRead(L) {
-      var g = $('.th-gauge'), w = gauge({ labels: true, minor: true, ticks: true, flag: '오늘 ' + fmt(tNow()) }); g.appendChild(w);
+      var g = $('.th-gauge'), w = gauge({ labels: true, minor: true, ticks: true, flag: DAYS + fmt(tNow()) }); g.appendChild(w);
       var guide = document.createElement('div'); guide.className = 'th-guide'; guide.style.top = TB.thermoY(st.temp).toFixed(2) + '%'; w.appendChild(guide);
       var endn = document.createElement('div'); endn.className = 'th-endnum'; endn.style.top = TB.thermoY(st.temp).toFixed(2) + '%'; endn.textContent = fmt(tNow()); w.appendChild(endn);
       var ch = readChoices(st.temp, st.step, TH.min, TH.max), r = tNow();
@@ -369,7 +371,7 @@
           later(function () { guide.classList.add('on'); }, 1700);
           later(function () { endn.classList.add('on'); }, 2500);
           later(function () { demoBox('<div class="th-banner read"><span class="th-b-w">기둥 끝 눈금</span><b class="th-b-num">' + esc(fmt(tNow())) + '</b></div>'); }, 2500);
-          speak('지금 밖은 ' + sayNum(st.temp) + '예요. 기둥 끝에서 옆으로 선을 그어요. 눈금 숫자는 ' + sayNum(st.temp) + '이에요.');
+          speak(NOWS + sayNum(st.temp) + '예요. 기둥 끝에서 옆으로 선을 그어요. 눈금 숫자는 ' + sayNum(st.temp) + '이에요.');
         },
         ready: 3600,
         tryIn: function () {
@@ -416,7 +418,7 @@
       speak(rnd(PRAISE) + ' ' + sayWin(q));
       var w = gaugeEl(0); if (w) { w.classList.remove('look'); }
       var shown = q.kind === 'word' ? (q.L === 1 ? word().word : cat4().word) : q.kind === 'cmp' ? ({ hot: '더워요', cold: '추워요', same: '같아요' })[q.ans] : '';
-      info('<span class="th-chip">오늘 <b>' + esc(fmt(tNow())) + '</b>' + (shown ? ' · ' + esc(shown) : '') + '</span>');
+      info('<span class="th-chip">' + DAYS + '<b>' + esc(fmt(tNow())) + '</b>' + (shown ? ' · ' + esc(shown) : '') + '</span>');
       if (q.kind === 'read') { st.streak = ind ? st.streak + 1 : 0; if (ind && st.streak >= 2 && st.step > 1) { st.step = st.step > 5 ? 5 : 1; st.streak = 0; } var gd = $('.th-guide'); if (gd) { gd.classList.add('on'); gd.classList.remove('faint'); } }
       later(function () {
         if (q.L === 6 && options.onDress) nextBtn('옷 입으러 가요 ▶', true); else nextBtn('한 번 더 하기', true);
@@ -438,7 +440,7 @@
     function loadPhotos(cb) {
       if (photos) return cb(photos);
       var done = function (a) { photos = a && a.length ? a : PHOTO_FALLBACK; cb(photos); };
-      try { fetch(V('data/thermo_photos.json')).then(function (r) { return r.json(); }).then(function (j) { done(j && j.items); }, function () { done(null); }); } catch (e) { done(null); }
+      try { (global.JMTimeout ? global.JMTimeout(fetch(V('data/thermo_photos.json')), 10000) : fetch(V('data/thermo_photos.json'))).then(function (r) { return r.json(); }).then(function (j) { done(j && j.items); }, function () { done(null); }); } catch (e) { done(null); }
     }
     function photoGame() {
       loadPhotos(function (items) {

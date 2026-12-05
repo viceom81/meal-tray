@@ -365,7 +365,7 @@
   var clips = { base: '', map: {} };
   function loadClips(url) {
     if (!url || typeof fetch !== 'function') return Promise.resolve(clips);
-    return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    return (global.JMTimeout ? global.JMTimeout(fetch(url, { cache: 'no-cache' }), 12000) : fetch(url, { cache: 'no-cache' })).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return clips;
       clips.base = new URL('.', new URL(url, global.location ? global.location.href : undefined)).href;
       clips.map = {};

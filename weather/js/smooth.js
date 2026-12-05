@@ -48,6 +48,17 @@
     html.classList.add('jm-leaving'); // 0.3초 사라진 뒤 이동
     setTimeout(function () { location.replace(url); }, DUR + 30);
   }
+  // 상황판이 아닌 다른 페이지(급식판·학습지 …)로 갈 때는 '문서 간 보기 전환'을 건너뛰어요 — 그쪽은 전환을 받지 않아 「Transition was aborted」 오류만 남았어요
+  try {
+    global.addEventListener('pageswap', function (e) {
+      var vt = e.viewTransition; if (!vt) return;
+      ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) { try { if (vt[k] && vt[k].catch) vt[k].catch(function () {}); } catch (x) {} });
+      try {
+        var to = e.activation && e.activation.entry && e.activation.entry.url, tp = to ? new URL(to, location.href).pathname : '';
+        if (tp && tp !== location.pathname) vt.skipTransition();
+      } catch (x) {}
+    });
+  } catch (e) {}
   function restored() { try { var r = JSON.parse(sessionStorage.getItem(SS) || 'null'); return r && Date.now() - r.t < 30000 ? r : null; } catch (e) { return null; } }
   function clearRestored() { try { sessionStorage.removeItem(SS); } catch (e) {} }
 

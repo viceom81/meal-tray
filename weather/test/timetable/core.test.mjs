@@ -8,7 +8,7 @@ const week = JSON.parse(fs.readFileSync(new URL('neis_week_20261130.json', dir))
 const ci = JSON.parse(fs.readFileSync(new URL('neis_classinfo_2026.json', dir)));
 const { makeMockFetch } = await import('./mock-neis.js');
 const TT = await import('../../js/timetable-core.js');
-const clean = JSON.parse(fs.readFileSync('/home/claude/timetable_research/neis_samples/week_by_class_clean.json')).timetable;
+const clean = JSON.parse(fs.readFileSync(new URL('week_by_class_clean.json', dir))).timetable;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const mf = makeMockFetch(week, ci); TT.setFetch(mf);
 TT.setClock(() => new Date(2026, 11, 2, 10, 5));

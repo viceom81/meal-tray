@@ -84,7 +84,7 @@
   }
 
   // ===== 자료 받기 =====
-  var data = null, source = 'none';
+  var data = null, source = 'none', dataAt = 0; // dataAt: 지금 쓰는 자료를 받은 때(ms) — 오래되면 app.js 가 알약 옆에 「오전 9시 기준」을 붙여요
   function apiUrl() {
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
       '&hourly=' + HOURLY.join(',') + '&current=' + CURRENT.join(',') +
@@ -99,9 +99,10 @@
     if (j.current && j.current.time) { out.cur = { t: ms(j.current.time) }; CURRENT.forEach(function (k) { out.cur[k] = num(j.current[k]); }); }
     return out;
   }
+  var cacheAt = 0;
   function saveCache(j) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), j: j })); } catch (e) {} }
   function loadCache() {
-    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && Date.now() - c.at < CACHE_MAX_H * HOUR) return c.j; } catch (e) {}
+    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && Date.now() - c.at < CACHE_MAX_H * HOUR) { cacheAt = c.at; return c.j; } } catch (e) {}
     return null;
   }
   function fetchJSON(url) {
@@ -120,9 +121,9 @@
         data = parse(j, Math.round((today - d0) / 86400000) - 1); source = 'mock'; update(true);
       }).catch(function (e) { console.warn('[환경] 연습 자료를 못 읽었어요:', e.message); });
     }
-    return fetchJSON(apiUrl()).then(function (j) { data = parse(j); source = 'live'; saveCache(j); update(true); })
+    return fetchJSON(apiUrl()).then(function (j) { data = parse(j); source = 'live'; dataAt = Date.now(); saveCache(j); update(true); })
       .catch(function (e) {
-        if (!data) { var c = loadCache(); if (c) { try { data = parse(c); source = 'cache'; } catch (x) {} } }
+        if (!data) { var c = loadCache(); if (c) { try { data = parse(c); source = 'cache'; dataAt = cacheAt; } catch (x) {} } }
         console.warn('[환경] Open-Meteo 자료를 못 받았어요' + (data ? '(앞서 받은 자료로 계속)' : '(날씨 상태로 대신)') + ':', e.message);
         update(true);
       });
@@ -555,7 +556,7 @@
     },
     at: function (date) { return compute(date, inputsFor(date, false), PLATE[sceneState()] || 'clear', false); },
     refresh: refresh, update: function () { update(true); }, tune: TUNE,
-    get data() { return data; }, get state() { return global.JM_ENV; }
+    get data() { return data; }, get dataAt() { return dataAt; }, get state() { return global.JM_ENV; }
   };
   global.JMEnv = API;
 

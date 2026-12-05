@@ -40,8 +40,10 @@
 
   function V(u) { return window.APP_V && u && !/^https?:/.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.APP_V : u; } // 캐시 새로고침
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // 답이 없는 요청은 제한 시간 뒤 실패로(js/news.js JMTimeout) — 느린 무선에서 끝없이 기다리지 않게
+  function TMO(p, ms) { return window.JMTimeout ? window.JMTimeout(p, ms) : p; }
   function getJSON(url, fallback) {
-    return fetch(V(url), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    return TMO(fetch(V(url), { cache: 'no-cache' }), 12000).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(function () { return fallback; });
   }
 
@@ -112,7 +114,7 @@
       S.season = se; S.tickedOnce = true;
       applySoundPrefs();
     }
-    if (S.board) applyScene(); // 시간대(새벽·낮·노을·밤)가 바뀌면 부드럽게
+    if (S.board) { applyScene(); renderSkyTemp(); } // 시간대(새벽·낮·노을·밤)가 바뀌면 부드럽게 · 「오전 9시 기준」 표시도 다시
     renderNeon(false);
   }
   // ===== 네온 간판: 왼쪽 = 시각(10초마다 잠깐 날짜) | 오른쪽 = 지금 몇 교시(config.js 시정표 · 설정 메뉴 과정) =====
@@ -391,15 +393,45 @@
       try { if (TB && E && typeof E.temp === 'number') { var f = TB.feelsLike(E.temp, E.windSpeed, E.humidity); if (typeof f === 'number' && isFinite(f)) feels = Math.round(f); } } catch (e) {}
       var yest = null; try { yest = window.JMEnv && window.JMEnv.yesterdayTemp ? window.JMEnv.yesterdayTemp() : null; } catch (e) {}
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
-      var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, speak: function (x) { speak(x); }, chime: function () { chime(); },
+      var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, sample: wxSample(), speak: function (x) { speak(x); }, chime: function () { chime(); },
         onClose: function () { renderSkyTemp(); }, onDress: function () { openDressUp(); } });
       window.__thermoAct = A;
     }, function () {});
     return true;
   }
   window.openThermoActivity = openThermo;
+  // ── 지금 기온이 「진짜 자료」인가 ──
+  // 예시(연습용): 날씨를 못 받았고 보관해 둔 값도 없을 때의 지어낸 값 → 알약에 숫자를 진짜처럼 쓰지 않아요(「못 받았어요」)
+  function envReal() { var E = window.JM_ENV; return !!(E && typeof E.temp === 'number' && isFinite(E.temp) && (E.source === 'live' || E.source === 'cache' || E.source === 'mock')); }
+  function wxSample() { return !!S.board && S.board.source !== 'live' && !envReal(); }
+  // 받은 지 오래된 자료(인터넷이 끊겨 앞서 받은 값을 계속 쓰는 중): 2시간이 넘으면 { text:'오전 9시 기준', old:다른 날 }
+  function wxAge() {
+    if (!S.board || wxSample()) return null;
+    var at = null;
+    if (envReal()) { at = window.JMEnv && window.JMEnv.dataAt; if (window.JM_ENV.source === 'mock') return null; }
+    else { var u = S.board.updated; at = u instanceof Date ? u.getTime() : (u ? new Date(u).getTime() : null); }
+    if (!at || !isFinite(at)) return null;
+    var real = Date.now(), age = real - at; if (age < 2 * 3600000) return null;
+    var d = new Date(at), n = new Date(real), same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    var h = d.getHours(), hm = (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시';
+    if (same) return { text: hm + ' 기준', old: false };
+    var yd = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1), isY = d.getFullYear() === yd.getFullYear() && d.getMonth() === yd.getMonth() && d.getDate() === yd.getDate();
+    return { text: (isY ? '어제 ' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ') + hm + ' 자료', old: true };
+  }
   function renderSkyTemp() {
     var el = $('skyTemp'), pill = el && el.parentNode, btn = $('skyObj'); if (!el) return;
+    var smp = wxSample(), hideNum = smp && !sampleOk();   // 둘러보기(?tour)·시험(?mock)에서는 예시 숫자를 그대로 보여요(딱지는 붙어요)
+    document.body.classList.toggle('wx-sample', smp);   // 온도계 활동·옷 입기 창에 큰 「연습」 딱지(css/style.css)
+    var ag = $('skyAge'); if (!ag) { ag = document.createElement('span'); ag.id = 'skyAge'; ag.className = 'sky-age'; ag.hidden = true; pill.appendChild(ag); }
+    if (hideNum) {
+      el.textContent = '못 받았어요'; el.classList.add('word'); el.setAttribute('data-num', '');
+      if (window.JMTempBands && window.JMTempBands.setThermo) window.JMTempBands.setThermo($('skyTh'), null);
+      pill.removeAttribute('data-empty'); pill.setAttribute('data-band', ''); pill.setAttribute('data-sample', ''); ag.hidden = true;
+      btn.setAttribute('aria-label', '날씨를 못 받았어요. 누르면 예시 날씨(연습용)가 열려요');
+      return;
+    }
+    pill.removeAttribute('data-sample');
+    var A = wxAge(); ag.hidden = !A; if (A) { if (ag.textContent !== A.text) ag.textContent = A.text; ag.classList.toggle('old', A.old); }
     var t = curTemp();
     var num = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°', wd = pillWord(t);
     el.textContent = wd ? wd.word : num;   // 1~4단계: 낱말 + 기둥(기둥 높이 = 실제 기온) · 5단계부터 숫자(config thermoAct.pillNumberFromLevel)
@@ -466,7 +498,7 @@
       return a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t);
     }).join(' · ') + (at.length ? ' · ' : '');
     if (S.credHtml !== credHtml) { S.credHtml = credHtml; $('dataCredit').innerHTML = credHtml; } // 같으면 건드리지 않아요
-    var stxt = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : '예시 날씨(연습용)';
+    var stxt = S.board.source === 'live' ? '' : S.board.source === 'partial' ? '일부 예시 자료' : (sampleOk() ? '예시 날씨(연습용)' : '날씨를 못 받았어요 · 지금 보이는 날씨는 예시(연습용)예요');
     if ($('sampleTag').textContent !== stxt) $('sampleTag').textContent = stxt;
   }
   function updatedText() {
@@ -605,7 +637,7 @@
   var VLEN = LS + 'vidLen:';
   function loadDustVideos() {
     if (S.dustVids) return Promise.resolve(S.dustVids);
-    return fetch(V('data/dust_videos.json')).then(function (r) { return r.json(); }).then(function (j) { S.dustVids = (j.videos || []).filter(function (v) { return v && /^[\w-]{11}$/.test(v.id); }).slice(0, 6); return S.dustVids; })
+    return TMO(fetch(V('data/dust_videos.json')), 12000).then(function (r) { return r.json(); }).then(function (j) { S.dustVids = (j.videos || []).filter(function (v) { return v && /^[\w-]{11}$/.test(v.id); }).slice(0, 6); return S.dustVids; })
       .catch(function () { return []; });
   }
   function fmtLen(sec) { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
@@ -1271,8 +1303,9 @@
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
       placeMascot(); mascotLoop(); buildBar();
       return load();
-    }).then(function () {
-      setInterval(load, Math.max(5, CFG.refreshMinutes || 10) * 60000);
+    }).catch(function (e) { console.warn('[상황판] 첫 자료를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); })
+    .then(function () {   // 첫 받기가 실패해도 준비 표시·주기적 다시 받기는 시작해요
+      setInterval(function () { load().catch(function (e) { console.warn('[상황판] 날씨 다시 받기 실패:', e && e.message); }); }, Math.max(5, CFG.refreshMinutes || 10) * 60000);
       document.body.classList.add('ready');
       if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, 500); } // 첫 자료·그림이 자리 잡은 뒤 부드럽게 보여 줘요
     });

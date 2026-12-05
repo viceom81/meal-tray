@@ -415,7 +415,7 @@
   function loadMine() {
     if (E.mine) return; E.mine = [];
     try {
-      fetch(V('data/my_programs.json')).then(function (r) { return r.ok ? r.json() : []; }).then(function (j) {
+      (window.JMTimeout ? window.JMTimeout(fetch(V('data/my_programs.json')), 12000) : fetch(V('data/my_programs.json'))).then(function (r) { return r.ok ? r.json() : []; }).then(function (j) {
         var a = Array.isArray(j) ? j : (j && j.programs) || [];
         E.mine = a.filter(function (x) { return x && typeof x.url === 'string' && parseSite(x.url).ok && x.name; }).slice(0, 60);
         if (E.pick >= 0 && !E.site) render();
