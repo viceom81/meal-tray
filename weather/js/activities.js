@@ -65,6 +65,7 @@
   R({ id: 'ofact', name: '옷 입혀 봐요', sub: '옷차림 활동', icon: 'btn_outfit.png', group: '옷', order: 41, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('of_act'); return true; } });
   R({ id: 'dress', name: '오늘 뭐 입을까?', sub: '창밖 보고 골라 입기', icon: '../../img/outfit/menu_dress.svg', group: '옷', order: 42, open: feat('dress') });
   R({ id: 'ofsheet', name: '옷차림 학습지', short: '옷 학습지', sub: '인쇄·풀기', icon: 'btn_worksheet.png', group: '옷', order: 43, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('of_sheet'); return true; } });
+  R({ id: 'ofsheets', name: '옷차림 학습지 모음', short: '옷 학습지 모음', sub: '12종 · 0~5단계', icon: 'btn_worksheet.png', group: '옷', order: 44, open: function () { var w = null; try { w = window.open('worksheet/outfit-sheets.html', 'jm-worksheet'); } catch (e) {} if (!w) location.href = 'worksheet/outfit-sheets.html'; return true; } });
   R({ id: 'dustws', name: '공기 학습지', sub: '오늘의 공기', icon: 'btn_worksheet.png', group: '공기', order: 51, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('dust_ws'); return true; } });
   R({ id: 'calact', name: '달력 활동', sub: '몇 월 며칠 무슨 요일', icon: 'btn_calendar.png', group: '달력', order: 11, open: function () { var a = B().act; if (!a || !a.calActivity) return false; a.calActivity(); return true; } });
   R({ id: 'ttact', name: '시간표 활동', sub: '요일·순서 카드 놓기', icon: 'btn_timetable.png', group: '시간표', order: 21, avail: function () { return '시간표 앱에서만 열려요'; }, open: function () { return false; } });
