@@ -45,7 +45,7 @@ const CONFIG = {
   windyMs: 9,                  // 풍속 9 m/s 이상이면 windy 표시
   dustBadGrade: 3,             // 1좋음 2보통 3나쁨 4매우나쁨 — 이 값 이상 + 비·눈 아님 → dust_bad 배경
   sky: { clearBelow: 30, cloudyFrom: 60 },   // 구름양(%) 보정 기준(README 참고)
-  outfit: { hotMin: 28, mildMin: 20, coolMin: 12 }, // ≥28 hot, 20~27 mild, 12~19 cool, ≤11 cold
+  // 옷차림 기온 구간은 여기 두지 않아요 → js/config.js 의 mascotOutfit.bands(체감온도 8구간) 하나를 js/temp-bands.js 가 읽어요
 
   // ── 저장·연결 ──
   cacheKey: 'jm-weather-api.v1',

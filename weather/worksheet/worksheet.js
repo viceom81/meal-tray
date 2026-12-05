@@ -12,6 +12,8 @@
  *   cutStrip : true 이면 아래에 오려 붙이기 카드 + 위에 '붙이는 칸'
  *
  * 그림 경로는 WS_CONFIG.paths 에서 바꿉니다(정이·무니 그림으로 바꿀 때 파일 경로만 고치면 돼요).
+ * ⑤ 옷 정답: 오늘 옷차림 창과 같은 답(js/temp-bands.js + js/mascot-outfit.js + js/outfit-kit.js 를 먼저 불러 두면 그대로 써요).
+ *   renderWorksheet(..., { env }) 로 상황판의 JM_ENV(실시간 기온·바람·습도)를 넘기면 옷차림 창과 숫자까지 같아요.
  * 기상청 아이콘은 공공누리 제4유형(변경금지) → 색·모양을 절대 바꾸지 않고 크기만 조절합니다.
  */
 
@@ -51,8 +53,9 @@ export const WS_CONFIG = {
       raincoat: 'clothes/raincoat.png', mask: 'clothes/mask.png'
     }
   },
-  // 옷차림 기온 구간(people.json 과 같은 값, 선생님 확인 전 기본값)
-  rules: { hotMin: 28, mildMin: 20, coolMin: 12, dustBadGrade: 3 },
+  // 옷차림 기온 구간은 여기 두지 않아요 → 상황판 전체와 같은 기준(js/temp-bands.js · js/config.js mascotOutfit.bands)
+  //   정답 옷 = 옷차림 창·정이·무니와 같은 계산(js/outfit-kit.js JMOutfitKit.plan)을 학습지 옷 그림 12장으로 옮겨요.
+  rules: { dustBadGrade: 3 },
   kmaCredit: '날씨 아이콘: 기상청 날씨누리, 공공누리 제4유형'
 };
 
@@ -125,11 +128,14 @@ export function normalizeBoard(raw, opts = {}) {
   if (grade) grade = Math.min(4, Math.max(1, Math.round(grade)));
 
   const date = opts.date || seoulToday(new Date());   // 학습지는 늘 '오늘'(서울 시각)
+  // 옷 계산에 넘길 날씨(옷차림 창과 같은 모양). 상황판이 넘겨준 JM_ENV 가 있으면 그것을 그대로 써요(숫자까지 같게)
+  const env = opts.env && typeof opts.env.temp === 'number' ? opts.env : envOf(wkey, temp, num(first(cur.windMs, det.wsd)), num(first(cur.humidity, det.reh)), opts.time);
+  const shownTemp = opts.env && typeof opts.env.temp === 'number' ? opts.env.temp : temp;
   const out = {
     __ws: true,
-    date,
+    date, env,
     weather: { key: wkey, word: WEATHER_WORD[wkey], raw: pickSlot.word || null },
-    temp: temp == null ? null : Math.round(temp),
+    temp: shownTemp == null ? null : Math.round(shownTemp),
     tmx: num(det.tmx), tmn: num(det.tmn),
     dust: { grade, word: grade ? DUST_WORD[grade] : '정보 없음' },
     // 'live' | 'partial' | 'mock'  (getBoardData 의 Board 는 isSample 로 판단)
@@ -143,24 +149,58 @@ export function normalizeBoard(raw, opts = {}) {
   return out;
 }
 
-/** 오늘 입을 옷(정답) + 쉬움/보통 보기 */
+/** 학습지 날씨 → 옷 계산용 날씨(JMOutfit.compute 가 읽는 모양) */
+function envOf(wkey, temp, windMs, humidity, time) {
+  const rain = wkey === 'rain', snow = wkey === 'snow';
+  const env = {
+    temp, windSpeed: windMs == null ? 0 : windMs, humidity,
+    cloud: { clear: 0.1, mostly_cloudy: 0.5, cloudy: 0.9, rain: 0.9, snow: 0.9 }[wkey] ?? 0.5, sunAlt: 30, plate: wkey,
+    rainRate: rain ? 1 : 0, snowRate: snow ? 0.5 : 0, wmo: snow ? 73 : rain ? 61 : 0
+  };
+  if (time) env.time = time;
+  return env;
+}
+
+// 옷차림 창 옷 이름(js/outfit-kit.js) → 학습지 옷 그림(img/clothes 12장). 그림이 없는 것(털장화·귀마개·스카프 등)은 보기에 안 나와요.
+export const ITEM_TO_CLOTH = {
+  tshirt: 'tshirt', longsleeve: 'longsleeve',
+  cardigan: 'light_jacket', windbreaker: 'light_jacket', jumper: 'light_jacket', trench: 'light_jacket', coat: 'light_jacket',
+  padding: 'padding', raincoat: 'raincoat', scarf: 'scarf', gloves: 'gloves', sunhat: 'sunhat', umbrella: 'umbrella', boots: 'rainboots', mask: 'mask'
+};
+const CLOTH_PRI = ['padding', 'light_jacket', 'raincoat', 'longsleeve', 'tshirt', 'umbrella', 'mask', 'scarf', 'gloves', 'sunhat', 'rainboots'];
+// 틀린 보기: 4칸(js/temp-bands.js)마다 확실히 안 맞는 옷부터
+const WRONG_BY_S4 = {
+  hot: ['padding', 'scarf', 'gloves', 'beanie', 'light_jacket'],
+  warm: ['padding', 'scarf', 'gloves', 'beanie'],
+  cool: ['tshirt', 'sunhat', 'padding', 'gloves'],
+  cold: ['tshirt', 'sunhat', 'padding', 'light_jacket']
+};
+// 옷 계산 파일이 없을 때만 쓰는 4칸 대표 옷
+const CLOTH_BY_S4 = { hot: ['tshirt', 'sunhat'], warm: ['longsleeve'], cool: ['light_jacket'], cold: ['padding', 'scarf', 'gloves'] };
+
+/** 오늘 입을 옷(정답) + 쉬움/보통 보기 — 옷차림 창(JMOutfitKit.plan)과 같은 계산, 같은 기온 구간 */
 export function outfitFor(w) {
-  const R = WS_CONFIG.rules, t = w.temp == null ? 10 : w.temp;
+  const G = globalThis, TB = G.JMTempBands, K = G.JMOutfitKit, R = WS_CONFIG.rules;
   const wet = w.weather.key === 'rain' || w.weather.key === 'snow';
-  let band = t >= R.hotMin ? 'hot' : t >= R.mildMin ? 'mild' : t >= R.coolMin ? 'cool' : 'cold';
-  const correct = {
-    hot: ['tshirt', 'sunhat'], mild: ['longsleeve'], cool: ['light_jacket'], cold: ['padding', 'scarf', 'gloves']
-  }[band].slice();
-  const wrong = {
-    hot: ['padding', 'scarf', 'gloves', 'beanie'], mild: ['padding', 'scarf', 'gloves'],
-    cool: ['tshirt', 'sunhat', 'scarf'], cold: ['tshirt', 'sunhat', 'light_jacket']
-  }[band].slice();
-  // 정답 우선순위: 기온 대표 옷 → (비) 우산 → (미세먼지 나쁨) 마스크 → 나머지 기온 옷
-  const extra = [];
-  if (w.weather.key === 'rain') extra.push('umbrella');
-  else if (!wet) wrong.splice(1, 0, 'umbrella');
-  if (w.dust.grade && w.dust.grade >= R.dustBadGrade) extra.push('mask');
-  correct.splice(1, 0, ...extra);
+  const env = w.env || envOf(w.weather.key, w.temp, 0, null);
+  let plan = null, band = null, worn = [], correct = [];
+  if (K && K.plan && G.JMOutfit) {
+    plan = K.plan(env, w.dust.grade || 0, true);
+    band = plan.band;
+    worn = plan.items.map(k => ITEM_TO_CLOTH[k]).filter(Boolean);                       // 입는 것 전부(틀린 보기에서 빼요)
+    correct = plan.shown.map(k => ITEM_TO_CLOTH[k]).filter(Boolean);                    // 보여 줄 정답(겉옷이 있으면 윗옷은 빼요)
+  } else if (TB) {
+    band = TB.bandOf(TB.feelsLike(env.temp, env.windSpeed, env.humidity));
+    const s = TB.s4OfBand(band);
+    correct = s ? CLOTH_BY_S4[s.id].slice() : [];
+    if (w.weather.key === 'rain') correct.push('umbrella');
+    if (w.dust.grade && w.dust.grade >= R.dustBadGrade) correct.push('mask');
+    worn = correct.slice();
+  }
+  correct = correct.filter((k, i) => correct.indexOf(k) === i).sort((a, b) => CLOTH_PRI.indexOf(a) - CLOTH_PRI.indexOf(b));
+  const s4 = TB && band ? TB.s4OfBand(band) : null;
+  const wrong = (s4 ? WRONG_BY_S4[s4.id] : ['beanie']).filter(k => worn.indexOf(k) < 0 && correct.indexOf(k) < 0);
+  if (!wet && worn.indexOf('umbrella') < 0) wrong.splice(1, 0, 'umbrella');
   // 쉬움 4개(정답 2), 보통 6개(정답 최대 3)
   const mk = (nOk, nAll) => {
     const ok = correct.slice(0, nOk), no = wrong.slice(0, nAll - ok.length);
@@ -169,7 +209,7 @@ export function outfitFor(w) {
     const order = [1, 3, 0, 2, 5, 4].filter(i => i < items.length);
     return order.map(i => ({ key: items[i], ok: ok.includes(items[i]) }));
   };
-  return { band, correct, easy: mk(2, 4), normal: mk(3, 6) };
+  return { band, s4: s4 ? s4.id : null, word: s4 ? s4.word : '', correct, worn, easy: mk(2, 4), normal: mk(3, 6), plan };
 }
 
 /** 예시 자료(Board 모양 — WeatherData.mockBoard 와 같은 꼴) */
@@ -261,7 +301,7 @@ function stickBox(label = '붙여요') {
 export function renderWorksheet(container, data, opts = {}) {
   const o = Object.assign({ level: 'easy', iconSet: 'ours', answerKey: false }, opts);
   if (o.cutStrip === undefined) o.cutStrip = o.level === 'easy';
-  const W = normalizeBoard(data);
+  const W = normalizeBoard(data, { env: o.env, time: o.time });
   const P = WS_CONFIG.paths, easy = o.level === 'easy', kma = o.iconSet === 'kma';
   const D = W.date;
   const ansMode = o.answerKey ? 'answer' : null;

@@ -34,6 +34,9 @@
 </style>
 <!-- 날씨 앱 안(weather/worksheet/)에 둘 때: 앱의 자료 모듈을 함께 불러요(없으면 조용히 넘어감) -->
 <script src="../js/config.js" onerror="void 0"></script>
+<script src="../js/temp-bands.js?v=20261205-126" onerror="void 0"></script><!-- 기온 구간 한 곳(옷차림 창·정이·무니와 같은 기준) -->
+<script src="../js/mascot-outfit.js?v=20261205-126" onerror="void 0"></script><!-- ⑤ 옷 정답 = 정이·무니 옷 규칙 -->
+<script src="../js/outfit-kit.js?v=20261205-126" onerror="void 0"></script><!--   (옷차림 창과 같은 계산) -->
 <script src="../js/weather-data.js" onerror="void 0"></script>
 <script src="../js/usage-log.js" onerror="void 0"></script><!-- 인쇄하면 상황판 통계에 「학습지 인쇄」 1번(이 기기에만, 이름 없음) -->
 </head>
@@ -53,7 +56,7 @@
 <main><div class="ws-sheet" id="sheet"></div></main>
 
 <script type="module">
-import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261202-29';
+import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261205-126';
 
 const q = new URLSearchParams(location.search);
 const LS = 'jm-worksheet.opts';
@@ -128,7 +131,15 @@ document.getElementById('printBtn').addEventListener('click', () => whenImagesRe
   });
 }
 
-data = normalizeBoard(await loadData());
+// 상황판에서 열렸으면 상황판의 실시간 날씨(JM_ENV)로 옷을 계산해요 → 오늘 옷차림 창과 숫자·답이 같아요
+function boardEnv() {
+  if (q.has('mock')) return null;
+  for (const w of [window.opener, window.parent !== window ? window.parent : null]) {
+    try { if (w && w.JM_ENV && typeof w.JM_ENV.temp === 'number') return w.JM_ENV; } catch (e) { /* 다른 주소 */ }
+  }
+  return null;
+}
+data = normalizeBoard(await loadData(), { env: boardEnv() });
 const src = document.getElementById('src');
 src.textContent = data.source === 'live' ? '실시간 날씨' : data.source === 'stale' ? '지난 자료' : data.source === 'partial' ? '일부 실시간' : '예시 날씨(연습용)';
 src.classList.toggle('live', data.source === 'live');

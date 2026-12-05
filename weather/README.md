@@ -59,7 +59,8 @@
 
 ## 파일로 바꾸는 것(코드 수정 필요 없음)
 - 마스코트: `img/mascot/mascot_rect.json`(자리, 움직임 그림, 날씨 소품)과 같은 이름의 PNG 파일
-- 옷차림 사람 그림·문구·기온 구간: `img/people/people.json` (기본값: 28℃ 이상 더움, 20~27℃ 따뜻함, 12~19℃ 쌀쌀함, 11℃ 이하 추움, 비·눈이 오면 비옷, 미세먼지 '나쁨' 이상이면 마스크 추가)
+- 기온 기준(상황판 전체 하나): `js/temp-bands.js` — 계산은 체감온도 8구간(`js/config.js` mascotOutfit.bands), 학생에게 보이는 말은 4칸 더워요(23° 이상)·따뜻해요(17~22°)·쌀쌀해요(9~16°)·추워요(8° 이하). 정이·무니·옷차림 창·옷 학습지·날짜·날씨 학습지·오늘 날씨 고르기·음성이 모두 이것을 봐요. 시험: `node weather/test/temp/bands.test.mjs`
+- 옷차림 사람 그림(정이만/무니만): `img/people/people.json` — 4칸에 맞는 그림(비면 비옷, 미세먼지 나쁨+쌀쌀해요면 마스크 그림), 문구·카드는 옷차림 창과 같아요
 - 하단 바 버튼: `bar/bar_spec.json` (지금은 옷차림·미세먼지·급식·시간표·달력·하루 일과·학습지 7개. 학습지는 `worksheet/`가 새 창으로 열리고, 시간표·달력·하루 일과는 '준비 중' 창이 떠요)
 - 소리: `sounds/manifest.json` (출처는 `sounds/CREDITS.md`), 사람 목소리 녹음: `sounds/voice/clips.json`
 - 전광판 문구: `js/config.js`의 `ledItems`

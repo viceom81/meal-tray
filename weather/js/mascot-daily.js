@@ -235,7 +235,7 @@
     var out = L.slice(), add = [];
     sp.layers.forEach(function (n) {
       if (n === 'hanbok') {
-        var coldish = ctx.rainwear || (ctx.feels != null && ctx.feels <= 4) || ctx.band === 'freezing' || ctx.band === 'cold';
+        var coldish = ctx.rainwear || ctx.band === 'freezing' || ctx.band === 'cold';   // 체감 4° 이하(js/temp-bands.js 의 cold·freezing 구간)면 한복 위에 겉옷
         out = out.filter(function (k) { return k !== 'pants' && k !== 'shorts'; });
         add.push('hanbok_bottom');
         if (!coldish) { out = out.filter(function (k) { return k !== 'tshirt' && k !== 'longsleeve' && OUTER.indexOf(k) < 0 && k !== 'bottle'; }); add.push('hanbok'); sp.hanbokFull = true; }

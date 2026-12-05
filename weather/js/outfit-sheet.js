@@ -18,7 +18,8 @@
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var DUSTIMG = { 1: 'dust_good', 2: 'dust_normal', 3: 'dust_bad', 4: 'dust_verybad' };
   var WXOPT = [['clear', '맑음', 'kma_01_clear.png'], ['cloud', '구름', 'kma_02_mostly_cloudy.png'], ['rain', '비', 'kma_04_rain.png'], ['snow', '눈', 'kma_07_snow.png']];
-  var FEELOPT = [['hot', '더워요', '#E5484D', 1], ['warm', '따뜻해요', '#F08A3C', .72], ['cool', '시원해요', '#4FA6DE', .45], ['cold', '추워요', '#2A5FC4', .2]];
+  // 기온 4칸(더워요·따뜻해요·쌀쌀해요·추워요) — 이름·색·온도계 높이는 js/temp-bands.js 하나에서 가져와요
+  var FEELOPT = ((global.JMTempBands && global.JMTempBands.S4) || []).map(function (s) { return [s.id, s.word, s.color, s.level]; });
   var FILL = ['padding', 'tshirt', 'umbrella', 'shorts', 'scarf', 'sunhat', 'longsleeve', 'pants', 'mask', 'gloves', 'boots', 'jumper', 'coat', 'fan', 'cardigan', 'raincoat', 'earmuffs', 'windbreaker', 'trench', 'sunglasses', 'winterboots'];
   var KEYPRI = ['umbrella', 'mask', 'padding', 'coat', 'trench', 'windbreaker', 'jumper', 'cardigan', 'raincoat', 'handwarmer', 'drink', 'sunhat', 'fan', 'longsleeve', 'tshirt'];
 
@@ -117,7 +118,7 @@
   function info(data) {
     var P = data.plan, i = P.info || {}, W = K.wxOf(P, data.slot), word = W.word;
     var wk = /눈/.test(word) ? 'snow' : /비|소나기|이슬/.test(word) ? 'rain' : /맑/.test(word) ? 'clear' : 'cloud';
-    var fk = /hot|warm/.test(P.band) ? (P.band === 'hot' || P.band === 'warm' ? 'hot' : 'warm') : P.band === 'mild' ? 'warm' : /brisk|cool/.test(P.band) ? 'cool' : 'cold';
+    var s4 = global.JMTempBands && global.JMTempBands.s4OfBand(P.band), fk = s4 ? s4.id : null;   // 체감온도 8구간 → 4칸
     var need = P.items.slice();
     var N = Math.min(12, Math.max(8, need.length + 3));
     var normalN = 12, easyN = need.length <= 8 ? 8 : 12;

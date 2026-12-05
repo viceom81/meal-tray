@@ -4,12 +4,13 @@
  *   JMWeatherQuiz.open(container, {
  *     slot:  { state, word, icon, temp },   // 상황판 '지금' 칸(실제 오늘 날씨) — 정답이 여기서 정해져요
  *     feels: 체감온도(°C) 또는 null,         // 있으면 기온 문제에서 체감온도를 써요(옷차림과 같은 구간)
+ *     tp:    'hot'|'warm'|'cool'|'cold',    // 옷차림 창이 고른 4칸(js/temp-bands.js). 있으면 이것이 정답
  *     speak: function (text) {},            // 상황판 음성(소리·음성 설정을 따라요). 없으면 브라우저 음성
  *     chime: function () {},                // 칭찬 소리
  *     onClose
  *   }) → { close, restart, state }
  *
- * 문제: ① 오늘 날씨는 어때요?(맑음·구름 많음·흐림·비·눈)  ② 오늘 기온은 어때요?(더워요·따뜻해요·시원해요·추워요)
+ * 문제: ① 오늘 날씨는 어때요?(맑음·구름 많음·흐림·비·눈)  ② 오늘 기온은 어때요?(더워요·따뜻해요·쌀쌀해요·추워요 — js/temp-bands.js 4칸)
  * 정답은 오늘 실제 날씨에서 자동으로 정해지고, 보기 그림은 섞여서 매번 자리가 바뀌어요. 틀려도 벌은 없어요(다시 해 봐요).
  * 선생님: 왼쪽 위 톱니 = 설정(보기 2개/4개 · 문제 종류 · 연습 날씨 · 힌트). 설정은 이 기기에만 저장돼요.
  * 이름은 모두 .jmwq / wq- 로 시작해요.
@@ -35,20 +36,12 @@
   var WXI = {}; WX.forEach(function (w) { WXI[w.id] = w; });
   var STATE2WX = { clear: 'clear', mostly_cloudy: 'mostly_cloudy', cloudy: 'cloudy', rain: 'rain', shower: 'rain', snow: 'snow', dust_bad: 'clear' };
 
-  // ── 기온 보기: 옷차림과 같은 구간(28° 더움 · 20° 따뜻 · 12° 시원 · 그 아래 추움)
-  function therm(color, fill, extra) {
-    return '<svg viewBox="0 0 120 160" aria-hidden="true"><rect x="46" y="8" width="28" height="104" rx="14" fill="#FFF" stroke="#8A97A3" stroke-width="5"/>' +
-      '<circle cx="60" cy="126" r="26" fill="' + color + '" stroke="#8A97A3" stroke-width="5"/>' +
-      '<rect x="53" y="' + fill + '" width="14" height="' + (126 - fill) + '" rx="7" fill="' + color + '"/>' + (extra || '') + '</svg>';
-  }
-  var TP = [
-    { id: 'hot', word: '더워요', say: '더워요', g: 0, svg: therm('#E5484D', 22, '<g stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M96 22v12M108 28l-8 9M84 28l8 9"/></g><path d="M100 70q6 9 0 14q-6-5 0-14z" fill="#5BC0F0"/>') },
-    { id: 'warm', word: '따뜻해요', say: '따뜻해요', g: 1, svg: therm('#F59A3C', 52, '<circle cx="98" cy="30" r="12" fill="#FFD45C"/>') },
-    { id: 'cool', word: '시원해요', say: '시원해요', g: 2, svg: therm('#4FB3E8', 84, '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M86 34q8-6 16 0t16 0"/><path d="M86 48q8-6 16 0t16 0"/></g>') },
-    { id: 'cold', word: '추워요', say: '추워요', g: 3, svg: therm('#2F6FD8', 108, '<g stroke="#2F6FD8" stroke-width="5" stroke-linecap="round"><path d="M100 22v28M88 36h24M91 27l18 18M109 27l-18 18"/></g>') }
-  ];
+  // ── 기온 보기: 옷차림 창·정이·무니와 같은 기준(js/temp-bands.js) — 체감온도 8구간을 묶은 4칸
+  //    더워요(23° 이상) · 따뜻해요(17~22°) · 쌀쌀해요(9~16°) · 추워요(8° 이하). 이름·색·온도계 그림도 거기서 가져와요.
+  var TBS = global.JMTempBands;
+  var TP = ((TBS && TBS.S4) || []).map(function (s, i) { return { id: s.id, word: s.word, say: s.word, g: i, svg: s.svg }; });
   var TPI = {}; TP.forEach(function (t) { TPI[t.id] = t; });
-  function tempCat(t) { return t == null ? null : t >= 28 ? 'hot' : t >= 20 ? 'warm' : t >= 12 ? 'cool' : 'cold'; }
+  function tempCat(t) { var s = TBS && t != null ? TBS.simple4(t) : null; return s ? s.id : null; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -130,7 +123,8 @@
       var s = options.slot || {};
       var wx = STATE2WX[s.state] || 'clear';
       var t = options.feels != null ? options.feels : s.temp;
-      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tempCat(t) || 'cool' };
+      var tp = options.tp && TPI[options.tp] ? options.tp : tempCat(t);   // options.tp = 옷차림 창이 고른 4칸(있으면 그대로)
+      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tp || 'cool' };
     }
     function target() {
       var T = today();

@@ -11,7 +11,7 @@
  *
  * 규칙(고치는 곳은 config.js 의 mascotOutfit — 기온 구간 × 계절 옷 표, 비·눈·바람·미세먼지·폭염·한파 기준):
  *   ① 계절: 상황판의 날짜(?date=2026-07-10 으로 점검 가능, ?season= 도 따라요)  3~5 봄 · 6~8 여름 · 9~11 가을 · 12~2 겨울
- *   ② 체감온도(바람·습도) → 기온 구간(freezing…hot) → 계절별 옷 표(wear)
+ *   ② 체감온도(바람·습도) → 기온 구간(freezing…hot, js/temp-bands.js — 상황판 전체가 같은 구간) → 계절별 옷 표(wear)
  *   ③ 날씨 덧입기: 이슬비(투명 우산) · 비(우산) · 소나기 · 장마(우비+장화) · 폭우(우비+장화+우산) · 뇌우(우비, 우산은 접어요)
  *      · 눈(눈 쌓인 우산+털장화) · 진눈깨비(우산+털장화) · 강풍(목도리 날림·모자 벗음·우산 대신 우비)
  *      · 미세먼지 나쁨(마스크)/매우나쁨(마스크+걱정) · 안개(안전 조끼) · 자외선(모자+선글라스) · 폭염(땀+시원한 음료) · 한파(핫팩+털장화+덜덜)
@@ -30,20 +30,23 @@
 (function (global) {
   'use strict';
   var CFG0 = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.mascotOutfit) || {};
+  // 기온 구간(체감온도 8구간·4칸)·체감온도 식은 js/temp-bands.js 한 곳에만 있어요(상황판 전체가 같은 기준)
+  var TB = global.JMTempBands;
+  if (!TB) { console.warn('[옷차림] js/temp-bands.js 가 먼저 와야 해요'); return; }
   function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
   var C = {
     enabled: CFG0.enabled !== false, feelsLike: CFG0.feelsLike !== false,
-    bands: CFG0.bands || [{ max: 0, key: 'freezing' }, { max: 4, key: 'cold' }, { max: 8, key: 'chilly' }, { max: 11, key: 'cool' },
-      { max: 16, key: 'brisk' }, { max: 22, key: 'mild' }, { max: 27, key: 'warm' }, { max: 99, key: 'hot' }],
+    bands: TB.BANDS,
     wear: CFG0.wear || {},
     seasonShift: CFG0.seasonShift || {},
     rainMm: num(CFG0.rainMm, 0.1), drizzleMm: num(CFG0.drizzleMm, 0.5), bootsMm: num(CFG0.bootsMm, 1.5), heavyRainMm: num(CFG0.heavyRainMm, 3),
     snowCm: num(CFG0.snowCm, 0.05),
     windMs: num(CFG0.windMs, 8), windGustMs: num(CFG0.windGustMs, 13), hatWindMs: num(CFG0.hatWindMs, 10), umbrellaWindMs: num(CFG0.umbrellaWindMs, 14),
     dustBadGrade: num(CFG0.dustBadGrade, 3), pollenMask: CFG0.pollenMask === true,
-    sunHatMin: num(CFG0.sunHatMin, 23), uvRadiation: num(CFG0.uvRadiation, 650),
-    heatwaveFeels: num(CFG0.heatwaveFeels, 33), coldwaveFeels: num(CFG0.coldwaveFeels, -10), coldwaveTemp: num(CFG0.coldwaveTemp, -12),
-    icyBootsTemp: num(CFG0.icyBootsTemp, -5), sleetMaxTemp: num(CFG0.sleetMaxTemp, 1.5),
+    uvRadiation: num(CFG0.uvRadiation, 650),
+    heatwaveFeels: num(CFG0.heatwaveFeels, 33), sweatFeels: num(CFG0.sweatFeels, 30), coldwaveFeels: num(CFG0.coldwaveFeels, -10), coldwaveTemp: num(CFG0.coldwaveTemp, -12),
+    tropicalNightTemp: num(CFG0.tropicalNightTemp, 25),
+    icyBootsTemp: num(CFG0.icyBootsTemp, -5), sleetMaxTemp: num(CFG0.sleetMaxTemp, 1.5), sleetMinTemp: num(CFG0.sleetMinTemp, -1.5),
     fogVisM: num(CFG0.fogVisM, 1000),
     jangma: CFG0.jangma || { from: '06-20', to: '07-31' },
     thunderNoUmbrella: CFG0.thunderNoUmbrella !== false, clearUmbrellaForDrizzle: CFG0.clearUmbrellaForDrizzle !== false,
@@ -94,7 +97,8 @@
   var VERB = { wear: ['입고', '입었어요'], shoe: ['신고', '신었어요'], glove: ['끼고', '꼈어요'], put: ['하고', '했어요'], hat: ['쓰고', '썼어요'], hold: ['들고', '들었어요'] };
   var VERB_ORDER = ['wear', 'shoe', 'glove', 'put', 'hat', 'hold'];
   var BASIC = ['pants', 'longsleeve', 'tshirt', 'shorts'];
-  var FEEL = { freezing: '아주 추워서', cold: '추워서', chilly: '쌀쌀해서', cool: '조금 쌀쌀해서', brisk: '선선해서', mild: '따뜻해서', warm: '조금 더워서', hot: '아주 더워서' };
+  function FEELSO(b) { var w = TB.WORDS[b]; return w ? w.so : ''; }   // '조금 쌀쌀해서' 등(js/temp-bands.js)
+  function s4Of(b) { var x = TB.s4OfBand(b); return x ? x.id : ''; }    // 4칸: hot 더워요 · warm 따뜻해요 · cool 쌀쌀해요 · cold 추워요
   var WMO_RAIN = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
   var WMO_DRIZZLE = [51, 53, 55];
   var WMO_SHOWER = [80, 81, 82];
@@ -102,18 +106,8 @@
   var WMO_HEAVY = [63, 65, 67, 81, 82, 95, 96, 99];
   var WMO_SNOW = [71, 73, 75, 77, 85, 86];
 
-  // ===== 체감온도 (기상청 식) =====
-  function feelsLike(t, windMs, rh) {
-    if (t == null || isNaN(t)) return null;
-    if (!C.feelsLike) return t;
-    var v = (windMs || 0) * 3.6;
-    if (t <= 10 && v >= 4.8) { var p = Math.pow(v, 0.16); return 13.12 + 0.6215 * t - 11.37 * p + 0.3965 * p * t; } // 겨울(바람)
-    if (t >= 20 && rh != null && !isNaN(rh)) { // 여름(습도, Stull 습구온도)
-      var tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
-      return Math.max(t - 2, -0.2442 + 0.55399 * tw + 0.45535 * t - 0.0022 * tw * tw + 0.00278 * tw * t + 3.0);
-    }
-    return t;
-  }
+  // ===== 체감온도 (기상청 식, js/temp-bands.js 와 같은 것) =====
+  function feelsLike(t, windMs, rh) { return t == null || isNaN(t) ? null : TB.feelsLike(t, windMs, rh); }
   function seasonOf(d) { var m = d.getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
   function dustGrade() {
     var B = global.WEATHER_BOARD, W = global.WS_BOARD;
@@ -205,7 +199,7 @@
     var feels = useRaw ? temp : feelsLike(temp, wind, env.humidity);
     var bandKey;
     if (feels == null) bandKey = { winter: 'cold', spring: 'brisk', summer: 'warm', autumn: 'brisk' }[season]; // 자료가 없을 때: 계절
-    else { var eff = feels + num(C.seasonShift[season], 0); bandKey = 'hot'; for (var i = 0; i < C.bands.length; i++) if (eff <= C.bands[i].max) { bandKey = C.bands[i].key; break; } }
+    else bandKey = TB.bandOf(feels, season);   // 체감온도 8구간(config.js mascotOutfit.bands, seasonShift 포함)
     if (!WEAR[bandKey]) bandKey = 'mild';
     var wmo = OV ? (o.wmo != null ? o.wmo : -1) : +env.wmo;
     var rainR = o.rain != null ? o.rain : (OV ? 0 : env.rainRate || 0);
@@ -213,7 +207,7 @@
     var snowOn = snowR >= C.snowCm || WMO_SNOW.indexOf(wmo) >= 0 || (!OV && env.plate === 'snow' && env.isNow !== false && !(rainR > 0));
     var rainOn = rainR >= C.rainMm || WMO_RAIN.indexOf(wmo) >= 0;
     var thunder = wmo >= 95 || (!OV && env.thunder === true);
-    var sleet = !thunder && (WMO_SLEET.indexOf(wmo) >= 0 || (snowOn && rainOn) || (rainOn && temp != null && temp <= C.sleetMaxTemp && temp >= -1.5 && season !== 'summer'));
+    var sleet = !thunder && (WMO_SLEET.indexOf(wmo) >= 0 || (snowOn && rainOn) || (rainOn && temp != null && temp <= C.sleetMaxTemp && temp >= C.sleetMinTemp && season !== 'summer'));
     var snow = snowOn && !sleet;
     var rain = rainOn && !sleet && !snow;
     var heavy = rain && (rainR >= C.heavyRainMm || WMO_HEAVY.indexOf(wmo) >= 0);
@@ -223,7 +217,8 @@
     var wet = rain || snow || sleet;
     var dg = o.dust != null ? o.dust : (OV ? 0 : (dust != null ? dust : dustGrade()));
     var masked = dg >= C.dustBadGrade;
-    var windy = (wind >= C.windMs || gust >= C.windGustMs) && (feels == null || feels < 23);
+    var hot4 = s4Of(bandKey) === 'hot', warmish = hot4 || s4Of(bandKey) === 'warm', cold4 = s4Of(bandKey) === 'cold', icy = bandKey === 'cold' || bandKey === 'freezing';
+    var windy = (wind >= C.windMs || gust >= C.windGustMs) && (feels == null || !hot4);   // 더워요 칸이 아니면 목도리가 날려요
     var windDir = o.windDir != null ? o.windDir : env.windDir;
     var day = OV ? !o.night : (env.sunAlt == null ? true : env.sunAlt > 8);
     var clear = OV ? !!o.sun : (env.cloud != null ? env.cloud < 0.45 : env.plate === 'clear');
@@ -232,7 +227,7 @@
     var rad = OV ? (o.uv ? 900 : null) : env.radiation;
     var heatwave = feels != null && feels >= C.heatwaveFeels;
     var coldwave = feels != null && (feels <= C.coldwaveFeels || (temp != null && temp <= C.coldwaveTemp));
-    var tropicalNight = season === 'summer' && !day && temp != null && temp >= 25;
+    var tropicalNight = season === 'summer' && !day && temp != null && temp >= C.tropicalNightTemp;
     var L = wearOf(bandKey, season);
     var info = { season: season, temp: temp, feels: feels == null ? null : Math.round(feels * 10) / 10 };
 
@@ -244,8 +239,8 @@
       L.push('raincoat');
     }
     if (rain || sleet || snow) {
-      var boots = rainwear || sleet || snow || rainR >= C.bootsMm || (season === 'winter' && feels != null && feels < 3);
-      if (boots) L.push(snow || sleet || (feels != null && feels <= 3) ? 'winterboots' : 'boots');
+      var boots = rainwear || sleet || snow || rainR >= C.bootsMm || (season === 'winter' && feels != null && icy);
+      if (boots) L.push(snow || sleet || (feels != null && icy) ? 'winterboots' : 'boots');
     }
     var umb = null;
     if (umbOK) {
@@ -257,16 +252,16 @@
       L.push(umb, 'umbrella_front');
     }
     if (snow && L.indexOf('gloves') < 0) L.push('gloves');
-    if (sleet && feels != null && feels < 8 && L.indexOf('gloves') < 0) L.push('gloves');
+    if (sleet && feels != null && cold4 && L.indexOf('gloves') < 0) L.push('gloves');
 
     // --- 더위·한파·자외선 ---
-    var uvStrong = !wet && day && clear && (rad != null ? rad >= C.uvRadiation : (feels != null && feels >= 28 && season !== 'winter'));
+    var uvStrong = !wet && day && clear && (rad != null ? rad >= C.uvRadiation : (feels != null && bandKey === 'hot' && season !== 'winter'));
     var hatBlow = false;
-    var hat = !wet && day && ((clear && feels != null && feels >= C.sunHatMin) || (bandKey === 'hot' && clear !== false && !foggy) || heatwave);
+    var hat = !wet && day && ((clear && feels != null && hot4) || (bandKey === 'hot' && clear !== false && !foggy) || heatwave);   // 맑은 낮 + 더워요 칸이면 모자
     if (hat && (gust >= C.hatWindMs || wind >= C.hatWindMs)) { hat = false; hatBlow = true; }
     var sunglasses = !wet && day && (uvStrong || (heatwave && clear)) && !foggy;
     if (heatwave) { L = L.filter(function (k) { return k !== 'fan' && k !== 'bottle'; }); L.push('drink', 'sweat'); }
-    else if (feels != null && feels >= 30 && !wet) L.push('sweat');
+    else if (feels != null && feels >= C.sweatFeels && !wet) L.push('sweat');
     if (tropicalNight && L.indexOf('fan') < 0 && !wet) { L = L.filter(function (k) { return k !== 'bottle'; }); L.push('fan'); }
     if (coldwave) { L.push('handwarmer', 'shiver'); if (L.indexOf('winterboots') < 0) L = L.filter(function (k) { return k !== 'boots'; }).concat('winterboots'); }
     else if (season === 'winter' && temp != null && temp <= C.icyBootsTemp && L.indexOf('winterboots') < 0 && !rainwear) L.push('winterboots');
@@ -284,7 +279,7 @@
     var windScarf = null;
     if (windy) {
       var side = windDir != null && Math.sin(windDir * Math.PI / 180) > 0 ? 'scarf_wind_l' : 'scarf_wind_r'; // 불어오는 방향 270(서풍) → 오른쪽으로 날려요
-      if (L.indexOf('scarf') >= 0 || L.indexOf('scarf_thin') >= 0 || (feels != null && feels < 17)) { L = L.filter(function (k) { return k !== 'scarf' && k !== 'scarf_thin'; }); L.push(side); windScarf = side; }
+      if (L.indexOf('scarf') >= 0 || L.indexOf('scarf_thin') >= 0 || (feels != null && !warmish)) { L = L.filter(function (k) { return k !== 'scarf' && k !== 'scarf_thin'; }); L.push(side); windScarf = side; }
     }
     // --- 먼지·안개 ---
     if (masked || (C.pollenMask && season === 'spring' && !wet && clear)) L.push('mask');
@@ -352,7 +347,7 @@
     // 겉옷이 없으면 윗옷·아랫옷, 있으면 겉옷만 이야기해요(긴바지는 말하지 않아요)
     main = main.filter(function (k) { return k !== 'pants'; });
     var wc = groupClause(main, []);
-    if (wc && !I.heatwave && !I.coldwave) out.push(FEEL[st.band] + ' ' + wc + '.');
+    if (wc && !I.heatwave && !I.coldwave) out.push(FEELSO(st.band) + ' ' + wc + '.');
     else if (wc) out.push(wc + '.');
     extras.forEach(function (e) { out.push(e); });
     if (I.hat || I.sunglasses) {
@@ -505,6 +500,6 @@
     setInterval(function () { if (!document.hidden) update(); }, 60000); // 미세먼지 자료가 늦게 와도 1분 안에 반영
     // 점검용 바로 보기: ?outfit=… 일 때 JM_ENV 를 기다리지 않아요
   }
-  global.JMOutfit = { state: function () { return S.state; }, line: function () { return lineOf(S.state || compute()); }, say: say, update: update, compute: compute, feelsLike: feelsLike, config: C };
+  global.JMOutfit = { state: function () { return S.state; }, line: function () { return lineOf(S.state || compute()); }, lineOf: lineOf, say: say, update: update, compute: compute, feelsLike: feelsLike, config: C };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })(window);

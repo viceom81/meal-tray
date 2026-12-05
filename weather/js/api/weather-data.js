@@ -18,6 +18,8 @@
  *   soundState : 소리용(9가지 전부: 바람 9 m/s↑ 이고 강수 없으면 windy)
  */
 import DEFAULTS from './config.js';
+import '../temp-bands.js?v=20261205-126';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+const TB = globalThis.JMTempBands;
 
 export const ATTRIBUTION = {
   weather: { text: 'Weather data by Open-Meteo.com', url: 'https://open-meteo.com/', licence: 'CC BY 4.0' },
@@ -128,44 +130,38 @@ export function dustInfo(pm10, pm25, g10, g25, cfg = DEFAULTS) {
 /* ================================================================
  * 5. 체감온도(기상청 식) · 옷차림 · 계절
  * ================================================================ */
-export function feelsLikeKma(t, rh, windMs, month) {
+// 체감온도: 상황판 전체가 같은 식 하나(js/temp-bands.js feelsLike — 10° 이하+바람은 겨울 식, 20° 이상+습도는 여름 식).
+//   month 는 옛 호출과 모양을 맞추려고 받기만 해요(계절이 아니라 기온으로 식을 골라요).
+export function feelsLikeKma(t, rh, windMs, month) {   // eslint-disable-line no-unused-vars
   if (t == null || isNaN(+t)) return null;
-  t = +t;
-  if (month >= 5 && month <= 9) { // 여름: 습구온도(Stull) 기반
-    if (rh == null) return Math.round(t);
-    const Tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.67633) +
-      0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
-    return Math.round(-0.2442 + 0.55399 * Tw + 0.45535 * t - 0.0022 * Tw * Tw + 0.00278 * Tw * t + 3.0);
-  }
-  const k = (+windMs || 0) * 3.6; // 겨울: 바람냉각(km/h)
-  if (t > 10 || k < 4.8) return Math.round(t);
-  const v = Math.pow(k, 0.16);
-  return Math.round(13.12 + 0.6215 * t - 11.37 * v + 0.3965 * v * t);
+  const f = TB.feelsLike(+t, windMs, rh);
+  return f == null ? null : Math.round(f);
 }
 
+// people.json 그림(hot·mild·cool·cold·rain·dust)과 같은 묶음 — 고르는 기준은 js/temp-bands.js 의 4칸
 const OUTFIT = {
-  hot: { items: ['반팔', '반바지', '모자'], tip: '시원하게 입어요' },
-  mild: { items: ['긴팔 옷'], tip: '가볍게 입어요' },
-  cool: { items: ['긴팔 옷', '얇은 겉옷'], tip: '겉옷을 입어요' },
-  cold: { items: ['패딩', '목도리', '장갑', '털모자'], tip: '따뜻하게 입어요' },
-  rain: { items: ['우산', '비옷', '장화'], tip: '우산을 챙겨요' }
+  hot: { items: ['반팔', '반바지', '모자'] },
+  mild: { items: ['긴팔 옷'] },
+  cool: { items: ['긴팔 옷', '얇은 겉옷'] },
+  cold: { items: ['패딩', '목도리', '장갑', '귀마개'] },
+  rain: { items: ['우산', '비옷', '장화'], tip: '우산을 챙겨요' },
+  dust: { items: ['긴팔 옷', '얇은 겉옷', '마스크'] }
 };
-export function outfitFor(temp, cond, dust, cfg = DEFAULTS) {
-  if (temp == null) return null;
-  const o = cfg.outfit || { hotMin: 28, mildMin: 20, coolMin: 12 };
-  const t = Math.round(+temp);
-  const tempLevel = t >= o.hotMin ? 'hot' : t >= o.mildMin ? 'mild' : t >= o.coolMin ? 'cool' : 'cold';
-  const wet = cond && (cond.precipitating || cond.state === 'rain' || cond.state === 'shower' || cond.state === 'snow' || cond.state === 'thunder');
-  const level = wet ? 'rain' : tempLevel;
-  let items = OUTFIT[level].items.slice();
-  let tip = OUTFIT[level].tip;
-  if (wet && cond.state === 'snow') tip = '눈이 와요. 따뜻하게 입고 장갑을 껴요';
-  if (wet && tempLevel === 'cold') items = items.concat(['패딩']);
+/** feels = 체감온도(없으면 기온). 구간은 상황판 전체와 같은 체감온도 8구간 → 4칸(js/temp-bands.js) */
+export function outfitFor(feels, cond, dust, cfg = DEFAULTS) {   // eslint-disable-line no-unused-vars
+  if (feels == null || isNaN(+feels)) return null;
+  const band = TB.bandOf(+feels), s4 = TB.s4OfBand(band);
+  const snow = !!cond && cond.state === 'snow';
+  const wet = !!cond && (cond.precipitating || cond.state === 'rain' || cond.state === 'shower' || cond.state === 'snow' || cond.state === 'thunder');
   const mask = !!(dust && dust.bad);
-  if (mask) { items.push('마스크'); tip += ', 마스크도 써요'; }
-  // people.json 그림 키: hot|mild|cool|cold|rain|dust
-  const peopleKey = mask && level === 'cool' ? 'dust' : level;
-  return { level, tempLevel, items, tip, mask, peopleKey };
+  const peopleKey = TB.peopleKeyOf({ band, info: { rain: wet && !snow, snow, mask } }) || s4.people;
+  const level = peopleKey === 'rain' ? 'rain' : s4.people;          // 옛 이름(hot|mild|cool|cold|rain)
+  let items = (OUTFIT[peopleKey] || OUTFIT[level]).items.slice();
+  let tip = peopleKey === 'rain' ? OUTFIT.rain.tip : s4.say;
+  if (snow) { tip = '눈이 와요. ' + s4.say + ', 우산을 쓰고 장갑을 껴요'; items = items.concat(['우산', '장갑']); }
+  if (mask && peopleKey !== 'dust') items.push('마스크');
+  if (mask) tip += ', 마스크도 써요';
+  return { level, tempLevel: s4.people, band, s4: s4.id, word: s4.word, items, tip, mask, peopleKey };
 }
 export function seasonOf(month) {
   return month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
@@ -485,7 +481,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     tempMax: rnd(tMax), tempMin: rnd(tMin), precipProbMax: pops.length ? Math.round(Math.max(...pops)) : null,
     hourly: span(tFrom, toH).map(h => slot(H[keyOf(tomorrow, h)], h + '시', h)),
     dust: dustTomorrow,
-    outfit: rep ? outfitFor(avgSchoolTemp, rep, dustTomorrow, cfg) : null
+    outfit: rep ? outfitFor(avgSchoolTemp, rep, dustTomorrow, cfg) : null   // 내일은 바람·습도 예보 평균이 없어 학교 시간 평균 기온으로
   };
 
   // ── 날씨 창 탭(2026-12-04): 시간별(오늘·내일 0~23시) · 이번 주(최대 7일) · 자세히 ──
@@ -553,7 +549,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     attributionText: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean).map(a => a.text).join(' · '),
     current, hourly, tomorrow: tomorrowSum, dust,
     timeline, week, more, ext,
-    outfit: outfitFor(current.temp, kc, dust, cfg),
+    outfit: outfitFor(c.temp == null ? null : TB.feelsLike(c.temp, c.windMs, c.humidity), kc, dust, cfg),   // 지금 체감온도(반올림 전)로
     season: seasonOf(sp.month),
     sun: { sunrise: dT.sunrise || null, sunset: dT.sunset || null },
     location: { name: cfg.schoolName, lat: cfg.lat, lon: cfg.lon }

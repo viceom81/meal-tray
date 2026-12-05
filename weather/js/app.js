@@ -2,7 +2,7 @@
  * app.js — 정문학교 상황판 화면 동작 (서울정문학교)
  * 그림·버튼 목록은 파일로 바꿀 수 있어요(코드 수정 없이 교체):
  *   img/mascot/mascot_rect.json  마스코트 자리·움직임 그림·날씨 소품
- *   img/people/people.json       옷차림 사람 그림·문구·기온 구간
+ *   img/people/people.json       옷차림 사람 그림(정이만/무니만) — 고르는 기준은 js/temp-bands.js(4칸)
  *   bar/bar_spec.json            숨은 하단 바 버튼
  */
 (function () {
@@ -345,12 +345,20 @@
     if (t == null && S.board && S.board.today && S.board.today[0] && typeof S.board.today[0].temp === 'number') t = S.board.today[0].temp;
     return t == null ? null : Math.round(t) + 0;
   }
+  // 해·달 아래 기온 알약 색 = 지금 체감온도의 4칸(hot 더워요 · warm 따뜻해요 · cool 쌀쌀해요 · cold 추워요)
+  function skyBand() {
+    var TB = window.JMTempBands, E = window.JM_ENV, P = null; if (!TB) return '';
+    try { P = window.JMOutfitKit && window.JMOutfit ? window.JMOutfitKit.today() : null; } catch (e) { P = null; }
+    if (P && P.s4) return P.s4;
+    var t = E && typeof E.temp === 'number' ? TB.feelsLike(E.temp, E.windSpeed, E.humidity) : curTemp(), s = TB.simple4(t);
+    return s ? s.id : '';
+  }
   function renderSkyTemp() {
     var el = $('skyTemp'), pill = el && el.parentNode, btn = $('skyObj'); if (!el) return;
     var t = curTemp();
     el.textContent = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°';
     if (t == null) pill.setAttribute('data-empty', ''); else pill.removeAttribute('data-empty');
-    pill.setAttribute('data-band', t == null ? '' : t <= 5 ? 'cold' : t >= 28 ? 'hot' : t >= 25 ? 'warm' : 'mid');
+    pill.setAttribute('data-band', t == null ? '' : skyBand());   // 색: 체감온도 4칸(js/temp-bands.js — 옷차림과 같은 기준)
     btn.setAttribute('aria-label', t == null ? '날씨. 누르면 날씨가 열려요' : '지금 기온 ' + (t < 0 ? '영하 ' + Math.abs(t) : t) + '도. 누르면 날씨가 열려요');
   }
   // ===== 미세먼지 신호등 =====
@@ -422,7 +430,7 @@
     var info = { stateWord: slot.word, temp: slot.temp };
     if (!isNow()) info.hourLabel = slotTitle(slot);
     if (isNow()) info.dust = S.board.dust.pm10.word;
-    var o = outfitFor(slot); if (o) info.tip = o.say + '.';
+    var o = outfitFor(slot); if (o) { info.tip = o.say + '.'; if (o.band) info.band = o.band; }   // 느낌말도 옷차림과 같은 구간으로
     return info;
   }
   function pick(i) {
@@ -434,20 +442,23 @@
     }
   }
 
-  // ===== 옷차림 =====
+  // ===== 옷차림(정이만/무니만 사람 그림 img/people 6장) =====
+  //  옷·문구·카드는 옷차림 창과 같은 계산(JMOutfitKit = 정이·무니 규칙)을 그대로 쓰고, 그림만 4칸으로 골라요(js/temp-bands.js peopleKeyOf).
+  //  비 → rain · 미세먼지 나쁨 + 쌀쌀해요 → dust · 나머지 더워요 hot · 따뜻해요 mild · 쌀쌀해요 cool · 추워요 cold (눈은 비옷이 아니라 4칸 그림)
   function outfitFor(slot) {
-    var P = S.people; if (!P || !slot || slot.temp == null) return null;
-    var R = P.rules || {}, cat;
-    var dustBad = slot === S.board.today[0] && Math.max(S.board.dust.pm10.grade || 0, S.board.dust.pm25.grade || 0) >= (R.dustBadGrade || 3);
-    if (slot.state === 'rain' || slot.state === 'shower' || slot.state === 'snow') cat = 'rain';
-    else cat = slot.temp >= (R.hotMin || 28) ? 'hot' : slot.temp >= (R.mildMin || 20) ? 'mild' : slot.temp >= (R.coolMin || 12) ? 'cool' : 'cold';
-    var mask = dustBad && cat !== 'rain';
-    var key = (mask && cat === 'cool') ? 'dust' : cat;
-    var p = P.people[key] || P.people[cat];
-    var items = (P.items[cat] || []).slice(0, 3);
-    if (mask && P.items.mask) items = items.slice(0, 2).concat([P.items.mask]);
+    var P = S.people, TB = window.JMTempBands, K = window.JMOutfitKit; if (!P || !slot || slot.temp == null || !TB) return null;
+    var R = P.rules || {}, OP = outfitPlan(slot), plan = OP;
+    if (!plan) { // 옷 계산 파일이 없을 때만: 칸 기온·날씨로 4칸 그림
+      var dustBad = slot === S.board.today[0] && Math.max(S.board.dust.pm10.grade || 0, S.board.dust.pm25.grade || 0) >= (R.dustBadGrade || 3);
+      plan = { band: TB.bandOf(slot.temp), info: { rain: slot.state === 'rain' || slot.state === 'shower', snow: slot.state === 'snow', mask: dustBad } };
+    }
+    var key = TB.peopleKeyOf(plan) || 'mild', p = P.people[key] || P.people.mild, s4 = TB.s4OfBand(plan.band), mask = !!plan.info.mask;
+    var say = OP ? OP.say : (key === 'rain' ? p.say : (s4 ? s4.say : p.say) + (mask && key !== 'dust' ? ', 마스크도 써요' : ''));
+    var sub = OP ? OP.names.join(', ') : p.sub;
+    var items = OP && K ? OP.shown.slice(0, 3).map(function (k) { return K.iconUrl(k, 'j'); }) : (P.items[key] || []).slice(0, 3);
+    var feels = OP && OP.info && OP.info.feels != null ? OP.info.feels : null, band = plan.band || null;
     S.altFlip = !S.altFlip;
-    return { cat: cat, key: key, src: V(p.src), srcAlt: p.srcAlt ? V(p.srcAlt) : null, pick: V(p.srcAlt && S.altFlip ? p.srcAlt : p.src), say: mask && key !== 'dust' ? p.say + ', 마스크도 써요' : p.say, sub: p.sub, items: items, mask: mask };
+    return { cat: key, key: key, s4: s4 ? s4.id : null, band: band, feels: feels, src: V(p.src), srcAlt: p.srcAlt ? V(p.srcAlt) : null, pick: V(p.srcAlt && S.altFlip ? p.srcAlt : p.src), say: say, sub: sub, items: items, mask: mask };
   }
 
   // ===== 팝업 =====
@@ -631,7 +642,7 @@
       '<div><div class="say">' + esc(o.say) + '</div><div class="sub">지금 ' + esc(slot.word) + ' ' + slot.temp + '° · ' + esc(o.sub) + '</div>' +
       '<div class="extra">' + o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</div></div></div>';
     openModal(html, { name: 'outfit', width: 1500, label: '오늘 옷차림' });
-    setTimeout(function () { speak(VL('outfit', o.say, slot.temp) || ('오늘은 ' + o.say + '.')); }, 900);
+    setTimeout(function () { speak(VL('outfit', o.say, o.feels != null ? o.feels : slot.temp, o.band) || ('오늘은 ' + o.say + '.')); }, 900);
   }
 
   // ===== 오늘 날씨 고르기(js/weather-quiz.js): 정답은 상황판 '지금' 날씨 · 누를 때만 불러와요 =====
@@ -647,9 +658,11 @@
     if (!S.board || !S.board.today || !S.board.today[0]) return;
     try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxquiz_' + (from || 'go') } })); } catch (e) {}
     wqLoad().then(function () {
-      var slot = S.board.today[0], det = (S.board.detail && S.board.detail.today) || {};
+      var slot = S.board.today[0], det = (S.board.detail && S.board.detail.today) || {}, OP = outfitPlan(slot);
+      // 기온 문제의 정답 = 옷차림 창과 같은 체감온도(JMOutfitKit) → 같은 4칸(js/temp-bands.js)
+      var fl = OP && OP.info && OP.info.feels != null ? Math.round(OP.info.feels) : det.feels == null ? null : det.feels;
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
-      JMWeatherQuiz.open($('stage'), { slot: slot, feels: det.feels == null ? null : det.feels, dustBad: Math.max((S.board.dust.pm10 || {}).grade || 0, (S.board.dust.pm25 || {}).grade || 0) >= ((S.people && S.people.rules.dustBadGrade) || 3), speak: function (t) { speak(t); }, chime: function () { chime(); } });
+      JMWeatherQuiz.open($('stage'), { slot: slot, feels: fl, tp: OP && OP.s4 ? OP.s4 : null, dustBad: Math.max((S.board.dust.pm10 || {}).grade || 0, (S.board.dust.pm25 || {}).grade || 0) >= ((S.people && S.people.rules.dustBadGrade) || 3), speak: function (t) { speak(t); }, chime: function () { chime(); } });
     }, function () { var m = $('ofMsg'); if (m) m.textContent = '활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; });
   }
 
@@ -730,7 +743,7 @@
     row.querySelectorAll('.dws-b').forEach(function (b) { b.addEventListener('click', function () { ofSheet(b, b.dataset.lv, row.dataset.mode === 'pr', D()); }); });
     $('owsPrint').addEventListener('click', function () { row.dataset.mode = row.dataset.mode === 'pr' ? 'dl' : 'pr'; chime(); });
     ofLoad('sheet'); // 미리 불러 두기
-    setTimeout(function () { speak(VL('outfit', P.say, slot.temp) || ('오늘은 ' + P.say + '.')); }, 900);
+    setTimeout(function () { speak(VL('outfit', P.say, P.info && P.info.feels != null ? P.info.feels : slot.temp, P.band) || ('오늘은 ' + P.say + '.')); }, 900);
   }
   function ofSheet(btn, level, printMode, data) {
     if (btn.classList.contains('busy')) return;
@@ -902,8 +915,11 @@
     var A = (S.mascot && S.mascot.accessories) || {}, key = null;
     if (state === 'rain' || state === 'shower') key = 'rain';
     else if (state === 'dust_bad') key = 'dust_bad';
-    else if (state === 'snow' || (temp != null && temp <= 5)) key = 'winter';
-    else if (state === 'clear' && temp != null && temp >= 15) key = 'sunny';
+    else {   // 옛 소품(mascot_rect.json accessories, 지금은 비어 있음) — 기온은 js/temp-bands.js 4칸: 추워요 → 겨울 소품, 맑고 따뜻해요·더워요 → 햇볕 소품
+      var s4 = window.JMTempBands && temp != null ? window.JMTempBands.simple4(temp) : null;
+      if (state === 'snow' || (s4 && s4.id === 'cold')) key = 'winter';
+      else if (state === 'clear' && s4 && (s4.id === 'warm' || s4.id === 'hot')) key = 'sunny';
+    }
     var el = $('mascot').querySelector('.m-acc');
     if (key && A[key]) { // 소품은 갑자기 나타나거나 사라지지 않고 서서히
       var u = 'img/mascot/' + A[key]; if (el.getAttribute('src') !== u) el.src = u;

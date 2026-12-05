@@ -153,9 +153,9 @@
     items.forEach(function (it) { var k = it.fcstDate + it.fcstTime; (m[k] = m[k] || {})[it.category] = it.fcstValue; });
     return m;
   }
-  function windChill(t, v) { // 기상청 겨울 체감온도(풍속 m/s → km/h)
-    var k = v * 3.6; if (t > 10 || k < 4.8) return Math.round(t);
-    return Math.round(13.12 + 0.6215 * t - 11.37 * Math.pow(k, 0.16) + 0.3965 * Math.pow(k, 0.16) * t);
+  function windChill(t, v) { // 체감온도: 상황판 전체와 같은 식(js/temp-bands.js feelsLike)
+    var TB = global.JMTempBands, f = TB ? TB.feelsLike(t, v) : t;
+    return f == null ? null : Math.round(f);
   }
 
   function loadKma(key) {

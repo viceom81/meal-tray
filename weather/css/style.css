@@ -223,12 +223,13 @@ body.night .mascot img, body.night .ds-art { filter: brightness(0.82) saturate(0
 .sky-temp { font-weight: normal; font-size: 42px; line-height: 1; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
 .sky-tap { font-size: 18px; color: #4A7A96; max-width: 0; opacity: 0; overflow: hidden; transition: max-width .6s ease, opacity .6s ease, margin .6s ease; }
 body.sky-hint-on .sky-tap { max-width: 120px; opacity: 1; margin-left: 4px; }
-.sky-hint[data-band="cold"] { background: rgba(228,244,255,0.94); color: #0B5FA5; }
+.sky-hint[data-band="cold"] { background: rgba(228,244,255,0.94); color: #0B5FA5; } /* 4칸(js/temp-bands.js): cold 추워요 · cool 쌀쌀해요 · warm 따뜻해요 · hot 더워요 */
+.sky-hint[data-band="cool"] { background: rgba(232,247,252,0.94); color: #0A6E9C; }
 .sky-hint[data-band="warm"] { background: rgba(255,240,222,0.95); color: #B5470A; }
 .sky-hint[data-band="hot"] { background: rgba(255,232,214,0.96); color: #C2300A; }
 .sky-hint[data-empty] { opacity: 0.8; }
 body.night .sky-hint { background: rgba(18,38,76,0.88); color: #FFFFFF; border-color: rgba(190,220,255,0.55); box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
-body.night .sky-hint[data-band="cold"] { color: #A8DCFF; }
+body.night .sky-hint[data-band="cold"], body.night .sky-hint[data-band="cool"] { color: #A8DCFF; }
 body.night .sky-hint[data-band="warm"], body.night .sky-hint[data-band="hot"] { color: #FFC48A; }
 body.night .sky-tap { color: #C5D8EE; }
 body.calm .sky-hint { animation: none; }

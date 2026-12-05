@@ -230,6 +230,8 @@ window.WEATHER_CONFIG = {
     enabled: true,
     feelsLike: true,           // 바람(체감온도)·습도(여름 체감온도)를 넣어 계산
     // 체감온도(°C) 'max 이하'이면 그 구간 — 위에서부터 차례로 봐요 (흔한 '기온별 옷차림' 표)
+    // ★ 상황판 전체의 기온 기준은 이 표 하나예요(js/temp-bands.js 가 읽어요). 학생 화면 4칸은 이 8구간을 묶어요:
+    //    더워요 = warm·hot(23° 이상) · 따뜻해요 = mild(17~22°) · 쌀쌀해요 = brisk·cool(9~16°) · 추워요 = chilly·cold·freezing(8° 이하)
     bands: [
       { max: 0,   key: 'freezing' }, // 0° 이하
       { max: 4,   key: 'cold' },     // 1~4°
@@ -261,12 +263,13 @@ window.WEATHER_CONFIG = {
     heavyRainMm: 3,            // 이 값 이상(또는 강한 비·소나기·뇌우 코드)이면 우비 + 장화(+ 우산)
     snowCm: 0.05,              // 눈 cm/h 이 값 이상이면 눈 쌓인 우산 + 장갑 + 털장화
     sleetMaxTemp: 1.5,         // 비가 이 기온(°C) 이하로 오면 진눈깨비(우산 + 털장화 + 장갑)
+    sleetMinTemp: -1.5,        //   (이보다 더 추우면 진눈깨비가 아니라 비 그대로 봐요)
     jangma: { from: '06-20', to: '07-31' },   // 장마철(여름·비): 보통 비에도 우비 + 장화
     thunderNoUmbrella: true,   // 뇌우(천둥 번개)에는 우산을 접고 우비만(말로 '건물 안에 있어요' 안내)
     clearUmbrellaForDrizzle: true,
     umbrellaStyle: 'duo',      // 우산 모양: duo(정이 산호 물방울 + 무니 남색 줄무늬) | jeongi | muni
     // ── 바람 ──
-    windMs: 8,                 // 바람 m/s(또는 돌풍 windGustMs) 이상이면 목도리가 날려요(체감 23° 아래일 때)
+    windMs: 8,                 // 바람 m/s(또는 돌풍 windGustMs) 이상이면 목도리가 날려요('더워요' 칸이 아닐 때)
     windGustMs: 13,
     hatWindMs: 10,             // 이 바람이면 모자는 벗어요(날아가요)
     umbrellaWindMs: 14,        // 비 + 이 돌풍이면 우산(뒤집혀요) 대신 우비
@@ -274,9 +277,11 @@ window.WEATHER_CONFIG = {
     dustBadGrade: 3,           // 미세먼지 등급 이 값 이상(3 나쁨)이면 마스크, 4(매우나쁨)는 마스크 + 걱정 표정
     pollenMask: false,         // true 면 봄 맑은 날에도 꽃가루 마스크
     fogVisM: 1000,             // 시정(m) 이 값 미만이면 안개 → 눈에 잘 띄는 안전 조끼
-    sunHatMin: 23,             // 맑은 낮 체감 23° 이상이면 모자
+    // 모자: 맑은 낮 + 체감온도가 '더워요' 칸(warm·hot)이면 써요(따로 숫자 없음)
     uvRadiation: 650,          // 일사량(W/m²) 이 값 이상 맑은 낮이면 모자 + 선글라스
     heatwaveFeels: 33,         // 체감 33° 이상 = 폭염(땀 + 시원한 음료 + 모자 + 선글라스)
+    sweatFeels: 30,            // 체감 30° 이상 = 땀(폭염 아래)
+    tropicalNightTemp: 25,     // 여름 밤 기온 25° 이상 = 열대야(부채)
     coldwaveFeels: -10,        // 체감 -10° 이하(또는 기온 coldwaveTemp 이하) = 한파(핫팩 + 털장화 + 덜덜)
     coldwaveTemp: -12,
     icyBootsTemp: -5,          // 겨울 기온 이 값 이하면 빙판길 털장화

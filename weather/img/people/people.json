@@ -1,13 +1,11 @@
 {
-  "_설명": "옷차림 그림 목록. 그림 파일만 같은 이름으로 바꾸면 코드 수정 없이 교체돼요. src=정이, srcAlt=무니(옷차림 창에 나란히, 자세히 창에서는 번갈아). 원본 1200×1450을 600×725로 줄임. 기온 구간은 bar_ux.md 기준(선생님 확인 전 기본값).",
+  "_설명": "옷차림 사람 그림 목록(정이만/무니만 모드·우하단 장면). 그림 파일만 같은 이름으로 바꾸면 코드 수정 없이 교체돼요. src=정이, srcAlt=무니. 원본 1200×1450을 600×725로 줄임. 어떤 그림을 고를지는 js/temp-bands.js 의 4칸(체감온도 8구간을 묶은 것, 옷차림 창·정이·무니와 같은 기준)으로 정해요: 더워요→hot, 따뜻해요→mild, 쌀쌀해요→cool(미세먼지 나쁨이면 dust), 추워요→cold, 비→rain(눈은 4칸 그림). 화면의 옷 문구·카드는 옷차림 창 계산 결과를 그대로 쓰고, 아래 say·sub·items 는 그 계산 파일이 없을 때만 써요.",
   "size": {
     "width": 600,
     "height": 725
   },
   "rules": {
-    "hotMin": 28,
-    "mildMin": 20,
-    "coolMin": 12,
+    "_구간": "기온 숫자는 여기 두지 않아요 → js/config.js mascotOutfit.bands 하나(js/temp-bands.js)",
     "rainOrSnow": "rain",
     "dustBadGrade": 3
   },
@@ -55,10 +53,11 @@
       "img/icons/item_sunhat.png"
     ],
     "mild": [
-      "img/icons/item_tshirt.png"
+      "img/outfit/icon_longsleeve_j.png"
     ],
     "cool": [
-      "img/icons/item_padding.png"
+      "img/outfit/icon_longsleeve_j.png",
+      "img/outfit/icon_cardigan_j.png"
     ],
     "cold": [
       "img/icons/item_padding.png",
@@ -69,6 +68,10 @@
       "img/icons/item_umbrella.png",
       "img/icons/item_rainboots.png"
     ],
-    "mask": "img/icons/item_mask.png"
+    "mask": "img/icons/item_mask.png",
+    "dust": [
+      "img/outfit/icon_cardigan_j.png",
+      "img/icons/item_mask.png"
+    ]
   }
 }

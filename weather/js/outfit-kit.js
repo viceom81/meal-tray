@@ -7,6 +7,7 @@
  *    기온 구간·비·바람·미세먼지 기준은 config.js 의 mascotOutfit 한 곳에서만 바꿔요.
  *  - 옷 그림: img/mascot/outfits/*.png(정이·무니 입는 옷 층) + 카드용 그림 img/outfit/icon_*.png, img/icons/item_*.png
  *
+ * 기온 구간 이름·말(4칸: 더워요·따뜻해요·쌀쌀해요·추워요)은 js/temp-bands.js 하나에서 가져와요.
  * 공개: window.JMOutfitKit = { plan(env, dust), today(), practiceList, labelOf, iconUrl, figureHtml, ... }
  */
 (function (global) {
@@ -28,6 +29,7 @@
     padding:    { cat: 'outer',  label: '패딩',   icon: 'img/icons/item_padding.png' },
     raincoat:   { cat: 'outer',  label: '우비',   icon: 'img/outfit/icon_raincoat_{w}.png' },
     scarf:      { cat: 'acc',    label: '목도리', icon: 'img/icons/item_scarf.png' },
+    scarf_thin: { cat: 'acc',    label: '스카프', icon: 'img/outfit/icon_scarf_thin_{w}.png' },   // 가을 얇은 스카프(목도리와 따로)
     gloves:     { cat: 'acc',    label: '장갑',   icon: 'img/icons/item_gloves.png' },
     earmuffs:   { cat: 'acc',    label: '귀마개', icon: 'img/outfit/icon_earmuffs_{w}.png' },
     sunhat:     { cat: 'acc',    label: '모자',   icon: 'img/icons/item_sunhat.png' },
@@ -42,16 +44,15 @@
     handwarmer: { cat: 'wx',     label: '핫팩',   icon: 'img/outfit/icon_handwarmer_{w}.png' }
   };
   var ORDER = ['tshirt', 'longsleeve', 'pants', 'shorts', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat',
-    'scarf', 'gloves', 'earmuffs', 'sunhat', 'sunglasses', 'fan', 'boots', 'winterboots', 'umbrella', 'mask', 'vest', 'drink', 'handwarmer'];
+    'scarf', 'scarf_thin', 'gloves', 'earmuffs', 'sunhat', 'sunglasses', 'fan', 'boots', 'winterboots', 'umbrella', 'mask', 'vest', 'drink', 'handwarmer'];
   var CATS = [
     { id: 'top', name: '윗옷', items: ['tshirt', 'longsleeve'] },
     { id: 'bottom', name: '바지', items: ['pants', 'shorts'] },
     { id: 'outer', name: '겉옷', items: ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat'] },
-    { id: 'acc', name: '몸에 해요', items: ['scarf', 'gloves', 'earmuffs', 'sunhat', 'sunglasses', 'fan'] },
+    { id: 'acc', name: '몸에 해요', items: ['scarf', 'scarf_thin', 'gloves', 'earmuffs', 'sunhat', 'sunglasses', 'fan'] },
     { id: 'wx', name: '날씨 물건', items: ['boots', 'winterboots', 'umbrella', 'mask', 'vest', 'drink', 'handwarmer'] }
   ];
   var ONE_OF = { top: 1, bottom: 1, outer: 1 };     // 이 묶음에서는 하나만 입어요
-  // 그림 층 순서(js/mascot-outfit.js 와 같아요)
   // 그림 층 순서(js/mascot-outfit.js 와 같아요)
   var BACK = ['umbrella_back', 'umbrella_snow_back', 'umbrella_jeongi_back', 'umbrella_jeongi_snow_back', 'umbrella_muni_back', 'umbrella_muni_snow_back', 'umbrella_clear_back', 'sunhat_back', 'earmuffs_back'];
   var FRONT = ['shorts', 'pants', 'hanbok_bottom', 'tshirt', 'longsleeve', 'hanbok', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat', 'vest',
@@ -62,7 +63,8 @@
   // 층 이름 → 옷 이름(표정·팔에 건 겉옷은 옷 카드가 아니에요)
   function itemOfLayer(l) {
     if (/^umbrella/.test(l)) return 'umbrella';
-    if (/^scarf/.test(l)) return 'scarf';
+    if (l === 'scarf_thin') return 'scarf_thin';      // 얇은 스카프는 스카프 카드(목도리 아님)
+    if (/^scarf/.test(l)) return 'scarf';            // 목도리 · 바람에 날리는 목도리
     if (l === 'earmuffs_back') return 'earmuffs';
     if (l === 'sunhat_back') return 'sunhat';
     if (l === 'bottle') return 'drink';
@@ -96,9 +98,11 @@
     var all = []; keys.forEach(function (k) { all = all.concat(layersOf(k, plan)); }); return sortLayers(all);
   }
 
-  // ── 오늘 규칙(=마스코트 규칙) ──
-  var SAY = { freezing: '따뜻하게 입어요', cold: '따뜻하게 입어요', chilly: '따뜻하게 입어요', cool: '겉옷을 입어요', brisk: '겉옷을 입어요', mild: '가볍게 입어요', warm: '가볍게 입어요', hot: '시원하게 입어요' };
-  var FEEL = { freezing: '아주 추워요', cold: '추워요', chilly: '쌀쌀해요', cool: '조금 쌀쌀해요', brisk: '선선해요', mild: '따뜻해요', warm: '조금 더워요', hot: '아주 더워요' };
+  // ── 오늘 규칙(=마스코트 규칙) ── 구간 이름·말은 js/temp-bands.js 하나(4칸: 더워요·따뜻해요·쌀쌀해요·추워요)
+  var TB = global.JMTempBands || { s4OfBand: function () { return null; }, WORDS: {} };
+  function S4(b) { return TB.s4OfBand(b) || null; }
+  var SAY = {}, FEEL = {}, BEC = {};
+  Object.keys(TB.WORDS).forEach(function (b) { var s = S4(b); SAY[b] = s ? s.say : ''; FEEL[b] = TB.WORDS[b].feel; BEC[b] = TB.WORDS[b].because; });
   var DUSTW = ['', '좋음', '보통', '나쁨', '매우 나쁨'];
   function compute(env, dust, opt) {
     var J = global.JMOutfit;
@@ -115,7 +119,8 @@
     if (info.coldwave) say += ', 핫팩을 들어요';
     var hasOuter = items.some(function (k) { return ITEMS[k].cat === 'outer'; });
     var shown = items.filter(function (k) { var c = ITEMS[k].cat; return c !== 'bottom' && !(c === 'top' && hasOuter); });
-    return { layers: p.layers, special: info.special || null, band: p.band, info: info, items: items, shown: shown, say: say, names: shown.map(labelOf), feel: FEEL[p.band] || '', env: env || null };
+    var s4 = S4(p.band);
+    return { layers: p.layers, special: info.special || null, band: p.band, s4: s4 ? s4.id : null, s4word: s4 ? s4.word : '', info: info, items: items, shown: shown, say: say, names: shown.map(labelOf), feel: FEEL[p.band] || '', env: env || null };
   }
   function today() { return plan(global.JM_ENV, null); }
 
@@ -168,39 +173,36 @@
     return o;
   }
   function reasonFor(k, p) {
-    var i = p.info || {}, b = p.band, cold = /freezing|cold|chilly/.test(b), L = labelOf(k);
+    var i = p.info || {}, b = p.band, s4 = S4(b), cold = !!s4 && s4.id === 'cold', L = labelOf(k);
+    var bec = BEC[b] || '오늘은', outer = (p.items || []).some(function (x) { return ITEMS[x] && ITEMS[x].cat === 'outer'; });
     switch (k) {
       case 'umbrella': return i.snow ? '눈이 오니까 우산이 필요해요' : '비가 오니까 우산이 필요해요';
       case 'boots': return '비가 많이 오니까 장화를 신어요';
       case 'raincoat': return '비가 많이 오니까 우비를 입어요';
       case 'mask': return '미세먼지가 나쁘니까 마스크를 써요';
-      case 'scarf': return i.windy ? '바람이 세니까 목도리를 해요' : '추우니까 목도리를 해요';
-      case 'gloves': return i.snow ? '눈이 오니까 장갑을 껴요' : '추우니까 장갑을 껴요';
-      case 'earmuffs': return '아주 추우니까 귀마개를 해요';
+      case 'scarf': return i.windy ? '바람이 세니까 목도리를 해요' : bec + ' 목도리를 해요';
+      case 'scarf_thin': return bec + ' 얇은 스카프를 해요';
+      case 'gloves': return i.snow ? '눈이 오니까 장갑을 껴요' : bec + ' 장갑을 껴요';
+      case 'earmuffs': return bec + ' 귀마개를 해요';
       case 'sunhat': return '햇볕이 따가우니까 모자를 써요';
-      case 'fan': return '아주 더우니까 부채가 필요해요';
+      case 'fan': return i.tropicalNight ? '밤에도 더우니까 부채가 필요해요' : bec + ' 부채가 필요해요';
       case 'sunglasses': return '햇볕이 강하니까 선글라스를 써요';
-      case 'windbreaker': return '조금 쌀쌀하니까 바람막이를 입어요';
-      case 'trench': return '쌀쌀하니까 트렌치코트를 입어요';
       case 'vest': return '안개가 껴서 안전 조끼를 입어요';
       case 'winterboots': return '눈길이 미끄럽고 추우니까 털장화를 신어요';
-      case 'drink': return '아주 더우니까 시원한 물을 자주 마셔요';
+      case 'drink': return i.heatwave ? '아주 더우니까 시원한 물을 자주 마셔요' : bec + ' 물을 자주 마셔요';
       case 'handwarmer': return '아주 추우니까 핫팩을 들어요';
-      case 'padding': return '추우니까 패딩을 입어요';
-      case 'coat': return '쌀쌀하니까 코트를 입어요';
-      case 'jumper': return '조금 쌀쌀하니까 잠바를 입어요';
-      case 'cardigan': return '선선하니까 얇은 겉옷을 입어요';
-      case 'longsleeve': return cold ? '추우니까 긴팔을 안에 입어요' : '오늘은 긴팔을 입어요';
-      case 'tshirt': return '더우니까 반팔을 입어요';
+      case 'padding': case 'coat': case 'trench': case 'windbreaker': case 'jumper': return bec + ' ' + eul(L) + ' 입어요';
+      case 'cardigan': return bec + ' 얇은 겉옷(가디건)을 입어요';
+      case 'longsleeve': return outer ? (cold ? bec + ' 긴팔을 안에 입어요' : '겉옷 안에 긴팔을 입어요') : '오늘은 긴팔을 입어요';
+      case 'tshirt': return bec + ' 반팔을 입어요';
       case 'pants': return '오늘은 긴바지를 입어요';
-      case 'shorts': return '아주 더우니까 반바지를 입어요';
+      case 'shorts': return bec + ' 반바지를 입어요';
     }
     return L + ' 필요해요';
   }
   // 틀린 옷을 골랐을 때: 왜 안 되는지 부드럽게
   function whyNot(k, p) {
     var i = p.info || {}, b = p.band, need = p.items, t = temp(p), c = ITEMS[k].cat;
-    var cold = /freezing|cold|chilly/.test(b), hotish = /warm|hot/.test(b);
     if (k === 'umbrella') return '오늘은 비도 눈도 안 와요. 우산은 안 써도 돼요';
     if (k === 'mask') return '오늘은 미세먼지가 나쁘지 않아요. 마스크는 안 써도 돼요';
     if (k === 'winterboots') return '오늘은 눈길도 한파도 아니에요';
@@ -208,7 +210,9 @@
     if (k === 'drink' || k === 'handwarmer') return '오늘은 그렇게 심하게 덥거나 춥지 않아요';
     if (k === 'sunglasses') return '오늘은 햇볕이 그렇게 강하지 않아요';
     if (k === 'boots' || k === 'raincoat') return i.rain || i.snow ? '비가 많이 오지는 않아요. 우산이면 돼요' : '오늘은 비가 안 와요';
-    if (k === 'scarf' || k === 'gloves' || k === 'earmuffs') return '오늘은 그렇게 춥지 않아요';
+    if (k === 'scarf' && need.indexOf('scarf_thin') >= 0) return '오늘은 두꺼운 목도리 말고 얇은 스카프면 돼요';
+    if (k === 'scarf_thin' && need.indexOf('scarf') >= 0) return '오늘은 얇은 스카프보다 따뜻한 목도리를 해요';
+    if (k === 'scarf' || k === 'scarf_thin' || k === 'gloves' || k === 'earmuffs') return '오늘은 그렇게 춥지 않아요';
     if (k === 'sunhat') return i.rain || i.snow ? '비나 눈이 오는 날이에요. 모자보다 우산이에요' : '오늘은 햇볕이 세지 않아요';
     if (k === 'fan') return '오늘은 부채가 필요할 만큼 덥지 않아요';
     if (c === 'top' || c === 'bottom' || c === 'outer') {

@@ -219,11 +219,12 @@
     '천둥번개': ['천둥 번개가 쳐요', '천둥 번개가 치는 날씨'], '미세먼지 나쁨': ['공기가 뿌예요', '공기가 뿌연 날씨']
   };
   function sky(word) { var w = String(word || '').replace(/\s+/g, ''); return SKY[w] || SKY[String(word || '').trim()] || null; }
-  function feel(t) {
+  // 느낌말: 상황판 전체와 같은 체감온도 8구간(js/temp-bands.js) — '조금 쌀쌀해요'처럼 학생 4칸 낱말(더워요·따뜻해요·쌀쌀해요·추워요)이 들어 있어요
+  function feel(t, band) {
+    var TB = global.JMTempBands; if (!TB) return '';
+    if (band && TB.WORDS[band]) return TB.WORDS[band].feel;   // 옷차림이 이미 고른 구간이 있으면 그대로(반올림 차이 없이)
     var n = parseFloat(String(t).replace('−', '-'));
-    if (isNaN(n)) return '';
-    n = Math.round(n);
-    return n <= -5 ? '아주 추워요' : n <= 0 ? '많이 추워요' : n <= 11 ? '조금 추워요' : n <= 19 ? '선선해요' : n <= 27 ? '따뜻해요' : n <= 32 ? '더워요' : '아주 더워요';
+    return isNaN(n) ? '' : TB.feelWord(n);
   }
   function dustGrade(word) {
     var w = String(word || '').replace(/\s/g, '');
@@ -247,11 +248,11 @@
   }
 
   var line = {
-    /** 날씨: info = {stateWord, temp, hourLabel('13시'·'내일 9시'), dust('좋음'…), dustGrade, tip, dateText} */
+    /** 날씨: info = {stateWord, temp, band(옷차림 구간, 있으면 느낌말에 써요), hourLabel('13시'·'내일 9시'), dust('좋음'…), dustGrade, tip, dateText} */
     weather: function (info) {
       info = info || {};
       var s = sky(info.stateWord), hasT = info.temp !== undefined && info.temp !== null && info.temp !== '';
-      var T = hasT ? tempWord(info.temp) : '', F = hasT ? feel(info.temp) : '';
+      var T = hasT ? tempWord(info.temp) : '', F = hasT ? feel(info.temp, info.band) : '';
       var out = [];
       if (info.dateText) { var d = String(info.dateText).trim(); out.push(/요\.?$/.test(d) ? d : '오늘은 ' + josa(d, '이에요')); }
       if (info.hourLabel) {
@@ -328,9 +329,9 @@
       if (g === 1) return L(pick(['오늘은 공기가 아주 깨끗해요. 밖에서 신나게 놀아요.', '공기가 맑아요. 바깥 놀이 하기 좋은 날이에요.']), 'dust_1');
       return L('오늘 공기 소식은 아직 몰라요.');
     },
-    /** 옷차림: say = '따뜻하게 입어요' (+', 마스크도 써요') */
-    outfit: function (say, temp) {
-      var tl = tipLines(say, false), f = temp != null && !/비옷|우산|장화/.test(tl) ? feel(temp) : '';
+    /** 옷차림: say = '따뜻하게 입어요' (+', 마스크도 써요'), temp = 체감온도, band = 옷차림 구간(js/temp-bands.js) */
+    outfit: function (say, temp, band) {
+      var tl = tipLines(say, false), f = (temp != null || band) && !/비옷|우산|장화/.test(tl) ? feel(temp, band) : '';
       return L(pick([
         '오늘은 ' + tl,
         (f ? '오늘은 ' + f.replace(/요$/, '') + '서 ' : '밖에 나갈 때는 ').replace('추워서', '추우니까').replace('더워서', '더우니까') + tl,
