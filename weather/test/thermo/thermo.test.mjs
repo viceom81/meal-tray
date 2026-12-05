@@ -42,6 +42,15 @@ ok(L.suggest({ '12-04': d(5, 2), '12-05': d(5, 1) }, 3) === 'down', '이틀 연�
 ok(L.suggest({ '12-04': d(5, 2), '12-05': d(5, 4) }, 3) === null, '하루만 낮으면 제안 없음');
 ok(L.suggest({ '12-04': d(5, 1), '12-05': d(5, 1) }, 1) !== 'down', '1단계는 더 내리지 않아요');
 
+// 확대 칸·색 칸 계산
+[[8, 0], [10, 0], [0, -10], [-2, -10], [33, 30], [23, 20], [-10, -20], [9, 0], [19, 10]].forEach(([t, lo]) => ok(L.zoomLo(t) === lo, 'zoomLo ' + t + ' → ' + lo + ' (' + L.zoomLo(t) + ')'));
+const segs = L.zoneSegs(-15, 35);
+ok(segs.map(g => g.id).join() === 'cold,cool,warm,hot', 'zoneSegs 순서 ' + segs.map(g => g.id));
+ok(segs[0].from === -15 && segs[3].to === 35 && segs.slice(1).every((g, i) => Math.abs(g.from - segs[i].to) < 1e-9), 'zoneSegs 이어짐');
+ok([8.5, 16.5, 22.5].every((b, i) => Math.abs(segs[i].to - b) < 1e-9), 'zoneSegs 경계 ' + segs.map(g => g.to));
+[[8, 11], [0, 8], [-2, 5], [20, 12]].forEach(([a, b]) => { const lo = L.compareLo(a, b); ok(lo != null && [a, b].every(v => v > lo && v <= lo + 10), 'compareLo ' + a + ',' + b + ' → ' + lo); });
+ok(L.compareLo(0, 12) === null, 'compareLo 차이 12는 확대 없음');
+
 // 기록 저장은 이름 없이 날짜별 숫자만
 const rec = L.addResult({}, true); L.addResult(rec, false);
 const day = Object.values(rec.days)[0]; ok(day.n === 2 && day.ind === 1 && Object.keys(day).sort().join() === 'ind,n', 'record shape');

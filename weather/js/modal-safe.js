@@ -51,6 +51,28 @@
     raf = 0;
     var r = smallTouch() ? openRoot() : null, on = !!r && !hasTextClose(r);
     if (on || btn) ensure().hidden = !on;
+    if (btn && on) lift();
+  }
+  // 폰 세로 화면 아래의 안내 띠(#mobHint)가 보이면 「닫기」는 그 띠 바로 위로 올려요(띠를 가리지 않게).
+  // 가로로 든 폰: 아래 줄 단추(앞 단계·다음 단계 …)와 겹치지 않는 빈 자리를 골라요(왼쪽 아래 → 왼쪽 가운데 → 오른쪽 가운데 → 아래 가운데)
+  function lift() {
+    var h = document.getElementById('mobHint'), r = h && !h.hidden && h.getClientRects().length ? h.getBoundingClientRect() : null;
+    btn.style.bottom = r && r.height ? Math.round(window.innerHeight - r.top + 8) + 'px' : '';
+    btn.style.left = btn.style.top = btn.style.transform = '';
+    if (!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)) return;
+    var root = openRoot(); if (!root) return;
+    var w = btn.offsetWidth || 84, hh = btn.offsetHeight || 36, W = window.innerWidth, H = window.innerHeight, m = 6;
+    var cand = [[m, H - hh - m], [m, (H - hh) / 2], [W - w - m, (H - hh) / 2], [(W - w) / 2, H - hh - m]];
+    var things = root.querySelectorAll('button, .th-flag, .th-banner, .th-card, .th-wrap, .th-zoomcol, .th-q, .th-demo, .th-target');
+    function free(x, y) {
+      for (var i = 0; i < things.length; i++) {
+        var t = things[i]; if (t === btn || !t.getClientRects().length) continue;
+        var q = t.getBoundingClientRect(); if (!q.width || !q.height) continue;
+        if (x < q.right && q.left < x + w && y < q.bottom && q.top < y + hh) return false;
+      }
+      return true;
+    }
+    for (var k = 0; k < cand.length; k++) if (free(cand[k][0], cand[k][1])) { btn.style.left = Math.round(cand[k][0]) + 'px'; btn.style.top = Math.round(cand[k][1]) + 'px'; btn.style.bottom = 'auto'; btn.style.transform = 'none'; return; }
   }
   function sched() { if (!raf) raf = requestAnimationFrame(sync); }
   new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
