@@ -485,6 +485,19 @@
     S.run = null; bump();
     var f = $('.gl-x'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
+  function fetchAppHtml(a) { // 하루 열기 등 바깥에서 쓰는 「프로그램 파일 받기」: openRun 과 같은 검사(내림·크기·sha256)를 거쳐 html 글을 돌려줘요
+    return loadBlock().then(function () {
+      if (S.block[a.id]) throw new Error('blocked');
+      var m = mode();
+      var p = (m === 'mock' || m === 'sample') ? mockCall('file', a.id) : (a.file ? C_fetchText(base() + a.file, 30000) : Promise.reject(new Error('nofile')));
+      return p.then(function (html) {
+        if (typeof html !== 'string' || !html) throw new Error('empty');
+        if (html.length > 4 * 1048576) throw new Error('big');
+        if (m === 'live' && a.sha256) return C.sha256Hex(html).then(function (h) { if (h && h !== a.sha256) throw new Error('sha'); return html; });
+        return html;
+      });
+    });
+  }
   function openRun(a) { // a: 목록의 작품 | { local:true, title, html }
     closeRun();
     var el = document.createElement('div'); el.className = 'gl-run'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', a.title + ' 실행 창');
@@ -631,6 +644,8 @@
   global.JMGallery = {
     open: open, close: close, isOpen: function () { return S.open; }, busy: function () { return S.open; }, mode: mode,
     newCount: newCount, refresh: refresh,
+    apps: function () { return loadIndex().then(function () { return visibleApps().map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
+    loadHtml: fetchAppHtml,
     onChange: function (cb) { if (typeof cb !== 'function') return function () {}; S.listeners.push(cb); return function () { var i = S.listeners.indexOf(cb); if (i >= 0) S.listeners.splice(i, 1); }; },
     _state: S
   };

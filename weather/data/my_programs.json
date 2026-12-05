@@ -1,0 +1,16 @@
+{
+  "note": "선생님이 만든 다른 웹앱(GitHub Pages). 하루 열기 「내 프로그램」 쪽에 나와요. 주소를 열어 보고 살아 있는 것만 넣었어요. 새로 만들면 한 줄 더하세요.",
+  "programs": [
+    { "name": "수학 놀이터", "sub": "수학 놀이", "url": "https://viceom81.github.io/math-playground/" },
+    { "name": "동물 소리 퀴즈", "sub": "소리 듣고 맞히기", "url": "https://viceom81.github.io/animal-sound-special-education-/" },
+    { "name": "학교에서 안전하게 이동해요", "sub": "안전 이동", "url": "https://viceom81.github.io/safe-move/" },
+    { "name": "스마트 핸드벨 교실", "sub": "핸드벨 합주", "url": "https://viceom81.github.io/handbell/" },
+    { "name": "띵동! 내 주문 카드", "sub": "간식 세기", "url": "https://viceom81.github.io/ddingdong-snack/" },
+    { "name": "분리배출 교실", "sub": "깨끗한 우리학교", "url": "https://viceom81.github.io/recycling/" },
+    { "name": "주말 이야기 공감판", "sub": "주말 이야기", "url": "https://viceom81.github.io/weekend-empathy-board/" },
+    { "name": "음식 주세요", "sub": "만들고 듣고 맞히기", "url": "https://viceom81.github.io/food-please-app/" },
+    { "name": "감정 탐험대 · 화난 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/class-of-hug_second-project-U-_Angry/" },
+    { "name": "감정 탐험대 · 놀란 친구", "sub": "감정 찾기", "url": "https://viceom81.github.io/surprise-class_Hug-project/" },
+    { "name": "모양·친구 얼굴 찾기", "sub": "찾기 게임", "url": "https://viceom81.github.io/Mproject26_1/" }
+  ]
+}
