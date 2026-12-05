@@ -194,11 +194,13 @@
   var UNFIT = { rain: ['raincoat', 'boots'], warm: ['padding', 'coat', 'knit', 'scarf', 'gloves', 'earmuffs', 'beanie', 'winterboots', 'handwarmer'], cool: ['fan', 'sandals'] };
   var UNFIT_WHY = { rain: '오늘은 비가 안 와요.', warm: '더워요.', cool: '추워요.' };
   function unfitGroup(k) { for (var g in UNFIT) if (UNFIT[g].indexOf(k) >= 0) return g; return null; }
-  function unfitOf(plan, worn, cls) {
+  function unfitOf(plan, worn, cls, rj) {   // rj: rainJudge 결과 — 있으면 비옷(우비·장화·우산)은 지금+앞으로 몇 시간 판정을 따라요(없음일 때만 · 모름은 표시 안 함)
     cls = cls || classify(plan); var i = (plan && plan.info) || {}, c = cat4(plan).id;
     return (worn || []).filter(function (k) {
       if (cls[k] !== 'none') return false;
       var g = unfitGroup(k);
+      if (rj && RAIN_GEAR.indexOf(k) >= 0) return rj.status === 'none';
+      if (g === 'rain' && rj) return false;
       return (g === 'rain' && !i.rain && !i.snow) || (g === 'warm' && (c === 'hot' || c === 'warm')) || (g === 'cool' && c === 'cold');
     });
   }
@@ -213,11 +215,74 @@
     return null;
   }
 
+
+  // ── 비 올 준비가 필요한가 ── 판정은 여기 한 곳에서만(밖에 나왔을 때 안내 · 시험 모두 이 함수를 써요)
+  //   자료: 상황판이 받은 Open-Meteo 시간별 예보(WEATHER_BOARD · WS_BOARD 의 timeline · current — js/api/weather-data.js buildBoard) 와 지금 날씨(JM_ENV 비·눈).
+  //   기준(config.js dressRain): hours 지금부터 몇 시간(기본 2) · prob 강수확률 이상(기본 40) · precipMm 강수량이 이보다 크면(기본 0).
+  //   하늘 상태가 비·소나기·눈·뇌우(기상청 PTY·번개)여도 「필요」. 자료가 모자라면 「없다」고 하지 않고 'unknown'.
+  //   반환: { status: 'need'|'none'|'unknown', when: 'now'|'soon'|null, at: 'HH:00'|null, reason }
+  var RAIN_DEF = { hours: 2, prob: 40, precipMm: 0 };
+  function rainCfg() { var c = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.dressRain) || {}; return { hours: c.hours > 0 ? +c.hours : RAIN_DEF.hours, prob: c.prob != null && !isNaN(+c.prob) ? +c.prob : RAIN_DEF.prob, precipMm: c.precipMm != null && !isNaN(+c.precipMm) ? +c.precipMm : RAIN_DEF.precipMm }; }
+  var WET_STATE = { rain: 1, shower: 1, snow: 1, thunder: 1, sleet: 1 };
+  function keyMs(k) { var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(k || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+  function keyOf(ms) { var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); }
+  function seoulNowKey(d) {   // 학교 시계(Asia/Seoul) 「YYYY-MM-DDTHH:MM」
+    try {
+      var P = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d || new Date()).forEach(function (x) { P[x.type] = x.value; });
+      return P.year + '-' + P.month + '-' + P.day + 'T' + P.hour + ':' + P.minute;
+    } catch (e) { return keyOf((d || new Date()).getTime() + 9 * 3600000); }
+  }
+  function slotWet(h, c) {   // 한 시간 칸이 비·눈 올 칸인지(근거 하나라도) — 근거 낱말: 'state' 하늘 상태 · 'precip' 강수량 · 'prob' 강수확률
+    if (!h) return null;
+    if (h.thunder || (+h.pty || 0) > 0 || WET_STATE[h.state]) return 'state';
+    if (h.precip != null && +h.precip > c.precipMm) return 'precip';
+    if (h.precipProb != null && +h.precipProb >= c.prob) return 'prob';
+    return null;
+  }
+  function rainJudge(input, cfg) {
+    var c = Object.assign(rainCfg(), cfg || {}), I = input || {};
+    var nowMs = keyMs(I.now || seoulNowKey()), unk = function (why) { return { status: 'unknown', when: null, at: null, reason: why }; };
+    if (nowMs == null) return unk('time');
+    if (I.sample) return unk('sample');                       // 예시(연습) 자료는 실제 날씨가 아니에요
+    var tl = (I.timeline || []).filter(function (h) { return h && h.time; }), by = {};
+    tl.forEach(function (h) { if (!h.missing) by[String(h.time).slice(0, 13)] = h; });
+    // ① 지금 오는 비·눈
+    var cur = I.current || null, nowWet = false;
+    if (cur) {
+      if (cur.precipitating || cur.thunder || (+cur.pty || 0) > 0 || WET_STATE[cur.state] || (cur.precip != null && +cur.precip > c.precipMm)) nowWet = true;
+    }
+    if (I.env && (+I.env.rainRate > 0 || +I.env.snowRate > 0 || +I.env.precipRate > c.precipMm)) nowWet = true;
+    if (nowWet) return { status: 'need', when: 'now', at: null, reason: 'now' };
+    // ② 지금부터 hours 시간(자정을 넘어도 날짜째로 이어 봐요)
+    var endMs = nowMs + c.hours * 3600000, t0 = Math.floor(nowMs / 3600000) * 3600000, missing = 0, n = 0;
+    for (var t = t0; t < endMs; t += 3600000) {
+      n++;
+      var h = by[keyOf(t).slice(0, 13)];
+      if (!h) { missing++; continue; }
+      var why = slotWet(h, c);
+      if (why) return { status: 'need', when: t <= nowMs ? 'now' : 'soon', at: keyOf(t).slice(11, 16), reason: why };
+    }
+    if (missing) return unk(missing === n ? 'nodata' : 'partial');   // 비 신호는 없지만 빠진 시간이 있어서 「필요 없음」이라고 못 해요
+    var curKnown = !!cur || !!(I.env && (I.env.rainRate != null || I.env.precipRate != null));
+    return { status: 'none', when: null, at: null, reason: curKnown ? 'dry' : 'dry-forecast' };
+  }
+  function rainInput(opts) {   // 상황판 자료 → rainJudge 입력(연습 날씨면 null — 연습은 규칙의 지금 날씨만 써요)
+    opts = opts || {}; var B = opts.board || global.WEATHER_BOARD || global.WS_BOARD;
+    if (!B) return { now: opts.now, timeline: [], current: null, env: opts.env || global.JM_ENV || null };
+    return { now: opts.now, sample: !!B.isSample, timeline: B.timeline || [], current: B.current || null, env: opts.env || global.JM_ENV || null };
+  }
+  var RAIN_GEAR = ['raincoat', 'boots', 'umbrella'];
+  function joinWords(ks) {   // 「우비와 장화」「우비, 장화, 우산」 + 은/는
+    var w = ks.map(function (k) { return label(k); }), j = function (x) { var ch = x.charCodeAt(x.length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 > 0; };
+    var s = w.length === 1 ? w[0] : w.length === 2 ? w[0] + (j(w[0]) ? '과 ' : '와 ') + w[1] : w.slice(0, -1).join(', ') + ', ' + w[w.length - 1];
+    return s + (j(w[w.length - 1]) ? '은' : '는');
+  }
+
   // ── 밖에 나갔을 때 ── 부족한 것 하나만(순서: 비·눈 → 추위 → 먼지 → 안개 → 더위), 다 맞으면 「딱 좋아요!」
   var K_ = function (k) { return label(k); };
   function eul(w) { return K() ? K().eul(w) : w + '를'; }
   function ga(w) { return K() ? K().ga(w) : w + '가'; }
-  function evaluate(plan, worn, scope) {
+  function evaluate(plan, worn, scope, rj) {
     var cls = classify(plan), i = (plan && plan.info) || {}, has = function (k) { return worn.indexOf(k) >= 0; };
     var inScope = function (k) { return !scope || scope.indexOf(k) >= 0 || has(k); };
     var bi = bandIdx(plan), res = { ok: false, kind: null, item: null, say: '', mood: 'happy', tip: null, cls: cls, off: null, unfit: [] };
@@ -227,6 +292,15 @@
     if (i.thunder && has('umbrella')) return issue('thunder', 'umbrella', '천둥 번개가 칠 때는 우산을 접어요. 우비를 입으면 좋겠어요', 'wet');
     if (cls.raincoat === 'must' && !has('raincoat') && inScope('raincoat')) return issue('wet', 'raincoat', i.thunder ? '비에 젖었어요. 우비가 필요해요' : '비가 많이 와서 젖었어요. 우비가 필요해요', 'wet');
     if (cls.umbrella === 'must' && !has('umbrella') && inScope('umbrella')) return issue('wet', 'umbrella', i.snow ? '눈을 맞았어요. 우산이 필요해요' : '비에 젖었어요. 우산이 필요해요', 'wet');
+    // 1-2) 앞으로 곧 비 · 눈이 올 예정이면(규칙의 지금 날씨는 맑아도) 우산이나 우비가 필요해요
+    if (rj && rj.status === 'need' && !has('umbrella') && !has('raincoat') && (inScope('umbrella') || inScope('raincoat'))) {
+      res.rain = rj; return issue('wet', 'umbrella', rj.when === 'soon' ? '곧 비가 와요. 우산이나 우비가 필요해요' : '비가 와요. 우산이나 우비가 필요해요', 'wet');
+    }
+    // 1-3) 비 올 준비가 필요 없는 날 우비·장화·우산을 입었어요: 쉬운 한 줄 + 「빼요」 표시(감점 없음 · 다시 입어 보기). 우비가 겉옷 자리를 차지해 추위 말이 먼저 나오지 않게 추위보다 앞에 둬요
+    var uf0 = rj ? unfitOf(plan, worn, cls, rj).filter(function (k) { return RAIN_GEAR.indexOf(k) >= 0; }) : [];
+    if (uf0.length) {
+      issue('hot', uf0[0], '오늘은 비가 안 와요. ' + joinWords(uf0) + ' 필요 없어요', 'hot'); res.unfit = uf0; res.rainGear = uf0; res.rain = rj; return res;
+    }
     // 2) 추위 — 겉옷
     if (needOuter && needOuter !== 'raincoat') {
       if (!outer || outer === 'raincoat') { if (inScope(needOuter) || ALL.some(function (k) { return CAT[k] === 'outer' && inScope(k); })) return issue('cold', needOuter, '추워요, 외투가 있으면 좋겠어요', 'cold'); }
@@ -257,15 +331,16 @@
       if (has('padding') && !needOuter) return issue('hot', 'padding', '더워요. 패딩을 벗어 볼까요?', 'hot');
     }
     // 6) 날씨와 맞지 않는 옷(규칙에서 「필요 없음」이고 오늘 날씨와 반대인 것만) — 표시하고 「○○을 벗어 볼까요?」
-    var uf = unfitOf(plan, worn, cls);
+    var uf = unfitOf(plan, worn, cls, rj);
     if (uf.length) { var u = uf[0], why = UNFIT_WHY[unfitGroup(u)]; issue(unfitGroup(u) === 'cool' ? 'cold' : 'hot', u, why + ' ' + eul(K_(u)) + ' 벗어 볼까요?', unfitGroup(u) === 'cool' ? 'cold' : 'hot'); res.unfit = uf; return res; }
     // 다 맞았어요 — 있으면 더 좋은 것 하나만 살짝
     res.ok = true; res.kind = 'good'; res.mood = 'happy'; res.say = '딱 좋아요!';
+    if (rj) { res.rain = rj; if (rj.status === 'unknown' && RAIN_GEAR.some(has)) res.note = '예보를 못 받았어요'; }
     var rec = ALL.filter(function (k) { return cls[k] === 'rec' && !has(k) && inScope(k); });
     if (rec.length) res.tip = { item: rec[0], say: ga(K_(rec[0])) + ' 있으면 더 좋아요' };
     return res;
   }
 
   global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, S4: S4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE, SHOES: SHOES,
-    classify: classify, choices: choices, DECO: DECO, forChar: forChar, availFor: availFor, label: label, EXTRA: EXTRA, SUB: SUB, startWorn: startWorn, toggle: toggle, evaluate: evaluate, unfitOf: unfitOf, unfitGroup: unfitGroup, blockerOf: blockerOf, UNFIT: UNFIT, wearSpan: wearSpan, bandIdx: bandIdx };
+    classify: classify, choices: choices, DECO: DECO, forChar: forChar, availFor: availFor, label: label, EXTRA: EXTRA, SUB: SUB, startWorn: startWorn, toggle: toggle, evaluate: evaluate, unfitOf: unfitOf, rainJudge: rainJudge, rainInput: rainInput, rainCfg: rainCfg, seoulNowKey: seoulNowKey, RAIN_GEAR: RAIN_GEAR, unfitGroup: unfitGroup, blockerOf: blockerOf, UNFIT: UNFIT, wearSpan: wearSpan, bandIdx: bandIdx };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -346,3 +346,9 @@
 .du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) .du-ic { width: 76px; height: 76px; }
 .du-zones.hasdeco:not(.many) .z-basket .du-item:not(.deco) b { font-size: 25px; }
 .du-thermo.du-tap { cursor: pointer; }
+
+/* 비 올 준비가 필요 없는 날: 우비·장화·우산 칩의 「빼요」 표시 */
+.du-need-tag { font-style: normal; font-size: 34px; background: #E5484D; color: #FFF; border-radius: 999px; padding: 4px 22px; }
+.du-bubble .du-need.off + .du-need.off { margin-top: -6px; }
+.du-rain-note { font-size: 30px; }
+.du-say { word-break: keep-all; }

@@ -724,12 +724,15 @@
       closeCard(true); closeAsk(); st.busy = false;
       st.phase = 'outside'; title('밖으로 나왔어요', 4);
       var scope = set.level === 'all' ? null : st.choice.items.concat(st.choice.start);
-      var ev = R.evaluate(st.cplan || st.plan, st.worn, scope); st.ev = ev;
+      var rj = set.wx === 'real' && R.rainJudge ? R.rainJudge(R.rainInput()) : null;   // 비 올 준비 판정(연습 날씨면 건너뜀)
+      var ev = R.evaluate(st.cplan || st.plan, st.worn, scope, rj); st.ev = ev;
       usage(ev.ok ? 'good' : 'issue-' + ev.kind);
       body.innerHTML = '<section class="du-out" data-sky="' + st.sky.kind + '" data-result="' + (ev.ok ? 'good' : ev.kind) + '">' + ART.outside(st.sky, st.season) +
         '<div class="du-fx">' + ART.fx(st.sky.kind, { seed: 3, flurry: false }) + '</div>' +
         '<div class="du-walker">' + charHtml(set.who, st.worn, '', 'out') + '</div>' +
-        '<div class="du-bubble" hidden><p class="du-say"></p>' + (!ev.ok && ev.item ? '<span class="du-need' + (ev.off ? ' off' : '') + '">' + icon(ev.item) + '<b>' + esc(R.label(ev.item)) + '</b>' + (ev.off ? '<i class="du-need-x" aria-hidden="true">' + X_SVG + '</i>' : '') + '</span>' : '') +
+        '<div class="du-bubble" hidden><p class="du-say"></p>' + (!ev.ok && ev.rainGear ? ev.rainGear.map(function (k) { return '<span class="du-need off" data-rain-off="' + k + '">' + icon(k) + '<b>' + esc(R.label(k)) + '</b><em class="du-need-tag">빼요</em><i class="du-need-x" aria-hidden="true">' + X_SVG + '</i></span>'; }).join('') :
+          !ev.ok && ev.item ? '<span class="du-need' + (ev.off ? ' off' : '') + '">' + icon(ev.item) + '<b>' + esc(R.label(ev.item)) + '</b>' + (ev.off ? '<i class="du-need-x" aria-hidden="true">' + X_SVG + '</i>' : '') + '</span>' : '') +
+        (ev.ok && ev.note ? '<span class="du-tip du-rain-note">' + esc(ev.note) + '</span>' : '') +
         (ev.ok && ev.tip ? '<span class="du-tip">' + icon(ev.tip.item) + esc(ev.tip.say) + '</span>' : '') + '</div>' +
         '<div class="du-foot out">' +
         (ev.ok ? '<button type="button" class="du-mid" data-act="again" data-say="처음부터 다시 해요">처음부터</button><button type="button" class="du-mid" data-act="wxpick" data-say="다른 날씨로 해 봐요">다른 날씨로 해 봐요</button>' :
@@ -744,6 +747,7 @@
         var c = w.querySelector('.du-char'); if (c) c.outerHTML = charHtml(set.who, st.worn, ev.mood, 'out');
         var bb = body.querySelector('.du-bubble'); bb.hidden = false; bb.querySelector('.du-say').textContent = endDot(ev.say);
         if (ev.off) flash(ev.off, true);   // 알맞지 않은 옷에 표시
+        if (ev.rainGear) ev.rainGear.forEach(function (k) { if (k !== ev.off) flash(k, true); });
         if (ev.ok) { chime(); confetti(); }
         speak(ev.ok ? ev.say + ' ' + nameGa(whoName()) + ' 날씨에 맞게 입었어요.' + (ev.tip ? ' ' + ev.tip.say + '.' : '') : endDot(ev.say));
         focusFirst(ev.ok ? '[data-act="again"]' : '.du-retry');
