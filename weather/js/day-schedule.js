@@ -9,6 +9,7 @@
  * 쓰는 상황판 기능: window.JMBoard (openModal·closeModal·modalName·speak·sayOn·chime·offDay).
  */
 import * as TT from './timetable-core.js';
+import { tabsHTML, bindTabs, cssReady } from './tt-tabs.js';   // 시간표 보기 · 시간표 활동 · 하루 일과 고정 큰 탭
 
 const B = () => window.JMBoard || {};
 const $ = (id) => document.getElementById(id);
@@ -118,13 +119,13 @@ function cardHTML(b, i, times) {
     '<span class="dsc-tm"' + (times ? '' : ' hidden') + '>' + esc(ampm(b.startMin)) + '</span></button>';
 }
 let cur = null; // { D, timer, S }
-async function open() {
+async function open(_opts) {
   document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'day_schedule', detail: 'open' } }));
   const b = B(); if (!b.openModal) return;
-  await cssOnce();
+  await Promise.all([cssOnce(), cssReady]);
   const at = TT.now();
   const layout = lsGet('layout', 'h') === 'v' ? 'v' : 'h', times = lsGet('times', '1') !== '0';
-  b.openModal('<div class="dsc-loading">오늘 하루 일과를 불러오는 중…</div>', { name: 'dayschedule', cls: 'day-box', width: layout === 'v' ? 1780 : 1840, label: '오늘 하루 일과' });
+  b.openModal('<div class="dsc-loading">오늘 하루 일과를 불러오는 중…</div>', { name: 'dayschedule', cls: 'day-box tt-tabbed', width: layout === 'v' ? 1780 : 1840, label: '오늘 하루 일과' });
   const D = await loadDay(at);
   if (b.modalName && b.modalName() !== 'dayschedule') return;
   const box = $('modalBox'); if (!box) return;
@@ -137,7 +138,7 @@ async function open() {
     '<span class="dsc-seg" role="group" aria-label="배열"><button type="button" data-l="h" aria-pressed="' + (layout === 'h') + '">가로</button><button type="button" data-l="v" aria-pressed="' + (layout === 'v') + '">세로</button></span>' +
     '<button type="button" class="dsc-tg" data-act="times" aria-pressed="' + times + '">시간 ' + (times ? '켬' : '끔') + '</button>' +
     '<button type="button" class="dsc-tg" data-act="print">인쇄</button></div>' +
-    '<button type="button" class="m-x dsc-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' +
+    '<button type="button" class="m-x dsc-x" data-close aria-label="닫기">' + X_SVG + '</button></div>' + tabsHTML('day') +
     '<div class="dsc-print" hidden><b>하루 일과표 (A4)</b>' +
     ['easy', 'normal'].map((lv) => '<span class="dsc-pg"><em>' + (lv === 'easy' ? '쉬움' : '보통') + '</em><button type="button" data-pr="' + lv + ':pdf">내려받기</button><button type="button" data-pr="' + lv + ':print">바로 인쇄</button></span>').join('') +
     '<span class="dsc-pmsg" role="status"></span></div>' +
@@ -146,6 +147,7 @@ async function open() {
     '<div class="dsc-main"><div class="dsc-cards-wrap"><div class="dsc-cards" style="--n:' + D.blocks.length + '">' + D.blocks.map((x, i) => cardHTML(x, i, times)).join('') + '<div class="dsc-mark" hidden><span class="dsc-mark-t">지금</span><i></i></div></div></div>' +
     '<div class="dsc-say"><img src="' + esc(asset('img/mascot/mascot_idle.png')) + '" alt="정이와 무니"><div class="dsc-bubble" role="status" aria-live="polite"></div></div></div>';
   box.querySelectorAll('[data-close]').forEach((x) => x.addEventListener('click', () => b.closeModal()));
+  bindTabs(box, 'day');
   box.querySelectorAll('img[data-fallback]').forEach((im) => im.addEventListener('error', () => TT.iconOnError(im)));
   cur = { D, S: null, times, layout, lastSay: '' };
   bindBox(box, D);

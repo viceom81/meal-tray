@@ -1,0 +1,142 @@
+/* tt-activity.css — 시간표 · 시간표 활동 · 하루 일과 「고정 큰 탭」 + 시간표 활동 창 (js/tt-tabs.js · js/tt-activity.js) */
+
+/* 시계 알약(맨 위 가운데)이 창 제목을 가리지 않도록, 탭이 있는 창은 위쪽을 조금 더 비워요 */
+.modal-box.tt-tabbed { padding-top: 58px; }
+
+/* ── 고정 큰 탭 ── */
+.ttb-tabs { display: flex; gap: 10px; margin: 8px 0 6px; padding: 0; }
+.ttb-tab { flex: 1 1 0; min-width: 0; min-height: 84px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px; border: 4px solid #BFE6F6; border-radius: 26px; background: #F1FAFE; color: #2F5B70; font: inherit; font-size: 30px; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ttb-tab img { width: 54px; height: 54px; object-fit: contain; flex: none; }
+.ttb-tab .ttb-emo { font-size: 46px; line-height: 1; flex: none; }
+.ttb-tab b { font-weight: 400; white-space: nowrap; }
+.ttb-tab.on { background: #00B0F0; border-color: #0089BB; color: #fff; box-shadow: 0 5px 0 #0089BB; transform: translateY(-2px); cursor: default; }
+.ttb-tab:not(.on):active { transform: translateY(2px); }
+.ttb-tab:focus-visible { outline: 5px solid #FFB300; outline-offset: 2px; }
+
+/* ── 시간표 활동 창 ── */
+.modal-box.tta-box { display: flex; flex-direction: column; gap: 8px; max-height: 1010px; overflow-y: auto; }
+.tta-top { flex: none; }
+.tta-t { font-size: 44px; color: #007FAF; }
+.tta-loading { padding: 80px 20px; text-align: center; font-size: 36px; color: #5A5A5A; }
+.tta-stim { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 18px; border: 4px solid #F2B33D; border-radius: 24px; background: #FFF8E1; font: inherit; font-size: 32px; line-height: 1.2; color: #3C3C3C; text-align: left; cursor: pointer; touch-action: manipulation; }
+.tta-stim .tta-spk { font-size: 34px; flex: none; }
+.tta-stim-t { flex: 1; min-width: 0; }
+.tta-note { padding: 8px 16px; border-radius: 16px; background: #EAF7FD; color: #17566F; font-size: 26px; line-height: 1.25; }
+.tta-note.off { background: #FFF1E0; color: #8A4B00; }
+.tta-mat { display: flex; align-items: center; gap: 10px; font-size: 26px; color: #6B6B6B; }
+.tta-mat button { min-height: 60px; padding: 4px 24px; border: 4px solid #BFE6F6; border-radius: 30px; background: #fff; font: inherit; font-size: 30px; color: #2F5B70; cursor: pointer; touch-action: manipulation; }
+.tta-mat button[aria-pressed="true"] { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-q { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 38px; line-height: 1.2; color: #2A2A2A; }
+.tta-see { display: inline-block; padding: 2px 16px; border-radius: 20px; background: #2FA84F; color: #fff; font-size: 30px; }
+.tta-prog { margin-left: auto; font-size: 28px; color: #6B6B6B; }
+.tta-msg { min-height: 30px; font-size: 30px; color: #C2410C; text-align: center; }
+.tta-stage { flex: 0 0 auto; min-height: 200px; }
+.tta-empty { padding: 50px 20px; text-align: center; font-size: 32px; color: #6B6B6B; }
+
+/* 카드 */
+.tta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tta-grid.n2, .tta-grid.n3 { grid-template-columns: repeat(var(--c, 3), 1fr); }
+.tta-grid.n4 { grid-template-columns: repeat(4, 1fr); }
+.tta-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 140px; padding: 26px 8px 8px; border: 5px solid #00B0F0; border-radius: 26px; background: #F4FBFE; font: inherit; color: #3C3C3C; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tta-card.k-lunch { border-color: #FF0000; background: #FFF2F2; }
+.tta-card.k-arrive { border-color: #BBB; background: #F7F7F7; }
+.tta-card.k-leave { border-color: #6CC04A; background: #F4FBEF; }
+.tta-card img { width: 64px; height: 64px; object-fit: contain; }
+.tta-card b { font-weight: 400; font-size: 31px; line-height: 1.1; text-align: center; word-break: keep-all; }
+.tta-no { position: absolute; top: -2px; left: 50%; transform: translate(-50%, -50%); padding: 0 16px; border-radius: 18px; color: #fff; font-size: 24px; line-height: 36px; white-space: nowrap; }
+.tta-no.kind { background: #8E99A6; }
+.tta-tag { position: absolute; right: 8px; top: 8px; padding: 0 12px; border-radius: 16px; background: #F2B33D; color: #3C2A00; font-style: normal; font-size: 24px; line-height: 34px; }
+.tta-card:disabled { cursor: default; }
+.tta-card.demo, .tta-pbtn.demo { border-color: #2FA84F; background: #ECFAEF; box-shadow: 0 0 0 8px rgba(47,168,79,.35); animation: ttapulse 1s ease-in-out infinite; }
+.tta-card.help, .tta-pbtn.help { box-shadow: 0 0 0 8px rgba(255,179,0,.55); animation: ttapulse 1s ease-in-out infinite; }
+.tta-card.shake, .tta-pbtn.shake { animation: ttashake .5s; border-color: #E8463B; }
+@keyframes ttapulse { 50% { transform: scale(1.04); } }
+@keyframes ttashake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.tta-card:not(:disabled):active, .tta-pbtn:not(:disabled):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .tta-card.demo, .tta-pbtn.demo, .tta-card.help, .tta-pbtn.help { animation: none; } }
+
+/* 단계 2: 지금 칸 → 두 개 고르기 */
+.tta-chs { display: grid; grid-template-columns: 1fr 70px 2fr; align-items: center; gap: 10px; }
+.tta-chs .tta-cur .tta-card { min-height: 190px; border-style: dashed; }
+.tta-arrow { font-size: 50px; color: #00B0F0; text-align: center; }
+.tta-opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.tta-opts .tta-card { min-height: 200px; }
+
+/* 단계 3: 순서 놓기 */
+.tta-slots { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 4px 12px; }
+.tta-slot { position: relative; width: 74px; height: 96px; border: 4px dashed #BFE6F6; border-radius: 16px; background: #F8FDFF; display: flex; align-items: flex-end; justify-content: center; }
+.tta-slot i { position: absolute; left: 6px; top: 2px; font-style: normal; font-size: 24px; color: #6B8896; }
+.tta-slot.next { border-color: #2FA84F; background: #ECFAEF; }
+.tta-slot.on { border-style: solid; border-color: #00B0F0; background: #fff; }
+.tta-mini { display: flex; flex-direction: column; align-items: center; width: 100%; padding-bottom: 2px; }
+.tta-mini img { width: 40px; height: 40px; object-fit: contain; }
+.tta-mini b { font-weight: 400; font-size: 17px; line-height: 1; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.tta-demo-line { padding: 6px 12px; font-size: 32px; color: #1F7A38; }
+.tta-grid.pool .tta-card { min-height: 150px; }
+.tta-grid.pool .tta-card img { width: 64px; height: 64px; }
+.tta-grid.pool .tta-card b { font-size: 30px; }
+
+/* 단계 4: 오전·점심·오후 */
+.tta-part { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; align-items: center; }
+.tta-part .tta-card { min-height: 230px; border-style: dashed; }
+.tta-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tta-pbtn { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 5px solid #BFE6F6; border-radius: 26px; background: #fff; font: inherit; color: #3C3C3C; cursor: pointer; touch-action: manipulation; }
+.tta-pbtn span { font-size: 64px; line-height: 1; }
+.tta-pbtn b { font-weight: 400; font-size: 42px; }
+.tta-pbtn.p-am { background: #FFF8E1; border-color: #F2B33D; }
+.tta-pbtn.p-noon { background: #FFF2F2; border-color: #FF8A80; }
+.tta-pbtn.p-pm { background: #EEF3FF; border-color: #8FA8FF; }
+.tta-pbtn.gone { visibility: hidden; }
+
+.tta-done { padding: 40px 20px; text-align: center; }
+.tta-big { font-size: 60px; margin-bottom: 20px; color: #1F7A38; }
+.tta-row2 { display: flex; justify-content: center; gap: 16px; }
+
+/* 아래 줄: 앞 단계 · 단계 고르기 · 다시 보기 · 다음 단계 */
+.tta-nav { flex: none; display: flex; align-items: stretch; gap: 8px; margin-top: 4px; position: sticky; bottom: -2px; padding: 8px 0 2px; background: #fff; z-index: 2; }
+.tta-b, .tta-btn { min-height: 76px; padding: 4px 12px; white-space: nowrap; border: 4px solid #BFE6F6; border-radius: 24px; background: #F1FAFE; color: #2F5B70; font: inherit; font-size: 27px; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; touch-action: manipulation; }
+.tta-b { flex: 1 1 auto; min-width: 0; }
+.tta-b.name { flex: 2.4 1 0; background: #fff; }
+.tta-b.go, .tta-btn.go { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-b:disabled { opacity: .4; cursor: default; }
+.tta-b.small-close { display: none; flex: 0 0 auto; background: #fff; }
+@media (pointer: coarse) and (max-height: 920px) { .tta-b.small-close { display: flex; } }
+.tta-b:focus-visible, .tta-btn:focus-visible, .tta-card:focus-visible, .tta-pbtn:focus-visible, .tta-mat button:focus-visible, .tta-stim:focus-visible { outline: 5px solid #FFB300; outline-offset: 2px; }
+
+/* 단계 고르기 시트 */
+.tta-sheet { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; background: rgba(0,0,0,.35); border-radius: inherit; }
+.tta-sheet[hidden] { display: none; }
+.tta-sheet-in { width: 100%; max-height: 90%; overflow-y: auto; display: grid; gap: 10px; padding: 18px 18px 22px; border-radius: 30px 30px 40px 40px; background: #fff; }
+.tta-sheet-h { font-size: 36px; color: #2A2A2A; }
+.tta-lv { display: grid; grid-template-columns: 70px 1fr; align-items: center; column-gap: 12px; min-height: 92px; padding: 8px 16px; border: 4px solid #BFE6F6; border-radius: 24px; background: #F1FAFE; font: inherit; text-align: left; color: #2F5B70; cursor: pointer; }
+.tta-lv span { grid-row: 1 / 3; font-size: 48px; text-align: center; }
+.tta-lv b { font-weight: 400; font-size: 34px; }
+.tta-lv small { font-size: 24px; color: #5E7C8A; }
+.tta-lv.on { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-lv.on small { color: #E6F7FF; }
+.tta-sheet-x { min-height: 70px; border: 4px solid #D5DEE3; border-radius: 22px; background: #fff; font: inherit; font-size: 30px; color: #404040; cursor: pointer; }
+.modal-box.tta-box { position: relative; }
+
+/* 쉬는 날: 다음 학교 가는 날 시간표로 바로 활동 */
+.tt-practice { display: block; width: 100%; min-height: 84px; margin-top: 10px; border: 4px solid #2FA84F; border-radius: 26px; background: #ECFAEF; color: #1F7A38; font: inherit; font-size: 34px; cursor: pointer; touch-action: manipulation; }
+/* 하루 일과 창은 가로로 넓어서 탭 줄도 같은 폭으로 */
+.day-box .ttb-tabs { margin: 4px 0 8px; }
+.day-box .ttb-tab { min-height: 76px; }
+
+/* 칸이 7개 이상(하루 일과 9칸)이면 한 화면에 들어가게 카드를 조금 낮춰요 */
+.tta-grid.n7 .tta-card, .tta-grid.n8 .tta-card, .tta-grid.n9 .tta-card { min-height: 118px; padding-top: 22px; gap: 2px; }
+.tta-grid.n7 .tta-card img, .tta-grid.n8 .tta-card img, .tta-grid.n9 .tta-card img { width: 46px; height: 46px; }
+.tta-grid.n7 .tta-card b, .tta-grid.n8 .tta-card b, .tta-grid.n9 .tta-card b { font-size: 27px; }
+.tta-stim { font-size: 28px; padding: 6px 16px; }
+.tta-b.name span { overflow: hidden; text-overflow: ellipsis; }
+.tta-nav { display: grid; grid-template-columns: 1fr 1.9fr 1.1fr 1.1fr; }
+@media (pointer: coarse) and (max-height: 920px) { .tta-nav { grid-template-columns: 1fr 1.9fr 1.1fr 1.1fr .8fr; } }
+.tta-grid.pool .tta-card { min-height: 130px; }
+
+/* 폰 가로(화면 높이가 낮아 상황판 전체가 작게 줄어드는 때): 탭을 더 크게 해서 손가락으로 누르기 쉽게 */
+@media (max-height: 520px) {
+  .ttb-tab { min-height: 112px; font-size: 38px; }
+  .ttb-tab img { width: 72px; height: 72px; }
+  .ttb-tab .ttb-emo { font-size: 62px; }
+  .tta-b, .tta-btn { min-height: 92px; font-size: 27px; padding: 4px 6px; }
+}

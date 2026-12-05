@@ -5,10 +5,15 @@
  *   JMTT.openSetup()    오른쪽 네온 간판 · 설정 '우리 반·사용자 바꾸기'(담임 · 교과 선생님 · 개발자 탭)
  *   JMTT.openMyLessons() 교과 선생님 「오늘 내 수업」(반을 정하지 않고 교과로 저장한 기기에서 '시간표'를 누르면)
  *   JMTT.nowRow(d)      네온 간판용 지금 줄(캐시만) → { cls, row } | null
+ * 세 창(시간표 보기 · 시간표 활동 · 하루 일과)은 같은 고정 큰 탭(js/tt-tabs.js)으로 오가요 — 공개 창구 window.JMTimetable:
+ *   JMTimetable.open('view'|'activity'|'day')        탭 이동
+ *   JMTimetable.openActivity({ level:1~4, material:'tt'|'day' })   시간표 활동(js/tt-activity.js, 하루 일과를 재료로 4단계)
+ *   JMTimetable.openDaySchedule()                    하루 일과 창   JMTimetable.openView()  시간표 보기
  * 사용자(담임·교과·개발자)는 js/class-user.js(JMClassUser) — 바뀌면 'jm-class-change' 하나로 설정 줄·열린 시간표 창을 바로 새로 그려요.
  */
 import * as TT from './timetable-core.js';
 import * as UI from './timetable-ui.js';
+import { tabsHTML, bindTabs, cssReady } from './tt-tabs.js';
 
 const B = () => window.JMBoard || {};
 const $ = (id) => document.getElementById(id);
@@ -52,8 +57,9 @@ async function openPopup() {
   const at = TT.now();
   const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="np-tag tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
   const ck = encodeURIComponent(TT.classKey(cls));
-  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><button type="button" class="tt-change" data-tt="bundle">활동·학습지·PPT</button><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반·사용자 바꾸기</button></div></div>';
-  B().openModal(H(TT.dateLabel(at)) + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box', width: 800, label: '오늘 우리 반 시간표' });
+  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><button type="button" class="tt-change" data-tt="bundle">학습지·PPT 모음</button><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반·사용자 바꾸기</button></div></div>';
+  await cssReady;
+  B().openModal(H(TT.dateLabel(at)) + tabsHTML('view') + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box tt-tabbed', width: 800, label: '오늘 우리 반 시간표' });
   bindBox();
   const day = await TT.getDay(cls, at, opts());
   if (B().modalName && B().modalName() !== 'timetable') return; // 그새 닫았으면
@@ -65,9 +71,10 @@ async function openPopup() {
     body = '<div class="tt-rest"><img src="' + ((window.JMDaily && JMDaily.poseUrl) ? JMDaily.poseUrl() : 'img/mascot/mascot_idle.png') + '" alt="정이와 무니"><div><div class="t1">' + esc(restTitle) + '</div><div class="t2">' + esc(restSub) + '</div></div></div>';
     if (next) {
       const first = next.rows.filter((r) => r.kind === 'class').slice(0, 3).map((r) => Object.assign({}, r, { state: 'later' }));
-      body += '<div class="tt-nextday">다음 학교 가는 날 · <b>' + esc(TT.dateLabel(next.date)) + '</b></div><div class="tt-rows">' + first.map(rowHTML).join('') + '</div>';
+      body += '<div class="tt-nextday">다음 학교 가는 날 · <b>' + esc(TT.dateLabel(next.date)) + '</b></div><div class="tt-rows">' + first.map(rowHTML).join('') + '</div>' +
+        '<button type="button" class="tt-practice" data-tt="practice">🧩 ' + esc(TT.WEEKDAYS[next.date.getDay()]) + '요일 시간표로 활동해 봐요</button>';
       say = (day.off ? '오늘은 쉬는 날이에요. ' : restTitle + '. ') + '다음 학교 가는 날은 ' + TT.dateLabel(next.date) + '이에요. 첫 시간은 ' + (first[0] ? first[0].subject : '') + '이에요.';
-    } else say = restTitle + '.';
+    } else { say = restTitle + '.'; if (day.off) body += '<button type="button" class="tt-practice" data-tt="practice">🧩 학교 가는 날 시간표로 활동해 봐요</button>'; }
   } else {
     const rows = TT.markRows(day.rows, at, day.date);
     const ph = TT.dayPhase(rows, at);
@@ -87,6 +94,8 @@ function bindBox() {
   const box = $('modalBox'); if (!box) return;
   box.querySelector('[data-tt="bundle"]').addEventListener('click', () => { if (window.JMBundle) JMBundle.open('time'); });
   box.querySelector('[data-tt="change"]').addEventListener('click', () => { B().closeModal(); openSetup({ then: openPopup }); });
+  bindTabs(box, 'view');
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-tt="practice"]')) { if (B().chime) B().chime(); openActivity(); } });   // 쉬는 날: 다음 학교 가는 날 시간표로 바로 활동
 }
 
 // ───────── 교과 선생님: 오늘 내 수업 ─────────
@@ -218,6 +227,31 @@ async function warm1() {
   if (B().refreshNeon) B().refreshNeon();
 }
 
+// ───────── 세 창을 오가는 공개 창구(JMTimetable) ─────────
+const SELF_V = new URL(import.meta.url).searchParams.get('v');
+const vq = SELF_V ? '?v=' + SELF_V : '';
+let actP = null;
+const loadAct = () => actP || (actP = import('./tt-activity.js' + vq));
+async function openActivity(o) { try { const m = await loadAct(); return m.openActivity(o || {}); } catch (e) { console.warn('[시간표 활동]', e); actP = null; return false; } }
+async function openDaySchedule(o) {
+  try { if (!window.JMDay) await import('./day-schedule.js' + vq); return window.JMDay.open(o || {}); } catch (e) { console.warn('[하루 일과]', e); return false; }
+}
+const openView = (o) => openPopup(o);
+function openTab(id, o) { return id === 'activity' ? openActivity(o) : id === 'day' ? openDaySchedule(o) : openView(o); }
+window.JMTimetable = { open: openTab, openView, openActivity, openDaySchedule, _state: async () => { const m = await loadAct(); return m._state(); } };   // _state 는 점검용
+// 하루 열기가 쓰는 활동 목록(window.JMActivities)이 있으면 올려요 — 없으면 건너뛰어요(나중에 생기면 jm-activities-ready 로 다시)
+let regDone = false;
+function registerActs() {
+  const R = window.JMActivities; if (regDone || !R || typeof R.register !== 'function') return;
+  try {
+    // 활동 등록부(js/activities.js)에 미리 자리만 잡혀 있던 'ttact'(시간표 활동)를 진짜 여는 함수로 바꿔요 — 'timetable'(시간표 보기 칸)은 건드리지 않아요
+    R.register({ id: 'ttact', name: '시간표 활동', sub: '지금은?·다음은?·순서대로', icon: 'btn_timetable.png', group: '시간표', order: 21, levelKey: 'jm.level.timetable', open: () => { openActivity(); return true; } });
+    regDone = true;
+  } catch (e) { /* 등록이 안 돼도 활동은 그대로 열려요 */ }
+}
+document.addEventListener('jm-activities-ready', registerActs);
+addEventListener('load', registerActs);
+
 window.JMTT = {
   openPopup, openSetup, openMyLessons,
   nowRow: (d) => { try { return TT.currentRowSync(d); } catch (e) { return null; } },
@@ -237,12 +271,13 @@ addEventListener('storage', (e) => { if (e.key && /^jm-weather\.tt\.(ovr|places|
 function init() {
   buildSetRow();
   warm();
+  registerActs();
   setInterval(() => { if (!document.hidden) warm(); }, 30 * 60000);
   setTimeout(nudge, 4000);
   const q = new URLSearchParams(location.search);   // 점검용: ?tt=popup | setup | places | manual
   const tt = q.get('tt');
   if (tt) setTimeout(() => {
-    if (tt === 'popup') openPopup(); else if (tt === 'setup') openSetup();
+    if (tt === 'popup') openPopup(); else if (tt === 'activity') openActivity(); else if (tt === 'day') openDaySchedule(); else if (tt === 'setup') openSetup();
     else if (tt === 'places') UI.openPlacePicker({ host: host() }); else if (tt === 'manual') UI.openManualEditor({ host: host() });
   }, 1500);
 }
