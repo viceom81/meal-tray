@@ -469,7 +469,7 @@
   function adminShell() {
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
-      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" id="mbPhoneBtn" class="mb-btn ghost" data-act="phoneApp" aria-expanded="' + (S.phoneOpen ? 'true' : 'false') + '">📱 폰 관리자 앱</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" id="mbPhoneBtn" class="mb-btn ghost" data-act="phoneApp" aria-expanded="' + (S.phoneOpen ? 'true' : 'false') + '" aria-label="폰 관리자 앱 QR 보기">📱 폰 앱</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
       '<div id="mbPhoneRow" class="mb-phone-row"' + (S.phoneOpen ? '' : ' hidden') + '>' + (S.phoneOpen ? phoneHtml() : '') + '</div>' +
       '<div id="mbGalChip" class="mb-dchip-row mb-gal-row"></div>' +
       '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
