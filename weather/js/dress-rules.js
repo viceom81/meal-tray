@@ -1,0 +1,243 @@
+/*
+ * dress-rules.js — 「오늘 뭐 입을까?」 판단 규칙 (서울정문학교 정문학교 상황판)
+ * ------------------------------------------------------------
+ * 기온 숫자를 여기에 새로 적지 않아요. 옷이 필요한지는 늘 마스코트 규칙(js/mascot-outfit.js 의 JMOutfit.compute,
+ * 설정은 config.js mascotOutfit)을 JMOutfitKit.plan 으로 불러 정해요. 아래는 그 결과를 「필수 · 권장 · 필요 없음」으로 나누고,
+ * 학생이 고른 옷과 비교해 부족한 것 하나만 부드럽게 알려 주는 일만 해요.
+ *  - 학생 표시 4칸(더워요 · 따뜻해요 · 쌀쌀해요 · 추워요): 기온 공용 모듈(window.JMTempScale)이 있으면 그것을, 없으면
+ *    마스코트 8구간 이름(hot·warm | mild | brisk·cool | chilly·cold·freezing)을 4칸으로 묶어요(경계는 config.js bands 그대로).
+ *  - 겉옷이 「너무 얇은지 · 너무 두꺼운지」도 숫자가 아니라 config.js wear 표에서 그 겉옷이 나오는 구간으로 정해요.
+ * 공개: window.JMDressRules = { MOCK, mockPlan, cat4, sky, classify, choices, toggle, evaluate, startWorn, ZONES }
+ * node 시험: weather/test/dress/rules.test.mjs
+ */
+(function (global) {
+  'use strict';
+  function K() { return global.JMOutfitKit; }
+  function OCFG() { return (global.JMOutfit && global.JMOutfit.config) || (global.WEATHER_CONFIG && global.WEATHER_CONFIG.mascotOutfit) || {}; }
+
+  // ── 시험·연습 날씨(입력 자료만 — 어떤 옷이 필요한지는 규칙이 정해요) ──
+  //   ?mockweather=clear|rain|snow|heat|coldwave|dust (+ thunder · fog · yellowdust 는 선생님 연습용)
+  var MOCK = [
+    { id: 'clear', label: '맑음', env: { temp: 20, cloud: 0.1, sunAlt: 40, plate: 'clear', windSpeed: 1.5, humidity: 45, visibility: 20000 }, dust: 1 },
+    { id: 'rain', label: '비', env: { temp: 13, cloud: 0.95, sunAlt: 30, plate: 'rain', rainRate: 2, wmo: 61, windSpeed: 2, humidity: 88, visibility: 8000 }, dust: 1 },
+    { id: 'snow', label: '눈', env: { temp: -2, cloud: 0.95, sunAlt: 25, plate: 'snow', snowRate: 0.6, wmo: 73, windSpeed: 1, humidity: 80, visibility: 4000 }, dust: 1 },
+    { id: 'heat', label: '폭염', env: { temp: 34, cloud: 0.05, sunAlt: 60, plate: 'clear', windSpeed: 1, humidity: 60, radiation: 880, visibility: 20000 }, dust: 2 },
+    { id: 'coldwave', label: '한파', env: { temp: -13, cloud: 0.2, sunAlt: 20, plate: 'clear', windSpeed: 3, humidity: 40, visibility: 20000 }, dust: 1 },
+    { id: 'dust', label: '미세먼지', env: { temp: 14, cloud: 0.5, sunAlt: 30, plate: 'dust_bad', windSpeed: 1, humidity: 45, visibility: 6000 }, dust: 3 },
+    { id: 'thunder', label: '천둥번개', env: { temp: 24, cloud: 1, sunAlt: 30, plate: 'thunder', rainRate: 9, wmo: 95, windSpeed: 6, gust: 11, humidity: 92, visibility: 5000 }, dust: 1 },
+    { id: 'fog', label: '안개', env: { temp: 9, cloud: 0.8, sunAlt: 12, plate: 'fog', windSpeed: 0.5, humidity: 97, visibility: 300 }, dust: 2 },
+    { id: 'yellowdust', label: '황사', env: { temp: 16, cloud: 0.4, sunAlt: 35, plate: 'dust_bad', windSpeed: 4, humidity: 30, visibility: 3000 }, dust: 4, yellow: true }
+  ];
+  function mockOf(id) { for (var i = 0; i < MOCK.length; i++) if (MOCK[i].id === id) return MOCK[i]; return null; }
+  function mockPlan(id) {
+    var M = mockOf(id); if (!M || !K()) return null;
+    var p = K().plan(M.env, M.dust, true); p.practice = M.id; p.mock = M; p.env = M.env; return p;
+  }
+
+  // ── 학생 표시 4칸 ──
+  var CAT4 = [
+    { id: 'hot', word: '더워요', say: '더워요', color: '#E8463B' },
+    { id: 'warm', word: '따뜻해요', say: '따뜻해요', color: '#F28C28' },
+    { id: 'chilly', word: '쌀쌀해요', say: '쌀쌀해요', color: '#2F9C8A' },
+    { id: 'cold', word: '추워요', say: '추워요', color: '#2F6FD0' }
+  ];
+  var BAND4 = { hot: 'hot', warm: 'hot', mild: 'warm', brisk: 'chilly', cool: 'chilly', chilly: 'cold', cold: 'cold', freezing: 'cold' };
+  function cat4(plan) {
+    var id = null, T = global.JMTempScale;
+    try { // 공용 기온 모듈(temp-unify)이 생기면 그쪽 판단을 먼저 따라요
+      if (T && plan && plan.info) {
+        var r = T.student4 ? T.student4(plan.info.feels, plan.band) : T.cat4 ? T.cat4(plan.info.feels, plan.band) : null;
+        id = r && (r.id || r.key || r);
+      }
+    } catch (e) { id = null; }
+    if (typeof id !== 'string' || !CAT4.some(function (c) { return c.id === id; })) id = BAND4[plan && plan.band] || 'warm';
+    for (var i = 0; i < CAT4.length; i++) if (CAT4[i].id === id) return Object.assign({ idx: i }, CAT4[i]);
+    return Object.assign({ idx: 1 }, CAT4[1]);
+  }
+
+  // ── 창밖 하늘 모습 ──
+  function sky(plan) {
+    var i = (plan && plan.info) || {}, env = (plan && plan.env) || global.JM_ENV || {}, M = plan && plan.mock;
+    var night = env.sunAlt != null && env.sunAlt < -3;
+    var k;
+    if (i.thunder) k = 'thunder';
+    else if (i.snow) k = 'snow';
+    else if (i.heavy) k = 'heavy';
+    else if (i.rain) k = 'rain';
+    else if (i.fog) k = 'fog';
+    else if ((+i.dust || 0) >= 3) k = (M && M.yellow) ? 'yellowdust' : 'dust';
+    else if (i.heatwave) k = 'heat';
+    else if (i.coldwave) k = 'coldwave';
+    else { var c = env.cloud; k = c == null || c < 0.3 ? 'clear' : c < 0.7 ? 'cloudy' : 'overcast'; }
+    var word = { thunder: '천둥 번개', snow: '눈', heavy: '비가 많이 와요', rain: '비', fog: '안개', dust: '미세먼지', yellowdust: '황사', heat: '폭염', coldwave: '한파', clear: '맑음', cloudy: '구름 많음', overcast: '흐림' }[k];
+    var sent = { thunder: '천둥 번개가 쳐요', snow: '눈이 와요', heavy: '비가 많이 와요', rain: '비가 와요', fog: '안개가 꼈어요', dust: '미세먼지가 나빠요', yellowdust: '황사가 왔어요', heat: '아주 더운 폭염이에요', coldwave: '아주 추운 한파예요', clear: '하늘이 맑아요', cloudy: '구름이 많아요', overcast: '하늘이 흐려요' }[k];
+    return { kind: k, word: word, sentence: sent, night: night, wind: !!i.windy, dust: +i.dust || 0 };
+  }
+
+  // ── 옷 묶음과 현관 자리 ──
+  //   drawer(옷 서랍) 윗옷·바지 · rack(옷걸이) 겉옷 · basket(소품 바구니) · shoes(신발장) · stand(우산꽂이)
+  var ZONES = [
+    { id: 'rack', name: '옷걸이', items: ['jacket', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat'] },
+    { id: 'drawer', name: '옷 서랍', items: ['longsleeve', 'tshirt', 'pants', 'shorts'] },
+    { id: 'shoes', name: '신발장', items: ['boots', 'winterboots'] },
+    { id: 'stand', name: '우산꽂이', items: ['umbrella'] },
+    { id: 'basket', name: '소품 바구니', items: ['mask', 'scarf', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'fan', 'drink', 'handwarmer', 'vest'] }
+  ];
+  var ALL = []; ZONES.forEach(function (z) { ALL = ALL.concat(z.items); });
+  var CAT = { tshirt: 'top', longsleeve: 'top', pants: 'bottom', shorts: 'bottom' };
+  ZONES[0].items.forEach(function (k) { CAT[k] = 'outer'; });
+  var BASE = { top: 'tshirt', bottom: 'shorts' };       // 집에서 입고 있는 옷(늘 입고 있어요 — 바꾸면 그 자리에 들어가요)
+  var MUST_KINDS = ['top', 'bottom', 'outer'];
+  var MUST_ITEMS = ['umbrella', 'raincoat', 'mask', 'vest'];
+  var WARM_GEAR = { scarf: ['scarf', 'scarf_thin'], gloves: ['gloves'], earmuffs: ['earmuffs'], beanie: ['earmuffs'] };
+  // 남학생·여학생 그림(레이어 SVG)에 있는 옷으로 바꿔 읽기: 얇은 겉옷 하나(jacket)가 가디건·바람막이·잠바·트렌치·코트를 대신하고, 털모자(beanie)가 귀마개를 대신해요
+  var SUB = { cardigan: 'jacket', windbreaker: 'jacket', jumper: 'jacket', trench: 'jacket', coat: 'jacket', earmuffs: 'beanie' };
+  var SPAN_OF = { jacket: ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat'], beanie: ['earmuffs'] };
+  var EXTRA = { jacket: { label: '얇은 겉옷', icon: 'img/outfit/icon_windbreaker_{w}.png' }, beanie: { label: '털모자', icon: 'img/outfit/icon_earmuffs_{w}.png' } };
+  var AVAIL = { svg: null, mascot: null };
+  function availFor(kind) {
+    if (kind === 'svg') return ALL.filter(function (k) { return !SUB[k]; });
+    return ALL.filter(function (k) { return !EXTRA[k]; });
+  }
+  function forChar(plan, kind) {
+    if (!plan || kind !== 'svg') return plan;
+    var p = Object.assign({}, plan), seen = [];
+    p.items = (plan.items || []).map(function (k) { return SUB[k] || k; }).filter(function (k) { if (seen.indexOf(k) >= 0) return false; seen.push(k); return true; });
+    p.forChar = kind; return p;
+  }
+  function label(k) { return EXTRA[k] ? EXTRA[k].label : K() ? K().labelOf(k) : k; }
+
+  // config.js wear 표에서: 옷 → 나오는 구간 번호들(0 = 가장 추운 구간)
+  function bandList() { var b = OCFG().bands; return (b && b.length ? b : [{ key: 'freezing' }, { key: 'cold' }, { key: 'chilly' }, { key: 'cool' }, { key: 'brisk' }, { key: 'mild' }, { key: 'warm' }, { key: 'hot' }]).map(function (x) { return x.key; }); }
+  function wearSpan(layers) {
+    layers = [].concat.apply([], layers.map(function (l) { return SPAN_OF[l] || [l]; }));
+    var W = OCFG().wear || {}, B = bandList(), lo = null, hi = null;
+    B.forEach(function (bk, bi) {
+      var row = W[bk]; if (!row) return;
+      Object.keys(row).forEach(function (se) {
+        var ls = String(row[se]).split(/\s+/);
+        if (layers.some(function (l) { return ls.indexOf(l) >= 0; })) { if (lo == null || bi < lo) lo = bi; if (hi == null || bi > hi) hi = bi; }
+      });
+    });
+    return lo == null ? null : { lo: lo, hi: hi };
+  }
+  function bandIdx(plan) { var i = bandList().indexOf(plan && plan.band); return i < 0 ? null : i; }
+
+  // ── 필수 · 권장 · 필요 없음 ──
+  function classify(plan) {
+    var need = (plan && plan.items) || [], out = {};
+    ALL.forEach(function (k) {
+      if (need.indexOf(k) < 0) out[k] = 'none';
+      else out[k] = MUST_KINDS.indexOf(CAT[k]) >= 0 || MUST_ITEMS.indexOf(k) >= 0 ? 'must' : 'rec';
+    });
+    // 우비 날(뇌우·폭우)에 우산 대신 우비가 필수예요(규칙이 우산을 빼면 우산은 '필요 없음')
+    return out;
+  }
+  function needOf(plan, cat) { return ((plan && plan.items) || []).filter(function (k) { return CAT[k] === cat; })[0] || null; }
+
+  // ── 한 번에 보일 고르기 칸 ──
+  //   level 4 | 8 | 'all'. 반환: { items: [...], start: [...] } — start = 처음부터 입고 있는 옷
+  var CONTRAST = { // 오늘 날씨와 반대인 물건(헷갈리게 하되 너무 많지 않게)
+    hotish: ['padding', 'gloves', 'earmuffs', 'scarf', 'winterboots', 'handwarmer', 'coat'],
+    coldish: ['fan', 'sunglasses', 'shorts', 'drink', 'sunhat', 'tshirt'],
+    dry: ['umbrella', 'boots', 'raincoat'],
+    wet: ['sunglasses', 'fan', 'sunhat'],
+    clean: ['mask']
+  };
+  function seeded(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function startWorn(plan, level) {
+    if (level !== 4) return [BASE.top, BASE.bottom];
+    var top = needOf(plan, 'top') || BASE.top, bot = needOf(plan, 'bottom') || BASE.bottom;
+    var rest = ((plan && plan.items) || []).filter(function (k) { return CAT[k] !== 'top' && CAT[k] !== 'bottom'; });
+    return rest.length >= 1 ? [top, bot] : [BASE.top, BASE.bottom];
+  }
+  function choices(plan, level, seed, avail) {
+    var cls = classify(plan), need = (plan && plan.items) || [], start = startWorn(plan, level), AV = avail || ALL;
+    if (level === 'all' || !(level === 4 || level === 8)) return { items: AV.slice(), start: [BASE.top, BASE.bottom] };
+    var n = level, rnd = seeded(seed || 7);
+    var wanted = need.filter(function (k) { return start.indexOf(k) < 0 || CAT[k] === 'outer'; });
+    // 집에서 입은 옷(반팔·반바지)은 칸에 안 넣어요(벗기만 하면 돼요) — 대신 바꿔 입을 옷은 넣어요
+    wanted = wanted.filter(function (k) { return k !== BASE.top && k !== BASE.bottom; });
+    wanted.sort(function (a, b) { return (cls[a] === 'must' ? 0 : 1) - (cls[b] === 'must' ? 0 : 1) || ALL.indexOf(a) - ALL.indexOf(b); });
+    var pick = wanted.slice(0, Math.max(1, n - 1)); // 적어도 한 칸은 헷갈리는 물건
+    var i = plan.info || {}, bi = bandIdx(plan), B = bandList();
+    var pool = [];
+    var hotSide = bi != null && bi >= B.indexOf('mild');
+    pool = pool.concat(hotSide ? CONTRAST.hotish : CONTRAST.coldish);
+    pool = pool.concat(i.rain || i.snow ? CONTRAST.wet : CONTRAST.dry);
+    if (!i.mask) pool = pool.concat(CONTRAST.clean);
+    if (!hotSide) pool = pool.concat(['cardigan']);
+    else pool = pool.concat(['beanie']);
+    pool = pool.map(function (k) { return AV.indexOf(k) < 0 && SUB[k] && AV.indexOf(SUB[k]) >= 0 ? SUB[k] : k; });
+    pool = pool.filter(function (k, x) { return AV.indexOf(k) >= 0 && pool.indexOf(k) === x && need.indexOf(k) < 0 && pick.indexOf(k) < 0 && start.indexOf(k) < 0; });
+    for (var a = pool.length - 1; a > 0; a--) { var b = Math.floor(rnd() * (a + 1)); var t = pool[a]; pool[a] = pool[b]; pool[b] = t; }
+    var items = pick.concat(pool).slice(0, n);
+    if (items.length < n) AV.forEach(function (k) { if (items.length < n && items.indexOf(k) < 0 && start.indexOf(k) < 0) items.push(k); });
+    items.sort(function (a, b) { return ALL.indexOf(a) - ALL.indexOf(b); });
+    return { items: items, start: start };
+  }
+
+  // ── 입기·벗기 ── 윗옷·바지·겉옷은 한 묶음에 하나. 윗옷·바지를 벗으면 집에서 입은 반팔·반바지로 돌아가요.
+  function toggle(worn, k) {
+    var w = (worn || []).slice(), c = CAT[k], on = w.indexOf(k) >= 0;
+    if (on) {
+      w.splice(w.indexOf(k), 1);
+      if (c === 'top' || c === 'bottom') { if (k === BASE[c]) { w.push(k); return { worn: w, action: 'keep' }; } w.push(BASE[c]); }
+      return { worn: w, action: 'off' };
+    }
+    if (c === 'top' || c === 'bottom' || c === 'outer') w = w.filter(function (x) { return CAT[x] !== c; });
+    if (k === 'boots') w = w.filter(function (x) { return x !== 'winterboots'; });
+    if (k === 'winterboots') w = w.filter(function (x) { return x !== 'boots'; });
+    w.push(k);
+    return { worn: w, action: 'on' };
+  }
+
+  // ── 밖에 나갔을 때 ── 부족한 것 하나만(순서: 비·눈 → 추위 → 먼지 → 안개 → 더위), 다 맞으면 「딱 좋아요!」
+  var K_ = function (k) { return label(k); };
+  function eul(w) { return K() ? K().eul(w) : w + '를'; }
+  function ga(w) { return K() ? K().ga(w) : w + '가'; }
+  function evaluate(plan, worn, scope) {
+    var cls = classify(plan), i = (plan && plan.info) || {}, has = function (k) { return worn.indexOf(k) >= 0; };
+    var inScope = function (k) { return !scope || scope.indexOf(k) >= 0 || has(k); };
+    var bi = bandIdx(plan), res = { ok: false, kind: null, item: null, say: '', mood: 'happy', tip: null, cls: cls };
+    function issue(kind, item, say, mood) { res.kind = kind; res.item = item; res.say = say; res.mood = mood || kind; return res; }
+    var needOuter = needOf(plan, 'outer'), outer = worn.filter(function (k) { return CAT[k] === 'outer'; })[0] || null;
+    // 1) 비·눈
+    if (i.thunder && has('umbrella')) return issue('thunder', 'umbrella', '천둥 번개가 칠 때는 우산을 접어요. 우비를 입으면 좋겠어요', 'wet');
+    if (cls.raincoat === 'must' && !has('raincoat') && inScope('raincoat')) return issue('wet', 'raincoat', i.thunder ? '비에 젖었어요. 우비가 필요해요' : '비가 많이 와서 젖었어요. 우비가 필요해요', 'wet');
+    if (cls.umbrella === 'must' && !has('umbrella') && inScope('umbrella')) return issue('wet', 'umbrella', i.snow ? '눈을 맞았어요. 우산이 필요해요' : '비에 젖었어요. 우산이 필요해요', 'wet');
+    // 2) 추위 — 겉옷
+    if (needOuter && needOuter !== 'raincoat') {
+      if (!outer || outer === 'raincoat') { if (inScope(needOuter) || ALL.some(function (k) { return CAT[k] === 'outer' && inScope(k); })) return issue('cold', needOuter, '추워요, 외투가 있으면 좋겠어요', 'cold'); }
+    }
+    if (outer && outer !== 'raincoat' && bi != null) {
+      var sp = wearSpan([outer]);
+      if (sp && bi < sp.lo - 1) return issue('cold', needOuter || outer, '추워요, 더 따뜻한 외투가 있으면 좋겠어요', 'cold');
+      if (sp && bi > sp.hi + 1) return issue('hot', outer, '더워요, ' + eul(K_(outer)) + ' 벗으면 좋겠어요', 'hot');
+    } else if (outer && outer !== 'raincoat' && !needOuter) { /* 구간을 모르면 넘어가요 */ }
+    // 윗옷·바지
+    var nTop = needOf(plan, 'top'), nBot = needOf(plan, 'bottom');
+    if (nTop === 'longsleeve' && has('tshirt') && !outer && inScope('longsleeve')) return issue('cold', 'longsleeve', '팔이 추워요, 긴팔 옷이 있으면 좋겠어요', 'cold');
+    if (nBot === 'pants' && has('shorts') && inScope('pants')) return issue('cold', 'pants', '다리가 추워요, 긴바지가 있으면 좋겠어요', 'cold');
+    // 눈·한파: 장갑은 필수만큼 중요해요
+    if ((i.snow || i.coldwave) && cls.gloves !== 'none' && !has('gloves') && inScope('gloves')) return issue('cold', 'gloves', '손이 시려요, 장갑이 있으면 좋겠어요', 'cold');
+    // 3) 미세먼지 · 4) 안개
+    if (cls.mask === 'must' && !has('mask') && inScope('mask')) return issue('dust', 'mask', '콜록콜록, 마스크가 필요해요', 'dust');
+    if (cls.vest === 'must' && !has('vest') && inScope('vest')) return issue('fog', 'vest', '안개 때문에 잘 안 보여요. 눈에 잘 띄는 조끼가 있으면 좋겠어요', 'fog');
+    // 5) 더위 — 긴팔·목도리·장갑·귀마개
+    if (nTop === 'tshirt' && has('longsleeve') && bi != null) { var sl = wearSpan(['longsleeve']); if (sl && bi > sl.hi + 1) return issue('hot', 'longsleeve', '더워요, 반팔이 좋겠어요', 'hot'); }
+    if (bi != null) {
+      var hotGear = Object.keys(WARM_GEAR).filter(function (g) { if (!has(g)) return false; var s = wearSpan(WARM_GEAR[g]); return s && bi > s.hi + 2; })[0];
+      if (hotGear) return issue('hot', hotGear, '더워요, ' + eul(K_(hotGear)) + ' 빼도 돼요', 'hot');
+      if (has('padding') && !needOuter) return issue('hot', 'padding', '더워요, 패딩을 벗으면 좋겠어요', 'hot');
+    }
+    // 다 맞았어요 — 있으면 더 좋은 것 하나만 살짝
+    res.ok = true; res.kind = 'good'; res.mood = 'happy'; res.say = '딱 좋아요!';
+    var rec = ALL.filter(function (k) { return cls[k] === 'rec' && !has(k) && inScope(k); });
+    if (rec.length) res.tip = { item: rec[0], say: ga(K_(rec[0])) + ' 있으면 더 좋아요' };
+    return res;
+  }
+
+  global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, CAT4: CAT4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE,
+    classify: classify, choices: choices, forChar: forChar, availFor: availFor, label: label, EXTRA: EXTRA, SUB: SUB, startWorn: startWorn, toggle: toggle, evaluate: evaluate, wearSpan: wearSpan, bandIdx: bandIdx };
+})(typeof window !== 'undefined' ? window : globalThis);

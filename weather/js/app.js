@@ -676,13 +676,20 @@
   var OFL = {}; // 활동·학습지·PPT 코드는 누를 때만 불러와요
   function ofLoad(kind) {
     if (OFL[kind]) return OFL[kind];
-    var files = { act: [['js/outfit-activity.js', 'JMOutfitActivity']], sheet: [['js/outfit-sheet.js', 'JMOutfitSheet']], ppt: [['js/outfit-sheet.js', 'JMOutfitSheet'], ['js/outfit-ppt.js', 'JMOutfitPpt']] }[kind];
-    if (kind === 'act') { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V('css/outfit-activity.css'); document.head.appendChild(l); }
+    var files = { act: [['js/outfit-activity.js', 'JMOutfitActivity']], dress: [['js/dress-rules.js', 'JMDressRules'], ['js/dress-art.js', 'JMDressArt'], ['js/dress-up.js', 'JMDressUp']], sheet: [['js/outfit-sheet.js', 'JMOutfitSheet']], ppt: [['js/outfit-sheet.js', 'JMOutfitSheet'], ['js/outfit-ppt.js', 'JMOutfitPpt']] }[kind];
+    if (kind === 'act' || kind === 'dress') { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V(kind === 'act' ? 'css/outfit-activity.css' : 'css/dress-up.css'); document.head.appendChild(l); }
     OFL[kind] = files.reduce(function (p, f) { return p.then(function () { return window[f[1]] ? 0 : loadJs(f[0]); }); }, Promise.resolve());
     OFL[kind].catch(function () { OFL[kind] = null; });
     return OFL[kind];
   }
   function ofMsg(t) { var m = $('ofMsg'); if (m) m.textContent = t || ''; }
+  // 「오늘 뭐 입을까?」(js/dress-up.js): 창밖 보기 → 캐릭터 → 현관에서 골라 입기 → 밖으로. 누를 때만 불러와요
+  function openDressUp(onFail) {
+    ofLoad('dress').then(function () {
+      if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
+      JMDressUp.open($('stage'), { speak: function (t) { speak(t); }, chime: function () { chime(); } });
+    }, function () { if (onFail) onFail(); });
+  }
   function ofData(slot, P) { return { plan: P, date: now(), slot: slot && slot.word ? { word: slot.word, icon: V(slot.icon) } : null, sample: S.board.source !== 'live' }; }
   // 「정이만」「무니만」이면 날씨에 맞는 그 친구 한 명의 그림(img/people)을 보여 줘요. 둘 다면 옷 층 그림(정이·무니 한 쌍).
   function planFigure(K, P, o) {
@@ -712,7 +719,7 @@
       (P.special && window.JMDaily && JMDaily.sayFor(P.special) ? '<div class="sub md-sp">' + esc(JMDaily.sayFor(P.special)) + '</div>' : '') +
       '<div class="extra">' + P.shown.map(function (k) { return '<span class="circ"><img src="' + esc(K.iconUrl(k, 'j')) + '" alt="' + esc(K.labelOf(k)) + '"></span>'; }).join('') + '</div>' +
       '<div class="why">' + K.whyChips(P).map(function (c) { return '<span class="' + c.k + '">' + esc(c.text) + '</span>'; }).join('') + '</div></div></div>' +
-      '<div class="ofm-grid">' + B('act', 'menu_activity.svg', '옷 입혀 봐요', '정이·무니에게 옷 입히기') + B('sheet', 'menu_sheet.svg', '옷차림 학습지', '미리 보고 · 인쇄') + B('ppt', 'menu_ppt.svg', '옷차림 PPT', '오늘 수업용 · 내려받기') + '</div>' +
+      '<div class="ofm-grid">' + B('dress', 'menu_dress.svg', '오늘 뭐 입을까?', '창밖 보고 · 골라 입고 · 나가 봐요') + B('act', 'menu_activity.svg', '옷 입혀 봐요', '정이·무니에게 옷 입히기') + B('sheet', 'menu_sheet.svg', '옷차림 학습지', '미리 보고 · 인쇄') + B('ppt', 'menu_ppt.svg', '옷차림 PPT', '오늘 수업용 · 내려받기') + '</div>' +
       '<div class="dws-row" id="owsRow" data-mode="dl"><span class="dws-k"><b class="m-dl">학습지</b><b class="m-pr">인쇄할 것</b></span>' +
       '<button type="button" class="dws-b easy" data-lv="easy">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(쉬움)</em></span></button>' +
       '<button type="button" class="dws-b normal" data-lv="normal">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(보통)</em></span></button>' +
@@ -724,7 +731,8 @@
     box.querySelectorAll('[data-of]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.of; chime();
-        if (k === 'act') {
+        if (k === 'dress') { ofMsg('불러오는 중…'); openDressUp(function () { ofMsg('활동을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }); }
+        else if (k === 'act') {
           ofMsg('불러오는 중…');
           ofLoad('act').then(function () {
             closeModal(); if (S.barOpen) toggleBar(false);
@@ -1097,6 +1105,7 @@
       S.board = b;
       if (first) { var rs = window.JMSmooth && JMSmooth.restored(); S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : (rs && (rs.day === 'today' || rs.day === 'tomorrow') ? rs.day : autoDay()); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
+      if (first && Q.get('dressup')) setTimeout(function () { openDressUp(); }, 600); // 점검·바로가기: ?dressup=1(&mockweather=rain)
     });
   }
 
@@ -1166,6 +1175,7 @@
     else if (id === 'hours') { closeModal(); toggleBar(true); setTimeout(function () { toggleStrip(true); }, 250); }
     else if (id === 'worksheet') openWxWorksheet();
     else if (id === 'of_now') openOutfit();
+    else if (id === 'of_dress') openDressUp();
     else if (id === 'of_act' || id === 'of_sheet' || id === 'of_ppt') ofClick(id.slice(3));
     else if (id === 'dust') openDust(true);
     else if (id === 'dust_ws') dustGo('dwsRow');
@@ -1182,7 +1192,7 @@
     duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
     feature: function (id) { // 반 명패 창(js/class-plate.js)의 바로가기: 하단 바 버튼과 같은 창을 열어요
-      if (id === 'calendar') openCalendar(true); else if (id === 'dust') openDust(true); else if (id === 'outfit') openOutfit();
+      if (id === 'calendar') openCalendar(true); else if (id === 'dust') openDust(true); else if (id === 'outfit') openOutfit(); else if (id === 'dress') openDressUp();
       else if (id === 'daily') openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); else if (id === 'worksheet') openWorksheet();
       else if (id === 'timetable' && window.JMTT) JMTT.openPopup();
     },

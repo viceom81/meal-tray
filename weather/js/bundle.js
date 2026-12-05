@@ -68,7 +68,8 @@
     { id: 'wx_detail', img: BAR + 'btn_weather.svg', t: '오늘의 날씨', s: '기온 · 바람 · 비 올 확률', run: function () { A().wx('detail'); } },
     { id: 'wx_hours', img: BAR + 'btn_weather.svg', t: '시간별 날씨', s: '하루 날씨를 띠로 봐요', run: function () { A().wx('hours'); } },
     { id: 'wx_sheet', img: BAR + 'btn_worksheet.png', t: '오늘의 날씨 학습지', s: '보고 · 그리고 · 인쇄', run: function () { A().wx('worksheet'); } },
-    { sec: '날씨에 맞게 입어요', id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', run: function () { A().wx('of_act'); } },
+    { sec: '날씨에 맞게 입어요', id: 'of_dress', img: OFT + 'menu_dress.svg', t: '오늘 뭐 입을까?', s: '창밖 보고 · 골라 입고 · 나가 봐요', run: function () { A().wx('of_dress'); } },
+    { id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', run: function () { A().wx('of_act'); } },
     { id: 'of_sheet', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지', s: '미리 보고 · 인쇄', run: function () { A().wx('of_sheet'); } },
     { id: 'of_ppt', img: OFT + 'menu_ppt.svg', t: '옷차림 PPT', s: '오늘 수업용 · 내려받기', run: function () { A().wx('of_ppt'); } },
     { id: 'of_now', img: BAR + 'btn_outfit.png', t: '오늘의 옷차림', s: '지금 정이·무니 옷', run: function () { A().wx('of_now'); } },
@@ -105,7 +106,7 @@
     if (ALL_CARDS) return ALL_CARDS;
     var a = [
       mk('wx_sheet', '날씨', ['인쇄']), mk('wx_quiz', '날씨', ['활동']),
-      mk('of_act', '옷차림', ['활동']), mk('of_sheet', '옷차림', ['인쇄', 'PDF']), mk('of_ppt', '옷차림', ['PPT']),
+      mk('of_dress', '옷차림', ['활동']), mk('of_act', '옷차림', ['활동']), mk('of_sheet', '옷차림', ['인쇄', 'PDF']), mk('of_ppt', '옷차림', ['PPT']),
       mk('dust_ws', '공기', ['PDF', '인쇄']), mk('dust_vid', '공기', ['영상']),
       { sec: '급식', id: 'meal_sheet', img: BAR + 'btn_meal.png', t: '급식 학습지 · PPT', s: '식판 · 선 긋기 · 따라쓰기', tags: ['인쇄', 'PPT'], run: function () { location.href = '../?from=board'; } },
       mk('tray', '급식', ['활동']),
