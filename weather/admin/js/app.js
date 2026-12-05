@@ -38,7 +38,7 @@
   function saveSeen() { lsSet('seen', JSON.stringify(S.seen)); } // 어디까지 봤는지 숫자·번호만(글 내용은 저장하지 않아요)
   function saveUi() { ssSet('ui', JSON.stringify({ view: S.view, filter: S.filter, sel: S.sel })); }
   function loadUi() {
-    try { var o = JSON.parse(ssGet('ui') || 'null'); if (o) { S.view = /^(home|msgs|tk|st|set)$/.test(o.view) ? o.view : 'home'; S.filter = /^(unread|all|sent|arch)$/.test(o.filter) ? o.filter : 'unread'; S.sel = typeof o.sel === 'string' ? o.sel : null; } } catch (e) {}
+    try { var o = JSON.parse(ssGet('ui') || 'null'); if (o) { S.view = /^(home|msgs|tk|ctl|lab|st|set)$/.test(o.view) ? o.view : 'home'; S.filter = /^(unread|all|sent|arch)$/.test(o.filter) ? o.filter : 'unread'; S.sel = typeof o.sel === 'string' ? o.sel : null; } } catch (e) {}
   }
   var toastT = 0;
   function toast(t, err) { var el = $('toast'); el.textContent = t; el.className = 'toast' + (err ? ' err' : ''); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, err ? 4500 : 2600); }
@@ -63,10 +63,10 @@
   }
   function setView(v, quiet) {
     S.view = v; saveUi();
-    ['home', 'msgs', 'tk', 'st', 'set'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+    ['home', 'msgs', 'tk', 'ctl', 'lab', 'st', 'set'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     var tabs = document.querySelectorAll('.tab[data-v]');
     for (var i = 0; i < tabs.length; i++) { var on = tabs[i].getAttribute('data-v') === v; tabs[i].classList.toggle('on', on); if (on) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current'); }
-    $('topTtl').textContent = v === 'msgs' ? '메시지함' : v === 'tk' ? '전광판' : v === 'st' ? '통계' : v === 'set' ? '설정' : '정문 관리자';
+    $('topTtl').textContent = v === 'msgs' ? '메시지함' : v === 'tk' ? '전광판' : v === 'ctl' ? '상황판 원격' : v === 'lab' ? '에이랩 관리' : v === 'st' ? '통계' : v === 'set' ? '설정' : '정문 관리자';
     if (v === 'msgs') { markMsgSeen(); renderMsgs(); }
     if (v === 'set') renderSet();
     if (v === 'home') renderHome();
@@ -200,7 +200,7 @@
     if (!S.loaded) h += '<div class="empty">' + (S.offline ? esc(S.err) : '불러오는 중…') + '</div>';
     else if (!recent.length) h += '<div class="empty">받은 메시지가 없어요.</div>';
     else h += recent.map(function (m) { return itemHtml(m, 'home'); }).join('');
-    h += '<div class="quick"><button type="button" class="btn" data-act="rules">📋 주의사항 고치기</button><a class="btn" href="../" style="text-decoration:none">🖥️ 상황판 열기</a></div><div class="pad-b"></div>';
+    h += '<div class="quick">' + (!standaloneNow() && (S.installEv || !S.installed) ? '<button type="button" class="btn' + (S.installEv ? ' org' : '') + '" data-act="install">📲 앱 설치</button>' : '') + '<button type="button" class="btn" data-act="rules">📋 주의사항 고치기</button><a class="btn" href="../" style="text-decoration:none">🖥️ 상황판 열기</a></div><div class="pad-b"></div>';
     if (el._h !== h) { var top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; }
   }
 
@@ -323,7 +323,11 @@
         .catch(function (e) { el.disabled = false; if (e && e.code === 'auth') return fail(e); note(A.friendly(e), 'err'); });
     },
     textSize: function (el) { var big = el.getAttribute('data-s') === 'big'; document.documentElement.classList.toggle('big', big); lsSet('big', big ? '1' : null); renderSet(); },
-    install: function () { var ev = S.installEv; if (!ev) return; ev.prompt(); ev.userChoice.finally(function () { S.installEv = null; renderSet(); }); }
+    install: function () {
+      var ev = S.installEv;
+      if (!ev) { setView('set'); setTimeout(function () { var c = $('setInstall'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); return; }
+      ev.prompt(); ev.userChoice.then(function (r) { if (r && r.outcome === 'accepted') { S.installed = true; toast('설치했어요. 홈 화면에서 열어요 📲'); } }).finally(function () { S.installEv = null; renderSet(); renderHome(); });
+    }
   };
   function pushDetail() { try { history.pushState({ d: 1 }, ''); } catch (e) {} } // 안드로이드 「뒤로」 = 목록으로
 
@@ -340,10 +344,20 @@
       '<div class="card set-card"><h2>글자 크기</h2><div class="seg" role="group" aria-label="글자 크기"><button type="button" data-act="textSize" data-s="normal" class="' + (big ? '' : 'on') + '">보통</button><button type="button" data-act="textSize" data-s="big" class="' + (big ? 'on' : '') + '">크게</button></div></div>' +
       '<div class="card set-card"><h2>서버</h2><div class="kv"><span>연결</span><b>' + (S.offline || !navigator.onLine ? '안 됨' : S.loaded ? '정상' : '확인 중') + '</b></div><div class="kv"><span>마지막 확인</span><b>' + (S.lastPoll ? esc(when(S.lastPoll)) : '-') + '</b></div>' +
       '<p>알림은 앱이 열려 있는 동안 1분마다 확인해서 숫자로 알려 줘요. (진짜 푸시 알림은 서버가 없어서 안 돼요.)</p><button type="button" class="btn" data-act="refresh">↻ 지금 새로 확인</button></div>' +
-      '<div class="card set-card"><h2>앱으로 설치</h2>' + (standalone ? '<p>이미 앱으로 열려 있어요. 👍</p>' : (S.installEv ? '<button type="button" class="btn main" data-act="install">📲 홈 화면에 앱 설치</button>' : '<ol class="steps"><li>크롬으로 이 주소를 열어요.</li><li>오른쪽 위 ⋮ 메뉴를 눌러요.</li><li>「홈 화면에 추가」(또는 「앱 설치」)를 눌러요.</li></ol>')) + '</div>' +
+      (P() && P().setHtml ? P().setHtml() : '') +
+      '<div class="card set-card" id="setInstall"><h2>📲 앱으로 설치</h2>' + installHtml(standalone) + '</div>' +
       '<div class="card set-card"><h2>정보</h2><div class="kv"><span>앱 판</span><b>' + esc(g.APP_V || '') + '</b></div><p>서울정문학교 상황판 관리자 · 정이와 무니가 함께해요 🐰🐰</p></div></div><div class="pad-b"></div>';
     if (el._h !== h) { var top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; }
   }
+
+  // 앱 설치: 크롬이 설치 신호(beforeinstallprompt)를 주면 단추, 이미 설치됐거나 신호가 없으면 크롬 메뉴 안내
+  function installHtml(standalone) {
+    if (standalone) return '<p>이미 앱으로 열려 있어요. 👍 홈 화면의 「정문 관리자」 아이콘으로 열면 돼요.</p>';
+    if (S.installEv) return '<p>홈 화면에 아이콘이 생기고, 주소창 없이 앱처럼 열려요.</p><button type="button" class="btn main big" data-act="install">📲 홈 화면에 앱 설치</button>';
+    return '<p>' + (S.installed ? '설치했어요. 홈 화면의 「정문 관리자」 아이콘으로 열어요.' : '이 브라우저는 설치 단추를 주지 않았어요(이미 설치했거나 크롬이 아닐 수 있어요). 이렇게 해요:') + '</p>' +
+      '<ol class="steps"><li>크롬으로 이 주소를 열어요.</li><li>오른쪽 위 <b>⋮</b> 메뉴를 눌러요.</li><li><b>「홈 화면에 추가」</b>(또는 「앱 설치」)를 눌러요.</li></ol>';
+  }
+  function standaloneNow() { return (g.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; }
 
   /* ───── 이벤트 ───── */
   document.addEventListener('click', function (e) {
@@ -374,8 +388,8 @@
   });
   g.addEventListener('online', function () { setNet(); refreshAll(false); });
   g.addEventListener('offline', setNet);
-  g.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.installEv = e; renderSet(); });
-  g.addEventListener('appinstalled', function () { S.installEv = null; renderSet(); });
+  g.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.installEv = e; renderSet(); renderHome(); });
+  g.addEventListener('appinstalled', function () { S.installEv = null; S.installed = true; renderSet(); renderHome(); });
   g.addEventListener('jm-admin-auth', function (e) { if (e.detail && !e.detail.on && !$('main').hidden) { /* 서버가 열쇠를 거절했을 때 shim 이 알려 줘요 */ lockOut('로그인이 풀렸어요. 비밀번호를 다시 넣어 주세요.'); } });
 
   /* ───── 주기적 확인 ───── */
@@ -421,7 +435,7 @@
   function boot() {
     if (lsGet('big') === '1') document.documentElement.classList.add('big');
     loadUi();
-    var go = Q.get('go'); if (go === 'msgs') S.view = 'msgs'; else if (go === 'tk' || go === 'st') S.view = go; else if (go === 'ga') S.view = 'home';
+    var go = Q.get('go'); if (go === 'msgs') S.view = 'msgs'; else if (/^(tk|st|ctl|lab|set)$/.test(go || '')) S.view = go; else if (go === 'ga') S.view = 'home';
     if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
         reg.addEventListener('updatefound', function () { var w = reg.installing; if (w) w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('새 판이 준비됐어요. 다음에 열 때 바뀌어요.'); }); });
@@ -434,5 +448,5 @@
     setNet();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  g.JMAdminApp = { state: S, refresh: refreshAll, panels: null, ext: { $: $, esc: esc, toast: toast, ask: ask, fail: fail, ACT: ACT, setView: setView, pushDetail: pushDetail, renderHome: renderHome, saveUi: saveUi, A: A, gaState: gaState, pad: pad } };
+  g.JMAdminApp = { state: S, refresh: refreshAll, panels: null, ext: { $: $, esc: esc, toast: toast, ask: ask, fail: fail, ACT: ACT, setView: setView, pushDetail: pushDetail, renderHome: renderHome, renderSet: renderSet, saveUi: saveUi, A: A, gaState: gaState, pad: pad, when: when, full: full, loadGa: loadGa, openGa: openGa, openRules: openRules } };
 })(window);

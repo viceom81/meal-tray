@@ -83,6 +83,26 @@
         </div>
       </section>
 
+      <section id="v-ctl" class="view" data-view="ctl" aria-label="상황판 원격" hidden>
+        <div class="stbar"><div class="chips" id="ctlChips" role="tablist" aria-label="상황판 원격 고르기"></div></div>
+        <div class="scroll ptr-zone" id="ctlScroll"></div>
+        <div class="msgs tkw" id="evWrap" data-pane="list" hidden>
+          <div class="pane plist">
+            <div class="mbar"><span class="ev-lab" id="evLab">행사 자료</span><button type="button" class="btn main sm" data-act="evNew">✏️ 새 자료</button></div>
+            <div class="scroll ptr-zone" id="evList" role="list"></div>
+          </div>
+          <div class="pane pdetail" id="evEdit"></div>
+        </div>
+        <div class="msgs tkw" id="dnWrap" data-pane="list" hidden>
+          <div class="pane plist"><div class="scroll ptr-zone" id="dnList" role="list"></div></div>
+          <div class="pane pdetail" id="dnEdit"></div>
+        </div>
+      </section>
+
+      <section id="v-lab" class="view" data-view="lab" aria-label="에이랩 관리" hidden>
+        <div class="scroll ptr-zone" id="labScroll"></div>
+      </section>
+
       <section id="v-st" class="view" data-view="st" aria-label="통계" hidden>
         <div class="stbar"><div class="chips" id="stChips" role="tablist" aria-label="기간 고르기"></div></div>
         <div class="scroll ptr-zone" id="stScroll"></div>
@@ -96,8 +116,9 @@
     <nav class="tabs" id="tabs" aria-label="화면 고르기">
       <button type="button" class="tab on" data-act="go" data-v="home" aria-current="page"><span class="ti" aria-hidden="true">🏠</span><span>홈</span></button>
       <button type="button" class="tab" data-act="go" data-v="msgs"><span class="ti" aria-hidden="true">💬</span><span>메시지</span><i class="bdg" id="bdgMsg" hidden></i></button>
-      <button type="button" class="tab" data-act="ga"><span class="ti" aria-hidden="true">🔔</span><span>에이랩</span><i class="bdg" id="bdgGa" hidden></i></button>
+      <button type="button" class="tab" data-act="go" data-v="lab"><span class="ti" aria-hidden="true">🔔</span><span>에이랩</span><i class="bdg" id="bdgGa" hidden></i></button>
       <button type="button" class="tab" data-act="go" data-v="tk"><span class="ti" aria-hidden="true">📺</span><span>전광판</span></button>
+      <button type="button" class="tab" data-act="go" data-v="ctl"><span class="ti" aria-hidden="true">🖥️</span><span>상황판</span></button>
       <button type="button" class="tab" data-act="go" data-v="st"><span class="ti" aria-hidden="true">📊</span><span>통계</span></button>
       <button type="button" class="tab" data-act="go" data-v="set"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
     </nav>
@@ -112,5 +133,6 @@
 <script src="js/shim.js?v=20261205-129"></script>
 <script src="js/app.js?v=20261205-129"></script>
 <script src="js/panels.js?v=20261205-129"></script>
+<script src="js/control.js?v=20261205-129"></script>
 </body>
 </html>
