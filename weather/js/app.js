@@ -366,8 +366,7 @@
   function skyBand() {
     var TB = window.JMTempBands, E = window.JM_ENV, P = null; if (!TB) return '';
     try { P = window.JMOutfitKit && window.JMOutfit ? window.JMOutfitKit.today() : null; } catch (e) { P = null; }
-    if (P && P.s4) return P.s4;
-    var t = E && typeof E.temp === 'number' ? TB.feelsLike(E.temp, E.windSpeed, E.humidity) : curTemp(), s = TB.simple4(t);
+    var t = curTemp(), s = TB.simple4(t);   // 알약 숫자와 같은 기준(실제 기온) — 체감은 옷차림 전용
     return s ? s.id : '';
   }
   // 온도계 학습활동 단계(이 기기 localStorage jm.level.temp · 이름 없음) — 낮은 단계에서는 알약에 숫자 대신 낱말
@@ -376,7 +375,7 @@
   function pillWord(t) {
     var TB = window.JMTempBands, C = TCFG(), E = window.JM_ENV; if (!TB || C.enabled === false || t == null) return null;
     var L = thermoLevelNow(); if (L.level >= (C.pillNumberFromLevel || 5)) return null;
-    var f = E && typeof E.temp === 'number' ? TB.feelsLike(E.temp, E.windSpeed, E.humidity) : t;
+    var f = t;   // 보이는 숫자와 같은 기준
     if (L.level === 1) return TB.simpleWord(f, L.mode);
     return TB.simple4(f);
   }

@@ -152,7 +152,8 @@
     var st = { level: clampLevel(options.level) || savedLevel(), temp: isNum(options.temp) ? options.temp : null, feels: isNum(options.feels) ? options.feels : null,
       yest: isNum(options.yesterday) ? options.yesterday : null, closed: false, timers: [], wrong: 0, solved: false, q: null, moves: 0, step: CFG.readStep || 10, streak: 0, mode: 'main', phase: 'try', seen: {}, nOk: {}, say: '', sc: null, zoom: null };
     st.home = st.level;   // 이 기기에 저장되는 「기본 단계」: 아래 줄 단추로 옮겨 다닌 단계는 저장하지 않아요(선생님 설정으로 바꿀 때만)
-    if (st.feels == null) st.feels = st.temp;
+    // 한 화면의 숫자와 낱말은 하나의 기준: 화면에 보이는 실제 기온(반올림). 체감은 옷차림 전용(options.feels 는 참고만)
+    st.feels = st.temp == null ? null : Math.round(st.temp);
     // 예시(연습용) 기온일 때: 「오늘 5°」「지금 밖은 5도」처럼 진짜인 듯 말하지 않아요(app.js 가 sample 을 넘겨요)
     var SAMPLE = !!options.sample, DAYS = SAMPLE ? '연습 ' : '오늘 ', NOWS = SAMPLE ? '연습이에요. 온도는 ' : '지금 밖은 ';
     var rec = loadRec(), firstMode = (rec.mode === '1-ga' || rec.mode === '1-na') ? rec.mode : (CFG.firstMode === '1-ga' ? '1-ga' : '1-na');

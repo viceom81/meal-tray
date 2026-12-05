@@ -70,4 +70,10 @@ ok(A.KEY === 'jm.level.temp', 'key');
 // 사진 나누기 목록(바꿀 수 있는 JSON)
 const P = JSON.parse(readFileSync(new URL('../../data/thermo_photos.json', import.meta.url), 'utf8'));
 ok(P.items.length >= 6 && P.items.every(i => ['hot', 'cold', 'between'].includes(i.t) && (i.emoji || i.img) && i.word), 'photos json');
+
+// 한 화면의 숫자·낱말은 하나의 기준(실제 기온 반올림): 경계 8/9 · 16/17 · 22/23 에서 칸 하나만 나와요
+for (const [t, id] of [[-5,'cold'],[0,'cold'],[8,'cold'],[9,'cool'],[16,'cool'],[17,'warm'],[22,'warm'],[23,'hot'],[28,'hot']]) {
+  ok(TB.simple4(t).id === id, 'simple4 ' + t + ' → ' + id);
+  ok(TB.simple4(Math.round(t + 0.4)).id === id, 'rounded ' + t);
+}
 console.log('thermo OK (' + n + ' checks)');

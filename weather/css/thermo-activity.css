@@ -292,3 +292,14 @@ button.th-name em { font-style: normal; font-size: 34px; color: #E5484D; }
 /* 예시(연습) 날씨 딱지가 확대 칸 위쪽 「0° ~ 10°」 이름표를 가리지 않게 칸을 조금 아래로 */
 body.wx-sample .jmth .th-zoomcol { padding-top: 46px; }
 
+
+/* ── 2026-12-05 배치 교정: 어떤 단계·창 크기에서도 카드·알약이 창 밖으로 나가지 않게(확대표가 보이는 동안은 카드를 줄여요) ── */
+.th-act { min-width: 0; align-items: center; }
+.th-cards { max-width: 100%; justify-content: center; }
+.th-cards .th-card { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.th-main.has-zoom .th-cards.n2 .th-card { width: 230px; height: 400px; padding: 14px 6px; border-width: 8px; }
+.th-main.has-zoom .th-cards.n2 .th-w { font-size: 46px; }
+.th-main.has-zoom .th-cards.n2 .th-pic { width: 170px; height: 200px; }
+.th-main.has-zoom .th-cards.n4 .th-card { width: 150px; }
+.th-main.has-zoom .th-banner, .th-banner { max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto; }
+.th-main.has-zoom .th-b-w { white-space: normal; }
