@@ -14,6 +14,7 @@
  *   아래 kma/air 키 방식은 예비용(지금은 쓰지 않음). 기상청·에어코리아는 GitHub Actions JSON 방식으로 바꿀 예정.
  */
 window.WEATHER_CONFIG = {
+  backNav: true,               // 「◀ 뒤로」 단추 + 폰 뒤로 가기 키가 한 단계씩(js/back-nav.js). 문제가 생기면 false (기기 하나만: 주소 뒤 ?backnav=off)
   offlineShell: true,          // 인터넷이 끊겨도 화면이 뜨게 화면 껍데기를 보관(sw.js). 문제가 생기면 false 로 → 다음에 열 때 보관을 풀고 지워요(기기 하나만: 주소 뒤 ?sw=off)
   school: '서울정문학교',
 

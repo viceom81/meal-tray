@@ -1,0 +1,13 @@
+/* 「◀ 뒤로」 단추(js/back-nav.js) — 하위 화면에서만, 왼쪽 위 한 곳에 늘 같은 모양으로.
+   ✕ 닫기(오른쪽 위 · 원 안 ✕ 72px)와 구분: 알약 모양 + ◀ 화살표 + 「뒤로」 글자, 높이 72px 이상. 안전 영역(노치·둥근 모서리) 안쪽. */
+.bn-back { position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 2147482001;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box;
+  min-width: 112px; height: 72px; padding: 0 22px 0 14px; border-radius: 999px; border: 4px solid #00B0F0; background: #FFF; color: #0A7FB0;
+  font: 400 30px/1 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.bn-back svg { width: 34px; height: 34px; flex: none; }
+.bn-back[hidden] { display: none; }
+.bn-back:active { transform: scale(.95); }
+.bn-back:focus-visible { outline: 4px solid #FFB400; outline-offset: 3px; }
+@media (hover: hover) { .bn-back:hover { background: #EAF7FD; } }
+@media print { .bn-back { display: none !important; } }

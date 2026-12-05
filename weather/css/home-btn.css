@@ -1,0 +1,11 @@
+/* 상황판 밖 쪽(급식판·달력·시간표·학습지)에서 「상황판으로」 돌아오는 큰 단추 — 크기·모양 통일 */
+a.home, #closeBtn.close {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 112px; min-height: 64px; padding: 8px 26px;
+  border: 4px solid #00B0F0; border-radius: 999px; background: #FFF; color: #0A7FB0;
+  font-size: 28px; line-height: 1.1; text-decoration: none; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+a.home svg { width: 30px; height: 30px; flex: none; }
+a.home:focus-visible, #closeBtn.close:focus-visible { outline: 4px solid #FFB300; outline-offset: 3px; }
+@media print { a.home, #closeBtn.close { display: none !important; } }
