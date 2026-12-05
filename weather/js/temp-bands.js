@@ -167,8 +167,26 @@
     return BETWEEN;
   }
 
+
+  /** 어제와 견주기(구간별 표현): 오늘 구간 낱말을 앞에, 방향 화살표 + 작은 줄(덜/더 + 낱말).
+   *  오른 때: 추운 쪽(추워요·쌀쌀해요) → 「덜 ‹어제 구간›」 / 따뜻한 쪽 → 「더 ‹오늘 구간›」
+   *  내린 때: 따뜻한 쪽 → 「덜 ‹어제 구간›」 / 추운 쪽 → 「더 ‹오늘 구간›」
+   *  같은 구간에서 1° 이내(같은 값 포함)면 「어제와 비슷해요」. 구간을 넘나들면 1°여도 방향을 말해요. */
+  function relPhrase(dir, zone, yzone) {
+    if (dir === 'same') return '어제와 비슷해요';
+    var cold = zone.id === 'cold' || zone.id === 'cool';
+    var more = (dir === 'up') !== cold; // 오름+따뜻 / 내림+추움 → 더
+    return '어제보다 ' + (more ? '더 ' + zone.word : '덜 ' + (yzone || zone).word);
+  }
+  function relativeWords(t, y) {
+    if (typeof t !== 'number' || typeof y !== 'number' || t !== t || y !== y) return null;
+    var rt = Math.round(t), ry = Math.round(y), z = simple4(rt), yz = simple4(ry); if (!z || !yz) return null;
+    var d = rt - ry, dir = z.id === yz.id && Math.abs(d) <= 1 ? 'same' : d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+    var small = relPhrase(dir, z, yz), arrow = dir === 'up' ? '↑' : dir === 'down' ? '↓' : '＝';
+    return { dir: dir, zone: z, yzone: yz, big: z.word, arrow: arrow, small: small, say: z.word + '. ' + small + '.' };
+  }
   var API = {
-    BANDS: BANDS, S4: S4, WORDS: WORDS,
+    BANDS: BANDS, S4: S4, WORDS: WORDS, relativeWords: relativeWords, relPhrase: relPhrase,
     bandOf: bandOf, band: band, bandInfo: bandInfo, simple4: simple4, s4: s4, s4OfBand: s4OfBand, rangeText: rangeText,
     feelsLike: feelsLike, feelWord: feelWord, peopleKeyOf: peopleKeyOf,
     THERMO: { min: TH_MIN, max: TH_MAX }, thermoLevel: thermoLevel, thermoY: thermoY, thermoInner: thermoInner, setThermo: setThermo,

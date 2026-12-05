@@ -25,7 +25,18 @@ ok(cfg.find(b => b.key === 'mild').max === 22 && cfg.find(b => b.key === 'chilly
 ok(TB.simpleWord(null) === null, 'no temp = null');
 
 // 3단계: 어제와 견주기
-ok(L.compare(12, 7) === 'hot' && L.compare(7, 12) === 'cold' && L.compare(7, 8) === 'same' && L.compare(7, 7) === 'same' && L.compare(7, null) === null, 'compare');
+ok(L.compare(12, 7) === 'up' && L.compare(7, 12) === 'down' && L.compare(7, 8) === 'same' && L.compare(7, 7) === 'same' && L.compare(7, null) === null, 'compare 방향 up/down/same');
+// 구간별 어제-오늘 표현 (어제 → 오늘): [어제, 오늘, 큰 줄, 화살표, 작은 줄]
+const RW = TB;
+[[3, 8, '추워요', '↑', '어제보다 덜 추워요'], [5, 9, '쌀쌀해요', '↑', '어제보다 덜 추워요'], [8, 9, '쌀쌀해요', '↑', '어제보다 덜 추워요'], [16, 17, '따뜻해요', '↑', '어제보다 더 따뜻해요'],
+ [20, 24, '더워요', '↑', '어제보다 더 더워요'], [24, 20, '따뜻해요', '↓', '어제보다 덜 더워요'], [9, 5, '추워요', '↓', '어제보다 더 추워요'], [7, 7, '추워요', '＝', '어제와 비슷해요'],
+ [20, 20, '따뜻해요', '＝', '어제와 비슷해요'], [-2, 3, '추워요', '↑', '어제보다 덜 추워요'], [20, 21, '따뜻해요', '＝', '어제와 비슷해요']].forEach(([y, t, b, a, sm]) => {
+  const r = RW.relativeWords(t, y); ok(r && r.big === b && r.arrow === a && r.small === sm, 'relativeWords ' + y + '→' + t + ' ' + (r && (r.big + ' ' + r.arrow + ' ' + r.small)));
+});
+ok(RW.relativeWords(null, 3) === null && RW.relativeWords(3, undefined) === null, 'relativeWords 값 없으면 null');
+// 4단계: ▲▼는 한 칸씩, 목표와 같을 때만 정답(7→8 사이에서 끝나지 않음)
+ok(!L.setHit(7, 9, true) && !L.setHit(8, 9, true) && L.setHit(9, 9, true) && !L.setHit(10, 9, true), 'setHit ▲▼ 정확히 목표만');
+ok(L.setHit(8, 9, false) && L.setHit(10, 9, false) && !L.setHit(7, 9, false), 'setHit 끌어 놓기 ±1 보정');
 ok(L.levelKind(3, false) === 2 && L.levelKind(3, true) === 3 && L.levelKind(5, false) === 5, '3단계는 어제 기온이 없으면 2단계');
 
 // 5단계 숫자 카드: 정답 포함 · 서로 달라요 · 간격 10→5→1

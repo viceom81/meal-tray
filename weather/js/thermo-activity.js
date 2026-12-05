@@ -41,9 +41,10 @@
   /** 어제와 견주기: 2° 이상 차이 나면 더워요/추워요, 1° 이하면 같아요 */
   function compare(t, y, tol) {
     if (!isNum(t) || !isNum(y)) return null;
-    var d = t - y, k = isNum(tol) ? tol : 1;
-    return d > k ? 'hot' : d < -k ? 'cold' : 'same';
+    var r = TB.relativeWords(t, y); return r ? r.dir : null;   // 'up' | 'down' | 'same' — 구간 규칙은 temp-bands 한 곳
   }
+  /** 4단계 정답 판정: ▲▼·키·눈금 탭(exact)은 목표와 같을 때만, 끌어 놓기는 ±1° 보정 */
+  function setHit(cur, ans, exact) { return exact ? cur === ans : Math.abs(cur - ans) <= 1; }
   /** 눈금 읽기 숫자 카드: 정답 + 간격(step)만큼 떨어진 보기 2개 (눈금 범위 안에서) */
   function readChoices(temp, step, min, max) {
     var r = Math.round(temp), s = Math.max(1, Math.round(step || 10)), lo = isNum(min) ? min : -15, hi = isNum(max) ? max : 35;
@@ -134,12 +135,17 @@
     return '<svg viewBox="0 0 120 120" aria-hidden="true">' + f + eyes + m + x + '</svg>';
   }
   function wordSvg(c) { return faceSvg(c.id); }
+  /** 3단계 설명 상자: 큰 줄(오늘 구간 낱말·얼굴·구간색) + 작은 줄(화살표 + 어제와 견준 말) */
+  function relBanner(r) {
+    var z = r.zone;
+    return '<div class="th-banner cmp" style="--c:' + z.color + ';--bg:' + z.bg + '"><div class="th-b-pic">' + faceSvg(z.id) + '</div><div class="th-b-row"><b class="th-b-w big">' + esc(r.big) + '</b><div class="th-b-sub"><span class="th-b-arrow">' + r.arrow + '</span><span class="th-b-w small">' + esc(r.small) + '</span></div></div></div>';
+  }
   function arrowSvg(k) {
-    var col = k === 'hot' ? '#E5484D' : k === 'cold' ? '#2A5FC4' : '#8A97A3';
-    var p = k === 'hot' ? '<path d="M60 18 L100 70 H76 V132 H44 V70 H20 Z" fill="' + col + '"/>' : k === 'cold' ? '<path d="M60 142 L100 90 H76 V28 H44 V90 H20 Z" fill="' + col + '"/>' : '<rect x="18" y="52" width="84" height="18" rx="9" fill="' + col + '"/><rect x="18" y="90" width="84" height="18" rx="9" fill="' + col + '"/>';
+    var col = k === 'up' ? '#E5484D' : k === 'down' ? '#2A5FC4' : '#8A97A3';
+    var p = k === 'up' ? '<path d="M60 18 L100 70 H76 V132 H44 V70 H20 Z" fill="' + col + '"/>' : k === 'down' ? '<path d="M60 142 L100 90 H76 V28 H44 V90 H20 Z" fill="' + col + '"/>' : '<rect x="18" y="52" width="84" height="18" rx="9" fill="' + col + '"/><rect x="18" y="90" width="84" height="18" rx="9" fill="' + col + '"/>';
     return '<svg viewBox="0 0 120 160" aria-hidden="true">' + p + '</svg>';
   }
-  var CMP_META = { hot: { color: '#E5484D', bg: '#FFE8D6' }, cold: { color: '#2A5FC4', bg: '#E4F4FF' }, same: { color: '#8A97A3', bg: '#EEF1F4' } };
+  var CMP_META = { up: { color: '#E5484D', bg: '#FFE8D6' }, down: { color: '#2A5FC4', bg: '#E4F4FF' }, same: { color: '#8A97A3', bg: '#EEF1F4' } };
 
   function open(container, options) {
     options = options || {};
@@ -211,20 +217,57 @@
       for (var v = Math.ceil(TH.min / 10) * 10; v <= TH.max; v += 10) { var y = TB.thermoY(v).toFixed(2); h += '<i class="th-grid" style="top:' + y + '%"></i><b class="th-num" style="top:' + y + '%">' + esc(fmt(v)) + '</b>'; }
       return h + '</div>';
     }
-    // ── 확대 칸: 기둥 끝이 든 10° 칸을 1°씩 10칸으로 크게(오른쪽) · 온도계의 그 칸과 점선으로 이어요 ──
+    // ── 돋보기 창(오른쪽): 기둥 끝 둘레를 1°씩 큼직하게 · 온도계와 점선으로 이어요 ──
+    //   o.win → 기둥 끝 ±3°(7칸)가 기둥을 따라 부드럽게 움직여요(1·2·4단계) / 아니면 10° 칸(3·5단계, 어제·오늘 표시 가능)
+    //   모든 칸은 구간 색 띠 + 구간 낱말(구간이 바뀌는 칸), 기둥 끝은 굵은 빨간 줄 + 「지금 7°」, 목표는 점선 + 「목표 9°」
+    var LENS_TOP = TH.max + 5, LENS_BOT = TH.min - 5;
     function zoomOff() { var z = $('.th-zoomcol'); z.hidden = true; z.innerHTML = ''; z.className = 'th-zoomcol'; $('.th-main').classList.remove('has-zoom'); st.zoom = null; drawLinks(); }
+    function zoneOfV(v) { return v < TH.min || v > TH.max ? null : TB.simple4(v); }
     function zoomOn(lo, o) {
-      o = o || {}; var z = $('.th-zoomcol'), h = '<div class="th-zhead">' + esc(fmt(lo)) + ' ~ ' + esc(fmt(lo + 10)) + '</div><div class="th-zcells">';
-      for (var i = 10; i >= 1; i--) {
-        var v = lo + i, mk = o.marks && o.marks[v], txt = mk || (o.nums === 'all' || (o.nums === 'edge' && i === 10) || o.target === v ? fmt(v) : '');
-        h += '<button type="button" class="th-zcell' + (o.target === v ? ' target' : '') + (mk ? ' mk ' + (o.marksCls[v] || '') : '') + '" data-v="' + v + '" tabindex="-1" aria-label="' + esc(fmt(v)) + '"><span>' + esc(txt) + '</span></button>';
+      o = o || {}; var z = $('.th-zoomcol'), win = !!o.win, n = win ? 7 : 10, rh = win ? 84 : 58, h = '';
+      h = '<div class="th-zhead"><i></i><b></b></div><div class="th-zcells" style="height:' + (n * rh) + 'px;--rh:' + rh + 'px"><div class="th-zstrip">';
+      for (var v = LENS_TOP; v >= LENS_BOT; v--) {
+        var zn = zoneOfV(v), zb = zoneOfV(v - 1), start = zn && (!zb || zb.id !== zn.id), mk = o.marks && o.marks[v], inR = !!zn;
+        var txt = mk || (!inR ? '' : win || o.nums === 'all' || (o.nums === 'edge' && o.fixTop === v) || o.target === v ? fmt(v) : '');
+        h += '<button type="button" class="th-zcell' + (inR ? '' : ' out') + (start ? ' zstart' : '') + (o.target === v ? ' target' : '') + (mk ? ' mk ' + (o.marksCls[v] || '') : '') + '" data-v="' + v + '" tabindex="-1" aria-label="' + esc(fmt(v)) + '"' +
+          (zn ? ' style="--zc:' + zn.color + ';--zb:' + zn.bg + ';--zi:' + zn.ink + '"' : '') + '><span class="zn">' + esc(txt) + '</span>' + (zn ? '<em class="zw">' + esc(zn.word) + '</em>' : '') + (o.target === v ? '<u class="zpill t">목표 ' + esc(fmt(v)) + '</u>' : '') + '</button>';
       }
-      z.innerHTML = h + '</div><div class="th-zbase">' + esc(fmt(lo)) + '</div>';
-      z.className = 'th-zoomcol' + (o.click ? ' click' : ''); z.hidden = false; $('.th-main').classList.add('has-zoom');
-      st.zoom = { lo: lo, o: o }; if (isNum(o.fill)) zoomFill(o.fill); later(drawLinks, 40);
+      h += '</div>' + (win ? '<div class="th-zend"><u class="zpill"></u></div><div class="th-zgo up" hidden></div><div class="th-zgo dn" hidden></div>' : '') + '</div>';
+      z.innerHTML = h; z.className = 'th-zoomcol' + (o.click ? ' click' : '') + (win ? ' win' : ''); z.hidden = false; $('.th-main').classList.add('has-zoom');
+      st.zoom = { lo: lo, o: o, win: win, n: n, rh: rh, c: win ? (isNum(o.fill) ? Math.round(o.fill) : Math.round(lo)) : null };
+      if (!win && o.nums === 'edge') { var tc = z.querySelector('.th-zcell[data-v="' + (lo + 10) + '"] .zn'); if (tc) tc.textContent = fmt(lo + 10); }
+      zoomPlace(true); if (isNum(o.fill)) zoomFill(o.fill, true); later(drawLinks, 40);
     }
-    function zoomFill(t) {
-      var r = Math.round(t); root.querySelectorAll('.th-zcell').forEach(function (c) { var v = +c.dataset.v; c.classList.toggle('on', v <= r); c.classList.toggle('cur', v === r); });
+    function zoomPlace(instant) {   // 두루마리를 기둥 끝(또는 10° 칸)에 맞춰요
+      var zc = st.zoom; if (!zc) return; var strip = $('.th-zstrip'); if (!strip) return;
+      var topV = zc.win ? zc.c + 3 : zc.lo + 10;
+      if (instant) strip.style.transition = 'none';
+      strip.style.transform = 'translateY(' + (-(LENS_TOP - topV) * zc.rh) + 'px)';
+      if (instant) { void strip.offsetHeight; strip.style.transition = ''; }
+    }
+    var lensAC = null;
+    function lensTick() {   // 한 칸 움직일 때 짧은 소리·진동(소리가 켜져 있을 때만)
+      var on = false; try { on = options.soundOn ? !!options.soundOn() : false; } catch (e) {} if (!on) return;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+      try {
+        var AC = global.AudioContext || global.webkitAudioContext; if (!AC) return; lensAC = lensAC || new AC(); if (lensAC.state === 'suspended') lensAC.resume();
+        var o = lensAC.createOscillator(), g = lensAC.createGain(); o.type = 'sine'; o.frequency.value = 660; g.gain.setValueAtTime(.0001, lensAC.currentTime); g.gain.exponentialRampToValueAtTime(.12, lensAC.currentTime + .01); g.gain.exponentialRampToValueAtTime(.0001, lensAC.currentTime + .09);
+        o.connect(g); g.connect(lensAC.destination); o.start(); o.stop(lensAC.currentTime + .1);
+      } catch (e) {}
+    }
+    function zoomFill(t, quiet) {
+      var r = Math.round(t), zc = st.zoom;
+      root.querySelectorAll('.th-zcell').forEach(function (c) { var v = +c.dataset.v; c.classList.toggle('on', v <= r && v >= TH.min); c.classList.toggle('cur', v === r); });
+      if (!zc || !zc.win) return;
+      var moved = zc.c !== r; zc.c = r; zoomPlace(false);
+      var z = zoneOfV(r), hd = $('.th-zhead'); if (hd && z) { hd.style.setProperty('--zc', z.color); hd.style.setProperty('--zb', z.bg); hd.style.setProperty('--zi', z.ink); hd.querySelector('b').textContent = z.word; }
+      var tg = zc.o.target, end = $('.th-zend .zpill'); if (end) end.textContent = isNum(tg) && tg === r ? '지금 ' + fmt(r) + ' · 목표!' : '지금 ' + fmt(r);
+      var up = $('.th-zgo.up'), dn = $('.th-zgo.dn');
+      if (up && dn) {
+        var far = isNum(tg) ? tg - r : 0, nn = Math.abs(far);
+        up.hidden = !(far > 3); dn.hidden = !(far < -3); if (far > 3) up.textContent = '⬆ 목표까지 ' + nn + '칸'; if (far < -3) dn.textContent = '⬇ 목표까지 ' + nn + '칸';
+      }
+      if (moved && !quiet) { lensTick(); drawLinks(); }
     }
     function countUp(lo, n, start, step) {
       for (var i = 1; i <= n; i++) (function (k) { later(function () { zoomFill(lo + k); }, start + k * step); })(i);
@@ -234,16 +277,19 @@
       if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'th-links'); svg.setAttribute('aria-hidden', 'true'); main.appendChild(svg); }
       var zc = $('.th-zoomcol'), w = gaugeEl(0), cells = zc && zc.querySelector('.th-zcells');
       if (!st.zoom || !w || !cells || zc.hidden || st.zoom.o.marks) { svg.innerHTML = ''; return; }   // 어제·오늘 비교(3단계)는 온도계 두 개라 점선 깔때기는 그리지 않아요
-      var mr = main.getBoundingClientRect(), sc = (stage.getBoundingClientRect().width / 1920) || 1, wr = w.getBoundingClientRect(), cr = cells.getBoundingClientRect();
+      var mr = main.getBoundingClientRect(), sc = (stage.getBoundingClientRect().width / stage.offsetWidth) || 1, wr = w.getBoundingClientRect(), cr = cells.getBoundingClientRect();
       if (!mr.width || !wr.height) return;
       var X = function (x) { return (x - mr.left) / sc; }, Y = function (y) { return (y - mr.top) / sc; };
-      var lo = st.zoom.lo, yT = Y(wr.top + wr.height * TB.thermoY(Math.min(TH.max, lo + 10)) / 100), yB = Y(wr.top + wr.height * TB.thermoY(Math.max(TH.min, lo)) / 100);
+      var Z = st.zoom, rLo = Z.win ? Z.c - 3 : Z.lo, rHi = Z.win ? Z.c + 3 : Z.lo + 10;
+      var yT = Y(wr.top + wr.height * TB.thermoY(Math.min(TH.max, rHi)) / 100), yB = Y(wr.top + wr.height * TB.thermoY(Math.max(TH.min, rLo)) / 100);
       var x0 = X(wr.left) + 196, x1 = X(wr.left) + 578, zl = X(cr.left), zT = Y(cr.top), zB = Y(cr.bottom);
       svg.setAttribute('viewBox', '0 0 ' + (mr.width / sc).toFixed(1) + ' ' + (mr.height / sc).toFixed(1));
+      var cy = Z.win ? Y(wr.top + wr.height * TB.thermoY(Z.c) / 100) : null, zc2 = (zT + zB) / 2;
       svg.innerHTML = '<polygon points="' + x1 + ',' + yT + ' ' + zl + ',' + zT + ' ' + zl + ',' + zB + ' ' + x1 + ',' + yB + '" fill="#FF9500" fill-opacity=".13"/>' +
         '<rect x="' + x0 + '" y="' + yT + '" width="' + (x1 - x0) + '" height="' + Math.max(2, yB - yT) + '" rx="10" fill="none" stroke="#FF9500" stroke-width="6" stroke-dasharray="14 10"/>' +
         '<line x1="' + x1 + '" y1="' + yT + '" x2="' + zl + '" y2="' + zT + '" stroke="#FF9500" stroke-width="5" stroke-dasharray="14 10"/>' +
-        '<line x1="' + x1 + '" y1="' + yB + '" x2="' + zl + '" y2="' + zB + '" stroke="#FF9500" stroke-width="5" stroke-dasharray="14 10"/>';
+        '<line x1="' + x1 + '" y1="' + yB + '" x2="' + zl + '" y2="' + zB + '" stroke="#FF9500" stroke-width="5" stroke-dasharray="14 10"/>' +
+        (Z.win ? '<line x1="' + x1 + '" y1="' + cy + '" x2="' + zl + '" y2="' + zc2 + '" stroke="#E5484D" stroke-width="6" stroke-dasharray="4 12" stroke-linecap="round"/>' : '');
     }
     function minorTicks() {
       var h = '';
@@ -348,6 +394,7 @@
         hideCards: true,
         demo: function () {
           rise(w, st.temp, 250);
+          zoomOn(0, { win: true, nums: 'all', fill: TH.min }); later(function () { zoomFill(tNow()); }, 400);
           later(function () {
             demoBox('<div class="th-banner' + (ans.word.length > 6 ? ' long' : '') + '" style="--c:' + m.color + ';--bg:' + bgOf(ans.id) + '"><div class="th-b-pic">' + faceSvg(ans.id) + '</div><div class="th-b-row"><b class="th-b-num">' + esc(fmt(tNow())) + '</b><span class="th-b-w">' + esc(ans.word) + '</span></div></div>');
           }, 1500);
@@ -355,7 +402,7 @@
         },
         tryIn: function () {
           if (!gaugeEl(0).querySelector('.th-flag.on')) rise(w, st.temp, 200); else setCol(w, st.temp);
-          if (L === 2) { w.classList.remove('hl'); w.classList.add('nowords'); }
+          if (L === 2) { w.classList.remove('hl'); w.classList.add('nowords'); zoomOff(); }
           setHead('맞는 그림을 눌러요', '👆', '맞는 그림을 눌러요. ' + NOWS + sayNum(st.temp) + '예요.');
           if (L === 1 && (st.nOk[1] || 0) < 2) { var c = $('.th-card[data-k="' + ans.id + '"]'); if (c) c.classList.add('hint'); }
           later(function () { speak('맞는 그림을 눌러요.'); }, 300);
@@ -368,7 +415,7 @@
       var g = $('.th-gauge'), pair = document.createElement('div'); pair.className = 'th-pair';
       var wy = gauge({ cap: '어제', cls: 'small gray', ticks: true, flag: fmt(Math.round(st.yest)), flagSide: 'right' }), wt = gauge({ cap: '오늘', cls: 'small', ticks: true, flag: fmt(tNow()), flagSide: 'right' });
       pair.appendChild(wy); pair.appendChild(wt); g.appendChild(pair);
-      var ans = compare(st.temp, st.yest, 1), ty = TB.thermoY(st.yest), tt = TB.thermoY(st.temp);
+      var rel = TB.relativeWords(st.temp, st.yest), ans = rel.dir, ty = TB.thermoY(st.yest), tt = TB.thermoY(st.temp);
       var line = document.createElement('div'); line.className = 'th-cmpline'; line.style.top = ty.toFixed(2) + '%'; pair.appendChild(line);
       var arr = document.createElement('div'); arr.className = 'th-dif ' + ans; arr.hidden = true;
       arr.style.top = Math.min(ty, tt).toFixed(2) + '%'; arr.style.height = Math.abs(ty - tt).toFixed(2) + '%'; if (Math.abs(ty - tt) < 3) arr.classList.add('tiny'); pair.appendChild(arr);
@@ -379,17 +426,17 @@
         if (ry === rt) { marks[rt] = '어제·오늘 ' + fmt(rt); mc[rt] = 'mk-b'; } else { marks[ry] = '어제 ' + fmt(ry); mc[ry] = 'mk-y'; marks[rt] = '오늘 ' + fmt(rt); mc[rt] = 'mk-t'; }
         zoomOn(clo, { nums: 'all', marks: marks, marksCls: mc });
       }
-      var items = [['hot', '더워요', '어제보다 더워요'], ['cold', '추워요', '어제보다 추워요'], ['same', '같아요', '어제와 같아요']];
+      var zn = rel.zone, items = ['up', 'down', 'same'].map(function (d) { var ph = TB.relPhrase(d, zn, d === ans ? rel.yzone : zn); return [d, ph.replace('어제보다 ', ''), ph]; });
       var box = $('.th-cards'); box.className = 'th-cards n3';
       box.innerHTML = items.map(function (c) { return card(c[0], arrowSvg(c[0]), c[1], c[2], CMP_META[c[0]]); }).join('');
-      var T = { hot: ['오늘이 더 높아요', '더워요'], cold: ['오늘이 더 낮아요', '추워요'], same: ['오늘도 비슷해요', '같아요'] }[ans];
+      st.rel = rel;
       return {
         hideCards: true,
         demo: function () {
           rise(wy, st.yest, 150); rise(wt, st.temp, 450);
           later(function () { arr.hidden = false; }, 1800);
-          later(function () { demoBox('<div class="th-banner cmp" style="--c:' + CMP_META[ans].color + ';--bg:' + CMP_META[ans].bg + '"><div class="th-b-pic arrow">' + arrowSvg(ans) + '</div><div class="th-b-row"><span class="th-b-w small">' + T[0] + '</span><span class="th-b-arrow">↓</span><b class="th-b-w">' + T[1] + '</b></div></div>'); }, 2300);
-          speak('어제는 ' + sayNum(st.yest) + ', 오늘은 ' + sayNum(st.temp) + '예요. ' + T[0] + '. ' + T[1] + '.');
+          later(function () { demoBox(relBanner(rel)); }, 2300);
+          speak('어제는 ' + sayNum(st.yest) + ', 오늘은 ' + sayNum(st.temp) + '예요. ' + rel.say);
         },
         ready: 4200,
         tryIn: function () {
@@ -402,11 +449,11 @@
 
     // 4단계 — 「8°」 점선 표시까지 빨간 동그라미를 올려요(끌기 또는 ▲▼ 1°씩)
     function qSet() {
-      var g = $('.th-gauge'), ans = tNow(), w = gauge({ scale: 'color', minor: true, grab: true, target: ans, flagSide: 'right' }); g.appendChild(w);
+      var g = $('.th-gauge'), ans = tNow(), w = gauge({ scale: 'words', minor: true, grab: true, target: ans, flagSide: 'right' }); g.appendChild(w);
       st.start = Math.abs(ans) < 4 ? (ans > 0 ? -10 : 10) : 0;
       st.cur = st.start; setGrab(w, st.cur);
       st.q = { kind: 'set', ans: ans, L: 4 };
-      zoomOn(zoomLo(ans), { nums: 'edge', target: ans, click: true, fill: st.cur });
+      zoomOn(zoomLo(ans), { win: true, nums: 'all', target: ans, click: true, fill: st.cur });
       $('.th-cards').innerHTML = '<div class="th-target"><small>점선까지 올려요</small><b>' + esc(fmt(ans)) + '</b><div class="th-now">지금 <i>' + esc(fmt(st.cur)) + '</i></div></div>';
       setGrab(w, st.cur);
       return {
@@ -436,10 +483,11 @@
       if (st.zoom && isNum(st.zoom.o.fill)) zoomFill(st.cur);
       var d = w.querySelector('.th-dir'); if (d && st.q) { var diff = st.q.ans - st.cur; d.hidden = Math.abs(diff) <= 1; d.textContent = diff > 0 ? '⬆' : '⬇'; d.classList.toggle('dn', diff < 0); d.style.top = TB.thermoY(st.cur).toFixed(2) + '%'; }
     }
-    function checkSet() {
+    function checkSet(exact) {
       var q = st.q; if (!q || q.kind !== 'set' || st.solved || q.demo) return;
       st.moves++;
-      if (Math.abs(st.cur - q.ans) <= 1) { setGrab(gaugeEl(0), q.ans); gaugeEl(0).classList.add('spark'); win(q, 'set'); }
+      // ▲▼·키·눈금 탭은 정확히 목표일 때만 정답(8을 건너뛰지 않게). ±1 보정은 끌어서 놓을 때만.
+      if (setHit(st.cur, q.ans, exact)) { setGrab(gaugeEl(0), q.ans); gaugeEl(0).classList.add('spark'); win(q, 'set'); }
       else if (st.moves === 6 || st.moves === 12) showGhost();
     }
     function showGhost() {
@@ -450,7 +498,7 @@
 
     // 5·6단계 — 기둥 끝에서 옆으로 선을 그어 눈금 숫자를 읽고 숫자 카드를 눌러요(보조선은 처음 두 번만 또렷하게)
     function qRead(L) {
-      var g = $('.th-gauge'), w = gauge({ scale: 'num', minor: true, flag: DAYS + fmt(tNow()) }); g.appendChild(w);
+      var g = $('.th-gauge'), w = gauge({ scale: 'words', minor: true, flag: DAYS + fmt(tNow()) }); g.appendChild(w);
       var guide = document.createElement('div'); guide.className = 'th-guide'; guide.style.top = TB.thermoY(st.temp).toFixed(2) + '%'; w.appendChild(guide);
       var endn = document.createElement('div'); endn.className = 'th-endnum'; endn.style.top = TB.thermoY(st.temp).toFixed(2) + '%'; endn.textContent = fmt(tNow()); w.appendChild(endn);
       var ch = readChoices(st.temp, st.step, TH.min, TH.max), r = tNow(), lo = zoomLo(r), nCells = Math.max(0, Math.min(10, r - lo));
@@ -508,7 +556,7 @@
     }
     function sayWin(q) {
       if (q.kind === 'word') { var A = q.L === 1 ? word() : cat4(); return sayNum(st.temp) + '는 ' + A.word + '.'; }
-      if (q.kind === 'cmp') return q.ans === 'hot' ? '어제보다 더워요.' : q.ans === 'cold' ? '어제보다 추워요.' : '어제와 같아요.';
+      if (q.kind === 'cmp') return st.rel ? st.rel.say : '';
       return '오늘은 ' + sayNum(q.ans) + '예요.';
     }
     function win(q, kind) {
@@ -519,7 +567,7 @@
       chime(); showPraise(rnd(PRAISE), '');
       speak(rnd(PRAISE) + ' ' + sayWin(q));
       var w = gaugeEl(0); if (w) { w.classList.remove('look'); }
-      var shown = q.kind === 'word' ? (q.L === 1 ? word().word : cat4().word) : q.kind === 'cmp' ? ({ hot: '더워요', cold: '추워요', same: '같아요' })[q.ans] : '';
+      var shown = q.kind === 'word' ? (q.L === 1 ? word().word : cat4().word) : q.kind === 'cmp' && st.rel ? st.rel.big + ' ' + st.rel.arrow + ' ' + st.rel.small : '';
       info('<span class="th-chip">' + DAYS + '<b>' + esc(fmt(tNow())) + '</b>' + (shown ? ' · ' + esc(shown) : '') + '</span>');
       if (q.kind === 'read') { st.streak = ind ? st.streak + 1 : 0; if (ind && st.streak >= 2 && st.step > 1) { st.step = st.step > 5 ? 5 : 1; st.streak = 0; } var gd = $('.th-guide'); if (gd) { gd.classList.add('on'); gd.classList.remove('faint'); } }
       later(function () {
@@ -599,7 +647,7 @@
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !root.contains(b)) return;
       if (b.classList.contains('th-card')) { pick(b.dataset.k, b); return; }
-      if (b.classList.contains('th-zcell')) { if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try') { setGrab(gaugeEl(0), +b.dataset.v); checkSet(); } return; }
+      if (b.classList.contains('th-zcell')) { if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try') { setGrab(gaugeEl(0), +b.dataset.v); checkSet(true); } return; }
             var a = b.dataset.act, s = b.dataset.set;
       if (s) { if (s === 'level') { setLevel(b.dataset.v); } else if (s === 'mode') { firstMode = b.dataset.v === '1-ga' ? '1-ga' : '1-na'; rec = loadRec(); rec.mode = firstMode; saveRec(rec); restart(); openPanel(); } return; }
       if (a === 'close') close();
@@ -613,7 +661,7 @@
       else if (a === 'gear') { if (global.navigator && !gearTimer) info('<span class="th-chip">선생님은 톱니를 꾹 눌러요</span>'); }
       else if (a === 'next') { if (b.dataset.go === '1') { toTry(); } else if (b.dataset.dress === '1' && options.onDress) { var t = Math.round(st.temp); close(); options.onDress(t); } else if (st.mode === 'photos') photoGame(); else restart(); }
       else if (a === 'photos') { $('.th-panel').hidden = true; photoGame(); }
-      else if (a === 'up' || a === 'down') { if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try') { setGrab(gaugeEl(0), st.cur + (a === 'up' ? 1 : -1)); checkSet(); } }
+      else if (a === 'up' || a === 'down') { if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try') { setGrab(gaugeEl(0), st.cur + (a === 'up' ? 1 : -1)); checkSet(true); } }
             else if (a === 'panelclose') { $('.th-panel').hidden = true; }
       else if (a === 'resetrec') { var r = loadRec(); delete r.days; saveRec(r); openPanel(); }
     });
@@ -628,7 +676,7 @@
       }
       origPick(id, btn);
     };
-    function onKey(e) { if (e.key === 'Escape') { if (!$('.th-picker').hidden) $('.th-picker').hidden = true; else close(); } else if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setGrab(gaugeEl(0), st.cur + (e.key === 'ArrowUp' ? 1 : -1)); checkSet(); } }
+    function onKey(e) { if (e.key === 'Escape') { if (!$('.th-picker').hidden) $('.th-picker').hidden = true; else close(); } else if (st.q && st.q.kind === 'set' && !st.solved && st.phase === 'try' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); setGrab(gaugeEl(0), st.cur + (e.key === 'ArrowUp' ? 1 : -1)); checkSet(true); } }
     document.addEventListener('keydown', onKey);
 
     function close() {
@@ -642,7 +690,7 @@
     return { close: close, state: st, setLevel: setLevel, root: root };
   }
 
-  var API = { open: open, logic: { zoomLo: zoomLo, zoneSegs: zoneSegs, compareLo: compareLo, compare: compare, readChoices: readChoices, yToTemp: yToTemp, suggest: suggest, levelKind: levelKind, addResult: addResult, clampLevel: clampLevel }, savedLevel: savedLevel, KEY: LSK };
+  var API = { open: open, logic: { zoomLo: zoomLo, zoneSegs: zoneSegs, compareLo: compareLo, compare: compare, setHit: setHit, readChoices: readChoices, yToTemp: yToTemp, suggest: suggest, levelKind: levelKind, addResult: addResult, clampLevel: clampLevel }, savedLevel: savedLevel, KEY: LSK };
   global.JMThermoAct = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

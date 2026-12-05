@@ -397,7 +397,7 @@
       try { if (TB && E && typeof E.temp === 'number') { var f = TB.feelsLike(E.temp, E.windSpeed, E.humidity); if (typeof f === 'number' && isFinite(f)) feels = Math.round(f); } } catch (e) {}
       var yest = null; try { yest = window.JMEnv && window.JMEnv.yesterdayTemp ? window.JMEnv.yesterdayTemp() : null; } catch (e) {}
       if (S.modal) closeModal(); if (S.barOpen) toggleBar(false);
-      var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, sample: wxSample(), speak: function (x) { speak(x); }, chime: function () { chime(); },
+      var A = window.JMThermoAct.open($('stage'), { temp: t, feels: feels, yesterday: yest, sample: wxSample(), speak: function (x) { speak(x); }, chime: function () { chime(); }, soundOn: function () { var E = EP(); return !!(ready() && E.master && E.chime); },
         onClose: function () { renderSkyTemp(); }, onDress: function () { openDressUp(); } });
       window.__thermoAct = A;
     }, function () {});
