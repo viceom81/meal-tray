@@ -174,3 +174,8 @@ textarea.gl-field { min-height: 120px; line-height: 1.4; padding-top: 10px; resi
 .gl-thbtns .gl-btn { min-height: 52px; font-size: 25px; padding: 0 14px; }
 .gl-thhint { font-size: 21px; color: #6B5A52; line-height: 1.25; }
 .gl-capmsg { font-size: 22px; color: #1F5E24; max-width: 560px; line-height: 1.2; } .gl-capmsg.bad { color: #A31515; }
+
+/* 바깥 프로그램 카드(links.json): 같은 카드 + 작은 뱃지, 상세의 열기는 새 창(<a target=_blank>) */
+.gl-ext { position: absolute; left: 12px; top: 12px; background: #E8F4FD; color: #0F4C75; border: 3px solid #8CC4EA; border-radius: 30px; padding: 0 14px; line-height: 38px; font-size: 22px; z-index: 1; }
+a.gl-btn { text-decoration: none; }
+.gl-safe.gl-extsafe { color: #0F4C75; background: #E8F4FD; border-color: #8CC4EA; }

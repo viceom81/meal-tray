@@ -276,7 +276,36 @@
   }
   function shrinkImage(file, maxBytes) { return recompress(file, { maxBytes: maxBytes }); }
 
+  /* ───── 바깥 프로그램 카드(links.json) ─────
+     에이랩은 갤러리 서버가 쓰는 index.json(격리 창으로 열리는 작품)과, 서버가 건드리지 않는 links.json(바깥 GitHub Pages 주소로 열리는 카드)을 합쳐 보여 줘요.
+     보안: url 은 아래 화이트리스트(https://viceom81.github.io/ 로 시작, 사용자·포트·공백 없음)만 허용하고, 아니면 카드를 보여 주지 않아요. 열 때는 새 창(noopener)이에요. */
+  var LINK_PREFIX = 'https://viceom81.github.io/', LINK_HOST = 'viceom81.github.io';
+  var LINK_RE = { id: /^[A-Za-z0-9_-]{3,64}$/, thumb: /^link-thumbs\/[A-Za-z0-9._-]{1,64}\.(?:jpe?g|png|webp)$/ };
+  function isAllowedUrl(u) {
+    if (typeof u !== 'string' || u.length > 300 || u.indexOf(LINK_PREFIX) !== 0 || /[\s\u0000-\u001f\\]/.test(u)) return false;
+    try { var x = new URL(u); return x.protocol === 'https:' && x.hostname === LINK_HOST && !x.username && !x.password && !x.port; } catch (e) { return false; }
+  }
+  function cleanLink(a) { // 한 줄 → 카드 모양(gallery.js 의 index 카드와 같은 필드 + url·isLink). 맞지 않으면 null
+    if (!a || typeof a !== 'object' || !LINK_RE.id.test(a.id || '') || typeof a.title !== 'string' || !a.title.trim() || !isAllowedUrl(a.url)) return null;
+    var sk = {}; SUBJECTS.forEach(function (s) { sk[s.k] = 1; });
+    var gk = {}; GRADES.forEach(function (g) { gk[g.k] = 1; });
+    var subs = [].concat(a.subjects || a.subject || []).map(String).filter(function (s) { return sk[s]; }).slice(0, 3);
+    var grs = [].concat(a.grades || a.grade || []).map(gradeBand).filter(function (g) { return gk[g]; }).slice(0, 4);
+    var th = String(a.thumb || '');
+    return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
+      subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
+      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true };
+  }
+  // lists: [links.json 의 links 배열, …](앞쪽이 우선) · takenIds: 이미 쓰는 index.json 의 id(겹치면 index 쪽이 이겨요). 중복 id 는 먼저 나온 것만 남겨요.
+  function mergeLinks(lists, takenIds) {
+    var seen = {}, out = [];
+    (takenIds || []).forEach(function (i) { seen[i] = 1; });
+    (lists || []).forEach(function (l) { (Array.isArray(l) ? l : []).forEach(function (a) { var c = cleanLink(a); if (!c || seen[c.id]) return; seen[c.id] = 1; out.push(c); }); });
+    return out;
+  }
+
   var api = {
+    LINK_PREFIX: LINK_PREFIX, isAllowedUrl: isAllowedUrl, cleanLink: cleanLink, mergeLinks: mergeLinks,
     SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,
     sha256Hex: sha256Hex, toBase64: toBase64, decodeUtf8: decodeUtf8,
