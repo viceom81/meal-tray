@@ -25,7 +25,7 @@
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var COURSE_NEIS = { '초등': '초등학교', '초저': '초등학교', '중학': '중학교', '고등': '고등학교', '전공과': '전공과', '전공': '전공과', '전체': '' };
   var GRADE_F = ['ONE_GRADE_EVENT_YN', 'TW_GRADE_EVENT_YN', 'THREE_GRADE_EVENT_YN', 'FR_GRADE_EVENT_YN', 'FIV_GRADE_EVENT_YN', 'SIX_GRADE_EVENT_YN'];
-  var DEFAULTS = { level: 'easy', steps: { month: true, date: true, weekday: true, yttm: true, cal: true, events: true }, autoNext: true, gradeOnly: true, classEvents: [] };
+  var DEFAULTS = { level: 'easy', steps: { month: true, date: true, weekday: true, yttm: true, cal: true, events: true }, autoNext: true, gradeOnly: true, lineMode: 'always', classEvents: [] };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
@@ -262,6 +262,11 @@
   function badgeOf(dd, d) { return dd <= 0 ? '오늘' : dd === 1 ? '내일' : md(d); }
   function md(d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
   function mdw(d) { return md(d) + ' ' + DAYS[d.getDay()] + '요일'; }
+  /** 질문 화면 맨 위 한 줄: { m:'12월', d:'5일', w:'토요일', text:'오늘 12월 5일 토요일', say:'오늘은 12월 5일 토요일이에요.' } */
+  function dateLine(d) {
+    var m = (d.getMonth() + 1) + '월', dd = d.getDate() + '일', w = DAYS[d.getDay()] + '요일';
+    return { m: m, d: dd, w: w, text: '오늘 ' + m + ' ' + dd + ' ' + w, say: '오늘은 ' + m + ' ' + dd + ' ' + w + '이에요.' };
+  }
 
   function upcoming(info, today, n, maxDays) {
     var t = ymd(today || new Date()), lim = addYmd(t, maxDays || 60), names = {};
@@ -291,7 +296,7 @@
   global.JMCalData = {
     SCHOOL: SCHOOL, DAYS: DAYS, load: load, month: month, upcoming: upcoming, eventsOn: eventsOn, offName: offName, dayLine: dayLine,
     classInfo: classInfo, settings: settings, saveSettings: saveSettings, classify: classify, baseHolidays: baseHolidays,
-    ymd: ymd, parseYmd: parseYmd, addDays: addDays, dayDiff: dayDiff, md: md, mdw: mdw, ieyo: ieyo, iga: iga, eunNeun: eunNeun, badgeOf: badgeOf,
+    ymd: ymd, parseYmd: parseYmd, addDays: addDays, dayDiff: dayDiff, md: md, mdw: mdw, dateLine: dateLine, ieyo: ieyo, iga: iga, eunNeun: eunNeun, badgeOf: badgeOf,
     _build: build, _clearMem: function () { months = {}; }
   };
 })(window);

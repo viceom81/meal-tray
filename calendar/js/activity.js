@@ -76,6 +76,7 @@
       '<button type="button" class="jc-round" data-act="say" aria-label="다시 듣기">' + SAY_SVG + '</button>' +
       '<button type="button" class="jc-round" data-act="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</header>' +
+      '<div class="jc-line" hidden></div>' +
       '<main class="jc-main"></main>' +
       '<footer class="jc-foot">' +
       '<button type="button" class="jc-nav jc-prev" data-act="prev">' + arrow(-1) + '이전</button>' +
@@ -137,6 +138,7 @@
       var k = cur();
       st.answer = null;
       main.className = 'jc-main jc-s-' + k;
+      setLine(k);
       $('.jc-prev').style.visibility = st.i === 0 ? 'hidden' : 'visible';
       $('.jc-next').style.visibility = k === 'final' ? 'hidden' : 'visible';
       $('[data-act=answer]').style.visibility = /month|date|weekday|yttm|cal/.test(k) ? 'visible' : 'hidden';
@@ -145,7 +147,27 @@
       dots();
       VIEWS[k]();
     }
-    function sayNow() { var f = SAY[cur()]; var s = f && f(); if (s) speak(s); }
+    // ===== 맨 위 「오늘 12월 5일 토요일」 한 줄(정리 화면 빼고 모든 질문 화면에 고정) =====
+    var DL = D.dateLine(today);
+    var EM = { month: ['m'], date: ['d'], weekday: ['w'], yttm: ['d', 'w'], cal: ['d'], events: [] };
+    function lineOn(k) { return k !== 'final'; }
+    function setLine(k) {
+      var L = $('.jc-line'), on = lineOn(k);
+      L.hidden = !on; stage.classList.toggle('has-line', on);
+      if (!on) { L.innerHTML = ''; return; }
+      var mode = set.lineMode || 'always', first = steps()[0] === k;
+      var em = mode === 'off' ? [] : (mode === 'first' && !first ? [] : EM[k] || []);
+      L.setAttribute('aria-label', DL.text);
+      L.innerHTML = '<span class="jl-t">오늘</span> ' + [['m', DL.m], ['d', DL.d], ['w', DL.w]].map(function (p) {
+        return '<b class="jl-' + p[0] + (em.indexOf(p[0]) >= 0 ? ' em' : '') + '">' + p[1] + '</b>';
+      }).join(' ');
+    }
+    // 첫 오답: 맞는 부분을 더 크게 반짝여서 가리켜요(설정이 '안 보이게'여도)
+    function pointLine(k) {
+      var L = $('.jc-line'); if (!L || L.hidden) return;
+      (EM[k] || []).forEach(function (p) { var b = L.querySelector('.jl-' + p); if (b) { b.classList.add('em', 'point'); } });
+    }
+    function sayNow() { var k = cur(), f = SAY[k]; var s = f && f(); if (s) speak((lineOn(k) ? DL.say + ' ' : '') + s); }
     function go(i) {
       var l = steps(); i = Math.max(0, Math.min(l.length - 1, i));
       st.timers.forEach(clearTimeout); st.timers = [];
@@ -172,6 +194,7 @@
       btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake', 'nope');
       later(function () { btn.classList.remove('nope'); }, 900);
       var c = main.querySelector(correctSel); if (c) c.classList.add('hint');
+      pointLine(cur());
       speak(again || '다시 찾아볼까요?');
     }
     function bindChoices(sel, attr, correct, stepKey, okSay, noSay) {
@@ -346,6 +369,7 @@
         '<div class="jc-pcols"><div>' +
         '<h4>단계 고르기</h4><div class="jc-checks">' + STEP_IDS.map(function (k) { return '<label><input type="checkbox" data-step="' + k + '"' + (set.steps[k] !== false ? ' checked' : '') + '>' + STEP_NAME[k] + '</label>'; }).join('') + '</div>' +
         '<h4>난이도</h4><div class="jc-checks"><label><input type="radio" name="jclv" value="easy"' + (set.level === 'easy' ? ' checked' : '') + '>쉬움 (3개 중 고르기)</label><label><input type="radio" name="jclv" value="normal"' + (set.level !== 'easy' ? ' checked' : '') + '>보통 (더 많이 보기)</label></div>' +
+        '<h4>맨 위 날짜 줄 강조</h4><div class="jc-checks">' + [['always', '문제마다 맞는 부분 강조'], ['first', '첫 단계만 강조'], ['off', '강조 없음(오답 때만)']].map(function (o) { return '<label><input type="radio" name="jcln" value="' + o[0] + '"' + ((set.lineMode || 'always') === o[0] ? ' checked' : '') + '>' + o[1] + '</label>'; }).join('') + '</div>' +
         '<h4>넘기기</h4><div class="jc-checks"><label><input type="checkbox" data-opt="autoNext"' + (set.autoNext ? ' checked' : '') + '>맞히면 저절로 다음</label></div>' +
         '<h4>학교 일정 (나이스 학사일정)</h4>' +
         '<p class="jc-small">우리 반: <b>' + esc(cls.label || '아직 안 정했어요(상황판 시간표에서 정해요)') + '</b> · ' + esc(cls.neis || '학교 전체') + ' 일정</p>' +
@@ -362,6 +386,7 @@
       p.querySelector('[data-pclose]').onclick = function () { p.hidden = true; st.i = Math.min(st.i, steps().length - 1); render(); };
       p.querySelectorAll('[data-step]').forEach(function (c) { c.onchange = function () { set.steps[c.dataset.step] = c.checked; D.saveSettings(set); }; });
       p.querySelectorAll('[name=jclv]').forEach(function (c) { c.onchange = function () { set.level = c.value; D.saveSettings(set); }; });
+      p.querySelectorAll('[name=jcln]').forEach(function (c) { c.onchange = function () { set.lineMode = c.value; D.saveSettings(set); }; });
       p.querySelectorAll('[data-opt]').forEach(function (c) {
         c.onchange = function () { set[c.dataset.opt] = c.checked; D.saveSettings(set); if (c.dataset.opt === 'gradeOnly') loadInfo(false).then(openSettings); };
       });

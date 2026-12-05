@@ -74,14 +74,21 @@
         text(s, '서울정문학교 · 오늘의 달력', { x: 0.5, y: 6.85, w: 8, h: 0.35, fontSize: 12, color: '8A99A6', align: 'left', bold: false });
         return s;
       }
-      function answerLine(s, runs) { text(s, runs, { x: 0.8, y: 5.75, w: W - 1.6, h: 0.95, fontSize: 48 }); }
+      function answerLine(s, runs) { text(s, runs, { x: 0.8, y: 6.0, w: W - 1.6, h: 0.8, fontSize: 44 }); }
+      // 질문 슬라이드 맨 위 「오늘 12월 5일 토요일」 한 줄(앱 화면과 같아요) — 맞는 부분만 파랗게
+      var LY = 0.6;
+      function dateLineRow(s, part) {
+        var c = function (k) { return { color: part === k ? '00A0DC' : INK, underline: part === k ? { style: 'sng', color: 'FFB800' } : undefined }; };
+        s.addShape(R, { x: 1.2, y: 1.42, w: W - 2.4, h: 0.82, fill: { color: 'FFFFFF' }, line: { color: BLUE, width: 3 }, rectRadius: 0.22 });
+        text(s, [{ text: '오늘 ', options: { color: '7A8A99', fontSize: 30, bold: false } }, { text: m + '월', options: c('m') }, { text: ' ' + dn + '일', options: c('d') }, { text: ' ' + DAYS[wd] + '요일', options: c('w') }], { x: 1.2, y: 1.42, w: W - 2.4, h: 0.82, fontSize: 42 });
+      }
       function choices(s, list, isAns, draw) {
         var n = list.length, cw = n > 3 ? 2.15 : 3.0, g = 0.35, x0 = (W - (n * cw + (n - 1) * g)) / 2;
         list.forEach(function (v, i) {
           var x = x0 + i * (cw + g), ok = isAns && draw.correct(v);
-          card(s, { x: x, y: 1.75, w: cw, h: 3.75, fill: ok ? 'FFF4C2' : draw.fill(v), line: ok ? 'FFB800' : 'BFE9F9', lw: ok ? 8 : 3 });
+          card(s, { x: x, y: 1.75 + LY, w: cw, h: 3.55, fill: ok ? 'FFF4C2' : draw.fill(v), line: ok ? 'FFB800' : 'BFE9F9', lw: ok ? 8 : 3 });
           draw.body(s, v, x, cw, ok);
-          if (ok) text(s, '정답!', { x: x + cw - 1.25, y: 1.5, w: 1.4, h: 0.55, fontSize: 22, color: 'FFFFFF', shape: R, fill: { color: 'FF7A59' }, rectRadius: 0.27 });
+          if (ok) text(s, '정답!', { x: x + cw - 1.25, y: 1.5 + LY, w: 1.4, h: 0.55, fontSize: 22, color: 'FFFFFF', shape: R, fill: { color: 'FF7A59' }, rectRadius: 0.27 });
         });
       }
 
@@ -97,9 +104,9 @@
       // 몇 월
       var months = [m === 1 ? 12 : m - 1, m, m === 12 ? 1 : m + 1];
       var mDraw = { correct: function (v) { return v === m; }, fill: function (v) { return A.SEASON_BG[A.seasonOf(v)]; },
-        body: function (s, v, x, cw) { var se = P['season_' + A.seasonOf(v)]; if (se) s.addImage({ data: se, x: x + cw / 2 - 0.45, y: 2.0, w: 0.9, h: 0.9 }); text(s, [{ text: String(v), options: { fontSize: 110 } }, { text: '월', options: { fontSize: 54 } }], { x: x, y: 2.85, w: cw, h: 2.2 }); } };
+        body: function (s, v, x, cw) { var se = P['season_' + A.seasonOf(v)]; if (se) s.addImage({ data: se, x: x + cw / 2 - 0.45, y: 2.0 + LY, w: 0.9, h: 0.9 }); text(s, [{ text: String(v), options: { fontSize: 110 } }, { text: '월', options: { fontSize: 54 } }], { x: x, y: 2.85 + LY, w: cw, h: 2.2 }); } };
       [false, true].forEach(function (ans) {
-        var s = slide('오늘은 몇 월일까요?');
+        var s = slide('오늘은 몇 월일까요?'); dateLineRow(s, 'm');
         choices(s, months, ans, mDraw);
         if (ans) answerLine(s, [{ text: '오늘은 ' }, { text: m + '월', options: { color: '00A0DC' } }, { text: '이에요.' }]);
       });
@@ -107,19 +114,19 @@
       var last = new Date(T.getFullYear(), m, 0).getDate();
       var dates = [dn - 1, dn, dn + 1].map(function (x) { return x < 1 ? dn + 2 : x > last ? dn - 2 : x; }).sort(function (a, b) { return a - b; });
       var dDraw = { correct: function (v) { return v === dn; }, fill: function () { return 'FFFFFF'; },
-        body: function (s, v, x, cw) { text(s, [{ text: String(v), options: { fontSize: 120 } }, { text: '일', options: { fontSize: 54 } }], { x: x, y: 2.2, w: cw, h: 2.6 }); } };
+        body: function (s, v, x, cw) { text(s, [{ text: String(v), options: { fontSize: 120 } }, { text: '일', options: { fontSize: 54 } }], { x: x, y: 2.2 + LY, w: cw, h: 2.6 }); } };
       [false, true].forEach(function (ans) {
-        var s = slide('오늘은 며칠일까요?');
+        var s = slide('오늘은 며칠일까요?'); dateLineRow(s, 'd');
         choices(s, dates, ans, dDraw);
         if (ans) answerLine(s, [{ text: '오늘은 ' + m + '월 ' }, { text: dn + '일', options: { color: '00A0DC' } }, { text: '이에요.' }]);
       });
       // 무슨 요일
       var wds = [0, 1, 2, 3, 4, 5, 6];
       [false, true].forEach(function (ans) {
-        var s = slide('오늘은 무슨 요일일까요?');
+        var s = slide('오늘은 무슨 요일일까요?'); dateLineRow(s, 'w');
         var w = 1.6, g = 0.17, xs = (W - (7 * w + 6 * g)) / 2;
         wds.forEach(function (k) {
-          var ok = ans && k === wd, x = xs + k * (w + g), yy = ok ? 1.6 : 1.85, h = ok ? 3.6 : 3.1;
+          var ok = ans && k === wd, x = xs + k * (w + g), yy = (ok ? 1.78 : 1.9) + LY, h = ok ? 3.2 : 2.9;
           card(s, { x: x, y: yy, w: w, h: h, fill: ok ? 'FFF4C2' : hex(WD[k].bg), line: ok ? 'FFB800' : 'BFE9F9', lw: ok ? 7 : 3, r: 0.25 });
           if (P['wd' + k]) s.addImage({ data: P['wd' + k], x: x + 0.35, y: yy + 0.25, w: 0.9, h: 0.9 });
           text(s, DAYS[k], { x: x, y: yy + 1.25, w: w, h: 1.1, fontSize: ok ? 72 : 60, color: hex(WD[k].c) });

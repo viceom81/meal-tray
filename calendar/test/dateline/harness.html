@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>dateline harness</title>
+<link rel="stylesheet" href="../../css/activity.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#DFF5FD;font-family:sans-serif}#app{position:fixed;inset:0}</style>
+<div id="app"></div>
+<script src="../../js/art.js"></script><script src="../../js/data.js"></script><script src="../../js/activity.js"></script>
+<script>
+// 점검용: ?date=2026-12-05&level=easy|normal&mode=always|first|off — 인터넷 없이(학교 일정 없음) 열어요
+var q = new URLSearchParams(location.search), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get('date') || '2026-12-05');
+try { var s = JMCalData.settings(); s.level = q.get('level') || 'easy'; s.lineMode = q.get('mode') || 'always'; s.autoNext = false; JMCalData.saveSettings(s); } catch (e) {}
+window.__act = JMCalActivity.open(document.getElementById('app'), { date: new Date(+m[1], +m[2] - 1, +m[3]), speak: function (t) { (window.__said = window.__said || []).push(t); }, chime: function () {} });
+</script>
