@@ -187,3 +187,14 @@ a.gl-btn { text-decoration: none; }
 .gl-admchip + .gl-admbtn { margin-left: 12px; }
 .gl-admnote { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: #EAF4FC; border: 3px solid #9CCBEA; border-radius: 16px; padding: 8px 14px; color: #1B5E92; font-size: 26px; }
 .gl-admnote.err { background: #FDECEA; border-color: #E3A09A; color: #8F241D; }
+
+/* 바깥 프로그램 안 창(2026-12-06): 위쪽 큰 「◀ 상황판으로」「✕ 닫기」 */
+.gl-lfbar { min-height: 104px; }
+.gl-lfbar .gl-btn { min-height: 76px; white-space: nowrap; font-size: 34px; }
+.gl-lfbar .gl-lfhome { background: #1B8FC6; border-color: #12709C; color: #FFF; }
+.gl-lftitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-lftitle b { font-size: 36px; }
+.gl-lfwait { z-index: 1; }
+.gl-lfslow { z-index: 2; background: rgba(255, 253, 249, .96); align-items: center; justify-content: center; }
+.gl-lfslow a { text-decoration: none; }
+.gl-lfslow[hidden] { display: none; }

@@ -1,0 +1,32 @@
+/* touch-min.css — 폰·폴드 작은 화면에서만 터치 단추를 실제 화면 기준 최소 크기로 (js/touch-min.js 가 --jm-s 를 알려 줘요)
+ *
+ * 변수 하나: --jm-touch-min = 실제 화면에서 누르는 곳의 최소 한 변(작은 화면 46px · 큰 전자칠판은 0 = 아무것도 안 바꿈).
+ * 상황판은 1920×1080 무대를 scale(--jm-s)로 줄이므로 무대 안 단추의 기준 크기 = --jm-touch-min ÷ --jm-s (아래 --jm-need, 너무 커지지 않게 상한 --jm-cap).
+ * 무대 밖(position: fixed, 실제 px)인 단추(modal-safe 「✕ 닫기」·폰 안내)는 --jm-touch-min 을 그대로 써요.
+ * 「작은 화면」 = 폭 1100px 이하 또는 높이 620px 이하(폰·폴드·작은 창). 전자칠판 1920×1080 은 해당 없어요.
+ * 끄기: 주소 뒤 ?touchmin=off (js/touch-min.js 가 html 에 data-touchmin=off 를 달아요)
+ */
+:root { --jm-s: 1; --jm-touch-min: 0px; --jm-cap: 240px; }
+@media (max-width: 1100px), (max-height: 620px) {
+  html:not([data-touchmin="off"]) { --jm-touch-min: 46px; --jm-need: min(calc(var(--jm-touch-min) / var(--jm-s)), var(--jm-cap)); }
+
+  /* ① 무대 안 단추 */
+  html:not([data-touchmin="off"]) #stage :is(
+      .m-x, .gl-x, .st-x, .tl-x, .ttu-x, .sng-fx, .lnc-fx, .vid-x, .evt-v-x, .lk-x, .lk-back, .btd-x, .snd-x, .do-cx, .do-rnd.sm,
+      .gl-btn, .gl-tab, .dn-btn, .ga-btn, .gm-btn, .bar-btn, .bar-handle, .seg, .snd-row, .nv-b, .spk, .sg-box-btn, .mv-tg, .hit,
+      .cpm-admopen, .cpm-admoff, .cplate, .mob-hint .mh-go, .mob-hint .mh-x
+    ) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
+  /* 작은 둥근 ✕ 는 정사각을 지켜요 */
+  html:not([data-touchmin="off"]) #stage :is(.m-x, .gl-x, .st-x, .tl-x, .ttu-x, .lk-x, .btd-x, .snd-x, .do-cx) { flex: none; }
+  /* 하단 바: 단추가 커진 만큼 바도 커져요(아래쪽 기준이라 위로 자라요) */
+  html:not([data-touchmin="off"]) #bar { height: max(92px, calc(var(--jm-need, 0px) + 10px)); }
+  html:not([data-touchmin="off"]) #bar .bar-btn { height: max(84px, var(--jm-need, 0px)); }
+  /* 오른쪽 아래 「말하기」 스위치: 화면 밖으로 밀리지 않게 왼쪽·위로 자라요 */
+  html:not([data-touchmin="off"]) #stage .mv-tg { left: min(1874px, calc(1916px - var(--jm-need, 0px))); top: min(994px, calc(1076px - max(80px, var(--jm-need, 0px)))); }
+  html:not([data-touchmin="off"]) #stage .mv-tg { min-width: max(44px, var(--jm-need, 0px)); min-height: max(80px, var(--jm-need, 0px)); }
+
+  /* ② 무대 밖(실제 px) */
+  html:not([data-touchmin="off"]) .ms-close { height: var(--jm-touch-min); min-width: 96px; }
+  html:not([data-touchmin="off"]) .mob-hint .mh-go, html:not([data-touchmin="off"]) .mob-hint .mh-x { min-height: var(--jm-touch-min); min-width: var(--jm-touch-min); }
+  html:not([data-touchmin="off"]) .bn-back { min-height: var(--jm-touch-min); }
+}

@@ -337,11 +337,11 @@
     var date = a.updated || a.created, md = /^\d{4}-(\d\d)-(\d\d)$/.exec(date || '');
     return '<div class="gl-detail"><div class="gl-dleft">' + artBox(a, 'gl-dart') +
       '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small></div></div>' +
-      (a.isLink ? '<div class="gl-safe gl-extsafe">↗ 선생님의 바깥 인터넷 페이지가 새 창에서 열려요. 닫으면 상황판으로 돌아와요.</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
+      (a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
       '<div class="gl-dtext"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
-      '<div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
+      '<div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
   }
   /* 관리자 전용(관리자 모드 기기에서만): 카드 상세의 [✏️ 수정] [🙈 숨기기]. 저장·숨김은 서버가 관리자 열쇠를 확인하고 해요(js/gallery-manage.js). */
   function isAdmin() { try { return !!(global.JMGalleryAdmin && JMGalleryAdmin.canManage && JMGalleryAdmin.canManage()); } catch (e) { return false; } }
@@ -531,6 +531,53 @@
       });
     });
   }
+
+  /* ───── 바깥 프로그램(links.json)을 상황판 안 창(iframe)으로 열기 ─────
+     위쪽 큰 단추: 「◀ 상황판으로」(에이랩까지 모두 닫기) · 「✕ 닫기」(프로그램만 닫고 카드로). 기기 뒤로 가기는 back-nav 가 「✕ 닫기」(data-act=runclose)를 눌러 줘요.
+     sandbox 에 allow-same-origin 이 없어서 저장·카메라·마이크는 안 될 수 있어요 → 그런 카드는 links.json 에 openMode:'window' (새 창).
+     다른 출처 페이지는 안을 읽을 수 없어서 「비어 있음」은 못 알아내요. 8초 안에 load 가 안 오면 「새 창에서 열기」 안내를 띄워요(불러온 뒤에도 바의 「↗ 새 창」은 늘 있어요). */
+  var LINK_WAIT_MS = 8000;
+  function findLink(id) { var r = null; S.links.items.forEach(function (x) { if (x.id === id) r = x; }); return r; }
+  function openLinkFrame(a) {
+    if (!a || !a.isLink || !C.isAllowedUrl(a.url)) return false;
+    closeRun();
+    var el = document.createElement('div'); el.className = 'gl-run gl-lf'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', a.title + ' 실행 창');
+    el.innerHTML = '<div class="gl-runbar gl-lfbar"><img src="' + esc(mascot()) + '" alt=""><div class="gl-lftitle"><b>' + esc(a.title) + '</b></div><span class="sp"></span>' +
+      '<a class="gl-btn gl-lfnew" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창</a><button type="button" class="gl-btn blue gl-lfhome" data-act="lfhome">◀ 상황판으로</button><button type="button" class="gl-btn main gl-lfx" data-act="runclose">✕ 닫기</button></div>' +
+      '<div class="gl-runbody"><div class="gl-state gl-lfwait"><img src="' + esc(mascot()) + '" alt=""><h2>여는 중이에요…</h2><p>잠시만 기다려 주세요.</p></div></div>';
+    S.root.appendChild(el);
+    var run = S.run = { el: el, a: a, link: true }; log('btn', 'gallery_linkframe');
+    S.runT = setTimeout(closeRun, RUN_MAX_MS);
+    var body = el.querySelector('.gl-runbody'), wait = el.querySelector('.gl-lfwait'), done = false;
+    var f = document.createElement('iframe');
+    f.setAttribute('sandbox', C.LINK_SANDBOX); f.setAttribute('referrerpolicy', 'no-referrer'); f.setAttribute('allow', ''); f.setAttribute('title', a.title);
+    f.addEventListener('load', function () { if (S.run !== run) return; try { if (f.contentWindow.location.href === 'about:blank') return; } catch (e) {} /* 다른 출처면 읽을 수 없어 던져요 = 진짜 불러온 것 */ done = true; clearTimeout(run.wt); if (wait.parentNode) wait.parentNode.removeChild(wait); var n = el.querySelector('.gl-lfslow'); if (n) n.hidden = true; });
+    f.src = a.url; body.appendChild(f); // 주소를 먼저 달아야 빈 창(about:blank)의 load 가 먼저 오지 않아요
+    run.wt = setTimeout(function () {
+      if (S.run !== run || done) return;
+      var n = document.createElement('div'); n.className = 'gl-state gl-lfslow'; n.setAttribute('role', 'status');
+      n.innerHTML = '<img src="' + esc(mascot()) + '" alt=""><h2>잘 안 열려요</h2><p>이 프로그램은 안 창에서 열리지 않을 수 있어요. 새 창에서 열어 보세요.</p><a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>';
+      body.appendChild(n);
+    }, LINK_WAIT_MS);
+    var fc = el.querySelector('[data-act="runclose"]'); if (fc) try { fc.focus({ preventScroll: true }); } catch (e) {}
+    return true;
+  }
+  // 하루 열기 등 바깥에서 쓰는 한 줄 열기: JMGallery.openLink(id) → Promise<'frame'|'window'|'detail'|false>
+  function openLinkById(id) {
+    id = String(id == null ? '' : id);
+    function go() {
+      var a = findLink(id); if (!a || S.block[a.id]) return false;
+      if (a.openMode === 'window') { // 새 창은 눌러서 여는 것만 막히지 않아요 → 바로 열어 보고, 막히면 카드(상세)로
+        var w = null; try { w = global.open(a.url, '_blank'); if (w) w.opener = null; } catch (e) {} // noopener 를 주면 성공해도 null 이라 막힘을 알 수 없어요
+        if (w) { log('btn', 'gallery_link'); return 'window'; }
+        open('shelf'); S.sel = a.id; S.view = 'detail'; render(); return 'detail';
+      }
+      open('shelf'); S.sel = a.id; S.view = 'detail'; render();
+      return openLinkFrame(a) ? 'frame' : false;
+    }
+    if (S.links.loaded) return Promise.resolve(go());
+    return loadIndex().then(function () { return go(); }, function () { return false; });
+  }
   function openRun(a) { // a: 목록의 작품 | { local:true, title, html }
     closeRun();
     var el = document.createElement('div'); el.className = 'gl-run'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', a.title + ' 실행 창');
@@ -632,6 +679,8 @@
       case 'retry': S.err = ''; render(); loadIndex().then(function () { if (S.open) render(); }); break;
       case 'retryrules': S.rulesErr = ''; ensureRules(true); render(); break;
       case 'run': var id = t.getAttribute('data-id'); S.idx.apps.forEach(function (a) { if (a.id === id) openRun(a); }); break;
+      case 'linkframe': openLinkFrame(findLink(t.getAttribute('data-id'))); break;
+      case 'lfhome': close(); break;
       case 'linkopen': log('btn', 'gallery_link'); break; // 주소 이동은 <a target=_blank rel=noopener> 가 해요(여기서 막지 않아요)
       case 'runclose': closeRun(); break;
       case 'runfs': if (S.run) { var fs = S.run.el.classList.toggle('fs'); t.setAttribute('aria-pressed', fs); t.textContent = fs ? '⛶ 작게' : '⛶ 꽉 차게'; } break;
@@ -683,7 +732,7 @@
     open: open, close: close, isOpen: function () { return S.open; }, busy: function () { return S.open; }, mode: mode,
     newCount: newCount, refresh: refresh,
     apps: function () { return loadIndex().then(function () { return visibleApps().map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
-    loadHtml: fetchAppHtml,
+    loadHtml: fetchAppHtml, openLink: openLinkById,
     onChange: function (cb) { if (typeof cb !== 'function') return function () {}; S.listeners.push(cb); return function () { var i = S.listeners.indexOf(cb); if (i >= 0) S.listeners.splice(i, 1); }; },
     _state: S
   };

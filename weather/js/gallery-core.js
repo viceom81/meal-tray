@@ -285,6 +285,10 @@
     if (typeof u !== 'string' || u.length > 300 || u.indexOf(LINK_PREFIX) !== 0 || /[\s\u0000-\u001f\\]/.test(u)) return false;
     try { var x = new URL(u); return x.protocol === 'https:' && x.hostname === LINK_HOST && !x.username && !x.password && !x.port; } catch (e) { return false; }
   }
+  // 열기 방식: 'frame'(기본, 상황판 안 창) | 'window'(새 창 — 카메라·마이크·저장이 필요한 프로그램). 그 밖의 값은 frame.
+  // 안 창(iframe)의 sandbox: allow-same-origin 은 주지 않아요(같은 출처 viceom81.github.io 라 격리가 뚫려요). 그래서 저장·카메라·마이크가 필요한 프로그램은 window 로 지정해요.
+  var LINK_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals allow-downloads';
+  function openModeOf(a) { return a && a.openMode === 'window' ? 'window' : 'frame'; }
   function cleanLink(a, opt) { // 한 줄 → 카드 모양(gallery.js 의 index 카드와 같은 필드 + url·isLink). 맞지 않으면 null. status:'hidden'(관리자가 숨김)은 opt.keepHidden(관리자 화면)일 때만 hidden:true 로 남겨요
     if (!a || typeof a !== 'object' || !LINK_RE.id.test(a.id || '') || typeof a.title !== 'string' || !a.title.trim() || !isAllowedUrl(a.url)) return null;
     var hid = a.status === 'hidden';
@@ -296,7 +300,7 @@
     var th = String(a.thumb || '');
     return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
-      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4) };
+      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, openMode: openModeOf(a), hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4) };
   }
   // lists: [links.json 의 links 배열, …](앞쪽이 우선) · takenIds: 이미 쓰는 index.json 의 id(겹치면 index 쪽이 이겨요). 중복 id 는 먼저 나온 것만 남겨요.
   function mergeLinks(lists, takenIds, opt) {
@@ -366,7 +370,7 @@
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,
     sha256Hex: sha256Hex, toBase64: toBase64, decodeUtf8: decodeUtf8,
     validateRules: validateRules, loadRules: loadRules, itemText: itemText, ruleOf: ruleOf,
-    runChecks: runChecks, checkSummary: checkSummary, buildSrcdoc: buildSrcdoc, buildCaptureSrcdoc: buildCaptureSrcdoc, makeFrame: makeFrame, shrinkImage: shrinkImage, recompress: recompress, dataBytes: dataBytes, THUMB_GOAL: THUMB_GOAL, THUMB_CAP: THUMB_CAP, maskData: maskData
+    runChecks: runChecks, checkSummary: checkSummary, buildSrcdoc: buildSrcdoc, buildCaptureSrcdoc: buildCaptureSrcdoc, makeFrame: makeFrame, LINK_SANDBOX: LINK_SANDBOX, openModeOf: openModeOf, shrinkImage: shrinkImage, recompress: recompress, dataBytes: dataBytes, THUMB_GOAL: THUMB_GOAL, THUMB_CAP: THUMB_CAP, maskData: maskData
   };
   global.JMGalleryCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
