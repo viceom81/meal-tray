@@ -14,6 +14,7 @@
  *   아래 kma/air 키 방식은 예비용(지금은 쓰지 않음). 기상청·에어코리아는 GitHub Actions JSON 방식으로 바꿀 예정.
  */
 window.WEATHER_CONFIG = {
+  offlineShell: true,          // 인터넷이 끊겨도 화면이 뜨게 화면 껍데기를 보관(sw.js). 문제가 생기면 false 로 → 다음에 열 때 보관을 풀고 지워요(기기 하나만: 주소 뒤 ?sw=off)
   school: '서울정문학교',
 
   // 과목 그림 묶음(숨은 스위치): 'new' = 학교가 새로 그린 그림(기본, 2026-12-02 결정) | 'cards' = 코팅 카드 그림(img/subjects/cards/, 출처 확인 뒤 넣을 자리 · 없으면 새 그림)

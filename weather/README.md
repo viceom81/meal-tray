@@ -5,6 +5,8 @@
 - 주소: https://viceom81.github.io/meal-tray/weather/
 - 시간 칩: 16시부터는 저절로 '내일' 9~15시로 바뀌고, 그 전에는 '오늘'을 보여 줘요(`js/config.js`의 `tomorrowFromHour`). 점검할 때는 `?day=today|tomorrow`.
 - 그림이나 코드를 바꾸면 `index.html`의 `APP_V` 값과 `?v=` 값을 함께 올려 주세요. 켜 둔 전자칠판은 30분마다 `index.html`을 확인하고, 값이 바뀌었으면 저절로 새로고침해요.
+- **캐시 번호 한꺼번에 올리기**: `weather` 폴더에서 `node tools/bump-version.mjs` (오늘 날짜-다음 번호로 `APP_V`와 모든 `?v=`를 한 값으로 맞춤 · `--check` 는 섞였는지만 보기 · `--admin` 은 폰 관리자 앱도).
+- **인터넷이 끊겨도 열리기(2026-12-05)**: `sw.js`(서비스 워커)가 화면 껍데기(html·css·js·그림·글꼴)만 보관해요. 항상 인터넷 최신을 먼저 받고 안 될 때만 보관본을 쓰며, 날씨·소식 자료는 보관하지 않아요. 끄기: `js/config.js`의 `offlineShell: false`, 기기 하나만은 주소 뒤 `?sw=off`(되돌리기 `?sw=on`).
 - 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`
 
 ## 화면 구성 (2026-12-01 개편)
