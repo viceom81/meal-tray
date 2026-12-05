@@ -7,7 +7,7 @@
  * 캐시 번호: index.html 의 APP_V · ?v= 와 이 VER 을 함께 올려요(tools/linkcheck.py 가 ?v= 일치를 봐요).
  */
 'use strict';
-var VER = '20261205-127';
+var VER = '20261205-128';
 var CACHE = 'jm-admin-shell-' + VER;
 var SHELL = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
