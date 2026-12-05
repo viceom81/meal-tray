@@ -1,28 +1,42 @@
 /* 「날씨 자세히」 창 첫 화면 「오늘 한눈에」(js/wx-glance.js, 2026-12-06) — 1920×1080 무대 좌표 */
-.wxg { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: stretch; }
-.wxg-hero { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 10px 18px; border-radius: 26px; border: 4px solid rgba(0,0,0,.06); background: #F1F8FD; font: inherit; color: #404040; cursor: pointer; }
+.wxg { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: stretch; min-width: 0; max-width: 100%; word-break: keep-all; overflow-wrap: break-word; }
+.wxg > * { min-width: 0; }
+.wxg-hero { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 18px; padding: 10px 18px; min-height: 56px; border-radius: 26px; border: 4px solid rgba(0,0,0,.06); background: #F1F8FD; font: inherit; color: #404040; cursor: pointer; max-width: 100%; }
 .wxg-hero:active { transform: translateY(2px); }
 .wxg-pic { width: 150px; height: 150px; flex: none; display: flex; align-items: center; justify-content: center; }
 .wxg-pic img { width: 128px; height: 128px; object-fit: contain; }
 .wxg-temp { font-size: 124px; line-height: 1; letter-spacing: -2px; }
 .wxg-temp i { font-style: normal; font-size: 72px; vertical-align: top; position: relative; top: 8px; }
-.wxg-word { font-size: 60px; line-height: 1.05; }
-.wxg-tiles { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.wxg-tiles.n1 { grid-template-columns: 1fr; } .wxg-tiles.n2, .wxg-tiles.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wxg-t { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 20px; min-width: 0; }
+.wxg-word { font-size: 60px; line-height: 1.05; white-space: nowrap; }
+/* 칸들: 4열 고정 대신 자리에 맞게 줄 수를 정해요(auto-fit) — 칸이 넘치지 않고 글자는 칸 안에서 줄을 바꿔요 */
+.wxg-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); grid-auto-rows: minmax(56px, auto); min-width: 0; align-content: stretch; }
+.wxg-t { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 56px; border-radius: 20px; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; container-type: inline-size; }
 .wxg-t .pic { width: 58px; height: 58px; flex: none; display: flex; }
 .wxg-t .pic svg, .wxg-t .pic img { width: 100%; height: 100%; object-fit: contain; }
-.wxg-t .tx { display: flex; flex-direction: column; min-width: 0; }
+.wxg-t .tx { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; }
 .wxg-t em { font-style: normal; font-size: 20px; color: #5B6B7B; line-height: 1.1; }
-.wxg-t b { font-weight: normal; font-size: 40px; line-height: 1.05; white-space: nowrap; }
-.wxg-t small { font-size: 20px; color: #5B6B7B; line-height: 1.1; white-space: nowrap; }
+.wxg-t b { font-weight: normal; font-size: 36px; font-size: clamp(24px, 9cqi, 40px); line-height: 1.1; white-space: normal; word-break: keep-all; overflow-wrap: break-word; min-width: 0; }
+.wxg-t small { font-size: 20px; font-size: clamp(16px, 5cqi, 20px); color: #5B6B7B; line-height: 1.15; white-space: normal; word-break: keep-all; overflow-wrap: break-word; }
 .wxg-t.rain.on b { color: #1F6FC0; }
 .wxg-t.hl, .wxg-t.sun { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
-.wxg-t .hl1, .wxg-t .sn { display: flex; align-items: center; gap: 10px; }
+.wxg-t .hl1, .wxg-t .sn { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .wxg-t .hl1 svg { width: 34px; height: 34px; flex: none; }
 .wxg-t .sn svg { width: 46px; height: 32px; flex: none; }
-.wxg-t .hl1 b, .wxg-t .sn b { font-size: 34px; margin-left: auto; }
-.wxg-t .hl1 em, .wxg-t .sn em { font-size: 22px; }
+.wxg-t .hl1 b, .wxg-t .sn b { font-size: 34px; font-size: clamp(22px, 9cqi, 34px); margin-left: auto; white-space: nowrap; }
+.wxg-t .hl1 em, .wxg-t .sn em { font-size: 22px; white-space: nowrap; }
+/* 좁은 화면(폰·세로): 큰 기온 칸을 위로, 칸들은 그 아래 */
+@media (max-width: 760px) {
+  .wxg { grid-template-columns: minmax(0, 1fr); }
+  .wxg-pic { width: 110px; height: 110px; } .wxg-pic img { width: 96px; height: 96px; }
+  .wxg-temp { font-size: 96px; } .wxg-temp i { font-size: 56px; } .wxg-word { font-size: 48px; }
+}
+/* 바람 칸: 눌러 볼 수 있다는 표시(▶ 눌러요) — JMWindAct 가 있을 때만 붙어요 */
+.cell.wxg-press { position: relative; cursor: pointer; min-height: 56px; min-width: 0; padding-right: 98px; box-shadow: inset 0 0 0 3px rgba(31,111,192,.28); -webkit-tap-highlight-color: transparent; }
+.cell.wxg-press:active { transform: translateY(2px); }
+.cell.wxg-press:focus-visible { outline: 4px solid #1F6FC0; outline-offset: 2px; }
+.cell.wxg-press .wxg-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; color: #1F6FC0; font-size: 20px; line-height: 1; white-space: nowrap; }
+.cell.wxg-press .wxg-go i { font-style: normal; display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 50%; background: #1F6FC0; color: #fff; font-size: 14px; padding-left: 2px; box-sizing: border-box; }
+.cell.wxg-press .wxg-go small { font-size: 20px; }
 .wxt-pan[data-pan="now"] .grid3.few { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* 「날씨 자세히」 아래 학습 단추 줄 */

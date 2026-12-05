@@ -2,7 +2,7 @@
  * wx-glance.js — 「날씨 자세히」 창 첫 화면(지금 탭)의 「오늘 한눈에」 (서울정문학교 정문학교 상황판, 2026-12-06)
  * ------------------------------------------------------------------
  * 학생은 글을 거의 못 읽어서 그림 · 큰 숫자 · 낱말 한 개로 보여요. 이미 받은 자료만 써요(새 외부 호출 없음) — 값이 없으면 그 칸은 숨겨요.
- *   큰 그림 + 기온 숫자 + 낱말(더워요·따뜻해요·쌀쌀해요·추워요 = js/temp-bands.js 4칸, 체감온도 기준)
+ *   큰 그림 + 기온 숫자 + 낱말(더워요·따뜻해요·쌀쌀해요·추워요 = js/temp-bands.js 4칸, 표시 기온 기준 · 체감은 작은 칸에만)
  *   체감 · 최고/최저 · 비(지금·앞으로 2시간) · 미세먼지 · 해 뜨고 지는 시각
  * 비 판정: js/dress-rules.js 의 rainJudge 가 있으면 그 결과를 읽기만 해요(옷 입히기 쪽과 같은 판정). 없으면 시간별 자료로 단순 표시.
  * 쓰는 곳: app.js openDetail() → JMWxGlance.html(info) · info.say 는 누르면 읽어 줄 문장(JMWxGlance.sayOf)
@@ -15,11 +15,12 @@
   var isNum = function (v) { return typeof v === 'number' && isFinite(v); };
   function TBands() { return root.JMTempBands || null; }
 
-  /** 낱말 한 개 + 색: 체감온도(없으면 기온) → temp-bands.js 4칸 { word, color, bg, ink, id } (없으면 null) */
-  function wordOf(feels, temp) {
-    var TB = TBands(), t = isNum(feels) ? feels : (isNum(temp) ? temp : null);
-    if (!TB || t == null) return null;
-    var s = TB.simple4(t); return s ? { id: s.id, word: s.word, color: s.color, bg: s.bg, ink: s.ink } : null;
+  /** 낱말 한 개 + 색: 화면에 크게 보이는 기온(표시 기온) → temp-bands.js simple4 4칸 { word, color, bg, ink, id } (없으면 null)
+   *  온도계 활동(js/thermo-activity.js)·보기와 같은 한 규칙이에요. 체감온도는 낱말·색에 쓰지 않고 작은 「체감」 칸에만 보여 줘요. */
+  function wordOf(temp) {
+    var TB = TBands();
+    if (!TB || !isNum(temp)) return null;
+    var s = TB.simple4(Math.round(temp)); return s ? { id: s.id, word: s.word, color: s.color, bg: s.bg, ink: s.ink } : null;
   }
 
   /** 시간별 자료만으로 단순 판정(rainJudge 가 없을 때): 지금부터 hours 시간 안에 비·눈 신호가 있나. → { status:'need'|'none'|'unknown', when, at } */
@@ -70,7 +71,7 @@
 
   /** 읽어 줄 문장(음성) */
   function sayOf(info) {
-    var w = wordOf(info.feels, info.temp), parts = [];
+    var w = wordOf(info.temp), parts = [];
     if (isNum(info.temp)) parts.push((info.isNow === false ? (info.dayLabel || '') + ' ' : '지금 ') + info.temp + '도' + (w ? ', ' + w.word : '') + '.');
     var rt = info.isNow === false ? null : rainText(info.rain, info.pop);
     if (rt) parts.push(rt.word + '.');
@@ -85,7 +86,7 @@
   /** 오늘 한눈에 html — 값이 없는 칸은 숨겨요 */
   function html(info) {
     info = info || {};
-    var w = wordOf(info.feels, info.temp), now = info.isNow !== false, T = [];
+    var w = wordOf(info.temp), now = info.isNow !== false, T = [];
     var hero = '<button type="button" class="wxg-hero" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)"' + (w ? ' style="background:' + w.bg + '"' : '') + '>' +
       (info.icon ? '<span class="kma-tile wxg-pic"><img class="kma-ico" src="' + esc(info.icon) + '" alt=""></span>' : '') +
       '<span class="wxg-temp">' + (isNum(info.temp) ? info.temp + '<i>°</i>' : '-') + '</span>' +
@@ -107,5 +108,66 @@
     return '<div class="wxg" role="group" aria-label="' + esc((info.dayLabel || '오늘') + ' 한눈에') + '">' + hero + (T.length ? '<div class="wxg-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + '</div>';
   }
 
-  root.JMWxGlance = { html: html, wordOf: wordOf, rainOf: rainOf, rainFromTimeline: rainFromTimeline, sayOf: sayOf };
+  // ── 바람 칸 누르면 바람 활동(JMWindAct) ──────────────────────────────────────────
+  // 습도·바람 칸은 app.js openDetail() 이 만들어요(.cell, 라벨 「바람」). app.js 는 건드리지 않고, 창이 열린 뒤 DOM 에서 찾아 속성(data-wx-cell="wind")과 표시(▶ 눌러요)를 붙이고
+  // 클릭은 document 위임으로 받아요. JMWindAct 가 아직 없으면 아무것도 붙이지 않아서 보통 칸 그대로예요.
+  var CELL_CLOSE = '[data-act="close"],[data-close],[data-a="close"],.x,.wa-x,button[aria-label="닫기"]';
+  function labelOf(cell) { var k = cell.querySelector('.k'); return k ? String(k.textContent || '').replace(/\s+/g, '') : ''; }
+  function markWind(scope) {
+    var W = root.JMWindAct, doc = root.document, box = scope || (doc && doc.getElementById('modalBox'));
+    if (!W || typeof W.open !== 'function' || !box) return null;
+    var cells = box.querySelectorAll('.cell'), hit = null, i;
+    for (i = 0; i < cells.length; i++) if (labelOf(cells[i]) === '바람') { hit = cells[i]; break; }
+    if (!hit) return null;
+    if (hit.getAttribute('data-wx-cell') !== 'wind') {
+      hit.setAttribute('data-wx-cell', 'wind'); hit.setAttribute('role', 'button'); hit.setAttribute('tabindex', '0');
+      hit.setAttribute('aria-label', '바람 ' + (hit.textContent || '').replace(/\s+/g, ' ').trim() + ' (눌러서 바람 알아보기)');
+      hit.classList.add('wxg-press');
+      var go = doc.createElement('span'); go.className = 'wxg-go'; go.setAttribute('aria-hidden', 'true'); go.innerHTML = '<i>\u25B6</i><small>눌러요</small>';
+      hit.appendChild(go);
+    }
+    return hit;
+  }
+  function windSpeedOf(cell) { var v = cell && cell.querySelector('.v'), m = v ? /-?\d+(\.\d+)?/.exec(v.textContent || '') : null; return m ? parseFloat(m[0]) : undefined; }
+  var winBusy = 0;
+  function openWind(cell) {
+    var W = root.JMWindAct, doc = root.document, stage = doc && doc.getElementById('stage');
+    if (!W || typeof W.open !== 'function' || !stage) return false;
+    var t = Date.now(); if (t - winBusy < 700) return false; winBusy = t;
+    var B = root.JMBoard || {}, before = Array.prototype.slice.call(stage.children);
+    try { if (typeof B.chime === 'function') B.chime(); } catch (e) {}
+    var wind = windSpeedOf(cell);
+    W.open(stage, {
+      wind: wind, level: undefined,
+      speak: typeof B.speak === 'function' ? function (x) { B.speak(x); } : (typeof root.speak === 'function' ? function (x) { root.speak(x); } : undefined),
+      onClose: function () { winBusy = 0; try { cell && cell.isConnected && cell.focus({ preventScroll: true }); } catch (e) {} }   // 날씨 창은 그대로 아래에 남아 있어요
+    });
+    // 뒤로가기(js/back-nav.js): 활동 겹을 맨 위 창으로 알려 줘서, 뒤로 가기는 활동만 닫아요(날씨 창은 그대로)
+    var el = null, now = Array.prototype.slice.call(stage.children), i;
+    for (i = now.length - 1; i >= 0; i--) if (before.indexOf(now[i]) < 0) { el = now[i]; break; }
+    if (el && root.JMBack && typeof root.JMBack.register === 'function') {
+      root.JMBack.register({
+        root: function () { return el.isConnected ? el : null; },
+        close: function (r) {
+          var c = r.querySelector(CELL_CLOSE);
+          if (c) { c.click(); return true; }
+          if (typeof W.close === 'function') { W.close(); return true; }
+          return false;
+        }
+      });
+    }
+    return true;
+  }
+  function bindWind() {
+    var doc = root.document; if (!doc || root.__wxgWindBound) return; root.__wxgWindBound = true;
+    var cellOf = function (e) { return e.target && e.target.closest ? e.target.closest('[data-wx-cell="wind"]') : null; };
+    doc.addEventListener('click', function (e) { var c = cellOf(e); if (c) openWind(c); });
+    doc.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var c = cellOf(e); if (c) { e.preventDefault(); openWind(c); } });
+    var raf = 0, run = function () { raf = 0; markWind(); };
+    try { new MutationObserver(function () { if (!raf) raf = (root.requestAnimationFrame || root.setTimeout)(run, 16); }).observe(doc.body, { childList: true, subtree: true }); } catch (e) {}
+    run();
+  }
+  if (root.document) { if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', bindWind); else bindWind(); }
+
+  root.JMWxGlance = { html: html, wordOf: wordOf, rainOf: rainOf, rainFromTimeline: rainFromTimeline, sayOf: sayOf, markWind: markWind, openWind: openWind };
 })(typeof window !== 'undefined' ? window : globalThis);
