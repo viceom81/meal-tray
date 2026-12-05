@@ -1,0 +1,7 @@
+/* 큰 창이 열린 동안 아래 가운데 「닫기」 단추(js/modal-safe.js) — 오른쪽 위 ✕ 가 가려질 때를 위한 두 번째 길 */
+.ms-close { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147482000;
+  min-width: 112px; height: 48px; padding: 0 22px; border-radius: 999px; border: 3px solid #E5484D; background: #FFF; color: #B3363B;
+  font: 700 20px/1 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.28); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ms-close[hidden] { display: none; }
+.ms-close:active { transform: translateX(-50%) scale(.95); }
