@@ -89,3 +89,47 @@ console.log('gallery links ok', n);
   ok(C.videoEmbedUrl(P + 'v/') === '', 'same-origin site never embedded');
 }
 console.log('gallery video ok', n);
+
+// ───── 설명서 PDF(manualUrl · manualTitle) ─────
+{
+  const MD = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing', ID1 = '1AbCdEfGhIjKlMnOp';
+  const RAW = 'https://raw.githubusercontent.com/viceom81/jm-gallery/main/manual/a.pdf';
+  for (const u of [MD, RAW, P + 'm/a.pdf', 'https://docs.google.com/document/d/' + ID1 + '/edit', 'https://DRIVE.google.com/file/d/' + ID1 + '/view'])
+    ok(C.cleanManualUrl(u) === u, 'manual allowed: ' + u);
+  for (const bad of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:application/pdf;base64,AAAA', 'http://drive.google.com/file/d/' + ID1 + '/view', 'https://evil.com/a.pdf', 'https://drive.google.com.evil.com/a', 'https://drive.google.com@evil.com/a',
+    'https://drive.google.com:8080/a', 'https://raw.githubusercontent.com/evil/x/main/a.pdf', 'https://raw.githubusercontent.com/viceom81evil/x/a.pdf', 'https://raw.githubusercontent.com/viceom81/../evil/a.pdf', 'https://raw.githubusercontent.com/viceom81/%2e%2e/evil/a.pdf', 'https://raw.githubusercontent.com/',
+    'https://youtube.com/watch?v=abc', 'https://drive.google.com/a b', 'https://drive.google.com/a"b', 'https://drive.google.com/' + 'x'.repeat(300), '', null, undefined, 5, {}])
+    ok(C.cleanManualUrl(bad) === '', 'manual blocked: ' + String(bad).slice(0, 40));
+  ok(C.manualUrlProblem('') === '' && C.manualUrlProblem(MD) === '' && C.manualUrlProblem(RAW) === '' && C.manualUrlProblem('javascript:alert(1)') !== '' && C.manualUrlProblem('https://evil.com/a.pdf') !== '' && C.manualUrlProblem('http://drive.google.com/x') !== '', 'manualUrlProblem');
+  // 다운로드·미리 보기 주소
+  ok(C.manualDownloadUrl(MD) === 'https://drive.google.com/uc?export=download&id=' + ID1, 'drive view -> uc?export=download');
+  ok(C.manualDownloadUrl('https://drive.google.com/open?id=' + ID1) === 'https://drive.google.com/uc?export=download&id=' + ID1, 'drive open?id -> download');
+  ok(C.manualDownloadUrl(RAW) === RAW && C.manualDownloadUrl(P + 'm/a.pdf') === P + 'm/a.pdf', 'other hosts: as is');
+  ok(C.manualDownloadUrl('https://docs.google.com/document/d/' + ID1 + '/edit') === 'https://docs.google.com/document/d/' + ID1 + '/export?format=pdf', 'google doc -> pdf export');
+  ok(C.manualDownloadUrl('https://evil.com/a.pdf') === '' && C.manualDownloadUrl('javascript:alert(1)') === '', 'download url blocked for bad');
+  ok(C.manualPreviewUrl(MD) === MD && C.manualPreviewUrl('https://drive.google.com/uc?export=download&id=' + ID1) === 'https://drive.google.com/file/d/' + ID1 + '/view', 'preview url = view');
+  // 카드에 실리는 모습
+  const g2 = { id: 'l-m1', title: '설명서', url: P + 'a/' };
+  let c = C.cleanLink({ ...g2, manualUrl: MD, manualTitle: '  사용법  설명서 ' });
+  ok(c.manualUrl === MD && c.manualTitle === '사용법 설명서', 'cleanLink keeps manual fields');
+  c = C.cleanLink({ ...g2, manualUrl: 'javascript:alert(1)', manualTitle: 'ㄱ'.repeat(60) });
+  ok(c && c.manualUrl === '' && c.manualTitle.length === 40, 'bad manual ignored, card survives');
+  ok(C.cleanLink(g2).manualUrl === '' && C.cleanLink(g2).manualTitle === '', 'no manual -> empty');
+  ok(C.metaProblems({ title: 'a', manualUrl: MD }, {}).length === 0 && C.metaProblems({ title: 'a', manualUrl: '' }, {}).length === 0 && C.metaProblems({ title: 'a', manualUrl: 'javascript:alert(1)' }, {}).length === 1 && C.metaProblems({ title: 'a', manualUrl: MD, manualTitle: 'x'.repeat(41) }, {}).length === 1, 'metaProblems manual');
+  // 화면: 단추는 manualUrl 이 있을 때만
+  const noop = () => {}, el = () => ({ style: {}, setAttribute: noop, appendChild: noop, addEventListener: noop, classList: { add: noop, remove: noop, contains: () => false } });
+  Object.assign(globalThis, { document: { readyState: 'complete', addEventListener: noop, getElementById: () => null, createElement: el, head: el(), body: el() }, location: { search: '' }, localStorage: { getItem: () => null, setItem: noop, removeItem: noop }, setInterval: noop, addEventListener: noop, dispatchEvent: noop });
+  require('../../js/gallery.js');
+  const J = globalThis.JMGallery, app = { id: 'g-20261205-009', title: 'T', subjects: ['math'], thumb: 'preset:bell' };
+  ok(J._manualBox({ ...app, manualUrl: '' }) === '' && J._manualBox({ ...app }) === '' && J._manualBox(null) === '' && J._media({ ...app }) === '', 'no manualUrl -> button hidden');
+  const h = J._manualBox({ ...app, manualUrl: MD, manualTitle: '핸드벨 설명서' });
+  ok(/data-act="mopen"/.test(h) && h.includes('href="https://drive.google.com/uc?export=download&amp;id=' + ID1 + '"') && /target="_blank" rel="noopener noreferrer"/.test(h) && /📄 설명서 PDF/.test(h) && /핸드벨 설명서/.test(h) && /data-act="mprev"[^>]*>미리 보기/.test(h) && h.includes('href="' + MD + '"'), 'button: download href, new window noopener, preview link');
+  ok(!/<script|onerror|javascript:/i.test(J._manualBox({ ...app, manualUrl: MD, manualTitle: '<script>alert(1)</script>' })) && J._manualBox({ ...app, manualUrl: 'javascript:alert(1)' }) === '', 'title escaped / bad url hidden');
+  ok(/gl-media both/.test(J._media({ ...app, videoUrl: MD, manualUrl: MD })) && /gl-media"/.test(J._media({ ...app, manualUrl: MD })) && !/glManual/.test(J._media({ ...app, videoUrl: MD })), 'media row: video + manual side by side, either alone');
+  const gjs = readFileSync(new URL('../../js/gallery.js', import.meta.url), 'utf8');
+  ok(/gl-manmark/.test(gjs) && /a\.manualUrl \?/.test(gjs), 'list card has 📄 mark only with manualUrl');
+  ok(/global\.open\(dl, '_blank'\)/.test(gjs) && /w\.opener = null/.test(gjs) && /새 창이 막혔어요\. <a href=/.test(gjs), 'manual: new window, opener cut, same-window link when blocked');
+  const css = readFileSync(new URL('../../css/gallery.css', import.meta.url), 'utf8');
+  ok(/\.gl-mbtn \{[^}]*min-height: (8\d|9\d|\d{3})px/.test(css), 'manual button >= 56px tall');
+}
+console.log('gallery manual ok', n);

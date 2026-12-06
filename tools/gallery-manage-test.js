@@ -280,5 +280,47 @@ section('사용법 영상: 허용 호스트 검증 · 저장 · 기존 필드 �
   const E3b = env(); const sh = E3b.ctx.galSh_(); ok(typeof sh.getMaxColumns !== 'function' || sh.getMaxColumns() >= 27, '시트에 27번째 칸 확보');
 }
 
+/* ═════ 설명서 PDF 칸(manualUrl · manualTitle) ═════ */
+section('설명서 PDF: 허용 호스트 검증 · 저장 · 기존 필드 보존 · 지우기 · 수정기록');
+{
+  const MV = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing', RAW = 'https://raw.githubusercontent.com/viceom81/jm-gallery/main/m.pdf';
+  const okM = s => vm.runInContext('galmManualUrlOk_(' + JSON.stringify(s) + ')', U);
+  ok(okM(MV) && okM(RAW) && okM(P + 'x/a.pdf') && okM('https://docs.google.com/document/d/abcdefghij/edit'), 'galmManualUrlOk_ 허용');
+  for (const bad of ['http://drive.google.com/file/d/abcdefghij/view', 'javascript:alert(1)', 'https://evil.com/a.pdf', 'https://drive.google.com.evil.com/x', 'https://drive.google.com@evil.com/x', 'https://drive.google.com:8080/x', 'https://raw.githubusercontent.com/evil/x/a.pdf', 'https://raw.githubusercontent.com/viceom81/../evil/a.pdf', 'https://raw.githubusercontent.com/viceom81/%2e%2e/a.pdf', 'https://drive.google.com/a b', 'https://drive.google.com/a"b', 'https://drive.google.com/' + 'x'.repeat(300), '', null, 5, 'https://youtube.com/watch?v=abc'])
+    ok(!okM(bad), 'galmManualUrlOk_ 거절: ' + String(bad).slice(0, 40));
+  const E2 = env(); const id = ID;
+  const meta = (extra) => ({ title: '숫자 세기', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
+  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: MV, manualTitle: '숫자 세기 설명서' }) });
+  ok(rr.ok && rr.manual === 1 && ['manualUrl', 'manualTitle'].every(k => rr.changed.includes(k)), '설명서 저장 성공 + 서버가 manual:1 로 알려요: ' + JSON.stringify(rr));
+  let a2 = E2.idx().apps[0]; ok(a2.manualUrl === MV && a2.manualTitle === '숫자 세기 설명서' && a2.title === '숫자 세기' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드 보존');
+  ok(E2.idx().apps[1].manualUrl === undefined, '다른 카드에는 안 생겨요');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ title: '글만 고침' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.manualUrl === MV && !rr.changed.some(k => /^manual/.test(k)), '설명서 칸 없이 저장하면 그대로');
+  const row2 = E2.ctx.galRowBy_(id); ok(row2.manual && row2.manual.u === MV && row2.manual.t === '숫자 세기 설명서', '접수 시트 「설명서」 열에도 기록');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: RAW, manualTitle: '' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.manualUrl === RAW && a2.manualTitle === undefined, '바꾸고 이름을 비우면 이름 칸이 지워져요');
+  for (const [why, mm] of [['허용 밖 호스트', { manualUrl: 'https://evil.com/a.pdf' }], ['javascript:', { manualUrl: 'javascript:alert(1)' }], ['http', { manualUrl: 'http://drive.google.com/file/d/abcdefghij/view' }], ['너무 긴 이름', { manualUrl: MV, manualTitle: 'ㄱ'.repeat(41) }], ['raw 다른 사용자', { manualUrl: 'https://raw.githubusercontent.com/evil/x/a.pdf' }], ['긴 주소', { manualUrl: 'https://drive.google.com/' + 'x'.repeat(300) }]]) {
+    const x = E2.m('galleryManageEditMeta', { id, meta: meta(mm) }); ok(!x.ok && /^(manual|bad)$/.test(x.error), why + ' 거절 → ' + x.error);
+  }
+  a2 = E2.idx().apps[0]; ok(a2.manualUrl === RAW, '거절된 요청은 저장소를 안 바꿔요');
+  rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: '' }) });
+  a2 = E2.idx().apps[0]; ok(rr.ok && !('manualUrl' in a2) && !('manualTitle' in a2), '주소를 비우면 설명서 칸이 지워져요');
+  const logTxt = JSON.stringify(E2.sheets['갤러리수정기록'] || {}); ok(/설명서 drive\.google\.com/.test(logTxt) && /설명서 지움/.test(logTxt) && !logTxt.includes('1AbCdEfGhIjKlMnOp'), '수정기록에 호스트만 남아요');
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터', desc: '설명', author: '지구별 선생님', subjects: ['math'], grades: ['전학년'], level: ['기본교육과정'], tags: ['수'], url: P + 'math-playground/', manualUrl: MV, manualTitle: '놀이터 설명서', videoUrl: '' } });
+  let l2 = E2.lnk().links[0]; ok(rr.ok && rr.manual === 1 && l2.manualUrl === MV && l2.manualTitle === '놀이터 설명서' && l2.thumb === 'link-thumbs/math-playground.jpg', '바깥 카드 설명서 저장 + 기존 필드 보존');
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터 둘', url: P + 'math-playground/', subjects: ['math'], grades: ['전학년'] } });
+  l2 = E2.lnk().links[0]; ok(rr.ok && l2.manualUrl === MV, '설명서 칸 없이 저장하면 그대로');
+  rr = E2.m('galleryManageEditLink', { id: LID, link: { title: 'a', url: P + 'a/', manualUrl: 'https://evil.com/x' } }); ok(!rr.ok && rr.error === 'manual', '바깥 카드도 허용 밖 호스트는 거절');
+  rr = call(E2, 'galleryManageEditLink', { id: LID, link: { title: '수학 놀이터 둘', url: P + 'math-playground/', subjects: ['math'], grades: ['전학년'], manualUrl: '' } });
+  l2 = E2.lnk().links[0]; ok(rr.ok && !('manualUrl' in l2) && !('manualTitle' in l2), '바깥 카드 설명서 지우기');
+  const mm2 = vm.runInContext('galMeta_(' + JSON.stringify({ title: 't', desc: 'd', manualUrl: MV, manualTitle: '제목' }) + ', {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100})', U);
+  ok(mm2.manual && mm2.manual.url === MV && mm2.manual.title === '제목', 'galMeta_(올리기)가 설명서를 받아요');
+  eq(vm.runInContext('galMeta_({title:"t"}, {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100}).manual', U), null, '설명서 칸이 없으면 manual=null');
+  let thrown2 = ''; try { vm.runInContext('galMeta_({title:"t",manualUrl:"https://evil.com/x"}, {maxTitle:30,maxDesc:120,maxHow:300,maxSources:100})', U); } catch (e) { thrown2 = e.code; } eq(thrown2, 'manual', 'galMeta_ 허용 밖 주소는 manual 오류');
+  const ent = vm.runInContext('galIndexManual_({id:"x"}, {manual:{u:' + JSON.stringify(MV) + ',t:"제목"}})', U); ok(ent.manualUrl === MV && ent.manualTitle === '제목', 'galIndexManual_ 승인 때 index 칸으로');
+  ok(!('manualUrl' in vm.runInContext('galIndexManual_({id:"x"}, {manual:{u:"https://evil.com/x",t:""}})', U)) && !('manualUrl' in vm.runInContext('galIndexManual_({id:"x"}, {manual:null})', U)), '나쁜 주소·빈 칸은 승인 때 무시');
+  const E3c = env(); const sh3 = E3c.ctx.galSh_(); ok(typeof sh3.getMaxColumns !== 'function' || sh3.getMaxColumns() >= 28, '시트에 28번째 칸 확보');
+}
+
 console.log('\n통과 ' + pass + ' · 실패 ' + fail);
 process.exit(fail ? 1 : 0);

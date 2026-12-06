@@ -1330,7 +1330,7 @@ function noteList_(b) {
  * 모든 동작은 POST { action:'gallery…', … } 로만 받아요(열쇠·PIN 이 주소에 남지 않게). 관리자 열쇠(atk)는 메시지함 로그인(msgLogin)과 같아요.
  *   galleryRules  {}                          누구나: 현재 주의사항판 { version, hash, updated, rules, raw }
  *   galleryRules  {atk, rules, reconsent?}    관리자: 주의사항 고쳐 저장(판번호 +1). 저장한 원문(raw)의 sha256 이 rulesHash 예요(갤러리 창이 받은 rules.json 원문의 sha256 과 같아요)
- *   galleryUpload {name,token|tok,clientV,meta{title,desc,how,sources,subjects[],grades[],level[],tags[],authorShown,thumb,videoUrl?,videoTitle?,videoThumb?},html,bytes,sha256,rulesVersion,rulesHash,agreed[],checks{block[],warn[],detail[]}}
+ *   galleryUpload {name,token|tok,clientV,meta{title,desc,how,sources,subjects[],grades[],level[],tags[],authorShown,thumb,videoUrl?,videoTitle?,videoThumb?,manualUrl?,manualTitle?},html,bytes,sha256,rulesVersion,rulesHash,agreed[],checks{block[],warn[],detail[]}}
  *                  → {ok:true,id,status:'pending',message} | {ok:false,error:'name|agree|rules|block|size|limit|bad|server…',message,checks?}
  *                  meta.thumb: null | {kind:'preset',key} | {kind:'image',data:'data:image/jpeg|png|webp;base64,…'}. html 은 UTF-8 파일 바이트의 base64.
  *   galleryMine   {token}                     내가 올린 것의 상태(반려 사유 포함)
@@ -1344,8 +1344,8 @@ function noteList_(b) {
  * GitHub 토큰은 스크립트 속성 GH_TOKEN 에만 둬요(시트 메뉴 「갤러리 GitHub 토큰 넣기」). 저장소 이름은 GAL_REPO 속성으로 바꿀 수 있어요(기본 viceom81/jm-gallery).
  * 이 절의 galRunChecks_·galRulesValidate_·galIndexEntry_ 는 시트·네트워크를 쓰지 않는 순수 함수예요(tools/gallery-server-test.js 가 시험해요). */
 var GAL_SHEET = '갤러리접수', GALF_SHEET = '갤러리파일', GALC_SHEET = '갤러리동의', GALR_SHEET = '주의사항판';
-var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt', 'video'];
-var GAL_HEADERS = ['id', '접수일시', '업로더이름', '기기열쇠', '제목', '설명', '사용법', '교과', '학년', '수준', '태그', '출처', '이름표시', '파일크기', 'sha256', '대표그림', '점검결과', '올린기기점검', '상태', '반려사유', '처리자', '처리일시', '커밋sha', '버전', '동의판', '동의일시', '사용법영상'];
+var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt', 'video', 'manual'];
+var GAL_HEADERS = ['id', '접수일시', '업로더이름', '기기열쇠', '제목', '설명', '사용법', '교과', '학년', '수준', '태그', '출처', '이름표시', '파일크기', 'sha256', '대표그림', '점검결과', '올린기기점검', '상태', '반려사유', '처리자', '처리일시', '커밋sha', '버전', '동의판', '동의일시', '사용법영상', '설명서'];
 var GALF_HEADERS = ['id', '종류', '순번', '자료'];
 var GALC_HEADERS = ['일시', '이름', '기기열쇠', '앱id', '판번호', 'rules해시', '동의항목'];
 var GALR_HEADERS = ['판번호', '일시', '수정자', '원문', 'sha256'];
@@ -1494,6 +1494,11 @@ function galIndexVideo_(entry, row) {
   if (row && row.video && galmVideoUrlOk_(row.video.u)) { entry.videoUrl = row.video.u; if (row.video.t) entry.videoTitle = row.video.t; if (row.video.h) entry.videoThumb = row.video.h; }
   return entry;
 }
+/** 설명서 PDF: 접수 줄(row.manual)에 있으면 index.json 칸에 manualUrl·manualTitle 로 옮겨요(허용 호스트만 다시 확인). */
+function galIndexManual_(entry, row) {
+  if (row && row.manual && galmManualUrlOk_(row.manual.u)) { entry.manualUrl = row.manual.u; if (row.manual.t) entry.manualTitle = row.manual.t; }
+  return entry;
+}
 function galJson_(s, dflt) { try { var v = JSON.parse(s); return v == null ? dflt : v; } catch (e) { return dflt; } }
 
 /* ── 시트 ── */
@@ -1507,8 +1512,10 @@ function galEnsureCols_(sh) {
   var n = GAL_KEYS.length;
   try {
     if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());
-    var hc = sh.getRange(1, n);
-    if (!String(hc.getValue() || '')) { try { sh.getRange(1, n, sh.getMaxRows(), 1).setNumberFormat('@'); } catch (e) {} hc.setValue(GAL_HEADERS[n - 1]).setFontWeight('bold'); }
+    for (var c = 27; c <= n; c++) { // 27열(사용법영상)부터는 나중에 덧붙은 칸이라 머리글이 비어 있으면 채워요
+      var hc = sh.getRange(1, c);
+      if (!String(hc.getValue() || '')) { try { sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@'); } catch (e) {} hc.setValue(GAL_HEADERS[c - 1]).setFontWeight('bold'); }
+    }
   } catch (e) {}
 }
 function galFSh_() { return msgSheet_(GALF_SHEET, GALF_HEADERS, [1, 2, 3, 4]); }
@@ -1527,6 +1534,7 @@ function galRowObj_(v, r) {
   o.showName = o.showName === 'Y'; o.bytes = Number(o.bytes) || 0; // thumb: '' | 'preset:키' | 'image:jpg|png|webp'
   o.checks = galJson_(o.checks, { block: [], warn: [], pass: [] }); o.cchecks = galJson_(o.cchecks, null);
   var vd = galJson_(o.video, null); o.video = vd && typeof vd === 'object' && galmVideoUrlOk_(vd.u) ? { u: String(vd.u), t: String(vd.t || '').slice(0, 40), h: galmVideoThumbOk_(vd.h) ? String(vd.h) : '' } : null; // 사용법 영상(없으면 null)
+  var md = galJson_(o.manual, null); o.manual = md && typeof md === 'object' && galmManualUrlOk_(md.u) ? { u: String(md.u), t: String(md.t || '').slice(0, 40) } : null; // 설명서 PDF(없으면 null)
   return o;
 }
 function galRows_() {
@@ -1744,7 +1752,8 @@ function galMeta_(m, lim) {
     title: galTxt_(m.title, lim.maxTitle, '제목', true), desc: galTxt_(m.desc, lim.maxDesc, '설명', false), how: howOut, sources: galTxt_(m.sources, lim.maxSources, '출처', false),
     subjects: galList3_(m.subjects, 4, 30, /^[a-z][a-z0-9_]*$/), grades: galList3_(m.grades, 6, 10), level: galList3_(m.level, 4, 12), tags: galList3_(m.tags, 8, 12),
     showName: m.authorShown === false ? false : true,
-    video: (m.videoUrl === undefined && m.videoTitle === undefined && m.videoThumb === undefined) ? null : galmVideoClean_(m.videoUrl, m.videoTitle, m.videoThumb) // null = 건드리지 않음 · {url:'',title:''} = 지움
+    video: (m.videoUrl === undefined && m.videoTitle === undefined && m.videoThumb === undefined) ? null : galmVideoClean_(m.videoUrl, m.videoTitle, m.videoThumb), // null = 건드리지 않음 · {url:'',title:''} = 지움
+    manual: (m.manualUrl === undefined && m.manualTitle === undefined) ? null : galmManualClean_(m.manualUrl, m.manualTitle) // 설명서 PDF: 같은 규칙
   };
 }
 /** 대표 그림: null → '' · preset → 'preset:키' · image(data URL) → {ext, b64}. 모양이 틀리면 userErr_. */
@@ -1805,7 +1814,7 @@ function galUpload_(b) {
     var at = galNow_(), checksJson = JSON.stringify(res);
     if (checksJson.length > 40000) checksJson = JSON.stringify({ v: res.v, bytes: res.bytes, block: [], warn: res.warn.slice(0, 40), pass: res.pass });
     var line = [id, at, noteCell_(name), dev, noteCell_(meta.title), noteCell_(meta.desc), noteCell_(meta.how), JSON.stringify(meta.subjects), JSON.stringify(meta.grades), JSON.stringify(meta.level), JSON.stringify(meta.tags),
-      noteCell_(meta.sources), meta.showName ? 'Y' : 'N', bytes.length, sha, th.spec, checksJson, cc ? JSON.stringify(cc) : '', GAL_ST.wait, '', '', '', '', 1, R.version, at, (meta.video && meta.video.url) ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : ''];
+      noteCell_(meta.sources), meta.showName ? 'Y' : 'N', bytes.length, sha, th.spec, checksJson, cc ? JSON.stringify(cc) : '', GAL_ST.wait, '', '', '', '', 1, R.version, at, (meta.video && meta.video.url) ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : '', (meta.manual && meta.manual.url) ? JSON.stringify({ u: meta.manual.url, t: meta.manual.title }) : ''];
     galSh_().appendRow(line);
     galFilePut_(id, 'html', b64);
     if (th.b64) galFilePut_(id, 'thumb', th.b64);
@@ -1838,7 +1847,7 @@ function galBlocklist_() {
 function galPubRow_(o) {
   return { id: o.id, at: o.at, name: o.name, dev: o.dev.slice(0, 6), title: o.title, desc: o.desc, how: o.how, subjects: o.subjects, grades: o.grades, level: o.level, tags: o.tags, sources: o.sources, showName: o.showName,
     bytes: o.bytes, sha: o.sha.slice(0, 12), thumb: o.thumb, checks: o.checks, cchecks: o.cchecks, status: o.status, reason: o.reason, by: o.by, byAt: o.byAt, commit: o.commit ? o.commit.slice(0, 7) : '',
-    consent: { at: o.consentAt, v: Number(o.rulesV) || 0 }, video: o.video ? { url: o.video.u, title: o.video.t, thumb: o.video.h } : null };
+    consent: { at: o.consentAt, v: Number(o.rulesV) || 0 }, video: o.video ? { url: o.video.u, title: o.video.t, thumb: o.video.h } : null, manual: o.manual ? { url: o.manual.u, title: o.manual.t } : null };
 }
 function galList_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
@@ -1882,7 +1891,7 @@ function galApprove_(b) {
     // 순서: 파일 → 대표 그림 → index.json(마지막). 중간에 실패해도 index 에 안 올라가서 갤러리에는 안 보여요(다시 누르면 이어서 해요).
     galGhPut_(tok, 'apps/' + o.id + '/app.html.txt', b64, '프로그램 ' + o.id + ' 추가');
     if (tb64) galGhPut_(tok, thumbPath, tb64, '프로그램 ' + o.id + ' 대표 그림');
-    var entry = galIndexVideo_(galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : ''), o);
+    var entry = galIndexManual_(galIndexVideo_(galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : ''), o), o);
     entry.checks = { warn: again.warn.map(function (x) { return x.id; }), block: [] };
     var commit = galIndexUpdate_(tok, function (idx) {
       idx.rulesVersion = R.version;
@@ -1944,10 +1953,10 @@ function galDelete_(b) {
  *   galleryManageList     {atk}                     → {apps:[index.json 의 모든 칸(숨긴 것 포함)], links:[links.json 의 모든 카드], limits, repo}  (GitHub 에서 바로 읽어서 Pages 지연이 없어요)
  *   galleryManageGetCode  {atk,id,hist?}            → {html(base64), sha, bytes, version}  hist = 옛 버전 파일 이름(history 폴더 안)
  *   galleryManageHistory  {atk,id}                  → {items:[{name,at,ver,bytes}]}  최신순
- *   galleryManageEditMeta {atk,id,meta{title,desc,how,sources,subjects,grades,level,tags,authorShown,videoUrl?,videoTitle?,videoThumb?},thumb?}  thumb: 없으면 그대로 · null → 그림 없음 · {kind:'preset',key} · {kind:'image',data}
+ *   galleryManageEditMeta {atk,id,meta{title,desc,how,sources,subjects,grades,level,tags,authorShown,videoUrl?,videoTitle?,videoThumb?,manualUrl?,manualTitle?},thumb?}  thumb: 없으면 그대로 · null → 그림 없음 · {kind:'preset',key} · {kind:'image',data}
  *   galleryManageEditCode {atk,id,html(base64),baseSha}  baseSha = 편집기가 불러온 파일의 sha256(다른 곳에서 먼저 고쳤으면 stale). 자동 점검(막기)에 걸리면 저장 안 해요. 저장 전 현재 파일을 apps/<id>/history/ 에 백업.
  *   galleryManageRestore  {atk,id,name}             옛 버전으로 되돌리기(되돌리기 전 현재 파일도 백업 → 새 버전 번호)
- *   galleryManageEditLink {atk,id,link{title,desc,author,authorShown,subjects,grades,level,tags,url,videoUrl?,videoTitle?,videoThumb?},thumb?}  url 은 https://viceom81.github.io/ 로 시작하는 것만
+ *   galleryManageEditLink {atk,id,link{title,desc,author,authorShown,subjects,grades,level,tags,url,videoUrl?,videoTitle?,videoThumb?,manualUrl?,manualTitle?},thumb?}  url 은 https://viceom81.github.io/ 로 시작하는 것만
  *   galleryManageHide     {atk,id,hide}             올린 프로그램·바깥 카드 모두. 숨겨도 관리자 목록에는 남아요(index.json·links.json 의 status:'hidden').
  *   galleryManageDelete   {atk,id}                  올린 프로그램(파일·그림 포함)·바깥 카드 삭제
  * 감사 기록: 시트 「갤러리수정기록」에 일시·처리자(로그인 이름표)·동작·대상·요약(바뀐 칸 이름·크기만, 내용·비밀번호는 안 남겨요)·커밋을 한 줄씩. 숨김 목록은 스크립트 속성 GAL_HIDE_IDS 에도 두어 galleryBlocklist 가 바로 반영해요.
@@ -2002,6 +2011,37 @@ function galmApplyVideo_(entry, v) {
   });
   return changed;
 }
+/** 설명서 PDF 주소(선택): https 이고 호스트가 drive.google.com · docs.google.com · viceom81.github.io · raw.githubusercontent.com(이 호스트는 /viceom81/ 경로만, '..'·%2e 없음)일 때만. 순수 함수 */
+var GALM_MANUAL_HOSTS = ['drive.google.com', 'docs.google.com', 'viceom81.github.io', 'raw.githubusercontent.com'];
+function galmManualUrlOk_(u) {
+  if (typeof u !== 'string' || u.length < 12 || u.length > 300 || /[\s\u0000-\u001f\\<>"'`]/.test(u)) return false;
+  var m = /^https:\/\/([^\/?#:@]+)(?:[\/?#].*)?$/.exec(u);
+  if (!m || GALM_MANUAL_HOSTS.indexOf(m[1].toLowerCase()) < 0) return false;
+  if (m[1].toLowerCase() === 'raw.githubusercontent.com') {
+    var path = /^https:\/\/[^\/?#]+([^?#]*)/.exec(u)[1];
+    if (!/^\/viceom81\/[^\/]/i.test(path) || /(^|\/)\.\.?(\/|$)|%2e|%2f|%5c/i.test(path)) return false;
+  }
+  return true;
+}
+/** 설명서 주소·이름 → {url, title}. 주소가 비면 {url:'',title:''}(지움). 허용 밖 주소는 userErr_('manual') */
+function galmManualClean_(url, title) {
+  var u = String(url == null ? '' : url).trim();
+  if (!u) return { url: '', title: '' };
+  if (!galmManualUrlOk_(u)) throw userErr_('manual', '설명서 주소는 구글 드라이브·구글 문서·viceom81.github.io 주소(https://로 시작)만 쓸 수 있어요.');
+  return { url: u, title: galTxt_(title, 40, '설명서 이름', false) };
+}
+/** 순수 함수: 칸(entry)에 설명서 고침(v = galmManualClean_ 결과, null 이면 그대로)을 적용하고 바뀐 칸 이름('manualUrl','manualTitle') 목록을 돌려줘요. 주소를 비우면 두 칸을 모두 지워요. */
+function galmApplyManual_(entry, v) {
+  var changed = [];
+  if (!v) return changed;
+  if (!v.url) { ['manualUrl', 'manualTitle'].forEach(function (k) { if (entry[k] !== undefined) { delete entry[k]; changed.push(k); } }); return changed; }
+  var vals = { manualUrl: v.url, manualTitle: v.title || '' };
+  Object.keys(vals).forEach(function (k) {
+    if (vals[k]) { if (entry[k] !== vals[k]) { entry[k] = vals[k]; changed.push(k); } }
+    else if (entry[k] !== undefined) { delete entry[k]; changed.push(k); }
+  });
+  return changed;
+}
 function galmWho_(h) { // 로그인 이름표(없으면 「관리자」)
   try {
     var sh = msgSSh_(), last = sh.getLastRow();
@@ -2024,6 +2064,7 @@ function galmLinkClean_(l, prev) {
     thumb: String(prev.thumb || ''), url: String(l.url), status: prev.status === 'hidden' ? 'hidden' : 'published'
   };
   if (l.authorShown === false) out.authorShown = false;
+  if (l.manualUrl !== undefined || l.manualTitle !== undefined) { var mv = galmManualClean_(l.manualUrl, l.manualTitle); out.manualUrl = mv.url; out.manualTitle = mv.title; } // 없으면(undefined) 기존 설명서 칸을 그대로 둬요
   if (l.videoUrl !== undefined || l.videoTitle !== undefined || l.videoThumb !== undefined) { var vv = galmVideoClean_(l.videoUrl, l.videoTitle, l.videoThumb); out.videoUrl = vv.url; out.videoTitle = vv.title; out.videoThumb = vv.thumb; } // 없으면(undefined) 기존 영상 칸을 그대로 둬요
   return out;
 }
@@ -2136,15 +2177,15 @@ function galmEditMeta_(b) {
     if (th) { newThumb = galmThumbPutApp_(tok, id, th, cur, cur.thumb); }
     var commit = galmJsonUpdate_(tok, 'index.json', { v: 1, apps: [] }, function (o) {
       var e = galmFindApp_(o, id); if (!e) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
-      changed = galmApplyMeta_(e, meta, row ? row.name : '').concat(galmApplyVideo_(e, meta.video));
+      changed = galmApplyMeta_(e, meta, row ? row.name : '').concat(galmApplyVideo_(e, meta.video), galmApplyManual_(e, meta.manual));
       if (th && e.thumb !== newThumb) { e.thumb = newThumb; changed.push('thumb'); }
       e.updated = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
       o.v = 1;
     }, '프로그램 ' + id + ' 정보 고침');
-    if (row) galSet_(row, { title: meta.title, desc: meta.desc, how: meta.how, sources: meta.sources, subjects: JSON.stringify(meta.subjects), grades: JSON.stringify(meta.grades), level: JSON.stringify(meta.level), tags: JSON.stringify(meta.tags), showName: meta.showName ? 'Y' : 'N', video: meta.video ? (meta.video.url ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : '') : row.video ? JSON.stringify(row.video) : '', thumb: !th ? row.thumb : (/^preset:/.test(newThumb) ? newThumb : newThumb ? 'image:' + newThumb.split('.').pop() : ''), commit: commit });
-    galmLog_(h, '정보 수정', id, (changed.join(',') || '바뀐 곳 없음') + (meta.video ? (meta.video.url ? ' [영상 ' + galmVideoHost_(meta.video.url) + ']' : ' [영상 지움]') : ''), commit);
+    if (row) galSet_(row, { title: meta.title, desc: meta.desc, how: meta.how, sources: meta.sources, subjects: JSON.stringify(meta.subjects), grades: JSON.stringify(meta.grades), level: JSON.stringify(meta.level), tags: JSON.stringify(meta.tags), showName: meta.showName ? 'Y' : 'N', video: meta.video ? (meta.video.url ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : '') : row.video ? JSON.stringify(row.video) : '', manual: meta.manual ? (meta.manual.url ? JSON.stringify({ u: meta.manual.url, t: meta.manual.title }) : '') : row.manual ? JSON.stringify(row.manual) : '', thumb: !th ? row.thumb : (/^preset:/.test(newThumb) ? newThumb : newThumb ? 'image:' + newThumb.split('.').pop() : ''), commit: commit });
+    galmLog_(h, '정보 수정', id, (changed.join(',') || '바뀐 곳 없음') + (meta.video ? (meta.video.url ? ' [영상 ' + galmVideoHost_(meta.video.url) + ']' : ' [영상 지움]') : '') + (meta.manual ? (meta.manual.url ? ' [설명서 ' + galmVideoHost_(meta.manual.url) + ']' : ' [설명서 지움]') : ''), commit);
     galBump_();
-    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7), rev: galRev_(), video: 1 };
+    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7), rev: galRev_(), video: 1, manual: 1 };
   } finally { lock.releaseLock(); }
 }
 /** 코드 한 벌 쓰기(수정·되돌리기 공통). entry 는 index.json 칸, 점검(res)은 호출한 쪽에서 끝냈어요. baseSha(편집기가 불러온 파일의 sha256)가 있으면 저장소의 실제 파일과 같아야 해요. */
@@ -2234,15 +2275,16 @@ function galmEditLink_(b) {
     var commit = galmJsonUpdate_(tok, 'links.json', { v: 1, links: [] }, function (o) {
       var e = galmFindLink_(o, id); if (!e) throw userErr_('none', '그 카드를 찾지 못했어요.');
       var before = JSON.stringify(e); changed = [];
-      Object.keys(clean).forEach(function (k) { if (k === 'videoUrl' || k === 'videoTitle' || k === 'videoThumb') return; if (JSON.stringify(e[k]) !== JSON.stringify(clean[k])) changed.push(k); });
+      Object.keys(clean).forEach(function (k) { if (k === 'videoUrl' || k === 'videoTitle' || k === 'videoThumb' || k === 'manualUrl' || k === 'manualTitle') return; if (JSON.stringify(e[k]) !== JSON.stringify(clean[k])) changed.push(k); });
       if (clean.videoUrl !== undefined) changed = changed.concat(galmApplyVideo_(e, { url: clean.videoUrl, title: clean.videoTitle, thumb: clean.videoThumb })); // 영상 칸은 따로(비우면 지워요)
+      if (clean.manualUrl !== undefined) changed = changed.concat(galmApplyManual_(e, { url: clean.manualUrl, title: clean.manualTitle })); // 설명서 칸도 따로(비우면 지워요)
       ['subject', 'grade'].forEach(function (k) { delete e[k]; }); // 예전 한 칸짜리 이름은 지워요(subjects·grades 로 바꿔 써요)
-      Object.keys(clean).forEach(function (k) { if (k !== 'videoUrl' && k !== 'videoTitle' && k !== 'videoThumb') e[k] = clean[k]; });
+      Object.keys(clean).forEach(function (k) { if (['videoUrl', 'videoTitle', 'videoThumb', 'manualUrl', 'manualTitle'].indexOf(k) < 0) e[k] = clean[k]; });
       if (clean.authorShown === undefined) delete e.authorShown;
       o.v = 1;
     }, '카드 ' + id + ' 고침');
-    galmLog_(h, '바깥 카드 수정', id, (changed.join(',') || '바뀐 곳 없음') + (clean.videoUrl !== undefined ? (clean.videoUrl ? ' [영상 ' + galmVideoHost_(clean.videoUrl) + ']' : ' [영상 지움]') : ''), commit);
-    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7), video: 1 };
+    galmLog_(h, '바깥 카드 수정', id, (changed.join(',') || '바뀐 곳 없음') + (clean.videoUrl !== undefined ? (clean.videoUrl ? ' [영상 ' + galmVideoHost_(clean.videoUrl) + ']' : ' [영상 지움]') : '') + (clean.manualUrl !== undefined ? (clean.manualUrl ? ' [설명서 ' + galmVideoHost_(clean.manualUrl) + ']' : ' [설명서 지움]') : ''), commit);
+    return { ok: true, id: id, changed: changed, commit: commit.slice(0, 7), video: 1, manual: 1 };
   } finally { lock.releaseLock(); }
 }
 function galmHide_(b) {

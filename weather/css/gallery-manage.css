@@ -130,3 +130,4 @@ html:has(.gm-ov:not([hidden]):not(.gm-stage)), body:has(.gm-ov:not([hidden]):not
 .gm-vidbox > b { font-size: .95em; color: #5C4300; font-weight: 600; }
 .gm-vidrow { display: flex; gap: .5em; align-items: stretch; flex-wrap: wrap; } .gm-vidrow input { flex: 1; min-width: 12em; }
 .gm-vidbox .gm-btn { min-height: 2.6em; }
+.gm-manbox { border-color: #2E9C8C; background: #F1FBF8; } .gm-manbox > b { color: #14554B; }

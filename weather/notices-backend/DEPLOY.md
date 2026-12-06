@@ -270,3 +270,6 @@
 
 ### (2026-12-06) 에이랩 「사용법 영상」 칸 — Code.gs 재배포 한 번 더 필요
 `galleryUpload`·`galleryManageEditMeta`·`galleryManageEditLink` 가 `videoUrl`·`videoTitle`·`videoThumb`(허용 호스트: drive.google.com · youtube.com · www.youtube.com · youtu.be · viceom81.github.io, 그림은 + i.ytimg.com · img.youtube.com)을 저장해요. **Code.gs 를 다시 배포(새 버전)** 해야 하고, 시트 「갤러리」 탭 맨 끝(AA열)에 「사용법영상」 열이 자동으로 덧붙어요. 재배포 전에 영상 칸을 저장하면 화면이 「서버 업데이트가 필요해요」 안내를 해요(다른 글은 저장돼요). 값 넣기: `node tools/set-video-link.mjs <id> <url> [제목]`(README 는 jm-gallery 의 「사용법 영상」 절).
+
+### (2026-12-06) 에이랩 「설명서(PDF)」 칸 — Code.gs 재배포 한 번 더
+`galleryUpload`·`galleryManageEditMeta`·`galleryManageEditLink` 가 `manualUrl`·`manualTitle`(허용 호스트: drive.google.com · docs.google.com · viceom81.github.io · raw.githubusercontent.com/viceom81/…)도 저장해요. **Code.gs 를 다시 배포(새 버전)** 하면 시트 「갤러리」 탭 맨 끝(AB열)에 「설명서」 열이 자동으로 덧붙어요. 재배포 전에 설명서 칸을 저장하면 「서버 업데이트가 필요해요」 안내가 떠요. 한 줄 입력: `node tools/set-video-link.mjs <id> --manual <PDF 주소> [--manual-title 제목]`.

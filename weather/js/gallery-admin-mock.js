@@ -109,6 +109,17 @@
     ['videoUrl', 'videoTitle', 'videoThumb'].forEach(function (k) { if (vals[k]) { if (x[k] !== vals[k]) { x[k] = vals[k]; ch.push(k); } } else if (x[k] !== undefined) { delete x[k]; ch.push(k); } });
     return null;
   }
+  var MH = ['drive.google.com', 'docs.google.com', 'viceom81.github.io', 'raw.githubusercontent.com'];
+  function mok(u) { return vok(u, MH) && (!/^https:\/\/raw\.githubusercontent\.com/i.test(u) || /^https:\/\/raw\.githubusercontent\.com\/viceom81\/[^\/]/i.test(u)); }
+  // 설명서 칸 적용(서버 galmApplyManual_ 흉내)
+  function applyManual(x, src, ch) {
+    if (src.manualUrl === undefined && src.manualTitle === undefined) return null;
+    var u = String(src.manualUrl || '').trim(), t = String(src.manualTitle || '').trim().slice(0, 40);
+    if (u && !mok(u)) return err('manual', '설명서 주소는 구글 드라이브·구글 문서·viceom81.github.io 주소(https://로 시작)만 쓸 수 있어요.');
+    var vals = u ? { manualUrl: u, manualTitle: t } : { manualUrl: '', manualTitle: '' };
+    ['manualUrl', 'manualTitle'].forEach(function (k) { if (vals[k]) { if (x[k] !== vals[k]) { x[k] = vals[k]; ch.push(k); } } else if (x[k] !== undefined) { delete x[k]; ch.push(k); } });
+    return null;
+  }
   function manage(b) {
     if (Q.get('mockmanage') === 'old') return err('action', '모르는 동작이에요.');
     if (!md) mseed();
@@ -122,8 +133,8 @@
       var ch = []; ['title', 'desc', 'how', 'sources', 'subjects', 'grades', 'level', 'tags'].forEach(function (k) { if (JSON.stringify(x[k]) !== JSON.stringify(m[k] == null ? x[k] : m[k])) { x[k] = m[k] == null ? x[k] : m[k]; ch.push(k); } });
       if ((m.authorShown !== false) !== (x.authorShown !== false)) { x.authorShown = m.authorShown !== false; x.author = x.authorShown ? '엄OO' : ''; ch.push('authorShown'); }
       if (b.thumb !== undefined) { x.thumb = b.thumb === null ? '' : b.thumb.kind === 'preset' ? 'preset:' + b.thumb.key : 'apps/' + id + '/thumb.jpg'; ch.push('thumb'); }
-      var ve = applyVideo(x, m, ch); if (ve) return ve;
-      return { ok: true, id: id, changed: ch, commit: 'abc1234', video: 1 };
+      var ve = applyVideo(x, m, ch); if (ve) return ve; var me = applyManual(x, m, ch); if (me) return me;
+      return { ok: true, id: id, changed: ch, commit: 'abc1234', video: 1, manual: 1 };
     }
     if (a === 'galleryManageEditLink') {
       if (!l) return err('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.');
@@ -131,8 +142,8 @@
       if (!String(k.title || '').trim()) return err('bad', '제목을 적어 주세요.');
       var cl = []; ['title', 'desc', 'author', 'subjects', 'grades', 'level', 'tags', 'url'].forEach(function (f) { if (JSON.stringify(l[f]) !== JSON.stringify(k[f])) { l[f] = k[f]; cl.push(f); } });
       if (b.thumb !== undefined) { l.thumb = b.thumb === null ? '' : 'link-thumbs/' + id + '.jpg'; cl.push('thumb'); }
-      var ve2 = applyVideo(l, k, cl); if (ve2) return ve2;
-      return { ok: true, id: id, changed: cl, commit: 'abc1235', video: 1 };
+      var ve2 = applyVideo(l, k, cl); if (ve2) return ve2; var me2 = applyManual(l, k, cl); if (me2) return me2;
+      return { ok: true, id: id, changed: cl, commit: 'abc1235', video: 1, manual: 1 };
     }
     if (a === 'galleryManageHide') { var t = x || l; if (!t) return err('none', '그 카드를 찾지 못했어요. 목록을 새로 불러 주세요.'); var hd = b.hide !== false; t.status = hd ? 'hidden' : 'published'; if (hd) md.hide[id] = 1; else delete md.hide[id]; return { ok: true, id: id, hidden: hd, commit: 'abc1236' }; }
     if (a === 'galleryManageDelete') { if (!x && !l) return err('none', '그 카드를 찾지 못했어요.'); md.apps = md.apps.filter(function (q) { return q.id !== id; }); md.links = md.links.filter(function (q) { return q.id !== id; }); return { ok: true, id: id, deleted: true }; }

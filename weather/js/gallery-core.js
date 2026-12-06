@@ -336,6 +336,44 @@
     return cleanVideoThumb(u) ? '' : 'https:// 로 시작하는 구글 드라이브·유튜브·viceom81.github.io 그림 주소만 쓸 수 있어요.';
   }
 
+  /* ───── 설명서 PDF(선택 필드 manualUrl · manualTitle) ─────
+     카드(index.json 작품·links.json 바깥 카드 모두)에 있으면 상세의 영상 박스 옆(좁으면 아래)에 「📄 설명서 PDF」 단추가 생겨요. 서버(Code.gs galmManualUrlOk_)와 같은 눈높이로 거르고, 틀리면 조용히 무시해요.
+     주소: https 만 · 호스트는 drive.google.com · docs.google.com · viceom81.github.io · raw.githubusercontent.com(이 호스트는 /viceom81/ 로 시작하는 경로만, '..'·%2e 없음) · 사용자·포트·공백·따옴표·꺾쇠·역슬래시 없음 · 300자 이하. */
+  var MANUAL_HOSTS = ['drive.google.com', 'docs.google.com', 'viceom81.github.io', 'raw.githubusercontent.com'];
+  function cleanManualUrl(u) {
+    u = hostOkUrl(u, MANUAL_HOSTS); if (!u) return '';
+    var m = /^https:\/\/([^\/?#:@]+)([^?#]*)/.exec(u), h = m[1].toLowerCase(), path = m[2];
+    if (h === 'raw.githubusercontent.com' && (!/^\/viceom81\/[^\/]/i.test(path) || /(^|\/)\.\.?(\/|$)|%2e|%2f|%5c/i.test(path))) return '';
+    return u;
+  }
+  function cleanManualTitle(t) { return cleanVideoTitle(t); }
+  // 눌렀을 때 바로 내려받아지는 주소: 드라이브 파일 → uc?export=download · 구글 문서·슬라이드·시트 → PDF 내보내기 · 그 밖(viceom81.github.io 의 .pdf 등)은 그대로
+  function manualDownloadUrl(u) {
+    u = cleanManualUrl(u); if (!u) return '';
+    var m = /^https:\/\/(drive|docs)\.google\.com\//.exec(u);
+    if (m && m[1] === 'drive') { var id = driveId(u); return id ? 'https://drive.google.com/uc?export=download&id=' + id : u; }
+    if (m) {
+      var d = /^https:\/\/docs\.google\.com\/(document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]{10,80})/.exec(u);
+      if (d) return d[1] === 'presentation' ? 'https://docs.google.com/presentation/d/' + d[2] + '/export/pdf' : 'https://docs.google.com/' + d[1] + '/d/' + d[2] + '/export?format=pdf';
+    }
+    return u;
+  }
+  // 미리 보기 주소 = 원래 주소(드라이브 view 등). 드라이브 uc?export=download 형태로 적었다면 view 주소로 바꿔 줘요.
+  function manualPreviewUrl(u) {
+    u = cleanManualUrl(u); if (!u) return '';
+    if (/^https:\/\/drive\.google\.com\/uc\?/.test(u)) { var id = driveId(u); if (id) return 'https://drive.google.com/file/d/' + id + '/view'; }
+    return u;
+  }
+  function manualUrlProblem(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '';
+    if (u.length > 300) return '주소가 너무 길어요(300자까지).';
+    if (/[\s\u0000-\u001f\\<>"'`]/.test(u)) return '주소에 띄어쓰기나 특수 글자가 있어요.';
+    if (u.indexOf('https://') !== 0) return '주소는 https:// 로 시작해야 해요.';
+    if (!cleanManualUrl(u)) return '구글 드라이브·구글 문서·viceom81.github.io(또는 raw.githubusercontent.com/viceom81/…) 주소만 쓸 수 있어요.';
+    return '';
+  }
+
   /* ───── 바깥 프로그램 카드(links.json) ─────
      에이랩은 갤러리 서버가 쓰는 index.json(격리 창으로 열리는 작품)과, 서버가 건드리지 않는 links.json(바깥 GitHub Pages 주소로 열리는 카드)을 합쳐 보여 줘요.
      보안: url 은 아래 화이트리스트(https://viceom81.github.io/ 로 시작, 사용자·포트·공백 없음)만 허용하고, 아니면 카드를 보여 주지 않아요. 열 때는 새 창(noopener)이에요. */
@@ -360,7 +398,7 @@
     var th = String(a.thumb || '');
     return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
-      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, openMode: openModeOf(a), hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4), videoUrl: cleanVideoUrl(a.videoUrl), videoTitle: cleanVideoTitle(a.videoTitle), videoThumb: cleanVideoThumb(a.videoThumb) };
+      file: '', thumb: LINK_RE.thumb.test(th) ? th : '', bytes: 0, sha256: '', version: 1, created: '', updated: '', sources: '', url: a.url, isLink: true, openMode: openModeOf(a), hidden: hid, level: [].concat(a.level || []).map(String).slice(0, 4), videoUrl: cleanVideoUrl(a.videoUrl), videoTitle: cleanVideoTitle(a.videoTitle), videoThumb: cleanVideoThumb(a.videoThumb), manualUrl: cleanManualUrl(a.manualUrl), manualTitle: cleanManualTitle(a.manualTitle) };
   }
   // lists: [links.json 의 links 배열, …](앞쪽이 우선) · takenIds: 이미 쓰는 index.json 의 id(겹치면 index 쪽이 이겨요). 중복 id 는 먼저 나온 것만 남겨요.
   function mergeLinks(lists, takenIds, opt) {
@@ -408,6 +446,8 @@
     if (m.videoUrl != null) { var vp = videoUrlProblem(m.videoUrl); if (vp) out.push(vp); }
     if (m.videoThumb != null) { var tp = videoThumbProblem(m.videoThumb); if (tp) out.push(tp); }
     if (m.videoTitle != null && String(m.videoTitle).length > 40) out.push('영상 이름은 40자까지예요.');
+    if (m.manualUrl != null) { var mp = manualUrlProblem(m.manualUrl); if (mp) out.push(mp); }
+    if (m.manualTitle != null && String(m.manualTitle).length > 40) out.push('설명서 이름은 40자까지예요.');
     return out;
   }
   function tagList(s) { var out = []; String(s == null ? '' : s).split(/[,，\n]/).forEach(function (x) { x = x.replace(/[\u0000-\u001F<>&"'`=+@]/g, '').trim(); if (x && x.length <= 12 && out.indexOf(x) < 0 && out.length < 8) out.push(x); }); return out; }
@@ -429,6 +469,7 @@
   var api = {
     githubEditUrl: githubEditUrl, linkUrlProblem: linkUrlProblem, metaProblems: metaProblems, tagList: tagList, textToBase64: textToBase64, base64ToText: base64ToText, codeReview: codeReview, histInfo: histInfo, utf8Bytes: utf8Bytes,
     VIDEO_HOSTS: VIDEO_HOSTS, cleanVideoUrl: cleanVideoUrl, cleanVideoThumb: cleanVideoThumb, cleanVideoTitle: cleanVideoTitle, videoKind: videoKind, videoEmbedUrl: videoEmbedUrl, VIDEO_SANDBOX: VIDEO_SANDBOX, videoThumbUrl: videoThumbUrl, videoUrlProblem: videoUrlProblem, videoThumbProblem: videoThumbProblem, driveId: driveId, youtubeId: youtubeId,
+    MANUAL_HOSTS: MANUAL_HOSTS, cleanManualUrl: cleanManualUrl, cleanManualTitle: cleanManualTitle, manualDownloadUrl: manualDownloadUrl, manualPreviewUrl: manualPreviewUrl, manualUrlProblem: manualUrlProblem,
     LINK_PREFIX: LINK_PREFIX, isAllowedUrl: isAllowedUrl, cleanLink: cleanLink, mergeLinks: mergeLinks,
     SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
     subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,

@@ -221,4 +221,21 @@ a.gl-btn { text-decoration: none; }
 .gl-vnote a { color: #0F4C75; font-weight: 700; display: inline-block; min-height: 44px; line-height: 44px; }
 .gl-vhint { display: block; font-size: 22px; color: #6A7A8A; margin-top: 4px; } .gl-vhint.bad { color: #B71C1C; }
 .gl-video { max-width: 500px; }
-.gl-dtext .gl-actions { position: sticky; bottom: 0; z-index: 3; background: linear-gradient(to bottom, rgba(255, 253, 249, 0), #FFFDF9 14px); padding-top: 18px; }
+/* 제목·영상·설명서가 아래 단추에 가려지지 않도록: 글 영역만 스크롤하고, 단추 띠는 그 아래 따로 둬요(겹치지 않아요) */
+.gl-dtext { overflow: hidden; padding-right: 0; }
+.gl-dbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 8px; }
+.gl-dtext .gl-actions { flex: none; margin-top: 0; padding-top: 12px; border-top: 3px solid #F0E6DA; background: #FFFDF9; }
+.gl-dtext .gl-admbar { flex: none; }
+
+/* 설명서 PDF(카드에 manualUrl 이 있을 때): 영상 박스 옆에 큼직한 단추, 폭이 좁으면 아래로 내려가요 */
+.gl-manmark.two { right: 70px; }
+.gl-media { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin: 4px 0 16px; }
+.gl-media .gl-video { flex: 1 1 380px; width: auto; max-width: 500px; margin: 0; }
+.gl-manual { flex: 1 1 300px; min-width: 260px; max-width: 500px; display: flex; flex-direction: column; gap: 10px; }
+.gl-media:not(.both) .gl-manual { flex: 0 1 500px; }
+.gl-mbtn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 84px; padding: 0 24px; border-radius: 42px; border: 4px solid #2E9C8C; background: #E3F5F1; color: #14554B; font-size: 38px; line-height: 1.1; text-decoration: none; box-shadow: 0 7px 0 #B8DDD6; cursor: pointer; }
+.gl-mbtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #B8DDD6; }
+.gl-mcap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.gl-mt { flex: 1; min-width: 0; font-size: 28px; line-height: 1.2; color: #404040; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-mprev { min-height: 56px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 26px; color: #0F4C75; text-decoration: underline; }
+.gl-media > .gl-vnote, .gl-manual .gl-vnote { margin-top: 4px; }

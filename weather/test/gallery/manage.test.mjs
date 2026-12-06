@@ -74,3 +74,17 @@ console.log('gallery manage ok', n);
   ok(/video: 1/.test(mk) && /applyVideo\(x, m, ch\)/.test(mk) && /applyVideo\(l, k, cl\)/.test(mk), 'mock server saves video for apps and cards');
 }
 console.log('manage video ok', n);
+
+// ───── 설명서(PDF) 입력칸(관리자 수정 · 올리기) ─────
+{
+  const mj = readFileSync(new URL('../../js/gallery-manage.js', import.meta.url), 'utf8');
+  ok(/id="gmManual"/.test(mj) && /id="gmManualTitle"/.test(mj) && /data-gm="mpaste">📋 드라이브 링크 붙여넣기/.test(mj) && /data-gm="mpreview">↗ 미리 열기/.test(mj) && /링크가 있는 모든 사용자/.test(mj), 'manage form: manual input, title, paste, preview, share hint');
+  ok((mj.match(/manualUrl: F\.manualUrl\.trim\(\)/g) || []).length === 2, 'both EditMeta and EditLink bodies carry manual');
+  ok(/C\.manualUrlProblem\(F\.manualUrl\)/.test(mj) && /!r\.manual/.test(mj) && /서버 업데이트가 필요해요/.test(mj), 'format check + old-server notice reuse');
+  ok(/global\.open\(C\.manualPreviewUrl\(mu2\), '_blank'\)/.test(mj) && /mw\.opener = null/.test(mj), 'preview opens url in new window');
+  const gj = readFileSync(new URL('../../js/gallery.js', import.meta.url), 'utf8');
+  ok(/id="fManual"/.test(gj) && /id="fManualTitle"/.test(gj) && /manualUrl: C\.cleanManualUrl\(m\.manualUrl\)/.test(gj), 'upload form fields + submit body');
+  ok(/r\.manual && r\.manual\.url/.test(readFileSync(new URL('../../js/gallery-admin.js', import.meta.url), 'utf8')), 'approval screen shows the submitted manual');
+  ok(/applyManual\(x, m, ch\)/.test(readFileSync(new URL('../../js/gallery-admin-mock.js', import.meta.url), 'utf8')), 'mock server saves manual');
+}
+console.log('manage manual ok', n);
