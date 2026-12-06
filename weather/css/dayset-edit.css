@@ -86,6 +86,9 @@
 .dse-b.dsch i { font-style: normal; color: var(--do-d); font-size: 28px; }
 .dse-b.dsch.on { border-color: var(--do); background: #FFE9E0; }
 .dse-note { margin: 16px 0 0; font-size: 22px; color: #A08A82; }
+.dse-glyph { margin: 14px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } /* 「가+ 글자 칸 넣기」(글자 짝꿍) */
+.dse-glyph small { font-size: 20px; color: #A08A82; }
+.dse-b.glyph:not(:disabled) { border-color: #9CC9E8; color: #2C6E98 !important; box-shadow: 0 5px 0 #CFE4F2; }
 
 .dse-msg { margin: 0; flex: none; font-size: 28px; color: #2E7D68; min-height: 40px; }
 .dse-msg.sm { font-size: 22px; min-height: 0; margin-top: 4px; }

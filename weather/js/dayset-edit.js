@@ -5,6 +5,7 @@
  *   · 하루(세트)는 최대 10개 — 이름(8자) · 그림(이모지·활동 그림) · 부제 · 시각으로 「지금」 자동 표시(비우면 기본 시간대 규칙/수동)
  *     · 칸 구성(활동 목록 JMActivities 에서 눌러 넣기·빼기, ▲▼ 순서, ✕ 빼기) · ★ 기본 하루 · 복제 · 처음 상태로 · 숨기기(기본 4개)/지우기(내가 만든 것, 확인)
  *     · 다른 기기로 옮기기(내보내기 글 복사 / 붙여넣어 가져오기 — 검사해서 잘못된 것은 빼고 알려요).
+ *     · 「가+ 글자 칸 넣기」 한 번 누르기(js/hangul-hooks.js 추천: 아침 → 달력 뒤 요일 글자 · 급식 전 → 급식판 뒤 급식 글자, 이미 글자 칸이 있으면 안 넣음).
  *   · 저장 위치는 그대로(js/dayopen.js 의 'jm-weather.dayopen' 묶음에 icon·sub·from·to·hidden 칸만 더해져요). 저장 전에는 아무것도 안 바뀌어요(취소하면 그대로).
  *   · 모든 글자는 textContent 로만 넣어요(innerHTML 안 씀). 계산은 js/dayset-logic.js(JMDaySetLogic) — 이 파일은 화면만.
  *   · 칸 끌기·사이트 주소·에이랩·알림 시각은 예전 「바꾸기」 화면에서(편집창 아래 「자세히 고치기」).
@@ -150,7 +151,25 @@
       ul.appendChild(row);
     });
     col.appendChild(ul);
+    var gh = glyphHelp(x); if (gh) col.appendChild(gh);
     return col;
+  }
+  // 「가+ 글자 칸 넣기」 한 번 누르기 도우미(글자 짝꿍 곳곳에, js/hangul-hooks.js): 이 하루에 맞는 글자 칸 하나를 알맞은 자리에 넣어요.
+  //   아침 → 달력 뒤 요일 글자 · 급식 전 → 급식판 차리기 뒤 급식 글자 · 수업 중·하교 → 시간표 뒤 과목 글자(이미 글자 칸이 있으면 안 넣어요). 저장을 눌러야 적용돼요.
+  function glyphRec(x) {
+    var H = global.JMHangulHooks, lg = L(); if (!H || !H.addRecommended || !H.on || !H.on()) return null;
+    var r = H.addRecommended(x.slots, x.ts, lg.MAX_SLOTS);
+    if (r.added && !known(r.added)) return null; // 글자 칸이 등록되지 않은 기기(config hangulHooks:false 등)
+    return r;
+  }
+  function glyphHelp(x) {
+    var r = glyphRec(x); if (!r) return null;
+    var p = r.added ? D().progOf(r.added) : r.has ? D().progOf(r.has) : null, nm = p ? (p.short || p.name) : '글자';
+    var label = r.added ? '가+ 글자 칸 넣기 · ' + nm : r.why === 'have' ? '✓ 글자 칸이 있어요 · ' + nm : '가+ 글자 칸 넣기';
+    return h('div', { cls: 'dse-glyph' }, [
+      btn('soft sm glyph', label, 'glyph', r.added ? { title: '이 하루에 맞는 글자 칸을 알맞은 자리에 넣어요' } : { disabled: 'disabled', title: r.why === 'full' ? '칸이 가득 찼어요' : '이미 글자 칸이 있어요' }),
+      h('small', { text: r.added ? '추천 칸을 알맞은 자리에 하나 넣어요(저장해야 적용)' : r.why === 'full' ? '칸이 가득 찼어요' : '하루에 글자 칸은 하나면 충분해요' })
+    ]);
   }
 
   function colPick(x, full) {
@@ -248,6 +267,15 @@
       var id = b.getAttribute('data-id');
       if (lg.hasSlot(x.slots, id)) x.slots = x.slots.filter(function (v) { return v !== id; });
       else { var nx = lg.addSlot(x.slots, id, known, lg.MAX_SLOTS); if (nx.length === x.slots.length) fail('칸은 ' + lg.MAX_SLOTS + '개까지예요'); else x.slots = nx; }
+    }
+    else if (a === 'glyph') {
+      var gr = glyphRec(x);
+      if (gr && gr.added) {
+        x.slots = gr.slots; var gi = gr.slots.indexOf(gr.added), gp = D().progOf(gr.added), ap = gi > 0 ? D().progOf(gr.slots[gi - 1]) : null;
+        say('「' + (gp ? gp.name : '글자 만들기') + '」 칸을 ' + (ap ? '「' + ap.name + '」 뒤에 ' : '') + '넣었어요. 「저장」을 눌러 주세요');
+      }
+      else if (gr && gr.why === 'full') fail('칸은 ' + lg.MAX_SLOTS + '개까지예요');
+      else say('이미 글자 칸이 있어요');
     }
     else if (a === 'reset') { S.confirm = 'reset'; }
     else if (a === 'resetok') {
