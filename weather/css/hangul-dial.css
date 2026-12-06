@@ -1,0 +1,100 @@
+/* hangul-dial.css — 「글자 짝꿍」 다이얼 조작 (js/hangul-dial.js · 활동 연결 js/hangul-flip.js). 접두사 hd-(다이얼) · hdb-(판) · hfm-dial(위젯)
+   다이얼 = 세로로 도는 자물쇠 숫자판: 가운데 틀(후보) + 위아래 이웃 글자 흐리게. 판 = 정석 글자 틀 모양(윗줄 자음·모음, 아랫줄 받침) + ▲ · ✓ 정해요 · ▼.
+   크기는 .hf-root 의 container 단위(cqw·cqh)로: 1920x1080 · 1820x2048 · 540x1200 · 844x390. 단추 56px 이상, 터치 touch-action:none.
+   움직임 줄이기 · ?fx=lite · html.mg-zoom 에서는 전환 없음(관성·스냅도 js 에서 즉시). */
+
+/* ===== 다이얼 하나 ===== */
+.hd { --ih: 40px; position: relative; width: 100%; height: 100%; outline: none; border-radius: calc(var(--ih) * .34); }
+.hd:focus-visible { outline: 4px solid #17597F; outline-offset: 3px; }
+.hd-win { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: #FFFDF6; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.hd-win::after { content: ""; position: absolute; inset: 0; border: 4px solid #E8CFA6; border-radius: inherit; pointer-events: none; z-index: 3; }
+.hd-win.hd-drag { cursor: grabbing; }
+.hd-c .hd-win { background: #DDF1FC; } .hd-c .hd-win::after { border-color: #7BBBE3; }
+.hd-v .hd-win { background: #FFE3DA; } .hd-v .hd-win::after { border-color: #EDA48E; }
+.hd-f .hd-win { background: #E2F4DD; } .hd-f .hd-win::after { border-color: #94CC86; }
+.hd-fr { position: absolute; left: 6%; right: 6%; top: calc(50% - var(--ih) / 2); height: var(--ih); border: 4px solid #C8B48E; border-radius: calc(var(--ih) * .26); background: rgba(255,255,255,.9); z-index: 1; transition: border-color .5s ease, background-color .5s ease; }
+.hd.hd-on .hd-fr { border-color: #FFB800; background: #fff; box-shadow: 0 0 0 3px #FFE6A0; }
+.hd.hd-lock .hd-fr { border-color: #2A6B27; background: #E2F4DD; box-shadow: none; }
+.hd.hd-lock .hd-win::after { border-color: #2A6B27; }
+.hd.hd-wait { opacity: .45; }
+.hd.hd-wait .hd-win, .hd.hd-lock .hd-win { cursor: default; }
+.hd-tk { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.hd-i { position: absolute; left: 0; right: 0; top: 50%; height: var(--ih); margin-top: calc(var(--ih) * -.5); display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--ih) * .66); line-height: 1; color: #2B2B2B; will-change: transform, opacity; pointer-events: none; }
+.hd-i.hd-nn { font-size: calc(var(--ih) * .36); }
+.hd-c .hd-i { color: #12384F; } .hd-v .hd-i { color: #5E1F0F; } .hd-f .hd-i { color: #173F15; }
+.hd-i.hd-ans::before { content: ""; position: absolute; left: 14%; right: 14%; top: 10%; bottom: 10%; border: 3px dashed rgba(180,69,42,.5); border-radius: calc(var(--ih) * .22); }
+/* 방향 화살표(도움 ②) */
+.hd-hint { display: none; position: absolute; z-index: 4; right: 2px; top: 50%; width: calc(var(--ih) * .46); height: calc(var(--ih) * .46); min-width: 22px; min-height: 22px; margin-top: calc(var(--ih) * -.23); color: #17597F; background: rgba(255,255,255,.9); border-radius: 50%; padding: 3px; pointer-events: none; }
+.hd-hint svg { width: 100%; height: 100%; display: block; }
+.hd.hd-h2 .hd-hint { display: block; animation: hd-nudge 2.2s ease-in-out infinite; }
+.hd.hd-h2.hd-dn .hd-hint { transform: rotate(180deg); animation-name: hd-nudge-dn; }
+@keyframes hd-nudge { 0%, 100% { translate: 0 calc(var(--ih) * .14); } 50% { translate: 0 calc(var(--ih) * -.14); } }
+@keyframes hd-nudge-dn { 0%, 100% { translate: 0 calc(var(--ih) * -.14); } 50% { translate: 0 calc(var(--ih) * .14); } }
+.hd-compact .hd-fr { left: 4%; right: 4%; border-width: 3px; }
+.hd-compact .hd-win::after { border-width: 2px; }
+
+/* ===== 다이얼 판(활동) ===== */
+.hf-root .hdb { --ih: clamp(40px, min(16cqh, 6.4cqw), 140px); --dw: max(64px, calc(var(--ih) * 1.55)); --g: max(6px, calc(var(--ih) * .1));
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--g) * 2.2); min-width: 0; }
+.hf-root .hdb.hdb-hasf { --ih: clamp(34px, min(10cqh, 5.6cqw), 112px); }
+@container (orientation: portrait) {
+  .hf-root .hdb { --ih: clamp(44px, min(5.4cqh, 11cqw), 120px); }
+  .hf-root .hdb.hdb-hasf { --ih: clamp(40px, min(4.3cqh, 10cqw), 104px); }
+}
+@container (max-height: 520px) and (orientation: landscape) {
+  .hf-root .hdb { --ih: clamp(36px, min(17cqh, 7cqw), 80px); }
+  .hf-root .hdb.hdb-hasf { --ih: clamp(30px, 10.4cqh, 56px); }
+  .hf-root .hdb-lab { display: none !important; }
+}
+.hdb-blk { display: flex; flex-direction: column; align-items: center; gap: var(--g); }
+.hdb-r1, .hdb-r2 { display: flex; gap: 0; }
+.hdb-cell { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: var(--dw); }
+.hdb-r2 .hdb-cell { width: calc(var(--dw) * 2); }
+.hdb-host { height: calc(var(--ih) * 3); }
+.hdb-r1 .hdb-c .hd { border-radius: calc(var(--ih) * .34) 0 0 calc(var(--ih) * .34); }
+.hdb-r1 .hdb-v .hd { border-radius: 0 calc(var(--ih) * .34) calc(var(--ih) * .34) 0; }
+.hdb-lab { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: max(13px, calc(var(--ih) * .26)); line-height: 1.1; color: #5A6A78; height: 1.2em; }
+.hdb-mk { display: block; width: .8em; height: .8em; background: currentColor; }
+.hdb-c .hdb-mk { color: #17597F; border-radius: 22%; } .hdb-v .hdb-mk { color: #9C3A22; border-radius: 50%; } .hdb-f .hdb-mk { color: #2A6B27; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hdb-cell.hdb-cur .hdb-lab { color: #2B2B2B; }
+.hdb-ctl { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--g); }
+.hf-root .hdb .hdb-step { min-width: 56px; min-height: 56px; width: max(56px, calc(var(--ih) * 1.25)); height: max(56px, calc(var(--ih) * .95)); padding: 0; font-size: max(22px, calc(var(--ih) * .5)); color: #17597F; border-color: #9CC9E8; background: #F2F8FD; align-self: center; }
+.hf-root .hdb .hdb-ok { min-height: max(64px, calc(var(--ih) * 1.15)); padding: 0 calc(var(--r) * 1.2); }
+.hf-root .hdb .hdb-ok.hdb-press { transform: scale(.94); background: #8F3520; }
+@container (max-height: 520px) and (orientation: landscape) { .hf-root .hdb .hdb-ok { min-height: 56px; font-size: calc(var(--r) * 1.6); padding: 0 calc(var(--r) * .8); } .hf-root .hdb .hdb-step { height: 56px; } }
+@container (orientation: portrait) { .hf-root .hdb .hdb-ok span { display: inline; } }
+
+/* 활동 화면: 다이얼이면 판이 틀 줄 옆(가로 화면) 또는 아래(세로 화면) */
+.hf-work.hf-dialmode { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+.hf-work.hf-dialmode > .hf-side { flex-direction: column; flex-wrap: nowrap; align-content: center; }
+@container (orientation: portrait) { .hf-work.hf-dialmode { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } }
+.hf-dialbox { display: flex; justify-content: center; min-width: 0; }
+/* 틀 안 후보 조각(아직 정하지 않음) */
+.hf-pc.hf-try { opacity: .78; border-style: dashed; box-shadow: none; pointer-events: none; }
+.hf-pc.hf-dlock { pointer-events: none; }
+/* 겹받침 글자인데 후보가 홑받침이면 받침 칸을 한 칸으로(f2 칸은 숨김) */
+.hf-fr[data-dbl="0"] .hf-slot.hf-f2 { display: none; }
+
+/* 수준 고르기 화면의 작은 조작 전환(교사용, 꾹 누르기) */
+.hf-inp { display: inline-flex; align-items: center; gap: calc(var(--r) * .5); min-height: 56px; padding: 0 calc(var(--r) * 1); border-radius: calc(var(--r) * 2); border: 3px dashed #C8D2DB; background: rgba(255,255,255,.7); color: #5A6A78; font-size: calc(var(--r) * 1.1); }
+.hf-inp b { font-weight: 400; color: #2B4A60; }
+.hf-inp small { font-size: .85em; color: #7A8794; }
+.hf-inp.hf-pressing { border-color: #F0805F; background: #FFF1EA; }
+@container (max-height: 520px) and (orientation: landscape) { .hf-inp { font-size: calc(var(--r) * 1); min-height: 48px; } .hf-inp small { display: none; } }
+
+/* ===== 위젯(mount) — 축소 다이얼 1개 ===== */
+.hfm-dial { position: relative; flex: none; width: max(48px, calc(var(--p) * 1.15)); height: var(--F); }
+.hfm-dial .hd { border-radius: 10px; }
+.hfm-dial .hd-win::after { border-width: 2px; }
+.hfm-steps { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.hfm-steps .hfm-btn { height: calc((var(--F) - 4px) / 2); min-height: 48px; font-size: calc(var(--p) * .4); color: #17597F; }
+
+/* ===== 움직임 줄이기 ===== */
+html.fx-lite .hd *, html.mg-zoom .hd *, .hf-root.hf-still .hd *, .hfm-still .hd * { transition: none !important; animation: none !important; }
+html.fx-lite .hd.hd-h2 .hd-hint, html.mg-zoom .hd.hd-h2 .hd-hint, .hf-root.hf-still .hd.hd-h2 .hd-hint { translate: none; }
+html.fx-lite .hdb .hf-hint, .hf-root.hf-still .hdb .hf-hint { outline: calc(var(--r) * .3) solid #FFB400; }
+@media (prefers-reduced-motion: reduce) { .hd *, .hdb * { transition: none !important; animation: none !important; } .hdb .hf-hint { outline: 4px solid #FFB400; } }
+.hfm-steps { display: none; }
+.hfm-tall .hfm-steps { display: flex; }
+.hfm-btn.hfm-hint { border-color: #FFB400; box-shadow: 0 0 0 3px #FFE6A0; }

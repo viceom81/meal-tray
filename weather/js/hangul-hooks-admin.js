@@ -8,7 +8,7 @@
  * 저장: ①② 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id] } — JMHangulHooks.setPrefs 가 저장하고 바로 단추를 붙이거나 떼요(새로고침 없음).
  *        config.js hangulHooks · hangulHooksOff 는 기본값(저장값이 없을 때). 급식판 앱(/tray/)도 같은 키를 읽어요.
  *        위치별 범위는 같은 키의 scope:{위치 id: 값}(고르지 않은 위치는 기본 범위를 따라요).
- *        ③④ 글자 짝꿍 활동의 선생님 설정과 같은 칸 'jm.level.hangul' 의 level · scope · hintSec 만 고쳐요(낱말·기록·input 등 다른 칸은 그대로 — 읽고 합쳐 저장).
+ *        ③④ 글자 짝꿍 활동의 선생님 설정과 같은 칸 'jm.level.hangul' 의 level · scope · input(기본 조작 — 눌러서 붙이기·다이얼 돌리기) · hintSec 만 고쳐요(낱말·기록 등 다른 칸은 그대로 — 읽고 합쳐 저장).
  * 스위치는 56px 큰 토글(role="switch"). 모든 글자는 textContent/고정 문자열만 넣어요.
  */
 (function (global) {
@@ -70,6 +70,7 @@
     '<div class="hha-sec">기본 수준 <small style="font-weight:400;color:#6A7A8A">(글자 짝꿍을 열면 처음 표시되는 수준)</small></div><div class="hha-seg" id="hhaLv" role="group" aria-label="기본 수준"></div>' +
     '<div class="hha-sec">기본 만들 범위 <small style="font-weight:400;color:#6A7A8A">(곳곳의 단추로 열 때 낱말의 어디까지 만들지 — 위치 목록의 범위 칸에서 위치마다 바꿀 수 있어요)</small></div><div class="hha-seg" id="hhaSc" role="group" aria-label="기본 만들 범위"></div>' +
     '<p class="adm-note small" id="hhaScNote"></p>' +
+    '<div class="hha-sec">기본 조작 <small style="font-weight:400;color:#6A7A8A">(조각을 눌러 붙이기 · 자물쇠처럼 다이얼 돌리기 — 글자 짝꿍 톱니의 「조작」과 같은 값)</small></div><div class="hha-seg" id="hhaIn" role="group" aria-label="기본 조작"></div>' +
     '<div class="hha-sec">힌트(도움) 대기 시간</div>' +
     '<div class="hha-hint"><button type="button" class="hha-step" data-hh-step="-1" aria-label="1초 줄이기">−</button>' +
     '<input type="range" id="hhaHint" step="1" aria-label="힌트 대기 시간(초)"><button type="button" class="hha-step" data-hh-step="1" aria-label="1초 늘리기">＋</button>' +
@@ -108,6 +109,9 @@
     var scI = scList().filter(function (o) { return o.id === defSc; })[0]; $('#hhaScNote').textContent = (scI && scI.desc ? scI.desc + '. ' : '') + '글자 짝꿍 안 톱니(꾹 누르기)의 「만들 범위」와 같은 값이에요.';
     list.classList.toggle('dim', !p.on);
     // 기본 수준
+    var inBox = $('#hhaIn'), curIn = readRec().input === 'dial' ? 'dial' : 'tap';   // 기본 조작(jm.level.hangul.input)
+    if (!inBox.firstChild) [['tap', '눌러서 붙이기'], ['dial', '다이얼 돌리기']].forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-hh-in', x[0]); b.textContent = x[1]; inBox.appendChild(b); });
+    [].forEach.call(inBox.querySelectorAll('[data-hh-in]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-hh-in') === curIn ? 'true' : 'false'); });
     var rec = readRec(), lvBox = $('#hhaLv'), hl0 = HL(), cur = (hl0 && hl0.clampLevel ? hl0.clampLevel(rec.level) : +rec.level) || 1; // 정하지 않았으면 글자 짝꿍처럼 쉬움
     if (!lvBox.firstChild) lvList().forEach(function (l) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-hh-lv', l.no); b.textContent = l.name; lvBox.appendChild(b); });
     [].forEach.call(lvBox.querySelectorAll('[data-hh-lv]'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-hh-lv') === cur ? 'true' : 'false'); });
@@ -133,6 +137,7 @@
       h.setPrefs({ off: off }); usage(k + (was ? '_off' : '_on')); msg('「' + name + '」 ' + (was ? '껐어요.' : '켰어요.'), 'ok');
     }
     else if (t.hasAttribute('data-hh-scd')) { var sv = t.getAttribute('data-hh-scd'); writeRec({ scope: sv }); usage('scope_' + sv); msg('기본 만들 범위를 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
+    else if (t.hasAttribute('data-hh-in')) { var iv = t.getAttribute('data-hh-in') === 'dial' ? 'dial' : 'tap'; writeRec({ input: iv }); usage('input_' + iv); msg('기본 조작을 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-lv')) { var lv = +t.getAttribute('data-hh-lv'); writeRec({ level: lv }); usage('level_' + lv); msg('기본 수준을 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-step')) { var v = clampHint((+$('#hhaHint').value || hintRange().base) + (+t.getAttribute('data-hh-step'))); writeRec({ hintSec: v }); msg('힌트 대기 시간 ' + v + '초', 'ok'); }
     else if (t.id === 'hhaReset') { if (!confirm('이 기기의 글자 짝꿍 단추 설정을 지우고 config.js 기본값으로 돌릴까요? (수준·힌트 시간은 그대로)')) return; h.resetPrefs(); usage('reset'); msg('처음 설정으로 돌렸어요.', 'ok'); }

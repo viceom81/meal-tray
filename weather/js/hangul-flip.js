@@ -8,8 +8,9 @@
  *     source  : 출처('meal'|'weather'|'day'|'subject'|'school'…) — 수준 고르기에 「오늘의 낱말: 급식」, 그림 없는 낱말에 출처 아이콘,
  *     title   : 수준 고르기 위 제목(없으면 「오늘의 낱말: 출처」), startWord: 이 낱말부터 시작,
  *     scope   : 만들 범위 'level'(수준대로) · 'chunks'(긴 낱말 덩어리 전부) · 'all'(모든 글자) — 없으면 선생님 설정(jm.level.hangul.scope) → 'level'. JMHangulLogic.planWord 가 처리,
+ *     input   : 조작 'tap'(조각 눌러서 붙이기, 기본) · 'dial'(다이얼 돌리기 — js/hangul-dial.js 가 있을 때) — 없으면 선생님 설정(jm.level.hangul.input) → 'tap',
  *     speak(text), chime(), soundOn(), onClose(), tempo(1, 시험용: 작을수록 빨라요)
- *   }) → { close, root, state, openTeacher, setLevel, ready(Promise: 낱말을 다 불러오면) }
+ *   }) → { close, root, state, openTeacher, setLevel, setInput, ready(Promise: 낱말을 다 불러오면) }
  *   JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true|false|function(r)}) → {destroy()}   어디에든 끼우는 작은 위젯(아래 「위젯」)
  *   JMHangulFlip.button(el, {word|item|provider, label?}) → {el, destroy()}                          작은 「가+」 단추(누르면 open)
  *   약속 API 문서: docs/hangul-api.md
@@ -46,6 +47,9 @@
   function loadRec() { var r = loadJson(LSK, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; }
   /** 'jm.level.hangul' 일부 칸만 고쳐 저장(다른 칸 — input 등 — 은 그대로 두고 합쳐요) */
   function saveRec(patch) { var r = loadRec(); Object.keys(patch || {}).forEach(function (k) { r[k] = patch[k]; }); saveJson(LSK, r); return r; }
+  /** 조작 방식: 'dial'(다이얼 돌리기, js/hangul-dial.js 가 있을 때만) · 그 밖은 'tap'(눌러서 붙이기) */
+  function inputOf(x) { return x === 'dial' ? 'dial' : 'tap'; }
+  function Dl() { return global.JMHangulDial || null; }
   function reduced() {
     try { var cl = global.document && global.document.documentElement.classList; if (cl && (cl.contains('fx-lite') || cl.contains('mg-zoom'))) return true; return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
@@ -108,6 +112,7 @@
       items: {}, list: null, src: options.source || '', startIdx: 0, pre: {}, long: false, chunks: [], win: { a: 0, b: 0 }, heard: false, scope: 'level', made: null };
     var rec0 = loadRec();
     st.scope = L.clampScope(options.scope || rec0.scope);   // 부르는 곳(위치별 설정)이 주면 그것, 아니면 선생님 기본 범위
+    st.input = inputOf(options.input || rec0.input);       // 조작: 'tap' 눌러서 붙이기(기본) · 'dial' 다이얼 돌리기(js/hangul-dial.js, 없으면 tap)
     st.home = L.clampLevel(rec0.level) || 1; st.hintSec = L.clampHint(rec0.hintSec != null ? rec0.hintSec : L.HINT_BASE);
     var root = doc.createElement('div');
     root.className = 'hf-root' + (host === doc.body ? ' hf-fixed' : '') + (reduced() ? ' hf-still' : '');
@@ -320,7 +325,7 @@
     }
     function activeFr() { return frameOf(st.ci); }
     function slotEl(r) { var fr = activeFr(); return fr ? $('.hf-slot.hf-' + r, fr) : null; }
-    function setSide(html) { var sd = $('.hf-side'); if (sd) sd.innerHTML = html; return sd; }
+    function setSide(html) { var sd = $('.hf-side'); if (sd) sd.innerHTML = html; work.classList.toggle('hf-dialmode', /hf-dialbox/.test(html)); return sd; }
     function setOrient(o, hasF) { var fr = activeFr(); if (!fr) return; var cur = fr.dataset.hf === '1'; if (fr.dataset.o === o && cur === !!hasF) return; applyLayout(fr, o, hasF == null ? cur : !!hasF); follow(500); }
     function openF() { var fr = activeFr(); if (!fr) return; fr.classList.remove('hf-fclosed'); setOrient(fr.dataset.o || 'v', true); }
     function closeF() { var fr = activeFr(); if (!fr) return; fr.classList.add('hf-fclosed'); setOrient(fr.dataset.o || 'v', false); }
@@ -338,7 +343,7 @@
       return t.j === NONE || lvId() === 'hard' ? '받침이 있으면 받침 조각, 없으면 「없음」을 골라요' : (one ? '빠진 받침 조각을 골라요' : '받침 조각이 아래로 와요');
     }
     function pkBegin(todo, onDone) { pk.todo = todo.slice(); pk.pend = null; pk.onDone = onDone; pkPool(); }
-    function pkStop() { pkClearHint(); pk.pend = null; }
+    function pkStop() { pkClearHint(); pk.pend = null; if (st.dial) { st.dial.destroy(); st.dial = null; } }
     function pkPool() {
       PCS.filter(function (p) { return !p.classList.contains('hf-lock'); }).forEach(rmPiece);
       var t = pk.todo[0]; if (!t) return;
@@ -422,9 +427,19 @@
         var ex = firstShort || { easy: '아기', normal: '고구마', hard: '감' }[l.id];
         var ds = (LDESC_S[st.scope] || {})[l.id] || (st.list ? LDESC[l.id] : l.desc);
         return '<button type="button" class="hf-lv' + (st.home === l.no ? ' hf-rec' : '') + '" data-a="lv" data-v="' + l.no + '"><span class="hf-ex" aria-hidden="true">' + esc(ex) + '</span><b>' + esc(l.name) + '</b><small>' + esc(ds) + '</small>' + (st.home === l.no ? '<span class="hf-tag">선생님이 정한 수준</span>' : '') + '</button>';
-      }).join('') + '</div><p class="hf-scope" data-scope="' + st.scope + '">' + esc(L.scopeInfo(st.scope).label) + '</p>';
+      }).join('') + '</div><p class="hf-scope" data-scope="' + st.scope + '">' + esc(L.scopeInfo(st.scope).label) + '</p>' + inpHtml();
       stage.appendChild(sh); hero.innerHTML = ''; work.innerHTML = '';
       msg('수준을 골라요'); say('수준을 골라요.');
+    }
+    /** 수준 고르기 화면의 작은 조작 전환(교사용 — 0.7초 꾹 눌러야 바뀌어서 학생이 실수로 안 바꿔요). 다이얼 파일이 없으면 안 보여요 */
+    function inpHtml() {
+      if (!Dl()) return '';
+      var d = st.input === 'dial';
+      return '<button type="button" class="hf-inp" data-inp="1" aria-label="조작 방식: ' + (d ? '다이얼 돌리기' : '눌러서 붙이기') + ' (선생님이 꾹 누르면 바뀌어요)"><span aria-hidden="true">' + (d ? '🎚️' : '👆') + '</span><b>' + (d ? '다이얼 돌리기' : '눌러서 붙이기') + '</b><small>꾹 눌러 바꾸기</small></button>';
+    }
+    function setInput(v, save) {
+      st.input = inputOf(v); if (save) saveRec({ input: st.input }); usage('hf-input', st.input);
+      var b = $('.hf-inp'); if (b) b.outerHTML = inpHtml();
     }
     function setLevel(no) {
       var l = L.level(no); if (!l) return; st.lv = l; st.cursor = st.startIdx | 0; hide('.hf-sheet'); stage.dataset.lv = l.id; usage('hf-open', l.id); startRound();
@@ -507,11 +522,51 @@
     // ── 채우기(쉬움 순서대로 · 보통 빈칸 하나 · 어려움 순서대로/빈칸 둘) ──
     function runFill(step) {
       var s = st.syls[step.si], blanks = L.blanksOf(step, s, lvId()), locked = L.lockedOf(step, s, lvId()), known = blanks.indexOf('v') < 0;
-      clearLayer(); showSyl(step.si, known); setSide(sideHtml());
+      clearLayer(); showSyl(step.si, known);
+      if (dialOn()) { dialFill(s, blanks, false); return; }   // 다이얼 조작: 트레이 대신 다이얼 판
+      setSide(sideHtml());
       locked.forEach(function (r) { lockPiece(r, L.answerOf(s, r)); });
       if (known && lvId() === 'hard') { /* 어려움은 중성이 정해져야 받침 칸이 열려요 */ }
       pkBegin(blanks.map(function (r) { return { r: r, j: L.answerOf(s, r) }; }), function () { mergeSyl(); });
       $('.hf-ok').onclick = pkConfirm;
+    }
+
+    // ── 다이얼 조작(설정 input 'dial' + js/hangul-dial.js): 트레이 자리에 다이얼 판, 틀 칸에는 멈춘 후보(연하게)·정한 조각 ──
+    function dialOn() { return st.input === 'dial' && !!Dl(); }
+    function dialFill(s, blanks, demo) {
+      var D = Dl(), lv = lvId(), roles = D.rolesFor(s, lv), todo = D.mapRoles(blanks).filter(function (r) { return roles.indexOf(r) >= 0; });
+      setSide('<div class="hf-dialbox"></div>' + (demo ? '<div class="hf-crow"><button type="button" class="hf-btn hf-big" data-a="skip">해 봐요 ' + ICON.next + '</button></div>' : ''));
+      st.dial = D.board($('.hf-dialbox'), { syl: s, level: lv, roles: roles, todo: todo, hintSec: st.hintSec, tempo: tempo, still: still(), demo: !!demo, word: st.word, si: st.ci,
+        speak: say, ding: ding, msg: msg, onPreview: dialPreview, onWrong: function () { usage('hf-wrong', lv); },
+        onRight: function (r, j, rec) {
+          if (!demo && rec) { st.recs.push(rec); usage('hf-right', lv); }
+          if (r === 'v') { var o2 = s.o === 'm' ? 'm' : (L.orientOf(j) || 'v'); if (lv === 'hard') { activeFr().classList.remove('hf-fclosed'); setOrient(o2, true); } else setOrient(o2); }
+          if (r === 'f' && j === NONE && lv === 'hard') later(function () { closeF(); PCS.forEach(function (p) { if (p._dr === 'f') { p.classList.add('hf-fade'); p.style.opacity = 0; } }); }, 800);
+        },
+        onDone: function () { mergeSyl(); } });
+      stripApply();   // 판이 들어와 틀 줄 폭이 바뀌었어요(같은 프레임 안에서 바뀌면 ResizeObserver 가 못 봐요)
+    }
+    /** 틀 칸에 다이얼 값 보여 주기(r = 'c'|'v'|'f', state 'try' 후보 · 'lock' 정함). 합성 모음·겹받침은 틀에 v·v2 / f·f2 칸이 있으면 두 조각으로 나눠 보여 줘요 */
+    function dialPreview(r, j, state) {
+      PCS.filter(function (p) { return p._dr === r; }).forEach(function (p) { if (p._tg && p._tg.classList) p._tg.classList.remove('hf-filled'); rmPiece(p); });
+      var fr = activeFr(); if (!fr || !j) return;
+      var parts = [[r, j]];
+      if (r === 'v') {
+        var jm = L.jamoOf(L.compose('ㅇ', j)) || { vp: [j], o: L.orientOf(j) };
+        if (slotEl('v2')) parts = jm.vp.length > 1 ? [['v', jm.vp[0]], ['v2', jm.vp[1]]] : [[jm.o === 'h' ? 'v' : 'v2', j]];
+        else if (jm.o === 'v' || jm.o === 'h') setOrient(jm.o);   // 가로 모음이면 자음 아래로(틀 배치가 바로 바뀌어요)
+      }
+      if (r === 'f' && j !== NONE) {
+        var fp = L.FPARTS[j], dbl = !!(fp && slotEl('f2'));
+        if (dbl) parts = [['f', fp[0]], ['f2', fp[1]]];
+        if ((fr.dataset.dbl === '1') !== dbl) { applyLayout(fr, fr.dataset.o || 'v', fr.dataset.hf === '1', dbl); follow(350); }
+      }
+      parts.forEach(function (x) {
+        var sl = slotEl(x[0]); if (!sl) return;
+        var p = mkPiece(x[1], x[0], sl, state === 'lock' ? 'hf-lock hf-dlock' : 'hf-try'); p._dr = r;
+        if (state === 'lock') { sl.dataset.lock = '1'; sl.classList.add('hf-on'); sl.classList.remove('hf-next'); }
+      });
+      $$('.hf-slot', fr).forEach(function (sl) { var k = sl.dataset.r, kr = k === 'v2' ? 'v' : k === 'f2' ? 'f' : k; sl.classList.toggle('hf-next', state === 'try' && kr === r && !sl.dataset.lock); });
     }
 
     // ── 들어요(이 수준에서 만들 글자가 없는 낱말): 미리 채운 글자를 듣고 「정해요」 ──
@@ -532,6 +587,7 @@
     function runSee(step) {
       var s = st.syls[step.si], roles = L.rolesOf(s, 'easy'), done = false, pcs = {};
       clearLayer(); showSyl(step.si, true);
+      if (dialOn()) { dialFill(s, roles, true); return; }   // 다이얼 조작: 다이얼이 저절로 돌고 「정해요」가 눌리는 구경
       setSide('<div class="hf-tray" style="--tc:1"><div class="hf-tc" data-k=".9"></div></div><div class="hf-crow"><button type="button" class="hf-btn hf-big" data-a="skip">해 봐요 ' + ICON.next + '</button></div>');
       msg('구경해요. 조각이 칸으로 가요');
       var t0 = 900;
@@ -651,6 +707,8 @@
       sec.innerHTML = '<h2>선생님 설정 <span class="hf-stat">(이 기기에만 저장 · 이름은 저장하지 않아요)</span></h2>' +
         '<div class="hf-t-sec"><h3>처음 수준</h3><div class="hf-seg">' + L.LEVELS.map(function (l) { return '<button type="button" class="' + (cur === l.no ? 'hf-on' : '') + '" data-a="tlv" data-v="' + l.no + '">' + esc(l.name) + '</button>'; }).join('') + '</div></div>' +
         '<div class="hf-t-sec"><h3>만들 범위 <span class="hf-stat">(곳곳의 「가+」 단추로 열 때도 이 값 · 관리 화면에서 위치별로 다르게 정할 수 있어요)</span></h3><div class="hf-seg hf-tsc">' + L.SCOPES.map(function (x) { return '<button type="button" class="' + (st.scope === x.id ? 'hf-on' : '') + '" data-a="tsc" data-v="' + x.id + '" aria-pressed="' + (st.scope === x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '</div><div class="hf-stat">' + esc(L.scopeInfo(st.scope).desc) + '</div></div>' +
+        (Dl() ? '<div class="hf-t-sec"><h3>조작 <span class="hf-stat">(조각을 눌러 붙일지, 자물쇠처럼 다이얼을 돌려 고를지 · 수준 고르기 화면 아래 단추를 꾹 눌러도 바뀌어요)</span></h3><div class="hf-seg hf-tin">' +
+          [['tap', '눌러서 붙이기'], ['dial', '다이얼 돌리기']].map(function (x) { return '<button type="button" class="' + (st.input === x[0] ? 'hf-on' : '') + '" data-a="tin" data-v="' + x[0] + '" aria-pressed="' + (st.input === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="hf-t-sec"><h3>도움이 올라오기까지 기다리는 시간 <b class="hf-hv">' + st.hintSec + '</b>초</h3><input type="range" class="hf-hr-in" min="' + L.HINT_MIN + '" max="' + L.HINT_MAX + '" step="1" value="' + st.hintSec + '" aria-label="힌트 대기 시간(초)">' +
         '<div class="hf-stat hf-lad"></div><div class="hf-stat">쉬움 ×0.6 · 보통 ×1 · 어려움 ×1.5 · 틀려도 감점·빨강·X 없음</div></div>' +
         '<div class="hf-t-sec"><h3>낱말 고르기 <span class="hf-stat">(' + esc(L.level(lid).name) + ' 수준 · 꺼도 되고 1개는 남겨요)</span></h3><div class="hf-seg hf-tlvw">' + L.LEVELS.map(function (l) { return '<button type="button" class="' + (lid === l.id ? 'hf-on' : '') + '" data-a="tlw" data-v="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</div><div class="hf-t-words" data-lid="' + lid + '">' + words(lid) + '</div></div>' +
@@ -670,14 +728,17 @@
     var gearT = 0;
     root.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.hf-gear')) gearT = setTimeout(function () { gearT = 0; openTeacher(); }, 700);
+      var ib = e.target.closest('.hf-inp'); if (ib) { ib.classList.add('hf-pressing'); gearT = setTimeout(function () { gearT = 0; inpLong = true; setInput(st.input === 'dial' ? 'tap' : 'dial', true); msg(st.input === 'dial' ? '다이얼로 돌려서 골라요' : '조각을 눌러서 붙여요', 'ok'); }, 700); }
       var hb = e.target.closest('.hf-hold'); if (hb) { try { hb.setPointerCapture(e.pointerId); } catch (x) {} holdStart(); }
     });
-    function stopGear() { if (gearT) { clearTimeout(gearT); gearT = 0; } }
+    var inpLong = false;
+    function stopGear() { if (gearT) { clearTimeout(gearT); gearT = 0; } var ib = $('.hf-inp.hf-pressing'); if (ib) ib.classList.remove('hf-pressing'); }
     root.addEventListener('pointerup', function (e) { stopGear(); if (st.hold) holdStop(); });
     root.addEventListener('pointercancel', function () { stopGear(); if (st.hold) holdStop(); });
     root.addEventListener('keydown', function (e) { var hb = e.target.closest && e.target.closest('.hf-hold'); if (hb && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); holdStart(); } });
     root.addEventListener('keyup', function (e) { var hb = e.target.closest && e.target.closest('.hf-hold'); if (hb && (e.key === ' ' || e.key === 'Enter')) holdStop(); });
     root.addEventListener('click', function (e) {
+      if (e.target.closest('.hf-inp')) { if (!inpLong) msg('조작 바꾸기는 선생님이 꾹 눌러요'); inpLong = false; return; }   // 짧게 누르면 안 바뀌어요
       var b = e.target.closest('[data-a]'); if (!b || !root.contains(b)) return; var a = b.dataset.a;
       if (a === 'close') close();
       else if (a === 'back') { if (teacherOpen()) closeTeacher(); else if (st.phase === 'pick') close(); else showPicker(); }
@@ -696,6 +757,7 @@
       else if (a === 'again') startRound();
       else if (a === 'levelup') { var nl = L.level(st.lv.no + 1); if (nl) setLevel(nl.no); }
       else if (a === 'tclose') closeTeacher();
+      else if (a === 'tin') { setInput(b.dataset.v, true); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
       else if (a === 'tsc') { st.scope = L.clampScope(b.dataset.v); saveRec({ scope: st.scope }); usage('hf-scope', st.scope); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); if (st.phase === 'pick') { var pk0 = $('.hf-scope'); if (pk0) pk0.textContent = L.scopeInfo(st.scope).label; } }
       else if (a === 'cont') contBreak();
       else if (a === 'enough') stopHere();
@@ -731,7 +793,7 @@
       if (global.JMBack && global.JMBack.register) global.JMBack.register({ root: root, up: function () { if (teacherOpen()) return root.querySelector('[data-a="tclose"]'); return st.phase === 'pick' ? null : root.querySelector('.hf-back'); }, close: function () { close(); } });
     } catch (e) {}
 
-    var api = { close: close, root: root, state: st, openTeacher: openTeacher, setLevel: setLevel, showPicker: showPicker, ready: null };
+    var api = { close: close, root: root, state: st, openTeacher: openTeacher, setLevel: setLevel, showPicker: showPicker, setInput: setInput, ready: null };
     root._hf = api;   // 시험·점검용: 단추로 연 창도 document.querySelector('.hf-root')._hf 로 상태를 볼 수 있어요
     if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { relayout(); fitHero(); stripApply(true); });
     setSnd(true);
@@ -751,7 +813,7 @@
 
 
   // ═════════ 위젯: 어디에든 끼우는 작은 「글자 만들기」 ═════════
-  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, scope?, onDone?, openFull?:true, source?, title?, speak?, chime?}) → {destroy(), root, state}
+  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, scope?, input?('tap'|'dial' — 다이얼이면 축소 다이얼 1개), onDone?, openFull?:true, source?, title?, speak?, chime?}) → {destroy(), root, state}
      · 낱말 1개의 축소 조립 줄: 위 = 낱말 글자 카드(만들 글자 강조, 미리 채운 글자는 연하게) + 「크게 하기」(⤢, open 같은 낱말)
                                아래 = 지금 글자 틀(자음·모음[·받침] 칸) + 조각 2개 + 「✓ 정해요」 (쉬움 방식: 조각을 누르면 칸에 붙고 「정해요」로 확정)
      · 만드는 글자 = JMHangulLogic.planWord(수준, 낱말).build (기본 쉬움 → 긴 낱말은 핵심 덩어리 하나). 만들 글자가 없으면 「들어요」 한 단추.
@@ -764,9 +826,10 @@
     if (!it) return noop;
     var lv = L.level(o.level) || L.LEVELS[0], size = o.size === 'm' ? 'm' : 's', openFull = o.openFull !== false;
     var P = L.planWord(lv.id, it.word, false, { scope: o.scope || loadRec().scope }), syls = P.syls, build = P.build;
-    var ws = { bi: 0, ri: 0, pend: null, done: false, timers: [], fold: false, closed: false };
+    var ws = { bi: 0, ri: 0, pend: null, done: false, timers: [], fold: false, closed: false, dial: null, ls: 0 };
+    var dialW = inputOf(o.input || loadRec().input) === 'dial' && !!Dl();   // 다이얼 조작이면 조각 2개 대신 축소 다이얼 1개
     var root = doc.createElement('div');
-    root.className = 'hfm hfm-' + size + (reduced() ? ' hfm-still' : '');
+    root.className = 'hfm hfm-' + size + (dialW ? ' hfm-dialmode' : '') + (reduced() ? ' hfm-still' : '');
     root.setAttribute('role', 'group'); root.setAttribute('aria-label', '글자 만들기: ' + it.word);
     root.innerHTML = '<div class="hfm-in"><div class="hfm-top"><div class="hfm-word"></div>' +
       (openFull ? '<button type="button" class="hfm-btn hfm-big" data-m="big" aria-label="크게 하기" title="크게 하기">⤢</button>' : '') + '</div>' +
@@ -780,6 +843,8 @@
     function ding() { if (o.chime) { try { o.chime(); } catch (e) {} return; } sound.ding(); }
     function note(t) { sr.textContent = t; }
     function rolesW(s) { return ['c', 'v'].concat(s.vp.length > 1 ? ['v2'] : [], s.f ? ['f'] : [], s.fp.length > 1 ? ['f2'] : []); }
+    function rolesD(s) { return dialW ? ['c', 'v'].concat(s.f ? ['f'] : []) : rolesW(s); }   // 고르는 차례(다이얼: 합성 모음·겹받침은 한 번에)
+    function kr(r) { return dialW ? (r === 'v2' ? 'v' : r === 'f2' ? 'f' : r) : r; }
     function curSi() { return build[ws.bi]; }
     function doneSet() { var d = {}; P.pre.forEach(function (i) { d[i] = 1; }); for (var k = 0; k < ws.bi; k++) d[build[k]] = 1; if (ws.done) syls.forEach(function (_, i) { d[i] = 1; }); return d; }
 
@@ -800,6 +865,7 @@
     }
     function slotStyle(a) { return 'left:' + a[0] + '%;top:' + a[1] + '%;width:' + a[2] + '%;height:' + a[3] + '%;--k:' + (Math.min(a[2], a[3]) / 100).toFixed(3); }
     function drawRow() {
+      if (ws.dial) { ws.dial.destroy(); ws.dial = null; }
       if (ws.done) {
         row.innerHTML = '<div class="hfm-fin"><span class="hfm-star" aria-hidden="true">★</span><span class="hfm-finw">' + esc(it.word) + '</span></div>' +
           '<button type="button" class="hfm-btn hfm-again" data-m="again" aria-label="다시 하기">↺</button><button type="button" class="hfm-btn hfm-say" data-m="say" aria-label="낱말 소리">' + ICON.spk + '</button>';
@@ -810,20 +876,53 @@
           '<button type="button" class="hfm-btn hfm-hear" data-m="hear">' + ICON.spk + '<span class="hfm-lbl"> 들어요</span></button>';
         return;
       }
-      var s = syls[curSi()], roles = rolesW(s), t = L.layoutOf(s.o, !!s.f, s.fp.length > 1);
+      var s = syls[curSi()], roles = rolesW(s), t = L.layoutOf(s.o, !!s.f, s.fp.length > 1), sr = rolesD(s);
       row.innerHTML = '<div class="hfm-fr" data-o="' + (s.o || 'v') + '">' + roles.map(function (r, k) {
-        var on = k < ws.ri;
-        return '<span class="hfm-slot hfm-s-' + r + (on ? ' hfm-on' : '') + (k === ws.ri ? ' hfm-next' : '') + '" data-r="' + r + '" style="' + slotStyle(t[r]) + '">' + (on ? '<b>' + esc(L.answerOf(s, r)) + '</b>' : '') + '</span>';
+        var ki = dialW ? sr.indexOf(kr(r)) : k, on = ki < ws.ri;
+        return '<span class="hfm-slot hfm-s-' + r + (on ? ' hfm-on' : '') + (ki === ws.ri ? ' hfm-next' : '') + '" data-r="' + r + '" data-kr="' + kr(r) + '" style="' + slotStyle(t[r]) + '">' + (on ? '<b>' + esc(L.answerOf(s, r)) + '</b>' : '') + '</span>';
       }).join('') + '<span class="hfm-glyph" aria-hidden="true">' + esc(s.ch) + '</span></div>' +
-        '<div class="hfm-tray"></div><button type="button" class="hfm-btn hfm-ok" data-m="ok" disabled aria-label="정해요">' + ICON.chk + '<span class="hfm-lbl"> 정해요</span></button>';
+        (dialW ? '<div class="hfm-dial"></div><div class="hfm-steps"><button type="button" class="hfm-btn" data-m="up" aria-label="한 칸 위로 돌리기">▲</button><button type="button" class="hfm-btn" data-m="dn" aria-label="한 칸 아래로 돌리기">▼</button></div>' : '<div class="hfm-tray"></div>') +
+        '<button type="button" class="hfm-btn hfm-ok" data-m="ok" disabled aria-label="정해요">' + ICON.chk + '<span class="hfm-lbl"> 정해요</span></button>';
       drawTray();
     }
     function drawTray() {
+      if (dialW) { drawDial(); return; }
       var tray = q('.hfm-tray'); if (!tray) return;
       var s = syls[curSi()], r = rolesW(s)[ws.ri], ans = L.answerOf(s, r);
       var list = L.poolFor('easy', r, ans, ws.bi * 3 + ws.ri + it.word.length);
       tray.innerHTML = list.map(function (pc) { return '<button type="button" class="hfm-btn hfm-pc ' + roleCls(r) + '" data-m="pc" data-j="' + esc(pc.j) + '" data-r="' + r + '" aria-label="' + esc(ROLE_NM[r] || '') + ' ' + esc(pc.j) + '">' + esc(pc.j) + '</button>'; }).join('');
       ws.pend = null; var ok = q('.hfm-ok'); if (ok) ok.disabled = true;
+    }
+    /** 위젯 다이얼(축소 1개): 지금 차례 역할의 다이얼, 멈춘 후보는 틀 칸에 연하게 */
+    function drawDial() {
+      var host = q('.hfm-dial'), D = Dl(); if (!host || !D) return; if (ws.dial) ws.dial.destroy();
+      var s = syls[curSi()], r = rolesD(s)[ws.ri], ans = D.answerFor(s, r), lst = D.listFor(lv.id, r, ans), ai = lst.indexOf(ans);
+      ws.dial = D.render(host, { list: lst, answer: ans, role: r, start: D.startFor(lv.id, lst, ai), magnet: D.magnetFor(lv.id), compact: true, showAns: lv.id === 'easy', still: reduced(),
+        onPick: function (j) { dialTry(r, j); var t = Date.now(); if (t - ws.ls > 230) { ws.ls = t; say(D.passSound(j, r)); } },
+        onSettle: function (j) { dialTry(r, j); }, onMove: function () { [].forEach.call(root.querySelectorAll('.hfm-hint'), function (x) { x.classList.remove('hfm-hint'); }); },
+        onConfirm: function () { confirm(); } });
+      dialTry(r, ws.dial.value()); var ok = q('.hfm-ok'); if (ok) ok.disabled = false;
+    }
+    function dialTry(r, j, lock) {
+      var sl = [].slice.call(root.querySelectorAll('.hfm-slot[data-kr="' + r + '"]')); if (!sl.length) return;
+      var parts = [j];
+      if (r === 'v' && sl.length > 1) { var jm = L.jamoOf(L.compose('ㅇ', j)); if (jm && jm.vp.length > 1) parts = jm.vp; }
+      if (r === 'f' && sl.length > 1 && L.FPARTS[j]) parts = L.FPARTS[j];
+      sl.forEach(function (x, k) { var t = parts[k]; x.innerHTML = t ? '<b>' + esc(t === NONE ? '없음' : t) + '</b>' : ''; x.classList.toggle('hfm-try', !lock); if (lock) { x.classList.remove('hfm-next'); x.classList.add('hfm-on'); } });
+    }
+    function dialConfirm() {
+      var D = Dl(), s = syls[curSi()], sr = rolesD(s), r = sr[ws.ri], d = ws.dial; if (!d || !D) return;
+      var j = d.settle(), ans = D.answerFor(s, r);
+      if (j === ans) {
+        ding(); later(function () { say(D.passSound(j, r)); }, 140); d.lock(); dialTry(r, j, true); ws.ri++;
+        if (ws.ri < sr.length) { [].forEach.call(root.querySelectorAll('.hfm-slot[data-kr="' + sr[ws.ri] + '"]'), function (x) { x.classList.add('hfm-next'); }); later(drawDial, 500); note('다음 다이얼을 돌려요'); return; }
+        q('.hfm-ok').disabled = true;
+        later(function () { var fr = q('.hfm-fr'); if (fr) fr.classList.add('hfm-glyphon'); say(s.ch); note(s.ch + ' 글자가 됐어요'); }, 600);
+        later(function () { ws.bi++; ws.ri = 0; if (ws.bi >= build.length) finish(); else { drawWord(); drawRow(); fit(); } }, 1900);
+      } else {   // 틀림: 빨강·X 없이 「다시 돌려 봐요」 + 방향 단추 반짝
+        var dir = D.dirTo(d.index(), d.ans, d.n), sb = q(dir > 0 ? '[data-m="up"]' : '[data-m="dn"]'); if (sb) sb.classList.add('hfm-hint');
+        note('다시 돌려 봐요 ' + (dir > 0 ? '위로' : '아래로'));
+      }
     }
     function pick(b) {
       var slot = q('.hfm-slot.hfm-next'); if (!slot) return;
@@ -834,6 +933,7 @@
       q('.hfm-ok').disabled = false; note('붙었어요. 정해요를 눌러요');
     }
     function confirm() {
+      if (dialW) { dialConfirm(); return; }
       var b = ws.pend; if (!b) return;
       var s = syls[curSi()], roles = rolesW(s), r = roles[ws.ri], slot = q('.hfm-slot.hfm-next');
       if (L.judge({ r: r, j: L.answerOf(s, r) }, { r: b.dataset.r, j: b.dataset.j })) {
@@ -856,13 +956,14 @@
     function big() {
       usage('hf-open', 'mount');
       if (typeof o.openFull === 'function') { try { o.openFull({ word: it.word, item: it }); } catch (e) {} return; }   // 부르는 쪽이 여는 방법을 정할 수 있어요
-      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, scope: o.scope, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, scope: o.scope, input: o.input, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime });
     }
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b || !root.contains(b)) return; e.stopPropagation(); var m = b.dataset.m;
       if (m === 'big') big();
       else if (m === 'pc') pick(b);
       else if (m === 'ok') confirm();
+      else if (m === 'up' || m === 'dn') { b.classList.remove('hfm-hint'); if (ws.dial) ws.dial.step(m === 'up' ? 1 : -1); }
       else if (m === 'again') again();
       else if (m === 'say') say(it.say || it.word);
       else if (m === 'hear') { say(it.say || it.word); later(finish, 900); }
@@ -878,8 +979,8 @@
       var F = Math.max(52, Math.min(Math.round(p * (size === 'm' ? 1.6 : 1.17)), H - pad * 2 - gap - p));
       var narrow = W < pad * 2 + F + gap * 3 + p * 2 + p * 2.6;
       root.classList.toggle('hfm-narrow', narrow);
-      root.style.setProperty('--p', p + 'px'); root.style.setProperty('--F', F + 'px');
-      drawWord();
+      root.style.setProperty('--p', p + 'px'); root.style.setProperty('--F', F + 'px'); root.classList.toggle('hfm-tall', F >= 101);
+      drawWord(); if (ws.dial) ws.dial.refit();
       // 상황판은 1920x1080 무대를 transform 으로 줄여요 → 실제 화면 픽셀(getBoundingClientRect)로도 봐요: 실제 높이 90px·폭 150px 미만이거나 조각이 30px 보다 작게 보이면 접어요
       var rect = root.getBoundingClientRect(), sc = root.offsetWidth ? rect.width / root.offsetWidth : 1;
       var inner = q('.hfm-in'), over = inner.scrollWidth > W + 1 || inner.scrollHeight > H + 1 || H < 119 || W < 200 || rect.height < 90 || rect.width < 150 || p * sc < 30;
@@ -893,7 +994,7 @@
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
     return {
       root: root, state: ws, item: it, plan: P, refit: fit,
-      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ro) ro.disconnect(); global.removeEventListener('resize', onWin); if (root.parentNode) root.parentNode.removeChild(root); }
+      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ws.dial) ws.dial.destroy(); if (ro) ro.disconnect(); global.removeEventListener('resize', onWin); if (root.parentNode) root.parentNode.removeChild(root); }
     };
   }
 
@@ -905,7 +1006,7 @@
     b.addEventListener('click', function (e) {
       e.stopPropagation(); e.preventDefault();
       var words = o.provider || o.words || (o.item ? [o.item] : o.word ? [o.word] : undefined);
-      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, scope: o.scope, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, scope: o.scope, input: o.input, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime });
     });
     el.appendChild(b);
     return { el: b, destroy: function () { if (b.parentNode) b.parentNode.removeChild(b); } };
