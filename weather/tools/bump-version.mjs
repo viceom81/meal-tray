@@ -9,6 +9,8 @@
  *   node tools/bump-version.mjs 20261206-1 → 이 값으로 맞추기
  *   node tools/bump-version.mjs --check    → 고치지 않고, 번호가 섞여 있는지만 보기(섞였으면 종료 코드 1)
  *   node tools/bump-version.mjs --admin    → 폰 관리자 앱(admin/index.html · admin/sw.js VER)도 함께
+ * 상황판 밖에서 상황판 파일을 불러 쓰는 페이지(OUTER, 예: 글자 짝꿍 단독 앱 ../hangul/index.html)는
+ *   「../weather/…?v=번호」 줄만 같은 값으로 올리고 --check 에도 넣어요(그 페이지 자기 파일 번호 hg… 는 건드리지 않아요).
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,6 +28,8 @@ if (ADMIN) FILES.push('admin/index.html', 'admin/sw.js');
 const RE_Q = /\?v=\d{8}-\d+/g;
 const RE_APP = /(window\.APP_V\s*=\s*)(['"])\d{8}-\d+\2/g;
 const RE_VER = /(\bvar VER\s*=\s*)(['"])\d{8}-\d+\2/g;   // admin/sw.js
+const OUTER = ['../hangul/index.html'];                     // 상황판 엔진을 같이 쓰는 바깥 페이지: ../weather/ 줄만
+const RE_OUT = /(\.\.\/weather\/[^"'\s?#]+\?v=)\d{8}-\d+/g;
 
 const texts = {}, seen = new Set();
 for (const f of FILES) {
@@ -33,6 +37,13 @@ for (const f of FILES) {
   if (!existsSync(p)) continue;
   const t = texts[f] = readFileSync(p, 'utf8');
   for (const m of t.matchAll(/\d{8}-\d+/g)) if (new RegExp('(\\?v=|APP_V\\s*=\\s*[\'"]|VER\\s*=\\s*[\'"])' + m[0]).test(t)) seen.add(m[0]);
+}
+const outs = {};
+for (const f of OUTER) {
+  const p = join(ROOT, f);
+  if (!existsSync(p)) continue;
+  const t = outs[f] = readFileSync(p, 'utf8');
+  for (const m of t.matchAll(RE_OUT)) seen.add(m[0].slice(m[1].length));
 }
 if (CHECK) {
   const list = [...seen].sort();
@@ -59,6 +70,13 @@ for (const f of Object.keys(texts)) {
     .replace(RE_VER, (m, a, q) => { c++; return a + q + next + q; });
   if (out !== texts[f]) writeFileSync(join(ROOT, f), out);
   console.log(String(c).padStart(4) + '곳  ' + f);
+  total += c;
+}
+for (const f of Object.keys(outs)) {
+  let c = 0;
+  const out = outs[f].replace(RE_OUT, (m, a) => { c++; return a + next; });
+  if (out !== outs[f]) writeFileSync(join(ROOT, f), out);
+  console.log(String(c).padStart(4) + '곳  ' + f + ' (../weather/ 줄만)');
   total += c;
 }
 console.log('→ ' + next + ' (모두 ' + total + '곳)');

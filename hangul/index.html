@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>글자 짝꿍 · 서울정문학교</title>
+<meta name="description" content="사진과 그림에 이름을 붙여 한글 낱말 만들기를 하는 설치형 웹앱 · 서울정문학교 정이·무니">
+<meta name="theme-color" content="#F0805F">
+<meta name="color-scheme" content="light only">
+<link rel="manifest" href="manifest.webmanifest?v=hg1">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=hg1">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=hg1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="글자 짝꿍">
+<!-- 글자 짝꿍 엔진(상황판 것을 그대로 같이 써요 — 상황판에서 고치면 여기도 바로 반영). 상황판 캐시 번호를 올릴 때 이 ../weather/ 줄도 같은 번호로(weather/tools/bump-version.mjs 가 함께 올려요) -->
+<link rel="stylesheet" href="../weather/css/hangul-flip.css?v=20261207-166">
+<link rel="stylesheet" href="../weather/css/hangul-dial.css?v=20261207-166">
+<!-- 이 앱 자체 파일: 번호 hg… (hangul/ 안 파일을 고치면 hg 번호를 올리고 sw 등록 번호 HG_V 도 같이) -->
+<link rel="stylesheet" href="css/app.css?v=hg1">
+<script>window.HG_V = 'hg1';</script>
+</head>
+<body>
+<div class="ga" id="app">
+
+  <!-- ═════ 첫 화면 ═════ -->
+  <section class="view v-home" id="vHome" data-view="home" aria-labelledby="homeTitle">
+    <header class="top">
+      <img class="top-mascot" src="../weather/img/mascot/mascot_idle.png" alt="정이와 무니" width="94" height="88">
+      <div class="top-t">
+        <h1 id="homeTitle">글자 짝꿍</h1>
+        <p class="top-sub">사진에 이름을 붙여 한글 낱말을 만들어요 · 서울정문학교 정이·무니</p>
+      </div>
+      <button type="button" class="ic-btn" data-go="set" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>설정</span></button>
+    </header>
+
+    <div class="opts card" aria-label="활동 설정">
+      <div class="opt"><span class="opt-l" id="lbLv">수준</span><div class="seg" id="segLv" role="radiogroup" aria-labelledby="lbLv"></div></div>
+      <div class="opt"><span class="opt-l" id="lbSc">만들 범위</span><div class="seg" id="segSc" role="radiogroup" aria-labelledby="lbSc"></div></div>
+      <div class="opt" id="optIn"><span class="opt-l" id="lbIn">조작</span><div class="seg" id="segIn" role="radiogroup" aria-labelledby="lbIn"></div></div>
+    </div>
+
+    <h2 class="sec-t">낱말 꾸러미 <small>꾸러미를 골라 「시작」을 눌러요</small></h2>
+    <div class="packs" id="packs" aria-live="polite"></div>
+
+    <div class="home-acts">
+      <button type="button" class="btn pri big" data-go="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>내 낱말 만들기</button>
+      <button type="button" class="btn big" id="btnImport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>꾸러미 가져오기</button>
+      <button type="button" class="btn big" data-go="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V6M19 20v-5"/></svg>기록 보기</button>
+      <button type="button" class="btn big fb-btn" data-fb hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>개발자에게 의견 보내기</button>
+    </div>
+    <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><span>사진과 낱말은 <b>이 기기에만</b> 저장돼요. 서버로 보내지 않아요.</span></p>
+    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+  </section>
+
+  <!-- ═════ 꾸러미 고치기 ═════ -->
+  <section class="view v-pack" id="vPack" data-view="pack" hidden aria-labelledby="packTitle">
+    <header class="bar">
+      <button type="button" class="ic-btn" data-back aria-label="첫 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+      <h1 id="packTitle" class="bar-t"></h1>
+      <button type="button" class="ic-btn" id="btnRename" aria-label="꾸러미 이름 바꾸기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8z"/></svg><span>이름</span></button>
+    </header>
+    <div class="pack-acts">
+      <button type="button" class="btn pri big" id="btnPackStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>시작</button>
+      <button type="button" class="btn big" id="btnPackAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>낱말 넣기</button>
+      <button type="button" class="btn big" id="btnPackSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>학습지</button>
+      <button type="button" class="btn big" id="btnPackExport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>내보내기</button>
+      <button type="button" class="btn big" id="btnPackUp" aria-label="꾸러미를 앞으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>앞으로</button>
+      <button type="button" class="btn big" id="btnPackDown" aria-label="꾸러미를 뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>뒤로</button>
+      <button type="button" class="btn big warn" id="btnPackDel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>꾸러미 지우기</button>
+    </div>
+    <p class="hint" id="packHint"></p>
+    <div class="words" id="words"></div>
+  </section>
+
+  <!-- ═════ 낱말 만들기(사진 → 자르기 → 이름) ═════ -->
+  <section class="view v-add" id="vAdd" data-view="add" hidden aria-labelledby="addTitle">
+    <header class="bar">
+      <button type="button" class="ic-btn" data-back aria-label="그만두고 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+      <h1 id="addTitle" class="bar-t">내 낱말 만들기</h1>
+      <ol class="steps" aria-label="단계"><li data-s="1">사진</li><li data-s="2">자르기</li><li data-s="3">이름</li></ol>
+    </header>
+    <div class="add-pack" id="addPackRow"><label for="addPack">넣을 꾸러미</label><select id="addPack"></select></div>
+
+    <div class="step s1" id="s1">
+      <div class="drop" id="drop">
+        <img src="../weather/img/mascot/versions/v_hi_j.png" alt="" width="101" height="160">
+        <p>사진이나 그림을 골라요<br><small>여기에 끌어 놓거나 붙여 넣어도 돼요</small></p>
+      </div>
+      <div class="pick-btns">
+        <label class="btn pri big file-btn"><input type="file" id="inCam" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>사진 찍기</label>
+        <label class="btn big file-btn"><input type="file" id="inFile" accept="image/*"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>사진·그림 올리기</label>
+        <button type="button" class="btn big" id="btnPaste"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/></svg>붙여넣기</button>
+        <button type="button" class="btn big ghost" id="btnNoPhoto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M12 9v7"/></svg>사진 없이 글자 카드로</button>
+      </div>
+      <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><span>사진은 이 기기에만 저장돼요(서버로 보내지 않아요). 학생 얼굴 사진은 가급적 쓰지 말아 주세요.</span></p>
+    </div>
+
+    <div class="step s2" id="s2" hidden>
+      <div class="crop-wrap"><div class="crop" id="crop"></div><div class="crop-frame" aria-hidden="true"></div></div>
+      <div class="crop-ctl">
+        <button type="button" class="btn sq" id="zOut" aria-label="작게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <input type="range" id="zRange" min="1" max="4" step="0.01" value="1" aria-label="확대">
+        <button type="button" class="btn sq" id="zIn" aria-label="크게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="btn sq" id="zRot" aria-label="돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-3-6.2M20 3v5h-5"/></svg></button>
+      </div>
+      <p class="hint">끌어서 옮기고, 두 손가락이나 위 단추로 크게 해요. 네모 안이 그림이 돼요.</p>
+      <div class="row-btns">
+        <button type="button" class="btn big" id="btnRepick">다시 고르기</button>
+        <button type="button" class="btn pri big" id="btnCropOk">다음<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="step s3" id="s3" hidden>
+      <div class="name-box">
+        <div class="name-pic" id="namePic"></div>
+        <div class="name-in">
+          <label for="inName">이름(낱말)</label>
+          <div class="name-row">
+            <input type="text" id="inName" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" lang="ko" placeholder="예: 사과">
+            <button type="button" class="btn sq" id="btnSay" aria-label="읽는 소리 듣기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg></button>
+          </div>
+          <p class="name-msg" id="nameMsg" role="status" aria-live="polite">한글로 1~15글자 · 띄어쓰기는 빼고 만들어요</p>
+          <p class="name-split" id="nameSplit" aria-hidden="true"></p>
+        </div>
+      </div>
+      <div class="row-btns">
+        <button type="button" class="btn big" id="btnPhotoAgain">사진 바꾸기</button>
+        <button type="button" class="btn big" id="btnSaveMore">저장하고 하나 더</button>
+        <button type="button" class="btn pri big" id="btnSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>저장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════ 교사용 기록 ═════ -->
+  <section class="view v-log" id="vLog" data-view="log" hidden aria-labelledby="logTitle">
+    <header class="bar">
+      <button type="button" class="ic-btn" data-back aria-label="첫 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+      <h1 id="logTitle" class="bar-t">교사용 기록</h1>
+    </header>
+    <p class="hint">이 기기에서 한 글자 짝꿍 기록(최근 20회)이에요. 학생 이름은 저장하지 않아요. 같은 주소의 상황판 글자 짝꿍 기록과 함께 보여요.</p>
+    <div class="log card" id="logBox"></div>
+    <div class="row-btns"><button type="button" class="btn big warn" id="btnLogClear">기록 지우기</button></div>
+  </section>
+
+  <!-- ═════ 설정 ═════ -->
+  <section class="view v-set" id="vSet" data-view="set" hidden aria-labelledby="setTitle">
+    <header class="bar">
+      <button type="button" class="ic-btn" data-back aria-label="첫 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>
+      <h1 id="setTitle" class="bar-t">설정</h1>
+    </header>
+    <div class="set-list">
+      <div class="card set-c"><h2>앱으로 설치</h2><p id="instText">홈 화면·바탕화면에 「글자 짝꿍」 아이콘을 만들면 인터넷이 없어도 열려요.</p><button type="button" class="btn pri big" id="btnInstall" hidden>앱으로 설치</button></div>
+      <div class="card set-c"><h2>개인정보</h2><p>사진·낱말·기록은 <b>이 기기의 브라우저 안</b>(IndexedDB·localStorage)에만 저장돼요. 서버로 보내지 않아요. 다른 기기로 옮기려면 꾸러미 「내보내기」 파일을 쓰세요(파일 안에 사진이 들어 있어요).</p><p class="hint" id="storeInfo"></p></div>
+      <div class="card set-c"><h2>개발자에게 의견</h2><p>불편한 점이나 바라는 점을 보내 주세요.</p><button type="button" class="btn big fb-btn" data-fb hidden>개발자에게 의견 보내기</button><p class="hint" id="fbNone">의견 보내기를 준비하고 있어요.</p></div>
+      <div class="card set-c"><h2>모두 지우기</h2><p>이 기기에 만든 내 꾸러미와 사진을 모두 지워요(기본 꾸러미와 기록은 남아요).</p><button type="button" class="btn big warn" id="btnWipe">내 꾸러미 모두 지우기</button></div>
+      <p class="ver">글자 짝꿍 <span id="verText"></span> · 서울정문학교 · 정이·무니 · 엔진: 정문학교 상황판 글자 짝꿍</p>
+    </div>
+  </section>
+</div>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="dlg-box">
+    <img class="dlg-m" src="../weather/img/mascot/versions/v_promise.png" alt="" width="105" height="111">
+    <h2 id="dlgT"></h2>
+    <p id="dlgP"></p>
+    <input type="text" id="dlgIn" maxlength="20" hidden>
+    <div class="row-btns"><button type="button" class="btn big" id="dlgNo">취소</button><button type="button" class="btn pri big" id="dlgOk">확인</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../weather/js/hangul-logic.js?v=20261207-166"></script>
+<script src="../weather/js/hangul-words.js?v=20261207-166"></script>
+<script src="../weather/js/hangul-dial.js?v=20261207-166"></script>
+<script src="../weather/js/hangul-flip.js?v=20261207-166"></script>
+<script src="../weather/js/config.js?v=20261207-166" onerror="void 0"></script><!-- 상황판 설정 값(의견 창 서버 주소 WEATHER_CONFIG.feedback·suggestBox)만 -->
+<script src="../weather/js/feedback.js?v=20261207-166" onerror="void 0"></script><!-- 「개발자에게 의견 보내기」 공용 창(css 는 스스로 불러요) → 메시지함 「앱 의견」 -->
+<script src="js/store.js?v=hg1"></script>
+<script src="js/crop.js?v=hg1"></script>
+<script src="js/app.js?v=hg1"></script>
+</body>
+</html>
