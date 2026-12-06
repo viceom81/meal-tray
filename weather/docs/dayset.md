@@ -3,10 +3,11 @@
 하루 열기 첫 화면의 카드(하루 세트)를 최대 10개까지 만들고, 이름·그림·부제·칸 구성·「지금」 시각을 선생님이 고친다.
 
 ## 파일
-- `js/dayset-logic.js` 순수 함수(JMDaySetLogic). 시험: `node test/dayset/dayset.test.mjs`
+- `js/dayset-logic.js` 순수 함수(JMDaySetLogic). 시험: `node test/dayset/dayset.test.mjs` · `node test/dayset/dayset-site.test.mjs`(사이트·에이랩 칸) · 화면: `python3 test/dayset/dayset-site.pw.py`
 - `js/dayset-edit.js` 편집창(JMDaySetUI). 글자는 textContent 로만 넣는다.
 - `css/dayset-edit.css` 편집창 + 카드 줄(6~10장은 5x2 격자)
-- 연결: `js/dayopen.js` (MAXSETS 10, 저장 읽기 때 cleanMeta, 카드 그리기, 톱니·새 카드 → JMDaySetUI.open, `JMDayOpen.ds`)
+- 연결: `js/dayopen.js` (MAXSETS 10, 저장 읽기 때 cleanMeta, 카드 그리기, 톱니·새 카드 → JMDaySetUI.open, `JMDayOpen.ds` — parseSite·sites·remember·mine·lab 포함)
+- 편집창 아래 「쉽게 고치기」 = 예전 「바꾸기」 화면(칸 끌기·알림 시각)으로 가기.
 
 ## 저장
 기존 `jm-weather.dayopen`(v2) 묶음에 선택 칸만 추가: `icon`('e:이모지'|'i:파일명'), `sub`(16자), `from`/`to`('HH:MM', 둘 다 있어야 함, 자정 걸침 가능), `hidden`.
@@ -19,3 +20,12 @@
 - 내보내기는 활동 id 만(사이트·에이랩 칸은 주소 보호로 제외). 가져오기: 덧붙이기(10개까지) / 모두 바꾸기(확인).
 - 편집 진입은 기존 교사 확인(톱니 꾹 → 「선생님이세요?」) 그대로.
 - 화면은 1920x1080 무대를 기기 크기에 맞춰 줄이는 방식이라 폰 세로/가로도 같은 격자(5열)이며 확대·축소만 달라진다.
+
+## 인터넷 사이트 · 에이랩 칸 (편집창 오른쪽)
+- 「인터넷 사이트」 묶음: 지금 칸·다른 하루의 사이트 칸·이 기기의 내 사이트 목록(`jm-weather.dayopen.sites`)을 합친 칩(같은 주소 하나) + 「내 프로그램」(`data/my_programs.json`). 누르면 넣기, 다시 누르면 빼기.
+- 「＋ 새 사이트」: 이름 8자 · 주소는 https:// 만(주소 검사는 dayopen `parseSite` 그대로 — 아이디·비밀번호 주소·상황판 자신 거절, 주소만 쓰면 https:// 를 붙임) · 그림(사이트 기본 그림 또는 활동 그림). 잘못되면 부드러운 안내, Enter = 넣기, Esc = 입력 칸만 닫기.
+- 「에이랩」 묶음: 에이랩 갤러리 칩 + 올린 작품(index.json → `{ t:'gal', id, n }`) + 바깥 카드(links.json → 사이트 칸, 그림 btn_gallery.svg).
+- 칸 모양은 예전 그대로 `{ t:'site', u, n }` — 고른 그림만 선택 칸 `ic`(bar/icons 파일 이름)로 붙고, 없으면 사이트 기본 그림. 여는 방식(안 창·유튜브·새 탭)은 예전과 같다.
+- 같은 사이트·같은 작품은 한 하루에 한 칸, 10칸까지. 새로 넣은 사이트는 「저장」할 때 내 사이트 목록 맨 앞에 기억. 칸 구성에는 이름 + 도메인(작게).
+- 내보내기에는 사이트·에이랩 칸이 빠진다(주소 보호, 예전과 같음).
+

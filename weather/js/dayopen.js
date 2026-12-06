@@ -16,7 +16,7 @@
  *   · 인터넷 사이트: 고르기 판 「인터넷 사이트」 → 주소(http/https만)·칸 이름·열기 방식(자동 판단) → 칸에 넣기. 내 사이트 목록(최근 20개)에서 다시 고르기·지우기.
  *     실행 때는 상황판 안 창(iframe)으로 — 유튜브는 embed(nocookie)로 바꿔 재생, 막힌 사이트는 「새 탭으로 열기」(자세한 규칙은 아래 「인터넷 사이트 칸」).
  *   · 묶음: 반마다 순서를 5개까지 이름 붙여 저장(창 위쪽 묶음 줄 — ★ 기본 묶음으로 열려요, 새 묶음·이름 바꾸기·복제·지우기, 알림도 묶음마다).
- * 저장(기기별·반별): localStorage 'jm-weather.dayopen' { v:2, classes:{ 반 키:{ sets:[{ id, name, slots:[프로그램 id | { t:'site', u, n } | null], remind:{ on, time:'HH:MM' } }], current, def } } }
+ * 저장(기기별·반별): localStorage 'jm-weather.dayopen' { v:2, classes:{ 반 키:{ sets:[{ id, name, slots:[프로그램 id | { t:'site', u, n, ic? } | { t:'gal', id, n } | null], remind:{ on, time:'HH:MM' } }], current, def } } }
  *   (v1 { v:1, slots, remind } 은 첫 묶음 「아침 열기」로 옮기고 'jm-weather.dayopen.v1' 에 남겨요) · 'jm-weather.dayopen.chip' = 오늘 알림 칩을 닫은/누른 묶음 { d, ids }
  *   · 'jm-weather.dayopen.sites' = 내 사이트 목록 [{ u, n, tab }] — 주소는 이 기기에만(서버로 보내지 않아요)
  * 사용 기록: popup:dayopen(창 — usage-log 가 공용 창 이름으로 자동) · btn:dayopen_start · btn:dayopen_next · btn:dayopen_prev · btn:dayopen_stop · activity:dayopen_done · popup:dayopen_meal(급식 앱 안 창)
@@ -170,10 +170,12 @@
     a.unshift({ u: u, n: cleanName(n), tab: old ? old.tab : 0 }); sitesSave(a);
   }
   function siteMarkTab(u, on) { var a = sitesLoad(); a.forEach(function (x) { if (x.u === u) x.tab = on ? 1 : 0; }); sitesSave(a); }
+  // 칸 그림(선택): ic = bar/icons 안 파일 이름(하루 고치기 「＋ 새 사이트」에서 고른 그림 · 에이랩 바깥 카드는 btn_gallery.svg). 없으면 사이트 기본 그림. 여는 방식과는 상관없어요.
+  function siteIc(f) { return typeof f === 'string' && /^[A-Za-z0-9_.-]{1,60}$/.test(f) && !/\.\./.test(f) ? f : ''; }
   function siteProg(s) {
     var info = parseSite(s.u); if (!info.ok) return null;
     return { id: 'site', site: { u: info.url, n: s.n || '' }, info: info, name: s.n || info.host, sub: s.n ? info.host : (info.mode.k === 'yt' ? '유튜브 영상' : '인터넷 사이트'),
-      icon: 'btn_site.svg', open: function () { return openSite(this); } };
+      icon: siteIc(s.ic) || 'btn_site.svg', open: function () { return openSite(this); } };
   }
   // 에이랩(jm-gallery) 프로그램 칸: { t:'gal', id, n } — 실행은 갤러리와 같은 격리 창(sandbox)에서, 파일은 JMGallery.loadHtml 이 갤러리와 같은 검사로 받아요
   function isGal(v) { return !!(v && typeof v === 'object' && v.t === 'gal' && typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id)); }
@@ -272,7 +274,7 @@
   function cleanSlots(a) {
     return (Array.isArray(a) ? a : []).slice(0, MAXN).map(function (v) {
       if (typeof v === 'string') return VALID_ID.test(v) && v !== 'site' && v !== 'gal' ? v : null; // 아직 등록 안 된 활동 id 도 지우지 않아요(늦게 불러와지는 활동)
-      if (isSite(v) && typeof v.u === 'string') { var pi = parseSite(v.u); return pi.ok ? { t: 'site', u: pi.url, n: cleanName(v.n) } : null; }
+      if (isSite(v) && typeof v.u === 'string') { var pi = parseSite(v.u); if (!pi.ok) return null; var so = { t: 'site', u: pi.url, n: cleanName(v.n) }; if (siteIc(v.ic)) so.ic = v.ic; return so; }
       if (isGal(v)) return { t: 'gal', id: v.id, n: cleanName(v.n) };
       return null;
     });
@@ -380,7 +382,7 @@
     var w = bx.querySelector('.do-wrap'); if (!w) return;
     bx.classList.toggle('editing', E.edit);
     var head = '<div class="do-head"><img class="do-hic" src="' + esc(V(IC + 'btn_dayopen.svg')) + '" alt=""><span class="m-title">하루 열기</span>' +
-      '<span class="do-hsub">' + (E.edit ? '· 바꾸기 <small>「' + esc(ST.name) + '」 순서를 정해요</small>' : slotsOn() ? '시간대를 골라요' : '차례대로 열려요') + '</span>' +
+      '<span class="do-hsub">' + (E.edit ? '· ' + (slotsOn() ? '쉽게 고치기' : '바꾸기') + ' <small>「' + esc(ST.name) + '」 순서를 정해요</small>' : slotsOn() ? '시간대를 골라요' : '차례대로 열려요') + '</span>' +
       '<button type="button" class="m-x do-x" data-do="close" aria-label="닫기">' + X + '</button></div>';
     var html;
     if (!E.edit && slotsOn()) {
@@ -580,15 +582,30 @@
   // ───────── 프로그램 고르기 판: 쪽(전체·상황판·내 프로그램·에이랩) + 찾기 + 스크롤 되는 큰 단추 ─────────
   //   상황판 = PROGS · 내 프로그램 = data/my_programs.json(선생님이 만든 다른 웹앱, 인터넷 사이트 칸으로 들어가요) · 에이랩 = JMGallery.apps()(승인된 작품 하나하나, 갤러리 격리 창으로 열려요)
   var PTABS = [['all', '전체'], ['board', '상황판'], ['mine', '내 프로그램'], ['lab', '에이랩']];
+  var MINE_P = null; // data/my_programs.json 은 한 번만 받아요(옛 고르기 판 · 하루 고치기 「인터넷 사이트」 묶음이 같이 써요)
+  function mineList() {
+    if (MINE_P) return MINE_P;
+    try {
+      MINE_P = (window.JMTimeout ? window.JMTimeout(fetch(V('data/my_programs.json')), 12000) : fetch(V('data/my_programs.json'))).then(function (r) { return r.ok ? r.json() : []; }).then(function (j) {
+        var a = Array.isArray(j) ? j : (j && j.programs) || [];
+        return a.filter(function (x) { return x && typeof x.url === 'string' && parseSite(x.url).ok && x.name; }).slice(0, 60);
+      }).catch(function () { MINE_P = null; return null; });
+    } catch (x) { return Promise.resolve(null); }
+    return MINE_P;
+  }
   function loadMine() {
     if (E.mine) return; E.mine = [];
-    try {
-      (window.JMTimeout ? window.JMTimeout(fetch(V('data/my_programs.json')), 12000) : fetch(V('data/my_programs.json'))).then(function (r) { return r.ok ? r.json() : []; }).then(function (j) {
-        var a = Array.isArray(j) ? j : (j && j.programs) || [];
-        E.mine = a.filter(function (x) { return x && typeof x.url === 'string' && parseSite(x.url).ok && x.name; }).slice(0, 60);
-        if (E.pick >= 0 && !E.site) render();
-      }).catch(function () {});
-    } catch (x) {}
+    mineList().then(function (a) { if (!a) return; E.mine = a; if (E.pick >= 0 && !E.site) render(); });
+  }
+  // 에이랩 목록(하루 고치기용): 올린 작품(index.json → 에이랩 칸 { t:'gal' }) + 바깥 카드(links.json → 주소 화이트리스트를 지난 viceom81.github.io 카드, 사이트 칸으로)
+  function labLists() {
+    if (!global.JMGallery || !JMGallery.apps) return Promise.resolve(null);
+    return JMGallery.apps().then(function (a) {
+      var st = JMGallery._state, li = st && st.links && Array.isArray(st.links.items) ? st.links.items : [];
+      var blk = (st && st.block) || {};
+      return { apps: (Array.isArray(a) ? a : []).slice(0, 200).map(function (x) { return { id: x.id, title: x.title }; }),
+        links: li.filter(function (x) { return x && !x.hidden && !blk[x.id] && parseSite(x.url).ok; }).slice(0, 200).map(function (x) { return { id: x.id, title: x.title, url: parseSite(x.url).url }; }) };
+    }, function () { return null; });
   }
   function loadLab() {
     if (E.lab || !global.JMGallery || !JMGallery.apps) return; E.lab = []; E.labErr = false;
@@ -659,7 +676,7 @@
   }
   function siteSync() { var u = $('doSiteU'), n = $('doSiteN'); if (E.site) { if (u) E.site.url = u.value; if (n) E.site.name = n.value; } }
   function siteFocus(force) { var u = $('doSiteU'); if (u && (force || !E.site.url)) try { u.focus({ preventScroll: true }); } catch (e) {} }
-  function putSite(i, u, n) { ST.slots[i] = { t: 'site', u: u, n: cleanName(n) }; siteRemember(u, n); E.sel = i; E.pick = -1; E.site = null; save(); }
+  function putSite(i, u, n) { var o = ST.slots[i]; ST.slots[i] = { t: 'site', u: u, n: cleanName(n) }; if (isSite(o) && o.u === u && siteIc(o.ic)) ST.slots[i].ic = o.ic; siteRemember(u, n); E.sel = i; E.pick = -1; E.site = null; save(); }
   function onInput(e) {
     if (e.target && e.target.id === 'doPq') { pickFilter(e.target.value); return; }
     if (E.panel && e.target && e.target.id === 'doSetN') { E.panel.val = e.target.value; E.panel.err = ''; return; }
@@ -1368,8 +1385,9 @@
   global.JMDayOpen = {
     open: open, start: start, stop: function () { if (R) { closeAll(R.list[R.i]); end(); } }, next: next,
     running: function () { return !!R; }, noFs: function () { return !!R; },
-    // 하루 세트 편집창(js/dayset-edit.js)이 쓰는 연결 — 저장 묶음(bk)·저장·카드 다시 그리기·옛 바꾸기 화면(칸 끌기·사이트·알림)으로 가기
-    ds: { bk: function () { return BK; }, save: dbSave, newId: newId, max: MAXSETS, progOf: progOf, avail: availOf, tsl: TSL, def: DEF.slice(), chime: chime, V: V, ic: IC, chip: chipCheck,
+    // 하루 세트 편집창(js/dayset-edit.js)이 쓰는 연결 — 저장 묶음(bk)·저장·카드 다시 그리기·옛 바꾸기 화면(「쉽게 고치기」: 칸 끌기·알림)으로 가기
+    //   사이트 칸: parseSite(같은 주소 검사) · sites(내 사이트 목록) · remember(목록 맨 앞에) · mine(내 프로그램 data/my_programs.json) · lab(에이랩 작품·바깥 카드)
+    ds: { parseSite: parseSite, sites: sitesLoad, remember: siteRemember, mine: mineList, lab: labLists, siteIc: siteIc, bk: function () { return BK; }, save: dbSave, newId: newId, max: MAXSETS, progOf: progOf, avail: availOf, tsl: TSL, def: DEF.slice(), chime: chime, V: V, ic: IC, chip: chipCheck,
       refresh: function () { if (box() && !R && !E.edit) render(); },
       advanced: function (id) { if (!setById(id) || !box()) return false; selectSet(id); E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = null; render(); return true; } },
     programs: progList, registry: REG, curTs: curTs, slotsOn: slotsOn, dateLine: dateLine, timeSlots: TSL.map(function (t) { return { k: t.k, name: t.name, slots: t.slots.slice() }; }), runAct: runAct, stepActs: function (id) { return stepActs(progOf(id)).map(function (e) { return e.id; }); }, defaults: DEF.slice(), parseSite: parseSite, sites: sitesLoad,

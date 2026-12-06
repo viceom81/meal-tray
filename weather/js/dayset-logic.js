@@ -5,7 +5,7 @@
  * 세트 = js/dayopen.js 의 묶음(set): { id, name, slots:[활동 id | {t:'site'..} | {t:'gal'..} | null], ts, remind, acts, ex,
  *   (새로) icon:'e:🌞'|'i:btn_x.svg'|'' , sub:'부제(16자)', from:'HH:MM', to:'HH:MM', hidden:true|없음 }
  *   새 칸(icon·sub·from·to·hidden)은 없어도 돼요 → 예전 저장값은 그대로 읽혀요(cleanMeta 가 빈 값으로 채움 = 마이그레이션).
- * 쓰는 곳: js/dayopen.js(저장 읽기·카드 그리기) · js/dayset-edit.js(편집창)
+ * 쓰는 곳: js/dayopen.js(저장 읽기·카드 그리기) · js/dayset-edit.js(편집창 — 사이트·에이랩 칸 넣기 도우미 siteSlot·addExtra·checkNewSite·siteChoices 포함)
  */
 (function (root, factory) {
   var api = factory();
@@ -86,6 +86,51 @@
     if (i < 0 || i >= a.length || j < 0 || j >= a.length) return a;
     var t = a[i]; a[i] = a[j]; a[j] = t; return a;
   }
+
+  // ── 사이트·에이랩 칸(하루 고치기 「인터넷 사이트」·「에이랩」 묶음) ──
+  // 칸 모양은 js/dayopen.js 그대로: { t:'site', u:주소, n:이름, ic?:그림 파일 } · { t:'gal', id, n }. 주소 검사는 dayopen 의 parseSite 를 넘겨받아 써요(같은 규칙).
+  // 같은 사이트(주소)·같은 에이랩 작품은 한 하루에 한 칸만(slotKey 로 비교) · 10칸까지.
+  var SITE_NAME_MAX = 8;
+  function cleanFile(f) { return typeof f === 'string' && /^[A-Za-z0-9_.-]{1,60}$/.test(f) && !/\.\./.test(f) ? f : ''; }
+  function siteSlot(u, n, ic) { var o = { t: 'site', u: str(u), n: cleanText(n, 20) }; if (cleanFile(ic)) o.ic = ic; return o; }
+  function galSlot(id, n) { return { t: 'gal', id: str(id), n: cleanText(n, 20) }; }
+  function hasExtra(slots, slot) { var k = slotKey(slot); return !!k && (slots || []).some(function (v) { return typeof v !== 'string' && slotKey(v) === k; }); }
+  // → { slots, why:''|'dup'|'full'|'bad' } (원본은 안 바뀌어요)
+  function addExtra(slots, slot, maxN) {
+    var a = (slots || []).slice();
+    if (!slot || typeof slot !== 'object' || !(slot.t === 'site' ? slot.u : slot.t === 'gal' ? slot.id : '')) return { slots: a, why: 'bad' };
+    if (hasExtra(a, slot)) return { slots: a, why: 'dup' };
+    if (a.length >= (maxN || MAX_SLOTS)) return { slots: a, why: 'full' };
+    a.push(slot); return { slots: a, why: '' };
+  }
+  function removeExtra(slots, slot) { var k = slotKey(slot); return (slots || []).filter(function (v) { return typeof v === 'string' || slotKey(v) !== k; }); }
+  // 「＋ 새 사이트」 검사: parse = JMDayOpen.parseSite(같은 규칙 — 주소 모양·아이디/비밀번호·상황판 자신 거절, 주소만 쓰면 https:// 를 붙여요) + 여기서는 https:// 만.
+  //   → { ok, url, host, name(8자), err }
+  function checkNewSite(raw, name, parse) {
+    var t = str(raw).trim(), nm = cleanText(name, SITE_NAME_MAX), bad = function (m) { return { ok: false, url: '', host: '', name: nm, err: m }; };
+    if (!t) return bad('사이트 주소를 넣어 주세요');
+    if (/^http:\/\//i.test(t)) return bad('https:// 로 시작하는 주소만 넣을 수 있어요 (http:// 는 안 돼요)');
+    if (typeof parse !== 'function') return bad('지금은 사이트를 넣을 수 없어요');
+    var r = parse(t) || {};
+    if (!r.ok) return bad(str(r.err).replace(/http:\/\/ 나 https:\/\/ 로 시작하는 주소만 돼요/, 'https:// 로 시작하는 주소만 돼요') || '주소를 다시 확인해 주세요');
+    if (!/^https:\/\//i.test(str(r.url))) return bad('https:// 로 시작하는 주소만 넣을 수 있어요 (http:// 는 안 돼요)');
+    return { ok: true, url: r.url, host: str(r.host), name: nm, err: '' };
+  }
+  // 고를 사이트 목록: 지금 칸(draft) → 다른 하루의 사이트 칸 → 내 사이트 목록(이 기기) 순서로, 같은 주소는 하나만(이름·그림은 먼저 나온 것, 비면 뒤에서 채워요).
+  //   lists: [[{ u|t:'site', n, ic? }…], …] · norm(u) → 정리된 주소 | ''(못 쓰는 주소는 빼요)
+  function siteChoices(lists, norm, maxN) {
+    var by = {}, out = [];
+    (lists || []).forEach(function (l) {
+      (Array.isArray(l) ? l : []).forEach(function (v) {
+        if (!v || typeof v !== 'object' || (v.t && v.t !== 'site') || typeof v.u !== 'string') return;
+        var u = norm ? norm(v.u) : v.u; if (!u) return;
+        var o = by[u]; if (!o) { if (out.length >= (maxN || 40)) return; o = by[u] = { u: u, n: '', ic: '' }; out.push(o); }
+        if (!o.n && v.n) o.n = cleanText(v.n, 20); if (!o.ic && cleanFile(v.ic)) o.ic = v.ic;
+      });
+    });
+    return out;
+  }
+  function hostOf(u) { var m = /^https?:\/\/([^\/?#:]+)/i.exec(str(u)); return m ? m[1].toLowerCase().replace(/^www\./, '') : ''; }
 
   // ── 세트 개수 ──
   function canAdd(count) { return count < MAX_SETS; }
@@ -207,5 +252,6 @@
     cleanName: cleanName, cleanSub: cleanSub, parseHM: parseHM, fmtHM: fmtHM, cleanHM: cleanHM, cleanRange: cleanRange, inRange: inRange, rangeText: rangeText,
     cleanIcon: cleanIcon, parseIcon: parseIcon, cleanMeta: cleanMeta, normalizeSlots: normalizeSlots, slotKey: slotKey, hasSlot: hasSlot, addSlot: addSlot, removeAt: removeAt, move: move,
     canAdd: canAdd, visible: visible, canHide: canHide, uniqName: uniqName, duplicate: duplicate, restore: restore, pickNow: pickNow, nowRule: nowRule,
-    migrate: migrate, migrateAll: migrateAll, exportSets: exportSets, parseImport: parseImport, applyImport: applyImport };
+    migrate: migrate, migrateAll: migrateAll, exportSets: exportSets, parseImport: parseImport, applyImport: applyImport,
+    SITE_NAME_MAX: SITE_NAME_MAX, cleanFile: cleanFile, siteSlot: siteSlot, galSlot: galSlot, hasExtra: hasExtra, addExtra: addExtra, removeExtra: removeExtra, checkNewSite: checkNewSite, siteChoices: siteChoices, hostOf: hostOf };
 });

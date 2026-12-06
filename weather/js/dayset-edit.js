@@ -8,7 +8,10 @@
  *     · 「가+ 글자 칸 넣기」 한 번 누르기(js/hangul-hooks.js 추천: 아침 → 달력 뒤 요일 글자 · 급식 전 → 급식판 뒤 급식 글자, 이미 글자 칸이 있으면 안 넣음).
  *   · 저장 위치는 그대로(js/dayopen.js 의 'jm-weather.dayopen' 묶음에 icon·sub·from·to·hidden 칸만 더해져요). 저장 전에는 아무것도 안 바뀌어요(취소하면 그대로).
  *   · 모든 글자는 textContent 로만 넣어요(innerHTML 안 씀). 계산은 js/dayset-logic.js(JMDaySetLogic) — 이 파일은 화면만.
- *   · 칸 끌기·사이트 주소·에이랩·알림 시각은 예전 「바꾸기」 화면에서(편집창 아래 「자세히 고치기」).
+ *   · 인터넷 사이트·에이랩 칸도 여기서 바로(오른쪽 「인터넷 사이트」 묶음: 이 기기의 사이트·다른 하루의 사이트 칸·내 프로그램 칩, 「＋ 새 사이트」(이름 8자·https:// 주소·그림) /
+ *     「에이랩」 묶음: 올린 작품(에이랩 칸 { t:'gal' })·바깥 카드(links.json → 사이트 칸)). 칸 모양·주소 검사는 js/dayopen.js 그대로(JMDayOpen.ds.parseSite) — 새 저장 형식 없음
+ *     (사이트 칸에 고른 그림만 선택 칸 ic 로 붙어요). 같은 사이트·작품은 한 칸만 · 10칸까지 · 주소는 이 기기에만(내보내기에서 빠져요).
+ *   · 칸 끌기·알림 시각은 예전 「바꾸기」 화면에서(편집창 아래 「쉽게 고치기」).
  * 필요한 것: js/dayset-logic.js · js/dayopen.js(JMDayOpen.ds) · js/activities.js(JMActivities) · css/dayset-edit.css
  * 점검: JMDaySetUI.open(세트 id | null) · JMDaySetUI.state()
  */
@@ -46,17 +49,27 @@
     var draft = x ? JSON.parse(JSON.stringify(x)) : { id: d.newId(), name: '', slots: d.def.slice(), ts: '', remind: { on: false, time: '' }, acts: {}, icon: '', sub: '', from: '', to: '' };
     draft.slots = draft.slots.filter(function (v) { return v; });
     ['icon', 'sub', 'from', 'to'].forEach(function (k) { if (typeof draft[k] !== 'string') draft[k] = ''; });
-    S = { mode: x ? 'edit' : 'new', id: x ? x.id : null, d: draft, orig: x ? x.name : '', isDef: !!x && bk.def === x.id, err: '', say: '', confirm: '', moveOpen: false, imp: { text: '', notes: [], err: '', ok: '' }, exp: '' };
+    S = { mode: x ? 'edit' : 'new', id: x ? x.id : null, d: draft, orig: x ? x.name : '', isDef: !!x && bk.def === x.id, err: '', say: '', confirm: '', moveOpen: false, imp: { text: '', notes: [], err: '', ok: '' }, exp: '',
+      ns: null, mine: null, lab: null, more: {}, xc: [], newSites: {} };
+    var s0 = S; // 내 프로그램·에이랩 목록은 늦게 와요 → 오면 다시 그려요(입력 중이던 칸은 render 가 다시 잡아 줘요)
+    if (d.mine) d.mine().then(function (a) { if (S === s0) { S.mine = a || []; render(); } }); else S.mine = [];
+    if (d.lab) d.lab().then(function (r) { if (S === s0) { S.lab = r || { apps: [], links: [] }; render(); } }); else S.lab = { apps: [], links: [] };
     ov = h('div', { cls: 'dse-ov', a: { role: 'dialog', 'aria-modal': 'true', 'aria-label': x ? '하루 고치기' : '새 하루 만들기' } });
-    ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('keydown', onKey, true);
+    ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('keydown', onKey, true); ov.addEventListener('focusin', onFocusIn);
+    if (global.visualViewport) global.visualViewport.addEventListener('resize', onVV);
     modal.appendChild(ov); render(); focusName();
     return true;
   }
   function close(silent) {
+    if (global.visualViewport) global.visualViewport.removeEventListener('resize', onVV);
     if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
     ov = null; S = null;
     if (!silent) { var d = D(); if (d && d.refresh) d.refresh(); }
   }
+  // 폰 키보드가 올라와도 입력 칸이 보이게: 칸에 들어가면 그 칸을 기둥(스크롤) 안에서 보이는 곳으로 · 화면 높이가 줄면 한 번 더
+  function seeInput(el, center) { if (!el || !el.scrollIntoView) return; try { el.scrollIntoView({ block: center ? 'center' : 'nearest', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(false); } catch (x) {} } }
+  function onFocusIn(e) { var t = e.target; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName)) setTimeout(function () { if (document.activeElement === t) seeInput(t); }, 320); }
+  function onVV() { var a = document.activeElement; if (ov && a && ov.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) setTimeout(function () { seeInput(a, true); }, 60); }
   function focusName() { var n = ov && ov.querySelector('#dseName'); if (n && S.mode === 'new') try { n.focus({ preventScroll: true }); } catch (e) {} }
 
   // ── 그리기 ──
@@ -64,6 +77,7 @@
     if (!ov || !S) return;
     var d = D(), lg = L(), x = S.d, bk = d.bk(), cols = {};
     [].forEach.call(ov.querySelectorAll('.dse-col'), function (c, i) { cols[i] = c.scrollTop; });
+    var ae = document.activeElement, keep = ae && ov.contains(ae) && ae.id ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
     while (ov.firstChild) ov.removeChild(ov.firstChild);
     var isNew = S.mode === 'new', n = x.slots.length, full = n >= lg.MAX_SLOTS;
     var panel = h('div', { cls: 'dse-panel' });
@@ -91,12 +105,13 @@
       if (isTs) left.appendChild(btn('soft warn', '숨기기', 'hide', lg.canHide(bk.sets, S.id) ? {} : { disabled: 'disabled', title: '마지막 하루는 숨길 수 없어요' }));
       else left.appendChild(btn('soft warn', '지우기', 'del', bk.sets.length > 1 ? {} : { disabled: 'disabled', title: '마지막 하루는 지울 수 없어요' }));
     }
-    if (!isNew) left.appendChild(btn('soft', '자세히 고치기', 'adv', { title: '칸 끌기·사이트 주소·알림 시각' }));
+    if (!isNew) left.appendChild(btn('soft', '쉽게 고치기', 'adv', { title: '칸 끌기·알림 시각' }));
     right.appendChild(btn('soft', '취소', 'cancel'));
     right.appendChild(btn('main', isNew ? '만들기' : '저장', 'save'));
     foot.appendChild(left); foot.appendChild(right); panel.appendChild(foot);
     ov.appendChild(panel);
     [].forEach.call(ov.querySelectorAll('.dse-col'), function (c, i) { c.scrollTop = cols[i] || 0; });
+    if (keep) { var ke = ov.querySelector('#' + keep.id); if (ke) { try { ke.focus({ preventScroll: true }); } catch (er) {} try { if (keep.s != null && ke.setSelectionRange) ke.setSelectionRange(keep.s, keep.e); } catch (er) {} } }
     syncPreview();
   }
   function field(label, note, input) { return h('label', { cls: 'dse-f' }, [h('span', { cls: 'dse-fl1' }, [label, note ? h('small', { text: ' ' + note }) : null]), input]); }
@@ -137,11 +152,11 @@
     if (!n) col.appendChild(h('p', { cls: 'dse-empty', text: '아직 칸이 없어요. 오른쪽에서 활동을 눌러 넣어요.' }));
     var ul = h('ol', { cls: 'dse-rows' });
     x.slots.forEach(function (v, i) {
-      var p = d.progOf(v), nm = p ? p.name : '알 수 없는 칸', isExtra = typeof v !== 'string';
+      var p = d.progOf(v), nm = p ? p.name : '알 수 없는 칸', isExtra = typeof v !== 'string', host = isExtra && v.t === 'site' ? lg.hostOf(v.u) : '';
       var row = h('li', { cls: 'dse-row' + (p ? '' : ' bad') }, [
         h('i', { cls: 'dse-no', text: String(i + 1) }),
         p ? img(iconUrl(p.icon)) : h('span', { cls: 'dse-noimg' }),
-        h('span', { cls: 'dse-rn' }, [h('b', { text: nm }), h('small', { text: isExtra ? (v.t === 'site' ? '인터넷 사이트' : '에이랩 프로그램') : (p && p.group ? p.group : '') })]),
+        h('span', { cls: 'dse-rn' }, [h('b', { text: nm }), h('small', { cls: host ? 'dom' : null, text: isExtra ? (v.t === 'site' ? (host && host !== nm ? host : '인터넷 사이트') : '에이랩 프로그램') : (p && p.group ? p.group : '') })]),
         btn('sq', '▲', 'up', { 'data-i': i, 'aria-label': (i + 1) + '번 ' + nm + ' 앞으로' }, null),
         btn('sq', '▼', 'down', { 'data-i': i, 'aria-label': (i + 1) + '번 ' + nm + ' 뒤로' }, null),
         btn('sq warn', '✕', 'rm', { 'data-i': i, 'aria-label': (i + 1) + '번 ' + nm + ' 빼기' }, null)
@@ -178,6 +193,9 @@
     var groups = [], by = {};
     (reg ? reg.list() : []).forEach(function (e) { if (e.id === 'site' || e.id === 'gal') return; if (!by[e.group]) { by[e.group] = []; groups.push(e.group); } by[e.group].push(e); });
     if (!groups.length) col.appendChild(h('p', { cls: 'dse-empty', text: '고를 수 있는 활동을 아직 못 불러왔어요' }));
+    S.xc = [];
+    var lab = labChoices();
+    if (lab.length && !by['에이랩']) { by['에이랩'] = []; groups.push('에이랩'); }
     groups.forEach(function (g) {
       col.appendChild(h('h4', { text: g }));
       var wrap = h('div', { cls: 'dse-chips' });
@@ -188,10 +206,77 @@
           [img(iconUrl(e.icon)), h('span', { text: e.short || e.name }), inn ? h('i', { text: '✓', a: { 'aria-hidden': 'true' } }) : null]);
         wrap.appendChild(c);
       });
+      if (g === '에이랩') labPart(wrap, lab, x, full);
       col.appendChild(wrap);
+      if (g === '에이랩' && S.lab === null && global.JMGallery) col.appendChild(h('p', { cls: 'dse-note', text: '에이랩 작품 목록을 불러오는 중이에요…' }));
     });
-    col.appendChild(h('p', { cls: 'dse-note', text: '인터넷 사이트·에이랩 칸은 「자세히 고치기」에서 넣어요.' }));
+    sitePart(col, x, full);
     return col;
+  }
+
+  // ── 인터넷 사이트 · 에이랩 칩 ──
+  function normU(u) { var d = D(), r = d && d.parseSite ? d.parseSite(u) : null; return r && r.ok ? r.url : ''; }
+  // 에이랩: 올린 작품(→ 에이랩 칸) + 바깥 카드(→ 사이트 칸, 그림은 에이랩)
+  function labChoices() {
+    var lg = L(), L2 = S.lab || { apps: [], links: [] }, out = [];
+    (L2.apps || []).forEach(function (a) { out.push({ slot: lg.galSlot(a.id, a.title), name: a.title, sub: '에이랩 작품', icon: 'btn_gallery.svg' }); });
+    (L2.links || []).forEach(function (a) { out.push({ slot: lg.siteSlot(a.url, a.title, 'btn_gallery.svg'), name: a.title, sub: lg.hostOf(a.url), icon: 'btn_gallery.svg' }); });
+    return out;
+  }
+  function xChip(c, x, full) {
+    var lg = L(), inn = lg.hasExtra(x.slots, c.slot), i = S.xc.push(c.slot) - 1;
+    return btn('dsch xc' + (inn ? ' on' : ''), null, 'xtog', { 'data-x': i, 'aria-pressed': String(inn), title: c.sub || null,
+      'aria-label': c.name + (c.sub ? ' (' + c.sub + ')' : '') + (inn ? ' — 들어 있어요, 누르면 빼요' : ' 넣기'), disabled: !inn && full ? 'disabled' : null },
+      [img(iconUrl(c.icon)), h('span', { cls: 'dsch-t' }, [h('b', { text: c.name }), c.sub ? h('small', { text: c.sub }) : null]), inn ? h('i', { text: '✓', a: { 'aria-hidden': 'true' } }) : null]);
+  }
+  // 긴 목록은 앞의 몇 개 + 「더 보기」(들어 있는 칩은 늘 보여요)
+  function chipsMore(wrap, list, key, limit, x, full) {
+    var lg = L(), open = !!S.more[key], shown = 0, hid = 0;
+    list.forEach(function (c) { var on = lg.hasExtra(x.slots, c.slot); if (open || on || shown < limit) { wrap.appendChild(xChip(c, x, full)); if (!on) shown++; } else hid++; });
+    if (hid || open && list.length > limit) wrap.appendChild(btn('soft sm more', open ? '접기 ▴' : '더 보기 ' + hid + '개 ▾', 'more', { 'data-k': key, 'aria-expanded': String(open) }));
+  }
+  function labPart(wrap, lab, x, full) { if (lab.length) chipsMore(wrap, lab, 'lab', 6, x, full); }
+  function sitePart(col, x, full) {
+    var d = D(), lg = L(), mine = S.mine || [], labU = {}, mineU = {};
+    ((S.lab && S.lab.links) || []).forEach(function (a) { labU[a.url] = 1; });
+    var mineC = mine.map(function (m) { var u = normU(m.url); if (!u || labU[u]) return null; mineU[u] = 1; return { slot: lg.siteSlot(u, m.name), name: m.name, sub: m.sub || lg.hostOf(u), icon: 'btn_site.svg' }; }).filter(Boolean);
+    var others = []; d.bk().sets.forEach(function (y) { if (y.id !== S.id) others = others.concat(y.slots || []); });
+    var dev = lg.siteChoices([x.slots, Object.keys(S.newSites).map(function (u) { return S.newSites[u]; }), others, d.sites ? d.sites() : []], normU, 40).filter(function (o) { return !labU[o.u] && !mineU[o.u]; })
+      .map(function (o) { var hst = lg.hostOf(o.u); return { slot: lg.siteSlot(o.u, o.n, o.ic), name: o.n || hst, sub: o.n ? hst : '인터넷 사이트', icon: o.ic || 'btn_site.svg' }; });
+    col.appendChild(h('h4', { cls: 'dse-h4site', text: '인터넷 사이트' }));
+    var wrap = h('div', { cls: 'dse-chips' });
+    wrap.appendChild(btn('dsch add' + (S.ns ? ' on' : ''), null, 'nsopen', { 'aria-expanded': String(!!S.ns), 'aria-label': '새 사이트 넣기', disabled: full && !S.ns ? 'disabled' : null, title: full ? '칸이 가득 찼어요(10칸)' : null },
+      [h('b', { cls: 'plus', text: '＋', a: { 'aria-hidden': 'true' } }), h('span', { text: '새 사이트' })]));
+    chipsMore(wrap, dev, 'dev', 10, x, full);
+    col.appendChild(wrap);
+    if (S.ns) col.appendChild(nsForm());
+    if (mineC.length) { col.appendChild(h('h5', { text: '내 프로그램', a: { title: '선생님이 만든 다른 웹앱(data/my_programs.json)' } })); var w2 = h('div', { cls: 'dse-chips' }); chipsMore(w2, mineC, 'mine', 4, x, full); col.appendChild(w2); }
+    else if (S.mine === null) col.appendChild(h('p', { cls: 'dse-note', text: '내 프로그램 목록을 불러오는 중이에요…' }));
+    col.appendChild(h('p', { cls: 'dse-note', text: '사이트 주소는 이 기기에만 저장돼요 · 다른 기기로 옮기기(내보내기)에는 빠져요' }));
+  }
+  function nsHint(f) {
+    var lg = L(), c = f.u.trim() ? lg.checkNewSite(f.u, f.n, D().parseSite) : null;
+    if (f.err) return { cls: 'err', text: f.err };
+    if (!c) return { cls: '', text: '주소창의 주소를 복사해 붙여 넣어요' };
+    return c.ok ? { cls: 'ok', text: '✓ ' + c.host + ' · 넣을 수 있어요' } : { cls: 'soft', text: '확인해 주세요: ' + c.err };
+  }
+  function nsForm() {
+    var lg = L(), f = S.ns, reg = REG(), box = h('div', { cls: 'dse-ns', a: { role: 'group', 'aria-label': '새 사이트 넣기' } });
+    var nm = h('input', { a: { id: 'dseNsName', type: 'text', maxlength: lg.SITE_NAME_MAX, placeholder: '예: 노래 영상', autocomplete: 'off', 'data-k': 'nsn', enterkeyhint: 'next' } }); nm.value = f.n;
+    var u = h('input', { a: { id: 'dseNsUrl', type: 'url', inputmode: 'url', maxlength: '2048', placeholder: 'https://', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'data-k': 'nsu', enterkeyhint: 'done' } }); u.value = f.u;
+    box.appendChild(field('이름', lg.SITE_NAME_MAX + '자까지 · 안 쓰면 주소 이름', nm));
+    box.appendChild(field('주소', 'https:// 로 시작하는 주소', u));
+    var hi = nsHint(f); box.appendChild(h('p', { cls: 'dse-nshint ' + hi.cls, text: hi.text, a: { id: 'dseNsHint', 'aria-live': 'polite' } }));
+    box.appendChild(h('div', { cls: 'dse-fl1', text: '그림' }));
+    var grid = h('div', { cls: 'dse-icons dse-nsic', a: { role: 'group', 'aria-label': '사이트 칸 그림 고르기' } }), seen = { 'btn_site.svg': 1 };
+    grid.appendChild(btn('ic pic' + (f.ic ? '' : ' on'), null, 'nsic', { 'data-v': '', 'aria-pressed': String(!f.ic), 'aria-label': '사이트 기본 그림' }, [img(iconUrl('btn_site.svg'))]));
+    (reg ? reg.list() : []).forEach(function (e) {
+      if (!lg.cleanFile(e.icon) || seen[e.icon]) return; seen[e.icon] = 1;
+      grid.appendChild(btn('ic pic' + (f.ic === e.icon ? ' on' : ''), null, 'nsic', { 'data-v': e.icon, 'aria-pressed': String(f.ic === e.icon), 'aria-label': e.name + ' 그림' }, [img(iconUrl(e.icon))]));
+    });
+    box.appendChild(grid);
+    box.appendChild(h('div', { cls: 'dse-nsbtn' }, [btn('soft', '닫기', 'nsclose'), btn('go', '넣기', 'nsadd')]));
+    return box;
   }
 
   function confirmBar() {
@@ -238,12 +323,22 @@
     if (k === 'name') S.d.name = t.value; else if (k === 'sub') S.d.sub = t.value;
     else if (k === 'from' || k === 'to') { S.d[k] = t.value; var tc = ov.querySelector('[data-a="tclear"]'); if (tc) tc.disabled = !(S.d.from || S.d.to); }
     else if (k === 'imp') { S.imp.text = t.value; }
+    else if ((k === 'nsn' || k === 'nsu') && S.ns) {
+      S.ns[k === 'nsn' ? 'n' : 'u'] = t.value; S.ns.err = '';
+      var hi = nsHint(S.ns), he = ov.querySelector('#dseNsHint'); if (he) { he.textContent = hi.text; he.className = 'dse-nshint ' + hi.cls; }
+      if (k === 'nsu') { var c = S.ns.u.trim() ? L().checkNewSite(S.ns.u, '', D().parseSite) : null, ne = ov.querySelector('#dseNsName'); if (ne) ne.placeholder = c && c.ok ? c.host.slice(0, 20) : '예: 노래 영상'; }
+      return;
+    }
     S.err = ''; var em = ov.querySelector('.dse-msg.err:not(.sm)'); if (em && k !== 'imp') em.remove();
     syncPreview();
   }
   function onKey(e) {
     if (!S) return;
+    var inNs = S.ns && e.target && e.target.closest && e.target.closest('.dse-ns');
+    if (e.key === 'Escape' && inNs) { e.preventDefault(); e.stopPropagation(); S.ns = null; render(); var ab = ov.querySelector('[data-a="nsopen"]'); if (ab) try { ab.focus({ preventScroll: true }); } catch (er) {} return; } // 새 사이트 칸만 닫아요
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === 'Enter' && inNs && e.target.id === 'dseNsName') { e.preventDefault(); var ue = ov.querySelector('#dseNsUrl'); if (ue) ue.focus(); return; }
+    if (e.key === 'Enter' && inNs && e.target.id === 'dseNsUrl') { e.preventDefault(); act('nsadd'); return; }
     if (e.key === 'Enter' && e.target && (e.target.id === 'dseName' || e.target.id === 'dseSub')) { e.preventDefault(); act('save'); }
   }
   function onClick(e) {
@@ -267,6 +362,28 @@
       var id = b.getAttribute('data-id');
       if (lg.hasSlot(x.slots, id)) x.slots = x.slots.filter(function (v) { return v !== id; });
       else { var nx = lg.addSlot(x.slots, id, known, lg.MAX_SLOTS); if (nx.length === x.slots.length) fail('칸은 ' + lg.MAX_SLOTS + '개까지예요'); else x.slots = nx; }
+    }
+    else if (a === 'xtog') {
+      var xs = S.xc[+b.getAttribute('data-x')]; if (!xs) return;
+      if (lg.hasExtra(x.slots, xs)) x.slots = lg.removeExtra(x.slots, xs);
+      else { var xr = lg.addExtra(x.slots, xs, lg.MAX_SLOTS); if (xr.why === 'full') fail('칸은 ' + lg.MAX_SLOTS + '개까지예요'); else x.slots = xr.slots; }
+    }
+    else if (a === 'more') { var mk = b.getAttribute('data-k'); S.more[mk] = !S.more[mk]; }
+    else if (a === 'nsopen') {
+      S.ns = S.ns ? null : { n: '', u: '', ic: '', err: '' }; render();
+      var nf = ov.querySelector('.dse-ns'); if (nf) { seeInput(nf, false); var ni = ov.querySelector('#dseNsName'); if (ni) try { ni.focus({ preventScroll: true }); } catch (er) {} }
+      return;
+    }
+    else if (a === 'nsclose') S.ns = null;
+    else if (a === 'nsic' && S.ns) S.ns.ic = lg.cleanFile(b.getAttribute('data-v'));
+    else if (a === 'nsadd' && S.ns) {
+      var ck = lg.checkNewSite(S.ns.u, S.ns.n, d.parseSite), focusU = function () { render(); var ue = ov.querySelector('#dseNsUrl'); if (ue) { try { ue.focus({ preventScroll: true }); } catch (er) {} seeInput(ue); } };
+      if (!ck.ok) { S.ns.err = ck.err; focusU(); return; }
+      var nr = lg.addExtra(x.slots, lg.siteSlot(ck.url, ck.name, S.ns.ic), lg.MAX_SLOTS);
+      if (nr.why === 'dup') { S.ns.err = '이미 이 하루에 들어 있는 사이트예요'; focusU(); return; }
+      if (nr.why === 'full') { S.ns.err = '칸은 ' + lg.MAX_SLOTS + '개까지예요. 다른 칸을 빼고 넣어 주세요'; focusU(); return; }
+      x.slots = nr.slots; S.newSites[ck.url] = { t: 'site', u: ck.url, n: ck.name, ic: lg.cleanFile(S.ns.ic) }; S.ns = null;
+      say('「' + (ck.name || ck.host) + '」 사이트 칸을 넣었어요. 「저장」을 눌러 주세요');
     }
     else if (a === 'glyph') {
       var gr = glyphRec(x);
@@ -332,7 +449,9 @@
     if (S.mode === 'new') { out.id = x.id; out.ts = ''; out.remind = x.remind || { on: false, time: '' }; out.acts = x.acts || {}; delete out.ex; bk.sets.push(out); } else { out.acts = x.acts || out.acts; }
     delete out.ex;
     if (S.isDef) bk.def = out.id; else if (bk.def === out.id) bk.def = (lg.visible(bk.sets).filter(function (y) { return y.id !== out.id; })[0] || out).id;
-    d.save(); d.chip(); close();
+    d.save();
+    if (d.remember) Object.keys(S.newSites).forEach(function (u) { if (slots.some(function (v) { return v && v.t === 'site' && v.u === u; })) d.remember(u, S.newSites[u].n); }); // 새로 넣은 사이트는 「내 사이트 목록」에도(저장할 때만)
+    d.chip(); close();
   }
 
   // ── 가져오기 ──
