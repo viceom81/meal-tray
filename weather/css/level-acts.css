@@ -2,66 +2,150 @@
    단추 56px 이상 · word-break: keep-all · 짧은 화면(가로 폰)에서는 보조 그림을 접고 보기 카드만 남겨요. */
 .lk-root { word-break: keep-all; }
 .lk-root .lk-w, .lk-root .lka-stage, .lk-root .lka-stage * { word-break: keep-all; }
-.lka-stage { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.4vmin, 14px); overflow: hidden; }
+/* ── 그림 칸(.lka-stage) 안은 칸의 크기에 비례해요: --u = 그림 칸 높이의 1% (가로가 좁으면 가로 기준). cq 단위를 모르는 낡은 브라우저는 vmin 으로. ── */
+.lka-stage { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.6vmin, 18px); overflow: hidden; animation: lka-in .35s ease-out both; }
+.lka-top { flex: none; width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(6px, 1.2vmin, 12px) clamp(14px, 2vmin, 28px); padding-top: clamp(8px, 1.4vmin, 16px); }
+.lka-body { --u: .8vmin; flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 4); }
+@supports (width: 1cqw) { .lka-body { container-type: size; container-name: lkb; --u: min(1cqh, .6cqw); } }
+@keyframes lka-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* 재료 고르기(시간표 활동) */
-.lka-mat { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: clamp(18px, 2.6vmin, 30px); color: #52606D; }
-.lka-mat button { min-height: 56px; min-width: 56px; padding: 0 22px; border-radius: 999px; border: 4px solid #BFE6F6; background: #FFF; color: #0A7FB0; font-size: clamp(18px, 2.8vmin, 32px); }
+/* 재료 고르기(시간표 활동) · 안내 한 줄 — 윗부분에 */
+.lka-mat { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(22px, 2.8vmin, 34px); color: #52606D; }
+.lka-mat button { min-height: clamp(56px, 6.4vmin, 76px); min-width: 56px; padding: 0 clamp(22px, 3vmin, 40px); border-radius: 999px; border: 4px solid #BFE6F6; background: #FFF; color: #0A7FB0; font-size: clamp(24px, 3.2vmin, 40px); transition: background-color .2s ease, border-color .2s ease, color .2s ease; }
 .lka-mat button[aria-pressed="true"] { background: #00B0F0; border-color: #0089BB; color: #FFF; }
-.lka-note { flex: none; padding: 4px 16px; border-radius: 16px; background: #FFF3C4; color: #7A5B00; font-size: clamp(16px, 2.3vmin, 26px); text-align: center; }
+.lka-note { flex: none; max-width: 100%; padding: 4px clamp(14px, 2vmin, 28px); border-radius: 18px; background: #FFF3C4; color: #7A5B00; font-size: clamp(24px, 2.8vmin, 34px); line-height: 1.3; text-align: center; }
 
 /* 지금 시각 · 시계 */
-.lka-pair { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vmin, 24px); min-height: 0; }
-.lka-clock { display: inline-flex; align-items: center; justify-content: center; font: 400 clamp(36px, 8vmin, 96px)/1 'Jua', 'Malgun Gothic', sans-serif; letter-spacing: .04em; color: #1F2D3A; }
-.lka-clock.big { padding: 4px 28px; border-radius: 24px; background: #FFF; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); }
-.lk-pic .lka-clock { font-size: clamp(40px, 11vmin, 120px); }
-.lka-arrow { flex: none; font-size: clamp(28px, 6vmin, 64px); color: #00B0F0; }
-.lka-q, .lka-qbox { display: inline-flex; align-items: center; justify-content: center; min-width: clamp(56px, 11vmin, 120px); height: clamp(56px, 11vmin, 120px); padding: 0 10px; border-radius: 22px; border: 5px dashed #FFB400; background: #FFF8DC; color: #B97A00; font-size: clamp(34px, 7vmin, 80px); line-height: 1; }
+.lka-pair { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); min-height: 0; max-width: 100%; }
+.lka-clock { display: inline-flex; align-items: center; justify-content: center; font: 400 clamp(40px, 9vmin, 120px)/1 'Jua', 'Malgun Gothic', sans-serif; letter-spacing: .04em; color: #1F2D3A; }
+.lka-clock.big { font-size: max(40px, min(calc(var(--u) * 52), 22cqw)); padding: .1em .35em; border-radius: .3em; background: #FFF; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); }
+.lk-pic .lka-clock { font-size: clamp(30px, min(12vmin, 8.4cqw), 150px); }
+.lka-arrow { flex: none; font-size: max(32px, calc(var(--u) * 24)); line-height: 1; color: #00B0F0; }
+/* 물음표 칸: 바로 옆 카드와 같은 높이 */
+.lka-q, .lka-qbox { display: inline-flex; align-items: center; justify-content: center; min-width: 1.2em; height: 1.2em; padding: 0 .12em; border-radius: .22em; border: max(5px, .06em) dashed #FFB400; background: #FFF8DC; color: #B97A00; font-size: max(40px, calc(var(--u) * 30)); line-height: 1; }
+.lka-qbox { --H: calc(var(--u) * 90); width: min(calc(var(--H) * .86), 36cqw); height: var(--H); font-size: calc(var(--H) * .5); }
 
-/* 시간표 칸 그림 */
-.lk-pic .lka-pic { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.lk-pic .lka-pic img { height: clamp(44px, 11vmin, 130px); }
-.lka-no { display: inline-block; padding: 1px 14px; border-radius: 999px; background: #5A5A5A; color: #FFF; font-size: clamp(16px, 2.6vmin, 30px); line-height: 1.3; }
+/* 시간표 칸 그림(보기 카드 안) */
+.lk-pic .lka-pic { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, .8vmin, 10px); }
+.lk-pic .lka-pic img { height: clamp(52px, 10.5vmin, 150px); max-width: 100%; }
+.lka-no { display: inline-block; padding: 1px 18px; border-radius: 999px; background: #5A5A5A; color: #FFF; font-size: clamp(20px, 3vmin, 40px); line-height: 1.3; }
 .lka-no.kind { background: #7A8A99; }
-.lka-noimg { display: inline-block; width: clamp(44px, 11vmin, 130px); height: clamp(44px, 11vmin, 130px); border-radius: 18px; background: #E8EEF3; }
-.lka-time { font-style: normal; font-size: clamp(22px, 4vmin, 46px); color: #0A7FB0; line-height: 1; }
-.lka-emo { font-size: clamp(44px, 12vmin, 130px); line-height: 1; }
-.lka-mini { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: clamp(80px, 14vmin, 170px); padding: 6px 10px; border-radius: 18px; background: #FFF; border: 4px solid #BFE6F6; font-size: clamp(16px, 2.6vmin, 30px); line-height: 1.1; text-align: center; }
-.lka-mini img { width: clamp(32px, 7vmin, 80px); height: clamp(32px, 7vmin, 80px); object-fit: contain; }
-.lka-mini b { font-weight: 400; }
+.lka-noimg { display: inline-block; width: clamp(56px, 14vmin, 170px); height: clamp(56px, 14vmin, 170px); border-radius: 18px; background: #E8EEF3; }
+.lka-time { font-style: normal; font-size: clamp(26px, 4vmin, 52px); color: #0A7FB0; line-height: 1; }
+.lka-emo { font-size: clamp(56px, 14vmin, 170px); line-height: 1; }
+/* 핵심 카드(지금 일과): 한 번에 한눈에 — 높이 --H 에 맞춰 그림·글자가 같이 커져요 */
+.lka-mini { --H: calc(var(--u) * 90); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--H) * .03); width: min(calc(var(--H) * .86), 36cqw); height: var(--H); padding: calc(var(--H) * .04); border-radius: calc(var(--H) * .1); background: #FFF; border: max(5px, calc(var(--H) * .02)) solid #BFE6F6; font-size: max(20px, calc(var(--H) * .12)); line-height: 1.1; text-align: center; box-shadow: 0 6px 16px rgba(0, 0, 0, .1); transition: border-color .25s ease, background-color .25s ease; }
+.lka-mini img { width: calc(var(--H) * .5); height: calc(var(--H) * .5); object-fit: contain; }
+.lka-mini .lka-no { font-size: max(18px, calc(var(--H) * .09)); }
+.lka-mini .lka-noimg { width: calc(var(--H) * .5); height: calc(var(--H) * .5); }
+.lka-mini b { font-weight: 400; max-width: 100%; overflow-wrap: anywhere; }
 .lka-mini.cur { border-color: #FFB400; background: #FFFBEA; }
-.lka-slots { display: flex; align-items: stretch; justify-content: center; gap: clamp(6px, 1.2vmin, 14px); flex-wrap: wrap; }
-.lka-slot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: clamp(64px, 11vmin, 150px); min-height: clamp(64px, 12vmin, 160px); padding: 4px 8px; border-radius: 20px; border: 4px dashed #C9CFD6; background: rgba(255, 255, 255, .6); color: #7A8A99; }
-.lka-slot > i { font-style: normal; font-size: clamp(16px, 2.4vmin, 26px); }
+.lka-slots { --W: min(calc(90cqw / (var(--n, 3) + var(--ar, .7))), calc(var(--u) * 62)); display: flex; align-items: stretch; justify-content: center; gap: calc(var(--W) * .08); flex-wrap: wrap; max-width: 100%; }
+.lka-slot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--W) * .03); width: var(--W); min-height: calc(var(--W) * 1.2); padding: calc(var(--W) * .05); border-radius: calc(var(--W) * .12); border: max(4px, calc(var(--W) * .025)) dashed #C9CFD6; background: rgba(255, 255, 255, .6); color: #7A8A99; font-size: max(20px, calc(var(--W) * .16)); transition: border-color .25s ease, background-color .25s ease; }
+.lka-slot > i { font-style: normal; font-size: max(22px, calc(var(--W) * .17)); line-height: 1; }
+.lka-slot .lka-q { font-size: calc(var(--W) * .5); }
+.lka-slot .lka-mini { --H: calc(var(--W) * 1.05); width: 100%; height: auto; min-height: calc(var(--W) * .96); box-shadow: none; border-width: 3px; }
 .lka-slot.on { border-style: solid; border-color: #2E9E57; background: #EAF8EF; }
 .lka-slot.next { border-style: solid; border-color: #FFB400; background: #FFF8DC; }
+.lka-slots > .lka-arrow { font-size: calc(var(--W) * .4); }
 
 /* 달력 그림 */
-.lka-sheet { display: inline-flex; align-items: center; gap: clamp(8px, 2vmin, 24px); padding: 8px 32px; border-radius: 28px; background: #FFF; border: 6px solid #F4C6C8; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); font-size: clamp(40px, 9vmin, 110px); line-height: 1.1; }
+.lka-sheet { display: inline-flex; align-items: center; gap: .15em; padding: .1em .45em; border-radius: .3em; background: #FFF; border: max(6px, .05em) solid #F4C6C8; box-shadow: 0 6px 16px rgba(0, 0, 0, .12); font-size: max(44px, min(calc(var(--u) * 34), 16cqw)); line-height: 1.2; }
 .lka-sheet b { font-weight: 400; }
-.lk-pic .lka-daynum { display: inline-flex; align-items: baseline; justify-content: center; font-size: clamp(54px, 15vmin, 170px); line-height: 1; color: #E8463B; }
+.lka-sheet .lka-q { font-size: 1em; }
+.lk-pic .lka-daynum { display: inline-flex; align-items: baseline; justify-content: center; font-size: clamp(60px, 16vmin, 190px); line-height: 1; color: #E8463B; }
 .lk-pic .lka-daynum small { font-size: .4em; color: #7A8A99; }
 .lk-pic .lka-daycard { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.lk-pic .lka-daycard b { font-weight: 400; font-size: clamp(44px, 11vmin, 130px); line-height: 1; color: #1F2D3A; }
+.lk-pic .lka-daycard b { font-weight: 400; font-size: clamp(52px, 13vmin, 160px); line-height: 1; color: #1F2D3A; }
 .lk-pic .lka-daycard b small { font-size: .4em; color: #7A8A99; }
-.lka-wdmini { padding: 0 16px; border-radius: 999px; font-size: clamp(20px, 3.6vmin, 40px); line-height: 1.3; }
+.lka-wdmini { padding: 0 18px; border-radius: 999px; font-size: clamp(24px, 4vmin, 48px); line-height: 1.3; }
 .lk-pic .lka-wd, .lk-pic .lka-season { display: inline-flex; align-items: center; justify-content: center; padding: 4px 18px; border-radius: 22px; }
-.lk-pic .lka-wd svg, .lk-pic .lka-season svg { height: clamp(44px, 12vmin, 140px); width: auto; }
-.lka-week { display: flex; gap: clamp(6px, 1.2vmin, 14px); justify-content: center; flex-wrap: wrap; }
-.lka-wk { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(64px, 10vmin, 130px); min-height: clamp(64px, 10vmin, 120px); padding: 4px 10px; border-radius: 20px; font-size: clamp(22px, 4vmin, 44px); line-height: 1.1; }
+.lk-pic .lka-wd svg, .lk-pic .lka-season svg { height: clamp(56px, 14vmin, 170px); width: auto; }
+.lka-week { --W: min(13cqw, calc(var(--u) * 30)); display: flex; gap: calc(var(--W) * .1); justify-content: center; flex-wrap: wrap; max-width: 100%; }
+.lka-wk { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: var(--W); min-height: calc(var(--W) * 1.05); padding: 4px; border-radius: calc(var(--W) * .16); font-size: max(26px, calc(var(--W) * .34)); line-height: 1.1; }
 .lka-wk b { font-weight: 400; } .lka-wk small { font-size: .7em; }
-.lka-ev { display: inline-flex; align-items: center; gap: clamp(8px, 1.6vmin, 18px); padding: 6px 24px; border-radius: 24px; background: #FFF; border: 5px solid #BFE6F6; font-size: clamp(26px, 5vmin, 56px); line-height: 1.15; text-align: center; }
+.lka-ev { display: inline-flex; align-items: center; gap: calc(var(--u) * 3); padding: calc(var(--u) * 2) calc(var(--u) * 6); border-radius: calc(var(--u) * 6); background: #FFF; border: 5px solid #BFE6F6; font-size: max(30px, min(calc(var(--u) * 14), 8cqw)); line-height: 1.15; text-align: center; max-width: 100%; }
 .lka-ev b { font-weight: 400; }
-.lka-evic svg, .lka-evic img { width: clamp(44px, 9vmin, 110px); height: clamp(44px, 9vmin, 110px); }
-.lka-calc { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vmin, 20px); flex-wrap: wrap; }
-.lka-chip { display: inline-flex; align-items: center; min-height: 56px; padding: 0 24px; border-radius: 999px; background: #FFF; border: 5px solid #BFE6F6; font-size: clamp(24px, 4.6vmin, 52px); }
+.lka-ev .lka-q { font-size: 1em; }
+.lka-evic svg, .lka-evic img { width: 1.5em; height: 1.5em; }
+.lka-calc { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3); flex-wrap: wrap; max-width: 100%; }
+.lka-chip { display: inline-flex; align-items: center; min-height: 56px; padding: .1em .6em; border-radius: 999px; background: #FFF; border: 5px solid #BFE6F6; font-size: max(30px, min(calc(var(--u) * 15), 8cqw)); }
 .lka-chip.plus { background: #E7F6FD; border-color: #00B0F0; color: #0A7FB0; }
+.lka-calc .lka-q { font-size: max(40px, min(calc(var(--u) * 20), 12cqw)); }
 
-/* 짧은 화면(가로 폰 등): 보기 카드가 먼저. 보조 그림은 접고, 순서 칸만 작게 남겨요 */
-@media (max-height: 520px) {
-  .lka-stage { display: none; }
-  .lk-pic .lka-pic img, .lka-noimg { height: 40px; width: 40px; }
-  .lk-pic .lka-wd svg, .lk-pic .lka-season svg { height: 44px; }
-  .lk-pic .lka-daynum { font-size: 48px; } .lk-pic .lka-daycard b { font-size: 40px; }
+/* 세로 화면(그림 칸이 높고 좁을 때): 칸 여러 개는 두 줄로 */
+@container lkb (max-aspect-ratio: 2/1) {
+  .lka-slots.ord { --W: min(calc(88cqw / var(--nr)), calc(var(--u) * 40)); max-width: calc(var(--nr) * var(--W) * 1.09); }
 }
-@media (prefers-reduced-motion: reduce) { .lka-stage * { animation: none !important; transition: none !important; } }
+@container lkb (max-aspect-ratio: 1/1) {
+  .lka-slots { --W: min(calc(90cqw / (var(--nr, 3) + var(--ar, .7))), calc(var(--u) * 38)); }
+  .lka-week { --W: min(calc(94cqw / 4), calc(var(--u) * 26)); }
+}
+
+/* ── 공통 틀(level-kit)을 이 두 활동에서만 크게: 문제(그림 칸) > 보기 카드 > 아래 단추 ── */
+.lka-root { word-break: keep-all; }
+.lka-root .lk-top { padding: clamp(10px, 1.6vmin, 20px) 16px clamp(4px, .8vmin, 10px); }
+.lka-root .lk-head { padding: 0 16px clamp(4px, 1vmin, 12px); font-size: clamp(28px, 4.2vmin, 54px); line-height: 1.2; color: #1F2D3A; }
+.lka-root .lk-main { gap: clamp(10px, 1.8vmin, 22px); padding: 4px clamp(12px, 1.6vmin, 24px); }
+.lka-root .lk-stage { border-radius: 28px; }
+.lka-root .lk-cards { flex: none; container-type: inline-size; gap: clamp(10px, 1.6vmin, 22px); grid-template-columns: repeat(auto-fit, minmax(clamp(130px, 22vmin, 320px), 1fr)); }
+.lka-root .lk-card { min-height: clamp(140px, 24vmin, 330px); gap: clamp(4px, 1vmin, 12px); padding: clamp(8px, 1.4vmin, 18px); border-width: 6px; transition: transform .3s ease, opacity .3s ease, border-color .25s ease, background-color .25s ease; }
+.lka-root .lk-card > * { animation: lka-in .35s ease-out both; }
+.lka-root .lk-card.right { transform: scale(1.03); box-shadow: 0 0 0 8px rgba(46, 158, 87, .35), 0 8px 20px rgba(0, 0, 0, .16); }
+.lka-root .lk-w { font-size: clamp(26px, min(4.8vmin, 5.4cqw), 66px); line-height: 1.12; }
+.lka-root .lk-praise { top: 6%; bottom: auto; }
+.lka-root .lk-praise b { padding: .25em 1.1em; font-size: clamp(36px, 7vmin, 96px); animation: lka-pop .35s ease-out both; }
+.lka-root .lk-praise.soft b { font-size: clamp(30px, 5.4vmin, 68px); }
+@keyframes lka-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.lka-root .lk-go { padding: 4px 16px clamp(6px, 1vmin, 12px); }
+.lka-root .lk-big { min-height: clamp(72px, 8.4vmin, 104px); font-size: clamp(32px, 5vmin, 60px); }
+.lka-root .lk-nav { gap: clamp(8px, 1.2vmin, 16px); padding: clamp(6px, 1vmin, 12px) clamp(12px, 1.6vmin, 24px) clamp(10px, 1.6vmin, 20px); }
+.lka-root .lk-b { min-height: clamp(68px, 8vmin, 96px); font-size: clamp(24px, 3.4vmin, 44px); }
+
+/* 낮은 화면(가로 폰): 재료·안내는 접고, 핵심 카드(지금 일과 → ?)와 보기 카드가 한 화면에 나란히 */
+@media (max-height: 520px) {
+  .lka-top { display: none; }
+  .lka-body { gap: calc(var(--u) * 2); }
+  .lka-mini { --H: calc(var(--u) * 92); flex-direction: row; width: auto; max-width: 40cqw; padding: 0 .5em; gap: .3em; font-size: max(24px, calc(var(--H) * .28)); }
+  .lka-mini img, .lka-mini .lka-noimg { width: calc(var(--H) * .7); height: calc(var(--H) * .7); }
+  .lka-mini .lka-no { font-size: 16px; padding: 0 8px; }
+  .lka-qbox { --H: calc(var(--u) * 92); width: calc(var(--H) * .9); font-size: calc(var(--H) * .55); }
+  .lka-arrow { font-size: 32px; }
+  .lka-slot { min-height: 0; flex-direction: row; gap: 4px; padding: 2px 4px; }
+  .lka-slot > i { font-size: 18px; }
+  .lka-slot .lka-q { font-size: 28px; }
+  .lka-slot .lka-mini .lka-no { display: none; }
+  .lka-slots { --W: min(calc(94cqw / (var(--n, 3) + var(--ar, .7))), calc(var(--u) * 80)); }
+  .lka-slots { flex-wrap: nowrap; gap: 6px; }
+  .lka-slot { width: auto; }
+  .lka-slot .lka-mini { min-height: 0; height: auto; flex-direction: column; width: auto; padding: 2px 6px; font-size: 22px; white-space: nowrap; }
+  .lka-slot .lka-mini img { display: none; }
+  .lka-slots.ord .lka-mini b { display: none; }
+  .lka-slots.ord .lka-mini img { display: block; width: 34px; height: 34px; }
+  .lka-week { --W: min(12cqw, calc(var(--u) * 70)); }
+  .lka-ev { font-size: max(24px, calc(var(--u) * 24)); }
+  .lka-sheet { font-size: max(36px, calc(var(--u) * 52)); }
+  .lka-chip { font-size: 26px; min-height: 56px; }
+  .lk-pic .lka-pic img, .lka-noimg { height: 44px; width: 44px; }
+  .lk-pic .lka-wd svg, .lk-pic .lka-season svg { height: 44px; }
+  .lk-pic .lka-daynum { font-size: 52px; } .lk-pic .lka-daycard b { font-size: 44px; }
+  .lka-root .lk-card { min-height: 0; padding: 4px; border-width: 5px; }
+  .lka-root .lk-b { min-height: 60px; font-size: 20px; }
+  .lka-root .lk-w { font-size: clamp(20px, 6vh, 30px); }
+  .lka-root .lk-big { min-height: 60px; }
+  .lka-time { font-size: 22px; }
+  .lka-root .lk-top { padding: 6px 12px 4px; }
+  .lka-root .lk-back, .lka-root .lk-x { height: 60px; }
+  .lka-root .lk-x { width: 60px; }
+  .lka-root .lk-stim { min-height: 60px; }
+}
+/* 가로로 낮은 PC 창(≈720~800): 안내 글은 접고 문제 칸을 넓혀요 */
+@media (max-height: 820px) and (min-height: 521px) {
+  .lka-note { display: none; }
+  .lka-root .lk-card { min-height: clamp(130px, 20vmin, 260px); }
+  .lk-pic .lka-pic img { height: clamp(48px, 8.5vmin, 120px); }
+  .lka-time { font-size: clamp(24px, 3.4vmin, 40px); }
+  .lka-root .lk-w { font-size: clamp(26px, min(4.2vmin, 5.4cqw), 56px); }
+}
+@media (max-width: 640px) { .lka-root .lk-b { font-size: 19px; } .lka-root .lk-card { min-height: clamp(170px, 40vw, 300px); } }
+@media (prefers-reduced-motion: reduce) { .lka-stage, .lka-stage *, .lka-root .lk-card > *, .lka-root .lk-praise b { animation: none !important; transition: none !important; } }

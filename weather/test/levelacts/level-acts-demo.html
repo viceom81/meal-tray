@@ -21,7 +21,7 @@
   const E = (name, type, start, end, off) => ({ name, type, start, end: end || start, off: !!off });
   const info = { events: [E('음악회', 'show', '20261204'), E('현장체험학습', 'fieldtrip', '20261215'), E('성탄절', 'holiday', '20261225', '20261225', true)], off: { '20261225': '성탄절' } };
   window.JMCalData = { load: () => Promise.resolve(info) };
-  window.openTT = (o) => openLevelActivity(Object.assign({ loaded: { D: { blocks, cls: null }, off: false, date: clock(), at: clock(), note: '' } }, o || {}));
+  window.openTT = (o) => openLevelActivity(Object.assign({ loaded: { D: { blocks, cls: null }, off: q.get('off') === '1', date: clock(), at: clock(), note: '' } }, o || {}));
   window.openCal = (o) => JMCalLevel.open(document.body, Object.assign({ date: clock(), speak() {}, chime() {} }, o || {}));
   document.getElementById('goCal').onclick = () => { window.__inst = openCal(); };
   document.getElementById('goTT').onclick = async () => { window.__inst = await openTT(); };

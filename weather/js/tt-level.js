@@ -59,10 +59,12 @@ function matRow() {
   return '<div class="lka-mat" role="group" aria-label="재료 고르기"><span>재료</span>' + L.MATERIALS.map((m) => '<button type="button" data-ttl-mat="' + m.id + '" aria-pressed="' + (S.mat === m.id) + '">' + m.name + '</button>').join('') + '</div>';
 }
 function stageFor(q) {
-  const notes = (S.M.off ? '<div class="lka-note">오늘은 쉬는 날이에요. <b>다음 학교 가는 날</b> 시간표로 연습해요.</div>' : '') + (S.M.note ? '<div class="lka-note">' + esc(S.M.note) + '</div>' : '');
+  // 안내는 윗부분에 한 줄로(쉬는 날 안내 + 재료 안내), 문제 그림은 아래 큰 칸에
+  const note = [S.M.off ? '오늘은 쉬는 날이에요. <b>다음 학교 가는 날</b> 시간표로 연습해요.' : '', S.M.note ? esc(S.M.note) : ''].filter(Boolean).join(' ');
   let body = '';
   if (q.kind === 'order') {
-    body = '<div class="lka-slots" aria-label="오늘 시간표 순서">' + q.slots.map((s) => '<span class="lka-slot' + (s.done ? ' on' : s.now ? ' next' : '') + '"><i>' + (s.i + 1) + '</i>' + (s.done ? miniCard(S.list[s.i]) : '<span class="lka-q">?</span>') + '</span>').join('') + '</div>';
+    const n = q.slots.length;
+    body = '<div class="lka-slots ord" style="--n:' + n + ';--nr:' + Math.ceil(n / 2) + ';--ar:0" aria-label="오늘 시간표 순서">' + q.slots.map((s) => '<span class="lka-slot' + (s.done ? ' on' : s.now ? ' next' : '') + '"><i>' + (s.i + 1) + '</i>' + (s.done ? miniCard(S.list[s.i]) : '<span class="lka-q">?</span>') + '</span>').join('') + '</div>';
   } else if (q.kind === 'next') {
     body = '<div class="lka-pair">' + miniCard(S.list[q.cur], 'cur') + '<span class="lka-arrow" aria-hidden="true">▶</span><span class="lka-qbox">?</span></div>';
   } else if (q.kind === 'time' || q.kind === 'part') {
@@ -70,7 +72,7 @@ function stageFor(q) {
   } else if (q.kind === 'now') {
     body = '<div class="lka-pair"><span class="lka-clock big">' + esc(Q.fmtTime(S.at.getHours() * 60 + S.at.getMinutes())) + '</span></div>';
   }
-  return '<div class="lka-stage">' + matRow() + notes + body + '</div>';
+  return '<div class="lka-stage"><div class="lka-top">' + matRow() + (note ? '<div class="lka-note">' + note + '</div>' : '') + '</div><div class="lka-body">' + body + '</div></div>';
 }
 
 // ───────── 틀 ─────────
@@ -131,6 +133,7 @@ export async function openLevelActivity(opts) {
   if (!KIT) KIT = K.create(spec());
   if (INST && INST.root && INST.root.parentNode) INST.close();
   INST = KIT.open(opts.container || null, {});
+  INST.root.classList.add('lka-root');   // 이 활동에서만 크게 보이는 모양(css/level-acts.css)
   bindRoot(INST.root);
   if (first) { const p = INST.root.querySelector('[data-a="pick"]'); if (p) p.click(); }   // 처음에는 큰 그림 단추로 수준부터 골라요
   return INST;

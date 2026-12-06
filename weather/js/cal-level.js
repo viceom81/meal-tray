@@ -50,7 +50,7 @@
     } else {
       h = '<div class="lka-calc"><span class="lka-chip">오늘 ' + Q.md(S.today) + '</span><span class="lka-arrow" aria-hidden="true">▶</span><span class="lka-chip plus">+ ' + q.n + '일</span><span class="lka-arrow" aria-hidden="true">▶</span><span class="lka-q">?</span></div>';
     }
-    return '<div class="lka-stage">' + h + '</div>';
+    return '<div class="lka-stage"><div class="lka-body">' + h + '</div></div>';
   }
   function eventIcon(e) { var A = art(); return A && A.ICONS && e ? '<span class="lka-evic">' + (A.ICONS[e.type] || A.ICONS.event || '') + '</span>' : ''; }
 
@@ -92,6 +92,7 @@
     if (!KIT) KIT = K.create(spec());
     if (INST && INST.root && INST.root.parentNode) INST.close();
     INST = KIT.open(null, {});
+    INST.root.classList.add('lka-root');   // 이 활동에서만 크게 보이는 모양(css/level-acts.css)
     if (first) { var p = INST.root.querySelector('[data-a="pick"]'); if (p) p.click(); }   // 처음에는 큰 그림 단추로 수준부터 골라요
     return INST;
   }
