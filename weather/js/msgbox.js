@@ -572,12 +572,19 @@
   function fbKind(k) { return FB_KIND[k] || FB_KIND.etc; }
   function fbById(id) { for (var i = 0; i < S.fb.length; i++) if (S.fb[i].id === id) return S.fb[i]; return null; }
   function fbApps() { var o = {}; S.fb.forEach(function (f) { o[f.app] = (o[f.app] || 0) + (f.read ? 0 : 1); }); return o; }
+  /* 받는 방법 안내(config feedback.mode): 오픈채팅으로 받는 중이면 새 글은 카카오톡에서 확인 */
+  function fbModeNote() {
+    var m = ''; try { m = global.JMFeedback && global.JMFeedback.mode ? global.JMFeedback.mode() : ''; } catch (e) { m = ''; }
+    if (m === 'openchat') return '<p class="mb-fbmode" role="note">💬 지금은 오픈채팅으로 의견을 받아요. 새 의견은 카카오톡 오픈채팅방에서 확인해 주세요. <small>(예전에 온 글·기기에 남았던 글은 여기에 보여요)</small></p>';
+    if (m === 'both') return '<p class="mb-fbmode" role="note">💬 오픈채팅과 여기, 두 곳으로 의견을 받아요. <small>(카카오톡 오픈채팅방도 확인해 주세요)</small></p>';
+    return '';
+  }
   function updateFbView() {
     var apps = fbApps(), names = Object.keys(apps).sort();
     if (S.fbApp && !(S.fbApp in apps)) S.fbApp = '';
-    setHtml($('#mbFbBar'), S.fbOld ? '' : '<span class="mb-fbl">앱별로 보기</span>' + [''].concat(names).map(function (a) {
+    setHtml($('#mbFbBar'), fbModeNote() + (S.fbOld ? '' : '<span class="mb-fbl">앱별로 보기</span>' + [''].concat(names).map(function (a) {
       return '<button type="button" class="mb-tab sm ' + (S.fbApp === a ? 'on' : '') + '" aria-pressed="' + (S.fbApp === a) + '" data-act="fbApp" data-app="' + esc(a) + '">' + (a ? esc(a) : '모든 앱') + (a && apps[a] ? ' <i class="mb-cnt hot">' + apps[a] + '</i>' : '') + '</button>';
-    }).join(''));
+    }).join('')));
     var rows = S.fb.filter(function (f) { return !S.fbApp || f.app === S.fbApp; }).sort(function (a, b) { return b.t - a.t; });
     var list = $('#mbList');
     if (S.fbOld || !rows.length) {

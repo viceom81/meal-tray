@@ -98,6 +98,57 @@ const q = JSON.parse(mem['jm-feedback.queue']); q[0].at = Date.now() - 15 * 8640
 ok(F.pending() === 9, '14일 지난 것은 버려요');
 mem['jm-feedback.queue'] = '{망가짐'; ok(F.pending() === 0, '망가진 저장값도 괜찮아요');
 
+// ── 받는 방법(오픈채팅 · 서버 · 둘 다) ──
+const OC = 'https://open.kakao.com/o/test';
+ok(F.DEFAULTS.mode === 'openchat' && F.DEFAULTS.openchatUrl === '', '기본값 상수: openchat · 링크 비움(링크 받으면 채워요)');
+delete globalThis.WEATHER_CONFIG;
+let m = F._resolveMode();
+ok(m.mode === 'server' && m.want === 'openchat' && m.openchatUrl === '', '설정 없음 + 빈 링크 → server 로 대체: ' + JSON.stringify(m));
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'openchat', openchatUrl: '' } };
+ok(F._resolveMode().mode === 'server' && F.mode() === 'server', 'config openchat + 빈 링크 → server');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'openchat', openchatUrl: OC } };
+m = F._resolveMode(); ok(m.mode === 'openchat' && m.openchatUrl === OC, 'config openchat + 링크 → openchat');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'both', openchatUrl: '  ' + OC + ' ' } };
+m = F._resolveMode(); ok(m.mode === 'both' && m.openchatUrl === OC, 'both + 링크(앞뒤 빈칸 정리)');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'server', openchatUrl: OC } };
+m = F._resolveMode(); ok(m.mode === 'server' && m.openchatUrl === '', 'server 면 링크가 있어도 서버만');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'BOTH', openchatUrl: OC } };
+ok(F._resolveMode().mode === 'both', '대소문자 상관없음');
+globalThis.WEATHER_CONFIG = { feedback: { mode: '이상한', openchatUrl: OC } };
+ok(F._resolveMode().mode === 'openchat', '모르는 모드 → 기본(openchat)');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'both', openchatUrl: 'https://evil.test/o/x' } };
+ok(F._resolveMode().mode === 'server', '카카오 주소가 아니면 서버 방식');
+// open() 옵션이 config 보다 먼저(config.js 를 안 부르는 단독 도구)
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'server', openchatUrl: '' } };
+ok(F._resolveMode({ mode: 'both', openchatUrl: OC }).mode === 'both', '옵션 mode·openchatUrl 우선');
+globalThis.WEATHER_CONFIG = { feedback: { mode: 'openchat', openchatUrl: OC } };
+ok(F._resolveMode({ openchatUrl: '' }).mode === 'server', '옵션으로 빈 링크를 주면 그 값(서버)');
+ok(F._resolveMode({ mode: 'server' }).mode === 'server', '옵션 mode 만 바꾸기');
+delete globalThis.WEATHER_CONFIG;
+ok(F._resolveMode({ openchatUrl: OC }).mode === 'openchat', 'config 없음 + 옵션 링크 → 기본 모드 openchat');
+
+// ── 허용 주소 검사 ──
+for (const u of [OC, 'https://open.kakao.com/o/gAbC12dE', 'https://open.kakao.com/me/jigu', 'https://open.kakao.com/o/sAbc?code=1'])
+  ok(F._okOpenchat(u) === u, '허용: ' + u);
+for (const u of ['', null, 'http://open.kakao.com/o/x', 'https://open.kakao.com.evil.test/o/x', 'https://evil.test/?https://open.kakao.com/o/x', 'javascript:alert(1)//https://open.kakao.com/', 'https://open.kakao.com/o/x"onmouseover=1', 'https://open.kakao.com/o/a b', 'https://open.kakao.com/', 'https://open.kakao.com/o/' + 'a'.repeat(300), 'https://pf.kakao.com/_abc'])
+  ok(F._okOpenchat(u) === '', '거절: ' + String(u).slice(0, 60));
+
+// ── 새 창 열기(실제 이동은 안 해요: 가짜 open) ──
+const opened = []; globalThis.open = (u, t, f) => { opened.push([u, t, f]); return null; };
+ok(F.openChat(OC) === true && opened.length === 1 && opened[0][0] === OC && opened[0][1] === '_blank' && /noopener/.test(opened[0][2]), '허용 주소 → 새 창(_blank, noopener)');
+ok(F.openChat('https://evil.test/o/x') === false && opened.length === 1, '이상한 주소는 열지 않아요');
+ok(F.openChat('') === false && opened.length === 1, '빈 주소는 열지 않아요');
+delete globalThis.open;
+ok(F.openChat(OC) === false, 'open 이 없는 곳(node)에서는 false');
+
+// ── 「앱 정보 복사」 문구 ──
+ok(F.copyText({ app: '글자 짝꿍', title: '만들기 화면', page: 'https://viceom81.github.io/meal-tray/hangul/?name=김철수&key=abc#x' }) === '[글자 짝꿍] 페이지: 만들기 화면 · https://viceom81.github.io/meal-tray/hangul/\n의견: ', '복사 문구: [앱] 페이지: 화면 · 주소(물음표 뒤 빼기)');
+ok(F.copyText({ app: '급식판 차리기', page: 'https://x.test/tray/' }) === '[급식판 차리기] 페이지: https://x.test/tray/\n의견: ', '화면 이름 없으면 주소만');
+ok(F.copyText({ app: '', title: '', page: '' }) === '[앱] 페이지: -\n의견: ', '아무것도 없으면 [앱] 페이지: -');
+const ct = F.copyText({ app: '<b>상황판</b>', title: '설정 "1"', page: 'https://x.test/' });
+ok(!/[<>"]/.test(ct) && ct.startsWith('[b상황판/b] 페이지: 설정 1'), '꺾쇠·따옴표 빼기: ' + ct);
+ok(!/dev|ua|Mozilla/.test(F.copyText({ app: 'a', title: 't', page: 'https://x.test/' })), '기기 정보·이름 없음');
+
 F._reset();
 console.log('feedback.test ok', n);
 process.exit(0);

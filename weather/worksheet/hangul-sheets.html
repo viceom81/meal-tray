@@ -2,16 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../js/tour-guard.js?v=20261207-166" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
+<script src="../js/tour-guard.js?v=20261207-167" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
 <!-- 상황판 공용 한글 모듈(있으면 써요 — 없으면 hangul-sheets.js 의 대체 코드): 논리(덩어리·급식 정리·만들 수 있는 글자·ㄱ자 틀) · 낱말 · 낱말 공급자 -->
-<script src="../js/hangul-logic.js?v=20261207-166" onerror="void 0"></script>
-<script src="../js/hangul-words.js?v=20261207-166" onerror="void 0"></script>
-<script src="../js/hangul-domains.js?v=20261207-166" onerror="void 0"></script>
+<script src="../js/hangul-logic.js?v=20261207-167" onerror="void 0"></script>
+<script src="../js/hangul-words.js?v=20261207-167" onerror="void 0"></script>
+<script src="../js/hangul-domains.js?v=20261207-167" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="hangul-sheets.css?v=20261207-166">
+<link rel="stylesheet" href="hangul-sheets.css?v=20261207-167">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', 'Noto Sans KR', sans-serif; color: #404040; -webkit-text-size-adjust: 100%; word-break: keep-all; }
   .top { position: sticky; top: 0; z-index: 6; background: rgba(255,255,255,.97); box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -100,7 +100,7 @@
 
 <script type="module">
 import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, SCOPES, cleanScope, WORD_TIERS, allWords, wordInfo, picOf, setPics, planWord, canBuild, wordAny,
-  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261207-166';
+  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261207-167';
 const q = new URLSearchParams(location.search), LS = 'jm-hangul-sheets.opts';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 const bool = v => v === '1' || v === 'true';

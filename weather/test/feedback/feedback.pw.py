@@ -1,5 +1,6 @@
 # 「개발자에게 의견 보내기」 점검(playwright): python3 weather/test/feedback/feedback.pw.py [출력폴더]
 # 상황판 설정 → 의견 창 → 보내기(서버 호출은 가로채서 형식만 확인) · 옛 서버 → 기기 저장 → 다시 보내기
+# 받는 방법 3가지(config feedback.mode openchat · both · server, 가짜 링크 https://open.kakao.com/o/test — 새 창 열기 호출만 확인, 실제 이동은 막음)
 # 급식판 수준 고르기 창 → 의견 창 · 메시지함 관리자 「💬 앱 의견」 칸(시험 서버 ?mockmsg 가짜 자료) · 1920x1080 · 844x390 · 콘솔 오류 0
 import os, sys, json, mimetypes, time
 from playwright.sync_api import sync_playwright
@@ -141,6 +142,101 @@ def run_tray(p, W, Ht, tag):
     check(not errs, f'{tag}: 콘솔 오류 0 {errs[:3]}')
     b.close()
 
+OC = 'https://open.kakao.com/o/test'
+STUB_OPEN = "window.__opened=[];window.open=function(u,t,f){window.__opened.push([String(u),String(t),String(f)]);return null;};"
+def open_fb(pg):
+    # 설정 메뉴가 이미 열려 있으면 다시 누르지 않아요(#spk 는 열고 닫기)
+    row = pg.locator('#sndMenu .jfb-entry-row')
+    if not row.is_visible():
+        ev(pg, "(function(){try{if(window.JMBoard&&JMBoard.closeModal)JMBoard.closeModal();}catch(e){}})()")
+        pg.click('#spk'); pg.wait_for_timeout(400)
+    row.scroll_into_view_if_needed(); row.click(); pg.wait_for_timeout(300)
+
+def set_fb(pg, mode, url=OC):
+    ev(pg, "(a)=>{window.WEATHER_CONFIG=window.WEATHER_CONFIG||{};window.WEATHER_CONFIG.feedback={mode:a[0],openchatUrl:a[1],apiUrl:''};}", [mode, url])
+
+def run_modes(p, W, Ht, tag):
+    """상황판: openchat · both · server 세 화면 + 빈 링크·이상한 주소 대체 + 단독 도구처럼 open() 옵션."""
+    b, ctx, pg, errs = mk(p, W, Ht)
+    ctx.add_init_script(STUB_OPEN)
+    navs = []
+    pg.on('framenavigated', lambda f: navs.append(f.url) if f == pg.main_frame else None)
+    pg.goto(H + '/weather/index.html?sw=off&mockfb&nodayopen=1'); pg.wait_for_timeout(3500)
+    check(ev(pg, "JMFeedback.mode()") == 'server', f'{tag}: 커밋된 설정(링크 비움) → server 로 대체')
+    # 1) openchat
+    set_fb(pg, 'openchat')
+    open_fb(pg)
+    check(ev(pg, "JMFeedback.isOpen() && document.getElementById('jfbOv').getAttribute('data-mode')==='openchat'"), f'{tag}: openchat 창 열림')
+    check(ev(pg, "!document.getElementById('jfbOc').hidden && document.getElementById('jfbForm').hidden && document.getElementById('jfbOr').hidden && !document.getElementById('jfbOcRow').hidden"), f'{tag}: openchat → 오픈채팅만(바로 적기 숨김·닫기 줄 보임)')
+    check(inside(pg, '#jfbOcBtn', W, Ht) and inside(pg, '.jfb-box', W, Ht), f'{tag}: 큰 오픈채팅 단추가 화면 안')
+    txt = ev(pg, "document.getElementById('jfbOc').innerText")
+    check('카카오톡 오픈채팅으로 의견 보내기' in txt and '오픈프로필' in txt and '앱 정보 복사' in txt, f'{tag}: 단추·안내·복사 단추 글')
+    info = ev(pg, "document.getElementById('jfbOcInfo').textContent")
+    check(info == '[정문학교 상황판] 페이지: 설정 · ' + H + '/weather/index.html', f'{tag}: 앱 정보 문구(물음표 뒤 없음) {info}')
+    check(ev(pg, "document.activeElement && document.activeElement.id") == 'jfbOcBtn', f'{tag}: 오픈채팅 단추에 초점')
+    pg.screenshot(path=f'{OUT}/{tag}-mode-openchat.png')
+    pg.click('#jfbOcBtn'); pg.wait_for_timeout(300)
+    op = ev(pg, "window.__opened.slice()")
+    check(len(op) == 1 and op[0][0] == OC and op[0][1] == '_blank' and 'noopener' in op[0][2], f'{tag}: 단추 → 새 창 열기 호출(가짜) {op}')
+    check(all('open.kakao.com' not in u for u in navs), f'{tag}: 실제로 이동하지 않음')
+    check('새 창' in ev(pg, "document.getElementById('jfbOcNote').textContent"), f'{tag}: 열었다는 안내')
+    pg.click('#jfbOc [data-jfb="copy"]'); pg.wait_for_timeout(300)
+    check('복사했어요' in ev(pg, "document.getElementById('jfbOcNote').textContent"), f'{tag}: 앱 정보 복사 안내')
+    pg.screenshot(path=f'{OUT}/{tag}-mode-openchat-copied.png')
+    pg.click('#jfbOcRow [data-jfb="close"]'); pg.wait_for_timeout(200)
+    check(not ev(pg, "JMFeedback.isOpen()"), f'{tag}: openchat 닫기')
+    # 2) both
+    set_fb(pg, 'both')
+    open_fb(pg)
+    check(ev(pg, "!document.getElementById('jfbOc').hidden && !document.getElementById('jfbForm').hidden && !document.getElementById('jfbOr').hidden && document.getElementById('jfbOcRow').hidden"), f'{tag}: both → 위 오픈채팅 + 아래 바로 적기')
+    check(ev(pg, "document.getElementById('jfbOc').getBoundingClientRect().top < document.getElementById('jfbForm').getBoundingClientRect().top"), f'{tag}: 오픈채팅이 위')
+    check('바로 적기' in ev(pg, "document.getElementById('jfbOr').textContent"), f'{tag}: 「또는 여기에 바로 적기」')
+    pg.screenshot(path=f'{OUT}/{tag}-mode-both.png')
+    pg.click('#jfbOcBtn'); pg.wait_for_timeout(200)
+    check(len(ev(pg, "window.__opened")) == 2, f'{tag}: both 에서도 새 창 열기')
+    ev(pg, "localStorage.setItem('jm-feedback.last', String(Date.now()-120000))")
+    fill_send(pg, 'wish', 'both 모드 바로 적기'); pg.wait_for_timeout(900)
+    sent = ev(pg, "JMFeedback._mockSent.slice()")
+    check(len(sent) == 1 and sent[0]['message'] == 'both 모드 바로 적기', f'{tag}: both 에서 바로 적기도 보냄')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    # 3) server
+    set_fb(pg, 'server')
+    open_fb(pg)
+    check(ev(pg, "document.getElementById('jfbOc').hidden && !document.getElementById('jfbForm').hidden && document.getElementById('jfbOr').hidden"), f'{tag}: server → 지금처럼 바로 적기만')
+    check(ev(pg, "document.activeElement && document.activeElement.id") == 'jfbText', f'{tag}: server 는 글 칸에 초점')
+    pg.screenshot(path=f'{OUT}/{tag}-mode-server.png')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    # 빈 링크 · 이상한 주소 → 서버 방식
+    for mode, url, nm in [('openchat', '', '빈 링크'), ('both', 'https://evil.test/o/x', '이상한 주소')]:
+        set_fb(pg, mode, url); open_fb(pg)
+        check(ev(pg, "document.getElementById('jfbOv').getAttribute('data-mode')") == 'server' and ev(pg, "document.getElementById('jfbOc').hidden"), f'{tag}: {nm} → 서버 방식')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+    # 단독 도구처럼: config 는 server 인데 open() 옵션으로 오픈채팅
+    set_fb(pg, 'server', '')
+    ev(pg, "(u)=>JMFeedback.open({app:'글자 짝꿍',title:'만들기',mode:'openchat',openchatUrl:u})", OC); pg.wait_for_timeout(200)
+    check(ev(pg, "document.getElementById('jfbOv').getAttribute('data-mode')") == 'openchat' and '[글자 짝꿍] 페이지: 만들기' in ev(pg, "document.getElementById('jfbOcInfo').textContent"), f'{tag}: open() 옵션 mode·openchatUrl')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
+    check(len(ev(pg, "window.__opened")) == 2, f'{tag}: 새 창 호출은 단추 누를 때만(2번)')
+    check(not errs, f'{tag}: 콘솔 오류 0 {errs[:3]}')
+    b.close()
+
+def run_tray_openchat(p, W, Ht, tag):
+    b, ctx, pg, errs = mk(p, W, Ht)
+    ctx.add_init_script(STUB_OPEN)
+    pg.goto(H + '/tray/index.html?from=board&mockfb'); pg.wait_for_timeout(2500)
+    set_fb(pg, 'openchat')
+    if ev(pg, "document.getElementById('lvPick').hidden"):
+        pg.click('#lvOpen'); pg.wait_for_timeout(400)
+    btn = pg.locator('#lvPick .jfb-entry'); btn.scroll_into_view_if_needed(); btn.click(); pg.wait_for_timeout(300)
+    check(ev(pg, "document.getElementById('jfbOv').getAttribute('data-mode')") == 'openchat' and inside(pg, '#jfbOcBtn', W, Ht), f'{tag}: 급식판 openchat 창(단추 화면 안)')
+    pg.screenshot(path=f'{OUT}/{tag}-tray-openchat.png')
+    pg.click('#jfbOcBtn'); pg.wait_for_timeout(200)
+    check(ev(pg, "window.__opened.length===1 && window.__opened[0][0]") == OC, f'{tag}: 급식판 새 창 열기 호출')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    check(not ev(pg, "JMFeedback.isOpen()") and not ev(pg, "document.getElementById('lvPick').hidden"), f'{tag}: Esc 는 의견 창만')
+    check(not errs, f'{tag}: 콘솔 오류 0 {errs[:3]}')
+    b.close()
+
 SEED = """(function(){var t=Date.now();localStorage.setItem('jm-weather.mockmsg.db', JSON.stringify({users:{},msgs:[],sess:{},rev:'1',seq:5,
  fb:[{id:'Fa1',t:t-3600000,app:'글자 짝꿍',kind:'wish',title:'만들기',text:'사진을 두 장 올리고 싶어요',contact:'',page:'https://viceom81.github.io/meal-tray/hangul/',ua:'Mozilla/5.0 시험',ts:t,dev:'ab12cd34ef',read:0},
      {id:'Fa2',t:t-7200000,app:'급식판 차리기',kind:'bug',title:'수준 고르기',text:'따라 쓰기 칸이 잘려요',contact:'메신저 김OO',page:'https://viceom81.github.io/meal-tray/tray/',ua:'',ts:t,dev:'99aa88bb77',read:0},
@@ -157,12 +253,14 @@ def run_admin(p, W, Ht, tag):
     pg.click('#sgMsgRoot [data-act="toLogin"]'); pg.wait_for_timeout(200)
     pg.fill('#mbPin', '246810'); pg.click('#mbLogin'); pg.wait_for_timeout(1200)
     check(ev(pg, "MsgBox.isAdmin()"), f'{tag}: 메시지함 관리자 로그인(시험 PIN)')
+    set_fb(pg, 'openchat')
     tab = pg.locator('#mbTabs [data-f="fb"]')
     check(tab.count() == 1 and '앱 의견' in tab.inner_text() and '2' in tab.inner_text(), f'{tag}: 「💬 앱 의견」 칸 + 안 읽음 2 ({tab.inner_text() if tab.count() else "-"})')
     check(ev(pg, "MsgBox.badge()") >= 2, f'{tag}: 배지에 앱 의견 안 읽음 포함')
     tab.click(); pg.wait_for_timeout(300)
     rows = ev(pg, "document.querySelectorAll('#mbList .mb-fbrow').length")
     check(rows == 3, f'{tag}: 의견 3개 목록 ({rows})')
+    check('지금은 오픈채팅으로 의견을 받아요' in ev(pg, "(document.querySelector('#mbFbBar .mb-fbmode')||{}).textContent||''"), f'{tag}: openchat 모드 → 「앱 의견」 위 안내')
     check(ev(pg, "!document.getElementById('mbFbBar').hidden && document.querySelectorAll('#mbFbBar [data-act=fbApp]').length===3"), f'{tag}: 앱별 거르기(모든 앱·글자 짝꿍·급식판)')
     pg.screenshot(path=f'{OUT}/{tag}-admin-fb.png')
     pg.click('#mbFbBar [data-app="급식판 차리기"]'); pg.wait_for_timeout(200)
@@ -186,6 +284,9 @@ def run_admin(p, W, Ht, tag):
     check(r.get('what') == 'sent', f'{tag}: 시험 서버로 의견 보냄 {r}')
     pg.click('#sgMsgRoot [data-act="reload"]'); pg.wait_for_timeout(1000)
     check('관리자 칸 연결 시험' in ev(pg, "document.getElementById('mbList').innerText"), f'{tag}: 보낸 의견이 「앱 의견」 목록에 보여요')
+    set_fb(pg, 'server', '')
+    pg.click('#mbTabs [data-f="all"]'); pg.wait_for_timeout(200); pg.click('#mbTabs [data-f="fb"]'); pg.wait_for_timeout(300)
+    check(not ev(pg, "!!document.querySelector('#mbFbBar .mb-fbmode')"), f'{tag}: server 모드면 안내 없음')
     # 다른 칸으로 가면 원래 메시지 목록
     pg.click('#mbTabs [data-f="all"]'); pg.wait_for_timeout(300)
     check(ev(pg, "document.getElementById('mbFbBar').hidden && !document.querySelector('#mbList .mb-fbrow')"), f'{tag}: 전체 칸은 메시지 목록 그대로')
@@ -212,6 +313,10 @@ with sync_playwright() as p:
     run_admin(p, 1920, 1080, 'L')
     run_admin(p, 844, 390, 'S')
     run_admin_old(p, 1920, 1080, 'L')
+    run_modes(p, 1920, 1080, 'L')
+    run_modes(p, 844, 390, 'S')
+    run_tray_openchat(p, 1920, 1080, 'L')
+    run_tray_openchat(p, 844, 390, 'S')
 
 print('\n' + ('실패 %d개' % len(fails) if fails else '모두 통과') + ' · 화면: ' + OUT)
 sys.exit(1 if fails else 0)

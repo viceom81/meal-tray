@@ -31,6 +31,21 @@
 .jfb-done{text-align:center;padding:1em .4em .4em}
 .jfb-big{font-size:1.1em;font-weight:800;margin:0 0 .9em;color:#2A3A55;word-break:keep-all}
 .jfb-x:focus-visible,.jfb-kind:focus-visible,.jfb-btn:focus-visible{outline:3px solid #FF9F1C;outline-offset:2px}
+/* 카카오톡 오픈채팅으로 받기(config feedback.mode 'openchat' · 'both') */
+.jfb-oc[hidden],.jfb-or[hidden],.jfb-row[hidden]{display:none}
+.jfb-oc{margin:.1em 0 .2em}
+.jfb-oc-btn{display:flex;align-items:center;justify-content:center;gap:.45em;width:100%;min-height:3em;padding:.4em .8em;border:0;border-radius:.8em;background:#FEE500;color:#191919;font:inherit;font-size:1.08em;font-weight:800;cursor:pointer;box-shadow:0 .15em 0 #D9C400;word-break:keep-all;text-align:center;line-height:1.2}
+.jfb-oc-btn:hover{background:#FFEB33}
+.jfb-oc-btn:active{transform:translateY(.1em);box-shadow:none}
+.jfb-oc-ic{font-size:1.3em;line-height:1}
+.jfb-oc-txt{margin:.5em 0 .35em;font-size:.86em;color:#3A4558;word-break:keep-all}
+.jfb-oc-copy{display:flex;align-items:center;gap:.5em;background:#F1F4F9;border-radius:.6em;padding:.35em .4em .35em .65em}
+.jfb-oc-info{flex:1;min-width:0;font-size:.74em;color:#4A5568;overflow-wrap:anywhere;line-height:1.3}
+.jfb-oc-cp{flex:none;min-height:2.2em;padding:0 .8em;font-size:.82em;background:#FFF;border:2px solid #C9D2DE}
+.jfb-or{display:flex;align-items:center;gap:.6em;margin:.55em 0 .35em;font-size:.82em;font-weight:700;color:#6A7587}
+.jfb-or::before,.jfb-or::after{content:"";flex:1;height:2px;background:#E2E7EF}
+.jfb-oc .jfb-note:empty{min-height:0;margin:0}
+.jfb-oc-btn:focus-visible{outline:3px solid #FF9F1C;outline-offset:2px}
 /* 낮고 넓은 화면(가로 휴대폰): 줄 간격을 줄여 한 화면에 들어오게 */
 @media (max-height:520px){
   .jfb-ov{font-size:15px}
@@ -43,6 +58,9 @@
   .jfb-row{margin-top:.25em}
   .jfb-btn{min-height:2.2em}
   .jfb-app{margin-bottom:.3em}
+  .jfb-oc-btn{min-height:2.4em}
+  .jfb-oc-txt{margin:.3em 0 .25em}
+  .jfb-or{margin:.35em 0 .2em}
 }
 @media (max-width:420px){ .jfb-kinds{grid-template-columns:repeat(2,1fr)} }
 /* 진입점 단추(앱마다 한 줄): 상황판 설정 맨 아래 줄 · 급식판 수준 고르기 창 맨 아래 작은 글자 단추 */

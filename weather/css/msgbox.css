@@ -153,6 +153,8 @@
 .mb-fbbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
 .mb-fbbar[hidden] { display: none; }
 .mb-fbl { font-size: 24px; color: #777; margin-right: 4px; }
+.mb-fbmode { flex: 1 1 100%; margin: 0 0 4px; padding: 10px 14px; border-radius: 12px; background: #FFF6C2; border: 2px solid #F2D64B; color: #4A3F10; font-size: 24px; font-weight: 700; line-height: 1.35; }
+.mb-fbmode small { font-weight: 500; font-size: .8em; color: #6A5A2A; }
 .mb-tab.sm { font-size: 24px; min-height: 52px; padding: 4px 16px; border-width: 3px; }
 .mb-fbrow .mb-ri-n { color: #12507A; }
 .mb-chip.fbk-bug { background: #FDECEA; color: #B8281F; }
