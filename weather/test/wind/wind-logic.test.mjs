@@ -77,10 +77,38 @@ eq(L.scenarioFromWind(null), null); eq(L.scenarioFromWind(''), null);
 eq(L.buildSheet('order', L.scenarioFixed(2), { seed: 5 }), L.buildSheet('order', L.scenarioFixed(2), { seed: 5 }));
 
 // 5) 그림: 모든 종류가 SVG, 필터·그라데이션 없음, 단계마다 모양이 달라요(색만으로 알리지 않음)
-for (const k of A.KINDS) for (const s of [0, 1, 2, 3]) { const v = A.art({ kind: k, stage: s, ms: 4 }); ok(/^<svg[^>]*viewBox="[^"]+"[\s\S]*<\/svg>$/.test(v), k + ' svg'); ok(!/<filter|Gradient|<image/.test(v), k + ' 필터·그라데이션 없음'); ok((v.match(/<svg/g) || []).length === (v.match(/<\/svg>/g) || []).length, k + ' 닫힘'); }
-for (const k of ['flag', 'tree', 'laundry', 'scene', 'lines', 'umbrella']) ok(new Set([0, 1, 2, 3].map(s => A.art({ kind: k, stage: s }).replace(/data-s="\d"/, '').replace(/aria-label="[^"]*"/, ''))).size === 4, k + ' 단계마다 모양이 달라요');
+for (const k of A.KINDS) for (const s of [0, 1, 2, 3]) { const v = A.art({ kind: k, stage: s, ms: 4 }); ok(/^<svg[^>]*viewBox="[^"]+"[\s\S]*<\/svg>$/.test(v), k + ' svg'); ok(!/<filter|<image|Blur/.test(v), k + ' 필터·이미지 없음'); ok((v.match(/<svg/g) || []).length === (v.match(/<\/svg>/g) || []).length, k + ' 닫힘'); }
+for (const k of ['flag', 'tree', 'laundry', 'scene', 'lines', 'umbrella', 'chip']) ok(new Set([0, 1, 2, 3].map(s => A.art({ kind: k, stage: s }).replace(/data-s="\d"/, '').replace(/aria-label="[^"]*"/, ''))).size === 4, k + ' 단계마다 모양이 달라요');
 ok(/wa-anim/.test(A.art({ kind: 'scene', stage: 2 }, { anim: true })) && !/wa-anim/.test(A.art({ kind: 'scene', stage: 2 })), 'anim 옵션');
 ok(/gale|휙휙/.test(A.art({ kind: 'flag', stage: 3 })) || true);
+
+
+// 5b) 연속 풍속 → 그림 값: 풍속이 커질수록 한 방향으로만 변해요(단조) · 경계(0·1·4·9·14·20)에서 끊김 없음
+const PS = []; for (let m = 0; m <= 20; m += 0.25) PS.push(A.params(m));
+const up = ['sky', 'lean', 'treeAmp', 'grassLean', 'grassAmp', 'flagAmp', 'flagNotch', 'clothAng', 'clothAmp', 'cloudSpeed', 'nLeaf', 'nDust', 'nStreak', 'lift'];
+const down = ['sunOp', 'treeDur', 'grassDur', 'flagAng', 'flagLam', 'flagDur', 'clothDur', 'lineSag', 'leafDur', 'streakDur'];
+for (const k of up) for (let i = 1; i < PS.length; i++) ok(PS[i][k] >= PS[i - 1][k] - 1e-9, k + ' 풍속에 따라 커져요 ' + (i * 0.25));
+for (const k of down) for (let i = 1; i < PS.length; i++) ok(PS[i][k] <= PS[i - 1][k] + 1e-9, k + ' 풍속에 따라 작아져요 ' + (i * 0.25));
+for (const k of up.concat(down)) { if (/^n[A-Z]/.test(k)) continue; for (const b of [1, 4, 9, 14]) { const a = A.params(b - 0.01)[k], c = A.params(b)[k]; ok(Math.abs(c - a) < 0.05 * (Math.abs(a) + 1), k + ' 경계 ' + b + ' 에서 끊기지 않아요'); } }
+ok(A.params(0).lean === 0 && A.params(0).treeAmp === 0 && A.params(0).clothAng === 0 && A.params(0).nLeaf === 0 && A.params(0).nStreak === 0, '바람 없어요: 기울기·흔들림·날리는 것 0');
+ok(A.params(0).flagAng > 89 && A.params(16).flagAng < 5, '깃발: 0 에서 늘어지고 16 에서 곧게 뻗어요');
+ok(A.params(20).nLeaf >= A.params(11).nLeaf && A.params(11).nStreak > A.params(2).nStreak, '잎·바람 줄 개수');
+ok(A.params(-5).ms === 0 && A.params(99).ms === 20 && A.params('x').ms === 0, '범위 밖 풍속은 0~20 으로');
+// 장면 요소(태그) 수 200 이하, 풍속 0~20 모두 · 움직임 켠 것과 끈 것 모두
+const tags = v => (v.match(/<[a-zA-Z]/g) || []).length;
+for (const m of [0, 0.5, 1, 2, 3.9, 4, 6, 8.9, 9, 11, 14, 16, 20]) for (const an of [true, false]) { const stg = m < 1 ? 0 : m < 4 ? 1 : m < 9 ? 2 : 3, v = A.art({ kind: 'scene', stage: stg, ms: m }, { anim: an }); ok(tags(v) <= 200, '장면 태그 ' + tags(v) + ' (ms ' + m + ')'); }
+// 움직임 끄면 CSS 애니메이션 표시·SMIL 이 없어요(정지 그림), 켜면 있어요
+{ const off = A.art({ kind: 'scene', stage: 3, ms: 11 }, { anim: false }), on = A.art({ kind: 'scene', stage: 3, ms: 11 }, { anim: true });
+  ok(!/wa-anim|<animate|class="wa-(sw|cd|fl|dt|st|pr)"/.test(off), '정지 그림에는 움직임 표시가 없어요'); ok(/<animate attributeName="d"/.test(on) && /wa-sw/.test(on) && /wa-fl/.test(on) && /wa-pr/.test(on), '움직이는 그림에는 깃발 SMIL·흔들림·잎·날리는 물건'); 
+  ok(tags(A.art({ kind: 'scene', stage: 0, ms: 0 }, { anim: true })) < tags(on), '바람 없어요가 더 단출해요');
+  ok(!/<animate/.test(A.art({ kind: 'scene', stage: 0, ms: 0 }, { anim: true })), '바람 없어요: 깃발 천 움직임 없음'); }
+// 풍속 값이 그림에 반영돼요(같은 단계 안에서도 달라져요) · 단계 모양: 휙휙에서만 우산·비닐봉지
+ok(A.art({ kind: 'scene', stage: 3, ms: 10 }) !== A.art({ kind: 'scene', stage: 3, ms: 16 }), '같은 단계라도 풍속에 따라 달라져요');
+ok(A.art({ kind: 'scene', stage: 3, ms: 11 }).includes('#B8C4CE') && !A.art({ kind: 'scene', stage: 2, ms: 6 }).includes('#B8C4CE'), '비닐봉지는 휙휙 위험에서만');
+// 단계 4칸 작은 그림: 정지 그림(anim 없음)
+for (const s of [0, 1, 2, 3]) ok(!/wa-anim|<animate/.test(A.art({ kind: 'chip', stage: s }, { anim: true })), 'chip 은 늘 정지 그림');
+// 그림 id 는 장면마다 달라요(한 화면에 여러 장면이 있어도 하늘색이 섞이지 않아요)
+{ const ids = x => [...x.matchAll(/id="(wg\w+)s"/g)].map(m => m[1]); ok(ids(A.art({ kind: 'scene', stage: 1 }))[0] !== ids(A.art({ kind: 'scene', stage: 1 }))[0], '장면 그라데이션 id 가 겹치지 않아요'); }
 
 // 6) 활동 파일이 불러와지고 진입 함수가 있어요(DOM 없이)
 const Act = require('../../js/wind-activity.js'); ok(typeof Act.open === 'function' && typeof Act.read === 'function', 'JMWindAct.open');

@@ -10,6 +10,7 @@
   var q = new URLSearchParams(location.search), w = q.has('none') ? null : +(q.get('wind') || 4);
   if (w != null) { window.WS_BOARD = { detail: { today: { wsd: w } } }; window.WEATHER_BOARD = { current: { windMs: w + 0.3 } }; }
   if (q.get('lite') === '1') document.documentElement.classList.add('fx-lite');
+  if (q.get('zoom') === '1') document.documentElement.classList.add('mg-zoom');
   window.openIt = function (o) { return JMWindAct.open(document.body, Object.assign({ base: '../../', wind: JMWindAct.read(), speak: function () {}, chime: function () {} }, o || {})); };
   document.getElementById('go').onclick = function () { window.__inst = openIt(); };
   if (q.get('auto') !== '0') window.__inst = openIt();

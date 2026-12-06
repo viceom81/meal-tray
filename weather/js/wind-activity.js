@@ -26,7 +26,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
   function reduced() {
-    try { if (global.document && global.document.documentElement.classList.contains('fx-lite')) return true; return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+    try { var cl = global.document && global.document.documentElement.classList; if (cl && (cl.contains('fx-lite') || cl.contains('mg-zoom'))) return true; return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
   var anim = function () { return !reduced(); };
   var ART = function (spec, o) { return A.art(spec, o); };
@@ -44,8 +44,8 @@
   function band(id) { for (var i = 0; i < L.BANDS.length; i++) if (L.BANDS[i].id === id) return L.BANDS[i]; return L.BANDS[1]; }
   function stemHtml(q) {
     var s = q.stem || {}, b = L.BANDS[s.stage == null ? 1 : s.stage];
-    if (s.kind === 'scene') return '<div class="wa-stem">' + ART({ kind: 'scene', stage: s.stage }, { anim: anim() }) + '</div>';
-    if (s.kind === 'flag') return '<div class="wa-stem wa-flagstem">' + ART({ kind: 'flag', stage: s.stage }, { anim: anim() }) + '</div>';
+    if (s.kind === 'scene') return '<div class="wa-stem">' + ART({ kind: 'scene', stage: s.stage, ms: s.ms }, { anim: anim() }) + '</div>';
+    if (s.kind === 'flag') return '<div class="wa-stem wa-flagstem">' + ART({ kind: 'flag', stage: s.stage, ms: s.ms }, { anim: anim() }) + '</div>';
     if (s.kind === 'word') return '<div class="wa-stem wa-wordstem"><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-ic">' + ART({ kind: 'lines', stage: s.stage }) + '</span></div>';
     if (s.kind === 'order') return '<div class="wa-stem wa-orderstem"><span class="wa-ic">' + ART({ kind: 'scene', stage: s.stage }, { anim: anim() }) + '</span><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-arr" aria-hidden="true">➜</span><span class="wa-qm" aria-hidden="true">?</span></div>';
     return '';
@@ -114,7 +114,7 @@
     function render() {
       var b = L.BANDS[st.sel], isToday = today && today.stage === st.sel, ms = isToday ? today.ms : b.rep;
       root.setAttribute('data-s', st.sel);
-      $('.wa-hero').innerHTML = ART({ kind: 'scene', stage: st.sel }, { anim: anim(), label: '바람 그림 ' + b.word });
+      $('.wa-hero').innerHTML = ART({ kind: 'scene', stage: st.sel, ms: ms }, { anim: anim(), label: '바람 그림 ' + b.word });
       var w = $('.wa-word'); w.textContent = b.word; w.style.color = b.color; w.setAttribute('aria-label', b.word + ' · 누르면 읽어 줘요');
       $('.wa-badge').hidden = !isToday;
       $('.wa-ms').innerHTML = isToday ? '<b>' + esc(L.fmtMs(today.ms)) + '</b> m/s <small>오늘 바람</small>' : '<b>' + esc(b.range) + '</b> m/s';
@@ -122,7 +122,7 @@
       var al = $('.wa-alert'); al.hidden = !(isToday && today.severe); al.textContent = '아주 위험! 밖에 나가지 않아요';
       $('.wa-tell').textContent = b.meaning;
       $('.wa-chips').innerHTML = L.BANDS.map(function (x) {
-        return '<button type="button" class="wa-chip' + (x.stage === st.sel ? ' on' : '') + '" data-a="chip" data-v="' + x.stage + '" style="--c:' + x.color + ';--bg:' + x.bg + '" aria-pressed="' + (x.stage === st.sel) + '"><span class="ic">' + ART({ kind: 'lines', stage: x.stage }) + '</span><span class="tx">' + esc(x.word) + '</span>' + (today && today.stage === x.stage ? '<i class="td">오늘</i>' : '') + '</button>';
+        return '<button type="button" class="wa-chip' + (x.stage === st.sel ? ' on' : '') + '" data-a="chip" data-v="' + x.stage + '" style="--c:' + x.color + ';--bg:' + x.bg + '" aria-pressed="' + (x.stage === st.sel) + '"><span class="ic">' + ART({ kind: 'chip', stage: x.stage }) + '</span><span class="tx">' + esc(x.word) + '</span>' + (today && today.stage === x.stage ? '<i class="td">오늘</i>' : '') + '</button>';
       }).join('');
     }
     function sayBand() { var b = L.BANDS[st.sel]; say(today && today.stage === st.sel ? '오늘 바람은 ' + b.say + '. ' + L.fmtMs(today.ms) + ' 미터.' : b.say + '.'); }
@@ -207,12 +207,17 @@
     function onKey(e) { if (e.key === 'Escape' && !doc.querySelector('.lk-root')) { if (paneOpen()) paneClose(); else close(); } }
     doc.addEventListener('keydown', onKey);
     function close() {
-      if (st.closed) return; st.closed = true; clearTimers(); doc.removeEventListener('keydown', onKey);
+      if (st.closed) return; st.closed = true; clearTimers(); try { if (mo) mo.disconnect(); } catch (e) {} doc.removeEventListener('keydown', onKey);
       try { if (global.speechSynthesis && !CUR.speak) global.speechSynthesis.cancel(); } catch (e) {}
       if (root.parentNode) root.parentNode.removeChild(root);
       if (opts.onClose) { try { opts.onClose(); } catch (e) {} }
     }
     try { if (global.JMBack && global.JMBack.register) global.JMBack.register({ root: root, up: function () { return paneOpen() ? root.querySelector('[data-a="paneclose"]') : null; }, close: function () { close(); } }); } catch (e) {}
+
+    // 깃발 천(SMIL)은 CSS 로 멈출 수 없어서: 움직임 줄이기·fx-lite·mg-zoom 이면 첫 모양에서 멈추고, 풀리면 다시 흘러요
+    function syncMotion() { var still = reduced(); [].forEach.call(doc.querySelectorAll('.wa-root svg.wa-anim, .lk-root svg.wa-anim'), function (v) { try { if (still) { v.setCurrentTime(0); v.pauseAnimations(); } else v.unpauseAnimations(); } catch (e) {} }); }
+    var mo = null; try { if (global.MutationObserver) { mo = new global.MutationObserver(syncMotion); mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] }); } } catch (e) {}
+    st.sync = syncMotion;
 
     render(); usage('wind_open', today ? 'today-' + today.stage : 'no-wind');
     later(function () { sayBand(); }, 350);
