@@ -4,7 +4,8 @@
  * 각 화면을 고치지 않고, 화면이 열리는 것을 보고(MutationObserver) 작은 「가+」 단추·작은 위젯을 붙여요. 화면 하나에 하나만.
  *   상황판(/weather/): 공용 창(#modal)이 열릴 때 JMBoard.modalName() 으로 어느 창인지 보고 창 제목 옆에 붙여요(표 SPOTS).
  *     달력 큰 창만 오른쪽 「고른 날」 칸에 작은 위젯(mount: 그날 요일 낱말) — 위젯이 없으면 단추로.
- *   급식판 차리기(/tray/): 다 차린 뒤 칭찬 화면(#done) 단추 줄에 「가+」 하나(오늘 급식 낱말).
+ *   급식판 차리기(/tray/): 위 도구 줄 「가+ 급식 글자」(늘 보임) · 다 차린 뒤 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면(#done) 단추 줄 「가+」.
+ *     낱말은 급식판이 보여 주는 날 메뉴(JMTrayApp.day, 없으면 기본 급식 낱말). 셋 다 위치 id 'tray' 하나로 켜고 꺼요.
  * 켜기·끄기: config.js 의 hangulHooks: false 면 아무것도 안 붙이고, 하루 열기 「글자 만들기」 칸 등록·기본 칸 추가도 안 해요. 시험: 주소 ?hangulhooks=off
  *   선생님 설정(관리 화면 「글자 짝꿍」 탭, js/hangul-hooks-admin.js)이 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id] } 에 저장하면
  *   그 값이 config(hangulHooks · hangulHooksOff)보다 먼저예요(저장값이 없는 칸만 config 기본값). 바꾸면 새로고침 없이 바로 단추가 붙거나 떨어져요
@@ -28,7 +29,7 @@
     { key: 'timetable', name: '시간표', tip: '오늘 우리 반 시간표 창' }, { key: 'daily', name: '하루 일과', tip: '하루 일과 창' },
     { key: 'outfit', name: '옷차림', tip: '오늘 옷차림 창' }, { key: 'dust', name: '미세먼지', tip: '오늘 공기 창' },
     { key: 'classplate', name: '반 명패', tip: '우리 반 학습·활동 창' }, { key: 'todayboard', name: '특별 안내판', tip: '특별한 날 안내 창' },
-    { key: 'tray', name: '급식판 앱 칭찬 화면', tip: '급식판 차리기 「참 잘했어요!」' }
+    { key: 'tray', name: '급식판 앱', tip: '급식판 차리기 위 「가+ 급식 글자」·다 차린 뒤 메뉴별·「참 잘했어요!」' }
   ];
   var PREF_KEY = 'jm.hangul.hooks';
   function isKey(k) { return PLACES.some(function (p) { return p.key === k; }); }
@@ -139,6 +140,20 @@
       '@media (max-width:1100px),(max-height:620px){html:not([data-touchmin="off"]) #stage .hh-slot .hfb{min-width:max(64px,var(--jm-need,0px));min-height:max(64px,var(--jm-need,0px));font-size:max(28px,calc(var(--jm-need,0px) * .42))}}' +
       '.sf-bar .hh-slot .hfb{width:58px;height:58px;min-width:58px;min-height:58px;font-size:26px}' +
       '#done .row .hh-slot .hfb{width:72px;height:72px;min-width:72px;min-height:72px;font-size:30px}' +
+      // 급식판 앱: 위 도구 줄 「가+ 급식 글자」(급식판 .tool 모양 그대로, 56px 이상) · 다 차린 뒤 그림 카드 자리의 메뉴 목록
+      '.hh-ga{font-style:normal;display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:44px;height:44px;border-radius:50%;border:3px solid #E8CFA6;background:#fff;color:#B4452A;font-family:Jua,"Noto Sans KR","Malgun Gothic",sans-serif;font-size:21px;font-weight:400;line-height:1}' +
+      '.hh-ga b{font-weight:400;font-size:.8em;color:#2A6B27;margin-left:1px}' +
+      '.tools .hh-slot{margin:0;align-items:stretch}.tools .hh-slot .hh-tool{gap:8px;min-width:56px}' +
+      '@media (max-height:660px){.tools .hh-slot .hh-tool{min-height:56px}.tools .hh-slot .hh-tool .hh-ga{width:38px;height:38px;font-size:18px}}' +
+      '.side.hh-menus-on>.shelf{display:none}' +
+      '.hh-menus{display:grid;font-size:clamp(17px,1.35vw,26px);grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(56px,auto);gap:8px;align-content:start;min-height:0;overflow:auto;padding:2px;overscroll-behavior:contain}' +
+      '.hh-mh{grid-column:1/-1;margin:0;display:flex;align-items:center;gap:8px;min-height:0;font-weight:800;font-size:clamp(16px,1.2vw,22px);color:#7a6a5c}.hh-mh .hh-ga{width:34px;height:34px;font-size:16px;border-width:2px}' +
+      '.hh-mb{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 8px 4px 6px;border:2px solid #e8dccb;border-radius:16px;background:#fffdf8;color:inherit;font:inherit;font-weight:800;font-size:1em;text-align:left;cursor:pointer;touch-action:manipulation}' +
+      '.hh-mb:active{transform:scale(.97)}.hh-mb:focus-visible{outline:3px solid #17597F;outline-offset:2px}' +
+      '.hh-mb img{width:clamp(44px,3.4vw,64px);height:clamp(44px,3.4vw,64px);object-fit:cover;border-radius:12px;flex:none}' +
+      '.hh-mn{flex:1;min-width:0;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}.hh-mb .hh-ga{margin-left:auto}' +
+      '@media (max-aspect-ratio:3/2){.hh-menus{grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5em),1fr))}}' +
+      '@media (max-height:660px){.hh-menus{font-size:15px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,auto);gap:6px}.hh-mh{display:none}.hh-mb{min-height:48px;gap:4px;padding:2px 4px 2px 8px;border-radius:12px}.hh-mn{word-break:normal}.hh-mb img{display:none}.hh-mb .hh-ga{width:32px;height:32px;font-size:15px;border-width:2px}}' +
       'html.hh-flip-open .sf-bar{visibility:hidden!important}'; // 날씨 틀(z 2147482000)이 글자 짝꿍 창(z 2147480900) 위에 뜨지 않게 — 글자 짝꿍이 열린 동안만
     (doc.head || doc.documentElement).appendChild(s);
   }
@@ -197,20 +212,68 @@
     return true;
   }
 
-  // ───────── 급식판 차리기 앱(/tray/) 칭찬 화면 ─────────
-  function attachTray() {
+  // ───────── 급식판 차리기 앱(/tray/) ─────────
+  // 세 곳(모두 위치 id 'tray' 하나로 켜고 꺼요): ① 위 도구 줄 「가+ 급식 글자」(늘 보임) ② 다 차린 뒤 오른쪽(아래) 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터)
+  //   ③ 칭찬 화면 단추 줄 「가+」. 낱말은 모두 공급자 'meal' = 급식판이 보여 주는 날 메뉴(JMTrayApp.day) → 이번 주 → 없으면 기본 급식 낱말.
+  //   차리는 동안 그림 카드는 끌어 놓는 대상이고, 다 차린 뒤 칸을 누르면 따라 쓰기가 열려서 → 칸·카드에는 안 달고, 카드가 다 쓰인 뒤 카드 자리를 메뉴 목록으로 바꿔요.
+  var TRAY = { p: 'meal', label: '급식 글자', key: 'tray' };
+  var GA = '<i class="hh-ga" aria-hidden="true">가<b>+</b></i>';
+  function trayWord(name) { // 메뉴 이름 → 글자 짝꿍 낱말(한글만, 16글자까지)
+    var d = Dm(), w = '';
+    try { w = d && d.cleanMenu ? d.cleanMenu(name).join('') : ''; } catch (e) {}
+    if (!w) w = String(name || '').replace(/[^가-힣]/g, '');
+    return w.slice(0, 16);
+  }
+  function trayTop() { // ① 위 도구 줄 맨 앞
+    var tools = doc.querySelector('.top .tools');
+    if (!tools || tools.querySelector('.hh-slot')) return;
+    var s = slot('hh-slot hh-trtop', TRAY);
+    s.innerHTML = '<button type="button" class="tool hh-tool" aria-label="오늘 급식으로 글자 만들기" title="오늘 급식으로 글자 만들기">' + GA + '<span>급식 글자</span></button>';
+    s.firstChild.addEventListener('click', function () { openWords('meal', { title: title('meal') }); });
+    tools.insertBefore(s, tools.firstChild);
+  }
+  function dropMenus(side) { var l = side && side.querySelector('.hh-menus'); if (l) l.remove(); if (side) side.classList.remove('hh-menus-on'); }
+  function trayMenus() { // ② 다 차린 뒤 메뉴별
+    var side = doc.querySelector('#play .side'), A = global.JMTrayApp; if (!side) return;
+    var menus = [];
+    try { menus = A && A.allPlaced && A.allPlaced() ? A.menus() : []; } catch (e) { menus = []; }
+    menus = menus.map(function (m) { return { name: m.name, photo: m.photo, word: trayWord(m.name) }; }).filter(function (m) { return m.word; });
+    if (!menus.length) { dropMenus(side); return; }
+    var sig = menus.map(function (m) { return m.word; }).join('|'), cur = side.querySelector('.hh-menus');
+    if (cur && cur.getAttribute('data-sig') === sig) { side.classList.add('hh-menus-on'); return; }
+    if (cur) cur.remove();
+    var box = doc.createElement('div'); box.className = 'hh-menus'; box.setAttribute('data-hh', 'tray'); box.setAttribute('data-sig', sig);
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', '메뉴로 글자 만들기');
+    box.addEventListener('click', function () { usage('tray'); }, true);
+    var esc = function (v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    box.innerHTML = '<p class="hh-mh">' + GA + '메뉴로 글자 만들기</p>' + menus.map(function (m) {
+      return '<button type="button" class="hh-mb" data-word="' + esc(m.word) + '" aria-label="' + esc(m.name) + ' 글자 만들기">' +
+        (m.photo ? '<img src="' + esc(m.photo) + '" alt="" draggable="false">' : '') + '<span class="hh-mn">' + esc(m.name) + '</span>' + GA + '</button>';
+    }).join('');
+    [].forEach.call(box.querySelectorAll('img'), function (im) { im.addEventListener('error', function () { im.remove(); }, { once: true }); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('.hh-mb'); if (b) openWords('meal', { title: title('meal'), startWord: b.getAttribute('data-word') }); });
+    var shelf = side.querySelector('.shelf'); side.insertBefore(box, shelf ? shelf.nextSibling : null);
+    side.classList.add('hh-menus-on');
+  }
+  function trayDone() { // ③ 칭찬 화면(닫기 앞)
     var row = doc.querySelector('#done .row');
-    if (!row || row.querySelector('.hh-slot') || !spotOn('tray') || !ready()) return;
-    var spot = { p: 'meal', label: '급식 글자', key: 'tray' }, s = slot('hh-slot', spot);
+    if (!row || row.querySelector('.hh-slot')) return;
+    var s = slot('hh-slot', TRAY);
     row.insertBefore(s, doc.getElementById('doneClose'));
-    if (!makeButton(s, spot) || !s.firstChild) s.remove();
+    if (!makeButton(s, TRAY) || !s.firstChild) s.remove();
+  }
+  function attachTray() {
+    if (!doc.querySelector('#app .tools') && !doc.querySelector('#done .row')) return; // 급식판 앱이 아니에요
+    if (!spotOn('tray') || !ready()) { dropMenus(doc.querySelector('#play .side')); return; }
+    trayTop(); trayMenus(); trayDone();
   }
 
   // 꺼진 위치(또는 전체 끔)의 단추·위젯은 바로 떼요
   function prune() {
-    [].forEach.call(doc.querySelectorAll('.hh-slot[data-hh], .hh-mount[data-hh]'), function (el) {
+    [].forEach.call(doc.querySelectorAll('.hh-slot[data-hh], .hh-mount[data-hh], .hh-menus[data-hh]'), function (el) {
       if (spotOn(el.getAttribute('data-hh'))) return;
       if (mounted && mounted.el === el) dropMount();
+      if (el.classList.contains('hh-menus') && el.parentNode) el.parentNode.classList.remove('hh-menus-on');
       if (el.parentNode) el.parentNode.removeChild(el);
     });
   }
@@ -221,6 +284,7 @@
     if (urlOff()) return; // 선생님 설정으로 끈 것은 나중에 다시 켤 수 있게 지켜봐요(주소 ?hangulhooks=off 만 완전히 꺼요)
     // 다른 탭(관리 화면)·급식판 앱 iframe 에서 바꿔도 바로 따라가요
     global.addEventListener('storage', function (e) { if (e.key === PREF_KEY || e.key === null) soon(); });
+    global.addEventListener('jm-tray-change', soon); // 급식판 앱: 날짜·판이 바뀌거나 음식을 놓을 때(다 차렸는지 → 메뉴별 「가+」)
     var MO = global.MutationObserver; if (!MO) return;
     var m = doc.getElementById('modal'), box = doc.getElementById('modalBox'), done = doc.getElementById('done');
     var mine = function (n) { n = n && n.nodeType === 1 ? n : n && n.parentNode; return !!(n && n.closest && n.closest('.hh-slot, .hh-mount')); };

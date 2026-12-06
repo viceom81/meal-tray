@@ -13,4 +13,5 @@
 - 테스트: `node tray/test/core.test.js` (오늘 메뉴 ↔ 사진·이름 일치, 4단계 헷갈리는 그림이 오늘 메뉴와 겹치지 않는지, 따라 쓰기 설정·줄 나누기·배치·차례·획 경로)
 - 캐시: `index.html` 의 css/js 주소에 `?v=` 를 붙였습니다. tray 의 css/js 를 고치면 이 번호를 함께 올리세요.
 - 기록: 단계별 완료 횟수(`jm-tray.stats`)와 급식 캐시(`jm-tray.cache`)만 이 기기에 저장. 서버 전송 없음.
+- 글자 짝꿍(상황판 `../weather/js/hangul-*.js`, 2026-12-06): 위 도구 줄 맨 앞 「가+ 급식 글자」(첫 화면부터 늘, 보고 있는 날 메뉴 → 없으면 기본 급식 낱말) · 다 차린 뒤 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면 「가+」. 상황판 관리 「글자 짝꿍」 탭의 `tray` 끄기·config `hangulHooks:false` 면 셋 다 숨어요. 앱은 `window.JMTrayApp`(ymd·day·menus·allPlaced)과 `jm-tray-change` 이벤트만 내놓고, 단추는 `hangul-hooks.js` 가 붙여요.
 - 상황판 연결: 상황판 쪽 메뉴/바로가기에 `../tray/`(같은 오리진) 링크 한 줄을 추가하면 됩니다.

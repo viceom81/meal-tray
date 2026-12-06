@@ -2,7 +2,7 @@
  * hangul-hooks-admin.js — 관리 화면 「글자 짝꿍」 탭: 상황판 곳곳의 「가+」 단추를 위치별로 켜고 꺼요 · 서울정문학교 상황판
  * ------------------------------------------------------------
  * 관리 화면 비밀번호(또는 관리자 기기)로 들어온 뒤에만 보여요(admin.js 의 NoticeAdminExt 방식 — 교사 확인은 관리 화면이 해요).
- *   ① 전체 켜기·끄기  ② 위치별 스위치(날씨 자세히·달력·시간표·하루 일과·옷차림·미세먼지·반 명패·특별 안내판·급식판 앱 칭찬 화면 —
+ *   ① 전체 켜기·끄기  ② 위치별 스위치(날씨 자세히·달력·시간표·하루 일과·옷차림·미세먼지·반 명패·특별 안내판·급식판 앱(위 도구 줄·메뉴별·칭찬 화면) —
  *      js/hangul-hooks.js 의 PLACES 전부)  ③ 기본 수준(쉬움·보통·어려움)  ④ 힌트(도움) 대기 시간 바로가기  ⑤ 처음 설정(config)으로
  * 저장: ①② 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id] } — JMHangulHooks.setPrefs 가 저장하고 바로 단추를 붙이거나 떼요(새로고침 없음).
  *        config.js hangulHooks · hangulHooksOff 는 기본값(저장값이 없을 때). 급식판 앱(/tray/)도 같은 키를 읽어요.
@@ -56,7 +56,7 @@
   }
 
   var HTML = '<div class="adm-hha">' +
-    '<p class="adm-note">상황판 곳곳(창 제목 옆 「가+」 단추·달력 위젯·급식판 앱 칭찬 화면)의 <b>글자 짝꿍</b>을 위치마다 켜고 꺼요. 바꾸면 바로 적용돼요. 이 기기에만 저장돼요.</p>' +
+    '<p class="adm-note">상황판 곳곳(창 제목 옆 「가+」 단추·달력 위젯·급식판 앱 위 「가+ 급식 글자」·메뉴별·칭찬 화면)의 <b>글자 짝꿍</b>을 위치마다 켜고 꺼요. 바꾸면 바로 적용돼요. 이 기기에만 저장돼요.</p>' +
     '<div class="hha-row hha-all"><div class="hha-tx"><b>글자 짝꿍 단추 전체</b><small>끄면 모든 위치의 「가+」 단추·위젯이 사라져요(하루 열기 칸은 그대로)</small></div>' +
     '<button type="button" class="hha-sw" id="hhaAll" role="switch" aria-checked="true" aria-label="글자 짝꿍 단추 전체"><i></i><span>켜짐</span></button></div>' +
     '<div class="hha-sec">위치별</div><div class="hha-list" id="hhaList"></div>' +

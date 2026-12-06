@@ -190,7 +190,8 @@
     }).catch(function () { photoSet = {}; return photoSet; });
     return photoP;
   }
-  function trayToday(d) { // 급식판 차리기 앱(tray) 안에서 ?mock 이면 그 앱의 시험 메뉴(JMTrayCore.mockDay)
+  function trayToday(d) { // 급식판 차리기 앱(tray) 안: 그 앱이 지금 보여 주는 날 급식(JMTrayApp.day) → 없으면 ?mock 시험 메뉴(JMTrayCore.mockDay)
+    try { var A = global.JMTrayApp, x = A && typeof A.day === 'function' ? A.day() : null; if (x) return x; } catch (e) {}
     try {
       var q = new URLSearchParams(global.location.search);
       if (global.JMTrayCore && q.has('mock') && JMTrayCore.mockDay) return JMTrayCore.mockDay(ymd(d), q.get('mock'));

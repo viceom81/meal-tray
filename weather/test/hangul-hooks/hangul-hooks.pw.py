@@ -3,7 +3,7 @@
 #  ① A팀 약속 API(JMHangulFlip.button·mount)가 없으면 「가+」가 하나도 안 붙는지(숨김) + 하루 열기 칸(hangul-meal 등)이 낱말 배열로 열리는지
 #  ② 약속 API 가 있으면(없을 때는 시험용 대역을 끼워요, --real 이면 진짜만) 창마다 「가+」 하나 · 달력은 위젯 하나 · 누르면 그 공급자 낱말로 열리는지
 #  ③ 창 제목·닫기 단추와 겹치지 않고 화면 밖으로 안 나가는지 · 콘솔 오류 0(바깥 주소 막힘 「Failed to load resource」는 빼고)
-#  ④ 급식판 차리기(tray) 칭찬 화면에 「가+ 급식 글자」 · hangulhooks=off 면 모두 사라짐
+#  ④ 급식판 차리기(tray): 위 도구 줄 「가+ 급식 글자」(첫 화면부터) · 다 차린 뒤 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면 「가+」 · hangulhooks=off 면 모두 사라짐
 import os, sys, mimetypes, json
 from playwright.sync_api import sync_playwright
 OUT = next((a for a in sys.argv[1:] if not a.startswith('--')), '/tmp/hh-shots')
@@ -95,7 +95,7 @@ with sync_playwright() as p:
             if a['n']:
                 stub = pg.evaluate("!!JMHangulFlip.button.__stub")
                 pg.evaluate("window.__hh=[]")
-                if sel == '.hh-mount' and not stub: pg.click(sel + ' [data-m=big]:not([hidden])')
+                if sel == '.hh-mount' and not stub: pg.locator(sel + ' [data-m=big]:not([hidden]):visible').first.click()  # 펼친 줄·접힌 줄 두 개 중 보이는 것
                 else: pg.click(sel + ' button')
                 pg.wait_for_timeout(200 if stub else 1200)
                 if stub or sel == '.hh-mount':  # 위젯의 ⤢ 크게 = 우리 openWords(시험에서는 open 을 기록)
@@ -141,7 +141,21 @@ with sync_playwright() as p:
             check(pg.evaluate("document.querySelectorAll('#done .hh-slot').length") == 0, tg + ' A팀 API 없음 → 칭찬 화면 「가+」 숨김')
             pg.evaluate("document.getElementById('done').hidden=true"); pg.wait_for_timeout(200)
         pg.evaluate(STUB)
-        pg.evaluate("document.getElementById('lvPick').hidden=true; document.getElementById('done').hidden=false"); pg.wait_for_timeout(600)
+        pg.evaluate("document.getElementById('lvPick').hidden=true"); pg.wait_for_timeout(300)
+        # 첫 화면(차리기 전) 위 도구 줄 「가+ 급식 글자」: 늘 보임 · 56px 이상 · 누르면 meal
+        tb = pg.evaluate("(()=>{const b=document.querySelector('.tools .hh-trtop button'); if(!b) return null; const r=b.getBoundingClientRect(); return {w:r.width,h:r.height,in:r.right<=innerWidth&&r.bottom<=innerHeight}})()")
+        check(bool(tb) and tb['w'] >= 56 and tb['h'] >= 56 and tb['in'], tg + ' 첫 화면 위 도구 줄 「가+ 급식 글자」 ' + str(tb))
+        if tb:
+            pg.evaluate("window.__hh=[]"); pg.click('.tools .hh-trtop button'); pg.wait_for_timeout(300)
+            check(pg.evaluate("(window.__hh[0]||{}).words") == 'meal', tg + ' 위 「가+」 누르면 meal')
+        check(pg.evaluate("document.querySelectorAll('.hh-menus').length") == 0, tg + ' 차리는 중에는 메뉴별 「가+」 없음')
+        pg.evaluate("(()=>{const S=__tray.S; S.round.slots.forEach(s=>{const c=S.round.cards.find(x=>x.today&&x.name===s.name); S.placed[s.key]=c.id;}); dispatchEvent(new CustomEvent('jm-tray-change'));})()"); pg.wait_for_timeout(300)
+        mn = pg.evaluate("[...document.querySelectorAll('.side .hh-menus .hh-mb')].map(b=>b.dataset.word)")
+        check(len(mn) >= 3, tg + ' 다 차린 뒤 메뉴별 「가+」 ' + ' '.join(mn))
+        if mn:
+            pg.evaluate("window.__hh=[]"); pg.click('.hh-mb >> nth=1'); pg.wait_for_timeout(300)
+            check(pg.evaluate("(window.__hh[0]||{}).startWord") == mn[1], tg + ' 메뉴 「가+」 누르면 그 메뉴부터 ' + mn[1])
+        pg.evaluate("document.getElementById('done').hidden=false"); pg.wait_for_timeout(600)
         a = pg.evaluate(AUDIT, '#done .hh-slot')
         check(a['n'] == 1 and not a['bad'], tg + ' 칭찬 화면 「가+ 급식 글자」 하나 ' + str(a))
         pg.screenshot(path='%s/%s_done.png' % (OUT, tg.replace(' ', '_')))

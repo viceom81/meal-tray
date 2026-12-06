@@ -316,8 +316,17 @@
     } else {
       play.hidden = true; notice.hidden = false; renderNotice();
     }
-    wireImages();
+    wireImages(); changed();
   }
+  // 글자 짝꿍(상황판 js/hangul-hooks.js)이 보는 창: 보고 있는 날 급식·메뉴(칸 순서)·다 놓았는지. 바뀔 때마다 'jm-tray-change' 이벤트
+  function allPlaced() { return !!(S.status === 'ok' && S.round && S.round.slots.length && Object.keys(S.placed).length >= S.round.slots.length); }
+  function changed() { try { window.dispatchEvent(new CustomEvent('jm-tray-change', { detail: { ymd: S.ymd, allPlaced: allPlaced() } })); } catch (e) {} }
+  window.JMTrayApp = {
+    ymd: function () { return S.ymd; },
+    day: function () { return S.status === 'ok' && S.day ? S.day : null; },
+    menus: function () { return S.status === 'ok' && S.round ? S.round.slots.map(function (s) { return { name: s.name, photo: s.photo || null }; }) : []; },
+    allPlaced: allPlaced
+  };
   function wireImages() {
     document.querySelectorAll('img[data-bw]').forEach(function (img) {
       var src = img.dataset.bw; img.removeAttribute('data-bw');
@@ -390,7 +399,7 @@
       S.placed[slotKey] = cardId; S.selected = null; S.wrong = 0;
       var n = Object.keys(S.placed).length, total = S.round.slots.length, kbd = document.activeElement && document.activeElement.classList.contains('card');
       renderShelfPlaced(cardId); updateSlot(slotKey);
-      sparkle(slotEl); sfx('ok'); renderProgress();
+      sparkle(slotEl); sfx('ok'); renderProgress(); changed();
       say(n === total ? '모두 차렸어요!' : '맞아요! ' + slot.name, 'good');
       if (n === total) { setTimeout(function () { speak(slot.name); }, 0); clearTimeout(askTimer); askTimer = setTimeout(traceOn() ? askTrace : complete, traceOn() ? 1300 : 900); }
       else { speak(slot.name); if (kbd) { var nx = document.querySelector('.card:not(.gone)'); if (nx) nx.focus(); } }
