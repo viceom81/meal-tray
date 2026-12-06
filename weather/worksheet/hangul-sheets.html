@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="../js/tour-guard.js?v=20261206-158" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/icon/apple-touch-icon.png">
+<link rel="stylesheet" href="hangul-sheets.css?v=20261206-158">
+<style>
+  body { margin: 0; background: #EEF1F5; font-family: 'Jua', 'Noto Sans KR', sans-serif; color: #404040; -webkit-text-size-adjust: 100%; word-break: keep-all; }
+  .top { position: sticky; top: 0; z-index: 6; background: rgba(255,255,255,.97); box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .ttl { font-size: 26px; display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .ttl img { height: 44px; width: auto; }
+  .grp { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lab { font-size: 18px; color: #6B6B6B; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: #EEF1F5; border-radius: 16px; padding: 4px; gap: 4px; }
+  .seg button, .tog, .btn { font: inherit; font-size: 20px; color: #404040; border: 0; cursor: pointer; border-radius: 12px; padding: 8px 16px; background: transparent; min-height: 56px; min-width: 56px; }
+  .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); outline: 3px solid #7C9BD6; }
+  .tog { background: #EEF1F5; } .tog[aria-pressed="true"] { background: #FFE7A3; }
+  .tog.ans[aria-pressed="true"] { background: #FFD6D7; color: #C0272D; }
+  .btn.print { background: #48AF95; color: #fff; font-size: 24px; padding: 10px 26px; min-height: 60px; }
+  .btn.close { background: #EEF1F5; }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .sh { font: inherit; text-align: left; border: 3px solid transparent; background: var(--bg); border-radius: 16px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 72px; color: #404040; }
+  .sh[aria-pressed="true"] { border-color: var(--k); box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--k); }
+  .sh .n { flex: 0 0 38px; height: 38px; border-radius: 50%; background: var(--k); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .sh .t { font-size: 20px; line-height: 1.15; } .sh .s { font-size: 14px; color: #666; display: block; font-family: 'Noto Sans KR', sans-serif; }
+  .sh.all { --bg: #EEF1F5; --k: #6B7280; }
+  .hint { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: #6B6B6B; }
+  .tdesc { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: #6B6B6B; }
+  .src { font-size: 17px; padding: 4px 12px; border-radius: 10px; background: #DDF5EA; }
+  /* 낱말 고르기 */
+  details.wpick { background: #F7F9FC; border: 2px solid #D9E0EA; border-radius: 16px; padding: 6px 12px 12px; }
+  details.wpick summary { cursor: pointer; font-size: 20px; min-height: 48px; display: flex; align-items: center; gap: 12px; }
+  .wtools { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .wtools button { font: inherit; font-size: 17px; border: 0; background: #fff; border-radius: 12px; padding: 6px 14px; min-height: 48px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .wd { font: inherit; display: flex; align-items: center; gap: 8px; text-align: left; background: #fff; border: 3px solid #E1E6ED; border-radius: 14px; padding: 4px 10px 4px 6px; min-height: 64px; cursor: pointer; color: #404040; }
+  .wd[aria-pressed="true"] { border-color: #48AF95; background: #E9F8F2; }
+  .wd .th { width: 48px; height: 48px; flex: 0 0 48px; } .wd .th svg { width: 100%; height: 100%; }
+  .wd .w { font-size: 22px; line-height: 1.1; } .wd .m { display: block; font-size: 12px; color: #777; font-family: 'Noto Sans KR', sans-serif; }
+  .wd .ck { margin-left: auto; font-size: 20px; color: #48AF95; }
+  main { padding: 18px 8px 60px; overflow-x: auto; }
+  #sheet { zoom: var(--z, 1); }
+  @media (max-height: 800px), (max-width: 700px) { .top { position: static; } }
+  @media (max-width: 900px) { .ttl { font-size: 22px; } .seg button, .tog, .btn { font-size: 18px; padding: 6px 12px; } }
+  @media print { main { padding: 0; overflow: visible; } body { background: #fff; } #sheet { zoom: 1 !important; } }
+</style>
+</head>
+<body>
+<div class="top no-print" role="toolbar" aria-label="글자 짝꿍 학습지 설정">
+  <div class="row">
+    <div class="ttl"><img id="face" src="../img/people/person_mild.png" alt=""><span>글자 짝꿍 학습지</span></div>
+    <span class="src" id="src">0쪽</span>
+    <button class="btn close" id="closeBtn" hidden>닫기</button>
+    <button class="btn print" id="printBtn">인쇄 · PDF 저장</button>
+  </div>
+  <div class="row">
+    <span class="grp"><span class="lab">수준</span><span class="seg" data-k="tier"><button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button></span></span>
+    <span class="tdesc" id="tdesc"></span>
+  </div>
+  <div class="row">
+    <span class="grp"><span class="lab">종이</span><span class="seg" data-k="size"><button data-v="A4">A4</button><button data-v="A3">A3</button></span><span class="seg" data-k="orient"><button data-v="portrait">세로</button><button data-v="land">가로</button></span></span>
+    <span class="grp"><span class="lab">색</span><span class="seg" data-k="color"><button data-v="color">컬러</button><button data-v="bw">흑백으로 보기</button></span></span>
+    <span class="grp"><span class="lab">캐릭터</span><span class="seg" data-k="char"><button data-v="jeongi">정이</button><button data-v="muni">무니</button></span></span>
+    <button class="tog ans" data-k="answer">교사용 정답</button>
+    <button class="tog" data-k="ansPage">평가지 정답지 쪽 더하기</button>
+    <button class="tog" data-k="guide">교사용 안내 쪽 더하기</button>
+  </div>
+  <div class="picks" id="picks" role="group" aria-label="학습지 고르기"></div>
+  <details class="wpick" id="wpick" open>
+    <summary><span>낱말 고르기</span><span class="src" id="wcount">0개</span></summary>
+    <div class="wtools" id="wtools"></div>
+    <div class="wgrid" id="wgrid" role="group" aria-label="낱말 고르기"></div>
+  </details>
+  <div class="hint">PDF로 저장: [인쇄 · PDF 저장] → 인쇄 창 ‘대상’에서 <b>PDF로 저장</b> · 용지 <span id="hintSize">A4 세로</span> · 배율 100% · 여백 ‘기본’ · ‘배경 그래픽’ 켜기. 자음 하늘색 ■ · 모음 분홍 ● · 받침 연두 ▲ — 흑백으로 인쇄해도 모양과 글씨로 구분돼요. 이름·얼굴 사진은 쓰지 않아요.</div>
+</div>
+<main><div id="sheet"></div></main>
+
+<script type="module">
+import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, WORD_TIERS, allWords, wordInfo, picOf } from './hangul-sheets.js?v=20261206-158';
+const q = new URLSearchParams(location.search), LS = 'jm-hangul-sheets.opts';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+const bool = v => v === '1' || v === 'true';
+const WORDS_ALL = allWords();
+const DEF = { easy: ['아기', '우유'], normal: ['아기', '나무', '고구마'], hard: ['감', '자동차', '아이스크림'] };
+const opts = {
+  tier: q.get('tier') || saved.tier || 'easy', sheet: q.get('sheet') || saved.sheet || 'frames',
+  size: q.get('size') || saved.size || 'A4', orient: q.get('orient') || saved.orient || 'portrait',
+  color: q.get('color') || saved.color || 'color', char: q.get('char') || saved.char || 'jeongi',
+  answer: q.has('answer') ? bool(q.get('answer')) : false, ansPage: q.has('ansPage') ? bool(q.get('ansPage')) : !!saved.ansPage,
+  guide: q.has('guide') ? bool(q.get('guide')) : false,
+  words: (q.get('words') ? q.get('words').split(',') : (saved.words && saved.words.length ? saved.words : null))
+};
+if (!TIERS.some(t => t.k === opts.tier)) opts.tier = 'easy';
+opts.words = (opts.words || DEF[opts.tier]).filter(w => WORDS_ALL.includes(w));
+if (!opts.words.length) opts.words = DEF[opts.tier].slice();
+const sheetEl = document.getElementById('sheet'), picks = document.getElementById('picks');
+const COL = [['#F2B93B', '#FFF6DC'], ['#4FA6DE', '#E8F4FC'], ['#48AF95', '#E3F6EF'], ['#EB8C4E', '#FFEFE0'], ['#9B7BD3', '#F0EAFB'], ['#E87474', '#FDECEC']];
+const sel = id => id === 'all' ? SHEETS.map(s => s.id) : /^L\d$/.test(id) ? SHEETS.filter(s => 'L' + s.level === id).map(s => s.id) : [id];
+function pickButtons() {
+  picks.innerHTML = `<button class="sh all" data-id="all"><span class="n">${SHEETS.length}</span><span class="t">${SHEETS.length}종 모두<span class="s">0~5단계 한 번에</span></span></button>` +
+    LEVELS.filter(l => SHEETS.some(s => s.level === l.n)).map(l => `<button class="sh" data-id="L${l.n}" style="--k:${COL[l.n][0]};--bg:${COL[l.n][1]}"><span class="n">${l.n}</span><span class="t">${l.n}단계 모두<span class="s">${l.name}</span></span></button>`).join('') +
+    SHEETS.map(s => `<button class="sh" data-id="${s.id}" style="--k:${COL[s.level][0]};--bg:${COL[s.level][1]}"><span class="n">${s.no}</span><span class="t">${s.name}<span class="s">${s.level}단계 · ${s.type}</span></span></button>`).join('');
+  picks.querySelectorAll('.sh').forEach(b => b.addEventListener('click', () => { opts.sheet = b.dataset.id; speak(b.querySelector('.t').firstChild.textContent); draw(); }));
+}
+function speak(t) { try { if (!window.speechSynthesis || /모두$/.test(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }
+const wgrid = document.getElementById('wgrid');
+function wordButtons() {
+  const by = {}; WORDS_ALL.forEach(w => { (by[w.length] = by[w.length] || []).push(w); });
+  wgrid.innerHTML = Object.keys(by).sort((a, b) => a - b).map(n => by[n].map(w => { const i = wordInfo(w); return `<button class="wd" data-w="${w}" aria-pressed="false"><span class="th">${picOf(w)}</span><span class="w">${w}<span class="m">${i.n}글자 · ${i.hasF ? '받침 있음' : '받침 없음'}</span></span><span class="ck" aria-hidden="true"></span></button>`; }).join('')).join('');
+  wgrid.querySelectorAll('.wd').forEach(b => b.addEventListener('click', () => { const w = b.dataset.w, i = opts.words.indexOf(w); if (i >= 0) { if (opts.words.length > 1) opts.words.splice(i, 1); } else opts.words.push(w); draw(); }));
+  const tools = document.getElementById('wtools');
+  tools.innerHTML = '<button data-a="tier">이 수준 추천 낱말</button><button data-a="all">모두 고르기</button><button data-a="one">하나만 남기기</button>';
+  tools.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.a === 'tier') opts.words = WORD_TIERS[opts.tier].filter(w => WORDS_ALL.includes(w));
+    else if (b.dataset.a === 'all') opts.words = WORDS_ALL.slice();
+    else opts.words = opts.words.slice(0, 1);
+    draw();
+  }));
+}
+const pageStyle = document.createElement('style'); document.head.appendChild(pageStyle);
+const TDESC = { easy: '쉬움 — 연한 글자·소리 도움, 보기와 방해 조각이 적어요', normal: '보통 — 도움 글자는 줄이고 방해 조각이 조금 있어요', hard: '어려움 — 도움 없이, 방해 조각과 받침 판단이 있어요' };
+function draw() {
+  const o = { ids: sel(opts.sheet), tier: opts.tier, words: opts.words, bw: opts.color === 'bw', orient: opts.orient === 'land' ? 'land' : 'port', size: opts.size, answer: opts.answer, ansPage: opts.ansPage, guide: opts.guide, char: opts.char };
+  const metas = renderSet(sheetEl, o);
+  const a3 = opts.size === 'A3', land = opts.orient === 'land';
+  pageStyle.textContent = `@page { size: ${a3 ? 'A3' : 'A4'} ${land ? 'landscape' : 'portrait'}; margin: ${a3 ? 17 : 12}mm; }`;
+  document.getElementById('hintSize').textContent = (a3 ? 'A3 ' : 'A4 ') + (land ? '가로' : '세로');
+  document.getElementById('face').src = '../img/people/person_mild' + (opts.char === 'muni' ? '_muni' : '') + '.png';
+  document.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(opts[s.dataset.k]) === b.dataset.v))));
+  document.querySelectorAll('.tog').forEach(b => b.setAttribute('aria-pressed', String(!!opts[b.dataset.k])));
+  picks.querySelectorAll('.sh').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === opts.sheet)));
+  wgrid.querySelectorAll('.wd').forEach(b => { const on = opts.words.includes(b.dataset.w); b.setAttribute('aria-pressed', String(on)); b.querySelector('.ck').textContent = on ? '✔' : ''; });
+  document.getElementById('wcount').textContent = opts.words.length + '개 고름';
+  document.getElementById('tdesc').textContent = TDESC[opts.tier];
+  document.getElementById('src').textContent = metas.length + '쪽';
+  fit();
+  const sh = SHEETS.find(s => s.id === opts.sheet);
+  document.title = '글자 짝꿍 학습지 · ' + (sh ? sh.name : opts.sheet) + (opts.answer ? ' (정답)' : '');
+  try { localStorage.setItem(LS, JSON.stringify({ tier: opts.tier, sheet: opts.sheet, size: opts.size, orient: opts.orient, color: opts.color, char: opts.char, ansPage: opts.ansPage, words: opts.words })); } catch (e) {}
+}
+function fit() { const pw = (opts.orient === 'land' ? 1032 : 703) * (opts.size === 'A3' ? 1.4142 : 1); document.getElementById('sheet').style.setProperty('--z', Math.min(1, (document.documentElement.clientWidth - 16) / pw).toFixed(3)); }
+window.addEventListener('resize', fit);
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { opts[b.closest('.seg').dataset.k] = b.dataset.v; draw(); }));
+document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () => { opts[b.dataset.k] = !opts[b.dataset.k]; draw(); }));
+document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheetEl).then(() => window.print()));
+{ const c = document.getElementById('closeBtn'); c.hidden = false;
+  c.addEventListener('click', () => { if (window.opener) { window.close(); return; } if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; } location.href = './worksheet.html'; }); }
+pickButtons(); wordButtons(); draw(); fit();
+try { await document.fonts.ready; } catch (e) {}
+await whenImagesReady(sheetEl);
+document.body.dataset.ready = '1';
+window.JMHangulSheetsPage = { opts, redraw: draw };
+</script>
+</body>
+</html>
