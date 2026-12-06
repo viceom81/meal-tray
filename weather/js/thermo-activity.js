@@ -404,6 +404,10 @@
       var ex = extreme();
       if (ex) { showExtreme(ex); return; }
       usage('open-L' + st.level);
+      if (lv() === 3 && st.yest != null && global.JMThermoDiff) {   // 「어제」 단계: 새 활동(js/thermo-diff.js)이 있으면 맡겨요(없으면 아래 기존 동작)
+        global.JMThermoDiff.open(root, { today: tNow(), yesterday: Math.round(st.yest), speak: speak, chime: chime, soundOn: options.soundOn, onClose: function () { close(); }, onPrev: function () { goTo(2); }, onNext: function () { goTo(4); } });
+        return;
+      }
       var L = lv(), sc = (L === 1 || L === 2) ? qWord(L) : L === 3 ? qCompare() : L === 4 ? qSet() : qRead(L);
       st.sc = sc; g.classList.toggle('zoned', !!g.querySelector('.th-wrap.zoned'));
       st.noYest = st.level === 3 && st.yest == null;

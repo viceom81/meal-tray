@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>어제보다 몇 도 시연</title>
+<link rel="stylesheet" href="../../css/thermo-diff.css">
+<style>@font-face{font-family:'Jua';src:url('../../fonts/Jua-Regular.woff2') format('woff2')}body{margin:0;background:#ddd;font-family:'Jua','Noto Sans KR',sans-serif}</style></head>
+<body>
+<script src="../../js/config.js"></script><script src="../../js/temp-bands.js"></script><script src="../../js/thermo-diff-logic.js"></script><script src="../../js/thermo-diff.js"></script>
+<script>
+  // ?today=9&yest=6&level=2 (값 없으면 연습 값) · lite=1 · zoom=1 · host=1 이면 온도계 활동 흉내 상자 안에 열어요
+  var q = new URLSearchParams(location.search), num = function (k) { return q.has(k) && q.get(k) !== '' ? +q.get(k) : undefined; };
+  if (q.get('lite') === '1') document.documentElement.classList.add('fx-lite');
+  if (q.get('zoom') === '1') document.documentElement.classList.add('mg-zoom');
+  window.spoken = [];
+  var host = document.body;
+  if (q.get('host') === '1') { host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;background:#fff'; document.body.appendChild(host); }
+  window.__inst = JMThermoDiff.open(host, { today: num('today'), yesterday: num('yest'), level: q.get('level') || undefined, speak: function (t) { window.spoken.push(t); }, chime: function () {}, onClose: function () { window.closed = 1; }, onPrev: q.get('nav') ? function () { window.nav = 'prev'; } : undefined, onNext: q.get('nav') ? function () { window.nav = 'next'; } : undefined });
+</script></body></html>
