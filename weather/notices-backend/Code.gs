@@ -31,6 +31,7 @@
  * 건의함 메시지(2026-12-03 추가; 화면 이름은 「메시지함」) — POST 전용 msg… 동작. 자세한 설명은 아래 「건의함 메시지」 절.
  * 개발자 노트(2026-12-03 추가) — POST 전용 note… 동작(noteSend 관리자 / noteList 누구나). 맨 아래 「개발자 노트」 절.
  * 선생님 프로그램 갤러리(2026-12-04 추가) — POST 전용 gallery… 동작(접수·승인·비공개·삭제·주의사항판). 맨 아래 「선생님 프로그램 갤러리」 절.
+ * 앱 의견(2026-12-07 추가) — msgFeedback(누구나, 이름표 없이) · msgAdminFbAct(atk). 결과는 msgAdminList 의 fb 칸. 「앱 의견」 절. 탭 「앱의견」.
  * 상황판 원격 제어(2026-12-05 추가) — ctlGet(공개 읽기) · ctlSet(atk) · ctlNotify(atk, 메일 알림). 맨 아래 「상황판 원격 제어」·「메일 알림」 절.
  *   { action:'add'|'update'|'delete'|'addMany'|'batchAdd', pin:관리자PIN, row:{…} | rows:[…] | id:'…', by:'입력자' }
  *   batchAdd: PDF 가져오기에서 고른 줄들. 이미 있는 안내(같은 날짜 겹침 + 같은 제목)는 건너뛰고 skipped 로 알려 줘요.
@@ -202,6 +203,7 @@ function doPost(e) {
   catch (err) { return out_({ ok: false, error: 'json', message: '보낸 자료(JSON)를 읽지 못했어요.' }); }
   REQ_DEV_ = devKey_(body.dev);
   try {
+    if (body.action === 'feedback') body.action = 'msgFeedback'; // 앱 의견의 다른 이름(2026-12-07) — PIN 확인으로 흘러가지 않게 맨 앞에서 바꿔요
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
     if (body.action === 'ttSet') return out_(ttSet_(body));
@@ -1014,6 +1016,8 @@ function msgRoute_(b) {
     if (a === 'msgAdminAct') return msgAdminAct_(b);
     if (a === 'msgAdminSend') return msgAdminSend_(b);
     if (a === 'msgAdminStats') return msgAdminStats_(b);
+    if (a === 'msgFeedback') return msgFeedback_(b);      // 앱 의견 보내기(누구나, 2026-12-07)
+    if (a === 'msgAdminFbAct') return msgAdminFbAct_(b);  // 앱 의견 읽음·지우기(관리자)
     if (a === 'noteSend') return noteSend_(b);
     if (a === 'noteList') return noteList_(b);
     if (/^gallery/.test(a)) return galRoute_(b);
@@ -1204,7 +1208,9 @@ function msgAdminList_(b) {
     if (m.dir === 'in' && !m.aRead && !m.arch) unread++;
     return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead, ack: m.ack, uRead: m.uRead, arch: m.arch ? 1 : 0, re: m.re, bc: m.bc ? 1 : 0 };
   });
-  return { ok: true, rev: msgRev_(), unread: unread, users: users, msgs: msgs, now: Date.now() };
+  var fbl = { fb: [], fbUnread: 0 };
+  try { fbl = fbAdminList_(); } catch (e) {} // 앱 의견(2026-12-07): 실패해도 메시지 목록은 그대로
+  return { ok: true, rev: msgRev_(), unread: unread, users: users, msgs: msgs, fb: fbl.fb, fbUnread: fbl.fbUnread, now: Date.now() };
 }
 function msgAdminAct_(b) {
   msgAdmin_(b.atk);
@@ -1249,6 +1255,105 @@ function msgAdminSend_(b) {
     msgBump_();
   } finally { lock.releaseLock(); }
   return { ok: true, id: id, rev: msgRev_() };
+}
+
+/* ───────────── 앱 의견(개발자에게 의견 보내기) — 2026-12-07 추가 ─────────────
+ * 상황판·급식판·글자 짝꿍(단독 도구) 등 어느 앱에서나 「개발자에게 의견 보내기」(weather/js/feedback.js)로 보낸 글을 받아요.
+ * 이름표·열쇠 없이 누구나 보낼 수 있어서(학생 기기 포함) 받기만 하고, 읽기·관리는 메시지함 관리자 열쇠(atk)로만 해요.
+ *   msgFeedback {app, kind:'bug'|'wish'|'praise'|'etc', title?, message, contact?, page?, ua?, ts?, dev?, website(허니팟, 비워야 함)}
+ *     → {ok:true, id} · 허니팟이 차 있으면 저장하지 않고 {ok:true, id:''} (기계에게 막힌 줄 모르게)
+ *     옛 이름 action:'feedback' 도 doPost 에서 같은 곳으로 보내요(재배포 뒤에만). 재배포 전 서버는 msgFeedback 을 몰라 {ok:false,error:'action'} → 기기에 잠시 저장했다가 다시 보내요.
+ *   msgAdminList(·msgAdminPoll) 결과에 fb:[…](지우지 않은 최근 300개) · fbUnread 가 붙어요(메시지함 관리자 「앱 의견」 칸).
+ *   msgAdminFbAct {atk, op:'read'|'unread'|'delete', ids:[…]}   삭제는 화면에서 선생님이 한 번 더 확인한 뒤에만 보내요(시트 「삭제」 칸에 Y, 줄은 남아요).
+ * 막기: 내용 1000자 · 연락처 60자 · 같은 기기 1분 1번 · 같은 기기 하루 20번 · 모두 합쳐 1분 30번 · 하루 300번 · 같은 글 10분 안 다시 보내기 · 나쁜 말 · 허니팟.
+ * 개인정보: 연락처는 선택(비워도 돼요). 기기 칸에는 기기 표시(난수)의 해시 앞 10자만 남겨요(같은 기기에서 온 글 묶어 보기용). IP·이름은 받지 않아요.
+ * 시트 탭 「앱의견」(저절로 만들어요): 이 웹 앱이 붙은 시트(메시지·갤러리와 같은 시트)에 탭 하나만 더해요. */
+var FB_SHEET = '앱의견';
+var FB_HEADERS = ['id', '받은때', '앱', '종류', '제목', '내용', '연락처', '페이지', '기기정보', '기기시각', '기기', '읽음', '삭제'];
+var FB_KINDS = { bug: '고장·불편', wish: '바라는 기능', praise: '칭찬', etc: '기타' };
+var FB_MAX_TEXT = 1000, FB_MAX_CONTACT = 60, FB_MAX_APP = 30, FB_MAX_TITLE = 60, FB_MAX_PAGE = 200, FB_MAX_UA = 200;
+var FB_DEV_DAY = 20, FB_ALL_MIN = 30, FB_ALL_DAY = 300, FB_LIST_CAP = 300, FB_SCAN_CAP = 2000;
+function fbSh_() { return msgSheet_(FB_SHEET, FB_HEADERS, [1, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]); }
+/** 한 줄짜리 짧은 칸 다듬기(앱 이름·제목·연락처·기기정보): 제어 문자·꺾쇠·따옴표 빼고, 맨 앞 수식 기호 막기. 비면 ''. */
+function fbLine_(v, max) {
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u2028\u2029\uFEFF]/g, ' ').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim();
+  if (s.length > max) s = s.slice(0, max);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+/** 페이지 주소: https://viceom81.github.io/ 아래 경로만(물음표·# 뒤는 버려요 — 열쇠·이름이 섞이지 않게). 아니면 ''. */
+function fbPage_(v) {
+  var s = String(v == null ? '' : v).trim().split(/[?#]/)[0];
+  if (!/^https:\/\/viceom81\.github\.io\/[A-Za-z0-9._~\/%-]*$/.test(s) || /\.\./.test(s)) return '';
+  return s.slice(0, FB_MAX_PAGE);
+}
+function fbValidate_(b) {
+  var kind = Object.prototype.hasOwnProperty.call(FB_KINDS, String(b.kind)) ? String(b.kind) : 'etc';
+  var app = fbLine_(b.app, FB_MAX_APP).replace(/^'/, '');
+  if (!app) throw userErr_('app', '어느 앱에서 보낸 의견인지 몰라요.');
+  var text = msgText_(b.message, FB_MAX_TEXT); // 비었으면 'empty', 1000자 넘으면 'long'
+  var contact = fbLine_(b.contact, FB_MAX_CONTACT), title = fbLine_(b.title, FB_MAX_TITLE);
+  if (msgBad_(text) || msgBad_(contact) || msgBad_(app)) throw userErr_('bad', '이 말은 보낼 수 없어요. 다른 말로 써 주세요.');
+  var ts = Number(b.ts); if (!(ts > 1.6e12 && ts < 4.1e12)) ts = '';
+  return { app: app, kind: kind, title: title, text: text, contact: contact, page: fbPage_(b.page), ua: fbLine_(b.ua, FB_MAX_UA), ts: ts };
+}
+function msgFeedback_(b) {
+  if (String(b.website == null ? '' : b.website).trim()) return { ok: true, id: '' }; // 허니팟: 사람에게는 안 보이는 칸
+  var v = fbValidate_(b), dev = REQ_DEV_ || devKey_(b.dev), dh = msgHash_('fb:' + dev).slice(0, 10), cache = CacheService.getScriptCache();
+  if (cache.get('fb:m:' + dh)) throw userErr_('rate', '방금 보냈어요. 1분 뒤에 다시 보내 주세요.');
+  if (msgOver_('fb:am:' + msgBucket_('yyyyMMddHHmm'), FB_ALL_MIN, 90)) throw userErr_('busy', '지금 보내는 사람이 많아요. 잠시 뒤에 다시 보내 주세요.');
+  if (msgOver_('fb:ad:' + msgBucket_('yyyyMMdd'), FB_ALL_DAY, 90000)) throw userErr_('busy', '오늘은 의견을 더 받을 수 없어요. 내일 다시 보내 주세요.');
+  if (msgOver_('fb:dd:' + dh + ':' + msgBucket_('yyyyMMdd'), FB_DEV_DAY, 90000)) throw userErr_('rate', '오늘은 이 기기에서 더 보낼 수 없어요(하루 ' + FB_DEV_DAY + '번). 내일 다시 보내 주세요.');
+  var dk = 'fb:dup:' + msgHash_(v.app + '|' + v.text).slice(0, 16);
+  if (cache.get(dk)) throw userErr_('dup', '같은 글을 방금 받았어요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var id = 'F' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 46656).toString(36);
+  try {
+    fbSh_().appendRow([id, msgNow_(), v.app, v.kind, v.title, v.text, v.contact, v.page, v.ua, v.ts, dh, '', '']);
+    msgBump_(); // 메시지함 관리자 화면이 다음 확인 때 새로 받아요
+  } finally { lock.releaseLock(); }
+  try { cache.put('fb:m:' + dh, '1', 60); cache.put(dk, '1', 600); } catch (e) {}
+  ntfEvent_('msg'); // 선생님 메일 알림(「새 메시지」 숫자에 더해요 · 내용은 메일에 넣지 않아요)
+  return { ok: true, id: id };
+}
+function fbRows_() {
+  var sh = fbSh_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  var from = Math.max(2, last - FB_SCAN_CAP + 1);
+  return sh.getRange(from, 1, last - from + 1, FB_HEADERS.length).getValues().map(function (v, i) {
+    function u(x) { return String(x == null ? '' : x).replace(/^'(?=[=+\-@])/, ''); }
+    return { r: from + i, id: String(v[0]), t: msgMs_(v[1]), app: u(v[2]), kind: String(v[3]), title: u(v[4]), text: u(v[5]), contact: u(v[6]), page: String(v[7]), ua: u(v[8]), ts: Number(v[9]) || 0, dev: String(v[10]), read: msgMs_(v[11]), del: String(v[12]) === 'Y' };
+  });
+}
+/** msgAdminList_ 에 붙는 앱 의견 목록(관리자만). 시트가 없으면 빈 목록(시트를 만들지 않아요). */
+function fbAdminList_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName(FB_SHEET)) return { fb: [], fbUnread: 0 };
+  var rows = fbRows_().filter(function (f) { return !f.del; });
+  rows.sort(function (a, c) { return a.t - c.t; });
+  if (rows.length > FB_LIST_CAP) rows = rows.slice(rows.length - FB_LIST_CAP);
+  var un = 0;
+  var fb = rows.map(function (f) { if (!f.read) un++; return { id: f.id, t: f.t, app: f.app, kind: f.kind, title: f.title, text: f.text, contact: f.contact, page: f.page, ua: f.ua, ts: f.ts, dev: f.dev, read: f.read }; });
+  return { fb: fb, fbUnread: un };
+}
+function msgAdminFbAct_(b) {
+  msgAdmin_(b.atk);
+  var op = String(b.op), ids = Array.isArray(b.ids) ? b.ids.slice(0, 50).map(String) : [];
+  if (['read', 'unread', 'delete'].indexOf(op) < 0) throw userErr_('op', '모르는 동작이에요.');
+  if (!ids.length) throw userErr_('ids', '고를 글이 없어요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  var n = 0;
+  try {
+    var sh = fbSh_(), now = msgNow_(), want = {};
+    ids.forEach(function (i) { want[i] = 1; });
+    fbRows_().forEach(function (f) {
+      if (!want[f.id] || f.del) return;
+      if (op === 'read' && !f.read) { sh.getRange(f.r, 12).setValue(now); n++; }
+      else if (op === 'unread' && f.read) { sh.getRange(f.r, 12).setValue(''); n++; }
+      else if (op === 'delete') { sh.getRange(f.r, 13).setValue('Y'); n++; }
+    });
+    if (n) msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, n: n, rev: msgRev_() };
 }
 
 /* ───────────── 개발자 노트(2026-12-03 추가) ─────────────

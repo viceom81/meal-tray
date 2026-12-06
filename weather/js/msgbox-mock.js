@@ -206,14 +206,32 @@
       var ex2 = null; d.notices.forEach(function (o) { if (b.row && o.id === b.row.id) ex2 = o; }); if (!ex2) return err('id', '그 안내를 찾지 못했어요(이미 지워졌을 수 있어요).');
       Object.assign(ex2, nr.n); save(d); return { ok: true, saved: [ex2.id] };
     }
+    if (a === 'msgFeedback') { // 앱 의견(2026-12-07): Code.gs msgFeedback_ 의 큰 줄기(시험용) · ?mocknote=old 는 재배포 전 서버처럼 모르는 동작
+      if (OLD) return err('action', '모르는 동작이에요.');
+      if (String(b.website || '').trim()) return { ok: true, id: '' };
+      var ftx = txt(b.message, 1000); if (ftx === null) return err('empty', '글을 적어 주세요.'); if (ftx === false) return err('long', '글이 너무 길어요(1000자까지).');
+      var fapp = txt(b.app, 30); if (!fapp) return err('app', '어느 앱에서 보낸 의견인지 몰라요.');
+      d.fb = d.fb || []; var fid = 'F' + t.toString(36) + (++d.seq);
+      d.fb.push({ id: fid, t: t, app: fapp, kind: /^(bug|wish|praise|etc)$/.test(b.kind) ? b.kind : 'etc', title: txt(b.title, 60) || '', text: ftx, contact: txt(b.contact, 60) || '', page: String(b.page || '').split(/[?#]/)[0].slice(0, 200), ua: String(b.ua || '').slice(0, 200), ts: +b.ts || 0, dev: h(String(b.dev || 'old')).slice(0, 10), read: 0 });
+      bump(d); save(d); return { ok: true, id: fid };
+    }
     if (!admin(d, b.atk)) return err('auth', '관리자 로그인이 필요해요.');
+    if (a === 'msgAdminFbAct') {
+      if (OLD) return err('action', '모르는 동작이에요.');
+      var fw = {}; (b.ids || []).forEach(function (i) { fw[i] = 1; }); var fc = 0;
+      if (['read', 'unread', 'delete'].indexOf(b.op) < 0) return err('op', '모르는 동작이에요.');
+      (d.fb || []).forEach(function (f) { if (!fw[f.id] || f.del) return; if (b.op === 'read' && !f.read) { f.read = t; fc++; } else if (b.op === 'unread' && f.read) { f.read = 0; fc++; } else if (b.op === 'delete') { f.del = 1; fc++; } });
+      if (fc) { bump(d); save(d); } return { ok: true, n: fc, rev: d.rev };
+    }
     if (a === 'msgLogout') { delete d.sess[h(b.atk)]; save(d); return { ok: true }; }
     if (a === 'msgAdminPoll' || a === 'msgAdminList') {
       var ex = t + 30 * 86400000; d.sess[h(b.atk)] = ex; save(d); // 쓸 때마다 열쇠 기간 연장(시험)
       if (a === 'msgAdminPoll' && b.rev && b.rev === d.rev) return { ok: true, same: true, rev: d.rev, expires: ex };
       var us = {}; Object.keys(d.users).forEach(function (k) { var u = d.users[k]; us[u.uid] = { name: u.name, kind: u.kind, made: u.made, last: u.last }; });
       var ms = d.msgs.filter(function (m) { return !m.del; });
-      return { ok: true, rev: d.rev, expires: ex, unread: ms.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length, users: us, msgs: ms.map(function (m) { return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead || 0, ack: m.ack || 0, uRead: m.uRead || 0, arch: m.arch ? 1 : 0, re: m.re || '', bc: m.bc ? 1 : 0 }; }), now: t };
+      var fbx = OLD ? null : (d.fb || []).filter(function (f) { return !f.del; }).map(function (f) { return { id: f.id, t: f.t, app: f.app, kind: f.kind, title: f.title, text: f.text, contact: f.contact, page: f.page, ua: f.ua, ts: f.ts, dev: f.dev, read: f.read || 0 }; });
+      var fbo = fbx ? { fb: fbx, fbUnread: fbx.filter(function (f) { return !f.read; }).length } : {};
+      return Object.assign(fbo, { ok: true, rev: d.rev, expires: ex, unread: ms.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length, users: us, msgs: ms.map(function (m) { return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead || 0, ack: m.ack || 0, uRead: m.uRead || 0, arch: m.arch ? 1 : 0, re: m.re || '', bc: m.bc ? 1 : 0 }; }), now: t });
     }
     if (a === 'msgAdminStats') { if (OLD2) return err('action', '모르는 동작이에요.'); return mockStats(+b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1); }
     if (a === 'msgAdminAct') {

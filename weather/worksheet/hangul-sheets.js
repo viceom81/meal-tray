@@ -1060,4 +1060,4 @@ export async function fromProvider(name, ctx = {}) {
   }
   return null;
 }
-export const HS_VERSION = '20261207-165';
+export const HS_VERSION = '20261207-166';

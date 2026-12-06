@@ -15,6 +15,8 @@
  * 개발자 노트: 관리자가 승인해 보낸 업데이트 노트(서버 noteList, 누구나 받음·반 구분 없음). 기기마다 읽음 표시는 localStorage(noteRead). 안 읽은 노트는 최근 14일 것만 세요.
  *   서버가 아직 note 동작을 모르면(재배포 전) 조용히 건너뛰고, 관리자가 보내려 할 때만 「서버 업데이트 필요」 안내를 보여요.
  * 소리: 새 글이 오면 기존 「버튼 소리」 설정을 따라 조용한 딩 한 번(JMBoard.chime).
+ * 앱 의견(2026-12-07): 「개발자에게 의견 보내기」(js/feedback.js, 상황판·급식판·글자 짝꿍 등)로 온 글은 관리자 화면 「💬 앱 의견」 칸에 모여요.
+ *   서버 msgAdminList 의 fb·fbUnread 칸(재배포 전 서버는 이 칸이 없어 「서버 업데이트 필요」 안내). 읽음·안 읽음·앱별 거르기·삭제(한 번 더 확인) → msgAdminFbAct.
  * 둘러보기 모드(?tour=1): 개발자 노트 읽기만 서버에 물어요. 보내기·이름 등록·관리자 로그인은 막고 「둘러보기에서는 쓸 수 없어요」.
  */
 (function (global) {
@@ -31,7 +33,8 @@
     root: null, view: 'home', admin: false, atk: '', users: {}, msgs: [], rev: '', unread: 0, filter: 'unread', sel: null, compose: false,
     my: { msgs: [], rev: '', name: '', kind: 'staff', registered: false }, busy: false, offline: false, note: '', polling: 0, lastPoll: 0, pollT: 0,
     legacy: '', mounted: false, newFlash: 0, adminErr: '',
-    notes: [], nrev: '', nsel: null, noteOld: false, noteLoaded: false, nbusy: 0
+    notes: [], nrev: '', nsel: null, noteOld: false, noteLoaded: false, nbusy: 0,
+    fb: [], fbUnread: 0, fbOld: false, fbApp: '' // 앱 의견(관리자)
   };
 
   /* ───── 저장 ───── */
@@ -145,7 +148,7 @@
   /* ───── 배지·새 글 알림 ───── */
   function setBadge() {
     var n = 0, kind = '', ad = 0, rp = 0;
-    if (S.admin) { n = ad = S.unread; kind = 'admin'; }
+    if (S.admin) { n = ad = S.unread + (S.fbUnread || 0); kind = 'admin'; }
     else if (S.my.registered) { n = rp = newReplies().length; kind = 'user'; }
     var nn = unreadNotes().length; // 안 읽은 개발자 노트도 같은 배지·앱 아이콘 숫자에 더해요
     if (nn) { kind = n ? 'mix' : 'note'; n += nn; }
@@ -185,7 +188,7 @@
   }
 
   /* ───── 관리자 로그인·로그아웃 ───── */
-  function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
+  function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.fb = []; S.fbUnread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
   function adminLogin(pin) {
     return api({ action: 'msgLogin', pin: pin, label: '상황판', dev: (global.Notices && Notices.devId) ? Notices.devId() : '' }).then(function (j) {
       lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = '';
@@ -202,9 +205,10 @@
   /* ───── 가져오기 ───── */
   function applyAdmin(j) {
     if (j.same) { S.rev = j.rev || S.rev; return false; }
-    var oldUnread = S.unread, firstLoad = !S.rev;
+    var oldUnread = S.unread + S.fbUnread, firstLoad = !S.rev;
     S.users = j.users || {}; S.msgs = j.msgs || []; S.rev = j.rev; S.unread = j.unread || 0;
-    if (!firstLoad && S.unread > oldUnread) { S.newFlash = now(); chime(); osNotify(S.unread); }
+    S.fbOld = !Array.isArray(j.fb); S.fb = S.fbOld ? [] : j.fb.filter(function (f) { return f && f.id; }); S.fbUnread = S.fbOld ? 0 : (+j.fbUnread || 0);
+    if (!firstLoad && S.unread + S.fbUnread > oldUnread) { S.newFlash = now(); chime(); osNotify(S.unread + S.fbUnread); }
     return true;
   }
   function refreshAdmin(force) {
@@ -465,7 +469,7 @@
   }
 
   /* ───── 화면: 관리자 받은편지함 ───── */
-  var FILTERS = [['unread', '안 읽음'], ['all', '전체'], ['sent', '보낸 글'], ['arch', '보관']];
+  var FILTERS = [['unread', '안 읽음'], ['all', '전체'], ['sent', '보낸 글'], ['arch', '보관'], ['fb', '💬 앱 의견']];
   function adminShell() {
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
@@ -473,6 +477,7 @@
       '<div id="mbPhoneRow" class="mb-phone-row"' + (S.phoneOpen ? '' : ' hidden') + '>' + (S.phoneOpen ? phoneHtml() : '') + '</div>' +
       '<div id="mbGalChip" class="mb-dchip-row mb-gal-row"></div>' +
       '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
+      '<div id="mbFbBar" class="mb-fbbar" hidden></div>' +
       '<div class="mb-cols"><div id="mbList" class="mb-list" role="list"></div><div id="mbDetail" class="mb-detail"></div></div></div>';
   }
   /* 폰 「정문 관리자」 앱 열기·설치 안내(관리자 화면에서만): QR 은 lib/qrcode.js(MIT, 외부 호출 없이 그림으로 직접) */
@@ -502,14 +507,14 @@
     return true;
   }
   function counts() {
-    var c = { unread: 0, all: 0, sent: 0, arch: 0 };
+    var c = { unread: 0, all: 0, sent: 0, arch: 0, fb: S.fbUnread || 0 };
     S.msgs.forEach(function (m) { if (m.arch) c.arch++; else { c.all++; if (m.dir === 'in' && !m.aRead) c.unread++; if (m.dir === 'out') c.sent++; } });
     return c;
   }
   function updateAdminView() {
     if (S.view !== 'admin' || !S.root) return;
     var c = counts();
-    setHtml($('#mbTabs'), FILTERS.map(function (f) { return '<button type="button" role="tab" class="mb-tab ' + (S.filter === f[0] ? 'on' : '') + '" aria-selected="' + (S.filter === f[0]) + '" data-act="filter" data-f="' + f[0] + '">' + f[1] + (c[f[0]] ? ' <i class="mb-cnt' + (f[0] === 'unread' ? ' hot' : '') + '">' + c[f[0]] + '</i>' : '') + '</button>'; }).join(''));
+    setHtml($('#mbTabs'), FILTERS.map(function (f) { return '<button type="button" role="tab" class="mb-tab ' + (S.filter === f[0] ? 'on' : '') + '" aria-selected="' + (S.filter === f[0]) + '" data-act="filter" data-f="' + f[0] + '">' + f[1] + (c[f[0]] ? ' <i class="mb-cnt' + (f[0] === 'unread' || f[0] === 'fb' ? ' hot' : '') + '">' + c[f[0]] + '</i>' : '') + '</button>'; }).join(''));
     // 에이랩 승인 대기 띠(맨 위): 승인 창(gallery-admin.js)이 불러와진 관리자 모드 기기에서만, 가볍게 건수를 확인해요
     var gh = global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? JMGalleryAdmin.chipHtml('mb') : '';
     setHtml($('#mbGalChip'), gh);
@@ -522,6 +527,8 @@
     var ns = notifyState();
     setHtml($('#mbNotif'), ns === 'none' ? '' : ns === 'denied' ? '🔕 알림 막힘(배지만)' : (notifyOn() && ns === 'granted' ? '🔔 알림 켬' : '🔕 알림 꺼짐'));
     setHtml($('#mbConn'), S.offline ? '연결 안 됨 · 마지막 자료를 보여 줘요' : '');
+    var fbBar = $('#mbFbBar'); if (fbBar) fbBar.hidden = S.filter !== 'fb';
+    if (S.filter === 'fb') { updateFbView(); return; }
     var rows = S.msgs.filter(visible).sort(function (a, b) { return b.t - a.t; });
     var items = rows.map(function (m) {
       var unread = m.dir === 'in' && !m.aRead, name = m.dir === 'out' ? '→ ' + userName(m.uid) : userName(m.uid);
@@ -537,6 +544,7 @@
   function msgById(id) { for (var i = 0; i < S.msgs.length; i++) if (S.msgs[i].id === id) return S.msgs[i]; return null; }
   function updateDetail() {
     var box = $('#mbDetail'); if (!box) return;
+    if (S.filter === 'fb') { updateFbDetail(box); return; }
     if (S.compose) { if (box._mode !== 'compose') { box._mode = 'compose'; box._sel = null; box.innerHTML = composeHtml(); box._h = null; refreshComposeUsers(); var t = box.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); } else refreshComposeUsers(); return; }
     var m = S.sel && msgById(S.sel);
     if (!m) { if (box._mode !== 'none') { box._mode = 'none'; box._sel = null; box.innerHTML = '<p class="mb-empty big">왼쪽에서 글을 눌러 열어 보세요.</p>'; box._h = null; } return; }
@@ -559,6 +567,50 @@
     patch(th, conv.map(function (x) { return { k: x.id, h: bubble(x, x.dir === 'out', true), c: 'mb-b ' + (x.dir === 'out' ? 'me' : 'them') + (x.bc ? ' bc' : '') + (x.id === m.id ? ' cur' : '') }; }));
     if (first || near) th.scrollTop = th.scrollHeight;
   }
+  /* ───── 화면: 앱 의견(개발자에게 의견 보내기로 온 글, 관리자만) ───── */
+  var FB_KIND = { bug: ['🛠️', '고장·불편'], wish: ['💡', '바라는 기능'], praise: ['👍', '칭찬'], etc: ['💬', '기타'] };
+  function fbKind(k) { return FB_KIND[k] || FB_KIND.etc; }
+  function fbById(id) { for (var i = 0; i < S.fb.length; i++) if (S.fb[i].id === id) return S.fb[i]; return null; }
+  function fbApps() { var o = {}; S.fb.forEach(function (f) { o[f.app] = (o[f.app] || 0) + (f.read ? 0 : 1); }); return o; }
+  function updateFbView() {
+    var apps = fbApps(), names = Object.keys(apps).sort();
+    if (S.fbApp && !(S.fbApp in apps)) S.fbApp = '';
+    setHtml($('#mbFbBar'), S.fbOld ? '' : '<span class="mb-fbl">앱별로 보기</span>' + [''].concat(names).map(function (a) {
+      return '<button type="button" class="mb-tab sm ' + (S.fbApp === a ? 'on' : '') + '" aria-pressed="' + (S.fbApp === a) + '" data-act="fbApp" data-app="' + esc(a) + '">' + (a ? esc(a) : '모든 앱') + (a && apps[a] ? ' <i class="mb-cnt hot">' + apps[a] + '</i>' : '') + '</button>';
+    }).join(''));
+    var rows = S.fb.filter(function (f) { return !S.fbApp || f.app === S.fbApp; }).sort(function (a, b) { return b.t - a.t; });
+    var list = $('#mbList');
+    if (S.fbOld || !rows.length) {
+      setHtml(list, '<p class="mb-empty">' + (S.fbOld ? '서버를 새 버전으로 올리면(DEPLOY.md 「앱 의견」) 여기에 「개발자에게 의견 보내기」로 온 글이 모여요.' : '아직 온 의견이 없어요.') + '</p>'); list._empty = 1;
+    } else {
+      if (list._empty) { list.innerHTML = ''; list._h = null; list._empty = 0; }
+      patch(list, rows.map(function (f) {
+        var k = fbKind(f.kind);
+        return { k: 'fb-' + f.id, c: 'mb-row-i mb-fbrow' + (f.read ? '' : ' unread') + (S.sel === f.id ? ' sel' : ''), a: { role: 'listitem', 'data-act': 'fbOpen', 'data-id': f.id, tabindex: '0' },
+          h: (f.read ? '' : '<i class="mb-dot" aria-label="안 읽음"></i>') + '<span class="mb-ri-n">' + k[0] + ' ' + esc(f.app) + '</span><span class="mb-ri-t">' + esc(when(f.t)) + '</span><span class="mb-ri-s">' + esc(String(f.text || '').replace(/\n/g, ' ').slice(0, 60)) + '</span><i class="mb-chip fbk-' + esc(f.kind) + '">' + k[1] + '</i>' };
+      }));
+    }
+    updateDetail();
+  }
+  function updateFbDetail(box) {
+    var f = S.sel && fbById(S.sel);
+    if (!f) { if (box._mode !== 'fbnone') { box._mode = 'fbnone'; box._sel = null; box.innerHTML = '<p class="mb-empty big">💬<br>왼쪽에서 의견을 눌러 열어 보세요.<br><small>학생·교직원이 앱 안 「개발자에게 의견 보내기」로 보낸 글이에요. 답장은 따로 연락해 주세요.</small></p>'; box._h = null; } return; }
+    var k = fbKind(f.kind);
+    var meta = [['앱', f.app + (f.title ? ' · ' + f.title : '')], ['종류', k[0] + ' ' + k[1]], ['받은 때', full(f.t)], ['연락받을 방법', f.contact || '(비움)'], ['페이지', f.page || ''], ['기기', f.ua ? String(f.ua).slice(0, 120) : ''], ['기기 표시', f.dev ? f.dev + ' (같은 기기에서 온 글 묶어 보기용)' : '']];
+    var h = '<div class="mb-dhead"><b class="mb-dwho">' + k[0] + ' ' + esc(f.app) + ' <small>' + esc(k[1]) + '</small></b><span class="mb-dwhen">' + esc(full(f.t)) + '</span><span class="mb-dbtns">' +
+      (f.read ? '<button type="button" class="mb-btn ghost" data-act="fbUnread">안 읽음으로</button>' : '<button type="button" class="mb-btn main" data-act="fbRead">✅ 읽음</button>') +
+      '<button type="button" class="mb-btn danger" data-act="fbDel">삭제</button></span></div>' +
+      '<div class="mb-fbtext">' + nl(f.text) + '</div>' +
+      '<dl class="mb-fbmeta">' + meta.filter(function (m) { return m[1]; }).map(function (m) { return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>' +
+      '<p id="mbNote" class="mb-note" role="status" aria-live="polite"></p>';
+    var key = f.id + '|' + (f.read ? 1 : 0);
+    if (box._mode !== 'fb' || box._sel !== key) { box._mode = 'fb'; box._sel = key; box.innerHTML = h; box._h = null; }
+  }
+  function fbOp(op, ids) {
+    return api({ action: 'msgAdminFbAct', atk: S.atk, op: op, ids: ids }).then(function (j) { S.rev = ''; return refreshAdmin(true); }).catch(function (e) { note(friendly(e), 'err'); });
+  }
+  function fbPatch(id, f) { var x = fbById(id); if (x) { f(x); S.fbUnread = S.fb.filter(function (y) { return !y.read; }).length; setBadge(); updateAdminView(); } }
+
   function composeHtml() {
     return '<div class="mb-dhead"><b class="mb-dwho">새 메시지 보내기</b><span class="mb-dbtns"><button type="button" class="mb-btn ghost" data-act="cancelCompose">닫기</button></span></div>' +
       '<label class="mb-lab" for="mbTo">받는 사람</label><select id="mbTo" class="mb-sel wide"></select>' +
@@ -642,7 +694,21 @@
     },
     logout: function () { adminLogout(); schedule(); },
     reload: function () { S.rev = ''; refreshAdmin(true).catch(function (e) { note(friendly(e), 'err'); }); },
-    filter: function (el) { S.filter = el.getAttribute('data-f'); S.compose = false; updateAdminView(); },
+    filter: function (el) { var f = el.getAttribute('data-f'); if ((f === 'fb') !== (S.filter === 'fb')) S.sel = null; S.filter = f; S.compose = false; updateAdminView(); },
+    fbApp: function (el) { S.fbApp = el.getAttribute('data-app') || ''; S.sel = null; updateAdminView(); },
+    fbOpen: function (el) {
+      var id = el.getAttribute('data-id'), f = fbById(id); if (!f) return;
+      S.sel = id; S.compose = false;
+      if (!f.read) { fbPatch(id, function (x) { x.read = now(); }); api({ action: 'msgAdminFbAct', atk: S.atk, op: 'read', ids: [id] }).then(function (j) { S.rev = j.rev || S.rev; }).catch(function () {}); }
+      else updateAdminView();
+    },
+    fbRead: function () { var id = S.sel; if (!id) return; fbPatch(id, function (x) { x.read = now(); }); fbOp('read', [id]); },
+    fbUnread: function () { var id = S.sel; if (!id) return; fbPatch(id, function (x) { x.read = 0; }); S.sel = null; fbOp('unread', [id]); },
+    fbDel: function () {
+      var id = S.sel, f = fbById(id); if (!f) return;
+      if (!global.confirm('이 의견을 지울까요?\n「' + String(f.text || '').slice(0, 40) + '」\n(목록에서 사라지고, 시트에는 「삭제」 표시만 남아요)')) return;
+      S.fb = S.fb.filter(function (x) { return x.id !== id; }); S.fbUnread = S.fb.filter(function (y) { return !y.read; }).length; S.sel = null; setBadge(); updateAdminView(); fbOp('delete', [id]);
+    },
     compose: function () { S.compose = true; S.sel = null; updateAdminView(); },
     cancelCompose: function () { S.compose = false; var b = $('#mbDetail'); if (b) b._mode = ''; updateAdminView(); },
     open: function (el) {
@@ -710,7 +776,7 @@
 
   global.MsgBox = {
     mount: mount, unmount: unmount, available: available, isAdmin: function () { return S.admin; },
-    badge: function () { return (S.admin ? S.unread : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
+    badge: function () { return (S.admin ? S.unread + (S.fbUnread || 0) : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
     diag: function () { return { api: base() === 'mock' ? 'mock' : (base() ? 'server' : ''), admin: S.admin, atkExp: +lsGet('atkExp') || 0, registered: S.my.registered, lastPoll: S.lastPoll, nextPoll: S.nextPoll || 0, every: S.every || 0, offline: S.offline, noteOld: S.noteOld }; },
     // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문
     note: { recheck: function () { S.noteOld = false; S.nrev = ''; return refreshNotes(true); }, send: noteSend, refresh: function () { return refreshNotes(true); }, list: function () { return S.notes.slice(); }, loaded: function () { return S.noteLoaded; }, old: function () { return S.noteOld; },

@@ -1,0 +1,51 @@
+/* feedback.css — 「개발자에게 의견 보내기」 창(js/feedback.js). 어느 앱 위에서도 똑같이 보이게 글자 크기·색을 모두 스스로 정해요. */
+.jfb-ov{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(20,28,40,.55);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:clamp(17px,1.15vw + 8px,26px);line-height:1.4;color:#1D2633;-webkit-text-size-adjust:100%;box-sizing:border-box}
+.jfb-ov[hidden]{display:none}
+.jfb-ov *,.jfb-ov *::before,.jfb-ov *::after{box-sizing:border-box}
+.jfb-box{width:min(36em,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:#FFFDF7;border-radius:1em;box-shadow:0 .6em 2.4em rgba(0,0,0,.35);padding:.9em 1.1em 1em;border:3px solid #FFC94D}
+.jfb-head{display:flex;align-items:center;gap:.5em}
+.jfb-ttl{flex:1;margin:0;font-size:1.25em;font-weight:800;letter-spacing:-.01em;color:#2A3A55}
+.jfb-x{flex:none;width:2.2em;height:2.2em;border-radius:50%;border:0;background:#EEF1F6;color:#404A5A;font-size:1em;font-weight:700;cursor:pointer}
+.jfb-app{margin:.15em 0 .5em;font-size:.82em;color:#5B6779}
+.jfb-form{margin:0}
+.jfb-form[hidden],.jfb-done[hidden]{display:none}
+.jfb-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;margin-bottom:.55em}
+.jfb-kind{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;min-height:2.9em;padding:.3em .2em;border-radius:.7em;border:2px solid #D5DCE6;background:#FFF;color:#2A3A55;font:inherit;font-size:.86em;font-weight:700;cursor:pointer;line-height:1.15;text-align:center;word-break:keep-all}
+.jfb-kind span{font-size:1.25em;line-height:1}
+.jfb-kind.on{border-color:#2F6FDB;background:#E8F0FF;color:#173F8A;box-shadow:0 0 0 2px #2F6FDB inset}
+.jfb-lab{display:block;margin:.35em 0 .2em;font-weight:700;font-size:.92em}
+.jfb-lab small{font-weight:500;color:#6A7587;font-size:.85em}
+.jfb-ta,.jfb-in{display:block;width:100%;font:inherit;font-size:.95em;color:#1D2633;background:#FFF;border:2px solid #C9D2DE;border-radius:.6em;padding:.45em .6em;outline:none}
+.jfb-ta{min-height:5.2em;resize:vertical}
+.jfb-ta:focus,.jfb-in:focus{border-color:#2F6FDB;box-shadow:0 0 0 3px rgba(47,111,219,.25)}
+.jfb-count{text-align:right;font-size:.72em;color:#7A8597;margin-top:.15em}
+.jfb-priv{margin:.3em 0 0;font-size:.74em;color:#6A5A2A;background:#FFF4D6;border-radius:.5em;padding:.3em .55em}
+.jfb-hp{position:absolute!important;left:-9999px!important;top:auto;width:1px;height:1px;overflow:hidden}
+.jfb-note{min-height:1.3em;margin:.4em 0 0;font-size:.82em;color:#4A5568}
+.jfb-note.err{color:#C0362C;font-weight:700}
+.jfb-row{display:flex;justify-content:flex-end;gap:.5em;margin-top:.45em}
+.jfb-btn{min-height:2.4em;padding:0 1.1em;border-radius:.7em;border:0;font:inherit;font-weight:800;font-size:.95em;cursor:pointer}
+.jfb-btn.main{background:#2F6FDB;color:#FFF}
+.jfb-btn.main:disabled{background:#93A9CF;cursor:wait}
+.jfb-btn.ghost{background:#EEF1F6;color:#3A4558}
+.jfb-done{text-align:center;padding:1em .4em .4em}
+.jfb-big{font-size:1.1em;font-weight:800;margin:0 0 .9em;color:#2A3A55;word-break:keep-all}
+.jfb-x:focus-visible,.jfb-kind:focus-visible,.jfb-btn:focus-visible{outline:3px solid #FF9F1C;outline-offset:2px}
+/* 낮고 넓은 화면(가로 휴대폰): 줄 간격을 줄여 한 화면에 들어오게 */
+@media (max-height:520px){
+  .jfb-ov{font-size:15px}
+  .jfb-box{padding:.55em .8em .6em;width:min(42em,100%)}
+  .jfb-kind{min-height:2.3em;flex-direction:row;gap:.3em}
+  .jfb-ta{min-height:3em;height:3.6em}
+  .jfb-lab{margin:.2em 0 .1em}
+  .jfb-count{margin-top:0;line-height:1.1}
+  .jfb-note{min-height:0;margin-top:.2em}
+  .jfb-row{margin-top:.25em}
+  .jfb-btn{min-height:2.2em}
+  .jfb-app{margin-bottom:.3em}
+}
+@media (max-width:420px){ .jfb-kinds{grid-template-columns:repeat(2,1fr)} }
+/* 진입점 단추(앱마다 한 줄): 상황판 설정 맨 아래 줄 · 급식판 수준 고르기 창 맨 아래 작은 글자 단추 */
+.snd-row.jfb-entry-row i{font-style:normal;font-size:28px;line-height:1;color:#7A8A9A;padding-right:6px}
+.jfb-entry{justify-self:center;align-self:center;min-height:44px;padding:6px 16px;border:0;border-radius:999px;background:transparent;color:#5B6779;font:inherit;font-size:clamp(15px,1.6vmin + 6px,20px);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.jfb-entry:hover,.jfb-entry:focus-visible{background:rgba(47,111,219,.08);color:#2F6FDB}

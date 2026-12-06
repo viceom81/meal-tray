@@ -40,9 +40,9 @@ ok(/data-act="runclose"/.test(bn), 'back-nav closes run first');
 for (const f of ['../../../../jm-gallery/links.json', '../../../jm-gallery/links.json']) {
   const u = new URL(f, import.meta.url); if (!existsSync(u)) continue;
   const j = JSON.parse(readFileSync(u, 'utf8')), cards = j.links.map(a => C.cleanLink(a));
-  ok(cards.length === 20 && cards.every(Boolean), 'all 20 valid');
+  ok(cards.length === 21 && cards.every(Boolean), 'all 21 valid'); // 2026-12-07 글자 짝꿍(l-hangul) 더함
   const win = cards.filter(c => c.openMode === 'window').map(c => c.id).sort();
-  ok(JSON.stringify(win) === JSON.stringify(['l-ddingdong-snack', 'l-follow-me', 'l-handbell', 'l-snack-order', 'l-snack-receive']), 'window cards: ' + win);
+  ok(JSON.stringify(win) === JSON.stringify(['l-ddingdong-snack', 'l-follow-me', 'l-handbell', 'l-hangul', 'l-snack-order', 'l-snack-receive']), 'window cards: ' + win);
   ok(j.links.every(a => a.openMode === undefined || ['window', 'frame'].includes(a.openMode)), 'openMode values');
   break;
 }

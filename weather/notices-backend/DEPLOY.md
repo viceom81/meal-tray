@@ -273,3 +273,26 @@
 
 ### (2026-12-06) 에이랩 「설명서(PDF)」 칸 — Code.gs 재배포 한 번 더
 `galleryUpload`·`galleryManageEditMeta`·`galleryManageEditLink` 가 `manualUrl`·`manualTitle`(허용 호스트: drive.google.com · docs.google.com · viceom81.github.io · raw.githubusercontent.com/viceom81/…)도 저장해요. **Code.gs 를 다시 배포(새 버전)** 하면 시트 「갤러리」 탭 맨 끝(AB열)에 「설명서」 열이 자동으로 덧붙어요. 재배포 전에 설명서 칸을 저장하면 「서버 업데이트가 필요해요」 안내가 떠요. 한 줄 입력: `node tools/set-video-link.mjs <id> --manual <PDF 주소> [--manual-title 제목]`.
+
+## (2026-12-07) 앱 의견 — 「개발자에게 의견 보내기」 (Code.gs 새 버전 배포 필요)
+상황판(설정 맨 아래)·급식판(수준 고르기 창 맨 아래)·글자 짝꿍(단독 도구)에 **「💬 개발자에게 의견 보내기」** 가 생겼어요. 보낸 글은 **메시지함 관리자 화면의 「💬 앱 의견」 칸**(관리자 PIN 으로 로그인한 기기)에만 보여요.
+- 저장 위치: 이 웹 앱이 붙은 시트(메시지·갤러리와 같은 시트)에 **「앱의견」 탭**이 저절로 생겨요. 열: id · 받은때 · 앱 · 종류 · 제목 · 내용 · 연락처 · 페이지 · 기기정보 · 기기시각 · 기기(해시 10자) · 읽음 · 삭제.
+- 누구나 이름 없이 보낼 수 있어요. 막기: 내용 1000자 · 같은 기기 1분 1번(하루 20번) · 모두 합쳐 1분 30번(하루 300번) · 같은 글 10분 · 나쁜 말 · 허니팟(숨은 칸).
+- 개인정보: 연락처는 선택이에요. 페이지 주소는 물음표 앞까지만, 기기는 난수의 해시만 남아요. 메일 알림에는 「새 메시지」 숫자만 더해지고 내용은 안 들어가요.
+
+### 선생님이 할 일 (주소는 그대로 — 「새 배포」가 아니라 「새 버전」)
+1. 상황판 시트 → **확장 프로그램 → Apps Script** → 왼쪽 `Code.gs` → 안의 글을 모두 지우고 저장소 `weather/notices-backend/Code.gs` **전체**를 붙여 넣고 **저장(Ctrl+S)**.
+2. **배포 → 배포 관리 → 연필(✏️) → 버전: 「새 버전」 → 설명 「앱 의견」 → 배포.** 웹 앱 주소(`…/exec`)는 바뀌지 않아요(이전 버전도 목록에 남아요).
+3. 새 권한은 없어요(시트·캐시만 써요). 혹시 「승인 필요」가 뜨면 [검토] → 계정 → [고급] → [이동] → [허용].
+4. 확인: 상황판 설정 → 「개발자에게 의견 보내기」 → 아무 글 → 보내기 → 「잘 보냈어요」 → 메시지함 → 관리자 → 「💬 앱 의견」 칸에 보이면 끝. 시트에 「앱의견」 탭이 생겨요.
+
+### 재배포 전에는?
+- 보내기를 누르면 「이 기기에 잠시 저장했어요」라고 나오고, 글은 그 기기(localStorage `jm-feedback.queue`, 10개·14일까지)에 남아요. 서버를 새 버전으로 올린 뒤 그 기기에서 앱을 다시 열면 1분에 1개씩 저절로 보내요.
+- 서버는 이 동작 이름을 `msgFeedback` 로 받아요(예전 서버는 「모르는 동작」으로만 답하고 비밀번호 틀린 횟수에는 세지 않아요). `action:'feedback'` 도 새 서버에서는 같은 곳으로 가요.
+- 관리자 화면 「💬 앱 의견」 칸은 「서버를 새 버전으로 올리면 여기에 모여요」 안내만 보여요.
+
+### 새 동작(POST)
+- `msgFeedback {app, kind:'bug'|'wish'|'praise'|'etc', title?, message, contact?, page?, ua?, ts?, dev?, website}` → `{ok, id}` (누구나)
+- `msgAdminList`·`msgAdminPoll` 결과에 `fb:[…]`(지우지 않은 최근 300개) · `fbUnread` 가 붙어요(관리자).
+- `msgAdminFbAct {atk, op:'read'|'unread'|'delete', ids:[…]}` (관리자, 삭제는 화면에서 한 번 더 확인 → 시트 「삭제」 칸에 Y)
+- 서버 시험: `node tools/feedback-server-test.js` · 화면 시험: `python3 weather/test/feedback/feedback.pw.py` · 모듈 시험: `node weather/test/feedback/feedback.test.mjs`
