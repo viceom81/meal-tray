@@ -9,6 +9,7 @@
  *     title   : 수준 고르기 위 제목(없으면 「오늘의 낱말: 출처」), startWord: 이 낱말부터 시작,
  *     scope   : 만들 범위 'level'(수준대로) · 'chunks'(긴 낱말 덩어리 전부) · 'all'(모든 글자) — 없으면 선생님 설정(jm.level.hangul.scope) → 'level'. JMHangulLogic.planWord 가 처리,
  *     input   : 조작 'tap'(조각 눌러서 붙이기, 기본) · 'dial'(다이얼 돌리기 — js/hangul-dial.js 가 있을 때) — 없으면 선생님 설정(jm.level.hangul.input) → 'tap',
+ *     peekSec(1~6초, 기본 2.5) · peekFrame(true) · showToggle(true) · startShown(false) · peekCountsHelp(true) — 글자 보기 힌트(아래). 없으면 선생님 설정(jm.level.hangul) → 기본값,
  *     speak(text), chime(), soundOn(), onClose(), tempo(1, 시험용: 작을수록 빨라요)
  *   }) → { close, root, state, openTeacher, setLevel, setInput, ready(Promise: 낱말을 다 불러오면) }
  *   JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true|false|function(r)}) → {destroy()}   어디에든 끼우는 작은 위젯(아래 「위젯」)
@@ -29,6 +30,9 @@
  * 움직임: 느리고 번쩍임 없이. ?fx=lite · prefers-reduced-motion · html.mg-zoom 에서는 이동 없이 바로 놓여요. 이름은 hf- 로 시작해요.
  * 선생님 설정: 톱니(위쪽)를 0.7초 꾹 누르기 → 처음 수준 · 만들 범위 · 도움 기다리는 시간 · 낱말 고르기 · 최근 기록.
  * 긴 낱말을 범위 'chunks'·'all' 로 만들 때: 덩어리가 끝날 때마다 「한 덩어리 완성!」 쉬기 + 「여기까지」(그만 만들고 결과 — 별은 만든 비율까지 반영).
+ * 글자 보기 힌트(2026-12-07): 만드는 중 그림을 누르면 낱말 소리 + 그림 아래 낱말 칸(긴 낱말은 위 미리보기 줄)에 목표 낱말이 부드럽게 나타났다가 peekSec 뒤 사라져요
+ *   (peekFrame 이면 지금 글자 틀에도 견본이 연하게). 「👁 글자 보기」 토글(aria-pressed)을 켜면 계속 보여요(쉬움은 켜진 채 시작). 쓰면 그 칸은 「도움 받음」(peekCountsHelp) —
+ *   규칙은 JMHangulLogic.peekIsHelp/markPeek 한 곳. 도움 사다리 1단계부터 그림 테두리가 은은하게 빛나 「그림을 누르면 글자가 보여요」를 알려요.
  */
 (function (global) {
   'use strict';
@@ -93,7 +97,9 @@
     hold: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
     redo: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-3-6.2M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     back: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    next: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    next: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eyeOn: '<svg class="hf-ic hf-eyei" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 12S5.5 5 12 5s10.2 7 10.2 7S18.5 19 12 19 1.8 12 1.8 12z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.8" fill="currentColor"/></svg>',
+    eyeOff: '<svg class="hf-ic hf-eyei" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 12S5.5 5 12 5s10.2 7 10.2 7S18.5 19 12 19 1.8 12 1.8 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 3.5l16 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
   };
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="hf-ps" d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
   var ROLE_NM = { c: '자음', v: '모음', v2: '모음', f: '받침', f2: '받침' };
@@ -114,8 +120,9 @@
     st.scope = L.clampScope(options.scope || rec0.scope);   // 부르는 곳(위치별 설정)이 주면 그것, 아니면 선생님 기본 범위
     st.input = inputOf(options.input || rec0.input);       // 조작: 'tap' 눌러서 붙이기(기본) · 'dial' 다이얼 돌리기(js/hangul-dial.js, 없으면 tap)
     st.home = L.clampLevel(rec0.level) || 1; st.hintSec = L.clampHint(rec0.hintSec != null ? rec0.hintSec : L.HINT_BASE);
+    st.po = L.peekOpts(rec0, options); st.show = false; st.showBase = false; st.peekT = 0;   // 글자 보기 힌트: 설정 · 고정 토글 상태 · 기본 조건(쉬움·처음부터 보이기) · 잠깐 보기 타이머
     var root = doc.createElement('div');
-    root.className = 'hf-root' + (host === doc.body ? ' hf-fixed' : '') + (reduced() ? ' hf-still' : '');
+    root.className = 'hf-root' + (host === doc.body ? ' hf-fixed' : '') + (reduced() ? ' hf-still' : '') + (st.po.peekFrame ? ' hf-pkfr' : '');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '글자 짝꿍'); root.setAttribute('data-ph', 'pick');
     root.innerHTML =
       '<div class="hf-in"><section class="hf-stage" data-lv="">' +
@@ -209,8 +216,8 @@
     // ── 낱말 줄(그림 아래 글자 카드 + 별) ──
     var STARI = STAR;
     function sylCls(i) {
-      var building = st.phase === 'build', easy = lvId() === 'easy', pre = !!st.pre[i];
-      var cls = st.ready || st.phase === 'done' ? 'hf-done' : (st.doneSyl[i] ? 'hf-done' : (easy ? 'hf-ghost' : 'hf-blank')), cur = building && i === st.ci && !st.doneSyl[i];
+      var building = st.phase === 'build', pre = !!st.pre[i];
+      var cls = st.ready || st.phase === 'done' ? 'hf-done' : (st.doneSyl[i] ? 'hf-done' : 'hf-blank'), cur = building && i === st.ci && !st.doneSyl[i];   // 아직 안 만든 칸의 견본 글자는 root 의 hf-showw(고정)·hf-peeking(잠깐) 이 보여 줘요(쉬움은 켜진 채 시작)
       return cls + (pre && st.phase !== 'done' ? ' hf-pre' : '') + (cur ? ' hf-cur' : '');
     }
     function drawWrow() {
@@ -246,7 +253,11 @@
     }
     function fitHero() {
       var wr = $('.hf-wrow'); if (!hero || !wr || !st.syls.length || wr.hidden) return;
-      var n = st.syls.length, pic = $('.hf-pic'), pw = pic ? pic.offsetWidth : 160, avail = Math.max(120, hero.clientWidth - 6), gapK = 0.08, wc = Math.min(pw * 0.4, avail / (n + (n - 1) * gapK + (st.long ? (st.chunks.length - 1) * 0.4 : 0)));
+      var eye = $('.hf-eye'), wl = $('.hf-wline'), ew = eye ? eye.offsetWidth + 10 : 0;
+      var n = st.syls.length, pic = $('.hf-pic'), pw = pic ? pic.offsetWidth : 160, avail = Math.max(120, hero.clientWidth - 6), gapK = 0.08;
+      function wcFor(av) { return Math.min(pw * 0.4, av / (n + (n - 1) * gapK + (st.long ? (st.chunks.length - 1) * 0.4 : 0))); }
+      var wc = wcFor(avail - ew), stack = !!eye && !st.long && wc < 34 && wcFor(avail) > wc;   // 옆에 두면 낱말 칸이 너무 작아지면(가로 폰 6글자 등) 「글자 보기」 단추를 낱말 줄 아래로(긴 낱말은 줄이 두 줄로 접혀서 그대로)
+      if (wl) wl.classList.toggle('hf-wl2', stack); if (stack) { wc = wcFor(avail); avail = Math.max(120, hero.clientWidth - 6); } else avail = Math.max(90, avail - ew);
       wc = Math.max(26, Math.floor(wc)); hero.style.setProperty('--wc', wc + 'px');
       var rowW = n * wc + (n - 1) * Math.max(4, wc * gapK), sc = st.phase === 'done' ? Math.min(1.12, avail / rowW) : 1;
       wr.style.transform = sc > 1.01 ? 'scale(' + sc.toFixed(3) + ')' : 'none'; wr.style.marginBottom = sc > 1.01 ? Math.round(wc * (sc - 1) * 0.5) + 'px' : '0';
@@ -258,8 +269,8 @@
         (cc ? ' · 덩어리 ' + (cc.i + 1) + '/' + st.chunks.length : '') + (nm && st.phase === 'build' ? ' · ' + nm : '');
     }
     function heroHtml() {
-      return '<div class="hf-hr"><button type="button" class="hf-pic" data-a="pic" aria-label="그림 누르면 낱말 소리">' + picHtml(st.word) + '<span class="hf-tap" aria-hidden="true">' + ICON.tap + '</span></button>' +
-        '<div class="hf-wrow"></div><div class="hf-prog" aria-hidden="true"></div></div><div class="hf-chip"></div>';
+      return '<div class="hf-hr"><button type="button" class="hf-pic" data-a="pic" aria-label="그림 누르면 낱말 소리 · 만드는 중에는 글자가 잠깐 보여요">' + picHtml(st.word) + '<span class="hf-tap" aria-hidden="true">' + ICON.tap + '</span></button>' +
+        '<div class="hf-wline"><div class="hf-wrow"></div><span class="hf-eyebox">' + eyeHtml() + '</span></div><div class="hf-prog" aria-hidden="true"></div></div><div class="hf-chip"></div>';
     }
 
     // ── 글자 틀 줄(Strip): 낱말 글자 수만큼 틀을 한 번 만들고 위치·크기만 layoutFrames 로 ──
@@ -277,7 +288,7 @@
       if (st.long) drawPv();
       for (var i = win.a; i < win.b; i++) {
         var sy = st.syls[i], f = doc.createElement('div'); f.className = 'hf-fr hf-todo' + (lvId() === 'easy' ? ' hf-ez' : '') + (st.pre[i] ? ' hf-pre' : ''); f.dataset.i = i;
-        f.innerHTML = '<span class="hf-ord" aria-hidden="true">' + esc(lvId() === 'easy' ? sy.ch : (i + 1)) + '</span>'; el.appendChild(f); Strip.fr.push(f);
+        f.innerHTML = '<span class="hf-ord" aria-hidden="true"><span class="hf-ordn">' + (i + 1) + '</span><span class="hf-ordc">' + esc(sy.ch) + '</span></span>'; el.appendChild(f); Strip.fr.push(f);   // 견본 글자(hf-ordc)는 글자 보기가 켜졌을 때만
       }
       var ph = doc.createElement('div'); ph.className = 'hf-fph'; el.appendChild(ph); Strip.ph = ph;
       stripApply(true);
@@ -312,7 +323,7 @@
       fr.dataset.o = o; fr.dataset.hf = hasF ? '1' : '0'; fr.dataset.dbl = dblF ? '1' : '0'; st.orient = o;
     }
     function slotsHtml(s, roles) {
-      return roles.map(function (r) { return '<div class="hf-slot hf-' + r + '" data-r="' + r + '"><i class="hf-mk hf-mk-' + r + '"></i></div>'; }).join('') + '<div class="hf-glyph" aria-hidden="true">' + esc(s.ch) + '</div>';
+      return roles.map(function (r) { return '<div class="hf-slot hf-' + r + '" data-r="' + r + '"><i class="hf-mk hf-mk-' + r + '"></i></div>'; }).join('') + '<div class="hf-peekg" aria-hidden="true">' + esc(s.ch) + '</div><div class="hf-glyph" aria-hidden="true">' + esc(s.ch) + '</div>';
     }
     /** 활성 틀로 만들기: 틀 속 칸을 새로 그리고 틀 줄을 다시 계산 */
     function showSyl(i, known) {
@@ -375,7 +386,7 @@
       var pc = pk.pend; if (!pc || st.phase !== 'build') return; pkClearHint();
       var t = pk.todo[0], r = pc.dataset.r, slot = slotEl(r), given = { r: r, j: pc.dataset.j };
       if (L.judge(t, given)) {
-        st.recs.push(pk.rec); usage('hf-right', lvId());
+        st.recs.push(peekRec(pk.rec)); usage('hf-right', lvId());
         pk.todo.shift(); pk.pend = null; pc.classList.remove('hf-att'); pc.classList.add('hf-lock'); slot.dataset.lock = '1'; slot.classList.add('hf-on'); slot.classList.remove('hf-next');
         $('.hf-ok').disabled = true;
         dingSay(L.sndOf(t.j, t.r));   // 딩 + 자모 소리
@@ -390,7 +401,7 @@
       }
     }
     function pkClearHint() {
-      pk.ht.forEach(clearTimeout); pk.ht = [];
+      pk.ht.forEach(clearTimeout); pk.ht = []; peekCue(false);
       $$('.hf-pc.hf-hint,.hf-pc.hf-dim,.hf-btn.hf-hint', root).forEach(function (e) { e.classList.remove('hf-hint', 'hf-dim'); });
       if (pk.fing) { pk.fing.remove(); pk.fing = null; }
     }
@@ -402,6 +413,7 @@
     function pkHint(l) {
       var t = pk.todo[0]; if (!t) return;
       if (pk.rec) pk.rec.help = Math.max(pk.rec.help, l);
+      peekCue(true);   // 1단계부터: 그림 테두리가 은은하게(그림을 누르면 글자가 보여요)
       var tg = PCS.filter(function (p) { return !p.classList.contains('hf-lock') && L.judge(t, { r: p.dataset.r, j: p.dataset.j }); })[0];
       var okBtn = $('.hf-ok');
       if (pk.pend && L.judge(t, { r: pk.pend.dataset.r, j: pk.pend.dataset.j })) {   // 맞는 조각을 붙여 두었으면 「정해요」를 알려요
@@ -442,7 +454,8 @@
       var b = $('.hf-inp'); if (b) b.outerHTML = inpHtml();
     }
     function setLevel(no) {
-      var l = L.level(no); if (!l) return; st.lv = l; st.cursor = st.startIdx | 0; hide('.hf-sheet'); stage.dataset.lv = l.id; usage('hf-open', l.id); startRound();
+      var l = L.level(no); if (!l) return; st.lv = l; st.cursor = st.startIdx | 0; hide('.hf-sheet'); stage.dataset.lv = l.id; usage('hf-open', l.id);
+      st.showBase = L.showBase(l.id, st.po.startShown); setShow(st.showBase); startRound();
     }
     function startRound(retryWords) {
       clearAll(); clearLayer(); hide('.hf-sheet');
@@ -453,7 +466,7 @@
       st.wi = 0; st.recs = []; renderWord();
     }
     function renderWord() {
-      clearAll(); clearLayer(); hide('.hf-sheet'); Strip.fr = []; Strip.ph = null;
+      clearAll(); clearLayer(); hide('.hf-sheet'); Strip.fr = []; Strip.ph = null; endPeek();
       st.word = st.round[st.wi];
       var P = st.plan = L.planWord(lvId(), st.word, st.wi === 0 && !st.retry, { scope: st.scope });
       st.syls = P.syls; st.steps = P.steps; st.long = P.long; st.chunks = P.chunks; st.pre = {}; P.pre.forEach(function (i) { st.pre[i] = true; });
@@ -467,12 +480,42 @@
     }
     function resetDone() { st.doneSyl = []; Object.keys(st.pre).forEach(function (i) { st.doneSyl[+i] = true; }); }
     function picTap() {
+      if (st.phase === 'build') { peek(); return; }   // 만드는 중: 낱말 소리 + 목표 낱말이 잠깐 보였다 사라져요
       say(sayOf(st.word));
       if (st.phase === 'intro') {
         st.ready = true; $('.hf-pic').classList.remove('hf-invite'); var tp = $('.hf-tap'); if (tp) tp.style.display = 'none'; drawWrow();
         msg(esc(st.word) + '! 이제 ' + ({ easy: '조각을 모아', normal: '글자를 쪼개고 붙여', hard: '칸을 열어' })[lvId()] + ' 봐요');
         var g = $('.hf-go'); if (g) { g.disabled = false; g.classList.add('hf-hint'); }
       }
+    }
+    // ── 글자 보기 힌트: 잠깐 보기(그림 누르기) · 「글자 보기」 고정 토글 · 도움 기록 ──
+    function eyeHtml() {
+      if (!st.po.showToggle) return '';
+      return '<button type="button" class="hf-eye" data-a="eye" aria-pressed="' + (st.show ? 'true' : 'false') + '" aria-label="글자 보기">' + (st.show ? ICON.eyeOn : ICON.eyeOff) +
+        '<span class="hf-eyel" aria-hidden="true">글자 보기</span><b class="hf-eyes" aria-hidden="true">' + (st.show ? '켬' : '끔') + '</b></button>';
+    }
+    function renderEye() { var bx = $('.hf-eyebox'); if (!bx) return; var had = bx.contains(doc.activeElement); bx.innerHTML = eyeHtml(); if (had && $('.hf-eye')) $('.hf-eye').focus(); fitHero(); }
+    /** 고정 토글: on = 목표 낱말이 그림 아래(긴 낱말은 미리보기 줄)·작은 틀에 계속 보여요. user = 학생이 누름(기본 조건보다 더 보면 지금 칸이 「도움 받음」) */
+    function setShow(on, user) {
+      st.show = !!on; root.classList.toggle('hf-showw', st.show); renderEye();
+      if (!user) return;
+      usage('hf-show', st.show ? 'on' : 'off');
+      if (st.show) { peekCue(false); var r = curRec(); if (r && L.peekIsHelp('show', st.show, st.showBase)) L.markPeek(r, 'show', st.po.peekCountsHelp); if (st.phase === 'build') say(sayOf(st.word)); }
+    }
+    /** 지금 고르는 칸의 기록(누르기 pk.rec · 다이얼 판 B.rec) — 없으면 null */
+    function curRec() { if (st.phase !== 'build') return null; if (st.dial && st.dial.state) return st.dial.state.rec || null; return pk.todo.length ? pk.rec : null; }
+    /** 칸을 맞혀 기록에 넣을 때: 글자 보기가 (기본 조건보다 더) 켜져 있었으면 표시 */
+    function peekRec(rec) { if (rec && L.peekIsHelp('show', st.show, st.showBase)) L.markPeek(rec, 'show', st.po.peekCountsHelp); return rec; }
+    /** 도움 사다리 1단계부터: 그림 테두리가 은은하게 빛나요(반짝임 없음). 글자가 이미 보이면 안 켜요 */
+    function peekCue(on) { var p = $('.hf-pic'); if (p) p.classList.toggle('hf-peekcue', !!on && !st.show && st.phase === 'build'); }
+    function endPeek() { if (st.peekT) { clearTimeout(st.peekT); st.peekT = 0; } root.classList.remove('hf-peeking'); }
+    /** 잠깐 보기: 낱말 소리 + 목표 낱말이 부드럽게 나타났다가 peekSec 뒤 사라져요(다시 누르면 다시 처음부터). 움직임 줄이기·?fx=lite 는 즉시 */
+    function peek() {
+      say(sayOf(st.word)); peekCue(false);
+      if (st.peekT) clearTimeout(st.peekT);
+      root.classList.add('hf-peeking'); st.peekN = (st.peekN || 0) + 1; usage('hf-peek', lvId());
+      var r = curRec(); if (r) L.markPeek(r, 'peek', st.po.peekCountsHelp);   // 잠깐 보기 = 도움 1단계(설정 「글자 보기 쓰면 도움으로 셈」)
+      st.peekT = setTimeout(function () { st.peekT = 0; if (!st.closed) root.classList.remove('hf-peeking'); }, st.po.peekSec * 1000);
     }
     function startBuild() {
       setPhase('build'); st.pi = 0; resetDone(); st.ready = false; clearAll(); drawWrow();
@@ -537,9 +580,9 @@
       var D = Dl(), lv = lvId(), roles = D.rolesFor(s, lv), todo = D.mapRoles(blanks).filter(function (r) { return roles.indexOf(r) >= 0; });
       setSide('<div class="hf-dialbox"></div>' + (demo ? '<div class="hf-crow"><button type="button" class="hf-btn hf-big" data-a="skip">해 봐요 ' + ICON.next + '</button></div>' : ''));
       st.dial = D.board($('.hf-dialbox'), { syl: s, level: lv, roles: roles, todo: todo, hintSec: st.hintSec, tempo: tempo, still: still(), demo: !!demo, word: st.word, si: st.ci,
-        speak: say, ding: ding, msg: msg, onPreview: dialPreview, onWrong: function () { usage('hf-wrong', lv); },
+        speak: say, ding: ding, msg: msg, onPreview: dialPreview, onWrong: function () { usage('hf-wrong', lv); }, onHint: function (l) { peekCue(l >= 1); },
         onRight: function (r, j, rec) {
-          if (!demo && rec) { st.recs.push(rec); usage('hf-right', lv); }
+          if (!demo && rec) { st.recs.push(peekRec(rec)); usage('hf-right', lv); }
           if (r === 'v') { var o2 = s.o === 'm' ? 'm' : (L.orientOf(j) || 'v'); if (lv === 'hard') { activeFr().classList.remove('hf-fclosed'); setOrient(o2, true); } else setOrient(o2); }
           if (r === 'f' && j === NONE && lv === 'hard') later(function () { closeF(); PCS.forEach(function (p) { if (p._dr === 'f') { p.classList.add('hf-fade'); p.style.opacity = 0; } }); }, 800);
         },
@@ -710,12 +753,22 @@
         (Dl() ? '<div class="hf-t-sec"><h3>조작 <span class="hf-stat">(조각을 눌러 붙일지, 자물쇠처럼 다이얼을 돌려 고를지 · 수준 고르기 화면 아래 단추를 꾹 눌러도 바뀌어요)</span></h3><div class="hf-seg hf-tin">' +
           [['tap', '눌러서 붙이기'], ['dial', '다이얼 돌리기']].map(function (x) { return '<button type="button" class="' + (st.input === x[0] ? 'hf-on' : '') + '" data-a="tin" data-v="' + x[0] + '" aria-pressed="' + (st.input === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
         '<div class="hf-t-sec"><h3>도움이 올라오기까지 기다리는 시간 <b class="hf-hv">' + st.hintSec + '</b>초</h3><input type="range" class="hf-hr-in" min="' + L.HINT_MIN + '" max="' + L.HINT_MAX + '" step="1" value="' + st.hintSec + '" aria-label="힌트 대기 시간(초)">' +
-        '<div class="hf-stat hf-lad"></div><div class="hf-stat">쉬움 ×0.6 · 보통 ×1 · 어려움 ×1.5 · 틀려도 감점·빨강·X 없음</div></div>' +
+        '<div class="hf-stat hf-lad"></div><div class="hf-stat">쉬움 ×0.6 · 보통 ×1 · 어려움 ×1.5 · 틀려도 감점·빨강·X 없음 · ①부터 그림 테두리가 은은하게(그림을 누르면 글자가 보여요)</div></div>' +
+        '<div class="hf-t-sec hf-tpk"><h3>글자 보기 힌트 <span class="hf-stat">(만드는 중 그림을 누르면 낱말이 잠깐 보였다 사라져요 · 「👁 글자 보기」를 켜면 계속 보여요)</span></h3>' +
+        '<div>보여 주는 시간 <b class="hf-pkv">' + st.po.peekSec + '</b>초</div><input type="range" class="hf-pk-in" min="' + L.PEEK_MIN + '" max="' + L.PEEK_MAX + '" step="0.5" value="' + st.po.peekSec + '" aria-label="글자 보여 주는 시간(초)">' +
+        [['peekFrame', '글자 틀에도 비춰 보이기', '잠깐 볼 때 만드는 글자 틀에도 견본이 연하게'], ['showToggle', '학생에게 「글자 보기」 단추 보이기', '끄면 그림 누르기(잠깐 보기)만'],
+          ['startShown', '처음부터 글자 보이기', '쉬움은 원래 견본이 보여서 늘 켜진 채 시작(단추로 끌 수 있어요)'], ['peekCountsHelp', '글자 보기 쓰면 도움으로 셈', '켜면 그 칸은 「도움 받음」 → 별 계산에 반영(쉬움·처음부터 보이기로 켜진 것은 빼요)']].map(function (x) {
+          var on = !!st.po[x[0]];
+          return '<div class="hf-tpr"><span>' + x[1] + '<small>' + x[2] + '</small></span><div class="hf-seg" role="group" aria-label="' + x[1] + '">' +
+            '<button type="button" class="' + (on ? 'hf-on' : '') + '" data-a="tpk" data-k="' + x[0] + '" data-v="1" aria-pressed="' + on + '">켬</button>' +
+            '<button type="button" class="' + (!on ? 'hf-on' : '') + '" data-a="tpk" data-k="' + x[0] + '" data-v="0" aria-pressed="' + !on + '">끔</button></div></div>';
+        }).join('') + '</div>' +
         '<div class="hf-t-sec"><h3>낱말 고르기 <span class="hf-stat">(' + esc(L.level(lid).name) + ' 수준 · 꺼도 되고 1개는 남겨요)</span></h3><div class="hf-seg hf-tlvw">' + L.LEVELS.map(function (l) { return '<button type="button" class="' + (lid === l.id ? 'hf-on' : '') + '" data-a="tlw" data-v="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</div><div class="hf-t-words" data-lid="' + lid + '">' + words(lid) + '</div></div>' +
         '<div class="hf-t-sec"><h3>최근 기록</h3><div class="hf-t-log">' + rows + (top ? '<span>자주 놓친 조각: ' + top + '</span>' : '') + '</div></div>' +
         '<div class="hf-t-foot"><button type="button" class="hf-btn" data-a="tclear">기록 지우기</button><button type="button" class="hf-btn hf-pri" data-a="tclose">닫기</button></div>';
       sec.addEventListener('input', function (e) {
         if (e.target.classList.contains('hf-hr-in')) { st.hintSec = L.clampHint(e.target.value); $('.hf-hv', sec).textContent = st.hintSec; saveRec({ hintSec: st.hintSec }); ladder(); }
+        if (e.target.classList.contains('hf-pk-in')) { st.po.peekSec = L.clampPeek(e.target.value); $('.hf-pkv', sec).textContent = st.po.peekSec; saveRec({ peekSec: st.po.peekSec }); }
       });
       function ladder() { var d = L.hintDelays(lid, st.hintSec, false); $('.hf-lad', sec).textContent = '① ' + (d[0] / 1000).toFixed(1) + '초 반짝 → ② ' + (d[1] / 1000).toFixed(1) + '초 손가락 → ③ ' + (d[2] / 1000).toFixed(1) + '초 틀린 보기 흐리게 (' + L.level(lid).name + ')'; }
       $('.hf-in').appendChild(sec); ladder();
@@ -746,6 +799,15 @@
       else if (a === 'gear') { msg('선생님 설정은 톱니를 꾹 눌러요'); }
       else if (a === 'lv') setLevel(+b.dataset.v);
       else if (a === 'pic') picTap();
+      else if (a === 'eye') setShow(!st.show, true);
+      else if (a === 'tpk') {   // 글자 보기 힌트 설정(다른 칸은 지우지 않고 합쳐 저장)
+        var pkk = b.dataset.k, pkv = b.dataset.v === '1', pp = {}; if (!(pkk in L.PEEK_DEF)) return;
+        st.po[pkk] = pkv; pp[pkk] = pkv; saveRec(pp); usage('hf-peekset', pkk + (pkv ? '-on' : '-off'));
+        if (pkk === 'peekFrame') root.classList.toggle('hf-pkfr', pkv);
+        if (pkk === 'showToggle') renderEye();
+        if (pkk === 'startShown' && st.lv) { st.showBase = L.showBase(lvId(), pkv); setShow(st.showBase); }
+        openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid);
+      }
       else if (a === 'go') { b.classList.remove('hf-hint'); startBuild(); }
       else if (a === 'ok') { if (st.steps[st.pi] && st.steps[st.pi].kind === 'hear') { if (st.heard && st.phase === 'build') { b.disabled = true; nextStep(); } } else pkConfirm(); }
       else if (a === 'hear') hearTap();
@@ -783,7 +845,7 @@
     var ro = global.ResizeObserver ? new global.ResizeObserver(function () { drawPv(); relayout(); fitHero(); stripApply(true); }) : null; if (ro) { ro.observe(work); ro.observe(hero); }
 
     function close(silent) {
-      if (st.closed) return; st.closed = true; clearTimers(); pkStop(); try { holdStop(true); } catch (e) {} stopGear();
+      if (st.closed) return; st.closed = true; clearTimers(); pkStop(); endPeek(); try { holdStop(true); } catch (e) {} stopGear();
       try { if (global.speechSynthesis) global.speechSynthesis.cancel(); } catch (e) {}
       doc.removeEventListener('keydown', onKey); global.removeEventListener('resize', onResize); if (ro) ro.disconnect(); if (Strip.ro) Strip.ro.disconnect();
       if (root.parentNode) root.parentNode.removeChild(root);
@@ -793,7 +855,7 @@
       if (global.JMBack && global.JMBack.register) global.JMBack.register({ root: root, up: function () { if (teacherOpen()) return root.querySelector('[data-a="tclose"]'); return st.phase === 'pick' ? null : root.querySelector('.hf-back'); }, close: function () { close(); } });
     } catch (e) {}
 
-    var api = { close: close, root: root, state: st, openTeacher: openTeacher, setLevel: setLevel, showPicker: showPicker, setInput: setInput, ready: null };
+    var api = { close: close, root: root, state: st, openTeacher: openTeacher, setLevel: setLevel, showPicker: showPicker, setInput: setInput, peek: peek, setShow: function (on) { setShow(on, true); }, ready: null };
     root._hf = api;   // 시험·점검용: 단추로 연 창도 document.querySelector('.hf-root')._hf 로 상태를 볼 수 있어요
     if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { relayout(); fitHero(); stripApply(true); });
     setSnd(true);
@@ -813,7 +875,10 @@
 
 
   // ═════════ 위젯: 어디에든 끼우는 작은 「글자 만들기」 ═════════
-  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, scope?, input?('tap'|'dial' — 다이얼이면 축소 다이얼 1개), onDone?, openFull?:true, source?, title?, speak?, chime?}) → {destroy(), root, state}
+  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, scope?, input?('tap'|'dial' — 다이얼이면 축소 다이얼 1개), onDone?, openFull?:true, source?, title?, speak?, chime?,
+                            peekSec?, peekFrame?, showToggle?, startShown?, peekCountsHelp?}) → {destroy(), root, state}
+     · 글자 보기 힌트: 낱말 자리를 누르면 낱말 소리 + 아직 안 만든 글자가 peekSec 동안 보였다 사라져요(peekFrame 이면 틀에도 연하게). 쉬움(기본)은 처음부터 보여요.
+       자리가 넉넉하면(위젯 폭 280px↑) 「👁」 고정 토글(aria-pressed), 좁으면 토글은 빼고 누르기만.
      · 낱말 1개의 축소 조립 줄: 위 = 낱말 글자 카드(만들 글자 강조, 미리 채운 글자는 연하게) + 「크게 하기」(⤢, open 같은 낱말)
                                아래 = 지금 글자 틀(자음·모음[·받침] 칸) + 조각 2개 + 「✓ 정해요」 (쉬움 방식: 조각을 누르면 칸에 붙고 「정해요」로 확정)
      · 만드는 글자 = JMHangulLogic.planWord(수준, 낱말).build (기본 쉬움 → 긴 낱말은 핵심 덩어리 하나). 만들 글자가 없으면 「들어요」 한 단추.
@@ -826,17 +891,21 @@
     if (!it) return noop;
     var lv = L.level(o.level) || L.LEVELS[0], size = o.size === 'm' ? 'm' : 's', openFull = o.openFull !== false;
     var P = L.planWord(lv.id, it.word, false, { scope: o.scope || loadRec().scope }), syls = P.syls, build = P.build;
-    var ws = { bi: 0, ri: 0, pend: null, done: false, timers: [], fold: false, closed: false, dial: null, ls: 0 };
+    var po = L.peekOpts(loadRec(), o), showBase = L.showBase(lv.id, po.startShown);   // 글자 보기 힌트(open 과 같은 설정·규칙)
+    var ws = { bi: 0, ri: 0, pend: null, done: false, timers: [], fold: false, closed: false, dial: null, ls: 0, show: showBase, peekT: 0, peekN: 0 };
     var dialW = inputOf(o.input || loadRec().input) === 'dial' && !!Dl();   // 다이얼 조작이면 조각 2개 대신 축소 다이얼 1개
     var root = doc.createElement('div');
-    root.className = 'hfm hfm-' + size + (dialW ? ' hfm-dialmode' : '') + (reduced() ? ' hfm-still' : '');
+    root.className = 'hfm hfm-' + size + (dialW ? ' hfm-dialmode' : '') + (reduced() ? ' hfm-still' : '') + (ws.show ? ' hfm-showw' : '') + (po.peekFrame ? ' hfm-pkfr' : '');
     root.setAttribute('role', 'group'); root.setAttribute('aria-label', '글자 만들기: ' + it.word);
-    root.innerHTML = '<div class="hfm-in"><div class="hfm-top"><div class="hfm-word"></div>' +
+    root.innerHTML = '<div class="hfm-in"><div class="hfm-top"><div class="hfm-word" title="누르면 글자가 잠깐 보여요"></div>' +
+      (po.showToggle ? '<button type="button" class="hfm-btn hfm-eye" data-m="eye" aria-pressed="' + ws.show + '" aria-label="글자 보기" title="글자 보기"></button>' : '') +
       (openFull ? '<button type="button" class="hfm-btn hfm-big" data-m="big" aria-label="크게 하기" title="크게 하기">⤢</button>' : '') + '</div>' +
       '<div class="hfm-row"></div><div class="hfm-sr" aria-live="polite"></div></div>' +
       '<button type="button" class="hfm-btn hfm-fold" data-m="big" hidden>글자 만들기 <span aria-hidden="true">✋</span></button>';
     el.appendChild(root);
     var wordEl = root.querySelector('.hfm-word'), row = root.querySelector('.hfm-row'), sr = root.querySelector('.hfm-sr');
+    wordEl.setAttribute('role', 'button'); wordEl.tabIndex = 0;
+    wordEl.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); if (!ws.show && !ws.done) peekW(); else say(it.say || it.word); } });
     function q(sel) { return root.querySelector(sel); }
     function later(fn, ms) { var t = setTimeout(function () { if (!ws.closed) fn(); }, ms); ws.timers.push(t); return t; }
     function say(t) { if (!t) return; if (o.speak) { try { o.speak(t); } catch (e) {} return; } sound.say(t); }
@@ -850,18 +919,27 @@
 
     function drawWord() {
       var d = doneSet(), cur = ws.done ? -1 : curSi(), n = syls.length, W = Math.max(40, wordEl.clientWidth || 160), p = parseFloat(getComputedStyle(root).getPropertyValue('--p')) || 48;
-      var cw = Math.floor(Math.min(p * 0.82, (W - 4) / (n * 1.1)));
+      function cwFor(a, b, dots) { var m = b - a, cbn = P.chunks.filter(function (c) { return c.a > a && c.a < b; }).length; return Math.floor(Math.min(p * 0.82, (W - 4 - (m - 1 + dots) * 2 - dots * 18) / (m + cbn * 0.35))); }   // 칸 사이 2px · 덩어리 틈 .35칸 · 「…」 18px
+      var cw = cwFor(0, n, 0);
       var from = 0, to = n, lead = false, tail = false;
       if (cw < 18) {   // 너무 길면 지금 덩어리만(앞뒤 「…」)
         var c = L.chunkOf(P.chunks, cur >= 0 ? cur : 0) || P.chunks[0]; from = c.a; to = c.a + c.n; lead = from > 0; tail = to < n;
-        cw = Math.floor(Math.min(p * 0.82, (W - 4) / ((to - from + (lead ? 0.7 : 0) + (tail ? 0.7 : 0)) * 1.1)));
+        cw = cwFor(from, to, (lead ? 1 : 0) + (tail ? 1 : 0));
       }
-      cw = Math.max(16, cw); wordEl.style.setProperty('--cw', cw + 'px');
+      cw = Math.max(16, cw); ws.cw = cw; wordEl.style.setProperty('--cw', cw + 'px');
       var cb = {}; P.chunks.forEach(function (c) { if (c.a) cb[c.a] = 1; });
       var h = lead ? '<span class="hfm-dot">…</span>' : '';
       for (var i = from; i < to; i++) h += '<span class="hfm-wc' + (d[i] ? ' hfm-done' : '') + (P.pre.indexOf(i) >= 0 ? ' hfm-pre' : '') + (i === cur ? ' hfm-cur' : '') + (cb[i] && i > from ? ' hfm-cb' : '') + '">' + esc(syls[i].ch) + '</span>';
       wordEl.innerHTML = h + (tail ? '<span class="hfm-dot">…</span>' : '');
-      wordEl.setAttribute('aria-label', '낱말 ' + it.word);
+      wordEl.setAttribute('aria-label', '낱말 자리 — 누르면 낱말 소리' + (ws.show || ws.done ? '' : '와 글자가 잠깐 보여요'));
+    }
+    function eyeUpd() { var b = q('.hfm-eye'); if (!b) return; b.setAttribute('aria-pressed', ws.show ? 'true' : 'false'); b.innerHTML = ws.show ? ICON.eyeOn : ICON.eyeOff; }
+    function setShowW(on) { ws.show = !!on; root.classList.toggle('hfm-showw', ws.show); eyeUpd(); usage('hf-show', 'mount-' + (ws.show ? 'on' : 'off')); if (ws.show) say(it.say || it.word); note(ws.show ? '글자가 보여요' : '글자를 숨겼어요'); drawWord(); }
+    /** 잠깐 보기: 낱말 소리 + 아직 안 만든 글자가 peekSec 동안 보여요(틀에도 연하게) */
+    function peekW() {
+      say(it.say || it.word); if (ws.peekT) clearTimeout(ws.peekT);
+      root.classList.add('hfm-peeking'); ws.peekN++; usage('hf-peek', 'mount'); note('글자를 잠깐 보여 줘요: ' + it.word);
+      ws.peekT = setTimeout(function () { ws.peekT = 0; root.classList.remove('hfm-peeking'); }, po.peekSec * 1000);
     }
     function slotStyle(a) { return 'left:' + a[0] + '%;top:' + a[1] + '%;width:' + a[2] + '%;height:' + a[3] + '%;--k:' + (Math.min(a[2], a[3]) / 100).toFixed(3); }
     function drawRow() {
@@ -880,7 +958,7 @@
       row.innerHTML = '<div class="hfm-fr" data-o="' + (s.o || 'v') + '">' + roles.map(function (r, k) {
         var ki = dialW ? sr.indexOf(kr(r)) : k, on = ki < ws.ri;
         return '<span class="hfm-slot hfm-s-' + r + (on ? ' hfm-on' : '') + (ki === ws.ri ? ' hfm-next' : '') + '" data-r="' + r + '" data-kr="' + kr(r) + '" style="' + slotStyle(t[r]) + '">' + (on ? '<b>' + esc(L.answerOf(s, r)) + '</b>' : '') + '</span>';
-      }).join('') + '<span class="hfm-glyph" aria-hidden="true">' + esc(s.ch) + '</span></div>' +
+      }).join('') + '<span class="hfm-peekg" aria-hidden="true">' + esc(s.ch) + '</span><span class="hfm-glyph" aria-hidden="true">' + esc(s.ch) + '</span></div>' +
         (dialW ? '<div class="hfm-dial"></div><div class="hfm-steps"><button type="button" class="hfm-btn" data-m="up" aria-label="한 칸 위로 돌리기">▲</button><button type="button" class="hfm-btn" data-m="dn" aria-label="한 칸 아래로 돌리기">▼</button></div>' : '<div class="hfm-tray"></div>') +
         '<button type="button" class="hfm-btn hfm-ok" data-m="ok" disabled aria-label="정해요">' + ICON.chk + '<span class="hfm-lbl"> 정해요</span></button>';
       drawTray();
@@ -956,11 +1034,13 @@
     function big() {
       usage('hf-open', 'mount');
       if (typeof o.openFull === 'function') { try { o.openFull({ word: it.word, item: it }); } catch (e) {} return; }   // 부르는 쪽이 여는 방법을 정할 수 있어요
-      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, scope: o.scope, input: o.input, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, scope: o.scope, input: o.input, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime,
+        peekSec: o.peekSec, peekFrame: o.peekFrame, showToggle: o.showToggle, startShown: o.startShown, peekCountsHelp: o.peekCountsHelp });
     }
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b || !root.contains(b)) return; e.stopPropagation(); var m = b.dataset.m;
       if (m === 'big') big();
+      else if (m === 'eye') setShowW(!ws.show);
       else if (m === 'pc') pick(b);
       else if (m === 'ok') confirm();
       else if (m === 'up' || m === 'dn') { b.classList.remove('hfm-hint'); if (ws.dial) ws.dial.step(m === 'up' ? 1 : -1); }
@@ -968,19 +1048,24 @@
       else if (m === 'say') say(it.say || it.word);
       else if (m === 'hear') { say(it.say || it.word); later(finish, 900); }
     });
-    wordEl.addEventListener('click', function (e) { var c = e.target.closest('.hfm-wc'); if (c) say(c.textContent); });
+    wordEl.addEventListener('click', function (e) {   // 낱말 자리: 글자가 숨어 있으면 잠깐 보기, 보이면 그 글자 소리
+      if (!ws.show && !ws.done) { peekW(); return; }
+      var c = e.target.closest('.hfm-wc'); if (c) say(c.textContent);
+    });
 
     /** 크기 맞추기: 조각 크기 --p(48px 이상), 틀 --F. 영역이 모자라면 접어요 */
     function fit() {
       if (ws.closed) return;
       root.classList.remove('hfm-folded'); q('.hfm-fold').hidden = true; q('.hfm-in').hidden = false;
       var W = root.clientWidth, H = root.clientHeight, pad = 6, gap = 5, p = 48;
+      var eb = q('.hfm-eye'); if (eb) eb.hidden = W < 280;   // 좁은 위젯은 「👁」 토글 생략(낱말 자리 누르기 = 잠깐 보기는 그대로)
       if (size === 'm') for (p = 72; p > 48; p -= 4) if (H >= pad * 2 + gap + p + 52 && W >= pad * 2 + Math.round(p * 1.3) + gap * 3 + p * 3) break;
       var F = Math.max(52, Math.min(Math.round(p * (size === 'm' ? 1.6 : 1.17)), H - pad * 2 - gap - p));
       var narrow = W < pad * 2 + F + gap * 3 + p * 2 + p * 2.6;
       root.classList.toggle('hfm-narrow', narrow);
       root.style.setProperty('--p', p + 'px'); root.style.setProperty('--F', F + 'px'); root.classList.toggle('hfm-tall', F >= 101);
-      drawWord(); if (ws.dial) ws.dial.refit();
+      drawWord(); if (eb && !eb.hidden && ws.cw < 24) { eb.hidden = true; drawWord(); }   // 긴 낱말이라 글자 칸이 작아지면 「👁」 생략
+      if (ws.dial) ws.dial.refit();
       // 상황판은 1920x1080 무대를 transform 으로 줄여요 → 실제 화면 픽셀(getBoundingClientRect)로도 봐요: 실제 높이 90px·폭 150px 미만이거나 조각이 30px 보다 작게 보이면 접어요
       var rect = root.getBoundingClientRect(), sc = root.offsetWidth ? rect.width / root.offsetWidth : 1;
       var inner = q('.hfm-in'), over = inner.scrollWidth > W + 1 || inner.scrollHeight > H + 1 || H < 119 || W < 200 || rect.height < 90 || rect.width < 150 || p * sc < 30;
@@ -990,11 +1075,12 @@
     }
     var ro = global.ResizeObserver ? new global.ResizeObserver(function () { fit(); }) : null; if (ro) { ro.observe(el); ro.observe(root); }
     function onWin() { fit(); } global.addEventListener('resize', onWin);   // transform 축소 비율은 창 크기로 바뀌어요(ResizeObserver 는 transform 을 못 봐요)
-    drawRow(); fit();
+    eyeUpd(); drawRow(); fit();
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
     return {
       root: root, state: ws, item: it, plan: P, refit: fit,
-      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ws.dial) ws.dial.destroy(); if (ro) ro.disconnect(); global.removeEventListener('resize', onWin); if (root.parentNode) root.parentNode.removeChild(root); }
+      peek: peekW, setShow: setShowW,
+      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ws.peekT) clearTimeout(ws.peekT); if (ws.dial) ws.dial.destroy(); if (ro) ro.disconnect(); global.removeEventListener('resize', onWin); if (root.parentNode) root.parentNode.removeChild(root); }
     };
   }
 
@@ -1006,7 +1092,8 @@
     b.addEventListener('click', function (e) {
       e.stopPropagation(); e.preventDefault();
       var words = o.provider || o.words || (o.item ? [o.item] : o.word ? [o.word] : undefined);
-      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, scope: o.scope, input: o.input, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, scope: o.scope, input: o.input, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime,
+        peekSec: o.peekSec, peekFrame: o.peekFrame, showToggle: o.showToggle, startShown: o.startShown, peekCountsHelp: o.peekCountsHelp });
     });
     el.appendChild(b);
     return { el: b, destroy: function () { if (b.parentNode) b.parentNode.removeChild(b); } };

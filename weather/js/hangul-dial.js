@@ -9,7 +9,7 @@
  *       끌기(마우스·터치 pointer events) · 가볍게 쓸기(한 칸) · 세게 쓸기(관성) · 마우스 휠 · 키보드 ↑↓ · 이웃 글자 톡(한 칸) · ▲▼ 단추(board).
  *       가운데 틀에 멈춘 자모는 「후보」일 뿐 — 자동으로 정해지지 않아요(onConfirm = Enter/Space, board 의 「✓ 정해요」).
  *       → {el, step(d), goto(i, ms), index(), value(), lock(), setActive(on), showAns(on), hintDir(d), refit(), destroy()}
- *   JMHangulDial.board(hostEl, {syl, level, roles, todo, locked, hintSec, speak, ding, msg, onPreview, onRight, onWrong, onDone, demo, word, si, tempo, still})
+ *   JMHangulDial.board(hostEl, {syl, level, roles, todo, locked, hintSec, speak, ding, msg, onPreview, onRight, onWrong, onDone, onHint(도움 단계 l · 0 = 지움), demo, word, si, tempo, still})
  *       글자 하나의 다이얼 판: 정석 글자 틀 모양(윗줄 자음·모음, 아랫줄 받침) + ▲ · ✓ 정해요 · ▼.
  *       「정해요」: 맞으면 딩 + 자모 소리 · 초록 고정 · 다음 다이얼 열림 / 틀리면 빨강·X 없이 「다시 돌려 봐요」 + 방향(▲/▼) 힌트.
  *       시간 지연 도움 사다리(JMHangulLogic.hintDelays): ① 방향 단추(또는 정답이면 「정해요」) 반짝 → ② 다이얼에 방향 화살표·정답 자리 표시 → ③ 다이얼이 천천히 정답까지(정하는 건 학생).
@@ -287,6 +287,7 @@
     function clearHintUI() {
       [].forEach.call(root.querySelectorAll('.hf-hint'), function (b) { b.classList.remove('hf-hint'); });
       roles.forEach(function (r) { B.dials[r].hintDir(0); });
+      if (o.onHint) { try { o.onHint(0); } catch (e) {} }   // 도움 표시 지움(활동 쪽 그림 「글자 보기」 안내도)
     }
     function clearHint() { B.ht.forEach(clearTimeout); B.ht = []; clearHintUI(); }
     function arm(boost, keepUI) {
@@ -298,6 +299,7 @@
     function hint(l) {
       var d = B.dials[B.cur]; if (!d) return;
       if (B.rec) B.rec.help = Math.max(B.rec.help, l);
+      if (o.onHint) { try { o.onHint(l); } catch (e) {} }   // 활동 쪽: 1단계부터 그림 테두리가 은은하게(「그림을 누르면 글자가 보여요」)
       var dir = dirTo(d.index(), d.ans, d.n);
       if (!dir) { q('.hdb-ok').classList.add('hf-hint'); if (l >= 2) msg('맞아요? 「정해요」를 눌러요', 'soft'); return; }
       q(dir > 0 ? '.hdb-up' : '.hdb-dn').classList.add('hf-hint');

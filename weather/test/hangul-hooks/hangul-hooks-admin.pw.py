@@ -56,13 +56,22 @@ with sync_playwright() as p:
         pg.evaluate("NoticeAdmin.open({tab:'hangulhooks'})"); pg.wait_for_timeout(700)
         pg.evaluate("document.querySelector('.adm-tab[data-tab=\"hangulhooks\"]') && document.querySelector('.adm-tab[data-tab=\"hangulhooks\"]').click()"); pg.wait_for_timeout(400)
         tab = pg.evaluate("""()=>{ const t=document.querySelector('.adm-tab[data-tab="hangulhooks"]'); const r=t&&t.getBoundingClientRect(); const p=document.querySelector('.adm-pane[data-pane="hangulhooks"]');
-           const sws=[...document.querySelectorAll('.adm-hha .hha-sw')].map(s=>[s.offsetWidth,s.offsetHeight]);  // 무대(1920) 기준 CSS 크기 — 작은 화면은 관리 화면 전체가 같은 비율로 줄어요
-           return {tab: !!t && r.width>2 && r.height>2, on: t&&t.classList.contains('on'), pane: !!p && !p.hidden, sws, lv: document.querySelectorAll('.adm-hha [data-hh-lv]').length, hint: !!document.querySelector('#hhaHint'), keys:[...document.querySelectorAll('.adm-hha [data-hh-key]')].map(s=>s.dataset.hhKey)} }""")
+           const sws=[...document.querySelectorAll('.adm-hha .hha-sw:not([data-hh-pkb])')].map(s=>[s.offsetWidth,s.offsetHeight]); const pks=[...document.querySelectorAll('.adm-hha .hha-sw[data-hh-pkb]')].map(s=>[s.offsetWidth,s.offsetHeight,s.dataset.hhPkb]);  // 무대(1920) 기준 CSS 크기 — 작은 화면은 관리 화면 전체가 같은 비율로 줄어요
+           return {tab: !!t && r.width>2 && r.height>2, on: t&&t.classList.contains('on'), pane: !!p && !p.hidden, sws, pks, pkv: (document.querySelector('#hhaPkV')||{}).textContent||'', lv: document.querySelectorAll('.adm-hha [data-hh-lv]').length, hint: !!document.querySelector('#hhaHint'), keys:[...document.querySelectorAll('.adm-hha [data-hh-key]')].map(s=>s.dataset.hhKey)} }""")
         check(tab['tab'] and tab['on'] and tab['pane'], tg + ' 「글자 짝꿍」 탭이 보이고 열림')
         check(len(tab['keys']) == 9, tg + ' 위치 스위치 9곳 ' + ','.join(tab['keys']))
         check(all(h >= 56 for (w, h) in tab['sws']) and len(tab['sws']) == 10, tg + ' 토글 10개(전체+9) 모두 56px 이상 ' + json.dumps(tab['sws'][:2]))
+        check(len(tab['pks']) == 4 and all(x[1] >= 56 for x in tab['pks']) and tab['pkv'] == '2.5초', tg + ' 글자 보기 힌트: 스위치 4개 56px↑ · 시간 2.5초 ' + json.dumps(tab['pks'], ensure_ascii=False) + ' ' + tab['pkv'])
         check(tab['lv'] == 3 and tab['hint'], tg + ' 기본 수준 3개 · 힌트 시간 밀대')
         pg.screenshot(path=os.path.join(OUT, tg + '-1-tab.png'))
+        # 글자 보기 힌트: 스위치·시간 → jm.level.hangul 에 합쳐 저장(다른 칸 그대로)
+        pg.evaluate("localStorage.setItem('jm.level.hangul', JSON.stringify({level:2, scope:'all', input:'dial', hintSec:6}))")
+        pg.evaluate("document.querySelector('.adm-hha [data-hh-pkb=\"peekFrame\"]').click()"); pg.wait_for_timeout(150)
+        pg.evaluate("document.querySelector('.adm-hha [data-hh-pk=\"0.5\"]').click()"); pg.wait_for_timeout(150)
+        lr = pg.evaluate("JSON.parse(localStorage.getItem('jm.level.hangul'))")
+        check(lr == {'level': 2, 'scope': 'all', 'input': 'dial', 'hintSec': 6, 'peekFrame': False, 'peekSec': 3}, tg + ' 글자 보기 힌트 저장 병합 ' + json.dumps(lr))
+        check(pg.evaluate("document.querySelector('.adm-hha [data-hh-pkb=\"peekFrame\"]').getAttribute('aria-checked')") == 'false' and pg.evaluate("document.querySelector('#hhaPkV').textContent") == '3초', tg + ' 스위치·시간 표시 바뀜')
+        pg.evaluate("localStorage.removeItem('jm.level.hangul')"); pg.evaluate("NoticeAdmin.open({tab:'hangulhooks'})"); pg.wait_for_timeout(200)
         # 날씨 자세히 끄기 → 즉시 사라짐
         pg.click('.adm-hha [data-hh-key="weather"]'); pg.wait_for_timeout(250)
         st = pg.evaluate("JSON.parse(localStorage.getItem('jm.hangul.hooks'))")

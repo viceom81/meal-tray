@@ -52,9 +52,31 @@
 .hf-pic.hf-dim svg, .hf-pic.hf-dim img { filter: saturate(.25); opacity: .55; }
 .hf-pic.hf-invite { animation: hf-ring 2.8s ease-in-out infinite; }
 .hf-tap { position: absolute; right: calc(var(--r) * -.4); bottom: calc(var(--r) * -.6); width: calc(var(--pic) * .34); height: calc(var(--pic) * .34); color: var(--acc); pointer-events: none; animation: hf-bob 2.6s ease-in-out infinite; }
+/* 낱말 칸 줄 + 「👁 글자 보기」 고정 토글(56px↑, 켜짐 = 진한 파랑·실선·눈 채움·「켬」) */
+.hf-wline { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; }
+.hf-eyebox { display: contents; }
+.hf-wline.hf-wl2 { flex-direction: column; gap: 6px; }
+.hf-eye { flex: none; min-width: max(56px, calc(var(--btn) * 1.15)); min-height: max(56px, var(--btn)); padding: calc(var(--r) * .2) calc(var(--r) * .6); border-radius: calc(var(--r) * 1.2); border: 4px dashed #8E9AA6; background: #fff; color: #4E5C69;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: max(13px, calc(var(--r) * 1.2)); line-height: 1.1; white-space: nowrap; transition: background-color .3s, border-color .3s, color .3s; }
+.hf-eye .hf-eyei { width: calc(var(--r) * 2.5); height: calc(var(--r) * 2.5); min-width: 22px; min-height: 22px; }
+.hf-eye .hf-eyes { font-weight: 400; font-size: .85em; padding: 0 .5em; border-radius: 1em; background: #E6E9ED; color: #4E5C69; }
+.hf-eye[aria-pressed="true"] { border-style: solid; border-color: #0E3D58; background: var(--sky-d); color: #fff; }
+.hf-eye[aria-pressed="true"] .hf-eyes { background: var(--amber); color: #3A2A00; }
+@container (max-height: 520px) and (orientation: landscape) { .hf-eye { font-size: calc(var(--r) * .95); padding: 0 calc(var(--r) * .4); } }
+/* 도움 사다리 1단계부터: 그림 테두리가 은은하게(반짝임 없이 정지 빛) — 「그림을 누르면 글자가 보여요」 */
+.hf-pic.hf-peekcue { border-color: var(--amber); box-shadow: 0 0 0 calc(var(--r) * .45) rgba(255,184,0,.32); transition: border-color .8s ease, box-shadow .8s ease; }
+.hf-pic.hf-peekcue.hf-dim svg, .hf-pic.hf-peekcue.hf-dim img { filter: none; opacity: 1; }
+.hf-tpr { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--r) * .8); flex-wrap: wrap; }
+.hf-tpr > span { font-size: calc(var(--r) * 1.2); }
+.hf-tpr small { display: block; font-size: calc(var(--r) * .9); color: var(--sub); }
 .hf-wrow { display: flex; gap: max(4px, calc(var(--wc) * .08)); justify-content: center; transform-origin: center top; transition: transform .5s ease; }
 .hf-wc { width: var(--wc); height: var(--wc); border: max(2px, calc(var(--wc) * .03)) solid var(--line); border-radius: max(8px, calc(var(--wc) * .14)); display: grid; place-items: center; font-size: calc(var(--wc) * .62); line-height: 1; background: rgba(255,255,255,.4); color: transparent; padding: 0; }
 .hf-wc.hf-ghost { border-style: dashed; border-color: #7A8896; color: var(--sub); }
+/* 글자 보기 힌트: 아직 안 만든 칸(hf-blank)의 견본 글자 — hf-showw(고정 토글, 쉬움은 켜진 채 시작)·hf-peeking(그림 누르면 잠깐) 일 때만 보여요. 페이드+살짝 커짐, 번쩍임 없음 */
+.hf-wc { transition: color .45s ease, background-color .45s ease, transform .45s ease; }
+.hf-root.hf-showw .hf-wc.hf-blank { border-color: #7A8896; color: var(--sub); }
+.hf-root.hf-peeking .hf-wc.hf-blank { color: var(--sky-d); background-color: #FFF6D6; transform: scale(1.06); }
+.hf-root.hf-peeking .hf-pv .hf-wc.hf-blank { transform: none; }
 .hf-wc.hf-blank { border-style: dashed; }
 .hf-wc.hf-done { background: #fff; border-color: var(--grn-d); color: var(--ink); border-style: solid; }
 .hf-wc.hf-cur { border-color: var(--amber); border-style: solid; box-shadow: 0 0 0 calc(var(--r) * .22) #FFE6A0; }
@@ -99,7 +121,12 @@
 .hf-fr.hf-sm.hf-done { border-color: var(--grn-d); }
 .hf-fr .hf-ord { position: absolute; inset: 0; display: none; place-items: center; font-size: 46cqw; line-height: 1; color: #7A8896; pointer-events: none; }
 .hf-fr.hf-todo .hf-ord { display: grid; }
-.hf-fr.hf-todo.hf-ez .hf-ord { color: var(--sub); opacity: .55; font-size: 70cqw; }
+.hf-fr .hf-ordc { display: none; }
+.hf-root.hf-showw .hf-fr.hf-todo .hf-ordc, .hf-root.hf-peeking .hf-fr.hf-todo .hf-ordc { display: block; color: var(--sub); opacity: .6; font-size: 1.52em; }
+.hf-root.hf-showw .hf-fr.hf-todo .hf-ordn, .hf-root.hf-peeking .hf-fr.hf-todo .hf-ordn { display: none; }
+/* 잠깐 보기 때 지금 만드는 글자 틀에 견본을 연하게(설정 peekFrame → .hf-pkfr). 조각(레이어)보다 아래 */
+.hf-peekg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 80cqw; line-height: 1; color: var(--sky-d); opacity: 0; transform: scale(.94); transition: opacity .45s ease, transform .45s ease; pointer-events: none; z-index: 1; }
+.hf-root.hf-pkfr.hf-peeking .hf-fr.hf-act:not(.hf-glyphon) .hf-peekg { opacity: .26; transform: none; }
 .hf-fr.hf-todo .hf-slot { opacity: 0; }
 .hf-fr.hf-sm .hf-mk { display: none; }
 .hf-fr.hf-sm .hf-slot { border-width: 1px; }
@@ -251,12 +278,23 @@
 .hfm-in { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px; min-width: 0; min-height: 0; }
 .hfm-top { display: flex; align-items: center; gap: 5px; height: var(--p); min-width: 0; }
 .hfm-word { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 2px; overflow: hidden; }
-.hfm-wc { --cw: 30px; width: var(--cw); height: var(--cw); flex: none; display: grid; place-items: center; font-size: calc(var(--cw) * .66); line-height: 1; border: 2px dashed #B7A889; border-radius: 6px; background: #FFFDF6; color: #404040; cursor: pointer; }
-.hfm-word .hfm-wc { width: var(--cw); height: var(--cw); }
+.hfm-wc { width: var(--cw, 30px); height: var(--cw, 30px); flex: none; display: grid; place-items: center; font-size: calc(var(--cw, 30px) * .66); line-height: 1; border: 2px dashed #B7A889; border-radius: 6px; background: #FFFDF6; color: #404040; cursor: pointer; }
+.hfm-word .hfm-wc { width: var(--cw, 30px); height: var(--cw, 30px); }   /* 칸 크기는 .hfm-word 의 --cw(drawWord 가 폭에 맞춰 계산) — 칸 자신에 --cw 를 두면 계산값이 가려져요 */
 .hfm-wc.hfm-done { border-style: solid; border-color: #2A6B27; }
 .hfm-wc.hfm-pre { border-style: solid; border-color: #C9D2DC; color: #6F7C88; background: #F4F7FA; }
 .hfm-wc.hfm-cur { border-style: solid; border-color: #E39A00; box-shadow: 0 0 0 2px #FFE6A0; }
-.hfm-wc.hfm-cb { margin-left: calc(var(--cw) * .35); }
+.hfm-wc.hfm-cb { margin-left: calc(var(--cw, 30px) * .35); }
+/* 위젯 글자 보기: 아직 안 만든 글자는 hfm-showw(쉬움 기본·「👁」 켬)·hfm-peeking(낱말 자리 누름) 일 때만 */
+.hfm-word { cursor: pointer; border-radius: 8px; }
+.hfm-word:focus-visible { outline: 3px solid #17597F; outline-offset: 1px; }
+.hfm-wc { transition: color .45s ease, background-color .45s ease, transform .45s ease; }
+.hfm:not(.hfm-showw) .hfm-word .hfm-wc:not(.hfm-done):not(.hfm-pre) { color: transparent; }
+.hfm.hfm-peeking .hfm-word .hfm-wc:not(.hfm-done):not(.hfm-pre) { color: #17597F; background-color: #FFF6D6; transform: scale(1.06); }
+.hfm-peekg { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--F) * .74); line-height: 1; color: #17597F; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.hfm.hfm-pkfr.hfm-peeking .hfm-fr:not(.hfm-glyphon) .hfm-peekg { opacity: .32; }
+.hfm-eye { border-style: dashed; border-color: #8E9AA6; color: #4E5C69; }
+.hfm-eye svg { width: 62%; height: 62%; }
+.hfm-eye[aria-pressed="true"] { border-style: solid; border-color: #0E3D58; background: #17597F; color: #fff; }
 .hfm-dot { color: #7F8B97; font-size: 16px; flex: none; }
 .hfm-btn { width: var(--p); height: var(--p); min-width: 48px; min-height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; padding: 0; margin: 0;
   border-radius: 12px; border: 3px solid #E8CFA6; background: #fff; color: #404040; font: inherit; font-size: calc(var(--p) * .46); line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }

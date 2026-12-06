@@ -351,6 +351,31 @@
   /** 흐른 시간 → 도움 단계(0 없음 · 1 반짝 · 2 손가락+말풍선 · 3 틀린 보기 흐리게) */
   function hintStage(elapsed, delays) { var n = 0; delays.forEach(function (t) { if (elapsed >= t) n++; }); return n; }
 
+  /* ───────── 글자 보기 힌트(2026-12-07): 그림 누르면 잠깐 보기(peek) · 「글자 보기」 고정 토글(show) ───────── */
+  // 설정 칸(jm.level.hangul 안, 다른 칸과 합쳐 저장): peekSec 보여 주는 시간(1~6초, 0.5초 단위) · peekFrame 글자 틀에도 비춰 보이기 ·
+  //   showToggle 학생에게 「글자 보기」 단추 보이기 · startShown 처음부터 글자 보이기(쉬움은 늘 보이고 시작) · peekCountsHelp 글자 보기 쓰면 도움으로 셈
+  var PEEK_DEF = { peekSec: 2.5, peekFrame: true, showToggle: true, startShown: false, peekCountsHelp: true }, PEEK_MIN = 1, PEEK_MAX = 6;
+  function clampPeek(sec) { sec = Math.round(+sec * 2) / 2; return !isFinite(sec) || sec <= 0 ? PEEK_DEF.peekSec : Math.max(PEEK_MIN, Math.min(PEEK_MAX, sec)); }
+  function bool(v, d) { return v === true || v === false ? v : v === 1 || v === '1' || v === 'true' || v === 'on' ? true : v === 0 || v === '0' || v === 'false' || v === 'off' ? false : d; }
+  /** 글자 보기 설정 합치기: 부르는 곳 옵션(open/mount) → 선생님 저장값(jm.level.hangul) → 기본값 */
+  function peekOpts(rec, opt) {
+    rec = rec && typeof rec === 'object' ? rec : {}; opt = opt && typeof opt === 'object' ? opt : {};
+    function pick(k) { return opt[k] != null ? opt[k] : rec[k]; }
+    return { peekSec: clampPeek(pick('peekSec') != null ? pick('peekSec') : PEEK_DEF.peekSec), peekFrame: bool(pick('peekFrame'), PEEK_DEF.peekFrame),
+      showToggle: bool(pick('showToggle'), PEEK_DEF.showToggle), startShown: bool(pick('startShown'), PEEK_DEF.startShown), peekCountsHelp: bool(pick('peekCountsHelp'), PEEK_DEF.peekCountsHelp) };
+  }
+  /** 낱말을 시작할 때 글자가 보이는지(기본 조건): 쉬움은 원래 견본이 보여서 늘 켬, 그 밖은 「처음부터 글자 보이기」 */
+  function showBase(levelId, startShown) { return (level(levelId) || LEVELS[0]).id === 'easy' || !!startShown; }
+  /** 이 칸에서 글자 보기가 「도움」인지: 잠깐 보기(peek)는 늘, 고정(show)은 기본 조건보다 더 보여 줄 때(쉬움·처음부터 보이기로 켜진 것은 기본이라 도움 아님) */
+  function peekIsHelp(kind, shown, base) { return kind === 'peek' ? true : kind === 'show' ? !!shown && !base : false; }
+  /** 칸 기록에 글자 보기 표시: rec.pk = 'peek'|'show'(둘 다면 'show'), counts(설정 peekCountsHelp)면 도움 1단계로(rec.help ≥ 1 → 혼자 한 칸이 아님 → 별에 반영) */
+  function markPeek(rec, kind, counts) {
+    if (!rec || (kind !== 'peek' && kind !== 'show')) return rec;
+    rec.pk = rec.pk === 'show' || kind === 'show' ? 'show' : 'peek';
+    if (counts) rec.help = Math.max(+rec.help || 0, 1);
+    return rec;
+  }
+
   /* ───────── 별·결과 ───────── */
   /** 칸 하나의 결과: {w:낱말, si, r, j, wrong:틀린 횟수, help:올라온 도움 단계 0~3} → 도움 없이 맞혔나 */
   function isInd(rec) { return !!rec && !(rec.wrong > 0) && !(rec.help > 0); }
@@ -370,7 +395,7 @@
       if (r.wrong > 0) { var k = r.j; wrong[k] = (wrong[k] || 0) + r.wrong; }
       if (!isInd(r) && retry.indexOf(r.w) < 0) retry.push(r.w);
     });
-    return { n: counted.length, ind: counted.filter(isInd).length, stars: stars(counted), wrong: wrong, retry: retry, all: recs.length };
+    return { n: counted.length, ind: counted.filter(isInd).length, stars: stars(counted), wrong: wrong, retry: retry, all: recs.length, peek: counted.filter(function (r) { return !!r.pk; }).length };
   }
 
   /* ───────── 이 기기 기록(이름·사진 없음) ───────── */
@@ -514,6 +539,7 @@ function fitPreview(chunkLens,W,o){
     SCOPES: SCOPES, clampScope: clampScope, scopeInfo: scopeInfo,
     rolesOf: rolesOf, answerOf: answerOf, plan: plan, planWord: planWord, blanksOf: blanksOf, lockedOf: lockedOf, shuf: shuf, poolFor: poolFor, judge: judge,
     HINT_BASE: HINT_BASE, HINT_MIN: HINT_MIN, HINT_MAX: HINT_MAX, clampHint: clampHint, hintDelays: hintDelays, hintStage: hintStage,
+    PEEK_DEF: PEEK_DEF, PEEK_MIN: PEEK_MIN, PEEK_MAX: PEEK_MAX, clampPeek: clampPeek, peekOpts: peekOpts, showBase: showBase, peekIsHelp: peekIsHelp, markPeek: markPeek,
     isInd: isInd, stars: stars, summarize: summarize, LOG_MAX: LOG_MAX, cleanRec: cleanRec, addLog: addLog, addDay: addDay, advice: advice, ymd: ymd,
     pickRound: pickRound, FR_CFG: FR_CFG, frMax: frMax, layoutFrames: layoutFrames, fitPreview: fitPreview
   };

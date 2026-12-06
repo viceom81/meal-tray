@@ -66,6 +66,7 @@ var inst = JMHangulFlip.open(document.body, {
   level: 1,                   // 1 쉬움 · 2 보통 · 3 어려움 (또는 'easy'…). 없으면 수준 고르기 화면부터
   scope: 'all',               // 만들 범위 'level'(수준대로) · 'chunks'(덩어리 전부) · 'all'(모든 글자). 없으면 선생님 설정(jm.level.hangul.scope) → 'level'
   input: 'dial',              // 조작 'tap'(조각 눌러서 붙이기, 기본) · 'dial'(다이얼 돌리기 — 3-1). 없으면 선생님 설정(jm.level.hangul.input) → 'tap'
+  peekSec: 2.5, peekFrame: true, showToggle: true, startShown: false, peekCountsHelp: true,   // 글자 보기 힌트(3-2). 없으면 선생님 설정 → 기본값
   speak: function (t) {}, chime: function () {}, onClose: function () {}
 });
 inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst.close();
@@ -100,6 +101,7 @@ inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst
 - 설정 위치(모두 `jm.level.hangul.input`, 다른 칸은 지우지 않고 합쳐 저장): ① 글자 짝꿍 톱니(꾹) 「조작: 눌러서 붙이기 / 다이얼 돌리기」 ② 수준 고르기 화면 아래 작은 단추(0.7초 **꾹** 눌러야 바뀜 — 학생이 실수로 안 바꾸게, 짧게 누르면 안내만) ③ 관리 화면 「글자 짝꿍」 탭 「기본 조작」.
 
 ```js
+// 다이얼 판의 도움 단계 알림(2026-12-07): onHint(l) — l = 1·2·3 도움이 올라옴, 0 = 도움 표시 지움(활동은 이걸로 그림 「글자 보기」 안내를 켜고 꺼요)
 // 다이얼 하나(다른 화면에서 써도 돼요)
 var d = JMHangulDial.render(hostEl, { list: JMHangulDial.listFor('hard', 'c', 'ㄷ'), answer: 'ㄷ', role: 'c', start: 0, magnet: 0,
   onPick: function (j) {}, onSettle: function (j) {}, onConfirm: function () {} });
@@ -107,6 +109,23 @@ d.step(1); d.goto(2, 600); d.value(); d.index(); d.lock(); d.destroy();
 // 글자 하나 다이얼 판(활동이 쓰는 것)
 JMHangulDial.board(hostEl, { syl: JMHangulLogic.jamoOf('닭'), level: 'hard', todo: ['c','v','f'], speak, ding, msg, onPreview(r, j, state), onRight(r, j, rec), onWrong, onDone });
 // 순수 계산(node): listFor · fullList · startFor · magnetFor · snapIndex · dirTo · rolesFor · answerFor · mapRoles · passSound
+```
+
+## 3-2. 글자 보기 힌트(2026-12-07) — 그림 누르면 잠깐 보기 · 「👁 글자 보기」 고정 토글
+선생님 요청(보통 「비」 화면): 「우산(그림)을 누르면 비가 보이고 사라져야 해 · 고정으로 보이게 하는 토글키도 · 모든 글자 만들기에」. 누르기·다이얼, 쉬움·보통·어려움, 만들 범위 3가지, 긴 낱말, 위젯, 쉬움 구경·보통 시범, 평가 모두 같은 방식이에요.
+- **잠깐 보기(peek)**: 만드는 중(`phase 'build'`) 그림을 누르면 낱말 소리 + 그림 아래 낱말 칸의 아직 안 만든 글자(긴 낱말은 작업 칸 위 미리보기 줄 전체 — 지금 덩어리는 원래처럼 노란 테두리)와 작은 틀의 견본 글자가 **페이드+살짝 커짐(0.45초)** 으로 나타났다가 `peekSec`(기본 2.5초, 1~6초) 뒤 사라져요. 다시 누르면 처음부터 다시. `peekFrame` 이면 지금 만드는 글자 틀에도 견본이 연하게(불투명 .26, 조각 아래). 번쩍임 없음, `?fx=lite`·움직임 줄이기·`html.mg-zoom` 은 즉시 보이고 즉시 사라짐. 만들기 전(intro)·완성 뒤에는 원래대로 소리만(글자가 이미 보여요).
+- **고정 토글(show)**: 낱말 칸 옆 「👁 글자 보기」 단추(`.hf-eye`, 56px↑, `aria-pressed`, Space/Enter). 켜짐 = 진한 파랑 바탕·실선·눈 채움·「켬」 배지 / 꺼짐 = 흰 바탕·점선·빗금 눈·「끔」. 켜면 계속 보이고 낱말 소리. 한 번 켜면 그 창에서 다음 낱말에도 이어지고, 수준을 고르면 기본 조건으로 돌아가요. 가로 폰처럼 옆자리가 모자라면 낱말 줄 아래로 내려가요.
+- **기본 조건**: 쉬움은 원래 견본이 보이므로 켜진 채 시작(토글로 끌 수 있음), 그 밖은 `startShown`(기본 끔). `L.showBase(수준, startShown)`.
+- **도움 기록(별)** — 규칙은 `JMHangulLogic` 한 곳: `peekIsHelp(kind, shown, base)` · `markPeek(rec, kind, counts)`. 잠깐 보기 = 그 칸(지금 고르는 칸의 `rec`)을 도움 1단계로, 고정은 **기본 조건보다 더 보여 줄 때만**(쉬움·처음부터 보이기로 켜진 것은 빼요) 켜 둔 동안 맞힌 칸을 도움으로. `peekCountsHelp`(기본 켬)가 꺼지면 `rec.pk` 표시만 남고 도움으로 세지 않아요. 도움 사다리와 같은 규칙(`rec.help ≥ 1` → `isInd` 거짓 → 별·「틀린 것 다시」에 반영). `summarize(...).peek` = 글자를 본 칸 수.
+- **도움 사다리 1단계 안내**: 기존 시간 지연 ① 단계(조각 반짝)와 같은 때부터 그림 테두리가 은은하게 빛나요(`.hf-pic.hf-peekcue`, 정지 빛·반짝임 없음, 흐린 그림이 다시 선명해짐). 새 단계를 더하지 않아 시간·도움 단계 수는 그대로. 글자가 보이는 중이거나 학생이 움직이면(조각 누름·다이얼 돌림) 꺼져요. 다이얼은 `board` 의 `onHint(l)` 로 알려요.
+- **위젯(mount)**: 낱말 자리(`.hfm-word`, role=button·Enter/Space)를 누르면 소리 + 아직 안 만든 글자가 `peekSec` 동안(틀에도 연하게). 쉬움(위젯 기본)은 처음부터 보임. 위젯 폭 280px↑이고 글자 칸이 24px↑일 때만 「👁」(48px) 토글, 좁으면 생략. 위젯은 별을 세지 않아요.
+- **설정**(모두 `jm.level.hangul` 안, `saveRec`/관리 화면 `writeRec` 로 다른 칸 scope·input·level·hintSec·words·days 를 지우지 않고 합쳐 저장): `peekSec`(1~6, 0.5초 단위) · `peekFrame` · `showToggle` · `startShown` · `peekCountsHelp`. 위치: ① 글자 짝꿍 톱니(꾹) 「글자 보기 힌트」 ② 관리 화면 「글자 짝꿍」 탭 「글자 보기 힌트」(시간 −/＋ · 스위치 4개). `open`·`mount`·`button` 옵션에 같은 이름으로 주면 그 값이 이겨요(`L.peekOpts(저장값, 옵션)`).
+- 시험·점검용: `inst.peek()` · `inst.setShow(true|false)`(학생이 누른 것과 같음) · 위젯 `w.peek()` · `w.setShow()`. 사용 기록 `jm-usage`: `hf-peek` · `hf-show` · `hf-peekset`.
+
+```js
+L.peekOpts({ peekSec: 4 }, { showToggle: false }) // {peekSec:4, peekFrame:true, showToggle:false, startShown:false, peekCountsHelp:true}
+L.clampPeek(9) // 6    L.showBase('easy', false) // true    L.peekIsHelp('show', true, true) // false(쉬움 기본)
+L.markPeek(rec, 'peek', true) // rec.pk = 'peek', rec.help = max(help, 1)
 ```
 
 ## 4. JMHangulFlip.mount(el, options) — 어디에든 끼우는 작은 위젯
@@ -118,6 +137,7 @@ var w = JMHangulFlip.mount(document.querySelector('#meal-card .slot'), {
   level: 'easy',              // 기본 쉬움
   scope: 'all',               // 만들 범위(없으면 선생님 기본 범위) — 「⤢ 크게 하기」로 열 때도 같은 범위
   input: 'dial',              // 조작(없으면 선생님 기본) — 'dial' 이면 조각 2개 대신 축소 다이얼 1개(틀 높이, 이웃 톡·끌기·휠·↑↓, 'm' 크기에서 틀이 101px↑면 ▲▼)
+  peekSec: 2.5, showToggle: true, …, // 글자 보기 힌트(3-2) — 낱말 자리 누르면 잠깐 보기, 넓으면 「👁」
   openFull: true,             // 「⤢ 크게 하기」 단추(누르면 open 같은 낱말). false = 단추 없음. 함수면 단추를 누를 때 그 함수({word, item})를 불러요(여는 방법을 직접)
   onDone: function (r) { /* r.word, r.item */ }
 });
@@ -186,5 +206,7 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 - `node test/hangul/hangul-logic.test.mjs` · `node test/hangul/hangul-ext.test.mjs` (11172자 왕복, 겹받침·쌍자음·합성 모음, splitWord, normalizeMenu, isBuildable)
 - `node test/hangul/hangul-scope.test.mjs` (만들 범위 3 × 수준 3 × 낱말, 학습지 대체 코드 일치, 설정 병합이 input 등 다른 칸을 지우지 않음)
 - `python3 test/hangul/hangul-ext.pw.py` (4개 화면 × 낱말 5개 × 수준 3, 위젯 240×140·400×220)
+- `node test/hangul/hangul-peek.test.mjs` (글자 보기: 설정 합치기·값 다듬기·기본 조건·도움 기록 규칙·별 계산·저장 병합)
+- `python3 test/hangul/hangul-peek.pw.py [출력폴더] [대표 스크린샷 폴더]` (4개 화면 × 보통 「비」 누르기·다이얼 · 어려움 「닭갈비」 · 긴 낱말 all: 그림 누르기 → 보였다 사라짐(시간차 두 장) · 토글 켬/끔 · 겹침·56px · 키보드 · ?fx=lite · 사다리 1단계 그림 안내 · 쉬움 기본 · 톱니 병합 · 위젯)
 - `node test/hangul/hangul-dial.test.mjs` (다이얼 목록 수준별·순환·스냅·방향·정답 판정·합성 모음/겹받침 한 항목)
 - `python3 test/hangul/hangul-dial.pw.py [출력폴더] [대표 스크린샷]` (다이얼 모드 4개 화면 × 아기·감·곰·닭갈비, 끌기·터치·▲▼·↑↓·휠, 정해요 없이 확정 안 됨·틀릴 때 힌트, 꾹 눌러 바꾸기·저장 병합, 위젯, ?fx=lite) — 시험 쪽 `test/hangul/dial.html`

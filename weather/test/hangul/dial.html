@@ -8,6 +8,7 @@
 <script src="../../js/hangul-logic.js"></script><script src="../../js/hangul-words.js"></script><script src="../../js/hangul-dial.js"></script><script src="../../js/hangul-flip.js"></script>
 <script>
   // ?input=dial|tap · level=1|2|3 · w=감,곰 · tempo=0.4 · fx=lite · widget=1(위젯 시험: 400x220 m · 240x140 s) · picker=1(수준 고르기부터)
+  //   scope=all|chunks|level · peekSec=2.5 · peekFrame=0|1 · showToggle=0|1 · startShown=0|1 · peekCountsHelp=0|1 (글자 보기 힌트 — 없으면 저장값·기본값)
   var q = new URLSearchParams(location.search);
   if (q.get('fx') === 'lite') document.documentElement.classList.add('fx-lite');
   window.spoken = []; window.chimes = 0; window.done = [];
@@ -17,11 +18,13 @@
     wr.innerHTML = '<div class="box" id="w1" style="width:400px;height:220px"></div><div class="box" id="w2" style="width:240px;height:140px"></div>';
     document.body.appendChild(wr);
     window.W = {
-      w1: JMHangulFlip.mount(document.getElementById('w1'), { word: q.get('w1') || '곰', size: 'm', level: q.get('wl') || 'hard', input: 'dial', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
-      w2: JMHangulFlip.mount(document.getElementById('w2'), { word: q.get('w2') || '아기', size: 's', input: 'dial', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } })
+      w1: JMHangulFlip.mount(document.getElementById('w1'), { word: q.get('w1') || '곰', size: 'm', level: q.get('wl') || 'hard', input: q.get('winput') || 'dial', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
+      w2: JMHangulFlip.mount(document.getElementById('w2'), { word: q.get('w2') || '아기', size: 's', input: q.get('winput') || 'dial', level: q.get('wl2') || undefined, speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } })
     };
   } else {
+    var pk = function (k) { var v = q.get(k); return v == null ? undefined : k === 'peekSec' ? +v : v === '1'; };
     window.__inst = JMHangulFlip.open(document.body, { level: q.get('picker') ? undefined : (q.get('level') || 1), input: q.get('input') || undefined, words: q.get('w') ? q.get('w').split(',') : undefined, tempo: +q.get('tempo') || 1,
+      scope: q.get('scope') || undefined, peekSec: pk('peekSec'), peekFrame: pk('peekFrame'), showToggle: pk('showToggle'), startShown: pk('startShown'), peekCountsHelp: pk('peekCountsHelp'),
       speak: sp, chime: ch, onClose: function () { window.closed = 1; } });
   }
 </script></body></html>

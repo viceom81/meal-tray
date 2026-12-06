@@ -9,6 +9,8 @@
  *        config.js hangulHooks · hangulHooksOff 는 기본값(저장값이 없을 때). 급식판 앱(/tray/)도 같은 키를 읽어요.
  *        위치별 범위는 같은 키의 scope:{위치 id: 값}(고르지 않은 위치는 기본 범위를 따라요).
  *        ③④ 글자 짝꿍 활동의 선생님 설정과 같은 칸 'jm.level.hangul' 의 level · scope · input(기본 조작 — 눌러서 붙이기·다이얼 돌리기) · hintSec 만 고쳐요(낱말·기록 등 다른 칸은 그대로 — 읽고 합쳐 저장).
+ *        ⑥ 글자 보기 힌트(2026-12-07): 같은 칸의 peekSec(보여 주는 시간 1~6초) · peekFrame(글자 틀에도 비춰 보이기) · showToggle(학생에게 「글자 보기」 단추) ·
+ *           startShown(처음부터 글자 보이기) · peekCountsHelp(글자 보기 쓰면 도움으로 셈) — 글자 짝꿍 톱니의 「글자 보기 힌트」와 같은 값.
  * 스위치는 56px 큰 토글(role="switch"). 모든 글자는 textContent/고정 문자열만 넣어요.
  */
 (function (global) {
@@ -24,6 +26,11 @@
   function $(s) { return root && root.querySelector(s); }
   function lvList() { var l = HL(); return l && l.LEVELS ? l.LEVELS : LV_FALLBACK; }
   function hintRange() { var l = HL(); return { min: l ? l.HINT_MIN : 2, max: l ? l.HINT_MAX : 10, base: l ? l.HINT_BASE : 4 }; }
+  var PK_ROWS = [['peekFrame', '글자 틀에도 비춰 보이기', '그림을 눌러 잠깐 볼 때 만드는 글자 틀에도 견본이 연하게'], ['showToggle', '학생에게 「글자 보기」 단추 보이기', '끄면 그림 누르기(잠깐 보기)만 돼요'],
+    ['startShown', '처음부터 글자 보이기', '쉬움은 원래 견본이 보여서 늘 켜진 채 시작(학생이 단추로 끌 수 있어요)'], ['peekCountsHelp', '글자 보기 쓰면 도움으로 셈', '켜면 글자를 본 칸은 「도움 받음」 → 별 계산에 반영(쉬움·처음부터 보이기로 켜진 것은 빼요)']];
+  var PK_DEF = { peekSec: 2.5, peekFrame: true, showToggle: true, startShown: false, peekCountsHelp: true };
+  function peekOpts() { var l = HL(), r = readRec(); if (l && l.peekOpts) return l.peekOpts(r); var o = {}; Object.keys(PK_DEF).forEach(function (k) { o[k] = r[k] != null ? r[k] : PK_DEF[k]; }); return o; }
+  function clampPeek(v) { var l = HL(); if (l && l.clampPeek) return l.clampPeek(v); v = Math.round(+v * 2) / 2; return isFinite(v) && v > 0 ? Math.max(1, Math.min(6, v)) : 2.5; }
   function clampHint(v) { var l = HL(), r = hintRange(); if (l && l.clampHint) return l.clampHint(v); v = Math.round(+v); return isFinite(v) ? Math.max(r.min, Math.min(r.max, v)) : r.base; }
   function readRec() { try { var v = JSON.parse(localStorage.getItem(LSK) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
   function writeRec(patch) { var r = readRec(); Object.keys(patch).forEach(function (k) { r[k] = patch[k]; }); try { localStorage.setItem(LSK, JSON.stringify(r)); } catch (e) {} }
@@ -76,6 +83,10 @@
     '<input type="range" id="hhaHint" step="1" aria-label="힌트 대기 시간(초)"><button type="button" class="hha-step" data-hh-step="1" aria-label="1초 늘리기">＋</button>' +
     '<output id="hhaHintV" for="hhaHint"></output></div>' +
     '<p class="adm-note small" id="hhaHintNote"></p>' +
+    '<div class="hha-sec">글자 보기 힌트 <small style="font-weight:400;color:#6A7A8A">(만드는 중 그림을 누르면 낱말이 잠깐 보였다 사라져요 · 「👁 글자 보기」를 켜면 계속 보여요 — 글자 짝꿍 톱니와 같은 값)</small></div>' +
+    '<div class="hha-hint"><span style="font-size:16px;font-weight:600;color:#2B4A60">보여 주는 시간</span><button type="button" class="hha-step" data-hh-pk="-0.5" aria-label="0.5초 줄이기">−</button>' +
+    '<output id="hhaPkV" aria-live="polite"></output><button type="button" class="hha-step" data-hh-pk="0.5" aria-label="0.5초 늘리기">＋</button></div>' +
+    '<div class="hha-list" id="hhaPk"></div>' +
     '<div class="adm-actions"><button type="button" class="adm-btn ghost" id="hhaReset">처음 설정(config)으로</button><span id="hhaMsg" class="adm-msg" role="status" aria-live="polite"></span></div>' +
     '<div class="hha-state" id="hhaState" role="status"></div>' +
     '</div>';
@@ -120,6 +131,17 @@
     inp.min = r.min; inp.max = r.max; inp.value = hv; $('#hhaHintV').textContent = hv + '초';
     var hl = HL(), lad = hl && hl.hintDelays ? hl.hintDelays('normal', hv, false) : null;
     $('#hhaHintNote').textContent = (lad ? '보통 기준: ① ' + (lad[0] / 1000).toFixed(1) + '초 반짝 → ② ' + (lad[1] / 1000).toFixed(1) + '초 손가락 → ③ ' + (lad[2] / 1000).toFixed(1) + '초 틀린 보기 흐리게. ' : '') + '쉬움은 더 빨리(×0.6), 어려움은 천천히(×1.5). 글자 짝꿍 안 톱니(꾹 누르기)와 같은 값이에요.';
+    // 글자 보기 힌트
+    var po = peekOpts(), pkBox = $('#hhaPk');
+    $('#hhaPkV').textContent = po.peekSec + '초';
+    if (!pkBox.firstChild) PK_ROWS.forEach(function (x) {
+      var row = document.createElement('div'); row.className = 'hha-row';
+      var tx = document.createElement('div'); tx.className = 'hha-tx'; var b2 = document.createElement('b'); b2.textContent = x[1]; var sm2 = document.createElement('small'); sm2.textContent = x[2]; tx.appendChild(b2); tx.appendChild(sm2);
+      var s2 = document.createElement('button'); s2.type = 'button'; s2.className = 'hha-sw'; s2.setAttribute('role', 'switch'); s2.setAttribute('data-hh-pkb', x[0]); s2.setAttribute('aria-label', x[1]);
+      s2.appendChild(document.createElement('i')); s2.appendChild(document.createElement('span'));
+      row.appendChild(tx); row.appendChild(s2); pkBox.appendChild(row);
+    });
+    [].forEach.call(pkBox.querySelectorAll('[data-hh-pkb]'), function (s2) { sw(s2, !!po[s2.getAttribute('data-hh-pkb')]); });
     // 상태
     var offN = p.off.length, n = h.PLACES.length;
     $('#hhaState').textContent = (p.on ? '켜짐 — ' + (n - offN) + '/' + n + '곳에 단추가 붙어요' : '전체 꺼짐 — 단추·위젯이 하나도 안 붙어요') +
@@ -139,6 +161,8 @@
     else if (t.hasAttribute('data-hh-scd')) { var sv = t.getAttribute('data-hh-scd'); writeRec({ scope: sv }); usage('scope_' + sv); msg('기본 만들 범위를 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-in')) { var iv = t.getAttribute('data-hh-in') === 'dial' ? 'dial' : 'tap'; writeRec({ input: iv }); usage('input_' + iv); msg('기본 조작을 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-lv')) { var lv = +t.getAttribute('data-hh-lv'); writeRec({ level: lv }); usage('level_' + lv); msg('기본 수준을 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
+    else if (t.hasAttribute('data-hh-pkb')) { var pk = t.getAttribute('data-hh-pkb'), pv = t.getAttribute('aria-checked') !== 'true', pp = {}; pp[pk] = pv; writeRec(pp); usage('peek_' + pk + (pv ? '_on' : '_off')); msg('「' + t.getAttribute('aria-label') + '」 ' + (pv ? '켰어요.' : '껐어요.'), 'ok'); }
+    else if (t.hasAttribute('data-hh-pk')) { var ps = clampPeek(peekOpts().peekSec + (+t.getAttribute('data-hh-pk'))); writeRec({ peekSec: ps }); usage('peek_sec'); msg('글자 보여 주는 시간 ' + ps + '초', 'ok'); }
     else if (t.hasAttribute('data-hh-step')) { var v = clampHint((+$('#hhaHint').value || hintRange().base) + (+t.getAttribute('data-hh-step'))); writeRec({ hintSec: v }); msg('힌트 대기 시간 ' + v + '초', 'ok'); }
     else if (t.id === 'hhaReset') { if (!confirm('이 기기의 글자 짝꿍 단추 설정을 지우고 config.js 기본값으로 돌릴까요? (수준·힌트 시간은 그대로)')) return; h.resetPrefs(); usage('reset'); msg('처음 설정으로 돌렸어요.', 'ok'); }
     else return;
