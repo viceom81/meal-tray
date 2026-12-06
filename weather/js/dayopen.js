@@ -214,7 +214,7 @@
   //   v1({ v:1, slots, remind }) 은 처음 읽을 때 그때의 반의 첫 묶음 「아침 열기」로 옮기고, 옛 값은 'jm-weather.dayopen.v1' 에 그대로 남겨 둬요.
   //   처음 보는 반은 '반 없음' 묶음이 있으면 그것을 복사해서 시작해요(반을 정하기 전에 만든 순서가 사라지지 않게).
   // 반이 바뀌면(jm-tt-class · jm-class-change 이벤트 · 다른 탭 storage · 창을 열 때 다시 읽기) 그 반의 묶음으로 바뀌어요.
-  var MAXSETS = 9, SETNAME = 12, SUGGEST = ['아침 열기', '월요일 아침', '점심 준비', '하루 닫기', '체육 있는 날'];
+  var MAXSETS = 10, SETNAME = 12, SUGGEST = ['아침 열기', '월요일 아침', '점심 준비', '하루 닫기', '체육 있는 날'];
   // ───────── 시간대 묶음(config dayOpenSlots:false 면 꺼져요) ─────────
   // 묶음(set)에 ts 표시('morning'·'class'·'lunch'·'dismiss')를 붙이면 그 시간대 묶음이에요. 하루 열기 첫 화면은 묶음마다 큰 카드 — 지금 시간대 카드에만 「지금」.
   // 처음 보는 반(또는 처음 시간대 묶음을 쓰는 반)은 기본 4개를 한 번만 더해요(bucket.tsInit). 이미 있는 묶음은 하나도 안 바뀌어요(이름이 같은 묶음은 그 시간대 묶음으로 삼아요).
@@ -284,7 +284,9 @@
     var seen = {}, sets = (b && Array.isArray(b.sets) ? b.sets : []).filter(function (x) { return x && typeof x === 'object'; }).slice(0, MAXSETS).map(function (x, i) {
       var id = typeof x.id === 'string' && /^[\w-]{1,24}$/.test(x.id) && !seen[x.id] ? x.id : newId(); seen[id] = 1;
       var sl = cleanSlots(x.slots); if (!sl.length) sl = [null];
-      return { id: id, name: setName(x.name) || ('묶음 ' + (i + 1)), slots: sl, remind: cleanRemind(x.remind), ex: x.ex === true, ts: TSBY[x.ts] ? x.ts : '', acts: cleanActs(x.acts) };
+      var o = { id: id, name: setName(x.name) || ('묶음 ' + (i + 1)), slots: sl, remind: cleanRemind(x.remind), ex: x.ex === true, ts: TSBY[x.ts] ? x.ts : '', acts: cleanActs(x.acts) };
+      if (global.JMDaySetLogic) Object.assign(o, JMDaySetLogic.cleanMeta(x)); // 하루 세트 새 칸(icon·sub·from·to·hidden) — js/dayset-logic.js
+      return o;
     });
     if (!sets.length) sets = [exampleSet()];
     var has = function (id) { return sets.some(function (x) { return x.id === id; }); };
@@ -441,27 +443,46 @@
   // 바꾸기는 카드를 꾹(0.7초) 눌러요(톱니 꾹 누르기와 같은 규칙). 짧게 누른 톱니는 안내만.
   function cardOrder() {
     var rank = function (x) { var i = TSL.map(function (t) { return t.k; }).indexOf(x.ts); return i < 0 ? 99 : i; };
-    return BK.sets.map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rank(a.x) - rank(b.x) || a.i - b.i; }).map(function (o) { return o.x; });
+    return BK.sets.filter(function (x) { return !x.hidden; }).map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return rank(a.x) - rank(b.x) || a.i - b.i; }).map(function (o) { return o.x; });
+  }
+  // 「지금」 표시를 붙일 카드 id — 시각 범위를 정한 카드는 그 범위로, 아닌 시간대 카드는 시간대로(js/dayset-logic.js pickNow). 쉬는 날·토·일은 없음
+  function nowCardId() {
+    var d = nowD(), nk = curTs(d), L = global.JMDaySetLogic, list = cardOrder();
+    if (!L) { var f = nk ? list.filter(function (x) { return x.ts === nk; })[0] : null; return f ? f.id : ''; }
+    var off = false; try { off = !!(B().offDay && B().offDay(d)); } catch (e) {}
+    if (!slotsOn() || off || d.getDay() === 0 || d.getDay() === 6) return '';
+    return L.pickNow(list, d.getHours() * 60 + d.getMinutes(), nk);
+  }
+  function cardPic(x, first) { // 카드 그림: 고른 아이콘(이모지·그림 파일) → 없으면 첫 칸 그림
+    var ic = global.JMDaySetLogic ? JMDaySetLogic.parseIcon(x.icon) : null;
+    if (ic && ic.k === 'e') return '<span class="do-cemo" aria-hidden="true">' + esc(ic.v) + '</span>';
+    if (ic) return '<img src="' + esc(V(IC + ic.v)) + '" alt="">';
+    return first ? '<img src="' + esc(V(IC + first.icon)) + '" alt="">' : '<i class="do-cplus">+</i>';
   }
   function cardsHtml() {
-    var nowK = curTs(), marked = false, dl = dateLine();
-    var cards = cardOrder().map(function (x) {
+    var nowK = curTs(), nowId = nowCardId(), dl = dateLine(), L = global.JMDaySetLogic, ui = global.JMDaySetUI;
+    var order = cardOrder(), hid = BK.sets.length - order.length, full = BK.sets.length >= MAXSETS;
+    var cards = order.map(function (x) {
       var progs = x.slots.map(progOf).filter(function (p) { return p && !availOf(p); }), first = progs[0];
-      var mark = !!nowK && !marked && x.ts === nowK; if (mark) marked = true;
-      var ts = x.ts && TSBY[x.ts] ? TSBY[x.ts].tip : '';
+      var mark = !!nowId && x.id === nowId;
+      var ts = x.sub || (x.ts && TSBY[x.ts] ? TSBY[x.ts].tip : ''), rg = L && x.from ? L.rangeText(x.from, x.to) : '';
       return '<div class="do-cardw' + (mark ? ' now' : '') + '">' +
         '<button type="button" class="do-card' + (mark ? ' now' : '') + (progs.length ? '' : ' empty') + '" data-card="' + esc(x.id) + '"' + (progs.length ? '' : ' disabled') + ' aria-label="' + esc(x.name) + ' 열기' + (mark ? ' (지금 시간대)' : '') + '">' +
         (mark ? '<em class="do-now-tag">지금</em>' : '') +
-        '<span class="do-cpic">' + (first ? '<img src="' + esc(V(IC + first.icon)) + '" alt="">' : '<i class="do-cplus">+</i>') + '</span>' +
+        '<span class="do-cpic">' + cardPic(x, first) + '</span>' +
         '<b class="do-cname">' + esc(x.name) + (BK.def === x.id ? '<i class="do-cstar" aria-hidden="true">★</i>' : '') + '</b>' +
         '<small class="do-cdate">' + esc(dl) + '</small>' +
         '<span class="do-cmini" aria-hidden="true">' + progs.slice(0, 5).map(function (p) { return '<img src="' + esc(V(IC + p.icon)) + '" alt="">'; }).join('') + (progs.length > 5 ? '<i>+' + (progs.length - 5) + '</i>' : '') + '</span>' +
-        '<small class="do-cts">' + (progs.length ? progs.length + '칸' + (ts ? ' · ' + esc(ts) : '') : '빈 묶음 · 꾹 눌러 채워요') + '</small></button>' +
+        '<small class="do-cts">' + (progs.length ? progs.length + '칸' + (ts ? ' · ' + esc(ts) : '') + (rg ? ' · ' + esc(rg) : '') : '빈 묶음 · 꾹 눌러 채워요') + '</small></button>' +
         '<button type="button" class="do-cgear" data-gear="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' 바꾸기 (선생님은 꾹 눌러요)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
     }).join('');
-    var tsn = nowK && TSBY[nowK] ? TSBY[nowK].name : '';
-    return '<div class="do-cards" role="list" data-n="' + BK.sets.length + '">' + cards + '</div>' +
-      '<p class="do-hint do-chint">카드를 누르면 열려요. 선생님은 카드의 톱니를 <b>꾹</b> 눌러 바꿔요.</p>' +
+    var nowSet = nowId ? setById(nowId) : null, tsn = nowSet ? nowSet.name : (nowK && TSBY[nowK] && !L ? TSBY[nowK].name : '');
+    // 하루 세트 더하기(js/dayset-edit.js 가 있을 때): 「＋ 새 하루 만들기」 카드(10개 되면 숨기고 안내) · 숨긴 카드 다시 보이기 줄
+    var addc = ui && !full ? '<div class="do-cardw"><button type="button" class="do-card do-cardnew" data-do="setnew"' + lockAttr() + ' aria-label="새 하루 만들기 (선생님은 꾹 눌러요)"><span class="do-cpic"><i class="do-cplus">+</i></span><b class="do-cname">새 하루 만들기</b><small class="do-cts">' + BK.sets.length + '/' + MAXSETS + '개</small></button></div>' : '';
+    var note = ui && full ? ' <span class="do-cfull">하루는 10개까지예요</span>' : '';
+    var hidRow = ui && hid ? '<p class="do-hidrow"><button type="button" class="do-btn soft" data-ds="unhide">숨긴 하루 ' + hid + '개 다시 보이기</button></p>' : '';
+    return '<div class="do-cards" role="list" data-n="' + (order.length + (addc ? 1 : 0)) + '">' + cards + addc + '</div>' + hidRow +
+      '<p class="do-hint do-chint">카드를 누르면 열려요. 선생님은 카드의 톱니를 <b>꾹</b> 눌러 바꿔요.' + note + '</p>' +
       '<div class="do-foot cards"><div class="do-say"><img src="' + esc(mascot()) + '" alt="정이와 무니"><span>' + (tsn ? '지금은<br>「' + esc(tsn) + '」이에요' : '어떤 하루를<br>열어 볼까요?') + '</span></div>' +
       '<span class="do-sr" role="status" aria-live="polite">' + esc(E.say || '') + '</span></div>';
   }
@@ -475,6 +496,7 @@
       if (!setById(id)) return;
       gateEdit(function () {
         if (!setById(id) || E.edit) return;
+        if (global.JMDaySetUI && JMDaySetUI.open) { chime(); JMDaySetUI.open(id); return; } // 하루 세트 편집창(js/dayset-edit.js)
         chime(); selectSet(id); E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = null; log('btn', 'dayopen_edit'); render();
       });
     }, 700);
@@ -707,6 +729,7 @@
     }
     chime();
     if (k === 'start') { start(); return; }
+    if (k === 'setnew' && !E.edit && global.JMDaySetUI && JMDaySetUI.open) { JMDaySetUI.open(null); return; } // 카드 줄의 「＋ 새 하루 만들기」
     if (k === 'setnew' && BK.sets.length < MAXSETS) { // 새 묶음: 처음 예시 칸으로 만들고 바꾸기 화면 + 이름 짓기
       var nx = exampleSet(uniqName('새 묶음')); BK.sets.push(nx); selectSet(nx.id);
       E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = { k: 'name', id: nx.id, val: '', isNew: true }; log('btn', 'dayopen_set_new');
@@ -1344,6 +1367,10 @@
   global.JMDayOpen = {
     open: open, start: start, stop: function () { if (R) { closeAll(R.list[R.i]); end(); } }, next: next,
     running: function () { return !!R; }, noFs: function () { return !!R; },
+    // 하루 세트 편집창(js/dayset-edit.js)이 쓰는 연결 — 저장 묶음(bk)·저장·카드 다시 그리기·옛 바꾸기 화면(칸 끌기·사이트·알림)으로 가기
+    ds: { bk: function () { return BK; }, save: dbSave, newId: newId, max: MAXSETS, progOf: progOf, avail: availOf, tsl: TSL, def: DEF.slice(), chime: chime, V: V, ic: IC, chip: chipCheck,
+      refresh: function () { if (box() && !R && !E.edit) render(); },
+      advanced: function (id) { if (!setById(id) || !box()) return false; selectSet(id); E.edit = true; E.sel = -1; E.pick = -1; E.site = null; E.panel = null; render(); return true; } },
     programs: progList, registry: REG, curTs: curTs, slotsOn: slotsOn, dateLine: dateLine, timeSlots: TSL.map(function (t) { return { k: t.k, name: t.name, slots: t.slots.slice() }; }), runAct: runAct, stepActs: function (id) { return stepActs(progOf(id)).map(function (e) { return e.id; }); }, defaults: DEF.slice(), parseSite: parseSite, sites: sitesLoad,
     state: function () { return { cls: CK, set: ST.id, name: ST.name, sets: BK.sets.map(function (x) { return { id: x.id, name: x.name, n: x.slots.length, remind: x.remind.on ? remindTime(x) : '' }; }), defSet: BK.def,
       slots: ST.slots.slice(), def: !!ST.ex, ts: ST.ts || '', nowTs: curTs(), view: E && E.edit ? 'edit' : slotsOn() ? 'cards' : 'detail', sets2: BK.sets.map(function (x) { return { id: x.id, name: x.name, ts: x.ts || '', slots: x.slots.slice() }; }), remind: Object.assign({}, ST.remind), run: R ? { i: R.i, n: R.list.length, phase: R.phase, id: R.list[R.i] && R.list[R.i].id } : null }; }
