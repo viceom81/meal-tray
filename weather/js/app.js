@@ -602,7 +602,8 @@
       (isNow() ? '<div class="wx-golist"><button type="button" class="wq-go" data-wq="detail"><img src="' + esc(slot.icon) + '" alt=""><span><b>오늘 날씨 고르기</b><small>그림 중에서 오늘 날씨를 찾아요</small></span></button>' +
         '<button type="button" class="wq-go" data-wxstudy="1"><img src="' + esc(V('bar/icons/btn_thermo.svg')) + '" alt=""><span><b>날씨 학습</b><small>온도계 공부 · 날씨 고르기</small></span></button></div>' : '') +
       '<div class="pop-foot">' + esc(updatedText()) + ' · ' + $('dataCredit').innerHTML + '날씨 아이콘: 기상청 날씨누리(<a href="https://www.weather.go.kr" target="_blank" rel="noopener">www.weather.go.kr</a>, 공공누리 제4유형)<span class="wxt-src"></span></div>';
-    openModal(html, { name: 'detail', cls: TB ? 'wxt-box' : '', width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
+    var SF = window.JMSunFlow && JMSunFlow.on();   // 해 → 날씨 자세히·학습 활동이 한 틀(js/sun-flow.js · config.sunFlow)
+    openModal(html, { name: 'detail', cls: (TB ? 'wxt-box' : '') + (SF ? ' sf-box' : ''), width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
     if (TB) try {
       TB.bind($('modalBox'), { board: S.board.board || null, now: now(), offDay: offDay, V: V, esc: esc, chime: chime, dustFace: DUST_FACE,
         setSrc: function (t) { var e = $('modalBox').querySelector('.wxt-src'); if (e) e.textContent = t ? ' · ' + t : ''; } });
@@ -612,7 +613,8 @@
     var wsb = $('modalBox').querySelector('[data-wxstudy]'); if (wsb) wsb.addEventListener('click', function () { chime(); try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxbundle_detail' } })); } catch (e) {} if (window.JMBundle) JMBundle.open('weather'); else openWxQuiz('detail'); }); // 날씨 학습 모음(온도계 공부·날씨 고르기) — 학습 칩과 같은 곳
     var gh = $('modalBox').querySelector('.wxg-hero'); if (gh) gh.addEventListener('click', function () { chime(); speak(gh.getAttribute('data-say') || ''); }); // 큰 그림을 누르면 읽어 줘요
     if (tab !== 'now') { var tb = $('modalBox').querySelector('.wxt-tab[data-wxt="' + tab + '"]'); if (tb) tb.click(); }
-    sayWeather(slot);
+    if (SF) JMSunFlow.detailOpened({ tab: tab, title: slotTitle(slot) + ' ' + slot.word + (slot.temp == null ? '' : ' ' + slot.temp + '°'), icon: slot.icon, say: GW && GI ? GW.sayOf(GI) : '', info: GI });
+    if (!(SF && JMSunFlow.quiet())) sayWeather(slot);   // 활동에서 날씨 창으로 돌아올 때는 다시 읽지 않아요
   }
 
   function openDust(fromBar) {
@@ -1230,7 +1232,7 @@
       openSndMenu($('sndMenu').hidden);
     });
     $('skyObj').addEventListener('click', function (e) {
-      if (TCFG().enabled !== false && e.target && e.target.closest && e.target.closest('#skyTh, #skyTemp')) { e.stopPropagation(); openThermo('pill'); return; }   // 알약 온도계·숫자(낱말) = 온도계 활동
+      if (TCFG().enabled !== false && e.target && e.target.closest && e.target.closest('#skyTh, #skyTemp')) { e.stopPropagation(); if (window.JMSunFlow) JMSunFlow.expect('thermo'); openThermo('pill'); return; }   // 알약 온도계·숫자(낱말) = 온도계 활동
       openDetail(e);
     });
     window.addEventListener('jm-env', renderSkyTemp);
@@ -1294,6 +1296,7 @@
     else if (id === 'credits') openCredits();
   }
 
+  if (window.JMSunFlow) JMSunFlow.attach({ detail: openDetail, thermo: openThermo, quiz: openWxQuiz, dress: openDressUp });   // 해 → 날씨 자세히·활동 한 틀(js/sun-flow.js)
   window.JMBoard = {
     now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },

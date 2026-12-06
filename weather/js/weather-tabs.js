@@ -7,30 +7,37 @@
  *     ctx = { board: S.board.board(새 자료 모양, js/api/weather-data.js buildBoard), now: Date, offDay(d) → '' | 쉬는 날 이름,
  *             esc, V, chime(), dustFace: {등급: 그림}, setSrc(text) }
  * 자료: Open-Meteo 예보(같은 호출에 7일·자외선·가시거리·풍향·돌풍·기압 추가) · 미세먼지는 기존 CAMS 값.
+ * 「공부」 탭(5번째): config.sunFlow 'unified' 일 때만(js/sun-flow.js 가 학습 활동 카드를 줘요) — 그림 카드를 누르면 같은 틀에서 활동이 열려요.
  * 창을 열 때마다 「지금」부터 보여요(학생 화면이 늘 같은 데서 시작) — 마지막 탭은 기억하지 않아요.
  * 아이콘: 기상청 날씨누리 세트(img/kma/) 재사용, 나머지는 선 그림(SVG).
  */
 (function (global) {
   'use strict';
-  var TABS = [
+  var BASE = [
     { id: 'now', label: '지금' },
     { id: 'hours', label: '시간별' },
     { id: 'week', label: '이번 주' },
     { id: 'more', label: '자세히' }
   ];
+  var STUDY = { id: 'study', label: '공부' };
+  var TABS = BASE;   // html()/bind() 가 부를 때마다 맞춰요(공부 탭은 sunFlow unified 일 때만)
+  function SF() { var F = global.JMSunFlow; return F && typeof F.on === 'function' && F.on() && typeof F.studyItems === 'function' ? F : null; }
+  function tabsNow() { return SF() ? BASE.concat([STUDY]) : BASE; }
   var CLASS_FROM = 8 * 60 + 40, CLASS_TO = 14 * 60 + 30; // 수업 시간대(8:40~14:30): 이 사이의 정시 칸에 띠
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
   var SRC = {
     now: '',
     hours: '시간별 예보: Open-Meteo',
     week: '이번 주 예보: Open-Meteo',
-    more: '자외선·해 뜨고 지는 시각·비 양·바람·기압·가시거리·구름: Open-Meteo · 미세먼지: CAMS(Open-Meteo)'
+    more: '자외선·해 뜨고 지는 시각·비 양·바람·기압·가시거리·구름: Open-Meteo · 미세먼지: CAMS(Open-Meteo)',
+    study: ''
   };
   var IC = {
     now: '',
     hours: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
     week: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
-    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>'
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>',
+    study: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4.2 12 6c2.5-1.8 5-2 8-.5V19c-3-1.5-5.5-1.3-8 .5-2.5-1.8-5-2-8-.5z"/><path d="M12 6v13.5"/></svg>'
   };
   var UMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/><path d="M12 3v0"/></svg>';
   var CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -45,6 +52,7 @@
 
   // ───────── 탭 줄 + 칸 ─────────
   function html(nowHtml, firstLabel, firstIcon) {
+    TABS = tabsNow();
     var tabs = TABS.map(function (t, i) {
       var on = i === 0, lab = i === 0 && firstLabel ? firstLabel : t.label;
       var ic = i === 0 ? (firstIcon ? '<img src="' + esc(firstIcon) + '" alt="">' : '') : IC[t.id];
@@ -53,7 +61,7 @@
     var pans = TABS.map(function (t, i) {
       return '<div class="wxt-pan' + (i === 0 ? ' on' : '') + '" role="tabpanel" id="wxtPan-' + t.id + '" aria-labelledby="wxtTab-' + t.id + '"' + (i === 0 ? '' : ' aria-hidden="true"') + ' data-pan="' + t.id + '">' + (i === 0 ? nowHtml : '') + '</div>';
     }).join('');
-    return '<div class="wxt"><div class="wxt-tabs" role="tablist" aria-label="날씨 보기">' + tabs + '</div><div class="wxt-pans">' + pans + '</div></div>';
+    return '<div class="wxt"><div class="wxt-tabs" role="tablist" aria-label="날씨 보기" style="grid-template-columns:repeat(' + TABS.length + ',minmax(0,1fr))">' + tabs + '</div><div class="wxt-pans">' + pans + '</div></div>';
   }
 
   function soft(title, sub) {
@@ -152,7 +160,7 @@
 
   function card(k, pic, word, val, opt) {
     opt = opt || {};
-    return '<div class="wxt-c' + (opt.na ? ' na' : '') + '" style="background:' + (opt.bg || '#F4F8FB') + '"><span class="k">' + esc(k) + '</span><span class="row"><span class="pic">' + pic + '</span><span class="col"><b' + (opt.color ? ' style="color:' + opt.color + '"' : '') + '>' + esc(word) + '</b>' + (val ? '<small>' + val + '</small>' : '') + '</span></span></div>';
+    return '<div class="wxt-c' + (opt.na ? ' na' : '') + '"' + (opt.sf && !opt.na ? ' data-sf="' + opt.sf + '"' : '') + ' style="background:' + (opt.bg || '#F4F8FB') + '"><span class="k">' + esc(k) + '</span><span class="row"><span class="pic">' + pic + '</span><span class="col"><b' + (opt.color ? ' style="color:' + opt.color + '"' : '') + '>' + esc(word) + '</b>' + (val ? '<small>' + val + '</small>' : '') + '</span></span></div>';
   }
   function moreHtml(B, ctx) {
     if (!B || !B.ext || !B.ext.more || !B.more) return soft('자세한 날씨를 받지 못했어요', FAIL_SUB);
@@ -163,7 +171,7 @@
     // 2. 공기(미세먼지·초미세먼지: 기존 CAMS 값 · 단계 색)
     var F = ctx.dustFace || {};
     function dust(k, g, w, v) { return '<span class="ds"><img src="' + esc(ctx.V(F[g || 0] || F[0] || '')) + '" alt=""><span><em>' + k + '</em><b style="color:' + (DCOL[g || 0]) + '">' + esc(w || NA) + '</b>' + (v == null ? '' : '<small>' + v + '㎍/㎥</small>') + '</span></span>'; }
-    out.push('<div class="wxt-c air" style="background:' + DBG[Math.max(D.grade10 || 0, D.grade25 || 0)] + '"><span class="k">공기</span><span class="row two">' + dust('미세먼지', D.grade10, D.word10, D.pm10) + dust('초미세먼지', D.grade25, D.word25, D.pm25) + '</span></div>');
+    out.push('<div class="wxt-c air" data-sf="dust" style="background:' + DBG[Math.max(D.grade10 || 0, D.grade25 || 0)] + '"><span class="k">공기</span><span class="row two">' + dust('미세먼지', D.grade10, D.word10, D.pm10) + dust('초미세먼지', D.grade25, D.word25, D.pm25) + '</span></div>');
     // 3. 해 뜨고 지는 시각
     var sr = hm(M.sunrise), ss = hm(M.sunset);
     out.push('<div class="wxt-c sun' + (sr || ss ? '' : ' na') + '" style="background:#FFF6E6"><span class="k">해 뜨고 지는 시각</span><span class="row two">' +
@@ -171,14 +179,14 @@
       '<span class="sn">' + horizonSvg(false) + '<span><em>해 지는 시각</em><b>' + esc(ss || '-') + '</b></span></span></span></div>');
     // 4. 오늘 비·눈 양
     var p = M.precipToday;
-    if (p != null) out.push(card('오늘 비·눈 양', dropSvg(p > 0 ? '#3A8FD9' : '#BFD6EA'), p < 0.1 ? '안 와요' : p < 5 ? '조금 와요' : p < 20 ? '와요' : '많이 와요', (Math.round(p * 10) / 10) + 'mm<br>' + (p < 0.1 ? '우산 없어도 돼요' : '우산을 챙겨요'), { bg: '#EAF3FB' }));
+    if (p != null) out.push(card('오늘 비·눈 양', dropSvg(p > 0 ? '#3A8FD9' : '#BFD6EA'), p < 0.1 ? '안 와요' : p < 5 ? '조금 와요' : p < 20 ? '와요' : '많이 와요', (Math.round(p * 10) / 10) + 'mm<br>' + (p < 0.1 ? '우산 없어도 돼요' : '우산을 챙겨요'), { bg: '#EAF3FB', sf: 'rain' }));
     else out.push(card('오늘 비·눈 양', dropSvg('#C9D3DC'), NA, '', { na: true }));
     // 5. 바람(방향 화살표 · 세기 · 돌풍)
     if (M.windDir != null || M.windMs != null) {
       var w = M.windMs || 0, ws = w < 4 ? '약한 바람' : w < 9 ? '조금 센 바람' : '센 바람';
       var from = M.windDir == null ? '' : DIR8[Math.round(((M.windDir % 360) + 360) % 360 / 45) % 8] + '쪽에서';
       out.push(card('바람', M.windDir == null ? '<img src="' + esc(ctx.V('img/icons/weather_06_wind.png')) + '" alt="">' : arrowSvg(M.windDir + 180), ws,
-        esc((from ? from + ' ' : '') + (M.windMs == null ? '' : Math.round(w) + 'm/s')) + (M.gust != null ? '<br>돌풍 ' + Math.round(M.gust) + 'm/s' : ''), { bg: '#EEF8F3', color: w >= 9 ? '#C2410C' : null }));
+        esc((from ? from + ' ' : '') + (M.windMs == null ? '' : Math.round(w) + 'm/s')) + (M.gust != null ? '<br>돌풍 ' + Math.round(M.gust) + 'm/s' : ''), { bg: '#EEF8F3', color: w >= 9 ? '#C2410C' : null, sf: 'wind' }));
     } else out.push(card('바람', '<img src="' + esc(ctx.V('img/icons/weather_06_wind.png')) + '" alt="">', NA, '', { na: true }));
     // 6. 기압
     if (M.pressure != null) { var pr = Math.round(M.pressure); out.push(card('기압', gaugeSvg(pr), pr >= 1020 ? '높아요' : pr <= 1005 ? '낮아요' : '보통이에요', pr + 'hPa', { bg: '#F2F5FA' })); }
@@ -192,12 +200,22 @@
     else out.push(card('구름 양', '<img src="' + esc(ctx.V('img/kma/kma_02_mostly_cloudy.png')) + '" alt="">', NA, '', { na: true }));
     return '<div class="wxt-more">' + out.join('') + '</div>';
   }
+  // ───────── 공부(sunFlow unified): 그림 카드 → 같은 틀에서 활동 ─────────
+  function studyHtml() {
+    var F = SF(); if (!F) return soft('공부 활동을 아직 못 불러왔어요', '잠시 뒤 다시 눌러 주세요.');
+    var cards = F.studyItems().map(function (it) {
+      return '<button type="button" class="sf-card" role="listitem" data-sf="' + esc(it.id) + '" aria-label="' + esc(it.name + (it.lv ? ' ' + it.lv + '단계' : '') + ' (눌러서 공부)') + '">' +
+        '<img src="' + esc(it.icon) + '" alt=""><b>' + esc(it.name) + '</b>' + (it.lv ? '<small>' + it.lv + '단계</small>' : '<small>&nbsp;</small>') + '</button>';
+    }).join('');
+    return '<div class="sf-study" role="list" aria-label="날씨 공부">' + cards + '</div>';
+  }
   var DCOL = { 0: '#7A8794', 1: '#1F7BD8', 2: '#14A048', 3: '#E0761F', 4: '#E03B3B' };
   var DBG = { 0: '#F1F1F1', 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   // ───────── 묶기: 누르기 · 키보드 ─────────
   function bind(box, ctx) {
     var root = box && box.querySelector('.wxt'); if (!root) return;
+    TABS = tabsNow();
     ctx.esc = ctx.esc || esc; ctx.V = ctx.V || function (u) { return u; };
     var drawn = { now: true }, cur = 'now';
     var B = ctx.board;
@@ -205,7 +223,7 @@
       if (drawn[id]) return;
       var pan = root.querySelector('[data-pan="' + id + '"]'); if (!pan) return;
       var h = '';
-      try { h = id === 'hours' ? hoursHtml(B, ctx) : id === 'week' ? weekHtml(B, ctx) : moreHtml(B, ctx); }
+      try { h = id === 'hours' ? hoursHtml(B, ctx) : id === 'week' ? weekHtml(B, ctx) : id === 'study' ? studyHtml() : moreHtml(B, ctx); }
       catch (e) { console.warn('[날씨 탭]', e); h = soft('날씨 정보를 보여 주지 못했어요', FAIL_SUB); }
       pan.innerHTML = h; drawn[id] = true;
       if (id === 'hours') bindHours(pan);
@@ -227,6 +245,7 @@
       var b = e.target.closest('.wxt-tab'); if (!b || b.dataset.wxt === cur) return;
       if (ctx.chime) ctx.chime();
       try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxtab_' + b.dataset.wxt } })); } catch (x) {}
+      try { var F = global.JMSunFlow; if (F && F.onTab) F.onTab(b.dataset.wxt); } catch (x) {}
       show(b.dataset.wxt, false);
     });
     function key(e) {

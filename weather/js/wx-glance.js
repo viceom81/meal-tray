@@ -79,28 +79,30 @@
     return parts.join(' ');
   }
 
+  var SF_OF = { feel: 'thermo', rain: 'rain' };   // 칸 → 눌렀을 때 이어지는 학습(js/sun-flow.js 가 있을 때만 눌려요 · 없으면 그냥 칸)
   function tile(cls, bg, pic, k, big, sub) {
-    return '<div class="wxg-t ' + cls + '" style="background:' + bg + '"><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
+    var sf = SF_OF[String(cls).split(' ')[0]];
+    return '<div class="wxg-t ' + cls + '"' + (sf ? ' data-sf="' + sf + '"' : '') + ' style="background:' + bg + '"><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
   }
 
   /** 오늘 한눈에 html — 값이 없는 칸은 숨겨요 */
   function html(info) {
     info = info || {};
     var w = wordOf(info.temp), now = info.isNow !== false, T = [];
-    var hero = '<button type="button" class="wxg-hero" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)"' + (w ? ' style="background:' + w.bg + '"' : '') + '>' +
+    var hero = '<button type="button" class="wxg-hero" data-sf="thermo" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)"' + (w ? ' style="background:' + w.bg + '"' : '') + '>' +
       (info.icon ? '<span class="kma-tile wxg-pic"><img class="kma-ico" src="' + esc(info.icon) + '" alt=""></span>' : '') +
       '<span class="wxg-temp">' + (isNum(info.temp) ? info.temp + '<i>°</i>' : '-') + '</span>' +
       (w ? '<span class="wxg-word" style="color:' + w.ink + '">' + esc(w.word) + '</span>' : '') + '</button>';
     if (isNum(info.feels) && now) T.push(tile('feel', '#FFF4E3', ICON.feel, '체감', info.feels + '°'));
     if (isNum(info.hi) || isNum(info.lo)) {
-      T.push('<div class="wxg-t hl" style="background:#F2F6FA"><span class="hl1">' + ICON.up + '<em>최고</em><b>' + (isNum(info.hi) ? info.hi + '°' : '-') + '</b></span>' +
+      T.push('<div class="wxg-t hl" data-sf="thermo" style="background:#F2F6FA"><span class="hl1">' + ICON.up + '<em>최고</em><b>' + (isNum(info.hi) ? info.hi + '°' : '-') + '</b></span>' +
         '<span class="hl1">' + ICON.down + '<em>최저</em><b>' + (isNum(info.lo) ? info.lo + '°' : '-') + '</b></span></div>');
     }
     var rt = rainText(now ? info.rain : null, info.pop);
     if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), rt.on ? '#E6F1FC' : '#F1F4F7', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), (rt.sub ? rt.sub + ' ' : '') + (isNum(info.pop) ? '확률 ' + info.pop + '%' : '')));
     if (now && info.dust && info.dust.grade >= 1) {
       var g = info.dust.grade;
-      T.push('<div class="wxg-t dust" style="background:' + DUST_BG[g] + '"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
+      T.push('<div class="wxg-t dust" data-sf="dust" style="background:' + DUST_BG[g] + '"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
     }
     if (now && (info.sunrise || info.sunset)) {
       T.push('<div class="wxg-t sun" style="background:#FFF6E6"><span class="sn">' + ICON.rise + '<em>해 뜸</em><b>' + esc(info.sunrise || '-') + '</b></span><span class="sn">' + ICON.set + '<em>해 짐</em><b>' + esc(info.sunset || '-') + '</b></span></div>');
@@ -133,6 +135,8 @@
   function openWind(cell) {
     var W = root.JMWindAct, doc = root.document, stage = doc && doc.getElementById('stage');
     if (!W || typeof W.open !== 'function' || !stage) return false;
+    var SFL = root.JMSunFlow;   // 해 → 날씨 자세히 한 틀(config.sunFlow unified): 같은 틀 안에서 열고, 뒤로·닫기도 한 규칙
+    if (SFL && typeof SFL.on === 'function' && SFL.on() && typeof SFL.go === 'function') return SFL.go('wind', { from: 'cell' });
     var t = Date.now(); if (t - winBusy < 700) return false; winBusy = t;
     var B = root.JMBoard || {}, before = Array.prototype.slice.call(stage.children);
     try { if (typeof B.chime === 'function') B.chime(); } catch (e) {}

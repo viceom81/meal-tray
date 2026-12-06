@@ -242,6 +242,7 @@ window.WEATHER_CONFIG = {
   // 「오늘 뭐 입을까?」 마지막 단계: 우비·장화·우산이 필요한지 보는 기준 — hours 지금부터 몇 시간 안 · prob 강수확률(%) 이상 · precipMm 강수량(mm)이 이보다 크면 (지금 비·눈이 오거나 하늘 상태가 비·소나기·눈이어도 「필요」)
   // 하단 바 「날씨」 단추: 'detail' = 날씨 자세히 창(기본) · 'strip' = 예전 시간별 띠
   weatherBarOpens: 'detail',
+  sunFlow: 'unified',           // 해·바 「날씨」 → 날씨 자세히와 학습 활동(온도계·바람·날씨 고르기·미세먼지·옷 입기)을 한 틀로: 'unified'(기본) | 'classic'(예전 따로 창) — 주소 ?sunflow=classic 도 돼요
   dressRain: { hours: 2, prob: 40, precipMm: 0 },
   // 「온도계로 하는 학습활동」(js/thermo-activity.js) — 선생님이 한 곳에서 바꾸는 스위치
   //  해·달 아래 알약 온도계, 창밖 보기 온도계, 온도계 공부 큰 온도계를 누르면 열려요. 학생 기록은 이 기기(localStorage jm.level.temp)에만, 이름 없이 저장돼요.
