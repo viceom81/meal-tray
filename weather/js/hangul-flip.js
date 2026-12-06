@@ -88,9 +88,10 @@
     next: '<svg class="hf-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="hf-ps" d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
-  var ROLE_NM = { c: '자음', v: '모음', f: '받침' };
-  function roleCls(r) { return r === 'c' ? 'hf-cons' : r === 'v' ? 'hf-vow' : 'hf-fin'; }
+  var ROLE_NM = { c: '자음', v: '모음', v2: '모음', f: '받침', f2: '받침' };
+  function roleCls(r) { return r === 'c' ? 'hf-cons' : r === 'v' || r === 'v2' ? 'hf-vow' : 'hf-fin'; }
   var NONE = L.NONE;
+  var LDESC = { easy: '쉬운 글자만 만들어요 · 긴 낱말은 한 덩어리', normal: '쌍자음·ㅐㅔ까지 · 긴 낱말은 두 덩어리', hard: '모든 글자 · 받침·겹받침까지' };   // 낱말 목록(급식 등)으로 열 때 수준 설명
 
   // ═════════ 열기 ═════════
   function open(host, options) {
@@ -408,12 +409,12 @@
     function showPicker() {
       clearAll(); clearLayer(); hide('.hf-sheet'); setPhase('pick'); stage.dataset.lv = ''; $('.hf-mimg').src = BASE + 'img/mascot/mascot_idle.png';
       var sh = doc.createElement('div'); sh.className = 'hf-sheet hf-picker';
-      var si = srcInfo(), title = options.title || (si ? '오늘의 낱말: ' + si.name : (st.list ? '오늘의 낱말' : '')), first = st.list ? st.list[0] : '';
+      var si = srcInfo(), title = options.title || (si ? '오늘의 낱말: ' + si.name : (st.list ? '오늘의 낱말' : '')), first = st.list ? st.list[st.startIdx] || st.list[0] : '';
       var firstShort = first ? (L.splitWord(first)[0] || { text: first }).text + (L.splitWord(first).length > 1 ? '…' : '') : '';
       sh.innerHTML = (title ? '<div class="hf-src">' + (si ? '<span class="hf-src-ic" aria-hidden="true">' + esc(si.icon) + '</span>' : '') + '<span>' + esc(title) + '</span>' + (st.list ? '<small>' + st.list.length + '개</small>' : '') + '</div>' : '') +
         '<h2>어느 수준으로 할까요?</h2><div class="hf-lvs">' + L.LEVELS.map(function (l) {
         var ex = firstShort || { easy: '아기', normal: '고구마', hard: '감' }[l.id];
-        return '<button type="button" class="hf-lv' + (st.home === l.no ? ' hf-rec' : '') + '" data-a="lv" data-v="' + l.no + '"><span class="hf-ex" aria-hidden="true">' + esc(ex) + '</span><b>' + esc(l.name) + '</b><small>' + esc(l.desc) + '</small>' + (st.home === l.no ? '<span class="hf-tag">선생님이 정한 수준</span>' : '') + '</button>';
+        return '<button type="button" class="hf-lv' + (st.home === l.no ? ' hf-rec' : '') + '" data-a="lv" data-v="' + l.no + '"><span class="hf-ex" aria-hidden="true">' + esc(ex) + '</span><b>' + esc(l.name) + '</b><small>' + esc(st.list ? LDESC[l.id] : l.desc) + '</small>' + (st.home === l.no ? '<span class="hf-tag">선생님이 정한 수준</span>' : '') + '</button>';
       }).join('') + '</div>';
       stage.appendChild(sh); hero.innerHTML = ''; work.innerHTML = '';
       msg('수준을 골라요'); say('수준을 골라요.');
@@ -843,16 +844,20 @@
       root.classList.toggle('hfm-narrow', narrow);
       root.style.setProperty('--p', p + 'px'); root.style.setProperty('--F', F + 'px');
       drawWord();
-      var inner = q('.hfm-in'), over = inner.scrollWidth > W + 1 || inner.scrollHeight > H + 1 || H < 119 || W < 200;
+      // 상황판은 1920x1080 무대를 transform 으로 줄여요 → 실제 화면 픽셀(getBoundingClientRect)로도 봐요: 실제 높이 90px·폭 150px 미만이거나 조각이 30px 보다 작게 보이면 접어요
+      var rect = root.getBoundingClientRect(), sc = root.offsetWidth ? rect.width / root.offsetWidth : 1;
+      var inner = q('.hfm-in'), over = inner.scrollWidth > W + 1 || inner.scrollHeight > H + 1 || H < 119 || W < 200 || rect.height < 90 || rect.width < 150 || p * sc < 30;
+      ws.scale = sc;
       if (over) { root.classList.add('hfm-folded'); q('.hfm-fold').hidden = false; inner.hidden = true; }
       ws.fold = over;
     }
     var ro = global.ResizeObserver ? new global.ResizeObserver(function () { fit(); }) : null; if (ro) { ro.observe(el); ro.observe(root); }
+    function onWin() { fit(); } global.addEventListener('resize', onWin);   // transform 축소 비율은 창 크기로 바뀌어요(ResizeObserver 는 transform 을 못 봐요)
     drawRow(); fit();
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
     return {
       root: root, state: ws, item: it, plan: P, refit: fit,
-      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ro) ro.disconnect(); if (root.parentNode) root.parentNode.removeChild(root); }
+      destroy: function () { ws.closed = true; ws.timers.forEach(clearTimeout); if (ro) ro.disconnect(); global.removeEventListener('resize', onWin); if (root.parentNode) root.parentNode.removeChild(root); }
     };
   }
 

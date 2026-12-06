@@ -457,7 +457,7 @@ function layoutFrames(n,W,H,active,o){
 function fitPreview(chunkLens,W,o){
   o=o||{};var maxC=o.maxCell||64,minC=o.minCell||28,rowGap=o.rowGap||6,i;
   function need(lens){var n=0,k=lens.length;lens.forEach(function(x){n+=x;});return {n:n,k:k};}
-  function cellFor(lens){var t=need(lens);if(!t.n)return maxC;return Math.floor(W/(t.n+(t.n-t.k)*0.08+(t.k-1)*0.45));}
+  function cellFor(lens){var t=need(lens);if(!t.n)return maxC;return Math.floor((W-2)/(t.n+(t.n-t.k)*0.08+(t.k-1)*0.45));}
   var all=chunkLens.map(function(_,i){return i;}),c1=Math.min(maxC,cellFor(chunkLens));
   if(c1>=minC||chunkLens.length<2)return pack([all],Math.max(minC,c1));
   var tot=chunkLens.reduce(function(s,x){return s+x;},0),acc=0,cut=1,bestD=1e9;
@@ -468,7 +468,7 @@ function fitPreview(chunkLens,W,o){
   var rows=[[]],cur=0;all.forEach(function(ci){var L=chunkLens[ci],w=L*minC+(L-1)*minC*.08+(rows[rows.length-1].length?minC*.45:0);
     if(cur+w>W&&rows[rows.length-1].length){rows.push([]);cur=L*minC+(L-1)*minC*.08;}else cur+=w;rows[rows.length-1].push(ci);});
   return pack(rows,minC);
-  function pack(rows,cell){return {rows:rows,cell:cell,gap:Math.max(2,Math.round(cell*.08)),cgap:Math.max(6,Math.round(cell*.45)),h:rows.length*cell+(rows.length-1)*rowGap,rowGap:rowGap};}
+  function pack(rows,cell){return {rows:rows,cell:cell,gap:Math.max(2,Math.floor(cell*.08)),cgap:Math.max(6,Math.floor(cell*.45)),h:rows.length*cell+(rows.length-1)*rowGap,rowGap:rowGap};}
 }
   return {
     CHO: CHO, JUNG: JUNG, JONG: JONG, NONE: NONE, CONS_OK: CONS_OK, VOW_OK: VOW_OK, FIN_OK: FIN_OK, HVOW: HVOW, VVOW: VVOW, VVOW_ALL: VVOW_ALL,

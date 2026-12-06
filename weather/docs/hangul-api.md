@@ -87,7 +87,7 @@ w.destroy();                  // 떼기(타이머·관찰 정리)
 ```
 - 위젯은 **el 의 크기를 그대로** 써요(`width/height:100%`, 밖으로 넘치지 않음). el 에 크기를 주세요. 권장: 's' 240×140 이상, 'm' 400×220 이상.
 - 펼친 모양: 위 = 낱말 글자 카드(만들 글자 노란 테두리, 미리 채운 글자 연하게, 긴 낱말은 덩어리 사이 틈 · 너무 길면 지금 덩어리만 「…」) + ⤢ / 아래 = 글자 틀 + 조각 2개 + ✓ 정해요. 높이 120px↑, 단추 48px↑.
-- 영역이 작으면(폭 200px 미만·높이 120px 미만·내용이 넘침) 「글자 만들기 ✋」 단추 하나로 접히고, 누르면 큰 활동이 열려요. 창 크기가 바뀌면 다시 맞춰요.
+- 영역이 작으면(CSS 폭 200px 미만·높이 120px 미만·내용이 넘침, 또는 transform 축소 뒤 **실제 화면** 높이 90px·폭 150px 미만·조각이 30px 보다 작게 보일 때 — getBoundingClientRect 기준) 「글자 만들기 ✋」 단추 하나로 접히고, 누르면 큰 활동이 열려요. 창 크기가 바뀌면 다시 맞춰요.
 - 흰 카드(테두리+그림자)라 어두운 배경 위에서도 보여요. `?fx=lite`·움직임 줄이기에서는 움직임 없음.
 
 ## 5. JMHangulFlip.button(el, options) — 「가+」 단추
@@ -97,6 +97,9 @@ JMHangulFlip.button(document.querySelector('#weather-title'), { word: '맑음', 
 JMHangulFlip.button(menuHeader, { provider: 'meal', label: '급식 글자 만들기', source: 'meal' });
 // → {el: <button class="hfb">, destroy()}  · 48×48 둥근 흰 단추, 누르면 open
 ```
+
+## 5-1. 창 닫힘 알기(하루 열기 등)
+- 큰 활동 창: `.hf-root`(document.body 에 열면 `.hf-root.hf-fixed`), 닫기 단추: `.hf-root .hf-x`(`[data-a="close"][aria-label="닫기"]`; 결과 화면 「그만하기」도 `data-a="close"`). 닫히면 `.hf-root` 가 DOM 에서 빠지고 `onClose()` 가 불려요.
 
 ## 6. JMHangulLogic (순수 계산, node 시험 가능)
 
