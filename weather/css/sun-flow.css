@@ -1,0 +1,115 @@
+/* sun-flow.css — 해 → 날씨 자세히 ↔ 학습 활동 「한 틀」 (js/sun-flow.js, 2026-12-06)
+   틀 = 위쪽 바 하나(제목 · ◀ 뒤로 · ☼ 날씨 · 소리 · ✕) + 같은 자리·같은 모서리의 칸. 모두 html.sf-on 일 때만(= 흐름이 열려 있고 config.sunFlow 가 unified 일 때) 적용돼요.
+   활동 파일(thermo·wind·dust·weather-quiz·dress-up·outfit-activity)은 그대로 두고 여기서 「자리와 모양」만 덮어써요.
+   변수: --sf-a*(무대 좌표: 무대 안 창) · --sf-v*(화면 좌표: 화면에 붙는 창) — js/sun-flow.js fit() 이 바 아래 칸으로 계속 맞춰요. */
+.sf-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* ── 위쪽 바 ── */
+.sf-bar { position: fixed; z-index: 2147482000; left: calc(16px + env(safe-area-inset-left, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); top: calc(16px + env(safe-area-inset-top, 0px));
+  height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 18px; background: #FFF; border: 5px solid #00B0F0; border-radius: 36px;
+  box-shadow: 0 8px 24px rgba(20, 40, 70, .28); font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #404040; word-break: keep-all; user-select: none; -webkit-user-select: none; }
+.sf-bar[hidden] { display: none; }
+.sf-bar[data-view="act"] { padding-left: 124px; }          /* 왼쪽에 ◀ 뒤로(js/back-nav.js 의 단추와 같은 자리·같은 모양) */
+.sf-bar:not([data-view="act"]) .sf-back, .sf-bar:not([data-view="act"]) .sf-sun, .sf-bar:not([data-view="act"]) .sf-dock { display: none; }
+.sf-back { z-index: 1; }                                   /* .bn-back 모양 그대로(left/top 16px 고정) — 작은 화면 크기 규칙도 같이 따라가요 */
+.sf-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; }
+.sf-ic img, .sf-ic svg { width: 100%; height: 100%; object-fit: contain; }
+.sf-ic:empty { display: none; }
+.sf-title { flex: 1 1 0; min-width: 0; font-size: 36px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sf-round, .sf-chip { font: inherit; color: #0A7FB0; background: #FFF; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sf-round { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #00B0F0; display: inline-flex; align-items: center; justify-content: center; }
+.sf-round svg { width: 32px; height: 32px; }
+.sf-x { color: #404040; }
+.sf-chip { flex: none; min-width: 58px; height: 58px; border-radius: 999px; border: 4px solid #CFE6F2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px 0 10px; color: #404040; font-size: 26px; }
+.sf-chip svg { width: 34px; height: 34px; flex: none; }
+.sf-chip.sf-sun { border-color: #FFB400; background: #FFF9E5; }
+.sf-chip.dock { padding: 0; width: 58px; }
+.sf-chip.dock img { width: 36px; height: 36px; object-fit: contain; }
+.sf-chip.dock.on { background: #EAF7FD; border-color: #00B0F0; }
+.sf-dock { display: inline-flex; gap: 8px; flex: none; }
+.sf-round:active, .sf-chip:active { transform: scale(.94); }
+.sf-bar button:focus-visible { outline: 4px solid #FFB400; outline-offset: 3px; }
+@media (max-width: 979px) { .sf-dock { display: none !important; } }
+@media (max-width: 640px) { .sf-title { font-size: 28px; } .sf-bar { gap: 6px; padding-right: 6px; } .sf-chip.sf-sun span { display: none; } .sf-chip.sf-sun { padding: 0; width: 58px; } }
+
+/* ── 날씨 자세히 칸(같은 자리) ── */
+html.sf-on .modal-box.sf-box { left: var(--sf-ax) !important; top: var(--sf-ay) !important; width: var(--sf-aw) !important; height: var(--sf-ah) !important; max-height: none !important; transform: none !important; margin: 0;
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 18px 26px 16px; border-radius: 30px; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+html.sf-on .sf-box .m-head { display: none; }              /* 제목·✕ 는 위쪽 바가 맡아요 */
+html.sf-on .sf-box > .wxt, html.sf-on .sf-box > .pop-foot { zoom: var(--sf-z, 1); width: 100%; max-width: 1500px; margin-left: auto; margin-right: auto; box-sizing: border-box; flex: none; }
+html.sf-on .sf-box > .wxt { margin-top: auto; }
+html.sf-on .sf-box > .pop-foot { margin-bottom: auto; }
+html.sf-on .sf-box .wx-golist { display: none; }           /* 아래 따로 있던 학습 단추 → 「공부」 탭 + 칸 누르기 */
+
+/* 눌러 볼 수 있는 칸 */
+.sf-box .sf-press { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sf-box .sf-press:active { transform: translateY(2px); }
+.sf-box .sf-press:focus-visible { outline: 4px solid #1F6FC0; outline-offset: 2px; }
+.sf-box .sf-press:not(.sf-card) { box-shadow: inset 0 0 0 3px rgba(31, 111, 192, .22); }
+.sf-box .sf-press > .wxg-go { position: absolute; right: 8px; bottom: 6px; top: auto; transform: none; display: inline-flex; align-items: center; gap: 5px; color: #1F6FC0; line-height: 1; white-space: nowrap; pointer-events: none; }
+.sf-box .sf-press > .wxg-go i { font-style: normal; display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; background: #1F6FC0; color: #fff; font-size: 12px; padding-left: 2px; box-sizing: border-box; }
+.sf-box .sf-press > .wxg-go small { font-size: 18px; }
+.sf-box .cell.sf-press { padding-right: 112px; }
+.sf-box .cell.sf-press > .wxg-go { top: 50%; bottom: auto; right: 12px; transform: translateY(-50%); }
+.sf-box .outfit-row.sf-press > .wxg-go { right: 14px; bottom: 10px; }
+.sf-box .wxg-t.sf-press { padding-bottom: 28px; }
+.sf-box .wxg-t.sf-press > .wxg-go { right: 6px; bottom: 4px; }
+.sf-box .wxg-hero.sf-press > .wxg-go { right: 14px; bottom: 10px; }
+.sf-box .wxg-hero.sf-press { padding-bottom: 36px; }
+.sf-box .wxt-c.sf-press { padding-bottom: 34px; }
+.sf-box .wxt-c.sf-press > .wxg-go { right: 10px; bottom: 6px; }
+
+/* 공부 탭 */
+.sf-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-content: center; min-height: 380px; }
+.sf-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 280px; padding: 18px 10px; border-radius: 28px; border: 4px solid #FFB400; background: #FFF9E5; box-shadow: 0 6px 0 #F0D28A;
+  font: inherit; color: #404040; cursor: pointer; }
+.sf-card:active { transform: translateY(3px); box-shadow: 0 3px 0 #F0D28A; }
+.sf-card img { width: 128px; height: 128px; object-fit: contain; }
+.sf-card b { font-weight: normal; font-size: 40px; line-height: 1.1; }
+.sf-card small { font-size: 24px; color: #8A6A10; min-height: 1em; }
+
+/* ── 활동 칸(바 아래 같은 자리·같은 모서리): 무대 안 창 ── */
+html.sf-on #stage :is(.jmth, .jmwq, .jmdu, .jmof, .sf-rain) { position: absolute !important; left: var(--sf-ax) !important; top: var(--sf-ay) !important; width: var(--sf-aw) !important; height: var(--sf-ah) !important; right: auto !important; bottom: auto !important;
+  box-sizing: border-box; border-radius: 30px; overflow: hidden; background: #FFFDF6 !important; box-shadow: 0 24px 60px rgba(20, 40, 70, .35); }
+/* 화면에 붙는 창(바람·미세먼지 고르기·단계 틀) */
+html.sf-on :is(.wa-root, .lk-root, .da-pick) { position: fixed !important; left: var(--sf-vx) !important; top: var(--sf-vy) !important; width: var(--sf-vw) !important; height: var(--sf-vh) !important; right: auto !important; bottom: auto !important;
+  padding: 0 !important; border-radius: 30px; overflow: hidden; box-shadow: 0 24px 60px rgba(20, 40, 70, .35); }
+/* 활동 안 카드 테두리 색을 같은 파랑으로 */
+html.sf-on .th-stage, html.sf-on .wq-stage { border-color: #00B0F0 !important; }
+/* 활동 머리의 ✕ · ◀ · 소리는 위쪽 바가 맡아요(자리는 비워 두고 안 보이게 — 프로그램이 눌러 줄 수는 있어요) */
+html.sf-on :is(.th-round[data-act="close"], .th-round[data-act="say"], .wq-round[data-act="close"], .wq-round[data-act="say"], .du-round[data-act="close"], .of-round[data-act="close"], .wa-back, .wa-x, .lk-back, .lk-x, .da-pback, .da-px) { opacity: 0 !important; pointer-events: none !important; }
+html.sf-on .wa-top { display: none !important; }            /* 바람 머리줄은 제목뿐 → 위쪽 바가 대신해요(자리를 아껴 그림이 안 잘려요) */
+
+/* 비 안내(우리 칸 안의 작은 화면) */
+.sf-rain { z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 24px; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #404040; word-break: keep-all; text-align: center; }
+.sf-rain-in { display: flex; align-items: center; justify-content: center; gap: 36px; flex-wrap: wrap; }
+.sf-rain-in img { width: 260px; height: 260px; object-fit: contain; }
+.sf-rain:not(.on) .sf-rain-in img { opacity: .55; filter: grayscale(.4); }
+.sf-rain-tx { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.sf-rain-tx b { font-weight: normal; font-size: 92px; line-height: 1.05; color: #1F6FC0; }
+.sf-rain:not(.on) .sf-rain-tx b { color: #5B6B7B; }
+.sf-rain-tx span { font-size: 44px; color: #4A5868; }
+.sf-rain-go { display: inline-flex; align-items: center; justify-content: center; gap: 18px; min-height: 120px; padding: 0 44px; border-radius: 999px; border: 5px solid #E5484D; background: #E5484D; color: #fff; font: inherit; font-size: 54px; cursor: pointer; box-shadow: 0 8px 0 #B53539; }
+.sf-rain-go img { width: 84px; height: 84px; object-fit: contain; background: #fff; border-radius: 50%; padding: 6px; box-sizing: border-box; }
+.sf-rain-go:active { transform: translateY(4px); box-shadow: 0 4px 0 #B53539; }
+.sf-rain button:focus-visible { outline: 5px solid #FFB400; outline-offset: 4px; }
+
+/* ── 짧은 가로 밀기(활동 ↔ 날씨 자세히) · 움직임 줄이기·fx-lite 에서는 바로 ── */
+@keyframes sf-in-r { from { opacity: 0; translate: 56px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes sf-in-l { from { opacity: 0; translate: -56px 0; } to { opacity: 1; translate: 0 0; } }
+html.sf-on:not(.fx-lite) :is(#stage :is(.jmth, .jmwq, .jmdu, .jmof, .sf-rain), .wa-root, .lk-root, .da-pick) { animation: sf-in-r .18s ease-out !important; }
+html.sf-on:not(.fx-lite) .modal-box.sf-box.sf-slide-l { animation: sf-in-l .18s ease-out !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.sf-on :is(#stage :is(.jmth, .jmwq, .jmdu, .jmof, .sf-rain), .wa-root, .lk-root, .da-pick), html.sf-on .modal-box.sf-box.sf-slide-l { animation: none !important; }
+}
+html.fx-lite.sf-on :is(#stage :is(.jmth, .jmwq, .jmdu, .jmof, .sf-rain), .wa-root, .lk-root, .da-pick), html.fx-lite.sf-on .modal-box.sf-box.sf-slide-l { animation: none !important; }
+@media print { .sf-bar { display: none !important; } }
+
+/* 탭 줄: 5개가 한 줄에(글자가 줄바꿈되지 않게) */
+html.sf-on .sf-box .wxt-tab { white-space: nowrap; padding: 0 6px; gap: 6px; font-size: 29px; }
+html.sf-on .sf-box .wxt-tab svg { width: 30px; height: 30px; } html.sf-on .sf-box .wxt-tab img { width: 36px; height: 36px; }
+
+/* 16:9 가 아닌 화면에서 화면 요소 층(#ui)이 무대 안에서 잘라 버리면 틀이 양옆·위아래 끝까지 못 펴져요 → 틀이 열려 있는 동안만 풀어요 */
+html.sf-on #stage.fill-w > #ui, html.sf-on #stage.fill-t > #ui { overflow: visible !important; }
+/* 무대 밖 어두운 막(#stage::after)은 틀 위를 덮어 틀 양옆·위아래가 흐려져요 → 틀이 열려 있는 동안은 꺼요(틀이 화면 거의 전체를 덮어요) */
+html.sf-on #stage::after { opacity: 0 !important; visibility: hidden !important; }
