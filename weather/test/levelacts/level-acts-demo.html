@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달력·시간표 수준 활동 시연</title>
+<link rel="stylesheet" href="../../css/level-kit.css"><link rel="stylesheet" href="../../css/level-acts.css">
+<style>body{margin:0;background:#ddd;font-family:'Jua','Noto Sans KR',sans-serif}</style></head>
+<body><button id="goCal" style="font-size:24px;padding:12px 24px;margin:20px">달력 활동</button><button id="goTT" style="font-size:24px;padding:12px 24px;margin:20px">시간표 활동</button>
+<script src="../../../calendar/js/art.js"></script>
+<script src="../../js/level-kit.js"></script><script src="../../js/cal-level-logic.js"></script><script src="../../js/cal-level.js"></script>
+<script type="module">
+  // 시연용 가짜 상황판 자료: 날짜는 ?date=2026-12-03 · 시각은 ?time=10:30 · 처음 열기는 ?fresh=1 (저장 비움)
+  import * as TT from '../../js/timetable-core.js';
+  import * as L from '../../js/tt-activity-logic.js';
+  import { openLevelActivity, _state as ttState } from '../../js/tt-level.js';
+  const q = new URLSearchParams(location.search), ds = (q.get('date') || '2026-12-03').split('-').map(Number), tm = (q.get('time') || '10:30').split(':').map(Number);
+  const clock = () => new Date(ds[0], ds[1] - 1, ds[2], tm[0], tm[1]);
+  TT.setClock(clock);
+  if (q.get('fresh') === '1') { localStorage.removeItem('jm.level.ttact'); localStorage.removeItem('jm.level.calact'); }
+  const mk = (kind, period, subject, s, e, name) => ({ kind, period, subject, startMin: s, endMin: e, name, label: name, icon: TT.subjectIcon(subject || (kind === 'lunch' ? '점심시간' : kind === 'leave' ? '하교' : '등교·조회')) });
+  const blocks = [mk('arrive', null, '', 520, 540, '등교·조회'), mk('class', 1, '자립생활', 540, 580, '자립생활'), mk('class', 2, '즐거운생활', 590, 630, '즐거운생활'), mk('class', 3, '슬기로운생활', 640, 680, '슬기로운생활'), mk('lunch', null, '', 680, 730, '점심'), mk('class', 4, '수학', 730, 770, '수학'), mk('leave', null, '', 870, 900, '하교')];
+  window.JMBoard = { speak() {}, chime() {}, modalName: () => null, closeModal() {} };
+  const E = (name, type, start, end, off) => ({ name, type, start, end: end || start, off: !!off });
+  const info = { events: [E('음악회', 'show', '20261204'), E('현장체험학습', 'fieldtrip', '20261215'), E('성탄절', 'holiday', '20261225', '20261225', true)], off: { '20261225': '성탄절' } };
+  window.JMCalData = { load: () => Promise.resolve(info) };
+  window.openTT = (o) => openLevelActivity(Object.assign({ loaded: { D: { blocks, cls: null }, off: false, date: clock(), at: clock(), note: '' } }, o || {}));
+  window.openCal = (o) => JMCalLevel.open(document.body, Object.assign({ date: clock(), speak() {}, chime() {} }, o || {}));
+  document.getElementById('goCal').onclick = () => { window.__inst = openCal(); };
+  document.getElementById('goTT').onclick = async () => { window.__inst = await openTT(); };
+  window.__tts = ttState; window.__ready = true;
+  if (q.get('auto') === 'cal') window.__inst = openCal(); else if (q.get('auto') === 'tt') openTT().then((i) => { window.__inst = i; });
+</script></body></html>

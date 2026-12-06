@@ -13,8 +13,10 @@
  */
 (function (global) {
   'use strict';
-  var BAR = 'bar/icons/', CAL = '../calendar/img/', TTK = 'jm-weather.tt.activity';
-  var LEVELS = [{ n: 1, name: '따라 놓기' }, { n: 2, name: '보고 놓기' }, { n: 3, name: '기억해서 놓기' }, { n: 4, name: '고르기·말하기' }];
+  var BAR = 'bar/icons/', CAL = '../calendar/img/';
+  // 시간표 활동(ttact)·달력 활동(calact) = 공통 수준 틀(js/level-kit.js) 3수준. 저장 키는 틀의 jm.level.<id>(여기서는 읽기만, 바꿀 때는 틀의 저장 함수)
+  var LEVELS = [{ n: 1, name: '쉬움', pic: '🌱' }, { n: 2, name: '보통', pic: '🌿' }, { n: 3, name: '어려움', pic: '🌳' }];
+  var LVKEY = { tt: 'ttact', cal: 'calact' };
   var kind = null, idleT = 0;
 
   function B() { return global.JMBoard || {}; }
@@ -41,7 +43,7 @@
   // 급식판 차리기(js/tray-link.js): 상황판 안 창으로 열어요. 관리 화면에서 끄면(JMTray.enabled) 카드가 사라져요
   var TRAY_CARD = { id: 'tray', img: BAR + 'btn_tray.svg', t: '급식판 차리기', s: '급식 사진을 식판에 놓아요', tags: ['활동'], when: function () { return !!(global.JMTray && JMTray.enabled()); }, run: function () { if (global.JMTray) JMTray.open(); } };
   var DATE_CARDS = [
-    { sec: '달력으로 배워요', id: 'cal_activity', img: CAL + 'menu_activity.svg', t: '오늘의 달력 활동', s: '다 같이 아침 활동', run: function () { A().calActivity(); } },
+    { sec: '달력으로 배워요', id: 'cal_activity', img: CAL + 'menu_activity.svg', t: '오늘의 달력 활동', s: '다 같이 아침 활동', run: function () { A().calActivity(); }, cls: 'wide', levels: 'cal' },
     { id: 'cal_month', img: CAL + 'menu_month.svg', t: '달력 학습지', s: function (d) { return (d.getMonth() + 1) + '월 · 인쇄'; }, run: function () { A().calSheet('month'); } },
     { id: 'cal_week', img: CAL + 'menu_week.svg', t: '이번 주 학습지', s: '월~금 · 인쇄', run: function () { A().calSheet('week'); } },
     { id: 'cal_ppt', img: CAL + 'menu_ppt.svg', t: 'PPT 내려받기', s: '오늘 아침 활동용', run: function () { A().calPpt(null, null); }, keep: true },
@@ -57,7 +59,7 @@
     { id: 'meal', img: BAR + 'btn_meal.png', t: '오늘의 급식', s: '점심 시간 메뉴', run: openMeal },
     TRAY_CARD,
     { id: 'tt_week', img: BAR + 'btn_timetable.png', t: '이번 주 시간표', s: '월~금 한눈에', run: function () { needClass(function () { go(ttUrl()); }); } },
-    { sec: '시간표 활동 · 학습지 · PPT', id: 'tt_act', cls: 'wide', img: BAR + 'btn_timetable.png', t: '시간표 활동', s: '옆 시간표를 보며 카드를 놓아요', run: function () { startAct(); }, levels: true },
+    { sec: '시간표 활동 · 학습지 · PPT', id: 'tt_act', cls: 'wide', img: BAR + 'btn_timetable.png', t: '시간표 활동', s: '지금 수업 · 순서 · 다음 수업', run: function () { startAct(); }, levels: 'tt' },
     { id: 'tt_sheet', img: BAR + 'btn_timetable.png', t: '시간표 학습지', s: '수준을 골라 인쇄해요', run: function () { needClass(function () { go(ttUrl('&hl=sheet')); }); } },
     { id: 'tt_ppt', img: BAR + 'btn_timetable.png', t: '이번 주 시간표 PPT', s: '월~금 · 내려받기', run: function () { needClass(function () { go(ttUrl('&hl=ppt')); }); } },
     { id: 'tt_cards', img: BAR + 'btn_timetable.png', t: '과목 카드 인쇄', s: '오려서 붙여요', run: function () { needClass(function () { go(ttUrl('&hl=cards')); }); } },
@@ -88,18 +90,27 @@
 
   function evtCount() { try { return global.EvtMedia ? EvtMedia.visible(B().now()).length : 0; } catch (e) { return 0; } }
   function evtSub() { try { var it = EvtMedia.visible(B().now()); return it.length ? (it[0].title || it[0].ref || '오늘의 자료') + (it.length > 1 ? ' 외 ' + (it.length - 1) + '개' : '') : ''; } catch (e) { return ''; } }
-  function curLevel() { try { var s = JSON.parse(localStorage.getItem(TTK) || 'null') || {}; return Math.min(4, Math.max(1, +s.level || 2)); } catch (e) { return 2; } }
-  function setLevel(n) { try { var s = JSON.parse(localStorage.getItem(TTK) || 'null') || {}; s.level = n; if (!s.v) s.v = 1; localStorage.setItem(TTK, JSON.stringify(s)); } catch (e) {} }
-  function startAct(level) { needClass(function () { if (level) setLevel(level); go(ttUrl('&activity=1')); }); }
+  function kitLog() { return global.JMLevelKit && global.JMLevelKit.logic || null; }
+  function curLevel(kind) { // 저장된 수준(없으면 0 = 아직 안 골랐어요)
+    try { var s = JSON.parse(localStorage.getItem('jm.level.' + LVKEY[kind]) || 'null') || {}; var n = Math.round(+s.level); return n >= 1 && n <= 3 ? n : 0; } catch (e) { return 0; }
+  }
+  function setLevel(kind, n) { var K = kitLog(); if (!K) return; try { var r = K.loadRec(LVKEY[kind], localStorage); r.level = n; K.saveRec(LVKEY[kind], r, localStorage); } catch (e) {} }
+  // 시간표 활동: 새 공통 수준 활동 JMTimetable.openActivity({level}) (하루 열기 등록 id ttact 와 같은 함수). 시간표 모듈이 없을 때만 예전 시간표 앱 쪽 활동 페이지
+  function startAct(level) {
+    if (global.JMTimetable && JMTimetable.openActivity) { if (B().closeModal) B().closeModal(); JMTimetable.openActivity(level ? { level: level } : {}); return; }
+    needClass(function () { go(ttUrl('&activity=1')); });
+  }
+  // 달력 활동: 수준을 저장해 두고 메인 화면 단추와 같은 A().calActivity() (달력 활동 id calact 와 같은 함수) — 열릴 때 저장된 수준으로 시작해요
+  function startCalAct(level) { if (level) setLevel('cal', level); A().calActivity(); }
 
   function tagHtml(c) { return c.tags && c.tags.length ? '<span class="bun-tags">' + c.tags.map(function (g) { return '<em class="bun-tag t-' + (g === '인쇄' ? 'print' : g === 'PPT' ? 'ppt' : g === 'PDF' ? 'pdf' : g === '활동' ? 'act' : 'etc') + '">' + esc(g) + '</em>'; }).join('') + '</span>' : ''; }
   function cardHtml(c, d) {
     var t = typeof c.t === 'function' ? c.t(d) : c.t, s = typeof c.s === 'function' ? c.s(d) : c.s;
     var h = '<button type="button" class="bun-card' + (c.cls ? ' ' + c.cls : '') + (c.teacher ? ' tch' : '') + '" data-bun="' + c.id + '"><img src="' + esc(V(c.img)) + '" alt=""><span class="bun-tx"><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span>' + tagHtml(c) + '</button>';
     if (c.levels) {
-      var cur = curLevel();
+      var cur = curLevel(c.levels);
       h = '<div class="bun-card wide act" data-bun-wrap="' + c.id + '"><img src="' + esc(V(c.img)) + '" alt=""><span class="bun-tx"><b>' + esc(t) + '</b><small>' + esc(s) + ' · 수준을 골라 시작해요</small></span>' + tagHtml(c) + '<span class="bun-lv">' +
-        LEVELS.map(function (l) { return '<button type="button" data-bun-lv="' + l.n + '" aria-pressed="' + (l.n === cur) + '"><i>' + l.n + '단계</i>' + esc(l.name) + '</button>'; }).join('') + '</span></div>';
+        LEVELS.map(function (l) { return '<button type="button" data-bun-lv="' + l.n + '" data-bun-lvk="' + c.levels + '" aria-pressed="' + (l.n === cur) + '" aria-label="' + esc(l.name) + '"><i aria-hidden="true">' + l.pic + '</i>' + esc(l.name) + '</button>'; }).join('') + '</span></div>';
     }
     return h;
   }
@@ -117,9 +128,9 @@
       { sec: '급식', id: 'meal_sheet', img: BAR + 'btn_meal.png', t: '급식 학습지 · PPT', s: '식판 · 선 긋기 · 따라쓰기', tags: ['인쇄', 'PPT'], run: openMeal },
       mk('tray', '급식', ['활동']),
       mk('tt_sheet', '시간표', ['인쇄']), mk('tt_ppt', '시간표', ['PPT']), mk('tt_cards', '시간표', ['인쇄']),
-      mk('tt_act', '시간표', ['활동'], { cls: 'wide', levels: true }),
+      mk('tt_act', '시간표', ['활동'], { cls: 'wide', levels: 'tt' }),
       mk('tt_week', '시간표', ['보기']),
-      mk('cal_month', '달력', ['인쇄']), mk('cal_week', '달력', ['인쇄']), mk('cal_ppt', '달력', ['PPT']), mk('cal_activity', '달력', ['활동']),
+      mk('cal_month', '달력', ['인쇄']), mk('cal_week', '달력', ['인쇄']), mk('cal_ppt', '달력', ['PPT']), mk('cal_activity', '달력', ['활동'], { cls: 'wide', levels: 'cal' }),
       mk('evt', '행사', ['자료']),
       mk('day', '하루 일과', ['인쇄', 'PDF'])
     ].filter(Boolean);
@@ -160,7 +171,7 @@
     cards.forEach(function (c) { byId[c.id] = c; });
     box.addEventListener('click', function (e) {
       var lv = e.target.closest('[data-bun-lv]');
-      if (lv) { log('btn', 'bundle:tt_act_L' + lv.dataset.bunLv); if (B().chime) B().chime(); startAct(+lv.dataset.bunLv); return; }
+      if (lv) { var lk = lv.dataset.bunLvk === 'cal' ? 'cal' : 'tt'; log('btn', 'bundle:' + (lk === 'cal' ? 'cal_act_L' : 'tt_act_L') + lv.dataset.bunLv); if (B().chime) B().chime(); if (lk === 'cal') startCalAct(+lv.dataset.bunLv); else startAct(+lv.dataset.bunLv); return; }
       var b = e.target.closest('[data-bun]'); if (!b) return;
       var c = byId[b.dataset.bun]; if (!c) return;
       log('btn', 'bundle:' + c.id); if (B().chime) B().chime();

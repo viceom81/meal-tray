@@ -49,5 +49,10 @@ const od = [0, 1, 2]; ok(L.orderOk(0, 0, od) && !L.orderOk(0, 1, od) && L.orderO
 ok(L.iy('3교시') === '3교시예요' && L.iy('점심') === '점심이에요' && L.eun('수학') === '수학은' && L.eun('국어') === '국어는', '받침 조사');
 ok(L.demoSpeech(2, { cur: 3, answer: 4 }, D, {}) === '지금은 3교시, 슬기로운생활. 다음은 점심이에요.', '시범 말 ' + L.demoSpeech(2, { cur: 3, answer: 4 }, D, {}));
 ok(L.clampLevel(0) === 1 && L.clampLevel(9) === 1 && L.clampLevel('3') === 3, '단계 번호 범위');
+// 공통 수준 틀(쉬움·보통·어려움) 매핑: 옛 4단계 문제 규칙은 그대로 쓰고 이어받아요 (자세한 시험: test/levelacts/tt-level.test.mjs)
+import * as LV from '../../js/tt-level-logic.js';
+ok(LV.LEGACY_MAP[1] === 1 && LV.LEGACY_MAP[3] === 2 && LV.LEGACY_MAP[2] === 3 && LV.LEGACY_MAP[4] === 3, '옛 4단계 → 새 3수준');
+ok(typeof L.askNow === 'function' && L.askNow({ mode: 'now' }, D) === '지금은 어느 시간일까요?', '지금 질문 말은 옛 것 그대로');
+ok(LV.buildQuestion(2, D, L.focusFor(D, at(9, 10)), { pos: 2, k: 0 }, seq()).answer === 'b2', '보통 정답 = 옛 order 정답 번호');
 console.log(fails ? 'FAILED ' + fails : 'OK 시간표 활동 계산');
 process.exit(fails ? 1 : 0);

@@ -122,7 +122,7 @@ export function buildRounds(level, list, f, rng) {
   const idx = shuffle(list.map((_, i) => i), r).slice(0, Math.min(5, n));
   return idx.map((i) => ({ type: 'part', target: i, answer: partOf(list, i), q: eun(nameOf(list[i])) + ' 언제일까요?' }));
 }
-function askNow(f, list) {
+export function askNow(f, list) {
   if (f.mode === 'now') return '지금은 어느 시간일까요?';
   if (f.mode === 'next') return '다음은 어느 시간일까요?';
   if (f.mode === 'first') return '오늘 첫 시간은 어느 시간일까요?';

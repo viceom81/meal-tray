@@ -41,7 +41,7 @@ function dayMod() {
 }
 const ttOpts = () => ({ isOffDay: (d) => (B().offDay ? B().offDay(d) : (d.getDay() % 6 === 0 ? '주말' : '')) });
 /** 오늘(또는 쉬는 날이면 다음 학교 가는 날)의 하루 일과 칸들 */
-async function loadMaterial() {
+export async function loadMaterial() {
   const JD = await dayMod(), at = TT.now(), cls = TT.getClass();
   let D = await JD.load(at), off = !!D.off, date = at, note = '';
   if (off && cls) {

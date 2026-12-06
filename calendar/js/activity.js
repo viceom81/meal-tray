@@ -1,7 +1,7 @@
 /*
  * activity.js — 「오늘의 달력 활동」 (서울정문학교 정문학교 상황판 · 전자칠판 16:9)
  * ------------------------------------------------------------
- *   JMCalActivity.open(container, {
+ *   JMCalActivity.open(container, {   // (상황판에 JMCalLevel 이 있으면 공통 수준 틀 활동으로 넘겨요 · legacy:true 면 이 창)
  *     date:  Date,                     // 오늘(상황판의 ?date= 점검값을 넘겨요)
  *     speak: function (text) {},       // 상황판 음성(소리·음성 설정을 따라요). 없으면 브라우저 음성
  *     chime: function () {},           // 칭찬 소리
@@ -55,6 +55,8 @@
 
   function open(container, options) {
     options = options || {};
+    // 상황판(weather/index.html)에 공통 수준 틀 달력 활동(JMCalLevel · 쉬움·보통·어려움)이 올라와 있으면 그쪽으로 — {legacy:true} 면 이 예전 6단계 창
+    if (!options.legacy && global.JMCalLevel && typeof global.JMCalLevel.open === 'function') { var lv = global.JMCalLevel.open(container, options); if (lv) return lv; }
     var today = options.date ? new Date(options.date.getFullYear(), options.date.getMonth(), options.date.getDate()) : new Date();
     today.setHours(0, 0, 0, 0);
     var yest = D.addDays(today, -1), tomo = D.addDays(today, 1);

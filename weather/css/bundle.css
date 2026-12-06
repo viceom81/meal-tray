@@ -25,7 +25,8 @@
 .bun-card.wide .bun-tx { align-items: flex-start; min-width: 380px; }
 .bun-lv { display: flex; gap: 14px; flex: 1; }
 .bun-lv button { flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 14px 8px; border-radius: 26px; border: 4px solid #F2D48A; background: #FFF7DF; font: inherit; font-size: 31px; color: #404040; cursor: pointer; touch-action: manipulation; }
-.bun-lv button i { font-style: normal; font-size: 25px; color: #B97A00; }
+.bun-lv button { min-height: 96px; word-break: keep-all; }
+.bun-lv button i { font-style: normal; font-size: 46px; line-height: 1; color: #B97A00; }
 .bun-lv button[aria-pressed="true"] { background: #FFE08A; border-color: #E8A800; }
 .bun-lv button:active { transform: scale(.95); }
 /* 네온 간판: 누를 수 있다는 아주 은은한 힌트(눌릴 때만 살짝 밝아져요) */

@@ -8,7 +8,9 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 
 // 저장 키: jm.level.<활동>, 온도계 jm.level.temp 와 함께 있어도 서로 안 겹쳐요
-eq(L.storageKey('temp'), 'jm.level.temp'); eq(L.storageKey('calendar'), 'jm.level.calendar'); ok(L.storageKey('a') !== L.storageKey('b'));
+eq(L.storageKey('temp'), 'jm.level.temp'); eq(L.storageKey('calendar'), 'jm.level.calendar');
+// 달력 활동(calact)·시간표 활동(ttact)도 같은 규칙, 옛 시간표 4단계 키(jm.level.timetable)와 안 겹쳐요
+eq(L.storageKey('calact'), 'jm.level.calact'); eq(L.storageKey('ttact'), 'jm.level.ttact'); ok(L.storageKey('ttact') !== 'jm.level.timetable'); ok(L.storageKey('a') !== L.storageKey('b'));
 const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, _m: m }; };
 const st = mem(); st.setItem('jm.level.temp', JSON.stringify({ level: 3 }));
 L.saveRec('calendar', { level: 2 }, st); eq(L.loadRec('temp', st).level, 3); eq(L.loadRec('calendar', st).level, 2); eq(L.loadRec('none', st), {});
