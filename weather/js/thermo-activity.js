@@ -20,6 +20,8 @@
   'use strict';
   var LSK = 'jm.level.temp';
   var CFG = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.thermoAct) || {};
+  // 움직이는 낱말 카드 그림(css/anim-cards.css): 얼굴 그림 안의 클래스만 움직여요. 스타일 시트가 없으면 늦게라도 달아요(그 전에는 정지 그림)
+  (function () { var d = global.document; if (d && d.head && !d.querySelector('link[href*="anim-cards.css"]')) { var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/anim-cards.css' + (global.APP_V ? '?v=' + global.APP_V : ''); l.setAttribute('data-ac', '1'); d.head.appendChild(l); } })();
   var TB = global.JMTempBands || (typeof require === 'function' ? require('./temp-bands.js') : null);
   var V = function (u) { return global.APP_V ? u + '?v=' + global.APP_V : u; };
   var PRAISE = ['잘했어요!', '맞았어요!', '최고예요!', '멋져요!'];
@@ -147,13 +149,17 @@
   // 얼굴 그림: 큰 글자·색과 함께 한눈에 (작은 온도계 그림은 쓰지 않아요)
   function faceSvg(id) {
     var P = { hot: ['#FFB199', '#E5484D'], warm: ['#FFD9A8', '#F08A3C'], cool: ['#CDEBFA', '#4FA6DE'], cold: ['#C6D8F5', '#2A5FC4'], between: ['#E3E8ED', '#8A97A3'] }[id] || ['#EEE', '#888'];
-    var f = '<circle cx="60" cy="66" r="44" fill="' + P[0] + '" stroke="' + P[1] + '" stroke-width="6"/>', eyes = '<circle cx="44" cy="60" r="5.5" fill="#404040"/><circle cx="76" cy="60" r="5.5" fill="#404040"/>', m = '', x = '';
-    if (id === 'hot') { m = '<path d="M42 80Q60 102 78 80Z" fill="#B43A3F"/>'; x = '<path d="M94 38q7 11 0 16q-7-5 0-16z" fill="#5BC0F0"/><g stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M100 8v10M112 14l-7 7M88 14l7 7"/></g><circle cx="38" cy="76" r="6" fill="#E5484D" opacity=".35"/><circle cx="82" cy="76" r="6" fill="#E5484D" opacity=".35"/>'; }
-    else if (id === 'warm') { m = '<path d="M42 78Q60 94 78 78" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<circle cx="100" cy="18" r="12" fill="#FFD45C"/>'; }
-    else if (id === 'cool') { m = '<path d="M46 82h28" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M2 40q8-6 16 0t16 0"/><path d="M2 56q8-6 16 0t16 0"/></g><path d="M30 106l14 10 16-6 16 6 14-10" fill="#4FA6DE" stroke="#0A6E9C" stroke-width="3" stroke-linejoin="round"/><path d="M60 110v10" stroke="#0A6E9C" stroke-width="3"/>'; }
-    else if (id === 'cold') { m = '<path d="M44 84l8-6 8 6 8-6 8 6" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; x = '<g stroke="#2A5FC4" stroke-width="5" stroke-linecap="round"><path d="M100 8v26M88 21h24M91 12l18 18M109 12l-18 18"/></g><circle cx="38" cy="76" r="6" fill="#2A5FC4" opacity=".3"/><circle cx="82" cy="76" r="6" fill="#2A5FC4" opacity=".3"/>'; }
+    var f = '<circle cx="60" cy="66" r="44" fill="' + P[0] + '" stroke="' + P[1] + '" stroke-width="6"/>', eyes = '<circle cx="44" cy="60" r="5.5" fill="#404040"/><circle cx="76" cy="60" r="5.5" fill="#404040"/>', m = '', x = '', back = '';
+    // 움직임(css/anim-cards.css, 느린 CSS 애니메이션만): 얼굴 묶음 tf-head · 덧그림 tf-* — 정지 그림(?fx=lite·움직임 줄이기)에서도 그대로 보기 좋은 모양이에요
+    if (id === 'hot') { m = '<path d="M42 80Q60 102 78 80Z" fill="#B43A3F"/>'; x = '<path class="tf-drop" d="M94 38q7 11 0 16q-7-5 0-16z" fill="#5BC0F0"/><path class="tf-drop b" d="M26 40q6 10 0 15q-6-5 0-15z" fill="#5BC0F0"/><g class="tf-sun" stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M100 8v10M112 14l-7 7M88 14l7 7"/></g><circle cx="38" cy="76" r="6" fill="#E5484D" opacity=".35"/><circle cx="82" cy="76" r="6" fill="#E5484D" opacity=".35"/>';
+      back = '<g class="tf-fan"><path d="M100 114L100 96" stroke="#B87A3C" stroke-width="5" stroke-linecap="round"/><path d="M83 98A17 17 0 0 1 117 98Z" fill="#FFE08A" stroke="#E0A800" stroke-width="3" stroke-linejoin="round"/><path d="M100 98L91 84M100 98L109 84" stroke="#E0A800" stroke-width="2.5" stroke-linecap="round"/></g>'; }
+    else if (id === 'warm') { m = '<path class="tf-smile" d="M42 78Q60 94 78 78" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<circle class="tf-sun" cx="100" cy="18" r="12" fill="#FFD45C"/>'; }
+    else if (id === 'cool') { m = '<path d="M46 82h28" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; x = '<g class="tf-wind" stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M2 40q8-6 16 0t16 0"/><path d="M2 56q8-6 16 0t16 0"/></g><path d="M30 106l14 10 16-6 16 6 14-10" fill="#4FA6DE" stroke="#0A6E9C" stroke-width="3" stroke-linejoin="round"/><path d="M60 110v10" stroke="#0A6E9C" stroke-width="3"/>';
+      back = '<g class="tf-arms" fill="none" stroke="#EDB98A" stroke-width="10" stroke-linecap="round"><path d="M12 118Q44 98 84 114"/><path d="M108 118Q76 98 36 114"/></g>'; }
+    else if (id === 'cold') { m = '<path d="M44 84l8-6 8 6 8-6 8 6" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; x = '<g class="tf-snow" stroke="#2A5FC4" stroke-width="5" stroke-linecap="round"><path d="M100 8v26M88 21h24M91 12l18 18M109 12l-18 18"/></g><circle cx="38" cy="76" r="6" fill="#2A5FC4" opacity=".3"/><circle cx="82" cy="76" r="6" fill="#2A5FC4" opacity=".3"/>';
+      back = '<g class="tf-puff" fill="#FFFFFF" stroke="#7FA0DC" stroke-width="3"><circle cx="66" cy="96" r="5"/><circle cx="74" cy="100" r="7"/><circle cx="83" cy="98" r="5"/></g>'; }
     else { m = '<path d="M46 80Q60 88 74 80" fill="none" stroke="#404040" stroke-width="5" stroke-linecap="round"/>'; }
-    return '<svg viewBox="0 0 120 120" aria-hidden="true">' + f + eyes + m + x + '</svg>';
+    return '<svg class="ac-th ac-th-' + id + '" viewBox="0 0 120 120" aria-hidden="true"><g class="tf-head">' + f + eyes + m + '</g>' + x + back + '</svg>';
   }
   function wordSvg(c) { return faceSvg(c.id); }
   /** 3단계 설명 상자: 큰 줄(오늘 구간 낱말·얼굴·구간색) + 작은 줄(화살표 + 어제와 견준 말) */

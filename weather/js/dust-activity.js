@@ -14,6 +14,8 @@
  */
 (function (global) {
   'use strict';
+  // 움직이는 보기 그림 도우미(js/anim-cards.js · css/anim-cards.css): 없으면 늦게라도 불러오고, 그 전에는 정지 그림으로 보여요
+  (function () { var d = global.document; if (d && d.head && !global.JMAnimCards && !d.querySelector('script[data-ac]')) { var s = d.createElement('script'); s.src = 'js/anim-cards.js' + (global.APP_V ? '?v=' + global.APP_V : ''); s.async = true; s.setAttribute('data-ac', '1'); d.head.appendChild(s); } })();
   var BAD_GRADE = 3;   // 상황판 규칙(config.js dustBadGrade)과 같은 값: 이 등급 이상이면 「나쁨」
   var WORD = { 1: '좋음', 2: '보통', 3: '나쁨', 4: '매우나쁨' };
   var SAY = { 1: '공기가 좋아요', 2: '공기가 보통이에요', 3: '공기가 나빠요', 4: '공기가 아주 나빠요' };
@@ -73,23 +75,27 @@
   var ART = {
     nomask: function () { return '<span class="da-ic">' + img(FACE[1]) + '</span>'; },
     mask: function () { return '<span class="da-ic">' + img(MASK) + '</span>'; },
-    winshut: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="16" y="10" width="68" height="80" rx="6" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path d="M50 10v80M16 50h68" stroke="#4A5A68" stroke-width="5"/><path d="M26 66q8-8 16 0M58 24q8-8 16 0" stroke="#F08A3C" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="28" r="3" fill="#C98A4B"/><circle cx="70" cy="72" r="3" fill="#C98A4B"/></svg>'; },
-    winopen: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="30" y="12" width="40" height="76" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path d="M30 12L10 22v56l20 10M70 12l20 10v56L70 88" fill="#FFFFFF" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><path d="M36 38h28M36 54h22" stroke="#4C9BE8" stroke-width="5" stroke-linecap="round"/></svg>'; },
-    inside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><path d="M12 48L50 14l38 34" fill="#E5484D" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="42" fill="#FFF3D6" stroke="#4A5A68" stroke-width="5"/><rect x="43" y="62" width="14" height="28" fill="#C98A4B" stroke="#4A5A68" stroke-width="4"/></svg>'; },
-    outside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><circle cx="78" cy="22" r="12" fill="#FFD45C"/><rect x="30" y="58" width="9" height="30" fill="#A66A3A"/><circle cx="35" cy="42" r="22" fill="#3FB06A" stroke="#2C7B49" stroke-width="4"/><path d="M8 90h84" stroke="#2C7B49" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="62" r="6" fill="#F4B58A"/><path d="M68 68v14M68 74l-9 6M68 74l9 6M68 82l-6 8M68 82l6 8" stroke="#4A5A68" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'; }
+    winshut: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="16" y="10" width="68" height="80" rx="6" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path d="M50 10v80M16 50h68" stroke="#4A5A68" stroke-width="5"/><path class="ac-wv" d="M26 66q8-8 16 0M58 24q8-8 16 0" stroke="#F08A3C" stroke-width="4" fill="none" stroke-linecap="round"/><g class="ac-wd"><circle cx="34" cy="28" r="3" fill="#C98A4B"/><circle cx="70" cy="72" r="3" fill="#C98A4B"/></g></svg>'; },
+    winopen: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="30" y="12" width="40" height="76" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path class="ac-sashl" d="M30 12L10 22v56l20 10" fill="#FFFFFF" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><path class="ac-sashr" d="M70 12l20 10v56L70 88" fill="#FFFFFF" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><path class="ac-br" d="M36 38h28M36 54h22" stroke="#4C9BE8" stroke-width="5" stroke-linecap="round"/></svg>'; },
+    inside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><path class="ac-roof" d="M12 48L50 14l38 34" fill="#E5484D" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="42" fill="#FFF3D6" stroke="#4A5A68" stroke-width="5"/><rect class="ac-door" x="43" y="62" width="14" height="28" fill="#C98A4B" stroke="#4A5A68" stroke-width="4"/></svg>'; },
+    outside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><circle class="ac-sun" cx="78" cy="22" r="12" fill="#FFD45C"/><rect x="30" y="58" width="9" height="30" fill="#A66A3A"/><circle class="ac-crown" cx="35" cy="42" r="22" fill="#3FB06A" stroke="#2C7B49" stroke-width="4"/><path d="M8 90h84" stroke="#2C7B49" stroke-width="5" stroke-linecap="round"/><g class="ac-kid"><circle cx="68" cy="62" r="6" fill="#F4B58A"/><path d="M68 68v14M68 74l-9 6M68 74l9 6M68 82l-6 8M68 82l6 8" stroke="#4A5A68" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg>'; }
   };
   function face(g) { return '<span class="da-ic">' + img(FACE[g]) + '</span>'; }
-  function picOf(o) { return o.face ? face(o.face) : ART[o.art] ? ART[o.art]() : ''; }
+  // 보기 카드 그림: 움직이는 그림(JMAnimCards)이 있으면 그것으로, 없으면 기존 정지 그림 그대로
+  function animPic(kind, inner, o) { var A = global.JMAnimCards; return A && A.dust ? A.dust(kind, inner, o) : inner; }
+  function faceA(g) { return '<span class="da-ic">' + animPic('g' + g, img(FACE[g]), { mask: V(MASK) }) + '</span>'; }
+  var ANIM_ART = { mask: 1, nomask: 1, winshut: 1, winopen: 1, inside: 1, outside: 1 };
+  function picOf(o) { return o.face ? faceA(o.face) : ART[o.art] ? (ANIM_ART[o.art] ? animPic(o.art, ART[o.art]()) : ART[o.art]()) : ''; }
   /** 동네 그림: 공기가 나쁠수록 하늘이 탁하고 건물이 흐려져요(색만이 아니라 해 크기·먼지 알갱이 수도 달라요) */
   function scene(grade) {
     var sky = { 1: '#BFE6FA', 2: '#D3E7EE', 3: '#DCCFB4', 4: '#C3AE8E' }[grade], haze = { 1: 0, 2: 0.12, 3: 0.42, 4: 0.68 }[grade], sun = { 1: 15, 2: 13, 3: 10, 4: 7 }[grade];
     var dots = '', n = { 1: 0, 2: 4, 3: 12, 4: 22 }[grade], i;
     for (i = 0; i < n; i++) dots += '<circle cx="' + ((i * 53 + 17) % 380 + 10) + '" cy="' + ((i * 37 + 11) % 120 + 14) + '" r="' + (3 + i % 3) + '" fill="#8B6F47" opacity=".55"/>';
-    return '<svg viewBox="0 0 400 200" class="da-scene" role="img" aria-label="' + esc('오늘 동네 공기 그림: ' + WORD[grade]) + '"><rect width="400" height="200" rx="18" fill="' + sky + '"/>' +
+    return '<svg viewBox="0 0 400 200" class="da-scene ac-on" role="img" aria-label="' + esc('오늘 동네 공기 그림: ' + WORD[grade]) + '"><rect width="400" height="200" rx="18" fill="' + sky + '"/>' +
       '<circle cx="330" cy="46" r="' + sun * 2 + '" fill="#FFD45C" opacity="' + (grade >= 4 ? 0.55 : 1) + '"/>' +
       '<g fill="#7C8FA3"><rect x="22" y="92" width="52" height="98"/><rect x="84" y="62" width="44" height="128"/><rect x="138" y="106" width="58" height="84"/><rect x="206" y="76" width="46" height="114"/><rect x="262" y="100" width="56" height="90"/><rect x="326" y="84" width="50" height="106"/></g>' +
       '<g fill="#FFF3C9"><rect x="32" y="106" width="10" height="10"/><rect x="54" y="106" width="10" height="10"/><rect x="94" y="78" width="10" height="10"/><rect x="108" y="78" width="10" height="10"/><rect x="216" y="92" width="10" height="10"/><rect x="336" y="100" width="10" height="10"/></g>' +
-      '<rect y="186" width="400" height="14" fill="#6E9B6B"/><rect width="400" height="200" rx="18" fill="#A98B5E" opacity="' + haze + '"/>' + dots + '</svg>';
+      '<rect y="186" width="400" height="14" fill="#6E9B6B"/><rect width="400" height="200" rx="18" fill="#A98B5E" opacity="' + haze + '"/>' + (dots ? '<g class="ac-sd">' + dots + '</g>' : '') + '</svg>';
   }
   function stageHtml(q, level) {
     var s = '<div class="da-stage">' + scene(q.grade);

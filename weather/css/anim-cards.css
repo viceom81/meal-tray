@@ -1,0 +1,145 @@
+/* anim-cards.css — 「움직이는 보기 그림」 (js/anim-cards.js · 날씨 고르기 · 미세먼지 고르기 · 온도 낱말 카드). 접두사 ac- / tf-
+   원칙: 번쩍임·깜빡임 없음(투명도는 천천히만) · 주기 2~4초 · transform/opacity 만(저사양 태블릿에서도 부드럽게) · 한 줄 --k = 움직임 크기(정답 카드는 1.8).
+   정지 그림: prefers-reduced-motion · ?fx=lite(html.fx-lite) · html.mg-zoom · 인쇄 → 맨 아래 한 곳에서 모든 움직임을 꺼요(그림은 그대로 보여요). */
+.ac { position: relative; display: inline-flex; flex: none; --k: 1; z-index: 0; }
+.ac-art { position: relative; display: flex; align-items: center; justify-content: center; transform-origin: 50% 100%; }
+.ac-fill { display: flex; }
+.ac-fill .ac-art { width: 100%; height: 100%; }
+.ac-fill .ac-art > img { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; aspect-ratio: auto !important; object-fit: contain; }
+.ac i { position: absolute; display: block; pointer-events: none; }
+.ac-on svg *, .ac-th * { transform-box: fill-box; }
+/* 정답을 고른 뒤: 정답 카드는 더 크게 움직이고(--k), 오답은 흐려질 뿐 멈추지 않아요 */
+.right .ac, .right .ac-th { --k: 1.8; }
+.right .ac, .right .ac-th { scale: 1.1; transition: scale .35s ease; }
+
+/* ───────── 날씨 ───────── */
+/* 맑음: 햇살 고리가 아주 천천히 돌고(12갈래 → 30도마다 같은 모양이라 끊김 없음), 둘레 빛이 숨 쉬듯 은은히 */
+.ac-wx-clear .ac-ray { left: -15%; top: -15%; width: 130%; height: 130%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 190, 30, .42) 0 8deg, rgba(255, 190, 30, 0) 8deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 30%, #000 40%, transparent 70%); mask-image: radial-gradient(circle, transparent 30%, #000 40%, transparent 70%);
+  animation: ac-spin30 3s linear infinite; }
+@keyframes ac-spin30 { to { transform: rotate(30deg); } }
+.ac-wx-clear .ac-glow { inset: -8%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 90, .55), rgba(255, 214, 90, 0) 66%); animation: ac-breath 3.2s ease-in-out infinite; }
+@keyframes ac-breath { 0%, 100% { transform: scale(.95); opacity: .55; } 50% { transform: scale(calc(1 + .07 * var(--k))); opacity: .9; } }
+.ac-wx-clear .ac-art { animation: ac-grow 3.2s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes ac-grow { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + .035 * var(--k))); } }
+
+/* 구름 많음·흐림: 그림이 천천히 옆으로 흘러가고, 작은 구름 조각이 왼쪽에서 오른쪽으로 지나가요(양 끝에서 서서히 나타났다 사라져요) */
+.ac-wx-mostly_cloudy .ac-art, .ac-wx-cloudy .ac-art { animation: ac-slide 3.6s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+@keyframes ac-slide { from { transform: translateX(calc(var(--k) * -3.5%)); } to { transform: translateX(calc(var(--k) * 3.5%)); } }
+.ac-cl { --cc: #DCE7F0; left: 0; width: 34%; height: 13%; border-radius: 99px; background: var(--cc); opacity: .85; transform: translateX(var(--sx, 20%)); animation: ac-drift 4s linear infinite; }
+.ac-cl::before, .ac-cl::after { content: ''; position: absolute; bottom: 38%; border-radius: 50%; background: inherit; }
+.ac-cl::before { left: 14%; width: 40%; height: 150%; } .ac-cl::after { left: 46%; width: 34%; height: 120%; }
+.ac-cl.a { top: 6%; --sx: 40%; animation-delay: -1.4s; } .ac-cl.b { top: 78%; --sx: 160%; width: 28%; animation-delay: -3s; } .ac-cl.c { top: 40%; --sx: 90%; width: 22%; animation-delay: -2.2s; }
+.ac-wx-cloudy .ac-cl { --cc: #C3CCD5; }
+@keyframes ac-drift { 0% { transform: translateX(-70%); opacity: 0; } 18% { opacity: .85; } 82% { opacity: .85; } 100% { transform: translateX(300%); opacity: 0; } }
+
+/* 비: 빗방울이 우산 앞으로 떨어지고(위에서 나타났다 아래서 사라져요), 우산이 살짝 흔들려요 */
+.ac-wx-rain .ac-art { animation: ac-tilt 3s ease-in-out infinite alternate; }
+@keyframes ac-tilt { from { transform: rotate(calc(var(--k) * -2.5deg)); } to { transform: rotate(calc(var(--k) * 2.5deg)); } }
+.ac-drop { top: 0; left: var(--x); width: 4%; height: 100%; z-index: 2; transform: translateY(var(--y, 0%));
+  background: radial-gradient(ellipse 50% 5% at 50% 5%, #3B9AE8 70%, rgba(59, 154, 232, 0) 100%); animation: ac-fall 2.4s linear infinite; animation-delay: var(--dl, 0s); }
+@keyframes ac-fall { 0% { transform: translateY(-8%); opacity: 0; } 10% { opacity: 1; } 84% { opacity: 1; } 100% { transform: translateY(92%); opacity: 0; } }
+
+/* 눈: 눈송이가 천천히 내려오며 좌우로 흔들리고, 눈사람이 살짝 까딱여요 */
+.ac-wx-snow .ac-art { animation: ac-tilt 3.4s ease-in-out infinite alternate; }
+.ac-flake { top: 0; left: var(--x); width: 4%; height: 100%; z-index: 2; transform: translateY(var(--y, 0%));
+  background: radial-gradient(ellipse 50% 2.4% at 50% 4%, #EAF6FD 45%, #86C6EA 84%, rgba(134, 198, 234, 0) 100%); animation: ac-fall 3.6s linear infinite, ac-sway 2.4s ease-in-out infinite alternate; animation-delay: var(--dl, 0s), var(--dl, 0s); }
+@keyframes ac-sway { from { translate: -140% 0; } to { translate: 140% 0; } }
+
+/* 안개: 옅은 띠가 옆으로 천천히 오가고 해가 흐릿해요 */
+.ac-wx-fog .ac-fsun { left: 27%; top: 14%; width: 46%; height: 46%; border-radius: 50%; background: radial-gradient(circle, #FFE9A8, rgba(255, 233, 168, 0) 72%); opacity: .75; animation: ac-breath 3.6s ease-in-out infinite; }
+.ac-fb { left: 6%; width: 88%; height: 13%; border-radius: 99px; background: linear-gradient(90deg, rgba(190, 200, 210, 0), #C9D2DA 20%, #C9D2DA 80%, rgba(190, 200, 210, 0)); animation: ac-slide 3.8s ease-in-out infinite alternate; }
+.ac-fb.a { top: 30%; } .ac-fb.b { top: 50%; width: 74%; left: 16%; animation-delay: -1.6s; animation-direction: alternate-reverse; } .ac-fb.c { top: 70%; animation-delay: -2.6s; }
+
+/* 바람: 깃발이 펄럭이고 나뭇잎이 날아가요 */
+.ac-pole { left: 24%; top: 8%; width: 4%; height: 84%; border-radius: 99px; background: #8A97A3; }
+.ac-flag { left: 28%; top: 10%; width: 50%; height: 30%; background: #F2605C; clip-path: polygon(0 0, 100% 14%, 86% 50%, 100% 86%, 0 100%); transform-origin: 0 50%; animation: ac-wave 2.4s ease-in-out infinite alternate; }
+@keyframes ac-wave { from { transform: skewY(calc(var(--k) * -7deg)) scaleX(1); } to { transform: skewY(calc(var(--k) * 7deg)) scaleX(.9); } }
+.ac-leaf { left: 14%; top: 68%; width: 11%; height: 7%; border-radius: 0 100% 0 100%; background: #7CC86A; animation: ac-leaf 3.6s ease-in-out infinite; }
+@keyframes ac-leaf { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(300%, -240%) rotate(200deg); } 85% { opacity: 1; } 100% { transform: translate(620%, -60%) rotate(380deg); opacity: 0; } }
+
+/* ───────── 미세먼지 ───────── */
+/* 좋음·(안 써도 돼요): 얼굴이 숨 쉬듯 부풀고 맑은 공기 방울이 올라가요 · 보통: 작게 숨 쉬어요 */
+.ac-d-g1 .ac-art, .ac-d-nomask .ac-art { animation: ac-puff 3.2s ease-in-out infinite; transform-origin: 50% 88%; }
+.ac-d-g2 .ac-art { animation: ac-puff2 3.4s ease-in-out infinite; transform-origin: 50% 88%; }
+@keyframes ac-puff { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + .075 * var(--k))); } }
+@keyframes ac-puff2 { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + .045 * var(--k))); } }
+.ac-air { left: var(--x); top: 38%; width: 14%; aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(76, 155, 232, .5); z-index: 2; animation: ac-rise 3.2s ease-out infinite; animation-delay: var(--dl, 0s); }
+.ac-air.s { width: 9%; }
+@keyframes ac-rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 25% { opacity: .9; } 100% { transform: translateY(-120%) scale(1.1); opacity: 0; } }
+/* 나쁨: 뿌연 알갱이가 떠다니고 가끔 콜록(얼굴이 살짝 들썩 + 숨 두 점) */
+.ac-d-g3 .ac-art { animation: ac-cough 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes ac-cough { 0%, 50%, 80%, 100% { transform: none; } 56% { transform: translate(calc(var(--k) * -1.2%), calc(var(--k) * 2.5%)) rotate(calc(var(--k) * -3deg)); } 64% { transform: translate(calc(var(--k) * 1%), 0) rotate(calc(var(--k) * 2deg)); } 72% { transform: translate(calc(var(--k) * -1%), calc(var(--k) * 2%)) rotate(calc(var(--k) * -2deg)); } }
+.ac-dp { left: var(--x); top: var(--y); width: 8%; aspect-ratio: 1; border-radius: 50%; background: #A9835A; opacity: .6; z-index: 2; animation: ac-float 3.2s ease-in-out infinite alternate; animation-delay: var(--dl, 0s); }
+@keyframes ac-float { from { transform: translate(0, 0); } to { transform: translate(calc(var(--dx) * var(--k)), calc(var(--dy) * var(--k))); } }
+.ac-cf { left: 62%; top: 60%; width: 8%; aspect-ratio: 1; border-radius: 50%; background: #E9DFCF; border: 2px solid #B89B76; z-index: 2; opacity: 0; animation: ac-huff 3.4s ease-out infinite; }
+.ac-cf.b { width: 5%; left: 70%; top: 70%; animation-delay: .1s; }
+@keyframes ac-huff { 0%, 52% { transform: translate(0, 0) scale(.5); opacity: 0; } 60% { opacity: .9; } 85%, 100% { transform: translate(calc(var(--k) * 120%), calc(var(--k) * 60%)) scale(1.2); opacity: 0; } }
+/* 매우 나쁨: 얼굴이 축 처지고 마스크가 올라와 얼굴을 덮었다가 내려가요 */
+.ac-d-g4 .ac-art { animation: ac-droop 3.6s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes ac-droop { from { transform: rotate(calc(var(--k) * -2deg)); } to { transform: rotate(calc(var(--k) * 2deg)) translateY(calc(var(--k) * 1.5%)); } }
+.ac-d .ac-mask { position: absolute; left: 14%; top: 50%; width: 72% !important; height: auto !important; max-width: none !important; z-index: 3; opacity: 0; animation: ac-maskon 4s ease-in-out infinite; }
+@keyframes ac-maskon { 0% { transform: translateY(26%); opacity: 0; } 14% { transform: translateY(0); opacity: 1; } 78% { transform: translateY(0); opacity: 1; } 94%, 100% { transform: translateY(14%); opacity: 0; } }
+/* 마스크 카드: 마스크가 얼굴 쪽으로 오르내려요 */
+.ac-d-mask .ac-art { animation: ac-lift 2.6s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes ac-lift { 0%, 100% { transform: translateY(calc(var(--k) * 6%)) scale(1); } 50% { transform: translateY(calc(var(--k) * -7%)) scale(1.05); } }
+
+/* 선 그림(활동 파일의 그림에 달린 클래스) — 짧은 반복 동작 */
+.ac-on .ac-wv { animation: ac-bump 2.4s ease-in-out infinite alternate; }              /* 창문 닫아요: 먼지 바람이 유리에 부딪혀요 */
+.ac-on .ac-wd { animation: ac-bump 3s ease-in-out infinite alternate-reverse; }
+@keyframes ac-bump { from { transform: translateX(calc(var(--k) * -3px)); } to { transform: translateX(calc(var(--k) * 3px)); } }
+.ac-on .ac-sashl { transform-origin: 100% 50%; animation: ac-sash 3s ease-in-out infinite alternate; }   /* 창문 열어요: 두 쪽 창이 열렸다 닫히고 바람이 들어와요 */
+.ac-on .ac-sashr { transform-origin: 0 50%; animation: ac-sash 3s ease-in-out infinite alternate; }
+@keyframes ac-sash { from { transform: scaleX(1); } to { transform: scaleX(calc(1 - .2 * var(--k))); } }
+.ac-on .ac-br { animation: ac-breeze 2.4s ease-in-out infinite alternate; }
+@keyframes ac-breeze { from { transform: translateX(calc(var(--k) * -4px)); opacity: .55; } to { transform: translateX(calc(var(--k) * 6px)); opacity: 1; } }
+.ac-on .ac-door { transform-origin: 0 50%; animation: ac-door 3s ease-in-out infinite alternate; }       /* 안에서 놀아요: 문이 열렸다 닫혀요 */
+@keyframes ac-door { from { transform: scaleX(1); } to { transform: scaleX(calc(1 - .5 * var(--k))); } }
+.ac-on .ac-roof { animation: ac-hop 3s ease-in-out infinite; }
+@keyframes ac-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--k) * -2px)); } }
+.ac-on .ac-sun { transform-origin: 50% 50%; animation: ac-sunpulse 3s ease-in-out infinite; }              /* 밖에서 놀아요: 해가 숨 쉬고 아이가 통통 뛰어요 */
+@keyframes ac-sunpulse { 0%, 100% { transform: scale(.94); } 50% { transform: scale(calc(1 + .1 * var(--k))); } }
+.ac-on .ac-kid { animation: ac-jump 2s ease-in-out infinite; }
+@keyframes ac-jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--k) * -5px)); } }
+.ac-on .ac-crown { animation: ac-bump 3.2s ease-in-out infinite alternate; }
+/* 동네 그림(정답 장면): 먼지 알갱이가 천천히 떠다녀요 */
+.ac-on .ac-sd { animation: ac-sdrift 4s ease-in-out infinite alternate; }
+@keyframes ac-sdrift { from { transform: translate(-6px, 3px); } to { transform: translate(8px, -5px); } }
+
+/* ───────── 온도 낱말 카드(js/thermo-activity.js 의 얼굴 그림 안에 클래스가 달려 있어요) ───────── */
+.ac-th { overflow: visible; --k: 1; }
+.ac-th .tf-head { transform-box: fill-box; transform-origin: 50% 88%; }
+/* 추워요: 떨고 입김이 나와요(떠는 건 앞 1.2초만, 나머지는 쉬어서 부드러워요) */
+.ac-th-cold .tf-head { animation: ac-shiver 3s ease-in-out infinite; }
+@keyframes ac-shiver { 0%, 42%, 100% { transform: none; } 6% { transform: translateX(calc(var(--k) * -1.6px)) rotate(calc(var(--k) * -1.4deg)); } 12% { transform: translateX(calc(var(--k) * 1.6px)) rotate(calc(var(--k) * 1.4deg)); } 18% { transform: translateX(calc(var(--k) * -1.6px)) rotate(calc(var(--k) * -1.4deg)); } 24% { transform: translateX(calc(var(--k) * 1.6px)) rotate(calc(var(--k) * 1.4deg)); } 30% { transform: translateX(calc(var(--k) * -1px)) rotate(calc(var(--k) * -.9deg)); } 36% { transform: translateX(calc(var(--k) * 1px)) rotate(calc(var(--k) * .9deg)); } }
+.ac-th .tf-puff { transform-box: fill-box; transform-origin: 20% 20%; animation: ac-breath-out 3s ease-out infinite; }
+@keyframes ac-breath-out { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 25% { opacity: .95; } 100% { transform: translate(calc(var(--k) * 14px), calc(var(--k) * 16px)) scale(1.3); opacity: 0; } }
+.ac-th .tf-snow { transform-origin: 50% 50%; animation: ac-spin45 3s linear infinite; }
+@keyframes ac-spin45 { to { transform: rotate(45deg); } }
+/* 쌀쌀해요: 목을 움츠리고 팔로 몸을 감싸요 */
+.ac-th-cool .tf-head { animation: ac-shrug 3.2s ease-in-out infinite; }
+@keyframes ac-shrug { 0%, 100% { transform: none; } 40%, 70% { transform: translateY(calc(var(--k) * 4px)) scale(.97); } }
+.ac-th .tf-arms { transform-origin: 50% 50%; animation: ac-hug 3.2s ease-in-out infinite; }
+@keyframes ac-hug { 0%, 100% { transform: scaleX(1); } 40%, 70% { transform: scaleX(calc(1 - .09 * var(--k))); } }
+.ac-th .tf-wind { animation: ac-bump 3s ease-in-out infinite alternate; }
+/* 따뜻해요: 편안히 숨 쉬며 미소가 살짝 커지고 해가 따뜻하게 커졌다 작아져요 */
+.ac-th-warm .tf-head { animation: ac-calm 3.4s ease-in-out infinite; }
+@keyframes ac-calm { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + .035 * var(--k))); } }
+.ac-th .tf-smile { transform-origin: 50% 0; animation: ac-smile 3.4s ease-in-out infinite; }
+@keyframes ac-smile { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(calc(1 + .1 * var(--k))); } }
+.ac-th .tf-sun { transform-origin: 50% 50%; animation: ac-sunpulse 3s ease-in-out infinite; }
+/* 더워요: 땀방울이 흘러내리고 부채가 좌우로 부쳐요 */
+.ac-th-hot .tf-head { animation: ac-pant 2.4s ease-in-out infinite; }
+@keyframes ac-pant { 0%, 100% { transform: scale(1); } 50% { transform: scale(calc(1 + .025 * var(--k))); } }
+.ac-th .tf-drop { animation: ac-sweat 2.6s ease-in infinite; }
+.ac-th .tf-drop.b { animation-delay: -1.3s; }
+@keyframes ac-sweat { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 80% { transform: translateY(calc(var(--k) * 20px)); opacity: 1; } 100% { transform: translateY(calc(var(--k) * 26px)); opacity: 0; } }
+.ac-th .tf-fan { transform-origin: 50% 100%; animation: ac-fan 1.8s ease-in-out infinite alternate; }
+@keyframes ac-fan { from { transform: rotate(calc(var(--k) * -20deg)); } to { transform: rotate(calc(var(--k) * 20deg)); } }
+
+/* ───────── 정지 그림: 움직임 줄이기 · 가벼운 화면(?fx=lite) · 창 확대 중(mg-zoom) · 인쇄 ───────── */
+@media (prefers-reduced-motion: reduce) { .ac-on, .ac-on *, .ac-on *::before, .ac-on *::after, .ac-th, .ac-th * { animation: none !important; transition: none !important; } }
+html.fx-lite .ac-on, html.fx-lite .ac-on *, html.fx-lite .ac-on *::before, html.fx-lite .ac-on *::after, html.fx-lite .ac-th, html.fx-lite .ac-th *,
+html.mg-zoom .ac-on, html.mg-zoom .ac-on *, html.mg-zoom .ac-on *::before, html.mg-zoom .ac-on *::after, html.mg-zoom .ac-th, html.mg-zoom .ac-th * { animation: none !important; }
+@media print { .ac-on, .ac-on *, .ac-th, .ac-th * { animation: none !important; } }

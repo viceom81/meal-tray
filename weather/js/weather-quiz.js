@@ -22,6 +22,8 @@
  */
 (function (global) {
   'use strict';
+  // 움직이는 보기 그림 도우미(js/anim-cards.js · css/anim-cards.css): 없으면 늦게라도 불러오고, 그 전에는 정지 그림으로 보여요
+  (function () { var d = global.document; if (d && d.head && !global.JMAnimCards && !d.querySelector('script[data-ac]')) { var s = d.createElement('script'); s.src = 'js/anim-cards.js' + (global.APP_V ? '?v=' + global.APP_V : ''); s.async = true; s.setAttribute('data-ac', '1'); d.head.appendChild(s); } })();
   var LSK = 'jm-weather.wxQuiz', LVK = 'jm.level.wquiz';
   var V = function (u) { return global.APP_V ? u + '?v=' + global.APP_V : u; };
   var PRAISE = ['잘했어요!', '맞았어요!', '최고예요!', '멋져요!'];
@@ -224,7 +226,8 @@
     function qText(q) { return q.kind === 'wx' ? '오늘 날씨는 어때요?' : q.kind === 'tp' ? '오늘 기온은 어때요?' : '오늘 바람은 어때요?'; }
     function windPic(c) { var A = global.JMWindArt; return A && A.art ? A.art({ kind: 'lines', stage: c.stage }) : ''; }
     function cardHtml(kind, c) {
-      var pic = kind === 'wx' ? '<img src="' + esc(V(c.icon)) + '" alt="">' : kind === 'tp' ? '<span class="wq-svg">' + c.svg + '</span>' : '<span class="wq-svg wq-wind">' + windPic(c) + '</span>';
+      var A = global.JMAnimCards, wxImg = kind === 'wx' ? '<img src="' + esc(V(c.icon)) + '" alt="">' : '';   // 날씨 그림은 느리게 움직이는 그림(맑음 햇살·구름 흐름·비·눈)으로 감싸요
+      var pic = kind === 'wx' ? (A && A.wx ? A.wx(c.id, wxImg, true) : wxImg) : kind === 'tp' ? '<span class="wq-svg">' + c.svg + '</span>' : '<span class="wq-svg wq-wind">' + windPic(c) + '</span>';
       return '<button type="button" class="wq-card" data-k="' + esc(c.id) + '" aria-label="' + esc(c.say) + '"' + (kind === 'wd' && c.color ? ' style="--wc:' + esc(c.color) + '"' : '') + '>' + pic + '<span class="wq-w"' + (kind === 'wd' && c.color ? ' style="color:' + esc(c.color) + '"' : '') + '>' + esc(c.word) + '</span></button>';
     }
     function itemOf(kind, id) { return kind === 'wx' ? WXI[id] : kind === 'tp' ? TPI[id] : windList().filter(function (w) { return w.id === id; })[0]; }

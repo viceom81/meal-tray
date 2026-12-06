@@ -169,3 +169,13 @@
 }
 
 .wq-picking .wq-foot { visibility: hidden; }
+
+/* ── 움직이는 날씨 그림(js/anim-cards.js · css/anim-cards.css): 그림 칸(.ac)은 예전 <img> 칸과 같은 크기 · 낱말은 그림 위에 겹쳐 그려져요 ── */
+.wq-w { position: relative; z-index: 1; }
+.wq-card .ac { width: 280px; height: 280px; }
+.wq-cards.n2 .wq-card .ac { width: 340px; height: 340px; }
+.wq-cards.n3 .wq-card .ac { width: 300px; height: 300px; }
+.wq-compact .wq-card .ac, .wq-compact .wq-cards.n2 .wq-card .ac, .wq-compact .wq-cards.n3 .wq-card .ac { width: clamp(64px, 20vmin, 160px); height: clamp(64px, 20vmin, 160px); }
+@media (max-height: 560px) {
+  .wq-compact .wq-card .ac, .wq-compact .wq-cards.n2 .wq-card .ac, .wq-compact .wq-cards.n3 .wq-card .ac { width: auto; height: 52%; max-width: 100%; aspect-ratio: 1; }
+}
