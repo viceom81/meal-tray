@@ -313,3 +313,9 @@ html.fx-lite .hf-slot.hf-next, html.mg-zoom .hf-slot.hf-next, .hf-root.hf-still 
 html.fx-lite .hf-pic.hf-invite, html.mg-zoom .hf-pic.hf-invite, .hf-root.hf-still .hf-pic.hf-invite { border-color: var(--orange); }
 @media (prefers-reduced-motion: reduce) { .hf-pc.hf-hint, .hf-btn.hf-hint { outline: calc(var(--r) * .3) solid var(--amber); } .hf-slot.hf-next { background-color: #FFF1C9; } }
 @media print { .hf-root *, .hf-root *::before, .hf-root *::after { animation: none !important; transition: none !important; } }
+/* 만들 범위(scope) 표시 · 덩어리 사이 쉬기(「한 덩어리 완성!」·「여기까지」) */
+.hf-scope { margin: 0; font-size: calc(var(--r) * 1.05); color: var(--sub); background: #fff; border: 2px dashed var(--line); border-radius: calc(var(--r) * 1); padding: 0 calc(var(--r) * .8); line-height: 1.6; }
+.hf-scope[data-scope="level"] { border-style: solid; }
+.hf-brk { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--r) * .2); font-size: calc(var(--r) * 2.2); color: #2A6B27; }
+.hf-brk small { font-size: .5em; color: var(--sub); }
+@container (max-height: 520px) and (orientation: landscape) { .hf-scope { font-size: calc(var(--r) * .9); line-height: 1.3; } .hf-brk { font-size: calc(var(--r) * 1.5); flex-basis: auto; } }

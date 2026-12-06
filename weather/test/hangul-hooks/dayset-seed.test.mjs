@@ -101,15 +101,15 @@ ok(globalThis.JMHangulHooks.on() === false, 'on() 꺼짐');
 store.clear();
 D = load(false);
 const H = globalThis.JMHangulHooks, M = H.mergePrefs;
-eq(M(null, null), { on: true, off: [], from: { on: 'config', off: 'config' } }, 'config 도 저장값도 없으면 켬·끈 곳 없음');
+eq(M(null, null), { on: true, off: [], scope: {}, from: { on: 'config', off: 'config' } }, 'config 도 저장값도 없으면 켬·끈 곳 없음');
 eq(M({ hangulHooks: false, hangulHooksOff: ['calendar'] }, null).on, false, 'config 끔');
 eq(M({ hangulHooksOff: ['calendar', 'nope', 'calendar'] }, null).off, ['calendar'], 'config 끈 곳(모르는 id·겹침 버림)');
 eq(M({ hangulHooks: false }, { on: true }).on, true, '선생님 켬 > config 끔');
 eq(M({ hangulHooks: true }, { on: false }).on, false, '선생님 끔 > config 켬');
 eq(M({ hangulHooksOff: ['calendar'] }, { off: ['tray'] }).off, ['tray'], '선생님 끈 곳 목록이 config 목록을 대신해요');
 eq(M({ hangulHooksOff: ['calendar'] }, { off: [] }).off, [], '선생님이 모두 켜면(빈 목록) config 끈 곳도 켜져요');
-eq(M({ hangulHooks: false, hangulHooksOff: ['dust'] }, { on: true }), { on: true, off: ['dust'], from: { on: 'teacher', off: 'config' } }, '저장값에 없는 칸만 config');
-eq(M({}, { on: 'yes', off: 'x' }), { on: true, off: [], from: { on: 'config', off: 'config' } }, '잘못된 저장값은 무시');
+eq(M({ hangulHooks: false, hangulHooksOff: ['dust'] }, { on: true }), { on: true, off: ['dust'], scope: {}, from: { on: 'teacher', off: 'config' } }, '저장값에 없는 칸만 config');
+eq(M({}, { on: 'yes', off: 'x' }), { on: true, off: [], scope: {}, from: { on: 'config', off: 'config' } }, '잘못된 저장값은 무시');
 eq(H.PLACES.map((p) => p.key), ['weather', 'calendar', 'timetable', 'daily', 'outfit', 'dust', 'classplate', 'todayboard', 'tray'], '위치 id 9곳');
 ok(Object.values(H.SPOTS).every((s) => H.PLACES.some((p) => p.key === s.key)), 'SPOTS 의 위치가 모두 설정 목록에 있어요');
 // 저장·읽기(localStorage 한 키)

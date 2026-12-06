@@ -7,13 +7,14 @@
  *   급식판 차리기(/tray/): 위 도구 줄 「가+ 급식 글자」(늘 보임) · 다 차린 뒤 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면(#done) 단추 줄 「가+」.
  *     낱말은 급식판이 보여 주는 날 메뉴(JMTrayApp.day, 없으면 기본 급식 낱말). 셋 다 위치 id 'tray' 하나로 켜고 꺼요.
  * 켜기·끄기: config.js 의 hangulHooks: false 면 아무것도 안 붙이고, 하루 열기 「글자 만들기」 칸 등록·기본 칸 추가도 안 해요. 시험: 주소 ?hangulhooks=off
- *   선생님 설정(관리 화면 「글자 짝꿍」 탭, js/hangul-hooks-admin.js)이 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id] } 에 저장하면
+ *   선생님 설정(관리 화면 「글자 짝꿍」 탭, js/hangul-hooks-admin.js)이 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id], scope:{위치 id: 'level'|'chunks'|'all'} } 에 저장하면
+ *   (scope = 위치별 만들 범위 — 없는 위치는 글자 짝꿍 기본 범위(jm.level.hangul.scope)를 따라요. 단추·위젯을 열 때 open/mount 의 scope 로 넘겨요)
  *   그 값이 config(hangulHooks · hangulHooksOff)보다 먼저예요(저장값이 없는 칸만 config 기본값). 바꾸면 새로고침 없이 바로 단추가 붙거나 떨어져요
  *   (같은 기기의 다른 탭·급식판 앱 iframe 도 storage 이벤트로 따라와요).
  * A팀 약속 API(JMHangulFlip.button·mount·이름으로 열기)가 아직 없으면 단추를 붙이지 않아요(숨김). 하루 열기 칸은 낱말 배열을 직접 넘겨 열어요.
  * 위치·까닭 표: docs/hangul-placement.md
  *
- * 공개: JMHangulHooks = { on(), spotOn(key), prefs(), setPrefs(p), resetPrefs(), mergePrefs(cfg, saved), PLACES, PREF_KEY,
+ * 공개: JMHangulHooks = { on(), spotOn(key), scopeFor(key), prefs(), setPrefs(p), resetPrefs(), mergePrefs(cfg, saved), PLACES, PREF_KEY, SCOPE_IDS,
  *        openWords(name, opt), seedDaySlots(TSL), recommend(slots, ts), addRecommended(slots, ts, max), scan(), SPOTS }
  */
 (function (global) {
@@ -33,28 +34,36 @@
   ];
   var PREF_KEY = 'jm.hangul.hooks';
   function isKey(k) { return PLACES.some(function (p) { return p.key === k; }); }
+  var SCOPE_IDS = ['level', 'chunks', 'all'];
+  /** 위치별 범위 정리: 아는 위치·아는 값만 남겨요 */
+  function cleanScope(o) { var out = {}; if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).forEach(function (k) { if (isKey(k) && SCOPE_IDS.indexOf(o[k]) >= 0) out[k] = o[k]; }); return out; }
   function cleanOff(a) { var seen = {}; return (Array.isArray(a) ? a : []).filter(function (k) { if (typeof k !== 'string' || !isKey(k) || seen[k]) return false; seen[k] = 1; return true; }); }
   /** 합치기(순수): cfg = WEATHER_CONFIG(없어도 돼요) · saved = 선생님 저장값({on?, off?} 또는 null). 저장값에 있는 칸이 먼저예요. */
   function mergePrefs(cfg, saved) {
     cfg = cfg || {}; saved = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
     var hasOn = typeof saved.on === 'boolean', hasOff = Array.isArray(saved.off);
-    return { on: hasOn ? saved.on : cfg.hangulHooks !== false, off: cleanOff(hasOff ? saved.off : cfg.hangulHooksOff),
+    return { on: hasOn ? saved.on : cfg.hangulHooks !== false, off: cleanOff(hasOff ? saved.off : cfg.hangulHooksOff), scope: cleanScope(saved.scope),
       from: { on: hasOn ? 'teacher' : 'config', off: hasOff ? 'teacher' : 'config' } };
   }
   function readSaved() { try { var v = JSON.parse(global.localStorage.getItem(PREF_KEY) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } }
   function prefs() { return mergePrefs(global.WEATHER_CONFIG, readSaved()); }
   function changed() { try { global.dispatchEvent(new CustomEvent('jm-hangul-hooks', { detail: prefs() })); } catch (e) {} try { if (doc && doc.body) scan(); } catch (e) {} }
-  /** 선생님 저장: p = { on?, off? } — 준 칸만 바꿔요(다른 칸은 그대로) */
+  /** 선생님 저장: p = { on?, off?, scope?:{위치 id: 범위|''(기본 따름)} } — 준 칸만 바꿔요(다른 칸은 그대로, scope 는 위치별로 합쳐요) */
   function setPrefs(p) {
     p = p || {}; var cur = readSaved() || {}, o = {};
     if (typeof cur.on === 'boolean') o.on = cur.on; if (Array.isArray(cur.off)) o.off = cleanOff(cur.off);
     if (typeof p.on === 'boolean') o.on = p.on; if (Array.isArray(p.off)) o.off = cleanOff(p.off);
+    var sc = cleanScope(cur.scope);
+    if (p.scope && typeof p.scope === 'object') Object.keys(p.scope).forEach(function (k) { if (SCOPE_IDS.indexOf(p.scope[k]) >= 0 && isKey(k)) sc[k] = p.scope[k]; else delete sc[k]; });
+    if (Object.keys(sc).length) o.scope = sc;
     try { global.localStorage.setItem(PREF_KEY, JSON.stringify(o)); } catch (e) {}
     changed(); return prefs();
   }
   function resetPrefs() { try { global.localStorage.removeItem(PREF_KEY); } catch (e) {} changed(); return prefs(); }
   function urlOff() { try { return /[?&]hangulhooks=(off|0)(&|$)/.test(global.location.search); } catch (e) { return false; } }
   function on() { return !urlOff() && prefs().on; }
+  /** 이 위치의 만들 범위(정하지 않았으면 undefined → 글자 짝꿍 기본 범위) */
+  function scopeFor(key) { return prefs().scope[key] || undefined; }
   function spotOn(key) { var p = prefs(); return !urlOff() && p.on && p.off.indexOf(key) < 0; }
   function ready() { var d = Dm(); return !!(d && d.install && d.install()); } // A팀 API + 공급자 등록까지
   function usage(detail) { try { doc.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'hangul_' + detail } })); } catch (e) {} }
@@ -70,11 +79,11 @@
   function openWords(name, opt) {
     opt = opt || {}; var f = F(); if (!f || typeof f.open !== 'function') return false;
     usage('open_' + name);
-    if (ready()) { f.open(doc.body, Object.assign({ words: name, source: name, title: opt.title || title(name), startWord: opt.startWord }, snd())); return true; }
-    var d = Dm(); if (!d) { f.open(doc.body, {}); return true; }
+    if (ready()) { f.open(doc.body, Object.assign({ words: name, source: name, title: opt.title || title(name), startWord: opt.startWord, scope: opt.scope }, snd())); return true; }
+    var d = Dm(); if (!d) { f.open(doc.body, { scope: opt.scope }); return true; }
     d.words(name).then(function (list) {
       var L = global.JMHangulLogic, ws = list.map(function (x) { return x.word; }).filter(function (w) { return !L || !L.wordOk || L.wordOk(w); });
-      f.open(doc.body, ws.length ? { words: ws } : {});
+      f.open(doc.body, ws.length ? { words: ws, scope: opt.scope } : { scope: opt.scope });
     });
     return true;
   }
@@ -159,9 +168,9 @@
   }
   function makeButton(host, spot) {
     var f = F(); if (!f || typeof f.button !== 'function') return false;
-    try { var r = f.button(host, Object.assign({ provider: spot.p, label: title(spot.p), source: spot.p }, snd())); return !!(r && r.el); } catch (e) { try { console.warn('[글자 짝꿍 연결]', e); } catch (x) {} return false; }
+    try { var r = f.button(host, Object.assign({ provider: spot.p, label: title(spot.p), source: spot.p, scope: scopeFor(spot.key) }, snd())); return !!(r && r.el); } catch (e) { try { console.warn('[글자 짝꿍 연결]', e); } catch (x) {} return false; }
   }
-  function slot(cls, spot) { var s = doc.createElement('span'); s.className = cls; s.setAttribute('data-hh', spot.key); s.addEventListener('click', function () { usage(spot.key); }, true); return s; }
+  function slot(cls, spot) { var s = doc.createElement('span'); s.className = cls; s.setAttribute('data-hh', spot.key); s.setAttribute('data-hh-sc', scopeFor(spot.key) || ''); s.addEventListener('click', function () { usage(spot.key); }, true); return s; }
 
   // 날씨 자세히 창은 제목 줄이 창 밖 「날씨 틀」(#sfBar, js/sun-flow.js)이에요 — 그 틀이 날씨 보기(data-view=weather)일 때만 제목 옆에, 공부(퀴즈) 보기면 떼어요
   function sfSlot(spot) {
@@ -206,7 +215,8 @@
     var el = slot('hh-mount', spot); el.setAttribute('data-word', word);
     dh.parentNode.insertBefore(el, dh.nextSibling);
     var w = null;
-    try { w = f.mount(el, { item: { id: 'day-' + word, word: word, source: 'day' }, size: 's', openFull: function () { openWords('day', { startWord: word }); } }); } catch (e) { w = null; }
+    var sc = scopeFor(spot.key);
+    try { w = f.mount(el, { item: { id: 'day-' + word, word: word, source: 'day' }, size: 's', scope: sc, openFull: function () { openWords('day', { startWord: word, scope: sc }); } }); } catch (e) { w = null; }
     if (!w || !el.firstChild) { el.remove(); return false; }
     mounted = { el: el, w: w };
     return true;
@@ -229,7 +239,7 @@
     if (!tools || tools.querySelector('.hh-slot')) return;
     var s = slot('hh-slot hh-trtop', TRAY);
     s.innerHTML = '<button type="button" class="tool hh-tool" aria-label="오늘 급식으로 글자 만들기" title="오늘 급식으로 글자 만들기">' + GA + '<span>급식 글자</span></button>';
-    s.firstChild.addEventListener('click', function () { openWords('meal', { title: title('meal') }); });
+    s.firstChild.addEventListener('click', function () { openWords('meal', { title: title('meal'), scope: scopeFor('tray') }); });
     tools.insertBefore(s, tools.firstChild);
   }
   function dropMenus(side) { var l = side && side.querySelector('.hh-menus'); if (l) l.remove(); if (side) side.classList.remove('hh-menus-on'); }
@@ -251,7 +261,7 @@
         (m.photo ? '<img src="' + esc(m.photo) + '" alt="" draggable="false">' : '') + '<span class="hh-mn">' + esc(m.name) + '</span>' + GA + '</button>';
     }).join('');
     [].forEach.call(box.querySelectorAll('img'), function (im) { im.addEventListener('error', function () { im.remove(); }, { once: true }); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('.hh-mb'); if (b) openWords('meal', { title: title('meal'), startWord: b.getAttribute('data-word') }); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('.hh-mb'); if (b) openWords('meal', { title: title('meal'), startWord: b.getAttribute('data-word'), scope: scopeFor('tray') }); });
     var shelf = side.querySelector('.shelf'); side.insertBefore(box, shelf ? shelf.nextSibling : null);
     side.classList.add('hh-menus-on');
   }
@@ -271,7 +281,7 @@
   // 꺼진 위치(또는 전체 끔)의 단추·위젯은 바로 떼요
   function prune() {
     [].forEach.call(doc.querySelectorAll('.hh-slot[data-hh], .hh-mount[data-hh], .hh-menus[data-hh]'), function (el) {
-      if (spotOn(el.getAttribute('data-hh'))) return;
+      if (spotOn(el.getAttribute('data-hh')) && (!el.hasAttribute('data-hh-sc') || el.getAttribute('data-hh-sc') === (scopeFor(el.getAttribute('data-hh')) || ''))) return;   // 위치별 범위가 바뀐 단추는 떼고 다시 붙여요
       if (mounted && mounted.el === el) dropMount();
       if (el.classList.contains('hh-menus') && el.parentNode) el.parentNode.classList.remove('hh-menus-on');
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -302,7 +312,7 @@
     soon();
   }
 
-  global.JMHangulHooks = { on: on, spotOn: spotOn, prefs: prefs, setPrefs: setPrefs, resetPrefs: resetPrefs, mergePrefs: mergePrefs, PLACES: PLACES, PREF_KEY: PREF_KEY,
+  global.JMHangulHooks = { on: on, spotOn: spotOn, scopeFor: scopeFor, SCOPE_IDS: SCOPE_IDS, prefs: prefs, setPrefs: setPrefs, resetPrefs: resetPrefs, mergePrefs: mergePrefs, PLACES: PLACES, PREF_KEY: PREF_KEY,
     openWords: openWords, seedDaySlots: seedDaySlots, recommend: recommend, addRecommended: addRecommended, isGlyph: isGlyph, scan: scan, SPOTS: SPOTS };
   if (doc) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start(); }
 })(window);

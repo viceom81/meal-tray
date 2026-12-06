@@ -3,10 +3,12 @@
  * ------------------------------------------------------------
  * 관리 화면 비밀번호(또는 관리자 기기)로 들어온 뒤에만 보여요(admin.js 의 NoticeAdminExt 방식 — 교사 확인은 관리 화면이 해요).
  *   ① 전체 켜기·끄기  ② 위치별 스위치(날씨 자세히·달력·시간표·하루 일과·옷차림·미세먼지·반 명패·특별 안내판·급식판 앱(위 도구 줄·메뉴별·칭찬 화면) —
- *      js/hangul-hooks.js 의 PLACES 전부)  ③ 기본 수준(쉬움·보통·어려움)  ④ 힌트(도움) 대기 시간 바로가기  ⑤ 처음 설정(config)으로
+ *      js/hangul-hooks.js 의 PLACES 전부) + 위치별 만들 범위(기본 따름·수준대로·덩어리 전부·모든 글자)
+ *   ③ 기본 수준(쉬움·보통·어려움)  ③-2 기본 만들 범위(수준대로·덩어리 전부·모든 글자)  ④ 힌트(도움) 대기 시간 바로가기  ⑤ 처음 설정(config)으로
  * 저장: ①② 이 기기 localStorage 'jm.hangul.hooks' = { on, off:[위치 id] } — JMHangulHooks.setPrefs 가 저장하고 바로 단추를 붙이거나 떼요(새로고침 없음).
  *        config.js hangulHooks · hangulHooksOff 는 기본값(저장값이 없을 때). 급식판 앱(/tray/)도 같은 키를 읽어요.
- *        ③④ 글자 짝꿍 활동의 선생님 설정과 같은 칸 'jm.level.hangul' 의 level · hintSec 만 고쳐요(낱말·기록 칸은 그대로).
+ *        위치별 범위는 같은 키의 scope:{위치 id: 값}(고르지 않은 위치는 기본 범위를 따라요).
+ *        ③④ 글자 짝꿍 활동의 선생님 설정과 같은 칸 'jm.level.hangul' 의 level · scope · hintSec 만 고쳐요(낱말·기록·input 등 다른 칸은 그대로 — 읽고 합쳐 저장).
  * 스위치는 56px 큰 토글(role="switch"). 모든 글자는 textContent/고정 문자열만 넣어요.
  */
 (function (global) {
@@ -14,6 +16,9 @@
   var api = null, root = null;
   var LSK = 'jm.level.hangul';
   var LV_FALLBACK = [{ no: 1, name: '쉬움' }, { no: 2, name: '보통' }, { no: 3, name: '어려움' }];
+  var SC_FALLBACK = [{ id: 'level', name: '수준대로', desc: '' }, { id: 'chunks', name: '덩어리 전부', desc: '' }, { id: 'all', name: '모든 글자', desc: '' }];
+  function scList() { var l = HL(); return l && l.SCOPES ? l.SCOPES : SC_FALLBACK; }
+  function scName(id) { var x = scList().filter(function (o) { return o.id === id; })[0]; return x ? x.name : '수준대로'; }
   function H() { return global.JMHangulHooks; }
   function HL() { return global.JMHangulLogic; }
   function $(s) { return root && root.querySelector(s); }
@@ -37,6 +42,8 @@
       '.adm-hha .hha-all{border-color:#9CC9E8;background:#F2F8FD}' +
       '.adm-hha .hha-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}' +
       '.adm-hha .hha-list.dim .hha-row{opacity:.45}' +
+      '.adm-hha .hha-sc{display:block;margin-top:4px;min-height:48px;width:100%;max-width:220px;padding:0 8px;border-radius:12px;border:3px solid #CFE0EC;background:#FFF;font:inherit;font-size:16px;font-weight:600;color:#2B4A60}' +
+      '.adm-hha .hha-sc.set{border-color:#2C6E98;background:#E3F1FB}' +
       // 큰 토글 56px(높이) — 손가락으로 누르기 쉽게
       '.hha-sw{flex:none;position:relative;width:104px;height:56px;min-width:104px;min-height:56px;border-radius:999px;border:3px solid #B8C4CE;background:#E6ECF1;cursor:pointer;padding:0;transition:background .15s,border-color .15s}' +
       '.hha-sw i{position:absolute;top:4px;left:4px;width:42px;height:42px;border-radius:50%;background:#FFF;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:left .15s}' +
@@ -61,6 +68,8 @@
     '<button type="button" class="hha-sw" id="hhaAll" role="switch" aria-checked="true" aria-label="글자 짝꿍 단추 전체"><i></i><span>켜짐</span></button></div>' +
     '<div class="hha-sec">위치별</div><div class="hha-list" id="hhaList"></div>' +
     '<div class="hha-sec">기본 수준 <small style="font-weight:400;color:#6A7A8A">(글자 짝꿍을 열면 처음 표시되는 수준)</small></div><div class="hha-seg" id="hhaLv" role="group" aria-label="기본 수준"></div>' +
+    '<div class="hha-sec">기본 만들 범위 <small style="font-weight:400;color:#6A7A8A">(곳곳의 단추로 열 때 낱말의 어디까지 만들지 — 위치 목록의 범위 칸에서 위치마다 바꿀 수 있어요)</small></div><div class="hha-seg" id="hhaSc" role="group" aria-label="기본 만들 범위"></div>' +
+    '<p class="adm-note small" id="hhaScNote"></p>' +
     '<div class="hha-sec">힌트(도움) 대기 시간</div>' +
     '<div class="hha-hint"><button type="button" class="hha-step" data-hh-step="-1" aria-label="1초 줄이기">−</button>' +
     '<input type="range" id="hhaHint" step="1" aria-label="힌트 대기 시간(초)"><button type="button" class="hha-step" data-hh-step="1" aria-label="1초 늘리기">＋</button>' +
@@ -85,10 +94,18 @@
         tx.appendChild(b); tx.appendChild(sm);
         var s = document.createElement('button'); s.type = 'button'; s.className = 'hha-sw'; s.setAttribute('role', 'switch'); s.setAttribute('data-hh-key', pl.key); s.setAttribute('aria-label', pl.name + ' 글자 단추');
         s.appendChild(document.createElement('i')); s.appendChild(document.createElement('span'));
-        row.appendChild(tx); row.appendChild(s); list.appendChild(row);
+        var sel = document.createElement('select'); sel.className = 'hha-sc'; sel.setAttribute('data-hh-sc', pl.key); sel.setAttribute('aria-label', pl.name + ' 만들 범위');
+        [{ id: '', name: '기본 따름' }].concat(scList()).forEach(function (o) { var op = document.createElement('option'); op.value = o.id; op.textContent = o.name; sel.appendChild(op); });
+        tx.appendChild(sel); row.appendChild(tx); row.appendChild(s); list.appendChild(row);   // 범위 칸은 이름 아래(줄 폭이 좁아도 글이 세로로 눌리지 않게)
       });
     }
     [].forEach.call(list.querySelectorAll('[data-hh-key]'), function (s) { sw(s, p.off.indexOf(s.getAttribute('data-hh-key')) < 0, !p.on); });
+    var defSc = (HL() && HL().clampScope ? HL().clampScope(readRec().scope) : readRec().scope) || 'level', psc = p.scope || {};
+    [].forEach.call(list.querySelectorAll('select[data-hh-sc]'), function (sel) { var k = sel.getAttribute('data-hh-sc'), v = psc[k] || ''; sel.value = v; sel.classList.toggle('set', !!v); sel.disabled = !p.on; sel.options[0].textContent = '기본(' + scName(defSc) + ')'; });
+    var scBox = $('#hhaSc');
+    if (!scBox.firstChild) scList().forEach(function (o) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-hh-scd', o.id); b.textContent = o.name; scBox.appendChild(b); });
+    [].forEach.call(scBox.querySelectorAll('[data-hh-scd]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-hh-scd') === defSc ? 'true' : 'false'); });
+    var scI = scList().filter(function (o) { return o.id === defSc; })[0]; $('#hhaScNote').textContent = (scI && scI.desc ? scI.desc + '. ' : '') + '글자 짝꿍 안 톱니(꾹 누르기)의 「만들 범위」와 같은 값이에요.';
     list.classList.toggle('dim', !p.on);
     // 기본 수준
     var rec = readRec(), lvBox = $('#hhaLv'), hl0 = HL(), cur = (hl0 && hl0.clampLevel ? hl0.clampLevel(rec.level) : +rec.level) || 1; // 정하지 않았으면 글자 짝꿍처럼 쉬움
@@ -115,11 +132,17 @@
       if (was) off.push(k); else off = off.filter(function (x) { return x !== k; });
       h.setPrefs({ off: off }); usage(k + (was ? '_off' : '_on')); msg('「' + name + '」 ' + (was ? '껐어요.' : '켰어요.'), 'ok');
     }
+    else if (t.hasAttribute('data-hh-scd')) { var sv = t.getAttribute('data-hh-scd'); writeRec({ scope: sv }); usage('scope_' + sv); msg('기본 만들 범위를 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-lv')) { var lv = +t.getAttribute('data-hh-lv'); writeRec({ level: lv }); usage('level_' + lv); msg('기본 수준을 「' + t.textContent + '」(으)로 정했어요.', 'ok'); }
     else if (t.hasAttribute('data-hh-step')) { var v = clampHint((+$('#hhaHint').value || hintRange().base) + (+t.getAttribute('data-hh-step'))); writeRec({ hintSec: v }); msg('힌트 대기 시간 ' + v + '초', 'ok'); }
     else if (t.id === 'hhaReset') { if (!confirm('이 기기의 글자 짝꿍 단추 설정을 지우고 config.js 기본값으로 돌릴까요? (수준·힌트 시간은 그대로)')) return; h.resetPrefs(); usage('reset'); msg('처음 설정으로 돌렸어요.', 'ok'); }
     else return;
     render();
+  }
+  function onChange(ev) {
+    var t = ev.target, h = H(); if (!h || !t.hasAttribute || !t.hasAttribute('data-hh-sc')) return;
+    var k = t.getAttribute('data-hh-sc'), o = {}, name = (h.PLACES.filter(function (p) { return p.key === k; })[0] || {}).name || k; o[k] = t.value;
+    h.setPrefs({ scope: o }); usage('scope_' + k + '_' + (t.value || 'def')); msg('「' + name + '」 만들 범위: ' + (t.value ? scName(t.value) : '기본 따름'), 'ok'); render();
   }
   function onInput(ev) { if (ev.target.id !== 'hhaHint') return; var v = clampHint(ev.target.value); writeRec({ hintSec: v }); $('#hhaHintV').textContent = v + '초'; render(); }
 
@@ -127,7 +150,7 @@
     id: 'hangulhooks', label: '글자 짝꿍', wide: true, html: HTML,
     init: function (a) {
       api = a; style(); root = a.el.querySelector('.adm-hha'); if (!root) return;
-      root.addEventListener('click', onClick); root.addEventListener('input', onInput);
+      root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('change', onChange);
       global.addEventListener('jm-hangul-hooks', render);
       global.addEventListener('storage', function (e) { if (!e.key || e.key === LSK || (H() && e.key === H().PREF_KEY)) render(); });
       render();
@@ -135,5 +158,5 @@
     show: function () { render(); }
   };
   (global.NoticeAdminExt = global.NoticeAdminExt || []).push(ext);
-  global.JMHangulHooksAdmin = { render: render };
+  global.JMHangulHooksAdmin = { render: render, readRec: readRec, writeRec: writeRec };
 })(window);

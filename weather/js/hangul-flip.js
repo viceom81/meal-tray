@@ -7,6 +7,7 @@
  *               (없으면 선생님이 고른 꾸러미 → 수준별 기본 목록). 낱말은 한글 1~16글자(쌍자음·이중모음·겹받침 모두),
  *     source  : 출처('meal'|'weather'|'day'|'subject'|'school'…) — 수준 고르기에 「오늘의 낱말: 급식」, 그림 없는 낱말에 출처 아이콘,
  *     title   : 수준 고르기 위 제목(없으면 「오늘의 낱말: 출처」), startWord: 이 낱말부터 시작,
+ *     scope   : 만들 범위 'level'(수준대로) · 'chunks'(긴 낱말 덩어리 전부) · 'all'(모든 글자) — 없으면 선생님 설정(jm.level.hangul.scope) → 'level'. JMHangulLogic.planWord 가 처리,
  *     speak(text), chime(), soundOn(), onClose(), tempo(1, 시험용: 작을수록 빨라요)
  *   }) → { close, root, state, openTeacher, setLevel, ready(Promise: 낱말을 다 불러오면) }
  *   JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true|false|function(r)}) → {destroy()}   어디에든 끼우는 작은 위젯(아래 「위젯」)
@@ -23,9 +24,10 @@
  *   「누르고 있기」 = 시안 C 에서 가져온 것: 낱말이 완성된 뒤 누르고 있는 동안 글자 소리를 천천히 이어 들려줘요(보상)
  * 규칙: 소리값 중심(그·느·아) · 학생이 고른 뒤 「정해요」로 확정(자동 고정 없음) · 틀려도 빨강·X·감점 없이 조각이 제자리로, 시간이 지나면 도움이 한 칸씩(반짝 → 손가락 → 틀린 보기 흐리게)
  * 계산(정답·문항·별·기록)은 js/hangul-logic.js, 낱말·그림은 js/hangul-words.js 한 곳. 이 파일은 그리기·눌림·소리·저장만 해요.
- * 저장(이 기기에만, 이름·사진 없음): 'jm.level.hangul' = {level, hintSec, words:{수준:[낱말]}, days:{날짜:{n,ind}}} · 'jm.hangul.log' = 최근 20회(점수·수준·틀린 자모)
+ * 저장(이 기기에만, 이름·사진 없음): 'jm.level.hangul' = {level, hintSec, scope, words:{수준:[낱말]}, days:{날짜:{n,ind}}} (다른 칸은 지우지 않고 합쳐 저장 — saveRec) · 'jm.hangul.log' = 최근 20회(점수·수준·틀린 자모)
  * 움직임: 느리고 번쩍임 없이. ?fx=lite · prefers-reduced-motion · html.mg-zoom 에서는 이동 없이 바로 놓여요. 이름은 hf- 로 시작해요.
- * 선생님 설정: 톱니(위쪽)를 0.7초 꾹 누르기 → 처음 수준 · 도움 기다리는 시간 · 낱말 고르기 · 최근 기록.
+ * 선생님 설정: 톱니(위쪽)를 0.7초 꾹 누르기 → 처음 수준 · 만들 범위 · 도움 기다리는 시간 · 낱말 고르기 · 최근 기록.
+ * 긴 낱말을 범위 'chunks'·'all' 로 만들 때: 덩어리가 끝날 때마다 「한 덩어리 완성!」 쉬기 + 「여기까지」(그만 만들고 결과 — 별은 만든 비율까지 반영).
  */
 (function (global) {
   'use strict';
@@ -42,6 +44,8 @@
   function loadJson(k, def) { try { var s = store(), v = s && JSON.parse(s.getItem(k) || 'null'); return v == null ? def : v; } catch (e) { return def; } }
   function saveJson(k, v) { try { var s = store(); if (s) s.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function loadRec() { var r = loadJson(LSK, {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; }
+  /** 'jm.level.hangul' 일부 칸만 고쳐 저장(다른 칸 — input 등 — 은 그대로 두고 합쳐요) */
+  function saveRec(patch) { var r = loadRec(); Object.keys(patch || {}).forEach(function (k) { r[k] = patch[k]; }); saveJson(LSK, r); return r; }
   function reduced() {
     try { var cl = global.document && global.document.documentElement.classList; if (cl && (cl.contains('fx-lite') || cl.contains('mg-zoom'))) return true; return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
@@ -92,6 +96,7 @@
   function roleCls(r) { return r === 'c' ? 'hf-cons' : r === 'v' || r === 'v2' ? 'hf-vow' : 'hf-fin'; }
   var NONE = L.NONE;
   var LDESC = { easy: '쉬운 글자만 만들어요 · 긴 낱말은 한 덩어리', normal: '쌍자음·ㅐㅒㅔㅖ까지 · 긴 낱말은 두 덩어리', hard: '모든 글자 · 받침·겹받침까지' };   // 낱말 목록(급식 등)으로 열 때 수준 설명
+  var LDESC_S = { chunks: { easy: '쉬운 글자만 · 긴 낱말은 덩어리 전부', normal: '쌍자음·ㅐㅒㅔㅖ까지 · 덩어리 전부' }, all: { easy: '모든 글자 · 순서대로 · 보기 2개', normal: '모든 글자 · 빈칸 하나 · 보기 3개', hard: '모든 글자 · 받침·겹받침까지' } };   // 범위별 수준 설명
 
   // ═════════ 열기 ═════════
   function open(host, options) {
@@ -100,8 +105,9 @@
     var tempo = +options.tempo > 0 ? +options.tempo : 1;
     var st = { phase: 'pick', lv: null, home: 1, closed: false, timers: [], sound: true, hintSec: L.HINT_BASE, cursor: 0, round: [], wi: 0, word: '', syls: [], steps: [], pi: 0, ci: 0,
       doneSyl: [], recs: [], ready: false, retry: false, orient: 'v', pk: { todo: [], pend: null, ht: [], fing: null, rec: null }, hold: null, demo: null, sum: null,
-      items: {}, list: null, src: options.source || '', startIdx: 0, pre: {}, long: false, chunks: [], win: { a: 0, b: 0 }, heard: false };
+      items: {}, list: null, src: options.source || '', startIdx: 0, pre: {}, long: false, chunks: [], win: { a: 0, b: 0 }, heard: false, scope: 'level', made: null };
     var rec0 = loadRec();
+    st.scope = L.clampScope(options.scope || rec0.scope);   // 부르는 곳(위치별 설정)이 주면 그것, 아니면 선생님 기본 범위
     st.home = L.clampLevel(rec0.level) || 1; st.hintSec = L.clampHint(rec0.hintSec != null ? rec0.hintSec : L.HINT_BASE);
     var root = doc.createElement('div');
     root.className = 'hf-root' + (host === doc.body ? ' hf-fixed' : '') + (reduced() ? ' hf-still' : '');
@@ -414,8 +420,9 @@
       sh.innerHTML = (title ? '<div class="hf-src">' + (si ? '<span class="hf-src-ic" aria-hidden="true">' + esc(si.icon) + '</span>' : '') + '<span>' + esc(title) + '</span>' + (st.list ? '<small>' + st.list.length + '개</small>' : '') + '</div>' : '') +
         '<h2>어느 수준으로 할까요?</h2><div class="hf-lvs">' + L.LEVELS.map(function (l) {
         var ex = firstShort || { easy: '아기', normal: '고구마', hard: '감' }[l.id];
-        return '<button type="button" class="hf-lv' + (st.home === l.no ? ' hf-rec' : '') + '" data-a="lv" data-v="' + l.no + '"><span class="hf-ex" aria-hidden="true">' + esc(ex) + '</span><b>' + esc(l.name) + '</b><small>' + esc(st.list ? LDESC[l.id] : l.desc) + '</small>' + (st.home === l.no ? '<span class="hf-tag">선생님이 정한 수준</span>' : '') + '</button>';
-      }).join('') + '</div>';
+        var ds = (LDESC_S[st.scope] || {})[l.id] || (st.list ? LDESC[l.id] : l.desc);
+        return '<button type="button" class="hf-lv' + (st.home === l.no ? ' hf-rec' : '') + '" data-a="lv" data-v="' + l.no + '"><span class="hf-ex" aria-hidden="true">' + esc(ex) + '</span><b>' + esc(l.name) + '</b><small>' + esc(ds) + '</small>' + (st.home === l.no ? '<span class="hf-tag">선생님이 정한 수준</span>' : '') + '</button>';
+      }).join('') + '</div><p class="hf-scope" data-scope="' + st.scope + '">' + esc(L.scopeInfo(st.scope).label) + '</p>';
       stage.appendChild(sh); hero.innerHTML = ''; work.innerHTML = '';
       msg('수준을 골라요'); say('수준을 골라요.');
     }
@@ -433,7 +440,7 @@
     function renderWord() {
       clearAll(); clearLayer(); hide('.hf-sheet'); Strip.fr = []; Strip.ph = null;
       st.word = st.round[st.wi];
-      var P = st.plan = L.planWord(lvId(), st.word, st.wi === 0 && !st.retry);
+      var P = st.plan = L.planWord(lvId(), st.word, st.wi === 0 && !st.retry, { scope: st.scope });
       st.syls = P.syls; st.steps = P.steps; st.long = P.long; st.chunks = P.chunks; st.pre = {}; P.pre.forEach(function (i) { st.pre[i] = true; });
       st.pi = 0; st.ci = P.build.length ? P.build[0] : -1; resetDone(); st.ready = false; st.demo = null; st.heard = false; st.win = winFor(-1);
       hero.classList.toggle('hf-long', st.long);
@@ -464,7 +471,30 @@
       $('.hf-chip').innerHTML = chipText();
       if (step.kind === 'see') runSee(step); else if (step.kind === 'demo') runDemo(step); else if (step.kind === 'hear') runHear(step); else runFill(step);
     }
-    function nextStep() { st.pi++; if (st.pi < st.steps.length) runStep(); else wordDone(); }
+    function nextStep() {
+      var a = st.steps[st.pi], b = st.steps[st.pi + 1];
+      if (a && b && breakOn() && L.chunkOf(st.chunks, a.si) !== L.chunkOf(st.chunks, b.si) && a.kind !== 'see' && a.kind !== 'demo') { chunkBreak(); return; }
+      st.pi++; if (st.pi < st.steps.length) runStep(); else wordDone();
+    }
+    /** 긴 낱말을 범위 'chunks'·'all' 로 만들 때만 덩어리 사이 쉬기(수준대로는 예전 그대로) */
+    function breakOn() { return st.long && st.scope !== 'level' && st.plan && st.plan.buildChunks.length > 1; }
+    function madeNow() { var n = 0; st.plan.build.forEach(function (i) { if (st.doneSyl[i] && !st.pre[i]) n++; }); return n; }
+    // ── 한 덩어리 완성!(쉬기) → 「계속해요」 또는 「여기까지」 ──
+    function chunkBreak() {
+      clearTimers(); pkStop(); clearLayer(); var c = L.chunkOf(st.chunks, st.steps[st.pi].si), left = st.plan.buildChunks.filter(function (ci) { return ci > c.i; }).length;
+      $('.hf-mimg').src = BASE + 'img/mascot/mascot_hover.png'; praiseSnd(); later(function () { say('한 덩어리 완성! ' + c.text); }, 600);
+      msg('<b>한 덩어리 완성!</b> 「' + esc(c.text) + '」 · 남은 덩어리 ' + left + '개', 'ok'); usage('hf-merge', lvId() + '-chunk');
+      setSide('<div class="hf-brk" role="status"><b>★ ' + esc(c.text) + '</b><small>잠깐 쉬어요</small></div><button type="button" class="hf-btn hf-pri hf-big hf-cont" data-a="cont">계속해요 ' + ICON.next + '</button>' +
+        '<button type="button" class="hf-btn hf-big hf-stop" data-a="enough">여기까지</button>');
+      later(function () { var k = $('.hf-cont'); if (k) k.classList.add('hf-hint'); }, 2500);
+    }
+    function contBreak() { $('.hf-mimg').src = BASE + 'img/mascot/mascot_idle.png'; st.pi++; if (st.pi < st.steps.length) runStep(); else wordDone(); }
+    /** 「여기까지」: 만든 데까지 별(만든 비율), 남은 글자는 채워서 보여 주고 결과로 */
+    function stopHere() {
+      st.made = { n: madeNow(), all: st.plan.build.length, word: st.word };
+      st.syls.forEach(function (_, i) { st.doneSyl[i] = true; }); usage('hf-merge', lvId() + '-enough');
+      showResult();
+    }
     function mergeSyl(onNext) {
       var s = st.syls[st.ci], fr = activeFr(), last = isLastFor(st.ci);
       later(function () {
@@ -586,14 +616,15 @@
     // ── 결과 ──
     function showResult() {
       clearAll(); clearLayer(); hide('.hf-sheet'); setPhase('result');
-      var sum = st.sum = L.summarize(st.recs), no = st.lv.no, date = L.ymd();
+      var sum = st.sum = L.summarize(st.recs), no = st.lv.no, date = L.ymd(), part = st.made; st.made = null;
+      if (part && part.all) { var rt = part.n / part.all; sum.part = part; sum.stars = Math.max(part.n ? 1 : 0, Math.min(sum.stars || 1, rt >= 0.8 ? 3 : rt >= 0.5 ? 2 : 1)); }   // 「여기까지」: 별은 만든 비율까지
       var rec = L.addDay(loadRec(), sum.n, sum.ind, date); rec.level = L.clampLevel(rec.level) || st.home; rec.hintSec = st.hintSec; saveJson(LSK, rec);
       saveJson(LOGK, L.addLog(loadJson(LOGK, []), { d: date, lv: no, stars: sum.stars, n: sum.n, ind: sum.ind, wrong: sum.wrong }));
       var adv = L.advice(no, sum.stars, rec.days);
       usage('hf-merge', lvId() + '-result-s' + sum.stars);
       var sh = doc.createElement('div'); sh.className = 'hf-sheet hf-result';
-      sh.innerHTML = '<h2>끝까지 했어요!</h2><div class="hf-stars" role="img" aria-label="별 ' + sum.stars + '개">' + [1, 2, 3].map(function (k) { return '<span class="hf-star' + (k <= sum.stars ? ' hf-on' : '') + '">' + STAR + '</span>'; }).join('') + '</div>' +
-        '<div class="hf-res-say">' + (sum.n ? sum.n + '칸 중 ' + sum.ind + '칸을 혼자 했어요' : '모두 했어요') + '</div>' +
+      sh.innerHTML = '<h2>' + (part ? '여기까지 했어요!' : '끝까지 했어요!') + '</h2><div class="hf-stars" role="img" aria-label="별 ' + sum.stars + '개">' + [1, 2, 3].map(function (k) { return '<span class="hf-star' + (k <= sum.stars ? ' hf-on' : '') + '">' + STAR + '</span>'; }).join('') + '</div>' +
+        '<div class="hf-res-say">' + (part ? esc(part.word) + ' ' + part.all + '글자 중 ' + part.n + '글자를 만들었어요' + (sum.n ? ' · ' : '') : '') + (sum.n ? sum.n + '칸 중 ' + sum.ind + '칸을 혼자 했어요' : part ? '' : '모두 했어요') + '</div>' +
         (sum.retry.length ? '<div class="hf-res-list" aria-label="다시 해 볼 낱말">' + sum.retry.map(function (w) { return '<span class="hf-wcard"><span class="hf-th">' + picHtml(w) + '</span>' + esc(w) + '</span>'; }).join('') + '</div>' : '') +
         '<div class="hf-res-btns">' +
         (sum.retry.length ? '<button type="button" class="hf-btn hf-big" data-a="retry">' + ICON.redo + ' 틀린 것 다시</button>' : '') +
@@ -619,13 +650,14 @@
       var top = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; }).slice(0, 4).map(function (k) { return esc(k) + ' ' + wrong[k] + '번'; }).join(' · ');
       sec.innerHTML = '<h2>선생님 설정 <span class="hf-stat">(이 기기에만 저장 · 이름은 저장하지 않아요)</span></h2>' +
         '<div class="hf-t-sec"><h3>처음 수준</h3><div class="hf-seg">' + L.LEVELS.map(function (l) { return '<button type="button" class="' + (cur === l.no ? 'hf-on' : '') + '" data-a="tlv" data-v="' + l.no + '">' + esc(l.name) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="hf-t-sec"><h3>만들 범위 <span class="hf-stat">(곳곳의 「가+」 단추로 열 때도 이 값 · 관리 화면에서 위치별로 다르게 정할 수 있어요)</span></h3><div class="hf-seg hf-tsc">' + L.SCOPES.map(function (x) { return '<button type="button" class="' + (st.scope === x.id ? 'hf-on' : '') + '" data-a="tsc" data-v="' + x.id + '" aria-pressed="' + (st.scope === x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '</div><div class="hf-stat">' + esc(L.scopeInfo(st.scope).desc) + '</div></div>' +
         '<div class="hf-t-sec"><h3>도움이 올라오기까지 기다리는 시간 <b class="hf-hv">' + st.hintSec + '</b>초</h3><input type="range" class="hf-hr-in" min="' + L.HINT_MIN + '" max="' + L.HINT_MAX + '" step="1" value="' + st.hintSec + '" aria-label="힌트 대기 시간(초)">' +
         '<div class="hf-stat hf-lad"></div><div class="hf-stat">쉬움 ×0.6 · 보통 ×1 · 어려움 ×1.5 · 틀려도 감점·빨강·X 없음</div></div>' +
         '<div class="hf-t-sec"><h3>낱말 고르기 <span class="hf-stat">(' + esc(L.level(lid).name) + ' 수준 · 꺼도 되고 1개는 남겨요)</span></h3><div class="hf-seg hf-tlvw">' + L.LEVELS.map(function (l) { return '<button type="button" class="' + (lid === l.id ? 'hf-on' : '') + '" data-a="tlw" data-v="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</div><div class="hf-t-words" data-lid="' + lid + '">' + words(lid) + '</div></div>' +
         '<div class="hf-t-sec"><h3>최근 기록</h3><div class="hf-t-log">' + rows + (top ? '<span>자주 놓친 조각: ' + top + '</span>' : '') + '</div></div>' +
         '<div class="hf-t-foot"><button type="button" class="hf-btn" data-a="tclear">기록 지우기</button><button type="button" class="hf-btn hf-pri" data-a="tclose">닫기</button></div>';
       sec.addEventListener('input', function (e) {
-        if (e.target.classList.contains('hf-hr-in')) { st.hintSec = L.clampHint(e.target.value); $('.hf-hv', sec).textContent = st.hintSec; var r2 = loadRec(); r2.hintSec = st.hintSec; saveJson(LSK, r2); ladder(); }
+        if (e.target.classList.contains('hf-hr-in')) { st.hintSec = L.clampHint(e.target.value); $('.hf-hv', sec).textContent = st.hintSec; saveRec({ hintSec: st.hintSec }); ladder(); }
       });
       function ladder() { var d = L.hintDelays(lid, st.hintSec, false); $('.hf-lad', sec).textContent = '① ' + (d[0] / 1000).toFixed(1) + '초 반짝 → ② ' + (d[1] / 1000).toFixed(1) + '초 손가락 → ③ ' + (d[2] / 1000).toFixed(1) + '초 틀린 보기 흐리게 (' + L.level(lid).name + ')'; }
       $('.hf-in').appendChild(sec); ladder();
@@ -664,16 +696,19 @@
       else if (a === 'again') startRound();
       else if (a === 'levelup') { var nl = L.level(st.lv.no + 1); if (nl) setLevel(nl.no); }
       else if (a === 'tclose') closeTeacher();
-      else if (a === 'tlv') { var r1 = loadRec(); r1.level = +b.dataset.v; saveJson(LSK, r1); st.home = +b.dataset.v; openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
+      else if (a === 'tsc') { st.scope = L.clampScope(b.dataset.v); saveRec({ scope: st.scope }); usage('hf-scope', st.scope); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); if (st.phase === 'pick') { var pk0 = $('.hf-scope'); if (pk0) pk0.textContent = L.scopeInfo(st.scope).label; } }
+      else if (a === 'cont') contBreak();
+      else if (a === 'enough') stopHere();
+      else if (a === 'tlv') { saveRec({ level: +b.dataset.v }); st.home = +b.dataset.v; openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
       else if (a === 'tlw') openTeacher(b.dataset.v);
       else if (a === 'tw') {
         var lid2 = $('.hf-t-words').dataset.lid, cur2 = wordsFor(lid2).slice(), w = b.dataset.w, i2 = cur2.indexOf(w);
         if (i2 >= 0) { if (cur2.length > 1) cur2.splice(i2, 1); } else cur2.push(w);
         var order = Wd.list({ level: lid2 }).map(function (x) { return x.word; }); cur2.sort(function (x, y) { var p = order.indexOf(x), q = order.indexOf(y); return (p < 0 ? 999 : p) - (q < 0 ? 999 : q); });
-        var r3 = loadRec(); r3.words = r3.words || {}; r3.words[lid2] = cur2; saveJson(LSK, r3);
+        var wd3 = loadRec().words || {}; wd3[lid2] = cur2; saveRec({ words: wd3 });
         openTeacher(lid2);
       }
-      else if (a === 'tclear') { saveJson(LOGK, []); var r4 = loadRec(); r4.days = {}; saveJson(LSK, r4); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
+      else if (a === 'tclear') { saveJson(LOGK, []); saveRec({ days: {} }); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
     });
     root.addEventListener('click', function (e) {   // 낱말 카드 누르면 글자 소리
       var w = e.target.closest('.hf-wrow .hf-wc, .hf-pv .hf-wc'); if (w && (st.phase === 'done' || st.ready || st.doneSyl[+w.dataset.i])) say(st.syls[+w.dataset.i].ch);
@@ -697,6 +732,7 @@
     } catch (e) {}
 
     var api = { close: close, root: root, state: st, openTeacher: openTeacher, setLevel: setLevel, showPicker: showPicker, ready: null };
+    root._hf = api;   // 시험·점검용: 단추로 연 창도 document.querySelector('.hf-root')._hf 로 상태를 볼 수 있어요
     if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { relayout(); fitHero(); stripApply(true); });
     setSnd(true);
     function begin() { if (st.closed) return; var start = L.level(options.level); if (start) setLevel(start.no); else showPicker(); }
@@ -715,7 +751,7 @@
 
 
   // ═════════ 위젯: 어디에든 끼우는 작은 「글자 만들기」 ═════════
-  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true, source?, title?, speak?, chime?}) → {destroy(), root, state}
+  /* JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, scope?, onDone?, openFull?:true, source?, title?, speak?, chime?}) → {destroy(), root, state}
      · 낱말 1개의 축소 조립 줄: 위 = 낱말 글자 카드(만들 글자 강조, 미리 채운 글자는 연하게) + 「크게 하기」(⤢, open 같은 낱말)
                                아래 = 지금 글자 틀(자음·모음[·받침] 칸) + 조각 2개 + 「✓ 정해요」 (쉬움 방식: 조각을 누르면 칸에 붙고 「정해요」로 확정)
      · 만드는 글자 = JMHangulLogic.planWord(수준, 낱말).build (기본 쉬움 → 긴 낱말은 핵심 덩어리 하나). 만들 글자가 없으면 「들어요」 한 단추.
@@ -727,7 +763,7 @@
     var it = Wd.item ? Wd.item(o.item || o.word, o.source) : null;
     if (!it) return noop;
     var lv = L.level(o.level) || L.LEVELS[0], size = o.size === 'm' ? 'm' : 's', openFull = o.openFull !== false;
-    var P = L.planWord(lv.id, it.word, false), syls = P.syls, build = P.build;
+    var P = L.planWord(lv.id, it.word, false, { scope: o.scope || loadRec().scope }), syls = P.syls, build = P.build;
     var ws = { bi: 0, ri: 0, pend: null, done: false, timers: [], fold: false, closed: false };
     var root = doc.createElement('div');
     root.className = 'hfm hfm-' + size + (reduced() ? ' hfm-still' : '');
@@ -820,7 +856,7 @@
     function big() {
       usage('hf-open', 'mount');
       if (typeof o.openFull === 'function') { try { o.openFull({ word: it.word, item: it }); } catch (e) {} return; }   // 부르는 쪽이 여는 방법을 정할 수 있어요
-      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: [it], startWord: it.word, level: o.level ? lv.no : undefined, scope: o.scope, title: o.title, source: it.source !== 'basic' ? it.source : o.source, speak: o.speak, chime: o.chime });
     }
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-m]'); if (!b || !root.contains(b)) return; e.stopPropagation(); var m = b.dataset.m;
@@ -861,7 +897,7 @@
     };
   }
 
-  /* JMHangulFlip.button(el, {word|item|provider|words, label?, level?, source?}) → {el, destroy()} — 작은 「가+」 단추(48px). 누르면 open */
+  /* JMHangulFlip.button(el, {word|item|provider|words, label?, level?, scope?, source?}) → {el, destroy()} — 작은 「가+」 단추(48px). 누르면 open */
   function button(el, o) {
     o = o || {}; var doc = global.document; if (!el || !doc) return { el: null, destroy: function () {} };
     var b = doc.createElement('button'); b.type = 'button'; b.className = 'hfb';
@@ -869,11 +905,11 @@
     b.addEventListener('click', function (e) {
       e.stopPropagation(); e.preventDefault();
       var words = o.provider || o.words || (o.item ? [o.item] : o.word ? [o.word] : undefined);
-      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime });
+      open(doc.body, { words: words, title: o.label, source: o.source, level: o.level, scope: o.scope, startWord: o.startWord || (o.item && o.item.word) || o.word, speak: o.speak, chime: o.chime });
     });
     el.appendChild(b);
     return { el: b, destroy: function () { if (b.parentNode) b.parentNode.removeChild(b); } };
   }
 
-  global.JMHangulFlip = { open: open, mount: mount, button: button, sound: sound, LOGK: LOGK, LSK: LSK };
+  global.JMHangulFlip = { open: open, mount: mount, button: button, sound: sound, LOGK: LOGK, LSK: LSK, loadRec: loadRec, saveRec: saveRec };
 })(typeof window !== 'undefined' ? window : this);

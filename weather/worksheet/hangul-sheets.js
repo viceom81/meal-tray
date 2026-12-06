@@ -3,7 +3,8 @@
  *   모든 한글(쌍자음·이중모음 ㄱ자 틀·겹받침) · 긴 낱말(급식 8~15글자 → 덩어리 줄 바꿈·쪽 나누기) · 수준별 「미리 채워진 글자」
  * ------------------------------------------------------------
  *   import { renderSet, SHEETS, LEVELS, TIERS, WORDS } from './hangul-sheets.js';
- *   renderSet(container, { ids, tier, words, orient, size, bw, answer, ansPage, guide, char });
+ *   renderSet(container, { ids, tier, scope, words, orient, size, bw, answer, ansPage, guide, char });
+ *   scope = 만들 범위 'level'(수준대로, 기본) · 'chunks'(긴 낱말 덩어리 전부, 글자는 수준대로) · 'all'(모든 글자) — js/hangul-logic.js planWord 와 같은 결과
  * 이 파일은 DOM 을 건드리지 않고 HTML 글자만 만들어요(node 시험 가능). 화면·단추는 hangul-sheets.html.
  *
  * 구성
@@ -257,13 +258,24 @@ export function pickKeyChunks(chunks, tier, buildable) {
   const has = chunks.filter(c => buildable(c) > 0).map(c => c.i);
   return has.slice(Math.max(0, has.length - (BLANK_CHUNKS[tier] || 1)));
 }
-export function planWord(word, tier) {
+/* 만들 범위(활동의 JMHangulLogic.SCOPES 와 같은 값) */
+export const SCOPES = [{ k: 'level', name: '수준대로', label: '수준대로 만들기' }, { k: 'chunks', name: '덩어리 전부', label: '낱말 덩어리 전부 만들기' }, { k: 'all', name: '모든 글자', label: '모든 글자 만들기' }];
+export const cleanScope = x => (SCOPES.some(o => o.k === x) ? x : 'level');
+/** 범위까지 본 「학생이 만드는 글자인가」: 'all' 이면 모든 한글 글자 */
+export const canMake = (ch, tier, scope) => (scope === 'all' ? isSyl(ch) : canBuild(ch, tier));
+export function planWord(word, tier, o = {}) {
+  const scope = cleanScope(o && o.scope);
   const info = wordInfo(word), parts = splitWord(word), long = info.n >= LONG_N && parts.length >= 2;
   let at = 0;
   const chunks = parts.map((text, i) => { const si = [...text].map((_, k) => at + k); at += text.length; return { i, text, si, blank: false, key: false }; });
-  const buildable = c => c.si.filter(si => canBuild(info.syl[si].ch, tier)).length;
+  const buildable = c => c.si.filter(si => canMake(info.syl[si].ch, tier, scope)).length;
   if (!long) chunks.forEach(c => { c.blank = true; });
-  else {
+  else if (scope !== 'level') {
+    /* 덩어리 전부·모든 글자: 만들 글자가 있는 덩어리 전부(핵심 = 그중 가장 뒤) */
+    const picks = chunks.filter(c => buildable(c) > 0).map(c => c.i);
+    picks.forEach(i => { chunks[i].blank = true; });
+    chunks[picks.length ? picks[picks.length - 1] : chunks.length - 1].key = true;
+  } else {
     /* 핵심 덩어리 = js/hangul-logic.js pickKeyChunks(있으면 그것) — 마지막 덩어리(음식 종류: 볶음밥·국·찌개·김치) 먼저,
        만들 글자가 없는 덩어리는 건너뛰고 뒤에서부터 쉬움 1 · 보통 2 · 어려움 전부. 핵심(key) = 고른 것 중 가장 뒤 */
     const picks = pickKeyChunks(chunks, tier, buildable);
@@ -271,9 +283,9 @@ export function planWord(word, tier) {
     chunks[picks.length ? picks[picks.length - 1] : chunks.length - 1].key = true;
   }
   const act = [], pre = new Set();
-  chunks.forEach(c => c.si.forEach(si => { if (c.blank && canBuild(info.syl[si].ch, tier)) act.push(si); else pre.add(si); }));
+  chunks.forEach(c => c.si.forEach(si => { if (c.blank && canMake(info.syl[si].ch, tier, scope)) act.push(si); else pre.add(si); }));
   act.sort((a, b) => a - b);
-  return { word, info, chunks, long, act, pre };
+  return { word, info, chunks, long, act, pre, scope };
 }
 
 /** 낱말 목록: 활동 팀의 JMHangulWords 가 있으면 그것을, 없으면 위 WORDS 를 써요(기본 낱말 탭). */
@@ -542,11 +554,11 @@ function distract(info, r, k, seed, avoid = [], tier = 'hard', only) {
  * ① 자모 카드 오려 쓰기 (쉬움: 필요한 기본 자모 · 보통: + 쌍자음 5·ㅐㅒㅔㅖ · 어려움: + 이중모음 11·겹받침 11·그 밖의 받침)
  * ==================================================================== */
 export function cardSections(ctx) {
-  const easy = ctx.tier === 'easy', CS = cardSet(ctx.tier);
+  const easy = ctx.tier === 'easy', CS = cardSet(ctx.scope === 'all' ? 'hard' : ctx.tier);   /* 모든 글자: 쌍자음·이중모음·겹받침 조각까지 */
   if (easy) {
     const need = { c: [], v: [], f: [] };
     for (const w of ctx.words) { const p = planOf(ctx, w); for (const q of p.info.pieces) if (!p.pre.has(q.si) && !need[RK(q.r)].includes(q.j)) need[RK(q.r)].push(q.j); }
-    const ord = { c: CONS_OK, v: VOW_OK, f: FIN_OK };
+    const ord = ctx.scope === 'all' ? { c: CONS_OK.concat(DBL), v: VOW_OK.concat(VOW_N), f: FIN_ONE } : { c: CONS_OK, v: VOW_OK, f: FIN_OK };
     let secs = ['c', 'v', 'f'].map(r => ({ r, items: ord[r].filter(j => need[r].includes(j)) })).filter(s => s.items.length);
     if (!secs.length) secs = [{ r: 'c', items: ['ㅇ', 'ㄱ'] }, { r: 'v', items: ['ㅏ', 'ㅣ'] }];
     return secs;
@@ -790,10 +802,10 @@ export function evalWords(ctx) {
     if (w.length <= maxN) { if (!sel.includes(w)) sel.push(w); continue; }
     const p = planOf(ctx, w);
     /* 긴 낱말 → 만들 글자가 있는 덩어리(핵심 덩어리 먼저) */
-    const cs = p.chunks.filter(c => c.si.some(si => canBuild(p.info.syl[si].ch, ctx.tier))).sort((a, b) => (b.key - a.key) || (b.blank - a.blank));
+    const cs = p.chunks.filter(c => c.si.some(si => canX(p.info.syl[si].ch, ctx))).sort((a, b) => (b.key - a.key) || (b.blank - a.blank));
     for (const c of cs) if (!sel.includes(c.text)) { sel.push(c.text); ctx.picAlias[c.text] = ctx.picAlias[c.text] || w; }
   }
-  const okSel = sel.filter(w => [...w].some(ch => canBuild(ch, ctx.tier)));
+  const okSel = sel.filter(w => [...w].some(ch => canX(ch, ctx)));
   const shorts = okSel.filter(w => w.length <= 3);
   for (const x of WORD_TIERS[ctx.tier].concat(WORD_TIERS.normal, WORD_TIERS.easy)) { if (shorts.length >= 4) break; if (!shorts.includes(x) && x.length <= 3) shorts.push(x); }
   const longs = okSel.filter(w => w.length > 3).sort((a, b) => b.length - a.length);
@@ -804,7 +816,7 @@ export function evalWords(ctx) {
 function evalQuestion(q, no, ctx, g) {
   const info = wordInfo(q.word), a = ans(ctx), seed = hash(q.word + no + ctx.tier);
   const num = `<span class="hs-qn">${no}</span>`, pic = picBox(ctx.picAlias[q.word] || q.word, g.ps);
-  const okS = i => canBuild(info.syl[i].ch, ctx.tier);
+  const okS = i => canX(info.syl[i].ch, ctx);
   if (q.t === 'choose') {
     const alts = [];
     for (let t = 0; alts.length < EVAL_CHOICES[ctx.tier] - 1 && t < 6; t++) { const nw = nearWord(q.word, seed + t * 31, [q.word, ...alts], ctx.tier); if (nw && !alts.includes(nw)) alts.push(nw); else if (!nw) break; }
@@ -813,7 +825,7 @@ function evalQuestion(q, no, ctx, g) {
   }
   let blanks = [];
   if (q.t === 'b1' || q.t === 'b2') {
-    const T = TIER_SET[ctx.tier];
+    const T = TIER_SET[ctx.scope === 'all' ? 'hard' : ctx.tier];
     const cells = info.pieces.map((p, ix) => ({ ...p, ix })).filter(c => okS(c.si) && T[RK(c.r)].includes(c.j)), prefer = cells.filter(c => !(c.r === 'c' && c.j === 'ㅇ'));
     const r = rng(seed), pool = prefer.length ? prefer : cells;
     if (pool.length) {
@@ -860,7 +872,9 @@ function sEval(ctx) {
 /* ====================================================================
  * ⑧ 오늘 급식 글자 판  (메뉴 3~5개를 그림·사진과 함께 한 쪽에: 쉬움 첫 글자 · 보통 핵심 덩어리 · 어려움 핵심 덩어리(도움 없이))
  * ==================================================================== */
-export function mealTarget(plan, tier) {
+export function mealTarget(plan, tier, scope = plan.scope || 'level') {
+  scope = cleanScope(scope);
+  if (scope !== 'level') { const si = plan.info.syl.map((_, i) => i); return { si, act: si.filter(i => canMake(plan.info.syl[i].ch, tier, scope)) }; }   /* 덩어리 전부·모든 글자: 이름 전체 */
   const key = plan.chunks.find(c => c.key) || plan.chunks.find(c => c.blank) || plan.chunks[0];
   /* 짧은 이름(4글자까지)은 전체, 5~6글자는 끝 덩어리(현미밥), 긴 이름은 핵심 덩어리 */
   const keySi = plan.long ? key.si : plan.info.n <= 4 ? plan.info.syl.map((_, i) => i) : plan.chunks[plan.chunks.length - 1].si;
@@ -873,7 +887,7 @@ function sMealBoard(ctx) {
   const menus = ctx.words.length ? ctx.words : ['친환경현미밥'];
   const out = [];
   for (const g of rowsOf(menus, perPage)) {
-    const items = g.map(w => { const plan = planOf(ctx, w), T = mealTarget(plan, tier); return { w, plan, T }; });
+    const items = g.map(w => { const plan = planOf(ctx, w), T = mealTarget(plan, tier, ctx.scope); return { w, plan, T }; });
     const all = items.flatMap(it => it.plan.info.pieces.filter(p => it.T.act.includes(p.si)).map(p => ({ ...p, ok: true, w: it.w })));
     const seed = hash(g.join() + tier);
     const extra = tier === 'easy' ? [] : ['c', 'v'].flatMap(r => distract({ pieces: all }, r, tier === 'hard' ? 2 : 1, seed + r.charCodeAt(0), [], tier).map(j => ({ r, j, ok: false })));
@@ -907,7 +921,7 @@ function sDays(ctx) {
   const B = body(ctx), land = isLand(ctx), tier = ctx.tier, sh = tierShow(ctx);
   const days = DAY_WORDS.slice(0, tier === 'hard' ? 7 : 5);
   /* 「요일」 두 글자는 늘 같아서 회색으로 채워 두고 첫 글자를 만들어요(어려움은 토·일까지 7개, 도움 없이) */
-  const targets = days.map(w => [0].filter(si => canBuild(w[si], tier)));
+  const targets = days.map(w => (ctx.scope === 'level' ? [0] : [0, 1, 2]).filter(si => canX(w[si], ctx)));   /* 범위 「덩어리 전부·모든 글자」는 「요일」까지 */
   const all = days.flatMap((w, i) => wordInfo(w).pieces.filter(p => targets[i].includes(p.si)).map(p => ({ ...p, ok: true })));
   const seed = hash('days' + tier);
   const list = shuffle(all.concat(tier === 'easy' ? [] : distract({ pieces: all }, 'c', 2, seed, [], tier).map(j => ({ r: 'c', j, ok: false }))), seed, false);
@@ -959,7 +973,7 @@ function shell(ctx, sh, pg, idx, total) {
   return `<div class="hs-page lv${sh.level} t-${ctx.tier} ${land ? 'land' : ''} ${ctx.size === 'A3' ? 'a3' : ''} ${isAns ? 'is-ans' : ''}" data-sheet="${sh.id}" data-page="${idx + 1}/${total}">
 <div class="hs-head" style="background:${c[1]};border-color:${c[2]}"><div class="hs-title"><img src="${esc(face)}" alt="${who}"><span class="nm"><b class="no" style="background:${c[0]}">${sh.no}</b>${esc(sh.name)}</span></div>
 ${isAns ? `<div class="hs-stamp">${pg.ansPage ? '정답지' : '교사용 정답'}</div>` : '<div class="hs-who"><span class="f">이름<i class="lg"></i></span></div>'}</div>
-<div class="hs-lv"><span class="lt" style="background:${c[0]}">${sh.level}단계 ${esc(LEVELS[sh.level].name)}</span><span class="dots">${dotsLv}</span><span class="tier t${t.n}">${t.name}${dots3(t.n)}</span><span class="hows">${hows}</span></div>
+<div class="hs-lv"><span class="lt" style="background:${c[0]}">${sh.level}단계 ${esc(LEVELS[sh.level].name)}</span><span class="dots">${dotsLv}</span><span class="tier t${t.n}">${t.name}${dots3(t.n)}${ctx.scope && ctx.scope !== 'level' ? ` · ${SCOPES.find(x => x.k === ctx.scope).name}` : ''}</span><span class="hows">${hows}</span></div>
 <div class="hs-body">${pg.body}</div>
 <div class="hs-foot"><span>서울정문학교 글자 짝꿍</span><span class="credit">${sh.no} ${esc(sh.name)}${sub} · ${t.name}${total > 1 ? ` · ${idx + 1}/${total}쪽` : ''}</span></div></div>`;
 }
@@ -973,19 +987,21 @@ function guidePage(ctx) {
   const body2 = `<div class="hs-guide"><p><b>글자 틀 비율</b> (정사각형 1:1, 활동의 FRAME_LAYOUT 과 같아요)</p><ul>${fl}</ul>
 <p><b>모든 한글:</b> 쉬움은 기본 자음·단모음(받침 없는 글자)만 직접 만들어요. 보통은 쌍자음(ㄲㄸㅃㅆㅉ)·ㅐㅒㅔㅖ 까지, 어려움은 받침·이중모음(조각 2개: ㅗ+ㅏ=ㅘ)·겹받침(ㄹ+ㄱ=ㄺ)까지 모두. 그 수준에서 못 만드는 글자는 <b>회색 「미리 채워진 글자」</b>로 인쇄돼요.</p>
 <p><b>긴 낱말(급식 이름 8~15글자):</b> 덩어리(1~4글자)로 나누어 덩어리마다 줄을 바꿔요. 핵심 덩어리는 음식 이름의 중심인 <b>마지막 덩어리</b>(볶음밥·국·찌개·김치)부터 골라요 — 그 수준에서 만들 글자가 없는 덩어리는 건너뛰고 앞 덩어리로. 쉬움은 핵심 덩어리 1개만, 보통은 2개, 어려움은 전부 만들고 나머지는 회색으로 채워져 있어요. 틀 한 변이 22mm 아래로 작아지면 쪽을 나눠요. 급식 이름 전체는 쪽 위에 크게 한 줄로 보여요.</p>
+<p><b>만들 범위:</b> 「수준대로」(기본)는 위 규칙대로, 「덩어리 전부」는 긴 낱말도 덩어리를 모두 만들고(글자는 수준대로 — 회색 유지), 「모든 글자」는 수준과 상관없이 모든 글자를 만들어요(합성 모음·겹받침은 조각 2개). 활동(글자 짝꿍)의 같은 설정과 결과가 같아요.</p>
 <p><b>소리 상자:</b> 초성 ㅇ 은 소리가 없는 칸이라 칩을 놓지 않아요. 받침 칸은 받침이 있는 글자에서만 소리가 나요(음·은·응처럼 닫는 소리).</p>
 <p><b>순서 제안:</b> ① 카드 오리기 → ② 틀에 붙이기 → ⑤ 쪼개고 붙이기 → ④ 소리 상자 → ③⑥⑧ 만들고 짝 찾기 → ⑦ 평가. 한 단계에서 두 번 연속 도움 없이 하면 다음으로 가요. 틀려도 점수를 깎지 않고 별은 색칠해서 모아요.</p></div>`;
   return [{ body: body1, word: '', guide: true }, { body: body2, word: '', guide: true }];
 }
 
 /* 낱말 계획은 쪽마다 같아야 해서 ctx 안에 모아 둬요 */
-function planOf(ctx, w) { const k = ctx.tier + '|' + w; return ctx.plans[k] || (ctx.plans[k] = planWord(w, ctx.tier)); }
+function planOf(ctx, w) { const k = ctx.tier + '|' + ctx.scope + '|' + w; return ctx.plans[k] || (ctx.plans[k] = planWord(w, ctx.tier, { scope: ctx.scope })); }
+const canX = (ch, ctx) => canMake(ch, ctx.tier, ctx.scope);
 
 /** 세트 그리기: ids 순서대로 학습지를 만들어 쪽마다 하나 */
 export function buildPages(o) {
   const tier = TIERS.some(t => t.k === o.tier) ? o.tier : 'easy';
   if (o.pics) setPics(o.pics);
-  const ctx = { tier, words: (o.words && o.words.length ? o.words : WORD_TIERS[tier]).filter(wordAny), orient: o.orient === 'land' ? 'land' : 'port', size: o.size === 'A3' ? 'A3' : 'A4', answer: !!o.answer, ansPage: !!o.ansPage, char: o.char || 'jeongi', plans: {}, picAlias: {} };
+  const ctx = { tier, scope: cleanScope(o.scope), words: (o.words && o.words.length ? o.words : WORD_TIERS[tier]).filter(wordAny), orient: o.orient === 'land' ? 'land' : 'port', size: o.size === 'A3' ? 'A3' : 'A4', answer: !!o.answer, ansPage: !!o.ansPage, char: o.char || 'jeongi', plans: {}, picAlias: {} };
   if (!ctx.words.length) ctx.words = WORD_TIERS[ctx.tier].slice();
   const out = [];
   for (const id of o.ids) {
@@ -1044,4 +1060,4 @@ export async function fromProvider(name, ctx = {}) {
   }
   return null;
 }
-export const HS_VERSION = '20261207-163';
+export const HS_VERSION = '20261207-164';

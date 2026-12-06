@@ -8,6 +8,7 @@
  * 범위: 한글 완성형 11172자 전부 — 쌍자음(ㄲㄸㅃㅆㅉ) · 이중모음 전부(ㅐㅒㅔㅖ 세로형, ㅘㅙㅚㅝㅞㅟㅢ 「ㄱ자 합성형」) · 겹받침 11개.
  *   학생이 직접 만드는 글자는 수준이 정해요(isBuildable): 쉬움 = 단모음·기본 자음·받침 없음 / 보통 = + 쌍자음·ㅐㅒㅔㅖ / 어려움 = 전부
  *   (합성 모음은 가로 조각+세로 조각, 겹받침은 앞 조각+뒤 조각 = 「조각 2개를 합치는」 방식). 그 밖의 글자는 「미리 채워진 글자」로 보여 줘요.
+ *   만들 범위(교사 설정 scope, planWord 한 곳): 'level' 수준대로(기본) · 'chunks' 긴 낱말 덩어리 전부(글자는 수준대로) · 'all' 모든 글자(isBuildable 무시).
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -258,15 +259,35 @@
     });
     return out.slice(Math.max(0, out.length - l.chunks));
   }
+  /* ───────── 만들 범위(scope, 교사 설정) ─────────
+     'level'  = 수준대로(기본): 수준이 못 만드는 글자는 미리 채움(isBuildable), 긴 낱말은 핵심 덩어리만(pickKeyChunks)
+     'chunks' = 덩어리 전부: 긴 낱말도 모든 덩어리를 차례로, 글자는 수준대로(미리 채움 유지)
+     'all'    = 모든 글자: 수준과 상관없이 모든 글자를 학생이 만들어요(isBuildable 무시 — 쌍자음·이중모음·겹받침도 조각으로, 긴 낱말도 전부).
+                합성 모음·겹받침은 어려움과 같은 「조각 2개」(rolesOf 의 v2·f2), 보기 조각은 그 수준의 개수(정답 + 방해 적게) 그대로. */
+  var SCOPES = [
+    { id: 'level', name: '수준대로', label: '수준대로 만들기', desc: '수준에 맞는 글자만 · 긴 낱말은 핵심 덩어리' },
+    { id: 'chunks', name: '덩어리 전부', label: '낱말 덩어리 전부 만들기', desc: '긴 낱말도 덩어리 전부 · 어려운 글자는 미리 채움' },
+    { id: 'all', name: '모든 글자', label: '모든 글자 만들기', desc: '수준과 상관없이 모든 글자를 직접 만들어요' }
+  ];
+  /** 범위 값 정리: 'level'|'chunks'|'all' 이 아니면 'level' */
+  function clampScope(x) { for (var i = 0; i < SCOPES.length; i++) if (SCOPES[i].id === x) return x; return 'level'; }
+  function scopeInfo(x) { var id = clampScope(x); for (var i = 0; i < SCOPES.length; i++) if (SCOPES[i].id === id) return SCOPES[i]; return SCOPES[0]; }
   /** 낱말 하나의 계획(긴 낱말·미리 채운 글자 포함):
-   *  {word, text(띄어쓰기 뺀 글), syls, chunks, long, build:[학생이 만들 글자 번호], pre:[미리 채운 글자 번호], buildChunks:[덩어리 번호], keyChunk, steps}
-   *  · 학생이 만드는 글자 = isBuildable(글자, 수준). 긴 낱말(7글자↑)은 pickKeyChunks(마지막 덩어리 먼저, 쉬움 1개 · 보통 2개 · 어려움 전부) 안의 글자만.
+   *  planWord(수준, 낱말, 첫 낱말?, {scope}) — 범위(scope)는 이 함수 한 곳에서만 처리해요(활동·위젯·학습지가 같은 결과). 셋째 인자에 {first, scope} 를 줘도 돼요.
+   *  {word, text(띄어쓰기 뺀 글), syls, chunks, long, build:[학생이 만들 글자 번호], pre:[미리 채운 글자 번호], buildChunks:[덩어리 번호], keyChunk, steps, level, scope}
+   *  · 학생이 만드는 글자 = isBuildable(글자, 수준)(scope 'all' 이면 모든 글자). 긴 낱말(7글자↑)은 scope 'level' 일 때만 pickKeyChunks(마지막 덩어리 먼저, 쉬움 1개 · 보통 2개 · 어려움 전부) 안의 글자만,
+   *    'chunks'·'all' 은 만들 글자가 있는 덩어리 전부.
    *  · keyChunk = 핵심 덩어리 번호(긴 낱말에서 고른 덩어리 중 가장 뒤, 없으면 -1). 짧은 낱말은 -1.
    *  · 만들 글자가 하나도 없으면 steps = [{kind:'hear'}] (미리 채운 글자를 듣고 「정해요」) */
-  function planWord(levelId, word, first) {
+  function planWord(levelId, word, first, opts) {
+    if (first && typeof first === 'object') { opts = first; first = !!first.first; }
+    var scope = clampScope(opts && opts.scope);
     var l = level(levelId) || LEVELS[0], text = String(word || '').replace(/\s+/g, ''), syls = syllables(text), chunks = splitWord(word), long = text.length >= LONG_MIN;
-    var can = syls.map(function (s) { return isBuildable(s.ch, l.id); }), pick = chunks.map(function (c) { return c.i; });
-    if (long) pick = pickKeyChunks(chunks, l.id);
+    var can = syls.map(function (s) { return scope === 'all' ? isSyl(s.ch) : isBuildable(s.ch, l.id); }), pick = chunks.map(function (c) { return c.i; });
+    if (long) {
+      if (scope === 'level') pick = pickKeyChunks(chunks, l.id);
+      else pick = chunks.filter(function (c) { for (var i = c.a; i < c.a + c.n; i++) if (can[i]) return true; return false; }).map(function (c) { return c.i; });
+    }
     var build = [], pre = [];
     syls.forEach(function (s, i) {
       var inPick = !long || chunks.some(function (c) { return pick.indexOf(c.i) >= 0 && i >= c.a && i < c.a + c.n; });
@@ -275,7 +296,7 @@
     var steps = [];
     if (!build.length) steps.push({ kind: 'hear', si: 0, k: 0 });
     else plan(l.id, build.length, first).forEach(function (st) { steps.push({ kind: st.kind, si: build[st.si], k: st.si }); });
-    return { word: word, text: text, syls: syls, chunks: chunks, long: long, build: build, pre: pre, buildChunks: long ? pick : chunks.map(function (c) { return c.i; }), keyChunk: long && pick.length ? pick[pick.length - 1] : -1, steps: steps, level: l.id };
+    return { word: word, text: text, syls: syls, chunks: chunks, long: long, build: build, pre: pre, buildChunks: long ? pick : chunks.map(function (c) { return c.i; }), keyChunk: long && pick.length ? pick[pick.length - 1] : -1, steps: steps, level: l.id, scope: scope };
   }
   /** 글자 번호 → 그 글자가 든 덩어리 */
   function chunkOf(chunks, si) { for (var i = 0; i < chunks.length; i++) if (si >= chunks[i].a && si < chunks[i].a + chunks[i].n) return chunks[i]; return null; }
@@ -296,13 +317,13 @@
     pool.split('').forEach(function (d) { if (base.indexOf(d) < 0) base.push(d); });
     return base.filter(function (d, i, a) { return d !== ans && a.indexOf(d) === i; }).slice(0, nd);
   }
-  function distractors(role, ans, nd) {
+  function distractors(role, ans, nd, noNone) {
     var out, base;
     if (role === 'f') {
       var finSet = ans === NONE || FIN_OK.indexOf(ans) >= 0 ? FIN_OK : FIN_ONE;   // 단순 받침은 단순 받침끼리(이전과 같음), 그 밖은 받침 16개에서
       base = ans === NONE ? FIN_OK.split('') : (DIS[ans] || []).filter(function (d) { return finSet.indexOf(d) >= 0; });
       out = fillFrom(base, finSet, ans, nd);
-      if (ans !== NONE && nd >= 2) out[nd - 1] = NONE;   // 받침 고르기에는 「없음」도 늘 보기로 나와요(어려움)
+      if (ans !== NONE && nd >= 2 && !noNone) out[nd - 1] = NONE;   // 받침 고르기에는 「없음」도 늘 보기로 나와요(어려움 — 받침 없는 글자에도 받침 칸이 열리는 수준)
       return out.filter(function (d, i, a) { return d !== ans && a.indexOf(d) === i; });
     }
     if (role === 'f2') return fillFrom((DIS[ans] || []).filter(function (d) { return F2_POOL.indexOf(d) >= 0; }), F2_POOL, ans, nd);
@@ -313,7 +334,7 @@
   /** 한 칸에 보여 줄 조각 목록(섞음): [{j, r}] — 정답과 같은 조각은 정확히 한 개 */
   function poolFor(levelId, role, ans, seed) {
     var l = level(levelId) || LEVELS[0], list = [{ j: ans, r: role }];
-    distractors(role, ans, l.nd).forEach(function (d) { list.push({ j: d, r: role }); });
+    distractors(role, ans, l.nd, l.id !== 'hard').forEach(function (d) { list.push({ j: d, r: role }); });   // 쉬움·보통(범위 'all' 의 받침)은 「없음」 없이
     return shuf(list, seed);
   }
   /** 정답 판정 한 곳: 같은 칸(역할)이고 같은 자모 */
@@ -490,6 +511,7 @@ function fitPreview(chunkLens,W,o){
     syllables: syllables, hasFinal: hasFinal,
     LEVELS: LEVELS, level: level, clampLevel: clampLevel, isBuildable: isBuildable, fitsLevel: fitsLevel,
     addChunks: addChunks, isChunk: isChunk, splitWord: splitWord, isLong: isLong, chunkOf: chunkOf, pickKeyChunks: pickKeyChunks, normalizeMenu: normalizeMenu, normalizeMenuOne: normalizeMenuOne,
+    SCOPES: SCOPES, clampScope: clampScope, scopeInfo: scopeInfo,
     rolesOf: rolesOf, answerOf: answerOf, plan: plan, planWord: planWord, blanksOf: blanksOf, lockedOf: lockedOf, shuf: shuf, poolFor: poolFor, judge: judge,
     HINT_BASE: HINT_BASE, HINT_MIN: HINT_MIN, HINT_MAX: HINT_MAX, clampHint: clampHint, hintDelays: hintDelays, hintStage: hintStage,
     isInd: isInd, stars: stars, summarize: summarize, LOG_MAX: LOG_MAX, cleanRec: cleanRec, addLog: addLog, addDay: addDay, advice: advice, ymd: ymd,

@@ -2,16 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../js/tour-guard.js?v=20261207-163" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
+<script src="../js/tour-guard.js?v=20261207-164" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
 <!-- 상황판 공용 한글 모듈(있으면 써요 — 없으면 hangul-sheets.js 의 대체 코드): 논리(덩어리·급식 정리·만들 수 있는 글자·ㄱ자 틀) · 낱말 · 낱말 공급자 -->
-<script src="../js/hangul-logic.js?v=20261207-163" onerror="void 0"></script>
-<script src="../js/hangul-words.js?v=20261207-163" onerror="void 0"></script>
-<script src="../js/hangul-domains.js?v=20261207-163" onerror="void 0"></script>
+<script src="../js/hangul-logic.js?v=20261207-164" onerror="void 0"></script>
+<script src="../js/hangul-words.js?v=20261207-164" onerror="void 0"></script>
+<script src="../js/hangul-domains.js?v=20261207-164" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="hangul-sheets.css?v=20261207-163">
+<link rel="stylesheet" href="hangul-sheets.css?v=20261207-164">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', 'Noto Sans KR', sans-serif; color: #404040; -webkit-text-size-adjust: 100%; word-break: keep-all; }
   .top { position: sticky; top: 0; z-index: 6; background: rgba(255,255,255,.97); box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -74,6 +74,7 @@
   </div>
   <div class="row">
     <span class="grp"><span class="lab">수준</span><span class="seg" data-k="tier"><button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button></span></span>
+    <span class="grp"><span class="lab">만들 범위</span><span class="seg" data-k="scope"><button data-v="level">수준대로</button><button data-v="chunks">덩어리 전부</button><button data-v="all">모든 글자</button></span></span>
     <span class="tdesc" id="tdesc"></span>
   </div>
   <div class="row">
@@ -98,16 +99,17 @@
 <main><div id="sheet"></div></main>
 
 <script type="module">
-import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, WORD_TIERS, allWords, wordInfo, picOf, setPics, planWord, canBuild, wordAny,
-  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261207-163';
+import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, SCOPES, cleanScope, WORD_TIERS, allWords, wordInfo, picOf, setPics, planWord, canBuild, wordAny,
+  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261207-164';
 const q = new URLSearchParams(location.search), LS = 'jm-hangul-sheets.opts';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 const bool = v => v === '1' || v === 'true';
+function lsJson0(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }   // 만들 범위 기본 = 글자 짝꿍 선생님 설정(jm.level.hangul.scope)
 const DEF = { easy: ['아기', '우유'], normal: ['아기', '나무', '고구마'], hard: ['감', '자동차', '아이스크림'] };
 const qWords = q.get('words') ? parseWordList(q.get('words')) : null;   // ?words=돼지고기김치볶음밥,친환경현미밥
 const qMeal = q.get('meal') ? parseWordList(q.get('meal')) : null;      // ?meal=… (급식 화면이 넘겨줄 때)
 const opts = {
-  tier: q.get('tier') || saved.tier || 'easy', sheet: q.get('sheet') || saved.sheet || 'frames',
+  tier: q.get('tier') || saved.tier || 'easy', scope: cleanScope(q.get('scope') || saved.scope || (lsJson0('jm.level.hangul') || {}).scope), sheet: q.get('sheet') || saved.sheet || 'frames',
   size: q.get('size') || saved.size || 'A4', orient: q.get('orient') || saved.orient || 'portrait',
   color: q.get('color') || saved.color || 'color', char: q.get('char') || saved.char || 'jeongi',
   answer: q.has('answer') ? bool(q.get('answer')) : false, ansPage: q.has('ansPage') ? bool(q.get('ansPage')) : !!saved.ansPage,
@@ -217,7 +219,7 @@ const wgrid = document.getElementById('wgrid');
 function wordButtons() {
   const by = {}; SRC_WORDS.forEach(w => { (by[w.length] = by[w.length] || []).push(w); });
   wgrid.innerHTML = Object.keys(by).sort((a, b) => a - b).map(n => by[n].map(w => {
-    const i = wordInfo(w), p = planWord(w, opts.tier), pre = p.pre.size;
+    const i = wordInfo(w), p = planWord(w, opts.tier, { scope: opts.scope }), pre = p.pre.size;
     const meta = `${i.n}글자${p.long ? ' · 덩어리 ' + p.chunks.length : ''} · ${pre ? (p.act.length ? '회색 ' + pre + '자' : '이 수준은 보기만') : '모두 만들어요'}`;
     return `<button class="wd${i.n >= 7 ? ' long' : ''}" data-w="${w}" aria-pressed="false"><span class="th">${picOf(w)}</span><span class="w">${w}<span class="m">${meta}</span></span><span class="ck" aria-hidden="true"></span></button>`;
   }).join('')).join('') || '<p class="wmsg">낱말이 없어요.</p>';
@@ -233,10 +235,10 @@ function wordButtons() {
 }
 const pageStyle = document.createElement('style'); document.head.appendChild(pageStyle);
 const TDESC = { easy: '쉬움 — 연한 글자·소리 도움 · 기본 자모(받침 없는 글자)만 만들고 나머지는 회색으로 채워져요', normal: '보통 — 도움 글자는 줄이고 방해 조각 · 쌍자음·ㅐㅒㅔㅖ 까지 만들어요', hard: '어려움 — 도움 없이 · 받침·이중모음·겹받침까지 모두 만들어요' };
-let lastTier = opts.tier;
+let lastTier = opts.tier + '|' + opts.scope;
 function draw() {
-  if (opts.tier !== lastTier) { lastTier = opts.tier; wordButtons(); }
-  const o = { ids: sel(opts.sheet), tier: opts.tier, words: opts.words, bw: opts.color === 'bw', orient: opts.orient === 'land' ? 'land' : 'port', size: opts.size, answer: opts.answer, ansPage: opts.ansPage, guide: opts.guide, char: opts.char, pics: PICS };
+  if (opts.tier + '|' + opts.scope !== lastTier) { lastTier = opts.tier + '|' + opts.scope; wordButtons(); }
+  const o = { ids: sel(opts.sheet), tier: opts.tier, scope: opts.scope, words: opts.words, bw: opts.color === 'bw', orient: opts.orient === 'land' ? 'land' : 'port', size: opts.size, answer: opts.answer, ansPage: opts.ansPage, guide: opts.guide, char: opts.char, pics: PICS };
   const metas = renderSet(sheetEl, o);
   const a3 = opts.size === 'A3', land = opts.orient === 'land';
   pageStyle.textContent = `@page { size: ${a3 ? 'A3' : 'A4'} ${land ? 'landscape' : 'portrait'}; margin: ${a3 ? 17 : 12}mm; }`;
@@ -247,12 +249,12 @@ function draw() {
   picks.querySelectorAll('.sh').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === opts.sheet)));
   wgrid.querySelectorAll('.wd').forEach(b => { const on = opts.words.includes(b.dataset.w); b.setAttribute('aria-pressed', String(on)); b.querySelector('.ck').textContent = on ? '✔' : ''; });
   document.getElementById('wcount').textContent = opts.words.length + '개 고름';
-  document.getElementById('tdesc').textContent = TDESC[opts.tier];
+  document.getElementById('tdesc').textContent = opts.scope === 'all' ? TDESC[opts.tier].split(' · ')[0] + ' · 모든 글자를 직접 만들어요(합성 모음·겹받침은 조각 2개)' : opts.scope === 'chunks' ? TDESC[opts.tier] + ' · 긴 낱말은 덩어리 전부' : TDESC[opts.tier];
   document.getElementById('src').textContent = metas.length + '쪽';
   fit();
   const sh = SHEETS.find(s => s.id === opts.sheet);
   document.title = '글자 짝꿍 학습지 · ' + (sh ? sh.name : opts.sheet) + (opts.answer ? ' (정답)' : '');
-  try { localStorage.setItem(LS, JSON.stringify({ tier: opts.tier, sheet: opts.sheet, size: opts.size, orient: opts.orient, color: opts.color, char: opts.char, ansPage: opts.ansPage, words: opts.words, src: opts.src, custom: opts.custom })); } catch (e) {}
+  try { localStorage.setItem(LS, JSON.stringify({ tier: opts.tier, scope: opts.scope, sheet: opts.sheet, size: opts.size, orient: opts.orient, color: opts.color, char: opts.char, ansPage: opts.ansPage, words: opts.words, src: opts.src, custom: opts.custom })); } catch (e) {}
 }
 function fit() { const pw = (opts.orient === 'land' ? 1032 : 703) * (opts.size === 'A3' ? 1.4142 : 1); document.getElementById('sheet').style.setProperty('--z', Math.min(1, (document.documentElement.clientWidth - 16) / pw).toFixed(3)); }
 window.addEventListener('resize', fit);

@@ -86,8 +86,24 @@ with sync_playwright() as p:
         check(pg.evaluate("document.querySelector('.adm-hha [data-hh-lv=\"2\"]').getAttribute('aria-pressed')") == 'true', tg + ' 「보통」 눌림 표시')
         pg.screenshot(path=os.path.join(OUT, tg + '-4-level.png'))
         # 화면 밖으로 안 나가는지(탭 줄·전체 스위치)
+        pg.evaluate("document.getElementById('hhaAll').scrollIntoView({block:'nearest'})"); pg.wait_for_timeout(200)   # 설정 칸이 늘어 아래로 내려가 있을 수 있어요(범위·조작) — 세로는 스크롤, 가로 넘침만 봐요
         ob = pg.evaluate("""()=>{ const vw=innerWidth, vh=innerHeight; return [...document.querySelectorAll('.adm-tab[data-tab="hangulhooks"], #hhaAll')].map(e=>{const r=e.getBoundingClientRect(); return r.left>=-1&&r.right<=vw+1&&r.top>=-1&&r.bottom<=vh+1}) }""")
         check(all(ob), tg + ' 탭·전체 스위치가 화면 안 ' + json.dumps(ob))
+        # 만들 범위: 기본(jm.level.hangul.scope, input 등 다른 칸 그대로) · 위치별(jm.hangul.hooks.scope) — 2026-12-07
+        pg.evaluate("localStorage.setItem('jm.level.hangul', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('jm.level.hangul')||'{}'),{input:'dial'})))")
+        pg.click('.adm-hha [data-hh-scd="all"]'); pg.wait_for_timeout(200)
+        rec = pg.evaluate("JSON.parse(localStorage.getItem('jm.level.hangul')||'{}')")
+        check(rec.get('scope') == 'all' and rec.get('input') == 'dial' and rec.get('level') == 2, tg + ' 기본 만들 범위 저장(다른 칸 그대로) ' + json.dumps(rec))
+        pg.select_option('.adm-hha select[data-hh-sc="tray"]', 'chunks'); pg.wait_for_timeout(200)
+        hk = pg.evaluate("JSON.parse(localStorage.getItem('jm.hangul.hooks')||'{}')")
+        check((hk.get('scope') or {}).get('tray') == 'chunks' and pg.evaluate("JMHangulHooks.scopeFor('tray')") == 'chunks', tg + ' 위치별 범위(급식판 앱 = 덩어리 전부) ' + json.dumps(hk))
+        sw = pg.evaluate("(()=>{const e=document.querySelector('.adm-hha select[data-hh-sc=\"tray\"]'), t=e.closest('.hha-row').querySelector('b'); return [e.offsetHeight, t.offsetWidth, t.offsetHeight]})()")   # 무대 축소(transform) 전 CSS 크기
+        check(sw[0] >= 48 and sw[1] > sw[2], tg + ' 범위 칸 48px 이상·위치 이름이 눌리지 않음 ' + json.dumps(sw))
+        pg.evaluate("document.querySelector('.adm-hha select[data-hh-sc=\"tray\"]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(200)
+        pg.screenshot(path=os.path.join(OUT, tg + '-5-scope.png'))
+        pg.select_option('.adm-hha select[data-hh-sc="tray"]', ''); pg.wait_for_timeout(200)
+        check(pg.evaluate("JMHangulHooks.scopeFor('tray')") is None, tg + ' 「기본 따름」으로 되돌림')
+        pg.click('.adm-hha [data-hh-scd="level"]'); pg.wait_for_timeout(100)
         pg.evaluate("NoticeAdmin.close()"); pg.evaluate("JMBoard.closeModal&&JMBoard.closeModal()"); pg.wait_for_timeout(300)
         # ⑤ 하루 열기 편집창 「가+ 글자 칸 넣기」
         if W == 1920:

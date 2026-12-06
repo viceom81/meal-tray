@@ -64,6 +64,7 @@ var inst = JMHangulFlip.open(document.body, {
   title: '오늘의 낱말: 급식',   // 수준 고르기 위 제목(없으면 「오늘의 낱말: 출처 이름」)
   startWord: '돼지고기김치볶음밥', // 이 낱말부터(목록에 없으면 맨 앞에 넣음)
   level: 1,                   // 1 쉬움 · 2 보통 · 3 어려움 (또는 'easy'…). 없으면 수준 고르기 화면부터
+  scope: 'all',               // 만들 범위 'level'(수준대로) · 'chunks'(덩어리 전부) · 'all'(모든 글자). 없으면 선생님 설정(jm.level.hangul.scope) → 'level'
   speak: function (t) {}, chime: function () {}, onClose: function () {}
 });
 inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst.close();
@@ -72,6 +73,18 @@ inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst
 - **수준이 정하는 것**(`isBuildable`): 쉬움 = 기본 자음·단모음·받침 없는 글자만 학생이 만들고, 그 밖은 「미리 채워진 글자」(연한 완성 카드, 누르면 소리) / 보통 = + 쌍자음·ㅐㅒㅔㅖ / 어려움 = 전부(합성 모음은 가로 조각+세로 조각, 겹받침은 앞+뒤 조각을 차례로 골라 합쳐요).
 - 만들 글자가 하나도 없으면(예: 쉬움의 「꽃」) 「🔊 들어요 → ✓ 정해요」로 끝나요.
 - **긴 낱말(7글자 이상, 급식 8~15글자)**: 작업 칸 위에 전체 낱말 미리보기 줄(덩어리 경계, 지금 덩어리 노란 테두리, 칸 28px 이상, 좁으면 두 줄) + 아래 틀 줄에는 지금 덩어리(1~4글자)만. 쉬움 = 핵심 덩어리(마지막 덩어리 먼저, `pickKeyChunks`) 1개만 만들고 나머지 미리 채움, 보통 = 2개, 어려움 = 전부. 완성하면 모든 틀이 모이고 전체 낱말 소리.
+- **만들 범위(scope, 2026-12-07)** — `planWord(수준, 낱말, 첫 낱말?, {scope})` 한 곳에서 처리(활동·위젯·학습지 같은 결과):
+
+| scope | 이름(화면) | 글자 | 긴 낱말 |
+|---|---|---|---|
+| `'level'`(기본) | 수준대로 | 수준이 못 만드는 글자는 미리 채움(`isBuildable`) | 핵심 덩어리만(`pickKeyChunks`: 쉬움 1 · 보통 2 · 어려움 전부) |
+| `'chunks'` | 덩어리 전부 | 수준대로(미리 채움 유지) | 만들 글자가 있는 덩어리 전부 |
+| `'all'` | 모든 글자 | 수준과 상관없이 모든 글자(쌍자음·이중모음·겹받침도 조각으로, 합성 모음·겹받침은 어려움과 같은 조각 2개) | 전부 |
+
+  - 단계 모양(쉬움 순서대로 · 보통 빈칸 하나 · 어려움 순서대로/빈칸 둘)과 보기 조각 개수(정답 + 방해 1·2·3)는 수준 그대로. 쉬움·보통에서는 받침 보기에 「없음」이 나오지 않아요(받침 칸은 받침 있는 글자에만).
+  - 긴 낱말을 `'chunks'`·`'all'` 로 만들 때: 덩어리 하나가 끝나면 「한 덩어리 완성!」(칭찬 소리 + 쉬기) → 「계속해요」 / 「여기까지」. 「여기까지」는 남은 글자를 채워 보여 주고 결과로 가며, 별 = min(혼자 한 비율 별, 만든 글자 비율 별: 80%↑ 3 · 50%↑ 2 · 그 밖 1).
+  - 수준 고르기 화면 아래에 지금 범위를 작은 글로(예: 「모든 글자 만들기」).
+  - 설정 위치: ① 글자 짝꿍 톱니(꾹) 「만들 범위」 ② 관리 화면 「글자 짝꿍」 탭 「기본 만들 범위」 — 둘 다 `jm.level.hangul` 의 `scope`(다른 칸 input·level·hintSec·words·days 는 지우지 않고 합쳐 저장) ③ 관리 탭 위치 목록 각 줄의 범위 칸 — `jm.hangul.hooks` 의 `scope:{위치 id: 값}`(「기본 따름」이면 칸을 지움). `js/hangul-hooks.js` 가 위치마다 `open`·`mount`·`button` 에 `scope` 를 넘겨요(정하지 않은 위치는 넘기지 않음 → 기본 범위).
 
 ## 4. JMHangulFlip.mount(el, options) — 어디에든 끼우는 작은 위젯
 
@@ -80,6 +93,7 @@ var w = JMHangulFlip.mount(document.querySelector('#meal-card .slot'), {
   word: '사과',               // 또는 item: {word:'닭갈비', emoji:'🍗', source:'meal'}
   size: 's',                  // 's'(조각 48px) | 'm'(영역이 크면 조각 72px까지)
   level: 'easy',              // 기본 쉬움
+  scope: 'all',               // 만들 범위(없으면 선생님 기본 범위) — 「⤢ 크게 하기」로 열 때도 같은 범위
   openFull: true,             // 「⤢ 크게 하기」 단추(누르면 open 같은 낱말). false = 단추 없음. 함수면 단추를 누를 때 그 함수({word, item})를 불러요(여는 방법을 직접)
   onDone: function (r) { /* r.word, r.item */ }
 });
@@ -94,7 +108,7 @@ w.destroy();                  // 떼기(타이머·관찰 정리)
 
 ```js
 JMHangulFlip.button(document.querySelector('#weather-title'), { word: '맑음', label: '날씨 글자 만들기' });
-JMHangulFlip.button(menuHeader, { provider: 'meal', label: '급식 글자 만들기', source: 'meal' });
+JMHangulFlip.button(menuHeader, { provider: 'meal', label: '급식 글자 만들기', source: 'meal', scope: 'chunks' });   // scope 는 open 으로 그대로
 // → {el: <button class="hfb">, destroy()}  · 48×48 둥근 흰 단추, 누르면 open
 ```
 
@@ -120,7 +134,10 @@ L.jamoOf('뷔')  // {c:'ㅂ',v:'ㅟ',o:'m',vp:['ㅜ','ㅣ'],cmpV:true,…}
 L.decompose('꽃') // {c:'ㄲ',v:'ㅗ',f:'ㅊ'}   L.compose('ㄲ','ㅗ','ㅊ') // '꽃'
 L.orientOf('ㅐ') // 'v'   L.orientOf('ㅜ') // 'h'   L.orientOf('ㅘ') // 'm'
 L.joinVowel('ㅗ','ㅏ') // 'ㅘ'   L.joinFinal('ㄹ','ㄱ') // 'ㄺ'
-L.planWord('easy', '돼지고기김치볶음밥') // {build:[5], pre:[0,1,2,3,4,6,7,8], long:true, buildChunks:[1], keyChunk:1, steps:[…]}  (김치의 「치」)
+L.planWord('easy', '돼지고기김치볶음밥') // {build:[5], pre:[0,1,2,3,4,6,7,8], long:true, buildChunks:[1], keyChunk:1, steps:[…], scope:'level'}  (김치의 「치」)
+L.planWord('easy', '돼지고기김치볶음밥', false, {scope:'chunks'}) // build:[1,2,3,5] (지·고·기·치 — 덩어리 전부, 글자는 수준대로)
+L.planWord('easy', '돼지고기김치볶음밥', false, {scope:'all'})    // build:[0..8] 모든 글자, buildChunks:[0,1,2]
+L.SCOPES  // [{id:'level',name:'수준대로',label:'수준대로 만들기'},{id:'chunks',…},{id:'all',name:'모든 글자',label:'모든 글자 만들기'}]   L.clampScope('x') // 'level'
 L.layoutOf('m', true) // 합성형 + 받침 칸 비율 {c,v,v2,f}
 L.fitPreview([4,2,3], 600) // 긴 낱말 미리보기 칸 크기 {rows, cell, …}
 L.addChunks(['오늘특식'])  // 덩어리 사전 더하기(1~4글자)
@@ -143,4 +160,5 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 
 ## 8. 시험
 - `node test/hangul/hangul-logic.test.mjs` · `node test/hangul/hangul-ext.test.mjs` (11172자 왕복, 겹받침·쌍자음·합성 모음, splitWord, normalizeMenu, isBuildable)
+- `node test/hangul/hangul-scope.test.mjs` (만들 범위 3 × 수준 3 × 낱말, 학습지 대체 코드 일치, 설정 병합이 input 등 다른 칸을 지우지 않음)
 - `python3 test/hangul/hangul-ext.pw.py` (4개 화면 × 낱말 5개 × 수준 3, 위젯 240×140·400×220)
