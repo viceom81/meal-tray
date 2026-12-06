@@ -104,15 +104,17 @@ for (let code = 0xAC00; code <= 0xD7A3; code += 37) { const ch = String.fromChar
 ok(!issues.length, '한글 11172자(37자 간격 표본) 모두 틀·조각이 있어요 ' + issues.slice(0, 5).join(''));
 
 // 7) 수준별 「미리 채워진 글자」 규칙(= js/hangul-logic.js isBuildable)
-const CB = [['아', 'easy', true], ['감', 'easy', false], ['꼬', 'easy', false], ['꼬', 'normal', true], ['개', 'normal', true], ['얘', 'normal', false], ['과', 'normal', false], ['과', 'hard', true], ['닭', 'hard', true], ['감', 'normal', false]];
+const CB = [['아', 'easy', true], ['감', 'easy', false], ['꼬', 'easy', false], ['꼬', 'normal', true], ['개', 'normal', true], ['얘', 'normal', true], ['예', 'normal', true], ['얘', 'easy', false], ['과', 'normal', false], ['과', 'hard', true], ['닭', 'hard', true], ['감', 'normal', false]];
 for (const [ch, t, e] of CB) ok(H.canBuild(ch, t) === e, `${ch} ${t} 만들기 ${e}`);
 ok(H.buildPages({ ids: ['frames'], tier: 'easy', words: ['뷔페'] })[0].html.includes('hs-pre'), '쉬움 뷔페 = 회색 미리 채운 글자');
 
-// 8) 자모 카드 수: 쉬움은 확장 카드 숨김 · 보통 + 쌍자음 5·ㅐㅔ · 어려움 + 이중모음 11·겹받침 11(+그 밖의 받침 10)
+// 8) 자모 카드 수: 쉬움은 확장 카드 숨김 · 보통 + 쌍자음 5·ㅐㅒㅔㅖ · 어려움 + 이중모음 11·겹받침 11(+그 밖의 받침 10)
 const cnt = (t, words = ['아기']) => { const r = { c: 0, v: 0, f: 0, x: 0 }; H.cardSections({ tier: t, words, plans: {} }).forEach(s => { r[s.r] += s.items.filter(Boolean).length; if (/쌍자음|이중모음|겹받침|그 밖의/.test(s.title || '')) r.x += s.items.length; }); return r; };
 const ce = cnt('easy', ['꽃게탕', '뷔페', '아기']), cn = cnt('normal'), chd = cnt('hard');
 ok(ce.x === 0 && H.cardSections({ tier: 'easy', words: ['꽃게탕', '뷔페', '아기'], plans: {} }).every(s => s.items.every(j => H.CONS_OK.includes(j) || H.VOW_OK.includes(j) || H.FIN_OK.includes(j))), '쉬움 카드: 확장 자모 없음');
-ok(cn.c === 19 && cn.v === 12 && cn.f === 6 && cn.x === 7, `보통 카드 자음 19·모음 12·받침 6 (${cn.c}·${cn.v}·${cn.f})`);
+ok(cn.c === 19 && cn.v === 14 && cn.f === 6 && cn.x === 9, `보통 카드 자음 19·모음 14(ㅐㅒㅔㅖ)·받침 6 (${cn.c}·${cn.v}·${cn.f}·${cn.x})`);
+ok(['ㅒ', 'ㅖ'].every(j => H.TIER_SET.normal.v.includes(j)) && H.cardSet('normal').v.some(g => g.items.includes('ㅒ') && g.items.includes('ㅖ')), '보통 조각·카드 세트에 ㅒ·ㅖ');
+ok(H.canBuild('얘', 'normal') && H.canBuild('예', 'normal') && !H.canBuild('얘', 'easy') && !H.canBuild('쁜', 'normal'), '대체 규칙: ㅒ·ㅖ 보통 허용');
 ok(chd.c === 19 && chd.v === 21 && chd.f === 27 && chd.x === 5 + 11 + 10 + 11, `어려움 카드 자음 19·모음 21·받침 27 (${chd.c}·${chd.v}·${chd.f})`);
 const cardPages = H.buildPages({ ids: ['cards'], tier: 'hard', words: ['아기'] });
 ok(cardPages.length >= 2 && cardPages.every(p => !/NaN|undefined/.test(p.html)), '어려움 카드 쪽 ' + cardPages.length);
@@ -128,6 +130,15 @@ for (const w of ['돼지고기김치볶음밥', '친환경돼지고기김치볶�
 const pl = H.planWord('돼지고기김치볶음밥', 'normal');
 ok(pl.long && pl.chunks.filter(c => c.blank).length === 2 && pl.act.every(si => H.canBuild('돼지고기김치볶음밥'[si], 'normal')), '보통 긴 낱말 = 덩어리 2개');
 ok(H.planWord('돼지고기김치볶음밥', 'easy').chunks.filter(c => c.blank).length === 1 && H.planWord('돼지고기김치볶음밥', 'hard').act.length === 9, '쉬움 1개 · 어려움 전부(9글자)');
+{ /* 핵심 덩어리(대체 코드 — 공용 모듈 없이): 마지막 덩어리 먼저, 만들 글자 없는 덩어리는 건너뜀 */
+  const kc = (w, t) => H.planWord(w, t).chunks.filter(c => c.blank).map(c => c.text).join('+'), key = (w, t) => (H.planWord(w, t).chunks.find(c => c.key) || {}).text;
+  ok(kc('돼지고기김치볶음밥', 'easy') === '김치' && key('돼지고기김치볶음밥', 'easy') === '김치', '대체: 쉬움 = 김치(볶음밥은 받침뿐) ' + kc('돼지고기김치볶음밥', 'easy'));
+  ok(kc('돼지고기김치볶음밥', 'normal') === '돼지고기+김치' && key('돼지고기김치볶음밥', 'normal') === '김치', '대체: 보통 = 돼지고기+김치 ' + kc('돼지고기김치볶음밥', 'normal'));
+  ok(key('돼지고기김치볶음밥', 'hard') === '볶음밥', '대체: 어려움 핵심 = 볶음밥');
+  ok(H.pickKeyChunks([{ i: 0, text: '꽃게' }, { i: 1, text: '탕' }], 'easy', c => [...c.text].filter(ch => H.canBuild(ch, 'easy')).length).length === 0, '대체: 꽃게|탕 쉬움 = 고를 덩어리 없음');
+  ok(H.pickKeyChunks([{ i: 0, text: '배추' }, { i: 1, text: '김치' }], 'easy', c => [...c.text].filter(ch => H.canBuild(ch, 'easy')).length).join() === '1', '대체: 배추|김치 쉬움 = 김치');
+  ok(H.mealTarget(H.planWord('돼지고기김치볶음밥', 'normal'), 'normal').si.map(i => '돼지고기김치볶음밥'[i]).join('') === '김치', '⑧ 급식 글자 판 보통 = 핵심 덩어리 김치');
+}
 ok(!H.planWord('친환경현미밥', 'easy').long && H.planWord('친환경현미밥', 'easy').pre.size >= 1, '6글자는 긴 낱말 아님(7글자↑) · 못 만드는 글자는 회색');
 
 // 10) 긴 낱말 인쇄: 틀 한 변 ≥ 22mm(아니면 쪽을 나눔) · 덩어리 줄 바꿈 · 2·6·9·12·15글자
@@ -175,6 +186,13 @@ if (existsSync(lp)) {
   if (typeof L.planWord === 'function') for (const w of Object.values(LW).concat(['꽃게탕', '월요일', '의사소통', '닭갈비'])) for (const t of ['easy', 'normal', 'hard']) {
     const a = L.planWord(t, w), b = H.planWord(w, t);
     ok(a.build.join() === b.act.join() && a.pre.join() === [...b.pre].sort((x, y) => x - y).join(), `${w} ${t} 계획 = js/hangul-logic.js planWord`);
+  }
+  if (typeof L.pickKeyChunks === 'function') for (const w of Object.values(LW).concat(['돼지고기김치볶음밥', '유기농바나나우유', '닭다리살간장조림', '쇠고기미역국'])) for (const t of ['easy', 'normal', 'hard']) {
+    const a = L.planWord(t, w), b = H.planWord(w, t), bk = b.chunks.findIndex(c => c.key);
+    if (a.long) ok(a.buildChunks.join() === b.chunks.filter(c => c.blank).map(c => c.i).join() && (a.keyChunk < 0 || a.keyChunk === bk), `${w} ${t} 핵심 덩어리 = pickKeyChunks`);
+    delete globalThis.JMHangulLogic; const c = H.planWord(w, t); globalThis.JMHangulLogic = L;
+    /* 덩어리 나눔이 같을 때만 비교(대체 낱말장은 공용 사전보다 작아요 — 닭다리|살간장|조림) */
+    if (c.chunks.map(x => x.text).join('|') === b.chunks.map(x => x.text).join('|')) ok(c.act.join() === b.act.join() && c.chunks.findIndex(x => x.key) === bk, `${w} ${t} 대체 코드 = 공용 pickKeyChunks 결과`);
   }
   if (typeof L.normalizeMenu === 'function') ok(H.parseWordList('돼지고기김치볶음밥1.5.6.9.10., *친환경현미밥, 요구르트/바나나').join() === '돼지고기김치볶음밥,친환경현미밥,요구르트,바나나', 'normalizeMenu(공용) 로 정리');
   const pgs = H.buildPages({ ids, tier: 'normal', words: Object.values(LW), ansPage: true });

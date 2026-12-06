@@ -102,7 +102,9 @@ with sync_playwright() as p:
                 if w == '사과':
                     check(set(x[1] for x in seen) == ({0} if lv < 3 else {0, 1}), tag + ' 사과 만들 글자 ' + str(seen))
                 if w == '돼지고기김치볶음밥':
-                    exp = {1: 6, 2: 4, 3: 4 + 8 * 2}[lv]
+                    exp = {1: 2, 2: 4, 3: 4 + 8 * 2}[lv]   # 쉬움 = 김치의 치(볶음밥은 받침뿐 → 앞 덩어리) · 보통 = 돼지고기+김치 · 어려움 전부
+                    bc = pg.evaluate("[__inst.state.plan.buildChunks, __inst.state.plan.keyChunk, __inst.state.plan.build]")
+                    check(bc[0] == {1: [1], 2: [0, 1], 3: [0, 1, 2]}[lv] and bc[1] == {1: 1, 2: 1, 3: 2}[lv], tag + ' 핵심 덩어리(마지막 덩어리 먼저, pickKeyChunks) ' + str(bc))
                     check(len(recs) == exp, tag + ' 칸 기록 %d (기대 %d)' % (len(recs), exp))
                     check(li and all(x['pv'] for x in li), tag + ' 긴 낱말 미리보기 줄 있음')
                     for x in li:

@@ -12,7 +12,7 @@
  *   JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true|false|function(r)}) → {destroy()}   어디에든 끼우는 작은 위젯(아래 「위젯」)
  *   JMHangulFlip.button(el, {word|item|provider, label?}) → {el, destroy()}                          작은 「가+」 단추(누르면 open)
  *   약속 API 문서: docs/hangul-api.md
- * 긴 낱말(7글자↑, 급식 메뉴 등): 위에 전체 낱말 미리보기 줄(덩어리 경계) + 덩어리 하나씩 차례로 만들어요(쉬움 1덩어리 · 보통 2 · 어려움 전부, 나머지는 미리 채움).
+ * 긴 낱말(7글자↑, 급식 메뉴 등): 위에 전체 낱말 미리보기 줄(덩어리 경계) + 덩어리 하나씩 차례로 만들어요(핵심 덩어리 = JMHangulLogic.pickKeyChunks: 마지막 덩어리 먼저 · 쉬움 1덩어리 · 보통 2 · 어려움 전부, 나머지는 미리 채움).
  * 수준이 못 만드는 글자(isBuildable)는 「미리 채워진 글자」(연한 완성 카드, 누르면 소리)로 보여 줘요. 만들 글자가 없으면 「들어요 → 정해요」.
  *   JMHangulFlip.sound = { say(text), ding(), praise() }   ← 소리 함수 한 곳. 녹음으로 바꾸려면 sayMap['아']='sounds/hangul/a.mp3' 만 적거나 이 세 함수를 바꿔 끼워요.
  *
@@ -91,7 +91,7 @@
   var ROLE_NM = { c: '자음', v: '모음', v2: '모음', f: '받침', f2: '받침' };
   function roleCls(r) { return r === 'c' ? 'hf-cons' : r === 'v' || r === 'v2' ? 'hf-vow' : 'hf-fin'; }
   var NONE = L.NONE;
-  var LDESC = { easy: '쉬운 글자만 만들어요 · 긴 낱말은 한 덩어리', normal: '쌍자음·ㅐㅔ까지 · 긴 낱말은 두 덩어리', hard: '모든 글자 · 받침·겹받침까지' };   // 낱말 목록(급식 등)으로 열 때 수준 설명
+  var LDESC = { easy: '쉬운 글자만 만들어요 · 긴 낱말은 한 덩어리', normal: '쌍자음·ㅐㅒㅔㅖ까지 · 긴 낱말은 두 덩어리', hard: '모든 글자 · 받침·겹받침까지' };   // 낱말 목록(급식 등)으로 열 때 수준 설명
 
   // ═════════ 열기 ═════════
   function open(host, options) {

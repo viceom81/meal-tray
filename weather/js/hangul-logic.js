@@ -2,11 +2,11 @@
  * hangul-logic.js — 「글자 짝꿍」 순수 계산 (서울정문학교 정문학교 상황판) · DOM·저장소 없음(UMD)
  * ------------------------------------------------------------
  * 한 곳에서만 정해요: 유니코드 조합·분해(0xAC00 + (초*21+중)*28 + 종), 모음 방향(세로·가로·합성), 글자 틀 칸 비율(FRAME_LAYOUT),
- * 글자 수별 틀 크기(layoutFrames), 소리값, 수준(쉬움·보통·어려움), 학생이 직접 만들 글자 판정(isBuildable), 긴 낱말 덩어리(splitWord),
+ * 글자 수별 틀 크기(layoutFrames), 소리값, 수준(쉬움·보통·어려움), 학생이 직접 만들 글자 판정(isBuildable), 긴 낱말 덩어리(splitWord)·핵심 덩어리(pickKeyChunks),
  * 급식 메뉴 정리(normalizeMenu), 낱말 단계 계획(planWord·plan), 보기 조각(poolFor)·정답 판정(judge), 도움 사다리(hintDelays), 별(stars), 기록(addLog).
  * 이 파일은 그림·소리·저장을 하지 않아요(js/hangul-flip.js 가 해요). 공개 API 설명: docs/hangul-api.md
  * 범위: 한글 완성형 11172자 전부 — 쌍자음(ㄲㄸㅃㅆㅉ) · 이중모음 전부(ㅐㅒㅔㅖ 세로형, ㅘㅙㅚㅝㅞㅟㅢ 「ㄱ자 합성형」) · 겹받침 11개.
- *   학생이 직접 만드는 글자는 수준이 정해요(isBuildable): 쉬움 = 단모음·기본 자음·받침 없음 / 보통 = + 쌍자음·ㅐㅔ / 어려움 = 전부
+ *   학생이 직접 만드는 글자는 수준이 정해요(isBuildable): 쉬움 = 단모음·기본 자음·받침 없음 / 보통 = + 쌍자음·ㅐㅒㅔㅖ / 어려움 = 전부
  *   (합성 모음은 가로 조각+세로 조각, 겹받침은 앞 조각+뒤 조각 = 「조각 2개를 합치는」 방식). 그 밖의 글자는 「미리 채워진 글자」로 보여 줘요.
  */
 (function (root, factory) {
@@ -20,7 +20,7 @@
   var NONE = '없음';   // 받침이 없는 글자의 받침 조각(어려움에서만 보여요)
   // 기본 범위(쉬움): 기본 자음 14 · 단모음 10(ㅑㅕㅛㅠ 포함, 교과서 기본 모음) · 단순 받침 6
   var CONS_OK = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', VOW_OK = 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', FIN_OK = 'ㄱㄴㄹㅁㅂㅇ';
-  var DBL_CONS = 'ㄲㄸㅃㅆㅉ', VOW_MID = 'ㅐㅔ';
+  var DBL_CONS = 'ㄲㄸㅃㅆㅉ', VOW_MID = 'ㅐㅒㅔㅖ';   // 보통에서 여는 세로형 이중모음(2026-12-06 ㅒㅖ 추가)
   var CONS_ALL = CHO.join(''), VOW_ALL = JUNG.join('');
   var FIN_ONE = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㅆ';   // 조각 하나로 놓는 받침(쌍받침 ㄲ·ㅆ 포함)
   var HVOW = 'ㅗㅛㅜㅠㅡ', VVOW = 'ㅏㅑㅓㅕㅣ', VVOW_ALL = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅣ';
@@ -147,7 +147,7 @@
   }
   function clampLevel(x) { var l = level(x); return l ? l.no : 0; }
   /** 이 글자를 학생이 그 수준에서 직접 만들 수 있나(아니면 「미리 채워진 글자」로 보여 줘요). 수준을 모르면 쉬움으로 봐요.
-   *  쉬움 = 기본 자음 14 · 단모음 10 · 받침 없음 / 보통 = 쉬움 + 쌍자음 ㄲㄸㅃㅆㅉ · ㅐㅔ(받침·합성 모음·ㅒㅖ 는 미리 채움) / 어려움 = 전부 */
+   *  쉬움 = 기본 자음 14 · 단모음 10 · 받침 없음(140자) / 보통 = 쉬움 + 쌍자음 ㄲㄸㅃㅆㅉ · ㅐㅒㅔㅖ(받침·합성 모음은 미리 채움, 19×14=266자) / 어려움 = 전부 */
   function isBuildable(ch, lv) {
     var d = decompose(ch); if (!d) return false;
     var id = (level(lv) || LEVELS[0]).id;
@@ -243,18 +243,30 @@
     else { for (i = 0; i < n; i++) st.push({ kind: i === 0 ? 'seq' : 'two', si: i }); }
     return st;
   }
+  /** 핵심 덩어리 고르기(긴 낱말 — 활동·학습지가 이 함수 하나만 써요).
+   *  규칙: 음식 이름의 중심 = 마지막 덩어리(볶음밥·국·찌개·김치처럼 음식 종류를 나타내는 끝 덩어리)를 먼저 골라요.
+   *  · 뒤에서부터 「그 수준에서 만들 수 있는 글자(isBuildable)가 하나라도 있는 덩어리」만 세어 수준별 개수만큼(쉬움 1 · 보통 2 · 어려움 전부).
+   *    마지막 덩어리에 만들 글자가 없으면 그 앞 덩어리로 넘어가요(보통은 그다음 앞 덩어리까지 2개).
+   *  · 하나도 없으면 [] → planWord 가 「들어요 → 정해요」.
+   *  chunks = splitWord 결과({text}) 또는 글자열 배열. 반환 = 고른 덩어리 번호(오름차순). 핵심(가장 뒤) = 마지막 원소.
+   *  (교사 설정으로 기준을 바꾸는 옵션은 아직 없어요 — docs/hangul-flip-design.md 「후보」) */
+  function pickKeyChunks(chunks, levelId) {
+    var l = level(levelId) || LEVELS[0], out = [];
+    (chunks || []).forEach(function (c, i) {
+      var t = typeof c === 'string' ? c : c && c.text != null ? String(c.text) : '';
+      if (t.split('').some(function (ch) { return isBuildable(ch, l.id); })) out.push(i);
+    });
+    return out.slice(Math.max(0, out.length - l.chunks));
+  }
   /** 낱말 하나의 계획(긴 낱말·미리 채운 글자 포함):
-   *  {word, text(띄어쓰기 뺀 글), syls, chunks, long, build:[학생이 만들 글자 번호], pre:[미리 채운 글자 번호], buildChunks:[덩어리 번호], steps}
-   *  · 학생이 만드는 글자 = isBuildable(글자, 수준). 긴 낱말(7글자↑)은 덩어리 중 만들 수 있는 글자가 많은 순으로 쉬움 1개 · 보통 2개 · 어려움 전부(동점은 뒤 덩어리).
+   *  {word, text(띄어쓰기 뺀 글), syls, chunks, long, build:[학생이 만들 글자 번호], pre:[미리 채운 글자 번호], buildChunks:[덩어리 번호], keyChunk, steps}
+   *  · 학생이 만드는 글자 = isBuildable(글자, 수준). 긴 낱말(7글자↑)은 pickKeyChunks(마지막 덩어리 먼저, 쉬움 1개 · 보통 2개 · 어려움 전부) 안의 글자만.
+   *  · keyChunk = 핵심 덩어리 번호(긴 낱말에서 고른 덩어리 중 가장 뒤, 없으면 -1). 짧은 낱말은 -1.
    *  · 만들 글자가 하나도 없으면 steps = [{kind:'hear'}] (미리 채운 글자를 듣고 「정해요」) */
   function planWord(levelId, word, first) {
     var l = level(levelId) || LEVELS[0], text = String(word || '').replace(/\s+/g, ''), syls = syllables(text), chunks = splitWord(word), long = text.length >= LONG_MIN;
     var can = syls.map(function (s) { return isBuildable(s.ch, l.id); }), pick = chunks.map(function (c) { return c.i; });
-    if (long) {
-      var score = chunks.map(function (c) { var k = 0; for (var i = c.a; i < c.a + c.n; i++) if (can[i]) k++; return { i: c.i, k: k }; }).filter(function (x) { return x.k > 0; });
-      score.sort(function (x, y) { return y.k - x.k || y.i - x.i; });
-      pick = score.slice(0, l.chunks).map(function (x) { return x.i; }).sort(function (x, y) { return x - y; });
-    }
+    if (long) pick = pickKeyChunks(chunks, l.id);
     var build = [], pre = [];
     syls.forEach(function (s, i) {
       var inPick = !long || chunks.some(function (c) { return pick.indexOf(c.i) >= 0 && i >= c.a && i < c.a + c.n; });
@@ -263,7 +275,7 @@
     var steps = [];
     if (!build.length) steps.push({ kind: 'hear', si: 0, k: 0 });
     else plan(l.id, build.length, first).forEach(function (st) { steps.push({ kind: st.kind, si: build[st.si], k: st.si }); });
-    return { word: word, text: text, syls: syls, chunks: chunks, long: long, build: build, pre: pre, buildChunks: long ? pick : chunks.map(function (c) { return c.i; }), steps: steps, level: l.id };
+    return { word: word, text: text, syls: syls, chunks: chunks, long: long, build: build, pre: pre, buildChunks: long ? pick : chunks.map(function (c) { return c.i; }), keyChunk: long && pick.length ? pick[pick.length - 1] : -1, steps: steps, level: l.id };
   }
   /** 글자 번호 → 그 글자가 든 덩어리 */
   function chunkOf(chunks, si) { for (var i = 0; i < chunks.length; i++) if (si >= chunks[i].a && si < chunks[i].a + chunks[i].n) return chunks[i]; return null; }
@@ -477,7 +489,7 @@ function fitPreview(chunkLens,W,o){
     SND: SND, SND_F: SND_F, sndOf: sndOf, DIS: DIS, MAX_LEN: MAX_LEN, LONG_MIN: LONG_MIN, wordProblems: wordProblems, wordOk: wordOk, simpleProblems: simpleProblems, simpleOk: simpleOk,
     syllables: syllables, hasFinal: hasFinal,
     LEVELS: LEVELS, level: level, clampLevel: clampLevel, isBuildable: isBuildable, fitsLevel: fitsLevel,
-    addChunks: addChunks, isChunk: isChunk, splitWord: splitWord, isLong: isLong, chunkOf: chunkOf, normalizeMenu: normalizeMenu, normalizeMenuOne: normalizeMenuOne,
+    addChunks: addChunks, isChunk: isChunk, splitWord: splitWord, isLong: isLong, chunkOf: chunkOf, pickKeyChunks: pickKeyChunks, normalizeMenu: normalizeMenu, normalizeMenuOne: normalizeMenuOne,
     rolesOf: rolesOf, answerOf: answerOf, plan: plan, planWord: planWord, blanksOf: blanksOf, lockedOf: lockedOf, shuf: shuf, poolFor: poolFor, judge: judge,
     HINT_BASE: HINT_BASE, HINT_MIN: HINT_MIN, HINT_MAX: HINT_MAX, clampHint: clampHint, hintDelays: hintDelays, hintStage: hintStage,
     isInd: isInd, stars: stars, summarize: summarize, LOG_MAX: LOG_MAX, cleanRec: cleanRec, addLog: addLog, addDay: addDay, advice: advice, ymd: ymd,

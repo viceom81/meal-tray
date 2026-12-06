@@ -55,11 +55,11 @@ eq(pb, 0, '어려움 보기 조각 ' + pc + '개 모두 바름'); ok(pc > 12000)
 
 // ③ isBuildable 수준별
 eq(L.isBuildable('아', 'easy'), true); eq(L.isBuildable('개', 'easy'), false); eq(L.isBuildable('개', 'normal'), true); eq(L.isBuildable('까', 'easy'), false); eq(L.isBuildable('까', 'normal'), true);
-eq(L.isBuildable('감', 'easy'), false); eq(L.isBuildable('감', 'normal'), false); eq(L.isBuildable('감', 'hard'), true); eq(L.isBuildable('과', 'normal'), false); eq(L.isBuildable('얘', 'normal'), false);
+eq(L.isBuildable('감', 'easy'), false); eq(L.isBuildable('감', 'normal'), false); eq(L.isBuildable('감', 'hard'), true); eq(L.isBuildable('과', 'normal'), false); eq(L.isBuildable('얘', 'normal'), true, 'ㅒ 보통 허용'); eq(L.isBuildable('예', 'normal'), true, 'ㅖ 보통 허용'); eq(L.isBuildable('얘', 'easy'), false); eq(L.isBuildable('예', 'easy'), false); eq(L.isBuildable('쁜', 'normal'), false, '받침은 보통에서 미리 채움'); eq(L.isBuildable('쨰', 'normal'), true, '쌍자음+ㅒ');
 eq(L.isBuildable('닭', 'hard'), true); eq(L.isBuildable('뷔', 'hard'), true); eq(L.isBuildable('a', 'hard'), false); eq(L.isBuildable('아', 'x'), true, '모르는 수준 = 쉬움'); eq(L.isBuildable('개', 3), true);
 let ce = 0, cn = 0, ch3 = 0, mono = 0;
 for (let c = 0xAC00; c <= 0xD7A3; c++) { const s = String.fromCharCode(c), e = L.isBuildable(s, 'easy'), nn = L.isBuildable(s, 2), h = L.isBuildable(s, 'hard'); ce += e; cn += nn; ch3 += h; if ((e && !nn) || (nn && !h)) mono++; }
-eq(ce, 14 * 10, '쉬움 = 기본 자음 14 × 단모음 10'); eq(cn, 19 * 12, '보통 = 자음 19 × (단모음 10 + ㅐㅔ)'); eq(ch3, 11172); eq(mono, 0, '쉬움 ⊂ 보통 ⊂ 어려움');
+eq(ce, 14 * 10, '쉬움 = 기본 자음 14 × 단모음 10'); eq(cn, 19 * 14, '보통 = 자음 19 × (단모음 10 + ㅐㅒㅔㅖ) = 266'); eq(L.VOW_MID, 'ㅐㅒㅔㅖ'); eq(ch3, 11172); eq(mono, 0, '쉬움 ⊂ 보통 ⊂ 어려움');
 ok(L.fitsLevel('easy', '아기') && !L.fitsLevel('easy', '사과') && !L.fitsLevel('normal', '감') && L.fitsLevel('hard', '닭갈비'));
 
 // ④ splitWord: 덩어리 1~4글자, 이어 붙이면 원래 낱말(띄어쓰기 뺌)
@@ -101,8 +101,8 @@ const PW = (lv, w) => L.planWord(lv, w, true);
 eq(PW('easy', '꽃').steps.map(s => s.kind), ['hear']); eq(PW('normal', '꽃').steps.map(s => s.kind), ['hear']); eq(PW('hard', '꽃').build, [0]);
 eq(PW('easy', '사과').build, [0]); eq(PW('easy', '사과').pre, [1]); eq(PW('hard', '사과').build, [0, 1]);
 eq(PW('easy', '닭갈비').build, [2]); eq(PW('hard', '닭갈비').build, [0, 1, 2]); eq(PW('easy', '뷔페').steps[0].kind, 'hear'); eq(PW('normal', '뷔페').build, [1], '보통: 페(ㅔ)만');
-const dg = PW('easy', '돼지고기김치볶음밥'); eq(dg.long, true); eq(dg.buildChunks, [0]); eq(dg.build, [1, 2, 3]); eq(dg.steps.map(s => s.kind + s.si), ['see1', 'seq1', 'seq2', 'seq3']);
-eq(PW('normal', '돼지고기김치볶음밥').buildChunks, [0, 1]); eq(PW('hard', '돼지고기김치볶음밥').build.length, 9);
+const dg = PW('easy', '돼지고기김치볶음밥'); eq(dg.long, true); eq(dg.buildChunks, [1], '쉬움: 볶음밥(받침뿐) → 앞 덩어리 김치'); eq(dg.keyChunk, 1); eq(dg.build, [5]); eq(dg.steps.map(s => s.kind + s.si), ['see5', 'seq5']);
+eq(PW('normal', '돼지고기김치볶음밥').buildChunks, [0, 1]); eq(PW('normal', '돼지고기김치볶음밥').keyChunk, 1); eq(PW('hard', '돼지고기김치볶음밥').keyChunk, 2, '어려움 핵심 = 볶음밥'); eq(PW('hard', '돼지고기김치볶음밥').build.length, 9);
 MEALW.forEach(w => ['easy', 'normal', 'hard'].forEach(lv => { const p = PW(lv, w);
   ok(p.build.length + p.pre.length === p.syls.length && p.build.every(i => !p.pre.includes(i)), lv + ' ' + w + ' 나눔');
   ok(p.build.every(i => L.isBuildable(p.syls[i].ch, lv)), lv + ' ' + w + ' 만들 글자는 그 수준에서 만들 수 있음');
@@ -110,6 +110,23 @@ MEALW.forEach(w => ['easy', 'normal', 'hard'].forEach(lv => { const p = PW(lv, w
   ok(p.steps.length >= 1 && p.steps.every(s => s.kind === 'hear' || p.build.includes(s.si)), lv + ' ' + w + ' 단계');
 }));
 eq(L.chunkOf(dg.chunks, 5).text, '김치');
+// ⑥-2 핵심 덩어리 pickKeyChunks(2026-12-06): 마지막 덩어리(음식 종류) 먼저, 만들 글자 없는 덩어리는 건너뜀, 쉬움 1 · 보통 2 · 어려움 전부
+const KC = (w, lv) => L.pickKeyChunks(Array.isArray(w) ? w : L.splitWord(w), lv);
+eq(KC(['돼지고기', '김치', '볶음밥'], 'hard'), [0, 1, 2], '어려움 = 전부');
+eq(KC(['돼지고기', '김치', '볶음밥'], 'easy'), [1], '돼지고기김치볶음밥 쉬움 → 볶음밥(볶·음·밥 받침)에 만들 글자 없음 → 김치');
+eq(KC(['돼지고기', '김치', '볶음밥'], 'normal'), [0, 1], '보통 → 김치 + 그 앞 돼지고기');
+eq(KC(['돼지고기', '김치', '볶음밥'], 'hard').slice(-1), [2], '어려움 핵심 = 마지막 볶음밥');
+eq(KC(['배추', '김치'], 'easy'), [1], '배추김치 쉬움 = 김치(치)'); eq(KC(['배추', '김치'], 'normal'), [0, 1]);
+eq(KC(['꽃게', '탕'], 'easy'), [], '꽃게탕 쉬움: 탕·꽃게 모두 만들 글자 없음 → []'); eq(KC(['꽃게', '탕'], 'normal'), [0], '꽃게탕 보통: 탕 건너뛰고 꽃게(게)');
+eq(PW('easy', '꽃게탕').steps.map(s => s.kind), ['hear'], '꽃게탕 쉬움 → 들어요 → 정해요'); eq(PW('normal', '꽃게탕').build, [1], '꽃게탕 보통 → 게');
+eq(KC('유기농바나나우유', 'easy'), [2], '마지막 덩어리 우유(동점이어도 마지막)'); eq(KC('유기농바나나우유', 'normal'), [1, 2]);
+eq(KC('닭다리살간장조림', 'easy'), [1], '간장조림의 조'); eq(KC([], 'easy'), []); eq(KC(['삶', '닭'], 'normal'), []);
+eq(L.splitWord('돼지고기김치볶음밥').map(c => c.text), ['돼지고기', '김치', '볶음밥']);
+// ㅒ·ㅖ 보통 허용: 얘기 → 얘·기 둘 다 만들고, 예쁜 → 예만(쁜은 받침 → 미리 채움)
+eq(PW('normal', '얘기').build, [0, 1], '보통 얘기 = 얘·기'); eq(PW('easy', '얘기').build, [1], '쉬움 얘기 = 기만');
+eq(PW('normal', '예쁜').build, [0], '보통 예쁜 = 예'); eq(PW('normal', '예쁜').pre, [1]); eq(PW('easy', '예쁜').steps[0].kind, 'hear');
+ok(L.poolFor('normal', 'v', 'ㅒ', 1).some(p => p.j === 'ㅒ') && L.poolFor('normal', 'v', 'ㅖ', 2).filter(p => p.j === 'ㅖ').length === 1, '보통 조각 트레이에 ㅒ·ㅖ 정답 조각');
+
 
 // ⑦ 긴 낱말 미리보기 줄: 12~16글자 · 폭 280~1200 → 칸 ≥ 28px, 줄 폭 안, 넓으면 한 줄 · 좁으면 두 줄
 for (const w of ['돼지고기김치볶음밥', '수제등심돈까스와소스', '양배추샐러드와드레싱소스', '가나다라마바사아자차카타파하거', '돼지고기김치볶음밥과배추김치랑']) {

@@ -66,7 +66,7 @@ export const VOW_OK = 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'.split('');
 export const FIN_OK = 'ㄱㄴㄹㅁㅂㅇ'.split('');
 export const DBL = 'ㄲㄸㅃㅆㅉ'.split('');                         // 쌍자음 5
 export const VOW_X = 'ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ'.split('');               // 이중모음 11
-export const VOW_N = ['ㅐ', 'ㅔ'];                                   // 보통에서 여는 이중모음
+export const VOW_N = ['ㅐ', 'ㅒ', 'ㅔ', 'ㅖ'];                       // 보통에서 여는 이중모음(js/hangul-logic.js VOW_MID 와 같음)
 export const FIN_X = 'ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ'.split('');               // 겹받침 11
 export const FIN_MORE = 'ㄲㄷㅅㅆㅈㅊㅋㅌㅍㅎ'.split('');              // 그 밖의 홑받침·쌍받침(어려움)
 export const FIN_ONE = FIN_OK.concat(FIN_MORE);                   // 조각 하나로 놓는 받침 16
@@ -79,11 +79,11 @@ export const TIER_SET = {
   normal: { c: CONS_OK.concat(DBL), v: VOW_OK.concat(VOW_N), f: FIN_OK },
   hard: { c: CONS_OK.concat(DBL), v: VOW_OK.concat(['ㅐ', 'ㅒ', 'ㅔ', 'ㅖ']), f: FIN_ONE }
 };
-/* 자모 카드 세트(① 카드): 쉬움은 고른 낱말에 필요한 기본 자모만, 보통은 + 쌍자음·ㅐㅔ, 어려움은 전체 */
+/* 자모 카드 세트(① 카드): 쉬움은 고른 낱말에 필요한 기본 자모만, 보통은 + 쌍자음·ㅐㅒㅔㅖ, 어려움은 전체 */
 export function cardSet(tier) {
   return {
     c: [{ items: CONS_OK, title: '자음' }].concat(tier === 'easy' ? [] : [{ items: DBL, title: '쌍자음' }]),
-    v: [{ items: VOW_OK, title: '모음' }].concat(tier === 'normal' ? [{ items: VOW_N, title: '이중모음 ㅐㅔ' }] : tier === 'hard' ? [{ items: VOW_X, title: '이중모음' }] : []),
+    v: [{ items: VOW_OK, title: '모음' }].concat(tier === 'normal' ? [{ items: VOW_N, title: '이중모음 ㅐㅒㅔㅖ' }] : tier === 'hard' ? [{ items: VOW_X, title: '이중모음' }] : []),
     f: [{ items: FIN_OK, title: '받침' }].concat(tier === 'hard' ? [{ items: FIN_MORE, title: '그 밖의 받침' }, { items: FIN_X, title: '겹받침' }] : [])
   };
 }
@@ -168,7 +168,7 @@ export function canBuild(ch, tier) {
   if (!isSyl(ch)) return false;
   const ext = fn(EXT(), 'isBuildable');
   if (ext) { try { const r = ext(ch, tier); if (typeof r === 'boolean') return r; } catch (e) { /* 대체 */ } }
-  /* js/hangul-logic.js isBuildable 과 같은 규칙: 쉬움 = 기본 자음·단모음·받침 없음 / 보통 = + 쌍자음·ㅐㅔ(받침 없음) / 어려움 = 전부 */
+  /* js/hangul-logic.js isBuildable 과 같은 규칙: 쉬움 = 기본 자음·단모음·받침 없음 / 보통 = + 쌍자음·ㅐㅒㅔㅖ(받침 없음) / 어려움 = 전부 */
   const d = decompose(ch);
   if (tier === 'hard') return true;
   if (d.f) return false;
@@ -248,6 +248,15 @@ export const BLANK_CHUNKS = { easy: 1, normal: 2, hard: 99 };
  * 학습 계획: 덩어리·빈칸 덩어리·미리 채운 글자.
  * → { word, info, chunks:[{text, si:[글자 번호], blank, key}], long, act:[학생이 만드는 글자 번호], pre:Set(미리 채운 글자 번호) }
  */
+/** 핵심 덩어리 번호(오름차순): A팀 pickKeyChunks 가 있으면 그것, 없으면 같은 규칙의 대체 코드 */
+export function pickKeyChunks(chunks, tier, buildable) {
+  const ext = fn(EXT(), 'pickKeyChunks');
+  if (ext) {
+    try { const r = ext(chunks.map(c => c.text), tier); if (Array.isArray(r) && r.every(i => Number.isInteger(i) && i >= 0 && i < chunks.length)) return r.slice().sort((a, b) => a - b); } catch (e) { /* 대체 */ }
+  }
+  const has = chunks.filter(c => buildable(c) > 0).map(c => c.i);
+  return has.slice(Math.max(0, has.length - (BLANK_CHUNKS[tier] || 1)));
+}
 export function planWord(word, tier) {
   const info = wordInfo(word), parts = splitWord(word), long = info.n >= LONG_N && parts.length >= 2;
   let at = 0;
@@ -255,10 +264,11 @@ export function planWord(word, tier) {
   const buildable = c => c.si.filter(si => canBuild(info.syl[si].ch, tier)).length;
   if (!long) chunks.forEach(c => { c.blank = true; });
   else {
-    /* js/hangul-logic.js planWord 와 같은 규칙: 만들 글자가 많은 덩어리부터(동점은 뒤 덩어리 — 급식 이름의 머리말 볶음밥·현미밥·탕) 쉬움 1 · 보통 2 · 어려움 전부 */
-    const score = chunks.map(c => ({ i: c.i, k: buildable(c) })).filter(x => x.k > 0).sort((x, y) => y.k - x.k || y.i - x.i);
-    score.slice(0, BLANK_CHUNKS[tier] || 1).forEach((x, k) => { chunks[x.i].blank = true; if (k === 0) chunks[x.i].key = true; });
-    if (!score.length) chunks[chunks.length - 1].key = true;
+    /* 핵심 덩어리 = js/hangul-logic.js pickKeyChunks(있으면 그것) — 마지막 덩어리(음식 종류: 볶음밥·국·찌개·김치) 먼저,
+       만들 글자가 없는 덩어리는 건너뛰고 뒤에서부터 쉬움 1 · 보통 2 · 어려움 전부. 핵심(key) = 고른 것 중 가장 뒤 */
+    const picks = pickKeyChunks(chunks, tier, buildable);
+    picks.forEach(i => { chunks[i].blank = true; });
+    chunks[picks.length ? picks[picks.length - 1] : chunks.length - 1].key = true;
   }
   const act = [], pre = new Set();
   chunks.forEach(c => c.si.forEach(si => { if (c.blank && canBuild(info.syl[si].ch, tier)) act.push(si); else pre.add(si); }));
@@ -529,7 +539,7 @@ function distract(info, r, k, seed, avoid = [], tier = 'hard', only) {
 }
 
 /* ====================================================================
- * ① 자모 카드 오려 쓰기 (쉬움: 필요한 기본 자모 · 보통: + 쌍자음 5·ㅐㅔ · 어려움: + 이중모음 11·겹받침 11·그 밖의 받침)
+ * ① 자모 카드 오려 쓰기 (쉬움: 필요한 기본 자모 · 보통: + 쌍자음 5·ㅐㅒㅔㅖ · 어려움: + 이중모음 11·겹받침 11·그 밖의 받침)
  * ==================================================================== */
 export function cardSections(ctx) {
   const easy = ctx.tier === 'easy', CS = cardSet(ctx.tier);
@@ -920,7 +930,7 @@ function sDays(ctx) {
  * ==================================================================== */
 export const SHEETS = [
   { id: 'cards', no: '①', name: '자모 카드 오려 쓰기', level: 0, type: '오려요', build: sCards, per: 'set',
-    tiers: { easy: '고른 낱말에 쓰는 기본 자모만 · 큰 카드 · 소리 글씨', normal: '자음 14·쌍자음 5·모음 10·ㅐㅔ·받침 6', hard: '+ 이중모음 11·겹받침 11·그 밖의 받침 + 직접 쓰는 빈 카드' } },
+    tiers: { easy: '고른 낱말에 쓰는 기본 자모만 · 큰 카드 · 소리 글씨', normal: '자음 14·쌍자음 5·모음 10·ㅐㅒㅔㅖ·받침 6', hard: '+ 이중모음 11·겹받침 11·그 밖의 받침 + 직접 쓰는 빈 카드' } },
   { id: 'frames', no: '②', name: '글자 틀 판', level: 1, type: '붙여요', build: sFrames, per: 'word',
     tiers: { easy: '칸에 연한 글자 · 긴 낱말은 핵심 덩어리 1개', normal: '칸 이름만 · 긴 낱말은 덩어리 2개', hard: '칸 모양 ■●▲만 · 긴 낱말 전부' } },
   { id: 'make', no: '③', name: '그림 낱말 따라 만들기', level: 4, type: '오리고 붙여요', build: sMake, per: 'word',
@@ -961,8 +971,8 @@ function guidePage(ctx) {
   const body1 = `<div class="hs-guide"><p><b>색과 모양:</b> 자음 하늘색 ■ · 모음 분홍 ● · 받침 연두 ▲ (흑백으로 인쇄해도 모양과 글씨로 구분돼요). 칸 경계의 굵은 점선은 오리는 선이 아니라 붙이는 칸이에요. 카드의 굵은 점선이 오리는 선이에요.</p>
 <table class="hs-gt"><thead><tr><th>단계</th><th>학습지</th><th>수준별(쉬움·보통·어려움)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const body2 = `<div class="hs-guide"><p><b>글자 틀 비율</b> (정사각형 1:1, 활동의 FRAME_LAYOUT 과 같아요)</p><ul>${fl}</ul>
-<p><b>모든 한글:</b> 쉬움은 기본 자음·단모음(받침 없는 글자)만 직접 만들어요. 보통은 쌍자음(ㄲㄸㅃㅆㅉ)·ㅐㅔ 까지, 어려움은 받침·이중모음(조각 2개: ㅗ+ㅏ=ㅘ)·겹받침(ㄹ+ㄱ=ㄺ)까지 모두. 그 수준에서 못 만드는 글자는 <b>회색 「미리 채워진 글자」</b>로 인쇄돼요.</p>
-<p><b>긴 낱말(급식 이름 8~15글자):</b> 덩어리(1~4글자)로 나누어 덩어리마다 줄을 바꿔요. 쉬움은 핵심 덩어리 1개만, 보통은 2개, 어려움은 전부 만들고 나머지는 회색으로 채워져 있어요. 틀 한 변이 22mm 아래로 작아지면 쪽을 나눠요. 급식 이름 전체는 쪽 위에 크게 한 줄로 보여요.</p>
+<p><b>모든 한글:</b> 쉬움은 기본 자음·단모음(받침 없는 글자)만 직접 만들어요. 보통은 쌍자음(ㄲㄸㅃㅆㅉ)·ㅐㅒㅔㅖ 까지, 어려움은 받침·이중모음(조각 2개: ㅗ+ㅏ=ㅘ)·겹받침(ㄹ+ㄱ=ㄺ)까지 모두. 그 수준에서 못 만드는 글자는 <b>회색 「미리 채워진 글자」</b>로 인쇄돼요.</p>
+<p><b>긴 낱말(급식 이름 8~15글자):</b> 덩어리(1~4글자)로 나누어 덩어리마다 줄을 바꿔요. 핵심 덩어리는 음식 이름의 중심인 <b>마지막 덩어리</b>(볶음밥·국·찌개·김치)부터 골라요 — 그 수준에서 만들 글자가 없는 덩어리는 건너뛰고 앞 덩어리로. 쉬움은 핵심 덩어리 1개만, 보통은 2개, 어려움은 전부 만들고 나머지는 회색으로 채워져 있어요. 틀 한 변이 22mm 아래로 작아지면 쪽을 나눠요. 급식 이름 전체는 쪽 위에 크게 한 줄로 보여요.</p>
 <p><b>소리 상자:</b> 초성 ㅇ 은 소리가 없는 칸이라 칩을 놓지 않아요. 받침 칸은 받침이 있는 글자에서만 소리가 나요(음·은·응처럼 닫는 소리).</p>
 <p><b>순서 제안:</b> ① 카드 오리기 → ② 틀에 붙이기 → ⑤ 쪼개고 붙이기 → ④ 소리 상자 → ③⑥⑧ 만들고 짝 찾기 → ⑦ 평가. 한 단계에서 두 번 연속 도움 없이 하면 다음으로 가요. 틀려도 점수를 깎지 않고 별은 색칠해서 모아요.</p></div>`;
   return [{ body: body1, word: '', guide: true }, { body: body2, word: '', guide: true }];

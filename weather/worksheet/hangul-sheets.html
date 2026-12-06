@@ -232,7 +232,7 @@ function wordButtons() {
   }));
 }
 const pageStyle = document.createElement('style'); document.head.appendChild(pageStyle);
-const TDESC = { easy: '쉬움 — 연한 글자·소리 도움 · 기본 자모(받침 없는 글자)만 만들고 나머지는 회색으로 채워져요', normal: '보통 — 도움 글자는 줄이고 방해 조각 · 쌍자음·ㅐㅔ 까지 만들어요', hard: '어려움 — 도움 없이 · 받침·이중모음·겹받침까지 모두 만들어요' };
+const TDESC = { easy: '쉬움 — 연한 글자·소리 도움 · 기본 자모(받침 없는 글자)만 만들고 나머지는 회색으로 채워져요', normal: '보통 — 도움 글자는 줄이고 방해 조각 · 쌍자음·ㅐㅒㅔㅖ 까지 만들어요', hard: '어려움 — 도움 없이 · 받침·이중모음·겹받침까지 모두 만들어요' };
 let lastTier = opts.tier;
 function draw() {
   if (opts.tier !== lastTier) { lastTier = opts.tier; wordButtons(); }
