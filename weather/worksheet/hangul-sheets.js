@@ -615,4 +615,4 @@ export function renderSet(container, o) {
 export function whenImagesReady(root) {
   return Promise.all([...root.querySelectorAll('img')].map(i => (i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
 }
-export const HS_VERSION = '20261206-158';
+export const HS_VERSION = '20261206-159';
