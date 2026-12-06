@@ -1,0 +1,293 @@
+/*
+ * hangul-logic.js — 「글자 짝꿍」 순수 계산 (서울정문학교 정문학교 상황판) · DOM·저장소 없음(UMD)
+ * ------------------------------------------------------------
+ * 한 곳에서만 정해요: 유니코드 조합·분해(0xAC00 + (초*21+중)*28 + 종), 세로/가로 모음, 글자 틀 칸 비율(FRAME_LAYOUT),
+ * 글자 수별 틀 크기(layoutFrames), 소리값, 수준(쉬움·보통·어려움), 단계 계획(plan), 보기 조각(poolFor)·정답 판정(judge),
+ * 시간 지연 도움 사다리(hintDelays), 별(stars), 교사용 기록(addLog: 최근 20회, 이름 없음), 낱말 검증(wordProblems).
+ * 이 파일은 그림·소리·저장을 하지 않아요(js/hangul-flip.js 가 해요).
+ * 범위: 단모음 10개 · 기본 자음 14개 · 단순 받침(ㄱㄴㄹㅁㅂㅇ). 이중모음·쌍자음·겹받침은 쓰지 않아요.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.JMHangulLogic = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'.split('');
+  var JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.split('');
+  var JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var NONE = '없음';   // 받침이 없는 글자의 받침 조각(어려움에서만 보여요)
+  var CONS_OK = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', VOW_OK = 'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ', FIN_OK = 'ㄱㄴㄹㅁㅂㅇ';
+  var HVOW = 'ㅗㅛㅜㅠㅡ', VVOW = 'ㅏㅑㅓㅕㅣ';
+
+  function isSyl(ch) { var c = ch && ch.length === 1 ? ch.charCodeAt(0) : -1; return c >= 0xAC00 && c <= 0xD7A3; }
+  /** 초성·중성·받침 → 글자. 받침 '' / NONE / null 은 받침 없음. 목록 밖이면 '' */
+  function compose(c, v, f) {
+    var a = CHO.indexOf(c), b = JUNG.indexOf(v), d = f && f !== NONE ? JONG.indexOf(f) : 0;
+    if (a < 0 || b < 0 || d < 0) return '';
+    return String.fromCharCode(0xAC00 + (a * 21 + b) * 28 + d);
+  }
+  /** 글자 → {c,v,f}. 한글 완성 글자가 아니면 null. 받침 없음은 f:'' */
+  function decompose(ch) {
+    if (!isSyl(ch)) return null;
+    var n = ch.charCodeAt(0) - 0xAC00;
+    return { c: CHO[Math.floor(n / 588)], v: JUNG[Math.floor(n % 588 / 28)], f: JONG[n % 28] };
+  }
+  /** 모음 방향: 'h' 가로 모음(ㅗㅛㅜㅠㅡ, 초성 위·중성 아래) · 'v' 세로 모음(ㅏㅑㅓㅕㅣ, 초성 왼쪽·중성 오른쪽). 단모음 밖이면 null */
+  function orientOf(v) { return HVOW.indexOf(v) >= 0 && v ? 'h' : VVOW.indexOf(v) >= 0 && v ? 'v' : null; }
+
+  /* 글자 틀 배치표 (틀 전체 = 100×100, 칸 = [x, y, 폭, 높이] %) — 한 곳에서만 관리 */
+  var FRAME_LAYOUT = {
+    v: { nof: { c: [0, 0, 50, 100], v: [50, 0, 50, 100] }, f: { c: [0, 0, 50, 60], v: [50, 0, 50, 60], f: [0, 60, 100, 40] } },
+    h: { nof: { c: [0, 0, 100, 55], v: [0, 55, 100, 45] }, f: { c: [0, 0, 100, 38], v: [0, 38, 100, 28], f: [0, 66, 100, 34] } }
+  };
+  /** 방향·받침 유무 → {c,v,f} 칸. 받침 없는 배치에도 f 칸은 「받침 있는 배치」 값을 돌려줘요(접힌 칸 위치용) */
+  function layoutOf(o, hasF) {
+    var L = FRAME_LAYOUT[o === 'h' ? 'h' : 'v'], t = L[hasF ? 'f' : 'nof'];
+    return { c: t.c, v: t.v, f: t.f || L.f.f, hasF: !!hasF };
+  }
+
+  /* 소리값(소리 중심 — 「ㅇ」은 이응이 아니라 소리 없음) */
+  var SND = { 'ㅇ': '', 'ㄱ': '그', 'ㄴ': '느', 'ㄷ': '드', 'ㄹ': '르', 'ㅁ': '므', 'ㅂ': '브', 'ㅅ': '스', 'ㅈ': '즈', 'ㅊ': '츠', 'ㅋ': '크', 'ㅌ': '트', 'ㅍ': '프', 'ㅎ': '흐',
+    'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오', 'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이' };
+  var SND_F = { 'ㅁ': '음', 'ㄴ': '은', 'ㅇ': '응', 'ㄱ': '윽', 'ㄹ': '을', 'ㅂ': '읍' };   // 받침은 닫는 소리로
+  /** 자모 소리값. role 'f' 는 받침 소리, 받침 없음은 「받침이 없어요」 */
+  function sndOf(j, role) { if (role === 'f') return j === NONE ? '받침이 없어요' : (SND_F[j] || SND[j] || ''); return SND[j] == null ? '' : SND[j]; }
+
+  /* 틀리기 쉬운 짝(보기 자리). 단모음 10개·기본 자음 14개 전부, 자기 자신은 넣지 않아요 */
+  var DIS = { 'ㄱ': ['ㅋ', 'ㄴ', 'ㅇ'], 'ㄴ': ['ㄷ', 'ㅁ', 'ㅇ'], 'ㄷ': ['ㅌ', 'ㄴ', 'ㄹ'], 'ㄹ': ['ㄷ', 'ㄴ', 'ㅇ'], 'ㅁ': ['ㄴ', 'ㅇ', 'ㅂ'], 'ㅂ': ['ㅁ', 'ㅍ', 'ㅅ'], 'ㅅ': ['ㅈ', 'ㅊ', 'ㅇ'],
+    'ㅇ': ['ㄱ', 'ㅁ', 'ㄴ'], 'ㅈ': ['ㅊ', 'ㅅ', 'ㅇ'], 'ㅊ': ['ㅈ', 'ㅋ', 'ㅅ'], 'ㅋ': ['ㄱ', 'ㅌ', 'ㅍ'], 'ㅌ': ['ㄷ', 'ㅋ', 'ㅍ'], 'ㅍ': ['ㅂ', 'ㅌ', 'ㅋ'], 'ㅎ': ['ㅇ', 'ㅅ', 'ㅈ'],
+    'ㅏ': ['ㅑ', 'ㅓ', 'ㅗ'], 'ㅑ': ['ㅏ', 'ㅕ', 'ㅛ'], 'ㅓ': ['ㅕ', 'ㅏ', 'ㅗ'], 'ㅕ': ['ㅓ', 'ㅑ', 'ㅠ'], 'ㅗ': ['ㅜ', 'ㅡ', 'ㅏ'], 'ㅛ': ['ㅠ', 'ㅗ', 'ㅑ'], 'ㅜ': ['ㅗ', 'ㅡ', 'ㅣ'], 'ㅠ': ['ㅜ', 'ㅛ', 'ㅕ'], 'ㅡ': ['ㅜ', 'ㅣ', 'ㅗ'], 'ㅣ': ['ㅡ', 'ㅏ', 'ㅜ'] };
+
+  /** 낱말 검증: 문제 목록(빈 배열이면 통과). 1~6글자 한글, 모든 자모가 단모음·기본 자음·단순 받침 목록 안 */
+  function wordProblems(w) {
+    var out = [];
+    if (typeof w !== 'string' || !w) return ['낱말이 비었어요'];
+    if (w.length > 6) out.push('6글자를 넘어요');
+    w.split('').forEach(function (ch, i) {
+      var d = decompose(ch);
+      if (!d) { out.push((i + 1) + '번째는 한글 글자가 아니에요'); return; }
+      if (CONS_OK.indexOf(d.c) < 0) out.push(ch + ': 초성 ' + d.c + ' 는 기본 자음이 아니에요');
+      if (VOW_OK.indexOf(d.v) < 0) out.push(ch + ': 모음 ' + d.v + ' 는 단모음이 아니에요');
+      if (d.f && FIN_OK.indexOf(d.f) < 0) out.push(ch + ': 받침 ' + d.f + ' 는 단순 받침이 아니에요');
+    });
+    return out;
+  }
+  function wordOk(w) { return wordProblems(w).length === 0; }
+  function syllables(w) { return String(w).split('').map(function (ch) { var d = decompose(ch) || { c: '', v: '', f: '' }; return { ch: ch, c: d.c, v: d.v, f: d.f }; }); }
+  function hasFinal(w) { return syllables(w).some(function (s) { return !!s.f; }); }
+
+  /* ───────── 수준 ───────── */
+  var LEVELS = [
+    { id: 'easy', no: 1, name: '쉬움', icon: '1', nd: 1, hf: 0.6, minLen: 2, maxLen: 2, round: 3, desc: '2글자 낱말 · 보기 2개 · 도움이 빨리', bundle: '소리 없는 ㅇ 꾸러미' },
+    { id: 'normal', no: 2, name: '보통', icon: '2', nd: 2, hf: 1, minLen: 2, maxLen: 3, round: 3, desc: '2~3글자 · 보기 3개 · 시범 뒤 빈칸 하나', bundle: 'ㅏ·ㅑ 짝 꾸러미' },
+    { id: 'hard', no: 3, name: '어려움', icon: '3', nd: 3, hf: 1.5, minLen: 1, maxLen: 6, round: 3, desc: '받침 칸 열기 · 보기 4개 · 빈칸 둘 · 도움 천천히', bundle: '받침 ㅁ·ㄴ 꾸러미' }
+  ];
+  function level(x) {
+    if (x && typeof x === 'object') x = x.id;
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === x || LEVELS[i].no === +x) return LEVELS[i];
+    return null;
+  }
+  function clampLevel(x) { var l = level(x); return l ? l.no : 0; }
+  /** 이 수준에 맞는 글자 수인지(교사가 낱말을 고를 때 표시) */
+  function fitsLevel(levelId, w) { var l = level(levelId); return !!l && wordOk(w) && w.length >= l.minLen && w.length <= l.maxLen; }
+
+  /* ───────── 단계 계획 ─────────
+     쉬움   : (첫 낱말만) 구경 → 글자마다 「순서대로」(초성→중성→받침이 있으면 받침)  — 조각 한 번 누르면 날아가 붙고 「정해요」
+     보통   : (첫 낱말만) 쪼개고 붙이기 시범 → 글자마다 「빈칸 하나」(받침 있는 글자는 받침, 없으면 모음·자음 번갈아)
+     어려움 : 첫 글자는 「순서대로」(중성 확정 뒤 받침 칸이 열리고, 받침 없는 글자는 「없음」 조각), 다음 글자부터 「빈칸 둘」(모음·받침) */
+  function rolesOf(s, levelId) { return ['c', 'v'].concat(s.f || levelId === 'hard' ? ['f'] : []); }
+  function answerOf(s, r) { return r === 'f' ? (s.f || NONE) : s[r]; }
+  function plan(levelId, n, first) {
+    var st = [], i;
+    if (levelId === 'easy') { if (first) st.push({ kind: 'see', si: 0 }); for (i = 0; i < n; i++) st.push({ kind: 'seq', si: i }); }
+    else if (levelId === 'normal') { if (first) st.push({ kind: 'demo', si: 0 }); for (i = 0; i < n; i++) st.push({ kind: 'one', si: i }); }
+    else { for (i = 0; i < n; i++) st.push({ kind: i === 0 ? 'seq' : 'two', si: i }); }
+    return st;
+  }
+  /** 이 단계에서 학생이 채울 칸(순서대로) */
+  function blanksOf(step, s, levelId) {
+    var k = step.kind;
+    if (k === 'seq') return rolesOf(s, levelId);
+    if (k === 'one') return [s.f ? 'f' : (step.si % 2 === 0 ? 'v' : 'c')];
+    if (k === 'two') return ['v', 'f'];
+    return [];
+  }
+  /** 이 단계에서 미리 붙어 있는 칸 */
+  function lockedOf(step, s, levelId) { var b = blanksOf(step, s, levelId); return rolesOf(s, levelId).filter(function (r) { return b.indexOf(r) < 0; }); }
+
+  /* ───────── 보기 조각: 정답 한 개 + 방해 nd 개 ───────── */
+  function shuf(a, seed) { var r = a.slice(), x = (seed | 0) * 7 + 3, i, j, t; for (i = r.length - 1; i > 0; i--) { x = (x * 131 + 17) % 997; j = x % (i + 1); t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+  function distractors(role, ans, nd) {
+    var out = [], base;
+    if (role === 'f') {
+      base = ans === NONE ? FIN_OK.split('') : (DIS[ans] || []).filter(function (d) { return FIN_OK.indexOf(d) >= 0; });
+      FIN_OK.split('').forEach(function (d) { if (d !== ans && base.indexOf(d) < 0) base.push(d); });
+      out = base.filter(function (d) { return d !== ans; }).slice(0, nd);
+      if (ans !== NONE && nd >= 2) out[nd - 1] = NONE;   // 받침 고르기에는 「없음」도 늘 보기로 나와요(어려움)
+      return out.filter(function (d, i, a) { return d !== ans && a.indexOf(d) === i; });
+    }
+    base = (DIS[ans] || []).filter(function (d) { return d !== ans && (role === 'c' ? CONS_OK : VOW_OK).indexOf(d) >= 0; });
+    return base.slice(0, nd);
+  }
+  /** 한 칸에 보여 줄 조각 목록(섞음): [{j, r}] — 정답과 같은 조각은 정확히 한 개 */
+  function poolFor(levelId, role, ans, seed) {
+    var l = level(levelId) || LEVELS[0], list = [{ j: ans, r: role }];
+    distractors(role, ans, l.nd).forEach(function (d) { list.push({ j: d, r: role }); });
+    return shuf(list, seed);
+  }
+  /** 정답 판정 한 곳: 같은 칸(역할)이고 같은 자모 */
+  function judge(target, piece) { return !!target && !!piece && target.r === piece.r && target.j === piece.j; }
+
+  /* ───────── 시간 지연 도움 사다리 ───────── */
+  var HINT_BASE = 4, HINT_MIN = 2, HINT_MAX = 10;
+  function clampHint(sec) { sec = Math.round(+sec); return !isFinite(sec) ? HINT_BASE : Math.max(HINT_MIN, Math.min(HINT_MAX, sec)); }
+  /** 도움 3단계가 올라오는 시각(ms, 기다리기 시작한 때부터). 기본 기다림 × 수준 배율(쉬움 .6 · 보통 1 · 어려움 1.5). boost = 틀린 뒤 첫 도움은 1.2초 */
+  function hintDelays(levelId, baseSec, boost) {
+    var l = level(levelId) || LEVELS[1], d = clampHint(baseSec) * 1000 * l.hf, b = boost ? 1200 : d;
+    return [Math.round(b), Math.round(b + d), Math.round(b + 2 * d)];
+  }
+  /** 흐른 시간 → 도움 단계(0 없음 · 1 반짝 · 2 손가락+말풍선 · 3 틀린 보기 흐리게) */
+  function hintStage(elapsed, delays) { var n = 0; delays.forEach(function (t) { if (elapsed >= t) n++; }); return n; }
+
+  /* ───────── 별·결과 ───────── */
+  /** 칸 하나의 결과: {w:낱말, si, r, j, wrong:틀린 횟수, help:올라온 도움 단계 0~3} → 도움 없이 맞혔나 */
+  function isInd(rec) { return !!rec && !(rec.wrong > 0) && !(rec.help > 0); }
+  /** 별 1~3: 도움 없이 맞힌 칸의 비율 ≥ .8 → 3 · ≥ .5 → 2 · 그 밖 1. 끝까지 했으면 1개는 늘 있어요(감점·실패 없음). 칸이 없으면 0 */
+  function stars(recs) {
+    if (!recs || !recs.length) return 0;
+    var ind = recs.filter(isInd).length, r = ind / recs.length;
+    return r >= 0.8 ? 3 : r >= 0.5 ? 2 : 1;
+  }
+  /** 한 판 요약: {n, ind, stars, wrong:{자모:횟수}, retry:[다시 할 낱말(중복 없음)]}. 같이(첫 낱말)는 별에서 빼요(낱말이 둘 이상일 때) */
+  function summarize(recs) {
+    recs = recs || []; var first = recs.length ? recs[0].w : null, words = {};
+    recs.forEach(function (r) { words[r.w] = 1; });
+    var counted = Object.keys(words).length > 1 ? recs.filter(function (r) { return r.w !== first; }) : recs;
+    var wrong = {}, retry = [];
+    recs.forEach(function (r) {
+      if (r.wrong > 0) { var k = r.j; wrong[k] = (wrong[k] || 0) + r.wrong; }
+      if (!isInd(r) && retry.indexOf(r.w) < 0) retry.push(r.w);
+    });
+    return { n: counted.length, ind: counted.filter(isInd).length, stars: stars(counted), wrong: wrong, retry: retry, all: recs.length };
+  }
+
+  /* ───────── 이 기기 기록(이름·사진 없음) ───────── */
+  var LOG_MAX = 20, DAY_KEEP = 14, KEY_OK = /^(?:[ㄱ-ㅎㅏ-ㅣ]|없음)$/;
+  function ymd(d) { d = d || new Date(); var p = function (x) { return (x < 10 ? '0' : '') + x; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function toInt(x, lo, hi) { x = Math.round(+x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo; }
+  /** 기록 한 줄을 안전한 모양으로: {d, lv, stars, n, ind, wrong:{글자:횟수}} 만 남겨요(이름·메모·사진 칸은 버려요) */
+  function cleanRec(r) {
+    r = r || {}; var w = {};
+    if (r.wrong && typeof r.wrong === 'object') Object.keys(r.wrong).slice(0, 40).forEach(function (k) { if (KEY_OK.test(k)) w[k] = toInt(r.wrong[k], 0, 99); });
+    return { d: /^\d{4}-\d{2}-\d{2}$/.test(r.d || '') ? r.d : ymd(), lv: toInt(r.lv, 1, 3), stars: toInt(r.stars, 0, 3), n: toInt(r.n, 0, 99), ind: toInt(r.ind, 0, 99), wrong: w };
+  }
+  /** 기록 더하기: 최근 LOG_MAX(20)회만 */
+  function addLog(log, rec) {
+    log = Array.isArray(log) ? log.filter(function (x) { return x && typeof x === 'object'; }).map(cleanRec) : [];
+    log.push(cleanRec(rec)); while (log.length > LOG_MAX) log.shift();
+    return log;
+  }
+  /** 하루 합계(level-kit 와 같은 규칙: days[날짜] = {n, ind}, 최근 14일) */
+  function addDay(rec, n, ind, date) {
+    rec = rec && typeof rec === 'object' ? rec : {}; rec.days = rec.days && typeof rec.days === 'object' ? rec.days : {};
+    var k = date || ymd(), d = rec.days[k] || { n: 0, ind: 0 };
+    d.n += toInt(n, 0, 99); d.ind += toInt(ind, 0, 99); rec.days[k] = d;
+    var keys = Object.keys(rec.days).sort(); while (keys.length > DAY_KEEP) delete rec.days[keys.shift()];
+    return rec;
+  }
+  /** 다음 수준 권유: 별 3개이거나, 최근 5일 중 4일이 도움 없이 70% 이상이면 'up'(마지막 수준이면 null). 자동 승급은 하지 않아요 */
+  function advice(levelNo, starCount, days) {
+    var count = LEVELS.length; if (levelNo >= count) return null;
+    if (starCount >= 3) return 'up';
+    var keys = Object.keys(days || {}).sort().slice(-5), good = 0;
+    keys.forEach(function (k) { var d = days[k]; if (d && d.n > 0 && d.ind / d.n >= 0.7) good++; });
+    return good >= 4 ? 'up' : null;
+  }
+
+  /* ───────── 낱말 줄 만들기 ───────── */
+  /** 낱말 목록에서 한 판(round) 만큼 고르기: 앞에서부터 round 개(낱말이 모자라면 돌려서). start 는 몇 번째 낱말부터인지 */
+  function pickRound(levelId, list, start) {
+    var l = level(levelId) || LEVELS[0], out = [], i;
+    if (!list || !list.length) return out;
+    for (i = 0; i < Math.min(l.round, list.length); i++) out.push(list[((start | 0) + i) % list.length]);
+    return out;
+  }
+
+var FR_CFG={
+  ratio:{1:1,2:.45,3:.42,4:.40,5:.37,6:.35},   /* 축소 틀 ÷ 활성 틀 목표 비율(상한). n 이 클수록 작게 */
+  minSmall:64,        /* 축소 틀 한 변 최소 px(자모가 읽히는 한계) */
+  gapMin:8,gapK:.03,  /* 틀 사이 틈 = max(8, 활성 틀×3%) */
+  rowPrefer:.8,       /* 한 줄 활성 틀이 2단 활성 틀의 80% 이상이면 한 줄을 고름 */
+  nbWeight:.8,        /* 이웃만 보이는 방식은 활성 틀이 25% 이상 커야 고름 */
+  fMaxLand:[.31,.47], /* 가로 화면 활성 틀 상한 = min(.31vw, .47vh) → 1920×1080 에서 약 507px */
+  fMaxPort:[.75,.42]  /* 세로 화면 상한 = min(.75vw, .42vh) */
+};
+function frGap(F){return Math.max(FR_CFG.gapMin,Math.round(F*FR_CFG.gapK));}
+function frMax(vw,vh){var a=FR_CFG.fMaxLand,b=FR_CFG.fMaxPort;return Math.max(Math.min(a[0]*vw,a[1]*vh),Math.min(b[0]*vw,b[1]*vh));}
+function frFitRow(cnt,W,H,fMax,r){
+  for(var F=Math.floor(Math.min(H,fMax));F>=24;F-=1){
+    var s=Math.min(F,Math.max(FR_CFG.minSmall,Math.round(F*r))),g=frGap(F);
+    if(F+(cnt-1)*(s+g)<=W)return {F:F,s:s,g:g};
+  }return null;
+}
+function frFitTwo(n,W,H,fMax,r){
+  for(var F=Math.floor(Math.min(W,H,fMax));F>=24;F-=1){
+    var g=frGap(F),fit=Math.floor((W-(n-1)*g)/n);
+    if(fit<FR_CFG.minSmall)return null;
+    var s=Math.max(FR_CFG.minSmall,Math.min(Math.round(F*r),fit));
+    if(F+g+s<=H)return {F:F,s:s,g:g};
+  }return null;
+}
+function layoutFrames(n,W,H,active,o){
+  o=o||{};var C=FR_CFG,r=C.ratio[Math.max(1,Math.min(6,n))]||.35,fMax=o.fMax||frMax(o.vw||W,o.vh||H),i,rect=[];
+  W=Math.floor(W);H=Math.floor(H);
+  if(o.final){   /* 낱말 완성: 모든 틀이 같은 크기로 한 줄(좁으면 두 줄)로 모인다 */
+    var best=null;[1,2].forEach(function(rows){var per=Math.ceil(n/rows),g=Math.max(C.gapMin,8);
+      var t=Math.floor(Math.min((W-(per-1)*g)/per,(H-(rows-1)*g)/rows,fMax));
+      if(!best||(best.t<C.minSmall&&t>best.t))best={rows:rows,per:per,t:t,g:g};});
+    var tot=function(k){return k*best.t+(k-1)*best.g;};
+    for(i=0;i<n;i++){var rr=Math.floor(i/best.per),cc=i%best.per,inRow=Math.min(best.per,n-rr*best.per);
+      rect.push({x:Math.round((W-tot(inRow))/2)+cc*(best.t+best.g),y:Math.round((H-(best.rows*best.t+(best.rows-1)*best.g))/2)+rr*(best.t+best.g),w:best.t,h:best.t,vis:1});}
+    return {mode:'fin',F:best.t,s:best.t,gap:best.g,rect:rect,W:W,H:H};
+  }
+  if(n<=1){var F1=Math.floor(Math.min(W,H,fMax));return {mode:'row',F:F1,s:F1,gap:0,rect:[{x:Math.round((W-F1)/2),y:Math.round((H-F1)/2),w:F1,h:F1,vis:1}],W:W,H:H};}
+  var R=frFitRow(n,W,H,fMax,r),T=frFitTwo(n,W,H,fMax,r),N=frFitRow(Math.min(n,3),W,H,fMax,Math.min(.45,r+.03));
+  var mode;
+  if(R&&(!T||R.F>=T.F*C.rowPrefer))mode='row';else if(T)mode='two';else mode='nb';
+  if(mode!=='nb'&&N&&N.F*C.nbWeight>(mode==='row'?R.F:T.F))mode='nb';
+  if(mode==='nb'&&!N)N={F:Math.max(24,Math.min(W,H)),s:C.minSmall,g:C.gapMin};
+  if(mode==='row'){
+    var tot2=R.F+(n-1)*(R.s+R.g),x0=Math.round((W-tot2)/2),x=x0;
+    for(i=0;i<n;i++){var w=i===active?R.F:R.s;rect.push({x:x,y:Math.round((H-w)/2),w:w,h:w,vis:1});x+=w+R.g;}
+    return {mode:'row',F:R.F,s:R.s,gap:R.g,rect:rect,W:W,H:H};
+  }
+  if(mode==='two'){
+    var rowW=n*T.s+(n-1)*T.g,xs=Math.round((W-rowW)/2),blockH=T.s+T.g+T.F,y0=Math.round((H-blockH)/2),holder=null;
+    for(i=0;i<n;i++){
+      var sx=xs+i*(T.s+T.g);
+      if(i===active){rect.push({x:Math.round((W-T.F)/2),y:y0+T.s+T.g,w:T.F,h:T.F,vis:1});holder={x:sx,y:y0,w:T.s,h:T.s};}
+      else rect.push({x:sx,y:y0,w:T.s,h:T.s,vis:1});
+    }
+    return {mode:'two',F:T.F,s:T.s,gap:T.g,rect:rect,holder:holder,W:W,H:H};
+  }
+  var cx=Math.round((W-N.F)/2);
+  for(i=0;i<n;i++){
+    var d=i-active,x2,w2=N.s,vis=Math.abs(d)<=1?1:0;
+    if(d===0){x2=cx;w2=N.F;}
+    else if(d>0)x2=cx+N.F+N.g+(d-1)*(N.s+N.g);
+    else x2=cx-N.g-N.s+(d+1)*(N.s+N.g);
+    rect.push({x:x2,y:Math.round((H-w2)/2),w:w2,h:w2,vis:vis});
+  }
+  return {mode:'nb',F:N.F,s:N.s,gap:N.g,rect:rect,W:W,H:H};
+}
+  return {
+    CHO: CHO, JUNG: JUNG, JONG: JONG, NONE: NONE, CONS_OK: CONS_OK, VOW_OK: VOW_OK, FIN_OK: FIN_OK, HVOW: HVOW, VVOW: VVOW,
+    isSyl: isSyl, compose: compose, decompose: decompose, orientOf: orientOf, FRAME_LAYOUT: FRAME_LAYOUT, layoutOf: layoutOf,
+    SND: SND, SND_F: SND_F, sndOf: sndOf, DIS: DIS, wordProblems: wordProblems, wordOk: wordOk, syllables: syllables, hasFinal: hasFinal,
+    LEVELS: LEVELS, level: level, clampLevel: clampLevel, fitsLevel: fitsLevel,
+    rolesOf: rolesOf, answerOf: answerOf, plan: plan, blanksOf: blanksOf, lockedOf: lockedOf, shuf: shuf, poolFor: poolFor, judge: judge,
+    HINT_BASE: HINT_BASE, HINT_MIN: HINT_MIN, HINT_MAX: HINT_MAX, clampHint: clampHint, hintDelays: hintDelays, hintStage: hintStage,
+    isInd: isInd, stars: stars, summarize: summarize, LOG_MAX: LOG_MAX, cleanRec: cleanRec, addLog: addLog, addDay: addDay, advice: advice, ymd: ymd,
+    pickRound: pickRound, FR_CFG: FR_CFG, frMax: frMax, layoutFrames: layoutFrames
+  };
+});

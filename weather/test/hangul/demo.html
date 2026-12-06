@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글자 짝꿍 시연</title>
+<link rel="stylesheet" href="../../css/hangul-flip.css">
+<style>@font-face{font-family:'Jua';src:url('../../fonts/Jua-Regular.woff2') format('woff2')}body{margin:0;background:#ddd;font-family:'Jua','Noto Sans KR',sans-serif}</style></head>
+<body>
+<script src="../../js/hangul-logic.js"></script><script src="../../js/hangul-words.js"></script><script src="../../js/hangul-flip.js"></script>
+<script>
+  // ?level=1|2|3(없으면 수준 고르기) · w=곰,감(낱말 지정) · tempo=0.3(빠르게) · lite=1 · zoom=1 · host=1(상자 안에 열기) · fx=lite
+  var q = new URLSearchParams(location.search);
+  if (q.get('lite') === '1' || q.get('fx') === 'lite') document.documentElement.classList.add('fx-lite');
+  if (q.get('zoom') === '1') document.documentElement.classList.add('mg-zoom');
+  window.spoken = []; window.chimes = 0;
+  var host = document.body;
+  if (q.get('host') === '1') { host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;background:#fff'; document.body.appendChild(host); }
+  window.__inst = JMHangulFlip.open(host, { level: q.get('level') || undefined, words: q.get('w') ? q.get('w').split(',') : undefined, tempo: +q.get('tempo') || 1,
+    speak: function (t) { window.spoken.push(t); }, chime: function () { window.chimes++; }, onClose: function () { window.closed = 1; } });
+</script></body></html>
