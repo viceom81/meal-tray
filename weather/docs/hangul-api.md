@@ -1,0 +1,140 @@
+# 글자 짝꿍 약속 API (A팀 → B·C팀)
+
+작성 2026-12-06 · 파일: `js/hangul-logic.js`(JMHangulLogic) · `js/hangul-words.js`(JMHangulWords) · `js/hangul-flip.js`(JMHangulFlip) · `css/hangul-flip.css`
+불러오는 순서: logic → words → flip (index.html 에 이미 있음). 모두 `window` 전역이고, logic·words 는 node `require` 로도 돼요(UMD).
+이름·인자는 이 문서가 약속이에요. A팀은 더하기만 하고 바꾸지 않아요.
+
+## 0. 한눈에
+
+| 하고 싶은 것 | 쓰는 것 |
+|---|---|
+| 내 화면의 낱말을 글자 짝꿍에 넣기 | `JMHangulWords.provider('meal', fn)` |
+| 큰 활동 열기 | `JMHangulFlip.open(document.body, {words:'meal'})` |
+| 화면 한 칸에 작은 「글자 만들기」 | `JMHangulFlip.mount(el, {word:'사과'})` |
+| 작은 「가+」 단추 하나 | `JMHangulFlip.button(el, {provider:'meal', label:'급식 글자'})` |
+| 급식 메뉴 글 정리 | `JMHangulLogic.normalizeMenu('우유(백색)2.')` → `['우유']` |
+| 긴 낱말 나누기 | `JMHangulLogic.splitWord('돼지고기김치볶음밥')` → 돼지고기 · 김치 · 볶음밥 |
+| 그 수준에서 학생이 만들 수 있는 글자인가 | `JMHangulLogic.isBuildable('꽃', 'easy')` → `false` |
+
+모든 호출은 `if (window.JMHangulFlip) …` 처럼 있을 때만 하세요(없으면 아무 일도 안 하게).
+
+## 1. 낱말 항목 형식
+
+```js
+{ id: 'meal-돼지고기김치볶음밥',      // 없으면 자동
+  word: '돼지고기김치볶음밥',          // 한글 1~16글자(띄어쓰기 허용, 활동에서는 빼고 써요). 쌍자음·이중모음·겹받침 모두 됨
+  pic: '<svg …>' 또는 'img/food/x.png', // 선택: SVG 글이면 그대로, 아니면 그림 경로(<img>)
+  emoji: '🍛',                          // 선택: 그림이 없을 때 그림 칸에(급식 출처는 자동으로 골라 줌: emojiFor)
+  say: '돼지고기 김치 볶음밥',          // 선택: 낱말 소리(없으면 word)
+  level: 'easy',                       // 선택: 참고용
+  source: 'meal',                      // 'meal'|'weather'|'day'|'subject'|'school'|'basic'|'event'|'season' …
+  chunks: ['돼지고기','김치','볶음밥'] } // 선택: 없으면 splitWord 로 자동
+```
+- 문자열만 줘도 돼요: `'사과'` → 항목으로 바뀌어요(`JMHangulWords.item(x, source)`).
+- 한글이 아닌 글자가 섞이면 `normalizeMenu` 로 한 번 정리해 보고, 그래도 한글이 없으면 버려요.
+- **그림이 없는 낱말도 돼요**: 그림 칸에 「첫 글자 카드 + 출처 아이콘(🍽️ 등)」이 나와요. 급식은 덩어리로 이모지를 골라요(볶음밥 🍛, 국 🍲, 김치 🥬, 우유 🥛 …).
+
+## 2. JMHangulWords
+
+```js
+// 공급자 등록 — fn(ctx) 은 배열(문자열/항목) 또는 Promise<배열>. 같은 이름은 바꿔 끼우고, fn 자리에 null 이면 지워요.
+JMHangulWords.provider('meal', function () {
+  return fetchTodayMenu().then(function (menuText) {            // 예: 나이스 DDISH_NM
+    return JMHangulLogic.normalizeMenu(menuText).map(function (w) { return { word: w, source: 'meal' }; });
+  });
+});
+JMHangulWords.get('meal').then(function (items) { … });       // 공급자 이름 → Promise<항목[]>
+JMHangulWords.all().then(function (items) { … });             // 모든 공급자 + 기본 낱말('basic') → Promise<항목[]>(같은 낱말은 하나)
+JMHangulWords.item('사과', 'meal');                             // 동기: 낱말 하나 → 항목 (한글 아니면 null)
+JMHangulWords.pic(itemOrWord);                                 // 그림 HTML(SVG/img/이모지/글자 카드+출처 아이콘)
+JMHangulWords.emojiFor('배추김치');                             // '🥬'
+JMHangulWords.sourceInfo('meal');                              // {name:'급식', icon:'🍽️'}
+JMHangulWords.MEAL_CHUNKS                                      // 급식 덩어리 사전(배열, 1~4글자)
+```
+- 공급자 이름은 **영문 id**(`'meal'` 등)로 하세요. `get(x)` 는 x 가 등록된 공급자이거나 한글이 없는 글이면 Promise, 한글 낱말이면 예전처럼 그 낱말 항목(동기)을 돌려줘요.
+- 기본 공급자 `'basic'` = 수준별 기본 낱말(아기·우유·…).
+- 예전 함수 `list({level})`, `defaults(level)`, `fromProviders(ctx)`(동기 공급자만)도 그대로 있어요.
+
+## 3. JMHangulFlip.open(host, options) — 큰 활동
+
+```js
+var inst = JMHangulFlip.open(document.body, {
+  words: 'meal',              // 공급자 이름 → 불러온 뒤 시작. 또는 ['사과', {word:'닭갈비', emoji:'🍗'} …]
+  source: 'meal',             // 출처(그림 없는 낱말 아이콘, 「오늘의 낱말: 급식」)
+  title: '오늘의 낱말: 급식',   // 수준 고르기 위 제목(없으면 「오늘의 낱말: 출처 이름」)
+  startWord: '돼지고기김치볶음밥', // 이 낱말부터(목록에 없으면 맨 앞에 넣음)
+  level: 1,                   // 1 쉬움 · 2 보통 · 3 어려움 (또는 'easy'…). 없으면 수준 고르기 화면부터
+  speak: function (t) {}, chime: function () {}, onClose: function () {}
+});
+inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst.close();
+```
+- words 를 주면 그 목록만으로 한 판(3낱말씩, 「한 번 더」로 다음 낱말). 수준 고르기 화면 위에 「🍽️ 오늘의 낱말: 급식 · n개」.
+- **수준이 정하는 것**(`isBuildable`): 쉬움 = 기본 자음·단모음·받침 없는 글자만 학생이 만들고, 그 밖은 「미리 채워진 글자」(연한 완성 카드, 누르면 소리) / 보통 = + 쌍자음·ㅐㅔ / 어려움 = 전부(합성 모음은 가로 조각+세로 조각, 겹받침은 앞+뒤 조각을 차례로 골라 합쳐요).
+- 만들 글자가 하나도 없으면(예: 쉬움의 「꽃」) 「🔊 들어요 → ✓ 정해요」로 끝나요.
+- **긴 낱말(7글자 이상, 급식 8~15글자)**: 작업 칸 위에 전체 낱말 미리보기 줄(덩어리 경계, 지금 덩어리 노란 테두리, 칸 28px 이상, 좁으면 두 줄) + 아래 틀 줄에는 지금 덩어리(1~4글자)만. 쉬움 = 핵심 덩어리 1개만 만들고 나머지 미리 채움, 보통 = 2개, 어려움 = 전부. 완성하면 모든 틀이 모이고 전체 낱말 소리.
+
+## 4. JMHangulFlip.mount(el, options) — 어디에든 끼우는 작은 위젯
+
+```js
+var w = JMHangulFlip.mount(document.querySelector('#meal-card .slot'), {
+  word: '사과',               // 또는 item: {word:'닭갈비', emoji:'🍗', source:'meal'}
+  size: 's',                  // 's'(조각 48px) | 'm'(영역이 크면 조각 72px까지)
+  level: 'easy',              // 기본 쉬움
+  openFull: true,             // 「⤢ 크게 하기」 단추(누르면 open 같은 낱말). false = 단추 없음. 함수면 단추를 누를 때 그 함수({word, item})를 불러요(여는 방법을 직접)
+  onDone: function (r) { /* r.word, r.item */ }
+});
+w.destroy();                  // 떼기(타이머·관찰 정리)
+```
+- 위젯은 **el 의 크기를 그대로** 써요(`width/height:100%`, 밖으로 넘치지 않음). el 에 크기를 주세요. 권장: 's' 240×140 이상, 'm' 400×220 이상.
+- 펼친 모양: 위 = 낱말 글자 카드(만들 글자 노란 테두리, 미리 채운 글자 연하게, 긴 낱말은 덩어리 사이 틈 · 너무 길면 지금 덩어리만 「…」) + ⤢ / 아래 = 글자 틀 + 조각 2개 + ✓ 정해요. 높이 120px↑, 단추 48px↑.
+- 영역이 작으면(폭 200px 미만·높이 120px 미만·내용이 넘침) 「글자 만들기 ✋」 단추 하나로 접히고, 누르면 큰 활동이 열려요. 창 크기가 바뀌면 다시 맞춰요.
+- 흰 카드(테두리+그림자)라 어두운 배경 위에서도 보여요. `?fx=lite`·움직임 줄이기에서는 움직임 없음.
+
+## 5. JMHangulFlip.button(el, options) — 「가+」 단추
+
+```js
+JMHangulFlip.button(document.querySelector('#weather-title'), { word: '맑음', label: '날씨 글자 만들기' });
+JMHangulFlip.button(menuHeader, { provider: 'meal', label: '급식 글자 만들기', source: 'meal' });
+// → {el: <button class="hfb">, destroy()}  · 48×48 둥근 흰 단추, 누르면 open
+```
+
+## 6. JMHangulLogic (순수 계산, node 시험 가능)
+
+```js
+L.splitWord('돼지고기김치볶음밥')
+// → [{text:'돼지고기',chunk:true,a:0,n:4,dict:true,i:0},{text:'김치',…,a:4,n:2},{text:'볶음밥',…,a:6,n:3}]
+L.normalizeMenu('돼지고기김치볶음밥1.5.6.9.10.')   // ['돼지고기김치볶음밥']
+L.normalizeMenu('*친환경현미밥')                     // ['친환경현미밥']
+L.normalizeMenu('우유(백색)2.')                      // ['우유']
+L.normalizeMenu('배추김치(완)9.')                    // ['배추김치']
+L.normalizeMenu('요구르트/바나나')                   // ['요구르트','바나나']
+L.normalizeMenu('잡곡밥<br/>쇠고기미역국5.6.16.')    // ['잡곡밥','쇠고기미역국'] (나이스 줄바꿈)
+L.normalizeMenuOne('우유(백색)2.')                   // '우유'
+L.isBuildable('아', 'easy') // true    L.isBuildable('개', 'easy') // false   L.isBuildable('개', 'normal') // true
+L.isBuildable('감', 'normal') // false(받침)   L.isBuildable('닭', 'hard') // true
+L.jamoOf('닭')  // {ch:'닭',c:'ㄷ',v:'ㅏ',f:'ㄺ',o:'v',vp:['ㅏ'],fp:['ㄹ','ㄱ'],dblC:false,cmpV:false,dblF:true}
+L.jamoOf('뷔')  // {c:'ㅂ',v:'ㅟ',o:'m',vp:['ㅜ','ㅣ'],cmpV:true,…}
+L.decompose('꽃') // {c:'ㄲ',v:'ㅗ',f:'ㅊ'}   L.compose('ㄲ','ㅗ','ㅊ') // '꽃'
+L.orientOf('ㅐ') // 'v'   L.orientOf('ㅜ') // 'h'   L.orientOf('ㅘ') // 'm'
+L.joinVowel('ㅗ','ㅏ') // 'ㅘ'   L.joinFinal('ㄹ','ㄱ') // 'ㄺ'
+L.planWord('easy', '돼지고기김치볶음밥') // {build:[1,2,3], pre:[0,4,5,6,7,8], long:true, buildChunks:[0], steps:[…]}
+L.layoutOf('m', true) // 합성형 + 받침 칸 비율 {c,v,v2,f}
+L.fitPreview([4,2,3], 600) // 긴 낱말 미리보기 칸 크기 {rows, cell, …}
+L.addChunks(['오늘특식'])  // 덩어리 사전 더하기(1~4글자)
+```
+- 수준 규칙표
+
+| 수준 | 학생이 만드는 글자 | 미리 채우는 글자 | 긴 낱말(7글자↑) |
+|---|---|---|---|
+| 쉬움 | 기본 자음 14 · 단모음 10(ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ) · 받침 없음 | 쌍자음·ㅐㅔㅒㅖ·합성 모음·받침 있는 글자 | 핵심 덩어리 1개 |
+| 보통 | + 쌍자음 ㄲㄸㅃㅆㅉ · ㅐㅔ (받침 없음) | 받침·합성 모음·ㅒㅖ | 덩어리 2개 |
+| 어려움 | 전부(받침 칸 열기, 합성 모음·겹받침은 조각 2개) | 없음 | 전부 |
+
+- 핵심 덩어리 = 만들 수 있는 글자가 가장 많은 덩어리(같으면 뒤 덩어리 — 국어에서 뒤가 음식 이름의 중심인 경우가 많아요).
+
+## 7. 글자 틀 배치(FRAME_LAYOUT, % [x, y, 폭, 높이])
+설계서 `docs/hangul-flip-design.md` 「글자 틀 배치표」와 같아요. 합성형 `m`: 받침 없음 c[0,0,66,54] · v(가로 조각)[0,54,66,46] · v2(세로 조각)[66,0,34,100] / 받침 있음 c[0,0,66,36] · v[0,36,66,26] · v2[66,0,34,62] · f[0,62,100,38]. 겹받침은 받침 칸을 반씩(f 왼쪽 · f2 오른쪽). 학습지(C팀)도 이 값을 쓰면 활동과 같아요.
+
+## 8. 시험
+- `node test/hangul/hangul-logic.test.mjs` · `node test/hangul/hangul-ext.test.mjs` (11172자 왕복, 겹받침·쌍자음·합성 모음, splitWord, normalizeMenu, isBuildable)
+- `python3 test/hangul/hangul-ext.pw.py` (4개 화면 × 낱말 5개 × 수준 3, 위젯 240×140·400×220)

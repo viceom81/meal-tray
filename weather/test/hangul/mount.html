@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글자 짝꿍 위젯 시험</title>
+<link rel="stylesheet" href="../../css/hangul-flip.css">
+<style>@font-face{font-family:'Jua';src:url('../../fonts/Jua-Regular.woff2') format('woff2')}
+body{margin:0;padding:12px;background:#1E2A38;color:#fff;font-family:'Jua','Noto Sans KR',sans-serif;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.box{position:relative;background:#2C3E50;outline:2px dashed #8AB;flex:none}.lab{font-size:13px;margin-bottom:4px}
+.b1{width:240px;height:140px}.b2{width:400px;height:220px}.b3{width:150px;height:90px}.b4{width:240px;height:140px}.b5{width:400px;height:220px}.light{background:#FFF8EA}</style></head>
+<body>
+<div><div class="lab">240x140 s 사과</div><div class="box b1" id="w1"></div></div>
+<div><div class="lab">400x220 m 돼지고기김치볶음밥</div><div class="box b2" id="w2"></div></div>
+<div><div class="lab">150x90 접힘</div><div class="box b3" id="w3"></div></div>
+<div><div class="lab">240x140 s 꽃(들어요)</div><div class="box b4" id="w4"></div></div>
+<div><div class="lab">400x220 m 닭갈비 어려움</div><div class="box b5 light" id="w5"></div></div>
+<div><div class="lab">가+ 단추</div><div id="w6" style="display:flex;gap:8px;align-items:center">급식 <span id="w6b"></span></div></div>
+<script src="../../js/hangul-logic.js"></script><script src="../../js/hangul-words.js"></script><script src="../../js/hangul-flip.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  if (q.get('lite') === '1') document.documentElement.classList.add('fx-lite');
+  window.spoken = []; window.done = [];
+  var sp = function (t) { window.spoken.push(t); }, ch = function () {};
+  JMHangulWords.provider('meal', function () { return Promise.resolve(['돼지고기김치볶음밥1.5.6.9.10.', '*친환경현미밥', '우유(백색)2.', '배추김치(완)9.', '요구르트/바나나']); });
+  window.W = {
+    w1: JMHangulFlip.mount(document.getElementById('w1'), { word: q.get('w1') || '사과', size: 's', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
+    w2: JMHangulFlip.mount(document.getElementById('w2'), { item: { word: '돼지고기김치볶음밥', source: 'meal' }, size: 'm', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
+    w3: JMHangulFlip.mount(document.getElementById('w3'), { word: '우유', size: 's', speak: sp, chime: ch }),
+    w4: JMHangulFlip.mount(document.getElementById('w4'), { word: '꽃', size: 's', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
+    w5: JMHangulFlip.mount(document.getElementById('w5'), { word: '닭갈비', size: 'm', level: 'hard', speak: sp, chime: ch, onDone: function (r) { done.push(r.word); } }),
+    b: JMHangulFlip.button(document.getElementById('w6b'), { provider: 'meal', label: '급식 글자 만들기', source: 'meal' })
+  };
+</script></body></html>

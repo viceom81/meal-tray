@@ -11,28 +11,29 @@ eq(rt, 0, '조합·분해 왕복'); n++;
 eq(L.compose('ㄱ', 'ㅏ', 'ㅁ'), '감'); eq(L.compose('ㅇ', 'ㅏ'), '아'); eq(L.compose('ㄱ', 'ㅗ', L.NONE), '고', '「없음」은 받침 없음');
 eq(L.compose('ㄱ', 'ㅏ', 'ㅁ').charCodeAt(0), 0xAC00 + (0 * 21 + 0) * 28 + 16, '0xAC00+(초*21+중)*28+종');
 eq(L.decompose('곰'), { c: 'ㄱ', v: 'ㅗ', f: 'ㅁ' }); eq(L.decompose('아'), { c: 'ㅇ', v: 'ㅏ', f: '' }); eq(L.decompose('a'), null); eq(L.compose('x', 'ㅏ'), '');
-// ② 모음 방향: 세로(ㅏㅑㅓㅕㅣ) · 가로(ㅗㅛㅜㅠㅡ) · 이중모음은 없음
-'ㅏㅑㅓㅕㅣ'.split('').forEach(v => eq(L.orientOf(v), 'v', v)); 'ㅗㅛㅜㅠㅡ'.split('').forEach(v => eq(L.orientOf(v), 'h', v));
-['ㅐ', 'ㅘ', 'ㅢ', '', 'ㄱ'].forEach(v => eq(L.orientOf(v), null, '단모음 밖 ' + v));
+// ② 모음 방향: 세로(ㅏㅐㅑㅒㅓㅔㅕㅖㅣ) · 가로(ㅗㅛㅜㅠㅡ) · 합성(ㅘㅙㅚㅝㅞㅟㅢ) — 2026-12-06 이중모음 전부 지원으로 개정(자세한 시험은 hangul-ext.test.mjs)
+'ㅏㅑㅓㅕㅣㅐㅒㅔㅖ'.split('').forEach(v => eq(L.orientOf(v), 'v', v)); 'ㅗㅛㅜㅠㅡ'.split('').forEach(v => eq(L.orientOf(v), 'h', v));
+'ㅘㅙㅚㅝㅞㅟㅢ'.split('').forEach(v => eq(L.orientOf(v), 'm', v)); ['', 'ㄱ', 'a'].forEach(v => eq(L.orientOf(v), null, '모음 아님 ' + v));
 // 글자 틀 칸 비율(설계서 표 그대로): 세로 50:50 · 받침 60/40, 가로 55:45 · 받침 38·28·34, 칸이 틈 없이 100×100 을 채움
 eq(L.layoutOf('v', false).c, [0, 0, 50, 100]); eq(L.layoutOf('v', true).f, [0, 60, 100, 40]); eq(L.layoutOf('h', false).v, [0, 55, 100, 45]); eq(L.layoutOf('h', true).c, [0, 0, 100, 38]); eq(L.layoutOf('h', true).v, [0, 38, 100, 28]); eq(L.layoutOf('h', true).f, [0, 66, 100, 34]);
 ['v', 'h'].forEach(o => [false, true].forEach(f => { const t = L.layoutOf(o, f), cells = f ? [t.c, t.v, t.f] : [t.c, t.v]; const area = cells.reduce((s, a) => s + a[2] * a[3], 0); eq(area, 10000, o + f + ' 틀을 꽉 채움'); }));
 
-// ③ 낱말 검증: 목록의 낱말은 모두 단모음·기본 자음·단순 받침, 그림이 있고, 이중모음·쌍자음·겹받침은 거부
+// ③ 낱말 검증: 기본 목록의 낱말은 모두 단모음·기본 자음·단순 받침(simpleProblems), 그림이 있음. 활동 낱말 규칙(wordProblems)은 한글 1~16글자 전부 허용
 Object.keys(W.LISTS).forEach(id => W.LISTS[id].forEach(w => {
-  eq(L.wordProblems(w), [], id + ' ' + w);
+  eq(L.wordProblems(w), [], id + ' ' + w); eq(L.simpleProblems(w), [], id + ' 기본 범위 ' + w);
   L.syllables(w).forEach(s => { ok(L.CONS_OK.includes(s.c) && L.VOW_OK.includes(s.v) && (!s.f || L.FIN_OK.includes(s.f)), w + ' 자모가 목록 안'); ok(L.DIS[s.c] && L.DIS[s.v] && (!s.f || L.DIS[s.f]), w + ' 보기 짝이 있음'); ok(L.SND[s.c] != null && L.SND[s.v] != null, w + ' 소리값'); });
   ok(W.get(w).pic, w + ' 그림'); ok(W.get(w).levels.includes(id), w + ' 수준 태그 ' + id);
 }));
-['크레파스', '왜', '까치', '닭', '읽다', '', 'abc', '일곱여덟'].forEach(w => ok(!L.wordOk(w), '거부 ' + w));
-ok(L.wordProblems('아이스크림콘아').some(x => x.includes('6글자')));
+['크레파스', '왜', '까치', '닭', '읽다', '일곱여덟'].forEach(w => { ok(!L.simpleOk(w), '기본 범위 밖 ' + w); ok(L.wordOk(w), '활동 낱말로는 허용 ' + w); });
+['', 'abc', '우유2', '가나다라마바사아자차카타파하거너더'].forEach(w => ok(!L.wordOk(w), '거부 ' + w));
+ok(L.simpleProblems('아이스크림콘아').some(x => x.includes('6글자'))); ok(L.wordProblems('가나다라마바사아자차카타파하거너더').some(x => x.includes('16글자')));
 ['easy', 'normal', 'hard'].forEach(id => W.LISTS[id].forEach(w => { const l = L.level(id); ok(w.length >= l.minLen && w.length <= l.maxLen, id + ' 글자 수 ' + w); }));
 ok(W.LISTS.easy.every(w => !L.hasFinal(w)) && W.LISTS.normal.every(w => !L.hasFinal(w)), '쉬움·보통은 받침 없는 낱말');
 ok(['감', '곰', '자동차', '아이스크림', '아이스크림콘'].every(w => L.hasFinal(w)), '어려움 받침 낱말');
-eq(W.get('곰').n, 1); eq(W.get('아이스크림콘').n, 6); eq(W.get('왜'), null);
-// 공급자 인터페이스
-W.provider('시험', () => ['도라지', '왜', { word: '새', pic: '<svg></svg>' }, '도라지']);
-const fp = W.fromProviders({}); eq(fp.words.map(e => e.word), ['도라지']); ok(fp.rejected.some(r => r.word === '왜'), '규칙 밖 낱말 거부'); eq(fp.rejected.length >= 1, true);
+eq(W.get('곰').n, 1); eq(W.get('아이스크림콘').n, 6); eq(W.get('왜').word, '왜', '이중모음 낱말도 항목'); eq(W.item('abc12'), null);
+// 공급자 인터페이스(동기 예전 쓰임)
+W.provider('시험', () => ['도라지', 'abc', { word: '새', pic: '<svg></svg>' }, '도라지']);
+const fp = W.fromProviders({}); eq(fp.words.map(e => e.word), ['도라지', '새']); ok(fp.rejected.some(r => r.word === 'abc'), '한글 아닌 낱말 거부'); eq(fp.rejected.length >= 1, true);
 W.provider('시험', null); eq(W.providers(), []);
 
 // ④ 단계 계획·정답 한 개
@@ -52,7 +53,7 @@ let pools = 0, dup = 0;
     if (new Set(pool.map(p => p.j)).size !== pool.length) dup++;
     if (r === 'f') ok(pool.every(p => p.j === L.NONE || L.FIN_OK.includes(p.j)), '받침 보기는 단순 받침·없음만');
     if (r === 'f' && id === 'hard') ok(pool.some(p => p.j === L.NONE), '어려움 받침 보기에는 「없음」 조각');
-    if (r === 'c') ok(pool.every(p => L.CONS_OK.includes(p.j)), '자음 보기 목록 안'); if (r === 'v') ok(pool.every(p => L.VOW_OK.includes(p.j)), '모음 보기 목록 안'); } })));
+    if (r === 'c') ok(pool.every(p => L.CONS_ALL.includes(p.j)), '자음 보기 목록 안'); if (r === 'v') ok(pool.every(p => L.VOW_ALL.includes(p.j)), '모음 보기 목록 안'); } })));
 });
 eq(dup, 0, '보기에 같은 조각 두 번 없음'); ok(pools > 300);
 ok(!L.judge({ r: 'c', j: 'ㄱ' }, { r: 'v', j: 'ㄱ' }), '칸이 다르면 오답'); ok(!L.judge({ r: 'c', j: 'ㄱ' }, { r: 'c', j: 'ㅋ' })); ok(!L.judge(null, { r: 'c', j: 'ㄱ' }));
