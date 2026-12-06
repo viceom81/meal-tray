@@ -109,7 +109,7 @@ button.ab{cursor:pointer}
 .sam.show .sg{color:var(--ink)}
 .sam.act{border-color:var(--amber);border-style:solid}
 /* 글자 만드는 칸: 한글 글자 블록처럼 2단 (윗줄 초성·중성 맞대기, 아래 받침) */
-.bld{flex:0 0 auto;--dw:8rem;--ih0:3.7rem;--nbk:1.5;--ih:var(--ih0);--bw:8.6rem;gap:.4rem;padding:.7rem 1rem 1rem}
+.bld{flex:0 0 auto;--dw:8rem;--ih0:3.7rem;--nbk:1.5;--ih:var(--ih0);--bw:clamp(8.6rem,44vh,27rem);gap:.4rem;padding:.7rem 1rem 1rem}
 .bld.nb{--ih:calc(var(--ih0)*var(--nbk))}
 .bld.act{border-color:var(--amber);background:#FFFBEA}
 .steps{display:flex;gap:.4rem;justify-content:center}
@@ -154,11 +154,15 @@ button.ab{cursor:pointer}
 /* 합친 글자 미리보기: 한글 글자 블록 틀 (초성·중성·받침 칸) */
 .pvb{flex:none;align-self:center;width:var(--bw);display:flex;align-items:center;justify-content:center}
 .blk{position:relative;display:grid;width:var(--bw);height:var(--bw);border:4px solid var(--ink);border-radius:1.4rem;background:var(--paper);overflow:hidden;
-  grid-template-columns:1fr 1fr;grid-template-rows:1.2fr 1fr;grid-template-areas:"a b" "c c"}
-.blk.hz{grid-template-columns:1fr;grid-template-rows:1fr 1fr 1fr;grid-template-areas:"a" "b" "c"}
-.blk.nb{grid-template-rows:1fr;grid-template-areas:"a b"}
-.blk.nb.hz{grid-template-columns:1fr;grid-template-rows:1fr 1fr;grid-template-areas:"a" "b"}
-.blk i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--bw)*.3);line-height:1;color:#6B6B6B;border:1.5px dashed rgba(64,64,64,.25);min-width:0;min-height:0;transition:color .4s}
+  grid-template-columns:50fr 50fr;grid-template-rows:var(--vf-top) var(--vf-bot);grid-template-areas:"a b" "c c";
+  transition:grid-template-rows .28s ease,grid-template-columns .28s ease}
+/* 글자 틀 배치표(칸 비율 %) — 한 곳에서 관리. hangul-flip-v2.html 의 FRAME_LAYOUT 과 같은 값 */
+.blk{--vf-top:60fr;--vf-bot:40fr;--hf-a:38fr;--hf-b:28fr;--hf-c:34fr;--hn-a:55fr;--hn-b:45fr}
+.blk.hz{grid-template-columns:1fr;grid-template-rows:var(--hf-a) var(--hf-b) var(--hf-c);grid-template-areas:"a" "b" "c"}
+.blk.nb{grid-template-columns:50fr 50fr;grid-template-rows:1fr;grid-template-areas:"a b"}
+.blk.nb.hz{grid-template-columns:1fr;grid-template-rows:var(--hn-a) var(--hn-b);grid-template-areas:"a" "b"}
+@media (prefers-reduced-motion:reduce){.blk{transition:none}}
+.blk i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--bw)*.3);line-height:1;color:#6B6B6B;border:1.5px dotted rgba(64,64,64,.35);min-width:0;min-height:0;transition:color .4s}
 .blk .c0{grid-area:a;background:var(--sky-l)}.blk .c1{grid-area:b;background:var(--pink)}.blk .c2{grid-area:c;background:var(--green-l)}
 .blk.nb .c2{display:none}
 .blk i.lk{color:var(--ink)}

@@ -42,10 +42,10 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 /* ===== 무대 ===== */
 #stage{position:absolute;inset:0;display:grid;gap:.5rem 1.4rem;padding:.6rem 1.2rem .8rem;
   grid-template-columns:minmax(0,.85fr) minmax(0,1.6fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "hero work";
-  --pic:min(21vw,36vh);--s:min(14vw,29vh,17rem);--ps:clamp(60px,min(10vw,17vh),150px)}
+  --pic:min(21vw,36vh);--s:min(14vw,29vh,17rem);--ps:clamp(60px,min(10vw,17vh),150px);--F:min(31vw,47vh)}
 @media (orientation:portrait){
   #stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "hero" "work";gap:.5rem;
-    --pic:min(28vw,12.5vh);--s:min(32vw,13vh,17rem);--ps:clamp(60px,min(17vw,12vh),150px)}
+    --pic:min(28vw,12.5vh);--s:min(32vw,13vh,17rem);--ps:clamp(60px,min(17vw,12vh),150px);--F:min(64vw,31vh)}
 }
 #stage[data-mode=C]{--s:min(11vw,27vh,16rem)}
 @media (orientation:portrait){#stage[data-mode=C]{--s:min(24vw,12vh,14rem)}}
@@ -94,25 +94,28 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .btn.hint{animation:glow 2.4s ease-in-out infinite}
 @media (max-height:520px) and (orientation:landscape){.btn.big{min-height:60px;font-size:1.7rem;padding:0 1.2rem}.btn{font-size:1.5rem;padding:0 1rem}}
 
-/* ===== 글자 칸(자리가 곧 구조) ===== */
-.fr{position:relative;display:grid;grid-template-columns:var(--s) var(--s);grid-template-rows:var(--s);column-gap:.5rem;row-gap:.5rem;justify-content:center;align-content:start;flex:none;transition:column-gap 1.3s ease-in-out,row-gap 1.3s ease-in-out}
-.fr.has-f{grid-template-rows:var(--s) calc(var(--s)*.66)}
-.fr.joined,.fr.B{column-gap:0;row-gap:0}
-.slot{position:relative;border:.28rem dashed #6F8294;border-radius:1.2rem;background:rgba(255,255,255,.65);transition:background .6s,border-color .6s,opacity 1s}
-.slot.c{border-color:var(--sky-d)}.slot.v{border-color:var(--pink-d)}.slot.f{border-color:var(--grn-d);grid-column:1/3;grid-row:2}
-.slot.c.on{background:var(--sky-l);border-style:solid}.slot.v.on{background:var(--pink-l);border-style:solid}.slot.f.on{background:var(--grn-l);border-style:solid}
+/* ===== 글자 틀(정사각형 한 겹 안에서 칸이 나뉨) =====
+   칸 비율은 JS 상수표 FRAME_LAYOUT 한 곳에서 관리하고, 여기서는 --cx,--cy,--cw,--ch(칸 위치·크기 %) 변수만 읽는다. */
+.fr{position:relative;width:var(--F);height:var(--F);flex:none;box-sizing:border-box;border:.3rem solid var(--line);border-radius:1.6rem;background:#fff;overflow:hidden}
+.slot{position:absolute;box-sizing:border-box;border:2px dotted #8FA0B0;background:rgba(255,255,255,.7);
+  left:calc(var(--sx)*1% + var(--g,0px));top:calc(var(--sy)*1% + var(--g,0px));width:calc(var(--sw)*1% - 2*var(--g,0px));height:calc(var(--sh)*1% - 2*var(--g,0px));
+  transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease,background .6s,border-color .6s,opacity 1s}
+.slot.c{--sx:var(--cx);--sy:var(--cy);--sw:var(--cw);--sh:var(--ch);background:rgba(207,234,248,.55);border-color:var(--sky-d)}
+.slot.v{--sx:var(--vx);--sy:var(--vy);--sw:var(--vw);--sh:var(--vh);background:rgba(255,224,214,.55);border-color:var(--pink-d)}
+.slot.f{--sx:var(--fx);--sy:var(--fy);--sw:var(--fw);--sh:var(--fh);--g:var(--g2,0px);background:rgba(220,244,210,.6);border-color:var(--grn-d)}
+.slot.c,.slot.v{--g:var(--g1,0px)}
+.slot.c.on{background:var(--sky-l)}.slot.v.on{background:var(--pink-l)}.slot.f.on{background:var(--grn-l)}
 .slot.next{animation:breathe 3s ease-in-out infinite}
-.slot .mk{position:absolute;left:50%;top:50%;width:26%;height:26%;transform:translate(-50%,-50%);opacity:.28}
-.slot.f .mk{height:60%;width:auto;aspect-ratio:1}
+.slot .mk{position:absolute;left:.45rem;top:.4rem;height:clamp(16px,22%,34px);aspect-ratio:1;opacity:.75}
 .mk{display:block;background:currentColor}
 .slot.c .mk,.pc.cons .mk{color:var(--sky-d)}.slot.v .mk,.pc.vow .mk{color:var(--pink-d)}.slot.f .mk,.pc.fin .mk{color:var(--grn-d)}
 .mk-v{border-radius:50%}.mk-f{clip-path:polygon(50% 0,100% 100%,0 100%)}
-.fr.joined .slot,.fr.glyphon .slot{opacity:0}
-.glyph{position:absolute;inset:0;display:grid;place-items:center;background:#fff;border:.4rem solid var(--grn-d);border-radius:1.4rem;font-size:calc(var(--s)*1.25);line-height:1;opacity:0;transition:opacity 1.2s ease;pointer-events:none;color:var(--ink)}
+.fr.glyphon .slot{opacity:0}
+.glyph{position:absolute;inset:0;display:grid;place-items:center;background:#fff;font-size:calc(var(--F)*.86);line-height:1;opacity:0;transition:opacity 1.2s ease;pointer-events:none;color:var(--ink);box-shadow:inset 0 0 0 .3rem var(--grn-d)}
 .fr.glyphon .glyph{opacity:1}
-.fr.has-f .glyph{font-size:calc(var(--s)*1.3)}
-.fr.C{height:calc(var(--s)*1.12)}.fr.C.has-f{height:calc(var(--s)*2.2)}
-.fr.C{transition:none}
+.fr.C .slot{transition:background .6s,border-color .6s,opacity 1s}
+html.fx-lite .slot{transition:background .01s,border-color .01s,opacity .01s}
+@media (prefers-reduced-motion:reduce){.slot{transition:none}}
 
 /* ===== 자모 조각(레이어 위에서 날아다님) ===== */
 #layer{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:hidden}
@@ -125,6 +128,10 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .pc.vow .mk{left:.2em;top:.2em}
 .pc.att{z-index:30;outline:.1em solid var(--amber);outline-offset:.04em}
 .pc.lock{box-shadow:none;z-index:22}
+.pc.inslot{border-radius:1rem}
+.pc.inslot .g{transform:translateY(-.07em)}
+.pc.inslot .mk{left:.5rem;top:.45rem;width:20px;height:20px}
+.slot.filled .mk{display:none}
 .pc.hid{opacity:0;pointer-events:none}
 .pc.gone{opacity:0!important;pointer-events:none;transition:opacity .7s ease!important}
 .pc.dim{opacity:.28}
@@ -311,6 +318,25 @@ var Sound={on:true,
       stop:function(){try{g.gain.setTargetAtTime(0,c.currentTime,.06);o.stop(c.currentTime+.4)}catch(e){}}};
   }
 };
+/* ===== 글자 틀 배치표(칸 비율 %, 틀 전체 = 100×100) — 여기 한 곳에서만 관리 =====
+   세로 모음(ㅏㅑㅓㅕㅣ): 초성 왼쪽·중성 오른쪽, 받침은 둘 아래 가로로 길게
+   가로 모음(ㅗㅛㅜㅠㅡ): 초성 위·중성 아래, 받침은 그 아래
+   각 칸 = [x, y, 폭, 높이] */
+var FRAME_LAYOUT={
+  v:{nof:{c:[0,0,50,100],v:[50,0,50,100]},
+     f:  {c:[0,0,50,60], v:[50,0,50,60], f:[0,60,100,40]}},
+  h:{nof:{c:[0,0,100,55],v:[0,55,100,45]},
+     f:  {c:[0,0,100,38],v:[0,38,100,28],f:[0,66,100,34]}}
+};
+var HVOW='ㅗㅛㅜㅠㅡ';
+function orientOf(v){return HVOW.indexOf(v)>=0?'h':'v';}
+function applyLayout(fr,o,hasF){
+  var t=FRAME_LAYOUT[o][hasF?'f':'nof'];
+  ['c','v','f'].forEach(function(r){var a=t[r]||FRAME_LAYOUT[o].f[r];
+    fr.style.setProperty('--'+r+'x',a[0]);fr.style.setProperty('--'+r+'y',a[1]);fr.style.setProperty('--'+r+'w',a[2]);fr.style.setProperty('--'+r+'h',a[3]);});
+  fr.dataset.o=o;fr.dataset.hf=hasF?'1':'0';ST.orient=o;
+}
+
 /* ===== 그림(기존 목업 것 재사용) ===== */
 var S='stroke="#5B4636" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
 function sv(l,b){return '<svg viewBox="0 0 120 120" role="img" aria-label="'+l+'">'+b+'</svg>';}
@@ -338,11 +364,11 @@ var ICON={
  hold:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
  redo:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-3-6.2M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-var DIS={'ㅇ':['ㄱ','ㅁ','ㄴ'],'ㄱ':['ㅇ','ㅋ','ㄴ'],'ㅏ':['ㅑ','ㅓ','ㅗ'],'ㅣ':['ㅡ','ㅏ','ㅜ'],'ㅁ':['ㄴ','ㅇ','ㅂ']};
+var DIS={'ㅇ':['ㄱ','ㅁ','ㄴ'],'ㅗ':['ㅜ','ㅡ','ㅏ'],'ㅜ':['ㅗ','ㅡ','ㅣ'],'ㅠ':['ㅜ','ㅛ','ㅕ'],'ㄴ':['ㄷ','ㅁ','ㅇ'],'ㄱ':['ㅇ','ㅋ','ㄴ'],'ㅏ':['ㅑ','ㅓ','ㅗ'],'ㅣ':['ㅡ','ㅏ','ㅜ'],'ㅁ':['ㄴ','ㅇ','ㅂ']};
 var LV={
-  easy:{nm:'쉬움',word:'아기',nd:1,hf:.6,bundle:'소리 없는 ㅇ 꾸러미',desc:'보기 2개 · 도움이 빨리 · 받침 없음 · 견본 보임',alts:['우유']},
-  normal:{nm:'보통',word:'아기',nd:2,hf:1,bundle:'ㅏ·ㅑ 짝 꾸러미',desc:'보기 3개 · 견본 숨김 · 받침 없음',alts:['우유','나무']},
-  hard:{nm:'어려움',word:'감',nd:3,hf:1.5,bundle:'받침 ㅁ·ㄴ 꾸러미',desc:'보기 4개 · 받침 칸 열림 · 도움 천천히',alts:['곰','나무']}
+  easy:{nm:'쉬움',word:'아기',words:['아기','우유'],nd:1,hf:.6,bundle:'소리 없는 ㅇ 꾸러미',desc:'보기 2개 · 도움이 빨리 · 받침 없음 · 견본 보임',alts:['우유']},
+  normal:{nm:'보통',word:'아기',words:['아기','우유','나무'],nd:2,hf:1,bundle:'ㅏ·ㅑ 짝 꾸러미',desc:'보기 3개 · 견본 숨김 · 받침 없음',alts:['우유','나무']},
+  hard:{nm:'어려움',word:'감',words:['감','곰'],nd:3,hf:1.5,bundle:'받침 ㅁ·ㄴ 꾸러미',desc:'보기 4개 · 받침 칸 열림 · 도움 천천히',alts:['곰','나무']}
 };
 var STEPS={easy:[['demo',0],['one',0],['demo',1],['one',1]],normal:[['demo',0],['one',0],['one',1],['two',1]],hard:[['demo',0],['one',0],['two',0],['all',0]]};
 var STEPNM={demo:'시범',one:'빈칸 하나',two:'빈칸 둘',all:'혼자'};
@@ -351,7 +377,7 @@ var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelect
 var qs=new URLSearchParams(location.search);
 var HINT_BASE=+qs.get('hint')||4;
 var LITE=false,mq=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
-var ST={mode:'A',lv:'easy',si:0,phase:'intro',done:[],syls:[],word:'',timers:[]};
+var ST={mode:'A',lv:'easy',wi:0,orient:'v',si:0,phase:'intro',done:[],syls:[],word:'',timers:[]};
 var PCS=[],layer=$('#layer');
 function later(fn,ms){var t=setTimeout(fn,ms);ST.timers.push(t);return t;}
 function clearAll(){ST.timers.forEach(clearTimeout);ST.timers=[];Pk.stop();C.stop();}
@@ -369,7 +395,15 @@ function rectIn(el){var L=layer.getBoundingClientRect(),r=el.getBoundingClientRe
 function place(pc,tg,dur){
   if(!tg||!tg.isConnected)return;
   var r=rectIn(tg),k=+(tg.dataset.k||.88),sz=Math.min(r.w,r.h)*k;
+  if(pc._tg&&pc._tg!==tg&&pc._tg.classList)pc._tg.classList.remove('filled');
   pc._tg=tg;
+  if(tg.classList.contains('slot')){tg.classList.add('filled');   /* 글자 틀 칸: 칸을 꽉 채우는 조각, 글자는 칸에 맞춰 크게 */
+    var w=r.w*.9,h=r.h*.9;pc.classList.add('inslot');
+    pc.style.transition=(dur&&!LITE)?['left','top','width','height','font-size'].map(function(p){return p+' '+dur+'ms ease-in-out'}).join(','):'none';
+    pc.style.left=(r.x+(r.w-w)/2)+'px';pc.style.top=(r.y+(r.h-h)/2)+'px';pc.style.width=w+'px';pc.style.height=h+'px';
+    pc.style.fontSize=Math.min(h*.98,w*.88)+'px';return;
+  }
+  pc.classList.remove('inslot');
   pc.style.transition=(dur&&!LITE)?['left','top','width','height','font-size'].map(function(p){return p+' '+dur+'ms ease-in-out'}).join(','):'none';
   pc.style.left=(r.x+(r.w-sz)/2)+'px';pc.style.top=(r.y+(r.h-sz)/2)+'px';
   pc.style.width=sz+'px';pc.style.height=sz+'px';pc.style.fontSize=(sz*.55)+'px';
@@ -422,12 +456,12 @@ function bindHero(){
 /* ===== 전체 그리기(시안·수준 바뀔 때) ===== */
 function render(){
   clearAll();clearLayer();
-  var L=lv();ST.word=L.word;ST.si=0;ST.phase='intro';ST.done=[];
+  var L=lv();var ws=L.words,ow=qs.get('w');ST.word=(ow&&PICS[ow]&&render.first)?ow:ws[ST.wi%ws.length];render.first=false;ST.si=0;ST.phase='intro';ST.done=[];
   ST.syls=ST.word.split('').map(function(ch){var d=decompose(ch);return {ch:ch,c:d.c,v:d.v,f:d.f};});
   $('#stage').dataset.mode=ST.mode;
   $('#mimg').src='../img/mascot/mascot_idle.png';
   $('#hero').innerHTML=heroHtml();
-  $('#chip').innerHTML='꾸러미 「'+L.bundle+'」 · 낱말 10개 중 1번';
+  $('#chip').innerHTML='꾸러미 「'+L.bundle+'」 · 낱말 10개 중 '+(ST.wi%ws.length+1)+'번';
   $('#pic').classList.add('invite');
   drawWrow();bindHero();
   var lbl={A:'조각 모아요',B:'쪼개 봐요',C:'소리 이어요'}[ST.mode];
@@ -455,16 +489,19 @@ function wordDone(){
   $('#mimg').src='../img/mascot/mascot_hover.png';
   msg('<b>'+ST.word+'</b>! 잘했어요','ok');
   $('#work').innerHTML='<div class="fin" style="grid-column:1/-1"><div class="bw">'+ST.word+'</div><button class="btn pri big" id="again">'+ICON.redo+' 한 번 더</button></div>';
-  $('#again').onclick=render;
+  $('#again').onclick=function(){ST.wi++;render();};
 }
 function nextAfter(ms,fn){later(fn,ms);}
 
 /* ===== 글자 칸 ===== */
-function frameHtml(s,cls){
-  return '<div class="fr '+(s.f?'has-f ':'')+(cls||'')+'" id="fr"><div class="slot c" data-r="c"><i class="mk mk-c"></i></div><div class="slot v" data-r="v"><i class="mk mk-v"></i></div>'+
+function frameHtml(s,cls,known){
+  var o=known?orientOf(s.v):ST.orient;
+  return '<div class="fr '+(s.f?'has-f ':'')+(cls||'')+'" id="fr" data-o0="'+o+'"><div class="slot c" data-r="c"><i class="mk mk-c"></i></div><div class="slot v" data-r="v"><i class="mk mk-v"></i></div>'+
     (s.f?'<div class="slot f" data-r="f"><i class="mk mk-f"></i></div>':'')+'<div class="glyph" id="gl" aria-hidden="true">'+s.ch+'</div></div>';
 }
 function slotEl(r){return $('#fr .slot.'+r);}
+function initFrame(){var fr=$('#fr');if(!fr)return;var o=fr.dataset.o0||ST.orient;fr.style.transition='none';applyLayout(fr,o,fr.classList.contains('has-f'));}
+function setOrient(o){var fr=$('#fr');if(!fr||fr.dataset.o===o)return;applyLayout(fr,o,fr.classList.contains('has-f'));follow(500);}
 function shuf(a,seed){var r=a.slice(),x=seed*7+3;for(var i=r.length-1;i>0;i--){x=(x*131+17)%997;var j=x%(i+1);var t=r[i];r[i]=r[j];r[j]=t;}return r;}
 
 /* ===== 고르기 도구(시안 A·B 공용): 조각 한 번 누르면 날아가 붙고 「정해요」로 확정 ===== */
@@ -509,6 +546,7 @@ Pk.confirm=function(){
     pc.classList.remove('att');pc.classList.add('lock');slot.dataset.lock='1';slot.classList.add('on');slot.classList.remove('next');
     $('#ok').disabled=true;
     Sound.pick(sndOf(t.j,t.r));                              /* 딩 + 자모 소리 */
+    if(r==='v')setOrient(orientOf(t.j));        /* 모음이 정해지면 칸 배치가 확정(세로형/가로형) */
     if(Pk.cfg.onLock)Pk.cfg.onLock(t,pc);
     if(!Pk.cfg.mixed)PCS.filter(function(p){return !p.classList.contains('lock')}).forEach(function(p){p.classList.add('gone');later(function(){rmPiece(p)},800)});
     if(!Pk.todo.length){msg('모두 붙었어요','ok');later(Pk.cfg.onDone,1100);}
@@ -545,13 +583,13 @@ A.start=function(){ST.si=0;A.syl();};
 A.syl=function(){
   var s=ST.syls[ST.si],todo=[{r:'c',j:s.c},{r:'v',j:s.v}];if(s.f)todo.push({r:'f',j:s.f});
   $('#work').innerHTML='<div class="col">'+frameHtml(s,'A')+'</div>'+sideHtml();
-  clearLayer();
+  initFrame();clearLayer();
   Pk.begin({todo:todo,onDone:A.merge,prompt:function(t){return t.r==='c'?'첫 칸에 들어갈 조각을 골라요':t.r==='v'?'이번엔 모음 조각이에요':'받침 조각이 아래로 와요';}});
 };
 A.merge=function(){
-  var s=ST.syls[ST.si],fr=$('#fr');fr.classList.add('joined');follow(1500);var tr=$('#tray');if(tr)tr.innerHTML='';
-  later(function(){fr.classList.add('glyphon');PCS.forEach(function(p){p.classList.add('fade');p.style.opacity=0});Sound.say(s.ch);fillWrow(ST.si);msg('<b>'+s.ch+'</b> 글자가 됐어요','ok');},1500);
-  later(function(){ST.si++;if(ST.si<ST.syls.length)A.syl();else wordDone();},3600);
+  var s=ST.syls[ST.si],fr=$('#fr');var tr=$('#tray');if(tr)tr.innerHTML='';
+  later(function(){fr.classList.add('glyphon');PCS.forEach(function(p){p.classList.add('fade');p.style.opacity=0});Sound.say(s.ch);fillWrow(ST.si);msg('<b>'+s.ch+'</b> 글자가 됐어요','ok');},900);
+  later(function(){ST.si++;if(ST.si<ST.syls.length)A.syl();else wordDone();},3000);
 };
 
 /* ===== 시안 B : 쪼개고 붙여요(소리 상자) ===== */
@@ -560,12 +598,14 @@ B.start=function(){B.bi=0;B.step();};
 B.step=function(){
   var st=STEPS[ST.lv][B.bi],mode=st[0];ST.si=st[1];
   var s=ST.syls[ST.si],roles=['c','v'].concat(s.f?['f']:[]);
-  B.roles=roles;B.mode=mode;B.s=s;
+  var miss=mode==='one'?[s.f?'f':(ST.si%2===0?'v':'c')]:mode==='two'?(s.f?['v','f']:['c','v']):mode==='all'?roles.slice():[];
+  var known=mode==='demo'||miss.indexOf('v')<0;
+  B.roles=roles;B.mode=mode;B.s=s;B.miss=miss;
   var sd='';STEPS[ST.lv].forEach(function(x,i){sd+='<span class="'+(i===B.bi?'cur':(i<B.bi?'past':''))+'"><i></i>'+STEPNM[x[0]]+'</span>';});
   var sb='';roles.forEach(function(r,i){sb+='<div class="sc'+(r==='c'&&s.c==='ㅇ'?' sil':'')+'" data-r="'+r+'" data-i="'+i+'"><i class="n">'+(i+1)+'</i><button class="spk" aria-label="소리 듣기">'+ICON.spk+'</button></div>';});
   var ctl=mode==='demo'?'<div class="side"><div class="crow"><button class="btn big pri" id="bsplit">'+ICON.split+' 쪼개요</button><button class="btn big pri" id="bjoin" disabled>'+ICON.join+' 붙여요</button></div></div>':sideHtml();
-  $('#work').innerHTML='<div class="col"><div class="steps">'+sd+'</div>'+frameHtml(s,'B')+'<div class="sbox" id="sbox">'+sb+'</div></div>'+ctl;
-  clearLayer();
+  $('#work').innerHTML='<div class="col"><div class="steps">'+sd+'</div>'+frameHtml(s,'B',known)+'<div class="sbox" id="sbox">'+sb+'</div></div>'+ctl;
+  initFrame();clearLayer();
   $$('#sbox .sc').forEach(function(c){$('.spk',c).onclick=function(){var r=c.dataset.r;if(c.classList.contains('lit')||mode==='demo'&&B.split)Sound.say(sndOf(s[r],r));};});
   if(mode==='demo')B.demo();else B.fill(mode);
   requestAnimationFrame(relayout);setTimeout(relayout,120);
@@ -593,10 +633,7 @@ B.demo=function(){
   };
 };
 B.fill=function(mode){
-  var s=B.s,roles=B.roles,miss;
-  if(mode==='one')miss=[s.f?'f':(ST.si%2===0?'v':'c')];
-  else if(mode==='two')miss=s.f?['v','f']:['c','v'];
-  else miss=roles.slice();
+  var s=B.s,roles=B.roles,miss=B.miss;
   var cells=$$('#sbox .sc');
   roles.forEach(function(r,i){if(miss.indexOf(r)<0){var sl=slotEl(r);sl.dataset.lock='1';sl.classList.add('on');mkPiece(s[r],r,sl,{cls:'lock'});cells[i].classList.add('lit');}});
   clearTimeout();
@@ -620,11 +657,11 @@ C.syl=function(){
   var s=ST.syls[ST.si];C.stop();C.s=s;C.N=s.f?2:1;C.p=0;C.tgt=0;C.said={};C.done=false;
   var tk='';var roles=['c','v'].concat(s.f?['f']:[]);
   roles.forEach(function(r,i){var pos=C.N===1?(i===0?0:100):i*50;tk+='<div class="mini '+ROLE_CLS(r)+'" style="left:'+pos+'%"><i class="mk mk-'+r+'"></i><span>'+s[r]+'</span></div>';});
-  $('#work').innerHTML='<div class="col">'+frameHtml(s,'C')+'</div>'+
+  $('#work').innerHTML='<div class="col">'+frameHtml(s,'C',true)+'</div>'+
     '<div class="side"><div class="sline"><div class="trk" id="trk" aria-hidden="false"><div class="tf" id="tf"></div>'+tk+'<button class="thumb" id="thumb" role="slider" aria-label="소리 줄 따라 밀기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'+ICON.lr+'</button></div></div>'+
     '<div class="crow"><button class="btn big pri" id="hold">'+ICON.hold+' 누르고 있기</button></div>'+
     '<div class="crow"><button class="btn" id="bk" aria-label="한 칸 뒤로">◀</button><button class="btn" id="fw" aria-label="한 칸 앞으로">▶</button></div></div>';
-  clearLayer();
+  initFrame();clearLayer();
   roles.forEach(function(r){mkPiece(s[r],r,slotEl(r),{cls:'lock'}).style.pointerEvents='none';});
   C.bind();C.setP(0);
   msg('손가락으로 소리 줄을 천천히 밀어요. 어려우면 「누르고 있기」');
@@ -657,11 +694,10 @@ C.tick=function(now){
 };
 C.setP=function(p){
   var s=C.s,fr=$('#fr');if(!fr)return;
-  var sw=slotEl('c').offsetWidth,sh=slotEl('c').offsetHeight;
+  var G=fr.offsetWidth*.06;   /* 떨어져 있던 칸이 소리를 이을수록 맞붙어 틀을 채움 */
   var q1=Math.min(p,1),q2=Math.max(0,Math.min(1,p-1));
-  fr.style.columnGap=(sw*1.0*(1-q1))+'px';
-  if(s.f)fr.style.rowGap=(sh*.5*(1-q2))+'px';
-  fr.style.transition='none';
+  fr.style.setProperty('--g1',(G*(1-q1))+'px');
+  fr.style.setProperty('--g2',(G*(1-(s.f?q2:1)))+'px');
   relayout();
   var pct=p/C.N*100;$('#thumb').style.left=pct+'%';$('#tf').style.width=pct+'%';$('#thumb').setAttribute('aria-valuenow',Math.round(pct));
   $$('#trk .mini').forEach(function(m,i){var pos=C.N===1?(i===0?0:1):i*.5;m.style.opacity=(p>=pos*C.N-1e-3||p>=pos*C.N-.12)?1:.85;});
@@ -717,17 +753,17 @@ $('#tbtn').onclick=function(){var on=!$('#teacher').classList.contains('on');$('
 $('#tclose').onclick=function(){$('#teacher').classList.remove('on');$('#tbtn').setAttribute('aria-pressed','false');};
 $$('.tt button').forEach(function(b){b.onclick=function(){$$('.tt button').forEach(function(x){x.classList.toggle('on',x===b)});$$('.tp').forEach(function(p){p.classList.toggle('on',p.id==='tp'+b.dataset.tp)});};});
 $('#hrange').oninput=function(){HINT_BASE=+this.value;$('#hv').textContent=this.value;buildLad();};
-$$('#tlv button').forEach(function(b){b.onclick=function(){ST.lv=b.dataset.lv;render();};});
+$$('#tlv button').forEach(function(b){b.onclick=function(){ST.lv=b.dataset.lv;ST.wi=0;render();};});
 
 /* ===== 바 단추 ===== */
 $$('#tabs .tab').forEach(function(b){b.onclick=function(){ST.mode=b.dataset.mode;render();};});
-$$('#lvl button').forEach(function(b){b.onclick=function(){ST.lv=b.dataset.lv;render();};});
+$$('#lvl button').forEach(function(b){b.onclick=function(){ST.lv=b.dataset.lv;ST.wi=0;render();};});
 $('#fxbtn').onclick=function(){setLite(!LITE);};
 buildCards();
 var m0=qs.get('m'),l0=qs.get('lv');if(/^[ABC]$/.test(m0||''))ST.mode=m0;if(LV[l0])ST.lv=l0;
 setLite(qs.get('fx')==='lite'||!!(mq&&mq.matches));
 $('#hrange').value=Math.max(2,Math.min(10,HINT_BASE));$('#hv').textContent=HINT_BASE;
-render();
+render.first=true;render();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
 })();
 </script>
