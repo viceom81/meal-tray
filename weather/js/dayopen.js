@@ -225,6 +225,7 @@
     { k: 'lunch', name: '급식 전', tip: '점심시간 · 그 20분 전부터', slots: ['tray', 'brush', 'timetable'] },
     { k: 'dismiss', name: '하교', tip: '하교 지도·수업 끝', slots: ['timetable', 'daily'] }
   ];
+  try { if (global.JMHangulHooks) global.JMHangulHooks.seedDaySlots(TSL); } catch (e) {} // 글자 짝꿍(B팀, js/hangul-hooks.js): 「급식 전」 기본 칸에 급식 글자 — 처음 만드는 묶음에만(저장된 묶음은 그대로)
   var TSBY = {}; TSL.forEach(function (t) { TSBY[t.k] = t; });
   var LUNCH_LEAD = 20;
   function curCourse() { try { var c = global.Notices && Notices.view ? Notices.view().course : '초등'; return c === '전체' ? '초등' : c; } catch (e) { return '초등'; } }

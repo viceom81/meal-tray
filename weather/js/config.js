@@ -137,6 +137,8 @@ window.WEATHER_CONFIG = {
   gallery: { base: 'https://viceom81.github.io/jm-gallery/', rulesUrl: 'https://viceom81.github.io/jm-gallery/rules.json', backend: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec' },
   // 하루 열기 「시간대 묶음」(js/dayopen.js): false 면 옛 모습(묶음 줄 + 칸 줄)으로 — 저장된 묶음은 그대로 남아요
   dayOpenSlots: true,
+  // 글자 짝꿍 곳곳에(js/hangul-hooks.js): false 면 창 제목 옆 「가+」·달력 위젯·급식판 칭찬 화면 단추·하루 열기 「○○ 글자 만들기」 칸이 모두 사라져요
+  hangulHooks: true,
   neon: { scale: 0.68, dateEverySec: 10, dateShowSec: 2.5 },  // scale: 그림 간판 크기(1 = 원래 크기)
 
   // 쉬는 시간 안내창(js/recess.js): 수업 사이 빈 시간이 시작되면 「쉬는 시간 · 2교시 전 · 남은 시간」이 떠요(점심시간·수업 중·하교 뒤는 안 떠요)
