@@ -29,7 +29,7 @@
 <title>오늘의 급식판 차리기 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../weather/img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tray.css?v=20261204u">
+<link rel="stylesheet" href="css/tray.css?v=20261206a">
 </head>
 <body>
 <div class="app" id="app">
@@ -46,6 +46,7 @@
     </nav>
     <div class="tools">
       <button class="tool" id="readAll" type="button" aria-label="메뉴 읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>메뉴 읽어 주기</span></button>
+      <button class="tool" id="lvOpen" type="button" aria-label="수준 바꾸기: 쉬움 보통 어려움"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M12 20V8M19 20V4"/></svg><span>수준 바꾸기</span></button>
       <button class="tool" id="mute" type="button" aria-pressed="false"><svg id="muteIcon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="muteText">소리 켜짐</span></button>
     </div>
   </header>
@@ -67,6 +68,14 @@
     </div>
     <section class="notice" id="notice" hidden></section>
   </main>
+</div>
+
+<div class="overlay lvpick" id="lvPick" hidden role="dialog" aria-modal="true" aria-labelledby="lpTitle">
+  <div class="lpbox">
+    <div class="lphead"><h2 id="lpTitle">어떤 수준으로 할까요?</h2><button class="lpsay" id="lpSay" type="button" aria-label="읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg></button></div>
+    <div class="lprow" id="lpRow"></div>
+    <button class="big ghost lpskip" id="lpSkip" type="button">그대로 시작</button>
+  </div>
 </div>
 
 <div class="overlay" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="doneTitle">
@@ -114,8 +123,8 @@
   </div>
 </div>
 
-<script src="js/core.js?v=20261204u"></script>
-<script src="js/bw.js?v=20261204u"></script>
-<script src="js/app.js?v=20261204u"></script>
+<script src="js/core.js?v=20261206a"></script>
+<script src="js/bw.js?v=20261206a"></script>
+<script src="js/app.js?v=20261206a"></script>
 </body>
 </html>

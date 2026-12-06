@@ -189,3 +189,26 @@ h1 b{color:var(--brown);font-weight:400}
 @media(max-height:960px){:root{--chrome:216px}.nav,.tool,.reset{min-height:64px}.lv{min-height:78px}.app{gap:8px;padding-top:8px;padding-bottom:10px}.msg{min-height:2.6em;padding:6px 12px}}
 @media(max-height:800px){:root{--chrome:176px}.brand img{height:44px}.nav,.tool,.reset{min-height:56px}.lv{min-height:64px;padding:4px 12px}.lv svg{width:clamp(40px,3.4vw,56px)}.lv .c{display:none}.datebox strong{font-size:clamp(22px,2.1vw,34px)}.chip{margin-top:1px;font-size:14px}.app{gap:6px}.msg{min-height:2.4em;font-size:clamp(15px,1.2vw,22px)}}
 @media(max-height:660px){:root{--chrome:150px}.brand{display:none}.nav,.tool,.reset{min-height:48px;font-size:16px}.lv{min-height:52px}.lv svg{width:40px}.lv .n{display:none}.lv .m{font-size:clamp(17px,1.5vw,24px)}.msg{min-height:0}}
+
+/* 시작 화면: 수준 고르기(쉬움·보통·어려움) — 글을 못 읽어도 그림으로 고르는 큰 단추 */
+.lpbox{display:grid;gap:clamp(10px,2vh,22px);width:min(96vw,1500px);max-height:96dvh;padding:clamp(14px,2.4vh,30px) clamp(14px,2vw,34px);border-radius:32px;background:var(--bg);box-shadow:0 30px 60px -20px #000a;overflow:auto;word-break:keep-all}
+.lphead{display:flex;align-items:center;justify-content:center;gap:14px}
+.lphead h2{margin:0;font:400 clamp(26px,3vw,54px)/1.15 var(--jua);text-align:center;text-wrap:balance}
+.lpsay{display:grid;place-items:center;flex:none;width:72px;height:72px;border:3px solid var(--line);border-radius:50%;background:var(--card)}
+.lpsay svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,26px)}
+.lpb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1vh,12px);min-height:max(56px,clamp(150px,34vh,420px));padding:clamp(18px,2.4vh,30px) 8px 10px;border:8px solid var(--line);border-radius:36px;background:var(--card);box-shadow:0 10px 0 #0000001a;touch-action:manipulation}
+.lpb:active{transform:scale(.97)}
+.lpb.l1{border-color:#8ed1a0;background:#f2fbf4}.lpb.l2{border-color:#7cc4ee;background:#f1f9fe}.lpb.l3{border-color:#f2a65a;background:#fff6ea}
+.lpb.last{box-shadow:0 0 0 10px #ffb80080,0 10px 0 #0000001a}
+.lpmark{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:800;font-size:clamp(18px,2.4vmin,30px);line-height:1;padding:8px 22px;border-radius:999px;background:#ffd45c;color:#6b4a00;white-space:nowrap}
+.lpic{display:grid;place-items:center;width:100%;min-height:0;flex:1 1 auto}
+.lpic svg{width:min(88%,clamp(110px,15vw,300px));max-height:clamp(60px,18vh,200px);height:auto}
+.lpt{display:grid;justify-items:center;gap:clamp(2px,.6vh,8px)}
+.lpn{font:400 clamp(30px,3.6vw,64px)/1.1 var(--jua)}
+.lps{font-weight:800;font-size:clamp(16px,1.5vw,28px);color:var(--soft);text-align:center;text-wrap:balance}
+.lpskip{justify-self:center;min-height:72px}
+@media(max-aspect-ratio:3/4){.lprow{grid-template-columns:1fr}.lpb{flex-direction:row;gap:14px;min-height:clamp(100px,19vh,200px);padding:14px 16px}.lpic{width:34%;flex:none}.lpic svg{width:100%;max-height:100%}.lpn,.lps{text-align:left}.lpt{justify-items:start}}
+@media(max-height:560px){.lpbox{gap:8px;padding:10px 14px}.lphead h2{font-size:24px}.lpsay{width:56px;height:56px}.lpb{min-height:max(56px,100px);border-width:5px;padding:12px 6px 6px;border-radius:24px}.lpn{font-size:28px}.lps{font-size:15px}.lpskip{min-height:56px}.lpmark{top:-12px;padding:5px 16px;font-size:16px}}
+/* 낮은 가로 화면(844x390 등): 위 띠 단추 3개가 한 줄에 들어가도록 글자는 빼고 그림만(이름은 aria-label 로 읽어 줘요) */
+@media(max-height:660px){.tool span{display:none}.tool{padding:0 14px}}

@@ -226,7 +226,22 @@
     return d;
   }
 
-  return { W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
+
+  // 공통 수준(쉬움·보통·어려움) ↔ 급식판 단계. 쉬움=1(같은 그림), 보통=2(흑백 견본), 어려움=3(이름 보고)→4단계는 어려움 안에서 이어서.
+  // 저장: jm.level.tray = { level: 1|2|3, … } (상황판 level-kit 와 같은 모양, 이 앱 안의 독립 구현) · 기존 jm-tray.level(1~4)도 그대로 맞춰 둔다.
+  var KIT_KEY = 'jm.level.tray';
+  var SIMPLE = [
+    { id: 'easy', name: '쉬움', sub: '같은 그림 찾기', step: 1 },
+    { id: 'normal', name: '보통', sub: '흑백 그림 보고', step: 2 },
+    { id: 'hard', name: '어려움', sub: '이름 보고 놓기', step: 3 }
+  ];
+  function simpleNum(v) { if (v == null || v === '') return 0; for (var i = 0; i < SIMPLE.length; i++) if (SIMPLE[i].id === v || String(i + 1) === String(v)) return i + 1; return 0; }
+  function stepOfSimple(n) { n = simpleNum(n); return n ? SIMPLE[n - 1].step : 0; }
+  function simpleOfStep(step) { step = Math.round(+step); return step >= 1 && step <= 3 ? step : step === 4 ? 3 : 0; }
+  function readKit(raw) { try { var v = JSON.parse(raw || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function writeKit(raw, n) { var r = readKit(raw); r.level = n; return JSON.stringify(r); }   // days 등 다른 칸은 그대로 둔다
+
+  return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, ymdOf: ymdOf, toDate: toDate, addDays: addDays,

@@ -618,9 +618,39 @@
     } else { closeTrace(); maybeFinish(); }
   });
 
+  // ---------- 수준 고르기(쉬움·보통·어려움) ----------
+  // 저장: jm.level.tray = {level:1~3}(상황판 level-kit 과 같은 모양) + 기존 jm-tray.level(단계 1~4). 단계 줄에서 바꿔도 둘이 같이 맞춰진다.
+  function saveLevel() {
+    lsSet(LS_LEVEL, String(S.level));
+    var n = C.simpleOfStep(S.level); if (n) lsSet(C.KIT_KEY, C.writeKit(lsGet(C.KIT_KEY), n));
+  }
+  function lastSimple() { var n = C.simpleNum(C.readKit(lsGet(C.KIT_KEY)).level); return n || (lsGet(LS_LEVEL) ? C.simpleOfStep(parseInt(lsGet(LS_LEVEL), 10)) : 0); }
+  var PICK_SAY = '어떤 수준으로 할까요? 쉬움 보통 어려움 중에 눌러요.';
+  function openPick() {
+    var last = lastSimple();
+    $('#lpRow').innerHTML = C.SIMPLE.map(function (l, i) {
+      var n = i + 1;
+      return '<button type="button" class="lpb l' + n + (n === last ? ' last' : '') + '" data-n="' + n + '" aria-label="' + esc(l.name + '. ' + l.sub) + (n === last ? '. 지난번에 한 수준' : '') + '">' + (n === last ? '<i class="lpmark">지난번</i>' : '') +
+        '<span class="lpic">' + LV_ICON[l.step] + '</span><span class="lpt"><span class="lpn">' + esc(l.name) + '</span><span class="lps">' + esc(l.sub) + '</span></span></button>';
+    }).join('');
+    $('#lvPick').hidden = false;
+    var lb = $('#lpRow .lpb.last') || $('#lpRow .lpb'); try { lb.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closePick() { $('#lvPick').hidden = true; }
+  function choose(n) {
+    var step = C.stepOfSimple(n); if (!step) return;
+    S.level = step; saveLevel(); S.attempt = 0; closePick(); newRound();
+  }
+  $('#lpRow').addEventListener('click', function (e) { var b = e.target.closest('.lpb'); if (b) choose(+b.dataset.n); });
+  $('#lpSkip').addEventListener('click', closePick);
+  $('#lpSay').addEventListener('click', function () { speak(PICK_SAY); });
+  $('#lvOpen').addEventListener('click', openPick);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#lvPick').hidden) closePick(); });
+  $('#lvPick').addEventListener('click', function (e) { if (e.target === this) closePick(); });
+
   // ---------- 위 띠 단추 ----------
   $('#levels').addEventListener('click', function (e) {
-    var b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.lv; lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound();
+    var b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.lv; saveLevel(); S.attempt = 0; newRound();
   });
   function go(n) { S.follow = false; loadDay(C.addDays(S.ymd, n)); }
   $('#prevDay').addEventListener('click', function () { go(-1); });
@@ -631,7 +661,7 @@
   $('#readAll').addEventListener('click', function () { if (S.day) { speak((S.ymd === S.today ? '' : dayText(S.ymd) + ' ') + menuSentence().replace(/^오늘 급식은/, S.ymd === S.today ? '오늘 급식은' : '급식은')); } });
   $('#doneAgain').addEventListener('click', function () { S.attempt++; newRound(); });
   $('#doneFriend').addEventListener('click', function () { S.attempt++; newRound(); say('다음 친구 차례예요! ' + baseMsg(), '', false); speak('다음 친구 차례예요!'); });
-  $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); lsSet(LS_LEVEL, String(S.level)); S.attempt = 0; newRound(); });
+  $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); saveLevel(); S.attempt = 0; newRound(); });
   $('#doneClose').addEventListener('click', function () { $('#done').hidden = true; });
 
   // ---------- 자정 자동 전환 ----------
@@ -648,6 +678,7 @@
     foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
     window.__tray = { S: S, C: C, T: T };
     loadDay(S.today);
+    if (!Q.has('level') && Q.get('pick') !== '0') openPick();   // 시작 화면: 수준 고르기(?level= 로 열면 건너뜀, 「그대로 시작」·바깥·Esc 로도 건너뜀)
   }
   init();
 })();
