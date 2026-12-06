@@ -1,0 +1,70 @@
+/* dust-activity.css — 「미세먼지 고르기」 (js/dust-activity.js) · 수준 고르기 시작 화면 + 틀(lk-) 안의 그림. 이름은 da- 로 시작해요. */
+.da-pick { position: fixed; inset: 0; z-index: 2147481000; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; background: #FFFBF0; color: #1F2D3A; word-break: keep-all;
+  font: 400 clamp(18px, 2.6vmin, 30px)/1.25 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+.da-pick *, .da-pick *::before, .da-pick *::after { box-sizing: border-box; }
+.da-pick button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.da-pick button:focus-visible { outline: 4px solid #FFB400; outline-offset: 3px; }
+.da-pt { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
+.da-pback { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 112px; height: 72px; padding: 0 22px 0 14px; border-radius: 999px; border: 4px solid #00B0F0; background: #FFF; color: #0A7FB0; font-size: 30px; }
+.da-pback svg { width: 34px; height: 34px; flex: none; }
+.da-psay { flex: 1 1 auto; min-width: 0; min-height: 72px; padding: 6px 18px; border: 4px solid transparent; border-radius: 22px; background: #FFF; font-size: clamp(26px, 5.4vmin, 64px); line-height: 1.15; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.da-px { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #C9CFD6; background: #FFF; font-size: 34px; line-height: 1; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+.da-prow { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vmin, 28px); padding: 22px 16px 18px; }
+.da-lv { position: relative; min-width: 0; min-height: 160px; border-radius: 36px; border: 8px solid #BFE3F5; background: #FFF; box-shadow: 0 10px 0 rgba(60, 110, 150, .16); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.6vmin, 22px); padding: 12px 8px; }
+.da-lv:active { transform: scale(.97); }
+.da-lv.l1 { border-color: #8ED1A0; background: #F2FBF4; }
+.da-lv.l2 { border-color: #7CC4EE; background: #F1F9FE; }
+.da-lv.l3 { border-color: #F2A65A; background: #FFF6EA; }
+.da-lv.last { box-shadow: 0 0 0 10px rgba(255, 184, 0, .5), 0 10px 0 rgba(60, 110, 150, .16); }
+.da-mark { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: clamp(20px, 3vmin, 34px); line-height: 1; padding: 8px 22px; border-radius: 999px; background: #FFD45C; color: #6B4A00; white-space: nowrap; }
+.da-pics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 100%; }
+.da-pf { display: flex; width: clamp(40px, 11vmin, 150px); height: clamp(40px, 11vmin, 150px); }
+.da-pf img, .da-pf svg { width: 100%; height: 100%; object-fit: contain; }
+.da-ln { font-size: clamp(34px, 8vmin, 96px); line-height: 1; color: #1B6E94; }
+.da-ls { font-size: clamp(18px, 3vmin, 36px); line-height: 1.15; color: #5A6A78; text-align: center; overflow-wrap: anywhere; }
+
+/* 틀(lk-) 안: 동네 그림 + 오늘 얼굴 */
+.da-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 0; }
+.da-scene { height: 100%; max-height: 100%; width: auto; max-width: 100%; }
+.da-today { position: absolute; right: 4%; bottom: 4%; display: flex; align-items: center; gap: 8px; padding: 4px 18px 4px 6px; border-radius: 999px; background: #FFF; border: 5px solid var(--c, #3FB06A); font-size: clamp(26px, 5vmin, 56px); line-height: 1; color: var(--c, #1F2D3A); }
+.da-today .da-ic { width: clamp(44px, 9vmin, 90px); height: clamp(44px, 9vmin, 90px); display: flex; }
+.da-ic { display: flex; align-items: center; justify-content: center; }
+.da-ic img { width: auto; max-width: 100%; object-fit: contain; }
+.da-today .da-ic img { height: 100%; }
+.da-svg { width: auto; height: clamp(56px, 16vmin, 190px); max-width: 100%; }
+@media (max-width: 640px) {
+  .da-prow { grid-template-columns: 1fr; padding-top: 28px; overflow: auto; }
+  .da-lv { flex-direction: row; flex-wrap: wrap; min-height: 150px; gap: 6px 16px; justify-content: center; }
+  .da-pf { width: 54px; height: 54px; }
+  .da-ln { font-size: 44px; }
+  .da-pback { min-width: 96px; font-size: 26px; }
+  .da-pt { flex-wrap: wrap; gap: 8px; }
+  .da-psay { order: 3; flex: 1 0 100%; }
+  .da-px { margin-left: auto; }
+}
+@media (max-height: 520px) {
+  .da-pt { padding: 8px 12px 4px; }
+  .da-psay { min-height: 72px; font-size: clamp(22px, 7vh, 40px); }
+  .da-prow { padding: 20px 12px 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .da-lv { flex-direction: column; flex-wrap: nowrap; border-width: 5px; padding: 6px; }
+  .da-pf { width: 36px; height: 36px; }
+  .da-ln { font-size: 34px; }
+  .da-ls { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .da-pick * { animation: none !important; transition: none !important; } }
+@media print { .da-pick { display: none !important; } }
+
+/* 틀(lk-) 보강: 이 활동 열 때만 .da-kit 이 붙어요 — 톱니 단추 56px 이상 · 낱말 줄바꿈 keep-all · 낮은 화면은 그림 왼쪽·보기 오른쪽 */
+.da-kit { word-break: keep-all; }
+.da-kit .lk-nav { grid-template-columns: 56px 1fr 1.6fr 1.2fr 1fr; }
+.da-kit .lk-gear { width: 56px; height: 56px; font-size: 26px; }
+@media (max-width: 640px) { .da-kit .lk-nav { grid-template-columns: 56px 1fr 1.5fr 1.1fr 1fr; } .da-kit .lk-gear { width: 56px; height: 56px; font-size: 24px; } }
+@media (max-height: 520px) {
+  .da-kit .lk-main { flex-direction: row; align-items: stretch; }
+  .da-kit .lk-stage { flex: 1 1 42%; }
+  .da-kit .lk-stage:empty { flex: 0 0 0; }
+  .da-kit .lk-cards { flex: 1 1 58%; align-content: center; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .da-kit .lk-card { min-height: 0; }
+  .da-kit .lk-pic img, .da-kit .lk-pic svg { height: clamp(44px, 18vh, 90px); }
+}
+@media (min-width: 641px) and (min-height: 521px) { .da-prow { align-items: center; } .da-lv { height: min(100%, 720px); } }

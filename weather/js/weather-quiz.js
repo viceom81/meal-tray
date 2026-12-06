@@ -5,19 +5,24 @@
  *     slot:  { state, word, icon, temp },   // 상황판 '지금' 칸(실제 오늘 날씨) — 정답이 여기서 정해져요
  *     feels: 체감온도(°C) 또는 null,         // 있으면 기온 문제에서 체감온도를 써요(옷차림과 같은 구간)
  *     tp:    'hot'|'warm'|'cool'|'cold',    // 옷차림 창이 고른 4칸(js/temp-bands.js). 있으면 이것이 정답
+ *     wind:  오늘 풍속(m/s, 없으면 JMWindLogic.readWind 로 상황판 값을 읽어요), level: 1|2|3|'easy'|'normal'|'hard'(있으면 수준 고르기 생략)
  *     speak: function (text) {},            // 상황판 음성(소리·음성 설정을 따라요). 없으면 브라우저 음성
  *     chime: function () {},                // 칭찬 소리
  *     onClose
  *   }) → { close, restart, state }
  *
- * 문제: ① 오늘 날씨는 어때요?(맑음·구름 많음·흐림·비·눈)  ② 오늘 기온은 어때요?(더워요·따뜻해요·쌀쌀해요·추워요 — js/temp-bands.js 4칸)
+ * * 문제: ① 오늘 날씨는 어때요?(맑음·구름 많음·흐림·비·눈)  ② 오늘 기온은 어때요?(더워요·따뜻해요·쌀쌀해요·추워요 — js/temp-bands.js 4칸)
+ *       ③ 오늘 바람은 어때요?(바람 없어요·살랑살랑·씽씽·휙휙 위험 — js/wind-logic.js, 어려움에서만·오늘 풍속이 있을 때)
+ * 수준(2026-12-06 공통 단계 틀 방식): 열면 먼저 큰 그림 단추 3개로 고르고(쉬움=그림 2장 · 보통=3장 · 어려움=4장+기온·바람 낱말) 이 기기에 기억해요.
+ *   저장 키 jm.level.wquiz = { level:1|2|3 }(공통 틀 jm.level.<id> 와 같은 모양). options.level(1~3 또는 'easy'|'normal'|'hard')이 있으면 고르기 없이 바로 시작.
+ *   보기·정답·낱말은 planQs() 한 곳에서 정해요(낱말은 JMTempBands 4칸 · JMWindLogic 단계 그대로 → 보기와 정답이 어긋날 수 없어요).
  * 정답은 오늘 실제 날씨에서 자동으로 정해지고, 보기 그림은 섞여서 매번 자리가 바뀌어요. 틀려도 벌은 없어요(다시 해 봐요).
  * 선생님: 왼쪽 위 톱니 = 설정(보기 2개/4개 · 문제 종류 · 연습 날씨 · 힌트). 설정은 이 기기에만 저장돼요.
  * 이름은 모두 .jmwq / wq- 로 시작해요.
  */
 (function (global) {
   'use strict';
-  var LSK = 'jm-weather.wxQuiz';
+  var LSK = 'jm-weather.wxQuiz', LVK = 'jm.level.wquiz';
   var V = function (u) { return global.APP_V ? u + '?v=' + global.APP_V : u; };
   var PRAISE = ['잘했어요!', '맞았어요!', '최고예요!', '멋져요!'];
   var SOFT = ['다시 해 봐요', '괜찮아요, 다시!', '한 번 더 봐요'];
@@ -46,6 +51,19 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+  // 수준: 1 쉬움(그림 2장) · 2 보통(3장) · 3 어려움(4장 + 기온·바람 낱말)
+  var LEVELS = [
+    { id: 'easy', num: 1, name: '쉬움', n: 2, sub: '그림 2장 중에 골라요', kinds: null },
+    { id: 'normal', num: 2, name: '보통', n: 3, sub: '그림 3장 중에 골라요', kinds: null },
+    { id: 'hard', num: 3, name: '어려움', n: 4, sub: '그림 4장 · 기온 · 바람', kinds: ['wx', 'tp', 'wd'] }
+  ];
+  function levelNum(v) {
+    if (v == null || v === '') return 0;
+    for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === v || String(LEVELS[i].num) === String(v)) return LEVELS[i].num;
+    return 0;
+  }
+  function loadLevel() { try { var o = JSON.parse(localStorage.getItem(LVK) || 'null'); return o && typeof o === 'object' ? levelNum(o.level) : 0; } catch (e) { return 0; } }
+  function saveLevel(n) { try { var o = JSON.parse(localStorage.getItem(LVK) || 'null'); o = o && typeof o === 'object' ? o : {}; o.level = n; localStorage.setItem(LVK, JSON.stringify(o)); } catch (e) {} }
   function loadSet() {
     try {
       var o = JSON.parse(localStorage.getItem(LSK) || '{}');
@@ -82,10 +100,31 @@
     return shuffle([cor].concat(pickd));
   }
 
+  // ── 바람 보기(js/wind-logic.js 단계 그대로: 낱말·말·색) ──
+  var WL = global.JMWindLogic || null;
+  function windList() { return WL ? WL.BANDS.map(function (b) { return { id: b.id, word: b.word, say: b.say, g: b.stage, stage: b.stage, color: b.color }; }) : []; }
+  function windId(ms) { var b = WL && ms != null ? WL.bandOf(ms) : null; return b ? b.id : null; }
+
+  /** 수준별 문제 한 벌(순수 함수 — 화면과 점검이 같이 써요). level 1|2|3, topic 'weather'|'temp'|'both'(쉬움·보통에서만),
+   *  T = { wx, tp, wd }(정답 id, wd 는 없을 수 있음) → [{ kind:'wx'|'tp'|'wd', ans, choices:[보기...] }]
+   *  쉬움 2장 · 보통 3장 · 어려움 4장(날씨 그림 4장 + 기온 4칸 낱말 + 바람 4단계 낱말). 보기는 늘 정답을 품어요. */
+  function planQs(level, topic, T, T2) {
+    var L = LEVELS[(levelNum(level) || 2) - 1], kinds = L.kinds ? L.kinds.slice() : topic === 'temp' ? ['tp'] : topic === 'both' ? ['wx', 'tp'] : ['wx'];
+    var qs = [];
+    kinds.forEach(function (k) {
+      var list = k === 'wx' ? WX : k === 'tp' ? TP : windList(), ans = T && T[k];
+      if (k === 'wd' && (!ans || !list.length)) return;   // 오늘 풍속을 모르면 바람 문제는 빼요
+      var ch = makeChoices(list, ans, L.n);
+      if (ch.length) qs.push({ kind: k, ans: ans, choices: ch });
+    });
+    return qs;
+  }
+
   function open(container, options) {
-    options = options || {};
+    options = options || {}; WL = global.JMWindLogic || WL;
     var set = loadSet();
-    var st = { qs: [], qi: 0, q: null, wrong: 0, solved: false, closed: false, timers: [], done: false, hits: 0 };
+    var optLevel = levelNum(options.level);
+    var st = { level: optLevel || loadLevel() || (set.n === 2 ? 1 : 2), picking: false, qs: [], qi: 0, q: null, wrong: 0, solved: false, closed: false, timers: [], done: false, hits: 0 };
     var root = document.createElement('div');
     root.className = 'jmwq'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '오늘 날씨 고르기');
     root.innerHTML =
@@ -101,16 +140,23 @@
       '<div class="wq-info" hidden></div>' +
       '<footer class="wq-foot">' +
       '<button type="button" class="wq-small" data-act="again">다시 하기</button>' +
+      '<button type="button" class="wq-small wq-lvbtn" data-act="levels"><span class="wq-lvt"></span> 수준 바꾸기</button>' +
       '<span class="wq-grow"></span>' +
       '<button type="button" class="wq-big" data-act="next" hidden>다음</button>' +
       '</footer>' +
-      '<div class="wq-praise" hidden></div><div class="wq-panel" hidden></div>' +
+      '<div class="wq-praise" hidden></div><div class="wq-pick" hidden></div><div class="wq-panel" hidden></div>' +
       '</div>';
     if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
     container.appendChild(root);
     var stage = root.querySelector('.wq-stage');
     var $ = function (sel) { return root.querySelector(sel); };
-    function fit() { var w = root.clientWidth, h = root.clientHeight; if (!w || !h) return; var s = Math.min(w / 1920, h / 1080); stage.style.transform = 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')'; }
+    function fit() {
+      var w = root.clientWidth, h = root.clientHeight; if (!w || !h) return;
+      // 폰·작은 창(너비 760 미만 또는 높이 560 미만)에서는 16:9 무대를 줄이지 않고 화면에 맞게 다시 짜요(단추가 56px 아래로 작아지지 않게)
+      var compact = w < 760 || h < 560; root.classList.toggle('wq-compact', compact);
+      if (compact) { stage.style.transform = ''; return; }
+      var s = Math.min(w / 1920, h / 1080); stage.style.transform = 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')';
+    }
     var ro = global.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(root); else global.addEventListener('resize', fit); fit();
 
     function speak(t) { if (!t) return; if (options.speak) { try { options.speak(t); } catch (e) {} } else ownSpeak(t); }
@@ -124,44 +170,72 @@
       var wx = STATE2WX[s.state] || 'clear';
       var t = options.feels != null ? options.feels : s.temp;
       var tp = options.tp && TPI[options.tp] ? options.tp : tempCat(t);   // options.tp = 옷차림 창이 고른 4칸(있으면 그대로)
-      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tp || 'cool' };
+      var ms = options.wind != null && windId(+options.wind) ? +options.wind : (WL ? WL.readWind(global) : null);   // 상황판이 이미 가진 풍속만 읽어요(새 호출 없음)
+      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tp || 'cool', wd: windId(ms), ms: ms };
     }
     function target() {
       var T = today();
       if (!set.practice) return T;
-      var wx = rnd(WX).id, tp = rnd(TP).id;
-      return { wx: wx, temp: null, feels: null, tp: tp, practice: true };
+      var wx = rnd(WX).id, tp = rnd(TP).id, wl = windList();
+      return { wx: wx, temp: null, feels: null, tp: tp, wd: wl.length ? rnd(wl).id : null, ms: null, practice: true };
     }
 
     function buildQs() {
-      var T = target(), qs = [];
-      if (set.topic !== 'temp') qs.push({ kind: 'wx', ans: T.wx, T: T });
-      if (set.topic !== 'weather') qs.push({ kind: 'tp', ans: T.tp, T: T });
-      return qs;
+      var T = target();
+      return planQs(st.level, set.topic, T).map(function (q) { q.T = T; return q; });
     }
 
     function restart() {
       clearTimers(); hidePraise(); $('.wq-panel').hidden = true;
       st.qs = buildQs(); st.qi = 0; st.hits = 0; st.done = false;
       var tag = $('.wq-tag'); tag.hidden = !set.practice; tag.textContent = '연습 날씨 · 아무 날씨나 나와요';
-      usage('open-' + set.n + '-' + set.topic);
+      $('.wq-lvt').textContent = LEVELS[st.level - 1].name;
+      usage('open-L' + st.level + '-' + set.topic);
       showQ();
     }
 
-    function qText(q) { return q.kind === 'wx' ? '오늘 날씨는 어때요?' : '오늘 기온은 어때요?'; }
+    // ── 수준 고르기(큰 그림 단추 3개 · 지난번 수준 표시 · 이 기기에 기억) ──
+    function levelPics(L) {
+      var ids = L.n === 2 ? ['clear', 'rain'] : L.n === 3 ? ['clear', 'cloudy', 'rain'] : ['clear', 'mostly_cloudy', 'cloudy', 'rain'];
+      return ids.map(function (id) { return '<img src="' + esc(V(WXI[id].icon)) + '" alt="">'; }).join('');
+    }
+    function showPick() {
+      clearTimers(); hidePraise(); $('.wq-panel').hidden = true; st.picking = true; root.classList.add('wq-picking');
+      var last = loadLevel() || st.level;
+      $('.wq-q').textContent = '어떤 수준으로 할까요?'; $('.wq-dots').innerHTML = ''; $('.wq-info').hidden = true; $('.wq-big').hidden = true;
+      var p = $('.wq-pick');
+      p.innerHTML = '<div class="wq-pick-row">' + LEVELS.map(function (L) {
+        var wa = global.JMWindArt && global.JMWindArt.art ? global.JMWindArt.art({ kind: 'lines', stage: 2 }) : '';
+        var extra = L.num === 3 ? '<span class="wq-lvx"><span class="wq-lvxs">' + (TP[0] ? TP[0].svg : '') + '</span><span class="wq-lvxs wq-wind">' + wa + '</span></span>' : '';
+        return '<button type="button" class="wq-lvl' + (L.num === last ? ' last' : '') + '" data-act="lvl" data-v="' + L.num + '" aria-label="' + esc(L.name + '. ' + L.sub) + '">' +
+          (L.num === last ? '<i class="wq-mark">지난번</i>' : '') +
+          '<span class="wq-lvp n' + L.n + '">' + levelPics(L) + '</span>' + extra + '<span class="wq-lvn">' + esc(L.name) + '</span><span class="wq-lvs">' + esc(L.sub) + '</span></button>';
+      }).join('') + '</div>';
+      p.hidden = false; var lb = p.querySelector('.wq-lvl.last'); if (lb && lb.focus) { try { lb.focus({ preventScroll: true }); } catch (e) {} }
+      later(function () { speak('어떤 수준으로 할까요? 쉬움 보통 어려움 중에 눌러요.'); }, 300);
+      usage('pick-open');
+    }
+    function choose(n) {
+      n = levelNum(n); if (!n) return;
+      st.level = n; saveLevel(n); st.picking = false; root.classList.remove('wq-picking'); $('.wq-pick').hidden = true; $('.wq-pick').innerHTML = '';
+      usage('level-' + LEVELS[n - 1].id); restart();
+    }
+
+    function qText(q) { return q.kind === 'wx' ? '오늘 날씨는 어때요?' : q.kind === 'tp' ? '오늘 기온은 어때요?' : '오늘 바람은 어때요?'; }
+    function windPic(c) { var A = global.JMWindArt; return A && A.art ? A.art({ kind: 'lines', stage: c.stage }) : ''; }
+    function cardHtml(kind, c) {
+      var pic = kind === 'wx' ? '<img src="' + esc(V(c.icon)) + '" alt="">' : kind === 'tp' ? '<span class="wq-svg">' + c.svg + '</span>' : '<span class="wq-svg wq-wind">' + windPic(c) + '</span>';
+      return '<button type="button" class="wq-card" data-k="' + esc(c.id) + '" aria-label="' + esc(c.say) + '"' + (kind === 'wd' && c.color ? ' style="--wc:' + esc(c.color) + '"' : '') + '>' + pic + '<span class="wq-w"' + (kind === 'wd' && c.color ? ' style="color:' + esc(c.color) + '"' : '') + '>' + esc(c.word) + '</span></button>';
+    }
+    function itemOf(kind, id) { return kind === 'wx' ? WXI[id] : kind === 'tp' ? TPI[id] : windList().filter(function (w) { return w.id === id; })[0]; }
     function showQ() {
       var q = st.q = st.qs[st.qi]; st.wrong = 0; st.solved = false;
       $('.wq-q').textContent = qText(q);
       $('.wq-info').hidden = true; $('.wq-big').hidden = true;
       var dots = ''; if (st.qs.length > 1) for (var i = 0; i < st.qs.length; i++) dots += '<span class="wq-dot' + (i < st.qi ? ' done' : i === st.qi ? ' on' : '') + '"></span>';
       $('.wq-dots').innerHTML = dots;
-      var list = q.kind === 'wx' ? WX : TP;
-      q.choices = makeChoices(list, q.ans, set.n);
       var box = $('.wq-cards'); box.className = 'wq-cards n' + q.choices.length;
-      box.innerHTML = q.choices.map(function (c) {
-        var pic = q.kind === 'wx' ? '<img src="' + esc(V(c.icon)) + '" alt="">' : '<span class="wq-svg">' + c.svg + '</span>';
-        return '<button type="button" class="wq-card" data-k="' + c.id + '" aria-label="' + esc(c.say) + '">' + pic + '<span class="wq-w">' + esc(c.word) + '</span></button>';
-      }).join('');
+      box.innerHTML = q.choices.map(function (c) { return cardHtml(q.kind, c); }).join('');
       later(function () { speak(qText(q) + ' 알맞은 그림을 눌러요.'); }, 350);
     }
 
@@ -171,11 +245,11 @@
         st.solved = true; st.hits++;
         box().querySelectorAll('.wq-card').forEach(function (c) { if (c !== btn) c.classList.add('off'); });
         btn.classList.add('right');
-        var item = (q.kind === 'wx' ? WXI : TPI)[id];
+        var item = itemOf(q.kind, id);
         chime();
         showPraise(rnd(PRAISE), item.say);
         usage('right-' + q.kind + (st.wrong ? '-retry' : ''));
-        var say = rnd(PRAISE) + ' ' + (q.kind === 'wx' ? '오늘은 ' : '오늘은 ') + item.say + '.';
+        var say = rnd(PRAISE) + ' 오늘은 ' + item.say + '.';
         speak(say);
         showInfo(q);
         later(function () {
@@ -201,6 +275,7 @@
       else {
         parts.push('<span class="wq-chip"><img src="' + esc(V(w.icon)) + '" alt="">오늘은 ' + esc(w.say) + '</span>');
         if (options.dustBad) parts.push('<span class="wq-chip">공기는 나빠요 · 마스크를 써요</span>');
+        if (T.wd && T.ms != null && q.kind === 'wd') parts.push('<span class="wq-chip">바람은 ' + esc(itemOf('wd', T.wd).word) + ' · ' + esc(WL.fmtMs(T.ms)) + ' m/s</span>');
         if (T.temp != null) parts.push('<span class="wq-chip">지금 ' + T.temp + '°' + (T.feels != null && T.feels !== T.temp ? ' <small>체감 ' + T.feels + '°</small>' : '') + ' · ' + esc(TPI[T.tp].say) + '</span>');
       }
       i.innerHTML = parts.join(''); i.hidden = false;
@@ -220,7 +295,7 @@
     function openSettings() {
       var seg = function (key, val, label) { return '<button type="button" class="wq-opt' + (set[key] === val ? ' on' : '') + '" data-set="' + key + '" data-v="' + val + '">' + label + '</button>'; };
       $('.wq-panel').innerHTML = '<div class="wq-panel-box"><h3>선생님 설정 <small>이 기기에만 저장돼요</small></h3>' +
-        '<div class="wq-row"><b>보기 수</b>' + seg('n', 4, '4개 (보통)') + seg('n', 2, '2개 (쉬움)') + '</div>' +
+        '<div class="wq-row"><b>수준</b>' + LEVELS.map(function (L) { return '<button type="button" class="wq-opt' + (st.level === L.num ? ' on' : '') + '" data-act="lvl" data-v="' + L.num + '">' + L.name + ' · ' + L.sub + '</button>'; }).join('') + '</div>' +
         '<div class="wq-row"><b>문제</b>' + seg('topic', 'weather', '날씨') + seg('topic', 'temp', '기온') + seg('topic', 'both', '날씨 + 기온') + '</div>' +
         '<div class="wq-row"><b>날씨</b>' + seg('practice', false, '오늘 실제 날씨') + seg('practice', true, '아무 날씨나(연습)') + '</div>' +
         '<div class="wq-row"><b>힌트</b>' + seg('hint', true, '두 번 틀리면 정답 카드가 반짝') + seg('hint', false, '끄기') + '</div>' +
@@ -235,10 +310,12 @@
       if (b.dataset.set) { set[b.dataset.set] = boolOr(b.dataset.v); saveSet(set); restart(); openSettings(); return; }
       var a = b.dataset.act;
       if (a === 'close') close();
-      else if (a === 'say') { if (st.q) speak(qText(st.q) + ' 알맞은 그림을 눌러요.'); }
+      else if (a === 'lvl') choose(b.dataset.v);
+      else if (a === 'levels') showPick();
+      else if (a === 'say') { if (st.picking) speak('어떤 수준으로 할까요? 쉬움 보통 어려움 중에 눌러요.'); else if (st.q) speak(qText(st.q) + ' 알맞은 그림을 눌러요.'); }
       else if (a === 'settings') openSettings();
       else if (a === 'panelclose') $('.wq-panel').hidden = true;
-      else if (a === 'again') restart();
+      else if (a === 'again') { if (st.picking) return; restart(); }
       else if (a === 'next') { b.classList.remove('glow'); if (b.dataset.more) { st.qi++; showQ(); } else restart(); }
     });
     function onKey(e) { if (e.key === 'Escape') { var p = $('.wq-panel'); if (!p.hidden) p.hidden = true; else close(); } }
@@ -251,9 +328,9 @@
       root.remove(); if (options.onClose) options.onClose();
     }
 
-    restart();
-    return { close: close, restart: restart, root: root, state: function () { return { set: set, q: st.q && { kind: st.q.kind, ans: st.q.ans, choices: st.q.choices.map(function (c) { return c.id; }) }, solved: st.solved, wrong: st.wrong }; } };
+    if (optLevel) restart(); else showPick();   // options.level 이 있으면 고르기 없이 바로, 없으면 큰 그림 단추로 수준 먼저
+    return { close: close, restart: restart, root: root, choose: choose, state: function () { return { level: st.level, picking: st.picking, set: set, q: st.q && { kind: st.q.kind, ans: st.q.ans, choices: st.q.choices.map(function (c) { return c.id; }) }, solved: st.solved, wrong: st.wrong }; } };
   }
 
-  global.JMWeatherQuiz = { open: open, makeChoices: makeChoices, WX: WX, TP: TP, tempCat: tempCat, STATE2WX: STATE2WX };
+  global.JMWeatherQuiz = { open: open, makeChoices: makeChoices, planQs: planQs, LEVELS: LEVELS, levelNum: levelNum, LEVEL_KEY: LVK, windList: windList, windId: windId, WX: WX, TP: TP, tempCat: tempCat, STATE2WX: STATE2WX };
 })(window);

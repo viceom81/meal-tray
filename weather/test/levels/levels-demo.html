@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko"><head><base href="/weather/"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수준별 활동 시연</title>
+<link rel="stylesheet" href="/weather/css/level-kit.css"><link rel="stylesheet" href="/weather/css/weather-quiz.css"><link rel="stylesheet" href="/weather/css/dust-activity.css"><link rel="stylesheet" href="/weather/css/wind-activity.css">
+<style>html,body{margin:0;height:100%;background:#ddd;font-family:'Jua','Noto Sans KR',sans-serif}#host{position:fixed;inset:0}</style></head>
+<body><div id="host"></div>
+<script src="/weather/js/config.js"></script><script src="/weather/js/temp-bands.js"></script><script src="/weather/js/level-kit.js"></script>
+<script src="/weather/js/wind-logic.js"></script><script src="/weather/js/wind-art.js"></script><script src="/weather/js/weather-quiz.js"></script><script src="/weather/js/dust-activity.js"></script>
+<script>
+  // ?act=wquiz|dust  &level=1..3(생략하면 수준 고르기부터)  &dust=1..4  &temp=숫자  &wind=숫자
+  var q = new URLSearchParams(location.search), w = +(q.get('wind') || 5);
+  window.WS_BOARD = { detail: { today: { wsd: w } } };
+  var base = { speak: function () {}, chime: function () {} };
+  window.go = function () {
+    var host = document.getElementById('host'); host.innerHTML = '';
+    if ((q.get('act') || 'wquiz') === 'dust') window.__i = JMDustAct.open(host, Object.assign({ dust: +(q.get('dust') || 3), base: '' }, base, q.get('level') ? { level: q.get('level') } : {}));
+    else window.__i = JMWeatherQuiz.open(host, Object.assign({ slot: { state: q.get('state') || 'rain', temp: +(q.get('temp') || 7) }, wind: w }, base, q.get('level') ? { level: q.get('level') } : {}));
+  };
+  go();
+</script></body></html>

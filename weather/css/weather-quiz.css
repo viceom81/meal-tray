@@ -1,6 +1,7 @@
 /* weather-quiz.css — 「오늘 날씨 고르기」 (서울정문학교 상황판 · 전자칠판 16:9) · 이름은 모두 .jmwq / wq- 로 시작해요 */
 .jmwq { position: absolute; inset: 0; z-index: 900; overflow: hidden; background: rgba(25, 45, 75, .45); animation: wq-fade .25s ease; }
 .jmwq * { box-sizing: border-box; }
+.jmwq { word-break: keep-all; }
 :where(.jmwq) button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .wq-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; padding: 22px 32px 24px;
   font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; color: #404040;
@@ -75,3 +76,96 @@
 .wq-opt { flex: 1; height: 84px; border-radius: 26px; border: 5px solid #C9D6DF; background: #F7FAFC; font-size: 34px; padding: 0 14px; }
 .wq-opt.on { border-color: #00B0F0; background: #E3F5FD; color: #0A6E96; }
 .wq-panel-foot { display: flex; justify-content: flex-end; }
+
+/* ── 수준 고르기(2026-12-06): 큰 그림 단추 3개 · 쉬움 2장 / 보통 3장 / 어려움 4장+기온·바람 낱말 ── */
+.wq-pick { position: absolute; left: 0; right: 0; top: 140px; bottom: 0; z-index: 5; background: #FFFDF6; border-radius: 0 0 40px 40px; display: flex; align-items: center; justify-content: center; padding: 0 40px 40px; word-break: keep-all; }
+.wq-pick[hidden] { display: none; }
+.wq-pick-row { display: flex; gap: 40px; width: 100%; justify-content: center; align-items: stretch; }
+.wq-lvl { position: relative; flex: 1 1 0; max-width: 560px; min-height: 640px; border-radius: 52px; border: 9px solid #BFE3F5; background: #FFF; box-shadow: 0 14px 0 rgba(60, 110, 150, .16);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 28px 18px; word-break: keep-all; transition: transform .12s; }
+.wq-lvl:active { transform: scale(.97); }
+.wq-lvl:nth-child(1) { border-color: #8ED1A0; background: #F2FBF4; }
+.wq-lvl:nth-child(2) { border-color: #7CC4EE; background: #F1F9FE; }
+.wq-lvl:nth-child(3) { border-color: #F2A65A; background: #FFF6EA; }
+.wq-lvl.last { box-shadow: 0 0 0 12px rgba(255, 184, 0, .5), 0 14px 0 rgba(60, 110, 150, .16); }
+.wq-mark { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 36px; line-height: 1; padding: 8px 26px; border-radius: 999px; background: #FFD45C; color: #6B4A00; white-space: nowrap; }
+.wq-lvp { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.wq-lvp img { object-fit: contain; flex: none; }
+.wq-lvp.n2 img { width: 190px; height: 190px; }
+.wq-lvp.n3 img { width: 140px; height: 140px; }
+.wq-lvp.n4 img { width: 104px; height: 104px; }
+.wq-lvx { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.wq-lvxs { width: 88px; height: 112px; display: flex; align-items: center; justify-content: center; }
+.wq-lvxs svg { width: 100%; height: 100%; }
+.wq-lvxs.wq-wind { width: 150px; height: 90px; }
+.wq-lvn { font-size: 110px; line-height: 1; color: #1B6E94; }
+.wq-lvs { font-size: 40px; line-height: 1.15; color: #5A6A78; text-align: center; }
+.wq-cards.n3 .wq-card { width: 520px; height: 580px; }
+.wq-cards.n3 .wq-card img { width: 300px; height: 300px; }
+.wq-cards.n3 .wq-card .wq-svg { width: 260px; height: 330px; }
+.wq-cards.n3 .wq-w { font-size: 72px; }
+.wq-card .wq-svg.wq-wind { width: 300px; height: 200px; }
+.wq-lvbtn { min-width: 320px; justify-content: center; }
+.wq-lvt { font-size: 38px; color: #0A6E96; }
+.wq-opt[data-act="lvl"] { font-size: 28px; }
+
+/* ── 폰·작은 창(JS 가 .wq-compact 를 붙여요): 무대를 줄이지 않고 화면에 맞게 — 단추 56px 이상 ── */
+.jmwq.wq-compact .wq-stage { width: 100%; height: 100%; transform: none; padding: 10px 10px 12px; gap: 8px; border-width: 5px; border-radius: 22px; }
+.wq-compact .wq-head { height: auto; min-height: 64px; gap: 8px; flex-wrap: nowrap; }
+.wq-compact .wq-gear { width: 64px; height: 64px; padding: 12px; }
+.wq-compact .wq-round { width: 64px; height: 64px; border-width: 4px; }
+.wq-compact .wq-round svg { width: 34px; height: 34px; }
+.wq-compact .wq-q { font-size: clamp(24px, 6.2vmin, 44px); white-space: normal; text-align: center; line-height: 1.12; }
+.wq-compact .wq-dots { min-height: 16px; }
+.wq-compact .wq-dot { width: 16px; height: 16px; border-width: 3px; }
+.wq-compact .wq-tag { left: 80px; top: 70px; font-size: 16px; }
+.wq-compact .wq-main { align-items: stretch; overflow: auto; }
+.wq-compact .wq-cards { width: 100%; display: grid; gap: 10px; align-content: center; grid-template-columns: 1fr; }
+.wq-compact .wq-cards.n3, .wq-compact .wq-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wq-compact .wq-cards .wq-card, .wq-compact .wq-cards.n2 .wq-card, .wq-compact .wq-cards.n3 .wq-card { width: 100%; height: auto; min-height: 120px; border-width: 5px; border-radius: 26px; flex-direction: row; gap: 10px; padding: 6px 8px; justify-content: center; }
+.wq-compact .wq-card img, .wq-compact .wq-cards.n2 .wq-card img, .wq-compact .wq-cards.n3 .wq-card img { width: clamp(64px, 20vmin, 160px); height: clamp(64px, 20vmin, 160px); }
+.wq-compact .wq-card .wq-svg, .wq-compact .wq-cards.n2 .wq-card .wq-svg, .wq-compact .wq-cards.n3 .wq-card .wq-svg { width: clamp(44px, 12vmin, 110px); height: clamp(64px, 20vmin, 160px); }
+.wq-compact .wq-card .wq-svg.wq-wind { width: clamp(64px, 20vmin, 140px); height: clamp(48px, 14vmin, 100px); }
+.wq-compact .wq-w, .wq-compact .wq-cards.n2 .wq-w { font-size: clamp(24px, 6vmin, 48px); white-space: normal; text-align: center; line-height: 1.1; }
+.wq-compact .wq-cards.n3 .wq-card, .wq-compact .wq-cards.n4 .wq-card { flex-direction: column; }
+.wq-compact .wq-card.right::after { font-size: 44px; right: 8px; }
+.wq-compact .wq-info { min-height: 0; gap: 8px; flex-wrap: wrap; }
+.wq-compact .wq-chip { font-size: 20px; padding: 2px 14px; border-width: 3px; }
+.wq-compact .wq-chip img { width: 32px; height: 32px; }
+.wq-compact .wq-foot { height: auto; gap: 8px; flex-wrap: wrap; }
+.wq-compact .wq-small { height: 64px; min-width: 64px; font-size: 22px; padding: 0 16px; border-width: 4px; }
+.wq-compact .wq-big { height: 72px; min-width: 0; flex: 1 1 200px; font-size: 32px; padding: 0 20px; border-width: 5px; }
+.wq-compact .wq-lvbtn { min-width: 0; }
+.wq-compact .wq-lvt { font-size: 22px; }
+.wq-compact .wq-bubble, .wq-compact .wq-bubble.soft { font-size: 40px; max-width: 92%; padding: 8px 24px; top: 28% !important; white-space: normal; }
+.wq-compact .wq-bubble small { font-size: 22px; }
+.wq-compact .wq-pick { top: 78px; padding: 6px 8px 10px; border-radius: 0 0 22px 22px; overflow: auto; align-items: stretch; }
+.wq-compact .wq-pick-row { flex-direction: column; gap: 22px; padding-top: 14px; }
+.wq-compact .wq-lvl { max-width: none; min-height: 150px; border-width: 6px; border-radius: 30px; flex-direction: row; flex-wrap: wrap; gap: 4px 14px; padding: 12px 10px; box-shadow: 0 6px 0 rgba(60, 110, 150, .16); }
+.wq-compact .wq-lvl.last { box-shadow: 0 0 0 7px rgba(255, 184, 0, .5), 0 6px 0 rgba(60, 110, 150, .16); }
+.wq-compact .wq-mark { top: -16px; font-size: 20px; padding: 5px 16px; }
+.wq-compact .wq-lvp.n2 img, .wq-compact .wq-lvp.n3 img, .wq-compact .wq-lvp.n4 img { width: clamp(40px, 11vmin, 76px); height: clamp(40px, 11vmin, 76px); }
+.wq-compact .wq-lvxs { width: 40px; height: 56px; }
+.wq-compact .wq-lvxs.wq-wind { width: 64px; height: 40px; }
+.wq-compact .wq-lvn { font-size: clamp(40px, 9vmin, 64px); }
+.wq-compact .wq-lvs { font-size: clamp(18px, 3.4vmin, 26px); flex-basis: 100%; }
+.wq-compact .wq-panel-box { width: 94%; max-height: 94%; overflow: auto; padding: 14px 16px; border-width: 5px; gap: 12px; }
+.wq-compact .wq-panel-box h3 { font-size: 28px; }
+.wq-compact .wq-row { flex-wrap: wrap; gap: 8px; }
+.wq-compact .wq-row > b { width: 100%; font-size: 22px; }
+.wq-compact .wq-opt { height: 64px; font-size: 20px; flex: 1 1 140px; }
+@media (max-height: 560px) {
+  .wq-compact .wq-cards, .wq-compact .wq-cards.n3, .wq-compact .wq-cards.n4 { display: flex; flex-wrap: nowrap; }
+  .wq-compact .wq-cards .wq-card, .wq-compact .wq-cards.n3 .wq-card, .wq-compact .wq-cards.n4 .wq-card, .wq-compact .wq-cards.n2 .wq-card { flex: 1 1 0; min-height: 0; height: 100%; max-height: 100%; flex-direction: column; gap: 2px; padding: 4px; }
+  .wq-compact .wq-card img, .wq-compact .wq-cards.n2 .wq-card img, .wq-compact .wq-cards.n3 .wq-card img { width: auto; height: auto; max-width: 100%; max-height: 52%; aspect-ratio: 1; }
+  .wq-compact .wq-card .wq-svg, .wq-compact .wq-cards.n2 .wq-card .wq-svg, .wq-compact .wq-cards.n3 .wq-card .wq-svg { height: 52%; width: auto; max-width: 100%; }
+  .wq-compact .wq-card .wq-svg.wq-wind { height: 44%; width: 70%; }
+  .wq-compact .wq-w, .wq-compact .wq-cards.n2 .wq-w { font-size: clamp(20px, 6.4vh, 30px); }
+  .wq-compact .wq-q { font-size: clamp(22px, 7vh, 32px); }
+  .wq-compact .wq-pick-row { flex-direction: row; gap: 14px; padding-top: 18px; }
+  .wq-compact .wq-lvl { flex-direction: column; flex-wrap: nowrap; min-height: 0; }
+  .wq-compact .wq-lvs { display: none; }
+  .wq-compact .wq-lvn { font-size: 36px; }
+}
+
+.wq-picking .wq-foot { visibility: hidden; }
