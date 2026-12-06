@@ -149,6 +149,37 @@
 .hs-gt th { background: #F1F3F6; } .hs-gt td.n { text-align: center; width: 9mm; } .hs-gt small { color: #555; }
 .hs-page.land .hs-guide { font-size: 9pt; } .hs-page.land .hs-gt { font-size: 8pt; } .hs-page.land .hs-gt th, .hs-page.land .hs-gt td { padding: .5mm 1.5mm; }
 
+/* 긴 낱말 덩어리(덩어리마다 줄 바꿈 · 점선 상자 = 덩어리 경계 · 번호표) · 미리 채워진 글자 */
+.hs-ckwrap { display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; padding-top: 2mm; }
+.hs-ckline { display: flex; justify-content: center; align-items: flex-start; }
+.hs-chunk { position: relative; padding: 1.6mm; border: .4mm dashed #BDBDBD; border-radius: 3.5mm; background: #FAFAFA; }
+.hs-chunk.on { border-style: solid; border-color: #7C9BD6; background: #fff; }
+.hs-ckno { position: absolute; left: -1.6mm; top: -2.4mm; min-width: 5mm; height: 4.8mm; padding: 0 1.2mm; border-radius: 2.4mm; background: #9A9A9A; color: #fff; font-size: 9pt; line-height: 1; display: inline-flex; align-items: center; justify-content: center; z-index: 1; }
+.hs-chunk.on .hs-ckno { background: #4F7CC9; }
+.hs-chunk.key .hs-ckno::after { content: '★'; margin-left: .6mm; font-size: 7pt; }
+.hs-wtxt.long { letter-spacing: 0; }
+.hs-wseg + .hs-wseg { margin-left: .14em; padding-left: .14em; border-left: .5mm dashed #BBB; }
+.hs-wseg.on { text-decoration: underline; text-decoration-thickness: .6mm; text-underline-offset: .14em; text-decoration-color: #7C9BD6; }
+.hs-wseg.dim { color: #B8B8B8; }
+.hs-none-note { flex: 0 0 auto; font-family: 'Noto Sans KR', 'Jua', sans-serif; font-size: 10.5pt; line-height: 1.35; color: #555; background: #F4F4F4; border-radius: 3mm; padding: 1.6mm 3mm; }
+.hs-pic img { display: block; }
+
+/* ⑧ 오늘 급식 글자 판 */
+.hs-mboard { display: flex; flex-direction: column; flex: 0 0 auto; }
+.hs-mrowb { display: flex; align-items: center; gap: 3mm; border-bottom: .3mm solid #E4E4E4; }
+.hs-mboard .hs-mrowb:last-child { border-bottom: 0; }
+.hs-mname { display: flex; flex-direction: column; justify-content: center; gap: 1mm; flex: 0 0 auto; min-width: 0; }
+.hs-mname b { font-weight: normal; white-space: nowrap; line-height: 1.1; }
+.hs-mname .tg { text-decoration: underline; text-decoration-thickness: .7mm; text-underline-offset: .12em; text-decoration-color: #EB8C4E; }
+.hs-mname small { font-size: 9.5pt; color: #777; font-family: 'Noto Sans KR', 'Jua', sans-serif; white-space: nowrap; }
+.hs-mrowb .hs-frow { margin-left: auto; }
+
+/* ⑨ 요일 글자 판 */
+.hs-days { display: flex; flex-direction: column; flex: 0 0 auto; }
+.hs-days.cols2, .hs-days.cols3 { flex-direction: row; flex-wrap: wrap; }
+.hs-drow { display: flex; align-items: center; gap: 4mm; }
+.hs-drow .hs-pic { border: 0; padding: .5mm; }
+
 /* 가로 */
 .hs-page.land .hs-title .nm { font-size: 21pt; } .hs-page.land .hs-title img { height: 12mm; }
 

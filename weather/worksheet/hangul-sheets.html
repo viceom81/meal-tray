@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script src="../js/tour-guard.js?v=20261206-159" onerror="void 0"></script><!-- 둘러보기 모드(?tour=1) -->
+<!-- 상황판 공용 한글 모듈(있으면 써요 — 없으면 hangul-sheets.js 의 대체 코드): 논리(덩어리·급식 정리·만들 수 있는 글자·ㄱ자 틀) · 낱말 · 낱말 공급자 -->
+<script src="../js/hangul-logic.js?v=20261206-159" onerror="void 0"></script>
+<script src="../js/hangul-words.js?v=20261206-159" onerror="void 0"></script>
+<script src="../js/hangul-domains.js?v=20261206-159" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
@@ -43,6 +47,16 @@
   .wd .th { width: 48px; height: 48px; flex: 0 0 48px; } .wd .th svg { width: 100%; height: 100%; }
   .wd .w { font-size: 22px; line-height: 1.1; } .wd .m { display: block; font-size: 12px; color: #777; font-family: 'Noto Sans KR', sans-serif; }
   .wd .ck { margin-left: auto; font-size: 20px; color: #48AF95; }
+  .wd .th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .wd.long .w { font-size: 18px; }
+  .srcs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+  .srcs button { font: inherit; font-size: 18px; border: 2px solid #D9E0EA; background: #fff; border-radius: 14px; padding: 6px 14px; min-height: 52px; cursor: pointer; color: #404040; }
+  .srcs button[aria-pressed="true"] { border-color: #48AF95; background: #E9F8F2; box-shadow: 0 0 0 2px #48AF95; }
+  .wmsg { font-family: 'Noto Sans KR', sans-serif; font-size: 14px; color: #6B6B6B; margin: 0 0 8px; }
+  .wmsg.warn { color: #B4541A; }
+  .winput { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .winput textarea { font: inherit; font-family: 'Noto Sans KR', sans-serif; font-size: 17px; flex: 1 1 320px; min-height: 56px; border: 2px solid #D9E0EA; border-radius: 12px; padding: 8px 10px; }
+  .winput button { font: inherit; font-size: 18px; border: 0; background: #48AF95; color: #fff; border-radius: 12px; padding: 8px 18px; min-height: 56px; cursor: pointer; }
   main { padding: 18px 8px 60px; overflow-x: auto; }
   #sheet { zoom: var(--z, 1); }
   @media (max-height: 800px), (max-width: 700px) { .top { position: static; } }
@@ -72,7 +86,10 @@
   </div>
   <div class="picks" id="picks" role="group" aria-label="학습지 고르기"></div>
   <details class="wpick" id="wpick" open>
-    <summary><span>낱말 고르기</span><span class="src" id="wcount">0개</span></summary>
+    <summary><span>낱말 고르기 · 출처</span><span class="src" id="wcount">0개</span></summary>
+    <div class="srcs" id="srcs" role="group" aria-label="낱말 출처"></div>
+    <p class="wmsg" id="wmsg" role="status"></p>
+    <div class="winput" id="winput"><textarea id="wtext" placeholder="낱말을 쉼표로 여러 개: 돼지고기김치볶음밥(1.5.9), 친환경현미밥, 꽃게탕 — 알레르기 번호·기호는 자동으로 지워요" aria-label="낱말 직접 넣기"></textarea><button id="waddBtn">낱말 넣기</button></div>
     <div class="wtools" id="wtools"></div>
     <div class="wgrid" id="wgrid" role="group" aria-label="낱말 고르기"></div>
   </details>
@@ -81,23 +98,26 @@
 <main><div id="sheet"></div></main>
 
 <script type="module">
-import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, WORD_TIERS, allWords, wordInfo, picOf } from './hangul-sheets.js?v=20261206-159';
+import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, WORD_TIERS, allWords, wordInfo, picOf, setPics, planWord, canBuild, wordAny,
+  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261206-159';
 const q = new URLSearchParams(location.search), LS = 'jm-hangul-sheets.opts';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 const bool = v => v === '1' || v === 'true';
-const WORDS_ALL = allWords();
 const DEF = { easy: ['아기', '우유'], normal: ['아기', '나무', '고구마'], hard: ['감', '자동차', '아이스크림'] };
+const qWords = q.get('words') ? parseWordList(q.get('words')) : null;   // ?words=돼지고기김치볶음밥,친환경현미밥
+const qMeal = q.get('meal') ? parseWordList(q.get('meal')) : null;      // ?meal=… (급식 화면이 넘겨줄 때)
 const opts = {
   tier: q.get('tier') || saved.tier || 'easy', sheet: q.get('sheet') || saved.sheet || 'frames',
   size: q.get('size') || saved.size || 'A4', orient: q.get('orient') || saved.orient || 'portrait',
   color: q.get('color') || saved.color || 'color', char: q.get('char') || saved.char || 'jeongi',
   answer: q.has('answer') ? bool(q.get('answer')) : false, ansPage: q.has('ansPage') ? bool(q.get('ansPage')) : !!saved.ansPage,
   guide: q.has('guide') ? bool(q.get('guide')) : false,
-  words: (q.get('words') ? q.get('words').split(',') : (saved.words && saved.words.length ? saved.words : null))
+  src: qWords ? 'custom' : qMeal ? 'meal' : (q.get('src') || saved.src || 'basic'),
+  custom: qWords ? qWords.join(', ') : (saved.custom || ''),
+  words: qWords || (saved.words && saved.words.length ? saved.words : null)
 };
 if (!TIERS.some(t => t.k === opts.tier)) opts.tier = 'easy';
-opts.words = (opts.words || DEF[opts.tier]).filter(w => WORDS_ALL.includes(w));
-if (!opts.words.length) opts.words = DEF[opts.tier].slice();
+if (!SOURCES.some(s => s.k === opts.src)) opts.src = 'basic';
 const sheetEl = document.getElementById('sheet'), picks = document.getElementById('picks');
 const COL = [['#F2B93B', '#FFF6DC'], ['#4FA6DE', '#E8F4FC'], ['#48AF95', '#E3F6EF'], ['#EB8C4E', '#FFEFE0'], ['#9B7BD3', '#F0EAFB'], ['#E87474', '#FDECEC']];
 const sel = id => id === 'all' ? SHEETS.map(s => s.id) : /^L\d$/.test(id) ? SHEETS.filter(s => 'L' + s.level === id).map(s => s.id) : [id];
@@ -108,24 +128,115 @@ function pickButtons() {
   picks.querySelectorAll('.sh').forEach(b => b.addEventListener('click', () => { opts.sheet = b.dataset.id; speak(b.querySelector('.t').firstChild.textContent); draw(); }));
 }
 function speak(t) { try { if (!window.speechSynthesis || /모두$/.test(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }
+
+/* ───── 낱말 출처: 공급자(js/hangul-domains.js) → 상황판·급식판 캐시(localStorage) → 기본 목록. 새 외부 호출 없음 ───── */
+const PICS = {};          // 낱말 → 그림 주소(급식 사진·과목 그림·날씨 그림)
+let SRC_WORDS = [];       // 지금 출처의 낱말 목록
+const lsJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const ymd = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+function ttToday() { /* 상황판 시간표 캐시(timetable-core.js 와 같은 열쇠): jm-weather.tt.class → jm-weather.tt.week.<과정-학년-반>.<월요일> */
+  const c = lsJson('jm-weather.tt.class'); if (!c || !c.course) return [];
+  const d = new Date(), wd = d.getDay(), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (wd === 0 ? -6 : 1 - wd));
+  const w = lsJson('jm-weather.tt.week.' + c.course + '-' + c.grade + '-' + c.classNo + '.' + ymd(mon));
+  const days = (w && w.days) || {}, today = days[ymd(d)] || [];
+  const all = [...today, ...Object.values(days).flat()];
+  return [...new Set(all.map(x => String(x || '').replace(/^\s*(\[[^\]]*\]\s*)+/, '').replace(/[^가-힣]/g, '')).filter(Boolean))];
+}
+let photoNames = null;
+async function foodPhotos() { /* 급식판 차리기 앱과 같은 파일(같은 서버의 ../../photos_food.json) */
+  if (photoNames) return photoNames;
+  try { const r = await fetch('../../photos_food.json', { cache: 'no-cache' }); photoNames = new Set(r.ok ? await r.json() : []); } catch (e) { photoNames = new Set(); }
+  return photoNames;
+}
+async function loadSource(k) {
+  const msg = { text: '', warn: false };
+  let list = [];
+  const take = arr => { for (const it of arr || []) { const w = typeof it === 'string' ? it : it.word; if (!w || !wordAny(w) || list.includes(w)) continue; list.push(w); const p = it && (it.pic || it.img); if (p && !PICS[w]) PICS[w] = p; } };
+  if (k === 'basic') { take(allWords()); msg.text = '기본 낱말(단모음·기본 자음) — 활동과 같은 그림이에요.'; }
+  else if (k === 'custom') { take(parseWordList(opts.custom)); msg.text = list.length ? '직접 넣은 낱말이에요. 알레르기 번호·기호는 지웠어요.' : '아래 칸에 낱말을 쉼표로 넣어 주세요.'; msg.warn = !list.length; }
+  else if (k === 'meal' || k === 'mealweek') {
+    if (qMeal && k === 'meal') { take(qMeal); msg.text = '주소로 받은 급식이에요.'; }
+    if (!list.length) {
+      const p = await fromProvider('meal');
+      const D = globalThis.JMHangulDomains, basic = (D && D.MEAL_BASIC) || [];
+      const real = (p || []).filter(it => !basic.includes(it.word) || it.today);
+      take(k === 'meal' ? real.filter(it => it.today) : real);
+      if (list.length) msg.text = (k === 'meal' ? '오늘 급식' : '이번 주 급식') + ' — 급식판 차리기 앱이 이 기기에 남긴 기록에서 읽었어요.';
+    }
+    if (!list.length) { take(mealsFromCache(lsJson('jm-tray.cache'), new Date(), k === 'mealweek')); if (list.length) msg.text = '급식판 차리기 기록(이 기기)에서 읽었어요.'; }
+    if (!list.length) { msg.text = '이 기기에 급식 기록이 없어요(급식판 차리기 앱을 한 번 열면 생겨요). 아래 칸에 오늘 메뉴를 쉼표로 넣어 주세요.'; msg.warn = true; take(parseWordList(opts.custom)); }
+  } else if (k === 'subject') {
+    const tt = ttToday(); take(tt);
+    take(await fromProvider('subject'));
+    if (!list.length) take(FALLBACK_WORDS.subject);
+    msg.text = tt.length ? '우리 반 시간표(이 기기에 받아 둔 것)의 과목이 앞에 있어요.' : '이 기기에 받아 둔 시간표가 없어 기본 과목이에요.';
+    const SL = { '국어': 'korean', '수학': 'math', '사회': 'social', '과학': 'science', '체육': 'pe', '음악': 'music', '미술': 'art', '실과': 'practical_arts', '의사소통': 'communication', '자립생활': 'independent_living', '진로와직업': 'career', '창의적체험활동': 'creative_activities', '보건': 'health', '안전': 'safety' };
+    for (const w of list) if (!PICS[w] && SL[w]) PICS[w] = '../img/subjects/' + SL[w] + '.png';
+  } else {
+    take(await fromProvider(k));
+    if (!list.length) take(FALLBACK_WORDS[k] || []);
+    if (k === 'day') for (const w of DAY_WORDS) if (!list.includes(w)) list.push(w);
+    msg.text = { weather: '오늘 날씨·기본 날씨 낱말이에요.', day: '요일·날짜 낱말(⑨ 요일 글자 판도 함께 써 보세요).', school: '정이·무니와 우리 학교 낱말이에요.', season: '지금 계절과 계절 낱말이에요.' }[k] || '';
+  }
+  if (/^meal|custom/.test(k)) { /* 급식 사진: 이름이 같은 사진 → 없으면 끝이 같은(2글자↑)·안에 든(3글자↑) 가장 긴 사진(친환경현미밥 → 현미밥) */
+    const ps = await foodPhotos(), names = [...ps];
+    for (const w of list) if (!PICS[w]) {
+      const hit = ps.has(w) ? w : names.filter(n => n.length >= 2 && (w.endsWith(n) || (n.length >= 3 && w.includes(n)))).sort((a, b) => b.length - a.length)[0];
+      if (hit) PICS[w] = '../../photos_food/' + encodeURIComponent(hit) + '.png';
+    }
+  }
+  return { list, msg };
+}
+const srcsEl = document.getElementById('srcs'), wmsg = document.getElementById('wmsg'), winput = document.getElementById('winput'), wtext = document.getElementById('wtext');
+srcsEl.innerHTML = SOURCES.map(s => `<button data-k="${s.k}" aria-pressed="false">${s.name}</button>`).join('');
+srcsEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => switchSource(b.dataset.k, true)));
+wtext.value = opts.custom;
+document.getElementById('waddBtn').addEventListener('click', () => {
+  const add = parseWordList(wtext.value); if (!add.length) { wmsg.textContent = '한글 낱말을 찾지 못했어요. 쉼표로 나누어 넣어 주세요.'; wmsg.className = 'wmsg warn'; return; }
+  opts.custom = add.join(', '); wtext.value = opts.custom;
+  if (opts.src !== 'custom' && !/^meal/.test(opts.src)) opts.src = 'custom';
+  switchSource(opts.src, true, add);
+});
+async function switchSource(k, pickAll, forceWords) {
+  opts.src = k;
+  srcsEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  wmsg.textContent = '낱말을 불러오는 중…'; wmsg.className = 'wmsg';
+  const { list, msg } = await loadSource(k);
+  if (forceWords) for (const w of forceWords) if (!list.includes(w)) list.push(w);
+  SRC_WORDS = list;
+  wmsg.textContent = msg.text; wmsg.className = 'wmsg' + (msg.warn ? ' warn' : '');
+  winput.hidden = !(k === 'custom' || /^meal/.test(k));
+  setPics(PICS);
+  if (pickAll || !opts.words || !opts.words.some(w => list.includes(w))) {
+    opts.words = k === 'basic' ? (WORD_TIERS[opts.tier] || DEF[opts.tier]).filter(w => list.includes(w)) : list.slice(0, /^meal/.test(k) ? 4 : 6);
+  } else opts.words = opts.words.filter(w => list.includes(w));
+  if (!opts.words.length) opts.words = list.length ? list.slice(0, 3) : DEF[opts.tier].slice();
+  wordButtons(); draw();
+}
 const wgrid = document.getElementById('wgrid');
 function wordButtons() {
-  const by = {}; WORDS_ALL.forEach(w => { (by[w.length] = by[w.length] || []).push(w); });
-  wgrid.innerHTML = Object.keys(by).sort((a, b) => a - b).map(n => by[n].map(w => { const i = wordInfo(w); return `<button class="wd" data-w="${w}" aria-pressed="false"><span class="th">${picOf(w)}</span><span class="w">${w}<span class="m">${i.n}글자 · ${i.hasF ? '받침 있음' : '받침 없음'}</span></span><span class="ck" aria-hidden="true"></span></button>`; }).join('')).join('');
+  const by = {}; SRC_WORDS.forEach(w => { (by[w.length] = by[w.length] || []).push(w); });
+  wgrid.innerHTML = Object.keys(by).sort((a, b) => a - b).map(n => by[n].map(w => {
+    const i = wordInfo(w), p = planWord(w, opts.tier), pre = p.pre.size;
+    const meta = `${i.n}글자${p.long ? ' · 덩어리 ' + p.chunks.length : ''} · ${pre ? (p.act.length ? '회색 ' + pre + '자' : '이 수준은 보기만') : '모두 만들어요'}`;
+    return `<button class="wd${i.n >= 7 ? ' long' : ''}" data-w="${w}" aria-pressed="false"><span class="th">${picOf(w)}</span><span class="w">${w}<span class="m">${meta}</span></span><span class="ck" aria-hidden="true"></span></button>`;
+  }).join('')).join('') || '<p class="wmsg">낱말이 없어요.</p>';
   wgrid.querySelectorAll('.wd').forEach(b => b.addEventListener('click', () => { const w = b.dataset.w, i = opts.words.indexOf(w); if (i >= 0) { if (opts.words.length > 1) opts.words.splice(i, 1); } else opts.words.push(w); draw(); }));
   const tools = document.getElementById('wtools');
-  tools.innerHTML = '<button data-a="tier">이 수준 추천 낱말</button><button data-a="all">모두 고르기</button><button data-a="one">하나만 남기기</button>';
+  tools.innerHTML = (opts.src === 'basic' ? '<button data-a="tier">이 수준 추천 낱말</button>' : '') + '<button data-a="all">모두 고르기</button><button data-a="one">하나만 남기기</button>';
   tools.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.a === 'tier') opts.words = WORD_TIERS[opts.tier].filter(w => WORDS_ALL.includes(w));
-    else if (b.dataset.a === 'all') opts.words = WORDS_ALL.slice();
+    if (b.dataset.a === 'tier') opts.words = WORD_TIERS[opts.tier].filter(w => SRC_WORDS.includes(w));
+    else if (b.dataset.a === 'all') opts.words = SRC_WORDS.slice();
     else opts.words = opts.words.slice(0, 1);
     draw();
   }));
 }
 const pageStyle = document.createElement('style'); document.head.appendChild(pageStyle);
-const TDESC = { easy: '쉬움 — 연한 글자·소리 도움, 보기와 방해 조각이 적어요', normal: '보통 — 도움 글자는 줄이고 방해 조각이 조금 있어요', hard: '어려움 — 도움 없이, 방해 조각과 받침 판단이 있어요' };
+const TDESC = { easy: '쉬움 — 연한 글자·소리 도움 · 기본 자모(받침 없는 글자)만 만들고 나머지는 회색으로 채워져요', normal: '보통 — 도움 글자는 줄이고 방해 조각 · 쌍자음·ㅐㅔ 까지 만들어요', hard: '어려움 — 도움 없이 · 받침·이중모음·겹받침까지 모두 만들어요' };
+let lastTier = opts.tier;
 function draw() {
-  const o = { ids: sel(opts.sheet), tier: opts.tier, words: opts.words, bw: opts.color === 'bw', orient: opts.orient === 'land' ? 'land' : 'port', size: opts.size, answer: opts.answer, ansPage: opts.ansPage, guide: opts.guide, char: opts.char };
+  if (opts.tier !== lastTier) { lastTier = opts.tier; wordButtons(); }
+  const o = { ids: sel(opts.sheet), tier: opts.tier, words: opts.words, bw: opts.color === 'bw', orient: opts.orient === 'land' ? 'land' : 'port', size: opts.size, answer: opts.answer, ansPage: opts.ansPage, guide: opts.guide, char: opts.char, pics: PICS };
   const metas = renderSet(sheetEl, o);
   const a3 = opts.size === 'A3', land = opts.orient === 'land';
   pageStyle.textContent = `@page { size: ${a3 ? 'A3' : 'A4'} ${land ? 'landscape' : 'portrait'}; margin: ${a3 ? 17 : 12}mm; }`;
@@ -141,7 +252,7 @@ function draw() {
   fit();
   const sh = SHEETS.find(s => s.id === opts.sheet);
   document.title = '글자 짝꿍 학습지 · ' + (sh ? sh.name : opts.sheet) + (opts.answer ? ' (정답)' : '');
-  try { localStorage.setItem(LS, JSON.stringify({ tier: opts.tier, sheet: opts.sheet, size: opts.size, orient: opts.orient, color: opts.color, char: opts.char, ansPage: opts.ansPage, words: opts.words })); } catch (e) {}
+  try { localStorage.setItem(LS, JSON.stringify({ tier: opts.tier, sheet: opts.sheet, size: opts.size, orient: opts.orient, color: opts.color, char: opts.char, ansPage: opts.ansPage, words: opts.words, src: opts.src, custom: opts.custom })); } catch (e) {}
 }
 function fit() { const pw = (opts.orient === 'land' ? 1032 : 703) * (opts.size === 'A3' ? 1.4142 : 1); document.getElementById('sheet').style.setProperty('--z', Math.min(1, (document.documentElement.clientWidth - 16) / pw).toFixed(3)); }
 window.addEventListener('resize', fit);
@@ -150,11 +261,12 @@ document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () =>
 document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheetEl).then(() => window.print()));
 { const c = document.getElementById('closeBtn'); c.hidden = false;
   c.addEventListener('click', () => { if (window.opener) { window.close(); return; } if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; } location.href = './worksheet.html'; }); }
-pickButtons(); wordButtons(); draw(); fit();
+pickButtons();
+await switchSource(opts.src, false, qWords || null);
 try { await document.fonts.ready; } catch (e) {}
 await whenImagesReady(sheetEl);
 document.body.dataset.ready = '1';
-window.JMHangulSheetsPage = { opts, redraw: draw };
+window.JMHangulSheetsPage = { opts, redraw: draw, switchSource, pics: PICS };
 </script>
 </body>
 </html>
