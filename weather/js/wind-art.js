@@ -18,9 +18,9 @@
   'use strict';
   var COL = ['#6F8499', '#2E9E57', '#D9701F', '#D6343A'];
   var REP = [0, 2, 6, 11];
-  var VB = { scene: '0 0 400 250', flag: '0 0 110 150', tree: '-14 0 148 150', laundry: '-4 -4 206 130', umbrella: '-16 -12 164 156', lines: '0 0 100 60', gauge: '0 0 360 112', cups: '0 0 100 100', chip: '0 0 120 72',
+  var VB = { scene: '0 0 400 250', flag: '0 0 110 150', tree: '-14 0 148 150', laundry: '-4 -4 206 130', umbrella: '-16 -12 164 156', lines: '0 0 100 60', gauge: '0 0 360 112', cups: '0 0 100 100', chip: '0 0 120 72', mini: '0 0 120 90',
     hat: '0 0 100 100', paper: '0 0 100 100', balloon: '0 0 100 100', rock: '0 0 100 100', bench: '0 0 100 100', house: '0 0 100 100', treeunder: '0 0 100 100', umbopen: '0 0 120 130', play: '0 0 100 100' };
-  var NAME = { scene: '바람 그림', flag: '깃발', tree: '나무', laundry: '빨래', umbrella: '우산', lines: '바람', gauge: '풍속 막대', cups: '풍속계', chip: '바람 풍경', hat: '모자', paper: '종이', balloon: '풍선', rock: '돌',
+  var NAME = { scene: '바람 그림', flag: '깃발', tree: '나무', laundry: '빨래', umbrella: '우산', lines: '바람', gauge: '풍속 막대', cups: '풍속계', chip: '바람 풍경', mini: '바람 풍경', hat: '모자', paper: '종이', balloon: '풍선', rock: '돌',
     bench: '긴 의자', house: '집', treeunder: '나무 밑', umbopen: '우산', play: '밖에서 놀기' };
   var WORD = ['바람 없어요', '살랑살랑', '씽씽', '휙휙 위험'];
   var UID = 0;
@@ -291,6 +291,96 @@
   };
 
 
+  // ───────── 카드용 「mini 장면」: 4:3 작은 풍경 · 움직임은 CSS(wm-*)만(SMIL·필터 없음) · 노드 40개 이하 ─────────
+  //   JMWindArt.mini(단계 0~3 또는 풍속 ms 또는 {stage, ms, item} 또는 물건 이름, {animated:true|false, label})
+  //   정수 0~3 은 단계, 그 밖의 숫자는 풍속(m/s). 서 있는 모양(깃발 각도·나무 기울기·빨래 각도·바람 줄·날리는 것)은 속성으로 풍속마다 따로 그려 두어서
+  //   animated:false(움직임 줄이기·?fx=lite·mg-zoom) 에서도 단계가 한눈에 보여요. 흔들림은 안쪽 요소(.wm-*)만 → 바깥 속성 transform 과 안 겹쳐요.
+  var MITEM = { hat: 2, paper: 2, balloon: 2, rock: 2, bench: 2, house: 3, treeunder: 3, umbopen: 3, play: 3 };
+  var MNAME = { hat: '모자', paper: '종이', balloon: '풍선', rock: '돌', bench: '긴 의자', house: '집 안', treeunder: '나무 밑', umbopen: '우산 펴고 걷기', play: '밖에서 놀기' };
+  function mSway(sa, sd, k, delay, ox, oy) { return 'transform-origin:' + f(ox) + 'px ' + f(oy) + 'px;--sa:' + f(sa) + 'deg;--sd:' + f(Math.max(0.6, sd)) + 's;--k:' + k + ';animation-delay:-' + f(delay) + 's'; }
+  function mMove(cls, dur, delay, ex) { return ' class="' + cls + '" style="animation-duration:' + f(Math.max(0.9, dur)) + 's;animation-delay:-' + f(delay) + 's' + (ex || '') + '"'; }
+  function mStreaks(P, n, an) {
+    var out = '', i, y, len, d, p;
+    for (i = 0; i < n; i++) {
+      p = [0.15, 0.55, 0.85][i]; y = [14, 29, 44][i] + (i % 2) * 2; len = 22 + P.ms * 0.8; d = Math.max(0.9, 2.1 / (1 + P.ms * 0.12));
+      out += '<path' + (an ? mMove('wm-st', d, p * d) : '') + ' d="M' + f(an ? -30 : -30 + 150 * p) + ' ' + y + ' q' + f(len / 4) + ' -3 ' + f(len / 2) + ' 0 t' + f(len / 2) + ' 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>';
+    }
+    return out;
+  }
+  function mLeaves(P, n, an) {
+    var out = '', i, p, y, d, LC = ['#D9A441', '#C9772E', '#9DB556'], x0;
+    for (i = 0; i < n; i++) {
+      p = [0.3, 0.62, 0.9][i]; y = [38, 52, 30][i]; d = Math.max(1, 2.6 / (1 + P.ms * 0.14)); x0 = an ? -8 : -8 + 136 * p;
+      out += '<ellipse' + (an ? mMove('wm-fl', d, p * d, ';--ly:' + (6 + 3 * i) + 'px') : '') + ' cx="' + f(x0) + '" cy="' + y + '" rx="3.4" ry="1.8" fill="' + LC[i] + '"' + (an ? '' : ' transform="rotate(' + (-24 + i * 30) + ' ' + f(x0) + ' ' + y + ')"') + '/>';
+    }
+    return out;
+  }
+  function mBase(P, id, k, c0) {
+    return '<defs><linearGradient id="' + id + 's" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + mix('#8EC8E8', '#5E6F84', k) + '"/><stop offset="1" stop-color="' + mix('#E5F3F4', '#A8B4C0', k) + '"/></linearGradient></defs>' +
+      '<rect width="120" height="90" fill="url(#' + id + 's)"/>' + (P.sunOp > 0.05 ? '<circle cx="104" cy="13" r="7" fill="#FFD968" opacity="' + f(P.sunOp) + '"/>' : '') +
+      '<path d="M0 56 C18 44 36 42 56 50 C76 58 96 44 120 48 V90 H0Z" fill="' + mix('#BCD0DC', '#8697A6', k) + '"/><path d="M0 64 C30 58 80 66 120 61 V90 H0Z" fill="' + mix('#9CC788', '#7EA775', k) + '"/>';
+  }
+  function miniScene(s, ms, o) {
+    var P = params(ms), k = P.sky, an = o.anim, id = 'wm' + (++UID), c = mBase(P, id, k), L = P.lean * 1.15, i;
+    var cB = mix('#3E7C50', '#34604A', k), cM = mix('#5C9B5E', '#476F52', k), cF = mix('#80BB6C', '#5F8A60', k), ta = P.treeAmp * 2.2;
+    // 나무: 몸통은 기울어 서 있고 잎뭉치만 흔들려요
+    c += '<g transform="rotate(' + f(L) + ' 24 74)"><path d="M21 74 C22 62 23 54 23 46 H26 C26 54 27 64 28 74Z" fill="#7C5E44"/><g' + (an && ta > 0.1 ? ' class="wm-sw" style="' + mSway(ta, P.treeDur, 1, 0, 24, 48) + '"' : '') + '>' +
+      ell(15, 40, 12, 9.5, cB) + ell(33, 40, 12, 9.5, cM) + ell(24, 29, 13, 10, cF) + '</g></g>';
+    // 빨래줄 + 옷 2벌
+    var ang = P.clothAng * 0.95, cl = [[58, '#78AFD3', 'M-5 0 H5 V5 L9 8 L5 10 V16 H-5 V10 L-9 8 L-5 5Z', 1, 0], [74, '#E9A3B5', 'M-4 0 H4 L5 6 L9 17 H-9 L-5 6Z', 1.2, 0.5]];
+    c += '<path d="M50 38 V70 M86 38 V70" stroke="#8E7D68" stroke-width="2" stroke-linecap="round"/><path d="M50 38 Q68 ' + f(38 + P.lineSag * 0.5) + ' 86 38" fill="none" stroke="#6E7378" stroke-width="1.2"/>';
+    cl.forEach(function (g) {
+      var y = 38 + (P.lineSag * 0.5) * 0.5 * (1 - Math.pow((g[0] - 68) / 18, 2));
+      c += '<g transform="translate(' + g[0] + ' ' + f(y) + ') rotate(' + f(-ang * (0.9 + 0.1 * g[3])) + ')"><g' + (an && P.clothAmp > 0.2 ? ' class="wm-sw" style="' + mSway(P.clothAmp * 1.3, P.clothDur, g[3], g[4] * P.clothDur, 0, 0) + '"' : '') + '><path d="' + g[2] + '" fill="' + g[1] + '" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/></g></g>';
+    });
+    // 깃발: 처짐(0 아래로 늘어짐) → 곧게 뻗음, 천 물결은 풍속마다 달라요
+    var Lw = 22, Hh = 11, A = P.flagAmp * 0.32, pts = [], bt = [], x, w;
+    for (i = 0; i <= 8; i++) { x = Lw * i / 8; w = A * Math.pow(x / Lw, 0.85) * Math.sin(6.2832 * x / (P.flagLam * 0.5) - 1.05); pts.push(f(x) + ' ' + f(w - Hh / 2)); bt.push(f(x) + ' ' + f(w + Hh / 2)); }
+    var fnotch = P.flagNotch > 1 ? ' L' + f(Lw - P.flagNotch * 0.4) + ' ' + f(A * Math.sin(6.2832 * Lw / (P.flagLam * 0.5) - 1.05)) : '';
+    c += '<rect x="90" y="20" width="3" height="52" rx="1.5" fill="#8E7D68"/><circle cx="91.5" cy="19" r="2.6" fill="#E4B64B"/>' +
+      '<g transform="translate(93 ' + f(26 + Hh / 2) + ') rotate(' + f(P.flagAng) + ')"><g' + (an && P.ms > 0.3 ? ' class="wm-flag" style="transform-origin:0px 0px;--fa:' + f(2 + 5 * Math.tanh(P.ms / 5)) + 'deg;--fk:' + f(2 + 10 * Math.tanh(P.ms / 6)) + 'deg;--sd:' + f(Math.max(0.55, P.flagDur * 0.6)) + 's"' : '') + '><path d="M' + pts.join(' L') + fnotch + ' L' + bt.reverse().join(' L') + 'Z" fill="#D4504B" stroke="#A83B38" stroke-width=".8" stroke-linejoin="round"/></g></g>';
+    c += mStreaks(P, Math.min(3, P.nStreak), an) + mLeaves(P, Math.min(3, P.nLeaf), an);
+    // 센 바람에 날아가는 것: 씽씽 = 모자 · 휙휙 = 모자 + 뒤집힌 우산
+    if (s >= 2) c += '<g' + (an ? mMove('wm-cr', 2.6 / (1 + P.ms * 0.1), 0.9, ';--py:6px') : '') + '><g transform="translate(' + f(an ? -6 : 18 + P.lift * 14) + ' ' + f(60 - 22 * P.lift) + ') rotate(' + f(-14 - 8 * P.lift) + ')"><path d="M-7 4 H7 Q7 -5 0 -5 Q-7 -5 -7 4Z" fill="#F0BE50"/><ellipse cx="0" cy="4.5" rx="9" ry="2.4" fill="#D9A23A"/></g></g>';
+    if (s >= 3) c += '<g' + (an ? mMove('wm-cr', 2.3 / (1 + P.ms * 0.08), 0.2, ';--py:9px') : '') + '><g transform="translate(' + (an ? -10 : 72) + ' 22) rotate(24) scale(.5)"><path d="M-30 0 Q0 52 30 0 Q18 8 10 0 Q0 8 -10 0 Q-18 8 -30 0Z" fill="#D4504B" stroke="#A83B38" stroke-width="2" stroke-linejoin="round"/><path d="M0 0 V-14 M0 22 V46 q0 10 -10 10" fill="none" stroke="#6E7378" stroke-width="4" stroke-linecap="round"/></g></g>';
+    return c;
+  }
+  // 물건 장면(날아가는 것·안전 낱말): 가벼운 것만 날리고 무거운 것·집 안은 그대로
+  function miniItem(item, s, ms, o) {
+    var P = params(ms), k = P.sky, an = o.anim, id = 'wm' + (++UID), c = mBase(P, id, k), S = ITEMS[item], sw = P.ms, d = Math.max(0.7, 1.7 / (1 + sw * 0.1));
+    var ns = Math.min(3, P.nStreak);
+    function g(tr, inner, cls, st) { return '<g' + (cls ? ' class="' + cls + '" style="' + st + '"' : '') + '><g transform="' + tr + '">' + inner + '</g></g>'; }
+    switch (item) {
+      case 'hat': c += g('translate(24 6) rotate(-16 50 50) scale(.7)', S, an ? 'wm-pr' : '', 'animation-duration:' + f(d * 1.2) + 's;--py:5px;--px:10px'); break;
+      case 'paper': c += g('translate(24 6) rotate(-6 50 50) scale(.72)', S, an ? 'wm-pr' : '', 'animation-duration:' + f(d * 1.1) + 's;--py:7px;--px:9px'); break;
+      case 'balloon': c += '<g' + (an ? ' class="wm-sw" style="' + mSway(26, d * 1.3, 1, 0, 66, 76) + '"' : '') + '><g transform="translate(30 4) rotate(' + (an ? 0 : 16) + ' 30 70) scale(.72)">' + S + '</g></g>'; break;
+      case 'rock': c += '<g transform="translate(24 20) scale(.7)">' + S + '</g>'; break;
+      case 'bench': c += '<g transform="translate(24 16) scale(.7)">' + S + '</g>'; break;
+      case 'house': c += '<g transform="translate(24 14) scale(.7)">' + S + '</g>'; break;
+      case 'treeunder': c += '<g transform="translate(26 8) scale(.72)"><g' + (an ? ' class="wm-sw" style="' + mSway(16, 1.3, 1, 0, 36, 92) + '"' : ' transform="rotate(10 36 92)"') + '>' + S + '</g></g>'; break;
+      case 'umbopen': c += '<g transform="translate(34 14) scale(.55)"><g' + (an ? ' class="wm-sw" style="' + mSway(26, 1.1, 1, 0, 60, 100) + '"' : '') + '>' + umbrellaIn(3, ms) + '</g></g>'; break;
+      case 'play': c += '<g transform="translate(14 16) scale(.7)"><g' + (an ? ' class="wm-sw" style="' + mSway(14, 1.2, 1, 0, 36, 84) + '"' : ' transform="rotate(-10 36 84)"') + '><circle cx="36" cy="22" r="10" fill="#F2C9A0"/><path d="M36 32 V58 M36 40 L18 50 M36 40 L54 32 M36 58 L24 84 M36 58 L50 82" stroke="#404040" stroke-width="5" stroke-linecap="round" fill="none"/></g></g>' +
+        g('translate(64 62)', '<circle r="8" fill="#F2B93B" stroke="#C48A12" stroke-width="2"/><path d="M-6 -2 Q0 -5 6 -2" stroke="#C48A12" stroke-width="1.5" fill="none"/>', an ? 'wm-pr' : '', 'animation-duration:' + f(d * 1.4) + 's;--py:4px;--px:14px'); break;
+    }
+    return c + mStreaks(P, ns, an) + (item === 'house' ? mLeaves(P, Math.min(2, P.nLeaf), an) : '');
+  }
+  function mini(x, o) {
+    o = o || {}; var spec = typeof x === 'object' && x ? x : typeof x === 'string' ? { item: x } : { v: x }, item = spec.item, s, ms;
+    if (item && !MITEM.hasOwnProperty(item)) throw new Error('모르는 mini 물건 ' + item);
+    if (spec.v != null) { var n = +spec.v; if (Math.round(n) === n && n >= 0 && n <= 3) spec = { stage: n }; else spec = { ms: n }; }
+    s = spec.stage != null ? st(spec.stage) : spec.ms != null ? bandStage(spec.ms) : item ? (MITEM[item] === 3 ? 3 : 2) : 1;
+    ms = msOf(spec, s);
+    var an = o.animated != null ? !!o.animated : !!o.anim, oo = { anim: an, label: o.label };
+    var label = o.label != null ? o.label : item ? MNAME[item] : NAME.scene + ' ' + WORD[s];
+    return wrap('mini', item ? miniItem(item, s, ms, oo) : miniScene(s, ms, oo), item ? null : s, { anim: an, label: label }, ms);
+  }
+  function bandStage(ms) {   // 단계 경계는 wind-logic.js 한 곳: 없으면 가장 가까운 대표 풍속의 단계
+    var LG = root.JMWindLogic, b = LG && LG.bandOf ? LG.bandOf(ms) : null, i, best = 0;
+    if (b) return b.stage;
+    for (i = 1; i < REP.length; i++) if (Math.abs(REP[i] - ms) < Math.abs(REP[best] - ms)) best = i;
+    return best;
+  }
+
   // ───────── 바깥(<svg>) ─────────
   function wrap(kind, inner, s, o, ms) {
     o = o || {}; var label = o.label != null ? o.label : (kind === 'scene' || kind === 'flag' || kind === 'tree' || kind === 'laundry' || kind === 'umbrella' || kind === 'lines' || kind === 'cups' || kind === 'chip') && s != null ? NAME[kind] + ' ' + WORD[s] : NAME[kind] || kind;
@@ -305,6 +395,7 @@
       case 'laundry': return wrap(k, laundryIn(s, m, o), s, o, m);
       case 'umbrella': return wrap(k, umbrellaIn(s, m), s, o, m);
       case 'umbopen': return wrap(k, umbrellaIn(0, 0), null, o);
+      case 'mini': return mini(spec, { animated: o.anim, label: o.label });
       case 'chip': return wrap(k, chipIn(s, m), s, { label: o.label, anim: false }, m);
       case 'lines': return wrap(k, linesIn(s), s, o);
       case 'cups': return wrap(k, cupsIn(s), s, o);
@@ -313,7 +404,7 @@
     }
     throw new Error('모르는 그림 ' + k);
   }
-  var API = { art: art, params: params, VB: VB, COL: COL, WORD: WORD, REP: REP, KINDS: Object.keys(VB) };
+  var API = { art: art, mini: mini, MINI_ITEMS: Object.keys(MITEM), params: params, VB: VB, COL: COL, WORD: WORD, REP: REP, KINDS: Object.keys(VB) };
   root.JMWindArt = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

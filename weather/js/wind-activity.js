@@ -46,13 +46,19 @@
     var s = q.stem || {}, b = L.BANDS[s.stage == null ? 1 : s.stage];
     if (s.kind === 'scene') return '<div class="wa-stem">' + ART({ kind: 'scene', stage: s.stage, ms: s.ms }, { anim: anim() }) + '</div>';
     if (s.kind === 'flag') return '<div class="wa-stem wa-flagstem">' + ART({ kind: 'flag', stage: s.stage, ms: s.ms }, { anim: anim() }) + '</div>';
-    if (s.kind === 'word') return '<div class="wa-stem wa-wordstem"><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-ic">' + ART({ kind: 'lines', stage: s.stage }) + '</span></div>';
-    if (s.kind === 'order') return '<div class="wa-stem wa-orderstem"><span class="wa-ic">' + ART({ kind: 'scene', stage: s.stage }, { anim: anim() }) + '</span><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-arr" aria-hidden="true">➜</span><span class="wa-qm" aria-hidden="true">?</span></div>';
+    if (s.kind === 'word') return '<div class="wa-stem wa-wordstem"><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-ic">' + A.mini({ stage: s.stage }, { animated: anim() }) + '</span></div>';
+    if (s.kind === 'order') return '<div class="wa-stem wa-orderstem"><span class="wa-ic">' + A.mini({ stage: s.stage }, { animated: anim() }) + '</span><span class="wa-big" style="color:' + b.color + '">' + esc(b.word) + '</span><span class="wa-arr" aria-hidden="true">➜</span><span class="wa-qm" aria-hidden="true">?</span></div>';
     return '';
   }
-  function optPic(o) { var a = o.art; if (!a) return ''; return ART(a, { anim: false }); }
+  // 보기 카드 그림: 글자·기호 대신 움직이는 작은 장면(JMWindArt.mini). 단계 보기는 그 단계의 풍경, 물건·행동은 센 바람 속 그 장면. 움직임 줄이기·fx-lite·mg-zoom 이면 같은 모양의 정지 그림
+  function optPic(o, q) {
+    var a = o.art; if (!a) return '';
+    if (o.stage != null && (a.kind === 'lines' || a.kind === 'flag' || a.kind === 'scene')) return A.mini({ stage: o.stage }, { animated: anim() });
+    if (A.MINI_ITEMS.indexOf(a.kind) >= 0) return A.mini({ item: a.kind, stage: q && q.stage != null ? q.stage : undefined }, { animated: anim() });
+    return ART(a, { anim: false });
+  }
   function optColor(o) { return o.stage != null && o.label ? L.BANDS[o.stage].color : ''; }
-  function kitOptions(q) { return q.options.map(function (o) { return { id: o.id, label: o.label || '', say: o.say || o.label, pic: optPic(o), color: optColor(o) || undefined }; }); }
+  function kitOptions(q) { return q.options.map(function (o) { return { id: o.id, label: o.label || '', say: o.say || o.label, pic: optPic(o, q), color: optColor(o) || undefined }; }); }
 
   // ───────── 공부 단계(공통 틀) ─────────
   var KIT = null;
@@ -122,7 +128,7 @@
       var al = $('.wa-alert'); al.hidden = !(isToday && today.severe); al.textContent = '아주 위험! 밖에 나가지 않아요';
       $('.wa-tell').textContent = b.meaning;
       $('.wa-chips').innerHTML = L.BANDS.map(function (x) {
-        return '<button type="button" class="wa-chip' + (x.stage === st.sel ? ' on' : '') + '" data-a="chip" data-v="' + x.stage + '" style="--c:' + x.color + ';--bg:' + x.bg + '" aria-pressed="' + (x.stage === st.sel) + '"><span class="ic">' + ART({ kind: 'chip', stage: x.stage }) + '</span><span class="tx">' + esc(x.word) + '</span>' + (today && today.stage === x.stage ? '<i class="td">오늘</i>' : '') + '</button>';
+        return '<button type="button" class="wa-chip' + (x.stage === st.sel ? ' on' : '') + '" data-a="chip" data-v="' + x.stage + '" style="--c:' + x.color + ';--bg:' + x.bg + '" aria-pressed="' + (x.stage === st.sel) + '"><span class="ic">' + A.mini({ stage: x.stage }, { animated: anim(), label: '바람 ' + x.word }) + '</span><span class="tx">' + esc(x.word) + '</span>' + (today && today.stage === x.stage ? '<i class="td">오늘</i>' : '') + '</button>';
       }).join('');
     }
     function sayBand() { var b = L.BANDS[st.sel]; say(today && today.stage === st.sel ? '오늘 바람은 ' + b.say + '. ' + L.fmtMs(today.ms) + ' 미터.' : b.say + '.'); }
@@ -150,7 +156,7 @@
       pane('<div class="wa-qbox wa-qq"><div class="wa-qhead">' + dots() + '<button type="button" class="wa-spk" data-a="qsay" aria-label="문제 읽어 줘요">🔊</button><button type="button" class="wa-small" data-a="paneclose">그만</button></div>' +
         '<div class="wa-qbody"><div class="wa-qleft"><div class="wa-qtitle">' + esc(q.title) + '</div>' + (stemHtml(q) || '') + '<div class="wa-qprompt" aria-live="polite">' + esc(q.prompt) + '</div></div>' +
         '<div class="wa-opts n' + q.options.length + '">' + q.options.map(function (o) {
-          return '<button type="button" class="wa-card" data-a="qpick" data-k="' + esc(o.id) + '" aria-label="' + esc(o.say || o.label) + '"' + (optColor(o) ? ' style="--c:' + optColor(o) + '"' : '') + '><span class="wa-pic">' + optPic(o) + '</span>' + (o.label ? '<span class="wa-w">' + esc(o.label) + '</span>' : '') + '</button>';
+          return '<button type="button" class="wa-card" data-a="qpick" data-k="' + esc(o.id) + '" aria-label="' + esc(o.say || o.label) + '"' + (optColor(o) ? ' style="--c:' + optColor(o) + '"' : '') + '><span class="wa-pic">' + optPic(o, q) + '</span>' + (o.label ? '<span class="wa-w">' + esc(o.label) + '</span>' : '') + '</button>';
         }).join('') + '</div></div><div class="wa-praise" hidden></div></div>', 'quiz');
       later(function () { say(q.say); }, 250);
     }

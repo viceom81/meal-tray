@@ -95,6 +95,16 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 844, 'height': 390}); ctx.route('http://wt.test/**', serve); ctx.route(lambda u: not u.startswith('http://wt.test'), lambda r: r.abort())
     pg = ctx.new_page(); pg.goto('http://wt.test/weather/test/wind/wind-demo.html?wind=6'); pg.wait_for_timeout(400)
     check(pg.evaluate("[...document.querySelectorAll('.wa-root *')].some(e=>{const a=getComputedStyle(e).animationName; return a&&a!=='none'&&a.indexOf('wa-')===0})"), '기본에서는 흔들려요')
+    # 시험 보기 카드(mini 장면)가 실제로 움직이고, 정답 뒤 오답 카드도 멈추지 않아요
+    pg.click('.wa-act.quiz'); pg.click('.wa-lv[data-v="hard"]'); pg.wait_for_timeout(300)
+    SIG = "()=>[...document.querySelectorAll('.wa-opts [class^=wm-]')].map(e=>getComputedStyle(e).transform).join('|')"
+    s1 = pg.evaluate(SIG); pg.wait_for_timeout(400); s2 = pg.evaluate(SIG)
+    check(pg.evaluate("document.querySelectorAll('.wa-card .wa-mini').length") == 4 and s1 != s2, '시험 보기 4장이 mini 장면이고 시간이 지나면 모양이 달라져요')
+    check(pg.evaluate("[...document.querySelectorAll('.wa-card .wa-mini')].every(s=>s.querySelectorAll('*').length<=40)"), '카드 mini 노드 40개 이하')
+    k = pg.evaluate("()=>{const z=window.__inst.state.quiz;return z.qs[z.i].answer}"); pg.click('.wa-card[data-k="%s"]' % k); pg.wait_for_timeout(700)
+    OFF = "()=>[...document.querySelectorAll('.wa-card.off [class^=wm-]')].map(e=>getComputedStyle(e).transform).join('|')"
+    o1 = pg.evaluate(OFF); pg.wait_for_timeout(400); o2 = pg.evaluate(OFF)
+    check(o1 != o2, '정답 뒤 오답 카드도 계속 움직여요')
     ctx.close()
     b.close()
 print('\n실패 %d' % len(fails))

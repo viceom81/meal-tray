@@ -110,6 +110,39 @@ for (const s of [0, 1, 2, 3]) ok(!/wa-anim|<animate/.test(A.art({ kind: 'chip', 
 // 그림 id 는 장면마다 달라요(한 화면에 여러 장면이 있어도 하늘색이 섞이지 않아요)
 { const ids = x => [...x.matchAll(/id="(wg\w+)s"/g)].map(m => m[1]); ok(ids(A.art({ kind: 'scene', stage: 1 }))[0] !== ids(A.art({ kind: 'scene', stage: 1 }))[0], '장면 그라데이션 id 가 겹치지 않아요'); }
 
+
+// 7) 카드용 mini 장면(JMWindArt.mini): 움직이는 작은 장면 · 노드 수 한도 · 단계별 모양 · 정지 그림 · 단조성
+{
+  const nodes = v => (v.replace(/<svg[^>]*>/, '').match(/<[a-zA-Z]/g) || []).length;
+  const strip = v => v.replace(/id="wm\d+s"/g, '').replace(/url\(#wm\d+s\)/g, '').replace(/data-s="\d?"/, '').replace(/aria-label="[^"]*"/, '');
+  let total = 0;
+  for (const an of [true, false]) {
+    for (const m of [0, 0.5, 1, 2, 3.9, 4, 6, 8.9, 9, 11, 14, 16, 20]) { const v = A.mini({ ms: m }, { animated: an }); ok(nodes(v) <= 40, 'mini 노드 ' + nodes(v) + ' (ms ' + m + ')'); ok(!/<filter|<image|Blur|<animate/.test(v), 'mini 필터·이미지·SMIL 없음'); }
+    for (const s of [0, 1, 2, 3]) total += nodes(A.mini(s, { animated: an }));
+    for (const it of A.MINI_ITEMS) for (const s of [2, 3]) ok(nodes(A.mini({ item: it, stage: s }, { animated: an })) <= 40, 'mini 물건 ' + it + ' 노드');
+  }
+  ok(total / 8 * 4 <= 200, '카드 4장 합계 200 이하(평균)');
+  for (const s of [0, 1, 2, 3]) { const a = A.mini(s, { animated: true }), n = A.mini(s, { animated: false }); ok(/wa-anim/.test(a) && !/wa-anim|class="wm-/.test(n), 'mini animated 옵션 ' + s); ok(/viewBox="0 0 120 90"/.test(a) && /wa-mini/.test(a), 'mini 4:3'); }
+  ok(!/class="wm-/.test(A.mini(0, { animated: true })), '바람 없어요: 흔들리는 것 없음(깃발은 처짐·잎은 가만히)');
+  for (const s of [1, 2, 3]) ok(/class="wm-sw"/.test(A.mini(s, { animated: true })) && /class="wm-flag"/.test(A.mini(s, { animated: true })), 'mini ' + s + ' 나무·깃발이 움직여요');
+  ok(/class="wm-cr"/.test(A.mini(2, { animated: true })) && (A.mini(3, { animated: true }).match(/class="wm-cr"/g) || []).length === 2 && !/wm-cr/.test(A.mini(1, { animated: true })), '씽씽 = 모자 · 휙휙 = 모자+우산 날림');
+  for (const an of [true, false]) ok(new Set([0, 1, 2, 3].map(s => strip(A.mini(s, { animated: an })))).size === 4, 'mini 단계마다 모양이 달라요 ' + an);
+  // 정지 그림에서도 풍속별 모양이 이어서 달라져요(깃발 각도·나무 기울기·빨래 각도는 단조)
+  const rot = (v, re) => (v.match(re) || []).map(x => +x.replace(/[^0-9.\-]/g, ''));
+  let prev = null; for (const m of [0, 2, 6, 11, 16]) { const v = A.mini({ ms: m }, { animated: false });  const fa = A.params(m).flagAng; if (prev != null) ok(fa <= prev + 1e-9, '깃발 처짐 단조'); prev = fa; }
+  { const lean = ms => +(A.mini({ ms }, { animated: false }).match(/<g transform="rotate\((-?[0-9.]+) 24 74\)"/) || [])[1]; ok(lean(0) === 0 && lean(2) < lean(6) && lean(6) < lean(11), '나무 기울기가 풍속과 함께 커져요'); }
+  { const cl = ms => +(A.mini({ ms }, { animated: false }).match(/translate\(58 [0-9.]+\) rotate\((-?[0-9.]+)\)/) || [])[1]; ok(cl(0) === 0 && cl(2) > cl(6) && cl(6) > cl(11), '빨래 각도(음수 = 더 눕는 쪽)가 풍속과 함께 커져요'); }
+  ok(A.mini(0).includes('data-ms="0"') && A.mini(11).includes('data-ms="11"') && /data-s="3"/.test(A.mini(11)), '정수 0~3 은 단계, 그 밖은 풍속');
+  ok(/data-s="2"/.test(A.mini(6.5)) && /data-s="0"/.test(A.mini(0.4)), '풍속 숫자는 wind-logic 의 단계로');
+  // 시험 문항 종류마다 보기 그림이 mini 로 바뀌어요(활동의 optPic)
+  const WA = require('../../js/wind-activity.js');
+  ok(typeof WA.stemHtml === 'function', 'stemHtml');
+  for (const t of ['see', 'flag', 'pic', 'next', 'extreme', 'fly', 'safe']) for (const nn of [2, 3, 4]) { const q = L.make(t, 2, nn, L.rng(5)); for (const o of q.options) { const a = o.art; ok(a.kind !== 'chip', t); if (o.stage != null) ok(['lines', 'flag', 'scene'].includes(a.kind), t + ' 단계 보기'); else ok(A.MINI_ITEMS.includes(a.kind), t + ' 물건 보기 ' + a.kind); } }
+  for (const it of A.MINI_ITEMS) ok(/wa-mini/.test(A.mini(it, { animated: true })), 'mini 물건 ' + it);
+  ok(/class="wm-pr"/.test(A.mini('hat', { animated: true })) && !/class="wm-/.test(A.mini('rock', { animated: true }).replace(/class="wm-st"/g, '')), '가벼운 것만 날리고 돌은 그대로');
+  ok(/class="wm-sw"/.test(A.mini('umbopen', { animated: true })), '우산이 뒤집혀 흔들려요');
+}
+
 // 6) 활동 파일이 불러와지고 진입 함수가 있어요(DOM 없이)
 const Act = require('../../js/wind-activity.js'); ok(typeof Act.open === 'function' && typeof Act.read === 'function', 'JMWindAct.open');
 console.log('wind-logic 점검 통과 — ' + n + ' 항목');

@@ -148,8 +148,29 @@
 @keyframes wa-dt { 0% { transform: translate(0, 0); } 50% { transform: translate(220px, var(--ly, 8px)); } 100% { transform: translate(440px, 0); } }
 @keyframes wa-st { 0% { transform: translateX(0); opacity: 0; } 18% { opacity: .5; } 82% { opacity: .5; } 100% { transform: translateX(520px); opacity: 0; } }
 @keyframes wa-pr { 0% { transform: translate(0, 0) rotate(-12deg); } 25% { transform: translate(130px, calc(var(--py, 20px) * -1)) rotate(22deg); } 50% { transform: translate(260px, var(--py, 20px)) rotate(-20deg); } 75% { transform: translate(390px, calc(var(--py, 20px) * -1)) rotate(30deg); } 100% { transform: translate(520px, 0) rotate(-12deg); } }
-@media (prefers-reduced-motion: reduce) { .wa-root *, .wa-root *::before, .wa-root *::after { animation: none !important; transition: none !important; } }
-html.fx-lite .wa-root *, html.fx-lite .wa-root *::before, html.fx-lite .wa-root *::after, html.mg-zoom .wa-root *, html.mg-zoom .wa-root *::before, html.mg-zoom .wa-root *::after { animation: none !important; }
+/* 카드·단계 단추의 mini 장면(JMWindArt.mini): 흔들림은 wm-* 만. --bo 움직임 폭 배율 · --bs 빠르기 배율(정답 카드에서 커져요). 깜빡임 없이 한 번에 0.5초 이상 걸리는 부드러운 움직임만 */
+.wa-mini { border-radius: 14px; --bo: 1; --bs: 1; transition: transform .5s ease; }
+.wa-anim .wm-sw { animation: wm-sw calc(var(--sd, 2s) / var(--bs, 1)) ease-in-out infinite alternate; }
+.wa-anim .wm-flag { animation: wm-flag calc(var(--sd, 1s) / var(--bs, 1)) ease-in-out infinite alternate; }
+.wa-anim .wm-st { transform-box: fill-box; animation: wm-st 2s linear infinite; }
+.wa-anim .wm-fl { transform-box: fill-box; transform-origin: 50% 50%; animation: wm-fl 2.4s linear infinite; }
+.wa-anim .wm-cr { transform-box: fill-box; transform-origin: 50% 50%; animation: wm-cr 2.4s linear infinite; }
+.wa-anim .wm-pr { transform-box: fill-box; transform-origin: 50% 50%; animation: wm-pr 1.6s ease-in-out infinite alternate; }
+@keyframes wm-sw { from { transform: rotate(calc(var(--sa, 0deg) * var(--k, 1) * var(--bo, 1) * -0.6)); } to { transform: rotate(calc(var(--sa, 0deg) * var(--k, 1) * var(--bo, 1) * 0.6)); } }
+@keyframes wm-flag { from { transform: rotate(calc(var(--fa, 3deg) * var(--bo, 1) * -1)) skewY(calc(var(--fk, 4deg) * var(--bo, 1) * -1)) scaleX(1); } to { transform: rotate(calc(var(--fa, 3deg) * var(--bo, 1))) skewY(calc(var(--fk, 4deg) * var(--bo, 1))) scaleX(.9); } }
+@keyframes wm-st { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: .75; } 80% { opacity: .75; } 100% { transform: translateX(160px); opacity: 0; } }
+@keyframes wm-fl { 0% { transform: translate(0, 0) rotate(0); } 33% { transform: translate(46px, calc(var(--ly, 6px) * -1)) rotate(150deg); } 66% { transform: translate(92px, var(--ly, 6px)) rotate(300deg); } 100% { transform: translate(140px, 0) rotate(450deg); } }
+@keyframes wm-cr { 0% { transform: translate(0, 0) rotate(-12deg); } 25% { transform: translate(38px, calc(var(--py, 6px) * -1)) rotate(20deg); } 50% { transform: translate(75px, var(--py, 6px)) rotate(-16deg); } 75% { transform: translate(112px, calc(var(--py, 6px) * -1)) rotate(24deg); } 100% { transform: translate(150px, 0) rotate(-12deg); } }
+@keyframes wm-pr { from { transform: translate(0, 0) rotate(-6deg); } to { transform: translate(calc(var(--px, 14px) * var(--bo, 1)), calc(var(--py, 6px) * var(--bo, 1) * -1)) rotate(10deg); } }
+/* 정답 카드는 더 크게·빠르게 움직이고, 오답 카드는 부드럽게 흐려져도 멈추지 않아요 */
+.wa-card.right .wa-mini, .lk-card.right .wa-mini { --bo: 1.7; --bs: 1.5; transform: scale(1.08); }
+.wa-card, .lk-root[aria-label="바람 공부"] .lk-card { transition: opacity .6s ease, border-color .3s ease, background-color .3s ease; }
+.wa-pic .wa-mini, .lk-root[aria-label="바람 공부"] .lk-pic .wa-mini { height: 100%; width: auto; max-width: 100%; }
+.wa-orderstem .wa-ic .wa-mini, .wa-wordstem .wa-ic .wa-mini { border-radius: 16px; }
+.wa-chip .ic .wa-mini { border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .wa-root *, .wa-root *::before, .wa-root *::after, .lk-root[aria-label="바람 공부"] *, .lk-root[aria-label="바람 공부"] *::before, .lk-root[aria-label="바람 공부"] *::after { animation: none !important; transition: none !important; } }
+html.fx-lite .wa-root *, html.fx-lite .wa-root *::before, html.fx-lite .wa-root *::after, html.mg-zoom .wa-root *, html.mg-zoom .wa-root *::before, html.mg-zoom .wa-root *::after,
+html.fx-lite .lk-root[aria-label="바람 공부"] *, html.mg-zoom .lk-root[aria-label="바람 공부"] * { animation: none !important; }
 @media print { .wa-root { display: none !important; } }
 
 /* 공통 단계 틀(level-kit)을 이 활동이 열었을 때만: 낱말 줄바꿈 · 톱니 56px (다른 활동에는 영향 없음) */
@@ -157,3 +178,11 @@ html.fx-lite .wa-root *, html.fx-lite .wa-root *::before, html.fx-lite .wa-root 
 .lk-root[aria-label="바람 공부"] .lk-nav { grid-template-columns: 56px 1fr 1.6fr 1.2fr 1fr; }
 .lk-root[aria-label="바람 공부"] .lk-gear { min-width: 56px; min-height: 56px; }
 .lk-root[aria-label="바람 공부"] .lk-stage .wa-stem { width: 100%; height: 100%; }
+
+/* mini 장면 카드: 그림을 크게(글자가 없는 보기도 한눈에) · 문제 낱말은 단추 색을 입히지 않아요 */
+.wa-pic:has(.wa-mini) { height: clamp(84px, 22vmin, 280px); }
+.wa-stem .wa-big { background: none; color: inherit; min-height: 0; min-width: 0; padding: 0; border-radius: 0; }
+@media (max-height: 520px) { .wa-pic:has(.wa-mini) { height: 76px; } .wa-card:has(.wa-mini) { min-height: 96px; } .wa-wordstem .wa-ic, .wa-orderstem .wa-ic { height: 90px; } }
+.wa-card.off:has(.wa-mini), .lk-root[aria-label="바람 공부"] .lk-card.off:has(.wa-mini) { opacity: .55; }
+.wa-wordstem .wa-ic:has(.wa-mini), .wa-orderstem .wa-ic:has(.wa-mini) { height: clamp(84px, 22vmin, 280px); }
+@media (max-height: 520px) { .wa-wordstem .wa-ic:has(.wa-mini), .wa-orderstem .wa-ic:has(.wa-mini) { height: 90px; } }
