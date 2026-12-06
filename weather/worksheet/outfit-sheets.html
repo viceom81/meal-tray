@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../js/tour-guard.js?v=20261206-151"></script><!-- 둘러보기 모드(?tour=1) -->
+<script src="../js/tour-guard.js?v=20261206-152"></script><!-- 둘러보기 모드(?tour=1) -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>옷차림 학습지 세트 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="worksheet.css?v=20261206-151">
-<link rel="stylesheet" href="outfit-sheets.css?v=20261206-151">
+<link rel="stylesheet" href="worksheet.css?v=20261206-152">
+<link rel="stylesheet" href="outfit-sheets.css?v=20261206-152">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; -webkit-text-size-adjust: 100%; }
   .top { position: sticky; top: 0; z-index: 6; background: rgba(255,255,255,.97); box-shadow: 0 2px 10px rgba(0,0,0,.1); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -43,9 +43,9 @@
   @media print { main { padding: 0; overflow: visible; } body { background: #fff; } #sheet { zoom: 1 !important; } }
 </style>
 <script src="../js/config.js" onerror="void 0"></script>
-<script src="../js/temp-bands.js?v=20261206-151" onerror="void 0"></script>
-<script src="../js/mascot-outfit.js?v=20261206-151" onerror="void 0"></script>
-<script src="../js/outfit-kit.js?v=20261206-151" onerror="void 0"></script>
+<script src="../js/temp-bands.js?v=20261206-152" onerror="void 0"></script>
+<script src="../js/mascot-outfit.js?v=20261206-152" onerror="void 0"></script>
+<script src="../js/outfit-kit.js?v=20261206-152" onerror="void 0"></script>
 <script src="../js/usage-log.js" onerror="void 0"></script>
 </head>
 <body>
@@ -76,9 +76,9 @@
 <main><div id="sheet"></div></main>
 
 <script type="module">
-import { renderSet, whenImagesReady, LEVELS, SHEETS } from './outfit-sheets.js?v=20261206-151';
-import { scenarioFromBoard, scenarioFixed } from './outfit-sheets-core.js?v=20261206-151';
-import { normalizeBoard, mockBoard } from './worksheet.js?v=20261206-151';
+import { renderSet, whenImagesReady, LEVELS, SHEETS } from './outfit-sheets.js?v=20261206-152';
+import { scenarioFromBoard, scenarioFixed } from './outfit-sheets-core.js?v=20261206-152';
+import { normalizeBoard, mockBoard } from './worksheet.js?v=20261206-152';
 
 const q = new URLSearchParams(location.search), LS = 'jm-outfit-sheets.opts';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
