@@ -1,0 +1,88 @@
+# 지구별 LAB 통합 관리(허브) — `hub/`
+
+- 작성: 2026-12-07 · B팀 · 주소: https://viceom81.github.io/meal-tray/hub/ (관리자 전용, 링크하지 않음)
+- 읽을 문서: `docs/multischool-api.md`(A팀 학교 프로필 약속) · `docs/baebong-plan.md`
+
+## 1. 무엇인가
+
+여러 학교 상황판을 한 곳에서 관리하는 **홈페이지(PC·전자칠판)** 와 **폰 앱(설치형 PWA)**. 같은 코드 하나가 화면 크기에 맞춰 바뀌어요.
+
+| 화면 | 하는 일 |
+|---|---|
+| 학교 목록 `#/` | 학교 카드: 이름·코드·상태(최근 확인 기기 수·마지막 확인)·안 읽은 메시지/의견·공지·안정판·확인 필요 수, 상황판 열기(`weather/?school=id`)·둘러보기(`&tour=1`)·관리 |
+| 학교 상세 `#/s/<id>/<칸>` | 개요(프로필·관리자 메모) · 기능(켜고 끄기) · 시정표·방학 · 보내기 · 메시지함 · 통계(지금은 정문만) · 버전(지금 배포 번호·안정판 메모) |
+| 모아서 보내기 `#/send` | 여러 학교에 한 번에: 상황판 공지 한 줄 · 새로고침/강제 다시 열기 · 소리 · 쉬는 시간 창 · 메시지함 전체 공지 |
+| 메시지함 `#/inbox` | 모든 학교 받은편지함·앱 의견(학교 거르기, 읽음·답장·지우기) |
+| 새 학교 추가 `#/add` | 나이스 학교 검색(키 없이) → 확인·고치기 → `weather/schools/<id>.json`·`.js`·`index.json`·`manifest.webmanifest` 내용 복사/내려받기(저장소에 직접 쓰지 않음) |
+| 정보 `#/about` | 로그인 만료·로그아웃·앱 설치·서버 배포 방법 |
+
+## 2. 왜 새 앱인가(폰 관리자 앱 `weather/admin/` 를 넓히지 않은 이유)
+
+- `weather/admin/` 은 정문 전용 화면(에이랩 승인·전광판·행사 자료)이 많고, 서비스 워커 범위도 `weather/admin/` 이에요. 학교 선택을 끼워 넣으면 정문 교실에서 매일 쓰는 앱을 크게 고쳐야 해요.
+- 허브는 **같은 서버·같은 로그인 방식**(메시지함 `msgLogin` 열쇠)을 쓰는 따로 된 앱이라, 정문 관리자 앱은 **한 줄도 안 바꿨어요**. 정문 전용 일은 「정보」에서 정문 관리자 앱으로 넘어가요.
+
+## 3. 저장 구조
+
+| 무엇 | 어디 | 누가 바꿈 |
+|---|---|---|
+| 학교 기본값(이름·코드·좌표·시정표·features…) | 저장소 `weather/schools/<id>.json`·`.js` (A팀) | 개발자(파일) |
+| 관리자가 바꾸는 값(기능 스위치·시정표·방학·공지·안정판·메모) | 메시지함 Apps Script 시트 탭 **「학교설정」**(school · key · value(JSON) · updatedAt) | 허브(`hubSet`·`hubSend`) |
+| 보드로 보낼 값(features·bell·offDays·notice) | 스크립트 속성 `HUB_PUB__<학교>` + 캐시 6시간 (시트를 읽지 않게) | 서버가 저절로 |
+| 원격 제어(소리·쉬는 시간 창·새로고침) | 정문 `CTL_STATE`(예전 그대로) · 다른 학교 `CTL_STATE__<학교>` | 허브·폰 관리자 앱 |
+| 메시지·사용자·앱 의견 | 기존 탭 끝에 **「학교」 칸**(비면 `jeongmun`) | 보드·허브 |
+
+시트를 손으로 고쳤으면 Apps Script 편집기에서 `hubRebuildAll()` 을 한 번 실행해요.
+
+## 4. 서버 동작(`weather/notices-backend/Code.gs` 「통합 관리 허브」 절)
+
+모두 POST, 관리자 열쇠 `atk`(=`msgLogin` 으로 받음) 필수. PIN 만으로는 안 돼요.
+
+| 동작 | 본문 | 답 |
+|---|---|---|
+| `hubList` | `{atk, schools?:[id…]}` | `{ok, v:1, schools:[{id, srev, at, keys, notice, stable, memo, seen:{last,n1h,n24}, ctl:{rev,at}, msg:{total,unread}, fb:{total,unread}}]}` |
+| `hubGet` | `{atk, school}` | `{ok, school, srev, at, set:{…}, upd:{키: 시각}, ctl:{rev,at,c}, seen}` |
+| `hubSet` | `{atk, school, set:{키: 값\|null}}` | hubGet 과 같음. 허용 키 `features bell offDays notice stable memo`, 하나라도 틀리면 통째로 거절, `null` = 지우기(프로필 값으로) |
+| `hubSend` | `{atk, schools:[…], ctl?, notice?: {text,until}\|null, msg?}` | `{ok, sent:[{school, rev?, srev?, msgId?}]}` — 먼저 모두 검사한 뒤 씀 |
+
+한도: `hubSet`·`hubSend` 합쳐 1분 30번. 값 크기: 키 하나 6000자, 학교 덩어리 8500자.
+
+### 보드가 받는 방법(A팀 받는 쪽, 약속 4-1)
+
+```
+POST {action:'ctlGet', school:'baebong', rev:<지난 rev>, srev:<지난 school.rev>, dev:<기기 표시>}
+→ {ok, rev, at, c, school:{id, rev, at, replace:true, features|null, bell|null, offDays|null, notice|null}}   또는 {ok, same:true}
+```
+- 보드는 `JMSchool.applyRemote(j.school)` 를 그대로 부르면 돼요(`replace:true` → 허브에서 지운 기능은 프로필 값으로). `bell`·`offDays`·`notice` 는 A팀이 받아 쓰는 것을 더해야 보여요.
+- `school` 을 안 보내는 보드(지금 정문)는 **예전과 똑같은 답**(`{ok,rev,at,c}`)을 받아요.
+- `dev`(기기가 만든 무작위 표시)를 보내면 허브 「최근 확인 기기 수」가 세져요. 서버는 해시 8자만 캐시에 두고 시트에는 안 써요.
+
+### 메시지함 학교 나누기(약속 4-2)
+
+`msgHello·msgSend·msgMine·msgRead·msgFeedback` 에 `school` 을 보내면 답에 같은 `school` 을 돌려줘요. 다른 학교로 등록된 기기는 없는 사용자로 봐요. 전체 공지는 같은 학교 기기에만 보여요. 폰 관리자 앱(학교 안 보냄)은 모든 글을 보고, 전체 공지는 정문으로 가요.
+
+## 5. 보안·개인정보
+
+- 로그인 전에는 잠금 화면만(학교 프로필도 안 불러옴). 모든 자료는 서버가 열쇠를 확인한 뒤에만.
+- PIN 은 코드·기기 어디에도 저장하지 않아요. 열쇠만: 「이 기기 기억(30일)」 → localStorage(최대 30일), 끄면 이 탭만. 로그아웃하면 지우고 서버에도 폐기.
+- `meta robots noindex`, CSP(`script-src 'self'`, 서버는 Apps Script·나이스만), 상황판·에이랩·첫 화면 메뉴에서 링크하지 않음(시험이 확인).
+- 학생 정보 없음. 통계는 반 이름·기기 수만, 최근 확인은 기기 해시만.
+
+## 6. 처음 한 번: 서버 새 버전 배포(사용자가 할 일)
+
+1. 메시지함 시트 → 확장 프로그램 → Apps Script
+2. `Code.gs` 를 저장소 최신 파일로 통째로 바꾸고 저장
+3. 배포 → 배포 관리 → 연필 → 버전 「새 버전」 → 배포(웹 앱 주소 그대로)
+4. 허브 새로고침 → 위에 「✅ 서버 연결」
+
+배포 전에는 허브가 「서버 업데이트 필요」 띠를 띄우고 **읽기 전용**(메시지·통계·정문 원격 값 보기)으로 동작해요.
+
+## 7. 시험
+
+| 명령 | 내용 |
+|---|---|
+| `node hub/test/server.test.mjs` | Code.gs 를 가짜 구글 서비스로: 권한(열쇠 필수)·학교 구분·검사·모아서 보내기·정문 예전 동작 그대로·보드 읽기가 시트를 안 열기 |
+| `node hub/test/core.test.mjs` | 나이스 검색 결과 읽기·프로필 초안(A팀 약속 모양)·기능 기본값 규칙·판 번호·noindex·링크 안 함 |
+| `python3 hub/test/hub.pw.py [폴더]` | 진짜 Code.gs 가짜 서버(`serve.cjs`)로 1920×1080·390×844·844×390 화면, 옛 서버 읽기 전용, 콘솔 오류 0 |
+| 주소 `?mock` / `?mock=old` | 브라우저 안 시험 서버(`js/mock.js`, 시험 PIN 은 그 파일에 — 진짜 PIN 아님) |
+
+판 번호: `hub/js/ver.js` · `hub/index.html` 의 `?v=` · `hub/sw.js` VER 을 함께 올려요(core 시험이 확인).

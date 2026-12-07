@@ -122,7 +122,7 @@ function doGet(e) {
     if (p.action === 'evtGet') return out_(evtGet_(p), cb);
     if (p.action === 'visitHit') return out_(visitHit_(p), cb);
     if (p.action === 'visitGet') return out_(visitGet_(), cb);
-    if (p.action === 'ctlGet') return out_(ctlRoute_({ action: 'ctlGet', rev: p.rev }), cb); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만)
+    if (p.action === 'ctlGet') return out_(ctlRoute_({ action: 'ctlGet', rev: p.rev, school: p.school, srev: p.srev }), cb); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만). school·srev 는 허브(2026-12-07)
     var mode = String(p.mode || 'student');
     var conf = readSettings_();
     var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
@@ -206,6 +206,7 @@ function doPost(e) {
     if (body.action === 'feedback') body.action = 'msgFeedback'; // 앱 의견의 다른 이름(2026-12-07) — PIN 확인으로 흘러가지 않게 맨 앞에서 바꿔요
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
+    if (/^hub/.test(String(body.action || ''))) return out_(hubRoute_(body)); // 통합 관리 허브(2026-12-07): 관리자 열쇠(atk) 필수
     if (body.action === 'ttSet') return out_(ttSet_(body));
     if (!adminAuth_(body)) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     if (body.action === 'adminList') return out_(adminListRes_()); // 폰 관리자 앱: 정문소식 전체 목록(atk 또는 PIN, 본문으로만)
@@ -911,8 +912,8 @@ function msgAdminStats_(b) {
  *     msgAdminSend {atk,to:'uid'|'*',text,re?}     특정 사용자 또는 전체 공지
  * 관리자 PIN: 스크립트 속성 MSG_PIN(메뉴 「메시지 관리자 PIN 설정」, 6자리 이상 권장)이 있으면 그것, 없으면 ADMIN_PIN. */
 var MSG_SHEET = '메시지', MSGU_SHEET = '메시지사용자', MSGS_SHEET = '메시지세션';
-var MSG_HEADERS = ['id', 'uid', '방향', '시각', '내용', '관리자읽음', '확인', '사용자읽음', '보관', '삭제', '답장대상', '공지'];
-var MSGU_HEADERS = ['uid', '해시', '이름', '종류', '만든때', '마지막'];
+var MSG_HEADERS = ['id', 'uid', '방향', '시각', '내용', '관리자읽음', '확인', '사용자읽음', '보관', '삭제', '답장대상', '공지', '학교']; // 학교(13열, 2026-12-07 허브): 비면 jeongmun
+var MSGU_HEADERS = ['uid', '해시', '이름', '종류', '만든때', '마지막', '학교']; // 학교(7열, 2026-12-07 허브): 비면 jeongmun
 var MSGS_HEADERS = ['해시', '만든때', '만료', '기기이름'];
 var MSG_MAX_USER = 500, MSG_MAX_ADMIN = 1000, MSG_NAME_MAX = 20;
 var MSG_HOUR_CAP = 6, MSG_DAY_CAP = 20, MSG_MIN_CAP = 30, MSG_HELLO_HOUR = 10, MSG_HELLO_MIN = 20, MSG_USERS_CAP = 400;
@@ -950,8 +951,8 @@ function msgSheet_(name, headers, textCols) {
   }
   return sh;
 }
-function msgSh_() { return msgSheet_(MSG_SHEET, MSG_HEADERS, [1, 2, 3, 5, 9, 10, 11, 12]); }
-function msgUSh_() { return msgSheet_(MSGU_SHEET, MSGU_HEADERS, [1, 2, 3, 4]); }
+function msgSh_() { return hubHead_(msgSheet_(MSG_SHEET, MSG_HEADERS, [1, 2, 3, 5, 9, 10, 11, 12, 13]), MSG_HEADERS); }
+function msgUSh_() { return hubHead_(msgSheet_(MSGU_SHEET, MSGU_HEADERS, [1, 2, 3, 4, 7]), MSGU_HEADERS); }
 function msgSSh_() { return msgSheet_(MSGS_SHEET, MSGS_HEADERS, [1, 4]); }
 
 function msgHash_(s) {
@@ -1003,6 +1004,18 @@ function msgRev_() { return PropertiesService.getScriptProperties().getProperty(
 function msgBump_() { PropertiesService.getScriptProperties().setProperty('MSG_REV', Date.now() + '.' + Math.floor(Math.random() * 1000)); }
 
 function msgRoute_(b) {
+  var res = msgRoute0_(b);
+  // 학교 나누기(2026-12-07, docs/multischool-api.md 4-2): school 을 보낸 요청에는 같은 값을 돌려줘요(보드가 「서버가 학교를 안다」고 확인)
+  if (res && res.ok && b && b.school != null && b.school !== '' && HUB_SCHOOL_RE.test(String(b.school)) && /^msg(Hello|Send|Mine|Read|Feedback)$/.test(String(b.action))) res.school = String(b.school);
+  return res;
+}
+/** 사용자 찾기 + 학교 확인: school 을 보냈는데 그 기기가 다른 학교로 등록돼 있으면 없는 것으로 봐요(학교끼리 섞이지 않게). */
+function msgUserIn_(b) {
+  var u = msgUserBy_(b.token);
+  if (u && b.school != null && b.school !== '' && u.school !== hubSchool_(b.school)) return null;
+  return u;
+}
+function msgRoute0_(b) {
   try {
     var a = String(b.action);
     if (a === 'msgHello') return msgHello_(b);
@@ -1031,7 +1044,7 @@ function msgRoute_(b) {
 function msgUserRows_() {
   var sh = msgUSh_(), last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 6).getValues().map(function (v, i) { return { r: i + 2, uid: String(v[0]), th: String(v[1]), name: String(v[2]), kind: String(v[3]), made: msgMs_(v[4]), last: msgMs_(v[5]) }; });
+  return sh.getRange(2, 1, last - 1, 7).getValues().map(function (v, i) { return { r: i + 2, uid: String(v[0]), th: String(v[1]), name: String(v[2]), kind: String(v[3]), made: msgMs_(v[4]), last: msgMs_(v[5]), school: hubSchoolOf_(v[6]) }; });
 }
 function msgUserBy_(token) {
   var th = msgHash_(msgTok_(token)), cache = CacheService.getScriptCache();
@@ -1041,16 +1054,17 @@ function msgUserBy_(token) {
 }
 function msgHello_(b) {
   var token = msgTok_(b.token), name = msgName_(b.name), kind = b.kind === 'class' ? 'class' : 'staff';
+  var school = b.school == null || b.school === '' ? '' : hubSchool_(b.school); // 학교(허브, 2026-12-07): 안 보내면 그대로(새 기기는 jeongmun)
   if (msgOver_('msg:hm:' + msgBucket_('yyyyMMddHHmm'), MSG_HELLO_MIN, 90)) throw userErr_('busy', '지금 사람이 많아요. 잠시 뒤에 다시 해 주세요.');
   if (msgOver_('msg:hh:' + msgHash_(token).slice(0, 16) + ':' + msgBucket_('yyyyMMddHH'), MSG_HELLO_HOUR, 3700)) throw userErr_('rate', '이름을 너무 자주 바꿨어요. 잠시 뒤에 다시 해 주세요.');
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var u = msgUserBy_(token), sh = msgUSh_();
-    if (u) { sh.getRange(u.r, 3, 1, 2).setValues([[name, kind]]); }
+    if (u) { sh.getRange(u.r, 3, 1, 2).setValues([[name, kind]]); if (school) sh.getRange(u.r, 7).setValue(hubCell_(school)); }
     else {
       if (msgUserRows_().length >= MSG_USERS_CAP) throw userErr_('full', '등록할 수 있는 기기가 가득 찼어요. 선생님께 알려 주세요.');
       var th = msgHash_(token);
-      sh.appendRow([th.slice(0, 12), th, name, kind, msgNow_(), msgNow_()]);
+      sh.appendRow([th.slice(0, 12), th, name, kind, msgNow_(), msgNow_(), hubCell_(school)]);
     }
     msgBump_();
   } finally { lock.releaseLock(); }
@@ -1060,20 +1074,20 @@ function msgRows_() {
   var sh = msgSh_(), last = sh.getLastRow();
   if (last < 2) return [];
   var from = Math.max(2, last - MSG_SCAN_CAP + 1);
-  return sh.getRange(from, 1, last - from + 1, 12).getValues().map(function (v, i) {
-    return { r: from + i, id: String(v[0]), uid: String(v[1]), dir: String(v[2]), t: msgMs_(v[3]), text: String(v[4]).replace(/^'(?=[=+\-@])/, ''), aRead: msgMs_(v[5]), ack: msgMs_(v[6]), uRead: msgMs_(v[7]), arch: String(v[8]) === 'Y', del: String(v[9]) === 'Y', re: String(v[10]), bc: String(v[11]) === 'Y' };
+  return sh.getRange(from, 1, last - from + 1, 13).getValues().map(function (v, i) {
+    return { r: from + i, id: String(v[0]), uid: String(v[1]), dir: String(v[2]), t: msgMs_(v[3]), text: String(v[4]).replace(/^'(?=[=+\-@])/, ''), aRead: msgMs_(v[5]), ack: msgMs_(v[6]), uRead: msgMs_(v[7]), arch: String(v[8]) === 'Y', del: String(v[9]) === 'Y', re: String(v[10]), bc: String(v[11]) === 'Y', school: hubSchoolOf_(v[12]) };
   });
 }
 function msgNewId_() { return 'M' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 46656).toString(36); }
 function msgAppend_(o) {
   var id = msgNewId_();
-  msgSh_().appendRow([id, o.uid, o.dir, msgNow_(), o.text, '', '', '', '', '', o.re || '', o.bc ? 'Y' : '']);
+  msgSh_().appendRow([id, o.uid, o.dir, msgNow_(), o.text, '', '', '', '', '', o.re || '', o.bc ? 'Y' : '', hubCell_(o.school)]);
   return id;
 }
 function msgSend_(b) {
   var token = msgTok_(b.token), text = msgText_(b.text, MSG_MAX_USER);
   if (msgBad_(text)) throw userErr_('bad', '이 말은 보낼 수 없어요. 다른 말로 써 주세요.');
-  var u = msgUserBy_(token);
+  var u = msgUserIn_(b);
   if (!u) throw userErr_('nouser', '먼저 이름(또는 반)을 정해 주세요.');
   var key = u.uid;
   if (msgOver_('msg:gm:' + msgBucket_('yyyyMMddHHmm'), MSG_MIN_CAP, 90)) throw userErr_('busy', '지금 보내는 사람이 많아요. 잠시 뒤에 다시 해 주세요.');
@@ -1084,7 +1098,7 @@ function msgSend_(b) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   var id;
   try {
-    id = msgAppend_({ uid: u.uid, dir: 'in', text: text });
+    id = msgAppend_({ uid: u.uid, dir: 'in', text: text, school: u.school });
     msgUSh_().getRange(u.r, 6).setValue(msgNow_());
     msgBump_();
   } finally { lock.releaseLock(); }
@@ -1097,15 +1111,16 @@ function msgMine_(b) {
   var token = msgTok_(b.token);
   var rev = msgRev_();
   if (b.rev && String(b.rev) === rev) return { ok: true, same: true, rev: rev };
-  var u = msgUserBy_(token);
+  var u = msgUserIn_(b);
   if (!u) return { ok: true, rev: rev, registered: false, msgs: [] };
-  var list = msgRows_().filter(function (m) { return !m.del && ((m.uid === u.uid) || (m.bc && m.t >= u.made - 60000)); }).map(msgPubMsg_);
+  var list = msgRows_().filter(function (m) { return !m.del && ((m.uid === u.uid) || (m.bc && m.school === u.school && m.t >= u.made - 60000)); }).map(msgPubMsg_); // 전체 공지는 같은 학교 것만(둘 다 비면 jeongmun)
   list.sort(function (a, c) { return a.t - c.t; });
   if (list.length > 200) list = list.slice(list.length - 200);
   return { ok: true, rev: rev, registered: true, name: u.name, kind: u.kind, msgs: list };
 }
 function msgRead_(b) {
-  var u = msgUserBy_(msgTok_(b.token));
+  msgTok_(b.token);
+  var u = msgUserIn_(b);
   if (!u) return { ok: true, n: 0 };
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   var n = 0;
@@ -1199,17 +1214,18 @@ function msgRenew_(h) {
 }
 function msgAdminList_(b) {
   msgAdmin_(b.atk);
-  var users = {}, rows = msgRows_().filter(function (m) { return !m.del; });
-  msgUserRows_().forEach(function (u) { users[u.uid] = { name: u.name, kind: u.kind, made: u.made, last: u.last }; });
+  var only = b.school == null || b.school === '' ? '' : hubSchool_(b.school); // 허브: 학교 하나만 보기(안 보내면 모두 — 폰 관리자 앱은 그대로)
+  var users = {}, rows = msgRows_().filter(function (m) { return !m.del && (!only || m.school === only); });
+  msgUserRows_().forEach(function (u) { users[u.uid] = { name: u.name, kind: u.kind, made: u.made, last: u.last, school: u.school }; });
   rows.sort(function (a, c) { return a.t - c.t; });
   if (rows.length > MSG_LIST_CAP) rows = rows.slice(rows.length - MSG_LIST_CAP);
   var unread = 0;
   var msgs = rows.map(function (m) {
     if (m.dir === 'in' && !m.aRead && !m.arch) unread++;
-    return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead, ack: m.ack, uRead: m.uRead, arch: m.arch ? 1 : 0, re: m.re, bc: m.bc ? 1 : 0 };
+    return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead, ack: m.ack, uRead: m.uRead, arch: m.arch ? 1 : 0, re: m.re, bc: m.bc ? 1 : 0, school: m.school };
   });
   var fbl = { fb: [], fbUnread: 0 };
-  try { fbl = fbAdminList_(); } catch (e) {} // 앱 의견(2026-12-07): 실패해도 메시지 목록은 그대로
+  try { fbl = fbAdminList_(only); } catch (e) {} // 앱 의견(2026-12-07): 실패해도 메시지 목록은 그대로
   return { ok: true, rev: msgRev_(), unread: unread, users: users, msgs: msgs, fb: fbl.fb, fbUnread: fbl.fbUnread, now: Date.now() };
 }
 function msgAdminAct_(b) {
@@ -1238,16 +1254,18 @@ function msgAdminAct_(b) {
 function msgAdminSend_(b) {
   msgAdmin_(b.atk);
   var text = msgText_(b.text, MSG_MAX_ADMIN), to = String(b.to || '');
+  var bcSchool = b.school == null || b.school === '' ? HUB_DEFAULT : hubSchool_(b.school); // 전체 공지를 받을 학교(허브). 안 보내면 jeongmun
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   var id;
   try {
-    var bc = to === '*';
+    var bc = to === '*', toSchool = bcSchool;
     if (!bc) {
-      var ok = msgUserRows_().some(function (u) { return u.uid === to; });
-      if (!ok) throw userErr_('to', '받는 사람을 찾지 못했어요.');
+      var tu = null; msgUserRows_().forEach(function (u) { if (u.uid === to) tu = u; });
+      if (!tu) throw userErr_('to', '받는 사람을 찾지 못했어요.');
+      toSchool = tu.school;
     }
     var re = /^M[0-9a-z]{6,30}$/.test(String(b.re || '')) ? String(b.re) : '';
-    id = msgAppend_({ uid: bc ? '*' : to, dir: 'out', text: text, re: re, bc: bc });
+    id = msgAppend_({ uid: bc ? '*' : to, dir: 'out', text: text, re: re, bc: bc, school: toSchool });
     if (re) { // 답장한 글은 확인·읽음으로 처리
       var sh = msgSh_(), now = msgNow_();
       msgRows_().forEach(function (m) { if (m.id === re && m.dir === 'in') { if (!m.aRead) sh.getRange(m.r, 6).setValue(now); } });
@@ -1269,11 +1287,11 @@ function msgAdminSend_(b) {
  * 개인정보: 연락처는 선택(비워도 돼요). 기기 칸에는 기기 표시(난수)의 해시 앞 10자만 남겨요(같은 기기에서 온 글 묶어 보기용). IP·이름은 받지 않아요.
  * 시트 탭 「앱의견」(저절로 만들어요): 이 웹 앱이 붙은 시트(메시지·갤러리와 같은 시트)에 탭 하나만 더해요. */
 var FB_SHEET = '앱의견';
-var FB_HEADERS = ['id', '받은때', '앱', '종류', '제목', '내용', '연락처', '페이지', '기기정보', '기기시각', '기기', '읽음', '삭제'];
+var FB_HEADERS = ['id', '받은때', '앱', '종류', '제목', '내용', '연락처', '페이지', '기기정보', '기기시각', '기기', '읽음', '삭제', '학교']; // 학교(14열, 2026-12-07 허브): 비면 jeongmun
 var FB_KINDS = { bug: '고장·불편', wish: '바라는 기능', praise: '칭찬', etc: '기타' };
 var FB_MAX_TEXT = 1000, FB_MAX_CONTACT = 60, FB_MAX_APP = 30, FB_MAX_TITLE = 60, FB_MAX_PAGE = 200, FB_MAX_UA = 200;
 var FB_DEV_DAY = 20, FB_ALL_MIN = 30, FB_ALL_DAY = 300, FB_LIST_CAP = 300, FB_SCAN_CAP = 2000;
-function fbSh_() { return msgSheet_(FB_SHEET, FB_HEADERS, [1, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]); }
+function fbSh_() { return hubHead_(msgSheet_(FB_SHEET, FB_HEADERS, [1, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14]), FB_HEADERS); }
 /** 한 줄짜리 짧은 칸 다듬기(앱 이름·제목·연락처·기기정보): 제어 문자·꺾쇠·따옴표 빼고, 맨 앞 수식 기호 막기. 비면 ''. */
 function fbLine_(v, max) {
   var s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u2028\u2029\uFEFF]/g, ' ').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim();
@@ -1294,7 +1312,8 @@ function fbValidate_(b) {
   var contact = fbLine_(b.contact, FB_MAX_CONTACT), title = fbLine_(b.title, FB_MAX_TITLE);
   if (msgBad_(text) || msgBad_(contact) || msgBad_(app)) throw userErr_('bad', '이 말은 보낼 수 없어요. 다른 말로 써 주세요.');
   var ts = Number(b.ts); if (!(ts > 1.6e12 && ts < 4.1e12)) ts = '';
-  return { app: app, kind: kind, title: title, text: text, contact: contact, page: fbPage_(b.page), ua: fbLine_(b.ua, FB_MAX_UA), ts: ts };
+  var school = HUB_SCHOOL_RE.test(String(b.school == null ? '' : b.school)) ? String(b.school) : HUB_DEFAULT; // 모르는 학교 글자는 jeongmun 으로(의견은 받아요)
+  return { app: app, kind: kind, title: title, text: text, contact: contact, page: fbPage_(b.page), ua: fbLine_(b.ua, FB_MAX_UA), ts: ts, school: school };
 }
 function msgFeedback_(b) {
   if (String(b.website == null ? '' : b.website).trim()) return { ok: true, id: '' }; // 허니팟: 사람에게는 안 보이는 칸
@@ -1308,7 +1327,7 @@ function msgFeedback_(b) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   var id = 'F' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss') + Math.floor(Math.random() * 46656).toString(36);
   try {
-    fbSh_().appendRow([id, msgNow_(), v.app, v.kind, v.title, v.text, v.contact, v.page, v.ua, v.ts, dh, '', '']);
+    fbSh_().appendRow([id, msgNow_(), v.app, v.kind, v.title, v.text, v.contact, v.page, v.ua, v.ts, dh, '', '', hubCell_(v.school)]);
     msgBump_(); // 메시지함 관리자 화면이 다음 확인 때 새로 받아요
   } finally { lock.releaseLock(); }
   try { cache.put('fb:m:' + dh, '1', 60); cache.put(dk, '1', 600); } catch (e) {}
@@ -1321,18 +1340,18 @@ function fbRows_() {
   var from = Math.max(2, last - FB_SCAN_CAP + 1);
   return sh.getRange(from, 1, last - from + 1, FB_HEADERS.length).getValues().map(function (v, i) {
     function u(x) { return String(x == null ? '' : x).replace(/^'(?=[=+\-@])/, ''); }
-    return { r: from + i, id: String(v[0]), t: msgMs_(v[1]), app: u(v[2]), kind: String(v[3]), title: u(v[4]), text: u(v[5]), contact: u(v[6]), page: String(v[7]), ua: u(v[8]), ts: Number(v[9]) || 0, dev: String(v[10]), read: msgMs_(v[11]), del: String(v[12]) === 'Y' };
+    return { r: from + i, id: String(v[0]), t: msgMs_(v[1]), app: u(v[2]), kind: String(v[3]), title: u(v[4]), text: u(v[5]), contact: u(v[6]), page: String(v[7]), ua: u(v[8]), ts: Number(v[9]) || 0, dev: String(v[10]), read: msgMs_(v[11]), del: String(v[12]) === 'Y', school: hubSchoolOf_(v[13]) };
   });
 }
 /** msgAdminList_ 에 붙는 앱 의견 목록(관리자만). 시트가 없으면 빈 목록(시트를 만들지 않아요). */
-function fbAdminList_() {
+function fbAdminList_(only) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss.getSheetByName(FB_SHEET)) return { fb: [], fbUnread: 0 };
-  var rows = fbRows_().filter(function (f) { return !f.del; });
+  var rows = fbRows_().filter(function (f) { return !f.del && (!only || f.school === only); });
   rows.sort(function (a, c) { return a.t - c.t; });
   if (rows.length > FB_LIST_CAP) rows = rows.slice(rows.length - FB_LIST_CAP);
   var un = 0;
-  var fb = rows.map(function (f) { if (!f.read) un++; return { id: f.id, t: f.t, app: f.app, kind: f.kind, title: f.title, text: f.text, contact: f.contact, page: f.page, ua: f.ua, ts: f.ts, dev: f.dev, read: f.read }; });
+  var fb = rows.map(function (f) { if (!f.read) un++; return { id: f.id, t: f.t, app: f.app, kind: f.kind, title: f.title, text: f.text, contact: f.contact, page: f.page, ua: f.ua, ts: f.ts, dev: f.dev, read: f.read, school: f.school }; });
   return { fb: fb, fbUnread: un };
 }
 function msgAdminFbAct_(b) {
@@ -2454,6 +2473,7 @@ function galmDelete_(b) {
  *   breakWins: { recess(쉬는 시간 안내창), song(동요), studyready(공부 준비), breaktodo(할 일), lunch(점심 영상) : 참/거짓|null }
  * 비밀번호·링크·교사용 글·학생 정보는 이 저장소에 넣을 수 없어요(허용 목록에 없는 키는 거절). */
 var CTL_SHEET = '상황판제어', CTL_HEADERS = ['rev', '시각', '수정자', '키', '값'];
+var CTL_HEADERS6 = CTL_HEADERS.concat(['학교']); // 학교(6열, 2026-12-07 허브): 정문이 아닌 학교를 처음 바꿀 때 머리글을 덧붙여요. 비면 jeongmun
 var CTL_BREAK = ['recess', 'song', 'studyready', 'breaktodo', 'lunch'], CTL_SOUND = ['master', 'voice', 'volume'];
 var CTL_NONCE_MAX = 9007199254740991, CTL_CACHE = 'ctl:v1';
 function ctlEmpty_() { return { reloadNonce: null, hardReload: null, sound: { master: null, voice: null, volume: null }, breakWins: { recess: null, song: null, studyready: null, breaktodo: null, lunch: null } }; }
@@ -2497,39 +2517,57 @@ function ctlPatch_(cur, set) {
   });
   return o;
 }
-function ctlStored_() { // 시트가 아니라 스크립트 속성에서(잠금 안에서 새로 읽을 때)
-  var st = galJson_(PropertiesService.getScriptProperties().getProperty('CTL_STATE') || '', null);
+/* 학교별 저장(2026-12-07 허브): jeongmun 은 예전 그대로 스크립트 속성 CTL_STATE · 캐시 ctl:v1, 다른 학교는 CTL_STATE__<학교> · ctl:v1:<학교>. */
+function ctlPropKey_(sc) { return !sc || sc === HUB_DEFAULT ? 'CTL_STATE' : 'CTL_STATE__' + sc; }
+function ctlCacheKey_(sc) { return !sc || sc === HUB_DEFAULT ? CTL_CACHE : CTL_CACHE + ':' + sc; }
+function ctlStored_(sc) { // 시트가 아니라 스크립트 속성에서(잠금 안에서 새로 읽을 때)
+  var st = galJson_(PropertiesService.getScriptProperties().getProperty(ctlPropKey_(sc)) || '', null);
   if (!st || typeof st !== 'object') st = { rev: 0, at: 0, c: null };
   return { rev: Number(st.rev) || 0, at: Number(st.at) || 0, c: ctlClean_(st.c) };
 }
-function ctlLoad_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get(CTL_CACHE);
+function ctlLoad_(sc) {
+  var cache = CacheService.getScriptCache(), hit = cache.get(ctlCacheKey_(sc));
   if (hit) { var j = galJson_(hit, null); if (j && j.c) return j; }
-  var st = ctlStored_();
-  try { cache.put(CTL_CACHE, JSON.stringify(st), 21600); } catch (e) {}
+  var st = ctlStored_(sc);
+  try { cache.put(ctlCacheKey_(sc), JSON.stringify(st), 21600); } catch (e) {}
   return st;
 }
+/** 보드 읽기. school 을 안 보내면(지금 정문 보드) 예전과 똑같이 답해요.
+ *  school 을 보내면(허브 이후 보드) 그 학교의 원격 값 + 학교 설정 덩어리 school:{id, rev(=srev), at, replace:true, features, bell, offDays, notice}(없는 키는 null)를 같이 줘요.
+ *  → 보드는 그대로 JMSchool.applyRemote(j.school) (docs/multischool-api.md 4-1). 다음 확인 때 rev 와 srev(=j.school.rev)를 보내고, 둘 다 같으면 {same:true}. */
 function ctlGet_(p) {
-  var st = ctlLoad_();
+  var hasSchool = p && p.school != null && p.school !== '';
+  var sc = hasSchool ? hubSchool_(p.school) : HUB_DEFAULT;
+  var st = ctlLoad_(sc);
   try { ntfMaybeFlush_(); } catch (e) {} // 보드가 자주 부르니, 10분 묶음으로 미뤄 둔 알림 메일이 있으면 이때 보내요(가벼운 캐시 확인 한 번)
-  if (p && p.rev != null && p.rev !== '' && String(p.rev) === String(st.rev)) return { ok: true, same: true };
-  return { ok: true, rev: st.rev, at: st.at, c: st.c };
+  hubSeen_(sc); // 허브 「최근 확인」(캐시만, 1분에 한 번 정도 씀)
+  var same = p && p.rev != null && p.rev !== '' && String(p.rev) === String(st.rev);
+  if (!hasSchool) return same ? { ok: true, same: true } : { ok: true, rev: st.rev, at: st.at, c: st.c };
+  var pub = hubPubLoad_(sc);
+  if (same && (p.srev == null || p.srev === '' || String(p.srev) === String(pub.srev))) return { ok: true, same: true };
+  return { ok: true, rev: st.rev, at: st.at, c: st.c, school: hubPubOut_(sc, pub) };
 }
 function ctlSheet_() { return msgSheet_(CTL_SHEET, CTL_HEADERS, [3, 4, 5]); }
+/** 원격 값 바꾸기(잠금 안에서 불러요). 하나라도 틀리면 userErr_ — 아무것도 안 써요. */
+function ctlApply_(sc, set, by) {
+  var st = ctlStored_(sc), c = ctlPatch_(st.c, set), now = Date.now();
+  var ns = { rev: st.rev + 1, at: now, c: c };
+  PropertiesService.getScriptProperties().setProperty(ctlPropKey_(sc), JSON.stringify(ns));
+  try { CacheService.getScriptCache().put(ctlCacheKey_(sc), JSON.stringify(ns), 21600); } catch (e) {}
+  var sh = ctlSheet_(), when = new Date(now), other = sc && sc !== HUB_DEFAULT;
+  if (other) hubHead_(sh, CTL_HEADERS6);
+  Object.keys(set).forEach(function (k) { var row = [ns.rev, when, by, k, JSON.stringify(set[k])]; if (other) row.push(sc); sh.appendRow(row); });
+  return ns;
+}
+function ctlBy_(b, h, dflt) { return (String(b.by == null ? '' : b.by).replace(/[<>&"'`=+@\u0000-\u001F]/g, '').trim().slice(0, 20) || dflt) + ' #' + h.slice(0, 6); }
 function ctlSet_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
+  var sc = b.school == null || b.school === '' ? HUB_DEFAULT : hubSchool_(b.school); // 폰 관리자 앱(학교 안 보냄) = jeongmun
   if (msgOver_('ctl:set:' + msgBucket_('yyyyMMddHHmm'), 30, 90)) throw userErr_('busy', '너무 자주 바꿨어요. 잠시 뒤에 다시 해 주세요.');
-  var by = (String(b.by == null ? '' : b.by).replace(/[<>&"'`=+@\u0000-\u001F]/g, '').trim().slice(0, 20) || '관리자 앱') + ' #' + h.slice(0, 6);
+  var by = ctlBy_(b, h, '관리자 앱');
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   var ns;
-  try {
-    var st = ctlStored_(), c = ctlPatch_(st.c, b.set), now = Date.now();
-    ns = { rev: st.rev + 1, at: now, c: c };
-    PropertiesService.getScriptProperties().setProperty('CTL_STATE', JSON.stringify(ns));
-    try { CacheService.getScriptCache().put(CTL_CACHE, JSON.stringify(ns), 21600); } catch (e) {}
-    var sh = ctlSheet_(), when = new Date(now);
-    Object.keys(b.set).forEach(function (k) { sh.appendRow([ns.rev, when, by, k, JSON.stringify(b.set[k])]); });
-  } finally { lock.releaseLock(); }
+  try { ns = ctlApply_(sc, b.set, by); } finally { lock.releaseLock(); }
   return { ok: true, rev: ns.rev, at: ns.at, c: ns.c, by: by };
 }
 function ctlRoute_(b) {
@@ -2659,4 +2697,311 @@ function galNotifyAuthorize() {
   var s = ntfState_();
   MailApp.sendEmail({ to: to, subject: '[정문 상황판] 메일 알림이 켜졌어요', body: ntfBody_({ gal: s.gal, msg: s.msg, titles: [], wait: null }, true), name: '정문 상황판' });
   Logger.log('시험 메일을 ' + ntfMask_(to) + ' 로 보냈어요. 남은 하루 메일 수: ' + MailApp.getRemainingDailyQuota());
+}
+
+/* ───────────── 통합 관리 허브(2026-12-07 추가) ─────────────
+ * 「지구별 LAB 통합 관리」(meal-tray/hub/)에서 여러 학교 상황판을 한 곳에서 관리해요. 모든 동작은 POST, 관리자 열쇠(atk = msgLogin 으로 받은 것) 필수.
+ *   hubList {atk, schools?:[id…]}        학교마다 요약: 설정 판(srev)·바꾼 키·공지·안정판 메모·최근 확인(기기 수·마지막 시각)·원격 rev·메시지/의견 안 읽음
+ *   hubGet  {atk, school}                 그 학교 설정 전체(관리자용 stable·memo 포함) + 원격 값 + 최근 확인
+ *   hubSet  {atk, school, set:{키: 값|null}, by?}   허용 키만, 하나라도 틀리면 통째로 거절. null = 그 키를 지워 저장소 기본값(학교 프로필 파일)으로 돌아가요.
+ *   hubSend {atk, schools:[id…], ctl?:{…ctlSet 과 같은 모양}, notice?:{text,until}|null, msg?:'메시지함 전체 공지', by?}   「모아서 보내기」: 여러 학교에 한 번에(먼저 모두 검사한 뒤 씀)
+ * 허용 키(학교설정):
+ *   features {기능이름: 참/거짓}   상황판 기능 켜고 끄기(학교 프로필 features 를 덮어씀). 이름은 영문·숫자 32자, 60개까지
+ *   bell     {tables:{이름:[{from:'09:00',to:'09:40',label:'1교시',kind?,say?}]}}   시정표(표 4개·줄 16개까지, 시각은 앞줄과 겹치지 않게)
+ *   offDays  [['2026-12-24','2027-03-01','겨울방학'?] …]   방학·쉬는 날(40개까지)
+ *   notice   {text:'…', until:'2026-12-31'|''}   상황판 공지 한 줄(120자)
+ *   stable   {ver:'20261207-171'|'', note:'…'}  안정판 메모(관리자만, 보드에 안 보내요)
+ *   memo     '…'                                 학교 메모(관리자만, 300자)
+ * 저장: 시트 탭 「학교설정」(school | key | value(JSON) | updatedAt) 이 원본. 보드에 보낼 값(features·bell·offDays·notice)은
+ *   스크립트 속성 HUB_PUB__<학교> 에 한 덩어리로 같이 적고(srev +1) 캐시 6시간 — 보드의 ctlGet 은 시트를 읽지 않아요.
+ *   시트를 손으로 고쳤으면 편집기에서 hubRebuildAll() 을 한 번 실행해요.
+ * 학교 표시: 영문 소문자로 시작, 영문 소문자·숫자·- 2~24자(예: jeongmun, baebong). 메시지·사용자·앱의견·상황판제어 탭의 「학교」 칸이 비면 jeongmun 이에요(예전 줄 그대로 동작).
+ * 최근 확인: 보드가 ctlGet 을 부를 때 캐시에만 적어요(1분에 한 번 정도, 기기 표시는 해시 8자). 학생 정보·IP 는 없어요. */
+var HUB_V = 1, HUB_DEFAULT = 'jeongmun', HUB_SCHOOL_RE = /^[a-z][a-z0-9-]{1,23}$/;
+var HUB_SHEET = '학교설정', HUB_HEADERS = ['school', 'key', 'value', 'updatedAt'];
+var HUB_KEYS = ['features', 'bell', 'offDays', 'notice', 'stable', 'memo'], HUB_PUBLIC = ['features', 'bell', 'offDays', 'notice'];
+var HUB_BELL_KINDS = ['class', 'arrive', 'lunch', 'leave', 'break'];
+var HUB_HEAD_OK_ = {};
+
+function hubSchool_(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!HUB_SCHOOL_RE.test(s)) throw userErr_('school', '학교 표시가 맞지 않아요(영문 소문자·숫자 2~24자, 예: baebong).');
+  return s;
+}
+function hubSchoolOf_(cell) { var s = String(cell == null ? '' : cell).trim(); return HUB_SCHOOL_RE.test(s) ? s : HUB_DEFAULT; }
+function hubCell_(sc) { return !sc || sc === HUB_DEFAULT ? '' : String(sc); }
+/** 예전 시트에 새로 덧붙인 칸(학교)의 머리글이 비어 있으면 채워요(한 실행에 한 번). */
+function hubHead_(sh, headers) {
+  try {
+    var nm = (sh.getName ? sh.getName() : '') || headers.join('|');
+    if (HUB_HEAD_OK_[nm]) return sh;
+    HUB_HEAD_OK_[nm] = 1;
+    if (sh.getLastRow() < 1) return sh;
+    var n = headers.length;
+    if (sh.getMaxColumns && sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());
+    var row = sh.getRange(1, 1, 1, n).getValues()[0];
+    for (var c = 0; c < n; c++) if (!String(row[c] == null ? '' : row[c])) {
+      try { sh.getRange(1, c + 1, sh.getMaxRows(), 1).setNumberFormat('@'); } catch (e) {}
+      sh.getRange(1, c + 1).setValue(headers[c]).setFontWeight('bold');
+    }
+  } catch (e) {}
+  return sh;
+}
+function hubSh_() { return msgSheet_(HUB_SHEET, HUB_HEADERS, [1, 2, 3]); }
+function hubLine_(v, max) { // 한 줄 글: 제어 문자·꺾쇠·따옴표·역슬래시 빼고 공백 정리
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u2028\u2029\uFEFF]/g, ' ').replace(/[<>"`\\]/g, '').replace(/\s+/g, ' ').trim();
+  return s.length > max ? s.slice(0, max) : s;
+}
+function hubYmd_(v) { var s = String(v == null ? '' : v); return /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) ? s : ''; }
+function hubHm_(v) { var m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v == null ? '' : v)); return m ? +m[1] * 60 + +m[2] : -1; }
+function hubObj_(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+
+/** 키 하나 검사·다듬기. null 은 「지우기」. 틀리면 userErr_. */
+function hubClean_(key, v) {
+  if (v === null) return null;
+  if (key === 'features') {
+    if (!hubObj_(v)) throw userErr_('range', 'features 는 {기능: 참/거짓} 묶음이어야 해요.');
+    var f = {}, ks = Object.keys(v);
+    if (ks.length > 60) throw userErr_('range', '기능은 60개까지예요.');
+    ks.forEach(function (k) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(k)) throw userErr_('key', '기능 이름이 맞지 않아요: ' + String(k).slice(0, 20));
+      if (v[k] === null) return;
+      if (typeof v[k] !== 'boolean') throw userErr_('range', '기능 ' + k + ' 값은 참/거짓이어야 해요.');
+      f[k] = v[k];
+    });
+    return Object.keys(f).length ? f : null;
+  }
+  if (key === 'bell') {
+    if (!hubObj_(v) || !hubObj_(v.tables)) throw userErr_('range', '시정표는 {tables:{이름:[…]}} 모양이어야 해요.');
+    var names = Object.keys(v.tables), out = {};
+    if (!names.length || names.length > 4) throw userErr_('range', '시정표는 1~4개예요.');
+    names.forEach(function (nm) {
+      if (!/^[a-z][a-z0-9_]{0,15}$/.test(nm)) throw userErr_('key', '시정표 이름이 맞지 않아요: ' + String(nm).slice(0, 16));
+      var rows = v.tables[nm];
+      if (!Array.isArray(rows) || !rows.length || rows.length > 16) throw userErr_('range', '시정표 ' + nm + ' 는 1~16줄이에요.');
+      var prev = -1;
+      out[nm] = rows.map(function (r, i) {
+        if (!hubObj_(r)) throw userErr_('range', nm + ' ' + (i + 1) + '번째 줄 모양이 틀렸어요.');
+        var a = hubHm_(r.from), b = hubHm_(r.to);
+        if (a < 0 || b < 0) throw userErr_('time', nm + ' ' + (i + 1) + '번째 줄: 시각은 09:00 모양이에요.');
+        if (b <= a) throw userErr_('time', nm + ' ' + (i + 1) + '번째 줄: 끝 시각이 시작보다 늦어야 해요.');
+        if (a < prev) throw userErr_('time', nm + ' ' + (i + 1) + '번째 줄: 앞줄과 시각이 겹쳐요.');
+        prev = b;
+        var label = hubLine_(r.label, 20); if (!label) throw userErr_('empty', nm + ' ' + (i + 1) + '번째 줄: 이름(예: 1교시)을 적어 주세요.');
+        var o = { from: String(r.from), to: String(r.to), label: label };
+        if (r.kind != null && r.kind !== '' && r.kind !== 'class') { if (HUB_BELL_KINDS.indexOf(r.kind) < 0) throw userErr_('range', nm + ' ' + (i + 1) + '번째 줄: 종류가 맞지 않아요.'); o.kind = r.kind; }
+        var say = hubLine_(r.say, 60); if (say) o.say = say;
+        return o;
+      });
+    });
+    return { tables: out };
+  }
+  if (key === 'offDays') {
+    if (!Array.isArray(v)) throw userErr_('range', '쉬는 날은 [[시작, 끝, 이름?] …] 목록이어야 해요.');
+    if (v.length > 40) throw userErr_('range', '쉬는 날은 40개까지예요.');
+    var list = v.map(function (d, i) {
+      if (!Array.isArray(d)) throw userErr_('range', (i + 1) + '번째 쉬는 날 모양이 틀렸어요.');
+      var a = hubYmd_(d[0]), b = hubYmd_(d[1] == null || d[1] === '' ? d[0] : d[1]);
+      if (!a || !b) throw userErr_('date', (i + 1) + '번째 쉬는 날: 날짜는 2026-12-24 모양이에요.');
+      if (b < a) throw userErr_('date', (i + 1) + '번째 쉬는 날: 끝 날짜가 시작보다 앞이에요.');
+      var lb = hubLine_(d[2], 20);
+      return lb ? [a, b, lb] : [a, b];
+    });
+    list.sort(function (x, y) { return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0; });
+    return list.length ? list : null;
+  }
+  if (key === 'notice') {
+    if (!hubObj_(v)) throw userErr_('range', '공지는 {text, until} 모양이어야 해요.');
+    var text = hubLine_(v.text, 120);
+    if (!text) throw userErr_('empty', '공지 글을 적어 주세요.');
+    if (msgBad_(text)) throw userErr_('bad', '이 말은 보낼 수 없어요.');
+    var until = v.until == null || v.until === '' ? '' : hubYmd_(v.until);
+    if (v.until && !until) throw userErr_('date', '공지 끝나는 날은 2026-12-31 모양이에요.');
+    return { text: text, until: until };
+  }
+  if (key === 'stable') {
+    if (!hubObj_(v)) throw userErr_('range', '안정판 메모는 {ver, note} 모양이어야 해요.');
+    var ver = String(v.ver == null ? '' : v.ver);
+    if (ver && !/^\d{8}-\d{1,4}$/.test(ver)) throw userErr_('range', '배포 번호는 20261207-171 모양이에요.');
+    return { ver: ver, note: hubLine_(v.note, 200) };
+  }
+  if (key === 'memo') {
+    var m = hubLine_(v, 300);
+    return m || null;
+  }
+  throw userErr_('key', '바꿀 수 없는 설정이에요: ' + String(key).slice(0, 30));
+}
+function hubCleanSet_(set) {
+  if (!hubObj_(set)) throw userErr_('empty', '바꿀 설정이 없어요.');
+  var keys = Object.keys(set), out = {};
+  if (!keys.length) throw userErr_('empty', '바꿀 설정이 없어요.');
+  keys.forEach(function (k) {
+    if (HUB_KEYS.indexOf(k) < 0) throw userErr_('key', '바꿀 수 없는 설정이에요: ' + String(k).slice(0, 30));
+    var c = hubClean_(k, set[k]);
+    if (c !== null && JSON.stringify(c).length > 6000) throw userErr_('range', k + ' 설정이 너무 길어요.');
+    out[k] = c;
+  });
+  return out;
+}
+
+/* ── 시트 「학교설정」 ── */
+function hubRowsAll_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(HUB_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().map(function (v, i) {
+    var raw = String(v[2] == null ? '' : v[2]).replace(/^'(?=[=+\-@])/, '');
+    return { r: i + 2, school: String(v[0]).trim(), key: String(v[1]).trim(), value: galJson_(raw, null), at: msgMs_(v[3]) };
+  }).filter(function (x) { return HUB_SCHOOL_RE.test(x.school) && HUB_KEYS.indexOf(x.key) >= 0 && x.value !== null; });
+}
+function hubMap_(rows, sc) { var o = {}, at = {}; rows.forEach(function (x) { if (x.school === sc) { o[x.key] = x.value; at[x.key] = x.at; } }); return { set: o, at: at }; }
+/** 잠금 안에서 불러요: 시트에 쓰고(지우기·고치기·더하기) 보드용 덩어리를 다시 만들어요. */
+function hubWrite_(sc, clean) {
+  var sh = hubSh_(), rows = hubRowsAll_(), now = new Date(), del = [], pubChanged = false;
+  Object.keys(clean).forEach(function (k) {
+    var v = clean[k], hit = null;
+    rows.forEach(function (x) { if (x.school === sc && x.key === k) { if (!hit) hit = x; else del.push(x.r); } }); // 같은 키가 두 줄이면 뒤 줄은 지워요
+    if (HUB_PUBLIC.indexOf(k) >= 0) pubChanged = true;
+    if (v === null) { if (hit) del.push(hit.r); return; }
+    var cell = JSON.stringify(v); if (/^[=+\-@]/.test(cell)) cell = "'" + cell;
+    if (hit) sh.getRange(hit.r, 3, 1, 2).setValues([[cell, now]]);
+    else sh.appendRow([sc, k, cell, now]);
+  });
+  del.sort(function (a, b) { return b - a; }).forEach(function (r, i, arr) { if (i === 0 || arr[i - 1] !== r) sh.deleteRow(r); });
+  return pubChanged ? hubRebuildPub_(sc) : hubPubLoad_(sc);
+}
+function hubPubKey_(sc) { return 'HUB_PUB__' + sc; }
+function hubPubEmpty_() { return { srev: 0, at: 0, s: {} }; }
+function hubPubLoad_(sc) {
+  var cache = CacheService.getScriptCache(), ck = 'hub:pub:' + sc, hit = cache.get(ck);
+  if (hit) { var j = galJson_(hit, null); if (j && j.s) return j; }
+  var st = galJson_(PropertiesService.getScriptProperties().getProperty(hubPubKey_(sc)) || '', null);
+  if (!st || !hubObj_(st.s)) st = hubPubEmpty_();
+  st = { srev: Number(st.srev) || 0, at: Number(st.at) || 0, s: st.s };
+  try { cache.put(ck, JSON.stringify(st), 21600); } catch (e) {}
+  return st;
+}
+/** 보드에 보낼 덩어리(JMSchool.applyRemote 모양). replace:true = 허브에서 지운 기능은 프로필 값으로 돌아가요. */
+function hubPubOut_(sc, pub) {
+  var o = { id: sc, rev: pub.srev, at: pub.at, replace: true };
+  HUB_PUBLIC.forEach(function (k) { o[k] = pub.s[k] == null ? null : pub.s[k]; });
+  return o;
+}
+function hubRebuildPub_(sc) {
+  var props = PropertiesService.getScriptProperties();
+  var prev = galJson_(props.getProperty(hubPubKey_(sc)) || '', null) || {};
+  var m = hubMap_(hubRowsAll_(), sc).set, s = {};
+  HUB_PUBLIC.forEach(function (k) { if (m[k] != null) s[k] = m[k]; });
+  var st = { srev: (Number(prev.srev) || 0) + 1, at: Date.now(), s: s };
+  var raw = JSON.stringify(st);
+  if (raw.length > 8500) throw userErr_('range', '이 학교 설정이 너무 커요(시정표·쉬는 날을 줄여 주세요).');
+  props.setProperty(hubPubKey_(sc), raw);
+  try { CacheService.getScriptCache().put('hub:pub:' + sc, raw, 21600); } catch (e) {}
+  return st;
+}
+/** 편집기에서 실행: 시트 「학교설정」을 손으로 고친 뒤 보드용 덩어리를 모든 학교에 다시 만들어요. */
+function hubRebuildAll() {
+  var seen = {}; hubRowsAll_().forEach(function (x) { seen[x.school] = 1; });
+  var props = PropertiesService.getScriptProperties().getProperties ? PropertiesService.getScriptProperties().getProperties() : {};
+  Object.keys(props).forEach(function (k) { if (/^HUB_PUB__/.test(k)) seen[k.slice(9)] = 1; });
+  Object.keys(seen).forEach(function (sc) { if (HUB_SCHOOL_RE.test(sc)) hubRebuildPub_(sc); });
+  return Object.keys(seen);
+}
+
+/* ── 최근 확인(캐시만) ── */
+function hubSeen_(sc) {
+  try {
+    var cache = CacheService.getScriptCache(), k = 'hub:seen:' + sc, now = Date.now();
+    var j = galJson_(cache.get(k) || '', null); if (!j || !hubObj_(j.d)) j = { t: 0, d: {} };
+    var dev = REQ_DEV_ && REQ_DEV_ !== 'old' ? REQ_DEV_ : '';
+    var dh = dev ? msgHash_('seen:' + dev).slice(0, 8) : '';
+    if (now - (Number(j.t) || 0) < 60000 && (!dh || Number(j.d[dh]) > now - 300000)) return; // 1분 안에 적었고 이 기기도 5분 안에 적었으면 그대로
+    j.t = now; if (dh) j.d[dh] = now;
+    var ks = Object.keys(j.d).filter(function (x) { return Number(j.d[x]) > now - 86400000; });
+    ks.sort(function (a, b) { return j.d[b] - j.d[a]; });
+    var d = {}; ks.slice(0, 80).forEach(function (x) { d[x] = j.d[x]; }); j.d = d;
+    cache.put(k, JSON.stringify(j), 21600);
+  } catch (e) {}
+}
+function hubSeenGet_(sc) {
+  var j = galJson_(CacheService.getScriptCache().get('hub:seen:' + sc) || '', null), now = Date.now();
+  if (!j || !hubObj_(j.d)) return { last: 0, n1h: 0, n24: 0 };
+  var v = Object.keys(j.d).map(function (x) { return Number(j.d[x]) || 0; });
+  return { last: Number(j.t) || 0, n1h: v.filter(function (t) { return t > now - 3600000; }).length, n24: v.filter(function (t) { return t > now - 86400000; }).length };
+}
+
+/* ── 동작 ── */
+function hubIds_(list, rows) {
+  var out = [HUB_DEFAULT], add = function (s) { if (HUB_SCHOOL_RE.test(s) && out.indexOf(s) < 0 && out.length < 40) out.push(s); };
+  (Array.isArray(list) ? list.slice(0, 30) : []).forEach(function (s) { add(String(s)); });
+  (rows || []).forEach(function (x) { add(x.school); });
+  return out;
+}
+function hubList_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var rows = hubRowsAll_(), ids = hubIds_(b.schools, rows), msg = {}, fb = {};
+  try { msgRows_().forEach(function (m) { if (m.del || m.dir !== 'in') return; var o = msg[m.school] || (msg[m.school] = { total: 0, unread: 0 }); o.total++; if (!m.aRead && !m.arch) o.unread++; }); } catch (e) {}
+  try { if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FB_SHEET)) fbRows_().forEach(function (f) { if (f.del) return; var o = fb[f.school] || (fb[f.school] = { total: 0, unread: 0 }); o.total++; if (!f.read) o.unread++; }); } catch (e) {}
+  var schools = ids.map(function (sc) {
+    var m = hubMap_(rows, sc), pub = hubPubLoad_(sc), ctl = ctlStored_(sc);
+    return { id: sc, srev: pub.srev, at: pub.at, keys: Object.keys(m.set), notice: m.set.notice || null, stable: m.set.stable || null, memo: m.set.memo || '',
+      seen: hubSeenGet_(sc), ctl: { rev: ctl.rev, at: ctl.at }, msg: msg[sc] || { total: 0, unread: 0 }, fb: fb[sc] || { total: 0, unread: 0 } };
+  });
+  return { ok: true, v: HUB_V, schools: schools, now: Date.now() };
+}
+function hubOne_(sc) {
+  var m = hubMap_(hubRowsAll_(), sc), pub = hubPubLoad_(sc), ctl = ctlStored_(sc);
+  return { ok: true, v: HUB_V, school: sc, srev: pub.srev, at: pub.at, set: m.set, upd: m.at, ctl: ctl, seen: hubSeenGet_(sc), now: Date.now() };
+}
+function hubGet_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  return hubOne_(hubSchool_(b.school));
+}
+function hubSet_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var sc = hubSchool_(b.school), clean = hubCleanSet_(b.set);
+  if (msgOver_('hub:set:' + msgBucket_('yyyyMMddHHmm'), 30, 90)) throw userErr_('busy', '너무 자주 바꿨어요. 잠시 뒤에 다시 해 주세요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { hubWrite_(sc, clean); } finally { lock.releaseLock(); }
+  return hubOne_(sc);
+}
+function hubSend_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var list = Array.isArray(b.schools) ? b.schools.slice(0, 31) : [];
+  if (!list.length) throw userErr_('school', '받을 학교를 골라 주세요.');
+  if (list.length > 30) throw userErr_('school', '한 번에 30개 학교까지예요.');
+  var schools = []; list.forEach(function (s) { s = hubSchool_(s); if (schools.indexOf(s) < 0) schools.push(s); });
+  var hasCtl = b.ctl != null, hasNotice = Object.prototype.hasOwnProperty.call(b, 'notice'), hasMsg = b.msg != null && String(b.msg).trim() !== '';
+  if (!hasCtl && !hasNotice && !hasMsg) throw userErr_('empty', '보낼 것이 없어요.');
+  // 먼저 모두 검사(하나라도 틀리면 아무 학교에도 안 써요)
+  if (hasCtl) ctlPatch_(ctlEmpty_(), b.ctl);
+  var notice = hasNotice ? hubClean_('notice', b.notice) : undefined;
+  var text = hasMsg ? msgText_(b.msg, MSG_MAX_ADMIN) : '';
+  if (hasMsg && msgBad_(text)) throw userErr_('bad', '이 말은 보낼 수 없어요.');
+  if (msgOver_('hub:set:' + msgBucket_('yyyyMMddHHmm'), 30, 90)) throw userErr_('busy', '너무 자주 보냈어요. 잠시 뒤에 다시 해 주세요.');
+  var by = ctlBy_(b, h, '통합 관리');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var res = [];
+  try {
+    schools.forEach(function (sc) {
+      var r = { school: sc };
+      if (hasCtl) { var ns = ctlApply_(sc, b.ctl, by); r.rev = ns.rev; }
+      if (hasNotice) { var pub = hubWrite_(sc, { notice: notice }); r.srev = pub.srev; }
+      if (hasMsg) { r.msgId = msgAppend_({ uid: '*', dir: 'out', text: text, bc: true, school: sc }); }
+      res.push(r);
+    });
+    if (hasMsg) msgBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, v: HUB_V, sent: res, by: by, now: Date.now() };
+}
+function hubRoute_(b) {
+  try {
+    var a = String(b.action);
+    if (a === 'hubList') return hubList_(b);
+    if (a === 'hubGet') return hubGet_(b);
+    if (a === 'hubSet') return hubSet_(b);
+    if (a === 'hubSend') return hubSend_(b);
+    throw userErr_('action', '모르는 동작이에요.');
+  } catch (err) {
+    return { ok: false, error: err.code || 'server', message: String(err.message || err) };
+  }
 }

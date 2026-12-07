@@ -1,0 +1,13 @@
+{
+  "_note": "나이스 schoolInfo(Type=json, 키 없이) 응답 모양 시험용 — 값은 docs/baebong-plan.md 3-1(2026-12-07 호출 결과)에 적힌 공개 정보로 다시 만든 것. 전화번호 칸은 비움.",
+  "schoolInfo": [
+    { "head": [ { "list_total_count": 2 }, { "RESULT": { "CODE": "INFO-000", "MESSAGE": "정상 처리되었습니다." } } ] },
+    { "row": [
+      { "ATPT_OFCDC_SC_CODE": "B10", "ATPT_OFCDC_SC_NM": "서울특별시교육청", "SD_SCHUL_CODE": "7021095", "SCHUL_NM": "서울배봉초등학교", "ENG_SCHUL_NM": "Seoul Baebong Elementary School",
+        "SCHUL_KND_SC_NM": "초등학교", "LCTN_SC_NM": "서울특별시", "JU_ORG_NM": "서울특별시동부교육지원청", "FOND_SC_NM": "공립", "ORG_RDNZC": "02509", "ORG_RDNMA": "서울특별시 동대문구 사가정로 193",
+        "ORG_RDNDA": "(전농동)", "ORG_TELNO": "", "HMPG_ADRES": "http://baebong.sen.es.kr", "COEDU_SC_NM": "남여공학", "ORG_FAXNO": "", "HS_SC_NM": null, "INDST_SPECL_CCCCL_EXST_YN": "N",
+        "HS_GNRL_BUSNS_SC_NM": "해당없음", "SPCLY_PURPS_HS_ORD_NM": null, "ENE_BFE_SEHF_SC_NM": "전기", "DGHT_SC_NM": "주간", "FOND_YMD": "19760301", "FOAS_MEMRD": "19760301", "LOAD_DTM": "20261201" },
+      { "ATPT_OFCDC_SC_CODE": "B10", "ATPT_OFCDC_SC_NM": "서울특별시교육청", "SD_SCHUL_CODE": "12345", "SCHUL_NM": "잘못된 코드 행", "ENG_SCHUL_NM": "", "SCHUL_KND_SC_NM": "초등학교", "ORG_RDNMA": "" }
+    ] }
+  ]
+}

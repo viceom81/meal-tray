@@ -1,0 +1,621 @@
+/*
+ * app.js — 「지구별 LAB 통합 관리」 화면(학교 목록 · 학교 상세 · 모아서 보내기 · 메시지함 · 새 학교 추가 · 정보)
+ * ------------------------------------------------------------------------------------------------
+ * 같은 코드가 넓은 화면(PC·전자칠판: 왼쪽 메뉴 + 본문)과 폰(아래 탭, 설치형 앱)으로 바뀌어요(css/hub.css).
+ * 로그인 전에는 학교 목록·프로필도 불러오지 않아요(잠금 화면만). 서버 자료는 저장하지 않아요(메모리에만).
+ * 학교 정보: 저장소 파일 ../weather/schools/index.json · <id>.json(A팀 약속 docs/multischool-api.md) — 관리자가 바꾸는 값은 서버(hubSet).
+ * 서버가 hub… 동작을 모르면(Apps Script 새 버전 배포 전) 「서버 업데이트 필요」 띠 + 읽기 전용(메시지·통계·원격 값 보기만).
+ */
+(function (g) {
+  'use strict';
+  var A = g.JMHubApi, C = g.JMHubCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var BOARD = '../weather/';
+  var FALLBACK = [{ id: 'jeongmun', name: '서울정문학교', short: '정문', boardName: '정문학교 상황판' }, { id: 'baebong', name: '서울배봉초등학교', short: '배봉초', boardName: '배봉초 상황판' }];
+  var TABS = [['info', '개요'], ['feat', '기능'], ['bell', '시정표·방학'], ['send', '보내기'], ['inbox', '메시지함'], ['stats', '통계'], ['ver', '버전']];
+  var S = {
+    route: { name: 'home' }, index: null, schools: [], profiles: {}, list: {}, listAt: 0, old: false, srvV: 0, loading: false, err: '',
+    detail: {}, inbox: {}, stats: null, appV: '', edit: {}, send: null, wiz: null, installEv: null, busy: false
+  };
+
+  /* ───── 도우미 ───── */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function when(t) { if (!t) return ''; var d = new Date(t), n = new Date(); return (d.toDateString() === n.toDateString() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function full(t) { if (!t) return '—'; var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  var toastT = 0;
+  function toast(t, bad) { var el = $('toast'); el.textContent = t; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, bad ? 5000 : 2600); }
+  function ask(text, yes, yesLabel) {
+    var d = $('dlg'); $('dlgTxt').textContent = text; $('dlgYes').textContent = yesLabel || '네'; d.hidden = false; $('dlgNo').focus();
+    function done(ok) { d.hidden = true; $('dlgYes').onclick = $('dlgNo').onclick = null; if (ok) yes(); }
+    $('dlgYes').onclick = function () { done(true); }; $('dlgNo').onclick = function () { done(false); };
+  }
+  function prof(id) { return S.profiles[id] || null; }
+  function schoolName(id) { var p = prof(id); if (p) return p.name; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return s ? s.name : id; }
+  function shortOf(id) { var p = prof(id); if (p && p.short) return p.short; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return (s && s.short) || id; }
+  function ro() { return S.old; }
+  function roNote() { return ro() ? '<p class="ro-note">🔒 서버 업데이트 전이라 읽기만 할 수 있어요. 「정보」의 배포 방법을 따라 Apps Script 새 버전을 배포해 주세요.</p>' : ''; }
+  function getJson(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+
+  /* ───── 화면 전환 ───── */
+  function parseRoute() {
+    var h = String(location.hash || '').replace(/^#\/?/, ''), p = h.split('/');
+    if (p[0] === 's' && C.SCHOOL_RE.test(p[1] || '')) return { name: 'school', id: p[1], tab: TABS.some(function (t) { return t[0] === p[2]; }) ? p[2] : 'info' };
+    if (p[0] === 'send') return { name: 'send' };
+    if (p[0] === 'inbox') return { name: 'inbox' };
+    if (p[0] === 'add') return { name: 'add' };
+    if (p[0] === 'about') return { name: 'about' };
+    return { name: 'home' };
+  }
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+  function showLock(msg) {
+    $('main').hidden = true; $('lock').hidden = false; $('pin').value = ''; $('lockGo').disabled = false;
+    $('lockMsg').textContent = msg || (A.available() ? '' : '서버 주소를 찾지 못했어요(config.js).'); $('lockMsg').className = 'lock-msg' + (msg ? ' bad' : '');
+    var mh = $('mockHint');
+    if (A.mock) { mh.hidden = false; A.prime().then(function () { mh.textContent = '시험 모드(?mock' + (A.mockOld ? '=old' : '') + ')예요 · 시험용 PIN ' + A.mockPin(); }); } else mh.hidden = true;
+    S.list = {}; S.detail = {}; S.inbox = {}; S.stats = null; S.profiles = {}; S.schools = []; S.index = null;
+    document.title = '지구별 LAB 통합 관리';
+    setTimeout(function () { try { $('pin').focus(); } catch (e) {} }, 60);
+  }
+  function showMain() {
+    $('lock').hidden = true; $('main').hidden = false;
+    render(); loadAll();
+  }
+
+  /* ───── 자료 불러오기 ───── */
+  function loadRegistry() {
+    return getJson(BOARD + 'schools/index.json').then(function (ix) {
+      S.index = ix; S.schools = (ix.schools || []).filter(function (s) { return s && C.SCHOOL_RE.test(s.id); });
+    }, function () { S.index = null; S.schools = FALLBACK.slice(); }).then(function () {
+      return Promise.all(S.schools.map(function (s) {
+        var path = s.profile ? '../' + String(s.profile).replace(/^\/+/, '') : BOARD + 'schools/' + s.id + '.json';
+        if (!/^\.\.\/weather\/schools\/[a-z0-9-]+\.json$/.test(path)) path = BOARD + 'schools/' + s.id + '.json';
+        return getJson(path).then(function (p) { if (p && p.id === s.id) S.profiles[s.id] = p; }, function () {});
+      }));
+    });
+  }
+  function loadAppV() {
+    return fetch(BOARD + 'index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = /APP_V\s*=\s*'([0-9]{8}-[0-9]{1,4})'/.exec(t); S.appV = m ? m[1] : ''; }, function () { S.appV = ''; });
+  }
+  function ids() { var o = S.schools.map(function (s) { return s.id; }); Object.keys(S.list).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); if (o.indexOf('jeongmun') < 0) o.unshift('jeongmun'); return o; }
+  function refreshList() {
+    return A.call({ action: 'hubList', schools: S.schools.map(function (s) { return s.id; }) }).then(function (j) {
+      S.old = false; S.srvV = j.v || 1; S.list = {}; (j.schools || []).forEach(function (s) { S.list[s.id] = s; }); S.listAt = Date.now(); S.err = '';
+    }, function (e) {
+      if (e.code === 'auth') throw e;
+      if (e.code !== 'action') { S.err = A.friendly(e); return; }
+      S.old = true; S.srvV = 0; // 옛 서버: 메시지함 목록으로 숫자만
+      return A.call({ action: 'msgAdminList' }).then(function (m) {
+        var L = {}; ids().forEach(function (id) { L[id] = { id: id, keys: [], seen: null, msg: { total: 0, unread: 0 }, fb: { total: 0, unread: 0 }, ctl: null, notice: null, stable: null }; });
+        (m.msgs || []).forEach(function (x) { var sc = x.school || 'jeongmun'; if (!L[sc] || x.dir !== 'in') return; L[sc].msg.total++; if (!x.aRead && !x.arch) L[sc].msg.unread++; });
+        (m.fb || []).forEach(function (x) { var sc = x.school || 'jeongmun'; if (!L[sc]) return; L[sc].fb.total++; if (!x.read) L[sc].fb.unread++; });
+        S.list = L; S.listAt = Date.now(); S.err = '';
+        return A.pub({ action: 'ctlGet' }).then(function (c) { if (L.jeongmun) L.jeongmun.ctl = { rev: c.rev, at: c.at, c: c.c }; }, function () {});
+      });
+    });
+  }
+  function loadAll() {
+    S.loading = true; render();
+    return Promise.all([loadRegistry(), loadAppV()]).then(refreshList).then(function () { S.loading = false; render(); }, function (e) {
+      S.loading = false;
+      if (e && e.code === 'auth') { showLock(A.friendly(e)); return; }
+      S.err = A.friendly(e); render();
+    });
+  }
+  function loadDetail(id, force) {
+    if (S.detail[id] && !force) return Promise.resolve(S.detail[id]);
+    if (ro()) { S.detail[id] = { school: id, set: {}, upd: {}, ctl: (S.list[id] && S.list[id].ctl) || null, seen: null, old: true }; return Promise.resolve(S.detail[id]); }
+    return A.call({ action: 'hubGet', school: id }).then(function (j) { S.detail[id] = j; delete S.edit[id]; return j; });
+  }
+  function loadInbox(id) { // id '' = 모든 학교
+    var body = { action: 'msgAdminList' }; if (id && !ro()) body.school = id;
+    return A.call(body).then(function (j) {
+      if (id && ro()) { j.msgs = (j.msgs || []).filter(function (m) { return (m.school || 'jeongmun') === id; }); j.fb = (j.fb || []).filter(function (f) { return (f.school || 'jeongmun') === id; }); }
+      S.inbox[id || '*'] = j; return j;
+    });
+  }
+
+  /* ───── 그리기 ───── */
+  function render() {
+    if ($('main').hidden) return;
+    S.route = parseRoute();
+    var r = S.route, nav = r.name === 'school' ? 'home' : r.name;
+    var items = document.querySelectorAll('[data-nav]');
+    for (var i = 0; i < items.length; i++) { var on = items[i].getAttribute('data-nav') === nav; items[i].classList.toggle('on', on); if (on) items[i].setAttribute('aria-current', 'page'); else items[i].removeAttribute('aria-current'); }
+    var pill = $('srvPill');
+    pill.hidden = S.loading && !S.listAt;
+    pill.className = 'pill ' + (S.old ? 'warn' : S.err ? 'bad' : 'ok');
+    pill.textContent = S.old ? '⚠️ 서버 업데이트 필요' : S.err ? '⚠️ 연결 안 됨' : '✅ 서버 연결' + (A.mock ? ' (시험)' : '');
+    renderSide();
+    var html = '';
+    if (r.name === 'home') html = viewHome();
+    else if (r.name === 'school') html = viewSchool(r.id, r.tab);
+    else if (r.name === 'send') html = viewSend();
+    else if (r.name === 'inbox') html = viewInbox('');
+    else if (r.name === 'add') html = viewAdd();
+    else if (r.name === 'about') html = viewAbout();
+    $('view').innerHTML = html;
+    document.title = (r.name === 'school' ? shortOf(r.id) + ' · ' : '') + '지구별 LAB 통합 관리';
+    after(r);
+  }
+  var tries = {};
+  function once(key, fn) { // 같은 자료를 실패할 때마다 다시 부르지 않게(30초에 한 번)
+    if (tries[key] && Date.now() - tries[key] < 30000) return;
+    tries[key] = Date.now();
+    fn().then(function () { delete tries[key]; render(); }, fail);
+  }
+  function after(r) {
+    if (r.name === 'school') {
+      if (!S.detail[r.id]) once('d:' + r.id, function () { return loadDetail(r.id); });
+      if (r.tab === 'inbox' && !S.inbox[r.id]) once('i:' + r.id, function () { return loadInbox(r.id); });
+      if (r.tab === 'stats' && r.id === 'jeongmun' && !S.stats) loadStats(7);
+    }
+    if (r.name === 'inbox' && !S.inbox['*']) once('i:*', function () { return loadInbox(''); });
+  }
+  function fail(e) { if (e && e.code === 'auth') { showLock(A.friendly(e)); return; } toast(A.friendly(e), true); render(); }
+  function renderSide() {
+    var el = $('sideSchools'); if (!el) return;
+    el.innerHTML = ids().map(function (id) {
+      var L = S.list[id] || {}, un = ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0), lv = C.seenLevel(L.seen);
+      return '<a class="side-school' + (S.route.name === 'school' && S.route.id === id ? ' on' : '') + '" href="#/s/' + esc(id) + '"><i class="dot ' + lv + '" aria-hidden="true"></i><span>' + esc(shortOf(id)) + '</span>' + (un ? '<b class="bdg">' + un + '</b>' : '') + '</a>';
+    }).join('');
+    var tot = 0; ids().forEach(function (id) { var L = S.list[id] || {}; tot += ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0); });
+    var b = document.querySelectorAll('[data-bdg="inbox"]');
+    for (var i = 0; i < b.length; i++) { b[i].hidden = !tot; b[i].textContent = tot > 99 ? '99+' : String(tot); }
+  }
+  function head(title, sub, acts) {
+    return '<div class="page-head"><div><h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>' +
+      (S.old ? '<div class="banner warn" role="status"><b>서버 업데이트 필요</b> — Apps Script 에 새 코드가 아직 배포되지 않았어요. 지금은 <b>읽기 전용</b>이에요(메시지·통계·정문 원격 값 보기). <a href="#/about">배포 방법 보기</a></div>' : '') +
+      (S.err && !S.old ? '<div class="banner bad" role="status">' + esc(S.err) + ' <button type="button" class="btn sm" data-act="reload">다시 시도</button></div>' : '');
+  }
+  function loadingBox(t) { return '<div class="empty"><span class="spin" aria-hidden="true"></span> ' + esc(t || '불러오는 중…') + '</div>'; }
+
+  /* ── 학교 목록 ── */
+  function viewHome() {
+    var list = ids();
+    var h = head('학교 목록', list.length + '개 학교 · 상황판 상태와 바로 열기', '<a class="btn" href="#/add">➕ 새 학교 추가</a><a class="btn main" href="#/send">📣 모아서 보내기</a>');
+    if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
+    return h + '<div class="cards">' + list.map(card).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
+  }
+  function card(id) {
+    var p = prof(id) || {}, L = S.list[id] || {}, lv = C.seenLevel(L.seen), checks = (p.check || []).length;
+    var mas = p.character === 'jeongmun' ? '<img class="mas" src="../weather/img/mascot/mascot_idle.png" alt="정이·무니" width="64" height="60">' : '<span class="mas emo" aria-hidden="true">🏫</span>';
+    var un = (L.msg || {}).unread || 0, fu = (L.fb || {}).unread || 0;
+    return '<article class="card sc" data-school="' + esc(id) + '">' +
+      '<div class="card-top">' + mas + '<div class="ttl"><h3>' + esc(p.name || schoolName(id)) + '</h3><p class="sub">' + esc(shortOf(id)) + (p.atpt ? ' · ' + esc(p.atpt) + '/' + esc(p.code) : '') + ' · <code>' + esc(id) + '</code></p>' +
+      '<span class="state ' + lv + '" title="' + esc(C.seenText(L.seen)) + '">' + (lv === 'ok' ? '● 켜져 있음' : lv === 'old' ? '● 오늘 확인' : S.old ? '기록 없음' : '확인 없음') + '</span></div></div>' +
+      '<ul class="facts">' +
+      '<li><span aria-hidden="true">📡</span> ' + (S.old ? '서버 업데이트 뒤에 보여요' : esc(C.seenText(L.seen))) + '</li>' +
+      '<li><span aria-hidden="true">💬</span> 메시지 ' + (un ? '<b class="hot">안 읽음 ' + un + '</b>' : '새 글 없음') + ' · 의견 ' + (fu ? '<b class="hot">' + fu + '</b>' : '0') + '</li>' +
+      '<li><span aria-hidden="true">📢</span> ' + (L.notice ? esc(L.notice.text) + (L.notice.until ? ' <small>(~' + esc(L.notice.until) + ')</small>' : '') : '공지 없음') + '</li>' +
+      '<li><span aria-hidden="true">🏷️</span> ' + (L.stable && L.stable.ver ? '안정판 ' + esc(L.stable.ver) + (S.appV && S.appV === L.stable.ver ? ' ✅' : S.appV ? ' · 지금 ' + esc(S.appV) : '') : '안정판 메모 없음') + '</li>' +
+      (checks ? '<li class="chk"><span aria-hidden="true">⚠️</span> 확인 필요 ' + checks + '가지</li>' : '') +
+      '</ul><div class="card-acts">' +
+      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판 열기</a>' +
+      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>' +
+      '<a class="btn main" href="#/s/' + esc(id) + '">⚙️ 관리</a></div></article>';
+  }
+
+  /* ── 학교 상세 ── */
+  function viewSchool(id, tab) {
+    var p = prof(id) || {};
+    var h = head(esc(p.name || schoolName(id)), '<code>' + esc(id) + '</code> · ' + esc(p.boardName || ''), '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판</a><a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>');
+    var tabs = '<nav class="chips" aria-label="학교 관리 칸">' + TABS.map(function (t) {
+      var L = S.list[id] || {}, n = t[0] === 'inbox' ? ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0) : 0;
+      return '<a class="chip' + (t[0] === tab ? ' on' : '') + '" href="#/s/' + esc(id) + '/' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + (n ? ' <b class="bdg">' + n + '</b>' : '') + '</a>';
+    }).join('') + '</nav>';
+    var d = S.detail[id], body;
+    if (!d && tab !== 'stats' && tab !== 'inbox') body = loadingBox();
+    else if (tab === 'info') body = tabInfo(id, p, d);
+    else if (tab === 'feat') body = tabFeat(id, p, d);
+    else if (tab === 'bell') body = tabBell(id, p, d);
+    else if (tab === 'send') body = composer(id);
+    else if (tab === 'inbox') body = inboxBody(id);
+    else if (tab === 'stats') body = tabStats(id, p);
+    else body = tabVer(id, p, d);
+    return '<a class="back" href="#/">← 학교 목록</a>' + h + tabs + '<div class="tabbody">' + body + '</div>';
+  }
+  function chk(p, key) { return (p.check || []).indexOf(key) >= 0 ? ' <span class="tag warn">확인 필요</span>' : ''; }
+  function tabInfo(id, p, d) {
+    var L = S.list[id] || {}, set = (d && d.set) || {};
+    var rows = [
+      ['학교 표시(id)', '<code>' + esc(id) + '</code>'], ['정식 이름', esc(p.name)], ['짧은 이름 · 상황판 이름', esc(p.short) + ' · ' + esc(p.boardName)],
+      ['나이스 교육청 / 학교코드', esc(p.atpt) + ' / ' + esc(p.code)], ['학교급(시간표)', esc({ els: '초등학교(elsTimetable)', mis: '중학교', his: '고등학교', sps: '특수학교(spsTimetable)' }[p.level] || p.level || '—')],
+      ['과정', esc((p.courses || []).join(' · ') || '—')], ['주소', esc(p.address || '—')], ['학습지 장소 글자', esc(p.place || '—') + chk(p, 'place')],
+      ['날씨 좌표', (p.lat != null ? esc(p.lat) + ', ' + esc(p.lon) : '—') + chk(p, 'lat')], ['미세먼지 측정소', esc(p.airStation || '—') + chk(p, 'airStation')],
+      ['캐릭터', p.character === 'jeongmun' ? '<span class="mas-row"><img src="../weather/img/mascot/mascot_idle.png" alt="" width="48" height="45"> 정이·무니</span>' : '중립(정이·무니 숨김)'],
+      ['메시지함 학교 값', p.msgboxSchool ? '<code>' + esc(p.msgboxSchool) + '</code>' : '(정문 기본 — 안 붙임)'],
+      ['서버(메시지함·원격)', p.servers && p.servers.msgApiUrl ? '있음' : '<span class="tag">없음</span>'],
+      ['특수학급', p.specialClass ? esc(p.specialClass.name || '—') + (p.specialClass.note ? ' <small>' + esc(p.specialClass.note) + '</small>' : '') + chk(p, 'specialClass') : '—'],
+      ['프로필 파일', '<code>weather/schools/' + esc(id) + '.json</code> · <code>.js</code>']
+    ];
+    var memo = S.edit[id] && S.edit[id].memo != null ? S.edit[id].memo : (set.memo || '');
+    return '<div class="grid2"><section class="panel"><h3>학교 프로필 <small>(저장소 파일 — 바꾸려면 파일을 고쳐요)</small></h3><table class="kv">' +
+      rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</table>' +
+      ((p.check || []).length ? '<p class="note">⚠️ 확인 필요: ' + esc((p.check || []).join(', ')) + '</p>' : '') + '</section>' +
+      '<section class="panel"><h3>지금 상태</h3><ul class="facts big">' +
+      '<li>📡 ' + (S.old ? '서버 업데이트 뒤에 보여요' : esc(C.seenText(d && d.seen ? d.seen : L.seen))) + ((d && d.seen && d.seen.n1h) ? ' <small>(1시간 안 ' + d.seen.n1h + '대)</small>' : '') + '</li>' +
+      '<li>📢 ' + (set.notice ? esc(set.notice.text) + (set.notice.until ? ' (~' + esc(set.notice.until) + ')' : '') : '공지 없음') + '</li>' +
+      '<li>🎛️ 원격 설정 판 ' + esc(d && d.ctl ? d.ctl.rev : '—') + (d && d.ctl && d.ctl.at ? ' · ' + full(d.ctl.at) : '') + '</li>' +
+      '<li>🧩 학교 설정 판 ' + esc(d && d.srev != null ? d.srev : '—') + (d && d.at ? ' · ' + full(d.at) : '') + '</li>' +
+      '<li>🔧 허브에서 바꾼 것: ' + (Object.keys(set).length ? esc(Object.keys(set).join(', ')) : '없음(모두 프로필 값)') + '</li></ul>' +
+      '<h3>학교 메모 <small>(관리자만 · 상황판에 안 보내요 · 학생 정보 금지)</small></h3>' +
+      '<textarea id="memo" class="ta" maxlength="300" rows="4" data-bind="memo" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + ' placeholder="예: 특수학급 2반, 전자칠판 1대">' + esc(memo) + '</textarea>' +
+      '<div class="row-end"><button type="button" class="btn main" data-act="saveMemo" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>💾 메모 저장</button></div>' + roNote() + '</section></div>';
+  }
+  function featState(id, d) { var e = S.edit[id] || (S.edit[id] = {}); if (!e.feat) e.feat = C.clone((d && d.set && d.set.features) || {}); return e.feat; }
+  function tabFeat(id, p, d) {
+    var over = featState(id, d), base = (d && d.set && d.set.features) || {}, eff = C.effectiveFeatures(p, over);
+    var changed = C.featureIds(p, over).filter(function (k) { return over[k] !== base[k]; }).length;
+    var rows = C.featureIds(p, over).map(function (k) {
+      var m = C.featureMeta(k), def = C.featureDefault(p, k), o = over[k], st = typeof o === 'boolean' ? (o ? 'on' : 'off') : 'def';
+      function seg(v, t) { return '<button type="button" class="seg' + (st === v ? ' on' : '') + '" data-act="feat" data-school="' + esc(id) + '" data-k="' + esc(k) + '" data-v="' + v + '" aria-pressed="' + (st === v) + '"' + (ro() ? ' disabled' : '') + '>' + t + '</button>'; }
+      return '<li class="feat' + (eff[k] ? ' is-on' : '') + '"><span class="fi" aria-hidden="true">' + m.icon + '</span><span class="fl"><b>' + esc(m.label) + '</b> <code>' + esc(k) + '</code>' + (m.jm ? ' <span class="tag">정문 전용</span>' : '') +
+        '<small>프로필: ' + (def ? '켬' : '끔') + (typeof o === 'boolean' ? ' → 허브: <b>' + (o ? '켬' : '끔') + '</b>' : '') + '</small></span>' +
+        '<span class="segs" role="group" aria-label="' + esc(m.label) + '">' + seg('def', '기본') + seg('on', '켬') + seg('off', '끔') + '</span>' +
+        '<span class="eff ' + (eff[k] ? 'on' : 'off') + '">' + (eff[k] ? '켜짐' : '꺼짐') + '</span></li>';
+    }).join('');
+    return '<section class="panel"><h3>기능 켜고 끄기 <small>「기본」 = 학교 프로필 값 · 상황판은 다음 서버 확인(수업 시간 10분 안) 때 받아요</small></h3>' +
+      ((p.features && p.features.remote === false && !over.remote) ? '<p class="note">📡 이 학교는 <b>원격 제어(remote)</b>가 꺼져 있어 상황판이 서버를 확인하지 않아요. 아래 「원격 제어」를 <b>켬</b>으로 저장해도 처음 한 번은 프로필에서 켜야 해요(A팀 상황판 코드가 remote 를 보고 확인을 시작).</p>' : '') +
+      '<ul class="feats">' + rows + '</ul>' +
+      '<div class="savebar"><span>' + (changed ? '바뀐 것 <b>' + changed + '</b>개' : '바뀐 것 없음') + '</span>' +
+      '<button type="button" class="btn" data-act="featReset" data-school="' + esc(id) + '"' + (ro() || !changed ? ' disabled' : '') + '>되돌리기</button>' +
+      '<button type="button" class="btn main" data-act="featSave" data-school="' + esc(id) + '"' + (ro() || !changed ? ' disabled' : '') + '>💾 기능 저장</button></div>' + roNote() + '</section>';
+  }
+  function bellState(id, p, d) {
+    var e = S.edit[id] || (S.edit[id] = {});
+    if (!e.bell) { var eb = C.effectiveBell(p, d && d.set && d.set.bell, g.WEATHER_CONFIG && WEATHER_CONFIG.bell); e.bell = eb.bell; e.bellFrom = eb.from; }
+    if (!e.off) e.off = C.clone((d && d.set && d.set.offDays) || p.offDays || []);
+    return e;
+  }
+  function tabBell(id, p, d) {
+    var e = bellState(id, p, d), dis = ro() ? ' disabled' : '';
+    var from = { hub: '허브에서 바꾼 값', profile: '학교 프로필 값', config: 'config.js 기본값(정문)', none: '없음' }[e.bellFrom] || '';
+    var tables = Object.keys(e.bell.tables || {}).map(function (nm) {
+      var rows = e.bell.tables[nm] || [];
+      return '<div class="bt"><h4>표 <code>' + esc(nm) + '</code> <small>' + rows.length + '줄</small></h4><div class="bt-head" aria-hidden="true"><span>시작</span><span>끝</span><span>이름</span><span>종류</span><span>말(선택)</span><span></span></div>' +
+        rows.map(function (r, i) {
+          var at = ' data-school="' + esc(id) + '" data-t="' + esc(nm) + '" data-i="' + i + '"';
+          return '<div class="bt-row">' +
+            '<input type="time" class="in" value="' + esc(r.from) + '" data-bind="bell" data-f="from"' + at + dis + ' aria-label="' + (i + 1) + '번째 시작">' +
+            '<input type="time" class="in" value="' + esc(r.to) + '" data-bind="bell" data-f="to"' + at + dis + ' aria-label="' + (i + 1) + '번째 끝">' +
+            '<input type="text" class="in" maxlength="20" value="' + esc(r.label) + '" data-bind="bell" data-f="label"' + at + dis + ' aria-label="' + (i + 1) + '번째 이름">' +
+            '<select class="in" data-bind="bell" data-f="kind"' + at + dis + ' aria-label="' + (i + 1) + '번째 종류">' + C.BELL_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + ((r.kind || 'class') === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select>' +
+            '<input type="text" class="in" maxlength="60" value="' + esc(r.say || '') + '" data-bind="bell" data-f="say"' + at + dis + ' aria-label="' + (i + 1) + '번째 말" placeholder="(기본 말)">' +
+            '<button type="button" class="btn ico" data-act="bellDel"' + at + dis + ' aria-label="' + (i + 1) + '번째 줄 지우기">✕</button></div>';
+        }).join('') +
+        '<button type="button" class="btn sm" data-act="bellAdd" data-school="' + esc(id) + '" data-t="' + esc(nm) + '"' + dis + '>＋ 줄 더하기</button></div>';
+    }).join('');
+    var be = C.checkBell(e.bell), oe = C.checkOffDays(e.off);
+    var offs = e.off.map(function (o, i) {
+      var at = ' data-school="' + esc(id) + '" data-i="' + i + '"';
+      return '<div class="off-row"><input type="date" class="in" value="' + esc(o[0]) + '" data-bind="off" data-f="0"' + at + dis + ' aria-label="' + (i + 1) + '번째 시작 날짜"><span>~</span>' +
+        '<input type="date" class="in" value="' + esc(o[1] || o[0]) + '" data-bind="off" data-f="1"' + at + dis + ' aria-label="' + (i + 1) + '번째 끝 날짜">' +
+        '<input type="text" class="in" maxlength="20" value="' + esc(o[2] || '') + '" data-bind="off" data-f="2"' + at + dis + ' placeholder="이름(예: 겨울방학)" aria-label="' + (i + 1) + '번째 이름">' +
+        '<button type="button" class="btn ico" data-act="offDel"' + at + dis + ' aria-label="' + (i + 1) + '번째 쉬는 날 지우기">✕</button></div>';
+    }).join('');
+    var hasBell = !!(d && d.set && d.set.bell), hasOff = !!(d && d.set && d.set.offDays);
+    return '<div class="grid2 wide-first"><section class="panel"><h3>시정표 <small>지금 보이는 값: ' + esc(from) + '</small></h3>' + tables +
+      (be.length ? '<ul class="errs">' + be.slice(0, 5).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="savebar"><button type="button" class="btn" data-act="bellRevert" data-school="' + esc(id) + '"' + (ro() || !hasBell ? ' disabled' : '') + '>프로필 값으로 되돌리기</button>' +
+      '<button type="button" class="btn main" data-act="bellSave" data-school="' + esc(id) + '"' + (ro() || be.length ? ' disabled' : '') + '>💾 시정표 저장</button></div></section>' +
+      '<section class="panel"><h3>방학·쉬는 날 <small>' + (hasOff ? '허브에서 바꾼 값' : '학교 프로필 값') + ' · 서버 확인 시각표(밤처럼 천천히)</small></h3>' + (offs || '<p class="empty sm">쉬는 날이 없어요.</p>') +
+      '<button type="button" class="btn sm" data-act="offAdd" data-school="' + esc(id) + '"' + dis + '>＋ 쉬는 날 더하기</button>' +
+      (oe.length ? '<ul class="errs">' + oe.slice(0, 5).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="savebar"><button type="button" class="btn" data-act="offRevert" data-school="' + esc(id) + '"' + (ro() || !hasOff ? ' disabled' : '') + '>프로필 값으로 되돌리기</button>' +
+      '<button type="button" class="btn main" data-act="offSave" data-school="' + esc(id) + '"' + (ro() || oe.length ? ' disabled' : '') + '>💾 쉬는 날 저장</button></div>' + roNote() + '</section></div>';
+  }
+  function loadStats(days) {
+    S.stats = { loading: true, days: days };
+    A.call({ action: 'msgAdminStats', days: days }).then(function (j) { S.stats = j; render(); }, function (e) { S.stats = { err: A.friendly(e), days: days }; if (e.code === 'auth') fail(e); else render(); });
+  }
+  function tabStats(id, p) {
+    if (id !== 'jeongmun') {
+      var on = C.effectiveFeatures(p, ((S.detail[id] || {}).set || {}).features).stats;
+      return '<section class="panel"><h3>사용 통계</h3><div class="empty">📊 이 학교는 아직 통계 자료가 없어요.<br><small>' + (on ? '통계(stats)가 켜져 있지만 학교별 통계 서버가 아직 없어요.' : '기능 「반별 사용 통계(stats)」가 꺼져 있어요(1단계 약속: 정문 통계 서버와 섞이지 않게).') + ' 통계는 반 이름·기기 해시만 다루고 학생 정보는 없어요.</small></div></section>';
+    }
+    var st = S.stats;
+    var chips = '<div class="chips sm">' + [1, 7, 30].map(function (n) { return '<button type="button" class="chip' + (st && st.days === n ? ' on' : '') + '" data-act="stDays" data-v="' + n + '">' + (n === 1 ? '오늘' : n + '일') + '</button>'; }).join('') + '</div>';
+    if (!st || st.loading) return '<section class="panel"><h3>사용 통계 <small>정문</small></h3>' + chips + loadingBox() + '</section>';
+    if (st.err) return '<section class="panel"><h3>사용 통계</h3>' + chips + '<div class="banner bad">' + esc(st.err) + '</div></section>';
+    var v = st.visits || {}, t = st.tot || {}, cls = st.cls || [], mx = Math.max.apply(null, cls.map(function (c) { return c.min; }).concat([1]));
+    var daily = st.daily || [], dmx = Math.max.apply(null, daily.map(function (x) { return x.min; }).concat([1]));
+    return '<section class="panel"><h3>사용 통계 <small>정문 · 반 이름과 기기 수만(학생 정보 없음)</small></h3>' + chips +
+      '<div class="kpis"><div class="kpi"><b>' + (v.today || 0) + '</b><span>오늘 연 기기</span></div><div class="kpi"><b>' + (v.total || 0).toLocaleString('ko-KR') + '</b><span>전체 방문(누적)</span></div>' +
+      '<div class="kpi"><b>' + Math.round((t.min || 0) / 60 * 10) / 10 + '</b><span>사용 시간(시간)</span></div><div class="kpi"><b>' + (t.act || 0) + '</b><span>학습 활동 횟수</span></div></div>' +
+      (daily.length > 1 ? '<h4>날마다 사용 시간(분)</h4><div class="spark" role="img" aria-label="날마다 사용 시간">' + daily.map(function (x) { return '<span style="height:' + Math.max(4, Math.round(x.min / dmx * 100)) + '%" title="' + esc(x.d + ' · ' + x.min + '분') + '"></span>'; }).join('') + '</div>' : '') +
+      '<h4>반별 사용 시간</h4>' + (cls.length ? '<ul class="bars">' + cls.map(function (c) { return '<li><span class="bl">' + esc(c.c) + '</span><span class="bb"><i style="width:' + Math.max(2, Math.round(c.min / mx * 100)) + '%"></i></span><span class="bv">' + c.min + '분 · 기기 ' + (c.v || 0) + '</span></li>'; }).join('') + '</ul>' : '<p class="empty sm">이 기간 반별 기록이 없어요.</p>') +
+      '</section>';
+  }
+  function tabVer(id, p, d) {
+    var set = (d && d.set) || {}, stb = S.edit[id] && S.edit[id].stable ? S.edit[id].stable : (set.stable || { ver: '', note: '' });
+    var same = S.appV && stb.ver && S.appV === stb.ver;
+    return '<div class="grid2"><section class="panel"><h3>지금 배포 번호</h3><p class="big-num">' + esc(S.appV || '—') + '</p><p class="sub">상황판(weather/index.html 의 APP_V). 모든 학교가 같은 코드를 써요 — 학교마다 다른 것은 기능 스위치로 막아요.</p>' +
+      '<p class="sub">허브 판 ' + esc(g.HUB_V || '') + ' · 서버 허브 판 ' + (S.old ? '없음(업데이트 필요)' : 'v' + esc(S.srvV)) + '</p></section>' +
+      '<section class="panel"><h3>이 학교 안정판 메모</h3><p class="sub">「이 번호까지는 이 학교 교실에서 문제없이 돌았다」를 적어 둬요(새 기능은 정문에서 1~2주 돈 뒤 켜기).</p>' +
+      '<label class="lab">안정판 배포 번호<input class="in" id="stbVer" maxlength="14" placeholder="20261207-172" value="' + esc(stb.ver) + '" data-bind="stable" data-f="ver" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '></label>' +
+      '<button type="button" class="btn sm" data-act="stbNow" data-school="' + esc(id) + '"' + (ro() || !S.appV ? ' disabled' : '') + '>지금 번호 넣기</button>' +
+      '<label class="lab">메모<textarea class="ta" rows="3" maxlength="200" data-bind="stable" data-f="note" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + ' placeholder="예: 날씨·급식·종 확인 완료">' + esc(stb.note) + '</textarea></label>' +
+      '<p class="' + (same ? 'ok-line' : 'sub') + '">' + (stb.ver ? (same ? '✅ 지금 배포가 안정판과 같아요.' : 'ℹ️ 지금 배포(' + esc(S.appV || '—') + ')가 안정판(' + esc(stb.ver) + ')보다 새것일 수 있어요. 새 기능은 꺼 두고 확인해요.') : '') + '</p>' +
+      '<div class="row-end"><button type="button" class="btn main" data-act="stbSave" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>💾 안정판 메모 저장</button></div>' + roNote() + '</section></div>';
+  }
+
+  /* ── 모아서 보내기 ── */
+  function sendState(pre) {
+    if (!S.send || (pre && S.send.pre !== pre)) S.send = { pre: pre || '', schools: pre ? [pre] : [], notice: 'keep', text: '', until: '', reload: 'none', master: 'keep', voice: 'keep', volume: 'keep', wins: {}, msgOn: false, msg: '', result: null };
+    return S.send;
+  }
+  function viewSend() {
+    return head('📣 모아서 보내기', '여러 학교 상황판에 공지·새로고침·소리·쉬는 시간 창 설정을 한 번에 보내요') + composer('');
+  }
+  function segs(name, cur, opts) {
+    return '<span class="segs" role="group">' + opts.map(function (o) { return '<button type="button" class="seg' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="sseg" data-k="' + name + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '"' + (ro() ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>';
+  }
+  var TRI = [['keep', '그대로'], ['follow', '기기 설정'], ['on', '켬'], ['off', '끔']];
+  function composer(pre) {
+    var s = sendState(pre), dis = ro() ? ' disabled' : '';
+    var schools = ids().map(function (id) { var on = s.schools.indexOf(id) >= 0; return '<label class="pick' + (on ? ' on' : '') + '"><input type="checkbox" data-bind="sschool" value="' + esc(id) + '"' + (on ? ' checked' : '') + dis + '><span>' + esc(shortOf(id)) + '</span></label>'; }).join('');
+    var ctl = C.buildCtl({ reload: s.reload, master: s.master, voice: s.voice, volume: s.volume === 'keep' || s.volume === 'follow' ? s.volume : +s.volume, wins: s.wins }, 1);
+    var sum = C.describeCtl(ctl);
+    if (s.notice === 'set' && s.text.trim()) sum.unshift('📢 공지: 「' + s.text.trim() + '」' + (s.until ? ' (~' + s.until + ')' : ''));
+    if (s.notice === 'clear') sum.unshift('📢 공지 내리기');
+    if (s.msgOn && s.msg.trim()) sum.push('💬 메시지함 전체 공지: 「' + s.msg.trim().slice(0, 40) + (s.msg.trim().length > 40 ? '…' : '') + '」');
+    var ne = s.notice === 'set' ? C.checkNotice({ text: s.text, until: s.until }) : [];
+    var can = !ro() && s.schools.length && sum.length && !ne.length;
+    var msgOff = s.schools.filter(function (id) { var p = prof(id); return p && !C.effectiveFeatures(p, ((S.detail[id] || {}).set || {}).features).msgbox; });
+    var res = s.result ? '<div class="banner ok" role="status">✅ 보냈어요: ' + s.result.map(function (r) { return esc(shortOf(r.school)) + (r.rev ? ' 원격 ' + r.rev : '') + (r.srev ? ' 설정 ' + r.srev : '') + (r.msgId ? ' 메시지' : ''); }).join(' · ') + ' — 상황판은 다음 서버 확인(수업 시간 10분 안, 화면을 만지면 바로) 때 받아요.</div>' : '';
+    return res + '<div class="grid2 wide-first"><section class="panel compose">' +
+      '<h3>1. 받는 학교</h3><div class="picks">' + schools + '<button type="button" class="btn sm" data-act="sall"' + dis + '>모두</button></div>' +
+      '<h3>2. 상황판 공지 한 줄</h3>' + segs('notice', s.notice, [['keep', '그대로'], ['set', '새 공지'], ['clear', '공지 내리기']]) +
+      (s.notice === 'set' ? '<div class="nrow"><input class="in grow" maxlength="120" placeholder="예: 오늘 3시에 상황판 점검이 있어요" value="' + esc(s.text) + '" data-bind="stext" aria-label="공지 글"' + dis + '><label class="lab inl">끝나는 날<input type="date" class="in" value="' + esc(s.until) + '" data-bind="suntil"' + dis + '></label></div>' + (ne.length ? '<p class="err">' + esc(ne[0]) + '</p>' : '<p class="sub">' + s.text.length + '/120자 · 비워 두면 내릴 때까지</p>') : '') +
+      '<h3>3. 새로고침</h3>' + segs('reload', s.reload, [['none', '안 함'], ['soft', '새로고침(창 닫힌 뒤)'], ['hard', '강제 다시 열기']]) +
+      '<h3>4. 소리</h3><div class="ctl-grid"><span>소리 전체</span>' + segs('master', s.master, TRI) + '<span>음성 안내</span>' + segs('voice', s.voice, TRI) +
+      '<span>크기</span>' + segs('volume', s.volume, [['keep', '그대로'], ['follow', '기기 설정'], ['20', '20'], ['40', '40'], ['60', '60'], ['80', '80'], ['100', '100']]) + '</div>' +
+      '<h3>5. 쉬는 시간 창</h3><div class="ctl-grid">' + C.BREAK.map(function (b) { return '<span>' + esc(b[1]) + '</span>' + segs('w:' + b[0], s.wins[b[0]] || 'keep', TRI); }).join('') + '</div>' +
+      '<h3>6. 메시지함 전체 공지 <small>(메시지함을 쓰는 학교 기기에만)</small></h3><label class="rem"><input type="checkbox" data-bind="smsgon"' + (s.msgOn ? ' checked' : '') + dis + '><span class="bx" aria-hidden="true"></span><span>메시지함으로도 보내기</span></label>' +
+      (s.msgOn ? '<textarea class="ta" rows="3" maxlength="1000" data-bind="smsg" placeholder="선생님 기기 메시지함에 보일 글"' + dis + '>' + esc(s.msg) + '</textarea>' + (msgOff.length ? '<p class="note">ℹ️ ' + esc(msgOff.map(shortOf).join(', ')) + ' 은(는) 메시지함이 꺼져 있어 받는 기기가 없어요.</p>' : '') : '') +
+      '</section><section class="panel sticky"><h3>보낼 내용</h3>' +
+      (s.schools.length ? '<p><b>받는 학교:</b> ' + esc(s.schools.map(shortOf).join(', ')) + '</p>' : '<p class="err">받는 학교를 골라 주세요.</p>') +
+      (sum.length ? '<ul class="sum">' + sum.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="sub">아직 고른 것이 없어요(「그대로」는 안 보내요).</p>') +
+      '<button type="button" class="btn main big" data-act="sendGo"' + (can ? '' : ' disabled') + '>📣 모아서 보내기</button>' +
+      '<p class="sub">학교마다 한 번에 처리돼요. 하나라도 틀리면 아무 학교에도 보내지 않아요.</p>' + roNote() + '</section></div>';
+  }
+
+  /* ── 메시지함 ── */
+  function viewInbox() { return head('💬 메시지함', '학교별 받은편지함 · 앱 의견') + inboxBody(''); }
+  function inboxBody(id) {
+    var j = S.inbox[id || '*'];
+    if (!j) return loadingBox('메시지를 불러오는 중…');
+    var f = (S.inboxFilter || '*'), users = j.users || {};
+    var msgs = (j.msgs || []).filter(function (m) { return id || f === '*' || (m.school || 'jeongmun') === f; }).slice().sort(function (a, b) { return b.t - a.t; });
+    var fbs = (j.fb || []).filter(function (x) { return id || f === '*' || (x.school || 'jeongmun') === f; }).slice().sort(function (a, b) { return b.t - a.t; });
+    var chips = id ? '' : '<nav class="chips sm" aria-label="학교 거르기"><button type="button" class="chip' + (f === '*' ? ' on' : '') + '" data-act="ifilter" data-v="*">모든 학교</button>' + ids().map(function (x) { return '<button type="button" class="chip' + (f === x ? ' on' : '') + '" data-act="ifilter" data-v="' + esc(x) + '">' + esc(shortOf(x)) + '</button>'; }).join('') + '</nav>';
+    var ml = msgs.length ? msgs.slice(0, 80).map(function (m) {
+      var u = users[m.uid] || {}, sc = m.school || 'jeongmun', isIn = m.dir === 'in', un = isIn && !m.aRead && !m.arch;
+      var who = m.uid === '*' ? '📢 전체 공지' : isIn ? esc(u.name || '이름 없음') : '↩️ 답장 → ' + esc(u.name || '');
+      var rp = S.reply === m.id;
+      return '<li class="msg' + (un ? ' un' : '') + (isIn ? '' : ' out') + '"><div class="mh"><span class="tag sc">' + esc(shortOf(sc)) + '</span><b>' + who + '</b><time>' + when(m.t) + '</time></div><p>' + esc(m.text) + '</p>' +
+        (isIn ? '<div class="ma">' + (un ? '<button type="button" class="btn sm" data-act="mRead" data-id="' + esc(m.id) + '" data-school="' + esc(id) + '">읽음</button>' : '<span class="sub">읽음</span>') +
+          '<button type="button" class="btn sm" data-act="mReply" data-id="' + esc(m.id) + '">↩️ 답장</button></div>' +
+          (rp ? '<div class="reply"><textarea class="ta" id="replyTxt" rows="3" maxlength="1000" placeholder="답장(그 기기 메시지함에 보여요)"></textarea><div class="row-end"><button type="button" class="btn" data-act="mReply" data-id="">닫기</button><button type="button" class="btn main" data-act="mSend" data-id="' + esc(m.id) + '" data-to="' + esc(m.uid) + '" data-school="' + esc(id) + '">보내기</button></div></div>' : '') : '') + '</li>';
+    }).join('') : '<li class="empty sm">메시지가 없어요.</li>';
+    var KIND = { bug: '🐞 고장·불편', wish: '💡 바라는 기능', praise: '💖 칭찬', etc: '📝 기타' };
+    var fl = fbs.length ? fbs.slice(0, 60).map(function (x) {
+      return '<li class="msg' + (x.read ? '' : ' un') + '"><div class="mh"><span class="tag sc">' + esc(shortOf(x.school || 'jeongmun')) + '</span><b>' + esc(KIND[x.kind] || x.kind) + ' · ' + esc(x.app) + '</b><time>' + when(x.t) + '</time></div>' + (x.title ? '<p><b>' + esc(x.title) + '</b></p>' : '') + '<p>' + esc(x.text) + '</p>' + (x.contact ? '<p class="sub">연락: ' + esc(x.contact) + '</p>' : '') +
+        '<div class="ma">' + (x.read ? '<span class="sub">읽음</span>' : '<button type="button" class="btn sm" data-act="fRead" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">읽음</button>') + '<button type="button" class="btn sm" data-act="fDel" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">지우기</button></div></li>';
+    }).join('') : '<li class="empty sm">앱 의견이 없어요.</li>';
+    var bcBox = id ? '<div class="bc"><h4>📢 ' + esc(shortOf(id)) + ' 메시지함 전체 공지</h4><textarea class="ta" id="bcTxt" rows="2" maxlength="1000" placeholder="이 학교 메시지함 기기 모두에게"' + (ro() ? ' disabled' : '') + '></textarea><div class="row-end"><button type="button" class="btn main" data-act="bcSend" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>보내기</button></div></div>' : '';
+    return chips + '<div class="grid2"><section class="panel"><h3>받은편지함 <small>' + msgs.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length + '개 안 읽음</small></h3>' + bcBox + '<ul class="msgs">' + ml + '</ul></section>' +
+      '<section class="panel"><h3>앱 의견 <small>상황판·글자 짝꿍 「개발자에게 의견 보내기」</small></h3><ul class="msgs">' + fl + '</ul></section></div>' +
+      (S.old && !id ? '<p class="note">ℹ️ 서버 업데이트 전이라 학교 칸이 없어 모든 글이 정문으로 보여요.</p>' : '');
+  }
+
+  /* ── 새 학교 추가 ── */
+  function wiz() { if (!S.wiz) S.wiz = { step: 1, q: '', atpt: 'B10', rows: null, err: '', busy: false, pick: null, opts: {}, draft: null, file: 'json', manual: false }; return S.wiz; }
+  function viewAdd() {
+    var w = wiz(), steps = ['학교 찾기', '확인·고치기', '파일 받기'];
+    var bar = '<ol class="steps">' + steps.map(function (t, i) { return '<li class="' + (w.step === i + 1 ? 'on' : w.step > i + 1 ? 'done' : '') + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('') + '</ol>';
+    var h = head('➕ 새 학교 추가', '나이스에서 학교를 찾아 학교 프로필 초안을 만들어요. 저장소에는 직접 쓰지 않아요 — 파일 내용을 복사하거나 내려받아 넣어요.');
+    if (w.step === 1) {
+      var res = '';
+      if (w.busy) res = loadingBox('나이스에서 찾는 중…');
+      else if (w.err) res = '<div class="banner bad">' + esc(w.err) + ' <button type="button" class="btn sm" data-act="wManual">직접 입력하기</button></div>';
+      else if (w.rows) res = w.rows.length ? '<ul class="picklist">' + w.rows.map(function (r, i) { return '<li><button type="button" class="pickrow" data-act="wPick" data-i="' + i + '"><b>' + esc(r.name) + '</b><span>' + esc(r.kind) + ' · ' + esc(r.atptName) + ' · ' + esc(r.atpt) + '/' + esc(r.code) + '</span><small>' + esc(r.addr) + '</small></button></li>'; }).join('') + '</ul>' + (w.total > w.rows.length ? '<p class="sub">찾은 학교 ' + w.total + '개 중 5개만 보여요(키 없는 나이스는 5개까지). 이름을 더 길게 적어 주세요.</p>' : '') : '<div class="empty">찾은 학교가 없어요. 이름을 확인해 주세요.</div>';
+      return h + bar + '<section class="panel"><form class="srch" id="wForm" autocomplete="off"><label class="lab">시도<select class="in" id="wAtpt">' + C.ATPT.map(function (a) { return '<option value="' + a[0] + '"' + (w.atpt === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label class="lab grow">학교 이름<input class="in" id="wQ" maxlength="30" placeholder="예: 배봉초등학교" value="' + esc(w.q) + '" enterkeyhint="search"></label><button type="submit" class="btn main">🔎 찾기</button></form>' +
+        '<p class="sub">나이스 교육정보 개방 포털(open.neis.go.kr) 학교 기본정보 — 인증키 없이 불러요(공개 정보만).</p>' + res +
+        '<p><button type="button" class="link" data-act="wManual">나이스 없이 직접 입력하기</button></p></section>';
+    }
+    if (w.step === 2) {
+      var r = w.pick || {}, o = w.opts, known = ids(), dr = C.profileDraft(r, o), errs = C.checkDraft(dr, known);
+      function inp(k, label, val, extra) { return '<label class="lab">' + label + '<input class="in" data-bind="wopt" data-f="' + k + '" value="' + esc(val) + '"' + (extra || '') + '></label>'; }
+      return h + bar + '<section class="panel"><h3>' + esc(r.name || '직접 입력') + '</h3>' +
+        (w.manual ? '<div class="form2">' + inp('name', '정식 이름', r.name || '', ' maxlength="40" data-row="1"') + inp('atpt', '교육청 코드(예: B10)', r.atpt || '', ' maxlength="3" data-row="1"') + inp('code', '학교코드(7자리)', r.code || '', ' maxlength="7" inputmode="numeric" data-row="1"') + inp('addr', '도로명 주소', r.addr || '', ' maxlength="80" data-row="1"') + inp('kind', '학교 종류(초등학교 등)', r.kind || '', ' maxlength="20" data-row="1"') + '</div>' :
+          '<table class="kv"><tr><th>교육청 / 학교코드</th><td>' + esc(r.atpt) + ' / ' + esc(r.code) + ' (' + esc(r.atptName) + ')</td></tr><tr><th>학교 종류</th><td>' + esc(r.kind) + ' · ' + esc(r.found) + '</td></tr><tr><th>주소</th><td>' + esc(r.addr) + ' <small>' + esc(r.zip) + '</small></td></tr><tr><th>관할</th><td>' + esc(r.office) + '</td></tr><tr><th>영문 이름</th><td>' + esc(r.eng) + '</td></tr></table>') +
+        '<div class="form2">' + inp('id', '학교 표시(id, 영문 소문자)', dr.id, ' maxlength="24" autocapitalize="off" spellcheck="false"') + inp('short', '짧은 이름', dr.short, ' maxlength="12"') +
+        '<label class="lab">학교급<select class="in" data-bind="wopt" data-f="level">' + [['els', '초등학교'], ['mis', '중학교'], ['his', '고등학교'], ['sps', '특수학교']].map(function (l) { return '<option value="' + l[0] + '"' + (dr.level === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></label>' +
+        inp('place', '학습지 장소 글자', dr.place, ' maxlength="20"') + inp('airStation', '미세먼지 측정소(확인 필요)', dr.airStation, ' maxlength="20"') + '</div>' +
+        (errs.length ? '<ul class="errs">' + errs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="note">⚠️ 좌표·시정표·측정소·방학은 「확인 필요」로 남아요(초안 시정표는 ' + (dr.level === 'his' ? '50' : dr.level === 'mis' ? '45' : '40') + '분 수업 꼴). 기능은 1단계 약속(배봉초와 같은 모양, 메시지함·원격은 끔)으로 시작해요.</p>' +
+        '<div class="savebar"><button type="button" class="btn" data-act="wBack">← 다시 찾기</button><button type="button" class="btn main" data-act="wMake"' + (errs.length ? ' disabled' : '') + '>📄 초안 만들기</button></div></section>';
+    }
+    var dft = w.draft, files = draftFiles(dft), cur = files.filter(function (f) { return f.k === w.file; })[0] || files[0];
+    return h + bar + '<div class="grid2 wide-first"><section class="panel"><h3>저장소에 넣을 파일</h3><nav class="chips sm">' + files.map(function (f) { return '<button type="button" class="chip' + (f.k === cur.k ? ' on' : '') + '" data-act="wFile" data-v="' + f.k + '">' + esc(f.name) + '</button>'; }).join('') + '</nav>' +
+      '<p class="sub"><code>' + esc(cur.path) + '</code> ' + esc(cur.note) + '</p><textarea class="ta code" id="wOut" rows="18" readonly spellcheck="false">' + esc(cur.text) + '</textarea>' +
+      '<div class="row-end"><button type="button" class="btn" data-act="wCopy">📋 복사</button><button type="button" class="btn main" data-act="wDown">⬇️ 내려받기</button></div></section>' +
+      '<section class="panel"><h3>다음 할 일</h3><ol class="todo"><li>위 파일 4개를 저장소 경로에 넣어요(<code>index.json</code> 은 통째로 바꿔요).</li><li>상황판 페이지들의 <code>&lt;head&gt;</code> 학교 파일 차례에 <code>schools/' + esc(dft.id) + '.js</code> 를 더해요(A팀 약속 1장: <code>schools/jeongmun.js → schools/baebong.js → …</code>).</li>' +
+      '<li>「check」 값 확인: 좌표(lat·lon) · 시정표 · 측정소 · 방학 · 특수학급 이름.</li><li><code>node weather/test/school/school.test.mjs</code> 로 .js·.json 이 같은지 확인하고 올려요.</li>' +
+      '<li>허브 학교 목록에 새 카드가 생기면 「기능」에서 켜고 끌 것을 정해요. 원격 연동은 프로필 <code>features.remote</code> 를 켠 뒤부터 돼요.</li></ol>' +
+      '<div class="savebar"><button type="button" class="btn" data-act="wBack2">← 고치기</button><button type="button" class="btn" data-act="wReset">새로 시작</button></div></section></div>';
+  }
+  function draftFiles(p) {
+    return [
+      { k: 'json', name: p.id + '.json', path: 'weather/schools/' + p.id + '.json', note: '허브·도구가 읽는 JSON', text: C.profileJson(p), type: 'application/json' },
+      { k: 'js', name: p.id + '.js', path: 'weather/schools/' + p.id + '.js', note: '상황판이 <script> 로 읽는 같은 내용', text: C.profileJs(p), type: 'text/javascript' },
+      { k: 'index', name: 'index.json', path: 'weather/schools/index.json', note: '학교 목록(통째로 바꿔요)', text: JSON.stringify(C.indexWith(S.index || { v: 1, 'default': 'jeongmun', schools: FALLBACK.map(function (s) { return { id: s.id, name: s.name, short: s.short, boardName: s.boardName, profile: 'weather/schools/' + s.id + '.json', board: 'weather/?school=' + s.id }; }) }, p), null, 2) + '\n', type: 'application/json' },
+      { k: 'manifest', name: 'manifest.webmanifest', path: 'weather/schools/' + p.id + '/manifest.webmanifest', note: '학교별 설치 이름(선택 — A팀 형식 확인)', text: C.manifestFor(p), type: 'application/manifest+json' }
+    ];
+  }
+  function wSearch() {
+    var w = wiz(); w.q = $('wQ').value.trim(); w.atpt = $('wAtpt').value;
+    if (C.line(w.q).length < 2) { toast('학교 이름을 두 글자 이상 적어 주세요.', true); return; }
+    w.busy = true; w.err = ''; w.rows = null; render();
+    fetch(C.searchUrl(w.q, w.atpt), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
+      var p = C.parseSchoolInfo(j); w.busy = false;
+      if (!p.ok) { w.err = '나이스 오류: ' + p.message; } else { w.rows = p.rows; w.total = p.total; }
+      render();
+    }, function () { w.busy = false; w.err = '나이스에 연결하지 못했어요(학교 방화벽·인터넷 확인).'; render(); });
+  }
+
+  /* ── 정보 ── */
+  function viewAbout() {
+    var exp = A.expires();
+    return head('⚙️ 정보', '로그인 · 앱 설치 · 서버 배포') + '<div class="grid2"><section class="panel"><h3>로그인</h3><ul class="facts big"><li>🔑 ' + (A.remembered() ? '이 기기 기억 중' : '이 창에서만(닫으면 다시 물어요)') + '</li><li>⏳ 만료 ' + full(exp) + ' <small>(쓸 때마다 늘어나요, 최대 30일)</small></li></ul>' +
+      '<button type="button" class="btn danger big" data-act="logout">🔒 로그아웃(이 기기 열쇠 지우기)</button>' +
+      '<h3>앱으로 설치</h3><p class="sub">폰 홈 화면에 「LAB 관리」 아이콘으로 설치하면 앱처럼 열려요. 인터넷이 없어도 화면 틀은 열려요(자료는 보관하지 않아요).</p>' +
+      '<button type="button" class="btn main" data-act="install"' + (S.installEv ? '' : ' disabled') + '>📲 홈 화면에 설치</button>' + (S.installEv ? '' : '<p class="sub">설치 단추가 흐리면: 안드로이드 크롬 ⋮ → 「홈 화면에 추가」 / 아이폰 사파리 공유 → 「홈 화면에 추가」.</p>') +
+      '<h3>다른 관리 화면</h3><p><a class="btn" href="../weather/admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
+      '<section class="panel"><h3>서버 <small>' + (S.old ? '⚠️ 업데이트 필요' : '✅ 허브 v' + esc(S.srvV)) + '</small></h3>' +
+      '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음). 처음 한 번, 저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해야 허브 기능이 켜져요.</p>' +
+      '<ol class="todo"><li>메시지함 시트 → 확장 프로그램 → Apps Script 열기</li><li><code>Code.gs</code> 내용을 저장소 최신 파일로 통째로 바꾸고 저장</li><li>배포 → 배포 관리 → 연필(수정) → 버전 「새 버전」 → 배포 <small>(웹 앱 주소는 그대로)</small></li><li>이 화면 새로고침 → 위에 「✅ 서버 연결」이 보이면 끝</li></ol>' +
+      '<p class="sub">시트에 탭 「학교설정」이 저절로 생기고, 메시지·메시지사용자·앱의견 탭 끝에 「학교」 칸이 덧붙어요(비면 정문). 정문 상황판·폰 관리자 앱은 그대로 동작해요.</p>' +
+      '<p class="sub">허브 판 ' + esc(g.HUB_V || '') + (A.mock ? ' · 시험 모드' : '') + '</p></section></div>';
+  }
+
+  /* ───── 동작 ───── */
+  function saveSet(id, set, okMsg) {
+    if (ro()) return;
+    S.busy = true;
+    return A.call({ action: 'hubSet', school: id, set: set, by: '통합 관리' }).then(function (j) {
+      S.busy = false; S.detail[id] = j; S.edit[id] = {}; toast(okMsg || '저장했어요');
+      return refreshList().then(render, render);
+    }, function (e) { S.busy = false; fail(e); });
+  }
+  function act(el) {
+    var a = el.getAttribute('data-act'), id = el.getAttribute('data-school') || '', ed = S.edit[id] || (S.edit[id] = {});
+    if (a === 'reload') { S.detail = {}; S.inbox = {}; S.stats = null; tries = {}; loadAll(); return; }
+    if (a === 'logout') { ask('로그아웃할까요? 이 기기에 기억한 열쇠를 지워요.', function () { A.logout().then(function () { showLock('로그아웃했어요.'); }); }, '로그아웃'); return; }
+    if (a === 'install') { if (S.installEv) { S.installEv.prompt(); S.installEv.userChoice.then(function () { S.installEv = null; render(); }); } return; }
+    if (a === 'saveMemo') { var mv = $('memo').value; saveSet(id, { memo: mv.trim() ? mv : null }, '메모를 저장했어요'); return; }
+    if (a === 'feat') {
+      var f = featState(id, S.detail[id]), k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
+      if (v === 'def') delete f[k]; else f[k] = v === 'on';
+      render(); return;
+    }
+    if (a === 'featReset') { delete ed.feat; render(); return; }
+    if (a === 'featSave') {
+      var fs = featState(id, S.detail[id]);
+      ask(shortOf(id) + ' 기능 설정을 저장할까요? 상황판은 다음 서버 확인 때 바뀌어요.', function () { saveSet(id, { features: Object.keys(fs).length ? fs : null }, '기능을 저장했어요'); }, '저장');
+      return;
+    }
+    if (a === 'bellAdd') { var t = ed.bell.tables[el.getAttribute('data-t')], last = t[t.length - 1]; var st0 = last ? last.to : '09:00', m = C.hm(st0) + 10; var hh = function (x) { return pad(Math.floor(x / 60) % 24) + ':' + pad(x % 60); }; t.push({ from: hh(m), to: hh(m + 40), label: '' }); render(); return; }
+    if (a === 'bellDel') { ed.bell.tables[el.getAttribute('data-t')].splice(+el.getAttribute('data-i'), 1); render(); return; }
+    if (a === 'bellSave') { var cb = C.cleanBell(ed.bell); ask('시정표를 저장할까요? 종·네온 간판·쉬는 시간 창이 이 시각으로 바뀌어요.', function () { saveSet(id, { bell: cb }, '시정표를 저장했어요'); }, '저장'); return; }
+    if (a === 'bellRevert') { ask('허브에서 바꾼 시정표를 지우고 학교 프로필 값으로 돌아갈까요?', function () { saveSet(id, { bell: null }, '프로필 시정표로 돌아갔어요'); }, '되돌리기'); return; }
+    if (a === 'offAdd') { var d0 = new Date(), ds = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()); ed.off.push([ds, ds, '']); render(); return; }
+    if (a === 'offDel') { ed.off.splice(+el.getAttribute('data-i'), 1); render(); return; }
+    if (a === 'offSave') { var co = C.cleanOffDays(ed.off); saveSet(id, { offDays: co.length ? co : null }, '쉬는 날을 저장했어요'); return; }
+    if (a === 'offRevert') { saveSet(id, { offDays: null }, '프로필 쉬는 날로 돌아갔어요'); return; }
+    if (a === 'stbNow') { ed.stable = Object.assign({ ver: '', note: '' }, ed.stable || ((S.detail[id] || {}).set || {}).stable || {}); ed.stable.ver = S.appV; render(); return; }
+    if (a === 'stbSave') { var sv = ed.stable || ((S.detail[id] || {}).set || {}).stable || { ver: '', note: '' }; if (sv.ver && !/^\d{8}-\d{1,4}$/.test(sv.ver)) { toast('배포 번호는 20261207-172 모양이에요.', true); return; } saveSet(id, { stable: sv.ver || sv.note ? { ver: sv.ver, note: sv.note } : null }, '안정판 메모를 저장했어요'); return; }
+    if (a === 'stDays') { loadStats(+el.getAttribute('data-v')); render(); return; }
+    if (a === 'sseg') { var s = sendState(S.send && S.send.pre), key = el.getAttribute('data-k'), val = el.getAttribute('data-v'); if (/^w:/.test(key)) s.wins[key.slice(2)] = val; else s[key] = val; s.result = null; render(); return; }
+    if (a === 'sall') { var s2 = sendState(S.send && S.send.pre); s2.schools = s2.schools.length === ids().length ? [] : ids(); render(); return; }
+    if (a === 'sendGo') { sendGo(); return; }
+    if (a === 'ifilter') { S.inboxFilter = el.getAttribute('data-v'); render(); return; }
+    if (a === 'mReply') { S.reply = el.getAttribute('data-id') || null; render(); if (S.reply) setTimeout(function () { var t2 = $('replyTxt'); if (t2) t2.focus(); }, 30); return; }
+    if (a === 'mRead' || a === 'fRead' || a === 'fDel') {
+      var go2 = function () { A.call({ action: a === 'mRead' ? 'msgAdminAct' : 'msgAdminFbAct', op: a === 'fDel' ? 'delete' : 'read', ids: [el.getAttribute('data-id')] }).then(function () { return reloadInbox(id); }).then(render, fail); };
+      if (a === 'fDel') ask('이 의견을 지울까요? (시트에는 「삭제」 표시만 남아요)', go2, '지우기'); else go2();
+      return;
+    }
+    if (a === 'mSend') {
+      var tx = ($('replyTxt') || {}).value || '';
+      if (!tx.trim()) { toast('답장을 적어 주세요.', true); return; }
+      A.call({ action: 'msgAdminSend', to: el.getAttribute('data-to'), text: tx, re: el.getAttribute('data-id') }).then(function () { S.reply = null; toast('답장을 보냈어요'); return reloadInbox(id); }).then(render, fail);
+      return;
+    }
+    if (a === 'bcSend') {
+      var bt = ($('bcTxt') || {}).value || '';
+      if (!bt.trim()) { toast('공지 글을 적어 주세요.', true); return; }
+      ask(shortOf(id) + ' 메시지함 기기 모두에게 보낼까요?', function () { A.call({ action: 'msgAdminSend', to: '*', school: id, text: bt }).then(function () { toast('공지를 보냈어요'); return reloadInbox(id); }).then(render, fail); }, '보내기');
+      return;
+    }
+    // 마법사
+    var w = wiz();
+    if (a === 'wPick') { w.pick = w.rows[+el.getAttribute('data-i')]; w.opts = {}; w.manual = false; w.step = 2; render(); return; }
+    if (a === 'wManual') { w.pick = { atpt: 'B10', code: '', name: '', addr: '', kind: '초등학교' }; w.opts = {}; w.manual = true; w.step = 2; render(); return; }
+    if (a === 'wBack') { w.step = 1; render(); return; }
+    if (a === 'wMake') { w.draft = C.profileDraft(w.pick, w.opts); if (C.checkDraft(w.draft, ids()).length) { toast('고칠 것이 있어요.', true); return; } w.step = 3; w.file = 'json'; render(); return; }
+    if (a === 'wBack2') { w.step = 2; render(); return; }
+    if (a === 'wReset') { S.wiz = null; render(); return; }
+    if (a === 'wFile') { w.file = el.getAttribute('data-v'); render(); return; }
+    if (a === 'wCopy') { var ta = $('wOut'), txt = ta.value; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('복사했어요'); }, function () { ta.focus(); ta.select(); try { document.execCommand('copy'); toast('복사했어요'); } catch (e) { toast('복사가 안 돼요. 직접 골라 복사해 주세요.', true); } }); return; }
+    if (a === 'wDown') { var fl = draftFiles(w.draft).filter(function (x) { return x.k === w.file; })[0]; var blob = new Blob([fl.text], { type: fl.type + ';charset=utf-8' }), u = URL.createObjectURL(blob), aa = document.createElement('a'); aa.href = u; aa.download = fl.name; document.body.appendChild(aa); aa.click(); setTimeout(function () { URL.revokeObjectURL(u); aa.remove(); }, 500); toast(fl.name + ' 내려받기'); return; }
+  }
+  function reloadInbox(id) { delete S.inbox[id || '*']; delete S.inbox['*']; return loadInbox(id).then(function () { return refreshList(); }); }
+  function sendGo() {
+    var s = S.send; if (!s || ro()) return;
+    var body = { action: 'hubSend', schools: s.schools.slice(), by: '통합 관리' };
+    var ctl = C.buildCtl({ reload: s.reload, master: s.master, voice: s.voice, volume: s.volume === 'keep' || s.volume === 'follow' ? s.volume : +s.volume, wins: s.wins });
+    if (ctl) body.ctl = ctl;
+    if (s.notice === 'set') body.notice = { text: s.text.trim(), until: s.until || '' };
+    if (s.notice === 'clear') body.notice = null;
+    if (s.msgOn && s.msg.trim()) body.msg = s.msg.trim();
+    ask(s.schools.map(shortOf).join(', ') + ' 에 보낼까요?', function () {
+      A.call(body).then(function (j) {
+        s.result = j.sent || []; s.notice = 'keep'; s.text = ''; s.until = ''; s.reload = 'none'; s.msgOn = false; s.msg = '';
+        S.detail = {}; toast('모아서 보냈어요'); return refreshList();
+      }).then(render, fail);
+    }, '보내기');
+  }
+  function bind(el) {
+    var b = el.getAttribute('data-bind'), id = el.getAttribute('data-school') || '', ed = S.edit[id] || (S.edit[id] = {}), v = el.value;
+    if (b === 'memo') { ed.memo = v; return false; }
+    if (b === 'bell') { var row = ed.bell.tables[el.getAttribute('data-t')][+el.getAttribute('data-i')], f = el.getAttribute('data-f'); row[f] = v; if (f === 'kind' && v === 'class') delete row.kind; return 'soft'; }
+    if (b === 'off') { ed.off[+el.getAttribute('data-i')][+el.getAttribute('data-f')] = v; return 'soft'; }
+    if (b === 'stable') { ed.stable = Object.assign({ ver: '', note: '' }, ed.stable || ((S.detail[id] || {}).set || {}).stable || {}); ed.stable[el.getAttribute('data-f')] = v.trim ? (el.getAttribute('data-f') === 'ver' ? v.trim() : v) : v; return false; }
+    var s = S.send;
+    if (b === 'sschool' && s) { var i = s.schools.indexOf(v); if (el.checked && i < 0) s.schools.push(v); if (!el.checked && i >= 0) s.schools.splice(i, 1); s.result = null; return true; }
+    if (b === 'stext' && s) { s.text = v; return 'soft'; }
+    if (b === 'suntil' && s) { s.until = v; return true; }
+    if (b === 'smsgon' && s) { s.msgOn = el.checked; return true; }
+    if (b === 'smsg' && s) { s.msg = v; return 'soft'; }
+    if (b === 'wopt') { var w = wiz(); if (el.getAttribute('data-row')) w.pick[el.getAttribute('data-f')] = v.trim(); else w.opts[el.getAttribute('data-f')] = v.trim(); return 'soft'; }
+    return false;
+  }
+
+  /* ───── 시작 ───── */
+  function start() {
+    $('lockForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pin = $('pin').value; $('pin').value = '';
+      $('lockGo').disabled = true; $('lockMsg').textContent = '확인하는 중…'; $('lockMsg').className = 'lock-msg';
+      A.login(pin, $('rem').checked).then(function () { pin = ''; showMain(); }, function (err) { pin = ''; $('lockGo').disabled = false; $('lockMsg').textContent = A.friendly(err); $('lockMsg').className = 'lock-msg bad'; });
+    });
+    document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-act]'); if (el && !el.disabled && !$('main').hidden) { e.preventDefault(); act(el); } });
+    var softT = 0;
+    function onBind(e) {
+      var el = e.target; if (!el.getAttribute || !el.getAttribute('data-bind')) return;
+      var r = bind(el);
+      if (r === true) render();
+      else if (r === 'soft') { clearTimeout(softT); softT = setTimeout(function () { var ae = document.activeElement, sel = ae && ae.getAttribute ? { b: ae.getAttribute('data-bind'), f: ae.getAttribute('data-f'), i: ae.getAttribute('data-i'), t: ae.getAttribute('data-t'), p: ae.selectionStart } : null; if (e.type === 'change' || !sel) { render(); return; } render(); restoreFocus(sel); }, e.type === 'change' ? 0 : 450); }
+    }
+    document.addEventListener('input', onBind); document.addEventListener('change', onBind);
+    document.addEventListener('submit', function (e) { if (e.target && e.target.id === 'wForm') { e.preventDefault(); wSearch(); } });
+    g.addEventListener('hashchange', function () { S.reply = null; render(); g.scrollTo(0, 0); });
+    g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });
+    g.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.installEv = e; if (S.route.name === 'about') render(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshList().then(render, function () {}); });
+    if (A.loggedIn()) showMain(); else showLock();
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !A.mock) navigator.serviceWorker.register('sw.js?v=' + (g.HUB_V || '0')).catch(function () {});
+  }
+  function restoreFocus(sel) {
+    if (!sel || !sel.b) return;
+    var q = '[data-bind="' + sel.b + '"]' + (sel.f != null ? '[data-f="' + sel.f + '"]' : '') + (sel.i != null ? '[data-i="' + sel.i + '"]' : '') + (sel.t != null ? '[data-t="' + sel.t + '"]' : '');
+    var el = document.querySelector(q); if (!el) return;
+    el.focus(); try { if (sel.p != null && el.setSelectionRange) el.setSelectionRange(sel.p, sel.p); } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  g.JMHub = { state: function () { return S; }, render: render };
+})(window);
