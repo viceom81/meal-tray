@@ -1,0 +1,306 @@
+{
+  "_설명": "개인정보 점검 규칙 파일이에요. 코드(audit.mjs)를 고치지 않고 이 파일만 고쳐서 규칙·허용 목록을 늘릴 수 있어요. 자세한 방법은 README.md 를 보세요. JSON 은 주석을 쓸 수 없어서 '이유'·'근거' 칸에 설명을 적어요.",
+  "version": 1,
+
+  "scan": {
+    "_설명": "검사할 파일과 건너뛸 곳. 건너뛰는 곳에는 반드시 이유를 적어요.",
+    "textExtensions": ["js", "mjs", "cjs", "html", "htm", "json", "css", "md", "yml", "yaml", "webmanifest", "txt", "gs", "svg", "py", "sh"],
+    "skipPaths": [
+      { "glob": "tools/privacy-audit/**", "이유": "이 도구의 규칙·시험 파일은 검사 패턴과 가짜 예시를 담고 있어서 스스로를 검사하면 오탐이 나요." },
+      { "glob": "vendor/**", "이유": "남이 만든 라이브러리(pptxgenjs 등). 우리 코드가 아니에요." },
+      { "glob": "weather/lib/**", "이유": "남이 만든 라이브러리(pdf.js 등)." },
+      { "glob": ".git/**", "이유": "git 내부 파일." },
+      { "glob": "node_modules/**", "이유": "외부 패키지." }
+    ],
+    "testLike": [
+      { "glob": "**/test/**", "이유": "시험 코드·시험 자료(가짜 값 사용). 서버로 나가는 길 검사는 건너뛰지만 비밀·개인정보 꼴 검사는 그대로 해요." },
+      { "glob": "**/*.test.*", "이유": "시험 코드." },
+      { "glob": "tools/*-test.js", "이유": "시험 코드." },
+      { "glob": "**/*-mock.js", "이유": "데모·시험용 가짜 자료 화면." },
+      { "glob": "weather/mockup/**", "이유": "화면 시안(실제 동작 안 함)." },
+      { "glob": "weather/docs/**", "이유": "문서." }
+    ],
+    "maxLineLength": 4000,
+    "maxFileBytes": 3000000
+  },
+
+  "schools": {
+    "_설명": "학교별 검사 범위. paths 에 걸리는 파일은 그 학교 전용, 어느 쪽에도 안 걸리는 파일(공용 코드)은 두 학교 모두에 영향을 줘요.",
+    "jeongmun": { "name": "서울정문학교", "paths": ["weather/schools/jeongmun.*"], "profile": "weather/schools/jeongmun.json" },
+    "baebong": { "name": "서울배봉초등학교", "paths": ["baebong/**", "special/**", "weather/schools/baebong.*", "weather/schools/baebong/**", "tray/data/baebong/**", "tray/photos_baebong/**", "weather/test/baebong-scene/**"], "profile": "weather/schools/baebong.json" }
+  },
+
+  "allowedHosts": {
+    "_설명": "화면이 불러오거나 요청을 보내도 되는 바깥 주소(허용 목록). 여기 없는 주소는 '중간'으로 보고해요. paths 가 있으면 그 파일에서만 허용해요.",
+    "hosts": [
+      { "host": "open.neis.go.kr", "이유": "나이스 교육정보 개방포털(시간표·급식·학사일정). 공개 API, 학생 정보를 보내지 않음." },
+      { "host": "fonts.googleapis.com", "이유": "구글 글꼴(Gowun Dodum 등) 불러오기. 글꼴 이름만 요청." },
+      { "host": "fonts.gstatic.com", "이유": "구글 글꼴 파일." },
+      { "host": "www.weather.go.kr", "이유": "기상청 공개 자료." },
+      { "host": "apis.data.go.kr", "이유": "공공데이터포털(에어코리아 미세먼지 등) 공개 API." },
+      { "host": "api.open-meteo.com", "이유": "Open-Meteo 날씨 공개 API(좌표만 보냄)." },
+      { "host": "air-quality-api.open-meteo.com", "이유": "Open-Meteo 대기질 공개 API." },
+      { "host": "www.youtube-nocookie.com", "이유": "유튜브 임베드(쿠키 없는 주소). 영상 재생용." },
+      { "host": "www.youtube.com", "이유": "유튜브 플레이어 API(iframe_api) 불러오기 — 영상 재생용. 쿠키 없는 nocookie 주소만큼 약하지는 않아 사람 확인 권장." },
+      { "host": "i.ytimg.com", "이유": "유튜브 썸네일 그림." },
+      { "host": "viceom81.github.io", "이유": "우리 GitHub Pages(학교 갤러리 jm-gallery, 이 앱 자신). 읽기 전용 공개 자료." },
+      { "host": "raw.githubusercontent.com", "이유": "우리 저장소 공개 파일 읽기." },
+      { "host": "script.google.com", "paths": ["weather/schools/*", "weather/js/config.js", "hub/**", "weather/admin/**", "weather/js/admin.js"], "이유": "학교 허브/통계/쪽지함 서버(Apps Script) 주소. 학교 프로필과 관리 화면에서만 허용." },
+      { "host": "script.googleusercontent.com", "이유": "Apps Script 가 응답을 넘겨 주는 주소." },
+      { "host": "abacus.jasoncameron.dev", "이유": "방문 횟수 세기 공개 서비스. 숫자만 올림." },
+      { "host": "cdn.jsdelivr.net", "paths": ["hub/**"], "이유": "허브 화면의 라이브러리 불러오기(고정 버전이어야 함 — 사람 확인 권장)." },
+      { "host": "gitbrent.github.io", "이유": "PptxGenJS 문서 주소(링크)." },
+      { "host": "stuk.github.io", "이유": "JSZip 문서 주소(링크)." }
+    ]
+  },
+
+  "network": {
+    "_설명": "네트워크로 나가는 길 찾기. kind: send=보내기(본문·beacon), load=불러오기(주소가 허용 목록에 있어야 함), always=있으면 무조건 보고.",
+    "sinks": [
+      { "id": "N-fetch", "regex": "\\bfetch\\s*\\(", "kind": "fetch", "sev": "중간", "title": "fetch 요청", "why": "코드가 바깥/같은 사이트로 요청을 보내요.", "fix": "허용 목록에 없는 주소면 정말 필요한지 확인하고, 필요하면 rules.json allowedHosts 에 이유와 함께 등록하세요." },
+      { "id": "N-xhr", "regex": "new\\s+XMLHttpRequest|\\.open\\(\\s*['\"](?:GET|POST|PUT)['\"]", "kind": "fetch", "sev": "중간", "title": "XMLHttpRequest 요청", "why": "옛 방식 요청 코드예요.", "fix": "fetch 로 바꾸거나 허용 목록에 등록하세요." },
+      { "id": "N-ws", "regex": "new\\s+WebSocket\\s*\\(|new\\s+EventSource\\s*\\(", "kind": "fetch", "sev": "중간", "title": "WebSocket/EventSource 연결", "why": "서버와 계속 연결되는 길이에요.", "fix": "쓸 이유가 없으면 지우세요." },
+      { "id": "N-beacon", "regex": "\\bsendBeacon\\s*\\(", "kind": "send", "sev": "중간", "title": "sendBeacon 보내기", "why": "화면을 닫을 때도 서버로 몰래 보내지는 길이에요.", "fix": "허용된 통계 전송(allowedSenders)이 아니면 지우세요." },
+      { "id": "N-share", "regex": "navigator\\.share\\s*\\(", "kind": "always", "sev": "중간", "title": "navigator.share(공유 창)", "why": "파일·글을 다른 앱으로 보낼 수 있어요. 학생 사진·별칭이 들어가면 안 돼요.", "fix": "공유되는 내용에 학생 정보가 없는지 확인하고 allowedShare 에 이유를 적어 등록하세요." },
+      { "id": "N-mailto", "regex": "mailto:", "kind": "always", "sev": "중간", "title": "mailto: 메일 링크", "why": "메일로 내용을 보내게 하는 길이에요.", "fix": "필요 없으면 지우세요." },
+      { "id": "N-iframe", "regex": "<iframe\\b|createElement\\(\\s*['\"]iframe", "kind": "iframe", "sev": "중간", "title": "iframe(다른 화면 끼워 넣기)", "why": "바깥 화면을 끼워 넣어요. 허용되지 않은 주소면 그쪽에서 접속 기록을 남겨요.", "fix": "허용 목록에 있는 주소(예: youtube-nocookie)만 쓰세요." },
+      { "id": "N-form", "regex": "<form\\b[^>]*\\b(?:action\\s*=\\s*[\"']?\\s*(?:https?:)?//|method\\s*=\\s*[\"']?post)", "kind": "always", "sev": "중간", "title": "form 전송(action/POST)", "why": "입력한 내용을 서버로 보내는 양식이에요.", "fix": "method=\"dialog\" 로 바꾸거나 필요 없으면 지우세요." },
+      { "id": "N-importext", "regex": "\\bimport\\s*\\(\\s*['\"`]https?://|\\bfrom\\s+['\"]https?://", "kind": "load", "sev": "중간", "title": "바깥 주소에서 코드 불러오기", "why": "남의 서버 코드를 실행하게 돼요(공급망 위험).", "fix": "파일을 저장소 안에 넣어 쓰세요." }
+    ],
+    "loadAttributes": {
+      "_설명": "HTML/JS 에서 바깥 주소를 불러오는 모양. 주소가 허용 목록에 없으면 보고해요.",
+      "regex": "(?:<(?:script|img|link|iframe|source|video|audio|embed|object)\\b[^>]*?\\s(?:src|href|data)\\s*=\\s*[\"']|\\.src\\s*=\\s*[\"'`]|url\\(\\s*[\"']?)(https?://[^\"'`\\s)>]+)",
+      "sev": "중간",
+      "title": "허용 목록에 없는 바깥 주소 불러오기"
+    },
+    "localHints": {
+      "_설명": "fetch 주소가 변수일 때, 이런 모양이면 같은 사이트의 자기 파일을 읽는 것으로 보고 넘어가요(정적 분석의 한계).",
+      "regex": ["\\bV\\(", "['\"`]\\.{0,2}/?[\\w./-]*\\.(?:json|html|js|css|png|jpe?g|svg|mp3)", "\\blocation\\b", "\\bBASE\\b", "new URL\\(", "document\\.baseURI", "\\bcache\\s*:\\s*['\"]no-(?:cache|store)", "\\bphotos?\\b.*\\.json", "photos?_food|photo-names", "\\bdataUrl\\b|\\bdataURL\\b", "\\bfetch\\(\\s*req(?:uest)?\\b"]
+    },
+    "postHints": {
+      "_설명": "이런 글자가 요청 근처에 있으면 '보내기'로 봐요(본문이 나가는 요청).",
+      "regex": ["method\\s*:\\s*['\"]POST", "\\bbody\\s*:", "keepalive"]
+    },
+    "studentVars": {
+      "_설명": "요청 근처(같은 문장 몇 줄)에 이런 변수가 섞이면 학생 정보가 나갈 위험으로 보고 '높음'이에요.",
+      "regex": "\\b(?:alias|aliases|nickname|nick|photo|photos|dataUrl|studentName|studentId|students?|S\\.students|pat|avatar|face)\\b|별칭|학생\\s*이름|사진",
+      "windowLines": 4
+    },
+    "allowedSenders": [
+      { "glob": "weather/js/class-stats-sync.js", "이유": "반별 사용 통계(어느 반이 몇 분 썼는지 숫자만). 본문 칸: action, dev(기기 무작위 번호), cls(학급 이름 라벨), app, days. 학생 정보 없음." },
+      { "glob": "weather/js/visitors.js", "이유": "방문 횟수 숫자 올리기/읽기. 개인 식별 정보 없음." },
+      { "glob": "weather/js/msgbox.js", "sev": "참고", "이유": "메시지함: 교직원이 적은 이름(또는 반)과 자유 입력 글이 서버로 나가요. 학생 이름·정보를 적지 않도록 안내하는지, 서버가 학교별로 나눠 저장하는지 사람 확인이 필요해요." },
+      { "glob": "weather/js/notices.js", "이유": "공지 불러오기/교사 관리(Apps Script)." },
+      { "glob": "weather/js/gallery.js", "이유": "학교 갤러리 읽기/관리(교사 승인 후 게시)." },
+      { "glob": "weather/js/gallery-admin.js", "이유": "갤러리 관리자 화면(교사용)." },
+      { "glob": "weather/js/remote-ctl.js", "이유": "상황판 원격 제어(교사용 PIN)." },
+      { "glob": "weather/js/feedback.js", "sev": "참고", "이유": "의견 보내기: 사용자가 적는 자유 글(1000자)과 선택 연락처가 서버로 나가요. 코드는 이름·학생 정보를 받지 않는다고 안내하지만 글 내용은 도구가 검사할 수 없어요 — 사람 확인." },
+      { "glob": "weather/admin/js/*.js", "이유": "교사용 관리 화면(PIN·관리 열쇠로 로그인): 상황판 원격 제어·갤러리 관리. 학생 입력 화면이 아님." },
+      { "glob": "hub/js/api.js", "이유": "학교 허브(교사용) 서버 호출." },
+      { "glob": "weather/js/timetable-core.js", "이유": "반 시간표 읽기(GET, 학급 라벨과 PIN 으로 조회). 학생 정보 없음." }
+    ],
+    "allowedShare": [
+      { "glob": "hangul/js/app.js", "이유": "글자 짝꿍 '꾸러미 보내기'는 교사가 직접 누를 때 낱말 파일을 공유함. 낱말 사진이 들어갈 수 있어 사람 확인 권장.", "sev": "참고" }
+    ],
+    "allowedDynamicFetch": [
+      { "glob": "calendar/js/ppt.js", "이유": "PPT 에 넣을 그림(저장소 안 파일)을 읽어요. 주소는 코드 안 그림 경로." },
+      { "glob": "timetable/js/ppt.js", "이유": "PPT 에 넣을 과목 그림(저장소 안 파일)을 읽어요." },
+      { "glob": "weather/js/outfit-ppt.js", "이유": "PPT 에 넣을 옷 그림(저장소 안 파일)을 읽어요." },
+      { "glob": "tray/js/app.js", "이유": "식판 그림·급식 사진(저장소 안 파일) 읽기. 배봉초 사진은 tray/photos_baebong 의 저장소 파일." },
+      { "glob": "weather/js/smooth.js", "이유": "자기 사이트 파일 미리 읽기(캐시 데우기)." },
+      { "glob": "weather/js/weather-sound.js", "이유": "소리 파일(저장소 안) 읽기." },
+      { "glob": "weather/js/timetable-core.js", "이유": "시간표 읽기 기본 함수(주소는 호출하는 쪽이 정함; 나이스·반 시간표 서버)." },
+      { "glob": "weather/js/api/weather-data.js", "이유": "날씨·미세먼지 공개 API 주소를 설정에서 받아 읽기(open-meteo·기상청·에어코리아). 좌표만 보냄." },
+      { "glob": "weather/js/app.js", "이유": "화면 파일 미리 읽기(같은 사이트 주소 목록)." },
+      { "glob": "weather/js/class-stats-sync.js", "이유": "반별 통계 전송(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/feedback.js", "이유": "교사 의견 보내기(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/gallery.js", "이유": "갤러리(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/gallery-admin.js", "이유": "갤러리 관리(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/msgbox.js", "이유": "쪽지함(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/notices.js", "이유": "공지(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/js/remote-ctl.js", "이유": "원격 제어(allowedSenders 에서 따로 검사)." },
+      { "glob": "weather/admin/js/*.js", "이유": "교사용 관리 화면의 서버 호출(allowedSenders 에서 따로 검사)." }
+    ],
+    "allowedIframes": [
+      { "glob": "weather/js/dust-worksheet.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
+      { "glob": "weather/js/outfit-sheet.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
+      { "glob": "weather/js/day-schedule.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
+      { "glob": "weather/js/meal-link.js", "이유": "같은 사이트의 급식 화면(../?from=board) 끼워 넣기." },
+      { "glob": "weather/js/tray-link.js", "이유": "같은 사이트의 급식판 화면 끼워 넣기." },
+      { "glob": "weather/js/gallery-core.js", "이유": "갤러리 프로그램을 sandbox + srcdoc 로 격리해 열기(바깥 주소 아님). 격리 설정 변경 시 재확인." },
+      { "glob": "weather/js/dayopen.js", "sev": "참고", "이유": "하루 열기: 교사가 등록한 사이트를 끼워 넣어요. sandbox 에 allow-scripts+allow-same-origin 이 함께 있으면 격리가 약해질 수 있어요(같은 출처 주소일 때)." },
+      { "glob": "weather/js/gallery.js", "sev": "참고", "이유": "갤러리 링크형 프로그램을 sandbox·no-referrer 로 끼워 넣어요(주소는 교사 승인 자료)." },
+      { "glob": "weather/js/gallery-admin.js", "sev": "참고", "이유": "관리자 미리보기 iframe(sandbox)." },
+      { "glob": "weather/js/event-media.js", "sev": "참고", "이유": "행사 영상 임베드(sandbox, 영상 주소는 교사 등록)." },
+      { "glob": "weather/js/admin-evt.js", "sev": "참고", "이유": "관리 화면 미리보기." },
+      { "glob": "weather/js/suggest.js", "sev": "참고", "이유": "패들렛 미리보기 임베드(padlet.com). 허용 주소 목록에 padlet.com 이 없어요 — 필요하면 등록하세요." }
+    ],
+    "noSendPaths": [
+      { "glob": "special/**", "이유": "특수학급 시간표는 별칭·시간 선택을 이 브라우저에만 저장해야 하므로 서버 보내기 코드가 있으면 안 돼요." }
+    ],
+    "entryPoints": [
+      { "name": "특수학급 시간표", "html": "special/index.html", "school": "baebong", "이유": "이 화면이 불러오는 파일(script·import)을 따라가 보내기 코드가 섞여 있는지 봐요." }
+    ],
+    "forbiddenScriptsInEntry": ["class-stats-sync", "usage-log", "visitors", "feedback", "msgbox", "remote-ctl", "gallery"]
+  },
+
+  "pii": {
+    "_설명": "저장소 안의 개인정보 흔적. 값은 보고서에서 가려서(마스킹) 보여줘요.",
+    "phone": {
+      "sev": "중간",
+      "regex": "(?<![\\d-])(?:01[016789][-. ]?\\d{3,4}[-. ]?\\d{4}|0(?:2|3[1-3]|4[1-4]|5[1-5]|6[1-4])[-. )]\\s?\\d{3,4}[-. ]\\d{4})(?![\\d-])",
+      "title": "전화번호 꼴",
+      "why": "공개 저장소에 전화번호가 있으면 누구나 볼 수 있어요.",
+      "fix": "지우거나, 학교 공개 대표번호라면 allow 에 이유와 함께 등록하세요.",
+      "fakePattern": "010-?0000-?0000|010-?1234-?5678|0000-?0000|1234-?5678|123-?4567|\\bxxx|000-0000",
+      "fakePatternWhy": "시험용 가짜 번호(명백히 가짜인 꼴)는 넘겨요.",
+      "allow": [
+        { "regex": "^$", "이유": "(예시 칸) 학교 공개 연락처가 있다면 {regex: 전화번호 꼴, 이유: 근거} 로 여기 등록. 지금은 없음." }
+      ]
+    },
+    "rrn": {
+      "sev": "높음",
+      "regex": "(?<![\\d/=\\w.-])(\\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])-?([1-4]\\d{6})(?![\\d])",
+      "allow": [
+        { "regex": "^9901011234567$|^990101-?1234567$", "이유": "시험 코드(tools/gallery-server-test.js)의 명백한 가짜 주민번호 990101-1234567 — 갤러리 검사기가 이런 숫자를 막는지 보는 시험 자료." }
+      ],
+      "title": "주민등록번호 꼴",
+      "why": "13자리 주민번호 모양의 숫자가 있어요.",
+      "fix": "즉시 지우고(커밋 기록까지) 사용자에게 알리세요. 가짜 시험값이면 모양을 바꾸세요."
+    },
+    "email": {
+      "sev": "중간",
+      "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}",
+      "title": "이메일 주소",
+      "why": "공개 저장소의 이메일은 스팸·사칭에 쓰일 수 있어요(교사 개인 계정이면 특히).",
+      "fix": "꼭 필요한 공개 주소가 아니면 지우세요. 공개해도 되면 allow 에 이유와 함께 등록.",
+      "allow": [
+        { "regex": "@(?:example\\.(?:com|org|net)|school\\.test|c\\.kr|evil\\.com)$", "이유": "시험·예시용 가짜 도메인." },
+        { "regex": "@users\\.noreply\\.github\\.com$", "이유": "GitHub 가 자동으로 쓰는 noreply 주소(개인 메일 아님)." },
+        { "regex": "^(?:pw|sample\\.fake|a\\.b|teacher|school\\.admin)@", "이유": "시험 코드에 쓰인 명백한 가짜 아이디." },
+        { "regex": "^[^@]+@(?:\\d+x|\\d+\\.\\d+)", "이유": "@2x 같은 이미지 이름은 이메일이 아님." },
+        { "regex": "^[a-z.]+\\.github\\.io@", "이유": "주소 위장 시험 문자열(예: viceom81.github.io@evil.com) — 이메일이 아니라 URL 속임수 시험." },
+        { "regex": "^(?:drive\\.google\\.com)@", "이유": "주소 위장 시험 문자열." }
+      ]
+    },
+    "koreanName": {
+      "sev": "중간",
+      "title": "실명처럼 보이는 글자(학생·교사 맥락)",
+      "why": "‘학생’·‘선생님’·‘이름’ 곁에 한글 이름(성+1~2글자)이 있어요. 실명이면 공개 저장소에 두면 안 돼요.",
+      "fix": "별칭(예: 친구1)이나 가짜 이름(홍길동)으로 바꾸세요. 실명이 아니면 allow 에 등록.",
+      "surnames": "김이박최정강조윤장임한오서신권황안송류홍전고문양손배백허유남심노하곽성차주우구민나진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉사부",
+      "after": "학생|선생님|선생|샘|학부모|어머니|아버지",
+      "before": "학생|선생님|이름|성명|담임|교사|보호자",
+      "beforeSeparator": "[:：=]\\s*[\"'「(]?|\\s*[\"'「(]",
+      "badEnd": "[은는이가을를의에도만로과와한쁜인던된런들면서고며니요다까운라쪽]$",
+      "badEndWhy": "‘오는 학생’·‘나쁜 학생’처럼 조사·어미로 끝나는 말은 이름이 아니어서 넘겨요.",
+      "nonNames": ["소식", "배포", "모음", "노래", "지구별", "설정", "장애","전광판", "기역", "정리", "서버", "장애", "경도", "하루", "고치", "표정", "주말", "기기", "경도지적", "설명", "점수", "관련", "공통","정문", "배봉", "우리", "담임", "특수", "일반", "학생", "교사", "이름", "선생", "학교", "학급", "한글", "서울", "오늘", "내일", "어제", "문의", "연락", "전화", "주소", "사용", "고유", "공통", "주의", "선택", "고정", "안내", "다음", "도움", "한국", "관리", "정보", "기본", "진행", "담당", "방문", "전체", "남은", "예시", "표시", "입력", "저장", "여러", "모든", "각각", "함께", "이전", "자동", "수업", "원적", "통합", "지구", "홍길동", "가짜", "시험", "이후", "소리", "인사", "연결", "나이", "유의", "구분", "설정", "해당", "배정", "전용", "공유", "공용", "보호", "금지", "허용", "고쳐", "조건", "고르", "주세", "한번", "선생님", "문서", "관련", "조정", "도움말"],
+      "allow": [
+        { "regex": "^김하늘$", "이유": "시험 코드(tools/gallery-server-test.js)가 ‘이름이 든 글을 막는지’ 보려고 일부러 넣은 가짜 이름." },
+        { "regex": "^(?:김가짜|홍시험)$", "이유": "데모·시험용으로 누가 봐도 가짜인 이름(가짜·시험 글자가 이름에 들어 있음)." },
+        { "regex": "^김비밀$", "이유": "시험 코드가 ‘비밀 이야기’ 예시로 쓴 가짜 이름(비밀=시험용)." },
+        { "regex": "^홍길동$", "이유": "누가 봐도 가짜인 예시 이름." }
+      ]
+    },
+    "secrets": {
+      "sev": "높음",
+      "title": "비밀번호·API 키·토큰 꼴",
+      "why": "공개 저장소에 비밀이 올라가면 누구나 쓸 수 있어요. 이미 올라갔다면 커밋 기록에 남아 있어요.",
+      "fix": "즉시 그 키를 폐기(재발급)하고 코드에서 지우세요. 서버(Apps Script 속성 등)에 두고 화면 코드에는 두지 마세요.",
+      "patterns": [
+        { "name": "구글 API 키(AIza…)", "regex": "AIza[0-9A-Za-z_\\-]{35}" },
+        { "name": "GitHub 토큰", "regex": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}" },
+        { "name": "Anthropic/OpenAI 꼴 키(sk-…)", "regex": "\\bsk-(?:ant-)?[A-Za-z0-9_\\-]{20,}" },
+        { "name": "AWS 접근 키", "regex": "\\bAKIA[0-9A-Z]{16}\\b" },
+        { "name": "Slack 토큰", "regex": "\\bxox[abprs]-[A-Za-z0-9-]{10,}" },
+        { "name": "개인 키 파일 머리말", "regex": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY" },
+        { "name": "Bearer 토큰", "regex": "Bearer\\s+[A-Za-z0-9._\\-]{30,}" }
+      ],
+      "assignRegex": "(?:api[_-]?key|secret|token|passwd|password|pwd|admin[_-]?pin|pin[_-]?code)['\"]?\\s*[:=]\\s*['\"]([^'\"\\s]{6,})['\"]",
+      "assignSev": "높음",
+      "assignIgnoreValue": "^(?:x+|\\*+|test|short|wrong|dummy|example|placeholder|YOUR[_-].*|<.*>|\\$\\{.*|.*\\bBAD\\b.*|[0-9]{6}|z+)$",
+      "assignIgnoreValueWhy": "자리표시자·시험 값은 넘겨요. (6자리 숫자는 시험용 가짜 PIN 으로 보고 별도 확인 대상)",
+      "secretFileNames": ["^\\.env(?:\\..*)?$", "\\.pem$", "\\.p12$", "\\.pfx$", "\\.keystore$", "^id_(?:rsa|ed25519)$", "^credentials?\\.json$", "^service-?account.*\\.json$", "\\.key$", "^secrets?\\.(?:json|ya?ml|txt)$"],
+      "allow": [
+        { "regex": "^ghp_(?:TESTTOKEN|WRONG)", "이유": "시험 코드의 가짜 GitHub 토큰(진짜 토큰은 ghp_ 뒤가 무작위 글자예요)." }
+      ]
+    }
+  },
+
+  "storage": {
+    "_설명": "사진·학생 데이터 저장 위치. banPaths 안에서는 사진 관련 저장 코드가 있으면 '높음', 그 밖에서는 '중간'이에요.",
+    "banPaths": [
+      { "glob": "special/**", "이유": "특수학급 페이지는 사진 기능을 제거하는 중이라 사진을 받거나 저장하는 코드가 남아 있으면 안 돼요." }
+    ],
+    "storeRegex": "\\b(?:localStorage|sessionStorage|indexedDB|document\\.cookie|caches\\.open|\\.createObjectStore|setItem)\\b|\\bcache\\.put\\(",
+    "photoWords": "photo|image|img|dataUrl|dataURL|사진|얼굴|\\bface\\b|\\bblob\\b|\\bavatar",
+    "photoApis": [
+      { "id": "S-filereader", "regex": "\\bFileReader\\b|readAsDataURL", "title": "FileReader(파일 읽기)" },
+      { "id": "S-todataurl", "regex": "\\.toDataURL\\s*\\(", "title": "canvas.toDataURL(그림을 글자로 바꾸기)" },
+      { "id": "S-objecturl", "regex": "createObjectURL\\s*\\(", "title": "createObjectURL(그림 임시 주소)" },
+      { "id": "S-filepick", "regex": "type\\s*=\\s*[\"']?file|capture\\s*=\\s*[\"']?(?:user|environment)|getUserMedia|showOpenFilePicker", "title": "사진·파일 고르기/카메라" },
+      { "id": "S-idb", "regex": "\\bindexedDB\\b", "title": "IndexedDB 저장" }
+    ],
+    "ignoreLineIf": [
+      { "regex": "createObjectURL\\(\\s*new\\s+Blob\\(\\s*\\[[^\\]]*\\]\\s*,\\s*\\{\\s*type\\s*:\\s*['\"](?:application/json|text/(?:csv|plain))", "이유": "JSON·CSV 글자 파일 내려받기(사진 아님)." },
+      { "regex": "createObjectURL\\(\\s*new\\s+Blob\\(\\s*\\[[^\\]]*\\]\\s*,\\s*\\{\\s*type\\s*:\\s*['\"]image/svg\\+xml", "이유": "SVG 도형을 그림으로 바꾸는 것(학생 사진 아님)." },
+      { "regex": "accept\\s*=\\s*[\"']?\\.?(?:json|application/(?:json|pdf)|\\.pdf)|\\.accept\\s*=\\s*['\"]\\.?(?:json|application/(?:json|pdf))", "이유": "JSON·PDF 파일 고르기(사진 아님)." },
+      { "regex": "isLegacyPhotoKey|legacy.*photo|photo.*legacy|옛 사진|사진.*지우", "이유": "옛 사진 저장을 찾아 지우는 정리 코드." }
+    ],
+    "allow": [
+      { "glob": "hangul/**", "sev": "참고", "이유": "글자 짝꿍은 낱말 사진을 이 기기의 IndexedDB 에만 저장(서버 전송 없음, 화면에 안내 문구 있음). 학생 얼굴 사진을 넣지 않도록 사람이 확인해야 해요." },
+      { "glob": "index.html", "sev": "참고", "이유": "식판 PPT 만들기: 교사가 고른 급식 사진을 이 기기에서만 쓰고 IndexedDB 에 저장(음식 사진). 학생 사진을 넣지 않도록 사람이 확인해야 해요." },
+      { "glob": "weather/js/**", "rules": ["S-todataurl", "S-objecturl", "S-filereader"], "이유": "학습지·PPT·내려받기용 canvas/Blob 처리(날씨·옷·과목 그림, 글자 파일). 서버로 보내지 않아요." },
+      { "glob": "weather/js/**", "rules": ["S-idb", "S-filepick", "S-store-photo"], "sev": "참고", "이유": "교사용 관리 화면의 파일 고르기·IndexedDB 저장(행사·노래 영상·갤러리 대표 그림 등). 학생 사진이 올라가지 않는지 사람 확인." },
+      { "glob": "weather/worksheet/**", "이유": "학습지 인쇄용 그림 처리." },
+      { "glob": "ws/**", "이유": "학습지 그림 만들기(canvas 처리). 서버 전송 없음." },
+      { "glob": "calendar/**", "이유": "달력 PPT 그림 처리." },
+      { "glob": "timetable/js/**", "이유": "시간표 PPT·학습지·설정 파일 내려받기(과목 그림, 글자 파일)." },
+      { "glob": "tray/**", "이유": "식판 그림 처리(음식 사진)." },
+      { "glob": "hub/**", "이유": "허브의 글자 파일 내려받기." }
+    ],
+    "serviceWorker": {
+      "files": ["**/sw.js"],
+      "forbiddenWords": "special|student|alias|nickname|별칭|photo_student|\\bpat\\b",
+      "forbiddenWhy": "서비스워커 캐시 목록·규칙에 학생 데이터나 특수학급 경로가 들어가면 안 돼요.",
+      "scopeNote": "서비스워커는 자기 폴더(범위)의 같은 사이트 정적 파일(html·css·js·그림·json)만 보관하고, localStorage 의 별칭은 캐시에 들어갈 수 없어요."
+    }
+  },
+
+  "profiles": {
+    "_설명": "학교 프로필(weather/schools)의 서버 주소 확인.",
+    "files": ["weather/schools/*.json", "weather/schools/*.js"],
+    "serverKeys": ["msgApiUrl", "statsUrl", "visitorsUrl", "controlUrl", "galleryBackend"],
+    "readOnlySharedKeys": ["galleryBase"],
+    "readOnlySharedWhy": "galleryBase 는 공개 GitHub Pages 에서 갤러리 자료를 읽기만 해요(보내지 않음).",
+    "keyPattern": "AIza|ghp_|sk-|token|secret|password|apikey|api_key",
+    "scriptUrlPattern": "^https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec$",
+    "scriptUrlWhy": "Apps Script 웹앱 주소는 공개 호출 주소(비밀번호가 아님)지만, 누구나 호출할 수 있으니 서버 쪽 인증이 중요해요.",
+    "hubFiles": ["weather/js/class-stats-sync.js", "weather/js/visitors.js", "hub/js/api.js", "weather/js/usage-log.js"],
+    "hubForbiddenVars": "\\b(?:alias|nickname|photo|photos|dataUrl|studentName|students?|avatar)\\b|별칭|사진|학생\\s*이름"
+  },
+
+  "history": {
+    "_설명": "--history 옵션일 때만: 커밋 기록에 비밀 꼴이 남았는지 git log -G 로 확인.",
+    "patterns": [
+      { "name": "구글 API 키", "regex": "AIza[0-9A-Za-z_\\-]{35}" },
+      { "name": "GitHub 토큰", "regex": "ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}" },
+      { "name": "sk- 키", "regex": "sk-(?:ant-)?[A-Za-z0-9_\\-]{30,}" },
+      { "name": "개인 키", "regex": "BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY" },
+      { "name": "AWS 키", "regex": "AKIA[0-9A-Z]{16}" }
+    ],
+    "excludePathspec": ":!tools/privacy-audit",
+    "deletedSecretFileNames": ["(^|/)\\.env", "\\.pem$", "\\.p12$", "(^|/)credentials", "(^|/)service-?account"]
+  },
+
+  "photoFolders": {
+    "_설명": "큰 사진 폴더. 학생 얼굴이 섞였을 수 있어 '사람 확인 필요' 참고 항목으로 보고해요. 카메라로 찍은 원본(EXIF)이 보이면 중간.",
+    "globs": ["photos", "photos_food", "tray/photos_*", "weather/img/people", "weather/img/places/photos", "weather/img/gallery", "weather/schools/baebong/img"],
+    "nameHints": "학생|얼굴|아이들|선생님|인물|단체|IMG_\\d|DSC_?\\d|KakaoTalk|Screenshot|스크린샷|\\d{8}_\\d{6}|PXL_",
+    "exifMakers": "SAMSUNG|Apple|iPhone|Canon|NIKON|SONY|Xiaomi|Google Pixel|LG Electronics|samsung"
+  },
+
+  "ignoreFindings": [
+    { "rule": "(예시)", "glob": "(예시) 경로", "이유": "특정 규칙을 특정 파일에서 끄려면 이렇게 등록하세요. 지금은 쓰지 않음.", "disabled": true }
+  ]
+}
