@@ -3,7 +3,7 @@
 # 다른 탭을 3분마다 오가도 계속 나가는지, 앱 창 흉내(display-mode standalone)도 같은지(-app), 둘러보기(?tour=1)는 반 통계를 안 보내는지,
 # 관리자 통계(?mockstats)의 반 상세에 「앱 · 브라우저」 기기 수가 보이는지 · 콘솔 오류 0.
 # Apps Script 호출은 모두 가로채요(실제 서버로 보내지 않아요). navigator.webdriver 는 거짓으로 덮어써요(진짜 교실 브라우저처럼).
-import os, sys, json, mimetypes, datetime
+import os, sys, json, mimetypes, datetime, time
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/stats-sync-pw'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
@@ -36,7 +36,7 @@ def mk(p, app=False):
         except Exception: pass
         res = {'ok': True}
         if body.get('action') == 'classStatPush':
-            pushes.append(body); res = {'ok': True, 'saved': len(body['days']), 'okDays': [d['d'] for d in body['days']]}
+            body['_type'] = r.resource_type; pushes.append(body); res = {'ok': True, 'saved': len(body['days']), 'okDays': [d['d'] for d in body['days']]}
         route.fulfill(status=200, body=json.dumps(res), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
     ctx.route(lambda u: not u.startswith(H) and not u.startswith(GAS), lambda r: r.abort())
     ctx.route(H + '/**', serve); ctx.route(GAS + '**', gas)
@@ -88,7 +88,30 @@ def scenario(p, label, app, tag):
     pg.screenshot(path=f'{OUT}/{tag}.png')
     b.close()
 
+def close_case(p, label, use_sec, after_first, expect_beacon):
+    # 짧게 쓰고 탭 닫기: pagehide 에서 sendBeacon(안 되면 keepalive)으로 그날 기록이 나가는지(실제 크롬)
+    b, pg, errs, pushes = mk(p)
+    pg.goto(H + '/weather/index.html?sw=off&nodayopen=1'); pg.wait_for_timeout(3000)
+    pick_31(pg, label)
+    adv(pg, use_sec * 1000)
+    n0 = len([x for x in pushes if x['cls'] == '초3-1'])
+    if after_first: check(n0 >= 1, f'{label}: 닫기 전 첫 보내기 {n0}번')
+    else: check(n0 == 0, f'{label}: 닫기 전에는 아직 0번')
+    # 닫기 흉내: 실제 닫기 순서대로 숨김(visibilitychange) → pagehide. (playwright 는 닫힌 뒤의 비콘을 가로채지 못해서, 페이지를 살려 둔 채 사건만 보내요)
+    pg.evaluate("()=>{window.__H=true;document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false}))}")
+    for _ in range(30):
+        if len([x for x in pushes if x['cls'] == '초3-1']) > n0: break
+        pg.wait_for_timeout(100)
+    c31 = [x for x in pushes if x['cls'] == '초3-1']
+    beac = bool(c31) and c31[-1].get('_type') == 'ping'
+    check(len(c31) == n0 + 1 and c31[-1]['days'][-1]['v'] >= 1, f'{label}: 탭을 닫을 때 마지막 보내기 1번(초3-1, 입장 {c31[-1]["days"][-1]["v"] if c31 else "-"}, 사용 {c31[-1]["days"][-1]["min"] if c31 else "-"}분)')
+    check(beac == expect_beacon, f'{label}: 보낸 길 = {"sendBeacon" if beac else "fetch keepalive"}')
+    check(not errs, f'{label}: 콘솔 오류 0 {errs[:3]}')
+    b.close()
+
 with sync_playwright() as p:
+    close_case(p, '1분 쓰고 닫기(첫 보내기 전)', 60, False, False)   # 숨을 때 keepalive 가 먼저 → pagehide 비콘은 겹치지 않음
+    close_case(p, '첫 보내기 뒤 2분 30초 더 쓰고 닫기', 4 * 60, True, True)  # 숨을 때는 3분 간격 안 → pagehide 에 sendBeacon
     scenario(p, '일반 브라우저 탭', False, 'web')
     scenario(p, '앱 창 흉내', True, 'app')
     # 둘러보기: 반별 통계는 안 보냄(외부인 방문 1번 = 초6-15 만)

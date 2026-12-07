@@ -19,9 +19,13 @@
  * 앱·브라우저 똑같이(2026-12-07): 설치한 앱 창이든 크롬·엣지·삼성 인터넷 탭(즐겨찾기·바로가기)이든 보내는 규칙은 같아요(skipFor 에 접속 방식 조건 없음).
  *   접속 방식은 서버의 「앱판」 칸 끝에 -app / -web / -both(그날 둘 다)로 붙여 보내요(서버를 안 고쳐도 시트에 남아요).
  *   같은 브라우저의 앱 창과 탭은 저장소(localStorage)가 같아 기기 번호도 같아서 한 대로 세요(서버가 날짜·반·기기 한 줄로 덮어씀).
- * 보내는 때: 열고 90초 뒤 한 번, 그 뒤 5~10분마다. 탭을 오가거나(다시 보일 때) 화면을 만질 때 이미 잡힌 차례를 미루지 않아요
+ * 보내는 때: 열고 90초 뒤 한 번(깨우기·설정이 바뀌어도 첫 보내기는 미루지 않아요 — 입장 1이 바로 잡혀요), 그 뒤 5~10분마다.
+ *   탭을 오가거나(다시 보일 때) 화면을 만질 때 이미 잡힌 차례를 미루지 않아요
  *   (예전엔 다시 보일 때마다 5~10분을 새로 세어, 다른 탭을 자주 오가는 브라우저에서는 한 번도 못 보내는 일이 있었어요).
- *   탭이 숨거나 닫힐 때(pagehide) 안 보낸 기록이 있으면 한 번 더 보내요(마지막 시도 5분 뒤부터, keepalive).
+ *   다른 탭으로 갈 때(visibilitychange hidden): 안 보낸 기록이 있고 마지막 시도 3분이 지났으면 바로 보내요(fetch keepalive — 답을 받아 '보냄'으로 적어요).
+ *   닫을 때·새로고침·다른 주소로 갈 때(pagehide): 안 보낸 기록이 있으면 시간 간격 없이 navigator.sendBeacon 으로 마지막 한 번
+ *     (안 되면 fetch keepalive. 방금 숨을 때 keepalive 로 보냈으면 겹쳐 보내지 않아요). 비콘은 답을 못 받으니 다음에 열 때 한 번 더 확인해 보내요(서버 덮어쓰기라 안전).
+ *   → 짧게(1~2분) 켜고 닫아도, 첫 보내기 뒤 몇 분 더 쓰고 닫아도 그날 기록이 서버에 남아요. 서버 호출은 3분에 한 번을 넘지 않아요(서버 기기당 1시간 24번 안).
  */
 (function (global) {
   'use strict';
@@ -29,8 +33,8 @@
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mockstats');
   var DAY_CAP = 150, KEEP_DAYS = 31, PUSH_DAYS = 14, FIRST_MS = 90 * 1000, MAX_BACKOFF = 60;
-  var WAKE_MIN_MS = 20 * 1000, HIDE_GAP_MS = 5 * 60 * 1000;
-  var timer = 0, dueAt = 0, busy = false, lastRun = 0, loadAt = Date.now();
+  var WAKE_MIN_MS = 20 * 1000, HIDE_GAP_MS = 3 * 60 * 1000, KA_DUP_MS = 15 * 1000;
+  var timer = 0, dueAt = 0, busy = false, busyKA = false, kaAt = 0, lastRun = 0, loadAt = Date.now();
 
   // 기능 이름표(정해진 것만 서버로 나가요). 사용 기록 코드 → 짧은 영문 이름
   var FEAT = { 'popup:detail': 'detail', 'popup:hours': 'hours', 'popup:timetable': 'timetable', 'popup:dust': 'dust', 'popup:outfit': 'outfit', 'popup:calendar': 'calendar',
@@ -161,8 +165,10 @@
     try { days = pending(collect(), st); } catch (e) {}
     return { enabled: enabled(), url: !!apiUrl(), skip: r, via: via(), pendingDays: days.length, lastOk: st.lastOk || 0, fails: st.fails || 0, sentToday: (st.cap && st.cap.d === ymd(new Date())) ? st.cap.n : 0, nextIn: timer && dueAt ? Math.max(0, dueAt - Date.now()) : null };
   }
+  // opt.keepalive: 숨을 때(닫혀도 요청은 끝까지) · opt.beacon: 닫힐 때 sendBeacon(답 없음, 안 되면 keepalive). 비콘은 다른 보내기가 진행 중이어도 보내요(그 요청은 닫히면 끊겨요).
   function flush(force, opt) {
-    if (busy) return Promise.resolve({ skipped: 'busy' });
+    opt = opt || {};
+    if (busy && !opt.beacon) return Promise.resolve({ skipped: 'busy' });
     lastRun = Date.now(); // 다음 차례는 여기서부터 5~10분(보낼 것이 없거나 건너뛰어도)
     var r = skipReason(); if (r) return Promise.resolve({ skipped: r });
     var st = load(), today = ymd(new Date()), mode = noteVia(st);
@@ -170,9 +176,19 @@
     if (!force && st.cap.n >= DAY_CAP) { save(st); return Promise.resolve({ skipped: 'cap' }); }
     var dev = deviceId(st), days = pending(collect(), st);
     if (!days.length) { save(st); return Promise.resolve({ skipped: 'nothing' }); }
-    busy = true; st.cap.n++; save(st);
-    var all = days; days = all.slice(0, PUSH_DAYS); // 서버가 한 번에 14일까지 받아요: 오래된 날부터 나눠 보내요
+    st.cap.n++; save(st);
+    // 서버가 한 번에 14일까지 받아요: 평소엔 오래된 날부터 나눠 보내고, 닫힐 때(비콘)는 가장 최근 날(오늘)부터
+    var all = days; days = opt.beacon ? all.slice(-PUSH_DAYS) : all.slice(0, PUSH_DAYS);
     var body = { action: 'classStatPush', dev: dev, cls: srv((global.UsageLog && UsageLog.classLabel()) || '반미설정'), app: appTag(global.APP_V, mode), days: days };
+    if (opt.beacon) {
+      kaAt = Date.now();
+      var sent = false;
+      try { if (!MOCK && navigator.sendBeacon) sent = !!navigator.sendBeacon(apiUrl(), new Blob([JSON.stringify(body)], { type: 'text/plain;charset=utf-8' })); } catch (e) { sent = false; }
+      if (sent) return Promise.resolve({ beacon: true, days: days.length });
+      opt = { keepalive: true }; // 비콘이 안 되면(큐가 가득·지원 안 함·가짜 서버) keepalive 로
+      if (busy) return call(body, opt).then(function () { return { keepalive: true }; }, function () { return { error: 'keepalive' }; });
+    }
+    busy = true; busyKA = !!opt.keepalive; if (busyKA) kaAt = Date.now();
     return call(body, opt).then(function (j) {
       var s2 = load(); s2.acked = s2.acked || {};
       if (!j || !j.ok) throw new Error((j && j.message) || '웹 앱이 받지 못했어요.');
@@ -184,7 +200,7 @@
       return { saved: j.saved || 0, days: days.length };
     }).catch(function (e) { var s3 = load(); s3.fails = Math.min(6, (s3.fails || 0) + 1); save(s3); return { error: (e && e.message) || String(e) }; })
       .then(function (res) {
-        busy = false; emit();
+        busy = false; busyKA = false; emit();
         if (res && res.saved != null && all.length > days.length && days.length && !(opt && opt.keepalive)) { // 남은 날이 있으면 이어서 보내요(소급 전송)
           return flush(force).then(function (r2) { return (r2 && r2.saved != null) ? { saved: res.saved + r2.saved, days: res.days + (r2.days || 0) } : res; });
         }
@@ -199,17 +215,27 @@
   // soft = 깨우기(다시 보일 때·만질 때): 이미 잡힌 차례가 더 이르면 그대로 둬요(차례를 뒤로 미루지 않아요)
   function schedule(first, soft) {
     var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) { stop(); return; }
-    var st = load(), now = Date.now(), ms = first === true && !busy ? FIRST_MS : nextMs(now, lastRun || loadAt, interval(st));
-    if (first !== true && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { if (!soft) stop(); return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
+    // 아직 한 번도 안 보냈으면 첫 차례(연 뒤 90초)를 지켜요 — 깨우기·설정 바뀜으로 5~10분 뒤로 밀리지 않게
+    var st = load(), now = Date.now(), ms = first === true && !busy ? FIRST_MS : (lastRun ? nextMs(now, lastRun, interval(st)) : nextMs(now, loadAt, FIRST_MS));
+    if (first !== true && lastRun && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { if (!soft) stop(); return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
     if (soft && timer && dueAt && dueAt <= now + ms) return;
     stop(); dueAt = now + ms;
     timer = setTimeout(function () { timer = 0; dueAt = 0; flush().then(function () { schedule(false); }); }, ms);
   }
-  // 탭이 숨거나 닫힐 때: 안 보낸 기록이 있고 마지막 시도 5분이 지났으면 한 번(keepalive — 닫혀도 요청은 끝까지 가요)
-  function flushOnHide() {
-    if (busy || Date.now() - (lastRun || 0) < HIDE_GAP_MS || skipReason()) return;
-    try { if (!pending(collect(), load()).length) return; } catch (e) { return; }
-    flush(false, { keepalive: true });
+  // 숨을 때·닫힐 때 할 일(순수 판단, 시험: _hideAction) → '' | 'fetch'(keepalive) | 'beacon'
+  //   hidden: 진행 중인 보내기가 없고 마지막 시도 3분이 지났으면 fetch keepalive(답을 받아 '보냄'으로 적어요)
+  //   pagehide(닫기·새로고침·다른 주소): 간격 없이 비콘. 단 숨을 때 보낸 keepalive 가 아직 가는 중이거나 15초 안이면 겹치지 않게 건너뜀
+  function hideAction(o) {
+    if (o.skip || !o.pending) return '';
+    if (o.kind === 'pagehide') return (o.busyKA || o.now - (o.kaAt || 0) < KA_DUP_MS) ? '' : 'beacon';
+    if (o.busy) return '';
+    return o.now - (o.lastRun || 0) >= HIDE_GAP_MS ? 'fetch' : '';
+  }
+  function flushOnHide(kind) {
+    var n = 0; try { n = pending(collect(), load()).length; } catch (e) { return; }
+    var a = hideAction({ kind: kind, skip: skipReason(), pending: n, busy: busy, busyKA: busyKA, kaAt: kaAt, lastRun: lastRun, now: Date.now() });
+    if (a === 'fetch') flush(false, { keepalive: true });
+    else if (a === 'beacon') flush(false, { beacon: true });
   }
   var listeners = [];
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -235,12 +261,12 @@
     var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') { try { var st0 = load(); noteVia(st0); save(st0); } catch (e) {} schedule(true); }
     // 다시 보일 때·만질 때: 멈춰 있으면 다시 잡고, 잡혀 있으면 더 이를 때만 당겨요(설정이 바뀌면 새로 계산)
     if (global.JMPollPlan) JMPollPlan.onWake('stats', function (why) { if (busy) return; var r = skipReason(); if (r !== 'noapi' && r !== 'tour') schedule(false, why !== 'config'); });
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushOnHide(); });
-    global.addEventListener('pagehide', flushOnHide);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushOnHide('hidden'); });
+    global.addEventListener('pagehide', function () { flushOnHide('pagehide'); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   global.JMClassStatsApi = { url: apiUrl, call: call, isMock: MOCK, loadMock: loadMock };
   global.JMClassStatsSync = { flush: function () { return flush(true); }, status: status, collect: collect, enabled: enabled, setEnabled: setEnabled, onChange: function (f) { listeners.push(f); }, FEAT_NAMES: FEAT_NAMES, KEY: KEY,
-    via: via, _skipFor: skipFor, _nextMs: nextMs, _appTag: appTag };
+    via: via, _skipFor: skipFor, _nextMs: nextMs, _appTag: appTag, _hideAction: hideAction };
 })(window);
