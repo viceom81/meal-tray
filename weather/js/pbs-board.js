@@ -19,7 +19,7 @@
   var NAME = String(CFG.name || '정문 PBS 게시판');
   var MANIFEST = String(CFG.manifest || 'pbs/manifest.json');
   var RECT = (function () {
-    var r = CFG.rect || {}, o = { x: +r.x || 427, y: +r.y || 750, w: +r.w || 130, h: +r.h || 186 };
+    var r = CFG.rect || {}, o = { x: +r.x || 448, y: +r.y || 754, w: +r.w || 88, h: +r.h || 126 };
     try { var m = /^(-?\d+),(-?\d+),(\d+),(\d+)$/.exec(new URLSearchParams(global.location.search).get('pbsrect') || ''); if (m) o = { x: +m[1], y: +m[2], w: +m[3], h: +m[4] }; } catch (e) {}
     return o;
   })();

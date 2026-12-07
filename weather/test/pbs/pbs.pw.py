@@ -45,7 +45,7 @@ with sync_playwright() as p:
     check(bd is not None and bd['thumb'] == 300, '① 게시판 + 표지 썸네일(300px webp)이 보임')
     check(bd and bd['plate'] == 'PBS 게시판' and bd['month'] == '12월', '① 이름표 「PBS 게시판」 · 달 스티커 「12월」')
     check(bd and '정문 PBS 게시판' in bd['aria'] and '눌러서' in bd['aria'], '① 이름 붙이기(aria-label): ' + (bd['aria'] if bd else ''))
-    check(bd and bd['w'] >= 120 and bd['h'] >= 160 and 0 < bd['x'] and bd['x'] + bd['w'] < 1920 and bd['y'] + bd['h'] < 1080, '① 누르는 영역 큼·화면 안: %s' % ({k: round(bd[k]) for k in 'xywh'} if bd else None))
+    check(bd and bd['w'] >= 80 and bd['h'] >= 110 and 0 < bd['x'] and bd['x'] + bd['w'] < 1920 and bd['y'] + bd['h'] < 1080, '① 누르는 영역 큼·화면 안: %s' % ({k: round(bd[k]) for k in 'xywh'} if bd else None))
     check(not any(re.search(r'/pbs/[^/]+/(p\d+\.webp|pbs\.pdf)', u) for u in REQ), '① 쪽 이미지·PDF 는 창 열기 전에 받지 않음(지연 로딩)')
     thumb_reqs = [u for u in REQ if 'thumb.webp' in u]; mani = [u for u in REQ if 'pbs/manifest.json' in u]
     check(len(thumb_reqs) == 1 and len(mani) == 1, '① 썸네일·manifest 각 1번만 받음')

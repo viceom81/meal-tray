@@ -42,7 +42,7 @@ const J = js('schools/jeongmun.js').jeongmun, B = js('schools/baebong.js').baebo
 const Jj = JSON.parse(rd('schools/jeongmun.json')), Bj = JSON.parse(rd('schools/baebong.json'));
 ok(J.pbsBoard && J.pbsBoard.manifest === 'pbs/manifest.json' && J.pbsBoard.name === '정문 PBS 게시판', '정문 프로필 pbsBoard');
 ok(JSON.stringify(J.pbsBoard) === JSON.stringify(Jj.pbsBoard), '정문 js·json 의 pbsBoard 같음');
-const r = J.pbsBoard.rect; ok(r && r.x >= 0 && r.y >= 0 && r.x + r.w <= 1920 && r.y + r.h <= 1080 && r.w >= 100 && r.h >= 100, 'rect 가 무대 안·누르기 크기');
+const r = J.pbsBoard.rect; ok(r && r.x >= 0 && r.y >= 0 && r.x + r.w <= 1920 && r.y + r.h <= 1080 && r.w >= 80 && r.h >= 100, 'rect 가 무대 안·누르기 크기');
 ok(!('pbsBoard' in B) && !('pbsBoard' in Bj), '배봉 프로필(js·json)에 pbsBoard 없음');
 ok(!(J.features && 'pbsBoard' in J.features), 'features 에는 넣지 않음(다른 학교 기본 켬 방지)');
 ok(existsSync(join(W, 'schools/neutral')) && !rd('schools/index.json').includes('pbs'), '학교 목록에 pbs 없음');

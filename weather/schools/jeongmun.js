@@ -82,7 +82,7 @@
     "boardBg": "#cfe3ee"
   },
   "openchatUrl": "https://open.kakao.com/o/sm3JMk0i",
-  "pbsBoard": {"name": "정문 PBS 게시판", "manifest": "pbs/manifest.json", "rect": {"x": 427, "y": 750, "w": 130, "h": 186}},
+  "pbsBoard": {"name": "정문 PBS 게시판", "manifest": "pbs/manifest.json", "rect": {"x": 448, "y": 754, "w": 88, "h": 126}},
   "msgboxSchool": "",
   "check": []
 };
