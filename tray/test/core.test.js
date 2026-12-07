@@ -119,4 +119,44 @@ ok(true, '낱말 묶음 줄 나누기');
   ok(true, '배봉·정문 사진 이름 전부 두 줄 이하·글자 보존');
 }
 
+// 배봉 식판: 사진 없는 비슷한 메뉴에 정문 그림 별칭(2026-12-08) — 배봉 사진 > 정문 그림 이름 같음 > 별칭표, 정문은 불변
+{
+  const fs3 = require('fs'), rd = f => JSON.parse(fs3.readFileSync(__dirname + '/../../' + f, 'utf8'));
+  const own = rd('tray/data/baebong/photo-names.json'), alias = rd('tray/data/baebong/photo-alias.json'), menus = rd('tray/data/baebong/neis-menus.json').menus;
+  const sp = {}; own.forEach(n => { sp[n] = 'photos_baebong/' + n + '.jpg'; });
+  const fc = {}; rd('photos_food.json').forEach(n => { fc[n] = true; });
+  const al = alias.aliases, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+  ok(alias.version === 1 && Object.keys(al).length >= 1, '별칭표 형식');
+  Object.keys(al).forEach(k => {
+    ok(fc[al[k]], '별칭 대상은 정문 그림 목록에 있음: ' + k + ' → ' + al[k]);
+    ok(!sp[k], '배봉 사진이 있는 이름은 별칭표에 없음: ' + k);
+    ok(/^[가-힣]+$/.test(k), '별칭 열쇠는 한글만: ' + k);
+  });
+  // 우선순위: 배봉 사진 > 별칭
+  assert.strictEqual(C.resolvePhoto('가래떡구이', fc, sp, { '가래떡구이': '요플레' }), sp['가래떡구이'], '배봉 사진이 별칭보다 먼저');
+  assert.strictEqual(C.resolvePhoto('떠먹는요구르트', fc, sp, al), '../photos_food/' + encodeURIComponent('요플레') + '.png', '별칭: 떠먹는요구르트 → 요플레 그림');
+  assert.strictEqual(C.resolvePhoto('하얀콩비지찌개', fc, sp, al), '../photos_food/' + encodeURIComponent('콩비지찌개') + '.png', '별칭: 하얀콩비지찌개 → 콩비지찌개 그림');
+  assert.strictEqual(C.resolvePhoto('요구르트', fc, null, null), C.photoPath('요구르트'), '정문 그림 이름이 그대로 같으면 그대로');
+  assert.strictEqual(C.resolvePhoto('새로나온쌈장무침', fc, sp, al), null, '모르는 이름은 사진 없음');
+  ok(true, '사진 찾기 우선순위');
+  // 정문 불변: 별칭표·학교 사진이 없으면 예전 규칙(foodCut[이름] ? 정문 그림 : null)과 모든 이름에서 같음
+  const names = new Set(), slotsBefore = [];
+  Object.keys(menus).forEach(d => { const c = C.classify(menus[d]); const sl = C.slotsOf({ ymd: d, rice: c.rice, soup: c.soup, small: c.small }); Object.keys(sl).forEach(k => { names.add(sl[k]); slotsBefore.push(sl[k]); }); });
+  ['쌀밥', '요구르트', '떠먹는요구르트', '하얀콩비지찌개', ...names].concat(Object.keys(fc)).forEach(n => {
+    assert.strictEqual(C.resolvePhoto(n, fc, null, null), fc[n] ? C.photoPath(n) : null, '정문(학교 사진·별칭 없음)은 예전과 같음: ' + n);
+  });
+  ok(true, '정문 동작 불변');
+  // 배봉 식판 덮임: 별칭으로 새로 덮인 칸 수·배봉 사진 칸은 그대로
+  let before = 0, after = 0, fresh = [];
+  slotsBefore.forEach(n => { const p0 = C.resolvePhoto(n, fc, sp, null), p1 = C.resolvePhoto(n, fc, sp, al); if (p0) before++; if (p1) after++; if (p0) assert.strictEqual(p1, p0, '이미 사진이 있던 칸은 그대로: ' + n); else if (p1) fresh.push(n); });
+  eq(slotsBefore.length, 1216, '배봉 식판 칸 수(2025-12-01~2026-12-24, 210일)');
+  eq([before, after], [1102, 1107], '배봉 식판 사진 있는 칸 전/후');
+  eq([...new Set(fresh)].sort(), ['떠먹는요구르트', '요구르트100', '짜먹는 요구르트2', '하얀콩비지찌개'], '새로 덮인 메뉴 4종(5칸)');
+  ok(true, '배봉 덮임 1102→1107칸 (90.6%→91.0%)');
+  // 별칭표는 도구로 만든 것과 같음
+  const cp2 = require('child_process');
+  cp2.execFileSync(process.execPath, [__dirname + '/../../tools/build-baebong-alias.mjs', '--check'], { stdio: 'pipe' });
+  ok(true, '별칭표가 tools/build-baebong-alias.mjs 결과와 같음');
+}
+
 console.log('OK ' + n + ' checks');

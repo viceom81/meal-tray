@@ -66,6 +66,14 @@
     var day = { ymd: ymd, rice: c.rice, soup: c.soup, small: c.small };
     return Object.keys(slotsOf(day)).length ? day : null;
   }
+  // 사진 주소 찾기(순서): ① 그 학교 사진 schoolPhotos[한글이름] ② 공용(정문) 그림 이름이 그대로 같음 foodCut[이름] ③ 학교 별칭표 schoolAlias[한글이름]=정문 그림 이름(비슷한 메뉴). 없으면 null. 글자는 늘 그 학교 메뉴 이름.
+  function resolvePhoto(n, foodCut, schoolPhotos, schoolAlias) {
+    var k = String(n).replace(/[^가-힣]/g, '');
+    if (schoolPhotos && schoolPhotos[k]) return schoolPhotos[k];
+    if (foodCut && foodCut[n]) return photoPath(n);
+    var t = schoolAlias && schoolAlias[k];
+    return t && foodCut && foodCut[t] ? photoPath(t) : null;
+  }
   function photoPath(name, base) { return (base == null ? '../photos_food/' : base) + encodeURIComponent(name) + '.png'; }
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymdOf(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
@@ -310,6 +318,6 @@
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
-    clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
+    clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, resolvePhoto: resolvePhoto, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });

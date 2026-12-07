@@ -239,7 +239,7 @@
     "galleryBackend": ""
   },
   "storagePrefix": "jm.sch.baebong:",
-  "trayPhotos": {"base": "photos_baebong/", "ext": ".jpg", "names": "data/baebong/photo-names.json"},
+  "trayPhotos": {"base": "photos_baebong/", "ext": ".jpg", "names": "data/baebong/photo-names.json", "alias": "data/baebong/photo-alias.json"},
   "manifest": "schools/baebong/manifest.webmanifest",
   "theme": {
     "accent": "#2E7D32",
