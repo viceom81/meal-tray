@@ -29,7 +29,7 @@ def ctxnew(b, W, H, touch=False):
 def real_errs(errs): return [e for e in errs if 'Failed to load resource' not in e and 'net::ERR' not in e]
 Q = 'date=2026-12-08&time=09:10'
 URL = 'http://wt.test/weather/index.html?' + Q
-BOARD = "(()=>{const r=document.getElementById('pbsBoard');if(!r||r.hidden)return null;const h=r.querySelector('.hit'),b=h.getBoundingClientRect(),i=r.querySelector('.pb-thumb');return {x:b.left,y:b.top,w:b.width,h:b.height,thumb:i.complete&&i.naturalWidth,plate:r.querySelector('.pb-plate').textContent,month:r.querySelector('.pb-month').textContent,aria:h.getAttribute('aria-label'),vw:innerWidth,vh:innerHeight}})()"
+BOARD = "(()=>{const r=document.getElementById('pbsBoard');if(!r||r.hidden)return null;const h=r.querySelector('.hit'),b=h.getBoundingClientRect(),i=r.querySelector('.pb-s.on');return {x:b.left,y:b.top,w:b.width,h:b.height,thumb:i.complete&&i.naturalWidth,head:r.querySelector('.pb-head').textContent,rule:r.querySelector('.pb-rule').textContent,dots:r.querySelectorAll('.pb-dots b').length,chip:r.querySelector('.pb-chip').textContent,aria:h.getAttribute('aria-label'),vw:innerWidth,vh:innerHeight}})()"
 MODAL = "(()=>{const m=document.getElementById('modal');if(m.hidden)return null;const b=document.getElementById('modalBox').getBoundingClientRect(),i=document.querySelector('.pbs-img');return {x:b.left,y:b.top,w:b.width,h:b.height,name:JMBoard.modalName(),src:i&&i.getAttribute('src'),nat:i&&i.complete&&i.naturalWidth,alt:i&&i.alt,count:(document.querySelector('.pbs-count')||{}).textContent,prevDis:(document.querySelector('.pbs-nav.prev')||{}).disabled,nextTxt:(document.querySelector('.pbs-nav.next')||{}).textContent,vw:innerWidth,vh:innerHeight}})()"
 STAGE_RECTS = "(()=>{const o={};document.querySelectorAll('#stage > *').forEach(e=>{const b=e.getBoundingClientRect();o[e.id||e.className||e.tagName]=[Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)]});return o})()"
 def settle(pg, ms=5500): pg.wait_for_timeout(ms)
@@ -42,13 +42,18 @@ with sync_playwright() as p:
     check(not any('/pbs/' in u for u in REQ), '① 첫 화면 0.9초: pbs 요청 없음(한가할 때 받음)')
     settle(pg)
     bd = pg.evaluate(BOARD)
-    check(bd is not None and bd['thumb'] == 300, '① 게시판 + 표지 썸네일(300px webp)이 보임')
-    check(bd and bd['plate'] == 'PBS 게시판' and bd['month'] == '12월', '① 이름표 「PBS 게시판」 · 달 스티커 「12월」')
+    check(bd is not None and bd['thumb'] == 240, '① 벽걸이 세로 모니터 + 1쪽 작은 그림(240px webp)이 보임')
+    check(bd and bd['head'] == '정문 PBS · 12월' and bd['rule'] == '식사도구로 스스로(바르게) 먹어요' and bd['dots'] == 4 and bd['chip'] == '눌러서 보기', '① 헤더·이달의 학교규칙·쪽 점 4개·「눌러서 보기」: %s' % str(bd and (bd['head'], bd['rule'])))
     check(bd and '정문 PBS 게시판' in bd['aria'] and '눌러서' in bd['aria'], '① 이름 붙이기(aria-label): ' + (bd['aria'] if bd else ''))
-    check(bd and bd['w'] >= 80 and bd['h'] >= 110 and 0 < bd['x'] and bd['x'] + bd['w'] < 1920 and bd['y'] + bd['h'] < 1080, '① 누르는 영역 큼·화면 안: %s' % ({k: round(bd[k]) for k in 'xywh'} if bd else None))
+    check(bd and bd['w'] >= 70 and bd['h'] >= 140 and bd['w'] <= 80 and bd['h'] <= 160 and 0 < bd['x'] and bd['x'] + bd['w'] < 1920 and bd['y'] + bd['h'] < 1080, '① 누르는 영역 큼·화면 안: %s' % ({k: round(bd[k]) for k in 'xywh'} if bd else None))
     check(not any(re.search(r'/pbs/[^/]+/(p\d+\.webp|pbs\.pdf)', u) for u in REQ), '① 쪽 이미지·PDF 는 창 열기 전에 받지 않음(지연 로딩)')
-    thumb_reqs = [u for u in REQ if 'thumb.webp' in u]; mani = [u for u in REQ if 'pbs/manifest.json' in u]
-    check(len(thumb_reqs) == 1 and len(mani) == 1, '① 썸네일·manifest 각 1번만 받음')
+    thumb_reqs = [u for u in REQ if '/t1.webp' in u]; mani = [u for u in REQ if 'pbs/manifest.json' in u]
+    check(len(thumb_reqs) == 1 and len(mani) == 1, '① t1·manifest 각 1번만 받음')
+    try: pg.wait_for_function("document.querySelector('.pb-dots b.on') !== document.querySelector('.pb-dots b')", timeout=9000)
+    except Exception: pass
+    pg.wait_for_timeout(1200)
+    check(pg.evaluate("document.querySelector('.pb-dots b.on') !== document.querySelector('.pb-dots b') && [...document.querySelectorAll('.pb-s')].filter(e=>e.classList.contains('on')).length==1"), '① 5초쯤 뒤 저절로 다음 쪽으로 부드럽게 넘어감(한 장만 on)(쪽 점 이동)')
+    check(any('/t2.webp' in u for u in REQ), '① 돌아가는 작은 그림 t2 받음(큰 p2 는 아직 안 받음)')
     pg.screenshot(path=OUT + '/01_desktop_board.png')
     pg.screenshot(path=OUT + '/01_desktop_board_zoom.png', clip={'x': 250, 'y': 640, 'width': 600, 'height': 440})
     rects_on = pg.evaluate(STAGE_RECTS)
@@ -123,7 +128,7 @@ with sync_playwright() as p:
         c = ctxnew(b, W, H, touch); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL); settle(pg)
         bd = pg.evaluate(BOARD)
-        check(bd is not None and bd['thumb'] == 300 and bd['x'] >= 0 and bd['x'] + bd['w'] <= W and bd['y'] >= 0 and bd['y'] + bd['h'] <= H, '⑤ %s: 게시판 화면 안·썸네일 보임 %s' % (tag, {k: round(bd[k]) for k in 'xywh'} if bd else None))
+        check(bd is not None and bd['thumb'] == 240 and bd['x'] >= 0 and bd['x'] + bd['w'] <= W and bd['y'] >= 0 and bd['y'] + bd['h'] <= H, '⑤ %s: 게시판 화면 안·썸네일 보임 %s' % (tag, {k: round(bd[k]) for k in 'xywh'} if bd else None))
         if bd: check(min(bd['w'], bd['h']) >= (44 if W < 1100 else 30), '⑤ %s: 누르는 영역 한 변 %dpx' % (tag, min(bd['w'], bd['h'])))
         pg.screenshot(path=OUT + '/05_%s_board.png' % tag)
         if touch: pg.tap('#pbsBoard .hit')

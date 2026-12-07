@@ -4,14 +4,14 @@
 
   새 달 PDF 한 개를 넣으면 같은 규칙으로 아래를 한꺼번에 만들어요.
     weather/pbs/<YYYY-MM>/p1.webp … pN.webp   쪽 이미지(가로 1092px(원본 크기), 쪽당 150KB 이하 목표)
-    weather/pbs/<YYYY-MM>/thumb.webp          게시판에 붙는 작은 표지(300px)
+    weather/pbs/<YYYY-MM>/t1.webp … tN.webp   벽 모니터에서 돌아가는 작은 쪽 그림(240px, 쪽당 약 10KB)
     weather/pbs/<YYYY-MM>/pbs.pdf             PDF 원본(그대로 복사)
     weather/pbs/manifest.json                 「이번 달은 이거예요」 한 곳(js/pbs-board.js 가 읽어요)
   쓰는 법(저장소 맨 위 폴더에서):
     python3 weather/tools/pbs-build.py "12월_긍정적행동지원_카드뉴스.pdf"
     python3 weather/tools/pbs-build.py 새PDF.pdf --month 2027-01 --title "1월 긍정적행동지원 카드뉴스"
   옵션: --month YYYY-MM(없으면 파일 이름의 「N월」과 오늘 날짜로 알아내요) · --title · --width 1092 · --max-kb 150
-        --alts "표지,규칙 가르치기,..."(쪽마다 그림 설명, 소리 내어 읽어 주는 안내용) · --pdf-name 「받기」 때 쓸 파일 이름 · --prune(이전 달 폴더 지우기) · --dry(만들지 않고 확인만)
+        --alts "표지,규칙 가르치기,..."(쪽마다 그림 설명, 소리 내어 읽어 주는 안내용) · --rule "이달의 학교규칙 한 줄" · --pdf-name 「받기」 때 쓸 파일 이름 · --prune(이전 달 폴더 지우기) · --dry(만들지 않고 확인만)
   필요한 것: pdftoppm(poppler) + Pillow. (pdftoppm 이 없으면 PyMuPDF 로 대신해요)
   개인정보: 학생 이름·사진이 든 자료는 올리지 않아요(공개 저장소). 게시 전에 PDF 를 한 번 훑어 주세요.
 """
@@ -69,7 +69,7 @@ def save_webp(im, path, max_kb, q0=82):
 
 def main():
     ap = argparse.ArgumentParser(description='정문 PBS 게시판 새 달 자료 만들기')
-    ap.add_argument('pdf'); ap.add_argument('--month'); ap.add_argument('--title'); ap.add_argument('--alts'); ap.add_argument('--pdf-name')
+    ap.add_argument('pdf'); ap.add_argument('--month'); ap.add_argument('--title'); ap.add_argument('--alts'); ap.add_argument('--pdf-name'); ap.add_argument('--rule', default='')
     ap.add_argument('--width', type=int, default=1092); ap.add_argument('--max-kb', type=int, default=150)
     ap.add_argument('--prune', action='store_true'); ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
@@ -100,13 +100,12 @@ def main():
             sz, q = save_webp(im, os.path.join(out, 'p%d.webp' % i), a.max_kb)
             total += sz
             print('  p%d.webp  %dx%d  %dKB (품질 %d)%s' % (i, im.width, im.height, round(sz / 1024), q, '  ← 목표보다 커요' if sz > a.max_kb * 1024 else ''))
-            if i == 1:
-                tw = 300; th = round(im.height * tw / im.width)
-                tsz, tq = save_webp(im.resize((tw, th), Image.LANCZOS), os.path.join(out, 'thumb.webp'), 40, 80)
-                print('  thumb.webp  %dx%d  %dKB' % (tw, th, round(tsz / 1024))); total += tsz
+            tw = 240; th = round(im.height * tw / im.width)   # 벽 모니터에서 돌아가는 작은 쪽 그림(쪽마다)
+            tsz, tq = save_webp(im.resize((tw, th), Image.LANCZOS), os.path.join(out, 't%d.webp' % i), 30, 78)
+            print('  t%d.webp  %dx%d  %dKB' % (i, tw, th, round(tsz / 1024))); total += tsz
         shutil.copyfile(pdf, os.path.join(out, 'pbs.pdf')); total += os.path.getsize(pdf)
     man = {'v': 1, 'month': month, 'label': label, 'title': title, 'dir': month, 'pdf': 'pbs.pdf', 'pdfName': a.pdf_name or base,
-           'pages': n, 'alts': alts, 'updated': kst_today().isoformat(), 'rev': int(__import__('time').time())}
+           'rule': a.rule.strip(), 'pages': n, 'alts': alts, 'updated': kst_today().isoformat(), 'rev': int(__import__('time').time())}
     with open(os.path.join(PBS, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(man, f, ensure_ascii=False, indent=2); f.write('\n')
     print('manifest.json 갱신 · 이번 달 폴더 합계 %.1fMB' % (total / 1048576))

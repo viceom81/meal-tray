@@ -4,8 +4,8 @@
  *  · 학교 프로필(schools/<id>.js)에 pbsBoard 가 있을 때만 나와요. 정문 프로필에만 있고, 배봉 등 다른 학교에는 없어요(아무것도 안 해요).
  *      pbsBoard: { name: '정문 PBS 게시판', manifest: 'pbs/manifest.json', rect: {x,y,w,h} }   ← rect 는 무대(1920×1080) 좌표
  *  · 이번 달 자료는 pbs/manifest.json 한 곳(달·제목·PDF·쪽 수). 새 달은 tools/pbs-build.py 가 만들어요(docs/pbs-board.md).
- *  · 첫 화면이 느려지지 않게: 화면이 다 뜬 뒤 한가할 때 manifest(작은 json)와 표지 썸네일(약 13KB)만 받아요.
- *    쪽 이미지(webp)는 창을 열 때 1쪽만 받고, 보는 쪽의 다음 쪽만 미리 받아요.
+ *  · 첫 화면이 느려지지 않게: 화면이 다 뜬 뒤 한가할 때 manifest(작은 json)와 표지 작은 쪽 그림 t1~tN(240px, 쪽당 약 10KB)만 받아요.
+ *    큰 쪽 이미지(webp)는 창을 열 때 1쪽만 받고, 보는 쪽의 다음 쪽만 미리 받아요.
  *  · 누르면(썸네일 하나) 바로 큰 창: 쪽 이미지 크게 + 이전/다음 단추·쪽 번호·밀어 넘기기(스와이프)·방향키 + 「PDF 원본 열기」(새 탭)·「PDF 받기」.
  *    iframe 으로 PDF 를 끼우지 않아요(안드로이드 크롬·전자칠판에서 안 뜰 수 있어서) — 쪽 이미지가 기본이고 PDF 는 링크예요.
  *  · 창 열기·닫기는 JMBoard(app.js)의 기존 창 규칙을 그대로 써요. 사용 기록: UsageLog btn pbs_open · popup pbs_board · btn pbs_pdf_open / pbs_pdf_save
@@ -19,11 +19,11 @@
   var NAME = String(CFG.name || '정문 PBS 게시판');
   var MANIFEST = String(CFG.manifest || 'pbs/manifest.json');
   var RECT = (function () {
-    var r = CFG.rect || {}, o = { x: +r.x || 448, y: +r.y || 754, w: +r.w || 88, h: +r.h || 126 };
+    var r = CFG.rect || {}, o = { x: +r.x || 456, y: +r.y || 752, w: +r.w || 76, h: +r.h || 152 };
     try { var m = /^(-?\d+),(-?\d+),(\d+),(\d+)$/.exec(new URLSearchParams(global.location.search).get('pbsrect') || ''); if (m) o = { x: +m[1], y: +m[2], w: +m[3], h: +m[4] }; } catch (e) {}
     return o;
   })();
-  var man = null, root = null, page = 0, retry = 0, alive = false;
+  var SLIDE_MS = 5000, man = null, root = null, page = 0, retry = 0, alive = false;
 
   function V(u) { return global.APP_V && !/^https?:/.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + global.APP_V : u; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -40,20 +40,34 @@
     var host = doc.getElementById('sceneLayer'); if (!host || doc.getElementById('pbsBoard')) return;
     root = doc.createElement('div'); root.id = 'pbsBoard'; root.className = 'pbsb'; root.hidden = true;
     root.innerHTML = '<button type="button" class="hit" style="left:' + RECT.x + 'px;top:' + RECT.y + 'px;width:' + RECT.w + 'px;height:' + RECT.h + 'px">' +
-      '<span class="pb-frame"><i class="pb-pin" aria-hidden="true"></i><span class="pb-paper"><img class="pb-thumb" alt="" decoding="async" draggable="false"></span>' +
-      '<span class="pb-plate" aria-hidden="true">PBS 게시판</span></span><b class="pb-month" aria-hidden="true"></b></button>';
+      '<span class="pb-bezel"><i class="pb-screw a" aria-hidden="true"></i><i class="pb-screw b" aria-hidden="true"></i>' +
+      '<span class="pb-screen"><span class="pb-slides"><img class="pb-s on" alt="" decoding="async" draggable="false"><img class="pb-s" alt="" decoding="async" draggable="false"></span>' +
+      '<span class="pb-head" aria-hidden="true"><i></i></span><span class="pb-rule" aria-hidden="true"></span>' +
+      '<span class="pb-dots" aria-hidden="true"></span><span class="pb-chip" aria-hidden="true">눌러서 보기</span></span></span></button>';
     host.appendChild(root);
     var hit = root.querySelector('.hit');
     hit.addEventListener('click', function () { log('btn', 'pbs_open'); open(); });
   }
+  var tick = 0, cur = 0, front = 0;
+  function tUrl(i) { return dirUrl('t' + (i + 1) + '.webp'); }
   function show() {
     if (!root || !man) return;
-    var img = root.querySelector('.pb-thumb'), hit = root.querySelector('.hit');
-    root.querySelector('.pb-month').textContent = man.label || '';
-    hit.setAttribute('aria-label', NAME + (man.title ? ', ' + man.title : '') + '. 눌러서 크게 봐요');
-    img.onload = function () { root.hidden = false; };           // 그림이 온 뒤에 보여서 빈 판이 깜빡이지 않아요
-    img.onerror = function () { root.hidden = true; };
-    img.src = dirUrl('thumb.webp');
+    var hit = root.querySelector('.hit'), im = root.querySelectorAll('.pb-s'), n = man.pages, d = '';
+    root.querySelector('.pb-head i').textContent = '정문 PBS · ' + (man.label || '');
+    root.querySelector('.pb-rule').textContent = man.rule || man.title || '';
+    for (var k = 0; k < n; k++) d += '<b' + (k ? '' : ' class="on"') + '></b>';
+    root.querySelector('.pb-dots').innerHTML = d;
+    hit.setAttribute('aria-label', NAME + (man.rule ? ', 이달의 학교규칙: ' + man.rule : '') + '. 눌러서 크게 봐요');
+    im[0].onload = function () { root.hidden = false; };           // 표지가 온 뒤에 보여서 빈 판이 깜빡이지 않아요
+    im[0].onerror = function () { root.hidden = true; };
+    cur = 0; front = 0; im[0].src = tUrl(0);
+    if (n > 1) { clearInterval(tick); tick = setInterval(step, SLIDE_MS); }
+  }
+  function step() {   // 몇 초마다 부드럽게 다음 쪽(보이지 않거나 창이 열려 있으면 쉬어요, 움직임 줄이기 설정이면 안 넘겨요)
+    if (!man || doc.hidden || (global.JMBoard && JMBoard.modalName && JMBoard.modalName()) || (global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var im = root.querySelectorAll('.pb-s'), nx = (cur + 1) % man.pages, back = 1 - front;
+    im[back].onload = function () { im[back].classList.add('on'); im[front].classList.remove('on'); front = back; cur = nx; root.querySelectorAll('.pb-dots b').forEach(function (e, k) { e.classList.toggle('on', k === nx); }); };
+    im[back].src = tUrl(nx);
   }
   function fetchMan() {
     fetch(V(MANIFEST), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (m) {
@@ -117,7 +131,7 @@
     if (!im) return;
     err.hidden = true; pg.classList.add('loading');
     // 1쪽을 열 때는 이미 받아 둔 표지 썸네일을 먼저 깔아서 빈 칸이 안 보여요
-    pg.style.backgroundImage = i === 0 ? 'url("' + dirUrl('thumb.webp') + '")' : 'none';
+    pg.style.backgroundImage = i === 0 ? 'url("' + dirUrl('t1.webp') + '")' : 'none';
     im.onload = function () { if (page === i) { pg.classList.remove('loading'); preload(i + 1); } };
     im.onerror = function () { if (page === i) { pg.classList.remove('loading'); err.hidden = false; im.removeAttribute('src'); } };
     im.alt = (i + 1) + '쪽' + (altOf(i) ? ', ' + altOf(i) : '');
