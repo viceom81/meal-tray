@@ -26,6 +26,8 @@ html.jm-newsboard .nb-dot { display: inline-block; width: 10px; height: 10px; ma
 @keyframes nblive { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 body.calm .nb-dot { animation: none; }
 html.jm-newsboard .led-ex, html.jm-newsboard .led-mode { align-self: center; font-size: 15px; padding: 1px 6px; }
+/* 정문식 네온 간판 감춤(프로필 newsBoard.hideNeon): 날짜·시계·교시는 벽 LED 판 안에 있어요 */
+html.jm-no-neon #neon, html.jm-no-neon #neon2 { display: none !important; }
 /* 헤드라인 칸 */
 html.jm-newsboard .led-win { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; background: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
@@ -44,8 +46,15 @@ html.jm-newsboard .nb-side { flex: none; display: flex; flex-direction: column; 
 .nb-date { font-size: 20px; color: #BFD3F5; line-height: 1.1; white-space: nowrap; }
 .nb-clock { display: flex; flex-direction: column; align-items: center; font-size: 32px; color: #FFF; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .nb-clock small { font-size: 15px; color: #BFD3F5; line-height: 1.1; }
+/* 지금 교시(수업·쉬는 시간·점심) 표 */
+.nb-period { display: none; }
+html.jm-newsboard .nb-period { display: block; width: 100%; margin-top: 3px; padding: 2px 3px; border-radius: 6px; background: #2A5BC0; color: #FFF; font-size: 22px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-align: center; }
+html.jm-newsboard .nb-period[hidden] { display: none; }
+html.jm-newsboard .nb-period[data-kind="class"] { background: #1E8E4E; }
+html.jm-newsboard .nb-period[data-kind="recess"], html.jm-newsboard .nb-period[data-kind="break"] { background: #D88512; }
+html.jm-newsboard .nb-period[data-kind="lunch"] { background: #D4572A; }
 /* 달력 단추 */
-html.jm-newsboard .led-hint { flex: none; align-self: center; height: 28px; gap: 3px; padding: 0 11px 0 7px; border-radius: 999px; background: #FFC83D; color: #14275A; font-size: 20px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
+html.jm-newsboard .led-hint { flex: none; align-self: center; height: 26px; gap: 3px; padding: 0 10px 0 6px; border-radius: 999px; background: #FFC83D; color: #14275A; font-size: 19px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
 html.jm-newsboard .led-hint svg { width: 18px; height: 18px; stroke: #14275A; }
 /* 쉬움: 한 건씩 크게 넘김 */
 .nb-slide { display: none; }
@@ -59,3 +68,6 @@ html.jm-newsboard[data-nb-mode="slide"] .led-win { -webkit-mask-image: none; mas
 .nb-b { flex: 1; height: 56px; border-radius: 14px; border: 3px solid #CFE6F5; background: #FFF; font-size: 21px; color: #404040; cursor: pointer; }
 .nb-b small { font-size: 15px; color: #7A8A9A; }
 .nb-b.on { border-color: #00B0F0; background: #E4F6FD; color: #0A5F86; }
+/* 네온 2번(시각·교시)을 가리키던 「우리 반을 고르면 시간표가 나와요」 말풍선: 네온이 없으니 「우리 반을 입력해요」 명패 바로 아래로, 꼬리는 명패를 가리켜요 */
+html.jm-no-neon .tt-nudge { left: 1890px !important; top: 342px !important; transform: translateX(-100%); }
+html.jm-no-neon .tt-nudge::before { left: auto; right: 104px; margin-left: 0; }

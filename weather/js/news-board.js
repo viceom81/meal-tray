@@ -3,7 +3,8 @@
  * ------------------------------------------------------------------------
  * 정문의 「학교 소식」 띠(#led)와 같은 코드·같은 자료(나이스 학사일정 + 선생님 안내 + 일정 관리 + 허브 공지)·같은 달력 창을 그대로 쓰고,
  * 학교 프로필(schools/<id>.js)에 newsBoard 가 있을 때만 「모양」과 이름·자리만 바꿔요. 정문(프로필에 newsBoard 없음)에서는 아무것도 하지 않아요.
- *   newsBoard: { name: '배봉 소식', style: 'wall', rect: {x,y,w,h}, mode: 'flow' | 'slide' }
+ *   newsBoard: { name: '배봉 소식', style: 'wall', rect: {x,y,w,h}, hideNeon: true, mode: 'flow' | 'slide' }
+ *   hideNeon: 정문식 네온 간판 2개 감춤. 날짜·시계·교시는 이 판 안에 보여 줘요(교시는 감춰진 네온 오른쪽 칸의 글자를 그대로 따옴).
  *   style 'wall' = 건물 옆 별관 벽에 붙은 세로 LED 광고판(rect = 무대 1920×1080 좌표, 그림 좌표 = x/1.2, (y+60)/1.2). 입구 위 캐노피 띠는 비워 둬요.
  * 하는 일
  *   - html 에 jm-newsboard 표시(css/news-board.css 가 이 표시가 있을 때만 모양을 바꿔요)
@@ -56,6 +57,7 @@
   var HINT = '달력을 누르면 학교 일정을 볼 수 있어요';
   W.JMNewsBoard = { name: NAME, decorate: function (items) { return Core.decorate(items, HINT); }, mode: function () { return mode; }, setMode: setMode };
   doc.documentElement.classList.add('jm-newsboard');
+  if (CFG.hideNeon) doc.documentElement.classList.add('jm-no-neon'); // 정문식 네온 간판 두 개(날짜·시각/교시)를 감춰요(css/news-board.css). 코드는 그대로 돌아서 교시 종·음성 안내는 그대로예요
 
   function lsGet(k) { try { return W.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { W.localStorage.setItem(k, v); } catch (e) {} }
@@ -70,7 +72,7 @@
     return d;
   }
 
-  var led, win, track, clockEl, dateEl, slideEl, slideTxt, slideNo, items = [], idx = 0, timer = 0;
+  var led, win, track, clockEl, dateEl, periodEl, slideEl, slideTxt, slideNo, items = [], idx = 0, timer = 0;
 
   function build() {
     led = doc.getElementById('led'); if (!led) return false;
@@ -100,7 +102,8 @@
     var side = doc.createElement('span'); side.className = 'nb-side'; side.setAttribute('aria-hidden', 'true');
     dateEl = doc.createElement('span'); dateEl.className = 'nb-date';
     clockEl = doc.createElement('span'); clockEl.className = 'nb-clock';
-    side.appendChild(dateEl); side.appendChild(clockEl);
+    periodEl = doc.createElement('span'); periodEl.className = 'nb-period';
+    side.appendChild(dateEl); side.appendChild(clockEl); side.appendChild(periodEl);
     var hint = led.querySelector('.led-hint'); if (hint) led.insertBefore(side, hint); else led.appendChild(side);
     return true;
   }
@@ -108,6 +111,11 @@
   function tick() {
     var d = now(), c = Core.clockLines(d);
     if (dateEl) { dateEl.innerHTML = '<i class="nb-dot"></i>' + Core.dateShort(d); dateEl.title = Core.dateText(d); }
+    if (periodEl) { // 지금 교시: 감춰진 네온 오른쪽 칸(app.js renderNeon)이 만든 글자 · 종류(수업·쉬는 시간·점심…)
+      var pz = doc.querySelector('#neonText2 .nz-r'), pt = pz && pz.querySelector('.nz-t'), ps = pt ? pt.textContent.trim() : '';
+      if (periodEl.textContent !== ps) { periodEl.textContent = ps; periodEl.style.fontSize = ''; if (ps) periodEl.style.fontSize = Core.fitFont(22, 14, function (s) { periodEl.style.fontSize = s + 'px'; return periodEl.scrollWidth > periodEl.clientWidth; }) + 'px'; }
+      periodEl.setAttribute('data-kind', pz ? pz.dataset.kind || '' : ''); periodEl.hidden = !ps;
+    }
     if (clockEl) { clockEl.innerHTML = '<small>' + c[0] + '</small>' + c[1]; clockEl.setAttribute('data-t', Core.clockText(d)); }
   }
 
@@ -177,7 +185,7 @@
 
   function start() {
     if (!build()) return;
-    tick(); setInterval(tick, 10000);
+    tick(); setInterval(tick, 5000); doc.addEventListener('jm-bell', tick);
     new W.MutationObserver(function () { resync(); }).observe(track, { childList: true });
     addMenu();
     setMode(mode, false);

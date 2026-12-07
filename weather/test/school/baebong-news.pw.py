@@ -3,7 +3,8 @@
 #  ② 소식: 나이스 학사일정(7021095) + 「일정 관리」에서 넣은 일정(이 기기·배봉 보관함)이 흐르는 줄에 나옴, 소식 없으면 날짜 + 달력 안내
 #  ③ 누르면 달력 창이 열리고 학사일정·입력한 일정이 보임
 #  ④ 쉬움(?nb=slide): 한 건씩 크게, 흐름 줄은 숨김 · 설정 메뉴에서 바꾸면 배봉 보관함에만 저장
-#  ⑤ 정문(?school 없음): 뉴스 모양 없음(띠 자리·글자 그대로) · 배봉 일정이 정문에 안 보임 · 콘솔 오류 0
+#  ⑤ 배봉: 정문식 네온 간판 두 개 감춤(날짜·시계·교시는 벽 판 안에) — 가로·세로·폴드 모두
+#  ⑥ 정문(?school 없음): 뉴스 모양 없음(띠 자리·글자 그대로) · 배봉 일정이 정문에 안 보임 · 콘솔 오류 0
 import os, sys, mimetypes, json, re
 from urllib.parse import urlparse, parse_qs, unquote
 from playwright.sync_api import sync_playwright
@@ -61,6 +62,12 @@ with sync_playwright() as p:
     check(any('겨울방학식' in t or '겨울철 안전교육' in t for t in i['items']), '배봉: 학사일정이 흐르는 줄에 ' + str(i['items'])[:120])
     check(not any('지진' in t or '타자왕' in t or '음악회' in t for t in i['items']), '배봉: 정문 행사 문구 없음')
     check('배봉 소식' in (i['aria'] or ''), '배봉: 접근성 이름 ' + (i['aria'] or '')[:30])
+    nz = pg.evaluate("()=>['neon','neon2'].map(id=>{const e=document.getElementById(id); const r=e.getBoundingClientRect(); return getComputedStyle(e).display+':'+Math.round(r.width)})")
+    check(all(x.startswith('none') for x in nz), '배봉: 네온 간판 2개 감춤 ' + str(nz))
+    pr = pg.evaluate("(()=>{const e=document.querySelector('.nb-period'); return e?[e.textContent, getComputedStyle(e).display, e.scrollWidth<=e.clientWidth]:null})()")
+    check(pr and pr[0] and pr[1] != 'none' and pr[2], '배봉: 판 안에 지금 교시 ' + str(pr))
+    ov = pg.evaluate("(()=>{const a=document.querySelector('.tt-nudge'); if(!a) return null; const r=a.getBoundingClientRect(); const o=document.querySelector('.cp-plate,#classPlate,.class-plate'); const s=document.getElementById('stage').getBoundingClientRect(); return {l:r.left-s.left,t:r.top-s.top,r:r.right-s.left,b:r.bottom-s.top,w:s.width}})()")
+    check(ov is None or (ov['r'] <= ov['w'] + 1 and ov['l'] >= 0), '배봉: 시간표 권유 말풍선이 화면 안 ' + str(ov))
     pg.screenshot(path=OUT + '/bb_day_1920.png')
     # ② 일정 관리로 넣은 일정(이 기기)
     r = pg.evaluate("()=>JMSchoolEvents.mineSave({start:'20261208',name:'배봉 체육대회',time:'10:00',ahead:3}).then(r=>r.ok)"); check(r is True, '일정 관리 저장')
@@ -96,12 +103,15 @@ with sync_playwright() as p:
                            ('night_clear_1920', (1920, 1080), 'state=clear&phase=night&time=21:00&date=2026-12-08'),
                            ('wide_2400', (2400, 1000), Q), ('wide_night_2400', (2400, 1000), 'state=clear&phase=night&time=21:00&date=2026-12-08'), ('tall_1024', (1024, 1366), Q), ('tall_night_1024', (1024, 1366), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('mobile_540', (540, 1200), Q), ('fold_1820', (1820, 2048), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('phone_land_844', (844, 390), Q)]:
         ctx = ctxnew(b, W, H); pg = ctx.new_page(); pg.goto('http://wt.test/weather/index.html?school=baebong&' + q); pg.wait_for_timeout(4000)
-        pg.screenshot(path=OUT + '/bb_%s.png' % tag); ctx.close()
+        pg.screenshot(path=OUT + '/bb_%s.png' % tag)
+        nz = pg.evaluate("()=>['neon','neon2'].map(id=>getComputedStyle(document.getElementById(id)).display)"); check(nz == ['none', 'none'], tag + ': 네온 감춤 ' + str(nz)); ctx.close()
     # ── 정문 ──
     ctx = ctxnew(b, 1920, 1080); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('PE ' + str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.goto('http://wt.test/weather/index.html?' + Q); pg.wait_for_timeout(4000); i = pg.evaluate(INFO)
     check('jm-newsboard' not in i['cls'] and not i['live'] and i['clock'] == '', '정문: 뉴스 모양 없음')
+    nz = pg.evaluate("()=>['neon','neon2'].map(id=>{const e=document.getElementById(id); const r=e.getBoundingClientRect(); return getComputedStyle(e).display!=='none' && r.width>100})")
+    check(all(nz), '정문: 네온 간판 2개 그대로 보임 ' + str(nz))
     check((i['tag'] or '').strip() == '정문 소식' and i['top'] == 680 and i['h'] == 48, '정문: 띠 그대로 %s top=%s h=%s' % (i['tag'], i['top'], i['h']))
     check(not any('배봉' in t for t in i['items']) and 'newsBoard' not in (pg.evaluate("JSON.stringify(JMSchool.profile)")), '정문: 배봉 소식 없음')
     pg.screenshot(path=OUT + '/jm_day_1920.png')

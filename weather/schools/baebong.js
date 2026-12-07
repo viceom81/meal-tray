@@ -190,7 +190,7 @@
     ]
   ],
   "character": "neutral",
-  "newsBoard": {"name": "배봉 소식", "style": "wall", "rect": {"x": 8, "y": 390, "w": 100, "h": 350}, "mode": "flow"},
+  "newsBoard": {"name": "배봉 소식", "style": "wall", "rect": {"x": 8, "y": 386, "w": 100, "h": 356}, "hideNeon": true, "mode": "flow"},
   "scene": {
     "json": "schools/baebong/scene.json",
     "menuImg": "schools/baebong/img/char/menu_mascot.png",
