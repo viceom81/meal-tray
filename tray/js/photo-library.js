@@ -1,5 +1,5 @@
 /* 공용 급식 사진 창고 — 메뉴 이름으로 사진 찾기(학교 구분 없음). 브라우저·node 공용, 바깥 호출 없음.
-   목록: tray/data/meal-photo-index.json (드라이브 「지구별LAB_급식사진_공용」 index.json 과 같은 내용)
+   목록: tray/data/meal-photo-index.json (드라이브 「10. 정문상황판/급식 사진」 index.json 과 같은 내용)
    설계: docs/meal-photo-library.md
 
    쓰는 법(브라우저)

@@ -4,8 +4,8 @@
  "about": "공용 급식 사진 창고 목록 — 학교 구분 없이 메뉴 이름(정리 규칙 적용)으로 찾음. 설계 docs/meal-photo-library.md, 찾기 tray/js/photo-library.js, 도구 tools/meal-photo-sync.py",
  "drive": {
   "account": "viceom81@gmail.com",
-  "folder": "지구별LAB_급식사진_공용",
-  "folderId": "1JH_tZuFNcbyOTIz-mFnsMRARHISvWrtB",
+  "folder": "10. 정문상황판/급식 사진",
+  "folderId": "1TaEMyWgSXyz0Jm4wamRapZCag9NvxO5a",
   "folders": {
    "원본": "1oQKGrcYqeo70LMvit5cYKdSA-YtGaCsN",
    "원본/정문_생성": "1-GETCRVlHnUcEEpoZRV2Gx7-ofLWZOq-",
@@ -14,7 +14,13 @@
    "음식만_오린사진": "1UXUNgC2gz5Bp4O21_Y-HOKjtGHJeYV0d",
    "새로_넣기": "1RUeoQ_79f4yMnYphHeWFs-UKfG49KLDY"
   },
-  "sharing": "비공개(사용자만) — 앱은 드라이브를 직접 읽지 않고 저장소 사본(photos_food/)을 씀"
+  "sharing": "비공개(사용자만) — 앱은 드라이브를 직접 읽지 않고 저장소 사본(photos_food/)을 씀",
+  "localPath": "H:\\내 드라이브\\10. 정문상황판\\급식 사진 (사용자 컴퓨터 구글 드라이브 동기화 폴더)",
+  "oldFolder": {
+   "name": "지구별LAB_급식사진_공용 (옛 위치)",
+   "id": "1JH_tZuFNcbyOTIz-mFnsMRARHISvWrtB",
+   "note": "2026-12-07 사용자 요청으로 위치를 옮김 — 비어 있음"
+  }
  },
  "rules": {
   "name": "weather/js/hangul-logic.js normalizeMenu 첫 항목 + 앞 꾸밈말(친환경·유기농·무농약·국내산·국산·우리밀·한우·한돈) 제거",
@@ -37,7 +43,7 @@
    "generated": "photo",
    "how": "학교 홈페이지 급식 게시판 식판 사진에서 메뉴 칸을 잘라 만듦(docs/baebong-meal-photos.md) — 학교 허락 뒤 진행",
    "folder": "원본/배봉_게시판",
-   "status": "준비 중(아직 사진 없음)"
+   "status": "허락 전 — 사진 없음. 들어와도 학교 허락 전에는 대표(main)로 쓰지 않음"
   },
   "직접_올림": {
    "school": "",
