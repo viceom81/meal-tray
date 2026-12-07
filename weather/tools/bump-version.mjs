@@ -28,7 +28,7 @@ if (ADMIN) FILES.push('admin/index.html', 'admin/sw.js');
 const RE_Q = /\?v=\d{8}-\d+/g;
 const RE_APP = /(window\.APP_V\s*=\s*)(['"])\d{8}-\d+\2/g;
 const RE_VER = /(\bvar VER\s*=\s*)(['"])\d{8}-\d+\2/g;   // admin/sw.js
-const OUTER = ['../hangul/index.html'];                     // 상황판 엔진을 같이 쓰는 바깥 페이지: ../weather/ 줄만
+const OUTER = ['../hangul/index.html', '../special/index.html'];                     // 상황판 엔진을 같이 쓰는 바깥 페이지: ../weather/ 줄만
 const RE_OUT = /(\.\.\/weather\/[^"'\s?#]+\?v=)\d{8}-\d+/g;
 
 const texts = {}, seen = new Set();
