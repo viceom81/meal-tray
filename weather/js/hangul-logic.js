@@ -1,7 +1,7 @@
 /*
  * hangul-logic.js — 「글자 짝꿍」 순수 계산 (서울정문학교 정문학교 상황판) · DOM·저장소 없음(UMD)
  * ------------------------------------------------------------
- * 한 곳에서만 정해요: 유니코드 조합·분해(0xAC00 + (초*21+중)*28 + 종), 모음 방향(세로·가로·합성), 글자 틀 칸 비율(FRAME_LAYOUT),
+ * 한 곳에서만 정해요: 유니코드 조합·분해(0xAC00 + (초*21+중)*28 + 종), 모음 방향(세로·가로·합성), 글자 틀 칸 비율(FRAME_LAYOUT), 목표 글자로 정하는 틀 배치(frameFor),
  * 글자 수별 틀 크기(layoutFrames), 소리값, 수준(쉬움·보통·어려움), 학생이 직접 만들 글자 판정(isBuildable), 긴 낱말 덩어리(splitWord)·핵심 덩어리(pickKeyChunks),
  * 급식 메뉴 정리(normalizeMenu), 낱말 단계 계획(planWord·plan), 보기 조각(poolFor)·정답 판정(judge), 도움 사다리(hintDelays), 별(stars), 기록(addLog).
  * 이 파일은 그림·소리·저장을 하지 않아요(js/hangul-flip.js 가 해요). 공개 API 설명: docs/hangul-api.md
@@ -71,13 +71,24 @@
     h: { nof: { c: [0, 0, 100, 55], v: [0, 55, 100, 45] }, f: { c: [0, 0, 100, 38], v: [0, 38, 100, 28], f: [0, 66, 100, 34] } },
     m: { nof: { c: [0, 0, 66, 54], v: [0, 54, 66, 46], v2: [66, 0, 34, 100] }, f: { c: [0, 0, 66, 36], v: [0, 36, 66, 26], v2: [66, 0, 34, 62], f: [0, 62, 100, 38] } }
   };
-  /** 방향·받침 유무(·겹받침) → {c,v,(v2),f,(f2),hasF,o}. 받침 없는 배치에도 f 칸은 「받침 있는 배치」 값을 돌려줘요(접힌 칸 위치용) */
+  /* 받침 없는 글자의 「없음」 칸(어려움에서 받침이 없으면 「없음」 조각을 골라요): 틀 모양은 그대로 두고 아래쪽에 잠깐 겹쳐 보이는 얇은 덧칸 */
+  var GHOST_F = [0, 76, 100, 24];
+  /** 방향·받침 유무(·겹받침) → {c,v,(v2),f,(f2),hasF,o}. 받침 없는 배치의 f 는 「없음」 덧칸(GHOST_F — 틀을 나누지 않아요) */
   function layoutOf(o, hasF, dblF) {
     o = o === 'h' ? 'h' : o === 'm' ? 'm' : 'v';
-    var L = FRAME_LAYOUT[o], t = L[hasF ? 'f' : 'nof'], f = t.f || L.f.f, out = { c: t.c, v: t.v, f: f, hasF: !!hasF, o: o };
+    var L = FRAME_LAYOUT[o], t = L[hasF ? 'f' : 'nof'], f = t.f || GHOST_F, out = { c: t.c, v: t.v, f: f, hasF: !!hasF, o: o };
     if (t.v2) out.v2 = t.v2;
-    if (dblF) { var hw = f[2] / 2; out.f = [f[0], f[1], hw, f[3]]; out.f2 = [f[0] + hw, f[1], f[2] - hw, f[3]]; }
+    if (dblF && hasF) { var hw = f[2] / 2; out.f = [f[0], f[1], hw, f[3]]; out.f2 = [f[0] + hw, f[1], f[2] - hw, f[3]]; }
     return out;
+  }
+  /** 글자 틀 배치는 목표 글자(정답 음절) 하나로 처음부터 정해요 — 학생이 고른 조각·단계와 상관없이 늘 같아요(2026-12-07).
+   *  frameFor('홍') → 가로형 + 받침(위 초성 38% · 가운데 중성 28% · 아래 받침 34%). s = 글자 또는 jamoOf 결과, levelId 는 「없음」 덧칸 여부만.
+   *  반환 = layoutOf(o, 받침?, 겹받침?) + {ghostF: 받침 없는 글자인데 이 수준에서 받침(「없음」)을 고르는지(어려움)} */
+  function frameFor(s, levelId) {
+    var j = typeof s === 'string' ? jamoOf(s) : s; if (!j) return null;
+    var o = j.o || orientOf(j.v) || 'v', fp = j.fp || (j.f ? [j.f] : []), t = layoutOf(o, !!j.f, fp.length > 1);
+    t.ghostF = !j.f && rolesOf(j, levelId).indexOf('f') >= 0;
+    return t;
   }
 
   /* 소리값(소리 중심 — 「ㅇ」은 이응이 아니라 소리 없음) */
@@ -222,7 +233,7 @@
   /* ───────── 단계 계획 ─────────
      쉬움   : (첫 낱말만) 구경 → 글자마다 「순서대로」(초성→중성→받침이 있으면 받침)  — 조각 한 번 누르면 날아가 붙고 「정해요」
      보통   : (첫 낱말만) 쪼개고 붙이기 시범 → 글자마다 「빈칸 하나」(받침 있는 글자는 받침, 없으면 모음·자음 번갈아)
-     어려움 : 첫 글자는 「순서대로」(중성 확정 뒤 받침 칸이 열리고, 받침 없는 글자는 「없음」 조각), 다음 글자부터 「빈칸 둘」(모음·받침)
+     어려움 : 첫 글자는 「순서대로」(받침까지, 받침 없는 글자는 「없음」 조각 — 틀 배치는 처음부터 목표 글자 그대로 frameFor), 다음 글자부터 「빈칸 둘」(모음·받침)
      합성 모음은 v(가로 조각)·v2(세로 조각), 겹받침은 f(앞)·f2(뒤) 두 칸 — 조각 2개를 합쳐요(어려움에서만 직접 만들어요). */
   function rolesOf(s, levelId) {
     var vp = s.vp || [s.v], fp = s.fp || (s.f ? [s.f] : []);
@@ -531,7 +542,7 @@ function fitPreview(chunkLens,W,o){
   return {
     CHO: CHO, JUNG: JUNG, JONG: JONG, NONE: NONE, CONS_OK: CONS_OK, VOW_OK: VOW_OK, FIN_OK: FIN_OK, HVOW: HVOW, VVOW: VVOW, VVOW_ALL: VVOW_ALL,
     DBL_CONS: DBL_CONS, VOW_MID: VOW_MID, CONS_ALL: CONS_ALL, VOW_ALL: VOW_ALL, FIN_ONE: FIN_ONE, VPARTS: VPARTS, FPARTS: FPARTS, joinVowel: joinVowel, joinFinal: joinFinal,
-    isSyl: isSyl, compose: compose, decompose: decompose, jamoOf: jamoOf, orientOf: orientOf, FRAME_LAYOUT: FRAME_LAYOUT, layoutOf: layoutOf,
+    isSyl: isSyl, compose: compose, decompose: decompose, jamoOf: jamoOf, orientOf: orientOf, FRAME_LAYOUT: FRAME_LAYOUT, GHOST_F: GHOST_F, layoutOf: layoutOf, frameFor: frameFor,
     SND: SND, SND_F: SND_F, sndOf: sndOf, DIS: DIS, MAX_LEN: MAX_LEN, LONG_MIN: LONG_MIN, wordProblems: wordProblems, wordOk: wordOk, simpleProblems: simpleProblems, simpleOk: simpleOk,
     syllables: syllables, hasFinal: hasFinal,
     LEVELS: LEVELS, level: level, clampLevel: clampLevel, isBuildable: isBuildable, fitsLevel: fitsLevel,

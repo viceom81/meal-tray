@@ -22,7 +22,8 @@
  * 흐름: 수준 고르기 → 그림 누르기(낱말 통째 소리) → 「만들어요」 → [시범] → [같이 · 평가] 글자 틀 채우기 → 낱말 완성 → … → 결과(별 1~3 · 틀린 것 다시 · 다음 수준 권유)
  *   쉬움   = 시안 A: 조각을 한 번 누르면 느리게 날아가 칸에 붙고 「정해요」로 확정 (첫 낱말은 구경부터)
  *   보통   = 시안 B: 「쪼개요·붙여요」 시범 → 빈칸 하나(조각 한 번 누름 + 정해요)
- *   어려움 = A 의 받침 칸 열기(중성 확정 뒤 받침 칸이 열리고 받침 없는 글자는 「없음」 조각) + B 의 빈칸 둘
+ *   어려움 = 받침까지 순서대로(받침 없는 글자는 「없음」 조각 — 받침 차례에 틀 아래 덧칸이 잠깐 열려요) + B 의 빈칸 둘
+ * 글자 틀 배치(2026-12-07): 칸 위치·비율은 첫 화면부터 목표 글자의 정석(세로형·가로형·합성형 + 받침 칸 · JMHangulLogic.frameFor) — 학생이 고르는 조각·단계와 상관없이 바뀌지 않아요
  *   「누르고 있기」 = 시안 C 에서 가져온 것: 낱말이 완성된 뒤 누르고 있는 동안 글자 소리를 천천히 이어 들려줘요(보상)
  * 규칙: 소리값 중심(그·느·아) · 학생이 고른 뒤 「정해요」로 확정(자동 고정 없음) · 틀려도 빨강·X·감점 없이 조각이 제자리로, 시간이 지나면 도움이 한 칸씩(반짝 → 손가락 → 틀린 보기 흐리게)
  * 계산(정답·문항·별·기록)은 js/hangul-logic.js, 낱말·그림은 js/hangul-words.js 한 곳. 이 파일은 그리기·눌림·소리·저장만 해요.
@@ -316,30 +317,31 @@
       var ph = Strip.ph; if (ph && Lay.holder) { ph.style.left = Lay.holder.x + 'px'; ph.style.top = Lay.holder.y + 'px'; ph.style.width = Lay.holder.w + 'px'; ph.style.height = Lay.holder.h + 'px'; }
       if (!quiet) follow(520);
     }
-    function applyLayout(fr, o, hasF, dblF) {
-      if (dblF == null) dblF = fr.dataset.dbl === '1';
-      var t = L.layoutOf(o, hasF, dblF);
+    /** 글자 틀 칸 배치 = 목표 글자(정답 음절) 하나로 처음부터 정해요(JMHangulLogic.frameFor). 학생이 어떤 조각을 고르든·어느 단계든 바뀌지 않아요 */
+    function applyFrame(fr, s) {
+      var t = L.frameFor(s, lvId());
       ['c', 'v', 'v2', 'f', 'f2'].forEach(function (r) { var a = t[r] || [0, 0, 0, 0]; fr.style.setProperty('--' + r + 'x', a[0]); fr.style.setProperty('--' + r + 'y', a[1]); fr.style.setProperty('--' + r + 'w', a[2]); fr.style.setProperty('--' + r + 'h', a[3]); });
-      fr.dataset.o = o; fr.dataset.hf = hasF ? '1' : '0'; fr.dataset.dbl = dblF ? '1' : '0'; st.orient = o;
+      fr.dataset.o = t.o; fr.dataset.hf = t.hasF ? '1' : '0'; fr.dataset.dbl = t.f2 ? '1' : '0'; fr.dataset.gf = t.ghostF ? '1' : '0'; st.orient = t.o;
+      return t;
     }
     function slotsHtml(s, roles) {
       return roles.map(function (r) { return '<div class="hf-slot hf-' + r + '" data-r="' + r + '"><i class="hf-mk hf-mk-' + r + '"></i></div>'; }).join('') + '<div class="hf-peekg" aria-hidden="true">' + esc(s.ch) + '</div><div class="hf-glyph" aria-hidden="true">' + esc(s.ch) + '</div>';
     }
     /** 활성 틀로 만들기: 틀 속 칸을 새로 그리고 틀 줄을 다시 계산 */
-    function showSyl(i, known) {
+    function showSyl(i) {
       ensureWin(i);
-      var s = st.syls[i], fr = frameOf(i), roles = L.rolesOf(s, lvId()), hasFslot = roles.indexOf('f') >= 0, fOpen = hasFslot && lvId() !== 'hard';
-      st.ci = i; Strip.fr.forEach(function (f) { f.classList.remove('hf-lit'); });
-      var o = s.o === 'm' ? 'm' : known ? (s.o || 'v') : 'v';   // 합성 모음은 처음부터 합성형(가로 조각·세로 조각 칸이 다 보여요)
-      fr.className = 'hf-fr hf-act' + (hasFslot && !fOpen ? ' hf-fclosed' : '') + (lvId() === 'easy' ? ' hf-ez' : ''); fr.dataset.o0 = o; fr.innerHTML = slotsHtml(s, roles);
-      applyLayout(fr, o, fOpen, (s.fp || []).length > 1); drawWrow(); stripApply(); return fr;
+      var s = st.syls[i], fr = frameOf(i), roles = L.rolesOf(s, lvId()), gf = L.frameFor(s, lvId()).ghostF;
+      st.ci = i; Strip.fr.forEach(function (f) { f.classList.remove('hf-lit'); }); layer.classList.remove('hf-gfon');
+      // 칸 배치는 첫 화면부터 정석(세로형·가로형·합성형 + 받침 칸) — 받침 없는 글자의 어려움 「없음」 덧칸만 그 차례에 잠깐 열려요(openF)
+      fr.className = 'hf-fr hf-act' + (gf ? ' hf-fclosed' : '') + (lvId() === 'easy' ? ' hf-ez' : ''); fr.innerHTML = slotsHtml(s, roles);
+      applyFrame(fr, s); drawWrow(); stripApply(); return fr;
     }
     function activeFr() { return frameOf(st.ci); }
     function slotEl(r) { var fr = activeFr(); return fr ? $('.hf-slot.hf-' + r, fr) : null; }
     function setSide(html) { var sd = $('.hf-side'); if (sd) sd.innerHTML = html; work.classList.toggle('hf-dialmode', /hf-dialbox/.test(html)); return sd; }
-    function setOrient(o, hasF) { var fr = activeFr(); if (!fr) return; var cur = fr.dataset.hf === '1'; if (fr.dataset.o === o && cur === !!hasF) return; applyLayout(fr, o, hasF == null ? cur : !!hasF); follow(500); }
-    function openF() { var fr = activeFr(); if (!fr) return; fr.classList.remove('hf-fclosed'); setOrient(fr.dataset.o || 'v', true); }
-    function closeF() { var fr = activeFr(); if (!fr) return; fr.classList.add('hf-fclosed'); setOrient(fr.dataset.o || 'v', false); }
+    /** 받침 없는 글자(어려움)의 「없음」 덧칸: 받침 차례에만 틀 아래쪽에 겹쳐 열려요(자음·모음 조각은 잠깐 흐리게). 틀 칸 배치는 그대로 */
+    function openF() { var fr = activeFr(); if (!fr || !fr.classList.contains('hf-fclosed')) return; fr.classList.remove('hf-fclosed'); layer.classList.add('hf-gfon'); }
+    function closeF() { var fr = activeFr(); if (!fr || fr.dataset.gf !== '1') return; fr.classList.add('hf-fclosed'); layer.classList.remove('hf-gfon'); }
     function lockPiece(r, j) { var sl = slotEl(r); if (!sl) return null; sl.dataset.lock = '1'; sl.classList.add('hf-on'); return mkPiece(j, r, sl, 'hf-lock'); }
 
     // ── 고르기 도구: 조각 한 번 누르면 날아가 붙고 「정해요」로 확정 ──
@@ -358,6 +360,7 @@
     function pkPool() {
       PCS.filter(function (p) { return !p.classList.contains('hf-lock'); }).forEach(rmPiece);
       var t = pk.todo[0]; if (!t) return;
+      if (t.r === 'f') openF();   // 받침 없는 글자(어려움): 「없음」 덧칸이 이 차례에 열려요
       var list = L.poolFor(lvId(), t.r, t.j, st.pi * 5 + st.ci * 3 + pk.todo.length + st.wi), tray = $('.hf-tray'); tray.innerHTML = ''; var n = list.length;
       tray.style.setProperty('--tc', n <= 4 ? n : Math.ceil(n / 2));
       list.forEach(function (it) {
@@ -389,8 +392,7 @@
         st.recs.push(peekRec(pk.rec)); usage('hf-right', lvId());
         pk.todo.shift(); pk.pend = null; pc.classList.remove('hf-att'); pc.classList.add('hf-lock'); slot.dataset.lock = '1'; slot.classList.add('hf-on'); slot.classList.remove('hf-next');
         $('.hf-ok').disabled = true;
-        dingSay(L.sndOf(t.j, t.r));   // 딩 + 자모 소리
-        if (r === 'v' || r === 'v2') { var sy0 = st.syls[st.ci], o2 = sy0 && sy0.o === 'm' ? 'm' : (L.orientOf(t.j) || 'v'); if (lvId() === 'hard') { activeFr().classList.remove('hf-fclosed'); setOrient(o2, true); } else setOrient(o2); }   // 모음이 정해지면 칸 배치 확정(어려움은 이때 받침 칸도 열려요)
+        dingSay(L.sndOf(t.j, t.r));   // 딩 + 자모 소리 (칸 배치는 처음부터 목표 글자 그대로 — 모음을 정해도 바뀌지 않아요)
         if (r === 'f' && t.j === NONE && lvId() === 'hard') later(function () { closeF(); pc.classList.add('hf-fade'); pc.style.opacity = 0; }, 800);
         PCS.filter(function (p) { return !p.classList.contains('hf-lock'); }).forEach(function (p) { p.classList.add('hf-gone'); later(function () { rmPiece(p); }, 800); });
         if (!pk.todo.length) { msg('모두 붙었어요', 'ok'); later(pk.onDone, 1100); }
@@ -484,7 +486,7 @@
       say(sayOf(st.word));
       if (st.phase === 'intro') {
         st.ready = true; $('.hf-pic').classList.remove('hf-invite'); var tp = $('.hf-tap'); if (tp) tp.style.display = 'none'; drawWrow();
-        msg(esc(st.word) + '! 이제 ' + ({ easy: '조각을 모아', normal: '글자를 쪼개고 붙여', hard: '칸을 열어' })[lvId()] + ' 봐요');
+        msg(esc(st.word) + '! 이제 ' + ({ easy: '조각을 모아', normal: '글자를 쪼개고 붙여', hard: '칸을 채워' })[lvId()] + ' 봐요');
         var g = $('.hf-go'); if (g) { g.disabled = false; g.classList.add('hf-hint'); }
       }
     }
@@ -564,12 +566,11 @@
 
     // ── 채우기(쉬움 순서대로 · 보통 빈칸 하나 · 어려움 순서대로/빈칸 둘) ──
     function runFill(step) {
-      var s = st.syls[step.si], blanks = L.blanksOf(step, s, lvId()), locked = L.lockedOf(step, s, lvId()), known = blanks.indexOf('v') < 0;
-      clearLayer(); showSyl(step.si, known);
+      var s = st.syls[step.si], blanks = L.blanksOf(step, s, lvId()), locked = L.lockedOf(step, s, lvId());
+      clearLayer(); showSyl(step.si);
       if (dialOn()) { dialFill(s, blanks, false); return; }   // 다이얼 조작: 트레이 대신 다이얼 판
       setSide(sideHtml());
       locked.forEach(function (r) { lockPiece(r, L.answerOf(s, r)); });
-      if (known && lvId() === 'hard') { /* 어려움은 중성이 정해져야 받침 칸이 열려요 */ }
       pkBegin(blanks.map(function (r) { return { r: r, j: L.answerOf(s, r) }; }), function () { mergeSyl(); });
       $('.hf-ok').onclick = pkConfirm;
     }
@@ -583,7 +584,6 @@
         speak: say, ding: ding, msg: msg, onPreview: dialPreview, onWrong: function () { usage('hf-wrong', lv); }, onHint: function (l) { peekCue(l >= 1); },
         onRight: function (r, j, rec) {
           if (!demo && rec) { st.recs.push(peekRec(rec)); usage('hf-right', lv); }
-          if (r === 'v') { var o2 = s.o === 'm' ? 'm' : (L.orientOf(j) || 'v'); if (lv === 'hard') { activeFr().classList.remove('hf-fclosed'); setOrient(o2, true); } else setOrient(o2); }
           if (r === 'f' && j === NONE && lv === 'hard') later(function () { closeF(); PCS.forEach(function (p) { if (p._dr === 'f') { p.classList.add('hf-fade'); p.style.opacity = 0; } }); }, 800);
         },
         onDone: function () { mergeSyl(); } });
@@ -593,16 +593,16 @@
     function dialPreview(r, j, state) {
       PCS.filter(function (p) { return p._dr === r; }).forEach(function (p) { if (p._tg && p._tg.classList) p._tg.classList.remove('hf-filled'); rmPiece(p); });
       var fr = activeFr(); if (!fr || !j) return;
+      if (r === 'f' && state === 'try') openF();   // 받침 없는 글자(어려움): 받침 다이얼 차례에 「없음」 덧칸이 열려요
+      // 틀 칸 배치는 목표 글자 그대로(바뀌지 않아요). 후보가 정답과 다른 모양이어도 그 칸 안에 그려요(가로형 틀의 ㅏ 후보 → 모음 칸 안)
       var parts = [[r, j]];
-      if (r === 'v') {
+      if (r === 'v' && slotEl('v2')) {
         var jm = L.jamoOf(L.compose('ㅇ', j)) || { vp: [j], o: L.orientOf(j) };
-        if (slotEl('v2')) parts = jm.vp.length > 1 ? [['v', jm.vp[0]], ['v2', jm.vp[1]]] : [[jm.o === 'h' ? 'v' : 'v2', j]];
-        else if (jm.o === 'v' || jm.o === 'h') setOrient(jm.o);   // 가로 모음이면 자음 아래로(틀 배치가 바로 바뀌어요)
+        parts = jm.vp.length > 1 ? [['v', jm.vp[0]], ['v2', jm.vp[1]]] : [[jm.o === 'h' ? 'v' : 'v2', j]];
       }
       if (r === 'f' && j !== NONE) {
-        var fp = L.FPARTS[j], dbl = !!(fp && slotEl('f2'));
-        if (dbl) parts = [['f', fp[0]], ['f2', fp[1]]];
-        if ((fr.dataset.dbl === '1') !== dbl) { applyLayout(fr, fr.dataset.o || 'v', fr.dataset.hf === '1', dbl); follow(350); }
+        var fp = L.FPARTS[j];
+        if (fp && slotEl('f2')) parts = [['f', fp[0]], ['f2', fp[1]]];   // 겹받침 글자 틀: 겹받침 후보는 두 칸에 나눠서, 홑받침 후보는 앞 칸에만
       }
       parts.forEach(function (x) {
         var sl = slotEl(x[0]); if (!sl) return;
@@ -629,7 +629,7 @@
     // ── 구경(쉬움 첫 낱말): 조각이 저절로 날아가 붙고 「정해요」가 눌리는 장면 ──
     function runSee(step) {
       var s = st.syls[step.si], roles = L.rolesOf(s, 'easy'), done = false, pcs = {};
-      clearLayer(); showSyl(step.si, true);
+      clearLayer(); showSyl(step.si);
       if (dialOn()) { dialFill(s, roles, true); return; }   // 다이얼 조작: 다이얼이 저절로 돌고 「정해요」가 눌리는 구경
       setSide('<div class="hf-tray" style="--tc:1"><div class="hf-tc" data-k=".9"></div></div><div class="hf-crow"><button type="button" class="hf-btn hf-big" data-a="skip">해 봐요 ' + ICON.next + '</button></div>');
       msg('구경해요. 조각이 칸으로 가요');
@@ -644,7 +644,6 @@
         later(function () {
           var sl = slotEl(r), pc = pcs[r]; if (!pc) return;
           pc.classList.remove('hf-att'); pc.classList.add('hf-lock'); sl.dataset.lock = '1'; sl.classList.add('hf-on'); dingSay(L.sndOf(j, r));   // 「정해요」가 눌리는 장면: 딩 + 소리
-          if (r === 'v' || r === 'v2') setOrient(s.o || 'v');
         }, start + 2700);
       });
       later(function () { if (!done) { done = true; mergeSyl(); } }, t0 + roles.length * 4200 - 600);
@@ -653,7 +652,7 @@
     // ── 시범(보통 첫 낱말): 쪼개요 → 붙여요 ──
     function runDemo(step) {
       var s = st.syls[step.si], roles = L.rolesOf(s, lvId()), fr, pcs = [], splitDone = false;
-      clearLayer(); fr = showSyl(step.si, true); fr.classList.add('hf-glyphon');
+      clearLayer(); fr = showSyl(step.si); fr.classList.add('hf-glyphon');
       var sb = roles.map(function (r, i) { return '<div class="hf-sc' + (r === 'c' && s.c === 'ㅇ' ? ' hf-sil' : '') + '" data-r="' + r + '"><i class="hf-n">' + (i + 1) + '</i><button type="button" class="hf-spk" aria-label="소리 듣기">' + ICON.spk + '</button></div>'; }).join('');
       setSide('<div class="hf-sbox">' + sb + '</div><div class="hf-crow"><button type="button" class="hf-btn hf-big hf-pri hf-split" data-a="split">' + ICON.split + ' 쪼개요</button><button type="button" class="hf-btn hf-big hf-pri hf-join" data-a="join" disabled>' + ICON.join + ' 붙여요</button></div>' +
         '<div class="hf-crow"><button type="button" class="hf-btn" data-a="skip">해 봐요 ' + ICON.next + '</button></div>');

@@ -46,6 +46,36 @@ eq(L.layoutOf('m', false).v2, [66, 0, 34, 100], '합성형 세로 조각 = 오�
 ok(L.layoutOf('m', false).c[0] === 0 && L.layoutOf('m', false).c[1] === 0 && L.layoutOf('m', false).v[1] === L.layoutOf('m', false).c[3], '초성 왼위 · 가로 조각은 초성 아래');
 eq(L.layoutOf('v', true, true).f, [0, 60, 50, 40]); eq(L.layoutOf('v', true, true).f2, [50, 60, 50, 40]);
 
+// ①-2 글자 틀 배치는 목표 글자(정답 음절)로 처음부터 정해요(2026-12-07): frameFor(글자, 수준) — 11172자 × 수준 3
+//      학생이 고르는 조각은 인자에 없어요(같은 글자·수준이면 늘 같은 결과). 방향 = 모음 종류, 받침 칸 = 받침 유무, 겹받침 = f/f2, 「없음」 덧칸 = 어려움 + 받침 없음
+const Dl = require('../../js/hangul-dial.js');
+let fb = 0, fcnt = { v: 0, h: 0, m: 0 }, gcnt = 0;
+for (let c = 0xAC00; c <= 0xD7A3; c++) {
+  const ch = String.fromCharCode(c), j = L.jamoOf(ch), want = VV.includes(j.v) ? 'v' : HV.includes(j.v) ? 'h' : 'm';
+  ['easy', 'normal', 'hard'].forEach(lv => {
+    const t = L.frameFor(ch, lv), t2 = L.frameFor(j, lv), base = L.layoutOf(want, !!j.f, j.fp.length > 1);
+    if (t.o !== want || t.hasF !== !!j.f || !!t.f2 !== j.dblF || !!t.v2 !== (want === 'm')) fb++;
+    if (JSON.stringify(t) !== JSON.stringify(t2)) fb++;                                   // 글자 문자열 · jamoOf 결과 같은 답
+    if (['c', 'v', 'v2', 'f', 'f2'].some(k => JSON.stringify(t[k]) !== JSON.stringify(base[k]))) fb++;
+    if (t.ghostF !== (lv === 'hard' && !j.f)) fb++; if (t.ghostF) gcnt++;
+    const keys = ['c', 'v'].concat(t.v2 ? ['v2'] : [], t.hasF ? ['f'] : [], t.f2 ? ['f2'] : []);
+    const area = keys.reduce((a, k) => a + t[k][2] * t[k][3], 0); if (area !== 10000) fb++;   // 틀을 꽉 채움(배치표 격자 시험과 같은 칸)
+    if (lv === 'hard') fcnt[t.o]++;
+  });
+  if (Dl.boardOrient(j) !== (want === 'h' ? 'h' : 'v')) fb++;                              // 다이얼 판도 목표 글자로(가로형 = 자음 위·모음 아래)
+}
+eq(fb, 0, '11172자 × 3수준: 틀 배치 = 목표 글자(방향·받침·겹받침·「없음」 덧칸) · 다이얼 판 배치'); eq(fcnt.v + fcnt.h + fcnt.m, 11172); eq(fcnt.h, 19 * 5 * 28, '가로형 글자 수'); eq(gcnt, 19 * 21, '「없음」 덧칸 = 어려움 받침 없는 글자');
+// 예시: 홍 = 가로형+받침(위 초성 38% · 가운데 중성 28% · 아래 받침 34%), 감 = 세로형+받침, 아기 = 세로형 받침 없음, 우유 = 가로형 받침 없음, 뷔 = 합성형
+eq(L.frameFor('홍', 'easy'), { c: [0, 0, 100, 38], v: [0, 38, 100, 28], f: [0, 66, 100, 34], hasF: true, o: 'h', ghostF: false }, '홍 = 가로형 + 받침');
+eq([L.frameFor('감').o, L.frameFor('감').hasF], ['v', true]); eq([L.frameFor('아').o, L.frameFor('기').hasF], ['v', false]); eq([L.frameFor('우').o, L.frameFor('유').hasF], ['h', false]);
+eq(L.frameFor('뷔', 'easy').o, 'm'); eq(L.frameFor('뷔', 'easy').v2, [66, 0, 34, 100]); ok(L.frameFor('뷔', 'hard').ghostF && !L.frameFor('뷔', 'easy').ghostF, '뷔: 어려움만 「없음」 덧칸');
+eq(L.frameFor('아', 'hard').c, [0, 0, 50, 100], '어려움 받침 없는 글자도 칸은 받침 없는 배치 그대로(덧칸은 겹쳐 보이기만)'); eq(L.frameFor('아', 'hard').f, L.GHOST_F);
+// 단계·학생 선택과 무관: 낱말의 모든 단계(구경·시범·채우기)에서 그 글자의 틀은 한 가지
+['홍합무국', '감', '우유', '뷔페', '닭갈비', '돼지고기김치볶음밥'].forEach(w => ['easy', 'normal', 'hard'].forEach(lv => ['level', 'all'].forEach(sc => {
+  const P = L.planWord(lv, w, true, { scope: sc }), seen = {};
+  P.steps.forEach(st => { if (st.kind === 'hear') return; const k = JSON.stringify(L.frameFor(P.syls[st.si], lv)); if (seen[st.si] && seen[st.si] !== k) fb++; seen[st.si] = k; });
+}))); eq(fb, 0, '단계마다 같은 틀');
+
 // ② 보기 조각: 11172자 × (어려움 모든 칸) — 정답 한 개, 같은 조각 두 번 없음, 같은 칸 조각만
 let pb = 0, pc = 0;
 for (let c = 0xAC00; c <= 0xD7A3; c += 3) { const j = L.jamoOf(String.fromCharCode(c)); L.rolesOf(j, 'hard').forEach(r => { const a = L.answerOf(j, r), pool = L.poolFor('hard', r, a, c); pc++;

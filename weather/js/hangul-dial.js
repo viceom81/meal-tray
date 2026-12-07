@@ -10,7 +10,8 @@
  *       가운데 틀에 멈춘 자모는 「후보」일 뿐 — 자동으로 정해지지 않아요(onConfirm = Enter/Space, board 의 「✓ 정해요」).
  *       → {el, step(d), goto(i, ms), index(), value(), lock(), setActive(on), showAns(on), hintDir(d), refit(), destroy()}
  *   JMHangulDial.board(hostEl, {syl, level, roles, todo, locked, hintSec, speak, ding, msg, onPreview, onRight, onWrong, onDone, onHint(도움 단계 l · 0 = 지움), demo, word, si, tempo, still})
- *       글자 하나의 다이얼 판: 정석 글자 틀 모양(윗줄 자음·모음, 아랫줄 받침) + ▲ · ✓ 정해요 · ▼.
+ *       글자 하나의 다이얼 판: 목표 글자의 정석 틀 모양 + ▲ · ✓ 정해요 · ▼. 배치는 목표 글자(정답)로 처음부터 정해요(boardOrient):
+ *       세로형·합성형 = 윗줄 자음·모음 + 아랫줄 받침 / 가로형(ㅗㅛㅜㅠㅡ) = 자음 위 · 모음 그 아래 · 받침 맨 아래(학생이 돌리는 후보와 상관없이 그대로).
  *       「정해요」: 맞으면 딩 + 자모 소리 · 초록 고정 · 다음 다이얼 열림 / 틀리면 빨강·X 없이 「다시 돌려 봐요」 + 방향(▲/▼) 힌트.
  *       시간 지연 도움 사다리(JMHangulLogic.hintDelays): ① 방향 단추(또는 정답이면 「정해요」) 반짝 → ② 다이얼에 방향 화살표·정답 자리 표시 → ③ 다이얼이 천천히 정답까지(정하는 건 학생).
  *       demo:true = 구경(쉬움 첫 낱말): 다이얼이 저절로 정답까지 돌고 「정해요」가 눌리는 장면.
@@ -85,6 +86,8 @@
   function dirTo(idx, ans, n) { var fw = mod(ans - idx, n); if (!fw) return 0; return fw <= n - fw ? 1 : -1; }
   /** 다이얼 판의 역할: 자음·모음(+받침 — 받침이 있거나 어려움). 합성 모음·겹받침은 한 칸 */
   function rolesFor(s, levelId) { return ['c', 'v'].concat(s && (s.f || lvId(levelId) === 'hard') ? ['f'] : []); }
+  /** 다이얼 판 배치: 'h' 가로형(자음 위·모음 아래 세로로 쌓기) · 'v' 세로형·합성형(자음·모음 옆으로). 목표 글자 s 로만 정해요 */
+  function boardOrient(s) { return s && s.o === 'h' ? 'h' : 'v'; }
   function answerFor(s, r) { return r === 'c' ? s.c : r === 'v' || r === 'v2' ? s.v : (s.f || NONE); }
   /** 조각 방식의 칸 목록(v2·f2 포함) → 다이얼 역할(v2→v, f2→f, 겹치지 않게) */
   function mapRoles(roles) { var out = []; (roles || []).forEach(function (r) { var k = r === 'v2' ? 'v' : r === 'f2' ? 'f' : r; if (out.indexOf(k) < 0) out.push(k); }); return out; }
@@ -93,7 +96,7 @@
   function judge(answer, cand) { return !!answer && answer === cand; }
 
   var api = { ORDER: ORDER, MAG: MAG, NONE: NONE, fullList: fullList, listFor: listFor, startFor: startFor, magnetFor: magnetFor, snapIndex: snapIndex, dirTo: dirTo, mod: mod,
-    rolesFor: rolesFor, answerFor: answerFor, mapRoles: mapRoles, passSound: passSound, judge: judge };
+    rolesFor: rolesFor, boardOrient: boardOrient, answerFor: answerFor, mapRoles: mapRoles, passSound: passSound, judge: judge };
   if (!global || !global.document) return api;
 
   /* ═════════ 화면 ═════════ */
@@ -234,7 +237,7 @@
     var stillF = function () { return o.still != null ? !!o.still : reduced(); };
     var B = { dials: {}, cur: null, busy: false, timers: [], ht: [], rec: null, dead: false, lastSay: 0, saidJ: null, demo: !!o.demo, help: 0 };
     var hasF = roles.indexOf('f') >= 0;
-    var root = doc.createElement('div'); root.className = 'hdb' + (hasF ? ' hdb-hasf' : '') + (o.compact ? ' hdb-compact' : '');
+    var root = doc.createElement('div'); root.className = 'hdb hdb-o' + boardOrient(s) + (hasF ? ' hdb-hasf' : '') + (o.compact ? ' hdb-compact' : '');
     function cell(r) { return '<div class="hdb-cell hdb-' + r + '" data-r="' + r + '"><span class="hdb-lab"><i class="hdb-mk"></i>' + ROLE_NM[r] + '</span><div class="hdb-host"></div></div>'; }
     root.innerHTML = '<div class="hdb-blk"><div class="hdb-r1">' + cell('c') + cell('v') + '</div>' + (hasF ? '<div class="hdb-r2">' + cell('f') + '</div>' : '') + '</div>' +
       '<div class="hdb-ctl"><button type="button" class="hf-btn hdb-step hdb-up" data-hd="up" aria-label="한 칸 위로 돌리기">▲</button>' +

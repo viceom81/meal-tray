@@ -137,6 +137,9 @@
 .hf-slot.hf-v { --sx: var(--vx); --sy: var(--vy); --sw: var(--vw); --sh: var(--vh); background: rgba(255,224,214,.55); border-color: var(--pink-d); }
 .hf-slot.hf-f { --sx: var(--fx); --sy: var(--fy); --sw: var(--fw); --sh: var(--fh); background: rgba(220,244,210,.6); border-color: var(--grn-d); }
 .hf-fr.hf-fclosed .hf-slot.hf-f { opacity: 0; pointer-events: none; }
+/* 받침 없는 글자(어려움)의 「없음」 덧칸: 틀 칸 배치는 그대로, 받침 차례에만 아래쪽에 겹쳐 열리고 자음·모음 조각은 잠깐 흐리게 */
+.hf-fr[data-gf="1"] .hf-slot.hf-f { border-style: dashed; background: rgba(236,248,230,.94); transition: opacity .3s ease; }
+.hf-layer.hf-gfon .hf-pc:not([data-r="f"]) { opacity: .28; }
 .hf-slot.hf-c.hf-on { background: var(--sky-l); } .hf-slot.hf-v.hf-on { background: var(--pink-l); } .hf-slot.hf-f.hf-on { background: var(--grn-l); }
 .hf-slot.hf-next { animation: hf-breathe 3s ease-in-out infinite; }
 .hf-slot .hf-mk { position: absolute; left: calc(var(--r) * .45); top: calc(var(--r) * .4); height: clamp(16px, 22%, 34px); aspect-ratio: 1; opacity: .75; }

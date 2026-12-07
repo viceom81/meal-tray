@@ -1,5 +1,5 @@
 /* hangul-dial.css — 「글자 짝꿍」 다이얼 조작 (js/hangul-dial.js · 활동 연결 js/hangul-flip.js). 접두사 hd-(다이얼) · hdb-(판) · hfm-dial(위젯)
-   다이얼 = 세로로 도는 자물쇠 숫자판: 가운데 틀(후보) + 위아래 이웃 글자 흐리게. 판 = 정석 글자 틀 모양(윗줄 자음·모음, 아랫줄 받침) + ▲ · ✓ 정해요 · ▼.
+   다이얼 = 세로로 도는 자물쇠 숫자판: 가운데 틀(후보) + 위아래 이웃 글자 흐리게. 판 = 목표 글자의 정석 틀 모양(세로형: 윗줄 자음·모음 / 가로형 hdb-oh: 자음 위·모음 아래 · 받침은 맨 아래) + ▲ · ✓ 정해요 · ▼.
    크기는 .hf-root 의 container 단위(cqw·cqh)로: 1920x1080 · 1820x2048 · 540x1200 · 844x390. 단추 56px 이상, 터치 touch-action:none.
    움직임 줄이기 · ?fx=lite · html.mg-zoom 에서는 전환 없음(관성·스냅도 js 에서 즉시). */
 
@@ -48,12 +48,28 @@
   .hf-root .hdb-lab { display: none !important; }
 }
 .hdb-blk { display: flex; flex-direction: column; align-items: center; gap: var(--g); }
+/* 가로형 글자(ㅗㅛㅜㅠㅡ — 목표 글자로 처음부터): 자음 다이얼 위 · 모음 다이얼 그 아래 · 받침 다이얼 맨 아래(글자 틀과 같은 모양) */
+.hf-root .hdb.hdb-oh { --ih: clamp(30px, min(8.4cqh, 5.6cqw), 96px); }
+.hf-root .hdb.hdb-oh.hdb-hasf { --ih: clamp(26px, min(5.6cqh, 5cqw), 72px); }
+@container (orientation: portrait) {
+  .hf-root .hdb.hdb-oh { --ih: clamp(38px, min(4.2cqh, 10cqw), 90px); }
+  .hf-root .hdb.hdb-oh.hdb-hasf { --ih: clamp(32px, min(3.1cqh, 9cqw), 72px); }
+}
+@container (max-height: 520px) and (orientation: landscape) {
+  .hf-root .hdb.hdb-oh { --ih: clamp(26px, 10cqh, 46px); }
+  .hf-root .hdb.hdb-oh.hdb-hasf { --ih: clamp(22px, 7.4cqh, 32px); }
+}
+.hdb.hdb-oh .hdb-r1 { flex-direction: column; }
+.hdb.hdb-oh .hdb-r1 .hdb-cell { width: calc(var(--dw) * 2); }
+.hdb.hdb-oh .hdb-r1 .hdb-v .hdb-lab { display: none; }
 .hdb-r1, .hdb-r2 { display: flex; gap: 0; }
 .hdb-cell { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: var(--dw); }
 .hdb-r2 .hdb-cell { width: calc(var(--dw) * 2); }
 .hdb-host { height: calc(var(--ih) * 3); }
 .hdb-r1 .hdb-c .hd { border-radius: calc(var(--ih) * .34) 0 0 calc(var(--ih) * .34); }
 .hdb-r1 .hdb-v .hd { border-radius: 0 calc(var(--ih) * .34) calc(var(--ih) * .34) 0; }
+.hdb.hdb-oh .hdb-r1 .hdb-c .hd { border-radius: calc(var(--ih) * .34) calc(var(--ih) * .34) 0 0; }
+.hdb.hdb-oh .hdb-r1 .hdb-v .hd { border-radius: 0 0 calc(var(--ih) * .34) calc(var(--ih) * .34); }
 .hdb-lab { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: max(13px, calc(var(--ih) * .26)); line-height: 1.1; color: #5A6A78; height: 1.2em; }
 .hdb-mk { display: block; width: .8em; height: .8em; background: currentColor; }
 .hdb-c .hdb-mk { color: #17597F; border-radius: 22%; } .hdb-v .hdb-mk { color: #9C3A22; border-radius: 50%; } .hdb-f .hdb-mk { color: #2A6B27; clip-path: polygon(50% 0, 100% 100%, 0 100%); }

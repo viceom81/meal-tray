@@ -90,7 +90,7 @@ inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst
 
 ## 3-1. 조작: 다이얼 돌리기(input 'dial', 2026-12-07) — `js/hangul-dial.js` · `css/hangul-dial.css`
 목업 `mockup/hangul-flip.html`(다이얼 시안)을 실제 활동에 넣은 것. **조작 방식만** 바뀌고, 만들 글자·미리 채운 글자·긴 낱말 덩어리·단계(구경·빈칸 하나·빈칸 둘)는 `planWord` 그대로예요.
-- 조각 트레이 자리에 **다이얼 판**: 정석 글자 틀 모양(윗줄 자음·모음, 아랫줄 받침 — 받침 있는 글자·어려움) + 오른쪽(세로 화면은 아래) ▲ · ✓ 정해요 · ▼(56px↑).
+- 조각 트레이 자리에 **다이얼 판**: 목표 글자의 정석 틀 모양(세로형·합성형 = 윗줄 자음·모음 / 가로형 ㅗㅛㅜㅠㅡ = 자음 위·모음 그 아래, 받침 다이얼은 맨 아래 — 받침 있는 글자·어려움. `JMHangulDial.boardOrient(목표 글자)`, 돌리는 후보와 상관없이 그대로) + 오른쪽(세로 화면은 아래) ▲ · ✓ 정해요 · ▼(56px↑).
 - 다이얼: ㄱ에서 위로 밀면 ㄴㄷㄹㅁㅂㅅㅇ… (끝 → 처음 순환), 위아래 이웃 글자 흐리게. 지날 때마다 소리값(그·느·드 · 아 · 윽/은, 소리 없는 ㅇ 은 조용히). 놓으면 가장 가까운 글자에 스냅.
   끌기(마우스·터치 pointer events, `touch-action:none`) · 가볍게 쓸기(한 칸) · 세게 쓸기(관성) · 이웃 글자 톡(한 칸) · 마우스 휠 · 키보드 ↑↓ · ▲▼. `role="spinbutton"` · `aria-valuetext`(예 「ㄷ (드)」) · Enter/Space = 정해요.
 - 가운데 틀에 멈춘 자모는 **후보**(글자 틀 칸에 점선 조각으로 미리 보임)일 뿐 — 자동 고정 없음. 「✓ 정해요」: 맞으면 딩+자모 소리·초록 고정·다음 다이얼 열림 / 틀리면 빨강·X 없이 「다시 돌려 봐요 ▲」 + 방향 단추 반짝.
@@ -108,7 +108,7 @@ var d = JMHangulDial.render(hostEl, { list: JMHangulDial.listFor('hard', 'c', '�
 d.step(1); d.goto(2, 600); d.value(); d.index(); d.lock(); d.destroy();
 // 글자 하나 다이얼 판(활동이 쓰는 것)
 JMHangulDial.board(hostEl, { syl: JMHangulLogic.jamoOf('닭'), level: 'hard', todo: ['c','v','f'], speak, ding, msg, onPreview(r, j, state), onRight(r, j, rec), onWrong, onDone });
-// 순수 계산(node): listFor · fullList · startFor · magnetFor · snapIndex · dirTo · rolesFor · answerFor · mapRoles · passSound
+// 순수 계산(node): listFor · fullList · startFor · magnetFor · snapIndex · dirTo · rolesFor · boardOrient · answerFor · mapRoles · passSound
 ```
 
 ## 3-2. 글자 보기 힌트(2026-12-07) — 그림 누르면 잠깐 보기 · 「👁 글자 보기」 고정 토글
@@ -183,6 +183,7 @@ L.planWord('easy', '돼지고기김치볶음밥', false, {scope:'chunks'}) // bu
 L.planWord('easy', '돼지고기김치볶음밥', false, {scope:'all'})    // build:[0..8] 모든 글자, buildChunks:[0,1,2]
 L.SCOPES  // [{id:'level',name:'수준대로',label:'수준대로 만들기'},{id:'chunks',…},{id:'all',name:'모든 글자',label:'모든 글자 만들기'}]   L.clampScope('x') // 'level'
 L.layoutOf('m', true) // 합성형 + 받침 칸 비율 {c,v,v2,f}
+L.frameFor('홍', 'easy') // 목표 글자로 정하는 틀 배치 {c:[0,0,100,38], v:[0,38,100,28], f:[0,66,100,34], hasF:true, o:'h', ghostF:false}
 L.fitPreview([4,2,3], 600) // 긴 낱말 미리보기 칸 크기 {rows, cell, …}
 L.addChunks(['오늘특식'])  // 덩어리 사전 더하기(1~4글자)
 L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 핵심 덩어리 번호(마지막 덩어리 먼저)
@@ -193,7 +194,7 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 |---|---|---|---|
 | 쉬움 | 기본 자음 14 · 단모음 10(ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ) · 받침 없음 (140자) | 쌍자음·ㅐㅒㅔㅖ·합성 모음·받침 있는 글자 | 핵심 덩어리 1개 |
 | 보통 | + 쌍자음 ㄲㄸㅃㅆㅉ · ㅐㅒㅔㅖ (받침 없음, 19×14 = 266자) | 받침·합성 모음 | 덩어리 2개 |
-| 어려움 | 전부(받침 칸 열기, 합성 모음·겹받침은 조각 2개) | 없음 | 전부 |
+| 어려움 | 전부(받침까지 · 받침 없는 글자는 「없음」, 합성 모음·겹받침은 조각 2개) | 없음 | 전부 |
 
 - 핵심 덩어리 = `L.pickKeyChunks(chunks, 수준)` 한 함수(활동·학습지 공용, 2026-12-06 개정): 음식 이름의 중심인 **마지막 덩어리**(볶음밥·국·찌개·김치 등 음식 종류)를 먼저 골라요. 뒤에서부터 「그 수준에서 만들 글자가 하나라도 있는 덩어리」만 세어 쉬움 1개 · 보통 2개 · 어려움 전부. 마지막 덩어리에 만들 글자가 없으면 그 앞 덩어리로 넘어가고, 하나도 없으면 `[]` → 「들어요 → 정해요」. 반환은 덩어리 번호 오름차순, 핵심 = 마지막 원소(`planWord(...).keyChunk`).
   - 예: 돼지고기|김치|볶음밥 → 쉬움 [1] 김치(볶음밥은 세 글자 모두 받침이라 쉬움·보통에서 못 만들어요) · 보통 [0,1] 돼지고기+김치 · 어려움 전부. 유기농|바나나|우유 → 쉬움 우유 · 보통 바나나+우유. 배추|김치 → 쉬움 김치. 꽃게|탕 → 쉬움 [] (들어요) · 보통 꽃게(게).
@@ -201,6 +202,9 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 
 ## 7. 글자 틀 배치(FRAME_LAYOUT, % [x, y, 폭, 높이])
 설계서 `docs/hangul-flip-design.md` 「글자 틀 배치표」와 같아요. 합성형 `m`: 받침 없음 c[0,0,66,54] · v(가로 조각)[0,54,66,46] · v2(세로 조각)[66,0,34,100] / 받침 있음 c[0,0,66,36] · v[0,36,66,26] · v2[66,0,34,62] · f[0,62,100,38]. 겹받침은 받침 칸을 반씩(f 왼쪽 · f2 오른쪽). 학습지(C팀)도 이 값을 쓰면 활동과 같아요.
+- **틀 배치는 목표 글자(정답 음절)로 처음부터 정해요(2026-12-07)** — `L.frameFor(글자 또는 jamoOf 결과, 수준)` 한 함수. 방향(세로형 v · 가로형 h · 합성형 m)·받침 칸 유무·겹받침(f/f2)이 첫 화면부터 정석이고, 학생이 어떤 조각(다이얼 후보)을 고르든·어느 단계든 칸 위치·비율이 바뀌지 않아요(예: 홍 = 가로형+받침, 감 = 세로형+받침, 아기 = 세로형 받침 없음, 우유 = 가로형 받침 없음, 뷔 = 합성형).
+  누르기·다이얼·쉬움 구경·보통 시범·위젯(mount)·미리 채운 글자·완성 연출·단독 앱(hangul/)이 모두 이 배치를 써요. 정답과 다른 모양의 후보(가로형 칸에 ㅏ)는 그 칸 안에 그려지고 틀은 그대로 → 「정해요」에서 틀림 안내.
+  `ghostF` = 어려움에서 받침 없는 글자(「없음」을 골라요): 틀 칸은 받침 없는 배치 그대로 두고, 받침 차례에만 아래쪽 덧칸(`L.GHOST_F` [0,76,100,24])이 겹쳐 열려요(자음·모음 조각은 잠깐 흐리게). 이전의 「모음을 정하면 칸이 0.28초 동안 가로형으로 바뀜」·「어려움은 모음을 정한 뒤 받침 칸이 열림」은 없앴어요.
 
 ## 8. 시험
 - `node test/hangul/hangul-logic.test.mjs` · `node test/hangul/hangul-ext.test.mjs` (11172자 왕복, 겹받침·쌍자음·합성 모음, splitWord, normalizeMenu, isBuildable)
@@ -209,4 +213,5 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 - `node test/hangul/hangul-peek.test.mjs` (글자 보기: 설정 합치기·값 다듬기·기본 조건·도움 기록 규칙·별 계산·저장 병합)
 - `python3 test/hangul/hangul-peek.pw.py [출력폴더] [대표 스크린샷 폴더]` (4개 화면 × 보통 「비」 누르기·다이얼 · 어려움 「닭갈비」 · 긴 낱말 all: 그림 누르기 → 보였다 사라짐(시간차 두 장) · 토글 켬/끔 · 겹침·56px · 키보드 · ?fx=lite · 사다리 1단계 그림 안내 · 쉬움 기본 · 톱니 병합 · 위젯)
 - `node test/hangul/hangul-dial.test.mjs` (다이얼 목록 수준별·순환·스냅·방향·정답 판정·합성 모음/겹받침 한 항목)
+- `python3 test/hangul/hangul-frame.pw.py [출력폴더] [대표 스크린샷]` (틀 정석 배치: 1920x1080·844x390·540x1200 × 수준 3 × 누르기·다이얼 × 홍합무국·감·우유·뷔페 — 첫 화면·틀린 후보·칸 정할 때마다 frameFor 와 같음, 다이얼 판 가로형 = 자음 위·모음 아래)
 - `python3 test/hangul/hangul-dial.pw.py [출력폴더] [대표 스크린샷]` (다이얼 모드 4개 화면 × 아기·감·곰·닭갈비, 끌기·터치·▲▼·↑↓·휠, 정해요 없이 확정 안 됨·틀릴 때 힌트, 꾹 눌러 바꾸기·저장 병합, 위젯, ?fx=lite) — 시험 쪽 `test/hangul/dial.html`
