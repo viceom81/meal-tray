@@ -192,6 +192,8 @@
   "character": "neutral",
   "scene": {
     "json": "schools/baebong/scene.json",
+    "menuImg": "schools/baebong/img/char/menu_mascot.png",
+    "menuScale": 1.7,
     "img": {},
     "horizon": 0.18,
     "sky": null,

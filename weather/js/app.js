@@ -885,7 +885,8 @@
   }
   // 정이·무니가 없는 학교(학교 프로필 character 'neutral', js/school.js): 장면 속 마스코트 자리에 학교 무관 「메뉴」 표지판
   var NO_MASCOT = !!(window.JMSchool && !JMSchool.has('mascot'));
-  function mascotImg() { if (NO_MASCOT) return V('schools/neutral/menu.svg'); return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
+  function schoolMenuArt() { var sc = window.JMSchool && JMSchool.profile && JMSchool.profile.scene; return sc && sc.menuImg ? sc : null; }   // 학교 프로필 scene.menuImg(그 학교 마스코트+메뉴 표지판), 없으면 학교 무관 표지판
+  function mascotImg() { if (NO_MASCOT) return V(schoolMenuArt() ? schoolMenuArt().menuImg : 'schools/neutral/menu.svg'); return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
   // 말풍선·메뉴 바·학습 모음 창에 보이는 정이·무니: 오늘의 모습(js/mascot-daily.js). 장면 속 마스코트(옷 층)는 mascotImg 그대로예요.
   function bubbleImg() { return window.JMDaily && JMDaily.poseUrl ? JMDaily.poseUrl() : mascotImg(); }
   function openSoon(b) {
@@ -1345,7 +1346,7 @@
       getJSON('bar/bar_spec.json', { icon_base: 'bar/icons/', bar: { auto_hide_sec: 30, show_coming_soon: true, speak_label_on_tap: true }, buttons: [] })
     ]).then(function (r) {
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
-      if (NO_MASCOT) { S.mascot = { x: S.mascot.x, y: S.mascot.y - 6, w: S.mascot.w, h: S.mascot.h, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }
+      if (NO_MASCOT) { var ma = schoolMenuArt(), ms = ma && +ma.menuScale > 1 ? +ma.menuScale : 1, mw = S.mascot.w * ms, mh = S.mascot.h * ms; S.mascot = { x: S.mascot.x - (mw - S.mascot.w), y: S.mascot.y - 6 - (mh - S.mascot.h), w: mw, h: mh, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }
       placeMascot(); mascotLoop(); buildBar();
       return load();
     }).catch(function (e) { console.warn('[상황판] 첫 자료를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); })

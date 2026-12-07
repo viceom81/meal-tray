@@ -180,22 +180,85 @@
     if (o.hasOwnProperty(level)) o[level] = !!on;
     return o;
   }
-  // 이름을 줄로 나눈다: 6글자까지 한 줄, 12글자까지 두 줄(띄어쓰기가 있으면 가운데에 가까운 띄어쓰기에서), 그보다 길면 세 줄
-  function traceLines(name) {
-    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(), ch = Array.from(s), n = ch.length;
-    if (n <= 6) return [s];
-    var parts = n <= 12 ? 2 : 3, out = [], words = s.split(' ');
-    if (parts === 2 && words.length > 1) {
-      var best = null;
-      for (var i = 1; i < words.length; i++) {
-        var a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), d = Math.abs(Array.from(a).length - Array.from(b).length);
-        if (!best || d < best.d) best = { a: a, b: b, d: d };
+  // ---------- 이름 줄 나누기(낱말 묶음 단위, 2026-12) ----------
+  // 두 줄 이상으로 보여 줄 때 낱말 가운데서 끊기지 않도록(임연수카/레구이 ✗ → 임연수/카레구이 ✓) 낱말 묶음(음식 종류·재료·꾸밈말 목록)과
+  // 띄어쓰기 자리에서만 끊는다. 목록에 없는 글자는 이어 붙여 한 덩어리(모르는 낱말도 안 쪼갬). 6글자 넘는 한 덩어리만 글자 수로 나눔.
+  var WORDS = ('밥 죽 국 탕 찌개 전골 볶음밥 덮밥 비빔밥 볶음 무침 나물 생채 겉절이 김치 깍두기 섞박지 조림 장조림 찜 구이 튀김 부침 전 샐러드 스튜 카레 카레라이스 하이라이스 스프 수프 우동 국수 소면 면 파스타 스파게티 라멘 막국수 떡볶이 떡볶음 탕수육 돈까스 돈가스 까스 스테이크 함박스테이크 햄버거 버거 샌드위치 토스트 김밥 주먹밥 초밥 유부초밥 만두 순대 장아찌 쌈 쌈장 과일 주스 쥬스 요구르트 요거트 케이크 케익 빵 말이 계란말이 산적 꼬치 강정 냉채 초무침 초회 초절임 피클 젤리 아이스크림 도넛 너겟 맛탕 불고기 주물럭 갈비 떡갈비 닭갈비 샤브샤브 수제비 칼국수 찹스테이크 오믈렛 스크램블에그 에그 육전 화채 라떼 슈 칩 바 볼 프라이 튀김 후라이드 커틀릿 ' +
+   '돼지 돼지고기 돈육 쇠고기 소고기 고기 닭 닭고기 닭다리 닭다리살 닭봉 닭살 가슴살 등심 안심 목살 삼겹살 오리 훈제 생선 고등어 자반 갈치 꽁치 임연수 가자미 동태 명태 삼치 연어 코다리 낙지 오징어 갑오징어 새우 건새우 멸치 잔멸치 꽃게 홍합 바지락 해물 어묵 맛살 꽃맛살 게맛살 두부 순두부 계란 달걀 메추리알 감자 고구마 호박 애호박 가지 버섯 느타리 새송이 표고 양송이 팽이 콩나물 숙주 시금치 아욱 냉이 미역 미역줄기 다시마 김 배추 양배추 무 무말랭이 당근 양파 대파 마늘 마늘쫑 고추 풋고추 브로콜리 브로컬리 오이 토마토 옥수수 콩 팥 보리 현미 흑미 찹쌀 잡곡 수수 귀리 기장 우엉 연근 도라지 더덕 고사리 취나물 깻잎 상추 부추 쑥갓 미나리 파채 무청 시래기 묵 도토리묵 청포묵 당면 떡 곤약 소시지 비엔나 햄 스팸 베이컨 치즈 모짜렐라 크림 버터 마요 간장 고추장 된장 청국장 들깨 참깨 들기름 참기름 깨 매콤 달콤 바삭 얼큰 담백 새콤 시원 얼려 떠먹는 짜먹는 수제 한우 우리밀 일본식 중국식 경상도식 전주식 홍콩식 충무식 직화 통 불 순살 양념 소스 케첩 카레 짜장 짬뽕 치킨 치즈 사과 배 귤 감귤 한라봉 바나나 딸기 포도 수박 참외 메론 멜론 망고 키위 파인애플 오렌지 레몬 요플레 우유 두유 묵은지 총각 단무지 오이지 매실 유자 청 깻 들 참 김가루 미니 모듬 삼색 오색 야채 채소 과일 열대 한입 매운 하얀 흑임자 보리 깨 현미 쑥 봄동 순 부 곡물 통곡물 마요 소보로 후리카케 날치알 명란 명엽채 실곤약 와사비 바게트 베리 블루베리 토마토소스 미트볼 스크램블 회오리감자 양상추 도시락 참치 곤약면 골뱅이 새우젓 얼려먹는 우엉채 실채 츄러스 바베큐 핫타코 쿠스쿠스 삼각 무국 소고기무국 순대 사골 만둣국 비지 콩비지 막걸리 주먹 오징어채 채 젓').split(/\s+/).filter(Boolean);
+  var LEX = {}; WORDS.forEach(function (w) { LEX[w] = 1; });
+  var MAXW = Math.max.apply(null, WORDS.map(function (w) { return w.length; }));
+  function segment(s) {
+    var ch = Array.from(s), n = ch.length, best = new Array(n + 1), prev = new Array(n + 1);
+    best[0] = 0;
+    for (var i = 1; i <= n; i++) {
+      best[i] = best[i - 1]; prev[i] = [i - 1, 0];   // 모르는 글자 하나
+      for (var l = 1; l <= Math.min(MAXW, i); l++) {
+        var w = ch.slice(i - l, i).join('');
+        if (LEX[w]) { var sc = best[i - l] + l * l + (l > 1 ? 1 : 0); if (sc > best[i]) { best[i] = sc; prev[i] = [i - l, 1]; } }
       }
-      if (Math.max(Array.from(best.a).length, Array.from(best.b).length) <= 8) return [best.a, best.b];
     }
-    var nos = ch.filter(function (c) { return c !== ' '; }), per = Math.ceil(nos.length / parts);
-    for (var k = 0; k < nos.length; k += per) out.push(nos.slice(k, k + per).join(''));
-    return out;
+    var toks = [], i2 = n;
+    while (i2 > 0) { var p = prev[i2]; toks.unshift({ t: ch.slice(p[0], i2).join(''), k: p[1] }); i2 = p[0]; }
+    // 모르는 글자는 이어 붙여 한 덩어리, 낱글자 낱말(무·김·파…)은 모르는 덩어리 옆이면 그 덩어리에 붙임
+    var out = [];
+    toks.forEach(function (x) { out.push({ t: x.t, k: x.k && x.t.length > 1 ? 1 : (x.k ? 2 : 0) }); });
+    var merged = [];
+    out.forEach(function (x, idx) {
+      var last = merged[merged.length - 1];
+      if (x.k === 0 && last && last.k === 0) { last.t += x.t; return; }
+      merged.push({ t: x.t, k: x.k });
+    });
+    for (var pass = 0; pass < 4; pass++) {
+      var m2 = [];
+      merged.forEach(function (x) {
+        var last = m2[m2.length - 1];
+        if (last && ((x.k === 2 && last.k === 0) || (last.k === 2 && x.k === 0) || (x.k === 0 && last.k === 0))) { last.t += x.t; last.k = 0; return; }
+        m2.push({ t: x.t, k: x.k });
+      });
+      merged = m2;
+    }
+    return merged.map(function (x) { return x.t; });
+  }
+  function breakName(name, parts) {
+    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+    if (!s) return [''];
+    var units = [];
+    s.split(' ').forEach(function (w, wi) {
+      segment(w).forEach(function (t, ti) {
+        var n = Array.from(t).length;
+        if (n > 6) {   // 아주 긴 한 덩어리(모르는 낱말)만 글자 수로 고르게 쪼갬
+          var k = Math.ceil(n / 6), per = Math.ceil(n / k), cc = Array.from(t);
+          for (var q = 0; q < n; q += per) units.push({ t: cc.slice(q, q + per).join(''), sp: wi > 0 && ti === 0 && q === 0, free: q > 0 });
+        } else units.push({ t: t, sp: wi > 0 && ti === 0 });
+      });
+    });
+    var m = units.length, len = units.map(function (u) { return Array.from(u.t).length; });
+    parts = Math.max(1, Math.min(parts || 2, m));
+    // 줄 수 parts 로 나누는 모든 방법 중: 가장 긴 줄이 짧고 → 줄 길이 차가 작고 → 띄어쓰기에서 끊는 쪽
+    var bestCut = null;
+    (function rec(start, left, cuts) {
+      if (left === 1) {
+        var all = cuts.concat([m]), ls = [], a = 0;
+        all.forEach(function (c) { var t = 0; for (var q = a; q < c; q++) t += len[q]; ls.push(t); a = c; });
+        var mx = Math.max.apply(null, ls), mn = Math.min.apply(null, ls), sp = cuts.filter(function (c) { return units[c].sp; }).length, fr = cuts.filter(function (c) { return units[c].free; }).length;
+        var k = [mx + fr * 2, mx - mn, -sp];
+        if (!bestCut || k[0] < bestCut.k[0] || (k[0] === bestCut.k[0] && (k[1] < bestCut.k[1] || (k[1] === bestCut.k[1] && k[2] < bestCut.k[2])))) bestCut = { k: k, cuts: all };
+        return;
+      }
+      for (var c = start + 1; c <= m - left + 1; c++) rec(c, left - 1, cuts.concat([c]));
+    })(0, parts, []);
+    var res = [], a2 = 0;
+    bestCut.cuts.forEach(function (c) {
+      var line = ''; for (var q = a2; q < c; q++) line += (q > a2 && units[q].sp ? ' ' : '') + units[q].t;
+      res.push(line); a2 = c;
+    });
+    return res;
+  }
+  // 이름을 줄로 나눈다: 6글자까지 한 줄, 12글자까지 두 줄, 그보다 길면 세 줄 — 낱말 묶음·띄어쓰기에서만 끊음(breakName)
+  function traceLines(name) {
+    var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim(), n = Array.from(s.replace(/ /g, '')).length;
+    if (n <= 6) return [s];
+    return breakName(s, n <= 12 ? 2 : 3);
   }
   // 따라 쓰기 판·칸 이름표가 같이 쓰는 배치(가상 단위, 글자 크기 fs=100). 판과 이름표가 같은 viewBox 를 써서, 아이가 쓴 획이 이름표 위에서도 그 자리에 맞는다.
   function traceLayout(name) {
@@ -244,7 +307,7 @@
   function writeKit(raw, n) { var r = readKit(raw); r.level = n; return JSON.stringify(r); }   // days 등 다른 칸은 그대로 둔다
 
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
-    TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
+    TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };

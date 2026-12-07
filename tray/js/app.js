@@ -212,8 +212,8 @@
   function fit(name, wIn, base) {
     var ch = [].concat(Array.from(name)), n = ch.length, one = wIn * 72 / (n * 1.05);
     if (one >= 28 || n <= 4) return { lines: [name], pt: Math.min(base, one) };
-    var half = Math.ceil(n / 2);
-    return { lines: [ch.slice(0, half).join(''), ch.slice(half).join('')], pt: Math.min(base, wIn * 72 / (half * 1.05)) };
+    var ls = C.breakName(name, 2), mx = Math.max.apply(null, ls.map(function (l) { return Array.from(l).length; }));   // 낱말 가운데서 안 끊김(core.breakName)
+    return { lines: ls, pt: Math.min(base, wIn * 72 / (mx * 1.05)) };
   }
   function stageHTML(round, o) {   // o: {filled:all, placed:{}, sample, labels, interactive}
     var h = '';

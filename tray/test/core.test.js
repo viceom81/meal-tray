@@ -81,9 +81,9 @@ ok(C.parseTrace(JSON.stringify(C.setTrace(t2, 3, false)))[3] === false, '저장�
 ok(JSON.stringify(C.setTrace(td, 7, true)) === JSON.stringify(td), '없는 단계는 무시');
 assert.deepStrictEqual(C.traceLines('메론'), ['메론']);
 assert.deepStrictEqual(C.traceLines('삼색나물무침'), ['삼색나물무침']);
-assert.deepStrictEqual(C.traceLines('임연수카레구이'), ['임연수카', '레구이']);
+assert.deepStrictEqual(C.traceLines('임연수카레구이'), ['임연수', '카레구이']);
 assert.deepStrictEqual(C.traceLines('새로나온쌈장무침'), ['새로나온', '쌈장무침']);
-assert.deepStrictEqual(C.traceLines('수제 돈까스 정식'), ['수제', '돈까스 정식']);   // 띄어쓰기에서 나눔(길이 차가 같으면 앞쪽)
+assert.deepStrictEqual(C.traceLines('수제 돈까스 정식'), ['수제', '돈까스 정식']);   // 띄어쓰기·낱말 묶음에서만 나눔(길이 차가 같으면 앞쪽)
 ok(C.traceLines('가나다라마바사아자차카타파하').length === 3, '아주 긴 이름은 세 줄'); ok(true, '줄 나누기');
 ['흑미밥', '삼색나물무침', '임연수카레구이', '새로나온쌈장무침', '가나다라마바사아자차카타파하'].forEach(nm => {
   const L = C.traceLayout(nm);
