@@ -129,6 +129,10 @@ with sync_playwright() as p:
         if W == 1920: pg.screenshot(path=os.path.join(OUT, 'baebong-board.png'))
         else: pg.screenshot(path=os.path.join(OUT, 'baebong-%s.png' % tg))
         leak_check(pg, tg, '첫 화면')
+        nb = pg.evaluate("(()=>{ const n=document.querySelector('.tt-nudge'), st=document.getElementById('stage').getBoundingClientRect(); if(!n) return null; const r=n.getBoundingClientRect(); return [r.left>=st.left-1 && r.right<=st.right+1, Math.round(r.left), Math.round(r.right), Math.round(st.right)]; })()")
+        check(nb is None or nb[0], tg + ' 시간표 말풍선이 화면 안 ' + str(nb))
+        eng = pg.evaluate("[...document.querySelectorAll('.sg-engrave')].filter(e=>getComputedStyle(e).display!=='none').length")
+        check(eng == 0, tg + ' 우체통 개발자 각인 숨김')
         # ③ 창 열기
         wins = [('btn_weather', '날씨', None), ('btn_meal', '급식', '귀리밥'), ('btn_calendar', '달력', None), ('btn_timetable', '시간표', None),
                 ('btn_daily', '하루 일과', None), ('btn_dayopen', '하루 열기', None), ('btn_gallery', '에이랩', None)]
@@ -193,6 +197,7 @@ with sync_playwright() as p:
         check(i['id'] == 'jeongmun' and i['title'] == '정문학교 상황판 · 서울정문학교', tg + ' 정문 제목 그대로')
         check(i['mf'] == 'manifest.webmanifest' and 'jm-no-mascot' not in i['cls'] and 'jm-scene' not in i['cls'], tg + ' 정문 manifest·표시 그대로')
         check('img/mascot/' in i['masc'], tg + ' 정이·무니 그대로')
+        check(pg.evaluate("[...document.querySelectorAll('.sg-engrave')].some(e=>getComputedStyle(e).display!=='none')"), tg + ' 정문 우체통 각인 그대로')
         check(i['ls'], tg + ' 정문 저장소는 진짜 localStorage')
         pg.screenshot(path=os.path.join(OUT, 'jeongmun-%dx%d.png' % (W, H)))
         n = press(pg, 'btn_meal'); pg.wait_for_timeout(2500)

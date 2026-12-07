@@ -277,6 +277,8 @@
         // 학교 그림(engine/wide_* · tall_*): 정문 /wide/ · /tall/ 규칙과 같은 자리(css/style.css)
         '.art img[src*="/engine/wide_"],#envPlates img[src*="/engine/wide_"]{left:-480px;width:2880px}',
         '.art img[src*="/engine/tall_"],#envPlates img[src*="/engine/tall_"]{top:-756px;height:2592px}',
+        // 메시지함 우체통: 정문 개발자 각인·서명은 정문 화면에만(다른 학교는 「메시지함」 글자만)
+        'html.jm-school-other .sg-engrave,html.jm-school-other .sg-dev{display:none!important}',
         'html.jm-off-visitors #visPill,html.jm-off-visitors #visRow{display:none!important}',
         'html.jm-off-eventBroadcast #ecRow,html.jm-off-eventBroadcast #mdSpecialRow{display:none!important}',
         'html.jm-off-jmNews .nv-sec,html.jm-off-jmNews .nv-seg[aria-label="정문 소식 보기"],html.jm-off-jmNews #nvPin,html.jm-off-jmNews #nvMsg{display:none!important}',

@@ -211,6 +211,9 @@ function nudge() {
   const left = parseFloat(n2.style.left) || 1100, top = (parseFloat(n2.style.top) || 170) + (parseFloat(n2.style.height) || 70) + 10;
   el.style.left = (left + (parseFloat(n2.style.width) || 300) / 2) + 'px'; el.style.top = top + 'px';
   host().appendChild(el);
+  // 화면(무대 1920) 밖으로 나가지 않게: 말풍선만 안쪽으로 옮기고 꼬리는 간판을 계속 가리켜요(정문 자리는 그대로 들어와서 바뀌지 않아요)
+  const cx = parseFloat(el.style.left), half = el.offsetWidth / 2, cl = Math.min(Math.max(cx, half + 12), 1920 - half - 12);
+  if (half > 0 && Math.abs(cl - cx) > 0.5) { el.style.left = cl + 'px'; el.style.setProperty('--tail', (cx - cl) + 'px'); }
   const done = () => { el.remove(); clearTimeout(t); };
   const t = setTimeout(done, 30000);
   el.addEventListener('click', (e) => { const a = e.target.closest('button'); if (!a) return; if (a.dataset.a === 'later') TT.skipNudge(); else openSetup(); done(); });
