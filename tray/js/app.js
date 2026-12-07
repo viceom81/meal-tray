@@ -30,7 +30,9 @@
     if (m[old]) lsSet(LS_LEVEL, String(m[old])); lsSet('jm-tray.levelv', '2');
   })();
   var lv = parseInt(Q.get('level') || lsGet(LS_LEVEL), 10); S.level = C.LEVELS[lv] ? lv : 1;
-  var foodCut = {}, allNames = [];
+  var foodCut = {}, allNames = [], schoolPhotos = null;   // schoolPhotos: {한글이름: 사진주소} 학교 전용 사진(학교 프로필 trayPhotos, 배봉초)
+  // 사진 주소 찾기: 그 학교 전용 사진 → 없으면 공용(정문) 사진 목록. 이름은 한글만 남겨 맞춤
+  function photoOf(n) { var k = String(n).replace(/[^가-힣]/g, ''); if (schoolPhotos && schoolPhotos[k]) return schoolPhotos[k]; return foodCut[n] ? C.photoPath(n) : null; }
   // 따라 쓰기 켬/끔(단계별, 기본은 3단계만 켬): localStorage 'jm-tray.trace'
   var traceMap = C.parseTrace(lsGet(C.TRACE_KEY));
   function traceOn() { return !!traceMap[S.level]; }
@@ -192,14 +194,14 @@
     if (S.status === 'ok' && S.day) {
       var r = null, att = S.attempt;
       for (var i = 0; i < 6; i++) {
-        r = C.buildRound({ day: S.day, level: S.level, foodCut: foodCut, allNames: allNames, attempt: att + i });
-        var bad = C.validateRound(r, foodCut);
+        r = C.buildRound({ day: S.day, level: S.level, foodCut: foodCut, photoOf: photoOf, allNames: allNames, attempt: att + i });
+        var bad = C.validateRound(r, foodCut, null, photoOf);
         if (!bad.length) break;
         console.error('[급식판] 검증 실패', bad); r = null;
       }
       if (!r) { // 헷갈리는 그림 없이 오늘 메뉴만으로 안전하게
-        r = C.buildRound({ day: S.day, level: Math.min(S.level, 3), foodCut: foodCut, allNames: allNames, attempt: att });
-        if (C.validateRound(r, foodCut).length) r = null;
+        r = C.buildRound({ day: S.day, level: Math.min(S.level, 3), foodCut: foodCut, photoOf: photoOf, allNames: allNames, attempt: att });
+        if (C.validateRound(r, foodCut, null, photoOf).length) r = null;
       }
       S.round = r;
       if (!r) { S.status = 'error'; }
@@ -685,6 +687,14 @@
     paintMute(); renderLevels();
     try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); } catch (e) { allNames = []; }
     foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
+    var tp = window.JMSchool && JMSchool.profile && JMSchool.profile.trayPhotos;   // 학교 전용 식판 사진(배봉초: photos_baebong/*.jpg + data/baebong/photo-names.json)
+    if (tp && tp.base && tp.names) {
+      try {
+        var nm = await fetch(tp.names, { cache: 'no-cache' }).then(function (r) { return r.json(); });
+        schoolPhotos = {}; nm.forEach(function (n) { schoolPhotos[n] = tp.base + encodeURIComponent(n) + (tp.ext || '.jpg'); });
+        allNames = allNames.concat(nm.filter(function (n) { return !foodCut[n]; }));   // 4단계 헷갈리는 그림 후보에도 넣음
+      } catch (e) { schoolPhotos = null; }
+    }
     window.__tray = { S: S, C: C, T: T };
     loadDay(S.today);
     if (!Q.has('level') && Q.get('pick') !== '0') openPick();   // 시작 화면: 수준 고르기(?level= 로 열면 건너뜀, 「그대로 시작」·바깥·Esc 로도 건너뜀)

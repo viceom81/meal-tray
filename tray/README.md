@@ -16,3 +16,6 @@
 - 글자 짝꿍(상황판 `../weather/js/hangul-*.js`, 2026-12-06): 위 도구 줄 맨 앞 「가+ 급식 글자」(첫 화면부터 늘, 보고 있는 날 메뉴 → 없으면 기본 급식 낱말) · 다 차린 뒤 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면 「가+」. 상황판 관리 「글자 짝꿍」 탭의 `tray` 끄기·config `hangulHooks:false` 면 셋 다 숨어요. 앱은 `window.JMTrayApp`(ymd·day·menus·allPlaced)과 `jm-tray-change` 이벤트만 내놓고, 단추는 `hangul-hooks.js` 가 붙여요.
 - 상황판 연결: 상황판 쪽 메뉴/바로가기에 `../tray/`(같은 오리진) 링크 한 줄을 추가하면 됩니다.
 - 공용 급식 사진 창고(2026-12-07): 원본은 드라이브 「10. 정문상황판/급식 사진」, 목록 `data/meal-photo-index.json`, 찾기 `js/photo-library.js`(메뉴 이름·별칭, 학교 구분 없음 — 아직 앱에 붙이지 않음), 시험 `node tray/test/photo-library.test.js`. 설계·동기화 절차: `../docs/meal-photo-library.md`
+
+- 이름 줄 나누기(2026-12-07): 이름이 두 줄 이상이면 낱말 가운데서 끊지 않고 낱말 묶음(음식 종류·재료·꾸밈말 목록, `core.js` 의 `WORDS`)·띄어쓰기 자리에서만 끊어요(임연수/카레구이, 목화솜/등심탕수육). 칸 이름표(`app.js fit`)와 따라 쓰기(`core.traceLines`)가 같은 `C.breakName(이름, 줄 수)` 를 써요. 목록에 없는 낱말은 한 덩어리로 두고, 6글자 넘는 한 덩어리만 글자 수로 나눠요. 새 메뉴에서 어색하게 끊기면 `WORDS` 에 낱말을 더하세요.
+- 학교 전용 사진(배봉초, 2026-12-07): 학교 프로필 `trayPhotos` {base, ext, names} 가 있으면(`?school=baebong`) `photos_baebong/<이름>.jpg`(대표 381장, 네모 사진 384px)와 `data/baebong/photo-names.json` 을 먼저 쓰고, 없는 메뉴는 공용(정문) 사진으로 이어요. 사진 사용 허락 전이라 배봉 주소에서만 불러요(정문 화면은 그대로). 칸에 꽉 차게 둥근 모서리(`tray.css` 맨 아래).

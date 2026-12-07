@@ -99,10 +99,11 @@
   // 한 판 만들기. foodCut: {메뉴이름:true}(photos_food.json), allNames: photos_food.json 이름 목록
   function buildRound(o) {
     var lv = LEVELS[o.level] || LEVELS[1];
-    var names = slotsOf(o.day), has = function (n) { return !!o.foodCut[n]; };
+    var names = slotsOf(o.day), has = o.photoOf ? function (n) { return !!o.photoOf(n); } : function (n) { return !!o.foodCut[n]; };   // photoOf(이름)→사진 주소|null: 학교 전용 사진 목록(배봉초)
+    var urlOf = o.photoOf || function (n) { return photoPath(n, o.photoBase); };
     var slots = SLOT_ORDER.filter(function (k) { return names[k]; }).map(function (k) {
       var n = names[k];
-      var ph = has(n) ? photoPath(n, o.photoBase) : null;
+      var ph = has(n) ? urlOf(n) : null;
       // sample: 칸에 보이는 견본(정답 사진과 같은 원본). 2단계는 흑백(bw)으로 보여 주고, 사진이 없는 메뉴는 견본 대신 이름표를 보인다
       return { key: k, name: n, photo: ph, sample: lv.sample && ph ? { src: ph, mode: lv.sample } : null,
         forceLabel: lv.sample === 'bw' && !ph, p: SLOTS[k].p, l: SLOTS[k].l, base: SLOTS[k].base, zone: ZONES[k] };
@@ -111,14 +112,14 @@
     var cards = slots.map(function (s, i) { return { id: 't' + i, name: s.name, photo: s.photo, today: true }; });
     if (lv.distract) {
       pickDistractors(slots.map(function (s) { return s.name; }), o.allNames || [], has, r, Math.min(4, 10 - cards.length)).forEach(function (n, i) {
-        cards.push({ id: 'd' + i, name: n, photo: photoPath(n, o.photoBase), today: false });
+        cards.push({ id: 'd' + i, name: n, photo: urlOf(n), today: false });
       });
     }
     return { level: lv.id, ymd: o.day.ymd, slots: slots, cards: shuffle(cards, r), cfg: lv };
   }
 
   // 검증: 문제 목록(빈 배열이면 통과). 오늘 메뉴와 사진·이름이 반드시 일치해야 한다.
-  function validateRound(round, foodCut, photoBase) {
+  function validateRound(round, foodCut, photoBase, photoOf) {
     var p = [];
     var seen = {}, names = [];
     round.slots.forEach(function (s) {
@@ -133,8 +134,8 @@
     round.cards.forEach(function (c) {
       if (ids[c.id]) p.push('카드 id 중복 ' + c.id); ids[c.id] = 1;
       if (c.photo) {
-        if (!foodCut[c.name]) p.push('사진 목록에 없는 이름에 사진 연결: ' + c.name);
-        if (c.photo !== photoPath(c.name, photoBase)) p.push('사진 경로가 이름과 다름: ' + c.name);
+        if (!(photoOf ? photoOf(c.name) : foodCut[c.name])) p.push('사진 목록에 없는 이름에 사진 연결: ' + c.name);
+        if (c.photo !== (photoOf ? photoOf(c.name) : photoPath(c.name, photoBase))) p.push('사진 경로가 이름과 다름: ' + c.name);
       } else if (!c.today) p.push('사진 없는 헷갈리는 카드: ' + c.name);
       if (!c.today && names.some(function (n) { return similar(n, c.name); })) p.push('헷갈리는 카드가 오늘 메뉴와 같거나 비슷함: ' + c.name);
     });

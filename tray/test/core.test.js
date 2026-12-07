@@ -104,4 +104,19 @@ const LW = C.traceLayout('흑미밥');
 ok(C.penWidth(LW, 0) === LW.pen, '가장 굵게 = 예전 굵기');
 ok([0, 1, 2].every(i => C.penWidth(LW, i) > C.penWidth(LW, i + 1)) && C.penWidth(LW, 3) > 0, '단계마다 가늘어짐');
 ok(C.penWidth(C.traceLayout('임연수카레구이'), 2) === C.penWidth(LW, 2), '굵기는 글자 칸(가상 단위) 기준이라 이름·판 크기와 무관한 비율');
+// 이름 줄 나누기: 낱말 가운데서 끊지 않기(2026-12 배봉초 식판 연계)
+[['임연수카레구이', ['임연수', '카레구이']], ['목화솜등심탕수육', ['목화솜', '등심탕수육']], ['중국식치킨양상추샐러드', ['중국식치킨', '양상추샐러드']], ['액상요구르트', ['액상', '요구르트']], ['소시지회오리감자', ['소시지', '회오리감자']], ['곤약면골뱅이무침', ['곤약면', '골뱅이무침']], ['크림치즈꽈배기', ['크림치즈', '꽈배기']]].forEach(([n, want]) => {
+  assert.deepStrictEqual(C.breakName(n, 2), want, '줄 나누기 ' + n);
+});
+ok(true, '낱말 묶음 줄 나누기');
+{
+  const fs2 = require('fs'), nm = JSON.parse(fs2.readFileSync(__dirname + '/../data/baebong/photo-names.json', 'utf8'));
+  nm.concat(JSON.parse(fs2.readFileSync(__dirname + '/../../photos_food.json', 'utf8'))).forEach(n => {
+    const ls = C.breakName(n, 2);
+    assert.strictEqual(ls.join('').replace(/ /g, ''), n.replace(/ /g, ''), '글자가 빠지지 않음 ' + n);
+    assert.ok(ls.length <= 2 && ls.every(l => l.length > 0), '두 줄 이하 ' + n);
+  });
+  ok(true, '배봉·정문 사진 이름 전부 두 줄 이하·글자 보존');
+}
+
 console.log('OK ' + n + ' checks');

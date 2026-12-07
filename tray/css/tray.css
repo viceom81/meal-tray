@@ -212,3 +212,5 @@ h1 b{color:var(--brown);font-weight:400}
 @media(max-height:560px){.lpbox{gap:8px;padding:10px 14px}.lphead h2{font-size:24px}.lpsay{width:56px;height:56px}.lpb{min-height:max(56px,100px);border-width:5px;padding:12px 6px 6px;border-radius:24px}.lpn{font-size:28px}.lps{font-size:15px}.lpskip{min-height:56px}.lpmark{top:-12px;padding:5px 16px;font-size:16px}}
 /* 낮은 가로 화면(844x390 등): 위 띠 단추 3개가 한 줄에 들어가도록 글자는 빼고 그림만(이름은 aria-label 로 읽어 줘요) */
 @media(max-height:660px){.tool span{display:none}.tool{padding:0 14px}}
+/* 학교 전용 식판 사진(배봉초 photos_baebong): 음식만 오린 그림이 아니라 네모 사진이라, 칸·카드를 꽉 채우고 모서리를 둥글게 */
+.slot img.food[src*="photos_baebong"],.card img[src*="photos_baebong"],.flycard img[src*="photos_baebong"],.tthumb img[src*="photos_baebong"]{object-fit:cover;border-radius:9%}
