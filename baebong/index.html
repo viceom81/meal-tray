@@ -10,10 +10,10 @@
 <link rel="apple-touch-icon" href="../weather/schools/baebong/icon/apple-touch-icon.png">
 <meta name="theme-color" content="#2E7D32">
 <script>
-/* 짧은 주소 …/meal-tray/baebong/ : 이 기기에 학교(배봉초)를 기억시키고 상황판으로 넘겨요(docs/multischool-api.md 2장).
- * 기억 칸 'jm.school' 은 학교 앞말 없는 공용 칸이에요(weather/js/school.js). 다시 정문으로: …/weather/?school=jeongmun */
+/* 짧은 주소 …/meal-tray/baebong/ : 배봉초 상황판(?school=baebong)으로 넘겨요. 기기에는 학교를 기억시키지 않아요(docs/school-isolation.md) —
+ * 정문 주소는 언제나 정문이에요. 옛 기억 칸 'jm.school' 이 남아 있으면 지워요. */
 (function () {
-  try { localStorage.setItem('jm.school', 'baebong'); } catch (e) {}
+  try { localStorage.removeItem('jm.school'); } catch (e) {}
   var extra = location.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^school=/.test(p); }).join('&');
   location.replace('../weather/?school=baebong' + (extra ? '&' + extra : '') + location.hash);
 })();

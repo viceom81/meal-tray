@@ -30,7 +30,7 @@
   'use strict';
   var C = (global.WEATHER_CONFIG && WEATHER_CONFIG.song) || {};
   var LS = 'jm-weather.song', DONE = 'jm-weather.song.done';
-  var DB = 'jm-weather-song', STORE = 'files', FKEY = 'song';
+  var DB = 'jm-weather-song' + ((global.JMSchool && !global.JMSchool.isDefault && /^[a-z0-9_-]{1,24}$/.test(global.JMSchool.id)) ? '-' + global.JMSchool.id : ''), STORE = 'files', FKEY = 'song';
   var DEMO_SRC = 'test/song/demo.webm';
   var Q = global.location ? new URLSearchParams(global.location.search) : new URLSearchParams('');
   var browser = typeof document !== 'undefined' && !!document.documentElement;

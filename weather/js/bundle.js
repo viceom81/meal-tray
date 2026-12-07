@@ -31,7 +31,7 @@
   // 급식 앱은 상황판 안 창(js/meal-link.js)으로 — 같은 탭으로 가면 열어 둔 창·하루 열기가 사라져요. 안 창을 못 열면 새 창(js/meal-link.js 가 없을 때만 예전처럼 같은 탭)
   function openMeal() {
     try { if (global.JMMeal) { if (!JMMeal.open()) window.open('../?from=board', 'jm-meal-page'); return; } } catch (e) {}
-    location.href = '../?from=board';
+    location.href = (window.JMSchool ? JMSchool.url('../?from=board') : '../?from=board');
   }
   function go(url) { var w = null; try { w = window.open(url, 'jm-bundle-page'); } catch (e) {} if (!w) location.href = url; }
   function ttUrl(extra) { var c = cls(); return '../timetable/?from=board' + (extra || '') + (c ? '&cls=' + encodeURIComponent(clsKey(c)) : ''); }

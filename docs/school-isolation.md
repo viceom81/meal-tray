@@ -1,0 +1,57 @@
+# 학교 구분 규칙 (학교 간 데이터·화면이 섞이지 않게)
+
+- 작성: 2026-12-08 · 근거 사고: 사용자 PC 크롬에서 배봉 주소(`?school=baebong`)를 한 번 열었더니, 학교 지정이 없는 정문 앱 창에도 배봉 그림·소식이 떴어요.
+- 원인: 모든 학교가 같은 출처(`viceom81.github.io`)라서 `localStorage['jm.school']`(기기에 기억한 학교)이 「주소 없는 접속」까지 덮어썼어요.
+
+## 1. 규칙 (js/school.js `JMSchoolCore.resolveId`)
+
+학교 정하는 순서 — **이 넷뿐**이에요.
+
+1. 주소 `?school=<id>` (알려진 id만, 대소문자 무시)
+2. 상황판 안의 창(iframe 등 같은 출처)이면 **부모 창의 학교**
+3. **이 탭**에서 이어 온 값(`sessionStorage['jm.school.tab']`) — 단, 같은 출처 페이지에서 넘어온 이동(`document.referrer` 가 같은 출처)일 때만
+4. 기본 `jeongmun`
+
+- 기기에 기억하는 값(`localStorage['jm.school']`)은 **읽지도 쓰지도 않아요.** 접속할 때마다 있으면 지워요(옛 오염 자동 복구, 둘러보기 tour 제외).
+- 새 탭·새 창(주소 직접 입력)·북마크·홈 화면 아이콘·설치 앱 시작·다른 사이트에서 온 링크는 referrer 가 비거나 다른 출처 → **항상 정문**(배봉은 `?school=baebong` 이 든 주소나 배봉 manifest 의 start_url 로만).
+- 정문으로 정해지면 탭 값도 지워요. `?school=jeongmun`(허브·설정 메뉴 「정문 화면으로」)은 정문으로 돌아가는 명시 주소예요.
+- 정문(기본)은 저장소·화면·주소를 **하나도 바꾸지 않아요**(`isDefault` 이면 바꿔 끼우기·링크 이어 붙이기·표시 모두 건너뜀).
+
+## 2. 이어지는 길 (다른 학교일 때만, 정문은 해당 없음)
+
+| 길 | 방법 |
+|---|---|
+| 링크(`<a>`) | 누르기·가운데 클릭·오른쪽 클릭·키 직전에 같은 사이트 안 주소에 `?school=<id>` 를 붙여요(새 탭·주소 복사도 유지) |
+| `window.open` | school.js 가 감싸서 같은 사이트 주소에 학교를 붙여요 |
+| `location.href=` 등 | `JMSchool.url(주소)` 로 붙임(상황판 app.js·class-plate·bundle·학습지·달력) + 나머지는 3번(같은 탭 + referrer)이 이어요 |
+| iframe | 부모 창 규칙(2번). 정문 부모 아래는 정문 |
+| 저장소 | 다른 학교면 localStorage·sessionStorage 를 앞말(`jm.sch.<id>:`) 보관함으로 바꿔 끼움 · storage 이벤트도 학교별로 거름 |
+| IndexedDB | `jm-weather-calhide`·`jm-weather-calboard`·`jm-weather-song`·`meal-tray`: 다른 학교는 `-<id>` 접미사(정문 이름은 그대로) |
+| 서버 | 메시지함·원격 제어는 요청마다 `school` 을 붙이고 서버가 같은 값을 돌려줄 때만 씀 · 통계·방문자 주소는 학교 프로필이 끔 |
+| 설치 앱 | 학교별 manifest(`schools/<id>/manifest.webmanifest`, `id`·`start_url` 에 `?school=<id>`). 정문 `weather/manifest.webmanifest` 는 그대로 |
+| 화면 표시 | 정문이 아니면 설정 메뉴 맨 위에 「지금 화면: 학교 이름」 + 「정문 화면으로」 단추 |
+
+## 3. 새 학교를 더할 때 체크리스트
+
+1. `weather/schools/<id>.js`·`.json`(같은 내용)·`index.json`, 프로필 `storagePrefix: "jm.sch.<id>:"`, 각 페이지 `<head>` 의 `schools/<id>.js` 한 줄(상황판·급식·급식판·달력·시간표·학습지·특수·바람 학습지).
+2. 학교별 `manifest.webmanifest`(`id`·`start_url` = `?school=<id>`) — 정문 manifest 는 건드리지 않아요.
+3. 새 IndexedDB·Cache·BroadcastChannel 이름을 만들면 `JMSchool.isDefault` 가 아닐 때 `-<id>` 를 붙이세요(정문 이름은 그대로).
+4. 새 localStorage 키는 그냥 쓰면 돼요(앞말 보관함). 단 **school.js 보다 먼저 도는 스크립트**나 school.js 를 안 불러오는 페이지는 앞말이 없으니 쓰지 마세요.
+5. 같은 사이트 안으로 이동하는 코드는 `JMSchool.url(...)` 로 감싸거나(없을 수 있으니 `window.JMSchool ?`), 링크·`window.open` 을 쓰세요.
+6. 서버(Apps Script) 요청에는 `school` 을 붙이고, 서버가 학교를 구분해 돌려주는지 확인하세요(옛 서버의 정문 값을 다른 학교에 쓰지 않기).
+7. 기억 칸(`jm.school`)·`localStorage` 로 학교를 정하는 코드를 **다시 만들지 마세요.** 시험: `node weather/test/school/school.test.mjs`, `python3 weather/test/school/school-isolation.pw.py [--baseline=<정문 스크린샷>]`.
+8. 정문 화면 회귀: 변경 전·후 정문 화면 스크린샷이 같아야 해요(시계 칸 제외).
+
+## 4. 아직 섞일 수 있는 곳(남은 위험, 서버·정책은 사용자 결정)
+
+| 곳 | 근거 | 상태 |
+|---|---|---|
+| 글자 짝꿍 단독 앱 `hangul/` | `hangul/js/app.js`: localStorage `jm-hangul-app.*`·IndexedDB `jm-hangul-app` 에 학교 구분이 없고 school.js 를 안 불러와요 | 같은 브라우저에서 두 학교가 쓰면 꾸러미·사진이 섞여요(기기가 다르면 안 섞임). 단독 도구라 그대로 둠 — 결정 필요 |
+| 폰 관리자 앱 `weather/admin/` | school 개념 없음, 메시지함 서버 전체를 관리(관리자 전용) | 관리자 본인 도구라 모든 학교를 보는 게 맞는지 결정 |
+| 에이랩 갤러리 | `docs/alab-multischool.md` 설계: 승인 작품은 모든 학교 한 목록(출처 표시) | 의도된 공유. 학교별 숨기기는 프로필 `galleryHide` |
+| 허브 `hub/` | 학교 id 로 서버 값을 읽고 씀. 열기 링크는 `?school=<id>` 로 고정(`C.boardUrl`), 로그인 열쇠는 허브 전용 키 | 화면은 학교별. 허브 로그인 = 전체 관리자 |
+| 메시지함·원격 제어 서버 | 정문과 배봉이 같은 `…/exec` · 클라이언트가 `school` 을 보내고 응답이 같은 값일 때만 씀(`msgbox.js schoolProbe`·`remote-ctl.js schoolOk`) | 새 서버 코드(Code.gs school 처리) 배포 여부에 달림 — 배포는 사용자 |
+| 설치 앱 scope | 정문(`/meal-tray/`)과 배봉이 같은 scope, 앱 id 만 달라요 | 같은 기기에 둘 다 설치하면 링크 열기 앱이 헷갈릴 수 있음(바꾸면 정문 manifest 영향 — 안 바꿈) |
+| 서비스워커 캐시 | `jm-board-shell-<판>` 한 칸에 화면 껍데기(html·js·그림)만 | 학교 자료 없음 → 섞임 없음 |
+| 상황판 직접 입구 가드 | 급식판·달력·시간표는 직접 주소로 오면 `../weather/` 로 보내요(학교 값 없음) | 규칙상 정문으로 감. 배봉은 배봉 상황판 주소로 들어와야 해요 |
+| 급식 `abacus` 카운터 | `index.html` NS | 이번에 다른 학교는 `-<id>` 접미사로 분리 |

@@ -129,7 +129,7 @@ document.getElementById('printBtn').addEventListener('click', () => whenImagesRe
   c.addEventListener('click', () => {
     if (window.opener) { window.close(); return; }
     if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; }
-    location.href = '../';
+    location.href = (window.JMSchool ? JMSchool.url('../') : '../');
   });
 }
 

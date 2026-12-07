@@ -126,7 +126,7 @@
         if (k === 'admoff') { if (global.JMAdminMode) JMAdminMode.off(); if (B().closeModal) B().closeModal(); box.innerHTML = ''; render(); return; } // 닫은 창 안의 이름도 지워요
         if (k === 'change') { global.JMTT.openSetup({ then: openClass }); return; }
         if (k === 'mine') { if (global.JMTT && JMTT.openMyLessons) JMTT.openMyLessons(); return; }
-        if (k === 'ttact') { location.href = '../timetable/?from=board&activity=1&cls=' + ck; return; }
+        if (k === 'ttact') { location.href = (window.JMSchool ? JMSchool.url('../timetable/?from=board&activity=1&cls=' + ck) : '../timetable/?from=board&activity=1&cls=' + ck); return; }
         B().feature(k);
       });
     });

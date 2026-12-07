@@ -94,7 +94,7 @@
     var k = b.dataset.cal, dq = mm ? '&date=' + mm[0] : '';
     if (k === 'activity') JMCalActivity.open(document.getElementById('app'), { date: today, onPpt: function (c) { ppt(c, c.button); } });
     else if (k === 'ppt') ppt(null, b);
-    else location.href = 'print.html?from=board&sheet=' + k + dq;   // from=board: 「상황판 거쳐 오기」 통과(같은 탭이라 sessionStorage 로도 통과해요)
+    else location.href = (window.JMSchool ? JMSchool.url('print.html?from=board&sheet=' + k + dq) : 'print.html?from=board&sheet=' + k + dq);   // from=board: 「상황판 거쳐 오기」 통과(같은 탭이라 sessionStorage 로도 통과해요)
   });
   if (Q.get('start') === '1') JMCalActivity.open(document.getElementById('app'), { date: today, onPpt: function (c) { ppt(c, c.button); } });
 })();

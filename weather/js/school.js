@@ -4,8 +4,10 @@
  * 약속 문서: docs/multischool-api.md (B팀 허브·C팀 그림이 읽어요)
  * 불러오는 차례(각 페이지 <head>): tour-guard.js → schools/jeongmun.js → schools/baebong.js → js/school.js → (상황판) config.js …
  *
- * 학교 정하기: 주소 ?school=<id> > 상황판 안의 창이면 부모 창의 학교 > 기기에 기억한 값(localStorage 'jm.school') > 기본 jeongmun
- * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id), patchConfig(cfg) }
+ * 학교 정하기(2026-12-08 개정, docs/school-isolation.md): 주소 ?school=<id> > 상황판 안의 창이면 부모 창의 학교 > 이 탭에서 이어 온 값(sessionStorage 'jm.school.tab',
+ *   같은 출처 안에서 넘어온 이동일 때만) > 기본 jeongmun. 기기에 기억하는 값(localStorage 'jm.school')은 더 이상 쓰지 않고 접속할 때 지워요(옛 오염 복구).
+ *   → 학교 지정이 없는 새 접속(주소 직접 입력·북마크·설치 앱·새 탭)은 항상 정문이에요.
+ * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id)=주소 이동, url(href)=학교 값 이어 붙인 주소, patchConfig(cfg) }
  * 저장: 정문(기본)은 아무것도 바꾸지 않아요. 다른 학교면 이 탭의 localStorage·sessionStorage 를 「앞말 붙인 보관함」으로 바꿔 끼워요
  *       (둘러보기 tour-guard.js 와 같은 방식) → 모든 기존 코드가 그대로 학교별 저장을 써요. 공용 칸: 'jm.school' 만.
  * 시험: node test/school/school.test.mjs (이 파일의 순수 함수 JMSchoolCore 를 씀)
@@ -13,7 +15,8 @@
 (function (root) {
   'use strict';
   var DEFAULT_ID = 'jeongmun';
-  var REMEMBER = 'jm.school';            // 기억한 학교(앞말 없는 공용 칸)
+  var REMEMBER = 'jm.school';            // 옛 「기기에 기억한 학교」 칸 — 더는 쓰지 않아요(접속할 때 지움)
+  var TAB = 'jm.school.tab';             // 이 탭(sessionStorage)에서 이어 온 학교 — 새 탭·새 창·앱 재실행에는 안 이어져요
   var REMOTE = 'jm.school.remote';       // 원격 덮어쓰기 보관(학교 앞말 안)
   var SHARED = { 'jm.school': 1 };
   // 정문 전용 기능: 정문 캐릭터 학교가 아니면 프로필에 없을 때 끔
@@ -22,7 +25,8 @@
   /* ───────── 순수 함수(node 시험) ───────── */
   var Core = {
     DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY,
-    /** o = { query: '?school=..', parentId, stored, known: {id:1}, def } → { id, from: 'query'|'parent'|'stored'|'default' } */
+    /** o = { query: '?school=..', parentId, tabId(이 탭에서 이어 온 값 — 같은 출처 이동일 때만 넘겨요), known: {id:1}, def } → { id, from: 'query'|'parent'|'tab'|'default' }
+     *  ※ o.stored(기기에 기억한 값)는 일부러 무시해요: 같은 출처의 주소 없는 접속까지 학교가 바뀌던 사고(2026-12-08)의 원인. */
     resolveId: function (o) {
       o = o || {};
       var known = o.known || {}, def = o.def || DEFAULT_ID, q = null;
@@ -30,9 +34,26 @@
       q = q ? String(q).trim().toLowerCase() : '';
       if (q && known[q]) return { id: q, from: 'query' };
       if (o.parentId && known[o.parentId]) return { id: o.parentId, from: 'parent' };
-      if (o.stored && known[o.stored]) return { id: o.stored, from: 'stored' };
+      if (o.tabId && known[o.tabId]) return { id: o.tabId, from: 'tab' };
       return { id: known[def] ? def : (Object.keys(known)[0] || def), from: 'default' };
     },
+    /** 이동해 온 곳(document.referrer)이 같은 출처의 우리 페이지인가(주소 직접 입력·북마크·설치 앱 시작은 referrer 가 비어 false) */
+    refSameOrigin: function (ref, origin) { return !!(ref && origin && String(ref).indexOf(String(origin) + '/') === 0); },
+    /** 옛 기억 칸 지우기: 지웠으면 true */
+    migrateLegacy: function (store) { try { if (store && store.getItem(REMEMBER) != null) { store.removeItem(REMEMBER); return true; } } catch (e) {} return false; },
+    /** 학교(id)가 정문이 아니면 같은 사이트 안 주소에 ?school=<id> 를 이어 붙여요. 정문·다른 사이트·이미 school 이 있는 주소·mailto 등은 그대로. */
+    withSchool: function (href, id, baseHref, siteBase) {
+      try {
+        if (!id || id === DEFAULT_ID || href == null || href === '') return href;
+        var h = String(href); if (h.charAt(0) === '#') return href;
+        var b = new URL(baseHref), x = new URL(h, b);
+        if (x.origin !== b.origin || (siteBase && x.pathname.indexOf(siteBase) !== 0)) return href;
+        if (x.searchParams.has('school')) return href;
+        x.searchParams.set('school', id); return x.href;
+      } catch (e) { return href; }
+    },
+    /** 학교 바꾸기 주소: 지금 주소에서 school 값만 바꿔요 */
+    switchUrl: function (baseHref, nid) { var u = new URL(baseHref); u.searchParams.set('school', nid); return u.href; },
     storageKey: function (profile, k) { var p = (profile && profile.storagePrefix) || ''; k = String(k); return (!p || SHARED[k]) ? k : p + k; },
     /** 주소 시험값 ?feat=이름:off,이름:on → { 이름: bool } */
     parseFeat: function (query) {
@@ -189,9 +210,13 @@
   var tourOn = !!(W.JMTour && W.JMTour.on);
   var parentId = null;
   try { if (W.parent && W.parent !== W && W.parent.JMSchool) parentId = W.parent.JMSchool.id; } catch (e) {}
-  var stored = null; try { stored = RL && RL.getItem(REMEMBER); } catch (e) {}
-  var pick = Core.resolveId({ query: W.location.search, parentId: parentId, stored: stored, known: known });
-  if (pick.from === 'query' && !tourOn) { try { if (pick.id === DEFAULT_ID) RL.removeItem(REMEMBER); else RL.setItem(REMEMBER, pick.id); } catch (e) {} }
+  // 옛 「기기에 기억한 학교」 칸은 읽지 않고 지워요(이 기기가 이미 오염됐어도 정문 주소로 열면 바로 정문). 둘러보기(tour)에서는 가짜 보관함이라 건드리지 않아요.
+  if (!tourOn) Core.migrateLegacy(RL);
+  var tabId = null;
+  if (!tourOn && RS && Core.refSameOrigin(W.document.referrer, W.location.origin)) { try { tabId = RS.getItem(TAB); } catch (e) {} }
+  var pick = Core.resolveId({ query: W.location.search, parentId: parentId, tabId: tabId, known: known });
+  // 이 탭에 이어 두기(다른 페이지로 넘어가도 유지): 정문이면 지워요
+  if (!tourOn && RS) { try { if (pick.id === DEFAULT_ID) RS.removeItem(TAB); else RS.setItem(TAB, pick.id); } catch (e) {} }
   var id = pick.id, base = REG[id];
   var isDefault = id === DEFAULT_ID;
 
@@ -213,6 +238,8 @@
   }
   function ls() { try { return W.localStorage; } catch (e) { return null; } }
 
+  var SITE = '/';
+  try { var cs = W.document.currentScript; if (cs && cs.src) SITE = new URL('../../', cs.src).pathname; else { var mm = /^(.*?\/)(?:weather|tray|calendar|timetable|special|hangul|hub|baebong)\//.exec(W.location.pathname); SITE = mm ? mm[1] : W.location.pathname.replace(/[^\/]*$/, ''); } } catch (e) {}
   var urlF = Core.parseFeat(W.location.search);
   var remote = null; try { remote = JSON.parse((ls() && ls().getItem(REMOTE)) || 'null'); } catch (e) { remote = null; }
   var profile = JSON.parse(JSON.stringify(base));
@@ -230,7 +257,10 @@
     get: function (path, fb) { return Core.get(profile, path, fb); },
     storageKey: function (k) { return Core.storageKey({ storagePrefix: P }, k); },
     list: function () { return Object.keys(REG).map(function (k) { return { id: k, name: REG[k].name, short: REG[k].short }; }); },
-    select: function (nid) { if (!known[nid]) return false; try { if (nid === DEFAULT_ID) RL.removeItem(REMEMBER); else RL.setItem(REMEMBER, nid); } catch (e) {} try { var u = new URL(W.location.href); u.searchParams.delete('school'); W.location.replace(u.pathname + u.search + u.hash); } catch (e) { W.location.reload(); } return true; },
+    // 학교 바꾸기 = 그 학교 주소로 이동(저장하지 않아요): 정문도 ?school=jeongmun 으로 가서 이 탭의 이어짐을 풀어요
+    select: function (nid) { if (!known[nid]) return false; try { W.location.assign(Core.switchUrl(W.location.href, nid)); } catch (e) { return false; } return true; },
+    // 같은 사이트 안 주소에 이 학교 값(?school=)을 이어 붙인 주소(정문이면 그대로)
+    url: function (href) { return Core.withSchool(href, id, W.location.href, SITE); },
     applyRemote: function (obj) {
       var r = Core.remoteMerge(remote, obj, id);
       if (r.skip) return { changed: [], skip: r.skip };
@@ -283,6 +313,9 @@
         'html.jm-off-eventBroadcast #ecRow,html.jm-off-eventBroadcast #mdSpecialRow{display:none!important}',
         'html.jm-off-jmNews .nv-sec,html.jm-off-jmNews .nv-seg[aria-label="정문 소식 보기"],html.jm-off-jmNews #nvPin,html.jm-off-jmNews #nvMsg{display:none!important}',
         'html.jm-one-course .nv-course{display:none!important}',
+        '.jm-school-badge{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 6px 8px;padding:6px 10px;border-radius:12px;background:#EEF6EA;color:#2d4a2b;font:600 20px/1.3 sans-serif}',
+        '.jm-school-badge b{font-weight:800}',
+        '.jm-school-badge button{flex:none;min-height:40px;padding:0 12px;border:2px solid #9CB896;border-radius:10px;background:#fff;color:#2d4a2b;font:600 18px sans-serif;cursor:pointer}',
         'html.jm-no-mascot #mascot.neutral .m-body{filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}',
         // 중립 배경(학교 그림이 아직 없을 때): CSS 하늘·땅 — 정문 앞모습·계절 나무·창 불빛은 안 보여요
         'html.jm-scene-neutral #bgLayer img,html.jm-scene-neutral #seasonLayer img,html.jm-scene-neutral #envPlates .env-g,html.jm-scene-neutral #nightLights,html.jm-scene-neutral .bg-emblem,html.jm-scene-school #seasonLayer img{display:none!important}',
@@ -301,6 +334,32 @@
     }
     if (!isDefault) {
       h.classList.add('jm-school-other');
+      // 학교 값 이어 붙이기(정문은 아무것도 안 해요): 같은 사이트 안 링크·window.open 에 ?school=<id> 를 붙여서, 새 탭·가운데 클릭·주소 복사로 가도 이 학교가 유지돼요
+      try {
+        var carryEl = function (ev) {
+          var t = ev.target, a = t && t.closest ? t.closest('a[href]') : null;
+          if (!a || a.hasAttribute('download')) return;
+          var raw = a.getAttribute('href'), nu = Core.withSchool(raw, id, W.location.href, SITE);
+          if (nu !== raw) a.setAttribute('href', nu);
+        };
+        ['mousedown', 'touchstart', 'click', 'auxclick', 'contextmenu', 'focusin', 'keydown'].forEach(function (t) { W.document.addEventListener(t, carryEl, true); });
+        var ow = W.open;
+        if (typeof ow === 'function') W.open = function (u) { var a = [].slice.call(arguments); if (typeof a[0] === 'string' && a[0]) a[0] = Core.withSchool(a[0], id, W.location.href, SITE); return ow.apply(W, a); };
+      } catch (e) {}
+      // 설정 메뉴: 지금 학교 이름 + 정문으로 돌아가기(정문 화면에는 나오지 않아요)
+      var badge = function () {
+        try {
+          var menu = W.document.getElementById('sndMenu');
+          if (!menu || menu.querySelector('#jmSchoolBadge')) return;
+          var d = W.document.createElement('div'); d.id = 'jmSchoolBadge'; d.className = 'jm-school-badge';
+          var sp = W.document.createElement('span'); sp.appendChild(W.document.createTextNode('지금 화면: ')); var bb = W.document.createElement('b'); bb.textContent = profile.name; sp.appendChild(bb);
+          var bt = W.document.createElement('button'); bt.type = 'button'; bt.id = 'jmSchoolBack'; bt.textContent = '정문 화면으로';
+          bt.addEventListener('click', function () { api.select(DEFAULT_ID); });
+          d.appendChild(sp); d.appendChild(bt);
+          var hd = menu.querySelector('.snd-head'); if (hd && hd.nextSibling) menu.insertBefore(d, hd.nextSibling); else menu.appendChild(d);
+        } catch (e) {}
+      };
+      if (W.document.readyState === 'loading') W.document.addEventListener('DOMContentLoaded', badge); else badge();
       var fix = function () {
         try {
           if (W.document.title) W.document.title = api.title(W.document.title);

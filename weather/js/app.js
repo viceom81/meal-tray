@@ -875,7 +875,7 @@
   function openWxWorksheet() {
     if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
     var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
-    if (!w) location.href = 'worksheet/worksheet.html';
+    if (!w) location.href = (window.JMSchool ? JMSchool.url('worksheet/worksheet.html') : 'worksheet/worksheet.html');
   }
 
   // 하루 일과(js/day-schedule.js): 버튼을 누를 때만 불러와요
@@ -931,7 +931,7 @@
   function calSheet(kind) {
     var q = 'print.html?from=board&sheet=' + kind + (DATE_OV ? '&date=' + DATE_OV[1] + '-' + DATE_OV[2] + '-' + DATE_OV[3] : '');
     var w = null; try { w = window.open(CAL + q, 'jm-calendar-sheet'); } catch (e) {}
-    if (!w) location.href = CAL + q;
+    if (!w) location.href = (window.JMSchool ? JMSchool.url(CAL + q) : CAL + q);
   }
   function openCalendar(fromBar) {
     if (window.JMCalBoard) { // 큰 달력 창(달·주 보기 · 우리 반 일정) — js/calendar-board.js
@@ -1087,7 +1087,7 @@
       if (a.type === 'stats') { if (window.JMStats) JMStats.open(); else openSoon({ label: b.label, icon: icon }); return; } // 통계(js/stats-view.js)
       if (a.type === 'link' && a.url) { // 급식(../?from=board)은 상황판 안 창으로(js/meal-link.js) — 같은 탭으로 가면 열어 둔 창·하루 열기가 사라져요
         if (window.JMMeal && /^\.\.\/\?from=board/.test(a.url)) { if (!JMMeal.open()) { try { window.open(a.url, 'jm-meal-page'); } catch (e) {} } return; }
-        location.href = a.url; return;
+        location.href = (window.JMSchool ? JMSchool.url(a.url) : a.url); return;
       }
       if (b.id === 'btn_daily' || a.target === 'popup_day_schedule') { openDaySchedule(b, icon); return; }
       if (a.type === 'popup') { if (a.target === 'popup_outfit') openOutfit(); else if (a.target === 'popup_dust') openDust(true); else if (a.target === 'popup_worksheet_print') openWorksheet(); else if (a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); } else if (a.target === 'popup_calendar') openCalendar(true); else openSoon({ label: b.label, icon: icon }); return; } // popup_calendar 를 빠뜨려 「달력」이 '준비 중'만 뜨던 문제 고침(tools/linkcheck.py 가 바 단추↔핸들러 짝을 점검)

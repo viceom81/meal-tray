@@ -15,13 +15,31 @@ const KNOWN = { jeongmun: 1, baebong: 1 };
 const loadProfile = (id) => { const ctx = { window: {} }; vm.runInNewContext(readFileSync(ROOT + 'schools/' + id + '.js', 'utf8'), ctx); return ctx.window.JM_SCHOOLS[id]; };
 const JM = loadProfile('jeongmun'), BB = loadProfile('baebong');
 
-// ① 학교 고르기: 주소 > 부모 창 > 기억 > 기본
+// ① 학교 고르기: 주소 > 부모 창 > 이 탭에서 이어 온 값 > 기본 (기기에 기억한 값은 더 이상 안 봐요)
 eq(Core.resolveId({ query: '?school=baebong', stored: 'jeongmun', known: KNOWN }), { id: 'baebong', from: 'query' }, '주소가 먼저');
 eq(Core.resolveId({ query: '?school=BAEBONG', known: KNOWN }).id, 'baebong', '주소 대소문자');
-eq(Core.resolveId({ query: '?school=nowhere', stored: 'baebong', known: KNOWN }), { id: 'baebong', from: 'stored' }, '모르는 학교 주소는 무시 → 기억');
+eq(Core.resolveId({ query: '?school=nowhere', tabId: 'baebong', known: KNOWN }), { id: 'baebong', from: 'tab' }, '모르는 학교 주소는 무시 → 이 탭 이어짐');
 eq(Core.resolveId({ query: '', parentId: 'baebong', stored: 'jeongmun', known: KNOWN }), { id: 'baebong', from: 'parent' }, '상황판 안의 창은 부모 학교');
 eq(Core.resolveId({ query: '?school=jeongmun', parentId: 'baebong', known: KNOWN }).id, 'jeongmun', '주소가 부모보다 먼저');
-eq(Core.resolveId({ query: '', stored: 'baebong', known: KNOWN }).from, 'stored', '기억');
+eq(Core.resolveId({ query: '', tabId: 'baebong', known: KNOWN }).from, 'tab', '이 탭 이어짐');
+eq(Core.resolveId({ query: '', stored: 'baebong', known: KNOWN }), { id: 'jeongmun', from: 'default' }, '기기에 기억한 값(stored)은 무시 → 정문');
+eq(Core.resolveId({ query: '', stored: 'baebong', parentId: '', tabId: '', known: KNOWN }).id, 'jeongmun', '주소 없음 + 저장값 있어도 정문');
+eq(Core.resolveId({ query: '?x=1', stored: 'baebong', known: KNOWN }).id, 'jeongmun', '다른 인자만 있는 주소도 정문');
+eq(Core.resolveId({ query: '?school=jeongmun', tabId: 'baebong', known: KNOWN }), { id: 'jeongmun', from: 'query' }, '주소(정문)가 탭 이어짐보다 먼저');
+eq(Core.resolveId({ query: '', parentId: 'zzz', tabId: 'baebong', known: KNOWN }).from, 'tab', '모르는 부모 학교는 무시');
+// 이동해 온 곳(같은 출처) 판정 · 옛 기억 칸 지우기 · 학교 값 이어 붙이기
+ok(Core.refSameOrigin('https://viceom81.github.io/meal-tray/weather/?school=baebong', 'https://viceom81.github.io'), 'referrer 같은 출처');
+ok(!Core.refSameOrigin('', 'https://viceom81.github.io') && !Core.refSameOrigin('https://example.com/a', 'https://viceom81.github.io') && !Core.refSameOrigin('https://viceom81.github.io.evil.com/', 'https://viceom81.github.io'), 'referrer 없음·다른 출처는 아님');
+{ const st = { m: { 'jm.school': 'baebong', k: 'v' }, getItem(k) { return k in this.m ? this.m[k] : null; }, removeItem(k) { delete this.m[k]; } };
+  ok(Core.migrateLegacy(st) === true && st.getItem('jm.school') === null && st.getItem('k') === 'v', '마이그레이션: 옛 기억 칸만 지움'); ok(Core.migrateLegacy(st) === false, '두 번째는 할 일 없음'); }
+const HREF0 = 'https://viceom81.github.io/meal-tray/weather/?school=baebong', SB = '/meal-tray/';
+eq(Core.withSchool('../timetable/?from=board', 'baebong', HREF0, SB), 'https://viceom81.github.io/meal-tray/timetable/?from=board&school=baebong', '배봉: 학교 이어 붙임');
+eq(Core.withSchool('../timetable/?from=board', 'jeongmun', HREF0, SB), '../timetable/?from=board', '정문: 그대로');
+eq(Core.withSchool('https://example.com/x', 'baebong', HREF0, SB), 'https://example.com/x', '다른 사이트 그대로');
+eq(Core.withSchool('https://viceom81.github.io/jm-gallery/index.json', 'baebong', HREF0, SB), 'https://viceom81.github.io/jm-gallery/index.json', '같은 출처라도 우리 사이트 밖은 그대로');
+eq(Core.withSchool('../timetable/?school=jeongmun', 'baebong', HREF0, SB), '../timetable/?school=jeongmun', '이미 school 이 있으면 그대로');
+eq(Core.withSchool('#top', 'baebong', HREF0, SB), '#top', '쪽 안 이동 그대로'); eq(Core.withSchool('mailto:a@b.c', 'baebong', HREF0, SB), 'mailto:a@b.c', 'mailto 그대로');
+eq(Core.switchUrl('https://x/weather/?school=baebong&a=1', 'jeongmun'), 'https://x/weather/?school=jeongmun&a=1', '학교 바꾸기 주소');
 eq(Core.resolveId({ query: '', stored: 'zzz', known: KNOWN }), { id: 'jeongmun', from: 'default' }, '기본 정문');
 eq(Core.resolveId({}), { id: 'jeongmun', from: 'default' }, '아무것도 없으면 정문');
 
@@ -111,22 +129,22 @@ eq(P['jm-weather.tt.class'], '배봉반', '속성으로 읽기'); eq(Object.keys
 P.clear(); eq(real.getItem('jm-weather.tt.class'), '정문반', 'clear 는 우리 학교 칸만'); eq(real.getItem('jm.sch.baebong:jm-weather.tt.class'), null, 'clear 됨');
 
 // ⑨ 브라우저 흉내: school.js 를 창 안에서
-function boot(search, init, parent) {
-  const ls = fakeStorage(init), ss = fakeStorage();
+function boot(search, init, parent, opt) {
+  opt = opt || {}; const ls = fakeStorage(init), ss = fakeStorage(opt.ss);
   const listeners = [];
   const docEl = { attrs: {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, setAttribute(k, v) { this.attrs[k] = v; } };
-  const W = { location: { search, href: 'https://x/weather/' + search }, localStorage: ls, sessionStorage: ss, JM_SCHOOLS: { jeongmun: JM, baebong: BB },
-    document: { documentElement: docEl, readyState: 'complete', title: '정문학교 상황판 · 서울정문학교', querySelector: () => null, querySelectorAll: () => [], createElement: () => ({}), head: { appendChild() {} } },
+  const W = { location: { search, href: 'https://x/weather/' + search, origin: 'https://x', pathname: '/weather/' }, localStorage: ls, sessionStorage: ss, JM_SCHOOLS: { jeongmun: JM, baebong: BB },
+    document: { documentElement: docEl, readyState: 'complete', referrer: opt.referrer || '', addEventListener() {}, getElementById: () => null, title: '정문학교 상황판 · 서울정문학교', querySelector: () => null, querySelectorAll: () => [], createElement: () => ({}), head: { appendChild() {} } },
     addEventListener: (t, f) => listeners.push([t, f]), dispatchEvent: () => true, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } } };
   W.window = W; W.parent = parent || W;
-  W.Proxy = Proxy; W.URLSearchParams = URLSearchParams; W.JSON = JSON; W.Object = Object;
+  W.Proxy = Proxy; W.URL = URL; W.URLSearchParams = URLSearchParams; W.JSON = JSON; W.Object = Object;
   vm.runInNewContext(readFileSync(ROOT + 'js/school.js', 'utf8'), W);
   return { W, ls, ss, docEl };
 }
 let b = boot('', {});
 eq(b.W.JMSchool.id, 'jeongmun', '창: 기본 정문'); ok(b.W.localStorage === b.ls, '정문은 저장소 그대로'); eq(b.W.document.title, '정문학교 상황판 · 서울정문학교', '정문 제목 그대로');
 b = boot('?school=baebong', { 'jm-weather.tt.class': 'A' });
-eq(b.W.JMSchool.id, 'baebong', '창: 주소로 배봉'); eq(b.ls.getItem('jm.school'), 'baebong', '기기에 기억');
+eq(b.W.JMSchool.id, 'baebong', '창: 주소로 배봉'); eq(b.ls.getItem('jm.school'), null, '기기(localStorage)에 기억하지 않음'); eq(b.ss.getItem('jm.school.tab'), 'baebong', '이 탭(sessionStorage)에만 이어 둠');
 ok(b.W.localStorage !== b.ls, '배봉은 저장소를 바꿔 끼움'); eq(b.W.localStorage.getItem('jm-weather.tt.class'), null, '정문 반 설정 안 보임');
 b.W.localStorage.setItem('jm-weather.dayopen', 'x'); eq(b.ls.getItem('jm.sch.baebong:jm-weather.dayopen'), 'x', '하루 열기 학교별');
 eq(b.W.document.title, '배봉초 상황판 · 서울배봉초등학교', '배봉 창 제목'); ok(b.docEl.classList.contains('jm-no-mascot') && b.docEl.classList.contains('jm-off-stats'), '정이·무니 숨김·끈 기능 표시');
@@ -134,8 +152,19 @@ ok(b.W.JMSchool.has('msgbox') && !b.W.JMSchool.has('stats'), '창: has()'); eq(b
 eq(b.W.JMSchool.storageKey('jm-weather.msg.tok'), 'jm.sch.baebong:jm-weather.msg.tok', '메시지함 사용자 키 앞말');
 let res = b.W.JMSchool.applyRemote({ id: 'baebong', features: { stats: true }, rev: 'r1' });
 eq(res.changed, ['stats'], '창: 원격 적용'); ok(b.W.JMSchool.has('stats'), '창: 원격으로 켬'); ok(!!b.ls.getItem('jm.sch.baebong:jm.school.remote'), '원격 값 학교 칸에 보관');
-const b2 = boot('', { 'jm.school': 'baebong', 'jm.sch.baebong:jm.school.remote': JSON.stringify({ rev: 'r1', features: { stats: true } }) });
-ok(b2.W.JMSchool.id === 'baebong' && b2.W.JMSchool.from === 'stored' && b2.W.JMSchool.has('stats'), '기억한 학교 + 보관한 원격 값으로 다시 켜짐');
+const b2 = boot('', { 'jm.sch.baebong:jm.school.remote': JSON.stringify({ rev: 'r1', features: { stats: true } }) }, null, { ss: { 'jm.school.tab': 'baebong' }, referrer: 'https://x/weather/?school=baebong' });
+ok(b2.W.JMSchool.id === 'baebong' && b2.W.JMSchool.from === 'tab' && b2.W.JMSchool.has('stats'), '같은 탭 이동(referrer 같은 출처)이면 배봉 유지 + 보관한 원격 값');
+// 정문 보호: 옛 기억값·탭 값이 있어도 주소 없는 새 접속(referrer 없음/다른 출처)은 정문, 옛 기억 칸은 지워짐
+const b2a = boot('', { 'jm.school': 'baebong', 'jm.sch.baebong:jm-weather.tt.class': 'B' });
+ok(b2a.W.JMSchool.id === 'jeongmun' && b2a.W.JMSchool.isDefault && b2a.ls.getItem('jm.school') === null, '옛 jm.school=baebong 이 있어도 주소 없으면 정문 + 값 지움');
+ok(b2a.W.localStorage === b2a.ls && b2a.W.localStorage.getItem('jm-weather.tt.class') === null && b2a.ls.getItem('jm.sch.baebong:jm-weather.tt.class') === 'B', '정문 보관함에 배봉 값 안 보임·배봉 값은 그대로 남음');
+const b2b = boot('', {}, null, { ss: { 'jm.school.tab': 'baebong' } });
+ok(b2b.W.JMSchool.id === 'jeongmun' && b2b.ss.getItem('jm.school.tab') === null, '탭 값이 있어도 referrer 없음(주소 직접 입력·북마크·앱 시작) → 정문, 탭 값도 지움');
+const b2c = boot('', {}, null, { ss: { 'jm.school.tab': 'baebong' }, referrer: 'https://evil.example/' });
+ok(b2c.W.JMSchool.id === 'jeongmun', '다른 사이트에서 온 접속 → 정문');
+const b2d = boot('?school=jeongmun', {}, null, { ss: { 'jm.school.tab': 'baebong' }, referrer: 'https://x/weather/?school=baebong' });
+ok(b2d.W.JMSchool.id === 'jeongmun' && b2d.ss.getItem('jm.school.tab') === null, '정문으로 돌아가기(?school=jeongmun) → 정문 + 탭 이어짐 해제');
+ok(b2.W.JMSchool.url('../tray/') === 'https://x/tray/?school=baebong' || b2.W.JMSchool.url('../tray/').indexOf('school=baebong') > 0, 'JMSchool.url 이 학교를 이어 붙임'); ok(b2a.W.JMSchool.url('../tray/') === '../tray/', '정문 JMSchool.url 은 그대로');
 const b3 = boot('?school=baebong&feat=stats:off', { 'jm.sch.baebong:jm.school.remote': JSON.stringify({ rev: 'r1', features: { stats: true } }) });
 ok(!b3.W.JMSchool.has('stats'), '주소 시험값이 원격보다 먼저');
 // 허브 학교 설정: 시정표·방학·한 줄 공지(docs/hub.md 4장, replace:true)
@@ -149,7 +178,7 @@ eq(b.W.JMSchool.profile.bell.tables.high[0].label, '등교', '허브 시정표 �
 eq(Core.cleanExtra('bell', { tables: { a: [{ from: '9시', to: '10:00', label: 'x' }] } }), null, '틀린 시정표는 버림');
 eq(Core.cleanExtra('offDays', [['2027-1-1', '2027-01-02']]), null, '틀린 방학은 버림');
 const b4 = boot('?school=jeongmun', { 'jm.school': 'baebong' });
-ok(b4.W.JMSchool.id === 'jeongmun' && b4.ls.getItem('jm.school') === null, '?school=jeongmun 이면 기억을 정문으로');
+ok(b4.W.JMSchool.id === 'jeongmun' && b4.ls.getItem('jm.school') === null, '?school=jeongmun 이면 정문, 옛 기억 칸 지움');
 const b5 = boot('', {}, b.W);
 eq(b5.W.JMSchool.id, 'baebong', '상황판 안의 창(급식판 등)은 부모 학교');
 

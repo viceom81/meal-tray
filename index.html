@@ -206,7 +206,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 <script>
 // ---------- 이용 현황(abacus 카운터) ----------
 window.MTStats = (function(){
-  const NS = "viceom81-meal-tray", API = "https://abacus.jasoncameron.dev";
+  const NS = "viceom81-meal-tray" + ((window.JMSchool && !window.JMSchool.isDefault && /^[a-z0-9_-]{1,24}$/.test(window.JMSchool.id)) ? "-" + window.JMSchool.id : ""), API = "https://abacus.jasoncameron.dev";
   const KINDS = [["tray","오늘의 급식판"],["match","선 긋기 ①"],["matchpic","선 긋기 ②"],["trace","크게 따라쓰기"],["cutpaste","오려 붙이기"],["cutpastebw","오려 붙이기 흑백"],["cutpastesmall","오려 붙이기 작은 그림"],["all","전부 한 파일"]];
   const kst = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10).replace(/-/g,"");
   const vals = {};
@@ -310,7 +310,8 @@ function classify(items){
 const LS = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 let renames = LS.get("meal.renames", {});   // {"20261201|s2": "새 이름"}
 let localPhotos = {};                       // {메뉴: objectURL}
-function idb(){ return new Promise((res,rej) => { const r = indexedDB.open("meal-tray",1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const IDB_NAME = "meal-tray" + ((window.JMSchool && !window.JMSchool.isDefault && /^[a-z0-9_-]{1,24}$/.test(window.JMSchool.id)) ? "-" + window.JMSchool.id : "");   // 정문 이름은 그대로, 다른 학교는 따로(같은 브라우저에서 학교 사진이 섞이지 않게)
+function idb(){ return new Promise((res,rej) => { const r = indexedDB.open(IDB_NAME,1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbAll(){ try{ const d = await idb(); return await new Promise(res => { const out = {}; const tx = d.transaction("photos"); const st = tx.objectStore("photos"); st.openCursor().onsuccess = e => { const c = e.target.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; }); }catch(e){ return {}; } }
 async function idbPut(k,v){ const d = await idb(); return new Promise((res,rej) => { const tx = d.transaction("photos","readwrite"); tx.objectStore("photos").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 // 음식만 오려 낸 사진(photos_food/)만 쓴다 — 원본(photos/)은 식판·그릇이 같이 찍혀 '식판 속 식판'이 되므로 직접 쓰지 않음
