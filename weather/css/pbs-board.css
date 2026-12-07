@@ -111,3 +111,11 @@ body.night .pbsb .pb-bezel { box-shadow: 0 0 14px 3px rgba(150,255,200,.28), 0 5
 .pv-act { height: 80px; font: inherit; font-size: 32px; border-radius: 40px; cursor: pointer; }
 button.pv-act.pbs-btn { border: 4px solid #F57F17; }
 @media (prefers-reduced-motion: reduce) { .pv-card, .pv-more, .pbs-v1 { transition: none; } }
+
+/* 부제목은 제목 아래 한 줄로 내려서 글자가 잘리지 않게 */
+.pbs-box .m-head { flex-wrap: wrap; row-gap: 4px; }
+.pbs-box .m-title { order: 0; }
+.pbs-box .pbs-v1 { order: 1; }
+.pbs-box .m-x { order: 2; }
+.pbs-box .pbs-sub { order: 3; flex: 0 0 100%; display: block; -webkit-line-clamp: unset; overflow: visible; white-space: normal; font-size: 26px; }
+.pbs-box .m-head .m-title { margin-right: auto; }
