@@ -1,0 +1,769 @@
+{
+ "photoCatalogSize": 103,
+ "per": [
+  {
+   "school": "정문",
+   "days": 25,
+   "types": 104,
+   "total": 160,
+   "toJeongmun": null,
+   "fromJeongmun": null
+  },
+  {
+   "school": "배봉초",
+   "days": 25,
+   "types": 126,
+   "total": 162,
+   "toJeongmun": {
+    "exact": [
+     19,
+     39
+    ],
+    "similar": [
+     3,
+     5
+    ],
+    "check": [
+     11,
+     15
+    ],
+    "new": [
+     93,
+     103
+    ],
+    "types": 126,
+    "total": 162,
+    "hitPct": 17.5,
+    "hitCntPct": 27.2,
+    "hitCheckPct": 26.2
+   },
+   "fromJeongmun": {
+    "exact": [
+     19,
+     47
+    ],
+    "similar": [
+     3,
+     10
+    ],
+    "check": [
+     14,
+     23
+    ],
+    "new": [
+     68,
+     80
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 21.2,
+    "hitCntPct": 35.6,
+    "hitCheckPct": 34.6
+   }
+  },
+  {
+   "school": "광성하늘빛",
+   "days": 20,
+   "types": 82,
+   "total": 105,
+   "toJeongmun": {
+    "exact": [
+     11,
+     24
+    ],
+    "similar": [
+     0,
+     0
+    ],
+    "check": [
+     16,
+     22
+    ],
+    "new": [
+     55,
+     59
+    ],
+    "types": 82,
+    "total": 105,
+    "hitPct": 13.4,
+    "hitCntPct": 22.9,
+    "hitCheckPct": 32.9
+   },
+   "fromJeongmun": {
+    "exact": [
+     11,
+     37
+    ],
+    "similar": [
+     0,
+     0
+    ],
+    "check": [
+     19,
+     29
+    ],
+    "new": [
+     74,
+     94
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 10.6,
+    "hitCntPct": 23.1,
+    "hitCheckPct": 28.8
+   }
+  },
+  {
+   "school": "교남",
+   "days": 25,
+   "types": 102,
+   "total": 147,
+   "toJeongmun": {
+    "exact": [
+     10,
+     16
+    ],
+    "similar": [
+     3,
+     4
+    ],
+    "check": [
+     16,
+     25
+    ],
+    "new": [
+     73,
+     102
+    ],
+    "types": 102,
+    "total": 147,
+    "hitPct": 12.7,
+    "hitCntPct": 13.6,
+    "hitCheckPct": 28.4
+   },
+   "fromJeongmun": {
+    "exact": [
+     10,
+     27
+    ],
+    "similar": [
+     3,
+     5
+    ],
+    "check": [
+     18,
+     27
+    ],
+    "new": [
+     73,
+     101
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 12.5,
+    "hitCntPct": 20,
+    "hitCheckPct": 29.8
+   }
+  },
+  {
+   "school": "누리",
+   "days": 25,
+   "types": 97,
+   "total": 159,
+   "toJeongmun": {
+    "exact": [
+     14,
+     42
+    ],
+    "similar": [
+     1,
+     1
+    ],
+    "check": [
+     15,
+     31
+    ],
+    "new": [
+     67,
+     85
+    ],
+    "types": 97,
+    "total": 159,
+    "hitPct": 15.5,
+    "hitCntPct": 27,
+    "hitCheckPct": 30.9
+   },
+   "fromJeongmun": {
+    "exact": [
+     14,
+     37
+    ],
+    "similar": [
+     0,
+     0
+    ],
+    "check": [
+     18,
+     33
+    ],
+    "new": [
+     72,
+     90
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 13.5,
+    "hitCntPct": 23.1,
+    "hitCheckPct": 30.8
+   }
+  },
+  {
+   "school": "다니엘",
+   "days": 24,
+   "types": 125,
+   "total": 157,
+   "toJeongmun": {
+    "exact": [
+     16,
+     36
+    ],
+    "similar": [
+     4,
+     5
+    ],
+    "check": [
+     15,
+     18
+    ],
+    "new": [
+     90,
+     98
+    ],
+    "types": 125,
+    "total": 157,
+    "hitPct": 16,
+    "hitCntPct": 26.1,
+    "hitCheckPct": 28
+   },
+   "fromJeongmun": {
+    "exact": [
+     16,
+     40
+    ],
+    "similar": [
+     4,
+     9
+    ],
+    "check": [
+     14,
+     24
+    ],
+    "new": [
+     70,
+     87
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 19.2,
+    "hitCntPct": 30.6,
+    "hitCheckPct": 32.7
+   }
+  },
+  {
+   "school": "밀알",
+   "days": 25,
+   "types": 116,
+   "total": 141,
+   "toJeongmun": {
+    "exact": [
+     16,
+     30
+    ],
+    "similar": [
+     2,
+     2
+    ],
+    "check": [
+     19,
+     23
+    ],
+    "new": [
+     79,
+     86
+    ],
+    "types": 116,
+    "total": 141,
+    "hitPct": 15.5,
+    "hitCntPct": 22.7,
+    "hitCheckPct": 31.9
+   },
+   "fromJeongmun": {
+    "exact": [
+     16,
+     40
+    ],
+    "similar": [
+     1,
+     5
+    ],
+    "check": [
+     17,
+     28
+    ],
+    "new": [
+     70,
+     87
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 16.3,
+    "hitCntPct": 28.1,
+    "hitCheckPct": 32.7
+   }
+  },
+  {
+   "school": "정애",
+   "days": 25,
+   "types": 122,
+   "total": 161,
+   "toJeongmun": {
+    "exact": [
+     11,
+     31
+    ],
+    "similar": [
+     1,
+     1
+    ],
+    "check": [
+     18,
+     27
+    ],
+    "new": [
+     92,
+     102
+    ],
+    "types": 122,
+    "total": 161,
+    "hitPct": 9.8,
+    "hitCntPct": 19.9,
+    "hitCheckPct": 24.6
+   },
+   "fromJeongmun": {
+    "exact": [
+     11,
+     32
+    ],
+    "similar": [
+     1,
+     3
+    ],
+    "check": [
+     21,
+     37
+    ],
+    "new": [
+     71,
+     88
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 11.5,
+    "hitCntPct": 21.9,
+    "hitCheckPct": 31.7
+   }
+  },
+  {
+   "school": "정민",
+   "days": 25,
+   "types": 91,
+   "total": 150,
+   "toJeongmun": {
+    "exact": [
+     11,
+     36
+    ],
+    "similar": [
+     2,
+     6
+    ],
+    "check": [
+     17,
+     28
+    ],
+    "new": [
+     61,
+     80
+    ],
+    "types": 91,
+    "total": 150,
+    "hitPct": 14.3,
+    "hitCntPct": 28,
+    "hitCheckPct": 33
+   },
+   "fromJeongmun": {
+    "exact": [
+     11,
+     24
+    ],
+    "similar": [
+     2,
+     6
+    ],
+    "check": [
+     22,
+     37
+    ],
+    "new": [
+     69,
+     93
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 12.5,
+    "hitCntPct": 18.8,
+    "hitCheckPct": 33.7
+   }
+  },
+  {
+   "school": "정진",
+   "days": 25,
+   "types": 102,
+   "total": 153,
+   "toJeongmun": {
+    "exact": [
+     15,
+     41
+    ],
+    "similar": [
+     2,
+     3
+    ],
+    "check": [
+     23,
+     33
+    ],
+    "new": [
+     62,
+     76
+    ],
+    "types": 102,
+    "total": 153,
+    "hitPct": 16.7,
+    "hitCntPct": 28.8,
+    "hitCheckPct": 39.2
+   },
+   "fromJeongmun": {
+    "exact": [
+     15,
+     45
+    ],
+    "similar": [
+     2,
+     4
+    ],
+    "check": [
+     21,
+     27
+    ],
+    "new": [
+     66,
+     84
+    ],
+    "types": 104,
+    "total": 160,
+    "hitPct": 16.3,
+    "hitCntPct": 30.6,
+    "hitCheckPct": 36.5
+   }
+  }
+ ],
+ "fixed": [
+  {
+   "added": "정문",
+   "schools": 1,
+   "union": 104,
+   "total": 160,
+   "photoHave": 39,
+   "photoCheck": 12,
+   "photoNew": 53,
+   "coveredPct": 50.6
+  },
+  {
+   "added": "배봉초",
+   "schools": 2,
+   "union": 208,
+   "total": 322,
+   "photoHave": 44,
+   "photoCheck": 31,
+   "photoNew": 133,
+   "coveredPct": 38.2
+  },
+  {
+   "added": "광성하늘빛",
+   "schools": 3,
+   "union": 276,
+   "total": 427,
+   "photoHave": 46,
+   "photoCheck": 40,
+   "photoNew": 190,
+   "coveredPct": 35.8
+  },
+  {
+   "added": "교남",
+   "schools": 4,
+   "union": 356,
+   "total": 574,
+   "photoHave": 50,
+   "photoCheck": 51,
+   "photoNew": 255,
+   "coveredPct": 33.6
+  },
+  {
+   "added": "누리",
+   "schools": 5,
+   "union": 429,
+   "total": 733,
+   "photoHave": 57,
+   "photoCheck": 61,
+   "photoNew": 311,
+   "coveredPct": 34.5
+  },
+  {
+   "added": "다니엘",
+   "schools": 6,
+   "union": 511,
+   "total": 890,
+   "photoHave": 59,
+   "photoCheck": 76,
+   "photoNew": 376,
+   "coveredPct": 32.9
+  },
+  {
+   "added": "밀알",
+   "schools": 7,
+   "union": 582,
+   "total": 1031,
+   "photoHave": 60,
+   "photoCheck": 89,
+   "photoNew": 433,
+   "coveredPct": 32.5
+  },
+  {
+   "added": "정애",
+   "schools": 8,
+   "union": 662,
+   "total": 1192,
+   "photoHave": 63,
+   "photoCheck": 97,
+   "photoNew": 502,
+   "coveredPct": 31.6
+  },
+  {
+   "added": "정민",
+   "schools": 9,
+   "union": 721,
+   "total": 1342,
+   "photoHave": 64,
+   "photoCheck": 108,
+   "photoNew": 549,
+   "coveredPct": 32
+  },
+  {
+   "added": "정진",
+   "schools": 10,
+   "union": 778,
+   "total": 1495,
+   "photoHave": 66,
+   "photoCheck": 117,
+   "photoNew": 595,
+   "coveredPct": 31.6
+  }
+ ],
+ "random": [
+  {
+   "schools": 1,
+   "union": 109.5,
+   "photoNew": 68.3
+  },
+  {
+   "schools": 2,
+   "union": 203.5,
+   "photoNew": 137.5
+  },
+  {
+   "schools": 3,
+   "union": 292,
+   "photoNew": 203.8
+  },
+  {
+   "schools": 4,
+   "union": 375.3,
+   "photoNew": 268
+  },
+  {
+   "schools": 5,
+   "union": 451.5,
+   "photoNew": 328.7
+  },
+  {
+   "schools": 6,
+   "union": 525.5,
+   "photoNew": 388.2
+  },
+  {
+   "schools": 7,
+   "union": 589.8,
+   "photoNew": 439.8
+  },
+  {
+   "schools": 8,
+   "union": 650.3,
+   "photoNew": 490.2
+  },
+  {
+   "schools": 9,
+   "union": 721.8,
+   "photoNew": 548.8
+  },
+  {
+   "schools": 10,
+   "union": 779.7,
+   "photoNew": 595
+  }
+ ],
+ "matrix": [
+  [
+   100,
+   21.2,
+   10.6,
+   12.5,
+   13.5,
+   19.2,
+   16.3,
+   11.5,
+   12.5,
+   16.3
+  ],
+  [
+   17.5,
+   100,
+   8.7,
+   9.5,
+   11.1,
+   13.5,
+   11.9,
+   11.9,
+   7.1,
+   11.9
+  ],
+  [
+   13.4,
+   15.9,
+   100,
+   12.2,
+   13.4,
+   24.4,
+   13.4,
+   14.6,
+   9.8,
+   19.5
+  ],
+  [
+   12.7,
+   11.8,
+   9.8,
+   100,
+   7.8,
+   12.7,
+   15.7,
+   10.8,
+   6.9,
+   12.7
+  ],
+  [
+   15.5,
+   15.5,
+   11.3,
+   8.2,
+   100,
+   13.4,
+   13.4,
+   11.3,
+   10.3,
+   11.3
+  ],
+  [
+   16,
+   16.8,
+   16.8,
+   11.2,
+   12,
+   100,
+   23.2,
+   17.6,
+   11.2,
+   14.4
+  ],
+  [
+   15.5,
+   16.4,
+   12.1,
+   14.7,
+   13.8,
+   25.9,
+   100,
+   17.2,
+   12.9,
+   10.3
+  ],
+  [
+   9.8,
+   13.1,
+   9.8,
+   9,
+   9.8,
+   16.4,
+   13.1,
+   100,
+   4.9,
+   17.2
+  ],
+  [
+   14.3,
+   11,
+   8.8,
+   7.7,
+   12.1,
+   12.1,
+   13.2,
+   7.7,
+   100,
+   12.1
+  ],
+  [
+   16.7,
+   15.7,
+   15.7,
+   12.7,
+   10.8,
+   16.7,
+   11.8,
+   19.6,
+   10.8,
+   100
+  ]
+ ],
+ "names": [
+  "정문",
+  "배봉초",
+  "광성하늘빛",
+  "교남",
+  "누리",
+  "다니엘",
+  "밀알",
+  "정애",
+  "정민",
+  "정진"
+ ]
+}
