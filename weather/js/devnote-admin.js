@@ -271,7 +271,12 @@
     var cssId = 'dnCss';
     if (!document.getElementById(cssId)) { var l = document.createElement('link'); l.id = cssId; l.rel = 'stylesheet'; l.href = V('css/devnote.css'); document.head.appendChild(l); }
     setTimeout(check1, 8000);
-    setInterval(function () { if (on() && !D.shown && !document.hidden) check1(); }, 30 * 60 * 1000);
+    (function loop() { // 30분마다(밤·주말·방학 60분, 숨어 있으면 멈춤 — js/poll-plan.js)
+      clearTimeout(D.loopT); D.loopT = 0;
+      var ms = global.JMPollPlan ? JMPollPlan.next('devnote', 30 * 60 * 1000) : 30 * 60 * 1000;
+      if (ms != null) D.loopT = setTimeout(function () { if (on() && !D.shown && !document.hidden) check1(); loop(); }, Math.max(1000, ms));
+      if (global.JMPollPlan && !D.loopW) { D.loopW = 1; JMPollPlan.onWake('devnote', function () { loop(); }); }
+    })();
     global.addEventListener('jm-admin-mode', function (e) { if (e.detail && e.detail.on) setTimeout(check1, 1500); else { D.list = []; close(); emit(); } });
   }
   init();

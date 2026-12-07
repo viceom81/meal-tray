@@ -139,6 +139,12 @@ window.WEATHER_CONFIG = {
   // 상황판 원격 제어(폰 「정문 관리자」 앱 → 전자칠판, js/remote-ctl.js): enabled 를 false 로 두면 서버를 읽지 않아요(모든 것이 이 기기 설정대로).
   // apiUrl 이 비면 위 suggestBox.msgApiUrl(메시지함 웹 앱)을 써요. 따로 배포한 Code.gs 웹 앱 주소(…/exec)를 넣어도 돼요. 시험: 주소 뒤 ?mockctl
   control: { enabled: true, apiUrl: '', adminAppUrl: 'https://viceom81.github.io/meal-tray/weather/admin/' },
+  // 서버 확인 시각표(js/poll-plan.js): 원격 제어·메시지함은 평일 수업 시간대 classMin(10분)마다 + 종 시각(아래 bell 시정표) + 열 때·화면을 만질 때(바로 한 번, 10분 동안 activeSec)·다시 보일 때.
+  //   → 「전체 보내기」는 교실에서 아무것도 안 해도 10분 안(밤·주말 60분 안)에 저절로 반영돼요.
+  //   mode: 'bell' = 시각표(기본) · 'legacy' = 예전처럼(원격 60초·메시지 3분 고정). classStart~classEnd: 평일 수업 시간대(밖은 「평일 밤」).
+  //   slowMin: 밤·주말·방학 간격(분, 0 = 열 때·만질 때만) · galleryTimes: 에이랩 목록 확인 시각(수업일) · offDays: 방학 등 [['2027-01-09','2027-03-01']]
+  //   관리 화면 「화면 설정 → 서버 확인 간격」에서 기기마다 바꿀 수 있어요. docs/maintenance-cost.md
+  pollPlan: { mode: 'bell', classStart: '07:30', classEnd: '17:00', classMin: 10, slowMin: 60, activeMin: 10, activeSec: 180, galleryTimes: ['08:40', '12:20', '15:10'], offDays: [] },
   gallery: { base: 'https://viceom81.github.io/jm-gallery/', rulesUrl: 'https://viceom81.github.io/jm-gallery/rules.json', backend: 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec' },
   // 하루 열기 「시간대 묶음」(js/dayopen.js): false 면 옛 모습(묶음 줄 + 칸 줄)으로 — 저장된 묶음은 그대로 남아요
   dayOpenSlots: true,

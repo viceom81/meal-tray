@@ -3,7 +3,9 @@
  * ------------------------------------------------------------------------------------------------
  * 서버: Apps Script 웹 앱(weather/notices-backend/Code.gs 「상황판 원격 제어」 절) 동작 ctlGet(공개, 열쇠 없음, 비밀 없는 값만).
  *   주소 = config.js control.apiUrl, 비어 있으면 suggestBox.msgApiUrl(메시지함 웹 앱).
- * 읽기 주기: 오늘 시정표의 수업 시간(첫 교시 20분 전 ~ 마지막 교시 30분 뒤, 쉬는 날 제외)에는 60초, 그 밖에는 5분마다.
+ * 읽기 주기(2026-12-07~): js/poll-plan.js(JMPollPlan)가 정해요 — 평일 수업 시간대 10분마다 + 종 시각(하루 약 14번) + 열 때·화면을 만질 때(바로 한 번 + 10분 동안 3분)·다시 보일 때,
+ *   밤·주말·방학 60분, 숨어 있으면 멈춤. config pollPlan.mode 'legacy' 이거나 poll-plan.js 가 없으면 아래 예전 주기 그대로예요.
+ * 예전 주기: 오늘 시정표의 수업 시간(첫 교시 20분 전 ~ 마지막 교시 30분 뒤, 쉬는 날 제외)에는 60초, 그 밖에는 5분마다.
  *   기기마다 매번 0~20초를 더해 흩어 불러요(여러 칠판이 한꺼번에 부르지 않게). 화면이 숨어 있으면 부르지 않아요. 둘러보기(?tour)에서는 쓰지 않아요.
  *   보낼 때 마지막 rev 를 함께 보내서, 바뀐 게 없으면 서버는 {same:true}만 돌려줘요.
  * 실패해도 화면은 그대로: 마지막으로 받은 정상 값(localStorage 'jm-weather.ctl.last')을 계속 써요. 받은 값은 여기서 허용 목록·범위로 다시 검사해요.
@@ -130,15 +132,23 @@
     } catch (e) { return false; }
   }
   function every() { if (FAST) return 1500; return schoolHours() ? 60000 : 300000; }
-  function jitter() { return FAST ? 0 : Math.floor(Math.random() * 20000); }
+  function PP() { return !FAST && global.JMPollPlan && JMPollPlan.cfg().mode !== 'legacy' ? JMPollPlan : null; }
+  function jitter() { return FAST || PP() ? 0 : Math.floor(Math.random() * 20000); } // 시각표는 종 시각 뒤 0~60초로 따로 흩어요
+  /** 다음 읽기까지(ms), null = 기다리기(숨어 있음 · 밤에 「열 때·만질 때만」) */
+  function nextMs() {
+    var own = every() * (S.fails ? Math.min(4, 1 + S.fails) : 1);
+    if (FAST || !global.JMPollPlan) return own + jitter();
+    var n = JMPollPlan.next('remote', own, { fails: S.fails });
+    return n == null ? null : n + jitter();
+  }
   function schedule(ms) {
     clearTimeout(S.t);
     if (!enabled() || !base()) return;
-    S.t = setTimeout(tick, Math.max(500, ms));
+    S.t = setTimeout(tick, Math.max(500, ms)); S.nextAt = Date.now() + Math.max(500, ms);
   }
   function tick() {
-    if (document.hidden) { schedule(every()); return; } // 숨어 있으면 다시 보일 때(visibilitychange)
-    poll().then(function () { schedule(every() * (S.fails ? Math.min(4, 1 + S.fails) : 1) + jitter()); });
+    if (document.hidden) { var h = PP() ? JMPollPlan.next('remote', every()) : every(); if (h != null) schedule(h); return; } // 숨어 있으면 다시 보일 때(visibilitychange · onWake)
+    poll().then(function () { var n = nextMs(); if (n == null) { clearTimeout(S.t); S.t = 0; } else schedule(n); });
   }
   function poll() {
     if (S.busy || !enabled()) return Promise.resolve();
@@ -161,10 +171,19 @@
     if (first) { // 켜진 뒤 처음 받은 신호는 「이미 처리함」으로 적어 두고 새로고침하지 않아요
       S.base = true; lsSet(LS_DONE, { n: c.reloadNonce, h: c.hardReload, t: Date.now() });
     }
-    if (settingsSig(c) !== prevSig) emit();
+    if (settingsSig(c) !== prevSig) { emit(); if (!first) flash(); }
     if (first) return;
     if (c.hardReload !== null && c.hardReload !== done.h) { lsSet(LS_DONE, { n: c.reloadNonce, h: c.hardReload, t: Date.now() }); reload('hard', c.hardReload); }
     else if (c.reloadNonce !== null && c.reloadNonce !== done.n) { lsSet(LS_DONE, { n: c.reloadNonce, h: done.h == null ? c.hardReload : done.h, t: Date.now() }); reload('soft', c.reloadNonce); }
+  }
+  /* 반영 표시: 오른쪽 위 작은 알약 2.5초(누를 수 없음, 화면을 가리지 않게) */
+  function flash() {
+    try {
+      var el = document.getElementById('ctlFlash');
+      if (!el) { el = document.createElement('div'); el.id = 'ctlFlash'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;top:10px;right:12px;z-index:99990;pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(20,40,70,.78);color:#fff;font:600 15px/1.3 sans-serif;opacity:0;transition:opacity .3s'; document.body.appendChild(el); }
+      el.textContent = '✓ 새 설정이 반영됐어요'; el.style.opacity = '1';
+      clearTimeout(S.flT); S.flT = setTimeout(function () { el.style.opacity = '0'; }, 2500);
+    } catch (e) {}
   }
   function emit() { try { global.dispatchEvent(new CustomEvent('jm-ctl-change', { detail: { rev: S.rev } })); } catch (e) {} }
   function reload(kind, n) {
@@ -177,15 +196,21 @@
   /* ───── 시작 ───── */
   function start() {
     if (!enabled() || !base()) return;
-    schedule(FAST ? 300 : 2000 + jitter());
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - S.lastTry > every()) schedule(1000 + jitter() / 4); });
+    schedule(FAST ? 300 : 2000 + (PP() ? Math.floor(Math.random() * 3000) : jitter())); // 열 때 바로 한 번
+    if (global.JMPollPlan) JMPollPlan.onWake('remote', function (why) { // 만질 때·다시 보일 때: 15초 넘었으면 바로 한 번 / 설정 바뀜: 다시 계산
+      if (!enabled() || !base() || FAST || document.hidden) return;
+      var gap = Date.now() - S.lastTry;
+      if (why !== 'config' && gap >= 15000) { schedule(300 + Math.floor(Math.random() * 1500)); return; }
+      var n = nextMs(); if (n == null) { clearTimeout(S.t); S.t = 0; } else schedule(Math.max(500, n - (why === 'config' ? 0 : gap)));
+    });
+    document.addEventListener('visibilitychange', function () { if (PP()) return; if (!document.hidden && Date.now() - S.lastTry > every()) schedule(1000 + jitter() / 4); });
     global.addEventListener('online', function () { schedule(1000 + jitter() / 4); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
 
   global.JMCtl = {
     on: on, val: val, fixed: fixed, sound: sound, mark: mark, clean: clean,
-    state: function () { return { rev: S.rev, at: S.at, c: JSON.parse(JSON.stringify(S.c)), got: S.got, base: S.base, lastOk: S.lastOk, fails: S.fails, err: S.err, polls: S.polls, reloads: S.reloads || 0, every: every(), api: base() ? (MOCK ? 'mock' : 'server') : '' }; },
+    state: function () { return { rev: S.rev, at: S.at, c: JSON.parse(JSON.stringify(S.c)), got: S.got, base: S.base, lastOk: S.lastOk, fails: S.fails, err: S.err, polls: S.polls, reloads: S.reloads || 0, every: every(), next: S.t ? S.nextAt || 0 : 0, api: base() ? (MOCK ? 'mock' : 'server') : '' }; },
     pollNow: function () { return poll(); },
     why: function () { return !base() ? 'noapi' : !enabled() ? 'off' : S.err || (S.got ? 'ok' : 'wait'); }
   };

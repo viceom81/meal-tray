@@ -447,3 +447,6 @@ label.fl > .ctl-in { margin-top: 4px; }
   .mini2 { max-width: none; }
   .tab { font-size: .85rem; } .tab .ti { font-size: 1.4rem; }
 }
+/* 모아서 보내기(control.js) */
+.ctl-ql { margin: 6px 0 10px; padding-left: 1.2em; line-height: 1.6; }
+.ctl-sent { color: #1d7a3a; font-weight: 600; }

@@ -11,6 +11,7 @@
  *   주소가 없으면(배포 전) 「새 메시지함 준비 중」으로 보이고 패들렛 건의는 그대로 써요.
  * 시험: 주소에 ?mockmsg → 서버 없이 이 브라우저 안의 시험 서버(js/msgbox-mock.js, 시험용 PIN 은 화면에 나와요).
  * 폴링: 관리자 60초 · 사용자 3분 · 화면이 다시 보일 때(20초 이상 지났을 때). 바뀐 곳만 고쳐 그려서 깜빡이지 않아요.
+ *   2026-12-07~: js/poll-plan.js 가 있으면 그 시각표(수업 시간대 10분 + 종 시각 + 열 때·만질 때, 밤·주말·방학 60분, 숨으면 60분)를 따라요. config pollPlan.mode 'legacy' = 위 예전 간격.
  *   창이 최소화·뒤에 있어도(document.hidden) 계속 확인해요 → 작업 표시줄 앱 아이콘 숫자(js/app-badge.js)가 갱신돼요(2026-12-03).
  * 개발자 노트: 관리자가 승인해 보낸 업데이트 노트(서버 noteList, 누구나 받음·반 구분 없음). 기기마다 읽음 표시는 localStorage(noteRead). 안 읽은 노트는 최근 14일 것만 세요.
  *   서버가 아직 note 동작을 모르면(재배포 전) 조용히 건너뛰고, 관리자가 보내려 할 때만 「서버 업데이트 필요」 안내를 보여요.
@@ -306,6 +307,7 @@
     clearTimeout(S.pollT);
     if (!available()) { S.pollT = setTimeout(schedule, 30000); S.nextPoll = 0; return; }
     var every = S.admin ? ADMIN_POLL : USER_POLL;
+    if (global.JMPollPlan) { every = JMPollPlan.next('msg', every); if (every == null) { S.every = 0; S.nextPoll = 0; return; } } // 서버 확인 시각표(js/poll-plan.js): 수업 10분+종 시각·만질 때·밤 60분
     S.every = every; S.nextPoll = now() + every;
     // 창이 최소화·뒤에 있어도 확인해요(예전에는 document.hidden 이면 건너뛰어 작업 표시줄 숫자가 멈춰 있었어요)
     S.pollT = setTimeout(function () { poll(); schedule(); }, every);
@@ -801,6 +803,7 @@
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인
     function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && available()) poll(true); }
     document.addEventListener('visibilitychange', onFocus); global.addEventListener('focus', onFocus);
+    if (global.JMPollPlan) JMPollPlan.onWake('msg', function (why) { if (!available()) return; if (why !== 'config' && now() - S.lastPoll > 15000) poll(true); schedule(); }); // 만질 때·다시 보일 때 바로 한 번
     if (available()) { setTimeout(function () { poll(true); }, 4000); schedule(); }
     // 관리자 모드 기기에서만 업데이트 노트 초안 승인 팝업(js/devnote-admin.js)을 불러와요(일반 기기는 이 파일도 초안도 받지 않아요)
     loadDevNote(); global.addEventListener('jm-admin-mode', loadDevNote);

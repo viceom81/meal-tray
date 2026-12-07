@@ -165,8 +165,9 @@
   function schedule(first) {
     clearTimeout(timer);
     var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) return;
-    var st = load();
-    timer = setTimeout(function () { flush().then(function () { schedule(false); }); }, first === true && !busy ? FIRST_MS : interval(st));
+    var st = load(), ms = first === true && !busy ? FIRST_MS : interval(st);
+    if (first !== true && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { timer = 0; return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
+    timer = setTimeout(function () { flush().then(function () { schedule(false); }); }, ms);
   }
   var listeners = [];
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -190,6 +191,7 @@
   function init() {
     addRow();
     var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') schedule(true);
+    if (global.JMPollPlan) JMPollPlan.onWake('stats', function (why) { if (busy) return; var r = skipReason(); if (r !== 'noapi' && r !== 'tour') schedule(false); }); // 다시 보일 때·설정 바뀔 때 다시 잡기
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

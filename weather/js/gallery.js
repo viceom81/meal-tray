@@ -789,7 +789,17 @@
   function refresh() { return loadIndex().then(function () { return state(); }); }
   function boot() {
     if (mode() !== 'none') setTimeout(function () { loadIndex(); }, 3000);
-    setInterval(function () { if (!document.hidden && mode() !== 'none') loadIndex(); }, POLL_MS);
+    // 목록 다시 받기: 서버 확인 시각표(js/poll-plan.js)가 있으면 열 때 + 수업일 아침·점심·하교(config pollPlan.galleryTimes), 없으면 예전처럼 15분마다
+    var pollT = 0;
+    function loop() {
+      clearTimeout(pollT); pollT = 0;
+      var ms = global.JMPollPlan ? JMPollPlan.next('gallery', POLL_MS) : POLL_MS;
+      if (ms == null) return; // 숨어 있음 등: 다시 보일 때(onWake) 이어서
+      pollT = setTimeout(function () { if (!document.hidden && mode() !== 'none') loadIndex(); loop(); }, Math.max(1000, ms));
+      if (pollT && pollT.unref) pollT.unref(); // node 시험(test/gallery)에서 이 타이머가 프로그램을 붙잡지 않게(브라우저에는 없음)
+    }
+    loop();
+    if (global.JMPollPlan) JMPollPlan.onWake('gallery', function () { loop(); });
     ensureRulesSoon();
   }
   function ensureRulesSoon() { /* 규칙은 올리기 탭을 열 때 받아요(평소 네트워크 요청 없음) */ }

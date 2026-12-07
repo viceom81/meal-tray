@@ -1315,12 +1315,18 @@
     act: { calActivity: calActivity, calSheet: calSheet, calPpt: calPpt, daySchedule: function () { openDaySchedule({ label: '하루 일과' }, 'bar/icons/btn_daily.png'); }, wx: wxGo, wxNow: wxNow },
     courseChanged: function () { renderNoticeView(); S.bellKey = null; renderNeon(false); buildLed(); vcPlan(); }
   };
+  function ledLoop() {
+    clearTimeout(S.ledT); S.ledT = 0; if (!S.ledAt) S.ledAt = Date.now();
+    var ms = window.JMPollPlan ? JMPollPlan.next('notices', 30 * 60000) : 30 * 60000;
+    if (ms != null) S.ledT = setTimeout(function () { if (!document.hidden) { S.ledAt = Date.now(); buildLed(); } ledLoop(); }, Math.max(1000, ms));
+  }
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
     renderSpk(); bindSndMenu(); bindNoticeView();
     setInterval(tick, 15000);
     setTimeout(function () { renderNeon(true); setInterval(function () { if (!document.hidden) renderNeon(true); }, 1000); }, 1020 - Date.now() % 1000); // 시각·교시(초 경계에 맞춰 1초마다 확인, 바뀔 때만 다시 그림)
-    setInterval(function () { if (!document.hidden) buildLed(); }, 30 * 60000); // 선생님 안내 30분, 학사일정은 6시간 보관
+    ledLoop(); // 선생님 안내 30분(밤·주말·방학 60분, 숨어 있으면 멈춤 — js/poll-plan.js), 학사일정은 6시간 보관
+    if (window.JMPollPlan) JMPollPlan.onWake('notices', function (why) { if (why === 'visible' && Date.now() - S.ledAt > 30 * 60000) buildLed(); ledLoop(); });
     if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
     getJSON('img/scene/scene.json', {}).then(applySceneArt);
     if (window.JMVoice) JMVoice.loadClips(V('sounds/voice/clips.json')); // 사람 목소리 녹음(있을 때만)

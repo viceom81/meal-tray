@@ -141,7 +141,14 @@
     if (row) { row.addEventListener('click', function () { setShow(!showOn()); }); renderRow(); }
     render();
     // 상황판 그리기가 끝난 뒤(3초 후) 따로 부르고, 이후 10분마다 숫자만 새로 받아요
-    setTimeout(function () { try { count(); } catch (e) {} timer = setInterval(function () { try { refresh(); } catch (e) {} }, 600000); }, 3000);
+    // 서버 확인 시각표(js/poll-plan.js)가 있으면 수업 시간대 10분 · 밤·주말·방학 60분 · 숨어 있으면 멈춤(다시 보이면 이어서)
+    function loop() {
+      clearTimeout(timer); timer = 0;
+      var ms = global.JMPollPlan ? JMPollPlan.next('visit', 600000) : 600000;
+      if (ms != null) timer = setTimeout(function () { try { refresh(); } catch (e) {} loop(); }, Math.max(1000, ms));
+    }
+    setTimeout(function () { try { count(); } catch (e) {} loop(); }, 3000);
+    if (global.JMPollPlan) JMPollPlan.onWake('visit', function (why) { if (timer || why === 'config' || why === 'visible') loop(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

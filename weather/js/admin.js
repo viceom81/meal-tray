@@ -202,6 +202,7 @@
       // 앱 아이콘 숫자(js/app-badge.js): 작업 표시줄 배지 시험 — 진단은 주소 ?badgedebug
       '<div class="adm-actions"><b>앱 아이콘 숫자</b><button type="button" class="adm-btn soft" data-badge-act="test">배지 시험(3 표시)</button><button type="button" class="adm-btn ghost" data-badge-act="clear">배지 지우기</button><span id="cBadgeMsg" class="adm-msg" role="status"></span></div>' +
       '<p class="adm-note small">설치한 앱 창(작업 표시줄)에만 숫자가 떠요. 안 보이면 Windows 설정 → 개인 설정 → 작업 표시줄 → 작업 표시줄 동작 → 「작업 표시줄 앱에 배지 표시」를 켜 주세요. 자세한 상태는 주소 끝에 ?badgedebug 를 붙여 열면 보여요.</p>' +
+      '<div id="cPoll" class="adm-poll"></div>' + // 서버 확인 간격(js/poll-plan.js JMPollPlan.adminUi)
       '<p class="adm-note small">소식 웹 앱 주소는 맨 위 「소식 웹 앱 주소」 칸에서 넣거나 지워요(이 기기에만 저장, 공개 저장소에는 올라가지 않아요). 만드는 법: DEPLOY.md<br>교실 기기의 「학생용/교사용」, 「과정」은 오른쪽 위 스피커(설정) 메뉴에서 바꿔요. 시트를 직접 고치면 5분 안에 반영되고, 전광판은 30분마다 새로 받아요.</p>' +
       '</div>' +
       '</section></div>' +
@@ -515,6 +516,7 @@
     $$('.adm-pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
     $('#admMain').classList.toggle('wide', name === 'pdf' || extList().some(function (x) { return x.id === name && x.wide; }));
     if (name === 'pdf') ensurePdfNotice();
+    if (name === 'conf' && global.JMPollPlan && JMPollPlan.adminUi) JMPollPlan.adminUi($('#cPoll'));
     extCall('show', name);
   }
 

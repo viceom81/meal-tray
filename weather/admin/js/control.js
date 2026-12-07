@@ -2,7 +2,9 @@
  * control.js — 「정문 관리자」 앱의 「상황판」 탭(원격 조절 · 행사 자료 · 개발자 노트), 「에이랩」 탭, 설정의 「메일 알림」, 홈의 상황판 카드.
  * ------------------------------------------------------------------------------------------------
  * 서버: 기존 메시지함 웹 앱(Code.gs) 하나. 로그인 열쇠(atk)는 shim.js(JMAdminAuth.api)가 본문에만 실어 보내요. PIN 은 여기서 다루지 않아요.
- *   원격 조절: ctlGet(읽기) · ctlSet {set:{…}}(atk). 값 null = 「기기 설정 따르기」(그 칠판에 저장된 설정 그대로). 칠판(js/remote-ctl.js)은 수업 시간 1분 · 그 밖 5분마다 읽어요.
+ *   원격 조절: ctlGet(읽기) · ctlSet {set:{…}}(atk). 값 null = 「기기 설정 따르기」(그 칠판에 저장된 설정 그대로). 칠판(js/remote-ctl.js)은 수업 시간대 10분마다 + 종 시각 · 밤·주말 60분마다 읽어요(../js/poll-plan.js, config pollPlan).
+ *     모아서 보내기(2026-12-07): 켜면 바꾸는 것을 목록에 담았다가 「보내기」 한 번에 ctlSet 하나로 보내요(서버는 그대로 — 여러 칸 patch 는 원래 받아요).
+ *     보낸 뒤 「교실 화면에 10분 안에 저절로 반영돼요(밤·주말은 1시간 안)」 안내(JMPollPlan.sendHint). 교실 쪽에 조작을 요구하지 않아요.
  *     새로고침 = reloadNonce 를 새 숫자(지금 시각)로, 강제 재시작 = hardReload 를 새 숫자로. 칠판은 열린 창이 닫힌 뒤에 다시 열어요.
  *   행사 자료: evtList · evtSet {row} · evtDelete {id} (atk). 링크 규칙·길이는 서버(evtValidate_)가 최종 검사해요(여기 검사는 미리 알려 주기만).
  *   개발자 노트: 초안 = 저장소 weather/devnotes/pending/*.json(공개 파일), 보낸 것 = noteList. 「보내기」 = noteSend(atk, 같은 id 는 한 번만 저장). 상황판 승인 팝업(js/devnote-admin.js)과 같은 규칙.
@@ -37,7 +39,24 @@
   var V = { sub: /^(ctl|ev|dn)$/.test(ssGet('ctlsub') || '') ? ssGet('ctlsub') : 'ctl' };
 
   /* ═══════════════ 원격 조절 ═══════════════ */
-  var C = { rev: null, at: 0, c: null, by: '', loaded: false, loading: false, err: '', old: false, tried: false, pend: {}, vol: 60 };
+  var C = { rev: null, at: 0, c: null, by: '', loaded: false, loading: false, err: '', old: false, tried: false, pend: {}, vol: 60, batch: ssGet('ctlbatch') === '1', q: {}, ql: [], sentAt: 0 };
+  function hint() { try { if (g.JMPollPlan) return JMPollPlan.sendHint(); } catch (e) {} return '교실 화면에 10분 안에 저절로 반영돼요(밤·주말은 1시간 안).'; }
+  /* 모아서 보내기: 켜져 있으면 담기만, 꺼져 있으면 바로 보내기 */
+  function qKeyHas(key) { var p = key.split('.'); return p.length === 2 ? !!(C.q[p[0]] && Object.prototype.hasOwnProperty.call(C.q[p[0]], p[1])) : Object.prototype.hasOwnProperty.call(C.q, key); }
+  function qGet(key) { var p = key.split('.'); return p.length === 2 ? C.q[p[0]][p[1]] : C.q[key]; }
+  function shown(key) { return qKeyHas(key) ? qGet(key) : getv(key); }
+  function put(patch, label, key, okMsg) {
+    if (!C.batch) return ctlSet(patch, key, okMsg);
+    Object.keys(patch).forEach(function (k) {
+      var v = patch[k];
+      if (v && typeof v === 'object') { C.q[k] = C.q[k] || {}; Object.keys(v).forEach(function (k2) { C.q[k][k2] = v[k2]; }); } else C.q[k] = v;
+    });
+    C.ql = C.ql.filter(function (x) { return x.key !== key; }).concat([{ key: key, label: label }]);
+    E.toast('보낼 목록에 담았어요(' + C.ql.length + '개). 다 고르면 「보내기」를 눌러요.');
+    paintCtl();
+    return Promise.resolve();
+  }
+  function triWord(v, offWord) { return v === null ? '기기 설정 따르기' : v ? '켜기' : (offWord || '끄기'); }
   function ctlLoad() {
     if (!A.loggedIn() || C.loading) return Promise.resolve();
     C.loading = true; C.tried = true; paintCtl();
@@ -54,7 +73,8 @@
     C.pend[key] = true; paintCtl();
     return A.api({ action: 'ctlSet', set: patch, by: '관리자 앱' }).then(function (j) {
       C.rev = j.rev; C.at = +j.at || Date.now(); C.c = j.c || C.c; C.by = j.by || ''; C.loaded = true; C.err = ''; C.old = false;
-      if (okMsg) E.toast(okMsg);
+      C.sentAt = Date.now();
+      if (okMsg) E.toast(okMsg + ' ' + hint());
     }, function (e) {
       if (failAuth(e)) return;
       if (codeOld(e)) { C.old = true; C.err = OLD_MSG; }
@@ -69,20 +89,20 @@
   }
   function getv(key) { var p = key.split('.'), o = C.c || {}; return o[p[0]] ? (o[p[0]][p[1]] === undefined ? null : o[p[0]][p[1]]) : null; }
   function tri(key, label, offWord) {
-    var v = getv(key), busy = !!C.pend[key];
+    var v = shown(key), busy = !!C.pend[key] || !!C.pend.batch, queued = qKeyHas(key);
     var opts = [[null, '기기 설정 따르기', 'dev'], [true, '켜기', 'on'], [false, offWord || '끄기', 'off']]; // 모양 이름은 v-… (선택 표시 'on' 과 겹치지 않게)
-    return '<div class="ctl-row"><div class="ctl-lab">' + label + (busy ? ' <small class="ctl-busy">저장 중…</small>' : v === null ? '' : ' <small class="ctl-fix">관리자가 정함</small>') + '</div>' +
+    return '<div class="ctl-row"><div class="ctl-lab">' + label + (busy ? ' <small class="ctl-busy">저장 중…</small>' : queued ? ' <small class="ctl-busy">담김(아직 안 보냄)</small>' : v === null ? '' : ' <small class="ctl-fix">관리자가 정함</small>') + '</div>' +
       '<div class="seg ctl-seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(function (o) {
         var on = v === o[0];
         return '<button type="button" role="radio" aria-checked="' + on + '" class="v-' + o[2] + (on ? ' on' : '') + '" data-act="ctlTri" data-k="' + key + '" data-v="' + o[2] + '"' + (busy ? ' disabled' : '') + '>' + o[1] + '</button>';
       }).join('') + '</div></div>';
   }
   function volRow() {
-    var v = getv('sound.volume'), busy = !!C.pend['sound.volume'], dev = v === null, shown = dev ? C.vol : v;
-    return '<div class="ctl-row"><div class="ctl-lab">볼륨 <b class="ctl-volv" id="ctlVolV">' + (dev ? '' : shown) + '</b>' + (busy ? ' <small class="ctl-busy">저장 중…</small>' : dev ? '' : ' <small class="ctl-fix">관리자가 정함</small>') + '</div>' +
+    var v = shown('sound.volume'), busy = !!C.pend['sound.volume'] || !!C.pend.batch, dev = v === null, shownV = dev ? C.vol : v, queued = qKeyHas('sound.volume');
+    return '<div class="ctl-row"><div class="ctl-lab">볼륨 <b class="ctl-volv" id="ctlVolV">' + (dev ? '' : shownV) + '</b>' + (busy ? ' <small class="ctl-busy">저장 중…</small>' : queued ? ' <small class="ctl-busy">담김(아직 안 보냄)</small>' : dev ? '' : ' <small class="ctl-fix">관리자가 정함</small>') + '</div>' +
       '<div class="seg ctl-seg two" role="radiogroup" aria-label="볼륨"><button type="button" role="radio" aria-checked="' + dev + '" class="v-dev' + (dev ? ' on' : '') + '" data-act="ctlVolMode" data-v="dev"' + (busy ? ' disabled' : '') + '>기기 설정 따르기</button>' +
       '<button type="button" role="radio" aria-checked="' + !dev + '" class="v-on' + (!dev ? ' on' : '') + '" data-act="ctlVolMode" data-v="set"' + (busy ? ' disabled' : '') + '>여기서 정하기</button></div>' +
-      (dev ? '' : '<div class="ctl-vol"><span aria-hidden="true">🔈</span><input type="range" id="ctlVol" min="0" max="100" step="5" value="' + shown + '" aria-label="볼륨(0~100)"' + (busy ? ' disabled' : '') + '><span aria-hidden="true">🔊</span></div><p class="ctl-hint">손을 떼면 저장돼요. 0이면 소리가 안 나요.</p>') + '</div>';
+      (dev ? '' : '<div class="ctl-vol"><span aria-hidden="true">🔈</span><input type="range" id="ctlVol" min="0" max="100" step="5" value="' + shownV + '" aria-label="볼륨(0~100)"' + (busy ? ' disabled' : '') + '><span aria-hidden="true">🔊</span></div><p class="ctl-hint">손을 떼면 저장돼요. 0이면 소리가 안 나요.</p>') + '</div>';
   }
   function paintCtl() {
     var el = $('ctlScroll'); if (!el) return;
@@ -94,7 +114,15 @@
       h += '<div class="card ctl-card ctl-stat"><div class="ctl-st1"><b>' + (C.err ? '⚠️ ' + esc(C.err) : '✅ 서버에 저장된 설정') + '</b><button type="button" class="btn sm" data-act="ctlRetry" aria-label="원격 설정 다시 읽기">↻</button></div>' +
         '<div class="kv"><span>마지막 적용</span><b>' + (C.at ? esc(E.full(C.at)) : '아직 없음') + '</b></div><div class="kv"><span>설정 번호(rev)</span><b>' + esc(String(C.rev == null ? '-' : C.rev)) + '</b></div>' +
         (C.by ? '<div class="kv"><span>바꾼 곳</span><b>' + esc(C.by) + '</b></div>' : '') +
-        '<p class="ctl-hint">전자칠판은 수업 시간에는 1분, 그 밖에는 5분 안에 이 설정을 가져가요. 「기기 설정 따르기」는 칠판마다 저장된 설정을 그대로 써요.</p></div>';
+        '<p class="ctl-hint">' + esc(hint()) + ' 「기기 설정 따르기」는 칠판마다 저장된 설정을 그대로 써요.</p>' +
+        (C.sentAt ? '<p class="ctl-hint ctl-sent">✅ ' + esc(new Date(C.sentAt).toTimeString().slice(0, 5)) + '에 보냈어요. ' + esc(hint()) + '</p>' : '') +
+        '<div class="ctl-row"><div class="ctl-lab">모아서 보내기 <small class="ctl-busy">' + (C.batch ? '켜짐: 바꾸는 것을 목록에 담았다가 한 번에 보내요' : '꺼짐: 누르면 바로 보내요') + '</small></div>' +
+        '<div class="seg ctl-seg two" role="radiogroup" aria-label="모아서 보내기"><button type="button" role="radio" aria-checked="' + !C.batch + '" class="v-dev' + (!C.batch ? ' on' : '') + '" data-act="ctlBatch" data-v="0">바로 보내기</button>' +
+        '<button type="button" role="radio" aria-checked="' + C.batch + '" class="v-on' + (C.batch ? ' on' : '') + '" data-act="ctlBatch" data-v="1">모아서 보내기</button></div></div></div>';
+      if (C.batch) h += '<div class="card ctl-card ctl-stat ctl-queue"><h2>📦 보낼 목록 ' + C.ql.length + '개</h2>' +
+        (C.ql.length ? '<ul class="ctl-ql">' + C.ql.map(function (x) { return '<li>' + esc(x.label) + '</li>'; }).join('') + '</ul>' : '<p class="ctl-hint">아래에서 바꾸면 여기에 담겨요.</p>') +
+        '<div class="ctl-two"><button type="button" class="btn main" data-act="ctlQSend"' + (C.ql.length && !C.pend.batch ? '' : ' disabled') + '>📤 보내기(' + C.ql.length + '개 한 번에)</button>' +
+        '<button type="button" class="btn" data-act="ctlQClear"' + (C.ql.length ? '' : ' disabled') + '>비우기</button></div></div>';
       h += '<div class="ctl-col"><div class="card ctl-card"><h2>🔄 전자칠판 다시 열기</h2><div class="ctl-two">' +
         '<button type="button" class="btn main" data-act="ctlReload" data-k="soft"' + (C.pend.reloadNonce ? ' disabled' : '') + '>🔄 새로고침</button>' +
         '<button type="button" class="btn danger" data-act="ctlReload" data-k="hard"' + (C.pend.hardReload ? ' disabled' : '') + '>⚡ 강제 재시작</button></div>' +
@@ -112,33 +140,49 @@
   ACT.ctlTri = function (el) {
     var key = el.getAttribute('data-k'), w = el.getAttribute('data-v'), v = w === 'dev' ? null : w === 'on';
     var p = key.split('.'), patch = {}; patch[p[0]] = {}; patch[p[0]][p[1]] = v;
-    if (getv(key) === v) return;
-    ctlSet(patch, key, '바꿨어요. 칠판이 곧 따라와요.');
+    if (shown(key) === v) return;
+    put(patch, el.closest('.ctl-row').querySelector('.ctl-lab').firstChild.textContent.trim() + ': ' + triWord(v, el.parentNode.querySelector('.v-off').textContent), key, '바꿨어요.');
   };
   ACT.ctlVolMode = function (el) {
     var dev = el.getAttribute('data-v') === 'dev';
-    if (dev === (getv('sound.volume') === null)) return;
-    ctlSet({ sound: { volume: dev ? null : C.vol } }, 'sound.volume', dev ? '볼륨은 칠판마다 정한 대로 써요.' : '볼륨을 ' + C.vol + '(으)로 정했어요.');
+    if (dev === (shown('sound.volume') === null)) return;
+    put({ sound: { volume: dev ? null : C.vol } }, '볼륨: ' + (dev ? '기기 설정 따르기' : C.vol), 'sound.volume', dev ? '볼륨은 칠판마다 정한 대로 써요.' : '볼륨을 ' + C.vol + '(으)로 정했어요.');
   };
   ACT.ctlReload = function (el) {
     var hard = el.getAttribute('data-k') === 'hard', key = hard ? 'hardReload' : 'reloadNonce';
-    E.ask(hard ? '모든 전자칠판을 강제 재시작할까요? 화면 파일을 새로 받아 다시 열어요. 수업 중이면 화면이 잠깐 하얘져요.' : '모든 전자칠판을 새로고침할까요? 열린 창이 닫히면 1~5분 안에 다시 열려요.', function () {
+    var go = function () {
       var cur = (C.c && C.c[key]) || 0, n = Math.max(Date.now(), cur + 1), patch = {}; patch[key] = n;
-      ctlSet(patch, key, hard ? '강제 재시작 신호를 보냈어요. 칠판이 1~5분 안에 다시 열려요.' : '새로고침 신호를 보냈어요. 칠판이 1~5분 안에 다시 열려요.');
-    });
+      put(patch, hard ? '⚡ 강제 재시작' : '🔄 새로고침', key, hard ? '강제 재시작 신호를 보냈어요. 열린 창이 닫히면 칠판이 다시 열려요.' : '새로고침 신호를 보냈어요. 열린 창이 닫히면 칠판이 다시 열려요.');
+    };
+    if (C.batch) { go(); return; } // 보내기 누를 때 한 번에 확인
+    E.ask(hard ? '모든 전자칠판을 강제 재시작할까요? 화면 파일을 새로 받아 다시 열어요. 수업 중이면 화면이 잠깐 하얘져요.' : '모든 전자칠판을 새로고침할까요? 열린 창이 닫히면 다시 열려요. ' + hint(), go);
   };
   ACT.ctlAllDev = function () {
     E.ask('소리와 쉬는 시간 창을 모두 「기기 설정 따르기」로 되돌릴까요? 칠판마다 저장된 설정을 다시 써요.', function () {
       var w = {}; BREAK.forEach(function (b) { w[b[0]] = null; });
-      ctlSet({ sound: { master: null, voice: null, volume: null }, breakWins: w }, 'all', '모두 기기 설정 따르기로 되돌렸어요.');
+      put({ sound: { master: null, voice: null, volume: null }, breakWins: w }, '↩️ 소리·쉬는 시간 창 모두 「기기 설정 따르기」', 'all', '모두 기기 설정 따르기로 되돌렸어요.');
+    });
+  };
+  ACT.ctlBatch = function (el) {
+    var on = el.getAttribute('data-v') === '1'; if (on === C.batch) return;
+    if (!on && C.ql.length) { E.ask('담아 둔 ' + C.ql.length + '개를 보내지 않고 버릴까요?', function () { C.q = {}; C.ql = []; C.batch = false; ssSet('ctlbatch', '0'); paintCtl(); }); return; }
+    C.batch = on; ssSet('ctlbatch', on ? '1' : '0'); paintCtl();
+  };
+  ACT.ctlQClear = function () { C.q = {}; C.ql = []; paintCtl(); };
+  ACT.ctlQSend = function () {
+    if (!C.ql.length) return;
+    var list = C.ql.map(function (x) { return x.label; }).join(' · ');
+    E.ask('모든 전자칠판에 ' + C.ql.length + '개를 한 번에 보낼까요? (' + list + ')', function () {
+      var patch = C.q, n = C.ql.length, before = C.sentAt;
+      ctlSet(patch, 'batch', n + '개를 한 번에 보냈어요.').then(function () { if (C.sentAt !== before) { C.q = {}; C.ql = []; paintCtl(); } });
     });
   };
   document.addEventListener('input', function (e) { if (e.target.id === 'ctlVol') { var v = $('ctlVolV'); if (v) v.textContent = e.target.value; } });
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'ctlVol') return;
     var n = Math.max(0, Math.min(100, Math.round(+e.target.value || 0))); C.vol = n;
-    if (getv('sound.volume') === n) return;
-    ctlSet({ sound: { volume: n } }, 'sound.volume', '볼륨을 ' + n + '(으)로 정했어요.');
+    if (shown('sound.volume') === n) return;
+    put({ sound: { volume: n } }, '볼륨: ' + n, 'sound.volume', '볼륨을 ' + n + '(으)로 정했어요.');
   });
 
   /* ═══════════════ 행사 자료 ═══════════════ */

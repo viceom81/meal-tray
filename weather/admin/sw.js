@@ -7,13 +7,13 @@
  * 캐시 번호: index.html 의 APP_V · ?v= 와 이 VER 을 함께 올려요(tools/linkcheck.py 가 ?v= 일치를 봐요).
  */
 'use strict';
-var VER = '20261205-131';
+var VER = '20261207-170';
 var CACHE = 'jm-admin-shell-' + VER;
 var SHELL = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
   'css/admin-app.css?v=' + VER, 'js/shim.js?v=' + VER, 'js/app.js?v=' + VER, 'js/panels.js?v=' + VER, 'js/control.js?v=' + VER,
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png',
-  '../js/config.js', '../css/gallery-admin.css', '../js/gallery-admin.js',
+  '../js/config.js', '../js/bell.js', '../js/poll-plan.js', '../css/gallery-admin.css', '../js/gallery-admin.js',
   '../fonts/Jua-Regular.woff2', '../img/mascot/mascot_idle.png'
 ];
 
@@ -35,7 +35,7 @@ function inShell(url) {
   var p = url.pathname, scope = new URL(self.registration.scope).pathname, up = scope.replace(/admin\/$/, '');
   if (p.indexOf(scope) === 0) return true;                       // weather/admin/ 안
   // 기존 상황판에서 빌려 쓰는 정적 파일만(JS·CSS·글꼴·정이무니 그림)
-  return p === up + 'js/config.js' || p === up + 'js/gallery-admin.js' || p === up + 'js/gallery-manage.js' || p === up + 'js/gallery-core.js' || p === up + 'css/gallery-manage.css' || p === up + 'js/gallery-admin-mock.js' || p === up + 'js/msgbox-mock.js' ||
+  return p === up + 'js/config.js' || p === up + 'js/bell.js' || p === up + 'js/poll-plan.js' || p === up + 'js/gallery-admin.js' || p === up + 'js/gallery-manage.js' || p === up + 'js/gallery-core.js' || p === up + 'css/gallery-manage.css' || p === up + 'js/gallery-admin-mock.js' || p === up + 'js/msgbox-mock.js' ||
     p === up + 'css/gallery-admin.css' || p === up + 'fonts/Jua-Regular.woff2' || p === up + 'img/mascot/mascot_idle.png';
 }
 
