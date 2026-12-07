@@ -86,3 +86,6 @@ POST {action:'ctlGet', school:'baebong', rev:<지난 rev>, srev:<지난 school.r
 | 주소 `?mock` / `?mock=old` | 브라우저 안 시험 서버(`js/mock.js`, 시험 PIN 은 그 파일에 — 진짜 PIN 아님) |
 
 판 번호: `hub/js/ver.js` · `hub/index.html` 의 `?v=` · `hub/sw.js` VER 을 함께 올려요(core 시험이 확인).
+
+## 앱으로 설치(홈 화면에 두기)
+학교 목록 위쪽 **「📲 앱으로 설치」** 단추(정보 화면에도 있어요). 안드로이드 크롬·PC 크롬/엣지는 한 번 눌러 설치돼요. 아이폰·아이패드 **사파리**는 단추를 누르면 「공유 → 홈 화면에 추가」 안내가 떠요(아이폰 크롬은 사파리로 열라고 안내). 카카오톡·쿨메신저 안 브라우저는 설치를 막아서 「크롬/사파리로 열어 주세요」 안내가 떠요. 설치해서 연 화면에서는 단추가 숨어요. 코드는 `hub/js/install.js`, 서비스 워커 `hub/sw.js`(범위 hub/, 화면 틀만 보관·Apps Script 요청은 가로채지 않음), 인터넷이 없을 때 `hub/offline.html`. 로그인(PIN·열쇠) 방식은 설치와 무관하게 그대로예요. 판 번호는 `cd weather && node tools/bump-version.mjs --hub`(허브 3곳을 한 번에, `--hub --check` 로 확인).

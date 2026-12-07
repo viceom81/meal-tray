@@ -299,3 +299,12 @@ small { color: var(--ink2); }
   .toast { bottom: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ── 앱으로 설치 안내 ── */
+.inst-dlg .dlg-box h3 { margin: 0 0 6px; font-size: 22px; }
+.inst-lead { font-size: 17px !important; margin: 0 0 12px !important; color: var(--ink2); }
+.inst-svg { display: flex; justify-content: center; margin: 4px 0 12px; }
+.inst-svg svg { max-width: 100%; height: auto; }
+.inst-steps { margin: 0 0 16px; padding-left: 22px; font-size: 17px; display: grid; gap: 6px; }
+.inst-steps li { word-break: keep-all; overflow-wrap: anywhere; }
+.inst-btn { border-color: var(--sky-d); color: var(--sky-d); }

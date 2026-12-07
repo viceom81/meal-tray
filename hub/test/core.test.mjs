@@ -128,5 +128,33 @@ section('파일: 판 번호 · 검색엔진 막기 · 링크 안 함 · 비밀 �
   ok(man.scope === './' && man.display === 'standalone' && man.icons.length === 4 && man.icons.every(i => fs.existsSync(path.join(HUB, i.src))), 'manifest: 범위 hub/ · 아이콘 파일 있음');
 }
 
+section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
+{
+  const man = JSON.parse(fs.readFileSync(path.join(HUB, 'manifest.webmanifest'), 'utf8'));
+  eq([man.name, man.short_name, man.display, man.scope, man.id], ['지구별 LAB 통합 관리', 'LAB 관리', 'standalone', './', './'], 'manifest 이름·standalone·범위');
+  ok(/^\.\/(\?[\w=&]*)?$/.test(man.start_url) && man.theme_color && man.background_color, 'start_url 이 hub/ 안(./) · 색 있음');
+  const sizes = (p) => man.icons.filter(i => i.purpose === p).map(i => i.sizes).sort();
+  eq(sizes('any'), ['192x192', '512x512'], '아이콘 any 192·512');
+  eq(sizes('maskable'), ['192x192', '512x512'], '아이콘 maskable 192·512');
+  const html = fs.readFileSync(path.join(HUB, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(HUB, 'sw.js'), 'utf8');
+  ok(/<link rel="manifest" href="manifest\.webmanifest">/.test(html) && /js\/install\.js\?v=/.test(html), 'index.html 에 manifest·install.js');
+  ok(/install\.js\?v=/.test(sw) && /offline\.html/.test(sw) && /noindex/.test(fs.readFileSync(path.join(HUB, 'offline.html'), 'utf8')), 'sw 가 install.js·offline.html 보관 · offline noindex');
+  ok(!/script\.google\.com|neis\.go\.kr/.test(sw.replace(/\/\*[\s\S]*?\*\//, '')) && /url\.origin !== self\.location\.origin/.test(sw), 'sw 는 같은 주소 파일만(Apps Script·나이스는 항상 네트워크)');
+  // 설치 모듈: 가짜 window 로 종류 판별
+  const mk = (ua, extra) => { const w = { navigator: Object.assign({ userAgent: ua, platform: 'x', maxTouchPoints: 0 }, extra || {}), matchMedia: () => ({ matches: false }), addEventListener(t, f) { (w._l = w._l || {})[t] = f; } };
+    new Function('window', 'document', fs.readFileSync(path.join(HUB, 'js/install.js'), 'utf8'))(w, { addEventListener() {}, removeEventListener() {} }); return w; };
+  const ios = mk('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Version/17.0 Mobile/15E148 Safari/604.1');
+  eq(ios.JMInstall.kind(), 'ios', '아이폰 사파리 → 공유 안내');
+  eq(mk('Mozilla/5.0 (iPhone) CriOS/120 Mobile Safari').JMInstall.kind(), 'ios-other', '아이폰 크롬 → 사파리 안내');
+  eq(mk('Mozilla/5.0 (Linux; Android 14; SM-F966N) Chrome/120 Mobile Safari/537.36 KAKAOTALK 10.0').JMInstall.kind(), 'inapp', '카카오톡 안 브라우저 안내');
+  const and = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36');
+  eq(and.JMInstall.kind(), 'manual', '이벤트 전 = 메뉴 안내');
+  and._l.beforeinstallprompt({ preventDefault() {}, prompt() {}, userChoice: Promise.resolve({}) });
+  eq(and.JMInstall.kind(), 'prompt', 'beforeinstallprompt 뒤 = 한 번 눌러 설치');
+  ok(/data-act="install"/.test(and.JMInstall.btnHtml()), '단추 나옴');
+  const st = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120', { standalone: true });
+  eq(st.JMInstall.btnHtml(), '', '설치해서 연 화면(standalone)에서는 단추 숨김');
+}
+
 console.log(fail ? `실패 ${fail} / ${n}` : `모두 통과 ${n}개`);
 assert.equal(fail, 0);

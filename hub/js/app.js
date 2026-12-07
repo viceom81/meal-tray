@@ -173,7 +173,7 @@
   /* ── 학교 목록 ── */
   function viewHome() {
     var list = ids();
-    var h = head('학교 목록', list.length + '개 학교 · 상황판 상태와 바로 열기', '<a class="btn" href="#/add">➕ 새 학교 추가</a><a class="btn main" href="#/send">📣 모아서 보내기</a>');
+    var h = head('학교 목록', list.length + '개 학교 · 상황판 상태와 바로 열기', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">➕ 새 학교 추가</a><a class="btn main" href="#/send">📣 모아서 보내기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="cards">' + list.map(card).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
@@ -473,7 +473,7 @@
     return head('⚙️ 정보', '로그인 · 앱 설치 · 서버 배포') + '<div class="grid2"><section class="panel"><h3>로그인</h3><ul class="facts big"><li>🔑 ' + (A.remembered() ? '이 기기 기억 중' : '이 창에서만(닫으면 다시 물어요)') + '</li><li>⏳ 만료 ' + full(exp) + ' <small>(쓸 때마다 늘어나요, 최대 30일)</small></li></ul>' +
       '<button type="button" class="btn danger big" data-act="logout">🔒 로그아웃(이 기기 열쇠 지우기)</button>' +
       '<h3>앱으로 설치</h3><p class="sub">폰 홈 화면에 「LAB 관리」 아이콘으로 설치하면 앱처럼 열려요. 인터넷이 없어도 화면 틀은 열려요(자료는 보관하지 않아요).</p>' +
-      '<button type="button" class="btn main" data-act="install"' + (S.installEv ? '' : ' disabled') + '>📲 홈 화면에 설치</button>' + (S.installEv ? '' : '<p class="sub">설치 단추가 흐리면: 안드로이드 크롬 ⋮ → 「홈 화면에 추가」 / 아이폰 사파리 공유 → 「홈 화면에 추가」.</p>') +
+      (g.JMInstall && g.JMInstall.standalone() ? '<p class="sub">✅ 이미 앱으로 열었어요.</p>' : '<button type="button" class="btn main" data-act="install">📲 앱으로 설치</button><p class="sub">홈 화면에 두면 앱처럼 한 번에 열려요. 단추가 안 되면 안내가 떠요.</p>') +
       '<h3>다른 관리 화면</h3><p><a class="btn" href="../weather/admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
       '<section class="panel"><h3>서버 <small>' + (S.old ? '⚠️ 업데이트 필요' : '✅ 허브 v' + esc(S.srvV)) + '</small></h3>' +
       '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음). 처음 한 번, 저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해야 허브 기능이 켜져요.</p>' +
@@ -495,7 +495,7 @@
     var a = el.getAttribute('data-act'), id = el.getAttribute('data-school') || '', ed = S.edit[id] || (S.edit[id] = {});
     if (a === 'reload') { S.detail = {}; S.inbox = {}; S.stats = null; tries = {}; loadAll(); return; }
     if (a === 'logout') { ask('로그아웃할까요? 이 기기에 기억한 열쇠를 지워요.', function () { A.logout().then(function () { showLock('로그아웃했어요.'); }); }, '로그아웃'); return; }
-    if (a === 'install') { if (S.installEv) { S.installEv.prompt(); S.installEv.userChoice.then(function () { S.installEv = null; render(); }); } return; }
+    if (a === 'install') { if (g.JMInstall) g.JMInstall.click(); return; }
     if (a === 'saveMemo') { var mv = $('memo').value; saveSet(id, { memo: mv.trim() ? mv : null }, '메모를 저장했어요'); return; }
     if (a === 'feat') {
       var f = featState(id, S.detail[id]), k = el.getAttribute('data-k'), v = el.getAttribute('data-v');
@@ -605,7 +605,7 @@
     document.addEventListener('submit', function (e) { if (e.target && e.target.id === 'wForm') { e.preventDefault(); wSearch(); } });
     g.addEventListener('hashchange', function () { S.reply = null; render(); g.scrollTo(0, 0); });
     g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });
-    g.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.installEv = e; if (S.route.name === 'about') render(); });
+    if (g.JMInstall) g.JMInstall.onChange(function () { if (!$('main').hidden && (S.route.name === 'home' || S.route.name === 'about')) render(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshList().then(render, function () {}); });
     if (A.loggedIn()) showMain(); else showLock();
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !A.mock) navigator.serviceWorker.register('sw.js?v=' + (g.HUB_V || '0')).catch(function () {});
