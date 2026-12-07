@@ -4,6 +4,8 @@
 import os, sys, json
 import numpy as np, cv2
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import baebong_windows as BW     # 창문을 깨끗한 일정한 창으로 다시 그림(실제 배봉초 창 모양)
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 SRC = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else os.path.join(ROOT, 'schools/baebong/img/src/baebong_gemini_v2_emblem.png')
 DBG = sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None
@@ -21,6 +23,9 @@ src = np.roll(A, SH, axis=1)
 bgr = cv2.cvtColor(A, cv2.COLOR_RGB2BGR); srcb = cv2.cvtColor(src, cv2.COLOR_RGB2BGR)
 ys, xs = np.where(m > 0); cx, cy = int((xs.min() + xs.max()) / 2), int((ys.min() + ys.max()) / 2)
 A = cv2.cvtColor(cv2.seamlessClone(srcb, bgr, m, (cx, cy), cv2.NORMAL_CLONE), cv2.COLOR_BGR2RGB)
+# 1-2) 창문 다시 그리기(낮 그림 기준 — 밤은 아래에서 같은 격자에 불빛만 얹음)
+A_RAW = A.copy()
+A = BW.redraw_day(A)
 # 2) 하늘 찾기: 어두운 윤곽선을 벽으로 두고 맨 윗줄에서 이어진 밝은 영역
 f = A.astype(np.float32); L = f @ np.array([.299, .587, .114], np.float32)
 wall = (L < 175).astype(np.uint8)
@@ -70,13 +75,12 @@ V['snow'] = s
 n_ = sat(f, .6) * np.array([.27, .32, .50], np.float32)
 sk = grad((8, 14, 38), (34, 52, 98))
 n_ = blend(n_, sk)
-# 창문 유리(건물 안 연한 하늘색 칸)와 현관 천장 등은 따뜻하게 켜 두기
-glass = ((f[..., 2] > f[..., 0] + 16) & (L > 150) & (L < 232) & (~sky) & (yy[..., 0] > 240)).astype(np.float32)
-glass[:, 905:1245] = 0
-glass = cv2.morphologyEx(glass, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-glass = cv2.GaussianBlur(glass, (0, 0), 0.8)[..., None]
-n_ = n_ * (1 - glass * .75) + np.array([250, 214, 120], np.float32) * glass * .75
-lamp = ((L > 245) & (~sky) & (yy[..., 0] > 650) & (yy[..., 0] < 720)).astype(np.float32)[..., None]
+# 창문 유리: 새로 그린 창 격자 그대로 유리 칸에만 따뜻한 불빛(일부는 꺼진 창) — 창살·난간 살은 어두운 선으로 남음
+g_rgb, g_a = BW.night_glass_layers(A)
+n_ = n_ * (1 - g_a[..., None]) + g_rgb * g_a[..., None]
+lamp = ((L > 245) & (~sky) & (yy[..., 0] > 665) & (yy[..., 0] < 695)).astype(np.float32)
+lamp[:, :500] = 0; lamp[:, 1100:] = 0                       # 현관 천장 등(x 510~1090)만 — 1층 창 둘레의 흰 점선은 제외
+lamp = lamp[..., None]
 n_ = n_ * (1 - lamp) + np.array([255, 236, 170], np.float32) * lamp
 V['night'] = n_
 # 4) 넓은 판(2400x1000): 양옆 400px 거울 이어 붙이기, 오른쪽 깃대 복사본은 지움
