@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 194" width="208" height="194">
+  <!-- 학교와 상관없는 메뉴 표지판(정이·무니 대신, 학교 프로필 character 'neutral') -->
+  <ellipse cx="104" cy="186" rx="52" ry="7" fill="#000" opacity=".18"/>
+  <rect x="96" y="104" width="16" height="82" rx="6" fill="#8a6a4a"/>
+  <rect x="96" y="104" width="6" height="82" rx="3" fill="#a5835f"/>
+  <rect x="14" y="10" width="180" height="104" rx="26" fill="#ffffff" stroke="#2E7D32" stroke-width="8"/>
+  <rect x="26" y="22" width="156" height="80" rx="18" fill="#e8f5e9"/>
+  <g stroke="#2E7D32" stroke-width="9" stroke-linecap="round">
+    <line x1="48" y1="44" x2="78" y2="44"/><line x1="48" y1="62" x2="78" y2="62"/><line x1="48" y1="80" x2="78" y2="80"/>
+  </g>
+  <text x="134" y="78" text-anchor="middle" font-family="'Noto Sans KR','Malgun Gothic',sans-serif" font-size="40" font-weight="800" fill="#1b5e20">메뉴</text>
+  <circle cx="186" cy="18" r="13" fill="#FFC83D" stroke="#fff" stroke-width="4"/>
+</svg>

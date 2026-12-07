@@ -21,13 +21,14 @@
   var mode = '';
   var RE_PLATE = /(img\/(?:plates_tod|plates|season)\/)(?:wide\/|tall\/)?([A-Za-z0-9_]+\.png)/;
   var RE_STARS = /(img\/scene\/)(?:wide\/|tall\/)?(stars\.png)/;
+  var RE_SCHOOL = /(schools\/[a-z0-9-]+\/img\/engine\/)(?:plate|wide|tall)_([A-Za-z0-9_]+\.webp)/; // 학교 그림(배봉초 C팀): engine/plate_* · wide_* · tall_*
   var SEL = '#bgLayer img, #envPlates img, #seasonLayer img, #nightLights, #starsImg';
 
   function sub() { return mode === 'w' ? 'wide/' : mode === 't' ? 'tall/' : ''; }
   function src(u) {
     if (!u || typeof u !== 'string') return u;
     var f = function (_, d, n) { return d + sub() + n; };
-    return u.replace(RE_PLATE, f).replace(RE_STARS, f);
+    return u.replace(RE_PLATE, f).replace(RE_STARS, f).replace(RE_SCHOOL, function (_, d, n) { return d + (mode === 'w' ? 'wide_' : mode === 't' ? 'tall_' : 'plate_') + n; });
   }
   function calc(w, h, s) {
     if (OFF || !(s > 0)) return '';

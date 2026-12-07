@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "default": "jeongmun",
+  "schools": [
+    {
+      "id": "jeongmun",
+      "name": "서울정문학교",
+      "short": "정문",
+      "boardName": "정문학교 상황판",
+      "profile": "weather/schools/jeongmun.json",
+      "board": "weather/?school=jeongmun"
+    },
+    {
+      "id": "baebong",
+      "name": "서울배봉초등학교",
+      "short": "배봉초",
+      "boardName": "배봉초 상황판",
+      "profile": "weather/schools/baebong.json",
+      "board": "weather/?school=baebong"
+    }
+  ]
+}

@@ -267,6 +267,8 @@ export function openWizard(opts) {
       '<div class="lab">' + (isDev() ? '시간표에 쓸 반' : '우리 반') + '</div>' + (ready ? clsPlate(title, isDev()) : '<div class="ttl">' + esc(title) + '</div>') + (ready ? '<div class="line">' + esc(TT.classSpoken({ course: st.course, grade: st.grade, classNo: st.classNo })) + '</div>' : '') +
       '<div class="line">' + (ci.manual ? '전공과는 나이스 시간표가 없어요 · 선생님이 설정에서 한 번 직접 입력해요' : '서울정문학교 ' + ci.label + ' 과정 · 나이스 시간표와 자동 연결') + '</div>' +
       '<label for="ttuNick">반 별명 <small>(안 써도 돼요)</small></label><input id="ttuNick" type="text" maxlength="12" placeholder="예: 햇살반" value="' + esc(st.nickname) + '">' +
+      // 일반 학교(초등 elsTimetable)의 특수학급: 나이스 반 목록에 없어서 2단계에서 학생별 일과로 넣어요(docs/baebong-plan.md ⑤) — 지금은 자리만
+      (TT.SCHOOL.level && TT.SCHOOL.level !== 'sps' ? '<div class="line ttu-special" style="margin-top:10px;padding:10px 12px;border:2px dashed #9bb8a0;border-radius:12px;color:#33553a">특수학급 <b>직접 입력</b> · 준비 중(2단계)<br><small>지금은 통합학급(학년·반) 시간표를 골라 두세요. 특수학급 이름·학생별 일과는 다음 단계에서 넣어요.</small></div>' : '') +
       sideBottom(ready, '이 교실 기기에 저장') + '</div></div>';
   }
 

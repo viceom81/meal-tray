@@ -374,10 +374,12 @@
     phase = phase || 'day';
     var plate = PLATE[state];
     var todSrc = OPT.todPlate && OPT.todPlate(plate, phase);
-    swapImg(bgLayer, F(todSrc || ('img/plates/' + plate + '.png')), '서울정문학교 앞모습', true);
+    var SN = global.JMSchool && !global.JMSchool.isDefault ? (global.JMSchool.profile.name + ' 앞모습') : '서울정문학교 앞모습';
+    var OTHER = !!(global.JMSchool && !global.JMSchool.isDefault); // 다른 학교: 학교 그림 목록(scene.json)을 받기 전에는 정문 앞모습을 받지 않아요
+    if (todSrc || (!OPT.neutral && !OTHER)) swapImg(bgLayer, F(todSrc || ('img/plates/' + plate + '.png')), SN, true); // 중립 배경(학교 그림 없음)은 CSS 하늘·땅만
     setBgEmblem(plate, todSrc ? phase : null);
     var sImg = (season === 'winter' && state === 'snow') ? 'winter_snow' : season;
-    swapImg(seasonLayer, F('img/season/' + sImg + '.png'), '');
+    if (!OPT.noSeason && !OTHER) swapImg(seasonLayer, F('img/season/' + sImg + '.png'), ''); // 계절 나무·화분은 정문 앞모습에 맞춘 그림 — 다른 학교 그림에서는 끔
     if (global.SkyAnim) global.SkyAnim.set(state, season, phase); // 같은 값이면 스스로 건너뛰어요
     if (state === curState && season === curSeason && phase === curPhase) return;
     curState = state; curSeason = season; curPhase = phase;

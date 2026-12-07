@@ -24,6 +24,7 @@
   if (Q.get('env') === 'off') return;
 
   var LAT = 37.4616, LON = 126.9164;
+  (function () { var k = global.WEATHER_CONFIG && global.WEATHER_CONFIG.kma; if (k && typeof k.lat === 'number' && typeof k.lon === 'number') { LAT = k.lat; LON = k.lon; } })(); // 학교 프로필 좌표(js/school.js → config.js)
   var REFRESH_MIN = 12, CACHE_KEY = 'jm-env.v1', CACHE_MAX_H = 6, MIN = 60000, HOUR = 3600000;
   var HOURLY = ['temperature_2m', 'relative_humidity_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'weather_code',
     'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility',
@@ -323,6 +324,7 @@
   // ===== 화면 =====
   var el = {}, groups = [], curPlate = null, built = false;
   var ROOF = [[0, 194], [353, 194], [353, 172], [1247, 172], [1247, 194], [1600, 194]]; // 그림 좌표 지붕선(sky-anim.js 와 같은 값)
+  (function () { var r = global.JMSchool && !global.JMSchool.isDefault && global.JMSchool.get('scene.roof', null); if (r && r.length > 1) ROOF = r; })(); // 학교 그림 지붕선(학교 프로필 scene.roof)
   function sx(x, y) { return [x * 1.2, y * 1.2 - 60]; }
   function roofPts() { return ROOF.map(function (p) { var q = sx(p[0], p[1]); return q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }); }
   // 화면 옆·위아래 채우기(js/scene-fill.js): 넓은 그림이 무대 밖으로 가로 480px · 세로 756px(원래 잘라 두던 60px 포함) 더 있어요 → 하늘 띠·빛 색 층도 그만큼 넓혀요
@@ -395,7 +397,8 @@
   function plateSrc(plate, ph) {
     var A = global.__JM_SCENE_ART; // (선택) app 이 scene.json 을 알려 주면 그 경로 규칙을 따라요
     var pat = A && A.todPlates && A.todPlates[ph];
-    return pat ? pat.replace('{plate}', plate) : 'img/plates_tod/' + plate + '_' + ph + '.png';
+    if (!pat && ((A && A.neutral) || (!A && global.JMSchool && !global.JMSchool.isDefault))) return 'schools/neutral/blank.png'; // 중립 배경(학교 그림 없음)·학교 그림 목록 받기 전: 투명 한 점
+    return pat ? pat.replace('{plate}', (A.plateMap && A.plateMap[plate]) || plate) : 'img/plates_tod/' + plate + '_' + ph + '.png';
   }
   // 건물 위 학교 교표: 배경판과 같은 묶음 안에 두어서, 시간대 섞임·밝기·채도·색 입힘을 배경판과 똑같이 받아요.
   // 판마다 벽 색에 맞춰 곱해 둔 그림(img/scene/emblem/{판}_{시간대}.png)을 같은 비율로 섞어 올려요.
@@ -469,7 +472,8 @@
     // 창문·차양 불빛, 별 그림(원래 장면 요소) — 인라인 값이 시간대 class 보다 앞서요
     var nl = document.getElementById('nightLights');
     if (nl) {
-      if (!nl.getAttribute('src') && E.lights > 0.01) { nl.src = V(FS('img/plates_tod/night_lights.png')); nl.hidden = false; }
+      var NLA = global.__JM_SCENE_ART, nlSrc = NLA && 'nightLights' in NLA ? NLA.nightLights : 'img/plates_tod/night_lights.png'; // 학교 그림이면 그 학교 불빛(없으면 안 켬)
+      if (!nl.getAttribute('src') && E.lights > 0.01 && nlSrc) { nl.src = V(FS(nlSrc)); nl.hidden = false; }
       nl.style.opacity = E.lights.toFixed(3);
     }
     var st = document.getElementById('starsImg');

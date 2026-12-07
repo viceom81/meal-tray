@@ -25,8 +25,9 @@
     { id: 'j', name: '정이', kind: 'mascot' }, { id: 'm', name: '무니', kind: 'mascot' }
   ];
   var DCFG = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.dressUp) || {};
-  var KIDS_ON = Q.get('dresskids') ? Q.get('dresskids') !== '0' : DCFG.kids === true;
-  var CHARS = ALL_CHARS.filter(function (c) { return KIDS_ON || c.kind !== 'svg'; });
+  var NO_MASCOT = !!(global.JMSchool && !global.JMSchool.has('mascot'));   // 정이·무니가 없는 학교(학교 프로필 character 'neutral'): 율이·별이만
+  var KIDS_ON = NO_MASCOT || (Q.get('dresskids') ? Q.get('dresskids') !== '0' : DCFG.kids === true);
+  var CHARS = ALL_CHARS.filter(function (c) { return NO_MASCOT ? c.kind === 'svg' : (KIDS_ON || c.kind !== 'svg'); });
   var LEVELS = [{ v: 4, t: '4개' }, { v: 8, t: '8개' }, { v: 'all', t: '전체' }];
   var WXICON = {
     clear: 'img/kma/kma_01_clear.png', cloudy: 'img/kma/kma_02_mostly_cloudy.png', overcast: 'img/kma/kma_03_cloudy.png', rain: 'img/kma/kma_04_rain.png', heavy: 'img/kma/kma_08_shower.png',

@@ -58,7 +58,7 @@
       (C.embed ? '<button type="button" class="sg-pv" data-sg-pv>여기서 바로 보기</button>' : '') +
       '</div></div><div class="sg-frame" hidden></div></details>';
   }
-  function canOpen() { return !!(C.url || (global.MsgBox && MsgBox.available())); }
+  function canOpen() { return !!(C.url || (global.MsgBox && MsgBox.available()) || (C.school && C.msgApiUrl)); } // 다른 학교(school): 서버가 학교를 모를 때도 열어서 「○○ 메시지함 준비 중」을 보여요
   function close() { if (global.MsgBox) MsgBox.unmount(); if (ov) { ov.hidden = true; ov.innerHTML = ''; } if (btn) btn.focus({ preventScroll: true }); }
   function open() {
     if (!canOpen()) return;

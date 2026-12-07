@@ -19,9 +19,10 @@
 
 const HERE = new URL('./', import.meta.url).href;
 
+const SCP = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.profile) || null; // 여러 학교(js/school.js)
 export const WS_CONFIG = {
-  school: '서울정문학교',
-  place: '서울 관악구',
+  school: (SCP && SCP.name) || '서울정문학교',
+  place: (SCP && SCP.place) || '서울 관악구',
   assetBase: HERE + 'img/',          // 아래 경로의 기준 폴더(절대 주소도 가능)
   paths: {
     weather: {   // 우리 아이콘(수정·색칠 가능)

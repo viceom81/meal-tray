@@ -26,7 +26,9 @@
   var KIM = ['김치', '깍두기', '섞박지', '겉절이', '단무지', '피클', '무생채', '소박이'];
   var FRU = ['감', '배', '사과', '귤', '키위', '메론', '멜론', '수박', '참외', '포도', '파인애플', '바나나', '오렌지', '딸기', '자두', '복숭아', '한라봉', '천혜향', '레드향', '망고', '블루베리', '체리', '방울토마토', '요구르트'];
   var SOUP = ['국', '찌개', '탕', '개장', '전골', '수제비', '스프', '짬뽕', '우동'];
-  var NEIS = 'https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457';
+  // 여러 학교(../weather/js/school.js): 상황판과 같은 학교의 급식(없으면 정문 B10/7010457)
+  var SCP = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.profile) || {};
+  var NEIS = 'https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=' + encodeURIComponent(SCP.atpt || 'B10') + '&SD_SCHUL_CODE=' + encodeURIComponent(SCP.code || '7010457');
 
   function clean(s) {
     s = s.replace(/<[^>]+>/g, '').trim().replace(/^[@n*#]+/, '').replace(/\([^)]*\)/g, '').replace(/\s*&.*$/, '').replace(/(.)\*.*$/, '$1').split('/')[0];

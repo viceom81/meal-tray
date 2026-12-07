@@ -19,7 +19,8 @@
 (function (global) {
   'use strict';
   var API = 'https://open.neis.go.kr/hub/SchoolSchedule';
-  var SCHOOL = { atpt: 'B10', code: '7010457', name: '서울정문학교' };
+  var SCP = (global.JMSchool && global.JMSchool.profile) || null; // 여러 학교(../weather/js/school.js): 상황판과 같은 학교
+  var SCHOOL = SCP && SCP.code ? { atpt: SCP.atpt || 'B10', code: SCP.code, name: SCP.name || '', level: SCP.level } : { atpt: 'B10', code: '7010457', name: '서울정문학교' };
   var LS = 'jm-weather.cal.';
   var K_SCHED = LS + 'sched.', K_SET = LS + 'settings.v1';
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -83,6 +84,7 @@
   // ===== 나이스 =====
   function call(from, to, course) {
     var key = lsRaw('jm-weather.tt.neisKey') || '';
+    if (SCHOOL.level && SCHOOL.level !== 'sps') course = ''; // 일반 학교(초·중·고)는 과정 나누기 없이
     var q = 'Type=json&pIndex=1&pSize=' + (key ? 1000 : 5) + '&ATPT_OFCDC_SC_CODE=' + SCHOOL.atpt + '&SD_SCHUL_CODE=' + SCHOOL.code +
       '&AA_FROM_YMD=' + from + '&AA_TO_YMD=' + to + (course ? '&SCHUL_CRSE_SC_NM=' + encodeURIComponent(course) : '') + (key ? '&KEY=' + encodeURIComponent(key) : '');
     var ac = global.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 12000) : 0;

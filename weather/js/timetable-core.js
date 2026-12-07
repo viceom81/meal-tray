@@ -19,7 +19,11 @@
 
 // ───────────────────────── 기본값 · 설정 ─────────────────────────
 export const BASE = new URL('../', import.meta.url).href;            // …/weather/
-export const SCHOOL = { atpt: 'B10', code: '7010457', name: '서울정문학교' };
+// 여러 학교(js/school.js · schools/<id>.js): 프로필이 있으면 그 학교 코드·시간표 종류(level)를 써요. 없으면 정문.
+const SP = (globalThis.JMSchool && globalThis.JMSchool.profile) || null;
+export const SCHOOL = SP && SP.code ? { atpt: SP.atpt || 'B10', code: SP.code, name: SP.name || '', level: SP.level || 'sps' } : { atpt: 'B10', code: '7010457', name: '서울정문학교', level: 'sps' };
+// 나이스 시간표 이름: 특수학교 spsTimetable · 초등학교 elsTimetable · 중학교 misTimetable · 고등학교 hisTimetable
+export const TT_ENDPOINT = { sps: 'spsTimetable', els: 'elsTimetable', mis: 'misTimetable', his: 'hisTimetable' }[SCHOOL.level] || 'spsTimetable';
 const NEIS = 'https://open.neis.go.kr/hub/';
 const LS = 'jm-weather.';
 const K = {
@@ -53,12 +57,14 @@ function ttCfg() {
 }
 
 // 과정: 시간표 설정 이름 ↔ 나이스 이름 ↔ 상황판 '과정' 값(notices.js) ↔ 시정표 표
-export const COURSES = [
+const ALL_COURSES = [
   { id: '초등', label: '초등', neis: '초등학교', shared: '초등', bell: 'elem', grades: [1, 2, 3, 4, 5, 6], sub: '1~6학년' },
   { id: '중학', label: '중학', neis: '중학교', shared: '중학', bell: 'mid', grades: [1, 2, 3], sub: '1~3학년' },
   { id: '고등', label: '고등', neis: '고등학교', shared: '고등', bell: 'mid', grades: [1, 2, 3], sub: '1~3학년' },
   { id: '전공과', label: '전공과', neis: '전공과', shared: '전공', bell: 'elem', grades: [1, 2], sub: '1~2학년', neisGrade: 7, manual: true }
 ];
+// 학교 프로필의 courses(예: 초등학교 ['초등'])만 보여요. 없으면 정문 4과정.
+export const COURSES = (SP && Array.isArray(SP.courses) && SP.courses.length) ? ALL_COURSES.filter((c) => SP.courses.indexOf(c.id) >= 0) : ALL_COURSES;
 export function courseInfo(id) { return COURSES.find((c) => c.id === id) || null; }
 // 상황판 '과정' 값(전체·초등·초저·중학·고등·전공) → 시간표 과정(전체는 null)
 export function courseFromShared(v) { return { '초등': '초등', '초저': '초등', '중학': '중학', '고등': '고등', '전공': '전공과' }[v] || null; }
@@ -166,12 +172,12 @@ async function neis(endpoint, params) {
 
 // ───────────────────────── 2) 반 목록 ─────────────────────────
 // 나이스가 안 될 때 쓰는 기본값(2026학년도 classInfo, 2026-12-02 확인)
-const CLASS_FALLBACK = {
+const CLASS_FALLBACK = (SP && SP.classFallback) || (SCHOOL.code === '7010457' ? {
   '초등': { 1: [1, 2], 2: [1, 2], 3: [1, 2], 4: [1, 2], 5: [1, 2], 6: [1, 2] },
   '중학': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
   '고등': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
   '전공과': { 1: [1, 2], 2: [1, 2] }
-};
+} : { '초등': { 1: [1], 2: [1], 3: [1], 4: [1], 5: [1], 6: [1] } });
 // 전공과: 나이스 classInfo 는 GRADE 7 · 1~4반뿐 → 이름표 팀 가정(확인 필요): 1·2반 = 전공1-1·1-2, 3·4반 = 전공2-1·2-2
 export const JEONGONG_MAP = { 1: [1, 1], 2: [1, 2], 3: [2, 1], 4: [2, 2] };
 /** { 초등: {1:[1,2], …}, 중학: {...}, 고등: {...}, 전공과: {1:[…],2:[…]} , source:'neis'|'cache'|'fallback' } */
@@ -226,20 +232,20 @@ export async function fetchWeekFromNeis(cls, anyDay) {
   const ci = courseInfo(cls.course);
   if (!ci || ci.manual) return { days: {}, calls: 0 };
   const dates = weekDates(anyDay), from = ymd(dates[0]), to = ymd(dates[4]);
-  const base = { SCHUL_CRSE_SC_NM: ci.neis, GRADE: cls.grade, CLASS_NM: cls.classNo, AY: schoolYear(dates[0]) };
+  const base = { SCHUL_CRSE_SC_NM: TT_ENDPOINT === 'spsTimetable' ? ci.neis : null, GRADE: cls.grade, CLASS_NM: cls.classNo, AY: schoolYear(dates[0]) };
   let calls = 0;
   const all = [];
   if (neisKey()) { // 열쇠가 있으면 한 번에
-    const r = await neis('spsTimetable', Object.assign({ TI_FROM_YMD: from, TI_TO_YMD: to }, base)); calls++;
+    const r = await neis(TT_ENDPOINT, Object.assign({ TI_FROM_YMD: from, TI_TO_YMD: to }, base)); calls++;
     return { days: rowsToDays(r.rows), calls };
   }
   async function period(p) {
-    const r = await neis('spsTimetable', Object.assign({ TI_FROM_YMD: from, TI_TO_YMD: to, PERIO: p }, base)); calls++;
+    const r = await neis(TT_ENDPOINT, Object.assign({ TI_FROM_YMD: from, TI_TO_YMD: to, PERIO: p }, base)); calls++;
     all.push(...r.rows);
     if (r.total > r.rows.length) { // 5줄에서 잘림(겹친 줄 때문) → 빠진 날짜만 날짜별로
       const got = new Set(r.rows.map((x) => x.ALL_TI_YMD));
       const miss = dates.map(ymd).filter((d) => !got.has(d));
-      const more = await Promise.all(miss.map((d) => neis('spsTimetable', Object.assign({ ALL_TI_YMD: d, PERIO: p }, base)).catch(() => ({ rows: [] }))));
+      const more = await Promise.all(miss.map((d) => neis(TT_ENDPOINT, Object.assign({ ALL_TI_YMD: d, PERIO: p }, base)).catch(() => ({ rows: [] }))));
       calls += miss.length; more.forEach((m) => all.push(...m.rows));
     }
     return r.total;
@@ -319,7 +325,11 @@ export function bellTable(course) {
   const ci = courseInfo(course) || COURSES[0];
   const B = globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.bell;
   let src;
-  if (B && B.tables) { const t = (B.courseTable || {})[ci.shared] || ci.bell; src = (B.tables[t] || []).map((r) => [r.from, r.to, r.label, r.kind]); }
+  if (B && B.tables) {
+    let t = (B.courseTable || {})[ci.shared] || ci.bell;
+    if (B.gradeGroup) { const c = getClass(); if (c && c.course === ci.id && B.gradeGroup[c.grade]) t = B.gradeGroup[c.grade]; } // 학년군마다 점심 자리가 다른 학교(배봉초): 우리 반 학년으로
+    src = (B.tables[t] || []).map((r) => [r.from, r.to, r.label, r.kind]);
+  }
   if (!src || !src.length) src = BELL_FALLBACK[ci.bell];
   return src.map(([f, t, label, kind]) => {
     const s = toMin(f), e = toMin(t), m = /^(\d+)교시$/.exec(label || '');

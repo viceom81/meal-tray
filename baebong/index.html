@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>배봉초 상황판 · 서울배봉초등학교</title>
+<meta name="description" content="서울배봉초등학교 교실 전자칠판용 상황판으로 가는 짧은 주소">
+<link rel="manifest" href="../weather/schools/baebong/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../weather/schools/baebong/icon/icon-192.png">
+<link rel="apple-touch-icon" href="../weather/schools/baebong/icon/apple-touch-icon.png">
+<meta name="theme-color" content="#2E7D32">
+<script>
+/* 짧은 주소 …/meal-tray/baebong/ : 이 기기에 학교(배봉초)를 기억시키고 상황판으로 넘겨요(docs/multischool-api.md 2장).
+ * 기억 칸 'jm.school' 은 학교 앞말 없는 공용 칸이에요(weather/js/school.js). 다시 정문으로: …/weather/?school=jeongmun */
+(function () {
+  try { localStorage.setItem('jm.school', 'baebong'); } catch (e) {}
+  var extra = location.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^school=/.test(p); }).join('&');
+  location.replace('../weather/?school=baebong' + (extra ? '&' + extra : '') + location.hash);
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f9ef;font:24px/1.5 sans-serif;color:#1b5e20}a{color:#1b5e20}</style>
+</head>
+<body>
+<p>배봉초 상황판으로 가요… <a href="../weather/?school=baebong">바로 가기</a></p>
+</body>
+</html>

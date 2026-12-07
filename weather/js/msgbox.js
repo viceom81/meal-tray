@@ -32,6 +32,12 @@
   var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
   var ADMIN_POLL = (MC.adminPollSec || 60) * 1000, USER_POLL = (MC.userPollSec || 180) * 1000, FOCUS_GAP = 20000;
   var MAX_USER = 500, MAX_ADMIN = 1000;
+  // 학교 나누기(docs/multischool-api.md 4-2): 정문이 아닌 학교는 모든 요청에 school 을 붙여요. 서버가 같은 값을 돌려주기 전에는
+  //   보내기·이름 등록을 하지 않고 「○○ 메시지함 준비 중」으로만 보여요(정문 받은편지함에 섞이지 않게). 정문은 SCH = '' → 예전과 똑같아요.
+  var SCH = String(CFG.school || '').trim();
+  var SCH_ECHO = /^msg(Hello|Send|Mine|Read|Feedback)$/;
+  var schOk = SCH ? null : true, schProbe = null;
+  function schName() { try { return (global.JMSchool && JMSchool.profile && JMSchool.profile.short) || '우리 학교'; } catch (e) { return '우리 학교'; } }
   var S = {
     root: null, view: 'home', admin: false, atk: '', users: {}, msgs: [], rev: '', unread: 0, filter: 'unread', sel: null, compose: false,
     my: { msgs: [], rev: '', name: '', kind: 'staff', registered: false }, busy: false, offline: false, note: '', polling: 0, lastPoll: 0, pollT: 0,
@@ -117,25 +123,45 @@
     var n = global.Notices && Notices.apiUrl && Notices.apiUrl();
     return OK_URL.test(n || '') ? n : '';
   }
-  function available() { return !!base(); }
+  function available() { return !!base() && schOk !== false; }
   // 둘러보기 모드: 서버에는 읽기(개발자 노트 목록)만. 보내기·이름 등록·관리자 로그인·읽음 표시는 막아요.
   var TOUR_READ = { noteList: 1 };
   function call(body) {
     if (tour() && !(body && TOUR_READ[body.action])) return Promise.reject(Object.assign(new Error('둘러보기에서는 쓸 수 없어요.'), { code: 'tour' }));
     var b = base();
     if (!b) return Promise.reject(Object.assign(new Error('서버 없음'), { code: 'noapi' }));
-    if (b === 'mock') return loadMock().then(function () { return JMMsgMock.call(body); });
+    if (SCH) {
+      if (body && body.action === 'noteList' && global.JMSchool && !JMSchool.has('devnote')) return Promise.reject(Object.assign(new Error('개발자 노트 없음'), { code: 'noapi' }));
+      body = Object.assign({}, body, { school: SCH });
+    }
+    if (b === 'mock') return loadMock().then(function () { return JMMsgMock.call(body); }).then(function (j) { if (SCH && j && j.ok && SCH_ECHO.test(body.action) && !Q.has('mockschool-old')) j.school = SCH; return j; }); // 시험 서버는 학교를 아는 서버처럼(?mockschool-old = 옛 서버 흉내)
     // text/plain 이라 사전 확인(preflight) 없이 가요. 열쇠는 주소가 아니라 본문에 담아요.
     return withTimeout(fetch(b, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 20000)
       .then(function (r) { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { code: 'http' }); return r.json(); });
   }
   function fail(j) { var e = new Error((j && j.message) || '실패'); e.code = (j && j.error) || 'server'; return e; }
+  function schoolProbe() {
+    if (!SCH || schOk !== null) return Promise.resolve(schOk);
+    if (!schProbe) schProbe = call({ action: 'msgMine', token: token() }).then(function (j) {
+      schOk = !!(j && j.ok && j.school === SCH); schProbe = null;
+      if (!schOk) { setBadge(); if (S.root && S.view === 'home') render(); }
+      return schOk;
+    }, function (e) { schProbe = null; throw e; });
+    return schProbe;
+  }
   function api(body) {
+    if (SCH && schOk !== true && !(body && body.action === 'msgMine') && !(body && body.action === 'noteList')) {
+      return schoolProbe().then(function (ok) { if (!ok) throw Object.assign(new Error(schName() + ' 메시지함 준비 중'), { code: 'noschool' }); return api(body); });
+    }
     return call(body).then(function (j) {
       S.offline = false;
       if (!j || j.ok !== true) {
         if (j && j.error === 'auth' && body.atk) { dropAdmin(); }
         throw fail(j);
+      }
+      if (SCH && SCH_ECHO.test(body.action)) {
+        if (j.school !== SCH) { schOk = false; setBadge(); throw Object.assign(new Error(schName() + ' 메시지함 준비 중'), { code: 'noschool' }); }
+        schOk = true;
       }
       return j;
     }, function (e) { if (e && (e.code === 'timeout' || e.code === 'http' || !e.code || e.name === 'TypeError')) S.offline = true; throw e; });
@@ -143,6 +169,7 @@
   function friendly(e) {
     var c = e && e.code;
     if (c === 'noapi') return '메시지함 서버가 아직 준비되지 않았어요.';
+    if (c === 'noschool') return schName() + ' 메시지함은 준비 중이에요.';
     if (c === 'tour') return '둘러보기에서는 메시지를 보낼 수 없어요(구경만 할 수 있어요).';
     if (S.offline || c === 'timeout' || c === 'http') return '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요.';
     return (e && e.message) || '잘 안 됐어요.';
@@ -364,7 +391,9 @@
   function homeHtml() {
     var ready = available(), reg = S.my.registered;
     var h = '<div class="mb-home">';
-    if (!ready) {
+    if (!ready && SCH) {
+      h += '<div class="mb-soon mb-school-soon"><b>📮 ' + esc(schName()) + ' 메시지함 준비 중</b><span>' + (schOk === null && base() ? '메시지함 서버를 확인하고 있어요…' : '곧 열려요. 개발자에게 할 말은 아래 오픈채팅으로 보내 주세요.') + '</span></div>';
+    } else if (!ready) {
       h += '<div class="mb-soon"><b>📮 새 메시지함은 곧 열려요</b><span>지금은 아래 「패들렛으로 쓰기」를 써 주세요.</span></div>';
     } else if (!reg) {
       h += '<div class="mb-hello"><p class="mb-big">선생님께 하고 싶은 말을<br>보내 보세요!</p><p class="mb-sub">먼저 <b>이름(또는 반)</b>을 한 번만 정하면 돼요. 답장도 여기로 와요.</p>' +
@@ -797,7 +826,8 @@
     gaP.then(function () {}, function () {});
   }
   function boot() {
-    loadAdmin(); loadMy(); setBadge(); autoClass();
+    loadAdmin(); loadMy(); setBadge();
+    if (SCH) { if (base() && !tour()) schoolProbe().catch(function () {}).then(function () { autoClass(); if (S.root && S.view === 'home') render(); }); } else autoClass();
     global.addEventListener('jm-class-change', function () { setTimeout(autoClass, 200); }); // 담임·교과 저장(시간표의 jm-tt-class 도 여기로 모여요)
     if (!global.JMClassUser) global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인

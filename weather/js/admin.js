@@ -357,15 +357,36 @@
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
     $('#admSub').textContent = '';
     $('#admPin').value = '';
-    msg('#admLoginMsg', text, kind);
+    msg('#admLoginMsg', text, kind); lpinNote();
     if (A.waitUntil > Date.now()) gateWait();
     else setTimeout(function () { if (A.el && !A.el.hidden && !$('#admLogin').hidden) $('#admPin').focus(); }, 50);
+  }
+  /* 정문이 아닌 학교(js/school.js): 정문 서버 비밀번호를 쓰지 않고, 이 기기에서 처음 들어갈 때 관리 번호를 정해요(기본 번호 없음 · 공개 코드에 번호 없음).
+     번호는 SHA-256(무작위 소금 + 번호)만 이 기기(학교 앞말 저장소)에 둬요. 잊으면 이 기기 저장값을 지우고 다시 정해요. */
+  var LOCAL_PIN = !!(global.JMSchool && !JMSchool.isDefault), K_LPIN = 'jm-weather.admin.localPin';
+  function lpinGet() { try { var j = JSON.parse(localStorage.getItem(K_LPIN) || 'null'); return j && j.s && j.h ? j : null; } catch (e) { return null; } }
+  function sha(t) {
+    if (!(global.crypto && crypto.subtle && global.TextEncoder)) return Promise.reject(new Error('nocrypto'));
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); });
+  }
+  function lpinNote() { if (!LOCAL_PIN || !A.el) return; var n = A.el.querySelector('.gate-note'); if (n) n.innerHTML = lpinGet() ? '선생님만 들어갈 수 있어요.<br>이 기기의 관리 번호를 넣고 「들어가기」를 눌러 주세요.' : (A.newPin ? '확인을 위해 같은 번호를 한 번 더 넣어 주세요.' : '처음 설정이에요.<br>이 기기에서 쓸 관리 번호(숫자 ' + PIN_MIN + '~' + PIN_MAX + '자리)를 정해 주세요.'); }
+  function localLogin(v) {
+    var inp = $('#admPin'), cur = lpinGet();
+    var ok = function () { A.fails = 0; A.newPin = ''; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(''); };
+    A.checking = true;
+    var done = function () { A.checking = false; };
+    if (cur) return sha(cur.s + ':' + v).then(function (h) { done(); if (h === cur.h) ok(); else wrong(); }, function () { done(); msg('#admLoginMsg', '이 브라우저에서는 관리 번호를 확인할 수 없어요.', 'bad'); });
+    if (!A.newPin) { done(); A.newPin = v; inp.value = ''; lpinNote(); msg('#admLoginMsg', '한 번 더 넣어 주세요.'); inp.focus(); return Promise.resolve(); }
+    if (A.newPin !== v) { done(); A.newPin = ''; inp.value = ''; lpinNote(); msg('#admLoginMsg', '두 번 넣은 번호가 달라요. 처음부터 다시 정해 주세요.', 'bad'); return Promise.resolve(); }
+    var salt = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+    return sha(salt + ':' + v).then(function (h) { done(); try { localStorage.setItem(K_LPIN, JSON.stringify({ s: salt, h: h, at: Date.now() })); } catch (e) {} msg('#admLoginMsg', '관리 번호를 정했어요.', 'ok'); ok(); }, function () { done(); msg('#admLoginMsg', '이 브라우저에서는 관리 번호를 정할 수 없어요.', 'bad'); });
   }
   function login() {
     var inp = $('#admPin'), v = inp.value.replace(/\D/g, '');
     if (A.checking || inp.disabled) return;
     if (A.waitUntil > Date.now()) { inp.value = ''; gateWait(); return; }
     if (v.length < PIN_MIN || v.length > PIN_MAX) { msg('#admLoginMsg', '숫자 ' + PIN_MIN + '~' + PIN_MAX + '자리를 넣어 주세요.', 'bad'); inp.focus(); return; }
+    if (LOCAL_PIN) { localLogin(v); return; }
     var url = verifyUrl();
     if (!url) { inp.value = ''; msg('#admLoginMsg', '비밀번호를 확인할 웹 앱 주소가 없어요. 담당 선생님께 알려 주세요.', 'bad'); return; }
     if (global.navigator && navigator.onLine === false) { inp.value = ''; msg('#admLoginMsg', '인터넷이 끊겨 있어 비밀번호를 확인할 수 없어요. 연결한 뒤 다시 넣어 주세요.', 'bad'); return; }

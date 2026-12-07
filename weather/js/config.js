@@ -335,3 +335,5 @@ window.WEATHER_CONFIG = {
     fadeMs: 1000               // 옷 바꿀 때 교차 전환 시간
   }
 };
+// 여러 학교(js/school.js · schools/<id>.js): 학교 프로필 값을 위 설정에 덮어써요. 정문(기본) 프로필은 위 값과 같아서 바뀌는 것이 없어요(test/school 시험).
+if (window.JMSchool && window.JMSchool.patchConfig) window.JMSchool.patchConfig(window.WEATHER_CONFIG);

@@ -1,0 +1,339 @@
+/*
+ * school.js — 여러 학교 상황판: 학교 고르기 · 학교 프로필 · 기능 켜기(features) · 학교별 저장 앞말
+ * ------------------------------------------------------------------------------------------
+ * 약속 문서: docs/multischool-api.md (B팀 허브·C팀 그림이 읽어요)
+ * 불러오는 차례(각 페이지 <head>): tour-guard.js → schools/jeongmun.js → schools/baebong.js → js/school.js → (상황판) config.js …
+ *
+ * 학교 정하기: 주소 ?school=<id> > 상황판 안의 창이면 부모 창의 학교 > 기기에 기억한 값(localStorage 'jm.school') > 기본 jeongmun
+ * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id), patchConfig(cfg) }
+ * 저장: 정문(기본)은 아무것도 바꾸지 않아요. 다른 학교면 이 탭의 localStorage·sessionStorage 를 「앞말 붙인 보관함」으로 바꿔 끼워요
+ *       (둘러보기 tour-guard.js 와 같은 방식) → 모든 기존 코드가 그대로 학교별 저장을 써요. 공용 칸: 'jm.school' 만.
+ * 시험: node test/school/school.test.mjs (이 파일의 순수 함수 JMSchoolCore 를 씀)
+ */
+(function (root) {
+  'use strict';
+  var DEFAULT_ID = 'jeongmun';
+  var REMEMBER = 'jm.school';            // 기억한 학교(앞말 없는 공용 칸)
+  var REMOTE = 'jm.school.remote';       // 원격 덮어쓰기 보관(학교 앞말 안)
+  var SHARED = { 'jm.school': 1 };
+  // 정문 전용 기능: 정문 캐릭터 학교가 아니면 프로필에 없을 때 끔
+  var JM_ONLY = { jmNews: 1, eventBroadcast: 1, suggest: 1, mascot: 1, busPhrase: 1, devnote: 1 };
+
+  /* ───────── 순수 함수(node 시험) ───────── */
+  var Core = {
+    DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY,
+    /** o = { query: '?school=..', parentId, stored, known: {id:1}, def } → { id, from: 'query'|'parent'|'stored'|'default' } */
+    resolveId: function (o) {
+      o = o || {};
+      var known = o.known || {}, def = o.def || DEFAULT_ID, q = null;
+      try { q = new URLSearchParams(o.query || '').get('school'); } catch (e) { q = null; }
+      q = q ? String(q).trim().toLowerCase() : '';
+      if (q && known[q]) return { id: q, from: 'query' };
+      if (o.parentId && known[o.parentId]) return { id: o.parentId, from: 'parent' };
+      if (o.stored && known[o.stored]) return { id: o.stored, from: 'stored' };
+      return { id: known[def] ? def : (Object.keys(known)[0] || def), from: 'default' };
+    },
+    storageKey: function (profile, k) { var p = (profile && profile.storagePrefix) || ''; k = String(k); return (!p || SHARED[k]) ? k : p + k; },
+    /** 주소 시험값 ?feat=이름:off,이름:on → { 이름: bool } */
+    parseFeat: function (query) {
+      var out = {}, v = null;
+      try { v = new URLSearchParams(query || '').get('feat'); } catch (e) { v = null; }
+      String(v || '').split(',').forEach(function (s) {
+        var m = /^\s*([A-Za-z][\w-]*)\s*:\s*(on|off|1|0|true|false)\s*$/.exec(s);
+        if (m) out[m[1]] = /^(on|1|true)$/.test(m[2]);
+      });
+      return out;
+    },
+    /** 원격 덮어쓰기 정리: true/false 값만 */
+    cleanFeatures: function (f) {
+      var out = {};
+      if (!f || typeof f !== 'object') return out;
+      Object.keys(f).forEach(function (k) { if (/^[A-Za-z][\w-]*$/.test(k) && typeof f[k] === 'boolean') out[k] = f[k]; });
+      return out;
+    },
+    /** 허브가 준 bell·offDays·notice 모양 확인(틀리면 null = 프로필 값) */
+    cleanExtra: function (k, v) {
+      if (v == null || typeof v !== 'object') return null;
+      var HM = /^\d{1,2}:\d{2}$/, YMD = /^\d{4}-\d{2}-\d{2}$/;
+      if (k === 'bell') {
+        if (!v.tables || typeof v.tables !== 'object') return null;
+        var okT = Object.keys(v.tables).every(function (t) { return Array.isArray(v.tables[t]) && v.tables[t].every(function (r) { return r && HM.test(r.from) && HM.test(r.to) && typeof r.label === 'string'; }); });
+        return okT ? JSON.parse(JSON.stringify(v)) : null;
+      }
+      if (k === 'offDays') return Array.isArray(v) && v.every(function (r) { return Array.isArray(r) && r.length === 2 && YMD.test(r[0]) && YMD.test(r[1]); }) ? v.map(function (r) { return [r[0], r[1]]; }) : null;
+      if (k === 'notice') return typeof v.text === 'string' && v.text.trim() ? { text: v.text.trim().slice(0, 120), until: typeof v.until === 'string' || typeof v.until === 'number' ? v.until : '' } : null;
+      return null;
+    },
+    /** 한 줄 공지가 지금 보일 때인지(until: 'YYYY-MM-DD'·'YYYYMMDD'·ms, 없으면 계속) */
+    noticeOn: function (n, now) {
+      if (!n || !n.text) return false; if (n.until === '' || n.until == null) return true;
+      var d = now || new Date(), u = n.until;
+      if (typeof u === 'number') return d.getTime() <= u;
+      var m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(u)); if (!m) return true;
+      return d.getTime() < new Date(+m[1], +m[2] - 1, +m[3] + 1).getTime();
+    },
+    /** 프로필 < 원격 < 주소 */
+    mergeFeatures: function (profileF, remoteF, urlF) { return Object.assign({}, profileF || {}, Core.cleanFeatures(remoteF), Core.cleanFeatures(urlF)); },
+    has: function (profile, merged, name) {
+      if (merged && Object.prototype.hasOwnProperty.call(merged, name)) return !!merged[name];
+      if (JM_ONLY[name] && profile && profile.character !== 'jeongmun') return false;
+      return true;
+    },
+    get: function (obj, path, fb) {
+      var cur = obj, parts = String(path || '').split('.');
+      for (var i = 0; i < parts.length; i++) { if (cur == null || typeof cur !== 'object' || !(parts[i] in cur)) return fb; cur = cur[parts[i]]; }
+      return cur === undefined ? fb : cur;
+    },
+    /** 원격 덮어쓰기 병합: prev = 보관값({rev, features, at}) · obj = 서버가 준 것 · id = 지금 학교 → { next, changed: [이름…], skip } */
+    remoteMerge: function (prev, obj, id) {
+      prev = prev && typeof prev === 'object' ? prev : { features: {} };
+      if (!obj || typeof obj !== 'object') return { next: prev, changed: [], skip: 'bad' };
+      if (obj.id && obj.id !== id) return { next: prev, changed: [], skip: 'other-school' };
+      if (obj.rev != null && obj.rev !== '' && prev.rev === obj.rev) return { next: prev, changed: [], skip: 'same-rev' };
+      var clearF = obj.features === null, rep = !!obj.replace || clearF; // features: null = 원격 기능 값 지우기(프로필 값으로)
+      var nf = Core.cleanFeatures(obj.features), of = prev.features || {}, changed = [];
+      Object.keys(nf).forEach(function (k) { if (of[k] !== nf[k]) changed.push(k); });
+      if (rep) Object.keys(of).forEach(function (k) { if (!(k in nf)) changed.push(k); });
+      var merged = rep ? nf : Object.assign({}, of, nf);
+      var next = { features: merged, rev: obj.rev == null ? (prev.rev || '') : obj.rev, at: obj.at || Date.now() };
+      // 허브 학교 설정(docs/hub.md 4장): 시정표(bell)·방학(offDays)·한 줄 공지(notice) — replace 면 없는(null) 칸은 프로필 값으로
+      ['bell', 'offDays', 'notice'].forEach(function (k) {
+        var v = Core.cleanExtra(k, obj[k]), had = prev[k] != null ? prev[k] : null;
+        var val = (obj.replace || k in obj) ? v : had;
+        if (val != null) next[k] = val;
+        if (JSON.stringify(val) !== JSON.stringify(had)) changed.push(k);
+      });
+      return { next: next, changed: changed, skip: changed.length ? '' : 'same' };
+    },
+    /** 상황판 설정(WEATHER_CONFIG)에 학교 프로필을 덮어써요. 정문 프로필이면 결과가 지금 config.js 와 똑같아야 해요(시험). */
+    patchConfig: function (cfg, p, has) {
+      if (!cfg || !p) return cfg;
+      has = has || function () { return true; };
+      var S = p.servers || {};
+      function set(o, k, v) { if (o && v !== undefined) o[k] = v; }
+      set(cfg, 'school', p.name);
+      if (cfg.kma) { set(cfg.kma, 'lat', p.lat); set(cfg.kma, 'lon', p.lon); if (p.kma) { set(cfg.kma, 'nx', p.kma.nx); set(cfg.kma, 'ny', p.kma.ny); } }
+      if (cfg.air) set(cfg.air, 'stationName', p.airStation);
+      if (cfg.news) { set(cfg.news, 'atpt', p.atpt); set(cfg.news, 'school', p.code); if (p.level && p.level !== 'sps') cfg.news.course = ''; }
+      cfg.visitApiUrl = has('visitors') ? (S.visitorsUrl || '') : '';
+      cfg.statApiUrl = has('stats') ? (S.statsUrl || '') : '';
+      if (cfg.notices) {
+        if (!has('jmNews')) cfg.notices.staticItems = [];
+        if (p.courses && p.courses.length && p.courses.indexOf(cfg.notices.course) < 0 && cfg.notices.course !== '전체') cfg.notices.course = p.courses[0] === '전공과' ? '전공' : p.courses[0];
+      }
+      if (cfg.eventBroadcast && !has('eventBroadcast')) { cfg.eventBroadcast.enabled = false; cfg.eventBroadcast.events = []; }
+      if (cfg.todayBoard && !has('eventBroadcast')) { cfg.todayBoard.enabled = false; cfg.todayBoard.boards = []; }
+      if (cfg.suggestBox) {
+        cfg.suggestBox.msgApiUrl = has('msgbox') ? (S.msgApiUrl || '') : '';
+        if (!has('suggest')) { cfg.suggestBox.url = ''; cfg.suggestBox.embed = ''; }
+        if (!has('msgbox') && !has('suggest')) cfg.suggestBox.enabled = false;
+        if (p.msgboxSchool) cfg.suggestBox.school = p.msgboxSchool;
+      }
+      if (cfg.feedback && p.openchatUrl) cfg.feedback.openchatUrl = p.openchatUrl;
+      var LY = p.scene && p.scene.layout;
+      if (LY && LY.suggestBox && cfg.suggestBox) { if (LY.suggestBox.x != null) cfg.suggestBox.x = LY.suggestBox.x; if (LY.suggestBox.y != null) cfg.suggestBox.y = LY.suggestBox.y; }
+      if (cfg.control) { if (!has('remote')) cfg.control.enabled = false; set(cfg.control, 'apiUrl', S.controlUrl); }
+      if (cfg.gallery) { set(cfg.gallery, 'base', S.galleryBase); if (S.galleryBase) cfg.gallery.rulesUrl = S.galleryBase + 'rules.json'; cfg.gallery.backend = has('galleryUpload') ? (S.galleryBackend || '') : ''; if (!has('gallery')) cfg.gallery.base = ''; }
+      if (cfg.pollPlan && Array.isArray(p.offDays)) cfg.pollPlan.offDays = p.offDays.map(function (r) { return r.slice(); });
+      if (p.bell && p.bell.tables && cfg.bell) {
+        // 시정표 표·과정 연결·요일별 마지막 교시(dayLast)·하교(leave)·특별일(special)·학년군(gradeGroup) 모두 프로필 값으로(bell.js 가 읽어요)
+        Object.keys(p.bell).forEach(function (k) { if (k !== 'source' && p.bell[k] != null) cfg.bell[k] = JSON.parse(JSON.stringify(p.bell[k])); });
+      }
+      if (cfg.bell && cfg.bell.tables && !has('busPhrase')) {
+        Object.keys(cfg.bell.tables).forEach(function (t) { (cfg.bell.tables[t] || []).forEach(function (r) { if (r && r.say && /버스/.test(r.say)) r.say = '오늘 수업이 끝났어요. 집에 갈 준비를 해요'; }); });
+      }
+      if (!has('mascot')) {
+        if (cfg.mascotOutfit) cfg.mascotOutfit.enabled = false;
+        if (cfg.studyReady) cfg.studyReady.mascot = false;
+      }
+      if (p.character && p.character !== 'jeongmun') cfg.ledItems = ['{today}이에요'];
+      return cfg;
+    },
+    /** 앞말 붙인 보관함(진짜 Storage 를 감싸요) */
+    makePrefixedStorage: function (real, P) {
+      function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+      function rk(k) { k = String(k); return SHARED[k] ? k : P + k; }
+      function keys() { var out = []; try { for (var i = 0; i < real.length; i++) { var k = real.key(i); if (k && k.indexOf(P) === 0) out.push(k.slice(P.length)); } } catch (e) {} return out; }
+      var api = {
+        getItem: function (k) { return real.getItem(rk(k)); },
+        setItem: function (k, v) { real.setItem(rk(k), String(v)); },
+        removeItem: function (k) { real.removeItem(rk(k)); },
+        clear: function () { keys().forEach(function (k) { real.removeItem(P + k); }); },
+        key: function (i) { var ks = keys(); i = Math.floor(+i); return i >= 0 && i < ks.length ? ks[i] : null; }
+      };
+      Object.defineProperty(api, 'length', { get: function () { return keys().length; }, configurable: true });
+      if (typeof Proxy !== 'function') return api;
+      return new Proxy(api, {
+        get: function (t, k) { if (k in t) return t[k]; if (typeof k === 'string') { var v = real.getItem(rk(k)); return v == null ? undefined : v; } return undefined; },
+        set: function (t, k, v) { if (k in t) return true; t.setItem(k, v); return true; },
+        deleteProperty: function (t, k) { t.removeItem(k); return true; },
+        has: function (t, k) { return (k in t) || (typeof k === 'string' && real.getItem(rk(k)) != null); },
+        ownKeys: function () { return keys(); },
+        getOwnPropertyDescriptor: function (t, k) { if (typeof k === 'string' && !(k in t)) { var v = real.getItem(rk(k)); if (v != null) return { value: v, writable: true, enumerable: true, configurable: true }; } return undefined; }
+      });
+    }
+  };
+
+  if (typeof module === 'object' && module.exports) { module.exports = Core; }
+  var W = root && root.document ? root : null;
+  if (!W) return;
+  W.JMSchoolCore = Core;
+
+  /* ───────── 브라우저: 학교 정하기 ───────── */
+  var REG = W.JM_SCHOOLS || {};
+  var known = {}; Object.keys(REG).forEach(function (k) { known[k] = 1; });
+  if (!known[DEFAULT_ID]) { REG[DEFAULT_ID] = { id: DEFAULT_ID, name: '서울정문학교', short: '정문', boardName: '정문학교 상황판', character: 'jeongmun', features: {}, storagePrefix: '' }; known[DEFAULT_ID] = 1; }
+  var RL = null, RS = null;
+  try { RL = W.localStorage; } catch (e) {}
+  try { RS = W.sessionStorage; } catch (e) {}
+  var tourOn = !!(W.JMTour && W.JMTour.on);
+  var parentId = null;
+  try { if (W.parent && W.parent !== W && W.parent.JMSchool) parentId = W.parent.JMSchool.id; } catch (e) {}
+  var stored = null; try { stored = RL && RL.getItem(REMEMBER); } catch (e) {}
+  var pick = Core.resolveId({ query: W.location.search, parentId: parentId, stored: stored, known: known });
+  if (pick.from === 'query' && !tourOn) { try { if (pick.id === DEFAULT_ID) RL.removeItem(REMEMBER); else RL.setItem(REMEMBER, pick.id); } catch (e) {} }
+  var id = pick.id, base = REG[id];
+  var isDefault = id === DEFAULT_ID;
+
+  /* 학교별 저장: 다른 학교면 이 탭의 저장소를 앞말 보관함으로 */
+  var P = base.storagePrefix || (isDefault ? '' : 'jm.sch.' + id + ':');
+  if (P && !tourOn && RL) {
+    var LS = Core.makePrefixedStorage(RL, P), SS = RS ? Core.makePrefixedStorage(RS, P) : null;
+    var def = function (name, val) { try { Object.defineProperty(W, name, { configurable: true, enumerable: true, get: function () { return val; }, set: function () {} }); } catch (e) {} };
+    def('localStorage', LS); if (SS) def('sessionStorage', SS);
+    // 다른 창에서 온 storage 이벤트: 우리 학교 칸이면 앞말을 뗀 이름으로 다시 보내고, 다른 학교 칸이면 감춰요
+    W.addEventListener('storage', function (e) {
+      if (e.__jmSchool) return;
+      var k = e.key;
+      if (k == null || SHARED[k]) return;
+      e.stopImmediatePropagation();
+      if (k.indexOf(P) !== 0) return;
+      try { var ev = new StorageEvent('storage', { key: k.slice(P.length), oldValue: e.oldValue, newValue: e.newValue, url: e.url }); ev.__jmSchool = true; W.dispatchEvent(ev); } catch (er) {}
+    }, true);
+  }
+  function ls() { try { return W.localStorage; } catch (e) { return null; } }
+
+  var urlF = Core.parseFeat(W.location.search);
+  var remote = null; try { remote = JSON.parse((ls() && ls().getItem(REMOTE)) || 'null'); } catch (e) { remote = null; }
+  var profile = JSON.parse(JSON.stringify(base));
+  function recompute() {
+    profile.features = Core.mergeFeatures(base.features, remote && remote.features, urlF);
+    ['bell', 'offDays', 'notice'].forEach(function (k) { var v = remote && remote[k] != null ? remote[k] : base[k]; profile[k] = v == null ? null : JSON.parse(JSON.stringify(v)); });
+    if (!profile.notice) delete profile.notice;
+  }
+  recompute();
+
+  var base0 = { bell: null }; // config.js 의 처음 시정표(허브 시정표를 지우면 이것 + 프로필로 돌아가요)
+  var api = {
+    id: id, from: pick.from, isDefault: isDefault, profile: profile,
+    has: function (name) { return Core.has(profile, profile.features, name); },
+    get: function (path, fb) { return Core.get(profile, path, fb); },
+    storageKey: function (k) { return Core.storageKey({ storagePrefix: P }, k); },
+    list: function () { return Object.keys(REG).map(function (k) { return { id: k, name: REG[k].name, short: REG[k].short }; }); },
+    select: function (nid) { if (!known[nid]) return false; try { if (nid === DEFAULT_ID) RL.removeItem(REMEMBER); else RL.setItem(REMEMBER, nid); } catch (e) {} try { var u = new URL(W.location.href); u.searchParams.delete('school'); W.location.replace(u.pathname + u.search + u.hash); } catch (e) { W.location.reload(); } return true; },
+    applyRemote: function (obj) {
+      var r = Core.remoteMerge(remote, obj, id);
+      if (r.skip) return { changed: [], skip: r.skip };
+      remote = r.next;
+      try { var s = ls(); if (s) { if (Object.keys(remote.features || {}).length || remote.rev) s.setItem(REMOTE, JSON.stringify(remote)); else s.removeItem(REMOTE); } } catch (e) {}
+      recompute();
+      try {
+        var C = W.WEATHER_CONFIG;
+        if (C && (r.changed.indexOf('bell') >= 0 || r.changed.indexOf('offDays') >= 0)) {
+          var tmp = Core.patchConfig(JSON.parse(JSON.stringify({ bell: base0.bell, pollPlan: { offDays: [] } })), profile, api.has);
+          if (C.bell && tmp.bell) { Object.keys(C.bell).forEach(function (k) { delete C.bell[k]; }); Object.assign(C.bell, tmp.bell); }
+          if (C.pollPlan && tmp.pollPlan) C.pollPlan.offDays = tmp.pollPlan.offDays;
+        }
+      } catch (e) {}
+      try { W.dispatchEvent(new CustomEvent('jm-school-change', { detail: { features: profile.features, changed: r.changed } })); } catch (e) {}
+      return { changed: r.changed, skip: '' };
+    },
+    patchConfig: function (cfg) { try { base0.bell = cfg && cfg.bell ? JSON.parse(JSON.stringify(cfg.bell)) : null; } catch (e) {} return Core.patchConfig(cfg, profile, api.has); },
+    noticeText: function (now) { return Core.noticeOn(profile.notice, now) ? profile.notice.text : ''; },
+    // 제목 글자 바꾸기: 「정문학교 상황판」·「서울정문학교」 → 이 학교 이름(정문이면 그대로)
+    title: function (s) {
+      s = String(s == null ? '' : s); if (isDefault || s.indexOf('정문') < 0) return s;
+      var bn = profile.boardName || (profile.short + ' 상황판');
+      return s.replace(/서울정문학교 상황판/g, bn).replace(/정문학교 상황판/g, bn).replace(/서울정문학교/g, profile.name).replace(/정문 상황판/g, profile.appShort || bn)
+        .replace(/정문 소식/g, '학교 소식').replace(/정문 관리자/g, '관리자').replace(/정문학교/g, profile.short || profile.name);
+    }
+  };
+  W.JMSchool = api;
+
+  // 문서 표시: 학교 id·캐릭터(정이·무니 숨김 CSS 가 봐요)
+  try {
+    var h = W.document.documentElement;
+    h.setAttribute('data-school', id);
+    if (!api.has('mascot')) h.classList.add('jm-no-mascot');
+    if (!isDefault) {
+      // 끈 기능마다 jm-off-<이름> 표시 + 그 표시로 숨기는 작은 규칙(정문은 아무것도 붙지 않아요)
+      Object.keys(Core.mergeFeatures(base.features, null, null)).concat(Object.keys(JM_ONLY)).forEach(function (k) { if (!api.has(k)) h.classList.add('jm-off-' + k); });
+      var CO = profile.bell && profile.bell.courseOptions;
+      if (profile.courses && profile.courses.length === 1 && !(CO && CO.length > 1)) h.classList.add('jm-one-course');
+      var css = [
+        // 정이·무니 그림(장면·말풍선·창 도우미·옷차림 사람 그림)
+        'html.jm-no-mascot img[src*="img/mascot/"],html.jm-no-mascot img[src*="img/people/"],html.jm-no-mascot img[src*="jeongmuni"],html.jm-no-mascot #mascot .m-acc,html.jm-no-mascot #mascot .md-picket{display:none!important}',
+        'html.jm-school-other img[src*="img/plates/"],html.jm-school-other img[src*="img/plates_tod/"],html.jm-school-other img[src*="img/season/"],html.jm-school-other img[src*="img/scene/emblem"]{display:none!important}',
+        // 학교 그림(engine/wide_* · tall_*): 정문 /wide/ · /tall/ 규칙과 같은 자리(css/style.css)
+        '.art img[src*="/engine/wide_"],#envPlates img[src*="/engine/wide_"]{left:-480px;width:2880px}',
+        '.art img[src*="/engine/tall_"],#envPlates img[src*="/engine/tall_"]{top:-756px;height:2592px}',
+        'html.jm-off-visitors #visPill,html.jm-off-visitors #visRow{display:none!important}',
+        'html.jm-off-eventBroadcast #ecRow,html.jm-off-eventBroadcast #mdSpecialRow{display:none!important}',
+        'html.jm-off-jmNews .nv-sec,html.jm-off-jmNews .nv-seg[aria-label="정문 소식 보기"],html.jm-off-jmNews #nvPin,html.jm-off-jmNews #nvMsg{display:none!important}',
+        'html.jm-one-course .nv-course{display:none!important}',
+        'html.jm-no-mascot #mascot.neutral .m-body{filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}',
+        // 중립 배경(학교 그림이 아직 없을 때): CSS 하늘·땅 — 정문 앞모습·계절 나무·창 불빛은 안 보여요
+        'html.jm-scene-neutral #bgLayer img,html.jm-scene-neutral #seasonLayer img,html.jm-scene-neutral #envPlates .env-g,html.jm-scene-neutral #nightLights,html.jm-scene-neutral .bg-emblem,html.jm-scene-school #seasonLayer img{display:none!important}',
+        'html.jm-scene-neutral #bgLayer{background:linear-gradient(180deg,#7fbbe6 0%,#bfe0f5 52%,#e4f2fb 63%,#a5d07a 63.2%,#86bd5a 80%,#6ea547 100%)}',
+        'html.jm-scene-neutral body.tod-dawn #bgLayer{background:linear-gradient(180deg,#8fa6d6 0%,#f3c6b4 55%,#fbe3cf 63%,#93b46e 63.2%,#6f9a4c 100%)}',
+        'html.jm-scene-neutral body.tod-sunset #bgLayer{background:linear-gradient(180deg,#5d74b8 0%,#f39a6b 52%,#fbd09b 63%,#86a35c 63.2%,#5d7f3c 100%)}',
+        'html.jm-scene-neutral body.tod-night #bgLayer{background:linear-gradient(180deg,#0b1736 0%,#1f3466 55%,#2c4677 63%,#26402a 63.2%,#1a2e1d 100%)}'
+      ].join('\n');
+      var LY = profile.scene && profile.scene.layout;
+      if (LY) {
+        if (LY.led) css += '\nhtml.jm-scene-school #led{' + (LY.led.left != null ? 'left:' + (+LY.led.left) + 'px;' : '') + (LY.led.top != null ? 'top:' + (+LY.led.top) + 'px;' : '') + (LY.led.width != null ? 'width:' + (+LY.led.width) + 'px;' : '') + '}';
+        if (LY.hideGalleryDoor) css += '\nhtml.jm-school-other #geEntry{display:none!important}'; // 「에이랩」 문 글씨는 정문 그림 전용(에이랩은 메뉴 단추로)
+      }
+      var st = W.document.createElement('style'); st.id = 'jmSchoolCss'; st.textContent = css;
+      (W.document.head || W.document.documentElement).appendChild(st);
+    }
+    if (!isDefault) {
+      h.classList.add('jm-school-other');
+      var fix = function () {
+        try {
+          if (W.document.title) W.document.title = api.title(W.document.title);
+          var md = W.document.querySelector('meta[name="description"]'); if (md) md.setAttribute('content', api.title(md.getAttribute('content')));
+          // 화면 글자: 「정문 소식」→「학교 소식」, 「정문학교 상황판」·「서울정문학교」→ 이 학교 이름 — 처음 HTML + 나중에 그려지는 창(MutationObserver)
+          if (W.document.body && W.document.createTreeWalker) {
+            var fixText = function (rootN) {
+              if (!rootN) return;
+              if (rootN.nodeType === 3) { if (rootN.nodeValue && rootN.nodeValue.indexOf('정문') >= 0) { var nv = api.title(rootN.nodeValue); if (nv !== rootN.nodeValue) rootN.nodeValue = nv; } return; }
+              if (rootN.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(rootN.nodeName)) return;
+              var tw = W.document.createTreeWalker(rootN, 4), nd;
+              while ((nd = tw.nextNode())) { var v = nd.nodeValue; if (v && v.indexOf('정문') >= 0) { var v2 = api.title(v); if (v2 !== v) nd.nodeValue = v2; } }
+              var els = rootN.querySelectorAll ? [rootN].concat([].slice.call(rootN.querySelectorAll('[aria-label*="정문"],[title*="정문"],[alt*="정문"],[data-jm-feedback*="정문"]'))) : [];
+              els.forEach(function (e) { ['aria-label', 'title', 'alt', 'data-jm-feedback'].forEach(function (a) { var v = e.getAttribute && e.getAttribute(a); if (v && v.indexOf('정문') >= 0) e.setAttribute(a, api.title(v)); }); });
+            };
+            fixText(W.document.body);
+            if (W.MutationObserver) new W.MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') fixText(m.target); else [].forEach.call(m.addedNodes, fixText); }); })
+              .observe(W.document.body, { childList: true, subtree: true, characterData: true });
+          }
+          var sel = W.document.getElementById('nvCourse'); // 설정 메뉴 「과정」 → 이 학교의 학년군(예: 배봉초 1~3학년 · 4~6학년)
+          if (sel && CO && CO.length) {
+            sel.innerHTML = CO.map(function (o) { return '<option value="' + String(o.v).replace(/"/g, '') + '">' + String(o.t).replace(/</g, '&lt;') + '</option>'; }).join('');
+            var lab = sel.parentNode && sel.parentNode.querySelector('span'); if (lab) lab.innerHTML = '학년군 <small>시정표</small>';
+          }
+          var mf = W.document.querySelector('link[rel="manifest"]');
+          if (mf && profile.manifest && mf.getAttribute('href') === 'manifest.webmanifest') {
+            mf.setAttribute('href', profile.manifest);
+            [].forEach.call(W.document.querySelectorAll('link[rel="icon"]'), function (l) { if (profile.icon) l.setAttribute('href', profile.icon); });
+            var ap = W.document.querySelector('link[rel="apple-touch-icon"]'); if (ap && profile.appleIcon) ap.setAttribute('href', profile.appleIcon);
+            var tc = W.document.querySelector('meta[name="theme-color"]'); if (tc && profile.theme && profile.theme.accent) tc.setAttribute('content', profile.theme.accent);
+            var at = W.document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute('content', profile.boardName);
+          }
+        } catch (e) {}
+      };
+      if (W.document.readyState === 'loading') W.document.addEventListener('DOMContentLoaded', fix); else fix();
+    }
+  } catch (e) {}
+})(typeof window !== 'undefined' ? window : this);

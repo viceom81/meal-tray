@@ -11,11 +11,25 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
 
-  function table(course) {
+  function table(course, d) {
     var t = (B.courseTable || {})[course] || 'elem';
-    return ((B.tables || {})[t] || []).map(function (r) { return { from: mins(r.from), to: mins(r.to), label: r.label, kind: r.kind || 'class', say: r.say }; })
+    var T = ((B.tables || {})[t] || []).map(function (r) { return { from: mins(r.from), to: mins(r.to), label: r.label, kind: r.kind || 'class', say: r.say }; })
       .filter(function (r) { return r.from != null && r.to != null && r.to > r.from; })
       .sort(function (a, b) { return a.from - b.from; });
+    return B.dayLast ? cutDay(T, t, d) : T;
+  }
+  // 요일마다 마지막 교시가 다른 학교(학교 프로필 bell.dayLast · special, 예: 배봉초): 그 교시까지 + 「하교」 한 칸. 정문(dayLast 없음)은 그대로예요.
+  function cutDay(T, t, d) {
+    if (!d) { try { d = global.JMBoard && JMBoard.now ? JMBoard.now() : new Date(); } catch (e) { d = new Date(); } }
+    var sp = (B.special || {})[ymd(d)], last = sp && sp.last ? sp.last : ((B.dayLast[t] || {})[d.getDay()] || 0);
+    if (!last) return T;
+    var endR = null;
+    T.forEach(function (r) { var m = /^(\d+)교시$/.exec(r.label || ''); if (r.kind === 'class' && m && +m[1] === last) endR = r; });
+    if (!endR) return T;
+    var end = endR.to, out = T.filter(function (r) { return r.kind !== 'leave' && (r.to <= end || (r.kind === 'lunch' && r.from === end)); });
+    var fin = out.reduce(function (a, r) { return Math.max(a, r.to); }, end), L = B.leave || {};
+    out.push({ from: fin, to: fin + (L.min || 10), label: L.label || '하교', kind: 'leave', say: L.say });
+    return out;
   }
   function courseName(course) { var l = (B.courseLabel || {})[course]; return l == null ? course : l; }
 
@@ -38,7 +52,7 @@
   function status(d, course, off) {
     var lab = B.labels || {}, cn = courseName(course);
     if (off) return { key: 'off', kind: 'off', label: lab.off || '쉬는 날', dim: false, say: '오늘은 쉬는 날이에요' };
-    var T = table(course), m = d.getHours() * 60 + d.getMinutes();
+    var T = table(course, d), m = d.getHours() * 60 + d.getMinutes();
     if (!T.length) return { key: 'none', kind: 'after', label: '', dim: true, say: '' };
     if (m < T[0].from) return { key: 'before', kind: 'before', label: lab.before || '등교 전', dim: true, say: '' };
     var last = T[T.length - 1];

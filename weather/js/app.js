@@ -54,7 +54,7 @@
 
   // ===== 해 뜨고 지는 시각 → 새벽·낮·노을·밤 =====
   function solarTimes(d) { // 자료가 없을 때 쓰는 간단 계산(학교 위치, 오차 몇 분)
-    var lat = 37.4616 * Math.PI / 180, lon = 126.9164, tz = 9;
+    var KC = (CFG && CFG.kma) || {}, lat = (typeof KC.lat === 'number' ? KC.lat : 37.4616) * Math.PI / 180, lon = typeof KC.lon === 'number' ? KC.lon : 126.9164, tz = 9; // 학교 프로필 좌표
     var start = new Date(d.getFullYear(), 0, 0), N = Math.floor((d - start) / 86400000);
     var g = 2 * Math.PI / 365 * (N - 1);
     var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
@@ -883,7 +883,9 @@
     var done = window.JMDay ? Promise.resolve() : import(new URL(V('js/day-schedule.js'), document.baseURI).href);
     done.then(function () { return window.JMDay.open(); }).catch(function (e) { console.warn('[하루 일과]', e); openSoon({ label: b.label, icon: icon }); });
   }
-  function mascotImg() { return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
+  // 정이·무니가 없는 학교(학교 프로필 character 'neutral', js/school.js): 장면 속 마스코트 자리에 학교 무관 「메뉴」 표지판
+  var NO_MASCOT = !!(window.JMSchool && !JMSchool.has('mascot'));
+  function mascotImg() { if (NO_MASCOT) return V('schools/neutral/menu.svg'); return V('img/mascot/' + (S.mascot && S.mascot.frames ? S.mascot.frames[0] : 'mascot_idle.png')); }
   // 말풍선·메뉴 바·학습 모음 창에 보이는 정이·무니: 오늘의 모습(js/mascot-daily.js). 장면 속 마스코트(옷 층)는 mascotImg 그대로예요.
   function bubbleImg() { return window.JMDaily && JMDaily.poseUrl ? JMDaily.poseUrl() : mascotImg(); }
   function openSoon(b) {
@@ -1004,6 +1006,7 @@
   }
   var mTimer = 0, mBusy = false;
   function mascotFrames(list, ms, done) { // ms: 숫자 하나 또는 그림마다 시간 목록
+    if (NO_MASCOT) { if (done) done(); return; } // 메뉴 표지판은 움직이지 않아요
     var img = $('mascot').querySelector('.m-body'), i = 0; mBusy = true;
     (function step() {
       if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; }
@@ -1052,6 +1055,8 @@
     var base = S.bar.icon_base || 'bar/icons/';
     (S.bar.buttons || []).forEach(function (b) {
       if (b.id === 'btn_more') return; // 선생님 결정(2026-12-01): 더보기 없음
+      var feat = { btn_weather: 'weather', btn_dust: 'dust', btn_meal: 'meal', btn_timetable: 'timetable', btn_calendar: 'calendar', btn_daily: 'daily', btn_dayopen: 'dayopen', btn_worksheet: 'worksheets', btn_gallery: 'gallery', btn_stats: 'stats' }[b.id];
+      if (feat && window.JMSchool && !JMSchool.has(feat)) return; // 학교 프로필에서 끈 기능(js/school.js features)
       var el = document.createElement('button');
       var soon = b.action && b.action.type === 'coming_soon' && b.id !== 'btn_timetable';
       el.type = 'button'; el.className = 'bar-btn'; el.dataset.id = b.id; el.setAttribute('aria-label', b.label + (soon ? ' (준비 중)' : ''));
@@ -1128,7 +1133,7 @@
     else { LED.pend = one; clearTimeout(LED.timer); LED.timer = setTimeout(function () { if (LED.pend != null) ledApply(LED.pend); }, 100000); }
     var ex = !!live; if ($('ledEx').hidden !== ex) $('ledEx').hidden = ex;
     if ($('ledMode').hidden !== !teacherMode) $('ledMode').hidden = !teacherMode;
-    var lab = '정문 소식 전광판' + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
+    var lab = (window.JMSchool && !JMSchool.isDefault ? '학교 소식 전광판' : '정문 소식 전광판') + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
     if ($('led').getAttribute('aria-label') !== lab) $('led').setAttribute('aria-label', lab);
   }
   // 예시 문구(config.js ledItems: 「내일은 즐거운 체육대회가 있어요」 등)는 시험(?mock)·둘러보기(?tour=1)에서만 보여요.
@@ -1157,15 +1162,18 @@
       if (HE) { n = Object.assign({}, n, { events: HE.filterNews(n.events || []) }); t = Object.assign({}, t, { items: HE.filterNotices(t.items || []) }); }
       var items = HE ? HE.mergeNotices(t.items || [], mineLed) : (t.items || []); // 같은 행사는 한 줄만
       var em = window.EvtMedia ? EvtMedia.visible(now()).length : 0;
-      if (none0 && !em) { fallbackLed(false); return; }
+      var hubNote = window.JMSchool && JMSchool.noticeText ? JMSchool.noticeText(now()) : ''; // 통합 관리(허브)의 학교 한 줄 공지(정문은 없음)
+      if (none0 && !em && !hubNote) { fallbackLed(false); return; }
       var list = NV ? NV.merge(n.live ? n.events : [], items, now(), { mode: t.mode }) : n.items;
+      if (hubNote) list = [{ text: hubNote, teacher: false }].concat(list || []);
       var ev = em ? EvtMedia.led(list, true, now()) : null; if (ev) list = ev.list; // 행사 자료가 있는 줄에 작은 표시
       setLed(list, true, t.mode === 'teacher');
       if (t.pinReset) renderNoticeView('교사 비밀번호가 바뀌어서 학생용으로 돌아왔어요.');
     }).catch(function (e) { console.warn('[정문 소식]', e); });
   }
 
-  document.addEventListener('jm-calhide-change', function () { if (S.news || S.notices) buildLed(); }); // 일정 숨김·복원 → 전광판 다시 만들기
+  document.addEventListener('jm-calhide-change', function () { if (S.news || S.notices) buildLed(); });
+  window.addEventListener('jm-school-change', function (e) { var c = (e.detail && e.detail.changed) || []; if (c.indexOf('notice') >= 0) buildLed(); if (c.indexOf('bell') >= 0) { S.bellKey = null; try { renderNeon(false); } catch (er) {} } }); // 허브 공지·시정표가 바뀌면 바로 // 일정 숨김·복원 → 전광판 다시 만들기
 
   // ===== 설정 메뉴 '소식 보기': 학생용(기본)/교사용(비밀번호 한 번, 그 기기에 기억) · 과정 =====
   function renderNoticeView(note) {
@@ -1328,7 +1336,7 @@
     ledLoop(); // 선생님 안내 30분(밤·주말·방학 60분, 숨어 있으면 멈춤 — js/poll-plan.js), 학사일정은 6시간 보관
     if (window.JMPollPlan) JMPollPlan.onWake('notices', function (why) { if (why === 'visible' && Date.now() - S.ledAt > 30 * 60000) buildLed(); ledLoop(); });
     if (Q.get('admin') === '1') setTimeout(function () { openAdmin(Q.get('url') === '1'); }, 500); // 관리자 화면 바로 열기(비밀번호는 따로 물어요)
-    getJSON('img/scene/scene.json', {}).then(applySceneArt);
+    loadSceneArt().then(applySceneArt);
     if (window.JMVoice) JMVoice.loadClips(V('sounds/voice/clips.json')); // 사람 목소리 녹음(있을 때만)
     vcStart(); // 늘 켜 둔 전자칠판도 새 배포를 저절로 받게: 30분마다 + 시정표 시작 2분 전·정각(창이 열려 있으면 닫은 뒤)
     Promise.all([
@@ -1337,6 +1345,7 @@
       getJSON('bar/bar_spec.json', { icon_base: 'bar/icons/', bar: { auto_hide_sec: 30, show_coming_soon: true, speak_label_on_tap: true }, buttons: [] })
     ]).then(function (r) {
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
+      if (NO_MASCOT) { S.mascot = { x: S.mascot.x, y: S.mascot.y - 6, w: S.mascot.w, h: S.mascot.h, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }
       placeMascot(); mascotLoop(); buildBar();
       return load();
     }).catch(function (e) { console.warn('[상황판] 첫 자료를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); })
@@ -1521,6 +1530,29 @@
   window.addEventListener('jm-ctl-change', function () { applySoundPrefs(); });
 
   // 그림 팀 파일(img/scene/scene.json 에 적힌 것만 불러요 → 없는 파일로 404 가 나지 않게)
+  // 학교 그림(학교 프로필 scene.json, C팀): 정문은 예전과 똑같이 img/scene/scene.json 하나. 다른 학교는 정문 물건 자리(해·신호등·간판) 위에
+  //   그 학교 scene.json 을 겹쳐 쓰고(정문 앞모습·창 불빛·교표는 빼요), 그 학교 그림이 없으면 중립 배경(CSS 하늘·땅).
+  function loadSceneArt() {
+    var SC = window.JMSchool && !JMSchool.isDefault ? JMSchool.get('scene', {}) || {} : null;
+    if (!SC) return getJSON('img/scene/scene.json', {});
+    return Promise.all([getJSON('img/scene/scene.json', {}), SC.json ? getJSON(SC.json, null) : Promise.resolve(null)]).then(function (r) {
+      var A = Object.assign({}, r[0] || {}); delete A.todPlates; delete A.emblem; A.nightLights = null;
+      var own = r[1], img = SC.img || {};
+      if (own && typeof own === 'object') {
+        var dir = SC.json.replace(/[^/]*$/, ''); // scene.json 안의 경로가 그 폴더 기준(「img/…」·「schools/…」로 시작하지 않으면)일 때 앞에 붙여요
+        var fix = function (u) { return typeof u === 'string' && u && !/^(https?:|\/|img\/|schools\/)/.test(u) ? dir + u : u; };
+        Object.keys(own).forEach(function (k) { if (k.charAt(0) === '_') return; var v = own[k]; A[k] = (v && typeof v === 'object' && !Array.isArray(v) && A[k] && typeof A[k] === 'object') ? Object.assign({}, A[k], v) : v; });
+        if (A.todPlates) Object.keys(A.todPlates).forEach(function (k) { A.todPlates[k] = fix(A.todPlates[k]); });
+        if (A.nightLights) A.nightLights = fix(A.nightLights);
+      } else if (img.day) {
+        A.todPlates = { dawn: img.dawn || img.day, day: img.day, sunset: img.sunset || img.dusk || img.day, night: img.night || img.day };
+      }
+      if (!A.todPlates) { A.neutral = true; document.documentElement.classList.add('jm-scene-neutral'); }
+      else document.documentElement.classList.add('jm-scene-school');
+      A.noSeason = true;
+      return A;
+    });
+  }
   function applySceneArt(A) {
     A = A || {}; S.sceneArt = A;
     function place(el, r) { if (!r) return; var p = Scene.art(r.x, r.y); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.width = r.w * 1.2 + 'px'; el.style.height = r.h * 1.2 + 'px'; }
@@ -1547,8 +1579,8 @@
     }
     window.__JM_SCENE_ART = A; // 환경 엔진이 교표 그림 경로를 알 수 있게
     Scene.configure({
-      emblem: A.emblem || null, nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null,
-      todPlate: A.todPlates ? function (plate, phase) { var m = A.todPlates[phase]; return m ? m.replace('{plate}', plate) : null; } : null
+      emblem: A.emblem || null, nightLights: A.nightLights || null, stars: A.stars || null, sunCenter: A.sunmoon && A.sunmoon.center || null, neutral: !!A.neutral, noSeason: !!A.noSeason,
+      todPlate: A.todPlates ? function (plate, phase) { var m = A.todPlates[phase]; return m ? m.replace('{plate}', (A.plateMap && A.plateMap[plate]) || plate) : null; } : null // plateMap: 학교 그림이 판 몇 장뿐일 때 날씨 이름 → 판 이름
     });
     placeMascot();
     if (window.JMEnv && JMEnv.update) { try { JMEnv.update(); } catch (e) {} } // 교표 그림 경로가 늦게 와도 반영

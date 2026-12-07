@@ -39,6 +39,7 @@
     normal: [[0, 194], [353, 194], [353, 172], [1247, 172], [1247, 194], [1600, 194]],
     snow: [[0, 192], [352, 187], [352, 171], [600, 165], [1247, 161], [1248, 186], [1600, 183]]
   };
+  (function () { var r = global.JMSchool && !global.JMSchool.isDefault && global.JMSchool.get('scene.roof', null); if (r && r.length > 1) { ROOF.normal = r; ROOF.snow = r; } })(); // 학교 그림 지붕선(학교 프로필 scene.roof)
   function clipOf(kind) {
     var pts = ROOF[kind].slice().reverse().map(function (p) { var s = sx(p[0], p[1]); return s.x.toFixed(1) + 'px ' + (s.y - 1).toFixed(1) + 'px'; });
     return 'polygon(0 0, ' + W + 'px 0, ' + pts.join(', ') + ')';

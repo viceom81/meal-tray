@@ -50,6 +50,11 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function tour() { try { return !!(global.JMTour && JMTour.on); } catch (e) { return false; } }
   function enabled() { return C.enabled !== false && !tour(); }
+  // 여러 학교(docs/multischool-api.md 4-1): 정문이 아닌 학교는 원격 제어를 꺼 둬도 ctlGet 에 school 을 붙여 「학교 설정」만 받아요 → JMSchool.applyRemote
+  var SCH = (global.JMSchool && !JMSchool.isDefault) ? JMSchool.id : '';
+  function pollOn() { return (enabled() || !!SCH) && !tour(); }
+  // 허브 「최근 확인 기기 수」용 무작위 표시(이 기기에만, 학교 앞말 저장소). 이름·반과 상관없어요
+  function devTag() { try { var k = 'jm-weather.ctl.dev', v = localStorage.getItem(k); if (!/^[a-z0-9]{12}$/.test(v || '')) { v = Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-6); v = (v + '000000000000').slice(0, 12).replace(/[^a-z0-9]/g, '0'); localStorage.setItem(k, v); } return v; } catch (e) { return ''; } }
 
   /* ───── 마지막 정상 값(켜자마자 적용) ───── */
   (function boot() {
@@ -143,7 +148,7 @@
   }
   function schedule(ms) {
     clearTimeout(S.t);
-    if (!enabled() || !base()) return;
+    if (!pollOn() || !base()) return;
     S.t = setTimeout(tick, Math.max(500, ms)); S.nextAt = Date.now() + Math.max(500, ms);
   }
   function tick() {
@@ -151,13 +156,17 @@
     poll().then(function () { var n = nextMs(); if (n == null) { clearTimeout(S.t); S.t = 0; } else schedule(n); });
   }
   function poll() {
-    if (S.busy || !enabled()) return Promise.resolve();
+    if (S.busy || !pollOn()) return Promise.resolve();
     S.busy = true; S.lastTry = Date.now(); S.polls++;
     var body = { action: 'ctlGet' }; if (S.got && S.rev != null) body.rev = S.rev; // 처음 한 번은 rev 없이(서버의 지금 값으로 기준을 잡아요)
+    if (SCH) { body.school = SCH; if (S.srev != null) body.srev = S.srev; body.dev = devTag(); }
     return call(body).then(function (j) {
       S.busy = false;
       if (!j || j.ok !== true) throw new Error((j && j.error) || 'server');
       S.fails = 0; S.err = ''; S.lastOk = Date.now();
+      if (SCH && j.school && typeof j.school === 'object') { try { JMSchool.applyRemote(j.school); } catch (e) {} if (j.school.rev != null) S.srev = j.school.rev; S.schoolOk = true; }
+      if (!enabled()) return; // 원격 제어를 끈 학교: 학교 설정만
+      if (SCH && !S.schoolOk) return; // 학교를 모르는 옛 서버의 원격 값(정문 것)은 다른 학교에 쓰지 않아요 — 서버가 school 을 돌려준 뒤부터
       if (j.same) { if (!S.base) take(S.c, S.rev, S.at); return; }
       if (j.rev == null || !j.c) throw new Error('shape');
       take(clean(j.c), j.rev, +j.at || 0);
@@ -195,10 +204,10 @@
 
   /* ───── 시작 ───── */
   function start() {
-    if (!enabled() || !base()) return;
+    if (!pollOn() || !base()) return;
     schedule(FAST ? 300 : 2000 + (PP() ? Math.floor(Math.random() * 3000) : jitter())); // 열 때 바로 한 번
     if (global.JMPollPlan) JMPollPlan.onWake('remote', function (why) { // 만질 때·다시 보일 때: 15초 넘었으면 바로 한 번 / 설정 바뀜: 다시 계산
-      if (!enabled() || !base() || FAST || document.hidden) return;
+      if (!pollOn() || !base() || FAST || document.hidden) return;
       var gap = Date.now() - S.lastTry;
       if (why !== 'config' && gap >= 15000) { schedule(300 + Math.floor(Math.random() * 1500)); return; }
       var n = nextMs(); if (n == null) { clearTimeout(S.t); S.t = 0; } else schedule(Math.max(500, n - (why === 'config' ? 0 : gap)));

@@ -5,6 +5,8 @@
  *   기상청·에어코리아 키는 나중에 GitHub 저장소 Secrets 에만 두고,
  *   GitHub Actions 가 만든 data/kma.json · data/airkorea.json 을 읽는 방식으로 바꿉니다(README-api.md).
  */
+// 여러 학교: js/school.js 가 고른 학교 프로필(schools/<id>.js)이 있으면 그 값을 써요. 없으면(시험·단독) 아래 정문 값.
+const SP = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.profile) || null;
 const CONFIG = {
   schoolName: '서울정문학교',
   address: '서울특별시 관악구 난향3길 31',
@@ -53,5 +55,14 @@ const CONFIG = {
   mockWhenOffline: true,       // 캐시도 없을 때 '예시' 자료로라도 화면 유지
   kmaIconBase: 'img/kma/'      // 기상청 아이콘 폴더(웹앱 기준)
 };
+
+if (SP) {
+  if (SP.name) CONFIG.schoolName = SP.name;
+  if (SP.address) CONFIG.address = SP.address;
+  if (typeof SP.lat === 'number' && typeof SP.lon === 'number') { CONFIG.lat = SP.lat; CONFIG.lon = SP.lon; }
+  if (SP.kma && SP.kma.nx && SP.kma.ny) CONFIG.kmaGrid = { nx: SP.kma.nx, ny: SP.kma.ny };
+  else if (SP.kma && typeof window !== 'undefined' && window.WeatherData && window.WeatherData.latLonToGrid) CONFIG.kmaGrid = window.WeatherData.latLonToGrid(CONFIG.lat, CONFIG.lon); // 격자는 좌표로 자동 계산
+  if (SP.airStation) CONFIG.airStation = SP.airStation;
+}
 
 export default CONFIG;
