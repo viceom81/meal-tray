@@ -23,6 +23,6 @@ eq(C.dateShort(new Date(2026, 11, 8)), '12/8(화)', '좁은 판 날짜'); eq(C.c
 eq([C.next(0, 3), C.next(2, 3), C.next(0, 0)], [1, 0, 0], '다음 칸');
 // 학교 프로필: 배봉만 newsBoard, 정문은 없음
 const load = (id) => { const c = { window: {} }; vm.runInNewContext(readFileSync(ROOT + 'schools/' + id + '.js', 'utf8'), c); return c.window.JM_SCHOOLS[id]; };
-eq(load('baebong').newsBoard, { name: '배봉 소식', style: 'wall', rect: { x: 8, y: 390, w: 100, h: 350 }, mode: 'flow' }, '배봉 프로필 newsBoard');
+eq(load('baebong').newsBoard, { name: '배봉 소식', style: 'wall', rect: { x: 8, y: 386, w: 100, h: 356 }, hideNeon: true, mode: 'flow' }, '배봉 프로필 newsBoard');
 ok(load('jeongmun').newsBoard === undefined, '정문 프로필에는 newsBoard 없음');
 console.log('news-board: ' + n + ' 통과');
