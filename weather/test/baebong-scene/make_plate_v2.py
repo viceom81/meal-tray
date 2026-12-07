@@ -26,6 +26,15 @@ A = cv2.cvtColor(cv2.seamlessClone(srcb, bgr, m, (cx, cy), cv2.NORMAL_CLONE), cv
 # 1-2) 창문 다시 그리기(낮 그림 기준 — 밤은 아래에서 같은 격자에 불빛만 얹음)
 A_RAW = A.copy()
 A = BW.redraw_day(A)
+# 1-3) 깃대: 원본의 흐릿한 얼룩(층 띠마다 번진 점)을 지우고 선명한 한 줄로 다시 그림
+def clean_pole(A, x0=1556, x1=1565, y0=216, y1=846):
+    A = A.copy()
+    A[y0:y1, x0:x1] = (186, 186, 190)          # 기둥 몸통
+    A[y0:y1, x0 - 1:x0] = (72, 72, 82)          # 왼쪽 윤곽
+    A[y0:y1, x1:x1 + 1] = (72, 72, 82)          # 오른쪽 윤곽
+    A[y0:y1, x0 + 1:x0 + 3] = (205, 205, 208)   # 빛 받는 줄
+    return A
+A = clean_pole(A)
 # 2) 하늘 찾기: 어두운 윤곽선을 벽으로 두고 맨 윗줄에서 이어진 밝은 영역
 f = A.astype(np.float32); L = f @ np.array([.299, .587, .114], np.float32)
 wall = (L < 175).astype(np.uint8)
