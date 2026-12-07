@@ -23,7 +23,7 @@
 - 흑백·작은 그림은 앞·뒷장이 양면 한 장이 되도록 쪽수를 맞춥니다. 구현: `ws/cutpaste.js`(`WS.cutpaste`/`cutpastebw`/`cutpastesmall`).
 
 ## 특수학급 시간표 (`/special/`)
-일반학급(원적학급)과 특수학급을 오가는 학생 시간표 · 학급 종합표 · 수준별 오늘 보기. 주소: https://viceom81.github.io/meal-tray/special/?school=baebong (설계: `docs/special-timetable.md`, 시험: `node special/test/core.test.js`). 사진은 그 컴퓨터에만 저장되고 내보내기에 들어가지 않아요.
+일반학급(원적학급)과 특수학급을 오가는 학생 시간표 · 학급 종합표 · 수준별 오늘 보기. 주소: https://viceom81.github.io/meal-tray/special/?school=baebong (설계: `docs/special-timetable.md`, 시험: `node special/test/core.test.js`). 학생은 캐릭터 고르기+별칭(실명 금지)만 있고 사진 등록 기능은 없어요(별칭은 그 컴퓨터에만 저장).
 
 ## 캐시
 `index.html`의 `MEAL_V` 와 `ws/*.js?v=` 값을 같이 올려야 브라우저가 옛 스크립트를 쓰지 않습니다(ws/*.js를 고칠 때마다 바꾸기). 열려 있는 옛 화면에는 ‘새 버전이 있어요’ 띠가 뜹니다.

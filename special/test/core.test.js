@@ -20,11 +20,11 @@ eq(C.storageKey('', 'photo.s1'), 'jm.sp.jeongmun.photo.s1', '학교 없으면 �
 
 // ── 2) 학생 추가·삭제·별칭
 let r = C.addStudent(st, 'sp1', '');
-ok(r.ok && r.student.alias === '별1' && r.student.sc === 'sp1' && r.student.home === null, '자동 별칭 별1');
+ok(r.ok && r.student.alias === '' && C.displayName(st, r.student) === '친구1' && r.student.sc === 'sp1' && r.student.home === null, '별칭이 비면 「친구1」로 보임');
 ok(C.addStudent(st, 'sp1', '  하늘   이 ').student.alias === '하늘 이', '공백 정리');
 ok(C.addStudent(st, 'sp1', '아주아주긴별칭이름입니다').student.alias.length === 8, '별칭 8글자까지');
-ok(C.addStudent(st, 'sp1', 'data:image/png;base64,AAAA').student.alias.startsWith('별'), '그림 글자는 별칭이 될 수 없음 → 자동 별칭');
-ok(C.addStudent(st, 'sp1', 'https://x.y/a.png').student.alias.startsWith('별'), '주소 글자도 별칭 불가');
+ok(C.addStudent(st, 'sp1', 'data:image/png;base64,AAAA').student.alias === '', '그림 글자는 별칭이 될 수 없음 → 비어서 자동 이름');
+ok(C.addStudent(st, 'sp1', 'https://x.y/a.png').student.alias === '', '주소 글자도 별칭 불가');
 eq(C.addStudent(st, 'sp1', '<b>나</b>').student.alias, 'b나/b', '꺾쇠 제거');
 eq(C.addStudent(st, 'sp1', '일곱째'), { ok: false, reason: 'full' }, '한 학급 카드는 6칸까지');
 eq(C.addStudent(st, 'nope', 'x'), { ok: false, reason: 'noclass' }, '없는 학급');
@@ -34,8 +34,16 @@ ok(C.removeStudent(st, ids[0]) && C.studentsOf(st, 'sp1').length === 5, '삭제'
 ok(!C.removeStudent(st, 'zzz'), '없는 학생 삭제는 거짓');
 const reuse = C.addStudent(st, 'sp1', '새친구'); ok(reuse.ok && !ids.includes(reuse.student.id), '삭제한 번호를 다시 쓰지 않아요');
 ok(C.setAlias(st, reuse.student.id, '바꿈') && C.studentById(st, reuse.student.id).alias === '바꿈', '별칭 바꾸기');
-ok(!C.setAlias(st, reuse.student.id, '   '), '빈 별칭 거부');
-ok(C.setChar(st, reuse.student.id, 3) && !C.setChar(st, reuse.student.id, 9), '캐릭터 번호 0~5');
+ok(C.setAlias(st, reuse.student.id, '   ') && C.studentById(st, reuse.student.id).alias === '' && /^친구\d+$/.test(C.displayName(st, C.studentById(st, reuse.student.id))), '빈 별칭 → 「친구N」');
+C.setHome(st, reuse.student.id, 3, 2); eq(C.displayName(st, C.studentById(st, reuse.student.id)), '3학년 2반', '빈 별칭 + 원적학급 → 「3학년 2반」');
+C.setAlias(st, reuse.student.id, '하늘이'); eq(C.displayName(st, C.studentById(st, reuse.student.id)), '하늘이', '별칭이 있으면 별칭');
+C.setAlias(st, reuse.student.id, '   '); C.setHome(st, reuse.student.id, null);
+// 실명처럼 보이는 입력 알아보기(안내만, 막지 않음)
+['김민수', '이서', '박지후', '최하윤'].forEach((t) => ok(C.looksLikeRealName(t), '실명 꼴 안내: ' + t));
+['3번', '친구1', '1반', '별이', '토끼', 'A반', '민', '김민수정이야', '', '12', '3학년 2반'].forEach((t) => ok(!C.looksLikeRealName(t), '안내 안 함: ' + t));
+ok(C.setAlias(st, reuse.student.id, '김민수') && C.studentById(st, reuse.student.id).alias === '김민수', '실명 꼴이어도 막지는 않아요');
+C.setAlias(st, reuse.student.id, '새친구');
+ok(C.setChar(st, reuse.student.id, 3) && !C.setChar(st, reuse.student.id, 10), '캐릭터 번호 0~9');
 
 // ── 3) 원적학급
 st = C.defaultState();
@@ -169,7 +177,7 @@ eq(bad.state.classes[0].cap, 6, '정원 99 → 6'); eq(Array.from(bad.state.clas
 eq(bad.state.students.length, 1, '나쁜 학생·같은 번호 버림'); eq(bad.dropped.students, 4, '버린 학생 수');
 eq(bad.state.students[0].sc, 'ok1', '없는 학급 → 첫 학급'); eq(bad.state.students[0].home, null, '이상한 원적학급 버림'); eq(bad.state.students[0].ch, 0, '이상한 캐릭터 → 0');
 eq(bad.state.students[0].pat, { '1-1': 'ok1' }, '이상한 칸 선택 버림'); eq(bad.dropped.cells, 3, '버린 칸 수(9-9·없는 학급·g)');
-ok(bad.state.students[0].alias.length > 0, '빈 별칭 → 자동');
+eq(bad.state.students[0].alias, '', '빈 별칭은 빈 채로(화면에서 자동 이름)');
 // 7명 넣어 오면 학급당 6명만
 const seven = { classes: [{ id: 'sp1', name: 'a' }], students: Array.from({ length: 7 }, (_, i) => ({ id: 's' + (i + 1), alias: 'x' + i, sc: 'sp1' })) };
 let nr = C.normalize(seven); eq(nr.state.students.length, 6, '한 학급 카드 7명 → 6명'); eq(nr.dropped.students, 1, '넘친 1명');
@@ -178,26 +186,31 @@ ok(C.normalize({}).ok && C.normalize({}).state.classes.length === 2, '빈 객체
 // 새 번호가 겹치지 않음
 const ns = C.normalize({ students: [{ id: 's7', alias: 'a', sc: 'sp1' }] }).state; const na = C.addStudent(ns, 'sp1', 'b'); ok(na.student.id !== 's7' && +na.student.id.slice(1) > 7, '가져온 뒤 새 번호는 겹치지 않음');
 
-// ── 9) 내보내기: 사진·실명 제외
-const photoState = C.defaultState(); const ps = C.addStudent(photoState, 'sp1', '사진친구').student;
-ps.photo = 'data:image/jpeg;base64,/9j/AAAA'; ps.image = 'x'; ps.name = '홍길동'; ps.realName = '김철수'; C.setCell(photoState, ps.id, 1, 1, 'sp1'); C.setHome(photoState, ps.id, 3, 2);
+// ── 9) 내보내기: 사진 칸 자체가 없음 · 실명 칸 제외
+const photoState = C.defaultState(); const ps = C.addStudent(photoState, 'sp1', '시험친구').student;
+ps.photo = 'data:image/jpeg;base64,/9j/AAAA'; ps.image = 'x'; ps.name = '가나다'; ps.realName = '라마바'; C.setCell(photoState, ps.id, 1, 1, 'sp1'); C.setHome(photoState, ps.id, 3, 2);
 const exp = C.exportSettings(photoState, { school: 'baebong', at: '2026-12-07T00:00:00Z' });
-ok(!/data:image|base64|photo|홍길동|김철수|realName|image/i.test(exp), '내보내기에 사진·실명·이름 칸 없음');
-const ej = JSON.parse(exp); eq(ej.kind, 'jm-special-settings', '종류'); eq(ej.school, 'baebong', '학교 id');
-eq(Object.keys(ej.students[0]).sort(), ['alias', 'ch', 'home', 'id', 'pat', 'sc'], '학생 칸은 허용 목록만');
-eq(Object.keys(ej).sort(), ['at', 'classes', 'kind', 'note', 'periods', 'school', 'students', 'v'], '맨 위 칸도 허용 목록만');
-ok(C.containsPhoto({ a: { photo: 1 } }) && C.containsPhoto('data:image/png;base64,xx') && C.containsPhoto(['x.JPG']) && !C.containsPhoto({ alias: '별1', pat: { '1-1': 'sp1' } }), '사진 감지');
-// 별칭에 사진 글자를 억지로 넣은 상태 → 정리에서 막힘
-const sneaky = C.defaultState(); sneaky.students.push({ id: 's1', alias: 'data:image/png;base64,AAA', sc: 'sp1', ch: 0, home: null, pat: {} });
-ok(!/data:image/.test(C.exportSettings(sneaky)), '별칭에 숨긴 사진 글자는 정리돼서 내보내기에 안 나감');
-// 학급 이름에 숨기기
-const sn2 = C.defaultState(); sn2.classes[0].name = 'data:image/png;base64,AAA'; ok(!/data:image/.test(C.exportSettings(sn2)), '학급 이름에 숨긴 사진 글자도 정리');
+ok(!/data:image|base64|photo|image|picture|avatar|가나다|라마바|realName/i.test(exp), '내보내기에 사진·실명·이름 칸 없음');
+eq(Object.keys(JSON.parse(exp).students[0]).sort(), ['alias', 'ch', 'home', 'id', 'pat', 'sc'], '내보낸 학생 칸은 여섯 가지뿐');
+ok(!/data:image|base64/.test(C.serialize(photoState)) && !('photo' in C.parseStored(C.serialize(photoState)).students[0]), '저장 글(state)에도 사진 칸 없음');
+ok(C.containsPhoto === undefined, '사진 검사 함수는 없어졌어요');
+// 옛 사진 저장 칸 이름 알아보기(앱을 열 때 지움)
+['jm.sp.baebong.photo.s1', 'jm.sp.jeongmun.photo.s12', 'jm.sch.baebong:jm.sp.baebong.photo.s3', 'jm.sp.x.photo'].forEach((k) => ok(C.isLegacyPhotoKey(k), '옛 사진 칸 ' + k));
+['jm.sp.baebong.state', 'jm.sp.baebong.ui', 'jm.sch.baebong:jm.sp.baebong.state', 'photos.json', 'jm.sp.baebong.photographer', '', null].forEach((k) => ok(!C.isLegacyPhotoKey(k), '지우면 안 되는 칸 ' + k));
+// 별칭에 그림 글자를 억지로 넣은 상태 → 정리에서 막힘
+const sneaky = C.defaultState(); C.addStudent(sneaky, 'sp1', 'x').student.alias = 'data:image/png;base64,AAA';
+ok(!/data:image/.test(C.exportSettings(sneaky)), '별칭에 숨긴 그림 글자는 정리돼서 내보내기에 안 나감');
+const sn2 = C.defaultState(); sn2.classes[0].name = 'data:image/png;base64,AAA'; ok(!/data:image/.test(C.exportSettings(sn2)), '학급 이름에 숨긴 그림 글자도 정리');
+// 사진 칸이 들어 있는 옛 파일을 가져와도 사진은 버려짐
+const oldFile = JSON.stringify({ kind: 'jm-special-settings', v: 1, students: [{ id: 's1', alias: '옛친구', sc: 'sp1', photo: 'data:image/jpeg;base64,AAAA', image: 'data:image/png;base64,BBB' }] });
+const oi = C.importSettings(oldFile); ok(oi.ok && !/data:image|photo|image/i.test(JSON.stringify(oi.state)), '옛 파일의 사진 칸은 가져오지 않고 버려요');
 // 가져오기
-const imp = C.importSettings(exp); ok(imp.ok && imp.counts.students === 1 && imp.counts.cells === 1, '가져오기 성공'); eq(imp.state.students[0].alias, '사진친구', '별칭 복원');
+const imp = C.importSettings(exp); ok(imp.ok && imp.counts.students === 1 && imp.counts.cells === 1, '가져오기 성공'); eq(imp.state.students[0].alias, '시험친구', '별칭 복원');
 eq(C.cellOf(imp.state, imp.state.students[0].id, 1, 1), 'sp1', '선택 복원'); eq(imp.state.students[0].home, { grade: 3, classNo: 2 }, '원적학급 복원');
 // 잘못된 가져오기
-['', '   ', '{깨짐', 'null', '[]', '123', '"글"', '{}', '{"kind":"other"}', '<html>', '{"kind":"jm-special-settings","students":[{"id":"s1","alias":"data:image/png;base64,AAA"}]}'].forEach((t) => { const x = C.importSettings(t); ok(x.ok === false && typeof x.error === 'string' && x.error.length > 0, '잘못된 가져오기 거부: ' + JSON.stringify(t).slice(0, 30)); });
+['', '   ', '{깨짐', 'null', '[]', '123', '"글"', '{}', '{"kind":"other"}', '<html>'].forEach((t) => { const x = C.importSettings(t); ok(x.ok === false && typeof x.error === 'string' && x.error.length > 0, '잘못된 가져오기 거부: ' + JSON.stringify(t).slice(0, 30)); });
 eq(C.importSettings(undefined).ok, false, 'undefined 거부');
+const dimg = C.importSettings('{"kind":"jm-special-settings","students":[{"id":"s1","alias":"data:image/png;base64,AAA"}]}'); ok(dimg.ok && dimg.state.students[0].alias === '' && C.displayName(dimg.state, dimg.state.students[0]) === '친구1', '별칭 자리의 그림 글자는 비워져 「친구1」로 보여요');
 const mixed = C.importSettings(JSON.stringify({ kind: 'jm-special-settings', v: 1, periods: 7, classes: [{ id: 'sp1', name: '가', cap: 4 }], students: [{ id: 's1', alias: '일', sc: 'sp1', pat: { '1-7': 'sp1', '1-8': 'sp1' } }] }));
 ok(mixed.ok && mixed.state.periods === 7 && mixed.dropped.cells === 1 && mixed.counts.cells === 1, '일부만 맞아도 맞는 것만 가져오고 틀린 칸 수를 알려 줌');
 // 내보내기 → 가져오기 → 내보내기 같음
@@ -210,7 +223,13 @@ ok(!/sendBeacon|XMLHttpRequest|WebSocket|navigator\.share|mailto:/.test(appSrc),
 const fetches = appSrc.match(/\bfetch\s*\(/g) || []; ok(fetches.length === 0, 'app.js 는 직접 fetch 를 쓰지 않아요(나이스는 timetable-core 만)');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 ok(!/usage-log|tray-link|googleapis|script\.google|firebase/i.test(html.replace(/fonts\.googleapis\.com/g, '')), 'index.html 에 사용 기록·외부 서버 없음');
-ok(/사진은 이 컴퓨터에만 저장돼요/.test(html + appSrc), '사진 안내 문구');
-eq(fs.readFileSync(path.join(dir, 'js', 'core.js'), 'utf8').match(/function\s+\w*[Pp]hoto\w*/g), ['function containsPhoto'], 'core.js 데이터 모델에 사진 함수 없음(containsPhoto 만)');
+ok(/이름 대신 별칭\(또는 번호\)만 써 주세요\. 이 컴퓨터 안에만 저장돼요/.test(appSrc), '별칭 안내 문구');
+ok(!/FileReader|type = 'file'[^;]*image|getContext\(|toDataURL|createObjectURL\(file|capture=|photoIn|pick-photo/.test(appSrc) && !/type="file"/.test(html), 'app.js·index.html 에 사진 올리기·canvas 축소 코드 없음');
+ok(!/사진은 이 컴퓨터에만 저장돼요/.test(html + appSrc), '옛 사진 안내 문구 없음');
+eq(fs.readFileSync(path.join(dir, 'js', 'core.js'), 'utf8').match(/function\s+\w*[Pp]hoto\w*/g), ['function isLegacyPhotoKey'], 'core.js 에 사진 함수는 옛 칸 이름 알아보기뿐');
+ok((appSrc.match(/\.alias\b/g) || []).length === 2, 'app.js 는 입력 칸(값·경고 판정) 말고는 별칭을 직접 쓰지 않고 displayName(nm)으로만 보여 줘요(카드·종합표·오늘 보기·인쇄 같은 규칙)');
+const allSrc = appSrc + fs.readFileSync(path.join(dir, 'js', 'core.js'), 'utf8');
+ok(!/localStorage[^;]*photo|setPhoto|getPhoto|resizeToDataURL/.test(allSrc.replace(/purgeLegacyPhotos/g, '')), '사진을 저장·읽는 코드 없음');
+const cs = fs.readFileSync(path.join(dir, 'css', 'special.css'), 'utf8'); ok(!/\.av img/.test(cs), 'css 에 사진 표시 규칙 없음');
 
 console.log('special core.test.js: ' + n + '개 통과');

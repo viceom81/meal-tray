@@ -1,6 +1,6 @@
 /* 특수학급 시간표 — 순수 로직(브라우저·node 공용). 화면 코드는 app.js.
    학생·학급 데이터 모델, 요일×교시 선택(패턴), 종합표 계산, 정원 검사, 지금·다음, 내보내기/가져오기.
-   사진은 이 파일의 데이터 모델에 없어요(사진은 app.js 가 이 컴퓨터 저장소에만 따로 둬요).
+   학생은 캐릭터 번호와 별칭만 가져요(사진 기능은 없어요).
    시험: node special/test/core.test.js */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -16,7 +16,7 @@
   var DEFAULT_CAP = 6;                 // 한 학급이 한 교시에 받을 수 있는 인원(법 제27조: 초등 6명)
   var ALIAS_MAX = 8;
   var KIND = 'jm-special-settings';
-  var CHARS = 6;                       // 기본 캐릭터 가짓수
+  var CHARS = 10;                      // 캐릭터 가짓수(학교마다 10종 중 순서만 달라요)
 
   function isInt(n, a, b) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= a && n <= b; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -61,11 +61,6 @@
   function setPeriods(st, n) { n = +n; if (n !== 6 && n !== 7) return false; st.periods = n; return true; }
 
   /* ───────── 학생 ───────── */
-  function nextAlias(st) {
-    var n = 1, used = {}; st.students.forEach(function (s) { used[s.alias] = 1; });
-    while (used['별' + n]) n++;
-    return '별' + n;
-  }
   function newId(st) {
     do { st.seq = (st.seq || 0) + 1; } while (studentById(st, 's' + st.seq));
     return 's' + st.seq;
@@ -74,7 +69,7 @@
   function addStudent(st, classId, alias) {
     if (!classById(st, classId)) return { ok: false, reason: 'noclass' };
     if (studentsOf(st, classId).length >= MAX_CARDS) return { ok: false, reason: 'full' };
-    var a = cleanAlias(alias) || nextAlias(st);
+    var a = cleanAlias(alias); // 비어 있으면 화면에서 원적학급 이름·「친구N」으로 보여요(displayName)
     var s = { id: newId(st), alias: a, sc: classId, ch: (st.students.length) % CHARS, home: null, pat: {} };
     st.students.push(s);
     return { ok: true, student: s };
@@ -85,7 +80,8 @@
     return st.students.length < n;
   }
   function setAlias(st, id, alias) {
-    var s = studentById(st, id), a = cleanAlias(alias); if (!s || !a) return false; s.alias = a; return true;
+    var s = studentById(st, id); if (!s) return false;
+    s.alias = cleanAlias(alias); return true; // 비워도 돼요(화면에는 displayName)
   }
   function setChar(st, id, ch) { var s = studentById(st, id); if (!s || !isInt(+ch, 0, CHARS - 1)) return false; s.ch = +ch; return true; }
   /** 원적학급(몇 학년 몇 반). null 이면 지움. */
@@ -94,6 +90,21 @@
     if (grade == null) { s.home = null; return true; }
     if (!isInt(+grade, 1, 6) || !isInt(+classNo, 1, 30)) return false;
     s.home = { grade: +grade, classNo: +classNo }; return true;
+  }
+  /** 화면·인쇄에 보일 이름: 별칭 > 원적학급(3학년 2반) > 「친구N」(학생 번호 s3 → 친구3) */
+  function displayName(st, s) {
+    if (!s) return '';
+    if (s.alias) return s.alias;
+    if (s.home) return s.home.grade + '학년 ' + s.home.classNo + '반';
+    return '친구' + (+String(s.id).slice(1) || 1);
+  }
+  /** 실명처럼 보이는지 대략 알아봐요(한글 2~4글자 성+이름 꼴). 막지는 않고 안내만 하는 데 써요. */
+  var SURN = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민나진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용';
+  function looksLikeRealName(t) {
+    t = String(t == null ? '' : t).trim();
+    if (!/^[가-힣]{2,4}$/.test(t)) return false;
+    if (/^친구/.test(t) || /[번반]$/.test(t)) return false;
+    return SURN.indexOf(t.charAt(0)) >= 0;
   }
   function homeLabel(s) { return s && s.home ? s.home.grade + '학년 ' + s.home.classNo + '반' : ''; }
 
@@ -227,15 +238,9 @@
     return null;
   }
 
-  /* ───────── 사진 점검 ───────── */
-  /** 값 안에 사진(data:image …)이나 사진 열쇠가 있으면 true */
-  function containsPhoto(v, depth) {
-    depth = depth || 0; if (depth > 8) return false;
-    if (typeof v === 'string') return /data:image|base64,|\.(jpe?g|png|webp|gif|heic)\b/i.test(v);
-    if (Array.isArray(v)) return v.some(function (x) { return containsPhoto(x, depth + 1); });
-    if (v && typeof v === 'object') return Object.keys(v).some(function (k) { return /^(photo|photos|img|image|picture|avatar|pic|face)$/i.test(k) || containsPhoto(v[k], depth + 1); });
-    return false;
-  }
+  /* ───────── 옛 사진 저장 칸 ───────── */
+  /** 예전 판이 남긴 사진 저장 칸 이름이면 true (앱을 열 때 한 번 지워요). 학교 앞말(jm.sch.<학교>:)이 붙어 있어도 잡아요. */
+  function isLegacyPhotoKey(key) { return /(^|:)jm\.sp\.[^.:]+\.photo(\.|$)/.test(String(key == null ? '' : key)); }
 
   /* ───────── 정리(검사) · 내보내기 · 가져오기 ───────── */
   /** 어떤 값이든 올바른 상태로 정리. → { ok, state, dropped:{ students, cells }, error } */
@@ -263,7 +268,7 @@
       perClass[sc] = (perClass[sc] || 0);
       if (perClass[sc] >= MAX_CARDS) { dropped.students++; return; }
       perClass[sc]++; ids[id] = 1;
-      var alias = cleanAlias(s.alias) || ('별' + (i + 1));
+      var alias = cleanAlias(s.alias);
       var o = { id: id, alias: alias, sc: sc, ch: isInt(+s.ch, 0, CHARS - 1) ? +s.ch : 0, home: null, pat: {} };
       if (s.home && isInt(+s.home.grade, 1, 6) && isInt(+s.home.classNo, 1, 30)) o.home = { grade: +s.home.grade, classNo: +s.home.classNo };
       var pat = s.pat && typeof s.pat === 'object' && !Array.isArray(s.pat) ? s.pat : {};
@@ -284,27 +289,24 @@
   }
   function serialize(st) { return JSON.stringify(normalize(st).state); }
 
-  /** 내보내기: 허용 목록만 새로 만들어요(사진·실명 칸은 없음). 사진 글자가 섞여 있으면 거부(throw). */
+  /** 내보내기: 허용 목록(별칭·캐릭터·원적학급·선택·학급 설정)만 새로 만들어요. 사진 칸은 처음부터 없어요. */
   function exportSettings(st, meta) {
     var n = normalize(st); if (!n.ok) throw new Error('내보낼 설정이 없어요');
     var s = n.state;
     var out = {
       kind: KIND, v: 1, at: (meta && meta.at) || new Date().toISOString(), school: (meta && meta.school) || '',
-      note: '사진과 실명은 들어 있지 않아요. 사진은 새 컴퓨터에서 다시 등록해 주세요.',
+      note: '별칭(또는 번호)·캐릭터·시간 선택만 들어 있어요.',
       periods: s.periods,
       classes: s.classes.map(function (c) { return { id: c.id, name: c.name, cap: c.cap }; }),
       students: s.students.map(function (x) { return { id: x.id, alias: x.alias, sc: x.sc, ch: x.ch, home: x.home ? { grade: x.home.grade, classNo: x.home.classNo } : null, pat: Object.assign({}, x.pat) }; })
     };
-    var text = JSON.stringify(out, null, 1);
-    if (containsPhoto(out)) throw new Error('사진 글자가 들어 있어 내보내지 않았어요');
-    return text;
+    return JSON.stringify(out, null, 1);
   }
   /** 가져오기: 글 → { ok, state, counts:{ students, cells }, dropped, error } (현재 설정은 호출한 쪽이 바꿔요) */
   function importSettings(text) {
     var j;
     try { j = JSON.parse(String(text == null ? '' : text)); } catch (e) { return { ok: false, error: '파일을 읽을 수 없어요(설정 파일이 아니에요)' }; }
     if (!j || typeof j !== 'object' || j.kind !== KIND) return { ok: false, error: '특수학급 시간표 설정 파일이 아니에요' };
-    if (containsPhoto(j)) return { ok: false, error: '사진이 들어 있는 파일은 가져오지 않아요' };
     var r = normalize(j); if (!r.ok) return r;
     var cells = 0; r.state.students.forEach(function (s) { cells += Object.keys(s.pat).length; });
     return { ok: true, state: r.state, counts: { students: r.state.students.length, cells: cells }, dropped: r.dropped, error: '' };
@@ -315,12 +317,12 @@
     storageKey: storageKey, cleanAlias: cleanAlias, cleanClassName: cleanClassName, clone: clone,
     defaultState: defaultState, classById: classById, studentById: studentById, studentsOf: studentsOf, classIndex: classIndex,
     renameClass: renameClass, setCap: setCap, setPeriods: setPeriods,
-    nextAlias: nextAlias, addStudent: addStudent, removeStudent: removeStudent, setAlias: setAlias, setChar: setChar, setHome: setHome, homeLabel: homeLabel,
+    displayName: displayName, looksLikeRealName: looksLikeRealName, addStudent: addStudent, removeStudent: removeStudent, setAlias: setAlias, setChar: setChar, setHome: setHome, homeLabel: homeLabel,
     cellOf: cellOf, setCell: setCell, setRow: setRow, setCol: setCol, clearPattern: clearPattern, toggleCell: toggleCell,
     studentWeek: studentWeek, countSpecial: countSpecial, whereName: whereName, shapeOf: shapeOf, shortName: shortName,
     summary: summary, warnings: warnings, conflicts: conflicts, cardsFree: cardsFree,
     dayList: dayList, findNowNext: findNowNext, nextDayFirst: nextDayFirst,
-    containsPhoto: containsPhoto, normalize: normalize, parseStored: parseStored, serialize: serialize,
+    isLegacyPhotoKey: isLegacyPhotoKey, normalize: normalize, parseStored: parseStored, serialize: serialize,
     exportSettings: exportSettings, importSettings: importSettings
   };
 });
