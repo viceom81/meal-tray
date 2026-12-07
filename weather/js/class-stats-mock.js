@@ -58,7 +58,7 @@
         var act = Math.round(c[5] * (rnd() * 1.8)), step = act * 3 + Math.round(rnd() * 3);
         var hh = back === 0 ? Math.min(lastH, nowH) : 14, mm = back === 0 ? nowM : Math.floor(rnd() * 50);
         while (hrs.length && !hrs[hrs.length - 1]) hrs.pop();
-        rows.push({ d: key, c: c[0], m: tot, h: hrs, f: f, a: act, s: step, dl: rnd() < 0.2 ? 1 : 0, v: 1 + Math.round(rnd() * c[1] * 9 * (back === 0 ? 0.6 : 1)), n: ci === 0 ? 2 : 1, t: iso(d) + ' ' + pad(Math.max(9, hh)) + ':' + pad(mm) });
+        rows.push({ d: key, c: c[0], m: tot, h: hrs, f: f, a: act, s: step, dl: rnd() < 0.2 ? 1 : 0, v: 1 + Math.round(rnd() * c[1] * 9 * (back === 0 ? 0.6 : 1)), n: ci === 0 ? 2 : 1, va: ci === 0 ? 1 : (ci % 3 === 1 ? 1 : 0), vw: ci === 0 ? 1 : (ci % 3 === 1 ? 0 : 1), t: iso(d) + ' ' + pad(Math.max(9, hh)) + ':' + pad(mm) });
       });
     }
     return { rows: rows, today: ymd(today), now: iso(now) + ' ' + pad(nowH) + ':' + pad(nowM) };
@@ -70,8 +70,9 @@
     d.rows.forEach(function (r) { map[r.d + '|' + r.c] = JSON.parse(JSON.stringify(r)); });
     Object.keys(pushed).forEach(function (k) { // 이 기기가 보낸 것(시험)을 같은 (날짜·반)에 더해요
       var p = pushed[k], key = p.d + '|' + p.c, r = map[key];
-      if (!r) { map[key] = { d: p.d, c: p.c, m: p.m, h: p.h.slice(), f: JSON.parse(JSON.stringify(p.f)), a: p.a, s: p.s, dl: p.dl, v: p.v, n: 1, t: p.t }; return; }
-      r.m += p.m; r.a += p.a; r.s += p.s; r.dl += p.dl; r.v += p.v; r.n += 1;
+      var pa = p.via && p.via !== 'web' ? 1 : 0, pw = p.via && p.via !== 'app' ? 1 : 0; // 접속 방식(Stats.gs 와 같게: 앱판 끝 -app/-web/-both)
+      if (!r) { map[key] = { d: p.d, c: p.c, m: p.m, h: p.h.slice(), f: JSON.parse(JSON.stringify(p.f)), a: p.a, s: p.s, dl: p.dl, v: p.v, n: 1, t: p.t, va: pa, vw: pw }; return; }
+      r.m += p.m; r.a += p.a; r.s += p.s; r.dl += p.dl; r.v += p.v; r.n += 1; r.va = (r.va || 0) + pa; r.vw = (r.vw || 0) + pw;
       p.h.forEach(function (x, i) { r.h[i] = (r.h[i] || 0) + x; }); Object.keys(p.f).forEach(function (fk) { r.f[fk] = (r.f[fk] || 0) + p.f[fk]; });
       if (p.t > r.t) r.t = p.t;
     });
@@ -89,7 +90,8 @@
       (body.days || []).forEach(function (o) {
         if (!/^\d{8}$/.test(o.d || '')) return;
         var cls = o.cls || body.cls, m = 0; (o.h || []).forEach(function (x) { m += +x || 0; });
-        pushed[o.d + '|' + cls + '|' + body.dev] = { d: o.d, c: cls, m: o.min || m, h: o.h || [], f: o.f || {}, a: o.act || 0, s: o.step || 0, dl: o.dl || 0, v: o.v || 0, t: iso(nowD()) + ' ' + pad(nowD().getHours()) + ':' + pad(nowD().getMinutes()) };
+        var vm = /-(app|web|both)$/.exec(String(body.app || ''));
+        pushed[o.d + '|' + cls + '|' + body.dev] = { via: vm ? vm[1] : '', d: o.d, c: cls, m: o.min || m, h: o.h || [], f: o.f || {}, a: o.act || 0, s: o.step || 0, dl: o.dl || 0, v: o.v || 0, t: iso(nowD()) + ' ' + pad(nowD().getHours()) + ':' + pad(nowD().getMinutes()) };
         okDays.push(o.d);
       });
       global.JMClassStatsMock.log.push({ action: 'push', days: okDays.length });

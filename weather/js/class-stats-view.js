@@ -68,7 +68,8 @@
   function process(j) {
     var by = {}, has = {}, names = {};
     (j.rows || []).forEach(function (r) { if (!r || !r.c || !/^\d{8}$/.test(r.d || '')) return; r.c = dispCls(r.c); (by[r.c] || (by[r.c] = {}))[r.d] = r; has[r.d] = 1; names[r.c] = 1; });
-    return { by: by, has: has, classes: Object.keys(names).sort(clsCmp), today: /^\d{8}$/.test(j.today || '') ? j.today : ymd(new Date()), now: j.now || '' };
+    var via = (j.rows || []).some(function (r) { return r && (+r.va > 0 || +r.vw > 0); }); // 서버(Stats.gs)가 접속 방식(va·vw)을 주는지
+    return { by: by, has: has, via: via, classes: Object.keys(names).sort(clsCmp), today: /^\d{8}$/.test(j.today || '') ? j.today : ymd(new Date()), now: j.now || '' };
   }
   function nowHour(D) { var m = /(\d{2}):(\d{2})$/.exec(D.now || ''); return m ? +m[1] : 23; }
   function metricOf(r, metric) {
@@ -518,6 +519,15 @@
     var when = diff === 0 ? '오늘' : diff === 1 ? '어제' : md(pd(day)) + '(' + WD[pd(day).getDay()] + ')';
     return [when + ' ' + tm, diff > 1 ? diff + '일 전' : ''];
   }
+  // 접속 방식: 오늘(없으면 기간) 앱 창으로 연 기기 · 브라우저 탭으로 연 기기 수(같은 기기가 둘 다 쓰면 양쪽에 1). 서버가 안 주면 ''
+  function viaText(D, by, P) {
+    if (!D.via) return '';
+    var r = by[D.today], a = 0, w = 0, lab = '오늘';
+    if (r && (+r.va || +r.vw)) { a = +r.va || 0; w = +r.vw || 0; }
+    else { lab = P.colLabel; P.sumDays.forEach(function (k) { var x = by[k]; if (x) { a += +x.va || 0; w += +x.vw || 0; } }); if (!a && !w) return ''; }
+    var u = lab === '오늘' ? '대' : '';
+    return lab + ' 앱 ' + a + u + ' · 브라우저 ' + w + u + (u ? '' : ' (기기×날)');
+  }
   function renderDetail(D, c) {
     var box = Q('.cs-detail'), P = period(D), list = selected(D), idx = list.indexOf(c);
     var by = D.by[c] || {}, today = D.today, mx = S.metric;
@@ -531,7 +541,7 @@
       [P.colLabel === '학기' ? '학기 합계' : P.colLabel + ' 합계', fmtMin(sumMin), used + '일 사용 · 쓴 날 평균 ' + (used ? fmtMin(sumMin / used) : '—')],
       ['학기 누적', fmtMin(termTotal(D, c, 'min')), termUsed.length + '일 사용 · 활동 완료 ' + fmtN(termTotal(D, c, 'act')) + '번'],
       ['연속 사용', st + '일', '수업일 기준(토·일·쉬는 날은 건너뛰어요)'],
-      ['최근 기록', ls[0], ls[1] || '기록은 5~10분 간격으로 도착해요']
+      ['최근 기록', ls[0], viaText(D, by, P) || ls[1] || '기록은 5~10분 간격으로 도착해요']
     ];
     var items = P.cols.map(function (col) { return { label: col.label, sub: col.sub, today: col.today, title: col.title, col: col }; });
     function series(metric) {
@@ -582,11 +592,11 @@
     var P = period(D), list = selected(D), days = {};
     P.cols.forEach(function (c) { c.days.forEach(function (k) { days[k] = 1; }); }); P.sumDays.forEach(function (k) { days[k] = 1; });
     var fk = ['detail', 'hours', 'outfit', 'dust', 'meal', 'timetable', 'calendar', 'daily', 'worksheet', 'stats', 'classplate', 'settings', 'credits', 'other'];
-    var rows = [['날짜', '요일', '반', '사용 분', '기능 열기(메뉴 제외)', '학습 활동(완료)', '학습 활동(단계)', '내려받기', '방문(켠 횟수)', '정이·무니 메뉴 열기'].concat(fk.map(fname)).concat(['기록한 기기 수', '마지막 기록'])];
+    var rows = [['날짜', '요일', '반', '사용 분', '기능 열기(메뉴 제외)', '학습 활동(완료)', '학습 활동(단계)', '내려받기', '방문(켠 횟수)', '정이·무니 메뉴 열기'].concat(fk.map(fname)).concat(['기록한 기기 수', '앱으로 연 기기', '브라우저로 연 기기', '마지막 기록'])];
     Object.keys(days).sort().forEach(function (k) {
       list.forEach(function (c) {
         var r = (D.by[c] || {})[k]; if (!r) return;
-        rows.push([k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6), WD[pd(k).getDay()], c, r.m || 0, metricOf(r, 'f'), r.a || 0, r.s || 0, r.dl || 0, r.v || 0, (r.f && r.f.bar) || 0].concat(fk.map(function (f) { return (r.f && r.f[f]) || 0; })).concat([r.n || 1, r.t || '']));
+        rows.push([k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6), WD[pd(k).getDay()], c, r.m || 0, metricOf(r, 'f'), r.a || 0, r.s || 0, r.dl || 0, r.v || 0, (r.f && r.f.bar) || 0].concat(fk.map(function (f) { return (r.f && r.f[f]) || 0; })).concat([r.n || 1, D.via ? (+r.va || 0) : '', D.via ? (+r.vw || 0) : '', r.t || '']));
       });
     });
     return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');

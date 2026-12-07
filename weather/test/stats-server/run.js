@@ -69,6 +69,17 @@ ok(r.ok && r.rows.length === 3, '맞는 비밀번호는 읽기 가능(반×날 3
 const c1 = r.rows.find(x => x.c === '초6-1');
 ok(c1 && c1.m === 120 && c1.n === 2 && c1.f.detail === 5 + 3, '기기 두 대 합산: 분 120, detail 8 → ' + JSON.stringify({ m: c1.m, n: c1.n, f: c1.f }));
 ok(!JSON.stringify(r).includes('abcd1234') && !JSON.stringify(r).includes('zzzz9999'), '읽기 응답에 기기 번호가 없음');
+// 2-1) 접속 방식(앱판 끝 -app/-web/-both): 앱·브라우저 기기 수, 같은 기기가 앱·브라우저 둘 다 → 한 줄(덮어씀)
+const cv = sandbox({ ADMIN_PIN: '1' });
+call(cv, { action: 'classStatPush', dev: 'brws0001', cls: '초3-1', app: '20261207-172-web', days: [day({ min: 40 })] });
+call(cv, { action: 'classStatPush', dev: 'appd0001', cls: '초3-1', app: '20261207-172-app', days: [day({ min: 20 })] });
+call(cv, { action: 'classStatPush', dev: 'both0001', cls: '초3-1', app: '20261207-172-web', days: [day({ min: 10 })] });
+call(cv, { action: 'classStatPush', dev: 'both0001', cls: '초3-1', app: '20261207-172-both', days: [day({ min: 15 })] });
+call(cv, { action: 'classStatPush', dev: 'oldv0001', cls: '초3-1', app: '20261205-150', days: [day({ min: 5 })] });
+ok(cv.__rows().length === 4 && cv.__rows().find(x => x[2] === 'both0001')[11] === '20261207-172-both', '같은 기기가 브라우저→앱으로 열어도 한 줄(앱판 칸 = -both)');
+r = call(cv, { action: 'classStatGet', pin: '1' });
+const v31 = r.rows.find(x => x.c === '초3-1');
+ok(v31 && v31.n === 4 && v31.va === 2 && v31.vw === 2 && v31.m === 80, '접속 방식 집계: 기기 4대(옛 판 1대는 방식 없음) · 앱 2 · 브라우저 2 → ' + JSON.stringify({ n: v31 && v31.n, va: v31 && v31.va, vw: v31 && v31.vw, m: v31 && v31.m }));
 // 3) 잠금
 const c2 = sandbox({ ADMIN_PIN: '4321' });
 let locked = '';

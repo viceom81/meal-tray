@@ -499,7 +499,8 @@
     el.querySelectorAll('.st-pb').forEach(function (b) { var on = b.dataset.p === S.period; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.disabled = S.tab === 'trend'; });
     el.querySelector('.st-period').classList.toggle('fixed', S.tab === 'trend');
     var cl = UL().classLabel();
-    el.querySelector('.st-cls').textContent = (cl ? cl + ' 교실' : '반을 아직 안 골랐어요') + ' · 이 기기 기록';
+    var vw = global.JMClassStatsSync && JMClassStatsSync.via ? (JMClassStatsSync.via() === 'app' ? ' · 앱으로 열었어요' : ' · 브라우저로 열었어요') : ''; // 반별 통계는 어느 쪽이든 똑같이 보내요
+    el.querySelector('.st-cls').textContent = (cl ? cl + ' 교실' : '반을 아직 안 골랐어요') + ' · 이 기기 기록' + vw;
     el.querySelector('.st-demo').hidden = !UL().isDemo;
     el.querySelector('[data-a=push]').hidden = !(global.JMClassStatsApi && JMClassStatsApi.url() && !JMClassStatsApi.isMock) || UL().isDemo;
     var body = el.querySelector('.st-body'); body.textContent = ''; body.scrollTop = 0;

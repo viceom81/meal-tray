@@ -16,6 +16,12 @@
  *   통계 화면(class-stats-view.js)이 「교과 음악」으로 되돌려 보여 줘요. 서버(Stats.gs)는 그대로예요.
  * 시험: ?mockstats → 서버 대신 이 화면 안의 가짜 서버(js/class-stats-mock.js)를 써요. 실제 서버로는 아무것도 보내지 않아요.
  * 둘러보기 모드(?tour=1, js/tour-guard.js): 반별 통계는 보내지 않아요(skip 'tour'). 대신 js/tour.js 가 「외부인 둘러보기」 방문 1만 보내요.
+ * 앱·브라우저 똑같이(2026-12-07): 설치한 앱 창이든 크롬·엣지·삼성 인터넷 탭(즐겨찾기·바로가기)이든 보내는 규칙은 같아요(skipFor 에 접속 방식 조건 없음).
+ *   접속 방식은 서버의 「앱판」 칸 끝에 -app / -web / -both(그날 둘 다)로 붙여 보내요(서버를 안 고쳐도 시트에 남아요).
+ *   같은 브라우저의 앱 창과 탭은 저장소(localStorage)가 같아 기기 번호도 같아서 한 대로 세요(서버가 날짜·반·기기 한 줄로 덮어씀).
+ * 보내는 때: 열고 90초 뒤 한 번, 그 뒤 5~10분마다. 탭을 오가거나(다시 보일 때) 화면을 만질 때 이미 잡힌 차례를 미루지 않아요
+ *   (예전엔 다시 보일 때마다 5~10분을 새로 세어, 다른 탭을 자주 오가는 브라우저에서는 한 번도 못 보내는 일이 있었어요).
+ *   탭이 숨거나 닫힐 때(pagehide) 안 보낸 기록이 있으면 한 번 더 보내요(마지막 시도 5분 뒤부터, keepalive).
  */
 (function (global) {
   'use strict';
@@ -23,7 +29,8 @@
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mockstats');
   var DAY_CAP = 150, KEEP_DAYS = 31, PUSH_DAYS = 14, FIRST_MS = 90 * 1000, MAX_BACKOFF = 60;
-  var timer = null, busy = false;
+  var WAKE_MIN_MS = 20 * 1000, HIDE_GAP_MS = 5 * 60 * 1000;
+  var timer = 0, dueAt = 0, busy = false, lastRun = 0, loadAt = Date.now();
 
   // 기능 이름표(정해진 것만 서버로 나가요). 사용 기록 코드 → 짧은 영문 이름
   var FEAT = { 'popup:detail': 'detail', 'popup:hours': 'hours', 'popup:timetable': 'timetable', 'popup:dust': 'dust', 'popup:outfit': 'outfit', 'popup:calendar': 'calendar',
@@ -50,6 +57,23 @@
     if (!id) id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     st.dev = okId(id) || ('d' + Math.random().toString(36).slice(2, 12)); return st.dev;
   }
+  // 접속 방식: 설치한 앱 창(standalone · 창 제목 표시줄 모드 · iOS 홈 화면 · 안드로이드 앱 껍데기) = 'app', 그 밖(크롬·엣지·삼성 인터넷 탭, 즐겨찾기·바로가기) = 'web'
+  //   (F11 전체 화면은 브라우저도 display-mode: fullscreen 이 되므로 앱으로 보지 않아요)
+  function via(env) {
+    env = env || global;
+    try { var mm = env.matchMedia; if (mm && (mm.call(env, '(display-mode: standalone)').matches || mm.call(env, '(display-mode: window-controls-overlay)').matches)) return 'app'; } catch (e) {}
+    try { if (env.navigator && env.navigator.standalone === true) return 'app'; } catch (e) {}
+    try { if (/^android-app:\/\//.test((env.document && env.document.referrer) || '')) return 'app'; } catch (e) {}
+    return 'web';
+  }
+  // 오늘 이 기기가 쓴 방식(앱·브라우저 둘 다면 both)
+  function noteVia(st) {
+    var t = ymd(new Date()); if (!st.vm || st.vm.d !== t) st.vm = { d: t, m: {} };
+    st.vm.m[via()] = 1;
+    return st.vm.m.app && st.vm.m.web ? 'both' : (st.vm.m.app ? 'app' : 'web');
+  }
+  // 서버 「앱판」 칸(영문·숫자·- 20자까지)에 싣는 글: 판 번호 + -app|-web|-both
+  function appTag(v, mode) { v = String(v || '0').replace(/[^0-9A-Za-z\-]/g, ''); return v.slice(0, 20 - mode.length - 1) + '-' + mode; }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 
   // ───────── 서버 부르기(보내기·읽기 공통) ─────────
@@ -70,13 +94,13 @@
   }
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
   // 본문(POST, text/plain → 브라우저 사전 확인 없이)으로 보내요. 비밀번호가 주소에 남지 않게 읽기도 POST 예요.
-  function call(body) {
+  function call(body, opt) {
     var u = apiUrl();
     if (!u) return Promise.reject(Object.assign(new Error('반별 통계 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
     if (MOCK) return loadMock().then(function () { return global.JMClassStatsMock.handle(body); });
     // 실패 종류를 code 로 구분해요: timeout(30초 무응답) · net(인터넷·주소 차단) · http(웹 앱이 오류 번호로 답함) · html(JSON 이 아닌 쪽이 옴: 배포 권한·로그인 화면 등)
     function bad(code, msg) { return Object.assign(new Error(msg), { code: code }); }
-    return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
+    return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', keepalive: !!(opt && opt.keepalive), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
       .then(function (r) {
         if (!r.ok) throw bad('http', 'HTTP ' + r.status);
         return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { throw bad('html', 'JSON 이 아닌 답이 왔어요'); } });
@@ -115,34 +139,41 @@
   function pending(days, st) { var acked = st.acked || {}; return days.filter(function (d) { return acked[d.d] !== hash(JSON.stringify(d)); }); }
 
   // ───────── 보내기 ─────────
-  function skipReason() {
-    if (global.JMTour && JMTour.on) return 'tour';   // 둘러보기: 반별 통계 보내기 없음(외부인 방문은 js/tour.js)
-    if (!apiUrl()) return 'noapi';
-    if (!enabled()) return 'off';
-    if (MOCK) return '';
-    if (Q.get('stats') === 'demo' || (global.UsageLog && UsageLog.isDemo)) return 'demo';
-    var ks = ['date', 'time', 'envmock', 'state', 'phase', 'env', 'admin', 'day'];
-    for (var i = 0; i < ks.length; i++) if (Q.has(ks[i])) return 'test';
-    if (navigator.webdriver) return 'webdriver';
+  // 보내지 않는 까닭(없으면 '') — 순수 판단(시험: JMClassStatsSync._skipFor). 접속 방식(앱·브라우저)은 보지 않아요.
+  var TEST_KEYS = ['date', 'time', 'envmock', 'state', 'phase', 'env', 'admin', 'day'];
+  function skipFor(o) {
+    if (o.tour) return 'tour';   // 둘러보기: 반별 통계 보내기 없음(외부인 방문은 js/tour.js)
+    if (!o.api) return 'noapi';
+    if (!o.enabled) return 'off';
+    if (o.mock) return '';
+    if (o.demo) return 'demo';
+    var q = o.query || new URLSearchParams('');
+    for (var i = 0; i < TEST_KEYS.length; i++) if (q.has(TEST_KEYS[i])) return 'test';
+    if (o.webdriver) return 'webdriver';
     return '';
+  }
+  function skipReason() {
+    return skipFor({ tour: !!(global.JMTour && JMTour.on), api: !!apiUrl(), enabled: enabled(), mock: MOCK,
+      demo: Q.get('stats') === 'demo' || !!(global.UsageLog && UsageLog.isDemo), query: Q, webdriver: !!navigator.webdriver });
   }
   function status() {
     var st = load(), r = skipReason(), days = [];
     try { days = pending(collect(), st); } catch (e) {}
-    return { enabled: enabled(), url: !!apiUrl(), skip: r, pendingDays: days.length, lastOk: st.lastOk || 0, fails: st.fails || 0, sentToday: (st.cap && st.cap.d === ymd(new Date())) ? st.cap.n : 0 };
+    return { enabled: enabled(), url: !!apiUrl(), skip: r, via: via(), pendingDays: days.length, lastOk: st.lastOk || 0, fails: st.fails || 0, sentToday: (st.cap && st.cap.d === ymd(new Date())) ? st.cap.n : 0, nextIn: timer && dueAt ? Math.max(0, dueAt - Date.now()) : null };
   }
-  function flush(force) {
+  function flush(force, opt) {
     if (busy) return Promise.resolve({ skipped: 'busy' });
+    lastRun = Date.now(); // 다음 차례는 여기서부터 5~10분(보낼 것이 없거나 건너뛰어도)
     var r = skipReason(); if (r) return Promise.resolve({ skipped: r });
-    var st = load(), today = ymd(new Date());
+    var st = load(), today = ymd(new Date()), mode = noteVia(st);
     if (!st.cap || st.cap.d !== today) st.cap = { d: today, n: 0 };
-    if (!force && st.cap.n >= DAY_CAP) return Promise.resolve({ skipped: 'cap' });
+    if (!force && st.cap.n >= DAY_CAP) { save(st); return Promise.resolve({ skipped: 'cap' }); }
     var dev = deviceId(st), days = pending(collect(), st);
     if (!days.length) { save(st); return Promise.resolve({ skipped: 'nothing' }); }
     busy = true; st.cap.n++; save(st);
     var all = days; days = all.slice(0, PUSH_DAYS); // 서버가 한 번에 14일까지 받아요: 오래된 날부터 나눠 보내요
-    var body = { action: 'classStatPush', dev: dev, cls: srv((global.UsageLog && UsageLog.classLabel()) || '반미설정'), app: global.APP_V || '', days: days };
-    return call(body).then(function (j) {
+    var body = { action: 'classStatPush', dev: dev, cls: srv((global.UsageLog && UsageLog.classLabel()) || '반미설정'), app: appTag(global.APP_V, mode), days: days };
+    return call(body, opt).then(function (j) {
       var s2 = load(); s2.acked = s2.acked || {};
       if (!j || !j.ok) throw new Error((j && j.message) || '웹 앱이 받지 못했어요.');
       if (j.limited) { s2.fails = Math.min(6, (s2.fails || 0) + 1); save(s2); return { limited: true }; }
@@ -154,7 +185,7 @@
     }).catch(function (e) { var s3 = load(); s3.fails = Math.min(6, (s3.fails || 0) + 1); save(s3); return { error: (e && e.message) || String(e) }; })
       .then(function (res) {
         busy = false; emit();
-        if (res && res.saved != null && all.length > days.length && days.length) { // 남은 날이 있으면 이어서 보내요(소급 전송)
+        if (res && res.saved != null && all.length > days.length && days.length && !(opt && opt.keepalive)) { // 남은 날이 있으면 이어서 보내요(소급 전송)
           return flush(force).then(function (r2) { return (r2 && r2.saved != null) ? { saved: res.saved + r2.saved, days: res.days + (r2.days || 0) } : res; });
         }
         return res;
@@ -162,12 +193,23 @@
   }
   // 다음 보내기: 5~10분(기기마다 다르게) × 실패 횟수만큼 늘림(최대 1시간)
   function interval(st) { var base = 5 + (parseInt(hash(deviceId(st)), 36) % 6); return Math.min(MAX_BACKOFF, base * Math.pow(2, st.fails || 0)) * 60 * 1000; }
-  function schedule(first) {
-    clearTimeout(timer);
-    var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) return;
-    var st = load(), ms = first === true && !busy ? FIRST_MS : interval(st);
-    if (first !== true && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { timer = 0; return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
-    timer = setTimeout(function () { flush().then(function () { schedule(false); }); }, ms);
+  // 다음 차례(ms): 마지막 시도(없으면 연 때)부터 5~10분. 이미 지났으면 20초 뒤. 시험: JMClassStatsSync._nextMs
+  function nextMs(now, last, iv) { return Math.max(WAKE_MIN_MS, last + iv - now); }
+  function stop() { clearTimeout(timer); timer = 0; dueAt = 0; }
+  // soft = 깨우기(다시 보일 때·만질 때): 이미 잡힌 차례가 더 이르면 그대로 둬요(차례를 뒤로 미루지 않아요)
+  function schedule(first, soft) {
+    var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) { stop(); return; }
+    var st = load(), now = Date.now(), ms = first === true && !busy ? FIRST_MS : nextMs(now, lastRun || loadAt, interval(st));
+    if (first !== true && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { if (!soft) stop(); return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
+    if (soft && timer && dueAt && dueAt <= now + ms) return;
+    stop(); dueAt = now + ms;
+    timer = setTimeout(function () { timer = 0; dueAt = 0; flush().then(function () { schedule(false); }); }, ms);
+  }
+  // 탭이 숨거나 닫힐 때: 안 보낸 기록이 있고 마지막 시도 5분이 지났으면 한 번(keepalive — 닫혀도 요청은 끝까지 가요)
+  function flushOnHide() {
+    if (busy || Date.now() - (lastRun || 0) < HIDE_GAP_MS || skipReason()) return;
+    try { if (!pending(collect(), load()).length) return; } catch (e) { return; }
+    flush(false, { keepalive: true });
   }
   var listeners = [];
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -190,11 +232,15 @@
 
   function init() {
     addRow();
-    var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') schedule(true);
-    if (global.JMPollPlan) JMPollPlan.onWake('stats', function (why) { if (busy) return; var r = skipReason(); if (r !== 'noapi' && r !== 'tour') schedule(false); }); // 다시 보일 때·설정 바뀔 때 다시 잡기
+    var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') { try { var st0 = load(); noteVia(st0); save(st0); } catch (e) {} schedule(true); }
+    // 다시 보일 때·만질 때: 멈춰 있으면 다시 잡고, 잡혀 있으면 더 이를 때만 당겨요(설정이 바뀌면 새로 계산)
+    if (global.JMPollPlan) JMPollPlan.onWake('stats', function (why) { if (busy) return; var r = skipReason(); if (r !== 'noapi' && r !== 'tour') schedule(false, why !== 'config'); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushOnHide(); });
+    global.addEventListener('pagehide', flushOnHide);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   global.JMClassStatsApi = { url: apiUrl, call: call, isMock: MOCK, loadMock: loadMock };
-  global.JMClassStatsSync = { flush: function () { return flush(true); }, status: status, collect: collect, enabled: enabled, setEnabled: setEnabled, onChange: function (f) { listeners.push(f); }, FEAT_NAMES: FEAT_NAMES, KEY: KEY };
+  global.JMClassStatsSync = { flush: function () { return flush(true); }, status: status, collect: collect, enabled: enabled, setEnabled: setEnabled, onChange: function (f) { listeners.push(f); }, FEAT_NAMES: FEAT_NAMES, KEY: KEY,
+    via: via, _skipFor: skipFor, _nextMs: nextMs, _appTag: appTag };
 })(window);

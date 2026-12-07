@@ -13,6 +13,7 @@
  *        학생 이름·행사 내용·메시지·글자는 받지도 않고, 모양이 맞지 않으면 버려요.
  *   POST {action:'classStatGet', pin, from?, to?}                                          — 관리자 비밀번호 필요
  *        반×날짜로 합친 숫자를 돌려줘요. 비밀번호는 주소(URL)가 아니라 본문으로 보내서 기록에 남지 않아요.
+ *        va·vw = 그날 앱 창으로 연 기기 수·브라우저(크롬·엣지·삼성 인터넷 탭)로 연 기기 수 — 교실 쪽이 app 끝에 -app/-web/-both 를 붙여 보내요.
  *   GET  ?action=statPing                                                                  — 공개, 배포 확인용(숫자 없음)
  *
  * 시트(저절로 만들어요): 탭 「반통계」 — 날짜 | 반 | 기기 | 사용분 | 시간대분(0~23시) | 기능열기(JSON) | 활동완료 | 활동단계 | 내려받기 | 방문 | 마지막기록 | 앱판
@@ -188,12 +189,15 @@ function statGet_(body) {
     vals.forEach(function (r) {
       var iso = statDayStr_(r[0]); if (iso < from || iso > to) return;
       var cls = String(r[1]).trim(), k = iso + '|' + cls, a = agg[k];
-      if (!a) { a = agg[k] = { d: statIsoToYmd_(iso), c: cls, m: 0, h: [], f: {}, a: 0, s: 0, dl: 0, v: 0, n: 0, t: '' }; for (var i = 0; i < 24; i++) a.h.push(0); order.push(k); }
+      if (!a) { a = agg[k] = { d: statIsoToYmd_(iso), c: cls, m: 0, h: [], f: {}, a: 0, s: 0, dl: 0, v: 0, n: 0, t: '', va: 0, vw: 0 }; for (var i = 0; i < 24; i++) a.h.push(0); order.push(k); }
       a.m += Number(r[3]) || 0;
       String(r[4]).split(',').forEach(function (x, i) { if (i < 24) a.h[i] += Number(x) || 0; });
       var f = {}; try { f = JSON.parse(r[5] || '{}') || {}; } catch (e) { f = {}; }
       Object.keys(f).forEach(function (fk) { a.f[fk] = (a.f[fk] || 0) + (Number(f[fk]) || 0); });
       a.a += Number(r[6]) || 0; a.s += Number(r[7]) || 0; a.dl += Number(r[8]) || 0; a.v += Number(r[9]) || 0; a.n += 1;
+      // 접속 방식(앱판 칸 끝 -app / -web / -both, 2026-12-07~): 그날 앱으로 연 기기 수 va · 브라우저로 연 기기 수 vw (둘 다면 양쪽에 1)
+      var vm = /-(app|web|both)$/.exec(String(r[11] == null ? '' : r[11]));
+      if (vm) { if (vm[1] !== 'web') a.va += 1; if (vm[1] !== 'app') a.vw += 1; }
       var ts = String(r[10] == null ? '' : (r[10] instanceof Date ? Utilities.formatDate(r[10], STAT_TZ, 'yyyy-MM-dd HH:mm') : r[10])).trim();
       if (ts > a.t) a.t = ts;
     });
