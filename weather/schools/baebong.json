@@ -187,7 +187,7 @@
     ]
   ],
   "character": "neutral",
-  "newsBoard": {"name": "배봉 소식", "style": "news", "mode": "flow"},
+  "newsBoard": {"name": "배봉 소식", "style": "wall", "rect": {"x": 8, "y": 390, "w": 100, "h": 350}, "mode": "flow"},
   "scene": {
     "json": "schools/baebong/scene.json",
     "menuImg": "schools/baebong/img/char/menu_mascot.png",

@@ -1,38 +1,60 @@
-/* news-board.css — 「배봉 소식」 뉴스 방송 화면 모양 (js/news-board.js · docs/baebong-news.md)
+/* news-board.css — 「배봉 소식」 건물 벽 세로 LED 광고판 (js/news-board.js · docs/baebong-news.md)
    html.jm-newsboard 가 있을 때(학교 프로필에 newsBoard 가 있는 학교)만 적용돼요. 정문은 표시가 없어서 그대로예요.
-   자리는 정문 띠와 같은 곳(건물 입구 위 캐노피 간판 띠, 무대 y 676~736). 어두운 남색 바탕 + 흰 큰 글씨: 낮·밤·비 모두 같은 대비. */
-html.jm-newsboard #led { left: 126px; top: 676px; width: 1668px; height: 60px; padding: 0; gap: 14px; border-radius: 0;
-  border-top: 3px solid #FFC83D; border-bottom: 3px solid #040A1C;
-  background: linear-gradient(180deg, #17387A 0%, #0B1D4A 52%, #07122E 100%); box-shadow: 0 3px 8px rgba(0, 0, 0, .35); }
-html.jm-newsboard .led-tag { height: 100%; gap: 8px; padding: 0 30px 0 18px; border-radius: 0; font-size: 33px; letter-spacing: 1px;
-  background: linear-gradient(180deg, #F0314A, #B3122A); box-shadow: none; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-html.jm-newsboard .led-tag svg { width: 26px; height: 26px; }
-.nb-live { display: none; }
-html.jm-newsboard .nb-live { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px 0 10px; border-radius: 999px;
-  background: #FFF; color: #C21A2E; font-size: 22px; line-height: 1; margin-left: -4px; }
-html.jm-newsboard .nb-live i { width: 13px; height: 13px; border-radius: 50%; background: #E5243B; animation: nblive 1.6s ease-in-out infinite; }
+   자리·크기는 프로필 newsBoard.rect(무대 좌표)를 js 가 #led 에 넣어요(왼쪽 노란 별관 벽). 입구 위 캐노피 띠는 비워 둬요.
+   어두운 남색 판 + 흰 큰 글씨: 낮·밤·비 모두 같은 대비. 밤에는 판이 켜진 듯 벽에 빛이 번져요(#nbSpill). */
+html.jm-newsboard #led { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 5px 4px 5px; overflow: hidden; border-radius: 6px;
+  border: 4px solid #4A515A; text-align: center;
+  background:
+    radial-gradient(circle at 6px 6px, #B5BDC7 0 2.6px, transparent 3.2px) left top / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 6px) 6px, #B5BDC7 0 2.6px, transparent 3.2px) left top / 100% 100% no-repeat,
+    radial-gradient(circle at 6px calc(100% - 6px), #B5BDC7 0 2.6px, transparent 3.2px) left top / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #B5BDC7 0 2.6px, transparent 3.2px) left top / 100% 100% no-repeat,
+    linear-gradient(180deg, #17387A 0%, #0B1D4A 45%, #07122E 100%);
+  box-shadow: 0 0 0 3px #2A2F36, inset 0 0 0 2px #1B2027, inset 0 0 12px rgba(110, 160, 255, .35), 5px 7px 8px rgba(40, 30, 0, .38);
+  filter: drop-shadow(0 0 5px rgba(120, 170, 255, .35)); }
+html.jm-newsboard body.tod-night #led { filter: drop-shadow(0 0 14px rgba(120, 175, 255, .8)) drop-shadow(0 0 30px rgba(90, 150, 255, .45)); }
+/* 벽에 번지는 빛(밤·새벽·노을) */
+#nbSpill { position: absolute; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; mix-blend-mode: screen; border-radius: 40%;
+  background: radial-gradient(ellipse at center, rgba(120, 170, 255, .55) 0%, rgba(90, 140, 255, .28) 45%, rgba(90, 140, 255, 0) 72%); }
+body.tod-night #nbSpill { opacity: .9; }
+body.tod-dawn #nbSpill, body.tod-sunset #nbSpill { opacity: .3; }
+/* 이름표(두 줄) */
+html.jm-newsboard .led-tag { display: block; flex: none; width: auto; height: auto; padding: 4px 2px 5px; border-radius: 6px; white-space: pre-line; text-align: center; font-size: 30px; line-height: 1.1; letter-spacing: 0;
+  background: linear-gradient(180deg, #F0314A, #B3122A); box-shadow: none; clip-path: none; }
+html.jm-newsboard .led-tag svg { display: none; }
+html.jm-newsboard .nb-dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; background: #FF3B50; box-shadow: 0 0 6px #FF3B50; animation: nblive 1.6s ease-in-out infinite; vertical-align: 1px; }
 @keyframes nblive { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-body.calm .nb-live i { animation: none; }
-html.jm-newsboard .led-ex { font-size: 18px; }
-html.jm-newsboard .led-win { background: none; }
-html.jm-newsboard .led-item { font-size: 38px; color: #FFF; text-shadow: none; letter-spacing: 0; }
+body.calm .nb-dot { animation: none; }
+html.jm-newsboard .led-ex, html.jm-newsboard .led-mode { align-self: center; font-size: 15px; padding: 1px 6px; }
+/* 헤드라인 칸 */
+html.jm-newsboard .led-win { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; background: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+/* 보통: 위로 천천히 흐름(한 벌을 두 번 이어 붙인 줄이 끊김 없이) */
+html.jm-newsboard .led-track { display: block; position: absolute; left: 0; top: 0; width: 100%; height: auto; white-space: normal; animation: nbup 60s linear infinite; }
+@keyframes nbup { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+html.jm-newsboard .led-item { display: block; font-size: 30px; line-height: 1.22; color: #FFF; text-shadow: none; letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; }
 html.jm-newsboard .led-item.t { color: #BFE9FF; text-shadow: none; }
-html.jm-newsboard .led-tt { height: 30px; font-size: 20px; }
-html.jm-newsboard .led-dot { width: 13px; height: 13px; margin: 0 36px; border-radius: 2px; transform: rotate(45deg); background: #FFC83D; box-shadow: none; }
-/* 오른쪽: 날짜·시계 + 달력 단추 */
+html.jm-newsboard .led-tt { display: inline-block; height: auto; padding: 0 6px; margin: 0 4px 2px 0; font-size: 16px; line-height: 20px; }
+html.jm-newsboard .led-dot { display: block; width: 11px; height: 11px; margin: 14px auto; border-radius: 2px; transform: rotate(45deg); background: #FFC83D; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { html.jm-newsboard .led-track { animation-duration: 120s; } }
+body.calm.jm-newsboard .led-track, html.jm-newsboard body.calm .led-track { animation-duration: 120s; }
+/* 날짜·시계 */
 .nb-side { display: none; }
-html.jm-newsboard .nb-side { flex: none; display: flex; align-items: center; gap: 16px; height: 100%; padding: 0 18px; background: rgba(0, 0, 0, .34); border-left: 2px solid rgba(255, 255, 255, .16); }
-.nb-date { font-size: 26px; color: #BFD3F5; line-height: 1; white-space: nowrap; }
-.nb-clock { font-size: 36px; color: #FFF; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-html.jm-newsboard .led-hint { height: 42px; gap: 6px; padding: 0 16px 0 12px; margin-right: 12px; border-radius: 999px; background: #FFC83D; color: #14275A; font-size: 25px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
-html.jm-newsboard .led-hint svg { width: 26px; height: 26px; stroke: #14275A; }
+html.jm-newsboard .nb-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; height: auto; padding: 4px 0 3px; background: rgba(0, 0, 0, .34); border-radius: 6px; }
+.nb-date { font-size: 20px; color: #BFD3F5; line-height: 1.1; white-space: nowrap; }
+.nb-clock { display: flex; flex-direction: column; align-items: center; font-size: 32px; color: #FFF; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nb-clock small { font-size: 15px; color: #BFD3F5; line-height: 1.1; }
+/* 달력 단추 */
+html.jm-newsboard .led-hint { flex: none; align-self: center; height: 28px; gap: 3px; padding: 0 11px 0 7px; border-radius: 999px; background: #FFC83D; color: #14275A; font-size: 20px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
+html.jm-newsboard .led-hint svg { width: 18px; height: 18px; stroke: #14275A; }
 /* 쉬움: 한 건씩 크게 넘김 */
 .nb-slide { display: none; }
 html.jm-newsboard[data-nb-mode="slide"] .led-track { display: none; }
-html.jm-newsboard[data-nb-mode="slide"] .nb-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 14px 0 8px; transition: opacity .18s; }
+html.jm-newsboard[data-nb-mode="slide"] .nb-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity .18s; }
 html.jm-newsboard[data-nb-mode="slide"] .nb-slide.out { opacity: 0; }
-.nb-slide-txt { flex: 1; min-width: 0; font-size: 42px; line-height: 1.1; color: #FFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nb-slide-no { flex: none; font-size: 22px; color: #9FB3D9; white-space: nowrap; }
+.nb-slide-txt { flex: none; width: 100%; font-size: 38px; line-height: 1.15; color: #FFF; word-break: keep-all; overflow-wrap: anywhere; }
+.nb-slide-no { position: absolute; right: 2px; bottom: 0; font-size: 13px; line-height: 1; color: #9FB3D9; white-space: nowrap; }
+html.jm-newsboard[data-nb-mode="slide"] .led-win { -webkit-mask-image: none; mask-image: none; }
 /* 설정 메뉴 「소식 판 보기」(정문 소식 보기 칸과 같은 모양) */
 .nb-b { flex: 1; height: 56px; border-radius: 14px; border: 3px solid #CFE6F5; background: #FFF; font-size: 21px; color: #404040; cursor: pointer; }
 .nb-b small { font-size: 15px; color: #7A8A9A; }

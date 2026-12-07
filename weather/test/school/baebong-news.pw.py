@@ -1,5 +1,5 @@
 # 「배봉 소식」 뉴스 전광판 점검(playwright): python3 weather/test/school/baebong-news.pw.py [출력폴더]
-#  ① 배봉(?school=baebong): 뉴스 모양(이름표 「배봉 소식」·● 오늘·날짜·시계·달력 단추), 큰 글씨(≥36px), 정문 띠 자리 안(무대 y 676~736)
+#  ① 배봉(?school=baebong): 왼쪽 별관 벽의 세로 LED 판(이름표 「배봉 소식」·● 오늘·날짜·시계·달력 단추), 큰 글씨(≥28px), 판이 벽 안(무대 x 0~112, y 384~744), 입구 위 캐노피 띠 자리는 비어 있음
 #  ② 소식: 나이스 학사일정(7021095) + 「일정 관리」에서 넣은 일정(이 기기·배봉 보관함)이 흐르는 줄에 나옴, 소식 없으면 날짜 + 달력 안내
 #  ③ 누르면 달력 창이 열리고 학사일정·입력한 일정이 보임
 #  ④ 쉬움(?nb=slide): 한 건씩 크게, 흐름 줄은 숨김 · 설정 메뉴에서 바꾸면 배봉 보관함에만 저장
@@ -43,7 +43,7 @@ def real_errs(errs): return [e for e in errs if 'Failed to load resource' not in
 Q = 'date=2026-12-08&time=12:00'
 INFO = """()=>{ const led=document.getElementById('led'), r=led.getBoundingClientRect(), st=document.getElementById('stage'); const k=r.width/led.offsetWidth;
   const top=(r.top-(st?st.getBoundingClientRect().top:0))/k; const items=[...document.querySelectorAll('#ledTrack .led-item')].map(e=>e.textContent);
-  return { cls: document.documentElement.className, tag: (led.querySelector('.led-tag')||{}).textContent, live: !!led.querySelector('.nb-live'), clock: (led.querySelector('.nb-clock')||{}).textContent||'', date: (led.querySelector('.nb-date')||{}).textContent||'',
+  return { cls: document.documentElement.className, tag: (led.querySelector('.led-tag')||{}).textContent, live: !!led.querySelector('.nb-dot'), clock: (led.querySelector('.nb-clock')||{}).getAttribute&&(led.querySelector('.nb-clock').getAttribute('data-t'))||'', date: (led.querySelector('.nb-date')||{}).textContent||'', left: led.offsetLeft, spill: !!document.getElementById('nbSpill'),
     fs: parseFloat(getComputedStyle(document.querySelector('#ledTrack .led-item')||led).fontSize), top: led.offsetTop, h: led.offsetHeight, w: led.offsetWidth, items, aria: led.getAttribute('aria-label'),
     slideShown: getComputedStyle(led.querySelector('.nb-slide')||led).display, trackShown: getComputedStyle(document.getElementById('ledTrack')).display, slide: (led.querySelector('.nb-slide-txt')||{}).textContent||'' } }"""
 with sync_playwright() as p:
@@ -54,10 +54,10 @@ with sync_playwright() as p:
     pg.goto('http://wt.test/weather/index.html?school=baebong&' + Q); pg.wait_for_timeout(4000)
     i = pg.evaluate(INFO)
     check('jm-newsboard' in i['cls'], '배봉: 뉴스 모양 표시(jm-newsboard)')
-    check((i['tag'] or '').strip() == '배봉 소식', '배봉: 이름표 「배봉 소식」 = ' + repr(i['tag']))
-    check(i['live'], '배봉: ● 오늘 표시'); check(i['clock'] == '오후 12:00', '배봉: 시계 ' + i['clock']); check(i['date'] == '12월 8일 (화)', '배봉: 날짜 ' + i['date'])
-    check(i['fs'] >= 36, '배봉: 흐르는 글씨 크기 %spx ≥ 36' % i['fs'])
-    check(676 <= i['top'] and i['top'] + i['h'] <= 740 and i['w'] == 1668, '배봉: 정문 띠 자리 안 top=%s h=%s w=%s' % (i['top'], i['h'], i['w']))
+    check((i['tag'] or '').strip().replace('\n', ' ') == '배봉 소식', '배봉: 이름표 「배봉 소식」 = ' + repr(i['tag']))
+    check(i['live'], '배봉: 날짜 앞 ● 표시'); check(i['clock'] == '오후 12:00', '배봉: 시계 ' + i['clock']); check(i['date'] == '12/8(화)', '배봉: 날짜 ' + i['date'])
+    check(i['fs'] >= 28, '배봉: 흐르는 글씨 크기 %spx ≥ 28' % i['fs'])
+    check(i['left'] >= 0 and i['left'] + i['w'] <= 112 and i['top'] >= 384 and i['top'] + i['h'] <= 744 and i['spill'], '배봉: 벽 안 left=%s top=%s w=%s h=%s' % (i['left'], i['top'], i['w'], i['h']))
     check(any('겨울방학식' in t or '겨울철 안전교육' in t for t in i['items']), '배봉: 학사일정이 흐르는 줄에 ' + str(i['items'])[:120])
     check(not any('지진' in t or '타자왕' in t or '음악회' in t for t in i['items']), '배봉: 정문 행사 문구 없음')
     check('배봉 소식' in (i['aria'] or ''), '배봉: 접근성 이름 ' + (i['aria'] or '')[:30])
@@ -77,6 +77,7 @@ with sync_playwright() as p:
     pg.goto('http://wt.test/weather/index.html?school=baebong&nb=slide&' + Q); pg.wait_for_timeout(4500)
     i = pg.evaluate(INFO)
     check(i['slideShown'] != 'none' and i['trackShown'] == 'none' and len(i['slide']) > 3, '쉬움: 한 건씩 표시 ' + repr(i['slide']))
+    fit = pg.evaluate("(()=>{const s=document.querySelector('.nb-slide'),x=document.querySelector('.nb-slide-txt'); return [x.scrollHeight<=s.clientHeight, parseFloat(getComputedStyle(x).fontSize)]})()"); check(fit[0] and fit[1] >= 20, '쉬움: 글이 판 안에 들어감(글자 %spx)' % fit[1])
     pg.screenshot(path=OUT + '/bb_slide_1920.png')
     first = i['slide']; pg.wait_for_timeout(7600); i2 = pg.evaluate(INFO); check(i2['slide'] != first and len(i2['slide']) > 3, '쉬움: 7초 뒤 다음 건 ' + repr(i2['slide']))
     pg.evaluate("document.getElementById('mascot') && 0")
@@ -93,7 +94,7 @@ with sync_playwright() as p:
     # ── 밤·비, 폰, 폴드, 가로 폰 ──
     for tag, (W, H), q in [('night_rain_1920', (1920, 1080), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('day_rain_1920', (1920, 1080), 'state=rain&time=12:00&date=2026-12-08'),
                            ('night_clear_1920', (1920, 1080), 'state=clear&phase=night&time=21:00&date=2026-12-08'),
-                           ('mobile_540', (540, 1200), Q), ('fold_1820', (1820, 2048), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('phone_land_844', (844, 390), Q)]:
+                           ('wide_2400', (2400, 1000), Q), ('wide_night_2400', (2400, 1000), 'state=clear&phase=night&time=21:00&date=2026-12-08'), ('tall_1024', (1024, 1366), Q), ('tall_night_1024', (1024, 1366), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('mobile_540', (540, 1200), Q), ('fold_1820', (1820, 2048), 'state=rain&phase=night&time=21:00&date=2026-12-08'), ('phone_land_844', (844, 390), Q)]:
         ctx = ctxnew(b, W, H); pg = ctx.new_page(); pg.goto('http://wt.test/weather/index.html?school=baebong&' + q); pg.wait_for_timeout(4000)
         pg.screenshot(path=OUT + '/bb_%s.png' % tag); ctx.close()
     # ── 정문 ──
