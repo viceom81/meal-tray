@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배봉초 배경 장면 미리보기(시험)</title>
+<!--
+  시험 페이지(C팀 2026-12-07): 정문 상황판(../../index.html)을 그대로 띄우고, 배경 그림만 배봉초 사진 장면으로 바꿔 봐요.
+  상황판 본 코드는 고치지 않아요 — 이 페이지가 iframe 안에 CSS 를 넣어 덮어써요(새로 고치면 원래대로).
+  주소 뒤에 붙이는 값:
+    ?v=clear | cloudy | night | snow   배경 변형(기본 clear) · 엔진 판 형식(weather/schools/baebong/img/engine/)
+    &v=day | illust                    주 장면 1장(1920x1080)만 있는 변형 → 16:9 밖은 같은 그림을 늘리지 않고 가운데 맞춤
+    &pos=off                           화면 요소(간판·신호등·전광판·우체통)를 정문 자리 그대로 두기
+    그 밖의 값(state, time, date, sw …)은 상황판으로 그대로 넘겨요.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #16283A; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<iframe id="f" title="상황판 미리보기"></iframe>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var V = q.get('v') || 'clear';
+  var POS = q.get('pos') !== 'off';
+  q.delete('v'); q.delete('pos');
+  if (!q.has('sw')) q.set('sw', 'off');
+  var IMG = 'schools/baebong/img/';                  // iframe(weather/index.html) 기준 경로
+  var ENGINE = { clear: 1, cloudy: 1, night: 1, snow: 1 };
+  var f = document.getElementById('f');
+  f.src = '../../index.html?' + q.toString();
+
+  // 배봉초 장면 위 요소 추천 자리(무대 1920x1080 좌표) — docs/baebong-scene.md 표와 같은 값
+  var P = {
+    neon:  { x: 979,  y: 452, w: 294, h: 56 },        // 왼쪽 네온 간판: 본관 지붕 위(탑 왼쪽)
+    neon2: { x: 1559, y: 486, w: 294, h: 56 },        // 오른쪽 네온 간판: 오른쪽 동 지붕 위(탑 오른쪽)
+    dust:  { x: 327,  y: 525, w: 171, h: 357 },       // 미세먼지 신호등: 사진 속 진짜 신호등 자리에 덮어 세움
+    led:   { x: 140,  y: 914, w: 1580, h: 48 },       // 정문 소식 전광판: 앞마당 바닥(화단 앞)
+    sg:    { x: 1560, y: 816, w: 67, h: 89 }          // 메시지함 우체통: 앞 화분 사이 바닥
+  };
+  var DUST0 = { x: 1151 * 1.2, y: 707 * 1.2 - 60, w: 77 * 1.2, h: 161 * 1.2 };   // 정문 scene.json dustlight.rect → 무대
+
+  function css(doc) {
+    var bgSel = '#bgLayer, #envPlates, #envTint, #seasonLayer, #todLayer, .bg-emblem';
+    var s = bgSel + ' { visibility: hidden !important; }\n' +
+      '#bbBg { position: absolute; inset: 0; pointer-events: none; z-index: 0; }\n' +
+      '#bbBg img { position: absolute; left: 0; top: -60px; width: 1920px; height: 1200px; }\n' +
+      '#stage.fill-w #bbBg img.eng { left: -480px; width: 2880px; }\n' +
+      '#stage.fill-t #bbBg img.eng { top: -756px; height: 2592px; }\n' +
+      '#bbBg img.main { top: 0; height: 1080px; }\n';
+    if (POS) {
+      s += '#neon { left: ' + P.neon.x + 'px !important; top: ' + P.neon.y + 'px !important; width: ' + P.neon.w + 'px !important; height: ' + P.neon.h + 'px !important; }\n' +
+        '#neon2 { left: ' + P.neon2.x + 'px !important; top: ' + P.neon2.y + 'px !important; width: ' + P.neon2.w + 'px !important; height: ' + P.neon2.h + 'px !important; }\n' +
+        '#dustSig { transform-origin: 0 0; transform: translate(' + (P.dust.x - DUST0.x) + 'px,' + (P.dust.y - DUST0.y) + 'px) scale(' + (P.dust.w / DUST0.w).toFixed(4) + '); }\n' +
+        '.led { left: ' + P.led.x + 'px !important; top: ' + P.led.y + 'px !important; width: ' + P.led.w + 'px !important; }\n' +
+        '#sgBox { left: ' + P.sg.x + 'px !important; top: ' + P.sg.y + 'px !important; }\n';
+    }
+    var st = doc.createElement('style'); st.id = 'bbCss'; st.textContent = s; doc.head.appendChild(st);
+  }
+  function pick(doc) {
+    var stg = doc.getElementById('stage');
+    var mode = stg.classList.contains('fill-w') ? 'wide' : stg.classList.contains('fill-t') ? 'tall' : 'plate';
+    if (ENGINE[V]) return { src: IMG + 'engine/' + mode + '_' + V + '.webp', cls: 'eng' };
+    return { src: IMG + 'scene_' + V + '.webp', cls: 'main' };
+  }
+  function apply() {
+    var doc = f.contentDocument; if (!doc) return;
+    var stg = doc.getElementById('stage'); if (!stg) return;
+    if (!doc.getElementById('bbCss')) css(doc);
+    var box = doc.getElementById('bbBg');
+    if (!box) { box = doc.createElement('div'); box.id = 'bbBg'; box.setAttribute('aria-hidden', 'true'); stg.insertBefore(box, stg.firstChild); }
+    var p = pick(doc), im = box.querySelector('img');
+    if (!im) { im = doc.createElement('img'); im.alt = ''; box.appendChild(im); }
+    if (im.getAttribute('src') !== p.src) im.setAttribute('src', p.src);
+    im.className = p.cls;
+  }
+  f.addEventListener('load', function () {
+    apply();
+    var w = f.contentWindow;
+    w.addEventListener('resize', function () { setTimeout(apply, 60); });
+    w.addEventListener('jm-fill', apply);
+    setTimeout(apply, 800); setTimeout(apply, 2500);
+    window.__bbReady = true;
+  });
+})();
+</script>
+</body>
+</html>
