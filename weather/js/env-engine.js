@@ -112,6 +112,19 @@
       clearTimeout(tm); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
     });
   }
+  // 직접 호출 → (설정돼 있으면) 서버 대체 경로 → 쉬었다 다시 2번(js/wx-net.js). 없으면 예전처럼 한 번. 왜 실패했는지는 「날씨 점검」·사용 기록에 남겨요(개인정보 없음)
+  function liveJSON() {
+    var N = global.JMWxNet; if (!N) return fetchJSON(apiUrl());
+    var inf = {}, st = null; try { st = global.localStorage; } catch (e) {}
+    return N.getJSON(apiUrl(), { fetch: function (u, o) { return fetch(u, o); }, timeoutMs: 12000, kind: 'env', lat: LAT, lon: LON, storage: st,
+      proxyUrl: (global.WEATHER_CONFIG && global.WEATHER_CONFIG.weatherProxyUrl) || '', onInfo: function (i) { inf = i; } }).then(function (j) {
+      N.note(st, 'env', { ok: true, via: inf.via, tries: inf.tries, directCls: inf.directCls });
+      if (inf.via === 'proxy') N.usage('ok_proxy'); else if (inf.tries > 1) N.usage('ok_retry');
+      N.paint(st); return j;
+    }, function (e) {
+      var c = (inf && inf.cls) || N.classify(e); N.note(st, 'env', { ok: false, cls: c, directCls: inf && inf.directCls }); N.usage('fail_' + c); N.paint(st); throw e;
+    });
+  }
   function refresh() {
     var mock = Q.get('envmock');
     if (mock) {
@@ -122,7 +135,7 @@
         data = parse(j, Math.round((today - d0) / 86400000) - 1); source = 'mock'; update(true);
       }).catch(function (e) { console.warn('[환경] 연습 자료를 못 읽었어요:', e.message); });
     }
-    return fetchJSON(apiUrl()).then(function (j) { data = parse(j); source = 'live'; dataAt = Date.now(); saveCache(j); update(true); })
+    return liveJSON().then(function (j) { data = parse(j); source = 'live'; dataAt = Date.now(); saveCache(j); update(true); })
       .catch(function (e) {
         if (!data) { var c = loadCache(); if (c) { try { data = parse(c); source = 'cache'; dataAt = cacheAt; } catch (x) {} } }
         console.warn('[환경] Open-Meteo 자료를 못 받았어요' + (data ? '(앞서 받은 자료로 계속)' : '(날씨 상태로 대신)') + ':', e.message);

@@ -194,7 +194,7 @@
 
   // ───────── 내보내기 · 지우기 · 학교 전체로 보내기 ─────────
   var NAMES = {
-    'board:open': '상황판 켜기', 'bar:open': '정이·무니 메뉴 열기',
+    'board:open': '상황판 켜기', 'wx:fail_timeout': '날씨 못 받음: 시간초과', 'wx:fail_blocked': '날씨 못 받음: 네트워크 오류(차단 추정)', 'wx:fail_429': '날씨 못 받음: 요청 한도(429)', 'wx:fail_http': '날씨 못 받음: 서버 오류', 'wx:fail_format': '날씨 못 받음: 응답 이상', 'wx:fail_other': '날씨 못 받음: 기타', 'wx:ok_retry': '날씨 받음: 다시 시도 끝에', 'wx:ok_proxy': '날씨 받음: 서버 경유', 'wx:stale_used': '날씨: 저장된 값 사용', 'wx:sample': '날씨: 예시(못 받았어요)', 'bar:open': '정이·무니 메뉴 열기',
     'btn:btn_weather': '메뉴: 날씨', 'btn:btn_outfit': '메뉴: 옷차림', 'btn:btn_dust': '메뉴: 미세먼지', 'btn:btn_meal': '메뉴: 급식', 'btn:btn_timetable': '메뉴: 시간표',
     'btn:btn_calendar': '메뉴: 달력', 'btn:btn_daily': '메뉴: 하루 일과', 'btn:btn_worksheet': '메뉴: 학습지', 'btn:btn_credits': '메뉴: 출처', 'btn:btn_stats': '메뉴: 통계', 'btn:btn_install': '메뉴: 앱 설치', 'popup:install': '창: 앱 설치', 'btn:install_go': '앱 설치 단추', 'btn:install_file': '바로가기 파일 받기', 'install:done': '앱 설치 완료', 'btn:btn_admin': '메뉴: 관리', 'btn:btn_gallery': '메뉴: 에이랩',
     'popup:detail': '창: 날씨 자세히', 'popup:hours': '창: 시간대별 날씨', 'popup:dust': '창: 오늘 공기', 'popup:outfit': '창: 옷차림', 'popup:calendar': '창: 달력', 'popup:timetable': '창: 시간표',

@@ -272,6 +272,7 @@
   var sndTimer = 0;
   function openSndMenu(open) {
     var m = $('sndMenu'); m.hidden = !open; $('spk').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && window.JMWxNet) { try { JMWxNet.paint(window.localStorage); } catch (e) {} }   // 「날씨 점검」 한 줄(최근 성공 시각·실패 이유)
     clearTimeout(sndTimer);
     if (open) { S.sndOpenedAt = Date.now(); renderSpk(); armSnd(); if ($('nvPin')) { $('nvPin').hidden = true; renderNoticeView(''); } }
     else vcSoon();
@@ -415,7 +416,16 @@
     if (envReal()) { at = window.JMEnv && window.JMEnv.dataAt; if (window.JM_ENV.source === 'mock') return null; }
     else { var u = S.board.updated; at = u instanceof Date ? u.getTime() : (u ? new Date(u).getTime() : null); }
     if (!at || !isFinite(at)) return null;
-    var real = Date.now(), age = real - at; if (age < 2 * 3600000) return null;
+    var real = Date.now(), age = real - at;
+    // 새로 못 받아서 보관해 둔 값을 쓰는 중이면(보관 날씨 · 환경 엔진 보관) 나이와 상관없이 시각을 솔직하게: 「저장된 날씨 · 오전 7:30 기준」
+    var saved = envReal() ? window.JM_ENV.source === 'cache' : !!S.board.stale;
+    if (saved) {
+      var sd = new Date(at), sh = sd.getHours(), sm = sd.getMinutes(), nn = new Date(real);
+      var sameDay = sd.getFullYear() === nn.getFullYear() && sd.getMonth() === nn.getMonth() && sd.getDate() === nn.getDate();
+      var ydd = new Date(nn.getFullYear(), nn.getMonth(), nn.getDate() - 1), isYd = sd.getFullYear() === ydd.getFullYear() && sd.getMonth() === ydd.getMonth() && sd.getDate() === ydd.getDate();
+      return { text: '저장된 날씨 · ' + (sameDay ? '' : isYd ? '어제 ' : (sd.getMonth() + 1) + '월 ' + sd.getDate() + '일 ') + (sh < 12 ? '오전 ' : '오후 ') + (sh % 12 || 12) + ':' + (sm < 10 ? '0' : '') + sm + ' 기준', old: age >= 2 * 3600000 || !sameDay };
+    }
+    if (age < 2 * 3600000) return null;
     var d = new Date(at), n = new Date(real), same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
     var h = d.getHours(), hm = (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + '시';
     if (same) return { text: hm + ' 기준', old: false };

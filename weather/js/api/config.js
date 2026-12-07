@@ -52,6 +52,14 @@ const CONFIG = {
   // ── 저장·연결 ──
   cacheKey: 'jm-weather-api.v1',
   timeoutMs: 10000,
+  // ── 날씨 버티는 힘(2026-12-08, js/wx-net.js) ──
+  retryDelaysMs: [1500, 6000],       // 실패·시간초과 뒤 쉬었다 다시: 1.5초, 6초 (최대 2번 더)
+  retryDelays429Ms: [5000, 20000],   // 429(요청 한도)면 더 천천히
+  retryBudgetMs: 30000,              // 재시도에 쓰는 전체 시간 한도
+  staleMaxHours: 6,                  // 새로 못 받으면 마지막으로 성공한 날씨를 이 시간까지 더 씀(화면에 「저장된 날씨 · 오전 7:30 기준」 표시)
+  dustStaleMaxHours: 3,              // 먼지는 3시간
+  // 구글 서버 대체 경로(Apps Script 웹 앱 주소 …/exec). 비어 있으면 안 씀. 직접 호출이 막힌 학교용(docs/weather-proxy.md)
+  weatherProxyUrl: (typeof window !== 'undefined' && window.WEATHER_CONFIG && window.WEATHER_CONFIG.weatherProxyUrl) || '',
   mockWhenOffline: true,       // 캐시도 없을 때 '예시' 자료로라도 화면 유지
   kmaIconBase: 'img/kma/'      // 기상청 아이콘 폴더(웹앱 기준)
 };

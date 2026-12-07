@@ -18,8 +18,10 @@
  *   soundState : 소리용(9가지 전부: 바람 9 m/s↑ 이고 강수 없으면 windy)
  */
 import DEFAULTS from './config.js';
-import '../temp-bands.js?v=20261208-194';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+import '../temp-bands.js?v=20261208-196';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+import '../wx-net.js?v=20261208-196';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
 const TB = globalThis.JMTempBands;
+const NET = globalThis.JMWxNet;
 
 export const ATTRIBUTION = {
   weather: { text: 'Weather data by Open-Meteo.com', url: 'https://open-meteo.com/', licence: 'CC BY 4.0' },
@@ -201,7 +203,12 @@ const providers = { weather: {}, dust: {} };
 export function registerProvider(kind, name, impl) { providers[kind][name] = impl; }
 export function listProviders() { return { weather: Object.keys(providers.weather), dust: Object.keys(providers.dust) }; }
 
-async function getJSON(url, ctx) {
+async function getJSON(url, ctx, kind) {
+  // kind('forecast'|'air') 가 있는 Open-Meteo 호출만 재시도·서버 대체 경로를 써요. 같은 사이트 JSON(kma·airkorea)은 예전처럼 한 번.
+  if (kind && NET && ctx.retry !== false) {
+    return NET.getJSON(url, { fetch: ctx.fetch, timeoutMs: ctx.timeoutMs, kind, lat: ctx.lat, lon: ctx.lon, proxyUrl: ctx.proxyUrl, storage: ctx.storage,
+      delays: ctx.delays, delays429: ctx.delays429, budgetMs: ctx.budgetMs, sleep: ctx.sleep, onInfo: ctx.onInfo });
+  }
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), ctx.timeoutMs || 10000) : null;
   try {
@@ -267,7 +274,7 @@ registerProvider('weather', 'open-meteo', {
   async fetch(cfg, ctx) {
     let lastErr;
     for (const model of (cfg.openMeteoModels && cfg.openMeteoModels.length ? cfg.openMeteoModels : ['best_match'])) {
-      try { return parseOpenMeteo(await getJSON(openMeteoUrl(cfg, model), ctx), cfg, model); } catch (e) { lastErr = e; }
+      try { return parseOpenMeteo(await getJSON(openMeteoUrl(cfg, model), ctx, 'forecast'), cfg, model); } catch (e) { lastErr = e; }
     }
     throw lastErr;
   }
@@ -286,7 +293,7 @@ export function parseOpenMeteoAir(j) {
 }
 registerProvider('dust', 'open-meteo-air', {
   label: 'Open-Meteo 대기질(CAMS)',
-  async fetch(cfg, ctx) { return parseOpenMeteoAir(await getJSON(openMeteoAirUrl(cfg), ctx)); }
+  async fetch(cfg, ctx) { return parseOpenMeteoAir(await getJSON(openMeteoAirUrl(cfg), ctx, 'air')); }
 });
 
 // ----- 기상청 단기예보 JSON(GitHub Actions 가 만든 파일) -----
@@ -544,7 +551,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     model: weather.model || null,
     dustSource: dustSeries ? dustSeries.provider : null,
     isSample, sampleLabel: isSample ? '예시' : '',
-    stale: !!opts.stale, fromCache: !!opts.fromCache, errors: opts.errors || [],
+    stale: !!opts.stale, fromCache: !!opts.fromCache, savedAt: opts.savedAt || null, dustStale: !!opts.dustStale, net: opts.net || null, errors: opts.errors || [],
     attribution: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean),
     attributionText: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean).map(a => a.text).join(' · '),
     current, hourly, tomorrow: tomorrowSum, dust,
@@ -584,6 +591,9 @@ const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
  *   options.now     : 기준 시각(테스트용)
  *   options.fetch   : fetch 대체(테스트용)
  *   options.storage : localStorage 대체(null 이면 캐시 안 씀)
+ *   options.sleep   : 재시도 사이 쉬는 함수 대체(테스트용)
+ * 순서: 30분 안의 보관 값 → 새로 받기(직접 → 서버 대체 경로 → 쉬었다 다시 2번) → 6시간 안의 보관 값(시각 표시) → 예시.
+ * 날씨와 먼지는 따로 받아요: 한쪽이 실패해도 다른 쪽은 그대로 쓰고, 날씨만 실패하면 새로 받은 먼지는 보관 날씨와 함께 써요.
  */
 export async function getBoardData(options = {}) {
   const cfg = Object.assign({}, DEFAULTS, options.config || {});
@@ -594,34 +604,62 @@ export async function getBoardData(options = {}) {
   // 캐시 판(v): 2 = 날씨 창 탭용 값(7일·자외선 등)이 들어 있음. 예전 캐시는 '새 자료'로 보지 않고 한 번 새로 받아요(실패하면 예전 캐시라도 써요)
   const fresh = cache && cache.v === CACHE_V && (now - new Date(cache.savedAt)) < (cfg.refreshMinutes || 30) * 60000;
   const errors = [];
+  const staleMs = (cfg.staleMaxHours == null ? 6 : cfg.staleMaxHours) * 3600000;   // 새로 못 받을 때 보관 값을 더 쓰는 한도
+  const dustStaleMs = (cfg.dustStaleMaxHours == null ? 3 : cfg.dustStaleMaxHours) * 3600000;
 
   if (fresh && !options.force) {
     try { return buildBoard(cache.weather, cache.dust, { cfg, now, fromCache: true }); } catch (e) { errors.push('cache ' + e.message); }
   }
 
-  const ctx = { fetch: options.fetch || (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null), timeoutMs: cfg.timeoutMs, now };
+  const infoW = {}, infoD = {};
+  const proxyUrl = String(cfg.weatherProxyUrl || '').trim();
+  const baseCtx = { fetch: options.fetch || (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null), timeoutMs: cfg.timeoutMs, now,
+    lat: cfg.lat, lon: cfg.lon, proxyUrl, storage: st, sleep: options.sleep, retry: cfg.retry === false ? false : undefined,
+    delays: cfg.retryDelaysMs, delays429: cfg.retryDelays429Ms, budgetMs: cfg.retryBudgetMs };
   let weather = null, dust = null;
-  if (ctx.fetch) {
+  if (baseCtx.fetch) {
     [weather, dust] = await Promise.all([
-      tryProviders('weather', uniq([cfg.provider].concat(cfg.fallbackProviders || [])), cfg, ctx, errors),
-      tryProviders('dust', uniq([cfg.dustProvider].concat(cfg.dustFallbackProviders || [])), cfg, ctx, errors)
+      tryProviders('weather', uniq([cfg.provider].concat(cfg.fallbackProviders || [])), cfg, Object.assign({}, baseCtx, { onInfo: i => Object.assign(infoW, i) }), errors),
+      tryProviders('dust', uniq([cfg.dustProvider].concat(cfg.dustFallbackProviders || [])), cfg, Object.assign({}, baseCtx, { onInfo: i => Object.assign(infoD, i) }), errors)
     ]);
   } else errors.push('fetch 를 쓸 수 없어요');
 
-  // 먼지만 실패했으면 캐시의 먼지값이라도(3시간 이내)
-  if (weather && !dust && cache && cache.dust && (now - new Date(cache.savedAt)) < 3 * 3600000) dust = cache.dust;
+  // 점검 기록 + 사용 기록(익명): 왜 실패했는지
+  if (NET) {
+    const note = (feed, got, inf) => {
+      if (!inf.tries) return;   // 시도 자체가 없었어요(같은 사이트 JSON 공급자 등)
+      if (got) { NET.note(st, feed, { ok: true, via: inf.via || 'direct', tries: inf.tries, directCls: inf.directCls }); if (inf.via === 'proxy') NET.usage('ok_proxy'); else if (inf.tries > 1) NET.usage('ok_retry'); }
+      else { const c = inf.cls || 'other'; NET.note(st, feed, { ok: false, cls: c, directCls: inf.directCls }); NET.usage('fail_' + c); }
+    };
+    note('weather', weather, infoW); note('dust', dust, infoD);
+    NET.paint(st);
+  }
+
+  // 먼지만 실패했으면 보관 먼지값이라도(3시간 이내, 먼지를 받은 때 기준)
+  let dustStale = false;
+  const dustAt = cache && (cache.dustAt || cache.savedAt);
+  if (!dust && cache && cache.dust && dustAt && (now - new Date(dustAt)) < dustStaleMs) { dust = cache.dust; dustStale = true; }
 
   if (weather) {
-    writeCache(st, key, { v: CACHE_V, savedAt: now.toISOString(), weather, dust });
-    try { return buildBoard(weather, dust, { cfg, now, errors }); } catch (e) { errors.push('build ' + e.message); }
+    writeCache(st, key, { v: CACHE_V, savedAt: now.toISOString(), weather, dust, dustAt: dust ? (dustStale ? dustAt : now.toISOString()) : null });
+    try { return buildBoard(weather, dust, { cfg, now, errors, dustStale, net: { weather: infoW, dust: infoD } }); } catch (e) { errors.push('build ' + e.message); }
   }
-  // 새로 못 받음 → 지난 캐시(오늘 날짜가 들어 있으면 시각만 다시 맞춰서)
+  // 새로 못 받음 → 보관 날씨(6시간 안, 오늘 날짜가 들어 있으면 시각만 다시 맞춰서). 새로 받은 먼지가 있으면 함께 써요
   if (cache) {
-    try { return buildBoard(cache.weather, cache.dust, { cfg, now, stale: true, fromCache: true, errors }); } catch (e) { errors.push('cache ' + e.message); }
+    const age = now - new Date(cache.savedAt);
+    if (age <= staleMs) {
+      try {
+        const b = buildBoard(cache.weather, dust, { cfg, now, stale: true, fromCache: true, errors, dustStale, savedAt: cache.savedAt, net: { weather: infoW, dust: infoD } });
+        if (dust && !dustStale) writeCache(st, key, Object.assign({}, cache, { dust, dustAt: now.toISOString() }));   // 날씨 보관 시각(savedAt)은 그대로 둬요
+        if (NET) NET.usage('stale_used');
+        return b;
+      } catch (e) { errors.push('cache ' + e.message); }
+    } else errors.push('cache 보관 날씨가 ' + Math.round(age / 3600000) + '시간 지나 쓰지 않아요');
   }
   if (!cfg.mockWhenOffline) throw new Error('날씨 자료를 받지 못했어요: ' + errors.join(' / '));
   const m = mockSeries(now, cfg);
-  return buildBoard(m.weather, m.dust, { cfg, now, errors });
+  if (NET) NET.usage('sample');
+  return buildBoard(m.weather, dust && !dustStale ? dust : m.dust, { cfg, now, errors, net: { weather: infoW, dust: infoD } });
 }
 
 /** 자동 새로고침: onBoard(board) 를 바로 한 번, 이후 refreshMinutes 마다 부름. 멈추려면 반환 함수 호출 */
@@ -654,7 +692,7 @@ export function toLegacyBoard(b, cfg = DEFAULTS) {
   const d = (g, w, v) => ({ grade: g || null, word: w, value: v });
   return {
     source: b.isSample ? 'mock' : 'live',
-    stale: b.stale, provider: b.source, updated: new Date(b.updatedAt || Date.now()),
+    stale: b.stale, savedAt: b.savedAt || null, provider: b.source, updated: new Date(b.updatedAt || Date.now()),
     attributionText: b.attributionText, attribution: b.attribution,
     today: b.hourly.map(leg),
     tomorrow: b.tomorrow.hourly.map(leg),
