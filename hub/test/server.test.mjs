@@ -242,5 +242,21 @@ section('예전 시트(머리글 12칸)에 학교 칸 덧붙이기');
   eq(ob.msgs.length, 0, '배봉 보기에는 예전 정문 글이 안 보여요');
 }
 
+section('배포: 새 권한(OAuth scope) 없이 — 허브 절은 이미 승인된 서비스만 써요');
+{
+  const fs = require('node:fs');
+  const code = fs.readFileSync(new URL('../../weather/notices-backend/Code.gs', import.meta.url), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(new URL('../../weather/notices-backend/appsscript.json', import.meta.url), 'utf8'));
+  const a = code.indexOf('통합 관리 허브(2026-12-07 추가)'), b = code.indexOf('hubRoute_(b)', a);
+  const hubPart = code.slice(a, code.indexOf('\n}\n', b));
+  ok(a > 0 && b > a, '허브 절을 찾았어요');
+  const used = [...new Set((hubPart.match(/\b(UrlFetchApp|MailApp|GmailApp|DriveApp|DocumentApp|CalendarApp|ScriptApp|Session)\b/g) || []))];
+  eq(used, [], '허브 절에 외부 요청·메일·드라이브·트리거 서비스 호출이 없어요');
+  const scopes = manifest.oauthScopes || [];
+  ok(scopes.includes('https://www.googleapis.com/auth/spreadsheets.currentonly'), 'appsscript.json: 시트(현재 문서) 권한 그대로');
+  ok(!scopes.some((x) => /drive|gmail|calendar|admin/.test(x)), 'appsscript.json: 드라이브·지메일·캘린더 권한 없음');
+  ok(!/hub[A-Za-z_]*\s*\([^)]*\)\s*\{[^}]*Logger\.log\([^)]*(atk|pin)/i.test(hubPart), '허브 절이 열쇠·PIN 을 로그에 적지 않아요');
+}
+
 console.log(fail ? `실패 ${fail} / ${n}` : `모두 통과 ${n}개`);
 assert.equal(fail, 0);
