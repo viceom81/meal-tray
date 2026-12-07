@@ -20,7 +20,8 @@
  */
 (function (g) {
   'use strict';
-  var LS_M = 'jm-weather.myevents.v1', LS = 'jm-weather.calhide.v1', IDB = 'jm-weather-calhide', LS_SCH = 'jm-weather.calboard.school.v1', SS_ADM = 'jm-weather.adm.until';
+  var SCH_SUF = (g.JMSchool && !g.JMSchool.isDefault && /^[a-z0-9_-]{1,24}$/.test(g.JMSchool.id)) ? '-' + g.JMSchool.id : ''; // 정문이 아닌 학교는 IndexedDB 도 따로(같은 브라우저에서 학교 자료가 섞이지 않게)
+  var LS_M = 'jm-weather.myevents.v1', LS = 'jm-weather.calhide.v1', IDB = 'jm-weather-calhide' + SCH_SUF, LS_SCH = 'jm-weather.calboard.school.v1', SS_ADM = 'jm-weather.adm.until';
   var MAX = 500;
   var st = { v: 1, at: 0, items: [], scope: { cal: true, panel: true, led: true } };
   var ready = null, persisted = null;

@@ -1120,6 +1120,7 @@
   function ledApply(one) { var tr = $('ledTrack'); tr.innerHTML = one + one; tr.dataset.sig = one; LED.pend = null; clearTimeout(LED.timer); } // 두 번 이어 붙여 끊김 없이 흐르게
   // placeholder: 소식을 받기 전 임시 줄(날짜 한 줄·예시) — 다음에 오는 진짜 소식은 한 바퀴를 기다리지 않고 바로 바꿔요
   function setLed(items, live, teacherMode, placeholder) {
+    if (window.JMNewsBoard && JMNewsBoard.decorate) items = JMNewsBoard.decorate(items); // 「배봉 소식」: 소식이 날짜 한 줄뿐이면 안내 한 줄 더(js/news-board.js)
     items = items.map(function (x) { return typeof x === 'string' ? { text: x, teacher: false } : x; });
     var one = items.map(function (it) {
       return '<span class="led-item' + (it.teacher ? ' t' : '') + '">' + (it.teacher ? '<b class="led-tt">교사</b>' : '') + esc(it.text) + (it.media && window.EvtMedia ? EvtMedia.mark(it.media) : '') + '</span><span class="led-dot"></span>';
@@ -1134,7 +1135,7 @@
     else { LED.pend = one; clearTimeout(LED.timer); LED.timer = setTimeout(function () { if (LED.pend != null) ledApply(LED.pend); }, 100000); }
     var ex = !!live; if ($('ledEx').hidden !== ex) $('ledEx').hidden = ex;
     if ($('ledMode').hidden !== !teacherMode) $('ledMode').hidden = !teacherMode;
-    var lab = (window.JMSchool && !JMSchool.isDefault ? '학교 소식 전광판' : '정문 소식 전광판') + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
+    var lab = (window.JMSchool && !JMSchool.isDefault ? (JMSchool.get('newsBoard.name', '학교 소식') + ' 전광판') : '정문 소식 전광판') + (live ? '' : '(예시)') + (teacherMode ? '(교사용)' : '') + ': ' + items.map(function (it) { return (it.teacher ? '교사 안내 ' : '') + it.text + (it.media ? '(자료 있음)' : ''); }).join(', ') + '. 누르면 오늘의 달력이 열려요';
     if ($('led').getAttribute('aria-label') !== lab) $('led').setAttribute('aria-label', lab);
   }
   // 예시 문구(config.js ledItems: 「내일은 즐거운 체육대회가 있어요」 등)는 시험(?mock)·둘러보기(?tour=1)에서만 보여요.

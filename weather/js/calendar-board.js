@@ -17,7 +17,8 @@
  */
 (function (g) {
   'use strict';
-  var LS = 'jm-weather.calboard.cls.v1', LS_SCH = 'jm-weather.calboard.school.v1', IDB = 'jm-weather-calboard';
+  var SCH_SUF = (g.JMSchool && !g.JMSchool.isDefault && /^[a-z0-9_-]{1,24}$/.test(g.JMSchool.id)) ? '-' + g.JMSchool.id : ''; // 정문이 아닌 학교는 IndexedDB 도 따로(같은 브라우저에서 학교 자료가 섞이지 않게)
+  var LS = 'jm-weather.calboard.cls.v1', LS_SCH = 'jm-weather.calboard.school.v1', IDB = 'jm-weather-calboard' + SCH_SUF;
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var MAXCLS = 400, TITLE_MAX = 20;
   var TYPES = { // 색 · 그림
