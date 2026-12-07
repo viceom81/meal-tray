@@ -53,7 +53,7 @@ const html = rd('index.html'), v = /window\.APP_V = '(\d{8}-\d+)'/.exec(html)[1]
 ok(html.includes(`css/pbs-board.css?v=${v}`) && html.includes(`js/pbs-board.js?v=${v}`), 'index.html 에 css·js 연결(캐시 번호 ' + v + ')');
 ok(html.indexOf('js/pbs-board.js') > html.indexOf('js/app.js') && html.indexOf('js/pbs-board.js') > html.indexOf('js/usage-log.js'), 'pbs-board.js 는 app.js·usage-log.js 뒤');
 const code = rd('js/pbs-board.js');
-ok(!/<iframe|<embed|<object/.test(code), 'PDF 를 iframe/embed 로 끼우지 않음');
+ok(!/<embed|<object/.test(code) && (code.match(/<iframe/g) || []).length === 1 && /<iframe src="' \+ src/.test(code) && /youtube-nocookie\.com\/embed\//.test(code), 'PDF 를 iframe/embed 로 끼우지 않음(iframe 은 Step1 영상 한 곳, 유튜브 nocookie 임베드 전용)');
 ok(/JMBoard\.openModal/.test(code) && /UsageLog\.log/.test(code), '기존 창 규칙(JMBoard)·사용 기록(UsageLog) 재사용');
 ok(/CFG\) \|\| typeof CFG !== 'object'\) return/.test(code) || /!CFG \|\| typeof CFG/.test(code), '프로필에 pbsBoard 없으면 아무것도 안 함');
 ok(!/pbs\/[^'"]*p\d/.test(rd('index.html')), '쪽 이미지를 index.html 에서 미리 부르지 않음');

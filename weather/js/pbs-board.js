@@ -9,6 +9,11 @@
  *  · 누르면(썸네일 하나) 바로 큰 창: 쪽 이미지 크게 + 이전/다음 단추·쪽 번호·밀어 넘기기(스와이프)·방향키 + 「PDF 원본 열기」(새 탭)·「PDF 받기」.
  *    iframe 으로 PDF 를 끼우지 않아요(안드로이드 크롬·전자칠판에서 안 뜰 수 있어서) — 쪽 이미지가 기본이고 PDF 는 링크예요.
  *  · 창 열기·닫기는 JMBoard(app.js)의 기존 창 규칙을 그대로 써요. 사용 기록: UsageLog btn pbs_open · popup pbs_board · btn pbs_pdf_open / pbs_pdf_save
+ *  · 큰 창 위쪽 「Step1 영상 보기」 → 영상 모음 창(JMBoard 창 이름 pbsvideo): pbs/videos.json(월·단계별 유튜브 id 목록, 교사용 구분)을 받아 와요.
+ *    쉬움 앞 4개(큰 카드) → 「더 보기」로 나머지. 카드를 누르면 youtube-nocookie 임베드로 창 안에서 재생(열릴 때 자동재생 없음, 누르는 순간 시작).
+ *    임베드가 막히면 「YouTube 에서 보기」 새 탭 링크(noopener). 영상 파일·썸네일은 저장소에 없어요(i.ytimg.com 썸네일 지연 로딩, 실패하면 글자 카드).
+ *    교사용(teacher:true)은 관리자 모드(JMAdminMode) 기기의 「선생님 자료」 접힘 칸에서만 보여요.
+ *    사용 기록: btn pbs_step1_video · popup pbs_video · btn pbs_video_play / pbs_video_more / pbs_video_yt / pbs_video_back (영상 주소는 기록 안 함)
  *  · 점검: ?pbsrect=x,y,w,h (자리 바꿔 보기, 저장 안 함)
  */
 (function (global) {
@@ -84,6 +89,7 @@
   var CHEV_L = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 6 12 24l18 18" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEV_R = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 6l18 18-18 18" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var AGAIN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24a14 14 0 1 1-5-10.7M36 5v10H26" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var PLAY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 8v32l26-16z" fill="currentColor"/></svg>';
   function box() { return doc.getElementById('modalBox'); }
   function inPbs() { return global.JMBoard && JMBoard.modalName && JMBoard.modalName() === 'pbs'; }
   function open() {
@@ -92,6 +98,7 @@
     for (var i = 0; i < n; i++) dots += '<button type="button" class="pbs-dot" data-pbs-go="' + i + '" aria-label="' + (i + 1) + '쪽' + (altOf(i) ? ', ' + esc(altOf(i)) : '') + '">' + (i + 1) + '</button>';
     var pdf = dirUrl(man.pdf), nm = esc(man.pdfName || man.pdf);
     var html = '<div class="m-head"><span class="m-title">' + esc(NAME) + '</span><span class="pbs-sub">' + esc(man.title || '') + '</span>' +
+      '<button type="button" class="pbs-v1" data-pbs-video hidden aria-label="Step1 영상 보기">' + PLAY_SVG + '<span>Step1 영상 보기</span></button>' +
       '<button type="button" class="m-x" data-close aria-label="닫기">' + (JMBoard.X || '✕') + '</button></div>' +
       '<div class="pbs-stage">' +
         '<button type="button" class="pbs-nav prev" data-pbs="prev" aria-label="이전 쪽">' + CHEV_L + '<span>이전</span></button>' +
@@ -105,16 +112,19 @@
     JMBoard.openModal(html, { name: 'pbs', cls: 'pbs-box', label: NAME, width: 1010 });
     bindBox(); go(0, true);
     log('popup', 'pbs_board');
+    loadVideos().then(function (d) { var bt = box() && inPbs() && box().querySelector('[data-pbs-video]'); if (bt && d && d.list.length) bt.hidden = false; });
   }
   function bindBox() {
     var b = box(); if (!b) return;
-    b.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf]') : null; if (!t) return;
+    if (!b.__pbsBound) { b.__pbsBound = true; b.addEventListener('click', function (e) {   // #modalBox 는 늘 같은 칸이라 한 번만 붙여요(열 때마다 붙이면 한 번 눌러도 여러 쪽 넘어가요)
+      if (!inPbs()) return;
+      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf],[data-pbs-video]') : null; if (!t) return;
+      if (t.hasAttribute('data-pbs-video')) { log('btn', 'pbs_step1_video'); openVideo(); return; }
       if (t.hasAttribute('data-pbs-pdf')) { log('btn', 'pbs_pdf_' + t.getAttribute('data-pbs-pdf')); return; }
       if (t.hasAttribute('data-pbs-go')) { go(+t.getAttribute('data-pbs-go')); return; }
       var d = t.getAttribute('data-pbs');
       if (d === 'prev') go(page - 1); else if (d === 'next') go(page + 1 >= man.pages ? 0 : page + 1);
-    });
+    }); }
     var pg = b.querySelector('.pbs-page'), x0 = 0, y0 = 0, id = null;   // 밀어 넘기기: 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
     pg.addEventListener('pointerdown', function (e) { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
     pg.addEventListener('pointerup', function (e) {
@@ -149,6 +159,108 @@
     if (e.key === 'ArrowRight') { go(page + 1 >= man.pages ? 0 : page + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { go(page - 1); e.preventDefault(); }
   });
 
-  global.JMPbs = { open: open, info: function () { return man; }, page: function () { return page; } };
+  // ───── Step1 영상 모음 창 ─────
+  var vids = null, vidP = null, vplay = -1, vobs = null, YT_EMB = 'https://www.youtube-nocookie.com/embed/';
+  function cleanVid(v, cats) {
+    var file = /^[a-z0-9][a-z0-9-]{0,40}\.mp4$/.test(String(v && v.file || '')) ? v.file : '';   // 우리가 만든 영상(pbs/video/<file>) — 유튜브 id 대신
+    if (!v || (!file && !/^[\w-]{11}$/.test(String(v.id || '')))) return null;
+    return { id: file ? '' : v.id, file: file, title: String(v.title || '영상').slice(0, 60), channel: String(v.channel || '').slice(0, 40), note: String(v.note || '').slice(0, 30), cat: cats[v.cat] ? v.cat : 'manner', teacher: !!v.teacher };
+  }
+  function loadVideos() {   // pbs/videos.json 한 곳. 이번 달(manifest.month)이 없으면 가장 가까운 지난 달 목록을 써요
+    if (vidP) return vidP;
+    vidP = fetch(V(base() + 'videos.json'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (j) {
+      var cats = j.cats || {}, ms = j.months || {}, keys = Object.keys(ms).sort(), k = ms[man.month] ? man.month : keys.filter(function (x) { return x <= man.month; }).pop() || keys[keys.length - 1];
+      var st = k && ms[k] && ms[k].step1; if (!st || !Array.isArray(st.videos)) throw new Error('no step1');
+      var seen = {}, list = [];
+      st.videos.forEach(function (v) { var c = cleanVid(v, cats), k = c && (c.id || c.file); if (c && !seen[k]) { seen[k] = 1; list.push(c); } });
+      var stu = list.filter(function (v) { return !v.teacher; }), easy = Math.max(1, Math.min(stu.length, +st.easy || 4));
+      vids = { title: st.title || 'Step1', cats: cats, stu: stu, easy: easy, teacher: list.filter(function (v) { return v.teacher; }), list: list, month: k };
+      return vids;
+    }).catch(function () { vidP = null; return null; });
+    return vidP;
+  }
+  function isTeacher() { try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
+  function vcard(v, i, big) {
+    var meta = (v.channel ? v.channel : '') + (v.channel && v.note ? ' · ' : '') + (v.note || '');
+    return '<button type="button" class="pv-card' + (big ? ' big' : '') + '" data-pv="' + i + '" data-cat="' + esc(v.cat) + '" aria-label="' + esc(v.title) + ', ' + esc(vids.cats[v.cat] || '') + '. 누르면 영상이 나와요">' +
+      '<span class="pv-th' + (v.file ? ' noimg' : '') + '"><span class="pv-fb" aria-hidden="true">' + esc(v.title) + '</span>' + (v.file ? '' : '<img src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">') + '<i class="pv-pl">' + PLAY_SVG + '</i></span>' +
+      '<span class="pv-chip">' + esc(vids.cats[v.cat] || '') + '</span><b class="pv-name">' + esc(v.title) + '</b>' + (meta ? '<span class="pv-meta">' + esc(meta) + '</span>' : '') + '</button>';
+  }
+  function vhead() {
+    return '<div class="m-head"><span class="m-title">Step1 영상 보기</span><span class="pbs-sub">이야기 나눠요 · 보고 싶은 영상을 눌러요</span>' +
+      '<button type="button" class="pbs-v1 alt" data-pv-back aria-label="카드뉴스로 돌아가기">' + CHEV_L + '<span>카드뉴스</span></button>' +
+      '<button type="button" class="m-x" data-close aria-label="닫기">' + (JMBoard.X || '✕') + '</button></div>';
+  }
+  function openVideo() {
+    if (!global.JMBoard || !JMBoard.openModal) return;
+    loadVideos().then(function (d) {
+      if (!d) return;
+      vplay = -1;
+      JMBoard.openModal(vhead() + '<div class="pv-body"></div>', { name: 'pbsvideo', cls: 'pbsv-box', label: 'Step1 영상 보기', width: 1500 });
+      listView(); watchVideo();
+      log('popup', 'pbs_video');
+      setTimeout(function () { if (inVideo() && JMBoard.sayOn && JMBoard.sayOn()) JMBoard.speak('Step1 영상이에요. 보고 싶은 영상을 눌러 봐요.'); }, 700);
+    });
+  }
+  function inVideo() { return global.JMBoard && JMBoard.modalName && JMBoard.modalName() === 'pbsvideo'; }
+  function listView() {
+    var b = box(), body = b && b.querySelector('.pv-body'); if (!body || !vids) return;
+    stopVideo();
+    var d = vids, easy = d.stu.slice(0, d.easy), more = d.stu.slice(d.easy), h = '<div class="pv-list">';
+    h += '<div class="pv-grid easy">' + easy.map(function (v, i) { return vcard(v, i, true); }).join('') + '</div>';
+    if (more.length) {
+      h += '<button type="button" class="pv-more" data-pv-more aria-expanded="false"><span>더 보기 (' + more.length + '개)</span></button>' +
+        '<div class="pv-grid rest" hidden>' + more.map(function (v, i) { return vcard(v, d.easy + i, false); }).join('') + '</div>';
+    }
+    if (d.teacher.length && isTeacher()) {
+      h += '<details class="pv-teach"><summary>선생님 자료 (학생에게는 안 보여요)</summary><div class="pv-grid rest">' + d.teacher.map(function (v, i) { return vcard(v, 1000 + i, false); }).join('') + '</div></details>';
+    }
+    h += '<p class="pv-src">' + (d.stu.some(function (v) { return v.id; }) ? '출처: YouTube · 영상은 YouTube 에서 가져와 보여 줘요' : '정문학교에서 만든 영상이에요') + '</p></div>';
+    body.innerHTML = h;
+    body.querySelectorAll('.pv-th img').forEach(function (im) { im.addEventListener('error', function () { im.parentNode.classList.add('noimg'); im.remove(); }); });
+  }
+  function vOf(i) { return i >= 1000 ? vids.teacher[i - 1000] : vids.stu[i]; }
+  function playView(i) {
+    var b = box(), body = b && b.querySelector('.pv-body'), v = vids && vOf(i); if (!body || !v) return;
+    vplay = i;
+    var src = YT_EMB + v.id + '?rel=0&modestbranding=1&playsinline=1&autoplay=1', yt = 'https://www.youtube.com/watch?v=' + v.id;
+    var nxt = i < 1000 && i + 1 < vids.stu.length;
+    body.innerHTML = '<div class="pv-play"><div class="pv-frame">' + (v.file
+      ? '<video src="' + esc(V(base() + 'video/' + v.file)) + '" title="' + esc(v.title) + '" controls autoplay playsinline preload="auto"></video>'
+      : '<iframe src="' + src + '" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>') + '</div>' +
+      '<div class="pv-cap"><span class="pv-chip" data-cat="' + esc(v.cat) + '">' + esc(vids.cats[v.cat] || '') + '</span><b class="pv-ptitle">' + esc(v.title) + '</b>' + (v.channel ? '<span class="pv-meta">' + esc(v.channel) + '</span>' : '') + '</div>' +
+      '<div class="pv-acts"><button type="button" class="pbs-btn alt pv-act" data-pv-list>목록으로</button>' +
+        (nxt ? '<button type="button" class="pbs-btn alt pv-act" data-pv-next>다음 영상</button>' : '') +
+        (v.file ? '' : '<a class="pbs-btn pv-act" data-pv-yt href="' + esc(yt) + '" target="_blank" rel="noopener noreferrer">YouTube 에서 보기</a>') + '</div>' +
+      '<p class="pv-src">' + (v.file ? '정문학교에서 만든 영상이에요' : '영상이 안 나오면 「YouTube 에서 보기」를 눌러요 · 출처: YouTube') + '</p></div>';
+    try { if (JMBoard.duck) JMBoard.duck(true); } catch (e) {}      // 영상 소리가 잘 들리게 배경 소리·음성 안내를 잠시 꺼요
+  }
+  function stopVideo() {   // 창이 닫히거나 목록으로 돌아가면 영상을 끄고(소리가 계속 나지 않게) 배경 소리를 되돌려요
+    var b = box(), f = b && b.querySelector('.pv-frame iframe, .pv-frame video'), was = vplay >= 0;
+    if (f) { try { if (f.pause) f.pause(); } catch (e) {} f.src = 'about:blank'; f.remove(); }
+    vplay = -1;
+    if (was) { try { if (JMBoard.duck) JMBoard.duck(false); } catch (e) {} }
+  }
+  function watchVideo() {
+    if (vobs || !global.MutationObserver) return;
+    var m = doc.getElementById('modal'); if (!m) return;
+    vobs = new MutationObserver(function () { if (!inVideo() && vplay >= 0) stopVideo(); });
+    vobs.observe(m, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });   // 같은 칸에 observe 를 두 번 부르면 앞 설정이 덮여서 한 번에
+  }
+  doc.addEventListener('click', function (e) {
+    if (!inVideo() || !e.target.closest) return;
+    var t = e.target.closest('[data-pv],[data-pv-more],[data-pv-list],[data-pv-next],[data-pv-yt],[data-pv-back]'); if (!t) return;
+    if (t.hasAttribute('data-pv')) { try { JMBoard.chime && JMBoard.chime(); } catch (x) {} log('btn', 'pbs_video_play'); playView(+t.getAttribute('data-pv')); }
+    else if (t.hasAttribute('data-pv-more')) {
+      var r = box().querySelector('.pv-list > .pv-grid.rest'), was = r && !r.hidden;
+      if (r) { r.hidden = !!was; t.setAttribute('aria-expanded', was ? 'false' : 'true'); t.querySelector('span').textContent = was ? '더 보기 (' + (vids.stu.length - vids.easy) + '개)' : '접기'; if (!was) { log('btn', 'pbs_video_more'); r.scrollIntoView({ block: 'nearest' }); } }
+    }
+    else if (t.hasAttribute('data-pv-list')) { log('btn', 'pbs_video_back'); listView(); }
+    else if (t.hasAttribute('data-pv-next')) { log('btn', 'pbs_video_play'); var n = vplay + 1; stopVideo(); playView(n); }
+    else if (t.hasAttribute('data-pv-yt')) log('btn', 'pbs_video_yt');
+    else if (t.hasAttribute('data-pv-back')) { log('btn', 'pbs_video_back'); stopVideo(); open(); }
+  });
+
+  global.JMPbs = { open: open, openVideo: openVideo, info: function () { return man; }, page: function () { return page; }, videos: function () { return vids; } };
   later(fetchMan);
 })(window);

@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "updated": "2026-12-08",
+  "note": "영상 파일·썸네일은 저장소에 없어요(유튜브 링크·임베드만). 영상 바꾸는 법: docs/pbs-board.md 「영상 바꾸는 법」",
+  "months": {
+    "2026-12": {
+      "step1": {
+        "title": "Step1 이야기 나눠요",
+        "easy": 4,
+        "videos": [
+          { "id": "mKHSrbiPXJo", "title": "숟가락·젓가락 올바르게 사용하자", "channel": "서울시교육청학교보건진흥원", "cat": "tool", "note": "애니메이션" },
+          { "id": "rA1c3D5IS04", "title": "우아한 젓가락", "channel": "핑크퐁", "cat": "tool", "note": "노래로 젓가락 잡기" },
+          { "id": "OWa3U61UjrE", "title": "젓가락 고수가 된 비실 왕자 #1", "channel": "지니키즈", "cat": "tool", "note": "숟가락·젓가락 바르게 잡기" },
+          { "id": "iQ3Ds3D_wpc", "title": "힘쎈 대왕 숟가락 포크레인으로 볶음밥을 먹어요", "cat": "tool", "note": "숟가락 사용" },
+          { "id": "YW0T7lN2P8U", "title": "[초등저학년] 식사예절 교육영상 빨간모자편", "cat": "manner" },
+          { "id": "7MwsHfiGCpk", "title": "[1학년이 되었어요] 02. 맛있게 먹어요", "cat": "manner", "note": "급식실·자세·뒷정리" },
+          { "id": "Prmh2Vaf7Ws", "title": "올바른 식사예절 어린이교육 애니메이션", "cat": "manner" },
+          { "id": "edDdXBPh-b8", "title": "콩이네 삼형제 식사예절(수저 사용)", "cat": "manner" },
+          { "id": "YiIFmxEKLjs", "title": "바르게 식사해요", "channel": "중앙급식관리지원센터", "cat": "manner" },
+          { "id": "G0lgy1oMkS0", "title": "가정에서 할 수 있는 젓가락 지도방법", "cat": "teacher", "teacher": true, "note": "발달지연 아동 단계별" }
+        ]
+      }
+    }
+  },
+  "cats": { "tool": "도구 쓰는 법", "manner": "식사 예절", "teacher": "선생님 자료", "ours": "우리가 만든 영상" }
+}

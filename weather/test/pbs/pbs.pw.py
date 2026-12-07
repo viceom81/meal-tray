@@ -3,6 +3,7 @@
 #  ② 썸네일 누르면 바로 큰 창 + 1쪽 이미지(창 이름 pbs), PDF 원본 열기(새 탭·rel noopener)·PDF 받기(download) 링크
 #  ③ 다음/이전·쪽 번호·방향키·밀어 넘기기, 끝쪽에서 「처음」, 닫기(✕·바깥), 다시 열면 1쪽
 #  ④ 배봉(?school=baebong): 게시판 없음·pbs 요청 0 · 정문 기존 화면 그대로(무대 안 다른 요소 자리 변화 없음)·콘솔 오류 0
+#  ⑥ Step1 영상 보기: 큰 창 위쪽 단추 → 영상 창(앞 4개 큰 카드·더 보기 5개·교사용 숨김)·카드 누르면 youtube-nocookie 임베드(열 때 자동재생 없음)·YouTube 링크 noopener·소리·사용 기록·닫으면 영상 꺼짐·배봉 없음
 #  ⑤ 데스크톱 1920×1080 · 폰 세로 540×1200 · 폰 가로 · 폴드 1820×2048 에서 게시판·창이 화면 안
 import os, sys, mimetypes, json, re
 from urllib.parse import unquote
@@ -123,6 +124,126 @@ with sync_playwright() as p:
         if sch == 'baebong': pg.screenshot(path=OUT + '/04_baebong_no_board.png')
         check(real_errs(errs) == [], '④ %s: 콘솔 오류 0 %s' % (sch, real_errs(errs)))
         c.close()
+
+    # ───── ⑥ Step1 영상 보기 ─────
+    import io
+    from PIL import Image
+    _b = io.BytesIO(); Image.new('RGB', (320, 180), (120, 180, 140)).save(_b, 'PNG'); PNG = _b.getvalue()
+    def vctx(W=1920, H=1080, touch=False, thumbs=True, teacher=False):
+        c = ctxnew(b, W, H, touch)
+        def thumb(r): REQ.append(r.request.url); r.fulfill(status=200, body=PNG, content_type='image/png')
+        def emb(r): REQ.append(r.request.url); r.fulfill(status=200, body='<html><body style="margin:0;background:#123">embed</body></html>', content_type='text/html')
+        if thumbs: c.route(re.compile(r'https://i\.ytimg\.com/.*'), thumb)
+        c.route(re.compile(r'https://www\.youtube-nocookie\.com/.*'), emb)
+        if teacher: c.add_init_script("localStorage.setItem('jm-weather.adminmode','1')")
+        return c
+    VMODAL = "(()=>{const m=document.getElementById('modal');if(m.hidden)return null;const b=document.getElementById('modalBox').getBoundingClientRect();return {x:b.left,y:b.top,w:b.width,h:b.height,name:JMBoard.modalName(),vw:innerWidth,vh:innerHeight,cards:[...document.querySelectorAll('.pv-card')].map(c=>({t:c.querySelector('.pv-name').textContent,big:c.classList.contains('big'),vis:!!c.offsetParent,w:c.getBoundingClientRect().width,h:c.getBoundingClientRect().height,cat:c.querySelector('.pv-chip').textContent})),frames:document.querySelectorAll('#modalBox iframe').length,src:(document.querySelector('#modalBox iframe')||{}).src||''}})()"
+    c = vctx(); pg = c.new_page(); errs = []; calls = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    pg.add_init_script("window.__sp=[];window.__duck=[];")
+    REQ.clear(); pg.goto(URL); settle(pg, 4500)
+    check(not any('videos.json' in u or 'ytimg' in u or 'youtube' in u for u in REQ), '⑥ 첫 화면: videos.json·유튜브·썸네일 요청 없음(창을 열 때만)')
+    pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1200)
+    check(pg.evaluate("!document.querySelector('[data-pbs-video]').hidden") and not any('ytimg' in u or 'youtube' in u for u in REQ), '⑥ 카드뉴스 창에 「Step1 영상 보기」 단추가 보임(영상 요청은 아직 없음)')
+    vb = pg.locator('[data-pbs-video]').bounding_box()
+    check(vb['height'] >= 64 and vb['width'] >= 200 and pg.evaluate("document.querySelector('[data-pbs-video]').textContent.trim()") == 'Step1 영상 보기', '⑥ 단추 크기 %dx%d' % (vb['width'], vb['height']))
+    pg.evaluate("(()=>{const s=JMBoard.speak;JMBoard.speak=function(t){window.__sp.push(t);return s.apply(this,arguments)};const d=JMBoard.duck;JMBoard.duck=function(o){window.__duck.push(o);return d.apply(this,arguments)};})()")
+    pg.screenshot(path=OUT + '/06_desktop_pbs_with_video_button.png')
+    REQ.clear(); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1500)
+    m = pg.evaluate(VMODAL)
+    check(m is not None and m['name'] == 'pbsvideo', '⑥ 누르면 영상 창(JMBoard 창 이름 pbsvideo)')
+    vis = [c for c in m['cards'] if c['vis']] if m else []
+    check(len(vis) == 4 and all(c['big'] for c in vis) and [c['t'] for c in vis][0].startswith('숟가락·젓가락 올바르게'), '⑥ 처음에는 쉬운 앞 4개 큰 카드만 보임: %s' % [c['t'][:8] for c in vis])
+    check(all(c['w'] >= 200 and c['h'] >= 120 for c in vis), '⑥ 카드 누르는 영역 큼(최소 %dx%d)' % (min(c['w'] for c in vis), min(c['h'] for c in vis)))
+    check(len(m['cards']) == 9 and not any('가정에서 할 수 있는' in c['t'] for c in m['cards']), '⑥ 카드 9개(학생용), 교사용 영상은 DOM 에도 없음')
+    check(m['frames'] == 0 and not any('youtube-nocookie' in u for u in REQ), '⑥ 창이 열릴 때 영상(iframe)·유튜브 요청 없음(자동재생 금지)')
+    check(m['x'] >= 0 and m['y'] >= 0 and m['x'] + m['w'] <= 1920 and m['y'] + m['h'] <= 1080, '⑥ 영상 창이 화면 안 %s' % {k: round(m[k]) for k in 'xywh'})
+    check(any('i.ytimg.com/vi/' in u for u in REQ), '⑥ 썸네일은 i.ytimg.com 에서 지연 로딩')
+    check(pg.evaluate("document.querySelector('.pv-src').textContent.includes('출처: YouTube')"), '⑥ 「출처: YouTube」 표시')
+    pg.screenshot(path=OUT + '/07_desktop_video_easy.png')
+    pg.click('[data-pv-more]'); pg.wait_for_timeout(500)
+    m = pg.evaluate(VMODAL); vis = [c for c in m['cards'] if c['vis']]
+    check(len(vis) == 9 and pg.evaluate("document.querySelector('[data-pv-more] span').textContent") == '접기', '⑥ 「더 보기」 → 나머지 5개까지 9개 보임·단추는 「접기」')
+    check(m['y'] + m['h'] <= 1080 + 1, '⑥ 더 보기 후에도 창이 화면 안(스크롤 가능)')
+    pg.screenshot(path=OUT + '/08_desktop_video_more.png')
+    pg.click('[data-pv-more]'); pg.wait_for_timeout(300); check(len([c for c in pg.evaluate(VMODAL)['cards'] if c['vis']]) == 4, '⑥ 「접기」 → 다시 4개')
+    pg.click('[data-pv-more]'); pg.wait_for_timeout(300)
+    # 카드 누르기 → 임베드
+    REQ.clear(); pg.click('.pv-card[data-pv="1"]'); pg.wait_for_timeout(1200)
+    m = pg.evaluate(VMODAL)
+    check(m['frames'] == 1 and m['src'] == 'https://www.youtube-nocookie.com/embed/rA1c3D5IS04?rel=0&modestbranding=1&playsinline=1&autoplay=1', '⑥ 카드(핑크퐁 우아한 젓가락) → youtube-nocookie 임베드 주소: ' + m['src'])
+    check(pg.evaluate("(()=>{const f=document.querySelector('#modalBox iframe');return f.title.includes('우아한 젓가락') && f.hasAttribute('allowfullscreen') && f.getAttribute('allow').includes('autoplay')})()"), '⑥ iframe 제목·전체 화면·allow')
+    yt = pg.evaluate("(()=>{const a=document.querySelector('[data-pv-yt]');return {h:a.href,t:a.target,r:a.rel,x:a.textContent}})()")
+    check(yt['h'] == 'https://www.youtube.com/watch?v=rA1c3D5IS04' and yt['t'] == '_blank' and 'noopener' in yt['r'] and 'YouTube 에서 보기' in yt['x'], '⑥ 「YouTube 에서 보기」 새 탭 noopener: %s' % yt)
+    check(pg.evaluate("document.querySelector('.pv-src').textContent.includes('안 나오면')") and pg.evaluate("window.__duck.includes(true)"), '⑥ 임베드 막힘 안내 문구 · 재생 중 배경 소리 낮춤(JMBoard.duck)')
+    pg.screenshot(path=OUT + '/09_desktop_video_play.png')
+    pg.click('[data-pv-next]'); pg.wait_for_timeout(600); check('OWa3U61UjrE' in pg.evaluate(VMODAL)['src'], '⑥ 다음 영상 → 3번째 영상 재생')
+    pg.click('[data-pv-list]'); pg.wait_for_timeout(500); m = pg.evaluate(VMODAL)
+    check(m['frames'] == 0 and len(m['cards']) == 9 and pg.evaluate("window.__duck[window.__duck.length-1]") is False, '⑥ 목록으로 → 영상 꺼짐(iframe 없음) · 배경 소리 되돌림')
+    # 닫으면 영상이 꺼짐(소리 계속 나지 않음)
+    pg.click('.pv-card[data-pv="0"]'); pg.wait_for_timeout(500); check(pg.evaluate(VMODAL)['frames'] == 1, '⑥ 다시 재생')
+    pg.click('#modalBox .m-x'); pg.wait_for_timeout(500)
+    check(pg.evaluate("document.querySelectorAll('iframe[src*=youtube]').length") == 0 and pg.evaluate(VMODAL) is None, '⑥ ✕ 로 닫으면 영상 iframe 도 사라짐(소리 계속 안 남)')
+    # 카드뉴스로 돌아가기
+    pg.click('#pbsBoard .hit'); pg.wait_for_timeout(600); pg.click('[data-pbs-video]'); pg.wait_for_timeout(900)
+    pg.click('[data-pv-back]'); pg.wait_for_timeout(600); m = pg.evaluate(MODAL)
+    check(m and m['name'] == 'pbs' and m['count'] == '1 / 4', '⑥ 「카드뉴스」 단추 → 카드뉴스 창(1쪽)')
+    pg.click('.pbs-nav.next'); pg.wait_for_timeout(500); check(pg.evaluate(MODAL)['count'] == '2 / 4', '⑥ (영상 창을 다녀온 뒤에도) 다음 쪽이 한 쪽씩만 넘어감')
+    pg.click('[data-pbs-video]'); pg.wait_for_timeout(900); pg.keyboard.press('Escape'); pg.wait_for_timeout(400); check(pg.evaluate(VMODAL) is None, '⑥ Esc 로 영상 창 닫기')
+    ulog = pg.evaluate("localStorage.getItem('jm-weather.usage.v1')||''")
+    check(all(k in ulog for k in ['pbs_step1_video', 'pbs_video', 'pbs_video_play', 'pbs_video_more', 'pbs_video_back']) and 'rA1c3D5IS04' not in ulog, '⑥ 사용 기록: pbs_step1_video·pbs_video·pbs_video_play·pbs_video_more·pbs_video_back(영상 주소는 기록 안 함)')
+    check(real_errs(errs) == [], '⑥ 콘솔 오류 0 %s' % real_errs(errs))
+    # 소리 안내: 음성 안내가 켜져 있을 때 창을 열면 안내 문장
+    pg.evaluate("window.__sp.length=0; JMBoard.sayOn=function(){return true}")
+    pg.click('#pbsBoard .hit'); pg.wait_for_timeout(500); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1600)
+    check(pg.evaluate("window.__sp.some(t=>t.includes('Step1 영상'))"), '⑥ 소리 안내(JMBoard.speak): 「Step1 영상이에요. 보고 싶은 영상을 눌러 봐요.」 ' + str(pg.evaluate("window.__sp")))
+    c.close()
+    # 썸네일이 막히면 글자 카드
+    c = vctx(thumbs=False); c.route(re.compile(r'https://i\.ytimg\.com/.*'), lambda r: r.abort()); pg = c.new_page()
+    pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(600); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1500)
+    check(pg.evaluate("document.querySelectorAll('.pv-th.noimg').length>=4 && [...document.querySelectorAll('.pv-th.noimg .pv-fb')].every(e=>getComputedStyle(e).display!=='none' && e.textContent.length>0)"), '⑥ 썸네일이 안 와도 제목 글자 카드로 보임')
+    pg.screenshot(path=OUT + '/10_desktop_video_textcards.png'); c.close()
+    # 교사용: 관리자 모드 기기에서만 「선생님 자료」 접힘 칸
+    c = vctx(teacher=True); pg = c.new_page(); pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(600); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1500)
+    check(pg.evaluate("(()=>{const d=document.querySelector('.pv-teach');return !!d && !d.open && d.querySelectorAll('.pv-card').length===1 && d.textContent.includes('가정에서 할 수 있는 젓가락 지도방법')})()"), '⑥ 관리자 모드: 「선생님 자료」 접힘 칸에 교사용 영상 1개(닫힌 채)')
+    pg.click('.pv-teach summary'); pg.wait_for_timeout(300); pg.click('.pv-teach .pv-card'); pg.wait_for_timeout(900)
+    check('G0lgy1oMkS0' in pg.evaluate(VMODAL)['src'], '⑥ 교사용 영상도 임베드로 재생')
+    pg.screenshot(path=OUT + '/11_desktop_video_teacher_play.png'); c.close()
+    # 영상 목록을 못 받으면: 단추가 안 보임(카드뉴스는 그대로)
+    c = vctx(); c.route(re.compile(r'/pbs/videos\.json'), lambda r: r.fulfill(status=404, body='nf')); pg = c.new_page(); pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1200)
+    check(pg.evaluate("document.querySelector('[data-pbs-video]').hidden") and pg.evaluate(MODAL)['count'] == '1 / 4', '⑥ videos.json 이 없으면 영상 단추만 숨고 카드뉴스는 그대로'); c.close()
+    # 우리가 만든 영상(file: pbs/video/<이름>.mp4): 같은 창 안에서 video 로 재생(YouTube 링크 없음)
+    vj = json.loads(open(ROOT + '/weather/pbs/videos.json', encoding='utf8').read())
+    vj['months']['2026-12']['step1']['videos'].insert(0, {'file': 'step1-why-tool.mp4', 'title': '왜 도구를 써요?', 'cat': 'ours'})
+    c = vctx(); c.route(re.compile(r'/pbs/videos\.json'), lambda r: r.fulfill(status=200, body=json.dumps(vj), content_type='application/json'))
+    c.route(re.compile(r'/pbs/video/step1-why-tool\.mp4'), lambda r: r.fulfill(status=200, body=b'\x00' * 64, content_type='video/mp4')); pg = c.new_page()
+    pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(600); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1500)
+    check(pg.evaluate("document.querySelector('.pv-card .pv-name').textContent")== '왜 도구를 써요?' and pg.evaluate("!!document.querySelector('.pv-card .pv-th.noimg')"), '⑥ 우리 영상 카드: 글자 카드·분류 「우리가 만든 영상」')
+    pg.screenshot(path=OUT + '/14_desktop_video_ours_list.png')
+    pg.click('.pv-card[data-pv="0"]'); pg.wait_for_timeout(800)
+    check(pg.evaluate("(()=>{const v=document.querySelector('.pv-frame video');return !!v && v.getAttribute('src').startsWith('pbs/video/step1-why-tool.mp4') && v.controls && v.hasAttribute('playsinline') && !document.querySelector('[data-pv-yt]') && !document.querySelector('.pv-frame iframe')})()"), '⑥ 우리 영상: video 컨트롤·playsinline, YouTube 링크·iframe 없음')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400); check(pg.evaluate("document.querySelectorAll('video').length") == 0, '⑥ 닫으면 video 도 사라짐')
+    c.close()
+    # 배봉: 영상 창 없음
+    c = vctx(); pg = c.new_page(); REQ.clear(); pg.goto('http://wt.test/weather/index.html?school=baebong&' + Q); settle(pg, 4500)
+    check(pg.evaluate("typeof window.JMPbs")=='undefined' and not any('videos.json' in u or 'youtube' in u or 'ytimg' in u for u in REQ), '⑥ 배봉: 영상 창·videos.json·유튜브 요청 0'); c.close()
+    # 여러 화면
+    for tag, W, H, touch in [('phone_portrait', 540, 1200, True), ('fold', 1820, 2048, True), ('desktop_1280', 1280, 720, False)]:
+        c = vctx(W, H, touch); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(URL); settle(pg, 4500)
+        (pg.tap if touch else pg.click)('#pbsBoard .hit'); pg.wait_for_timeout(1000)
+        (pg.tap if touch else pg.click)('[data-pbs-video]'); pg.wait_for_timeout(1500)
+        m = pg.evaluate(VMODAL)
+        check(m is not None and m['name'] == 'pbsvideo' and m['x'] >= -1 and m['y'] >= -1 and m['x'] + m['w'] <= W + 1 and m['y'] + m['h'] <= H + 1, '⑥ %s: 영상 창이 화면 안 %s' % (tag, {k: round(m[k]) for k in 'xywh'} if m else None))
+        vis = [c for c in m['cards'] if c['vis']] if m else []
+        check(len(vis) == 4 and min(c['w'] for c in vis) >= 40 and min(c['h'] for c in vis) >= 44, '⑥ %s: 큰 카드 4개 누를 수 있음(최소 %dx%d 화면px)' % (tag, min(c['w'] for c in vis), min(c['h'] for c in vis)))
+        pg.screenshot(path=OUT + '/12_%s_video_list.png' % tag)
+        (pg.tap if touch else pg.click)('.pv-card[data-pv="0"]'); pg.wait_for_timeout(1000)
+        check(pg.evaluate(VMODAL)['frames'] == 1, '⑥ %s: 카드 눌러 재생 화면' % tag)
+        pg.screenshot(path=OUT + '/13_%s_video_play.png' % tag)
+        check(real_errs(errs) == [], '⑥ %s: 콘솔 오류 0 %s' % (tag, real_errs(errs)))
+        c.close()
+
     # ───── ⑤ 여러 화면 ─────
     for tag, W, H, touch in [('phone_portrait', 540, 1200, True), ('phone_landscape', 1200, 540, True), ('fold', 1820, 2048, True), ('desktop_1280', 1280, 720, False)]:
         c = ctxnew(b, W, H, touch); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

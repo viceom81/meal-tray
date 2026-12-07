@@ -54,3 +54,46 @@ git commit -m "PBS 게시판 1월 자료" && git pull --rebase --autostash && gi
 
 기둥 벽(입구 왼쪽 기둥, 「소식」 띠 아래·「에이랩」 문과 안내판 사이) = 프로필 `pbsBoard.rect` `{x:456, y:752, w:76, h:152}`(무대 1920×1080 좌표).
 다른 곳을 보고 싶으면 주소 뒤에 `?pbsrect=x,y,w,h` 를 붙여 미리 봐요(저장 안 함). 정하면 `jeongmun.js`·`jeongmun.json` 두 곳의 `rect` 를 같게 고쳐요.
+
+## Step1 영상 보기 (유튜브 영상 모음 창)
+
+카드뉴스 4쪽 「이렇게 규칙을 지켜요」의 Step1(이야기 나눠요: 식사도구를 쓰는 까닭, 음식에 맞는 도구 찾기)에서 쓸 **초저·유치원용 유튜브 영상 모음**이에요.
+
+- **들어가는 길**: 기둥 벽 PBS 모니터를 눌러 큰 창을 열고 → 위쪽 주황 단추 **「▶ Step1 영상 보기」**. 영상 창 위쪽 「카드뉴스」 단추로 카드뉴스로 돌아와요. (목록 파일을 못 받으면 단추만 숨고 카드뉴스는 그대로예요.)
+- **영상 창**(JMBoard 창 이름 `pbsvideo`, 기존 「양치·청결 영상」 창과 같은 카드 모양): 쉬운 앞 4개가 **큰 카드**(큼직한 제목·분류 칩·재생 단추), **「더 보기」**를 누르면 나머지가 나와요. 카드를 누르면 같은 창 안에서 `youtube-nocookie.com` 임베드(`?rel=0&modestbranding=1&playsinline=1`, 누르는 순간 재생)로 나오고, 아래에 「목록으로」 · 「다음 영상」 · 「YouTube 에서 보기」(새 탭, noopener)가 있어요. 임베드가 막힌 기기는 안내 글을 보고 「YouTube 에서 보기」를 눌러요.
+- **자동재생 없음**: 창이 열릴 때는 영상이 없고(iframe 도 없음), 카드를 눌러야 시작해요. 창을 닫거나 목록으로 돌아가면 영상이 꺼져요(소리가 남지 않게).
+- **소리 안내**: 창이 열리면(음성 안내가 켜져 있을 때) 「Step1 영상이에요. 보고 싶은 영상을 눌러 봐요.」, 카드 누를 때 딩동, 재생 중에는 상황판 배경 소리·음성을 잠시 꺼요(`JMBoard.duck`).
+- **저작권**: 영상 파일·썸네일을 저장소에 복사하지 않아요. 유튜브 링크·임베드만, 썸네일은 `i.ytimg.com` 그림을 지연 로딩(안 오면 제목 글자 카드). 제목·채널 표기는 그대로 두고 창에 「출처: YouTube」를 보여요.
+- **교사용**(`teacher: true`): 학생 화면에는 없고, **관리자 모드 기기**에서만 「선생님 자료」 접힘 칸(닫힌 채)에 나와요.
+- **사용 기록**: `pbs_step1_video`(단추) · `pbs_video`(창) · `pbs_video_play` · `pbs_video_more` · `pbs_video_yt` · `pbs_video_back` (영상 주소·제목은 기록 안 함).
+- 정문 프로필(`pbsBoard`)이 있는 학교에서만 켜져요. 배봉 등 다른 학교는 PBS 게시판이 없으니 영상 창도 없어요. 첫 화면에서는 `videos.json`·유튜브·썸네일을 받지 않고(PBS 큰 창을 열 때 작은 json 한 번), `index.html` 에 새 연결도 없어요.
+
+## 영상 바꾸는 법
+
+영상 목록은 `weather/pbs/videos.json` **한 곳**이에요(코드는 안 고쳐요).
+
+```json
+{ "months": { "2026-12": { "step1": { "title": "Step1 이야기 나눠요", "easy": 4, "videos": [
+  { "id": "mKHSrbiPXJo", "title": "영상 제목(유튜브 그대로)", "channel": "채널 이름(알면)", "cat": "tool", "note": "한 줄 설명(선택)" },
+  { "id": "G0lgy1oMkS0", "title": "…", "cat": "teacher", "teacher": true }
+] } } },
+  "cats": { "tool": "도구 쓰는 법", "manner": "식사 예절", "teacher": "선생님 자료" } }
+```
+
+1. **바꾸기·더하기**: `videos` 안의 한 줄을 고쳐요. `id` 는 유튜브 주소 `watch?v=` 뒤의 **11글자**(예: `https://www.youtube.com/watch?v=rA1c3D5IS04` → `rA1c3D5IS04`). `title`·`channel` 은 유튜브에 적힌 그대로. 순서가 곧 **쉬운 순서**예요.
+2. `easy` = 처음부터 큰 카드로 보일 개수(기본 4). 나머지는 「더 보기」 안에 들어가요. 학생용은 6개 이상으로 해요.
+3. `cat`: `tool`(도구 쓰는 법) · `manner`(식사 예절) · `teacher`(선생님 자료). 분류 이름은 `cats` 에서 바꿔요.
+4. **교사용**은 `"teacher": true`(학생 화면에는 안 나와요).
+5. **새 달**: `months` 에 `"2027-01": { "step1": { … } }` 를 더해요(PBS `manifest.json` 의 `month` 와 같은 키). 이번 달 키가 없으면 가장 가까운 지난 달 목록을 써요.
+6. **올리기 전 점검**: 유튜브에서 영상이 열리는지, **퍼가기(임베드) 허용**인지 한 번 눌러 봐요(막힌 영상은 창에서 안내 글 + 「YouTube 에서 보기」로만 보여요). 어린이 영상이라도 광고·추천 영상이 붙을 수 있으니 수업 전에 한 번 훑어봐요.
+7. 시험·캐시·올리기(저장소 맨 위에서):
+
+```bash
+node weather/test/pbs/pbs-video.test.mjs      # 목록 구조(id 11자·중복·분류·교사용·6개 이상)
+cd weather && node tools/bump-version.mjs && node tools/bump-version.mjs --check   # 캐시 번호(목록 json 이 새로 받아지게)
+git add weather/pbs/videos.json weather/index.html weather/js weather/worksheet   # 번호가 바뀐 파일 포함
+git commit -m "PBS Step1 영상 목록 바꿈" && git pull --rebase --autostash && git push
+```
+
+우리가 직접 만든 Step1 짧은 영상(mp4)을 넣는 규칙과 Flow·제미나이 요청서는 `docs/pbs-step1-flow-prompts.md` 를 보세요.
+
