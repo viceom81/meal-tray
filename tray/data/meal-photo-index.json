@@ -1,0 +1,2668 @@
+{
+ "version": 1,
+ "updated": "2026-12-07",
+ "about": "공용 급식 사진 창고 목록 — 학교 구분 없이 메뉴 이름(정리 규칙 적용)으로 찾음. 설계 docs/meal-photo-library.md, 찾기 tray/js/photo-library.js, 도구 tools/meal-photo-sync.py",
+ "drive": {
+  "account": "viceom81@gmail.com",
+  "folder": "지구별LAB_급식사진_공용",
+  "folderId": "1JH_tZuFNcbyOTIz-mFnsMRARHISvWrtB",
+  "folders": {
+   "원본": "1oQKGrcYqeo70LMvit5cYKdSA-YtGaCsN",
+   "원본/정문_생성": "1-GETCRVlHnUcEEpoZRV2Gx7-ofLWZOq-",
+   "원본/배봉_게시판": "1lSZlN6K_EA3tf4nRZNTK8L1QT4OINT5D",
+   "원본/후보_기준미달": "11HFZcH_wfMn8MaastziaeQ1Xv2rDPlQx",
+   "음식만_오린사진": "1UXUNgC2gz5Bp4O21_Y-HOKjtGHJeYV0d",
+   "새로_넣기": "1RUeoQ_79f4yMnYphHeWFs-UKfG49KLDY"
+  },
+  "sharing": "비공개(사용자만) — 앱은 드라이브를 직접 읽지 않고 저장소 사본(photos_food/)을 씀"
+ },
+ "rules": {
+  "name": "weather/js/hangul-logic.js normalizeMenu 첫 항목 + 앞 꾸밈말(친환경·유기농·무농약·국내산·국산·우리밀·한우·한돈) 제거",
+  "file": "<정리된 메뉴 이름>.png",
+  "size": "원본 512x512 정사각 PNG(흰 배경, 음식만, 위에서 내려다본 구도) · 배포 사본 photos_food/ = 음식만 오린 투명 PNG(긴 변 512 이하)",
+  "main": "메뉴마다 대표(main) 1장 — status=ok 인 사진만 대표가 될 수 있음",
+  "order": "①창고에서 찾기(이름·별칭) → ②학교 게시판 식판 사진에서 칸 잘라 만들기(품질 기준 통과 시) → ③정문 방식 그대로 Gemini 생성(tools/gen_photos.py) — 어떤 방법이든 결과는 창고에 쌓음"
+ },
+ "sources": {
+  "정문_생성": {
+   "school": "서울정문학교",
+   "code": "B10/7010457",
+   "generated": "ai",
+   "how": "tools/gen_photos.py — Gemini(gemini-2.5-flash-image) 실사풍 생성, 512 정사각, 흰 배경, 음식만",
+   "folder": "원본/정문_생성"
+  },
+  "배봉_게시판": {
+   "school": "서울배봉초등학교",
+   "code": "B10/7021095",
+   "generated": "photo",
+   "how": "학교 홈페이지 급식 게시판 식판 사진에서 메뉴 칸을 잘라 만듦(docs/baebong-meal-photos.md) — 학교 허락 뒤 진행",
+   "folder": "원본/배봉_게시판",
+   "status": "준비 중(아직 사진 없음)"
+  },
+  "직접_올림": {
+   "school": "",
+   "generated": "photo",
+   "how": "사용자가 드라이브 「새로_넣기」에 넣은 사진",
+   "folder": "원본/직접_올림"
+  }
+ },
+ "aliases": {
+  "김치": "배추김치",
+  "포기김치": "배추김치",
+  "배추포기김치": "배추김치",
+  "썰은김치": "배추김치",
+  "맛김치": "배추김치",
+  "알타리김치": "총각김치",
+  "겉절이": "배추겉절이",
+  "무생채": "새콤무생채",
+  "무깍두기": "깍두기",
+  "귤": "감귤",
+  "밀감": "감귤",
+  "멜론": "메론",
+  "요거트": "요플레",
+  "떠먹는요구르트": "요플레",
+  "야쿠르트": "요구르트",
+  "쌀밥": "칼슘강화쌀밥",
+  "흰쌀밥": "칼슘강화쌀밥",
+  "백미밥": "칼슘강화쌀밥",
+  "잡곡밥": "혼합곡밥",
+  "달걀국": "계란국",
+  "계란말이": "야채계란말이",
+  "달걀말이": "야채계란말이",
+  "돈까스": "수제등심돈까스",
+  "돈가스": "수제등심돈까스",
+  "등심돈까스": "수제등심돈까스",
+  "등심돈가스": "수제등심돈까스",
+  "명태가스": "명태까스",
+  "제육": "제육볶음",
+  "돼지고기제육볶음": "제육볶음",
+  "콩나물": "콩나물무침",
+  "숙주나물": "숙주나물무침",
+  "피클": "수제야채피클",
+  "야채피클": "수제야채피클",
+  "코울슬로": "양배추코울슬로",
+  "코올슬로": "양배추코울슬로",
+  "콜슬로": "양배추코울슬로",
+  "육계장": "육개장",
+  "찜닭": "안동찜닭",
+  "잡채": "버섯잡채",
+  "떡갈비": "직화미니떡갈비"
+ },
+ "menus": {
+  "감귤": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/감귤.png",
+      "food": "photos_food/감귤.png"
+     },
+     "drive": {
+      "id": "1EL2u-gN_jHMGK4KekmMQp2Fsg8cNURSC",
+      "name": "감귤.png",
+      "folder": "원본/정문_생성",
+      "size": 61930
+     },
+     "sha256": "a63eb8b8831b9c8b4bd3e1b93df7e0be9f3b8f0f828f42e5ab38537fcbf16590",
+     "size": 61930
+    }
+   ]
+  },
+  "감자채소볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/감자채소볶음.png",
+      "food": "photos_food/감자채소볶음.png"
+     },
+     "drive": {
+      "id": "1i4PS5KUEAe89nn4dtjyi37IlxS2sNQoy",
+      "name": "감자채소볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 68754
+     },
+     "sha256": "aaedd7ac0c970d0f41a24cf8deb3dc69ab38d52e5913ac8697dd1d5862bf31a3",
+     "size": 68754
+    }
+   ]
+  },
+  "건새우마늘쫑볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/건새우마늘쫑볶음.png",
+      "food": "photos_food/건새우마늘쫑볶음.png"
+     },
+     "drive": {
+      "id": "1uqj9bEkFHZrm9g9yRTzwf_L-tj3r-QSP",
+      "name": "건새우마늘쫑볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 78839
+     },
+     "sha256": "dd54cd4df11e3910cf82c347a0bc4190aba4a528d876324c13e0965b1b274a96",
+     "size": 78839
+    }
+   ]
+  },
+  "건새우아욱된장국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/건새우아욱된장국.png",
+      "food": "photos_food/건새우아욱된장국.png"
+     },
+     "drive": {
+      "id": "1V3Tx9BZlXEeOzxxWBKk0DYWkZWyXzVhG",
+      "name": "건새우아욱된장국.png",
+      "folder": "원본/정문_생성",
+      "size": 420281
+     },
+     "sha256": "f7ad19ad70da18f61e9f2dfab082e1efe5a9b3a33795b0b09fc5e535f4969193",
+     "size": 420281
+    }
+   ]
+  },
+  "경상도식소고기무국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/경상도식소고기무국.png",
+      "food": "photos_food/경상도식소고기무국.png"
+     },
+     "drive": {
+      "id": "1mcG9Ds7EnDkcWEdqYFtMSEt6PDO0693V",
+      "name": "경상도식소고기무국.png",
+      "folder": "원본/정문_생성",
+      "size": 66169
+     },
+     "sha256": "b85a16b66c860624c0812c4dcfadae41d18722b3751c8ca8df81f152eb26ad28",
+     "size": 66169
+    }
+   ]
+  },
+  "계란국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/계란국.png",
+      "food": "photos_food/계란국.png"
+     },
+     "drive": {
+      "id": "16hypCOi_ByDlMOi21J4idR6EUpiTdeoN",
+      "name": "계란국.png",
+      "folder": "원본/정문_생성",
+      "size": 223885
+     },
+     "sha256": "509c683c152eda63f8765f6c9acad27f9575ab3109df32cc7327ff114d0c2fe9",
+     "size": 223885
+    }
+   ]
+  },
+  "고구마닭갈비": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/고구마닭갈비.png",
+      "food": "photos_food/고구마닭갈비.png"
+     },
+     "drive": {
+      "id": "1tV4NnNesO0PSv5JRmBJC_dETqVylMjRC",
+      "name": "고구마닭갈비.png",
+      "folder": "원본/정문_생성",
+      "size": 78154
+     },
+     "sha256": "4966d706ccce0fd269ced29175fb1df481de967747fe93c828ee6a32f1e5240b",
+     "size": 78154
+    }
+   ]
+  },
+  "곤약어묵국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/곤약어묵국.png",
+      "food": "photos_food/곤약어묵국.png"
+     },
+     "drive": {
+      "id": "1_rkLqqorsraHhuFbBxli67U-ndkmH6Ml",
+      "name": "곤약어묵국.png",
+      "folder": "원본/정문_생성",
+      "size": 58977
+     },
+     "sha256": "7dcf32b67c86a0c8291e866f2d1a60eaaebeec3933c62bc6c93d7a4741452808",
+     "size": 58977
+    }
+   ]
+  },
+  "군고구마": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/군고구마.png",
+      "food": "photos_food/군고구마.png"
+     },
+     "drive": {
+      "id": "1L_0EDXGa9r_thKFcVMP5EQdx_S80vecI",
+      "name": "군고구마.png",
+      "folder": "원본/정문_생성",
+      "size": 359098
+     },
+     "sha256": "a46074abb77b4b4bb2965ab4da7c77012527b5b6768bb047a380b8c6759c7d3e",
+     "size": 359098
+    }
+   ]
+  },
+  "귀리밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/귀리밥.png",
+      "food": "photos_food/귀리밥.png"
+     },
+     "drive": {
+      "id": "1x12xE1qrJtqB2NMd5FMfOz55UB6Vhyll",
+      "name": "귀리밥.png",
+      "folder": "원본/정문_생성",
+      "size": 76105
+     },
+     "sha256": "606c41dbe455e86f7d77eefc8b5989dc205c01bd79d27ed22db413af3420ef4b",
+     "size": 76105
+    }
+   ]
+  },
+  "김치치즈함박스테이크": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/김치치즈함박스테이크.png",
+      "food": "photos_food/김치치즈함박스테이크.png"
+     },
+     "drive": {
+      "id": "1OiV-xm892jWre3quyrT1YPejTxzfxcIp",
+      "name": "김치치즈함박스테이크.png",
+      "folder": "원본/정문_생성",
+      "size": 321275
+     },
+     "sha256": "21ea385bc7e184d39be47bf22e3c6c3615cf24123c9391bd0261141c0fc7b95d",
+     "size": 321275
+    }
+   ]
+  },
+  "깍두기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/깍두기.png",
+      "food": "photos_food/깍두기.png"
+     },
+     "drive": {
+      "id": "1U1Xx30ZeE8PvwE6Ny5g74yHPFqcs0co3",
+      "name": "깍두기.png",
+      "folder": "원본/정문_생성",
+      "size": 62113
+     },
+     "sha256": "f8dd1df2d9472967dce98a83ec71ee2d34f085a6dc42b3bf39e80ded12a64a40",
+     "size": 62113
+    }
+   ]
+  },
+  "나물비빔밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/나물비빔밥.png",
+      "food": "photos_food/나물비빔밥.png"
+     },
+     "drive": {
+      "id": "1dg_IQS2oxDlKRm5PZnYqdItjCrZOKI2a",
+      "name": "나물비빔밥.png",
+      "folder": "원본/정문_생성",
+      "size": 306960
+     },
+     "sha256": "5686772dc4fe94cce849afd560ae1c6252f1fcd674a0102d361e0538c5d644d4",
+     "size": 306960
+    }
+   ]
+  },
+  "냉이된장국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/냉이된장국.png",
+      "food": "photos_food/냉이된장국.png"
+     },
+     "drive": {
+      "id": "1qEVWfhA29-nJW118ekV0fo6OWHAHvlmY",
+      "name": "냉이된장국.png",
+      "folder": "원본/정문_생성",
+      "size": 58222
+     },
+     "sha256": "bb528e0e7e2267179c42babff0e95d030473c4d3996a2fd4a2f67a9c69327f3c",
+     "size": 58222
+    }
+   ]
+  },
+  "녹두전": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/녹두전.png",
+      "food": "photos_food/녹두전.png"
+     },
+     "drive": {
+      "id": "1uaH4YPnJ5A2XuQe5ZpY0oChwWacYYXIK",
+      "name": "녹두전.png",
+      "folder": "원본/정문_생성",
+      "size": 334725
+     },
+     "sha256": "26b7ace25b0116d4e5877dabab377179ec30ddbee9c11e4ce69d490a8c22687b",
+     "size": 334725
+    }
+   ]
+  },
+  "느타리버섯볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/느타리버섯볶음.png",
+      "food": "photos_food/느타리버섯볶음.png"
+     },
+     "drive": {
+      "id": "196QbarbcAddAARzkEVhR10dH3ZB1CaYd",
+      "name": "느타리버섯볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 65717
+     },
+     "sha256": "ba76ca98727230c9593eb817a4953d7e68b18b623a5c4a6a20a25d88cbb72c79",
+     "size": 65717
+    }
+   ]
+  },
+  "단감": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/단감.png",
+      "food": "photos_food/단감.png"
+     },
+     "drive": {
+      "id": "1QEZBXRg4sQNCim0si1WMMl2tX4KnX9uw",
+      "name": "단감.png",
+      "folder": "원본/정문_생성",
+      "size": 56109
+     },
+     "sha256": "ee9fd6c5b6d656cdc08e9ecdc36e921219fdd729079e8f886f2aa3eb6004e85d",
+     "size": 56109
+    }
+   ]
+  },
+  "닭강정": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/닭강정.png",
+      "food": "photos_food/닭강정.png"
+     },
+     "drive": {
+      "id": "1AxaVNegEdiWdvJFLR6-t0TqQ6CO3dyIP",
+      "name": "닭강정.png",
+      "folder": "원본/정문_생성",
+      "size": 73648
+     },
+     "sha256": "d49844636a38d42acf5fb1d6bd4c416b4827dccd7e178b4d350d90782df66059",
+     "size": 73648
+    }
+   ]
+  },
+  "닭살찹스테이크": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/닭살찹스테이크.png",
+      "food": "photos_food/닭살찹스테이크.png"
+     },
+     "drive": {
+      "id": "1oKsoLZCfIumxOkxztcaawK5MrhkwZO33",
+      "name": "닭살찹스테이크.png",
+      "folder": "원본/정문_생성",
+      "size": 74268
+     },
+     "sha256": "f4b79bbf05046e72ae940823a3a8ec79335b91f745b2ccfb5d35faa3256a8843",
+     "size": 74268
+    }
+   ]
+  },
+  "도토리묵": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/도토리묵.png",
+      "food": "photos_food/도토리묵.png"
+     },
+     "drive": {
+      "id": "1j7ZGupTtN0AROBJ6DXV4AVCVnmudg9km",
+      "name": "도토리묵.png",
+      "folder": "원본/정문_생성",
+      "size": 65527
+     },
+     "sha256": "687573e314972efd2d86285d724afdab2529d08b56f871005524e4a830b1e8ae",
+     "size": 65527
+    }
+   ]
+  },
+  "돈육야채볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/돈육야채볶음.png",
+      "food": "photos_food/돈육야채볶음.png"
+     },
+     "drive": {
+      "id": "1Kapv_3HKgs7v06bC8_45TYpnQl5-uUdp",
+      "name": "돈육야채볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 400971
+     },
+     "sha256": "c68a8766157e04d75a796491d6eb36b1b6b7977314e5480de4ebbd7e6b7d112d",
+     "size": 400971
+    }
+   ]
+  },
+  "돈육전": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/돈육전.png",
+      "food": "photos_food/돈육전.png"
+     },
+     "drive": {
+      "id": "12sl6pu-EvoAinyF5T-rQQc2vOYaNdp78",
+      "name": "돈육전.png",
+      "folder": "원본/정문_생성",
+      "size": 346477
+     },
+     "sha256": "415ae90bbb910d08552408579dec64339618c44c1ecda601ddfa9b7ec1ea8b04",
+     "size": 346477
+    }
+   ]
+  },
+  "돈육허브구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/돈육허브구이.png",
+      "food": "photos_food/돈육허브구이.png"
+     },
+     "drive": {
+      "id": "1KtyUWZzTNXX2VF716heQ8SunYTM-ck0j",
+      "name": "돈육허브구이.png",
+      "folder": "원본/정문_생성",
+      "size": 324647
+     },
+     "sha256": "30f9aaf8a0285a366853cf710bc40286bdd167a245b3ef9ddf1b3417ff7a130e",
+     "size": 324647
+    }
+   ]
+  },
+  "돌김자반": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/돌김자반.png",
+      "food": "photos_food/돌김자반.png"
+     },
+     "drive": {
+      "id": "1v5jSdOBflgX7YY78kB0rMvYFaI9Nrom1",
+      "name": "돌김자반.png",
+      "folder": "원본/정문_생성",
+      "size": 74833
+     },
+     "sha256": "a0dfc484b6dc9424dd4d143b46b38d1c2fa0dd02f8376a267f7117133eb2121a",
+     "size": 74833
+    }
+   ]
+  },
+  "돌솥날치알밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/돌솥날치알밥.png",
+      "food": "photos_food/돌솥날치알밥.png"
+     },
+     "drive": {
+      "id": "1L_ZBWM4rjwJNiMhRCXfVl3ZHM1QTobxz",
+      "name": "돌솥날치알밥.png",
+      "folder": "원본/정문_생성",
+      "size": 310434
+     },
+     "sha256": "3f77906e3e05cf49ee21ea22690b3bda3678e507d5379d3c0d512c947bd3f92d",
+     "size": 310434
+    }
+   ]
+  },
+  "들깨백불고기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/들깨백불고기.png",
+      "food": "photos_food/들깨백불고기.png"
+     },
+     "drive": {
+      "id": "1orvwwFMvjLr78cVuj95E9iN9K0Y7GqOt",
+      "name": "들깨백불고기.png",
+      "folder": "원본/정문_생성",
+      "size": 84271
+     },
+     "sha256": "f0751e9859f047170b7f3f727e126d8ce836d01e182947879f6433dc03c2edf4",
+     "size": 84271
+    }
+   ]
+  },
+  "리코타치즈과일샐러드": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/리코타치즈과일샐러드.png",
+      "food": "photos_food/리코타치즈과일샐러드.png"
+     },
+     "drive": {
+      "id": "1qilCWZejWf3X3aBRSyY_83moDtBhLgKW",
+      "name": "리코타치즈과일샐러드.png",
+      "folder": "원본/정문_생성",
+      "size": 84224
+     },
+     "sha256": "9aa05f832baaca66a2da498a76725e1108e5b3b51763b8368e6ceba32b4bc604",
+     "size": 84224
+    }
+   ]
+  },
+  "만다린샐러드": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/만다린샐러드.png",
+      "food": "photos_food/만다린샐러드.png"
+     },
+     "drive": {
+      "id": "12dP64wN_FjYzsRYIzqF3eLSvwmrdoTHW",
+      "name": "만다린샐러드.png",
+      "folder": "원본/정문_생성",
+      "size": 361366
+     },
+     "sha256": "c6292ccc4ce1202bcfcee1a236f8a583db82c33b6ef288a3c1c5b2a6216f5a1a",
+     "size": 361366
+    }
+   ]
+  },
+  "매콤샤브샤브국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/매콤샤브샤브국.png",
+      "food": "photos_food/매콤샤브샤브국.png"
+     },
+     "drive": {
+      "id": "188Y3g60Z7l-cTBtIrLv63yrTMCjZkpqI",
+      "name": "매콤샤브샤브국.png",
+      "folder": "원본/정문_생성",
+      "size": 395809
+     },
+     "sha256": "1dc12ba9c53fc1c4154f0353af350505c1eb2fe70f1f8fd9982dc734ca4644bd",
+     "size": 395809
+    }
+   ]
+  },
+  "매콤오리주물럭": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/매콤오리주물럭.png",
+      "food": "photos_food/매콤오리주물럭.png"
+     },
+     "drive": {
+      "id": "1ys4lZseTBTjsIFN4mIR_RQfZsYJ4x3Yb",
+      "name": "매콤오리주물럭.png",
+      "folder": "원본/정문_생성",
+      "size": 347752
+     },
+     "sha256": "125f0e8f0f41251c0f20493ae13dfeb3ea5ffce1e59db180b5db2bc1d0de9de8",
+     "size": 347752
+    }
+   ]
+  },
+  "머위대들깨볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/머위대들깨볶음.png",
+      "food": "photos_food/머위대들깨볶음.png"
+     },
+     "drive": {
+      "id": "1LyQW5xq7xr6__I7QM9w9xYoPt8XtnI3i",
+      "name": "머위대들깨볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 333475
+     },
+     "sha256": "f9b1da57c7af68ce06c554f0260b686f20e5d18fb3703c6d87eea2d48a3b3d27",
+     "size": 333475
+    }
+   ]
+  },
+  "메론": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/메론.png",
+      "food": "photos_food/메론.png"
+     },
+     "drive": {
+      "id": "1TumRGEot-twdabSqglu_pH8q6xjeX62V",
+      "name": "메론.png",
+      "folder": "원본/정문_생성",
+      "size": 65650
+     },
+     "sha256": "8e848e99d604532abac9335f0421187386ac4a373c8419fd413c1078b6f25a76",
+     "size": 65650
+    }
+   ]
+  },
+  "명태까스": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/명태까스.png",
+      "food": "photos_food/명태까스.png"
+     },
+     "drive": {
+      "id": "1imkiQf5bPZgep88mkNiKFTr-9MngQJjZ",
+      "name": "명태까스.png",
+      "folder": "원본/정문_생성",
+      "size": 72311
+     },
+     "sha256": "112f9f573827295cb73ad9a7bb395fd69a5cae22f97bdb6adb17aaee9f624320",
+     "size": 72311
+    }
+   ]
+  },
+  "목살묵은지김치찜": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/목살묵은지김치찜.png",
+      "food": "photos_food/목살묵은지김치찜.png"
+     },
+     "drive": {
+      "id": "1GBpJ3GevZ1DXzf2gZ1x_ndsyQXQ6RIP5",
+      "name": "목살묵은지김치찜.png",
+      "folder": "원본/정문_생성",
+      "size": 80222
+     },
+     "sha256": "85b2a04e72beb44154a8c14f81202ec46e939e4ceda91738de6be0bc7cd5d670",
+     "size": 80222
+    }
+   ]
+  },
+  "미나리곰탕": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/미나리곰탕.png",
+      "food": "photos_food/미나리곰탕.png"
+     },
+     "drive": {
+      "id": "1wZv4ZXOl3viDnHqqktTlP6-MPlDQ57ST",
+      "name": "미나리곰탕.png",
+      "folder": "원본/정문_생성",
+      "size": 69537
+     },
+     "sha256": "e2df57b69a03dfe85828ae0f8d84e098f08a357c8a96c9ea475eb2b457c9618b",
+     "size": 69537
+    }
+   ]
+  },
+  "미소왜된장국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/미소왜된장국.png",
+      "food": "photos_food/미소왜된장국.png"
+     },
+     "drive": {
+      "id": "1LQcxZJvYBdqranFJR3OqoCWs25enKH-G",
+      "name": "미소왜된장국.png",
+      "folder": "원본/정문_생성",
+      "size": 66985
+     },
+     "sha256": "c22119271184c3b095b94e80c628e3cc6fbcf7d40c850695beafea55cfac0f84",
+     "size": 66985
+    }
+   ]
+  },
+  "바나나": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/바나나.png",
+      "food": "photos_food/바나나.png"
+     },
+     "drive": {
+      "id": "1rRZxQ2BJXseRxWr_faHN5NwjtDCErTCF",
+      "name": "바나나.png",
+      "folder": "원본/정문_생성",
+      "size": 49201
+     },
+     "sha256": "aefec4507002c2e9557e58b81678e6a30dc49515078a063f0141426054c9c2d2",
+     "size": 49201
+    }
+   ]
+  },
+  "바지락순두부찌개": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/바지락순두부찌개.png",
+      "food": "photos_food/바지락순두부찌개.png"
+     },
+     "drive": {
+      "id": "1ByhlZ4HIrgLh4cE-j1DhfivloYy7lPwE",
+      "name": "바지락순두부찌개.png",
+      "folder": "원본/정문_생성",
+      "size": 79318
+     },
+     "sha256": "eecc7c02343487d59cc650076c59badb1c3042690b8625ddc2ed3c1080438afc",
+     "size": 79318
+    }
+   ]
+  },
+  "배": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/배.png",
+      "food": "photos_food/배.png"
+     },
+     "drive": {
+      "id": "1NmmWo_SzFTxuCi7b3Cin61HOhAX4Gxna",
+      "name": "배.png",
+      "folder": "원본/정문_생성",
+      "size": 160799
+     },
+     "sha256": "5c1d82bba516fa7d29443d974b548d7dcb63b9a9c1bf0f6d98a0feb9deab90a5",
+     "size": 160799
+    }
+   ]
+  },
+  "배추겉절이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/배추겉절이.png",
+      "food": "photos_food/배추겉절이.png"
+     },
+     "drive": {
+      "id": "1uCIB7_qFVbfYxeUJ9Pqz-YquOFLsBFXT",
+      "name": "배추겉절이.png",
+      "folder": "원본/정문_생성",
+      "size": 72236
+     },
+     "sha256": "91d608bfc9ffb40222f780bb24b488ee874ed5c761ce6d8146143410d6dfdfa7",
+     "size": 72236
+    }
+   ]
+  },
+  "배추김치": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/배추김치.png",
+      "food": "photos_food/배추김치.png"
+     },
+     "drive": {
+      "id": "14976Pfbu66_7H2w0YGmtf2upldgP29Zm",
+      "name": "배추김치.png",
+      "folder": "원본/정문_생성",
+      "size": 57453
+     },
+     "sha256": "3621a349cde3178e96bd82d666fe1ae27c72cb6eaf3e389d0d299905d8912331",
+     "size": 57453
+    }
+   ]
+  },
+  "버섯소불고기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/버섯소불고기.png",
+      "food": "photos_food/버섯소불고기.png"
+     },
+     "drive": {
+      "id": "1ijdSdcxbi2HoHJNKuziVxBi7Y1lf2Ffm",
+      "name": "버섯소불고기.png",
+      "folder": "원본/정문_생성",
+      "size": 357685
+     },
+     "sha256": "879b88b68d035ece31a9691febb9fe7d7cdd31c57ee12c85ead1add41f7e074e",
+     "size": 357685
+    }
+   ]
+  },
+  "버섯잡채": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/버섯잡채.png",
+      "food": "photos_food/버섯잡채.png"
+     },
+     "drive": {
+      "id": "1iYXxeRW4nSUD7yORQPFZGaUkVhGnBkf8",
+      "name": "버섯잡채.png",
+      "folder": "원본/정문_생성",
+      "size": 78519
+     },
+     "sha256": "d3e5e061bc03731a66047f1c9daed41bdb9b99b1915c9408da470f516abded6f",
+     "size": 78519
+    }
+   ]
+  },
+  "브로콜리두부무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/브로콜리두부무침.png",
+      "food": "photos_food/브로콜리두부무침.png"
+     },
+     "drive": {
+      "id": "1gwYGBjltLJtw9U9LZAKBqlxoKfgD-SCJ",
+      "name": "브로콜리두부무침.png",
+      "folder": "원본/정문_생성",
+      "size": 86462
+     },
+     "sha256": "b325214979efb0bc01ed5dee0ff8874b3c89c9ff988285b0eea8cdda18f2e970",
+     "size": 86462
+    }
+   ]
+  },
+  "빈스햄모듬찌개": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/빈스햄모듬찌개.png",
+      "food": "photos_food/빈스햄모듬찌개.png"
+     },
+     "drive": {
+      "id": "1P6VlQQQxS6LBZjBksEiMfFzru0WyKrMs",
+      "name": "빈스햄모듬찌개.png",
+      "folder": "원본/정문_생성",
+      "size": 69507
+     },
+     "sha256": "614b0d5c457177210c7c08628c8ff4cb64dff18a8e94279b69c7f081aaf12614",
+     "size": 69507
+    }
+   ]
+  },
+  "사골감자수제비만둣국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/사골감자수제비만둣국.png",
+      "food": "photos_food/사골감자수제비만둣국.png"
+     },
+     "drive": {
+      "id": "1GuupbjzkKMRZp1HrD1nm-hg7RHkceGLo",
+      "name": "사골감자수제비만둣국.png",
+      "folder": "원본/정문_생성",
+      "size": 68793
+     },
+     "sha256": "45750543b85c0c51484b57ee9dc4db28ebc0fa3ea26827b9d86364ad80fb64b7",
+     "size": 68793
+    }
+   ]
+  },
+  "사과": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/사과.png",
+      "food": "photos_food/사과.png"
+     },
+     "drive": {
+      "id": "1qW1fgoIG3stC2MwtfN2l1o1lRb-w5-WO",
+      "name": "사과.png",
+      "folder": "원본/정문_생성",
+      "size": 236998
+     },
+     "sha256": "6d61f7e3a5ee05df6d40866e3a562068c00cdd38d800232328e667e2115d29ab",
+     "size": 236998
+    }
+   ]
+  },
+  "삼색나물무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/삼색나물무침.png",
+      "food": "photos_food/삼색나물무침.png"
+     },
+     "drive": {
+      "id": "1YBdJwN_2OPXoWdylFhB7mwLRzl2wCqZ6",
+      "name": "삼색나물무침.png",
+      "folder": "원본/정문_생성",
+      "size": 64091
+     },
+     "sha256": "952807fb639e4e31b553923b4a08b2269c8b82f5c42cafa7a682f584490fd1d7",
+     "size": 64091
+    }
+   ]
+  },
+  "상추부추초무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/상추부추초무침.png",
+      "food": "photos_food/상추부추초무침.png"
+     },
+     "drive": {
+      "id": "18dCqbXe6688N7CYzUZHOx9DnLESKpCnf",
+      "name": "상추부추초무침.png",
+      "folder": "원본/정문_생성",
+      "size": 398820
+     },
+     "sha256": "8918e0d3d56afbba56eaecd17cd2bfd681c54b9199f59e2c423505fe0dab1448",
+     "size": 398820
+    }
+   ]
+  },
+  "새콤무생채": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/새콤무생채.png",
+      "food": "photos_food/새콤무생채.png"
+     },
+     "drive": {
+      "id": "1N1y__hoA85QMSmy4rjGTRZ15t_Lujbd2",
+      "name": "새콤무생채.png",
+      "folder": "원본/정문_생성",
+      "size": 285495
+     },
+     "sha256": "17603c464cf72f39efe5da0e31c263bb1dca546ced5287eedc96f76cc4db36f1",
+     "size": 285495
+    }
+   ]
+  },
+  "섞박지": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/섞박지.png",
+      "food": "photos_food/섞박지.png"
+     },
+     "drive": {
+      "id": "1hZ7Ozmyg6yZCFdBDGWPe9GX3Kkzrui3C",
+      "name": "섞박지.png",
+      "folder": "원본/정문_생성",
+      "size": 68332
+     },
+     "sha256": "7f15966d1e3a6ab2f3684f3499a3e8aa1b68cb2b7cade77f093e8ad6cd5946ee",
+     "size": 68332
+    }
+   ]
+  },
+  "소고기사태찜": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/소고기사태찜.png",
+      "food": "photos_food/소고기사태찜.png"
+     },
+     "drive": {
+      "id": "1qc6IqLDgAO_S0LFbAMr8wVx9P8x2EacE",
+      "name": "소고기사태찜.png",
+      "folder": "원본/정문_생성",
+      "size": 66260
+     },
+     "sha256": "6e475120226201c88e80dcc870abf25b7b5e547e8e97f34f1b388bdcfaeee6aa",
+     "size": 66260
+    }
+   ]
+  },
+  "수제등심돈까스": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/수제등심돈까스.png",
+      "food": "photos_food/수제등심돈까스.png"
+     },
+     "drive": {
+      "id": "1RA-dyl25sazXgxDKrxG5MZaS65SscxsR",
+      "name": "수제등심돈까스.png",
+      "folder": "원본/정문_생성",
+      "size": 70384
+     },
+     "sha256": "9a390201be6447681496a0448347ee66c4cd6d19e4c6db159e117e61695ef647",
+     "size": 70384
+    }
+   ]
+  },
+  "수제야채피클": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/수제야채피클.png",
+      "food": "photos_food/수제야채피클.png"
+     },
+     "drive": {
+      "id": "14_TuMbs3nox5LW6PEBlFuhaeIjBO8VrB",
+      "name": "수제야채피클.png",
+      "folder": "원본/정문_생성",
+      "size": 68001
+     },
+     "sha256": "a6122ae451ada81bab77cd3ce7f25c2d9a7d5df81b7ce5ebb00fbc4ae34c4a95",
+     "size": 68001
+    }
+   ]
+  },
+  "숙주나물무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/숙주나물무침.png",
+      "food": "photos_food/숙주나물무침.png"
+     },
+     "drive": {
+      "id": "156FqwQkSNAI4LQGpUpDuVZAKho90LgMb",
+      "name": "숙주나물무침.png",
+      "folder": "원본/정문_생성",
+      "size": 373460
+     },
+     "sha256": "a3761f95496efe55ed6eaddc7d4a49a068ae1c43e86e7df2ecbbc8314836fc73",
+     "size": 373460
+    }
+   ]
+  },
+  "순살닭볶음탕": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/순살닭볶음탕.png",
+      "food": "photos_food/순살닭볶음탕.png"
+     },
+     "drive": {
+      "id": "1YRoGePFWQxPBGEthhaEcqbQf7gGAsCi-",
+      "name": "순살닭볶음탕.png",
+      "folder": "원본/정문_생성",
+      "size": 297600
+     },
+     "sha256": "1f5399ba2365669166e4dfef25f612a0a089f1391e53023618a568c303ccb1d1",
+     "size": 297600
+    }
+   ]
+  },
+  "순살볼락구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/순살볼락구이.png",
+      "food": "photos_food/순살볼락구이.png"
+     },
+     "drive": {
+      "id": "1ny-8beBb_Yns6ULwUnhssnZVl1I9F2dm",
+      "name": "순살볼락구이.png",
+      "folder": "원본/정문_생성",
+      "size": 307584
+     },
+     "sha256": "b0f0a7883aa20bf8b2d2452aaf7a1f0164b3d938d860bfe5fa4bee55e72e61e2",
+     "size": 307584
+    }
+   ]
+  },
+  "쑥갓두부무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/쑥갓두부무침.png",
+      "food": "photos_food/쑥갓두부무침.png"
+     },
+     "drive": {
+      "id": "1IJaYVE80eAAYczJgMqkvLo0ceqptmT2a",
+      "name": "쑥갓두부무침.png",
+      "folder": "원본/정문_생성",
+      "size": 78601
+     },
+     "sha256": "cd2fa30853fdd72673ee229cfbbcaccd55da5b4b031d64bdd54de7020e85d681",
+     "size": 78601
+    }
+   ]
+  },
+  "아귀지리탕": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/아귀지리탕.png",
+      "food": "photos_food/아귀지리탕.png"
+     },
+     "drive": {
+      "id": "1HpuLOWPMhVWYNT853ktN0u3r4jM9tEyF",
+      "name": "아귀지리탕.png",
+      "folder": "원본/정문_생성",
+      "size": 73699
+     },
+     "sha256": "a4bf2850022f86857f124d641bd4beefec2a56b3ecc3bd6bcf9651663c7f9d99",
+     "size": 73699
+    }
+   ]
+  },
+  "안동찜닭": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/안동찜닭.png",
+      "food": "photos_food/안동찜닭.png"
+     },
+     "drive": {
+      "id": "1WEq3PEU2S6QiR9bv7CqWejH-ctjyZu1p",
+      "name": "안동찜닭.png",
+      "folder": "원본/정문_생성",
+      "size": 80090
+     },
+     "sha256": "a30efbd6ace7245e6c57381fc689060914b5fac27a40d7fd6d6b3885f6efb064",
+     "size": 80090
+    }
+   ]
+  },
+  "애호박고추장찌개": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/애호박고추장찌개.png",
+      "food": "photos_food/애호박고추장찌개.png"
+     },
+     "drive": {
+      "id": "1APB2-_kTP1UaZH-wsRpyrf5EKgD_SgZJ",
+      "name": "애호박고추장찌개.png",
+      "folder": "원본/정문_생성",
+      "size": 71922
+     },
+     "sha256": "05fc19857403623b0d6d208ea0fa928f58ff6b583bc0bce0a34a2b5177abd44a",
+     "size": 71922
+    }
+   ]
+  },
+  "애호박새우살볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/애호박새우살볶음.png",
+      "food": "photos_food/애호박새우살볶음.png"
+     },
+     "drive": {
+      "id": "1L3VquPCwsfLT7Mcz6bYS4nTC6eMYJcmD",
+      "name": "애호박새우살볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 406382
+     },
+     "sha256": "f040933b5e1857865b620a15eddd6c566fa09b608e6c03ecf5a534b672f91761",
+     "size": 406382
+    }
+   ]
+  },
+  "야채계란말이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/야채계란말이.png",
+      "food": "photos_food/야채계란말이.png"
+     },
+     "drive": {
+      "id": "1rVU1EIXywRjN4CNMH7umkKjLMRzjubyG",
+      "name": "야채계란말이.png",
+      "folder": "원본/정문_생성",
+      "size": 338710
+     },
+     "sha256": "e274b29cf98860495fc072c3e3526ffcb9cc6258ef190f71df535793e782fc9f",
+     "size": 338710
+    }
+   ]
+  },
+  "야채모양찐빵": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/야채모양찐빵.png",
+      "food": "photos_food/야채모양찐빵.png"
+     },
+     "drive": {
+      "id": "1RaQHG2o90R8x6iHwlgkcuZNjkb-sFgmB",
+      "name": "야채모양찐빵.png",
+      "folder": "원본/정문_생성",
+      "size": 238843
+     },
+     "sha256": "889b62843c4f25b09bbd4467221fbd0a6a8634be1ffb5c1c74f0f264a6b08ea4",
+     "size": 238843
+    }
+   ]
+  },
+  "양념두부조림": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/양념두부조림.png",
+      "food": "photos_food/양념두부조림.png"
+     },
+     "drive": {
+      "id": "1yf_XJafcF_7oHVfTcA3UGZcH8z6LHzqu",
+      "name": "양념두부조림.png",
+      "folder": "원본/정문_생성",
+      "size": 67438
+     },
+     "sha256": "7713929ad26172a12fc0c5f031edbc0e5e5e488324c964f5af78317b3d8ea0c3",
+     "size": 67438
+    }
+   ]
+  },
+  "양배추코울슬로": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/양배추코울슬로.png",
+      "food": "photos_food/양배추코울슬로.png"
+     },
+     "drive": {
+      "id": "1rJ_56rQvKLt7uEPCBpxduFt04i_FemTs",
+      "name": "양배추코울슬로.png",
+      "folder": "원본/정문_생성",
+      "size": 73007
+     },
+     "sha256": "0388621bfd6783481b8bef33dd4241a8b460b53f96a22566d5601e2a003a580c",
+     "size": 73007
+    }
+   ]
+  },
+  "얼큰어묵국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/얼큰어묵국.png",
+      "food": "photos_food/얼큰어묵국.png"
+     },
+     "drive": {
+      "id": "1GI_I5YJ8H6JZqUf938UE_g5Axe-lq9rR",
+      "name": "얼큰어묵국.png",
+      "folder": "원본/정문_생성",
+      "size": 64429
+     },
+     "sha256": "310921113e2105353b28b0994b782e471997996773f0d7e65fbde143c5bff7c7",
+     "size": 64429
+    }
+   ]
+  },
+  "영양갈비탕": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/영양갈비탕.png",
+      "food": "photos_food/영양갈비탕.png"
+     },
+     "drive": {
+      "id": "11IWFE3OzrxobC4F4mHtIy1hx_iPL-v98",
+      "name": "영양갈비탕.png",
+      "folder": "원본/정문_생성",
+      "size": 340294
+     },
+     "sha256": "a1abb4e458db63c29625a644e776f43a1d7c10b34722f3538e549eb1561fba74",
+     "size": 340294
+    }
+   ]
+  },
+  "오이도라지실채무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/오이도라지실채무침.png",
+      "food": "photos_food/오이도라지실채무침.png"
+     },
+     "drive": {
+      "id": "1hIxGnwXp0m0zxHHXXVKb2fCeyDvNpwEo",
+      "name": "오이도라지실채무침.png",
+      "folder": "원본/정문_생성",
+      "size": 337106
+     },
+     "sha256": "3fa95136120e2c5e7794f194586d674284c3b8ae7592905fd16ebdf7cb17e59d",
+     "size": 337106
+    }
+   ]
+  },
+  "오이소박이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/오이소박이.png",
+      "food": "photos_food/오이소박이.png"
+     },
+     "drive": {
+      "id": "13ao5kxYhtTDTPoxOlcLBxq982NCrDmi8",
+      "name": "오이소박이.png",
+      "folder": "원본/정문_생성",
+      "size": 74547
+     },
+     "sha256": "28b633cfe214a85cb49b37bb53562f1e028fe6ad91b3996997ac056b12088dac",
+     "size": 74547
+    }
+   ]
+  },
+  "요구르트": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/요구르트.png",
+      "food": "photos_food/요구르트.png"
+     },
+     "drive": {
+      "id": "1k02BMb50zEVAvIT7HyetGwvam4XbvSAa",
+      "name": "요구르트.png",
+      "folder": "원본/정문_생성",
+      "size": 74953
+     },
+     "sha256": "262a86858b63264f271f5e93f16e1a9a1c79877cbdf90c6b680c020e0da3ecdc",
+     "size": 74953
+    }
+   ]
+  },
+  "요플레": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/요플레.png",
+      "food": "photos_food/요플레.png"
+     },
+     "drive": {
+      "id": "1MJWbUWfDtGjX140IGxufDaWtfxh6w3Wn",
+      "name": "요플레.png",
+      "folder": "원본/정문_생성",
+      "size": 151705
+     },
+     "sha256": "301209950e81d6ffb5caa9c08acfc3533b01ffb072e3e12b446c1c305a7061bd",
+     "size": 151705
+    }
+   ]
+  },
+  "우렁된장찌개": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/우렁된장찌개.png",
+      "food": "photos_food/우렁된장찌개.png"
+     },
+     "drive": {
+      "id": "1JKTcpWFe8jK1r5sRxir4gxNSU0-Do3kb",
+      "name": "우렁된장찌개.png",
+      "folder": "원본/정문_생성",
+      "size": 60495
+     },
+     "sha256": "737fa4e1a480e005ae38de01afe07c542affc25da8c83e70c8988595be67de53",
+     "size": 60495
+    }
+   ]
+  },
+  "우엉조림": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/우엉조림.png",
+      "food": "photos_food/우엉조림.png"
+     },
+     "drive": {
+      "id": "1PfMgAYR_4GqKqSBtpBNNoo_D0tR3IQNs",
+      "name": "우엉조림.png",
+      "folder": "원본/정문_생성",
+      "size": 70628
+     },
+     "sha256": "9ad78f85a0fe5d21293e720199cf5750b8348ef83e049550cc8313cc13aa9802",
+     "size": 70628
+    }
+   ]
+  },
+  "유채나물무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/유채나물무침.png",
+      "food": "photos_food/유채나물무침.png"
+     },
+     "drive": {
+      "id": "1LLpI5EYaD3KlDIln1IzxnBevyS54zfGq",
+      "name": "유채나물무침.png",
+      "folder": "원본/정문_생성",
+      "size": 73594
+     },
+     "sha256": "37423c8064be5cd48558f439d7bf88185e64d3479b180bb837cb9fc18f3fc1a8",
+     "size": 73594
+    }
+   ]
+  },
+  "육개장": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/육개장.png",
+      "food": "photos_food/육개장.png"
+     },
+     "drive": {
+      "id": "17tYd5xUy4qz1gr_U-N23zB-0MSNpZQvg",
+      "name": "육개장.png",
+      "folder": "원본/정문_생성",
+      "size": 58463
+     },
+     "sha256": "32ca62b85024b9a7d16afddb387740acb84c2562d1f9d43d9b2df3929501e0b3",
+     "size": 58463
+    }
+   ]
+  },
+  "일본식하이라이스": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/일본식하이라이스.png",
+      "food": "photos_food/일본식하이라이스.png"
+     },
+     "drive": {
+      "id": "1TNdjCytKw4JHT4NCdPCgZ_7tJfB2Mw0a",
+      "name": "일본식하이라이스.png",
+      "folder": "원본/정문_생성",
+      "size": 315976
+     },
+     "sha256": "7d993bfec6a8aaf7b107e5d04223372893dfa66618c3459b8c0f691529dc5be7",
+     "size": 315976
+    }
+   ]
+  },
+  "임연수카레구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/임연수카레구이.png",
+      "food": "photos_food/임연수카레구이.png"
+     },
+     "drive": {
+      "id": "1Wva0GXdsY1r5k3_aLxgjmSnMFMdkcZnD",
+      "name": "임연수카레구이.png",
+      "folder": "원본/정문_생성",
+      "size": 67602
+     },
+     "sha256": "36f99b6956b3b55d57941d0a448d170af8bca31a176acfe65788d0b1e826e792",
+     "size": 67602
+    }
+   ]
+  },
+  "자율밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/자율밥.png",
+      "food": "photos_food/자율밥.png"
+     },
+     "drive": {
+      "id": "1S6nRHKKnjQJeMKfITOgVMxFhXSHpHtX2",
+      "name": "자율밥.png",
+      "folder": "원본/정문_생성",
+      "size": 60491
+     },
+     "sha256": "b4565c4e96a6c7552ea215adf97bad6629dcc7f8e3826d809d4abfa05338e4f3",
+     "size": 60491
+    }
+   ]
+  },
+  "잔멸치쑥갓나물무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/잔멸치쑥갓나물무침.png",
+      "food": "photos_food/잔멸치쑥갓나물무침.png"
+     },
+     "drive": {
+      "id": "11GG-DiP4kTVLOYpq1zjoSQWIiEbndgM3",
+      "name": "잔멸치쑥갓나물무침.png",
+      "folder": "원본/정문_생성",
+      "size": 76942
+     },
+     "sha256": "9478e03b7e28b12a2c4c72e1f7da3002b8f0d72cbbf88895ab253f5a9fbe2e62",
+     "size": 76942
+    }
+   ]
+  },
+  "잔치국수": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/잔치국수.png",
+      "food": "photos_food/잔치국수.png"
+     },
+     "drive": {
+      "id": "1xw9xxofBYm1SLSccw89OqrtIR9JGIarf",
+      "name": "잔치국수.png",
+      "folder": "원본/정문_생성",
+      "size": 69063
+     },
+     "sha256": "37ffb9b38dad9ac859328f532f1453a9b2b5cb457c2a29236bd1758a16df5347",
+     "size": 69063
+    }
+   ]
+  },
+  "전복미역국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/전복미역국.png",
+      "food": "photos_food/전복미역국.png"
+     },
+     "drive": {
+      "id": "1kmP56w8xk5v15SJq7BtLp6aioWbz3h_f",
+      "name": "전복미역국.png",
+      "folder": "원본/정문_생성",
+      "size": 332489
+     },
+     "sha256": "fada28feaf8d96d307cf7b3aaf64d434fa9f9eb390667eaaf0e0f6a0990cea9d",
+     "size": 332489
+    }
+   ]
+  },
+  "제육볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/제육볶음.png",
+      "food": "photos_food/제육볶음.png"
+     },
+     "drive": {
+      "id": "1w1h3ZHCDv_rewtVDatC3QZ6Az58RgY0y",
+      "name": "제육볶음.png",
+      "folder": "원본/정문_생성",
+      "size": 73596
+     },
+     "sha256": "e9f0f83527418a08287b5890e03efe4bf2a14685e8da78a9c48b2228780bafb7",
+     "size": 73596
+    }
+   ]
+  },
+  "직화미니떡갈비": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/직화미니떡갈비.png",
+      "food": "photos_food/직화미니떡갈비.png"
+     },
+     "drive": {
+      "id": "1Ezym7C7quqmL7hBBq74qmkVkaQsKasg8",
+      "name": "직화미니떡갈비.png",
+      "folder": "원본/정문_생성",
+      "size": 72688
+     },
+     "sha256": "c62dfb898f6fab291aba55ef06fadcef7819299709af3384a604f6530b4fff20",
+     "size": 72688
+    }
+   ]
+  },
+  "차수수밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/차수수밥.png",
+      "food": "photos_food/차수수밥.png"
+     },
+     "drive": {
+      "id": "10dJO3toKJjE3uTE8GJqD8SalGaHqJ1iq",
+      "name": "차수수밥.png",
+      "folder": "원본/정문_생성",
+      "size": 69996
+     },
+     "sha256": "5db5d264433e50faab9d5fb2a85164c6d3c6b6b96abdb9f6dfbff1a4371c206f",
+     "size": 69996
+    }
+   ]
+  },
+  "차조밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/차조밥.png",
+      "food": "photos_food/차조밥.png"
+     },
+     "drive": {
+      "id": "1W7o05xOjmXRw5RTUJsc7xJpUCGNbrkx-",
+      "name": "차조밥.png",
+      "folder": "원본/정문_생성",
+      "size": 57075
+     },
+     "sha256": "5c83172d6d788049c8b6ca0b1f324fce54f598211a6f2e2c951b4d2f7633773b",
+     "size": 57075
+    }
+   ]
+  },
+  "찰보리밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/찰보리밥.png",
+      "food": "photos_food/찰보리밥.png"
+     },
+     "drive": {
+      "id": "1qM4SxVSsL12b_tP6MzBb04i3wQTBm89G",
+      "name": "찰보리밥.png",
+      "folder": "원본/정문_생성",
+      "size": 71002
+     },
+     "sha256": "dde609b2dcab5cc6ed15cedafc24dcbb678b521fb4b3dbb1f59a99c3ae25b6ab",
+     "size": 71002
+    }
+   ]
+  },
+  "총각김치": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/총각김치.png",
+      "food": "photos_food/총각김치.png"
+     },
+     "drive": {
+      "id": "1fRe0Pha3N7BbVXyXyS68hJ0d0pqY_d21",
+      "name": "총각김치.png",
+      "folder": "원본/정문_생성",
+      "size": 362378
+     },
+     "sha256": "3f7eec52dc4dd00e62f2da6ab97aab60773cd8dc75c5fbe10842d079747dba21",
+     "size": 362378
+    }
+   ]
+  },
+  "치커리유자샐러드": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/치커리유자샐러드.png",
+      "food": "photos_food/치커리유자샐러드.png"
+     },
+     "drive": {
+      "id": "1hiQIy-1zPGlGv53XYVHJ7bXznRyMsGnJ",
+      "name": "치커리유자샐러드.png",
+      "folder": "원본/정문_생성",
+      "size": 79490
+     },
+     "sha256": "4b7a811ca3ceeaf0c0a0da8c163b4c8e876477ef2c607ddeb393bf94a4e3cd51",
+     "size": 79490
+    }
+   ]
+  },
+  "칼슘강화쌀밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/칼슘강화쌀밥.png",
+      "food": "photos_food/칼슘강화쌀밥.png"
+     },
+     "drive": {
+      "id": "1EJ_nJBFuucSlf9QQS5mvfR2Wf5i-NNSC",
+      "name": "칼슘강화쌀밥.png",
+      "folder": "원본/정문_생성",
+      "size": 179716
+     },
+     "sha256": "850553be3e86d82eb680d60d2f4541aca6be332f361dcdec4e3c52beae437e4a",
+     "size": 179716
+    }
+   ]
+  },
+  "콩나물무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/콩나물무침.png",
+      "food": "photos_food/콩나물무침.png"
+     },
+     "drive": {
+      "id": "1AzJxpszsaWWRwEA1s9qodW99F78mRD7Z",
+      "name": "콩나물무침.png",
+      "folder": "원본/정문_생성",
+      "size": 308930
+     },
+     "sha256": "7f1308d630c5a8768c9c01c89e29714a83cc33ea3ecc76d5c75ec7c11497713a",
+     "size": 308930
+    }
+   ]
+  },
+  "콩비지찌개": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/콩비지찌개.png",
+      "food": "photos_food/콩비지찌개.png"
+     },
+     "drive": {
+      "id": "1h5bcUK7FpELl1nxE4rZOXOg9QAbgBvRo",
+      "name": "콩비지찌개.png",
+      "folder": "원본/정문_생성",
+      "size": 67193
+     },
+     "sha256": "155ecd0526aa77dbfc23d1698d22cd38b537fb98166ecf3abb9f75b9ba061e3c",
+     "size": 67193
+    }
+   ]
+  },
+  "탕평채": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/탕평채.png",
+      "food": "photos_food/탕평채.png"
+     },
+     "drive": {
+      "id": "1sfUh9FX4Q_lwidl2VIxexDBkPLDPKopQ",
+      "name": "탕평채.png",
+      "folder": "원본/정문_생성",
+      "size": 404785
+     },
+     "sha256": "50464365fa3e0ec9e4b0b8bc5c6d9e28babef82805399d94fd02b3e71e5f1172",
+     "size": 404785
+    }
+   ]
+  },
+  "투움바파스타": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/투움바파스타.png",
+      "food": "photos_food/투움바파스타.png"
+     },
+     "drive": {
+      "id": "1DcOT5OvcpyywTMyqqvv-7_onZttasEaU",
+      "name": "투움바파스타.png",
+      "folder": "원본/정문_생성",
+      "size": 295768
+     },
+     "sha256": "784b2d50d91da906583389534ef6e4bfa79229767f811a1e69522f1c7565503d",
+     "size": 295768
+    }
+   ]
+  },
+  "티라미수케이크": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/티라미수케이크.png",
+      "food": "photos_food/티라미수케이크.png"
+     },
+     "drive": {
+      "id": "1ymkC3mIzucjFqfOjMMKjL5fx-X_kevf9",
+      "name": "티라미수케이크.png",
+      "folder": "원본/정문_생성",
+      "size": 233660
+     },
+     "sha256": "61864c8062b2c1d8603ac50abf37466c75ff4df929924a179a18cb5b48e1de8b",
+     "size": 233660
+    }
+   ]
+  },
+  "파인애플": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/파인애플.png",
+      "food": "photos_food/파인애플.png"
+     },
+     "drive": {
+      "id": "1Nl9sqM7RnTrVZppYo8DQn93dsMRgnngB",
+      "name": "파인애플.png",
+      "folder": "원본/정문_생성",
+      "size": 68423
+     },
+     "sha256": "3d43b45610b063d661da3d52006ccfb1a44f428c147ef040b7283235ec9e5947",
+     "size": 68423
+    }
+   ]
+  },
+  "한라봉": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/한라봉.png",
+      "food": "photos_food/한라봉.png"
+     },
+     "drive": {
+      "id": "1EGHuweK0b1fSOdzrCluZRkvR3WPywXR2",
+      "name": "한라봉.png",
+      "folder": "원본/정문_생성",
+      "size": 246018
+     },
+     "sha256": "9de69e039ee27f4c3869e9fd3c196aa957e52f00a3c9b9b1161bf84e6ec772c7",
+     "size": 246018
+    }
+   ]
+  },
+  "현미밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/현미밥.png",
+      "food": "photos_food/현미밥.png"
+     },
+     "drive": {
+      "id": "1DmloiAVawWK2VS3mw5P7gFPGLyPHt7B5",
+      "name": "현미밥.png",
+      "folder": "원본/정문_생성",
+      "size": 70526
+     },
+     "sha256": "e9049f71ad9de79e46ad6ac4325d2813de19025cf4020e673f74dd6f2418d893",
+     "size": 70526
+    }
+   ]
+  },
+  "혼합곡밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/혼합곡밥.png",
+      "food": "photos_food/혼합곡밥.png"
+     },
+     "drive": {
+      "id": "1wLt_Vx9Q1D3goaVOQRLNu9T0D7SNn9oZ",
+      "name": "혼합곡밥.png",
+      "folder": "원본/정문_생성",
+      "size": 64977
+     },
+     "sha256": "fb35f307f21968f91dce83547594f47dc5201c4d92affb3e036ef6d3cb656de9",
+     "size": 64977
+    }
+   ]
+  },
+  "홍합무국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/홍합무국.png",
+      "food": "photos_food/홍합무국.png"
+     },
+     "drive": {
+      "id": "1rogROw1udv3yEZAidc1f2VKrr91FmlEy",
+      "name": "홍합무국.png",
+      "folder": "원본/정문_생성",
+      "size": 64465
+     },
+     "sha256": "96bb43f706037764325f4c1da77168c6af7b718cad04381e4459b4afc3e1db57",
+     "size": 64465
+    }
+   ]
+  },
+  "흑미밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/흑미밥.png",
+      "food": "photos_food/흑미밥.png"
+     },
+     "drive": {
+      "id": "1B8EwTyhaIBu0Mv8ZRcqzIWMtlndJ7bSo",
+      "name": "흑미밥.png",
+      "folder": "원본/정문_생성",
+      "size": 72885
+     },
+     "sha256": "139bbcd52a7dc9c4c5f390eaeaf9a6ba288a68969e21f49ee9a44196a344f497",
+     "size": 72885
+    }
+   ]
+  },
+  "흑임자연근무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-03",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/흑임자연근무침.png",
+      "food": "photos_food/흑임자연근무침.png"
+     },
+     "drive": {
+      "id": "1YKV1IBIPXOifmrg8tIs3jh-y83ZZJyCL",
+      "name": "흑임자연근무침.png",
+      "folder": "원본/정문_생성",
+      "size": 292787
+     },
+     "sha256": "44c481da389d86382c061417bcc17cbe5ddaf7b8a1995311731979cbc3da3595",
+     "size": 292787
+    }
+   ]
+  },
+  "흑초오리불고기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "정문_생성",
+     "school": "서울정문학교",
+     "generated": "ai",
+     "made": "2026-12-01",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/흑초오리불고기.png",
+      "food": "photos_food/흑초오리불고기.png"
+     },
+     "drive": {
+      "id": "1hu2bMLZ8H1I4Dvuh0eN-AE0Qv_euAubx",
+      "name": "흑초오리불고기.png",
+      "folder": "원본/정문_생성",
+      "size": 79591
+     },
+     "sha256": "4f2beb79bef3c401e5ed89ed454c86383e0a46a0a8c8a42b5307bd24419884b6",
+     "size": 79591
+    }
+   ]
+  }
+ }
+}

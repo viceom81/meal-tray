@@ -10,6 +10,7 @@
 import base64, datetime as dt, io, json, os, sys, time, urllib.request, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from classify import classify
+import meal_photo_lib as LIB   # 공용 급식 사진 창고(tray/data/meal-photo-index.json) — 있으면 Gemini 대신 창고 사진을 씀
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHOTOS = os.path.join(ROOT, "photos")
@@ -111,6 +112,17 @@ def main():
         for n in [c["rice"], c["soup"], *c["small"]]:
             if n and n not in have and n not in need:
                 need.append(n)
+    # ① 창고 먼저: 같은 음식 다른 이름(별칭·친환경 같은 꾸밈말)이면 창고 대표 사진을 복사하고 Gemini 를 부르지 않는다
+    lib = LIB.load_index()
+    reused = []
+    for n in list(need):
+        hit, via = LIB.resolve(lib, n)
+        if hit and hit != n and hit not in redo and os.path.exists(os.path.join(PHOTOS, f"{hit}.png")):
+            import shutil
+            shutil.copyfile(os.path.join(PHOTOS, f"{hit}.png"), os.path.join(PHOTOS, f"{n}.png"))
+            need.remove(n); reused.append(f"{n}←{hit}")
+    if reused:
+        print("창고에서 가져옴(생성 안 함):", reused)
     print("missing:", need)
     made, fails = [], 0
     for n in need[:MAX]:
@@ -131,7 +143,7 @@ def main():
     json.dump(names, open(os.path.join(ROOT, "photos.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     print(f"made {len(made)}: {made}")
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as s:
-        s.write(f"### 급식 사진 자동 생성\n- 새로 만든 사진: {len(made)}장 {', '.join(made)}\n- 남은 메뉴: {len(need) - len(made)}개\n")
+        s.write(f"### 급식 사진 자동 생성\n- 창고에서 가져온 사진: {len(reused)}장 {', '.join(reused)}\n- 새로 만든 사진: {len(made)}장 {', '.join(made)}\n- 남은 메뉴: {len(need) - len(made)}개\n")
 
 
 if __name__ == "__main__":

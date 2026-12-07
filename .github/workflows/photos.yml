@@ -36,11 +36,13 @@ jobs:
         run: python -u tools/gen_photos.py
       - name: 음식만 오려 내기
         run: python -u tools/cutout.py
+      - name: 공용 사진 창고 목록에 새 사진 넣기(드라이브 올리기는 Claude 가 나중에 — docs/meal-photo-library.md)
+        run: python -u tools/meal-photo-sync.py scan-repo --source 정문_생성
       - name: 저장소에 올리기
         run: |
           git config user.name "meal-tray-bot"
           git config user.email "meal-tray-bot@users.noreply.github.com"
-          git add photos photos.json photos_food photos_food.json photos_adjust.json
+          git add photos photos.json photos_food photos_food.json photos_adjust.json tray/data/meal-photo-index.json
           if git diff --cached --quiet; then echo "새 사진 없음"; exit 0; fi
           git commit -m "급식 사진 자동 추가 ($(TZ=Asia/Seoul date +%m/%d))"
           git pull --rebase origin main

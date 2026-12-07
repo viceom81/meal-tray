@@ -15,3 +15,4 @@
 - 기록: 단계별 완료 횟수(`jm-tray.stats`)와 급식 캐시(`jm-tray.cache`)만 이 기기에 저장. 서버 전송 없음.
 - 글자 짝꿍(상황판 `../weather/js/hangul-*.js`, 2026-12-06): 위 도구 줄 맨 앞 「가+ 급식 글자」(첫 화면부터 늘, 보고 있는 날 메뉴 → 없으면 기본 급식 낱말) · 다 차린 뒤 그림 카드 자리에 메뉴별 「가+」(그 메뉴부터) · 칭찬 화면 「가+」. 상황판 관리 「글자 짝꿍」 탭의 `tray` 끄기·config `hangulHooks:false` 면 셋 다 숨어요. 앱은 `window.JMTrayApp`(ymd·day·menus·allPlaced)과 `jm-tray-change` 이벤트만 내놓고, 단추는 `hangul-hooks.js` 가 붙여요.
 - 상황판 연결: 상황판 쪽 메뉴/바로가기에 `../tray/`(같은 오리진) 링크 한 줄을 추가하면 됩니다.
+- 공용 급식 사진 창고(2026-12-07): 원본은 드라이브 「지구별LAB_급식사진_공용」, 목록 `data/meal-photo-index.json`, 찾기 `js/photo-library.js`(메뉴 이름·별칭, 학교 구분 없음 — 아직 앱에 붙이지 않음), 시험 `node tray/test/photo-library.test.js`. 설계·동기화 절차: `../docs/meal-photo-library.md`
