@@ -21,7 +21,7 @@
 (function (global) {
   'use strict';
   /* 받는 방법 기본값(config.js 가 없을 때). 오픈채팅 링크가 생기면 config.js feedback.openchatUrl 과 여기 두 곳에 넣어요. */
-  var FEEDBACK_DEFAULTS = { mode: 'openchat', openchatUrl: '' };
+  var FEEDBACK_DEFAULTS = { mode: 'openchat', openchatUrl: 'https://open.kakao.com/o/sm3JMk0i' };
   var MODES = { openchat: 1, server: 1, both: 1 };
   var OPENCHAT_OK = /^https:\/\/open\.kakao\.com\/[A-Za-z0-9_\-.~%\/?=&+#]+$/;
   var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec';
@@ -87,6 +87,17 @@
     var url = okOpenchat(pick('openchatUrl'));
     var mode = want !== 'server' && !url ? 'server' : want; // 링크가 없거나 이상하면 지금처럼 서버(기기 저장 포함)
     return { mode: mode, want: want, openchatUrl: mode === 'server' ? '' : url };
+  }
+  /* 안내 멘트(오픈채팅 「지구별 LAB」): 앱 이름만 바꿔 써요. 받침 따라 을/를 */
+  function josa(w) {
+    var c = String(w || '').trim(), ch = c.charCodeAt(c.length - 1);
+    if (!(ch >= 0xAC00 && ch <= 0xD7A3)) return '을(를)';
+    return (ch - 0xAC00) % 28 ? '을' : '를';
+  }
+  function guideText(app) {
+    var a = line(app, MAX_APP) || '프로그램';
+    return a + josa(a) + ' 쓰다가 불편한 점, 고장, 바라는 기능, 좋았던 점을 카카오톡 1:1 오픈채팅 「지구별 LAB」으로 편하게 남겨 주세요. ' +
+      '다른 분은 대화를 볼 수 없고, 익명 프로필로 들어와도 돼요. 화면 캡처를 함께 보내 주시면 더 빨리 고칠 수 있어요.';
   }
   /* 「앱 정보 복사」 문구: [앱 이름] 페이지: 화면 이름 · 주소(물음표 앞까지) — 이름·학생 정보 없음 */
   function copyText(opts) {
@@ -252,8 +263,8 @@
       '<div class="jfb-head"><h2 id="jfbTtl" class="jfb-ttl">개발자에게 의견 보내기</h2><button type="button" class="jfb-x" data-jfb="close" aria-label="닫기">✕</button></div>' +
       '<p class="jfb-app" id="jfbApp"></p>' +
       '<div class="jfb-oc" id="jfbOc" hidden>' +
-      '<button type="button" class="jfb-oc-btn" id="jfbOcBtn" data-jfb="openchat"><span class="jfb-oc-ic" aria-hidden="true">💬</span>카카오톡 오픈채팅으로 의견 보내기</button>' +
-      '<p class="jfb-oc-txt">오픈채팅방에 들어가 의견을 남겨 주세요. 프로필은 익명(오픈프로필)으로 들어갈 수 있어요.</p>' +
+      '<button type="button" class="jfb-oc-btn" id="jfbOcBtn" data-jfb="openchat"><span class="jfb-oc-ic" aria-hidden="true">💬</span>카카오톡 오픈채팅 「지구별 LAB」 열기</button>' +
+      '<p class="jfb-oc-txt" id="jfbOcTxt"></p>' +
       '<div class="jfb-oc-copy"><span class="jfb-oc-info" id="jfbOcInfo"></span><button type="button" class="jfb-btn ghost jfb-oc-cp" data-jfb="copy">📋 앱 정보 복사</button></div>' +
       '<p class="jfb-note" id="jfbOcNote" role="status" aria-live="polite"></p>' +
       '<div class="jfb-row" id="jfbOcRow"><button type="button" class="jfb-btn ghost" data-jfb="close">닫기</button></div>' +
@@ -275,7 +286,7 @@
       '</div>';
     doc.body.appendChild(ov);
     ui = { ov: ov, box: ov.querySelector('.jfb-box'), form: ov.querySelector('#jfbForm'), ta: ov.querySelector('#jfbText'), contact: ov.querySelector('#jfbContact'), hp: ov.querySelector('#jfbHp'),
-      note: ov.querySelector('#jfbNote'), send: ov.querySelector('#jfbSend'), count: ov.querySelector('#jfbCount'), app: ov.querySelector('#jfbApp'), oc: ov.querySelector('#jfbOc'), ocBtn: ov.querySelector('#jfbOcBtn'), ocInfo: ov.querySelector('#jfbOcInfo'), ocNote: ov.querySelector('#jfbOcNote'), ocRow: ov.querySelector('#jfbOcRow'), or: ov.querySelector('#jfbOr'), mode: 'server', ocUrl: '', done: ov.querySelector('#jfbDone'), doneTxt: ov.querySelector('#jfbDoneTxt'), kind: '', opts: {}, opener: null };
+      note: ov.querySelector('#jfbNote'), send: ov.querySelector('#jfbSend'), count: ov.querySelector('#jfbCount'), app: ov.querySelector('#jfbApp'), oc: ov.querySelector('#jfbOc'), ocBtn: ov.querySelector('#jfbOcBtn'), ocInfo: ov.querySelector('#jfbOcInfo'), ocTxt: ov.querySelector('#jfbOcTxt'), ocNote: ov.querySelector('#jfbOcNote'), ocRow: ov.querySelector('#jfbOcRow'), or: ov.querySelector('#jfbOr'), mode: 'server', ocUrl: '', done: ov.querySelector('#jfbDone'), doneTxt: ov.querySelector('#jfbDoneTxt'), kind: '', opts: {}, opener: null };
     ov.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-jfb]') : null;
       if (e.target === ov) { close(); return; }
@@ -324,7 +335,7 @@
     ui.mode = m.mode; ui.ocUrl = m.openchatUrl;
     ui.ov.setAttribute('data-mode', m.mode);
     ui.oc.hidden = m.mode === 'server'; ui.ocRow.hidden = m.mode !== 'openchat'; ui.or.hidden = m.mode !== 'both';
-    ui.ocInfo.textContent = copyText(ui.opts).replace(/\n의견: $/, ''); setOcNote('');
+    ui.ocInfo.textContent = copyText(ui.opts).replace(/\n의견: $/, ''); ui.ocTxt.textContent = guideText(ui.opts.app); setOcNote('');
     ui.form.hidden = m.mode === 'openchat'; ui.done.hidden = true; ui.send.disabled = false;
     ui.ta.value = opts.message || ''; ui.contact.value = ''; ui.hp.value = ''; ui.count.textContent = String(ui.ta.value.length); setKind(opts.kind || '');
     var n = qLoad().length;
@@ -376,7 +387,9 @@
   var API = {
     open: open, close: close, submit: submit, openChat: openChat,
     mode: function (opts) { return resolveMode(opts).mode; }, // 지금 쓰는 받는 방법(관리 화면 안내용)
-    copyText: copyText, flush: flush, pending: function () { return qLoad().length; },
+    copyText: copyText, guideText: guideText, flush: flush,
+    openchatUrl: function (opts) { return resolveMode(opts).openchatUrl; }, // 받는 곳이 오픈채팅이면 그 링크, 아니면 ''
+    pending: function () { return qLoad().length; },
     onPending: function (f) { if (typeof f === 'function') subs.push(f); },
     isOpen: function () { return !!(ui && !ui.ov.hidden); },
     // 시험용

@@ -17,6 +17,8 @@
  * 소리: 새 글이 오면 기존 「버튼 소리」 설정을 따라 조용한 딩 한 번(JMBoard.chime).
  * 앱 의견(2026-12-07): 「개발자에게 의견 보내기」(js/feedback.js, 상황판·급식판·글자 짝꿍 등)로 온 글은 관리자 화면 「💬 앱 의견」 칸에 모여요.
  *   서버 msgAdminList 의 fb·fbUnread 칸(재배포 전 서버는 이 칸이 없어 「서버 업데이트 필요」 안내). 읽음·안 읽음·앱별 거르기·삭제(한 번 더 확인) → msgAdminFbAct.
+ * 오픈채팅(2026-12-07): 사용자 홈 아래(패들렛 다음)에 「💬 지구별 LAB 오픈채팅으로 개발자에게 이야기하기」 + 안내 멘트 + 「앱 정보 복사」.
+ *   링크·받는 방법은 js/feedback.js(JMFeedback.openchatUrl · config feedback). 설정이 server 면 안 보여요. 학교 안 메시지·관리자 받은편지함·「앱 의견」 칸은 그대로예요.
  * 둘러보기 모드(?tour=1): 개발자 노트 읽기만 서버에 물어요. 보내기·이름 등록·관리자 로그인은 막고 「둘러보기에서는 쓸 수 없어요」.
  */
 (function (global) {
@@ -376,9 +378,22 @@
         '<div class="mb-priv">내가 쓴 글과 답장은 <b>이 기기의 「내 메시지함」</b>에서만 볼 수 있어요. 학생 칠판에서는 열기 전에 꼭 확인하세요.</div>';
     }
     h += '<div id="mbLegacy" class="mb-legacy">' + S.legacy + '</div>';
+    h += ocHtml();
     h += '<div class="mb-foot">' + (ready ? '<button type="button" class="mb-link" data-act="toLogin">관리자</button>' : '') + '</div></div>';
     return h;
   }
+  /* 개발자에게 이야기하기: 카카오톡 1:1 오픈채팅 「지구별 LAB」(config feedback.openchatUrl · js/feedback.js). 학교 안 메시지와 따로예요. */
+  function ocUrl() { try { return global.JMFeedback && JMFeedback.openchatUrl ? JMFeedback.openchatUrl() : ''; } catch (e) { return ''; } }
+  function ocHtml() {
+    if (!ocUrl()) return ''; // 오픈채팅으로 안 받으면(설정 server) 그리지 않아요
+    var txt = JMFeedback.guideText ? JMFeedback.guideText('프로그램') : '';
+    return '<div class="mb-oc" role="group" aria-label="개발자에게 이야기하기">' +
+      '<div class="mb-oc-top"><button type="button" class="mb-btn oc" data-act="openchat">💬 지구별 LAB 오픈채팅으로 개발자에게 이야기하기 ↗</button>' +
+      '<button type="button" class="mb-btn ghost mb-oc-cp" data-act="ocCopy">📋 앱 정보 복사</button></div>' +
+      '<p class="mb-oc-txt">' + esc(txt) + ' <small>(학교 안 선생님께 보내는 메시지는 위에서 써요)</small></p>' +
+      '<p id="mbOcNote" class="mb-note" role="status" aria-live="polite"></p></div>';
+  }
+  function ocNote(t, kind) { var n = $('#mbOcNote'); if (n) { n.textContent = t || ''; n.className = 'mb-note' + (kind ? ' ' + kind : ''); } }
   function updateHome() {
     var bar = $('#mbReplyBar');
     if (bar) {
@@ -651,6 +666,18 @@
     toName: function () { S.view = 'name'; render(); },
     toHome: function () { S.view = S.admin ? 'admin' : 'home'; render(); if (!S.admin) poll(true); },
     toThread: function () { S.view = 'thread'; render(); },
+    openchat: function () {
+      log('btn', 'msg_openchat');
+      var ok = global.JMFeedback && JMFeedback.openChat ? JMFeedback.openChat(ocUrl()) : false;
+      ocNote(ok ? '오픈채팅방을 새 창으로 열었어요. 「앱 정보 복사」를 눌러 붙여 넣으면 어느 화면인지 알 수 있어요.' : '오픈채팅방을 열지 못했어요. 잠시 뒤에 다시 해 주세요.', ok ? '' : 'err');
+    },
+    ocCopy: function () {
+      var F = global.JMFeedback; if (!F || !F.copyText) return;
+      var t = F.copyText({ app: '정문학교 상황판', title: '메시지함' });
+      var done = function (r) { ocNote(r ? '복사했어요. 오픈채팅방 글 칸에 붙여 넣어 주세요.' : '복사하지 못했어요. 「[정문학교 상황판] 메시지함」이라고 적어 주세요.', r ? '' : 'err'); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText && global.isSecureContext !== false) { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); return; } } catch (e) {}
+      done(false);
+    },
     toNotes: function () { S.view = 'notes'; S.nsel = null; render(); refreshNotes(true).catch(function () {}); },
     notesBack: function () { S.view = S.admin ? 'admin' : 'home'; render(); },
     noteOpen: function (el) { S.nsel = el.getAttribute('data-id'); updateNotes(); },

@@ -75,6 +75,8 @@ html.learning .ga { visibility: hidden; }
 .home-acts .btn { flex: 1 1 220px; }
 .privacy { display: flex; align-items: center; gap: .5em; margin: 0; color: var(--sub); font-size: .88em; }
 .privacy svg { color: var(--grn-d); }
+.fb-guide { margin: .4em 0 0; color: var(--sub); font-size: .84em; line-height: 1.45; word-break: keep-all; }
+.fb-guide[hidden] { display: none; }
 
 /* ── 화면 머리줄(뒤로 · 제목) ── */
 .bar { display: flex; align-items: center; gap: var(--gap); }

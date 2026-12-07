@@ -100,10 +100,10 @@ mem['jm-feedback.queue'] = '{망가짐'; ok(F.pending() === 0, '망가진 저장
 
 // ── 받는 방법(오픈채팅 · 서버 · 둘 다) ──
 const OC = 'https://open.kakao.com/o/test';
-ok(F.DEFAULTS.mode === 'openchat' && F.DEFAULTS.openchatUrl === '', '기본값 상수: openchat · 링크 비움(링크 받으면 채워요)');
+ok(F.DEFAULTS.mode === 'openchat' && /^https:\/\/open\.kakao\.com\//.test(F.DEFAULTS.openchatUrl), '기본값 상수: openchat · 오픈채팅 링크 들어 있음');
 delete globalThis.WEATHER_CONFIG;
 let m = F._resolveMode();
-ok(m.mode === 'server' && m.want === 'openchat' && m.openchatUrl === '', '설정 없음 + 빈 링크 → server 로 대체: ' + JSON.stringify(m));
+ok(m.mode === 'openchat' && m.want === 'openchat' && m.openchatUrl === F.DEFAULTS.openchatUrl, '설정 없음(config.js 안 부르는 단독 도구) → 기본 링크로 openchat: ' + JSON.stringify(m));
 globalThis.WEATHER_CONFIG = { feedback: { mode: 'openchat', openchatUrl: '' } };
 ok(F._resolveMode().mode === 'server' && F.mode() === 'server', 'config openchat + 빈 링크 → server');
 globalThis.WEATHER_CONFIG = { feedback: { mode: 'openchat', openchatUrl: OC } };
@@ -126,6 +126,12 @@ ok(F._resolveMode({ openchatUrl: '' }).mode === 'server', '옵션으로 빈 링�
 ok(F._resolveMode({ mode: 'server' }).mode === 'server', '옵션 mode 만 바꾸기');
 delete globalThis.WEATHER_CONFIG;
 ok(F._resolveMode({ openchatUrl: OC }).mode === 'openchat', 'config 없음 + 옵션 링크 → 기본 모드 openchat');
+ok(F.openchatUrl() === F.DEFAULTS.openchatUrl && F.openchatUrl({ mode: 'server' }) === '', 'openchatUrl(): 오픈채팅이면 링크, 서버면 빈칸');
+// ── 안내 멘트(앱 이름 + 을/를) ──
+ok(F.guideText('글자 짝꿍').indexOf('글자 짝꿍을 쓰다가') === 0, '안내 멘트: 받침 있으면 을');
+ok(F.guideText('하모니 연주').indexOf('하모니 연주를 쓰다가') === 0, '안내 멘트: 받침 없으면 를');
+ok(F.guideText('App').indexOf('App을(를)') === 0 && F.guideText('').indexOf('프로그램을') === 0, '안내 멘트: 한글 아님·빈 이름');
+ok(/「지구별 LAB」/.test(F.guideText('상황판')) && /익명 프로필/.test(F.guideText('상황판')) && /화면 캡처/.test(F.guideText('상황판')), '안내 멘트: 방 이름·익명·캡처');
 
 // ── 허용 주소 검사 ──
 for (const u of [OC, 'https://open.kakao.com/o/gAbC12dE', 'https://open.kakao.com/me/jigu', 'https://open.kakao.com/o/sAbc?code=1'])

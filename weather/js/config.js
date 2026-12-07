@@ -130,7 +130,7 @@ window.WEATHER_CONFIG = {
   //   openchatUrl: 오픈채팅방 링크(https://open.kakao.com/… 만). 비어 있으면 저절로 'server' 처럼 움직여요(못 보내면 기기에 저장).
   //   링크를 넣을 때는 js/feedback.js 의 FEEDBACK_DEFAULTS.openchatUrl 에도 같이 넣어요(config.js 를 안 부르는 페이지용). docs/feedback.md
   //   apiUrl: 비우면 suggestBox.msgApiUrl 을 써요.
-  feedback: { mode: 'openchat', openchatUrl: '', apiUrl: '' },
+  feedback: { mode: 'openchat', openchatUrl: 'https://open.kakao.com/o/sm3JMk0i', apiUrl: '' },
   // 「에이랩」 갤러리(js/gallery.js · gallery-core.js · css/gallery.css): 선생님들이 만든 프로그램 모음 + 올리기. 비워 두면 「준비 중」 안내예요.
   //   base: 갤러리 저장소 주소(끝에 /). index.json 과 apps/<id>/app.html.txt 가 있는 곳 — 공개돼도 되는 주소예요.
   //   rulesUrl: 서버 판 주의사항(rules.json) 주소. 있으면 우선 쓰고, 없거나 못 받으면 상황판 쪽 기본본(gallery/rules.json)을 써요.

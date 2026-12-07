@@ -69,6 +69,7 @@ def run_board_real(p, W, Ht, tag):
     b, ctx, pg, errs = mk(p, W, Ht, gas)
     pg.goto(H + '/weather/index.html?sw=off&nodayopen=1&secret=abc#x'); pg.wait_for_timeout(3500)
     check(ev(pg, "typeof JMFeedback==='object'&&!!document.querySelector('#sndMenu .jfb-entry-row')"), f'{tag}: 모듈·설정 줄 있음')
+    set_fb(pg, 'server', '')  # 커밋된 설정은 오픈채팅이라, 서버로 보내는 길은 server 로 바꿔서 시험해요
     board_open_settings_fb(pg)
     check(ev(pg, "JMFeedback.isOpen()") and inside(pg, '.jfb-box', W, Ht), f'{tag}: 설정 → 의견 창 열림(화면 안)')
     check(ev(pg, "getComputedStyle(document.querySelector('.jfb-ov')).position==='fixed'"), f'{tag}: 의견 css 적용')
@@ -109,6 +110,7 @@ def run_board_real(p, W, Ht, tag):
 def run_board_mock_small(p, W, Ht, tag):
     b, ctx, pg, errs = mk(p, W, Ht)
     pg.goto(H + '/weather/index.html?sw=off&mockfb'); pg.wait_for_timeout(3500)
+    set_fb(pg, 'server', '')  # 바로 적기(서버) 길 시험
     board_open_settings_fb(pg)
     check(inside(pg, '.jfb-box', W, Ht), f'{tag}: 작은 화면에서도 창이 화면 안')
     check(inside(pg, '#jfbSend', W, Ht) or ev(pg, "(function(){var b=document.querySelector('.jfb-box');return b.scrollHeight>b.clientHeight})()"), f'{tag}: 보내기 단추가 보이거나 창 안에서 스크롤')
@@ -123,6 +125,7 @@ def run_board_mock_small(p, W, Ht, tag):
 def run_tray(p, W, Ht, tag):
     b, ctx, pg, errs = mk(p, W, Ht)
     pg.goto(H + '/tray/index.html?from=board&mockfb'); pg.wait_for_timeout(2500)
+    set_fb(pg, 'server', '')  # 바로 적기(서버) 길 시험
     if ev(pg, "document.getElementById('lvPick').hidden"):
         pg.click('#lvOpen'); pg.wait_for_timeout(400)
     btn = pg.locator('#lvPick .jfb-entry')
@@ -162,7 +165,7 @@ def run_modes(p, W, Ht, tag):
     navs = []
     pg.on('framenavigated', lambda f: navs.append(f.url) if f == pg.main_frame else None)
     pg.goto(H + '/weather/index.html?sw=off&mockfb&nodayopen=1'); pg.wait_for_timeout(3500)
-    check(ev(pg, "JMFeedback.mode()") == 'server', f'{tag}: 커밋된 설정(링크 비움) → server 로 대체')
+    check(ev(pg, "JMFeedback.mode()") == 'openchat' and ev(pg, "JMFeedback.openchatUrl()") == 'https://open.kakao.com/o/sm3JMk0i', f'{tag}: 커밋된 설정 → openchat(지구별 LAB 링크)')
     # 1) openchat
     set_fb(pg, 'openchat')
     open_fb(pg)
@@ -170,7 +173,7 @@ def run_modes(p, W, Ht, tag):
     check(ev(pg, "!document.getElementById('jfbOc').hidden && document.getElementById('jfbForm').hidden && document.getElementById('jfbOr').hidden && !document.getElementById('jfbOcRow').hidden"), f'{tag}: openchat → 오픈채팅만(바로 적기 숨김·닫기 줄 보임)')
     check(inside(pg, '#jfbOcBtn', W, Ht) and inside(pg, '.jfb-box', W, Ht), f'{tag}: 큰 오픈채팅 단추가 화면 안')
     txt = ev(pg, "document.getElementById('jfbOc').innerText")
-    check('카카오톡 오픈채팅으로 의견 보내기' in txt and '오픈프로필' in txt and '앱 정보 복사' in txt, f'{tag}: 단추·안내·복사 단추 글')
+    check('카카오톡 오픈채팅 「지구별 LAB」 열기' in txt and '정문학교 상황판을 쓰다가' in txt and '익명 프로필' in txt and '앱 정보 복사' in txt, f'{tag}: 단추·안내 멘트·복사 단추 글')
     info = ev(pg, "document.getElementById('jfbOcInfo').textContent")
     check(info == '[정문학교 상황판] 페이지: 설정 · ' + H + '/weather/index.html', f'{tag}: 앱 정보 문구(물음표 뒤 없음) {info}')
     check(ev(pg, "document.activeElement && document.activeElement.id") == 'jfbOcBtn', f'{tag}: 오픈채팅 단추에 초점')

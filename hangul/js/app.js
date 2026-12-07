@@ -7,6 +7,7 @@
  *   설정(수준·만들 범위·조작)은 엔진의 저장값 'jm.level.hangul' 을 그대로 읽고 써요(JMHangulFlip.saveRec — 다른 칸은 지우지 않고 합쳐요).
  * 저장(이 기기에만, 서버 전송 없음): 꾸러미 목록 localStorage 'jm-hangul-app.packs' · 사진 Blob IndexedDB 'jm-hangul-app'/'photos'(열쇠 = 낱말 id) · 앱 설정 'jm-hangul-app.prefs'
  * 의견 보내기: 상황판 공용 모듈 ../weather/js/feedback.js 의 JMFeedback.open({app:'글자 짝꿍', title:지금 화면 이름}) — 모듈이 없으면 단추를 숨겨요.
+ *   받는 곳은 config.js feedback(지금은 카카오톡 1:1 오픈채팅 「지구별 LAB」, config 를 못 받아도 feedback.js 기본 링크). 첫 화면 아래·설정 카드에 안내 멘트(JMFeedback.guideText).
  * 시험용: ?tempo=0.4(활동 빠르게) · window.__hg(상태 보기)
  */
 (function (global) {
@@ -475,7 +476,15 @@
 
   /* ═════ 개발자에게 의견 보내기(상황판 공용 모듈) ═════ */
   function fbReady() { return !!(global.JMFeedback && typeof global.JMFeedback.open === 'function'); }
-  function fbShow() { var on = fbReady(); Array.prototype.forEach.call(doc.querySelectorAll('[data-fb]'), function (b) { b.hidden = !on; }); $('fbNone').hidden = on; }
+  function fbShow() {
+    var on = fbReady(); Array.prototype.forEach.call(doc.querySelectorAll('[data-fb]'), function (b) { b.hidden = !on; }); $('fbNone').hidden = on;
+    // 안내 멘트: 오픈채팅(카카오톡 1:1 「지구별 LAB」)으로 받을 때만. 서버로 받는 설정이면 첫 화면 줄은 숨기고 설정 카드는 원래 글
+    var oc = ''; try { oc = on && global.JMFeedback.openchatUrl ? global.JMFeedback.openchatUrl() : ''; } catch (x) { oc = ''; }
+    var g = oc && global.JMFeedback.guideText ? global.JMFeedback.guideText('글자 짝꿍') : '';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-fb-guide]'), function (p) {
+      if (p.classList.contains('fb-guide')) { p.textContent = g; p.hidden = !g; } else p.textContent = g || '불편한 점이나 바라는 점을 보내 주세요.';
+    });
+  }
   doc.addEventListener('click', function (e) { var b = e.target.closest('[data-fb]'); if (b && fbReady()) { try { global.JMFeedback.open({ app: '글자 짝꿍', title: VIEW_NM[curView] || '글자 짝꿍' }); } catch (x) { toast('의견 창을 열지 못했어요', true); } } });
   var VIEW_NM = { home: '첫 화면', pack: '꾸러미 고치기', add: '낱말 만들기', log: '교사용 기록', set: '설정' };
   function fbLoad() { fbShow(); if (!fbReady()) global.addEventListener('load', fbShow); }   // 모듈은 index.html 의 ../weather/js/feedback.js 줄이 불러요(없거나 못 받으면 단추 숨김)

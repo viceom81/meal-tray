@@ -31,7 +31,7 @@
 
 ## 캐시 번호
 - `../weather/…?v=20261207-NNN` 줄 = 상황판 번호. **상황판 번호를 올릴 때 이 파일도 같이** — `weather` 폴더에서 `node tools/bump-version.mjs` 가 함께 올리고 `--check` 도 이 줄을 봐요.
-- 이 앱 자체 파일은 `?v=hg1` · `window.HG_V`(서비스 워커 등록 번호). hangul/ 안 파일을 고치면 hg 번호를 함께 올려요.
+- 이 앱 자체 파일은 `?v=hg2` · `window.HG_V`(서비스 워커 등록 번호). hangul/ 안 파일을 고치면 hg 번호를 함께 올려요.
 
 ## 시험
 - `node hangul/test/store.test.mjs` — 낱말 검증 · 꾸러미 저장/불러오기 · 내보내기 형식 · 가져오기(나쁜 파일) · 엔진이 사진 주소를 pic 로 받는지
