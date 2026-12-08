@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "note": "별도 저장소로 나눴거나 나눌 「단위」 목록(공개 파일, 비밀 없음). 새 단위는 아래에 한 줄(객체) 더하면 종합 점검 화면에 나와요. 상태: live(운영 중) · planned(계획) · shared(지금은 이 저장소 안에서 같이 씀)",
+  "note": "별도 저장소로 나눴거나 나눌 「단위(자료 창고)」 목록(공개 파일, 비밀 없음). 새 창고는 아래에 한 줄(객체) 더하면 종합 점검·구조도·연결표에 나와요. 상태: live(운영 중) · planned(계획) · shared(지금은 이 저장소 안에서 같이 씀). linkedBy: 어느 학교가 이 창고에 연결됐는지 학교 프로필에서 알아내는 규칙(학교 프로필에 packs: [창고 id…] 가 있으면 그것이 우선). 규칙 모양은 hub/js/structure.js 머리말 참고.",
   "units": [
     {
       "id": "alab",
@@ -9,6 +9,7 @@
       "site": "https://viceom81.github.io/jm-gallery/",
       "status": "live",
       "paths": [],
+      "linkedBy": [{ "profile": "servers.galleryBase", "sameAs": "site" }],
       "note": "학교 프로필 servers.galleryBase 가 가리키는 별도 저장소(승인 작품 공개 목록)."
     },
     {
@@ -18,6 +19,7 @@
       "site": "",
       "status": "shared",
       "paths": ["photos", "photos_food", "tray/photos_baebong"],
+      "linkedBy": [{ "profile": "trayPhotos.base", "startsWith": ["photos"] }],
       "note": "지금은 meal-tray 안(photos·photos_food·tray/photos_*). 한도에 가까워지면 별도 저장소로 나눌 후보."
     }
   ]

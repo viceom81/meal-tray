@@ -158,7 +158,7 @@
       '<details class="how"><summary>단위를 더하는 방법</summary><p class="sub"><code>hub/data/units.json</code> 의 <code>units</code> 에 <code>{ "id", "name", "repo": "소유자/저장소", "site": "https://…", "status": "live|planned|shared", "paths": [이 저장소 안 폴더], "note" }</code> 한 줄을 더하고 커밋하면 이 목록에 나와요. 크기·사이트 응답은 정기 점검이 채워요.</p></details>';
   }
   function html() {
-    var head = '<div class="page-head"><div><h2>🩺 종합 점검</h2><p class="sub">읽기 전용 · 학교·단위가 한계에 닿거나 서로 섞이기 전에 한눈에</p></div><div class="acts"><button type="button" class="btn" data-hact="reload"' + (S.loading ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
+    var head = '<div class="page-head"><div><h2>🩺 종합 점검</h2><p class="sub">읽기 전용 · 학교·단위가 한계에 닿거나 서로 섞이기 전에 한눈에</p></div><div class="acts">' + (g.JMHubStructureView ? g.JMHubStructureView.switcher('list') : '') + '<button type="button" class="btn" data-hact="reload"' + (S.loading ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
     if (!S.started || (S.loading && !S.at)) return head + '<div class="empty"><span class="spin" aria-hidden="true"></span> 점검 자료를 읽는 중…</div>';
     var m = model(), snap = S.snap, age = snap ? H.ageDays(snap.generatedAt) : null, stale = S.cfg && S.cfg.staleDays || 10;
     var overall = H.worst([m.cap.status, H.worst(m.cl.items.map(function (i) { return i.status; })), H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), H.worst(m.units.map(function (u) { return u.status; }))]);
@@ -193,6 +193,14 @@
     html: function (d) { D = d || D; bind(); return html(); },
     ensure: function (d) { D = d || D; bind(); if (!S.started) load(); },
     reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} }; },
-    state: function () { return S; }
+    state: function () { return S; },
+    /** 구조도·연결표가 같은 자료를 쓰도록 건네요(읽기만). 아직 안 읽었으면 null */
+    ctx: function () {
+      if (!S.at) return null;
+      return { entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, net: S.net,
+        effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() };
+    },
+    reload: function () { S.at = 0; return load(); },
+    loading: function () { return S.loading || !S.started; }
   };
 })(window);

@@ -5,9 +5,9 @@
  * ③ 인터넷이 되면 최신 먼저, 안 되면 보관본. VER 을 올리면 옛 보관함은 지워요(index.html ?v= · js/ver.js 와 같은 값)
  */
 'use strict';
-var VER = '20261208-4';
+var VER = '20261209-1';
 var CACHE = 'jm-hub-shell-' + VER;
-var SHELL = ['./', 'index.html', 'offline.html', 'manifest.webmanifest', 'css/hub.css?v=' + VER, 'js/ver.js?v=' + VER, 'js/core.js?v=' + VER, 'js/install.js?v=' + VER, 'js/health.js?v=' + VER, 'js/health-view.js?v=' + VER, 'js/api.js?v=' + VER, 'js/app.js?v=' + VER,
+var SHELL = ['./', 'index.html', 'offline.html', 'manifest.webmanifest', 'css/hub.css?v=' + VER, 'js/ver.js?v=' + VER, 'js/core.js?v=' + VER, 'js/install.js?v=' + VER, 'js/health.js?v=' + VER, 'js/health-view.js?v=' + VER, 'js/structure.js?v=' + VER, 'js/structure-view.js?v=' + VER, 'js/api.js?v=' + VER, 'js/app.js?v=' + VER,
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', '../weather/js/config.js', '../weather/fonts/Jua-Regular.woff2', '../weather/img/mascot/mascot_idle.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));

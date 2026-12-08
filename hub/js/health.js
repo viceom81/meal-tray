@@ -166,7 +166,7 @@
     function dup(key, label, get, skipEmpty) {
       var m = {};
       ok.forEach(function (e) { var v = str(get(e.p)); if (skipEmpty && !v) return; (m[v] = m[v] || []).push(e.id); });
-      Object.keys(m).forEach(function (v) { if (m[v].length > 1) risks.push({ level: 'bad', text: label + ' 이(가) ' + m[v].join('·') + ' 에서 같아요' + (v ? '(' + v + ')' : '(비어 있음)') }); });
+      Object.keys(m).forEach(function (v) { if (m[v].length > 1) risks.push({ level: 'bad', kind: key, ids: m[v].slice(), text: label + ' 이(가) ' + m[v].join('·') + ' 에서 같아요' + (v ? '(' + v + ')' : '(비어 있음)') }); });
     }
     dup('prefix', '저장 접두어', function (p) { return p.storagePrefix; }, false);
     dup('msgbox', '메시지함 학교 값', function (p) { return p.msgboxSchool; }, false);
@@ -174,14 +174,14 @@
     if (def && def.p && def.p.servers) {
       ['statsUrl', 'visitorsUrl', 'controlUrl', 'galleryBackend'].forEach(function (k) {
         var du = str(def.p.servers[k]); if (!du) return;
-        ok.forEach(function (e) { if (e.id !== defaultId && e.p.servers && str(e.p.servers[k]) === du) risks.push({ level: 'bad', text: e.id + ' 이(가) 정문의 ' + k + ' 를 같이 써요(정문 자료와 섞임)' }); });
+        ok.forEach(function (e) { if (e.id !== defaultId && e.p.servers && str(e.p.servers[k]) === du) risks.push({ level: 'bad', kind: 'borrow', ids: [e.id], text: e.id + ' 이(가) 정문의 ' + k + ' 를 같이 써요(정문 자료와 섞임)' }); });
       });
     }
     if (typeof effFn === 'function') {
       ok.forEach(function (e) {
         if (e.id === defaultId) return;
         var eff = effFn(e.p, null), on = (jmFeatureIds || []).filter(function (k) { return eff[k]; });
-        if (on.length) risks.push({ level: 'bad', text: e.id + ' 에서 정문 전용 기능이 켜져 있어요: ' + on.join(', ') });
+        if (on.length) risks.push({ level: 'bad', kind: 'features', ids: [e.id], text: e.id + ' 에서 정문 전용 기능이 켜져 있어요: ' + on.join(', ') });
       });
     }
     return risks;
