@@ -21,7 +21,18 @@
 export const BASE = new URL('../', import.meta.url).href;            // …/weather/
 // 여러 학교(js/school.js · schools/<id>.js): 프로필이 있으면 그 학교 코드·시간표 종류(level)를 써요. 없으면 정문.
 const SP = (globalThis.JMSchool && globalThis.JMSchool.profile) || null;
-export const SCHOOL = SP && SP.code ? { atpt: SP.atpt || 'B10', code: SP.code, name: SP.name || '', level: SP.level || 'sps' } : { atpt: 'B10', code: '7010457', name: '서울정문학교', level: 'sps' };
+// 닫힌 실패(2026-12-08): 정문이 아닌 학교는 학교 코드·시간표 종류가 프로필에 없으면 정문 값(B10/7010457, 특수학교)으로 돌아가지 않고 closed(나이스를 부르지 않음 → 「확인 못 함」).
+const JS = globalThis.JMSchool || null;
+const STRICT = !!(JS && JS.strict);
+export const SCHOOL = (() => {
+  if (JS && JS.ident && SP) {
+    const r = JS.ident('timetable');
+    if (!r.ok) return { atpt: '', code: '', name: SP.name || '', level: '', closed: true };
+    return { atpt: r.atpt, code: r.code, name: SP.name || '', level: STRICT ? r.level : (SP.level || 'sps'), closed: STRICT && !r.level };
+  }
+  return SP && SP.code ? { atpt: SP.atpt || 'B10', code: SP.code, name: SP.name || '', level: SP.level || 'sps' } : { atpt: 'B10', code: '7010457', name: '서울정문학교', level: 'sps' };
+})();
+const failSoft = (code) => { try { if (JS && JS.failSoft) JS.failSoft('timetable', code, ['timetable']); } catch (e) { /* 신고가 안 가도 화면은 그대로 */ } };
 // 나이스 시간표 이름: 특수학교 spsTimetable · 초등학교 elsTimetable · 중학교 misTimetable · 고등학교 hisTimetable
 export const TT_ENDPOINT = { sps: 'spsTimetable', els: 'elsTimetable', mis: 'misTimetable', his: 'hisTimetable' }[SCHOOL.level] || 'spsTimetable';
 const NEIS = 'https://open.neis.go.kr/hub/';
@@ -152,6 +163,7 @@ export function skipNudge() { lsSet(K.nudge, 1); }
 // ───────────────────────── 나이스 부르기 ─────────────────────────
 export function neisKey() { return lsRaw(K.neisKey) || (ttCfg().neisKey || ''); }
 async function neis(endpoint, params) {
+  if (SCHOOL.closed) throw Object.assign(new Error('학교 정보가 없어서 확인하지 못했어요'), { closed: true }); // 정문 코드로 나가지 않아요
   const key = neisKey();
   const q = Object.assign({ Type: 'json', pIndex: 1, pSize: key ? 1000 : 100, ATPT_OFCDC_SC_CODE: SCHOOL.atpt, SD_SCHUL_CODE: SCHOOL.code }, key ? { KEY: key } : {}, params);
   const url = NEIS + endpoint + '?' + Object.keys(q).filter((k) => q[k] != null && q[k] !== '').map((k) => k + '=' + encodeURIComponent(q[k])).join('&');
@@ -172,7 +184,7 @@ async function neis(endpoint, params) {
 
 // ───────────────────────── 2) 반 목록 ─────────────────────────
 // 나이스가 안 될 때 쓰는 기본값(2026학년도 classInfo, 2026-12-02 확인)
-const CLASS_FALLBACK = (SP && SP.classFallback) || (SCHOOL.code === '7010457' ? {
+const CLASS_FALLBACK = (SP && SP.classFallback) || (!STRICT && SCHOOL.code === '7010457' ? {
   '초등': { 1: [1, 2], 2: [1, 2], 3: [1, 2], 4: [1, 2], 5: [1, 2], 6: [1, 2] },
   '중학': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
   '고등': { 1: [1, 2, 3], 2: [1, 2], 3: [1, 2, 3] },
@@ -186,7 +198,7 @@ export async function getClassList(opts) {
   const c = lsGet(K.classList);
   const fresh = c && c.ay === ay && Date.now() - c.at < ttCfg().classListDays * 864e5;
   if (fresh && !o.force) return Object.assign({ source: 'cache' }, c.list);
-  if (o.cacheOnly) return Object.assign({ source: c ? 'cache' : 'fallback' }, c ? c.list : CLASS_FALLBACK);
+  if (o.cacheOnly || SCHOOL.closed) return Object.assign({ source: c ? 'cache' : 'fallback' }, c ? c.list : CLASS_FALLBACK);
   try {
     const list = {};
     const jobs = [];
@@ -275,6 +287,7 @@ export async function getWeek(cls, anyDay, opts) {
     return { monday: mon, days: r.days, source: 'neis', fetchedAt: Date.now(), calls: r.calls };
   } catch (e) {
     console.warn('[시간표] 나이스', e);
+    if (!SCHOOL.closed) failSoft('fetch'); // 이 칸이 못 나올 때 신고(같은 고장은 1시간에 한 번 · 학교 코드가 없는 경우는 학교 설정 점검이 이미 신고)
     if (c) return { monday: mon, days: c.days, source: 'stale', fetchedAt: c.at, error: String(e.message || e) };
     return { monday: mon, days: {}, source: 'error', error: String(e.message || e) };
   }

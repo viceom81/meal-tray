@@ -175,6 +175,7 @@
       return finishLoad();
     }
     if (C.isWeekend(ymd)) { S.status = 'weekend'; return finishLoad(); }
+    if (!C.NEIS) { S.status = 'error'; return finishLoad(); }   // 학교 코드가 없으면 나이스를 부르지 않아요(정문 코드로 돌아가지 않음 · 신고는 학교 설정 점검이 이미 보냈어요)
     S.status = 'loading'; render();
     var ok = true;
     if (!(ymd in memory)) {
@@ -189,7 +190,7 @@
     if (ymd in memory) { S.day = memory[ymd]; S.status = S.day ? 'ok' : 'none'; }
     else if (!ok) {
       var c = cacheGet()[ymd];
-      if (c) { S.day = c; S.status = 'ok'; S.offline = true; } else S.status = 'error';
+      if (c) { S.day = c; S.status = 'ok'; S.offline = true; } else { S.status = 'error'; try { if (window.JMSchool && JMSchool.failSoft) JMSchool.failSoft('meal', 'fetch', ['meal']); } catch (e) {} }   // 급식 칸이 비었을 때만 신고(같은 고장은 1시간에 한 번)
     }
     finishLoad();
   }
@@ -372,6 +373,7 @@
     if (S.status === 'loading') { img = 'v_walk.png'; h = '오늘 급식을 가져오고 있어요'; p = '잠깐만 기다려요.'; }
     else if (S.status === 'weekend') { img = 'v_j1.png'; h = (S.ymd === S.today ? '오늘은' : '이 날은') + ' 쉬는 날이에요'; p = '토요일, 일요일에는 급식이 없어요. 푹 쉬고 월요일에 만나요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
     else if (S.status === 'none') { img = 'v_m3.png'; h = '이 날은 급식이 없어요'; p = '학교에 가지 않는 날이거나 급식이 없는 날이에요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
+    else if (!C.NEIS) { img = 'v_self.png'; h = '급식 정보를 확인하지 못했어요'; p = (window.JMSchool && JMSchool.failNote ? JMSchool.failNote('school-code') : '선생님께 알려 주세요.'); }
     else { img = 'v_self.png'; h = '급식 정보를 아직 못 가져왔어요'; p = '인터넷이 연결되어 있는지 선생님과 함께 확인해 봐요.'; btns = '<button class="big" data-act="retry" type="button">다시 해 보기</button>' + prevBtn; }
     if (S.ymd !== S.today && (S.status === 'weekend' || S.status === 'none')) btns += '<button class="big ghost" data-act="today" type="button">오늘로 가기</button>';
     n.innerHTML = '<img src="../weather/img/mascot/versions/' + img + '" alt="">' + '<h2>' + h + '</h2><p>' + p + '</p>' + (btns ? '<div class="row">' + btns + '</div>' : '');

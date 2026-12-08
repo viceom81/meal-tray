@@ -69,9 +69,11 @@
     }
     return d;
   }
+  /* 정문이 아닌 학교에서 보낸 의견은 그 학교 표시(school)를 붙여요(안 붙이면 서버가 정문 의견으로 받아요). 정문은 지금처럼 안 붙여요. */
+  function schoolTag() { try { var J = global.JMSchool; return J && J.strict && /^[a-z][a-z0-9-]{1,23}$/.test(J.id) ? J.id : undefined; } catch (e) { return undefined; } }
   function makeBody(data, extra) {
     extra = extra || {};
-    return { action: 'msgFeedback', app: data.app, kind: data.kind, title: data.title, message: data.message, contact: data.contact,
+    return { action: 'msgFeedback', school: schoolTag(), app: data.app, kind: data.kind, title: data.title, message: data.message, contact: data.contact,
       page: extra.page != null ? extra.page : pageUrl(), ua: extra.ua != null ? extra.ua : shortUa(), ts: extra.ts || now(), dev: devId(), website: extra.website || '' };
   }
 

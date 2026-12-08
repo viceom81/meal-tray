@@ -25,6 +25,8 @@
 
   var LAT = 37.4616, LON = 126.9164;
   (function () { var k = global.WEATHER_CONFIG && global.WEATHER_CONFIG.kma; if (k && typeof k.lat === 'number' && typeof k.lon === 'number') { LAT = k.lat; LON = k.lon; } })(); // 학교 프로필 좌표(js/school.js → config.js)
+  // 닫힌 실패(2026-12-08): 정문이 아닌 학교의 좌표가 없으면 정문 좌표(위 값)로 해·달 위치를 계산하지 않아요 → 환경 엔진을 켜지 않아요(?env=off 와 같은 모드, 시간대는 간단 계산으로)
+  if (global.JMSchool && global.JMSchool.strict && !(global.WEATHER_CONFIG && global.WEATHER_CONFIG.kma && typeof global.WEATHER_CONFIG.kma.lat === 'number' && typeof global.WEATHER_CONFIG.kma.lon === 'number')) return;
   var REFRESH_MIN = 12, CACHE_KEY = 'jm-env.v1', CACHE_MAX_H = 6, MIN = 60000, HOUR = 3600000;
   var HOURLY = ['temperature_2m', 'relative_humidity_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'weather_code',
     'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility',

@@ -287,3 +287,52 @@ test('현재 저장소: 카탈로그·내장 표·두 학교 서비스 항목이
   assert.equal(cst(res, 'S1').status, '통과'); assert.equal(cst(res, 'S5').status, '통과'); assert.equal(cst(res, 'G1').status, '통과');
   for (const id of ['jeongmun', 'baebong']) for (const k of ['S2', 'S3', 'S4']) assert.equal(st(res, id, k).status, '통과', `${id} ${k}`);
 });
+
+// ───────── failclosed(2026-12-08): 비상 기본값(정문 값)이 다른 학교로 새는 길 ─────────
+const EMG = {
+  patterns: [{ id: 'neis-code', re: '7010457' }, { id: 'coord', re: '37\\.4616' }],
+  scan: ['weather/js/**', 'tray/js/**'], exclude: ['**/test/**'],
+  allow: [{ file: 'tray/js/core.js', ids: ['neis-code'], evidence: [{ includes: 'GUARDED_BY_IDENT' }], 이유: 't' }]
+};
+const runE = (root) => runGuard(root, Object.assign({}, RULES, { emergencyDefaults: EMG }), { school: 'all' }).res;
+const gE = (res, iid) => res.common.find((x) => x.id === iid);
+
+test('G2: 규칙이 없으면 이 검사는 나오지 않는다(예전 규칙 파일도 그대로 동작)', () => {
+  const root = makeRepo(); const res = run(root);
+  assert.equal(res.common.find((x) => x.id === 'G2'), undefined); assert.equal(st(res, 'bbb', 'G3'), undefined);
+  cleanup(root);
+});
+test('G2: 허용 목록 밖에서 정문 값을 쓰면 실패하고, 값은 출력하지 않는다', () => {
+  const root = makeRepo((r) => put(r, 'weather/js/new-thing.js', "var code = cfg.code || '7010457';"));
+  const it = gE(runE(root), 'G2'); assert.equal(it.status, '실패');
+  assert.match(it.detail, /weather\/js\/new-thing\.js:1 \[neis-code\] 허용 목록에 없는/); assert.ok(!it.detail.includes('7010457'));
+  cleanup(root);
+});
+test('G2: 허용돼 있어도 보호 코드(증거 글자)가 없으면 실패, 있으면 통과', () => {
+  const bad = makeRepo((r) => put(r, 'tray/js/core.js', "var c = p.code || '7010457';"));
+  const b = gE(runE(bad), 'G2'); assert.equal(b.status, '실패'); assert.match(b.detail, /보호 코드\(증거 글자\)가 없어요/);
+  const ok = makeRepo((r) => put(r, 'tray/js/core.js', "var c = p.code || '7010457'; // GUARDED_BY_IDENT"));
+  assert.equal(gE(runE(ok), 'G2').status, '통과');
+  cleanup(bad); cleanup(ok);
+});
+test('G2: 주석 줄과 시험 폴더의 정문 값은 보지 않는다 · 좌표도 잡는다', () => {
+  const root = makeRepo((r) => { put(r, 'weather/js/a.js', "// 정문 코드 7010457 설명\n/* 37.4616 */\n * 7010457"); put(r, 'weather/js/test/t.js', "var x = '7010457';"); });
+  assert.equal(gE(runE(root), 'G2').status, '통과');
+  const r2 = makeRepo((r) => put(r, 'weather/js/b.js', 'var LAT = 37.4616;'));
+  assert.match(gE(runE(r2), 'G2').detail, /\[coord\]/);
+  cleanup(root); cleanup(r2);
+});
+test('G3: 다른 학교 프로필에 칸에 필요한 값이 없으면 실패(칸·오류 종류만), 다 있으면 통과, 기본 학교는 통과', () => {
+  const school = fs.readFileSync(path.join(REPO, 'weather/js/school.js'), 'utf8');
+  const good = makeRepo((r, { B }) => { put(r, 'weather/js/school.js', school); writeProfile(r, Object.assign({}, B, { lat: 37.5, lon: 127, level: 'els', airStation: '가나구', features: { msgbox: false, gallery: false } })); });
+  const g = runE(good); assert.equal(st(g, 'bbb', 'G3').status, '통과'); assert.equal(st(g, 'aaa', 'G3').status, '통과');
+  const bad = makeRepo((r, { B }) => { put(r, 'weather/js/school.js', school); writeProfile(r, Object.assign({}, B, { features: { msgbox: false, gallery: false } })); });
+  const it = st(runE(bad), 'bbb', 'G3'); assert.equal(it.status, '실패');
+  assert.match(it.detail, /weather\/no-coord/); assert.match(it.detail, /timetable\/no-level/); assert.match(it.detail, /airquality\/no-station/); assert.ok(!/가나|마바|7000002/.test(it.detail));
+  cleanup(good); cleanup(bad);
+});
+test('현재 저장소: G2(비상 기본값 보호)·G3 가 모두 통과한다', () => {
+  const rules = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/school-guard/rules.json'), 'utf8'));
+  const res = runGuard(REPO, rules, { school: 'all' }).res;
+  assert.equal(gE(res, 'G2').status, '통과'); for (const id of ['jeongmun', 'baebong']) assert.equal(st(res, id, 'G3').status, '통과', id);
+});

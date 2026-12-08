@@ -18,6 +18,7 @@ const ymAdd = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(4, 6) -
 const lastDay = ym => new Date(+ym.slice(0, 4), +ym.slice(4, 6), 0).getDate();
 
 async function call(from, to, course) {
+  if (TT.SCHOOL.closed) throw new Error('school-closed'); // 학교 코드를 못 읽은 학교: 정문 값으로 돌아가지 않고 요청하지 않아요
   const q = { Type: 'json', pIndex: 1, pSize: 100, ATPT_OFCDC_SC_CODE: TT.SCHOOL.atpt, SD_SCHUL_CODE: TT.SCHOOL.code, AA_FROM_YMD: from, AA_TO_YMD: to };
   if (course) q.SCHUL_CRSE_SC_NM = course;
   const key = TT.neisKey ? TT.neisKey() : ''; if (key) q.KEY = key;

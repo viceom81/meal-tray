@@ -282,7 +282,10 @@ let weeks = {}, photos = {}, foodCut = {}, cur = null, loading = {};
 let editing = null;
 const BG = "tray_bg.jpg";
 const SCP = (window.JMSchool && JMSchool.profile) || {}; // 여러 학교(weather/js/school.js): 상황판과 같은 학교의 급식
-const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=" + encodeURIComponent(SCP.atpt || "B10") + "&SD_SCHUL_CODE=" + encodeURIComponent(SCP.code || "7010457");
+// 닫힌 실패(2026-12-08): 정문이 아닌 학교는 학교 코드가 없으면 정문 코드로 돌아가지 않아요 → NEIS = ""(나이스를 부르지 않음 · 「확인 못 함」). 정문은 지금과 같아요.
+const SCI = (window.JMSchool && JMSchool.ident) ? JMSchool.ident("meal") : null;
+const NEIS = (SCI && !SCI.ok) ? "" : "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=" + encodeURIComponent(SCI ? SCI.atpt : (SCP.atpt || "B10")) + "&SD_SCHUL_CODE=" + encodeURIComponent(SCI ? SCI.code : (SCP.code || "7010457"));
+const mealFail = (c) => { try { if (window.JMSchool && JMSchool.failSoft) JMSchool.failSoft("meal", c, ["meal"]); } catch(e){} };
 const KIM = ["김치","깍두기","섞박지","겉절이","단무지","피클","무생채","소박이"];
 const FRU = ["감","배","사과","귤","키위","메론","멜론","수박","참외","포도","파인애플","바나나","오렌지","딸기","자두","복숭아","한라봉","천혜향","레드향","망고","블루베리","체리","방울토마토","요구르트","요플레","요거트","주스","푸딩","아이스"];
 const SOUP = ["국","찌개","탕","개장","전골","수제비","스프","짬뽕","우동"];
@@ -542,14 +545,16 @@ renderAll();
 
 async function loadWeek(m){
   if (weeks[m] !== undefined || loading[m]) return;
+  if (!NEIS){ weeks[m] = undefined; $("#msg").textContent = "이 학교 급식 정보를 확인하지 못했어요. " + ((window.JMSchool && JMSchool.failNote) ? JMSchool.failNote("school-code") : ""); return; }   // 정문 코드로 나가지 않아요
   loading[m] = true; renderAll();
   const fri = new Date(toDate(m)); fri.setDate(fri.getDate()+4);
   try{
     const j = await fetch(`${NEIS}&MLSV_FROM_YMD=${m}&MLSV_TO_YMD=${ymd(fri)}`).then(r => r.json());
+    if (!j.mealServiceDietInfo && j.RESULT && j.RESULT.CODE && j.RESULT.CODE !== "INFO-200") mealFail("bad-data");   // 나이스가 오류 답을 줬을 때(급식이 없는 주는 INFO-200)
     const rows = (j.mealServiceDietInfo && j.mealServiceDietInfo[1].row || []).filter(r => r.MMEAL_SC_NM === "중식");
     weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(r.DDISH_NM.split("<br/>"))}))} : null;
   }catch(e){
-    weeks[m] = undefined; $("#msg").textContent = "나이스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+    weeks[m] = undefined; $("#msg").textContent = "나이스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요."; mealFail("fetch");
   }
   loading[m] = false; renderAll();
 }

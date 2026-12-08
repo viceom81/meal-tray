@@ -164,12 +164,13 @@ with sync_playwright() as p:
         check(not leak, '(g) %s: 화면 글자에 학교 이름·캐릭터·정문 정보 없음 %s' % (tag, leak))
         check(info['icons'] == 0, '(g) %s: 정문 아이콘·manifest 링크 없음' % tag)
         bad = [u for u in reqs if re.search(r'script\.google\.com|/data/|/photos|schools/index\.json|manifest', u)]   # 브라우저가 미리 받아 두는 그림·코드 파일은 화면에 나오지 않아요. 자료·서버 요청은 없어야 해요
-        check(not bad, '(g) %s: 자료·서버·manifest 요청 없음 %s' % (tag, bad[:3]))
+        gasreq = [u for u in bad if 'script.google.com' in u]; bad = [u for u in bad if 'script.google.com' not in u]   # 고장 신고(failclosed): 모르는 학교 주소는 관리자에게 신고 1건(서버 요청 1번)만 보내요 — 그 밖의 자료·서버 요청은 없어야 해요
+        check(not bad and len(gasreq) <= 1, '(g) %s: 자료·서버·manifest 요청 없음(고장 신고 1건만 허용) %s' % (tag, (bad + gasreq)[:3]))
         if tag == 'board': gp.screenshot(path=os.path.join(OUT, 'invalid-school.png'))
         if tag in ('board', 'typo'):
             # 같은 출처의 다른 문서에서 진짜 저장소 확인: 이 접속이 아무것도 쓰지 않았어야 해요
             st2 = gx.new_page(); st2.goto('http://wt.test/weather/schools/index.json'); st2.wait_for_timeout(300)
-            check(st2.evaluate("[localStorage.length, sessionStorage.length]") == [0, 0], '(g) %s: 기기·탭 저장소에 쓴 것 없음' % tag)
+            check(st2.evaluate("[Object.keys(localStorage).filter(k => !/^jm\\.fail\\./.test(k)).length, sessionStorage.length]") == [0, 0], '(g) %s: 기기·탭 저장소에 쓴 것 없음(고장 신고 보관 jm.fail.* 만 허용)' % tag)
         real = [e for e in gerr if 'Failed to load' not in e]
         check(not real, '(g) %s: 콘솔 오류 없음 %s' % (tag, str(real)[:150]))
         gx.close()

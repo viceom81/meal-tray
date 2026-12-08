@@ -450,6 +450,62 @@ export function checkServices(ctx, id) {
   return out;
 }
 
+// ───────────────────────── 비상 기본값(정문 값)이 다른 학교로 새는 길 (failclosed, 2026-12-08) ─────────────────────────
+/** school.js 의 순수 함수 모음(JMSchoolCore) 읽기 — 격리된 vm 에서 export 만 읽어요 */
+export function loadSchoolCore(ctx) {
+  const t = readText(ctx.root, servicePaths(ctx.rules).runtime); if (t == null) return null;
+  const mod = { exports: {} };
+  try { vm.runInNewContext(t, { module: mod, URL, URLSearchParams, JSON, Object, Date, Math }, { timeout: 2000 }); } catch { return null; }
+  return mod.exports && typeof mod.exports === 'object' ? mod.exports : null;
+}
+const stripComment = (line) => line.replace(/\s\/\/\s.*$/, '').replace(/\/\*.*?\*\//g, '');
+const isCommentLine = (line) => /^\s*(\/\/|\*|\/\*|<!--)/.test(line);
+/** G2: 코드에 적힌 정문 값(나이스 코드·시도 B10·좌표·격자·정문 서버 주소·정문 반 목록)이 「닫힌 실패」 보호 없이 비상 기본값으로 쓰이면 실패.
+ *  규칙: rules.emergencyDefaults = { patterns:[{id,re}], scan:[glob], exclude:[glob], allow:[{file, ids, evidence:[{file?,includes}], 이유}] }.
+ *  허용은 evidence(보호 코드가 실제로 들어 있다는 글자)가 있을 때만 — 보호 코드를 지우면 바로 실패해요. 값 자체는 출력하지 않고 파일:줄·종류만 써요. */
+export function checkEmergencyDefaults(ctx) {
+  const R = ctx.rules && ctx.rules.emergencyDefaults;
+  if (!R) return [];
+  const title = '비상 기본값(정문 값)이 다른 학교로 새는 길 없음(닫힌 실패)';
+  const pats = (R.patterns || []).map((p) => ({ id: p.id, re: new RegExp(p.re) }));
+  const files = ctx.files.filter((f) => anyGlob(R.scan || [], f) && !anyGlob(R.exclude || [], f));
+  const hits = [];
+  for (const f of files) {
+    const t = readText(ctx.root, f); if (t == null) continue;
+    t.split('\n').forEach((line, i) => {
+      if (isCommentLine(line)) return;
+      const code = stripComment(line);
+      for (const p of pats) if (p.re.test(code)) hits.push({ file: f, line: i + 1, id: p.id });
+    });
+  }
+  const evOk = (a) => (a.evidence || []).length > 0 && a.evidence.every((e) => { const t = readText(ctx.root, e.file || a.file); return t != null && t.includes(e.includes); });
+  const bad = [], used = new Set();
+  for (const h of hits) {
+    const a = (R.allow || []).find((x) => x.file === h.file && (!x.ids || x.ids.includes(h.id)));
+    if (!a) { bad.push(`${h.file}:${h.line} [${h.id}] 허용 목록에 없는 정문 값 사용 — 닫힌 실패 보호를 넣고 rules.json emergencyDefaults.allow 에 이유·증거와 함께 적어요`); continue; }
+    if (!evOk(a)) { bad.push(`${h.file}:${h.line} [${h.id}] 허용돼 있지만 보호 코드(증거 글자)가 없어요 — 닫힌 실패 보호가 지워졌어요`); continue; }
+    used.add(a);
+  }
+  const stale = (R.allow || []).filter((a) => !used.has(a) && !ctx.files.includes(a.file)); // 파일이 없어진 허용(정리 대상)
+  const detail = bad.join('\n');
+  if (bad.length) return [item('G2', title, FAIL, detail, [...new Set(bad.map((b) => b.split(':')[0]))])];
+  return [item('G2', title + ` (사용처 ${hits.length}곳 모두 보호 확인${stale.length ? `, 사라진 허용 ${stale.length}건` : ''})`, OK)];
+}
+/** G3(학교별): 프로필에 칸마다 필요한 값(나이스 코드·좌표·시간표 종류·측정소·메시지함 학교 표시·갤러리 주소·이름·manifest)이 다 있는지 — 없으면 그 칸은 「확인 못 함」이 되고 고장 신고가 가요 */
+export function checkFailClosedProfile(ctx, id) {
+  if (!ctx.rules || !ctx.rules.emergencyDefaults) return [];
+  const S = ctx.schools[id], p = S.json || S.js, isDefault = ctx.defaultId === id, title = '프로필에 칸마다 필요한 값이 다 있음(없으면 그 칸 「확인 못 함」 + 고장 신고)';
+  if (isDefault) return [item('G3', '기본 학교: 값이 없으면 정문 기본값(자기 자신의 값)으로 동작', OK)];
+  const core = loadSchoolCore(ctx);
+  if (!p || !core || typeof core.problems !== 'function') return [item('G3', title, WARN, 'school.js 의 점검 함수(JMSchoolCore.problems)를 읽지 못했어요', ['weather/js/school.js'])];
+  const feats = (p.features && typeof p.features === 'object') ? p.features : {};
+  const has = (n) => (Object.prototype.hasOwnProperty.call(feats, n) ? !!feats[n] : true);
+  const pr = core.problems(p, has);
+  return pr.length
+    ? [item('G3', title, FAIL, pr.map((x) => `${x.slot}/${x.code} (영향: ${(x.affects || []).join(',')})`).join('\n'), [`weather/schools/${id}.json`, `weather/schools/${id}.js`])]
+    : [item('G3', title, OK)];
+}
+
 // ───────────────────────── 공용(원칙 3 닫힌 실패) ─────────────────────────
 export function checkCommon(ctx) {
   const out = [];
@@ -463,6 +519,7 @@ export function checkCommon(ctx) {
     '지금 school.js(resolveId)는 알 수 없는 학교 주소(?school=오타)나 깨진 프로필이면 기본 학교(정문)로 열어요. 원칙 3(안내만 보여 주기)은 아직 코드로 지켜지지 않아요. 공용 파일이라 이 작업에서는 고치지 않았고, 고치려면 정문 승인이 필요해요.', ['weather/js/school.js']));
   else out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', OK, '기본 학교로 대신 열기 코드가 보이지 않아요(정적 확인)'));
   out.push(...checkServicesCommon(ctx));
+  out.push(...checkEmergencyDefaults(ctx));
   return out;
 }
 
@@ -475,7 +532,7 @@ export function runGuard(root, rules, opt = {}) {
   const res = { root: path.basename(path.resolve(root)), defaultSchool: ctx.defaultId, common: checkCommon(ctx), schools: {} };
   for (const id of want) {
     if (!ctx.schools[id]) { res.schools[id] = { status: FAIL, items: [item('A0', '학교 찾기', FAIL, '알 수 없는 학교 id')] }; continue; }
-    const items = [...checkProfiles(ctx, id), ...checkMixing(ctx, id), ...(dup[id] || []), ...checkApproval(ctx, id), ...checkChecklist(ctx, id, pages), ...checkServices(ctx, id)];
+    const items = [...checkProfiles(ctx, id), ...checkMixing(ctx, id), ...(dup[id] || []), ...checkApproval(ctx, id), ...checkChecklist(ctx, id, pages), ...checkServices(ctx, id), ...checkFailClosedProfile(ctx, id)];
     res.schools[id] = { status: worst(items.map((x) => x.status)), items };
   }
   res.overall = worst([...res.common.map((x) => x.status), ...Object.values(res.schools).map((s) => s.status)]);

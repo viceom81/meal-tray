@@ -61,6 +61,10 @@ def run_board_real(p, W, Ht, tag):
         r = route.request
         try: act = json.loads(r.post_data or '{}').get('action')
         except Exception: act = None
+        try: isfail = json.loads(r.post_data or '{}').get('app') == '고장신고'
+        except Exception: isfail = False
+        if isfail:  # 자동 고장 신고(failclosed): 이 시험은 사용자가 쓰는 의견 칸만 세요 — 신고는 받은 것으로만 답해요
+            route.fulfill(status=200, body='{"ok":true,"id":"FX"}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}); return
         if act != 'msgFeedback':  # 상황판의 다른 서버 호출(메시지함·방문 수 등)은 조용히 거절
             route.fulfill(status=200, body='{"ok":false,"error":"test"}', content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}); return
         reqs.append({'method': r.method, 'ct': r.headers.get('content-type', ''), 'body': r.post_data or ''})

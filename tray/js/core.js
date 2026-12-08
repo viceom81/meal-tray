@@ -28,7 +28,9 @@
   var SOUP = ['국', '찌개', '탕', '개장', '전골', '수제비', '스프', '짬뽕', '우동'];
   // 여러 학교(../weather/js/school.js): 상황판과 같은 학교의 급식(없으면 정문 B10/7010457)
   var SCP = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.profile) || {};
-  var NEIS = 'https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=' + encodeURIComponent(SCP.atpt || 'B10') + '&SD_SCHUL_CODE=' + encodeURIComponent(SCP.code || '7010457');
+  // 닫힌 실패(2026-12-08): 정문이 아닌 학교는 학교 코드가 없으면 정문 코드로 돌아가지 않아요 → NEIS = ''(나이스를 부르지 않음 · 화면은 「확인 못 함」). 정문은 지금과 같아요.
+  var SCI = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.ident) ? window.JMSchool.ident('meal') : null;
+  var NEIS = (SCI && !SCI.ok) ? '' : 'https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=' + encodeURIComponent(SCI ? SCI.atpt : (SCP.atpt || 'B10')) + '&SD_SCHUL_CODE=' + encodeURIComponent(SCI ? SCI.code : (SCP.code || '7010457'));
 
   function clean(s) {
     s = s.replace(/<[^>]+>/g, '').trim().replace(/^[@n*#]+/, '').replace(/\([^)]*\)/g, '').replace(/\s*&.*$/, '').replace(/(.)\*.*$/, '$1').split('/')[0];

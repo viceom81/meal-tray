@@ -64,7 +64,14 @@ const CONFIG = {
   kmaIconBase: 'img/kma/'      // 기상청 아이콘 폴더(웹앱 기준)
 };
 
-if (SP) {
+// 닫힌 실패(2026-12-08): 정문이 아닌 학교는 프로필에 좌표·격자·측정소가 없으면 위의 정문 값(37.4616 / 59·124 / 관악구)으로 돌아가지 않고 비워요(null = 「확인 못 함」, getBoardData 가 네트워크를 부르지 않아요).
+if (SP && typeof window !== 'undefined' && window.JMSchool && window.JMSchool.strict) {
+  CONFIG.schoolName = SP.name || ''; CONFIG.address = SP.address || '';
+  const okLL = typeof SP.lat === 'number' && typeof SP.lon === 'number' && isFinite(SP.lat) && isFinite(SP.lon) && SP.lat >= 32 && SP.lat <= 39.5 && SP.lon >= 123 && SP.lon <= 132.5;
+  CONFIG.lat = okLL ? SP.lat : null; CONFIG.lon = okLL ? SP.lon : null;
+  CONFIG.kmaGrid = (SP.kma && SP.kma.nx && SP.kma.ny) ? { nx: SP.kma.nx, ny: SP.kma.ny } : (okLL && window.WeatherData && window.WeatherData.latLonToGrid ? window.WeatherData.latLonToGrid(SP.lat, SP.lon) : null);
+  CONFIG.airStation = SP.airStation || '';
+} else if (SP) {
   if (SP.name) CONFIG.schoolName = SP.name;
   if (SP.address) CONFIG.address = SP.address;
   if (typeof SP.lat === 'number' && typeof SP.lon === 'number') { CONFIG.lat = SP.lat; CONFIG.lon = SP.lon; }

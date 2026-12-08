@@ -54,7 +54,8 @@
 
   // ===== 해 뜨고 지는 시각 → 새벽·낮·노을·밤 =====
   function solarTimes(d) { // 자료가 없을 때 쓰는 간단 계산(학교 위치, 오차 몇 분)
-    var KC = (CFG && CFG.kma) || {}, lat = (typeof KC.lat === 'number' ? KC.lat : 37.4616) * Math.PI / 180, lon = typeof KC.lon === 'number' ? KC.lon : 126.9164, tz = 9; // 학교 프로필 좌표
+    var KC = (CFG && CFG.kma) || {}, NOLL = !!(window.JMSchool && JMSchool.strict) && !(typeof KC.lat === 'number' && typeof KC.lon === 'number'); // 닫힌 실패(2026-12-08): 정문이 아닌 학교의 좌표가 없으면 정문 좌표 대신 나라 가운데(36.5, 127.8)로 어림 계산
+    var lat = (typeof KC.lat === 'number' ? KC.lat : NOLL ? 36.5 : 37.4616) * Math.PI / 180, lon = typeof KC.lon === 'number' ? KC.lon : NOLL ? 127.8 : 126.9164, tz = 9; // 학교 프로필 좌표
     var start = new Date(d.getFullYear(), 0, 0), N = Math.floor((d - start) / 86400000);
     var g = 2 * Math.PI / 365 * (N - 1);
     var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));

@@ -400,12 +400,17 @@
           (rp ? '<div class="reply"><textarea class="ta" id="replyTxt" rows="3" maxlength="1000" placeholder="답장(그 기기 메시지함에 보여요)"></textarea><div class="row-end"><button type="button" class="btn" data-act="mReply" data-id="">닫기</button><button type="button" class="btn main" data-act="mSend" data-id="' + esc(m.id) + '" data-to="' + esc(m.uid) + '" data-school="' + esc(id) + '">보내기</button></div></div>' : '') : '') + '</li>';
     }).join('') : '<li class="empty sm">메시지가 없어요.</li>';
     var KIND = { bug: '🐞 고장·불편', wish: '💡 바라는 기능', praise: '💖 칭찬', etc: '📝 기타' };
+    // 고장 신고(2026-12-08 failclosed): 화면이 학교 설정·자료를 못 읽으면 보드가 스스로 보내요(app='고장신고'). 안 읽은 신고를 맨 위에 학교별로 알려요.
+    var isFail = function (x) { return x && x.app === '고장신고'; };
+    var failUn = (j.fb || []).filter(function (x) { return isFail(x) && !x.read && (id || f === '*' || (x.school || 'jeongmun') === f) && (!id || (x.school || 'jeongmun') === id); }), failBy = {};
+    failUn.forEach(function (x) { var sc = x.school || 'jeongmun'; failBy[sc] = (failBy[sc] || 0) + 1; });
+    var failBanner = failUn.length ? '<div class="banner bad" role="status"><b>🚨 고장 신고 ' + failUn.length + '건</b> (안 읽음) — ' + Object.keys(failBy).map(function (sc) { return esc(shortOf(sc)) + ' ' + failBy[sc] + '건'; }).join(' · ') + '. 아래 「앱 의견」에서 어느 칸·어떤 오류인지 보고, 확인하면 「읽음」을 눌러 주세요.</div>' : '';
     var fl = fbs.length ? fbs.slice(0, 60).map(function (x) {
-      return '<li class="msg' + (x.read ? '' : ' un') + '"><div class="mh"><span class="tag sc">' + esc(shortOf(x.school || 'jeongmun')) + '</span><b>' + esc(KIND[x.kind] || x.kind) + ' · ' + esc(x.app) + '</b><time>' + when(x.t) + '</time></div>' + (x.title ? '<p><b>' + esc(x.title) + '</b></p>' : '') + '<p>' + esc(x.text) + '</p>' + (x.contact ? '<p class="sub">연락: ' + esc(x.contact) + '</p>' : '') +
+      return '<li class="msg' + (x.read ? '' : ' un') + '"><div class="mh"><span class="tag sc">' + esc(shortOf(x.school || 'jeongmun')) + '</span><b>' + (isFail(x) ? '🚨 고장 신고' : esc(KIND[x.kind] || x.kind) + ' · ' + esc(x.app)) + '</b><time>' + when(x.t) + '</time></div>' + (x.title ? '<p><b>' + esc(x.title) + '</b></p>' : '') + '<p>' + esc(x.text) + '</p>' + (x.contact ? '<p class="sub">연락: ' + esc(x.contact) + '</p>' : '') +
         '<div class="ma">' + (x.read ? '<span class="sub">읽음</span>' : '<button type="button" class="btn sm" data-act="fRead" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">읽음</button>') + '<button type="button" class="btn sm" data-act="fDel" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">지우기</button></div></li>';
     }).join('') : '<li class="empty sm">앱 의견이 없어요.</li>';
     var bcBox = id ? '<div class="bc"><h4>📢 ' + esc(shortOf(id)) + ' 메시지함 전체 공지</h4><textarea class="ta" id="bcTxt" rows="2" maxlength="1000" placeholder="이 학교 메시지함 기기 모두에게"' + (ro() ? ' disabled' : '') + '></textarea><div class="row-end"><button type="button" class="btn main" data-act="bcSend" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>보내기</button></div></div>' : '';
-    return chips + '<div class="grid2"><section class="panel"><h3>받은편지함 <small>' + msgs.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length + '개 안 읽음</small></h3>' + bcBox + '<ul class="msgs">' + ml + '</ul></section>' +
+    return failBanner + chips + '<div class="grid2"><section class="panel"><h3>받은편지함 <small>' + msgs.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length + '개 안 읽음</small></h3>' + bcBox + '<ul class="msgs">' + ml + '</ul></section>' +
       '<section class="panel"><h3>앱 의견 <small>상황판·글자 짝꿍 「개발자에게 의견 보내기」</small></h3><ul class="msgs">' + fl + '</ul></section></div>' +
       (S.old && !id ? '<p class="note">ℹ️ 서버 업데이트 전이라 학교 칸이 없어 모든 글이 정문으로 보여요.</p>' : '');
   }
