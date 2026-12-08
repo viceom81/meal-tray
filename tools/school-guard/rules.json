@@ -77,5 +77,24 @@
       "kind": "intentional",
       "이유": "에이랩 갤러리는 모든 학교가 한 목록을 보는 설계(docs/alab-multischool.md). 학교별 숨기기는 프로필 galleryHide."
     }
+  },
+
+  "entryCarry": {
+    "_설명": "입구 페이지(상황판을 거치지 않고 열리면 ../weather/ 로 되돌려 보내는 페이지)의 이동 코드가 학교 지정(?school=)을 이어 주는지 검사하는 규칙(G2, docs/school-isolation.md). 입구 목록은 적지 않고 저장소에서 「weather/ 로 이동시키는 코드」를 찾아 정해요. canonical = 모든 입구가 글자 그대로(공백 무시) 갖는 학교 지정 잇기 함수 — 이 함수는 school.js 보다 먼저 돌아야 해서 각 입구 <head> 맨 위 script 안에 같은 글로 둬요(바꾸려면 이 글과 모든 입구를 함께). 없음·jeongmun 이면 '' (주소가 예전과 똑같음), 그 밖의 값(모르는 값 포함)은 &school=<그 값> 으로 이어요.",
+    "canonical": "function carry(s){ var m=/[?&]school=([^&#]*)/.exec(s), d; if(!m) return ''; try{ d=decodeURIComponent(m[1].replace(/\\+/g,' ')).trim().toLowerCase(); }catch(e){ d=null; } return (d==='' || d==='jeongmun') ? '' : '&school='+m[1]; }",
+    "scanExclude": [
+      "docs/**",
+      "**/test/**",
+      "**/tests/**",
+      "tools/**",
+      "vendor/**",
+      "**/node_modules/**",
+      "weather/mockup/**",
+      "weather/devnotes/**"
+    ],
+    "skip": [
+      { "glob": "hangul/js/app.js", "이유": "글자 짝꿍 단독 앱(hangul/)은 학교 구분 기능(school.js)이 없는 별개 앱이에요. 학습지 창 열기 주소에 학교 지정이 없는 것은 알려진 한계 — 이 앱에 학교 구분을 넣을 때 함께 고쳐요." },
+      { "glob": "weather/js/tour-guard.js", "이유": "둘러보기(?tour=1) 끝내기의 상황판 주소(boardUrl)가 학교 지정을 잇지 않아요. 이 파일은 모든 화면이 ?v= 로 불러서 고치려면 판 번호를 올려 여러 화면(정문 상황판 포함)을 함께 바꿔야 해서 이번 입구 수정에서는 제외 — 사용자 결정 필요." }
+    ]
   }
 }

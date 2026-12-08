@@ -53,5 +53,15 @@
 | 메시지함·원격 제어 서버 | 정문과 배봉이 같은 `…/exec` · 클라이언트가 `school` 을 보내고 응답이 같은 값일 때만 씀(`msgbox.js schoolProbe`·`remote-ctl.js schoolOk`) | 새 서버 코드(Code.gs school 처리) 배포 여부에 달림 — 배포는 사용자 |
 | 설치 앱 scope | 정문(`/meal-tray/`)과 배봉이 같은 scope, 앱 id 만 달라요 | 같은 기기에 둘 다 설치하면 링크 열기 앱이 헷갈릴 수 있음(바꾸면 정문 manifest 영향 — 안 바꿈) |
 | 서비스워커 캐시 | `jm-board-shell-<판>` 한 칸에 화면 껍데기(html·js·그림)만 | 학교 자료 없음 → 섞임 없음 |
-| 상황판 직접 입구 가드 | 급식판·달력·시간표는 직접 주소로 오면 `../weather/` 로 보내요(학교 값 없음) | 규칙상 정문으로 감. 배봉은 배봉 상황판 주소로 들어와야 해요 |
+| 상황판 직접 입구 가드 | 급식 첫 화면·급식판·시간표·달력(`calendar/index.html`·`print.html`)은 직접 주소로 오면 `../weather/?via=…` 로 보내요. **2026-12-08 수정**: `?school=<정문이 아닌 값>` 이 있으면 그 값을 그대로 이어요(`&school=<값>`, 모르는 값·한글도). 없음·`jeongmun` 은 예전과 글자 그대로 같은 주소 | 이어진 값이 모르는 학교면 상황판이 「학교를 찾을 수 없어요」 안내만 보여요(원칙 3). 규칙은 school-guard **G2**(아래 5장)가 지켜 봐요 |
 | 급식 `abacus` 카운터 | `index.html` NS | 이번에 다른 학교는 `-<id>` 접미사로 분리 |
+
+## 5. 입구 페이지의 이동 코드 규칙 (school-guard G2, 2026-12-08)
+
+상황판을 거치지 않고 열린 입구 페이지가 `../weather/` 로 되돌려 보낼 때 `?school=` 를 떨어뜨리면 배봉초·모르는 값도 정문 상황판으로 열려요. 그래서:
+
+- **한 곳 규칙**: 이음 함수 `carry(L.search)` 한 개를 모든 입구 `<head>` 맨 위 「상황판 거쳐 오기」 script 안에 **같은 글**로 둬요(학교 구분 코드 `school.js` 보다 먼저 돌아야 해서 따로 파일로 빼지 않고 인라인 — 추가 요청·로딩 순서 의존이 없어요). 글은 `tools/school-guard/rules.json` 의 `entryCarry.canonical` 이 기준이에요.
+- **동작**: `?school=` 가 없거나 비었거나 `jeongmun`(대소문자·공백 무시, school.js 와 같은 판정)이면 `''` → 이동 주소는 예전과 똑같이 `…/?via=<이름>`. 그 밖의 값은 **받은 글자 그대로**(다시 인코딩하지 않음) `&school=<값>` 을 붙여요. 여러 개면 첫 값(school.js 의 `URLSearchParams.get` 과 같아요).
+- **새 입구를 더할 때**: 기존 입구(예: `tray/index.html`)의 첫 script 를 그대로 복사하고 `VIA`·`HOME` 만 바꿔요. 이음 없이 `weather/` 로 보내는 코드를 넣으면 `node tools/school-guard/guard.mjs` 의 **G2 가 실패**하고 파일·줄을 알려 줘요(입구 목록은 적지 않고 저장소에서 「weather/ 로 이동시키는 코드」를 찾아요. `<meta refresh>` 는 이을 수 없어서 실패). 이동 주소를 `JMSchool.url(…)` 로 만드는 페이지는 통과.
+- **알려진 예외**(`entryCarry.skip`, 이유가 적혀 있고 G2 가 「주의」로 계속 보여 줘요): 글자 짝꿍 단독 앱 `hangul/js/app.js`(학교 구분 기능 없는 별개 앱), `weather/js/tour-guard.js`(둘러보기 끝내기 주소).
+- 시험: `node --test tools/school-guard/test/entry-carry.test.mjs`(실제 입구 코드를 꺼내 돌려 보는 표 시험 + G2 규칙), `python3 weather/test/school/entry-carry.pw.py <출력폴더> [--compare=<수정 전 matrix.json>]`(입구 × 학교 지정 최종 주소·화면·픽셀 표).
