@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "note": "종합 점검 설정(공개 파일, 비밀 없음). 값을 바꾸면 tools/hub-health/collect.mjs 와 허브 「종합 점검」 화면이 함께 따라요.",
+  "limits": {
+    "publish": { "warn": 800000000, "limit": 1000000000, "label": "게시 파일(GitHub Pages, 저장소 추적 파일 합계)" },
+    "repo": { "warn": 800000000, "limit": 1000000000, "label": "저장소 크기(.git 포함, GitHub 권장 1GB)" }
+  },
+  "watch": [
+    { "path": "weather/img", "label": "상황판 그림(weather/img)", "warn": 60000000, "limit": 100000000 },
+    { "path": "photos", "label": "급식 사진(photos)", "warn": 40000000, "limit": 80000000 },
+    { "path": "photos_food", "label": "음식만 오린 사진(photos_food)", "warn": 40000000, "limit": 80000000 },
+    { "path": "tray", "label": "급식판(tray)", "warn": 40000000, "limit": 80000000 },
+    { "path": "weather/schools", "label": "학교별 자료(weather/schools)", "warn": 40000000, "limit": 80000000 },
+    { "path": "weather/sounds", "label": "소리(weather/sounds)", "warn": 30000000, "limit": 60000000 }
+  ],
+  "topFiles": 15,
+  "historyKeep": 120,
+  "staleDays": 10,
+  "protect": [
+    "index.html",
+    "weather/index.html",
+    "weather/sw.js",
+    "weather/js/school.js",
+    "weather/js/config.js",
+    "weather/manifest.webmanifest",
+    "weather/schools/jeongmun.js",
+    "weather/schools/jeongmun.json"
+  ],
+  "tests": [
+    { "id": "school", "label": "학교 구분 시험", "cmd": ["node", "weather/test/school/school.test.mjs"] },
+    { "id": "hubcore", "label": "허브 순수 함수 시험", "cmd": ["node", "hub/test/core.test.mjs"] },
+    { "id": "hubserver", "label": "허브 서버 시험", "cmd": ["node", "hub/test/server.test.mjs"] },
+    { "id": "health", "label": "종합 점검 시험", "cmd": ["node", "hub/test/health.test.mjs"] },
+    { "id": "privacy", "label": "개인정보 점검(높음 0)", "cmd": ["node", "tools/privacy-audit/audit.mjs", "--school", "all", "--quiet", "--fail-on", "높음"] }
+  ]
+}

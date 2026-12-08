@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "note": "별도 저장소로 나눴거나 나눌 「단위」 목록(공개 파일, 비밀 없음). 새 단위는 아래에 한 줄(객체) 더하면 종합 점검 화면에 나와요. 상태: live(운영 중) · planned(계획) · shared(지금은 이 저장소 안에서 같이 씀)",
+  "units": [
+    {
+      "id": "alab",
+      "name": "에이랩 갤러리",
+      "repo": "viceom81/jm-gallery",
+      "site": "https://viceom81.github.io/jm-gallery/",
+      "status": "live",
+      "paths": [],
+      "note": "학교 프로필 servers.galleryBase 가 가리키는 별도 저장소(승인 작품 공개 목록)."
+    },
+    {
+      "id": "meal-photos",
+      "name": "급식 사진 보관",
+      "repo": "",
+      "site": "",
+      "status": "shared",
+      "paths": ["photos", "photos_food", "tray/photos_baebong"],
+      "note": "지금은 meal-tray 안(photos·photos_food·tray/photos_*). 한도에 가까워지면 별도 저장소로 나눌 후보."
+    }
+  ]
+}

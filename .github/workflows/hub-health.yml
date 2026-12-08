@@ -1,0 +1,42 @@
+name: 허브 종합 점검 자료
+
+# 매주 월요일 오전 6시 23분(한국시간) = 일요일 21:23 UTC, 그리고 손으로 실행.
+# tools/hub-health/collect.mjs 가 저장소 크기·정문 파일 해시·시험 결과를 모아 hub/data/health.json 하나만 새로 써요.
+# 비밀 키는 쓰지 않아요(자동으로 주어지는 GITHUB_TOKEN 은 이 실행 안에서 공개 API 읽기에만, 결과 파일에는 안 들어가요).
+# 허브 「종합 점검」 화면은 이 파일을 읽기만 해요(쓰기·반영 없음).
+on:
+  schedule:
+    - cron: "23 21 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hub-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 학교 프로필 마지막 배포(커밋 날짜)에 필요
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 점검 자료 만들기(시험 포함)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/hub-health/collect.mjs
+      - name: 저장소에 올리기
+        run: |
+          git config user.name "meal-tray-bot"
+          git config user.email "meal-tray-bot@users.noreply.github.com"
+          git add hub/data/health.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "허브 종합 점검 자료 갱신 ($(TZ=Asia/Seoul date +%m/%d))"
+          git pull --rebase origin main
+          git push origin main

@@ -1,0 +1,198 @@
+/*
+ * health-view.js — 「종합 점검」 화면(읽기 전용): window.JMHubHealthView
+ * ------------------------------------------------------------------------------------------------
+ * 불러오는 것(전부 같은 사이트 안 공개 파일, 키·토큰 없음, 쓰기 없음):
+ *   data/health.json(정기 실행하는 GitHub Actions 가 만든 점검 자료) · data/health-config.json · data/units.json · data/approved.json
+ *   ../weather/schools/index.json · <id>.json · 학교별 manifest · 정문 보호 파일(SHA-256 을 이 화면에서 직접 계산)
+ * 못 읽은 것은 모두 「확인 못 함」으로 보여요(오프라인·파일 없음에서도 화면이 죽지 않음).
+ * 서버(Apps Script)는 부르지 않아요 → 서버가 옛 버전이어도 이 화면은 그대로 동작해요.
+ */
+(function (g) {
+  'use strict';
+  var H = g.JMHubHealth, C = g.JMHubCore;
+  var BASE = '../weather/';
+  var D = null; // 앱이 넘겨 주는 도우미 { esc, render, schools }
+  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} };
+  var bound = false;
+
+  function esc(s) { return D && D.esc ? D.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ───── 불러오기: 실패해도 reject 하지 않고 { ok:false } ───── */
+  function jget(url) {
+    var done = false;
+    return new Promise(function (ok) {
+      var t = setTimeout(function () { if (!done) { done = true; ok({ ok: false, err: 'net' }); } }, 12000);
+      try {
+        fetch(url, { cache: 'no-cache' }).then(function (r) {
+          if (!r.ok) return { ok: false, err: 'http' };
+          return r.json().then(function (j) { return { ok: true, data: j }; }, function () { return { ok: false, err: 'json' }; });
+        }, function () { return { ok: false, err: 'net' }; }).then(function (x) { if (!done) { done = true; clearTimeout(t); ok(x); } });
+      } catch (e) { if (!done) { done = true; clearTimeout(t); ok({ ok: false, err: 'net' }); } }
+    });
+  }
+  function liveHash(rel) {
+    return new Promise(function (ok) {
+      var done = false, t = setTimeout(function () { if (!done) { done = true; ok(null); } }, 12000);
+      try {
+        fetch('../' + rel, { cache: 'no-store' }).then(function (r) { return r.ok ? r.arrayBuffer() : null; }, function () { return null; }).then(function (b) {
+          if (done) return; done = true; clearTimeout(t);
+          ok(b ? H.sha256(new Uint8Array(b)) : null);
+        }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
+      } catch (e) { if (!done) { done = true; clearTimeout(t); ok(null); } }
+    });
+  }
+  var PROFILE_OK = /^\.\.\/weather\/schools\/[a-z0-9-]+\.json$/;
+  var MANIFEST_OK = /^schools\/[a-z0-9-]+\/manifest\.webmanifest$/;
+
+  function load() {
+    if (S.loading) return Promise.resolve();
+    S.loading = true; S.started = true; if (D) D.render();
+    var cfgP = jget('data/health-config.json'), snapP = jget('data/health.json'), unitsP = jget('data/units.json'), apprP = jget('data/approved.json'), idxP = jget(BASE + 'schools/index.json');
+    return Promise.all([cfgP, snapP, unitsP, apprP, idxP]).then(function (r) {
+      S.cfg = r[0].ok ? r[0].data : null; S.snap = r[1].ok && r[1].data && r[1].data.v === 1 ? r[1].data : null; S.units = r[2].ok ? r[2].data : null; S.approved = r[3].ok ? r[3].data : null;
+      S.net = { cfg: r[0].ok, snap: r[1].ok, units: r[2].ok, approved: r[3].ok, index: r[4].ok };
+      var list = r[4].ok && r[4].data && Array.isArray(r[4].data.schools) ? r[4].data.schools.filter(function (s) { return s && C.SCHOOL_RE.test(s.id); }) : [];
+      S.defaultId = (r[4].ok && r[4].data && r[4].data['default']) || 'jeongmun';
+      if (!list.length && D && D.schools) list = D.schools().slice(); // 목록 파일을 못 읽으면 앱이 가진 목록(있으면)
+      S.sharedUrl = (g.WEATHER_CONFIG && g.WEATHER_CONFIG.suggestBox && g.WEATHER_CONFIG.suggestBox.msgApiUrl) || '';
+      var protect = (S.cfg && S.cfg.protect) || [];
+      var prof = Promise.all(list.map(function (s) {
+        var path = s.profile ? '../' + String(s.profile).replace(/^\/+/, '') : BASE + 'schools/' + s.id + '.json';
+        if (!PROFILE_OK.test(path)) path = BASE + 'schools/' + s.id + '.json';
+        return jget(path).then(function (x) { return { id: s.id, name: s.name, short: s.short, p: x.ok && x.data && typeof x.data === 'object' ? x.data : null, err: x.ok ? '' : x.err }; });
+      }));
+      var hashes = Promise.all(protect.map(function (rel) { return liveHash(rel).then(function (h) { return [rel, h]; }); }));
+      return Promise.all([prof, hashes]).then(function (rr) {
+        S.entries = rr[0];
+        S.live = {}; var got = 0; rr[1].forEach(function (x) { S.live[x[0]] = x[1]; if (x[1]) got++; }); S.liveErr = protect.length > 0 && !got;
+        return Promise.all(S.entries.filter(function (e) { return e.id !== S.defaultId && e.p && MANIFEST_OK.test(String(e.p.manifest || '')); }).map(function (e) {
+          return jget(BASE + e.p.manifest).then(function (x) { S.manifests[e.id] = x.ok && x.data ? { state: 'ok', start_url: x.data.start_url, id: x.data.id } : { state: x.err === 'net' ? 'unknown' : 'missing' }; });
+        }));
+      });
+    }).then(function () { S.at = Date.now(); }, function () { /* 어떤 경우에도 화면은 살아 있어야 해요 */ }).then(function () { S.loading = false; if (D) D.render(); });
+  }
+
+  /* ───── 그리기 도우미 ───── */
+  function chip(st, txt) { return '<span class="hs hs-' + esc(st) + '">' + esc(txt || H.LABEL[st] || st) + '</span>'; }
+  function dotFor(st) { return '<i class="hd hd-' + esc(st) + '" aria-hidden="true"></i>'; }
+  function day(iso) { var d = new Date(iso); if (!isFinite(d)) return '확인 못 함'; var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function meter(label, m, extra) {
+    if (!m || m.bytes == null) return '<div class="meter-box"><div class="meter-top"><b>' + esc(label) + '</b>' + chip('unknown') + '</div><p class="sub">크기를 읽지 못했어요(확인 못 함).</p></div>';
+    var w = m.limit ? H.pct(m.bytes, m.limit) : 0, wm = m.limit && m.warn ? H.pct(m.warn, m.limit) : null;
+    return '<div class="meter-box"><div class="meter-top"><b>' + esc(label) + '</b>' + chip(m.level, m.level === 'ok' ? '여유' : m.level === 'warn' ? '경고선 넘음' : '한도 넘음') + '</div>' +
+      '<div class="meter ' + esc(m.level) + '" role="img" aria-label="' + esc(label + ' ' + H.fmtBytes(m.bytes) + ' / 한도 ' + H.fmtBytes(m.limit)) + '"><i style="width:' + w + '%"></i>' + (wm != null ? '<span class="mk" style="left:' + wm + '%" title="경고선 ' + esc(H.fmtBytes(m.warn)) + '"></span>' : '') + '</div>' +
+      '<p class="meter-n"><b>' + esc(H.fmtBytes(m.bytes)) + '</b> / 한도 ' + esc(H.fmtBytes(m.limit)) + ' <small>(경고선 ' + esc(H.fmtBytes(m.warn)) + ' · ' + w + '%)</small></p>' + (extra || '') + '</div>';
+  }
+  function spark(series) {
+    if (!series || series.length < 2) return '';
+    var mx = Math.max.apply(null, series), mn = Math.min.apply(null, series), span = Math.max(1, mx - mn);
+    return '<div class="spark" role="img" aria-label="크기 증가 기록">' + series.slice(-40).map(function (v) { return '<span style="height:' + Math.max(8, Math.round((v - mn) / span * 80) + 12) + '%" title="' + esc(H.fmtBytes(v)) + '"></span>'; }).join('') + '</div>';
+  }
+  function sec(id, ttl, sub, st, body) { return '<section class="panel hsec" id="hs-' + id + '"><h3>' + ttl + ' ' + (st ? chip(st) : '') + (sub ? ' <small>' + sub + '</small>' : '') + '</h3>' + body + '</section>'; }
+
+  /* ───── 화면 ───── */
+  function model() {
+    var cap = H.capacity(S.snap, S.cfg);
+    var cl = H.buildChecklist({ entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl,
+      effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() });
+    var schools = H.schoolRows(S.entries, S.defaultId || 'jeongmun', cl, S.snap), units = H.unitRows(S.units, S.snap);
+    return { cap: cap, cl: cl, schools: schools, units: units };
+  }
+  function viewCap(m) {
+    var c = m.cap;
+    if (!c.known) return sec('cap', '📦 용량', '', 'unknown', '<div class="empty sm">점검 자료(data/health.json)를 읽지 못해서 크기를 몰라요. <small>정기 점검(GitHub Actions)이 아직 안 돌았거나 인터넷이 없을 수 있어요. 확인 못 함.</small></div>');
+    var tp = c.trends.publish, tr = c.trends.repo;
+    var folders = c.folders.map(function (f) {
+      var w = Math.max(f.bytes ? 1 : 0, f.pct);
+      return '<li class="frow"><span class="fn">' + dotFor(f.level) + '<span>' + esc(f.label) + (f.watched ? '' : ' <small>(자동)</small>') + '</span></span><span class="meter sm ' + esc(f.level) + '" aria-hidden="true"><i style="width:' + w + '%"></i></span><span class="fv"><b>' + esc(H.fmtBytes(f.bytes)) + '</b>' +
+        (f.limit ? ' <small>/ ' + esc(H.fmtBytes(f.limit)) + '</small>' : '') + (f.level !== 'ok' && f.level !== 'unknown' ? ' ' + chip(f.level, f.level === 'warn' ? '경고선' : '한도') : '') + '</span></li>';
+    }).join('');
+    var top = c.top.map(function (f, i) { return '<li><span class="tn">' + (i + 1) + '</span><code class="tp">' + esc(f.path) + '</code><b>' + esc(H.fmtBytes(f.bytes)) + '</b></li>'; }).join('');
+    var body = '<div class="grid2">' + meter(c.publish.label, c.publish, '<p class="sub">' + esc(H.trendText(tp)) + '</p>' + spark(tp.series)) +
+      meter(c.repo.label, c.repo, c.repo.bytes == null ? '<p class="sub">GitHub 공개 API 값을 점검 때 못 받았어요. 게시 파일 크기는 위에서 확인해요.</p>' : '<p class="sub">' + esc(H.trendText(tr)) + '</p>' + spark(tr.series)) + '</div>' +
+      '<div class="grid2"><div><h4>폴더별 크기 <small>경고선·한도는 hub/data/health-config.json 에서 정해요</small></h4><ul class="flist">' + folders + '</ul></div>' +
+      '<div><h4>큰 파일 위 ' + c.top.length + '개</h4><ol class="toplist">' + (top || '<li class="empty sm">자료 없음</li>') + '</ol></div></div>';
+    return sec('cap', '📦 용량', '게시 파일 · 저장소 · 폴더 · 큰 파일 · 증가 추세', c.status, body);
+  }
+  function itemRow(it) {
+    return '<li class="chk-item st-' + esc(it.status) + '"><div class="ci-top">' + chip(it.status) + '<b>' + esc(it.title) + '</b>' + (it.auto ? '' : ' <span class="tag">직접 확인</span>') + '</div><p class="ci-d">' + esc(it.detail) + '</p>' +
+      (it.list ? '<ul class="ci-l">' + it.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '<p class="ci-h"><small>확인 방법: ' + esc(it.how) + '</small></p></li>';
+  }
+  function short(h) { return h ? h.slice(0, 10) : '—'; }
+  function viewIso(m) {
+    var cl = m.cl, hs = cl.hash, st = H.worst(cl.items.map(function (i) { return i.status; }));
+    var hashRows = hs.rows.map(function (r) {
+      return '<li class="hrow2 st-' + (r.state === 'changed' ? 'bad' : r.state === 'same' ? 'ok' : 'unknown') + '"><code>' + esc(r.path) + '</code>' + chip(r.state === 'changed' ? 'bad' : r.state === 'same' ? 'ok' : 'unknown', r.state === 'changed' ? '승인값과 다름' : r.state === 'same' ? '같음' : '확인 못 함') +
+        '<small class="hh">승인 ' + esc(short(r.approved)) + ' · 지금 ' + esc(short(r.live || r.snap)) + (r.source === 'snap' ? ' (저장소 사본)' : '') + (r.why ? ' · ' + esc(r.why) : '') + '</small></li>';
+    }).join('');
+    var ap = S.approved ? '승인 기준일 ' + esc(S.approved.approvedAt || '?') + (S.approved.note ? ' · ' + esc(S.approved.note) : '') : '승인 파일(hub/data/approved.json)을 못 읽었어요';
+    var liveJson = JSON.stringify({ v: 1, files: (function () { var o = {}; Object.keys(S.live || {}).forEach(function (k) { if (S.live[k]) o[k] = S.live[k]; }); return o; })() }, null, 1);
+    var body = '<ul class="chklist">' + cl.items.map(itemRow).join('') + '</ul>' +
+      '<h4>정문 파일 변동(승인값과 비교) ' + chip(hs.status) + '</h4><p class="sub">' + ap + '. 이 화면은 지금 게시된 파일의 SHA-256 을 직접 계산해 비교해요.' + (S.liveErr ? ' <b>(지금 게시된 파일을 못 읽어 저장소 사본 값으로 비교해요)</b>' : '') + '</p>' +
+      '<ul class="hlist">' + (hashRows || '<li class="empty sm">검사할 파일 목록(health-config.json)을 못 읽었어요.</li>') + '</ul>' +
+      '<details class="how"><summary>승인 값 갱신하는 방법(손으로 — 이 화면에는 쓰기 단추가 없어요)</summary><ol class="todo"><li>위 「승인값과 다름」 파일이 <b>의도한 변경</b>인지 확인해요(정문 화면은 바뀌면 안 돼요).</li><li>의도한 것이면 개발자(Claude)에게 「정문 승인값 갱신」을 맡겨요. 저장소에서 <code>node tools/hub-health/approve.mjs --note "이유"</code> 를 돌려 <code>hub/data/approved.json</code> 을 커밋해요.</li><li>이 화면을 새로고침하면 「같음」으로 바뀌어요.</li></ol><p class="sub">참고용 지금 게시본 값(읽기만):</p><textarea class="ta mono" readonly rows="6" aria-label="지금 게시된 정문 파일 해시(읽기 전용)">' + esc(liveJson) + '</textarea></details>';
+    var mixes = cl.mix.length ? '<ul class="errs">' + cl.mix.map(function (r) { return '<li>' + esc(r.text) + '</li>'; }).join('') + '</ul>' : '<p class="note">학교끼리 섞일 설정은 찾지 못했어요(저장 접두어·메시지함 값·manifest 중복, 정문 서버 빌려 쓰기, 정문 전용 기능).</p>';
+    return sec('iso', '🧱 학교별 격리 점검', '이전 점검 항목을 자동 + 직접 확인으로', st, body + '<h4>섞일 수 있는 설정 검사</h4>' + mixes);
+  }
+  function lastTxt(iso) { if (!iso) return '확인 못 함'; var a = H.ageDays(iso); return day(iso) + (a != null ? ' (' + (a === 0 ? '오늘' : a + '일 전') + ')' : ''); }
+  function viewSchools(m) {
+    var rows = m.schools.map(function (s) {
+      var sv = s.server || { mode: 'unknown', with: [], tail: '' };
+      return '<article class="srow"><div class="sr-h">' + dotFor(s.profile.status) + '<b>' + esc(s.name) + '</b> <code>' + esc(s.id) + '</code>' + (s.isDefault ? ' <span class="tag sc">기본(정문)</span>' : '') + '</div>' +
+        '<dl class="sr-d"><div><dt>프로필</dt><dd>' + chip(s.profile.status, s.profile.status === 'ok' ? '정상' : s.profile.status === 'warn' ? '정상(확인 필요 있음)' : s.profile.status === 'bad' ? '문제' : '확인 못 함') + (s.profile.problems.length ? '<small class="pb">' + esc(s.profile.problems.join(' · ')) + '</small>' : '') + (s.profile.notes.length ? '<small>' + esc(s.profile.notes.join(' · ')) + '</small>' : '') + '</dd></div>' +
+        '<div><dt>마지막 배포</dt><dd>' + esc(lastTxt(s.lastCommit)) + '<small>학교 프로필 파일의 마지막 커밋 기준</small></dd></div>' +
+        '<div><dt>서버 연결</dt><dd>' + chip(sv.mode === 'own' ? 'ok' : sv.mode === 'shared' ? 'warn' : 'unknown', H.SERVER_LABEL[sv.mode]) + (sv.with.length ? '<small>' + esc(sv.with.join('·')) + ' 와 같은 서버(학교 값으로 구분)</small>' : '') + (sv.tail ? '<small>서버 ' + esc(sv.tail) + '</small>' : '') + '</dd></div>' +
+        '<div><dt>학교 자료 크기</dt><dd>' + esc(H.fmtBytes(s.bytes)) + (s.isDefault && s.bytes != null ? '<small>정문 자료 대부분은 공용 폴더에 있어요</small>' : '') + '</dd></div></dl></article>';
+    }).join('');
+    return '<h4>학교 ' + m.schools.length + '곳</h4><div class="srows">' + (rows || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>') + '</div>';
+  }
+  function viewUnits(m) {
+    var rows = m.units.map(function (u) {
+      return '<article class="srow"><div class="sr-h">' + dotFor(u.status) + '<b>' + esc(u.name) + '</b> <code>' + esc(u.id) + '</code> ' + chip(u.status, u.statusKey === 'planned' ? '계획' : u.status === 'ok' ? '정상' : u.status === 'warn' ? '사이트 응답 없음' : '확인 못 함') + '</div>' +
+        '<dl class="sr-d"><div><dt>저장소</dt><dd>' + (u.repo ? '<code>' + esc(u.repo) + '</code>' : '<small>아직 없음(' + esc(u.statusLabel) + ')</small>') + '</dd></div>' +
+        '<div><dt>사이트 주소</dt><dd>' + (u.site ? esc(u.site.replace(/^https:\/\//, '')) + '<small>' + (u.siteState === 'ok' ? '응답 정상' : u.siteState === 'fail' ? '응답 없음' : '확인 못 함') + '</small>' : '<small>없음</small>') + '</dd></div>' +
+        '<div><dt>크기</dt><dd>' + esc(H.fmtBytes(u.size)) + (u.sizeNote ? '<small>' + esc(u.sizeNote) + '</small>' : '') + '</dd></div>' +
+        '<div><dt>상태</dt><dd>' + esc(u.statusLabel) + (u.note ? '<small>' + esc(u.note) + '</small>' : '') + '</dd></div></dl></article>';
+    }).join('');
+    return '<h4>단위 ' + m.units.length + '개 <small>별도 저장소로 나눴거나 나눌 것(에이랩·급식 사진 등)</small></h4><div class="srows">' + (rows || '<div class="empty sm">' + (S.net.units ? '등록된 단위가 없어요.' : '단위 목록(data/units.json)을 읽지 못했어요(확인 못 함).') + '</div>') + '</div>' +
+      '<details class="how"><summary>단위를 더하는 방법</summary><p class="sub"><code>hub/data/units.json</code> 의 <code>units</code> 에 <code>{ "id", "name", "repo": "소유자/저장소", "site": "https://…", "status": "live|planned|shared", "paths": [이 저장소 안 폴더], "note" }</code> 한 줄을 더하고 커밋하면 이 목록에 나와요. 크기·사이트 응답은 정기 점검이 채워요.</p></details>';
+  }
+  function html() {
+    var head = '<div class="page-head"><div><h2>🩺 종합 점검</h2><p class="sub">읽기 전용 · 학교·단위가 한계에 닿거나 서로 섞이기 전에 한눈에</p></div><div class="acts"><button type="button" class="btn" data-hact="reload"' + (S.loading ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
+    if (!S.started || (S.loading && !S.at)) return head + '<div class="empty"><span class="spin" aria-hidden="true"></span> 점검 자료를 읽는 중…</div>';
+    var m = model(), snap = S.snap, age = snap ? H.ageDays(snap.generatedAt) : null, stale = S.cfg && S.cfg.staleDays || 10;
+    var overall = H.worst([m.cap.status, H.worst(m.cl.items.map(function (i) { return i.status; })), H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), H.worst(m.units.map(function (u) { return u.status; }))]);
+    var allUnk = !snap && !S.entries.some(function (e) { return e.p; });
+    var banner = allUnk ? '<div class="banner bad" role="status"><b>점검 자료를 하나도 못 읽었어요</b> — 인터넷이 없거나 파일이 아직 없어요. 모든 칸이 「확인 못 함」으로 보여요. <button type="button" class="btn sm" data-hact="reload">다시 시도</button></div>'
+      : !snap ? '<div class="banner warn" role="status"><b>정기 점검 자료(data/health.json)가 없어요</b> — 용량·시험 결과는 「확인 못 함」이에요. 학교 프로필·정문 해시는 지금 직접 읽었어요. GitHub Actions 「허브 종합 점검」을 한 번 돌려 주세요.</div>'
+      : age != null && age > stale ? '<div class="banner warn" role="status"><b>점검 자료가 ' + age + '일 지났어요</b> — 정기 실행(GitHub Actions)이 멈췄을 수 있어요. 용량·시험 결과는 옛 값이에요.</div>' : '';
+    var meta = snap ? '점검 자료 ' + esc(day(snap.generatedAt)) + (age ? ' (' + age + '일 전)' : ' (오늘)') + ' · 저장소 ' + esc((snap.source && snap.source.sha) || '?') : '점검 자료 없음';
+    var kp = function (icon, name, st, line) { return '<button type="button" class="kpi2 st-' + esc(st) + '" data-hact="goto" data-to="' + esc(name[1]) + '"><span class="ki" aria-hidden="true">' + icon + '</span><b>' + esc(name[0]) + '</b>' + chip(st) + '<small>' + esc(line) + '</small></button>'; };
+    var unitsSt = H.worst(m.units.map(function (u) { return u.status; }));
+    var kpis = '<nav class="kpis2" aria-label="점검 바로가기">' + kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
+      kp('🧱', ['격리', 'iso'], H.worst(m.cl.items.map(function (i) { return i.status; })), m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
+      kp('🏫', ['학교', 'sch'], H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), m.schools.length + '곳') + kp('🧩', ['단위', 'sch'], unitsSt, m.units.length + '개') + '</nav>';
+    return head + banner + '<p class="foot hmeta">전체 ' + chip(overall) + ' · ' + meta + ' · 화면 확인 ' + esc(new Date(S.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + '</p>' + kpis +
+      viewCap(m) + viewIso(m) + sec('sch', '🏫 학교 · 🧩 단위', '프로필 · 마지막 배포 · 서버 연결 · 크기', H.worst([H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), unitsSt]), viewSchools(m) + viewUnits(m)) +
+      '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 반영 신호는 별도 단계예요. 자료 만드는 곳: <code>tools/hub-health/collect.mjs</code> · <code>.github/workflows/hub-health.yml</code></p>';
+  }
+
+  /* ───── 앱과 이어 붙이기 ───── */
+  function bind() {
+    if (bound) return; bound = true;
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-hact]');
+      if (!el || el.disabled) return;
+      e.preventDefault();
+      var a = el.getAttribute('data-hact');
+      if (a === 'reload') { S.at = 0; load(); }
+      else if (a === 'goto') { var t = document.getElementById('hs-' + el.getAttribute('data-to')); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  }
+  g.JMHubHealthView = {
+    html: function (d) { D = d || D; bind(); return html(); },
+    ensure: function (d) { D = d || D; bind(); if (!S.started) load(); },
+    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} }; },
+    state: function () { return S; }
+  };
+})(window);
