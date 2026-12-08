@@ -1,0 +1,7 @@
+{
+ "v": 1,
+ "generatedAt": null,
+ "mode": "none",
+ "note": "공공데이터 점검 자료의 빈 틀(아직 한 번도 안 돌렸어요). 정기 점검(.github/workflows/hub-health.yml)이 tools/hub-health/datacheck.mjs 로 이 파일을 채워요. generatedAt 이 비어 있으면 화면은 설정 점검만 반영해요. 키·비밀값은 들어가지 않아요.",
+ "schools": {}
+}

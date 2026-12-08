@@ -213,7 +213,7 @@ section('읽기 전용 · 키 없음 · 정문 보호(정적 점검)');
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/hub-health.yml'), 'utf8');
   ok(/schedule:/.test(wf) && /workflow_dispatch:/.test(wf) && /contents: write/.test(wf), '워크플로: 정기 실행 + 수동 실행 + 쓰기 권한');
   ok((wf.match(/secrets\.[A-Z_]+/g) || []).every((s) => s === 'secrets.GITHUB_TOKEN') && !/GEMINI|API_KEY|PIN/.test(wf), '워크플로 비밀: 자동 GITHUB_TOKEN 만');
-  ok((wf.match(/git add [^\n]*/g) || []).every((l) => l.trim() === 'git add hub/data/health.json'), '워크플로가 올리는 파일은 hub/data/health.json 하나');
+  ok((wf.match(/git add [^\n]*/g) || []).every((l) => l.trim() === 'git add hub/data/health.json hub/data/datacheck.json'), '워크플로가 올리는 파일은 점검 자료 두 개(health.json · datacheck.json)뿐');
   ok(/fetch-depth: 0/.test(wf) && /collect\.mjs/.test(wf), '워크플로: 전체 기록으로 받아 수집 도구 실행');
   // 수집·승인 도구가 쓰는 곳
   const col = fs.readFileSync(path.join(ROOT, 'tools/hub-health/collect.mjs'), 'utf8');

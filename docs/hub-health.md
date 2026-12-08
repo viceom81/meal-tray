@@ -7,3 +7,4 @@
 - 정문 해시 승인 갱신은 손으로: `node tools/hub-health/approve.mjs --note "이유"` 후 커밋(PIN 로그인한 관리자가 변경을 확인한 뒤에만)
 - 시험: `node hub/test/health.test.mjs` · `python3 hub/test/health.pw.py [폴더]`
 - 못 읽은 값은 모두 「확인 못 함」으로 표시(오프라인·파일 없음에서도 화면 유지)
+- 학교별 공공데이터(급식·시간표·날씨 등) 연결 점검은 별도 화면: `docs/hub-datacheck.md` (`hub/#/datacheck`, 자료 `hub/data/datacheck.json`)

@@ -438,3 +438,35 @@ small { color: var(--ink2); }
 .mxc.st-bad { background: #FFF1EF; } .mxc.st-warn { background: #FFF9E8; } .mxc.st-unknown { background: #F8F6FB; } .mxc button.sel, .mxr button.sel, .mxh button.sel { outline: 3px solid var(--sky-d); outline-offset: -3px; }
 .mxt tr.st-bad .mxr { background: #FFF3F1; } .mxt tr.st-warn .mxr { background: #FFFAEB; } .mxt tr.rel .mxr, .mxt tr.rel td { background: #E4F3FC; }
 @media (max-width: 1023px) { .vsw a { padding: 4px 12px; font-size: 16px; } .sumtxt { font-size: 19px; } .nds { grid-template-columns: 1fr; } .mxt .corner, .mxt .mxr { min-width: 104px; } }
+/* 공공데이터 점검(#/datacheck): 행 = 학교, 열 = 종류 8가지 — 구조도·연결표와 같은 색·모양 */
+.dch3 { margin: 0 0 8px; font-size: 20px; } .dch3 b { font-weight: 400; color: var(--sky-d); } .dch3 small { font-size: 14px; }
+.sumu { color: var(--ink2); font-size: 14px; margin-left: 4px; }
+.dcsel .in { width: auto; min-width: 150px; min-height: 48px; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); font: 400 16px var(--h); color: var(--ink); }
+.dcs { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); margin-bottom: 12px; }
+.dct { border-collapse: separate; border-spacing: 0; font-size: 14px; width: 100%; }
+.dct th, .dct td { padding: 0; border-bottom: 1px solid #F1E6D3; border-right: 1px solid #F6EEDF; }
+.dct thead th { position: sticky; top: 0; z-index: 2; background: var(--cream2); vertical-align: bottom; }
+.dct .corner { position: sticky; left: 0; z-index: 4; min-width: 150px; max-width: 150px; text-align: left; padding: 8px 10px; font: 400 13px var(--h); color: var(--ink2); }
+.dct .dcr { position: sticky; left: 0; z-index: 1; background: var(--paper); text-align: left; min-width: 150px; max-width: 150px; }
+.dcr button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 52px; padding: 4px 10px; border: 0; background: none; font: 400 15px/1.25 var(--h); color: var(--ink); cursor: pointer; text-align: left; }
+.dcr button > span { display: flex; flex-direction: column; min-width: 0; } .dcr button b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dcr small { font: 400 11px/1.3 var(--b); color: var(--ink2); }
+.dch { min-width: 92px; } .dch button { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; padding: 6px 4px 5px; border: 0; background: none; cursor: pointer; font: 400 14px/1.2 var(--h); color: var(--ink); }
+.dch.on { background: var(--sky-l); } .dck { font-size: 18px; line-height: 1.1; }
+.dch small { font: 400 12px var(--b); } .dch small.bad { color: var(--bad); font-weight: 700; } .dch small.warn { color: #7A4A00; } .dch small.unk { color: #4D4569; } .dch small.ok { color: #1D6B43; }
+.dcc { text-align: center; min-width: 92px; height: 52px; } .dcc button { width: 100%; min-height: 52px; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 3px 4px; color: var(--ink); }
+.dcl { font: 400 12px/1.2 var(--h); word-break: keep-all; max-width: 88px; }
+.dcc.st-bad { background: #FFF1EF; } .dcc.st-bad .dcl { color: #8E2A1F; } .dcc.st-warn { background: #FFF9E8; } .dcc.st-warn .dcl { color: #7A4A00; } .dcc.st-unknown { background: #F8F6FB; } .dcc.st-unknown .dcl { color: #4D4569; }
+.dcoff { font-style: normal; color: #D5C8B5; } .dcc.st-off { background: #FCFAF6; }
+.dcc.sel button, .dcr button.sel { outline: 3px solid var(--sky-d); outline-offset: -3px; }
+.dcc button:focus-visible, .dcr button:focus-visible, .dch button:focus-visible { outline: 3px solid var(--sky); outline-offset: -3px; }
+.dct tr.st-bad .dcr { background: #FFF3F1; } .dct tr.st-warn .dcr { background: #FFFAEB; }
+.dcis { list-style: none; padding: 0 !important; display: grid; gap: 6px; }
+.dcis li { padding: 8px 12px; border-radius: 12px; background: var(--cream); } .dcis li.st-bad { background: var(--bad-l); } .dcis li.st-warn { background: var(--warn-l); } .dcis li.st-unknown { background: #F4F1F8; }
+.dcw { display: inline-block; margin-right: 8px; padding: 0 9px; border-radius: 999px; font: 400 12px/1.7 var(--h); background: #fff; border: 1px solid var(--line); color: var(--ink2); white-space: nowrap; }
+.dcnote, .dcwhen { font-size: 13px; color: var(--ink2); margin-top: 6px !important; } .dcfb { color: var(--ink2); font-size: 14px; }
+.dchow { margin-top: 12px; } .dchow summary, .dcwhat summary { cursor: pointer; font: 400 15px var(--h); min-height: 44px; display: flex; align-items: center; } .dchow p { margin: 4px 0; font-size: 14px; }
+.dcwhat { margin-top: 14px; } .dcsw { overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); margin: 6px 0 10px; }
+.dcwt { border-collapse: collapse; font-size: 13px; min-width: 640px; width: 100%; } .dcwt th, .dcwt td { padding: 8px 10px; border-bottom: 1px solid #F1E6D3; text-align: left; vertical-align: top; }
+.dcwt thead th { background: var(--cream2); font: 400 13px var(--h); color: var(--ink2); } .dcwt tbody th { font: 400 14px var(--h); white-space: nowrap; } .dcwt tbody th small { display: block; font: 400 11px var(--b); color: var(--ink2); white-space: normal; max-width: 130px; }
+@media (max-width: 1023px) { .dct .corner, .dct .dcr { min-width: 112px; max-width: 112px; } .dcr button { font-size: 14px; } .dch, .dcc { min-width: 84px; } }

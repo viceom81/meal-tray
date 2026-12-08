@@ -12,7 +12,7 @@
   var H = g.JMHubHealth, C = g.JMHubCore;
   var BASE = '../weather/';
   var D = null; // 앱이 넘겨 주는 도우미 { esc, render, schools }
-  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} };
+  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} };
   var bound = false;
 
   function esc(s) { return D && D.esc ? D.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -47,10 +47,11 @@
   function load() {
     if (S.loading) return Promise.resolve();
     S.loading = true; S.started = true; if (D) D.render();
-    var cfgP = jget('data/health-config.json'), snapP = jget('data/health.json'), unitsP = jget('data/units.json'), apprP = jget('data/approved.json'), idxP = jget(BASE + 'schools/index.json');
-    return Promise.all([cfgP, snapP, unitsP, apprP, idxP]).then(function (r) {
+    var cfgP = jget('data/health-config.json'), snapP = jget('data/health.json'), unitsP = jget('data/units.json'), apprP = jget('data/approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget('data/datacheck.json');
+    return Promise.all([cfgP, snapP, unitsP, apprP, idxP, dcP]).then(function (r) {
       S.cfg = r[0].ok ? r[0].data : null; S.snap = r[1].ok && r[1].data && r[1].data.v === 1 ? r[1].data : null; S.units = r[2].ok ? r[2].data : null; S.approved = r[3].ok ? r[3].data : null;
-      S.net = { cfg: r[0].ok, snap: r[1].ok, units: r[2].ok, approved: r[3].ok, index: r[4].ok };
+      S.datacheck = r[5].ok && r[5].data && r[5].data.v === 1 ? r[5].data : null; // 공공데이터 점검 자료(없어도 화면은 설정 점검만으로 동작)
+      S.net = { cfg: r[0].ok, snap: r[1].ok, units: r[2].ok, approved: r[3].ok, index: r[4].ok, datacheck: r[5].ok };
       var list = r[4].ok && r[4].data && Array.isArray(r[4].data.schools) ? r[4].data.schools.filter(function (s) { return s && C.SCHOOL_RE.test(s.id); }) : [];
       S.defaultId = (r[4].ok && r[4].data && r[4].data['default']) || 'jeongmun';
       if (!list.length && D && D.schools) list = D.schools().slice(); // 목록 파일을 못 읽으면 앱이 가진 목록(있으면)
@@ -192,12 +193,12 @@
   g.JMHubHealthView = {
     html: function (d) { D = d || D; bind(); return html(); },
     ensure: function (d) { D = d || D; bind(); if (!S.started) load(); },
-    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} }; },
+    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} }; },
     state: function () { return S; },
     /** 구조도·연결표가 같은 자료를 쓰도록 건네요(읽기만). 아직 안 읽었으면 null */
     ctx: function () {
       if (!S.at) return null;
-      return { entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, net: S.net,
+      return { entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, datacheck: S.datacheck, net: S.net,
         effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() };
     },
     reload: function () { S.at = 0; return load(); },

@@ -34,7 +34,7 @@
 
   /* ───── 보기 전환(종합 점검 화면에서도 같이 써요) ───── */
   function switcher(cur) {
-    var it = [['list', '#/health', '목록'], ['map', '#/structure', '구조도'], ['matrix', '#/structure/matrix', '연결표']];
+    var it = [['list', '#/health', '목록'], ['map', '#/structure', '구조도'], ['matrix', '#/structure/matrix', '연결표'], ['data', '#/datacheck', '공공데이터']];
     return '<nav class="vsw" aria-label="보기 고르기">' + it.map(function (x) { return '<a href="' + x[1] + '" class="' + (x[0] === cur ? 'on' : '') + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[2] + '</a>'; }).join('') + '</nav>';
   }
 
@@ -292,6 +292,7 @@
     after: function (d) { D = d || D; if (!HV.state().started) HV.ensure(D); afterPaint(); },
     ensure: function (d) { D = d || D; bind(); if (!HV.state().started) HV.ensure(D); },
     switcher: switcher,
+    icon: icon,
     reset: function () { V = { f: 'all', q: '', sel: null, expand: null, jump: 0, model: null, at: 0 }; },
     state: function () { return V; }
   };

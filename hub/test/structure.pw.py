@@ -131,7 +131,7 @@ with sync_playwright() as p:
     shot(pg, 'pc-1b-matrix-normal.png')
     # 목록 화면에 보기 전환
     pg.evaluate("() => { location.hash = '#/health'; }"); pg.wait_for_selector('#hs-cap'); wait_js(pg, "!document.querySelector('#view .spin')")
-    check(pg.locator('.vsw a').count() == 3 and pg.locator('.vsw a.on').inner_text() == '목록', '종합 점검 화면 위에 보기 전환(목록·구조도·연결표)')
+    check(pg.locator('.vsw a').count() == 4 and pg.locator('.vsw a.on').inner_text() == '목록', '종합 점검 화면 위에 보기 전환(목록·구조도·연결표·공공데이터)')
     pg.click('.vsw a:has-text("구조도")'); pg.wait_for_selector('#st-root'); check('구조도' in pg.inner_text('#view .page-head'), '전환 → 구조도')
     ctx.close()
     # ───── 정상 폰·가로 ─────
