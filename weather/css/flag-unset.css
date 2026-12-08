@@ -1,0 +1,44 @@
+/* 깃발에서 반 나가기 · 통합교육실 고르기 · 학생 캐릭터(원반) — js/flag-unset.js · 새로 생긴 조작에만 걸려요(기존 화면 모양은 그대로) */
+/* 깃발을 꾹 누르는 동안만 테두리가 살짝 켜져요(평소엔 안 보여요) */
+#classPlate.fl-holding .cp-board { outline: 6px solid rgba(255, 214, 102, .85); outline-offset: 4px; }
+/* 깃발 창의 「반에서 나가기」: 작고 조용한 글씨 단추(실수로 누르지 않게 맨 아래, 눌러도 한 번 더 확인) */
+.cpm-leave { display: block; margin: 26px auto 0; min-height: 72px; padding: 0 40px; border: 3px solid #D8D8D8; border-radius: 36px; background: #F7F7F7; color: #6B6B6B; font-family: inherit; font-size: 32px; cursor: pointer; touch-action: manipulation; }
+.cpm-leave:active { transform: translateY(2px); }
+/* 확인·고르기 창(js/admin-gate.js 의 .ag-ov/.ag-box 모양을 그대로 쓰고, 아래만 더해요) */
+.fl-ov { z-index: 95; }
+.fl-box { max-height: 96%; overflow: auto; }
+.fl-box .ag-btns .ag-no, .fl-box .ag-btns .ag-yes { min-height: 88px; }
+.fl-box .ag-btns button[disabled] { opacity: .4; cursor: default; box-shadow: none; }
+.fl-rooms { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+.fl-room { min-height: 120px; min-width: 300px; padding: 0 30px; border-radius: 30px; border: 5px solid #5C9E4A; background: #F1F8EC; color: #2F5D1F; font: inherit; font-size: 46px; cursor: pointer; box-shadow: 0 6px 0 #B7D8A8; touch-action: manipulation; }
+.fl-room:active { transform: translateY(3px); box-shadow: none; }
+.fl-nums { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+.fl-num { width: 96px; height: 96px; border-radius: 24px; border: 4px solid #CFE0EC; background: #fff; color: #234; font: inherit; font-size: 46px; cursor: pointer; touch-action: manipulation; }
+.fl-num.on { background: #2E86DE; border-color: #1F66B0; color: #fff; }
+.fl-lab { font-size: 34px; color: #4A5A6A; margin-top: 4px; }
+.fl-box em { font-size: 30px; color: #6B6B6B; font-style: normal; }
+.fl-stu-h { display: flex; align-items: center; gap: 22px; justify-content: center; }
+.fl-stu-h .fl-char { width: 110px; height: 143px; }
+.fl-stu-h b { display: block; font-size: 52px; font-weight: 400; color: #2B3A4A; }
+.fl-stu-h span { font-size: 34px; }
+.fl-act { display: flex; flex-direction: column; gap: 16px; }
+.fl-big { min-height: 96px; padding: 0 28px; border-radius: 28px; border: 4px solid #CFE0EC; background: #F4F9FD; color: #1F4E70; font: inherit; font-size: 40px; cursor: pointer; touch-action: manipulation; }
+.fl-big.on { background: #FFE9A8; border-color: #D9B65A; color: #6B4A12; }
+.fl-big.warn { background: #F7F7F7; border-color: #D8D8D8; color: #7A4A4A; }
+.fl-big:active { transform: translateY(3px); }
+/* 교실 이름 깃발(글자가 긴 이름이 흰 판 안에 들어오게) */
+#classPlate .np .fl-room-label { font-size: 12.5cqw; letter-spacing: -.03em; white-space: nowrap; }
+/* 화면 아래 학생 캐릭터 줄(통합교육실을 깃발로 정했을 때만 생겨요) */
+#flagStudents { position: absolute; left: 330px; top: 836px; width: 1000px; height: 230px; display: flex; justify-content: center; align-items: flex-end; gap: 10px; z-index: 3; pointer-events: none; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; }
+#flagStudents .fl-st { pointer-events: auto; position: relative; width: 112px; height: 210px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .15s; }
+#flagStudents .fl-st:active { transform: translateY(3px); }
+#flagStudents .fl-char { width: 112px; height: 146px; display: block; filter: drop-shadow(0 4px 4px rgba(30, 40, 50, .3)); }
+#flagStudents .fl-tag { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; padding: 6px 14px; border-radius: 99px; background: #fff; border: 3px solid #5C9E4A; color: #2F5D1F; font-size: 24px; font-weight: 700; line-height: 1.1; box-shadow: 0 3px 8px rgba(30, 40, 50, .25); }
+#flagStudents .fl-tag.none { border-style: dashed; border-color: #9AA7B3; color: #5A6874; font-weight: 500; font-size: 22px; }
+#flagStudents .fl-st.away .fl-char { opacity: .4; }
+#flagStudents .fl-st.away .fl-tag { background: #FFE9A8; border-color: #D9B65A; color: #6B4A12; }
+#flagStudents[data-n="7"], #flagStudents[data-n="8"] { gap: 4px; }
+/* 작은 화면(폰·폴드): css/touch-min.css 와 같은 규칙 — 실제 화면에서 누르는 곳이 46px 이상(--jm-need 는 touch-min.css 가 정해요, 전자칠판은 0 = 변화 없음) */
+@media (max-width: 1100px), (max-height: 620px) {
+  html:not([data-touchmin="off"]) #stage :is(.cpm-leave, .fl-st, .fl-num, .fl-big, .fl-room, .fl-box .ag-btns button) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
+}

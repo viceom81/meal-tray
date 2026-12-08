@@ -71,6 +71,8 @@
     return '';
   }
   var autoBusy = false;
+  /** 깃발에서 「반에서 나가기」(js/flag-unset.js): 반에서 자동으로 정해진 이름만 지워요(손으로 정한 이름·대화 token 은 그대로). 서버에 이미 등록된 이름은 그대로예요. */
+  function forgetAuto() { if (lsGet('auto') !== '1') return false; ['name', 'kind', 'auto', 'autoSynced'].forEach(function (k) { lsSet(k, null); }); loadMy(); setBadge(); if (S.root && S.view === 'home') render(); return true; }
   function tour() { return !!(global.JMTour && JMTour.on); }
   function autoClass() {
     if (S.admin || autoBusy || tour()) return Promise.resolve(); // 둘러보기: 서버에 이름 등록 안 해요
@@ -842,7 +844,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   global.MsgBox = {
-    mount: mount, unmount: unmount, available: available, isAdmin: function () { return S.admin; },
+    mount: mount, unmount: unmount, available: available, forgetAuto: forgetAuto, isAdmin: function () { return S.admin; },
     badge: function () { return (S.admin ? S.unread + (S.fbUnread || 0) : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
     diag: function () { return { api: base() === 'mock' ? 'mock' : (base() ? 'server' : ''), admin: S.admin, atkExp: +lsGet('atkExp') || 0, registered: S.my.registered, lastPoll: S.lastPoll, nextPoll: S.nextPoll || 0, every: S.every || 0, offline: S.offline, noteOld: S.noteOld }; },
     // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문

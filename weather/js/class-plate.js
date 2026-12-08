@@ -25,6 +25,9 @@
   function log(d) { try { if (global.UsageLog) UsageLog.log('btn', d); } catch (e) {} }
   function CU() { return global.JMClassUser || null; }
   function subj() { if (FORCE_UNSET) return null; try { return CU() ? CU().subject() : null; } catch (e) { return null; } }
+  function room() { if (FORCE_UNSET) return null; try { return global.JMFlag ? global.JMFlag.room() : null; } catch (e) { return null; } } // 통합교육실 깃발(js/flag-unset.js · 학교 프로필에 specialClass 가 있는 학교만, 없으면 늘 null)
+  function leaveBtn() { return global.JMFlag && global.JMFlag.hasSetting() ? '<button type="button" class="cpm-leave" data-go="leave">반에서 나가기</button>' : ''; }
+  function changeClass() { if (global.JMFlag && global.JMFlag.pickRoom(function () { global.JMTT.openSetup({ then: openClass }); })) return; global.JMTT.openSetup({ then: openClass }); }
 
   var CODE = { '초등': 'e', '중학': 'm', '고등': 'h', '전공과': 'j' };
   function plateId(c) { return CODE[c.course] ? CODE[c.course] + c.grade + '-' + c.classNo : ''; }
@@ -50,9 +53,10 @@
     if (TOUR()) { renderTour(c); return; }
     if (AM()) { renderAdmin(c); return; }
     if (btn.classList.contains('admin')) btn.setAttribute('data-key', ''); // 관리자 모드가 꺼졌을 때: 이름 그림을 지우고 처음 모양으로
-    var s = c ? null : subj();
-    btn.className = 'cplate ' + (c || s ? 'set' : 'unset') + (s ? ' subj' : '');
+    var s = c ? null : subj(), rm = c || s ? null : room();
+    btn.className = 'cplate ' + (c || s || rm ? 'set' : 'unset') + (s ? ' subj' : '');
     if (s) { renderSubj(s); return; }
+    if (rm) { if (btn.getAttribute('data-key') !== 'room|' + rm) { btn.setAttribute('data-key', 'room|' + rm); btn.innerHTML = global.JMFlag.plateHtml(rm); } btn.setAttribute('aria-label', rm + ', 누르면 우리 교실 창이 나와요'); return; }
     if (c) {
       var lab = TT().formatClassLabel(c), f = plateFile(c);
       if (f) useImage(f, htmlSet(c, lab), c.nickname); else { btn.setAttribute('data-key', 'html'); btn.innerHTML = htmlSet(c, lab); }
@@ -115,7 +119,7 @@
     var html = '<div class="m-head"><span class="m-title">' + (c ? '<span class="np-tag cpm-tag">' + esc(T.formatClassLabel(c)) + '</span> 우리 반 학습·활동' + (c.nickname ? ' <small class="cpm-nick">' + esc(c.nickname) + '</small>' : '') : '반 설정') + admTag + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
       (c ? '<p class="cpm-sub">누르면 우리 반에 맞게 열려요</p><div class="cpm-grid">' +
       GO.map(function (g) { return '<button type="button" class="cpm-btn cpm-' + g[0] + '" data-go="' + g[0] + '"><img src="' + esc(g[3]) + '" alt=""><span><b>' + g[1] + '</b><small>' + g[2] + '</small></span></button>'; }).join('') +
-      '</div>' : '<p class="cpm-sub">아직 우리 반을 정하지 않았어요</p>') + '<div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">' + (c ? '우리 반·사용자 바꾸기' : '우리 반·사용자 고르기') + '</button>' + (c && plateFile(c) ? '<a class="cpm-save" data-go="save" href="' + esc(plateFile(c, true)) + '" download="명패_' + esc(T.formatClassLabel(c)) + '.png">명패 이미지 저장</a>' : '') + (am ? '<div class="cpm-admrow"><button type="button" class="cpm-admopen" data-go="admin">관리 화면 열기</button><button type="button" class="cpm-admoff" data-go="admoff">관리자 모드 끄기</button><p class="cpm-admnote">이 기기에만 저장돼요 · 관리 화면은 비밀번호 없이 열려요</p></div>' : '') + '</div>';
+      '</div>' : '<p class="cpm-sub">아직 우리 반을 정하지 않았어요</p>') + '<div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">' + (c ? '우리 반·사용자 바꾸기' : '우리 반·사용자 고르기') + '</button>' + (c && plateFile(c) ? '<a class="cpm-save" data-go="save" href="' + esc(plateFile(c, true)) + '" download="명패_' + esc(T.formatClassLabel(c)) + '.png">명패 이미지 저장</a>' : '') + (am ? '<div class="cpm-admrow"><button type="button" class="cpm-admopen" data-go="admin">관리 화면 열기</button><button type="button" class="cpm-admoff" data-go="admoff">관리자 모드 끄기</button><p class="cpm-admnote">이 기기에만 저장돼요 · 관리 화면은 비밀번호 없이 열려요</p></div>' : '') + (c ? leaveBtn() : '') + '</div>';
     B().openModal(html, { name: 'classplate', cls: 'cpm-box', width: 1240, label: '우리 반 학습과 활동' });
     var box = document.getElementById('modalBox');
     box.querySelectorAll('[data-go]').forEach(function (b) {
@@ -124,7 +128,8 @@
         if (k === 'save') return; // 링크 자체가 내려받아요
         if (k === 'admin') { if (B().closeModal) B().closeModal(); if (global.NoticeAdmin) NoticeAdmin.open({}); return; }
         if (k === 'admoff') { if (global.JMAdminMode) JMAdminMode.off(); if (B().closeModal) B().closeModal(); box.innerHTML = ''; render(); return; } // 닫은 창 안의 이름도 지워요
-        if (k === 'change') { global.JMTT.openSetup({ then: openClass }); return; }
+        if (k === 'change') { changeClass(); return; }
+        if (k === 'leave') { if (global.JMFlag) JMFlag.confirmLeave(); return; }
         if (k === 'mine') { if (global.JMTT && JMTT.openMyLessons) JMTT.openMyLessons(); return; }
         if (k === 'ttact') { location.href = (window.JMSchool ? JMSchool.url('../timetable/?from=board&activity=1&cls=' + ck) : '../timetable/?from=board&activity=1&cls=' + ck); return; }
         B().feature(k);
@@ -140,7 +145,7 @@
     var html = '<div class="m-head"><span class="m-title"><span class="np-tag cpm-tag">' + esc(lab) + '</span> 교과 선생님' + (s.nickname ? ' <small class="cpm-nick">' + esc(s.nickname) + '</small>' : '') + admTag + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
       '<p class="cpm-sub">누르면 바로 열려요</p><div class="cpm-grid">' +
       go.map(function (g) { return '<button type="button" class="cpm-btn cpm-' + g[0] + '" data-go="' + g[0] + '"><img src="' + esc(g[3]) + '" alt=""><span><b>' + g[1] + '</b><small>' + g[2] + '</small></span></button>'; }).join('') +
-      '</div><div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">우리 반·사용자 바꾸기</button>' + (am ? '<div class="cpm-admrow"><button type="button" class="cpm-admopen" data-go="admin">관리 화면 열기</button><button type="button" class="cpm-admoff" data-go="admoff">관리자 모드 끄기</button><p class="cpm-admnote">이 기기에만 저장돼요 · 관리 화면은 비밀번호 없이 열려요</p></div>' : '') + '</div>';
+      '</div><div class="cpm-foot"><button type="button" class="cpm-change" data-go="change">우리 반·사용자 바꾸기</button>' + (am ? '<div class="cpm-admrow"><button type="button" class="cpm-admopen" data-go="admin">관리 화면 열기</button><button type="button" class="cpm-admoff" data-go="admoff">관리자 모드 끄기</button><p class="cpm-admnote">이 기기에만 저장돼요 · 관리 화면은 비밀번호 없이 열려요</p></div>' : '') + leaveBtn() + '</div>';
     B().openModal(html, { name: 'classplate', cls: 'cpm-box', width: 1240, label: '교과 선생님 학습과 활동' });
     var box = document.getElementById('modalBox');
     box.querySelectorAll('[data-go]').forEach(function (b) {
@@ -148,7 +153,8 @@
         var k = b.dataset.go; log('cp_' + k); if (B().chime) B().chime();
         if (k === 'admin') { if (B().closeModal) B().closeModal(); if (global.NoticeAdmin) NoticeAdmin.open({}); return; }
         if (k === 'admoff') { if (global.JMAdminMode) JMAdminMode.off(); if (B().closeModal) B().closeModal(); box.innerHTML = ''; render(); return; }
-        if (k === 'change') { global.JMTT.openSetup({ then: openClass }); return; }
+        if (k === 'change') { changeClass(); return; }
+        if (k === 'leave') { if (global.JMFlag) JMFlag.confirmLeave(); return; }
         if (k === 'mine') { if (global.JMTT && JMTT.openMyLessons) JMTT.openMyLessons(); return; }
         B().feature(k);
       });
@@ -159,7 +165,8 @@
   function onTap() {
     log('class_plate');
     if (B().chime) B().chime();
-    if (!cls() && !AM() && !subj()) { if (global.JMTT) global.JMTT.openSetup({ then: openClass }); return; }
+    if (room()) { global.JMFlag.openRoom(); return; }
+    if (!cls() && !AM() && !subj()) { if (global.JMFlag && global.JMFlag.pickRoom(function () { global.JMTT.openSetup({ then: openClass }); })) return; if (global.JMTT) global.JMTT.openSetup({ then: openClass }); return; }
     openClass();
   }
 
