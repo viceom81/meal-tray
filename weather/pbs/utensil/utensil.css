@@ -36,7 +36,7 @@ button:focus-visible{outline:4px solid #1d6fe0;outline-offset:3px}
 .bin[data-b=spoon]{background:#e7f2ff;border-color:#4a90d9}
 .bin[data-b=chopsticks]{background:#fff0dc;border-color:#e08a1e}
 .bin[data-b=both]{background:#e8f7e6;border-color:#4aa84a}
-.bin svg{height:clamp(56px,16vh,150px);width:auto;max-width:92%;flex:none}
+.bin svg,.bin img.uphoto{height:clamp(56px,16vh,150px);width:auto;max-width:92%;flex:none;object-fit:contain}
 .bin .lb{font-size:clamp(24px,3.4vw,54px);line-height:1.1}
 .bin .got{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:auto;width:100%;min-height:0}
 .chip{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid #d8c9a8;border-radius:12px;padding:2px 8px 2px 4px;font-size:clamp(13px,1.5vw,20px)}
@@ -60,7 +60,7 @@ button:focus-visible{outline:4px solid #1d6fe0;outline-offset:3px}
 @media (max-width:700px){
   .ttl{width:100%}
   .bins{height:clamp(170px,31vh,280px)}
-  .bin svg{height:clamp(48px,11vh,90px)}
+  .bin svg,.bin img.uphoto{height:clamp(48px,11vh,90px)}
   .foods{align-content:flex-start}
   .bin{padding:4px}
   .bin .lb{font-size:clamp(20px,6vw,30px)}

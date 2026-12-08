@@ -133,5 +133,10 @@ with sync_playwright() as p:
         pg.goto('http://wt.test/weather/index.html?date=2026-12-08&time=09:10' + q); pg.wait_for_timeout(4500)
         check(not any('utensil' in u for u in REQ), '상황판%s: utensil 요청 0' % (q or '(정문)')); check('utensil' not in pg.content(), '상황판%s: utensil 링크 0' % (q or '(정문)'))
         check(not real_errs(errs), '상황판%s 콘솔 오류 0 %s' % (q or '(정문)', real_errs(errs))); c.close()
+    # ───── 사진(img/*.webp) 없으면 그림으로 대체 ─────
+    for lv in ['easy', 'normal', 'hard']:
+        c, pg, errs = new(b, 'mock&level=%s&seed=1&sound=off&date=2026-12-08' % lv); pg.wait_for_timeout(800)
+        n = pg.evaluate("document.querySelectorAll('.bin').length"); sv = pg.evaluate("document.querySelectorAll('.bin svg').length"); im = pg.evaluate("document.querySelectorAll('.bin img.uphoto').length")
+        check(n > 0 and sv + im == n, '사진 대체(%s): 칸 %d = 그림 %d + 사진 %d' % (lv, n, sv, im)); pg.screenshot(path=OUT + '/utensil_photo_%s.png' % lv); c.close()
     b.close()
 print('\n실패 %d' % len(fails)); sys.exit(1 if fails else 0)

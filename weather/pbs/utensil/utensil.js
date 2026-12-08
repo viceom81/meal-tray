@@ -47,8 +47,14 @@
   // ── 아이콘 ──
   var SPOON = '<ellipse cx="60" cy="32" rx="21" ry="27" fill="#dfe6ee" stroke="#5a6773" stroke-width="5"/><rect x="53" y="56" width="14" height="58" rx="7" fill="#dfe6ee" stroke="#5a6773" stroke-width="5"/>';
   var CHOP = '<g transform="rotate(-9 60 60)"><rect x="42" y="6" width="10" height="108" rx="5" fill="#e8b06a" stroke="#8a5a24" stroke-width="4"/></g><g transform="rotate(9 60 60)"><rect x="68" y="6" width="10" height="108" rx="5" fill="#e8b06a" stroke="#8a5a24" stroke-width="4"/></g>';
-  var ICON = { spoon: '<svg viewBox="0 0 120 120" aria-hidden="true">' + SPOON + '</svg>', chopsticks: '<svg viewBox="0 0 120 120" aria-hidden="true">' + CHOP + '</svg>',
+  var SVG = { spoon: '<svg viewBox="0 0 120 120" aria-hidden="true">' + SPOON + '</svg>', chopsticks: '<svg viewBox="0 0 120 120" aria-hidden="true">' + CHOP + '</svg>',
     both: '<svg viewBox="0 0 240 120" aria-hidden="true"><g>' + SPOON + '</g><g transform="translate(120 0)">' + CHOP + '</g></svg>' };
+  // 사진(img/*.webp)이 있으면 사진, 없거나 못 불러오면 위의 그림으로 대체
+  var ICON = {};
+  ['spoon', 'chopsticks', 'both'].forEach(function (k) {
+    ICON[k] = '<img class="uphoto" alt="" src="img/' + k + '.webp" onerror="this.outerHTML=window.__UT_SVG[\'' + k + '\']">';
+  });
+  window.__UT_SVG = SVG;
 
   // ── 급식 메뉴 읽기: ?mock → 이 기기에 남은 급식(급식판 앱) → 나이스 → (없으면 연습 음식) ──
   function ymdNow() { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(Q.get('date') || ''); if (m) return m[1] + m[2] + m[3]; return TC.ymdOf(new Date()); }
