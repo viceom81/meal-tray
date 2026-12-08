@@ -14,6 +14,8 @@
  *    임베드가 막히면 「YouTube 에서 보기」 새 탭 링크(noopener). 영상 파일·썸네일은 저장소에 없어요(i.ytimg.com 썸네일 지연 로딩, 실패하면 글자 카드).
  *    교사용(teacher:true)은 관리자 모드(JMAdminMode) 기기의 「선생님 자료」 접힘 칸에서만 보여요.
  *    사용 기록: btn pbs_step1_video · popup pbs_video · btn pbs_video_play / pbs_video_more / pbs_video_yt / pbs_video_back (영상 주소는 기록 안 함)
+ *  · 큰 창 머리 아래 한 줄 「Step1~4」 단추: 목록은 pbs/steps.json 한 곳(이름·주소·enabled), 못 받으면 코드 안 기본값. Step1=영상 창, 나머지는 새 탭(noopener) 링크,
+ *    enabled:false·주소 이상·영상 목록 못 받음 → 흐린 「준비 중」 단추(누르면 쉬운 안내 한 줄). 사용 기록: btn pbs_step1_video / pbs_step2~4 / pbs_stepN_prep (단추 종류만)
  *  · 점검: ?pbsrect=x,y,w,h (자리 바꿔 보기, 저장 안 함)
  */
 (function (global) {
@@ -99,9 +101,9 @@
     for (var i = 0; i < n; i++) dots += '<button type="button" class="pbs-dot" data-pbs-go="' + i + '" aria-label="' + (i + 1) + '쪽' + (altOf(i) ? ', ' + esc(altOf(i)) : '') + '">' + (i + 1) + '</button>';
     var pdf = dirUrl(man.pdf), nm = esc(man.pdfName || man.pdf);
     var html = '<div class="m-head"><span class="m-title">' + esc(NAME) + '</span><span class="pbs-sub">' + esc(man.title || '') + '</span>' +
-      '<button type="button" class="pbs-v1" data-pbs-video hidden aria-label="Step1 영상 보기">' + PLAY_SVG + '<span>Step1 영상 보기</span></button>' +
       '<button type="button" class="pbs-v1 alt pbs-tray" data-pbs-tray hidden aria-label="오늘의 식판 차리기">' + TRAY_SVG + '<span>오늘의 식판</span></button>' +
       '<button type="button" class="m-x" data-close aria-label="닫기">' + (JMBoard.X || '✕') + '</button></div>' +
+      '<nav class="pbs-steps" aria-label="Step 고르기"></nav><p class="pbs-stepnote" role="status" aria-live="polite"></p>' +
       '<div class="pbs-stage">' +
         '<button type="button" class="pbs-nav prev" data-pbs="prev" aria-label="이전 쪽">' + CHEV_L + '<span>이전</span></button>' +
         '<div class="pbs-page" role="group" aria-label="카드뉴스 쪽"><img class="pbs-img" alt="" decoding="async" draggable="false"><p class="pbs-err" hidden>그림이 안 떠요. 아래 「PDF 원본 열기」를 눌러 보세요.</p></div>' +
@@ -114,7 +116,11 @@
     JMBoard.openModal(html, { name: 'pbs', cls: 'pbs-box', label: NAME, width: 1010 });
     bindBox(); go(0, true);
     log('popup', 'pbs_board');
-    loadVideos().then(function (d) { var bt = box() && inPbs() && box().querySelector('[data-pbs-video]'); if (bt && d && d.list.length) bt.hidden = false; });
+    loadSteps().then(function (st) {
+      if (!box() || !inPbs()) return;
+      renderSteps(st);
+      loadVideos().then(function (d) { var bt = box() && inPbs() && box().querySelector('[data-pbs-video]'); if (bt && !(d && d.list.length)) markPrep(bt); });   // 영상 목록을 못 받으면 Step1 은 흐린 「준비 중」
+    });
     trayOn().then(function (on) { var bt = on && box() && inPbs() && box().querySelector('[data-pbs-tray]'); if (bt) bt.hidden = false; });
   }
   // 「오늘의 식판」 단추: 켜짐/꺼짐은 ../tray/data/pbs-link.json 의 enabled 한 곳(기본 꺼짐) — 급식판 쪽 「식사도구 활동」 단추와 같은 스위치.
@@ -129,13 +135,58 @@
     trayP = fetch(V('../tray/data/pbs-link.json'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (j) { return !!j && j.enabled === true; }).catch(function () { return false; });
     return trayP;
   }
+  // ───── Step1~4 단추 (목록은 pbs/steps.json 한 곳, 못 받으면 아래 기본값) ─────
+  var ICONS = {
+    play: PLAY_SVG,
+    think: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5a14 14 0 0 0-8 25.5V36h16v-5.5A14 14 0 0 0 24 5zM18 41h12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    spoon: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="16" cy="15" rx="8" ry="10" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M16 25v18M34 5v38M30 5v12a4 4 0 0 0 8 0V5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>',
+    bin: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12h32M18 12V7h12v5M12 12l2 30h20l2-30M20 20v16M28 20v16" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  var STEPS_DEFAULT = { prepText: '준비 중이에요. 선생님이 곧 열어 줄 거예요.', backText: '새 탭에서 열렸어요. 다 하면 그 탭을 닫고 여기로 돌아와요.', steps: [
+    { n: 1, kind: 'video', name: '영상 보기', card: '이야기 나눠요', icon: 'play', enabled: true },
+    { n: 2, kind: 'link', name: '이건 뭐예요?', card: '생각해봐요', icon: 'think', url: 'https://viceom81.github.io/-P-ON1-/', enabled: true },
+    { n: 3, kind: 'link', name: '숟가락·젓가락', card: '실천해요', icon: 'spoon', url: 'utensil/?from=pbs', enabled: true },
+    { n: 4, kind: 'link', name: '분리배출', card: '집에서도', icon: 'bin', url: 'https://viceom81.github.io/recycling/', enabled: true }] };
+  var stepsP = null;
+  function okUrl(u) { return /^https:\/\/[\w.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(u) || (/^[\w][\w\/.-]*\/(\?[\w=&.-]*)?$/.test(u) && u.indexOf('..') < 0); }
+  function cleanSteps(j) {
+    var out = [], seen = {};
+    (j && Array.isArray(j.steps) ? j.steps : []).forEach(function (s) {
+      if (!s || !(s.n >= 1 && s.n <= 4) || seen[s.n]) return; seen[s.n] = 1;
+      var kind = s.kind === 'video' ? 'video' : 'link', on = s.enabled !== false && (kind === 'video' || okUrl(String(s.url || '')));
+      out.push({ n: s.n | 0, kind: kind, name: String(s.name || '').slice(0, 10), card: String(s.card || '').slice(0, 12), icon: ICONS[s.icon] ? s.icon : 'play', url: kind === 'link' ? String(s.url || '') : '', on: on });
+    });
+    out.sort(function (a, b) { return a.n - b.n; });
+    return { prep: String((j && j.prepText) || STEPS_DEFAULT.prepText).slice(0, 60), back: String((j && j.backText) || STEPS_DEFAULT.backText).slice(0, 70), list: out.length ? out : cleanSteps(STEPS_DEFAULT).list };
+  }
+  function loadSteps() {   // 큰 창을 열 때 작은 json 한 번(첫 화면 요청 0). 못 받으면 기본값
+    if (stepsP) return stepsP;
+    stepsP = fetch(V(base() + 'steps.json'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(cleanSteps).catch(function () { stepsP = null; return cleanSteps(STEPS_DEFAULT); });
+    return stepsP;
+  }
+  var stepsCfg = null;
+  function renderSteps(st) {
+    var nav = box() && box().querySelector('.pbs-steps'); if (!nav) return; stepsCfg = st;
+    nav.innerHTML = st.list.map(function (s) {
+      var lab = 'Step' + s.n + (s.card ? ' ' + s.card : '') + ', ' + s.name + (s.on ? '' : ' (준비 중)'), inner = '<i class="ps-ic">' + ICONS[s.icon] + '</i><span class="ps-tx"><small>Step' + s.n + '</small> <b>' + esc(s.name) + '</b></span>', cls = 'pbs-step s' + s.n + (s.on ? '' : ' prep');
+      if (s.on && s.kind === 'link') return '<a class="' + cls + '" data-pbs-step="' + s.n + '" href="' + esc(/^https:/.test(s.url) ? s.url : V(base() + s.url)) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(lab + '. 새 탭에서 열려요') + '">' + inner + '</a>';
+      return '<button type="button" class="' + cls + '" data-pbs-step="' + s.n + '"' + (s.kind === 'video' ? ' data-pbs-video' : '') + (s.on ? '' : ' aria-disabled="true"') + ' aria-label="' + esc(lab) + '">' + inner + '</button>';
+    }).join('');
+  }
+  function markPrep(bt) { bt.classList.add('prep'); bt.setAttribute('aria-disabled', 'true'); }
+  function stepNote(t) { var n = box() && box().querySelector('.pbs-stepnote'); if (n) n.textContent = t || ''; }
   function bindBox() {
     var b = box(); if (!b) return;
     if (!b.__pbsBound) { b.__pbsBound = true; b.addEventListener('click', function (e) {   // #modalBox 는 늘 같은 칸이라 한 번만 붙여요(열 때마다 붙이면 한 번 눌러도 여러 쪽 넘어가요)
       if (!inPbs()) return;
-      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf],[data-pbs-video],[data-pbs-tray]') : null; if (!t) return;
+      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf],[data-pbs-step],[data-pbs-tray]') : null; if (!t) return;
       if (t.hasAttribute('data-pbs-tray')) { log('btn', 'pbs_tray'); try { global.JMTray && JMTray.open(); } catch (x) {} return; }   // 상황판 안 창(iframe)으로 열어요(상황판을 떠나지 않아요)
-      if (t.hasAttribute('data-pbs-video')) { log('btn', 'pbs_step1_video'); openVideo(); return; }
+      if (t.hasAttribute('data-pbs-step')) {
+        var n = +t.getAttribute('data-pbs-step');
+        if (t.classList.contains('prep')) { log('btn', 'pbs_step' + n + '_prep'); stepNote(stepsCfg ? stepsCfg.prep : STEPS_DEFAULT.prepText); e.preventDefault(); return; }
+        if (t.hasAttribute('data-pbs-video')) { log('btn', 'pbs_step1_video'); stepNote(''); openVideo(); return; }
+        log('btn', 'pbs_step' + n); stepNote(stepsCfg ? stepsCfg.back : STEPS_DEFAULT.backText); return;   // 새 탭(noopener 링크)은 그대로 열려요
+      }
       if (t.hasAttribute('data-pbs-pdf')) { log('btn', 'pbs_pdf_' + t.getAttribute('data-pbs-pdf')); return; }
       if (t.hasAttribute('data-pbs-go')) { go(+t.getAttribute('data-pbs-go')); return; }
       var d = t.getAttribute('data-pbs');

@@ -1,4 +1,4 @@
-/* 숟가락/젓가락 나누기(시안) 화면. 정문 상황판에 연결하지 않은 독립 페이지.
+/* 숟가락/젓가락 나누기 화면. 독립 페이지(정문 PBS 큰 창 Step3 단추가 새 탭으로 열어요, ?from=pbs 이면 「상황판으로」 단추).
    주소 꼬리: ?level=easy|normal|hard · ?date=2026-12-08 · ?mock(고정 메뉴) · ?seed=3(같은 문제) · ?sound=off */
 (function () {
   'use strict';
@@ -174,6 +174,10 @@
   }
 
   async function init() {
+    if (Q.get('from') === 'pbs') {   // PBS 큰 창에서 새 탭으로 왔어요: 돌아올 길(탭 닫기, 안 닫히면 상황판으로 이동)
+      var bk = $('back'); bk.hidden = false;
+      bk.addEventListener('click', function (e) { e.preventDefault(); try { window.close(); } catch (x) {} setTimeout(function () { location.href = bk.getAttribute('href'); }, 300); });
+    }
     try { T = await fetch('utensil.json?v=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.json(); }); } catch (e) { setGuide('도구 표(utensil.json)를 못 불러왔어요.', 'no'); return; }
     var bad = C.validate(T); if (bad.length) { setGuide('도구 표에 고칠 곳이 있어요: ' + bad.join(', '), 'no'); return; }
     var lv = Q.get('level') || lsGet(LS_LEVEL); level = T.levels[lv] ? lv : 'easy';

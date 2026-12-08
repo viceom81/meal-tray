@@ -85,9 +85,9 @@ ok(JSON.stringify(C.buildRound('normal', names, T, C.rng(9))) === JSON.stringify
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 const mine = new Set(walk(join(W, 'pbs/utensil')).map(f => f.replace(/\\/g, '/')));
 let linked = [];
-for (const f of ['index.html', 'js/pbs-board.js', 'css/pbs-board.css', 'schools/jeongmun.js', 'schools/jeongmun.json', 'schools/baebong.js', 'schools/baebong.json', 'sw.js', 'pbs/manifest.json', 'pbs/videos.json'])
+for (const f of ['index.html', 'css/pbs-board.css', 'schools/jeongmun.js', 'schools/jeongmun.json', 'schools/baebong.js', 'schools/baebong.json', 'sw.js', 'pbs/manifest.json', 'pbs/videos.json'])
   if (existsSync(join(W, f)) && /utensil/i.test(readFileSync(join(W, f), 'utf8'))) linked.push(f);
-ok(linked.length === 0, '정문 화면·학교 프로필·sw 에 utensil 연결 없음(승인 전 시안): ' + linked.join());
+ok(linked.length === 0, '첫 화면(index.html)·학교 프로필·sw 에 utensil 직접 연결 없음(연결은 pbs/steps.json 한 곳, 큰 창 Step3 단추): ' + linked.join());
 const IMGS = ['spoon', 'chopsticks', 'both', 'fork'];
 ok([...mine].every(f => !/\.(mp4|mp3|wav|png|jpe?g)$/i.test(f) && (!/\.webp$/i.test(f) || IMGS.some(n => f.endsWith('/img/' + n + '.webp')))), '시안 폴더에 소리·png 없음, webp 는 img/{spoon,chopsticks,both,fork} 만');
 for (const n of IMGS) {  // 실제 사진(제미나이 → 흰 배경 제거): 있음 · 60KB 이하 · webp 머리글 · 투명 배경(알파) 포함

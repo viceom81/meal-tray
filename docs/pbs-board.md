@@ -68,6 +68,37 @@ git commit -m "PBS 게시판 1월 자료" && git pull --rebase --autostash && gi
 - **사용 기록**: `pbs_step1_video`(단추) · `pbs_video`(창) · `pbs_video_play` · `pbs_video_more` · `pbs_video_yt` · `pbs_video_back` (영상 주소·제목은 기록 안 함).
 - 정문 프로필(`pbsBoard`)이 있는 학교에서만 켜져요. 배봉 등 다른 학교는 PBS 게시판이 없으니 영상 창도 없어요. 첫 화면에서는 `videos.json`·유튜브·썸네일을 받지 않고(PBS 큰 창을 열 때 작은 json 한 번), `index.html` 에 새 연결도 없어요.
 
+## Step1~4 단추 (큰 창 머리 아래 한 줄)
+
+PBS 큰 창 맨 위(제목·부제 아래)에 **Step1·2·3·4 단추 네 개**가 한 줄로 나란히 있어요(창 안 픽셀 높이 76px, 글자는 「Step 번호」+짧은 이름 두 줄이라 1280 폭·폰 세로에서도 안 잘려요). 카드뉴스 4쪽 「이렇게 규칙을 지켜요」의 Step1~4 와 같은 색(분홍·초록·파랑·노랑)이에요. 4쪽 한 장에 Step1~4 가 다 들어 있어서 **쪽 번호에 따라 단추를 강조하지는 않아요**(쪽 1~4 ↔ Step1~4 가 카드 구조와 맞지 않아서).
+
+| 단추 | 카드 원문 | 연결 | 열리는 방식 |
+|---|---|---|---|
+| Step1 영상 보기 | 이야기 나눠요 | 유튜브 영상 모음 창(위 「Step1 영상 보기」) | 같은 큰 창 → 영상 창, 「카드뉴스」로 돌아옴 |
+| Step2 이건 뭐예요? | 생각해봐요 | `viceom81.github.io/-P-ON1-/` (기존 앱, `my_programs.json` 등록) | 새 탭(noopener) |
+| Step3 숟가락·젓가락 | 실천해요(요청에 따라 Step3) | `pbs/utensil/?from=pbs` (쉬움·보통·어려움) | 새 탭, 맨 위 「← 상황판으로」 |
+| Step4 분리배출 | 집에서도(정리 습관) | `viceom81.github.io/recycling/` (분리배출 교실, 등록 앱) | 새 탭(noopener) |
+
+- 새 탭으로 열리는 단추를 누르면 큰 창 위에 「새 탭에서 열렸어요. 다 하면 그 탭을 닫고 여기로 돌아와요.」 한 줄이 나와요. 창 안 iframe 은 쓰지 않아요.
+- **준비 중**: 목록에서 `enabled:false`, 주소가 이상하거나(https·pbs 안 상대 주소 아니면), 영상 목록을 못 받은 Step1 은 **흐린 단추**가 되고, 누르면 「준비 중이에요. 선생님이 곧 열어 줄 거예요.」 한 줄만 나와요(아무 데도 안 가요).
+- **사용 기록**(익명, 단추 종류만): `pbs_step1_video` · `pbs_step2` · `pbs_step3` · `pbs_step4` · 준비 중 단추는 `pbs_stepN_prep`. 주소·영상 이름은 기록 안 해요.
+- 배봉 등 다른 학교는 PBS 게시판이 없어 이 단추도 없어요. 첫 화면에서는 `steps.json` 을 받지 않고 큰 창을 열 때 한 번(작은 json)만 받아요. 못 받으면 코드 안 기본 4개를 써요.
+
+### Step 단추 바꾸는 법
+
+목록은 `weather/pbs/steps.json` **한 곳**이에요(코드는 안 고쳐요).
+
+```json
+{ "n": 2, "kind": "link", "name": "이건 뭐예요?", "card": "생각해봐요", "icon": "think", "url": "https://…", "enabled": true }
+```
+
+- `n` 1~4 · `name` 단추 글자(짧게, 7글자 안쪽) · `card` 카드 원문 이름(소리 안내용 이름표) · `icon` `play|think|spoon|bin` · `kind` `video`(Step1 영상 창) 또는 `link`
+- `url`: `https://…` 또는 `pbs/` 안 상대 주소(`utensil/?from=pbs`). 앱 주소를 바꾸려면 여기만 고쳐요.
+- `enabled:false` → 「준비 중」 흐린 단추. 안내 문구는 `prepText`·`backText`.
+- 시험·올리기: `node weather/test/pbs/pbs.test.mjs` · `python3 weather/test/pbs/pbs.pw.py` · `cd weather && node tools/bump-version.mjs && node tools/bump-version.mjs --check`
+
+Step3 숟가락/젓가락 나누기는 승인되어 「시안」 꼬리표를 뗐어요(`docs/pbs-step2-4-plan.md` 설명은 그대로).
+
 ## 영상 바꾸는 법
 
 영상 목록은 `weather/pbs/videos.json` **한 곳**이에요(코드는 안 고쳐요).

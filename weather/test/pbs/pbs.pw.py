@@ -144,9 +144,9 @@ with sync_playwright() as p:
     REQ.clear(); pg.goto(URL); settle(pg, 4500)
     check(not any('videos.json' in u or 'ytimg' in u or 'youtube' in u for u in REQ), '⑥ 첫 화면: videos.json·유튜브·썸네일 요청 없음(창을 열 때만)')
     pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1200)
-    check(pg.evaluate("!document.querySelector('[data-pbs-video]').hidden") and not any('ytimg' in u or 'youtube' in u for u in REQ), '⑥ 카드뉴스 창에 「Step1 영상 보기」 단추가 보임(영상 요청은 아직 없음)')
+    check(pg.evaluate("!document.querySelector('[data-pbs-video]').hidden && !document.querySelector('[data-pbs-video]').classList.contains('prep')") and not any('ytimg' in u or 'youtube' in u for u in REQ), '⑥ 카드뉴스 창에 「Step1 영상 보기」 단추가 보임(영상 요청은 아직 없음)')
     vb = pg.locator('[data-pbs-video]').bounding_box()
-    check(vb['height'] >= 64 and vb['width'] >= 200 and pg.evaluate("document.querySelector('[data-pbs-video]').textContent.trim()") == 'Step1 영상 보기', '⑥ 단추 크기 %dx%d' % (vb['width'], vb['height']))
+    check(vb['height'] >= 64 and vb['width'] >= 150 and pg.evaluate("document.querySelector('[data-pbs-video]').textContent.replace(/\\s+/g,' ').trim()") == 'Step1 영상 보기', '⑥ 단추 크기 %dx%d' % (vb['width'], vb['height']))
     pg.evaluate("(()=>{const s=JMBoard.speak;JMBoard.speak=function(t){window.__sp.push(t);return s.apply(this,arguments)};const d=JMBoard.duck;JMBoard.duck=function(o){window.__duck.push(o);return d.apply(this,arguments)};})()")
     pg.screenshot(path=OUT + '/06_desktop_pbs_with_video_button.png')
     REQ.clear(); pg.click('[data-pbs-video]'); pg.wait_for_timeout(1500)
@@ -211,7 +211,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT + '/11_desktop_video_teacher_play.png'); c.close()
     # 영상 목록을 못 받으면: 단추가 안 보임(카드뉴스는 그대로)
     c = vctx(); c.route(re.compile(r'/pbs/videos\.json'), lambda r: r.fulfill(status=404, body='nf')); pg = c.new_page(); pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1200)
-    check(pg.evaluate("document.querySelector('[data-pbs-video]').hidden") and pg.evaluate(MODAL)['count'] == '1 / 4', '⑥ videos.json 이 없으면 영상 단추만 숨고 카드뉴스는 그대로'); c.close()
+    check(pg.evaluate("document.querySelector('[data-pbs-video]').classList.contains('prep')") and pg.evaluate(MODAL)['count'] == '1 / 4', '⑥ videos.json 이 없으면 Step1 단추만 흐린 「준비 중」이 되고 카드뉴스는 그대로'); c.close()
     # 우리가 만든 영상(file: pbs/video/<이름>.mp4): 같은 창 안에서 video 로 재생(YouTube 링크 없음)
     vj = json.loads(open(ROOT + '/weather/pbs/videos.json', encoding='utf8').read())
     vj['months']['2026-12']['step1']['videos'].insert(0, {'file': 'step1-why-tool.mp4', 'title': '왜 도구를 써요?', 'cat': 'ours'})
@@ -262,6 +262,75 @@ with sync_playwright() as p:
             pg.tap('.pbs-nav.next'); pg.wait_for_timeout(500); check(pg.evaluate(MODAL)['count'] == '2 / 4', '⑤ %s: 터치로 다음 쪽' % tag)
         check(real_errs(errs) == [], '⑤ %s: 콘솔 오류 0 %s' % (tag, real_errs(errs)))
         c.close()
+
+    # ───── ⑦ Step1~4 단추 한 줄 (pbs/steps.json 한 곳) ─────
+    STEPS_JS = "(()=>{const m=document.getElementById('modalBox').getBoundingClientRect();return {m:{x:m.left,y:m.top,w:m.width,h:m.height},vw:innerWidth,vh:innerHeight,note:document.querySelector('.pbs-stepnote').textContent,items:[...document.querySelectorAll('.pbs-step')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,n:e.getAttribute('data-pbs-step'),txt:e.textContent.replace(/\\s+/g,' ').trim(),w:r.width,h:r.height,x:r.left,y:r.top,ow:e.offsetWidth,oh:e.offsetHeight,prep:e.classList.contains('prep'),aria:e.getAttribute('aria-label'),href:e.getAttribute('href'),target:e.getAttribute('target'),rel:e.getAttribute('rel'),clip:[...e.querySelectorAll('b,small')].some(t=>t.scrollWidth>t.clientWidth+1)||e.scrollWidth>e.clientWidth+1}})}})()"
+    def sctx(W=1920, H=1080, touch=False, steps=None, vstatus=None):
+        c = ctxnew(b, W, H, touch)
+        if steps is not None: c.route(re.compile(r'/pbs/steps\.json'), lambda r: r.fulfill(status=200, body=json.dumps(steps), content_type='application/json'))
+        return c
+    base_steps = json.loads(open(ROOT + '/weather/pbs/steps.json', encoding='utf8').read())
+    c = sctx(); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    REQ.clear(); pg.goto(URL); settle(pg, 4500)
+    check(not any('steps.json' in u for u in REQ), '⑦ 첫 화면: steps.json 요청 없음(큰 창을 열 때만)')
+    pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1500)
+    st = pg.evaluate(STEPS_JS); it = st['items']
+    check([i['n'] for i in it] == ['1', '2', '3', '4'] and [i['txt'] for i in it] == ['Step1 영상 보기', 'Step2 이건 뭐예요?', 'Step3 숟가락·젓가락', 'Step4 분리배출'], '⑦ 단추 4개 Step1~4 이름: %s' % [i['txt'] for i in it])
+    check(all(i['oh'] >= 45 and i['ow'] >= 100 for i in it), '⑦ 단추마다 45px 이상(창 안 픽셀) %s' % [(i['ow'], i['oh']) for i in it])
+    check(len({round(i['y']) for i in it}) == 1 and all(not i['clip'] for i in it), '⑦ 한 줄에 나란히·글자 안 잘림')
+    check(all(i['x'] >= st['m']['x'] and i['x'] + i['w'] <= st['m']['x'] + st['m']['w'] and i['y'] + i['h'] <= st['m']['y'] + st['m']['h'] for i in it) and st['m']['y'] >= -1 and st['m']['y'] + st['m']['h'] <= st['vh'] + 1, '⑦ 단추·창이 화면 안(1920)')
+    check([i['tag'] for i in it] == ['BUTTON', 'A', 'A', 'A'] and all(i['target'] == '_blank' and 'noopener' in i['rel'] for i in it[1:]), '⑦ Step2~4 는 새 탭 링크(target _blank·noopener)')
+    check(it[1]['href'] == 'https://viceom81.github.io/-P-ON1-/' and it[3]['href'] == 'https://viceom81.github.io/recycling/' and re.match(r'pbs/utensil/\?from=pbs&v=|pbs/utensil/\?from=pbs', it[2]['href']), '⑦ 연결처: Step2 이건 뭐예요?·Step3 utensil·Step4 분리배출 %s' % [i['href'] for i in it])
+    check(all('Step' + i['n'] in i['aria'] for i in it) and '새 탭' in it[2]['aria'], '⑦ aria-label(스크린 리더)')
+    check(pg.evaluate("document.querySelectorAll('#modalBox iframe').length") == 0 and not pg.evaluate("document.querySelector('.pbs-step.on,.pbs-step[aria-current]')"), '⑦ 창 안에 iframe 없음·쪽 번호에 따른 강조 없음(카드 4쪽에 Step1~4 가 함께 있어서)')
+    pg.screenshot(path=OUT + '/steps_1920.png')
+    # Step3: 새 탭(noopener)으로 시안 페이지, 돌아올 길 안내, 기록
+    with c.expect_page() as npi: pg.click('.pbs-step.s3')
+    np_ = npi.value; np_.wait_for_timeout(1500)
+    check('/pbs/utensil/' in np_.url and 'from=pbs' in np_.url and np_.evaluate("window.opener") is None, '⑦ Step3: 새 탭으로 열림(opener 없음) %s' % np_.url.split('/weather/')[-1])
+    check(pg.evaluate(MODAL)['name'] == 'pbs' and '새 탭' in pg.evaluate("document.querySelector('.pbs-stepnote').textContent") and pg.evaluate("document.querySelector('.pbs-stepnote').textContent").count('돌아와요') == 1, '⑦ 큰 창은 그대로 + 돌아올 길 안내 한 줄')
+    check(np_.evaluate("!document.getElementById('back').hidden") and np_.evaluate("!document.querySelector('.draft')") and np_.evaluate("document.querySelector('.ttl .step').textContent") == 'Step3', '⑦ 새 탭: 「상황판으로」 단추 보임·시안 꼬리표 없음·Step3 표시')
+    np_.screenshot(path=OUT + '/steps_step3_tab.png'); np_.close()
+    c2 = ctxnew(b, 1920, 1080); p2 = c2.new_page(); p2.goto('http://wt.test/weather/pbs/utensil/?mock&level=easy&sound=off'); p2.wait_for_timeout(1200)
+    check(p2.evaluate("document.getElementById('back').hidden"), '⑦ 시안 주소를 그냥 열면(from=pbs 없음) 「상황판으로」 단추 없음'); c2.close()
+    with c.expect_page() as npi: pg.click('.pbs-step.s2')
+    npi.value.close()
+    with c.expect_page() as npi: pg.click('.pbs-step.s4')
+    npi.value.close()
+    ulog = pg.evaluate("localStorage.getItem('jm-weather.usage.v1')||''")
+    check(all(k in ulog for k in ['pbs_step2', 'pbs_step3', 'pbs_step4']) and 'utensil' not in ulog and 'viceom81' not in ulog, '⑦ 사용 기록 pbs_step2·3·4(단추 종류만, 주소 없음)')
+    # Step1: 영상 창 → 카드뉴스로 돌아오면 Step 줄이 다시 있음
+    pg.click('.pbs-step.s1'); pg.wait_for_timeout(1500)
+    check(pg.evaluate(VMODAL)['name'] == 'pbsvideo', '⑦ Step1: 영상 창')
+    pg.click('[data-pv-back]'); pg.wait_for_timeout(1500)
+    check(pg.evaluate(MODAL)['name'] == 'pbs' and len(pg.evaluate(STEPS_JS)['items']) == 4 and pg.evaluate("document.querySelector('.pbs-stepnote').textContent") == '', '⑦ 영상 창 「카드뉴스」로 돌아오면 큰 창·Step 4개·안내 비어 있음')
+    check(real_errs(errs) == [], '⑦ 콘솔 오류 0 %s' % real_errs(errs)); c.close()
+    # 준비 중: steps.json 에서 Step2 enabled:false, Step4 주소 이상
+    bs = json.loads(json.dumps(base_steps)); bs['steps'][1]['enabled'] = False; bs['steps'][3]['url'] = 'javascript:alert(1)'
+    c = sctx(steps=bs); pg = c.new_page(); pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1500)
+    it = pg.evaluate(STEPS_JS)['items']
+    check([i['prep'] for i in it] == [False, True, False, True] and [i['tag'] for i in it] == ['BUTTON', 'BUTTON', 'A', 'BUTTON'] and all(i['href'] is None for i in (it[1], it[3])), '⑦ enabled:false·이상한 주소 → 흐린 「준비 중」 단추(링크 아님) %s' % [i['prep'] for i in it])
+    pg.screenshot(path=OUT + '/steps_prep_1920.png')
+    pg.click('.pbs-step.s2', force=True); pg.wait_for_timeout(300)
+    check('준비 중' in pg.evaluate("document.querySelector('.pbs-stepnote').textContent") and pg.evaluate(MODAL)['name'] == 'pbs' and len(c.pages) == 1, '⑦ 준비 중 단추를 누르면 쉬운 안내 한 줄·아무 데도 안 감')
+    ulog = pg.evaluate("localStorage.getItem('jm-weather.usage.v1')||''"); check('pbs_step2_prep' in ulog, '⑦ 사용 기록 pbs_step2_prep'); c.close()
+    # steps.json 없음 → 기본 4개
+    c = sctx(); c.route(re.compile(r'/pbs/steps\.json'), lambda r: r.fulfill(status=404, body='nf')); pg = c.new_page(); pg.goto(URL); settle(pg, 4500); pg.click('#pbsBoard .hit'); pg.wait_for_timeout(1500)
+    check(len(pg.evaluate(STEPS_JS)['items']) == 4 and pg.evaluate(MODAL)['count'] == '1 / 4', '⑦ steps.json 이 없어도 기본 Step1~4 단추·카드뉴스 그대로'); c.close()
+    # 여러 화면: 1280 · 폰 세로 · 폴드
+    for tag, W, H, touch in [('1280', 1280, 720, False), ('phone', 540, 1200, True), ('fold', 1820, 2048, True)]:
+        c = sctx(W, H, touch); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(URL); settle(pg, 4500); (pg.tap if touch else pg.click)('#pbsBoard .hit'); pg.wait_for_timeout(1500)
+        st = pg.evaluate(STEPS_JS); it = st['items']
+        check(len(it) == 4 and len({round(i['y']) for i in it}) == 1 and all(not i['clip'] for i in it) and all(i['oh'] >= 45 for i in it), '⑦ %s: 4개 한 줄·안 잘림·45px 이상' % tag)
+        check(st['m']['x'] >= -1 and st['m']['y'] >= -1 and st['m']['x'] + st['m']['w'] <= W + 1 and st['m']['y'] + st['m']['h'] <= H + 1 and all(i['x'] >= -1 and i['x'] + i['w'] <= W + 1 for i in it), '⑦ %s: 창·단추가 화면 안' % tag)
+        check(pg.evaluate("(()=>{const f=document.querySelector('.pbs-foot').getBoundingClientRect(),m=document.getElementById('modalBox').getBoundingClientRect();return f.bottom<=m.bottom+1})()"), '⑦ %s: 아래 쪽 번호·PDF 단추도 창 안' % tag)
+        pg.screenshot(path=OUT + '/steps_%s.png' % ('phone' if tag == 'phone' else tag))
+        check(real_errs(errs) == [], '⑦ %s: 콘솔 오류 0' % tag); c.close()
+    # 배봉: 큰 창·steps 없음
+    c = sctx(); pg = c.new_page(); REQ.clear(); pg.goto('http://wt.test/weather/index.html?school=baebong&' + Q); settle(pg, 4500)
+    check(not any('steps.json' in u or '/pbs/' in u for u in REQ) and pg.evaluate("!document.querySelector('.pbs-steps')"), '⑦ 배봉: steps.json·pbs 요청 0·Step 줄 없음'); c.close()
+
     b.close()
 print('\n실패 %d개' % len(fails)); [print('  - ' + f) for f in fails]
 sys.exit(1 if fails else 0)

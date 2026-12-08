@@ -68,3 +68,6 @@ button:focus-visible{outline:4px solid #1d6fe0;outline-offset:3px}
   .guide{font-size:clamp(20px,5.2vw,30px)}
 }
 @media (prefers-reduced-motion:reduce){.bin.hint,.food.shake{animation:none}.bin.hint{box-shadow:0 0 0 12px rgba(255,200,0,.7)}}
+
+.back{display:inline-flex;align-items:center;min-height:56px;padding:0 20px;border-radius:28px;border:3px solid #4a7fd9;background:#fff;color:#2f5dae;text-decoration:none;font-size:clamp(16px,1.8vw,24px)}
+.back[hidden]{display:none}
