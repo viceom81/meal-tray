@@ -506,6 +506,72 @@ export function checkFailClosedProfile(ctx, id) {
     : [item('G3', title, OK)];
 }
 
+// ───────────────────────── 공용(G4): 입구 페이지의 이동 코드는 학교 지정을 이어야 해요 ─────────────────────────
+// 상황판을 거치지 않고 열린 입구 페이지(급식 첫 화면·급식판·시간표·달력 등)가 ../weather/ 로 되돌려 보낼 때 ?school= 를 떨어뜨리면,
+// 배봉초·모르는 값도 정문 상황판으로 열려요(원칙 1·3 위반). 입구 목록은 적어 두지 않고 「weather/ 로 가는 이동 코드」를 저장소에서 찾아서 정해요.
+//  · 이동 코드 = 한 <script>(또는 .js 파일) 안에 [location 이동(replace·assign·href=·location 별칭)] 과 [weather/ 가 들어간 글자(school= 가 없는 것)] 가 함께 있는 것. <meta refresh> 로 weather/ 로 보내는 것도.
+//  · 통과 = rules.json entryCarry.canonical 의 함수(carry)가 그 script 안에 글자 그대로 있고(공백 차이 무시) 이동 주소에 carry( 를 붙였거나, 이동 주소 계산에 JMSchool.url( 을 쓴 것.
+const ENTRY_EXT = new Set(['html', 'htm', 'js', 'mjs', 'cjs']);
+const NAV_BASE = String.raw`\blocation\s*\.\s*(?:replace|assign)\s*\(|(?:^|[^.\w$])(?:window\s*\.\s*|top\s*\.\s*|parent\s*\.\s*)?location(?:\s*\.\s*href)?\s*=(?!=)`;
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"\\])\/\/[^\n]*/g, (m, a) => a);
+const normWs = (s) => String(s).replace(/\s+/g, ' ').trim();
+export function entryBlocks(text, ext) {
+  if (ext === 'html' || ext === 'htm') {
+    const out = [], re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; let m;
+    while ((m = re.exec(text))) { if (/\bsrc\s*=/.test(m[1])) continue; out.push({ code: m[2], at: m.index + m[0].indexOf(m[2]) }); }
+    return out;
+  }
+  return [{ code: text, at: 0 }];
+}
+/** 한 글 파일에서 weather/ 로 이동시키는 코드를 찾아요 → [{ line, kind: 'script'|'meta', carries: bool, why }] */
+export function findWeatherNavs(text, ext, canonical) {
+  const found = [], lineOf = (i) => text.slice(0, i).split('\n').length, canon = normWs(canonical || '');
+  for (const b of entryBlocks(text, ext)) {
+    const code = stripComments(b.code);
+    const aliases = [...code.matchAll(/(?:^|[^.\w$])([A-Za-z_$][\w$]*)\s*=\s*(?:window\s*\.\s*)?location\s*[,;)\n]/g)].map((m) => m[1]).filter((a) => a !== 'location');
+    const navs = [NAV_BASE, ...aliases.map((a) => String.raw`(?:^|[^.\w$])${a.replace(/\$/g, '\\$')}\s*\.\s*(?:replace|assign)\s*\(|(?:^|[^.\w$])${a.replace(/\$/g, '\\$')}\s*\.\s*href\s*=(?!=)`)];
+    const nav = new RegExp(navs.join('|'), 'm').exec(code);
+    if (!nav) continue;
+    const lit = [...code.matchAll(/(['"`])((?:(?!\1)[^\n])*\bweather\/(?:(?!\1)[^\n])*)\1/g)]
+      .filter((m) => !/\b(?:indexOf|lastIndexOf|includes|startsWith|endsWith|match|search|test|split)\s*\(\s*$/.test(code.slice(Math.max(0, m.index - 24), m.index))) // 「주소에 weather/ 가 있나」 비교용 글자는 이동 주소가 아니에요
+      .map((m) => m[2]).filter((s) => !/school=/.test(s));
+    if (!lit.length) continue;
+    const useUrl = /\bJMSchool\s*\.\s*url\s*\(/.test(code), has = canon && normWs(code).includes(canon), called = /\+\s*carry\s*\(/.test(code);
+    const ok = useUrl || (has && called);
+    found.push({ line: lineOf(b.at) + code.slice(0, nav.index).split('\n').length - 1, kind: 'script', carries: ok,
+      why: ok ? '' : !has ? '학교 지정을 잇는 함수(carry)가 rules.json 의 entryCarry.canonical 과 같지 않거나 없어요' : '이동 주소에 +carry(…) 를 붙이지 않았어요' });
+  }
+  if (ext === 'html' || ext === 'htm') {
+    for (const m of text.matchAll(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh[^>]*>/gi)) {
+      if (/weather\//.test(m[0]) && !/school=/.test(m[0])) found.push({ line: lineOf(m.index), kind: 'meta', carries: false, why: '<meta refresh> 는 학교 지정을 이을 수 없어요 — 이동 코드(carry)로 바꿔요' });
+    }
+  }
+  return found;
+}
+export function checkEntryCarry(ctx) {
+  const cfg = ctx.rules.entryCarry || {}, title = '입구 페이지 이동 코드가 학교 지정(?school=)을 이음', skipG = cfg.scanExclude || [], skipOk = (cfg.skip || []).map((x) => x.glob);
+  const bad = [], okList = [], skipped = [], gatePages = [];
+  for (const f of ctx.files) {
+    const ext = path.extname(f).slice(1).toLowerCase();
+    if (!ENTRY_EXT.has(ext) || anyGlob(skipG, f)) continue;
+    const t = readText(ctx.root, f); if (t == null || t.length > 3000000) continue;
+    if ((ext === 'html' || ext === 'htm') && /상황판 거쳐 오기/.test(t)) gatePages.push(f);
+    for (const n of findWeatherNavs(t, ext, cfg.canonical)) {
+      if (anyGlob(skipOk, f)) { skipped.push(f); continue; }
+      (n.carries ? okList : bad).push(n.carries ? f : `${f}:${n.line} — ${n.why}`);
+    }
+  }
+  // 점검 도구 자체가 눈이 멀지 않았는지: 「상황판 거쳐 오기」 표시가 있는 페이지는 반드시 이동 코드로 찾혀야 해요
+  const seen = new Set([...okList, ...skipped, ...bad].map((s) => s.split(/[:(]/)[0]));
+  const lost = gatePages.filter((f) => !seen.has(f) && !anyGlob(skipOk, f));
+  if (!cfg.canonical || typeof cfg.canonical !== 'string') return item('G4', title, FAIL, 'rules.json 에 entryCarry.canonical(학교 지정을 잇는 함수 글)이 없어요', ['tools/school-guard/rules.json']);
+  if (lost.length) bad.push(...lost.map((f) => `${f} — 「상황판 거쳐 오기」 표시는 있는데 이동 코드로 찾지 못했어요(점검 도구가 못 보는 모양으로 바뀌었어요)`));
+  if (bad.length) return item('G4', title, FAIL, `weather/ 로 이동시키는 코드 중 학교 지정을 잇지 않는 곳이 있어요(배봉초·모르는 학교가 정문으로 열려요):\n` + bad.join('\n'), bad.map((s) => s.split(/[:\s]/)[0]));
+  const okU = [...new Set(okList)], skU = [...new Set(skipped)];
+  if (skU.length) return item('G4', `${title} (${okU.length}곳 통과, 알려진 예외 ${skU.length}곳)`, WARN, `통과: ${okU.join(', ') || '없음'}\n알려진 예외(rules.json entryCarry.skip, 이유 칸 참고 — 고치면 목록에서 빼요): ${skU.join(', ')}`, skU);
+  return item('G4', `${title} (${okU.length}곳)`, OK, okU.join(', ') || '이동 코드 없음');
+}
+
 // ───────────────────────── 공용(원칙 3 닫힌 실패) ─────────────────────────
 export function checkCommon(ctx) {
   const out = [];
@@ -520,6 +586,7 @@ export function checkCommon(ctx) {
   else out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', OK, '기본 학교로 대신 열기 코드가 보이지 않아요(정적 확인)'));
   out.push(...checkServicesCommon(ctx));
   out.push(...checkEmergencyDefaults(ctx));
+  if (ctx.rules.entryCarry) out.push(checkEntryCarry(ctx));
   return out;
 }
 

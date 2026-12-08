@@ -336,3 +336,11 @@ test('현재 저장소: G2(비상 기본값 보호)·G3 가 모두 통과한다'
   const res = runGuard(REPO, rules, { school: 'all' }).res;
   assert.equal(gE(res, 'G2').status, '통과'); for (const id of ['jeongmun', 'baebong']) assert.equal(st(res, id, 'G3').status, '통과', id);
 });
+
+test('병합 후 규칙 번호가 겹치지 않는다: G2(비상 기본값)·G3(프로필 값)·G4(입구 이어가기)가 각각 한 번씩 나온다', () => {
+  const rules = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/school-guard/rules.json'), 'utf8'));
+  const res = runGuard(REPO, rules, { school: 'all' }).res;
+  for (const id of ['G2', 'G4']) assert.equal(res.common.filter((x) => x.id === id).length, 1, id);
+  assert.match(gE(res, 'G2').title, /비상 기본값/); assert.match(gE(res, 'G4').title, /입구 페이지/);
+  assert.notEqual(gE(res, 'G4').status, '실패');
+});
