@@ -89,6 +89,7 @@
   var CHEV_L = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 6 12 24l18 18" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEV_R = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 6l18 18-18 18" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var AGAIN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24a14 14 0 1 1-5-10.7M36 5v10H26" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var TRAY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6" fill="none" stroke="currentColor" stroke-width="5"/><path d="M5 22h38M21 22v17" fill="none" stroke="currentColor" stroke-width="5"/></svg>';
   var PLAY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 8v32l26-16z" fill="currentColor"/></svg>';
   function box() { return doc.getElementById('modalBox'); }
   function inPbs() { return global.JMBoard && JMBoard.modalName && JMBoard.modalName() === 'pbs'; }
@@ -99,6 +100,7 @@
     var pdf = dirUrl(man.pdf), nm = esc(man.pdfName || man.pdf);
     var html = '<div class="m-head"><span class="m-title">' + esc(NAME) + '</span><span class="pbs-sub">' + esc(man.title || '') + '</span>' +
       '<button type="button" class="pbs-v1" data-pbs-video hidden aria-label="Step1 영상 보기">' + PLAY_SVG + '<span>Step1 영상 보기</span></button>' +
+      '<button type="button" class="pbs-v1 alt pbs-tray" data-pbs-tray hidden aria-label="오늘의 식판 차리기">' + TRAY_SVG + '<span>오늘의 식판</span></button>' +
       '<button type="button" class="m-x" data-close aria-label="닫기">' + (JMBoard.X || '✕') + '</button></div>' +
       '<div class="pbs-stage">' +
         '<button type="button" class="pbs-nav prev" data-pbs="prev" aria-label="이전 쪽">' + CHEV_L + '<span>이전</span></button>' +
@@ -113,12 +115,26 @@
     bindBox(); go(0, true);
     log('popup', 'pbs_board');
     loadVideos().then(function (d) { var bt = box() && inPbs() && box().querySelector('[data-pbs-video]'); if (bt && d && d.list.length) bt.hidden = false; });
+    trayOn().then(function (on) { var bt = on && box() && inPbs() && box().querySelector('[data-pbs-tray]'); if (bt) bt.hidden = false; });
+  }
+  // 「오늘의 식판」 단추: 켜짐/꺼짐은 ../tray/data/pbs-link.json 의 enabled 한 곳(기본 꺼짐) — 급식판 쪽 「식사도구 활동」 단추와 같은 스위치.
+  //   주소 뒤 ?pbslink=on(이 기기만 미리 보기)·?pbslink=off. 큰 창을 열 때 한 번만 받아요(첫 화면 요청 0). 급식판 차리기를 관리에서 껐으면(JMTray.enabled) 숨어요.
+  var trayP = null;
+  function trayOn() {
+    if (trayP) return trayP;
+    var q = ''; try { q = new URLSearchParams(global.location.search).get('pbslink') || ''; } catch (e) {}
+    var tray = global.JMTray && JMTray.open && (!JMTray.enabled || JMTray.enabled());
+    if (q === 'off' || !tray) return (trayP = Promise.resolve(false));
+    if (q === 'on') return (trayP = Promise.resolve(true));
+    trayP = fetch(V('../tray/data/pbs-link.json'), { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (j) { return !!j && j.enabled === true; }).catch(function () { return false; });
+    return trayP;
   }
   function bindBox() {
     var b = box(); if (!b) return;
     if (!b.__pbsBound) { b.__pbsBound = true; b.addEventListener('click', function (e) {   // #modalBox 는 늘 같은 칸이라 한 번만 붙여요(열 때마다 붙이면 한 번 눌러도 여러 쪽 넘어가요)
       if (!inPbs()) return;
-      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf],[data-pbs-video]') : null; if (!t) return;
+      var t = e.target.closest ? e.target.closest('[data-pbs],[data-pbs-go],[data-pbs-pdf],[data-pbs-video],[data-pbs-tray]') : null; if (!t) return;
+      if (t.hasAttribute('data-pbs-tray')) { log('btn', 'pbs_tray'); try { global.JMTray && JMTray.open(); } catch (x) {} return; }   // 상황판 안 창(iframe)으로 열어요(상황판을 떠나지 않아요)
       if (t.hasAttribute('data-pbs-video')) { log('btn', 'pbs_step1_video'); openVideo(); return; }
       if (t.hasAttribute('data-pbs-pdf')) { log('btn', 'pbs_pdf_' + t.getAttribute('data-pbs-pdf')); return; }
       if (t.hasAttribute('data-pbs-go')) { go(+t.getAttribute('data-pbs-go')); return; }

@@ -154,8 +154,8 @@
     Object.keys(c).sort().slice(0, Math.max(0, Object.keys(c).length - 30)).forEach(function (k) { delete c[k]; });
     lsSet(LS_CACHE, JSON.stringify(c));
   }
-  async function fetchMeals(ymd) {
-    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 7000);
+  async function fetchMeals(ymd, waitMs) {   // waitMs: 저장해 둔 급식이 있으면 짧게(3초) 기다렸다가 그걸 보여 줘요
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, waitMs || 7000);
     try {
       var url = C.NEIS + '&MLSV_FROM_YMD=' + C.addDays(ymd, -1) + '&MLSV_TO_YMD=' + C.addDays(ymd, 6);
       var r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status);
@@ -177,7 +177,14 @@
     if (C.isWeekend(ymd)) { S.status = 'weekend'; return finishLoad(); }
     S.status = 'loading'; render();
     var ok = true;
-    if (!(ymd in memory)) { try { await fetchMeals(ymd); } catch (e) { ok = false; } }
+    if (!(ymd in memory)) {
+      var had = !!cacheGet()[ymd];
+      try { await fetchMeals(ymd, had ? 3000 : 0); } catch (e) { ok = false; }
+      if (!ok && !had && token === S.token) {   // 저장해 둔 것이 없으면 한 번 더 받아 봐요(학교 와이파이가 잠깐 끊긴 경우)
+        await new Promise(function (r) { setTimeout(r, 1200); });
+        if (token === S.token) { try { await fetchMeals(ymd, 5000); ok = true; } catch (e) { ok = false; } }
+      }
+    }
     if (token !== S.token) return;
     if (ymd in memory) { S.day = memory[ymd]; S.status = S.day ? 'ok' : 'none'; }
     else if (!ok) {
@@ -310,7 +317,7 @@
     $('#goToday').hidden = isToday;
     $('#readAll').hidden = !S.day;
     var banner = $('#banner');
-    banner.hidden = !S.offline; if (S.offline) banner.textContent = '인터넷이 연결되지 않아서, 저장해 둔 급식을 보여 줘요.';
+    banner.hidden = !(S.offline || S.noList); if (S.offline) banner.textContent = '급식을 새로 받지 못해서, 저장해 둔 급식을 보여 줘요.'; else if (S.noList) banner.textContent = '음식 그림 목록을 못 받았어요. 그림이 비어 보이면 선생님과 함께 새로고침해 봐요.';
     var play = $('#play'), notice = $('#notice');
     if (S.status === 'ok' && S.round) {
       notice.hidden = true; play.hidden = false;
@@ -318,6 +325,7 @@
       renderShelf(); renderProgress(); say(baseMsg(), '', true);
     } else {
       play.hidden = true; notice.hidden = false; renderNotice();
+      if (S.status !== 'loading') { var nh = notice.querySelector('h2'), np = notice.querySelector('p'); if (nh && np) speak(nh.textContent + '. ' + np.textContent); }   // 글을 못 읽는 친구도 알 수 있게(첫 터치 뒤·소리 켜짐일 때만)
     }
     wireImages(); changed();
   }
@@ -362,7 +370,7 @@
     var n = $('#notice'), img, h, p, btns = '';
     var prevBtn = '<button class="big ghost" data-act="prev" type="button">전날 급식 보기</button>';
     if (S.status === 'loading') { img = 'v_walk.png'; h = '오늘 급식을 가져오고 있어요'; p = '잠깐만 기다려요.'; }
-    else if (S.status === 'weekend') { img = 'v_j1.png'; h = '오늘은 쉬는 날이에요'; p = '토요일, 일요일에는 급식이 없어요. 푹 쉬고 월요일에 만나요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
+    else if (S.status === 'weekend') { img = 'v_j1.png'; h = (S.ymd === S.today ? '오늘은' : '이 날은') + ' 쉬는 날이에요'; p = '토요일, 일요일에는 급식이 없어요. 푹 쉬고 월요일에 만나요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
     else if (S.status === 'none') { img = 'v_m3.png'; h = '이 날은 급식이 없어요'; p = '학교에 가지 않는 날이거나 급식이 없는 날이에요.'; btns = prevBtn + '<button class="big" data-act="next" type="button">다음날 보기</button>'; }
     else { img = 'v_self.png'; h = '급식 정보를 아직 못 가져왔어요'; p = '인터넷이 연결되어 있는지 선생님과 함께 확인해 봐요.'; btns = '<button class="big" data-act="retry" type="button">다시 해 보기</button>' + prevBtn; }
     if (S.ymd !== S.today && (S.status === 'weekend' || S.status === 'none')) btns += '<button class="big ghost" data-act="today" type="button">오늘로 가기</button>';
@@ -370,7 +378,7 @@
   }
   $('#notice').addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return; var a = b.dataset.act;
-    if (a === 'prev') go(-1); else if (a === 'next') go(1); else if (a === 'today') loadDay(S.today); else if (a === 'retry') { delete memory[S.ymd]; loadDay(S.ymd); }
+    if (a === 'prev') go(-1, S.status === 'weekend'); else if (a === 'next') go(1, S.status === 'weekend'); else if (a === 'today') loadDay(S.today); else if (a === 'retry') { delete memory[S.ymd]; loadDay(S.ymd); }
   });
 
   // ---------- 놓기 ----------
@@ -664,7 +672,11 @@
   $('#levels').addEventListener('click', function (e) {
     var b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.lv; saveLevel(); S.attempt = 0; newRound();
   });
-  function go(n) { S.follow = false; loadDay(C.addDays(S.ymd, n)); }
+  function go(n, skipWeekend) {   // skipWeekend: 쉬는 날 안내에서는 토·일을 건너뛰어 가까운 평일로
+    S.follow = false; var d = C.addDays(S.ymd, n), g = 0;
+    while (skipWeekend && C.isWeekend(d) && g++ < 3) d = C.addDays(d, n);
+    loadDay(d);
+  }
   $('#prevDay').addEventListener('click', function () { go(-1); });
   $('#nextDay').addEventListener('click', function () { go(1); });
   $('#goToday').addEventListener('click', function () { S.follow = !fixed; loadDay(S.today); });
@@ -686,7 +698,7 @@
   // ---------- 시작 ----------
   async function init() {
     paintMute(); renderLevels();
-    try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); } catch (e) { allNames = []; }
+    try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); } catch (e) { allNames = []; S.noList = true; }
     foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
     var tp = window.JMSchool && JMSchool.profile && JMSchool.profile.trayPhotos;   // 학교 전용 식판 사진(배봉초: photos_baebong/*.jpg + data/baebong/photo-names.json)
     if (tp && tp.base && tp.names) {

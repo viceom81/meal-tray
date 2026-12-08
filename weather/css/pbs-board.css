@@ -119,3 +119,7 @@ button.pv-act.pbs-btn { border: 4px solid #F57F17; }
 .pbs-box .m-x { order: 2; }
 .pbs-box .pbs-sub { order: 3; flex: 0 0 100%; display: block; -webkit-line-clamp: unset; overflow: visible; white-space: normal; font-size: 26px; }
 .pbs-box .m-head .m-title { margin-right: auto; }
+
+/* 큰 창 「오늘의 식판」 단추(기본 숨김 · ../tray/data/pbs-link.json 에서 켤 때만): Step1 단추 옆에 나란히 */
+.pbs-box .pbs-v1.pbs-tray { margin-left: 0; }
+.pbs-v1.pbs-tray svg { width: 40px; height: 40px; }

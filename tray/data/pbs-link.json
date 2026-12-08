@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "_설명": "정문 PBS 게시판 ↔ 오늘의 급식판 연결 켜짐/꺼짐 한 곳. enabled 를 true 로 바꿔 올리면 정문 급식판 차리기 위쪽 「식사도구 활동」 단추와 PBS 큰 창 「오늘의 식판」 단추가 나타나요(배봉 등 다른 학교는 이 파일을 받지도 않아요). 기본은 꺼짐. 한 기기에서만 미리 보기: 주소 뒤 ?pbslink=on (정문만, 저장 안 함). menuMark 는 「오늘의 메뉴」 칸마다 작은 식사도구(숟가락·젓가락·둘 다) 표시 켜짐/꺼짐(기본 꺼짐, 미리 보기 ?utensilmark=on). 도구 판정은 ../weather/pbs/utensil/utensil.json 을 그대로 같이 써요.",
+  "enabled": false,
+  "label": "식사도구 활동",
+  "utensil": "../weather/pbs/utensil/",
+  "menuMark": false
+}

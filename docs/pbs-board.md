@@ -97,3 +97,10 @@ git commit -m "PBS Step1 영상 목록 바꿈" && git pull --rebase --autostash 
 
 우리가 직접 만든 Step1 짧은 영상(mp4)을 넣는 규칙과 Flow·제미나이 요청서는 `docs/pbs-step1-flow-prompts.md` 를 보세요.
 
+
+## 급식판(오늘의 급식판 차리기)과 이어지는 길 (Step3, 기본 꺼짐)
+
+켜짐/꺼짐은 **`tray/data/pbs-link.json` 한 곳**(`enabled`·`menuMark`, 둘 다 기본 false — Step3 시안 승인 전). 켜려면 true 로 바꿔 올려요(캐시 번호는 `node weather/tools/bump-version.mjs`로).
+- `enabled:true`: 급식판 차리기 위쪽 「식사도구 활동」 단추 → `weather/pbs/utensil/?from=tray&date=…&level=…`, 이 PBS 큰 창 위쪽 「오늘의 식판」 단추 → 상황판 안 급식판 창. 큰 창을 열 때만 json 을 받아요(첫 화면 요청 0).
+- `menuMark:true`: 급식판 「오늘의 메뉴」 칸마다 작은 식사도구 표시(도구 판정은 `pbs/utensil/utensil.json` 을 같이 써요).
+- 한 기기 미리 보기: 상황판·급식판 주소 뒤 `?pbslink=on`, 급식판 `?utensilmark=on`(정문만). 자세한 것은 `tray/README.md`. 사용 기록 `pbs_tray`.
