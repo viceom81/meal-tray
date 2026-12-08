@@ -334,6 +334,16 @@
     }
     if (!isDefault) {
       h.classList.add('jm-school-other');
+      // 배봉초 전용 반 명패(깃발 자리): 상황판(weather/) 화면에서만, 배봉일 때만 따로 불러와요 — 정문은 이 파일을 받지도 않아요(css/baebong-plate.css · js/baebong-plate.js)
+      try {
+        var bcs = W.document.currentScript;
+        if (id === 'baebong' && bcs && bcs.src && /\/weather\/(?:index\.html)?$/.test(W.location.pathname)) {
+          var bl = W.document.createElement('link'); bl.rel = 'stylesheet'; bl.href = new URL('../css/baebong-plate.css?v=20261208-bb1', bcs.src).href;
+          (W.document.head || W.document.documentElement).appendChild(bl);
+          var bs = W.document.createElement('script'); bs.src = new URL('baebong-plate.js?v=20261208-bb1', bcs.src).href; bs.async = false;
+          (W.document.head || W.document.documentElement).appendChild(bs);
+        }
+      } catch (e) {}
       // 학교 값 이어 붙이기(정문은 아무것도 안 해요): 같은 사이트 안 링크·window.open 에 ?school=<id> 를 붙여서, 새 탭·가운데 클릭·주소 복사로 가도 이 학교가 유지돼요
       try {
         var carryEl = function (ev) {
