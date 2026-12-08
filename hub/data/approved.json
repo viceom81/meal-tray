@@ -1,12 +1,12 @@
 {
   "v": 1,
   "approvedAt": "2026-12-08",
-  "note": "초기 승인(종합 점검 도입 시점 값)",
+  "note": "사용자 확인: 정문 정상(2026-12-08), main 현재 정문 파일 기준",
   "files": {
     "index.html": "b28f5e74e28f7c3f341f9a5ae924c4deffd07962d8931bc365d2130db35641c0",
-    "weather/index.html": "31dc4d7c49431cd7ccd8ef419b3a56413919303eaa970f90b0a8c145b8e91176",
+    "weather/index.html": "239a90b9faa5413a14ff7f85023289dd9cfee39786ac073f7bbd9d40474c9aaf",
     "weather/sw.js": "4f95af4ffe0054006a75dcc98cf1d03abdb24fc94fad72578a1b57eee4a5322a",
-    "weather/js/school.js": "98ba3e0016f578d7a7387370de87874f204b373c2788935045f8ba695ba2676a",
+    "weather/js/school.js": "0e6273d8075f8880dc807341b1b4d6db0d5a1d524f11910d130b3c556b121cae",
     "weather/js/config.js": "12fc3e923bc2b7f621cc9b0aa4bee40a014089f5c81bf78c23a97b35c268dccf",
     "weather/manifest.webmanifest": "3f1c32d1321a72fa03bb3e0cb7ea0ab7bae24a1b664f8ed956c55bc4f66f4041",
     "weather/schools/jeongmun.js": "a2bba5ba7df4775fa339c9d823fd19895da9bda23d015ef4fbf5895307e2119c",
