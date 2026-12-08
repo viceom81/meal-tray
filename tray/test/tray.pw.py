@@ -108,7 +108,7 @@ with sync_playwright() as p:
             check((txt == 0) if tag == 'on1' else (txt == n), '⑦ %s: 글자 %s' % (tag, '없음(쉬움은 그림만)' if tag == 'on1' else '있음'))
             kinds = pg.evaluate("[...document.querySelectorAll('.slot .umark')].map(x=>x.dataset.tool+':'+x.closest('.slot').getAttribute('aria-label').split(':')[1].split(',')[0].trim())")
             print('info', kinds)
-            check(pg.evaluate("[...document.querySelectorAll('.slot .umark svg')].length") == n, '⑦ 사진 없으면 선 그림으로 대체')
+            check(pg.evaluate("[...document.querySelectorAll('.slot .umark img')].filter(i=>i.complete&&i.naturalWidth>0).length") == n and pg.evaluate("document.querySelectorAll('.slot .umark svg').length") == 0, '⑦ 실제 사진이 보임(선 그림 대체 0)')
             check(not any('weather/pbs/utensil/utensil.json' not in u and False for u in REQ), '⑦ ok')
         pg.screenshot(path=OUT + '/07_menu_mark_%s.png' % tag); check(not [x for x in e if 'Failed' not in x], '⑦ 오류 0 ' + str(e[:1])); c.close()
     # ⑥ 상황판 PBS 큰 창

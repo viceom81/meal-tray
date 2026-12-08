@@ -1,6 +1,6 @@
 // 「숟가락/젓가락 나누기」(Step3 시안) 자료·로직 시험: node weather/test/pbs/utensil.test.mjs
 //  utensil.json 형식 · 도구 정하기 · 단계별 개수/칸 · 정답 로직 · 힌트 규칙 · 그림 파일 있음 · 정문 상황판·배봉에 연결 없음(시안)
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -88,7 +88,14 @@ let linked = [];
 for (const f of ['index.html', 'js/pbs-board.js', 'css/pbs-board.css', 'schools/jeongmun.js', 'schools/jeongmun.json', 'schools/baebong.js', 'schools/baebong.json', 'sw.js', 'pbs/manifest.json', 'pbs/videos.json'])
   if (existsSync(join(W, f)) && /utensil/i.test(readFileSync(join(W, f), 'utf8'))) linked.push(f);
 ok(linked.length === 0, '정문 화면·학교 프로필·sw 에 utensil 연결 없음(승인 전 시안): ' + linked.join());
-ok([...mine].every(f => !/\.(mp4|mp3|wav|webp|png|jpe?g)$/i.test(f)), '시안 폴더에 그림·소리 파일 복사 없음(기존 그림 재사용)');
+const IMGS = ['spoon', 'chopsticks', 'both', 'fork'];
+ok([...mine].every(f => !/\.(mp4|mp3|wav|png|jpe?g)$/i.test(f) && (!/\.webp$/i.test(f) || IMGS.some(n => f.endsWith('/img/' + n + '.webp')))), '시안 폴더에 소리·png 없음, webp 는 img/{spoon,chopsticks,both,fork} 만');
+for (const n of IMGS) {  // 실제 사진(제미나이 → 흰 배경 제거): 있음 · 60KB 이하 · webp 머리글 · 투명 배경(알파) 포함
+  const f = join(W, 'pbs/utensil/img', n + '.webp'); ok(existsSync(f), `사진 있음 ${n}.webp`); if (!existsSync(f)) continue;
+  const b = readFileSync(f); ok(statSync(f).size <= 60000 && statSync(f).size > 1000, `${n}.webp 60KB 이하 (${statSync(f).size})`);
+  ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP', `${n}.webp 형식`);
+  ok(b.slice(12, 16).toString() === 'VP8X' && (b[20] & 0x10) !== 0, `${n}.webp 투명 배경(알파) 있음`);
+}
 const js = readFileSync(join(W, 'pbs/utensil/utensil.js'), 'utf8'), html = readFileSync(join(W, 'pbs/utensil/index.html'), 'utf8');
 ok(!/localStorage[^;]*\b(name|이름|class|학급)/i.test(js), '이름·학급 저장 없음');
 ok(!/(sendBeacon|XMLHttpRequest|apps\.script|googleapis)/i.test(js) && (js.match(/fetch\(/g) || []).length === 3, "서버 전송 없음(fetch 는 도구표·급식 사진 목록·나이스 급식, 3곳)");
