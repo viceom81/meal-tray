@@ -1468,16 +1468,19 @@ function noteList_(b) {
  * GitHub 토큰은 스크립트 속성 GH_TOKEN 에만 둬요(시트 메뉴 「갤러리 GitHub 토큰 넣기」). 저장소 이름은 GAL_REPO 속성으로 바꿀 수 있어요(기본 viceom81/jm-gallery).
  * 이 절의 galRunChecks_·galRulesValidate_·galIndexEntry_ 는 시트·네트워크를 쓰지 않는 순수 함수예요(tools/gallery-server-test.js 가 시험해요). */
 var GAL_SHEET = '갤러리접수', GALF_SHEET = '갤러리파일', GALC_SHEET = '갤러리동의', GALR_SHEET = '주의사항판';
-var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt', 'video', 'manual'];
-var GAL_HEADERS = ['id', '접수일시', '업로더이름', '기기열쇠', '제목', '설명', '사용법', '교과', '학년', '수준', '태그', '출처', '이름표시', '파일크기', 'sha256', '대표그림', '점검결과', '올린기기점검', '상태', '반려사유', '처리자', '처리일시', '커밋sha', '버전', '동의판', '동의일시', '사용법영상', '설명서'];
+var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt', 'video', 'manual', 'school', 'license', 'agreed', 'kind', 'url', 'repo'];
+var GAL_HEADERS = ['id', '접수일시', '업로더이름', '기기열쇠', '제목', '설명', '사용법', '교과', '학년', '수준', '태그', '출처', '이름표시', '파일크기', 'sha256', '대표그림', '점검결과', '올린기기점검', '상태', '반려사유', '처리자', '처리일시', '커밋sha', '버전', '동의판', '동의일시', '사용법영상', '설명서', '학교', '라이선스', '동의항목', '종류', '링크', '저장소'];
 var GALF_HEADERS = ['id', '종류', '순번', '자료'];
 var GALC_HEADERS = ['일시', '이름', '기기열쇠', '앱id', '판번호', 'rules해시', '동의항목'];
 var GALR_HEADERS = ['판번호', '일시', '수정자', '원문', 'sha256'];
-var GAL_ST = { wait: '대기', pub: '게시', rej: '반려', hide: '비공개', del: '삭제' };
+var GAL_ST = { wait: '대기', pub: '게시', rej: '반려', hide: '비공개', del: '삭제', arc: '보관' };
+var GALP_SHEET = '갤러리신고', GALP_HEADERS = ['일시', '작품id', '종류', '메모', '기기열쇠', '신고한학교', '처리'];
+var GAL_REPORT_KINDS = ['copyright', 'privacy', 'other'], GAL_REPORT_DAY = 5, GAL_SCHOOL_DAY = 15;
+var GAL_MEDIA_BAD_RE = 'data:(?:audio|video)/[a-z0-9.+-]+[;,]|data:application/(?:octet-stream|zip|pdf|ogg|mp4|x-[a-z0-9.+-]+)[;,]'; // 영상·소리·압축 파일을 data: 로 넣은 것(gallery-core.js MEDIA_BAD_RE 와 같아야 해요)
 var GAL_CHUNK = 45000, GAL_PENDING_CAP = 100, GAL_NAME_PENDING_CAP = 10, GAL_ALL_DAY = 60, GAL_PRESETS = ['num', 'meal', 'bell', 'clock', 'coin', 'plant', 'shape', 'song'];
 
 /** 처음 쓰는 주의사항판(판 1)의 원문. 갤러리 창이 상황판 쪽에 두는 gallery/rules.json 과 글자 하나까지 같아요(해시가 같아지게). */
-var GAL_DEFAULT_RAW = "{\n  \"version\": 2,\n  \"updated\": \"2026-12-04\",\n  \"reconsent\": true,\n  \"killSwitch\": false,\n  \"reviewerName\": \"엄지현\",\n  \"limits\": { \"maxBytes\": 512000, \"maxTitle\": 30, \"maxDesc\": 120, \"maxHow\": 300, \"maxSources\": 100, \"maxThumbBytes\": 150000, \"perDay\": 5 },\n  \"finalCheck\": \"위 주의사항을 모두 읽었고, 지켰어요.\",\n  \"items\": [\n    { \"id\": \"R-priv\", \"ic\": \"🚫\", \"title\": \"개인정보\", \"level\": \"must\", \"human\": true,\n      \"text\": \"학생 이름·사진·얼굴·개인정보를 넣지 않았어요.\", \"detail\": \"학번, 목소리, 그림 속 이름표도 안 돼요.\", \"checks\": [\"C-pii\", \"C-store\"] },\n    { \"id\": \"R-copy\", \"ic\": \"©\", \"title\": \"저작권\", \"level\": \"must\", \"human\": true,\n      \"text\": \"저작권이 있는 그림·캐릭터·음악을 쓰지 않았어요.\", \"detail\": \"내가 만들었거나 쓰도록 허락받은 것만 넣어요.\", \"checks\": [\"C-copy\", \"C-ext-res\"] },\n    { \"id\": \"R-send\", \"ic\": \"📡\", \"title\": \"외부 전송 금지\", \"level\": \"must\",\n      \"text\": \"외부 사이트로 정보를 보내는 코드가 없어요.\", \"detail\": \"자동 점검에서도 확인해요.\", \"checks\": [\"C-ext-script\", \"C-net\", \"C-eval\", \"C-form\", \"C-frame\", \"C-nav\", \"C-parent\", \"C-obf\"] },\n    { \"id\": \"R-size\", \"ic\": \"📦\", \"title\": \"용량·형식\", \"level\": \"must\",\n      \"text\": \"파일 크기는 {maxKB} KB 이하의 HTML 파일 하나예요.\", \"detail\": \"그림·소리는 파일 안에 넣어 주세요.\", \"checks\": [\"C-size\", \"C-type\"] },\n    { \"id\": \"R-review\", \"ic\": \"⏳\", \"title\": \"승인·반려\", \"level\": \"must\",\n      \"text\": \"승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.\", \"detail\": \"반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요.\" },\n    { \"id\": \"R-edit\", \"ic\": \"✏\", \"title\": \"수정·삭제 요청\", \"level\": \"info\",\n      \"text\": \"수정·삭제는 엄지현 선생님께 직접 말씀해 주세요.\", \"detail\": \"고치거나 내리고 싶은 프로그램이 있으면 알려 주세요.\" }\n  ],\n  \"checks\": {\n    \"C-size\": { \"kind\": \"size\", \"label\": \"파일 크기\", \"severity\": \"block\", \"hint\": \"한도를 넘었어요. 그림·소리를 줄여 주세요.\" },\n    \"C-type\": { \"kind\": \"type\", \"label\": \"HTML 파일 하나\", \"severity\": \"block\", \"hint\": \"HTML 문서 하나만 올릴 수 있어요(압축 파일·여러 파일은 안 돼요).\" },\n    \"C-ext-script\": { \"label\": \"바깥 스크립트\", \"severity\": \"block\", \"pattern\": \"<script\\\\b[^>]*\\\\bsrc\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|\\\\bimport\\\\s*\\\\(?\\\\s*[\\\"'](?:https?:)?//|\\\\bimportScripts\\\\s*\\\\(\", \"hint\": \"인터넷에서 프로그램을 불러올 수 없어요. 파일 안에 넣어 주세요.\" },\n    \"C-ext-res\": { \"label\": \"바깥 그림·글꼴\", \"severity\": \"warn\", \"pattern\": \"<(?:link|img|source|audio|video|track)\\\\b[^>]*\\\\b(?:href|src)\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|url\\\\(\\\\s*[\\\"']?\\\\s*(?:https?:)?//|@import\\\\s+[\\\"'](?:https?:)?//\", \"hint\": \"격리된 창에서는 바깥 그림·글꼴이 안 보여요. 파일 안에 넣어 주세요.\" },\n    \"C-net\": { \"label\": \"인터넷 연결 코드\", \"severity\": \"warn\", \"pattern\": \"\\\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\\\b\", \"escalate\": { \"severity\": \"block\", \"ifAny\": \"[\\\"'`]\\\\s*(?:https?:)?//(?!www\\\\.w3\\\\.org/)[A-Za-z0-9]\" }, \"hint\": \"인터넷으로 보내거나 받는 코드는 막혀요(바깥 주소가 있으면 올릴 수 없어요).\" },\n    \"C-eval\": { \"label\": \"글자를 코드로 실행\", \"severity\": \"block\", \"pattern\": \"\\\\beval\\\\s*\\\\(|\\\\bnew\\\\s+Function\\\\s*\\\\(|\\\\bFunction\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\bset(?:Timeout|Interval)\\\\s*\\\\(\\\\s*[\\\"'`]\", \"hint\": \"eval·new Function·글자로 된 setTimeout 은 쓸 수 없어요.\" },\n    \"C-form\": { \"label\": \"입력 내용 전송\", \"severity\": \"block\", \"pattern\": \"<form\\\\b[^>]*\\\\b(?:action\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|method\\\\s*=\\\\s*[\\\"']?post)\", \"hint\": \"form 으로 보내는 기능은 쓸 수 없어요.\" },\n    \"C-frame\": { \"label\": \"창 속의 창\", \"severity\": \"block\", \"pattern\": \"<(?:iframe|frame|frameset|object|embed)\\\\b\", \"hint\": \"iframe·object·embed 는 쓸 수 없어요.\" },\n    \"C-nav\": { \"label\": \"화면 이동·새 창\", \"severity\": \"warn\", \"pattern\": \"<meta\\\\b[^>]*http-equiv\\\\s*=\\\\s*[\\\"']?refresh|\\\\bwindow\\\\s*\\\\.\\\\s*open\\\\s*\\\\(|(?:^|[^.\\\\w$])open\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\blocation\\\\s*(?:\\\\.\\\\s*(?:href|assign|replace))?\\\\s*(?:=[^=]|\\\\()\", \"hint\": \"다른 곳으로 이동하거나 새 창을 여는 코드는 격리된 창에서 막혀요.\" },\n    \"C-parent\": { \"label\": \"부모 창 접근\", \"severity\": \"warn\", \"pattern\": \"(?:^|[^.\\\\w$])(?:window\\\\s*\\\\.\\\\s*)?(?:top|parent|opener)\\\\s*[.\\\\[]\", \"hint\": \"상황판(부모 창)에는 닿을 수 없어요.\" },\n    \"C-store\": { \"label\": \"저장소·쿠키\", \"severity\": \"warn\", \"pattern\": \"\\\\bdocument\\\\s*\\\\.\\\\s*cookie\\\\b|\\\\bindexedDB\\\\b|\\\\blocalStorage\\\\b|\\\\bsessionStorage\\\\b\", \"hint\": \"격리된 창에서는 저장 기능이 동작하지 않아요(오류가 날 수 있어요).\" },\n    \"C-obf\": { \"label\": \"읽기 어려운 코드\", \"severity\": \"warn\", \"kind\": \"obf\", \"pattern\": \"(?:\\\\\\\\x[0-9a-fA-F]{2}){12,}|fromCharCode\\\\s*\\\\(\\\\s*(?:\\\\d+\\\\s*,\\\\s*){20,}\", \"longLine\": 20000, \"hint\": \"일부러 읽기 어렵게 만든 코드처럼 보여요. 관리자가 한 번 더 살펴봐요.\" },\n    \"C-pii\": { \"label\": \"개인정보 모양\", \"severity\": \"warn\", \"pattern\": \"\\\\d{6}\\\\s?-\\\\s?[1-4]\\\\d{6}|01[016789][- .]?\\\\d{3,4}[- .]?\\\\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\\\\.[A-Za-z]{2,}|(?:^|[^가-힣])[가-힣]{3}\\\\s?학생\", \"hint\": \"이름·전화번호·이메일처럼 보이는 글자가 있어요. 직접 확인해 주세요.\" },\n    \"C-copy\": { \"label\": \"출처 확인\", \"severity\": \"warn\", \"kind\": \"source\", \"minMedia\": 30000, \"hint\": \"그림·소리 자료가 큰데 출처 칸이 비어 있어요. 출처를 적어 주세요.\" }\n  }\n}\n";
+var GAL_DEFAULT_RAW = "{\n  \"version\": 4,\n  \"updated\": \"2026-12-08\",\n  \"reconsent\": true,\n  \"killSwitch\": false,\n  \"reviewerName\": \"에이랩 담당\",\n  \"limits\": {\"maxBytes\":300000,\"maxTitle\":30,\"maxDesc\":120,\"maxHow\":300,\"maxSources\":100,\"maxThumbBytes\":150000,\"perDay\":5,\"perDaySchool\":15},\n  \"catalog\": {\"maxPrograms\":1000,\"pageSize\":24,\"archiveMonths\":6,\"perSchoolMax\":150},\n  \"storage\": {\"owner\":\"viceom81\",\"repoPrefix\":\"alab-programs\",\"yellowMB\":500,\"redMB\":800,\"switchMB\":900,\"limitMB\":1024,\"yellowNotify\":false},\n  \"links\": {\n    \"requireHttps\": true,\n    \"maxLen\": 300,\n    \"blockIp\": true,\n    \"blockShorteners\": true,\n    \"blockHosts\": [\"pastebin.com\",\"paste.ee\",\"hastebin.com\",\"transfer.sh\",\"anonfiles.com\",\"mega.nz\",\"mediafire.com\",\"discord.gg\",\"t.me\",\"wa.me\",\"kakao.to\"],\n    \"shorteners\": [\"bit.ly\",\"tinyurl.com\",\"t.co\",\"goo.gl\",\"is.gd\",\"cutt.ly\",\"ow.ly\",\"buff.ly\",\"rebrand.ly\",\"shorturl.at\",\"vo.la\",\"me2.do\",\"han.gl\",\"url.kr\"],\n    \"blockTlds\": [\"zip\",\"mov\",\"xyz\",\"top\",\"click\",\"work\",\"gq\",\"tk\",\"ml\",\"cf\",\"ga\"],\n    \"hint\": \"https:// 로 시작하는 공개 페이지만 올릴 수 있어요. 줄인 주소·파일 올리기 사이트·메신저 초대 주소는 안 돼요.\"\n  },\n  \"finalCheck\": \"위 주의사항을 모두 읽었고, 지켰어요.\",\n  \"items\": [\n    {\"id\":\"R-priv\",\"ic\":\"🚫\",\"title\":\"개인정보\",\"level\":\"must\",\"human\":true,\"text\":\"학생 이름·사진·얼굴·개인정보를 넣지 않았어요.\",\"detail\":\"학번, 목소리, 그림 속 이름표도 안 돼요.\",\"ask\":true,\"checks\":[\"C-pii\",\"C-store\"]},\n    {\"id\":\"R-copy\",\"ic\":\"©\",\"title\":\"그림·캐릭터·소리 저작권\",\"level\":\"must\",\"human\":true,\"text\":\"그림·캐릭터·음악·효과음은 직접 만들었거나 사용 허락(또는 상업 이용 허용 표시)을 확인한 것만 넣었어요.\",\"detail\":\"인터넷에서 가져온 그림, 만화·게임 캐릭터, 가요·유료 효과음은 안 돼요. AI가 만든 그림도 그 서비스의 이용 약관을 확인해요.\",\"ask\":true,\"checks\":[\"C-copy\",\"C-ext-res\"]},\n    {\"id\":\"R-font\",\"ic\":\"🔤\",\"title\":\"글꼴 저작권\",\"level\":\"must\",\"human\":true,\"ask\":true,\"for\":\"html\",\"text\":\"글꼴은 기기에 들어 있는 기본 글꼴이나 구글 폰트·눈누처럼 상업 이용이 허용된 글꼴만 썼어요.\",\"detail\":\"글꼴 파일을 파일 안에 넣었다면 그 글꼴의 라이선스 문서를 확인했어요.\",\"checks\":[\"C-font\"]},\n    {\"id\":\"R-send\",\"ic\":\"📡\",\"title\":\"외부 전송 금지\",\"level\":\"must\",\"text\":\"외부 사이트로 정보를 보내는 코드가 없어요.\",\"detail\":\"자동 점검에서도 확인해요.\",\"ask\":true,\"checks\":[\"C-ext-script\",\"C-net\",\"C-eval\",\"C-form\",\"C-frame\",\"C-nav\",\"C-parent\",\"C-obf\"],\"for\":\"html\"},\n    {\"id\":\"R-size\",\"ic\":\"📦\",\"title\":\"용량·형식\",\"level\":\"must\",\"text\":\"파일은 {maxKB} KB 이하의 HTML 파일 하나예요.\",\"detail\":\"그림은 작게 줄여서 파일 안에 넣어 주세요. 압축 파일·여러 파일은 안 돼요.\",\"checks\":[\"C-size\",\"C-type\"],\"for\":\"html\"},\n    {\"id\":\"R-media\",\"ic\":\"🎞\",\"title\":\"영상·소리 파일\",\"level\":\"must\",\"for\":\"html\",\"text\":\"영상·소리 같은 큰 파일은 HTML 안에 넣지 않았어요. 유튜브·구글 드라이브에 올리고 「사용법 영상」 링크로 알렸어요.\",\"detail\":\"자동 점검에서도 확인해요(영상·소리 파일이 들어 있으면 올릴 수 없어요).\",\"ask\":true,\"checks\":[\"C-media\"]},\n    {\"id\":\"R-share\",\"ic\":\"🤝\",\"title\":\"모든 학교에 전시\",\"level\":\"must\",\"ask\":true,\"text\":\"내가 올린 프로그램이 모든 학교의 에이랩에 전시되고, 학급·학교에서 자유롭게 쓰일 수 있다는 걸 알아요.\",\"detail\":\"HTML 파일은 관리자의 승인을 거친 뒤에, 링크는 올리면 바로 전시돼요. 올린 학교 이름이 함께 보여요. 선생님 이름·연락처는 받지 않아요.\"},\n    {\"id\":\"R-fair\",\"ic\":\"⚖\",\"title\":\"한도 지키기\",\"level\":\"must\",\"ask\":true,\"text\":\"파일을 쪼개거나 계정·이름을 바꿔 여러 번 올려서 한도를 피하지 않았어요.\",\"detail\":\"학교마다 올릴 수 있는 개수와 하루 올리기 횟수가 정해져 있어요. 한도 안에서만 올려 주세요.\"},\n    {\"id\":\"R-link\",\"ic\":\"🔗\",\"title\":\"링크 올리기\",\"level\":\"must\",\"ask\":true,\"for\":\"link\",\"text\":\"내가 만들었거나 올려도 된다고 허락받은 https 페이지예요. 로그인·결제·개인정보 입력이 필요 없어요.\",\"detail\":\"링크는 올리면 바로 전시관에 걸려요. 관리자가 나중에 확인하고, 신고가 들어오거나 주소가 바뀌거나 사라지면 내려갈 수 있어요.\"},\n    {\"id\":\"R-review\",\"ic\":\"⏳\",\"title\":\"승인·반려\",\"level\":\"must\",\"for\":\"html\",\"text\":\"승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.\",\"detail\":\"반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요.\"},\n    {\"id\":\"R-edit\",\"ic\":\"✏\",\"title\":\"수정·삭제 요청\",\"level\":\"info\",\"text\":\"수정·삭제는 에이랩 담당 선생님께 직접 말씀해 주세요.\",\"detail\":\"고치거나 내리고 싶은 프로그램이 있으면 알려 주세요.\"}\n  ],\n  \"licenses\": [\n    {\"id\":\"school-free\",\"label\":\"학급·학교에서 자유롭게 쓰기 허용\",\"detail\":\"다른 학교 선생님이 수업에 그대로 쓰거나 고쳐 써도 좋아요(되팔기는 안 돼요).\",\"default\":true}\n  ],\n  \"fontAllow\": {\n    \"generic\": [\"sans-serif\",\"serif\",\"monospace\",\"cursive\",\"fantasy\",\"system-ui\",\"ui-sans-serif\",\"ui-serif\",\"ui-monospace\",\"inherit\",\"initial\",\"unset\",\"emoji\"],\n    \"system\": {\"reason\":\"기기에 처음부터 들어 있는 글꼴이에요(파일에 들어 있지 않아 따로 퍼지지 않아요).\",\"names\":[\"Malgun Gothic\",\"맑은 고딕\",\"Apple SD Gothic Neo\",\"AppleGothic\",\"Segoe UI\",\"Arial\",\"Helvetica\",\"Helvetica Neue\",\"Times New Roman\",\"Georgia\",\"Verdana\",\"Tahoma\",\"Trebuchet MS\",\"Courier New\",\"Roboto\",\"Noto Sans CJK KR\",\"Noto Sans CJK JP\",\"Segoe UI Emoji\",\"Apple Color Emoji\",\"Noto Color Emoji\"]},\n    \"free\": {\"reason\":\"SIL 오픈 폰트 라이선스(OFL) 등으로 상업 이용·재배포가 허용된 글꼴이에요(구글 폰트·눈누 상업 이용 허용).\",\"names\":[\"Jua\",\"주아\",\"BM JUA\",\"Do Hyeon\",\"Black Han Sans\",\"Gaegu\",\"Gamja Flower\",\"Hi Melody\",\"Single Day\",\"Sunflower\",\"Poor Story\",\"Yeon Sung\",\"Cute Font\",\"East Sea Dokdo\",\"Song Myung\",\"Stylish\",\"Dongle\",\"Gowun Dodum\",\"Gowun Batang\",\"IBM Plex Sans KR\",\"Nanum Gothic\",\"Nanum Myeongjo\",\"Nanum Pen Script\",\"Nanum Brush Script\",\"Nanum Gothic Coding\",\"NanumGothic\",\"나눔고딕\",\"나눔명조\",\"Noto Sans KR\",\"Noto Serif KR\",\"Pretendard\",\"Pretendard Variable\"]},\n    \"hostsOk\": [\"fonts.googleapis.com\",\"fonts.gstatic.com\"],\n    \"hint\": \"이 글꼴은 상업 이용 허용이 확실하지 않아요. 허락을 확인했거나 허용 목록의 글꼴로 바꿔 주세요.\"\n  },\n  \"checks\": {\n    \"C-size\": {\"kind\":\"size\",\"label\":\"파일 크기\",\"severity\":\"block\",\"hint\":\"한도를 넘었어요. 그림·소리를 줄여 주세요.\"},\n    \"C-type\": {\"kind\":\"type\",\"label\":\"HTML 파일 하나\",\"severity\":\"block\",\"hint\":\"HTML 문서 하나만 올릴 수 있어요(압축 파일·여러 파일은 안 돼요).\"},\n    \"C-ext-script\": {\"label\":\"바깥 스크립트\",\"severity\":\"block\",\"pattern\":\"<script\\\\b[^>]*\\\\bsrc\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|\\\\bimport\\\\s*\\\\(?\\\\s*[\\\"'](?:https?:)?//|\\\\bimportScripts\\\\s*\\\\(\",\"hint\":\"인터넷에서 프로그램을 불러올 수 없어요. 파일 안에 넣어 주세요.\"},\n    \"C-ext-res\": {\"label\":\"바깥 그림·글꼴\",\"severity\":\"warn\",\"pattern\":\"<(?:link|img|source|audio|video|track)\\\\b[^>]*\\\\b(?:href|src)\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|url\\\\(\\\\s*[\\\"']?\\\\s*(?:https?:)?//|@import\\\\s+[\\\"'](?:https?:)?//\",\"hint\":\"격리된 창에서는 바깥 그림·글꼴이 안 보여요. 파일 안에 넣어 주세요.\"},\n    \"C-net\": {\"label\":\"인터넷 연결 코드\",\"severity\":\"warn\",\"pattern\":\"\\\\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\\\\b\",\"escalate\":{\"severity\":\"block\",\"ifAny\":\"[\\\"'`]\\\\s*(?:https?:)?//(?!www\\\\.w3\\\\.org/)[A-Za-z0-9]\"},\"hint\":\"인터넷으로 보내거나 받는 코드는 막혀요(바깥 주소가 있으면 올릴 수 없어요).\"},\n    \"C-eval\": {\"label\":\"글자를 코드로 실행\",\"severity\":\"block\",\"pattern\":\"\\\\beval\\\\s*\\\\(|\\\\bnew\\\\s+Function\\\\s*\\\\(|\\\\bFunction\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\bset(?:Timeout|Interval)\\\\s*\\\\(\\\\s*[\\\"'`]\",\"hint\":\"eval·new Function·글자로 된 setTimeout 은 쓸 수 없어요.\"},\n    \"C-form\": {\"label\":\"입력 내용 전송\",\"severity\":\"block\",\"pattern\":\"<form\\\\b[^>]*\\\\b(?:action\\\\s*=\\\\s*[\\\"']?\\\\s*(?:https?:)?//|method\\\\s*=\\\\s*[\\\"']?post)\",\"hint\":\"form 으로 보내는 기능은 쓸 수 없어요.\"},\n    \"C-frame\": {\"label\":\"창 속의 창\",\"severity\":\"block\",\"pattern\":\"<(?:iframe|frame|frameset|object|embed)\\\\b\",\"hint\":\"iframe·object·embed 는 쓸 수 없어요.\"},\n    \"C-nav\": {\"label\":\"화면 이동·새 창\",\"severity\":\"warn\",\"pattern\":\"<meta\\\\b[^>]*http-equiv\\\\s*=\\\\s*[\\\"']?refresh|\\\\bwindow\\\\s*\\\\.\\\\s*open\\\\s*\\\\(|(?:^|[^.\\\\w$])open\\\\s*\\\\(\\\\s*[\\\"'`]|\\\\blocation\\\\s*(?:\\\\.\\\\s*(?:href|assign|replace))?\\\\s*(?:=[^=]|\\\\()\",\"hint\":\"다른 곳으로 이동하거나 새 창을 여는 코드는 격리된 창에서 막혀요.\"},\n    \"C-parent\": {\"label\":\"부모 창 접근\",\"severity\":\"warn\",\"pattern\":\"(?:^|[^.\\\\w$])(?:window\\\\s*\\\\.\\\\s*)?(?:top|parent|opener)\\\\s*[.\\\\[]\",\"hint\":\"상황판(부모 창)에는 닿을 수 없어요.\"},\n    \"C-store\": {\"label\":\"저장소·쿠키\",\"severity\":\"warn\",\"pattern\":\"\\\\bdocument\\\\s*\\\\.\\\\s*cookie\\\\b|\\\\bindexedDB\\\\b|\\\\blocalStorage\\\\b|\\\\bsessionStorage\\\\b\",\"hint\":\"격리된 창에서는 저장 기능이 동작하지 않아요(오류가 날 수 있어요).\"},\n    \"C-obf\": {\"label\":\"읽기 어려운 코드\",\"severity\":\"warn\",\"kind\":\"obf\",\"pattern\":\"(?:\\\\\\\\x[0-9a-fA-F]{2}){12,}|fromCharCode\\\\s*\\\\(\\\\s*(?:\\\\d+\\\\s*,\\\\s*){20,}\",\"longLine\":20000,\"hint\":\"일부러 읽기 어렵게 만든 코드처럼 보여요. 관리자가 한 번 더 살펴봐요.\"},\n    \"C-pii\": {\"label\":\"개인정보 모양\",\"severity\":\"warn\",\"pattern\":\"\\\\d{6}\\\\s?-\\\\s?[1-4]\\\\d{6}|01[016789][- .]?\\\\d{3,4}[- .]?\\\\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\\\\.[A-Za-z]{2,}|(?:^|[^가-힣])[가-힣]{3}\\\\s?학생|(?:이름|성명)\\\\s*[:：=]\\\\s*[\\\"']?[가-힣]{2,4}\",\"hint\":\"이름·전화번호·이메일처럼 보이는 글자가 있어요. 직접 확인해 주세요.\"},\n    \"C-copy\": {\"label\":\"출처 확인\",\"severity\":\"warn\",\"kind\":\"source\",\"minMedia\":30000,\"hint\":\"그림·소리 자료가 큰데 출처 칸이 비어 있어요. 출처를 적어 주세요.\"},\n    \"C-font\": {\"label\":\"글꼴 저작권\",\"severity\":\"warn\",\"kind\":\"font\",\"hint\":\"허용 목록에 없는 글꼴이에요. 상업 이용 허용이 확실한 글꼴인지 확인해 주세요(파일에 넣은 글꼴은 허락 확인이 꼭 필요해요).\"},\n    \"C-media\": {\"kind\":\"media\",\"label\":\"영상·소리 파일\",\"severity\":\"block\",\"hint\":\"영상·소리 파일은 HTML 안에 넣을 수 없어요. 유튜브·구글 드라이브에 올리고 링크로 알려 주세요.\"}\n  }\n}\n";
 function galDefaultRules_() { return JSON.parse(GAL_DEFAULT_RAW); }
 
 /* ── 순수 함수: 점검 · 규칙 검사 · index 항목 ── */
@@ -1495,6 +1498,59 @@ function galMask_(text) { // data: 주소의 긴 본문은 같은 길이의 'A' 
 function galMediaBytes_(text) { var n = 0, re = /data:(?:image|audio|video)\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text)) !== null) n += Math.floor(m[1].length * 3 / 4); return n; }
 function galImgMax_(text) { var mx = 0, re = /data:image\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text)) !== null) mx = Math.max(mx, Math.floor(m[1].length * 3 / 4)); return mx; }
 function galRuleOf_(rules, id) { var its = rules.items || []; for (var i = 0; i < its.length; i++) if ((its[i].checks || []).indexOf(id) >= 0) return its[i].id; return ''; }
+/** 글꼴 점검(C-font): 규칙 문서 fontAllow 의 허용 목록에 없는 글꼴·내장 글꼴 파일 → 경고. gallery-core.js fontHits 와 같은 규칙. */
+function galFontSet_(fa) {
+  var set = {}; fa = fa || {};
+  (fa.generic || []).forEach(function (n) { set[String(n).toLowerCase()] = 1; });
+  ['system', 'free'].forEach(function (k) { ((fa[k] && fa[k].names) || []).forEach(function (n) { set[String(n).toLowerCase()] = 1; }); });
+  return set;
+}
+function galFamilies_(s) {
+  var out = [], i = 0, j, c, name;
+  while (i < s.length) {
+    while (i < s.length && /\s/.test(s.charAt(i))) i++;
+    if (i >= s.length) break;
+    c = s.charAt(i);
+    if (c === '"' || c === "'" || c === '`') { j = s.indexOf(c, i + 1); if (j < 0) { name = s.slice(i + 1); i = s.length; } else { name = s.slice(i + 1, j); i = j + 1; } }
+    else { j = i; while (j < s.length && ',;}"\'`<\n'.indexOf(s.charAt(j)) < 0) j++; name = s.slice(i, j); i = j; }
+    name = name.replace(/!important/i, '').replace(/\s+/g, ' ').trim();
+    if (name && !/^var\(/i.test(name) && name.length <= 60) out.push(name);
+    while (i < s.length && /\s/.test(s.charAt(i))) i++;
+    if (s.charAt(i) === ',') i++; else break;
+  }
+  return out;
+}
+var GAL_FONT_SIZE_RE = /(?:\d+(?:\.\d+)?(?:px|pt|em|rem|%|vw|vh|vmin|vmax)|xx?-small|small|medium|large|x{1,2}-large)(?:\s*\/\s*[\d.]+(?:px|pt|em|rem|%)?)?\s+([^;}{]+)$/i;
+function galFontHits_(text, fa) {
+  var hits = [], set = galFontSet_(fa), seen = {}, t = galMask_(String(text || '')), m, re, guard;
+  function add(idx, name, why) { var k = why + ':' + String(name).toLowerCase(); if (seen[k]) return; seen[k] = 1; if (hits.length < 40) hits.push({ idx: idx, name: name, why: why }); }
+  function checkList(list, idx) { list.forEach(function (n) { if (!set[n.toLowerCase()]) add(idx, n, 'unknown'); }); }
+  var faceNames = {};
+  re = /@font-face\s*\{([^}]*)\}/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 100) {
+    var fm = /font-family\s*:\s*([^;}{<\n]{0,300})/i.exec(m[1]), nm = fm ? galFamilies_(fm[1])[0] || '' : '';
+    if (nm) faceNames[nm.toLowerCase()] = 1;
+    if (/url\s*\(/i.test(m[1])) add(m.index, nm || '이름 없음', 'file');
+    else if (nm && !set[nm.toLowerCase()]) add(m.index, nm, 'unknown');
+  }
+  re = /font-family\s*:\s*([^;}{<\n]{0,300})/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 400) checkList(galFamilies_(m[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index);
+  re = /fontFamily\s*[:=]\s*(["'`])((?:(?!\1)[^\n])*)\1/g; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 200) checkList(galFamilies_(m[2]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index);
+  re = /(?:^|[;{\s"'])font\s*:\s*([^;}{<\n]{0,300})/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 200) { var sm = GAL_FONT_SIZE_RE.exec(m[1]); if (sm) checkList(galFamilies_(sm[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index); }
+  re = /\.font\s*=\s*(["'`])((?:(?!\1)[^\n])*)\1/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 100) { var cm = GAL_FONT_SIZE_RE.exec(m[2]); if (cm) checkList(galFamilies_(cm[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index); }
+  re = /url\(\s*["']?\s*(?:https?:)?\/\/[^)"'\s]+\.(?:woff2?|ttf|otf|eot)(?:[?#][^)"'\s]*)?/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 50) add(m.index, '글꼴 파일 주소', 'url');
+  re = /https?:\/\/fonts\.googleapis\.com\/[^"'\s)>]*[?&]family=([^"'\s)>&]+(?:&family=[^"'\s)>&]+)*)/gi; guard = 0;
+  while ((m = re.exec(t)) && guard++ < 20) {
+    m[1].split(/&family=|\|/).forEach(function (f) { var n = decodeURIComponent(f.split(':')[0].replace(/\+/g, ' ')).trim(); if (n && !set[n.toLowerCase()]) add(m.index, n, 'unknown'); });
+  }
+  hits.sort(function (x, y) { return x.idx - y.idx; });
+  return hits;
+}
+
 /** 파일 하나를 규칙대로 점검해요(갤러리 창 gallery-core.js 의 runChecks 와 같은 규칙).
  *  돌려주는 값: {v, bytes, block:[{id,n,line,snip,d}], warn:[…], pass:[id…]} — 등급은 escalate 까지 반영한 값이에요. */
 function galRunChecks_(text, byteLen, rules, meta) {
@@ -1507,6 +1563,12 @@ function galRunChecks_(text, byteLen, rules, meta) {
       else if (d.kind === 'type') {
         if (text.slice(0, 4) === 'PK\u0003\u0004' || /\u0000/.test(text.slice(0, 4096))) hit = { id: id, n: 1, d: '압축·바이너리 파일 같아요' };
         else if (!/<\s*(?:!doctype\s+html|html|head|body|script)\b/i.test(text)) hit = { id: id, n: 1, d: 'HTML 문서가 아니에요' };
+      } else if (d.kind === 'font') {
+        var fh = galFontHits_(text, rules.fontAllow);
+        if (fh.length) hit = { id: id, n: fh.length, line: galLineOf_(text, fh[0].idx), snip: (fh[0].why === 'file' ? '글꼴 파일 ' : '글꼴 ') + String(fh[0].name).slice(0, 30) };
+      } else if (d.kind === 'media') {
+        var mre = new RegExp(GAL_MEDIA_BAD_RE, 'gi'), mm = mre.exec(text), mn = 0;
+        if (mm) { var mfirst = galLineOf_(text, mm.index), msnip = galSnip_(text, mm.index); mn = 1; while (mre.exec(text) !== null && mn < 20) mn++; hit = { id: id, n: mn, line: mfirst, snip: msnip }; }
       } else if (d.kind === 'source') {
         var mb = galMediaBytes_(text);
         if (mb >= (Number(d.minMedia) || 30000) && !String((meta && meta.sources) || '').replace(/\s/g, '').length) hit = { id: id, n: 1, d: '그림·소리 자료 약 ' + Math.round(mb / 1024) + 'KB인데 출처가 비어 있어요' };
@@ -1536,6 +1598,7 @@ function galRunChecks_(text, byteLen, rules, meta) {
 }
 /** 관리자가 고친 규칙이 올바른지 확인해요. 올바르면 null, 아니면 이유 글. prev 는 지금 판(지워지면 안 되는 항목 확인용). */
 function galRulesValidate_(r, prev) {
+  var LK_BAD = '';
   if (!r || typeof r !== 'object' || Array.isArray(r)) return '주의사항 형식이 맞지 않아요.';
   var L = r.limits || {};
   function intIn(v, lo, hi) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi; }
@@ -1546,6 +1609,38 @@ function galRulesValidate_(r, prev) {
   if (!intIn(L.maxHow, 20, 800)) return '사용법 글자 수 한도는 20~800이어야 해요.';
   if (!intIn(L.maxSources, 20, 300)) return '출처 글자 수 한도는 20~300이어야 해요.';
   if (!intIn(L.perDay, 1, 20)) return '하루 올리기 횟수는 1~20이어야 해요.';
+  if (L.perDaySchool != null && !intIn(L.perDaySchool, 1, 60)) return '학교별 하루 올리기 횟수는 1~60이어야 해요.';
+  var CT = r.catalog, ST = r.storage, LK = r.links;
+  if (CT != null) {
+    if (typeof CT !== 'object' || Array.isArray(CT)) return '전시관 설정 형식이 맞지 않아요.';
+    if (!intIn(CT.maxPrograms, 50, 5000)) return '전시 상한은 50~5000이어야 해요.';
+    if (!intIn(CT.pageSize, 6, 100)) return '한 쪽에 보이는 개수는 6~100이어야 해요.';
+    if (!intIn(CT.archiveMonths, 1, 60)) return '보관까지 개월 수는 1~60이어야 해요.';
+    if (CT.perSchoolMax != null && !intIn(CT.perSchoolMax, 1, 1000)) return '학교별 올릴 수 있는 개수는 1~1000이어야 해요.';
+  }
+  if (ST != null) {
+    if (typeof ST !== 'object' || Array.isArray(ST)) return '저장소 설정 형식이 맞지 않아요.';
+    if (!/^[A-Za-z0-9-]{1,39}$/.test(String(ST.owner || ''))) return '저장소 주인 이름이 맞지 않아요.';
+    if (!/^alab-programs$/.test(String(ST.repoPrefix || ''))) return '저장소 이름 앞부분은 alab-programs 로 정해져 있어요.';
+    if (!intIn(ST.yellowMB, 50, 2000) || !intIn(ST.redMB, 50, 2000) || !intIn(ST.switchMB, 50, 2000) || !intIn(ST.limitMB, 100, 5000)) return '저장소 용량 기준(MB)이 맞지 않아요.';
+    if (!(ST.yellowMB < ST.redMB && ST.redMB <= ST.switchMB && ST.switchMB < ST.limitMB)) return '용량 기준은 노랑 < 빨강 ≤ 다음 저장소로 넘어감 < 한도 순서여야 해요.';
+  }
+  if (LK != null) {
+    if (typeof LK !== 'object' || Array.isArray(LK)) return '링크 규칙 형식이 맞지 않아요.';
+    ['blockHosts', 'shorteners', 'blockTlds'].forEach(function (k) { if (LK[k] != null && (!Array.isArray(LK[k]) || LK[k].length > 200 || LK[k].some(function (x) { return typeof x !== 'string' || !/^[a-z0-9.-]{1,60}$/.test(x); }))) LK_BAD = k; });
+    if (LK_BAD) return '링크 규칙의 ' + LK_BAD + ' 목록이 맞지 않아요(영문 소문자·숫자·점, 200개 이하).';
+    if (LK.maxLen != null && !intIn(LK.maxLen, 50, 500)) return '링크 길이 한도는 50~500이어야 해요.';
+  }
+  var FA = r.fontAllow;
+  if (FA != null) {
+    if (typeof FA !== 'object' || Array.isArray(FA)) return '글꼴 허용 목록 형식이 맞지 않아요.';
+    var fl = (FA.generic || []).concat((FA.system && FA.system.names) || [], (FA.free && FA.free.names) || []);
+    if (fl.length > 300 || fl.some(function (n) { return typeof n !== 'string' || !n || n.length > 60; })) return '글꼴 허용 목록은 300개 이하, 이름은 1~60자예요.';
+  }
+  if (r.licenses != null) {
+    if (!Array.isArray(r.licenses) || !r.licenses.length || r.licenses.length > 8) return '라이선스는 1~8개여야 해요.';
+    for (var li = 0; li < r.licenses.length; li++) { var lc = r.licenses[li] || {}; if (!/^[a-z][a-z0-9-]{1,23}$/.test(String(lc.id)) || !String(lc.label || '').trim() || String(lc.label).length > 40) return (li + 1) + '번째 라이선스의 번호·이름이 맞지 않아요.'; }
+  }
   if (r.finalCheck != null && (typeof r.finalCheck !== 'string' || !r.finalCheck.trim() || r.finalCheck.length > 100)) return '마지막 확인 문구는 1~100자예요.';
   if (!Array.isArray(r.items) || !r.items.length || r.items.length > 20) return '주의사항 항목은 1~20개여야 해요.';
   var ids = {}, owner = {};
@@ -1560,6 +1655,7 @@ function galRulesValidate_(r, prev) {
     if (!x || x.length > 300) return it.id + ': 문구는 1~300자예요.';
     if (it.detail != null && (typeof it.detail !== 'string' || it.detail.length > 300)) return it.id + ': 자세한 안내는 300자까지예요.';
     if (it.checks != null && !Array.isArray(it.checks)) return it.id + ': checks 는 목록이어야 해요.';
+    if (it['for'] != null && it['for'] !== 'html' && it['for'] !== 'link') return it.id + ': for 는 html 또는 link 예요.';
   }
   var C = r.checks;
   if (!C || typeof C !== 'object' || Array.isArray(C)) return '점검 규칙(checks)이 없어요.';
@@ -1570,7 +1666,7 @@ function galRulesValidate_(r, prev) {
     if (!/^C-[a-z0-9-]{2,16}$/.test(cid)) return '점검 번호가 맞지 않아요: ' + cid;
     if (d.severity !== 'block' && d.severity !== 'warn') return cid + ': 등급은 block 또는 warn 이에요.';
     if (!d.label || String(d.label).length > 30) return cid + ': 이름은 1~30자예요.';
-    if (d.kind != null && ['size', 'type', 'source', 'obf'].indexOf(d.kind) < 0) return cid + ': 모르는 종류(kind)예요.';
+    if (d.kind != null && ['size', 'type', 'source', 'obf', 'font', 'media'].indexOf(d.kind) < 0) return cid + ': 모르는 종류(kind)예요.';
     if (d.pattern != null) {
       if (typeof d.pattern !== 'string' || !d.pattern || d.pattern.length > 600) return cid + ': 찾을 글(pattern)은 1~600자예요.';
       try { new RegExp(d.pattern, 'gm'); } catch (e) { return cid + ': 찾을 글 모양이 틀렸어요.'; }
@@ -1605,12 +1701,14 @@ function galIndexEntry_(row, rules, status, hash, thumbPath) {
     id: row.id, title: row.title, desc: row.desc, how: row.how,
     author: row.showName ? row.name : '', authorShown: !!row.showName,
     subjects: row.subjects, grades: row.grades, level: row.level, tags: row.tags,
-    file: 'apps/' + row.id + '/app.html.txt', thumb: th,
-    bytes: row.bytes, sha256: row.sha, version: 1,
+    type: row.kind === 'link' ? 'link' : 'html', kind: row.kind === 'link' ? 'link' : 'html', repo: row.kind === 'link' ? '' : (row.repo || ''), url: row.kind === 'link' ? row.url : '',
+    file: row.kind === 'link' ? '' : 'apps/' + row.id + '/app.html.txt', thumb: th,
+    bytes: row.bytes, sha256: row.kind === 'link' ? '' : row.sha, version: 1,
     created: String(row.at).slice(0, 10), updated: String(row.at).slice(0, 10),
     status: status, sources: row.sources,
     checks: { warn: (chk.warn || []).map(function (h) { return h.id; }), block: (chk.block || []).map(function (h) { return h.id; }) },
-    approvedBy: '관리자', rules: { version: rules.version, hash: hash }
+    school: row.school || HUB_DEFAULT, license: row.license || 'school-free', // 올린 학교·라이선스(옛 칸은 비어 있어요 = 정문)
+    approvedBy: '지구별 LAB 관리자', rules: { version: rules.version, hash: hash }
   };
 }
 /** 사용법 영상: 접수 줄(row.video)에 있으면 index.json 칸에 videoUrl·videoTitle 로 옮겨요(허용 호스트만 다시 확인). */
@@ -1655,6 +1753,8 @@ function galRowObj_(v, r) {
   GAL_KEYS.forEach(function (k, i) { o[k] = v[i] == null ? '' : String(v[i]); });
   ['title', 'desc', 'how', 'name', 'sources', 'reason'].forEach(function (k) { o[k] = galUnc_(o[k]); });
   o.subjects = galJson_(o.subjects, []); o.grades = galJson_(o.grades, []); o.level = galJson_(o.level, []); o.tags = galJson_(o.tags, []);
+  o.school = hubSchoolOf_(o.school); o.license = /^[a-z][a-z0-9-]{1,23}$/.test(o.license) ? o.license : 'school-free'; o.agreed = String(o.agreed || '').split(',').filter(function (x) { return /^R-[a-z]{2,12}$/.test(x); }); // 학교(비면 정문)·라이선스·동의 항목
+  o.kind = o.kind === 'link' ? 'link' : 'html'; o.url = o.kind === 'link' ? String(o.url || '') : ''; o.repo = /^(?:alab-programs(?:-[0-9]{1,2})?|jm-gallery)?$/.test(o.repo) ? o.repo : '';
   o.showName = o.showName === 'Y'; o.bytes = Number(o.bytes) || 0; // thumb: '' | 'preset:키' | 'image:jpg|png|webp'
   o.checks = galJson_(o.checks, { block: [], warn: [], pass: [] }); o.cchecks = galJson_(o.cchecks, null);
   var vd = galJson_(o.video, null); o.video = vd && typeof vd === 'object' && galmVideoUrlOk_(vd.u) ? { u: String(vd.u), t: String(vd.t || '').slice(0, 40), h: galmVideoThumbOk_(vd.h) ? String(vd.h) : '' } : null; // 사용법 영상(없으면 null)
@@ -1823,6 +1923,113 @@ function galCheckToken() {
   ui.alert(msg);
 }
 
+/* ───────────── 여러 학교 공유·심사(2026-12-08 추가) ─────────────
+ * 에이랩은 모든 학교가 한 목록을 같이 써요. 어느 학교에서 올렸는지(school)를 접수 줄과 index.json 칸에 적어 두고, 심사·내리기는 지구별 LAB 전체 관리자(허브)만 해요.
+ *   학교 등록: 스크립트 속성 GAL_SCHOOLS(JSON 목록, 없으면 [jeongmun, baebong]) + 허브 「학교설정」 시트에 나온 학교. 등록되지 않은 학교의 올리기는 거절(error:'school').
+ *   galleryReport        {name?,token,id,kind:'copyright'|'privacy'|'other',note?,school?}  누구나(기기별 하루 5건, 같은 기기 같은 작품은 1건) → 시트 「갤러리신고」
+ *   galleryReports       {atk}              관리자: 처리 안 한 신고를 작품별로 묶어서
+ *   galleryReportClear   {atk,id}           관리자: 그 작품의 신고를 「확인」 처리
+ *   galleryAddSchool     {atk,school,remove?}  관리자: 올리기 허용 학교 더하기·빼기(정문은 못 빼요) → {schools}
+ * 옛 상황판(school·license 를 안 보내는)은 정문·「학급·학교에서 자유롭게 쓰기 허용」으로 접수돼요. 시트의 옛 줄(학교 칸 비어 있음)은 정문으로 봐요. */
+function galSchools_() {
+  var v = galJson_(PropertiesService.getScriptProperties().getProperty('GAL_SCHOOLS'), null), out = [];
+  (Array.isArray(v) ? v : ['jeongmun', 'baebong']).concat([HUB_DEFAULT]).forEach(function (x) { x = String(x); if (HUB_SCHOOL_RE.test(x) && out.indexOf(x) < 0) out.push(x); });
+  return out;
+}
+function galSchoolKnown_(id) {
+  if (galSchools_().indexOf(id) >= 0) return true;
+  try { // 허브에서 설정을 저장한 학교도 등록된 것으로 봐요(드문 경우만 시트를 읽어요)
+    var sh = hubSh_(), last = sh.getLastRow();
+    if (last >= 2) { var vals = sh.getRange(2, 1, last - 1, 1).getValues(); for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === id) return true; }
+  } catch (e) {}
+  return false;
+}
+function galSchoolIn_(v) { // 올리기 본문의 school: 비면 정문, 모양이 틀리거나 등록 안 됐으면 거절
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return HUB_DEFAULT;
+  if (!HUB_SCHOOL_RE.test(s)) throw userErr_('school', '학교 표시가 맞지 않아요.');
+  if (!galSchoolKnown_(s)) throw userErr_('school', '이 학교는 아직 에이랩 올리기가 등록되지 않았어요. 지구별 LAB 관리자에게 알려 주세요.');
+  return s;
+}
+function galLicenseIn_(v, rules) {
+  var list = (Array.isArray(rules.licenses) && rules.licenses.length ? rules.licenses : [{ id: 'school-free', 'default': true }]), s = String(v == null ? '' : v).trim();
+  if (!s) { var d = list.filter(function (x) { return x['default']; })[0] || list[0]; return String(d.id); }
+  for (var i = 0; i < list.length; i++) if (String(list[i].id) === s) return s;
+  throw userErr_('bad', '라이선스 선택이 맞지 않아요.');
+}
+function galAddSchool_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = hubSchool_(b.school), cur = galSchools_(), lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (b.remove === true) { if (id === HUB_DEFAULT) throw userErr_('school', '정문은 뺄 수 없어요.'); cur = cur.filter(function (x) { return x !== id; }); }
+    else if (cur.indexOf(id) < 0) cur.push(id);
+    PropertiesService.getScriptProperties().setProperty('GAL_SCHOOLS', JSON.stringify(cur));
+    galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, schools: cur, rev: galRev_() };
+}
+function galpSh_() { return msgSheet_(GALP_SHEET, GALP_HEADERS, [1, 2, 3, 4, 5, 6, 7]); }
+function galReport_(b) {
+  var id = String(b.id == null ? '' : b.id), kind = String(b.kind == null ? '' : b.kind) || 'other'; // 종류를 안 보내는 화면(문제가 있어요 단추)은 「기타」
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(id)) throw userErr_('bad', '작품 번호가 맞지 않아요.');
+  if (GAL_REPORT_KINDS.indexOf(kind) < 0) throw userErr_('bad', '신고 종류를 골라 주세요.');
+  var noteRaw = String(b.note == null ? '' : b.note).replace(/\n+/g, ' ').trim(), note = noteRaw ? noteLine_(noteRaw, 100) : ''; // 메모는 없어도 돼요
+  var dev = msgHash_(msgTok_(b.token != null ? b.token : b.tok)).slice(0, 16), today = msgBucket_('yyyyMMdd');
+  var sc = String(b.school == null ? '' : b.school).trim(); sc = HUB_SCHOOL_RE.test(sc) ? sc : HUB_DEFAULT;
+  if (msgOver_('gal:rp:' + dev + ':' + today, GAL_REPORT_DAY, 90000)) throw userErr_('limit', '오늘은 더 신고할 수 없어요. 내일 다시 알려 주세요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var o = galRowBy_(id);
+    if (!o || (o.status !== GAL_ST.pub && o.status !== GAL_ST.hide)) throw userErr_('none', '이 프로그램은 신고할 수 없어요(전시 중인 작품만 신고할 수 있어요).');
+    var sh = galpSh_(), last = sh.getLastRow();
+    if (last >= 2) {
+      var vals = sh.getRange(2, 1, last - 1, 7).getValues();
+      for (var i = 0; i < vals.length; i++) if (String(vals[i][1]) === id && String(vals[i][4]) === dev && !String(vals[i][6])) return { ok: true, dup: true, message: '이미 알려 주셨어요. 관리자가 확인해요.' };
+    }
+    sh.appendRow([galNow_(), id, kind, noteCell_(note), dev, sc, '']);
+    galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, message: '알려 주셔서 고마워요. 관리자가 확인해요.' };
+}
+/** 처리 안 한 신고를 작품별로 묶어요: [{id,title,school,status,n,kinds:{…},notes:[…],last}] (많은 순) */
+function galReportList_(rows) {
+  var sh = galpSh_(), last = sh.getLastRow(), by = {}, order = [];
+  if (last < 2) return [];
+  var byId = {}; (rows || galRows_()).forEach(function (o) { byId[o.id] = o; });
+  sh.getRange(2, 1, last - 1, 7).getValues().forEach(function (v) {
+    if (String(v[6]) || !String(v[1])) return;
+    var id = String(v[1]), o = byId[id]; if (!o || o.status === GAL_ST.del) return;
+    var g = by[id]; if (!g) { g = by[id] = { id: id, title: o.title, school: o.school, status: o.status, n: 0, kinds: {}, notes: [], last: '' }; order.push(id); }
+    g.n++; var k = String(v[2]); g.kinds[k] = (g.kinds[k] || 0) + 1;
+    var note = galUnc_(String(v[3] || '')); if (note && g.notes.length < 5) g.notes.push(note);
+    var at = v[0] instanceof Date ? Utilities.formatDate(v[0], TZ, "yyyy-MM-dd'T'HH:mm:ssXXX") : String(v[0]); if (at > g.last) g.last = at;
+  });
+  return order.map(function (i) { return by[i]; }).sort(function (a, c) { return c.n - a.n || (a.last < c.last ? 1 : -1); });
+}
+function galReports_(b) { var h = msgAdmin_(b.atk); msgRenew_(h); return { ok: true, reports: galReportList_(null), rev: galRev_() }; }
+function galReportClear_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var id = String(b.id == null ? '' : b.id), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = galpSh_(), last = sh.getLastRow();
+    for (var r = 2; r <= last; r++) if (String(sh.getRange(r, 2).getValue()) === id && !String(sh.getRange(r, 7).getValue())) sh.getRange(r, 7).setValue('확인 ' + galNow_().slice(0, 10));
+    galBump_();
+  } finally { lock.releaseLock(); }
+  return { ok: true, id: id, rev: galRev_() };
+}
+/** Apps Script 편집기에서 한 번 실행: 저장소의 새 주의사항(GAL_DEFAULT_RAW, 판 3 이상)을 「주의사항판」 시트에 올리고, 토큰이 있으면 저장소 rules.json 도 갱신해요.
+ *  이미 시트의 판이 같거나 더 새것이면 아무것도 안 해요(관리자가 화면에서 고친 판은 지우지 않아요). */
+function galRulesUpgrade() {
+  var cur = galRules_(), def = galDefaultRules_();
+  if (cur.fromSheet && cur.version >= def.version) { Logger.log('이미 최신이에요(판 ' + cur.version + ').'); return; }
+  var raw = GAL_DEFAULT_RAW, hash = galSha_(raw), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { galRSh_().appendRow([def.version, galNow_(), '지구별 LAB 관리자', raw, hash]); galBump_(); } finally { lock.releaseLock(); }
+  var tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN'), gh = 'skip';
+  if (tok) { try { galGhPut_(tok, 'rules.json', Utilities.base64Encode(raw, Utilities.Charset.UTF_8), '주의사항 판 ' + def.version + '(여러 학교 공유)'); gh = 'ok'; } catch (e) { gh = 'err'; } }
+  Logger.log('주의사항 판 ' + def.version + ' 을 올렸어요(저장소 rules.json: ' + gh + ').');
+}
+
 /* ── 라우터 ── */
 function galRoute_(b) {
   var a = String(b.action);
@@ -1836,6 +2043,10 @@ function galRoute_(b) {
   if (a === 'galleryReject') return galReject_(b);
   if (a === 'galleryHide') return galHide_(b);
   if (a === 'galleryDelete') return galDelete_(b);
+  if (a === 'galleryReport') return galReport_(b);
+  if (a === 'galleryReports') return galReports_(b);
+  if (a === 'galleryReportClear') return galReportClear_(b);
+  if (a === 'galleryAddSchool') return galAddSchool_(b);
   if (a === 'galleryManageList') return galmList_(b);
   if (a === 'galleryManageGetCode') return galmGetCode_(b);
   if (a === 'galleryManageHistory') return galmHistory_(b);
@@ -1880,6 +2091,80 @@ function galMeta_(m, lim) {
     manual: (m.manualUrl === undefined && m.manualTitle === undefined) ? null : galmManualClean_(m.manualUrl, m.manualTitle) // 설명서 PDF: 같은 규칙
   };
 }
+/* ── 링크(주소) 올리기 (type:'link') ───────────────────────────────────────────────
+ * 화면(weather/js/gallery-link.js)의 problem() 과 같은 규칙이에요. 화면에서 걸러도 서버가 한 번 더 걸러요(화면은 믿지 않아요).
+ * Apps Script 에는 URL 클래스가 없어서 주소를 손으로 풀어 봐요. 규칙 문서(rules.links)가 있으면 그 목록이 우선, 없으면 아래 기본값. */
+var GAL_LINK_DEF = {
+  maxLen: 300,
+  shorteners: ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'cutt.ly', 'ow.ly', 'buff.ly', 'rebrand.ly', 'shorturl.at', 'vo.la', 'me2.do', 'han.gl', 'url.kr', 'bitly.com', 'rb.gy', 'tiny.cc', 'lnkd.in', 'zrr.kr', 'vvd.bz'],
+  blockHosts: ['pastebin.com', 'paste.ee', 'hastebin.com', 'transfer.sh', 'anonfiles.com', 'mega.nz', 'mediafire.com', 'discord.gg', 't.me', 'wa.me', 'kakao.to', 'open.kakao.com', 'line.me', 'invite.kakao.com'],
+  blockTlds: ['zip', 'mov', 'xyz', 'top', 'click', 'work', 'gq', 'tk', 'ml', 'cf', 'ga'],
+  badExt: ['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'lnk', 'vbs', 'vbe', 'wsf', 'ps1', 'sh', 'bash', 'jar', 'apk', 'ipa', 'dmg', 'pkg', 'deb', 'rpm', 'iso', 'img', 'dll', 'sys', 'reg', 'hta', 'cpl', 'zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'cab', 'alz', 'egg', 'js', 'mjs', 'swf'],
+  askKeys: ['password', 'passwd', 'pwd', 'token', 'secret', 'apikey', 'api_key', 'access_token', 'auth', 'session', 'sid', 'key']
+};
+var GAL_HTML_ONLY_ = ['R-send', 'R-size', 'R-media', 'R-font']; // 규칙 항목에 for 칸이 없는 옛 판일 때, 링크에 해당하지 않는(html 파일 전용) 항목
+/** 규칙 항목이 이 종류(html|link)에 해당하나 — 화면 JMGalleryLink.itemApplies 와 같아요. */
+function galItemFor_(it, type) {
+  if (!it) return false;
+  if (it['for']) return it['for'] === (type === 'link' ? 'link' : 'html');
+  return type === 'link' ? GAL_HTML_ONLY_.indexOf(it.id) < 0 : true;
+}
+function galLinkList_(rules, k) { var L = rules && rules.links; return L && Array.isArray(L[k]) ? L[k] : GAL_LINK_DEF[k]; }
+function galLinkHostIn_(host, list) {
+  host = String(host || '').toLowerCase().replace(/\.$/, '');
+  return (list || []).some(function (h) { h = String(h).toLowerCase(); return host === h || host.slice(-h.length - 1) === '.' + h; });
+}
+function galLinkNorm_(u) { return String(u == null ? '' : u).replace(/[​-‍⁠﻿]/g, '').trim().replace(/^https:\/\//i, 'https://'); }
+/** 문제가 있으면 쉬운 말 한 줄, 없으면 ''. */
+function galLinkProblem_(u, rules) {
+  var max = Number(rules && rules.links && rules.links.maxLen); if (!(max >= 50 && max <= 1000)) max = GAL_LINK_DEF.maxLen;
+  u = galLinkNorm_(u);
+  if (!u) return '주소를 넣어 주세요.';
+  if (u.length > max) return '주소가 너무 길어요(' + max + '자까지).';
+  if (/^(?:javascript|data|vbscript|file|blob|about|ftp|intent|mailto|tel|sms):/i.test(u)) return '이 주소는 쓸 수 없어요. https:// 로 시작하는 인터넷 페이지 주소만 넣어 주세요.';
+  if (/[\s\u0000-\u001f\u007f\\<>"'`{}|^]/.test(u)) return '주소에 띄어쓰기나 특수 글자가 있어요.';
+  if (/^http:\/\//i.test(u)) return 'http:// 주소는 안전하지 않아서 올릴 수 없어요. https:// 주소를 올려 주세요.';
+  if (u.indexOf('https://') !== 0) return '주소는 https:// 로 시작해야 해요.';
+  var m = /^https:\/\/([^\/?#]*)([^?#]*)(?:\?([^#]*))?(?:#.*)?$/.exec(u);
+  if (!m || !m[1]) return '주소 모양이 맞지 않아요.';
+  var auth = m[1], path = m[2] || '', query = m[3] || '';
+  if (auth.indexOf('@') >= 0) return '주소에 아이디·비밀번호가 들어 있어요.';
+  if (auth.charAt(0) === '[') return '숫자(IP) 주소는 올릴 수 없어요. 이름이 있는 주소를 써 주세요.';
+  var host = auth, port = '', pm = /^(.*):(\d*)$/.exec(auth);
+  if (pm) { host = pm[1]; port = pm[2]; }
+  if (port && port !== '443') return '특수한 포트 번호가 있는 주소는 올릴 수 없어요.';
+  host = host.toLowerCase().replace(/\.$/, '');
+  if (host.indexOf(':') >= 0) return '숫자(IP) 주소는 올릴 수 없어요. 이름이 있는 주소를 써 주세요.';
+  if (!/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)+$/.test(host)) return host.indexOf('.') < 0 ? '인터넷에 공개된 주소만 올릴 수 있어요.' : '주소 모양이 맞지 않아요.';
+  if (host === 'localhost' || /\.(?:local|localhost|internal|lan|home|corp|intranet)$/.test(host)) return '인터넷에 공개된 주소만 올릴 수 있어요.';
+  var tld = host.slice(host.lastIndexOf('.') + 1);
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || !/^[a-z]/.test(tld)) return '숫자(IP) 주소는 올릴 수 없어요. 이름이 있는 주소를 써 주세요.'; // 끝 마디가 글자로 시작하지 않으면 모두 숫자 주소(0x7f.1 · 2130706433 …)
+  if (/(?:^|\.)xn--/.test(host)) return '이름이 특수 글자로 바뀐 주소는 올릴 수 없어요. 관리자에게 알려 주세요.';
+  var LK = rules && rules.links;
+  if ((!LK || LK.blockShorteners !== false) && galLinkHostIn_(host, galLinkList_(rules, 'shorteners'))) return '줄인 주소(bit.ly 같은 것)는 어디로 가는지 알 수 없어서 올릴 수 없어요. 원래 주소를 올려 주세요.';
+  if (galLinkHostIn_(host, galLinkList_(rules, 'blockHosts'))) return '이 사이트의 주소는 올릴 수 없어요(파일 올리기·메신저 초대 주소).';
+  if (galLinkList_(rules, 'blockTlds').indexOf(tld) >= 0) return '이 주소 끝(.' + tld + ')은 위험한 사이트가 많아서 올릴 수 없어요. 관리자에게 알려 주세요.';
+  var em = /\.([A-Za-z0-9]{1,5})$/.exec(path.replace(/\/+$/, ''));
+  if (em && GAL_LINK_DEF.badExt.indexOf(em[1].toLowerCase()) >= 0) return '파일을 바로 내려받는 주소(.' + em[1].toLowerCase() + ')는 올릴 수 없어요. 그 파일이 있는 설명 페이지 주소를 올려 주세요.';
+  var q = query ? query.split('&') : [];
+  for (var i = 0; i < q.length; i++) {
+    var kv = q[i].split('='), k = '';
+    try { k = decodeURIComponent((kv[0] || '').replace(/\+/g, ' ')).toLowerCase(); } catch (e) { k = String(kv[0] || '').toLowerCase(); }
+    if (k && GAL_LINK_DEF.askKeys.indexOf(k) >= 0 && kv[1]) return '주소 뒤쪽에 비밀번호·열쇠처럼 보이는 부분(' + k + '=)이 있어요. 그 부분을 지운 주소를 올려 주세요.';
+  }
+  return '';
+}
+/** 같은 주소인지 보는 열쇠(www. 와 끝 / 와 # 뒤는 무시) */
+function galLinkKey_(u) {
+  var m = /^https:\/\/([^\/?#]*)([^?#]*)(\?[^#]*)?/.exec(galLinkNorm_(u));
+  return m ? (m[1].toLowerCase().replace(/^www\./, '').replace(/:443$/, '') + m[2].replace(/\/+$/, '') + (m[3] || '')).slice(0, 300) : '';
+}
+/** 링크 접수용 「점검 결과」: 파일이 없으니 코드 점검은 없고, 제목·설명에 전화·이메일·주민번호 모양이 있으면 개인정보 주의(C-pii)만 남겨서 심사 때 보여요. */
+function galLinkChecks_(meta, rules) {
+  var t = String(meta.title || '') + ' ' + String(meta.desc || '') + ' ' + String(meta.how || ''), warn = [];
+  if (/\d{6}\s?-\s?[1-4]\d{6}|01[016789][- .]?\d{3,4}[- .]?\d{4}|[A-Za-z0-9._%+-]{1,40}@[A-Za-z0-9-]{1,40}\.[A-Za-z]{2,}/.test(t)) warn.push({ id: 'C-pii', n: 1, d: '제목·설명에 전화번호·이메일처럼 보이는 글자가 있어요' });
+  return { v: Number(rules && rules.version) || 0, bytes: 0, block: [], warn: warn, pass: [] };
+}
 /** 대표 그림: null → '' · preset → 'preset:키' · image(data URL) → {ext, b64}. 모양이 틀리면 userErr_. */
 function galThumb_(t, lim) {
   if (t == null || t === '') return { spec: '', b64: '' };
@@ -1903,51 +2188,86 @@ function galThumb_(t, lim) {
 function galUpload_(b) {
   // 교사 PIN 은 받지 않아요(2026-12-05). 이름 필수·기기 한도·크기·자동점검·동의 검사로 막고, 게시는 관리자 승인으로만 돼요.
   var name = msgName_(b.name), token = msgTok_(b.token != null ? b.token : b.tok), dev = msgHash_(token).slice(0, 16), today = msgBucket_('yyyyMMdd');
+  var school = galSchoolIn_(b.school); // 올린 학교(서버에서 검증: 모양 + 등록된 학교). 안 보내면(옛 상황판) 정문
   var R = galRules_(), rules = R.rules, lim = rules.limits;
+  var license = galLicenseIn_(b.license, rules);
+  var isLink = (b.type === 'link' || !!(b.meta && b.meta.type === 'link')); // 링크(주소) 올리기: 파일 없이 주소만(meta.url)
+  var ks = 'gal:us:' + school + ':' + today;
   // 접수 한도는 「접수가 끝난 것」만 세요(점검에 걸려 고쳐 다시 올리는 것은 안 세요). 시도 횟수는 따로 넉넉하게 막아요.
   var cache = CacheService.getScriptCache(), kd = 'gal:ud:' + dev + ':' + today, ka = 'gal:all:' + today;
   if ((Number(cache.get(kd)) || 0) >= lim.perDay) throw userErr_('limit', '오늘은 더 올릴 수 없어요(한 기기에서 하루 ' + lim.perDay + '번까지예요). 내일 다시 올려 주세요.');
+  if ((Number(cache.get(ks)) || 0) >= (Number(lim.perDaySchool) || GAL_SCHOOL_DAY)) throw userErr_('limit', '오늘 이 학교에서 올린 프로그램이 너무 많아요(하루 ' + (Number(lim.perDaySchool) || GAL_SCHOOL_DAY) + '개까지예요). 내일 다시 올려 주세요.');
   if ((Number(cache.get(ka)) || 0) >= GAL_ALL_DAY) throw userErr_('limit', '오늘 접수가 너무 많아요. 내일 다시 올려 주세요.');
   if (msgOver_('gal:try:' + dev + ':' + today, 60, 90000)) throw userErr_('limit', '오늘은 시도가 너무 많아요. 내일 다시 해 주세요.');
   if (rules.killSwitch === true) throw userErr_('closed', '갤러리 올리기가 잠시 멈춰 있어요.');
   // 동의: 지금 판과 같아야 하고(판번호), 시트에 원문이 있는 판이면 원문 해시도 같아야 해요. 꼭 확인(must) 항목이 모두 들어 있어야 해요
   if (Number(b.rulesVersion) !== R.version || (R.fromSheet && String(b.rulesHash || '') !== R.hash)) throw userErr_('rules', '주의사항이 새로 바뀌었어요. 다시 확인해 주세요.');
   var agreed = Array.isArray(b.agreed) ? b.agreed.map(String) : [], need = [];
-  rules.items.forEach(function (it) { if (it.level === 'must') need.push(it.id); });
+  rules.items.forEach(function (it) { if (it.level === 'must' && galItemFor_(it, isLink ? 'link' : 'html')) need.push(it.id); });
   for (var i = 0; i < need.length; i++) if (agreed.indexOf(need[i]) < 0) throw userErr_('agree', '주의사항 「' + need[i] + '」에 동의 표시를 해 주세요.');
   var meta = galMeta_(b.meta, lim);
   var b64 = String(b.html == null ? '' : b.html).replace(/\s+/g, '');
-  if (!b64) throw userErr_('bad', '올릴 파일이 없어요.');
+  var linkUrl = '';
+  if (isLink) { // 링크: 파일을 같이 보낼 수 없어요. 주소는 서버가 다시 검사해요
+    if (b64) throw userErr_('bad', '링크에는 파일을 같이 올릴 수 없어요.');
+    var lp = galLinkProblem_(b.meta && b.meta.url, rules); if (lp) throw userErr_('link', lp);
+    linkUrl = galLinkNorm_(b.meta.url);
+  } else if (!b64) throw userErr_('bad', '올릴 파일이 없어요.');
   if (b64.length > Math.ceil(lim.maxBytes * 4 / 3) + 8) throw userErr_('size', '파일이 너무 커요(' + Math.round(lim.maxBytes / 1024) + 'KB 이하만 돼요).');
-  if (!/^[A-Za-z0-9+\/]+={0,2}$/.test(b64)) throw userErr_('bad', '파일 자료 모양이 맞지 않아요.');
+  if (!isLink && !/^[A-Za-z0-9+\/]+={0,2}$/.test(b64)) throw userErr_('bad', '파일 자료 모양이 맞지 않아요.');
   var bytes = Utilities.base64Decode(b64), sha = galSha_(bytes);
   if ((b.bytes != null && Number(b.bytes) !== bytes.length) || (b.sha256 && String(b.sha256).toLowerCase() !== sha)) throw userErr_('bad', '파일이 보내는 동안 달라졌어요. 다시 올려 주세요.');
   var text = Utilities.newBlob(bytes).getDataAsString('UTF-8');
-  var res = galRunChecks_(text, bytes.length, rules, meta);
+  var res = isLink ? galLinkChecks_(meta, rules) : galRunChecks_(text, bytes.length, rules, meta);
   if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 올려 주세요.', checks: res };
   var th = galThumb_(b.meta && b.meta.thumb, lim);
   var cc = b.checks && typeof b.checks === 'object' ? { block: galList3_(b.checks.block, 40, 20, /^C-[a-z0-9-]+$/), warn: galList3_(b.checks.warn, 40, 20, /^C-[a-z0-9-]+$/), v: R.version } : null;
-  var id, waitN = null, lock = LockService.getScriptLock();
+  var id, waitN = null, pubNow = false, lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length; waitN = pend + 1;
     if (pend >= GAL_PENDING_CAP) throw userErr_('limit', '승인을 기다리는 프로그램이 너무 많아요. 관리자가 정리한 뒤 다시 올려 주세요.');
     var samePend = rows.filter(function (o) { return o.status === GAL_ST.wait && (o.name === name || o.name === noteCell_(name)); }).length;
+    if (isLink && galLinkKey_(linkUrl) && rows.some(function (o) { return o.kind === 'link' && o.status !== GAL_ST.rej && o.status !== GAL_ST.del && galLinkKey_(o.url) === galLinkKey_(linkUrl); })) throw userErr_('dup', '이미 올라와 있거나 승인을 기다리는 링크예요.');
     if (samePend >= GAL_NAME_PENDING_CAP) throw userErr_('limit', '같은 이름으로 승인을 기다리는 프로그램이 너무 많아요(' + GAL_NAME_PENDING_CAP + '개). 관리자가 확인한 뒤 다시 올려 주세요.');
     id = galId_(rows);
     var at = galNow_(), checksJson = JSON.stringify(res);
     if (checksJson.length > 40000) checksJson = JSON.stringify({ v: res.v, bytes: res.bytes, block: [], warn: res.warn.slice(0, 40), pass: res.pass });
     var line = [id, at, noteCell_(name), dev, noteCell_(meta.title), noteCell_(meta.desc), noteCell_(meta.how), JSON.stringify(meta.subjects), JSON.stringify(meta.grades), JSON.stringify(meta.level), JSON.stringify(meta.tags),
-      noteCell_(meta.sources), meta.showName ? 'Y' : 'N', bytes.length, sha, th.spec, checksJson, cc ? JSON.stringify(cc) : '', GAL_ST.wait, '', '', '', '', 1, R.version, at, (meta.video && meta.video.url) ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : '', (meta.manual && meta.manual.url) ? JSON.stringify({ u: meta.manual.url, t: meta.manual.title }) : ''];
+      noteCell_(meta.sources), meta.showName ? 'Y' : 'N', bytes.length, sha, th.spec, checksJson, cc ? JSON.stringify(cc) : '', GAL_ST.wait, '', '', '', '', 1, R.version, at, (meta.video && meta.video.url) ? JSON.stringify({ u: meta.video.url, t: meta.video.title, h: meta.video.thumb || '' }) : '', (meta.manual && meta.manual.url) ? JSON.stringify({ u: meta.manual.url, t: meta.manual.title }) : '', school, license, agreed.filter(function (x) { return /^R-[a-z]{2,12}$/.test(x); }).join(',')].concat(isLink ? ['link', linkUrl] : []);
     galSh_().appendRow(line);
-    galFilePut_(id, 'html', b64);
+    if (!isLink) galFilePut_(id, 'html', b64);
     if (th.b64) galFilePut_(id, 'thumb', th.b64);
     galCSh_().appendRow([at, noteCell_(name), dev, id, R.version, String(b.rulesHash || R.hash), agreed.filter(function (x) { return /^R-[a-z]{2,12}$/.test(x); }).join(',')]);
+    if (isLink) { try { pubNow = galAutoPublishLink_(galRowBy_(id), R); } catch (e) { pubNow = false; } } // 링크: 바로 전시 + 사후 검토(안 되면 기존 승인 흐름)
     galBump_();
-    try { cache.put(kd, String((Number(cache.get(kd)) || 0) + 1), 90000); cache.put(ka, String((Number(cache.get(ka)) || 0) + 1), 90000); } catch (e) {}
+    try { cache.put(kd, String((Number(cache.get(kd)) || 0) + 1), 90000); cache.put(ka, String((Number(cache.get(ka)) || 0) + 1), 90000); cache.put(ks, String((Number(cache.get(ks)) || 0) + 1), 90000); } catch (e) {}
   } finally { lock.releaseLock(); }
-  ntfEvent_('gal', meta.title, waitN); // 선생님 메일 알림(제목 앞 40자·숫자만, 10분 묶음 · 실패해도 접수는 그대로)
-  return { ok: true, id: id, status: 'pending', message: '올렸어요. 관리자가 확인한 뒤에 갤러리에 나와요.', checks: res, rev: galRev_() };
+  ntfEvent_('gal', meta.title, pubNow ? waitN - 1 : waitN); // 선생님 메일 알림(제목 앞 40자·숫자만, 10분 묶음 · 실패해도 접수는 그대로). 바로 전시한 링크는 대기 수에 안 넣어요
+  if (pubNow) return { ok: true, id: id, status: 'published', school: school, message: '올렸어요. 바로 전시관에 걸렸어요. 관리자가 나중에 한 번 더 확인하고, 문제가 있으면 내려요.', checks: res, rev: galRev_() };
+  return { ok: true, id: id, status: 'pending', school: school, message: '올렸어요. 지구별 LAB 관리자가 확인한 뒤에 모든 학교 에이랩에 나와요.', checks: res, rev: galRev_() };
+}
+/** 링크 「즉시 공개 + 사후 검토」: 접수 줄을 쓴 직후(galUpload_ 의 잠금 안) 호출해요. 돌려주는 값: 지금 전시했으면 true.
+ *  아래 중 하나라도 해당하면 전시하지 않고 줄을 「대기」로 그대로 둬요(화면에는 「관리자가 확인한 뒤 전시」로 안내 → 기존 승인 화면에서 처리):
+ *   스크립트 속성 GAL_LINK_AUTO 가 off · 주소가 지금 규칙을 통과 못 함 · 제목·설명에 개인정보 모양(C-pii) 주의가 있음 · GitHub 토큰 없음/GitHub 오류.
+ *  전시한 뒤에는 관리자가 「신고 건수」(galleryList 의 reports)를 보고 「내리기」(galleryHide)로 사후 검토해요. 내리면 GitHub index.json 의 status 가 hidden. */
+function galAutoPublishLink_(o, R) {
+  if (!o || o.kind !== 'link' || o.status !== GAL_ST.wait) return false;
+  if (String(PropertiesService.getScriptProperties().getProperty('GAL_LINK_AUTO') || '').toLowerCase() === 'off') return false;
+  if (galLinkProblem_(o.url, R.rules)) return false;                       // 화면을 믿지 않고 서버가 다시 검사
+  if ((o.checks.warn || []).length || (o.checks.block || []).length) return false; // 개인정보 모양이 있으면 사람이 먼저 봐요
+  var tok = galToken_(), thumbPath = galThumbPath_(o), tb64 = thumbPath ? galFileGet_(o.id, 'thumb') : '';
+  if (tb64) galGhPut_(tok, thumbPath, tb64, '링크 ' + o.id + ' 대표 그림');
+  var entry = galIndexManual_(galIndexVideo_(galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : ''), o), o);
+  entry.checks = { warn: [], block: [] }; entry.approvedBy = '자동(바로 전시 · 사후 검토)';
+  var commit = galIndexUpdate_(tok, function (idx) {
+    idx.rulesVersion = R.version;
+    var pos = -1; idx.apps.forEach(function (a, i) { if (a.id === o.id) pos = i; });
+    if (pos >= 0) idx.apps[pos] = entry; else idx.apps.push(entry);
+  }, '링크 ' + o.id + ' 바로 전시(사후 검토)');
+  galSet_(o, { status: GAL_ST.pub, by: '자동(사후 검토)', byAt: galNow_(), commit: commit, reason: '' });
+  galFileDrop_(o.id);
+  return true;
 }
 function galMine_(b) {
   // 비밀번호 없이 기기 열쇠(token)로만 조회해요. 열쇠를 모르면 남의 목록은 볼 수 없지만, 이름이 같아도 본인 확인은 되지 않아요.
@@ -1971,7 +2291,7 @@ function galBlocklist_() {
 function galPubRow_(o) {
   return { id: o.id, at: o.at, name: o.name, dev: o.dev.slice(0, 6), title: o.title, desc: o.desc, how: o.how, subjects: o.subjects, grades: o.grades, level: o.level, tags: o.tags, sources: o.sources, showName: o.showName,
     bytes: o.bytes, sha: o.sha.slice(0, 12), thumb: o.thumb, checks: o.checks, cchecks: o.cchecks, status: o.status, reason: o.reason, by: o.by, byAt: o.byAt, commit: o.commit ? o.commit.slice(0, 7) : '',
-    consent: { at: o.consentAt, v: Number(o.rulesV) || 0 }, video: o.video ? { url: o.video.u, title: o.video.t, thumb: o.video.h } : null, manual: o.manual ? { url: o.manual.u, title: o.manual.t } : null };
+    school: o.school, license: o.license, agreed: o.agreed, type: o.kind === 'link' ? 'link' : 'html', kind: o.kind === 'link' ? 'link' : 'html', url: o.kind === 'link' ? o.url : '', consent: { at: o.consentAt, v: Number(o.rulesV) || 0 }, video: o.video ? { url: o.video.u, title: o.video.t, thumb: o.video.h } : null, manual: o.manual ? { url: o.manual.u, title: o.manual.t } : null };
 }
 function galList_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
@@ -1982,7 +2302,9 @@ function galList_(b) {
   wait.sort(function (a, c) { return a.at < c.at ? -1 : 1; });
   var done = rows.filter(function (o) { return o.status !== GAL_ST.wait && o.status !== GAL_ST.del; });
   done.sort(function (a, c) { return (a.byAt || a.at) < (c.byAt || c.at) ? 1 : -1; });
-  return { ok: true, rev: rev, wait: wait.map(galPubRow_), done: done.slice(0, 40).map(galPubRow_), rules: { version: R.version, hash: R.hash },
+  var reps = galReportList_(rows), rn = {}; reps.forEach(function (x) { rn[x.id] = x.n; });
+  function pub(o) { var r = galPubRow_(o); r.reports = rn[o.id] || 0; return r; }
+  return { ok: true, rev: rev, wait: wait.map(pub), done: done.slice(0, 40).map(pub), reports: reps, schools: galSchools_(), rules: { version: R.version, hash: R.hash },
     gh: { token: !!PropertiesService.getScriptProperties().getProperty('GH_TOKEN'), repo: galRepo_() }, now: Date.now() };
 }
 function galGet_(b) {
@@ -2004,16 +2326,21 @@ function galApprove_(b) {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var o = galFindWait_(b.id, [GAL_ST.wait]), tok = galToken_(), R = galRules_();
-    var b64 = galFileGet_(o.id, 'html');
-    if (!b64) throw userErr_('nofile', '올라온 파일 자료를 찾지 못했어요. 올린 선생님께 다시 올려 달라고 해 주세요.');
-    var bytes = Utilities.base64Decode(b64);
-    if (galSha_(bytes) !== o.sha) throw userErr_('sha', '파일이 접수 때와 달라요(자료가 깨졌어요). 반려하고 다시 올려 달라고 해 주세요.');
-    var text = Utilities.newBlob(bytes).getDataAsString('UTF-8');
-    var again = galRunChecks_(text, bytes.length, R.rules, { sources: o.sources });
-    if (again.block.length) throw userErr_('check', '지금 주의사항으로 다시 점검하니 막히는 곳이 있어요(' + again.block.map(function (x) { return x.id; }).join(', ') + '). 반려해 주세요.');
+    var isLink = o.kind === 'link', b64 = '', again = { warn: [], block: [] };
+    if (isLink) { // 링크: 파일이 없어요. 지금 규칙으로 주소를 다시 검사해요
+      var lp = galLinkProblem_(o.url, R.rules); if (lp) throw userErr_('check', '지금 링크 규칙으로 다시 점검하니 막혀요(' + lp + '). 반려해 주세요.');
+    } else {
+      b64 = galFileGet_(o.id, 'html');
+      if (!b64) throw userErr_('nofile', '올라온 파일 자료를 찾지 못했어요. 올린 선생님께 다시 올려 달라고 해 주세요.');
+      var bytes = Utilities.base64Decode(b64);
+      if (galSha_(bytes) !== o.sha) throw userErr_('sha', '파일이 접수 때와 달라요(자료가 깨졌어요). 반려하고 다시 올려 달라고 해 주세요.');
+      var text = Utilities.newBlob(bytes).getDataAsString('UTF-8');
+      again = galRunChecks_(text, bytes.length, R.rules, { sources: o.sources });
+      if (again.block.length) throw userErr_('check', '지금 주의사항으로 다시 점검하니 막히는 곳이 있어요(' + again.block.map(function (x) { return x.id; }).join(', ') + '). 반려해 주세요.');
+    }
     var thumbPath = galThumbPath_(o), tb64 = thumbPath ? galFileGet_(o.id, 'thumb') : '';
     // 순서: 파일 → 대표 그림 → index.json(마지막). 중간에 실패해도 index 에 안 올라가서 갤러리에는 안 보여요(다시 누르면 이어서 해요).
-    galGhPut_(tok, 'apps/' + o.id + '/app.html.txt', b64, '프로그램 ' + o.id + ' 추가');
+    if (!isLink) galGhPut_(tok, 'apps/' + o.id + '/app.html.txt', b64, '프로그램 ' + o.id + ' 추가');
     if (tb64) galGhPut_(tok, thumbPath, tb64, '프로그램 ' + o.id + ' 대표 그림');
     var entry = galIndexManual_(galIndexVideo_(galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : ''), o), o);
     entry.checks = { warn: again.warn.map(function (x) { return x.id; }), block: [] };
@@ -2355,6 +2682,7 @@ function galmEditCode_(b) {
   try {
     var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id);
     if (!cur) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    if (cur.type === 'link' || cur.kind === 'link') throw userErr_('link', '링크 작품은 코드를 고칠 수 없어요.');
     var res = galRunChecks_(inp.text, inp.bytes.length, R.rules, { sources: cur.sources });
     if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 저장해 주세요.', checks: res };
     var w = galmWriteCode_(tok, h, id, cur, inp.b64, inp.bytes, res, '코드 수정', '코드 고침', String(b.baseSha == null ? '' : b.baseSha));
@@ -2370,6 +2698,7 @@ function galmRestore_(b) {
   try {
     var tok = galToken_(), idx = galmReadJson_(tok, 'index.json', { apps: [] }), cur = galmFindApp_(idx, id);
     if (!cur) throw userErr_('none', '그 프로그램을 찾지 못했어요. 목록을 새로 불러 주세요.');
+    if (cur.type === 'link' || cur.kind === 'link') throw userErr_('link', '링크 작품은 옛 버전이 없어요.');
     var f = galmGetFile_(tok, 'apps/' + id + '/history/' + name);
     if (!f) throw userErr_('none', '그 옛 버전 파일을 찾지 못했어요.');
     var inp = galmCodeInput_(f.b64, R.rules.limits);

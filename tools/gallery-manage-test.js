@@ -79,7 +79,7 @@ ok(Object.keys(E.gh.files).length === 6 && E.gh.calls.filter(c => c.method !== '
 /* ═════ 1. 목록 ═════ */
 section('목록(GitHub 에서 바로 읽어요)');
 let r = call(E, 'galleryManageList', {});
-ok(r.ok && r.apps.length === 2 && r.links.length === 2 && r.limits.maxBytes === 512000 && r.repo === 'viceom81/jm-gallery', '앱·카드·한도');
+ok(r.ok && r.apps.length === 2 && r.links.length === 2 && r.limits.maxBytes === 300000 && r.repo === 'viceom81/jm-gallery', '앱·카드·한도');
 E.props.GH_TOKEN = ''; delete E.props.GH_TOKEN;
 r = E.m('galleryManageList', {}); eq([r.ok, r.error], [false, 'ghtoken'], '토큰이 없으면 ghtoken');
 E.props.GH_TOKEN = E.gh.token;

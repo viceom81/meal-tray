@@ -375,7 +375,9 @@ school: o.school, license: o.license, agreed: o.agreed, type: o.kind === 'link' 
 
 **한계**: 호환 길 주소는 `how` 한도 때문에 **289자까지**(접두 11자 제외 · 한도는 규칙 `limits.maxHow`). 더 길면 화면이 「더 짧은 주소를 써 주세요」 안내. 사용법이 길면 남는 자리만큼만 실려요(올린 뒤 안내 문구에 알려 줘요). 폰 관리자 앱도 `gallery-link.js` 를 스스로 불러와요(`admin/sw.js` 허용 목록 포함).
 
-## 6-2. 링크 「즉시 공개 + 사후 검토」 — 서버 고침안 (시험 안 한 코드 조각, 배포는 사용자 몫)
+## 6-2. 링크 「즉시 공개 + 사후 검토」 — 배포됨(2026-12-08, 서버 버전 10)
+
+> **배포됨(2026-12-08, 서버 버전 10)**: 통합본 Code.gs 를 새 버전(10)으로 배포했고 `galRulesUpgrade` 로 규칙 판 4 가 서버와 jm-gallery 에 올라갔어요. 저장소 `weather/notices-backend/Code.gs`·`weather/gallery/rules.json` 은 배포본과 같아요(rules.json sha256 `dc1c407a…503555`). 아래 표의 「서버 배포 필요」 칸이 지금 동작이에요.
 
 > **2026-12-08 갱신**: 이 절의 개념 코드는 `docs/alab-deploy/Code.gs`(통합본)에 실제 코드로 들어갔고 시험했어요(`node tools/alab-deploy-test.js`, 설계 차이: 신고는 이미 있는 `galReport_` 를 쓰고 종류 없는 신고도 받게 보정, 개인정보 모양이 있는 링크는 바로 전시하지 않고 승인으로). 변경점은 `docs/alab-deploy/변경점-요약.md`, 배포 순서는 `docs/alab-deploy/배포-안내.md`.
 

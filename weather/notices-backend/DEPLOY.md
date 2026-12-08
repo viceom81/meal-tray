@@ -299,3 +299,8 @@
 - `msgAdminList`·`msgAdminPoll` 결과에 `fb:[…]`(지우지 않은 최근 300개) · `fbUnread` 가 붙어요(관리자).
 - `msgAdminFbAct {atk, op:'read'|'unread'|'delete', ids:[…]}` (관리자, 삭제는 화면에서 한 번 더 확인 → 시트 「삭제」 칸에 Y)
 - 서버 시험: `node tools/feedback-server-test.js` · 화면 시험: `python3 weather/test/feedback/feedback.pw.py` · 모듈 시험: `node weather/test/feedback/feedback.test.mjs`
+
+## (2026-12-08) 에이랩 서버 통합본 — 배포됨(2026-12-08, 서버 버전 10)
+- `weather/notices-backend/Code.gs` 가 통합본(여러 학교 공유 · 링크 즉시 공개 + 사후 검토 · 링크 서버 재검사 · 신고 보정)이에요. 서버 버전 10 으로 배포했고, `galRulesUpgrade` 로 규칙 판 4 가 서버와 jm-gallery 에 올라갔어요.
+- 화면 쪽 `weather/gallery/rules.json` 은 판 4(sha256 `dc1c407a25fb72f95bcc808cda2268b326d244c86ed27ad2a7c25f219a503555`)와 같아요. 되돌리기·응급(`GAL_LINK_AUTO=off`)은 `docs/alab-deploy/배포-안내.md` 7번.
+- 참고: `weather/gallery/DEPLOY.md` 는 없어서 이 문서에 적었어요.

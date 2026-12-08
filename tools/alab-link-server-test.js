@@ -169,7 +169,7 @@ if (process.argv.includes('--write-doc')) {
 }
 
 /* ───────────────────────── 시험 ───────────────────────── */
-const SRC0 = fs.readFileSync(CODE_PATH, 'utf8');
+const SRC0 = (s => s.indexOf('galAutoPublishLink_') >= 0 ? require('./alab-deploy-build.js').revertAll(s) : s)(fs.readFileSync(CODE_PATH, 'utf8')); // 통합본(링크 즉시 공개까지 들어간 Code.gs)이면 링크 고침 전 글로 되돌려서 시험해요
 if (SRC0.indexOf("'agreed', 'kind', 'url', 'repo']") < 0) { // 「에이랩 여러 학교 공유」 Code.gs(시트 칸 kind·url)가 아직 안 들어간 Code.gs 에는 이 고침을 시험할 수 없어요
   console.log('건너뜀: Code.gs 에 「여러 학교 공유」 고침(GAL_KEYS 의 kind·url 칸)이 아직 없어요. 그 고침이 들어간 뒤에 다시 돌려 주세요(docs/alab-link-server.md §2).');
   process.exit(0);

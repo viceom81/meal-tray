@@ -58,7 +58,7 @@ ok(L.itemApplies({ id: 'R-link', for: 'link' }, 'link') && !L.itemApplies({ id: 
 ok(!L.itemApplies({ id: 'R-send' }, 'link') && !L.itemApplies({ id: 'R-size' }, 'link') && L.itemApplies({ id: 'R-priv' }, 'link') && L.itemApplies({ id: 'R-send' }, 'html') && L.itemApplies({ id: 'R-priv' }, 'html'), '옛 판(for 없음)');
 const rules = JSON.parse(readFileSync(new URL('../../gallery/rules.json', import.meta.url), 'utf8'));
 const mustLink = rules.items.filter(i => i.level !== 'info' && L.itemApplies(i, 'link')).map(i => i.id), mustHtml = rules.items.filter(i => i.level !== 'info' && L.itemApplies(i, 'html')).map(i => i.id);
-ok(mustLink.includes('R-priv') && mustLink.includes('R-review') && !mustLink.includes('R-send') && !mustLink.includes('R-size'), '링크 필수 항목: ' + mustLink);
+ok(mustLink.includes('R-priv') && mustLink.includes('R-link') && !mustLink.includes('R-review') && !mustLink.includes('R-send') && !mustLink.includes('R-size'), '링크 필수 항목: ' + mustLink);
 ok(mustHtml.includes('R-send') && mustHtml.includes('R-size') && !mustHtml.includes('R-link'), 'html 필수 항목: ' + mustHtml);
 good('https://padlet.com/a', rules); bad('https://bit.ly/a', '현재 규칙 문서', rules);
 

@@ -73,6 +73,8 @@
     if (typeof r.finalCheck !== 'string' || !r.finalCheck) return false;
     var ids = {};
     for (var i = 0; i < r.items.length; i++) { var it = r.items[i]; if (!it || !/^R-[\w-]+$/.test(it.id || '') || typeof it.text !== 'string' || ids[it.id]) return false; ids[it.id] = 1; }
+    if (r.fontAllow != null && (typeof r.fontAllow !== 'object' || Array.isArray(r.fontAllow))) return false;
+    if (r.licenses != null && (!Array.isArray(r.licenses) || r.licenses.some(function (l) { return !l || !/^[a-z][a-z0-9-]{1,23}$/.test(l.id || '') || typeof l.label !== 'string'; }))) return false;
     if (!r.checks || typeof r.checks !== 'object') return false;
     for (var k in r.checks) { var c = r.checks[k]; if (!c || (c.severity !== 'block' && c.severity !== 'warn')) return false; if (c.pattern) { try { new RegExp(c.pattern, 'gm'); } catch (e) { return false; } } }
     return true;
@@ -100,6 +102,62 @@
   }
   function itemText(rules, it) { return String(it.text || '').replace('{maxKB}', Math.round(+rules.limits.maxBytes / 1024)); }
 
+
+  /* ───── 글꼴 점검(C-font) ─────
+     font-family·font 줄임 표기·@font-face·글꼴 주소의 이름이 규칙 문서(rules.fontAllow)의 허용 목록에 없으면 경고 한 건씩.
+     내장 글꼴 파일(@font-face 의 url)은 이름과 상관없이 경고(진짜 글꼴 라이선스를 알 수 없어서). 서버(Code.gs galFontHits_)와 같은 규칙이에요(같은 결과가 나오는지 tools/alab-multischool-test.js 가 맞춰 봐요). */
+  function fontAllowSet(fa) {
+    var set = {}; fa = fa || {};
+    (fa.generic || []).forEach(function (n) { set[String(n).toLowerCase()] = 1; });
+    ['system', 'free'].forEach(function (k) { ((fa[k] && fa[k].names) || []).forEach(function (n) { set[String(n).toLowerCase()] = 1; }); });
+    return set;
+  }
+  function parseFamilies(s) {
+    var out = [], i = 0, j, c, name;
+    while (i < s.length) {
+      while (i < s.length && /\s/.test(s.charAt(i))) i++;
+      if (i >= s.length) break;
+      c = s.charAt(i);
+      if (c === '"' || c === "'" || c === '`') { j = s.indexOf(c, i + 1); if (j < 0) { name = s.slice(i + 1); i = s.length; } else { name = s.slice(i + 1, j); i = j + 1; } }
+      else { j = i; while (j < s.length && ',;}"\'`<\n'.indexOf(s.charAt(j)) < 0) j++; name = s.slice(i, j); i = j; }
+      name = name.replace(/!important/i, '').replace(/\s+/g, ' ').trim();
+      if (name && !/^var\(/i.test(name) && name.length <= 60) out.push(name);
+      while (i < s.length && /\s/.test(s.charAt(i))) i++;
+      if (s.charAt(i) === ',') i++; else break;
+    }
+    return out;
+  }
+  var FONT_SIZE_RE = /(?:\d+(?:\.\d+)?(?:px|pt|em|rem|%|vw|vh|vmin|vmax)|xx?-small|small|medium|large|x{1,2}-large)(?:\s*\/\s*[\d.]+(?:px|pt|em|rem|%)?)?\s+([^;}{]+)$/i;
+  function fontHits(text, fa) {
+    var hits = [], set = fontAllowSet(fa), seen = {}, t = maskData(String(text || '')), m, re, guard;
+    function add(idx, name, why) { var k = why + ':' + String(name).toLowerCase(); if (seen[k]) return; seen[k] = 1; if (hits.length < 40) hits.push({ idx: idx, name: name, why: why }); }
+    function checkList(list, idx) { list.forEach(function (n) { if (!set[n.toLowerCase()]) add(idx, n, 'unknown'); }); }
+    var faceNames = {};
+    re = /@font-face\s*\{([^}]*)\}/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 100) {
+      var fm = /font-family\s*:\s*([^;}{<\n]{0,300})/i.exec(m[1]), nm = fm ? parseFamilies(fm[1])[0] || '' : '';
+      if (nm) faceNames[nm.toLowerCase()] = 1;
+      if (/url\s*\(/i.test(m[1])) add(m.index, nm || '이름 없음', 'file');
+      else if (nm && !set[nm.toLowerCase()]) add(m.index, nm, 'unknown');
+    }
+    re = /font-family\s*:\s*([^;}{<\n]{0,300})/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 400) checkList(parseFamilies(m[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index);
+    re = /fontFamily\s*[:=]\s*(["'`])((?:(?!\1)[^\n])*)\1/g; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 200) checkList(parseFamilies(m[2]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index);
+    re = /(?:^|[;{\s"'])font\s*:\s*([^;}{<\n]{0,300})/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 200) { var sm = FONT_SIZE_RE.exec(m[1]); if (sm) checkList(parseFamilies(sm[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index); }
+    re = /\.font\s*=\s*(["'`])((?:(?!\1)[^\n])*)\1/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 100) { var cm = FONT_SIZE_RE.exec(m[2]); if (cm) checkList(parseFamilies(cm[1]).filter(function (n) { return !faceNames[n.toLowerCase()]; }), m.index); }
+    re = /url\(\s*["']?\s*(?:https?:)?\/\/[^)"'\s]+\.(?:woff2?|ttf|otf|eot)(?:[?#][^)"'\s]*)?/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 50) add(m.index, '글꼴 파일 주소', 'url');
+    re = /https?:\/\/fonts\.googleapis\.com\/[^"'\s)>]*[?&]family=([^"'\s)>&]+(?:&family=[^"'\s)>&]+)*)/gi; guard = 0;
+    while ((m = re.exec(t)) && guard++ < 20) {
+      m[1].split(/&family=|\|/).forEach(function (f) { var n = decodeURIComponent(f.split(':')[0].replace(/\+/g, ' ')).trim(); if (n && !set[n.toLowerCase()]) add(m.index, n, 'unknown'); });
+    }
+    hits.sort(function (x, y) { return x.idx - y.idx; });
+    return hits;
+  }
+
   /* ───── 올리기 전 자동 점검 ─────
      text: 파일 글자, bytes: 파일 바이트 수, ctx: { sources: '출처 칸 글' }, 결과:
      { results:[{id,label,severity,ruleId,hint,hits:[{line,excerpt}],note}], blocks, warns, byRule:{R-…:[results]} } */
@@ -109,6 +167,7 @@
   function lineOf(text, idx) { var n = 1; for (var i = 0; i < idx; i++) if (text.charCodeAt(i) === 10) n++; return n; }
   function excerpt(text, idx, len) { var a = Math.max(0, idx - 10), s = text.slice(a, a + (len || 60)).replace(/\s+/g, ' ').trim(); return s.length > 56 ? s.slice(0, 56) + '…' : s; }
   function mediaBytes(text) { var n = 0, re = /data:(?:image|audio|video)\/[a-z0-9.+-]+;base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text))) n += Math.floor(m[1].length * 3 / 4); return n; }
+  var MEDIA_BAD_RE = 'data:(?:audio|video)/[a-z0-9.+-]+[;,]|data:application/(?:octet-stream|zip|pdf|ogg|mp4|x-[a-z0-9.+-]+)[;,]'; // 서버(Code.gs GAL_MEDIA_BAD_RE)와 같아야 해요
   function runChecks(text, bytes, ctx, rules) {
     ctx = ctx || {};
     var res = [], defs = rules.checks || {}, masked = null, lim = rules.limits || {};
@@ -122,6 +181,17 @@
         if (text == null) add(id, d, [], '글자 파일이 아니에요');
         else if (head === 'PK\u0003\u0004' || /\u0000/.test((text || '').slice(0, 4096))) add(id, d, [], '압축·바이너리 파일 같아요');
         else if (!/<\s*(?:!doctype\s+html|html|head|body|script)\b/i.test(text)) add(id, d, [], 'HTML 문서가 아니에요');
+        return;
+      }
+      if (d.kind === 'font') {
+        var fh = fontHits(text || '', rules.fontAllow);
+        if (fh.length) add(id, d, fh.slice(0, 5).map(function (h) { return { line: lineOf(text, h.idx), excerpt: h.why === 'file' ? '글꼴 파일이 들어 있어요(' + h.name + ')' : h.why === 'url' ? h.name : '글꼴 「' + h.name + '」' }; }), fh.length > 5 ? '외 ' + (fh.length - 5) + '곳' : '');
+        return;
+      }
+      if (d.kind === 'media') { // 영상·소리·압축 같은 큰 파일을 data: 로 넣은 것(2026-12-08): 막기
+        var mre = new RegExp(MEDIA_BAD_RE, 'gi'), mm, mg = 0, mt = text || '';
+        while ((mm = mre.exec(mt)) && mg++ < 20) hits.push({ line: lineOf(mt, mm.index), excerpt: mm[0].slice(0, 40) });
+        if (hits.length) add(id, d, hits.slice(0, 5), hits.length > 5 ? '외 ' + (hits.length - 5) + '곳' : '');
         return;
       }
       if (d.kind === 'source') {
@@ -466,7 +536,98 @@
     return m ? { at: +m[2] + '월 ' + +m[3] + '일 ' + m[4] + ':' + m[5], ver: +m[7] } : null;
   }
 
+
+  /* ───── 여러 학교 공유(2026-12-08): 라이선스 · 올린 학교 표시 ───── */
+  var SCHOOL_RE = /^[a-z][a-z0-9-]{1,23}$/;
+  function licenseList(rules) { var l = rules && Array.isArray(rules.licenses) ? rules.licenses.filter(function (x) { return x && /^[a-z][a-z0-9-]{1,23}$/.test(x.id || ''); }) : []; return l.length ? l : [{ id: 'school-free', label: '학급·학교에서 자유롭게 쓰기 허용', detail: '', 'default': true }]; }
+  function defaultLicense(rules) { var l = licenseList(rules), d = l.filter(function (x) { return x['default']; })[0] || l[0]; return d.id; }
+  function licenseLabel(rules, id) { var l = licenseList(rules).filter(function (x) { return x.id === id; })[0]; return l ? l.label : ''; }
+  // known: [{id, short, name}] (JMSchool.list()) → 카드·상세에 보일 「올린 학교」 이름. school 이 비면 정문(옛 작품).
+  function schoolLabel(id, known) {
+    id = SCHOOL_RE.test(String(id || '')) ? String(id) : 'jeongmun';
+    var hit = (known || []).filter(function (s) { return s && s.id === id; })[0];
+    if (hit) return String(hit.short || hit.name || id).slice(0, 20);
+    return id === 'jeongmun' ? '정문학교' : '다른 학교';
+  }
+  // 학교별 숨기기: 프로필 galleryHide(작품 id 목록)에 든 작품을 걸러요.
+  function hideIdMap(list) { var o = {}; (Array.isArray(list) ? list : []).forEach(function (i) { if (typeof i === 'string' && /^[A-Za-z0-9_-]{3,64}$/.test(i)) o[i] = 1; }); return o; }
+
+
+  /* ───── 에이랩 공동 전시관(2026-12-08): 저장 위치 · 링크 점검 · 분류·검색·쪽 나누기 ───── */
+  var REPO_RE = /^alab-programs(?:-[0-9]{1,2})?$/, STORE_HOST = 'viceom81.github.io';
+  // 항목이 이 종류(html|link)에 해당하나? it.for 가 없으면 둘 다
+  function itemApplies(it, kind) { return !it || !it.for || it.for === (kind === 'link' ? 'link' : 'html'); }
+  // 작품의 본문·대표 그림이 놓인 곳. a.repo 가 없으면 기본 갤러리 저장소(primaryBase), 있으면 https://viceom81.github.io/<repo>/ (모양이 맞는 저장소 이름만)
+  function repoBase(a, primaryBase) {
+    var r = a && a.repo ? String(a.repo) : '';
+    if (!r) return primaryBase || '';
+    return REPO_RE.test(r) ? 'https://' + STORE_HOST + '/' + r + '/' : '';
+  }
+  function hostOf(u) { try { var x = new URL(String(u)); return x.hostname.toLowerCase(); } catch (e) { return ''; } }
+  function hostMatch(host, list) { host = String(host || '').toLowerCase(); return (list || []).some(function (h) { h = String(h).toLowerCase(); return host === h || host.slice(-h.length - 1) === '.' + h; }); }
+  // 올리는 링크 점검(서버 Code.gs galLinkProblem_ 과 같은 규칙). 문제가 없으면 ''.
+  function linkProblem(u, rules) {
+    var L = (rules && rules.links) || {}, max = +L.maxLen || 300;
+    u = String(u == null ? '' : u).trim();
+    if (!u) return '주소를 넣어 주세요.';
+    if (u.length > max) return '주소가 너무 길어요(' + max + '자까지).';
+    if (/[\s\u0000-\u001f\\<>"'`]/.test(u)) return '주소에 띄어쓰기나 특수 글자가 있어요.';
+    if (L.requireHttps !== false && u.indexOf('https://') !== 0) return u.indexOf('http://') === 0 ? 'http:// 주소는 안전하지 않아서 올릴 수 없어요. https:// 주소를 올려 주세요.' : '주소는 https:// 로 시작해야 해요.';
+    var x; try { x = new URL(u); } catch (e) { return '주소 모양이 맞지 않아요.'; }
+    if (x.protocol !== 'https:') return '주소는 https:// 로 시작해야 해요.';
+    if (x.username || x.password) return '주소에 아이디·비밀번호가 들어 있어요.';
+    if (x.port && x.port !== '443') return '특수한 포트 번호가 있는 주소는 올릴 수 없어요.';
+    var h = x.hostname.toLowerCase();
+    if (h.indexOf('.') < 0 || h === 'localhost' || /\.(?:local|internal|lan)$/.test(h)) return '인터넷에 공개된 주소만 올릴 수 있어요.';
+    if (L.blockIp !== false && (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(h) || h.indexOf(':') >= 0 || /^\[/.test(h))) return '숫자(IP) 주소는 올릴 수 없어요. 이름이 있는 주소를 써 주세요.';
+    if (/xn--/.test(h)) return '이름이 특수 글자로 바뀐 주소는 올릴 수 없어요. 관리자에게 알려 주세요.';
+    if (L.blockShorteners !== false && hostMatch(h, L.shorteners)) return '줄인 주소(bit.ly 같은 것)는 어디로 가는지 알 수 없어서 올릴 수 없어요. 원래 주소를 올려 주세요.';
+    if (hostMatch(h, L.blockHosts)) return '이 사이트의 주소는 올릴 수 없어요(파일 올리기·메신저 초대 주소).';
+    var tld = h.slice(h.lastIndexOf('.') + 1);
+    if ((L.blockTlds || []).indexOf(tld) >= 0) return '이 주소 끝(.' + tld + ')은 위험한 사이트가 많아서 올릴 수 없어요. 관리자에게 알려 주세요.';
+    if (/^(?:javascript|data|file|blob):/i.test(u)) return '이 주소는 쓸 수 없어요.';
+    return '';
+  }
+  var LEVELS = [{ k: '1', n: '1단계 쉬움' }, { k: '2', n: '2단계 보통' }, { k: '3', n: '3단계 어려움' }];
+  // 수준 값('1'|'2'|'3'|'쉬움'…|'수준1')을 1~3 글자로
+  function levelKey(v) { v = String(v == null ? '' : v); var m = /([123])/.exec(v); if (m) return m[1]; if (/쉬|하/.test(v)) return '1'; if (/보통|중/.test(v)) return '2'; if (/어려|상/.test(v)) return '3'; return ''; }
+  function levelKeys(list) { var o = []; [].concat(list || []).forEach(function (v) { var k = levelKey(v); if (k && o.indexOf(k) < 0) o.push(k); }); return o; }
+  // 검색어 → 낱말 목록(띄어쓰기로 나눠 모두 들어 있어야 해요)
+  function searchTokens(q) { return String(q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6); }
+  // f: { q, grade, subj, level, kind('all'|'file'|'link'), school('all'|id), arch(보관함 보기) } · opt.schoolName(id) → 학교 이름(검색에 써요)
+  // apps: 카드 목록(cleanApp 모양 + status 'archived' 가능). 정렬: 새로 고친 날 → 제목.
+  function catalogFilter(apps, f, opt) {
+    f = f || {}; opt = opt || {};
+    var toks = searchTokens(f.q), lv = f.level && f.level !== 'all' ? f.level : '', sn = opt.schoolName || function (i) { return i; };
+    var out = (apps || []).filter(function (a) {
+      if (!!f.arch !== (a.status === 'archived')) return false;
+      if (f.subj && f.subj !== 'all' && (a.subjects || []).indexOf(f.subj) < 0) return false;
+      if (f.grade && f.grade !== 'all') { var ok = (a.grades || []).some(function (g) { var b = gradeBand(g); return b === f.grade || b === '전학년'; }); if (!ok) return false; }
+      if (lv && levelKeys(a.level).indexOf(lv) < 0) return false;
+      if (f.kind === 'file' && a.kind === 'link') return false;
+      if (f.kind === 'link' && a.kind !== 'link') return false;
+      if (f.school && f.school !== 'all' && (a.school || 'jeongmun') !== f.school) return false;
+      if (toks.length) {
+        var hay = ((a.title || '') + ' ' + (a.desc || '') + ' ' + (a.author || '') + ' ' + (a.tags || []).join(' ') + ' ' + sn(a.school || 'jeongmun') + ' ' + (a.subjects || []).map(subjName).join(' ')).toLowerCase();
+        for (var i = 0; i < toks.length; i++) if (hay.indexOf(toks[i]) < 0) return false;
+      }
+      return true;
+    });
+    out.sort(function (x, y) { return String(y.updated || '').localeCompare(String(x.updated || '')) || String(x.title || '').localeCompare(String(y.title || '')); });
+    return out;
+  }
+  // 쪽 나누기: page 는 1부터. 「더 보기」 방식이라 1~page 쪽을 한꺼번에 보여 줘요. → { items, shown, total, more }
+  function pageSlice(list, page, size) {
+    size = Math.max(6, Math.min(100, +size || 24)); page = Math.max(1, +page || 1);
+    var n = Math.min(list.length, size * page);
+    return { items: list.slice(0, n), shown: n, total: list.length, more: n < list.length, size: size };
+  }
+  // 전시 상한: 목록이 상한(rules.catalog.maxPrograms)보다 길면 새로 고친 날이 오래된 것부터 자르고 몇 개 잘렸는지 알려 줘요.
+  function capCatalog(apps, rules) { var max = +(rules && rules.catalog && rules.catalog.maxPrograms) || 1000; return apps.length > max ? { apps: apps.slice(0, max), cut: apps.length - max } : { apps: apps, cut: 0 }; }
+
   var api = {
+    itemApplies: itemApplies, repoBase: repoBase, REPO_RE: REPO_RE, hostOf: hostOf, linkProblem: linkProblem, LEVELS: LEVELS, levelKey: levelKey, levelKeys: levelKeys, searchTokens: searchTokens, catalogFilter: catalogFilter, pageSlice: pageSlice, capCatalog: capCatalog,
+    fontHits: fontHits, parseFamilies: parseFamilies, fontAllowSet: fontAllowSet, SCHOOL_RE: SCHOOL_RE, licenseList: licenseList, defaultLicense: defaultLicense, licenseLabel: licenseLabel, schoolLabel: schoolLabel, hideIdMap: hideIdMap,
     githubEditUrl: githubEditUrl, linkUrlProblem: linkUrlProblem, metaProblems: metaProblems, tagList: tagList, textToBase64: textToBase64, base64ToText: base64ToText, codeReview: codeReview, histInfo: histInfo, utf8Bytes: utf8Bytes,
     VIDEO_HOSTS: VIDEO_HOSTS, cleanVideoUrl: cleanVideoUrl, cleanVideoThumb: cleanVideoThumb, cleanVideoTitle: cleanVideoTitle, videoKind: videoKind, videoEmbedUrl: videoEmbedUrl, VIDEO_SANDBOX: VIDEO_SANDBOX, videoThumbUrl: videoThumbUrl, videoUrlProblem: videoUrlProblem, videoThumbProblem: videoThumbProblem, driveId: driveId, youtubeId: youtubeId,
     MANUAL_HOSTS: MANUAL_HOSTS, cleanManualUrl: cleanManualUrl, cleanManualTitle: cleanManualTitle, manualDownloadUrl: manualDownloadUrl, manualPreviewUrl: manualPreviewUrl, manualUrlProblem: manualUrlProblem,
