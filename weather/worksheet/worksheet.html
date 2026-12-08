@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../js/tour-guard.js?v=20261208-207"></script><!-- 둘러보기 모드(?tour=1, 상황판에서 이어짐): 이 탭에서는 저장소를 둘러보기 보관함으로 -->
+<script src="../js/tour-guard.js?v=20261209-1"></script><!-- 둘러보기 모드(?tour=1, 상황판에서 이어짐): 이 탭에서는 저장소를 둘러보기 보관함으로 -->
 <script>if(!window.JMTour)try{if((/[?&](tour|guest)(=|&|$)/.test(location.search)&&!/[?&]tour=(done|0|off)(&|$)/.test(location.search))||sessionStorage.getItem('jm-tour')==='1'){document.write('<p style="font:22px sans-serif;padding:24px">둘러보기를 준비하지 못했어요. 잠시 뒤 새로고침해 주세요.</p><plaintext style="display:none">')}}catch(e){}</script>
-<script src="../schools/jeongmun.js?v=20261208-207"></script><script src="../schools/baebong.js?v=20261208-207"></script><script src="../js/school.js?v=20261208-207"></script><!-- 여러 학교: 상황판과 같은 학교(?school= > 상황판 창 > 기억 > 정문) · 학교별 저장 앞말 -->
+<script src="../schools/jeongmun.js?v=20261209-1"></script><script src="../schools/baebong.js?v=20261209-1"></script><script src="../js/school.js?v=20261209-1"></script><!-- 여러 학교: 상황판과 같은 학교(?school= > 상황판 창 > 기억 > 정문) · 학교별 저장 앞말 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘의 날짜·날씨 학습지 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="worksheet.css?v=20261208-207">
+<link rel="stylesheet" href="worksheet.css?v=20261209-1">
 <link rel="stylesheet" href="../css/home-btn.css">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; }
@@ -36,9 +36,9 @@
 </style>
 <!-- 날씨 앱 안(weather/worksheet/)에 둘 때: 앱의 자료 모듈을 함께 불러요(없으면 조용히 넘어감) -->
 <script src="../js/config.js" onerror="void 0"></script>
-<script src="../js/temp-bands.js?v=20261208-207" onerror="void 0"></script><!-- 기온 구간 한 곳(옷차림 창·정이·무니와 같은 기준) -->
-<script src="../js/mascot-outfit.js?v=20261208-207" onerror="void 0"></script><!-- ⑤ 옷 정답 = 정이·무니 옷 규칙 -->
-<script src="../js/outfit-kit.js?v=20261208-207" onerror="void 0"></script><!--   (옷차림 창과 같은 계산) -->
+<script src="../js/temp-bands.js?v=20261209-1" onerror="void 0"></script><!-- 기온 구간 한 곳(옷차림 창·정이·무니와 같은 기준) -->
+<script src="../js/mascot-outfit.js?v=20261209-1" onerror="void 0"></script><!-- ⑤ 옷 정답 = 정이·무니 옷 규칙 -->
+<script src="../js/outfit-kit.js?v=20261209-1" onerror="void 0"></script><!--   (옷차림 창과 같은 계산) -->
 <script src="../js/weather-data.js" onerror="void 0"></script>
 <script src="../js/usage-log.js" onerror="void 0"></script><!-- 인쇄하면 상황판 통계에 「학습지 인쇄」 1번(이 기기에만, 이름 없음) -->
 </head>
@@ -58,7 +58,7 @@
 <main><div class="ws-sheet" id="sheet"></div></main>
 
 <script type="module">
-import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261208-207';
+import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261209-1';
 
 const q = new URLSearchParams(location.search);
 const LS = 'jm-worksheet.opts';

@@ -1,5 +1,6 @@
 # 배봉초 새 배경(제미나이 v2 + 배봉 교표) → 엔진 판 12장(plate·wide·tall × clear·cloudy·night·snow)
-#   python3 weather/test/baebong-scene/make_plate_v2.py [교표 넣은 1600x1000 그림] [--debug 폴더]
+#   python3 weather/test/baebong-scene/make_plate_v2.py [교표 넣은 1600x1000 그림] [--debug 폴더] [--suffix _nt]
+#   --suffix _nt : 파일 이름 끝에 붙여 새 파일로 저장(옛 판은 그대로) 예) plate_clear_nt.webp (나무 지운 판 — test/baebong-scene/remove_trees.py)
 # 하늘은 위에서 이어진 하늘색·구름을 찾아 따로 갈아 끼우고(흐림·눈·밤), 땅은 하단 띠로 이어 그려요(생성 없음).
 import os, sys, json
 import numpy as np, cv2
@@ -9,6 +10,7 @@ import baebong_windows as BW     # 창문을 깨끗한 일정한 창으로 다�
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 SRC = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else os.path.join(ROOT, 'schools/baebong/img/src/baebong_gemini_v2_emblem.png')
 DBG = sys.argv[sys.argv.index('--debug') + 1] if '--debug' in sys.argv else None
+SUF = sys.argv[sys.argv.index('--suffix') + 1] if '--suffix' in sys.argv else ''
 OUT = os.path.join(ROOT, 'schools/baebong/img/engine'); os.makedirs(OUT, exist_ok=True)
 if DBG: os.makedirs(DBG, exist_ok=True)
 A = cv2.cvtColor(cv2.imread(SRC), cv2.COLOR_BGR2RGB)
@@ -115,6 +117,6 @@ def lengthen(img, key):
 for k, v in V.items():
     v8 = np.clip(v, 0, 255).astype(np.uint8)
     for nm, img in (('plate', v8), ('wide', widen(v8)), ('tall', np.clip(lengthen(v8, k), 0, 255).astype(np.uint8))):
-        Image.fromarray(img).save(os.path.join(OUT, '%s_%s.webp' % (nm, k)), quality=88, method=6)
+        Image.fromarray(img).save(os.path.join(OUT, '%s_%s%s.webp' % (nm, k, SUF)), quality=88, method=6)
     if DBG: Image.fromarray(v8).resize((800, 500)).save(DBG + '/%s.jpg' % k)
 print('roof', roof)

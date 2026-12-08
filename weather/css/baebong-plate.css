@@ -29,3 +29,15 @@ html[data-school="baebong"] #classPlate.unset .np { animation: bbglow 2.6s ease-
 /* 명패 이미지 저장 단추: 그림 파일은 정문 모양뿐이라 배봉초에서는 숨겨요 */
 html[data-school="baebong"] .cpm-save { display: none; }
 @media print { html[data-school="baebong"] #classPlate .bb-plate, html[data-school="baebong"] #classPlate .np { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* 메시지함(2026-12-08): 배봉초는 기둥 우체통 대신 현관 오른쪽 벽(나무를 지운 자리)에 붙여 둬요 — 자리는 schools/baebong.js scene.layout.suggestBox.
+   바닥 그림자(타원)는 벽에 걸린 모양과 안 맞아 숨기고, 벽에 걸린 듯 오른쪽 아래로 그림자를 둬요. 설정의 「(기둥 우체통)」 글자는 「(벽 우체통)」으로. */
+html[data-school="baebong"] #sgBox svg ellipse:first-child { display: none; }
+html[data-school="baebong"] #sgBox svg { filter: drop-shadow(2px 4px 3px rgba(40,25,15,.38)); }
+html[data-school="baebong"] #sgRow small { visibility: hidden; position: relative; }
+html[data-school="baebong"] #sgRow small::after { content: "(벽 우체통)"; visibility: visible; position: absolute; left: 0; top: 0; white-space: nowrap; }
+/* 작은 화면(폰·폴드): 공용 규칙(css/touch-min.css)은 단추를 최소 46px 로 키워 메시지함이 벽 칸(약 66px 폭)을 넘고 아래쪽 정이·무니 단추와 겹쳐요.
+   배봉초에서는 그림은 제 크기로 두고, 누르는 칸(::before)만 위쪽·옆으로 46px 이상 키워요(아래로는 안 키움). */
+@media (max-width: 1100px), (max-height: 620px) {
+  html[data-school="baebong"]:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn { min-width: 0; min-height: 0; }
+  html[data-school="baebong"]:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn::before { inset: calc(-1 * max(16px, var(--jm-need, 0px) - 89px)) calc(-1 * max(22px, (var(--jm-need, 0px) - 67px) / 2)) -2px; }
+}

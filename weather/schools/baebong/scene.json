@@ -1,20 +1,21 @@
 {
   "_설명": "배봉초 장면 그림 목록(A팀, C팀 그림 weather/schools/baebong/img/ — docs/baebong-scene.md). 좌표는 1600×1000 그림 좌표. 여기에 없는 칸(해·달·별·행사 안내판)은 정문 img/scene/scene.json 값을 그대로 써요. ※ 2026-12-07 새 그림(제미나이 v2 + 배봉 교표 구워 넣음): 판 12장 다시 만듦(test/baebong-scene/make_plate_v2.py)",
-  "_허락": "학교 홈페이지 사진 바탕 — 사용 허락 확인 필요. ?school=baebong 일 때만 불러요(정문 화면·에이랩에는 쓰지 않음).",
+  "_허락": "학교 홈페이지 사진 바탕 — 사용 허락 확인 필요(나무를 지운 수정본 *_nt.webp 도 같은 출처라 같은 주의). ?school=baebong 일 때만 불러요(정문 화면·에이랩에는 쓰지 않음).",
+  "_나무": "2026-12-08 현관 오른쪽 뾰족한 상록수 두 그루를 지운 판(*_nt.webp: plate·wide·tall × clear·cloudy·night·snow 12장, test/baebong-scene/remove_trees.py + make_plate_v2.py --suffix _nt). 옛 판(suffix 없는 12장)은 되돌릴 수 있게 그대로 둠 — 되돌리려면 todPlates·plateMap 을 옛 이름으로.",
   "todPlates": {
     "dawn": "schools/baebong/img/engine/plate_{plate}.webp",
     "day": "schools/baebong/img/engine/plate_{plate}.webp",
     "sunset": "schools/baebong/img/engine/plate_{plate}.webp",
-    "night": "schools/baebong/img/engine/plate_night.webp"
+    "night": "schools/baebong/img/engine/plate_night_nt.webp"
   },
   "plateMap": {
-    "clear": "clear",
-    "mostly_cloudy": "clear",
-    "dust_bad": "clear",
-    "cloudy": "cloudy",
-    "rain": "cloudy",
-    "shower": "cloudy",
-    "snow": "snow"
+    "clear": "clear_nt",
+    "mostly_cloudy": "clear_nt",
+    "dust_bad": "clear_nt",
+    "cloudy": "cloudy_nt",
+    "rain": "cloudy_nt",
+    "shower": "cloudy_nt",
+    "snow": "snow_nt"
   },
   "nightLights": null,
   "dustlight": {
