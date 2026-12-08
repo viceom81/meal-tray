@@ -190,7 +190,7 @@ function eq(a, b, m) { const A = JSON.stringify(a), B = JSON.stringify(b); ok(A 
 function section(t) { console.log('\n■ ' + t); }
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
-const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>숫자 세기</title></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;}</script></body></html>';
+const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>시험 프로그램</title></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;}</script></body></html>';
 
 /* 1. 주소 규칙: 화면(gallery-link.js)과 서버(galLinkProblem_)가 같은 결과인지 */
 section('주소 규칙 — 화면과 서버가 같은 결과');
@@ -228,7 +228,7 @@ const rules = post({ action: 'galleryRules' });
 const mustAll = rules.rules.items.filter(i => i.level === 'must').map(i => i.id);
 const mustLink = rules.rules.items.filter(i => i.level === 'must' && L.itemApplies(i, 'link')).map(i => i.id);
 ok(mustLink.length && mustLink.length < mustAll.length, '서버 기본 규칙에서 링크용 꼭 확인 항목은 html 전용을 뺀 것: ' + mustLink.join(','));
-const lbase = (o, m) => Object.assign({ action: 'galleryUpload', name: '엄지현', token: TOK, tok: TOK, clientV: 1, type: 'link',
+const lbase = (o, m) => Object.assign({ action: 'galleryUpload', name: '시험선생님', token: TOK, tok: TOK, clientV: 1, type: 'link',
   meta: Object.assign({ type: 'link', url: 'https://padlet.com/example/number-play', title: '숫자 놀이 모음', desc: '패들렛에 모아 둔 숫자 놀이예요.', how: '', sources: '', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null }, m || {}),
   bytes: 0, rulesVersion: rules.version, rulesHash: rules.hash, agreed: mustLink, checks: { block: [], warn: [] } }, o || {});
 let r = post(lbase());
@@ -262,7 +262,7 @@ r = post(lbase({ token: TOK2, tok: TOK2, rulesVersion: 99 }, { url: 'https://pad
 eq([r.ok, r.error], [false, 'rules'], '다른 판 번호는 링크도 rules');
 
 // 기존 html 올리기는 그대로(모든 꼭 확인 항목 동의)
-const hbase = (o) => Object.assign({ action: 'galleryUpload', name: '박선생', token: TOK2, tok: TOK2, clientV: 1, meta: { title: '숫자 세기', desc: '1부터 세어요.', how: '', sources: '직접 만듦', subjects: ['math'], grades: ['초5~6'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null },
+const hbase = (o) => Object.assign({ action: 'galleryUpload', name: '박선생', token: TOK2, tok: TOK2, clientV: 1, meta: { title: '시험 프로그램', desc: '1부터 세어요.', how: '', sources: '직접 만듦', subjects: ['math'], grades: ['초5~6'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null },
   html: b64(GOOD), bytes: Buffer.byteLength(GOOD), sha256: sha256(GOOD), rulesVersion: rules.version, rulesHash: rules.hash, agreed: mustAll, checks: { block: [], warn: [] } }, o || {});
 r = post(hbase());
 ok(r.ok && /^g-\d{8}-00\d$/.test(r.id), '기존 html 올리기가 그대로 접수돼요(id ' + r.id + ')'); const hh = r;
@@ -290,7 +290,7 @@ ok(!Object.keys(gh.files).some(p => /app\.html\.txt$/.test(p) && p.indexOf(lk1.i
 const idx = JSON.parse(Buffer.from(gh.files['index.json'].b64, 'base64').toString('utf8'));
 const ent = idx.apps.find(a => a.id === lk1.id);
 ok(ent && ent.type === 'link' && ent.kind === 'link' && ent.url === 'https://padlet.com/example/number-play' && ent.file === '' && ent.sha256 === '' && ent.status === 'published' && ent.bytes === 0, 'index.json 칸: type·kind=link, url, file 없음');
-ok(ent && ent.school && ent.license && ent.title === '숫자 놀이 모음' && ent.author === '엄지현', 'index.json 칸: 학교·라이선스·제목·작성자 그대로(옛 칸과 같은 모양)');
+ok(ent && ent.school && ent.license && ent.title === '숫자 놀이 모음' && ent.author === '시험선생님', 'index.json 칸: 학교·라이선스·제목·작성자 그대로(옛 칸과 같은 모양)');
 // 화면(gallery.js cleanApp 규칙)이 읽을 수 있는지: 종류 판별·주소 검사
 ok(L.typeOf(ent) === 'link' && L.clean(ent.url) === ent.url, '화면이 서버가 내보낸 칸을 링크로 읽어요');
 // html 승인도 기존대로
@@ -339,7 +339,7 @@ ok(!O.sheets['갤러리접수'] || O.sheets['갤러리접수'].d.length <= 1, '�
 r = O.post(Object.assign({}, olink, { agreed: omust }));
 ok(!r.ok && r.error === 'bad' && /올릴 파일이 없어요/.test(r.message || ''), '동의 항목을 다 보내도 파일이 없으니 「올릴 파일이 없어요」(이것도 옛 서버 신호): ' + r.error);
 const stub = L.stubHtml({ title: '숫자 놀이 모음', desc: '패들렛에 모아 둔 숫자 놀이예요.', url: 'https://padlet.com/example/number-play' });
-const stubBody = { action: 'galleryUpload', name: '엄지현', token: TOK, tok: TOK, clientV: 1, meta: { title: '숫자 놀이 모음', desc: '패들렛에 모아 둔 숫자 놀이예요.', how: '', sources: '링크(주소가 글로 적힌 카드)', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: ['링크'], authorShown: true, thumb: null },
+const stubBody = { action: 'galleryUpload', name: '시험선생님', token: TOK, tok: TOK, clientV: 1, meta: { title: '숫자 놀이 모음', desc: '패들렛에 모아 둔 숫자 놀이예요.', how: '', sources: '링크(주소가 글로 적힌 카드)', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: ['링크'], authorShown: true, thumb: null },
   html: b64(stub), bytes: Buffer.byteLength(stub), sha256: sha256(stub), rulesVersion: orules.version, rulesHash: orules.hash, agreed: omust, checks: { block: [], warn: [] } };
 r = O.post(stubBody);
 ok(r.ok && r.status === 'pending' && !r.checks.warn.length, '안내 카드(html)로 바꿔 올리면 옛 서버가 접수해요(자동 점검 막힘·주의 없음)');

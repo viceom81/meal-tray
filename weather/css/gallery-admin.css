@@ -25,7 +25,7 @@
 .ga-col { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .ga-lab { font-size: 28px; color: #555; margin-top: 4px; flex: none; }
 .ga-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 4px; }
-.ga-qi { font: inherit; text-align: left; background: #FFF; border: 4px solid #E5DAD0; border-radius: 22px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 92px; cursor: pointer; color: inherit; }
+.ga-qi { flex: none; font: inherit; text-align: left; background: #FFF; border: 4px solid #E5DAD0; border-radius: 22px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 92px; cursor: pointer; color: inherit; }
 .ga-qi.on { border-color: #2F86C6; background: #EAF4FC; }
 .ga-qi b { font-weight: 400; font-size: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ga-qi small { font-size: 23px; color: #555; }

@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
   var KEY = 'jm-weather.adminmode';
-  var NAME = '엄지현';
+  var NAME = '관리자';
   function read() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   var cur = read();
   function paint() { try { document.documentElement.classList.toggle('jm-admin', cur); } catch (e) {} }

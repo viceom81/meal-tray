@@ -25,7 +25,7 @@
   "updated": "2026-12-04",
   "reconsent": true,
   "killSwitch": false,
-  "reviewerName": "엄지현",
+  "reviewerName": "에이랩 담당 선생님",
   "limits": { "maxBytes": 512000, "maxTitle": 30, "maxDesc": 120, "maxHow": 300, "maxSources": 100, "maxThumbBytes": 150000, "perDay": 5 },
   "finalCheck": "위 주의사항을 모두 읽었고, 지켰어요.",
   "items": [
@@ -40,7 +40,7 @@
     { "id": "R-review", "ic": "⏳", "title": "승인·반려", "level": "must",
       "text": "승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.", "detail": "반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요." },
     { "id": "R-edit", "ic": "✏", "title": "수정·삭제 요청", "level": "info",
-      "text": "수정·삭제는 엄지현 선생님께 직접 말씀해 주세요.", "detail": "고치거나 내리고 싶은 프로그램이 있으면 알려 주세요." }
+      "text": "수정·삭제는 에이랩 담당 선생님께 직접 말씀해 주세요.", "detail": "고치거나 내리고 싶은 프로그램이 있으면 알려 주세요." }
   ],
   "checks": {
     "C-size": { "kind": "size", "label": "파일 크기", "severity": "block", "hint": "한도를 넘었어요. 그림·소리를 줄여 주세요." },
@@ -65,7 +65,7 @@
   function seed() {
     var base = function (o) { return Object.assign({ dev: 'a1b2c3', subjects: ['practical'], grades: ['초6'], level: ['기본교육과정'], tags: [], sources: '직접 만듦', showName: true, thumb: '', how: '', status: '대기', reason: '', by: '', byAt: '', commit: '', consent: { at: iso(4, 14, 20), v: 3 }, cchecks: { block: [], warn: [], v: 3 } }, o); };
     db = { rev: 1, files: {}, rules: JSON.parse(JSON.stringify(R)), rows: [
-      base({ id: 'g-20261204-001', at: iso(4, 14, 20), name: '엄지현', title: '급식판 차려요', desc: '식판 칸에 맞게 음식을 담아 봐요.', bytes: 43008, sha: '5f3a9c1e07b2', checks: chk([{ id: 'C-pii', n: 1, line: 1, snip: '김하늘 학생' }], 43008), cchecks: { block: [], warn: ['C-pii'], v: 3 }, thumb: 'preset:meal', how: '1. 열기를 눌러요' }),
+      base({ id: 'g-20261204-001', at: iso(4, 14, 20), name: '에이랩 담당 선생님', title: '급식판 차려요', desc: '식판 칸에 맞게 음식을 담아 봐요.', bytes: 43008, sha: '5f3a9c1e07b2', checks: chk([{ id: 'C-pii', n: 1, line: 1, snip: '김하늘 학생' }], 43008), cchecks: { block: [], warn: ['C-pii'], v: 3 }, thumb: 'preset:meal', how: '1. 열기를 눌러요' }),
       base({ id: 'g-20261203-002', at: iso(3, 16, 5), name: '박00', dev: 'd4e5f6', title: '동전 모아 계산해요', desc: '동전을 모아 더해 봐요.', bytes: 21504, sha: '0c9d11aa43e8', subjects: ['math'], checks: chk([], 21504), consent: { at: iso(3, 16, 5), v: 3 } }),
       base({ id: 'g-20261203-003', at: iso(3, 11, 40), name: '이00', dev: '778899', title: '소리 크기 맞추기(격리 시험)', desc: '격리가 새는지 시험하는 화면이에요.', bytes: 1900, sha: 'ab12cd34ef56', subjects: ['music'], checks: chk([{ id: 'C-store', n: 1, line: 8, snip: 'localStorage' }, { id: 'C-net', n: 1, line: 15, snip: 'fetch(' }, { id: 'C-nav', n: 2, line: 11, snip: 'window.open(' }], 1900), cchecks: null, consent: { at: iso(3, 11, 40), v: 2 } }),
       base({ id: 'g-20261205-004', at: iso(5, 9, 30), name: '시험', dev: 'aabbcc', title: '개인정보 모양 시험', desc: '가짜 이름·번호·그림이 들어 있어요(시험용).', bytes: 993, sha: '1122334455aa', checks: chk([], 993) }),

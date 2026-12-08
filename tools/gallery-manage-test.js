@@ -15,7 +15,7 @@ const eq = (a, b, m) => { const A = JSON.stringify(a), B = JSON.stringify(b); ok
 const section = t => console.log('\n■ ' + t);
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
-const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>숫자 세기</title></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;this.textContent=n;};</script></body></html>';
+const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>시험 프로그램</title></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;this.textContent=n;};</script></body></html>';
 const GOOD2 = GOOD.replace('누르기', '눌러요');
 const JPEG = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 1)]).toString('base64');
 const PNG = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(100, 2)]).toString('base64');
@@ -42,7 +42,7 @@ function env() {
     return orig(url, opt);
   };
   const put = (p, text) => { E.gh.files[p] = { b64: Buffer.from(text, 'utf8').toString('base64'), sha: 'sha' + (++E.gh.seq) }; };
-  const app = { id: ID, title: '시험용 숫자세기', desc: '시험용', how: '숫자를 눌러요', author: '엄OO', authorShown: true, subjects: ['study', 'math'], grades: ['전학년'], level: ['기본교육과정'], tags: [], file: 'apps/' + ID + '/app.html.txt', thumb: '', bytes: Buffer.byteLength(GOOD), sha256: sha256(GOOD), version: 1, created: '2026-12-05', updated: '2026-12-05', status: 'published', sources: '', checks: { warn: [], block: [] }, approvedBy: '관리자' };
+  const app = { id: ID, title: '시험 프로그램', desc: '시험용', how: '숫자를 눌러요', author: '시OO', authorShown: true, subjects: ['study', 'math'], grades: ['전학년'], level: ['기본교육과정'], tags: [], file: 'apps/' + ID + '/app.html.txt', thumb: '', bytes: Buffer.byteLength(GOOD), sha256: sha256(GOOD), version: 1, created: '2026-12-05', updated: '2026-12-05', status: 'published', sources: '', checks: { warn: [], block: [] }, approvedBy: '관리자' };
   const links = [
     { id: LID, title: '수학 놀이터', desc: '수학 활동 모음', author: '지구별 선생님', subject: 'math', grade: '전학년', level: '기본교육과정', thumb: 'link-thumbs/math-playground.jpg', url: P + 'math-playground/', tags: ['수'] },
     { id: LID2, title: '동물 소리 퀴즈', desc: '듣고 고르기', author: '지구별 선생님', subject: 'science', grade: '초1~2', thumb: 'link-thumbs/animal.jpg', url: P + 'animal-sound/', tags: [] }
@@ -55,7 +55,7 @@ function env() {
   E.atk = login.atk;
   // 접수 시트에도 한 줄(승인된 것) — 업로드 프로그램은 시트 줄이 있을 수도, 없을 수도 있어요
   E.sheets['갤러리접수'] || E.ctx.galSh_();
-  E.ctx.galSh_().appendRow([ID, '2026-12-05T07:00:00+09:00', '엄OO', 'dev1', '시험용 숫자세기', '시험용', '숫자를 눌러요', '["study","math"]', '["전학년"]', '["기본교육과정"]', '[]', '', 'Y', app.bytes, app.sha256, '', '{}', '', '게시', '', '관리자', '', 'c1', 1, 2, '']);
+  E.ctx.galSh_().appendRow([ID, '2026-12-05T07:00:00+09:00', '시OO', 'dev1', '시험 프로그램', '시험용', '숫자를 눌러요', '["study","math"]', '["전학년"]', '["기본교육과정"]', '[]', '', 'Y', app.bytes, app.sha256, '', '{}', '', '게시', '', '관리자', '', 'c1', 1, 2, '']);
   E.idx = () => JSON.parse(Buffer.from(E.gh.files['index.json'].b64, 'base64').toString('utf8'));
   E.lnk = () => JSON.parse(Buffer.from(E.gh.files['links.json'].b64, 'base64').toString('utf8'));
   E.file = p => E.gh.files[p] ? Buffer.from(E.gh.files[p].b64, 'base64').toString('utf8') : null;
@@ -86,14 +86,14 @@ E.props.GH_TOKEN = E.gh.token;
 
 /* ═════ 2. 글 고치기 ═════ */
 section('정보 고치기(제목·설명·사용법·교과·학년·수준·태그·작성자 표시)');
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', desc: '숫자를 눌러 세요', how: '1. 눌러요\n2. 세요', sources: '직접 만듦', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: ['수', '세기'], authorShown: false } });
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', desc: '숫자를 눌러 세요', how: '1. 눌러요\n2. 세요', sources: '직접 만듦', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: ['수', '세기'], authorShown: false } });
 ok(r.ok && r.changed.indexOf('title') >= 0 && r.changed.indexOf('authorShown') >= 0, '수정 성공: ' + JSON.stringify(r.changed));
 let a = E.idx().apps[0];
-ok(a.title === '숫자 세기 동물원' && a.how === '1. 눌러요\n2. 세요' && a.subjects[0] === 'math' && a.grades[0] === '초3~4' && a.tags.join() === '수,세기' && a.author === '' && a.authorShown === false, 'index.json 반영 + 이름 숨김(author 비움)');
+ok(a.title === '시험 프로그램 고침' && a.how === '1. 눌러요\n2. 세요' && a.subjects[0] === 'math' && a.grades[0] === '초3~4' && a.tags.join() === '수,세기' && a.author === '' && a.authorShown === false, 'index.json 반영 + 이름 숨김(author 비움)');
 ok(E.idx().apps[1].title === '손으로 넣은 것', '다른 칸은 그대로');
-const row = E.ctx.galRowBy_(ID); ok(row.title === '숫자 세기 동물원' && row.showName === false && row.subjects[0] === 'math', '시트 접수 줄도 맞춰요');
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', desc: '숫자를 눌러 세요', how: '', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: [], authorShown: true } });
-a = E.idx().apps[0]; ok(r.ok && a.authorShown === true && a.author === '엄OO', '이름 표시를 다시 켜면 접수 줄의 이름을 가져와요');
+const row = E.ctx.galRowBy_(ID); ok(row.title === '시험 프로그램 고침' && row.showName === false && row.subjects[0] === 'math', '시트 접수 줄도 맞춰요');
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', desc: '숫자를 눌러 세요', how: '', subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: [], authorShown: true } });
+a = E.idx().apps[0]; ok(r.ok && a.authorShown === true && a.author === '시OO', '이름 표시를 다시 켜면 접수 줄의 이름을 가져와요');
 r = call(E, 'galleryManageEditMeta', { id: 'g-20261205-002', meta: { title: '손 고침', subjects: [], grades: [], authorShown: true } });
 ok(r.ok && E.idx().apps[1].title === '손 고침', '시트 줄이 없는 칸도 고쳐져요');
 for (const [bad, why] of [[{ title: '' }, '제목 없음'], [{ title: 'ㄱ'.repeat(31) }, '제목 31자'], [{ title: 'a', desc: 'ㄱ'.repeat(121) }, '설명 121자'], [{ title: 'a', how: 'ㄱ'.repeat(301) }, '사용법 301자']]) {
@@ -103,16 +103,16 @@ r = E.m('galleryManageEditMeta', { id: 'g-nope-1', meta: { title: 'a' } }); eq([
 r = E.m('galleryManageEditMeta', { id: '../x', meta: { title: 'a' } }); eq([r.ok, r.error], [false, 'bad'], '번호 모양이 틀리면 bad');
 r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '<b>태그</b>=1+2', desc: '=SUM(1)', subjects: ['math'], grades: ['초3~4'], authorShown: true } });
 a = E.idx().apps[0]; ok(r.ok && a.title.indexOf('<') < 0 && E.sheets['갤러리접수'].d[1][5] === "'=SUM(1)", '꺾쇠 무력화·시트 수식 막음: ' + a.title + ' / ' + E.sheets['갤러리접수'].d[1][5]);
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', desc: '숫자', subjects: ['math'], grades: ['초3~4'], authorShown: true } });
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', desc: '숫자', subjects: ['math'], grades: ['초3~4'], authorShown: true } });
 
 section('대표 그림 바꾸기');
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: { kind: 'image', data: JPEG } });
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: { kind: 'image', data: JPEG } });
 ok(r.ok && E.idx().apps[0].thumb === 'apps/' + ID + '/thumb.jpg' && E.file('apps/' + ID + '/thumb.jpg') !== null, 'JPEG 그림 저장');
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: { kind: 'preset', key: 'num' } });
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: { kind: 'preset', key: 'num' } });
 ok(r.ok && E.idx().apps[0].thumb === 'preset:num' && E.file('apps/' + ID + '/thumb.jpg') === null, '기본 그림으로 바꾸면 옛 그림 파일을 지워요');
 r = E.m('galleryManageEditMeta', { id: ID, meta: { title: 'a' }, thumb: { kind: 'preset', key: 'nope' } }); eq([r.ok, r.error], [false, 'bad'], '모르는 기본 그림 거절');
 r = E.m('galleryManageEditMeta', { id: ID, meta: { title: 'a' }, thumb: { kind: 'image', data: 'data:image/jpeg;base64,AAAA' } }); eq([r.ok, r.error], [false, 'bad'], '깨진 그림 거절');
-r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '숫자 세기 동물원', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: null });
+r = call(E, 'galleryManageEditMeta', { id: ID, meta: { title: '시험 프로그램 고침', subjects: ['math'], grades: ['초3~4'], authorShown: true }, thumb: null });
 ok(r.ok && E.idx().apps[0].thumb === '', 'thumb:null → 그림 없음');
 
 /* ═════ 3. 코드 고치기 ═════ */
@@ -242,15 +242,15 @@ section('사용법 영상: 허용 호스트 검증 · 저장 · 기존 필드 �
   for (const bad of ['http://drive.google.com/file/d/abcdefghij/view', 'javascript:alert(1)', 'https://evil.com/x', 'https://drive.google.com.evil.com/x', 'https://drive.google.com@evil.com/x', 'https://drive.google.com:8080/x', 'https://drive.google.com/a b', 'https://drive.google.com/a"b', 'https://drive.google.com/' + 'x'.repeat(300), '', null, 5, 'data:text/html,x', 'https://m.youtube.com/watch?v=abc'])
     ok(!okU(bad), 'galmVideoUrlOk_ 거절: ' + String(bad).slice(0, 40));
   const E2 = env(); const id = ID;
-  const meta = (extra) => ({ title: '숫자 세기', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
+  const meta = (extra) => ({ title: '시험 프로그램', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
   // 영상 칸이 없는 저장은 기존 영상 칸을 건드리지 않아요
-  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: V, videoTitle: '숫자 세기 사용법', videoThumb: 'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOp&sz=w800' }) });
+  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: V, videoTitle: '시험 프로그램 사용법', videoThumb: 'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOp&sz=w800' }) });
   ok(rr.ok && rr.video === 1 && ['videoUrl', 'videoTitle', 'videoThumb'].every(k => rr.changed.includes(k)), '영상 저장 성공 + 서버가 video:1 로 알려요: ' + JSON.stringify(rr));
-  let a2 = E2.idx().apps[0]; ok(a2.videoUrl === V && a2.videoTitle === '숫자 세기 사용법' && a2.videoThumb.startsWith('https://drive.google.com/thumbnail') && a2.title === '숫자 세기' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드(file·sha256) 보존');
+  let a2 = E2.idx().apps[0]; ok(a2.videoUrl === V && a2.videoTitle === '시험 프로그램 사용법' && a2.videoThumb.startsWith('https://drive.google.com/thumbnail') && a2.title === '시험 프로그램' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드(file·sha256) 보존');
   ok(E2.idx().apps[1].videoUrl === undefined, '다른 카드에는 안 생겨요');
   rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ title: '글만 고침' }) });
-  a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === V && a2.videoTitle === '숫자 세기 사용법' && !rr.changed.some(k => /^video/.test(k)), '영상 칸 없이 저장하면 영상은 그대로');
-  const row2 = E2.ctx.galRowBy_(id); ok(row2.video && row2.video.u === V && row2.video.t === '숫자 세기 사용법', '접수 시트 「사용법영상」 열에도 기록(27번째 칸이 자동으로 생겨요)');
+  a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === V && a2.videoTitle === '시험 프로그램 사용법' && !rr.changed.some(k => /^video/.test(k)), '영상 칸 없이 저장하면 영상은 그대로');
+  const row2 = E2.ctx.galRowBy_(id); ok(row2.video && row2.video.u === V && row2.video.t === '시험 프로그램 사용법', '접수 시트 「사용법영상」 열에도 기록(27번째 칸이 자동으로 생겨요)');
   rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ videoUrl: YT, videoTitle: '' }) });
   a2 = E2.idx().apps[0]; ok(rr.ok && a2.videoUrl === YT && a2.videoTitle === undefined && a2.videoThumb === undefined, '유튜브로 바꾸고 제목·이미지를 비우면 그 칸은 지워져요');
   for (const [why, vm2] of [['허용 밖 호스트', { videoUrl: 'https://evil.com/a.mp4' }], ['javascript:', { videoUrl: 'javascript:alert(1)' }], ['http', { videoUrl: 'http://drive.google.com/file/d/abcdefghij/view' }], ['너무 긴 제목', { videoUrl: V, videoTitle: 'ㄱ'.repeat(41) }], ['허용 밖 이미지 주소', { videoUrl: V, videoThumb: 'https://evil.com/x.jpg' }], ['긴 주소', { videoUrl: 'https://drive.google.com/' + 'x'.repeat(300) }]]) {
@@ -289,14 +289,14 @@ section('설명서 PDF: 허용 호스트 검증 · 저장 · 기존 필드 보�
   for (const bad of ['http://drive.google.com/file/d/abcdefghij/view', 'javascript:alert(1)', 'https://evil.com/a.pdf', 'https://drive.google.com.evil.com/x', 'https://drive.google.com@evil.com/x', 'https://drive.google.com:8080/x', 'https://raw.githubusercontent.com/evil/x/a.pdf', 'https://raw.githubusercontent.com/viceom81/../evil/a.pdf', 'https://raw.githubusercontent.com/viceom81/%2e%2e/a.pdf', 'https://drive.google.com/a b', 'https://drive.google.com/a"b', 'https://drive.google.com/' + 'x'.repeat(300), '', null, 5, 'https://youtube.com/watch?v=abc'])
     ok(!okM(bad), 'galmManualUrlOk_ 거절: ' + String(bad).slice(0, 40));
   const E2 = env(); const id = ID;
-  const meta = (extra) => ({ title: '숫자 세기', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
-  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: MV, manualTitle: '숫자 세기 설명서' }) });
+  const meta = (extra) => ({ title: '시험 프로그램', desc: '설명', subjects: ['math'], grades: ['초3~4'], authorShown: true, ...extra });
+  let rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: MV, manualTitle: '시험 프로그램 설명서' }) });
   ok(rr.ok && rr.manual === 1 && ['manualUrl', 'manualTitle'].every(k => rr.changed.includes(k)), '설명서 저장 성공 + 서버가 manual:1 로 알려요: ' + JSON.stringify(rr));
-  let a2 = E2.idx().apps[0]; ok(a2.manualUrl === MV && a2.manualTitle === '숫자 세기 설명서' && a2.title === '숫자 세기' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드 보존');
+  let a2 = E2.idx().apps[0]; ok(a2.manualUrl === MV && a2.manualTitle === '시험 프로그램 설명서' && a2.title === '시험 프로그램' && a2.file === 'apps/' + ID + '/app.html.txt' && a2.sha256, 'index.json 반영 + 기존 필드 보존');
   ok(E2.idx().apps[1].manualUrl === undefined, '다른 카드에는 안 생겨요');
   rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ title: '글만 고침' }) });
   a2 = E2.idx().apps[0]; ok(rr.ok && a2.manualUrl === MV && !rr.changed.some(k => /^manual/.test(k)), '설명서 칸 없이 저장하면 그대로');
-  const row2 = E2.ctx.galRowBy_(id); ok(row2.manual && row2.manual.u === MV && row2.manual.t === '숫자 세기 설명서', '접수 시트 「설명서」 열에도 기록');
+  const row2 = E2.ctx.galRowBy_(id); ok(row2.manual && row2.manual.u === MV && row2.manual.t === '시험 프로그램 설명서', '접수 시트 「설명서」 열에도 기록');
   rr = call(E2, 'galleryManageEditMeta', { id, meta: meta({ manualUrl: RAW, manualTitle: '' }) });
   a2 = E2.idx().apps[0]; ok(rr.ok && a2.manualUrl === RAW && a2.manualTitle === undefined, '바꾸고 이름을 비우면 이름 칸이 지워져요');
   for (const [why, mm] of [['허용 밖 호스트', { manualUrl: 'https://evil.com/a.pdf' }], ['javascript:', { manualUrl: 'javascript:alert(1)' }], ['http', { manualUrl: 'http://drive.google.com/file/d/abcdefghij/view' }], ['너무 긴 이름', { manualUrl: MV, manualTitle: 'ㄱ'.repeat(41) }], ['raw 다른 사용자', { manualUrl: 'https://raw.githubusercontent.com/evil/x/a.pdf' }], ['긴 주소', { manualUrl: 'https://drive.google.com/' + 'x'.repeat(300) }]]) {

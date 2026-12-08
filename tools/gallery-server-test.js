@@ -104,7 +104,7 @@ function eq(a, b, msg) { const A = JSON.stringify(a), B = JSON.stringify(b); ok(
 function section(t) { console.log('\n■ ' + t); }
 const b64 = s => Buffer.from(s, 'utf8').toString('base64');
 const sha256 = s => crypto.createHash('sha256').update(s).digest('hex');
-const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>숫자 세기</title><style>body{font:40px sans-serif}</style></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;this.textContent=n;};</script></body></html>';
+const GOOD = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>시험 프로그램</title><style>body{font:40px sans-serif}</style></head><body><button id="b">누르기</button><script>var n=0;document.getElementById("b").onclick=function(){n++;this.textContent=n;};</script></body></html>';
 const JPEG_BUF = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 1)]);
 const JPEG = 'data:image/jpeg;base64,' + JPEG_BUF.toString('base64');
 const PNG = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), Buffer.alloc(100, 2)]).toString('base64');
@@ -116,7 +116,7 @@ const def = vm.runInContext('galDefaultRules_()', C0);
 eq(vm.runInContext('galRulesValidate_(galDefaultRules_(), null)', C0), null, '기본 규칙은 형식 검사를 통과');
 ok(Object.keys(def.checks).every(id => def.items.some(it => (it.checks || []).indexOf(id) >= 0)), '모든 점검이 어떤 주의사항에 연결돼 있어요');
 ok(def.items.filter(it => it.level === 'must' && !it.human && (it.checks || []).length === 0).every(it => it.id === 'R-review'), '점검 없는 꼭 확인 항목은 읽기 확인(R-review)뿐');
-ok(/엄지현 선생님께 직접 말씀해 주세요/.test(JSON.stringify(def.items.find(i => i.id === 'R-edit'))) && !/질문과 답/.test(vm.runInContext('GAL_DEFAULT_RAW', C0)), 'R-edit 문구: 엄지현 선생님께 직접(게시판 질문과 답 문구는 없어요)');
+ok(/선생님께 직접 말씀해 주세요/.test(JSON.stringify(def.items.find(i => i.id === 'R-edit'))) && !/엄지현/.test(vm.runInContext('GAL_DEFAULT_RAW', C0)) && !/질문과 답/.test(vm.runInContext('GAL_DEFAULT_RAW', C0)), 'R-edit 문구: 선생님께 직접(게시판 질문과 답 문구는 없어요)');
 const raws = [process.env.JM_GALLERY_DIR && path.join(process.env.JM_GALLERY_DIR, 'rules.json'), process.env.JM_WINDOW_RULES].filter(f => f && fs.existsSync(f));
 raws.forEach(f => ok(fs.readFileSync(f, 'utf8') === vm.runInContext('GAL_DEFAULT_RAW', C0), '기본본이 글자 하나까지 같아요: ' + f));
 
@@ -210,8 +210,8 @@ const TOK = 'a'.repeat(32), TOK2 = 'b'.repeat(32);
 const rules = post({ action: 'galleryRules' }), V0 = rules.version;
 ok(rules.ok && V0 >= 1 && /^[0-9a-f]{64}$/.test(rules.hash) && rules.hash === sha256(rules.raw), '주의사항판 읽기(판 1, 해시 = 원문 sha256)');
 const must = rules.rules.items.filter(i => i.level === 'must').map(i => i.id);
-const base = (o) => Object.assign({ action: 'galleryUpload', name: '엄지현', token: TOK, tok: TOK, clientV: 1,
-  meta: { title: '숫자 세기', desc: '1부터 세어요.', how: '1. 열기를 눌러요\n2. 숫자를 눌러요', sources: '직접 만듦', subjects: ['math'], grades: ['초5~6'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null },
+const base = (o) => Object.assign({ action: 'galleryUpload', name: '시험선생님', token: TOK, tok: TOK, clientV: 1,
+  meta: { title: '시험 프로그램', desc: '1부터 세어요.', how: '1. 열기를 눌러요\n2. 숫자를 눌러요', sources: '직접 만듦', subjects: ['math'], grades: ['초5~6'], level: ['기본교육과정'], tags: [], authorShown: true, thumb: null },
   html: b64(GOOD), bytes: Buffer.byteLength(GOOD), sha256: sha256(GOOD), rulesVersion: rules.version, rulesHash: rules.hash, agreed: must, checks: { block: [], warn: [], detail: [] } }, o || {});
 const withMeta = (o, m) => base(Object.assign({ meta: Object.assign({}, base().meta, m) }, o || {}));
 
@@ -246,7 +246,7 @@ r = post(base({ html: b64(bigHtml), bytes: Buffer.byteLength(bigHtml), sha256: s
 eq([r.ok, r.error], [false, 'size'], '512KB 넘으면 size');
 ok(!sheets['갤러리접수'] || sheets['갤러리접수'].d.length === 2, '걸린 파일은 시트에 남지 않아요(통과한 1건만)');
 
-const up1 = post(withMeta({ checks: { block: [], warn: ['C-store'], detail: [{ id: 'C-store' }] } }, { thumb: { kind: 'image', data: JPEG }, title: '숫자 세기 2' }));
+const up1 = post(withMeta({ checks: { block: [], warn: ['C-store'], detail: [{ id: 'C-store' }] } }, { thumb: { kind: 'image', data: JPEG }, title: '시험 프로그램 2' }));
 ok(up1.ok && /^g-\d{8}-002$/.test(up1.id) && up1.status === 'pending' && up1.message, '정상 접수(id ' + up1.id + ', status pending)');
 const up2 = post(base({ token: TOK2, tok: TOK2, name: '박선생', meta: { title: '모양 찾기', desc: 'x', how: '', authorShown: false, subjects: ['math'], thumb: { kind: 'preset', key: 'shape' } }, html: b64(GOOD.replace('<button', '<p>김하늘 학생</p><button')), bytes: undefined, sha256: undefined }));
 ok(up2.ok && up2.checks.warn.some(h => h.id === 'C-pii'), '두 번째 접수(주의 있음, id ' + up2.id + ')');
@@ -254,7 +254,7 @@ const S = sheets['갤러리접수'], C = sheets['갤러리동의'], F = sheets['
 eq(S.d.length, 4, '시트 「갤러리접수」에 헤더+3줄');
 ok(F.d.some(x => x[0] === up1.id && x[1] === 'thumb') && F.d.some(x => x[0] === up1.id && x[1] === 'html') && !F.d.some(x => x[0] === up2.id && x[1] === 'thumb'), '파일 조각(그림은 image 만)이 「갤러리파일」에 저장돼요');
 const crow = C.d.find(x => x[3] === up1.id);
-ok(crow && crow[4] === V0 && crow[5] === rules.hash && crow[6].split(',').length === must.length && crow[1] === '엄지현' && /^\d{4}-\d{2}-\d{2}T/.test(crow[0]), '동의 기록: 누가·언제·판번호·해시·항목');
+ok(crow && crow[4] === V0 && crow[5] === rules.hash && crow[6].split(',').length === must.length && crow[1] === '시험선생님' && /^\d{4}-\d{2}-\d{2}T/.test(crow[0]), '동의 기록: 누가·언제·판번호·해시·항목');
 ok(!JSON.stringify(S.d).includes(TOK) && !JSON.stringify(C.d).includes(TOK), '기기 열쇠 원문은 시트에 안 남아요');
 
 let lastErr = null;
@@ -274,7 +274,7 @@ r = post({ action: 'galleryList', atk });
 ok(r.ok && r.wait.length >= 3 && r.gh.token === false && r.wait[0].id === first.id, '대기 목록(오래된 순), GH 토큰 없음 표시');
 ok(!JSON.stringify(r).includes('"html"') && !JSON.stringify(r).includes(TOK), '목록에는 파일 본문·열쇠가 없어요');
 const w1 = r.wait.find(x => x.id === up1.id);
-ok(w1.consent.v === V0 && w1.cchecks.warn[0] === 'C-store' && w1.name === '엄지현' && w1.how.includes('열기를 눌러요') && w1.thumb === 'image:jpg', '목록에 동의 판·올린 기기 점검·이름·사용법·그림 종류');
+ok(w1.consent.v === V0 && w1.cchecks.warn[0] === 'C-store' && w1.name === '시험선생님' && w1.how.includes('열기를 눌러요') && w1.thumb === 'image:jpg', '목록에 동의 판·올린 기기 점검·이름·사용법·그림 종류');
 eq(post({ action: 'galleryList', atk, rev: r.rev }).same, true, 'rev 같으면 same');
 r = post({ action: 'galleryGet', atk, id: up1.id });
 ok(r.ok && Buffer.from(r.html, 'base64').toString('utf8') === GOOD && r.thumb === JPEG_BUF.toString('base64') && r.thumbExt === 'jpg', '미리보기용 본문이 그대로 와요');
@@ -302,10 +302,10 @@ ok(gh.files['apps/' + up1.id + '/thumb.jpg'] && gh.files['apps/' + up1.id + '/th
 ok(!Object.keys(gh.files).some(p => /\.html$/.test(p)), '.html 로 저장된 파일은 없어요(.html.txt 만)');
 const readIdx = () => JSON.parse(Buffer.from(gh.files['index.json'].b64, 'base64').toString('utf8'));
 const ent = readIdx().apps.find(a => a.id === up1.id);
-ok(readIdx().v === 1 && ent && ent.status === 'published' && ent.file === 'apps/' + up1.id + '/app.html.txt' && ent.thumb === 'apps/' + up1.id + '/thumb.jpg' && ent.author === '엄지현' && ent.authorShown === true, 'index.json 항목(작성자 표시, file·thumb 경로)');
+ok(readIdx().v === 1 && ent && ent.status === 'published' && ent.file === 'apps/' + up1.id + '/app.html.txt' && ent.thumb === 'apps/' + up1.id + '/thumb.jpg' && ent.author === '시험선생님' && ent.authorShown === true, 'index.json 항목(작성자 표시, file·thumb 경로)');
 ok(/^apps\/[A-Za-z0-9_-]{3,64}\/[A-Za-z0-9._-]{1,64}$/.test(ent.file) && /^apps\/[A-Za-z0-9_-]{3,64}\/[A-Za-z0-9._-]{1,64}\.(?:jpe?g|png|webp)$/.test(ent.thumb), '경로가 갤러리 창의 APP_RE 모양과 같아요');
 ok(ent.sha256 === sha256(GOOD) && ent.bytes === Buffer.byteLength(GOOD) && ent.rules.version === V0 && ent.rules.hash === rules.hash && ent.how.includes('숫자를 눌러요'), '항목의 sha256·bytes·rules 판·how');
-ok(ent.subjects[0] === 'math' && ent.grades[0] === '초5~6' && ent.title === '숫자 세기 2' && ent.created.length === 10, '교과·학년·제목·날짜');
+ok(ent.subjects[0] === 'math' && ent.grades[0] === '초5~6' && ent.title === '시험 프로그램 2' && ent.created.length === 10, '교과·학년·제목·날짜');
 eq(gh.calls.filter(c => c.method === 'PUT').map(c => c.path), ['apps/' + up1.id + '/app.html.txt', 'apps/' + up1.id + '/thumb.jpg', 'index.json'], '커밋 순서: 파일 → 그림 → index.json 마지막');
 ok(gh.calls.every(c => c.auth === 'Bearer ' + gh.token) && !JSON.stringify(sheets).includes(gh.token), '모든 GitHub 호출에 토큰 사용, 시트에는 토큰 없음');
 ok(!(sheets['갤러리파일'].d.some(x => x[0] === up1.id)), '승인 뒤 파일 조각을 지워요');

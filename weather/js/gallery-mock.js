@@ -25,7 +25,6 @@
   var HOW_MEAL = '「열기」를 누르면 큰 창이 열려요.\n음식 그림을 눌러서 식판 칸에 담아요.\n다 담으면 「다 했어요」를 눌러요.';
   var APPS = [
     app('g-mock-001', 'meal', '급식판 차려요', '엄OO', 'practical_arts', '초5~6', 27, '오늘의 급식 사진을 보고, 식판 칸에 밥·국·반찬을 알맞게 옮겨 담아 보는 프로그램이에요. 손가락으로 눌러서 담아요.', HOW_MEAL, DEMO_MEAL, { created: ymd(1), updated: ymd(1) }),
-    app('g-mock-002', 'num', '숫자 세기 동물원', '김OO', 'math', '초3~4', 12, '1부터 10까지 단추를 누르며 소리 내어 세어요.', '「+1」 단추를 눌러요.\n숫자를 소리 내어 읽어요.', DEMO_COUNT, { created: ymd(2), updated: ymd(2) }),
     app('g-mock-003', 'bell', '핸드벨 따라 쳐요', '이OO', 'music', '전학년', 19, '색깔 핸드벨을 순서대로 따라 쳐 보는 프로그램이에요.', '벨을 눌러요.\n불이 켜진 순서를 따라 해요.', DEMO_COUNT, { created: ymd(0), updated: ymd(0) }),
     app('g-mock-004', 'clock', '몇 시일까요?', '최OO', 'math', '초3~4', 8, '시계 그림을 보고 시각을 읽어 봐요.', '시계를 봐요.\n맞는 시각 단추를 눌러요.', DEMO_COUNT),
     app('g-mock-005', 'coin', '동전 모아 계산해요', '엄OO', 'practical_arts', '초5~6', 31, '동전을 모아 물건값만큼 만들어 봐요.', '동전을 눌러 담아요.\n물건값이 되면 「다 했어요」.', DEMO_COUNT),

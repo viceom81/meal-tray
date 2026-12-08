@@ -38,14 +38,14 @@
 /* 선반(카드) */
 .gl-shelf { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 22px; align-content: start; padding: 4px 6px 14px 4px; scrollbar-width: auto; scrollbar-color: #9CCFC0 #F0F7F5; }
 .gl-shelf::-webkit-scrollbar { width: 22px; } .gl-shelf::-webkit-scrollbar-thumb { background: #9CCFC0; border-radius: 12px; border: 4px solid #F0F7F5; }
-.gl-card { position: relative; background: #FFF; border: 4px solid #E5DAD0; border-radius: 30px; box-shadow: 0 7px 0 #E5DAD0; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-height: 286px; }
+.gl-card { position: relative; background: #FFF; border: 4px solid #E5DAD0; border-radius: 30px; box-shadow: 0 7px 0 #E5DAD0; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-height: 308px; }
 .gl-card:active { transform: translateY(3px); box-shadow: 0 3px 0 #E5DAD0; }
 .gl-art { height: 150px; border-radius: 20px; position: relative; overflow: hidden; flex: none; background: #E3F5F1; }
 .gl-art svg, .gl-art img.gl-th { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gl-art img.gl-th { object-fit: cover; }
 .gl-art.def { display: flex; align-items: center; justify-content: center; }
 .gl-art.def img { position: static; width: 96px; height: 96px; object-fit: contain; }
-.gl-card b { font-weight: 400; font-size: 30px; line-height: 1.15; color: #2F2F2F; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gl-card b { flex: none; font-weight: 400; font-size: 30px; line-height: 1.15; color: #2F2F2F; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .gl-card .gl-by { font-size: 24px; color: #666; }
 .gl-meta { display: flex; gap: 6px; flex-wrap: wrap; }
 .gl-tag { font-size: 22px; border-radius: 14px; padding: 0 12px; line-height: 34px; background: var(--gl); color: #14554B; }

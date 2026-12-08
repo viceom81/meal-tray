@@ -333,7 +333,7 @@
   }
   function shelfInner() {
     var list = filterApps();
-    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (shelfApps().length ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (shelfApps().length ? '교과·학년을 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p></div>';
+    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (shelfApps().length ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (shelfApps().length ? '교과·학년을 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p>' + (shelfApps().length ? '<button type="button" class="gl-btn green" data-act="fltclear">모두 보기</button>' : '') + '</div>';
     return '<div class="gl-shelf" id="glShelf">' + list.map(cardHtml).join('') + '</div>';
   }
   function shelfHtml() {
@@ -556,7 +556,7 @@
       '<div class="gl-lab2">그림·소리 출처 <small>없으면 「직접 만듦」</small></div><input class="gl-field" id="fSrc" data-f="sources" maxlength="' + lim('maxSources', 100) + '" value="' + esc(m.sources) + '" autocomplete="off">' + vid + man + '</div>' : '';
     return '<div class="gl-up gl-one"><div class="gl-pane">' + fileSideHtml() + thumbRowHtml() + '<input type="file" id="glFile" accept=".html,.htm,text/html" hidden></div>' +
       '<div class="gl-pane">' +
-      '<div class="gl-lab2">프로그램 이름 <small id="cTitle"></small></div><input class="gl-field" id="fTitle" data-f="title" maxlength="' + lim('maxTitle', 30) + '" value="' + esc(m.title) + '" autocomplete="off" placeholder="예) 숫자 세기">' +
+      '<div class="gl-lab2">프로그램 이름 <small id="cTitle"></small></div><input class="gl-field" id="fTitle" data-f="title" maxlength="' + lim('maxTitle', 30) + '" value="' + esc(m.title) + '" autocomplete="off" placeholder="예) 동전 모아 계산해요">' +
       '<div class="gl-lab2">한 줄 설명 <small id="cDesc"></small></div><input class="gl-field" id="fDesc" data-f="desc" maxlength="' + descMax() + '" value="' + esc(m.desc) + '" autocomplete="off" placeholder="예) 1부터 10까지 세어 봐요">' +
       '<div class="gl-lab2">올리는 선생님 이름 <small>한 번 적으면 이 기기에 기억해요</small></div><input class="gl-field" id="fName" data-f="name" maxlength="20" placeholder="선생님 이름" value="' + esc(U.name) + '" autocomplete="off" aria-label="선생님 이름">' +
       '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button>' +
@@ -851,6 +851,7 @@
       case 'close': close(); break;
       case 'gaChip': try { JMGalleryAdmin.chipClick(); } catch (x) {} break;
       case 'tab': S.tab = t.getAttribute('data-t') === 'upload' ? 'upload' : 'shelf'; S.view = 'list'; if (S.tab === 'upload') ensureRules(); else { S.newIds = S.newIds || {}; } render(); if (S.tab === 'shelf') markSeen(); break;
+      case 'fltclear': S.f = { subj: 'all', grade: 'all', q: '' }; render(); break;
       case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v'); render(); break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;
       case 'back': clearTimeout(S.vidT); S.view = 'list'; render(); break;
