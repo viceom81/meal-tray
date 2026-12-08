@@ -90,11 +90,11 @@
   function refresh(force) {
     if (!on()) return Promise.resolve();
     D.srvErr = '';
-    var p = D.rules ? Promise.resolve() : loadRules();
+    var p = (D.rules ? Promise.resolve() : loadRules()).then(ensureLink);
     return p.then(function () { return adminCall({ action: 'galleryList', rev: force ? '' : D.rev }); }).then(function (j) {
       D.needPin = false; D.loaded = true; D.st = 'ok'; D.stAt = Date.now();
       if (j.same) { paint(); emit(); return; }
-      D.rev = j.rev; D.wait = j.wait || []; D.done = j.done || []; D.gh = j.gh || D.gh;
+      D.rev = j.rev; D.wait = normRows(j.wait); D.done = normRows(j.done); D.gh = j.gh || D.gh;
       if (j.rules && D.rules && j.rules.version !== D.rules.version) D.rules = null;
       emit();
       if (!D.sel || !findRow(D.sel)) D.sel = D.wait[0] ? D.wait[0].id : (D.done[0] ? D.done[0].id : '');
@@ -113,9 +113,9 @@
     if (D.st === 'loading') return Promise.resolve();
     if (!force && (D.st === 'ok' || D.st === 'err') && Date.now() - D.stAt < 60000) return Promise.resolve(); // 실패해도 60초 안에는 저절로 다시 묻지 않아요(「다시 확인」 단추는 바로)
     D.st = 'loading'; emit();
-    return adminCall({ action: 'galleryList', rev: '' }).then(function (j) {
+    return ensureLink().then(function () { return adminCall({ action: 'galleryList', rev: '' }); }).then(function (j) {
       D.loaded = true; D.st = 'ok'; D.stAt = Date.now(); D.srvErr = '';
-      D.rev = j.rev; D.wait = j.wait || []; D.done = j.done || []; D.gh = j.gh || D.gh;
+      D.rev = j.rev; D.wait = normRows(j.wait); D.done = normRows(j.done); D.gh = j.gh || D.gh;
       emit(); tabPaint();
     }, function (e) {
       D.st = 'err'; D.stAt = Date.now(); D.needPin = !!(e && e.code === 'auth'); D.srvErr = D.needPin ? '' : friendly(e);
@@ -154,12 +154,31 @@
     if (global.JMGalleryLink) return !global.JMGalleryLink.problem(u);
     return /^https:\/\/[^\s\\<>"'`@]{3,290}$/.test(u);
   }
+  /* 호환 표식 링크(서버를 새로 배포하기 전에 옛 서버가 html 안내 카드로 저장한 링크): js/gallery-link.js 의 compatOf() 로 알아보고 새 서버의 링크 줄과 같은 모양(type 'link' + url)으로 바꿔요.
+     그래서 심사 화면은 주소와 「새 탭으로 열어 보기」만 보여 주고 본문(html)은 열지도 받지도 않아요. gallery-link.js 가 없으면(불러오기 실패) 그냥 html 줄로 보여요. */
+  function normRows(list) {
+    var Lk = global.JMGalleryLink;
+    return (list || []).map(function (r) {
+      if (!Lk || !Lk.compatOf || isLinkRow(r)) return r;
+      var cp = Lk.compatOf(r, D.rules && D.rules.rules); if (!cp) return r;
+      var o = {}; for (var k in r) o[k] = r[k];
+      o.type = 'link'; o.kind = 'link'; o.url = cp.url; o.how = cp.how; o.compat = true; o.tags = (r.tags || []).filter(function (t) { return t !== Lk.COMPAT_TAG; }); o.sources = '';
+      return o;
+    });
+  }
+  var linkP = null;
+  function ensureLink() { // 폰 관리자 앱처럼 gallery-link.js 가 따로 안 불러와진 곳에서도 호환 링크를 알아보게 처음 한 번 불러와요(실패해도 목록은 그대로 보여요)
+    if (global.JMGalleryLink) return Promise.resolve();
+    if (linkP) return linkP;
+    linkP = loadAsset('script', 'gallery-link.js').then(null, function () { linkP = null; });
+    return linkP;
+  }
   function linkHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
   function linkText(r) { return String(r.title || '') + ' ' + String(r.desc || '') + ' ' + String(r.how || '') + ' ' + String(r.name || '') + ' ' + String(r.url || ''); }
   function loadBody(id) {
     if (!id || D.body[id] || D.bodyBusy === id) return;
     var r = findRow(id); if (!r) return;
-    if (isLinkRow(r)) { D.body[id] = { link: true, url: r.url || '' }; if (D.sel === id) { paintPreview(); paintInfo(); paintRight(); } return; }
+    if (isLinkRow(r)) { D.body[id] = { link: true, url: r.url || '', compat: !!r.compat }; if (D.sel === id) { paintPreview(); paintInfo(); paintRight(); } return; }
     D.bodyBusy = id; paintPreview();
     adminCall({ action: 'galleryGet', id: id }).then(function (j) {
       D.bodyBusy = '';
@@ -178,7 +197,7 @@
     if (b.link) { // 링크 작품: 이 안에서는 열지 않고 주소 글과 「새 탭으로 열어 보기」만
       var okU = linkUrlOk(b.url);
       box.innerHTML = '<div class="ga-pvbar"><span>🔗 링크 작품</span><i>이 화면 안에서는 열지 않아요</i><span>바깥 사이트로 이동해요(새 탭)</span></div>' +
-        '<div class="ga-note"><b>' + esc(linkHost(b.url) || '주소 없음') + '</b><br><span style="word-break:break-all;font-size:.8em">' + esc(b.url) + '</span><br><br>' +
+        '<div class="ga-note"><b>' + esc(linkHost(b.url) || '주소 없음') + '</b>' + (b.compat ? '<br><small>서버가 옛 판일 때 올라온 링크예요. 안내 카드(html) 본문은 열지 않아요.</small>' : '') + '<br><span style="word-break:break-all;font-size:.8em">' + esc(b.url) + '</span><br><br>' +
         (okU ? '<a class="ga-btn blue" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 탭으로 열어 보기</a>' : '<span style="color:#B71C1C">⚠ 주소가 규칙에 맞지 않아요. 반려해 주세요.</span>') + '<br><small>열어 본 뒤 개인정보·로그인·결제 요구가 없는지, 설명과 맞는지 확인해 주세요.</small></div>';
       return;
     }
@@ -343,7 +362,13 @@
   }
   function paintLists() {
     var el = D.ov.querySelector('#gaLeft'); if (!el) return;
-    var h = '<div class="ga-lab">승인을 기다리는 것 <small>' + D.wait.length + '건</small></div><div class="ga-list ga-waitlist">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
+    var recent = D.wait.concat(D.done).filter(isLinkRow).sort(function (x, y) { return String(y.at || '').localeCompare(String(x.at || '')); }).slice(0, 8);
+    var lk = '<details class="ga-donebox ga-linkbox"' + (recent.length ? ' open' : '') + '><summary class="ga-lab">🔗 최근 올라온 링크 <small>' + recent.length + '건 · 나중에 확인해요</small></summary><div class="ga-list">' + (recent.length ? recent.map(function (r) {
+      var rp = +r.reports || 0, st = r.status === '게시' ? '전시 중' : r.status === '대기' ? '아직 전시 전(서버가 즉시 공개를 모르는 판이면 승인해야 전시돼요)' : esc(r.status);
+      return '<div class="ga-qi done"><button type="button" class="ga-linkpick" data-ga="pick" data-id="' + esc(r.id) + '" style="all:unset;cursor:pointer;display:block;width:100%"><b>🔗 ' + esc(r.title) + (r.compat ? ' <small>(호환)</small>' : '') + '</b><small style="display:block;white-space:normal">' + esc(linkHost(r.url)) + ' · ' + st + (rp ? ' · ⚑ 신고 ' + rp + '건' : '') + '</small></button>' +
+        (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="linkdown" data-id="' + esc(r.id) + '"' + (D.busy ? ' disabled' : '') + '>⬇ 내리기</button>' : '') + '</div>';
+    }).join('') : '<div class="ga-empty">아직 올라온 링크가 없어요.</div>') + '</div></details>';
+    var h = lk + '<div class="ga-lab">승인을 기다리는 것 <small>' + D.wait.length + '건</small></div><div class="ga-list ga-waitlist">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
       '<details class="ga-donebox"' + ((D.doneOpen == null ? !D.ov.classList.contains('ga-fit') : D.doneOpen) ? ' open' : '') + '><summary class="ga-lab">최근 처리 <small>' + D.done.length + '건</small></summary><div class="ga-list">' + (D.done.length ? D.done.map(function (r) { return itemHtml(r, true); }).join('') : '<div class="ga-empty">아직 처리한 것이 없어요.</div>') + '</div></details>';
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
@@ -471,6 +496,7 @@
     else if (a === 'chip') { D.reason = el.getAttribute('data-t'); paintRight(); }
     else if (a === 'rejsend') act('galleryReject', { reason: (D.reason || '').trim() }, '반려했어요. 올린 선생님이 「내 프로그램」에서 이유를 봐요.', function () { return !(D.reason || '').trim() ? '반려 이유를 적어 주세요.' : ''; });
     else if (a === 'approve') act('galleryApprove', {}, '갤러리에 올렸어요!', function (r) { return !piiOk(r) ? '「학생 이름·얼굴·연락처가 없는지 확인했어요」를 먼저 눌러 주세요.' : !humanOk(r) ? '위의 「직접 확인했어요」를 모두 눌러 확인해 주세요.' : ''; });
+    else if (a === 'linkdown') { D.sel = el.getAttribute('data-id'); act('galleryHide', { hide: true }, '링크를 내렸어요(전시관에서 안 보여요). 「최근 처리」에서 다시 공개할 수 있어요.'); }
     else if (a === 'hide') act('galleryHide', { hide: true }, '비공개로 바꿨어요(갤러리에서 안 보여요).');
     else if (a === 'unhide') act('galleryHide', { hide: false }, '다시 공개했어요.');
     else if (a === 'del') { if (!global.confirm('이 프로그램을 삭제할까요?\n저장소에서 파일이 지워지고 갤러리에서도 없어져요.\n(GitHub 기록에는 남아 있어요. 개인정보가 올라간 경우는 선생님과 의논해 주세요.)')) return; act('galleryDelete', {}, '삭제했어요.'); }

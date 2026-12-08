@@ -11,6 +11,9 @@
  *   · 열 때는 늘 「새 탭」 + rel="noopener noreferrer". 상황판 안 iframe 으로는 절대 넣지 않아요(미리보기·허용 목록 방식 없음).
  *   · 규칙 문서(gallery/rules.json)에 links 칸이 있으면 그 목록이 우선이에요(없으면 아래 기본값). 옛 규칙 문서에서도 그대로 돌아가요.
  * 종류 칸: type 'html' | 'link'. 칸이 없으면(옛 자료) html. 서버가 옛 판이라 type 을 모르면 「호환 길」(stub)로 올려요.
+ * 호환 표식(2026-12-08, 서버를 배포하지 않아도 눌러서 열리는 링크 카드가 되게): 호환 길로 올린 안내 카드(html)의 「이렇게 써요(how)」 첫 줄에
+ *   `[에이랩링크:v1] https://주소` 를 넣고(COMPAT_PREFIX), 출처(sources)는 COMPAT_SRC, 태그에 「링크」. 목록·상세·관리자 화면은 compatOf() 로 이 표식을 알아보고
+ *   새 서버의 type:'link' 카드와 같은 화면(🔗 링크 · 바깥 사이트 새 탭 · 본문(html) 안 열기)으로 보여 줘요. 표식 형식·위조 방지는 docs/alab-link-server.md 「서버 배포 없이 동작하는 방식」.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -33,6 +36,10 @@
   var LEAVE_DETAIL = '새 탭에서 열려요. 상황판 안에서는 열지 않아요. 돌아오려면 그 탭을 닫으세요.';
   // 규칙 문서에 for 칸이 없는 옛 판일 때, 링크에는 해당하지 않는 항목(html 파일 전용)
   var HTML_ONLY_IDS = ['R-send', 'R-size', 'R-media', 'R-font'];
+  // 호환 표식(옛 서버용). 형식을 바꾸면 이미 올라간 카드를 못 알아봐요 — 바꿀 때는 v2 를 새로 만들고 v1 도 계속 읽으세요.
+  var COMPAT_PREFIX = '[에이랩링크:v1] ';
+  var COMPAT_SRC = '링크(주소가 글로 적힌 카드)';
+  var COMPAT_TAG = '링크';
   var DAY_LIMIT = 5; // 이 기기에서 하루에 올릴 수 있는 링크(반복 입력 제한). 서버 한도와 별개로 화면에서 먼저 막아요.
   var KEEP_MS = 86400000;
 
@@ -105,6 +112,35 @@
     return type === 'link' ? HTML_ONLY_IDS.indexOf(it.id) < 0 : true;
   }
 
+  /* ── 호환 표식 ── 옛 서버는 글을 한 번 다듬어서 저장해요(&→＆ · < > " ' 도 전각 글자로). 주소에는 < > " ' 가 없으니(problem 이 거절) & 만 되돌리면 돼요. */
+  // 표식이 들어간 「이렇게 써요」 글(옛 서버의 how 한도 max 안에서). 주소가 너무 길어 못 넣으면 ''. rest 는 선생님이 적은 사용법(남는 자리만큼만).
+  function compatMaxUrl(maxHow) { return (+maxHow || 300) - COMPAT_PREFIX.length; }
+  function compatCarries(url, maxHow) { url = normalize(url); return !!url && url.length <= compatMaxUrl(maxHow) && !/[＆＜＞“”‘’]/.test(url); }
+  function compatHow(url, rest, maxHow) {
+    var max = +maxHow || 300; url = normalize(url);
+    if (!compatCarries(url, max)) return '';
+    var head = COMPAT_PREFIX + url, room = max - head.length - 1, r = neutralize(rest).trim();
+    if (r && room > 0) { r = r.slice(0, room); return head + '\n' + r; }
+    return head;
+  }
+  // 선생님이 쓴 글(설명·사용법)에 표식 글자가 우연히(또는 일부러) 들어 있으면 「에이랩 링크」 로 띄어 써서 표식이 되지 않게 해요.
+  function neutralize(t) { return String(t == null ? '' : t).replace(/\[\s*에이랩\s*링크\s*:/g, '[에이랩 링크 -'); }
+  // 목록 카드/관리자 줄(rec: {type,kind,url,tags,sources,how})이 호환 표식 링크 카드인가. 맞으면 { url, how(표식 줄을 뺀 사용법) }, 아니면 null.
+  // 모두 맞아야 해요: ① 종류가 html(새 서버가 직접 type:'link' 로 준 카드는 대상이 아님) ② 태그에 「링크」 ③ 출처가 COMPAT_SRC 그대로
+  //   ④ how 의 맨 첫 줄이 정확히 COMPAT_PREFIX + https 주소 한 덩어리 ⑤ 그 주소가 problem() 규칙(https·단축주소·위험 확장자 …)을 통과. 하나라도 틀리면 그냥 html 카드예요.
+  function compatOf(rec, rules) {
+    if (!rec || typeof rec !== 'object' || typeOf(rec) !== 'html' || rec.url) return null;
+    if (!Array.isArray(rec.tags)) return null;
+    var tags = rec.tags.map(String);
+    if (tags.indexOf(COMPAT_TAG) < 0) return null;
+    if (String(rec.sources == null ? '' : rec.sources).trim() !== COMPAT_SRC) return null;
+    var how = String(rec.how == null ? '' : rec.how).replace(/\r/g, ''), nl = how.indexOf('\n'), first = nl < 0 ? how : how.slice(0, nl);
+    if (first.indexOf(COMPAT_PREFIX) !== 0) return null;
+    var u = first.slice(COMPAT_PREFIX.length).replace(/＆/g, '&');
+    if (!u || /\s/.test(u) || u !== normalize(u) || u.indexOf('https://') !== 0 || problem(u, rules)) return null;
+    return { url: u, how: nl < 0 ? '' : how.slice(nl + 1).replace(/^\n+/, '') };
+  }
+
   // 반복 입력 제한(이 기기, 하루): 기록은 [{k, t}] — 같은 주소 두 번·하루 DAY_LIMIT 개 넘기기 막음
   function pruneLog(log, now) { now = now || Date.now(); return (Array.isArray(log) ? log : []).filter(function (e) { return e && typeof e.k === 'string' && now - (+e.t || 0) < KEEP_MS; }).slice(-30); }
   function repeatProblem(log, u, now) {
@@ -140,6 +176,7 @@
   return {
     DEF: DEF, PRIVACY: PRIVACY, HTTPS_HINT: HTTPS_HINT, LEAVE_TEXT: LEAVE_TEXT, LEAVE_DETAIL: LEAVE_DETAIL, DAY_LIMIT: DAY_LIMIT, HTML_ONLY_IDS: HTML_ONLY_IDS,
     normalize: normalize, problem: problem, notes: notes, hostOf: hostOf, clean: clean, sameKey: sameKey, typeOf: typeOf, isLinkCard: isLinkCard, itemApplies: itemApplies,
+    COMPAT_PREFIX: COMPAT_PREFIX, COMPAT_SRC: COMPAT_SRC, COMPAT_TAG: COMPAT_TAG, compatHow: compatHow, compatCarries: compatCarries, compatMaxUrl: compatMaxUrl, compatOf: compatOf, neutralize: neutralize,
     pruneLog: pruneLog, repeatProblem: repeatProblem, logAdd: logAdd, piiLike: piiLike, stubHtml: stubHtml, hostMatch: hostMatch
   };
 });

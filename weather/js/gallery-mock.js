@@ -53,6 +53,18 @@
     file: function (id) { var a = BY[id]; return wait(150).then(function () { if (!a) throw new Error('no-file'); return a._html; }); },
     blocklist: function () { return wait(60).then(function () { return { ok: true, ids: [] }; }); },
     sent: function () { return SENT.slice(); },
+    reports: [],
+    report: function (b) { return wait(200).then(function () { if (MODE === 'oldserver') return err('action', '모르는 동작이에요.'); api.reports.push(b.id); return { ok: true }; }); },
+    // 시험용: 관리자가 승인한 것처럼 접수 건을 전시 목록(index)에 올려요. 옛 서버 흉내(oldserver)에서는 서버가 글을 한 번 다듬는 것(msgText_: & < > " ' → 전각)까지 따라 해요.
+    add: function (rec) { var o = Object.assign({ id: 'g-mock-x' + APPS.length, title: '시험', desc: '', how: '', author: '시험', authorShown: true, subjects: ['study'], grades: ['전학년'], level: ['기본교육과정'], tags: [], file: 'apps/x/app.html.txt', thumb: 'preset:num', bytes: 10, sha256: '', version: 1, created: ymd(0), updated: ymd(0), status: 'published', sources: '', _html: '<!doctype html><body>x</body>' }, rec); APPS.unshift(o); BY[o.id] = o; return o.id; },
+    approve: function (id) {
+      var q = SENT.filter(function (x) { return x.id === id; })[0]; if (!q) return false;
+      var m = q.meta || {}, o = { id: id, title: q.title, desc: m.desc || '', how: m.how || '', author: m.author || '시험선생', authorShown: true, subjects: m.subjects || ['study'], grades: m.grades || ['전학년'], level: ['기본교육과정'], tags: m.tags || [],
+        file: '', thumb: 'preset:num', bytes: 0, sha256: '', version: 1, created: ymd(0), updated: ymd(0), status: 'published', sources: m.sources || '' };
+      if (q.type === 'link') { o.type = 'link'; o.kind = 'link'; o.url = q.url; }
+      else { o.file = 'apps/' + id + '/app.html.txt'; o.bytes = (q.html || '').length; o._html = q.html || ''; }
+      APPS.unshift(o); BY[id] = o; return true;
+    },
     // body: galleryUpload 본문 (설계서 §1·§9-3) — 서버가 하는 검사 일부를 흉내 내요
     upload: function (b) {
       return wait(700).then(function () {
@@ -66,15 +78,23 @@
           if (pb) return err('link', pb);
           if (b.html) return err('bad', '링크에는 파일을 같이 올릴 수 없어요.');
           var lid = 'g-mock-up-' + (SENT.length + 1);
-          SENT.push({ id: lid, title: b.meta.title, type: 'link', url: b.meta.url, agreed: b.agreed, rulesVersion: b.rulesVersion, at: Date.now() });
+          SENT.push({ id: lid, title: b.meta.title, meta: b.meta, type: 'link', url: b.meta.url, agreed: b.agreed, rulesVersion: b.rulesVersion, at: Date.now() });
+          if (MODE === 'instant') { api.approve(lid); return { ok: true, id: lid, status: 'published', message: '바로 전시했어요.' }; } // 링크 즉시 공개 서버 흉내(사후 검토)
           return { ok: true, id: lid, status: 'pending', message: '승인을 기다려요.' };
         }
         if (!b.html || !b.meta || !b.meta.title) return err('bad', '올릴 내용이 비었어요.');
         if (!Array.isArray(b.agreed) || !b.agreed.length) return err('agree', '주의사항에 모두 확인해 주세요.');
+        if (b.meta.how && String(b.meta.how).length > 300) return err('bad', '사용법은 300자까지예요.');
         if (b.checks && b.checks.block && b.checks.block.length) return err('block', '자동 점검에서 막힌 곳이 있어요: ' + b.checks.block.join(', '));
         if (SENT.length >= 5) return err('limit', '오늘은 더 올릴 수 없어요(하루 5건).');
         var id = 'g-mock-up-' + (SENT.length + 1);
-        SENT.push({ id: id, title: b.meta.title, bytes: b.bytes, agreed: b.agreed, rulesVersion: b.rulesVersion, at: Date.now() });
+        var meta = JSON.parse(JSON.stringify(b.meta)), html = '';
+        try { var bin = atob(String(b.html).replace(/\s+/g, '')); html = decodeURIComponent(escape(bin)); } catch (e) { html = ''; }
+        if (MODE === 'oldserver') { // 옛 서버(msgText_)는 글을 이렇게 다듬어요
+          var tidy = function (v) { return String(v == null ? '' : v).replace(/&/g, '＆').replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '“').replace(/'/g, '’'); };
+          ['title', 'desc', 'how', 'sources'].forEach(function (k) { if (meta[k] != null) meta[k] = tidy(meta[k]); });
+        }
+        SENT.push({ id: id, title: meta.title, meta: meta, html: html, bytes: b.bytes, agreed: b.agreed, rulesVersion: b.rulesVersion, at: Date.now() });
         return { ok: true, id: id, status: 'pending', message: '승인을 기다려요.' };
       });
     }

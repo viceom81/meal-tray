@@ -140,7 +140,7 @@ with sync_playwright() as p:
     pg.fill('#fLinkUrl', 'https://padlet.com/example/old-1'); pg.fill('#fTitle', '옛 서버 시험 <b>'); pg.fill('#fDesc', '호환 길'); pg.fill('#fName', '시험선생')
     pg.click('.gl-chk[data-act="final"]'); pg.click('#glNext'); pg.wait_for_timeout(2500)
     wt = pg.inner_text('.gl-wait')
-    check('링크로 올렸어요' in wt and '안내 카드' in wt, '옛 서버: 호환 길로 올라감 ' + wt.replace('\n', ' ')[:80])
+    check('링크로 올렸어요' in wt and '링크」 카드' in wt and '아직 전시관에는 보이지 않아요' in wt, '옛 서버: 호환 길로 올라감(거짓 없는 안내) ' + wt.replace('\n', ' ')[:80])
     sent = pg.evaluate("JMGalleryMock.sent()")
     check(len(sent) == 1 and sent[0].get('type') is None and sent[0]['bytes'] > 100 and 'R-send' in sent[0]['agreed'], '옛 서버: 안내 카드(html)로 1건만 저장, 모든 필수 항목 동의: %s' % sent)
     pg.screenshot(path=OUT + '/oldserver_done.png')

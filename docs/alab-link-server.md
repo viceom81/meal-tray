@@ -356,6 +356,69 @@ school: o.school, license: o.license, agreed: o.agreed, type: o.kind === 'link' 
 
 <!-- EDITS:END -->
 
+## 6-1. 서버 배포 없이 동작하는 방식 (호환 표식) — 2026-12-08
+
+**어디가 막혔었나**: 옛 서버는 링크 종류를 몰라서 「호환 길」(주소가 글자로만 적힌 안내 카드, html)로 저장돼요. 그 카드는 격리 창 안의 글이라 **눌러서 가지 못했고**, 폰 관리자 앱은 링크 규칙 파일을 아예 안 불러와서 링크 줄을 알아보지도 못했어요.
+
+**고친 방식(서버 변경 0)**: 화면이 호환 길로 올릴 때 이미 서버가 저장해 주는 칸(사용법 `how` · 출처 `sources` · 태그 `tags`)에 약속된 표식을 넣고, 목록·상세·관리자 화면이 그 표식을 알아봐서 **새 서버의 `type:'link'` 카드와 똑같은 화면**으로 보여 줘요.
+
+| 칸 | 호환 길로 올릴 때 넣는 값 |
+|---|---|
+| `how`(이렇게 써요) 맨 첫 줄 | `[에이랩링크:v1] https://주소` (정확히 이 접두 + 공백 한 칸 + 주소 한 덩어리). 둘째 줄부터는 선생님이 쓴 사용법(서버 한도 300자 안에서) |
+| `sources`(출처) | `링크(주소가 글로 적힌 카드)` 그대로 |
+| `tags` | `["링크"]` |
+| 파일 | 주소가 글로 적힌 안내 카드(html) — 화면은 열지 않아요 |
+
+**알아보는 조건(`JMGalleryLink.compatOf`) — 모두 맞아야 링크 카드**: ① 종류가 html(이미 `type:'link'`·`url` 칸이 있으면 대상 아님) ② 태그 목록에 「링크」 ③ 출처가 위 글 그대로 ④ `how` 맨 첫 줄이 접두 + https 주소 한 덩어리(앞 공백·뒤 글·둘째 줄 표식은 무시) ⑤ 그 주소가 `problem()`(https만 · 단축 주소 · 위험 확장자 · 개인정보 쿼리 · 아이디/비번 · IP · 길이 …)을 통과. 하나라도 틀리면 **그냥 옛날 html 카드**(회귀 0).
+
+**위조·오탐 방지**: 옛 서버는 글을 한 번 다듬어서(`& < > " '` → 전각) 저장해요. 주소에는 `< > " '` 가 있을 수 없어서(규칙이 거절) `＆`→`&` 만 되돌려요. 선생님이 사용법·설명에 우연히 표식 글자를 쓰면 올릴 때 「에이랩 링크 -」 로 띄어 써서 표식이 못 되게 하고, 표식은 `how` 첫 줄만 읽어요. API 로 직접 위조해도 얻는 건 「규칙을 통과한 https 주소로 가는 새 탭 단추」뿐이고(진짜 링크와 같은 위험), 관리자 심사 화면에도 같은 모양(주소·호스트·새 탭)으로 보여서 심사에서 걸러져요. 본문(html)은 목록·상세·관리자 어디서도 열지 않아요(하루 열기 `JMGallery.apps()` 에서도 제외).
+
+**한계**: 호환 길 주소는 `how` 한도 때문에 **289자까지**(접두 11자 제외 · 한도는 규칙 `limits.maxHow`). 더 길면 화면이 「더 짧은 주소를 써 주세요」 안내. 사용법이 길면 남는 자리만큼만 실려요(올린 뒤 안내 문구에 알려 줘요). 폰 관리자 앱도 `gallery-link.js` 를 스스로 불러와요(`admin/sw.js` 허용 목록 포함).
+
+## 6-2. 링크 「즉시 공개 + 사후 검토」 — 서버 고침안 (시험 안 한 코드 조각, 배포는 사용자 몫)
+
+요구: 링크(및 호환 표식 링크)는 올리자마자 전시하고, 관리자가 나중에 확인해 내려요. html 파일은 지금처럼 승인 뒤 전시.
+
+**지금 서버로 되는 것 / 안 되는 것**
+| | 서버 배포 없이(지금) | 서버 배포 필요 |
+|---|---|---|
+| 올리기 | 링크가 호환 길로 접수 → **승인 대기**(즉시 공개 아님) | 올리자마자 전시 |
+| 올린 선생님 안내 | 「아직 전시관에는 보이지 않아요. 관리자가 확인한 뒤에 전시돼요」(거짓 없이) | 서버가 `status:'published'` 로 답하면 「전시관에 걸렸어요」 |
+| 내리기 | 관리자 화면 「🔗 최근 올라온 링크」의 「⬇ 내리기」 = 기존 `galleryHide`(비공개) — **이미 동작** | — |
+| 일괄 승인 | 관리자가 대기 중인 링크를 하나씩 「승인하고 전시」 | 불필요 |
+| 신고 | 단추는 있으나 옛 서버는 `galleryReport` 를 몰라서 「지금은 신고를 받지 못해요, 관리자께 직접 알려 주세요」라고 솔직히 안내 | 신고 건수 기록·관리자 화면 표시 |
+
+**고침안(개념 코드, 같은 잠금 안에서)**
+```javascript
+/** galUpload_ 의 appendRow 직후(링크 줄일 때만) 부른다. 실패하면 줄은 「대기」로 그대로 남고 응답은 status:'pending' → 화면이 정확히 「관리자 확인 뒤 전시」로 안내해요(되돌릴 것 없음). */
+function galAutoPublishLink_(o) {
+  var R = galRules_(), tok = galToken_();
+  if (galLinkProblem_(o.url, R.rules)) return false;                    // 규칙을 다시 통과해야만(화면을 믿지 않아요)
+  var entry = galIndexEntry_(o, R.rules, 'published', R.hash, galThumbPath_(o));
+  entry.type = 'link'; entry.kind = 'link'; entry.url = o.url; entry.file = ''; entry.approvedBy = '자동(사후 검토)';
+  var commit = galIndexUpdate_(tok, function (idx) { var pos = -1; idx.apps.forEach(function (a, i) { if (a.id === o.id) pos = i; }); if (pos >= 0) idx.apps[pos] = entry; else idx.apps.push(entry); }, '링크 ' + o.id + ' 즉시 공개');
+  galSet_(o, { status: GAL_ST.pub, by: '자동', byAt: galNow_(), commit: commit });
+  return true;
+}
+// galUpload_ 끝: var pub = false; if (kind === 'link') { try { pub = galAutoPublishLink_(rowObj); } catch (e) { pub = false; } }
+//   return { ok: true, id: id, status: pub ? 'published' : 'pending', message: pub ? '바로 전시했어요.' : '올렸어요. 관리자가 확인한 뒤에 갤러리에 나와요.', ... };
+// 호환 표식 카드(옛 html 길)도 같은 규칙으로 자동 공개하려면 tags 에 '링크' · sources == '링크(주소가 글로 적힌 카드)' · how 첫 줄이 '[에이랩링크:v1] ' 일 때만 같은 함수를 부르되, 파일(app.html.txt)을 GitHub 에 올리는 기존 galApprove_ 과정을 그대로 써야 해요(권장: 새 서버의 type:'link' 만 즉시 공개).
+
+/** 신고: 화면이 {action:'galleryReport', id, token} 을 보내요(이름 없음). 기기 열쇠 해시로 같은 기기 중복 제거, 건수만 시트 「갤러리신고」(시각·작품 id·기기해시)에 쌓고 galleryList 줄에 reports 건수를 실어요. */
+function galReport_(b) {
+  var id = String(b.id || ''), dev = msgHash_(msgTok_(b.token != null ? b.token : b.tok)).slice(0, 16);
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(id)) throw userErr_('bad', '작품 번호가 맞지 않아요.');
+  if (msgOver_('gal:rep:' + dev + ':' + msgBucket_('yyyyMMdd'), 20, 90000)) throw userErr_('limit', '오늘은 신고를 더 보낼 수 없어요.');
+  var sh = galReportSh_(); // 새 시트 헬퍼(없으면 만들기)
+  var rows = sh.getDataRange().getValues(); for (var i = 0; i < rows.length; i++) if (rows[i][1] === id && rows[i][2] === dev) return { ok: true, dup: true };
+  sh.appendRow([galNow_(), id, dev]);
+  // 선택: 서로 다른 기기 3곳 이상이 신고하면 자동으로 비공개(galHide_ 와 같은 index 갱신) — 되돌리기는 관리자 「다시 공개」
+  return { ok: true };
+}
+// doPost 분기: if (a === 'galleryReport') return galReport_(b);   // 관리자 인증 없음(익명), 위 한도·중복 제거만
+```
+관리자 화면의 「🔗 최근 올라온 링크」는 서버가 줄마다 `reports`(숫자)를 실어 주면 「⚑ 신고 N건」을 보여 줘요(없으면 안 보여요).
+
 ## 7. 확인 못 한 것
 
 - 진짜 Apps Script 에서의 실행(시험은 구글·GitHub 가짜). 특히 `Utilities`·`LockService` 같은 실제 서비스와의 상호작용은 배포 뒤 4번 시험으로 확인해 주세요.

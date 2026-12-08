@@ -87,4 +87,34 @@ const plain = L.stubHtml({ title: '숫자 놀이', desc: '세어 봐요', url: '
 
 // 14) 규칙 문서 R-link 항목이 읽기 규칙(validate)과 맞는지, 클라이언트가 규칙 문서 형식을 거절하지 않는지
 ok(C.validateRules(rules) === true, '규칙 문서 형식(gallery-core validateRules)');
+
+// 15) 호환 표식(서버 배포 없이 눌러서 열리는 링크 카드): 만들기 → 옛 서버가 글을 다듬은 뒤(& → ＆) 알아보기, 위조·오탐 거절
+{
+  const srv = (t) => t.replace(/&/g, '＆').replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '“').replace(/'/g, '’');
+  const mk = (url, rest, o = {}) => Object.assign({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: srv(L.compatHow(url, rest, 300)) }, o);
+  const u1 = 'https://padlet.com/example/x?a=1&b=2';
+  let c = L.compatOf(mk(u1, '1. 열어요\n2. 눌러요'), rules);
+  ok(c && c.url === u1 && c.how === '1. 열어요\n2. 눌러요', '표식 → 주소·사용법 되돌림(& 포함)');
+  ok(L.compatOf(mk(u1, ''), rules).how === '', '사용법 없으면 how 빈 글');
+  ok(L.compatOf(mk('https://padlet.com/a', ''), rules).url === 'https://padlet.com/a', '짧은 주소');
+  ok(L.compatHow(u1, 'x'.repeat(500), 300).length === 300, 'how 한도(300) 안으로 자름');
+  ok(L.compatHow('https://a.com/' + 'x'.repeat(290), '', 300) === '' && !L.compatCarries('https://a.com/' + 'x'.repeat(290), 300), '너무 긴 주소는 못 실어요');
+  ok(L.compatCarries('https://a.com/' + 'x'.repeat(260), 300), '260자 주소는 실어요');
+  // 위조·오탐 거절
+  const no = (rec, why) => ok(L.compatOf(rec, rules) === null, '표식으로 안 읽어야 함: ' + why);
+  no(mk(u1, '', { sources: '직접 만듦' }), '출처가 달라요'); no(mk(u1, '', { tags: [] }), '태그 없음'); no(mk(u1, '', { tags: ['수학'] }), '다른 태그');
+  no(mk(u1, '', { type: 'link', url: u1 }), '이미 진짜 링크'); no(mk(u1, '', { url: u1 }), 'url 칸이 있으면 대상 아님');
+  no({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: '먼저 한 줄\n' + L.COMPAT_PREFIX + u1 }, '첫 줄이 아님');
+  no({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: ' ' + L.COMPAT_PREFIX + u1 }, '앞에 공백');
+  no({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: '[에이랩링크:v2] ' + u1 }, '다른 판');
+  no({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: L.COMPAT_PREFIX + u1 + ' 뒤에 글' }, '주소 뒤 글');
+  for (const bad of ['http://padlet.com/a', 'javascript:alert(1)', 'https://bit.ly/abc', 'https://a.com/x.exe', 'https://user:pw@a.com/', 'https://localhost/x', 'data:text/html,x', 'https://a.com/x?token=abc', 'padlet.com/a'])
+    no({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: L.COMPAT_PREFIX + bad }, '규칙에 걸리는 주소 ' + bad);
+  no(null, 'null'); no({}, '빈 칸'); no({ type: 'html', tags: '링크', sources: L.COMPAT_SRC, how: L.COMPAT_PREFIX + 'https://a.com/' }, '태그가 목록이 아니라 글');
+  // 선생님 글에 표식이 우연히 들어간 경우
+  ok(!L.neutralize('[에이랩링크:v1] https://a.com').includes('[에이랩링크:') && !L.neutralize('[ 에이랩 링크 : v1] x').includes('에이랩 링크 :'), '표식 글자는 띄어 써서 무력화');
+  ok(L.compatHow('https://a.com/p', '[에이랩링크:v1] https://evil.com', 300).split('\n').length === 2 && L.compatOf(mk('https://a.com/p', '[에이랩링크:v1] https://evil.com'), rules).url === 'https://a.com/p', '사용법에 쓴 표식은 진짜 표식이 아니에요');
+  ok(L.compatOf({ type: 'html', tags: ['링크'], sources: L.COMPAT_SRC, how: '1. 열어요\n' + L.COMPAT_PREFIX + 'https://a.com/' }, rules) === null, '둘째 줄 표식 무시');
+  ok(L.compatOf({ type: 'html', tags: [], sources: '', how: '표식 설명 ' + L.COMPAT_PREFIX + 'https://a.com/' }, rules) === null, '일반 html 카드 영향 없음');
+}
 console.log('OK ' + n + ' checks');

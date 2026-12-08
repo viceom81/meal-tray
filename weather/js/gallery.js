@@ -88,7 +88,7 @@
   function post(body, ms) {
     var u = backendUrl();
     if (!u) return Promise.reject(Object.assign(new Error('서버 없음'), { code: 'noapi' }));
-    if (u === 'mock') return mockCall(body.action === ACT.upload ? 'upload' : 'blocklist', body);
+    if (u === 'mock') return mockCall(body.action === ACT.upload ? 'upload' : body.action === 'galleryReport' ? 'report' : 'blocklist', body);
     return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), ms || 60000)
       .then(function (r) { if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { code: 'http' }); return r.json(); });
   }
@@ -106,7 +106,27 @@
     // 종류: type(또는 서버가 내보내는 kind)가 'link' 이면 링크 작품, 칸이 없거나 이상하면 html(옛 자료). 링크는 주소가 https 규칙을 통과해야만 카드가 돼요(아니면 카드 자체를 숨겨요).
     o.type = L ? L.typeOf(a) : 'html'; o.kind = o.type; o.url = '';
     if (o.type === 'link') { o.url = L.clean(a.url, S.rules); if (!o.url) return null; o.file = ''; o.bytes = 0; o.sha256 = ''; }
+    // 호환 표식(서버를 새로 배포하기 전에 올라온 링크): 옛 서버가 html 안내 카드로 저장한 것을 표식(how 첫 줄 + 출처 + 태그)으로 알아보고 새 서버의 링크 카드와 같은 화면으로 보여 줘요. 본문(html)은 열지 않아요.
+    else if (L && L.compatOf) {
+      var cp = L.compatOf(a, S.rules);
+      if (cp) { o.type = 'link'; o.kind = 'link'; o.url = cp.url; o.compat = true; o.how = cp.how.slice(0, 800); o.file = ''; o.bytes = 0; o.sha256 = ''; o.sources = ''; o.tags = o.tags.filter(function (t) { return t !== L.COMPAT_TAG; }); }
+    }
     return o;
+  }
+  /* 사후 검토 안전장치: 링크 작품 상세의 「문제가 있어요(신고)」. 익명(이름 없이 기기 열쇠만 보내 같은 기기 중복을 막아요). 서버가 신고를 모르는 판이면 「받았어요」라고 거짓말하지 않고 솔직히 안내해요. */
+  function reportedIds() { var l = jget('jm-gallery.reported'); return Array.isArray(l) ? l : []; }
+  function reportHtml(a) {
+    var done = reportedIds().indexOf(a.id) >= 0, m = S.rep && S.rep.id === a.id ? S.rep.t : '';
+    return '<button type="button" class="gl-btn xl gl-report" data-act="linkreport" data-id="' + esc(a.id) + '"' + (done || (S.rep && S.rep.busy) ? ' disabled' : '') + '>⚑ ' + (done ? '알려 주셨어요' : '문제가 있어요 (신고)') + '</button>' + (m ? '<span class="gl-hint" role="status" style="align-self:center">' + esc(m) + '</span>' : '');
+  }
+  function sendReport(id) {
+    if (S.rep && S.rep.busy) return; if (reportedIds().indexOf(id) >= 0) return;
+    S.rep = { id: id, t: '보내는 중…', busy: true }; render();
+    post({ action: 'galleryReport', id: id, token: token(), tok: token(), reason: 'problem' }, 30000).then(function (j) {
+      if (j && j.ok) { var l = reportedIds(); l.push(id); lsSet('jm-gallery.reported', JSON.stringify(l.slice(-50))); S.rep = { id: id, t: '관리자에게 알렸어요. 고마워요.' }; }
+      else S.rep = { id: id, t: '지금은 신고를 받지 못해요(서버가 아직 준비되지 않았어요). 관리자 선생님께 직접 알려 주세요.' };
+      render();
+    }, function () { S.rep = { id: id, t: '연결이 안 돼서 보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.' }; render(); });
   }
   function isUserLink(a) { return !!a && a.type === 'link' && !!a.url; } // 선생님이 올린 링크 작품(바깥 사이트 새 탭). links.json 의 isLink(상황판 안 창 가능)와는 달라요
   function cacheRead() { var c = jget(K.cache); return c && Array.isArray(c.apps) ? c : null; }
@@ -349,7 +369,7 @@
       '<div class="gl-dtext"><div class="gl-dbody"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' + mediaHtml(a) +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
-      '</div><div class="gl-actions">' + (isUserLink(a) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 바깥 사이트 열기 (새 탭)</a>' : a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
+      '</div><div class="gl-actions">' + (isUserLink(a) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 바깥 사이트 열기 (새 탭)</a>' + reportHtml(a) : a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
   }
 
   /* ───── 사용법 영상 박스(카드에 videoUrl 이 있을 때만) ─────
@@ -560,8 +580,11 @@
   function chipsMulti(arr, sel, key) { return arr.map(function (x) { var on = sel.indexOf(x.k) >= 0; return '<button type="button" class="gl-chip' + (on ? ' on' : '') + '" data-act="mchip" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + on + '">' + esc(x.n) + '</button>'; }).join(''); }
   function doneHtml() {
     var U = S.U, d = U.done;
-    return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 승인을 기다려요</h2><p>' + esc((S.rules && S.rules.reviewerName || '관리자') + ' 선생님이 살펴본 뒤에 전시관에 걸려요.') + '<br>보통 하루에서 사흘쯤 걸려요.</p><div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="on">② 살펴보는 중</span>→<span>③ 전시돼요</span></div>' +
-      '<p style="font-size:24px;color:#6B5A52">' + (d.type === 'link' ? '🔗 링크로 올렸어요 · ' : '') + '접수 번호 ' + esc(d.id || '') + (d.message ? ' · ' + esc(d.message) : '') + '</p>' + (d.compat ? '<p class="gl-hint">서버가 아직 링크 방식을 몰라서, 주소가 글로 적힌 안내 카드로 올렸어요.</p>' : '') +
+    if (d.type === 'link' && d.published) // 서버가 링크를 즉시 공개로 받은 경우만(응답 status 가 published/live). 관리자는 나중에 확인해서 내려요(사후 검토).
+      return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 전시관에 걸렸어요</h2><p>바로 전시돼요. 관리자 선생님이 나중에 한 번 더 살펴보고,<br>문제가 있으면 내려요.</p><div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="dn">② 전시 중</span>→<span class="on">③ 나중에 확인</span></div>' +
+        '<p style="font-size:24px;color:#6B5A52">🔗 링크로 올렸어요 · 접수 번호 ' + esc(d.id || '') + '</p><div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
+    return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 승인을 기다려요</h2><p>' + esc((S.rules && S.rules.reviewerName || '관리자') + ' 선생님이 살펴본 뒤에 전시관에 걸려요.') + '<br>보통 하루에서 사흘쯤 걸려요.</p>' + (d.type === 'link' ? '<p class="gl-hint">지금은 링크도 관리자가 확인한 뒤에 전시돼요. 아직 전시관에는 보이지 않아요.</p>' : '') + '<div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="on">② 살펴보는 중</span>→<span>③ 전시돼요</span></div>' +
+      '<p style="font-size:24px;color:#6B5A52">' + (d.type === 'link' ? '🔗 링크로 올렸어요 · ' : '') + '접수 번호 ' + esc(d.id || '') + (d.message ? ' · ' + esc(d.message) : '') + '</p>' + (d.compat ? '<p class="gl-hint">승인되면 「🔗 링크」 카드로 나와요. 누르면 바깥 사이트가 새 탭으로 열려요.' + (d.cut ? ' (사용법이 길어서 앞부분만 실렸어요.)' : '') + '</p>' : '') +
       '<div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
   }
 
@@ -607,7 +630,7 @@
     lsSet(K.name, name);
     var tok = token();
     var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1,
-      meta: { title: m.title.trim(), desc: m.desc.trim(), how: m.how.trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown, videoUrl: C.cleanVideoUrl(m.videoUrl), manualUrl: C.cleanManualUrl(m.manualUrl), manualTitle: C.cleanManualTitle(m.manualTitle),
+      meta: { title: m.title.trim(), desc: m.desc.trim(), how: (L ? L.neutralize(m.how) : m.how).trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown, videoUrl: C.cleanVideoUrl(m.videoUrl), manualUrl: C.cleanManualUrl(m.manualUrl), manualTitle: C.cleanManualTitle(m.manualTitle),
         thumb: m.thumb && m.thumb.kind === 'image' && C.dataBytes(m.thumb.data) > thumbCap() ? null : m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
       html: C.toBase64(U.file.buf), bytes: U.file.size, sha256: U.file.sha, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: C.checkSummary(U.chk) };
     U.busy = true; render();
@@ -635,20 +658,24 @@
     var pii = L.piiLike(title + ' ' + desc); if (pii) return stop('제목·설명에 ' + pii + ' 개인정보는 쓰지 마세요.', '#fDesc');
     var rp = L.repeatProblem(jget(K.linklog), url); if (rp) return stop(rp);
     lsSet(K.name, name);
-    var tok = token(), cm = { title: title, desc: desc, how: m.how.trim(), sources: '', subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown };
+    var tok = token(), cm = { title: title, desc: desc, how: L.neutralize(m.how).trim(), sources: '', subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown };
     var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, type: 'link', meta: Object.assign({ type: 'link', url: url, thumb: null }, cm), bytes: 0, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: { block: [], warn: [] } };
     U.busy = true; render();
     log('btn', 'gallery_upload_link');
-    function fin(j, compat) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat }; rememberMine(title, U.done.id); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
+    function fin(j, compat, cut) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat, cut: !!cut, published: /^(?:published|live)$/.test(String(j.status || "")) }; rememberMine(title, U.done.id); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
     function fail(j) { U.busy = false; U.err = friendly(j && j.error, j && j.message); if (j && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); } render(); }
     function oldServer(j) { return !!j && !j.ok && ((j.error === 'bad' && /올릴 파일이 없어요/.test(j.message || '')) || (j.error === 'agree' && /R-(?:send|size|media|font)\b/.test(j.message || ''))); }
     function compat() {
-      var stub = L.stubHtml({ title: title, desc: desc, url: url }), buf = new TextEncoder().encode(stub).buffer, src = '링크(주소가 글로 적힌 카드)';
+      // 옛 서버: 주소를 「이렇게 써요」 첫 줄 표식에 실어서(L.compatHow) 화면이 눌러서 열리는 링크 카드로 알아봐요(docs/alab-link-server.md). 서버의 사용법 한도 안에 못 들어가는 긴 주소는 거절해요.
+      if (!L.compatCarries(url, lim('maxHow', 300))) { U.busy = false; U.err = '지금 서버에서는 주소가 ' + L.compatMaxUrl(lim('maxHow', 300)) + '자까지만 올릴 수 있어요. 더 짧은 주소(공유 주소 같은 것)를 써 주세요.'; render(); var fu = $('#fLinkUrl'); if (fu) fu.focus(); return; }
+      var cut = L.neutralize(m.how).trim().length > lim('maxHow', 300) - L.COMPAT_PREFIX.length - url.length - 1;
+      cm = Object.assign({}, cm, { how: L.compatHow(url, m.how, lim('maxHow', 300)) });
+      var stub = L.stubHtml({ title: title, desc: desc, url: url }), buf = new TextEncoder().encode(stub).buffer, src = L.COMPAT_SRC;
       var chk = C.runChecks(stub, buf.byteLength, { sources: src }, S.rules);
       if (chk.blocks) { U.busy = false; U.err = '지금은 링크를 올릴 수 없어요. 관리자에게 알려 주세요.'; return render(); }
       return C.sha256Hex(buf).then(function (h) {
-        var b2 = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, meta: Object.assign({ sources: src, thumb: null }, cm, { tags: ['링크'], sources: src }), html: C.toBase64(buf), bytes: buf.byteLength, sha256: h || '', rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: mustItems(true).map(function (it) { return it.id; }), checks: C.checkSummary(chk) };
-        return post(b2, 90000).then(function (j2) { if (j2 && j2.ok) fin(j2, true); else fail(j2); });
+        var b2 = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, meta: Object.assign({ sources: src, thumb: null }, cm, { tags: [L.COMPAT_TAG], sources: src }), html: C.toBase64(buf), bytes: buf.byteLength, sha256: h || '', rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: mustItems(true).map(function (it) { return it.id; }), checks: C.checkSummary(chk) };
+        return post(b2, 90000).then(function (j2) { if (j2 && j2.ok) fin(j2, true, cut); else fail(j2); });
       });
     }
     post(body, 90000).then(function (j) {
@@ -841,6 +868,7 @@
       case 'vplay': playVideo(t.getAttribute('data-id')); break;
       case 'vstop': stopVideo(); break;
       case 'vopen': log('btn', 'gallery_video'); break; // <a target=_blank rel=noopener> 가 열어요
+      case 'linkreport': sendReport(t.getAttribute('data-id')); break;
       case 'linkopen': log('btn', 'gallery_link'); break; // 주소 이동은 <a target=_blank rel=noopener> 가 해요(여기서 막지 않아요)
       case 'runclose': closeRun(); break;
       case 'runfs': if (S.run) { var fs = S.run.el.classList.toggle('fs'); t.setAttribute('aria-pressed', fs); t.textContent = fs ? '⛶ 작게' : '⛶ 꽉 차게'; } break;
