@@ -12,7 +12,10 @@
   'use strict';
   var CFG = (global.WEATHER_CONFIG && global.WEATHER_CONFIG.news) || {};
   var API = 'https://open.neis.go.kr/hub/SchoolSchedule';
-  var ATPT = CFG.atpt || 'B10', SCHUL = CFG.school || '7010457', COURSE = CFG.course || '초등학교';
+  // 닫힌 실패(2026-12-08): 정문이 아닌 학교는 학교 코드가 없으면 정문 코드(B10/7010457)로 돌아가지 않아요 → 소식 칸은 「확인 못 함」(날짜 한 줄만)
+  var SCX = global.JMSchool || null, STRICT = !!(SCX && SCX.strict);
+  var ATPT = CFG.atpt || (STRICT ? '' : 'B10'), SCHUL = CFG.school || (STRICT ? '' : '7010457'), COURSE = CFG.course || '초등학교';
+  function failSoft(code) { try { if (SCX && SCX.failSoft) SCX.failSoft('news', code, ['news']); } catch (e) {} }
   var DAYS = CFG.days || 30, MAX = CFG.maxItems || 4, TTL = (CFG.cacheHours || 6) * 3600000;
   var LS = 'jm-weather.news.v1';
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -100,6 +103,7 @@
   // opts.course: 나이스 학교급 이름(초등학교·중학교·고등학교·전공과, '' = 전체). 없으면 config.js 의 값
   function load(today, opts) {
     today = today || new Date();
+    if (!ATPT || !SCHUL) return Promise.resolve({ live: false, closed: true, events: [], items: null }); // 학교 코드 없음(신고는 학교 설정 점검이 이미 보냈어요)
     var course = opts && opts.course != null ? opts.course : COURSE;
     var from = ymd(today), to = ymd(addDays(today, DAYS)), key = CFG.key || '';
     var cached = readCache(from, course);
@@ -114,6 +118,7 @@
     }).catch(function (e) {
       console.warn('[정문 소식] 학사일정을 못 받았어요(보관한 일정 또는 날짜 한 줄만):', e && e.message);
       try { var old = JSON.parse(localStorage.getItem(LS) || 'null'); if (old && old.events) return { live: true, stale: true, events: old.events, items: lines(old.events, today) }; } catch (x) {}
+      failSoft('fetch');
       return { live: false, events: [], items: null };
     });
   }

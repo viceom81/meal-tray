@@ -231,6 +231,12 @@
     "busPhrase": false,
     "devnote": false
   },
+  "services": {
+    "traffic-light": {
+      "on": false,
+      "ver": "1.0"
+    }
+  },
   "servers": {
     "msgApiUrl": "https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec",
     "statsUrl": "",
@@ -285,8 +291,12 @@
     }
   },
   "specialClass": {
-    "name": "",
-    "note": "특수학급 이름·반은 확인 필요(나이스 반 정보에 없음) — 2단계"
+    "name": "통합교육실1·2",
+    "rooms": [
+      "통합교육실1",
+      "통합교육실2"
+    ],
+    "note": "특수학급 이름·반은 확인 필요(나이스 반 정보에 없음) — 2단계 · 복도 명판 사진으로 통합교육실1·2 확인(2026-12)"
   },
   "check": [
     "lat",

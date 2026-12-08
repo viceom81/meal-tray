@@ -20,7 +20,11 @@
   'use strict';
   var API = 'https://open.neis.go.kr/hub/SchoolSchedule';
   var SCP = (global.JMSchool && global.JMSchool.profile) || null; // 여러 학교(../weather/js/school.js): 상황판과 같은 학교
-  var SCHOOL = SCP && SCP.code ? { atpt: SCP.atpt || 'B10', code: SCP.code, name: SCP.name || '', level: SCP.level } : { atpt: 'B10', code: '7010457', name: '서울정문학교' };
+  // 닫힌 실패(2026-12-08): 정문이 아닌 학교는 학교 코드가 없으면 정문 코드(B10/7010457)로 돌아가지 않아요 → closed(나이스를 부르지 않고 공휴일만, 신고는 학교 설정 점검이 보내요)
+  var JS = global.JMSchool || null;
+  var SCHOOL = JS && JS.ident && SCP ? (function () { var r = JS.ident('calendar'); return r.ok ? { atpt: r.atpt, code: r.code, name: SCP.name || '', level: SCP.level } : { atpt: '', code: '', name: SCP.name || '', level: SCP.level, closed: true }; })()
+    : SCP && SCP.code ? { atpt: SCP.atpt || 'B10', code: SCP.code, name: SCP.name || '', level: SCP.level } : { atpt: 'B10', code: '7010457', name: '서울정문학교' };
+  function failSoft(code) { try { if (JS && JS.failSoft && !SCHOOL.closed) JS.failSoft('calendar', code, ['calendar']); } catch (e) {} }
   var LS = 'jm-weather.cal.';
   var K_SCHED = LS + 'sched.', K_SET = LS + 'settings.v1';
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -83,6 +87,7 @@
 
   // ===== 나이스 =====
   function call(from, to, course) {
+    if (SCHOOL.closed) return Promise.reject(Object.assign(new Error('학교 정보 없음'), { closed: true })); // 정문 코드로 나가지 않아요
     var key = lsRaw('jm-weather.tt.neisKey') || '';
     if (SCHOOL.level && SCHOOL.level !== 'sps') course = ''; // 일반 학교(초·중·고)는 과정 나누기 없이
     var q = 'Type=json&pIndex=1&pSize=' + (key ? 1000 : 5) + '&ATPT_OFCDC_SC_CODE=' + SCHOOL.atpt + '&SD_SCHUL_CODE=' + SCHOOL.code +
@@ -125,7 +130,7 @@
         lsSet(K_SCHED + key, { at: Date.now(), rows: rows });
         res({ rows: rows, src: 'live' });
       }).catch(function (e) {
-        if (c && c.rows) res({ rows: c.rows, src: 'stale' }); else rej(e);
+        if (c && c.rows) res({ rows: c.rows, src: 'stale' }); else { failSoft('fetch'); rej(e); }
       });
     });
     p.catch(function () { delete months[key]; });

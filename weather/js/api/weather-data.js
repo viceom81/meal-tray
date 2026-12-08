@@ -607,6 +607,13 @@ export async function getBoardData(options = {}) {
   const staleMs = (cfg.staleMaxHours == null ? 6 : cfg.staleMaxHours) * 3600000;   // 새로 못 받을 때 보관 값을 더 쓰는 한도
   const dustStaleMs = (cfg.dustStaleMaxHours == null ? 3 : cfg.dustStaleMaxHours) * 3600000;
 
+  // 닫힌 실패(2026-12-08): 학교 좌표가 없으면(정문이 아닌 학교의 프로필에 값이 없을 때) 정문 좌표로 돌아가지 않고 네트워크도 부르지 않아요 → 「예시」 표시 자료(isSample)
+  if (typeof cfg.lat !== 'number' || typeof cfg.lon !== 'number' || !isFinite(cfg.lat) || !isFinite(cfg.lon)) {
+    errors.push('학교 위치(좌표)를 몰라서 날씨를 확인하지 못했어요');
+    if (!cfg.mockWhenOffline) throw new Error('날씨 자료를 받지 못했어요: ' + errors.join(' / '));
+    const mc = mockSeries(now, cfg);
+    return buildBoard(mc.weather, mc.dust, { cfg, now, errors, net: { weather: {}, dust: {} } });
+  }
   if (fresh && !options.force) {
     try { return buildBoard(cache.weather, cache.dust, { cfg, now, fromCache: true }); } catch (e) { errors.push('cache ' + e.message); }
   }
@@ -657,6 +664,7 @@ export async function getBoardData(options = {}) {
     } else errors.push('cache 보관 날씨가 ' + Math.round(age / 3600000) + '시간 지나 쓰지 않아요');
   }
   if (!cfg.mockWhenOffline) throw new Error('날씨 자료를 받지 못했어요: ' + errors.join(' / '));
+  try { if (globalThis.JMSchool && globalThis.JMSchool.failSoft) globalThis.JMSchool.failSoft('weather', 'no-data', ['weather', 'dust']); } catch (e) { /* 신고가 안 가도 화면은 그대로 */ }   // 날씨 칸이 예시 자료로 대신될 때(보관 값도 없을 때) 신고
   const m = mockSeries(now, cfg);
   if (NET) NET.usage('sample');
   return buildBoard(m.weather, dust && !dustStale ? dust : m.dust, { cfg, now, errors, net: { weather: infoW, dust: infoD } });

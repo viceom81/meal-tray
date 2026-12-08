@@ -7,7 +7,9 @@
  * 학교 정하기(2026-12-08 개정, docs/school-isolation.md): 주소 ?school=<id> > 상황판 안의 창이면 부모 창의 학교 > 이 탭에서 이어 온 값(sessionStorage 'jm.school.tab',
  *   같은 출처 안에서 넘어온 이동일 때만) > 기본 jeongmun. 기기에 기억하는 값(localStorage 'jm.school')은 더 이상 쓰지 않고 접속할 때 지워요(옛 오염 복구).
  *   → 학교 지정이 없는 새 접속(주소 직접 입력·북마크·설치 앱·새 탭)은 항상 정문이에요.
- * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id)=주소 이동, url(href)=학교 값 이어 붙인 주소, patchConfig(cfg) }
+ *   ※ 주소에 ?school= 값이 있는데 모르는 학교면(오타 등) 정문으로 열지 않고 「학교를 찾을 수 없어요」 안내만 보여요(원칙 3, docs/school-protection.md). ?school= 가 없을 때는 위 차례 그대로.
+ * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id)=주소 이동, url(href)=학교 값 이어 붙인 주소, patchConfig(cfg),
+ *        service(id)={on,ver}=서비스 스위치(docs/school-services.md: 모르는 서비스·프로필에 없는 서비스는 꺼짐) }
  * 저장: 정문(기본)은 아무것도 바꾸지 않아요. 다른 학교면 이 탭의 localStorage·sessionStorage 를 「앞말 붙인 보관함」으로 바꿔 끼워요
  *       (둘러보기 tour-guard.js 와 같은 방식) → 모든 기존 코드가 그대로 학교별 저장을 써요. 공용 칸: 'jm.school' 만.
  * 시험: node test/school/school.test.mjs (이 파일의 순수 함수 JMSchoolCore 를 씀)
@@ -21,17 +23,25 @@
   var SHARED = { 'jm.school': 1 };
   // 정문 전용 기능: 정문 캐릭터 학교가 아니면 프로필에 없을 때 끔
   var JM_ONLY = { jmNews: 1, eventBroadcast: 1, suggest: 1, mascot: 1, busPhrase: 1, devnote: 1 };
+  // 서비스 스위치 표(코드에 내장한 최소 정보 — 네트워크로 카탈로그를 불러오지 않아요). services/catalog.json 과 같아야 해요(시험·검사 도구가 확인).
+  // scope: all(모든 학교)·selected(고른 학교)·school-only(owner 학교만) / status: planned 는 아직 코드가 없어 항상 꺼짐
+  var SERVICES = {
+    'traffic-light': { scope: 'all', status: 'planned' },
+    'meal-photos': { scope: 'selected', status: 'active' }
+  };
 
   /* ───────── 순수 함수(node 시험) ───────── */
   var Core = {
-    DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY,
-    /** o = { query: '?school=..', parentId, tabId(이 탭에서 이어 온 값 — 같은 출처 이동일 때만 넘겨요), known: {id:1}, def } → { id, from: 'query'|'parent'|'tab'|'default' }
+    DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY, SERVICES: SERVICES,
+    /** o = { query: '?school=..', parentId, tabId(이 탭에서 이어 온 값 — 같은 출처 이동일 때만 넘겨요), known: {id:1}, def } → { id, from: 'query'|'parent'|'tab'|'default' } (모르는 ?school= 값이면 { id: null, from: 'invalid' })
      *  ※ o.stored(기기에 기억한 값)는 일부러 무시해요: 같은 출처의 주소 없는 접속까지 학교가 바뀌던 사고(2026-12-08)의 원인. */
     resolveId: function (o) {
       o = o || {};
       var known = o.known || {}, def = o.def || DEFAULT_ID, q = null;
       try { q = new URLSearchParams(o.query || '').get('school'); } catch (e) { q = null; }
       q = q ? String(q).trim().toLowerCase() : '';
+      // 원칙 3(닫힌 실패): ?school= 가 적혀 있는데 모르는 학교면 다른 학교(정문)로 열지 않아요 → id 없음, 안내 화면만
+      if (q && !Object.prototype.hasOwnProperty.call(known, q)) return { id: null, from: 'invalid' };
       if (q && known[q]) return { id: q, from: 'query' };
       if (o.parentId && known[o.parentId]) return { id: o.parentId, from: 'parent' };
       if (o.tabId && known[o.tabId]) return { id: o.tabId, from: 'tab' };
@@ -95,6 +105,86 @@
     },
     /** 프로필 < 원격 < 주소 */
     mergeFeatures: function (profileF, remoteF, urlF) { return Object.assign({}, profileF || {}, Core.cleanFeatures(remoteF), Core.cleanFeatures(urlF)); },
+    /** 서비스 스위치: 프로필 services[id] = { on, ver } 를 봐요. 표(table, 기본 SERVICES)에 없거나 프로필에 없거나 on 이 true 가 아니면 꺼짐(닫힌 기본값).
+     *  school-only 는 owner 학교에서만, planned(코드 없음)는 항상 꺼짐. → { on, ver, why } (why: 꺼진 까닭 — 'unknown'|'unset'|'planned'|'not-owner') */
+    service: function (profile, id, table) {
+      var own = Object.prototype.hasOwnProperty, tb = table || SERVICES, off = function (why) { return { on: false, ver: '', why: why }; };
+      if (typeof id !== 'string' || !own.call(tb, id)) return off('unknown');
+      var def = tb[id], sv = profile && profile.services && typeof profile.services === 'object' && own.call(profile.services, id) ? profile.services[id] : null;
+      if (!sv || sv.on !== true) return off('unset');
+      if (def.status === 'planned') return off('planned');
+      if (def.scope === 'school-only' && (!def.owner || !profile || profile.id !== def.owner)) return off('not-owner');
+      return { on: true, ver: typeof sv.ver === 'string' ? sv.ver : '', why: '' };
+    },
+    /* ───── 닫힌 실패(2026-12-08, failclosed) ─────
+     * 다른 학교(정문이 아닌 학교)의 프로필에 값이 없거나 틀리면, 코드에 들어 있는 「정문 기본값」(나이스 코드·좌표·격자·소식 코드…)으로 조용히 돌아가지 않고
+     * 그 칸만 「확인 못 함」으로 두고 관리자에게 고장 신고를 보내요. 정문(기본 학교) 자신은 지금처럼 기본값을 써요(정문 자신의 값). */
+    ID_RE: /^[a-z][a-z0-9-]{1,23}$/, // 서버(Code.gs HUB_SCHOOL_RE)와 같은 모양
+    /** 프로필이 칸마다 쓰는 값을 제대로 갖고 있는지 → [{ slot, code, affects[] }] (has: 기능 켜짐 확인, 없으면 모두 켜짐으로 봐요) */
+    problems: function (p, has) {
+      has = has || function () { return true; };
+      if (!p || typeof p !== 'object') return [{ slot: 'school', code: 'no-profile', affects: ['all'] }];
+      var out = [], num = function (v) { return typeof v === 'number' && isFinite(v); }, S = p.servers && typeof p.servers === 'object' ? p.servers : {};
+      if (!/^[A-Z]\d{2}$/.test(String(p.atpt || '')) || !/^\d{7}$/.test(String(p.code || ''))) out.push({ slot: 'school-code', code: 'no-code', affects: ['meal', 'timetable', 'calendar', 'news'] });
+      if (!num(p.lat) || !num(p.lon) || p.lat < 32 || p.lat > 39.5 || p.lon < 123 || p.lon > 132.5) out.push({ slot: 'weather', code: 'no-coord', affects: ['weather', 'dust', 'sun'] });
+      if (!/^(els|mis|his|sps)$/.test(String(p.level || ''))) out.push({ slot: 'timetable', code: 'no-level', affects: ['timetable'] });
+      if (has('dust') && !p.airStation) out.push({ slot: 'airquality', code: 'no-station', affects: ['dust'] });
+      if (has('msgbox') && !S.msgApiUrl) out.push({ slot: 'msgbox', code: 'no-server', affects: ['msgbox'] });
+      else if (has('msgbox') && !p.msgboxSchool) out.push({ slot: 'msgbox', code: 'no-school-tag', affects: ['msgbox'] });
+      if (has('gallery') && !S.galleryBase) out.push({ slot: 'gallery', code: 'no-base', affects: ['gallery'] });
+      if (!p.name) out.push({ slot: 'identity', code: 'no-name', affects: ['title'] });
+      if (!p.manifest) out.push({ slot: 'identity', code: 'no-manifest', affects: ['install'] });
+      return out;
+    },
+    /** 나이스 학교 지정: 정문(isDef)은 값이 없으면 정문 기본값(그 자신의 값), 다른 학교는 값이 없으면 ok:false(쓰지 않아요) → { ok, atpt, code, level, fallback } */
+    ident: function (p, isDef) {
+      p = p || {};
+      var good = /^[A-Z]\d{2}$/.test(String(p.atpt || '')) && /^\d{7}$/.test(String(p.code || ''));
+      if (isDef) return { ok: true, atpt: good ? p.atpt : 'B10', code: good ? p.code : '7010457', level: p.level || 'sps', fallback: !good };
+      return { ok: good, atpt: good ? p.atpt : '', code: good ? p.code : '', level: /^(els|mis|his|sps)$/.test(String(p.level || '')) ? p.level : '', fallback: false };
+    },
+    /** 기기 종류(개인 식별 없이 폰·태블릿·PC 정도만) */
+    deviceKind: function (ua) {
+      ua = String(ua || '');
+      if (/iPad|Tablet|SM-T|Nexus 7|Nexus 9/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'tablet';
+      if (/Mobi|iPhone|Android/i.test(ua)) return 'phone';
+      return ua ? 'pc' : 'unknown';
+    },
+    failClean: function (v, re, dflt) { v = String(v == null ? '' : v).trim().toLowerCase(); return re.test(v) ? v : dflt; },
+    /** 같은 고장(학교·칸·오류)은 1시간에 한 번만, 기기 하루 8번까지. thr = { k:{key:ms}, d:'YYYY-MM-DD', n } → { ok, thr, why } */
+    failAllow: function (thr, key, now, day) {
+      thr = thr && typeof thr === 'object' ? thr : {}; thr.k = thr.k && typeof thr.k === 'object' ? thr.k : {};
+      var HOUR = 3600000, MAXDAY = 8, ks = Object.keys(thr.k);
+      ks.forEach(function (x) { if (!(now - thr.k[x] < HOUR) && !(thr.k[x] > now)) delete thr.k[x]; });
+      if (thr.k[key] != null && now - thr.k[key] < HOUR && thr.k[key] <= now) return { ok: false, thr: thr, why: 'throttled' };
+      if (thr.d !== day) { thr.d = day; thr.n = 0; }
+      if ((thr.n || 0) >= MAXDAY) return { ok: false, thr: thr, why: 'day-cap' };
+      thr.k[key] = now; thr.n = (thr.n || 0) + 1;
+      var all = Object.keys(thr.k); if (all.length > 30) all.sort(function (a, b) { return thr.k[a] - thr.k[b]; }).slice(0, all.length - 30).forEach(function (x) { delete thr.k[x]; });
+      return { ok: true, thr: thr, why: '' };
+    },
+    /** 고장 신고 본문: 학교 id·칸·오류 종류·시각·주소의 학교 지정·기기 종류만. 이름·PIN·열쇠·학생 정보는 넣지 않아요. */
+    failBody: function (o) {
+      o = o || {};
+      var school = Core.failClean(o.school, Core.ID_RE, 'unknown'), slot = Core.failClean(o.slot, /^[a-z][a-z0-9-]{0,31}$/, 'unknown'), code = Core.failClean(o.code, /^[a-z0-9][a-z0-9-]{0,31}$/, 'unknown');
+      var aff = (Array.isArray(o.affects) ? o.affects : []).map(function (x) { return Core.failClean(x, /^[a-z][a-z0-9-]{0,31}$/, ''); }).filter(Boolean).slice(0, 8);
+      var q = ''; try { var v = new URLSearchParams(o.search || '').get('school'); q = v == null ? '' : Core.failClean(v, /^[a-z0-9_-]{1,24}$/, '(이상한 값)'); } catch (e) { q = ''; }
+      var at = new Date(o.now || Date.now()), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var z = new Date(at.getTime() + 9 * 3600000), iso = z.getUTCFullYear() + '-' + pad(z.getUTCMonth() + 1) + '-' + pad(z.getUTCDate()) + 'T' + pad(z.getUTCHours()) + ':' + pad(z.getUTCMinutes()) + ':' + pad(z.getUTCSeconds()) + '+09:00';
+      var more = (Array.isArray(o.more) ? o.more : []).slice(0, 8).map(function (x) { return x ? Core.failClean(x.slot, /^[a-z][a-z0-9-]{0,31}$/, '') + '/' + Core.failClean(x.code, /^[a-z0-9][a-z0-9-]{0,31}$/, '') : ''; }).filter(function (x) { return /^[a-z][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/.test(x); });
+      var dev = Core.failClean(o.deviceKind, /^(phone|tablet|pc|unknown)$/, 'unknown');
+      var msg = ['고장 신고(자동)', '학교: ' + school, '칸: ' + slot, '오류: ' + code, more.length ? '함께 발견: ' + more.join(', ') : '', aff.length ? '영향: ' + aff.join(',') : '', '시각: ' + iso, '주소 학교 지정: ' + (q ? '?school=' + q : '(없음)'), '기기: ' + dev].filter(Boolean).join('\n');
+      return { action: 'msgFeedback', app: '고장신고', kind: 'bug', title: ('[고장] ' + school + '/' + slot + '/' + code + (more.length ? ' +' + more.length : '')).slice(0, 60), message: msg, contact: '', page: String(o.page || '').split(/[?#]/)[0].slice(0, 200), ua: dev, ts: +o.now || Date.now(), dev: o.dev || '', school: school === 'unknown' ? undefined : school, website: '' };
+    },
+    /** 서버 답 → sent(보냄 확인) · queue(기기에 두고 나중에) · drop(받지 않는 글 — 다시 보내지 않아요) */
+    failClassify: function (res, err) {
+      var KEEP = { action: 1, busy: 1, rate: 1, server: 1, http: 1, timeout: 1, net: 1, noapi: 1, offline: 1 };
+      if (err) return { what: 'queue', code: err.code || 'net' };
+      if (res && res.ok === true) return { what: 'sent', id: res.id || '' };
+      var c = (res && res.error) || 'server';
+      if (c === 'dup') return { what: 'sent', id: '', dup: true };
+      return KEEP[c] ? { what: 'queue', code: c } : { what: 'drop', code: c };
+    },
     has: function (profile, merged, name) {
       if (merged && Object.prototype.hasOwnProperty.call(merged, name)) return !!merged[name];
       if (JM_ONLY[name] && profile && profile.character !== 'jeongmun') return false;
@@ -127,7 +217,7 @@
       return { next: next, changed: changed, skip: changed.length ? '' : 'same' };
     },
     /** 상황판 설정(WEATHER_CONFIG)에 학교 프로필을 덮어써요. 정문 프로필이면 결과가 지금 config.js 와 똑같아야 해요(시험). */
-    patchConfig: function (cfg, p, has) {
+    patchConfig: function (cfg, p, has, strict) {
       if (!cfg || !p) return cfg;
       has = has || function () { return true; };
       var S = p.servers || {};
@@ -168,6 +258,19 @@
         if (cfg.studyReady) cfg.studyReady.mascot = false;
       }
       if (p.character && p.character !== 'jeongmun') cfg.ledItems = ['{today}이에요'];
+      if (strict) { // 닫힌 실패: 프로필에 값이 없는 칸은 config.js 의 정문 값이 남지 않게 비워요(그 칸은 「확인 못 함」)
+        var bad = {}; Core.problems(p, has).forEach(function (x) { bad[x.slot] = 1; });
+        if (cfg.kma) {
+          if (bad.weather) { cfg.kma.lat = null; cfg.kma.lon = null; }
+          if (bad.weather || !(p.kma && p.kma.nx && p.kma.ny)) { cfg.kma.nx = null; cfg.kma.ny = null; } // 격자는 이 학교 좌표로 계산(정문 격자 유지 금지)
+        }
+        if (bad['school-code'] && cfg.news) { cfg.news.atpt = ''; cfg.news.school = ''; }
+        if (bad.airquality && cfg.air) cfg.air.stationName = '';
+        if (bad.msgbox && cfg.suggestBox) cfg.suggestBox.msgApiUrl = '';
+        if (bad.gallery && cfg.gallery) { cfg.gallery.base = ''; cfg.gallery.rulesUrl = ''; cfg.gallery.backend = ''; }
+        if (bad.identity && !p.name) cfg.school = '';
+        if (bad.school) cfg.school = '';
+      }
       return cfg;
     },
     /** 앞말 붙인 보관함(진짜 Storage 를 감싸요) */
@@ -203,11 +306,92 @@
   /* ───────── 브라우저: 학교 정하기 ───────── */
   var REG = W.JM_SCHOOLS || {};
   var known = {}; Object.keys(REG).forEach(function (k) { known[k] = 1; });
+  var synthDefault = !known[DEFAULT_ID]; // 정문 프로필 파일을 못 읽었음(아래에서 고장 신고)
   if (!known[DEFAULT_ID]) { REG[DEFAULT_ID] = { id: DEFAULT_ID, name: '서울정문학교', short: '정문', boardName: '정문학교 상황판', character: 'jeongmun', features: {}, storagePrefix: '' }; known[DEFAULT_ID] = 1; }
   var RL = null, RS = null;
   try { RL = W.localStorage; } catch (e) {}
   try { RS = W.sessionStorage; } catch (e) {}
   var tourOn = !!(W.JMTour && W.JMTour.on);
+
+  /* ───── 고장 신고(2026-12-08, failclosed) ─────
+   * 가는 길: 기존 「앱 의견」 길(메시지함 서버의 msgFeedback, app='고장신고') — 관리자 앱 아이콘 숫자·메시지함 「앱 의견」(안 읽음)·허브 메시지함·메일 알림에 그대로 떠요(새 서버·새 비밀값 없음).
+   * 주소는 코드에 적지 않고 정문 프로필의 메시지함 서버(= 관리자 서버)를 읽어요. 같은 고장은 1시간에 한 번, 기기 하루 8번까지. 못 보내면(인터넷 끊김 등) 이 기기에 최대 5개 두었다가 다시 보내요.
+   * 신고가 실패해도 화면은 계속 움직여요(모든 줄이 try/catch). 정문 정상 화면에서는 아무것도 보내지 않고 저장하지도 않아요. */
+  var FK = { thr: 'jm.fail.thr', q: 'jm.fail.q', dev: 'jm.fail.dev', last: 'jm.fail.last', st: 'jm.fail.st' }, FGAP = 61000, FMAXQ = 5, FDAYS = 3;
+  var fSending = false, fTimer = 0, fCur = { id: '' }, fRO = { url: '' };
+  function fGet(k) { try { return RL ? RL.getItem(k) : null; } catch (e) { return null; } }
+  function fSet(k, v) { try { if (RL) { if (v == null) RL.removeItem(k); else RL.setItem(k, v); } } catch (e) {} }
+  function fJson(k, d) { try { var v = JSON.parse(fGet(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function fDev() {
+    var d = fGet(FK.dev);
+    if (!/^[a-z0-9]{16,40}$/.test(d || '')) {
+      var cs = 'abcdefghijklmnopqrstuvwxyz0123456789', a = [], k;
+      try { var u = new Uint8Array(24); W.crypto.getRandomValues(u); for (k = 0; k < 24; k++) a.push(cs[u[k] % 36]); } catch (e) { a = []; for (k = 0; k < 24; k++) a.push(cs[Math.floor(Math.random() * 36)]); }
+      d = a.join(''); fSet(FK.dev, d);
+    }
+    return d;
+  }
+  function fEndpoint() {
+    var re = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+    var c = [ (REG[DEFAULT_ID] && REG[DEFAULT_ID].servers && REG[DEFAULT_ID].servers.msgApiUrl), (REG[fCur.id] && REG[fCur.id].servers && REG[fCur.id].servers.msgApiUrl), fRO.url ];
+    for (var i = 0; i < c.length; i++) { var u = String(c[i] || '').trim(); if (re.test(u)) return u; }
+    return '';
+  }
+  function fOnline() { try { return W.navigator.onLine !== false; } catch (e) { return true; } }
+  function fQLoad() { var a = fJson(FK.q, []); if (!Array.isArray(a)) a = []; var lim = Date.now() - FDAYS * 86400000; return a.filter(function (x) { return x && x.body && +x.at > lim; }); }
+  function fQSave(a) { fSet(FK.q, a.length ? JSON.stringify(a.slice(-FMAXQ)) : null); }
+  function fStat(slot, what, id) { var m = fJson(FK.st, {}); if (!m || typeof m !== 'object') m = {}; m[slot] = { w: what, at: Date.now(), id: id || '' }; var ks = Object.keys(m); if (ks.length > 12) delete m[ks[0]]; fSet(FK.st, JSON.stringify(m)); }
+  function fPost(body) {
+    var u = fEndpoint();
+    if (!u) return Promise.resolve(Core.failClassify(null, { code: 'noapi' }));
+    if (!fOnline()) return Promise.resolve(Core.failClassify(null, { code: 'offline' }));
+    var p = W.fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw { code: 'http' }; return r.json(); });
+    return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no({ code: 'timeout' }); }, 20000); })])
+      .then(function (j) { return Core.failClassify(j); }, function (e) { return Core.failClassify(null, e || {}); });
+  }
+  function fFlush() {
+    try {
+      if (fSending || tourOn) return;
+      var a = fQLoad(); if (!a.length) { fQSave(a); return; }
+      if (!fOnline() || !fEndpoint()) return; // 인터넷이 끊겼거나 보낼 곳을 모르면 보관만(보낸 시각도 안 남겨요 — 인터넷이 되면 바로 보내요)
+      var wait = FGAP - (Date.now() - (+fGet(FK.last) || 0));
+      if (wait > 0) { clearTimeout(fTimer); fTimer = setTimeout(fFlush, wait + 300); return; }
+      fSending = true; fSet(FK.last, String(Date.now()));
+      var it = a[0];
+      fPost(it.body).then(function (r) {
+        fSending = false;
+        var b = fQLoad(), slot = it.slot || 'unknown';
+        if (r.what === 'sent') { b = b.filter(function (x) { return x.q !== it.q; }); fStat(slot, 'sent', r.id); fSet(FK.last, String(Date.now())); }
+        else if (r.what === 'drop') { b = b.filter(function (x) { return x.q !== it.q; }); fStat(slot, 'drop', ''); }
+        else { b.forEach(function (x) { if (x.q === it.q) x.tries = (x.tries || 0) + 1; }); b = b.filter(function (x) { return (x.tries || 0) < 6; }); fStat(slot, 'queued', ''); }
+        fQSave(b);
+        if (b.length) { clearTimeout(fTimer); fTimer = setTimeout(fFlush, r.what === 'queue' ? 5 * 60000 : FGAP + 300); }
+      }, function () { fSending = false; });
+    } catch (e) { fSending = false; }
+  }
+  /** 고장 신고 한 건(같은 고장은 1시간에 한 번). 답: { sent: 접수 시도 여부, why } — 화면은 이 답을 기다리지 않아도 돼요. */
+  function reportFail(schoolId, slot, code, affects, more) {
+    try {
+      if (tourOn) return { sent: false, why: 'tour' };
+      fCur.id = schoolId || fCur.id;
+      more = Array.isArray(more) ? more.slice(0, 8) : [];
+      var key = Core.failClean(schoolId, Core.ID_RE, 'unknown') + '|' + slot + '|' + code, now = Date.now(), d = new Date(now + 9 * 3600000);
+      var day = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+      var r = Core.failAllow(fJson(FK.thr, {}), key, now, day);
+      if (!r.ok) return { sent: false, why: r.why };
+      fSet(FK.thr, JSON.stringify(r.thr));
+      var body = Core.failBody({ school: schoolId, slot: slot, code: code, affects: affects, more: more, now: now, dev: fDev(), search: W.location.search, page: W.location.origin + W.location.pathname, deviceKind: Core.deviceKind(W.navigator && W.navigator.userAgent) });
+      var a = fQLoad(); a.push({ q: now.toString(36) + Math.floor(Math.random() * 1296).toString(36), at: now, tries: 0, slot: Core.failClean(slot, /^[a-z][a-z0-9-]{0,31}$/, 'unknown'), body: body });
+      if (a.length > FMAXQ) a = a.slice(-FMAXQ); // 가장 오래된 것부터 버려요
+      if (!fOnlineOn) { fOnlineOn = true; try { W.addEventListener('online', function () { fFlush(); }); } catch (e) {} } // 인터넷이 다시 되면 보내요(신고할 일이 생겼을 때만 걸어요)
+      fQSave(a); fStat(Core.failClean(slot, /^[a-z][a-z0-9-]{0,31}$/, 'unknown'), 'queued', '');
+      fFlush();
+      return { sent: true, why: '' };
+    } catch (e) { return { sent: false, why: 'error' }; }
+  }
+  var fOnlineOn = false;
+  try { if (fQLoad().length) setTimeout(fFlush, 2500); } catch (e) {} // 지난번에 못 보낸 신고가 있으면 이번에 다시(없으면 아무것도 안 해요)
   var parentId = null;
   try { if (W.parent && W.parent !== W && W.parent.JMSchool) parentId = W.parent.JMSchool.id; } catch (e) {}
   // 옛 「기기에 기억한 학교」 칸은 읽지 않고 지워요(이 기기가 이미 오염됐어도 정문 주소로 열면 바로 정문). 둘러보기(tour)에서는 가짜 보관함이라 건드리지 않아요.
@@ -215,6 +399,28 @@
   var tabId = null;
   if (!tourOn && RS && Core.refSameOrigin(W.document.referrer, W.location.origin)) { try { tabId = RS.getItem(TAB); } catch (e) {} }
   var pick = Core.resolveId({ query: W.location.search, parentId: parentId, tabId: tabId, known: known });
+  if (pick.from === 'invalid') {
+    // 원칙 3: 모르는 학교 주소 → 정문 등 다른 학교로 열지 않고 안내만(학교 이름·그림·저장소 값 없음). 나머지 스크립트는 멈추고, 혹시 실행돼도 아무것도 안 하는 JMSchool·메모리 보관함만 봐요.
+    try { var qv = new URLSearchParams(W.location.search).get('school'); reportFail(Core.failClean(qv, /^[a-z0-9_-]{1,24}$/, 'unknown'), 'school', 'unknown-school', ['all']); } catch (e) {}
+    var memS = function () { var m = {}; return { getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { m = {}; }, key: function () { return null; }, length: 0 }; };
+    var defI = function (name, val) { try { Object.defineProperty(W, name, { configurable: true, enumerable: true, get: function () { return val; }, set: function () {} }); } catch (e) {} };
+    defI('localStorage', memS()); defI('sessionStorage', memS());
+    W.JMSchool = { id: '', from: 'invalid', invalid: true, isDefault: false, profile: {}, has: function () { return false; }, get: function (p, fb) { return fb; }, storageKey: function (k) { return k; }, list: function () { return []; }, select: function () { return false; }, url: function (h) { return h; },
+      applyRemote: function () { return { changed: [], skip: 'invalid' }; }, patchConfig: function (c) { return c; }, noticeText: function () { return ''; }, title: function (t) { return t; }, service: function () { return { on: false, ver: '' }; } };
+    try {
+      var dn = W.document, hn = dn.documentElement;
+      dn.title = '학교를 찾을 수 없어요';
+      [].forEach.call(dn.querySelectorAll('link[rel~="icon"],link[rel="manifest"],link[rel="apple-touch-icon"],meta[name="description"]'), function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      var cssN = dn.createElement('style'); cssN.id = 'jmSchoolNotFoundCss'; cssN.textContent = 'html>body{display:none!important}html,body{background:#f4f4f2!important}#jmSchoolNotFound{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f4f4f2;color:#222;font:700 36px/1.7 sans-serif;text-align:center}';
+      hn.appendChild(cssN);
+      var boxN = dn.createElement('div'); boxN.id = 'jmSchoolNotFound'; boxN.setAttribute('role', 'alert');
+      boxN.appendChild(dn.createTextNode('이 주소의 학교를 찾을 수 없어요.')); boxN.appendChild(dn.createElement('br')); boxN.appendChild(dn.createTextNode('주소를 확인해 주세요.'));
+      hn.appendChild(boxN);
+    } catch (e) {}
+    // 나머지 HTML(뒤따르는 스크립트·본문)을 읽지 않게 막기: 닫히지 않는 plaintext 를 써 넣으면 파서가 나머지를 모두 글자로 삼켜요(본문은 숨겨 둬요)(window.stop() 은 화면이 안 그려져서 안 써요). 파서가 끝난 뒤라면 stop 만.
+    try { if (W.document.readyState === 'loading') W.document.write('<plaintext>'); else if (typeof W.stop === 'function') W.stop(); } catch (e) {}
+    return;
+  }
   // 이 탭에 이어 두기(다른 페이지로 넘어가도 유지): 정문이면 지워요
   if (!tourOn && RS) { try { if (pick.id === DEFAULT_ID) RS.removeItem(TAB); else RS.setItem(TAB, pick.id); } catch (e) {} }
   var id = pick.id, base = REG[id];
@@ -250,6 +456,7 @@
   }
   recompute();
 
+  var svcWarned = {};
   var base0 = { bell: null }; // config.js 의 처음 시정표(허브 시정표를 지우면 이것 + 프로필로 돌아가요)
   var api = {
     id: id, from: pick.from, isDefault: isDefault, profile: profile,
@@ -278,17 +485,52 @@
       try { W.dispatchEvent(new CustomEvent('jm-school-change', { detail: { features: profile.features, changed: r.changed } })); } catch (e) {}
       return { changed: r.changed, skip: '' };
     },
-    patchConfig: function (cfg) { try { base0.bell = cfg && cfg.bell ? JSON.parse(JSON.stringify(cfg.bell)) : null; } catch (e) {} return Core.patchConfig(cfg, profile, api.has); },
+    // 서비스 스위치(docs/school-services.md): 모르는 서비스·프로필에 없는 서비스는 꺼짐, school-only 는 owner 학교 밖에서 켜져 있어도 꺼짐(콘솔 경고는 서비스 id 만, 1회)
+    service: function (sid) {
+      var r = Core.service(base, sid);
+      if (r.why === 'not-owner' && !svcWarned[sid]) { svcWarned[sid] = 1; try { if (W.console && W.console.warn) W.console.warn('[JMSchool] 서비스 ' + sid + ': 이 학교에서는 켤 수 없는 서비스예요(소유 학교 전용). 꺼진 것으로 처리해요.'); } catch (e) {} }
+      return { on: r.on, ver: r.ver };
+    },
+    patchConfig: function (cfg) {
+      try { base0.bell = cfg && cfg.bell ? JSON.parse(JSON.stringify(cfg.bell)) : null; } catch (e) {}
+      try { var u0 = cfg && cfg.suggestBox && cfg.suggestBox.msgApiUrl; if (u0) { fRO.url = u0; setTimeout(fFlush, 0); } } catch (e) {} // 관리자 서버 주소(config.js 의 값)를 신고 길로 기억 — 정문 프로필을 못 읽은 때도 신고가 갈 수 있게(값은 덮어쓰기 전에 읽어요)
+      return Core.patchConfig(cfg, profile, api.has, !isDefault);
+    },
+    // 닫힌 실패(docs/school-isolation.md): 나이스 학교 지정 — 정문은 기본값 허용, 다른 학교는 값이 없으면 ok:false(쓰지 않고 그 칸은 「확인 못 함」)
+    strict: !isDefault,
+    ident: function (slot) {
+      var r = Core.ident(profile, isDefault);
+      if (r.fallback) api.fail('school-code', 'default-used', [slot || 'school-code']);      // 정문이 자기 설정을 못 읽고 기본값을 썼어요(화면은 그대로, 신고만)
+      else if (!r.ok) api.fail('school-code', 'no-code', [slot || 'school-code']);       // 학교 설정 점검의 신고와 같은 고장이라 1시간에 한 번만 가요
+      return r;
+    },
+    problems: function () { return isDefault ? [] : Core.problems(profile, api.has); },
+    // 고장 신고: api.fail(칸, 오류, [영향 칸…]) — 같은 고장은 1시간에 한 번. 답을 기다릴 필요 없어요.
+    fail: function (slot, code, affects, more) { return reportFail(id, slot, code, affects, more); },
+    // 자료를 못 받았을 때용: 인터넷이 끊긴 기기(오프라인)는 신고하지 않아요(잠깐 끊긴 것까지 신고하면 시끄러워요)
+    failSoft: function (slot, code, affects) { try { if (!fOnline()) return { sent: false, why: 'offline' }; } catch (e) {} return reportFail(id, slot, code, affects); },
+    // 그 칸 신고 상태: 'sent'(서버가 받았다고 답함) · 'queued'(보내는 중·나중에) · 'drop' · ''(신고한 적 없음)
+    failStatus: function (slot) { var m = fJson(FK.st, {}); return m && m[slot] ? m[slot].w : ''; },
+    failNote: function (slot) { var w = api.failStatus(slot); return '확인하지 못했어요. ' + (w === 'sent' ? '선생님께 고장 신고를 보냈어요.' : '선생님께 고장 신고를 보내는 중이에요.'); },
+    failInfo: function () { return { queued: fQLoad().length, status: fJson(FK.st, {}) }; },
     noticeText: function (now) { return Core.noticeOn(profile.notice, now) ? profile.notice.text : ''; },
     // 제목 글자 바꾸기: 「정문학교 상황판」·「서울정문학교」 → 이 학교 이름(정문이면 그대로)
     title: function (s) {
       s = String(s == null ? '' : s); if (isDefault || s.indexOf('정문') < 0) return s;
-      var bn = profile.boardName || (profile.short + ' 상황판');
-      return s.replace(/서울정문학교 상황판/g, bn).replace(/정문학교 상황판/g, bn).replace(/서울정문학교/g, profile.name).replace(/정문 상황판/g, profile.appShort || bn)
-        .replace(/정문 소식/g, '학교 소식').replace(/정문 관리자/g, '관리자').replace(/정문학교/g, profile.short || profile.name);
+      var bn = profile.boardName || ((profile.short || profile.name || '학교') + ' 상황판');
+      return s.replace(/서울정문학교 상황판/g, bn).replace(/정문학교 상황판/g, bn).replace(/서울정문학교/g, profile.name || profile.short || '학교').replace(/정문 상황판/g, profile.appShort || bn)
+        .replace(/정문 소식/g, '학교 소식').replace(/정문 관리자/g, '관리자').replace(/정문학교/g, profile.short || profile.name || '학교');
     }
   };
   W.JMSchool = api;
+  // 닫힌 실패 점검(화면을 열 때 한 번): 다른 학교 프로필에 빠진 값이 있으면 신고(칸마다 1시간에 한 번). 정문은 정문 프로필 파일을 못 읽었을 때만.
+  try {
+    if (!isDefault) { // 문제가 여러 개여도 신고는 한 건으로 묶어요(가장 중요한 것이 칸·오류, 나머지는 「함께 발견」)
+      var prs = api.problems();
+      if (prs.length) { var aff = []; prs.forEach(function (x) { (x.affects || []).forEach(function (a) { if (aff.indexOf(a) < 0) aff.push(a); }); }); api.fail(prs[0].slot, prs[0].code, aff, prs.slice(1)); }
+    }
+    else if (synthDefault) api.fail('school', 'default-used', ['all']);
+  } catch (e) {}
 
   // 문서 표시: 학교 id·캐릭터(정이·무니 숨김 CSS 가 봐요)
   try {
@@ -334,6 +576,16 @@
     }
     if (!isDefault) {
       h.classList.add('jm-school-other');
+      // 배봉초 전용 반 명패(깃발 자리): 상황판(weather/) 화면에서만, 배봉일 때만 따로 불러와요 — 정문은 이 파일을 받지도 않아요(css/baebong-plate.css · js/baebong-plate.js)
+      try {
+        var bcs = W.document.currentScript;
+        if (id === 'baebong' && bcs && bcs.src && /\/weather\/(?:index\.html)?$/.test(W.location.pathname)) {
+          var bl = W.document.createElement('link'); bl.rel = 'stylesheet'; bl.href = new URL('../css/baebong-plate.css?v=20261208-bb1', bcs.src).href;
+          (W.document.head || W.document.documentElement).appendChild(bl);
+          var bs = W.document.createElement('script'); bs.src = new URL('baebong-plate.js?v=20261208-bb1', bcs.src).href; bs.async = false;
+          (W.document.head || W.document.documentElement).appendChild(bs);
+        }
+      } catch (e) {}
       // 학교 값 이어 붙이기(정문은 아무것도 안 해요): 같은 사이트 안 링크·window.open 에 ?school=<id> 를 붙여서, 새 탭·가운데 클릭·주소 복사로 가도 이 학교가 유지돼요
       try {
         var carryEl = function (ev) {
@@ -385,6 +637,7 @@
             var lab = sel.parentNode && sel.parentNode.querySelector('span'); if (lab) lab.innerHTML = '학년군 <small>시정표</small>';
           }
           var mf = W.document.querySelector('link[rel="manifest"]');
+          if (mf && !profile.manifest && mf.parentNode) { mf.parentNode.removeChild(mf); mf = null; } // 이 학교 설치 앱 정보가 없으면 정문 설치 앱 정보를 붙이지 않아요
           if (mf && profile.manifest && mf.getAttribute('href') === 'manifest.webmanifest') {
             mf.setAttribute('href', profile.manifest);
             [].forEach.call(W.document.querySelectorAll('link[rel="icon"]'), function (l) { if (profile.icon) l.setAttribute('href', profile.icon); });

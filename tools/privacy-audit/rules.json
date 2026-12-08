@@ -87,6 +87,7 @@
       "windowLines": 4
     },
     "allowedSenders": [
+      { "glob": "weather/js/school.js", "이유": "고장 신고(failclosed): 학교 설정·자료를 못 읽었을 때 기존 앱 의견 길(msgFeedback)로 1건 보내요. 본문 칸: 학교 id·칸·오류 코드·시각·주소의 학교 지정(?school= 값만)·기기 종류(phone/tablet/pc)·기기 무작위 번호. 이름·PIN·열쇠·학생 정보·주소의 다른 값은 넣지 않아요(시험: weather/test/school/failclosed.pw.py)." },
       { "glob": "weather/js/class-stats-sync.js", "이유": "반별 사용 통계(어느 반이 몇 분 썼는지 숫자만). 본문 칸: action, dev(기기 무작위 번호), cls(학급 이름 라벨), app, days. 학생 정보 없음." },
       { "glob": "weather/js/visitors.js", "이유": "방문 횟수 숫자 올리기/읽기. 개인 식별 정보 없음." },
       { "glob": "weather/js/msgbox.js", "sev": "참고", "이유": "메시지함: 교직원이 적은 이름(또는 반)과 자유 입력 글이 서버로 나가요. 학생 이름·정보를 적지 않도록 안내하는지, 서버가 학교별로 나눠 저장하는지 사람 확인이 필요해요." },
