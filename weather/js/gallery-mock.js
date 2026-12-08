@@ -2,7 +2,7 @@
  * gallery-mock.js — 「에이랩」 갤러리 시험용 가짜 서버(?mockgallery). 서버·저장소 없이 이 브라우저 안에서만 움직여요.
  *   · 목록(index.json 모양) · 프로그램 파일(.html.txt 대신 글자 그대로) · 올리기(galleryUpload 흉내) · 비공개 목록
  *   · 비밀번호 없이 이름만 적으면 돼요. 이름이 「오류」로 시작하면 서버 오류, 「끊김」이면 연결 끊김을 흉내내요.
- *   · ?mockgallery=empty 목록이 비어 있음 · =slow 느린 서버 · =down 연결 안 됨(목록을 못 받음)
+ *   · ?mockgallery=empty 목록이 비어 있음 · =slow 느린 서버 · =down 연결 안 됨(목록을 못 받음) · =oldserver 링크를 모르는 옛 서버 흉내(링크 올리기 호환 길 시험)
  * 올린 것은 이 탭 안에서만 「승인 기다림」으로 기록돼요(목록에는 나오지 않아요).
  */
 (function (global) {
@@ -34,6 +34,9 @@
     app('g-mock-008', 'song', '노래 가사 따라 읽기', '윤OO', 'korean', '초3~4', 9, '노래 가사를 한 줄씩 짚으며 읽어요.', '가사 줄을 눌러요.\n소리 내어 읽어요.', DEMO_COUNT),
     app('g-mock-009', '', '격리 시험 화면', '엄OO', 'study', '전학년', 0, '이 창이 상황판에 닿으려는 시도를 모두 막는지 보여 주는 시험 프로그램이에요.', '「열기」를 누르고 결과가 모두 「막힘」인지 봐요.', DEMO_ISO, { sources: '직접 만듦' })
   ];
+  // 링크 작품(type:'link'): 파일 없이 주소만. 화면 시험용(주소는 열리지 않는 예시 도메인이에요)
+  APPS.push({ id: 'g-mock-link-1', title: '숫자 놀이 모음(링크)', desc: '패들렛에 모아 둔 숫자 놀이 활동이에요.', how: '「바깥 사이트 열기」를 누르고\n첫 화면의 시작을 눌러요.', author: '엄OO', authorShown: true, subjects: ['math'], grades: ['초3~4'], level: ['기본교육과정'], tags: [],
+    type: 'link', kind: 'link', url: 'https://padlet.com/example/number-play', file: '', thumb: 'preset:num', bytes: 0, sha256: '', version: 1, created: ymd(0), updated: ymd(0), status: 'published', sources: '' });
   var BY = {}; APPS.forEach(function (a) { BY[a.id] = a; });
   var SENT = [];
 
@@ -56,6 +59,16 @@
         if (/^끊김/.test(String(b.name || ''))) throw Object.assign(new Error('network'), { code: 'timeout' });
         if (/^오류/.test(String(b.name || ''))) return err('server', '서버에서 문제가 생겼어요(시험용 오류).');
         if (!b.name || !String(b.name).trim()) return err('name', '이름을 적어 주세요.');
+        var isLink = b.meta && b.meta.type === 'link';
+        if (isLink && MODE === 'oldserver') return err('agree', '주의사항 「R-send」에 동의 표시를 해 주세요.'); // 링크를 모르는 옛 서버 흉내(html 전용 항목 동의 오류가 먼저 나요)
+        if (isLink) { // 새 서버 흉내: 주소 규칙은 서버도 다시 검사해요(docs/alab-link-server.md)
+          var LK = global.JMGalleryLink, pb = LK ? LK.problem(b.meta.url) : '';
+          if (pb) return err('link', pb);
+          if (b.html) return err('bad', '링크에는 파일을 같이 올릴 수 없어요.');
+          var lid = 'g-mock-up-' + (SENT.length + 1);
+          SENT.push({ id: lid, title: b.meta.title, type: 'link', url: b.meta.url, agreed: b.agreed, rulesVersion: b.rulesVersion, at: Date.now() });
+          return { ok: true, id: lid, status: 'pending', message: '승인을 기다려요.' };
+        }
         if (!b.html || !b.meta || !b.meta.title) return err('bad', '올릴 내용이 비었어요.');
         if (!Array.isArray(b.agreed) || !b.agreed.length) return err('agree', '주의사항에 모두 확인해 주세요.');
         if (b.checks && b.checks.block && b.checks.block.length) return err('block', '자동 점검에서 막힌 곳이 있어요: ' + b.checks.block.join(', '));

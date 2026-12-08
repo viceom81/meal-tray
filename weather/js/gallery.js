@@ -7,6 +7,7 @@
  *   JMGallery.newCount()     마지막으로 전시관을 연 뒤 새로 등록된 작품 수(기기별 localStorage 'jm-gallery.seen')
  *   JMGallery.refresh()      목록(index.json) 다시 받기 → Promise<{count,newCount}>
  *   JMGallery.onChange(cb)   목록·새 작품 수가 바뀔 때 cb({count,newCount}) (해제 함수를 돌려줘요)
+ *   링크(주소) 올리기(2026-12-08): 올리기 첫 화면 「무엇을 올릴까요? ① html 파일 ② 링크(주소)」 선택창. 링크는 js/gallery-link.js 규칙(https 만·위험 주소 거절·반복 제한)으로 type:'link' + meta.url 만 보내고(서버 안내 docs/alab-link-server.md), 옛 서버면 주소가 적힌 안내 카드(html)로 호환 올리기. 카드(index.json type/kind 'link')는 「🔗 링크」 표시 + 상세에서 새 탭(noopener noreferrer)으로만 열어요(iframe·격리 창 없음). 칸이 없으면 html(옛 자료 호환).
  *   설명서 PDF: 카드에 선택 칸 manualUrl(허용 호스트만)·manualTitle 이 있으면 상세 영상 박스 옆(좁으면 아래)에 「📄 설명서 PDF」 단추(드라이브면 바로 내려받기)·「미리 보기」, 목록 카드에 📄. 올리기 meta.manualUrl·manualTitle(선택).
  *   사용법 영상: 카드(index.json 작품·links.json 바깥 카드)에 선택 칸 videoUrl(허용 호스트만)·videoTitle·videoThumb 이 있으면 상세에 16:9 영상 박스, 목록 카드에 🎬. 올리기 meta.videoUrl(선택).
  *   그 밖: close() · isOpen() · busy()(새 판 자동 새로고침을 미룰 때: 창이 열려 있으면 true) · mode()('live'|'mock'|'sample'|'none')
@@ -36,10 +37,10 @@
   var MOCK = Q.has('mockgallery');
   var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
   var ACT = { upload: 'galleryUpload', blocklist: 'galleryBlocklist' };
-  var K = { seen: 'jm-gallery.seen', cache: 'jm-gallery.cache', linkcache: 'jm-gallery.linkcache', name: 'jm-gallery.name', tok: 'jm-gallery.tok', mine: 'jm-gallery.mine' };
+  var K = { seen: 'jm-gallery.seen', cache: 'jm-gallery.cache', linkcache: 'jm-gallery.linkcache', name: 'jm-gallery.name', tok: 'jm-gallery.tok', mine: 'jm-gallery.mine', linklog: 'jm-gallery.linklog' };
   var DAY = 86400000, IDLE_MS = 20 * 60 * 1000, RUN_MAX_MS = 45 * 60 * 1000, POLL_MS = 15 * 60 * 1000;
   var APP_RE = { id: /^[A-Za-z0-9_-]{3,64}$/, file: /^apps\/[A-Za-z0-9_-]{3,64}\/[A-Za-z0-9._-]{1,64}$/, thumb: /^apps\/[A-Za-z0-9_-]{3,64}\/[A-Za-z0-9._-]{1,64}\.(?:jpe?g|png|webp)$/ };
-  var esc = C.esc;
+  var esc = C.esc, L = global.JMGalleryLink || null; // L: 링크 올리기 규칙(js/gallery-link.js). 없으면(옛 화면) 링크 선택창 없이 html 올리기만 보여요
 
   var S = {
     root: null, open: false, tab: 'shelf', view: 'list', sel: null, f: { subj: 'all', grade: 'all', q: '' },
@@ -102,8 +103,12 @@
       created: String(a.created || '').slice(0, 10), updated: String(a.updated || a.created || '').slice(0, 10), sources: String(a.sources || '').slice(0, 200), videoUrl: C.cleanVideoUrl(a.videoUrl), videoTitle: C.cleanVideoTitle(a.videoTitle), videoThumb: C.cleanVideoThumb(a.videoThumb), manualUrl: C.cleanManualUrl(a.manualUrl), manualTitle: C.cleanManualTitle(a.manualTitle) };
     var th = String(a.thumb || '');
     if (/^preset:[a-z]+$/.test(th) && C.ART[th.slice(7)]) o.thumb = th; else if (APP_RE.thumb.test(th)) o.thumb = th;
+    // 종류: type(또는 서버가 내보내는 kind)가 'link' 이면 링크 작품, 칸이 없거나 이상하면 html(옛 자료). 링크는 주소가 https 규칙을 통과해야만 카드가 돼요(아니면 카드 자체를 숨겨요).
+    o.type = L ? L.typeOf(a) : 'html'; o.kind = o.type; o.url = '';
+    if (o.type === 'link') { o.url = L.clean(a.url, S.rules); if (!o.url) return null; o.file = ''; o.bytes = 0; o.sha256 = ''; }
     return o;
   }
+  function isUserLink(a) { return !!a && a.type === 'link' && !!a.url; } // 선생님이 올린 링크 작품(바깥 사이트 새 탭). links.json 의 isLink(상황판 안 창 가능)와는 달라요
   function cacheRead() { var c = jget(K.cache); return c && Array.isArray(c.apps) ? c : null; }
   function visibleApps() {
     var apps = S.idx.apps.filter(function (a) { return !S.block[a.id]; });
@@ -185,7 +190,8 @@
     return S.rulesLoading;
   }
   function lim(k, d) { return S.rules && S.rules.limits && +S.rules.limits[k] > 0 ? +S.rules.limits[k] : d; }
-  function mustItems() { return (S.rules ? S.rules.items : []).filter(function (it) { return it.level !== 'info'; }); }
+  // 꼭 확인(must) 항목. 링크 올리기 중이면 링크에 해당하는 것만(html 파일 전용 항목은 빼요), all=true 이면 전부(옛 서버 호환 길).
+  function mustItems(all) { var ty = !all && L ? (S.U && S.U.type === 'link' ? 'link' : 'html') : ''; return (S.rules ? S.rules.items : []).filter(function (it) { return it.level !== 'info' && (!ty || L.itemApplies(it, ty)); }); }
 
   /* ───── 그림 조각 ───── */
   function subjIcon(a) { var s = (a.subjects && a.subjects[0]) || 'study'; return V('img/subjects/' + (/^[a-z_]+$/.test(s) ? s : 'study') + '.png'); }
@@ -302,7 +308,7 @@
     });
   }
   function cardHtml(a) {
-    return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + (a.manualUrl ? '<span class="gl-vidmark gl-manmark' + (a.videoUrl ? ' two' : '') + '" title="설명서(PDF)가 있어요" role="img" aria-label="설명서 PDF 있음">📄</span>' : '') + '</div>' +
+    return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : isUserLink(a) ? '<span class="gl-ext gl-lnk">🔗 링크</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + (a.manualUrl ? '<span class="gl-vidmark gl-manmark' + (a.videoUrl ? ' two' : '') + '" title="설명서(PDF)가 있어요" role="img" aria-label="설명서 PDF 있음">📄</span>' : '') + '</div>' +
       '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span><div class="gl-meta">' + tagsHtml(a) + '</div></button>';
   }
   function shelfInner() {
@@ -339,11 +345,11 @@
     var date = a.updated || a.created, md = /^\d{4}-(\d\d)-(\d\d)$/.exec(date || '');
     return '<div class="gl-detail"><div class="gl-dleft">' + artBox(a, 'gl-dart') +
       '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small></div></div>' +
-      (a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
+      (isUserLink(a) ? '<div class="gl-safe gl-extsafe gl-leave" role="note"><span aria-hidden="true">↗</span><span><b>' + esc(L.LEAVE_TEXT) + '</b> · ' + esc(L.hostOf(a.url)) + '<small>' + esc(L.LEAVE_DETAIL) + '</small></span></div></div>' : a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
       '<div class="gl-dtext"><div class="gl-dbody"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' + mediaHtml(a) +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
-      '</div><div class="gl-actions">' + (a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
+      '</div><div class="gl-actions">' + (isUserLink(a) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 바깥 사이트 열기 (새 탭)</a>' : a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
   }
 
   /* ───── 사용법 영상 박스(카드에 videoUrl 이 있을 때만) ─────
@@ -417,7 +423,7 @@
   /* ───── 올리기 ───── */
   function freshU() {
     var nm = lsGet(K.name) || lsGet('jm-weather.msg.name') || '';
-    return { file: null, chk: null, reading: false, meta: { title: '', desc: '', how: '', sources: '', videoUrl: '', manualUrl: '', manualTitle: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
+    return { type: L ? null : 'html', file: null, chk: null, reading: false, meta: { linkUrl: '', title: '', desc: '', how: '', sources: '', videoUrl: '', manualUrl: '', manualTitle: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
   }
   function uploadHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -428,7 +434,54 @@
     if (!S.U) S.U = freshU();
     var U = S.U;
     if (U.done) return doneHtml();
-    return oneHtml();
+    if (!U.type) return chooseHtml();
+    return typeBarHtml() + (U.type === 'link' ? linkFormHtml() : oneHtml());
+  }
+  /* ───── 무엇을 올릴까요? (2026-12-08): ① html 파일 올리기 ② 링크(주소) 넣기 ───── */
+  function chooseHtml() {
+    return '<div class="gl-choose" role="group" aria-labelledby="glChooseH"><h2 id="glChooseH">무엇을 올릴까요?</h2>' +
+      '<div class="gl-choices">' +
+      '<button type="button" class="gl-choice" data-act="utype" data-t="html"><span class="ic" aria-hidden="true">📄</span><b>① html 파일 올리기</b><small>내가 만든 프로그램 파일(.html)을 올려요</small></button>' +
+      '<button type="button" class="gl-choice link" data-act="utype" data-t="link"><span class="ic" aria-hidden="true">🔗</span><b>② 링크(주소) 넣기</b><small>인터넷 페이지의 주소를 넣어요</small></button>' +
+      '</div><p class="gl-hint">어느 쪽이든 관리자가 살펴본 뒤에 전시관에 걸려요.</p></div>';
+  }
+  function typeBarHtml() {
+    if (!L) return '';
+    var lk = S.U.type === 'link';
+    return '<div class="gl-typebar"><span class="gl-typenow">' + (lk ? '🔗 링크(주소) 넣기' : '📄 html 파일 올리기') + '</span><button type="button" class="gl-btn sm" data-act="utype" data-t="" ' + (S.U.busy ? 'disabled' : '') + '>← 종류 다시 고르기</button></div>';
+  }
+  function linkHintText(u) { // 주소 칸 아래 한 줄: [문제 글(빨강)] 또는 [✓ + 알림]
+    var v = String(u || '').trim();
+    if (!v) return { t: L.HTTPS_HINT, bad: false };
+    var pb = L.problem(v, S.rules);
+    if (pb) return { t: pb, bad: true };
+    var nt = L.notes(v);
+    return { t: '✓ 쓸 수 있는 주소예요 · ' + L.hostOf(v) + (nt.length ? ' · ' + nt[0] : ''), bad: false };
+  }
+  function linkFormHtml() {
+    var U = S.U, m = U.meta, rules = S.rules, n = mustItems().length, lh = linkHintText(m.linkUrl);
+    var ver = ' (판 ' + esc(rules.version) + (rules.updated ? ', ' + esc(rules.updated) : '') + ')';
+    var rl = U.showRules ? '<div class="gl-rl">' + rules.items.filter(function (it) { return L.itemApplies(it, 'link'); }).map(function (it) { return '<div class="gl-rli"><span class="ic">' + esc(it.ic || '•') + '</span><span>' + esc(C.itemText(rules, it)) + (it.detail ? '<small>' + esc(it.detail) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '';
+    var more = U.more ? '<div class="gl-more">' +
+      '<div class="gl-lab2">교과 <small>고르지 않으면 「기타」</small></div><div class="gl-filters">' + chipsMulti(C.SUBJECTS, m.subjects, 'subjects') + '</div>' +
+      '<div class="gl-lab2">학년 <small>고르지 않으면 「전 학년」</small></div><div class="gl-filters">' + chipsMulti(C.GRADES, m.grades, 'grades') + '</div>' +
+      '<div class="gl-lab2">이렇게 써요 (줄마다 한 가지) <small id="cHow"></small></div><textarea class="gl-field" id="fHow" data-f="how" maxlength="' + lim('maxHow', 300) + '" rows="2" placeholder="예) 주소를 열고 첫 화면의 시작 단추를 눌러요">' + esc(m.how) + '</textarea></div>' : '';
+    return '<div class="gl-up gl-one gl-linkup"><div class="gl-pane">' +
+      '<div class="gl-lab2">링크(인터넷 주소) <small>https:// 로 시작해요</small></div>' +
+      '<input class="gl-field" id="fLinkUrl" data-f="linkUrl" type="text" inputmode="url" maxlength="' + L.DEF.maxLen + '" value="' + esc(m.linkUrl) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://padlet.com/…" aria-describedby="cLink">' +
+      '<small class="gl-vhint gl-linkhint' + (lh.bad ? ' bad' : '') + '" id="cLink" role="status">' + esc(lh.t) + '</small>' +
+      '<div class="gl-safe gl-extsafe gl-leave" role="note"><span aria-hidden="true">↗</span><span><b>' + esc(L.LEAVE_TEXT) + '</b><small>' + esc(L.LEAVE_DETAIL) + '</small></span></div>' +
+      '<div class="gl-privacy" role="note"><span aria-hidden="true">🔒</span><span>' + esc(L.PRIVACY) + '</span></div>' +
+      '</div><div class="gl-pane">' +
+      '<div class="gl-lab2">제목 <small id="cTitle"></small></div><input class="gl-field" id="fTitle" data-f="title" maxlength="' + lim('maxTitle', 30) + '" value="' + esc(m.title) + '" autocomplete="off" placeholder="예) 숫자 놀이 모음">' +
+      '<div class="gl-lab2">설명 <small id="cDesc"></small></div><input class="gl-field" id="fDesc" data-f="desc" maxlength="' + descMax() + '" value="' + esc(m.desc) + '" autocomplete="off" placeholder="예) 1부터 10까지 세어 봐요">' +
+      '<div class="gl-lab2">만든 선생님 <small>한 번 적으면 이 기기에 기억해요</small></div><input class="gl-field" id="fName" data-f="name" maxlength="20" placeholder="선생님 이름" value="' + esc(U.name) + '" autocomplete="off" aria-label="만든 선생님 이름">' +
+      '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button>' +
+      '<button type="button" class="gl-chk' + (U.finalOk ? ' on' : '') + '" data-act="final" role="checkbox" aria-checked="' + U.finalOk + '"><span class="bx">' + (U.finalOk ? '✓' : '') + '</span><span>링크 올리기 주의사항을 읽었고 지킬게요<small style="display:block;font-size:23px;color:#555">주의사항 ' + n + '개' + ver + '</small></span></button>' +
+      '<button type="button" class="gl-link" data-act="rules" aria-expanded="' + !!U.showRules + '">' + (U.showRules ? '▲ 주의사항 접기' : '▼ 주의사항 보기') + '</button>' + rl +
+      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — 교과·학년·사용법') + '</button>' + more +
+      '</div></div>' +
+      '<div class="gl-foot"><span class="msg" id="glMsg" role="status">' + (U.err ? esc(U.err) : '') + '</span><span class="sp"></span><button type="button" class="gl-btn main xl" id="glNext" data-act="send" disabled>⬆ 올리기</button></div>';
   }
   /* 올리기는 한 화면이에요(2026-12-05): ① 파일 ② 프로그램 이름 ③ 한 줄 설명 ④ 올리는 선생님 이름(이 기기에 기억) ⑤ 동의 한 칸(+「주의사항 보기」 펼침) ⑥ 올리기.
      교과·학년·사용법·출처는 「더 적기(선택)」에 접어 두고, 비워 두면 교과 「기타」·학년 「전 학년」으로 보내요. 대표 그림은 기본 그림(thumb: null)이고, 「화면으로 찍기」(격리 미리보기 창에서 한 장 찍기) · Ctrl+V 붙여넣기 · 이미지 끌어놓기/고르기로 바꿀 수 있어요.
@@ -437,9 +490,10 @@
   function descMax() { return Math.min(DESC_MAX, lim('maxDesc', 120)); }
   function readyInfo() { // 올리기에 모자란 것 목록(비면 올릴 수 있어요)
     var U = S.U, m = U.meta, miss = [];
-    if (!U.file) miss.push('파일'); else if (!U.chk || U.chk.blocks) miss.push('점검 통과');
-    if (!m.title.trim()) miss.push('프로그램 이름');
-    if (!m.desc.trim()) miss.push('한 줄 설명');
+    if (U.type === 'link') { if (!m.linkUrl.trim() || L.problem(m.linkUrl, S.rules)) miss.push('올바른 주소'); }
+    else if (!U.file) miss.push('파일'); else if (!U.chk || U.chk.blocks) miss.push('점검 통과');
+    if (!m.title.trim()) miss.push(U.type === 'link' ? '제목' : '프로그램 이름');
+    if (!m.desc.trim()) miss.push(U.type === 'link' ? '설명' : '한 줄 설명');
     if (!U.name.trim()) miss.push('선생님 이름');
     if (!U.finalOk) miss.push('동의');
     return miss;
@@ -471,7 +525,7 @@
   function oneHtml() {
     var U = S.U, m = U.meta, rules = S.rules, n = mustItems().length;
     var ver = ' (판 ' + esc(rules.version) + (rules.updated ? ', ' + esc(rules.updated) : '') + ')';
-    var rl = U.showRules ? '<div class="gl-rl">' + rules.items.map(function (it) { return '<div class="gl-rli"><span class="ic">' + esc(it.ic || '•') + '</span><span>' + esc(C.itemText(rules, it)) + (it.detail ? '<small>' + esc(it.detail) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '';
+    var rl = U.showRules ? '<div class="gl-rl">' + rules.items.filter(function (it) { return !L || L.itemApplies(it, 'html'); }).map(function (it) { return '<div class="gl-rli"><span class="ic">' + esc(it.ic || '•') + '</span><span>' + esc(C.itemText(rules, it)) + (it.detail ? '<small>' + esc(it.detail) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '';
     var vprob = C.videoUrlProblem(m.videoUrl), vid = '<div class="gl-lab2">사용법 영상 링크(있으면) <small>구글 드라이브·유튜브 주소</small></div><input class="gl-field" id="fVideo" data-f="videoUrl" type="url" inputmode="url" maxlength="300" value="' + esc(m.videoUrl) + '" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view?usp=sharing"><small class="gl-vhint' + (vprob ? ' bad' : '') + '" id="cVideo">' + esc(vprob || (m.videoUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 영상이 보여요.')) + '</small>';
     var mprob = C.manualUrlProblem(m.manualUrl), man = '<div class="gl-lab2">설명서(PDF) 링크(있으면) <small>구글 드라이브 PDF 주소</small></div><input class="gl-field" id="fManual" data-f="manualUrl" type="url" inputmode="url" maxlength="300" value="' + esc(m.manualUrl) + '" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view?usp=sharing"><small class="gl-vhint' + (mprob ? ' bad' : '') + '" id="cManual">' + esc(mprob || (m.manualUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 내려받아져요.')) + '</small>' +
       '<div class="gl-lab2">설명서 이름 <small>40자까지 · 없어도 돼요</small></div><input class="gl-field" id="fManualTitle" data-f="manualTitle" maxlength="40" value="' + esc(m.manualTitle) + '" autocomplete="off">';
@@ -496,6 +550,7 @@
     var U = S.U; if (!U || U.done) return;
     var m = U.meta, set = function (id, txt) { var e = $('#' + id); if (e) e.textContent = txt; };
     set('cTitle', m.title.length + ' / ' + lim('maxTitle', 30)); set('cDesc', m.desc.length + ' / ' + descMax()); set('cHow', m.how.length + ' / ' + lim('maxHow', 300));
+    var lkh = $('#cLink'); if (lkh) { var lt = linkHintText(m.linkUrl); lkh.textContent = lt.t; lkh.className = 'gl-vhint gl-linkhint' + (lt.bad ? ' bad' : ''); }
     var vh = $('#cVideo'); if (vh) { var vp = C.videoUrlProblem(m.videoUrl); vh.textContent = vp || (m.videoUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 영상이 보여요.'); vh.className = 'gl-vhint' + (vp ? ' bad' : ''); }
     var mh = $('#cManual'); if (mh) { var mp = C.manualUrlProblem(m.manualUrl); mh.textContent = mp || (m.manualUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 내려받아져요.'); mh.className = 'gl-vhint' + (mp ? ' bad' : ''); }
     var miss = readyInfo(), n = $('#glNext');
@@ -506,7 +561,7 @@
   function doneHtml() {
     var U = S.U, d = U.done;
     return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 승인을 기다려요</h2><p>' + esc((S.rules && S.rules.reviewerName || '관리자') + ' 선생님이 살펴본 뒤에 전시관에 걸려요.') + '<br>보통 하루에서 사흘쯤 걸려요.</p><div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="on">② 살펴보는 중</span>→<span>③ 전시돼요</span></div>' +
-      '<p style="font-size:24px;color:#6B5A52">접수 번호 ' + esc(d.id || '') + (d.message ? ' · ' + esc(d.message) : '') + '</p>' +
+      '<p style="font-size:24px;color:#6B5A52">' + (d.type === 'link' ? '🔗 링크로 올렸어요 · ' : '') + '접수 번호 ' + esc(d.id || '') + (d.message ? ' · ' + esc(d.message) : '') + '</p>' + (d.compat ? '<p class="gl-hint">서버가 아직 링크 방식을 몰라서, 주소가 글로 적힌 안내 카드로 올렸어요.</p>' : '') +
       '<div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
   }
 
@@ -541,6 +596,7 @@
     U.err = '';
     if (tour()) { U.err = '둘러보기에서는 올릴 수 없어요.'; return render(); }
     var name = U.name.trim();
+    if (U.type === 'link') return sendLink();
     if (!U.finalOk) { U.err = '마지막 확인 칸을 눌러 주세요.'; return render(); }
     if (!m.title.trim()) { U.err = '프로그램 이름을 적어 주세요.'; render(); var tt = $('#fTitle'); if (tt) tt.focus(); return; }
     if (!m.desc.trim()) { U.err = '한 줄 설명을 적어 주세요.'; render(); var dd = $('#fDesc'); if (dd) dd.focus(); return; }
@@ -563,6 +619,43 @@
       if (j && !j.ok && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); }
       render();
     }, function (e) { U.busy = false; U.err = friendly(e && e.code || 'net'); render(); });
+  }
+  /* ───── 링크(주소) 올리기 ─────
+     새 서버: galleryUpload 본문에 type:'link' + meta.url (html 없음) → 서버가 같은 규칙(docs/alab-link-server.md)으로 다시 검사해 같은 접수 줄·심사·승인 흐름에 저장해요.
+     옛 서버(링크를 모르는 판): 「올릴 파일이 없어요」 또는 html 전용 항목 동의 오류가 오면(그 경우 아무것도 저장되지 않았어요) 주소가 글자로만 적힌 안내 카드(html, tags ['링크'])로 바꿔 한 번 더 올려요. */
+  function sendLink() {
+    var U = S.U, m = U.meta, name = U.name.trim();
+    function stop(msg, sel) { U.err = msg; render(); var e = sel && $(sel); if (e) e.focus(); }
+    if (!U.finalOk) return stop('마지막 확인 칸을 눌러 주세요.');
+    var pb = L.problem(m.linkUrl, S.rules); if (pb) return stop(pb, '#fLinkUrl');
+    var url = L.clean(m.linkUrl, S.rules), title = m.title.trim(), desc = m.desc.trim();
+    if (!title) return stop('제목을 적어 주세요.', '#fTitle');
+    if (!desc) return stop('설명을 적어 주세요.', '#fDesc');
+    if (!name) return stop('만든 선생님 이름을 적어 주세요.', '#fName');
+    var pii = L.piiLike(title + ' ' + desc); if (pii) return stop('제목·설명에 ' + pii + ' 개인정보는 쓰지 마세요.', '#fDesc');
+    var rp = L.repeatProblem(jget(K.linklog), url); if (rp) return stop(rp);
+    lsSet(K.name, name);
+    var tok = token(), cm = { title: title, desc: desc, how: m.how.trim(), sources: '', subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown };
+    var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, type: 'link', meta: Object.assign({ type: 'link', url: url, thumb: null }, cm), bytes: 0, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: { block: [], warn: [] } };
+    U.busy = true; render();
+    log('btn', 'gallery_upload_link');
+    function fin(j, compat) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat }; rememberMine(title, U.done.id); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
+    function fail(j) { U.busy = false; U.err = friendly(j && j.error, j && j.message); if (j && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); } render(); }
+    function oldServer(j) { return !!j && !j.ok && ((j.error === 'bad' && /올릴 파일이 없어요/.test(j.message || '')) || (j.error === 'agree' && /R-(?:send|size|media|font)\b/.test(j.message || ''))); }
+    function compat() {
+      var stub = L.stubHtml({ title: title, desc: desc, url: url }), buf = new TextEncoder().encode(stub).buffer, src = '링크(주소가 글로 적힌 카드)';
+      var chk = C.runChecks(stub, buf.byteLength, { sources: src }, S.rules);
+      if (chk.blocks) { U.busy = false; U.err = '지금은 링크를 올릴 수 없어요. 관리자에게 알려 주세요.'; return render(); }
+      return C.sha256Hex(buf).then(function (h) {
+        var b2 = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, meta: Object.assign({ sources: src, thumb: null }, cm, { tags: ['링크'], sources: src }), html: C.toBase64(buf), bytes: buf.byteLength, sha256: h || '', rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: mustItems(true).map(function (it) { return it.id; }), checks: C.checkSummary(chk) };
+        return post(b2, 90000).then(function (j2) { if (j2 && j2.ok) fin(j2, true); else fail(j2); });
+      });
+    }
+    post(body, 90000).then(function (j) {
+      if (j && j.ok) return fin(j, false);
+      if (oldServer(j)) return compat();
+      fail(j);
+    }).catch(function (e) { U.busy = false; U.err = friendly(e && e.code || 'net'); render(); });
   }
   function rememberMine(title, id) { var l = jget(K.mine) || []; if (!Array.isArray(l)) l = []; l.unshift({ id: id, t: title.slice(0, 40), at: Date.now() }); lsSet(K.mine, JSON.stringify(l.slice(0, 10))); }
   function friendly(code, msg) {
@@ -768,6 +861,7 @@
       case 'hide': U.meta.authorShown = !U.meta.authorShown; keepFields(); render(); break;
       case 'rules': U.showRules = !U.showRules; keepFields(); render(); break;
       case 'more': U.more = !U.more; keepFields(); render(); break;
+      case 'utype': if (U && !U.busy && L) { keepFields(); var ut = t.getAttribute('data-t'); U.type = ut === 'link' ? 'link' : ut === 'html' ? 'html' : null; U.err = ''; U.finalOk = false; U.agreed = {}; render(); var fe = $(U.type === 'link' ? '#fLinkUrl' : '#glDrop button, #fTitle'); if (fe && fe.focus) try { fe.focus({ preventScroll: true }); } catch (x) {} } break;
       case 'send': sendUpload(); break;
       case 'again': S.U = freshU(); render(); break;
     }
@@ -777,7 +871,7 @@
     var t = e.target, U = S.U;
     if (t.id === 'glQ') { S.f.q = t.value; renderShelf(); return; }
     var f = t.getAttribute && t.getAttribute('data-f'); if (!f || !U) return;
-    if (f === 'name') U.name = t.value; else U.meta[f] = t.value; syncOne();
+    if (f === 'name') U.name = t.value; else if (f === 'linkUrl') U.meta.linkUrl = t.value.slice(0, 600); else U.meta[f] = t.value; syncOne();
   }
   function onChange(e) {
     var t = e.target, U = S.U;
@@ -808,7 +902,7 @@
   global.JMGallery = {
     open: open, close: close, isOpen: function () { return S.open; }, busy: function () { return S.open; }, mode: mode,
     newCount: newCount, refresh: refresh,
-    apps: function () { return loadIndex().then(function () { return visibleApps().map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
+    apps: function () { return loadIndex().then(function () { return visibleApps().filter(function (a) { return !isUserLink(a); }).map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
     loadHtml: fetchAppHtml, openLink: openLinkById,
     onChange: function (cb) { if (typeof cb !== 'function') return function () {}; S.listeners.push(cb); return function () { var i = S.listeners.indexOf(cb); if (i >= 0) S.listeners.splice(i, 1); }; },
     _state: S, _videoBox: videoBoxHtml, _manualBox: manualBoxHtml, _media: mediaHtml

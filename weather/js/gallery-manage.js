@@ -47,7 +47,7 @@
     return a.adminCall(b);
   }
   function setMsg(t, kind) { M.msg = t || ''; M.msgKind = kind || ''; var el = $('#gmMsg'); if (el) { el.textContent = M.msg; el.className = 'gm-msg ' + M.msgKind; } }
-  function norm(x, kind) { x = Object.assign({}, x); x.kind = kind; x.subjects = [].concat(x.subjects || x.subject || []); x.grades = [].concat(x.grades || x.grade || []); x.level = [].concat(x.level || []); x.tags = [].concat(x.tags || []); return x; }
+  function norm(x, kind) { x = Object.assign({}, x); x.ulink = kind === 'app' && (x.type === 'link' || x.kind === 'link'); /* 선생님이 올린 링크 작품(파일 없음) */ x.kind = kind; x.subjects = [].concat(x.subjects || x.subject || []); x.grades = [].concat(x.grades || x.grade || []); x.level = [].concat(x.level || []); x.tags = [].concat(x.tags || []); return x; }
   function fetchPublic(name) { var b = galBase(); if (!b) return Promise.resolve(null); return fetch(b + name + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }); }
   function ensureRules() {
     if (M.rules) return Promise.resolve();
@@ -153,14 +153,14 @@
     var isApp = x.kind === 'app', hid = isHidden(x);
     var head = '<div class="gm-edhead"><button type="button" class="gm-btn sm gm-backbtn" data-gm="back">← 목록</button><b class="gm-edt">' + esc(x.title) + '</b><span class="gm-k ' + x.kind + '">' + (isApp ? '올린 프로그램' : '바깥 프로그램') + '</span>' + (hid ? '<span class="gm-k hide">🙈 숨김</span>' : '') + '</div>' +
       '<div class="gm-tabs"><button type="button" class="gm-tab' + (M.tab === 'info' ? ' on' : '') + '" data-gm="tab" data-t="info">📝 정보 고치기</button><button type="button" class="gm-tab' + (M.tab === 'code' ? ' on' : '') + '" data-gm="tab" data-t="code">&lt;/&gt; ' + (isApp ? '코드 수정' : '코드는 어디서?') + '</button></div>';
-    var body = M.tab === 'code' ? (isApp ? codeHtml(x) : linkCodeHtml(x)) : infoHtml(x);
+    var body = M.tab === 'code' ? (x.ulink ? '<div class="gm-linkcode"><div class="gm-big">🔗 선생님이 올린 <b>링크</b> 작품이에요. 고칠 코드가 없어요.</div><p>주소: ' + esc(x.url || '') + '</p><p>주소를 바꾸려면 삭제하고 선생님께 다시 올려 달라고 해 주세요.</p></div>' : isApp ? codeHtml(x) : linkCodeHtml(x)) : infoHtml(x);
     var acts = '<div class="gm-acts">' + (M.tab === 'info' ? '<button type="button" class="gm-btn big green" data-gm="saveinfo"' + (M.busy ? ' disabled' : '') + '>💾 저장</button>' : '') +
       (hid ? '<button type="button" class="gm-btn big green" data-gm="toggle" data-id="' + esc(x.id) + '" data-hide="0">👁 나타내기</button>' : '<button type="button" class="gm-btn big" data-gm="toggle" data-id="' + esc(x.id) + '" data-hide="1">🙈 숨기기</button>') +
       '<button type="button" class="gm-btn big red" data-gm="del" data-id="' + esc(x.id) + '">🗑 삭제</button></div>';
     var sc = el.querySelector('.gm-edbody'), top = sc ? sc.scrollTop : 0;
     el.innerHTML = head + '<div class="gm-edbody">' + body + '</div><div class="gm-msg ' + esc(M.msgKind) + '" id="gmMsg" role="status">' + esc(M.msg) + '</div>' + acts;
     sc = el.querySelector('.gm-edbody'); if (sc && top) sc.scrollTop = top;
-    if (M.tab === 'code' && isApp) syncCodeUi();
+    if (M.tab === 'code' && isApp && !x.ulink) syncCodeUi();
   }
 
   /* ───── 정보 고치기 ───── */
@@ -378,7 +378,7 @@
       case 'edit': startEdit(t.getAttribute('data-id')); break;
       case 'toggle': toggle(t.getAttribute('data-id'), t.getAttribute('data-hide') === '1'); break;
       case 'del': del(t.getAttribute('data-id')); break;
-      case 'tab': var tb = t.getAttribute('data-t'); if (tb === M.tab) break; if (M.tab === 'info') readForm(); M.tab = tb; setMsg(''); if (tb === 'code' && cur() && cur().kind === 'app' && (!M.code || M.code.id !== M.sel)) openCode(M.sel); else paintRight(); break;
+      case 'tab': var tb = t.getAttribute('data-t'); if (tb === M.tab) break; if (M.tab === 'info') readForm(); M.tab = tb; setMsg(''); if (tb === 'code' && cur() && cur().kind === 'app' && !cur().ulink && (!M.code || M.code.id !== M.sel)) openCode(M.sel); else paintRight(); break;
       case 'chip': readForm(); var key = t.getAttribute('data-key'), v = t.getAttribute('data-v'), arr = F[key], ix = arr.indexOf(v), mx = key === 'subjects' ? 3 : 4;
         if (ix >= 0) arr.splice(ix, 1); else { if (key === 'grades' && v === '전학년') arr.length = 0; else if (key === 'grades') { var q = arr.indexOf('전학년'); if (q >= 0) arr.splice(q, 1); } if (arr.length < mx) arr.push(v); }
         F.touched = true; paintRight(); break;
