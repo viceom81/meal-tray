@@ -1,0 +1,38 @@
+{
+  "v": 1,
+  "_설명": "선생님이 고치는 곳이에요. 코드는 안 고쳐도 돼요. 아래 규칙은 위에서부터 보고, 처음 맞는 줄이 쓰여요(없으면 default). tool 은 spoon(숟가락) · chopsticks(젓가락) · both(둘 다) 중 하나예요. exact 는 이름이 똑같을 때만(가장 먼저 봐요), 그 뒤 rules 의 contains(이름에 들어 있으면) · endsWith(이름 끝이 같으면). say 는 맞았을 때 읽어 주는 말이에요(앞에 「음식이름은/는」이 자동으로 붙어요). 고친 뒤 화면을 새로 고치면 바로 적용돼요.",
+  "labels": { "spoon": "숟가락", "chopsticks": "젓가락", "both": "둘 다" },
+  "say": {
+    "spoon": "숟가락으로 먹어요.",
+    "chopsticks": "젓가락으로 먹어요.",
+    "both": "숟가락도 젓가락도 써요."
+  },
+  "levels": {
+    "easy": { "label": "쉬움", "count": 3, "hint": "always", "bins": ["spoon", "chopsticks"], "note": "음식 3개, 숟가락·젓가락 두 칸만, 맞는 칸이 반짝여요" },
+    "normal": { "label": "보통", "count": 6, "hint": "afterWrong", "afterWrong": 2, "bins": ["spoon", "chopsticks", "both"], "note": "음식 6개, 세 칸, 두 번 틀리면 반짝여요" },
+    "hard": { "label": "어려움", "count": 0, "max": 8, "hint": "afterWrong", "afterWrong": 3, "bins": ["spoon", "chopsticks", "both"], "note": "오늘 급식 메뉴 전체(최대 8개), 세 번 틀리면 반짝여요" }
+  },
+  "exact": {
+    "탕평채": "chopsticks",
+    "탕수육": "chopsticks",
+    "순살닭볶음탕": "both",
+    "안동찜닭": "both"
+  },
+  "rules": [
+    { "contains": ["구이", "튀김", "까스", "강정", "무침", "조림", "잡채"], "endsWith": ["전", "볶음", "찜"], "tool": "chopsticks" },
+    { "contains": ["파스타", "국수", "우동", "라면", "짬뽕", "쫄면"], "tool": "both" },
+    { "contains": ["국", "찌개", "탕", "전골", "수제비", "죽", "스프", "샤브", "개장", "지리"], "tool": "spoon" },
+    { "contains": ["비빔밥", "덮밥", "볶음밥", "카레", "하이라이스", "리조또"], "tool": "spoon" },
+    { "endsWith": ["밥"], "tool": "spoon" },
+    { "contains": ["요구르트", "요플레", "요거트", "푸딩"], "tool": "spoon" },
+    { "contains": ["김치", "깍두기", "섞박지", "겉절이", "소박이", "피클", "무생채", "단무지"], "tool": "chopsticks" }
+  ],
+  "default": "chopsticks",
+  "skip": ["우유"],
+  "samples": {
+    "_설명": "오늘 급식이 없거나 쉬운 단계에서 짝이 모자랄 때 쓰는 연습 음식(그림이 있는 이름만).",
+    "spoon": ["현미밥", "계란국", "전복미역국", "콩비지찌개", "냉이된장국"],
+    "chopsticks": ["배추김치", "야채계란말이", "수제등심돈까스", "숙주나물무침", "양념두부조림", "군고구마"],
+    "both": ["잔치국수", "투움바파스타"]
+  }
+}

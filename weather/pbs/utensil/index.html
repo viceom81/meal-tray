@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>숟가락 · 젓가락 나누기 (시안) - 정문 PBS Step3</title>
+<link rel="stylesheet" href="utensil.css?v=ut1">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="ttl"><span class="step">Step3</span><h1>숟가락 · 젓가락 나누기</h1><span class="draft">시안</span></div>
+    <div class="lv" id="levels" role="group" aria-label="단계 고르기"></div>
+    <button class="snd" id="sound" type="button" aria-pressed="true"><span class="ic" aria-hidden="true">&#128266;</span><span class="tx">소리 켜짐</span></button>
+  </header>
+  <p class="guide" id="guide" role="status" aria-live="polite">불러오고 있어요…</p>
+  <p class="note" id="note" hidden></p>
+  <main class="board">
+    <section class="foods" id="foods" aria-label="오늘 먹는 음식"></section>
+    <section class="bins" id="bins" aria-label="도구 칸"></section>
+  </main>
+  <div class="praise" id="praise" hidden role="dialog" aria-modal="true" aria-label="다 했어요">
+    <div class="pbox">
+      <img src="../../img/mascot/mascot_idle.png" alt="정이와 무니" width="188" height="176">
+      <h2>참 잘했어요!</h2>
+      <p id="praiseTxt"></p>
+      <div class="pbtn"><button type="button" id="again" class="big">한 번 더</button><button type="button" id="next" class="big alt">다음 단계</button></div>
+    </div>
+  </div>
+</div>
+<script src="../../../tray/js/core.js?v=ut1"></script>
+<script src="utensil-core.js?v=ut1"></script>
+<script src="utensil.js?v=ut1"></script>
+</body>
+</html>
