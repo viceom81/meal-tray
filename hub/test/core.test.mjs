@@ -152,6 +152,13 @@ section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
   and._l.beforeinstallprompt({ preventDefault() {}, prompt() {}, userChoice: Promise.resolve({}) });
   eq(and.JMInstall.kind(), 'prompt', 'beforeinstallprompt 뒤 = 한 번 눌러 설치');
   ok(/data-act="install"/.test(and.JMInstall.btnHtml()), '단추 나옴');
+  ok(/"display_override"/.test(JSON.stringify(man)) && man.display === 'standalone' && man.id && man.scope === './', 'manifest: id·scope·display standalone·display_override');
+  ok(html.indexOf('js/install.js') < html.indexOf('js/core.js'), 'install.js 는 맨 위에서 먼저 불러와 설치 이벤트를 놓치지 않음');
+  const dis = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36'); let pr = 0, ch = [];
+  dis.JMInstall.onChange((s) => ch.push(s));
+  dis._l.beforeinstallprompt({ preventDefault() {}, prompt() { pr++; }, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
+  dis.JMInstall.click(); await new Promise(r => setTimeout(r, 5));
+  eq(pr, 1, '단추 한 번 = prompt() 한 번'); eq(dis.JMInstall.status(), 'dismissed', '취소 결과 기록'); ok(/취소/.test(dis.JMInstall.noteHtml()), '취소 안내 글');
   const st = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120', { standalone: true });
   eq(st.JMInstall.btnHtml(), '', '설치해서 연 화면(standalone)에서는 단추 숨김');
 }

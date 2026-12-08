@@ -174,6 +174,21 @@ with sync_playwright() as p:
     # 전체 메시지함 · 정보
     pg.click('.nav a[data-nav=inbox]'); pg.wait_for_selector('.msgs .msg'); shot(pg, 'pc-10-inbox.png', True)
     pg.click('.nav a[data-nav=about]'); pg.wait_for_selector('.todo'); shot(pg, 'pc-11-about.png', True)
+    # 앱으로 설치(PC): 이벤트 전 = 메뉴 안내(바탕화면 바로가기 한 줄) → 가짜 beforeinstallprompt → 한 번 누르면 prompt() → 결과 글 → appinstalled
+    check(pg.locator('[data-inst-note=manual]').count() == 1, '설치: 설치 창 이벤트 전에는 「메뉴에서 설치」 안내 글')
+    pg.click('#main [data-act=install]'); pg.wait_for_selector('.inst-dlg')
+    dt = pg.locator('.inst-dlg').inner_text()
+    check('바탕화면 바로가기' in dt and '앱 설치' in dt and '설치 아이콘' in dt, '설치: 이벤트 없을 때 PC 크롬·엣지 안내 + 바탕화면 바로가기 안내')
+    pg.locator('.inst-dlg .btn.main').click()
+    pg.evaluate("""() => { window.__prompted = 0; var e = new Event('beforeinstallprompt', { cancelable: true });
+      e.prompt = function () { window.__prompted++; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); window.__prevented = e.defaultPrevented; }""")
+    pg.wait_for_selector('[data-inst-note=prompt]')
+    check(pg.evaluate("window.__prevented") is True and '바탕화면 바로가기' in pg.locator('[data-inst-note=prompt]').inner_text(), '설치: 이벤트를 잡아 두고 단추 아래에 「바로 설치 창이 떠요」 + 바탕화면 안내')
+    pg.click('#main [data-act=install]'); pg.wait_for_selector('[data-inst-note=accepted]')
+    check(pg.evaluate("window.__prompted") == 1 and pg.locator('.inst-dlg').count() == 0, '설치: 단추 한 번에 prompt() 바로 호출(안내 팝업 없음)')
+    check('설치했어요' in pg.locator('[data-inst-note=accepted]').inner_text(), '설치: 수락 결과 글')
+    pg.evaluate("() => window.dispatchEvent(new Event('appinstalled'))"); pg.wait_for_selector('[data-inst-note=installed]')
+    check('LAB 관리' in pg.locator('[data-inst-note=installed]').inner_text(), '설치: appinstalled 로 설치 완료 글')
     # 기억: 새로 열어도 로그인 유지 → 로그아웃
     pg.reload(); pg.wait_for_selector('#main:not([hidden])'); pg.wait_for_selector('.todo'); check(pg.locator('#lock').is_hidden(), '기기 기억: 다시 열어도 로그인 유지')
     pg.click('header .lockbtn'); confirm(pg); pg.wait_for_selector('#lock:not([hidden])')

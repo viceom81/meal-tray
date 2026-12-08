@@ -8,9 +8,12 @@
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#FFF7E8",
   "theme_color": "#F08A24",
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "https://viceom81.github.io/meal-tray/hub/manifest.webmanifest" }],
   "categories": ["education", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

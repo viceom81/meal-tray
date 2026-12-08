@@ -491,7 +491,7 @@
     return head('⚙️ 정보', '로그인 · 앱 설치 · 서버 배포') + '<div class="grid2"><section class="panel"><h3>로그인</h3><ul class="facts big"><li>🔑 ' + (A.remembered() ? '이 기기 기억 중' : '이 창에서만(닫으면 다시 물어요)') + '</li><li>⏳ 만료 ' + full(exp) + ' <small>(쓸 때마다 늘어나요, 최대 30일)</small></li></ul>' +
       '<button type="button" class="btn danger big" data-act="logout">🔒 로그아웃(이 기기 열쇠 지우기)</button>' +
       '<h3>앱으로 설치</h3><p class="sub">폰 홈 화면에 「LAB 관리」 아이콘으로 설치하면 앱처럼 열려요. 인터넷이 없어도 화면 틀은 열려요(자료는 보관하지 않아요).</p>' +
-      (g.JMInstall && g.JMInstall.standalone() ? '<p class="sub">✅ 이미 앱으로 열었어요.</p>' : '<button type="button" class="btn main" data-act="install">📲 앱으로 설치</button><p class="sub">홈 화면에 두면 앱처럼 한 번에 열려요. 단추가 안 되면 안내가 떠요.</p>') +
+      (g.JMInstall && g.JMInstall.standalone() ? '<p class="sub">✅ 이미 앱으로 열었어요.</p>' : '<button type="button" class="btn main" data-act="install">📲 앱으로 설치</button>' + (g.JMInstall ? g.JMInstall.noteHtml() : '') + '<p class="sub">PC는 바탕화면, 폰은 홈 화면에 「LAB 관리」 아이콘이 생겨요. 단추가 안 되면 안내가 떠요.</p>') +
       '<h3>다른 관리 화면</h3><p><a class="btn" href="../weather/admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
       '<section class="panel"><h3>서버 <small>' + (S.old ? '⚠️ 업데이트 필요' : '✅ 허브 v' + esc(S.srvV)) + '</small></h3>' +
       '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음). 처음 한 번, 저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해야 허브 기능이 켜져요.</p>' +
@@ -623,7 +623,7 @@
     document.addEventListener('submit', function (e) { if (e.target && e.target.id === 'wForm') { e.preventDefault(); wSearch(); } });
     g.addEventListener('hashchange', function () { S.reply = null; render(); g.scrollTo(0, 0); });
     g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });
-    if (g.JMInstall) g.JMInstall.onChange(function () { if (!$('main').hidden && (S.route.name === 'home' || S.route.name === 'about')) render(); });
+    if (g.JMInstall) g.JMInstall.onChange(function (st) { if (st === 'installed' || st === 'accepted') toast('✅ 설치했어요. 바탕화면·홈 화면의 「LAB 관리」를 열어요'); else if (st === 'dismissed') toast('설치를 취소했어요', true); if (!$('main').hidden && (S.route.name === 'home' || S.route.name === 'about')) render(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshList().then(render, function () {}); });
     if (A.loggedIn()) showMain(); else showLock();
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !A.mock) navigator.serviceWorker.register('sw.js?v=' + (g.HUB_V || '0')).catch(function () {});
