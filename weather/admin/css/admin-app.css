@@ -327,6 +327,12 @@ ol.steps { margin: 6px 0 0; padding-left: 22px; font-size: .95rem; line-height: 
 .st-vb .c i { display: block; width: 100%; background: var(--teal-m); border-radius: 5px 5px 0 0; }
 .st-vb .c.now i { background: var(--org); }
 .st-ax { display: flex; justify-content: space-between; gap: 6px; font-size: .75rem; color: var(--ink2); margin-top: 4px; }
+.st-sort { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 4px; }
+.st-sb { min-height: 48px; padding: 0 4px; border-radius: 24px; border: 3px solid var(--line); background: #fff; font-family: var(--head); font-size: .92rem; color: var(--ink2); cursor: pointer; white-space: nowrap; text-align: center; }
+.st-sb.on { background: var(--teal); border-color: var(--teal-d); color: #fff; }
+.st-sb:focus-visible { outline: 4px solid #8FD3F4; outline-offset: 2px; }
+@media (max-width: 360px) { .st-sb { font-size: .84rem; padding: 0 2px; } }
+.st-sorthint { margin: 2px 4px 8px; font-size: .78rem; color: var(--ink2); }
 .st-hb { display: flex; flex-direction: column; gap: 6px; }
 .st-hr { display: grid; grid-template-columns: 5.2em 1fr auto; align-items: center; gap: 8px; min-height: 32px; font-size: .92rem; }
 .st-hr .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--head); }

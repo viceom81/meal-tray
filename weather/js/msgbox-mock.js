@@ -60,12 +60,15 @@
     if (tg === 'both' && !st) return err('student', '대상이 「모두」이면 학생문구를 적어 주세요.');
     return { ok: true, n: { start: s0, end: e0, title: title, student: st, teacher: te, target: tg, course: [String(Array.isArray(r.course) ? r.course[0] : r.course || '전체')], kind: String(r.kind || '월간'), place: cl(r.place, 100) || '', dept: cl(r.dept, 30) || '', show: r.show === 'N' ? 'N' : 'Y' } };
   }
+  var MANY = ['초6-1:851:168', '반미설정:700:90', '초4-1:420:60', '초4-2:300:140', '초1-2:260:20', '중1-1:240:33', '고1-1:200:50', '고3-3:180:44', '전공1-1:160:70', '전공2-1:150:12', '초6-15:0:5', '초1-10:90:9', '특이이름:20:2'];
+  function manyCls(k) { return MANY.map(function (t) { var a = t.split(':'); return { c: a[0], min: +a[1] * k, v: +a[2] * k, act: 1 }; }).sort(function (x, y) { return y.min - x.min; }); }
   function mockStats(days) {
     var n = new Date(), vis = [], sum = 0, i;
     for (i = days - 1; i >= 0; i--) { var x = new Date(n.getTime() - i * 86400000), v = 6 + ((x.getDate() * 7 + 3) % 13); vis.push({ d: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2), n: v }); sum += v; }
     var k = days === 1 ? 1 : days === 7 ? 6 : 24;
+    var many = /[?&]mockmanycls\b/.test(location.search);
     return { ok: true, v: 1, days: days, from: vis[0].d, today: vis[vis.length - 1].d, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
-      cls: [{ c: '초6-1', min: 95 * k, v: 4 * k, act: 3 * k }, { c: '초5-2', min: 70 * k, v: 3 * k, act: 2 * k }, { c: '초4-1', min: 52 * k, v: 3 * k, act: 1 * k }, { c: '중2-3', min: 33 * k, v: 2 * k, act: 4 * k }],
+      cls: many ? manyCls(k) : [{ c: '초6-1', min: 95 * k, v: 4 * k, act: 3 * k }, { c: '초5-2', min: 70 * k, v: 3 * k, act: 2 * k }, { c: '초4-1', min: 52 * k, v: 3 * k, act: 1 * k }, { c: '중2-3', min: 33 * k, v: 2 * k, act: 4 * k }],
       feat: { meal: 31 * k, timetable: 24 * k, calendar: 17 * k, dust: 12 * k, outfit: 9 * k, daily: 6 * k, worksheet: 3 * k }, hasCls: true,
       tot: { min: 250 * k, v: 12 * k, act: 10 * k, dl: 2 * k }, daily: vis.map(function (o) { return { d: o.d, min: o.n * 20, v: o.n }; }),
       gal: { wait: 2, pub: 7, rej: 1, hide: 0, up: days === 1 ? 0 : days === 7 ? 3 : 9 } };

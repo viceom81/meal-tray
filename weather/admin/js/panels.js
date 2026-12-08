@@ -198,7 +198,7 @@
   });
 
   /* ═══════════════ 통계(읽기 전용) ═══════════════ */
-  var ST = { days: 7, data: {}, at: {}, loading: {}, err: '', old: false };
+  var ST = { days: 7, data: {}, at: {}, loading: {}, err: '', old: false, sort: 'time' };
   function stLoad(days, force) {
     if (!A.loggedIn()) return Promise.resolve();
     if (!force && ST.data[days] && Date.now() - (ST.at[days] || 0) < 60000) return Promise.resolve();
@@ -219,6 +219,43 @@
     return c;
   }
   function tile(label, val, sub, cls) { return '<div class="st-tile ' + (cls || '') + '"><span class="l">' + esc(label) + '</span><b>' + val + '</b>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>'; }
+  /* ───── 반별 사용 정렬(2026-12-08): 숫자는 그대로, 줄 순서만 바꿔요 · 고른 방식은 이 기기에 기억 ───── */
+  var SORTS = [['time', '시간순', '사용 시간 많은 순'], ['visit', '방문순', '방문 많은 순'], ['grade', '학년·반', '학년·반 순 (초→중→고→전공과)'], ['name', '이름순', '이름순']];
+  var SORT_KEY = 'jm-admin-app.clssort', COLL = (function () { try { return new Intl.Collator('ko', { numeric: true }); } catch (e) { return null; } })();
+  // 학교급 앞말: 초·중·고·전공(과)·전. 「전공1-1」이 이 앱이 쓰는 이름(js/class-user.js PFX)이고, 「전1-1」도 같은 전공과로 받아요.
+  var LV = { '초': 0, '중': 1, '고': 2, '전공': 3, '전': 3 };
+  function clsKey(c) { // [학교급, 학년, 반] · 반미설정은 맨 끝(99) · 알 수 없는 모양은 그 앞(90)
+    var t = String(c == null ? '' : c).trim();
+    if (t === '반미설정') return [99, 0, 0];
+    var m = /^(초|중|고|전공|전)(\d+)-(\d+)$/.exec(t);
+    return m ? [LV[m[1]], +m[2], +m[3]] : [90, 0, 0];
+  }
+  function nameCmp(a, b) { a = String(a); b = String(b); return COLL ? COLL.compare(a, b) : (a < b ? -1 : a > b ? 1 : 0); }
+  /** 새 배열을 돌려줘요(원본·숫자는 그대로). 같은 값은 받은 순서를 지켜요(안정 정렬). 모르는 방식은 시간순. */
+  function sortCls(rows, mode) {
+    var a = rows.map(function (r, i) { return { r: r, i: i }; });
+    a.sort(function (x, y) {
+      var d = 0;
+      if (mode === 'visit') d = (+y.r.w || 0) - (+x.r.w || 0);
+      else if (mode === 'name') d = nameCmp(x.r.n, y.r.n);
+      else if (mode === 'grade') {
+        var p = clsKey(x.r.n), q = clsKey(y.r.n);
+        for (var k = 0; k < 3 && !d; k++) d = p[k] - q[k];
+        if (!d && p[0] === 90) d = nameCmp(x.r.n, y.r.n);
+      } else d = (+y.r.v || 0) - (+x.r.v || 0);
+      return d || x.i - y.i;
+    });
+    return a.map(function (o) { return o.r; });
+  }
+  function sortOk(m) { return SORTS.some(function (o) { return o[0] === m; }); }
+  function loadSort() { try { var m = localStorage.getItem(SORT_KEY); return sortOk(m) ? m : 'time'; } catch (e) { return 'time'; } }
+  ST.sort = loadSort();
+  function sortBar() {
+    var cur = SORTS.filter(function (o) { return o[0] === ST.sort; })[0] || SORTS[0];
+    return '<div class="st-sort" role="radiogroup" aria-label="반 정렬 방법">' + SORTS.map(function (o) {
+      return '<button type="button" role="radio" class="st-sb' + (o[0] === ST.sort ? ' on' : '') + '" aria-checked="' + (o[0] === ST.sort) + '" aria-label="' + esc(o[2]) + '" data-act="stSort" data-s="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join('') +
+      '</div><p class="st-sorthint">' + esc(cur[2].replace(/ \(.*\)/, '')) + ' · 막대는 사용 시간 기준</p>';
+  }
   function hbars(rows, unitFn) {
     var mx = rows.reduce(function (m, r) { return Math.max(m, r.v); }, 0) || 1;
     return '<div class="st-hb">' + rows.map(function (r) { return '<div class="st-hr"><span class="n">' + esc(r.n) + '</span><span class="bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.round(r.v / mx * 100)) + '%"></i></span><span class="v">' + esc(unitFn ? unitFn(r) : num(r.v)) + '</span></div>'; }).join('') + '</div>';
@@ -246,7 +283,7 @@
           (hasV ? tile(d.days === 1 ? '오늘 방문' : d.days + '일 방문', num(v.sum) + '<small>대</small>', '기기 수 기준') + tile('오늘 방문', num(v.today) + '<small>대</small>') + tile('지금까지', num(v.total) + '<small>대</small>', '누적 방문') : tile('방문', '-', '아직 모인 숫자가 없어요', 'dim')) +
           (d.hasCls ? tile('교실 사용', fmtMin(tot.min), '반 합계') + tile('활동 완료', num(tot.act) + '<small>번</small>') : '') + '</div>';
         if (hasV && v.days && v.days.length > 1) h += '<div class="st-card"><h3>날짜별 방문</h3>' + vbars(v.days) + '</div>';
-        if (d.hasCls && d.cls && d.cls.length) h += '<div class="st-card"><h3>반별 사용</h3>' + hbars(d.cls.map(function (c) { return { n: c.c, v: c.min, w: c.v }; }), function (r) { return fmtMin(r.v) + (r.w ? ' · 방문 ' + num(r.w) : ''); }) + '</div>';
+        if (d.hasCls && d.cls && d.cls.length) h += '<div class="st-card"><h3>반별 사용</h3>' + sortBar() + hbars(sortCls(d.cls.map(function (c) { return { n: c.c, v: c.min, w: c.v }; }), ST.sort), function (r) { return fmtMin(r.v) + (r.w ? ' · 방문 ' + num(r.w) : ''); }) + '</div>';
         var fk = Object.keys(d.feat || {}).filter(function (k) { return d.feat[k] > 0; }).sort(function (a, b) { return d.feat[b] - d.feat[a]; });
         if (fk.length) h += '<div class="st-card"><h3>기능별 열어 본 횟수</h3>' + hbars(fk.map(function (k) { return { n: FEAT[k] || k, v: d.feat[k] }; }), function (r) { return num(r.v) + '번'; }) + '</div>';
         else if (d.hasCls) h += '<div class="st-card"><h3>기능별 열어 본 횟수</h3><p class="st-none">기록된 횟수가 없어요.</p></div>';
@@ -258,6 +295,7 @@
     if (el._h !== h) { var top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; }
   }
   ACT.stDays = function (el) { ST.days = +el.getAttribute('data-d') || 7; paintSt(); stLoad(ST.days, false); };
+  ACT.stSort = function (el) { var m = el.getAttribute('data-s'); if (!sortOk(m)) return; ST.sort = m; try { localStorage.setItem(SORT_KEY, m); } catch (e) {} paintSt(); };
   ACT.stRetry = function () { ST.old = false; stLoad(ST.days, true); };
 
   /* ═══════════════ 홈 요약 ═══════════════ */
@@ -274,6 +312,7 @@
   }
 
   /* ───── 등록 ───── */
+  X.sortCls = sortCls; X.clsKey = clsKey;
   X.panels = {
     homeHtml: homeHtml,
     tk: { show: function () { paintTk(); if (!T.loaded || (!T.old && Date.now() - T.at > 60000)) { if (!(T.old && T.tried)) tkLoad(false); } } },
