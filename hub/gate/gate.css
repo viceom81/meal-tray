@@ -1,0 +1,21 @@
+@font-face { font-family: 'Jua'; src: url('../../weather/fonts/Jua-Regular.woff2') format('woff2'); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFF7E8; color: #3A3330; font: 17px/1.55 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 40px; }
+.hd { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+.hd img { border-radius: 14px; }
+h1, h2, .btn, .chip { font-family: 'Jua', sans-serif; font-weight: 400; }
+h1 { margin: 0; font-size: 32px; } .hd p { margin: 0; color: #6E625B; }
+.note { background: #FFF0C9; color: #7a4a00; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.empty { color: #6E625B; }
+.card { background: #fff; border: 2px solid #EEDCC0; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(120, 80, 30, .08); }
+.card h2 { margin: 0; font-size: 24px; word-break: keep-all; } .card .id { color: #6E625B; font-size: 14px; }
+.top { display: flex; gap: 12px; align-items: center; } .top img { width: 56px; height: auto; } .emo { font-size: 40px; width: 56px; text-align: center; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 2px solid #EEDCC0; background: #fff; color: #3A3330; font-size: 20px; text-decoration: none; }
+.btn.main { background: #F08A24; border-color: #F08A24; color: #fff; min-height: 64px; font-size: 22px; }
+.btn:hover { filter: brightness(.96); } .btn:focus-visible { outline: 3px solid #58B4E6; outline-offset: 2px; }
+.via { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #DDF0FB; color: #1F6FA5; border-radius: 999px; padding: 4px 12px; font-size: 15px; }
+.via-t { margin: 0; font-size: 14px; color: #6E625B; }
+.foot { margin-top: 28px; font-size: 15px; } .foot a { color: #1F6FA5; }

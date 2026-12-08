@@ -18,7 +18,7 @@ self.addEventListener('activate', function (e) {
 function inShell(url) {
   if (url.origin !== self.location.origin) return false;
   var p = url.pathname, scope = new URL(self.registration.scope).pathname, up = scope.replace(/hub\/$/, '');
-  if (p.indexOf(scope) === 0) return !/\/test\//.test(p);
+  if (p.indexOf(scope) === 0) return !/\/(test|gate)\//.test(p);
   return p === up + 'weather/js/config.js' || p === up + 'weather/fonts/Jua-Regular.woff2' || p === up + 'weather/img/mascot/mascot_idle.png';
 }
 self.addEventListener('fetch', function (e) {
