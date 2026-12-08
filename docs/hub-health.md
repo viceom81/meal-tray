@@ -1,0 +1,9 @@
+# 허브 「종합 점검」 (`hub/#/health`)
+
+읽기 전용 화면. 학교·단위가 한계에 닿거나 섞이기 전에 한눈에 보려는 용도(쓰기·반영 단추 없음, 반영 신호는 별도 단계).
+
+- 자료: `hub/data/health.json` (GitHub Actions `.github/workflows/hub-health.yml` 이 매주 `tools/hub-health/collect.mjs` 로 생성·커밋. 토큰·키를 화면/파일에 넣지 않음)
+- 설정: `hub/data/health-config.json`(경고선·한도·정문 보호 파일·시험 목록) · `hub/data/units.json`(별도 저장소 「단위」 등록) · `hub/data/approved.json`(정문 파일 해시 승인값)
+- 정문 해시 승인 갱신은 손으로: `node tools/hub-health/approve.mjs --note "이유"` 후 커밋(PIN 로그인한 관리자가 변경을 확인한 뒤에만)
+- 시험: `node hub/test/health.test.mjs` · `python3 hub/test/health.pw.py [폴더]`
+- 못 읽은 값은 모두 「확인 못 함」으로 표시(오프라인·파일 없음에서도 화면 유지)

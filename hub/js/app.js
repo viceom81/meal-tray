@@ -44,6 +44,7 @@
     if (p[0] === 'send') return { name: 'send' };
     if (p[0] === 'inbox') return { name: 'inbox' };
     if (p[0] === 'add') return { name: 'add' };
+    if (p[0] === 'health') return { name: 'health' };
     if (p[0] === 'about') return { name: 'about' };
     return { name: 'home' };
   }
@@ -54,6 +55,7 @@
     var mh = $('mockHint');
     if (A.mock) { mh.hidden = false; A.prime().then(function () { mh.textContent = '시험 모드(?mock' + (A.mockOld ? '=old' : '') + ')예요 · 시험용 PIN ' + A.mockPin(); }); } else mh.hidden = true;
     S.list = {}; S.detail = {}; S.inbox = {}; S.stats = null; S.profiles = {}; S.schools = []; S.index = null;
+    if (g.JMHubHealthView) g.JMHubHealthView.reset();
     document.title = '지구별 LAB 통합 관리';
     setTimeout(function () { try { $('pin').focus(); } catch (e) {} }, 60);
   }
@@ -133,11 +135,13 @@
     else if (r.name === 'send') html = viewSend();
     else if (r.name === 'inbox') html = viewInbox('');
     else if (r.name === 'add') html = viewAdd();
+    else if (r.name === 'health') html = g.JMHubHealthView ? g.JMHubHealthView.html(healthDeps()) : '';
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
     document.title = (r.name === 'school' ? shortOf(r.id) + ' · ' : '') + '지구별 LAB 통합 관리';
     after(r);
   }
+  function healthDeps() { return { esc: esc, render: render, schools: function () { return S.schools; } }; }
   var tries = {};
   function once(key, fn) { // 같은 자료를 실패할 때마다 다시 부르지 않게(30초에 한 번)
     if (tries[key] && Date.now() - tries[key] < 30000) return;
@@ -150,6 +154,7 @@
       if (r.tab === 'inbox' && !S.inbox[r.id]) once('i:' + r.id, function () { return loadInbox(r.id); });
       if (r.tab === 'stats' && r.id === 'jeongmun' && !S.stats) loadStats(7);
     }
+    if (r.name === 'health' && g.JMHubHealthView) g.JMHubHealthView.ensure(healthDeps());
     if (r.name === 'inbox' && !S.inbox['*']) once('i:*', function () { return loadInbox(''); });
   }
   function fail(e) { if (e && e.code === 'auth') { showLock(A.friendly(e)); return; } toast(A.friendly(e), true); render(); }

@@ -1,0 +1,309 @@
+{
+ "v": 1,
+ "generatedAt": "2026-12-08T10:21:12.400Z",
+ "source": {
+  "repo": "viceom81/meal-tray",
+  "sha": "b32e34f7d7"
+ },
+ "repo": {
+  "sizeKB": null,
+  "publishBytes": 108388947,
+  "trackedFiles": 2204
+ },
+ "folders": [
+  {
+   "path": "weather/img",
+   "label": "상황판 그림(weather/img)",
+   "bytes": 31699120,
+   "files": 686,
+   "warn": 60000000,
+   "limit": 100000000,
+   "watched": true
+  },
+  {
+   "path": "photos",
+   "label": "급식 사진(photos)",
+   "bytes": 16540136,
+   "files": 103,
+   "warn": 40000000,
+   "limit": 80000000,
+   "watched": true
+  },
+  {
+   "path": "photos_food",
+   "label": "음식만 오린 사진(photos_food)",
+   "bytes": 14686063,
+   "files": 103,
+   "warn": 40000000,
+   "limit": 80000000,
+   "watched": true
+  },
+  {
+   "path": "tray",
+   "label": "급식판(tray)",
+   "bytes": 11425289,
+   "files": 406,
+   "warn": 40000000,
+   "limit": 80000000,
+   "watched": true
+  },
+  {
+   "path": "weather/schools",
+   "label": "학교별 자료(weather/schools)",
+   "bytes": 7193721,
+   "files": 77,
+   "warn": 40000000,
+   "limit": 80000000,
+   "watched": true
+  },
+  {
+   "path": "weather/sounds",
+   "label": "소리(weather/sounds)",
+   "bytes": 7688867,
+   "files": 57,
+   "warn": 30000000,
+   "limit": 60000000,
+   "watched": true
+  },
+  {
+   "path": "tray/photos_baebong",
+   "label": "tray/photos_baebong",
+   "bytes": 10581700,
+   "files": 381,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/js",
+   "label": "weather/js",
+   "bytes": 3401313,
+   "files": 129,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/pbs",
+   "label": "weather/pbs",
+   "bytes": 2284718,
+   "files": 31,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/lib",
+   "label": "weather/lib",
+   "bytes": 2043551,
+   "files": 29,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/worksheet",
+   "label": "weather/worksheet",
+   "bytes": 1779407,
+   "files": 57,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/devnotes",
+   "label": "weather/devnotes",
+   "bytes": 1663611,
+   "files": 35,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/test",
+   "label": "weather/test",
+   "bytes": 1556276,
+   "files": 117,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "weather/css",
+   "label": "weather/css",
+   "bytes": 713119,
+   "files": 61,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  },
+  {
+   "path": "tray/data",
+   "label": "tray/data",
+   "bytes": 654536,
+   "files": 10,
+   "warn": null,
+   "limit": null,
+   "watched": false
+  }
+ ],
+ "schools": [
+  {
+   "id": "jeongmun",
+   "bytes": 34895,
+   "files": 3,
+   "lastCommit": "2026-12-08T14:48:32+09:00",
+   "paths": [
+    "weather/schools/jeongmun.js",
+    "weather/schools/jeongmun.json",
+    "tray/data/jeongmun"
+   ]
+  },
+  {
+   "id": "baebong",
+   "bytes": 18073661,
+   "files": 460,
+   "lastCommit": "2026-12-08T19:10:27+09:00",
+   "paths": [
+    "weather/schools/baebong",
+    "weather/schools/baebong.js",
+    "weather/schools/baebong.json",
+    "baebong",
+    "tray/data/baebong",
+    "tray/photos_baebong"
+   ]
+  }
+ ],
+ "topFiles": [
+  {
+   "path": "weather/pbs/2026-12/pbs.pdf",
+   "bytes": 1878246
+  },
+  {
+   "path": "weather/schools/baebong/img/src/baebong_gemini_v2_emblem.png",
+   "bytes": 1689885
+  },
+  {
+   "path": "weather/lib/pdfjs/pdf.worker.min.mjs",
+   "bytes": 1417586
+  },
+  {
+   "path": "vendor/pptxgen.bundle.js",
+   "bytes": 460888
+  },
+  {
+   "path": "weather/schools/baebong/img/src/baebong_homepage_banner.png",
+   "bytes": 432389
+  },
+  {
+   "path": "photos_food/만다린샐러드.png",
+   "bytes": 429135
+  },
+  {
+   "path": "photos/건새우아욱된장국.png",
+   "bytes": 420281
+  },
+  {
+   "path": "photos_food/매콤오리주물럭.png",
+   "bytes": 410956
+  },
+  {
+   "path": "photos_food/버섯소불고기.png",
+   "bytes": 409467
+  },
+  {
+   "path": "photos_food/야채계란말이.png",
+   "bytes": 408343
+  },
+  {
+   "path": "photos_food/돈육전.png",
+   "bytes": 407173
+  },
+  {
+   "path": "photos/애호박새우살볶음.png",
+   "bytes": 406382
+  },
+  {
+   "path": "photos/탕평채.png",
+   "bytes": 404785
+  },
+  {
+   "path": "photos/돈육야채볶음.png",
+   "bytes": 400971
+  },
+  {
+   "path": "photos/상추부추초무침.png",
+   "bytes": 398820
+  }
+ ],
+ "history": [
+  {
+   "t": "2026-12-08",
+   "publish": 108388947,
+   "repo": null
+  }
+ ],
+ "hashes": {
+  "index.html": "b28f5e74e28f7c3f341f9a5ae924c4deffd07962d8931bc365d2130db35641c0",
+  "weather/index.html": "31dc4d7c49431cd7ccd8ef419b3a56413919303eaa970f90b0a8c145b8e91176",
+  "weather/sw.js": "4f95af4ffe0054006a75dcc98cf1d03abdb24fc94fad72578a1b57eee4a5322a",
+  "weather/js/school.js": "98ba3e0016f578d7a7387370de87874f204b373c2788935045f8ba695ba2676a",
+  "weather/js/config.js": "12fc3e923bc2b7f621cc9b0aa4bee40a014089f5c81bf78c23a97b35c268dccf",
+  "weather/manifest.webmanifest": "3f1c32d1321a72fa03bb3e0cb7ea0ab7bae24a1b664f8ed956c55bc4f66f4041",
+  "weather/schools/jeongmun.js": "a2bba5ba7df4775fa339c9d823fd19895da9bda23d015ef4fbf5895307e2119c",
+  "weather/schools/jeongmun.json": "8c4756dfabacba7fd3599c56177d326afbcebe66ff7d3f6776bdcbeea59dba0a"
+ },
+ "tests": [
+  {
+   "id": "school",
+   "label": "학교 구분 시험",
+   "status": "pass",
+   "summary": "school: 178개 통과",
+   "at": "2026-12-08T10:21:12.400Z"
+  },
+  {
+   "id": "hubcore",
+   "label": "허브 순수 함수 시험",
+   "status": "pass",
+   "summary": "모두 통과 81개",
+   "at": "2026-12-08T10:21:12.400Z"
+  },
+  {
+   "id": "hubserver",
+   "label": "허브 서버 시험",
+   "status": "pass",
+   "summary": "모두 통과 135개",
+   "at": "2026-12-08T10:21:12.400Z"
+  },
+  {
+   "id": "health",
+   "label": "종합 점검 시험",
+   "status": "pass",
+   "summary": "모두 통과 91개",
+   "at": "2026-12-08T10:21:12.400Z"
+  },
+  {
+   "id": "privacy",
+   "label": "개인정보 점검(높음 0)",
+   "status": "pass",
+   "summary": "높음 0 (학교 2곳 점검)",
+   "at": "2026-12-08T10:21:12.400Z"
+  }
+ ],
+ "units": [
+  {
+   "id": "alab",
+   "repoSizeKB": null,
+   "siteOk": null,
+   "siteHttp": 0,
+   "pathBytes": null
+  },
+  {
+   "id": "meal-photos",
+   "repoSizeKB": null,
+   "siteOk": null,
+   "siteHttp": null,
+   "pathBytes": 41807899
+  }
+ ]
+}
