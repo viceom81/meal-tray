@@ -39,39 +39,129 @@
     return [[39, C.teal], [49, C.lilac], [60, C.tan], [70, '#244A9A']].map(function (d) { return '<circle cx="' + d[0] + '" cy="31" r="2.6" fill="' + d[1] + '"/>'; }).join('');
   }
 
-  // ───── 글자(세로 100 · 가로 칸 w) — 선 굵기 9.5, 끝 모양 평평 ─────
-  var SW = 11;
-  var G = {
-    '통': { w: 100, adv: 90, d: 'M20 7H80M20 21H80M20 35H80M20 7V35M0 52H100', c: [[50, 82, 13]] },
-    '합': { w: 100, adv: 100, d: 'M28 0V12M0 17H56M73 0V100M73 25H100M22 58V99.75M22 77H73M22 95H73', c: [[28, 36, 10]] },
-    '학': { w: 100, adv: 92, d: 'M28 0V12M0 17H56M73 0V58M73 25H100M10 82H82M82 82V99.75', c: [[28, 36, 10]] },
-    '년': { w: 100, adv: 100, d: 'M62 0V64M62 20H92M62 38H92M8 4V52H62M22 72V95H92' },
-    '반': { w: 100, adv: 100, d: 'M10 0V45H62M10 22H62M62 0V62M62 24H92M22 74V96H92' },
-    '교': { w: 100, adv: 90, d: 'M20 14H84M78 14V46M28 34V62M51 34V62M0 70H100' },
-    '육': { w: 100, adv: 96, d: 'M0 46H100M18 46V72M18 72H80M74 46V99.75', c: [[49, 15, 11]] },
-    '실': { w: 80, adv: 82, d: 'M0 42L24 5L50 52M74 0V100M14 68H74V83H14V98H74' },
-    '0': { w: 52, adv: 58, d: 'M8 13H44V75H8Z' },
-    '1': { w: 46, adv: 44, d: 'M40 8V80M12 26L40 10' },
-    '2': { w: 52, adv: 58, d: 'M6 13H46V44H6V75H48' },
-    '3': { w: 52, adv: 58, d: 'M6 13H46V75H6M16 44H46' },
-    '4': { w: 52, adv: 58, d: 'M8 8V46H48M42 8V80' },
-    '5': { w: 52, adv: 58, d: 'M48 13H8V44H46V75H6' },
-    '6': { w: 52, adv: 58, d: 'M46 13H8V75H46V44H8' },
-    '7': { w: 52, adv: 58, d: 'M6 13H46V80' },
-    '8': { w: 52, adv: 58, d: 'M8 13H44V75H8ZM8 44H44' },
-    '9': { w: 52, adv: 58, d: 'M8 44H44M8 13H44V80M8 13V44' }
+  // ───── 글자: 사진의 명판 글자체(획 굵기가 같은 직선·고리) ─────
+  // 한 글자 = { r:[[x0,y0,x1,y1]…](막대), o:[[cx,cy,바깥반지름,안쪽반지름]…](고리), l:[{p:[[x,y]…], w}]…(꺾은선), w:글자너비, adv:다음 글자까지 }  — 세로 100 기준
+  var T10 = 9.7; // 획 굵기(사진: 글자 높이의 약 9.7%)
+  // 사진 속 글자는 실측 픽셀 좌표 그대로 적고 k 배율로 100 기준으로 바꿔요: mk(k, ox, oy, adv, {r,o,l})
+  function mk(k, ox, oy, adv, d) {
+    var g = { r: [], o: [], l: [], adv: adv * k, w: 0 };
+    (d.r || []).forEach(function (q) { var v = [(q[0] - ox) * k, (q[1] - oy) * k, (q[2] - ox) * k, (q[3] - oy) * k]; g.r.push(v); g.w = Math.max(g.w, v[2]); });
+    (d.o || []).forEach(function (q) { g.o.push([(q[0] - ox) * k, (q[1] - oy) * k, q[2] * k, q[3] * k]); g.w = Math.max(g.w, (q[0] - ox + q[2]) * k); });
+    (d.l || []).forEach(function (q) { g.l.push({ p: q.p.map(function (c) { return [(c[0] - ox) * k, (c[1] - oy) * k]; }), w: q.w * k }); g.w = Math.max(g.w, Math.max.apply(null, q.p.map(function (c) { return (c[0] - ox) * k; }))); });
+    return g;
+  }
+  var K1 = 100 / 423, K2 = 100 / 365, K3 = 100 / 440; // 「통합」줄 · 「교육실」줄 · 「1학년 1반」(두 줄 모두)
+  var X = {
+    // ── 통합교육실1 사진 ──
+    '통': mk(K1, 30, 12, 372, { r: [[110, 30, 378, 72], [150, 93, 370, 132], [110, 155, 378, 195], [110, 30, 152, 195], [222, 195, 265, 235], [30, 228, 443, 270]], o: [[242, 372, 76, 36]] }),
+    '합': mk(K1, 402, 12, 440, { r: [[500, 12, 543, 70], [402, 68, 640, 105], [692, 18, 735, 435], [735, 98, 828, 138], [483, 265, 525, 435], [483, 395, 735, 435], [525, 318, 692, 357]], o: [[520, 175, 62, 22]] }),
+    '교': mk(K2, 22, 8, 320, { r: [[90, 38, 320, 72], [282, 38, 320, 222], [105, 125, 145, 248], [188, 125, 225, 248], [22, 245, 380, 280]] }),
+    '육': mk(K2, 342, 8, 353, { r: [[342, 160, 700, 195], [440, 195, 480, 240], [556, 195, 592, 240], [400, 238, 630, 272], [592, 238, 630, 372]], o: [[520, 70, 60, 22]] }),
+    '실': mk(K2, 695, 8, 320, { r: [[928, 8, 965, 308], [752, 222, 945, 256], [752, 272, 928, 308], [752, 272, 790, 370], [752, 335, 975, 370]], l: [{ p: [[708, 192], [778, 58], [866, 188]], w: 38 }] }),
+    // ── 1학년 1반 사진 ──
+    '학': mk(K3, 283, 45, 429, { r: [[383, 55, 423, 112], [283, 110, 520, 150], [570, 55, 615, 490], [615, 135, 712, 178], [347, 328, 570, 370]], o: [[398, 222, 62, 20]] }),
+    '년': mk(K3, 712, 45, 400, { r: [[712, 80, 755, 265], [712, 222, 932, 265], [980, 45, 1025, 395], [865, 92, 980, 135], [865, 158, 980, 198], [772, 320, 815, 485], [772, 440, 1040, 485]] }),
+    '반': mk(K3, 755, 507, 410, { r: [[755, 537, 795, 725], [880, 537, 922, 725], [795, 595, 880, 635], [755, 683, 922, 725], [1022, 507, 1065, 852], [1065, 590, 1165, 632], [812, 790, 858, 942], [812, 900, 1085, 942]] })
   };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-
-  // 글자 하나 그리기: x(왼쪽), y(위), s(배율) → [svg 글, 쓴 가로]
+  // 숫자(1은 사진 그대로 · 나머지는 같은 획 굵기의 둥근 숫자): 위 13 ~ 아래 83
+  function num(w, adv, parts) { var g = { r: [], o: [], l: [], p: [], adv: adv, w: w }; (parts.r || []).forEach(function (q) { g.r.push(q); }); (parts.p || []).forEach(function (q) { g.p.push(q); }); (parts.o || []).forEach(function (q) { g.o.push(q); }); return g; }
+  var DG = {
+    '0': num(40, 55, { p: ['M20 17.9C8 17.9 4.9 30 4.9 48S8 78.1 20 78.1 35.1 66 35.1 48 32 17.9 20 17.9Z'] }),
+    '1': num(22, 41, { r: [[0, 13, 22, 22.5], [12.5, 13, 22, 83]] }),
+    '2': num(46, 60, { p: ['M5.5 34C5.5 22 12 17.9 22.5 17.9S40 24 40 34C40 50 20 64 4.9 78.1H46'] }),
+    '3': num(44, 58, { p: ['M5.5 24C8 19 14 17.9 21 17.9C32 17.9 38 23 38 31C38 40 30 44.5 20 44.5C32 44.5 40 50 40 61C40 72 32 78.1 21 78.1C13 78.1 7 75 4.9 69'] }),
+    '4': num(48, 62, { p: ['M34.5 13V83M34.5 17L4.9 60H47'] }),
+    '5': num(44, 58, { p: ['M40 17.9H11L7.5 46C12 41 18 39.5 23 39.5C34 39.5 40.5 47 40.5 58.5C40.5 71 33 78.1 22 78.1C13 78.1 7.5 74.5 5.3 68'] }),
+    '6': num(44, 58, { p: ['M37 24C32 19 27 17.9 22 17.9C10 17.9 4.9 30 4.9 52V58C4.9 71 12 78.1 22 78.1C33 78.1 39.5 70 39.5 59C39.5 48 33 40.5 22 40.5C12 40.5 4.9 47 4.9 56'] }),
+    '7': num(44, 58, { p: ['M4.9 17.9H41L16 83'] }),
+    '8': num(42, 56, { o: [[21, 32, 15, 5.3], [21, 62.5, 17, 7.3]] }),
+    '9': num(44, 58, { p: ['M7 72C12 77 17 78.1 22 78.1C34 78.1 39.1 66 39.1 44V38C39.1 25 32 17.9 22 17.9C11 17.9 4.5 26 4.5 37C4.5 48 11 55.5 22 55.5C32 55.5 39.1 49 39.1 40'] })
+  };
+  // ───── 임의의 한글: 자모 부품을 같은 굵기 규칙으로 조합 ─────
+  var CH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', FIN = [' ', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var FINP = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+  var DBL = { 'ㄲ': 'ㄱ', 'ㄸ': 'ㄷ', 'ㅃ': 'ㅂ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅈ' };
+  // 모음: [종류 v/h/m, 세로획 오른쪽 가지 수, 왼쪽 가지 수, 두 번째 세로획, 가로획 줄기 수, 줄기 방향 u/d]
+  var VW = [['v', 1, 0, 0], ['v', 1, 0, 1], ['v', 2, 0, 0], ['v', 2, 0, 1], ['v', 0, 1, 0], ['v', 0, 1, 1], ['v', 0, 2, 0], ['v', 0, 2, 1], ['h', 1, 'u'], ['m', 1, 'u', 1, 0, 0], ['m', 1, 'u', 1, 0, 1], ['m', 1, 'u', 0, 0, 0], ['h', 2, 'u'], ['h', 1, 'd'], ['m', 1, 'd', 0, 1, 0], ['m', 1, 'd', 0, 1, 1], ['m', 1, 'd', 0, 0, 0], ['h', 2, 'd'], ['h', 0, 'u'], ['m', 0, 'u', 0, 0, 0, 1], ['v', 0, 0, 0]];
+  function consParts(c, x, y, w, h, out) { // 자음 하나를 (x,y,w,h) 칸에 — 막대 r · 고리 o · 꺾은선 l
+    var t = Math.min(T10, h / 4.4, w / 3.2), R = out.r, O = out.o, L = out.l; // 칸이 작으면 획을 조금 가늘게(막대가 서로 붙지 않게)
+    function rc(a, b, c2, d) { R.push([a, b, a + c2, b + d]); }
+    if (DBL[c]) { var hw = (w - 6) / 2; consParts(DBL[c], x, y, hw, h, out); consParts(DBL[c], x + hw + 6, y, hw, h, out); return true; }
+    switch (c) {
+      case 'ㄱ': rc(x, y, w, t); rc(x + w - t, y, t, h); break;
+      case 'ㅋ': rc(x, y, w, t); rc(x + w - t, y, t, h); rc(x, y + (h - t) / 2, w, t); break;
+      case 'ㄴ': rc(x, y, t, h); rc(x, y + h - t, w, t); break;
+      case 'ㄷ': rc(x, y, w, t); rc(x, y, t, h); rc(x, y + h - t, w, t); break;
+      case 'ㅌ': rc(x, y, t, h); rc(x, y, w, t); rc(x, y + (h - t) / 2, w, t); rc(x, y + h - t, w, t); break;
+      case 'ㄹ': rc(x, y, w, t); rc(x + w - t, y, t, (h - t) / 2 + t); rc(x, y + (h - t) / 2, w, t); rc(x, y + (h - t) / 2, t, (h - t) / 2 + t); rc(x, y + h - t, w, t); break;
+      case 'ㅁ': rc(x, y, w, t); rc(x, y + h - t, w, t); rc(x, y, t, h); rc(x + w - t, y, t, h); break;
+      case 'ㅂ': rc(x, y, t, h); rc(x + w - t, y, t, h); rc(x, y + h * 0.31, w, t); rc(x, y + h - t, w, t); break;
+      case 'ㅍ': rc(x, y, w, t); rc(x, y + h - t, w, t); rc(x + w * 0.2, y, t, h); rc(x + w * 0.8 - t, y, t, h); break;
+      case 'ㅅ': L.push({ p: [[x, y + h], [x + w * 0.45, y + t * 1.1], [x + w, y + h]], w: t }); break;
+      case 'ㅈ': rc(x, y, w, t); L.push({ p: [[x + w * 0.05, y + h], [x + w * 0.5, y + t * 2.2], [x + w * 0.95, y + h]], w: t }); break;
+      case 'ㅊ': rc(x + w / 2 - t / 2, y, t, t * 1.1); rc(x, y + t * 1.5, w, t); L.push({ p: [[x + w * 0.05, y + h], [x + w * 0.5, y + t * 3.6], [x + w * 0.95, y + h]], w: t }); break;
+      case 'ㅇ': { var r = Math.min(w, h) / 2; O.push([x + w / 2, y + h / 2, r, Math.max(2, r - t)]); break; }
+      case 'ㅎ': { var rr = Math.min(w / 2, (h - t * 2.3) / 2); rc(x + w / 2 - t / 2, y, t, t * 1.3); rc(x, y + t * 1.3, w, t); O.push([x + w / 2, y + h - rr, rr, Math.max(2, rr - t)]); break; }
+      default: return false;
+    }
+    return true;
+  }
+  function finalParts(f, x, y, w, h, out) {
+    if (FINP[f]) { var a = FINP[f], hw = (w - 4) / 2; consParts(a[0], x, y, hw, h, out); consParts(a[1], x + hw + 4, y, hw, h, out); return true; }
+    return consParts(f, x, y, w, h, out);
+  }
+  function syllable(ch) {
+    var s = ch.charCodeAt(0) - 0xAC00; if (s < 0 || s > 11171) return null;
+    var Li = Math.floor(s / 588), Vi = Math.floor((s % 588) / 28), Fi = s % 28, v = VW[Vi], f = Fi ? FIN[Fi] : '', cons = CH[Li], t = T10, out = { r: [], o: [], l: [], p: [], adv: 94, w: 100 };
+    function rc(a, b, c, d) { out.r.push([a, b, a + c, b + d]); }
+    var ok = true;
+    if (v[0] === 'v') {
+      var two = v[3], tick = v[1] || v[2], left = v[2], cw = two ? 36 : left ? 44 : 46, sx = two ? 54 : left ? 76 : 60 + (f ? 0 : 6), sy2 = two ? sx + 24 : 0, bot = f ? 78 : 100;
+      ok = consParts(cons, 0, f ? 6 : 17, cw, f ? 44 : 66, out) && ok;
+      rc(sx, 0, t, bot); if (two) rc(sy2, 0, t, bot);
+      [0, 1].forEach(function (i) { if (i >= tick) return; var ty = 18 + i * 22, tx = left ? sx - 22 : sx + t, tw = left ? 22 : (two ? sy2 - sx - t : 23); rc(tx, ty, tw, t); });
+      if (f) { ok = finalParts(f, 8, 70, sx - 8 + t + 6, 30, out) && ok; }
+      out.w = sy2 ? sy2 + t : sx + t + (left ? 0 : 23);
+    } else if (v[0] === 'h') {
+      var n = v[1], up = v[2] === 'u', bt = f ? 38 : 52, ch0 = f ? 0 : 8;
+      ok = consParts(cons, 14, ch0, 72, f ? 30 : 40, out) && ok;
+      rc(0, bt, 100, t);
+      var xs = n === 2 ? [26, 64] : n === 1 ? [45] : [];
+      xs.forEach(function (xx) { if (up) rc(xx, bt - 9, t, 9); else rc(xx, bt + t, t, 12); });
+      if (f) ok = finalParts(f, 22, up ? 58 : 66, 56, up ? 42 : 34, out) && ok;
+      out.w = 100;
+    } else { // 겹모음: 가로획 + 세로획
+      var up2 = v[2] === 'u', st = v[3], st2 = v[5], isEui = v[6], bot2 = f ? 78 : 100, sx2 = 74;
+      ok = consParts(cons, 0, f ? 4 : 10, 50, f ? 34 : 40, out) && ok;
+      var by = f ? 50 : 58; rc(0, by, 64, t);
+      if (!isEui) { if (up2) rc(26, by - 9, t, 9); else rc(26, by + t, t, 12); }
+      rc(sx2, 0, t, bot2);
+      if (v[1] && !(v[4] && false)) rc(sx2 + t, 24, 17, t);
+      if (v[4]) { rc(sx2 - 24, 24, 24, t); } // ㅝ ㅞ: 왼쪽 가지
+      if (st2) rc(sx2 + 20, 0, t, bot2);
+      if (f) ok = finalParts(f, 10, 70, 70, 30, out) && ok;
+      out.w = sx2 + t + 17;
+    }
+    out.supported = ok; out.adv = out.w + 2;
+    return ok ? out : null;
+  }
+  var MISS = {}; // 못 그려서 글씨체로 바꾼 글자 모음(점검용)
+  function getGlyph(ch) { return X[ch] || DG[ch] || syllable(ch); }
   function glyph(ch, col, x, y, s) {
-    var g = G[ch];
-    if (!g) { var fs = 88 * s; return ['<text x="' + (x + 46 * s) + '" y="' + (y + 80 * s) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="' + col + '" font-family="Jua,\'Noto Sans KR\',\'Malgun Gothic\',sans-serif">' + esc(ch) + '</text>', 92 * s]; }
-    var o = '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="none" stroke="' + col + '" stroke-width="' + SW + '" stroke-linejoin="miter" stroke-miterlimit="6"><path d="' + g.d + '"/>';
-    (g.c || []).forEach(function (c) { o += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"/>'; });
+    var g = getGlyph(ch);
+    if (!g) { MISS[ch] = 1; var fs = 88 * s; return ['<text x="' + (x + 46 * s) + '" y="' + (y + 82 * s) + '" text-anchor="middle" font-size="' + fs + '" font-weight="900" fill="' + col + '" font-family="Jua,\'Noto Sans KR\',\'Malgun Gothic\',sans-serif">' + esc(ch) + '</text>', 92 * s]; }
+    var o = '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="' + col + '" stroke="none">';
+    var r4 = function (v) { return Math.round(v * 100) / 100; };
+    g.r.forEach(function (q) { o += '<rect x="' + r4(q[0]) + '" y="' + r4(q[1]) + '" width="' + r4(q[2] - q[0]) + '" height="' + r4(q[3] - q[1]) + '"/>'; });
+    g.o.forEach(function (q) { var rm = (q[2] + q[3]) / 2; o += '<circle cx="' + r4(q[0]) + '" cy="' + r4(q[1]) + '" r="' + r4(rm) + '" fill="none" stroke="' + col + '" stroke-width="' + r4(q[2] - q[3]) + '"/>'; });
+    (g.l || []).forEach(function (q) { o += '<polyline points="' + q.p.map(function (c) { return r4(c[0]) + ',' + r4(c[1]); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + r4(q.w) + '" stroke-linejoin="miter" stroke-miterlimit="10"/>'; });
+    (g.p || []).forEach(function (d) { o += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + T10 + '" stroke-linejoin="miter" stroke-miterlimit="6"/>'; });
     return [o + '</g>', g.adv * s];
   }
-  function lineW(chars, s) { var w = 0; chars.forEach(function (c) { w += (G[c.ch] ? G[c.ch].adv : 92) * s; }); return w; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function advOf(ch) { var g = getGlyph(ch); return g ? g.adv : 92; }
+  function widthOf(ch) { var g = getGlyph(ch); return g ? g.w : 92; }
+  function lineW(chars, s) { var w = 0; chars.forEach(function (c, i) { w += (i < chars.length - 1 ? advOf(c.ch) : widthOf(c.ch)) * s; }); return w; }
 
   // 이름 나누기: [[{ch,col}…], [{ch,col}…]]  (사진의 색 규칙)
   function split(label) {
@@ -83,23 +173,24 @@
     if ((m = /^통합\s*교육실\s*(\d*)$/.exec(label)))
       return [[{ ch: '통', col: T1.teal }, { ch: '합', col: T1.tan }], run('교육실', [T1.blue]).concat(m[1] ? run(m[1], [T1.pink]) : [])];
     // 그 밖의 이름: 띄어쓰기로 두 줄, 없으면 4글자 이하는 반반(3글자 이하는 한 줄), 글자마다 색 돌려 쓰기
-    var cyc = [T1.blue, T1.teal, T1.tan, T1.blue], words = label.split(' ').filter(Boolean), ci = 0;
+    var cyc = [T1.teal, T1.tan, T1.blue, T1.blue], words = label.split(' ').filter(Boolean), ci = 0;
     function col(ch) { return /\d/.test(ch) ? T1.pink : cyc[ci++ % cyc.length]; }
     var lines = words.length >= 2 ? [words[0], words.slice(1).join('')] : label.length <= 3 ? [label] : [label.slice(0, Math.ceil(label.length / 2)), label.slice(Math.ceil(label.length / 2))];
     return lines.map(function (t) { return t.split('').map(function (ch) { return { ch: ch, col: col(ch) }; }); });
   }
 
-  // 판 하나(200x200 좌표) 안에 글자 그리기
+  // 판 하나(200x200 좌표) 안에 글자 그리기 — 줄 위치·크기는 사진 실측(통합교육실: 위 줄 왼쪽 정렬·아래 줄 넓게 / 1학년 1반: 아래 줄 오른쪽 정렬)
   function plateInner(label) {
-    var lines = split(label), out = '', LEFTX = 22, RIGHTX = 178, MAXW = 158;
-    if (lines.length === 1) { // 한 줄: 가운데
+    var lines = split(label), out = '', MAXW = 158, cls = /^(?:초)?\d\s*학년\s*\d\s*반$|^(?:초)?\d\s*[-·]\s*\d$/.test(String(label).trim());
+    var pos = cls ? [[0, 40, 0.64, 'L', 21], [1, 106, 0.64, 'R', 169]] : [[0, 42, 0.62, 'L', 25], [1, 112, 0.53, 'L', 22]];
+    if (lines.length === 1) {
       var s0 = Math.min(0.66, MAXW / Math.max(1, lineW(lines[0], 1))), w0 = lineW(lines[0], s0), x0 = 100 - w0 / 2;
-      lines[0].forEach(function (c) { var r = glyph(c.ch, c.col, x0, 72, s0); out += r[0]; x0 += r[1]; });
+      lines[0].forEach(function (c) { var r = glyph(c.ch, c.col, x0, 70, s0); out += r[0]; x0 += r[1]; });
       return out;
     }
-    [[0, 44, 0.6, 'L'], [1, 112, 0.53, 'R']].forEach(function (L) {
+    pos.forEach(function (L) {
       var ln = lines[L[0]]; if (!ln) return;
-      var s = Math.min(L[2], MAXW / Math.max(1, lineW(ln, 1))), w = lineW(ln, s), x = L[3] === 'L' ? LEFTX : RIGHTX - w;
+      var s = Math.min(L[2], MAXW / Math.max(1, lineW(ln, 1))), w = lineW(ln, s), x = L[3] === 'L' ? L[4] : L[4] - w;
       ln.forEach(function (c) { var r = glyph(c.ch, c.col, x, L[1], s); out += r[0]; x += r[1]; });
     });
     return out;
@@ -155,6 +246,6 @@
     if (start()) return;
     var n = 0, t = setInterval(function () { if (start() || ++n > 80) clearInterval(t); }, 150);
   }
-  W.JMBaebongPlate = { svg: plateSvg, split: split, refresh: upgrade };
+  W.JMBaebongPlate = { svg: plateSvg, split: split, refresh: upgrade, missed: function () { return Object.keys(MISS); }, glyph: getGlyph };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })(window);
