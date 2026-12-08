@@ -204,7 +204,7 @@ function renderSetRow() {
 
 // ───────── 처음 켰을 때 살짝 권하기(건너뛸 수 있어요) ─────────
 function nudge() {
-  if (TT.getClass() || TT.nudgeSkipped() || new URLSearchParams(location.search).get('nudge') === '0') return;
+  if (TT.getClass() || (window.JMFlag && window.JMFlag.room()) || TT.nudgeSkipped() || new URLSearchParams(location.search).get('nudge') === '0') return;
   const n2 = $('neon2'); if (!n2) return;
   const el = document.createElement('div'); el.className = 'tt-nudge'; el.setAttribute('role', 'status');
   el.innerHTML = '<span>우리 반을 고르면 시간표가 나와요</span><button type="button" data-a="go">고르기</button><button type="button" data-a="later" class="later">나중에</button>';
