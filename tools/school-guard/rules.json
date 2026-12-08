@@ -1,0 +1,75 @@
+{
+  "_설명": "학교별 보호 원칙 검사 규칙이에요. 코드(guard.mjs)를 고치지 않고 이 파일만 고쳐서 허용 목록·보호 파일을 관리해요. 이유 칸은 꼭 적어요. 공개 저장소이므로 이름·연락처·PIN·토큰 값은 절대 적지 않아요.",
+  "version": 1,
+
+  "ownPaths": {
+    "_설명": "한 학교 전용 파일·폴더. {id} 는 학교 id 로 바뀌어요. 여기 걸린 파일에 다른 학교의 이름·id·주소·NEIS 코드·캐릭터·서버가 있으면 섞임으로 봐요.",
+    "common": ["weather/schools/{id}.json", "weather/schools/{id}.js", "weather/schools/{id}/**", "tray/photos_{id}/**", "tray/data/{id}/**", "data/{id}/**"],
+    "extra": {
+      "baebong": ["baebong/**"]
+    }
+  },
+
+  "scan": {
+    "textExtensions": ["js", "mjs", "cjs", "html", "htm", "json", "css", "md", "yml", "yaml", "webmanifest", "txt", "gs", "svg", "py", "sh"],
+    "maxFileBytes": 3000000,
+    "commonWords": ["정문"],
+    "_commonWords설명": "학교 약칭 중 일반 낱말과 겹쳐 오탐이 나는 것(정문=학교 문). 이름 검사에서 빼요. 전체 이름(서울정문학교)·id·NEIS 코드·주소로는 그대로 검사해요."
+  },
+
+  "schools": {
+    "_설명": "학교별 추가 정보. characters=그 학교 전용 캐릭터 이름(다른 학교 파일에 나오면 섞임). approval=required 면 승인 파일(approved.json) 비교가 필수(사용 중인 학교). protectItems=그 학교가 지키려는 항목(원칙 8, 프로필에 옮겨 적기 전까지 여기에 둬요).",
+    "jeongmun": {
+      "characters": ["정이", "무니"],
+      "approval": "required",
+      "protectItems": ["학교 캐릭터 정이·무니", "학교 로고·학교 정면 그림", "관리자 PIN 입구(값은 저장소에 두지 않음)", "기본 학교(주소에 학교가 없으면 정문) 동작", "정문 급식·시간표·달력 자료 폴더"]
+    },
+    "baebong": {
+      "characters": [],
+      "approval": "optional",
+      "protectItems": ["명판(반 이름표) 디자인", "학사일정·시정표(학교교육계획서 근거)", "배봉초 학교 그림", "배봉초 급식 사진 폴더(tray/photos_baebong)", "설치 앱(manifest) 이름·시작 주소"],
+      "_메모": "배봉초 보호 항목은 초안이에요. 사용자가 확인해 고쳐 주세요."
+    }
+  },
+
+  "protect": {
+    "_설명": "사용 중인 학교가 승인 없이 바뀌지 않게 지키는 파일(해시 비교). 글 파일은 줄바꿈(CRLF/LF)을 맞춘 뒤 sha256 을 비교해요. 공용 파일(school.js·config.js·sw.js 등)이 바뀌면 정문에 영향이 있으므로 사람이 보고 승인해야 해요.",
+    "jeongmun": [
+      { "glob": "weather/schools/jeongmun.json", "이유": "정문 학교 프로필" },
+      { "glob": "weather/schools/jeongmun.js", "이유": "정문 학교 프로필(js 사본)" },
+      { "glob": "weather/manifest.webmanifest", "이유": "정문 설치 앱 정보" },
+      { "glob": "weather/index.html", "이유": "정문 상황판 첫 화면" },
+      { "glob": "index.html", "이유": "저장소 첫 화면(급식)" },
+      { "glob": "weather/sw.js", "이유": "공용 서비스워커(정문 캐시)" },
+      { "glob": "weather/js/school.js", "이유": "공용 학교 구분 코드" },
+      { "glob": "weather/js/config.js", "이유": "공용 설정" },
+      { "glob": "weather/js/admin-gate.js", "이유": "관리자 PIN 입구" },
+      { "glob": "weather/img/mascot/**", "이유": "정문 캐릭터(정이·무니)" },
+      { "glob": "weather/img/people/**", "이유": "정문 캐릭터 옷 입은 그림" },
+      { "glob": "weather/img/scene/**", "이유": "정문 학교 정면 그림" },
+      { "glob": "weather/img/icon/**", "이유": "정문 학교 로고·앱 아이콘" }
+    ],
+    "baebong": [
+      { "glob": "weather/schools/baebong.json", "이유": "배봉초 프로필" },
+      { "glob": "weather/schools/baebong.js", "이유": "배봉초 프로필(js 사본)" },
+      { "glob": "weather/schools/baebong/manifest.webmanifest", "이유": "배봉초 설치 앱 정보" }
+    ]
+  },
+
+  "sharedServers": {
+    "_설명": "여러 학교가 같은 값을 가져도 되는 서버 항목의 허용 목록. 여기 없는 공유는 '실패'예요.",
+    "msgApiUrl": {
+      "kind": "needsSchoolField",
+      "field": "msgboxSchool",
+      "evidence": [
+        { "file": "weather/js/msgbox.js", "includes": "schoolProbe", "뜻": "메시지함: 서버가 school 을 돌려줄 때만 씀" },
+        { "file": "weather/js/remote-ctl.js", "includes": "schoolOk", "뜻": "원격 제어: 서버가 school 을 돌려줄 때만 씀" }
+      ],
+      "이유": "메시지함·원격 제어 서버를 정문과 배봉이 같이 써요. 요청마다 school 을 붙이고 서버가 구분 없는 요청을 거부해야 해요(서버 쪽은 저장소만으로 확인 못 함)."
+    },
+    "galleryBase": {
+      "kind": "intentional",
+      "이유": "에이랩 갤러리는 모든 학교가 한 목록을 보는 설계(docs/alab-multischool.md). 학교별 숨기기는 프로필 galleryHide."
+    }
+  }
+}

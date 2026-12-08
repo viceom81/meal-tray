@@ -1,0 +1,28 @@
+name: 학교별 보호 검사
+
+# push·PR 때마다 tools/school-guard 를 돌려요. 「실패」가 있으면 빨간불이에요(주의는 통과, 요약에 표시). 의존성 없음(node 만).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 검사 도구 시험
+        run: node --test tools/school-guard/test/guard.test.mjs
+      - name: 학교별 보호 검사 (실패가 있으면 빨간불)
+        run: node tools/school-guard/guard.mjs --school all --fail-on 실패 | tee guard-report.txt
+      - name: 결과를 요약 화면에 붙이기
+        if: always()
+        run: |
+          if [ -f guard-report.txt ]; then { echo '```'; cat guard-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
