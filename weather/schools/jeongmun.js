@@ -64,6 +64,7 @@
     "busPhrase": true,
     "devnote": true
   },
+  "services": {},
   "servers": {
     "msgApiUrl": "https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec",
     "statsUrl": "https://script.google.com/macros/s/AKfycbyGX2qjkpP_7jkTZNvsgrskO2ZiGbsyIlCcRV_XDXzkW-X7_ETXftBxjsA5-Tf1NWKiQg/exec",

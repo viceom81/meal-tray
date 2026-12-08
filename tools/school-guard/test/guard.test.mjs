@@ -197,3 +197,93 @@ test('현재 저장소에서 끝까지 돌고 정문·배봉초 결과를 낸다
   const jm = JSON.parse(fs.readFileSync(path.join(REPO, 'weather/schools/jeongmun.json'), 'utf8'));
   assert.ok(!out.includes(jm.servers.msgApiUrl) && !out.includes(jm.code) && !out.includes(jm.address));
 });
+
+// ───────── 서비스 카탈로그·학교별 스위치 ─────────
+const CAT = (services) => ({ schema: 1, services });
+const SV = (id, o = {}) => Object.assign({ id, name: id + ' 이름', scope: 'selected', version: '1.0', description: '쉬운 설명', status: 'active' }, o);
+const tableOf = (cat) => Object.fromEntries((Array.isArray(cat.services) ? cat.services : []).filter((x) => x && x.id).map((x) => [x.id, Object.assign({ scope: x.scope, status: x.status }, x.owner ? { owner: x.owner } : {})]));
+function svcRepo(cat, profiles = {}, table) {
+  return makeRepo((r, { A, B }) => {
+    put(r, 'services/catalog.json', cat);
+    put(r, 'weather/js/school.js', `var SERVICES = ${JSON.stringify(table || tableOf(cat))}; if (typeof module === 'object') module.exports = { SERVICES: SERVICES }; // 학교 못 찾으면 안내`);
+    for (const [id, services] of Object.entries(profiles)) writeProfile(r, Object.assign({}, id === 'aaa' ? A : B, { services }));
+  });
+}
+const cst = (res, iid) => res.common.find((x) => x.id === iid);
+
+test('서비스 카탈로그: 정상이면 통과하고 기본 꺼짐 선언도 통과, 카탈로그가 없으면 주의(실패 아님)', () => {
+  const cat = CAT([SV('traffic-light', { scope: 'all', status: 'planned' }), SV('meal-photos'), SV('only-b', { scope: 'school-only', owner: 'bbb' })]);
+  const root = svcRepo(cat, { aaa: {}, bbb: { 'traffic-light': { on: false, ver: '1.0' }, 'meal-photos': { on: true, ver: '1.0' }, 'only-b': { on: true, ver: '1.0' } } });
+  const res = run(root);
+  assert.equal(cst(res, 'S1').status, '통과'); assert.equal(cst(res, 'S5').status, '통과');
+  for (const id of ['aaa', 'bbb']) for (const k of ['S2', 'S3', 'S4']) assert.equal(st(res, id, k).status, '통과', `${id} ${k} ${st(res, id, k).detail}`);
+  cleanup(root);
+  const none = makeRepo(); const r2 = run(none);
+  assert.equal(cst(r2, 'S1').status, '주의'); assert.equal(st(r2, 'aaa', 'S2'), undefined); // 카탈로그가 없으면 학교별 서비스 항목도 없음
+  cleanup(none);
+});
+
+test('서비스 카탈로그 모양: 칸 빠짐·잘못된 값·겹친 id·owner 규칙 위반은 실패(값이 아닌 id·칸 이름만 출력)', () => {
+  const bad = [
+    SV('dup'), SV('dup'),                                   // id 겹침
+    SV('Bad_Id'),                                           // id 모양
+    SV('no-owner', { scope: 'school-only' }),               // school-only 인데 owner 없음
+    SV('ghost-owner', { scope: 'school-only', owner: 'zzz' }), // owner 가 없는 학교
+    SV('extra-owner', { owner: 'aaa' }),                    // school-only 아닌데 owner
+    SV('bad-scope', { scope: 'some' }), SV('bad-ver', { version: 'v1' }), SV('bad-status', { status: 'live' }),
+    SV('no-name', { name: '' }), SV('no-desc', { description: ' ' }), Object.assign(SV('has-extra'), { pin: 'x' })
+  ];
+  const root = svcRepo(CAT(bad));
+  const it = cst(run(root), 'S1'); assert.equal(it.status, '실패');
+  for (const m of ['dup: id 가 겹쳐요', 'Bad_Id', 'no-owner: school-only 는 owner', 'ghost-owner: owner 학교 id', 'extra-owner: owner 는 school-only 일 때만', 'bad-scope: scope', 'bad-ver: version', 'bad-status: status', 'no-name: name', 'no-desc: description', 'has-extra: 모르는 칸 pin']) assert.ok(it.detail.includes(m), m + '\n' + it.detail);
+  assert.ok(!it.detail.includes('"x"'));
+  const r2 = svcRepo({ schema: 2, services: 'x' }); assert.equal(cst(run(r2), 'S1').status, '실패');
+  const r3 = makeRepo((r) => put(r, 'services/catalog.json', '{ 깨짐')); assert.equal(cst(run(r3), 'S1').status, '실패');
+  cleanup(root); cleanup(r2); cleanup(r3);
+});
+
+test('school-only 서비스: owner 가 아닌 학교의 프로필에 on:true 가 있으면 실패, owner 학교와 on:false 는 통과', () => {
+  const cat = CAT([SV('only-b', { scope: 'school-only', owner: 'bbb' })]);
+  const root = svcRepo(cat, { aaa: { 'only-b': { on: true, ver: '1.0' } }, bbb: { 'only-b': { on: true, ver: '1.0' } } });
+  const res = run(root);
+  assert.equal(st(res, 'aaa', 'S2').status, '실패'); assert.match(st(res, 'aaa', 'S2').detail, /only-b: 이 학교가 owner 가 아닌데 on:true/);
+  assert.equal(st(res, 'bbb', 'S2').status, '통과');
+  const r2 = svcRepo(cat, { aaa: { 'only-b': { on: false, ver: '1.0' } } }); assert.equal(st(run(r2), 'aaa', 'S2').status, '통과');
+  cleanup(root); cleanup(r2);
+});
+
+test('카탈로그에 없는 서비스 id 가 프로필에 있으면 주의', () => {
+  const root = svcRepo(CAT([SV('meal-photos')]), { aaa: { 'meal-phtos': { on: false, ver: '1.0' } } });
+  const it = st(run(root), 'aaa', 'S3'); assert.equal(it.status, '주의'); assert.match(it.detail, /meal-phtos/);
+  assert.notEqual(runGuard(root, RULES, { school: 'aaa' }).res.schools.aaa.status, '실패');
+  cleanup(root);
+});
+
+test('새 서비스는 기본 꺼짐: 값 모양이 틀리거나 planned 를 켜면 실패, 프로필에 안 적은 서비스는 문제없음, 내장 표가 카탈로그와 다르면 실패', () => {
+  const cat = CAT([SV('plan-x', { status: 'planned' }), SV('live-x')]);
+  const root = svcRepo(cat, { bbb: { 'plan-x': { on: true, ver: '1.0' }, 'live-x': { on: 'yes', ver: 'one' } } });
+  const it = st(run(root), 'bbb', 'S4'); assert.equal(it.status, '실패');
+  for (const m of ['plan-x: 아직 만들지 않은(planned)', 'live-x: on 은 true 또는 false', 'live-x: ver']) assert.ok(it.detail.includes(m), m + '\n' + it.detail);
+  const r2 = svcRepo(cat, { bbb: { 'live-x': 5 } }); assert.equal(st(run(r2), 'bbb', 'S4').status, '실패');
+  const r3 = svcRepo(cat, {}); const res3 = run(r3); assert.equal(st(res3, 'aaa', 'S4').status, '통과'); assert.equal(st(res3, 'bbb', 'S4').status, '통과');
+  // 내장 표(school.js)와 카탈로그 불일치: 빠짐·scope 다름·표에만 있음
+  const r4 = svcRepo(cat, {}, { 'live-x': { scope: 'all', status: 'active' }, 'only-in-code': { scope: 'all', status: 'active' } });
+  const d = cst(run(r4), 'S5'); assert.equal(d.status, '실패');
+  for (const m of ['plan-x: 카탈로그에는 있는데 school.js 표에 없어요', 'live-x: scope 가 달라요', 'only-in-code: school.js 표에는 있는데 카탈로그에 없어요']) assert.ok(d.detail.includes(m), m + '\n' + d.detail);
+  cleanup(root); cleanup(r2); cleanup(r3); cleanup(r4);
+});
+
+test('원칙 3 정적 확인(G1): 안내 처리가 있으면 통과, 정문으로 대신 여는 코드만 있으면 주의', () => {
+  const ok1 = makeRepo((r) => put(r, 'weather/js/school.js', "if (pick.from === 'invalid') { box.id = 'jmSchoolNotFound'; } var x = { from: 'invalid' };"));
+  assert.equal(cst(run(ok1), 'G1').status, '통과');
+  const warn = makeRepo((r) => put(r, 'weather/js/school.js', "return { id: known[def] ? def : 'x', from: 'default' };"));
+  assert.equal(cst(run(warn), 'G1').status, '주의');
+  cleanup(ok1); cleanup(warn);
+});
+
+test('현재 저장소: 카탈로그·내장 표·두 학교 서비스 항목이 모두 통과한다', () => {
+  const rules = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/school-guard/rules.json'), 'utf8'));
+  const res = runGuard(REPO, rules, { school: 'all' }).res;
+  assert.equal(cst(res, 'S1').status, '통과'); assert.equal(cst(res, 'S5').status, '통과'); assert.equal(cst(res, 'G1').status, '통과');
+  for (const id of ['jeongmun', 'baebong']) for (const k of ['S2', 'S3', 'S4']) assert.equal(st(res, id, k).status, '통과', `${id} ${k}`);
+});

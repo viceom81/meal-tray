@@ -3,6 +3,7 @@
 #  (a) 정문 주소 → 정문  (b) 배봉 주소 후 같은 브라우저 새 탭에서 지정 없는 주소 → 정문, 배봉 그림·글자·키 없음
 #  (c) 옛 jm.school=baebong 저장 상태 + 정문 주소 → 정문, 값 지워짐  (d) 배봉 탭에서 링크·location·window.open·iframe 이동 후에도 배봉, 정문 단추로 복귀
 #  (e) 정문·배봉 저장소(localStorage·IndexedDB 이름)가 서로의 값을 못 읽음  (f) 정문 화면 스크린샷(--baseline 으로 이전 판과 픽셀 비교)
+#  (g) 원칙 3: 모르는 ?school= 값(오타·한글 등)은 정문으로 열지 않고 「학교를 찾을 수 없어요」 안내만(화면 글자·그림·저장소·서버 요청에 학교 정보 없음)
 import os, sys, mimetypes, json, re
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
@@ -145,6 +146,37 @@ with sync_playwright() as p:
             print('skip (f) 픽셀 비교: PIL 없음')
     else:
         print('skip (f) 픽셀 비교: --baseline 없음(스크린샷만 저장)')
+    # ── (g) 원칙 3: 모르는 ?school= 는 안내만
+    NF = '이 주소의 학교를 찾을 수 없어요.\n주소를 확인해 주세요.'
+    for tag, url in (('board', 'http://wt.test/weather/index.html?school=nowhere&' + Q), ('typo', 'http://wt.test/weather/index.html?school=baebon&' + Q), ('korean', 'http://wt.test/weather/index.html?school=%EC%A0%95%EB%AC%B8&' + Q),
+                     ('tray', 'http://wt.test/tray/index.html?from=board&school=nowhere&' + Q), ('root', 'http://wt.test/index.html?from=board&school=nowhere&' + Q), ('calendar', 'http://wt.test/calendar/index.html?from=board&school=nowhere&' + Q)):
+        gx = ctxnew(b); gp = gx.new_page(); reqs = []; gerr = []
+        gp.on('request', lambda r, reqs=reqs: reqs.append(r.url)); gp.on('pageerror', lambda e, gerr=gerr: gerr.append(str(e)))
+        gp.goto(url, wait_until='commit'); gp.wait_for_timeout(3000)   # window.stop() 로 불러오기를 멈추므로 load 이벤트를 기다리지 않아요
+        info = gp.evaluate("""() => ({ txt: document.getElementById('jmSchoolNotFound') ? document.getElementById('jmSchoolNotFound').innerText : null, vis: document.getElementById('jmSchoolNotFound') ? getComputedStyle(document.getElementById('jmSchoolNotFound')).display : '', title: document.title,
+          body: document.body ? getComputedStyle(document.body).display : 'none', imgs: document.querySelectorAll('img').length, cfg: typeof window.WEATHER_CONFIG, inv: !!(window.JMSchool && window.JMSchool.invalid),
+          ds: document.documentElement.getAttribute('data-school'), icons: document.querySelectorAll('link[rel~=icon],link[rel=manifest],link[rel=apple-touch-icon]').length })""")
+        check(info['txt'] == NF and info['vis'] != 'none', '(g) %s: 안내 문구만 보임 %r' % (tag, info['txt']))
+        check(info['title'] == '학교를 찾을 수 없어요' and info['inv'] and info['ds'] is None, '(g) %s: 제목도 안내, 학교 표시(data-school) 없음 %r' % (tag, info['title']))
+        check(info['body'] == 'none' and info['imgs'] == 0 and info['cfg'] == 'undefined', '(g) %s: 본문 숨김·그림 없음·나머지 스크립트 멈춤(config 없음) %s' % (tag, info))
+        vis = gp.evaluate("document.documentElement.innerText")
+        leak = [w for w in ('정문', '정이', '무니', '배봉', '서울', '날씨', '급식') if w in vis]
+        check(not leak, '(g) %s: 화면 글자에 학교 이름·캐릭터·정문 정보 없음 %s' % (tag, leak))
+        check(info['icons'] == 0, '(g) %s: 정문 아이콘·manifest 링크 없음' % tag)
+        bad = [u for u in reqs if re.search(r'script\.google\.com|/data/|/photos|schools/index\.json|manifest', u)]   # 브라우저가 미리 받아 두는 그림·코드 파일은 화면에 나오지 않아요. 자료·서버 요청은 없어야 해요
+        check(not bad, '(g) %s: 자료·서버·manifest 요청 없음 %s' % (tag, bad[:3]))
+        if tag == 'board': gp.screenshot(path=os.path.join(OUT, 'invalid-school.png'))
+        if tag in ('board', 'typo'):
+            # 같은 출처의 다른 문서에서 진짜 저장소 확인: 이 접속이 아무것도 쓰지 않았어야 해요
+            st2 = gx.new_page(); st2.goto('http://wt.test/weather/schools/index.json'); st2.wait_for_timeout(300)
+            check(st2.evaluate("[localStorage.length, sessionStorage.length]") == [0, 0], '(g) %s: 기기·탭 저장소에 쓴 것 없음' % tag)
+        real = [e for e in gerr if 'Failed to load' not in e]
+        check(not real, '(g) %s: 콘솔 오류 없음 %s' % (tag, str(real)[:150]))
+        gx.close()
+    # 정상 학교·지정 없음은 그대로(안내 화면이 뜨지 않음)
+    for tag, url, want in (('none', JM, 'jeongmun'), ('jm', JM + '&school=jeongmun', 'jeongmun'), ('bb', BB, 'baebong'), ('empty', JM + '&school=', 'jeongmun')):
+        gx = ctxnew(b); gp = gx.new_page(); gp.goto(url); gp.wait_for_timeout(3000)
+        check(gp.evaluate("!document.getElementById('jmSchoolNotFound') && JMSchool.id") == want, '(g) 정상 주소(%s) → %s, 안내 화면 없음' % (tag, want)); gx.close()
     real = [e for e in errs if 'Failed to load' not in e]
     check(not real, '콘솔 오류 없음 ' + str(real)[:200])
     b.close()

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "services": [
+    {
+      "id": "traffic-light",
+      "name": "신호등 활동",
+      "scope": "all",
+      "version": "1.0",
+      "description": "초록·노랑·빨강 신호등으로 지금 해도 되는 일을 알려 주는 활동이에요.",
+      "status": "planned"
+    },
+    {
+      "id": "meal-photos",
+      "name": "급식 사진",
+      "scope": "selected",
+      "version": "1.0",
+      "description": "오늘 급식 메뉴에 맞는 사진을 식판 그림에 붙여 보여 줘요.",
+      "status": "active"
+    }
+  ]
+}

@@ -10,6 +10,12 @@
     }
   },
 
+  "services": {
+    "_설명": "서비스 설명서(카탈로그)와 학교별 스위치 검사(docs/school-services.md). catalog=서비스 목록 파일, runtimeTable=내장 서비스 표(JMSchoolCore.SERVICES)가 있는 코드.",
+    "catalog": "services/catalog.json",
+    "runtimeTable": "weather/js/school.js"
+  },
+
   "scan": {
     "textExtensions": ["js", "mjs", "cjs", "html", "htm", "json", "css", "md", "yml", "yaml", "webmanifest", "txt", "gs", "svg", "py", "sh"],
     "maxFileBytes": 3000000,

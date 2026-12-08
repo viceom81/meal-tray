@@ -7,7 +7,9 @@
  * 학교 정하기(2026-12-08 개정, docs/school-isolation.md): 주소 ?school=<id> > 상황판 안의 창이면 부모 창의 학교 > 이 탭에서 이어 온 값(sessionStorage 'jm.school.tab',
  *   같은 출처 안에서 넘어온 이동일 때만) > 기본 jeongmun. 기기에 기억하는 값(localStorage 'jm.school')은 더 이상 쓰지 않고 접속할 때 지워요(옛 오염 복구).
  *   → 학교 지정이 없는 새 접속(주소 직접 입력·북마크·설치 앱·새 탭)은 항상 정문이에요.
- * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id)=주소 이동, url(href)=학교 값 이어 붙인 주소, patchConfig(cfg) }
+ *   ※ 주소에 ?school= 값이 있는데 모르는 학교면(오타 등) 정문으로 열지 않고 「학교를 찾을 수 없어요」 안내만 보여요(원칙 3, docs/school-protection.md). ?school= 가 없을 때는 위 차례 그대로.
+ * 전역: window.JMSchool { id, profile, isDefault, has(name), get(path, fb), storageKey(k), applyRemote(obj), list(), select(id)=주소 이동, url(href)=학교 값 이어 붙인 주소, patchConfig(cfg),
+ *        service(id)={on,ver}=서비스 스위치(docs/school-services.md: 모르는 서비스·프로필에 없는 서비스는 꺼짐) }
  * 저장: 정문(기본)은 아무것도 바꾸지 않아요. 다른 학교면 이 탭의 localStorage·sessionStorage 를 「앞말 붙인 보관함」으로 바꿔 끼워요
  *       (둘러보기 tour-guard.js 와 같은 방식) → 모든 기존 코드가 그대로 학교별 저장을 써요. 공용 칸: 'jm.school' 만.
  * 시험: node test/school/school.test.mjs (이 파일의 순수 함수 JMSchoolCore 를 씀)
@@ -21,17 +23,25 @@
   var SHARED = { 'jm.school': 1 };
   // 정문 전용 기능: 정문 캐릭터 학교가 아니면 프로필에 없을 때 끔
   var JM_ONLY = { jmNews: 1, eventBroadcast: 1, suggest: 1, mascot: 1, busPhrase: 1, devnote: 1 };
+  // 서비스 스위치 표(코드에 내장한 최소 정보 — 네트워크로 카탈로그를 불러오지 않아요). services/catalog.json 과 같아야 해요(시험·검사 도구가 확인).
+  // scope: all(모든 학교)·selected(고른 학교)·school-only(owner 학교만) / status: planned 는 아직 코드가 없어 항상 꺼짐
+  var SERVICES = {
+    'traffic-light': { scope: 'all', status: 'planned' },
+    'meal-photos': { scope: 'selected', status: 'active' }
+  };
 
   /* ───────── 순수 함수(node 시험) ───────── */
   var Core = {
-    DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY,
-    /** o = { query: '?school=..', parentId, tabId(이 탭에서 이어 온 값 — 같은 출처 이동일 때만 넘겨요), known: {id:1}, def } → { id, from: 'query'|'parent'|'tab'|'default' }
+    DEFAULT_ID: DEFAULT_ID, JM_ONLY: JM_ONLY, SERVICES: SERVICES,
+    /** o = { query: '?school=..', parentId, tabId(이 탭에서 이어 온 값 — 같은 출처 이동일 때만 넘겨요), known: {id:1}, def } → { id, from: 'query'|'parent'|'tab'|'default' } (모르는 ?school= 값이면 { id: null, from: 'invalid' })
      *  ※ o.stored(기기에 기억한 값)는 일부러 무시해요: 같은 출처의 주소 없는 접속까지 학교가 바뀌던 사고(2026-12-08)의 원인. */
     resolveId: function (o) {
       o = o || {};
       var known = o.known || {}, def = o.def || DEFAULT_ID, q = null;
       try { q = new URLSearchParams(o.query || '').get('school'); } catch (e) { q = null; }
       q = q ? String(q).trim().toLowerCase() : '';
+      // 원칙 3(닫힌 실패): ?school= 가 적혀 있는데 모르는 학교면 다른 학교(정문)로 열지 않아요 → id 없음, 안내 화면만
+      if (q && !Object.prototype.hasOwnProperty.call(known, q)) return { id: null, from: 'invalid' };
       if (q && known[q]) return { id: q, from: 'query' };
       if (o.parentId && known[o.parentId]) return { id: o.parentId, from: 'parent' };
       if (o.tabId && known[o.tabId]) return { id: o.tabId, from: 'tab' };
@@ -95,6 +105,17 @@
     },
     /** 프로필 < 원격 < 주소 */
     mergeFeatures: function (profileF, remoteF, urlF) { return Object.assign({}, profileF || {}, Core.cleanFeatures(remoteF), Core.cleanFeatures(urlF)); },
+    /** 서비스 스위치: 프로필 services[id] = { on, ver } 를 봐요. 표(table, 기본 SERVICES)에 없거나 프로필에 없거나 on 이 true 가 아니면 꺼짐(닫힌 기본값).
+     *  school-only 는 owner 학교에서만, planned(코드 없음)는 항상 꺼짐. → { on, ver, why } (why: 꺼진 까닭 — 'unknown'|'unset'|'planned'|'not-owner') */
+    service: function (profile, id, table) {
+      var own = Object.prototype.hasOwnProperty, tb = table || SERVICES, off = function (why) { return { on: false, ver: '', why: why }; };
+      if (typeof id !== 'string' || !own.call(tb, id)) return off('unknown');
+      var def = tb[id], sv = profile && profile.services && typeof profile.services === 'object' && own.call(profile.services, id) ? profile.services[id] : null;
+      if (!sv || sv.on !== true) return off('unset');
+      if (def.status === 'planned') return off('planned');
+      if (def.scope === 'school-only' && (!def.owner || !profile || profile.id !== def.owner)) return off('not-owner');
+      return { on: true, ver: typeof sv.ver === 'string' ? sv.ver : '', why: '' };
+    },
     has: function (profile, merged, name) {
       if (merged && Object.prototype.hasOwnProperty.call(merged, name)) return !!merged[name];
       if (JM_ONLY[name] && profile && profile.character !== 'jeongmun') return false;
@@ -215,6 +236,27 @@
   var tabId = null;
   if (!tourOn && RS && Core.refSameOrigin(W.document.referrer, W.location.origin)) { try { tabId = RS.getItem(TAB); } catch (e) {} }
   var pick = Core.resolveId({ query: W.location.search, parentId: parentId, tabId: tabId, known: known });
+  if (pick.from === 'invalid') {
+    // 원칙 3: 모르는 학교 주소 → 정문 등 다른 학교로 열지 않고 안내만(학교 이름·그림·저장소 값 없음). 나머지 스크립트는 멈추고, 혹시 실행돼도 아무것도 안 하는 JMSchool·메모리 보관함만 봐요.
+    var memS = function () { var m = {}; return { getItem: function (k) { return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { m = {}; }, key: function () { return null; }, length: 0 }; };
+    var defI = function (name, val) { try { Object.defineProperty(W, name, { configurable: true, enumerable: true, get: function () { return val; }, set: function () {} }); } catch (e) {} };
+    defI('localStorage', memS()); defI('sessionStorage', memS());
+    W.JMSchool = { id: '', from: 'invalid', invalid: true, isDefault: false, profile: {}, has: function () { return false; }, get: function (p, fb) { return fb; }, storageKey: function (k) { return k; }, list: function () { return []; }, select: function () { return false; }, url: function (h) { return h; },
+      applyRemote: function () { return { changed: [], skip: 'invalid' }; }, patchConfig: function (c) { return c; }, noticeText: function () { return ''; }, title: function (t) { return t; }, service: function () { return { on: false, ver: '' }; } };
+    try {
+      var dn = W.document, hn = dn.documentElement;
+      dn.title = '학교를 찾을 수 없어요';
+      [].forEach.call(dn.querySelectorAll('link[rel~="icon"],link[rel="manifest"],link[rel="apple-touch-icon"],meta[name="description"]'), function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      var cssN = dn.createElement('style'); cssN.id = 'jmSchoolNotFoundCss'; cssN.textContent = 'html>body{display:none!important}html,body{background:#f4f4f2!important}#jmSchoolNotFound{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f4f4f2;color:#222;font:700 36px/1.7 sans-serif;text-align:center}';
+      hn.appendChild(cssN);
+      var boxN = dn.createElement('div'); boxN.id = 'jmSchoolNotFound'; boxN.setAttribute('role', 'alert');
+      boxN.appendChild(dn.createTextNode('이 주소의 학교를 찾을 수 없어요.')); boxN.appendChild(dn.createElement('br')); boxN.appendChild(dn.createTextNode('주소를 확인해 주세요.'));
+      hn.appendChild(boxN);
+    } catch (e) {}
+    // 나머지 HTML(뒤따르는 스크립트·본문)을 읽지 않게 막기: 닫히지 않는 plaintext 를 써 넣으면 파서가 나머지를 모두 글자로 삼켜요(본문은 숨겨 둬요)(window.stop() 은 화면이 안 그려져서 안 써요). 파서가 끝난 뒤라면 stop 만.
+    try { if (W.document.readyState === 'loading') W.document.write('<plaintext>'); else if (typeof W.stop === 'function') W.stop(); } catch (e) {}
+    return;
+  }
   // 이 탭에 이어 두기(다른 페이지로 넘어가도 유지): 정문이면 지워요
   if (!tourOn && RS) { try { if (pick.id === DEFAULT_ID) RS.removeItem(TAB); else RS.setItem(TAB, pick.id); } catch (e) {} }
   var id = pick.id, base = REG[id];
@@ -250,6 +292,7 @@
   }
   recompute();
 
+  var svcWarned = {};
   var base0 = { bell: null }; // config.js 의 처음 시정표(허브 시정표를 지우면 이것 + 프로필로 돌아가요)
   var api = {
     id: id, from: pick.from, isDefault: isDefault, profile: profile,
@@ -277,6 +320,12 @@
       } catch (e) {}
       try { W.dispatchEvent(new CustomEvent('jm-school-change', { detail: { features: profile.features, changed: r.changed } })); } catch (e) {}
       return { changed: r.changed, skip: '' };
+    },
+    // 서비스 스위치(docs/school-services.md): 모르는 서비스·프로필에 없는 서비스는 꺼짐, school-only 는 owner 학교 밖에서 켜져 있어도 꺼짐(콘솔 경고는 서비스 id 만, 1회)
+    service: function (sid) {
+      var r = Core.service(base, sid);
+      if (r.why === 'not-owner' && !svcWarned[sid]) { svcWarned[sid] = 1; try { if (W.console && W.console.warn) W.console.warn('[JMSchool] 서비스 ' + sid + ': 이 학교에서는 켤 수 없는 서비스예요(소유 학교 전용). 꺼진 것으로 처리해요.'); } catch (e) {} }
+      return { on: r.on, ver: r.ver };
     },
     patchConfig: function (cfg) { try { base0.bell = cfg && cfg.bell ? JSON.parse(JSON.stringify(cfg.bell)) : null; } catch (e) {} return Core.patchConfig(cfg, profile, api.has); },
     noticeText: function (now) { return Core.noticeOn(profile.notice, now) ? profile.notice.text : ''; },

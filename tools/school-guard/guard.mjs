@@ -359,6 +359,97 @@ export function checkChecklist(ctx, id, pagesCache) {
   return out;
 }
 
+// ───────────────────────── (f) 서비스 카탈로그·학교별 스위치 (docs/school-services.md) ─────────────────────────
+const SVC_ID = /^[a-z0-9][a-z0-9-]{0,39}$/, SVC_VER = /^\d+\.\d+(\.\d+)?$/, SVC_SCOPES = ['all', 'selected', 'school-only'], SVC_STATUS = ['active', 'planned'];
+export function servicePaths(rules) { const r = (rules && rules.services) || {}; return { catalog: r.catalog || 'services/catalog.json', runtime: r.runtimeTable || 'weather/js/school.js' }; }
+/** 카탈로그 읽기: { cat, err } — 파일이 없으면 { missing: true } */
+export function loadCatalog(ctx) {
+  const rel = servicePaths(ctx.rules).catalog, t = readText(ctx.root, rel);
+  if (t == null) return { missing: true, rel };
+  const j = readJson(ctx.root, rel);
+  return j.err ? { err: j.err, rel } : { cat: j.v, rel };
+}
+/** 카탈로그 모양 검사 → 문제 글 목록(값이 아니라 서비스 id·칸 이름만 적어요) */
+export function catalogProblems(cat, knownSchoolIds) {
+  const p = [];
+  if (!cat || typeof cat !== 'object' || Array.isArray(cat)) return ['최상위가 객체가 아니에요'];
+  if (cat.schema !== 1) p.push('schema 가 1 이 아니에요');
+  if (!Array.isArray(cat.services)) { p.push('services 가 배열이 아니에요'); return p; }
+  const seen = new Set();
+  cat.services.forEach((x, i) => {
+    const w = x && typeof x === 'object' && !Array.isArray(x) && typeof x.id === 'string' && x.id ? `서비스 ${x.id}` : `services[${i}]`;
+    if (!x || typeof x !== 'object' || Array.isArray(x)) { p.push(`${w}: 객체가 아니에요`); return; }
+    if (typeof x.id !== 'string' || !SVC_ID.test(x.id)) p.push(`${w}: id 는 영문 소문자·숫자·-만, 40자 이내(밑줄 불가, 허브와 같은 규칙)`);
+    else if (seen.has(x.id)) p.push(`${w}: id 가 겹쳐요`); else seen.add(x.id);
+    if (typeof x.name !== 'string' || !x.name.trim()) p.push(`${w}: name 이 비었어요`);
+    if (!SVC_SCOPES.includes(x.scope)) p.push(`${w}: scope 는 all·selected·school-only 중 하나여야 해요`);
+    if (x.scope === 'school-only') {
+      if (typeof x.owner !== 'string' || !x.owner) p.push(`${w}: school-only 는 owner(학교 id)가 있어야 해요`);
+      else if (knownSchoolIds && !knownSchoolIds.includes(x.owner)) p.push(`${w}: owner 학교 id 가 학교 목록에 없어요`);
+    } else if ('owner' in x) p.push(`${w}: owner 는 school-only 일 때만 써요`);
+    if (typeof x.version !== 'string' || !SVC_VER.test(x.version)) p.push(`${w}: version 은 "1.0" 같은 모양이어야 해요`);
+    if (typeof x.description !== 'string' || !x.description.trim()) p.push(`${w}: description 이 비었어요`);
+    if (!SVC_STATUS.includes(x.status)) p.push(`${w}: status 는 active·planned 중 하나여야 해요`);
+    const extra = Object.keys(x).filter((k) => !['id', 'name', 'scope', 'owner', 'version', 'description', 'status'].includes(k));
+    if (extra.length) p.push(`${w}: 모르는 칸 ${extra.join(', ')}`);
+  });
+  const extraTop = Object.keys(cat).filter((k) => !['schema', 'services'].includes(k));
+  if (extraTop.length) p.push(`최상위에 모르는 칸 ${extraTop.join(', ')}`);
+  return p;
+}
+const svcMap = (cat) => new Map(((cat && cat.services) || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, x]));
+/** school.js 에 내장된 서비스 표(JMSchoolCore.SERVICES) 읽기 — 실행하지 않고 격리된 vm 에서 export 만 읽어요 */
+export function loadRuntimeTable(ctx) {
+  const t = readText(ctx.root, servicePaths(ctx.rules).runtime); if (t == null) return { missing: true };
+  const mod = { exports: {} };
+  try { vm.runInNewContext(t, { module: mod, URL, URLSearchParams, JSON, Object }, { timeout: 2000 }); } catch { return { err: 'school.js 실행 오류' }; }
+  const tb = mod.exports && mod.exports.SERVICES;
+  return tb && typeof tb === 'object' ? { table: tb } : { none: true };
+}
+/** 공용: S1 카탈로그 모양 · S5 내장 표와 카탈로그 일치(없는 서비스는 꺼짐이므로, 어긋나면 켜져야 할 것이 꺼지거나 설명과 다르게 동작) */
+export function checkServicesCommon(ctx) {
+  const out = [], c = loadCatalog(ctx);
+  if (c.missing) { out.push(item('S1', '서비스 카탈로그(services/catalog.json) 모양', WARN, `${c.rel} 가 없어요(서비스를 쓰지 않으면 괜찮아요)`, [c.rel])); return out; }
+  if (c.err) { out.push(item('S1', '서비스 카탈로그 모양', FAIL, `${c.rel}: ${c.err}`, [c.rel])); return out; }
+  const probs = catalogProblems(c.cat, ctx.ids);
+  out.push(probs.length ? item('S1', '서비스 카탈로그 모양', FAIL, probs.join('\n'), [c.rel]) : item('S1', `서비스 카탈로그 모양 (서비스 ${c.cat.services.length}개)`, OK));
+  if (probs.length) return out;
+  const rt = loadRuntimeTable(ctx), title = '카탈로그와 school.js 내장 서비스 표가 같음(모르는 서비스는 꺼짐)';
+  if (rt.missing || rt.none) { out.push(item('S5', title, WARN, `${servicePaths(ctx.rules).runtime} 에 서비스 표(SERVICES)가 없어요 — 서비스 스위치가 아직 코드에 없어요`)); return out; }
+  if (rt.err) { out.push(item('S5', title, FAIL, rt.err)); return out; }
+  const d = [], cm = svcMap(c.cat), rm = new Map(Object.entries(rt.table));
+  for (const [id, x] of cm) {
+    const r = rm.get(id);
+    if (!r) { d.push(`${id}: 카탈로그에는 있는데 school.js 표에 없어요(그러면 항상 꺼짐)`); continue; }
+    for (const k of ['scope', 'status']) if (r[k] !== x[k]) d.push(`${id}: ${k} 가 달라요(카탈로그 ${x[k]} / school.js ${r[k]})`);
+    if ((r.owner || '') !== (x.owner || '')) d.push(`${id}: owner 가 달라요`);
+  }
+  for (const id of rm.keys()) if (!cm.has(id)) d.push(`${id}: school.js 표에는 있는데 카탈로그에 없어요`);
+  out.push(d.length ? item('S5', title, FAIL, d.join('\n'), [servicePaths(ctx.rules).runtime, c.rel]) : item('S5', title, OK));
+  return out;
+}
+/** 학교별: S2 school-only 는 owner 학교만 켬 · S3 카탈로그에 없는 서비스 id · S4 켜짐 값 모양·기본 꺼짐(planned 는 켤 수 없음) */
+export function checkServices(ctx, id) {
+  const S = ctx.schools[id], p = S.json || S.js, c = loadCatalog(ctx);
+  if (!p || c.missing || c.err || !c.cat || catalogProblems(c.cat, ctx.ids).length) return []; // 카탈로그 문제는 공용 S1 이 알려요
+  const cm = svcMap(c.cat), sv = p.services, out = [];
+  if (sv != null && (typeof sv !== 'object' || Array.isArray(sv))) return [item('S4', '서비스 스위치 값 모양·기본 꺼짐', FAIL, 'services 가 객체가 아니에요', [`weather/schools/${id}.json`])];
+  const entries = Object.entries(sv || {}), where = [`weather/schools/${id}.json`, `weather/schools/${id}.js`];
+  const bad = entries.filter(([k, v]) => v && typeof v === 'object' && v.on === true && cm.get(k) && cm.get(k).scope === 'school-only' && cm.get(k).owner !== id).map(([k]) => k);
+  out.push(bad.length ? item('S2', 'school-only 서비스는 owner 학교만 켬', FAIL, bad.map((k) => `${k}: 이 학교가 owner 가 아닌데 on:true 예요(실제로는 꺼짐으로 처리되지만 프로필에서 지워요)`).join('\n'), where) : item('S2', 'school-only 서비스는 owner 학교만 켬', OK));
+  const unknown = entries.map(([k]) => k).filter((k) => !cm.has(k));
+  out.push(unknown.length ? item('S3', '프로필의 서비스가 모두 카탈로그에 있음', WARN, unknown.map((k) => `${k}: 카탈로그에 없는 서비스예요(없으면 꺼짐으로 처리돼요 — 오타인지 확인)`).join('\n'), where) : item('S3', '프로필의 서비스가 모두 카탈로그에 있음', OK));
+  const bits = [];
+  for (const [k, v] of entries) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) { bits.push(`${k}: { "on": true|false, "ver": "1.0" } 모양이 아니에요`); continue; }
+    if (typeof v.on !== 'boolean') bits.push(`${k}: on 은 true 또는 false 여야 해요(없거나 다른 값이면 꺼짐)`);
+    if ('ver' in v && (typeof v.ver !== 'string' || !SVC_VER.test(v.ver))) bits.push(`${k}: ver 는 "1.0" 같은 모양이어야 해요`);
+    if (v.on === true && cm.get(k) && cm.get(k).status === 'planned') bits.push(`${k}: 아직 만들지 않은(planned) 서비스를 켰어요`);
+  }
+  out.push(bits.length ? item('S4', '서비스 스위치 값 모양·기본 꺼짐', FAIL, bits.join('\n'), where) : item('S4', `서비스 스위치 값 모양·기본 꺼짐 (선언 ${entries.length}개, 켜짐 ${entries.filter(([, v]) => v && v.on === true).length}개)`, OK));
+  return out;
+}
+
 // ───────────────────────── 공용(원칙 3 닫힌 실패) ─────────────────────────
 export function checkCommon(ctx) {
   const out = [];
@@ -367,9 +458,11 @@ export function checkCommon(ctx) {
   else out.push(item('G0', 'schools/index.json 읽기·기본 학교', OK));
   const t = readText(ctx.root, 'weather/js/school.js');
   if (t == null) out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', WARN, 'weather/js/school.js 를 읽지 못했어요'));
+  else if (/from:\s*'invalid'/.test(t) && /jmSchoolNotFound/.test(t)) out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', OK, '모르는 ?school= 값은 안내 화면만(코드에 안내 처리가 있어요 — 실제 동작은 weather/test/school/ 시험이 확인)'));
   else if (/return\s*\{\s*id:\s*known\[def\]\s*\?\s*def/.test(t)) out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', WARN,
     '지금 school.js(resolveId)는 알 수 없는 학교 주소(?school=오타)나 깨진 프로필이면 기본 학교(정문)로 열어요. 원칙 3(안내만 보여 주기)은 아직 코드로 지켜지지 않아요. 공용 파일이라 이 작업에서는 고치지 않았고, 고치려면 정문 승인이 필요해요.', ['weather/js/school.js']));
   else out.push(item('G1', '닫힌 실패(원칙 3): 학교를 못 찾으면 안내만', OK, '기본 학교로 대신 열기 코드가 보이지 않아요(정적 확인)'));
+  out.push(...checkServicesCommon(ctx));
   return out;
 }
 
@@ -382,7 +475,7 @@ export function runGuard(root, rules, opt = {}) {
   const res = { root: path.basename(path.resolve(root)), defaultSchool: ctx.defaultId, common: checkCommon(ctx), schools: {} };
   for (const id of want) {
     if (!ctx.schools[id]) { res.schools[id] = { status: FAIL, items: [item('A0', '학교 찾기', FAIL, '알 수 없는 학교 id')] }; continue; }
-    const items = [...checkProfiles(ctx, id), ...checkMixing(ctx, id), ...(dup[id] || []), ...checkApproval(ctx, id), ...checkChecklist(ctx, id, pages)];
+    const items = [...checkProfiles(ctx, id), ...checkMixing(ctx, id), ...(dup[id] || []), ...checkApproval(ctx, id), ...checkChecklist(ctx, id, pages), ...checkServices(ctx, id)];
     res.schools[id] = { status: worst(items.map((x) => x.status)), items };
   }
   res.overall = worst([...res.common.map((x) => x.status), ...Object.values(res.schools).map((s) => s.status)]);

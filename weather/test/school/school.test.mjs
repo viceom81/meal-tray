@@ -1,6 +1,7 @@
 // 여러 학교(js/school.js · schools/<id>.js) 점검: node weather/test/school/school.test.mjs
 //  ① 학교 고르기 우선순위 ② 저장 키 앞말 ③ features 판정 ④ 원격 덮어쓰기 병합 ⑤ 정문 설정 회귀 없음(patchConfig 전후 같음)
 //  ⑥ 배봉초 설정 값 ⑦ .js·.json 프로필이 같음 ⑧ 앞말 보관함 ⑨ 브라우저 흉내(학교 정하기·기억·저장 바꿔 끼우기)
+//  ⑩ 서비스 스위치(Core.service·JMSchool.service·카탈로그와 내장 표 일치) ⑪ 원칙 3: 모르는 ?school= 는 안내 화면만(resolveId·브라우저 흉내)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,7 +19,7 @@ const JM = loadProfile('jeongmun'), BB = loadProfile('baebong');
 // ① 학교 고르기: 주소 > 부모 창 > 이 탭에서 이어 온 값 > 기본 (기기에 기억한 값은 더 이상 안 봐요)
 eq(Core.resolveId({ query: '?school=baebong', stored: 'jeongmun', known: KNOWN }), { id: 'baebong', from: 'query' }, '주소가 먼저');
 eq(Core.resolveId({ query: '?school=BAEBONG', known: KNOWN }).id, 'baebong', '주소 대소문자');
-eq(Core.resolveId({ query: '?school=nowhere', tabId: 'baebong', known: KNOWN }), { id: 'baebong', from: 'tab' }, '모르는 학교 주소는 무시 → 이 탭 이어짐');
+eq(Core.resolveId({ query: '?school=nowhere', tabId: 'baebong', known: KNOWN }), { id: null, from: 'invalid' }, '모르는 학교 주소는 이어짐으로 열지 않고 안내(원칙 3)');
 eq(Core.resolveId({ query: '', parentId: 'baebong', stored: 'jeongmun', known: KNOWN }), { id: 'baebong', from: 'parent' }, '상황판 안의 창은 부모 학교');
 eq(Core.resolveId({ query: '?school=jeongmun', parentId: 'baebong', known: KNOWN }).id, 'jeongmun', '주소가 부모보다 먼저');
 eq(Core.resolveId({ query: '', tabId: 'baebong', known: KNOWN }).from, 'tab', '이 탭 이어짐');
@@ -133,7 +134,7 @@ function boot(search, init, parent, opt) {
   opt = opt || {}; const ls = fakeStorage(init), ss = fakeStorage(opt.ss);
   const listeners = [];
   const docEl = { attrs: {}, classList: { s: new Set(), add(c) { this.s.add(c); }, contains(c) { return this.s.has(c); } }, setAttribute(k, v) { this.attrs[k] = v; } };
-  const W = { location: { search, href: 'https://x/weather/' + search, origin: 'https://x', pathname: '/weather/' }, localStorage: ls, sessionStorage: ss, JM_SCHOOLS: { jeongmun: JM, baebong: BB },
+  const W = { location: { search, href: 'https://x/weather/' + search, origin: 'https://x', pathname: '/weather/' }, localStorage: ls, sessionStorage: ss, JM_SCHOOLS: { jeongmun: JM, baebong: opt.bb || BB }, console: opt.console,
     document: { documentElement: docEl, readyState: 'complete', referrer: opt.referrer || '', addEventListener() {}, getElementById: () => null, title: '정문학교 상황판 · 서울정문학교', querySelector: () => null, querySelectorAll: () => [], createElement: () => ({}), head: { appendChild() {} } },
     addEventListener: (t, f) => listeners.push([t, f]), dispatchEvent: () => true, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } } };
   W.window = W; W.parent = parent || W;
@@ -181,5 +182,63 @@ const b4 = boot('?school=jeongmun', { 'jm.school': 'baebong' });
 ok(b4.W.JMSchool.id === 'jeongmun' && b4.ls.getItem('jm.school') === null, '?school=jeongmun 이면 정문, 옛 기억 칸 지움');
 const b5 = boot('', {}, b.W);
 eq(b5.W.JMSchool.id, 'baebong', '상황판 안의 창(급식판 등)은 부모 학교');
+
+// ⑩ 서비스 스위치: 모르는 서비스·프로필에 없는 서비스는 꺼짐, 새 서비스는 기본 꺼짐
+const CAT = JSON.parse(readFileSync(new URL('../../../services/catalog.json', import.meta.url), 'utf8'));
+eq(CAT.schema, 1, '카탈로그 schema 1');
+eq(Object.fromEntries(CAT.services.map((x) => [x.id, { scope: x.scope, status: x.status, ...(x.owner ? { owner: x.owner } : {}) }])), J(Core.SERVICES), '카탈로그와 school.js 내장 서비스 표가 같음');
+const svcOff = (r, why) => ok(r.on === false && r.ver === '' && r.why === why, '꺼짐(' + why + ') ' + JSON.stringify(r));
+svcOff(Core.service(null, 'traffic-light'), 'unset'); svcOff(Core.service({}, 'meal-photos'), 'unset'); svcOff(Core.service(BB, 'meal-photos'), 'unset');
+svcOff(Core.service({ services: { nope: { on: true, ver: '1.0' } } }, 'nope'), 'unknown'); svcOff(Core.service({ services: { '__proto__': { on: true } } }, '__proto__'), 'unknown');
+svcOff(Core.service({ services: {} }, 'constructor'), 'unknown'); svcOff(Core.service({ services: { 'meal-photos': { on: 'true' } } }, 'meal-photos'), 'unset'); svcOff(Core.service({ services: { 'meal-photos': 1 } }, 'meal-photos'), 'unset');
+svcOff(Core.service({ services: { 'meal-photos': { ver: '1.0' } } }, 'meal-photos'), 'unset'); svcOff(Core.service({ services: { 'meal-photos': { on: false, ver: '1.0' } } }, 'meal-photos'), 'unset');
+svcOff(Core.service({ services: { 'traffic-light': { on: true, ver: '1.0' } } }, 'traffic-light'), 'planned'); svcOff(Core.service(BB, 'traffic-light'), 'unset'); svcOff(Core.service(BB, 42), 'unknown');
+eq(Core.service({ services: { 'meal-photos': { on: true, ver: '1.0' } } }, 'meal-photos'), { on: true, ver: '1.0', why: '' }, '프로필이 on:true 면 켜짐(active)');
+{ const T = { 'only-a': { scope: 'school-only', owner: 'aaa', status: 'active' }, 'bad-only': { scope: 'school-only', status: 'active' } };
+  const A = { id: 'aaa', services: { 'only-a': { on: true, ver: '1.0' }, 'bad-only': { on: true } } }, Bn = { id: 'bbb', services: { 'only-a': { on: true, ver: '1.0' }, 'bad-only': { on: true } } };
+  ok(Core.service(A, 'only-a', T).on === true, 'school-only: owner 학교는 켜짐'); svcOff(Core.service(Bn, 'only-a', T), 'not-owner'); svcOff(Core.service(A, 'bad-only', T), 'not-owner'); }
+eq(JM.services, {}, '정문 프로필: 서비스 선언 없음(현재 동작 그대로)'); eq(Object.values(BB.services).filter((x) => x.on).length, 0, '배봉 프로필: 켜진 서비스 없음');
+for (const k of Object.keys(JM.features)) ok(!(k in (JM.services || {})), '정문: 지금 켜진 기능을 서비스로 선언하지 않음 ' + k);
+
+// ⑪ 원칙 3(닫힌 실패): 모르는 ?school= 는 정문으로 열지 않아요. 지정이 없을 때·정상 id·부모·탭은 그대로
+for (const q of ['?school=nowhere', '?school=baebon', '?school=jeongmun2', '?school=constructor', '?school=__proto__', '?school=toString', '?school=%EC%A0%95%EB%AC%B8'])
+  eq(Core.resolveId({ query: q, parentId: 'baebong', tabId: 'baebong', known: KNOWN }), { id: null, from: 'invalid' }, '모르는 학교 → 안내: ' + q);
+eq(Core.resolveId({ query: '?school=nowhere', known: KNOWN }).id, null, '모르는 학교는 id 없음(정문 아님)');
+eq(Core.resolveId({ query: '?a=1&school=zzz', known: KNOWN }).from, 'invalid', '다른 인자와 같이 있어도 안내');
+eq(Core.resolveId({ query: '?school=', known: KNOWN }), { id: 'jeongmun', from: 'default' }, '값이 빈 ?school= 는 지정 없음과 같음');
+eq(Core.resolveId({ query: '?school=%20', known: KNOWN }), { id: 'jeongmun', from: 'default' }, '공백뿐인 값도 지정 없음');
+eq(Core.resolveId({ query: '?school=%20BaeBong%20', known: KNOWN }), { id: 'baebong', from: 'query' }, '공백·대소문자는 전과 같이 인정');
+eq(Core.resolveId({ query: '?school=jeongmun', known: KNOWN }), { id: 'jeongmun', from: 'query' }, '정상 정문 id');
+eq(Core.resolveId({ query: '', known: KNOWN }), { id: 'jeongmun', from: 'default' }, '지정 없음 → 정문(그대로)');
+eq(Core.resolveId({ query: '?x=1', parentId: 'baebong', known: KNOWN }), { id: 'baebong', from: 'parent' }, '부모 창 경로 그대로'); eq(Core.resolveId({ query: '', tabId: 'baebong', known: KNOWN }), { id: 'baebong', from: 'tab' }, '탭 경로 그대로');
+{ // 브라우저 흉내: 안내 화면만, 정문 정보·저장소 접근·학교 이어붙임 없음
+  const kids = []; let stopped = 0, written = [];
+  const el = (t) => ({ tag: t, kids: [], attrs: {}, appendChild(c) { this.kids.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; } });
+  const ls = fakeStorage({ a: '1' }), ss = fakeStorage({ 'jm.school.tab': 'baebong' });
+  const W = { location: { search: '?school=nowhere', href: 'https://x/weather/?school=nowhere', origin: 'https://x', pathname: '/weather/' }, localStorage: ls, sessionStorage: ss, JM_SCHOOLS: { jeongmun: JM, baebong: BB }, stop() { stopped++; },
+    document: { documentElement: { appendChild(c) { kids.push(c); return c; }, setAttribute() { throw new Error('data-school 를 달면 안 돼요'); }, classList: { add() { throw new Error('클래스를 달면 안 돼요'); } } }, readyState: 'loading', referrer: 'https://x/weather/?school=baebong', title: '정문학교 상황판 · 서울정문학교',
+      addEventListener() { throw new Error('이벤트를 걸면 안 돼요'); }, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], createElement: el, createTextNode: (t) => ({ text: t }), write(h) { written.push(h); }, head: { appendChild() { throw new Error('head 에 넣으면 안 돼요'); } } },
+    addEventListener() { throw new Error('이벤트를 걸면 안 돼요'); }, dispatchEvent: () => true };
+  W.window = W; W.parent = W; W.Proxy = Proxy; W.URL = URL; W.URLSearchParams = URLSearchParams; W.JSON = JSON; W.Object = Object;
+  vm.runInNewContext(readFileSync(ROOT + 'js/school.js', 'utf8'), W);
+  const text = (n) => (n.text != null ? n.text : n.tag === 'br' ? '\n' : (n.textContent || '') + n.kids.map(text).join(''));
+  const box = kids.find((k) => k.tag === 'div'), all = kids.map(text).join('|');
+  ok(W.JMSchool.invalid === true && W.JMSchool.id === '' && !W.JMSchool.isDefault && !W.JMSchool.has('weather') && W.JMSchool.service('meal-photos').on === false, '잘못된 학교: 비어 있는 JMSchool(아무 기능도 안 켜짐)');
+  eq(written, ['<plaintext>'], '나머지 HTML 을 글자로 삼켜 스크립트가 안 돌게 함(파서가 읽는 중일 때)'); eq(stopped, 0, 'window.stop 은 안 씀(화면이 안 그려짐)'); eq(W.document.title, '학교를 찾을 수 없어요', '제목도 안내(정문 제목 아님)');
+  ok(box && text(box) === '이 주소의 학교를 찾을 수 없어요.\n주소를 확인해 주세요.', '안내 문구: ' + (box && JSON.stringify(text(box))));
+  ok(!/정문|정이|무니|배봉|서울|jeongmun|baebong|nowhere/.test(all), '안내 화면에 학교 이름·캐릭터·입력값 없음: ' + JSON.stringify(all));
+  eq(ls.getItem('a'), '1', '기기 저장소 그대로'); eq([...ls._m.keys()], ['a'], 'localStorage 에 새로 쓴 것 없음'); eq(ss.getItem('jm.school.tab'), 'baebong', '탭 이어짐 값도 건드리지 않음(지우지도 쓰지도 않음)');
+  ok(W.localStorage !== ls && W.localStorage.getItem('a') === null, '이후 스크립트가 실행돼도 진짜 저장소를 못 봄(메모리 보관함)'); W.localStorage.setItem('z', '1'); ok(ls.getItem('z') === null, '메모리 보관함 쓰기가 기기에 안 감');
+}
+// 브라우저 흉내: 정상 학교·지정 없음은 그대로(위 ⑨ 와 같은 하네스) + 서비스
+b = boot('', {}); eq(b.W.JMSchool.id, 'jeongmun', '지정 없음 → 정문'); ok(!b.W.JMSchool.invalid, '정상 화면은 invalid 표시 없음');
+eq(b.W.JMSchool.service('meal-photos'), { on: false, ver: '' }, '정문: 서비스 기본 꺼짐'); eq(b.W.JMSchool.service('nope'), { on: false, ver: '' }, '모르는 서비스 꺼짐'); eq(b.W.JMSchool.service('traffic-light'), { on: false, ver: '' }, '정문 planned 꺼짐');
+b = boot('?school=baebong', {}); eq(b.W.JMSchool.service('traffic-light'), { on: false, ver: '' }, '배봉: planned 는 꺼짐'); eq(b.W.JMSchool.service('meal-photos').on, false, '배봉: 프로필에 없으면 꺼짐');
+{ const warns = []; const bbx = J(BB); bbx.services = { 'meal-photos': { on: true, ver: '1.0' }, 'only-jm': { on: true, ver: '1.0' } };
+  const bx = boot('?school=baebong', {}, null, { bb: bbx, console: { warn: (m) => warns.push(String(m)) } });
+  bx.W.JMSchoolCore.SERVICES['only-jm'] = { scope: 'school-only', owner: 'jeongmun', status: 'active' };
+  eq(bx.W.JMSchool.service('meal-photos'), { on: true, ver: '1.0' }, '프로필이 켠 selected 서비스는 켜짐');
+  eq(bx.W.JMSchool.service('only-jm'), { on: false, ver: '' }, 'school-only 는 owner 가 아닌 학교에서 on:true 여도 꺼짐'); bx.W.JMSchool.service('only-jm'); bx.W.JMSchool.service('only-jm');
+  eq(warns.length, 1, '콘솔 경고는 1번만'); ok(warns[0].includes('only-jm') && !/배봉|서울|baebong|정문|jeongmun/.test(warns[0]), '경고에는 서비스 id 만(학교 이름·값 없음): ' + warns[0]); }
 
 console.log('school: ' + n + '개 통과');

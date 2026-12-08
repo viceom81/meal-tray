@@ -231,6 +231,12 @@
     "busPhrase": false,
     "devnote": false
   },
+  "services": {
+    "traffic-light": {
+      "on": false,
+      "ver": "1.0"
+    }
+  },
   "servers": {
     "msgApiUrl": "https://script.google.com/macros/s/AKfycbxSC22PKJbDyqv4n3xfYZqNpHkl0BdagWn_2jxgjCWDrT4HYdqB-f6BnVQK8Hx191clNg/exec",
     "statsUrl": "",
