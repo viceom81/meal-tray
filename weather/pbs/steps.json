@@ -6,8 +6,8 @@
   "backText": "새 탭에서 열렸어요. 다 하면 그 탭을 닫고 여기로 돌아와요.",
   "steps": [
     { "n": 1, "kind": "video", "name": "영상 보기", "card": "이야기 나눠요", "icon": "play", "enabled": true },
-    { "n": 2, "kind": "link", "name": "이건 뭐예요?", "card": "생각해봐요", "icon": "think", "url": "https://viceom81.github.io/-P-ON1-/", "enabled": true },
+    { "n": 2, "kind": "link", "name": "미리 생각해요", "card": "생각해봐요", "icon": "think", "url": "think/?from=pbs", "enabled": true },
     { "n": 3, "kind": "link", "name": "숟가락·젓가락", "card": "실천해요", "icon": "spoon", "url": "utensil/?from=pbs", "enabled": true },
-    { "n": 4, "kind": "link", "name": "집에서도", "card": "집에서도", "icon": "bin", "url": "home/?from=pbs", "enabled": false }
+    { "n": 4, "kind": "link", "name": "집에서도", "card": "집에서도", "icon": "home", "url": "home/?from=pbs", "enabled": true }
   ]
 }

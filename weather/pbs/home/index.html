@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>집에서도 - 정문 PBS Step4</title>
+<link rel="stylesheet" href="../utensil/utensil.css?v=ut4">
+<link rel="stylesheet" href="home.css?v=hm1">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="ttl"><span class="step s4">Step4</span><h1>집에서도</h1></div>
+    <a class="back" id="back" href="../../" hidden>&#8592; 상황판으로</a>
+    <div class="lv" id="levels" role="group" aria-label="단계 고르기"></div>
+    <button class="snd" id="sound" type="button" aria-pressed="true"><span class="ic" aria-hidden="true">&#128266;</span><span class="tx">소리 켜짐</span></button>
+  </header>
+  <p class="guide" id="guide" role="status" aria-live="polite">불러오고 있어요…</p>
+  <section class="cards" id="cards" aria-label="집에서 하는 순서"></section>
+  <section class="stamps" id="stamps" aria-label="스스로 먹었어요 스티커"></section>
+  <div class="cheer" id="cheer" hidden><img src="../../img/mascot/mascot_idle.png" alt="" width="94" height="88"><b>참 잘했어요! 약속을 지켰어요.</b><span>가족에게 보여 줘요.</span></div>
+  <div class="foot"><button type="button" class="big alt" id="printOpen">가정 안내 보기·인쇄</button></div>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="가정 안내 한 쪽">
+  <div class="sheetbar"><button type="button" class="big" id="doPrint">인쇄하기</button><button type="button" class="big alt" id="sheetClose">닫기</button></div>
+  <article class="a4" id="a4">
+    <h2>집에서도 스스로 먹어요</h2>
+    <p class="lead">이번 달 학교 약속은 <b>식사도구로 스스로(바르게) 먹어요</b> 예요.<br>집에서도 같은 약속을 해 보아요.</p>
+    <div class="tools"><figure><img src="../utensil/img/spoon.webp" alt="" onerror="this.remove()"><figcaption>숟가락</figcaption></figure><figure><img src="../utensil/img/chopsticks.webp" alt="" onerror="this.remove()"><figcaption>젓가락</figcaption></figure><figure><img src="../../img/mascot/mascot_idle.png" alt="" onerror="this.remove()"><figcaption>함께 해요</figcaption></figure></div>
+    <h3>이렇게 도와 주세요</h3>
+    <ol class="how">
+      <li><b>1</b><span>식탁에 놓을 숟가락·젓가락을 아이가 스스로 챙기게 해요.</span></li>
+      <li><b>2</b><span>아이가 스스로 먹을 때까지 기다려 주세요.</span></li>
+      <li><b>3</b><span>잘 먹으면 바로 칭찬하고 스티커를 붙여 줘요.</span></li>
+      <li><b>4</b><span>다 먹은 뒤 내 자리를 함께 정리해요.</span></li>
+    </ol>
+    <p class="tip">잘 안 되는 날도 괜찮아요. 작은 변화도 크게 칭찬해 주세요.</p>
+    <h3>이번 주 스티커판 <small>스스로 먹은 날 동그라미에 스티커를 붙여요</small></h3>
+    <div class="week"><div><i></i><span>월</span></div><div><i></i><span>화</span></div><div><i></i><span>수</span></div><div><i></i><span>목</span></div><div><i></i><span>금</span></div><div><i></i><span>토</span></div><div><i></i><span>일</span></div></div>
+    <p class="nm">이름 <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></p>
+  </article>
+</div>
+<script src="../pbs-common.js?v=th1"></script>
+<script src="home-core.js?v=hm1"></script>
+<script src="home.js?v=hm1"></script>
+</body>
+</html>

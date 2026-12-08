@@ -1,0 +1,69 @@
+/* 집에서도(Step4): utensil.css 의 머리줄·안내·단추를 같이 써요. 단추는 모두 56px 이상. */
+.step.s4{background:#e8941a}
+.top,.guide,.cards,.cheer,.foot{flex-shrink:0}
+.cards{display:flex;gap:clamp(8px,1.4vw,22px);justify-content:center;flex-wrap:wrap}
+.card{flex:1 1 0;min-width:clamp(150px,21vw,300px);max-width:340px;min-height:56px;border:4px solid #e2c38a;border-radius:24px;background:#fff;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;position:relative}
+.card .no{position:absolute;left:-8px;top:-10px;background:#e8941a;color:#fff;border-radius:50%;width:clamp(34px,3.4vw,48px);height:clamp(34px,3.4vw,48px);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,2.2vw,30px)}
+.card .pic{height:clamp(64px,13vh,140px);display:flex;align-items:center;justify-content:center;gap:6px}
+.card .pic img{height:100%;width:auto;max-width:100%;object-fit:contain}
+.card .pic img.sp{filter:drop-shadow(0 0 .5px #0008)}
+.card .pic svg{height:100%;width:auto}
+.card h2{margin:0;font-size:clamp(20px,2.4vw,34px);line-height:1.15}
+.card p{margin:0;font-size:clamp(15px,1.6vw,22px);line-height:1.25;color:#6a4e20;word-break:keep-all}
+.card.hl{border-color:#6cc04a;background:#f0fbe9}
+.stamps{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.2vw,36px);flex-wrap:wrap}
+.stamp{border:5px dashed #c9a15a;border-radius:50%;background:#fffdf5;width:var(--s);height:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(18px,2.4vw,34px);position:relative;transition:transform .15s}
+.stamp svg{width:58%;height:58%;opacity:.25}
+.stamp.on{border-style:solid;border-color:#e8a000;background:#fff3c4;transform:scale(1.06)}
+.stamp.on svg{opacity:1;animation:pop .35s}
+.stamp.today{box-shadow:0 0 0 7px rgba(29,111,224,.28)}
+.stamps.one .stamp{--s:clamp(160px,34vmin,330px)}
+.stamps.one .stamp .lb{font-size:clamp(22px,3vmin,40px)}
+.stamps.meals .stamp{--s:clamp(130px,26vmin,260px)}
+.stamps.week{gap:clamp(6px,1.2vw,18px)}
+.stamps.week .stamp{--s:clamp(70px,11vmin,150px);border-width:4px;font-size:clamp(18px,2.6vmin,32px)}
+.stamps.week .stamp svg{width:60%;height:60%}
+.wkinfo{width:100%;text-align:center;font-size:clamp(18px,2.2vw,30px);color:#7a5a20}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.cheer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#e4f8dd;border:3px solid #6cc04a;border-radius:20px;padding:4px 16px;font-size:clamp(20px,2.6vw,36px);color:#1d6a1d}
+.cheer[hidden]{display:none}
+.cheer img{height:clamp(50px,8vh,90px);width:auto}
+.foot{display:flex;justify-content:center;padding-bottom:4px}
+.foot .big{min-height:56px;font-size:clamp(18px,2.2vw,30px)}
+.sheet{position:fixed;inset:0;z-index:70;background:#d9d2c0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px}
+.sheet[hidden]{display:none}
+.sheetbar{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.a4{width:min(100%,794px);background:#fff;color:#222;padding:clamp(18px,4vw,44px);border-radius:6px;box-shadow:0 4px 18px #0004;font-family:"Jua","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.a4 h2{margin:0 0 6px;font-size:clamp(30px,5.4vw,46px);text-align:center;color:#c46d00}
+.a4 .lead{margin:0 0 10px;text-align:center;font-size:clamp(20px,3.2vw,28px);line-height:1.4}
+.a4 .tools{display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,3vw,32px);margin-bottom:6px}
+.a4 .tools figure{margin:0;text-align:center}
+.a4 .tools img{height:clamp(70px,12vw,110px);width:auto;display:block;margin:0 auto}
+.a4 .tools figcaption{font-size:clamp(16px,2.4vw,22px)}
+.a4 h3{margin:10px 0 4px;font-size:clamp(22px,3.4vw,30px);border-bottom:3px solid #f0c060;padding-bottom:2px}
+.a4 h3 small{font-size:.6em;color:#666;font-weight:normal;margin-left:6px}
+.a4 .how{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.a4 .how li{display:flex;gap:12px;align-items:center;font-size:clamp(19px,3vw,27px);line-height:1.3}
+.a4 .how b{flex:none;width:2em;height:2em;border-radius:50%;background:#ffb74d;display:flex;align-items:center;justify-content:center}
+.a4 .tip{margin:8px 0;background:#fff7dd;border-radius:12px;padding:8px 12px;font-size:clamp(18px,2.8vw,25px);text-align:center}
+.a4 .week{display:flex;justify-content:space-between;gap:6px;margin:8px 0}
+.a4 .week div{flex:1;text-align:center;font-size:clamp(18px,2.8vw,26px)}
+.a4 .week i{display:block;width:100%;aspect-ratio:1;max-width:84px;margin:0 auto 2px;border:3px dashed #aaa;border-radius:50%}
+.a4 .nm{margin:10px 0 0;font-size:clamp(18px,2.8vw,24px)}
+@media (max-width:700px){
+  .card{min-width:calc(50% - 8px)}
+  .card .pic{height:clamp(48px,9vh,80px)}
+  .card p{display:none}
+  .stamps.week .stamp{--s:clamp(40px,11vw,70px)}
+  .stamps.meals .stamp{--s:clamp(88px,26vw,150px)}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{height:auto;background:#fff}
+  #app,.sheetbar{display:none!important}
+  .sheet{position:static;display:block!important;background:#fff;padding:0;overflow:visible}
+  .a4{width:100%;box-shadow:none;border-radius:0;padding:0;font-size:12pt}
+  .a4 h2{font-size:30pt}.a4 .lead{font-size:16pt}.a4 .how li{font-size:15pt}.a4 .tip{font-size:14pt}.a4 h3{font-size:18pt}.a4 .week div{font-size:15pt}.a4 .nm{font-size:14pt}
+  .a4 .tools img{height:26mm}.a4 .week i{max-width:20mm}
+}
+@media (prefers-reduced-motion:reduce){.stamp.on svg{animation:none}}

@@ -140,13 +140,14 @@
     play: PLAY_SVG,
     think: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5a14 14 0 0 0-8 25.5V36h16v-5.5A14 14 0 0 0 24 5zM18 41h12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     spoon: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="16" cy="15" rx="8" ry="10" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M16 25v18M34 5v38M30 5v12a4 4 0 0 0 8 0V5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>',
+    home: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 23L24 7l19 16M10 20v21h28V20M20 41V29h8v12" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     bin: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 12h32M18 12V7h12v5M12 12l2 30h20l2-30M20 20v16M28 20v16" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   var STEPS_DEFAULT = { prepText: '준비 중이에요. 선생님이 곧 열어 줄 거예요.', backText: '새 탭에서 열렸어요. 다 하면 그 탭을 닫고 여기로 돌아와요.', steps: [
     { n: 1, kind: 'video', name: '영상 보기', card: '이야기 나눠요', icon: 'play', enabled: true },
-    { n: 2, kind: 'link', name: '이건 뭐예요?', card: '생각해봐요', icon: 'think', url: 'https://viceom81.github.io/-P-ON1-/', enabled: true },
+    { n: 2, kind: 'link', name: '미리 생각해요', card: '생각해봐요', icon: 'think', url: 'think/?from=pbs', enabled: true },
     { n: 3, kind: 'link', name: '숟가락·젓가락', card: '실천해요', icon: 'spoon', url: 'utensil/?from=pbs', enabled: true },
-    { n: 4, kind: 'link', name: '분리배출', card: '집에서도', icon: 'bin', url: 'https://viceom81.github.io/recycling/', enabled: true }] };
+    { n: 4, kind: 'link', name: '집에서도', card: '집에서도', icon: 'home', url: 'home/?from=pbs', enabled: true }] };
   var stepsP = null;
   function okUrl(u) { return /^https:\/\/[\w.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(u) || (/^[\w][\w\/.-]*\/(\?[\w=&.-]*)?$/.test(u) && u.indexOf('..') < 0); }
   function cleanSteps(j) {

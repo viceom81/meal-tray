@@ -75,9 +75,9 @@ PBS 큰 창 맨 위(제목·부제 아래)에 **Step1·2·3·4 단추 네 개**�
 | 단추 | 카드 원문 | 연결 | 열리는 방식 |
 |---|---|---|---|
 | Step1 영상 보기 | 이야기 나눠요 | 유튜브 영상 모음 창(위 「Step1 영상 보기」) | 같은 큰 창 → 영상 창, 「카드뉴스」로 돌아옴 |
-| Step2 이건 뭐예요? | 생각해봐요 | `viceom81.github.io/-P-ON1-/` (기존 앱, `my_programs.json` 등록) | 새 탭(noopener) |
+| Step2 미리 생각해요 | 생각해봐요 | `pbs/think/?from=pbs` (새로 만듦: 먹을 도구를 먼저 생각하고 고르기, 쉬움·보통·어려움) | 새 탭, 맨 위 「← 상황판으로」 |
 | Step3 숟가락·젓가락 | 실천해요(요청에 따라 Step3) | `pbs/utensil/?from=pbs` (쉬움·보통·어려움) | 새 탭, 맨 위 「← 상황판으로」 |
-| Step4 분리배출 | 집에서도(정리 습관) | `viceom81.github.io/recycling/` (분리배출 교실, 등록 앱) | 새 탭(noopener) |
+| Step4 집에서도 | 집에서도(식탁 챙기기·스스로 먹기 약속) | `pbs/home/?from=pbs` (새로 만듦: 그림 카드 4장·스티커·가정 안내 인쇄 한 쪽) | 새 탭, 맨 위 「← 상황판으로」 |
 
 - 새 탭으로 열리는 단추를 누르면 큰 창 위에 「새 탭에서 열렸어요. 다 하면 그 탭을 닫고 여기로 돌아와요.」 한 줄이 나와요. 창 안 iframe 은 쓰지 않아요.
 - **준비 중**: 목록에서 `enabled:false`, 주소가 이상하거나(https·pbs 안 상대 주소 아니면), 영상 목록을 못 받은 Step1 은 **흐린 단추**가 되고, 누르면 「준비 중이에요. 선생님이 곧 열어 줄 거예요.」 한 줄만 나와요(아무 데도 안 가요).
@@ -92,7 +92,7 @@ PBS 큰 창 맨 위(제목·부제 아래)에 **Step1·2·3·4 단추 네 개**�
 { "n": 2, "kind": "link", "name": "이건 뭐예요?", "card": "생각해봐요", "icon": "think", "url": "https://…", "enabled": true }
 ```
 
-- `n` 1~4 · `name` 단추 글자(짧게, 7글자 안쪽) · `card` 카드 원문 이름(소리 안내용 이름표) · `icon` `play|think|spoon|bin` · `kind` `video`(Step1 영상 창) 또는 `link`
+- `n` 1~4 · `name` 단추 글자(짧게, 7글자 안쪽) · `card` 카드 원문 이름(소리 안내용 이름표) · `icon` `play|think|spoon|bin|home` · `kind` `video`(Step1 영상 창) 또는 `link`
 - `url`: `https://…` 또는 `pbs/` 안 상대 주소(`utensil/?from=pbs`). 앱 주소를 바꾸려면 여기만 고쳐요.
 - `enabled:false` → 「준비 중」 흐린 단추. 안내 문구는 `prepText`·`backText`.
 - 시험·올리기: `node weather/test/pbs/pbs.test.mjs` · `python3 weather/test/pbs/pbs.pw.py` · `cd weather && node tools/bump-version.mjs && node tools/bump-version.mjs --check`
