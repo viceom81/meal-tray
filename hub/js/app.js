@@ -45,6 +45,7 @@
     if (p[0] === 'inbox') return { name: 'inbox' };
     if (p[0] === 'add') return { name: 'add' };
     if (p[0] === 'health') return { name: 'health' };
+    if (p[0] === 'structure') return { name: 'structure', matrix: p[1] === 'matrix' };
     if (p[0] === 'about') return { name: 'about' };
     return { name: 'home' };
   }
@@ -56,6 +57,7 @@
     if (A.mock) { mh.hidden = false; A.prime().then(function () { mh.textContent = '시험 모드(?mock' + (A.mockOld ? '=old' : '') + ')예요 · 시험용 PIN ' + A.mockPin(); }); } else mh.hidden = true;
     S.list = {}; S.detail = {}; S.inbox = {}; S.stats = null; S.profiles = {}; S.schools = []; S.index = null;
     if (g.JMHubHealthView) g.JMHubHealthView.reset();
+    if (g.JMHubStructureView) g.JMHubStructureView.reset();
     document.title = '지구별 LAB 통합 관리';
     setTimeout(function () { try { $('pin').focus(); } catch (e) {} }, 60);
   }
@@ -121,7 +123,7 @@
   function render() {
     if ($('main').hidden) return;
     S.route = parseRoute();
-    var r = S.route, nav = r.name === 'school' ? 'home' : r.name;
+    var r = S.route, nav = r.name === 'school' ? 'home' : r.name === 'structure' ? 'health' : r.name;
     var items = document.querySelectorAll('[data-nav]');
     for (var i = 0; i < items.length; i++) { var on = items[i].getAttribute('data-nav') === nav; items[i].classList.toggle('on', on); if (on) items[i].setAttribute('aria-current', 'page'); else items[i].removeAttribute('aria-current'); }
     var pill = $('srvPill');
@@ -136,6 +138,7 @@
     else if (r.name === 'inbox') html = viewInbox('');
     else if (r.name === 'add') html = viewAdd();
     else if (r.name === 'health') html = g.JMHubHealthView ? g.JMHubHealthView.html(healthDeps()) : '';
+    else if (r.name === 'structure') html = g.JMHubStructureView ? g.JMHubStructureView.html(healthDeps()) : '';
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
     document.title = (r.name === 'school' ? shortOf(r.id) + ' · ' : '') + '지구별 LAB 통합 관리';
@@ -155,6 +158,7 @@
       if (r.tab === 'stats' && r.id === 'jeongmun' && !S.stats) loadStats(7);
     }
     if (r.name === 'health' && g.JMHubHealthView) g.JMHubHealthView.ensure(healthDeps());
+    if (r.name === 'structure' && g.JMHubStructureView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubStructureView.after(healthDeps()); }
     if (r.name === 'inbox' && !S.inbox['*']) once('i:*', function () { return loadInbox(''); });
   }
   function fail(e) { if (e && e.code === 'auth') { showLock(A.friendly(e)); return; } toast(A.friendly(e), true); render(); }
