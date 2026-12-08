@@ -338,7 +338,7 @@
       try {
         var bcs = W.document.currentScript;
         if (id === 'baebong' && bcs && bcs.src && /\/weather\/(?:index\.html)?$/.test(W.location.pathname)) {
-          var bl = W.document.createElement('link'); bl.rel = 'stylesheet'; bl.href = new URL('../css/baebong-plate.css?v=20261208-bb1', bcs.src).href;
+          var bl = W.document.createElement('link'); bl.rel = 'stylesheet'; bl.href = new URL('../css/baebong-plate.css?v=20261208-bb2', bcs.src).href;
           (W.document.head || W.document.documentElement).appendChild(bl);
           var bs = W.document.createElement('script'); bs.src = new URL('baebong-plate.js?v=20261208-bb1', bcs.src).href; bs.async = false;
           (W.document.head || W.document.documentElement).appendChild(bs);
