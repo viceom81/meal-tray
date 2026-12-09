@@ -1,0 +1,80 @@
+/* flag-student.css — 통합교육실 학생 창(「지금 보는 친구」 칩 · 학생 창) 모양
+   js/flag-unset.js 가 학교 프로필에 specialClass 가 있을 때만 이 파일을 따로 불러와요(정문은 받지 않아요). */
+
+/* 깃발 바로 왼쪽의 「지금 보는 친구」 칩 */
+#flagWho { position: absolute; left: 1468px; top: 193px; width: 220px; height: 126px; z-index: 3; display: flex; align-items: center; gap: 6px; pointer-events: none;
+  font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; }
+#flagWho .fw-main { pointer-events: auto; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; height: 96px; padding: 0 14px 0 4px; border: 4px solid #5C9E4A; border-radius: 24px; background: #fff; box-shadow: 0 4px 10px rgba(30,40,50,.22); font: inherit; cursor: pointer; touch-action: manipulation; }
+#flagWho .fw-main:active { transform: translateY(2px); }
+#flagWho .fw-main img, #flagWho .fw-main svg { width: 56px; height: 72px; flex: none; display: block; }
+#flagWho .fw-nm { font-size: 22px; font-weight: 700; color: #2F5D1F; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#flagWho .fw-x { pointer-events: auto; flex: none; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #D8D8D8; background: #F7F7F7; color: #6B6B6B; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+#flagWho .fw-x svg { width: 26px; height: 26px; }
+@media (max-width: 1100px), (max-height: 620px) { #flagWho { display: none; } } /* 폰·폴드는 깃발 창 안에서만 보여요(자리가 좁아요) */
+
+/* 화면 아래 학생 줄의 별칭 글자(js/flag-unset.js 의 .fl-st 안에 캐릭터 그림 아래로 붙어요) */
+.fl-roster .fl-nick { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); white-space: nowrap; font-size: 20px; font-weight: 700; color: #2F5D1F; text-shadow: 0 1px 2px #fff, 0 1px 2px #fff; }
+.fl-roster .fl-st.sel .fl-char, .fl-roster .fl-st.sel img.fs-img { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 4px 10px rgba(92,158,74,.9)); }
+.fl-roster .fl-st.sel::after { content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #5C9E4A; }
+
+/* 학생 창(모달) */
+.fs-box { max-height: 94%; overflow: auto; }
+.fs-top { display: flex; align-items: center; gap: 22px; padding: 4px 8px 10px; }
+.fs-face { position: relative; flex: none; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+.fs-face img, .fs-face svg { width: 100px; height: 130px; display: block; }
+.fs-face-tip { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; font-size: 18px; padding: 2px 10px; border-radius: 99px; background: #2E86DE; color: #fff; }
+.fs-who { flex: 1 1 auto; min-width: 0; }
+.fs-name { display: flex; align-items: center; gap: 14px; }
+.fs-name b { font-size: 46px; font-weight: 700; color: #2B3A4A; }
+.fs-edit { min-height: 56px; padding: 0 22px; border-radius: 20px; border: 3px solid #2E86DE; background: #EAF3FD; color: #1F66B0; font: inherit; font-size: 26px; cursor: pointer; touch-action: manipulation; }
+.fs-ban { display: block; font-size: 28px; color: #4A5A6A; margin-top: 4px; }
+
+.fs-sw { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 14px; }
+.fs-swb { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 3px solid transparent; border-radius: 16px; background: none; padding: 6px 2px; cursor: pointer; touch-action: manipulation; }
+.fs-swb img, .fs-swb svg { width: 52px; height: 68px; }
+.fs-swb span { font-size: 16px; color: #4A5A6A; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-swb.on { border-color: #5C9E4A; background: #F1F8EC; }
+
+/* 시간표 모양 — special/(특수학급 시간표)의 칸 표(.grid/.cell/.rowh/색 약속)와 같은 디자인으로 맞췄어요 */
+.fs-ttwrap { overflow-x: auto; }
+table.fs-tt { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 620px; table-layout: fixed; }
+.fs-tt th { font-family: 'Jua', 'Gowun Dodum', sans-serif; font-weight: 400; padding: 2px; text-align: center; }
+.fs-tt thead th { font-size: 22px; color: #35465A; }
+.fs-tt thead th small { display: block; font-size: 14px; font-weight: 400; color: #7A8794; font-family: 'Gowun Dodum', sans-serif; }
+.fs-tt thead th.today { color: #fff; background: #1D4F91; border-radius: 10px; }
+.fs-tt thead th.corner, .fs-tt .rowh { width: 74px; }
+.fs-tt .rowh { font-size: 17px; color: #5A6874; font-weight: 400; line-height: 1.2; }
+.fs-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 72px; padding: 4px; box-sizing: border-box; border: 3px solid #CBD2D9; border-radius: 12px; background: #F7F9FB; color: #35465A; font: inherit; }
+button.fs-cell { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.fs-cell.today { box-shadow: 0 0 0 3px #1D4F91; }
+.fs-cell.come { border-color: #2E8B3E; background: #E2F5E5; color: #14532D; }
+.fs-cell.empty { opacity: .55; border-style: dashed; }
+.fs-cell span { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 17px; word-break: keep-all; }
+.fs-come { display: block; font-family: 'Jua', sans-serif; font-size: 14px; color: #14532D; }
+.fs-tt.edit button.fs-cell[aria-pressed="true"] { border-color: #2E8B3E; background: #E2F5E5; color: #14532D; box-shadow: 0 0 0 3px #2E8B3E inset; }
+.fs-empty { text-align: center; padding: 40px 10px; font-size: 32px; color: #4A5A6A; }
+
+.fs-acts { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 18px; }
+.fs-b { min-height: 84px; padding: 0 26px; border-radius: 24px; border: 4px solid #CFE0EC; background: #F4F9FD; color: #1F4E70; font: inherit; font-size: 32px; cursor: pointer; touch-action: manipulation; }
+.fs-b:active { transform: translateY(2px); }
+.fs-b.main { background: #2E86DE; border-color: #1F66B0; color: #fff; }
+.fs-b.quiet { background: #F7F7F7; border-color: #D8D8D8; color: #6B6B6B; }
+.fs-b.warn { background: #FDECEC; border-color: #E0A0A0; color: #8A3B3B; }
+
+.fs-panel { padding: 6px 2px; }
+.fs-lab { font-size: 30px; color: #35465A; margin-bottom: 10px; }
+.fs-input { display: block; width: 100%; max-width: 420px; min-height: 76px; font-size: 40px; padding: 0 20px; border-radius: 20px; border: 4px solid #2E86DE; font-family: inherit; box-sizing: border-box; }
+.fs-note { font-size: 24px; color: #6B6B6B; margin: 14px 0 0; }
+.fs-warn { font-size: 24px; color: #8A3B3B; background: #FDECEC; border-radius: 14px; padding: 10px 16px; margin-top: 10px; }
+.fs-btns { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 20px; }
+.fs-q { display: block; font-size: 36px; text-align: center; margin-bottom: 6px; }
+
+.fs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; max-height: 60vh; overflow-y: auto; padding: 4px; }
+.fs-gc { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 3px solid #E2E8EE; border-radius: 18px; background: #fff; padding: 8px 4px; cursor: pointer; touch-action: manipulation; }
+.fs-gc img, .fs-gc svg { width: 72px; height: 94px; }
+.fs-gc span { font-size: 16px; color: #4A5A6A; }
+.fs-gc.on { border-color: #2E86DE; background: #EAF3FD; }
+
+@media (max-width: 1100px), (max-height: 620px) {
+  html:not([data-touchmin="off"]) .fs-box :is(.fs-edit, .fs-b, .fs-swb, .fs-gc, .fs-face, .fs-tt.edit button.fs-cell) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
+}

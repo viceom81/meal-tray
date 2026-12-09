@@ -53,6 +53,7 @@ let lastSpeech = '';
 async function openPopup() {
   const cls = TT.getClass();
   if (!cls && subj() && TT.myLessons) { openMyLessons(); return; }
+  if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup && JMFlag.room()) { JMFlagSetup.open({ tab: 'room' }); return; }
   if (!cls) { openSetup({ then: openPopup }); return; }
   const at = TT.now();
   const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="np-tag tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
@@ -158,6 +159,7 @@ async function openMyLessons() {
 // ───────── 우리 반 고르기 ─────────
 function openSetup(o) {
   o = o || {};
+  if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup && !o.tab && !o.skipRoom && !TT.getClass() && !subj()) { JMFlagSetup.open(); return; }
   if (B().closeModal && B().modalName && B().modalName()) B().closeModal();
   UI.openWizard({
     host: host(),
@@ -208,6 +210,7 @@ function nudge() {
   const n2 = $('neon2'); if (!n2) return;
   const el = document.createElement('div'); el.className = 'tt-nudge'; el.setAttribute('role', 'status');
   el.innerHTML = '<span>우리 반을 고르면 시간표가 나와요</span><button type="button" data-a="go">고르기</button><button type="button" data-a="later" class="later">나중에</button>';
+  if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup) el.querySelector('span').textContent = '우리 교실을 고르면 시간표가 나와요';
   const left = parseFloat(n2.style.left) || 1100, top = (parseFloat(n2.style.top) || 170) + (parseFloat(n2.style.height) || 70) + 10;
   el.style.left = (left + (parseFloat(n2.style.width) || 300) / 2) + 'px'; el.style.top = top + 'px';
   host().appendChild(el);

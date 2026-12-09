@@ -1,0 +1,533 @@
+/*
+ * flag-setup.js — 특수학급이 있는 학교 전용 「특수학급 · 학생별」 두 탭 설정 화면
+ * ------------------------------------------------------------------------------------
+ * 불러오는 곳: js/flag-unset.js 가 학교 프로필에 specialClass 가 있을 때만 css/flag-setup.css 와 함께 불러와요.
+ * 저장 열쇠: 기존 열쇠(jm-weather.flag.room / counts / students / prof / visit)만 재사용해요(새 열쇠 없음).
+ * 네트워크: 원반 주간 시간표 조회는 기존 JMTT.core.getWeek 만 사용해요(새 요청 없음).
+ * 개인정보: 학생 실명·사진 없음. 별칭은 기기(localStorage)에만 두고 저장 열쇠·통계·음성·네트워크에 넣지 않아요.
+ * API: window.JMFlagSetup { open(opts), close() }   opts = { tab: 'room' | 'student', no: 학생 번호 }
+ */
+(function (G) {
+  'use strict';
+  var D = G.document;
+  var DAYS = ['월', '화', '수', '목', '금'];
+  var CAP_LIMIT = 6;
+  var X_SVG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#404040" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+
+  function F() { return G.JMFlag || null; }
+  function FS() { return G.JMFlagStudent || null; }
+  function B() { return G.JMBoard || {}; }
+  function T() { return G.JMTT && G.JMTT.core; }
+  function chime() { try { if (B().chime) B().chime(); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function nowD() { try { var t = T(); if (t && t.now) return t.now(); } catch (e) {} return B().now ? B().now() : new Date(); }
+  function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
+
+  function weekCols() {
+    var t = nowD(), dow = t.getDay(), mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((dow + 6) % 7)), out = [];
+    var ty = t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate());
+    for (var i = 0; i < 5; i++) {
+      var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      var y = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+      out.push({ ymd: y, d: i + 1, today: y === ty, md: (d.getMonth() + 1) + '/' + d.getDate() });
+    }
+    return out;
+  }
+
+  function currentPeriodNo() {
+    try {
+      var t = T(); if (!t || !t.bellTable || !t.currentPeriod) return 0;
+      var at = nowD();
+      var dow = at.getDay(); if (dow < 1 || dow > 5) return 0;
+      var cur = t.currentPeriod(t.bellTable(course()), at);
+      return cur && cur.kind === 'class' && cur.period ? cur.period : 0;
+    } catch (e) { return 0; }
+  }
+
+  var root = null;
+  var onKey = null;
+  var st = null; // { tab:'room'|'student', no:1, draftG:0, nickDraft:null, nickWarn:false, nickSaved:false, week:null, wErr:'', wKey:'', confirmRoom:null }
+
+  function clampNo(r, no) {
+    var f = F(); if (!f || !r) return 1;
+    var n = f.count(r) || 1;
+    no = Math.floor(+no || 1);
+    return no < 1 ? 1 : (no > n ? n : no);
+  }
+
+  function stuLabel(r, no) {
+    var fs = FS(); return fs && fs.label ? fs.label(r, no) : (no + '번 친구');
+  }
+  function stuChar(r, no) {
+    var fs = FS(), f = F();
+    if (fs && fs.charHtml) return fs.charHtml(r, no);
+    return f && f.charSvg ? f.charSvg(no) : '';
+  }
+  function stuVisit(r, no) {
+    var fs = FS(); return fs && fs.visit ? fs.visit(r, no) : {};
+  }
+
+  function syncStudentDraft() {
+    var f = F(); if (!st || !f) return;
+    var r = f.room();
+    if (!r) { st.draftG = 0; st.nickDraft = null; st.nickWarn = false; st.nickSaved = false; st.week = null; st.wErr = ''; st.wKey = ''; return; }
+    st.no = clampNo(r, st.no);
+    var s = f.stu(r, st.no);
+    st.draftG = s ? s.g : 0;
+    st.nickDraft = null;
+    st.nickWarn = false;
+    st.nickSaved = false;
+    loadWeek();
+  }
+
+  function loadWeek() {
+    var f = F(), t = T();
+    if (!st || !f) return;
+    var r = f.room();
+    st.week = null; st.wErr = ''; st.wKey = '';
+    if (!r) return;
+    var s = f.stu(r, st.no);
+    if (!s || !t || !t.getWeek) return;
+    var key = r + '|' + st.no + '|' + s.g + '-' + s.c;
+    st.wKey = key;
+    t.getWeek({ course: course(), grade: s.g, classNo: s.c, nickname: '' }, nowD(), {}).then(function (w) {
+      if (!st || st.wKey !== key) return;
+      st.week = w || { days: {} };
+      if (!w || w.source === 'error' || w.source === 'none') st.wErr = '원반 시간표를 확인하지 못했어요';
+      render();
+    }, function () {
+      if (!st || st.wKey !== key) return;
+      st.wErr = '원반 시간표를 확인하지 못했어요';
+      render();
+    });
+  }
+
+  function renderSummaryTable(r) {
+    var f = F(); if (!f || !r) return '<div class="fsu-empty-box">교실을 고르면 종합표가 나와요.</div>';
+    var cols = weekCols(), n = f.count(r), nowP = currentPeriodNo();
+    var h = '<div class="fsu-sum-wrap"><table class="fsu-sum" aria-label="교실 종합표"><thead><tr><th class="fsu-corner">교시</th>';
+    cols.forEach(function (x) {
+      h += '<th scope="col" class="' + (x.today ? 'fsu-today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>';
+    });
+    h += '</tr></thead><tbody>';
+    for (var p = 1; p <= 6; p++) {
+      h += '<tr><th scope="row" class="fsu-rowh">' + p + '교시</th>';
+      cols.forEach(function (x) {
+        var list = [];
+        for (var no = 1; no <= n; no++) {
+          var v = stuVisit(r, no);
+          if ((v[x.d] || []).indexOf(p) >= 0) list.push(no);
+        }
+        var over = list.length > CAP_LIMIT;
+        var isNow = x.today && nowP === p;
+        var cls = 'fsu-scell' + (x.today ? ' fsu-today' : '') + (isNow ? ' fsu-now' : '') + (over ? ' fsu-over' : '');
+        h += '<td class="' + cls + '"><div class="fsu-shead">' +
+          '<span class="fsu-scnt' + (list.length ? '' : ' fsu-zero') + '">' + list.length + '명</span>' +
+          (isNow ? '<span class="fsu-now-tag">지금</span>' : '') +
+          (over ? '<span class="fsu-over-tag">정원 넘음</span>' : '') +
+          '</div><div class="fsu-chips">' +
+          list.map(function (no) {
+            var nm = stuLabel(r, no);
+            return '<button type="button" class="fsu-chip" data-fsu="stu-' + no + '" aria-label="' + esc(nm) + ' 학생별 탭으로 열기">' + stuChar(r, no) + '<span>' + esc(nm) + '</span></button>';
+          }).join('') +
+          '</div></td>';
+      });
+      h += '</tr>';
+    }
+    return h + '</tbody></table></div>';
+  }
+
+  function renderRoomTab() {
+    var f = F(), rs = f ? f.rooms() : [], r = f ? f.room() : null, mx = f ? f.maxSlots() : 0, cnt = r ? f.count(r) : 0;
+    var roomBtns = rs.map(function (name, i) {
+      var on = r === name;
+      return '<button type="button" class="fsu-room-btn' + (on ? ' fsu-on' : '') + '" data-fsu="room-' + i + '" aria-pressed="' + on + '" aria-label="' + esc(name) + (on ? ', 지금 고른 교실' : ' 고르기') + '">' + esc(name) + '</button>';
+    }).join('');
+    var numBtns = '';
+    for (var i = 1; i <= mx; i++) {
+      var onN = !!r && cnt === i;
+      numBtns += '<button type="button" class="fsu-num-btn' + (onN ? ' fsu-on' : '') + '" data-fsu="cnt-' + i + '"' + (r ? '' : ' disabled') + ' aria-pressed="' + onN + '" aria-label="친구 ' + i + '명">' + i + '</button>';
+    }
+    return '<div class="fsu-body fsu-room-view">' +
+      '<div class="fsu-left">' +
+        '<section class="fsu-card" aria-label="교실 고르기">' +
+          '<div class="fsu-step"><i>1</i><span>어느 교실인가요?</span></div>' +
+          '<div class="fsu-rooms">' + roomBtns + '</div>' +
+          '<p class="fsu-hint">' + (r ? '지금 교실: <b>' + esc(r) + '</b>' : '교실을 고르면 이 기기가 기억해요.') + '</p>' +
+        '</section>' +
+        '<section class="fsu-card" aria-label="인원 고르기">' +
+          '<div class="fsu-step"><i>2</i><span>친구는 몇 명인가요?</span></div>' +
+          '<div class="fsu-nums">' + numBtns + '</div>' +
+          '<p class="fsu-hint">' + (r ? '줄여도 가려진 친구 정보는 남아 있어서 다시 늘리면 돌아와요.' : '교실을 먼저 골라요.') + '</p>' +
+        '</section>' +
+      '</div>' +
+      '<div class="fsu-right">' +
+        '<section class="fsu-card fsu-card-grow" aria-label="교실 종합표">' +
+          '<div class="fsu-sum-top"><div class="fsu-step"><i>3</i><span>교실 종합표</span></div>' +
+          '<span class="fsu-sum-tip">칸 속 친구를 누르면 「학생별」 탭으로 바로 열려요 · 6명 넘으면 정원 넘음 표시</span></div>' +
+          renderSummaryTable(r) +
+        '</section>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderStudentTimetable(r, no) {
+    var f = F(), s = f.stu(r, no), cols = weekCols(), days = (st.week && st.week.days) || {}, vis = stuVisit(r, no), maxP = 6;
+    cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
+    var h = '<div class="fsu-tt-wrap"><table class="fsu-tt" aria-label="원반 주간 시간표"><thead><tr><th class="fsu-corner">교시</th>';
+    cols.forEach(function (x) {
+      h += '<th scope="col" class="' + (x.today ? 'fsu-today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>';
+    });
+    h += '</tr></thead><tbody>';
+    for (var p = 1; p <= maxP; p++) {
+      h += '<tr><th scope="row" class="fsu-rowh">' + p + '교시</th>';
+      cols.forEach(function (x) {
+        var sub = s ? ((days[x.ymd] || [])[p - 1] || '') : '';
+        var on = (vis[x.d] || []).indexOf(p) >= 0;
+        var cls = 'fsu-tcell ' + (on ? 'fsu-come' : 'fsu-gen') + (x.today ? ' fsu-today' : '');
+        var badge = on
+          ? '<span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>'
+          : '<span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span>';
+        var subTxt = s ? (sub || (st.week ? '' : '…')) : '';
+        var aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (on ? ', 특수 교실에 와요, 누르면 일반으로 바꿔요' : ', 일반 교실, 누르면 특수 교실로 바꿔요');
+        h += '<td><button type="button" class="' + cls + '" data-fsu="v-' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' +
+          badge + '<span class="fsu-sub">' + esc(subTxt) + '</span></button></td>';
+      });
+      h += '</tr>';
+    }
+    return h + '</tbody></table></div>';
+  }
+
+  function renderStudentTab() {
+    var f = F(), fs = FS(), r = f ? f.room() : null;
+    if (!r) {
+      return '<div class="fsu-body fsu-empty-wrap"><div class="fsu-card fsu-empty-card">' +
+        '<p class="fsu-empty-msg">먼저 특수학급 탭에서 교실을 골라요</p>' +
+        '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="tab-room" aria-label="특수학급 탭으로 이동">특수학급 탭으로 가기</button>' +
+      '</div></div>';
+    }
+    var n = f.count(r);
+    st.no = clampNo(r, st.no);
+    var no = st.no, s = f.stu(r, no), nm = stuLabel(r, no);
+    var imgN = fs ? fs.IMG_N : 30, nickMax = (fs && fs.NICK_MAX) || 6;
+    var curCh = fs && fs.chOf ? fs.chOf(r, no) : no;
+    var draftNick = st.nickDraft == null ? nm : st.nickDraft;
+    var defNick = (fs && fs.NICK && fs.NICK[curCh - 1]) || (no + '번 친구');
+
+    // 왼쪽 학생 목록
+    var slist = '';
+    for (var i = 1; i <= n; i++) {
+      var si = f.stu(r, i), ni = stuLabel(r, i), on = i === no;
+      slist += '<button type="button" class="fsu-sitem' + (on ? ' fsu-on' : '') + '" data-fsu="sel-' + i + '"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc(ni) + (si ? ', 원반 ' + si.g + '학년 ' + si.c + '반' : ', 원반 없음') + '">' +
+        stuChar(r, i) + '<span class="fsu-smeta"><b>' + esc(ni) + '</b><small>' + (si ? si.g + '학년 ' + si.c + '반' : '원반 없음') + '</small></span></button>';
+    }
+
+    // (가) 캐릭터 30종
+    var cgrid = '';
+    for (var k = 1; k <= imgN; k++) {
+      var onC = k === curCh;
+      var kn = (fs && fs.NICK && fs.NICK[k - 1]) || (k + '번');
+      var cimg = fs && fs.charOnly ? fs.charOnly(k) : (f.charSvg ? f.charSvg(k) : '');
+      cgrid += '<button type="button" class="fsu-cbtn' + (onC ? ' fsu-on' : '') + '" data-fsu="ch-' + k + '" aria-pressed="' + onC + '" aria-label="캐릭터 ' + k + ' ' + esc(kn) + '">' + cimg + '<span>' + esc(kn) + '</span></button>';
+    }
+
+    // (다) 원반 고르기
+    var dg = st.draftG || (s ? s.g : 0);
+    var gBtns = [1, 2, 3, 4, 5, 6].map(function (g) {
+      var onG = dg === g;
+      return '<button type="button" class="fsu-pill' + (onG ? ' fsu-on' : '') + '" data-fsu="g-' + g + '" aria-pressed="' + onG + '" aria-label="' + g + '학년">' + g + '학년</button>';
+    }).join('');
+    var clist = dg && f.classesOf ? f.classesOf(dg) : [];
+    var cBtns = dg
+      ? clist.map(function (c) {
+          var onB = !!(s && s.g === dg && s.c === c);
+          return '<button type="button" class="fsu-pill' + (onB ? ' fsu-on' : '') + '" data-fsu="c-' + c + '" aria-pressed="' + onB + '" aria-label="' + dg + '학년 ' + c + '반">' + c + '반</button>';
+        }).join('')
+      : '<span class="fsu-ban-empty">학년을 먼저 골라요</span>';
+
+    return '<div class="fsu-body fsu-stu-view">' +
+      '<aside class="fsu-card fsu-slist-card" aria-label="친구 목록">' +
+        '<div class="fsu-slist-head"><b>' + esc(r) + '</b><span>' + n + '명</span></div>' +
+        '<div class="fsu-slist">' + slist + '</div>' +
+      '</aside>' +
+      '<div class="fsu-sdetail">' +
+        '<div class="fsu-scol">' +
+          '<section class="fsu-card fsu-card-char" aria-label="캐릭터 고르기">' +
+            '<div class="fsu-sec-head"><b>캐릭터 고르기</b><small>30종 · ' + esc(nm) + '</small></div>' +
+            '<div class="fsu-cgrid">' + cgrid + '</div>' +
+          '</section>' +
+          '<section class="fsu-card fsu-card-nick" aria-label="별칭 입력">' +
+            '<div class="fsu-sec-head"><label for="fsuNick"><b>별칭</b></label><span class="fsu-rule">실명은 쓰지 마세요</span></div>' +
+            '<div class="fsu-nick-row">' +
+              '<input id="fsuNick" class="fsu-input" type="text" maxlength="' + nickMax + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(draftNick) + '" aria-label="별칭 입력 (6글자까지, 실명은 쓰지 마세요)">' +
+              '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="nicksave" aria-label="별칭 저장">저장</button>' +
+              '<button type="button" class="fsu-btn" data-fsu="nickdef" aria-label="기본 별칭 ' + esc(defNick) + '으로 되돌리기">기본</button>' +
+            '</div>' +
+            (st.nickWarn ? '<p class="fsu-warn" role="status">실명처럼 보여요. 저장은 되었지만 별칭으로 바꾸기를 권해요.</p>' : (st.nickSaved ? '<p class="fsu-ok" role="status">별칭을 저장했어요.</p>' : '')) +
+          '</section>' +
+          '<section class="fsu-card fsu-card-ban" aria-label="원반 고르기">' +
+            '<div class="fsu-sec-head"><b>원반</b><span class="fsu-ban-now">' + (s ? s.g + '학년 ' + s.c + '반' : '아직 안 정했어요') + '</span>' +
+              (s ? '<button type="button" class="fsu-mini-warn" data-fsu="bandel" aria-label="원반 지우기">원반 지우기</button>' : '') +
+            '</div>' +
+            '<div class="fsu-ban-row">' + gBtns + '</div>' +
+            '<div class="fsu-ban-row">' + cBtns + '</div>' +
+          '</section>' +
+        '</div>' +
+        '<section class="fsu-card fsu-card-tt" aria-label="원반 주간 시간표">' +
+          '<div class="fsu-tt-top">' +
+            '<div class="fsu-tt-title"><b>원반 주간 시간표</b>' +
+              '<span class="fsu-leg">' +
+                '<span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>' +
+                '<span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span>' +
+              '</span>' +
+            '</div>' +
+            '<div class="fsu-tt-acts">' +
+              '<button type="button" class="fsu-btn fsu-btn-sp" data-fsu="vall" aria-label="모든 교시 이 교실로 정하기">모든 교시 이 교실</button>' +
+              '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="vclear" aria-label="오는 교시 모두 지우기">모두 지우기</button>' +
+            '</div>' +
+          '</div>' +
+          (!s ? '<p class="fsu-hint">원반을 고르면 과목 이름이 채워져요. 지금도 칸을 눌러 오는 교시를 정할 수 있어요.</p>' : '') +
+          (st.wErr ? '<p class="fsu-warn" role="status">' + esc(st.wErr) + '</p>' : '') +
+          renderStudentTimetable(r, no) +
+        '</section>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderConfirm() {
+    if (!st || !st.confirmRoom) return '';
+    return '<div class="fsu-confirm-ov" role="alertdialog" aria-modal="true" aria-label="교실 바꾸기 확인">' +
+      '<div class="fsu-confirm-box">' +
+        '<b>친구 카드가 지워져요. 바꿀까요?</b>' +
+        '<p>「' + esc(st.confirmRoom) + '」 교실로 바꾸면 지금 교실의 친구 설정이 지워져요.</p>' +
+        '<div class="fsu-confirm-btns">' +
+          '<button type="button" class="fsu-btn" data-fsu="cfm-no" data-focus aria-label="바꾸지 않고 그대로 있기">그대로 있기</button>' +
+          '<button type="button" class="fsu-btn fsu-btn-warn" data-fsu="cfm-yes" aria-label="' + esc(st.confirmRoom) + '으로 교실 바꾸기">바꾸기</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function render() {
+    if (!root || !st) return;
+    var scChar = root.querySelector('.fsu-cgrid'), chScroll = scChar ? scChar.scrollTop : 0;
+    var scList = root.querySelector('.fsu-slist'), lsScroll = scList ? scList.scrollTop : 0;
+    var isRoom = st.tab !== 'student';
+    root.innerHTML =
+      '<div class="fsu-top">' +
+        '<div class="fsu-tabs" role="tablist" aria-label="설정 화면 탭">' +
+          '<button type="button" class="fsu-tab' + (isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + isRoom + '" data-fsu="tab-room" aria-label="특수학급 탭">특수학급</button>' +
+          '<button type="button" class="fsu-tab' + (!isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + (!isRoom) + '" data-fsu="tab-student" aria-label="학생별 탭">학생별</button>' +
+        '</div>' +
+        '<div class="fsu-top-sp"></div>' +
+        '<button type="button" class="fsu-alt" data-fsu="cls" aria-label="학년·반으로 정하기">학년·반으로 정하기</button>' +
+        '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
+      '</div>' +
+      (isRoom ? renderRoomTab() : renderStudentTab()) +
+      renderConfirm();
+
+    var scChar2 = root.querySelector('.fsu-cgrid'); if (scChar2) scChar2.scrollTop = chScroll;
+    var scList2 = root.querySelector('.fsu-slist'); if (scList2) scList2.scrollTop = lsScroll;
+
+    var inp = root.querySelector('#fsuNick');
+    if (inp) {
+      inp.addEventListener('input', function () { if (st) { st.nickDraft = inp.value; st.nickSaved = false; } });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act('nicksave'); } });
+    }
+    var foc = root.querySelector('[data-focus]');
+    if (foc) try { foc.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function syncAfterEdit() {
+    var f = F(), fs = FS();
+    try { if (fs && fs.repaint) fs.repaint(); else if (f && f.renderStrip) f.renderStrip(); } catch (e) {}
+  }
+
+  function act(k) {
+    var f = F(), fs = FS(); if (!st || !f) return;
+    var m, r = f.room();
+
+    if (k === 'close') { close(); return; }
+    if (k === 'cls') {
+      close();
+      if (G.JMTT && G.JMTT.openSetup) G.JMTT.openSetup({ skipRoom: true });
+      return;
+    }
+    if (k === 'tab-room') { st.tab = 'room'; st.confirmRoom = null; render(); return; }
+    if (k === 'tab-student') { st.tab = 'student'; st.confirmRoom = null; syncStudentDraft(); render(); return; }
+
+    if (k === 'cfm-no') { st.confirmRoom = null; render(); return; }
+    if (k === 'cfm-yes') {
+      var target = st.confirmRoom; st.confirmRoom = null;
+      if (target) { f.setRoom(target); st.no = 1; syncStudentDraft(); }
+      render(); return;
+    }
+
+    if ((m = /^room-(\d+)$/.exec(k))) {
+      var rs = f.rooms(), name = rs[+m[1]]; if (!name) return;
+      if (r && r === name) return;
+      if (r && r !== name) { st.confirmRoom = name; render(); return; }
+      f.setRoom(name); st.no = 1; syncStudentDraft(); render(); return;
+    }
+
+    if ((m = /^cnt-(\d+)$/.exec(k))) {
+      if (!r || !f.setCount) return;
+      f.setCount(r, +m[1]);
+      st.no = clampNo(r, st.no);
+      syncAfterEdit();
+      render(); return;
+    }
+
+    if ((m = /^stu-(\d+)$/.exec(k))) {
+      st.tab = 'student'; st.no = clampNo(r, +m[1]); syncStudentDraft(); render(); return;
+    }
+
+    if ((m = /^sel-(\d+)$/.exec(k))) {
+      var nxt = clampNo(r, +m[1]);
+      if (nxt !== st.no) { st.no = nxt; syncStudentDraft(); render(); }
+      return;
+    }
+
+    if ((m = /^ch-(\d+)$/.exec(k))) {
+      if (!r || !fs || !fs.putProf) return;
+      var ch = +m[1], p = fs.prof(r, st.no);
+      if (ch >= 1 && ch <= fs.IMG_N) {
+        fs.putProf(r, st.no, { ch: ch, nick: p.nick });
+        if (!p.nick) st.nickDraft = null;
+        syncAfterEdit();
+        render();
+      }
+      return;
+    }
+
+    if (k === 'nicksave' || k === 'nickdef') {
+      if (!r || !fs || !fs.putProf) return;
+      var p2 = fs.prof(r, st.no), ch2 = fs.chOf(r, st.no);
+      var raw = k === 'nickdef' ? '' : (st.nickDraft == null ? stuLabel(r, st.no) : st.nickDraft);
+      var cleaned = fs.cleanNick ? fs.cleanNick(raw) : String(raw || '').trim().slice(0, 6);
+      if (cleaned === fs.NICK[ch2 - 1]) cleaned = '';
+      fs.putProf(r, st.no, { ch: p2.ch, nick: cleaned || undefined });
+      st.nickDraft = null;
+      st.nickWarn = !!(cleaned && fs.looksReal && fs.looksReal(cleaned));
+      st.nickSaved = !st.nickWarn;
+      syncAfterEdit();
+      render(); return;
+    }
+
+    if ((m = /^g-(\d)$/.exec(k))) {
+      st.draftG = +m[1];
+      render(); return;
+    }
+
+    if ((m = /^c-(\d+)$/.exec(k))) {
+      if (!r || !f.putStu) return;
+      var g = st.draftG || (f.stu(r, st.no) ? f.stu(r, st.no).g : 0);
+      if (!g) return;
+      f.putStu(r, st.no, { g: g, c: +m[1] });
+      syncAfterEdit();
+      loadWeek();
+      render(); return;
+    }
+
+    if (k === 'bandel') {
+      if (!r || !f.putStu) return;
+      f.putStu(r, st.no, null);
+      st.draftG = 0; st.week = null; st.wErr = ''; st.wKey = '';
+      syncAfterEdit();
+      render(); return;
+    }
+
+    if ((m = /^v-(\d)-(\d)$/.exec(k))) {
+      if (!r || !fs || !fs.putVisit) return;
+      var d = m[1], per = +m[2], vv = fs.visit(r, st.no);
+      var copy = {};
+      Object.keys(vv).forEach(function (dk) { copy[dk] = (vv[dk] || []).slice(); });
+      var arr = copy[d] || [], idx = arr.indexOf(per);
+      if (idx >= 0) arr.splice(idx, 1); else { arr.push(per); arr.sort(function (a, b) { return a - b; }); }
+      if (arr.length) copy[d] = arr; else delete copy[d];
+      fs.putVisit(r, st.no, copy);
+      syncAfterEdit();
+      render(); return;
+    }
+
+    if (k === 'vall') {
+      if (!r || !fs || !fs.putVisit) return;
+      var days = (st.week && st.week.days) || {}, cols = weekCols(), maxP = 6;
+      cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
+      var all = {};
+      for (var dd = 1; dd <= 5; dd++) {
+        var ps = []; for (var pp = 1; pp <= maxP; pp++) ps.push(pp);
+        all[String(dd)] = ps;
+      }
+      fs.putVisit(r, st.no, all);
+      syncAfterEdit();
+      render(); return;
+    }
+
+    if (k === 'vclear') {
+      if (!r || !fs || !fs.putVisit) return;
+      fs.putVisit(r, st.no, null);
+      syncAfterEdit();
+      render(); return;
+    }
+  }
+
+  function close() {
+    if (root) { root.remove(); root = null; }
+    if (onKey) { D.removeEventListener('keydown', onKey, true); onKey = null; }
+    st = null;
+  }
+
+  function open(opts) {
+    var f = F(); if (!f || !f.rooms().length) return false;
+    opts = opts || {};
+    close();
+    try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
+
+    var tab = opts.tab === 'student' ? 'student' : 'room';
+    var r = f.room();
+    st = {
+      tab: tab,
+      no: clampNo(r, opts.no || 1),
+      draftG: 0,
+      nickDraft: null,
+      nickWarn: false,
+      nickSaved: false,
+      week: null,
+      wErr: '',
+      wKey: '',
+      confirmRoom: null
+    };
+
+    root = D.createElement('div');
+    root.className = 'fsu-wrap';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', '특수학급 설정');
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-fsu]');
+      if (!b) return;
+      chime();
+      act(b.getAttribute('data-fsu'));
+    });
+
+    (D.getElementById('ui') || D.body).appendChild(root);
+    onKey = function (e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (st && st.confirmRoom) { st.confirmRoom = null; render(); }
+        else close();
+      }
+    };
+    D.addEventListener('keydown', onKey, true);
+
+    if (tab === 'student') syncStudentDraft();
+    render();
+    var first = root.querySelector('.fsu-tab.fsu-on') || root.querySelector('button');
+    if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
+    return true;
+  }
+
+  G.JMFlagSetup = { open: open, close: close };
+})(window);
