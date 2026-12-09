@@ -21,11 +21,13 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 |---|---|
 | 정문 상황판 | https://viceom81.github.io/meal-tray/weather/ |
 | 배봉초 상황판 | https://viceom81.github.io/meal-tray/weather/?school=baebong |
-| 지구별 LAB 통합 관리(허브, 관리자 전용) | https://viceom81.github.io/meal-tray/hub/ |
+| 지구별 LAB 통합 관리(허브, 관리자 전용) | 설치·사용: https://viceom81.github.io/lab-hub/ (앱 틀, 저장소 `viceom81/lab-hub`) · 화면 코드: `hub/` |
 | 특수학급 시간표 | https://viceom81.github.io/meal-tray/special/?school=baebong |
 | 급식 식판 학습지 | https://viceom81.github.io/meal-tray/ |
 
 "지구별 LAB 링크"라고 하면 카카오 오픈채팅이 아니라 **허브**(`hub/`)를 뜻해요.
+
+허브 앱은 `/meal-tray/` 안에서 설치하지 않아요. 정문 상황판 앱 구역(scope `/meal-tray/`)과 겹쳐서 허브 앱이 정문 화면으로 열리는 일이 생겼기 때문이에요(2026-12-09). 설치는 `viceom81/lab-hub`의 앱 틀(`/lab-hub/`)에서 하고, 그 틀이 `hub/` 화면을 창(iframe)에 띄워요.
 
 ## 3. 폴더 지도
 

@@ -11,14 +11,27 @@
   'use strict';
   var ev = null, onChange = null, dlg = null, lastFocus = null, status = '', related = false;
   var N = g.navigator || {}, UA = N.userAgent || '';
+  /* 앱 주소 옮김(2026-12-09): 설치 앱은 /lab-hub/(viceom81/lab-hub 저장소의 앱 틀)에서 해요. 그 틀이 이 화면을 창(iframe)에 띄워요.
+     /meal-tray/ 안에 설치하면 정문 상황판 앱 구역(/meal-tray/)과 겹쳐 허브 앱이 정문 화면으로 열리는 일이 생겨요. */
+  var NEW_HOME = '/lab-hub/', framed = false, shell = { standalone: false, canPrompt: false };
+  try { framed = g.top !== g && g.parent.location.origin === g.location.origin; } catch (eF) { framed = false; }
+  if (framed) g.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.origin !== g.location.origin || e.source !== g.parent || !d || d.type !== 'jm-hub-shell') return;
+    shell.standalone = !!d.standalone; shell.canPrompt = !!d.canPrompt;
+    if (d.status) status = d.status; else if (status === 'asking' && !shell.canPrompt) status = '';
+    changed();
+  });
 
   function kind() {
     if (/KAKAOTALK|COOLMESSENGER|COOL ?MSG|NAVER\(inapp|; wv\)|FBAN|FBAV|Instagram|Line\//i.test(UA)) return 'inapp';
     var ios = /iPhone|iPad|iPod/.test(UA) || (N.platform === 'MacIntel' && N.maxTouchPoints > 1);
     if (ios) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(UA) ? 'ios-other' : 'ios';
+    if (framed) return shell.canPrompt ? 'prompt' : 'manual';
     return ev ? 'prompt' : 'manual';
   }
   function standalone() {
+    if (framed) return shell.standalone;
     try { if (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}
     return N.standalone === true;
   }
@@ -62,6 +75,12 @@
   }
   function click() {
     var k = kind();
+    if (!framed && !standalone()) { g.location.href = NEW_HOME; return; }   // 옛 주소에서는 설치하지 않고 새 앱 주소로 가요
+    if (framed && (k === 'prompt' || k === 'manual')) {                       // 설치 창은 앱 틀(부모 창)이 띄워요
+      try { g.parent.postMessage({ type: 'jm-hub-install' }, g.location.origin); } catch (eP) {}
+      if (k === 'prompt') { status = 'asking'; changed(); }
+      return;
+    }
     if (k === 'prompt' && ev) {
       var e = ev; ev = null;
       try { e.prompt(); } catch (x) { status = ''; open('manual'); changed(); return; }
@@ -79,12 +98,13 @@
   function noteHtml() {
     if (standalone()) return '';
     var m, k = kind();
+    if (!framed) return '<p class="sub inst-note" role="status" data-inst-note="moved">' + esc('누르면 새 앱 주소(viceom81.github.io/lab-hub/)로 가요. 그 화면에서 한 번 더 누르면 설치 창이 떠요.') + '</p>';
     if (status === 'installed' || status === 'accepted') m = '✅ 설치했어요. 바탕화면·시작 메뉴·홈 화면의 「LAB 관리」를 열어요.';
     else if (status === 'asking') m = '설치 창이 떴어요. 「설치」를 눌러 주세요.';
     else if (status === 'dismissed') m = '설치를 취소했어요. 다시 하려면 새로고침한 뒤 「앱으로 설치」를 눌러요.';
     else if (related) m = '✅ 이미 설치돼 있어요. 바탕화면·시작 메뉴·홈 화면의 「LAB 관리」를 열어요.';
     else if (k === 'prompt') m = '누르면 설치 창이 바로 떠요. 창에서 「바탕화면 바로가기 만들기」를 켜고 「설치」를 눌러요(Windows).';
-    else if (k === 'manual') m = '자동 설치 창이 아직 없어요. 누르면 브라우저 메뉴에서 설치하는 방법을 보여줘요.';
+    else if (k === 'manual') m = framed ? '누르면 설치 방법이 아래에 떠요(주소창 오른쪽 설치 아이콘 또는 ⋮ 메뉴 → 앱 설치).' : '자동 설치 창이 아직 없어요. 누르면 브라우저 메뉴에서 설치하는 방법을 보여줘요.';
     else m = '누르면 설치 방법을 보여줘요.';
     return '<p class="sub inst-note" role="status" aria-live="polite" data-inst-note="' + (status || k) + '">' + esc(m) + '</p>';
   }
@@ -97,6 +117,9 @@
   g.JMInstall = {
     /* 화면 위쪽 단추 글(설치해서 연 화면이면 빈 글) */
     btnHtml: function (cls) { return standalone() ? '' : '<button type="button" class="btn ' + (cls || '') + ' inst-btn" data-act="install" title="홈 화면에 두면 앱처럼 한 번에 열려요">📲 앱으로 설치</button>'; },
+    /* 옛 주소(/meal-tray/hub/)에 설치해 둔 앱으로 연 화면이면: 지우고 새 주소에서 다시 설치하라는 알림 */
+    movedHtml: function () { return !framed && standalone() ? '<div class="banner warn" role="status"><b>허브 앱 주소가 바뀌었어요.</b> 이 앱은 정문 상황판 앱과 겹칠 수 있어요. 오른쪽 위 ⋮ → 「앱 제거」로 지운 뒤, 크롬에서 <a href="' + NEW_HOME + '" target="_blank" rel="noopener">viceom81.github.io/lab-hub/</a> 를 열어 다시 설치해 주세요.</div>' : ''; },
+    framed: function () { return framed; }, NEW_HOME: NEW_HOME,
     click: click, noteHtml: noteHtml, status: function () { return status; }, kind: kind, standalone: standalone, close: close,
     onChange: function (fn) { onChange = fn; }
   };

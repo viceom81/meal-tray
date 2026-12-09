@@ -133,15 +133,20 @@ section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
   const man = JSON.parse(fs.readFileSync(path.join(HUB, 'manifest.webmanifest'), 'utf8'));
   eq([man.name, man.short_name, man.display, man.scope, man.id], ['지구별 LAB 통합 관리', 'LAB 관리', 'standalone', './', './'], 'manifest 이름·standalone·범위');
   ok(/^\.\/(\?[\w=&]*)?$/.test(man.start_url) && man.theme_color && man.background_color, 'start_url 이 hub/ 안(./) · 색 있음');
+  // 허브 앱을 다시 켜면 다른 화면(예: 정문 상황판)이 남아 있던 창도 허브 첫 화면으로 돌아와요
+  eq(man.launch_handler && man.launch_handler.client_mode, 'navigate-existing', 'launch_handler: 다시 켜면 허브 첫 화면으로');
+  const gate = fs.readFileSync(path.join(HUB, 'gate', 'gate.js'), 'utf8');
+  ok(/display-mode: standalone/.test(gate) && /a\.target = '_blank'/.test(gate) && /a\.rel = 'noopener'/.test(gate), '입구(gate): 앱 창에서는 상황판을 새 창으로 열어 허브 창을 덮지 않음');
   const sizes = (p) => man.icons.filter(i => i.purpose === p).map(i => i.sizes).sort();
   eq(sizes('any'), ['192x192', '512x512'], '아이콘 any 192·512');
   eq(sizes('maskable'), ['192x192', '512x512'], '아이콘 maskable 192·512');
   const html = fs.readFileSync(path.join(HUB, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(HUB, 'sw.js'), 'utf8');
-  ok(/<link rel="manifest" href="manifest\.webmanifest">/.test(html) && /js\/install\.js\?v=/.test(html), 'index.html 에 manifest·install.js');
+  ok(!/<link rel="manifest"/.test(html) && /js\/install\.js\?v=/.test(html), 'index.html 에서는 설치하지 않음(설치는 새 앱 주소 /lab-hub/) · install.js 있음');
   ok(/install\.js\?v=/.test(sw) && /offline\.html/.test(sw) && /noindex/.test(fs.readFileSync(path.join(HUB, 'offline.html'), 'utf8')), 'sw 가 install.js·offline.html 보관 · offline noindex');
   ok(!/script\.google\.com|neis\.go\.kr/.test(sw.replace(/\/\*[\s\S]*?\*\//, '')) && /url\.origin !== self\.location\.origin/.test(sw), 'sw 는 같은 주소 파일만(Apps Script·나이스는 항상 네트워크)');
   // 설치 모듈: 가짜 window 로 종류 판별
-  const mk = (ua, extra) => { const w = { navigator: Object.assign({ userAgent: ua, platform: 'x', maxTouchPoints: 0 }, extra || {}), matchMedia: () => ({ matches: false }), addEventListener(t, f) { (w._l = w._l || {})[t] = f; } };
+  const mk = (ua, extra, framed) => { const w = { navigator: Object.assign({ userAgent: ua, platform: 'x', maxTouchPoints: 0 }, extra || {}), matchMedia: () => ({ matches: false }), addEventListener(t, f) { (w._l = w._l || {})[t] = f; }, location: { origin: 'https://ex.test', href: '/meal-tray/hub/' } };
+    if (framed) { w.posted = []; w.parent = { location: { origin: 'https://ex.test' }, postMessage(m, o) { w.posted.push([m, o]); } }; w.top = w.parent; }
     new Function('window', 'document', fs.readFileSync(path.join(HUB, 'js/install.js'), 'utf8'))(w, { addEventListener() {}, removeEventListener() {} }); return w; };
   const ios = mk('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Version/17.0 Mobile/15E148 Safari/604.1');
   eq(ios.JMInstall.kind(), 'ios', '아이폰 사파리 → 공유 안내');
@@ -154,11 +159,26 @@ section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
   ok(/data-act="install"/.test(and.JMInstall.btnHtml()), '단추 나옴');
   ok(/"display_override"/.test(JSON.stringify(man)) && man.display === 'standalone' && man.id && man.scope === './', 'manifest: id·scope·display standalone·display_override');
   ok(html.indexOf('js/install.js') < html.indexOf('js/core.js'), 'install.js 는 맨 위에서 먼저 불러와 설치 이벤트를 놓치지 않음');
-  const dis = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36'); let pr = 0, ch = [];
-  dis.JMInstall.onChange((s) => ch.push(s));
-  dis._l.beforeinstallprompt({ preventDefault() {}, prompt() { pr++; }, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
-  dis.JMInstall.click(); await new Promise(r => setTimeout(r, 5));
-  eq(pr, 1, '단추 한 번 = prompt() 한 번'); eq(dis.JMInstall.status(), 'dismissed', '취소 결과 기록'); ok(/취소/.test(dis.JMInstall.noteHtml()), '취소 안내 글');
+  // 옛 주소(창 밖)에서 누르면 설치하지 않고 새 앱 주소로 가요
+  const top = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36');
+  top.JMInstall.click(); eq(top.location.href, '/lab-hub/', '옛 주소에서 단추 = 새 앱 주소 /lab-hub/ 로 이동');
+  ok(/lab-hub/.test(top.JMInstall.noteHtml()), '옛 주소 안내 글에 새 주소');
+  // 새 앱 틀(/lab-hub/) 안 창에서는 설치 창을 부모(앱 틀)에 부탁해요
+  const fr = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36', null, true);
+  ok(fr.JMInstall.framed(), '앱 틀 안 창 인식');
+  eq(fr.JMInstall.kind(), 'manual', '앱 틀이 알려 주기 전 = 메뉴 안내');
+  const say = (d) => fr._l.message({ origin: 'https://ex.test', source: fr.parent, data: Object.assign({ type: 'jm-hub-shell' }, d) });
+  say({ canPrompt: true }); eq(fr.JMInstall.kind(), 'prompt', '앱 틀에 설치 이벤트 있음 = 한 번 눌러 설치');
+  fr._l.message({ origin: 'https://evil.test', source: fr.parent, data: { type: 'jm-hub-shell', standalone: true } });
+  ok(!fr.JMInstall.standalone(), '다른 사이트 메시지는 무시');
+  fr.JMInstall.click();
+  eq(fr.posted.map(x => [x[0].type, x[1]]), [['jm-hub-install', 'https://ex.test']], '단추 한 번 = 앱 틀에 설치 부탁 한 번(같은 사이트에만)');
+  eq(fr.JMInstall.status(), 'asking', '설치 창 기다리는 중');
+  say({ canPrompt: false, status: 'dismissed' }); eq(fr.JMInstall.status(), 'dismissed', '취소 결과 기록'); ok(/취소/.test(fr.JMInstall.noteHtml()), '취소 안내 글');
+  say({ standalone: true }); eq(fr.JMInstall.btnHtml(), '', '앱으로 연 틀 안에서는 단추 숨김');
+  // 옛 주소에 설치된 앱으로 열면 옮김 알림
+  const old = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120', { standalone: true });
+  ok(/lab-hub/.test(old.JMInstall.movedHtml()), '옛 주소 설치 앱 = 지우고 새로 설치 알림'); eq(fr.JMInstall.movedHtml(), '', '새 앱 틀 안에서는 알림 없음');
   const st = mk('Mozilla/5.0 (Linux; Android 14) Chrome/120', { standalone: true });
   eq(st.JMInstall.btnHtml(), '', '설치해서 연 화면(standalone)에서는 단추 숨김');
 }

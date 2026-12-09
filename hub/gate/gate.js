@@ -3,6 +3,8 @@
 (function (g) {
   'use strict';
   var E = g.JMEntrances, BASE = '../../', $ = function (id) { return document.getElementById(id); };
+  // 허브 앱 창(설치 앱) 안에서 상황판을 같은 창에 열면 허브 창이 상황판으로 바뀌어 돌아올 길이 없어요 → 앱 창에서는 새 창으로 열어요.
+  var APP = (function () { try { return g.matchMedia('(display-mode: standalone)').matches || g.matchMedia('(display-mode: minimal-ui)').matches || g.navigator.standalone === true; } catch (e) { return false; } })();
   function getJson(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
   function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   function draw(c) {
@@ -10,7 +12,7 @@
     var top = el('div', 'top');
     if (c.mascot) { var im = el('img'); im.src = BASE + 'weather/img/mascot/mascot_idle.png'; im.alt = ''; top.appendChild(im); } else top.appendChild(el('span', 'emo', '🏫'));
     var t = el('div'); t.appendChild(el('h2', '', c.name)); t.appendChild(el('span', 'id', c.id)); top.appendChild(t); li.appendChild(top);
-    c.links.forEach(function (l) { var a = el('a', 'btn' + (l.main ? ' main' : ''), l.icon + ' ' + l.label); a.href = l.href; li.appendChild(a); });
+    c.links.forEach(function (l) { var a = el('a', 'btn' + (l.main ? ' main' : ''), l.icon + ' ' + l.label); a.href = l.href; if (APP) { a.target = '_blank'; a.rel = 'noopener'; } li.appendChild(a); });
     if (c.via.length) { li.appendChild(el('p', 'via-t', '상황판 안에서 열려요')); var u = el('ul', 'via'); c.via.forEach(function (v) { u.appendChild(el('li', 'chip', v.icon + ' ' + v.label)); }); li.appendChild(u); }
     if (!c.profileOk) li.appendChild(el('p', 'via-t', '학교 정보를 못 불러와 기본 입구만 보여요.'));
     return li;
