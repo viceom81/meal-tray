@@ -188,9 +188,9 @@ with sync_playwright() as p:
     pg.locator('.fl-ov [data-fl="g1"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="c3"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="save"]').click(); pg.wait_for_timeout(300)
     open_room(pg)
     pg.screenshot(path=OUT + '/9-bb-8students.png', animations='disabled')
-    # 8명 서로 구분(번호·색·모양)
-    sig = pg.evaluate("[...document.querySelectorAll('.fl-roster .fl-char')].map(s=>s.innerHTML)")
-    check(len(set(sig)) == 8, '(c) 캐릭터 8명이 서로 다른 그림')
+    # 8명 서로 구분(번호·색·모양) — 실제 그림(.fs-img, src)과 색깔 캐릭터(.fl-char, svg 내용)가 섞여 있을 수 있어요
+    sig = pg.evaluate("[...document.querySelectorAll('.fl-roster .fl-char, .fl-roster .fs-img')].map(s=>s.tagName==='IMG'?s.getAttribute('src'):s.innerHTML)")
+    check(len(sig) == 8 and len(set(sig)) == 8, '(c) 캐릭터 8명이 서로 다른 그림')
     setcount(2); check(sc() == 2, '(c) 2명으로 줄임: %d' % sc())
     st = pg.evaluate("JSON.parse(localStorage.getItem('jm-weather.flag.students'))")
     check('8' in st['통합교육실1'] and '3' in st['통합교육실1'], '(c) 줄여도 가려진 3번·8번 원반 값은 남아 있음')

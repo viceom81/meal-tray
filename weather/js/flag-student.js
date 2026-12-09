@@ -90,13 +90,18 @@
     paint(); if (had) fire();
   }
 
-  // ───── 캐릭터 그림(img/students/student_NN.webp — 그림이 아직 없으면 그린 캐릭터로) ─────
-  var imgOk = null; // null = 확인 중, true/false
-  (function probe() { var im = new Image(); im.onload = function () { imgOk = true; repaint(); }; im.onerror = function () { imgOk = false; }; im.src = imgSrc(1); })();
+  // ───── 캐릭터 그림(img/students/student_NN.webp — 그림이 아직 없는 번호는 그 자리만 그린 캐릭터로) ─────
+  // 30장 중 그림이 있는 번호와 없는 번호가 섞여 있을 수 있어서, 번호마다 따로 확인해요(한 번만 확인해서 전체를 켜고 끄지 않아요)
   function imgSrc(c) { return IMG_BASE + 'student_' + pad(c) + '.webp' + VQ; }
-  function charOnly(c, cls) {
-    if (imgOk) return '<img class="fs-img' + (cls ? ' ' + cls : '') + '" src="' + imgSrc(c) + '" alt="" draggable="false">';
-    return F.charSvg(c);
+  function charOnly(c) {
+    return '<img class="fs-img" src="' + imgSrc(c) + '" alt="" draggable="false" data-ch="' + c + '" onerror="window.JMFlagStudent._imgErr(this)">';
+  }
+  function imgErr(el) {
+    if (!el || !el.parentNode) return;
+    var c = +el.getAttribute('data-ch'), tmp = D.createElement('div');
+    tmp.innerHTML = F.charSvg(c); // charSvg 가 주는 <svg class="fl-char" ...> 를 img 자리에 그대로 끼워요
+    var svg = tmp.firstElementChild; if (!svg) return;
+    el.replaceWith(svg);
   }
   function charHtml(r, no) { return charOnly(chOf(r, no)); }
   function repaint() { try { F.renderStrip(); } catch (e) {} paint(); if (cur) render(); }
@@ -143,16 +148,17 @@
     return out;
   }
   function tableHtml(c) {
+    // 모양은 special/(특수학급 시간표)의 「칸 표」(.grid/.cell/.rowh)를 그대로 가져왔어요 — 오늘은 파란 머리글, 이 교실 오는 교시는 초록 칸(특수학급 색 약속)
     var cols = weekCols(), days = (c.week && c.week.days) || {}, vis = visit(c.r, c.no), maxP = 6, edit = c.mode === 'visit';
     cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
-    var h = '<table class="fs-tt' + (edit ? ' edit' : '') + '"><thead><tr><th></th>' + cols.map(function (x) { return '<th class="' + (x.today ? 'today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>'; }).join('') + '</tr></thead><tbody>';
+    var h = '<table class="fs-tt' + (edit ? ' edit' : '') + '"><thead><tr><th class="corner"></th>' + cols.map(function (x) { return '<th class="' + (x.today ? 'today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>'; }).join('') + '</tr></thead><tbody>';
     for (var p = 1; p <= maxP; p++) {
-      h += '<tr><th>' + p + '교시</th>';
+      h += '<tr><th class="rowh">' + p + '교시</th>';
       cols.forEach(function (x) {
         var sub = (days[x.ymd] || [])[p - 1] || '', on = (vis[x.d] || []).indexOf(p) >= 0;
-        var cls = (x.today ? 'today ' : '') + (on ? 'come' : '');
+        var cls = 'fs-cell' + (x.today ? ' today' : '') + (on ? ' come' : (sub || !c.week ? '' : ' empty'));
         var inner = (on ? '<b class="fs-come">이 교실</b>' : '') + '<span>' + esc(sub || (c.week ? '' : '…')) + '</span>';
-        h += edit ? '<td class="' + cls + '"><button type="button" data-fs="v' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + esc(sub) : '') + (on ? ', 이 교실에 와요' : '') + '">' + inner + '</button></td>' : '<td class="' + cls + '">' + inner + '</td>';
+        h += edit ? '<td><button type="button" class="' + cls + '" data-fs="v' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + esc(sub) : '') + (on ? ', 이 교실에 와요' : '') + '">' + inner + '</button></td>' : '<td><div class="' + cls + '">' + inner + '</div></td>';
       });
       h += '</tr>';
     }
@@ -263,7 +269,7 @@
   G.addEventListener('jm-class-change', function () { paint(); });
   G.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('jm-weather.flag.') >= 0) paint(); });
 
-  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, looksReal: looksReal, cleanNick: cleanNick,
+  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };
   paint();
   if (dayKey()) fire(); // 새로고침 뒤에도 고른 친구 묶음으로(하루 열기가 먼저 읽었을 수 있어요)

@@ -32,7 +32,7 @@
 .fl-roster { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 16px; margin: 18px 0 8px; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; }
 .fl-roster .fl-st { position: relative; width: 112px; height: 210px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .15s; }
 .fl-roster .fl-st:active { transform: translateY(3px); }
-.fl-roster .fl-char { width: 112px; height: 146px; display: block; filter: drop-shadow(0 4px 4px rgba(30, 40, 50, .3)); }
+.fl-roster .fl-char, .fl-roster .fs-img { width: 112px; height: 146px; display: block; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(30, 40, 50, .3)); }
 .fl-roster .fl-tag { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; padding: 6px 14px; border-radius: 99px; background: #fff; border: 3px solid #5C9E4A; color: #2F5D1F; font-size: 24px; font-weight: 700; line-height: 1.1; box-shadow: 0 3px 8px rgba(30, 40, 50, .25); }
 .fl-roster .fl-tag.none { border-style: dashed; border-color: #9AA7B3; color: #5A6874; font-weight: 500; font-size: 22px; }
 .fl-roster .fl-st.away .fl-char { opacity: .4; }

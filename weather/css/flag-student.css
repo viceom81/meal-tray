@@ -35,18 +35,23 @@
 .fs-swb span { font-size: 16px; color: #4A5A6A; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-swb.on { border-color: #5C9E4A; background: #F1F8EC; }
 
+/* 시간표 모양 — special/(특수학급 시간표)의 칸 표(.grid/.cell/.rowh/색 약속)와 같은 디자인으로 맞췄어요 */
 .fs-ttwrap { overflow-x: auto; }
-table.fs-tt { border-collapse: collapse; width: 100%; min-width: 620px; }
-.fs-tt th, .fs-tt td { border: 1px solid #E2E8EE; text-align: center; font-size: 22px; padding: 6px 4px; vertical-align: middle; }
-.fs-tt thead th { font-size: 24px; background: #F4F8FB; color: #35465A; }
-.fs-tt thead th small { display: block; font-size: 15px; font-weight: 400; color: #7A8794; }
-.fs-tt thead th.today { background: #EAF3FD; color: #1F66B0; }
-.fs-tt tbody th { background: #F8FAFC; color: #5A6874; font-weight: 400; font-size: 20px; }
-.fs-tt td.today { background: #F6FAFE; }
-.fs-tt td.come { background: #FFF6D8; }
-.fs-come { display: block; font-size: 15px; font-weight: 700; color: #8A6A10; }
-.fs-tt.edit td button { width: 100%; height: 100%; min-height: 64px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-.fs-tt.edit td button[aria-pressed="true"] { background: #FFE9A8; }
+table.fs-tt { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 620px; table-layout: fixed; }
+.fs-tt th { font-family: 'Jua', 'Gowun Dodum', sans-serif; font-weight: 400; padding: 2px; text-align: center; }
+.fs-tt thead th { font-size: 22px; color: #35465A; }
+.fs-tt thead th small { display: block; font-size: 14px; font-weight: 400; color: #7A8794; font-family: 'Gowun Dodum', sans-serif; }
+.fs-tt thead th.today { color: #fff; background: #1D4F91; border-radius: 10px; }
+.fs-tt thead th.corner, .fs-tt .rowh { width: 74px; }
+.fs-tt .rowh { font-size: 17px; color: #5A6874; font-weight: 400; line-height: 1.2; }
+.fs-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 72px; padding: 4px; box-sizing: border-box; border: 3px solid #CBD2D9; border-radius: 12px; background: #F7F9FB; color: #35465A; font: inherit; }
+button.fs-cell { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.fs-cell.today { box-shadow: 0 0 0 3px #1D4F91; }
+.fs-cell.come { border-color: #2E8B3E; background: #E2F5E5; color: #14532D; }
+.fs-cell.empty { opacity: .55; border-style: dashed; }
+.fs-cell span { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 17px; word-break: keep-all; }
+.fs-come { display: block; font-family: 'Jua', sans-serif; font-size: 14px; color: #14532D; }
+.fs-tt.edit button.fs-cell[aria-pressed="true"] { border-color: #2E8B3E; background: #E2F5E5; color: #14532D; box-shadow: 0 0 0 3px #2E8B3E inset; }
 .fs-empty { text-align: center; padding: 40px 10px; font-size: 32px; color: #4A5A6A; }
 
 .fs-acts { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 18px; }
@@ -71,5 +76,5 @@ table.fs-tt { border-collapse: collapse; width: 100%; min-width: 620px; }
 .fs-gc.on { border-color: #2E86DE; background: #EAF3FD; }
 
 @media (max-width: 1100px), (max-height: 620px) {
-  html:not([data-touchmin="off"]) .fs-box :is(.fs-edit, .fs-b, .fs-swb, .fs-gc, .fs-face, .fs-tt.edit td button) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
+  html:not([data-touchmin="off"]) .fs-box :is(.fs-edit, .fs-b, .fs-swb, .fs-gc, .fs-face, .fs-tt.edit button.fs-cell) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
 }

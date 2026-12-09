@@ -18,8 +18,8 @@
  *   soundState : 소리용(9가지 전부: 바람 9 m/s↑ 이고 강수 없으면 windy)
  */
 import DEFAULTS from './config.js';
-import '../temp-bands.js?v=20261209-3';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
-import '../wx-net.js?v=20261209-3';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
+import '../temp-bands.js?v=20261209-5';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+import '../wx-net.js?v=20261209-5';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
 const TB = globalThis.JMTempBands;
 const NET = globalThis.JMWxNet;
 
