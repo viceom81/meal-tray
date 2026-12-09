@@ -91,12 +91,13 @@
     try { G.dispatchEvent(new CustomEvent('jm-tt-class', { detail: null })); } catch (e) {}
     try { G.dispatchEvent(new CustomEvent('jm-class-change', { detail: G.JMClassUser ? G.JMClassUser.get() : null })); } catch (e) {}
   }
-  function dropRoomData() { wr(K_ROOM, null); wr(K_CNT, null); wr(K_STU, null); wr(K_AWAY, null); }
+  function dropStudentExtra() { try { if (G.JMFlagStudent) G.JMFlagStudent.drop(); } catch (e) {} } // 학생 창(별명·캐릭터·오는 시간·학생별 하루 열기) — js/flag-student.js
+  function dropRoomData() { wr(K_ROOM, null); wr(K_CNT, null); wr(K_STU, null); wr(K_AWAY, null); dropStudentExtra(); }
 
   /** 통합교육실을 깃발로 정해요(학급·교과 설정은 비워요) */
   function setRoom(name) {
     if (rooms().indexOf(name) < 0) return false;
-    if (rd(K_ROOM) !== name) { wr(K_STU, null); wr(K_AWAY, null); wr(K_CNT, null); } // 다른 교실로 바꾸면 이전 교실의 학생 설정은 지워요
+    if (rd(K_ROOM) !== name) { wr(K_STU, null); wr(K_AWAY, null); wr(K_CNT, null); dropStudentExtra(); } // 다른 교실로 바꾸면 이전 교실의 학생 설정은 지워요
     try { var t = TT(); if (t && t.clearClass) t.clearClass(); } catch (e) {}
     wr(K_CLS, null); wr(K_USER, null);
     wr(K_ROOM, name);
@@ -260,11 +261,12 @@
   function renderStrip() {
     var r = room(), n = r ? count(r) : 0, layer = D.getElementById('sceneLayer');
     if (!r || !layer) { if (strip) { strip.remove(); strip = null; } return; }
-    if (!strip) { strip = D.createElement('div'); strip.id = 'flagStudents'; layer.appendChild(strip); strip.addEventListener('click', function (e) { var b = e.target.closest('[data-no]'); if (b) { if (B().chime) B().chime(); openStudent(r, +b.getAttribute('data-no')); } }); }
+    if (!strip) { strip = D.createElement('div'); strip.id = 'flagStudents'; layer.appendChild(strip); strip.addEventListener('click', function (e) { var b = e.target.closest('[data-no]'); if (b) { if (B().chime) B().chime(); var no = +b.getAttribute('data-no'), cr = room(); if (!cr) return; if (G.JMFlagStudent) G.JMFlagStudent.tap(cr, no); else openStudent(cr, no); } }); }
     var h = '';
     for (var no = 1; no <= n; no++) {
       var s = stu(r, no), aw = s && away(r, no);
-      h += '<button type="button" class="fl-st' + (aw ? ' away' : '') + '" data-no="' + no + '" aria-label="' + no + '번 친구, ' + (s ? '원반 ' + s.g + '학년 ' + s.c + '반' + (aw ? ', 지금 원반 수업 중' : '') : '원반을 안 정했어요') + ', 누르면 원반을 정해요">' + charSvg(no) +
+      var FS = G.JMFlagStudent, who = FS ? FS.label(r, no) : no + '번 친구', sel = FS && FS.isSel(r, no);
+      h += '<button type="button" class="fl-st' + (aw ? ' away' : '') + (sel ? ' sel' : '') + '" data-no="' + no + '" aria-label="' + esc(who) + ', ' + (s ? '원반 ' + s.g + '학년 ' + s.c + '반' + (aw ? ', 지금 원반 수업 중' : '') : '원반을 안 정했어요') + (FS ? ', 누르면 이 친구 창이 열려요' : ', 누르면 원반을 정해요') + '">' + (FS ? FS.charHtml(r, no) + '<span class="fl-nick">' + esc(who) + '</span>' : charSvg(no)) +
         '<span class="fl-tag' + (s ? '' : ' none') + '">' + (s ? (aw ? '→ ' : '원반 ') + s.g + '-' + s.c : '＋원반') + '</span></button>';
     }
     strip.innerHTML = h; strip.setAttribute('data-n', n);
@@ -306,8 +308,17 @@
     }, { label: no + '번 친구 원반', cls: 'fl-stu', stay: true });
   }
 
-  function init() { renderStrip(); setTimeout(renderStrip, 600); }
+  // 학생 창(js/flag-student.js · css/flag-student.css)은 통합교육실이 있는 학교에서만 따로 불러와요 — 정문(specialClass 없음)은 이 파일을 받지도 않아요.
+  var fsLoaded = false;
+  function loadStudent() {
+    if (fsLoaded || G.JMFlagStudent || !cfg()) return; fsLoaded = true;
+    var me = D.querySelector('script[src*="flag-unset.js"]'), q = me ? (/\?v=[^"'&]+/.exec(me.getAttribute('src')) || [''])[0] : '';
+    var base = me ? me.src : G.location.href;
+    var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-student.css' + q, base).href; D.head.appendChild(l);
+    var sc = D.createElement('script'); sc.src = new URL('flag-student.js' + q, base).href; sc.onload = renderStrip; D.head.appendChild(sc);
+  }
+  function init() { loadStudent(); renderStrip(); setTimeout(function () { loadStudent(); renderStrip(); }, 600); }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 
-  G.JMFlag = { rooms: rooms, room: room, count: count, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
+  G.JMFlag = { charSvg: charSvg, stu: stu, openStudent: openStudent, renderStrip: renderStrip, cfg: cfg, rooms: rooms, room: room, count: count, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
 })(window);

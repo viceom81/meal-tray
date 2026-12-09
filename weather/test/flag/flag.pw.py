@@ -55,7 +55,8 @@ def min_touch(pg, sel):
     return pg.evaluate("(s)=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent!==null).map(e=>{const r=e.getBoundingClientRect();return Math.round(Math.min(r.width,r.height))})", sel)
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    import os
+    b = p.chromium.launch(executable_path=os.environ.get('PW_CHROME') or None, args=['--no-sandbox'])
     # ───────── (a) 정문
     c = ctxnew(b); c.add_init_script(CLS); pg, errs = open_page(c, JM)
     pg.screenshot(path=OUT + '/1-jm-set.png', animations='disabled')
@@ -138,6 +139,7 @@ with sync_playwright() as p:
     pg.locator('#classPlate').click(); pg.wait_for_timeout(500); pg.locator('.fl-room', has_text='통합교육실1').click(); pg.wait_for_timeout(600)
     sc = lambda: pg.locator('#flagStudents .fl-st').count()
     def setcount(n):
+        if pg.evaluate("window.JMBoard && window.JMBoard.modalName && window.JMBoard.modalName()"): pg.keyboard.press('Escape'); pg.wait_for_timeout(300)  # 자동으로 다시 열린 학생 창이 있으면 먼저 닫아요
         pg.locator('#classPlate').click(); pg.wait_for_timeout(500)
         pg.locator('.cpm-change', has_text='학생 수 바꾸기').click(); pg.wait_for_timeout(400)
         pg.locator('.fl-ov [data-fl="n%d"]' % n).click(); pg.wait_for_timeout(300)
@@ -145,7 +147,7 @@ with sync_playwright() as p:
     nums = pg.evaluate("1")
     # 원반 정하기: 3번 → 3학년 2반
     pg.locator('#flagStudents [data-no="3"]').click(); pg.wait_for_timeout(400)
-    pg.locator('.fl-ov [data-fl="pick"]').click(); pg.wait_for_timeout(300)
+    pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300)
     check(pg.locator('.fl-ov [data-fl="save"]').is_disabled(), '(c) 학년·반을 다 고르기 전엔 정하기가 눌리지 않음')
     pg.locator('.fl-ov [data-fl="g3"]').click(); pg.wait_for_timeout(200)
     pg.locator('.fl-ov [data-fl="c2"]').click(); pg.wait_for_timeout(200)
@@ -156,16 +158,17 @@ with sync_playwright() as p:
     check(st == {'통합교육실1': {'3': {'g': 3, 'c': 2}}}, '(c) 3번 원반 3-2 저장(번호·학년·반 숫자만): %s' % st)
     check('원반 3-2' in pg.locator('#flagStudents [data-no="3"]').inner_text(), '(c) 캐릭터에 원반 3-2 표시')
     # 변경
-    pg.locator('#flagStudents [data-no="3"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="pick"]').click(); pg.wait_for_timeout(200)
+    check(pg.evaluate("window.JMBoard.modalName()") == 'flagstudent', '(c) 「변경」 전 학생 창이 이미 다시 열려 있음(바로 저장 뒤 자동으로)')
+    pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="pick"]').click(); pg.wait_for_timeout(200)
     pg.locator('.fl-ov [data-fl="g5"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="c1"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="save"]').click(); pg.wait_for_timeout(300)
     check('원반 5-1' in pg.locator('#flagStudents [data-no="3"]').inner_text(), '(c) 원반 바꾸기 5-1')
     # 가는 중
-    pg.locator('#flagStudents [data-no="3"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="away"]').click(); pg.wait_for_timeout(300)
+    pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="away"]').click(); pg.wait_for_timeout(300)
     check('→ 5-1' in pg.locator('#flagStudents [data-no="3"]').inner_text() and pg.locator('#flagStudents .away').count() == 1, '(c) 원반 수업 가는 중 표시')
     pg.screenshot(path=OUT + '/8-bb-away.png', animations='disabled')
     # 8번까지 늘리기: 슬롯 8 · 8번 원반 · 줄였다 늘리면 남아 있음
     setcount(8); check(sc() == 8, '(c) 8명까지 늘림: %d' % sc())
-    pg.locator('#flagStudents [data-no="8"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="pick"]').click(); pg.wait_for_timeout(200)
+    pg.locator('#flagStudents [data-no="8"]').click(); pg.wait_for_timeout(300); pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300)
     pg.locator('.fl-ov [data-fl="g1"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="c3"]').click(); pg.wait_for_timeout(150); pg.locator('.fl-ov [data-fl="save"]').click(); pg.wait_for_timeout(300)
     pg.screenshot(path=OUT + '/9-bb-8students.png', animations='disabled')
     # 8명 서로 구분(번호·색·모양)
@@ -176,7 +179,7 @@ with sync_playwright() as p:
     check('8' in st['통합교육실1'] and '3' in st['통합교육실1'], '(c) 줄여도 가려진 3번·8번 원반 값은 남아 있음')
     setcount(8); check('원반 1-3' in pg.locator('#flagStudents [data-no="8"]').inner_text() and 'wait' != '', '(c) 다시 8명으로 늘리면 8번 원반이 그대로 돌아옴')
     # 원반 지우기: 확인 필요
-    pg.locator('#flagStudents [data-no="8"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="del"]').click(); pg.wait_for_timeout(300)
+    pg.locator('#flagStudents [data-no="8"]').click(); pg.wait_for_timeout(300); pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300); pg.locator('.fl-ov [data-fl="del"]').click(); pg.wait_for_timeout(300)
     check('1' in pg.evaluate("localStorage.getItem('jm-weather.flag.students')"), '(c) 지우기 첫 단추만으로는 안 지워짐')
     pg.locator('.fl-ov [data-fl="back"]').click(); pg.wait_for_timeout(300)
     check('원반 1-3' in pg.locator('#flagStudents [data-no="8"]').inner_text(), '(c) 「그대로 두기」 → 유지')
@@ -184,14 +187,21 @@ with sync_playwright() as p:
     check('＋원반' in pg.locator('#flagStudents [data-no="8"]').inner_text(), '(c) 확인 뒤 원반 지워짐(해제)')
     # 저장소에 이름 같은 것 없음: 값은 숫자·방 이름뿐
     raw = pg.evaluate(RAW); flag = {k: v for k, v in raw.items() if 'flag.' in k}
-    check(all(re.fullmatch(r'[\{\}\[\]":,\d\-gc통합교육실 ]*', v) for v in flag.values()), '(c) 저장값에 방 이름·숫자만 있음: %s' % flag)
+    old_keys = {k: v for k, v in flag.items() if k.split(':')[-1] in ('jm-weather.flag.room', 'jm-weather.flag.counts', 'jm-weather.flag.students', 'jm-weather.flag.away')}
+    check(all(re.fullmatch(r'[\{\}\[\]":,\d\-gc통합교육실 ]*', v) for v in old_keys.values()), '(c) 저장값(원반·인원)에 방 이름·숫자만 있음: %s' % old_keys)
+    sel_key = next((v for k, v in flag.items() if k.split(':')[-1] == 'jm-weather.flag.sel'), None)
+    check(sel_key is None or re.fullmatch(r'\{"r":"[^"\\]*","no":\d+\}', sel_key), '(c) 지금 보는 친구 저장값은 방 이름·번호뿐(별명 없음): %s' % sel_key)
     real = pg.evaluate("(()=>{const f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);const ls=f.contentWindow.localStorage,o=[];for(let i=0;i<ls.length;i++)o.push(ls.key(i));f.remove();return o})()")
     fk = [k for k in real if 'flag.' in k]
     check(fk and all(k.startswith('jm.sch.baebong:') for k in fk), '(c) 진짜 저장소의 통합교육실 키는 모두 배봉 앞말: %s' % fk)
     # 터치 크기
     sizes = min_touch(pg, '#flagStudents .fl-st')
     check(sizes and min(sizes) >= 44, '(c) 학생 단추 크기 ≥44: %s' % sizes)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)  # 자동으로 다시 열렸을 학생 창을 닫고 깨끗하게 시작
     pg.locator('#flagStudents [data-no="2"]').click(); pg.wait_for_timeout(300)
+    sizes = min_touch(pg, '.fs-box button')
+    check(sizes and min(sizes) >= 44, '(c) 학생 창 단추 크기 \u2265 44: %s' % sizes)
+    pg.locator('.fs-b[data-fs="ban"]').click(); pg.wait_for_timeout(300)
     sizes = min_touch(pg, '.fl-ov button')
     check(sizes and min(sizes) >= 44, '(c) 창 단추 크기 ≥44: %s' % sizes)
     pg.keyboard.press('Escape')

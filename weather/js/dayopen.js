@@ -269,6 +269,8 @@
       var c = JSON.parse(localStorage.getItem('jm-weather.tt.class') || 'null');
       if (c && c.course && +c.grade > 0 && +c.classNo > 0) return String(c.course).replace(/[^0-9A-Za-z가-힣]/g, '').slice(0, 8) + '-' + (+c.grade) + '-' + (+c.classNo);
     } catch (e) {}
+    // 통합교육실에서 「지금 보는 친구」를 골랐으면 그 친구 묶음('flag-<교실 번호>-<학생 번호>' — 별명·이름은 열쇠에 안 들어가요). js/flag-student.js 가 없는 학교(정문)는 늘 빈 값이라 그대로예요.
+    try { var fk = global.JMFlagStudent && global.JMFlagStudent.dayKey(); if (fk && /^flag-\d+-\d+$/.test(fk)) return fk; } catch (e) {}
     return 'none';
   }
   function cleanSlots(a) {
@@ -1374,7 +1376,7 @@
   function init() {
     try { REG.onChange(function () { if (box() && !R && E.pick < 0 && !E.site && !E.panel && !D) render(); else if (R) paint(); }); } catch (e) {}
     setInterval(chipCheck, 15000); setTimeout(chipCheck, 2500);
-    addEventListener('jm-tt-class', classChanged); addEventListener('jm-class-change', classChanged); document.addEventListener('jm-class-change', classChanged);
+    addEventListener('jm-tt-class', classChanged); addEventListener('jm-class-change', classChanged); document.addEventListener('jm-class-change', classChanged); addEventListener('jm-flag-student', classChanged);
     addEventListener('storage', onStorage);
     var q = Q.get('dayopen');
     if (q === 'open' || q === 'edit' || q === 'run') setTimeout(function () { if (q === 'run') start(); else open(q); }, 1600);
@@ -1385,6 +1387,8 @@
   global.JMDayOpen = {
     open: open, start: start, stop: function () { if (R) { closeAll(R.list[R.i]); end(); } }, next: next,
     running: function () { return !!R; }, noFs: function () { return !!R; },
+    // 통합교육실 학생 묶음 지우기(js/flag-student.js — 반에서 나가거나 친구를 비울 때). pre 로 시작하는 반 키만 지워요.
+    dropKeys: function (pre) { if (typeof pre !== 'string' || pre.indexOf('flag-') !== 0) return; DB = dbRead(); Object.keys(DB.classes).forEach(function (k) { if (k.indexOf(pre) === 0) delete DB.classes[k]; }); dbSave(); if (!R) { var keep = CK.indexOf(pre) === 0 ? 'def' : (ST && ST.id); ST = load(keep); } },
     // 하루 세트 편집창(js/dayset-edit.js)이 쓰는 연결 — 저장 묶음(bk)·저장·카드 다시 그리기·옛 바꾸기 화면(「쉽게 고치기」: 칸 끌기·알림)으로 가기
     //   사이트 칸: parseSite(같은 주소 검사) · sites(내 사이트 목록) · remember(목록 맨 앞에) · mine(내 프로그램 data/my_programs.json) · lab(에이랩 작품·바깥 카드)
     ds: { parseSite: parseSite, sites: sitesLoad, remember: siteRemember, mine: mineList, lab: labLists, siteIc: siteIc, bk: function () { return BK; }, save: dbSave, newId: newId, max: MAXSETS, progOf: progOf, avail: availOf, tsl: TSL, def: DEF.slice(), chime: chime, V: V, ic: IC, chip: chipCheck,
