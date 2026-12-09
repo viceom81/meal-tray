@@ -8,8 +8,9 @@
  *   · 지우는 것: 우리 반(jm-weather.tt.class) · 사용자 기록(jm-weather.user.v1: 교과·담임 기본값) · 통합교육실 설정(아래). 그 뒤 깃발은 「우리 반을 입력해요」, 다른 화면도 반 없을 때와 같아요.
  *   · 안 지우는 것: 반 이름 없이 학교 전체에 쓰는 값(과정 notices.course, 소리, 관리자 모드), 반 이름표가 붙은 시간표 보관(tt.week.<반> 등 — 다시 같은 반을 고르면 이어 써요).
  * 2단계 — 통합교육실(학교 프로필에 specialClass 가 있고 모양이 맞는 학교만 — 정문은 프로필에 없어서 아무것도 안 나타나요. 학교·방 이름·인원은 코드에 없고 프로필 값만 읽어요)
- *   · 깃발을 아직 안 정했을 때 누르면 「어느 교실인가요?」: 통합교육실1·2 와 「학년·반으로 정하기」(기존 화면).
- *   · 통합교육실을 깃발로 정하면 화면 아래에 학생 캐릭터가 나와요. 슬롯은 방마다 최대 specialClass.slots.max(기본 8)명, 처음엔 slots.default(기본 6)명. 선생님이 1~최대로 줄이고 늘려요(이 기기에 저장). 줄여도 가려진 친구의 원반은 남겨 둬요(실수 방지).
+ *   · 깃발을 아직 안 정했을 때 누르면 「어느 교실인가요?」: 통합교육실1·2 와 「학년·반으로 정하기」(기존 화면). 교실을 고르면 바로 「우리 교실」 창이 열려요.
+ *   · 통합교육실을 깃발로 정한 뒤 깃발을 누르면 「우리 교실」 창(온도계·달력과 같은 모달 창 하나)이 열리고, 그 창 **안에** 학생 캐릭터가 나와요(화면·운동장에 따로 떠 있지 않아요).
+ *     슬롯은 방마다 최대 specialClass.slots.max(기본 8)명, 처음엔 slots.default(기본 6)명. 선생님이 1~최대로 줄이고 늘려요(이 기기에 저장). 줄여도 가려진 친구의 원반은 남겨 둬요(실수 방지).
  *   · 학생마다 「원반」(원래 소속 일반 학급, 예: 3-2)을 정하고·바꾸고·지울 수 있어요. 캐릭터를 눌러요. 학생 이름은 쓰지 않고 번호·색·모양만 써요.
  *   · 「지금 원반 수업 가는 중」을 누르면 그 캐릭터가 흐려지고 「→ 3-2」가 보여요(그날 하루만, 다음 날 자동으로 풀려요).
  * 저장(이 기기 · 학교별 앞말이 자동으로 붙어요 — localStorage 를 학교 앞말 보관함으로 바꿔 끼운 js/school.js 덕분): 서버·공개 파일로 올라가지 않아요.
@@ -183,22 +184,23 @@
         if (k === 'no') { closeDlg(); return; }
         if (k === 'cls') { closeDlg(); if (setup) setup(); return; }
         var m = /^r(\d+)$/.exec(k), r = m && rs[+m[1]]; if (!r) return;
-        closeDlg(); setRoom(r);
+        closeDlg(); setRoom(r); openRoom();
       }, { label: '교실 고르기', cls: 'fl-pick' });
     return true;
   }
 
-  // ───── 통합교육실 깃발 창(깃발을 누르면) ─────
-  function openRoom() {
-    var r = room(); if (!r) return;
+  // ───── 통합교육실 깃발 창(깃발을 누르면) — 온도계·달력처럼 창(모달) 하나로, 학생 캐릭터도 이 창 안에 있어요(화면 바깥 운동장에 두지 않아요) ─────
+  function roomHtml(r) {
     var n = count(r);
-    var html = '<div class="m-head"><span class="m-title"><span class="np-tag cpm-tag">' + esc(r) + '</span> 우리 교실</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
-      '<p class="cpm-sub">아래 캐릭터를 누르면 그 친구의 원반을 정해요</p>' +
+    return '<div class="m-head"><span class="m-title"><span class="np-tag cpm-tag">' + esc(r) + '</span> 우리 교실</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
+      '<p class="cpm-sub">아래 캐릭터를 누르면 그 친구의 창이 열려요</p>' +
+      rosterHtml(r) +
       '<div class="cpm-foot">' + '<button type="button" class="cpm-change" data-go="count">학생 수 바꾸기 (' + n + '명)</button>' +
       '<button type="button" class="cpm-change" data-go="change">다른 교실·반으로 바꾸기</button>' +
       '<button type="button" class="cpm-leave" data-go="leave">반에서 나가기</button></div>';
-    B().openModal(html, { name: 'classplate', cls: 'cpm-box', width: 1240, label: '우리 교실' });
-    var box = D.getElementById('modalBox');
+  }
+  function wireRoomBox(box, r) {
+    if (!box) return;
     box.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.dataset.go; if (B().chime) B().chime();
@@ -207,6 +209,23 @@
         if (k === 'change') { if (B().closeModal) B().closeModal(); pickRoom(function () { if (G.JMTT) G.JMTT.openSetup({}); }); return; }
       });
     });
+    box.querySelectorAll('[data-no]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var no = +b.getAttribute('data-no'); if (B().chime) B().chime();
+        if (G.JMFlagStudent) G.JMFlagStudent.tap(r, no); else openStudent(r, no);
+      });
+    });
+  }
+  function openRoom() {
+    var r = room(); if (!r) return;
+    var box = D.getElementById('modalBox'), isOpen = box && B().modalName && B().modalName() === 'classplate';
+    if (isOpen) {
+      box.innerHTML = roomHtml(r);
+      box.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { if (B().closeModal) B().closeModal(); }); });
+      wireRoomBox(box, r); return;
+    }
+    B().openModal(roomHtml(r), { name: 'classplate', cls: 'cpm-box', width: 1240, label: '우리 교실' });
+    wireRoomBox(D.getElementById('modalBox'), r);
   }
   function askCount(r) {
     var ns = [], mx = maxSlots(); for (var i = 1; i <= mx; i++) ns.push(i);
@@ -217,7 +236,7 @@
         if (k === 'no') { closeDlg(); return; }
         var m = /^n(\d+)$/.exec(k); if (!m) return; var n = +m[1];
         var c = rd(K_CNT) || {}; c[r] = n; wr(K_CNT, c);
-        closeDlg(); renderStrip();
+        closeDlg(); openRoom();
       }, { label: '학생 수 고르기', cls: 'fl-pick', stay: true });
   }
 
@@ -257,19 +276,21 @@
     if (Object.keys(rs).length) a[r] = rs; else delete a[r];
     wr(K_AWAY, Object.keys(a).length ? a : null);
   }
-  var strip = null;
-  function renderStrip() {
-    var r = room(), n = r ? count(r) : 0, layer = D.getElementById('sceneLayer');
-    if (!r || !layer) { if (strip) { strip.remove(); strip = null; } return; }
-    if (!strip) { strip = D.createElement('div'); strip.id = 'flagStudents'; layer.appendChild(strip); strip.addEventListener('click', function (e) { var b = e.target.closest('[data-no]'); if (b) { if (B().chime) B().chime(); var no = +b.getAttribute('data-no'), cr = room(); if (!cr) return; if (G.JMFlagStudent) G.JMFlagStudent.tap(cr, no); else openStudent(cr, no); } }); }
-    var h = '';
+  /** 학생 캐릭터 그림(글 전용) — 「우리 교실」 창(온도계·달력과 같은 모달) 안에만 넣어요. 화면(운동장)에 따로 두지 않아요 */
+  function rosterHtml(r) {
+    var n = r ? count(r) : 0, h = '';
     for (var no = 1; no <= n; no++) {
       var s = stu(r, no), aw = s && away(r, no);
       var FS = G.JMFlagStudent, who = FS ? FS.label(r, no) : no + '번 친구', sel = FS && FS.isSel(r, no);
       h += '<button type="button" class="fl-st' + (aw ? ' away' : '') + (sel ? ' sel' : '') + '" data-no="' + no + '" aria-label="' + esc(who) + ', ' + (s ? '원반 ' + s.g + '학년 ' + s.c + '반' + (aw ? ', 지금 원반 수업 중' : '') : '원반을 안 정했어요') + (FS ? ', 누르면 이 친구 창이 열려요' : ', 누르면 원반을 정해요') + '">' + (FS ? FS.charHtml(r, no) + '<span class="fl-nick">' + esc(who) + '</span>' : charSvg(no)) +
         '<span class="fl-tag' + (s ? '' : ' none') + '">' + (s ? (aw ? '→ ' : '원반 ') + s.g + '-' + s.c : '＋원반') + '</span></button>';
     }
-    strip.innerHTML = h; strip.setAttribute('data-n', n);
+    return '<div class="fl-roster" data-n="' + n + '">' + h + '</div>';
+  }
+  /** 「우리 교실」 창이 지금 열려 있으면 다시 그려요(학생 상태가 바뀐 뒤) — 창이 닫혀 있으면 아무 것도 안 해요 */
+  function renderStrip() {
+    var r = room(); if (!r) return;
+    if (B().modalName && B().modalName() === 'classplate') openRoom();
   }
 
   // ───── 학생 한 명의 원반 정하기·바꾸기·지우기 ─────

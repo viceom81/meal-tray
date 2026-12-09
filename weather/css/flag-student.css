@@ -13,9 +13,9 @@
 @media (max-width: 1100px), (max-height: 620px) { #flagWho { display: none; } } /* 폰·폴드는 깃발 창 안에서만 보여요(자리가 좁아요) */
 
 /* 화면 아래 학생 줄의 별칭 글자(js/flag-unset.js 의 .fl-st 안에 캐릭터 그림 아래로 붙어요) */
-#flagStudents .fl-nick { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); white-space: nowrap; font-size: 20px; font-weight: 700; color: #2F5D1F; text-shadow: 0 1px 2px #fff, 0 1px 2px #fff; }
-#flagStudents .fl-st.sel .fl-char, #flagStudents .fl-st.sel img.fs-img { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 4px 10px rgba(92,158,74,.9)); }
-#flagStudents .fl-st.sel::after { content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #5C9E4A; }
+.fl-roster .fl-nick { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); white-space: nowrap; font-size: 20px; font-weight: 700; color: #2F5D1F; text-shadow: 0 1px 2px #fff, 0 1px 2px #fff; }
+.fl-roster .fl-st.sel .fl-char, .fl-roster .fl-st.sel img.fs-img { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 4px 10px rgba(92,158,74,.9)); }
+.fl-roster .fl-st.sel::after { content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); width: 14px; height: 14px; border-radius: 50%; background: #5C9E4A; }
 
 /* 학생 창(모달) */
 .fs-box { max-height: 94%; overflow: auto; }
