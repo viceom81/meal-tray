@@ -224,9 +224,11 @@
       });
     });
   }
-  function openRoom() {
+  // force 가 아니면(= 깃발을 눌러 들어올 때) 직전에 보던 두 탭 화면(js/flag-setup.js)으로 돌아가요. 「친구 창」 단추·학생 수 바꾸기는 force 로 이 창을 열어요
+  function openRoom(force) {
     var r = room(); if (!r) return;
     var box = D.getElementById('modalBox'), isOpen = box && B().modalName && B().modalName() === 'classplate';
+    if (!force && !isOpen && G.JMFlagSetup) { G.JMFlagSetup.open(); return; }
     if (isOpen) {
       box.innerHTML = roomHtml(r);
       box.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { if (B().closeModal) B().closeModal(); }); });
@@ -244,7 +246,7 @@
         if (k === 'no') { closeDlg(); return; }
         var m = /^n(\d+)$/.exec(k); if (!m) return; var n = +m[1];
         var c = rd(K_CNT) || {}; c[r] = n; wr(K_CNT, c);
-        closeDlg(); openRoom();
+        closeDlg(); openRoom(true);
       }, { label: '학생 수 고르기', cls: 'fl-pick', stay: true });
   }
 

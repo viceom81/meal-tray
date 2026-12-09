@@ -321,6 +321,7 @@
           '<button type="button" class="fsu-tab' + (!isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + (!isRoom) + '" data-fsu="tab-student" aria-label="학생별 탭">학생별</button>' +
         '</div>' +
         '<div class="fsu-top-sp"></div>' +
+        (F() && F().room() ? '<button type="button" class="fsu-alt" data-fsu="roomwin" aria-label="친구 창 열기(친구별 하루 열기, 반에서 나가기)">친구 창</button>' : '') +
         '<button type="button" class="fsu-alt" data-fsu="cls" aria-label="학년·반으로 정하기">학년·반으로 정하기</button>' +
         '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</div>' +
@@ -349,6 +350,7 @@
     var m, r = f.room();
 
     if (k === 'close') { close(); return; }
+    if (k === 'roomwin') { close(); if (F() && F().openRoom) F().openRoom(true); return; }
     if (k === 'cls') {
       close();
       if (G.JMTT && G.JMTT.openSetup) G.JMTT.openSetup({ skipRoom: true });
@@ -473,7 +475,9 @@
     }
   }
 
+  var last = { tab: 'room', no: 1 }; // 직전에 보던 탭·친구(이 화면이 열려 있는 동안만 기억, 저장하지 않아요)
   function close() {
+    if (st) last = { tab: st.tab === 'student' ? 'student' : 'room', no: st.no || 1 };
     if (root) { root.remove(); root = null; }
     if (onKey) { D.removeEventListener('keydown', onKey, true); onKey = null; }
     st = null;
@@ -485,8 +489,10 @@
     close();
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
 
-    var tab = opts.tab === 'student' ? 'student' : 'room';
+    // 탭을 따로 정해 주지 않으면 직전에 보던 탭·친구로 돌아가요(이 화면을 닫았다 다시 열 때)
+    var tab = opts.tab ? (opts.tab === 'student' ? 'student' : 'room') : last.tab;
     var r = f.room();
+    if (!opts.no && tab === 'student') opts.no = last.no;
     st = {
       tab: tab,
       no: clampNo(r, opts.no || 1),
