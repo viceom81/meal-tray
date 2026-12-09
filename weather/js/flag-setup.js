@@ -216,27 +216,20 @@
         var sub = s ? (cell.removed ? '수업 없음' : (typeof cell === 'string' ? cell : (cell.subject || ''))) : '';
         var chg = !!(cell.source === 'weekly' || cell.source === 'date');
         var on = (vis[x.d] || []).indexOf(p) >= 0;
-        var cls = 'fsu-tcell ' + (on ? 'fsu-come' : 'fsu-gen') + (x.today ? ' fsu-today' : '') + (chg ? ' fsu-chg' : '') + (st.edit ? ' fsu-editing' : '');
-        var badge = on
-          ? '<span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>'
-          : '<span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span>';
+        var cls = 'fsu-tcell ' + (on ? 'fsu-come' : 'fsu-gen') + (x.today ? ' fsu-today' : '') + (chg ? ' fsu-chg' : '');
+        var badge = '<button type="button" class="fsu-badge fsu-badge-btn ' + (on ? 'fsu-badge-sp' : 'fsu-badge-gn') + '" data-fsu="v-' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' +
+          DAYS[x.d - 1] + '요일 ' + p + '교시 ' + (on ? '특수 교실에 와요, 누르면 일반으로 바꿔요' : '일반 교실, 누르면 특수 교실로 바꿔요') + '">' +
+          (on ? '<i aria-hidden="true">●</i> 특수' : '<i aria-hidden="true">■</i> 일반') + '</button>';
         var subTxt = s ? (sub || (st.week ? '' : '…')) : '';
         var mark = chg ? '<span class="fsu-chgtag">' + PEN_SVG + '<span>' + (cell.source === 'weekly' ? '매주' : '이번 주만') + '</span></span>' : '';
-        var aria, key;
-        if (st.edit) {
-          key = 'e-' + x.d + '-' + p;
-          aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (chg ? ', 바꾼 칸' : '') + ', 누르면 과목을 바꿔요';
-        } else {
-          key = 'v-' + x.d + '-' + p;
-          aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (chg ? ', 바꾼 칸' : '') + (on ? ', 특수 교실에 와요, 누르면 일반으로 바꿔요' : ', 일반 교실, 누르면 특수 교실로 바꿔요');
-        }
+        var aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (chg ? ', 바꾼 칸' : '') + ', 누르면 과목을 바꿔요';
         var TB = G.JMFlagTextbook, cardH = (TB && sub && !cell.removed) ? TB.card(sub, s ? s.g : 0) : '';
         if (cardH) cls += ' fsu-hascard';
-        h += '<td><button type="button" class="' + cls + '" data-fsu="' + key + '" aria-pressed="' + (st.edit ? 'false' : on) + '" aria-label="' + esc(aria) + '">' +
+        h += '<td><button type="button" class="' + cls + '" data-fsu="e-' + x.d + '-' + p + '" aria-label="' + esc(aria) + '"' + (s ? '' : ' disabled') + '>' +
           (cardH
-            ? '<span class="fsu-tbk">' + cardH + '</span>' + badge + mark
-            : '<span class="fsu-cell-in">' + badge + '<span class="fsu-sub">' + esc(subTxt) + '</span>' + mark + '</span>') +
-          '</button></td>';
+            ? '<span class="fsu-tbk">' + cardH + '</span>' + mark
+            : '<span class="fsu-cell-in"><span class="fsu-sub">' + esc(subTxt) + '</span>' + mark + '</span>') +
+          '</button>' + badge + '</td>';
       });
       h += '</tr>';
     }
@@ -246,7 +239,6 @@
   function renderWeekBar(s) {
     var w = st.wk || 0;
     return '<div class="fsu-weekbar">' +
-      '<button type="button" class="fsu-btn fsu-btn-edit' + (st.edit ? ' fsu-btn-main' : '') + '" data-fsu="edit-toggle"' + (s ? '' : ' disabled') + ' aria-pressed="' + !!st.edit + '" aria-label="과목 바꾸기 ' + (st.edit ? '끝내기' : '시작') + '">' + PEN_SVG + '<span>' + (st.edit ? '바꾸기 끝내기' : '과목 바꾸기') + '</span></button>' +
       '<span class="fsu-wk"><button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-prev" aria-label="지난 주 보기">◀</button>' +
       '<b class="fsu-wk-now' + (w === 0 ? ' fsu-on' : '') + '">' + weekLabel() + '</b>' +
       '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-next" aria-label="다음 주 보기">▶</button>' +
@@ -255,7 +247,7 @@
         '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-neis" aria-label="이 주를 나이스에 등록된 시간표로 하기">나이스 시간표</button>' +
         '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-prev" aria-label="이 주를 지난 주 시간표와 똑같이 하기">전주 시간표</button></span>' : '') +
       '</div>' +
-      (st.edit ? '<p class="fsu-hint fsu-edit-hint" role="status">바꿀 칸을 눌러요. 「이번 주만」은 이 주만, 「매주」는 이 요일 이 교시를 계속 바꿔요.</p>' : '');
+      '<p class="fsu-hint fsu-edit-hint">' + PEN_SVG + ' 칸을 누르면 과목을 바꿀 수 있어요 · 오른쪽 위 「일반/특수」 딱지를 누르면 특수학급에 오는 시간이 바뀌어요</p>';
   }
 
   // 고르는 묶음: 교과 / 창체·특색 / 특수 교과 / 학교 행사 / 내가 쓴 것(이 기기에만 저장)
@@ -282,8 +274,10 @@
     var tabs = GROUPS.map(function (g) {
       return '<button type="button" class="fsu-pill' + (g.id === gid ? ' fsu-on' : '') + '" data-fsu="pg-' + g.id + '" role="tab" aria-selected="' + (g.id === gid) + '">' + g.label + '</button>';
     }).join('');
+    var fq = F(), rq = fq ? fq.room() : null, sq = rq ? fq.stu(rq, st.no) : null, gg = sq ? sq.g : 0;
     var btns = list.map(function (n, i) {
-      var b = '<button type="button" class="fsu-pbtn" data-fsu="ps-' + i + '" aria-label="' + esc(n) + '으로 바꾸기">' + esc(n) + '</button>';
+      var tbk = G.JMFlagTextbook;
+      var b = '<button type="button" class="fsu-pbtn" data-fsu="ps-' + i + '" aria-label="' + esc(n) + '으로 바꾸기">' + (tbk ? tbk.card(n, gg) : esc(n)) + '</button>';
       return gid === 'mine'
         ? '<span class="fsu-pmine">' + b + '<button type="button" class="fsu-pdel" data-fsu="pdel-' + i + '" aria-label="' + esc(n) + ' 목록에서 지우기">×</button></span>'
         : b;
