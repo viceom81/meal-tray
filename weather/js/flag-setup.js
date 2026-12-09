@@ -11,13 +11,15 @@
 (function (G) {
   'use strict';
   var D = G.document;
-  // 교과서 모양 카드(flag-textbook.js/css)도 같은 폴더에서 함께 불러와요(이 파일을 받는 학교에서만 — 정문은 받지 않아요)
+  // 교과서 모양 카드(flag-textbook.js/css)와 학생 학습 화면(flag-hub.js/css)도 같은 폴더에서 함께 불러와요(이 파일을 받는 학교에서만 — 정문은 받지 않아요)
   (function () {
     try {
       var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
       var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
       var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);
       var sc = D.createElement('script'); sc.async = false; sc.src = new URL('flag-textbook.js' + q, me.src).href; D.head.appendChild(sc);
+      var l2 = D.createElement('link'); l2.rel = 'stylesheet'; l2.href = new URL('../css/flag-hub.css' + q, me.src).href; D.head.appendChild(l2);
+      var sc2 = D.createElement('script'); sc2.async = false; sc2.src = new URL('flag-hub.js' + q, me.src).href; D.head.appendChild(sc2);
     } catch (e) {}
   })();
   var DAYS = ['월', '화', '수', '목', '금'];

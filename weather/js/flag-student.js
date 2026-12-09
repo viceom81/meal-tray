@@ -126,7 +126,7 @@
 
   // ───── 학생 창 ─────
   var cur = null; // { r, no, mode:''|'visit'|'nick'|'char'|'empty', week:null|{monday,days}, nickDraft, warn }
-  function tap(r, no) { select(r, no); try { F.renderStrip(); } catch (e) {} cur = { r: r, no: no, mode: '' }; render(); loadWeek(); }
+  function tap(r, no) { select(r, no); try { F.renderStrip(); } catch (e) {} if (G.JMFlagHub && G.JMFlagHub.open(r, no)) { cur = null; return; } cur = { r: r, no: no, mode: '' }; render(); loadWeek(); } // 학습 화면(js/flag-hub.js)이 있으면 그 화면을 먼저 열어요
   function open() { var s = sel(); if (!s) return; tap(s.r, s.no); }
   function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
   function loadWeek() {

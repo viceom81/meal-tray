@@ -7,7 +7,7 @@
 .ftb-book svg, .ftb-book img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ftb-book i { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 15%; min-height: 11px; background: rgba(255, 255, 255, .92); border-radius: 3px;
   font: 800 9px/1.5 'Gowun Dodum', 'Jua', sans-serif; text-align: center; font-style: normal; color: #333; overflow: hidden; white-space: nowrap; }
-.ftb-nm { position: absolute; right: 7px; top: 56%; transform: translateY(-50%); max-width: 56%; text-align: right; font-weight: 400;
+.ftb-nm { position: absolute; right: 7px; top: 44%; transform: translateY(-50%); max-width: 56%; text-align: right; font-weight: 400;
   font-family: 'Jua', 'Gowun Dodum', sans-serif; font-size: 26px; line-height: 1.05; color: #fff; word-break: keep-all;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .45), 0 0 8px rgba(0, 0, 0, .35); }
 .ftb-nm-long { font-size: 19px; }

@@ -1,0 +1,86 @@
+/* flag-hub.css — 학생 학습 화면(특수학급이 있는 학교 전용). 모든 클래스는 fhb- 로 시작해요. */
+.fhb-wrap { position: absolute; inset: 0; z-index: 62; background: linear-gradient(180deg, #BFE3FF 0%, #E9F7FF 45%, #FFF8E6 100%);
+  font-family: 'Jua', sans-serif; color: #234; overflow: auto; box-sizing: border-box; padding: 14px 44px 12px; }
+.fhb-wrap button { font-family: inherit; cursor: pointer; }
+.fhb-in { max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.fhb-top { display: flex; align-items: center; gap: 18px; }
+.fhb-av { width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 6px solid #FFC94D; overflow: hidden; flex: none; animation: fhb-bob 3s ease-in-out infinite; display: flex; align-items: center; justify-content: center; }
+.fhb-av img, .fhb-av svg { width: 92%; height: 92%; object-fit: contain; }
+.fhb-hi { flex: 1; min-width: 0; }
+.fhb-hello { font-size: 44px; line-height: 1.1; color: #1F3F66; }
+.fhb-sub { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 24px; color: #4F6A85; }
+.fhb-x { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #CFE0EC; background: #fff; font-size: 30px; color: #404040; flex: none; }
+/* 지금 수업 */
+.fhb-now { display: flex; gap: 22px; align-items: center; background: #fff; border-radius: 32px; padding: 14px 18px; box-shadow: 0 6px 0 #CFE0F3; }
+.fhb-nowcard { width: 290px; flex: none; }
+.fhb-nowcard .ftb { min-height: 140px; height: 140px; }
+.fhb-nowtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.fhb-lab { font-size: 26px; color: #D96B00; }
+.fhb-lab small { color: #4F6A85; font-size: 22px; margin-left: 8px; }
+.fhb-big { font-size: 54px; line-height: 1.05; color: #1F3F66; }
+.fhb-room { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 22px; color: #1F6B2D; margin-left: 8px; }
+.fhb-bar { width: 100%; height: 16px; background: #E5EDF7; border-radius: 8px; overflow: hidden; }
+.fhb-bar b { display: block; height: 100%; background: #35B36A; border-radius: 8px; }
+.fhb-next { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 26px; color: #4F6A85; }
+.fhb-now-empty { flex-direction: column; align-items: flex-start; justify-content: center; min-height: 130px; }
+.fhb-now-empty b { font-weight: 400; font-size: 38px; color: #1F3F66; }
+.fhb-now-empty span { font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 24px; color: #4F6A85; }
+.fhb-bd { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; line-height: 1; padding: 6px 14px; border-radius: 999px; color: #fff; }
+.fhb-sp { background: #2E8B3E; } .fhb-gn { background: #2E6FBE; } .fhb-bd i { font-style: normal; font-size: 17px; }
+/* 메뉴 단추 */
+.fhb-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+.fhb-g3 { grid-template-columns: repeat(3, 1fr); }
+.fhb-btn { min-height: 112px; border-radius: 30px; background: #fff; border: 5px solid var(--s); box-shadow: 0 8px 0 var(--s); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #234; }
+.fhb-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--s); }
+.fhb-ic { font-size: 46px; line-height: 1; } .fhb-bt { font-size: 28px; }
+/* 할 일 */
+.fhb-todo { background: #fff; border-radius: 28px; padding: 12px 20px; display: flex; flex-direction: column; gap: 6px; }
+.fhb-none { margin: 4px 0; font-family: 'Gowun Dodum', sans-serif; font-weight: 700; font-size: 24px; color: #6B7C8C; }
+.fhb-item { display: flex; align-items: center; gap: 14px; text-align: left; min-height: 52px; border-radius: 18px; border: 4px solid #CFE0EC; background: #F7FBFF; font-size: 28px; color: #234; padding: 6px 16px; }
+.fhb-item.fhb-on { border-color: #35B36A; background: #E3F7EA; color: #14532D; }
+.fhb-ck { width: 36px; height: 36px; border-radius: 50%; border: 4px solid #35B36A; background: #fff; color: #fff; font-size: 24px; line-height: 28px; text-align: center; flex: none; }
+.fhb-on .fhb-ck { background: #35B36A; }
+.fhb-bigitem { min-height: 96px; font-size: 42px; margin-bottom: 10px; width: 100%; }
+.fhb-more { align-self: flex-start; border: 3px solid #CFE0EC; background: #fff; border-radius: 16px; font-size: 22px; color: #4F6A85; padding: 6px 16px; }
+.fhb-cheer { margin-top: 10px; font-size: 44px; text-align: center; color: #D96B00; animation: fhb-pop .8s ease-out 1; }
+/* 아래 줄 */
+.fhb-foot { margin-top: auto; display: flex; align-items: center; gap: 14px; padding-top: 6px; }
+.fhb-others { flex: 1; display: flex; gap: 8px; overflow-x: auto; padding: 4px; }
+.fhb-oth { width: 64px; height: 64px; border-radius: 50%; border: 4px solid #CFE0EC; background: #fff; padding: 0; overflow: hidden; flex: none; }
+.fhb-oth.fhb-on { border-color: #FFB400; box-shadow: 0 0 0 3px #FFE8A3; }
+.fhb-oth img, .fhb-oth svg { width: 100%; height: 100%; object-fit: contain; }
+.fhb-lock { border: 3px solid #CFD8DF; background: rgba(255, 255, 255, .8); border-radius: 18px; font-size: 22px; color: #5A6874; padding: 8px 16px; min-height: 52px; }
+.fhb-lock small { font-size: 16px; }
+/* 안쪽 화면 */
+.fhb-subhead { display: flex; align-items: center; gap: 18px; }
+.fhb-subhead b { flex: 1; font-weight: 400; font-size: 44px; color: #1F3F66; }
+.fhb-back { min-height: 64px; padding: 0 22px; border-radius: 22px; border: 4px solid #0089BC; background: #00B0F0; color: #fff; font-size: 28px; }
+.fhb-subbody { background: #fff; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.fhb-list { display: flex; flex-direction: column; gap: 10px; }
+.fhb-row { display: flex; align-items: center; gap: 16px; padding: 8px 12px; border-radius: 22px; border: 4px solid #E3EBF1; }
+.fhb-row.fhb-cur { border-color: #FFB400; background: #FFF8DE; }
+.fhb-pn { width: 100px; font-size: 32px; color: #4F6A85; text-align: center; flex: none; }
+.fhb-rc { width: 300px; flex: none; } .fhb-rc .ftb { min-height: 96px; height: 96px; }
+.fhb-emp { font-size: 26px; color: #8A99A8; }
+.fhb-plain { font-size: 30px; }
+.fhb-nowtag { margin-left: auto; font-size: 24px; background: #FFB400; color: #fff; padding: 6px 16px; border-radius: 999px; }
+.fhb-wk { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fhb-chip { min-height: 52px; padding: 0 18px; border-radius: 18px; border: 3px solid #CFE0EC; background: #F4F9FD; color: #1F4E70; font-size: 24px; }
+.fhb-chip.fhb-on { background: #00B0F0; border-color: #0089BC; color: #fff; }
+.fhb-wtw { overflow: auto; } .fhb-wt { width: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+.fhb-wt th { font-weight: 400; font-size: 24px; color: #4F6A85; padding: 4px; } .fhb-wt th small { display: block; font-size: 16px; }
+.fhb-wt th.fhb-today { background: #1D4F91; color: #fff; border-radius: 12px; }
+.fhb-wt td { vertical-align: top; position: relative; min-width: 150px; } .fhb-wt td .ftb { min-height: 84px; height: 84px; }
+.fhb-wt td.fhb-wsp .ftb { outline: 4px solid #2E8B3E; }
+.fhb-wtag { position: absolute; left: 6px; top: 4px; font-size: 13px; background: #2E8B3E; color: #fff; border-radius: 999px; padding: 2px 8px; z-index: 2; }
+/* 선생님 */
+.fhb-tcard { border: 3px dashed #CFE0EC; border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.fhb-tcard b { font-weight: 400; font-size: 30px; } .fhb-tcard small { font-family: 'Gowun Dodum', sans-serif; font-size: 18px; color: #6B7C8C; }
+.fhb-trow { display: flex; gap: 8px; } .fhb-tin { flex: 1; min-height: 56px; border-radius: 16px; border: 3px solid #CFE0EC; font-size: 26px; padding: 0 14px; font-family: 'Gowun Dodum', sans-serif; font-weight: 700; }
+.fhb-del { width: 56px; border-radius: 16px; border: 3px solid #F2C7C2; background: #FFF4F2; color: #B42318; font-size: 28px; }
+.fhb-tbtns { display: flex; gap: 12px; flex-wrap: wrap; }
+@keyframes fhb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes fhb-pop { 0% { transform: scale(.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fhb-av, .fhb-cheer { animation: none; } }
+@media (max-width: 1100px) { .fhb-wrap { padding: 14px 16px; } .fhb-now { flex-direction: column; align-items: stretch; } .fhb-nowcard { width: 100%; } .fhb-big { font-size: 48px; } .fhb-grid { grid-template-columns: repeat(2, 1fr); } .fhb-rc { width: 200px; } }
+.fhb-wt thead th:first-child, .fhb-wt tbody th { width: 56px; }
