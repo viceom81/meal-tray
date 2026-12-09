@@ -178,6 +178,7 @@
   }
   function head(title, sub, acts) {
     return '<div class="page-head"><div><h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>' +
+      (g.JMInstall && g.JMInstall.movedHtml ? g.JMInstall.movedHtml() : '') +
       (S.old ? '<div class="banner warn" role="status"><b>서버 업데이트 필요</b> — Apps Script 에 새 코드가 아직 배포되지 않았어요. 지금은 <b>읽기 전용</b>이에요(메시지·통계·정문 원격 값 보기). <a href="#/about">배포 방법 보기</a></div>' : '') +
       (S.err && !S.old ? '<div class="banner bad" role="status">' + esc(S.err) + ' <button type="button" class="btn sm" data-act="reload">다시 시도</button></div>' : '');
   }
