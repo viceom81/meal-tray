@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-07",
+ "updated": "2026-12-09",
  "about": "공용 급식 사진 창고 목록 — 학교 구분 없이 메뉴 이름(정리 규칙 적용)으로 찾음. 설계 docs/meal-photo-library.md, 찾기 tray/js/photo-library.js, 도구 tools/meal-photo-sync.py",
  "drive": {
   "account": "viceom81@gmail.com",
@@ -12,7 +12,8 @@
    "원본/배봉_게시판": "1lSZlN6K_EA3tf4nRZNTK8L1QT4OINT5D",
    "원본/후보_기준미달": "11HFZcH_wfMn8MaastziaeQ1Xv2rDPlQx",
    "음식만_오린사진": "1UXUNgC2gz5Bp4O21_Y-HOKjtGHJeYV0d",
-   "새로_넣기": "1RUeoQ_79f4yMnYphHeWFs-UKfG49KLDY"
+   "새로_넣기": "1RUeoQ_79f4yMnYphHeWFs-UKfG49KLDY",
+   "원본/직접_올림": "1xsO66IPjkGBW3LC77J_RhsxDPOUWDxQ5"
   },
   "sharing": "비공개(사용자만) — 앱은 드라이브를 직접 읽지 않고 저장소 사본(photos_food/)을 씀",
   "localPath": "H:\\내 드라이브\\10. 정문상황판\\급식 사진 (사용자 컴퓨터 구글 드라이브 동기화 폴더)",
@@ -2667,6 +2668,58 @@
      },
      "sha256": "4f2beb79bef3c401e5ed89ed454c86383e0a46a0a8c8a42b5307bd24419884b6",
      "size": 79591
+    }
+   ]
+  },
+  "미니붕어빵": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-09",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/미니붕어빵.png",
+      "food": "photos_food/미니붕어빵.png"
+     },
+     "drive": {
+      "id": "1T8tdApkE1_OFe9bMvpW23LVtsuMl8G1g",
+      "name": "미니붕어빵.png",
+      "folder": "원본/직접_올림",
+      "size": 307418
+     },
+     "sha256": "180203b6f31fa20d3bf01bcd415024e543447391715c4807bf037f2206fe509c",
+     "size": 307418,
+     "date": "20261209"
+    }
+   ]
+  },
+  "미역우동": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-09",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/미역우동.png",
+      "food": "photos_food/미역우동.png"
+     },
+     "drive": {
+      "id": "1cGMf_KzJMkw1xY_SAbc-hYosMqKnpb65",
+      "name": "미역우동.png",
+      "folder": "원본/직접_올림",
+      "size": 310882
+     },
+     "sha256": "0199e6ad95ef94f3b4bb59a3a017f5bc17cc94352eb19f9f8ea50d600228d555",
+     "size": 310882,
+     "date": "20261209"
     }
    ]
   }
