@@ -11,13 +11,13 @@
 <meta name="theme-color" content="#F08A24">
 <!-- 서버는 메시지함 Apps Script 웹 앱 하나 + 나이스 학교 검색(키 없음)만. 다른 사이트 스크립트를 불러오지 않아요. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://open.neis.go.kr; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
-<link rel="manifest" href="manifest.webmanifest">
-<script src="js/install.js?v=20261209-3"></script>
+<!-- 설치(manifest)는 새 앱 주소 /lab-hub/ (viceom81/lab-hub 저장소)에서 해요. 여기서 설치하면 정문 상황판 앱 구역(/meal-tray/)과 겹쳐요. -->
+<script src="js/install.js?v=20261209-4"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LAB 관리">
+<meta name="apple-mobile-web-app-title" content="LAB 관리">
 <link rel="preload" href="../weather/fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/hub.css?v=20261209-3">
+<link rel="stylesheet" href="css/hub.css?v=20261209-4">
 </head>
 <body>
 <div id="app">
@@ -71,16 +71,16 @@
   <div id="dlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlgTxt"><div class="dlg-back"></div><div class="dlg-box"><p id="dlgTxt"></p><div class="dlg-btns"><button type="button" class="btn" id="dlgNo">아니요</button><button type="button" class="btn main" id="dlgYes">네</button></div></div></div>
 </div>
 <noscript><p style="padding:24px;font-size:20px">이 화면은 자바스크립트가 필요해요.</p></noscript>
-<script src="js/ver.js?v=20261209-3"></script>
+<script src="js/ver.js?v=20261209-4"></script>
 <script src="../weather/js/config.js"></script>
-<script src="js/core.js?v=20261209-3"></script>
-<script src="js/health.js?v=20261209-3"></script>
-<script src="js/health-view.js?v=20261209-3"></script>
-<script src="js/structure.js?v=20261209-3"></script>
-<script src="js/structure-view.js?v=20261209-3"></script>
-<script src="js/datacheck.js?v=20261209-3"></script>
-<script src="js/datacheck-view.js?v=20261209-3"></script>
-<script src="js/api.js?v=20261209-3"></script>
-<script src="js/app.js?v=20261209-3"></script>
+<script src="js/core.js?v=20261209-4"></script>
+<script src="js/health.js?v=20261209-4"></script>
+<script src="js/health-view.js?v=20261209-4"></script>
+<script src="js/structure.js?v=20261209-4"></script>
+<script src="js/structure-view.js?v=20261209-4"></script>
+<script src="js/datacheck.js?v=20261209-4"></script>
+<script src="js/datacheck-view.js?v=20261209-4"></script>
+<script src="js/api.js?v=20261209-4"></script>
+<script src="js/app.js?v=20261209-4"></script>
 </body>
 </html>
