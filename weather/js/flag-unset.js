@@ -191,8 +191,9 @@
 
   // ───── 통합교육실 깃발 창(깃발을 누르면) — 온도계·달력처럼 창(모달) 하나로, 학생 캐릭터도 이 창 안에 있어요(화면 바깥 운동장에 두지 않아요) ─────
   function roomHtml(r) {
-    var n = count(r);
-    return '<div class="m-head"><span class="m-title"><span class="np-tag cpm-tag">' + esc(r) + '</span> 우리 교실</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
+    var n = count(r), BP = G.JMBaebongPlate;
+    var tag = BP ? '<span class="cpm-plate">' + BP.svg(r) + '</span>' : '<span class="np-tag cpm-tag">' + esc(r) + '</span>';
+    return '<div class="m-head"><span class="m-title">' + tag + ' 우리 교실</span><button type="button" class="m-x" data-close aria-label="닫기">' + X + '</button></div>' +
       '<p class="cpm-sub">아래 캐릭터를 누르면 그 친구의 창이 열려요</p>' +
       rosterHtml(r) +
       '<div class="cpm-foot">' + '<button type="button" class="cpm-change" data-go="count">학생 수 바꾸기 (' + n + '명)</button>' +
@@ -224,7 +225,7 @@
       box.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { if (B().closeModal) B().closeModal(); }); });
       wireRoomBox(box, r); return;
     }
-    B().openModal(roomHtml(r), { name: 'classplate', cls: 'cpm-box', width: 1240, label: '우리 교실' });
+    B().openModal(roomHtml(r), { name: 'classplate', cls: 'cpm-box', width: 1400, label: '우리 교실' });
     wireRoomBox(D.getElementById('modalBox'), r);
   }
   function askCount(r) {

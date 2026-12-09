@@ -28,16 +28,18 @@
 .fl-big:active { transform: translateY(3px); }
 /* 교실 이름 깃발(글자가 긴 이름이 흰 판 안에 들어오게) */
 #classPlate .np .fl-room-label { font-size: 12.5cqw; letter-spacing: -.03em; white-space: nowrap; }
+/* 「우리 교실」 창 제목의 작은 명판(배봉초는 js/baebong-plate.js 의 진짜 배봉 명판 그림, 그 밖의 학교는 글자 띠로 대신해요) */
+.cpm-plate { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: middle; margin-right: .2em; }
+.cpm-plate .bb-plate { width: 100%; height: 100%; display: block; filter: drop-shadow(1px 2px 2px rgba(40, 25, 15, .35)); }
 /* 「우리 교실」 창(모달) 안의 학생 캐릭터 줄 — 온도계·달력처럼 창 안에서만 보여요(화면·운동장에 따로 떠 있지 않아요) */
-.fl-roster { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 16px; margin: 18px 0 8px; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; }
-.fl-roster .fl-st { position: relative; width: 112px; height: 210px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .15s; }
+.fl-roster { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 16px 28px; margin: 22px 0 10px; font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif; }
+.fl-roster .fl-st { position: relative; width: 132px; height: 220px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .2s, transform .15s; overflow: hidden; }
 .fl-roster .fl-st:active { transform: translateY(3px); }
-.fl-roster .fl-char, .fl-roster .fs-img { width: 112px; height: 146px; display: block; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(30, 40, 50, .3)); }
+.fl-roster .fl-char, .fl-roster .fs-img { width: 132px; height: 156px; display: block; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(30, 40, 50, .3)); }
 .fl-roster .fl-tag { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; padding: 6px 14px; border-radius: 99px; background: #fff; border: 3px solid #5C9E4A; color: #2F5D1F; font-size: 24px; font-weight: 700; line-height: 1.1; box-shadow: 0 3px 8px rgba(30, 40, 50, .25); }
 .fl-roster .fl-tag.none { border-style: dashed; border-color: #9AA7B3; color: #5A6874; font-weight: 500; font-size: 22px; }
 .fl-roster .fl-st.away .fl-char { opacity: .4; }
 .fl-roster .fl-st.away .fl-tag { background: #FFE9A8; border-color: #D9B65A; color: #6B4A12; }
-.fl-roster[data-n="7"], .fl-roster[data-n="8"] { gap: 4px 10px; }
 /* 작은 화면(폰·폴드): css/touch-min.css 와 같은 규칙 — 실제 화면에서 누르는 곳이 46px 이상(--jm-need 는 touch-min.css 가 정해요, 전자칠판은 0 = 변화 없음) */
 @media (max-width: 1100px), (max-height: 620px) {
   html:not([data-touchmin="off"]) #stage :is(.cpm-leave, .fl-st, .fl-num, .fl-big, .fl-room, .fl-box .ag-btns button) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
