@@ -75,6 +75,12 @@
     var d = rd(K_CNT), n = d && int(+d[room]);
     return n >= 1 && n <= c.max ? n : defSlots(room);
   }
+  function setCount(room, n) {
+    var c = cfg(); n = int(+n);
+    if (!c || c.rooms.indexOf(room) < 0 || n == null || n < 1 || n > c.max) return false;
+    var d = rd(K_CNT) || {}; d[room] = n; wr(K_CNT, d);
+    renderStrip(); return true;
+  }
 
   function hasClassOrSubj() {
     try { var t = TT(); if (t && t.getClass && t.getClass()) return true; } catch (e) {}
@@ -177,6 +183,7 @@
   /** 통합교육실이 있는 학교면 고르기를 보여 주고 true. 없으면 false(기존 화면 그대로). setup = 「학년·반으로 정하기」 때 열 기존 화면 */
   function pickRoom(setup) {
     var rs = rooms(); if (!rs.length) return false;
+    if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup) { JMFlagSetup.open(); return true; }
     dlg('<b>어느 교실인가요?</b><span>한 번 고르면 이 기기가 기억해요.<br>나중에 깃발을 꾹 눌러 나갈 수 있어요.</span>' +
       '<div class="fl-rooms">' + rs.map(function (r, i) { return '<button type="button" class="fl-room" data-fl="r' + i + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
       '<div class="ag-btns"><button type="button" class="ag-no" data-fl="cls">학년·반으로 정하기</button><button type="button" class="ag-no" data-fl="no" data-focus>닫기</button></div>',
@@ -337,10 +344,12 @@
     var me = D.querySelector('script[src*="flag-unset.js"]'), q = me ? (/\?v=[^"'&]+/.exec(me.getAttribute('src')) || [''])[0] : '';
     var base = me ? me.src : G.location.href;
     var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-student.css' + q, base).href; D.head.appendChild(l);
-    var sc = D.createElement('script'); sc.src = new URL('flag-student.js' + q, base).href; sc.onload = renderStrip; D.head.appendChild(sc);
+    var sc = D.createElement('script'); sc.async = false; sc.src = new URL('flag-student.js' + q, base).href; sc.onload = renderStrip; D.head.appendChild(sc);
+    var l2 = D.createElement('link'); l2.rel = 'stylesheet'; l2.href = new URL('../css/flag-setup.css' + q, base).href; D.head.appendChild(l2);
+    var sc2 = D.createElement('script'); sc2.async = false; sc2.src = new URL('flag-setup.js' + q, base).href; D.head.appendChild(sc2);
   }
   function init() { loadStudent(); renderStrip(); setTimeout(function () { loadStudent(); renderStrip(); }, 600); }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 
-  G.JMFlag = { charSvg: charSvg, stu: stu, openStudent: openStudent, renderStrip: renderStrip, cfg: cfg, rooms: rooms, room: room, count: count, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
+  G.JMFlag = { charSvg: charSvg, stu: stu, putStu: putStu, classesOf: classesOf, openStudent: openStudent, renderStrip: renderStrip, cfg: cfg, rooms: rooms, room: room, count: count, setCount: setCount, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
 })(window);

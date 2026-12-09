@@ -35,7 +35,10 @@
   }
   function go(url) { var w = null; try { w = window.open(url, 'jm-bundle-page'); } catch (e) {} if (!w) location.href = url; }
   function ttUrl(extra) { var c = cls(); return '../timetable/?from=board' + (extra || '') + (c ? '&cls=' + encodeURIComponent(clsKey(c)) : ''); }
-  function needClass(then) { if (cls()) { then(); return; } if (global.JMTT) JMTT.openSetup({ then: then }); }
+  function needClass(then) {
+    if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup && JMFlag.room()) { JMFlagSetup.open({ tab: 'room' }); return; }
+    if (cls()) { then(); return; } if (global.JMTT) JMTT.openSetup({ then: then });
+  }
   function isSubj() { try { return !!(global.JMClassUser && JMClassUser.isSubject()); } catch (e) { return false; } }
   function todayTT() { if (isSubj() && global.JMTT) { JMTT.openPopup(); return; } needClass(function () { JMTT.openPopup(); }); } // 교과 선생님은 「오늘 내 수업」
 

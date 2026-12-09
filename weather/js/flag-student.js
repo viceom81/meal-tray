@@ -269,7 +269,7 @@
   G.addEventListener('jm-class-change', function () { paint(); });
   G.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('jm-weather.flag.') >= 0) paint(); });
 
-  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
+  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };
   paint();
   if (dayKey()) fire(); // 새로고침 뒤에도 고른 친구 묶음으로(하루 열기가 먼저 읽었을 수 있어요)
