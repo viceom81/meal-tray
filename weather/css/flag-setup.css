@@ -928,3 +928,27 @@ table.fsu-tt {
     animation: none;
   }
 }
+
+/* ── 주마다 바꾸는 시간표(과목 바꾸기·주 이동·바탕 고르기) ── */
+.fsu-weekbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+.fsu-weekbar .fsu-btn { min-height: 48px; font-size: 20px; padding: 0 14px; }
+.fsu-wk { display: inline-flex; align-items: center; gap: 8px; }
+.fsu-wk-now { font-weight: 400; font-size: 24px; color: #35465A; min-width: 92px; text-align: center; padding: 6px 12px; border-radius: 14px; background: #F6FAFC; border: 3px solid #CFE0EC; }
+.fsu-wk-now.fsu-on { background: #FFF1BF; border-color: #E2B93B; }
+.fsu-base { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.fsu-base-t { font-size: 18px; color: #5A6874; }
+.fsu-edit-hint { margin: 0 0 6px; }
+.fsu-tcell.fsu-editing { cursor: pointer; border-style: dashed; }
+.fsu-tcell.fsu-chg { box-shadow: inset 0 0 0 3px #E07B00; }
+.fsu-chgtag { font-size: 14px; line-height: 1; padding: 3px 8px; border-radius: 999px; background: #FFE3B8; color: #7A3E00; }
+.fsu-chgtag i { font-style: normal; }
+.fsu-pick-box { background: #fff; border-radius: 28px; border: 5px solid #E07B00; box-shadow: 0 18px 40px rgba(0,0,0,.28); padding: 22px 26px; width: min(760px, 94%); max-height: 92%; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.fsu-pick-box > b { font-weight: 400; font-size: 30px; color: #35465A; }
+.fsu-pscope { display: flex; gap: 10px; flex-wrap: wrap; }
+.fsu-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; overflow-y: auto; min-height: 90px; padding: 2px; }
+.fsu-pbtn { min-height: 50px; border-radius: 14px; border: 3px solid #CFE0EC; background: #F4F9FD; color: #1F4E70; font-size: 20px; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; padding: 0 6px; }
+.fsu-pbtn:active { background: #DDEFFB; }
+.fsu-pfree { display: flex; gap: 8px; }
+.fsu-pfree .fsu-input { flex: 1; }
+.fsu-pick-box .fsu-confirm-btns { margin-top: 0; flex-wrap: wrap; }
+.fsu-pick-box .fsu-confirm-btns .fsu-btn { min-width: 120px; min-height: 52px; font-size: 22px; }
