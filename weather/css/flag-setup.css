@@ -952,3 +952,12 @@ table.fsu-tt {
 .fsu-pfree .fsu-input { flex: 1; }
 .fsu-pick-box .fsu-confirm-btns { margin-top: 0; flex-wrap: wrap; }
 .fsu-pick-box .fsu-confirm-btns .fsu-btn { min-width: 120px; min-height: 52px; font-size: 22px; }
+
+/* 교과서 모양 카드가 들어간 칸 */
+.fsu-tcell.fsu-hascard { position: relative; padding: 0; overflow: hidden; }
+.fsu-tcell .fsu-tbk { display: block; width: 100%; height: 100%; }
+.fsu-tcell.fsu-hascard .fsu-badge { position: absolute; right: 4px; top: 4px; font-size: 13px; padding: 3px 7px; z-index: 2; }
+.fsu-tcell.fsu-hascard .fsu-chgtag { position: absolute; left: 4px; bottom: 4px; z-index: 2; }
+.fsu-pgroups { border-top: 2px dashed #E3EBF1; border-bottom: 2px dashed #E3EBF1; padding: 8px 0; }
+.fsu-pmine { display: inline-flex; gap: 2px; }
+.fsu-pdel { width: 36px; border-radius: 12px; border: 3px solid #F2C7C2; background: #FFF4F2; color: #B42318; font-size: 22px; }

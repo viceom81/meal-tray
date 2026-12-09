@@ -11,6 +11,15 @@
 (function (G) {
   'use strict';
   var D = G.document;
+  // 교과서 모양 카드(flag-textbook.js/css)도 같은 폴더에서 함께 불러와요(이 파일을 받는 학교에서만 — 정문은 받지 않아요)
+  (function () {
+    try {
+      var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
+      var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
+      var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);
+      var sc = D.createElement('script'); sc.async = false; sc.src = new URL('flag-textbook.js' + q, me.src).href; D.head.appendChild(sc);
+    } catch (e) {}
+  })();
   var DAYS = ['월', '화', '수', '목', '금'];
   var CAP_LIMIT = 6;
   var X_SVG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#404040" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
@@ -218,8 +227,10 @@
           key = 'v-' + x.d + '-' + p;
           aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (chg ? ', 바꾼 칸' : '') + (on ? ', 특수 교실에 와요, 누르면 일반으로 바꿔요' : ', 일반 교실, 누르면 특수 교실로 바꿔요');
         }
+        var TB = G.JMFlagTextbook, cardH = (TB && sub && !cell.removed) ? TB.card(sub, s ? s.g : 0) : '';
+        if (cardH) cls += ' fsu-hascard';
         h += '<td><button type="button" class="' + cls + '" data-fsu="' + key + '" aria-pressed="' + (st.edit ? 'false' : on) + '" aria-label="' + esc(aria) + '">' +
-          badge + '<span class="fsu-sub">' + esc(subTxt) + '</span>' + mark + '</button></td>';
+          (cardH ? '<span class="fsu-tbk">' + cardH + '</span>' + badge + mark : badge + '<span class="fsu-sub">' + esc(subTxt) + '</span>' + mark) + '</button></td>';
       });
       h += '</tr>';
     }
@@ -241,19 +252,36 @@
       (st.edit ? '<p class="fsu-hint fsu-edit-hint" role="status">바꿀 칸을 눌러요. 「이번 주만」은 이 주만, 「매주」는 이 요일 이 교시를 계속 바꿔요.</p>' : '');
   }
 
-  var CHOICES = null;
-  function choices() {
-    if (CHOICES) return CHOICES;
-    try { CHOICES = (T().subjectChoices() || []).map(function (c) { return c.name; }); } catch (e) { CHOICES = []; }
-    return CHOICES;
+  // 고르는 묶음: 교과 / 창체·특색 / 특수 교과 / 학교 행사 / 내가 쓴 것(이 기기에만 저장)
+  var GROUPS = [
+    { id: 'subj', label: '교과', items: ['국어', '수학', '사회', '과학', '영어', '도덕', '실과', '체육', '음악', '미술', '바른생활', '슬기로운생활', '즐거운생활', '안전한 생활'] },
+    { id: 'free', label: '창체·특색', items: ['자율활동', '자치활동', '동아리활동', '봉사활동', '진로활동', '주제선택활동', '예술·체육활동', '독서활동', '학급회의', '창의적 체험활동', '특색활동', '방과후', '돌봄'] },
+    { id: 'sp', label: '특수 교과', items: ['의사소통', '자립생활', '진로와 직업', '일상생활활동', '여가활용', '직업준비', '재활', '치료지원', '정보통신활용', '생활영어', '보건'] },
+    { id: 'event', label: '학교 행사', items: null }, // JMFlagTextbook.EVENTS
+    { id: 'mine', label: '내가 쓴 것', items: null }
+  ];
+  var K_MINE = 'jm-weather.flag.tt.custom';
+  function mine() { try { var v = JSON.parse(localStorage.getItem(K_MINE) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 30) : []; } catch (e) { return []; } }
+  function putMine(a) { try { if (a.length) localStorage.setItem(K_MINE, JSON.stringify(a.slice(0, 30))); else localStorage.removeItem(K_MINE); } catch (e) {} }
+  function groupItems(id) {
+    if (id === 'mine') return mine();
+    if (id === 'event') return (G.JMFlagTextbook && G.JMFlagTextbook.EVENTS) || [];
+    var g = GROUPS.filter(function (x) { return x.id === id; })[0];
+    return g && g.items ? g.items : [];
   }
 
   function renderPicker() {
     if (!st || !st.pick) return '';
-    var pk = st.pick, list = choices();
-    var btns = list.map(function (n, i) {
-      return '<button type="button" class="fsu-pbtn" data-fsu="ps-' + i + '" aria-label="' + esc(n) + '으로 바꾸기">' + esc(n) + '</button>';
+    var pk = st.pick, gid = pk.grp || 'subj', list = groupItems(gid);
+    var tabs = GROUPS.map(function (g) {
+      return '<button type="button" class="fsu-pill' + (g.id === gid ? ' fsu-on' : '') + '" data-fsu="pg-' + g.id + '" role="tab" aria-selected="' + (g.id === gid) + '">' + g.label + '</button>';
     }).join('');
+    var btns = list.map(function (n, i) {
+      var b = '<button type="button" class="fsu-pbtn" data-fsu="ps-' + i + '" aria-label="' + esc(n) + '으로 바꾸기">' + esc(n) + '</button>';
+      return gid === 'mine'
+        ? '<span class="fsu-pmine">' + b + '<button type="button" class="fsu-pdel" data-fsu="pdel-' + i + '" aria-label="' + esc(n) + ' 목록에서 지우기">×</button></span>'
+        : b;
+    }).join('') || '<span class="fsu-hint">' + (gid === 'mine' ? '아래에 직접 쓰면 여기에 남아서 다음에 또 고를 수 있어요.' : '') + '</span>';
     return '<div class="fsu-confirm-ov fsu-pick-ov" role="dialog" aria-modal="true" aria-label="과목 바꾸기">' +
       '<div class="fsu-pick-box">' +
         '<b>' + DAYS[pk.d - 1] + '요일 ' + pk.p + '교시, 무엇으로 바꿀까요?</b>' +
@@ -261,9 +289,10 @@
           '<button type="button" class="fsu-pill' + (pk.scope === 'date' ? ' fsu-on' : '') + '" data-fsu="psc-date" role="radio" aria-checked="' + (pk.scope === 'date') + '">이번 주만 (' + pk.md + ')</button>' +
           '<button type="button" class="fsu-pill' + (pk.scope === 'weekly' ? ' fsu-on' : '') + '" data-fsu="psc-weekly" role="radio" aria-checked="' + (pk.scope === 'weekly') + '">매주 ' + DAYS[pk.d - 1] + '요일</button>' +
         '</div>' +
+        '<div class="fsu-pscope fsu-pgroups" role="tablist" aria-label="묶음 고르기">' + tabs + '</div>' +
         '<div class="fsu-pgrid">' + btns + '</div>' +
-        '<div class="fsu-pfree"><input id="fsuSubIn" class="fsu-input" type="text" maxlength="10" autocomplete="off" placeholder="목록에 없으면 직접 쓰기" aria-label="과목 이름 직접 쓰기">' +
-          '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="pfree" aria-label="쓴 과목으로 바꾸기">바꾸기</button></div>' +
+        '<div class="fsu-pfree"><input id="fsuSubIn" class="fsu-input" type="text" maxlength="10" autocomplete="off" placeholder="목록에 없으면 직접 쓰기 (예: 우리 학교 특색활동)" aria-label="활동 이름 직접 쓰기">' +
+          '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="pfree" aria-label="쓴 이름으로 바꾸기">바꾸기</button></div>' +
         '<div class="fsu-confirm-btns">' +
           '<button type="button" class="fsu-btn" data-fsu="pnone" aria-label="이 칸을 수업 없음으로 하기">수업 없음</button>' +
           '<button type="button" class="fsu-btn" data-fsu="preset" aria-label="이 칸을 나이스대로 되돌리기">나이스대로</button>' +
@@ -563,6 +592,8 @@
       return;
     }
     if (k === 'pclose') { st.pick = null; render(); return; }
+    if ((m = /^pg-(\w+)$/.exec(k))) { if (st.pick) { st.pick.grp = m[1]; render(); } return; }
+    if ((m = /^pdel-(\d+)$/.exec(k))) { var ml = mine(); ml.splice(+m[1], 1); putMine(ml); render(); return; }
     if (k === 'psc-date' || k === 'psc-weekly') { if (st.pick) { st.pick.scope = k === 'psc-weekly' ? 'weekly' : 'date'; render(); } return; }
     if ((k === 'pfree' || k === 'pnone' || k === 'preset' || /^ps-\d+$/.test(k)) && st.pick) {
       var s1 = r ? f.stu(r, st.no) : null, t1 = T(), pk = st.pick;
@@ -575,8 +606,12 @@
           var o = { classKey: ck, scope: pk.scope, date: pk.ymd, weekday: pk.d, period: pk.p };
           if (k === 'pnone') o.remove = true;
           else if (k === 'pfree') { var inp = root.querySelector('#fsuSubIn'); o.subject = inp ? inp.value.trim() : ''; if (!o.subject) return; }
-          else o.subject = choices()[+k.slice(3)];
+          else o.subject = groupItems(pk.grp || 'subj')[+k.slice(3)];
           t1.setOverride(o);
+          if (k === 'pfree' && o.subject) { // 직접 쓴 이름은 다음에 또 고를 수 있게 이 기기에 남겨요(이미 목록에 있는 이름은 빼요)
+            var known = GROUPS.some(function (g) { return g.id !== 'mine' && groupItems(g.id).indexOf(o.subject) >= 0; });
+            var ml2 = mine(); if (!known && ml2.indexOf(o.subject) < 0) { ml2.unshift(o.subject); putMine(ml2); }
+          }
         }
       } catch (e) { console.warn('[학생별 시간표]', e); }
       st.pick = null; render(); return;
