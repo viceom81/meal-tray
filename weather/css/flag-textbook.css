@@ -1,0 +1,240 @@
+/* 교과서 모양 카드 — js/flag-textbook.js (특수학급이 있는 학교 전용) */
+.ftb {
+  --ftb-r: 16px;
+  --ftb-ink: #1C3554;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 86px;
+  border-radius: var(--ftb-r);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--a, #78C8FF) 0%, var(--b, #3574DC) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -3px 0 rgba(18, 38, 63, .14);
+  box-sizing: border-box;
+}
+
+.ftb::before {
+  content: '';
+  position: absolute;
+  right: -14%;
+  top: -32%;
+  width: 68%;
+  height: 120%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.ftb-book {
+  position: absolute;
+  left: 7%;
+  top: 7%;
+  height: 86%;
+  aspect-ratio: 64 / 92;
+  max-width: 41%;
+  border-radius: 4px 9px 9px 4px;
+  background: var(--cv, #fff);
+  transform: rotate(-7deg);
+  transform-origin: 50% 90%;
+  border-left: 5px solid rgba(18, 38, 63, .22);
+  box-shadow:
+    inset 3px 0 0 rgba(255, 255, 255, .45),
+    inset -2px 0 0 rgba(18, 38, 63, .1),
+    3px 5px 10px rgba(18, 38, 63, .32);
+  overflow: hidden;
+  animation: ftb-sway 4.8s ease-in-out infinite;
+}
+
+.ftb-book svg,
+.ftb-book img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ftb-book i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 18%;
+  min-height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .94);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(18, 38, 63, .14);
+  font: 700 9px/1 'Gowun Dodum', 'Jua', sans-serif;
+  font-style: normal;
+  color: var(--ftb-ink);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ftb-nm {
+  position: absolute;
+  right: 9px;
+  top: 46%;
+  transform: translateY(-50%);
+  max-width: 55%;
+  text-align: right;
+  font-weight: 400;
+  font-family: 'Jua', 'Gowun Dodum', sans-serif;
+  font-size: 26px;
+  line-height: 1.08;
+  color: #fff;
+  word-break: keep-all;
+  letter-spacing: -.01em;
+  text-shadow: 0 2px 0 rgba(18, 38, 63, .42), 0 4px 10px rgba(18, 38, 63, .26);
+}
+
+.ftb-nm-long {
+  font-size: 19px;
+}
+
+.ftb-gr {
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ftb-ink);
+  font: 800 14px/26px 'Jua', sans-serif;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(18, 38, 63, .32), inset 0 0 0 2px rgba(255, 255, 255, .9);
+}
+
+/* 교과서 없는 시간: 공책 모양 */
+.ftb-free {
+  background:
+    linear-gradient(90deg, transparent 0 18px, rgba(244, 143, 137, .35) 18px 20px, transparent 20px),
+    repeating-linear-gradient(0deg, #FFFCE8, #FFFCE8 17px, #EAE0AA 18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -3px 0 rgba(160, 134, 42, .18);
+}
+
+.ftb-free::before {
+  display: none;
+}
+
+.ftb-note {
+  position: absolute;
+  left: 7%;
+  top: 6%;
+  height: 88%;
+  aspect-ratio: 64 / 92;
+  max-width: 42%;
+  transform: rotate(5deg);
+  filter: drop-shadow(2px 4px 4px rgba(92, 72, 16, .26));
+  animation: ftb-sway2 5.2s ease-in-out infinite;
+}
+
+.ftb-note svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ftb-nm-free {
+  color: #5C4404;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .85);
+}
+
+/* 학교 행사: 깃발 줄 */
+.ftb-event {
+  background: linear-gradient(180deg, #E2F3FF 0%, #FFF7DC 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -3px 0 rgba(180, 120, 30, .18);
+}
+
+.ftb-event::before {
+  display: none;
+}
+
+.ftb-flags {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 40%;
+}
+
+.ftb-nm-event {
+  left: 8px;
+  right: 8px;
+  top: 63%;
+  max-width: none;
+  text-align: center;
+  color: #55350B;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .8);
+  font-size: 24px;
+}
+
+.ftb-event .ftb-nm-long {
+  font-size: 18px;
+}
+
+.ftb-evtag {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  font: 700 12px/1 'Jua', sans-serif;
+  background: #E07B00;
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 8px;
+  box-shadow: 0 1px 3px rgba(130, 65, 0, .28);
+}
+
+/* 큰 카드(학생 학습 화면) */
+.ftb-lg {
+  --ftb-r: 24px;
+  min-height: 152px;
+}
+
+.ftb-lg .ftb-nm {
+  font-size: 44px;
+  right: 16px;
+}
+
+.ftb-lg .ftb-nm-long {
+  font-size: 32px;
+}
+
+.ftb-lg .ftb-gr {
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+  line-height: 42px;
+  right: 14px;
+  bottom: 12px;
+}
+
+.ftb-lg .ftb-book i {
+  font-size: 12px;
+}
+
+.ftb-lg.ftb-event .ftb-nm-event {
+  font-size: 38px;
+}
+
+/* 천천히 살랑(1초에 3번 넘게 바뀌지 않아요) */
+@keyframes ftb-sway {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(-3.2deg); }
+}
+
+@keyframes ftb-sway2 {
+  0%, 100% { transform: rotate(5deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftb-book,
+  .ftb-note {
+    animation: none;
+  }
+}

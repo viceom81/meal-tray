@@ -2,15 +2,67 @@
    모든 클래스는 fsu- 로 시작해요. 학교 프로필에 specialClass 가 있을 때만 동적으로 불러와요. */
 
 .fsu-wrap {
+  /* 통일 디자인 토큰 */
+  --f-bg-top: #DFF2FF;
+  --f-bg-mid: #F0F9FF;
+  --f-bg-bot: #FFF9EE;
+  --f-surf: #FFFFFF;
+  --f-surf-soft: #F5FAFE;
+  --f-line: #D2E3F0;
+  --f-line-strong: #B4D3E9;
+
+  --f-ink: #1C3554;
+  --f-ink-2: #4D6680;
+  --f-ink-3: #7D93A8;
+
+  --f-sky: #1EA7E1;
+  --f-sky-dk: #0E7FB2;
+  --f-sky-soft: #E3F5FD;
+  --f-sky-ring: #BCE7FA;
+
+  --f-sun: #FFB72B;
+  --f-sun-dk: #D97706;
+  --f-sun-soft: #FFF5D9;
+
+  --f-sp: #239047;
+  --f-sp-dk: #166832;
+  --f-sp-soft: #E5F7EB;
+  --f-sp-line: #2FA85A;
+
+  --f-gn: #286EC7;
+  --f-gn-dk: #1A4D8F;
+  --f-gn-soft: #EAF3FD;
+  --f-gn-line: #84B4E8;
+
+  --f-warn: #D93829;
+  --f-warn-dk: #B42318;
+  --f-warn-soft: #FEF2F1;
+  --f-warn-line: #F8B4AE;
+
+  --f-r-xs: 10px;
+  --f-r-sm: 14px;
+  --f-r-md: 20px;
+  --f-r-lg: 28px;
+  --f-r-xl: 34px;
+  --f-r-pill: 999px;
+
+  --f-sh-sm: 0 3px 0 rgba(28, 53, 84, .09), 0 6px 14px rgba(28, 53, 84, .06);
+  --f-sh-md: 0 7px 0 #C5E0F3, 0 14px 26px rgba(28, 53, 84, .08);
+  --f-sh-lg: 0 18px 42px rgba(18, 38, 63, .26);
+
+  --f-gap-1: 8px;
+  --f-gap-2: 14px;
+  --f-gap-3: 20px;
+
   position: absolute;
   inset: 0;
   z-index: 62;
-  background: #EAF7FD;
+  background: linear-gradient(180deg, var(--f-bg-top) 0%, var(--f-bg-mid) 52%, var(--f-bg-bot) 100%);
   font-family: 'Jua', sans-serif;
-  color: #404040;
+  color: var(--f-ink);
   display: flex;
   flex-direction: column;
-  padding: 26px 46px 28px;
+  padding: 24px 42px 26px;
   gap: 18px;
   box-sizing: border-box;
   overflow: hidden;
@@ -20,11 +72,12 @@
   font-family: inherit;
   cursor: pointer;
   touch-action: manipulation;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background-color .15s ease;
 }
 
 .fsu-wrap button:focus-visible,
 .fsu-wrap input:focus-visible {
-  outline: 5px solid #FFB000;
+  outline: 4px solid var(--f-sun);
   outline-offset: 3px;
 }
 
@@ -32,32 +85,37 @@
 .fsu-top {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--f-gap-2);
   flex: none;
 }
 
 .fsu-tabs {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .fsu-tab {
-  min-height: 70px;
+  min-height: 68px;
   padding: 0 38px;
-  border-radius: 999px;
-  border: 4px solid #CFE6F5;
-  background: #fff;
-  color: #404040;
-  font-size: 36px;
-  box-shadow: 0 6px 0 #CBEAF7;
+  border-radius: var(--f-r-pill);
+  border: 4px solid var(--f-line);
+  background: var(--f-surf);
+  color: var(--f-ink);
+  font-size: 34px;
+  box-shadow: 0 5px 0 #C5E0F3;
+}
+
+.fsu-tab:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #C5E0F3;
 }
 
 .fsu-tab.fsu-on {
-  background: #00B0F0;
-  border-color: #00B0F0;
+  background: var(--f-sky);
+  border-color: var(--f-sky);
   color: #fff;
-  box-shadow: 0 6px 0 #0089BC;
+  box-shadow: 0 5px 0 var(--f-sky-dk);
 }
 
 .fsu-top-sp {
@@ -67,23 +125,33 @@
 .fsu-alt {
   min-height: 54px;
   padding: 0 22px;
-  border-radius: 999px;
-  border: 3px solid #B7DDF0;
-  background: #fff;
-  color: #007FAF;
-  font-size: 24px;
+  border-radius: var(--f-r-pill);
+  border: 3px solid var(--f-line-strong);
+  background: var(--f-surf);
+  color: var(--f-sky-dk);
+  font-size: 23px;
+  box-shadow: var(--f-sh-sm);
+}
+
+.fsu-alt:hover {
+  background: var(--f-sky-soft);
 }
 
 .fsu-x {
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
-  border: 4px solid #D5DEE3;
-  background: #fff;
+  border: 4px solid var(--f-line);
+  background: var(--f-surf);
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  box-shadow: var(--f-sh-sm);
+}
+
+.fsu-x:hover {
+  background: var(--f-surf-soft);
 }
 
 /* 본문 공통 */
@@ -91,17 +159,18 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 22px;
+  gap: var(--f-gap-3);
 }
 
 .fsu-card {
-  background: #fff;
-  border-radius: 34px;
-  padding: 24px 28px;
-  box-shadow: 0 10px 0 #CBEAF7;
+  background: var(--f-surf);
+  border-radius: var(--f-r-xl);
+  border: 2px solid rgba(255, 255, 255, .9);
+  padding: 22px 26px;
+  box-shadow: var(--f-sh-md);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--f-gap-2);
   box-sizing: border-box;
 }
 
@@ -113,39 +182,42 @@
 .fsu-step {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 34px;
+  gap: 12px;
+  font-size: 32px;
+  color: var(--f-ink);
 }
 
 .fsu-step i {
   font-style: normal;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: #00B0F0;
+  background: var(--f-sky);
   color: #fff;
-  font-size: 26px;
+  font-size: 25px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  box-shadow: 0 3px 0 var(--f-sky-dk);
 }
 
 .fsu-hint {
   margin: 0;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 20px;
-  color: #5A6874;
-  line-height: 1.4;
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--f-ink-2);
+  line-height: 1.45;
 }
 
 /* 특수학급 탭 */
 .fsu-left {
-  width: 460px;
+  width: 452px;
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--f-gap-3);
 }
 
 .fsu-right {
@@ -162,21 +234,22 @@
 }
 
 .fsu-room-btn {
-  flex: 1 1 180px;
-  min-height: 84px;
+  flex: 1 1 176px;
+  min-height: 82px;
   padding: 14px 18px;
-  border-radius: 26px;
-  border: 4px solid #D5DEE3;
-  background: #fff;
-  color: #404040;
-  font-size: 32px;
+  border-radius: var(--f-r-lg);
+  border: 4px solid var(--f-line);
+  background: var(--f-surf);
+  color: var(--f-ink);
+  font-size: 30px;
+  box-shadow: 0 4px 0 #D8E6F2;
 }
 
 .fsu-room-btn.fsu-on {
-  background: #E5F7FE;
-  border: 6px solid #00B0F0;
-  color: #007FAF;
-  box-shadow: 0 0 0 6px #BDEBFC;
+  background: var(--f-sky-soft);
+  border: 5px solid var(--f-sky);
+  color: var(--f-sky-dk);
+  box-shadow: 0 0 0 5px var(--f-sky-ring);
 }
 
 .fsu-nums {
@@ -186,25 +259,27 @@
 }
 
 .fsu-num-btn {
-  width: 82px;
-  height: 82px;
-  border-radius: 24px;
-  border: 4px solid #D5DEE3;
-  background: #fff;
-  color: #404040;
-  font-size: 38px;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--f-r-md);
+  border: 4px solid var(--f-line);
+  background: var(--f-surf);
+  color: var(--f-ink);
+  font-size: 36px;
+  box-shadow: 0 4px 0 #D8E6F2;
 }
 
 .fsu-num-btn.fsu-on {
-  background: #00B0F0;
-  border-color: #00B0F0;
+  background: var(--f-sky);
+  border-color: var(--f-sky);
   color: #fff;
-  box-shadow: 0 5px 0 #0089BC;
+  box-shadow: 0 5px 0 var(--f-sky-dk);
 }
 
 .fsu-num-btn:disabled {
-  opacity: .45;
+  opacity: .42;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 /* 교실 종합표 */
@@ -212,14 +287,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .fsu-sum-tip {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 19px;
-  color: #5A6874;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--f-ink-2);
 }
 
 .fsu-sum-wrap {
@@ -243,68 +319,69 @@ table.fsu-sum {
 }
 
 .fsu-sum thead th {
-  font-size: 24px;
-  color: #35465A;
-  background: #F2F9FD;
-  border-radius: 14px;
+  font-size: 23px;
+  color: var(--f-ink);
+  background: var(--f-surf-soft);
+  border-radius: var(--f-r-sm);
 }
 
 .fsu-sum thead th small {
   display: block;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 15px;
-  color: #6B7A88;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--f-ink-3);
 }
 
 .fsu-sum thead th.fsu-today {
-  background: #1D4F91;
+  background: var(--f-gn-dk);
   color: #fff;
 }
 
 .fsu-sum thead th.fsu-today small {
-  color: #D7E8FF;
+  color: #CFE3FF;
 }
 
 .fsu-sum .fsu-corner,
 .fsu-sum .fsu-rowh {
-  width: 82px;
+  width: 80px;
 }
 
 .fsu-sum .fsu-rowh {
-  font-size: 20px;
-  color: #5A6874;
-  background: #F6FAFC;
-  border-radius: 12px;
+  font-size: 19px;
+  color: var(--f-ink-2);
+  background: var(--f-surf-soft);
+  border-radius: var(--f-r-xs);
 }
 
 .fsu-scell {
   vertical-align: top;
   padding: 6px 8px;
-  border: 3px solid #D8E4EC;
-  border-radius: 16px;
-  background: #FAFCFE;
+  border: 3px solid var(--f-line);
+  border-radius: var(--f-r-sm);
+  background: var(--f-surf-soft);
 }
 
 .fsu-scell.fsu-today {
-  background: #EEF6FF;
-  border-color: #7DB0E8;
+  background: var(--f-gn-soft);
+  border-color: var(--f-gn-line);
 }
 
 @keyframes fsu-now-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px #00B0F0; }
-  50% { box-shadow: 0 0 0 7px rgba(0, 176, 240, .45); }
+  0%, 100% { box-shadow: 0 0 0 3px var(--f-sky); }
+  50% { box-shadow: 0 0 0 7px rgba(30, 167, 225, .38); }
 }
 
 .fsu-scell.fsu-now {
-  border-color: #0089BC;
-  background: #E0F5FE;
-  animation: fsu-now-pulse 2.4s ease-in-out infinite;
+  border-color: var(--f-sky-dk);
+  background: var(--f-sky-soft);
+  animation: fsu-now-pulse 2.6s ease-in-out infinite;
 }
 
 .fsu-scell.fsu-over {
-  border-color: #D92D20;
+  border-color: var(--f-warn);
   border-width: 4px;
-  background: #FEF3F2;
+  background: var(--f-warn-soft);
 }
 
 .fsu-shead {
@@ -316,27 +393,27 @@ table.fsu-sum {
 }
 
 .fsu-scnt {
-  font-size: 18px;
-  color: #1F4E70;
+  font-size: 17px;
+  color: var(--f-ink);
 }
 
 .fsu-scnt.fsu-zero {
-  color: #9AA7B2;
+  color: var(--f-ink-3);
 }
 
 .fsu-now-tag {
-  font-size: 14px;
+  font-size: 13px;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: #0089BC;
+  border-radius: var(--f-r-pill);
+  background: var(--f-sky-dk);
   color: #fff;
 }
 
 .fsu-over-tag {
-  font-size: 14px;
+  font-size: 13px;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: #D92D20;
+  border-radius: var(--f-r-pill);
+  background: var(--f-warn);
   color: #fff;
   margin-left: auto;
 }
@@ -352,17 +429,17 @@ table.fsu-sum {
   align-items: center;
   gap: 4px;
   padding: 2px 8px 2px 4px;
-  border-radius: 999px;
-  border: 2px solid #C6DFCE;
-  background: #fff;
-  color: #264A32;
+  border-radius: var(--f-r-pill);
+  border: 2px solid #C2E1CB;
+  background: var(--f-surf);
+  color: var(--f-sp-dk);
   font-size: 16px;
   max-width: 100%;
 }
 
 .fsu-chip:hover {
-  border-color: #2E8B3E;
-  background: #EAF8ED;
+  border-color: var(--f-sp);
+  background: var(--f-sp-soft);
 }
 
 .fsu-chip img,
@@ -385,8 +462,8 @@ table.fsu-sum {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
-  color: #6B7A88;
+  font-size: 30px;
+  color: var(--f-ink-3);
 }
 
 /* 학생별 탭 — 교실 미선택 안내 */
@@ -403,15 +480,15 @@ table.fsu-sum {
 
 .fsu-empty-msg {
   margin: 0;
-  font-size: 40px;
-  color: #35465A;
+  font-size: 38px;
+  color: var(--f-ink);
 }
 
 /* 학생별 탭 — 본문 */
 .fsu-slist-card {
-  width: 268px;
+  width: 262px;
   flex: none;
-  padding: 20px 18px;
+  padding: 18px 16px;
   min-height: 0;
 }
 
@@ -424,13 +501,13 @@ table.fsu-sum {
 
 .fsu-slist-head b {
   font-weight: 400;
-  font-size: 28px;
-  color: #007FAF;
+  font-size: 27px;
+  color: var(--f-sky-dk);
 }
 
 .fsu-slist-head span {
-  font-size: 22px;
-  color: #5A6874;
+  font-size: 21px;
+  color: var(--f-ink-2);
 }
 
 .fsu-slist {
@@ -439,7 +516,7 @@ table.fsu-sum {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   padding: 2px;
 }
 
@@ -447,24 +524,24 @@ table.fsu-sum {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 22px;
-  border: 4px solid #E2ECF2;
-  background: #FAFCFE;
-  color: #404040;
+  padding: 9px 12px;
+  border-radius: var(--f-r-md);
+  border: 3px solid var(--f-line);
+  background: var(--f-surf-soft);
+  color: var(--f-ink);
   text-align: left;
 }
 
 .fsu-sitem.fsu-on {
-  border-color: #00B0F0;
-  background: #E5F7FE;
-  box-shadow: 0 4px 0 #BDEBFC;
+  border-color: var(--f-sky);
+  background: var(--f-sky-soft);
+  box-shadow: 0 4px 0 var(--f-sky-ring);
 }
 
 .fsu-sitem img,
 .fsu-sitem svg {
-  width: 50px;
-  height: 64px;
+  width: 48px;
+  height: 62px;
   flex: none;
   display: block;
 }
@@ -477,7 +554,7 @@ table.fsu-sum {
 
 .fsu-smeta b {
   font-weight: 400;
-  font-size: 26px;
+  font-size: 25px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -485,8 +562,9 @@ table.fsu-sum {
 
 .fsu-smeta small {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 17px;
-  color: #5A6874;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--f-ink-2);
 }
 
 .fsu-sdetail {
@@ -494,43 +572,45 @@ table.fsu-sum {
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: 520px 1fr;
-  gap: 20px;
+  grid-template-columns: 500px 1fr;
+  gap: var(--f-gap-3);
 }
 
 .fsu-scol {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-height: 0;
 }
 
 .fsu-sec-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .fsu-sec-head b {
   font-weight: 400;
-  font-size: 28px;
-  color: #35465A;
+  font-size: 26px;
+  color: var(--f-ink);
 }
 
 .fsu-sec-head small {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 18px;
-  color: #5A6874;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--f-ink-2);
 }
 
 .fsu-rule {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 19px;
-  color: #B42318;
-  background: #FEF3F2;
-  border: 2px solid #FECDCA;
-  border-radius: 999px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--f-warn-dk);
+  background: var(--f-warn-soft);
+  border: 2px solid var(--f-warn-line);
+  border-radius: var(--f-r-pill);
   padding: 2px 12px;
 }
 
@@ -538,7 +618,7 @@ table.fsu-sum {
 .fsu-card-char {
   flex: 1;
   min-height: 0;
-  padding: 18px 22px;
+  padding: 16px 20px;
 }
 
 .fsu-cgrid {
@@ -557,22 +637,22 @@ table.fsu-sum {
   align-items: center;
   gap: 2px;
   padding: 6px 4px;
-  border-radius: 16px;
-  border: 3px solid #E2E8EE;
-  background: #fff;
-  color: #404040;
+  border-radius: var(--f-r-sm);
+  border: 3px solid var(--f-line);
+  background: var(--f-surf);
+  color: var(--f-ink);
 }
 
 .fsu-cbtn img,
 .fsu-cbtn svg {
-  width: 54px;
-  height: 70px;
+  width: 52px;
+  height: 68px;
   display: block;
 }
 
 .fsu-cbtn span {
   font-size: 15px;
-  color: #4A5A6A;
+  color: var(--f-ink-2);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -580,14 +660,14 @@ table.fsu-sum {
 }
 
 .fsu-cbtn.fsu-on {
-  border-color: #00B0F0;
-  background: #E5F7FE;
-  box-shadow: 0 0 0 3px #BDEBFC;
+  border-color: var(--f-sky);
+  background: var(--f-sky-soft);
+  box-shadow: 0 0 0 3px var(--f-sky-ring);
 }
 
 /* (나) 별칭 */
 .fsu-card-nick {
-  padding: 18px 22px;
+  padding: 16px 20px;
   gap: 10px;
 }
 
@@ -600,56 +680,59 @@ table.fsu-sum {
 .fsu-input {
   flex: 1;
   min-width: 0;
-  height: 58px;
+  height: 54px;
   padding: 0 16px;
-  border-radius: 18px;
-  border: 4px solid #00B0F0;
+  border-radius: var(--f-r-sm);
+  border: 3px solid var(--f-sky);
+  background: var(--f-surf);
   font-family: 'Jua', sans-serif;
-  font-size: 28px;
-  color: #404040;
+  font-size: 26px;
+  color: var(--f-ink);
   box-sizing: border-box;
 }
 
 .fsu-warn {
   margin: 0;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 18px;
-  color: #912018;
-  background: #FEF3F2;
-  border: 2px solid #FECDCA;
-  border-radius: 14px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--f-warn-dk);
+  background: var(--f-warn-soft);
+  border: 2px solid var(--f-warn-line);
+  border-radius: var(--f-r-sm);
   padding: 8px 12px;
 }
 
 .fsu-ok {
   margin: 0;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 18px;
-  color: #14532D;
-  background: #E2F5E5;
-  border-radius: 14px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--f-sp-dk);
+  background: var(--f-sp-soft);
+  border-radius: var(--f-r-sm);
   padding: 8px 12px;
 }
 
 /* (다) 원반 */
 .fsu-card-ban {
-  padding: 18px 22px;
+  padding: 16px 20px;
   gap: 10px;
 }
 
 .fsu-ban-now {
   font-size: 22px;
-  color: #007FAF;
+  color: var(--f-sky-dk);
 }
 
 .fsu-mini-warn {
   margin-left: auto;
   padding: 4px 12px;
-  border-radius: 12px;
-  border: 2px solid #E8B4B4;
-  background: #FEF3F2;
-  color: #912018;
-  font-size: 18px;
+  border-radius: var(--f-r-xs);
+  border: 2px solid var(--f-warn-line);
+  background: var(--f-warn-soft);
+  color: var(--f-warn-dk);
+  font-size: 17px;
 }
 
 .fsu-ban-row {
@@ -660,32 +743,35 @@ table.fsu-sum {
 }
 
 .fsu-pill {
-  min-width: 68px;
-  height: 50px;
+  min-width: 66px;
+  height: 48px;
   padding: 0 12px;
-  border-radius: 16px;
-  border: 3px solid #D5DEE3;
-  background: #fff;
-  color: #404040;
-  font-size: 22px;
+  border-radius: var(--f-r-sm);
+  border: 3px solid var(--f-line);
+  background: var(--f-surf);
+  color: var(--f-ink);
+  font-size: 21px;
 }
 
 .fsu-pill.fsu-on {
-  background: #00B0F0;
-  border-color: #00B0F0;
+  background: var(--f-sky);
+  border-color: var(--f-sky);
   color: #fff;
+  box-shadow: 0 3px 0 var(--f-sky-dk);
 }
 
 .fsu-ban-empty {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 19px;
-  color: #7A8794;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--f-ink-3);
 }
 
 /* (라) 원반 주간 시간표 */
 .fsu-card-tt {
   min-height: 0;
-  padding: 20px 24px;
+  padding: 18px 22px;
+  gap: 10px;
 }
 
 .fsu-tt-top {
@@ -699,14 +785,14 @@ table.fsu-sum {
 .fsu-tt-title {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .fsu-tt-title b {
   font-weight: 400;
-  font-size: 30px;
-  color: #35465A;
+  font-size: 28px;
+  color: var(--f-ink);
 }
 
 .fsu-leg {
@@ -717,7 +803,7 @@ table.fsu-sum {
 
 .fsu-tt-acts {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .fsu-tt-wrap {
@@ -730,7 +816,7 @@ table.fsu-tt {
   width: 100%;
   height: 100%;
   border-collapse: separate;
-  border-spacing: 6px;
+  border-spacing: 7px;
   table-layout: fixed;
 }
 
@@ -741,156 +827,329 @@ table.fsu-tt {
 }
 
 .fsu-tt thead th {
-  font-size: 24px;
-  color: #35465A;
-  background: #F2F9FD;
-  border-radius: 14px;
+  font-size: 23px;
+  color: var(--f-ink);
+  background: var(--f-surf-soft);
+  border-radius: var(--f-r-sm);
 }
 
 .fsu-tt thead th small {
   display: block;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 15px;
-  color: #6B7A88;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--f-ink-3);
 }
 
 .fsu-tt thead th.fsu-today {
-  background: #1D4F91;
+  background: var(--f-gn-dk);
   color: #fff;
+  box-shadow: 0 3px 0 #103364;
 }
 
 .fsu-tt thead th.fsu-today small {
-  color: #D7E8FF;
+  color: #CFE3FF;
 }
 
 .fsu-tt .fsu-corner,
 .fsu-tt .fsu-rowh {
-  width: 78px;
+  width: 72px;
 }
 
 .fsu-tt .fsu-rowh {
-  font-size: 20px;
-  color: #5A6874;
-  background: #F6FAFC;
-  border-radius: 12px;
+  font-size: 19px;
+  color: var(--f-ink-2);
+  background: var(--f-surf-soft);
+  border-radius: var(--f-r-xs);
 }
 
+/* 주간 시간표 칸 */
 .fsu-tcell {
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 92px;
   padding: 8px 6px;
-  border-radius: 16px;
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
   box-sizing: border-box;
+  box-shadow: 0 3px 0 rgba(28, 53, 84, .08);
+}
+
+.fsu-tcell:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(28, 53, 84, .14);
+}
+
+.fsu-tcell:active {
+  transform: translateY(1px);
+}
+
+.fsu-cell-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .fsu-tcell.fsu-come {
-  border: 4px solid #2E8B3E;
-  background: #E2F5E5;
-  color: #14532D;
+  border: 4px solid var(--f-sp);
+  background: var(--f-sp-soft);
+  color: var(--f-sp-dk);
+  box-shadow: 0 0 0 2px rgba(35, 144, 71, .16), 0 4px 10px rgba(35, 144, 71, .14);
 }
 
 .fsu-tcell.fsu-gen {
-  border: 3px solid #9CC2E8;
-  background: #F2F7FD;
-  color: #1E4273;
+  border: 3px solid var(--f-gn-line);
+  background: var(--f-gn-soft);
+  color: var(--f-gn-dk);
 }
 
 .fsu-tcell.fsu-today {
-  box-shadow: 0 0 0 3px #1D4F91;
+  box-shadow: 0 0 0 3px var(--f-gn-dk), 0 5px 12px rgba(26, 77, 143, .18);
+}
+
+.fsu-tcell.fsu-come.fsu-today {
+  box-shadow: 0 0 0 3px var(--f-gn-dk), 0 0 0 6px rgba(35, 144, 71, .22);
 }
 
 .fsu-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 18px;
+  gap: 4px;
+  font-size: 16px;
   line-height: 1;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--f-r-pill);
+  letter-spacing: -.01em;
 }
 
 .fsu-badge i {
   font-style: normal;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .fsu-badge-sp {
-  background: #2E8B3E;
+  background: var(--f-sp);
   color: #fff;
 }
 
 .fsu-badge-gn {
-  background: #2E6FBE;
+  background: var(--f-gn);
   color: #fff;
 }
 
 .fsu-sub {
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
   font-weight: 700;
-  font-size: 20px;
+  font-size: 19px;
   word-break: keep-all;
   line-height: 1.2;
 }
 
+/* 교과서 모양 카드가 들어간 칸 */
+.fsu-tcell.fsu-hascard {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.fsu-tcell .fsu-tbk {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fsu-tcell.fsu-hascard .ftb {
+  border-radius: 13px;
+}
+
+.fsu-tcell.fsu-hascard .fsu-badge {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  font-size: 13px;
+  padding: 4px 8px;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(18, 38, 63, .28), 0 0 0 2px rgba(255, 255, 255, .92);
+}
+
+.fsu-tcell.fsu-hascard .fsu-chgtag {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  z-index: 2;
+  box-shadow: 0 2px 5px rgba(18, 38, 63, .22), 0 0 0 2px rgba(255, 255, 255, .9);
+}
+
 /* 공용 단추 */
 .fsu-btn {
-  min-height: 54px;
-  padding: 0 20px;
-  border-radius: 18px;
-  border: 3px solid #CFE0EC;
-  background: #F4F9FD;
-  color: #1F4E70;
-  font-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: var(--f-r-sm);
+  border: 3px solid var(--f-line-strong);
+  background: var(--f-surf-soft);
+  color: var(--f-ink);
+  font-size: 22px;
+  box-shadow: 0 3px 0 #C5DDF0;
+}
+
+.fsu-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #C5DDF0;
 }
 
 .fsu-btn-main {
-  background: #00B0F0;
-  border-color: #0089BC;
+  background: var(--f-sky);
+  border-color: var(--f-sky-dk);
   color: #fff;
+  box-shadow: 0 3px 0 var(--f-sky-dk);
 }
 
 .fsu-btn-sp {
-  background: #2E8B3E;
-  border-color: #1F6B2D;
+  background: var(--f-sp);
+  border-color: var(--f-sp-dk);
   color: #fff;
+  box-shadow: 0 3px 0 var(--f-sp-dk);
 }
 
 .fsu-btn-quiet {
-  background: #F5F7F9;
-  border-color: #D5DEE3;
-  color: #5A6874;
+  background: var(--f-surf);
+  border-color: var(--f-line);
+  color: var(--f-ink-2);
+  box-shadow: 0 3px 0 #D8E4EE;
 }
 
 .fsu-btn-warn {
-  background: #D92D20;
-  border-color: #B42318;
+  background: var(--f-warn);
+  border-color: var(--f-warn-dk);
   color: #fff;
+  box-shadow: 0 3px 0 var(--f-warn-dk);
 }
 
-/* 교실 바꾸기 확인 창 */
+/* 주마다 바꾸는 시간표 도구 줄 */
+.fsu-weekbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--f-r-md);
+  background: var(--f-surf-soft);
+  border: 2px solid var(--f-line);
+}
+
+.fsu-weekbar .fsu-btn {
+  min-height: 44px;
+  font-size: 19px;
+  padding: 0 13px;
+}
+
+.fsu-btn-edit svg {
+  flex: none;
+}
+
+.fsu-wk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fsu-wk-now {
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--f-ink);
+  min-width: 88px;
+  text-align: center;
+  padding: 6px 12px;
+  border-radius: var(--f-r-sm);
+  background: var(--f-surf);
+  border: 3px solid var(--f-line);
+}
+
+.fsu-wk-now.fsu-on {
+  background: var(--f-sun-soft);
+  border-color: var(--f-sun);
+  color: #8A4B00;
+}
+
+.fsu-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.fsu-base-t {
+  font-family: 'Gowun Dodum', 'Jua', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--f-ink-2);
+}
+
+.fsu-edit-hint {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--f-r-sm);
+  background: var(--f-sun-soft);
+  color: #8A4B00;
+}
+
+.fsu-tcell.fsu-editing {
+  cursor: pointer;
+  border-style: dashed;
+}
+
+.fsu-tcell.fsu-chg {
+  outline: 3px solid var(--f-sun-dk);
+  outline-offset: -3px;
+}
+
+.fsu-chgtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: var(--f-r-pill);
+  background: #FFE5BA;
+  color: #7A3E00;
+}
+
+.fsu-chgtag svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+/* 교실 바꾸기 · 과목 고르기 확인 창 */
 .fsu-confirm-ov {
   position: absolute;
   inset: 0;
   z-index: 10;
-  background: rgba(20, 32, 48, .48);
+  background: rgba(18, 38, 63, .46);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .fsu-confirm-box {
-  background: #fff;
-  border-radius: 34px;
-  border: 5px solid #00B0F0;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .28);
-  padding: 36px 44px;
-  max-width: 620px;
+  background: var(--f-surf);
+  border-radius: var(--f-r-xl);
+  border: 5px solid var(--f-sky);
+  box-shadow: var(--f-sh-lg);
+  padding: 34px 42px;
+  max-width: 600px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -899,32 +1158,132 @@ table.fsu-tt {
 
 .fsu-confirm-box b {
   font-weight: 400;
-  font-size: 38px;
-  color: #35465A;
+  font-size: 36px;
+  color: var(--f-ink);
 }
 
 .fsu-confirm-box p {
   margin: 0;
   font-family: 'Gowun Dodum', 'Jua', sans-serif;
-  font-size: 24px;
-  color: #5A6874;
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--f-ink-2);
 }
 
 .fsu-confirm-btns {
   display: flex;
   justify-content: center;
-  gap: 16px;
-  margin-top: 8px;
+  gap: 14px;
+  margin-top: 6px;
 }
 
 .fsu-confirm-btns .fsu-btn {
-  min-width: 180px;
-  min-height: 64px;
-  font-size: 28px;
+  min-width: 170px;
+  min-height: 60px;
+  font-size: 26px;
+}
+
+.fsu-pick-box {
+  background: var(--f-surf);
+  border-radius: var(--f-r-lg);
+  border: 5px solid var(--f-sun);
+  box-shadow: var(--f-sh-lg);
+  padding: 22px 26px;
+  width: min(760px, 94%);
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.fsu-pick-box > b {
+  font-weight: 400;
+  font-size: 29px;
+  color: var(--f-ink);
+}
+
+.fsu-pscope {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fsu-pgroups {
+  border-top: 2px dashed var(--f-line);
+  border-bottom: 2px dashed var(--f-line);
+  padding: 8px 0;
+}
+
+.fsu-pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  min-height: 90px;
+  padding: 2px;
+}
+
+.fsu-pbtn {
+  min-height: 48px;
+  border-radius: var(--f-r-sm);
+  border: 3px solid var(--f-line);
+  background: var(--f-surf-soft);
+  color: var(--f-ink);
+  font-size: 19px;
+  font-family: 'Gowun Dodum', 'Jua', sans-serif;
+  font-weight: 700;
+  padding: 0 8px;
+}
+
+.fsu-pbtn:hover {
+  border-color: var(--f-sky);
+  background: var(--f-sky-soft);
+}
+
+.fsu-pbtn:active {
+  background: var(--f-sky-ring);
+}
+
+.fsu-pfree {
+  display: flex;
+  gap: 8px;
+}
+
+.fsu-pfree .fsu-input {
+  flex: 1;
+}
+
+.fsu-pick-box .fsu-confirm-btns {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+
+.fsu-pick-box .fsu-confirm-btns .fsu-btn {
+  min-width: 120px;
+  min-height: 50px;
+  font-size: 21px;
+}
+
+.fsu-pmine {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.fsu-pdel {
+  width: 36px;
+  border-radius: var(--f-r-xs);
+  border: 3px solid var(--f-warn-line);
+  background: var(--f-warn-soft);
+  color: var(--f-warn-dk);
+  font-size: 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fsu-scell.fsu-now {
     animation: none;
+  }
+  .fsu-wrap button {
+    transition: none;
   }
 }
