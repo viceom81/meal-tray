@@ -24,7 +24,8 @@
   })();
   var DAYS = ['월', '화', '수', '목', '금'];
   var CAP_LIMIT = 6;
-  var X_SVG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#404040" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1C3554" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var PEN_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16l-4 1 1-4z"/></svg>';
 
   function F() { return G.JMFlag || null; }
   function FS() { return G.JMFlagStudent || null; }
@@ -220,7 +221,7 @@
           ? '<span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>'
           : '<span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span>';
         var subTxt = s ? (sub || (st.week ? '' : '…')) : '';
-        var mark = chg ? '<span class="fsu-chgtag"><i aria-hidden="true">✎</i> ' + (cell.source === 'weekly' ? '매주' : '이번 주만') + '</span>' : '';
+        var mark = chg ? '<span class="fsu-chgtag">' + PEN_SVG + '<span>' + (cell.source === 'weekly' ? '매주' : '이번 주만') + '</span></span>' : '';
         var aria, key;
         if (st.edit) {
           key = 'e-' + x.d + '-' + p;
@@ -232,7 +233,10 @@
         var TB = G.JMFlagTextbook, cardH = (TB && sub && !cell.removed) ? TB.card(sub, s ? s.g : 0) : '';
         if (cardH) cls += ' fsu-hascard';
         h += '<td><button type="button" class="' + cls + '" data-fsu="' + key + '" aria-pressed="' + (st.edit ? 'false' : on) + '" aria-label="' + esc(aria) + '">' +
-          (cardH ? '<span class="fsu-tbk">' + cardH + '</span>' + badge + mark : badge + '<span class="fsu-sub">' + esc(subTxt) + '</span>' + mark) + '</button></td>';
+          (cardH
+            ? '<span class="fsu-tbk">' + cardH + '</span>' + badge + mark
+            : '<span class="fsu-cell-in">' + badge + '<span class="fsu-sub">' + esc(subTxt) + '</span>' + mark + '</span>') +
+          '</button></td>';
       });
       h += '</tr>';
     }
@@ -242,7 +246,7 @@
   function renderWeekBar(s) {
     var w = st.wk || 0;
     return '<div class="fsu-weekbar">' +
-      '<button type="button" class="fsu-btn' + (st.edit ? ' fsu-btn-main' : '') + '" data-fsu="edit-toggle"' + (s ? '' : ' disabled') + ' aria-pressed="' + !!st.edit + '" aria-label="과목 바꾸기 ' + (st.edit ? '끝내기' : '시작') + '"><i aria-hidden="true">✏️</i> ' + (st.edit ? '바꾸기 끝내기' : '과목 바꾸기') + '</button>' +
+      '<button type="button" class="fsu-btn fsu-btn-edit' + (st.edit ? ' fsu-btn-main' : '') + '" data-fsu="edit-toggle"' + (s ? '' : ' disabled') + ' aria-pressed="' + !!st.edit + '" aria-label="과목 바꾸기 ' + (st.edit ? '끝내기' : '시작') + '">' + PEN_SVG + '<span>' + (st.edit ? '바꾸기 끝내기' : '과목 바꾸기') + '</span></button>' +
       '<span class="fsu-wk"><button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-prev" aria-label="지난 주 보기">◀</button>' +
       '<b class="fsu-wk-now' + (w === 0 ? ' fsu-on' : '') + '">' + weekLabel() + '</b>' +
       '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-next" aria-label="다음 주 보기">▶</button>' +
