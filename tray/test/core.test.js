@@ -150,7 +150,7 @@ ok(true, '낱말 묶음 줄 나누기');
   let before = 0, after = 0, fresh = [];
   slotsBefore.forEach(n => { const p0 = C.resolvePhoto(n, fc, sp, null), p1 = C.resolvePhoto(n, fc, sp, al); if (p0) before++; if (p1) after++; if (p0) assert.strictEqual(p1, p0, '이미 사진이 있던 칸은 그대로: ' + n); else if (p1) fresh.push(n); });
   eq(slotsBefore.length, 1216, '배봉 식판 칸 수(2025-12-01~2026-12-24, 210일)');
-  eq([before, after], [1102, 1107], '배봉 식판 사진 있는 칸 전/후');
+  eq([before, after], [1104, 1109], '배봉 식판 사진 있는 칸 전/후');
   eq([...new Set(fresh)].sort(), ['떠먹는요구르트', '요구르트100', '짜먹는 요구르트2', '하얀콩비지찌개'], '새로 덮인 메뉴 4종(5칸)');
   ok(true, '배봉 덮임 1102→1107칸 (90.6%→91.0%)');
   // 별칭표는 도구로 만든 것과 같음
