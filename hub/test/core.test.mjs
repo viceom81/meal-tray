@@ -133,6 +133,10 @@ section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
   const man = JSON.parse(fs.readFileSync(path.join(HUB, 'manifest.webmanifest'), 'utf8'));
   eq([man.name, man.short_name, man.display, man.scope, man.id], ['지구별 LAB 통합 관리', 'LAB 관리', 'standalone', './', './'], 'manifest 이름·standalone·범위');
   ok(/^\.\/(\?[\w=&]*)?$/.test(man.start_url) && man.theme_color && man.background_color, 'start_url 이 hub/ 안(./) · 색 있음');
+  // 허브 앱을 다시 켜면 다른 화면(예: 정문 상황판)이 남아 있던 창도 허브 첫 화면으로 돌아와요
+  eq(man.launch_handler && man.launch_handler.client_mode, 'navigate-existing', 'launch_handler: 다시 켜면 허브 첫 화면으로');
+  const gate = fs.readFileSync(path.join(HUB, 'gate', 'gate.js'), 'utf8');
+  ok(/display-mode: standalone/.test(gate) && /a\.target = '_blank'/.test(gate) && /a\.rel = 'noopener'/.test(gate), '입구(gate): 앱 창에서는 상황판을 새 창으로 열어 허브 창을 덮지 않음');
   const sizes = (p) => man.icons.filter(i => i.purpose === p).map(i => i.sizes).sort();
   eq(sizes('any'), ['192x192', '512x512'], '아이콘 any 192·512');
   eq(sizes('maskable'), ['192x192', '512x512'], '아이콘 maskable 192·512');
