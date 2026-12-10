@@ -183,5 +183,20 @@ section('앱으로 설치(PWA): manifest · sw · 설치 모듈');
   eq(st.JMInstall.btnHtml(), '', '설치해서 연 화면(standalone)에서는 단추 숨김');
 }
 
+section('카톡 공유 주소(링크 미리보기에 학교 이름이 나오는 주소)');
+{
+  const R = 'https://viceom81.github.io/meal-tray/';
+  eq(C.shareUrl({ id: 'baebong', share: 'baebong/' }, R), R + 'baebong/', '배봉초 = 입구 페이지 baebong/');
+  eq(C.shareUrl({ id: 'jeongmun' }, R), R + 'weather/', '정문(기본) = 정문 상황판 그대로');
+  eq(C.shareUrl({ id: 'newsch' }, R), null, '입구 페이지가 없는 학교 = 단추 없음');
+  eq([C.shareUrl({ id: 'x', share: '../evil/' }, R), C.shareUrl({ id: 'x', share: 'https://evil/' }, R), C.shareUrl({ id: 'x', share: 'a/b/' }, R)], [null, null, null], '이상한 share 값은 거부');
+  eq(C.shareUrl({ id: 'baebong', share: 'baebong/' }, 'http://localhost:8000/'), null, 'https 사이트가 아니면(시험 서버) 단추 없음');
+  const ix = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/index.json'), 'utf8'));
+  const bb = ix.schools.find((s) => s.id === 'baebong');
+  ok(bb && bb.share === 'baebong/' && fs.existsSync(path.join(ROOT, 'baebong/index.html')), 'index.json 배봉초 share = 실제 입구 페이지');
+  ok(/og:title" content="배봉초/.test(fs.readFileSync(path.join(ROOT, 'baebong/index.html'), 'utf8')), '입구 페이지에 배봉초 미리보기 태그');
+  ok(!ix.schools.find((s) => s.id === 'jeongmun').share, '정문 줄에는 share 없음(정문 그대로)');
+}
+
 console.log(fail ? `실패 ${fail} / ${n}` : `모두 통과 ${n}개`);
 assert.equal(fail, 0);

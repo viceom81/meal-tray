@@ -4,7 +4,7 @@
 // 바뀐 파일을 확인하고 승인하겠다고 한 뒤에만 돌리세요.   사용법: node tools/hub-health/approve.mjs [--note "이유"]
 import fs from 'node:fs';
 import path from 'node:path';
-import { sha256File, readJson } from './lib.mjs';
+import { protectHashFile, HASH_NORM, readJson } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const cfg = readJson(path.join(ROOT, 'hub/data/health-config.json'), null);
@@ -15,8 +15,8 @@ const files = {};
 for (const rel of cfg.protect) {
   const fp = path.join(ROOT, rel);
   if (!fs.existsSync(fp)) { console.error('없는 파일: ' + rel); process.exit(1); }
-  files[rel] = sha256File(fp);
+  files[rel] = protectHashFile(fp); // 캐시 번호는 빼고(허브 화면과 같은 방식)
 }
-const out = { v: 1, approvedAt: new Date().toISOString().slice(0, 10), note, files };
+const out = { v: 1, norm: HASH_NORM, approvedAt: new Date().toISOString().slice(0, 10), note, files };
 fs.writeFileSync(path.join(ROOT, 'hub/data/approved.json'), JSON.stringify(out, null, 2) + '\n');
 console.log('승인값을 갱신했어요(' + Object.keys(files).length + '개 파일): hub/data/approved.json');

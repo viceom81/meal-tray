@@ -41,6 +41,7 @@
 6. 서버(Apps Script) 요청에는 `school` 을 붙이고, 서버가 학교를 구분해 돌려주는지 확인하세요(옛 서버의 정문 값을 다른 학교에 쓰지 않기).
 7. 기억 칸(`jm.school`)·`localStorage` 로 학교를 정하는 코드를 **다시 만들지 마세요.** 시험: `node weather/test/school/school.test.mjs`, `python3 weather/test/school/school-isolation.pw.py [--baseline=<정문 스크린샷>]`.
 8. 정문 화면 회귀: 변경 전·후 정문 화면 스크린샷이 같아야 해요(시계 칸 제외).
+9. **카톡·문자 링크 미리보기**: 미리보기 수집기는 자바스크립트를 안 돌려서 `weather/?school=<id>` 는 늘 「정문학교 상황판」으로 나와요. 학교 입구 페이지 `<id>/index.html`(og 태그 + `../weather/?school=<id>` 로 이동, 예: `baebong/`)를 만들고 `index.json` 그 학교 줄에 `"share": "<id>/"` 를 적어요 → 허브 학교 카드에 「🔗 카톡 공유 주소 복사」 단추가 생겨요. 상황판 주소창의 주소를 복사해 보내면 정문 미리보기가 나와요.
 
 ## 4. 아직 섞일 수 있는 곳(남은 위험, 서버·정책은 사용자 결정)
 
