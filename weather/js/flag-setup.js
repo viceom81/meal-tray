@@ -236,9 +236,59 @@
     return h + '</tbody></table></div>';
   }
 
+  // ── 저장하기: 시간표 고친 것은 바로 이 기기에 적용되지만, 「저장하기」를 눌러야 저장으로 확정해요.
+  //    저장 안 하고 나가면 고치기 전 모습으로 되돌려요(고치기 전 모습을 st.snap 에 담아 둬요).
+  var K_SAVED = 'jm-weather.flag.tt.saved';
+  function savedMap() { try { var v = JSON.parse(localStorage.getItem(K_SAVED) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function savedAt(r, no) { var t = savedMap()[r + '|' + no]; return typeof t === 'number' ? t : 0; }
+  function putSavedAt(r, no, t) { var m = savedMap(); m[r + '|' + no] = t; try { localStorage.setItem(K_SAVED, JSON.stringify(m)); } catch (e) {} }
+  function savedText(t) {
+    var d = new Date(t), h = d.getHours(), ap = h < 12 ? '오전' : '오후', h12 = h % 12 === 0 ? 12 : h % 12, mi = d.getMinutes();
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ap + ' ' + h12 + ':' + (mi < 10 ? '0' : '') + mi + '에 저장했어요';
+  }
+  function beginEdit(s, t) {
+    if (!st || !s || !t || !t.listOverrides) return;
+    if (!st.snap) st.snap = { cls: clsObj(s), room: F().room(), no: st.no, list: t.listOverrides(clsObj(s)) };
+    st.dirty = true;
+  }
+  function revertEdit() {
+    var t = T(); if (st && st.snap && t && t.clearAllOverrides) {
+      var sn = st.snap;
+      try {
+        t.clearAllOverrides(sn.cls);
+        sn.list.forEach(function (o) {
+          var q = { classKey: sn.cls, scope: o.scope, date: o.date, weekday: o.weekday, period: o.period, place: o.place, note: o.note };
+          if (o.remove) q.remove = true; else q.subject = o.subject;
+          try { t.setOverride(q); } catch (e) {}
+        });
+      } catch (e) { console.warn('[되돌리기]', e); }
+    }
+    if (st) { st.snap = null; st.dirty = false; }
+  }
+  function renderSaveBar() {
+    var r = F() && F().room(), t = r ? savedAt(r, st.no) : 0;
+    var txt = st.dirty ? '저장 안 됨' : (t ? savedText(t) : '저장한 적 없어요');
+    var cl = st.dirty ? ' fsu-save-no' : (t ? ' fsu-save-ok' : '');
+    return '<span class="fsu-savebar" role="group" aria-label="시간표 저장">' +
+      '<span class="fsu-savestat' + cl + '" role="status" aria-live="polite">' + (st.dirty ? '●' : (t ? '✓' : '○')) + ' ' + txt + '</span>' +
+      '<button type="button" class="fsu-btn' + (st.dirty ? ' fsu-btn-main' : '') + '" data-fsu="save" aria-label="시간표 저장하기">저장하기</button></span>';
+  }
+  function renderLeave() {
+    if (!st || !st.leave) return '';
+    return '<div class="fsu-confirm-ov" role="alertdialog" aria-modal="true" aria-label="저장 확인">' +
+      '<div class="fsu-confirm-box"><b>저장 안 한 시간표가 있어요</b>' +
+      '<p>저장하지 않으면 시간표를 고치기 전 모습으로 되돌아가요.</p>' +
+      '<div class="fsu-confirm-btns">' +
+      '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="lv-save" data-focus aria-label="저장하고 계속하기">저장하고 계속</button>' +
+      '<button type="button" class="fsu-btn fsu-btn-warn" data-fsu="lv-drop" aria-label="저장하지 않고 계속하기, 고친 것은 되돌려져요">저장 안 하고 계속</button>' +
+      '<button type="button" class="fsu-btn" data-fsu="lv-back" aria-label="돌아가서 계속 고치기">돌아가기</button>' +
+      '</div></div></div>';
+  }
+
   function renderWeekBar(s) {
     var w = st.wk || 0;
     return '<div class="fsu-weekbar">' +
+      (s ? renderSaveBar() : '') +
       '<span class="fsu-wk"><button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-prev" aria-label="지난 주 보기">◀</button>' +
       '<b class="fsu-wk-now' + (w === 0 ? ' fsu-on' : '') + '">' + weekLabel() + '</b>' +
       '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-next" aria-label="다음 주 보기">▶</button>' +
@@ -247,7 +297,7 @@
         '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-neis" aria-label="이 주를 나이스에 등록된 시간표로 하기">나이스 시간표</button>' +
         '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-prev" aria-label="이 주를 지난 주 시간표와 똑같이 하기">전주 시간표</button></span>' : '') +
       '</div>' +
-      '<p class="fsu-hint fsu-edit-hint">' + PEN_SVG + ' 칸을 누르면 과목을 바꿀 수 있어요 · 오른쪽 위 「일반/특수」 딱지를 누르면 특수학급에 오는 시간이 바뀌어요</p>';
+      '<p class="fsu-hint fsu-edit-hint">' + PEN_SVG + ' 칸을 고친 뒤에는 「저장하기」를 눌러 주세요 · 오른쪽 위 「일반/특수」 딱지는 누르는 대로 바로 저장돼요</p>';
   }
 
   // 고르는 묶음: 교과 / 창체·특색 / 특수 교과 / 학교 행사 / 내가 쓴 것(이 기기에만 저장)
@@ -429,7 +479,7 @@
         '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</div>' +
       (isRoom ? renderRoomTab() : renderStudentTab()) +
-      renderConfirm() + renderPicker();
+      renderConfirm() + renderPicker() + renderLeave();
 
     var scChar2 = root.querySelector('.fsu-cgrid'); if (scChar2) scChar2.scrollTop = chScroll;
     var scList2 = root.querySelector('.fsu-slist'); if (scList2) scList2.scrollTop = lsScroll;
@@ -452,6 +502,22 @@
     var f = F(), fs = FS(); if (!st || !f) return;
     var m, r = f.room();
 
+    if (k === 'save') {
+      if (r) { putSavedAt(r, st.no, Date.now()); st.dirty = false; st.snap = null; render(); }
+      return;
+    }
+    if (k === 'lv-back') { st.leave = null; render(); return; }
+    if (k === 'lv-save' || k === 'lv-drop') {
+      var go = st.leave; st.leave = null;
+      if (k === 'lv-save') { if (r && st.snap) putSavedAt(st.snap.room, st.snap.no, Date.now()); st.dirty = false; st.snap = null; }
+      else { revertEdit(); syncAfterEdit(); }
+      if (go) act(go);
+      return;
+    }
+    if (st.dirty && !st.leave && (k === 'close' || k === 'roomwin' || k === 'cls' || k === 'tab-room' || /^(stu|sel)-\d+$/.test(k))) {
+      if (/^sel-(\d+)$/.test(k) && clampNo(r, +/^sel-(\d+)$/.exec(k)[1]) === st.no) return;
+      st.leave = k; render(); return;
+    }
     if (k === 'close') { close(); return; }
     if (k === 'roomwin') { close(); if (F() && F().openRoom) F().openRoom(true); return; }
     if (k === 'cls') {
@@ -551,6 +617,7 @@
     if (k === 'base-neis' || k === 'base-prev') {
       var s0 = r ? f.stu(r, st.no) : null, t0 = T();
       if (!s0 || !t0 || !t0.listOverrides) return;
+      beginEdit(s0, t0);
       var ck0 = clsObj(s0), cs = weekCols(st.wk), from = cs[0].ymd, to = cs[4].ymd;
       // 먼저 이 주에만 바꾼 것을 모두 지워서 나이스 시간표로 돌려요(매주 바꾼 것은 그대로)
       t0.listOverrides(ck0).forEach(function (o) {
@@ -599,6 +666,7 @@
       var s1 = r ? f.stu(r, st.no) : null, t1 = T(), pk = st.pick;
       if (!s1 || !t1 || !t1.setOverride) { st.pick = null; render(); return; }
       var ck = clsObj(s1);
+      if (!(k === 'pfree' && !(root.querySelector('#fsuSubIn') || {}).value)) beginEdit(s1, t1);
       try {
         if (k === 'preset') {
           t1.clearOverride({ classKey: ck, date: pk.ymd, weekday: pk.d, period: pk.p });
@@ -704,7 +772,8 @@
         e.stopPropagation();
         if (st && st.pick) { st.pick = null; render(); }
         else if (st && st.confirmRoom) { st.confirmRoom = null; render(); }
-        else close();
+        else if (st && st.leave) { st.leave = null; render(); }
+        else act('close');
       }
     };
     D.addEventListener('keydown', onKey, true);
