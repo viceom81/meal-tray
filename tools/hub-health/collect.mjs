@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { trackedFiles, under, sumBy, kstDay, readJson, sha256File } from './lib.mjs';
+import { trackedFiles, under, sumBy, kstDay, readJson, protectHashFile, HASH_NORM } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const args = process.argv.slice(2);
@@ -45,7 +45,7 @@ const topFiles = files.slice().sort((a, b) => b.bytes - a.bytes).slice(0, cfg.to
 
 /* ── 정문 파일 해시 ── */
 const hashes = {};
-for (const rel of cfg.protect || []) { const fp = path.join(ROOT, rel); hashes[rel] = fs.existsSync(fp) ? sha256File(fp) : null; }
+for (const rel of cfg.protect || []) { const fp = path.join(ROOT, rel); hashes[rel] = fs.existsSync(fp) ? protectHashFile(fp) : null; }
 
 /* ── 공개 API(저장소 크기·단위 사이트) — 실패해도 null ── */
 async function getJson(url) {
@@ -96,7 +96,7 @@ try { sha = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short=10', 'HEAD'])
 const out = {
   v: 1, generatedAt: now.toISOString(), source: { repo: repoName, sha },
   repo: { sizeKB: repoKB, publishBytes: total.bytes, trackedFiles: total.files },
-  folders, schools, topFiles, history, hashes, tests, units
+  folders, schools, topFiles, history, hashNorm: HASH_NORM, hashes, tests, units
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');

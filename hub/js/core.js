@@ -301,6 +301,15 @@
     if (cfgBell && cfgBell.tables) return { from: 'config', bell: { tables: clone(cfgBell.tables) } };
     return { from: 'none', bell: { tables: { elem: [] } } };
   }
+  /** 카톡·문자로 보낼 「공유 주소」(링크 미리보기에 학교 이름·그림이 맞게 나오는 주소). 미리보기 수집기는 자바스크립트를 안 돌려서
+   *  weather/?school=<id> 는 늘 정문 제목으로 나와요 → index.json 의 share(학교 입구 페이지, 예: "baebong/")가 있으면 그것,
+   *  없으면 정문(기본 학교)은 "weather/", 그 밖은 null(입구 페이지가 아직 없음). root = 저장소 맨 위 절대 주소(예: https://…/meal-tray/) */
+  function shareUrl(entry, root, defId) {
+    var id = entry && entry.id, sh = str(entry && entry.share).replace(/^\.\//, '');
+    var rel = /^[a-z0-9][a-z0-9-]*\/$/.test(sh) ? sh : (id && id === (defId || 'jeongmun') ? 'weather/' : '');
+    if (!rel || !/^https:\/\/[^/]+\/(.*\/)?$/.test(str(root))) return null;
+    return root + rel;
+  }
   function boardUrl(base, id, tour) { return base + '?school=' + encodeURIComponent(id) + (tour ? '&tour=1' : ''); }
 
   return {
@@ -311,6 +320,6 @@
     profileDraft: profileDraft, profileJs: profileJs, profileJson: profileJson, indexWith: indexWith, manifestFor: manifestFor, checkDraft: checkDraft,
     featureDefault: featureDefault, featureIds: featureIds, effectiveFeatures: effectiveFeatures, featureMeta: featureMeta,
     checkBell: checkBell, cleanBell: cleanBell, checkOffDays: checkOffDays, cleanOffDays: cleanOffDays, checkNotice: checkNotice,
-    buildCtl: buildCtl, describeCtl: describeCtl, ago: ago, seenText: seenText, seenLevel: seenLevel, effectiveBell: effectiveBell, boardUrl: boardUrl
+    buildCtl: buildCtl, describeCtl: describeCtl, ago: ago, seenText: seenText, seenLevel: seenLevel, effectiveBell: effectiveBell, boardUrl: boardUrl, shareUrl: shareUrl
   };
 });

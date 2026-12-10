@@ -38,6 +38,7 @@
  *       { "profile": "servers.galleryBase", "sameAs": "site" }       프로필 값이 창고 사이트 주소와 같으면 연결
  *       { "profile": "trayPhotos.base", "startsWith": ["photos"] }   값이 이 글자로 시작하면 연결
  *     규칙이 가리키는 프로필 칸이 하나라도 값이 있는데(빈 글자 포함) 맞는 게 없으면 「연결 안 함」, 가리키는 칸이 프로필에 아예 없으면 「확인 못 함」.
+ *       { ..., "ifMissing": "linked", "feature": "tray" }            칸이 아예 없으면 공용 기본값을 쓰는 것이라 「연결」(feature 가 false 로 꺼져 있으면 「연결 안 함」)
  *  3) packs 도 linkedBy 도 없는 창고 → 모든 학교에서 「확인 못 함」.
  * 시험: node hub/test/structure.test.mjs
  */
@@ -67,7 +68,15 @@
     var seen = false, via = '';
     for (var i = 0; i < rules.length; i++) {
       var r = rules[i] || {}, v = getPath(p, r.profile);
-      if (v === undefined || v === null) continue;
+      if (v === undefined || v === null) {
+        // 칸이 없으면 기본값을 쓰는 창고(예: trayPhotos 가 없으면 공용 photos/ 를 씀): ifMissing "linked" — feature 가 꺼져 있으면 「연결 안 함」
+        if (r.ifMissing === 'linked') {
+          var fo = r.feature && p.features && typeof p.features === 'object' && Object.prototype.hasOwnProperty.call(p.features, r.feature) ? p.features[r.feature] : null;
+          if (fo === false) { seen = true; continue; }
+          return { link: 'linked', via: r.profile + ' 없음 → 공용 기본값' };
+        }
+        continue;
+      }
       seen = true;
       if (r.sameAs === 'site' && str(v) && normUrl(v) === normUrl(u.site)) return { link: 'linked', via: r.profile };
       if (Array.isArray(r.startsWith) && str(v) && r.startsWith.some(function (x) { return str(v).indexOf(x) === 0; })) return { link: 'linked', via: r.profile };
@@ -88,14 +97,14 @@
   }
 
   /**
-   * ctx = { entries, defaultId, snap, approved, live, cfg, manifests, sharedUrl, unitsDoc, effFn, jmIds, now, net:{approved:bool} }
+   * ctx = { entries, defaultId, snap, approved, live, cfg, manifests, sharedUrl, unitsDoc, unitLive:{창고 id: 사이트 응답 true|false}, effFn, jmIds, now, net:{approved:bool} }
    * → { schools, units, servers, lab, rule, repo, counts, problems, linkCount }
    */
   function build(ctx) {
     var entries = ctx.entries || [], def = ctx.defaultId || 'jeongmun', snap = ctx.snap, cfg = ctx.cfg, now = ctx.now;
     var ss = snapState(snap, cfg, now);
     var cl = H.buildChecklist({ entries: entries, defaultId: def, snap: snap, approved: ctx.approved, live: ctx.live, cfg: cfg, manifests: ctx.manifests, sharedUrl: ctx.sharedUrl, effFn: ctx.effFn, jmIds: ctx.jmIds, now: now });
-    var cap = H.capacity(snap, cfg), urows = H.unitRows(ctx.unitsDoc, snap);
+    var cap = H.capacity(snap, cfg), urows = H.unitRows(ctx.unitsDoc, snap, ctx.unitLive);
     var unitDefs = {}; ((ctx.unitsDoc && ctx.unitsDoc.units) || []).forEach(function (u) { if (u && u.id) unitDefs[u.id] = u; });
 
     /* ── 창고 ── */
