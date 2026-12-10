@@ -166,22 +166,22 @@
   };
 
   // 책 색(커버 바탕) · 칸 바탕(부드러운 두 색 그라데이션) — 색만으로 구분하지 않고 일러스트·글자도 함께 써요
-  var PAL = {
-    korean: ['#FFF7EB', '#FF8E84', '#E8556D'],
-    math: ['#EFF7FF', '#62B8FF', '#3574DC'],
-    social: ['#FFF9E6', '#FFC857', '#EB8C28'],
-    science: ['#ECFFF3', '#7CE09B', '#27A664'],
-    english: ['#FFF3F2', '#FFA58E', '#E35B52'],
-    music: ['#F6EEFF', '#C89EFF', '#8754E6'],
-    art: ['#FFF2F8', '#FFAAD4', '#E85C9E'],
-    pe: ['#FFF4E6', '#FFB86B', '#EE7428'],
-    moral: ['#FFF0F5', '#FFA0BE', '#E04F7D'],
-    practical_arts: ['#F2FFE9', '#9EE068', '#52A836'],
-    right_life: ['#FFFCE6', '#FFE055', '#E8A300'],
-    wise_life: ['#EBF8FF', '#78C8FF', '#2B8BE0'],
-    joyful_life: ['#FFF0FA', '#FFA6D6', '#DF4B9B'],
-    safety: ['#FFF7E0', '#FFC85C', '#E88B00'],
-    informatics: ['#EEF3FF', '#8FAFFF', '#4B6BE0']
+  var PAL = { // [책 표지, 칸 바탕 연한 색, 칸 바탕 조금 진한 색, 글자색] — 파스텔 톤, 글자는 어두운 같은 계열로 대비를 지켜요
+    korean: ['#FFFFFF', '#FFE6E1', '#FFC7BD', '#8F2F25'],
+    math: ['#FFFFFF', '#DFEDFF', '#B7D3FF', '#1F4C99'],
+    social: ['#FFFFFF', '#FFF2D3', '#FFDDA3', '#7F4B00'],
+    science: ['#FFFFFF', '#DCF6E7', '#B2E8C9', '#1B6B43'],
+    english: ['#FFFFFF', '#FFE3E8', '#FFC3CE', '#9B2C45'],
+    music: ['#FFFFFF', '#EDE5FF', '#D2C4FA', '#4F2EA3'],
+    art: ['#FFFFFF', '#FFE4F1', '#FBBFDC', '#972766'],
+    pe: ['#FFFFFF', '#FFEBDA', '#FFD0A8', '#8A3B0E'],
+    moral: ['#FFFFFF', '#FFE3EC', '#FFC4D7', '#9C2A53'],
+    practical_arts: ['#FFFFFF', '#E8F7D8', '#CCEBA7', '#3B6411'],
+    right_life: ['#FFFFFF', '#FFF7D1', '#FFEB96', '#715300'],
+    wise_life: ['#FFFFFF', '#DBF2FF', '#AFDFFB', '#12578A'],
+    joyful_life: ['#FFFFFF', '#FFE5F5', '#FBC0E5', '#8A2870'],
+    safety: ['#FFFFFF', '#FFF0D0', '#FFDB91', '#7F4D00'],
+    informatics: ['#FFFFFF', '#E3EAFF', '#C1D0FA', '#2B45A0']
   };
   var NOGRADE = { right_life: 1, wise_life: 1, joyful_life: 1, safety: 1 };
 
@@ -234,7 +234,7 @@
     var showG = !opts.noGrade && grade && !NOGRADE[slug];
     var sz = opts.size === 'lg' ? ' ftb-lg' : '';
     var cover = HAVE[slug] ? '<img src="' + IMG_DIR + slug + '.webp" alt="" aria-hidden="true">' : bookSvg(slug);
-    return '<span class="ftb ftb-' + slug + sz + '" style="--cv:' + pal[0] + ';--a:' + pal[1] + ';--b:' + pal[2] + '" role="img" aria-label="' + esc(name) + (showG ? ' ' + grade + '학년 교과서' : ' 교과서') + '">' +
+    return '<span class="ftb ftb-' + slug + sz + '" style="--cv:' + pal[0] + ';--a:' + pal[1] + ';--b:' + pal[2] + ';--ink:' + pal[3] + '" role="img" aria-label="' + esc(name) + (showG ? ' ' + grade + '학년 교과서' : ' 교과서') + '">' +
       '<span class="ftb-book" aria-hidden="true">' + cover + '<i>' + esc(name.slice(0, 5)) + '</i></span>' +
       '<b class="ftb-nm' + (len > 3 ? ' ftb-nm-long' : '') + '">' + esc(name) + '</b>' +
       (showG ? '<span class="ftb-gr" aria-hidden="true">' + grade + '</span>' : '') + '</span>';
