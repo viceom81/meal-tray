@@ -1315,3 +1315,9 @@ table.fsu-tt {
 .fsu-badge-btn::after { content: ''; position: absolute; inset: -9px; }
 .fsu-tcell .ftb-nm { top: 51%; font-size: 23px; }
 .fsu-tcell .ftb-nm-long { font-size: 17px; }
+
+/* 저장하기 + 마지막 저장 시각(색만 믿지 않게 ●/✓ 기호와 글자를 같이 써요) */
+.fsu-savebar { display: inline-flex; align-items: center; gap: 10px; margin-right: 14px; flex-wrap: wrap; }
+.fsu-savestat { font-size: 17px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: #eef1f5; color: #4a5565; }
+.fsu-savestat.fsu-save-no { background: #fff1de; color: #8a4a00; }
+.fsu-savestat.fsu-save-ok { background: #e4f6ea; color: #1d6a3a; }
