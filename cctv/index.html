@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 우리 학교 주변 공공 CCTV 보기. 공식 공개 교통 CCTV만 써요(국가교통정보센터 ITS 오픈API + 공식 사이트 바로가기).
+     인증키는 저장소에 넣지 않아요: 이 기기(localStorage)에만 두거나, 주인이 배포한 Apps Script 중계(cctv/proxy/Code.gs)의 스크립트 속성에 둬요.
+     학교: ?school=<id> (기본 정문). 정문 상황판 화면·저장 키는 건드리지 않아요. 설명: cctv/README.md -->
+<script src="../weather/schools/jeongmun.js?v=20261210-12"></script><script src="../weather/schools/baebong.js?v=20261210-12"></script><script src="../weather/js/school.js?v=20261210-12"></script>
+<title>우리 학교 주변 CCTV</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
+<meta name="description" content="우리 학교 주변, 현장체험학습 가는 길, 지금 내 위치의 공공 교통 CCTV와 교통 소식을 보는 페이지">
+<link rel="stylesheet" href="vendor/leaflet.css?v=1">
+<link rel="stylesheet" href="cctv.css?v=20261212b">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1><span id="schoolName">우리 학교</span> 주변 <b>CCTV</b></h1>
+    <p class="sub" id="sub">학교를 중심으로 가까운 공공 교통 CCTV를 보여 줘요</p>
+  </div>
+  <button type="button" class="btn ghost" id="setBtn" aria-expanded="false" aria-controls="setPanel">⚙️ 영상 연결 설정</button>
+</header>
+
+<section class="panel set" id="setPanel" hidden>
+  <h2>영상 연결 설정 <small>(처음 한 번만)</small></h2>
+  <p class="hint">실시간 영상 목록은 <b>국가교통정보센터(ITS)</b>의 무료 인증키가 있어야 불러올 수 있어요. 키는 이 기기 안에만 저장되고, 인터넷 저장소(깃허브)에는 올라가지 않아요.</p>
+  <label class="row"><span>방법</span>
+    <select id="mode">
+      <option value="key">ITS 인증키를 이 기기에 넣기</option>
+      <option value="proxy">Apps Script 중계 주소 쓰기 (선택)</option>
+    </select>
+  </label>
+  <label class="row" id="keyRow"><span>ITS 인증키</span><input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 인증키를 붙여 넣어요"></label>
+  <label class="row" id="proxyRow" hidden><span>중계 주소</span><input id="proxyIn" type="url" autocomplete="off" spellcheck="false" placeholder="Apps Script 웹 앱 주소 (/exec 로 끝나요)"></label>
+  <div class="row btns">
+    <button type="button" class="btn" id="saveBtn">저장하고 불러오기</button>
+    <button type="button" class="btn ghost" id="clearBtn">이 기기에서 지우기</button>
+  </div>
+  <details>
+    <summary>인증키 받는 법 (무료, 5분)</summary>
+    <ol>
+      <li><a href="https://www.its.go.kr/opendata/opendataList?service=cctv" target="_blank" rel="noopener">국가교통정보센터 공개 자료(오픈데이터)</a>에 들어가 회원가입을 해요.</li>
+      <li>「오픈API → 인증키 신청」에서 쓰는 목적(예: 학교 주변 교통 안전 확인)을 적고 신청해요.</li>
+      <li>보통 바로 또는 하루 안에 인증키가 나와요. 「마이페이지」에서 키를 복사해요.</li>
+      <li>위 칸에 붙여 넣고 「저장하고 불러오기」를 눌러요.</li>
+    </ol>
+    <p class="hint">이 페이지는 국가교통정보센터에 바로 연결돼요(2026-12 확인). 여러 기기에 키를 하나씩 넣기 번거로우면 저장소의 <code>cctv/proxy/Code.gs</code>를 Apps Script로 배포해 「중계 주소」 방법을 써도 돼요. 키는 Apps Script 「스크립트 속성」에만 넣어요.</p>
+  </details>
+</section>
+
+<nav class="tabs" role="tablist" aria-label="보기 고르기">
+  <button type="button" role="tab" class="tab" data-mode="school" aria-selected="true">🏫 학교 주변</button>
+  <button type="button" role="tab" class="tab" data-mode="route" aria-selected="false">🚌 목적지 가는 길</button>
+  <button type="button" role="tab" class="tab" data-mode="here" aria-selected="false">📍 지금 내 위치</button>
+</nav>
+
+<section class="panel route" id="routePanel" hidden>
+  <form id="routeForm" class="rrow" autocomplete="off">
+    <label><span>출발</span>
+      <select id="origin"><option value="school">학교</option><option value="here">지금 내 위치</option></select>
+    </label>
+    <label class="grow"><span>목적지</span><input id="dest" type="search" placeholder="예: 서울어린이대공원, 국립중앙박물관" required></label>
+    <label><span>이동</span>
+      <select id="travel"><option value="car">차·버스</option><option value="foot">걸어서</option></select>
+    </label>
+    <button type="submit" class="btn">길 찾기</button>
+  </form>
+  <p class="hint">목적지 이름이 잘 안 찾아지면 지도에서 목적지를 <b>꾹 누르거나(오른쪽 클릭)</b> 해도 돼요. 길은 추정이라 실제 버스 경로와 조금 다를 수 있어요.</p>
+  <ol class="picks" id="picks"></ol>
+  <p class="rsum" id="rsum" hidden></p>
+</section>
+
+<main class="grid">
+  <section class="panel mapbox">
+    <div id="map" role="application" aria-label="지도"></div>
+    <div class="legend" id="legend"><span class="dot school"></span>기준 <span class="dot cam"></span>CCTV <span class="dot evt"></span>사고·공사 <span class="ring"></span>1km·3km <span class="tl"><i class="g"></i><i class="y"></i><i class="r"></i></span>교통(원활·서행·정체)</div>
+  </section>
+
+  <section class="panel side">
+    <div class="player" id="player" hidden>
+      <div class="ph"><b id="pName">CCTV</b><button type="button" class="x" id="pClose" aria-label="영상 닫기">✕</button></div>
+      <video id="pVideo" playsinline muted controls></video>
+      <img id="pImg" alt="" hidden>
+      <p class="pmsg" id="pMsg"></p>
+    </div>
+
+    <div class="listhead">
+      <h2 id="listTitle">가까운 CCTV</h2>
+      <label id="radiusBox">반경
+        <select id="radius">
+          <option value="auto">자동</option>
+          <option value="3">3km</option>
+          <option value="5">5km</option>
+          <option value="10">10km</option>
+          <option value="20">20km</option>
+        </select>
+      </label>
+    </div>
+    <p class="status" id="status" role="status">실시간 목록은 「영상 연결 설정」을 한 뒤에 보여요. 그 전에는 아래 공식 사이트에서 바로 볼 수 있어요.</p>
+    <ol class="list" id="list"></ol>
+
+    <section id="trafficBox" hidden>
+      <h2>교통 소식</h2>
+      <ul class="evts" id="evts"></ul>
+      <h3 class="h3" id="speedTitle" hidden>도로 빠르기</h3>
+      <ul class="speeds" id="speeds"></ul>
+      <p class="hint">국가교통정보센터 자료예요. 고속도로·국도 위주라 시내 골목 정보는 아래 서울 TOPIS에서 봐요.</p>
+    </section>
+
+    <h2>공식 사이트에서 보기</h2>
+    <p class="hint">시내 도로 CCTV와 교통 상황은 아래 공식 사이트 지도에서 가장 많이 볼 수 있어요. 지도에서 📹 표시를 눌러요.</p>
+    <div class="links" id="links"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>내 위치와 목적지는 저장하지 않아요. 길찾기·주소 찾기는 OpenStreetMap 무료 서비스를 써요.<br>도로 교통 상황을 보여 주는 <b>공공 교통 CCTV</b>만 연결해요. 방범용·개인 CCTV는 법으로 공개되지 않아 볼 수 없어요.
+  영상 출처: 국가교통정보센터(ITS)·각 기관 공식 사이트. 지도: © OpenStreetMap 기여자.</p>
+</footer>
+
+<script src="vendor/leaflet.js?v=1"></script>
+<script src="vendor/hls.light.min.js?v=1"></script>
+<script src="cctv.js?v=20261212b"></script>
+</body>
+</html>
