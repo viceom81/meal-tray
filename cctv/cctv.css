@@ -85,3 +85,4 @@ code{background:#eef2f7;padding:1px 5px;border-radius:5px}
 .tl{display:inline-flex;gap:2px;margin-left:4px}.tl i{display:inline-block;width:10px;height:4px;border-radius:2px}
 .tl .g{background:#2b9348}.tl .y{background:#e09f3e}.tl .r{background:#d62828}
 .legend{flex-wrap:wrap;max-width:calc(100% - 20px)}
+.pmsg{line-height:1.7}.pmsg b{color:#ffd166}

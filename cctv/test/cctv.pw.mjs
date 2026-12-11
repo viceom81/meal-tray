@@ -75,6 +75,8 @@ ok(/찾았어요/.test(await pg.textContent('#status')), '찾은 개수 안내')
 ok(await pg.evaluate(() => localStorage.getItem('labCctv.key') === 'TEST-ONLY'), '키는 이 기기(labCctv.)에만 저장');
 await pg.click('#list li:nth-child(1) button');
 ok(!(await pg.isHidden('#player')), '영상 칸이 열림');
+await pg.waitForFunction(() => /국가교통정보센터 CCTV 지도/.test(document.querySelector('#pMsg').textContent), null, { timeout: 20000 });
+ok(/「가까운 CCTV」/.test(await pg.textContent('#pMsg')), '영상이 안 나오면 공식 CCTV 지도와 검색 낱말 안내');
 await pg.waitForSelector('#trafficBox:not([hidden])');
 ok(/공사/.test(await pg.textContent('#evts')), '학교 주변 교통 소식(사고·공사) 표시');
 
