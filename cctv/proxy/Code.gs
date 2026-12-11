@@ -14,7 +14,7 @@ function doGet(e) {
   var minX = num(p.minX, 124, 132), maxX = num(p.maxX, 124, 132), minY = num(p.minY, 33, 39), maxY = num(p.maxY, 33, 39);
   var endpoint = /^(cctvInfo|eventInfo|trafficInfo)$/.test(p.endpoint || '') ? p.endpoint : 'cctvInfo';
   var type = /^(all|ex|its|loc|sgg|etc)$/.test(p.type || '') ? p.type : 'all';
-  var cctvType = /^[1-4]$/.test(p.cctvType || '') ? p.cctvType : '1';
+  var cctvType = /^[1-5]$/.test(p.cctvType || '') ? p.cctvType : '1';
   var eventType = /^(all|cor|acc|wea|ete|dis|etc)$/.test(p.eventType || '') ? p.eventType : 'all';
   if (!minX || !maxX || !minY || !maxY) return out_({ error: 'bad-bbox' });
   if (maxX - minX > 0.6 || maxY - minY > 0.6) return out_({ error: 'too-wide' }); // 한 번에 약 25km 상자까지만(긴 길은 페이지가 나눠 물어봐요)
@@ -22,7 +22,7 @@ function doGet(e) {
   var key = PropertiesService.getScriptProperties().getProperty('ITS_KEY');
   if (!key) return out_({ error: 'no-key' });
 
-  var extra = endpoint === 'cctvInfo' ? '&cctvType=' + cctvType : endpoint === 'eventInfo' ? '&eventType=' + eventType : '';
+  var extra = endpoint === 'cctvInfo' ? '&cctvType=' + cctvType : endpoint === 'eventInfo' ? '&eventType=' + eventType : '&drcType=all';
   var ck = ['c', endpoint, type, extra, minX, maxX, minY, maxY].join('|');
   var cache = CacheService.getScriptCache(), hit = cache.get(ck);
   if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
@@ -35,6 +35,7 @@ function doGet(e) {
     var j; try { j = JSON.parse(txt); } catch (err) { return out_({ error: 'its-format' }); }
     var b = (j && (j.body || j.response)) || {};
     var data = b.items || b.data || [];
+    if (data && !Array.isArray(data) && data.item) data = data.item;
     if (!Array.isArray(data)) data = data ? [data] : [];
     var KEEP = {
       cctvInfo: ['cctvname', 'cctvurl', 'cctvformat', 'coordx', 'coordy'],

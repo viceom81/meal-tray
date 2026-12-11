@@ -14,6 +14,11 @@
   목적지는 이름으로 찾거나(Nominatim) 지도를 꾹 눌러(오른쪽 클릭) 골라요. 길은 OpenStreetMap 길찾기(routing.openstreetmap.de, 무료)로 그린 어림 길이라 실제 버스 길과 다를 수 있어요.
 - **📍 지금 내 위치**: 기기 위치 둘레의 CCTV와 교통 소식. 위치는 저장하지 않고, ITS에는 둘레 상자 좌표만 보내요.
 
+**🚦 실시간 교통 색**: 국가교통정보센터 지도 그림(WMTS)을 지도 위에 겹쳐요. 인증키 없이 보여요(확대 7~15단계, 오른쪽 위 단추로 켜고 끄기).
+
+2026-12-12 선생님 크롬(github.io 주소)에서 확인한 것: ITS 오픈API·교통 색 그림·Nominatim·routing.openstreetmap.de 모두 브라우저에서 바로 연결돼요(중계 없어도 됨).
+CCTV 종류 번호는 ITS 안내대로 1 HLS · 2 mp4 · 3 정지 영상 · 4 HLS(https) · 5 mp4(https)이고, 이 페이지는 4 → 1 순서로 물어봐요.
+
 ITS 자료: `cctvInfo`(CCTV), `eventInfo`(사고·공사), `trafficInfo`(도로 빠르기 — 좌표가 없어 도로 이름별 평균으로 묶어요).
 긴 길은 15km씩 나눠 물어봐서 한 번에 너무 큰 범위를 묻지 않아요.
 
@@ -31,7 +36,7 @@ ITS 자료: `cctvInfo`(CCTV), `eventInfo`(사고·공사), `trafficInfo`(도로 
 - 국가교통정보센터 공개 자료(https://www.its.go.kr/opendata/)에서 무료로 받아요.
 - **저장소에 키를 넣지 않아요.** 두 가지 방법 중 하나를 써요.
   - 이 기기에 넣기: 페이지의 「⚙️ 영상 연결 설정」에 붙여 넣으면 그 기기 `localStorage`에만 저장돼요.
-  - Apps Script 중계: `proxy/Code.gs`를 Apps Script 웹 앱으로 배포하고, 키는 「스크립트 속성」 `ITS_KEY`에 넣어요. 나온 `/exec` 주소를 설정에 붙여 넣어요. 중계는 `endpoint=cctvInfo|eventInfo|trafficInfo` 세 가지만 넘겨줘요. 브라우저에서 ITS에 바로 연결이 막힐 때, 또는 여러 기기에서 쓸 때 좋아요.
+  - Apps Script 중계: `proxy/Code.gs`를 Apps Script 웹 앱으로 배포하고, 키는 「스크립트 속성」 `ITS_KEY`에 넣어요. 나온 `/exec` 주소를 설정에 붙여 넣어요. 중계는 `endpoint=cctvInfo|eventInfo|trafficInfo` 세 가지만 넘겨줘요. 여러 기기에서 키 하나로 쓸 때 좋아요(선택).
 - 같은 질문은 10분 동안 기억(캐시)해서 호출 수를 줄여요.
 
 ## 쓴 라이브러리

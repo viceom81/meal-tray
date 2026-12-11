@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
 <meta name="description" content="우리 학교 주변, 현장체험학습 가는 길, 지금 내 위치의 공공 교통 CCTV와 교통 소식을 보는 페이지">
 <link rel="stylesheet" href="vendor/leaflet.css?v=1">
-<link rel="stylesheet" href="cctv.css?v=20261212a">
+<link rel="stylesheet" href="cctv.css?v=20261212b">
 </head>
 <body>
 <header class="top">
@@ -28,7 +28,7 @@
   <label class="row"><span>방법</span>
     <select id="mode">
       <option value="key">ITS 인증키를 이 기기에 넣기</option>
-      <option value="proxy">Apps Script 중계 주소 쓰기 (여러 기기에 권장)</option>
+      <option value="proxy">Apps Script 중계 주소 쓰기 (선택)</option>
     </select>
   </label>
   <label class="row" id="keyRow"><span>ITS 인증키</span><input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="발급받은 인증키를 붙여 넣어요"></label>
@@ -45,7 +45,7 @@
       <li>보통 바로 또는 하루 안에 인증키가 나와요. 「마이페이지」에서 키를 복사해요.</li>
       <li>위 칸에 붙여 넣고 「저장하고 불러오기」를 눌러요.</li>
     </ol>
-    <p class="hint">브라우저에서 바로 불러오기가 막히면(보안 규칙 때문), 저장소의 <code>cctv/proxy/Code.gs</code>를 Apps Script로 배포해 「중계 주소」 방법을 써요. 키는 Apps Script 「스크립트 속성」에만 넣어요.</p>
+    <p class="hint">이 페이지는 국가교통정보센터에 바로 연결돼요(2026-12 확인). 여러 기기에 키를 하나씩 넣기 번거로우면 저장소의 <code>cctv/proxy/Code.gs</code>를 Apps Script로 배포해 「중계 주소」 방법을 써도 돼요. 키는 Apps Script 「스크립트 속성」에만 넣어요.</p>
   </details>
 </section>
 
@@ -74,7 +74,7 @@
 <main class="grid">
   <section class="panel mapbox">
     <div id="map" role="application" aria-label="지도"></div>
-    <div class="legend" id="legend"><span class="dot school"></span>기준 <span class="dot cam"></span>CCTV <span class="dot evt"></span>사고·공사 <span class="ring"></span>1km·3km</div>
+    <div class="legend" id="legend"><span class="dot school"></span>기준 <span class="dot cam"></span>CCTV <span class="dot evt"></span>사고·공사 <span class="ring"></span>1km·3km <span class="tl"><i class="g"></i><i class="y"></i><i class="r"></i></span>교통(원활·서행·정체)</div>
   </section>
 
   <section class="panel side">
@@ -121,6 +121,6 @@
 
 <script src="vendor/leaflet.js?v=1"></script>
 <script src="vendor/hls.light.min.js?v=1"></script>
-<script src="cctv.js?v=20261212a"></script>
+<script src="cctv.js?v=20261212b"></script>
 </body>
 </html>

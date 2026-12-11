@@ -27,6 +27,7 @@ const b = await chromium.launch();
 const pg = await b.newPage({ viewport: { width: 1280, height: 860 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
 await pg.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204, body: '' }));
+await pg.route(/its\.go\.kr:9443\/geoserver/, (r) => r.fulfill({ status: 204, body: '' }));
 let itsCalls = 0, mode = 'ok';
 const EVTS = { header: { resultCode: 0 }, body: { totalCount: 2, items: [
   { eventType: 'cor', eventDetailType: '도로공사', roadName: '남부순환로', message: '길 위 공사', lanesBlocked: '1', coordX: '126.9250', coordY: '37.4700' },
@@ -40,8 +41,10 @@ const its = (r) => {
   if (mode === 'cors') return r.abort();
   const u = r.request().url();
   const body = /eventInfo/.test(u) ? EVTS : /trafficInfo/.test(u) ? SPEEDS : FAKE;
+  if (/cctvInfo/.test(u)) ok(/cctvType=4/.test(u) || camTried4, 'CCTV는 https 영상(cctvType=4)부터 물어봄'), camTried4 = true;
   r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 };
+let camTried4 = false;
 await pg.route(/openapi\.its\.go\.kr/, its);
 // 길찾기: 학교 → 북동쪽(가까운 CCTV 옆을 지나요)
 const ROUTE = { code: 'Ok', routes: [{ distance: 6200, duration: 900, geometry: { type: 'LineString', coordinates: [[126.9164, 37.4616], [126.9200, 37.4630], [126.9250, 37.4700], [126.9600, 37.4800]] },
@@ -56,6 +59,8 @@ ok((await pg.textContent('#schoolName')) === '서울정문학교', '기본 학�
 ok(/난향3길 31 · 학교를 중심/.test(await pg.textContent('#sub')), '학교 주소 표시');
 ok((await pg.$$eval('#links a', (a) => a.length)) === 5, '공식 사이트 바로가기 5개');
 ok(itsCalls === 0, '키가 없으면 ITS에 요청하지 않음');
+ok(await pg.$eval('.leaflet-control-layers', (e) => /실시간 교통 색/.test(e.textContent)), '실시간 교통 색 켜고 끄기 단추');
+ok((await pg.$$eval('img.leaflet-tile', (i) => i.filter((x) => /geoserver/.test(x.src)).length)) > 0, '키 없이도 교통 색 지도 그림을 불러옴');
 
 await pg.click('#setBtn');
 await pg.fill('#keyIn', 'TEST-ONLY');
@@ -115,6 +120,7 @@ ok(/중계/.test(await pg.textContent('#status')), '바로 연결이 막히면 �
 
 const pg2 = await b.newPage({ viewport: { width: 390, height: 844 } });
 await pg2.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204, body: '' }));
+await pg2.route(/its\.go\.kr:9443\/geoserver/, (r) => r.fulfill({ status: 204, body: '' }));
 await pg2.goto(base + '?school=baebong');
 ok((await pg2.textContent('#schoolName')) === '서울배봉초등학교', '?school=baebong 이면 배봉초');
 await pg2.screenshot({ path: '/tmp/cctv-phone.png' });

@@ -68,6 +68,12 @@
   /* ---------- 지도 ---------- */
   var map = L.map('map', { zoomControl: true }).setView([SCHOOL.lat, SCHOOL.lon], 15);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap 기여자 · 길찾기 OSRM' }).addTo(map);
+  // 실시간 교통 색(국가교통정보센터 지도 그림, 인증키 없이 써요. 확대 7~15단계까지 있어요)
+  var trafficTiles = L.tileLayer('https://its.go.kr:9443/geoserver/gwc/service/wmts/rest/ntic:N_LEVEL_{z}/ntic:REALTIME/EPSG:3857/EPSG:3857:{z}/{y}/{x}?format=image/png8',
+    { minZoom: 7, maxZoom: 19, maxNativeZoom: 15, opacity: 0.85, attribution: '교통 색 © 국가교통정보센터' });
+  if (get('tiles') !== 'off') trafficTiles.addTo(map);
+  L.control.layers(null, { '🚦 실시간 교통 색': trafficTiles }, { collapsed: false, position: 'topright' }).addTo(map);
+  map.on('overlayadd overlayremove', function (e) { if (e.layer === trafficTiles) put('tiles', e.type === 'overlayadd' ? '' : 'off'); });
   var baseLayer = L.layerGroup().addTo(map);   // 기준점(학교·내 위치)과 둘레 원
   var routeLayer = L.layerGroup().addTo(map);
   var evtLayer = L.layerGroup().addTo(map);
@@ -157,16 +163,18 @@
       if (j && j.error) throw new Error(String(j.error));
       var body = (j && (j.body || j.response)) || {};
       var data = body.items || body.data || [];
+      if (data && !Array.isArray(data) && data.item) data = data.item;
       if (!Array.isArray(data)) data = data ? [data] : [];
       try { W.sessionStorage.setItem(ck, JSON.stringify({ t: Date.now(), d: data })); } catch (e) {}
       return data;
     });
   }
 
-  // cctvType: 3(https 스트리밍으로 보여요) → 없으면 1(일반 스트리밍). 한 번 결과가 나온 값은 이번 방문 동안 먼저 써요.
+  // cctvType(ITS 안내 2026-12 확인): 1 실시간 HLS · 2 mp4 · 3 정지 영상 · 4 실시간 HLS(https) · 5 mp4(https).
+  // 이 페이지는 https 라서 4 를 먼저 묻고, 없으면 1 로 물어봐요. 한 번 결과가 나온 값은 이번 방문 동안 먼저 써요.
   var camType = 0;
   function camsIn(box) {
-    var first = camType || 3, second = first === 3 ? 1 : 3;
+    var first = camType || 4, second = first === 4 ? 1 : 4;
     return its('cctvInfo', box, '&cctvType=' + first).catch(function () { return []; }).then(function (d) {
       if (d.length) { camType = first; return d; }
       return its('cctvInfo', box, '&cctvType=' + second).then(function (d2) { if (d2.length) camType = second; return d2; });
@@ -284,7 +292,7 @@
     var jobs = boxes.map(function (b) {
       return Promise.all([
         its('eventInfo', b, '&eventType=all').then(function (d) { ev = ev.concat(d); }).catch(function () {}),
-        its('trafficInfo', b, '').then(function (d) { sp = sp.concat(d); }).catch(function () {})
+        its('trafficInfo', b, '&drcType=all').then(function (d) { sp = sp.concat(d); }).catch(function () {})
       ]);
     });
     return Promise.all(jobs).then(function () {
