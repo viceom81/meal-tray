@@ -9,9 +9,9 @@
 <script src="../weather/schools/jeongmun.js?v=20261210-12"></script><script src="../weather/schools/baebong.js?v=20261210-12"></script><script src="../weather/js/school.js?v=20261210-12"></script>
 <title>우리 학교 주변 CCTV</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
-<meta name="description" content="우리 학교 주변 공공 교통 CCTV를 지도와 가까운 순 목록으로 보는 페이지">
+<meta name="description" content="우리 학교 주변, 현장체험학습 가는 길, 지금 내 위치의 공공 교통 CCTV와 교통 소식을 보는 페이지">
 <link rel="stylesheet" href="vendor/leaflet.css?v=1">
-<link rel="stylesheet" href="cctv.css?v=20261211a">
+<link rel="stylesheet" href="cctv.css?v=20261212a">
 </head>
 <body>
 <header class="top">
@@ -49,10 +49,32 @@
   </details>
 </section>
 
+<nav class="tabs" role="tablist" aria-label="보기 고르기">
+  <button type="button" role="tab" class="tab" data-mode="school" aria-selected="true">🏫 학교 주변</button>
+  <button type="button" role="tab" class="tab" data-mode="route" aria-selected="false">🚌 목적지 가는 길</button>
+  <button type="button" role="tab" class="tab" data-mode="here" aria-selected="false">📍 지금 내 위치</button>
+</nav>
+
+<section class="panel route" id="routePanel" hidden>
+  <form id="routeForm" class="rrow" autocomplete="off">
+    <label><span>출발</span>
+      <select id="origin"><option value="school">학교</option><option value="here">지금 내 위치</option></select>
+    </label>
+    <label class="grow"><span>목적지</span><input id="dest" type="search" placeholder="예: 서울어린이대공원, 국립중앙박물관" required></label>
+    <label><span>이동</span>
+      <select id="travel"><option value="car">차·버스</option><option value="foot">걸어서</option></select>
+    </label>
+    <button type="submit" class="btn">길 찾기</button>
+  </form>
+  <p class="hint">목적지 이름이 잘 안 찾아지면 지도에서 목적지를 <b>꾹 누르거나(오른쪽 클릭)</b> 해도 돼요. 길은 추정이라 실제 버스 경로와 조금 다를 수 있어요.</p>
+  <ol class="picks" id="picks"></ol>
+  <p class="rsum" id="rsum" hidden></p>
+</section>
+
 <main class="grid">
   <section class="panel mapbox">
-    <div id="map" role="application" aria-label="학교 주변 지도"></div>
-    <div class="legend"><span class="dot school"></span>학교 <span class="dot cam"></span>CCTV <span class="ring"></span>1km·3km</div>
+    <div id="map" role="application" aria-label="지도"></div>
+    <div class="legend" id="legend"><span class="dot school"></span>기준 <span class="dot cam"></span>CCTV <span class="dot evt"></span>사고·공사 <span class="ring"></span>1km·3km</div>
   </section>
 
   <section class="panel side">
@@ -64,8 +86,8 @@
     </div>
 
     <div class="listhead">
-      <h2>가까운 CCTV</h2>
-      <label>반경
+      <h2 id="listTitle">가까운 CCTV</h2>
+      <label id="radiusBox">반경
         <select id="radius">
           <option value="auto">자동</option>
           <option value="3">3km</option>
@@ -78,19 +100,27 @@
     <p class="status" id="status" role="status">실시간 목록은 「영상 연결 설정」을 한 뒤에 보여요. 그 전에는 아래 공식 사이트에서 바로 볼 수 있어요.</p>
     <ol class="list" id="list"></ol>
 
+    <section id="trafficBox" hidden>
+      <h2>교통 소식</h2>
+      <ul class="evts" id="evts"></ul>
+      <h3 class="h3" id="speedTitle" hidden>도로 빠르기</h3>
+      <ul class="speeds" id="speeds"></ul>
+      <p class="hint">국가교통정보센터 자료예요. 고속도로·국도 위주라 시내 골목 정보는 아래 서울 TOPIS에서 봐요.</p>
+    </section>
+
     <h2>공식 사이트에서 보기</h2>
-    <p class="hint">학교 주변 시내 도로 CCTV는 아래 공식 사이트 지도에서 가장 많이 볼 수 있어요. 지도에서 학교 근처의 📹 표시를 눌러요.</p>
+    <p class="hint">시내 도로 CCTV와 교통 상황은 아래 공식 사이트 지도에서 가장 많이 볼 수 있어요. 지도에서 📹 표시를 눌러요.</p>
     <div class="links" id="links"></div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>도로 교통 상황을 보여 주는 <b>공공 교통 CCTV</b>만 연결해요. 방범용·개인 CCTV는 법으로 공개되지 않아 볼 수 없어요.
+  <p>내 위치와 목적지는 저장하지 않아요. 길찾기·주소 찾기는 OpenStreetMap 무료 서비스를 써요.<br>도로 교통 상황을 보여 주는 <b>공공 교통 CCTV</b>만 연결해요. 방범용·개인 CCTV는 법으로 공개되지 않아 볼 수 없어요.
   영상 출처: 국가교통정보센터(ITS)·각 기관 공식 사이트. 지도: © OpenStreetMap 기여자.</p>
 </footer>
 
 <script src="vendor/leaflet.js?v=1"></script>
 <script src="vendor/hls.light.min.js?v=1"></script>
-<script src="cctv.js?v=20261211a"></script>
+<script src="cctv.js?v=20261212a"></script>
 </body>
 </html>

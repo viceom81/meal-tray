@@ -28,11 +28,27 @@ const pg = await b.newPage({ viewport: { width: 1280, height: 860 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(String(e)));
 await pg.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204, body: '' }));
 let itsCalls = 0, mode = 'ok';
-await pg.route(/openapi\.its\.go\.kr/, (r) => {
+const EVTS = { header: { resultCode: 0 }, body: { totalCount: 2, items: [
+  { eventType: 'cor', eventDetailType: '도로공사', roadName: '남부순환로', message: '길 위 공사', lanesBlocked: '1', coordX: '126.9250', coordY: '37.4700' },
+  { eventType: 'acc', eventDetailType: '추돌', roadName: '먼도로', message: '길에서 먼 사고', lanesBlocked: '0', coordX: '127.2000', coordY: '37.7000' }
+] } };
+const SPEEDS = { header: { resultCode: 0 }, body: { items: [
+  { roadName: '남부순환로', speed: '18', linkId: '1' }, { roadName: '남부순환로', speed: '22', linkId: '2' }, { roadName: '경부고속도로', speed: '80', linkId: '3' }
+] } };
+const its = (r) => {
   itsCalls++;
   if (mode === 'cors') return r.abort();
-  r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FAKE) });
-});
+  const u = r.request().url();
+  const body = /eventInfo/.test(u) ? EVTS : /trafficInfo/.test(u) ? SPEEDS : FAKE;
+  r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+};
+await pg.route(/openapi\.its\.go\.kr/, its);
+// 길찾기: 학교 → 북동쪽(가까운 CCTV 옆을 지나요)
+const ROUTE = { code: 'Ok', routes: [{ distance: 6200, duration: 900, geometry: { type: 'LineString', coordinates: [[126.9164, 37.4616], [126.9200, 37.4630], [126.9250, 37.4700], [126.9600, 37.4800]] },
+  legs: [{ steps: [{ name: '난향로' }, { name: '남부순환로' }] }] }] };
+await pg.route(/routing\.openstreetmap\.de/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(ROUTE) }));
+await pg.route(/nominatim\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+  body: JSON.stringify([{ name: '시험 박물관', display_name: '시험 박물관, 어딘가, 서울', lat: '37.4800', lon: '126.9600' }, { name: '다른 박물관', display_name: '다른 박물관, 부산', lat: '35.1', lon: '129.0' }]) }));
 await pg.route(/example\.test/, (r) => r.fulfill({ status: 404, body: '' }));
 
 await pg.goto(base);
@@ -54,6 +70,40 @@ ok(/찾았어요/.test(await pg.textContent('#status')), '찾은 개수 안내')
 ok(await pg.evaluate(() => localStorage.getItem('labCctv.key') === 'TEST-ONLY'), '키는 이 기기(labCctv.)에만 저장');
 await pg.click('#list li:nth-child(1) button');
 ok(!(await pg.isHidden('#player')), '영상 칸이 열림');
+await pg.waitForSelector('#trafficBox:not([hidden])');
+ok(/공사/.test(await pg.textContent('#evts')), '학교 주변 교통 소식(사고·공사) 표시');
+
+// 🚌 목적지 가는 길
+await pg.click('.tab[data-mode="route"]');
+ok(!(await pg.isHidden('#routePanel')), '목적지 칸이 열림');
+await pg.fill('#dest', '박물관');
+await pg.click('#routeForm button[type="submit"]');
+await pg.waitForSelector('#picks li');
+ok((await pg.$$eval('#picks li', (l) => l.length)) === 2, '목적지 후보 2개');
+await pg.click('#picks li:nth-child(1) button');
+await pg.waitForFunction(() => /CCTV \d+곳/.test(document.querySelector('#status').textContent));
+const rnames = await pg.$$eval('#list li b', (b) => b.map((x) => x.textContent));
+ok(rnames[0] === '가까운 CCTV' && rnames[rnames.length - 1] === '먼 곳 CCTV', '길 위 CCTV를 출발에서 가까운 순으로: ' + rnames.join(', '));
+ok(/출발 후/.test(await pg.textContent('#list li small')), '「출발 후 몇 km 지점」 표시');
+ok(/약 6\.2km/.test(await pg.textContent('#rsum')) && /15분/.test(await pg.textContent('#rsum')), '거리·시간 요약');
+await pg.waitForSelector('#trafficBox:not([hidden])');
+const ev = await pg.textContent('#evts');
+ok(/길 위 공사/.test(ev) && !/먼 사고/.test(ev), '길 위 공사만 보이고 먼 사고는 빠짐');
+const spd = await pg.textContent('#speeds');
+ok(/남부순환로/.test(spd) && /막혀요 20km\/h/.test(spd) && !/경부/.test(spd), '길에 있는 도로의 빠르기만 표시(남부순환로 20km/h)');
+await pg.screenshot({ path: '/tmp/cctv-route.png' });
+
+// 📍 지금 내 위치
+await pg.context().grantPermissions(['geolocation']);
+await pg.context().setGeolocation({ latitude: 37.4700, longitude: 126.9300 });
+await pg.click('.tab[data-mode="here"]');
+await pg.waitForFunction(() => /내 위치에서/.test(document.querySelector('#status').textContent));
+ok((await pg.textContent('#list li b')) === '옛 주소 CCTV', '내 위치에서 가장 가까운 CCTV가 맨 위');
+await pg.waitForSelector('#trafficBox:not([hidden])');
+ok(/길 위 공사/.test(await pg.textContent('#evts')), '내 위치 둘레 교통 소식');
+await pg.click('.tab[data-mode="school"]');
+await pg.waitForFunction(() => /학교에서/.test(document.querySelector('#status').textContent));
+await pg.click('#list li:nth-child(1) button');
 await pg.screenshot({ path: '/tmp/cctv-desk.png' });
 
 mode = 'cors';
