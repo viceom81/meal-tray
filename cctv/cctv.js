@@ -138,6 +138,13 @@
   $('radius').value = get('radius') || 'auto';
   $('radius').addEventListener('change', function () { put('radius', $('radius').value); refresh(); });
 
+  // 시내 도로 CCTV: 카카오맵을 그 자리로 열어요(지도 메뉴의 CCTV 켜기). points = [{label, lat, lon}]
+  function cityLinks(points) {
+    $('cityLinks').innerHTML = points.map(function (p) {
+      var u = 'https://map.kakao.com/link/map/' + encodeURIComponent(p.label) + ',' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6);
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener">🗺️ ' + esc(p.label) + ' 둘레 ↗</a>';
+    }).join('') + '<a href="https://www.utic.go.kr/main/main.do" target="_blank" rel="noopener">🚓 경찰청 UTIC 지도 ↗</a>';
+  }
   function status(msg, err) { var s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
   function hasKey() { var m = get('mode') || 'key'; return m === 'proxy' ? !!get('proxy') : !!get('key'); }
   var NOKEY = '실시간 CCTV·교통 소식은 「⚙️ 영상 연결 설정」을 한 뒤에 보여요. 그 전에는 아래 공식 사이트에서 바로 볼 수 있어요.';
@@ -233,6 +240,7 @@
     baseLayer.clearLayers(); routeLayer.clearLayers();
     if (v === 'school') {
       $('listTitle').textContent = '가까운 CCTV';
+      cityLinks([{ label: P.short || P.name, lat: SCHOOL.lat, lon: SCHOOL.lon }]);
       schoolMarker(SCHOOL).addTo(baseLayer); rings(SCHOOL);
       map.setView([SCHOOL.lat, SCHOOL.lon], 15);
       loadAround(SCHOOL, true);
@@ -242,6 +250,7 @@
       locate().then(function (p) {
         if (my !== seq) return;
         meMarker(p, '지금 내 위치').addTo(baseLayer); rings(p);
+        cityLinks([{ label: '내 위치', lat: p.lat, lon: p.lon }]);
         map.setView([p.lat, p.lon], 15);
         loadAround(p, true);
       }).catch(function (msg) { if (my === seq) status(msg, true); });
@@ -281,7 +290,7 @@
         if (cams.length) {
           map.fitBounds(cams.slice(0, 8).map(function (c) { return [c.lat, c.lon]; }).concat([[center.lat, center.lon]]), { padding: [40, 40], maxZoom: 15 });
           status(who + '에서 ' + km + 'km 안에 CCTV ' + cams.length + '곳을 찾았어요. 가까운 순이에요. 눌러서 영상을 봐요.');
-        } else status(who + ' ' + km + 'km 안에 국가교통정보센터 CCTV가 없어요. 시내 도로 CCTV는 아래 「서울 TOPIS」나 「UTIC」에서 볼 수 있어요.');
+        } else status(who + ' ' + km + 'km 안에 국가교통정보센터 CCTV가 없어요. 시내 도로 CCTV는 아래 「📹 시내 도로 CCTV」 단추로 봐요.');
         if (withTraffic) loadTraffic([box], function (e) { return distKm(center, e) <= km * 1.42; }, null, my);
       }).catch(function (e) { if (my === seq) { renderCams([]); status(itsFailMsg(e), true); } });
     })();
@@ -361,6 +370,8 @@
     L.polyline(line, { color: '#2f6fde', weight: 5 }).addTo(routeLayer);
     L.marker([rt.dest.lat, rt.dest.lon], { icon: flagIcon, title: rt.dest.label }).addTo(routeLayer).bindTooltip(esc(rt.dest.label), { permanent: true, direction: 'top', offset: [0, -12] });
     map.fitBounds(line, { padding: [40, 40] });
+    var mid = rt.pts[Math.floor(rt.pts.length / 2)];
+    cityLinks([{ label: '출발', lat: rt.from.lat, lon: rt.from.lon }, { label: '가는 길 중간', lat: mid.lat, lon: mid.lon }, { label: rt.dest.label, lat: rt.dest.lat, lon: rt.dest.lon }]);
     var sum = $('rsum'); sum.hidden = false;
     sum.textContent = rt.fromLabel + ' → ' + rt.dest.label + ' · 약 ' + fmtKm(rt.km) + ' · ' + (rt.mode === 'foot' ? '걸어서' : '차로') + ' 약 ' + fmtMin(rt.sec) + ' (막힘은 넣지 않은 어림값이에요)';
     if (!hasKey()) { status('길은 그렸어요. ' + NOKEY); return; }
@@ -379,7 +390,7 @@
         var found = normCams(all, null).map(function (c) { var o = onRoute(rt, c); c.m = o.m; c.at = o.km; return c; })
           .filter(function (c) { return c.m <= NEAR_ROUTE_M; }).sort(function (a, b) { return a.at - b.at; });
         renderCams(found, function (c) { return '출발 후 ' + fmtKm(c.at) + ' 지점 · 길에서 ' + Math.round(c.m) + 'm'; });
-        status(found.length ? '가는 길에 CCTV ' + found.length + '곳이 있어요. 출발에서 가까운 순이에요.' : '이 길에는 국가교통정보센터 CCTV가 없어요. 시내 길은 아래 「서울 TOPIS」·「UTIC」에서 봐요.');
+        status(found.length ? '가는 길에 CCTV ' + found.length + '곳이 있어요. 출발에서 가까운 순이에요.' : '이 길에는 국가교통정보센터 CCTV가 없어요. 시내 길 CCTV는 아래 「📹 시내 도로 CCTV」 단추로 봐요.');
         return loadTraffic(boxes, function (e) { return onRoute(rt, e).m <= NEAR_ROUTE_M; }, rt.roads, my);
       }).catch(function (e) { if (my === seq) status(itsFailMsg(e), true); });
   }

@@ -59,6 +59,7 @@ ok((await pg.textContent('#schoolName')) === '서울정문학교', '기본 학�
 ok(/난향3길 31 · 학교를 중심/.test(await pg.textContent('#sub')), '학교 주소 표시');
 ok((await pg.$$eval('#links a', (a) => a.length)) === 5, '공식 사이트 바로가기 5개');
 ok(itsCalls === 0, '키가 없으면 ITS에 요청하지 않음');
+ok(/37\.4616/.test(await pg.getAttribute('#cityLinks a', 'href')), '시내 CCTV: 학교 위치로 카카오맵 여는 단추');
 ok(await pg.$eval('.leaflet-control-layers', (e) => /실시간 교통 색/.test(e.textContent)), '실시간 교통 색 켜고 끄기 단추');
 ok((await pg.$$eval('img.leaflet-tile', (i) => i.filter((x) => /geoserver/.test(x.src)).length)) > 0, '키 없이도 교통 색 지도 그림을 불러옴');
 
@@ -92,6 +93,7 @@ await pg.waitForFunction(() => /CCTV \d+곳/.test(document.querySelector('#statu
 const rnames = await pg.$$eval('#list li b', (b) => b.map((x) => x.textContent));
 ok(rnames[0] === '가까운 CCTV' && rnames[rnames.length - 1] === '먼 곳 CCTV', '길 위 CCTV를 출발에서 가까운 순으로: ' + rnames.join(', '));
 ok(/출발 후/.test(await pg.textContent('#list li small')), '「출발 후 몇 km 지점」 표시');
+ok((await pg.$$eval('#cityLinks a', (a) => a.map((x) => x.href))).filter((h) => /map\.kakao\.com\/link\/map\//.test(h)).length === 3, '시내 CCTV: 카카오맵 출발·중간·목적지 단추');
 ok(/약 6\.2km/.test(await pg.textContent('#rsum')) && /15분/.test(await pg.textContent('#rsum')), '거리·시간 요약');
 await pg.waitForSelector('#trafficBox:not([hidden])');
 const ev = await pg.textContent('#evts');
