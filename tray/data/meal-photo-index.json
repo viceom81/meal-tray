@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-09",
+ "updated": "2026-12-12",
  "about": "공용 급식 사진 창고 목록 — 학교 구분 없이 메뉴 이름(정리 규칙 적용)으로 찾음. 설계 docs/meal-photo-library.md, 찾기 tray/js/photo-library.js, 도구 tools/meal-photo-sync.py",
  "drive": {
   "account": "viceom81@gmail.com",
@@ -2720,6 +2720,207 @@
      "sha256": "0199e6ad95ef94f3b4bb59a3a017f5bc17cc94352eb19f9f8ea50d600228d555",
      "size": 310882,
      "date": "20261209"
+    }
+   ]
+  },
+  "갈비구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/갈비구이.png",
+      "food": "photos_food/갈비구이.png"
+     },
+     "drive": {
+      "id": "1AzMZywFvH3OQP5dXVUtq4yTHKfTQbwm7",
+      "name": "갈비구이.png",
+      "folder": "원본/직접_올림",
+      "size": 360692
+     },
+     "sha256": "0e0df3eba37fad9798b66c525f6548fa2dfeadcff550c453b6067449a06e4964",
+     "size": 360692
+    }
+   ]
+  },
+  "김구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/김구이.png",
+      "food": "photos_food/김구이.png"
+     },
+     "drive": {
+      "id": "18NfJWdDnmkuYqcJ0hdDBN5BPFesbtvDP",
+      "name": "김구이.png",
+      "folder": "원본/직접_올림",
+      "size": 349234
+     },
+     "sha256": "9fe2963a84dbba787d37f41c6ba47f0e10b45a8551bab9956b91d60260b37a11",
+     "size": 349234
+    }
+   ]
+  },
+  "마크니카레라이스": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/마크니카레라이스.png",
+      "food": "photos_food/마크니카레라이스.png"
+     },
+     "drive": {
+      "id": "1dlX3z3FxQgHfwuYZv5KB90_2YPLuWX2W",
+      "name": "마크니카레라이스.png",
+      "folder": "원본/직접_올림",
+      "size": 257618
+     },
+     "sha256": "7aea1c888d4faba8c25819de5873a2eedb6851d09cfc49524bb51bda31f741e9",
+     "size": 257618
+    }
+   ]
+  },
+  "매콤해물국물파스타": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/매콤해물국물파스타.png",
+      "food": "photos_food/매콤해물국물파스타.png"
+     },
+     "drive": {
+      "id": "1l2QgTTj5TZu1UKkuh_snzCtLpsRdmBoA",
+      "name": "매콤해물국물파스타.png",
+      "folder": "원본/직접_올림",
+      "size": 348803
+     },
+     "sha256": "ccbc0903b97b6351f82c7caf84c2f941201de350d0a9a410b27e923e33c5e0a3",
+     "size": 348803
+    }
+   ]
+  },
+  "아이스크림": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/아이스크림.png",
+      "food": "photos_food/아이스크림.png"
+     },
+     "drive": {
+      "id": "1L2xTCIcbVN7l0WKDhc57h4ZYxJI1tVzR",
+      "name": "아이스크림.png",
+      "folder": "원본/직접_올림",
+      "size": 209142
+     },
+     "sha256": "443503f948de6588d1acc9027c7e948dba716a218cb844a015a14fd8b53420c7",
+     "size": 209142,
+     "note": "흰 음식이라 밝기·흐림 기준 미달이지만 그림으로 써서 대표로 정함(2026-12-12)"
+    }
+   ]
+  },
+  "찹쌀도넛": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/찹쌀도넛.png",
+      "food": "photos_food/찹쌀도넛.png"
+     },
+     "drive": {
+      "id": "1-2-wGOS1q5z3S1kdnImgnAFaKfuYI3ww",
+      "name": "찹쌀도넛.png",
+      "folder": "원본/직접_올림",
+      "size": 314302
+     },
+     "sha256": "a32ca95369ab408900833a23efaddc55dd65a49b9a6d416792d594dfe3dd4248",
+     "size": 314302
+    }
+   ]
+  },
+  "치즈쿠키": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/치즈쿠키.png",
+      "food": "photos_food/치즈쿠키.png"
+     },
+     "drive": {
+      "id": "1Z0ZgTqwici5exul554IGaS9xGjoFtbKY",
+      "name": "치즈쿠키.png",
+      "folder": "원본/직접_올림",
+      "size": 327054
+     },
+     "sha256": "cea3810d322e77b256e817ebe659faeeeb13a92e7c41b0292f0119dc7036d6f8",
+     "size": 327054
+    }
+   ]
+  },
+  "피자설기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-12",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/피자설기.png",
+      "food": "photos_food/피자설기.png"
+     },
+     "drive": {
+      "id": "1LjKCJJ03dRmVMJgp9fyeXwZPLEuWXvnG",
+      "name": "피자설기.png",
+      "folder": "원본/직접_올림",
+      "size": 293684
+     },
+     "sha256": "39a8f018e7b9a1e3f702645a07d2480a3bc0805dacc2d3faeaa5660add70acba",
+     "size": 293684
     }
    ]
   }

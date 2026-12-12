@@ -11,35 +11,35 @@
   "unionMenus": 746,
   "unionAppearances": 2206,
   "alreadyHave": {
-   "menus": 89,
-   "appearances": 857,
-   "share": 0.388
+   "menus": 92,
+   "appearances": 863,
+   "share": 0.391
   },
   "new": {
-   "menus": 542,
-   "appearances": 1106
+   "menus": 530,
+   "appearances": 1087
   },
   "check": {
-   "menus": 115,
-   "appearances": 243
+   "menus": 124,
+   "appearances": 256
   },
   "cuts": [
    {
     "top": 100,
-    "newAppearances": 494,
-    "shareOfNew": 0.447,
-    "shareOfAllWithStock": 0.612
+    "newAppearances": 493,
+    "shareOfNew": 0.454,
+    "shareOfAllWithStock": 0.615
    },
    {
     "top": 200,
-    "newAppearances": 719,
-    "shareOfNew": 0.65,
-    "shareOfAllWithStock": 0.714
+    "newAppearances": 716,
+    "shareOfNew": 0.659,
+    "shareOfAllWithStock": 0.716
    },
    {
     "top": 300,
-    "newAppearances": 864,
-    "shareOfNew": 0.781,
+    "newAppearances": 857,
+    "shareOfNew": 0.788,
     "shareOfAllWithStock": 0.78
    }
   ]
@@ -115,22 +115,6 @@
   {
    "id": "W1-04",
    "wave": 1,
-   "category": "구이·고기",
-   "names": [
-    "삼겹살김치볶음",
-    "가지구이무침",
-    "김구이",
-    "돼지수육",
-    "삼치데리야끼구이",
-    "돈육갈비떡조림",
-    "돼지갈비고추장조림",
-    "등갈비구이",
-    "장산적"
-   ]
-  },
-  {
-   "id": "W1-05",
-   "wave": 1,
    "category": "반찬(볶음·조림·무침 등)",
    "names": [
     "시금치무침",
@@ -146,7 +130,7 @@
    ]
   },
   {
-   "id": "W1-06",
+   "id": "W1-05",
    "wave": 1,
    "category": "반찬(볶음·조림·무침 등)",
    "names": [
@@ -163,7 +147,7 @@
    ]
   },
   {
-   "id": "W1-07",
+   "id": "W1-06",
    "wave": 1,
    "category": "반찬(볶음·조림·무침 등)",
    "names": [
@@ -180,7 +164,7 @@
    ]
   },
   {
-   "id": "W1-08",
+   "id": "W1-07",
    "wave": 1,
    "category": "혼합(국찌개·밥)",
    "names": [
@@ -196,15 +180,31 @@
    ]
   },
   {
-   "id": "W1-09",
+   "id": "W1-08",
    "wave": 1,
-   "category": "혼합(밥·면·반찬·샐러드·김치나물)",
+   "category": "혼합(밥·면·구이고기)",
    "names": [
     "스팸마요삼각주먹밥",
     "넓적당면",
     "차슈돈코츠라멘",
     "짜장면",
+    "삼겹살김치볶음",
+    "가지구이무침",
+    "돼지수육",
+    "삼치데리야끼구이",
+    "돈육갈비떡조림"
+   ]
+  },
+  {
+   "id": "W1-09",
+   "wave": 1,
+   "category": "혼합(구이고기·반찬·샐러드·김치나물)",
+   "names": [
+    "돼지갈비고추장조림",
+    "장산적",
     "미트볼조림",
+    "사태떡조림",
+    "삼색묵김가루무침",
     "포토렐라샐러드",
     "열무김치",
     "백김치"
@@ -248,7 +248,6 @@
    "category": "밥",
    "names": [
     "날치알김치볶음밥",
-    "데미카레라이스",
     "떠먹는쇠고기유부초밥",
     "불고기덮밥",
     "시금치베이컨볶음밥",
@@ -256,7 +255,8 @@
     "오무라이스",
     "유부초밥",
     "전복밥",
-    "후리카케밥"
+    "후리카케밥",
+    "흔들도시락"
    ]
   },
   {
@@ -279,9 +279,79 @@
   {
    "id": "W2-04",
    "wave": 2,
-   "category": "구이·고기",
+   "category": "반찬(볶음·조림·무침 등)",
    "names": [
-    "고갈비구이",
+    "새송이미나리초회",
+    "소고기숙주볶음",
+    "어묵우엉채볶음",
+    "연근조림",
+    "오이무침",
+    "오이지매실무침",
+    "참나물유부무침",
+    "포항초무침",
+    "햄계란찜",
+    "감자그라탕"
+   ]
+  },
+  {
+   "id": "W2-05",
+   "wave": 2,
+   "category": "반찬(볶음·조림·무침 등)",
+   "names": [
+    "감자스팸조림",
+    "건새우머위대볶음",
+    "교자만두",
+    "김치들기름볶음",
+    "깻순볶음",
+    "꼬막무침",
+    "꽁치무조림",
+    "낙지치즈떡볶음",
+    "너비아니야채조림",
+    "단무지오이무침"
+   ]
+  },
+  {
+   "id": "W2-06",
+   "wave": 2,
+   "category": "반찬(볶음·조림·무침 등)",
+   "names": [
+    "닭간장조림",
+    "닭살카레볶음",
+    "도토리묵채소무침",
+    "동파육",
+    "들깨궁채나물볶음",
+    "로메인",
+    "만가닥버섯볶음",
+    "매콤오이초무침",
+    "메추리알곤약장조림",
+    "무조미김"
+   ]
+  },
+  {
+   "id": "W2-07",
+   "wave": 2,
+   "category": "혼합(국찌개·면·튀김전)",
+   "names": [
+    "우동장국",
+    "우동전골",
+    "조랭이떡국",
+    "참치김치찌개",
+    "콩비지감자탕",
+    "팽이유부미소장국",
+    "낙지볶음과계란소면",
+    "볶음자장면",
+    "해물볶음우동",
+    "유린기"
+   ]
+  },
+  {
+   "id": "W2-08",
+   "wave": 2,
+   "category": "혼합(튀김전·구이고기)",
+   "names": [
+    "치킨까스",
+    "켄터키두부튀김",
+    "후라이드닭다리",
     "닭봉바베큐떡조림",
     "닭살바베큐조림",
     "떡돼지갈비찜",
@@ -292,106 +362,29 @@
    ]
   },
   {
-   "id": "W2-05",
-   "wave": 2,
-   "category": "반찬(볶음·조림·무침 등)",
-   "names": [
-    "사태떡조림",
-    "삼색묵김가루무침",
-    "새송이미나리초회",
-    "소고기숙주볶음",
-    "어묵우엉채볶음",
-    "연근조림",
-    "오이무침",
-    "오이지매실무침",
-    "참나물유부무침",
-    "포항초무침"
-   ]
-  },
-  {
-   "id": "W2-06",
-   "wave": 2,
-   "category": "반찬(볶음·조림·무침 등)",
-   "names": [
-    "햄계란찜",
-    "감자그라탕",
-    "감자스팸조림",
-    "건새우머위대볶음",
-    "교자만두",
-    "김치들기름볶음",
-    "깻순볶음",
-    "꼬막무침",
-    "꽁치무조림",
-    "낙지치즈떡볶음"
-   ]
-  },
-  {
-   "id": "W2-07",
-   "wave": 2,
-   "category": "반찬(볶음·조림·무침 등)",
-   "names": [
-    "너비아니야채조림",
-    "단무지오이무침",
-    "닭간장조림",
-    "닭살카레볶음",
-    "도토리묵채소무침",
-    "동파육",
-    "들깨궁채나물볶음",
-    "로메인",
-    "만가닥버섯볶음",
-    "매콤오이초무침"
-   ]
-  },
-  {
-   "id": "W2-08",
-   "wave": 2,
-   "category": "혼합(국찌개·밥·면)",
-   "names": [
-    "우동장국",
-    "우동전골",
-    "조랭이떡국",
-    "참치김치찌개",
-    "콩비지감자탕",
-    "팽이유부미소장국",
-    "흔들도시락",
-    "낙지볶음과계란소면"
-   ]
-  },
-  {
    "id": "W2-09",
    "wave": 2,
-   "category": "혼합(면·튀김전·반찬)",
+   "category": "혼합(반찬·샐러드·김치나물)",
    "names": [
-    "볶음자장면",
-    "해물볶음우동",
-    "유린기",
-    "치킨까스",
-    "켄터키두부튀김",
-    "후라이드닭다리",
-    "메추리알곤약장조림",
-    "무조미김"
+    "묵은지닭조림",
+    "부지갱이나물볶음",
+    "석류무쌈",
+    "소고기가지볶음",
+    "소면사리",
+    "숙주부추볶음",
+    "양배추사과샐러드",
+    "케이준치킨샐러드",
+    "토마토샐러드",
+    "단무지"
    ]
   },
   {
    "id": "W2-10",
    "wave": 2,
-   "category": "혼합(반찬·샐러드·김치나물·소스양념)",
+   "category": "혼합(김치나물·소스양념·음료간식)",
    "names": [
-    "묵은지닭조림",
-    "부지갱이나물볶음",
-    "양배추사과샐러드",
-    "케이준치킨샐러드",
-    "토마토샐러드",
-    "단무지",
     "보쌈김치",
-    "경양식소스"
-   ]
-  },
-  {
-   "id": "W2-11",
-   "wave": 2,
-   "category": "혼합(소스양념·음료간식)",
-   "names": [
+    "경양식소스",
     "발사믹소스",
     "양상추샐러드블루베리소스",
     "에그랑땡케첩",
@@ -442,34 +435,18 @@
    "names": [
     "녹두찹쌀닭죽",
     "단호박죽",
-    "단호박카레라이스",
     "볶음밥",
-    "뿌팟퐁카레라이스",
     "새우볶음밥",
     "소고기우엉볶음밥",
     "소고기콩나물밥",
     "식물성햄야채볶음밥",
-    "영양닭죽"
+    "영양닭죽",
+    "오므라이스",
+    "오색현미찹쌀밥"
    ]
   },
   {
    "id": "W3-04",
-   "wave": 3,
-   "category": "밥",
-   "names": [
-    "오므라이스",
-    "오색현미찹쌀밥",
-    "장조림버터볶음밥",
-    "전복죽",
-    "채소베이컨볶음밥",
-    "충무김밥",
-    "치킨마요덮밥",
-    "콩나물밥",
-    "훈제오리야채볶음밥"
-   ]
-  },
-  {
-   "id": "W3-05",
    "wave": 3,
    "category": "튀김·전",
    "names": [
@@ -486,24 +463,24 @@
    ]
   },
   {
-   "id": "W3-06",
+   "id": "W3-05",
    "wave": 3,
    "category": "반찬(볶음·조림·무침 등)",
    "names": [
-    "석류무쌈",
-    "소고기가지볶음",
-    "소면사리",
-    "숙주부추볶음",
     "순대",
     "스크램블에그",
     "연근치커리흑임자무침",
     "오이부추무침",
     "오절판",
-    "일본식새우계란찜"
+    "일본식새우계란찜",
+    "진미채무침",
+    "쫄면채소무침",
+    "쭈꾸미돈육볶음",
+    "청경채"
    ]
   },
   {
-   "id": "W3-07",
+   "id": "W3-06",
    "wave": 3,
    "category": "소스·양념",
    "names": [
@@ -520,7 +497,7 @@
    ]
   },
   {
-   "id": "W3-08",
+   "id": "W3-07",
    "wave": 3,
    "category": "음료·간식",
    "names": [
@@ -535,27 +512,43 @@
    ]
   },
   {
-   "id": "W3-09",
+   "id": "W3-08",
    "wave": 3,
-   "category": "혼합(국찌개·면·튀김전·반찬)",
+   "category": "혼합(국찌개·밥)",
    "names": [
     "황태감자국",
+    "장조림버터볶음밥",
+    "전복죽",
+    "채소베이컨볶음밥",
+    "충무김밥",
+    "치킨마요덮밥",
+    "콩나물밥",
+    "훈제오리야채볶음밥"
+   ]
+  },
+  {
+   "id": "W3-09",
+   "wave": 3,
+   "category": "혼합(면·튀김전)",
+   "names": [
     "계란소면",
     "냉메밀소바",
     "들깨닭칼국수",
     "메밀소바",
     "멘츠카츠",
-    "진미채무침",
-    "쫄면채소무침"
+    "바삭간장치킨",
+    "바삭달콤치킨너겟",
+    "새우튀김"
    ]
   },
   {
    "id": "W3-10",
    "wave": 3,
-   "category": "혼합(반찬·샐러드)",
+   "category": "혼합(튀김전·반찬·샐러드)",
    "names": [
-    "쭈꾸미돈육볶음",
-    "청경채",
+    "수제김치전",
+    "수제치킨커틀렛",
+    "순살치킨가라아게",
     "청경채나물무침",
     "충무식어묵오징어무침",
     "화덕오리숙주볶음",
@@ -582,16 +575,16 @@
    "wave": 4,
    "category": "튀김·전",
    "names": [
-    "바삭간장치킨",
-    "바삭달콤치킨너겟",
-    "새우튀김",
-    "수제김치전",
-    "수제치킨커틀렛",
-    "순살치킨가라아게",
     "심쿵하트전",
     "어묵전",
     "오징어부추전",
-    "장어강정"
+    "장어강정",
+    "치킨치폴레궤사디아",
+    "통가슴살치킨까스",
+    "피쉬너겟",
+    "한입돈까스머스타드",
+    "햄전",
+    "홍콩식치킨스테이크"
    ]
   },
   {
@@ -600,15 +593,15 @@
    "category": "구이·고기",
    "names": [
     "가래떡구이",
-    "갈비구이",
     "고기꼬치구이",
     "고등어카레구이",
-    "닭갈비구이",
     "닭꼬치구이",
     "돼지갈비찜",
     "돼지고기구이",
     "두부구이",
-    "모듬캠핑구이"
+    "모듬캠핑구이",
+    "목살챱스테이크",
+    "반달불고기파채"
    ]
   },
   {
@@ -616,8 +609,6 @@
    "wave": 4,
    "category": "구이·고기",
    "names": [
-    "목살챱스테이크",
-    "반달불고기파채",
     "불고기낙지볶음",
     "불고기당면무침",
     "삼치짜장구이구이",
@@ -625,7 +616,9 @@
     "소떡소떡구이",
     "수제고추장함박스테이크",
     "숯불갈비맛닭볶음",
-    "연어구이"
+    "연어구이",
+    "연어참깨스테이크",
+    "자반고등어구이"
    ]
   },
   {
@@ -859,9 +852,9 @@
     "도넛",
     "독도베이비슈",
     "두쫀쿠",
-    "떠먹는아이스크림슈",
     "마들렌",
-    "마카롱"
+    "마카롱",
+    "메세지쵸코렛"
    ]
   },
   {
@@ -869,7 +862,6 @@
    "wave": 4,
    "category": "음료·간식",
    "names": [
-    "메세지쵸코렛",
     "메이플피칸파이",
     "미숫가루라떼",
     "바나나우유",
@@ -877,8 +869,9 @@
     "뻥스크림",
     "사과에그타르트",
     "소시지회오리감자",
-    "소프트아이스크림",
-    "수리취꿀떡"
+    "수리취꿀떡",
+    "수리취송편",
+    "수제요거트라씨"
    ]
   },
   {
@@ -886,16 +879,16 @@
    "wave": 4,
    "category": "음료·간식",
    "names": [
-    "수리취송편",
-    "수제요거트라씨",
     "식물성유산균요구르트",
-    "아이스크림",
     "에그타르트",
     "오미자에이드",
     "요거톡",
     "요거트파르페",
     "제주청귤주스",
-    "젤리음료"
+    "젤리음료",
+    "쫀득감자",
+    "찐옥수수",
+    "착즙감귤러쉬"
    ]
   },
   {
@@ -903,16 +896,16 @@
    "wave": 4,
    "category": "음료·간식",
    "names": [
-    "쫀득감자",
-    "찐옥수수",
-    "착즙감귤러쉬",
     "착즙사과쥬스",
     "청사과쥬스",
     "쵸코스틱",
-    "쵸코아이스크림",
     "쵸코케익바",
     "츄러스",
-    "캐플쥬스"
+    "캐플쥬스",
+    "쿠키번",
+    "티라미슈크로플",
+    "파인애플쥬스",
+    "한라봉감귤쥬스"
    ]
   },
   {
@@ -935,59 +928,40 @@
   {
    "id": "W4-22",
    "wave": 4,
-   "category": "혼합(튀김전·구이고기)",
-   "names": [
-    "치킨치폴레궤사디아",
-    "통가슴살치킨까스",
-    "피쉬너겟",
-    "한입돈까스머스타드",
-    "햄전",
-    "홍콩식치킨스테이크",
-    "연어참깨스테이크",
-    "자반고등어구이",
-    "치떡치떡구이"
-   ]
-  },
-  {
-   "id": "W4-23",
-   "wave": 4,
    "category": "혼합(구이고기·샐러드)",
    "names": [
+    "치떡치떡구이",
     "타워함박스테이크",
     "통감자버터구이",
     "훈제오리마늘볶음허니머스터드",
     "감자계란샐러드",
     "감자샐러드",
     "중국식치킨양상추샐러드",
-    "콥샐러드",
+    "콥샐러드"
+   ]
+  },
+  {
+   "id": "W4-23",
+   "wave": 4,
+   "category": "혼합(샐러드·김치나물)",
+   "names": [
     "쿠스쿠스샐러드",
-    "타코샐러드"
+    "타코샐러드",
+    "토마토카프레제샐러드",
+    "꼬들단무지",
+    "묵은지",
+    "수제오이피클",
+    "어수리나물"
    ]
   },
   {
    "id": "W4-24",
    "wave": 4,
-   "category": "혼합(샐러드·김치나물·과일후식)",
+   "category": "혼합(김치나물·과일후식·음료간식·빵)",
    "names": [
-    "토마토카프레제샐러드",
-    "꼬들단무지",
-    "묵은지",
-    "수제오이피클",
-    "어수리나물",
     "유채나물",
     "토마토",
-    "황금향"
-   ]
-  },
-  {
-   "id": "W4-25",
-   "wave": 4,
-   "category": "혼합(음료간식·빵)",
-   "names": [
-    "쿠키번",
-    "티라미슈크로플",
-    "파인애플쥬스",
-    "한라봉감귤쥬스",
+    "황금향",
     "회오리감자",
     "화덕피자",
     "황치즈바게트",
@@ -1107,7 +1081,7 @@
    "baebong": 2,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1124,7 +1098,7 @@
    "baebong": 3,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1192,7 +1166,7 @@
    "baebong": 5,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1209,7 +1183,7 @@
    "baebong": 7,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1328,7 +1302,7 @@
    "baebong": 6,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1345,7 +1319,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1396,7 +1370,7 @@
    "baebong": 5,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1413,7 +1387,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1430,7 +1404,7 @@
    "baebong": 5,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1447,7 +1421,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1464,7 +1438,7 @@
    "baebong": 5,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1481,7 +1455,7 @@
    "baebong": 5,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-05",
+   "batch": "W1-04",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1634,7 +1608,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1651,7 +1625,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1668,7 +1642,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1685,7 +1659,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-09",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1702,7 +1676,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-09",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1770,7 +1744,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1780,23 +1754,6 @@
   },
   {
    "rank": 47,
-   "name": "김구이",
-   "category": "구이·고기",
-   "count": 4,
-   "jeongmun": 0,
-   "baebong": 4,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W1-04",
-   "wave": 1,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "김구이.webp"
-  },
-  {
-   "rank": 48,
    "name": "돼지수육",
    "category": "구이·고기",
    "count": 4,
@@ -1804,7 +1761,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1813,7 +1770,7 @@
    "file": "돼지수육.webp"
   },
   {
-   "rank": 49,
+   "rank": 48,
    "name": "삼치데리야끼구이",
    "category": "구이·고기",
    "count": 4,
@@ -1821,7 +1778,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1830,7 +1787,7 @@
    "file": "삼치데리야끼구이.webp"
   },
   {
-   "rank": 50,
+   "rank": 49,
    "name": "감자멸치볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1838,7 +1795,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1847,7 +1804,7 @@
    "file": "감자멸치볶음.webp"
   },
   {
-   "rank": 51,
+   "rank": 50,
    "name": "도라지오징어무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1855,7 +1812,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1864,7 +1821,7 @@
    "file": "도라지오징어무침.webp"
   },
   {
-   "rank": 52,
+   "rank": 51,
    "name": "돼지고기김치찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1872,7 +1829,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1881,7 +1838,7 @@
    "file": "돼지고기김치찜.webp"
   },
   {
-   "rank": 53,
+   "rank": 52,
    "name": "마파두부",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1889,7 +1846,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1898,7 +1855,7 @@
    "file": "마파두부.webp"
   },
   {
-   "rank": 54,
+   "rank": 53,
    "name": "매콤쇠고기감자조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1906,7 +1863,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1915,7 +1872,7 @@
    "file": "매콤쇠고기감자조림.webp"
   },
   {
-   "rank": 55,
+   "rank": 54,
    "name": "비엔나멸치볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1923,7 +1880,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1932,7 +1889,7 @@
    "file": "비엔나멸치볶음.webp"
   },
   {
-   "rank": 56,
+   "rank": 55,
    "name": "상추",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1940,7 +1897,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1949,7 +1906,7 @@
    "file": "상추.webp"
   },
   {
-   "rank": 57,
+   "rank": 56,
    "name": "새우오이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1957,7 +1914,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1966,7 +1923,7 @@
    "file": "새우오이무침.webp"
   },
   {
-   "rank": 58,
+   "rank": 57,
    "name": "실곤약채소무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1974,7 +1931,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -1983,7 +1940,7 @@
    "file": "실곤약채소무침.webp"
   },
   {
-   "rank": 59,
+   "rank": 58,
    "name": "애호박볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -1991,7 +1948,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-06",
+   "batch": "W1-05",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2000,7 +1957,7 @@
    "file": "애호박볶음.webp"
   },
   {
-   "rank": 60,
+   "rank": 59,
    "name": "양배추쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -2008,7 +1965,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2017,7 +1974,7 @@
    "file": "양배추쌈.webp"
   },
   {
-   "rank": 61,
+   "rank": 60,
    "name": "치커리유자청무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 4,
@@ -2025,7 +1982,7 @@
    "baebong": 4,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2034,7 +1991,7 @@
    "file": "치커리유자청무침.webp"
   },
   {
-   "rank": 62,
+   "rank": 61,
    "name": "포토렐라샐러드",
    "category": "샐러드",
    "count": 4,
@@ -2051,7 +2008,7 @@
    "file": "포토렐라샐러드.webp"
   },
   {
-   "rank": 63,
+   "rank": 62,
    "name": "삼색나물",
    "category": "김치·나물",
    "count": 4,
@@ -2068,7 +2025,7 @@
    "file": "삼색나물.webp"
   },
   {
-   "rank": 64,
+   "rank": 63,
    "name": "오이사과생채",
    "category": "김치·나물",
    "count": 4,
@@ -2085,7 +2042,7 @@
    "file": "오이사과생채.webp"
   },
   {
-   "rank": 65,
+   "rank": 64,
    "name": "감말랭이",
    "category": "음료·간식",
    "count": 4,
@@ -2102,7 +2059,7 @@
    "file": "감말랭이.webp"
   },
   {
-   "rank": 66,
+   "rank": 65,
    "name": "조각케익",
    "category": "음료·간식",
    "count": 4,
@@ -2119,7 +2076,7 @@
    "file": "조각케익.webp"
   },
   {
-   "rank": 67,
+   "rank": 66,
    "name": "찐찰옥수수",
    "category": "음료·간식",
    "count": 4,
@@ -2136,7 +2093,7 @@
    "file": "찐찰옥수수.webp"
   },
   {
-   "rank": 68,
+   "rank": 67,
    "name": "게살스프",
    "category": "국·찌개",
    "count": 3,
@@ -2153,7 +2110,7 @@
    "file": "게살스프.webp"
   },
   {
-   "rank": 69,
+   "rank": 68,
    "name": "굴림만두국",
    "category": "국·찌개",
    "count": 3,
@@ -2170,7 +2127,7 @@
    "file": "굴림만두국.webp"
   },
   {
-   "rank": 70,
+   "rank": 69,
    "name": "김치만두국",
    "category": "국·찌개",
    "count": 3,
@@ -2187,7 +2144,7 @@
    "file": "김치만두국.webp"
   },
   {
-   "rank": 71,
+   "rank": 70,
    "name": "닭다리삼계탕",
    "category": "국·찌개",
    "count": 3,
@@ -2204,7 +2161,7 @@
    "file": "닭다리삼계탕.webp"
   },
   {
-   "rank": 72,
+   "rank": 71,
    "name": "등뼈김치찌개",
    "category": "국·찌개",
    "count": 3,
@@ -2221,7 +2178,7 @@
    "file": "등뼈김치찌개.webp"
   },
   {
-   "rank": 73,
+   "rank": 72,
    "name": "떡국",
    "category": "국·찌개",
    "count": 3,
@@ -2238,7 +2195,7 @@
    "file": "떡국.webp"
   },
   {
-   "rank": 74,
+   "rank": 73,
    "name": "맑은버섯찌개",
    "category": "국·찌개",
    "count": 3,
@@ -2255,7 +2212,7 @@
    "file": "맑은버섯찌개.webp"
   },
   {
-   "rank": 75,
+   "rank": 74,
    "name": "설렁탕",
    "category": "국·찌개",
    "count": 3,
@@ -2272,7 +2229,7 @@
    "file": "설렁탕.webp"
   },
   {
-   "rank": 76,
+   "rank": 75,
    "name": "쇠고기당면국",
    "category": "국·찌개",
    "count": 3,
@@ -2280,7 +2237,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2289,7 +2246,7 @@
    "file": "쇠고기당면국.webp"
   },
   {
-   "rank": 77,
+   "rank": 76,
    "name": "얼큰김치우동전골",
    "category": "국·찌개",
    "count": 3,
@@ -2297,7 +2254,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2306,7 +2263,7 @@
    "file": "얼큰김치우동전골.webp"
   },
   {
-   "rank": 78,
+   "rank": 77,
    "name": "조랭이떡만두국",
    "category": "국·찌개",
    "count": 3,
@@ -2314,7 +2271,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2323,7 +2280,7 @@
    "file": "조랭이떡만두국.webp"
   },
   {
-   "rank": 79,
+   "rank": 78,
    "name": "황태콩나물국",
    "category": "국·찌개",
    "count": 3,
@@ -2331,7 +2288,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2340,7 +2297,7 @@
    "file": "황태콩나물국.webp"
   },
   {
-   "rank": 80,
+   "rank": 79,
    "name": "김밥볶음밥",
    "category": "밥",
    "count": 3,
@@ -2348,7 +2305,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-08",
+   "batch": "W1-07",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2357,7 +2314,7 @@
    "file": "김밥볶음밥.webp"
   },
   {
-   "rank": 81,
+   "rank": 80,
    "name": "스팸마요삼각주먹밥",
    "category": "밥",
    "count": 3,
@@ -2365,7 +2322,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-09",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2374,7 +2331,7 @@
    "file": "스팸마요삼각주먹밥.webp"
   },
   {
-   "rank": 82,
+   "rank": 81,
    "name": "짜장면",
    "category": "면",
    "count": 3,
@@ -2382,7 +2339,7 @@
    "baebong": 2,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W1-09",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2391,7 +2348,7 @@
    "file": "짜장면.webp"
   },
   {
-   "rank": 83,
+   "rank": 82,
    "name": "김말이튀김",
    "category": "튀김·전",
    "count": 3,
@@ -2408,7 +2365,7 @@
    "file": "김말이튀김.webp"
   },
   {
-   "rank": 84,
+   "rank": 83,
    "name": "모듬튀김",
    "category": "튀김·전",
    "count": 3,
@@ -2425,7 +2382,7 @@
    "file": "모듬튀김.webp"
   },
   {
-   "rank": 85,
+   "rank": 84,
    "name": "생선까스",
    "category": "튀김·전",
    "count": 3,
@@ -2442,7 +2399,7 @@
    "file": "생선까스.webp"
   },
   {
-   "rank": 86,
+   "rank": 85,
    "name": "찹쌀김부각",
    "category": "튀김·전",
    "count": 3,
@@ -2459,7 +2416,7 @@
    "file": "찹쌀김부각.webp"
   },
   {
-   "rank": 87,
+   "rank": 86,
    "name": "찹쌀탕수육",
    "category": "튀김·전",
    "count": 3,
@@ -2476,7 +2433,7 @@
    "file": "찹쌀탕수육.webp"
   },
   {
-   "rank": 88,
+   "rank": 87,
    "name": "돈육갈비떡조림",
    "category": "구이·고기",
    "count": 3,
@@ -2484,7 +2441,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-08",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2493,7 +2450,7 @@
    "file": "돈육갈비떡조림.webp"
   },
   {
-   "rank": 89,
+   "rank": 88,
    "name": "돼지갈비고추장조림",
    "category": "구이·고기",
    "count": 3,
@@ -2501,7 +2458,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-09",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2510,24 +2467,7 @@
    "file": "돼지갈비고추장조림.webp"
   },
   {
-   "rank": 90,
-   "name": "등갈비구이",
-   "category": "구이·고기",
-   "count": 3,
-   "jeongmun": 0,
-   "baebong": 3,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W1-04",
-   "wave": 1,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": "고갈비구이",
-   "status": "todo",
-   "file": "등갈비구이.webp"
-  },
-  {
-   "rank": 91,
+   "rank": 89,
    "name": "장산적",
    "category": "구이·고기",
    "count": 3,
@@ -2535,7 +2475,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-04",
+   "batch": "W1-09",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2544,7 +2484,7 @@
    "file": "장산적.webp"
   },
   {
-   "rank": 92,
+   "rank": 90,
    "name": "가지나물무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2552,7 +2492,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2561,7 +2501,7 @@
    "file": "가지나물무침.webp"
   },
   {
-   "rank": 93,
+   "rank": 91,
    "name": "감자채햄볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2569,7 +2509,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2578,7 +2518,7 @@
    "file": "감자채햄볶음.webp"
   },
   {
-   "rank": 94,
+   "rank": 92,
    "name": "건새우호박볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2586,7 +2526,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2595,7 +2535,7 @@
    "file": "건새우호박볶음.webp"
   },
   {
-   "rank": 95,
+   "rank": 93,
    "name": "고사리나물볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2603,7 +2543,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2612,7 +2552,7 @@
    "file": "고사리나물볶음.webp"
   },
   {
-   "rank": 96,
+   "rank": 94,
    "name": "꽃맛살브로콜리땅콩무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2620,7 +2560,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2629,7 +2569,7 @@
    "file": "꽃맛살브로콜리땅콩무침.webp"
   },
   {
-   "rank": 97,
+   "rank": 95,
    "name": "두부스크램블에그",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2637,7 +2577,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2646,7 +2586,7 @@
    "file": "두부스크램블에그.webp"
   },
   {
-   "rank": 98,
+   "rank": 96,
    "name": "떡볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2654,7 +2594,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2663,7 +2603,7 @@
    "file": "떡볶음.webp"
   },
   {
-   "rank": 99,
+   "rank": 97,
    "name": "매콤떡볶이",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2671,7 +2611,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W1-07",
+   "batch": "W1-06",
    "wave": 1,
    "candidate": null,
    "rule": null,
@@ -2680,7 +2620,7 @@
    "file": "매콤떡볶이.webp"
   },
   {
-   "rank": 100,
+   "rank": 98,
    "name": "미트볼조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2697,7 +2637,7 @@
    "file": "미트볼조림.webp"
   },
   {
-   "rank": 101,
+   "rank": 99,
    "name": "사태떡조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2705,8 +2645,8 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
-   "wave": 2,
+   "batch": "W1-09",
+   "wave": 1,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -2714,7 +2654,7 @@
    "file": "사태떡조림.webp"
   },
   {
-   "rank": 102,
+   "rank": 100,
    "name": "삼색묵김가루무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2722,8 +2662,8 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
-   "wave": 2,
+   "batch": "W1-09",
+   "wave": 1,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -2731,7 +2671,7 @@
    "file": "삼색묵김가루무침.webp"
   },
   {
-   "rank": 103,
+   "rank": 101,
    "name": "새송이미나리초회",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2739,7 +2679,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2748,7 +2688,7 @@
    "file": "새송이미나리초회.webp"
   },
   {
-   "rank": 104,
+   "rank": 102,
    "name": "소고기숙주볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2756,7 +2696,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2765,7 +2705,7 @@
    "file": "소고기숙주볶음.webp"
   },
   {
-   "rank": 105,
+   "rank": 103,
    "name": "어묵우엉채볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2773,7 +2713,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2782,7 +2722,7 @@
    "file": "어묵우엉채볶음.webp"
   },
   {
-   "rank": 106,
+   "rank": 104,
    "name": "연근조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2790,7 +2730,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2799,7 +2739,7 @@
    "file": "연근조림.webp"
   },
   {
-   "rank": 107,
+   "rank": 105,
    "name": "오이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2807,7 +2747,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2816,7 +2756,7 @@
    "file": "오이무침.webp"
   },
   {
-   "rank": 108,
+   "rank": 106,
    "name": "오이지매실무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2824,7 +2764,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2833,7 +2773,7 @@
    "file": "오이지매실무침.webp"
   },
   {
-   "rank": 109,
+   "rank": 107,
    "name": "참나물유부무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2841,7 +2781,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2850,7 +2790,7 @@
    "file": "참나물유부무침.webp"
   },
   {
-   "rank": 110,
+   "rank": 108,
    "name": "포항초무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2858,7 +2798,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-05",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2867,7 +2807,7 @@
    "file": "포항초무침.webp"
   },
   {
-   "rank": 111,
+   "rank": 109,
    "name": "햄계란찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -2875,7 +2815,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-04",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2884,7 +2824,7 @@
    "file": "햄계란찜.webp"
   },
   {
-   "rank": 112,
+   "rank": 110,
    "name": "양배추사과샐러드",
    "category": "샐러드",
    "count": 3,
@@ -2892,7 +2832,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2901,7 +2841,7 @@
    "file": "양배추사과샐러드.webp"
   },
   {
-   "rank": 113,
+   "rank": 111,
    "name": "케이준치킨샐러드",
    "category": "샐러드",
    "count": 3,
@@ -2909,7 +2849,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2918,7 +2858,7 @@
    "file": "케이준치킨샐러드.webp"
   },
   {
-   "rank": 114,
+   "rank": 112,
    "name": "토마토샐러드",
    "category": "샐러드",
    "count": 3,
@@ -2926,7 +2866,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2935,7 +2875,7 @@
    "file": "토마토샐러드.webp"
   },
   {
-   "rank": 115,
+   "rank": 113,
    "name": "단무지",
    "category": "김치·나물",
    "count": 3,
@@ -2943,7 +2883,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -2952,7 +2892,7 @@
    "file": "단무지.webp"
   },
   {
-   "rank": 116,
+   "rank": 114,
    "name": "보쌈김치",
    "category": "김치·나물",
    "count": 3,
@@ -2969,7 +2909,7 @@
    "file": "보쌈김치.webp"
   },
   {
-   "rank": 117,
+   "rank": 115,
    "name": "경양식소스",
    "category": "소스·양념",
    "count": 3,
@@ -2986,7 +2926,7 @@
    "file": "경양식소스.webp"
   },
   {
-   "rank": 118,
+   "rank": 116,
    "name": "발사믹소스",
    "category": "소스·양념",
    "count": 3,
@@ -2994,7 +2934,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3003,7 +2943,7 @@
    "file": "발사믹소스.webp"
   },
   {
-   "rank": 119,
+   "rank": 117,
    "name": "양상추샐러드블루베리소스",
    "category": "소스·양념",
    "count": 3,
@@ -3011,7 +2951,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3020,7 +2960,7 @@
    "file": "양상추샐러드블루베리소스.webp"
   },
   {
-   "rank": 120,
+   "rank": 118,
    "name": "에그랑땡케첩",
    "category": "소스·양념",
    "count": 3,
@@ -3028,7 +2968,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3037,7 +2977,7 @@
    "file": "에그랑땡케첩.webp"
   },
   {
-   "rank": 121,
+   "rank": 119,
    "name": "와사비마요소스",
    "category": "소스·양념",
    "count": 3,
@@ -3045,7 +2985,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3054,7 +2994,7 @@
    "file": "와사비마요소스.webp"
   },
   {
-   "rank": 122,
+   "rank": 120,
    "name": "장산적소스",
    "category": "소스·양념",
    "count": 3,
@@ -3062,7 +3002,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3071,7 +3011,7 @@
    "file": "장산적소스.webp"
   },
   {
-   "rank": 123,
+   "rank": 121,
    "name": "자두",
    "category": "후식·과일",
    "count": 3,
@@ -3088,7 +3028,7 @@
    "file": "자두.webp"
   },
   {
-   "rank": 124,
+   "rank": 122,
    "name": "블루베리파인젤리",
    "category": "음료·간식",
    "count": 3,
@@ -3096,7 +3036,7 @@
    "baebong": 3,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3105,7 +3045,7 @@
    "file": "블루베리파인젤리.webp"
   },
   {
-   "rank": 125,
+   "rank": 123,
    "name": "포도주스",
    "category": "음료·간식",
    "count": 3,
@@ -3113,7 +3053,7 @@
    "baebong": 2,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W2-11",
+   "batch": "W2-10",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3122,7 +3062,7 @@
    "file": "포도주스.webp"
   },
   {
-   "rank": 126,
+   "rank": 124,
    "name": "감자수제비국",
    "category": "국·찌개",
    "count": 2,
@@ -3139,7 +3079,7 @@
    "file": "감자수제비국.webp"
   },
   {
-   "rank": 127,
+   "rank": 125,
    "name": "감자양파국",
    "category": "국·찌개",
    "count": 2,
@@ -3156,7 +3096,7 @@
    "file": "감자양파국.webp"
   },
   {
-   "rank": 128,
+   "rank": 126,
    "name": "감자옹심이국",
    "category": "국·찌개",
    "count": 2,
@@ -3173,7 +3113,7 @@
    "file": "감자옹심이국.webp"
   },
   {
-   "rank": 129,
+   "rank": 127,
    "name": "단호박꽃게탕",
    "category": "국·찌개",
    "count": 2,
@@ -3190,7 +3130,7 @@
    "file": "단호박꽃게탕.webp"
   },
   {
-   "rank": 130,
+   "rank": 128,
    "name": "들깨무채국",
    "category": "국·찌개",
    "count": 2,
@@ -3207,7 +3147,7 @@
    "file": "들깨무채국.webp"
   },
   {
-   "rank": 131,
+   "rank": 129,
    "name": "뼈없는우거지감자탕",
    "category": "국·찌개",
    "count": 2,
@@ -3224,7 +3164,7 @@
    "file": "뼈없는우거지감자탕.webp"
   },
   {
-   "rank": 132,
+   "rank": 130,
    "name": "사골우거지국",
    "category": "국·찌개",
    "count": 2,
@@ -3241,7 +3181,7 @@
    "file": "사골우거지국.webp"
   },
   {
-   "rank": 133,
+   "rank": 131,
    "name": "소고기우거지국",
    "category": "국·찌개",
    "count": 2,
@@ -3258,7 +3198,7 @@
    "file": "소고기우거지국.webp"
   },
   {
-   "rank": 134,
+   "rank": 132,
    "name": "쇠고기버섯국",
    "category": "국·찌개",
    "count": 2,
@@ -3275,7 +3215,7 @@
    "file": "쇠고기버섯국.webp"
   },
   {
-   "rank": 135,
+   "rank": 133,
    "name": "양송이크림스프",
    "category": "국·찌개",
    "count": 2,
@@ -3292,7 +3232,7 @@
    "file": "양송이크림스프.webp"
   },
   {
-   "rank": 136,
+   "rank": 134,
    "name": "우동장국",
    "category": "국·찌개",
    "count": 2,
@@ -3300,7 +3240,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3309,7 +3249,7 @@
    "file": "우동장국.webp"
   },
   {
-   "rank": 137,
+   "rank": 135,
    "name": "우동전골",
    "category": "국·찌개",
    "count": 2,
@@ -3317,7 +3257,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3326,7 +3266,7 @@
    "file": "우동전골.webp"
   },
   {
-   "rank": 138,
+   "rank": 136,
    "name": "조랭이떡국",
    "category": "국·찌개",
    "count": 2,
@@ -3334,7 +3274,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3343,7 +3283,7 @@
    "file": "조랭이떡국.webp"
   },
   {
-   "rank": 139,
+   "rank": 137,
    "name": "참치김치찌개",
    "category": "국·찌개",
    "count": 2,
@@ -3351,7 +3291,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3360,7 +3300,7 @@
    "file": "참치김치찌개.webp"
   },
   {
-   "rank": 140,
+   "rank": 138,
    "name": "콩비지감자탕",
    "category": "국·찌개",
    "count": 2,
@@ -3368,7 +3308,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3377,7 +3317,7 @@
    "file": "콩비지감자탕.webp"
   },
   {
-   "rank": 141,
+   "rank": 139,
    "name": "팽이유부미소장국",
    "category": "국·찌개",
    "count": 2,
@@ -3385,7 +3325,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3394,7 +3334,7 @@
    "file": "팽이유부미소장국.webp"
   },
   {
-   "rank": 142,
+   "rank": 140,
    "name": "날치알김치볶음밥",
    "category": "밥",
    "count": 2,
@@ -3411,24 +3351,7 @@
    "file": "날치알김치볶음밥.webp"
   },
   {
-   "rank": 143,
-   "name": "데미카레라이스",
-   "category": "밥",
-   "count": 2,
-   "jeongmun": 0,
-   "baebong": 2,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W2-02",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": "단호박카레라이스",
-   "status": "todo",
-   "file": "데미카레라이스.webp"
-  },
-  {
-   "rank": 144,
+   "rank": 141,
    "name": "떠먹는쇠고기유부초밥",
    "category": "밥",
    "count": 2,
@@ -3445,7 +3368,7 @@
    "file": "떠먹는쇠고기유부초밥.webp"
   },
   {
-   "rank": 145,
+   "rank": 142,
    "name": "불고기덮밥",
    "category": "밥",
    "count": 2,
@@ -3462,7 +3385,7 @@
    "file": "불고기덮밥.webp"
   },
   {
-   "rank": 146,
+   "rank": 143,
    "name": "시금치베이컨볶음밥",
    "category": "밥",
    "count": 2,
@@ -3479,7 +3402,7 @@
    "file": "시금치베이컨볶음밥.webp"
   },
   {
-   "rank": 147,
+   "rank": 144,
    "name": "야채볶음밥",
    "category": "밥",
    "count": 2,
@@ -3496,7 +3419,7 @@
    "file": "야채볶음밥.webp"
   },
   {
-   "rank": 148,
+   "rank": 145,
    "name": "오무라이스",
    "category": "밥",
    "count": 2,
@@ -3513,7 +3436,7 @@
    "file": "오무라이스.webp"
   },
   {
-   "rank": 149,
+   "rank": 146,
    "name": "유부초밥",
    "category": "밥",
    "count": 2,
@@ -3530,7 +3453,7 @@
    "file": "유부초밥.webp"
   },
   {
-   "rank": 150,
+   "rank": 147,
    "name": "전복밥",
    "category": "밥",
    "count": 2,
@@ -3547,7 +3470,7 @@
    "file": "전복밥.webp"
   },
   {
-   "rank": 151,
+   "rank": 148,
    "name": "후리카케밥",
    "category": "밥",
    "count": 2,
@@ -3564,7 +3487,7 @@
    "file": "후리카케밥.webp"
   },
   {
-   "rank": 152,
+   "rank": 149,
    "name": "흔들도시락",
    "category": "밥",
    "count": 2,
@@ -3572,7 +3495,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-02",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3581,7 +3504,7 @@
    "file": "흔들도시락.webp"
   },
   {
-   "rank": 153,
+   "rank": 150,
    "name": "낙지볶음과계란소면",
    "category": "면",
    "count": 2,
@@ -3589,7 +3512,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-08",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3598,7 +3521,7 @@
    "file": "낙지볶음과계란소면.webp"
   },
   {
-   "rank": 154,
+   "rank": 151,
    "name": "볶음자장면",
    "category": "면",
    "count": 2,
@@ -3606,7 +3529,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3615,7 +3538,7 @@
    "file": "볶음자장면.webp"
   },
   {
-   "rank": 155,
+   "rank": 152,
    "name": "해물볶음우동",
    "category": "면",
    "count": 2,
@@ -3623,7 +3546,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3632,7 +3555,7 @@
    "file": "해물볶음우동.webp"
   },
   {
-   "rank": 156,
+   "rank": 153,
    "name": "고기전",
    "category": "튀김·전",
    "count": 2,
@@ -3649,7 +3572,7 @@
    "file": "고기전.webp"
   },
   {
-   "rank": 157,
+   "rank": 154,
    "name": "동그랑땡",
    "category": "튀김·전",
    "count": 2,
@@ -3666,7 +3589,7 @@
    "file": "동그랑땡.webp"
   },
   {
-   "rank": 158,
+   "rank": 155,
    "name": "두부전",
    "category": "튀김·전",
    "count": 2,
@@ -3683,7 +3606,7 @@
    "file": "두부전.webp"
   },
   {
-   "rank": 159,
+   "rank": 156,
    "name": "등심탕수육",
    "category": "튀김·전",
    "count": 2,
@@ -3700,7 +3623,7 @@
    "file": "등심탕수육.webp"
   },
   {
-   "rank": 160,
+   "rank": 157,
    "name": "목화솜등심탕수육",
    "category": "튀김·전",
    "count": 2,
@@ -3717,7 +3640,7 @@
    "file": "목화솜등심탕수육.webp"
   },
   {
-   "rank": 161,
+   "rank": 158,
    "name": "불고기메밀전병",
    "category": "튀김·전",
    "count": 2,
@@ -3734,7 +3657,7 @@
    "file": "불고기메밀전병.webp"
   },
   {
-   "rank": 162,
+   "rank": 159,
    "name": "수제소고기육전",
    "category": "튀김·전",
    "count": 2,
@@ -3751,7 +3674,7 @@
    "file": "수제소고기육전.webp"
   },
   {
-   "rank": 163,
+   "rank": 160,
    "name": "수제애호박전",
    "category": "튀김·전",
    "count": 2,
@@ -3768,7 +3691,7 @@
    "file": "수제애호박전.webp"
   },
   {
-   "rank": 164,
+   "rank": 161,
    "name": "아귀살튀김",
    "category": "튀김·전",
    "count": 2,
@@ -3785,7 +3708,7 @@
    "file": "아귀살튀김.webp"
   },
   {
-   "rank": 165,
+   "rank": 162,
    "name": "애느타리맛살계란전",
    "category": "튀김·전",
    "count": 2,
@@ -3802,7 +3725,7 @@
    "file": "애느타리맛살계란전.webp"
   },
   {
-   "rank": 166,
+   "rank": 163,
    "name": "유린기",
    "category": "튀김·전",
    "count": 2,
@@ -3810,7 +3733,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-07",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3819,7 +3742,7 @@
    "file": "유린기.webp"
   },
   {
-   "rank": 167,
+   "rank": 164,
    "name": "치킨까스",
    "category": "튀김·전",
    "count": 2,
@@ -3827,7 +3750,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3836,7 +3759,7 @@
    "file": "치킨까스.webp"
   },
   {
-   "rank": 168,
+   "rank": 165,
    "name": "켄터키두부튀김",
    "category": "튀김·전",
    "count": 2,
@@ -3844,7 +3767,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3853,7 +3776,7 @@
    "file": "켄터키두부튀김.webp"
   },
   {
-   "rank": 169,
+   "rank": 166,
    "name": "후라이드닭다리",
    "category": "튀김·전",
    "count": 2,
@@ -3861,7 +3784,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3870,24 +3793,7 @@
    "file": "후라이드닭다리.webp"
   },
   {
-   "rank": 170,
-   "name": "고갈비구이",
-   "category": "구이·고기",
-   "count": 2,
-   "jeongmun": 2,
-   "baebong": 0,
-   "schools": "정문",
-   "tier": "new",
-   "batch": "W2-04",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "고갈비구이.webp"
-  },
-  {
-   "rank": 171,
+   "rank": 167,
    "name": "닭봉바베큐떡조림",
    "category": "구이·고기",
    "count": 2,
@@ -3895,7 +3801,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3904,7 +3810,7 @@
    "file": "닭봉바베큐떡조림.webp"
   },
   {
-   "rank": 172,
+   "rank": 168,
    "name": "닭살바베큐조림",
    "category": "구이·고기",
    "count": 2,
@@ -3912,7 +3818,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3921,7 +3827,7 @@
    "file": "닭살바베큐조림.webp"
   },
   {
-   "rank": 173,
+   "rank": 169,
    "name": "떡돼지갈비찜",
    "category": "구이·고기",
    "count": 2,
@@ -3929,7 +3835,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3938,7 +3844,7 @@
    "file": "떡돼지갈비찜.webp"
   },
   {
-   "rank": 174,
+   "rank": 170,
    "name": "연어스테이크",
    "category": "구이·고기",
    "count": 2,
@@ -3946,7 +3852,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3955,7 +3861,7 @@
    "file": "연어스테이크.webp"
   },
   {
-   "rank": 175,
+   "rank": 171,
    "name": "통새우치즈구이",
    "category": "구이·고기",
    "count": 2,
@@ -3963,7 +3869,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3972,7 +3878,7 @@
    "file": "통새우치즈구이.webp"
   },
   {
-   "rank": 176,
+   "rank": 172,
    "name": "허브수육",
    "category": "구이·고기",
    "count": 2,
@@ -3980,7 +3886,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-04",
+   "batch": "W2-08",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -3989,9 +3895,26 @@
    "file": "허브수육.webp"
   },
   {
-   "rank": 177,
+   "rank": 173,
    "name": "훈제오리부추볶음",
    "category": "구이·고기",
+   "count": 2,
+   "jeongmun": 0,
+   "baebong": 2,
+   "schools": "배봉",
+   "tier": "new",
+   "batch": "W2-08",
+   "wave": 2,
+   "candidate": null,
+   "rule": null,
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "훈제오리부추볶음.webp"
+  },
+  {
+   "rank": 174,
+   "name": "감자그라탕",
+   "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
    "jeongmun": 0,
    "baebong": 2,
@@ -4003,27 +3926,10 @@
    "rule": null,
    "nearJeongmun": null,
    "status": "todo",
-   "file": "훈제오리부추볶음.webp"
-  },
-  {
-   "rank": 178,
-   "name": "감자그라탕",
-   "category": "반찬(볶음·조림·무침 등)",
-   "count": 2,
-   "jeongmun": 0,
-   "baebong": 2,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W2-06",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
    "file": "감자그라탕.webp"
   },
   {
-   "rank": 179,
+   "rank": 175,
    "name": "감자스팸조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4031,7 +3937,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4040,7 +3946,7 @@
    "file": "감자스팸조림.webp"
   },
   {
-   "rank": 180,
+   "rank": 176,
    "name": "건새우머위대볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4048,7 +3954,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4057,7 +3963,7 @@
    "file": "건새우머위대볶음.webp"
   },
   {
-   "rank": 181,
+   "rank": 177,
    "name": "교자만두",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4065,7 +3971,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4074,7 +3980,7 @@
    "file": "교자만두.webp"
   },
   {
-   "rank": 182,
+   "rank": 178,
    "name": "김치들기름볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4082,7 +3988,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4091,7 +3997,7 @@
    "file": "김치들기름볶음.webp"
   },
   {
-   "rank": 183,
+   "rank": 179,
    "name": "깻순볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4099,7 +4005,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4108,7 +4014,7 @@
    "file": "깻순볶음.webp"
   },
   {
-   "rank": 184,
+   "rank": 180,
    "name": "꼬막무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4116,7 +4022,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4125,7 +4031,7 @@
    "file": "꼬막무침.webp"
   },
   {
-   "rank": 185,
+   "rank": 181,
    "name": "꽁치무조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4133,7 +4039,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-06",
+   "batch": "W2-05",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4142,8 +4048,59 @@
    "file": "꽁치무조림.webp"
   },
   {
-   "rank": 186,
+   "rank": 182,
    "name": "낙지치즈떡볶음",
+   "category": "반찬(볶음·조림·무침 등)",
+   "count": 2,
+   "jeongmun": 0,
+   "baebong": 2,
+   "schools": "배봉",
+   "tier": "new",
+   "batch": "W2-05",
+   "wave": 2,
+   "candidate": null,
+   "rule": null,
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "낙지치즈떡볶음.webp"
+  },
+  {
+   "rank": 183,
+   "name": "너비아니야채조림",
+   "category": "반찬(볶음·조림·무침 등)",
+   "count": 2,
+   "jeongmun": 2,
+   "baebong": 0,
+   "schools": "정문",
+   "tier": "new",
+   "batch": "W2-05",
+   "wave": 2,
+   "candidate": null,
+   "rule": null,
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "너비아니야채조림.webp"
+  },
+  {
+   "rank": 184,
+   "name": "단무지오이무침",
+   "category": "반찬(볶음·조림·무침 등)",
+   "count": 2,
+   "jeongmun": 0,
+   "baebong": 2,
+   "schools": "배봉",
+   "tier": "new",
+   "batch": "W2-05",
+   "wave": 2,
+   "candidate": null,
+   "rule": null,
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "단무지오이무침.webp"
+  },
+  {
+   "rank": 185,
+   "name": "닭간장조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
    "jeongmun": 0,
@@ -4156,61 +4113,10 @@
    "rule": null,
    "nearJeongmun": null,
    "status": "todo",
-   "file": "낙지치즈떡볶음.webp"
-  },
-  {
-   "rank": 187,
-   "name": "너비아니야채조림",
-   "category": "반찬(볶음·조림·무침 등)",
-   "count": 2,
-   "jeongmun": 2,
-   "baebong": 0,
-   "schools": "정문",
-   "tier": "new",
-   "batch": "W2-07",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "너비아니야채조림.webp"
-  },
-  {
-   "rank": 188,
-   "name": "단무지오이무침",
-   "category": "반찬(볶음·조림·무침 등)",
-   "count": 2,
-   "jeongmun": 0,
-   "baebong": 2,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W2-07",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "단무지오이무침.webp"
-  },
-  {
-   "rank": 189,
-   "name": "닭간장조림",
-   "category": "반찬(볶음·조림·무침 등)",
-   "count": 2,
-   "jeongmun": 0,
-   "baebong": 2,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W2-07",
-   "wave": 2,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
    "file": "닭간장조림.webp"
   },
   {
-   "rank": 190,
+   "rank": 186,
    "name": "닭살카레볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4218,7 +4124,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4227,7 +4133,7 @@
    "file": "닭살카레볶음.webp"
   },
   {
-   "rank": 191,
+   "rank": 187,
    "name": "도토리묵채소무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4235,7 +4141,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4244,7 +4150,7 @@
    "file": "도토리묵채소무침.webp"
   },
   {
-   "rank": 192,
+   "rank": 188,
    "name": "동파육",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4252,7 +4158,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4261,7 +4167,7 @@
    "file": "동파육.webp"
   },
   {
-   "rank": 193,
+   "rank": 189,
    "name": "들깨궁채나물볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4269,7 +4175,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4278,7 +4184,7 @@
    "file": "들깨궁채나물볶음.webp"
   },
   {
-   "rank": 194,
+   "rank": 190,
    "name": "로메인",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4286,7 +4192,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4295,7 +4201,7 @@
    "file": "로메인.webp"
   },
   {
-   "rank": 195,
+   "rank": 191,
    "name": "만가닥버섯볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4303,7 +4209,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4312,7 +4218,7 @@
    "file": "만가닥버섯볶음.webp"
   },
   {
-   "rank": 196,
+   "rank": 192,
    "name": "매콤오이초무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4320,7 +4226,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-07",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4329,7 +4235,7 @@
    "file": "매콤오이초무침.webp"
   },
   {
-   "rank": 197,
+   "rank": 193,
    "name": "메추리알곤약장조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4337,7 +4243,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4346,7 +4252,7 @@
    "file": "메추리알곤약장조림.webp"
   },
   {
-   "rank": 198,
+   "rank": 194,
    "name": "무조미김",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4354,7 +4260,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W2-09",
+   "batch": "W2-06",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4363,7 +4269,7 @@
    "file": "무조미김.webp"
   },
   {
-   "rank": 199,
+   "rank": 195,
    "name": "묵은지닭조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4371,7 +4277,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4380,7 +4286,7 @@
    "file": "묵은지닭조림.webp"
   },
   {
-   "rank": 200,
+   "rank": 196,
    "name": "부지갱이나물볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4388,7 +4294,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W2-10",
+   "batch": "W2-09",
    "wave": 2,
    "candidate": null,
    "rule": null,
@@ -4397,7 +4303,7 @@
    "file": "부지갱이나물볶음.webp"
   },
   {
-   "rank": 201,
+   "rank": 197,
    "name": "석류무쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4405,8 +4311,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-06",
-   "wave": 3,
+   "batch": "W2-09",
+   "wave": 2,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -4414,7 +4320,7 @@
    "file": "석류무쌈.webp"
   },
   {
-   "rank": 202,
+   "rank": 198,
    "name": "소고기가지볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4422,8 +4328,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-06",
-   "wave": 3,
+   "batch": "W2-09",
+   "wave": 2,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -4431,7 +4337,7 @@
    "file": "소고기가지볶음.webp"
   },
   {
-   "rank": 203,
+   "rank": 199,
    "name": "소면사리",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4439,8 +4345,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-06",
-   "wave": 3,
+   "batch": "W2-09",
+   "wave": 2,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -4448,7 +4354,7 @@
    "file": "소면사리.webp"
   },
   {
-   "rank": 204,
+   "rank": 200,
    "name": "숙주부추볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4456,8 +4362,8 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-06",
-   "wave": 3,
+   "batch": "W2-09",
+   "wave": 2,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -4465,7 +4371,7 @@
    "file": "숙주부추볶음.webp"
   },
   {
-   "rank": 205,
+   "rank": 201,
    "name": "순대",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4473,7 +4379,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4482,7 +4388,7 @@
    "file": "순대.webp"
   },
   {
-   "rank": 206,
+   "rank": 202,
    "name": "스크램블에그",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4490,7 +4396,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4499,7 +4405,7 @@
    "file": "스크램블에그.webp"
   },
   {
-   "rank": 207,
+   "rank": 203,
    "name": "연근치커리흑임자무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4507,7 +4413,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4516,7 +4422,7 @@
    "file": "연근치커리흑임자무침.webp"
   },
   {
-   "rank": 208,
+   "rank": 204,
    "name": "오이부추무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4524,7 +4430,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4533,7 +4439,7 @@
    "file": "오이부추무침.webp"
   },
   {
-   "rank": 209,
+   "rank": 205,
    "name": "오절판",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4541,7 +4447,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4550,7 +4456,7 @@
    "file": "오절판.webp"
   },
   {
-   "rank": 210,
+   "rank": 206,
    "name": "일본식새우계란찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4558,7 +4464,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-06",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4567,7 +4473,7 @@
    "file": "일본식새우계란찜.webp"
   },
   {
-   "rank": 211,
+   "rank": 207,
    "name": "진미채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4575,7 +4481,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-09",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4584,7 +4490,7 @@
    "file": "진미채무침.webp"
   },
   {
-   "rank": 212,
+   "rank": 208,
    "name": "쫄면채소무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4592,7 +4498,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-09",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4601,7 +4507,7 @@
    "file": "쫄면채소무침.webp"
   },
   {
-   "rank": 213,
+   "rank": 209,
    "name": "쭈꾸미돈육볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4609,7 +4515,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-10",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4618,7 +4524,7 @@
    "file": "쭈꾸미돈육볶음.webp"
   },
   {
-   "rank": 214,
+   "rank": 210,
    "name": "청경채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4626,7 +4532,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-10",
+   "batch": "W3-05",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4635,7 +4541,7 @@
    "file": "청경채.webp"
   },
   {
-   "rank": 215,
+   "rank": 211,
    "name": "청경채나물무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4652,7 +4558,7 @@
    "file": "청경채나물무침.webp"
   },
   {
-   "rank": 216,
+   "rank": 212,
    "name": "충무식어묵오징어무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4669,7 +4575,7 @@
    "file": "충무식어묵오징어무침.webp"
   },
   {
-   "rank": 217,
+   "rank": 213,
    "name": "화덕오리숙주볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 2,
@@ -4686,7 +4592,7 @@
    "file": "화덕오리숙주볶음.webp"
   },
   {
-   "rank": 218,
+   "rank": 214,
    "name": "그린샐러드",
    "category": "샐러드",
    "count": 2,
@@ -4703,7 +4609,7 @@
    "file": "그린샐러드.webp"
   },
   {
-   "rank": 219,
+   "rank": 215,
    "name": "꽃맛살브로컬리샐러드",
    "category": "샐러드",
    "count": 2,
@@ -4720,7 +4626,7 @@
    "file": "꽃맛살브로컬리샐러드.webp"
   },
   {
-   "rank": 220,
+   "rank": 216,
    "name": "아보카도시저샐러드",
    "category": "샐러드",
    "count": 2,
@@ -4737,7 +4643,7 @@
    "file": "아보카도시저샐러드.webp"
   },
   {
-   "rank": 221,
+   "rank": 217,
    "name": "알배추샐러드",
    "category": "샐러드",
    "count": 2,
@@ -4754,7 +4660,7 @@
    "file": "알배추샐러드.webp"
   },
   {
-   "rank": 222,
+   "rank": 218,
    "name": "열대과일샐러드",
    "category": "샐러드",
    "count": 2,
@@ -4771,7 +4677,7 @@
    "file": "열대과일샐러드.webp"
   },
   {
-   "rank": 223,
+   "rank": 219,
    "name": "무말랭이장아찌",
    "category": "김치·나물",
    "count": 2,
@@ -4788,7 +4694,7 @@
    "file": "무말랭이장아찌.webp"
   },
   {
-   "rank": 224,
+   "rank": 220,
    "name": "비름나물",
    "category": "김치·나물",
    "count": 2,
@@ -4805,7 +4711,7 @@
    "file": "비름나물.webp"
   },
   {
-   "rank": 225,
+   "rank": 221,
    "name": "양파장아찌",
    "category": "김치·나물",
    "count": 2,
@@ -4822,7 +4728,7 @@
    "file": "양파장아찌.webp"
   },
   {
-   "rank": 226,
+   "rank": 222,
    "name": "부추양념장",
    "category": "소스·양념",
    "count": 2,
@@ -4830,7 +4736,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4839,7 +4745,7 @@
    "file": "부추양념장.webp"
   },
   {
-   "rank": 227,
+   "rank": 223,
    "name": "사과연근참깨소스무침",
    "category": "소스·양념",
    "count": 2,
@@ -4847,7 +4753,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4856,7 +4762,7 @@
    "file": "사과연근참깨소스무침.webp"
   },
   {
-   "rank": 228,
+   "rank": 224,
    "name": "생선까스타르타르소스",
    "category": "소스·양념",
    "count": 2,
@@ -4864,7 +4770,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4873,7 +4779,7 @@
    "file": "생선까스타르타르소스.webp"
   },
   {
-   "rank": 229,
+   "rank": 225,
    "name": "애호박전양념장",
    "category": "소스·양념",
    "count": 2,
@@ -4881,7 +4787,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4890,7 +4796,7 @@
    "file": "애호박전양념장.webp"
   },
   {
-   "rank": 230,
+   "rank": 226,
    "name": "양념간장",
    "category": "소스·양념",
    "count": 2,
@@ -4898,7 +4804,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4907,7 +4813,7 @@
    "file": "양념간장.webp"
   },
   {
-   "rank": 231,
+   "rank": 227,
    "name": "연두부양념장",
    "category": "소스·양념",
    "count": 2,
@@ -4915,7 +4821,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4924,7 +4830,7 @@
    "file": "연두부양념장.webp"
   },
   {
-   "rank": 232,
+   "rank": 228,
    "name": "오렌지파인소스",
    "category": "소스·양념",
    "count": 2,
@@ -4932,7 +4838,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4941,7 +4847,7 @@
    "file": "오렌지파인소스.webp"
   },
   {
-   "rank": 233,
+   "rank": 229,
    "name": "일식양배추샐러드참깨소스",
    "category": "소스·양념",
    "count": 2,
@@ -4949,7 +4855,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4958,7 +4864,7 @@
    "file": "일식양배추샐러드참깨소스.webp"
   },
   {
-   "rank": 234,
+   "rank": 230,
    "name": "콘소스",
    "category": "소스·양념",
    "count": 2,
@@ -4966,7 +4872,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4975,7 +4881,7 @@
    "file": "콘소스.webp"
   },
   {
-   "rank": 235,
+   "rank": 231,
    "name": "타르타르소스",
    "category": "소스·양념",
    "count": 2,
@@ -4983,7 +4889,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W3-07",
+   "batch": "W3-06",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -4992,7 +4898,7 @@
    "file": "타르타르소스.webp"
   },
   {
-   "rank": 236,
+   "rank": 232,
    "name": "연시",
    "category": "후식·과일",
    "count": 2,
@@ -5009,7 +4915,7 @@
    "file": "연시.webp"
   },
   {
-   "rank": 237,
+   "rank": 233,
    "name": "군밤",
    "category": "음료·간식",
    "count": 2,
@@ -5017,7 +4923,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5026,7 +4932,7 @@
    "file": "군밤.webp"
   },
   {
-   "rank": 238,
+   "rank": 234,
    "name": "리얼베리그릭요거트",
    "category": "음료·간식",
    "count": 2,
@@ -5034,7 +4940,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5043,7 +4949,7 @@
    "file": "리얼베리그릭요거트.webp"
   },
   {
-   "rank": 239,
+   "rank": 235,
    "name": "모짜렐라치즈볼",
    "category": "음료·간식",
    "count": 2,
@@ -5051,7 +4957,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5060,7 +4966,7 @@
    "file": "모짜렐라치즈볼.webp"
   },
   {
-   "rank": 240,
+   "rank": 236,
    "name": "버터떡",
    "category": "음료·간식",
    "count": 2,
@@ -5068,7 +4974,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5077,7 +4983,7 @@
    "file": "버터떡.webp"
   },
   {
-   "rank": 241,
+   "rank": 237,
    "name": "에너지젤리",
    "category": "음료·간식",
    "count": 2,
@@ -5085,7 +4991,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5094,7 +5000,7 @@
    "file": "에너지젤리.webp"
   },
   {
-   "rank": 242,
+   "rank": 238,
    "name": "주스",
    "category": "음료·간식",
    "count": 2,
@@ -5102,7 +5008,7 @@
    "baebong": 1,
    "schools": "정문+배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5111,7 +5017,7 @@
    "file": "주스.webp"
   },
   {
-   "rank": 243,
+   "rank": 239,
    "name": "크림치즈꽈배기",
    "category": "음료·간식",
    "count": 2,
@@ -5119,7 +5025,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5128,7 +5034,7 @@
    "file": "크림치즈꽈배기.webp"
   },
   {
-   "rank": 244,
+   "rank": 240,
    "name": "흑당버블라떼",
    "category": "음료·간식",
    "count": 2,
@@ -5136,7 +5042,7 @@
    "baebong": 2,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-08",
+   "batch": "W3-07",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5145,7 +5051,7 @@
    "file": "흑당버블라떼.webp"
   },
   {
-   "rank": 245,
+   "rank": 241,
    "name": "모닝빵",
    "category": "빵·샌드위치",
    "count": 2,
@@ -5162,7 +5068,7 @@
    "file": "모닝빵.webp"
   },
   {
-   "rank": 246,
+   "rank": 242,
    "name": "게살계란탕",
    "category": "국·찌개",
    "count": 1,
@@ -5179,7 +5085,7 @@
    "file": "게살계란탕.webp"
   },
   {
-   "rank": 247,
+   "rank": 243,
    "name": "계란양파국",
    "category": "국·찌개",
    "count": 1,
@@ -5196,7 +5102,7 @@
    "file": "계란양파국.webp"
   },
   {
-   "rank": 248,
+   "rank": 244,
    "name": "김치수제비국",
    "category": "국·찌개",
    "count": 1,
@@ -5213,7 +5119,7 @@
    "file": "김치수제비국.webp"
   },
   {
-   "rank": 249,
+   "rank": 245,
    "name": "나가사키짬뽕국",
    "category": "국·찌개",
    "count": 1,
@@ -5230,7 +5136,7 @@
    "file": "나가사키짬뽕국.webp"
   },
   {
-   "rank": 250,
+   "rank": 246,
    "name": "낙지수제비국",
    "category": "국·찌개",
    "count": 1,
@@ -5247,7 +5153,7 @@
    "file": "낙지수제비국.webp"
   },
   {
-   "rank": 251,
+   "rank": 247,
    "name": "누들어묵전골",
    "category": "국·찌개",
    "count": 1,
@@ -5264,7 +5170,7 @@
    "file": "누들어묵전골.webp"
   },
   {
-   "rank": 252,
+   "rank": 248,
    "name": "돈육고추장찌개",
    "category": "국·찌개",
    "count": 1,
@@ -5281,7 +5187,7 @@
    "file": "돈육고추장찌개.webp"
   },
   {
-   "rank": 253,
+   "rank": 249,
    "name": "들깨옹심이국",
    "category": "국·찌개",
    "count": 1,
@@ -5298,7 +5204,7 @@
    "file": "들깨옹심이국.webp"
   },
   {
-   "rank": 254,
+   "rank": 250,
    "name": "맑은순두부국",
    "category": "국·찌개",
    "count": 1,
@@ -5315,7 +5221,7 @@
    "file": "맑은순두부국.webp"
   },
   {
-   "rank": 255,
+   "rank": 251,
    "name": "매콤닭개장",
    "category": "국·찌개",
    "count": 1,
@@ -5332,7 +5238,7 @@
    "file": "매콤닭개장.webp"
   },
   {
-   "rank": 256,
+   "rank": 252,
    "name": "매콤버섯찌개",
    "category": "국·찌개",
    "count": 1,
@@ -5349,7 +5255,7 @@
    "file": "매콤버섯찌개.webp"
   },
   {
-   "rank": 257,
+   "rank": 253,
    "name": "목살김치찌개",
    "category": "국·찌개",
    "count": 1,
@@ -5366,7 +5272,7 @@
    "file": "목살김치찌개.webp"
   },
   {
-   "rank": 258,
+   "rank": 254,
    "name": "몽글순두부백탕",
    "category": "국·찌개",
    "count": 1,
@@ -5383,7 +5289,7 @@
    "file": "몽글순두부백탕.webp"
   },
   {
-   "rank": 259,
+   "rank": 255,
    "name": "새알만두국",
    "category": "국·찌개",
    "count": 1,
@@ -5400,7 +5306,7 @@
    "file": "새알만두국.webp"
   },
   {
-   "rank": 260,
+   "rank": 256,
    "name": "새알심만두국",
    "category": "국·찌개",
    "count": 1,
@@ -5417,7 +5323,7 @@
    "file": "새알심만두국.webp"
   },
   {
-   "rank": 261,
+   "rank": 257,
    "name": "스프",
    "category": "국·찌개",
    "count": 1,
@@ -5434,7 +5340,7 @@
    "file": "스프.webp"
   },
   {
-   "rank": 262,
+   "rank": 258,
    "name": "얼큰감자고추장찌개",
    "category": "국·찌개",
    "count": 1,
@@ -5451,7 +5357,7 @@
    "file": "얼큰감자고추장찌개.webp"
   },
   {
-   "rank": 263,
+   "rank": 259,
    "name": "연두부김치국",
    "category": "국·찌개",
    "count": 1,
@@ -5468,7 +5374,7 @@
    "file": "연두부김치국.webp"
   },
   {
-   "rank": 264,
+   "rank": 260,
    "name": "채식물만두국",
    "category": "국·찌개",
    "count": 1,
@@ -5485,7 +5391,7 @@
    "file": "채식물만두국.webp"
   },
   {
-   "rank": 265,
+   "rank": 261,
    "name": "토란국",
    "category": "국·찌개",
    "count": 1,
@@ -5502,7 +5408,7 @@
    "file": "토란국.webp"
   },
   {
-   "rank": 266,
+   "rank": 262,
    "name": "황태감자국",
    "category": "국·찌개",
    "count": 1,
@@ -5510,7 +5416,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-09",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5519,7 +5425,7 @@
    "file": "황태감자국.webp"
   },
   {
-   "rank": 267,
+   "rank": 263,
    "name": "녹두찹쌀닭죽",
    "category": "밥",
    "count": 1,
@@ -5536,7 +5442,7 @@
    "file": "녹두찹쌀닭죽.webp"
   },
   {
-   "rank": 268,
+   "rank": 264,
    "name": "단호박죽",
    "category": "밥",
    "count": 1,
@@ -5553,24 +5459,7 @@
    "file": "단호박죽.webp"
   },
   {
-   "rank": 269,
-   "name": "단호박카레라이스",
-   "category": "밥",
-   "count": 1,
-   "jeongmun": 1,
-   "baebong": 0,
-   "schools": "정문",
-   "tier": "new",
-   "batch": "W3-03",
-   "wave": 3,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "단호박카레라이스.webp"
-  },
-  {
-   "rank": 270,
+   "rank": 265,
    "name": "볶음밥",
    "category": "밥",
    "count": 1,
@@ -5587,24 +5476,7 @@
    "file": "볶음밥.webp"
   },
   {
-   "rank": 271,
-   "name": "뿌팟퐁카레라이스",
-   "category": "밥",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W3-03",
-   "wave": 3,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": "단호박카레라이스",
-   "status": "todo",
-   "file": "뿌팟퐁카레라이스.webp"
-  },
-  {
-   "rank": 272,
+   "rank": 266,
    "name": "새우볶음밥",
    "category": "밥",
    "count": 1,
@@ -5621,7 +5493,7 @@
    "file": "새우볶음밥.webp"
   },
   {
-   "rank": 273,
+   "rank": 267,
    "name": "소고기우엉볶음밥",
    "category": "밥",
    "count": 1,
@@ -5638,7 +5510,7 @@
    "file": "소고기우엉볶음밥.webp"
   },
   {
-   "rank": 274,
+   "rank": 268,
    "name": "소고기콩나물밥",
    "category": "밥",
    "count": 1,
@@ -5655,7 +5527,7 @@
    "file": "소고기콩나물밥.webp"
   },
   {
-   "rank": 275,
+   "rank": 269,
    "name": "식물성햄야채볶음밥",
    "category": "밥",
    "count": 1,
@@ -5672,7 +5544,7 @@
    "file": "식물성햄야채볶음밥.webp"
   },
   {
-   "rank": 276,
+   "rank": 270,
    "name": "영양닭죽",
    "category": "밥",
    "count": 1,
@@ -5689,7 +5561,7 @@
    "file": "영양닭죽.webp"
   },
   {
-   "rank": 277,
+   "rank": 271,
    "name": "오므라이스",
    "category": "밥",
    "count": 1,
@@ -5697,7 +5569,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-03",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5706,7 +5578,7 @@
    "file": "오므라이스.webp"
   },
   {
-   "rank": 278,
+   "rank": 272,
    "name": "오색현미찹쌀밥",
    "category": "밥",
    "count": 1,
@@ -5714,7 +5586,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-03",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5723,7 +5595,7 @@
    "file": "오색현미찹쌀밥.webp"
   },
   {
-   "rank": 279,
+   "rank": 273,
    "name": "장조림버터볶음밥",
    "category": "밥",
    "count": 1,
@@ -5731,7 +5603,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5740,7 +5612,7 @@
    "file": "장조림버터볶음밥.webp"
   },
   {
-   "rank": 280,
+   "rank": 274,
    "name": "전복죽",
    "category": "밥",
    "count": 1,
@@ -5748,7 +5620,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5757,7 +5629,7 @@
    "file": "전복죽.webp"
   },
   {
-   "rank": 281,
+   "rank": 275,
    "name": "채소베이컨볶음밥",
    "category": "밥",
    "count": 1,
@@ -5765,7 +5637,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5774,7 +5646,7 @@
    "file": "채소베이컨볶음밥.webp"
   },
   {
-   "rank": 282,
+   "rank": 276,
    "name": "충무김밥",
    "category": "밥",
    "count": 1,
@@ -5782,7 +5654,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5791,7 +5663,7 @@
    "file": "충무김밥.webp"
   },
   {
-   "rank": 283,
+   "rank": 277,
    "name": "치킨마요덮밥",
    "category": "밥",
    "count": 1,
@@ -5799,7 +5671,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5808,7 +5680,7 @@
    "file": "치킨마요덮밥.webp"
   },
   {
-   "rank": 284,
+   "rank": 278,
    "name": "콩나물밥",
    "category": "밥",
    "count": 1,
@@ -5816,7 +5688,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5825,7 +5697,7 @@
    "file": "콩나물밥.webp"
   },
   {
-   "rank": 285,
+   "rank": 279,
    "name": "훈제오리야채볶음밥",
    "category": "밥",
    "count": 1,
@@ -5833,7 +5705,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-04",
+   "batch": "W3-08",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5842,7 +5714,7 @@
    "file": "훈제오리야채볶음밥.webp"
   },
   {
-   "rank": 286,
+   "rank": 280,
    "name": "계란소면",
    "category": "면",
    "count": 1,
@@ -5859,7 +5731,7 @@
    "file": "계란소면.webp"
   },
   {
-   "rank": 287,
+   "rank": 281,
    "name": "냉메밀소바",
    "category": "면",
    "count": 1,
@@ -5876,7 +5748,7 @@
    "file": "냉메밀소바.webp"
   },
   {
-   "rank": 288,
+   "rank": 282,
    "name": "들깨닭칼국수",
    "category": "면",
    "count": 1,
@@ -5893,7 +5765,7 @@
    "file": "들깨닭칼국수.webp"
   },
   {
-   "rank": 289,
+   "rank": 283,
    "name": "메밀소바",
    "category": "면",
    "count": 1,
@@ -5910,7 +5782,7 @@
    "file": "메밀소바.webp"
   },
   {
-   "rank": 290,
+   "rank": 284,
    "name": "갈비맛치킨오븐구이",
    "category": "튀김·전",
    "count": 1,
@@ -5918,7 +5790,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5927,7 +5799,7 @@
    "file": "갈비맛치킨오븐구이.webp"
   },
   {
-   "rank": 291,
+   "rank": 285,
    "name": "감자전",
    "category": "튀김·전",
    "count": 1,
@@ -5935,7 +5807,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5944,7 +5816,7 @@
    "file": "감자전.webp"
   },
   {
-   "rank": 292,
+   "rank": 286,
    "name": "고기완자전",
    "category": "튀김·전",
    "count": 1,
@@ -5952,7 +5824,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5961,7 +5833,7 @@
    "file": "고기완자전.webp"
   },
   {
-   "rank": 293,
+   "rank": 287,
    "name": "그릴치킨스테이크",
    "category": "튀김·전",
    "count": 1,
@@ -5969,7 +5841,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5978,7 +5850,7 @@
    "file": "그릴치킨스테이크.webp"
   },
   {
-   "rank": 294,
+   "rank": 288,
    "name": "깐풍코다리강정",
    "category": "튀김·전",
    "count": 1,
@@ -5986,7 +5858,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -5995,7 +5867,7 @@
    "file": "깐풍코다리강정.webp"
   },
   {
-   "rank": 295,
+   "rank": 289,
    "name": "너비아니육전",
    "category": "튀김·전",
    "count": 1,
@@ -6003,7 +5875,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -6012,7 +5884,7 @@
    "file": "너비아니육전.webp"
   },
   {
-   "rank": 296,
+   "rank": 290,
    "name": "단호박부추전",
    "category": "튀김·전",
    "count": 1,
@@ -6020,7 +5892,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -6029,7 +5901,7 @@
    "file": "단호박부추전.webp"
   },
   {
-   "rank": 297,
+   "rank": 291,
    "name": "닭꼬치튀김",
    "category": "튀김·전",
    "count": 1,
@@ -6037,7 +5909,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -6046,7 +5918,7 @@
    "file": "닭꼬치튀김.webp"
   },
   {
-   "rank": 298,
+   "rank": 292,
    "name": "두부김치전",
    "category": "튀김·전",
    "count": 1,
@@ -6054,7 +5926,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -6063,7 +5935,7 @@
    "file": "두부김치전.webp"
   },
   {
-   "rank": 299,
+   "rank": 293,
    "name": "멘보샤",
    "category": "튀김·전",
    "count": 1,
@@ -6071,7 +5943,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W3-05",
+   "batch": "W3-04",
    "wave": 3,
    "candidate": null,
    "rule": null,
@@ -6080,7 +5952,7 @@
    "file": "멘보샤.webp"
   },
   {
-   "rank": 300,
+   "rank": 294,
    "name": "멘츠카츠",
    "category": "튀김·전",
    "count": 1,
@@ -6097,7 +5969,7 @@
    "file": "멘츠카츠.webp"
   },
   {
-   "rank": 301,
+   "rank": 295,
    "name": "바삭간장치킨",
    "category": "튀김·전",
    "count": 1,
@@ -6105,8 +5977,8 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-09",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6114,7 +5986,7 @@
    "file": "바삭간장치킨.webp"
   },
   {
-   "rank": 302,
+   "rank": 296,
    "name": "바삭달콤치킨너겟",
    "category": "튀김·전",
    "count": 1,
@@ -6122,8 +5994,8 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-09",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6131,7 +6003,7 @@
    "file": "바삭달콤치킨너겟.webp"
   },
   {
-   "rank": 303,
+   "rank": 297,
    "name": "새우튀김",
    "category": "튀김·전",
    "count": 1,
@@ -6139,8 +6011,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-09",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6148,7 +6020,7 @@
    "file": "새우튀김.webp"
   },
   {
-   "rank": 304,
+   "rank": 298,
    "name": "수제김치전",
    "category": "튀김·전",
    "count": 1,
@@ -6156,8 +6028,8 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-10",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6165,7 +6037,7 @@
    "file": "수제김치전.webp"
   },
   {
-   "rank": 305,
+   "rank": 299,
    "name": "수제치킨커틀렛",
    "category": "튀김·전",
    "count": 1,
@@ -6173,8 +6045,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-10",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6182,7 +6054,7 @@
    "file": "수제치킨커틀렛.webp"
   },
   {
-   "rank": 306,
+   "rank": 300,
    "name": "순살치킨가라아게",
    "category": "튀김·전",
    "count": 1,
@@ -6190,8 +6062,8 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-01",
-   "wave": 4,
+   "batch": "W3-10",
+   "wave": 3,
    "candidate": null,
    "rule": null,
    "nearJeongmun": null,
@@ -6199,7 +6071,7 @@
    "file": "순살치킨가라아게.webp"
   },
   {
-   "rank": 307,
+   "rank": 301,
    "name": "심쿵하트전",
    "category": "튀김·전",
    "count": 1,
@@ -6216,7 +6088,7 @@
    "file": "심쿵하트전.webp"
   },
   {
-   "rank": 308,
+   "rank": 302,
    "name": "어묵전",
    "category": "튀김·전",
    "count": 1,
@@ -6233,7 +6105,7 @@
    "file": "어묵전.webp"
   },
   {
-   "rank": 309,
+   "rank": 303,
    "name": "오징어부추전",
    "category": "튀김·전",
    "count": 1,
@@ -6250,7 +6122,7 @@
    "file": "오징어부추전.webp"
   },
   {
-   "rank": 310,
+   "rank": 304,
    "name": "장어강정",
    "category": "튀김·전",
    "count": 1,
@@ -6267,7 +6139,7 @@
    "file": "장어강정.webp"
   },
   {
-   "rank": 311,
+   "rank": 305,
    "name": "치킨치폴레궤사디아",
    "category": "튀김·전",
    "count": 1,
@@ -6275,7 +6147,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6284,7 +6156,7 @@
    "file": "치킨치폴레궤사디아.webp"
   },
   {
-   "rank": 312,
+   "rank": 306,
    "name": "통가슴살치킨까스",
    "category": "튀김·전",
    "count": 1,
@@ -6292,7 +6164,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6301,7 +6173,7 @@
    "file": "통가슴살치킨까스.webp"
   },
   {
-   "rank": 313,
+   "rank": 307,
    "name": "피쉬너겟",
    "category": "튀김·전",
    "count": 1,
@@ -6309,7 +6181,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6318,7 +6190,7 @@
    "file": "피쉬너겟.webp"
   },
   {
-   "rank": 314,
+   "rank": 308,
    "name": "한입돈까스머스타드",
    "category": "튀김·전",
    "count": 1,
@@ -6326,7 +6198,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6335,7 +6207,7 @@
    "file": "한입돈까스머스타드.webp"
   },
   {
-   "rank": 315,
+   "rank": 309,
    "name": "햄전",
    "category": "튀김·전",
    "count": 1,
@@ -6343,7 +6215,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6352,7 +6224,7 @@
    "file": "햄전.webp"
   },
   {
-   "rank": 316,
+   "rank": 310,
    "name": "홍콩식치킨스테이크",
    "category": "튀김·전",
    "count": 1,
@@ -6360,7 +6232,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-01",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6369,7 +6241,7 @@
    "file": "홍콩식치킨스테이크.webp"
   },
   {
-   "rank": 317,
+   "rank": 311,
    "name": "가래떡구이",
    "category": "구이·고기",
    "count": 1,
@@ -6386,24 +6258,7 @@
    "file": "가래떡구이.webp"
   },
   {
-   "rank": 318,
-   "name": "갈비구이",
-   "category": "구이·고기",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-02",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": "고갈비구이",
-   "status": "todo",
-   "file": "갈비구이.webp"
-  },
-  {
-   "rank": 319,
+   "rank": 312,
    "name": "고기꼬치구이",
    "category": "구이·고기",
    "count": 1,
@@ -6420,7 +6275,7 @@
    "file": "고기꼬치구이.webp"
   },
   {
-   "rank": 320,
+   "rank": 313,
    "name": "고등어카레구이",
    "category": "구이·고기",
    "count": 1,
@@ -6437,24 +6292,7 @@
    "file": "고등어카레구이.webp"
   },
   {
-   "rank": 321,
-   "name": "닭갈비구이",
-   "category": "구이·고기",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-02",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": "매콤닭갈비",
-   "status": "todo",
-   "file": "닭갈비구이.webp"
-  },
-  {
-   "rank": 322,
+   "rank": 314,
    "name": "닭꼬치구이",
    "category": "구이·고기",
    "count": 1,
@@ -6471,7 +6309,7 @@
    "file": "닭꼬치구이.webp"
   },
   {
-   "rank": 323,
+   "rank": 315,
    "name": "돼지갈비찜",
    "category": "구이·고기",
    "count": 1,
@@ -6488,7 +6326,7 @@
    "file": "돼지갈비찜.webp"
   },
   {
-   "rank": 324,
+   "rank": 316,
    "name": "돼지고기구이",
    "category": "구이·고기",
    "count": 1,
@@ -6505,7 +6343,7 @@
    "file": "돼지고기구이.webp"
   },
   {
-   "rank": 325,
+   "rank": 317,
    "name": "두부구이",
    "category": "구이·고기",
    "count": 1,
@@ -6522,7 +6360,7 @@
    "file": "두부구이.webp"
   },
   {
-   "rank": 326,
+   "rank": 318,
    "name": "모듬캠핑구이",
    "category": "구이·고기",
    "count": 1,
@@ -6539,7 +6377,7 @@
    "file": "모듬캠핑구이.webp"
   },
   {
-   "rank": 327,
+   "rank": 319,
    "name": "목살챱스테이크",
    "category": "구이·고기",
    "count": 1,
@@ -6547,7 +6385,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-03",
+   "batch": "W4-02",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6556,7 +6394,7 @@
    "file": "목살챱스테이크.webp"
   },
   {
-   "rank": 328,
+   "rank": 320,
    "name": "반달불고기파채",
    "category": "구이·고기",
    "count": 1,
@@ -6564,7 +6402,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-03",
+   "batch": "W4-02",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6573,7 +6411,7 @@
    "file": "반달불고기파채.webp"
   },
   {
-   "rank": 329,
+   "rank": 321,
    "name": "불고기낙지볶음",
    "category": "구이·고기",
    "count": 1,
@@ -6590,7 +6428,7 @@
    "file": "불고기낙지볶음.webp"
   },
   {
-   "rank": 330,
+   "rank": 322,
    "name": "불고기당면무침",
    "category": "구이·고기",
    "count": 1,
@@ -6607,7 +6445,7 @@
    "file": "불고기당면무침.webp"
   },
   {
-   "rank": 331,
+   "rank": 323,
    "name": "삼치짜장구이구이",
    "category": "구이·고기",
    "count": 1,
@@ -6624,7 +6462,7 @@
    "file": "삼치짜장구이구이.webp"
   },
   {
-   "rank": 332,
+   "rank": 324,
    "name": "소고갈비찜",
    "category": "구이·고기",
    "count": 1,
@@ -6641,7 +6479,7 @@
    "file": "소고갈비찜.webp"
   },
   {
-   "rank": 333,
+   "rank": 325,
    "name": "소떡소떡구이",
    "category": "구이·고기",
    "count": 1,
@@ -6658,7 +6496,7 @@
    "file": "소떡소떡구이.webp"
   },
   {
-   "rank": 334,
+   "rank": 326,
    "name": "수제고추장함박스테이크",
    "category": "구이·고기",
    "count": 1,
@@ -6675,7 +6513,7 @@
    "file": "수제고추장함박스테이크.webp"
   },
   {
-   "rank": 335,
+   "rank": 327,
    "name": "숯불갈비맛닭볶음",
    "category": "구이·고기",
    "count": 1,
@@ -6692,7 +6530,7 @@
    "file": "숯불갈비맛닭볶음.webp"
   },
   {
-   "rank": 336,
+   "rank": 328,
    "name": "연어구이",
    "category": "구이·고기",
    "count": 1,
@@ -6709,7 +6547,7 @@
    "file": "연어구이.webp"
   },
   {
-   "rank": 337,
+   "rank": 329,
    "name": "연어참깨스테이크",
    "category": "구이·고기",
    "count": 1,
@@ -6717,7 +6555,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-03",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6726,7 +6564,7 @@
    "file": "연어참깨스테이크.webp"
   },
   {
-   "rank": 338,
+   "rank": 330,
    "name": "자반고등어구이",
    "category": "구이·고기",
    "count": 1,
@@ -6734,7 +6572,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-22",
+   "batch": "W4-03",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6743,7 +6581,7 @@
    "file": "자반고등어구이.webp"
   },
   {
-   "rank": 339,
+   "rank": 331,
    "name": "치떡치떡구이",
    "category": "구이·고기",
    "count": 1,
@@ -6760,7 +6598,7 @@
    "file": "치떡치떡구이.webp"
   },
   {
-   "rank": 340,
+   "rank": 332,
    "name": "타워함박스테이크",
    "category": "구이·고기",
    "count": 1,
@@ -6768,7 +6606,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6777,7 +6615,7 @@
    "file": "타워함박스테이크.webp"
   },
   {
-   "rank": 341,
+   "rank": 333,
    "name": "통감자버터구이",
    "category": "구이·고기",
    "count": 1,
@@ -6785,7 +6623,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6794,7 +6632,7 @@
    "file": "통감자버터구이.webp"
   },
   {
-   "rank": 342,
+   "rank": 334,
    "name": "훈제오리마늘볶음허니머스터드",
    "category": "구이·고기",
    "count": 1,
@@ -6802,7 +6640,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -6811,7 +6649,7 @@
    "file": "훈제오리마늘볶음허니머스터드.webp"
   },
   {
-   "rank": 343,
+   "rank": 335,
    "name": "감자고추장조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6828,7 +6666,7 @@
    "file": "감자고추장조림.webp"
   },
   {
-   "rank": 344,
+   "rank": 336,
    "name": "감자곤약조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6845,7 +6683,7 @@
    "file": "감자곤약조림.webp"
   },
   {
-   "rank": 345,
+   "rank": 337,
    "name": "감태김자반",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6862,7 +6700,7 @@
    "file": "감태김자반.webp"
   },
   {
-   "rank": 346,
+   "rank": 338,
    "name": "갑오징어더덕오이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6879,7 +6717,7 @@
    "file": "갑오징어더덕오이무침.webp"
   },
   {
-   "rank": 347,
+   "rank": 339,
    "name": "검은깨온두부",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6896,7 +6734,7 @@
    "file": "검은깨온두부.webp"
   },
   {
-   "rank": 348,
+   "rank": 340,
    "name": "고구마순된장무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6913,7 +6751,7 @@
    "file": "고구마순된장무침.webp"
   },
   {
-   "rank": 349,
+   "rank": 341,
    "name": "고구마순들깨볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6930,7 +6768,7 @@
    "file": "고구마순들깨볶음.webp"
   },
   {
-   "rank": 350,
+   "rank": 342,
    "name": "고춧잎무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6947,7 +6785,7 @@
    "file": "고춧잎무침.webp"
   },
   {
-   "rank": 351,
+   "rank": 343,
    "name": "고춧잎볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6964,7 +6802,7 @@
    "file": "고춧잎볶음.webp"
   },
   {
-   "rank": 352,
+   "rank": 344,
    "name": "곤약면골뱅이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6981,7 +6819,7 @@
    "file": "곤약면골뱅이무침.webp"
   },
   {
-   "rank": 353,
+   "rank": 345,
    "name": "곱창김",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -6998,7 +6836,7 @@
    "file": "곱창김.webp"
   },
   {
-   "rank": 354,
+   "rank": 346,
    "name": "공심채볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7015,7 +6853,7 @@
    "file": "공심채볶음.webp"
   },
   {
-   "rank": 355,
+   "rank": 347,
    "name": "국물밀떡볶이",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7032,7 +6870,7 @@
    "file": "국물밀떡볶이.webp"
   },
   {
-   "rank": 356,
+   "rank": 348,
    "name": "국물없는떡볶이",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7049,7 +6887,7 @@
    "file": "국물없는떡볶이.webp"
   },
   {
-   "rank": 357,
+   "rank": 349,
    "name": "군만두",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7066,7 +6904,7 @@
    "file": "군만두.webp"
   },
   {
-   "rank": 358,
+   "rank": 350,
    "name": "김미나리무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7083,7 +6921,7 @@
    "file": "김미나리무침.webp"
   },
   {
-   "rank": 359,
+   "rank": 351,
    "name": "김치돈육두루치기",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7100,7 +6938,7 @@
    "file": "김치돈육두루치기.webp"
   },
   {
-   "rank": 360,
+   "rank": 352,
    "name": "김치볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7117,7 +6955,7 @@
    "file": "김치볶음.webp"
   },
   {
-   "rank": 361,
+   "rank": 353,
    "name": "김치채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7134,7 +6972,7 @@
    "file": "김치채무침.webp"
   },
   {
-   "rank": 362,
+   "rank": 354,
    "name": "깐소새우",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7151,7 +6989,7 @@
    "file": "깐소새우.webp"
   },
   {
-   "rank": 363,
+   "rank": 355,
    "name": "깻잎쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7168,7 +7006,7 @@
    "file": "깻잎쌈.webp"
   },
   {
-   "rank": 364,
+   "rank": 356,
    "name": "꿔바로우",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7185,7 +7023,7 @@
    "file": "꿔바로우.webp"
   },
   {
-   "rank": 365,
+   "rank": 357,
    "name": "냉도토리묵사발",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7202,7 +7040,7 @@
    "file": "냉도토리묵사발.webp"
   },
   {
-   "rank": 366,
+   "rank": 358,
    "name": "노각무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7219,7 +7057,7 @@
    "file": "노각무침.webp"
   },
   {
-   "rank": 367,
+   "rank": 359,
    "name": "단무지무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7236,7 +7074,7 @@
    "file": "단무지무침.webp"
   },
   {
-   "rank": 368,
+   "rank": 360,
    "name": "당면양장피",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7253,7 +7091,7 @@
    "file": "당면양장피.webp"
   },
   {
-   "rank": 369,
+   "rank": 361,
    "name": "더덕오이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7270,7 +7108,7 @@
    "file": "더덕오이무침.webp"
   },
   {
-   "rank": 370,
+   "rank": 362,
    "name": "도라지오이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7287,7 +7125,7 @@
    "file": "도라지오이무침.webp"
   },
   {
-   "rank": 371,
+   "rank": 363,
    "name": "도토리묵김치무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7304,7 +7142,7 @@
    "file": "도토리묵김치무침.webp"
   },
   {
-   "rank": 372,
+   "rank": 364,
    "name": "돈사태찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7321,7 +7159,7 @@
    "file": "돈사태찜.webp"
   },
   {
-   "rank": 373,
+   "rank": 365,
    "name": "두부덴푸라",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7338,7 +7176,7 @@
    "file": "두부덴푸라.webp"
   },
   {
-   "rank": 374,
+   "rank": 366,
    "name": "두부우렁강된장",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7355,7 +7193,7 @@
    "file": "두부우렁강된장.webp"
   },
   {
-   "rank": 375,
+   "rank": 367,
    "name": "라면떡볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7372,7 +7210,7 @@
    "file": "라면떡볶음.webp"
   },
   {
-   "rank": 376,
+   "rank": 368,
    "name": "레몬무쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7389,7 +7227,7 @@
    "file": "레몬무쌈.webp"
   },
   {
-   "rank": 377,
+   "rank": 369,
    "name": "마늘쫑고추장무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7406,7 +7244,7 @@
    "file": "마늘쫑고추장무침.webp"
   },
   {
-   "rank": 378,
+   "rank": 370,
    "name": "마늘쫑어묵볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7423,7 +7261,7 @@
    "file": "마늘쫑어묵볶음.webp"
   },
   {
-   "rank": 379,
+   "rank": 371,
    "name": "마늘쫑진미채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7440,7 +7278,7 @@
    "file": "마늘쫑진미채무침.webp"
   },
   {
-   "rank": 380,
+   "rank": 372,
    "name": "마늘쫑햄볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7457,7 +7295,7 @@
    "file": "마늘쫑햄볶음.webp"
   },
   {
-   "rank": 381,
+   "rank": 373,
    "name": "맑은닭곰탕당면사리",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7474,7 +7312,7 @@
    "file": "맑은닭곰탕당면사리.webp"
   },
   {
-   "rank": 382,
+   "rank": 374,
    "name": "매콤돼지사태찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7491,7 +7329,7 @@
    "file": "매콤돼지사태찜.webp"
   },
   {
-   "rank": 383,
+   "rank": 375,
    "name": "메추리알소보로장조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7508,7 +7346,7 @@
    "file": "메추리알소보로장조림.webp"
   },
   {
-   "rank": 384,
+   "rank": 376,
    "name": "멸치볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7525,7 +7363,7 @@
    "file": "멸치볶음.webp"
   },
   {
-   "rank": 385,
+   "rank": 377,
    "name": "멸치찹쌀콩볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7542,7 +7380,7 @@
    "file": "멸치찹쌀콩볶음.webp"
   },
   {
-   "rank": 386,
+   "rank": 378,
    "name": "멸치통곡물볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7559,7 +7397,7 @@
    "file": "멸치통곡물볶음.webp"
   },
   {
-   "rank": 387,
+   "rank": 379,
    "name": "무말랭이무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7576,7 +7414,7 @@
    "file": "무말랭이무침.webp"
   },
   {
-   "rank": 388,
+   "rank": 380,
    "name": "무쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7593,7 +7431,7 @@
    "file": "무쌈.webp"
   },
   {
-   "rank": 389,
+   "rank": 381,
    "name": "무쌈야채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7610,7 +7448,7 @@
    "file": "무쌈야채무침.webp"
   },
   {
-   "rank": 390,
+   "rank": 382,
    "name": "묵사발",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7627,7 +7465,7 @@
    "file": "묵사발.webp"
   },
   {
-   "rank": 391,
+   "rank": 383,
    "name": "미역줄기볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7644,7 +7482,7 @@
    "file": "미역줄기볶음.webp"
   },
   {
-   "rank": 392,
+   "rank": 384,
    "name": "미역줄기초무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7661,7 +7499,7 @@
    "file": "미역줄기초무침.webp"
   },
   {
-   "rank": 393,
+   "rank": 385,
    "name": "미역토마토냉채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7678,7 +7516,7 @@
    "file": "미역토마토냉채.webp"
   },
   {
-   "rank": 394,
+   "rank": 386,
    "name": "미트볼라따뚜이",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7695,7 +7533,7 @@
    "file": "미트볼라따뚜이.webp"
   },
   {
-   "rank": 395,
+   "rank": 387,
    "name": "밀면야채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7712,7 +7550,7 @@
    "file": "밀면야채무침.webp"
   },
   {
-   "rank": 396,
+   "rank": 388,
    "name": "바사삭가자미",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7729,7 +7567,7 @@
    "file": "바사삭가자미.webp"
   },
   {
-   "rank": 397,
+   "rank": 389,
    "name": "백김치도토리묵무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7746,7 +7584,7 @@
    "file": "백김치도토리묵무침.webp"
   },
   {
-   "rank": 398,
+   "rank": 390,
    "name": "분짜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7763,7 +7601,7 @@
    "file": "분짜.webp"
   },
   {
-   "rank": 399,
+   "rank": 391,
    "name": "비빔고추장",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7780,7 +7618,7 @@
    "file": "비빔고추장.webp"
   },
   {
-   "rank": 400,
+   "rank": 392,
    "name": "비엔나소시지채소볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7797,7 +7635,7 @@
    "file": "비엔나소시지채소볶음.webp"
   },
   {
-   "rank": 401,
+   "rank": 393,
    "name": "삼색냉채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7814,7 +7652,7 @@
    "file": "삼색냉채.webp"
   },
   {
-   "rank": 402,
+   "rank": 394,
    "name": "새송이버섯야채초절임",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7831,7 +7669,7 @@
    "file": "새송이버섯야채초절임.webp"
   },
   {
-   "rank": 403,
+   "rank": 395,
    "name": "새송이버섯어묵볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7848,7 +7686,7 @@
    "file": "새송이버섯어묵볶음.webp"
   },
   {
-   "rank": 404,
+   "rank": 396,
    "name": "새콤부추양배추된장무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7865,7 +7703,7 @@
    "file": "새콤부추양배추된장무침.webp"
   },
   {
-   "rank": 405,
+   "rank": 397,
    "name": "새콤오징어초회",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7882,7 +7720,7 @@
    "file": "새콤오징어초회.webp"
   },
   {
-   "rank": 406,
+   "rank": 398,
    "name": "색색야채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7899,7 +7737,7 @@
    "file": "색색야채.webp"
   },
   {
-   "rank": 407,
+   "rank": 399,
    "name": "세발나물도토리묵무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7916,7 +7754,7 @@
    "file": "세발나물도토리묵무침.webp"
   },
   {
-   "rank": 408,
+   "rank": 400,
    "name": "세발나물무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7933,7 +7771,7 @@
    "file": "세발나물무침.webp"
   },
   {
-   "rank": 409,
+   "rank": 401,
    "name": "소고기메추리알장조림",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7950,7 +7788,7 @@
    "file": "소고기메추리알장조림.webp"
   },
   {
-   "rank": 410,
+   "rank": 402,
    "name": "소머리곰탕소면사리",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7967,7 +7805,7 @@
    "file": "소머리곰탕소면사리.webp"
   },
   {
-   "rank": 411,
+   "rank": 403,
    "name": "수박화채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -7984,7 +7822,7 @@
    "file": "수박화채.webp"
   },
   {
-   "rank": 412,
+   "rank": 404,
    "name": "수제색색야채피클팝",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8001,7 +7839,7 @@
    "file": "수제색색야채피클팝.webp"
   },
   {
-   "rank": 413,
+   "rank": 405,
    "name": "숙주무채장아찌무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8018,7 +7856,7 @@
    "file": "숙주무채장아찌무침.webp"
   },
   {
-   "rank": 414,
+   "rank": 406,
    "name": "스승의달칩톡톡",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8035,7 +7873,7 @@
    "file": "스승의달칩톡톡.webp"
   },
   {
-   "rank": 415,
+   "rank": 407,
    "name": "스틱생야채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8052,7 +7890,7 @@
    "file": "스틱생야채.webp"
   },
   {
-   "rank": 416,
+   "rank": 408,
    "name": "시금치프리타타",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8069,7 +7907,7 @@
    "file": "시금치프리타타.webp"
   },
   {
-   "rank": 417,
+   "rank": 409,
    "name": "쌈채소",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8086,7 +7924,7 @@
    "file": "쌈채소.webp"
   },
   {
-   "rank": 418,
+   "rank": 410,
    "name": "아란치즈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8103,7 +7941,7 @@
    "file": "아란치즈.webp"
   },
   {
-   "rank": 419,
+   "rank": 411,
    "name": "아삭이고추된장무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8120,7 +7958,7 @@
    "file": "아삭이고추된장무침.webp"
   },
   {
-   "rank": 420,
+   "rank": 412,
    "name": "아오리사과",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8137,7 +7975,7 @@
    "file": "아오리사과.webp"
   },
   {
-   "rank": 421,
+   "rank": 413,
    "name": "아이스망고바",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8154,7 +7992,7 @@
    "file": "아이스망고바.webp"
   },
   {
-   "rank": 422,
+   "rank": 414,
    "name": "양배추찜",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8171,7 +8009,7 @@
    "file": "양배추찜.webp"
   },
   {
-   "rank": 423,
+   "rank": 415,
    "name": "열대과일레몬화채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8188,7 +8026,7 @@
    "file": "열대과일레몬화채.webp"
   },
   {
-   "rank": 424,
+   "rank": 416,
    "name": "오리쌈",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8205,7 +8043,7 @@
    "file": "오리쌈.webp"
   },
   {
-   "rank": 425,
+   "rank": 417,
    "name": "오징어명엽채볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8222,7 +8060,7 @@
    "file": "오징어명엽채볶음.webp"
   },
   {
-   "rank": 426,
+   "rank": 418,
    "name": "오징어브로컬리초회",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8239,7 +8077,7 @@
    "file": "오징어브로컬리초회.webp"
   },
   {
-   "rank": 427,
+   "rank": 419,
    "name": "오징어실채볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8256,7 +8094,7 @@
    "file": "오징어실채볶음.webp"
   },
   {
-   "rank": 428,
+   "rank": 420,
    "name": "오징어야채어묵바",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8273,7 +8111,7 @@
    "file": "오징어야채어묵바.webp"
   },
   {
-   "rank": 429,
+   "rank": 421,
    "name": "올방개묵무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8290,7 +8128,7 @@
    "file": "올방개묵무침.webp"
   },
   {
-   "rank": 430,
+   "rank": 422,
    "name": "짜장떡볶이",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8307,7 +8145,7 @@
    "file": "짜장떡볶이.webp"
   },
   {
-   "rank": 431,
+   "rank": 423,
    "name": "짬뽕군만두",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8324,7 +8162,7 @@
    "file": "짬뽕군만두.webp"
   },
   {
-   "rank": 432,
+   "rank": 424,
    "name": "짭잘이토마토",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8341,7 +8179,7 @@
    "file": "짭잘이토마토.webp"
   },
   {
-   "rank": 433,
+   "rank": 425,
    "name": "초당순두부",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8358,7 +8196,7 @@
    "file": "초당순두부.webp"
   },
   {
-   "rank": 434,
+   "rank": 426,
    "name": "충무식오징어무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8375,7 +8213,7 @@
    "file": "충무식오징어무침.webp"
   },
   {
-   "rank": 435,
+   "rank": 427,
    "name": "취나물도토리묵무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8392,7 +8230,7 @@
    "file": "취나물도토리묵무침.webp"
   },
   {
-   "rank": 436,
+   "rank": 428,
    "name": "카사바칩",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8409,7 +8247,7 @@
    "file": "카사바칩.webp"
   },
   {
-   "rank": 437,
+   "rank": 429,
    "name": "콩나물들기름무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8426,7 +8264,7 @@
    "file": "콩나물들기름무침.webp"
   },
   {
-   "rank": 438,
+   "rank": 430,
    "name": "콩나물파채무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8443,7 +8281,7 @@
    "file": "콩나물파채무침.webp"
   },
   {
-   "rank": 439,
+   "rank": 431,
    "name": "토마토고추볶음",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8460,7 +8298,7 @@
    "file": "토마토고추볶음.webp"
   },
   {
-   "rank": 440,
+   "rank": 432,
    "name": "하얀오이지무침",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 1,
@@ -8477,7 +8315,7 @@
    "file": "하얀오이지무침.webp"
   },
   {
-   "rank": 441,
+   "rank": 433,
    "name": "감자계란샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8485,7 +8323,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8494,7 +8332,7 @@
    "file": "감자계란샐러드.webp"
   },
   {
-   "rank": 442,
+   "rank": 434,
    "name": "감자샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8502,7 +8340,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8511,7 +8349,7 @@
    "file": "감자샐러드.webp"
   },
   {
-   "rank": 443,
+   "rank": 435,
    "name": "중국식치킨양상추샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8519,7 +8357,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8528,7 +8366,7 @@
    "file": "중국식치킨양상추샐러드.webp"
   },
   {
-   "rank": 444,
+   "rank": 436,
    "name": "콥샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8536,7 +8374,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-23",
+   "batch": "W4-22",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8545,7 +8383,7 @@
    "file": "콥샐러드.webp"
   },
   {
-   "rank": 445,
+   "rank": 437,
    "name": "쿠스쿠스샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8562,7 +8400,7 @@
    "file": "쿠스쿠스샐러드.webp"
   },
   {
-   "rank": 446,
+   "rank": 438,
    "name": "타코샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8579,7 +8417,7 @@
    "file": "타코샐러드.webp"
   },
   {
-   "rank": 447,
+   "rank": 439,
    "name": "토마토카프레제샐러드",
    "category": "샐러드",
    "count": 1,
@@ -8587,7 +8425,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-24",
+   "batch": "W4-23",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8596,7 +8434,7 @@
    "file": "토마토카프레제샐러드.webp"
   },
   {
-   "rank": 448,
+   "rank": 440,
    "name": "꼬들단무지",
    "category": "김치·나물",
    "count": 1,
@@ -8604,7 +8442,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-24",
+   "batch": "W4-23",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8613,7 +8451,7 @@
    "file": "꼬들단무지.webp"
   },
   {
-   "rank": 449,
+   "rank": 441,
    "name": "묵은지",
    "category": "김치·나물",
    "count": 1,
@@ -8621,7 +8459,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-24",
+   "batch": "W4-23",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8630,7 +8468,7 @@
    "file": "묵은지.webp"
   },
   {
-   "rank": 450,
+   "rank": 442,
    "name": "수제오이피클",
    "category": "김치·나물",
    "count": 1,
@@ -8638,7 +8476,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-24",
+   "batch": "W4-23",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8647,7 +8485,7 @@
    "file": "수제오이피클.webp"
   },
   {
-   "rank": 451,
+   "rank": 443,
    "name": "어수리나물",
    "category": "김치·나물",
    "count": 1,
@@ -8655,7 +8493,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-24",
+   "batch": "W4-23",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -8664,7 +8502,7 @@
    "file": "어수리나물.webp"
   },
   {
-   "rank": 452,
+   "rank": 444,
    "name": "유채나물",
    "category": "김치·나물",
    "count": 1,
@@ -8681,7 +8519,7 @@
    "file": "유채나물.webp"
   },
   {
-   "rank": 453,
+   "rank": 445,
    "name": "달래양념장",
    "category": "소스·양념",
    "count": 1,
@@ -8698,7 +8536,7 @@
    "file": "달래양념장.webp"
   },
   {
-   "rank": 454,
+   "rank": 446,
    "name": "도토리묵양념장",
    "category": "소스·양념",
    "count": 1,
@@ -8715,7 +8553,7 @@
    "file": "도토리묵양념장.webp"
   },
   {
-   "rank": 455,
+   "rank": 447,
    "name": "동그랑땡케첩",
    "category": "소스·양념",
    "count": 1,
@@ -8732,7 +8570,7 @@
    "file": "동그랑땡케첩.webp"
   },
   {
-   "rank": 456,
+   "rank": 448,
    "name": "명태까스치폴레소스",
    "category": "소스·양념",
    "count": 1,
@@ -8749,7 +8587,7 @@
    "file": "명태까스치폴레소스.webp"
   },
   {
-   "rank": 457,
+   "rank": 449,
    "name": "미트볼토마토소스조림",
    "category": "소스·양념",
    "count": 1,
@@ -8766,7 +8604,7 @@
    "file": "미트볼토마토소스조림.webp"
   },
   {
-   "rank": 458,
+   "rank": 450,
    "name": "부추간장양념장",
    "category": "소스·양념",
    "count": 1,
@@ -8783,7 +8621,7 @@
    "file": "부추간장양념장.webp"
   },
   {
-   "rank": 459,
+   "rank": 451,
    "name": "소시지케첩볶음",
    "category": "소스·양념",
    "count": 1,
@@ -8800,7 +8638,7 @@
    "file": "소시지케첩볶음.webp"
   },
   {
-   "rank": 460,
+   "rank": 452,
    "name": "양념고추장",
    "category": "소스·양념",
    "count": 1,
@@ -8817,7 +8655,7 @@
    "file": "양념고추장.webp"
   },
   {
-   "rank": 461,
+   "rank": 453,
    "name": "양념장",
    "category": "소스·양념",
    "count": 1,
@@ -8834,7 +8672,7 @@
    "file": "양념장.webp"
   },
   {
-   "rank": 462,
+   "rank": 454,
    "name": "양배추샐러드케찹마요",
    "category": "소스·양념",
    "count": 1,
@@ -8851,7 +8689,7 @@
    "file": "양배추샐러드케찹마요.webp"
   },
   {
-   "rank": 463,
+   "rank": 455,
    "name": "오므라이스소스",
    "category": "소스·양념",
    "count": 1,
@@ -8868,7 +8706,7 @@
    "file": "오므라이스소스.webp"
   },
   {
-   "rank": 464,
+   "rank": 456,
    "name": "우렁쌈장",
    "category": "소스·양념",
    "count": 1,
@@ -8885,7 +8723,7 @@
    "file": "우렁쌈장.webp"
   },
   {
-   "rank": 465,
+   "rank": 457,
    "name": "참깨소스브로콜리무침",
    "category": "소스·양념",
    "count": 1,
@@ -8902,7 +8740,7 @@
    "file": "참깨소스브로콜리무침.webp"
   },
   {
-   "rank": 466,
+   "rank": 458,
    "name": "참깨소스오이무침",
    "category": "소스·양념",
    "count": 1,
@@ -8919,7 +8757,7 @@
    "file": "참깨소스오이무침.webp"
   },
   {
-   "rank": 467,
+   "rank": 459,
    "name": "참치쌈장",
    "category": "소스·양념",
    "count": 1,
@@ -8936,7 +8774,7 @@
    "file": "참치쌈장.webp"
   },
   {
-   "rank": 468,
+   "rank": 460,
    "name": "카레소스",
    "category": "소스·양념",
    "count": 1,
@@ -8953,7 +8791,7 @@
    "file": "카레소스.webp"
   },
   {
-   "rank": 469,
+   "rank": 461,
    "name": "파인애플꿀드레싱",
    "category": "소스·양념",
    "count": 1,
@@ -8970,7 +8808,7 @@
    "file": "파인애플꿀드레싱.webp"
   },
   {
-   "rank": 470,
+   "rank": 462,
    "name": "한글돈까스소스",
    "category": "소스·양념",
    "count": 1,
@@ -8987,7 +8825,7 @@
    "file": "한글돈까스소스.webp"
   },
   {
-   "rank": 471,
+   "rank": 463,
    "name": "함박스테이크레드와인소스",
    "category": "소스·양념",
    "count": 1,
@@ -9004,7 +8842,7 @@
    "file": "함박스테이크레드와인소스.webp"
   },
   {
-   "rank": 472,
+   "rank": 464,
    "name": "함박스테이크크림소스",
    "category": "소스·양념",
    "count": 1,
@@ -9021,7 +8859,7 @@
    "file": "함박스테이크크림소스.webp"
   },
   {
-   "rank": 473,
+   "rank": 465,
    "name": "레드키위",
    "category": "후식·과일",
    "count": 1,
@@ -9038,7 +8876,7 @@
    "file": "레드키위.webp"
   },
   {
-   "rank": 474,
+   "rank": 466,
    "name": "레드향",
    "category": "후식·과일",
    "count": 1,
@@ -9055,7 +8893,7 @@
    "file": "레드향.webp"
   },
   {
-   "rank": 475,
+   "rank": 467,
    "name": "블루베리",
    "category": "후식·과일",
    "count": 1,
@@ -9072,7 +8910,7 @@
    "file": "블루베리.webp"
   },
   {
-   "rank": 476,
+   "rank": 468,
    "name": "사과대추",
    "category": "후식·과일",
    "count": 1,
@@ -9089,7 +8927,7 @@
    "file": "사과대추.webp"
   },
   {
-   "rank": 477,
+   "rank": 469,
    "name": "아이스망고",
    "category": "후식·과일",
    "count": 1,
@@ -9106,7 +8944,7 @@
    "file": "아이스망고.webp"
   },
   {
-   "rank": 478,
+   "rank": 470,
    "name": "아이스반건시",
    "category": "후식·과일",
    "count": 1,
@@ -9123,7 +8961,7 @@
    "file": "아이스반건시.webp"
   },
   {
-   "rank": 479,
+   "rank": 471,
    "name": "아이스홍시",
    "category": "후식·과일",
    "count": 1,
@@ -9140,7 +8978,7 @@
    "file": "아이스홍시.webp"
   },
   {
-   "rank": 480,
+   "rank": 472,
    "name": "천도복숭아",
    "category": "후식·과일",
    "count": 1,
@@ -9157,7 +8995,7 @@
    "file": "천도복숭아.webp"
   },
   {
-   "rank": 481,
+   "rank": 473,
    "name": "천혜향",
    "category": "후식·과일",
    "count": 1,
@@ -9174,7 +9012,7 @@
    "file": "천혜향.webp"
   },
   {
-   "rank": 482,
+   "rank": 474,
    "name": "키위",
    "category": "후식·과일",
    "count": 1,
@@ -9191,7 +9029,7 @@
    "file": "키위.webp"
   },
   {
-   "rank": 483,
+   "rank": 475,
    "name": "토마토",
    "category": "후식·과일",
    "count": 1,
@@ -9208,7 +9046,7 @@
    "file": "토마토.webp"
   },
   {
-   "rank": 484,
+   "rank": 476,
    "name": "황금향",
    "category": "후식·과일",
    "count": 1,
@@ -9225,7 +9063,7 @@
    "file": "황금향.webp"
   },
   {
-   "rank": 485,
+   "rank": 477,
    "name": "고구마츄러스맛탕",
    "category": "음료·간식",
    "count": 1,
@@ -9242,7 +9080,7 @@
    "file": "고구마츄러스맛탕.webp"
   },
   {
-   "rank": 486,
+   "rank": 478,
    "name": "고칼슘매실주스",
    "category": "음료·간식",
    "count": 1,
@@ -9259,7 +9097,7 @@
    "file": "고칼슘매실주스.webp"
   },
   {
-   "rank": 487,
+   "rank": 479,
    "name": "과일젤리",
    "category": "음료·간식",
    "count": 1,
@@ -9276,7 +9114,7 @@
    "file": "과일젤리.webp"
   },
   {
-   "rank": 488,
+   "rank": 480,
    "name": "넛츠",
    "category": "음료·간식",
    "count": 1,
@@ -9293,7 +9131,7 @@
    "file": "넛츠.webp"
   },
   {
-   "rank": 489,
+   "rank": 481,
    "name": "도넛",
    "category": "음료·간식",
    "count": 1,
@@ -9310,7 +9148,7 @@
    "file": "도넛.webp"
   },
   {
-   "rank": 490,
+   "rank": 482,
    "name": "독도베이비슈",
    "category": "음료·간식",
    "count": 1,
@@ -9327,7 +9165,7 @@
    "file": "독도베이비슈.webp"
   },
   {
-   "rank": 491,
+   "rank": 483,
    "name": "두쫀쿠",
    "category": "음료·간식",
    "count": 1,
@@ -9344,24 +9182,7 @@
    "file": "두쫀쿠.webp"
   },
   {
-   "rank": 492,
-   "name": "떠먹는아이스크림슈",
-   "category": "음료·간식",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-17",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "떠먹는아이스크림슈.webp"
-  },
-  {
-   "rank": 493,
+   "rank": 484,
    "name": "마들렌",
    "category": "음료·간식",
    "count": 1,
@@ -9378,7 +9199,7 @@
    "file": "마들렌.webp"
   },
   {
-   "rank": 494,
+   "rank": 485,
    "name": "마카롱",
    "category": "음료·간식",
    "count": 1,
@@ -9395,7 +9216,7 @@
    "file": "마카롱.webp"
   },
   {
-   "rank": 495,
+   "rank": 486,
    "name": "메세지쵸코렛",
    "category": "음료·간식",
    "count": 1,
@@ -9403,7 +9224,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-18",
+   "batch": "W4-17",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9412,7 +9233,7 @@
    "file": "메세지쵸코렛.webp"
   },
   {
-   "rank": 496,
+   "rank": 487,
    "name": "메이플피칸파이",
    "category": "음료·간식",
    "count": 1,
@@ -9429,7 +9250,7 @@
    "file": "메이플피칸파이.webp"
   },
   {
-   "rank": 497,
+   "rank": 488,
    "name": "미숫가루라떼",
    "category": "음료·간식",
    "count": 1,
@@ -9446,7 +9267,7 @@
    "file": "미숫가루라떼.webp"
   },
   {
-   "rank": 498,
+   "rank": 489,
    "name": "바나나우유",
    "category": "음료·간식",
    "count": 1,
@@ -9463,7 +9284,7 @@
    "file": "바나나우유.webp"
   },
   {
-   "rank": 499,
+   "rank": 490,
    "name": "블러드오렌지쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9480,7 +9301,7 @@
    "file": "블러드오렌지쥬스.webp"
   },
   {
-   "rank": 500,
+   "rank": 491,
    "name": "뻥스크림",
    "category": "음료·간식",
    "count": 1,
@@ -9497,7 +9318,7 @@
    "file": "뻥스크림.webp"
   },
   {
-   "rank": 501,
+   "rank": 492,
    "name": "사과에그타르트",
    "category": "음료·간식",
    "count": 1,
@@ -9514,7 +9335,7 @@
    "file": "사과에그타르트.webp"
   },
   {
-   "rank": 502,
+   "rank": 493,
    "name": "소시지회오리감자",
    "category": "음료·간식",
    "count": 1,
@@ -9531,24 +9352,7 @@
    "file": "소시지회오리감자.webp"
   },
   {
-   "rank": 503,
-   "name": "소프트아이스크림",
-   "category": "음료·간식",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-18",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "소프트아이스크림.webp"
-  },
-  {
-   "rank": 504,
+   "rank": 494,
    "name": "수리취꿀떡",
    "category": "음료·간식",
    "count": 1,
@@ -9565,7 +9369,7 @@
    "file": "수리취꿀떡.webp"
   },
   {
-   "rank": 505,
+   "rank": 495,
    "name": "수리취송편",
    "category": "음료·간식",
    "count": 1,
@@ -9573,7 +9377,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-19",
+   "batch": "W4-18",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9582,7 +9386,7 @@
    "file": "수리취송편.webp"
   },
   {
-   "rank": 506,
+   "rank": 496,
    "name": "수제요거트라씨",
    "category": "음료·간식",
    "count": 1,
@@ -9590,7 +9394,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-19",
+   "batch": "W4-18",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9599,7 +9403,7 @@
    "file": "수제요거트라씨.webp"
   },
   {
-   "rank": 507,
+   "rank": 497,
    "name": "식물성유산균요구르트",
    "category": "음료·간식",
    "count": 1,
@@ -9616,24 +9420,7 @@
    "file": "식물성유산균요구르트.webp"
   },
   {
-   "rank": 508,
-   "name": "아이스크림",
-   "category": "음료·간식",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-19",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "아이스크림.webp"
-  },
-  {
-   "rank": 509,
+   "rank": 498,
    "name": "에그타르트",
    "category": "음료·간식",
    "count": 1,
@@ -9650,7 +9437,7 @@
    "file": "에그타르트.webp"
   },
   {
-   "rank": 510,
+   "rank": 499,
    "name": "오미자에이드",
    "category": "음료·간식",
    "count": 1,
@@ -9667,7 +9454,7 @@
    "file": "오미자에이드.webp"
   },
   {
-   "rank": 511,
+   "rank": 500,
    "name": "요거톡",
    "category": "음료·간식",
    "count": 1,
@@ -9684,7 +9471,7 @@
    "file": "요거톡.webp"
   },
   {
-   "rank": 512,
+   "rank": 501,
    "name": "요거트파르페",
    "category": "음료·간식",
    "count": 1,
@@ -9701,7 +9488,7 @@
    "file": "요거트파르페.webp"
   },
   {
-   "rank": 513,
+   "rank": 502,
    "name": "제주청귤주스",
    "category": "음료·간식",
    "count": 1,
@@ -9718,7 +9505,7 @@
    "file": "제주청귤주스.webp"
   },
   {
-   "rank": 514,
+   "rank": 503,
    "name": "젤리음료",
    "category": "음료·간식",
    "count": 1,
@@ -9735,7 +9522,7 @@
    "file": "젤리음료.webp"
   },
   {
-   "rank": 515,
+   "rank": 504,
    "name": "쫀득감자",
    "category": "음료·간식",
    "count": 1,
@@ -9743,7 +9530,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-20",
+   "batch": "W4-19",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9752,7 +9539,7 @@
    "file": "쫀득감자.webp"
   },
   {
-   "rank": 516,
+   "rank": 505,
    "name": "찐옥수수",
    "category": "음료·간식",
    "count": 1,
@@ -9760,7 +9547,7 @@
    "baebong": 0,
    "schools": "정문",
    "tier": "new",
-   "batch": "W4-20",
+   "batch": "W4-19",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9769,7 +9556,7 @@
    "file": "찐옥수수.webp"
   },
   {
-   "rank": 517,
+   "rank": 506,
    "name": "착즙감귤러쉬",
    "category": "음료·간식",
    "count": 1,
@@ -9777,7 +9564,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-20",
+   "batch": "W4-19",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9786,7 +9573,7 @@
    "file": "착즙감귤러쉬.webp"
   },
   {
-   "rank": 518,
+   "rank": 507,
    "name": "착즙사과쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9803,7 +9590,7 @@
    "file": "착즙사과쥬스.webp"
   },
   {
-   "rank": 519,
+   "rank": 508,
    "name": "청사과쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9820,7 +9607,7 @@
    "file": "청사과쥬스.webp"
   },
   {
-   "rank": 520,
+   "rank": 509,
    "name": "쵸코스틱",
    "category": "음료·간식",
    "count": 1,
@@ -9837,24 +9624,7 @@
    "file": "쵸코스틱.webp"
   },
   {
-   "rank": 521,
-   "name": "쵸코아이스크림",
-   "category": "음료·간식",
-   "count": 1,
-   "jeongmun": 0,
-   "baebong": 1,
-   "schools": "배봉",
-   "tier": "new",
-   "batch": "W4-20",
-   "wave": 4,
-   "candidate": null,
-   "rule": null,
-   "nearJeongmun": null,
-   "status": "todo",
-   "file": "쵸코아이스크림.webp"
-  },
-  {
-   "rank": 522,
+   "rank": 510,
    "name": "쵸코케익바",
    "category": "음료·간식",
    "count": 1,
@@ -9871,7 +9641,7 @@
    "file": "쵸코케익바.webp"
   },
   {
-   "rank": 523,
+   "rank": 511,
    "name": "츄러스",
    "category": "음료·간식",
    "count": 1,
@@ -9888,7 +9658,7 @@
    "file": "츄러스.webp"
   },
   {
-   "rank": 524,
+   "rank": 512,
    "name": "캐플쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9905,7 +9675,7 @@
    "file": "캐플쥬스.webp"
   },
   {
-   "rank": 525,
+   "rank": 513,
    "name": "쿠키번",
    "category": "음료·간식",
    "count": 1,
@@ -9913,7 +9683,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-20",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9922,7 +9692,7 @@
    "file": "쿠키번.webp"
   },
   {
-   "rank": 526,
+   "rank": 514,
    "name": "티라미슈크로플",
    "category": "음료·간식",
    "count": 1,
@@ -9930,7 +9700,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-20",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9939,7 +9709,7 @@
    "file": "티라미슈크로플.webp"
   },
   {
-   "rank": 527,
+   "rank": 515,
    "name": "파인애플쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9947,7 +9717,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-20",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9956,7 +9726,7 @@
    "file": "파인애플쥬스.webp"
   },
   {
-   "rank": 528,
+   "rank": 516,
    "name": "한라봉감귤쥬스",
    "category": "음료·간식",
    "count": 1,
@@ -9964,7 +9734,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-20",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9973,7 +9743,7 @@
    "file": "한라봉감귤쥬스.webp"
   },
   {
-   "rank": 529,
+   "rank": 517,
    "name": "회오리감자",
    "category": "음료·간식",
    "count": 1,
@@ -9981,7 +9751,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-24",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -9990,7 +9760,7 @@
    "file": "회오리감자.webp"
   },
   {
-   "rank": 530,
+   "rank": 518,
    "name": "고르곤졸라피자",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10007,7 +9777,7 @@
    "file": "고르곤졸라피자.webp"
   },
   {
-   "rank": 531,
+   "rank": 519,
    "name": "난빵",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10024,7 +9794,7 @@
    "file": "난빵.webp"
   },
   {
-   "rank": 532,
+   "rank": 520,
    "name": "대파치즈토스트",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10041,7 +9811,7 @@
    "file": "대파치즈토스트.webp"
   },
   {
-   "rank": 533,
+   "rank": 521,
    "name": "두부찰도그롤",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10058,7 +9828,7 @@
    "file": "두부찰도그롤.webp"
   },
   {
-   "rank": 534,
+   "rank": 522,
    "name": "불고기바게트샌드위치",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10075,7 +9845,7 @@
    "file": "불고기바게트샌드위치.webp"
   },
   {
-   "rank": 535,
+   "rank": 523,
    "name": "뽀득핫도그",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10092,7 +9862,7 @@
    "file": "뽀득핫도그.webp"
   },
   {
-   "rank": 536,
+   "rank": 524,
    "name": "샐프미니버거",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10109,7 +9879,7 @@
    "file": "샐프미니버거.webp"
   },
   {
-   "rank": 537,
+   "rank": 525,
    "name": "수제불고기핫타코",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10126,7 +9896,7 @@
    "file": "수제불고기핫타코.webp"
   },
   {
-   "rank": 538,
+   "rank": 526,
    "name": "조각피자",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10143,7 +9913,7 @@
    "file": "조각피자.webp"
   },
   {
-   "rank": 539,
+   "rank": 527,
    "name": "패스츄리",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10160,7 +9930,7 @@
    "file": "패스츄리.webp"
   },
   {
-   "rank": 540,
+   "rank": 528,
    "name": "화덕피자",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10168,7 +9938,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-24",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -10177,7 +9947,7 @@
    "file": "화덕피자.webp"
   },
   {
-   "rank": 541,
+   "rank": 529,
    "name": "황치즈바게트",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10185,7 +9955,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-24",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -10194,7 +9964,7 @@
    "file": "황치즈바게트.webp"
   },
   {
-   "rank": 542,
+   "rank": 530,
    "name": "흑미찐빵",
    "category": "빵·샌드위치",
    "count": 1,
@@ -10202,7 +9972,7 @@
    "baebong": 1,
    "schools": "배봉",
    "tier": "new",
-   "batch": "W4-25",
+   "batch": "W4-24",
    "wave": 4,
    "candidate": null,
    "rule": null,
@@ -10586,6 +10356,23 @@
   },
   {
    "rank": null,
+   "name": "등갈비구이",
+   "category": "구이·고기",
+   "count": 3,
+   "jeongmun": 0,
+   "baebong": 3,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "갈비구이",
+   "rule": "contain",
+   "nearJeongmun": "고갈비구이",
+   "status": "todo",
+   "file": "등갈비구이.webp"
+  },
+  {
+   "rank": null,
    "name": "어묵잡채",
    "category": "반찬(볶음·조림·무침 등)",
    "count": 3,
@@ -10858,6 +10645,23 @@
   },
   {
    "rank": null,
+   "name": "데미카레라이스",
+   "category": "밥",
+   "count": 2,
+   "jeongmun": 0,
+   "baebong": 2,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "마크니카레라이스",
+   "rule": "type:카레라이스",
+   "nearJeongmun": "단호박카레라이스",
+   "status": "todo",
+   "file": "데미카레라이스.webp"
+  },
+  {
+   "rank": null,
    "name": "찰현미밥",
    "category": "밥",
    "count": 2,
@@ -10923,6 +10727,23 @@
    "nearJeongmun": null,
    "status": "todo",
    "file": "비빔막국수.webp"
+  },
+  {
+   "rank": null,
+   "name": "고갈비구이",
+   "category": "구이·고기",
+   "count": 2,
+   "jeongmun": 2,
+   "baebong": 0,
+   "schools": "정문",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "갈비구이",
+   "rule": "contain",
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "고갈비구이.webp"
   },
   {
    "rank": null,
@@ -11419,6 +11240,23 @@
   },
   {
    "rank": null,
+   "name": "단호박카레라이스",
+   "category": "밥",
+   "count": 1,
+   "jeongmun": 1,
+   "baebong": 0,
+   "schools": "정문",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "마크니카레라이스",
+   "rule": "type:카레라이스",
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "단호박카레라이스.webp"
+  },
+  {
+   "rank": null,
    "name": "돼지불고기비빔밥",
    "category": "밥",
    "count": 1,
@@ -11433,6 +11271,23 @@
    "nearJeongmun": "비빔밥",
    "status": "todo",
    "file": "돼지불고기비빔밥.webp"
+  },
+  {
+   "rank": null,
+   "name": "뿌팟퐁카레라이스",
+   "category": "밥",
+   "count": 1,
+   "jeongmun": 0,
+   "baebong": 1,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "마크니카레라이스",
+   "rule": "type:카레라이스",
+   "nearJeongmun": "단호박카레라이스",
+   "status": "todo",
+   "file": "뿌팟퐁카레라이스.webp"
   },
   {
    "rank": null,
@@ -11603,6 +11458,23 @@
    "nearJeongmun": null,
    "status": "todo",
    "file": "간장소불고기.webp"
+  },
+  {
+   "rank": null,
+   "name": "닭갈비구이",
+   "category": "구이·고기",
+   "count": 1,
+   "jeongmun": 0,
+   "baebong": 1,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "갈비구이",
+   "rule": "contain",
+   "nearJeongmun": "매콤닭갈비",
+   "status": "todo",
+   "file": "닭갈비구이.webp"
   },
   {
    "rank": null,
@@ -12031,6 +11903,23 @@
   },
   {
    "rank": null,
+   "name": "떠먹는아이스크림슈",
+   "category": "음료·간식",
+   "count": 1,
+   "jeongmun": 0,
+   "baebong": 1,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "아이스크림",
+   "rule": "fuzzy:0.89",
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "떠먹는아이스크림슈.webp"
+  },
+  {
+   "rank": null,
    "name": "로제스파게티",
    "category": "음료·간식",
    "count": 1,
@@ -12079,6 +11968,23 @@
    "nearJeongmun": "요구르트",
    "status": "todo",
    "file": "산양요구르트.webp"
+  },
+  {
+   "rank": null,
+   "name": "소프트아이스크림",
+   "category": "음료·간식",
+   "count": 1,
+   "jeongmun": 0,
+   "baebong": 1,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "아이스크림",
+   "rule": "contain",
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "소프트아이스크림.webp"
   },
   {
    "rank": null,
@@ -12147,6 +12053,23 @@
    "nearJeongmun": "요플레",
    "status": "todo",
    "file": "초코볼요거트.webp"
+  },
+  {
+   "rank": null,
+   "name": "쵸코아이스크림",
+   "category": "음료·간식",
+   "count": 1,
+   "jeongmun": 0,
+   "baebong": 1,
+   "schools": "배봉",
+   "tier": "check",
+   "batch": null,
+   "wave": null,
+   "candidate": "아이스크림",
+   "rule": "contain",
+   "nearJeongmun": null,
+   "status": "todo",
+   "file": "쵸코아이스크림.webp"
   },
   {
    "rank": null,
