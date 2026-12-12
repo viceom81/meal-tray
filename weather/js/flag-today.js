@@ -32,7 +32,7 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function rd(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function wr(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function nowD() { try { var t = T(); if (t && t.now) return t.now(); } catch (e) {} return B().now ? B().now() : new Date(); }
+  function nowD() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} if (!d) d = B().now ? B().now() : new Date(); return G.JMFlagDay ? G.JMFlagDay.apply(d) : d; } // 선생님이 바꾼 「보는 날」(js/flag-student.js JMFlagDay)
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
 
@@ -50,6 +50,26 @@
     } catch (e) {}
     return out;
   }
+
+  // ───── 보는 날 바꾸기(수업 중에 다른 날 시간표로 쓰기) — js/flag-student.js JMFlagDay ─────
+  function moved() { return !!(G.JMFlagDay && G.JMFlagDay.get()); }
+  function dateBar(at, dateTxt, r) {
+    if (!G.JMFlagDay) return '<span>' + esc(dateTxt) + ' · ' + esc(r) + '</span>';
+    var mv = moved(), real = G.JMFlagDay.real();
+    return '<span class="ftd-date' + (mv ? ' ftd-moved' : '') + '" role="group" aria-label="보는 날 바꾸기">' +
+      '<button type="button" class="ftd-darr" data-ftd="day-prev" aria-label="앞 날(학교 가는 날)">◀</button>' +
+      '<label class="ftd-dtxt"><span>' + esc(dateTxt) + '</span><input type="date" class="ftd-dpick" value="' + ymd(at) + '" aria-label="날짜 고르기"></label>' +
+      '<button type="button" class="ftd-darr" data-ftd="day-next" aria-label="다음 날(학교 가는 날)">▶</button>' +
+      (mv ? '<button type="button" class="ftd-dtoday" data-ftd="day-today" aria-label="진짜 오늘로 돌아가기">오늘로</button>' : '') +
+      '<span class="ftd-droom">' + esc(r) + '</span></span>' +
+      (mv ? '<em class="ftd-dnote">날짜를 바꿔서 보는 중 · 진짜 오늘은 ' + (real.getMonth() + 1) + '월 ' + real.getDate() + '일 ' + DAYS[real.getDay()] + '요일</em>' : '');
+  }
+  function stepDay(n) { // 학교 가는 날(월~금)만 건너뛰어요
+    var d = nowD(), x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    do { x.setDate(x.getDate() + n); } while (x.getDay() === 0 || x.getDay() === 6);
+    return x;
+  }
+  function goDay(x) { if (!G.JMFlagDay) return; G.JMFlagDay.set(x ? ymd(x) : ''); st.offEdit = false; render(); }
 
   function label(r, no) { var fs = FS(); return fs && fs.label ? fs.label(r, no) : (no + '번 친구'); }
   function charH(r, no) { var fs = FS(), f = F(); return fs && fs.charHtml ? fs.charHtml(r, no) : (f && f.charSvg ? f.charSvg(no) : ''); }
@@ -113,7 +133,9 @@
         '<div class="ftd-offgrid">' + eh + '</div>' +
         '<div class="ftd-btns"><button type="button" class="ftd-btn ftd-btn-main" data-ftd="off-done" data-focus>다 했어요</button></div></section>';
     } else if (!school) {
-      body = '<section class="ftd-card ftd-rest"><b>오늘은 쉬는 날이에요</b><p>월요일부터 금요일까지 이 교실에 오는 친구가 여기에 나와요.</p></section>';
+      body = '<section class="ftd-card ftd-rest"><b>' + (moved() ? '이날은' : '오늘은') + ' 쉬는 날이에요</b><p>월요일부터 금요일까지 이 교실에 오는 친구가 여기에 나와요.</p>' +
+        (G.JMFlagDay ? '<div class="ftd-btns"><button type="button" class="ftd-btn ftd-btn-main" data-ftd="day-mon" data-focus>' + (dow === 6 ? '다음 월요일' : '내일 월요일') + ' 시간표로 보기</button>' +
+          (dow === 0 || dow === 6 ? '<button type="button" class="ftd-btn" data-ftd="day-fri">지난 금요일 보기</button>' : '') + '</div>' : '') + '</section>';
     } else {
       body = '<section class="ftd-card ftd-rows" aria-label="오늘 교시별로 오는 친구">' +
         (anyToday ? '' : '<p class="ftd-hint ftd-hint-big">오늘은 이 교실에 오는 친구가 없어요.</p>') + rowsH + '</section>';
@@ -127,11 +149,11 @@
         '<span class="ftd-need-hint">꾹 누르면 이어서 정해요</span></section>'
       : '';
     var offH = !st.offEdit && school && offs.length
-      ? '<p class="ftd-offline">오늘 안 와요: ' + offs.map(function (x) { return esc(label(r, x)); }).join(', ') + '</p>' : '';
+      ? '<p class="ftd-offline">' + (moved() ? '이날' : '오늘') + ' 안 와요: ' + offs.map(function (x) { return esc(label(r, x)); }).join(', ') + '</p>' : '';
 
     root.innerHTML =
       '<div class="ftd-top">' +
-        '<div class="ftd-title"><b>오늘 우리 교실</b><span>' + esc(dateTxt) + ' · ' + esc(r) + '</span></div>' +
+        '<div class="ftd-title"><b>오늘 우리 교실</b>' + dateBar(at, dateTxt, r) + '</div>' +
         '<div class="ftd-sp">' + (st.flash ? '<span class="ftd-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
         (!st.offEdit && G.JMFlagTools ? '<button type="button" class="ftd-alt" data-ftd="tools" aria-label="수업 도구 열기">수업 도구</button>' : '') +
         (st.offEdit ? '' : '<button type="button" class="ftd-alt" data-ftd="off-edit" aria-label="오늘 안 오는 친구 정하기">오늘 안 오는 친구</button>') +
@@ -150,6 +172,10 @@
     if (!st || !r) return;
     if (k === 'close') { close(); return; }
     if (k === 'tools' && G.JMFlagTools) { close(); G.JMFlagTools.open('menu', r, 0, { back: function () { if (G.JMFlagToday) G.JMFlagToday.open(); } }); return; } // 수업 도구(js/flag-tools.js), 닫으면 이 화면으로
+    if (k === 'day-prev') { goDay(stepDay(-1)); return; }
+    if (k === 'day-next' || k === 'day-mon') { goDay(stepDay(1)); return; }
+    if (k === 'day-fri') { goDay(stepDay(-1)); return; }
+    if (k === 'day-today') { goDay(null); return; }
     if (k === 'off-edit') { st.offEdit = true; st.holdMsg = ''; render(); return; }
     if (k === 'off-done') { st.offEdit = false; render(); return; }
     if ((m = /^off-(\d+)$/.exec(k))) { var no0 = +m[1]; setOff(r, no0, !isOff(r, no0)); render(); return; }
@@ -203,9 +229,16 @@
         st.holdMsg = h.getAttribute('data-hold') === 'setup' ? '선생님 단추는 꾹(1초 넘게) 눌러야 열려요' : '친구를 꾹 누르면 설정 창이 열려요';
         render(); return;
       }
+      var dl = e.target.closest && e.target.closest('.ftd-dtxt');
+      if (dl) { var di = dl.querySelector('.ftd-dpick'); if (di && di.showPicker && e.target !== di) { e.preventDefault(); try { di.showPicker(); } catch (x) {} } return; }
       var b = e.target.closest && e.target.closest('[data-ftd]');
       if (!b) return;
       chime(); act(b.getAttribute('data-ftd'));
+    });
+    root.addEventListener('change', function (e) { // 날짜 고르기(달력)
+      var di = e.target.closest && e.target.closest('.ftd-dpick'); if (!di || !st) return;
+      var v = di.value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return;
+      goDay(new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)));
     });
     root.addEventListener('pointerdown', onDown);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { root.addEventListener(ev, function (e) { if (ev !== 'pointerleave' || e.target === root) cancelHold(); }); });
