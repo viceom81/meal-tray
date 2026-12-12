@@ -1,0 +1,112 @@
+/* flag-today.css — 특수학급이 있는 학교 전용 「오늘 우리 교실」 화면(js/flag-today.js)
+   모든 클래스는 ftd- 로 시작해요. 정문은 이 파일을 받지 않아요. 색은 설정 창(flag-setup.css)과 같은 값을 써요. */
+.ftd-wrap {
+  --t-ink: #1C3554; --t-ink-2: #4D6680; --t-ink-3: #7D93A8;
+  --t-line: #D2E3F0; --t-sky: #1EA7E1; --t-sky-dk: #0E7FB2; --t-sky-soft: #E3F5FD;
+  --t-sun: #FFB72B; --t-sun-dk: #D97706; --t-sun-soft: #FFF5D9;
+  --t-sp: #239047; --t-sp-dk: #166832; --t-sp-soft: #E5F7EB; --t-sp-line: #2FA85A;
+  position: absolute; inset: 0; z-index: 62;
+  background: linear-gradient(180deg, #DFF2FF 0%, #F0F9FF 52%, #FFF9EE 100%);
+  font-family: 'Jua', sans-serif; color: var(--t-ink);
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 22px 42px 24px; box-sizing: border-box; overflow: hidden;
+}
+.ftd-wrap button { font-family: inherit; cursor: pointer; touch-action: manipulation; transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease; }
+.ftd-wrap button:focus-visible { outline: 4px solid var(--t-sun); outline-offset: 3px; }
+.ftd-top { display: flex; align-items: center; gap: 14px; flex: none; }
+.ftd-title { display: flex; flex-direction: column; }
+.ftd-title b { font-weight: 400; font-size: 44px; line-height: 1.1; }
+.ftd-title span { font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 21px; color: var(--t-ink-2); }
+.ftd-sp { flex: 1; display: flex; justify-content: center; min-width: 0; }
+.ftd-flash {
+  padding: 8px 18px; border-radius: 999px; background: var(--t-sp-soft); border: 3px solid var(--t-sp-line);
+  color: var(--t-sp-dk); font-size: 21px; white-space: nowrap; animation: ftdFlash 3.2s ease forwards;
+}
+@keyframes ftdFlash { 0% { opacity: 0; } 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.ftd-alt {
+  min-height: 54px; padding: 0 20px; border-radius: 999px; border: 3px solid #B4D3E9; background: #fff;
+  color: var(--t-sky-dk); font-size: 22px; box-shadow: 0 3px 0 rgba(28,53,84,.09);
+}
+.ftd-teach {
+  position: relative; overflow: hidden; min-height: 58px; padding: 0 22px; border-radius: 999px;
+  border: 3px solid var(--t-ink-3); background: #fff; color: var(--t-ink); font-size: 23px;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 3px 0 #C5DDF0; user-select: none; -webkit-user-select: none;
+}
+.ftd-teach span, .ftd-teach small { position: relative; z-index: 1; }
+.ftd-teach small { font-size: 15px; padding: 2px 8px; border-radius: 999px; background: var(--t-sky-soft); color: var(--t-sky-dk); }
+.ftd-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(30,167,225,.25); pointer-events: none; }
+.ftd-holding .ftd-fill { width: 100%; transition: width 1.5s linear; }
+.ftd-x {
+  width: 62px; height: 62px; border-radius: 50%; border: 4px solid var(--t-line); background: #fff;
+  display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 0 rgba(28,53,84,.09);
+}
+.ftd-holdmsg {
+  margin: 0; align-self: flex-end; padding: 6px 16px; border-radius: 14px; background: var(--t-sun-soft);
+  border: 2px solid var(--t-sun); font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 18px;
+}
+.ftd-card { background: #fff; border-radius: 28px; border: 3px solid var(--t-line); box-shadow: 0 7px 0 #C5E0F3, 0 14px 26px rgba(28,53,84,.08); padding: 14px 18px; }
+.ftd-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.ftd-row {
+  flex: 1 1 0; min-height: 76px; display: flex; align-items: center; gap: 16px;
+  padding: 6px 14px; border-radius: 20px; background: #F5FAFE; border: 3px solid transparent;
+}
+.ftd-row.ftd-empty { background: transparent; }
+.ftd-row.ftd-now { background: var(--t-sun-soft); border-color: var(--t-sun); flex-grow: 1.7; }
+.ftd-row.ftd-next { border-color: #BCE7FA; border-style: dashed; }
+.ftd-ph { width: 108px; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.ftd-ph b { font-weight: 400; font-size: 28px; }
+.ftd-ptag { font-style: normal; font-size: 17px; padding: 2px 10px; border-radius: 999px; background: var(--t-sun); color: #fff; }
+.ftd-ptag-next { background: var(--t-sky); }
+.ftd-chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
+.ftd-none { font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 18px; color: var(--t-ink-3); }
+.ftd-chip, .ftd-needchip, .ftd-offbtn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 4px 16px 4px 6px;
+  border-radius: 999px; border: 3px solid var(--t-line); background: #fff; color: var(--t-ink); box-shadow: 0 3px 0 #D8E4EE;
+}
+.ftd-chip:active, .ftd-needchip:active, .ftd-offbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #D8E4EE; }
+.ftd-ch { width: 52px; height: 60px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.ftd-ch img, .ftd-ch svg { width: 50px; height: 58px; object-fit: contain; display: block; }
+.ftd-nm { font-size: 24px; white-space: nowrap; }
+.ftd-row.ftd-now .ftd-chip { border-color: var(--t-sun); }
+.ftd-row.ftd-now .ftd-ch { width: 66px; height: 76px; }
+.ftd-row.ftd-now .ftd-ch img, .ftd-row.ftd-now .ftd-ch svg { width: 64px; height: 74px; }
+.ftd-row.ftd-now .ftd-nm { font-size: 28px; }
+.ftd-chip.ftd-away { background: #EEF2F6; border-style: dashed; }
+.ftd-chip.ftd-away .ftd-ch { opacity: .5; }
+.ftd-tag { font-size: 15px; padding: 2px 8px; border-radius: 999px; background: #9EB4C8; color: #fff; white-space: nowrap; }
+/* 지금 교시 친구만 3초에 한 번 천천히 살랑 — 빛 깜빡임 없음 */
+.ftd-bob .ftd-ch { animation: ftdBob 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.4s); transform-origin: 50% 90%; }
+@keyframes ftdBob { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) translateY(-2px); } 75% { transform: rotate(4deg) translateY(-2px); } }
+.ftd-hint { margin: 0; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 19px; color: var(--t-ink-2); }
+.ftd-hint-big { font-size: 24px; text-align: center; padding: 6px; }
+.ftd-rest { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.ftd-rest b { font-weight: 400; font-size: 40px; }
+.ftd-rest p { margin: 0; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 22px; color: var(--t-ink-2); }
+.ftd-need {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 10px 16px; border-radius: 22px; border: 3px dashed var(--t-sun); background: var(--t-sun-soft);
+}
+.ftd-need-t { font-size: 22px; }
+.ftd-needchip { overflow: hidden; border-style: dashed; border-color: var(--t-sun); user-select: none; -webkit-user-select: none; }
+.ftd-needchip .ftd-ch, .ftd-needchip .ftd-nm { position: relative; z-index: 1; }
+.ftd-needchip .ftd-ch { opacity: .6; }
+.ftd-need-hint { font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 17px; color: var(--t-sun-dk); }
+.ftd-offline { margin: 0; flex: none; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 19px; color: var(--t-ink-2); }
+.ftd-offcard { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.ftd-sec { font-weight: 400; font-size: 30px; }
+.ftd-offgrid { display: flex; flex-wrap: wrap; gap: 12px; }
+.ftd-offstate { font-size: 17px; padding: 2px 10px; border-radius: 999px; background: var(--t-sp-soft); color: var(--t-sp-dk); }
+.ftd-offbtn.ftd-on { background: #EEF2F6; border-style: dashed; }
+.ftd-offbtn.ftd-on .ftd-ch { opacity: .45; }
+.ftd-offbtn.ftd-on .ftd-offstate { background: #9EB4C8; color: #fff; }
+.ftd-btns { display: flex; justify-content: center; margin-top: auto; }
+.ftd-btn { min-height: 56px; padding: 0 28px; border-radius: 14px; border: 3px solid #B4D3E9; background: #fff; font-size: 23px; color: var(--t-ink); }
+.ftd-btn-main { background: var(--t-sky); border-color: var(--t-sky-dk); color: #fff; box-shadow: 0 3px 0 var(--t-sky-dk); }
+@media (max-width: 900px) {
+  .ftd-wrap { padding: 14px 16px; }
+  .ftd-title b { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftd-bob .ftd-ch, .ftd-flash { animation: none; }
+  .ftd-holding .ftd-fill { transition: none; width: 100%; }
+}
