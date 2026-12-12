@@ -4,7 +4,7 @@
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 css/flag-today.css 와 함께 불러와요(정문은 받지 않아요).
  * 하는 일(docs/flag-today.md)
  *   - 오늘 1~6교시에 이 교실에 오는 친구 캐릭터를 교시 줄마다 보여 줘요. 지금 교시는 크게, 다음 교시는 「다음」 딱지.
- *   - 친구를 누르면 그 친구의 학습 화면(js/flag-hub.js)이 열려요.
+ *   - 친구를 누르면 오늘 일과(js/flag-routine.js)가 열려요. 오늘 일과를 이미 했으면 학습 화면(js/flag-hub.js)이 열리고, 칩에 ★와 고른 마음 표정이 보여요.
  *   - 「원반 다녀올게요」를 누른 친구는 「원반에 있어요」로 흐리게 보여요(기존 저장 jm-weather.flag.away 를 읽기만 해요).
  *   - 설정이 덜 된 친구는 아래에 점선으로 보이고, 꾹 누르면 그 친구 설정 창이 열려요.
  *   - 「선생님」 단추를 꾹(1.5초) 누르면 설정 창이 열려요(학생이 실수로 설정을 바꾸지 않게).
@@ -67,11 +67,17 @@
 
   var root = null, onKey = null, st = null, holdT = 0;
 
+  function RT() { return G.JMFlagRoutine || null; }
+  function doneMark(r, no) {
+    var rt = RT(); if (!rt || !rt.doneToday(r, no)) return '';
+    var m = rt.mood(r, no);
+    return '<span class="ftd-done" aria-hidden="true">' + (m && rt.face ? '<span class="ftd-mf">' + rt.face(m) + '</span>' : '') + '★</span>';
+  }
   function chip(r, no, opt) {
     var aw = isAway(r, no), nm = label(r, no);
     return '<button type="button" class="ftd-chip' + (aw ? ' ftd-away' : '') + (opt && opt.now ? ' ftd-bob' : '') + '" data-ftd="stu-' + no + '" style="--i:' + no + '" aria-label="' +
-      esc(nm) + (aw ? ', 지금 원반에 있어요' : '') + ', 누르면 ' + esc(nm) + '의 학습 화면이 열려요">' +
-      '<span class="ftd-ch">' + charH(r, no) + '</span><span class="ftd-nm">' + esc(nm) + '</span>' +
+      esc(nm) + (aw ? ', 지금 원반에 있어요' : '') + (RT() && RT().doneToday(r, no) ? ', 오늘 일과를 했어요' : '') + ', 누르면 ' + esc(nm) + '의 화면이 열려요">' +
+      '<span class="ftd-ch">' + charH(r, no) + '</span><span class="ftd-nm">' + esc(nm) + '</span>' + doneMark(r, no) +
       (aw ? '<span class="ftd-tag">원반에 있어요</span>' : '') + '</button>';
   }
 
@@ -147,6 +153,7 @@
     if ((m = /^off-(\d+)$/.exec(k))) { var no0 = +m[1]; setOff(r, no0, !isOff(r, no0)); render(); return; }
     if ((m = /^stu-(\d+)$/.exec(k))) {
       var no = +m[1]; close();
+      if (RT() && !RT().doneToday(r, no) && RT().open(r, no)) return; // 오늘 일과를 아직 안 했으면 일과부터
       if (FS() && FS().tap) FS().tap(r, no);
       return;
     }

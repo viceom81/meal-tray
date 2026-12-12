@@ -106,7 +106,7 @@ check(rowTxt2 === '0,0,0,0,0,0' && await pg.locator('.ftd-offline').count() === 
 await click(pg, '[data-ftd="off-edit"]'); await click(pg, '[data-ftd="off-1"]'); await click(pg, '[data-ftd="off-done"]');
 // 친구 누르면 학습 화면
 await click(pg, '.ftd-chip');
-check(await pg.locator('.ftd-wrap').count() === 0 && await pg.evaluate(() => !!document.querySelector('.fhb-wrap, [class^="fhb"]')), '(b) 친구를 누르면 학습 화면');
+check(await pg.locator('.ftd-wrap').count() === 0 && await pg.evaluate(() => !!document.querySelector('.frt-wrap, .fhb-wrap')), '(b) 친구를 누르면 오늘 일과(이미 했으면 학습 화면)');
 const keys = await pg.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) o.push(localStorage.key(i)); return o; });
 check(!keys.some((k) => /보리|다솜|새싹/.test(k)), '(d) 저장 열쇠에 별칭이 없음');
 check(errs.length === 0, '(d) 배봉 콘솔 오류 0 ' + errs.slice(0, 3).join(' | '));

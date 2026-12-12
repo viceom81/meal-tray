@@ -2,7 +2,7 @@
  * flag-hub.js — 특수학급이 있는 학교 전용 「학생 학습 화면」(친구 캐릭터를 누르면 열려요)
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 함께 불러와요(정문은 받지 않아요). js/flag-student.js 의 tap() 이 이 화면을 먼저 열어요.
- * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 원반 다녀올게요. 설정은 「선생님」 단추를 꾹 눌러야 열려요.
+ * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 원반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
  * 저장(이 기기에만): jm-weather.flag.hub = { s:{"교실|번호":{todo:[글…], lvl:1|2|3}}, done:{"YYYYMMDD|교실|번호":[번호…]} }
  *   학생 이름은 어디에도 쓰지 않아요(캐릭터·별칭은 기존 저장을 그대로 읽어요). 인터넷 요청은 새로 없어요(기존 JMTT.core.getWeek 만).
  * 수준: 1 함께해요(단추 3) · 2 골라요(단추 5) · 3 스스로 해요(단추 6, 기본) — docs/special-level-design.md
@@ -187,6 +187,7 @@
     var nm = fs.label(hub.r, hub.no), s = f.stu(hub.r, hub.no), d = nowD();
     return '<div class="fhb-top"><div class="fhb-av">' + fs.charHtml(hub.r, hub.no) + '</div>' +
       '<div class="fhb-hi"><div class="fhb-hello">안녕, ' + esc(nm) + '!</div><div class="fhb-sub">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일' + (s ? ' · 원반 ' + s.g + '학년 ' + s.c + '반' : '') + '</div></div>' +
+      (G.JMFlagRoutine ? '<button type="button" class="fhb-rt" data-fhb="routine" aria-label="오늘 일과 하기">' + IC.cheer + '<span>오늘 일과' + (G.JMFlagRoutine.doneToday(hub.r, hub.no) ? ' ✓' : '') + '</span></button>' : '') +
       '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div>';
   }
 
@@ -352,6 +353,7 @@
     if ((m = /^td-(\d+)$/.exec(k))) { toggleDone(hub.r, hub.no, +m[1]); hub.focus = false; render(); hub.focus = true; return; }
     if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', wk: 0, day: null, week: null }; render(); load('day'); } return; }
     if (k === 'away') { setAway(!awayOn()); render(); return; }
+    if (k === 'routine' && G.JMFlagRoutine) { var rr = hub.r, rn = hub.no; close(); G.JMFlagRoutine.open(rr, rn); return; } // 오늘 일과(js/flag-routine.js)
     if (k === 'meal') { close(); setTimeout(function () { try { if (G.JMMeal) G.JMMeal.open(); } catch (e) {} }, 60); return; }
     if (k === 'dayopen') { fs.select(hub.r, hub.no); close(); setTimeout(function () { try { if (G.JMDayOpen) G.JMDayOpen.open(); } catch (e) {} }, 60); return; }
     // 선생님 설정

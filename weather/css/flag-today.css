@@ -110,3 +110,6 @@
   .ftd-bob .ftd-ch, .ftd-flash { animation: none; }
   .ftd-holding .ftd-fill { transition: none; width: 100%; }
 }
+/* 오늘 일과를 한 친구: ★와 고른 마음 표정(js/flag-routine.js) */
+.ftd-done { display: inline-flex; align-items: center; gap: 4px; color: #D97706; font-size: 24px; }
+.ftd-mf svg { width: 30px; height: 30px; display: block; }
