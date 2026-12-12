@@ -82,6 +82,73 @@
     var fs = FS(); return fs && fs.visit ? fs.visit(r, no) : {};
   }
 
+  // ── 「다음 할 일」 안내: 친구마다 이 교실에 오는 교시(● 특수 딱지)가 하나라도 있으면 「정했어요」로 봐요(새 저장 열쇠 없음)
+  function visitN(r, no) {
+    var v = stuVisit(r, no), c = 0;
+    for (var d = 1; d <= 5; d++) c += (v[d] || v[String(d)] || []).length;
+    return c;
+  }
+  function progress(r) {
+    var f = F(), n = (f && r) ? f.count(r) : 0, done = 0, todo = 0;
+    for (var no = 1; no <= n; no++) { if (visitN(r, no) > 0) done++; else if (!todo) todo = no; }
+    return { n: n, done: done, todo: todo };
+  }
+  var ARROW = '<span class="fsu-next-arrow" aria-hidden="true">→</span>';
+  function renderNextCard(r) {
+    var f = F(); if (!f || !r) return '';
+    var pg = progress(r);
+    if (!pg.n) return '';
+    var dots = '';
+    for (var no = 1; no <= pg.n; no++) {
+      var ok = visitN(r, no) > 0;
+      dots += '<button type="button" class="fsu-pdot' + (ok ? ' fsu-ok' : '') + '" data-fsu="stu-' + no + '" aria-label="' + esc(stuLabel(r, no)) + (ok ? ', 정했어요' : ', 아직 안 정했어요') + ', 「학생별」 탭 열기">' +
+        stuChar(r, no) + '<i aria-hidden="true">' + (ok ? '✓' : no) + '</i></button>';
+    }
+    var body = pg.todo
+      ? '<p class="fsu-next-msg">친구 <b>' + pg.n + '명</b> 중 <b>' + pg.done + '명</b> 정했어요. 이제 <b>' + esc(stuLabel(r, pg.todo)) + '</b>의 오는 시간을 정해요.</p>' +
+        '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="stu-' + pg.todo + '" aria-label="' + esc(stuLabel(r, pg.todo)) + ' 오는 시간 고르러 「학생별」 탭 열기">' +
+          esc(stuLabel(r, pg.todo)) + ' 정하러 가기 ' + ARROW + '</button>'
+      : '<p class="fsu-next-msg fsu-next-done">✓ 친구 ' + pg.n + '명 모두 정했어요! 오른쪽 종합표에서 확인해요.</p>';
+    return '<section class="fsu-card fsu-card-next' + (st && st.justCnt ? ' fsu-pop' : '') + '" aria-label="다음 할 일">' +
+      '<div class="fsu-step"><i class="fsu-i-next">!</i><span>다음 할 일</span></div>' +
+      '<div class="fsu-pdots">' + dots + '</div>' +
+      body +
+    '</section>';
+  }
+  function renderEmptyGuide(r) {
+    var pg = progress(r);
+    if (!pg.n || pg.done) return '';
+    return '<div class="fsu-guide" role="note" aria-label="표를 채우는 방법">' +
+      '<b class="fsu-guide-t">아직 표가 비어 있어요. 친구마다 이렇게 정하면 표가 채워져요.</b>' +
+      '<ol class="fsu-guide-steps">' +
+        '<li><i>1</i>아래 단추로 「학생별」 탭을 열어요</li>' +
+        '<li><i>2</i>친구의 <b>원반</b>(학년·반)을 골라요</li>' +
+        '<li><i>3</i>이 교실에 오는 칸의 <span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span> 딱지를 눌러 <span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>로 바꿔요</li>' +
+      '</ol>' +
+      '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go fsu-guide-go" data-fsu="stu-' + pg.todo + '" aria-label="' + esc(stuLabel(r, pg.todo)) + '부터 오는 시간 고르러 「학생별」 탭 열기">' +
+        esc(stuLabel(r, pg.todo)) + '부터 정하러 가기 ' + ARROW + '</button>' +
+    '</div>';
+  }
+  // 학생별 탭: 지금 친구가 무엇을 해야 하는지 + 다 했으면 다음 친구로
+  function renderStuNext(r, no) {
+    var f = F(); if (!f || !r) return '';
+    var s = f.stu(r, no), vn = visitN(r, no), pg = progress(r), nm = esc(stuLabel(r, no));
+    var msg, btn = '';
+    if (!vn) {
+      msg = !s
+        ? '<b class="fsu-todo-n">할 일 1</b> ' + nm + '의 <b>원반</b>(학년·반)을 가운데 아래 「원반」 칸에서 골라요.'
+        : '<b class="fsu-todo-n">할 일 2</b> 이 교실에 오는 칸의 <span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span> 딱지를 눌러 <span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>로 바꿔요.';
+    } else {
+      var nx = 0;
+      for (var k = 1; k <= pg.n; k++) { var c = ((no - 1 + k) % pg.n) + 1; if (c !== no && visitN(r, c) === 0) { nx = c; break; } }
+      msg = '✓ ' + nm + ' 다 정했어요(오는 시간 ' + vn + '칸).' + (!s ? ' 원반도 고르면 과목 이름이 보여요.' : '');
+      btn = nx
+        ? '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="stu-' + nx + '" aria-label="다음 친구 ' + esc(stuLabel(r, nx)) + ' 정하기">다음 친구(' + esc(stuLabel(r, nx)) + ') ' + ARROW + '</button>'
+        : '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="tab-room" aria-label="모두 정했어요, 교실 종합표 보러 가기">모두 정했어요 · 종합표 보기 ' + ARROW + '</button>';
+    }
+    return '<div class="fsu-stu-next' + (vn ? ' fsu-ok' : '') + '" role="status"><span class="fsu-stu-next-msg">' + msg + '</span>' + btn + '</div>';
+  }
+
   function syncStudentDraft() {
     var f = F(); if (!st || !f) return;
     var r = f.room();
@@ -177,11 +244,13 @@
           '<div class="fsu-nums">' + numBtns + '</div>' +
           '<p class="fsu-hint">' + (r ? '줄여도 가려진 친구 정보는 남아 있어서 다시 늘리면 돌아와요.' : '교실을 먼저 골라요.') + '</p>' +
         '</section>' +
+        renderNextCard(r) +
       '</div>' +
       '<div class="fsu-right">' +
         '<section class="fsu-card fsu-card-grow" aria-label="교실 종합표">' +
           '<div class="fsu-sum-top"><div class="fsu-step"><i>3</i><span>교실 종합표</span></div>' +
           '<span class="fsu-sum-tip">칸 속 친구를 누르면 「학생별」 탭으로 바로 열려요 · 6명 넘으면 정원 넘음 표시</span></div>' +
+          (r ? renderEmptyGuide(r) : '') +
           renderSummaryTable(r) +
         '</section>' +
       '</div>' +
@@ -439,7 +508,7 @@
               '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="vclear" aria-label="오는 교시 모두 지우기">모두 지우기</button>' +
             '</div>' +
           '</div>' +
-          (!s ? '<p class="fsu-hint">원반을 고르면 과목 이름이 채워져요. 지금도 칸을 눌러 오는 교시를 정할 수 있어요.</p>' : '') +
+          renderStuNext(r, no) +
           (st.wErr ? '<p class="fsu-warn" role="status">' + esc(st.wErr) + '</p>' : '') +
           renderWeekBar(s) +
           renderStudentTimetable(r, no) +
@@ -547,7 +616,7 @@
       f.setCount(r, +m[1]);
       st.no = clampNo(r, st.no);
       syncAfterEdit();
-      render(); return;
+      st.justCnt = true; render(); st.justCnt = false; return;
     }
 
     if ((m = /^stu-(\d+)$/.exec(k))) {
