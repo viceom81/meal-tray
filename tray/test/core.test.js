@@ -128,7 +128,7 @@ ok(true, '낱말 묶음 줄 나누기');
   const al = alias.aliases, eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
   ok(alias.version === 1 && Object.keys(al).length >= 1, '별칭표 형식');
   Object.keys(al).forEach(k => {
-    ok(fc[al[k]], '별칭 대상은 정문 그림 목록에 있음: ' + k + ' → ' + al[k]);
+    ok(fc[al[k]] || (alias.rule[k] === 'manual' && sp[al[k]]), '별칭 대상은 정문 그림 목록(사람이 정한 별칭은 배봉 사진도)에 있음: ' + k + ' → ' + al[k]);
     ok(!sp[k], '배봉 사진이 있는 이름은 별칭표에 없음: ' + k);
     ok(/^[가-힣]+$/.test(k), '별칭 열쇠는 한글만: ' + k);
   });
@@ -138,6 +138,10 @@ ok(true, '낱말 묶음 줄 나누기');
   assert.strictEqual(C.resolvePhoto('하얀콩비지찌개', fc, sp, al), '../photos_food/' + encodeURIComponent('콩비지찌개') + '.png', '별칭: 하얀콩비지찌개 → 콩비지찌개 그림');
   assert.strictEqual(C.resolvePhoto('요구르트', fc, null, null), C.photoPath('요구르트'), '정문 그림 이름이 그대로 같으면 그대로');
   assert.strictEqual(C.resolvePhoto('새로나온쌈장무침', fc, sp, al), null, '모르는 이름은 사진 없음');
+  // 사람이 정한 별칭(2026-12-12): 그림이 배봉 사진일 수도 있음
+  assert.strictEqual(C.resolvePhoto('샐프미니새우버거', fc, sp, al), sp['미니새우버거'], '별칭: 샐프미니새우버거 → 배봉 미니새우버거 사진');
+  assert.strictEqual(C.resolvePhoto('발아현미밥', fc, sp, al), C.photoPath('현미밥'), '별칭: 발아현미밥 → 정문 현미밥 그림');
+  assert.strictEqual(C.resolvePhoto('샐프미니새우버거', fc, null, null), null, '정문(학교 사진·별칭 없음)은 그대로 사진 없음');
   ok(true, '사진 찾기 우선순위');
   // 정문 불변: 별칭표·학교 사진이 없으면 예전 규칙(foodCut[이름] ? 정문 그림 : null)과 모든 이름에서 같음
   const names = new Set(), slotsBefore = [];
@@ -150,8 +154,8 @@ ok(true, '낱말 묶음 줄 나누기');
   let before = 0, after = 0, fresh = [];
   slotsBefore.forEach(n => { const p0 = C.resolvePhoto(n, fc, sp, null), p1 = C.resolvePhoto(n, fc, sp, al); if (p0) before++; if (p1) after++; if (p0) assert.strictEqual(p1, p0, '이미 사진이 있던 칸은 그대로: ' + n); else if (p1) fresh.push(n); });
   eq(slotsBefore.length, 1216, '배봉 식판 칸 수(2025-12-01~2026-12-24, 210일)');
-  eq([before, after], [1104, 1109], '배봉 식판 사진 있는 칸 전/후');
-  eq([...new Set(fresh)].sort(), ['떠먹는요구르트', '요구르트100', '짜먹는 요구르트2', '하얀콩비지찌개'], '새로 덮인 메뉴 4종(5칸)');
+  eq([before, after], [1104, 1117], '배봉 식판 사진 있는 칸 전/후(사람이 정한 별칭 7종 더해 1109→1117, 2026-12-12)');
+  eq([...new Set(fresh)].sort(), ['과일샐러드', '떠먹는요구르트', '매콤닭다리살치킨스테이크', '발아현미밥', '샐프미니새우버거', '액상요구르트', '요구르트100', '우엉쇠고기삼각주먹밥', '직화바로피자', '짜먹는 요구르트2', '하얀콩비지찌개'], '새로 덮인 메뉴 11종(13칸)');
   ok(true, '배봉 덮임 1102→1107칸 (90.6%→91.0%)');
   // 별칭표는 도구로 만든 것과 같음
   const cp2 = require('child_process');
