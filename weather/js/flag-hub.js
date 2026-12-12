@@ -2,7 +2,7 @@
  * flag-hub.js — 특수학급이 있는 학교 전용 「학생 학습 화면」(친구 캐릭터를 누르면 열려요)
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 함께 불러와요(정문은 받지 않아요). js/flag-student.js 의 tap() 이 이 화면을 먼저 열어요.
- * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 원반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
+ * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 원반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js) · (아래) 수업 도구 줄(js/flag-tools.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
  * 저장(이 기기에만): jm-weather.flag.hub = { s:{"교실|번호":{todo:[글…], lvl:1|2|3}}, done:{"YYYYMMDD|교실|번호":[번호…]} }
  *   학생 이름은 어디에도 쓰지 않아요(캐릭터·별칭은 기존 저장을 그대로 읽어요). 인터넷 요청은 새로 없어요(기존 JMTT.core.getWeek 만).
  * 수준: 1 함께해요(단추 3) · 2 골라요(단추 5) · 3 스스로 해요(단추 6, 기본) — docs/special-level-design.md
@@ -301,6 +301,15 @@
       '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div><div class="fhb-subbody">' + body + '</div>';
   }
 
+  // 수업 도구 줄(js/flag-tools.js) — 고르기판 · 먼저-다음 · 단계 카드
+  function toolsRow() {
+    if (!G.JMFlagTools) return '';
+    return '<div class="fhb-tools" role="group" aria-label="수업 도구">' +
+      '<button type="button" class="fhb-tool" data-fhb="tool-choice"><span aria-hidden="true">🗂️</span>고르기판</button>' +
+      '<button type="button" class="fhb-tool" data-fhb="tool-ft"><span aria-hidden="true">⏳</span>먼저-다음</button>' +
+      '<button type="button" class="fhb-tool" data-fhb="tool-steps"><span aria-hidden="true">🪜</span>단계 카드</button></div>';
+  }
+
   function others(f, fs) {
     var n = f.count(hub.r), h = '';
     for (var i = 1; i <= n; i++) h += '<button type="button" class="fhb-oth' + (i === hub.no ? ' fhb-on' : '') + '" data-fhb="who-' + i + '" aria-label="' + esc(fs.label(hub.r, i)) + (i === hub.no ? ', 지금 화면' : '로 바꾸기') + '"' + (i === hub.no ? ' aria-current="true"' : '') + '>' + fs.charHtml(hub.r, i) + '</button>';
@@ -312,7 +321,7 @@
     var f = F(), fs = FS(); if (!root || !hub || !f || !fs) return;
     if (!f.room() || f.room() !== hub.r) { close(); return; }
     var body = hub.view === 'day' ? dayView(f, fs) : hub.view === 'week' ? weekView(f, fs) : hub.view === 'todo' ? todoView(f) : hub.view === 'teacher' ? teacherView(f) : homeHtml(f, fs);
-    root.innerHTML = '<div class="fhb-in">' + body + (hub.view === 'home' ? others(f, fs) : '') + '</div>';
+    root.innerHTML = '<div class="fhb-in">' + body + (hub.view === 'home' ? toolsRow() + others(f, fs) : '') + '</div>';
     var lock = root.querySelector('[data-fhb="lock"]');
     if (lock) {
       var start = function () { clearTimeout(lpTimer); lpTimer = setTimeout(function () { hub.view = 'teacher'; hub.tdraft = null; render(); }, 900); };
@@ -354,6 +363,7 @@
     if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', wk: 0, day: null, week: null }; render(); load('day'); } return; }
     if (k === 'away') { setAway(!awayOn()); render(); return; }
     if (k === 'routine' && G.JMFlagRoutine) { var rr = hub.r, rn = hub.no; close(); G.JMFlagRoutine.open(rr, rn); return; } // 오늘 일과(js/flag-routine.js)
+    if ((m = /^tool-(choice|ft|steps)$/.exec(k)) && G.JMFlagTools) { var tr = hub.r, tn = hub.no; close(); G.JMFlagTools.open(m[1], tr, tn); return; } // 수업 도구(js/flag-tools.js)
     if (k === 'meal') { close(); setTimeout(function () { try { if (G.JMMeal) G.JMMeal.open(); } catch (e) {} }, 60); return; }
     if (k === 'dayopen') { fs.select(hub.r, hub.no); close(); setTimeout(function () { try { if (G.JMDayOpen) G.JMDayOpen.open(); } catch (e) {} }, 60); return; }
     // 선생님 설정

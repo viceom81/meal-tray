@@ -29,6 +29,8 @@
       var sc3 = D.createElement('script'); sc3.async = false; sc3.src = new URL('flag-today.js' + q, me.src).href; D.head.appendChild(sc3);
       var l4 = D.createElement('link'); l4.rel = 'stylesheet'; l4.href = new URL('../css/flag-routine.css' + q, me.src).href; D.head.appendChild(l4);
       var sc4 = D.createElement('script'); sc4.async = false; sc4.src = new URL('flag-routine.js' + q, me.src).href; D.head.appendChild(sc4);
+      var l5 = D.createElement('link'); l5.rel = 'stylesheet'; l5.href = new URL('../css/flag-tools.css' + q, me.src).href; D.head.appendChild(l5);
+      var sc5 = D.createElement('script'); sc5.async = false; sc5.src = new URL('flag-tools.js' + q, me.src).href; D.head.appendChild(sc5);
     } catch (e) {}
   })();
   var DAYS = ['월', '화', '수', '목', '금'];

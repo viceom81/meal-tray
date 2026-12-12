@@ -10,7 +10,7 @@
  *              ?mock=1  (예시 자료 강제)   ?fresh=1 (캐시 무시)
  */
 import CONFIG from './config.js';
-import { getBoardData, toLegacyBoard, condition, iconPath, mockSeries, buildBoard, dustInfo } from './weather-data.js?v=20261212-15'; // ?v= : 자료 층이 바뀌면 함께 올려요(브라우저 캐시)
+import { getBoardData, toLegacyBoard, condition, iconPath, mockSeries, buildBoard, dustInfo } from './weather-data.js?v=20261212-16'; // ?v= : 자료 층이 바뀌면 함께 올려요(브라우저 캐시)
 
 const STATE_KMA = { clear: [1, 0, false], mostly_cloudy: [3, 0, false], cloudy: [4, 0, false], rain: [4, 1, false], shower: [3, 4, false], snow: [4, 3, false], thunder: [4, 4, true], dust_bad: [1, 0, false] };
 
