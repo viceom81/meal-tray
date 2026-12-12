@@ -133,6 +133,7 @@
       '<div class="ftd-top">' +
         '<div class="ftd-title"><b>오늘 우리 교실</b><span>' + esc(dateTxt) + ' · ' + esc(r) + '</span></div>' +
         '<div class="ftd-sp">' + (st.flash ? '<span class="ftd-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
+        (!st.offEdit && G.JMFlagTools ? '<button type="button" class="ftd-alt" data-ftd="tools" aria-label="수업 도구 열기">수업 도구</button>' : '') +
         (st.offEdit ? '' : '<button type="button" class="ftd-alt" data-ftd="off-edit" aria-label="오늘 안 오는 친구 정하기">오늘 안 오는 친구</button>') +
         '<button type="button" class="ftd-teach" data-hold="setup" aria-label="선생님 설정, 꾹 누르면 설정 창이 열려요"><span>선생님</span><small>꾹</small><i class="ftd-fill" aria-hidden="true"></i></button>' +
         '<button type="button" class="ftd-x" data-ftd="close" aria-label="닫기">' + X_SVG + '</button>' +
@@ -148,6 +149,7 @@
     var f = F(), r = f && f.room(), m;
     if (!st || !r) return;
     if (k === 'close') { close(); return; }
+    if (k === 'tools' && G.JMFlagTools) { close(); G.JMFlagTools.open('menu', r, 0, { back: function () { if (G.JMFlagToday) G.JMFlagToday.open(); } }); return; } // 수업 도구(js/flag-tools.js), 닫으면 이 화면으로
     if (k === 'off-edit') { st.offEdit = true; st.holdMsg = ''; render(); return; }
     if (k === 'off-done') { st.offEdit = false; render(); return; }
     if ((m = /^off-(\d+)$/.exec(k))) { var no0 = +m[1]; setOff(r, no0, !isOff(r, no0)); render(); return; }

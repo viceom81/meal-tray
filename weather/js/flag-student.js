@@ -86,7 +86,7 @@
   function drop() {
     var had = !!rd(K_SEL);
     wr(K_SEL, null); wr(K_PROF, null); wr(K_VISIT, null);
-    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
+    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
     try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-'); } catch (e) {}
     paint(); if (had) fire();
   }

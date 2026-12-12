@@ -868,3 +868,9 @@
 }
 .fhb-rt svg { width: 42px; height: 42px; }
 .fhb-rt:active { transform: translateY(3px); box-shadow: 0 2px 0 #F2BE54; }
+
+/* 수업 도구 줄(js/flag-tools.js) */
+.fhb-tools { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.fhb-tool { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 20px; border-radius: 28px; border: 3px solid #D2E3F0; background: #fff; font-size: 22px; box-shadow: 0 4px 0 #C5E0F3; }
+.fhb-tool span { font-size: 28px; line-height: 1; }
+.fhb-tool:active { transform: translateY(3px); box-shadow: 0 1px 0 #C5E0F3; }
