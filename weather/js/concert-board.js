@@ -5,7 +5,8 @@
  *   왼쪽 판: 음악회 이름·때·곳 + 지금 단계(강당 도착까지 남은 시간 → 강당으로 가요 → 연주 중 → 강당 사용 제한 → 고마워요). 음표가 천천히 떠올라요.
  *   오른쪽 판: 「우리 반 자리 찾기」. 판을 누르면 활동 창이 열려요.
  * 활동 창(탭 3개): ① 우리 반 자리(바뀐 강당 좌석표, 이 기기의 반이 있으면 그 칸에 깃발 · 없으면 눌러서 찾기)
- *   ② 악기 친구(바이올린·비올라·첼로를 누르면 소리 · 곡 목록) ③ 관람 약속(4가지를 눌러 체크 → 다 하면 축하, 이 기기에만 저장)
+ *   ② 악기 친구(실제 악기 사진을 누르면 소리 · 곡 목록 · 악기 소개 영상) ③ 관람 약속(4가지를 눌러 체크 → 다 하면 축하, 이 기기에만 저장 · 관람 예절 영상)
+ *   영상은 config concertBoard.videos 의 유튜브 영상 번호(11자)만 — 누르면 그 자리에서 youtube-nocookie 로 재생, 「유튜브에서 열기」는 새 탭.
  *   + 선생님 안내(배치도 변경·도착 시각·강당 사용 제한).
  * until 이 지나면 저절로 사라져요. 오늘의 특별 안내판(today-board.js)이 같은 때 걸려 있으면 그쪽이 먼저예요(이 판은 숨어요).
  * 정문 전용: 정문이 아닌 학교(?school=…)에서는 아무것도 하지 않아요(js/school.js 가 enabled 를 꺼요).
@@ -138,20 +139,54 @@
       '<div class="cb-legend"><span class="e">초등</span><span class="m">중학</span><span class="h">고등</span><span class="j">전공과</span></div>' +
       '<section class="cb-teacher"><h4>선생님 안내</h4><ul>' + (C.teacher || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></section></div></div>';
   }
+  // 실제 악기 사진(img/concert/*.png, 위키미디어 공용 · 출처는 img/concert/CREDITS.md). 못 불러오면 그림(instSvg)으로 바꿔요.
+  function instImg(kind, name) {
+    var v = global.APP_V ? '?v=' + encodeURIComponent(global.APP_V) : '';
+    return '<img class="cbi-ph" src="img/concert/' + kind + '.png' + v + '" alt="' + esc(name) + ' 사진" draggable="false" data-k="' + kind + '">';
+  }
+  // 유튜브 영상 카드: 누르면 그 자리에서 재생(youtube-nocookie), 「유튜브에서 열기」는 새 탭
+  function okVid(id) { return /^[A-Za-z0-9_-]{11}$/.test(String(id || '')); }
+  function vidCards(list) {
+    list = (list || []).filter(function (x) { return x && okVid(x.id); });
+    if (!list.length) return '';
+    return '<div class="cb-vids">' + list.map(function (x) {
+      return '<div class="cbv" data-id="' + x.id + '"><button type="button" class="cbv-play" aria-label="' + esc(x.title) + ' 영상 보기">' +
+        '<span class="cbv-thumb"><img src="https://i.ytimg.com/vi/' + x.id + '/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display=\'none\'"><i aria-hidden="true">▶</i></span>' +
+        '<span class="cbv-txt"><b>' + esc(x.title) + '</b><em>' + esc(x.by || '') + (x.len ? ' · ' + esc(x.len) : '') + '</em></span></button>' +
+        '<a class="cbv-yt" href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener noreferrer">유튜브에서 열기 ↗</a></div>';
+    }).join('') + '</div>';
+  }
+  function bindVids(root) {
+    root.querySelectorAll('.cbv-play').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('.cbv'), id = card && card.dataset.id; if (!okVid(id)) return;
+        var f = document.createElement('iframe');
+        f.className = 'cbv-frame'; f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+        f.title = b.getAttribute('aria-label') || '영상'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+        card.classList.add('on'); b.replaceWith(f);
+        log('btn', 'concert_video');
+      });
+    });
+    root.querySelectorAll('.cbi-ph').forEach(function (im) { im.addEventListener('error', function () { var k = im.dataset.k, d = document.createElement('span'); d.className = 'cbi-svg'; d.innerHTML = instSvg(k); im.replaceWith(d); }); });
+  }
   function instTab() {
-    var inst = [['violin', '바이올린', '2대', [784, 988, 1175]], ['viola', '비올라', '1대', [523, 659, 784]], ['cello', '첼로', '1대', [196, 262, 330]]];
-    return '<p class="cb-lead">악기를 눌러 소리를 들어 보세요. 4명이 함께 연주하는 「현악 4중주」예요.</p>' +
-      '<div class="cb-insts">' + inst.map(function (x) { return '<button type="button" class="cbi ' + x[0] + '" data-f="' + x[3].join(',') + '">' + instSvg(x[0]) + '<b>' + x[1] + '</b><i>' + x[2] + '</i></button>'; }).join('') + '</div>' +
-      '<div class="cb-prog">' + (C.program || []).map(function (g) {
+    var inst = [['violin', '바이올린', '2대 · 가장 작고 높은 소리', [784, 988, 1175]], ['viola', '비올라', '1대 · 조금 크고 부드러운 소리', [523, 659, 784]], ['cello', '첼로', '1대 · 가장 크고 낮은 소리', [196, 262, 330]]];
+    var V = C.videos || {};
+    return '<p class="cb-lead">악기 사진을 눌러 소리를 들어 보세요. 4명이 함께 연주하는 「현악 4중주」예요.</p>' +
+      '<div class="cb-insts">' + inst.map(function (x) { return '<button type="button" class="cbi ' + x[0] + '" data-f="' + x[3].join(',') + '">' + instImg(x[0], x[1]) + '<b>' + x[1] + '</b><i>' + x[2] + '</i></button>'; }).join('') + '</div>' +
+      '<div class="cb-row2"><div class="cb-prog">' + (C.program || []).map(function (g) {
         return '<section><h4>' + esc(g.theme) + '</h4><ol>' + g.songs.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></section>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      (V.inst && V.inst.length ? '<div class="cb-vbox"><h4>📺 영상으로 악기 친구 만나기</h4>' + vidCards(V.inst) + '</div>' : '') + '</div>' +
+      '<p class="cb-credit">사진: 위키미디어 공용 — 바이올린·비올라 Just plain Bill(퍼블릭 도메인), 첼로 Georg Feitscher(CC BY 3.0)</p>';
   }
   function promiseTab() {
     var done = promised(), all = done.length >= PROMISES.length;
     return '<p class="cb-lead">약속을 하나씩 눌러 보세요.</p><div class="cb-proms">' + PROMISES.map(function (p, i) {
       var ok = done.indexOf(i) >= 0;
       return '<button type="button" class="cbp' + (ok ? ' ok' : '') + '" data-i="' + i + '" aria-pressed="' + ok + '"><span class="cbp-ic">' + p[0] + '</span><b>' + esc(p[1]) + '</b><i>' + esc(p[2]) + '</i><span class="cbp-ck" aria-hidden="true">✓</span></button>';
-    }).join('') + '</div><div class="cb-cheer' + (all ? ' on' : '') + '" aria-live="polite">' + (all ? '<span>⭐</span> 약속 완료! 멋진 관객이 될 준비가 되었어요 <span>⭐</span>' : '') + '</div>';
+    }).join('') + '</div><div class="cb-cheer' + (all ? ' on' : '') + '" aria-live="polite">' + (all ? '<span>⭐</span> 약속 완료! 멋진 관객이 될 준비가 되었어요 <span>⭐</span>' : '') + '</div>' +
+      ((C.videos || {}).promise && C.videos.promise.length ? '<div class="cb-vbox wide"><h4>📺 영상으로 배우는 공연 관람 예절</h4>' + vidCards(C.videos.promise) + '</div>' : '');
   }
   var TABS = [['seat', '🪑 우리 반 자리'], ['inst', '🎻 악기 친구'], ['promise', '🤝 관람 약속']];
   function open(tab) {
@@ -177,6 +212,7 @@
           b.classList.remove('play'); void b.offsetWidth; b.classList.add('play');
         });
       });
+      bindVids(body);
       body.querySelectorAll('.cbp').forEach(function (b) {
         b.addEventListener('click', function () {
           var a = promised(), i = +b.dataset.i, k = a.indexOf(i);
