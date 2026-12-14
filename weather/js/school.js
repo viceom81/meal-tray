@@ -234,6 +234,7 @@
       }
       if (cfg.eventBroadcast && !has('eventBroadcast')) { cfg.eventBroadcast.enabled = false; cfg.eventBroadcast.events = []; }
       if (cfg.todayBoard && !has('eventBroadcast')) { cfg.todayBoard.enabled = false; cfg.todayBoard.boards = []; }
+      if (cfg.concertBoard && !has('eventBroadcast')) { cfg.concertBoard.enabled = false; }
       if (cfg.suggestBox) {
         cfg.suggestBox.msgApiUrl = has('msgbox') ? (S.msgApiUrl || '') : '';
         if (!has('suggest')) { cfg.suggestBox.url = ''; cfg.suggestBox.embed = ''; }
