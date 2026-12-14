@@ -122,6 +122,24 @@ window.WEATHER_CONFIG = {
       { theme: '지브리 이야기와 함께', songs: ['하울의 움직이는 성', '이웃집 토토로', '마녀 배달부 키키', '벼랑 위의 포뇨'] },
       { theme: '크리스마스와 함께', songs: ['사계 중 겨울 2악장', '헝가리 무곡 5번', '앵콜 · 크리스마스 메들리'] }
     ],
+    // 음악회 소개 탭: 학교 안내 PPT를 그림(img/concert/slides/1~5.webp)으로 바꿔 넘겨 봐요. 연주자 소개 장은 얼굴 사진 없이 이름·악기만(공개 저장소)
+    players: [['violin', '바이올린', '박진형'], ['violin', '바이올린', '강은실'], ['viola', '비올라', '안예림'], ['cello', '첼로', '우아람']],
+    slides: [{ img: 1, alt: '하나그린음악회 표지: 현악 4중주 연주자 네 명' }, { players: 1 }, { img: 2, alt: '프로그램 1~4 호두까기 인형과 함께' }, { img: 3, alt: '프로그램 5~8 지브리 이야기와 함께' }, { img: 4, alt: '프로그램 9~10 크리스마스와 함께' }, { img: 5, alt: '앵콜 크리스마스 메들리' }],
+    // 연주곡 놀이 탭(연주 순서대로). yt = 유튜브 11자 번호, s·e = 들려줄 부분(초). mel = 기기가 직접 들려주는 멜로디(저작권 끝난 곡만: twinkle·eine·jingle)
+    //   move = 몸으로 따라 하기 [그림, 말]. 그림은 img/concert/songs/<no>.png(학교 안내 PPT의 그림)
+    songs: [
+      { no: 1, t: 0, name: '아이네 클라이네 나흐트무지크', by: '모차르트', desc: '달빛 아래에서 듣는 경쾌하고 반짝이는 음악', move: ['✨', '손가락을 반짝반짝 움직여요'], mel: 'eine', yt: { id: 'f3u5-MkFY5E', s: 0, e: 45, by: 'Ivy String Quartet' } },
+      { no: 2, t: 0, name: '호두까기 인형 행진곡', by: '차이콥스키', desc: '씩씩하게 발맞춰 행진하는 음악', move: ['🥁', '제자리에서 쿵쿵 행진해요'], yt: { id: 'KiLM2PhPYyA', s: 0, e: 45, by: 'The String Quartet Channel' } },
+      { no: 3, t: 0, name: '작은 별', by: '모차르트', desc: '모두가 아는 반짝반짝 작은 별', move: ['⭐', '두 손으로 반짝반짝 별을 만들어요'], mel: 'twinkle', yt: { id: 'TUuDAXVUpqs', s: 0, e: 45, by: 'The String Quartet Channel' } },
+      { no: 4, t: 0, name: '사랑의 인사', by: '엘가', desc: '사랑하는 마음을 전하는 따뜻한 인사', move: ['💗', '두 손으로 하트를 만들어 인사해요'], yt: { id: '5HOxE-rW8BM', s: 0, e: 45, by: 'Heim Quartet' } },
+      { no: 5, t: 1, name: '하울의 움직이는 성', by: '히사이시 조', desc: '마법의 성이 하늘을 걸어가는 이야기', move: ['🎠', '회전목마처럼 빙글빙글 돌아요'], yt: { id: 'f7SS57LFPco', s: 0, e: 50, by: 'Joe Hisaishi' } },
+      { no: 6, t: 1, name: '이웃집 토토로', by: '히사이시 조', desc: '비 오는 날 숲속에서 만나는 신나는 이야기', move: ['☂️', '손가락으로 톡톡 빗방울을 만들어요'], yt: { id: '6drBPlMZCE0', s: 0, e: 45, by: '서울 페스타 필하모닉' } },
+      { no: 7, t: 1, name: '마녀 배달부 키키', by: '히사이시 조', desc: '빗자루를 타고 하늘을 날아요', move: ['🧹', '두 팔을 펴고 하늘을 날아요'], yt: { id: 'JsGWMNM_Ibk', s: 0, e: 50, by: '히사이시 조 영화음악 콘서트' } },
+      { no: 8, t: 1, name: '벼랑 위의 포뇨', by: '히사이시 조', desc: '푸른 바다 친구 포뇨의 신나는 모험', move: ['🐟', '물고기처럼 손을 살랑살랑 흔들어요'], yt: { id: 'mZ2D50V4_ns', s: 0, e: 45, by: '골트하펜 앙상블' } },
+      { no: 9, t: 2, name: '사계 중 겨울 2악장', by: '비발디', desc: '난롯가에 앉아 듣는 포근한 겨울 음악', move: ['🔥', '몸을 꼭 안고 따뜻하게 흔들어요'], yt: { id: 'Xm8ErH4vWE4', s: 0, e: 45, by: 'Giardino Strings' } },
+      { no: 10, t: 2, name: '헝가리 무곡 5번', by: '브람스', desc: '빠르고 신나는 춤곡! 함께 박수를 쳐 볼까요?', move: ['👏', '음악에 맞춰 짝짝 박수를 쳐요'], yt: { id: 'Kt4fmQcdqDM', s: 0, e: 45, by: 'Ivy String Quartet' } },
+      { no: 11, t: 2, name: '앵콜 · 크리스마스 메들리', by: '여러 캐럴', desc: '익숙한 캐럴을 함께 들어요. 따라 불러도 좋아요!', move: ['🔔', '징글벨! 몸을 흔들며 따라 불러요'], mel: 'jingle', yt: { id: 'ATvjtcRaADA', s: 0, e: 45, by: 'The Misc. Strings' } }
+    ],
     // 유튜브 영상(공개 영상의 11자 번호만): inst = 악기 친구 탭, promise = 관람 약속 탭
     videos: {
       inst: [
