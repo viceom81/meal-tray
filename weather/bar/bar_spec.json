@@ -14,7 +14,7 @@
     "button_min_px": 112,
     "auto_hide_sec": 30,
     "show_coming_soon": true,
-    "speak_label_on_tap": true
+    "speak_label_on_tap": false
   },
   "buttons": [
     {
