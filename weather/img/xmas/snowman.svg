@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Cute Original Snowman (~150px tall, feet at y=888, centred x=510) -->
+  <g id="snowman">
+    <!-- Ground Shadow -->
+    <ellipse cx="510" cy="889" rx="38" ry="8" fill="#C7D0D8" opacity="0.72"/>
+
+    <!-- Stick Arms (#6E4B3A matching tree branch tone) -->
+    <g stroke="#6E4B3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 487 820 L 463 801 M 470 806 L 465 795 M 468 805 L 457 805"/>
+      <path d="M 533 820 L 555 798 M 548 805 L 553 794 M 550 803 L 560 802"/>
+    </g>
+
+    <!-- Bottom Snowball -->
+    <ellipse cx="510" cy="859" rx="32" ry="29" fill="#FFFFFF" stroke="#3E2D24" stroke-width="2.5"/>
+    <path d="M 524 834 C 538 841 543 856 538 871 C 531 884 514 888 498 885 C 516 883 530 874 532 858 C 533 847 530 839 524 834 Z" fill="#E5EFF7"/>
+
+    <!-- Middle Snowball -->
+    <ellipse cx="510" cy="818" rx="24" ry="22" fill="#FFFFFF" stroke="#3E2D24" stroke-width="2.5"/>
+    <path d="M 521 800 C 531 806 535 818 531 828 C 525 838 511 841 500 838 C 514 836 524 829 525 818 C 526 810 524 804 521 800 Z" fill="#E5EFF7"/>
+
+    <!-- Charcoal Buttons -->
+    <circle cx="510" cy="813" r="2.8" fill="#3E2D24"/>
+    <circle cx="510" cy="822" r="2.8" fill="#3E2D24"/>
+    <circle cx="510" cy="831" r="2.8" fill="#3E2D24"/>
+
+    <!-- Head Snowball -->
+    <circle cx="510" cy="779" r="18.5" fill="#FFFFFF" stroke="#3E2D24" stroke-width="2.5"/>
+    <path d="M 519 764 C 527 769 529 779 526 788 C 521 796 510 798 502 795 C 513 794 521 788 522 779 C 522 772 521 767 519 764 Z" fill="#E5EFF7"/>
+
+    <!-- Face -->
+    <circle cx="503.5" cy="775.5" r="2.6" fill="#3E2D24"/>
+    <circle cx="516.5" cy="775.5" r="2.6" fill="#3E2D24"/>
+    <circle cx="502.6" cy="774.6" r="0.8" fill="#FFFFFF"/>
+    <circle cx="515.6" cy="774.6" r="0.8" fill="#FFFFFF"/>
+    <ellipse cx="498.5" cy="781.5" rx="3.4" ry="2.1" fill="#E8978E" opacity="0.55"/>
+    <ellipse cx="521.5" cy="781.5" rx="3.4" ry="2.1" fill="#E8978E" opacity="0.55"/>
+    <path d="M 504.5 786.5 Q 510 791 515.5 786.5" fill="none" stroke="#3E2D24" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Carrot Nose -->
+    <path d="M 509 777.8 L 525.5 781.2 L 509 783.6 C 507.2 782.8 507.2 778.6 509 777.8 Z" fill="#E67D34" stroke="#3E2D24" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Warm Red Scarf -->
+    <g stroke="#3E2D24" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M 517 798 L 529 799 L 533 827 L 520 828 Z" fill="#B53B31"/>
+      <line x1="519" y1="817" x2="531.5" y2="816.5" stroke="#FBF4E4" stroke-width="2.4"/>
+      <line x1="519.6" y1="822" x2="532.2" y2="821.5" stroke="#E6B64A" stroke-width="2"/>
+      <path d="M 521.5 828 L 521.5 832.5 M 525 828 L 525 832.5 M 528.5 827.8 L 528.5 832 M 532 827.4 L 532 831.5" stroke="#E6B64A" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="491" y="793" width="38" height="9" rx="4.5" fill="#C94A3F"/>
+      <line x1="498" y1="794" x2="498" y2="801" stroke="#E6B64A" stroke-width="2"/>
+      <line x1="510" y1="794" x2="510" y2="801" stroke="#E6B64A" stroke-width="2"/>
+      <line x1="522" y1="794" x2="522" y2="801" stroke="#E6B64A" stroke-width="2"/>
+    </g>
+
+    <!-- Cozy Knit Hat -->
+    <g stroke="#3E2D24" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M 493 765 C 493 750 500 744 510 744 C 520 744 527 750 527 765 Z" fill="#2B6B49"/>
+      <rect x="490.5" y="761" width="39" height="7" rx="3.5" fill="#FBF4E4"/>
+      <path d="M 497 762 L 497 767 M 503.5 762 L 503.5 767 M 510 762 L 510 767 M 516.5 762 L 516.5 767 M 523 762 L 523 767" stroke="#D5C8B0" stroke-width="1.4"/>
+      <circle cx="510" cy="741" r="5.5" fill="#C94A3F"/>
+    </g>
+  </g>
+</svg>

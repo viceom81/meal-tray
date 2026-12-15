@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Original Santa Walking Right with Big Gift Sack (~190px tall, centred x=1120, feet y=890) -->
+  <g id="santa-sack-walker" stroke="#3E2D24" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ground Shadow -->
+    <ellipse cx="1118" cy="891" rx="54" ry="10" fill="#C7D0D8" opacity="0.72" stroke="none"/>
+
+    <!-- Big Gift Sack Over Shoulder -->
+    <g id="ss-sack">
+      <!-- Peeking Gift Corner at Sack Opening -->
+      <path d="M 1106 756 L 1118 742 L 1130 752 L 1118 766 Z" fill="#2B6B49"/>
+      <line x1="1113" y1="749" x2="1124" y2="759" stroke="#E6B64A" stroke-width="3.5"/>
+      <!-- Sack Body -->
+      <path d="M 1114 768 C 1096 742 1068 744 1058 770 C 1050 794 1060 826 1084 834 C 1104 840 1122 824 1122 798 C 1122 785 1118 776 1114 768 Z" fill="#E6D2B2"/>
+      <path d="M 1058 770 C 1052 793 1061 824 1084 832 C 1100 837 1114 826 1118 810 C 1104 824 1082 824 1071 809 C 1062 797 1060 783 1058 770 Z" fill="#D1B890" stroke="none"/>
+      <!-- Sack Tie Ribbon -->
+      <path d="M 1106 764 L 1124 772" stroke="#C94A3F" stroke-width="6.5"/>
+      <path d="M 1106 764 L 1124 772" stroke="#3E2D24" stroke-width="1.8" stroke-dasharray="1 100"/>
+    </g>
+
+    <!-- Back Striding Leg & Boot -->
+    <path d="M 1104 854 L 1094 876 L 1084 880 C 1080 882 1082 889 1088 889 L 1106 889 C 1110 889 1112 886 1113 882 L 1119 856 Z" fill="#4E372A"/>
+
+    <!-- Front Striding Leg & Boot -->
+    <path d="M 1128 854 L 1132 884 C 1132 888 1135 890 1139 890 L 1157 890 C 1163 890 1163 882 1157 880 L 1149 877 L 1146 854 Z" fill="#4E372A"/>
+
+    <!-- Coat Body (Three-Quarter Forward Stride) -->
+    <path d="M 1104 778 C 1094 802 1092 832 1096 856 L 1162 856 C 1168 830 1164 800 1152 778 Z" fill="#C94A3F"/>
+    <path d="M 1104 778 C 1094 802 1092 832 1096 856 L 1120 856 C 1116 832 1116 802 1122 778 Z" fill="#B23A30" opacity="0.32" stroke="none"/>
+    <!-- Front Cream Placket & Hem -->
+    <path d="M 1138 784 L 1148 784 L 1151 852 L 1140 852 Z" fill="#FBF5E8" stroke="none"/>
+    <line x1="1138" y1="786" x2="1140" y2="850" stroke="#3E2D24" stroke-width="2"/>
+    <line x1="1148" y1="786" x2="1151" y2="850" stroke="#3E2D24" stroke-width="2"/>
+    <rect x="1093" y="848" width="73" height="12.5" rx="6" fill="#FBF5E8"/>
+
+    <!-- Belt & Gold Buckle -->
+    <rect x="1096" y="820" width="67" height="11.5" rx="2.5" fill="#4E372A"/>
+    <rect x="1136" y="817.5" width="18" height="16.5" rx="3" fill="#E6B64A"/>
+    <rect x="1141" y="822" width="8" height="7.5" rx="1.5" fill="#4E372A"/>
+
+    <!-- Forward Swinging Arm -->
+    <path d="M 1150 788 C 1162 798 1166 812 1162 824" fill="none" stroke="#3E2D24" stroke-width="19"/>
+    <path d="M 1150 788 C 1162 798 1166 812 1162 824" fill="none" stroke="#B63E34" stroke-width="14"/>
+    <circle cx="1162" cy="825" r="8" fill="#FBF5E8"/>
+    <circle cx="1161" cy="834" r="7.5" fill="#2B6B49"/>
+
+    <!-- Shoulder Arm Holding the Sack -->
+    <path d="M 1122 794 C 1134 794 1134 779 1124 774" fill="none" stroke="#3E2D24" stroke-width="20"/>
+    <path d="M 1122 794 C 1134 794 1134 779 1124 774" fill="none" stroke="#C94A3F" stroke-width="15"/>
+    <circle cx="1124" cy="774" r="8.5" fill="#FBF5E8"/>
+    <circle cx="1117" cy="769" r="8" fill="#2B6B49"/>
+
+    <!-- Santa Hat Trailing Left -->
+    <path d="M 1150 726 C 1144 702 1118 697 1102 712 C 1094 720 1092 730 1097 737 L 1112 729 Z" fill="#C94A3F"/>
+    <circle cx="1095" cy="738" r="7.5" fill="#FBF5E8"/>
+
+    <!-- Head (Facing Right) -->
+    <circle cx="1113" cy="749" r="5" fill="#F1C5A5"/>
+    <circle cx="1132" cy="748" r="21.5" fill="#F7D5BA"/>
+
+    <!-- Fluffy Cream Beard -->
+    <path d="M 1116 756 C 1116 778 1128 798 1144 798 C 1154 796 1158 776 1154 756 C 1148 761 1138 761 1130 759 C 1123 760 1119 758 1116 756 Z" fill="#FBF5E8"/>
+    <path d="M 1118 760 C 1119 778 1128 794 1140 796 C 1132 786 1127 773 1126 760 Z" fill="#E9DEC8" stroke="none" opacity="0.7"/>
+
+    <!-- Face Features (Looking Right) -->
+    <path d="M 1138 743 Q 1142 738.5 1146 743" fill="none" stroke="#3E2D24" stroke-width="2.5"/>
+    <ellipse cx="1134" cy="751" rx="4.8" ry="2.8" fill="#E88F82" opacity="0.55" stroke="none"/>
+    <!-- Mustache & Smile -->
+    <path d="M 1147 754 C 1139 751 1131 755 1128 761 C 1136 763 1144 761 1149 757 Z" fill="#FFFFFF"/>
+    <path d="M 1147 754 C 1152 752 1157 755 1158 759 C 1154 761 1150 760 1147 757 Z" fill="#FFFFFF"/>
+    <path d="M 1142 762 Q 1146 765.5 1150 762" fill="none" stroke="#B6544A" stroke-width="2.1"/>
+    <!-- Button Nose -->
+    <circle cx="1152" cy="750" r="4.5" fill="#EBA388"/>
+
+    <!-- Hat Cream Fur Brim -->
+    <rect x="1108" y="721" width="48" height="11.5" rx="5.8" fill="#FBF5E8"/>
+  </g>
+</svg>

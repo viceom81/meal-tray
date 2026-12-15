@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Small Brick Chimney on Left Roof Line (base y=200, centred x=600, ~80px tall) + Santa Climbing Out Waving -->
+  <g id="santa-chimney" stroke="#3E2D24" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Dark Chimney Interior Back Rim -->
+    <ellipse cx="600" cy="122" rx="35" ry="6" fill="#46342C"/>
+
+    <!-- Peeking Wrapped Gift Box on Right Side of Chimney Opening -->
+    <g transform="translate(614,96) rotate(10)">
+      <rect x="0" y="6" width="24" height="24" rx="2" fill="#2B6B49"/>
+      <rect x="-1.5" y="1" width="27" height="6.5" rx="1.8" fill="#378059"/>
+      <rect x="9.5" y="1" width="5" height="29" fill="#E6B64A" stroke="none"/>
+      <rect x="0" y="6" width="24" height="24" rx="2" fill="none"/>
+      <rect x="-1.5" y="1" width="27" height="6.5" rx="1.8" fill="none"/>
+      <path d="M 12 1 C 8 -4.5 3.5 -4 3.5 -0.5 C 3.5 1.5 8 1.5 12 1 Z" fill="#E6B64A"/>
+      <path d="M 12 1 C 16 -4.5 20.5 -4 20.5 -0.5 C 20.5 1.5 16 1.5 12 1 Z" fill="#E6B64A"/>
+    </g>
+
+    <!-- Santa Upper Body Emerging from Chimney -->
+    <g id="sc-santa">
+      <!-- Waving Left Arm -->
+      <path d="M 576 96 C 566 93 559 83 556 71" fill="none" stroke="#3E2D24" stroke-width="17"/>
+      <path d="M 576 96 C 566 93 559 83 556 71" fill="none" stroke="#C94A3F" stroke-width="12.5"/>
+      <circle cx="556" cy="70" r="7.5" fill="#FBF5E8"/>
+      <ellipse cx="551" cy="60" rx="6.8" ry="8.5" transform="rotate(-18 551 60)" fill="#2B6B49"/>
+      <ellipse cx="558" cy="63" rx="3.8" ry="2.8" transform="rotate(20 558 63)" fill="#2B6B49"/>
+
+      <!-- Upper Red Coat Torso -->
+      <path d="M 572 90 C 568 102 567 114 567 123 L 619 123 C 619 114 618 102 614 90 Z" fill="#C94A3F"/>
+      <rect x="589" y="94" width="9" height="29" fill="#FBF5E8" stroke="none"/>
+      <line x1="589" y1="96" x2="589" y2="122" stroke="#3E2D24" stroke-width="1.8"/>
+      <line x1="598" y1="96" x2="598" y2="122" stroke="#3E2D24" stroke-width="1.8"/>
+
+      <!-- Santa Hat Back & Pom-Pom -->
+      <path d="M 577 59 C 580 39 601 34 615 46 C 623 53 626 62 622 69 L 610 61 Z" fill="#C94A3F"/>
+      <circle cx="624" cy="70" r="6.2" fill="#FBF5E8"/>
+
+      <!-- Head & Ears -->
+      <circle cx="576" cy="74" r="4.2" fill="#F1C5A5"/>
+      <circle cx="610" cy="74" r="4.2" fill="#F1C5A5"/>
+      <circle cx="593" cy="73" r="17.5" fill="#F7D5BA"/>
+
+      <!-- Fluffy Beard -->
+      <path d="M 575 77 C 574 95 582 110 593 112 C 604 110 612 95 611 77 C 606 81 599 82 593 80 C 587 82 580 81 575 77 Z" fill="#FBF5E8"/>
+
+      <!-- Face Features -->
+      <path d="M 583.5 69.5 Q 586.5 66 589.5 69.5" fill="none" stroke="#3E2D24" stroke-width="2.1"/>
+      <path d="M 596.5 69.5 Q 599.5 66 602.5 69.5" fill="none" stroke="#3E2D24" stroke-width="2.1"/>
+      <ellipse cx="582.5" cy="75" rx="3.8" ry="2.2" fill="#E88F82" opacity="0.55" stroke="none"/>
+      <ellipse cx="603.5" cy="75" rx="3.8" ry="2.2" fill="#E88F82" opacity="0.55" stroke="none"/>
+      <path d="M 593 77 C 588 75 582 77 579.5 82 C 585 83.5 590 82 593 79.5 Z" fill="#FFFFFF"/>
+      <path d="M 593 77 C 598 75 604 77 606.5 82 C 601 83.5 596 82 593 79.5 Z" fill="#FFFFFF"/>
+      <path d="M 589.5 83.5 Q 593 87 596.5 83.5" fill="none" stroke="#B6544A" stroke-width="1.8"/>
+      <circle cx="593" cy="74.8" r="3.6" fill="#EBA388"/>
+
+      <!-- Hat Cream Fur Brim -->
+      <rect x="573" y="53" width="40" height="9.5" rx="4.8" fill="#FBF5E8"/>
+    </g>
+
+    <!-- Brick Chimney Body (y=120..200, 80px tall, centred x=600) -->
+    <g id="sc-brick-chimney">
+      <!-- Subtle Roof Contact Shadow -->
+      <ellipse cx="600" cy="200" rx="44" ry="4.5" fill="#4A3A32" opacity="0.22" stroke="none"/>
+      <!-- Main Brick Shaft -->
+      <rect x="562" y="135" width="76" height="65" rx="2" fill="#B85546"/>
+      <rect x="616" y="135" width="22" height="65" fill="#9E4436" opacity="0.5" stroke="none"/>
+      <!-- Mortar Brick Lines -->
+      <g stroke="#EEDFD0" stroke-width="1.8" opacity="0.85">
+        <line x1="563.5" y1="151" x2="636.5" y2="151"/>
+        <line x1="563.5" y1="167" x2="636.5" y2="167"/>
+        <line x1="563.5" y1="183" x2="636.5" y2="183"/>
+        <line x1="586" y1="136.5" x2="586" y2="151"/>
+        <line x1="614" y1="136.5" x2="614" y2="151"/>
+        <line x1="574" y1="151" x2="574" y2="167"/>
+        <line x1="600" y1="151" x2="600" y2="167"/>
+        <line x1="625" y1="151" x2="625" y2="167"/>
+        <line x1="586" y1="167" x2="586" y2="183"/>
+        <line x1="614" y1="167" x2="614" y2="183"/>
+        <line x1="574" y1="183" x2="574" y2="198.5"/>
+        <line x1="600" y1="183" x2="600" y2="198.5"/>
+        <line x1="625" y1="183" x2="625" y2="198.5"/>
+      </g>
+      <rect x="562" y="135" width="76" height="65" rx="2" fill="none"/>
+
+      <!-- Chimney Stone Crown Rim -->
+      <rect x="556" y="121" width="88" height="15" rx="3" fill="#F2E8D8"/>
+      <rect x="557" y="131" width="86" height="4" fill="#DDD0BC" stroke="none"/>
+      <rect x="556" y="121" width="88" height="15" rx="3" fill="none"/>
+
+      <!-- Santa's Other Mitten Bracing on the Chimney Ledge -->
+      <ellipse cx="614" cy="122" rx="7.5" ry="5.5" fill="#2B6B49"/>
+      <rect x="607" y="114" width="12" height="5.5" rx="2.5" fill="#FBF5E8"/>
+    </g>
+  </g>
+</svg>
