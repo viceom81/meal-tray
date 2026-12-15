@@ -1,0 +1,102 @@
+/* flag-tools.css — 특수학급이 있는 학교 전용 수업 도구(js/flag-tools.js). 모든 클래스는 ftl- 로 시작해요. 정문은 받지 않아요. */
+.ftl-wrap {
+  --t-ink: #1C3554; --t-ink-2: #4D6680; --t-line: #D2E3F0; --t-sky: #1EA7E1; --t-sky-dk: #0E7FB2; --t-sky-soft: #E3F5FD;
+  --t-sun: #FFB72B; --t-sun-soft: #FFF5D9; --t-sp: #239047; --t-sp-soft: #E5F7EB; --t-warn: #D93829;
+  position: absolute; inset: 0; z-index: 64;
+  background: linear-gradient(180deg, #DFF2FF 0%, #F0F9FF 52%, #FFF9EE 100%);
+  font-family: 'Jua', sans-serif; color: var(--t-ink); overflow: auto;
+}
+.ftl-wrap button { font-family: inherit; cursor: pointer; touch-action: manipulation; color: inherit; transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease; }
+.ftl-wrap button:focus-visible, .ftl-wrap input:focus-visible { outline: 4px solid var(--t-sun); outline-offset: 3px; }
+.ftl-in-wrap { min-height: 100%; box-sizing: border-box; padding: 18px 36px 22px; display: flex; flex-direction: column; gap: 14px; }
+.ftl-top { display: flex; align-items: center; gap: 14px; }
+.ftl-who { display: flex; align-items: center; gap: 8px; }
+.ftl-who img, .ftl-who svg { width: 52px; height: 60px; object-fit: contain; }
+.ftl-who b { font-weight: 400; font-size: 26px; }
+.ftl-title { font-weight: 400; font-size: 34px; }
+.ftl-sp { flex: 1; }
+.ftl-back { min-height: 54px; padding: 4px 18px; border-radius: 27px; border: 3px solid var(--t-line); background: #fff; font-size: 21px; }
+.ftl-x { width: 62px; height: 62px; border-radius: 50%; border: 4px solid var(--t-line); background: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.ftl-body { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; background: #fff; border-radius: 30px; border: 3px solid var(--t-line); box-shadow: 0 7px 0 #C5E0F3; padding: 22px 24px; }
+.ftl-body.ftl-big { justify-content: center; }
+
+.ftl-grid { display: grid; gap: 18px; justify-content: center; width: 100%; }
+.ftl-n2 { grid-template-columns: repeat(2, minmax(180px, 300px)); }
+.ftl-n3 { grid-template-columns: repeat(3, minmax(170px, 260px)); }
+.ftl-n4 { grid-template-columns: repeat(2, minmax(170px, 260px)); }
+.ftl-n6 { grid-template-columns: repeat(3, minmax(150px, 220px)); }
+.ftl-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 150px; padding: 14px 10px; border-radius: 26px; border: 4px solid var(--t-line); background: #fff; box-shadow: 0 6px 0 #C5E0F3; }
+.ftl-card:active { transform: translateY(4px); box-shadow: 0 2px 0 #C5E0F3; }
+.ftl-card small { font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 16px; color: var(--t-ink-2); }
+.ftl-n2 .ftl-card { min-height: 220px; }
+.ftl-ic { font-size: 64px; line-height: 1.1; }
+.ftl-n2 .ftl-ic { font-size: 96px; }
+.ftl-t { font-size: 28px; }
+
+.ftl-tabs { display: flex; gap: 10px; }
+.ftl-tab { min-height: 56px; padding: 4px 26px; border-radius: 28px; border: 3px solid var(--t-line); background: #fff; font-size: 24px; }
+.ftl-tab.ftl-on { background: var(--t-sky); border-color: var(--t-sky-dk); color: #fff; }
+
+.ftl-bigcard { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: min(520px, 90%); padding: 26px 30px; border-radius: 34px; border: 5px solid var(--t-sun); background: var(--t-sun-soft); box-shadow: 0 8px 0 #F6D58B; animation: ftlBreathe 3s ease-in-out infinite; }
+button.ftl-bigcard { cursor: pointer; }
+.ftl-bigic { font-size: 140px; line-height: 1.05; }
+.ftl-bigt { font-size: 46px; text-align: center; }
+.ftl-step { border-color: var(--t-sky); background: var(--t-sky-soft); box-shadow: 0 8px 0 #A9DDF4; }
+.ftl-fin { border-color: var(--t-sp); background: var(--t-sp-soft); box-shadow: 0 8px 0 #A6DDB7; }
+.ftl-sn { font-size: 22px; color: var(--t-ink-2); }
+.ftl-hint { margin: 0; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 20px; color: var(--t-ink-2); text-align: center; }
+
+.ftl-dots { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ftl-dot { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--t-line); background: #fff; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; color: var(--t-ink-2); }
+.ftl-dot.ftl-ok { background: var(--t-sp); border-color: var(--t-sp); color: #fff; }
+.ftl-dot.ftl-cur { border-color: var(--t-sky-dk); background: var(--t-sky-soft); color: var(--t-ink); transform: scale(1.15); }
+
+.ftl-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.ftl-chip { position: relative; overflow: hidden; min-height: 56px; padding: 4px 22px; border-radius: 28px; border: 3px solid var(--t-line); background: #fff; font-size: 22px; }
+.ftl-chip.ftl-on { background: var(--t-sky-soft); border-color: var(--t-sky-dk); }
+.ftl-chip small { font-size: 15px; color: var(--t-ink-2); }
+.ftl-go { min-height: 64px; padding: 6px 38px; border-radius: 32px; border: none; background: var(--t-sp); color: #fff !important; font-size: 28px; box-shadow: 0 5px 0 #166832; }
+.ftl-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #166832; }
+.ftl-del { color: var(--t-warn) !important; border-color: #F4C6C1; }
+
+/* 먼저-다음 */
+.ftl-ft { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.ftl-ftc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 230px; min-height: 230px; padding: 34px 12px 14px; border-radius: 30px; border: 5px solid var(--t-line); background: #fff; box-shadow: 0 6px 0 #C5E0F3; }
+.ftl-ftc .ftl-ic { font-size: 96px; }
+.ftl-ftag { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); padding: 2px 18px; border-radius: 0 0 16px 16px; background: var(--t-ink); color: #fff; font-size: 22px; }
+.ftl-ftc.ftl-now { border-color: var(--t-sun); background: var(--t-sun-soft); box-shadow: 0 6px 0 #F6D58B; animation: ftlBreathe 3s ease-in-out infinite; }
+.ftl-ftc.ftl-dim { opacity: .5; }
+.ftl-clock { position: relative; width: 210px; height: 210px; display: flex; align-items: center; justify-content: center; }
+.ftl-pie { width: 210px; height: 210px; }
+.ftl-left { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 14px; background: #fff; border: 3px solid var(--t-line); font-weight: 400; font-size: 26px; }
+.ftl-done { margin: 0; font-size: 36px; color: var(--t-sp); }
+
+/* 선생님: 새 단계 카드 */
+.ftl-make { border-style: dashed; }
+.ftl-fill { position: absolute; left: 0; bottom: 0; height: 6px; width: 0; background: var(--t-sun); }
+.ftl-holding .ftl-fill { width: 100%; transition: width 1.2s linear; }
+.ftl-mk { width: min(640px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; border: 3px dashed var(--t-sun); background: var(--t-sun-soft); }
+.ftl-mk b { font-weight: 400; font-size: 22px; }
+.ftl-mkrows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ftl-wrap input.ftl-in { min-height: 48px; padding: 4px 14px; border-radius: 14px; border: 3px solid var(--t-line); font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 19px; color: var(--t-ink); box-sizing: border-box; width: 100%; }
+.ftl-msg { margin: 0; text-align: center; font-size: 20px; color: var(--t-ink-2); }
+
+@keyframes ftlBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+@media (max-width: 760px) {
+  .ftl-in-wrap { padding: 12px 12px 16px; }
+  .ftl-title { font-size: 26px; }
+  .ftl-n3, .ftl-n6 { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+  .ftl-n2, .ftl-n4 { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+  .ftl-ic { font-size: 52px; }
+  .ftl-t { font-size: 22px; }
+  .ftl-bigic { font-size: 100px; }
+  .ftl-bigt { font-size: 32px; }
+  .ftl-ftc { width: 150px; min-height: 170px; }
+  .ftl-ftc .ftl-ic { font-size: 64px; }
+  .ftl-clock, .ftl-pie { width: 150px; height: 150px; }
+  .ftl-mkrows { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftl-wrap *, .ftl-wrap { animation: none !important; transition: none !important; }
+}

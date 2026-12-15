@@ -57,6 +57,12 @@ section('sha256(순수 자바스크립트) = node crypto');
 section('정문 파일 해시 비교');
 {
   const A = 'a'.repeat(64), B = 'b'.repeat(64);
+  // 캐시 번호만 바뀐 것은 같은 파일로 봐요(norm 1)
+  eq(H.normText("a.js?v=20261210-11&x=1\r\nwindow.APP_V = '20261210-11'; const MEAL_V=\"20261201-3\""), "a.js?v=#&x=1\nwindow.APP_V = '#'; const MEAL_V=\"#\"", '캐시 번호·줄바꿈 정리');
+  ok(H.protectHash('<script src="a.js?v=20261209-1">') === H.protectHash('<script src="a.js?v=20261210-11">'), '?v= 만 다르면 같은 해시');
+  ok(H.protectHash('<script src="a.js?v=20261209-1">') !== H.protectHash('<script src="b.js?v=20261209-1">'), '다른 글자가 바뀌면 다른 해시');
+  ok(H.protectHash('abc') === H.sha256(new TextEncoder().encode('abc')), '정리할 것이 없으면 그냥 SHA-256');
+  ok(H.protectHash('정문') === H.sha256(new TextEncoder().encode('정문')), '한글(UTF-8)도 같은 값');
   const approved = { files: { 'x.js': A, 'y.js': A } };
   let r = H.compareHashes(['x.js', 'y.js'], approved, { 'x.js': A, 'y.js': A }, {});
   eq([r.status, r.same, r.changed], ['ok', 2, 0], '모두 같음 → 정상');
@@ -76,7 +82,8 @@ section('정문 파일 해시 비교');
   // 지금 저장소: 승인 파일은 보호 목록 전체를 덮고, 승인값 = 작업 폴더 값
   const cfg = readJson('hub/data/health-config.json'), ap = readJson('hub/data/approved.json');
   eq(Object.keys(ap.files).sort(), cfg.protect.slice().sort(), '승인 파일이 보호 목록과 같은 파일들');
-  const now = {}; cfg.protect.forEach((p) => { now[p] = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, p))).digest('hex'); });
+  eq(ap.norm, H.HASH_NORM, '승인 파일이 캐시 번호를 뺀 새 방식(norm)');
+  const now = {}; cfg.protect.forEach((p) => { now[p] = H.protectHash(fs.readFileSync(path.join(ROOT, p), 'utf8')); });
   const rr = H.compareHashes(cfg.protect, ap, now, null);
   ok(rr.status === 'ok', '지금 작업 폴더 정문 파일 = 승인값 (다르면 `node tools/hub-health/approve.mjs` — 의도한 변경일 때만): ' + rr.rows.filter((x) => x.state !== 'same').map((x) => x.path));
   ok(cfg.protect.includes('weather/js/school.js') && cfg.protect.includes('weather/js/config.js') && cfg.protect.includes('weather/sw.js') && cfg.protect.includes('index.html') && cfg.protect.includes('weather/index.html'), '보호 목록에 정문 핵심 파일');
@@ -112,7 +119,7 @@ section('점검표(buildChecklist) · 확인 못 함 처리');
   const idx = readJson('weather/schools/index.json');
   const entries = idx.schools.map((s) => ({ id: s.id, p: readJson(s.profile), err: '' }));
   const cfg = readJson('hub/data/health-config.json'), ap = readJson('hub/data/approved.json');
-  const live = {}; cfg.protect.forEach((p) => { live[p] = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, p))).digest('hex'); });
+  const live = {}; cfg.protect.forEach((p) => { live[p] = H.protectHash(fs.readFileSync(path.join(ROOT, p), 'utf8')); });
   const tests = [['school', 'pass'], ['hubcore', 'pass'], ['hubserver', 'pass'], ['health', 'pass'], ['privacy', 'pass']].map(([id, s]) => ({ id, label: id, status: s, summary: '178개 통과' }));
   const snap = { v: 1, generatedAt: new Date().toISOString(), repo: {}, hashes: live, tests };
   const man = { baebong: { state: 'ok', start_url: '../../?school=baebong', id: '../../?school=baebong' } };

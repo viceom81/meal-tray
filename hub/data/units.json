@@ -19,8 +19,8 @@
       "site": "",
       "status": "shared",
       "paths": ["photos", "photos_food", "tray/photos_baebong"],
-      "linkedBy": [{ "profile": "trayPhotos.base", "startsWith": ["photos"] }],
-      "note": "지금은 meal-tray 안(photos·photos_food·tray/photos_*). 한도에 가까워지면 별도 저장소로 나눌 후보."
+      "linkedBy": [{ "profile": "trayPhotos.base", "startsWith": ["photos"], "ifMissing": "linked", "feature": "tray" }],
+      "note": "지금은 meal-tray 안(photos·photos_food·tray/photos_*). 학교 프로필에 trayPhotos 가 없으면 공용 photos/(정문 사진)를 써서 연결로 봐요. 한도에 가까워지면 별도 저장소로 나눌 후보."
     }
   ]
 }

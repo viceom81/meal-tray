@@ -1,7 +1,161 @@
 {
  "v": 1,
- "generatedAt": null,
- "mode": "none",
- "note": "공공데이터 점검 자료의 빈 틀(아직 한 번도 안 돌렸어요). 정기 점검(.github/workflows/hub-health.yml)이 tools/hub-health/datacheck.mjs 로 이 파일을 채워요. generatedAt 이 비어 있으면 화면은 설정 점검만 반영해요. 키·비밀값은 들어가지 않아요.",
- "schools": {}
+ "generatedAt": "2026-12-14T09:35:02.718Z",
+ "mode": "network",
+ "source": {
+  "repo": "viceom81/meal-tray",
+  "sha": "393f02d4d7"
+ },
+ "schools": {
+  "jeongmun": {
+   "photo": {
+    "state": "ok",
+    "sig": "||",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   },
+   "meal": {
+    "state": "unknown",
+    "sig": "B10|7010457",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "calendar": {
+    "state": "unknown",
+    "sig": "B10|7010457",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "news": {
+    "state": "unknown",
+    "sig": "B10|7010457",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "weather": {
+    "state": "ok",
+    "sig": "37.4616|126.9164|서울특별시 관악구 난향3길 31",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   },
+   "timetable": {
+    "state": "unknown",
+    "sig": "B10|7010457|sps",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "dust": {
+    "state": "ok",
+    "sig": "37.4616|126.9164",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   }
+  },
+  "baebong": {
+   "photo": {
+    "state": "ok",
+    "sig": "photos_baebong/|.jpg|data/baebong/photo-names.json",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   },
+   "meal": {
+    "state": "unknown",
+    "sig": "B10|7021095",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "calendar": {
+    "state": "unknown",
+    "sig": "B10|7021095",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "news": {
+    "state": "unknown",
+    "sig": "B10|7021095",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "dust": {
+    "state": "ok",
+    "sig": "37.578|127.0625",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   },
+   "timetable": {
+    "state": "unknown",
+    "sig": "B10|7021095|els",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "weather": {
+    "state": "ok",
+    "sig": "37.578|127.0625|서울특별시 동대문구 사가정로 193",
+    "at": "2026-12-14T09:35:02.718Z",
+    "items": [],
+    "lastOk": "2026-12-14T09:35:02.718Z"
+   }
+  }
+ }
 }

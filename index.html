@@ -254,15 +254,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261203d";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261212a";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js?v=20261203d"></script>
-<script src="ws/matchpic.js?v=20261203d"></script>
-<script src="ws/trace.js?v=20261203d"></script>
-<script src="ws/sets.js?v=20261203d"></script>
-<script src="ws/cutpaste.js?v=20261203d"></script>
+<script src="ws/match.js?v=20261212a"></script>
+<script src="ws/matchpic.js?v=20261212a"></script>
+<script src="ws/trace.js?v=20261212a"></script>
+<script src="ws/sets.js?v=20261212a"></script>
+<script src="ws/cutpaste.js?v=20261212a"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -319,7 +319,20 @@ function idb(){ return new Promise((res,rej) => { const r = indexedDB.open(IDB_N
 async function idbAll(){ try{ const d = await idb(); return await new Promise(res => { const out = {}; const tx = d.transaction("photos"); const st = tx.objectStore("photos"); st.openCursor().onsuccess = e => { const c = e.target.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; }); }catch(e){ return {}; } }
 async function idbPut(k,v){ const d = await idb(); return new Promise((res,rej) => { const tx = d.transaction("photos","readwrite"); tx.objectStore("photos").put(v,k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 // 음식만 오려 낸 사진(photos_food/)만 쓴다 — 원본(photos/)은 식판·그릇이 같이 찍혀 '식판 속 식판'이 되므로 직접 쓰지 않음
-function photoURL(name){ return localPhotos[name] || (foodCut[name] ? "photos_food/" + encodeURIComponent(name) + ".png" : null); }
+// 학교 전용 급식 사진(2026-12-12): 학교 프로필에 trayPhotos 가 있는 학교(배봉초)만 — 급식판 앱(tray/)과 같은 순서로 찾아요.
+//   내 사진 → 그 학교 사진(tray/photos_baebong, 한글만 비교) → 정문 오린 그림 → 별칭표(비슷한 메뉴 그림, 글자는 그 학교 이름 그대로)
+//   정문은 trayPhotos 가 없어서 schoolPhotos·schoolAlias 가 늘 null → 예전과 똑같아요(요청도 더 나가지 않아요).
+let schoolPhotos = null, schoolAlias = null;
+function photoURL(name){
+  if (localPhotos[name]) return localPhotos[name];
+  const k = String(name).replace(/[^가-힣]/g, "");
+  if (schoolPhotos && schoolPhotos[k]) return schoolPhotos[k];
+  if (foodCut[name]) return "photos_food/" + encodeURIComponent(name) + ".png";
+  const t = schoolAlias && schoolAlias[k];
+  if (t && foodCut[t]) return "photos_food/" + encodeURIComponent(t) + ".png";
+  if (t && schoolPhotos && schoolPhotos[t]) return schoolPhotos[t];
+  return null;
+}
 const isCut = u => /(^|\/)photos_food\//.test(u || "");
 
 const ymd = d => d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0");
@@ -562,6 +575,11 @@ async function loadWeek(m){
 (async () => {
   try{ const list = await fetch("photos.json", {cache:"no-cache"}).then(r => r.json()); photos = Object.fromEntries(list.map(n => [n, true])); }catch(e){ photos = {}; }
   try{ const fl = await fetch("photos_food.json", {cache:"no-cache"}).then(r => r.json()); foodCut = Object.fromEntries(fl.map(n => [n, true])); }catch(e){ foodCut = {}; }
+  const tp = SCP.trayPhotos;   // 학교 전용 사진 목록(배봉초만 있음). 주소는 tray/ 기준이라 앞에 "tray/" 를 붙여요
+  if (tp && tp.base && tp.names && !(window.JMSchool && JMSchool.isDefault)){
+    try{ const nm = await fetch("tray/" + tp.names, {cache:"no-cache"}).then(r => r.json()); schoolPhotos = {}; nm.forEach(n => schoolPhotos[n] = "tray/" + tp.base + encodeURIComponent(n) + (tp.ext || ".jpg")); }catch(e){ schoolPhotos = null; }
+    if (tp.alias){ try{ const al = await fetch("tray/" + tp.alias, {cache:"no-cache"}).then(r => r.json()); schoolAlias = (al && al.aliases && typeof al.aliases === "object") ? al.aliases : null; }catch(e){ schoolAlias = null; } }
+  }
   const mine = await idbAll();
   for (const [k,v] of Object.entries(mine)) localPhotos[k] = URL.createObjectURL(v);
   renderAll();

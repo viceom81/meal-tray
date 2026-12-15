@@ -88,6 +88,7 @@ window.WEATHER_CONFIG = {
       { start: '20261204', title: '특수학교 찾아가는 지진교육', body: '특수학교 찾아가는 지진교육이 있어요 · 1·2교시, 각 반 교실' },
       { start: '20261211', title: '꿈나무 타자왕', body: '꿈나무 타자왕이 있어요' },
       { start: '20261215', title: '하나그린 음악회', body: '하나그린 음악회가 있어요 · 오전 9시 30분, 4층 강당' },
+      { start: '20261224', title: '해피! 정문 칭찬의 날', body: '해피! 정문 칭찬의 날이에요 · 오전 9시 10분 강당에서 정문 MVP 시상 · 10시부터 과정별로 꿈터·중정뜰에서 쿠폰으로 다잇소 상품과 간식 받아요', ahead: 10 },
       { start: '20261228', title: '학교사랑의 날', body: '학교사랑의 날이에요' }
     ]
   },
@@ -107,6 +108,50 @@ window.WEATHER_CONFIG = {
     events: [
       { id: 'sample', title: '지진 안전교육', notice: '방송 시간에 맞춰 들어가요', link: '', date: '2026-12-04', install: '09:30', start: '10:00', teardown: '11:00', classes: 'all', icon: 'safety', btnText: '' }
     ]
+  },
+  // 음악회 안내판(js/concert-board.js, 2026-12-14): from~until 동안만 현관 조명판 자리에 음악회 안내 2장 + 누르면 활동 창(우리 반 자리·악기 친구·관람 약속).
+  //   until 이 지나면 저절로 사라져요. 행사가 끝나면 이 항목은 enabled: false 로 두거나 지워도 돼요. 학생에게 보여도 되는 문장만(사람 이름·연락처 금지). 점검: ?concert=demo
+  concertBoard: {
+    enabled: true, id: 'hanagreen-20261215',
+    from: '2026-12-14T00:00', until: '2026-12-15T14:30',
+    times: { arrive: '2026-12-15T09:20', start: '2026-12-15T09:30', end: '2026-12-15T10:25', hallFree: '2026-12-15T13:00' },
+    title: '현악 4중주 「하나그린음악회」', subtitle: '현악 4중주', short: '하나그린음악회',
+    when: '12월 15일(화) 오전 9:30', place: '4층 강당',
+    teacher: ['연주: 오전 9시 30분 ~ 10시 10분(+앵콜)', '학생들은 오전 9시 20분까지 4층 강당에 도착해요', '강당 좌석 배치가 바뀌었어요(전공과 꼭 확인)', '15일 오후 1시까지 강당 사용이 제한돼요'],
+    program: [
+      { theme: '호두까기 인형과 함께', songs: ['아이네 클라이네 나흐트무지크', '호두까기 인형 행진곡', '작은 별', '사랑의 인사'] },
+      { theme: '지브리 이야기와 함께', songs: ['하울의 움직이는 성', '이웃집 토토로', '마녀 배달부 키키', '벼랑 위의 포뇨'] },
+      { theme: '크리스마스와 함께', songs: ['사계 중 겨울 2악장', '헝가리 무곡 5번', '앵콜 · 크리스마스 메들리'] }
+    ],
+    // 음악회 소개 탭: 학교 안내 PPT를 그림(img/concert/slides/1~5.webp)으로 바꿔 넘겨 봐요. 연주자 소개 장은 얼굴 사진 없이 이름·악기만(공개 저장소)
+    players: [['violin', '바이올린', '박진형'], ['violin', '바이올린', '강은실'], ['viola', '비올라', '안예림'], ['cello', '첼로', '우아람']],
+    slides: [{ img: 1, alt: '하나그린음악회 표지: 현악 4중주 연주자 네 명' }, { players: 1 }, { img: 2, alt: '프로그램 1~4 호두까기 인형과 함께' }, { img: 3, alt: '프로그램 5~8 지브리 이야기와 함께' }, { img: 4, alt: '프로그램 9~10 크리스마스와 함께' }, { img: 5, alt: '앵콜 크리스마스 메들리' }],
+    // 연주곡 놀이 탭(연주 순서대로). yt = 유튜브 11자 번호, s·e = 들려줄 부분(초). mel = 기기가 직접 들려주는 멜로디(저작권 끝난 곡만: twinkle·eine·jingle)
+    //   move = 몸으로 따라 하기 [그림, 말]. 그림은 img/concert/songs/<no>.png(학교 안내 PPT의 그림)
+    songs: [
+      { no: 1, t: 0, name: '아이네 클라이네 나흐트무지크', by: '모차르트', desc: '달빛 아래에서 듣는 경쾌하고 반짝이는 음악', move: ['✨', '손가락을 반짝반짝 움직여요'], mel: 'eine', yt: { id: 'f3u5-MkFY5E', s: 0, e: 45, by: 'Ivy String Quartet' } },
+      { no: 2, t: 0, name: '호두까기 인형 행진곡', by: '차이콥스키', desc: '씩씩하게 발맞춰 행진하는 음악', move: ['🥁', '제자리에서 쿵쿵 행진해요'], yt: { id: 'KiLM2PhPYyA', s: 0, e: 45, by: 'The String Quartet Channel' } },
+      { no: 3, t: 0, name: '작은 별', by: '모차르트', desc: '모두가 아는 반짝반짝 작은 별', move: ['⭐', '두 손으로 반짝반짝 별을 만들어요'], mel: 'twinkle', yt: { id: 'TUuDAXVUpqs', s: 0, e: 45, by: 'The String Quartet Channel' } },
+      { no: 4, t: 0, name: '사랑의 인사', by: '엘가', desc: '사랑하는 마음을 전하는 따뜻한 인사', move: ['💗', '두 손으로 하트를 만들어 인사해요'], yt: { id: '5HOxE-rW8BM', s: 0, e: 45, by: 'Heim Quartet' } },
+      { no: 5, t: 1, name: '하울의 움직이는 성', by: '히사이시 조', desc: '마법의 성이 하늘을 걸어가는 이야기', move: ['🎠', '회전목마처럼 빙글빙글 돌아요'], yt: { id: 'f7SS57LFPco', s: 0, e: 50, by: 'Joe Hisaishi' } },
+      { no: 6, t: 1, name: '이웃집 토토로', by: '히사이시 조', desc: '비 오는 날 숲속에서 만나는 신나는 이야기', move: ['☂️', '손가락으로 톡톡 빗방울을 만들어요'], yt: { id: '6drBPlMZCE0', s: 0, e: 45, by: '서울 페스타 필하모닉' } },
+      { no: 7, t: 1, name: '마녀 배달부 키키', by: '히사이시 조', desc: '빗자루를 타고 하늘을 날아요', move: ['🧹', '두 팔을 펴고 하늘을 날아요'], yt: { id: 'JsGWMNM_Ibk', s: 0, e: 50, by: '히사이시 조 영화음악 콘서트' } },
+      { no: 8, t: 1, name: '벼랑 위의 포뇨', by: '히사이시 조', desc: '푸른 바다 친구 포뇨의 신나는 모험', move: ['🐟', '물고기처럼 손을 살랑살랑 흔들어요'], yt: { id: 'mZ2D50V4_ns', s: 0, e: 45, by: '골트하펜 앙상블' } },
+      { no: 9, t: 2, name: '사계 중 겨울 2악장', by: '비발디', desc: '난롯가에 앉아 듣는 포근한 겨울 음악', move: ['🔥', '몸을 꼭 안고 따뜻하게 흔들어요'], yt: { id: 'Xm8ErH4vWE4', s: 0, e: 45, by: 'Giardino Strings' } },
+      { no: 10, t: 2, name: '헝가리 무곡 5번', by: '브람스', desc: '빠르고 신나는 춤곡! 함께 박수를 쳐 볼까요?', move: ['👏', '음악에 맞춰 짝짝 박수를 쳐요'], yt: { id: 'Kt4fmQcdqDM', s: 0, e: 45, by: 'Ivy String Quartet' } },
+      { no: 11, t: 2, name: '앵콜 · 크리스마스 메들리', by: '여러 캐럴', desc: '익숙한 캐럴을 함께 들어요. 따라 불러도 좋아요!', move: ['🔔', '징글벨! 몸을 흔들며 따라 불러요'], mel: 'jingle', yt: { id: 'ATvjtcRaADA', s: 0, e: 45, by: 'The Misc. Strings' } }
+    ],
+    // 유튜브 영상(공개 영상의 11자 번호만): inst = 악기 친구 탭, promise = 관람 약속 탭
+    videos: {
+      inst: [
+        { id: 'R0BNwDWoLuU', title: '현악4중주 배우기', by: '엠키즈', len: '4분' },
+        { id: 'A-XE7Wx_41k', title: '오! 소리 탐험대 · 첼로·비올라·더블베이스', by: 'KBS TV유치원', len: '12분' }
+      ],
+      promise: [
+        { id: 't7qHwj2DDH8', title: '하트가 알려주는 공연관람 에티켓', by: '예술의전당' },
+        { id: 'qZZgLKX_Xn4', title: '문화예절 첫 걸음 · 공연관람 에티켓 편', by: '할리퀸키즈' }
+      ]
+    }
   },
   // 오늘의 특별 안내판(js/today-board.js): 그날·그 시각에만 현관 좌우 조명판 자리에 흰 천 안내판 2장을 걸어요(정문 아저씨가 from 에 걸고 until 에 떼요). 평소엔 비워 둬요(boards: [] → 아무것도 안 떠요).
   //   쓰는 법: boards 에 하루짜리 항목을 하나 넣고, 행사가 끝나면 항목을 지워요(공개 저장소라 주소가 계속 남지 않게).

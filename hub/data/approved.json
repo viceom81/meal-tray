@@ -1,15 +1,16 @@
 {
   "v": 1,
-  "approvedAt": "2026-12-08",
-  "note": "사용자 확인: 정문 정상(2026-12-08), main 현재 정문 파일 기준",
+  "norm": 1,
+  "approvedAt": "2026-12-10",
+  "note": "캐시 번호를 빼는 새 방식(norm 1)으로 다시 계산 · 12-08 뒤 합쳐진 PR(닫힌 실패·배봉초 작업) 기준 · 선생님이 PR을 합치면 정문 정상 확인으로 봐요",
   "files": {
-    "index.html": "b28f5e74e28f7c3f341f9a5ae924c4deffd07962d8931bc365d2130db35641c0",
-    "weather/index.html": "239a90b9faa5413a14ff7f85023289dd9cfee39786ac073f7bbd9d40474c9aaf",
+    "index.html": "7667c938de8c67497c75cc12afc37777f696e32aae31182a74607994bc346e60",
+    "weather/index.html": "a88ace87af0d58385f3fc3b5cf6f3bf1cf5a3f368ce9d6e766c7e37fc3689da7",
     "weather/sw.js": "4f95af4ffe0054006a75dcc98cf1d03abdb24fc94fad72578a1b57eee4a5322a",
-    "weather/js/school.js": "0e6273d8075f8880dc807341b1b4d6db0d5a1d524f11910d130b3c556b121cae",
+    "weather/js/school.js": "e2fa7dcca66b99ad462bee276a16545751a58b7a25848602877eae58adf7f6a9",
     "weather/js/config.js": "12fc3e923bc2b7f621cc9b0aa4bee40a014089f5c81bf78c23a97b35c268dccf",
     "weather/manifest.webmanifest": "3f1c32d1321a72fa03bb3e0cb7ea0ab7bae24a1b664f8ed956c55bc4f66f4041",
-    "weather/schools/jeongmun.js": "a2bba5ba7df4775fa339c9d823fd19895da9bda23d015ef4fbf5895307e2119c",
-    "weather/schools/jeongmun.json": "8c4756dfabacba7fd3599c56177d326afbcebe66ff7d3f6776bdcbeea59dba0a"
+    "weather/schools/jeongmun.js": "2facf6d821e407a51c707ee965ba4614fa528c6e07d80d8a15834144034c4d26",
+    "weather/schools/jeongmun.json": "d112ba9e5c5ec542958168f2272e6cd9d8455ce4edf7566567d1816e7cde6b33"
   }
 }

@@ -4,6 +4,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
+import { createRequire } from 'node:module';
+const H = createRequire(import.meta.url)('../../hub/js/health.js');
+/** 정문 보호 파일 해시(캐시 번호 ?v=·APP_V 는 빼고) — 허브 화면과 같은 함수(hub/js/health.js protectHash) */
+export function protectHashFile(fp) { return H.protectHash(fs.readFileSync(fp, 'utf8')); }
+export const HASH_NORM = H.HASH_NORM;
 export function sha256File(fp) { return crypto.createHash('sha256').update(fs.readFileSync(fp)).digest('hex'); }
 
 /** git 이 추적하는 파일 목록 + 크기(바이트). 없는 파일은 건너뜀. */

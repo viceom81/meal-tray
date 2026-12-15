@@ -105,6 +105,16 @@
   }
 
   /* ───── 정문 파일 해시: 승인값(approved) · 지금 게시된 값(live) · 점검 자료의 저장소 값(snap) ───── */
+  /** 캐시 번호만 바뀐 것은 「정문 파일 바뀜」으로 세지 않아요(2026-12-10): 배포마다 APP_V·?v= 가 올라가서 정문 파일이 늘 「고장」으로 보였어요.
+   *  ?v=20261210-11 → ?v=#, APP_V/MEAL_V = '20261210-11' → '#', 줄바꿈 CRLF → LF. 나머지 글자는 한 글자라도 다르면 「바뀜」이에요.
+   *  허브 화면(지금 게시본)·tools/hub-health/approve.mjs·collect.mjs 가 모두 이 함수로 같은 값을 만들어요(HASH_NORM 1). */
+  var HASH_NORM = 1;
+  function normText(t) {
+    return str(t).replace(/\r\n/g, '\n').replace(/([?&]v=)\d{8}-\d{1,4}/g, '$1#').replace(/\b((?:APP|MEAL)_V\s*=\s*['"])\d{8}-\d{1,4}(['"])/g, '$1#$2');
+  }
+  function utf8(t) { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(t); var b = unescape(encodeURIComponent(t)), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  /** 정문 보호 파일 해시(캐시 번호 무시): 글자(text) → 64자리 16진수 */
+  function protectHash(text) { return sha256(utf8(normText(text))); }
   var HEX = /^[0-9a-f]{64}$/;
   function hx(v) { return HEX.test(str(v)) ? v : null; }
   /** 파일마다 same(승인값과 같음) · changed(다름) · unknown(비교할 값이 없음). live 가 없으면 snap 으로 대신(source 에 적어요). */
@@ -213,7 +223,9 @@
     var prof = {}; entries.forEach(function (e) { prof[e.id] = profileHealth(e, def); });
     var bad = entries.filter(function (e) { return prof[e.id].status === 'bad'; }), unk = entries.filter(function (e) { return prof[e.id].status === 'unknown'; });
     var servers = serverModes(entries, def, ctx.sharedUrl), mix = mixRisks(entries, def, ctx.effFn, ctx.jmIds);
-    var hash = compareHashes((ctx.cfg && ctx.cfg.protect) || [], ctx.approved, ctx.live, snap && snap.hashes);
+    // 승인값·점검 자료가 옛 방식(캐시 번호까지 센 해시)이면 비교에 쓰지 않아요 → 승인값이 옛 방식이면 「승인 기록 없음」, 점검 자료가 옛 방식이면 지금 게시본만 봐요
+    var apr = ctx.approved && ctx.approved.norm === HASH_NORM ? ctx.approved : null;
+    var hash = compareHashes((ctx.cfg && ctx.cfg.protect) || [], apr, ctx.live, snap && snap.hashNorm === HASH_NORM ? snap.hashes : null);
     var items = [];
     function add(o) { o.auto = o.auto !== false; items.push(o); }
 
@@ -273,10 +285,12 @@
     });
   }
   var UNIT_STATUS = { live: '운영 중', planned: '계획', shared: '이 저장소 안에서 같이 씀' };
-  function unitRows(unitsDoc, snap) {
+  /** liveSite = { 창고 id: true|false } — 허브 화면이 지금 직접 열어 본 사이트 응답(같은 사이트 주소만). 있으면 점검 자료보다 먼저 써요. */
+  function unitRows(unitsDoc, snap, liveSite) {
     var sm = {}; ((snap && snap.units) || []).forEach(function (u) { sm[u.id] = u; });
     return ((unitsDoc && unitsDoc.units) || []).map(function (u) {
-      var s = sm[u.id], size = null, sizeNote = '';
+      var s = sm[u.id], size = null, sizeNote = '', lv = liveSite && typeof liveSite[u.id] === 'boolean' ? liveSite[u.id] : null;
+      if (lv != null) s = Object.assign({}, s || {}, { siteOk: lv });
       if (s && num(s.repoSizeKB) != null) { size = s.repoSizeKB * 1000; sizeNote = '저장소 전체'; }
       else if (s && num(s.pathBytes) != null) { size = s.pathBytes; sizeNote = '이 저장소 안 폴더(' + (u.paths || []).join(', ') + ')'; }
       var site = !u.site ? 'none' : !s || s.siteOk == null ? 'unknown' : s.siteOk ? 'ok' : 'fail';
@@ -288,7 +302,7 @@
   return {
     ORDER: ORDER, LABEL: LABEL, SERVER_LABEL: SERVER_LABEL, UNIT_STATUS: UNIT_STATUS,
     worst: worst, fmtBytes: fmtBytes, level: level, pct: pct, trend: trend, trendText: trendText, ageDays: ageDays, capacity: capacity,
-    sha256: sha256, compareHashes: compareHashes, tail: tail, profileHealth: profileHealth, serverModes: serverModes, mixRisks: mixRisks,
+    sha256: sha256, HASH_NORM: HASH_NORM, normText: normText, protectHash: protectHash, compareHashes: compareHashes, tail: tail, profileHealth: profileHealth, serverModes: serverModes, mixRisks: mixRisks,
     testState: testState, manifestHealth: manifestHealth, buildChecklist: buildChecklist, schoolRows: schoolRows, unitRows: unitRows
   };
 });

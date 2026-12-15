@@ -40,7 +40,7 @@
   function chime() { try { if (B().chime) B().chime(); } catch (e) {} }
   function T() { return G.JMTT && G.JMTT.core; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function nowD() { try { var t = T(); if (t && t.now) return t.now(); } catch (e) {} return B().now ? B().now() : new Date(); }
+  function nowD() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} if (!d) d = B().now ? B().now() : new Date(); return G.JMFlagDay ? G.JMFlagDay.apply(d) : d; } // 선생님이 바꾼 「보는 날」(js/flag-student.js JMFlagDay)
 
   // ───── 별칭 ─────
   // 실명처럼 보이는지(안내만 하고 저장은 막지 않아요): 한글 세 글자이고 첫 글자가 흔한 성씨
@@ -86,6 +86,7 @@
   function drop() {
     var had = !!rd(K_SEL);
     wr(K_SEL, null); wr(K_PROF, null); wr(K_VISIT, null);
+    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.day', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
     try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-'); } catch (e) {}
     paint(); if (had) fire();
   }
@@ -126,7 +127,7 @@
 
   // ───── 학생 창 ─────
   var cur = null; // { r, no, mode:''|'visit'|'nick'|'char'|'empty', week:null|{monday,days}, nickDraft, warn }
-  function tap(r, no) { select(r, no); try { F.renderStrip(); } catch (e) {} cur = { r: r, no: no, mode: '' }; render(); loadWeek(); }
+  function tap(r, no) { select(r, no); try { F.renderStrip(); } catch (e) {} if (G.JMFlagHub && G.JMFlagHub.open(r, no)) { cur = null; return; } cur = { r: r, no: no, mode: '' }; render(); loadWeek(); } // 학습 화면(js/flag-hub.js)이 있으면 그 화면을 먼저 열어요
   function open() { var s = sel(); if (!s) return; tap(s.r, s.no); }
   function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
   function loadWeek() {
@@ -268,6 +269,17 @@
   setInterval(function () { if (cur && (!B().modalName || B().modalName() !== 'flagstudent')) cur = null; }, 1000);
   G.addEventListener('jm-class-change', function () { paint(); });
   G.addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('jm-weather.flag.') >= 0) paint(); });
+
+  // ───── 보는 날 바꾸기(「오늘 우리 교실」 날짜 단추) ─────
+  // jm-weather.flag.day = { at: 바꾼 진짜 날짜, to: 보는 날짜 } — 진짜 날짜가 바뀌면(다음 날) 저절로 오늘로 돌아와요.
+  // 시각(교시)은 지금 시각 그대로, 날짜만 바꿔요. 특수학급 화면(flag-*)에서만 쓰고 정문·공용 시계는 건드리지 않아요.
+  var K_DAY = 'jm-weather.flag.day';
+  function ymdS(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function realNow() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} return d || (B().now ? B().now() : new Date()); }
+  function dayTo() { var o = rd(K_DAY); if (!o || !o.to || o.at !== ymdS(realNow())) return ''; return /^\d{4}-\d\d-\d\d$/.test(o.to) ? o.to : ''; }
+  function dayApply(d) { var to = dayTo(); if (!to) return d; var x = new Date(d.getTime()); x.setFullYear(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)); return x; }
+  function daySet(to) { var real = ymdS(realNow()); wr(K_DAY, to && to !== real ? { at: real, to: to } : null); }
+  G.JMFlagDay = { apply: dayApply, get: dayTo, set: daySet, real: realNow, ymd: ymdS };
 
   G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };

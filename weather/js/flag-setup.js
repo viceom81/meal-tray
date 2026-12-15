@@ -4,15 +4,39 @@
  * 불러오는 곳: js/flag-unset.js 가 학교 프로필에 specialClass 가 있을 때만 css/flag-setup.css 와 함께 불러와요.
  * 저장 열쇠: 기존 열쇠(jm-weather.flag.room / counts / students / prof / visit)만 재사용해요(새 열쇠 없음).
  * 네트워크: 원반 주간 시간표 조회는 기존 JMTT.core.getWeek 만 사용해요(새 요청 없음).
+ * 과목 바꾸기: 정문 시간표의 고치기 저장(JMTT.core.setOverride/clearOverride/mergeCells)을 그대로 써요(이 기기에만 저장, 새 열쇠 없음).
  * 개인정보: 학생 실명·사진 없음. 별칭은 기기(localStorage)에만 두고 저장 열쇠·통계·음성·네트워크에 넣지 않아요.
- * API: window.JMFlagSetup { open(opts), close() }   opts = { tab: 'room' | 'student', no: 학생 번호 }
+ * 설정 마무리(docs/flag-today.md): 시간표는 「저장하기」 또는 창을 나갈 때 저절로 저장해요(묻는 창 없음).
+ *   친구마다 「나중에 할게요」로 건너뛸 수 있고, 위 「지금은 여기까지 · 수업 시작」이나 「설정 완료」 창에서 「오늘 우리 교실」(js/flag-today.js)로 나가요.
+ *   한 번 나간 뒤에는 깃발을 누르면 「오늘 우리 교실」이 먼저 열리고, 설정은 그 화면의 「선생님」 단추를 꾹 눌러야 열려요.
+ *   새 저장 열쇠 jm-weather.flag.setup = { 방: { go: 1, later: [번호…] } } (번호와 표시만 — 이름 없음)
+ * API: window.JMFlagSetup { open(opts), close(), progress(r), isDone(r,no), isLater(r,no), isGo(r) }
+ *   opts = { tab: 'room' | 'student', no: 학생 번호, setup: true(「오늘 우리 교실」 대신 꼭 설정 창) }
  */
 (function (G) {
   'use strict';
   var D = G.document;
+  // 교과서 모양 카드(flag-textbook.js/css)와 학생 학습 화면(flag-hub.js/css)도 같은 폴더에서 함께 불러와요(이 파일을 받는 학교에서만 — 정문은 받지 않아요)
+  (function () {
+    try {
+      var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
+      var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
+      var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);
+      var sc = D.createElement('script'); sc.async = false; sc.src = new URL('flag-textbook.js' + q, me.src).href; D.head.appendChild(sc);
+      var l2 = D.createElement('link'); l2.rel = 'stylesheet'; l2.href = new URL('../css/flag-hub.css' + q, me.src).href; D.head.appendChild(l2);
+      var sc2 = D.createElement('script'); sc2.async = false; sc2.src = new URL('flag-hub.js' + q, me.src).href; D.head.appendChild(sc2);
+      var l3 = D.createElement('link'); l3.rel = 'stylesheet'; l3.href = new URL('../css/flag-today.css' + q, me.src).href; D.head.appendChild(l3);
+      var sc3 = D.createElement('script'); sc3.async = false; sc3.src = new URL('flag-today.js' + q, me.src).href; D.head.appendChild(sc3);
+      var l4 = D.createElement('link'); l4.rel = 'stylesheet'; l4.href = new URL('../css/flag-routine.css' + q, me.src).href; D.head.appendChild(l4);
+      var sc4 = D.createElement('script'); sc4.async = false; sc4.src = new URL('flag-routine.js' + q, me.src).href; D.head.appendChild(sc4);
+      var l5 = D.createElement('link'); l5.rel = 'stylesheet'; l5.href = new URL('../css/flag-tools.css' + q, me.src).href; D.head.appendChild(l5);
+      var sc5 = D.createElement('script'); sc5.async = false; sc5.src = new URL('flag-tools.js' + q, me.src).href; D.head.appendChild(sc5);
+    } catch (e) {}
+  })();
   var DAYS = ['월', '화', '수', '목', '금'];
   var CAP_LIMIT = 6;
-  var X_SVG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#404040" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1C3554" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+  var PEN_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16l-4 1 1-4z"/></svg>';
 
   function F() { return G.JMFlag || null; }
   function FS() { return G.JMFlagStudent || null; }
@@ -21,16 +45,17 @@
   function chime() { try { if (B().chime) B().chime(); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function nowD() { try { var t = T(); if (t && t.now) return t.now(); } catch (e) {} return B().now ? B().now() : new Date(); }
+  function nowD() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} if (!d) d = B().now ? B().now() : new Date(); return G.JMFlagDay ? G.JMFlagDay.apply(d) : d; } // 선생님이 바꾼 「보는 날」(js/flag-student.js JMFlagDay)
   function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
 
-  function weekCols() {
-    var t = nowD(), dow = t.getDay(), mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((dow + 6) % 7)), out = [];
+  function weekCols(off) {
+    var t = nowD(), dow = t.getDay(), mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((dow + 6) % 7) + 7 * (off || 0)), out = [];
+    t = nowD();
     var ty = t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate());
     for (var i = 0; i < 5; i++) {
       var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
       var y = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
-      out.push({ ymd: y, d: i + 1, today: y === ty, md: (d.getMonth() + 1) + '/' + d.getDate() });
+      out.push({ ymd: y, d: i + 1, today: y === ty, md: (d.getMonth() + 1) + '/' + d.getDate(), date: d });
     }
     return out;
   }
@@ -47,7 +72,7 @@
 
   var root = null;
   var onKey = null;
-  var st = null; // { tab:'room'|'student', no:1, draftG:0, nickDraft:null, nickWarn:false, nickSaved:false, week:null, wErr:'', wKey:'', confirmRoom:null }
+  var st = null; // { tab:'room'|'student', no:1, draftG:0, nickDraft:null, nickWarn:false, nickSaved:false, week:null, wErr:'', wKey:'', confirmRoom:null, wk:0, edit:false, pick:null }
 
   function clampNo(r, no) {
     var f = F(); if (!f || !r) return 1;
@@ -68,6 +93,116 @@
     var fs = FS(); return fs && fs.visit ? fs.visit(r, no) : {};
   }
 
+  // ── 「다음 할 일」 안내: 친구마다 이 교실에 오는 교시(● 특수 딱지)가 하나라도 있으면 「정했어요」로 봐요(새 저장 열쇠 없음)
+  function visitN(r, no) {
+    var v = stuVisit(r, no), c = 0;
+    for (var d = 1; d <= 5; d++) c += (v[d] || v[String(d)] || []).length;
+    return c;
+  }
+  // 설정 마무리 기록: 「오늘 우리 교실」로 나간 적이 있는지(go)와 「나중에 할게요」로 건너뛴 친구 번호(later)
+  var K_SETUP = 'jm-weather.flag.setup';
+  function setupMap() { try { var v = JSON.parse(localStorage.getItem(K_SETUP) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function setupOf(r) {
+    var o = (r && setupMap()[r]) || {};
+    return { go: !!o.go, later: Array.isArray(o.later) ? o.later.filter(function (x) { return typeof x === 'number'; }) : [] };
+  }
+  function putSetup(r, o) {
+    if (!r) return;
+    var m = setupMap();
+    if (o.go || o.later.length) m[r] = { go: o.go ? 1 : 0, later: o.later }; else delete m[r];
+    try { if (Object.keys(m).length) localStorage.setItem(K_SETUP, JSON.stringify(m)); else localStorage.removeItem(K_SETUP); } catch (e) {}
+  }
+  function isLater(r, no) { return setupOf(r).later.indexOf(no) >= 0 && visitN(r, no) === 0; }
+  function setLater(r, no, on) {
+    var o = setupOf(r), i = o.later.indexOf(no);
+    if (on && i < 0) o.later.push(no); else if (!on && i >= 0) o.later.splice(i, 1);
+    putSetup(r, o);
+  }
+  function setGo(r) { var o = setupOf(r); o.go = true; putSetup(r, o); }
+  // done = 오는 교시가 1칸 이상 · later = 나중에 하기로 한 친구 · todo = 아직 안 한 첫 친구(나중에 친구는 빼요)
+  function progress(r) {
+    var f = F(), n = (f && r) ? f.count(r) : 0, done = 0, later = 0, todo = 0;
+    for (var no = 1; no <= n; no++) {
+      if (visitN(r, no) > 0) done++;
+      else if (isLater(r, no)) later++;
+      else if (!todo) todo = no;
+    }
+    return { n: n, done: done, later: later, todo: todo };
+  }
+  function todayCount(r) {
+    var f = F(), n = (f && r) ? f.count(r) : 0, d = nowD().getDay(), c = 0;
+    if (d < 1 || d > 5) return 0;
+    for (var no = 1; no <= n; no++) { var v = stuVisit(r, no); if ((v[d] || v[String(d)] || []).length) c++; }
+    return c;
+  }
+  var ARROW = '<span class="fsu-next-arrow" aria-hidden="true">→</span>';
+  function renderNextCard(r) {
+    var f = F(); if (!f || !r) return '';
+    var pg = progress(r);
+    if (!pg.n) return '';
+    var dots = '';
+    for (var no = 1; no <= pg.n; no++) {
+      var ok = visitN(r, no) > 0, lt = !ok && isLater(r, no);
+      dots += '<button type="button" class="fsu-pdot' + (ok ? ' fsu-ok' : '') + (lt ? ' fsu-later' : '') + '" data-fsu="stu-' + no + '" aria-label="' + esc(stuLabel(r, no)) + (ok ? ', 정했어요' : (lt ? ', 나중에 하기로 했어요' : ', 아직 안 정했어요')) + ', 「학생별」 탭 열기">' +
+        stuChar(r, no) + '<i aria-hidden="true">' + (ok ? '✓' : (lt ? '…' : no)) + '</i></button>';
+    }
+    var body = pg.todo
+      ? '<p class="fsu-next-msg">친구 <b>' + pg.n + '명</b> 중 <b>' + pg.done + '명</b> 정했어요. 이제 <b>' + esc(stuLabel(r, pg.todo)) + '</b>의 오는 시간을 정해요.</p>' +
+        '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="stu-' + pg.todo + '" aria-label="' + esc(stuLabel(r, pg.todo)) + ' 오는 시간 고르러 「학생별」 탭 열기">' +
+          esc(stuLabel(r, pg.todo)) + ' 정하러 가기 ' + ARROW + '</button>'
+      : '<p class="fsu-next-msg fsu-next-done">✓ ' + (pg.later ? '친구 ' + pg.n + '명 중 ' + pg.done + '명 정했어요. ' + pg.later + '명은 나중에 해요.' : '친구 ' + pg.n + '명 모두 정했어요!') + '</p>' +
+        '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="go" aria-label="오늘 우리 교실 보러 가기">오늘 우리 교실 보기 ' + ARROW + '</button>';
+    return '<section class="fsu-card fsu-card-next' + (st && st.justCnt ? ' fsu-pop' : '') + '" aria-label="다음 할 일">' +
+      '<div class="fsu-step"><i class="fsu-i-next">!</i><span>다음 할 일</span></div>' +
+      '<div class="fsu-pdots">' + dots + '</div>' +
+      body +
+    '</section>';
+  }
+  function renderEmptyGuide(r) {
+    var pg = progress(r);
+    if (!pg.n || pg.done) return '';
+    return '<div class="fsu-guide" role="note" aria-label="표를 채우는 방법">' +
+      '<b class="fsu-guide-t">아직 표가 비어 있어요. 친구마다 이렇게 정하면 표가 채워져요.</b>' +
+      '<ol class="fsu-guide-steps">' +
+        '<li><i>1</i>아래 단추로 「학생별」 탭을 열어요</li>' +
+        '<li><i>2</i>친구의 <b>원반</b>(학년·반)을 골라요</li>' +
+        '<li><i>3</i>이 교실에 오는 칸의 <span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span> 딱지를 눌러 <span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>로 바꿔요</li>' +
+      '</ol>' +
+      '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go fsu-guide-go" data-fsu="stu-' + pg.todo + '" aria-label="' + esc(stuLabel(r, pg.todo)) + '부터 오는 시간 고르러 「학생별」 탭 열기">' +
+        esc(stuLabel(r, pg.todo)) + '부터 정하러 가기 ' + ARROW + '</button>' +
+    '</div>';
+  }
+  // 학생별 탭: 지금 친구가 무엇을 해야 하는지 + 다 했으면 다음 친구로
+  function renderStuNext(r, no) {
+    var f = F(); if (!f || !r) return '';
+    var s = f.stu(r, no), vn = visitN(r, no), pg = progress(r), nm = esc(stuLabel(r, no));
+    var msg, btn = '';
+    if (!vn) {
+      btn = isLater(r, no)
+        ? '<span class="fsu-later-tag">나중에 하기로 했어요</span>'
+        : '<button type="button" class="fsu-btn fsu-btn-quiet fsu-later-btn" data-fsu="later" aria-label="' + nm + '은 나중에 정하고 다음 친구로 넘어가기">나중에 할게요</button>';
+      msg = !s
+        ? '<b class="fsu-todo-n">할 일 1</b> ' + nm + '의 <b>원반</b>(학년·반)을 가운데 아래 「원반」 칸에서 골라요.'
+        : '<b class="fsu-todo-n">할 일 2</b> 이 교실에 오는 칸의 <span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span> 딱지를 눌러 <span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>로 바꿔요.';
+    } else {
+      var nx = 0;
+      nx = nextTodo(r, no);
+      msg = '✓ ' + nm + ' 다 정했어요(오는 시간 ' + vn + '칸).' + (!s ? ' 원반도 고르면 과목 이름이 보여요.' : '');
+      btn = nx
+        ? '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="stu-' + nx + '" aria-label="다음 친구 ' + esc(stuLabel(r, nx)) + ' 정하기">다음 친구(' + esc(stuLabel(r, nx)) + ') ' + ARROW + '</button>'
+        : '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="go" aria-label="모두 정했어요, 오늘 우리 교실 보러 가기">모두 정했어요 · 오늘 우리 교실 ' + ARROW + '</button>' +
+          '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="tab-room" aria-label="교실 종합표 보기">종합표 보기</button>';
+    }
+    return '<div class="fsu-stu-next' + (vn ? ' fsu-ok' : '') + '" role="status"><span class="fsu-stu-next-msg">' + msg + '</span>' + btn + '</div>';
+  }
+
+  // 지금 친구 다음으로 아직 안 한 친구(나중에 친구는 빼요). 없으면 0
+  function nextTodo(r, no) {
+    var n = F() && r ? F().count(r) : 0;
+    for (var k = 1; k <= n; k++) { var c = ((no - 1 + k) % n) + 1; if (c !== no && visitN(r, c) === 0 && !isLater(r, c)) return c; }
+    return 0;
+  }
+
   function syncStudentDraft() {
     var f = F(); if (!st || !f) return;
     var r = f.room();
@@ -78,6 +213,7 @@
     st.nickDraft = null;
     st.nickWarn = false;
     st.nickSaved = false;
+    st.pick = null;
     loadWeek();
   }
 
@@ -89,9 +225,10 @@
     if (!r) return;
     var s = f.stu(r, st.no);
     if (!s || !t || !t.getWeek) return;
-    var key = r + '|' + st.no + '|' + s.g + '-' + s.c;
+    var key = r + '|' + st.no + '|' + s.g + '-' + s.c + '|' + (st.wk || 0);
     st.wKey = key;
-    t.getWeek({ course: course(), grade: s.g, classNo: s.c, nickname: '' }, nowD(), {}).then(function (w) {
+    var cols0 = weekCols(st.wk);
+    t.getWeek({ course: course(), grade: s.g, classNo: s.c, nickname: '' }, cols0[0].date, {}).then(function (w) {
       if (!st || st.wKey !== key) return;
       st.week = w || { days: {} };
       if (!w || w.source === 'error' || w.source === 'none') st.wErr = '원반 시간표를 확인하지 못했어요';
@@ -161,21 +298,36 @@
           '<div class="fsu-nums">' + numBtns + '</div>' +
           '<p class="fsu-hint">' + (r ? '줄여도 가려진 친구 정보는 남아 있어서 다시 늘리면 돌아와요.' : '교실을 먼저 골라요.') + '</p>' +
         '</section>' +
+        renderNextCard(r) +
       '</div>' +
       '<div class="fsu-right">' +
         '<section class="fsu-card fsu-card-grow" aria-label="교실 종합표">' +
           '<div class="fsu-sum-top"><div class="fsu-step"><i>3</i><span>교실 종합표</span></div>' +
           '<span class="fsu-sum-tip">칸 속 친구를 누르면 「학생별」 탭으로 바로 열려요 · 6명 넘으면 정원 넘음 표시</span></div>' +
+          (r ? renderEmptyGuide(r) : '') +
           renderSummaryTable(r) +
         '</section>' +
       '</div>' +
     '</div>';
   }
 
+  function clsObj(s) { return { course: course(), grade: s.g, classNo: s.c, nickname: '' }; }
+  function weekLabel() {
+    var w = st.wk || 0;
+    return w === 0 ? '이번 주' : (w === 1 ? '다음 주' : (w === -1 ? '지난 주' : (w > 0 ? w + '주 뒤' : (-w) + '주 전')));
+  }
+
   function renderStudentTimetable(r, no) {
-    var f = F(), s = f.stu(r, no), cols = weekCols(), days = (st.week && st.week.days) || {}, vis = stuVisit(r, no), maxP = 6;
-    cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
-    var h = '<div class="fsu-tt-wrap"><table class="fsu-tt" aria-label="원반 주간 시간표"><thead><tr><th class="fsu-corner">교시</th>';
+    var f = F(), s = f.stu(r, no), t = T(), cols = weekCols(st.wk), days = (st.week && st.week.days) || {}, vis = stuVisit(r, no), maxP = 6;
+    var merged = {};
+    cols.forEach(function (x) {
+      var base = days[x.ymd] || [];
+      var m = base.map(function (q) { return q; });
+      try { if (s && t && t.mergeCells) m = t.mergeCells(clsObj(s), x.date, base, 'neis'); } catch (e) {}
+      merged[x.ymd] = m;
+      if (m.length > maxP) maxP = Math.min(m.length, 9);
+    });
+    var h = '<div class="fsu-tt-wrap"><table class="fsu-tt" aria-label="원반 주간 시간표 (' + weekLabel() + ')"><thead><tr><th class="fsu-corner">교시</th>';
     cols.forEach(function (x) {
       h += '<th scope="col" class="' + (x.today ? 'fsu-today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>';
     });
@@ -183,20 +335,151 @@
     for (var p = 1; p <= maxP; p++) {
       h += '<tr><th scope="row" class="fsu-rowh">' + p + '교시</th>';
       cols.forEach(function (x) {
-        var sub = s ? ((days[x.ymd] || [])[p - 1] || '') : '';
+        var cell = (merged[x.ymd] || [])[p - 1] || {};
+        var sub = s ? (cell.removed ? '수업 없음' : (typeof cell === 'string' ? cell : (cell.subject || ''))) : '';
+        var chg = !!(cell.source === 'weekly' || cell.source === 'date');
         var on = (vis[x.d] || []).indexOf(p) >= 0;
-        var cls = 'fsu-tcell ' + (on ? 'fsu-come' : 'fsu-gen') + (x.today ? ' fsu-today' : '');
-        var badge = on
-          ? '<span class="fsu-badge fsu-badge-sp"><i aria-hidden="true">●</i> 특수</span>'
-          : '<span class="fsu-badge fsu-badge-gn"><i aria-hidden="true">■</i> 일반</span>';
+        var cls = 'fsu-tcell ' + (on ? 'fsu-come' : 'fsu-gen') + (x.today ? ' fsu-today' : '') + (chg ? ' fsu-chg' : '');
+        var badge = '<button type="button" class="fsu-badge fsu-badge-btn ' + (on ? 'fsu-badge-sp' : 'fsu-badge-gn') + '" data-fsu="v-' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' +
+          DAYS[x.d - 1] + '요일 ' + p + '교시 ' + (on ? '특수 교실에 와요, 누르면 일반으로 바꿔요' : '일반 교실, 누르면 특수 교실로 바꿔요') + '">' +
+          (on ? '<i aria-hidden="true">●</i> 특수' : '<i aria-hidden="true">■</i> 일반') + '</button>';
         var subTxt = s ? (sub || (st.week ? '' : '…')) : '';
-        var aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (on ? ', 특수 교실에 와요, 누르면 일반으로 바꿔요' : ', 일반 교실, 누르면 특수 교실로 바꿔요');
-        h += '<td><button type="button" class="' + cls + '" data-fsu="v-' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' +
-          badge + '<span class="fsu-sub">' + esc(subTxt) + '</span></button></td>';
+        var mark = chg ? '<span class="fsu-chgtag">' + PEN_SVG + '<span>' + (cell.source === 'weekly' ? '매주' : '이번 주만') + '</span></span>' : '';
+        var aria = DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + sub : '') + (chg ? ', 바꾼 칸' : '') + ', 누르면 과목을 바꿔요';
+        var TB = G.JMFlagTextbook, cardH = (TB && sub && !cell.removed) ? TB.card(sub, s ? s.g : 0) : '';
+        if (cardH) cls += ' fsu-hascard';
+        h += '<td><button type="button" class="' + cls + '" data-fsu="e-' + x.d + '-' + p + '" aria-label="' + esc(aria) + '"' + (s ? '' : ' disabled') + '>' +
+          (cardH
+            ? '<span class="fsu-tbk">' + cardH + '</span>' + mark
+            : '<span class="fsu-cell-in"><span class="fsu-sub">' + esc(subTxt) + '</span>' + mark + '</span>') +
+          '</button>' + badge + '</td>';
       });
       h += '</tr>';
     }
     return h + '</tbody></table></div>';
+  }
+
+  // ── 저장하기: 시간표 고친 것은 바로 이 기기에 적용되지만, 「저장하기」를 눌러야 저장으로 확정해요.
+  //    「저장하기」를 안 눌러도 다른 친구·탭·창으로 가면 저절로 저장해요(autoSave).
+  var K_SAVED = 'jm-weather.flag.tt.saved';
+  function savedMap() { try { var v = JSON.parse(localStorage.getItem(K_SAVED) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function savedAt(r, no) { var t = savedMap()[r + '|' + no]; return typeof t === 'number' ? t : 0; }
+  function putSavedAt(r, no, t) { var m = savedMap(); m[r + '|' + no] = t; try { localStorage.setItem(K_SAVED, JSON.stringify(m)); } catch (e) {} }
+  function savedText(t) {
+    var d = new Date(t), h = d.getHours(), ap = h < 12 ? '오전' : '오후', h12 = h % 12 === 0 ? 12 : h % 12, mi = d.getMinutes();
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ap + ' ' + h12 + ':' + (mi < 10 ? '0' : '') + mi + '에 저장했어요';
+  }
+  function beginEdit(s, t) {
+    if (!st || !s || !t || !t.listOverrides) return;
+    if (!st.snap) st.snap = { cls: clsObj(s), room: F().room(), no: st.no, list: t.listOverrides(clsObj(s)) };
+    st.dirty = true;
+  }
+  function renderSaveBar() {
+    var r = F() && F().room(), t = r ? savedAt(r, st.no) : 0;
+    var txt = st.dirty ? '저장 안 됨' : (t ? savedText(t) : '저장한 적 없어요');
+    var cl = st.dirty ? ' fsu-save-no' : (t ? ' fsu-save-ok' : '');
+    return '<span class="fsu-savebar" role="group" aria-label="시간표 저장">' +
+      '<span class="fsu-savestat' + cl + '" role="status" aria-live="polite">' + (st.dirty ? '●' : (t ? '✓' : '○')) + ' ' + txt + '</span>' +
+      '<button type="button" class="fsu-btn' + (st.dirty ? ' fsu-btn-main' : '') + '" data-fsu="save" aria-label="시간표 저장하기">저장하기</button></span>';
+  }
+  // 고친 칸이 있는데 다른 곳으로 가면 묻지 않고 저절로 저장해요(수업 시작 직전처럼 바쁠 때 멈추지 않게)
+  function autoSave() {
+    if (!st || !st.dirty) return false;
+    var sn = st.snap, r = F() && F().room();
+    if (sn) putSavedAt(sn.room, sn.no, Date.now()); else if (r) putSavedAt(r, st.no, Date.now());
+    st.dirty = false; st.snap = null; st.flash = '고친 시간표를 저절로 저장했어요';
+    return true;
+  }
+  // 「설정 완료」 창: 친구를 모두 정했거나(나중에 친구 포함) 저장·건너뛰기 뒤에 한 번만 떠요
+  function maybeDone(r) {
+    var pg = progress(r);
+    if (st && pg.n && !pg.todo && !st.doneShown) { st.doneShow = true; st.doneShown = true; }
+  }
+  function renderDone() {
+    if (!st || !st.doneShow) return '';
+    var f = F(), r = f && f.room(); if (!r) return '';
+    var pg = progress(r), tc = todayCount(r), chars = '';
+    for (var no = 1; no <= pg.n; no++) {
+      var ok = visitN(r, no) > 0;
+      chars += '<span class="fsu-done-ch' + (ok ? '' : ' fsu-later') + '" style="--i:' + no + '">' + stuChar(r, no) + '<i aria-hidden="true">' + (ok ? '✓' : '…') + '</i></span>';
+    }
+    return '<div class="fsu-confirm-ov" role="dialog" aria-modal="true" aria-label="설정 완료">' +
+      '<div class="fsu-confirm-box fsu-done-box">' +
+        '<div class="fsu-done-chars" aria-hidden="true">' + chars + '</div>' +
+        '<b>설정 완료! ' + (pg.later ? '친구 ' + pg.n + '명 중 ' + pg.done + '명 정했어요' : '친구 ' + pg.n + '명 모두 정했어요') + '</b>' +
+        '<p>' + (pg.later ? '나머지 ' + pg.later + '명은 나중에 「선생님」 단추로 이어서 정해요. ' : '') +
+          (tc ? '오늘 이 교실에 오는 친구는 <b>' + tc + '명</b>이에요.' : '오늘은 이 교실에 오는 친구가 없어요.') + '</p>' +
+        '<div class="fsu-confirm-btns">' +
+          '<button type="button" class="fsu-btn fsu-btn-main fsu-next-go" data-fsu="go" data-focus aria-label="오늘 우리 교실 보러 가기">오늘 우리 교실 보기 ' + ARROW + '</button>' +
+          '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="done-sum" aria-label="종합표 한 번 더 보기">종합표 한 번 더 보기</button>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function renderWeekBar(s) {
+    var w = st.wk || 0;
+    return '<div class="fsu-weekbar">' +
+      (s ? renderSaveBar() : '') +
+      '<span class="fsu-wk"><button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-prev" aria-label="지난 주 보기">◀</button>' +
+      '<b class="fsu-wk-now' + (w === 0 ? ' fsu-on' : '') + '">' + weekLabel() + '</b>' +
+      '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-next" aria-label="다음 주 보기">▶</button>' +
+      (w !== 0 ? '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="wk-this" aria-label="이번 주로 돌아오기">이번 주</button>' : '') + '</span>' +
+      (s ? '<span class="fsu-base" role="group" aria-label="이 주 시간표 바탕 고르기"><span class="fsu-base-t">이 주 바탕</span>' +
+        '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-neis" aria-label="이 주를 나이스에 등록된 시간표로 하기">나이스 시간표</button>' +
+        '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="base-prev" aria-label="이 주를 지난 주 시간표와 똑같이 하기">전주 시간표</button></span>' : '') +
+      '</div>' +
+      '<p class="fsu-hint fsu-edit-hint">' + PEN_SVG + ' 칸을 고친 뒤에는 「저장하기」를 눌러 주세요 · 오른쪽 위 「일반/특수」 딱지는 누르는 대로 바로 저장돼요</p>';
+  }
+
+  // 고르는 묶음: 교과 / 창체·특색 / 특수 교과 / 학교 행사 / 내가 쓴 것(이 기기에만 저장)
+  var GROUPS = [
+    { id: 'subj', label: '교과', items: ['국어', '수학', '사회', '과학', '영어', '도덕', '실과', '체육', '음악', '미술', '바른생활', '슬기로운생활', '즐거운생활', '안전한 생활'] },
+    { id: 'free', label: '창체·특색', items: ['자율활동', '자치활동', '동아리활동', '봉사활동', '진로활동', '주제선택활동', '예술·체육활동', '독서활동', '학급회의', '창의적 체험활동', '특색활동', '방과후', '돌봄'] },
+    { id: 'sp', label: '특수 교과', items: ['의사소통', '자립생활', '진로와 직업', '일상생활활동', '여가활용', '직업준비', '재활', '치료지원', '정보통신활용', '생활영어', '보건'] },
+    { id: 'event', label: '학교 행사', items: null }, // JMFlagTextbook.EVENTS
+    { id: 'mine', label: '내가 쓴 것', items: null }
+  ];
+  var K_MINE = 'jm-weather.flag.tt.custom';
+  function mine() { try { var v = JSON.parse(localStorage.getItem(K_MINE) || '[]'); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 30) : []; } catch (e) { return []; } }
+  function putMine(a) { try { if (a.length) localStorage.setItem(K_MINE, JSON.stringify(a.slice(0, 30))); else localStorage.removeItem(K_MINE); } catch (e) {} }
+  function groupItems(id) {
+    if (id === 'mine') return mine();
+    if (id === 'event') return (G.JMFlagTextbook && G.JMFlagTextbook.EVENTS) || [];
+    var g = GROUPS.filter(function (x) { return x.id === id; })[0];
+    return g && g.items ? g.items : [];
+  }
+
+  function renderPicker() {
+    if (!st || !st.pick) return '';
+    var pk = st.pick, gid = pk.grp || 'subj', list = groupItems(gid);
+    var tabs = GROUPS.map(function (g) {
+      return '<button type="button" class="fsu-pill' + (g.id === gid ? ' fsu-on' : '') + '" data-fsu="pg-' + g.id + '" role="tab" aria-selected="' + (g.id === gid) + '">' + g.label + '</button>';
+    }).join('');
+    var fq = F(), rq = fq ? fq.room() : null, sq = rq ? fq.stu(rq, st.no) : null, gg = sq ? sq.g : 0;
+    var btns = list.map(function (n, i) {
+      var tbk = G.JMFlagTextbook;
+      var b = '<button type="button" class="fsu-pbtn" data-fsu="ps-' + i + '" aria-label="' + esc(n) + '으로 바꾸기">' + (tbk ? tbk.card(n, gg) : esc(n)) + '</button>';
+      return gid === 'mine'
+        ? '<span class="fsu-pmine">' + b + '<button type="button" class="fsu-pdel" data-fsu="pdel-' + i + '" aria-label="' + esc(n) + ' 목록에서 지우기">×</button></span>'
+        : b;
+    }).join('') || '<span class="fsu-hint">' + (gid === 'mine' ? '아래에 직접 쓰면 여기에 남아서 다음에 또 고를 수 있어요.' : '') + '</span>';
+    return '<div class="fsu-confirm-ov fsu-pick-ov" role="dialog" aria-modal="true" aria-label="과목 바꾸기">' +
+      '<div class="fsu-pick-box">' +
+        '<b>' + DAYS[pk.d - 1] + '요일 ' + pk.p + '교시, 무엇으로 바꿀까요?</b>' +
+        '<div class="fsu-pscope" role="radiogroup" aria-label="바꾸는 범위">' +
+          '<button type="button" class="fsu-pill' + (pk.scope === 'date' ? ' fsu-on' : '') + '" data-fsu="psc-date" role="radio" aria-checked="' + (pk.scope === 'date') + '">이번 주만 (' + pk.md + ')</button>' +
+          '<button type="button" class="fsu-pill' + (pk.scope === 'weekly' ? ' fsu-on' : '') + '" data-fsu="psc-weekly" role="radio" aria-checked="' + (pk.scope === 'weekly') + '">매주 ' + DAYS[pk.d - 1] + '요일</button>' +
+        '</div>' +
+        '<div class="fsu-pscope fsu-pgroups" role="tablist" aria-label="묶음 고르기">' + tabs + '</div>' +
+        '<div class="fsu-pgrid">' + btns + '</div>' +
+        '<div class="fsu-pfree"><input id="fsuSubIn" class="fsu-input" type="text" maxlength="10" autocomplete="off" placeholder="목록에 없으면 직접 쓰기 (예: 우리 학교 특색활동)" aria-label="활동 이름 직접 쓰기">' +
+          '<button type="button" class="fsu-btn fsu-btn-main" data-fsu="pfree" aria-label="쓴 이름으로 바꾸기">바꾸기</button></div>' +
+        '<div class="fsu-confirm-btns">' +
+          '<button type="button" class="fsu-btn" data-fsu="pnone" aria-label="이 칸을 수업 없음으로 하기">수업 없음</button>' +
+          '<button type="button" class="fsu-btn" data-fsu="preset" aria-label="이 칸을 나이스대로 되돌리기">나이스대로</button>' +
+          '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="pclose" data-focus aria-label="닫기">닫기</button>' +
+        '</div>' +
+      '</div></div>';
   }
 
   function renderStudentTab() {
@@ -220,7 +503,8 @@
     for (var i = 1; i <= n; i++) {
       var si = f.stu(r, i), ni = stuLabel(r, i), on = i === no;
       slist += '<button type="button" class="fsu-sitem' + (on ? ' fsu-on' : '') + '" data-fsu="sel-' + i + '"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc(ni) + (si ? ', 원반 ' + si.g + '학년 ' + si.c + '반' : ', 원반 없음') + '">' +
-        stuChar(r, i) + '<span class="fsu-smeta"><b>' + esc(ni) + '</b><small>' + (si ? si.g + '학년 ' + si.c + '반' : '원반 없음') + '</small></span></button>';
+        stuChar(r, i) + '<span class="fsu-smeta"><b>' + esc(ni) + '</b><small>' + (si ? si.g + '학년 ' + si.c + '반' : '원반 없음') + '</small></span>' +
+        (visitN(r, i) > 0 ? '<i class="fsu-sbadge fsu-sb-ok" aria-hidden="true">✓ 끝</i>' : (isLater(r, i) ? '<i class="fsu-sbadge fsu-sb-later" aria-hidden="true">나중에</i>' : '')) + '</button>';
     }
 
     // (가) 캐릭터 30종
@@ -287,8 +571,9 @@
               '<button type="button" class="fsu-btn fsu-btn-quiet" data-fsu="vclear" aria-label="오는 교시 모두 지우기">모두 지우기</button>' +
             '</div>' +
           '</div>' +
-          (!s ? '<p class="fsu-hint">원반을 고르면 과목 이름이 채워져요. 지금도 칸을 눌러 오는 교시를 정할 수 있어요.</p>' : '') +
+          renderStuNext(r, no) +
           (st.wErr ? '<p class="fsu-warn" role="status">' + esc(st.wErr) + '</p>' : '') +
+          renderWeekBar(s) +
           renderStudentTimetable(r, no) +
         '</section>' +
       '</div>' +
@@ -320,13 +605,15 @@
           '<button type="button" class="fsu-tab' + (isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + isRoom + '" data-fsu="tab-room" aria-label="특수학급 탭">특수학급</button>' +
           '<button type="button" class="fsu-tab' + (!isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + (!isRoom) + '" data-fsu="tab-student" aria-label="학생별 탭">학생별</button>' +
         '</div>' +
-        '<div class="fsu-top-sp"></div>' +
+        '<div class="fsu-top-sp">' + (st.flash ? '<span class="fsu-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
+        (F() && F().room() && F().count(F().room()) ? '<button type="button" class="fsu-go" data-fsu="go" aria-label="지금은 여기까지 하고 오늘 우리 교실로 가서 수업 시작하기">지금은 여기까지 · 수업 시작 ' + ARROW + '</button>' : '') +
         (F() && F().room() ? '<button type="button" class="fsu-alt" data-fsu="roomwin" aria-label="친구 창 열기(친구별 하루 열기, 반에서 나가기)">친구 창</button>' : '') +
         '<button type="button" class="fsu-alt" data-fsu="cls" aria-label="학년·반으로 정하기">학년·반으로 정하기</button>' +
         '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</div>' +
       (isRoom ? renderRoomTab() : renderStudentTab()) +
-      renderConfirm();
+      renderConfirm() + renderPicker() + renderDone();
+    st.flash = '';
 
     var scChar2 = root.querySelector('.fsu-cgrid'); if (scChar2) scChar2.scrollTop = chScroll;
     var scList2 = root.querySelector('.fsu-slist'); if (scList2) scList2.scrollTop = lsScroll;
@@ -349,6 +636,28 @@
     var f = F(), fs = FS(); if (!st || !f) return;
     var m, r = f.room();
 
+    if (k === 'save') {
+      if (r) { putSavedAt(r, st.no, Date.now()); st.dirty = false; st.snap = null; st.flash = '저장했어요'; maybeDone(r); render(); }
+      return;
+    }
+    if (st.dirty && (k === 'close' || k === 'go' || k === 'roomwin' || k === 'cls' || k === 'tab-room' || /^(stu|sel)-\d+$/.test(k))) {
+      if (!(/^sel-(\d+)$/.test(k) && clampNo(r, +/^sel-(\d+)$/.exec(k)[1]) === st.no)) autoSave();
+    }
+    if (k === 'go') {
+      var flash = st.flash;
+      if (r) setGo(r);
+      close();
+      if (G.JMFlagToday) G.JMFlagToday.open({ flash: flash || '' });
+      return;
+    }
+    if (k === 'later') {
+      if (!r) return;
+      setLater(r, st.no, true);
+      var nl = nextTodo(r, st.no);
+      if (nl) { st.no = nl; syncStudentDraft(); st.flash = '다음 친구로 넘어왔어요'; }
+      maybeDone(r); render(); return;
+    }
+    if (k === 'done-sum') { st.doneShow = false; st.tab = 'room'; render(); return; }
     if (k === 'close') { close(); return; }
     if (k === 'roomwin') { close(); if (F() && F().openRoom) F().openRoom(true); return; }
     if (k === 'cls') {
@@ -378,7 +687,7 @@
       f.setCount(r, +m[1]);
       st.no = clampNo(r, st.no);
       syncAfterEdit();
-      render(); return;
+      st.justCnt = true; render(); st.justCnt = false; return;
     }
 
     if ((m = /^stu-(\d+)$/.exec(k))) {
@@ -440,6 +749,82 @@
       render(); return;
     }
 
+    if (k === 'edit-toggle') { st.edit = !st.edit; st.pick = null; render(); return; }
+    if (k === 'wk-prev' || k === 'wk-next' || k === 'wk-this') {
+      st.wk = k === 'wk-this' ? 0 : Math.max(-4, Math.min(8, (st.wk || 0) + (k === 'wk-next' ? 1 : -1)));
+      st.pick = null; loadWeek(); render(); return;
+    }
+    if (k === 'base-neis' || k === 'base-prev') {
+      var s0 = r ? f.stu(r, st.no) : null, t0 = T();
+      if (!s0 || !t0 || !t0.listOverrides) return;
+      beginEdit(s0, t0);
+      var ck0 = clsObj(s0), cs = weekCols(st.wk), from = cs[0].ymd, to = cs[4].ymd;
+      // 먼저 이 주에만 바꾼 것을 모두 지워서 나이스 시간표로 돌려요(매주 바꾼 것은 그대로)
+      t0.listOverrides(ck0).forEach(function (o) {
+        if (o.scope === 'date' && o.date >= from && o.date <= to) t0.clearOverride({ classKey: ck0, scope: 'date', date: o.date, period: o.period });
+      });
+      if (k === 'base-neis') { loadWeek(); render(); return; }
+      // 전주 시간표: 지난 주의 합친 시간표(나이스+바꾼 것)를 이 주에 「이번 주만」으로 복사해요
+      var pcs = weekCols((st.wk || 0) - 1);
+      Promise.all([
+        t0.getWeek(ck0, pcs[0].date, {}),
+        t0.getWeek(ck0, cs[0].date, {})
+      ]).then(function (ws) {
+        if (!st) return;
+        pcs.forEach(function (px, i) {
+          var pm = t0.mergeCells(ck0, px.date, ws[0].days[px.ymd] || [], 'neis');
+          var cx = cs[i];
+          var tm = t0.mergeCells(ck0, cx.date, ws[1].days[cx.ymd] || [], 'neis');
+          var n = Math.max(pm.length, tm.length);
+          for (var q = 0; q < n; q++) {
+            var a = pm[q] || {}, b = tm[q] || {};
+            var as = a.removed ? '' : (a.subject || ''), bs = b.removed ? '' : (b.subject || '');
+            if (as === bs) continue;
+            try {
+              if (as) t0.setOverride({ classKey: ck0, scope: 'date', date: cx.ymd, weekday: cx.d, period: q + 1, subject: as });
+              else t0.setOverride({ classKey: ck0, scope: 'date', date: cx.ymd, weekday: cx.d, period: q + 1, remove: true });
+            } catch (e) { console.warn('[전주 시간표]', e); }
+          }
+        });
+        render();
+      }, function () { st.wErr = '전주 시간표를 가져오지 못했어요'; render(); });
+      return;
+    }
+    if ((m = /^e-(\d)-(\d)$/.exec(k))) {
+      var cx = weekCols(st.wk)[+m[1] - 1];
+      st.pick = { d: +m[1], p: +m[2], scope: 'date', ymd: cx.ymd, md: cx.md };
+      render();
+      var si = root && root.querySelector('#fsuSubIn');
+      if (si) si.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act('pfree'); } });
+      return;
+    }
+    if (k === 'pclose') { st.pick = null; render(); return; }
+    if ((m = /^pg-(\w+)$/.exec(k))) { if (st.pick) { st.pick.grp = m[1]; render(); } return; }
+    if ((m = /^pdel-(\d+)$/.exec(k))) { var ml = mine(); ml.splice(+m[1], 1); putMine(ml); render(); return; }
+    if (k === 'psc-date' || k === 'psc-weekly') { if (st.pick) { st.pick.scope = k === 'psc-weekly' ? 'weekly' : 'date'; render(); } return; }
+    if ((k === 'pfree' || k === 'pnone' || k === 'preset' || /^ps-\d+$/.test(k)) && st.pick) {
+      var s1 = r ? f.stu(r, st.no) : null, t1 = T(), pk = st.pick;
+      if (!s1 || !t1 || !t1.setOverride) { st.pick = null; render(); return; }
+      var ck = clsObj(s1);
+      if (!(k === 'pfree' && !(root.querySelector('#fsuSubIn') || {}).value)) beginEdit(s1, t1);
+      try {
+        if (k === 'preset') {
+          t1.clearOverride({ classKey: ck, date: pk.ymd, weekday: pk.d, period: pk.p });
+        } else {
+          var o = { classKey: ck, scope: pk.scope, date: pk.ymd, weekday: pk.d, period: pk.p };
+          if (k === 'pnone') o.remove = true;
+          else if (k === 'pfree') { var inp = root.querySelector('#fsuSubIn'); o.subject = inp ? inp.value.trim() : ''; if (!o.subject) return; }
+          else o.subject = groupItems(pk.grp || 'subj')[+k.slice(3)];
+          t1.setOverride(o);
+          if (k === 'pfree' && o.subject) { // 직접 쓴 이름은 다음에 또 고를 수 있게 이 기기에 남겨요(이미 목록에 있는 이름은 빼요)
+            var known = GROUPS.some(function (g) { return g.id !== 'mine' && groupItems(g.id).indexOf(o.subject) >= 0; });
+            var ml2 = mine(); if (!known && ml2.indexOf(o.subject) < 0) { ml2.unshift(o.subject); putMine(ml2); }
+          }
+        }
+      } catch (e) { console.warn('[학생별 시간표]', e); }
+      st.pick = null; render(); return;
+    }
+
     if ((m = /^v-(\d)-(\d)$/.exec(k))) {
       if (!r || !fs || !fs.putVisit) return;
       var d = m[1], per = +m[2], vv = fs.visit(r, st.no);
@@ -449,6 +834,7 @@
       if (idx >= 0) arr.splice(idx, 1); else { arr.push(per); arr.sort(function (a, b) { return a - b; }); }
       if (arr.length) copy[d] = arr; else delete copy[d];
       fs.putVisit(r, st.no, copy);
+      if (Object.keys(copy).length) setLater(r, st.no, false);
       syncAfterEdit();
       render(); return;
     }
@@ -486,6 +872,12 @@
   function open(opts) {
     var f = F(); if (!f || !f.rooms().length) return false;
     opts = opts || {};
+    // 설정을 한 번 마치고 나간 교실이면, 깃발·시간표 단추로 들어올 때 「오늘 우리 교실」이 먼저 열려요(설정은 그 화면 「선생님」 꾹)
+    var r0 = f.room();
+    if (!opts.setup && !opts.no && opts.tab !== 'student' && r0 && f.count(r0) && setupOf(r0).go && G.JMFlagToday) {
+      close();
+      if (G.JMFlagToday.open()) return true;
+    }
     close();
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
 
@@ -503,7 +895,10 @@
       week: null,
       wErr: '',
       wKey: '',
-      confirmRoom: null
+      confirmRoom: null,
+      wk: 0,
+      edit: false,
+      pick: null
     };
 
     root = D.createElement('div');
@@ -522,8 +917,10 @@
     onKey = function (e) {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        if (st && st.confirmRoom) { st.confirmRoom = null; render(); }
-        else close();
+        if (st && st.pick) { st.pick = null; render(); }
+        else if (st && st.confirmRoom) { st.confirmRoom = null; render(); }
+        else if (st && st.doneShow) { st.doneShow = false; render(); }
+        else act('close');
       }
     };
     D.addEventListener('keydown', onKey, true);
@@ -535,5 +932,11 @@
     return true;
   }
 
-  G.JMFlagSetup = { open: open, close: close };
+  G.JMFlagSetup = {
+    open: open, close: close,
+    progress: progress,
+    isDone: function (r, no) { return visitN(r, no) > 0; },
+    isLater: isLater,
+    isGo: function (r) { return setupOf(r).go; }
+  };
 })(window);

@@ -74,7 +74,8 @@
     if (schoolPhotos && schoolPhotos[k]) return schoolPhotos[k];
     if (foodCut && foodCut[n]) return photoPath(n);
     var t = schoolAlias && schoolAlias[k];
-    return t && foodCut && foodCut[t] ? photoPath(t) : null;
+    if (t && foodCut && foodCut[t]) return photoPath(t);
+    return t && schoolPhotos && schoolPhotos[t] ? schoolPhotos[t] : null;   // 별칭 그림이 그 학교 사진일 때(사람이 정한 별칭, 2026-12-12)
   }
   function photoPath(name, base) { return (base == null ? '../photos_food/' : base) + encodeURIComponent(name) + '.png'; }
   function pad(n) { return String(n).padStart(2, '0'); }

@@ -1080,14 +1080,16 @@
     var adm = document.createElement('button');
     adm.type = 'button'; adm.className = 'bar-btn bar-admin'; adm.dataset.id = 'btn_admin'; adm.setAttribute('aria-label', '관리 (선생님용, 비밀번호 필요)');
     adm.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>관리</span>';
-    adm.addEventListener('click', function () { var t = Date.now(); if (t - S.lock < 800) return; S.lock = t; openAdmin(false); });
+    adm.addEventListener('click', function () { var t = Date.now(); if (t - S.lock < 300) return; S.lock = t; openAdmin(false); });
     box.appendChild(adm);
   }
   function barPress(el, b, base) {
-    var now = Date.now(); if (now - S.lock < 800) return; S.lock = now; // 0.8초 잠금
+    var now = Date.now(); if (now - S.lock < 300) return; S.lock = now; // 0.3초 잠금(두 번 눌려 창이 두 번 열리는 것만 막아요)
     el.classList.add('press'); setTimeout(function () { el.classList.remove('press'); }, 140);
     armBarTimer();
-    if (S.bar.bar.speak_label_on_tap !== false) speak(VL('bar', b) || b.speak || b.label);
+    // 메뉴 이름 읽기: 선생님 결정(2026-12-15) 기본 끔 → 누르면 바로 열려요. bar_spec.json speak_label_on_tap: true 면 예전처럼 읽고 0.6초 뒤 열어요.
+    var sayLabel = S.bar.bar.speak_label_on_tap === true;
+    if (sayLabel) speak(VL('bar', b) || b.speak || b.label);
     var a = b.action || {}, icon = base + b.icon;
     setTimeout(function () {
       if (a.type === 'strip') { if (weatherBarOpens() === 'detail') { toggleStrip(false); if (S.board && S.board.today) { if (S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); } openDetail(); } else toggleStrip(!S.stripOpen); return; } toggleStrip(!S.stripOpen); return; }  // 바 「날씨」 = 해·달과 같은 「날씨 자세히」(config.weatherBarOpens: 'detail' 기본 | 'strip' 옛 시간별 띠)
@@ -1105,7 +1107,7 @@
       if (b.id === 'btn_calendar') { openCalendar(true); return; }
       if (b.id === 'btn_timetable' || a.target === 'popup_timetable') { if (window.JMTT) JMTT.openPopup(); else openSoon({ label: b.label, icon: icon }); return; }
       openSoon({ label: b.label, icon: icon });
-    }, 600);
+    }, sayLabel ? 600 : 0);
   }
   function weatherBarOpens() { var c = (window.WEATHER_CONFIG || {}).weatherBarOpens; return c === 'strip' ? 'strip' : 'detail'; }
   function toggleBar(open) {
@@ -1355,7 +1357,7 @@
     Promise.all([
       getJSON('img/mascot/mascot_rect.json', { x: 1466, y: 752, w: 104, h: 148, frames: ['mascot_idle.png'], accessories: {} }),
       getJSON('img/people/people.json', null),
-      getJSON('bar/bar_spec.json', { icon_base: 'bar/icons/', bar: { auto_hide_sec: 30, show_coming_soon: true, speak_label_on_tap: true }, buttons: [] })
+      getJSON('bar/bar_spec.json', { icon_base: 'bar/icons/', bar: { auto_hide_sec: 30, show_coming_soon: true, speak_label_on_tap: false }, buttons: [] })
     ]).then(function (r) {
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
       if (NO_MASCOT) { var ma = schoolMenuArt(), ms = ma && +ma.menuScale > 1 ? +ma.menuScale : 1, mw = S.mascot.w * ms, mh = S.mascot.h * ms; S.mascot = { x: S.mascot.x - (mw - S.mascot.w), y: S.mascot.y - 6 - (mh - S.mascot.h), w: mw, h: mh, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }

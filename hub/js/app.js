@@ -207,7 +207,19 @@
       '</ul><div class="card-acts">' +
       '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판 열기</a>' +
       '<a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>' +
+      shareBtn(id) +
       '<a class="btn main" href="#/s/' + esc(id) + '">⚙️ 관리</a></div></article>';
+  }
+
+  /** 카톡 공유 주소 복사 단추(링크 미리보기에 이 학교 이름이 나오는 주소). 입구 페이지가 없는 학교는 단추 없음. */
+  function shareUrlOf(id) {
+    var e = S.schools.filter(function (x) { return x.id === id; })[0] || { id: id }, root = '';
+    try { root = new URL('../', location.href).href; } catch (er) { root = ''; }
+    return C.shareUrl(e, root, (S.index && S.index['default']) || 'jeongmun');
+  }
+  function shareBtn(id) {
+    var u = shareUrlOf(id);
+    return u ? '<button type="button" class="btn" data-act="share" data-u="' + esc(u) + '" title="' + esc(u) + '">🔗 카톡 공유 주소 복사</button>' : '';
   }
 
   /* ── 학교 상세 ── */
@@ -569,6 +581,13 @@
     if (a === 'wBack2') { w.step = 2; render(); return; }
     if (a === 'wReset') { S.wiz = null; render(); return; }
     if (a === 'wFile') { w.file = el.getAttribute('data-v'); render(); return; }
+    if (a === 'share') {
+      var su = el.getAttribute('data-u') || '', sdone = function () { toast('복사했어요. 카톡에 붙여 넣으면 이 학교 이름과 그림으로 미리보기가 나와요.'); };
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(su) : Promise.reject()).then(sdone, function () {
+        try { var t3 = document.createElement('textarea'); t3.value = su; t3.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(t3); t3.select(); var ok3 = document.execCommand('copy'); t3.remove(); if (ok3) sdone(); else toast('복사가 안 돼요. 이 주소를 직접 써 주세요: ' + su, true); } catch (e3) { toast('복사가 안 돼요. 이 주소를 직접 써 주세요: ' + su, true); }
+      });
+      return;
+    }
     if (a === 'wCopy') { var ta = $('wOut'), txt = ta.value; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('복사했어요'); }, function () { ta.focus(); ta.select(); try { document.execCommand('copy'); toast('복사했어요'); } catch (e) { toast('복사가 안 돼요. 직접 골라 복사해 주세요.', true); } }); return; }
     if (a === 'wDown') { var fl = draftFiles(w.draft).filter(function (x) { return x.k === w.file; })[0]; var blob = new Blob([fl.text], { type: fl.type + ';charset=utf-8' }), u = URL.createObjectURL(blob), aa = document.createElement('a'); aa.href = u; aa.download = fl.name; document.body.appendChild(aa); aa.click(); setTimeout(function () { URL.revokeObjectURL(u); aa.remove(); }, 500); toast(fl.name + ' 내려받기'); return; }
   }

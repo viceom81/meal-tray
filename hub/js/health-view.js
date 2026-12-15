@@ -12,7 +12,7 @@
   var H = g.JMHubHealth, C = g.JMHubCore;
   var BASE = '../weather/';
   var D = null; // 앱이 넘겨 주는 도우미 { esc, render, schools }
-  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} };
+  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {} };
   var bound = false;
 
   function esc(s) { return D && D.esc ? D.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -30,13 +30,23 @@
       } catch (e) { if (!done) { done = true; clearTimeout(t); ok({ ok: false, err: 'net' }); } }
     });
   }
+  /** 창고 사이트가 이 허브와 같은 사이트(github.io 같은 주인)면 지금 직접 열어 봐요 → true(열림)·false(안 열림)·null(확인 안 함: 다른 사이트·주소 없음).
+   *  다른 사이트로는 요청을 보내지 않아요. 점검 자료(data/health.json)가 오래됐거나 비어 있어도 「확인 못 함」 대신 지금 상태가 보여요. */
+  function siteCheck(u) {
+    var url = null; try { url = u && u.site ? new URL(String(u.site)) : null; } catch (e) { url = null; }
+    if (!url || url.origin !== location.origin) return Promise.resolve(null);
+    return new Promise(function (ok) {
+      var done = false, t = setTimeout(function () { if (!done) { done = true; ok(null); } }, 10000);
+      fetch(url.pathname, { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!done) { done = true; clearTimeout(t); ok(!!r.ok); } }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
+    });
+  }
   function liveHash(rel) {
     return new Promise(function (ok) {
       var done = false, t = setTimeout(function () { if (!done) { done = true; ok(null); } }, 12000);
       try {
-        fetch('../' + rel, { cache: 'no-store' }).then(function (r) { return r.ok ? r.arrayBuffer() : null; }, function () { return null; }).then(function (b) {
+        fetch('../' + rel, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }, function () { return null; }).then(function (b) {
           if (done) return; done = true; clearTimeout(t);
-          ok(b ? H.sha256(new Uint8Array(b)) : null);
+          ok(b != null ? H.protectHash(b) : null); // 캐시 번호(?v=·APP_V)는 빼고 비교(health.js normText)
         }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
       } catch (e) { if (!done) { done = true; clearTimeout(t); ok(null); } }
     });
@@ -63,7 +73,9 @@
         return jget(path).then(function (x) { return { id: s.id, name: s.name, short: s.short, p: x.ok && x.data && typeof x.data === 'object' ? x.data : null, err: x.ok ? '' : x.err }; });
       }));
       var hashes = Promise.all(protect.map(function (rel) { return liveHash(rel).then(function (h) { return [rel, h]; }); }));
-      return Promise.all([prof, hashes]).then(function (rr) {
+      S.unitLive = {};
+      var sites = Promise.all(((S.units && S.units.units) || []).map(function (u) { return siteCheck(u).then(function (v) { if (typeof v === 'boolean') S.unitLive[u.id] = v; }); }));
+      return Promise.all([prof, hashes, sites]).then(function (rr) {
         S.entries = rr[0];
         S.live = {}; var got = 0; rr[1].forEach(function (x) { S.live[x[0]] = x[1]; if (x[1]) got++; }); S.liveErr = protect.length > 0 && !got;
         return Promise.all(S.entries.filter(function (e) { return e.id !== S.defaultId && e.p && MANIFEST_OK.test(String(e.p.manifest || '')); }).map(function (e) {
@@ -96,7 +108,7 @@
     var cap = H.capacity(S.snap, S.cfg);
     var cl = H.buildChecklist({ entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl,
       effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() });
-    var schools = H.schoolRows(S.entries, S.defaultId || 'jeongmun', cl, S.snap), units = H.unitRows(S.units, S.snap);
+    var schools = H.schoolRows(S.entries, S.defaultId || 'jeongmun', cl, S.snap), units = H.unitRows(S.units, S.snap, S.unitLive);
     return { cap: cap, cl: cl, schools: schools, units: units };
   }
   function viewCap(m) {
@@ -193,12 +205,12 @@
   g.JMHubHealthView = {
     html: function (d) { D = d || D; bind(); return html(); },
     ensure: function (d) { D = d || D; bind(); if (!S.started) load(); },
-    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, sharedUrl: '', net: {} }; },
+    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {} }; },
     state: function () { return S; },
     /** 구조도·연결표가 같은 자료를 쓰도록 건네요(읽기만). 아직 안 읽었으면 null */
     ctx: function () {
       if (!S.at) return null;
-      return { entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, datacheck: S.datacheck, net: S.net,
+      return { entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, unitLive: S.unitLive, datacheck: S.datacheck, net: S.net,
         effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() };
     },
     reload: function () { S.at = 0; return load(); },
