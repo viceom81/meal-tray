@@ -49,11 +49,20 @@
       '.xp-btn:active{transform:scale(.97)}.xp-btn[disabled]{opacity:.4;cursor:default}' +
       '.xp-top .xp-btn{border-color:#fff}' +
       '.xp-body{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}' +
-      '.xp-doors{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}' +
-      '.xp-door{font-family:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 8px;border:4px solid #c0392b;border-radius:22px;background:#fff;color:#4a2a14;cursor:pointer;min-height:clamp(120px,19vh,170px)}' +
-      '.xp-door .ic{font-size:clamp(38px,6vh,56px);line-height:1}.xp-door b{font-size:clamp(18px,2.4vw,26px)}.xp-door small{font-size:clamp(13px,1.6vw,17px);color:#6b5646}' +
-      '.xp-door .dn{position:absolute;left:10px;top:6px;font-style:normal;font-weight:800;font-size:clamp(18px,2.2vw,26px);color:#c0392b;background:#ffe9e3;border-radius:50%;min-width:1.7em;height:1.7em;display:flex;align-items:center;justify-content:center}' +
-      '.xp-door.lock{border-color:#bbb;background:#f1ece4;color:#999;cursor:default}.xp-door.lock .dn{color:#999;background:#e7e0d6}' +
+      '.xp-doors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}' +
+      '.xp-home{background:radial-gradient(circle at 20% 15%,#fff 0 1px,transparent 2px),linear-gradient(#173a5e,#1d5a4a);color:#fff;border-radius:18px;padding:12px 14px;width:100%;box-sizing:border-box}' +
+      '.xp-home p{color:#fff!important;text-shadow:0 2px 0 #0004}' +
+      '.xp-door{--c:#c0392b;font-family:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 8px;border:5px solid var(--c);border-radius:22px;background:linear-gradient(#fff,#fff7e6);color:#4a2a14;cursor:pointer;min-height:clamp(112px,17vh,160px);overflow:hidden}' +
+      '.xp-door::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:14px;margin-left:-7px;background:var(--c);opacity:.16}' +
+      '.xp-door::after{content:"";position:absolute;top:50%;left:0;right:0;height:14px;margin-top:-7px;background:var(--c);opacity:.16}' +
+      '.xp-door>*{position:relative;z-index:1}' +
+      '.xp-door .ic{font-size:clamp(40px,6.5vh,60px);line-height:1}.xp-door b{font-size:clamp(18px,2.4vw,26px)}.xp-door small{font-size:clamp(13px,1.6vw,17px);color:#6b5646}' +
+      '.xp-door .dn{position:absolute;left:8px;top:6px;font-style:normal;font-weight:800;font-size:clamp(18px,2.2vw,26px);color:#fff;background:var(--c);border-radius:50%;min-width:1.7em;height:1.7em;display:flex;align-items:center;justify-content:center;z-index:2}' +
+      '.xp-door .lk{position:absolute;right:8px;top:6px;font-size:clamp(18px,2.4vw,26px);z-index:2}' +
+      '.xp-door.lock{cursor:default;background:linear-gradient(#f6f1e8,#e9e1d2)}.xp-door.lock .ic{opacity:.45;filter:grayscale(.5)}.xp-door.lock b{color:#8a7a68}' +
+      '.xp-door.today{box-shadow:0 0 0 5px #ffd23f,0 6px 18px #0006;animation:xpG 2.6s ease-in-out infinite}' +
+      '.xp-door .tg{position:absolute;bottom:6px;right:8px;background:#ffd23f;color:#5a3a00;font-style:normal;font-weight:800;font-size:14px;border-radius:10px;padding:1px 8px;z-index:2}' +
+      '@keyframes xpG{50%{box-shadow:0 0 0 9px #ffd23f88,0 6px 18px #0006}}' +
       '.xp-dots-l{margin:0;font-size:clamp(18px,2.4vw,26px);color:#6b5646}.xp-q{min-height:90px}' +
       '.xp-orn{font-size:clamp(34px,6vw,62px);line-height:1.4;letter-spacing:4px}.xp-grp{display:inline-block;border:4px dashed #c0392b;border-radius:18px;padding:2px 10px;margin:4px}.xp-qm{display:inline-block;background:#fff3c4;border-radius:12px;padding:0 10px}' +
       '.xp-opt{min-width:110px;font-size:clamp(24px,3.4vw,40px)}.xp-opt.good{background:#d9f3e3;border-color:#1f9d55}.xp-opt.bad{background:#f3dada;border-color:#c0392b}' +
@@ -82,8 +91,8 @@
       '.xp-bell span{font-size:clamp(40px,7vw,70px);line-height:1}.xp-bell.next{outline:8px solid #c0392b;outline-offset:4px}' +
       '.xp-bell:active{transform:scale(.96)}' +
       '.xp-star{animation:xpS 3s ease-in-out infinite}@keyframes xpS{50%{transform:scale(1.08)}}' +
-      '@media (prefers-reduced-motion:reduce){.xp-star,.xp-scene .o{animation:none}.xp-btn:active,.xp-bell:active{transform:none}}' +
-      'html.fx-lite .xp-star,html.fx-lite .xp-scene .o{animation:none}';
+      '@media (prefers-reduced-motion:reduce){.xp-star,.xp-scene .o,.xp-door.today{animation:none}.xp-btn:active,.xp-bell:active{transform:none}}' +
+      'html.fx-lite .xp-star,html.fx-lite .xp-scene .o,html.fx-lite .xp-door.today{animation:none}';
     document.head.appendChild(s);
   }
 
@@ -325,12 +334,15 @@
     var body = root.querySelector('.xp-body'), title = root.querySelector('h2');
     title.textContent = '🎅 산타 마을 달력';
     var back = root.querySelector('[data-a="back"]'); back.hidden = true;
-    body.innerHTML = '<p class="xp-txt" style="margin:0">날마다 문이 하나씩 열려요. 열린 문을 눌러요!</p><div class="xp-doors"></div>';
+    body.innerHTML = '<div class="xp-home"><p class="xp-txt" style="margin:0 0 10px;text-align:center">날마다 문이 하나씩 열려요. 열린 문을 눌러요! 🎁</p><div class="xp-doors"></div></div>';
     var g = body.querySelector('.xp-doors');
-    ACTS.forEach(function (a) {
+    var COLORS = ['#c0392b', '#1f8a4c', '#2a6fb5', '#d9822b', '#8e44ad', '#16919b', '#b5373f', '#3b7d2a', '#c79a00'];
+    var openList = ACTS.filter(isOpen), last = openList.length ? openList[openList.length - 1] : null;
+    ACTS.forEach(function (a, n) {
       var b = document.createElement('button'), op = isOpen(a), day = parseInt(a.date.slice(3), 10);
-      b.className = 'xp-door' + (op ? '' : ' lock');
-      b.innerHTML = '<i class="dn">' + day + '</i><span class="ic">' + (op ? a.icon : '🔒') + '</span><b>' + (op ? esc(a.name) : '곧 열려요') + '</b><small>' + (op ? esc(a.sub) : '12월 ' + day + '일') + '</small>';
+      b.className = 'xp-door' + (op ? '' : ' lock') + (op && a === last && !ALL ? ' today' : '');
+      b.style.setProperty('--c', COLORS[n % COLORS.length]);
+      b.innerHTML = '<i class="dn">' + day + '</i>' + (op ? '' : '<span class="lk">🔒</span>') + '<span class="ic">' + a.icon + '</span><b>' + esc(a.name) + '</b><small>' + (op ? esc(a.sub) : '12월 ' + day + '일에 열려요') + '</small>' + (op && a === last && !ALL ? '<i class="tg">오늘!</i>' : '');
       if (op) b.onclick = function () { go(a); }; else b.disabled = true;
       g.appendChild(b);
     });
