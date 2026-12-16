@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Original Friendly Santa (~190px tall, centred x=960, feet y=890, waving) -->
+  <g id="santa-wave" stroke="#3E2D24" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ground Shadow -->
+    <ellipse cx="960" cy="891" rx="46" ry="9.5" fill="#C7D0D8" opacity="0.72" stroke="none"/>
+
+    <!-- Boots -->
+    <path d="M 936 862 L 955 862 L 955 885 C 955 889 952 890 948 890 L 933 890 C 928 890 927 884 931 881 L 936 878 Z" fill="#4E372A"/>
+    <path d="M 965 862 L 984 862 L 984 878 L 989 881 C 993 884 992 890 987 890 L 972 890 C 968 890 965 889 965 885 Z" fill="#4E372A"/>
+
+    <!-- Left Arm (Relaxed at Side) -->
+    <path d="M 932 786 C 918 796 912 814 915 832" fill="none" stroke="#3E2D24" stroke-width="21"/>
+    <path d="M 932 786 C 918 796 912 814 915 832" fill="none" stroke="#C94A3F" stroke-width="16"/>
+    <circle cx="916" cy="834" r="9" fill="#FBF5E8"/>
+    <ellipse cx="918" cy="844" rx="7.5" ry="9" fill="#2B6B49"/>
+
+    <!-- Right Arm (Waving Cheerfully) -->
+    <path d="M 988 786 C 1002 782 1012 770 1017 754" fill="none" stroke="#3E2D24" stroke-width="21"/>
+    <path d="M 988 786 C 1002 782 1012 770 1017 754" fill="none" stroke="#C94A3F" stroke-width="16"/>
+    <circle cx="1018" cy="753" r="9.5" fill="#FBF5E8"/>
+    <ellipse cx="1024" cy="741" rx="8.5" ry="10.5" transform="rotate(18 1024 741)" fill="#2B6B49"/>
+    <ellipse cx="1016" cy="744" rx="4.5" ry="3.5" transform="rotate(-20 1016 744)" fill="#2B6B49"/>
+
+    <!-- Coat Body -->
+    <path d="M 931 778 C 920 802 917 834 919 860 L 1001 860 C 1003 834 1000 802 989 778 Z" fill="#C94A3F"/>
+    <path d="M 960 778 L 989 778 C 1000 802 1003 834 1001 860 L 960 860 Z" fill="#B23A30" opacity="0.35" stroke="none"/>
+    <!-- Cream Center Trim & Bottom Fur Hem -->
+    <rect x="954" y="782" width="12" height="76" fill="#FBF5E8" stroke="none"/>
+    <line x1="954" y1="786" x2="954" y2="854" stroke="#3E2D24" stroke-width="2"/>
+    <line x1="966" y1="786" x2="966" y2="854" stroke="#3E2D24" stroke-width="2"/>
+    <rect x="915" y="852" width="90" height="13" rx="6.5" fill="#FBF5E8"/>
+
+    <!-- Belt & Gold Buckle -->
+    <rect x="919" y="822" width="82" height="12" rx="2.5" fill="#4E372A"/>
+    <rect x="950" y="819.5" width="20" height="17" rx="3.5" fill="#E6B64A"/>
+    <rect x="955.5" y="824" width="9" height="8" rx="1.5" fill="#4E372A"/>
+
+    <!-- Santa Hat Back & Drooping Tail -->
+    <path d="M 982 729 C 978 703 953 696 934 711 C 922 720 918 733 923 742 L 940 732 Z" fill="#C94A3F"/>
+    <circle cx="921" cy="743" r="8" fill="#FBF5E8"/>
+
+    <!-- Head & Ears -->
+    <circle cx="937" cy="750" r="5.5" fill="#F1C5A5"/>
+    <circle cx="983" cy="750" r="5.5" fill="#F1C5A5"/>
+    <circle cx="960" cy="749" r="22.5" fill="#F7D5BA"/>
+
+    <!-- Fluffy Cream Beard -->
+    <path d="M 936 753 C 934 777 944 799 960 802 C 976 799 986 777 984 753 C 977 759 968 760 960 758 C 952 760 943 759 936 753 Z" fill="#FBF5E8"/>
+    <path d="M 960 800 C 974 797 983 777 982 756 C 977 773 970 790 960 795 Z" fill="#E9DEC8" stroke="none" opacity="0.75"/>
+
+    <!-- Face Features -->
+    <path d="M 947.5 744 Q 951.5 739.5 955.5 744" fill="none" stroke="#3E2D24" stroke-width="2.6"/>
+    <path d="M 964.5 744 Q 968.5 739.5 972.5 744" fill="none" stroke="#3E2D24" stroke-width="2.6"/>
+    <ellipse cx="946" cy="751.5" rx="4.8" ry="2.8" fill="#E88F82" opacity="0.55" stroke="none"/>
+    <ellipse cx="974" cy="751.5" rx="4.8" ry="2.8" fill="#E88F82" opacity="0.55" stroke="none"/>
+    <!-- Mustache & Smile -->
+    <path d="M 960 754 C 953 751 945 754 942 760 C 949 762 956 760 960 757 Z" fill="#FFFFFF"/>
+    <path d="M 960 754 C 967 751 975 754 978 760 C 971 762 964 760 960 757 Z" fill="#FFFFFF"/>
+    <path d="M 955.5 762 Q 960 766.5 964.5 762" fill="none" stroke="#B6544A" stroke-width="2.2"/>
+    <!-- Button Nose -->
+    <circle cx="960" cy="751" r="4.5" fill="#EBA388"/>
+
+    <!-- Santa Hat Cream Fur Brim -->
+    <rect x="934" y="722" width="52" height="12" rx="6" fill="#FBF5E8"/>
+  </g>
+</svg>

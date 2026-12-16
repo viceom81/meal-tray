@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <defs>
+    <linearGradient id="d1-starGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCE48B"/>
+      <stop offset="100%" stop-color="#DFA330"/>
+    </linearGradient>
+    <radialGradient id="d1-starGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FCE597" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FCE597" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Gold Bead Garlands Draped Along Main Branches of Both Trees -->
+  <g id="d1-garlands" fill="none" stroke-linecap="round">
+    <!-- Tree 1 (Left) -->
+    <g stroke="#593F2B" stroke-width="5.2" opacity="0.65">
+      <path d="M 226 476 Q 268 504 313 492"/>
+      <path d="M 313 492 Q 345 520 375 492"/>
+      <path d="M 375 492 Q 388 498 400 482"/>
+      <path d="M 255 446 Q 288 472 322 448"/>
+      <path d="M 322 448 Q 346 470 370 447"/>
+      <path d="M 370 447 Q 386 462 400 452"/>
+      <path d="M 288 416 Q 345 436 392 416"/>
+    </g>
+    <g stroke="#D9A032" stroke-width="3">
+      <path d="M 226 476 Q 268 504 313 492"/>
+      <path d="M 313 492 Q 345 520 375 492"/>
+      <path d="M 375 492 Q 388 498 400 482"/>
+      <path d="M 255 446 Q 288 472 322 448"/>
+      <path d="M 322 448 Q 346 470 370 447"/>
+      <path d="M 370 447 Q 386 462 400 452"/>
+      <path d="M 288 416 Q 345 436 392 416"/>
+    </g>
+    <g stroke="#FCE394" stroke-width="6.4" stroke-dasharray="0 13">
+      <path d="M 226 476 Q 268 504 313 492"/>
+      <path d="M 313 492 Q 345 520 375 492"/>
+      <path d="M 375 492 Q 388 498 400 482"/>
+      <path d="M 255 446 Q 288 472 322 448"/>
+      <path d="M 322 448 Q 346 470 370 447"/>
+      <path d="M 370 447 Q 386 462 400 452"/>
+      <path d="M 288 416 Q 345 436 392 416"/>
+    </g>
+
+    <!-- Tree 2 (Right) -->
+    <g stroke="#593F2B" stroke-width="5.2" opacity="0.65">
+      <path d="M 400 482 Q 412 498 425 492"/>
+      <path d="M 425 492 Q 455 520 487 492"/>
+      <path d="M 487 492 Q 532 504 574 476"/>
+      <path d="M 400 452 Q 414 462 430 447"/>
+      <path d="M 430 447 Q 454 470 478 448"/>
+      <path d="M 478 448 Q 512 472 545 446"/>
+      <path d="M 408 416 Q 455 436 512 416"/>
+    </g>
+    <g stroke="#D9A032" stroke-width="3">
+      <path d="M 400 482 Q 412 498 425 492"/>
+      <path d="M 425 492 Q 455 520 487 492"/>
+      <path d="M 487 492 Q 532 504 574 476"/>
+      <path d="M 400 452 Q 414 462 430 447"/>
+      <path d="M 430 447 Q 454 470 478 448"/>
+      <path d="M 478 448 Q 512 472 545 446"/>
+      <path d="M 408 416 Q 455 436 512 416"/>
+    </g>
+    <g stroke="#FCE394" stroke-width="6.4" stroke-dasharray="0 13">
+      <path d="M 400 482 Q 412 498 425 492"/>
+      <path d="M 425 492 Q 455 520 487 492"/>
+      <path d="M 487 492 Q 532 504 574 476"/>
+      <path d="M 400 452 Q 414 462 430 447"/>
+      <path d="M 430 447 Q 454 470 478 448"/>
+      <path d="M 478 448 Q 512 472 545 446"/>
+      <path d="M 408 416 Q 455 436 512 416"/>
+    </g>
+  </g>
+
+  <!-- 12 Hanging Round Ornaments with Short Strings -->
+  <g id="d1-ornaments" stroke="#3E2D24" stroke-width="2" stroke-linecap="round">
+    <!-- Tree 1 (6 Ornaments) -->
+    <g>
+      <line x1="215" y1="480" x2="215" y2="495" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="212" y="494" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="215" cy="507" r="10" fill="#C94A3F"/>
+      <circle cx="211.8" cy="503.8" r="2.5" fill="#F29E95" stroke="none" opacity="0.7"/>
+    </g>
+    <g>
+      <line x1="258" y1="476" x2="258" y2="493" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="255" y="492" width="6" height="4" rx="1" fill="#C94A3F"/>
+      <circle cx="258" cy="505" r="9.5" fill="#E6B64A"/>
+      <circle cx="255" cy="502" r="2.3" fill="#FFF1B8" stroke="none" opacity="0.8"/>
+    </g>
+    <g>
+      <line x1="292" y1="452" x2="292" y2="467" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="289" y="466" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="292" cy="479" r="9.5" fill="#FBF4E4"/>
+      <circle cx="289" cy="476" r="2.2" fill="#FFFFFF" stroke="none" opacity="0.9"/>
+    </g>
+    <g>
+      <line x1="326" y1="406" x2="326" y2="420" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="323.2" y="419" width="5.6" height="3.8" rx="1" fill="#E6B64A"/>
+      <circle cx="326" cy="431.5" r="9" fill="#C94A3F"/>
+      <circle cx="323.2" cy="428.8" r="2.2" fill="#F29E95" stroke="none" opacity="0.7"/>
+    </g>
+    <g>
+      <line x1="366" y1="448" x2="366" y2="463" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="363" y="462" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="366" cy="475" r="9.5" fill="#2D6E4C"/>
+      <circle cx="363" cy="472" r="2.3" fill="#77B593" stroke="none" opacity="0.65"/>
+    </g>
+    <g>
+      <line x1="391" y1="422" x2="391" y2="435" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="388.2" y="434" width="5.6" height="3.8" rx="1" fill="#C94A3F"/>
+      <circle cx="391" cy="446.5" r="9" fill="#E6B64A"/>
+      <circle cx="388.2" cy="443.8" r="2.2" fill="#FFF1B8" stroke="none" opacity="0.8"/>
+    </g>
+
+    <!-- Tree 2 (6 Ornaments) -->
+    <g>
+      <line x1="411" y1="422" x2="411" y2="435" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="408.2" y="434" width="5.6" height="3.8" rx="1" fill="#E6B64A"/>
+      <circle cx="411" cy="446.5" r="9" fill="#FBF4E4"/>
+      <circle cx="408.2" cy="443.8" r="2.2" fill="#FFFFFF" stroke="none" opacity="0.9"/>
+    </g>
+    <g>
+      <line x1="436" y1="448" x2="436" y2="463" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="433" y="462" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="436" cy="475" r="9.5" fill="#C94A3F"/>
+      <circle cx="433" cy="472" r="2.3" fill="#F29E95" stroke="none" opacity="0.7"/>
+    </g>
+    <g>
+      <line x1="474" y1="406" x2="474" y2="420" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="471.2" y="419" width="5.6" height="3.8" rx="1" fill="#C94A3F"/>
+      <circle cx="474" cy="431.5" r="9" fill="#E6B64A"/>
+      <circle cx="471.2" cy="428.8" r="2.2" fill="#FFF1B8" stroke="none" opacity="0.8"/>
+    </g>
+    <g>
+      <line x1="510" y1="452" x2="510" y2="467" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="507" y="466" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="510" cy="479" r="9.5" fill="#2D6E4C"/>
+      <circle cx="507" cy="476" r="2.3" fill="#77B593" stroke="none" opacity="0.65"/>
+    </g>
+    <g>
+      <line x1="544" y1="476" x2="544" y2="493" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="541" y="492" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="544" cy="505" r="9.5" fill="#FBF4E4"/>
+      <circle cx="541" cy="502" r="2.2" fill="#FFFFFF" stroke="none" opacity="0.9"/>
+    </g>
+    <g>
+      <line x1="585" y1="480" x2="585" y2="495" stroke="#5C4434" stroke-width="1.8"/>
+      <rect x="582" y="494" width="6" height="4" rx="1" fill="#E6B64A"/>
+      <circle cx="585" cy="507" r="10" fill="#C94A3F"/>
+      <circle cx="581.8" cy="503.8" r="2.5" fill="#F29E95" stroke="none" opacity="0.7"/>
+    </g>
+  </g>
+
+  <!-- Gold Stars at Top Centre of Both Crowns -->
+  <g id="d1-stars">
+    <g transform="translate(345,365)">
+      <circle cx="0" cy="0" r="38" fill="url(#d1-starGlow)"/>
+      <polygon points="0,-24 6.2,-8.4 22.8,-7.4 9.8,3.2 14.2,19.4 0,10.4 -14.2,19.4 -9.8,3.2 -22.8,-7.4 -6.2,-8.4" fill="url(#d1-starGrad)" stroke="#4A3528" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="0,-13 3.2,-4.4 11.8,-3.8 5,1.6 7.4,10 0,5.4 -7.4,10 -5,1.6 -11.8,-3.8 -3.2,-4.4" fill="#FFF7D4" opacity="0.6"/>
+    </g>
+    <g transform="translate(455,365)">
+      <circle cx="0" cy="0" r="38" fill="url(#d1-starGlow)"/>
+      <polygon points="0,-24 6.2,-8.4 22.8,-7.4 9.8,3.2 14.2,19.4 0,10.4 -14.2,19.4 -9.8,3.2 -22.8,-7.4 -6.2,-8.4" fill="url(#d1-starGrad)" stroke="#4A3528" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="0,-13 3.2,-4.4 11.8,-3.8 5,1.6 7.4,10 0,5.4 -7.4,10 -5,1.6 -11.8,-3.8 -3.2,-4.4" fill="#FFF7D4" opacity="0.6"/>
+    </g>
+  </g>
+</svg>
