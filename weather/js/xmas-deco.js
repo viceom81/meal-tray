@@ -75,7 +75,7 @@
       'body.tod-dawn #xmasLayer,body.tod-sunset #xmasLayer{filter:brightness(0.92)}' +
       'html.mg-zoom #xmasLayer{visibility:hidden!important}' +
       // 나무 밑 이정표(놀이터 간판 + 크리스마스 D-day 판) — 그림 좌표는 이정표 SVG(145×213) 기준을 % 로 얹어요
-      '#xmasLayer .xmas-sign{position:absolute;left:262px;top:936px;width:92px;height:135px;pointer-events:none;transition:opacity 1s ease}' +
+      '#xmasLayer .xmas-sign{position:absolute;left:178px;top:846px;width:92px;height:135px;pointer-events:none;transition:opacity 1s ease}' +
       '#xmasLayer .xmas-sign img{position:absolute;left:0;top:0;width:100%;height:100%;transition:none}' +
       '#xmasLayer .xmas-sign .t{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Jua,\'Malgun Gothic\',sans-serif;line-height:1.1;color:#5a2d12;white-space:nowrap}' +
       '#xmasLayer .xmas-sign .go{position:absolute;left:3.4%;top:9.9%;width:92.4%;height:40.3%;pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}' +
