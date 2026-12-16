@@ -165,6 +165,7 @@
     { e: '🌟', t: '아기 예수님이 태어난 것을 기뻐하는 날이에요.', s: '기독교에서 예수님이 태어난 날로 기념해요. 믿는 마음은 사람마다 달라요. 서로의 마음을 존중해요.' },
     { e: '🎁', t: '고마운 마음을 나누는 날이에요.', s: '가족과 친구에게 고마운 마음을 카드와 작은 선물로 전해요. 큰 선물이 아니어도 괜찮아요.' },
     { e: '🎅', t: '산타클로스는 선물을 주는 이야기 속 할아버지예요.', s: '옛날 착한 일을 많이 한 성 니콜라우스 이야기에서 왔어요. 나눔과 친절을 떠올리게 해요.' },
+    { e: '🎬', v: true, t: '영상으로 더 알아봐요', s: '크리스마스 이야기를 그림과 노래로 더 알아봐요. 보고 싶은 영상을 눌러요.' },
     { e: '💌', t: '고마운 사람에게 인사해 볼까요?', s: '"고마워요", "메리 크리스마스" 하고 웃으며 말해 봐요. 오늘 누구에게 인사할지 생각해 봐요.' }
   ];
   function runEdu(body, api) {
@@ -172,9 +173,11 @@
     function draw() {
       var d = EDU[i];
       body.innerHTML = scene(i) + '<p class="xp-big">' + esc(d.t) + '</p><p class="xp-txt">' + esc(d.s) + '</p>' +
+        (d.v ? '<div class="xp-row">' + [0, 1, 2].map(function (k) { return '<button class="xp-btn xp-vb" data-ev="' + k + '">🎬 ' + esc(VIDS.more.list[k].t) + '</button>'; }).join('') + '</div>' : '') +
         '<div class="xp-dots">' + EDU.map(function (_, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
         '<div class="xp-row"><button class="xp-btn" data-a="prev"' + (i === 0 ? ' disabled' : '') + '>◀ 앞</button><button class="xp-btn" data-a="say">🔊 읽어 줘요</button>' +
         '<button class="xp-btn" data-a="next">' + (i === EDU.length - 1 ? '끝 ✔' : '다음 ▶') + '</button></div>';
+      body.querySelectorAll('[data-ev]').forEach(function (b) { b.onclick = function () { stopSay(); play(VIDS.more, +b.dataset.ev, 'more'); }; });
       body.querySelector('[data-a="prev"]').onclick = function () { stopSay(); if (i > 0) { i--; draw(); } };
       body.querySelector('[data-a="say"]').onclick = function () { say(d.t + ' ' + d.s); };
       body.querySelector('[data-a="next"]').onclick = function () { stopSay(); if (i < EDU.length - 1) { i++; draw(); } else api.home(); };
