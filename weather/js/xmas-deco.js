@@ -73,8 +73,17 @@
       '#xmasLayer{transition:filter 1.4s ease}' +
       'body.tod-night #xmasLayer{filter:brightness(0.8) saturate(0.9)}' +
       'body.tod-dawn #xmasLayer,body.tod-sunset #xmasLayer{filter:brightness(0.92)}' +
-      'html.mg-zoom #xmasLayer{visibility:hidden!important}';
+      'html.mg-zoom #xmasLayer{visibility:hidden!important}' +
+      // 나무를 누르면 크리스마스 놀이터(js/xmas-play.js)가 열려요 — 나무가 있는 자리(2880×1200 좌표)만 눌려요
+      '#xmasLayer .xmas-hit{position:absolute;left:-170px;top:340px;width:360px;height:740px;pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}' +
+      '#xmasLayer .xmas-tip{position:absolute;left:14px;top:300px;width:250px;text-align:center;pointer-events:none;font:800 30px/1.2 inherit;color:#fff;background:#c0392b;border:5px solid #fff;border-radius:40px;padding:10px 0;box-shadow:0 6px 16px #0006}';
     document.head.appendChild(css);
+    var hit = document.createElement('button');
+    hit.className = 'xmas-hit'; hit.type = 'button'; hit.setAttribute('aria-label', '크리스마스 놀이터 열기');
+    hit.addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.open(); });
+    layer.appendChild(hit);
+    var tip = document.createElement('div'); tip.className = 'xmas-tip'; tip.textContent = '🎄 눌러 보세요'; tip.setAttribute('aria-hidden', 'true');
+    layer.appendChild(tip);
     return layer;
   }
 
