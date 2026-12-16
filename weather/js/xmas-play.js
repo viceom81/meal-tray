@@ -66,6 +66,12 @@
       '.xp-big{font-size:clamp(26px,4.2vw,46px);font-weight:800;color:#1f6b3c;margin:0}' +
       '.xp-txt{font-size:clamp(22px,3.4vw,38px);line-height:1.55;color:#3b2a1c;margin:0;max-width:880px}' +
       '.xp-emo{font-size:clamp(80px,16vw,170px);line-height:1}' +
+      '.xp-root{word-break:keep-all;overflow-wrap:break-word}.xp-txt,.xp-big{text-wrap:balance}' +
+      '.xp-scene{position:relative;width:min(640px,92%);height:clamp(150px,30vh,260px);border-radius:24px;overflow:hidden;border:4px solid #1f6b3c;background:linear-gradient(#1c3a6b,#3b6aa8 62%,#e8f1fa 62%,#f6fbff)}' +
+      '.xp-scene .g{position:absolute;left:0;right:0;bottom:0;height:38%;background:#f6fbff}' +
+      '.xp-scene .o{position:absolute;line-height:1;animation:xpF 4s ease-in-out infinite}' +
+      '.xp-scene .tw{animation:xpT 2.4s ease-in-out infinite}' +
+      '@keyframes xpF{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-64%)}}@keyframes xpT{50%{opacity:.35}}' +
       '.xp-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center}' +
       '.xp-dots{display:flex;gap:10px}.xp-dots i{width:16px;height:16px;border-radius:50%;background:#d8cdbd}.xp-dots i.on{background:#c0392b}' +
       '.xp-mem{display:grid;gap:12px;width:min(640px,100%);grid-auto-rows:clamp(72px,13.5vh,130px)}' +
@@ -76,8 +82,8 @@
       '.xp-bell span{font-size:clamp(40px,7vw,70px);line-height:1}.xp-bell.next{outline:8px solid #c0392b;outline-offset:4px}' +
       '.xp-bell:active{transform:scale(.96)}' +
       '.xp-star{animation:xpS 3s ease-in-out infinite}@keyframes xpS{50%{transform:scale(1.08)}}' +
-      '@media (prefers-reduced-motion:reduce){.xp-star{animation:none}.xp-btn:active,.xp-bell:active{transform:none}}' +
-      'html.fx-lite .xp-star{animation:none}';
+      '@media (prefers-reduced-motion:reduce){.xp-star,.xp-scene .o{animation:none}.xp-btn:active,.xp-bell:active{transform:none}}' +
+      'html.fx-lite .xp-star,html.fx-lite .xp-scene .o{animation:none}';
     document.head.appendChild(s);
   }
 
@@ -123,6 +129,19 @@
   }
 
   // ───────── 문 1 (12/17): 크리스마스는 어떤 날? — 그림 이야기 ─────────
+  // 쪽마다 움직이는 작은 그림(이모지 조합, 깜빡임은 2.4초에 한 번 이하)
+  var SCN = [
+    [['🎄', 40, 38, 86, 0], ['🎁', 24, 76, 40, 1], ['🎁', 64, 78, 44, 2], ['⭐', 12, 8, 30, 0, 1], ['✨', 82, 12, 28, 1, 1], ['⛄', 80, 60, 56, 2]],
+    [['⭐', 50, 6, 56, 0, 1], ['🛖', 50, 62, 80, 0], ['🐑', 24, 78, 42, 1], ['🐑', 76, 80, 40, 2], ['✨', 18, 20, 26, 1, 1], ['✨', 84, 26, 26, 2, 1]],
+    [['🎁', 30, 70, 70, 0], ['💝', 52, 40, 50, 1], ['🎁', 72, 72, 64, 2], ['🤝', 50, 76, 40, 1], ['✨', 14, 18, 28, 0, 1], ['✨', 86, 22, 28, 2, 1]],
+    [['🌙', 82, 14, 46, 0], ['🛷', 38, 28, 70, 0], ['🦌', 18, 32, 56, 1], ['🎅', 62, 30, 56, 2], ['🏠', 50, 74, 60, 0], ['✨', 12, 10, 24, 1, 1]],
+    [['💌', 30, 52, 70, 0], ['😊', 56, 44, 66, 1], ['🔔', 78, 28, 52, 2], ['🎄', 18, 76, 48, 1], ['✨', 50, 12, 28, 0, 1], ['✨', 88, 60, 24, 2, 1]]
+  ];
+  function scene(i) {
+    return '<div class="xp-scene" aria-hidden="true"><div class="g"></div>' + SCN[i % SCN.length].map(function (o) {
+      return '<span class="o' + (o[5] ? ' tw' : '') + '" style="left:' + o[1] + '%;top:' + o[2] + '%;font-size:' + o[3] + 'px;transform:translate(-50%,-50%);animation-delay:' + (o[4] * 0.7) + 's">' + o[0] + '</span>';
+    }).join('') + '</div>';
+  }
   var EDU = [
     { e: '🎄', t: '12월 25일은 크리스마스예요.', s: '크리스마스는 성탄절이라고도 해요. 우리나라에서는 학교에 오지 않고 쉬는 날(공휴일)이에요.' },
     { e: '🌟', t: '아기 예수님이 태어난 것을 기뻐하는 날이에요.', s: '기독교에서 예수님이 태어난 날로 기념해요. 믿는 마음은 사람마다 달라요. 서로의 마음을 존중해요.' },
@@ -134,7 +153,7 @@
     var i = 0;
     function draw() {
       var d = EDU[i];
-      body.innerHTML = '<div class="xp-emo xp-star">' + d.e + '</div><p class="xp-big">' + esc(d.t) + '</p><p class="xp-txt">' + esc(d.s) + '</p>' +
+      body.innerHTML = scene(i) + '<p class="xp-big">' + esc(d.t) + '</p><p class="xp-txt">' + esc(d.s) + '</p>' +
         '<div class="xp-dots">' + EDU.map(function (_, k) { return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
         '<div class="xp-row"><button class="xp-btn" data-a="prev"' + (i === 0 ? ' disabled' : '') + '>◀ 앞</button><button class="xp-btn" data-a="say">🔊 읽어 줘요</button>' +
         '<button class="xp-btn" data-a="next">' + (i === EDU.length - 1 ? '끝 ✔' : '다음 ▶') + '</button></div>';
