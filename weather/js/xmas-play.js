@@ -63,6 +63,7 @@
       '.xp-door.today{box-shadow:0 0 0 5px #ffd23f,0 6px 18px #0006;animation:xpG 2.6s ease-in-out infinite}' +
       '.xp-door .tg{position:absolute;bottom:6px;right:8px;background:#ffd23f;color:#5a3a00;font-style:normal;font-weight:800;font-size:14px;border-radius:10px;padding:1px 8px;z-index:2}' +
       '@keyframes xpG{50%{box-shadow:0 0 0 9px #ffd23f88,0 6px 18px #0006}}' +
+      '.xp-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px 12px;background:#fff3c4;border-top:3px solid #1f6b3c;font-size:clamp(14px,1.8vw,18px);color:#5a3a00}.xp-foot .xp-btn{min-height:40px;font-size:clamp(14px,1.8vw,18px);padding:4px 14px}' +
       '.xp-vrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}.xp-vb{border-color:#ffd23f!important;background:#fff8dc}.xp-vb.on{background:#ffd23f}' +
       '.xp-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;width:100%}' +
       '.xp-vc{font-family:inherit;display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:3px solid #1f6b3c;border-radius:16px;padding:6px;cursor:pointer;color:#3b2a1c}' +
@@ -343,6 +344,7 @@
   ];
 
   function home() {
+    clearFoot();
     var body = root.querySelector('.xp-body'), title = root.querySelector('h2');
     title.textContent = '🎅 산타 마을 달력';
     var back = root.querySelector('[data-a="back"]'); back.hidden = true;
@@ -415,6 +417,7 @@
     body.querySelectorAll('.xp-vb').forEach(function (b) { b.onclick = function () { videos(b.dataset.v); }; });
   }
   function play(V, i, kind) {
+    clearFoot();
     var v = V.list[i], body = root.querySelector('.xp-body');
     body.style.justifyContent = 'center';
     body.innerHTML = '<div class="xp-vwrap"><iframe id="xpYt" src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(global.location.origin) + '" title="' + esc(v.t) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
@@ -433,11 +436,21 @@
     };
     global.addEventListener('message', h);
   }
+  // 문마다 어울리는 영상(위치는 VIDS 목록 번호): 눌러서 보고 싶을 때만 열려요
+  var DOORV = { count: [['song', 11]], box: [['more', 5]], carol: [['song', 0], ['song', 8], ['song', 14]], pat: [['more', 13]], bingo: [['song', 6]], word: [['more', 7]], tree: [['more', 12], ['more', 4]], merry: [['more', 8], ['more', 9], ['more', 10]] };
+  function clearFoot() { var f = root && root.querySelector('.xp-foot'); if (f) f.parentNode.removeChild(f); }
   function go(a) {
-    stopSay();
+    stopSay(); clearFoot();
     var body = root.querySelector('.xp-body'), back = root.querySelector('[data-a="back"]');
     root.querySelector('h2').textContent = a.icon + ' ' + a.name; back.hidden = false;
     a.run(body, { home: home });
+    var dv = DOORV[a.id];
+    if (dv && root) {
+      var ft = document.createElement('div'); ft.className = 'xp-foot';
+      ft.innerHTML = '<span>🎬 같이 보면 좋아요</span>' + dv.map(function (d, k) { var v = VIDS[d[0]].list[d[1]]; return '<button class="xp-btn xp-vb" data-k="' + k + '">' + esc(v.t) + '</button>'; }).join('');
+      ft.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var d = dv[+b.dataset.k]; clearFoot(); play(VIDS[d[0]], d[1], d[0]); }; });
+      root.querySelector('.xp-card').appendChild(ft);
+    }
   }
 
   function close() {
