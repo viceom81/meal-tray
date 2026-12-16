@@ -80,7 +80,13 @@
       '#xmasLayer .xmas-sign .t{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Jua,\'Malgun Gothic\',sans-serif;line-height:1.1;color:#5a2d12;white-space:nowrap}' +
       '#xmasLayer .xmas-sign .go{position:absolute;left:3.4%;top:9.9%;width:92.4%;height:40.3%;pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}' +
       '#xmasLayer .xmas-sign .go:focus-visible{outline:4px solid #c0392b;border-radius:14px}' +
-      'html.mg-zoom #xmasLayer .xmas-sign{visibility:hidden!important}';
+      // 나무 꼭대기 별 두 개 — 왼쪽=크리스마스 노래 영상, 오른쪽=이야기·율동·만들기 영상(그림 좌표 2400×1000 → 무대 좌표 ×1.2, 왼쪽 -480, 위 -60)
+      '#xmasLayer .xmas-star{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:opacity 1s ease}' +
+      '#xmasLayer .xmas-star::after{content:"";position:absolute;inset:6px;border-radius:50%;box-shadow:0 0 0 0 #ffe27a;animation:xmStar 2.8s ease-in-out infinite}' +
+      '@keyframes xmStar{0%,100%{box-shadow:0 0 6px 2px #ffe27a66}50%{box-shadow:0 0 18px 8px #ffe27acc}}' +
+      '#xmasLayer .xmas-star:focus-visible{outline:4px solid #c0392b}' +
+      '@media (prefers-reduced-motion:reduce){#xmasLayer .xmas-star::after{animation:none;box-shadow:0 0 12px 4px #ffe27a99}}html.fx-lite #xmasLayer .xmas-star::after{animation:none;box-shadow:0 0 12px 4px #ffe27a99}' +
+      'html.mg-zoom #xmasLayer .xmas-star{visibility:hidden!important}';
     document.head.appendChild(css);
     var sg = document.createElement('div'); sg.className = 'xmas-sign'; sg.id = 'xmasSign';
     // 칸 좌표(이정표 SVG 145×213 기준): 제목 x14 y30 w116 h46 · 알약 x42 y78 w77 h20 · 「크리스마스까지」 x13 y127 w118 h18 · 「D-」 x17 y147 w42 h24 · 숫자 x61 y145 w58 h28
@@ -91,6 +97,12 @@
       '<button class="go" type="button" aria-label="크리스마스 놀이터 열기"></button>';
     sg.querySelector('.go').addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.open(); });
     layer.appendChild(sg);
+    [['song', 349, 326, '크리스마스 노래 영상 보기(왼쪽 별)'], ['more', 450, 381, '크리스마스 이야기·율동·만들기 영상 보기(오른쪽 별)']].forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'xmas-star'; b.setAttribute('aria-label', d[3]); b.dataset.k = d[0];
+      b.style.left = (d[1] * 1.2 - 480) + 'px'; b.style.top = (d[2] * 1.2 - 60) + 'px';
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.videos(d[0]); });
+      layer.appendChild(b);
+    });
     return layer;
   }
 
@@ -99,6 +111,7 @@
     var sg = document.getElementById('xmasSign');
     if (!sg) { if (!on || !ensureLayer()) return; sg = document.getElementById('xmasSign'); if (!sg) return; }
     sg.style.opacity = on ? '1' : '0';
+    Array.prototype.forEach.call(document.querySelectorAll('#xmasLayer .xmas-star'), function (b) { b.style.opacity = on ? '1' : '0'; b.style.pointerEvents = on ? 'auto' : 'none'; });
     var t = now(), y = t.getFullYear(), n = Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, t.getMonth(), t.getDate())) / 86400000);
     if (FORCE && !/^\d+$/.test(FORCE) && n < 0) n = 8;
     var num = sg.querySelector('#xmasDn'), dm = sg.querySelector('#xmasDm');
