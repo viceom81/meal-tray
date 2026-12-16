@@ -8,7 +8,7 @@
  *   새 활동을 더하려면 ACTS 에 한 줄 넣으면 돼요 — 날짜가 되면 저절로 열리고, 그 전에는 「n월 n일에 열려요」로 잠겨 있어요.
  *   ?xmas=all 이면 전부 열려요(점검용). ?xmas=off 면 나무 누르기 자체가 없어요.
  *
- * 규칙: 인터넷 요청 없음 · 학생 이름·사진·기록 저장 없음 · 소리는 눌렀을 때만(자동 재생 없음) ·
+ * 규칙: 인터넷 요청은 유튜브 영상 모음(별)을 열 때만(youtube-nocookie 퍼가기·썸네일) · 학생 이름·사진·기록 저장 없음 · 소리는 눌렀을 때만(자동 재생 없음) ·
  *       깜빡임 없음(움직임은 천천히 커졌다 작아지는 정도, prefers-reduced-motion 이면 멈춤) · 눈·날씨 그림은 만들지 않아요.
  */
 (function (global) {
@@ -63,6 +63,15 @@
       '.xp-door.today{box-shadow:0 0 0 5px #ffd23f,0 6px 18px #0006;animation:xpG 2.6s ease-in-out infinite}' +
       '.xp-door .tg{position:absolute;bottom:6px;right:8px;background:#ffd23f;color:#5a3a00;font-style:normal;font-weight:800;font-size:14px;border-radius:10px;padding:1px 8px;z-index:2}' +
       '@keyframes xpG{50%{box-shadow:0 0 0 9px #ffd23f88,0 6px 18px #0006}}' +
+      '.xp-vrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}.xp-vb{border-color:#ffd23f!important;background:#fff8dc}.xp-vb.on{background:#ffd23f}' +
+      '.xp-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;width:100%}' +
+      '.xp-vc{font-family:inherit;display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:3px solid #1f6b3c;border-radius:16px;padding:6px;cursor:pointer;color:#3b2a1c}' +
+      '.xp-vc .th{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#2a4a3a}.xp-vc .th img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.xp-vc .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#c0392bcc;color:#fff;font-style:normal;display:flex;align-items:center;justify-content:center}' +
+      '.xp-vc em{position:absolute;right:6px;bottom:4px;background:#000a;color:#fff;font-style:normal;font-size:13px;border-radius:6px;padding:0 6px}' +
+      '.xp-vc b{font-size:clamp(15px,1.8vw,19px);line-height:1.25}.xp-vc small{color:#6b5646;font-size:13px}' +
+      '.xp-vwrap{width:min(860px,100%);aspect-ratio:16/9;max-height:56vh;background:#000;border-radius:14px;overflow:hidden}.xp-vwrap iframe{width:100%;height:100%;border:0;display:block}' +
+      '.xp-vt{margin:0;font-size:clamp(16px,2vw,22px);color:#3b2a1c}.xp-vf{margin:0;font-size:12px;color:#8a7a68}' +
       '.xp-dots-l{margin:0;font-size:clamp(18px,2.4vw,26px);color:#6b5646}.xp-q{min-height:90px}' +
       '.xp-orn{font-size:clamp(34px,6vw,62px);line-height:1.4;letter-spacing:4px}.xp-grp{display:inline-block;border:4px dashed #c0392b;border-radius:18px;padding:2px 10px;margin:4px}.xp-qm{display:inline-block;background:#fff3c4;border-radius:12px;padding:0 10px}' +
       '.xp-opt{min-width:110px;font-size:clamp(24px,3.4vw,40px)}.xp-opt.good{background:#d9f3e3;border-color:#1f9d55}.xp-opt.bad{background:#f3dada;border-color:#c0392b}' +
@@ -334,7 +343,9 @@
     var body = root.querySelector('.xp-body'), title = root.querySelector('h2');
     title.textContent = '🎅 산타 마을 달력';
     var back = root.querySelector('[data-a="back"]'); back.hidden = true;
-    body.innerHTML = '<div class="xp-home"><p class="xp-txt" style="margin:0 0 10px;text-align:center">날마다 문이 하나씩 열려요. 열린 문을 눌러요! 🎁</p><div class="xp-doors"></div></div>';
+    body.innerHTML = '<div class="xp-home"><p class="xp-txt" style="margin:0 0 10px;text-align:center">날마다 문이 하나씩 열려요. 열린 문을 눌러요! 🎁</p><div class="xp-vrow"><button class="xp-btn xp-vb" data-v="song">🎵 크리스마스 노래 영상</button><button class="xp-btn xp-vb" data-v="more">🎬 이야기·율동·만들기 영상</button></div><div class="xp-doors"></div></div>';
+    body.style.justifyContent = '';
+    body.querySelectorAll('.xp-vb').forEach(function (b) { b.onclick = function () { videos(b.dataset.v); }; });
     var g = body.querySelector('.xp-doors');
     var COLORS = ['#c0392b', '#1f8a4c', '#2a6fb5', '#d9822b', '#8e44ad', '#16919b', '#b5373f', '#3b7d2a', '#c79a00'];
     var openList = ACTS.filter(isOpen), last = openList.length ? openList[openList.length - 1] : null;
@@ -346,6 +357,78 @@
       if (op) b.onclick = function () { go(a); }; else b.disabled = true;
       g.appendChild(b);
     });
+  }
+  // 유튜브 모음(유치원·초등 저학년용). 학교 PC에서 영상 페이지를 열어 재생·퍼가기 허용·가족 시청 가능을 확인한 것만 넣었어요(2026-12-17).
+  // 영상 저작권은 만든 곳에 있어요. 넣고 빼려면 아래 목록 한 줄만 고치면 돼요.
+  var VIDS = {
+    song: { title: '🎵 크리스마스 노래', list: [
+    {id:'tUoS_Lg__7I',t:'징글벨',c:'핑크퐁',l:'2:03',g:'노래'},
+    {id:'od4p2QVkAyg',t:'달려라 산타와 크리스마스 사슴',c:'핑크퐁',l:'1:54',g:'노래'},
+    {id:'m-LCzEpLAFI',t:'정글벨 (정글 동물과 산타)',c:'핑크퐁',l:'1:58',g:'노래'},
+    {id:'E18quNLJLlM',t:'구해줘! 산타 구출 대작전',c:'핑크퐁',l:'3:27',g:'노래'},
+    {id:'834S88Ix9O4',t:'울면안돼',c:'톰토미',l:'2:28',g:'노래'},
+    {id:'hd1d90yCdH0',t:'루돌프사슴코',c:'톰토미',l:'2:12',g:'노래'},
+    {id:'grmbM0dDBPk',t:'산타할아버지 우리 마을에',c:'꼬미꼬미',l:'1:13',g:'노래'},
+    {id:'sv_cKYrt-Qc',t:'루돌프사슴코',c:'꼬미꼬미',l:'2:20',g:'노래'},
+    {id:'Nse047Y9tzc',t:'고요한 밤 거룩한 밤',c:'꼬미꼬미',l:'1:52',g:'노래'},
+    {id:'R_OCP6zqsT4',t:'스노우볼',c:'뽀로로',l:'3:22',g:'노래'},
+    {id:'nXnixBk391U',t:'Jingle Bells (영어동요)',c:'뽀로로',l:'1:53',g:'노래'},
+    {id:'2BMHuAgswHo',t:'축하해요 기쁜 크리스마스',c:'베베핀',l:'3:20',g:'노래'},
+    {id:'52VfPxEwons',t:'크리스마스 아침송',c:'베베핀',l:'3:36',g:'노래'},
+    {id:'eQ34DSTjsLQ',t:'Jingle Bells',c:'Super Simple Songs',l:'3:10',g:'노래'},
+    {id:'VJXg2xmdG7k',t:'Jingle Jingle Little Bell',c:'Super Simple Songs',l:'2:27',g:'노래'}
+    ] },
+    more: { title: '🎬 이야기·율동·만들기', list: [
+    {id:'ERf7VpFsH6I',t:'크리스마스 트리는 왜 만들까?',c:'주니토니',l:'4:36',g:'알아봐요'},
+    {id:'Qt4zmvlK-Ds',t:'성탄절 크리스마스 알아보기',c:'초기공tv',l:'3:59',g:'알아봐요'},
+    {id:'i92vj-uPUr4',t:'크리스마스가 궁금한 다은이 일기',c:'콩냥교실',l:'5:10',g:'알아봐요'},
+    {id:'lYlnPUMZrPo',t:'꼬마 신선 타오 – 산타할아버지와 크리스마스',c:'EBS 키즈',l:'11:16',g:'이야기'},
+    {id:'oFujTF8N-mc',t:'크리스마스 전날 밤',c:'핑크퐁',l:'4:28',g:'이야기'},
+    {id:'23eOwmZB3Yg',t:'구두쇠 스크루지 할아버지',c:'핑크퐁',l:'5:33',g:'이야기'},
+    {id:'S7GXZFeEe3w',t:'호두까기 인형',c:'핑크퐁',l:'5:03',g:'이야기'},
+    {id:'l48JakT6ICw',t:'크리스마스 뮤지컬 동화',c:'베베핀',l:'5:31',g:'이야기'},
+    {id:'nHddR9u6wCY',t:'메리 트위스트마스 체조',c:'핑크퐁',l:'1:49',g:'율동'},
+    {id:'fzWFFwm1h0A',t:'S-A-N-T-A 체조',c:'핑크퐁',l:'1:55',g:'율동'},
+    {id:'9NLxyJavtYw',t:'오늘은 크리스마스 체조',c:'핑크퐁',l:'2:15',g:'율동'},
+    {id:'pl5rTlkCweo',t:'튼튼쌤 율동체조교실 크리스마스',c:'핑크퐁',l:'10:29',g:'율동'},
+    {id:'fBi2dwq51lQ',t:'크리스마스 트리 협동작품 만들기',c:'꿈틀이',l:'2:13',g:'만들기'},
+    {id:'823lljDelsU',t:'제일 쉬운 크리스마스 리스 종이접기',c:'색종이 연구소',l:'1:57',g:'만들기'},
+    {id:'VYSrjkbRxYM',t:'쉬운 크리스마스 리스 종이접기',c:'색종이 연구소',l:'4:44',g:'만들기'}
+    ] }
+  };
+  var vidFrame = null;
+  function ytThumb(id) { return 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; }
+  function videos(kind) {
+    open();
+    stopSay();
+    var V = VIDS[kind] || VIDS.song, kind = VIDS[kind] ? kind : 'song', body = root.querySelector('.xp-body'), back = root.querySelector('[data-a="back"]');
+    root.querySelector('h2').textContent = V.title; back.hidden = false;
+    vidFrame = null;
+    body.style.justifyContent = 'flex-start';
+    body.innerHTML = '<div class="xp-vrow"><button class="xp-btn xp-vb' + (kind === 'song' ? ' on' : '') + '" data-v="song">🎵 노래</button><button class="xp-btn xp-vb' + (kind === 'more' ? ' on' : '') + '" data-v="more">🎬 이야기·율동·만들기</button></div><div class="xp-vgrid">' + V.list.map(function (v, i) {
+      return '<button class="xp-vc" data-i="' + i + '" aria-label="영상: ' + esc(v.t) + '"><span class="th"><img src="' + ytThumb(v.id) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"><i class="pl">▶</i><em>' + esc(v.l) + '</em></span><b>' + esc(v.t) + '</b><small>' + esc(v.c) + (v.g ? ' · ' + esc(v.g) : '') + '</small></button>';
+    }).join('') + '</div>';
+    body.querySelectorAll('.xp-vc').forEach(function (b) { b.onclick = function () { play(V, +b.dataset.i, kind); }; });
+    body.querySelectorAll('.xp-vb').forEach(function (b) { b.onclick = function () { videos(b.dataset.v); }; });
+  }
+  function play(V, i, kind) {
+    var v = V.list[i], body = root.querySelector('.xp-body');
+    body.style.justifyContent = 'center';
+    body.innerHTML = '<div class="xp-vwrap"><iframe id="xpYt" src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(global.location.origin) + '" title="' + esc(v.t) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+      '<p class="xp-vt">' + esc(v.t) + ' · ' + esc(v.c) + '</p><div class="xp-row"><button class="xp-btn" data-a="vl">◀ 영상 목록</button>' + (i < V.list.length - 1 ? '<button class="xp-btn" data-a="vn">다음 영상 ▶</button>' : '') + '</div>' +
+      '<p class="xp-vf">유튜브 개인정보 보호 모드(youtube-nocookie.com)로 재생 · 영상 저작권은 만든 곳에 있어요</p>';
+    body.querySelector('[data-a="vl"]').onclick = function () { videos(kind); };
+    var nx = body.querySelector('[data-a="vn"]'); if (nx) nx.onclick = function () { play(V, i + 1, kind); };
+    var f = body.querySelector('#xpYt'); vidFrame = f;
+    f.addEventListener('load', function () { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*'); } catch (e) {} });
+    var h = function (e) {
+      if (vidFrame !== f) { global.removeEventListener('message', h); return; }
+      if (!f.contentWindow || e.source !== f.contentWindow) return;
+      var d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
+      var st = d && (d.event === 'onStateChange' ? d.info : (d.info && d.info.playerState));
+      if (st === 0) { global.removeEventListener('message', h); videos(kind); } // 끝나면 유튜브 추천 화면 대신 우리 목록으로
+    };
+    global.addEventListener('message', h);
   }
   function go(a) {
     stopSay();
@@ -374,5 +457,5 @@
     home();
     return true;
   }
-  global.JMXmasPlay = { open: open, close: close, acts: function () { return ACTS.slice(); } };
+  global.JMXmasPlay = { open: open, videos: videos, close: close, acts: function () { return ACTS.slice(); } };
 })(window);
