@@ -1,13 +1,16 @@
 /*
- * xmas-deco.js — 크리스마스 꾸미기(정문 앞 왼쪽 겨울나무 두 그루) · 서울정문학교 상황판
+ * xmas-deco.js — 크리스마스 꾸미기(정문 앞 왼쪽 나무 두 그루 → 광장 크리스마스 트리) · 서울정문학교 상황판
  * ------------------------------------------------------------------------------------------------
- * 선생님 요청(2026-12-16): 왼쪽 나무 두 그루를 날마다 조금씩 꾸미고, 금요일(12/18)부터 산타가 여러 모습으로 나와요.
- *  · 그림: img/xmas/*.svg (안티그래비티 시안) — 겨울 나무 그림(img/season/wide/winter.png, 2400×1000)과 같은 좌표계예요.
- *    계절 층과 똑같이 left:-480px · top:-60px · 2880×1200 으로 놓으면 16:9·넓은 화면·세로 화면 모두 나무 위에 딱 겹쳐요.
+ * 선생님 요청(2026-12-16): 빈 가지 겨울나무는 꾸며도 허전해요. 이번 크리스마스 시즌만 크기·자리는 비슷하게,
+ *   시청·광장에 세우는 풍성한 전나무 트리 두 그루로 바꾸고 날마다 조금씩 꾸며요. 금요일(12/18)부터 산타가 여러 모습으로 나와요.
+ *  · 시즌 동안 계절 층의 겨울 그림을 빈 가지 나무만 지운 그림(img/season/…/winter_xmas.png, winter_snow_xmas.png)으로 바꾸고
+ *    (화분은 그대로), 그 자리에 트리 그림(img/xmas/tree_*.svg, 안티그래비티 시안)을 얹어요. 시즌이 끝나면 원래 그림으로 돌아가요.
+ *  · 그림 좌표: 겨울 나무 그림(img/season/wide/winter.png, 2400×1000)과 같은 좌표계.
+ *    계절 층과 똑같이 left:-480px · top:-60px · 2880×1200 으로 놓으면 16:9·넓은 화면·세로 화면 모두 같은 자리에 맞아요.
  *  · 날짜(상황판 시계 JMBoard.now, 점검용 ?date= 따름)
- *      12/16 1일째(갈런드·오너먼트·별) → 12/17 2일째(+꼬마전구·리본) →
- *      12/18~12/25 3일째(+리스·선물상자) + 눈사람 + 산타(날마다 손 흔들기 → 선물 자루 → 굴뚝 차례로)
- *    그 밖의 날에는 아무것도 보이지 않아요.
+ *      12/16 1일째(트리 + 전구 줄·별) → 12/17 2일째(+큰 공·리본) →
+ *      12/18~12/25 3일째(+선물 상자) + 눈사람 + 산타(날마다 손 흔들기 → 선물 자루 → 굴뚝 차례로)
+ *    그 밖의 날에는 아무것도 바꾸지 않아요.
  *  · 내리는 눈·건물 전구는 넣지 않아요(실제 날씨를 헷갈리지 않게).
  *  · 다른 학교 화면, 계절 그림이 겨울이 아닐 때는 끔.
  * 점검: ?xmas=off(끄기) · ?xmas=1|2|3|snowman|wave|sack|chimney(그 단계 보기) · ?date=2026-12-19
@@ -17,17 +20,19 @@
   var Q = new URLSearchParams(global.location.search);
   var FORCE = (Q.get('xmas') || '').toLowerCase();
   if (FORCE === 'off') return;
-  var V = '20261216-1';
+  var V = global.APP_V || '20261216-2';
   var BASE = 'img/xmas/';
   var SANTAS = ['santa_wave', 'santa_sack', 'santa_chimney'];
-  var layer = null, shown = '';
+  var RE_ON = /(img\/season\/(?:wide\/|tall\/)?winter(?:_snow)?)(\.png)/;      // 원래 겨울 그림
+  var RE_OFF = /(img\/season\/(?:wide\/|tall\/)?winter(?:_snow)?)_xmas(\.png)/; // 나무를 지운 그림
+  var layer = null, shown = '', active = false;
 
   function now() { return global.JMBoard && global.JMBoard.now ? global.JMBoard.now() : new Date(); }
 
   // 오늘 보일 그림 목록
   function pick() {
-    var d1 = ['deco_day1'], d2 = d1.concat('deco_day2'), d3 = d2.concat('deco_day3', 'snowman');
-    var f = { '1': d1, '2': d2, '3': d2.concat('deco_day3'), snowman: d3, wave: d3.concat('santa_wave'), sack: d3.concat('santa_sack'), chimney: d3.concat('santa_chimney') };
+    var d1 = ['tree_base', 'tree_lights'], d2 = d1.concat('tree_balls'), d3 = d2.concat('tree_gifts', 'snowman');
+    var f = { '1': d1, '2': d2, '3': d2.concat('tree_gifts'), snowman: d3, wave: d3.concat('santa_wave'), sack: d3.concat('santa_sack'), chimney: d3.concat('santa_chimney') };
     if (f[FORCE]) return f[FORCE];
     var t = now(), m = t.getMonth() + 1, day = t.getDate();
     if (m !== 12 || day < 16 || day > 25) return [];
@@ -38,8 +43,18 @@
 
   function seasonOk() {
     if (global.JMSchool && !global.JMSchool.isDefault) return false; // 정문 앞모습에만 맞춘 그림
-    var s = document.querySelector('#seasonLayer img:not(.out)');
+    var s = document.querySelector('#seasonLayer img:not(.out)') || document.querySelector('#seasonLayer img');
     return !!(s && /img\/season\/(?:wide\/|tall\/)?winter/.test(s.getAttribute('src') || ''));
+  }
+
+  // 계절 층 겨울 그림: 시즌 동안은 빈 가지 나무를 지운 그림으로, 끝나면 원래 그림으로
+  function swapSeason() {
+    [].slice.call(document.querySelectorAll('#seasonLayer img')).forEach(function (im) {
+      var s = im.getAttribute('src') || '', nu = s;
+      if (active && RE_ON.test(s) && !RE_OFF.test(s)) nu = s.replace(RE_ON, '$1_xmas$2');
+      else if (!active && RE_OFF.test(s)) nu = s.replace(RE_OFF, '$1$2');
+      if (nu !== s) im.setAttribute('src', nu);
+    });
   }
 
   function ensureLayer() {
@@ -65,6 +80,8 @@
 
   function apply() {
     var list = seasonOk() ? pick() : [];
+    active = list.length > 0;
+    swapSeason();
     var key = list.join(',');
     if (key === shown) return;
     if (!ensureLayer()) return;
@@ -75,9 +92,10 @@
       if (!keep[im.dataset.n]) { im.classList.add('out'); setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); }, 1100); }
       else delete keep[im.dataset.n];
     });
-    list.forEach(function (n) {
+    list.forEach(function (n, i) {
       if (!keep[n]) return;
       var im = new Image(); im.alt = ''; im.className = 'out'; im.dataset.n = n; im.decoding = 'async';
+      im.style.zIndex = String(i + 1); // 쌓는 차례(트리 → 전구 → 공 → 선물 → 눈사람 → 산타)
       im.src = BASE + n + '.svg?v=' + V;
       var show = function () { layer.appendChild(im); requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.remove('out'); }); }); };
       if (im.decode) im.decode().then(show, show); else im.onload = show;
@@ -88,7 +106,7 @@
     apply();
     setInterval(apply, 30000); // 계절 그림이 늦게 뜨거나 자정이 지나면 다시 봐요
     var season = document.getElementById('seasonLayer');
-    if (season && global.MutationObserver) new MutationObserver(function () { setTimeout(apply, 50); }).observe(season, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'class'] });
+    if (season && global.MutationObserver) new MutationObserver(function () { apply(); }).observe(season, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   global.JMXmas = { apply: apply, pick: pick };

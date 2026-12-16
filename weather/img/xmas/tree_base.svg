@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <defs>
+    <linearGradient id="tb-treeGrad" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#2E7852"/>
+      <stop offset="55%" stop-color="#226040"/>
+      <stop offset="100%" stop-color="#17462E"/>
+    </linearGradient>
+    <linearGradient id="tb-treeBackGrad" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#296E4B"/>
+      <stop offset="55%" stop-color="#1E5739"/>
+      <stop offset="100%" stop-color="#143F29"/>
+    </linearGradient>
+    <linearGradient id="tb-planterGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D45347"/>
+      <stop offset="55%" stop-color="#BE3F35"/>
+      <stop offset="100%" stop-color="#9A2E26"/>
+    </linearGradient>
+    <linearGradient id="tb-trunkGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7D5842"/>
+      <stop offset="100%" stop-color="#56392A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Shadows (between pots at 235 and 565) -->
+  <ellipse cx="349" cy="887" rx="84" ry="12" fill="#C2CCD4" opacity="0.72"/>
+  <ellipse cx="450" cy="887" rx="78" ry="11" fill="#C2CCD4" opacity="0.68"/>
+
+  <!-- Tree 2 (Right, Slightly Shorter, Behind Tree 1) -->
+  <g id="tb-tree2" stroke="#3E2D24" stroke-linejoin="round">
+    <!-- Red-Gold Round Planter Skirt Base -->
+    <g stroke-width="2.5">
+      <path d="M 414 846 L 486 846 L 494 883 Q 450 890 406 883 Z" fill="url(#tb-planterGrad)"/>
+      <path d="M 411 858 Q 450 865 489 858 L 490 866 Q 450 873 410 866 Z" fill="#E6B64A"/>
+      <rect x="408" y="838" width="84" height="10" rx="5" fill="#E6B64A"/>
+      <!-- Trunk Connecting Planter to Lower Boughs -->
+      <rect x="438" y="822" width="24" height="22" rx="3" fill="url(#tb-trunkGrad)"/>
+    </g>
+
+    <!-- 5 Full Layered Cone Evergreen Tiers (apex y=396, base y=840, x=374..526) -->
+    <g stroke-width="2.6">
+      <path d="M 450 740 C 482 778 506 810 526 830 C 504 842 478 844 450 843 C 422 844 396 842 374 830 C 394 810 418 778 450 740 Z" fill="url(#tb-treeBackGrad)"/>
+      <path d="M 450 656 C 478 692 500 726 516 752 C 496 764 474 766 450 765 C 426 766 404 764 384 752 C 400 726 422 692 450 656 Z" fill="url(#tb-treeBackGrad)"/>
+      <path d="M 450 572 C 474 606 492 640 505 668 C 487 678 469 680 450 679 C 431 680 413 678 395 668 C 408 640 426 606 450 572 Z" fill="url(#tb-treeBackGrad)"/>
+      <path d="M 450 488 C 469 522 483 554 493 584 C 478 593 465 595 450 594 C 435 595 422 593 407 584 C 417 554 431 522 450 488 Z" fill="url(#tb-treeBackGrad)"/>
+      <path d="M 450 396 C 464 432 474 468 481 498 C 470 506 460 508 450 507 C 440 508 430 506 419 498 C 426 468 436 432 450 396 Z" fill="url(#tb-treeBackGrad)"/>
+    </g>
+  </g>
+
+  <!-- Tree 1 (Left, Taller Plaza Fir Tree, Foreground) -->
+  <g id="tb-tree1" stroke="#3E2D24" stroke-linejoin="round">
+    <!-- Red-Gold Round Planter Skirt Base -->
+    <g stroke-width="2.5">
+      <path d="M 310 844 L 388 844 L 397 884 Q 349 892 301 884 Z" fill="url(#tb-planterGrad)"/>
+      <path d="M 307 856 Q 349 864 391 856 L 392 865 Q 349 873 306 865 Z" fill="#E6B64A"/>
+      <rect x="303" y="836" width="92" height="10.5" rx="5.2" fill="#E6B64A"/>
+      <!-- Trunk Connecting Planter to Lower Boughs -->
+      <rect x="336" y="820" width="26" height="22" rx="3" fill="url(#tb-trunkGrad)"/>
+    </g>
+
+    <!-- 6 Full Layered Cone Evergreen Tiers (apex y=342, base y=840, x=264..434) -->
+    <g stroke-width="2.6">
+      <path d="M 349 730 C 384 770 412 806 434 828 C 410 842 380 844 349 843 C 318 844 288 842 264 828 C 286 806 314 770 349 730 Z" fill="url(#tb-treeGrad)"/>
+      <path d="M 349 642 C 380 680 404 716 423 744 C 401 756 376 758 349 757 C 322 758 297 756 275 744 C 294 716 318 680 349 642 Z" fill="url(#tb-treeGrad)"/>
+      <path d="M 349 556 C 376 592 396 628 411 658 C 392 669 371 671 349 670 C 327 671 306 669 287 658 C 302 628 322 592 349 556 Z" fill="url(#tb-treeGrad)"/>
+      <path d="M 349 476 C 371 510 387 544 398 574 C 382 584 366 586 349 585 C 332 586 316 584 300 574 C 311 544 327 510 349 476 Z" fill="url(#tb-treeGrad)"/>
+      <path d="M 349 404 C 366 436 378 468 385 494 C 373 503 361 505 349 504 C 337 505 325 503 313 494 C 320 468 332 436 349 404 Z" fill="url(#tb-treeGrad)"/>
+      <path d="M 349 342 C 360 370 368 398 372 422 C 364 429 357 430 349 430 C 341 430 334 429 326 422 C 330 398 338 370 349 342 Z" fill="url(#tb-treeGrad)"/>
+    </g>
+  </g>
+</svg>
