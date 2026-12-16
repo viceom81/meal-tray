@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <defs>
+    <linearGradient id="tl-starGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF0A8"/>
+      <stop offset="100%" stop-color="#DFA12C"/>
+    </linearGradient>
+    <radialGradient id="tl-starGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE68A" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#F2BC49" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#F2BC49" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tl-bulbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF8D2" stop-opacity="0.96"/>
+      <stop offset="48%" stop-color="#F4C24E" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#F4C24E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Tree 2 Spiral Light Strings (Starting Cleanly from Visible Right Silhouette of Tree 1) -->
+  <g id="tl-tree2-strings" fill="none" stroke-linecap="round">
+    <g stroke="#B88326" stroke-width="2.5" opacity="0.88">
+      <path d="M 432 452 Q 454 472 475 478"/>
+      <path d="M 417 540 Q 452 566 487 564"/>
+      <path d="M 412 634 Q 456 658 498 648"/>
+      <path d="M 421 726 Q 466 748 510 732"/>
+      <path d="M 431 812 Q 475 832 518 814"/>
+    </g>
+    <g stroke="#FCE394" stroke-width="5.2" stroke-dasharray="0 13">
+      <path d="M 432 452 Q 454 472 475 478"/>
+      <path d="M 417 540 Q 452 566 487 564"/>
+      <path d="M 412 634 Q 456 658 498 648"/>
+      <path d="M 421 726 Q 466 748 510 732"/>
+      <path d="M 431 812 Q 475 832 518 814"/>
+    </g>
+  </g>
+
+  <!-- Tree 2 Glowing Fairy Bulbs -->
+  <g id="tl-tree2-bulbs">
+    <g transform="translate(442,461)"><circle r="13" fill="url(#tl-bulbGlow)"/><circle r="3.5" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(464,475)"><circle r="13" fill="url(#tl-bulbGlow)"/><circle r="3.5" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(432,550)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(458,564)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(480,563)"><circle r="13" fill="url(#tl-bulbGlow)"/><circle r="3.5" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(428,642)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(458,653)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(488,650)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(440,735)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(474,742)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(502,735)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(448,819)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(484,824)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(511,816)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+  </g>
+
+  <!-- Tree 1 Spiral Light Strings -->
+  <g id="tl-tree1-strings" fill="none" stroke-linecap="round">
+    <g stroke="#B88326" stroke-width="2.5" opacity="0.88">
+      <path d="M 334 396 Q 350 412 369 415"/>
+      <path d="M 322 466 Q 352 490 381 486"/>
+      <path d="M 309 546 Q 352 574 393 566"/>
+      <path d="M 296 630 Q 352 664 405 650"/>
+      <path d="M 284 716 Q 352 752 416 734"/>
+      <path d="M 272 798 Q 352 838 426 814"/>
+    </g>
+    <g stroke="#FCE394" stroke-width="5.4" stroke-dasharray="0 13">
+      <path d="M 334 396 Q 350 412 369 415"/>
+      <path d="M 322 466 Q 352 490 381 486"/>
+      <path d="M 309 546 Q 352 574 393 566"/>
+      <path d="M 296 630 Q 352 664 405 650"/>
+      <path d="M 284 716 Q 352 752 416 734"/>
+      <path d="M 272 798 Q 352 838 426 814"/>
+    </g>
+  </g>
+
+  <!-- Tree 1 Glowing Fairy Bulbs -->
+  <g id="tl-tree1-bulbs">
+    <g transform="translate(345,407)"><circle r="13" fill="url(#tl-bulbGlow)"/><circle r="3.5" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(364,414)"><circle r="12" fill="url(#tl-bulbGlow)"/><circle r="3.4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(333,476)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(358,487)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(321,555)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(351,568)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(382,566)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(312,642)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(349,656)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(388,652)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(301,728)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(344,743)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(386,740)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(412,734)"><circle r="14" fill="url(#tl-bulbGlow)"/><circle r="3.8" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(290,810)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(335,826)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(378,826)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+    <g transform="translate(415,817)"><circle r="15" fill="url(#tl-bulbGlow)"/><circle r="4" fill="#FFFDF0" stroke="#C98D24" stroke-width="1"/></g>
+  </g>
+
+  <!-- Big Glowing Gold Stars on Both Tree Tops -->
+  <g id="tl-stars">
+    <!-- Tree 1 Star (349, 326) -->
+    <g transform="translate(349,326)">
+      <circle cx="0" cy="0" r="44" fill="url(#tl-starGlow)"/>
+      <polygon points="0,-26 6.8,-9 24.8,-8 10.6,3.4 15.4,21 0,11.2 -15.4,21 -10.6,3.4 -24.8,-8 -6.8,-9" fill="url(#tl-starGrad)" stroke="#3E2D24" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="0,-14 3.6,-4.8 13,-4.2 5.6,1.8 8.2,11 0,5.8 -8.2,11 -5.6,1.8 -13,-4.2 -3.6,-4.8" fill="#FFF8D8" opacity="0.65"/>
+    </g>
+    <!-- Tree 2 Star (450, 381) -->
+    <g transform="translate(450,381)">
+      <circle cx="0" cy="0" r="38" fill="url(#tl-starGlow)"/>
+      <polygon points="0,-23 6,-8 22,-7.2 9.4,3 13.6,18.6 0,10 -13.6,18.6 -9.4,3 -22,-7.2 -6,-8" fill="url(#tl-starGrad)" stroke="#3E2D24" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="0,-12 3.1,-4.2 11.4,-3.7 4.9,1.6 7,9.6 0,5.2 -7,9.6 -4.9,1.6 -11.4,-3.7 -3.1,-4.2" fill="#FFF8D8" opacity="0.65"/>
+    </g>
+  </g>
+</svg>

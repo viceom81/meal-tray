@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Day 3: Wrapped Gift Boxes at the Base of Both Trees (x=272..468, leaving x=470..550 free for snowman at x=510) -->
+  <g id="tg-gifts" stroke="#3E2D24" stroke-width="2.2" stroke-linejoin="round">
+    <!-- Subtle Ground Shadows Under Gifts -->
+    <ellipse cx="315" cy="888" rx="46" ry="7" fill="#C0CAD2" opacity="0.65" stroke="none"/>
+    <ellipse cx="424" cy="888" rx="48" ry="7" fill="#C0CAD2" opacity="0.65" stroke="none"/>
+
+    <!-- Under Tree 1 (x=272..358, clear of left pot at 235) -->
+    <!-- G1: Tall Cream Box with Warm Red Ribbon -->
+    <g transform="translate(272,847)">
+      <rect x="0" y="8" width="32" height="31" rx="2" fill="#F8F0DF"/>
+      <rect x="-2" y="1" width="36" height="8" rx="1.8" fill="#FDF8EE"/>
+      <rect x="13" y="1" width="6" height="38" fill="#C94A3F" stroke="none"/>
+      <rect x="0" y="8" width="32" height="31" rx="2" fill="none"/>
+      <rect x="-2" y="1" width="36" height="8" rx="1.8" fill="none"/>
+      <path d="M 16 1 C 10.5 -5 5 -4.5 5 -0.5 C 5 2 10.5 2 16 1 Z" fill="#C94A3F"/>
+      <path d="M 16 1 C 21.5 -5 27 -4.5 27 -0.5 C 27 2 21.5 2 16 1 Z" fill="#C94A3F"/>
+    </g>
+    <!-- G2: Warm Red Square Box with Gold Ribbon -->
+    <g transform="translate(302,854)">
+      <rect x="0" y="7" width="36" height="26" rx="2" fill="#C94A3F"/>
+      <rect x="-2" y="1" width="40" height="7.5" rx="1.8" fill="#DF5D51"/>
+      <rect x="15" y="1" width="6" height="32" fill="#E6B64A" stroke="none"/>
+      <rect x="0" y="17" width="36" height="5" fill="#E6B64A" stroke="none"/>
+      <rect x="0" y="7" width="36" height="26" rx="2" fill="none"/>
+      <rect x="-2" y="1" width="40" height="7.5" rx="1.8" fill="none"/>
+      <path d="M 18 1 C 12 -5 6 -4.5 6 -0.5 C 6 2 12 2 18 1 Z" fill="#E6B64A"/>
+      <path d="M 18 1 C 24 -5 30 -4.5 30 -0.5 C 30 2 24 2 18 1 Z" fill="#E6B64A"/>
+    </g>
+    <!-- G3: Small Gold Front Box with Deep Green Ribbon -->
+    <g transform="translate(334,867)">
+      <rect x="0" y="5" width="24" height="16" rx="1.8" fill="#E6B64A"/>
+      <rect x="-1.5" y="1" width="27" height="5.5" rx="1.5" fill="#F4CB6A"/>
+      <rect x="9.5" y="1" width="5" height="20" fill="#226040" stroke="none"/>
+      <rect x="0" y="5" width="24" height="16" rx="1.8" fill="none"/>
+      <rect x="-1.5" y="1" width="27" height="5.5" rx="1.5" fill="none"/>
+      <path d="M 12 1 C 8 -4 4 -3.5 4 -0.5 C 4 1.5 8 1.5 12 1 Z" fill="#226040"/>
+      <path d="M 12 1 C 16 -4 20 -3.5 20 -0.5 C 20 1.5 16 1.5 12 1 Z" fill="#226040"/>
+    </g>
+
+    <!-- Between Trees & Under Tree 2 Left/Center (x=380..468, leaving x=470..550 clear for snowman) -->
+    <!-- G4: Deep Green Box with Gold Ribbon -->
+    <g transform="translate(380,851)">
+      <rect x="0" y="7" width="34" height="28" rx="2" fill="#226040"/>
+      <rect x="-2" y="1" width="38" height="7.5" rx="1.8" fill="#2E7852"/>
+      <rect x="14" y="1" width="6" height="34" fill="#E6B64A" stroke="none"/>
+      <rect x="0" y="18" width="34" height="5" fill="#E6B64A" stroke="none"/>
+      <rect x="0" y="7" width="34" height="28" rx="2" fill="none"/>
+      <rect x="-2" y="1" width="38" height="7.5" rx="1.8" fill="none"/>
+      <path d="M 17 1 C 11.5 -5 6 -4.5 6 -0.5 C 6 2 11.5 2 17 1 Z" fill="#E6B64A"/>
+      <path d="M 17 1 C 22.5 -5 28 -4.5 28 -0.5 C 28 2 22.5 2 17 1 Z" fill="#E6B64A"/>
+    </g>
+    <!-- G5: Warm Gold Box Under Tree 2 Center (ends at x=468) -->
+    <g transform="translate(438,855)">
+      <rect x="0" y="7" width="30" height="25" rx="2" fill="#E6B64A"/>
+      <rect x="-1.5" y="1" width="33" height="7" rx="1.6" fill="#F4CB6A"/>
+      <rect x="12" y="1" width="6" height="31" fill="#C94A3F" stroke="none"/>
+      <rect x="0" y="17" width="30" height="4.8" fill="#C94A3F" stroke="none"/>
+      <rect x="0" y="7" width="30" height="25" rx="2" fill="none"/>
+      <rect x="-1.5" y="1" width="33" height="7" rx="1.6" fill="none"/>
+      <path d="M 15 1 C 10 -4.8 5 -4.2 5 -0.4 C 5 1.8 10 1.8 15 1 Z" fill="#C94A3F"/>
+      <path d="M 15 1 C 20 -4.8 25 -4.2 25 -0.4 C 25 1.8 20 1.8 15 1 Z" fill="#C94A3F"/>
+    </g>
+    <!-- G6: Small Warm Red Front Box with Cream Ribbon -->
+    <g transform="translate(410,865)">
+      <rect x="0" y="5.5" width="26" height="17.5" rx="1.8" fill="#C94A3F"/>
+      <rect x="-1.5" y="1" width="29" height="5.8" rx="1.5" fill="#DF5D51"/>
+      <rect x="10.5" y="1" width="5" height="22" fill="#F8F0DF" stroke="none"/>
+      <rect x="0" y="5.5" width="26" height="17.5" rx="1.8" fill="none"/>
+      <rect x="-1.5" y="1" width="29" height="5.8" rx="1.5" fill="none"/>
+      <path d="M 13 1 C 9 -4.2 4.5 -3.6 4.5 -0.4 C 4.5 1.6 9 1.6 13 1 Z" fill="#F8F0DF"/>
+      <path d="M 13 1 C 17 -4.2 21.5 -3.6 21.5 -0.4 C 21.5 1.6 17 1.6 13 1 Z" fill="#F8F0DF"/>
+    </g>
+  </g>
+</svg>

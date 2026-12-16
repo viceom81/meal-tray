@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1000" width="2400" height="1000">
+  <!-- Day 2: Red Ribbon Swags, Red Ribbon Bows, and Big Red & Gold Ball Ornaments -->
+
+  <!-- Red Ribbon Swags with Gold Trim on Both Trees -->
+  <g id="tba-swags" fill="none" stroke-linecap="round">
+    <!-- Tree 2 Swags (Visible Right Portion Behind Tree 1) -->
+    <g stroke="#3E2D24" stroke-width="9.5">
+      <path d="M 426 490 Q 454 510 480 492"/>
+      <path d="M 412 586 Q 454 612 494 590"/>
+      <path d="M 420 682 Q 466 706 507 684"/>
+      <path d="M 432 770 Q 478 794 518 772"/>
+    </g>
+    <g stroke="#C94A3F" stroke-width="6">
+      <path d="M 426 490 Q 454 510 480 492"/>
+      <path d="M 412 586 Q 454 612 494 590"/>
+      <path d="M 420 682 Q 466 706 507 684"/>
+      <path d="M 432 770 Q 478 794 518 772"/>
+    </g>
+    <g stroke="#F3CA68" stroke-width="1.8" stroke-dasharray="6 8">
+      <path d="M 426 490 Q 454 510 480 492"/>
+      <path d="M 412 586 Q 454 612 494 590"/>
+      <path d="M 420 682 Q 466 706 507 684"/>
+      <path d="M 432 770 Q 478 794 518 772"/>
+    </g>
+
+    <!-- Tree 1 Swags -->
+    <g stroke="#3E2D24" stroke-width="10">
+      <path d="M 326 430 Q 349 450 374 432"/>
+      <path d="M 310 510 Q 349 536 388 512"/>
+      <path d="M 294 594 Q 349 624 402 596"/>
+      <path d="M 282 680 Q 349 714 414 684"/>
+      <path d="M 272 768 Q 349 804 424 772"/>
+    </g>
+    <g stroke="#C94A3F" stroke-width="6.4">
+      <path d="M 326 430 Q 349 450 374 432"/>
+      <path d="M 310 510 Q 349 536 388 512"/>
+      <path d="M 294 594 Q 349 624 402 596"/>
+      <path d="M 282 680 Q 349 714 414 684"/>
+      <path d="M 272 768 Q 349 804 424 772"/>
+    </g>
+    <g stroke="#F3CA68" stroke-width="1.8" stroke-dasharray="6 8">
+      <path d="M 326 430 Q 349 450 374 432"/>
+      <path d="M 310 510 Q 349 536 388 512"/>
+      <path d="M 294 594 Q 349 624 402 596"/>
+      <path d="M 282 680 Q 349 714 414 684"/>
+      <path d="M 272 768 Q 349 804 424 772"/>
+    </g>
+  </g>
+
+  <!-- Big Red & Gold Ball Ornaments on Both Trees -->
+  <g id="tba-balls" stroke="#3E2D24" stroke-width="2.2">
+    <!-- Tree 2 Balls (Visible Area) -->
+    <g transform="translate(454,442)"><rect x="-3" y="-11" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="8.5" fill="#C94A3F"/><circle cx="-2.8" cy="-2.8" r="2.2" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(442,526)"><rect x="-3" y="-11.5" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="9" fill="#E6B64A"/><circle cx="-3" cy="-3" r="2.3" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(476,536)"><rect x="-3" y="-11" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="8.5" fill="#C94A3F"/><circle cx="-2.8" cy="-2.8" r="2.2" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(440,620)"><rect x="-3" y="-11.5" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9" fill="#FBF4E4"/><circle cx="-3" cy="-3" r="2.3" fill="#FFFFFF" stroke="none"/></g>
+    <g transform="translate(480,624)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="9.5" fill="#E6B64A"/><circle cx="-3" cy="-3" r="2.5" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(452,714)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9.5" fill="#C94A3F"/><circle cx="-3" cy="-3" r="2.5" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(496,710)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="9.5" fill="#E6B64A"/><circle cx="-3" cy="-3" r="2.5" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(466,800)"><rect x="-3" y="-12.5" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="10" fill="#C94A3F"/><circle cx="-3.2" cy="-3.2" r="2.6" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(506,796)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9.5" fill="#FBF4E4"/><circle cx="-3" cy="-3" r="2.4" fill="#FFFFFF" stroke="none"/></g>
+
+    <!-- Tree 1 Balls -->
+    <g transform="translate(349,384)"><rect x="-3" y="-10.5" width="6" height="3.8" rx="1" fill="#E6B64A"/><circle r="8" fill="#C94A3F"/><circle cx="-2.6" cy="-2.6" r="2.1" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(332,456)"><rect x="-3" y="-11.5" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="9" fill="#E6B64A"/><circle cx="-3" cy="-3" r="2.3" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(369,464)"><rect x="-3" y="-11.5" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9" fill="#C94A3F"/><circle cx="-3" cy="-3" r="2.3" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(328,542)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9.5" fill="#C94A3F"/><circle cx="-3" cy="-3" r="2.5" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(376,544)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="9.5" fill="#FBF4E4"/><circle cx="-3" cy="-3" r="2.4" fill="#FFFFFF" stroke="none"/></g>
+    <g transform="translate(310,624)"><rect x="-3" y="-12.5" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="10" fill="#E6B64A"/><circle cx="-3.2" cy="-3.2" r="2.6" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(358,632)"><rect x="-3" y="-12.5" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="10" fill="#C94A3F"/><circle cx="-3.2" cy="-3.2" r="2.6" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(396,626)"><rect x="-3" y="-12" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="9.5" fill="#E6B64A"/><circle cx="-3" cy="-3" r="2.5" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(302,714)"><rect x="-3" y="-13" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="10.5" fill="#C94A3F"/><circle cx="-3.4" cy="-3.4" r="2.7" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(354,724)"><rect x="-3" y="-13" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="10.5" fill="#E6B64A"/><circle cx="-3.4" cy="-3.4" r="2.7" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(398,718)"><rect x="-3" y="-12.5" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="10" fill="#FBF4E4"/><circle cx="-3.2" cy="-3.2" r="2.5" fill="#FFFFFF" stroke="none"/></g>
+    <g transform="translate(312,800)"><rect x="-3" y="-13" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="10.5" fill="#E6B64A"/><circle cx="-3.4" cy="-3.4" r="2.7" fill="#FFF3C2" stroke="none"/></g>
+    <g transform="translate(362,806)"><rect x="-3" y="-13" width="6" height="4" rx="1" fill="#E6B64A"/><circle r="10.5" fill="#C94A3F"/><circle cx="-3.4" cy="-3.4" r="2.7" fill="#F4A096" stroke="none"/></g>
+    <g transform="translate(406,798)"><rect x="-3" y="-12.5" width="6" height="4" rx="1" fill="#C94A3F"/><circle r="10" fill="#E6B64A"/><circle cx="-3.2" cy="-3.2" r="2.6" fill="#FFF3C2" stroke="none"/></g>
+  </g>
+
+  <!-- Crisp Red Ribbon Bows Nestled on Both Trees -->
+  <g id="tba-bows" stroke="#3E2D24" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Tree 1 Bows -->
+    <g transform="translate(349,500)">
+      <path d="M -2 2 L -11 18 L -4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 2 2 L 11 18 L 4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 0 0 C -8 -10 -18 -9 -18 0 C -18 8 -8 8 0 1 Z" fill="#C94A3F"/>
+      <path d="M 0 0 C 8 -10 18 -9 18 0 C 18 8 8 8 0 1 Z" fill="#C94A3F"/>
+      <circle cx="0" cy="0.5" r="4" fill="#E6B64A"/>
+    </g>
+    <g transform="translate(332,676)">
+      <path d="M -2 2 L -12 19 L -4 15 L 0 4 Z" fill="#A63229"/>
+      <path d="M 2 2 L 12 19 L 4 15 L 0 4 Z" fill="#A63229"/>
+      <path d="M 0 0 C -9 -11 -19 -10 -19 0 C -19 9 -9 9 0 1 Z" fill="#C94A3F"/>
+      <path d="M 0 0 C 9 -11 19 -10 19 0 C 19 9 9 9 0 1 Z" fill="#C94A3F"/>
+      <circle cx="0" cy="0.5" r="4.2" fill="#E6B64A"/>
+    </g>
+    <g transform="translate(384,764)">
+      <path d="M -2 2 L -12 19 L -4 15 L 0 4 Z" fill="#A63229"/>
+      <path d="M 2 2 L 12 19 L 4 15 L 0 4 Z" fill="#A63229"/>
+      <path d="M 0 0 C -9 -11 -19 -10 -19 0 C -19 9 -9 9 0 1 Z" fill="#C94A3F"/>
+      <path d="M 0 0 C 9 -11 19 -10 19 0 C 19 9 9 9 0 1 Z" fill="#C94A3F"/>
+      <circle cx="0" cy="0.5" r="4.2" fill="#E6B64A"/>
+    </g>
+
+    <!-- Tree 2 Bows -->
+    <g transform="translate(458,582) scale(0.92)">
+      <path d="M -2 2 L -11 18 L -4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 2 2 L 11 18 L 4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 0 0 C -8 -10 -18 -9 -18 0 C -18 8 -8 8 0 1 Z" fill="#C94A3F"/>
+      <path d="M 0 0 C 8 -10 18 -9 18 0 C 18 8 8 8 0 1 Z" fill="#C94A3F"/>
+      <circle cx="0" cy="0.5" r="4" fill="#E6B64A"/>
+    </g>
+    <g transform="translate(476,756) scale(0.95)">
+      <path d="M -2 2 L -11 18 L -4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 2 2 L 11 18 L 4 14 L 0 4 Z" fill="#A63229"/>
+      <path d="M 0 0 C -8 -10 -18 -9 -18 0 C -18 8 -8 8 0 1 Z" fill="#C94A3F"/>
+      <path d="M 0 0 C 8 -10 18 -9 18 0 C 18 8 8 8 0 1 Z" fill="#C94A3F"/>
+      <circle cx="0" cy="0.5" r="4" fill="#E6B64A"/>
+    </g>
+  </g>
+</svg>
