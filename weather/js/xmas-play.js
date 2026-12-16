@@ -1,10 +1,10 @@
 /*
  * xmas-play.js — 크리스마스 놀이터 · 서울정문학교 상황판(정문 전용)
  * ------------------------------------------------------------------------------------------------
- * 선생님 요청(2026-12-17): 상황판의 크리스마스 나무를 누르면 크리스마스 계기교육·동요·간단한 게임이 열리고,
- * 내용은 날짜가 지나면서 하나씩 늘어나요. (나무를 누르는 자리는 js/xmas-deco.js 가 만들어 JMXmasPlay.open() 을 불러요)
+ * 「산타 마을 달력」: 상황판 나무 밑 이정표(js/xmas-deco.js)를 누르면 열려요(JMXmasPlay.open). 12/17~12/25 하루 문 하나씩 열리는 어드벤트 달력이에요.
+ * 세테아 크리스마스 자료(어드벤트 캘린더·장식 세기·받침 없는 동요·빙고·선물상자·협동 트리)에서 생각만 빌리고 그림·글은 새로 만들었어요.
  *
- *   카드 목록 ACTS: { id, date:'MM-DD'(이 날부터 열려요), name, icon, sub, run(root, api) }
+ *   문 목록 ACTS: { id, date:'MM-DD'(이 날부터 열려요), name, icon, sub, run(body, api) }
  *   새 활동을 더하려면 ACTS 에 한 줄 넣으면 돼요 — 날짜가 되면 저절로 열리고, 그 전에는 「n월 n일에 열려요」로 잠겨 있어요.
  *   ?xmas=all 이면 전부 열려요(점검용). ?xmas=off 면 나무 누르기 자체가 없어요.
  *
@@ -48,11 +48,21 @@
       '.xp-btn{font-family:inherit;font-weight:700;font-size:clamp(18px,2.4vw,26px);border:3px solid #1f6b3c;background:#fff;color:#1f6b3c;border-radius:18px;padding:10px 22px;min-height:56px;cursor:pointer}' +
       '.xp-btn:active{transform:scale(.97)}.xp-btn[disabled]{opacity:.4;cursor:default}' +
       '.xp-top .xp-btn{border-color:#fff}' +
-      '.xp-body{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}' +
-      '.xp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;width:100%}' +
-      '.xp-act{font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 12px;border:4px solid #c0392b;border-radius:24px;background:#fff;color:#4a2a14;cursor:pointer;min-height:200px}' +
-      '.xp-act .ic{font-size:64px;line-height:1}.xp-act b{font-size:clamp(22px,2.8vw,30px)}.xp-act small{font-size:clamp(15px,1.8vw,19px);color:#6b5646}' +
-      '.xp-act.lock{border-color:#bbb;background:#f1ece4;color:#999;cursor:default}' +
+      '.xp-body{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}' +
+      '.xp-doors{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}' +
+      '.xp-door{font-family:inherit;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 8px;border:4px solid #c0392b;border-radius:22px;background:#fff;color:#4a2a14;cursor:pointer;min-height:clamp(120px,19vh,170px)}' +
+      '.xp-door .ic{font-size:clamp(38px,6vh,56px);line-height:1}.xp-door b{font-size:clamp(18px,2.4vw,26px)}.xp-door small{font-size:clamp(13px,1.6vw,17px);color:#6b5646}' +
+      '.xp-door .dn{position:absolute;left:10px;top:6px;font-style:normal;font-weight:800;font-size:clamp(18px,2.2vw,26px);color:#c0392b;background:#ffe9e3;border-radius:50%;min-width:1.7em;height:1.7em;display:flex;align-items:center;justify-content:center}' +
+      '.xp-door.lock{border-color:#bbb;background:#f1ece4;color:#999;cursor:default}.xp-door.lock .dn{color:#999;background:#e7e0d6}' +
+      '.xp-dots-l{margin:0;font-size:clamp(18px,2.4vw,26px);color:#6b5646}.xp-q{min-height:90px}' +
+      '.xp-orn{font-size:clamp(34px,6vw,62px);line-height:1.4;letter-spacing:4px}.xp-grp{display:inline-block;border:4px dashed #c0392b;border-radius:18px;padding:2px 10px;margin:4px}.xp-qm{display:inline-block;background:#fff3c4;border-radius:12px;padding:0 10px}' +
+      '.xp-opt{min-width:110px;font-size:clamp(24px,3.4vw,40px)}.xp-opt.good{background:#d9f3e3;border-color:#1f9d55}.xp-opt.bad{background:#f3dada;border-color:#c0392b}' +
+      '.xp-box{font-size:clamp(90px,18vw,170px);line-height:1;cursor:pointer;background:none;border:0;user-select:none}.xp-box.opened{animation:none}' +
+      '.xp-lyric{margin:0;font-size:clamp(28px,4.6vw,52px);font-weight:800;color:#c0392b}' +
+      '.xp-bingo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(420px,100%)}.xp-bingo .xp-c{font-size:clamp(34px,6vw,60px);background:#fff;border-color:#c0392b}.xp-bingo .xp-c.ok{background:#ffe9a6;border-color:#b8860b}' +
+      '.xp-wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}.xp-w{font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border:4px solid #c0392b;border-radius:20px;background:#fff;cursor:pointer;color:#4a2a14}.xp-w span{font-size:clamp(40px,7vh,64px)}.xp-w b{font-size:clamp(18px,2.4vw,28px)}.xp-w.seen{background:#fff3c4}' +
+      '.xp-trow{display:flex;gap:10px}.xp-d{font-size:clamp(28px,5vh,44px);width:clamp(52px,8vh,72px);height:clamp(52px,8vh,72px);border:4px solid #bbb;border-radius:50%;background:#fff;cursor:pointer;padding:0}.xp-d.sel{border-color:#c0392b;background:#ffe9e3}' +
+      '.xp-tree{position:relative;height:clamp(200px,38vh,330px);aspect-ratio:300/330;cursor:crosshair}.xp-pl{position:absolute;transform:translate(-50%,-50%);font-size:clamp(20px,3.6vh,30px);pointer-events:none}' +
       '.xp-big{font-size:clamp(26px,4.2vw,46px);font-weight:800;color:#1f6b3c;margin:0}' +
       '.xp-txt{font-size:clamp(22px,3.4vw,38px);line-height:1.55;color:#3b2a1c;margin:0;max-width:880px}' +
       '.xp-emo{font-size:clamp(80px,16vw,170px);line-height:1}' +
@@ -71,11 +81,52 @@
     document.head.appendChild(s);
   }
 
-  // ───────── 활동 1: 계기교육 「크리스마스는 어떤 날일까요?」 ─────────
+  // ───────── 도우미 ─────────
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pickN(a, n) { return shuffle(a).slice(0, n); }
+  function btnRow(items) { return '<div class="xp-row">' + items.map(function (b) { return '<button class="xp-btn' + (b.c ? ' ' + b.c : '') + '" data-v="' + esc(b.v) + '"' + (b.d ? ' disabled' : '') + '>' + b.t + '</button>'; }).join('') + '</div>'; }
+  function levelPick(body, title, lead, levels, start) {
+    body.innerHTML = '<p class="xp-big">' + title + '</p><p class="xp-txt">' + lead + '</p>' + btnRow(levels.map(function (l, i) { return { v: String(i), t: l }; }));
+    [].forEach.call(body.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { start(+b.getAttribute('data-v')); }; });
+  }
+  // 문제 5개짜리 고르기 놀이 틀: make(level) → { q(html), opts:[html], ans:index, say }
+  function quiz(body, title, levels, make, api) {
+    function begin(lv) {
+      var n = 0, ok = 0, locked = false;
+      function ask() {
+        var m = make(lv); locked = false;
+        body.innerHTML = '<p class="xp-dots-l">' + (n + 1) + ' / 5</p><div class="xp-q">' + m.q + '</div>' +
+          '<div class="xp-row">' + m.opts.map(function (o, i) { return '<button class="xp-btn xp-opt" data-i="' + i + '">' + o + '</button>'; }).join('') + '</div><p class="xp-txt" id="xpMsg">&nbsp;</p>' +
+          '<div class="xp-row"><button class="xp-btn" data-a="say">🔊 읽어 줘요</button></div>';
+        body.querySelector('[data-a="say"]').onclick = function () { say(m.say || ''); };
+        [].forEach.call(body.querySelectorAll('.xp-opt'), function (b) {
+          b.onclick = function () {
+            if (locked) return; var i = +b.getAttribute('data-i'), msg = body.querySelector('#xpMsg');
+            if (i === m.ans) { locked = true; ok++; b.classList.add('good'); msg.textContent = '맞아요! 👏'; tone(659, 0.9); setTimeout(next, 1100); }
+            else { b.classList.add('bad'); b.disabled = true; msg.textContent = '아쉬워요. 다시 골라 봐요.'; }
+          };
+        });
+      }
+      function next() { n++; if (n < 5) ask(); else done(); }
+      function done() {
+        body.innerHTML = '<div class="xp-emo xp-star">⭐</div><p class="xp-big">모두 했어요! 잘했어요</p><p class="xp-txt">5문제 중 ' + ok + '문제를 첫 번에 맞혔어요.</p>' + btnRow([{ v: 'again', t: '다시 하기' }, { v: 'lvl', t: '단계 바꾸기' }, { v: 'home', t: '달력으로' }]);
+        body.querySelector('[data-v="again"]').onclick = function () { begin(lv); };
+        body.querySelector('[data-v="lvl"]').onclick = pickLv;
+        body.querySelector('[data-v="home"]').onclick = api.home;
+        tone(784, 1.2); setTimeout(function () { tone(1046.5, 1.4); }, 300);
+      }
+      ask();
+    }
+    function pickLv() { levelPick(body, title, '단계를 골라요.', levels, begin); }
+    pickLv();
+  }
+
+  // ───────── 문 1 (12/17): 크리스마스는 어떤 날? — 그림 이야기 ─────────
   var EDU = [
     { e: '🎄', t: '12월 25일은 크리스마스예요.', s: '크리스마스는 성탄절이라고도 해요. 우리나라에서는 학교에 오지 않고 쉬는 날(공휴일)이에요.' },
-    { e: '👶', t: '아기 예수님이 태어난 것을 기뻐하는 날이에요.', s: '기독교에서 예수님이 태어난 날로 기념해요. 믿는 마음은 사람마다 달라요. 서로의 마음을 존중해요.' },
-    { e: '🎄', t: '트리를 꾸미고 선물을 나눠요.', s: '초록 나무에 불빛과 공을 달아요. 가족과 친구에게 고마운 마음을 선물과 카드로 전해요.' },
+    { e: '🌟', t: '아기 예수님이 태어난 것을 기뻐하는 날이에요.', s: '기독교에서 예수님이 태어난 날로 기념해요. 믿는 마음은 사람마다 달라요. 서로의 마음을 존중해요.' },
+    { e: '🎁', t: '고마운 마음을 나누는 날이에요.', s: '가족과 친구에게 고마운 마음을 카드와 작은 선물로 전해요. 큰 선물이 아니어도 괜찮아요.' },
     { e: '🎅', t: '산타클로스는 선물을 주는 이야기 속 할아버지예요.', s: '옛날 착한 일을 많이 한 성 니콜라우스 이야기에서 왔어요. 나눔과 친절을 떠올리게 해요.' },
     { e: '💌', t: '고마운 사람에게 인사해 볼까요?', s: '"고마워요", "메리 크리스마스" 하고 웃으며 말해 봐요. 오늘 누구에게 인사할지 생각해 봐요.' }
   ];
@@ -94,79 +145,173 @@
     draw();
   }
 
-  // ───────── 활동 2: 선물 짝 맞추기 ─────────
-  var FACES = ['🎁', '🔔', '⭐', '⛄', '🦌', '🎄', '🧦', '🍪'];
-  function runMemory(body, api) {
-    function pick() {
-      body.innerHTML = '<p class="xp-big">🎁 선물 짝 맞추기</p><p class="xp-txt">같은 그림 두 장을 찾아요. 몇 장으로 할까요?</p>' +
-        '<div class="xp-row"><button class="xp-btn" data-n="2">쉬워요 (4장)</button><button class="xp-btn" data-n="3">보통 (6장)</button><button class="xp-btn" data-n="6">어려워요 (12장)</button></div>';
-      [].forEach.call(body.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { play(+b.getAttribute('data-n')); }; });
-    }
-    function play(pairs) {
-      var deck = FACES.slice(0, pairs).concat(FACES.slice(0, pairs)).map(function (f, k) { return { f: f, k: k }; });
-      for (var j = deck.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), t = deck[j]; deck[j] = deck[r]; deck[r] = t; }
-      var cols = deck.length <= 4 ? 2 : deck.length <= 6 ? 3 : 4, open = [], done = 0, busy = false, tries = 0;
-      body.innerHTML = '<p class="xp-txt" id="xpMsg">카드를 눌러 보세요.</p><div class="xp-mem" style="grid-template-columns:repeat(' + cols + ',1fr)"></div>' +
-        '<div class="xp-row"><button class="xp-btn" data-a="again">다시 하기</button><button class="xp-btn" data-a="lvl">장수 바꾸기</button></div>';
-      var grid = body.querySelector('.xp-mem'), msg = body.querySelector('#xpMsg');
-      deck.forEach(function (c) {
-        var b = document.createElement('button'); b.className = 'xp-c'; b.setAttribute('aria-label', '카드'); b.textContent = '?'; grid.appendChild(b);
-        b.onclick = function () {
-          if (busy || b.classList.contains('up') || b.classList.contains('ok')) return;
-          b.classList.add('up'); b.textContent = c.f; open.push({ b: b, c: c });
-          if (open.length < 2) return;
-          tries++; var x = open[0], y = open[1]; open = [];
-          if (x.c.f === y.c.f) { x.b.className = y.b.className = 'xp-c ok'; done++; msg.textContent = '짝을 찾았어요! 👏';
-            if (done === pairs) { msg.textContent = '모두 찾았어요! 잘했어요 ⭐ (' + tries + '번 만에)'; tone(659, 1.4); tone(784, 1.4); } }
-          else { busy = true; msg.textContent = '아쉬워요. 다시 찾아봐요.'; setTimeout(function () { x.b.className = y.b.className = 'xp-c'; x.b.textContent = y.b.textContent = '?'; busy = false; }, 1100); }
-        };
-      });
-      body.querySelector('[data-a="again"]').onclick = function () { play(pairs); };
-      body.querySelector('[data-a="lvl"]').onclick = pick;
-    }
-    pick();
+  // ───────── 문 2 (12/18): 트리 장식 세기 ─────────
+  var ORN = ['🔴', '⭐', '🔔', '🎁', '🍬', '❄️'];
+  function runCount(body, api) {
+    quiz(body, '🎄 트리 장식 세기', ['쉬워요 (1~5)', '보통 (1~10)', '도전 (묶어 세기)'], function (lv) {
+      var e = ORN[rnd(ORN.length)], n, q, say_;
+      if (lv < 2) { n = 1 + rnd(lv === 0 ? 5 : 10); q = '<div class="xp-orn">' + Array(n + 1).join(e + ' ') + '</div><p class="xp-txt">' + e + ' 는 모두 몇 개일까요?</p>'; say_ = '장식은 모두 몇 개일까요?'; }
+      else { var g = 2 + rnd(3), per = 2 + rnd(3); n = g * per; var one = Array(per + 1).join(e); q = '<div class="xp-orn">' + Array(g + 1).join('<span class="xp-grp">' + one + '</span>') + '</div><p class="xp-txt">한 상자에 ' + per + '개씩, ' + g + '상자예요. 모두 몇 개일까요?</p>'; say_ = '한 상자에 ' + per + '개씩 ' + g + '상자예요. 모두 몇 개일까요?'; }
+      var set = {}; set[n] = 1; while (Object.keys(set).length < 3) { var w = Math.max(1, n + rnd(7) - 3); set[w] = 1; }
+      var opts = shuffle(Object.keys(set).map(Number));
+      return { q: q, opts: opts.map(String), ans: opts.indexOf(n), say: say_ };
+    }, api);
   }
 
-  // ───────── 활동 3: 종 울리기 · 징글벨(옛 동요, 저작권이 끝난 곡) ─────────
+  // ───────── 문 3 (12/19): 선물상자 속엔 뭐가 있을까? ─────────
+  var THINGS = [['🧦', '양말'], ['🔔', '종'], ['⭐', '별'], ['⛄', '눈사람'], ['🦌', '사슴'], ['🎄', '트리'], ['🍪', '쿠키'], ['🧣', '목도리'], ['🧤', '장갑'], ['🕯️', '초']];
+  function runBoxes(body, api) {
+    function round() {
+      var items = pickN(THINGS, 3), tgt = items[rnd(3)], open = false;
+      body.innerHTML = '<p class="xp-txt">선물상자를 눌러서 열어 봐요!</p><div class="xp-box" id="xpBox" role="button" tabindex="0">🎁</div><div id="xpAsk"></div>';
+      var box = body.querySelector('#xpBox'), ask = body.querySelector('#xpAsk');
+      function openIt() {
+        if (open) return; open = true; box.textContent = tgt[0]; box.classList.add('opened'); tone(784, 0.8);
+        ask.innerHTML = '<p class="xp-txt">상자 속에 무엇이 있어요?</p><div class="xp-row">' + items.map(function (t, i) { return '<button class="xp-btn xp-opt" data-i="' + i + '">' + esc(t[1]) + '</button>'; }).join('') + '</div><p class="xp-txt" id="xpMsg">&nbsp;</p><div class="xp-row"><button class="xp-btn" data-a="say">🔊 읽어 줘요</button></div>';
+        ask.querySelector('[data-a="say"]').onclick = function () { say('상자 속에 무엇이 있어요? ' + items.map(function (t) { return t[1]; }).join(', ')); };
+        [].forEach.call(ask.querySelectorAll('.xp-opt'), function (b) {
+          b.onclick = function () {
+            var i = +b.getAttribute('data-i'), m = ask.querySelector('#xpMsg');
+            if (items[i] === tgt) { b.classList.add('good'); m.textContent = '맞아요! ' + tgt[1] + '이에요. 👏'; say(tgt[1]); tone(659, 0.9); setTimeout(round, 2000); }
+            else { b.classList.add('bad'); b.disabled = true; m.textContent = '아쉬워요. 다시 골라 봐요.'; }
+          };
+        });
+      }
+      box.onclick = openIt; box.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') openIt(); };
+    }
+    round();
+  }
+
+  // ───────── 문 4 (12/20): 종 울리기 캐럴 — 받침 없는 가사(새로 지은 글) ─────────
   var BELLS = [{ n: '도', f: 523.25 }, { n: '레', f: 587.33 }, { n: '미', f: 659.25 }, { n: '파', f: 698.46 }, { n: '솔', f: 783.99 }];
-  // 징글벨 앞부분: 미미미 미미미 미솔도레 미 / 파파파파 파미미미 미레레미 레솔
-  var SONG = [2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4];
-  function runBells(body) {
-    var step = 0, guide = true;
+  var LINES = [
+    { t: '크리스마스 오세요', n: [2, 2, 2, 2, 3, 4] },
+    { t: '고마워요 고마워요', n: [4, 4, 3, 2, 1] },
+    { t: '트리가 예뻐요', n: [0, 1, 2, 3, 4] },
+    { t: '우리 다 모여요 메리 크리스마스', n: [4, 3, 2, 1, 0, 0] }
+  ];
+  function runCarol(body, api) {
+    var li = 0, step = 0;
     function draw() {
-      var next = guide && step < SONG.length ? SONG[step] : -1;
-      body.innerHTML = '<p class="xp-big">🔔 종을 울려요 · 징글벨</p>' +
-        '<p class="xp-txt">' + (guide ? (step >= SONG.length ? '끝까지 쳤어요! 정말 잘했어요 ⭐' : '빨간 테두리 종을 차례로 눌러요. (' + step + ' / ' + SONG.length + ')') : '마음대로 종을 울려 봐요.') + '</p>' +
+      var L = LINES[li], next = step < L.n.length ? L.n[step] : -1;
+      body.innerHTML = '<p class="xp-big">🔔 종을 울려 노래해요</p><p class="xp-lyric">' + esc(L.t) + '</p>' +
+        '<p class="xp-txt">' + (step >= L.n.length ? '잘했어요! ⭐ 다음 줄로 가 봐요.' : '빨간 테두리 종을 차례로 눌러요. (' + step + ' / ' + L.n.length + ')') + '</p>' +
         '<div class="xp-bells">' + BELLS.map(function (b, k) { return '<button class="xp-bell' + (k === next ? ' next' : '') + '" data-k="' + k + '"><span>🔔</span>' + b.n + '</button>'; }).join('') + '</div>' +
-        '<div class="xp-row"><button class="xp-btn" data-a="mode">' + (guide ? '마음대로 울리기' : '노래 따라 하기') + '</button><button class="xp-btn" data-a="re">처음부터</button></div>';
+        '<div class="xp-row"><button class="xp-btn" data-a="say">🔊 가사 읽기</button><button class="xp-btn" data-a="re">다시</button>' +
+        '<button class="xp-btn" data-a="nx"' + (step < L.n.length ? ' disabled' : '') + '>' + (li === LINES.length - 1 ? '끝 ✔' : '다음 줄 ▶') + '</button></div>';
       [].forEach.call(body.querySelectorAll('.xp-bell'), function (el) {
-        el.onclick = function () {
-          var k = +el.getAttribute('data-k'); tone(BELLS[k].f);
-          if (guide && step < SONG.length && k === SONG[step]) { step++; if (step >= SONG.length) { setTimeout(function () { tone(1046.5, 1.6); }, 400); } draw(); }
-        };
+        el.onclick = function () { var k = +el.getAttribute('data-k'); tone(BELLS[k].f); if (step < L.n.length && k === L.n[step]) { step++; if (step >= L.n.length) setTimeout(function () { tone(1046.5, 1.5); }, 350); draw(); } };
       });
-      body.querySelector('[data-a="mode"]').onclick = function () { guide = !guide; step = 0; draw(); };
+      body.querySelector('[data-a="say"]').onclick = function () { say(L.t); };
       body.querySelector('[data-a="re"]').onclick = function () { step = 0; draw(); };
+      body.querySelector('[data-a="nx"]').onclick = function () { if (li < LINES.length - 1) { li++; step = 0; draw(); } else api.home(); };
     }
     draw();
   }
 
+  // ───────── 문 5 (12/21): 규칙 찾기 ─────────
+  var COLS = ['🔴', '🟢', '🟡', '🔵'];
+  function runPattern(body, api) {
+    quiz(body, '🔎 규칙 찾기', ['쉬워요 (둘씩)', '보통 (셋씩)'], function (lv) {
+      var set = pickN(COLS, lv === 0 ? 2 : 3), seq = [], len = lv === 0 ? 5 : 7;
+      for (var i = 0; i < len; i++) seq.push(set[i % set.length]);
+      var ans = set[len % set.length], wrong = COLS.filter(function (c) { return c !== ans; }), opts = shuffle([ans].concat(pickN(wrong, 2)));
+      return { q: '<div class="xp-orn">' + seq.join(' ') + ' <span class="xp-qm">❓</span></div><p class="xp-txt">다음에 올 장식은 무엇일까요?</p>', opts: opts, ans: opts.indexOf(ans), say: '다음에 올 장식은 무엇일까요?' };
+    }, api);
+  }
+
+  // ───────── 문 6 (12/22): 그림 빙고 ─────────
+  var BINGO = [['🧦', '양말'], ['🔔', '종'], ['⭐', '별'], ['⛄', '눈사람'], ['🦌', '사슴'], ['🎄', '트리'], ['🍪', '쿠키'], ['🧣', '목도리'], ['🎁', '선물'], ['🕯️', '초'], ['🎅', '산타'], ['🍬', '사탕']];
+  function runBingo(body, api) {
+    function play() {
+      var board = pickN(BINGO, 9), order = shuffle(board), idx = 0, marked = [], done = false;
+      function lines() { var L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]], c = 0; L.forEach(function (l) { if (l.every(function (i) { return marked[i]; })) c++; }); return c; }
+      function draw(msg) {
+        var cur = order[idx];
+        body.innerHTML = '<p class="xp-txt">' + (idx < 9 ? '불러 주는 그림: <b style="font-size:1.6em">' + cur[0] + ' ' + esc(cur[1]) + '</b> 을(를) 찾아 눌러요.' : '모두 찾았어요! ⭐ 빙고 ' + lines() + '줄!') + '</p>' +
+          '<div class="xp-bingo">' + board.map(function (t, i) { return '<button class="xp-c' + (marked[i] ? ' ok' : ' up') + '" data-i="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>' +
+          '<p class="xp-txt" id="xpMsg">' + (msg || '&nbsp;') + '</p><div class="xp-row"><button class="xp-btn" data-a="say">🔊 불러 줘요</button><button class="xp-btn" data-a="again">다시 하기</button></div>';
+        body.querySelector('[data-a="say"]').onclick = function () { if (idx < 9) say(cur[1]); };
+        body.querySelector('[data-a="again"]').onclick = play;
+        [].forEach.call(body.querySelectorAll('.xp-c'), function (b) {
+          b.onclick = function () {
+            if (idx >= 9) return; var i = +b.getAttribute('data-i');
+            if (board[i] === cur) { marked[i] = true; idx++; tone(659, 0.8); var n = lines(); draw(n ? '빙고 ' + n + '줄! 👏' : '맞아요! 👏'); if (idx >= 9) { tone(784, 1.2); setTimeout(function () { tone(1046.5, 1.4); }, 300); } else say(order[idx][1]); }
+            else { body.querySelector('#xpMsg').textContent = '아쉬워요. 다른 칸을 눌러 봐요.'; }
+          };
+        });
+      }
+      draw(); say(order[0][1]);
+    }
+    play();
+  }
+
+  // ───────── 문 7 (12/23): 예쁜 말 카드 ─────────
+  var WORDS = [['💛', '고마워요'], ['🤗', '사랑해요'], ['🤝', '도와줄까요?'], ['🎈', '같이 놀자'], ['👍', '잘했어요'], ['🙏', '미안해요']];
+  function runWords(body, api) {
+    var seen = {};
+    function draw() {
+      var n = Object.keys(seen).length;
+      body.innerHTML = '<p class="xp-txt">카드를 눌러서 예쁜 말을 들어 봐요. (' + n + ' / ' + WORDS.length + ')</p><div class="xp-wgrid">' +
+        WORDS.map(function (w, i) { return '<button class="xp-w' + (seen[i] ? ' seen' : '') + '" data-i="' + i + '"><span>' + w[0] + '</span><b>' + esc(w[1]) + '</b></button>'; }).join('') + '</div>' +
+        '<p class="xp-txt">' + (n === WORDS.length ? '모두 들었어요! 오늘 한 친구에게 말해 봐요. ⭐' : '&nbsp;') + '</p>';
+      [].forEach.call(body.querySelectorAll('.xp-w'), function (b) { b.onclick = function () { var i = +b.getAttribute('data-i'); seen[i] = 1; say(WORDS[i][1]); tone(698, 0.7); draw(); }; });
+    }
+    draw();
+  }
+
+  // ───────── 문 8 (12/24): 우리 반 협동 트리 ─────────
+  var DECOS = ['🔴', '🟡', '🔵', '⭐', '🔔', '🎁', '🍬'];
+  function runTree(body, api) {
+    var cur = DECOS[0], placed = [];
+    function draw() {
+      body.innerHTML = '<p class="xp-txt">장식을 고르고 트리를 눌러서 달아요. 친구들과 돌아가며 해 봐요.</p>' +
+        '<div class="xp-trow">' + DECOS.map(function (d) { return '<button class="xp-d' + (d === cur ? ' sel' : '') + '" data-d="' + d + '">' + d + '</button>'; }).join('') + '</div>' +
+        '<div class="xp-tree" id="xpTree"><svg viewBox="0 0 300 330" width="100%" height="100%"><path d="M150 14 L58 130 L92 126 L36 214 L78 208 L14 296 L286 296 L222 208 L264 214 L208 126 L242 130 Z" fill="#2f8f4e" stroke="#1d6b36" stroke-width="5" stroke-linejoin="round"/><rect x="132" y="296" width="36" height="26" fill="#7a4a2a"/><path d="M150 -2 l8 16 18 2 -13 12 4 18 -17 -9 -17 9 4 -18 -13 -12 18 -2z" fill="#ffd23f" stroke="#d49b00" stroke-width="3"/></svg>' +
+        placed.map(function (p) { return '<span class="xp-pl" style="left:' + p.x + '%;top:' + p.y + '%">' + p.d + '</span>'; }).join('') + '</div>' +
+        '<div class="xp-row"><button class="xp-btn" data-a="undo"' + (placed.length ? '' : ' disabled') + '>↩ 하나 지우기</button><button class="xp-btn" data-a="clr"' + (placed.length ? '' : ' disabled') + '>다 지우기</button><span class="xp-txt" style="margin:0">달린 장식 ' + placed.length + '개</span></div>';
+      [].forEach.call(body.querySelectorAll('.xp-d'), function (b) { b.onclick = function () { cur = b.getAttribute('data-d'); draw(); }; });
+      body.querySelector('#xpTree').onclick = function (e) {
+        var r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+        if (y < 6 || y > 90) return; placed.push({ x: x, y: y, d: cur }); tone(523 + rnd(5) * 60, 0.6); draw();
+      };
+      body.querySelector('[data-a="undo"]').onclick = function () { placed.pop(); draw(); };
+      body.querySelector('[data-a="clr"]').onclick = function () { placed = []; draw(); };
+    }
+    draw();
+  }
+
+  // ───────── 문 9 (12/25): 메리 크리스마스! ─────────
+  var GREET = ['메리 크리스마스!', '고마워요!', '행복하세요!', '사랑해요!'];
+  function runMerry(body, api) {
+    body.innerHTML = '<div class="xp-emo xp-star">🎅🎄🎁</div><p class="xp-big">메리 크리스마스!</p><p class="xp-txt">인사말을 눌러서 듣고, 따라 말해 봐요.</p>' +
+      '<div class="xp-row">' + GREET.map(function (g, i) { return '<button class="xp-btn" data-i="' + i + '">🔊 ' + esc(g) + '</button>'; }).join('') + '</div>';
+    [].forEach.call(body.querySelectorAll('[data-i]'), function (b) { b.onclick = function () { say(GREET[+b.getAttribute('data-i')]); tone(784, 1); }; });
+  }
+
+  // 달력의 문: date 부터 열려요. 새 활동은 한 줄만 더하면 돼요(문 칸은 3개씩 줄을 이어요).
   var ACTS = [
-    { id: 'edu1', date: '12-16', name: '크리스마스는 어떤 날?', icon: '🎅', sub: '계기교육 · 그림 5장', run: runEdu },
-    { id: 'mem', date: '12-17', name: '선물 짝 맞추기', icon: '🎁', sub: '게임 · 같은 그림 찾기', run: runMemory },
-    { id: 'bell', date: '12-18', name: '종 울리기 · 징글벨', icon: '🔔', sub: '동요 · 종을 눌러 연주', run: runBells }
+    { id: 'edu', date: '12-17', name: '크리스마스는 어떤 날?', icon: '🎅', sub: '그림 이야기 듣기', run: runEdu },
+    { id: 'count', date: '12-18', name: '트리 장식 세기', icon: '🎄', sub: '쉬움 · 보통 · 도전', run: runCount },
+    { id: 'box', date: '12-19', name: '선물상자 속엔?', icon: '🎁', sub: '열어 보고 낱말 고르기', run: runBoxes },
+    { id: 'carol', date: '12-20', name: '종 울리기 캐럴', icon: '🔔', sub: '받침 없는 노래', run: runCarol },
+    { id: 'pat', date: '12-21', name: '규칙 찾기', icon: '🔎', sub: '다음 장식은?', run: runPattern },
+    { id: 'bingo', date: '12-22', name: '크리스마스 빙고', icon: '🧩', sub: '그림 빙고 3×3', run: runBingo },
+    { id: 'word', date: '12-23', name: '예쁜 말 카드', icon: '💌', sub: '듣고 따라 말하기', run: runWords },
+    { id: 'tree', date: '12-24', name: '우리 반 협동 트리', icon: '🌟', sub: '함께 장식 달기', run: runTree },
+    { id: 'merry', date: '12-25', name: '메리 크리스마스!', icon: '🎉', sub: '인사말 말하기', run: runMerry }
   ];
 
   function home() {
     var body = root.querySelector('.xp-body'), title = root.querySelector('h2');
-    title.textContent = '🎄 크리스마스 놀이터';
+    title.textContent = '🎅 산타 마을 달력';
     var back = root.querySelector('[data-a="back"]'); back.hidden = true;
-    body.innerHTML = '<p class="xp-txt">하고 싶은 것을 눌러요. 날마다 하나씩 새로 열려요!</p><div class="xp-grid"></div>';
-    var g = body.querySelector('.xp-grid'), nextLock = null;
+    body.innerHTML = '<p class="xp-txt" style="margin:0">날마다 문이 하나씩 열려요. 열린 문을 눌러요!</p><div class="xp-doors"></div>';
+    var g = body.querySelector('.xp-doors');
     ACTS.forEach(function (a) {
-      var b = document.createElement('button'), op = isOpen(a);
-      b.className = 'xp-act' + (op ? '' : ' lock');
-      b.innerHTML = '<span class="ic">' + (op ? a.icon : '🔒') + '</span><b>' + esc(a.name) + '</b><small>' + (op ? esc(a.sub) : esc(parseInt(a.date.slice(0, 2), 10) + '월 ' + parseInt(a.date.slice(3), 10) + '일에 열려요')) + '</small>';
+      var b = document.createElement('button'), op = isOpen(a), day = parseInt(a.date.slice(3), 10);
+      b.className = 'xp-door' + (op ? '' : ' lock');
+      b.innerHTML = '<i class="dn">' + day + '</i><span class="ic">' + (op ? a.icon : '🔒') + '</span><b>' + (op ? esc(a.name) : '곧 열려요') + '</b><small>' + (op ? esc(a.sub) : '12월 ' + day + '일') + '</small>';
       if (op) b.onclick = function () { go(a); }; else b.disabled = true;
       g.appendChild(b);
     });

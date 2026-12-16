@@ -74,30 +74,50 @@
       'body.tod-night #xmasLayer{filter:brightness(0.8) saturate(0.9)}' +
       'body.tod-dawn #xmasLayer,body.tod-sunset #xmasLayer{filter:brightness(0.92)}' +
       'html.mg-zoom #xmasLayer{visibility:hidden!important}' +
-      // 나무를 누르면 크리스마스 놀이터(js/xmas-play.js)가 열려요 — 나무가 있는 자리(2880×1200 좌표)만 눌려요
-      '#xmasLayer .xmas-hit{position:absolute;left:-170px;top:340px;width:360px;height:740px;pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}' +
-      '#xmasLayer .xmas-tip{position:absolute;left:14px;top:300px;width:250px;text-align:center;pointer-events:none;font:800 30px/1.2 inherit;color:#fff;background:#c0392b;border:5px solid #fff;border-radius:40px;padding:10px 0;box-shadow:0 6px 16px #0006}';
+      // 나무 밑 이정표(놀이터 간판 + 크리스마스 D-day 판) — 그림 좌표는 이정표 SVG(145×213) 기준을 % 로 얹어요
+      '#xmasLayer .xmas-sign{position:absolute;left:222px;top:822px;width:174px;height:255.6px;pointer-events:none;transition:opacity 1s ease}' +
+      '#xmasLayer .xmas-sign img{position:absolute;left:0;top:0;width:100%;height:100%;transition:none}' +
+      '#xmasLayer .xmas-sign .t{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Jua,\'Malgun Gothic\',sans-serif;line-height:1.1;color:#5a2d12;white-space:nowrap}' +
+      '#xmasLayer .xmas-sign .go{position:absolute;left:3.4%;top:9.9%;width:92.4%;height:40.3%;pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:0;-webkit-tap-highlight-color:transparent}' +
+      '#xmasLayer .xmas-sign .go:focus-visible{outline:4px solid #c0392b;border-radius:14px}' +
+      'html.mg-zoom #xmasLayer .xmas-sign{visibility:hidden!important}';
     document.head.appendChild(css);
-    var hit = document.createElement('button');
-    hit.className = 'xmas-hit'; hit.type = 'button'; hit.setAttribute('aria-label', '크리스마스 놀이터 열기');
-    hit.addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.open(); });
-    layer.appendChild(hit);
-    var tip = document.createElement('div'); tip.className = 'xmas-tip'; tip.textContent = '🎄 눌러 보세요'; tip.setAttribute('aria-hidden', 'true');
-    layer.appendChild(tip);
+    var sg = document.createElement('div'); sg.className = 'xmas-sign'; sg.id = 'xmasSign';
+    // 칸 좌표(이정표 SVG 145×213 기준): 제목 x14 y30 w116 h46 · 알약 x42 y78 w77 h20 · 「크리스마스까지」 x13 y127 w118 h18 · 「D-」 x17 y147 w42 h24 · 숫자 x61 y145 w58 h28
+    function slot(c, x, y, w, h, fs, txt, id) { return '<span class="t ' + c + '"' + (id ? ' id="' + id + '"' : '') + ' style="left:' + (x / 1.45) + '%;top:' + (y / 2.13) + '%;width:' + (w / 1.45) + '%;height:' + (h / 2.13) + '%;font-size:' + fs + 'px">' + txt + '</span>'; }
+    sg.innerHTML = '<img alt="" decoding="async" src="' + BASE + 'signpost.svg?v=' + V + '">' +
+      slot('a', 14, 30, 116, 46, 17.5, '크리스마스<br>놀이터') + slot('b', 42, 78, 77, 20, 12, '눌러 보세요') +
+      slot('c', 13, 127, 118, 18, 12.5, '크리스마스까지') + slot('d', 17, 147, 42, 24, 23, 'D-', 'xmasDm') + slot('e', 61, 145, 58, 28, 27, '', 'xmasDn') +
+      '<button class="go" type="button" aria-label="크리스마스 놀이터 열기"></button>';
+    sg.querySelector('.go').addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.open(); });
+    layer.appendChild(sg);
     return layer;
+  }
+
+  // 크리스마스 D-day: 오늘부터 12/25 까지 남은 날(달력 날짜로 세요). 12/25 에는 D-DAY
+  function dday(on) {
+    var sg = document.getElementById('xmasSign');
+    if (!sg) { if (!on || !ensureLayer()) return; sg = document.getElementById('xmasSign'); if (!sg) return; }
+    sg.style.opacity = on ? '1' : '0';
+    var t = now(), y = t.getFullYear(), n = Math.round((Date.UTC(y, 11, 25) - Date.UTC(y, t.getMonth(), t.getDate())) / 86400000);
+    if (FORCE && !/^\d+$/.test(FORCE) && n < 0) n = 8;
+    var num = sg.querySelector('#xmasDn'), dm = sg.querySelector('#xmasDm');
+    if (n <= 0) { dm.textContent = ''; num.textContent = 'D-DAY'; num.style.left = (17 / 1.45) + '%'; num.style.width = (102 / 1.45) + '%'; }
+    else { dm.textContent = 'D-'; num.textContent = String(n); num.style.left = (61 / 1.45) + '%'; num.style.width = (58 / 1.45) + '%'; }
   }
 
   function apply() {
     var list = seasonOk() ? pick() : [];
     active = list.length > 0;
     swapSeason();
+    dday(list.length > 0);
     var key = list.join(',');
     if (key === shown) return;
     if (!ensureLayer()) return;
     shown = key;
     var keep = {};
     list.forEach(function (n) { keep[n] = true; });
-    [].slice.call(layer.querySelectorAll('img')).forEach(function (im) {
+    [].slice.call(layer.querySelectorAll('img[data-n]')).forEach(function (im) {
       if (!keep[im.dataset.n]) { im.classList.add('out'); setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); }, 1100); }
       else delete keep[im.dataset.n];
     });
