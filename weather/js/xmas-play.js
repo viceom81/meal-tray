@@ -48,7 +48,7 @@
       '.xp-btn{font-family:inherit;font-weight:700;font-size:clamp(18px,2.4vw,26px);border:3px solid #1f6b3c;background:#fff;color:#1f6b3c;border-radius:18px;padding:10px 22px;min-height:56px;cursor:pointer}' +
       '.xp-btn:active{transform:scale(.97)}.xp-btn[disabled]{opacity:.4;cursor:default}' +
       '.xp-top .xp-btn{border-color:#fff}' +
-      '.xp-body{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}' +
+      '.xp-body{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center}' +
       '.xp-doors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%}' +
       '.xp-home{background:radial-gradient(circle at 20% 15%,#fff 0 1px,transparent 2px),linear-gradient(#173a5e,#1d5a4a);color:#fff;border-radius:18px;padding:12px 14px;width:100%;box-sizing:border-box}' +
       '.xp-home p{color:#fff!important;text-shadow:0 2px 0 #0004}' +
@@ -63,6 +63,7 @@
       '.xp-door.today{box-shadow:0 0 0 5px #ffd23f,0 6px 18px #0006;animation:xpG 2.6s ease-in-out infinite}' +
       '.xp-door .tg{position:absolute;bottom:6px;right:8px;background:#ffd23f;color:#5a3a00;font-style:normal;font-weight:800;font-size:14px;border-radius:10px;padding:1px 8px;z-index:2}' +
       '@keyframes xpG{50%{box-shadow:0 0 0 9px #ffd23f88,0 6px 18px #0006}}' +
+      '.xp-guide{width:min(760px,100%);text-align:left;background:#fff;border:3px solid #1f6b3c;border-radius:16px;padding:10px 18px;font-size:clamp(17px,2.2vw,24px);line-height:1.5;color:#3b2a1c}.xp-guide ol{margin:4px 0 4px 1.2em;padding:0}.xp-guide .warn{margin:6px 0 2px;color:#b03020;font-weight:700}.xp-go{text-decoration:none;display:inline-flex;align-items:center;background:#ffd23f!important;border-color:#b8860b!important;color:#5a3a00!important}.xp-share{background:#ffe0e0!important;border-color:#c0392b!important}' +
       '.xp-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px 12px;background:#fff3c4;border-top:3px solid #1f6b3c;font-size:clamp(14px,1.8vw,18px);color:#5a3a00}.xp-foot .xp-btn{min-height:40px;font-size:clamp(14px,1.8vw,18px);padding:4px 14px}' +
       '.xp-vrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}.xp-vb{border-color:#ffd23f!important;background:#fff8dc}.xp-vb.on{background:#ffd23f}' +
       '.xp-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;width:100%}' +
@@ -348,9 +349,9 @@
     var body = root.querySelector('.xp-body'), title = root.querySelector('h2');
     title.textContent = '🎅 산타 마을 달력';
     var back = root.querySelector('[data-a="back"]'); back.hidden = true;
-    body.innerHTML = '<div class="xp-home"><p class="xp-txt" style="margin:0 0 10px;text-align:center">날마다 문이 하나씩 열려요. 열린 문을 눌러요! 🎁</p><div class="xp-vrow"><button class="xp-btn xp-vb" data-v="song">🎵 크리스마스 노래 영상</button><button class="xp-btn xp-vb" data-v="more">🎬 이야기·율동·만들기 영상</button></div><div class="xp-doors"></div></div>';
-    body.style.justifyContent = '';
-    body.querySelectorAll('.xp-vb').forEach(function (b) { b.onclick = function () { videos(b.dataset.v); }; });
+    body.innerHTML = '<div class="xp-home"><p class="xp-txt" style="margin:0 0 10px;text-align:center">날마다 문이 하나씩 열려요. 열린 문을 눌러요! 🎁</p><div class="xp-vrow"><button class="xp-btn xp-vb" data-v="song">🎵 크리스마스 노래 영상</button><button class="xp-btn xp-vb" data-v="more">🎬 이야기·율동·만들기 영상</button><button class="xp-btn xp-vb xp-share" data-v="share">📌 수업 나눔판</button></div><div class="xp-doors"></div></div>';
+    body.style.justifyContent = 'flex-start';
+    body.querySelectorAll('.xp-vb').forEach(function (b) { b.onclick = function () { if (b.dataset.v === 'share') share(); else videos(b.dataset.v); }; });
     var g = body.querySelector('.xp-doors');
     var COLORS = ['#c0392b', '#1f8a4c', '#2a6fb5', '#d9822b', '#8e44ad', '#16919b', '#b5373f', '#3b7d2a', '#c79a00'];
     var openList = ACTS.filter(isOpen), last = openList.length ? openList[openList.length - 1] : null;
@@ -435,6 +436,18 @@
       if (st === 0) { global.removeEventListener('message', h); videos(kind); } // 끝나면 유튜브 추천 화면 대신 우리 목록으로
     };
     global.addEventListener('message', h);
+  }
+  // 크리스마스 수업 나눔판(패들렛): 누구나 자기 수업 자료를 올리고 모두 함께 봐요. 패들렛 공유 설정(링크가 있는 사람 글쓰기)은 주인이 패들렛에서 정해요.
+  var PADLET = 'https://padlet.com/newviceom1/padlet-s026gfvqqv4d9owxdoz6';
+  function share() {
+    stopSay(); clearFoot();
+    var body = root.querySelector('.xp-body'), back = root.querySelector('[data-a="back"]');
+    root.querySelector('h2').textContent = '📌 크리스마스 수업 나눔판'; back.hidden = false;
+    body.style.justifyContent = 'flex-start';
+    body.innerHTML = '<p class="xp-big" style="margin:0">내 크리스마스 수업을 나눠요</p>' +
+      '<div class="xp-guide"><ol><li>아래 「나눔판 열기」를 눌러요. 새 창에서 패들렛이 열려요.</li><li>＋ 단추를 눌러 제목과 설명을 쓰고, 수업 자료(그림·문서·링크)를 올려요.</li><li>다른 선생님들이 올린 자료도 보고 우리 반 수업에 써 봐요.</li></ol>' +
+      '<p class="warn">⚠️ 학생 얼굴이 나온 사진, 학생 이름·번호·장애 정보, 연락처는 올리지 말아요. 글과 그림은 내가 만들었거나 쓸 수 있는 것만 올려요.</p></div>' +
+      '<a class="xp-btn xp-go" href="' + PADLET + '" target="_blank" rel="noopener noreferrer">📌 나눔판 열기 ↗</a>';
   }
   // 문마다 어울리는 영상(위치는 VIDS 목록 번호): 눌러서 보고 싶을 때만 열려요
   var DOORV = { count: [['song', 11]], box: [['more', 5]], carol: [['song', 0], ['song', 8], ['song', 14]], pat: [['more', 13]], bingo: [['song', 6]], word: [['more', 7]], tree: [['more', 12], ['more', 4]], merry: [['more', 8], ['more', 9], ['more', 10]] };
