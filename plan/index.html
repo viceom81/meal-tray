@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>일일교육계획 바로 가기</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f6f7fb;color:#333}
+  p{font-size:1.05rem;text-align:center;line-height:1.6}
+  .dot{display:inline-block;width:.6em;height:.6em;margin:0 .15em;border-radius:50%;background:#7a8cff;animation:b 1.2s ease-in-out infinite}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes b{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-.4em);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+  a{color:#3b4fd8}
+</style>
+</head>
+<body>
+<p><span class="dot"></span><span class="dot"></span><span class="dot"></span><br>
+일일교육계획으로 가는 중이에요…<br>
+<small>안 넘어가면 <a id="go" href="#">여기를 눌러 주세요</a></small></p>
+<script>
+// 짧은 주소 → 정문 업무 홈 일일교육계획으로 넘겨 주는 입구.
+// 예) ?2026-12-21  ?1221  ?today  ?1221&daily  (아무것도 없으면 오늘)
+(function () {
+  var HOME = 'https://script.google.com/a/macros/jeongmun.sen.sc.kr/s/AKfycbxxMsGkGfp5hnHZePMjHzJwypXUlP-a1ZmvuBbbiGVjWGEp52MqgLHsZgAqGDn_t0d9/exec';
+  var q = location.search.replace(/^\?/, '');
+  var parts = q ? q.split('&') : [];
+  var plan = 'today', daily = false;
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  parts.forEach(function (p) {
+    var kv = p.split('='), k = decodeURIComponent(kv[0] || ''), v = decodeURIComponent(kv[1] || '');
+    if (k === 'daily' || (k === 'view' && v === 'daily')) { daily = true; return; }
+    var s = (k === 'plan' || k === 'd') ? v : k;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) plan = s;
+    else if (/^\d{8}$/.test(s)) plan = s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6);
+    else if (/^\d{4}$/.test(s)) {
+      // 월일만 쓰면 오늘에서 가장 가까운 해로 정해요(12월에 0105 → 다음 해 1월 5일).
+      var now = new Date(), y = now.getFullYear(), m = +s.slice(0, 2), d = +s.slice(2);
+      var best = y, diff = Infinity;
+      [y - 1, y, y + 1].forEach(function (yy) {
+        var t = Math.abs(new Date(yy, m - 1, d) - now);
+        if (t < diff) { diff = t; best = yy; }
+      });
+      plan = best + '-' + pad(m) + '-' + pad(d);
+    } else if (s === 'today') plan = 'today';
+  });
+  var url = HOME + '?plan=' + encodeURIComponent(plan) + (daily ? '&view=daily' : '');
+  document.getElementById('go').href = url;
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
