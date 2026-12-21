@@ -1,37 +1,24 @@
 {
  "v": 1,
- "generatedAt": "2026-12-14T09:35:02.718Z",
+ "generatedAt": "2026-12-21T00:32:04.417Z",
  "mode": "network",
  "source": {
   "repo": "viceom81/meal-tray",
-  "sha": "393f02d4d7"
+  "sha": "98903940cc"
  },
  "schools": {
   "jeongmun": {
    "photo": {
     "state": "ok",
     "sig": "||",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
-   },
-   "meal": {
-    "state": "unknown",
-    "sig": "B10|7010457",
-    "at": "2026-12-14T09:35:02.718Z",
-    "items": [
-     {
-      "state": "unknown",
-      "code": "unreachable",
-      "facts": {}
-     }
-    ],
-    "lastOk": null
+    "lastOk": "2026-12-21T00:32:04.417Z"
    },
    "calendar": {
     "state": "unknown",
     "sig": "B10|7010457",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -44,7 +31,20 @@
    "news": {
     "state": "unknown",
     "sig": "B10|7010457",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
+   },
+   "meal": {
+    "state": "unknown",
+    "sig": "B10|7010457",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -57,14 +57,14 @@
    "weather": {
     "state": "ok",
     "sig": "37.4616|126.9164|서울특별시 관악구 난향3길 31",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
+    "lastOk": "2026-12-21T00:32:04.417Z"
    },
    "timetable": {
     "state": "unknown",
     "sig": "B10|7010457|sps",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -77,36 +77,23 @@
    "dust": {
     "state": "ok",
     "sig": "37.4616|126.9164",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
+    "lastOk": "2026-12-21T00:32:04.417Z"
    }
   },
   "baebong": {
    "photo": {
     "state": "ok",
     "sig": "photos_baebong/|.jpg|data/baebong/photo-names.json",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
-   },
-   "meal": {
-    "state": "unknown",
-    "sig": "B10|7021095",
-    "at": "2026-12-14T09:35:02.718Z",
-    "items": [
-     {
-      "state": "unknown",
-      "code": "unreachable",
-      "facts": {}
-     }
-    ],
-    "lastOk": null
+    "lastOk": "2026-12-21T00:32:04.417Z"
    },
    "calendar": {
     "state": "unknown",
     "sig": "B10|7021095",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -119,7 +106,7 @@
    "news": {
     "state": "unknown",
     "sig": "B10|7021095",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -132,14 +119,27 @@
    "dust": {
     "state": "ok",
     "sig": "37.578|127.0625",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
+    "lastOk": "2026-12-21T00:32:04.417Z"
+   },
+   "meal": {
+    "state": "unknown",
+    "sig": "B10|7021095",
+    "at": "2026-12-21T00:32:04.417Z",
+    "items": [
+     {
+      "state": "unknown",
+      "code": "unreachable",
+      "facts": {}
+     }
+    ],
+    "lastOk": null
    },
    "timetable": {
     "state": "unknown",
     "sig": "B10|7021095|els",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [
      {
       "state": "unknown",
@@ -152,9 +152,9 @@
    "weather": {
     "state": "ok",
     "sig": "37.578|127.0625|서울특별시 동대문구 사가정로 193",
-    "at": "2026-12-14T09:35:02.718Z",
+    "at": "2026-12-21T00:32:04.417Z",
     "items": [],
-    "lastOk": "2026-12-14T09:35:02.718Z"
+    "lastOk": "2026-12-21T00:32:04.417Z"
    }
   }
  }

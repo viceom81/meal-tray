@@ -1,21 +1,21 @@
 {
  "v": 1,
- "generatedAt": "2026-12-14T09:35:00.366Z",
+ "generatedAt": "2026-12-21T00:32:01.999Z",
  "source": {
   "repo": "viceom81/meal-tray",
-  "sha": "393f02d4d7"
+  "sha": "98903940cc"
  },
  "repo": {
-  "sizeKB": 130395,
-  "publishBytes": 120563303,
-  "trackedFiles": 2341
+  "sizeKB": 131301,
+  "publishBytes": 121454199,
+  "trackedFiles": 2376
  },
  "folders": [
   {
    "path": "weather/img",
    "label": "상황판 그림(weather/img)",
-   "bytes": 32534227,
-   "files": 703,
+   "bytes": 33277273,
+   "files": 734,
    "warn": 60000000,
    "limit": 100000000,
    "watched": true
@@ -32,8 +32,8 @@
   {
    "path": "photos_food",
    "label": "음식만 오린 사진(photos_food)",
-   "bytes": 18507418,
-   "files": 113,
+   "bytes": 18558774,
+   "files": 114,
    "warn": 40000000,
    "limit": 80000000,
    "watched": true
@@ -77,8 +77,8 @@
   {
    "path": "weather/js",
    "label": "weather/js",
-   "bytes": 3699704,
-   "files": 138,
+   "bytes": 3778418,
+   "files": 140,
    "warn": null,
    "limit": null,
    "watched": false
@@ -131,7 +131,7 @@
   {
    "path": "weather/css",
    "label": "weather/css",
-   "bytes": 823658,
+   "bytes": 835411,
    "files": 70,
    "warn": null,
    "limit": null,
@@ -246,15 +246,20 @@
    "t": "2026-12-14",
    "publish": 120563303,
    "repo": 130395
+  },
+  {
+   "t": "2026-12-21",
+   "publish": 121454199,
+   "repo": 131301
   }
  ],
  "hashNorm": 1,
  "hashes": {
   "index.html": "2b8aff9fa94abece768ac55852edd40011ad85cf63b5a080bfe16b576b97b6f8",
-  "weather/index.html": "12104575eb65eb25d0b6d1a9bba221bc401070d601d6a1313dc773f16ed4f536",
+  "weather/index.html": "65cf3ff54817640a8f283e90b07a6724365d3911360eb3c81cfae4cd25794e50",
   "weather/sw.js": "4f95af4ffe0054006a75dcc98cf1d03abdb24fc94fad72578a1b57eee4a5322a",
   "weather/js/school.js": "bff9208ee6c5eea34dacc78c615f826dbfcc917e185e20761a99a5b42f157d33",
-  "weather/js/config.js": "73a674640244b1a655c34055ec8de347306cfcaf5d8317dd92ce3ead3cfa9204",
+  "weather/js/config.js": "783226845d3fb54abc3ecb691206611b9d867c5620e8116c8c306408139351e2",
   "weather/manifest.webmanifest": "3f1c32d1321a72fa03bb3e0cb7ea0ab7bae24a1b664f8ed956c55bc4f66f4041",
   "weather/schools/jeongmun.js": "2facf6d821e407a51c707ee965ba4614fa528c6e07d80d8a15834144034c4d26",
   "weather/schools/jeongmun.json": "d112ba9e5c5ec542958168f2272e6cd9d8455ce4edf7566567d1816e7cde6b33"
@@ -265,41 +270,41 @@
    "label": "학교 구분 시험",
    "status": "pass",
    "summary": "school: 325개 통과",
-   "at": "2026-12-14T09:35:00.366Z"
+   "at": "2026-12-21T00:32:01.999Z"
   },
   {
    "id": "hubcore",
    "label": "허브 순수 함수 시험",
    "status": "pass",
    "summary": "모두 통과 106개",
-   "at": "2026-12-14T09:35:00.366Z"
+   "at": "2026-12-21T00:32:01.999Z"
   },
   {
    "id": "hubserver",
    "label": "허브 서버 시험",
    "status": "pass",
    "summary": "모두 통과 135개",
-   "at": "2026-12-14T09:35:00.366Z"
+   "at": "2026-12-21T00:32:01.999Z"
   },
   {
    "id": "health",
    "label": "종합 점검 시험",
    "status": "fail",
    "summary": "실패 3 / 97",
-   "at": "2026-12-14T09:35:00.366Z"
+   "at": "2026-12-21T00:32:01.999Z"
   },
   {
    "id": "privacy",
    "label": "개인정보 점검(높음 0)",
    "status": "pass",
    "summary": "높음 0 (학교 2곳 점검)",
-   "at": "2026-12-14T09:35:00.366Z"
+   "at": "2026-12-21T00:32:01.999Z"
   }
  ],
  "units": [
   {
    "id": "alab",
-   "repoSizeKB": 333,
+   "repoSizeKB": 1605,
    "siteOk": true,
    "siteHttp": 200,
    "pathBytes": null
@@ -309,7 +314,7 @@
    "repoSizeKB": null,
    "siteOk": null,
    "siteHttp": null,
-   "pathBytes": 48708083
+   "pathBytes": 48759439
   }
  ]
 }
