@@ -104,7 +104,16 @@
 
   /* ───── 언제 받기 시작하나: 첫 화면 가림(html.jm-boot · jm-soft-vt)이 풀린 바로 뒤 ───── */
   function hidden() { return html.classList.contains('jm-boot') || html.classList.contains('jm-soft-vt'); }
-  function afterPaint() { var raf = global.requestAnimationFrame || function (f) { return setTimeout(f, 16); }; raf(function () { raf(function () { setTimeout(start, 30); }); }); setTimeout(start, 600); /* 숨은 탭은 rAF 가 안 돌아요 */ }
+  // 느린 무선: 배경 그림보다 「나중」 코드를 먼저 받으면 그림이 늦어져요 → 그림이 올 때까지(길어야 6초) 기다려요. 누르면(need) 기다리지 않고 바로 받아요
+  function soon() {
+    if (state) return;
+    var im = doc.querySelector('#envPlates img, #bgLayer img');
+    if (doc.readyState !== 'loading' && im && im.complete && im.naturalWidth) { start(); return; }
+    if (!soonEnd) soonEnd = setTimeout(start, 6000);
+    setTimeout(soon, 120);
+  }
+  var soonEnd = 0;
+  function afterPaint() { var raf = global.requestAnimationFrame || function (f) { return setTimeout(f, 16); }; raf(function () { raf(function () { if (!soonEnd) setTimeout(soon, 30); }); }); setTimeout(function () { if (!soonEnd) soon(); }, 600); /* 숨은 탭은 rAF 가 안 돌아요 */ }
   var sawHidden = hidden();
   try {
     var mo = new MutationObserver(function () {
@@ -114,9 +123,9 @@
     mo.observe(html, { attributes: true, attributeFilter: ['class'] });
   } catch (e) {}
   // 안전장치: 가림 신호를 못 봐도 받아요
-  var late = function () { setTimeout(function () { if (!hidden() || state) start(); else setTimeout(start, 3000); }, 1200); };
+  var late = function () { setTimeout(function () { if (!hidden() || state) soon(); else setTimeout(soon, 3000); }, 1200); };
   if (doc.readyState === 'complete') late(); else global.addEventListener('load', late);
-  doc.addEventListener('DOMContentLoaded', function () { setTimeout(start, 8000); });
+  doc.addEventListener('DOMContentLoaded', function () { setTimeout(start, 8000); }); // 그림이 끝내 안 와도
 
   /* ───── 「나중」 코드가 오기 전의 누름 붙잡기 ───── */
   var held = null, tipT = 0, tip = null, giveT = 0, replaying = false;
