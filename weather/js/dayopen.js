@@ -930,7 +930,7 @@
     }
     if (!mealOv.hidden) return true;
     mealOv.querySelector('.tl-mas').src = mascot();
-    var f = document.createElement('iframe'); f.className = 'tl-frame'; f.title = '오늘의 급식'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = '../?from=board';
+    var f = document.createElement('iframe'); f.className = 'tl-frame'; f.title = '오늘의 급식'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = '../?from=board&view=today';
     f.addEventListener('load', function () {
       try {
         var w = f.contentWindow;

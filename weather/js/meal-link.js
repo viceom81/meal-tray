@@ -8,14 +8,15 @@
  * 막히면: 급식 앱이 안 창을 막거나(빈 화면·오류) 8초 안에 안 뜨면 창 안에 안내 + 「새 창으로 열기」 단추(새 창은 사용자가 누를 때만 열어 팝업 차단을 피해요).
  *   창 자체를 못 만들면(점심 영상·동요 전체 화면 중) 열지 않고 false 를 돌려줘요(부르는 쪽이 새 창 폴백).
  * 끄기: config.js 의 meal.frame: false (또는 주소 뒤 ?mealframe=off) → 처음부터 새 창 + 안내(예전처럼 같은 탭으로 가지는 않아요).
+ * 첫 화면(2026-12-22): 학생용 「오늘 급식 한 장」(../?view=today — 큰 날짜·식판 한 장·단추 3개). 교사용 주간 학습지 도구는 그 안의 「학습지 만들기」 단추, 또는 JMMeal.open({ sheet: true })(학습지 총모음의 「급식 학습지 · PPT」 카드).
  * 쓰는 곳: JMMeal.open() — bundle.js(급식 카드 3곳) · app.js(하단 바 「급식」 link) · dayopen.js(하루 열기 급식 칸).
  * 사용 기록: popup:meal (열 때 1번) — 반별 통계 「급식」으로 합쳐져요(class-stats-sync.js 의 popup:tray 와 같은 줄).
  */
 (function (global) {
   'use strict';
   var CFG = (global.WEATHER_CONFIG && WEATHER_CONFIG.meal) || {};
-  var SRC = '../?from=board', HOME = /\/weather\/?(index\.html)?$/, WAIT = 8000;
-  var ov = null, opener = null, t = 0, loaded = false;
+  var SRC = '../?from=board&view=today', SRC_SHEET = '../?from=board', HOME = /\/weather\/?(index\.html)?$/, WAIT = 8000;
+  var ov = null, opener = null, t = 0, loaded = false, src = SRC;
 
   function B() { return global.JMBoard || {}; }
   function log(type, detail) { try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: type, detail: detail } })); } catch (e) {} }
@@ -53,7 +54,7 @@
     bl.hidden = false;
   }
   function newWin() {
-    var w = null; try { w = global.open(SRC, 'jm-meal-page'); } catch (e) {}
+    var w = null; try { w = global.open(src, 'jm-meal-page'); } catch (e) {}
     log('btn', 'meal_newwin');
     if (ov && w) { var bl = ov.querySelector('.ml-blk'); bl.querySelector('b').textContent = '새 창에서 열었어요'; bl.querySelector('.ml-go').textContent = '새 창으로 다시 열기'; }
     return !!w;
@@ -77,8 +78,9 @@
     loaded = true; clearTimeout(t);
     if (blank) block('blank'); else ov.querySelector('.tl-wait').hidden = true;
   }
-  function open() {
+  function open(o) {
     if (isOpen()) return true;
+    src = (o && o.sheet) ? SRC_SHEET : SRC;
     if (document.querySelector('#lunchFs, #songFs, .vid-ov')) return false; // 전체 화면 영상·동요 중에는 열지 않아요
     try { if (B().modalName && B().modalName() && B().closeModal) B().closeModal(); } catch (e) {} // 학습 모음 창은 닫고 열어요
     opener = document.activeElement;
@@ -88,7 +90,7 @@
     var old = ov.querySelector('iframe'); if (old) old.remove();
     if (frameOn()) {
       var f = document.createElement('iframe'); f.className = 'tl-frame'; f.title = '오늘의 급식'; f.setAttribute('allow', 'autoplay; fullscreen');
-      f.addEventListener('load', onLoad); f.src = SRC;
+      f.addEventListener('load', onLoad); f.src = src;
       ov.querySelector('.tl-body').insertBefore(f, ov.querySelector('.ml-blk'));
       clearTimeout(t); t = setTimeout(function () { if (isOpen() && !loaded) block('slow'); }, WAIT);
     } else block('off');
