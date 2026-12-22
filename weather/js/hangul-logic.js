@@ -177,7 +177,7 @@
 
   /* ───────── 긴 낱말 덩어리(급식 8~15글자 대비) ─────────
      splitWord: 띄어쓰기로 먼저 나누고, 4글자가 넘는 마디는 덩어리 사전(addChunks — js/hangul-words.js 의 MEAL_CHUNKS 가 채움)을
-     써서 「덩어리 수가 가장 적게」(동점이면 앞 덩어리가 긴 쪽) 나눠요. 덩어리 하나는 1~4글자, 사전에 없는 부분은 4글자 단위. */
+     써서 「사전에 없는 글자가 가장 적게, 그다음 덩어리 수가 적게」(동점이면 앞 덩어리가 긴 쪽) 나눠요. 덩어리 하나는 1~4글자, 사전에 없는 부분은 4글자 단위. */
   var CHUNKS = {}, CHUNK_MAX = 4;
   /** 덩어리 사전에 낱말 더하기(1~4글자 한글만) */
   function addChunks(list) { (list || []).forEach(function (w) { if (typeof w === 'string' && w.length >= 1 && w.length <= CHUNK_MAX && wordOk(w)) CHUNKS[w] = 1; }); return Object.keys(CHUNKS).length; }
@@ -189,7 +189,7 @@
     for (i = m - 1; i >= 0; i--) {
       best[i] = Infinity;
       for (k = Math.min(CHUNK_MAX, m - i); k >= 1; k--) {
-        var piece = s.substr(i, k), cost = CHUNKS[piece] ? 1 + (k === 1 ? 0.35 : 0) : 1.6 + (CHUNK_MAX - k) * 0.1;
+        var piece = s.substr(i, k), cost = CHUNKS[piece] ? 1 + (k === 1 ? 0.35 : 0) : 0.9 + k * 0.7;   // 사전에 없는 글자는 글자 수만큼 값이 커요 → 아는 낱말(새우·아욱)을 가운데서 자르지 않아요
         if (cost + best[i + k] < best[i] - 1e-9) { best[i] = cost + best[i + k]; pick[i] = k; }
       }
     }

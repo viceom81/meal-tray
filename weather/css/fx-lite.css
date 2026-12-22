@@ -22,6 +22,10 @@ html.fx-lite.modal-open .led-track, html.fx-lite.modal-open .neon-board .glow, h
 html.fx-lite.modal-open .tod-stars, html.fx-lite.modal-open .tt-row.now, html.fx-lite.modal-open .bar *,
 html.fx-lite.modal-open .mascot, html.fx-lite.modal-open .mascot * { animation-play-state: paused !important; }
 
+/* 6) 큰 창(급식판) 속에서 글자 짝꿍을 하는 동안(html.hf-behind, js/hangul-flip.js): 가벼운 모드가 아닌 PC 에서도 뒤 장면 움직임을 멈춰요 */
+html.hf-behind #sceneLayer *, html.hf-behind #todLayer *, html.hf-behind #seasonLayer *, html.hf-behind #envTint *, html.hf-behind #envPlates *, html.hf-behind .xmas-star::after, html.hf-behind .led-track, html.hf-behind .neon-board .glow, html.hf-behind .neon-text,
+html.hf-behind .tod-stars, html.hf-behind .tt-row.now, html.hf-behind .bar *, html.hf-behind .mascot, html.hf-behind .mascot * { animation-play-state: paused !important; }
+
 /* ───────── 큰 창 그리기 지킴이(js/fx-lite.js 가 붙이는 mg-* 클래스, 폭 좁은 화면(가로/세로 1.5 미만)에서만 · 전자칠판·PC 는 해당 없음) ─────────
    창이 열리면 무대를 1.5배 안팎으로 확대해 창을 화면 가득 보여 줘요. 이때 확대된 장면 전체를 다시 그리다 GPU 타일이 모자라 창 아래쪽이 비는 증상(폴드7)을 막으려고,
    창이 열려 있는 동안만 뒤 장면을 그리지 않고 가볍게 해요. 창이 닫히면 모두 원래대로예요. */
