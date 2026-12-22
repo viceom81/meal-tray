@@ -6,7 +6,7 @@
 //     화면은 이 파일 하나만 받고, 파일이 없거나 3일 넘게 낡았을 때만 예전처럼 직접 불러요.
 // 누가: .github/workflows/schedule-json.yml (하루 1회 + 손으로 실행). 키는 쓰지 않아요(환경 변수 NEIS_KEY 가 있으면 그걸로 한 번에 받지만, 없어도 돼요).
 // 무엇을: 학교 목록(weather/schools/index.json)에서 교육청·학교 코드가 있는 학교만. 화면이 묻는 것과 똑같이 「과정별」로 받아요
-//         (특수학교: 전체·초등학교·중학교·고등학교·전공과 / 그 밖의 학교: 전체).
+//         (특수학교: 전체·초등학교·중학교·고등학교·전공과 / 그 밖의 학교: 전체 + 그 학교급).
 // 실패하면: 그 학교 파일은 건드리지 않아요(옛 파일이 3일 지나면 화면이 알아서 직접 불러요). 종료 코드는 0(다른 학교는 계속).
 // 시험: node tools/schedule-json/test/build.test.mjs (가짜 나이스 응답)
 import fs from 'node:fs';
@@ -23,7 +23,12 @@ export const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 export const todayKst = (now) => ymd(new Date((now == null ? Date.now() : +now) + 9 * 3600000));
 
 /** 과정 목록: 화면이 묻는 것과 같게 */
-export function coursesFor(profile) { return profile && profile.level === 'sps' ? ['', '초등학교', '중학교', '고등학교', '전공과'] : ['']; }
+export function coursesFor(profile) {
+  const lv = profile && profile.level;
+  if (lv === 'sps') return ['', '초등학교', '중학교', '고등학교', '전공과'];
+  const one = { els: '초등학교', mis: '중학교', his: '고등학교' }[lv]; // 일반 학교: 화면이 「전체」로도, 학교급 이름으로도 물을 수 있어요
+  return one ? ['', one] : [''];
+}
 
 /** 나이스 한 번 부르기 → { total, rows } */
 export async function call(ctx, from, to, course) {

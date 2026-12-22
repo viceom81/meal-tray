@@ -32,7 +32,7 @@ const db = [];
 const SPS = { atpt: 'B10', code: '7010457', level: 'sps' };
 
 eq(todayKst(Date.parse('2026-12-21T16:00:00Z')), '20261222', '한국 날짜');
-eq([coursesFor(SPS), coursesFor({ level: 'els' })], [['', '초등학교', '중학교', '고등학교', '전공과'], ['']], '과정 목록: 특수학교는 과정별, 그 밖은 전체');
+eq([coursesFor(SPS), coursesFor({ level: 'els' }), coursesFor({})], [['', '초등학교', '중학교', '고등학교', '전공과'], ['', '초등학교'], ['']], '과정 목록: 특수학교는 과정별, 일반 학교는 전체 + 그 학교급');
 {
   const N = fakeNeis(db), ctx = { fetch: N.f, atpt: 'B10', code: '7010457', key: '', calls: 0, maxCalls: 500 };
   const rows = await fetchRange(ctx, addYmd(TODAY, -31), addYmd(TODAY, 120), '초등학교');
@@ -82,7 +82,7 @@ eq([coursesFor(SPS), coursesFor({ level: 'els' })], [['', '초등학교', '중�
 { // 일반 학교 · 학교 코드 없음 · 서버 고장
   const N = fakeNeis(db.map((r) => Object.assign({}, r, { SCHUL_CRSE_SC_NM: '초등학교' })).slice(0, 8));
   const r = await buildSchool({ id: 'baebong', profile: { atpt: 'B10', code: '7021095', level: 'els' }, fetch: N.f, now: NOW });
-  eq(Object.keys(r.doc.byCourse), [''], '일반 학교는 전체만');
+  eq(Object.keys(r.doc.byCourse), ['', '초등학교'], '일반 학교는 전체 + 그 학교급');
   eq((await buildSchool({ id: 'x', profile: { atpt: '', code: '' }, fetch: N.f, now: NOW })).skip, 'no-code', '학교 코드 없으면 건너뜀');
   let threw = false; try { await buildSchool({ id: 'jeongmun', profile: SPS, fetch: fakeNeis(db, { down: true }).f, now: NOW }); } catch (e) { threw = true; }
   ok(threw, '나이스가 고장이면 오류(도구는 옛 파일을 그대로 둬요)');

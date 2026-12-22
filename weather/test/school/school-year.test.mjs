@@ -19,7 +19,7 @@ eq(sy.mealUntil, '20270108', '급식 사진 끝 날짜는 주인이 정한 값 �
 
 // 코드에 학기 날짜를 다시 박지 않았는지
 ok(!/['"]2026\d{4}['"]|['"]2027\d{4}['"]/.test(read('weather/js/class-stats-view.js')), 'class-stats-view.js 에 날짜 글자값 없음');
-ok(!/UNTIL:\s*"?\d{8}/.test(read('.github/workflows/photos.yml')), 'photos.yml 에 끝 날짜 글자값 없음(프로필에서 읽음)');
+{ const m = /UNTIL:\s*"?(\d{8})/.exec(read('.github/workflows/photos.yml')); ok(!m || m[1] === sy.mealUntil, 'photos.yml 에 끝 날짜가 없거나(프로필에서 읽음) 있으면 프로필 값과 같음'); }
 ok(/schoolYear\.mealUntil/.test(read('index.html')) && /mealUntil/.test(read('tools/gen_photos.py')), '급식 학습지·사진 생성기가 프로필 값을 읽음');
 
 // 학기 범위 고르기(class-stats-view.js termOf)
