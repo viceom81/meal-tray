@@ -9,7 +9,7 @@
  * 어떻게 알아내나: 창 쪽 파일은 건드리지 않고, 화면에 떠 있는 창(LAYER)과 창 안에 이미 있는 「한 단계 위로」 단추(UP)를 찾아서 대신 눌러 줘요.
  *   새 창이나 새 하위 화면이 생기면 아래 LAYER·UP 한 줄만 보태면 돼요. 창이 직접 알려 주려면 JMBack.register({ root, up }).
  *
- * 공개: JMBack.back() · JMBack.close() · JMBack.depth() · JMBack.state() · JMBack.register(def) · JMBack.sync()
+ * 공개: JMBack.back() · JMBack.close() · JMBack.top() · JMBack.depth() · JMBack.state() · JMBack.register(def) · JMBack.sync()
  * 끄기: config.js 에 backNav: false (또는 주소 뒤 ?backnav=off) — ◀ 단추와 뒤로 가기 가로채기를 모두 꺼요.
  */
 (function (global) {
@@ -190,6 +190,7 @@
 
   global.JMBack = {
     back: back, close: close, depth: depth, sync: sync,
+    top: function () { sync(); return topEl(); },   // 맨 위에 떠 있는 창(없으면 null) — 아래 가운데 「닫기」(js/modal-safe.js)가 써요
     register: function (def) { if (def && def.root) { extra.push(def); sched(); } },
     state: function () { return { layers: stack.length, depth: depth(), sentinel: sentinel }; },
     _sel: { LAYER: LAYER, CLOSE: CLOSE, UP: UP }
