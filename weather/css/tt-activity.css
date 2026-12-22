@@ -9,7 +9,7 @@
 .ttb-tab img { width: 54px; height: 54px; object-fit: contain; flex: none; }
 .ttb-tab .ttb-emo { font-size: 46px; line-height: 1; flex: none; }
 .ttb-tab b { font-weight: 400; white-space: nowrap; }
-.ttb-tab.on { background: #00B0F0; border-color: #0089BB; color: #fff; box-shadow: 0 5px 0 #0089BB; transform: translateY(-2px); cursor: default; }
+.ttb-tab.on { background: #0878A8; border-color: #065A80; color: #fff; box-shadow: 0 5px 0 #065A80; transform: translateY(-2px); cursor: default; }
 .ttb-tab:not(.on):active { transform: translateY(2px); }
 .ttb-tab:focus-visible { outline: 5px solid #FFB300; outline-offset: 2px; }
 
@@ -25,7 +25,7 @@
 .tta-note.off { background: #FFF1E0; color: #8A4B00; }
 .tta-mat { display: flex; align-items: center; gap: 10px; font-size: 26px; color: #6B6B6B; }
 .tta-mat button { min-height: 60px; padding: 4px 24px; border: 4px solid #BFE6F6; border-radius: 30px; background: #fff; font: inherit; font-size: 30px; color: #2F5B70; cursor: pointer; touch-action: manipulation; }
-.tta-mat button[aria-pressed="true"] { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-mat button[aria-pressed="true"] { background: #0878A8; border-color: #065A80; color: #fff; }
 .tta-q { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 38px; line-height: 1.2; color: #2A2A2A; }
 .tta-see { display: inline-block; padding: 2px 16px; border-radius: 20px; background: #2FA84F; color: #fff; font-size: 30px; }
 .tta-prog { margin-left: auto; font-size: 28px; color: #6B6B6B; }
@@ -97,7 +97,7 @@
 .tta-b, .tta-btn { min-height: 76px; padding: 4px 12px; white-space: nowrap; border: 4px solid #BFE6F6; border-radius: 24px; background: #F1FAFE; color: #2F5B70; font: inherit; font-size: 27px; line-height: 1.1; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; touch-action: manipulation; }
 .tta-b { flex: 1 1 auto; min-width: 0; }
 .tta-b.name { flex: 2.4 1 0; background: #fff; }
-.tta-b.go, .tta-btn.go { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-b.go, .tta-btn.go { background: #0878A8; border-color: #065A80; color: #fff; }
 .tta-b:disabled { opacity: .4; cursor: default; }
 .tta-b.small-close { display: none; flex: 0 0 auto; background: #fff; }
 @media (pointer: coarse) and (max-height: 920px) { .tta-b.small-close { display: flex; } }
@@ -112,7 +112,7 @@
 .tta-lv span { grid-row: 1 / 3; font-size: 48px; text-align: center; }
 .tta-lv b { font-weight: 400; font-size: 34px; }
 .tta-lv small { font-size: 24px; color: #5E7C8A; }
-.tta-lv.on { background: #00B0F0; border-color: #0089BB; color: #fff; }
+.tta-lv.on { background: #0878A8; border-color: #065A80; color: #fff; }
 .tta-lv.on small { color: #E6F7FF; }
 .tta-sheet-x { min-height: 70px; border: 4px solid #D5DEE3; border-radius: 22px; background: #fff; font: inherit; font-size: 30px; color: #404040; cursor: pointer; }
 .modal-box.tta-box { position: relative; }

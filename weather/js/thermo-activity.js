@@ -92,7 +92,7 @@
     else if (live && isNum(info.pop)) rw = { w: info.pop >= 50 ? '비 올 수 있어요' : '비가 안 와요', sub: '' };
     if (rw) { var wet = rw.w !== '비가 안 와요'; out.push({ id: 'rain', ico: '☔', tab: '비', big: wet ? '☔' : '🌂', word: rw.w, sub: rw.sub + (isNum(info.pop) ? (rw.sub ? ' · ' : '') + '확률 ' + Math.round(info.pop) + '%' : ''), c: wet ? '#3A8FD9' : '#8A97A3', bg: wet ? '#E6F1FC' : '#F1F4F7', ink: wet ? '#1E5E9E' : '#4A5A68', say: rw.w + '.' + (rw.sub ? ' ' + rw.sub + '.' : '') }); }
     var d = live ? info.dust : null;
-    if (d && d.grade >= 1 && d.word) { var DC = { 1: ['#1F7BD8', '#EAF3FB'], 2: ['#14A048', '#E8F7EC'], 3: ['#E0761F', '#FFF0E0'], 4: ['#E03B3B', '#FDECEC'] }[Math.min(4, d.grade)]; out.push({ id: 'dust', ico: '😷', tab: '미세먼지', big: d.face ? '' : (d.grade >= 3 ? '😷' : '🙂'), img: d.face || '', word: d.word, sub: '미세먼지', c: DC[0], bg: DC[1], ink: DC[0], say: '미세먼지는 ' + d.word + '.' }); }
+    if (d && d.grade >= 1 && d.word) { var DC = { 1: ['#1F6FB8', '#EAF3FB'], 2: ['#157A3A', '#E8F7EC'], 3: ['#A85200', '#FFF0E0'], 4: ['#C42626', '#FDECEC'] }[Math.min(4, d.grade)]; out.push({ id: 'dust', ico: '😷', tab: '미세먼지', big: d.face ? '' : (d.grade >= 3 ? '😷' : '🙂'), img: d.face || '', word: d.word, sub: '미세먼지', c: DC[0], bg: DC[1], ink: DC[0], say: '미세먼지는 ' + d.word + '.' }); }
     if (z) out.push({ id: 'dress', ico: '👕', tab: '옷', big: OUTFIT_EMOJI[z.id] || '👕', word: z.say, sub: z.word, c: z.color, bg: z.bg, ink: z.ink, say: z.word + '. ' + z.say + '.' });
     if (isNum(info.hi) || isNum(info.lo)) {
       var hz = isNum(info.hi) ? TB.simple4(Math.round(info.hi)) : null, lz = isNum(info.lo) ? TB.simple4(Math.round(info.lo)) : null;

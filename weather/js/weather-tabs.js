@@ -209,7 +209,7 @@
     }).join('');
     return '<div class="sf-study" role="list" aria-label="날씨 공부">' + cards + '</div>';
   }
-  var DCOL = { 0: '#7A8794', 1: '#1F7BD8', 2: '#14A048', 3: '#E0761F', 4: '#E03B3B' };
+  var DCOL = { 0: '#636B73', 1: '#1F6FB8', 2: '#157A3A', 3: '#A85200', 4: '#C42626' };   // 대비 4.5:1 이상
   var DBG = { 0: '#F1F1F1', 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   // ───────── 묶기: 누르기 · 키보드 ─────────

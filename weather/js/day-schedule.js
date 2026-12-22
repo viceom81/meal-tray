@@ -21,6 +21,7 @@ const LS = 'jm-weather.day.';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(LS + k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(LS + k, v); } catch (e) {} };
 const RAINBOW = { 1: '#FF3B3B', 2: '#FF8A00', 3: '#D9A400', 4: '#2FA84F', 5: '#2E8BE6', 6: '#7B4FD6', 7: '#C2185B', 8: '#5A5A5A' };
+const RB_INK = { 1: '#1A1A1A', 2: '#1A1A1A', 3: '#1A1A1A', 4: '#1A1A1A', 5: '#1A1A1A' };   // 교시 색 딱지 위 글자: 밝은 색(1~5교시)은 짙은 글자, 나머지는 흰 글자 — 대비 4.5:1 이상
 const X_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#404040" stroke-width="3.4" stroke-linecap="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.8l4.4 4.4L18.5 7.4" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SHARED_TO_COURSE = { '전체': '초등', '초저': '초등', '초등': '초등', '전공': '전공과', '중학': '중학', '고등': '고등' };
@@ -111,7 +112,7 @@ const imgTag = (icn, cls) => icn ? '<img class="' + cls + '" src="' + esc(icn.sr
 function cardHTML(b, i, times) {
   const nm = b.name, len = [...nm].length, fs = len <= 4 ? 'l' : len <= 6 ? 'm' : 's';
   let tb = null; try { tb = b.kind === 'class' && window.JMTodayBoard && window.JMTodayBoard.routine ? window.JMTodayBoard.routine(b.period) : null; } catch (e) { tb = null; } // 오늘만 안내(config todayBoard.routine): 배지 + 새 탭 단추
-  const no = b.kind === 'class' ? '<span class="dsc-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + '">' + b.period + '교시</span>' : '<span class="dsc-no kind"></span>';
+  const no = b.kind === 'class' ? '<span class="dsc-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + ';color:' + (RB_INK[b.period] || '#FFF') + '">' + b.period + '교시</span>' : '<span class="dsc-no kind"></span>';
   return '<button type="button" class="dsc-card k-' + b.kind + ' later" data-i="' + i + '" aria-label="' + esc(cardSpeech(b, times)) + '">' +
     '<span class="dsc-ck">' + CHECK_SVG + '</span>' + no + (tb ? '<span class="dsc-tbb">' + esc(tb.badge) + '</span>' : '') + imgTag(b.icon, 'dsc-ic') +
     '<span class="dsc-nm f-' + fs + '">' + esc(nm) + '</span>' +
