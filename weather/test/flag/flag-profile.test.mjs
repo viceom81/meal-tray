@@ -36,7 +36,8 @@ bad.forEach(([v, m]) => ok(cp(v) === null, '꺼짐(fail-closed): ' + m));
 const jm = readFileSync(join(W, 'schools/jeongmun.js'), 'utf8');
 ok(!/specialClass/.test(jm), '정문 프로필(schools/jeongmun.js)에 specialClass 없음');
 const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
-ok(!/통합교육실|배봉|baebong|jeongmun/i.test(code), '코드(js/flag-unset.js)에 학교 이름·방 이름이 없음');
+// JMBaebongPlate 는 명판 모듈(js/baebong-plate.js)의 전역 이름이에요 — 학교 값(이름·방)이 아니라서 빼고 봐요
+ok(!/통합교육실|배봉|baebong|jeongmun/i.test(code.replace(/\bJMBaebongPlate\b/g, '')), '코드(js/flag-unset.js)에 학교 이름·방 이름이 없음');
 // 학교 정보(JMSchool)가 없으면 방 목록 비어 있음
 ok(F.rooms().length === 0 && F.room() === null, 'JMSchool 이 없으면 기능 꺼짐');
 console.log('\n통과 ' + n + '건');

@@ -385,7 +385,9 @@ section('정문소식 관리·통계 읽기를 로그인 열쇠(atk)로');
   const EA = makeEnv(); EA.props.ADMIN_PIN = '246810'; EA.props.MSG_PIN = '987654';
   const lg = EA.post({ action: 'msgLogin', pin: '987654', label: '시험' }); ok(lg.ok && lg.atk, '관리자 로그인(msgLogin)');
   const A = lg.atk, BAD = 'z'.repeat(48);
-  const row = { start: '20261207', end: '20261209', title: '현장체험학습 안내', student: '12월 8일 현장체험학습을 가요', teacher: '', target: 'student', course: '전체', kind: '월간', place: '', dept: '', show: 'Y' };
+  // 날짜는 오늘 기준(한국 시각)으로 만들어요 — 고정 날짜면 그날이 지난 뒤 「학생 전광판(앞으로 60일)」에서 빠져 시험이 낡아요
+  const ymdK = (off) => new Date(Date.now() + 9 * 3600000 + off * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+  const row = { start: ymdK(1), end: ymdK(3), title: '현장체험학습 안내', student: '12월 8일 현장체험학습을 가요', teacher: '', target: 'student', course: '전체', kind: '월간', place: '', dept: '', show: 'Y' };
   let x = EA.post({ action: 'adminList', atk: A }); ok(x.ok && Array.isArray(x.items) && x.items.length === 0 && x.max.text === 300, 'atk 로 정문소식 목록 읽기(adminList)');
   x = EA.post({ action: 'add', atk: A, row }); ok(x.ok && x.saved.length === 1, 'atk 로 정문소식 추가');
   const nid = x.saved[0];

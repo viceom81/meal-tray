@@ -43,7 +43,7 @@ section('지금 실제 자료(정문 · 배봉초)의 설정 점검');
   eq(cc.baebong.photo.issues.length, 0, '배봉초 사진 폴더 설정 정상'); eq(codes(cc.jeongmun.photo), ['note:shared-photos'].slice(1), '정문은 기본 사진 폴더(참고 글 없음)');
   eq([DC.JM.atpt, DC.JM.code, DC.JM.lat, DC.JM.lon, DC.JM.station], [JMP.atpt, JMP.code, JMP.lat, JMP.lon, JMP.airStation], '코드 안 정문 비상 기본값 = 정문 설정 파일 값');
   eq(DC.latLonToGrid(JMP.lat, JMP.lon), JMP.kma, '기상청 격자 계산식이 정문 값(59,124)과 같음');
-  const m = DC.build({ entries: entries0, defaultId: 'jeongmun', dc: rj('hub/data/datacheck.json'), cfg: rj('hub/data/health-config.json'), now: NOW });
+  const m = DC.build({ entries: entries0, defaultId: 'jeongmun', dc: { v: 1, schools: {} } /* 빈 틀(정기 점검이 아직 한 번도 안 돈 상태). 실제 파일은 매주 봇이 채워서 시험 기준으로 못 써요 */, cfg: rj('hub/data/health-config.json'), now: NOW });
   eq([m.counts.bad, m.counts.warn, m.counts.ok, m.counts.unknown], [0, 2, 0, 0], '빈 틀 datacheck.json = 없는 것으로 보고 설정 점검만: 학교 2곳 모두 주의(서버 공유)');
   eq(m.hasLive, false, '실제 연결 점검 자료 없음 표시'); ok(m.schools[0].cells.meal.live === null, '급식 칸에 실제 연결 층 없음(설정만)');
 }
