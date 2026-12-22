@@ -2,9 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script src="../js/tour-guard.js?v=20261222-40"></script><!-- 둘러보기 모드(?tour=1, 상황판에서 이어짐): 이 탭에서는 저장소를 둘러보기 보관함으로 -->
+<script src="../js/tour-guard.js?v=20261223-41"></script><!-- 둘러보기 모드(?tour=1, 상황판에서 이어짐): 이 탭에서는 저장소를 둘러보기 보관함으로 -->
 <script>if(!window.JMTour)try{if((/[?&](tour|guest)(=|&|$)/.test(location.search)&&!/[?&]tour=(done|0|off)(&|$)/.test(location.search))||sessionStorage.getItem('jm-tour')==='1'){document.write('<p style="font:22px sans-serif;padding:24px">둘러보기를 준비하지 못했어요. 잠시 뒤 새로고침해 주세요.</p><plaintext style="display:none">')}}catch(e){}</script>
-<script src="../schools/jeongmun.js?v=20261222-40"></script><script src="../schools/baebong.js?v=20261222-40"></script><script src="../js/school.js?v=20261222-40"></script><!-- 여러 학교: 상황판과 같은 학교(?school= > 상황판 창 > 기억 > 정문) · 학교별 저장 앞말 -->
+<script src="../schools/jeongmun.js?v=20261223-41"></script><script src="../schools/baebong.js?v=20261223-41"></script><script src="../js/school.js?v=20261223-41"></script><!-- 여러 학교: 상황판과 같은 학교(?school= > 상황판 창 > 기억 > 정문) · 학교별 저장 앞말 -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘의 날짜·날씨 학습지 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="worksheet.css?v=20261222-40">
+<link rel="stylesheet" href="worksheet.css?v=20261223-41">
 <link rel="stylesheet" href="../css/home-btn.css">
 <style>
   body { margin: 0; background: #EEF1F5; font-family: 'Jua', sans-serif; color: #404040; }
@@ -36,9 +36,9 @@
 </style>
 <!-- 날씨 앱 안(weather/worksheet/)에 둘 때: 앱의 자료 모듈을 함께 불러요(없으면 조용히 넘어감) -->
 <script src="../js/config.js" onerror="void 0"></script>
-<script src="../js/temp-bands.js?v=20261222-40" onerror="void 0"></script><!-- 기온 구간 한 곳(옷차림 창·정이·무니와 같은 기준) -->
-<script src="../js/mascot-outfit.js?v=20261222-40" onerror="void 0"></script><!-- ⑤ 옷 정답 = 정이·무니 옷 규칙 -->
-<script src="../js/outfit-kit.js?v=20261222-40" onerror="void 0"></script><!--   (옷차림 창과 같은 계산) -->
+<script src="../js/temp-bands.js?v=20261223-41" onerror="void 0"></script><!-- 기온 구간 한 곳(옷차림 창·정이·무니와 같은 기준) -->
+<script src="../js/mascot-outfit.js?v=20261223-41" onerror="void 0"></script><!-- ⑤ 옷 정답 = 정이·무니 옷 규칙 -->
+<script src="../js/outfit-kit.js?v=20261223-41" onerror="void 0"></script><!--   (옷차림 창과 같은 계산) -->
 <script src="../js/weather-data.js" onerror="void 0"></script>
 <script src="../js/usage-log.js" onerror="void 0"></script><!-- 인쇄하면 상황판 통계에 「학습지 인쇄」 1번(이 기기에만, 이름 없음) -->
 </head>
@@ -58,7 +58,7 @@
 <main><div class="ws-sheet" id="sheet"></div></main>
 
 <script type="module">
-import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261222-40';
+import { renderWorksheet, normalizeBoard, mockBoard, whenImagesReady, WS_CONFIG } from './worksheet.js?v=20261223-41';
 
 const q = new URLSearchParams(location.search);
 const LS = 'jm-worksheet.opts';
@@ -126,6 +126,8 @@ document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () =>
 document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheet).then(() => window.print()));
 { // 닫기: 새 창이면 창을 닫고, 같은 창으로 열렸으면 상황판으로 돌아가요
   const c = document.getElementById('closeBtn'); c.hidden = false;
+  // 상황판 안 창(js/meal-link.js JMSheetFrame)으로 열렸으면: 창 틀의 큰 「인쇄」·닫기를 써요(여기 작은 단추는 숨겨요 — 인쇄 단추는 창 틀이 대신 눌러요)
+  try { if (window.parent !== window && /\/weather\/(index\.html)?$/.test(window.parent.location.pathname)) { c.hidden = true; c.style.display = 'none'; document.getElementById('printBtn').style.display = 'none'; document.querySelector('.bar .hint').textContent = 'PDF로 저장: 위의 [인쇄] → 인쇄 창의 ‘대상(프린터)’에서 PDF로 저장을 고르세요. 용지 A4 · 배율 100%(기본).'; } } catch (e) {}
   c.addEventListener('click', () => {
     if (window.opener) { window.close(); return; }
     if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; }

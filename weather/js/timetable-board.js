@@ -2,7 +2,8 @@
  * timetable-board.js — 상황판(/weather/)의 '오늘 우리 반 시간표' 팝업 · 설정 메뉴 '우리 반' · 첫 설정 권하기 (ES module)
  * app.js 가 window.JMBoard(모달·음성·시계·쉬는 날)를 내주고, 이 모듈은 window.JMTT 를 내줘요.
  *   JMTT.openPopup()    하단 바 '시간표'
- *   JMTT.openSetup()    오른쪽 네온 간판 · 설정 '우리 반·사용자 바꾸기'(담임 · 교과 선생님 · 개발자 탭)
+ *   JMTT.openNeon()     오른쪽 네온 간판(시각·교시): 반(또는 교과)이 있으면 바로 오늘 시간표 · 없으면 반 고르기 → 저장하면 시간표로 이어짐(「나중에」면 시간표 모음)
+ *   JMTT.openSetup({ then, onSkip })   설정 '우리 반·사용자 바꾸기'(담임 · 교과 선생님 · 개발자 탭) — then: 저장한 뒤 이어서 · onSkip: 저장하지 않고 닫았을 때
  *   JMTT.openMyLessons() 교과 선생님 「오늘 내 수업」(반을 정하지 않고 교과로 저장한 기기에서 '시간표'를 누르면)
  *   JMTT.nowRow(d)      네온 간판용 지금 줄(캐시만) → { cls, row } | null
  * 세 창(시간표 보기 · 시간표 활동 · 하루 일과)은 같은 고정 큰 탭(js/tt-tabs.js)으로 오가요 — 공개 창구 window.JMTimetable:
@@ -58,9 +59,9 @@ async function openPopup() {
   const at = TT.now();
   const H = (title) => '<div class="tt-head"><div class="tt-title"><span class="np-tag tt-plate">' + esc(TT.formatClassLabel(cls)) + '</span>' + (cls.nickname ? ' <span class="tt-nick">' + esc(cls.nickname) + '</span>' : '') + ' <span class="tt-dot">·</span> <span class="tt-date">' + esc(title) + '</span></div><button type="button" class="tt-x m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>';
   const ck = encodeURIComponent(TT.classKey(cls));
-  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><div class="tt-links"><button type="button" class="tt-change" data-tt="bundle">학습지·PPT 모음</button><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반·사용자 바꾸기</button></div></div>';
+  const foot = '<div class="tt-foot"><a class="tt-more" href="../timetable/?from=board&amp;cls=' + ck + '">이번 주 시간표 보기</a><button type="button" class="tt-bun" data-tt="bundle">시간표 모음</button><div class="tt-links"><a class="tt-change" href="../timetable/?from=board&amp;edit=1&amp;cls=' + ck + '">시간표 고치기</a><button type="button" class="tt-change" data-tt="change">반·사용자 바꾸기</button></div></div>';
   await cssReady;
-  B().openModal(H(TT.dateLabel(at)) + tabsHTML('view') + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box tt-tabbed', width: 800, label: '오늘 우리 반 시간표' });
+  B().openModal(H(TT.dateLabel(at)) + tabsHTML('view') + '<div class="tt-loading">시간표를 불러오는 중…</div>' + foot, { name: 'timetable', cls: 'tt-box tt-tabbed tt-fit', width: 900, label: '오늘 우리 반 시간표' });
   bindBox();
   const day = await TT.getDay(cls, at, opts());
   if (B().modalName && B().modalName() !== 'timetable') return; // 그새 닫았으면
@@ -87,9 +88,27 @@ async function openPopup() {
   const ld = box.querySelector('.tt-loading'); if (!ld) return;
   ld.outerHTML = body;
   box.querySelectorAll('img[data-fallback]').forEach((im) => im.addEventListener('error', () => TT.iconOnError(im)));
+  fitRows(box);
   const nowRow = box.querySelector('.tt-row.now'); if (nowRow) nowRow.scrollIntoView({ block: 'nearest' });
   lastSpeech = say;
   if (say && B().sayOn && B().sayOn()) setTimeout(() => B().speak(say), 900);
+}
+// 교시 줄이 한 화면에 다 안 들어오면(7교시 넘는 과정 등): 8줄부터는 조금 낮은 줄(.many)로, 그래도 넘치면 큰 「아래에 더 있어요」 단추
+function fitRows(box) {
+  const r = box.querySelector('.tt-rows'); if (!r) return;
+  r.classList.toggle('many', r.children.length >= 8);
+  let btn = box.querySelector('.tt-down');
+  if (r.scrollHeight <= r.clientHeight + 6) { if (btn) btn.remove(); return; }
+  if (!btn) {
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tt-down';
+    r.insertAdjacentElement('afterend', btn);
+    const atEnd = () => r.scrollTop + r.clientHeight >= r.scrollHeight - 6;
+    const upd = () => { const e = atEnd(); btn.textContent = e ? '▲ 처음으로' : '▼ 아래에 더 있어요'; btn.classList.toggle('up', e); };
+    const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('calm'); } catch (e) { return true; } };
+    btn.addEventListener('click', () => { if (B().chime) B().chime(); r.scrollTo({ top: atEnd() ? 0 : r.scrollTop + Math.max(120, r.clientHeight - 110), behavior: calm() ? 'auto' : 'smooth' }); });
+    r.addEventListener('scroll', upd, { passive: true });
+    upd();
+  }
 }
 function bindBox() {
   const box = $('modalBox'); if (!box) return;
@@ -151,6 +170,7 @@ async function openMyLessons() {
   const src = box.querySelector('#mlSrc');
   if (src) src.textContent = '나이스 시간표에서 찾았어요 · ' + (day.classes || []).map((c) => TT.formatClassLabel(c)).join(' ');
   box.querySelectorAll('img[data-fallback]').forEach((im) => im.addEventListener('error', () => TT.iconOnError(im)));
+  fitRows(box);
   const nowRow = box.querySelector('.tt-row.now'); if (nowRow) nowRow.scrollIntoView({ block: 'nearest' });
   lastSpeech = say;
   if (say && B().sayOn && B().sayOn()) setTimeout(() => B().speak(say), 900);
@@ -161,12 +181,15 @@ function openSetup(o) {
   o = o || {};
   if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup && !o.tab && !o.skipRoom && !TT.getClass() && !subj()) { JMFlagSetup.open(); return; }
   if (B().closeModal && B().modalName && B().modalName()) B().closeModal();
+  let saved = false;
   UI.openWizard({
     host: host(),
     user: CU(),           // 사용자 탭(담임 · 교과 선생님 · 개발자) — 상황판에만 있어요
     tab: o.tab,
     onPick: () => { if (B().chime) B().chime(); },
+    onClose: () => { if (!saved && o.onSkip) { try { o.onSkip(); } catch (e) {} } },   // 저장하지 않고 닫음(「나중에 할게요」·✕·Esc)
     onSave: (c) => {
+      saved = true;
       afterClassChange();
       if (B().speak) B().speak(c && c.subject ? c.subject + ' 교과 선생님으로 저장했어요' : TT.classSpoken(c) + '으로 저장했어요');
       if (o.then) setTimeout(o.then, 1200);
@@ -250,6 +273,12 @@ async function openActivity(o) {
 async function openDaySchedule(o) {
   try { if (!window.JMDay) await import('./day-schedule.js' + vq); return window.JMDay.open(o || {}); } catch (e) { console.warn('[하루 일과]', e); return false; }
 }
+// 오른쪽 네온 간판(시각·교시): 한 번에 오늘 시간표. 반이 없으면 고르기 → 저장하면 바로 시간표(「나중에」면 시간표 모음 — 급식·하루 일과는 반 없이도 열려요)
+function openNeon() {
+  if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup) { if (window.JMBundle) JMBundle.open('time'); else openPopup(); return; }   // 교실 고르기(깃발)를 쓰는 학교는 예전 그대로 시간표 모음
+  if (TT.getClass() || subj()) { openPopup(); return; }
+  openSetup({ then: openPopup, onSkip: () => { if (window.JMBundle) JMBundle.open('time'); } });
+}
 const openView = (o) => openPopup(o);
 function openTab(id, o) { return id === 'activity' ? openActivity(o) : id === 'day' ? openDaySchedule(o) : openView(o); }
 window.JMTimetable = { open: openTab, openView, openActivity, openDaySchedule, _state: async () => { const m = await loadAct(); return m._state(); }, _levelState: async () => { const m = await loadLevel(); return m._state(); } };   // _state 는 점검용
@@ -267,9 +296,10 @@ document.addEventListener('jm-activities-ready', registerActs);
 addEventListener('load', registerActs);
 
 window.JMTT = {
-  openPopup, openSetup, openMyLessons,
+  openPopup, openSetup, openMyLessons, openNeon,
   nowRow: (d) => { try { return TT.currentRowSync(d); } catch (e) { return null; } },
   lastSpeech: () => lastSpeech,
+  _fitRows: () => { const b = $('modalBox'); if (b) fitRows(b); },   // 점검용
   core: TT, ui: UI
 };
 TT.onClassChange(() => { renderSetRow(); if (B().refreshNeon) B().refreshNeon(); });

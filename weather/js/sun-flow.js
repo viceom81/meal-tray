@@ -175,6 +175,7 @@
     var vh = root.innerHeight || doc.documentElement.clientHeight, short = vh < 560;
     var sb = 0; try { sb = parseFloat(root.getComputedStyle(ensureProbe()).paddingBottom) || 0; } catch (e) {}
     var L = br.left, R = br.right, T = br.bottom + (short ? 4 : 10), Bt = vh - sb - (short ? 6 : 16);
+    if (doc.documentElement.classList.contains('ms-big')) Bt = Math.min(Bt, sr.bottom - 88 * S);   // 큰 화면: 아래 가운데 「닫기」(js/modal-safe.js) 자리 88px(무대 기준)는 비워 둬요
     var h = $('mobHint'); if (h && !h.hidden && h.getClientRects().length) { var hr = h.getBoundingClientRect(); if (hr.height && hr.top > T + 160) Bt = Math.min(Bt, hr.top - 8); }
     var W = Math.max(120, R - L), Hh = Math.max(120, Bt - T), d = doc.documentElement.style;
     d.setProperty('--sf-vx', Math.round(L) + 'px'); d.setProperty('--sf-vy', Math.round(T) + 'px'); d.setProperty('--sf-vw', Math.round(W) + 'px'); d.setProperty('--sf-vh', Math.round(Hh) + 'px');

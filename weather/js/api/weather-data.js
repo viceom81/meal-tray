@@ -18,8 +18,8 @@
  *   soundState : 소리용(9가지 전부: 바람 9 m/s↑ 이고 강수 없으면 windy)
  */
 import DEFAULTS from './config.js';
-import '../temp-bands.js?v=20261222-40';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
-import '../wx-net.js?v=20261222-40';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
+import '../temp-bands.js?v=20261223-41';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+import '../wx-net.js?v=20261223-41';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
 const TB = globalThis.JMTempBands;
 const NET = globalThis.JMWxNet;
 
@@ -551,7 +551,7 @@ export function buildBoard(weather, dustSeries, opts = {}) {
     model: weather.model || null,
     dustSource: dustSeries ? dustSeries.provider : null,
     isSample, sampleLabel: isSample ? '예시' : '',
-    stale: !!opts.stale, fromCache: !!opts.fromCache, savedAt: opts.savedAt || null, dustStale: !!opts.dustStale, net: opts.net || null, errors: opts.errors || [],
+    stale: !!opts.stale, fromCache: !!opts.fromCache, quick: !!opts.quick, savedAt: opts.savedAt || null, dustStale: !!opts.dustStale, net: opts.net || null, errors: opts.errors || [],
     attribution: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean),
     attributionText: [weather.attribution, dustSeries && dustSeries.attribution].filter(Boolean).map(a => a.text).join(' · '),
     current, hourly, tomorrow: tomorrowSum, dust,
@@ -573,6 +573,35 @@ function storageOf(opt) {
 const CACHE_V = 2;
 function readCache(st, key) { try { const v = st && st.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function writeCache(st, key, val) { try { st && st.setItem(key, JSON.stringify(val)); } catch (e) { /* 저장 공간 부족 등 */ } }
+
+// 보관 값이 45분 넘게 묵었으면 그때의 「지금」 값(current)은 버리고 시간별 예보에서 지금 시각 칸을 써요 — 몇 시간 전 기온을 지금 기온처럼 보이지 않게
+const CUR_KEEP_MS = 45 * 60000;
+function agedSeries(series, ageMs) { return series && series.current && !(ageMs <= CUR_KEEP_MS) ? Object.assign({}, series, { current: null }) : series; }
+function cacheKeyOf(cfg) { return cfg.cacheKey + '.' + cfg.provider + '.' + cfg.lat + ',' + cfg.lon; }
+
+/**
+ * peekCachedBoard(options?) → Board | null   (네트워크를 부르지 않아요, 바로 돌아와요)
+ *   첫 화면을 날씨 응답에 묶지 않으려고: 보관해 둔 날씨가 있으면(quickMaxHours 안, 기본 24시간 = 어제 오후에 받은 것으로 오늘 아침 첫 화면까지)
+ *   그것으로 먼저 그릴 판을 만들어요. 30분이 지난 값이면 stale:true(화면에 「저장된 날씨 · … 기준」), quick:true.
+ *   · 「지금」 칸: 45분 넘게 묵은 보관 값이면 그때의 실황이 아니라 시간별 예보의 지금 시각 칸
+ *   · 오늘 최고·최저·내일: 보관 자료에서 「오늘 날짜」 줄을 찾아 써요(어제 값이 오늘 값이 되지 않아요). 오늘 날짜가 자료에 없으면 null
+ */
+export function peekCachedBoard(options = {}) {
+  const cfg = Object.assign({}, DEFAULTS, options.config || {});
+  const now = options.now || new Date();
+  if (typeof cfg.lat !== 'number' || typeof cfg.lon !== 'number' || !isFinite(cfg.lat) || !isFinite(cfg.lon)) return null;
+  const cache = readCache(storageOf(options), cacheKeyOf(cfg));
+  if (!cache || cache.v !== CACHE_V || !cache.weather || !cache.savedAt) return null;
+  const age = now - new Date(cache.savedAt);
+  const maxMs = (cfg.quickMaxHours == null ? 24 : cfg.quickMaxHours) * 3600000;
+  if (!(age > -5 * 60000) || age > maxMs) return null;   // 너무 오래됐거나 기기 시계가 뒤로 간 경우는 쓰지 않아요
+  const fresh = age < (cfg.refreshMinutes || 30) * 60000;
+  const dustAt = cache.dustAt || cache.savedAt;
+  try {
+    return buildBoard(agedSeries(cache.weather, age), agedSeries(cache.dust, now - new Date(dustAt)),
+      { cfg, now, fromCache: true, quick: true, stale: !fresh, dustStale: !fresh && !!cache.dust, savedAt: cache.savedAt });
+  } catch (e) { return null; }
+}
 
 async function tryProviders(kind, names, cfg, ctx, errors) {
   for (const n of names) {
@@ -599,7 +628,7 @@ export async function getBoardData(options = {}) {
   const cfg = Object.assign({}, DEFAULTS, options.config || {});
   const now = options.now || new Date();
   const st = storageOf(options);
-  const key = cfg.cacheKey + '.' + cfg.provider + '.' + cfg.lat + ',' + cfg.lon;
+  const key = cacheKeyOf(cfg);
   const cache = readCache(st, key);
   // 캐시 판(v): 2 = 날씨 창 탭용 값(7일·자외선 등)이 들어 있음. 예전 캐시는 '새 자료'로 보지 않고 한 번 새로 받아요(실패하면 예전 캐시라도 써요)
   const fresh = cache && cache.v === CACHE_V && (now - new Date(cache.savedAt)) < (cfg.refreshMinutes || 30) * 60000;
@@ -656,7 +685,7 @@ export async function getBoardData(options = {}) {
     const age = now - new Date(cache.savedAt);
     if (age <= staleMs) {
       try {
-        const b = buildBoard(cache.weather, dust, { cfg, now, stale: true, fromCache: true, errors, dustStale, savedAt: cache.savedAt, net: { weather: infoW, dust: infoD } });
+        const b = buildBoard(agedSeries(cache.weather, age), dust, { cfg, now, stale: true, fromCache: true, errors, dustStale, savedAt: cache.savedAt, net: { weather: infoW, dust: infoD } });
         if (dust && !dustStale) writeCache(st, key, Object.assign({}, cache, { dust, dustAt: now.toISOString() }));   // 날씨 보관 시각(savedAt)은 그대로 둬요
         if (NET) NET.usage('stale_used');
         return b;
@@ -700,7 +729,7 @@ export function toLegacyBoard(b, cfg = DEFAULTS) {
   const d = (g, w, v) => ({ grade: g || null, word: w, value: v });
   return {
     source: b.isSample ? 'mock' : 'live',
-    stale: b.stale, savedAt: b.savedAt || null, provider: b.source, updated: new Date(b.updatedAt || Date.now()),
+    stale: b.stale, quick: !!b.quick, savedAt: b.savedAt || null, provider: b.source, updated: new Date(b.updatedAt || Date.now()),
     attributionText: b.attributionText, attribution: b.attribution,
     today: b.hourly.map(leg),
     tomorrow: b.tomorrow.hourly.map(leg),

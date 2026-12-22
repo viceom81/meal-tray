@@ -126,7 +126,7 @@
       { "glob": "weather/js/dust-worksheet.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
       { "glob": "weather/js/outfit-sheet.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
       { "glob": "weather/js/day-schedule.js", "이유": "인쇄 미리보기용 빈 iframe(주소 없음)." },
-      { "glob": "weather/js/meal-link.js", "이유": "같은 사이트의 급식 화면(../?from=board) 끼워 넣기." },
+      { "glob": "weather/js/meal-link.js", "이유": "같은 사이트의 급식 화면(../?from=board)·날씨 학습지(worksheet/worksheet.html) 끼워 넣기." },
       { "glob": "weather/js/tray-link.js", "이유": "같은 사이트의 급식판 화면 끼워 넣기." },
       { "glob": "weather/js/gallery-core.js", "이유": "갤러리 프로그램을 sandbox + srcdoc 로 격리해 열기(바깥 주소 아님). 격리 설정 변경 시 재확인." },
       { "glob": "weather/js/dayopen.js", "sev": "참고", "이유": "하루 열기: 교사가 등록한 사이트를 끼워 넣어요. sandbox 에 allow-scripts+allow-same-origin 이 함께 있으면 격리가 약해질 수 있어요(같은 출처 주소일 때)." },

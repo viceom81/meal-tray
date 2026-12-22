@@ -1,0 +1,45 @@
+/* tap-hint.css — 「눌러요」 표시 한 가지 모양(▶ 눌러요 알약) · 정문학교 상황판
+ *
+ * 예전에는 다섯 가지였어요: 「눌러 보세요」(온도 알약) · 손 그림+「눌러요」(반 명패) · 「눌러서 보기」(PBS 게시판) · 「▶ 눌러요」(날씨 칸) · 손 그림+「달력」(전광판).
+ * 이제 모두 같은 모양이에요: 파란 동그라미 안 ▶ + 「눌러요」, 흰 알약 + 파란 테두리. 크기만 물체에 맞춰요(--tap-fs = 글자 크기).
+ * 새로 쓸 때: <span class="jm-tap" aria-hidden="true">눌러요</span> (▶ 는 CSS 가 그려요. 듣는 이름은 단추의 aria-label 에 넣어요)
+ */
+.jm-tap, #classPlate .cp-tap, .pbsb .pb-chip, .led-hint, .sky-tap, .wxg-go, .cb-go.jm-tap {
+  --tap-fs: 22px; --tap-ink: #0B4F8A; --tap-line: #1F6FC0;
+  display: inline-flex; align-items: center; justify-content: center; gap: .3em; box-sizing: border-box;
+  padding: .16em .62em .16em .22em; border-radius: 999px; border: .09em solid var(--tap-line); background: #FFF; color: var(--tap-ink);
+  font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; font-weight: 400; font-style: normal; font-size: var(--tap-fs); line-height: 1; white-space: nowrap; letter-spacing: 0; text-shadow: none; }
+.jm-tap::before, #classPlate .cp-tap::before, .pbsb .pb-chip::before, .led-hint::before, .sky-tap::before, .cb-go.jm-tap::before {
+  content: '\25B6'; flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: 1.7em; height: 1.7em; padding-left: .14em; border-radius: 50%; background: var(--tap-line); color: #FFF; font-size: .6em; line-height: 1; }
+/* 날씨 칸(이미 ▶ 동그라미 <i> 가 있어요): 같은 알약으로 */
+.wxg-go { gap: .3em !important; color: var(--tap-ink) !important; }
+.wxg-go i { width: 1.02em !important; height: 1.02em !important; font-size: 1em !important; background: var(--tap-line) !important; color: #FFF !important; padding-left: 0 !important; }
+.wxg-go i { font-size: 0 !important; position: relative; width: 22px !important; height: 22px !important; }
+.wxg-go i::after { content: '\25B6'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 2px; font-size: 13px; color: #FFF; }
+.wxg-go small { font-size: 22px !important; }
+/* 날씨 자세히 칸 안: 칸이 작아 글자를 가리지 않게 18px(예전 크기) 알약으로 */
+.sf-box .sf-press > .wxg-go, .cell.wxg-press .wxg-go { --tap-fs: 18px; padding: .06em .5em .06em .16em; }
+.sf-box .sf-press > .wxg-go small, .cell.wxg-press .wxg-go small { font-size: 18px !important; }
+.sf-box .sf-press > .wxg-go i, .cell.wxg-press .wxg-go i { width: 20px !important; height: 20px !important; }
+.sf-box .sf-press > .wxg-go i::after, .cell.wxg-press .wxg-go i::after { font-size: 11px; }
+
+/* ① 온도 알약(오른쪽 위): 켠 뒤 20초 동안만 보여요(예전 그대로) — 숨어 있을 때는 자리도 차지하지 않아요 */
+.sky-tap { --tap-fs: 22px; max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; border-width: 0; overflow: hidden; transition: max-width .6s ease, opacity .6s ease, margin .6s ease, padding .6s ease; }
+body.sky-hint-on .sky-tap { max-width: 140px; opacity: 1; margin-left: 6px; padding: .16em .62em .16em .22em; border-width: .09em; }
+body.night .sky-tap { color: var(--tap-ink); }
+/* ② 반 명패(깃발 자리): 명패 크기에 맞춰(명패 폭의 11%) */
+#classPlate .cp-tap { --tap-fs: 11cqw; font-weight: 400; }
+#classPlate .cp-tap.cp-tap-over { position: absolute; left: 44.5%; top: 72%; transform: translate(-50%, -50%); --tap-fs: 20px; min-width: 62%; }   /* 그림 속 옛 초록 알약을 가려요 */
+html[data-school="baebong"] #classPlate .cp-tap { background: #FFF; }
+/* 말풍선 「우리 반을 고르면 시간표가 나와요 [고르기]」가 떠 있는 동안에는 명패의 「눌러요」를 숨겨요 — 같은 안내가 둘로 보이지 않게(말풍선이 사라지면 다시 나와요) */
+#stage:has(.tt-nudge) #classPlate .cp-tap { color: transparent; border-color: transparent; background: #FFF; }   /* 흰 딱지로 남아 그림 속 옛 알약도 같이 가려요 */
+#stage:has(.tt-nudge) #classPlate .cp-tap::before { visibility: hidden; }
+/* ③ PBS 게시판(기둥 벽 작은 화면): 화면 아래에 걸친 알약 — 게시판보다 조금 넓어도 글자는 22px */
+.pbsb .hit { overflow: visible; }
+.pbsb .pb-chip { --tap-fs: 22px; position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); margin: 0; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+/* ④ 전광판 오른쪽 끝: 「달력 눌러요」 */
+.led-hint { --tap-fs: 22px; height: 36px; }
+.led-hint svg { display: none; }
+html.jm-newsboard .led-hint { --tap-fs: 19px; height: 28px; background: #FFF; color: var(--tap-ink); box-shadow: none; padding: .16em .5em .16em .2em; }
+html.jm-newsboard .led-hint .lh-more { display: none; }

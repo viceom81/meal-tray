@@ -117,12 +117,61 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 @media print{.trylink{display:none!important}}
 @media(max-width:600px){header{align-items:start}.status{text-align:left}}
 @media(prefers-reduced-motion:no-preference){.day{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+/* ── 오늘 급식 한 장(?view=today — 상황판 「급식」을 누르면 먼저 뜨는 학생용 화면, 2026-12-22) ──
+   큰 날짜·요일 + 식판 한 장 + 단추 3개(하루 전 · 하루 뒤 · 학습지 만들기). 닫기는 상황판 창 틀의 단추(혼자 열렸을 때만 여기 「닫기」). 아래의 교사용 도구는 그대로 두고 가리기만 해요. */
+#today{display:none}
+.v-today body{overflow:hidden}
+.v-today header,.v-today .trylink,.v-today .weeks,.v-today .bar,.v-today .stats,.v-today #days,.v-today footer,.v-today .stale{display:none!important}
+.v-today #today{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;height:100dvh;padding:14px 22px 12px;font-family:Jua,"Gothic A1",sans-serif;background:#FFF7F8;color:#3a2a2e;color-scheme:light}
+.td-head{display:flex;align-items:center;gap:22px;min-height:96px}
+.td-date{margin:0;font-size:clamp(48px,4.2vw,72px);line-height:1.05;white-space:nowrap}
+.td-date b{font-weight:400;color:#C2334F}
+.td-chip{font-size:clamp(32px,2.6vw,44px);line-height:1;padding:10px 26px 12px;border-radius:999px;background:#FE91A1;color:#3a1018;white-space:nowrap}
+.td-chip.other{background:#E4E8EC;color:#3a4148}
+.td-sp{flex:1}
+.td-btn{font:inherit;font-size:30px;line-height:1.1;min-height:76px;padding:0 30px;border-radius:999px;border:4px solid #C9CFD3;background:#fff;color:#3a4148;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;touch-action:manipulation}
+.td-btn[hidden]{display:none}
+.td-btn:focus-visible,.td-nav:focus-visible{outline:5px solid #1B8FC6;outline-offset:3px}
+.td-mid{display:flex;align-items:center;justify-content:center;gap:24px;min-height:0}
+.td-nav{flex:none;width:176px;height:240px;border-radius:36px;border:5px solid #E8463B;background:#fff;color:#C2334F;font:inherit;font-size:44px;line-height:1.15;cursor:pointer;box-shadow:0 7px 0 #C7352B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
+.td-nav i{font-style:normal;font-size:64px;line-height:1}
+.td-nav:active{transform:translateY(4px);box-shadow:0 3px 0 #C7352B}
+.td-nav:disabled{opacity:.3;box-shadow:none;cursor:default}
+.td-stage{flex:0 1 auto;min-width:0;width:min(100%,calc((100dvh - 236px)*10.833/7.5));display:grid;place-items:center}
+.td-stage .tray{width:100%;border-radius:24px;box-shadow:0 10px 28px -12px #0006}
+.td-stage .tray .ph.name{color:#2b2f33;font-family:Jua,sans-serif;line-height:1.15;background:#ffffffd9;border:.45cqw dashed #9aa3ab;border-radius:2cqw;padding:0 .6cqw;word-break:keep-all;overflow-wrap:anywhere}
+.td-card{width:min(100%,1300px);background:#fff;border:6px solid #FE91A1;border-radius:44px;padding:38px 48px;text-align:center}
+.td-card .t1{font-size:clamp(48px,4.4vw,76px);line-height:1.2;margin:0}
+.td-card .t2{font-size:clamp(32px,2.6vw,44px);line-height:1.35;margin:18px 0 0;color:#5a4a4e}
+.td-card .t2 b{font-weight:400;color:#C2334F}
+.td-card ul{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center}
+.td-card li{font-size:clamp(32px,2.2vw,40px);line-height:1.1;padding:10px 22px 12px;border-radius:20px;background:#FFF1D6;border:3px solid #F2C94C}
+.td-foot{min-height:58px;display:flex;align-items:center;justify-content:center;font-family:"Gothic A1",sans-serif;font-weight:600;font-size:26px;line-height:1.3;color:#4a3a3e;text-align:center}
+.td-foot b{font-weight:800;margin-right:10px}
+.td-foot span{display:inline-block;margin:0 10px;white-space:nowrap}
+@media(max-width:900px){.td-nav{width:96px;height:150px;font-size:26px;border-radius:24px}.td-nav i{font-size:40px}.td-head{flex-wrap:wrap;gap:8px 12px}.td-date{font-size:clamp(30px,8vw,48px)}.td-chip{font-size:24px}.td-btn{font-size:20px;min-height:52px;padding:0 16px}.td-mid{gap:8px}.td-stage{width:100%}.td-foot{font-size:18px}.v-today #today{padding:8px}}
+@media(prefers-reduced-motion:no-preference){.td-stage .tray .food,.td-stage .tray .ph.name{animation:tdpop .5s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i,0)*90ms)}@keyframes tdpop{from{opacity:0;transform:scale(.7)}}}
 </style>
 </head>
 <body>
+<script>if(/[?&]view=today(&|$)/.test(location.search))document.documentElement.classList.add("v-today");   /* 오늘 급식 한 장(학생용 첫 화면) — 아래 「오늘 급식 한 장」 */</script>
+<section id="today" aria-label="오늘 급식 한 장">
+  <div class="td-head">
+    <h2 class="td-date" id="tdDate"></h2><span class="td-chip" id="tdChip"></span><span class="td-sp"></span>
+    <button type="button" class="td-btn" id="tdSheet" title="선생님용: 주간 식판 학습지·PPT 만들기">학습지 만들기</button>
+    <a class="td-btn" id="tdClose" href="weather/" hidden>닫기</a>
+  </div>
+  <div class="td-mid">
+    <button type="button" class="td-nav" id="tdPrev"><i aria-hidden="true">◀</i><span>어제</span></button>
+    <div class="td-stage" id="tdStage" aria-live="polite"></div>
+    <button type="button" class="td-nav" id="tdNext"><i aria-hidden="true">▶</i><span>내일</span></button>
+  </div>
+  <div class="td-foot" id="tdFoot"></div>
+</section>
 <header>
   <div>
     <a class="home" id="homeBtn" href="weather/" title="정문학교 상황판 첫 화면으로 돌아가요" aria-label="정문학교 상황판으로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .5.4.8.8.8H10v-5.2h4V20h3.2c.4 0 .8-.3.8-.8V10" fill="var(--acc2)" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/></svg>정문학교 상황판</a>
+    <a class="home" id="todayBtn" href="?view=today" title="학생과 함께 보는 오늘 급식 한 장">오늘 급식 한 장 보기</a>
     <h1>오늘의 <b>급식판</b> 만들기</h1>
     <p class="sub">서울정문학교 · 나이스 급식 메뉴와 사진으로 매주 식판 학습지를 만들어요</p>
   </div>
@@ -254,15 +303,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261212a";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261223a";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js?v=20261212a"></script>
-<script src="ws/matchpic.js?v=20261212a"></script>
-<script src="ws/trace.js?v=20261212a"></script>
-<script src="ws/sets.js?v=20261212a"></script>
-<script src="ws/cutpaste.js?v=20261212a"></script>
+<script src="ws/match.js?v=20261223a"></script>
+<script src="ws/matchpic.js?v=20261223a"></script>
+<script src="ws/trace.js?v=20261223a"></script>
+<script src="ws/sets.js?v=20261223a"></script>
+<script src="ws/cutpaste.js?v=20261223a"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -294,6 +343,15 @@ const SOUP = ["국","찌개","탕","개장","전골","수제비","스프","짬�
 function clean(s){
   s = s.replace(/<[^>]+>/g,"").trim().replace(/^[@n*#]+/,"").replace(/\([^)]*\)/g,"").replace(/\s*&.*$/,"").replace(/(.)\*.*$/,"$1").split("/")[0];
   return s.replace(/[\\:?"<>|*]/g,"").trim();
+}
+// 알레르기 번호: 나이스 메뉴 끝의 (1.5.6) → {메뉴 이름: [1,5,6]} — 「오늘 급식 한 장」 아래 줄에 보여요(학습지에는 예전처럼 안 넣어요)
+function algOf(items){
+  const o = {};
+  for (const raw of items){
+    const t = String(raw).replace(/<[^>]+>/g,"").trim(), m = t.match(/\(([\d.\s]+)\)\s*$/), n = clean(raw);
+    if (m && n){ const a = m[1].split(".").map(x => x.trim()).filter(x => /^\d{1,2}$/.test(x)); if (a.length) o[n] = a; }
+  }
+  return o;
 }
 function classify(items){
   let n = items.map(clean).filter(Boolean).filter(x => !x.startsWith("우유"));
@@ -415,7 +473,104 @@ function renderStatus(){
   const n = Object.keys(photos).length, mine = Object.keys(localPhotos).length;
   $("#status").innerHTML = `메뉴 사진 <strong>${n}</strong>장${mine?` · 내가 바꾼 사진 <strong>${mine}</strong>장`:""}<br>나이스 교육정보 개방포털 연동`;
 }
-function renderAll(){ renderWeeks(); renderDays(); renderStatus(); }
+function renderAll(){ if (VIEW_TODAY){ renderToday(); return; } renderWeeks(); renderDays(); renderStatus(); }
+
+// ---------- 오늘 급식 한 장(?view=today) ----------
+// 상황판 「급식」을 누르면 먼저 뜨는 학생용 화면. 위의 식판 그리기(SLOTS·slotsOf·photoURL)를 그대로 쓰고, 그날이 든 한 주만 나이스에서 받아요.
+let VIEW_TODAY = document.documentElement.classList.contains("v-today");
+const TD_NOW = (() => { try { const v = new URLSearchParams(location.search).get("date"); if (VIEW_TODAY && /^\d{8}$/.test(v || "") && !isNaN(toDate(v))) return v; } catch (e) {} return ymd(new Date()); })();   // ?date=YYYYMMDD: 상황판 점검용 날짜(?date=)와 맞추기
+let tdCur = TD_NOW, tdNext = null, tdSeek = 0;
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate()+n); return ymd(d); };
+const mondayOf = s => { const d = toDate(s); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return ymd(d); };
+const tdMax = () => (LAST > TD_NOW ? LAST : TD_NOW), tdMin = () => (FIRST < TD_NOW ? FIRST : TD_NOW);
+const relWord = s => s === TD_NOW ? "오늘" : s === addDays(TD_NOW,-1) ? "어제" : s === addDays(TD_NOW,1) ? "내일" : "";
+const tdDayOf = s => { const w = weeks[mondayOf(s)]; return w && w.days ? (w.days.find(d => d.ymd === s) || null) : null; };
+// 이름표 글자: 한 줄 → 두 줄 → 세 줄로 나눠 너무 작아지지 않게(전자칠판에서 32px 이상)
+function fitBig(name, wIn, base){
+  const ch = [...name], n = ch.length; let best = null;
+  for (let L = 1; L <= 3; L++){
+    const per = Math.ceil(n/L), pt = Math.min(base, wIn*72/(per*1.05)), lines = [];
+    for (let i = 0; i < n; i += per) lines.push(ch.slice(i, i+per).join(""));
+    best = {lines, pt}; if (pt >= 27 || n <= 4) break;
+  }
+  return best;
+}
+function tdTrayHTML(day){
+  const a = slotsOf(day); let h = "", i = 0;
+  for (const [k, s] of Object.entries(SLOTS)){
+    const name = a[k]; if (!name) continue;
+    const [px,py,pw,ph] = s.p; let [lx,ly,lw,lh] = s.l;
+    const pu = photoURL(name);
+    if (!pu){   // 사진이 없는 메뉴: 「사진 준비 중」 대신 사진 자리까지 메뉴 이름을 크게
+      const top = py + ph*0.18, bot = ly + lh, f = fitBig(name, pw*0.92, s.base + 8);
+      h += `<div class="ph name" style="--i:${i++};left:${px/W*100}%;top:${top/H*100}%;width:${pw/W*100}%;height:${(bot-top)/H*100}%;font-size:${f.pt/72/W*100}cqw">${f.lines.map(esc).join("<br>")}</div>`;
+      continue;
+    }
+    h += `<img class="food${isCut(pu)?" cut":""}" alt="" src="${esc(pu)}" style="--i:${i++};left:${px/W*100}%;top:${py/H*100}%;width:${pw/W*100}%;height:${ph/H*100}%">`;
+    const f = fitBig(name, lw, s.base);
+    if (f.lines.length > 1){ const g = f.pt*1.25/72*(f.lines.length-1); ly -= g; lh += g; }
+    h += `<div class="lab" style="left:${lx/W*100}%;top:${ly/H*100}%;width:${lw/W*100}%;height:${lh/H*100}%;font-size:${f.pt/72/W*100}cqw">${f.lines.map(esc).join("<br>")}</div>`;
+  }
+  return h;
+}
+function tdAlgHTML(day){
+  const a = slotsOf(day), raw = {rice:day.rice, soup:day.soup}; (day.small || []).slice(0,4).forEach((n,i) => raw["s"+(i+1)] = n);
+  const out = [];
+  const seen = new Set();
+  for (const k of ["rice","soup","s1","s2","s3","s4"]){ const g = raw[k] && day.alg && day.alg[raw[k]]; if (g && a[k]){ seen.add(raw[k]); out.push(`<span>${esc(a[k])} ${g.map(esc).join("·")}</span>`); } }
+  // 식판 그림에서 빠지는 메뉴(우유, 다섯 번째부터의 반찬)도 알레르기 번호는 꼭 적어요 — 안전 정보라 빠지면 안 돼요
+  for (const [n, g] of Object.entries(day.alg || {})) if (!seen.has(n)) out.push(`<span>${esc(n)} ${g.map(esc).join("·")}</span>`);
+  return out.length ? `<div><b>알레르기 번호</b>${out.join("")}</div>` : "";
+}
+function renderToday(){
+  if (!VIEW_TODAY) return;
+  const d = toDate(tdCur), rel = relWord(tdCur), m = mondayOf(tdCur), w = weeks[m];
+  $("#tdDate").innerHTML = `${d.getMonth()+1}월 ${d.getDate()}일 <b>${WEEKDAY[d.getDay()]}요일</b>`;
+  const chip = $("#tdChip"); chip.textContent = rel || (tdCur < TD_NOW ? "지난 날" : "다가올 날"); chip.className = "td-chip" + (rel === "오늘" ? "" : " other");
+  const pv = addDays(tdCur,-1), nx = addDays(tdCur,1), pb = $("#tdPrev"), nb = $("#tdNext");
+  pb.querySelector("span").textContent = relWord(pv) || "하루 전"; nb.querySelector("span").textContent = relWord(nx) || "하루 뒤";
+  pb.disabled = pv < tdMin(); nb.disabled = nx > tdMax();
+  const st = $("#tdStage"), ft = $("#tdFoot"), day = tdDayOf(tdCur), when = rel || `${d.getMonth()+1}월 ${d.getDate()}일`, eun = rel === "어제" ? "어제는" : rel === "내일" ? "내일은" : rel === "오늘" ? "오늘은" : `${d.getDate()}일은`;
+  ft.innerHTML = "";
+  if (day){ st.innerHTML = `<div class="tray" style="background-image:url('${BG}')" role="img" aria-label="${esc(when + " 급식: " + Object.values(slotsOf(day)).filter(Boolean).join(", "))}">${tdTrayHTML(day)}</div>`; ft.innerHTML = tdAlgHTML(day); return; }
+  if (!NEIS){ st.innerHTML = `<div class="td-card"><p class="t1">급식을 확인하지 못했어요</p><p class="t2">${esc((window.JMSchool && JMSchool.failNote) ? JMSchool.failNote("school-code") : "학교 정보를 확인해 주세요.")}</p></div>`; return; }
+  if (loading[m] || (w === undefined && !tdErr[m])){ st.innerHTML = `<div class="td-card"><p class="t1">급식을 가져오는 중이에요…</p></div>`; return; }
+  if (w === undefined){ st.innerHTML = `<div class="td-card"><p class="t1">급식을 가져오지 못했어요</p><p class="t2">인터넷을 확인하고 「${esc(pb.querySelector("span").textContent)}」·「${esc(nb.querySelector("span").textContent)}」을 눌렀다가 돌아와 주세요.</p></div>`; return; }
+  let h = `<div class="td-card"><p class="t1">${esc(eun)} 급식이 없어요</p>`;   // 주말·방학·휴업일(또는 나이스에 아직 없는 날)
+  if (tdNext && tdNext.from === tdCur && tdNext.day){
+    const n = toDate(tdNext.day.ymd), nr = relWord(tdNext.day.ymd);
+    h += `<p class="t2">다음 급식은 <b>${nr ? nr + " · " : ""}${n.getMonth()+1}월 ${n.getDate()}일 ${WEEKDAY[n.getDay()]}요일</b>이에요</p><ul>${Object.values(slotsOf(tdNext.day)).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  } else if (tdNext && tdNext.from === tdCur && tdNext.none) h += `<p class="t2">다음 급식 날은 아직 나오지 않았어요</p>`;
+  st.innerHTML = h + `</div>`;
+}
+const tdErr = {};
+async function tdLoadWeek(m){ tdErr[m] = false; await loadWeek(m); while (loading[m]) await new Promise(r => setTimeout(r, 120)); if (weeks[m] === undefined) tdErr[m] = true; }
+async function tdShow(s){
+  tdCur = s; const my = ++tdSeek; renderToday();
+  const m = mondayOf(s); if (weeks[m] === undefined) await tdLoadWeek(m);
+  if (my !== tdSeek) return; renderToday();
+  if (tdDayOf(s) || weeks[m] === undefined) return;
+  // 급식이 없는 날: 다음 급식 날 찾기(이번 주 남은 날 → 다음 주들, 마지막 날(LAST)까지 · 많아야 4주)
+  let wk = m;
+  for (let i = 0; i < 4 && wk <= LAST; i++, wk = addDays(wk, 7)){
+    if (weeks[wk] === undefined) await tdLoadWeek(wk);
+    if (my !== tdSeek) return;
+    const w = weeks[wk]; if (w === undefined) break;
+    const hit = w && w.days.find(d => d.ymd > s);
+    if (hit){ tdNext = {from:s, day:hit}; renderToday(); return; }
+  }
+  tdNext = {from:s, none:true}; renderToday();
+}
+$("#tdPrev").addEventListener("click", () => tdShow(addDays(tdCur,-1)));
+$("#tdNext").addEventListener("click", () => tdShow(addDays(tdCur,1)));
+$("#tdSheet").addEventListener("click", () => {   // 선생님: 지금까지의 주간 학습지 도구로(같은 화면에서 바꿔요 — 다시 받지 않아요)
+  VIEW_TODAY = false; document.documentElement.classList.remove("v-today");
+  try{ const q = new URLSearchParams(location.search); q.delete("view"); const t = q.toString(); history.replaceState(history.state, "", location.pathname + (t ? "?"+t : "") + location.hash); }catch(e){}
+  renderAll(); scrollTo(0,0);
+  (async () => { await loadWeek(cur); for (const m of mondays()) loadWeek(m); })();
+});
+try{ if (window.parent === window) $("#tdClose").hidden = false; }catch(e){}   // 상황판 창 안이면 창 틀의 닫기 단추를 써요
+try{ const tb = $("#todayBtn"); if (tb && window.JMSchool && JMSchool.url) tb.href = JMSchool.url("?view=today"); }catch(e){}
 
 // ---------- PPT 만들기 ----------
 async function toDataURL(url){
@@ -567,7 +722,7 @@ async function loadWeek(m){
     const j = await fetch(`${NEIS}&MLSV_FROM_YMD=${m}&MLSV_TO_YMD=${ymd(fri)}`).then(r => r.json());
     if (!j.mealServiceDietInfo && j.RESULT && j.RESULT.CODE && j.RESULT.CODE !== "INFO-200") mealFail("bad-data");   // 나이스가 오류 답을 줬을 때(급식이 없는 주는 INFO-200)
     const rows = (j.mealServiceDietInfo && j.mealServiceDietInfo[1].row || []).filter(r => r.MMEAL_SC_NM === "중식");
-    weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(r.DDISH_NM.split("<br/>"))}))} : null;
+    weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(r.DDISH_NM.split("<br/>")), alg:algOf(r.DDISH_NM.split("<br/>"))}))} : null;
   }catch(e){
     weeks[m] = undefined; $("#msg").textContent = "나이스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요."; mealFail("fetch");
   }
@@ -584,6 +739,7 @@ async function loadWeek(m){
   const mine = await idbAll();
   for (const [k,v] of Object.entries(mine)) localPhotos[k] = URL.createObjectURL(v);
   renderAll();
+  if (VIEW_TODAY){ await tdShow(tdCur); return; }   // 오늘 급식 한 장: 그날이 든 주만 받아요(「학습지 만들기」를 누르면 나머지를 받아요)
   await loadWeek(cur);
   for (const m of mondays()) loadWeek(m);
 })();

@@ -188,7 +188,7 @@
     S.bellKey = b.key;
     if (S.bellEmit !== b.key) { S.bellEmit = b.key; try { document.dispatchEvent(new CustomEvent('jm-bell', { detail: { key: b.key, kind: b.kind } })); } catch (e) {} } // 쉬는 시간 안내창(js/recess.js) 등이 정각에 맞춰 바로 알도록
     $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
-    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
+    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 오늘 시간표가 열려요');
   }
 
   // ===== 소리 =====
@@ -345,8 +345,8 @@
     });
   }
   function renderSky() {
-    var slot = curSlot(); if (!slot) return;
-    var ph = phaseOfSlot(slot), st = sceneStateOf(slot), SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
+    var slot = curSlot(); if (!slot && S.board) return;   // 날씨가 아직 없으면(첫 화면) 해·달만 지금 시각으로 그려요
+    var ph = phaseOfSlot(slot), st = slot ? sceneStateOf(slot) : 'clear', SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
     var mp = moonPhase(now()), spr = null, flip = false;
     if (SA) {
       if (ph === 'night' && SA.moon) {
@@ -359,6 +359,7 @@
       art.dataset.key = key;
       xfade(art, spr ? '<img src="' + esc(V(spr)) + '" alt=""' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' : (ph === 'night' ? moonSVG(mp) : sunSVG(ph !== 'day')));
     }
+    if (!slot) { $('skyObj').classList.remove('veiled'); renderSkyTemp(); return; }
     $('skyObj').classList.toggle('veiled', !(st === 'clear' || st === 'mostly_cloudy' || st === 'dust_bad'));
     $('skyObj').setAttribute('aria-label', (ph === 'night' ? '달' : '해') + ' — ' + slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 누르면 날씨를 자세히 보여 줘요');
     renderSkyTemp();
@@ -425,6 +426,7 @@
     var real = Date.now(), age = real - at;
     // 새로 못 받아서 보관해 둔 값을 쓰는 중이면(보관 날씨 · 환경 엔진 보관) 나이와 상관없이 시각을 솔직하게: 「저장된 날씨 · 오전 7:30 기준」
     var saved = envReal() ? window.JM_ENV.source === 'cache' : !!S.board.stale;
+    if (saved && age < 30 * 60000 && envReal() && window.JMEnv && window.JMEnv.pending) return null;   // 첫 화면에 먼저 그린 30분 안의 보관 값(새 값을 받는 중)은 딱지 없이
     if (saved) {
       var sd = new Date(at), sh = sd.getHours(), sm = sd.getMinutes(), nn = new Date(real);
       var sameDay = sd.getFullYear() === nn.getFullYear() && sd.getMonth() === nn.getMonth() && sd.getDate() === nn.getDate();
@@ -451,6 +453,14 @@
       return;
     }
     pill.removeAttribute('data-sample');
+    if (!S.board && !envReal()) {   // 날씨를 아직 못 받았어요(첫 화면): 숫자 대신 「받는 중」 — 신호등의 회색 「받는 중」과 같은 말
+      el.textContent = '받는 중'; el.classList.add('word'); el.setAttribute('data-num', '');
+      if (window.JMTempBands && window.JMTempBands.setThermo) window.JMTempBands.setThermo($('skyTh'), null);
+      pill.setAttribute('data-empty', ''); pill.setAttribute('data-band', ''); pill.setAttribute('data-wait', ''); ag.hidden = true;
+      btn.setAttribute('aria-label', '날씨를 받는 중이에요. 조금만 기다려요');
+      return;
+    }
+    pill.removeAttribute('data-wait');
     var A = wxAge(); ag.hidden = !A; if (A) { if (ag.textContent !== A.text) ag.textContent = A.text; ag.classList.toggle('old', A.old); }
     var t = curTemp();
     var num = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°', wd = pillWord(t);
@@ -921,6 +931,7 @@
   }
   function openWxWorksheet() {
     if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
+    if (window.JMSheetFrame && JMSheetFrame.open()) return; // 새 탭 대신 상황판 안 창(js/meal-link.js) + 큰 「인쇄」·닫기. 못 열면 아래 예전처럼 새 탭
     var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
     if (!w) location.href = (window.JMSchool ? JMSchool.url('worksheet/worksheet.html') : 'worksheet/worksheet.html');
   }
@@ -1266,15 +1277,34 @@
   function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
 
   // ===== 시작 =====
-  function load() {
-    return WeatherData.load().then(function (b) {
+  function showBoard(b) {
       var keepDay = S.day, keepSel = S.sel, first = !S.board;
       S.board = b;
       if (first) { var rs = window.JMSmooth && JMSmooth.restored(); S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : (rs && (rs.day === 'today' || rs.day === 'tomorrow') ? rs.day : autoDay()); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
+      if (!first) renderSkyTemp();   // 「저장된 날씨 · … 기준」 딱지는 새 값이 오면 바로 지워요
       if (first) wxArrived();
       if (first && Q.get('dressup')) setTimeout(function () { openDressUp(); }, 600); // 점검·바로가기: ?dressup=1(&mockweather=rain)
-    });
+  }
+  // 첫 화면을 날씨 응답에 묶지 않아요: 보관해 둔 날씨가 있으면 그것으로 먼저 그리고(알약 옆 「저장된 날씨 · … 기준」), 새 값은 뒤에서 받아 조용히 바꿔요.
+  // 보관 값이 없으면 start() 가 건물·간판을 먼저 보여 주고(showEarly) 날씨 자리는 「받는 중」으로 둬요.
+  function load() {
+    var q = null;
+    if (!S.board && WeatherData.quick) { try { q = WeatherData.quick(); } catch (e) { q = null; } }
+    if (q) {
+      try { showBoard(q); } catch (e) { S.board = null; q = null; console.warn('[상황판] 보관 날씨로 먼저 그리지 못했어요:', e && e.message); }
+    }
+    var p = WeatherData.load().then(showBoard);
+    if (!q) return p;
+    p.catch(function (e) { console.warn('[상황판] 새 날씨를 못 받았어요(보관 날씨로 계속):', e && e.message); });
+    return Promise.resolve();
+  }
+  // 날씨가 아직 없을 때의 첫 화면: 날씨와 상관없는 것(건물·나무·시계 간판·전광판)은 먼저, 하늘은 지금 시각의 밤낮으로, 날씨 자리(알약·신호등)는 「받는 중」
+  function showEarly() {
+    if (S.board) return;
+    try { Scene.set('clear', S.season, phaseAt(now())); } catch (e) {}
+    S.lastPhase = phaseAt(now());
+    try { renderSignal(); renderSky(); } catch (e) {}
   }
 
   function bind() {
@@ -1304,7 +1334,7 @@
     $('dustSig').addEventListener('click', function () { openDust(false); });
     $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); if (window.JMBundle) JMBundle.open('date'); }); // 날짜 간판 → 달력 묶음
     // 오른쪽 간판: 이 기기의 과정·반 고르기(첫 설정과 같은 화면) — 바뀌면 교시 간판·시간표·정문 소식에 바로 반영
-    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMBundle) JMBundle.open('time'); else if (window.JMTT) JMTT.openSetup(); }); // 시각·교시 간판 → 시간표 묶음(반 바꾸기는 묶음 안)
+    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMTT && JMTT.openNeon) JMTT.openNeon(); else if (window.JMBundle) JMBundle.open('time'); else if (window.JMTT) JMTT.openSetup(); }); // 시각·교시 간판 → 바로 오늘 시간표(창 안에 「시간표 모음」 단추 · 반이 없으면 고르기부터, js/timetable-board.js openNeon)
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
@@ -1365,6 +1395,7 @@
     voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } var E = EP(); return !!(E.master && E.voice); },
     ctlReload: function (kind, n) { ctlReload(kind, n); }, // 폰 관리자 앱의 새로고침·강제 재시작 신호(js/remote-ctl.js) // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요
     offDay: function (d) { return offDay(d); },
+    soundAll: function () { if (WS && !WS.isReady()) initSound(); return toggleAllSound(true); }, soundState: function () { return { level: soundLevel(), fixed: !!ctlFixed('master') }; }, // 아래 메뉴(js/dock.js)의 소리 단추
     duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
     feature: function (id) { // 반 명패 창(js/class-plate.js)의 바로가기: 하단 바 버튼과 같은 창을 열어요
@@ -1381,6 +1412,12 @@
     clearTimeout(S.ledT); S.ledT = 0; if (!S.ledAt) S.ledAt = Date.now();
     var ms = window.JMPollPlan ? JMPollPlan.next('notices', 30 * 60000) : 30 * 60000;
     if (ms != null) S.ledT = setTimeout(function () { if (!document.hidden) { S.ledAt = Date.now(); buildLed(); } ledLoop(); }, Math.max(1000, ms));
+  }
+  // 가림 풀기(js/smooth.js): 첫 그림이 자리 잡은 뒤 부드럽게 보여 줘요. 한 번만.
+  function reveal() {
+    if (S.revealed) return; S.revealed = true;
+    document.body.classList.add('ready');
+    if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, S.board ? 500 : 150); }
   }
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
@@ -1401,16 +1438,27 @@
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
       if (NO_MASCOT) { var ma = schoolMenuArt(), ms = ma && +ma.menuScale > 1 ? +ma.menuScale : 1, mw = S.mascot.w * ms, mh = S.mascot.h * ms; S.mascot = { x: S.mascot.x - (mw - S.mascot.w), y: S.mascot.y - 6 - (mh - S.mascot.h), w: mw, h: mh, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }
       placeMascot(); mascotLoop(); buildBar();
-      return load();
+      var lp = load();
+      if (!S.board) { showEarly(); reveal(); return lp.catch(function (e) { console.warn('[상황판] 첫 날씨를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); }); }   // 날씨가 늦어도 화면은 먼저 보여요
+      return lp;
     }).catch(function (e) { console.warn('[상황판] 첫 자료를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); })
     .then(function () {   // 첫 받기가 실패해도 준비 표시·주기적 다시 받기는 시작해요
       setInterval(function () { load().catch(function (e) { console.warn('[상황판] 날씨 다시 받기 실패:', e && e.message); }); }, Math.max(5, CFG.refreshMinutes || 10) * 60000);
-      document.body.classList.add('ready');
-      if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, 500); } // 첫 자료·그림이 자리 잡은 뒤 부드럽게 보여 줘요
+      reveal();
     });
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
   }
 
+  // 「소리 모두 끄기 / 다시 켜기」 한 곳: 설정 창의 큰 단추(#sndAll)와 아래 메뉴(js/dock.js)의 소리 단추가 같이 써요.
+  // byLevel = true(아래 메뉴): 지금 아무 소리도 안 나는 상태면 한 번에 켜요(전체는 켜져 있는데 종류가 모두 꺼진 때도).
+  function toggleAllSound(byLevel) {
+    if (ctlFixed('master')) { renderSpk(); return false; } // 폰 관리자 앱이 정한 동안은 이 기기에서 못 바꿔요
+    if (byLevel) P.master = soundLevel() === 'off'; else P.master = !P.master;
+    if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
+    savePrefs(); applySoundPrefs();
+    if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
+    return true;
+  }
   function bindSndMenu() {
     var m = $('sndMenu');
     m.addEventListener('pointerdown', armSnd);
@@ -1424,13 +1472,7 @@
         if (k === 'voice' && P.voice) speak(VL('voiceOn') || '음성 안내를 켰어요');
       });
     });
-    $('sndAll').addEventListener('click', function () {
-      if (ctlFixed('master')) { renderSpk(); return; } // 폰 관리자 앱이 정한 동안은 이 기기에서 못 바꿔요
-      P.master = !P.master;
-      if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
-      savePrefs(); applySoundPrefs();
-      if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
-    });
+    $('sndAll').addEventListener('click', function () { toggleAllSound(); });
     var vol = $('sndVol');
     vol.addEventListener('input', function () { if (ctlFixed('volume')) { renderSpk(); return; } P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(EP().volume); armSnd(); });
     vol.addEventListener('change', function () { savePrefs(); chime(); });
