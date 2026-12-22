@@ -872,8 +872,14 @@ function classBundle(k) { return { overrides: lsGet(K.ovr + k) || null, places: 
 export async function syncPull(c) {
   const up = syncUrlPin(); if (!up) return { ok: false, error: 'nosync' };
   const k = ckey(c);
-  const r = await fetchImpl(up.url + (up.url.indexOf('?') < 0 ? '?' : '&') + 'action=ttGet&cls=' + encodeURIComponent(k) + '&pin=' + encodeURIComponent(up.pin), { cache: 'no-cache' });
-  const j = await r.json();
+  // 상황판 안에서는 Notices.get 이 비밀번호를 주소 대신 본문(POST)으로 보내요(옛 서버면 예전처럼 GET, js/notices.js pinGet). 그 밖(시험·다른 페이지)은 예전 그대로예요.
+  const NVg = globalThis.Notices && globalThis.Notices.get;
+  let j;
+  if (typeof NVg === 'function') j = await NVg({ action: 'ttGet', cls: k, pin: up.pin }, up.url);
+  else {
+    const r = await fetchImpl(up.url + (up.url.indexOf('?') < 0 ? '?' : '&') + 'action=ttGet&cls=' + encodeURIComponent(k) + '&pin=' + encodeURIComponent(up.pin), { cache: 'no-cache' });
+    j = await r.json();
+  }
   if (!j || !j.ok) return { ok: false, error: (j && j.error) || 'server', message: j && j.message };
   const remote = j.data || {}, localAt = getOvr(k).updatedAt || 0;
   if (remote.overrides && (remote.overrides.updatedAt || 0) > localAt) { lsSet(K.ovr + k, remote.overrides); if (remote.places) lsSet(K.places + k, remote.places); if (remote.manual) lsSet(K.manual + k, remote.manual); emit('jm-tt-data', { synced: k }); return { ok: true, updated: true }; }
