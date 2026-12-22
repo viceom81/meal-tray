@@ -467,7 +467,7 @@
       '<div class="gl-choices">' +
       '<button type="button" class="gl-choice" data-act="utype" data-t="html"><span class="ic" aria-hidden="true">📄</span><b>① html 파일 올리기</b><small>내가 만든 프로그램 파일(.html)을 올려요</small></button>' +
       '<button type="button" class="gl-choice link" data-act="utype" data-t="link"><span class="ic" aria-hidden="true">🔗</span><b>② 링크(주소) 넣기</b><small>인터넷 페이지의 주소를 넣어요</small></button>' +
-      '</div><p class="gl-hint">어느 쪽이든 관리자가 살펴본 뒤에 전시관에 걸려요.</p></div>';
+      '</div><p class="gl-hint">링크는 보통 바로 걸리고 나중에 관리자가 살펴봐요. 파일은 관리자가 살펴본 뒤에 걸려요.</p></div>';
   }
   function typeBarHtml() {
     if (!L) return '';

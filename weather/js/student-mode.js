@@ -25,7 +25,7 @@
   function $(id) { return doc.getElementById(id); }
   function B() { return global.JMBoard || {}; }
   function A() { return B().act || {}; }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var esc = window.JMUtil.esc;   // 공용 함수(js/util.js)
   function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
   function src(el) { return el ? el.getAttribute('src') || '' : ''; }
   function click(el) { if (el) el.click(); }
