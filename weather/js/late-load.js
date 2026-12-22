@@ -89,7 +89,7 @@
       if (doc.hidden || Date.now() - last < 10 * 60000) return; // 다시 열기는 10분에 한 번까지
       Promise.all(failed.map(function (u) { return fetch(u, { cache: 'reload' }).then(function (r) { return r.ok; }, function () { return false; }); })).then(function (r) {
         var B = global.JMBoard, busy = B && B.busy ? B.busy() : '';
-        if (busy || r.some(function (x) { return !x; })) return;
+        if (busy || (B && B.idle && B.idle() < 20000) || r.some(function (x) { return !x; })) return;
         clearInterval(iv); try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
         location.reload();
       });

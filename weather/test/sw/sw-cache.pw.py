@@ -241,7 +241,15 @@ async def main():
             pg = await visit(c); m = await pg.evaluate(MARKS); await warm(pg); keys = await pg.evaluate(KEYS)
             h = json.load(open(os.path.join(W, 'asset-map.json'), encoding='utf-8'))['files'][f]
             check(m['core'] == 'C' and (f + '?v=h' + h) not in keys and any('jm-next' in k for k in keys), '(4) 배포 틈의 옛 내용은 새 판 칸에 보관하지 않고, 첫 화면도 아직 「대기」 칸')
-            await pg.close(); STALE.clear(); pg = await visit(c); m = await pg.evaluate(MARKS); check(same(m, 'D', v4), '(4) 다음에 열면 새 내용 ' + str(m)); await warm(pg, True); await pg.close()
+            await pg.close(); await c.add_init_script("window.addEventListener('load', () => { if (window.JMOffline) JMOffline.mixedWait = 3000; })")   # 11분 → 3초로 줄여 봐요
+            pg = await visit(c); m = await pg.evaluate(MARKS); STALE.clear()
+            for i in range(80):
+                await asyncio.sleep(.5)
+                try: m2 = await pg.evaluate(MARKS)
+                except Exception: continue
+                if m2.get('core') == 'D': break
+            check(m['core'] == 'C' and same(m2, 'D', v4), '(4) 옛 내용이 섞인 채 켜 둔 화면이 스스로 다시 열려 한 벌이 맞춰짐 ' + str(m2)); await warm(pg, True); await pg.close()
+            pg = await visit(c); m = await pg.evaluate(MARKS); check(same(m, 'D', v4), '(4) 다음에 열면 새 내용 ' + str(m)); await pg.close()
         # (5) 켜는 도중에 새 판
         if on('5'):
             c5 = await ctx(); pg = await visit(c5); await warm(pg, True)
