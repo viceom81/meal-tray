@@ -32,7 +32,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash-image' }}
           WEEKS_AHEAD: ${{ github.event.inputs.weeks_ahead || '3' }}
-          UNTIL: "20270108"
+          # 끝 날짜(UNTIL)는 여기 적지 않아요 — tools/gen_photos.py 가 weather/schools/jeongmun.json 의 schoolYear.mealUntil(지금 20270108, 종업식)을 읽어요.
         run: python -u tools/gen_photos.py
       - name: 음식만 오려 내기
         run: python -u tools/cutout.py
