@@ -1,5 +1,5 @@
-/* 교사 전용 기능 숨기기(js/admin-gate.js): 선생님 기기가 아닐 때 <html class="jm-gate-lock"> */
-html.jm-gate-lock #sndAll,
+/* 교사 전용 기능 숨기기(js/admin-gate.js): 선생님 기기가 아닐 때 <html class="jm-gate-lock">
+   「소리 모두 끄기」(#sndAll)는 잠그지 않아요 — 수업 중 누구나 한 번에 소리를 끌 수 있어야 해요(2026-12-22). */
 html.jm-gate-lock #sndMenu .nv-course { display: none !important; }
 .ag-ov { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(25, 45, 75, .55); font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
 .ag-box { width: 820px; box-sizing: border-box; padding: 44px 48px 40px; border-radius: 34px; background: #FFFDFC; border: 6px solid #F0805F; box-shadow: 0 26px 64px rgba(20, 40, 70, .5); display: flex; flex-direction: column; gap: 18px; text-align: center; color: #404040; }

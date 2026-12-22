@@ -95,7 +95,7 @@ def gate_part(p, tag, W, H):
     pg.goto(BASE + '?date=2026-12-04&time=08:30&sw=off'); pg.wait_for_timeout(3500)
     check(ev(pg, "document.documentElement.classList.contains('jm-gate-lock')"), f'{tag}: 학생 기기 = 잠금')
     ev(pg, "document.getElementById('spk').click()"); pg.wait_for_timeout(400)
-    check(not vis(pg, '#sndAll') and not vis(pg, '#sndMenu .nv-course'), f'{tag}: 설정 「모두 끄기」·「과정」 숨김')
+    check(vis(pg, '#sndAll') and not vis(pg, '#sndMenu .nv-course'), f'{tag}: 설정 「소리 모두 끄기」는 누구나 보임 · 「과정」 숨김')
     check(vis(pg, '#sndMenu #sndVol') or vis(pg, '#sndMenu .snd-row[data-k=chime]'), f'{tag}: 소리 스위치·크기는 남음')
     ev(pg, "document.getElementById('sndClose').click()")
     ev(pg, "JMBundle.open('time')"); pg.wait_for_timeout(600)

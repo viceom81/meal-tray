@@ -339,8 +339,10 @@ body.tod-night .ds-head b, body.tod-dawn .ds-head b, body.tod-sunset .ds-head b 
 .snd-menu .snd-head + .snd-sec { margin-top: 2px; }
 #admClose.adm-btn { flex: none; width: 72px; height: 72px; min-width: 0; padding: 0; border-radius: 50%; background: #FFF; border: 4px solid #00B0F0; font-size: 0; display: flex; align-items: center; justify-content: center; }
 #admClose.adm-btn::before { content: '✕'; font-size: 34px; line-height: 1; color: #404040; }
-.snd-all { height: 64px; border-radius: 16px; border: 3px solid #00B0F0; background: #E4F6FD; font-size: 22px; color: #0A5F86; cursor: pointer; }
+.snd-all { height: 76px; border-radius: 16px; border: 3px solid #00B0F0; background: #E4F6FD; font-size: 26px; color: #0A5F86; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: manipulation; } /* 큰 음소거 단추: 누구나 한 번에(잠금 없음) */
+.snd-all svg { width: 34px; height: 34px; flex: none; }
 .snd-all.off { border-color: #F0A93B; background: #FFF4DE; color: #7A4A06; }
+.snd-all:disabled { opacity: .55; cursor: default; }
 .snd-row { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px; border: 0; border-bottom: 2px solid #EEF3F7; background: none; font-size: 22px; color: #404040; cursor: pointer; text-align: left; }
 .snd-row:disabled { opacity: 0.45; cursor: default; }
 .snd-row small { font-size: 16px; color: #7A8A9A; }

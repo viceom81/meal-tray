@@ -246,6 +246,8 @@
     var n = SP_KINDS.filter(function (k) { return E[k]; }).length;
     return n === 0 ? 'off' : n === SP_KINDS.length ? 'on' : 'partial';
   }
+  var SND_ON_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  var SND_OFF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
   function renderSpk() {
     var lv = soundLevel(), b = $('spk');
     b.classList.remove('on', 'off', 'partial'); b.classList.add(lv);
@@ -253,8 +255,11 @@
     b.setAttribute('aria-label', '설정 · 소리 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
     var m = $('sndMenu'); if (!m || m.hidden) return;
     var E = EP();
-    m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!E[k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
-    var all = $('sndAll'); all.textContent = E.master ? '모두 끄기' : '모두 켜기'; all.classList.toggle('off', !E.master); all.disabled = ctlFixed('master');
+    // 「소리 모두 끄기」 중에는 스위치도 꺼진 모습으로(실제로 소리가 안 나니까) — 저장값(P[k])은 그대로 두어 「다시 켜기」를 누르면 끄기 전 모습으로 돌아와요
+    m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!(E.master && E[k]); el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
+    var all = $('sndAll'), allTxt = E.master ? '소리 모두 끄기' : '소리 다시 켜기';
+    if (all.dataset.t !== allTxt) { all.dataset.t = allTxt; all.innerHTML = (E.master ? SND_OFF_IC : SND_ON_IC) + '<span>' + allTxt + '</span>'; }
+    all.classList.toggle('off', !E.master); all.setAttribute('aria-pressed', E.master ? 'false' : 'true'); all.disabled = ctlFixed('master');
     $('sndVol').value = Math.round(E.volume * 100); $('sndVolTxt').textContent = Math.round(E.volume * 100); $('sndVol').disabled = ctlFixed('volume');
     // 폰 관리자 앱이 정한 항목 알림 한 줄(js/remote-ctl.js)
     var fx = [['master', '전체 소리'], ['voice', '음성 안내'], ['volume', '음량']].filter(function (x) { return ctlFixed(x[0]); }).map(function (x) { return x[1]; });
@@ -1320,7 +1325,7 @@
       });
     });
     document.querySelector('.modal-back').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if ($('vidOv')) closeDustVideo(); else if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if ($('vidOv')) closeDustVideo(); else if (S.modal) closeModal(); else if ($('sndMenu') && !$('sndMenu').hidden) { openSndMenu(false); try { $('spk').focus({ preventScroll: true }); } catch (x) {} } else if (S.barOpen) toggleBar(false); } });   // 설정 창도 ESC 로 닫혀요
     // 바를 아래로 밀어 닫기
     var y0 = null;
     $('bar').addEventListener('pointerdown', function (e) { y0 = e.clientY; });
