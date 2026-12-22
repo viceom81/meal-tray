@@ -18,7 +18,7 @@ import { tabsHTML, bindTabs, cssReady } from './tt-tabs.js';
 const B = () => window.JMBoard || {};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const RAINBOW = { 1: '#FF3B3B', 2: '#FF8A00', 3: '#D9A400', 4: '#2FA84F', 5: '#2E8BE6', 6: '#7B4FD6', 7: '#C2185B', 8: '#5A5A5A' };
+const RB_TEXT = { 1: '#C81E1E', 2: '#A85200', 3: '#7A5E00', 4: '#1D7436', 5: '#1763B5', 6: '#6A3FC8', 7: '#B0124F', 8: '#4A4A4A' };   // 교시 숫자를 '글자색'으로 쓸 때: 같은 색 계열의 짙은 색(밝은 줄 바탕에서 대비 4.5:1 이상)
 const X_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#404040" stroke-width="3.4" stroke-linecap="round"/></svg>';
 const host = () => $('ui') || document.body;
 const CU = () => window.JMClassUser || null;
@@ -32,7 +32,7 @@ function iconImg(ic) { return ic ? '<img class="tt-ic" src="' + esc(ic.src) + '"
 function rowHTML(r) {
   const lunch = r.kind === 'lunch';
   const tag = r.state === 'now' ? '<span class="tt-tag now">지금</span>' : r.state === 'next' ? '<span class="tt-tag next">다음</span>' : '';
-  const num = lunch ? '<span class="tt-n lunch">점심</span>' : '<span class="tt-n" style="color:' + (RAINBOW[r.period] || '#404040') + '">' + r.period + '</span><span class="tt-u">교시</span>';
+  const num = lunch ? '<span class="tt-n lunch">점심</span>' : '<span class="tt-n" style="color:' + (RB_TEXT[r.period] || '#404040') + '">' + r.period + '</span><span class="tt-u">교시</span>';
   return '<div class="tt-row ' + (lunch ? 'lunch ' : '') + (r.state || '') + (r.icon && r.icon.border === 'green' ? ' green' : '') + (r.edited ? ' edited' : '') + '"' + (r.edited && r.neisSubject && r.neisSubject !== r.subject ? ' title="나이스: ' + esc(r.neisSubject) + ' → 고침: ' + esc(r.subject) + '"' : '') + '>' +
     '<span class="tt-num">' + num + '</span>' + iconImg(r.icon) +
     '<span class="tt-name">' + esc(lunch ? '점심' : (r.subject || '—')) + (r.place ? '<span class="tt-place">' + (r.placeIcon ? '<img src="' + esc(r.placeIcon.src) + '" data-alt="' + esc(r.placeIcon.alt || '') + '" data-fallback="' + esc(r.placeIcon.fallback) + '" alt="">' : '') + esc(r.place) + '</span>' : '') + '</span>' +
@@ -103,7 +103,7 @@ function bindBox() {
 function lessonRowHTML(r) {
   const tag = r.state === 'now' ? '<span class="tt-tag now">지금</span>' : r.state === 'next' ? '<span class="tt-tag next">다음</span>' : '';
   return '<div class="tt-row ml-row ' + (r.state || '') + (r.icon && r.icon.border === 'green' ? ' green' : '') + '">' +
-    '<span class="tt-num"><span class="tt-n" style="color:' + (RAINBOW[r.period] || '#404040') + '">' + r.period + '</span><span class="tt-u">교시</span></span>' + iconImg(r.icon) +
+    '<span class="tt-num"><span class="tt-n" style="color:' + (RB_TEXT[r.period] || '#404040') + '">' + r.period + '</span><span class="tt-u">교시</span></span>' + iconImg(r.icon) +
     '<span class="tt-name"><span class="np-tag ml-cls">' + esc(r.label) + '</span> ' + esc(r.subject) + '</span>' +
     '<span class="tt-time">' + r.start + ' ~ ' + r.end + '</span>' + tag + '</div>';
 }

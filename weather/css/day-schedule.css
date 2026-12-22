@@ -16,7 +16,7 @@ body.calm .modal-box.day-box { animation: none; }
 .dsc-seg button, .dsc-tg { font: 22px 'Jua', sans-serif; padding: 6px 16px; border: 0; background: #FFF; color: #5A6A73; cursor: pointer; min-height: 44px; }
 .dsc-seg button[aria-pressed="true"] { background: #007FAF; color: #FFF; }
 .dsc-tg { border: 3px solid #C9D3D9; border-radius: 999px; }
-.dsc-tg[aria-pressed="true"] { background: #E5F7FE; color: #007FAF; border-color: #7FD0F0; }
+.dsc-tg[aria-pressed="true"] { background: #E5F7FE; color: #066A96; border-color: #7FD0F0; }
 .dsc-print { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: #F4F7F9; border: 3px solid #D5DEE3; border-radius: 22px; padding: 10px 18px; font-size: 24px; color: #404040; }
 .dsc-print[hidden] { display: none; }
 .dsc-print b { font-weight: 400; color: #007FAF; }
@@ -61,8 +61,8 @@ body.calm .dsc-card.now { animation: none; }
 /* 움직이는 '지금' 표시 */
 .dsc-mark { position: absolute; z-index: 5; pointer-events: none; transform: translateX(-50%); transition: left .9s cubic-bezier(.4,.1,.2,1), top .9s cubic-bezier(.4,.1,.2,1); display: flex; flex-direction: column; align-items: center; margin-top: -50px; animation: dscbob 1.4s ease-in-out infinite; }
 .dsc-mark[hidden] { display: none; }
-.dsc-mark-t { font-size: 32px; line-height: 1; color: #FFF; background: #E5464C; border-radius: 999px; padding: 6px 20px; white-space: nowrap; box-shadow: 0 4px 0 #A92E33; }
-.dsc-mark i { width: 0; height: 0; border: 14px solid transparent; border-top: 18px solid #E5464C; border-bottom: 0; margin-top: -1px; }
+.dsc-mark-t { font-size: 32px; line-height: 1; color: #FFF; background: #C92F37; border-radius: 999px; padding: 6px 20px; white-space: nowrap; box-shadow: 0 4px 0 #A92E33; }
+.dsc-mark i { width: 0; height: 0; border: 14px solid transparent; border-top: 18px solid #C92F37; border-bottom: 0; margin-top: -1px; }
 .dsc-mark.brk .dsc-mark-t { background: #F59A1B; box-shadow: 0 4px 0 #B26F0A; } .dsc-mark.brk i { border-top-color: #F59A1B; }
 .dsc-mark.wait .dsc-mark-t, .dsc-mark.end .dsc-mark-t { background: #7C8B94; box-shadow: 0 4px 0 #56646C; } .dsc-mark.wait i, .dsc-mark.end i { border-top-color: #7C8B94; }
 @keyframes dscbob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
@@ -91,7 +91,7 @@ body.calm .dsc-mark { animation: none; }
 .day-box[data-layout="v"] .dsc-card.past .dsc-ck { display: flex; }
 .day-box[data-layout="v"] .dsc-mark { transform: translate(-100%, -50%); flex-direction: row; margin-top: 0; animation: dscbobx 1.4s ease-in-out infinite; }
 .day-box[data-layout="v"] .dsc-mark-t { font-size: 26px; padding: 6px 12px; }
-.day-box[data-layout="v"] .dsc-mark i { border: 14px solid transparent; border-left: 18px solid #E5464C; border-right: 0; margin: 0 0 0 -1px; }
+.day-box[data-layout="v"] .dsc-mark i { border: 14px solid transparent; border-left: 18px solid #C92F37; border-right: 0; margin: 0 0 0 -1px; }
 .day-box[data-layout="v"] .dsc-mark.brk i { border-left-color: #F59A1B; border-top-color: transparent; }
 .day-box[data-layout="v"] .dsc-mark.wait i, .day-box[data-layout="v"] .dsc-mark.end i { border-left-color: #7C8B94; border-top-color: transparent; }
 @keyframes dscbobx { 0%, 100% { translate: 0 0; } 50% { translate: 8px 0; } }

@@ -1,6 +1,6 @@
 /* level-kit.css — 공통 단계 틀(js/level-kit.js). 접두사 lk-. back-nav(◀ 뒤로 72px 알약·#00B0F0)·modal-safe(✕ 72px 원)와 같은 크기·색.
    위 오른쪽 시스템 띠에 중요한 단추를 두지 않아요(✕ 닫기만). 어떤 화면에서도 넘치지 않게 flex + clamp 만 써요. */
-.lk-root { --lk-blue: #00B0F0; --lk-ink: #1F2D3A; --lk-bg: #FFFBF0; --lk-ok: #2E9E57; --lk-warn: #FFB400;
+.lk-root { --lk-blue: #00B0F0; --lk-blue-d: #0878A8; /* 흰 글자를 올리는 바탕(대비 4.9:1) — 테두리·장식은 --lk-blue 그대로 */ --lk-ink: #1F2D3A; --lk-bg: #FFFBF0; --lk-ok: #2E9E57; --lk-warn: #FFB400;
   position: fixed; inset: 0; z-index: 2147481000; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
   background: var(--lk-bg); color: var(--lk-ink); font: 400 clamp(18px, 2.6vmin, 30px)/1.25 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
@@ -11,7 +11,7 @@
 
 /* 맨 위: [◀ 뒤로] [한 줄 자극] [✕] */
 .lk-top { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; flex-wrap: nowrap; }
-.lk-back { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 112px; height: 72px; padding: 0 22px 0 14px; border-radius: 999px; border: 4px solid var(--lk-blue); background: #FFF; color: #0A7FB0; font-size: 30px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+.lk-back { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 112px; height: 72px; padding: 0 22px 0 14px; border-radius: 999px; border: 4px solid var(--lk-blue); background: #FFF; color: #066A96; font-size: 30px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
 .lk-back svg { width: 34px; height: 34px; flex: none; }
 .lk-x { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #C9CFD6; background: #FFF; font-size: 34px; line-height: 1; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
 .lk-stim { flex: 1 1 auto; min-width: 0; min-height: 72px; padding: 6px 18px; border: 4px solid transparent; border-radius: 22px; background: #FFF; font-size: clamp(26px, 5.4vmin, 64px); line-height: 1.15; text-align: center; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
@@ -38,20 +38,22 @@
 .lk-card.off { opacity: .35; }
 .lk-card.shake { animation: lk-shake .5s; }
 .lk-praise { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; pointer-events: none; z-index: 3; }
-.lk-praise b { padding: 12px 36px; border-radius: 999px; background: var(--lk-ok); color: #FFF; font-size: clamp(30px, 6vmin, 72px); font-weight: 400; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.lk-praise b { padding: 12px 36px; border-radius: 999px; background: #1E7D43; color: #FFF; font-size: clamp(30px, 6vmin, 72px); font-weight: 400; box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
 .lk-praise.soft b { background: #8FA3B5; font-size: clamp(24px, 4.4vmin, 48px); }
 
 /* 「이제 해 봐요」 */
 .lk-go { flex: none; display: flex; justify-content: center; padding: 4px 16px 8px; }
-.lk-big { min-height: 80px; min-width: min(80vw, 420px); padding: 0 32px; border-radius: 999px; border: 0; background: var(--lk-ok); color: #FFF; font-size: clamp(28px, 4.8vmin, 52px); box-shadow: 0 8px 20px rgba(0, 0, 0, .28); }
+.lk-big { min-height: 80px; min-width: min(80vw, 420px); padding: 0 32px; border-radius: 999px; border: 0; background: #1E7D43; color: #FFF; font-size: clamp(28px, 4.8vmin, 52px); box-shadow: 0 8px 20px rgba(0, 0, 0, .28); }
 
 /* 아래 줄: 늘 같은 자리·같은 크기(높이 ≥ 72px) */
 .lk-nav { flex: none; display: grid; grid-template-columns: 40px 1fr 1.6fr 1.2fr 1fr; gap: 10px; padding: 8px 16px 14px; }
-.lk-b { min-height: 76px; padding: 4px 8px; border-radius: 22px; border: 4px solid var(--lk-blue); background: #FFF; color: #0A7FB0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: clamp(18px, 3.2vmin, 38px); line-height: 1.1; min-width: 0; text-align: center; }
+.lk-b { min-height: 76px; padding: 4px 8px; border-radius: 22px; border: 4px solid var(--lk-blue); background: #FFF; color: #066A96; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: clamp(18px, 3.2vmin, 38px); line-height: 1.1; min-width: 0; text-align: center; }
 .lk-b span { overflow-wrap: anywhere; }
 .lk-b.name { background: #E7F6FD; }
-.lk-b.next { background: var(--lk-blue); color: #FFF; }
-.lk-b.next.end { background: var(--lk-ok); border-color: var(--lk-ok); }
+.lk-b.name.has-pl { flex-wrap: wrap; align-content: center; row-gap: 0; }
+.lk-pl { flex-basis: 100%; font-size: .68em; line-height: 1.1; color: #0A5F86; } /* 「단계 바꾸기」 작은 이름(spec.pickLabel) */
+.lk-b.next { background: var(--lk-blue-d); border-color: var(--lk-blue-d); color: #FFF; }
+.lk-b.next.end { background: #1E7D43; border-color: #1E7D43; } /* 흰 글자 바탕은 짙은 초록(대비 5.2:1) */
 .lk-b.next.sug { animation: lk-glow 1s ease-in-out infinite alternate; border-color: var(--lk-warn); }
 .lk-b:disabled { opacity: .35; cursor: default; }
 .lk-gear { align-self: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .06); font-size: 20px; opacity: .55; padding: 0; }
@@ -67,11 +69,11 @@
 .lk-lv.on { border-color: var(--lk-ok); background: #EAF8EF; }
 .lk-lvi { font-size: clamp(34px, 7vmin, 72px); line-height: 1; }
 .lk-lv b { font-weight: 400; font-size: clamp(22px, 3.6vmin, 40px); }
-.lk-lv small { color: var(--lk-ok); font-size: 18px; }
+.lk-lv small { color: #157A3A; font-size: 18px; }
 .lk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
 .lk-row > b { flex: 0 0 5.5em; font-weight: 400; }
-.lk-opt, .lk-small { min-height: 56px; padding: 0 18px; border-radius: 16px; border: 3px solid var(--lk-blue); background: #FFF; color: #0A7FB0; font-size: 22px; }
-.lk-opt.on { background: var(--lk-blue); color: #FFF; }
+.lk-opt, .lk-small { min-height: 56px; padding: 0 18px; border-radius: 16px; border: 3px solid var(--lk-blue); background: #FFF; color: #066A96; font-size: 22px; }
+.lk-opt.on { background: var(--lk-blue-d); border-color: var(--lk-blue-d); color: #FFF; }
 .lk-small { min-height: 72px; min-width: 120px; }
 .lk-days { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .lk-days li { padding: 4px 12px; border-radius: 12px; background: #F1F4F7; font-size: 20px; }

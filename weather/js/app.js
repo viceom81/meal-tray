@@ -246,6 +246,8 @@
     var n = SP_KINDS.filter(function (k) { return E[k]; }).length;
     return n === 0 ? 'off' : n === SP_KINDS.length ? 'on' : 'partial';
   }
+  var SND_ON_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  var SND_OFF_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
   function renderSpk() {
     var lv = soundLevel(), b = $('spk');
     b.classList.remove('on', 'off', 'partial'); b.classList.add(lv);
@@ -253,8 +255,11 @@
     b.setAttribute('aria-label', '설정 · 소리 (' + (lv === 'on' ? '모두 켜짐' : lv === 'off' ? '꺼짐' : '일부 켜짐') + ')');
     var m = $('sndMenu'); if (!m || m.hidden) return;
     var E = EP();
-    m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!E[k]; el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
-    var all = $('sndAll'); all.textContent = E.master ? '모두 끄기' : '모두 켜기'; all.classList.toggle('off', !E.master); all.disabled = ctlFixed('master');
+    // 「소리 모두 끄기」 중에는 스위치도 꺼진 모습으로(실제로 소리가 안 나니까) — 저장값(P[k])은 그대로 두어 「다시 켜기」를 누르면 끄기 전 모습으로 돌아와요
+    m.querySelectorAll('[data-k]').forEach(function (el) { var k = el.dataset.k, on = !!(E.master && E[k]); el.setAttribute('aria-checked', on ? 'true' : 'false'); el.classList.toggle('on', on); el.disabled = !E.master || ctlFixed(k); });
+    var all = $('sndAll'), allTxt = E.master ? '소리 모두 끄기' : '소리 다시 켜기';
+    if (all.dataset.t !== allTxt) { all.dataset.t = allTxt; all.innerHTML = (E.master ? SND_OFF_IC : SND_ON_IC) + '<span>' + allTxt + '</span>'; }
+    all.classList.toggle('off', !E.master); all.setAttribute('aria-pressed', E.master ? 'false' : 'true'); all.disabled = ctlFixed('master');
     $('sndVol').value = Math.round(E.volume * 100); $('sndVolTxt').textContent = Math.round(E.volume * 100); $('sndVol').disabled = ctlFixed('volume');
     // 폰 관리자 앱이 정한 항목 알림 한 줄(js/remote-ctl.js)
     var fx = [['master', '전체 소리'], ['voice', '음성 안내'], ['volume', '음량']].filter(function (x) { return ctlFixed(x[0]); }).map(function (x) { return x[1]; });
@@ -457,8 +462,10 @@
     btn.setAttribute('aria-label', t == null ? '날씨. 누르면 날씨가 열려요' : '지금 기온 ' + (t < 0 ? '영하 ' + Math.abs(t) : t) + '도. 누르면 날씨가 열려요');
   }
   // ===== 미세먼지 신호등 =====
+  // 자료가 아직 없으면(받는 중) · 못 받아 예시뿐이면: 불을 켜지 않고 회색 딱지 「받는 중」·「못 받았어요」
   function renderSignal() {
-    var d = S.board.dust, g = Math.max(d.pm10.grade || 0, d.pm25.grade || 0), A = S.sceneArt.dustlight, el = $('dustSigArt');
+    var wait = !wxReady(), fake = !wait && dustFake(), off = wait || fake, offWord = wait ? '받는 중' : '못 받았어요';
+    var d = off ? { pm10: {}, pm25: {} } : S.board.dust, g = off ? 0 : Math.max(d.pm10.grade || 0, d.pm25.grade || 0), A = S.sceneArt.dustlight, el = $('dustSigArt');
     if (A && A.base) {
       var night = S.lastPhase === 'night', H = A.housing && A.rect ? (A.housing.y + A.housing.h - A.rect.y) * 1.2 : 210;
       var sigHtml = '<img src="' + esc(V(night && A.baseNight ? A.baseNight : A.base)) + '" alt="" style="left:0;top:0;width:100%;height:100%">' +
@@ -469,14 +476,15 @@
           return '<span class="ds-lab' + (k === g ? ' on g' + k : '') + (k === 4 ? ' two' : '') + '" style="top:' + [19.8, 32.0, 44.3, 56.6][i] + '%;--lc:' + DUST_LAMP[k] + '">' + (k === 4 ? '매우<br>나쁨' : DUST_WORDS[k]) + '</span>';
         }).join('') + '</span>' +
         (A.headerPct ? '<span class="ds-head" style="left:14%;top:5%;width:72%;height:9%"><b>미세먼지</b></span>' : '') +
-        '<span class="ds-word g' + g + '" style="top:' + (H + 2) + 'px"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
+        '<span class="ds-word g' + g + (off ? ' wait' : '') + '" style="top:' + (H + 2) + 'px"><span>' + esc(off ? offWord : g ? DUST_WORDS[g] : '정보 없음') + '</span></span>';
       xfade(el, sigHtml); el.dataset.night = night ? '1' : '';
     } else {
       var lamps = [1, 2, 3, 4].map(function (k) { return '<i class="lamp' + (k === g ? ' on' : '') + '" style="--lc:' + DUST_LAMP[k] + '"></i>'; }).join('');
       xfade(el, '<span class="ds-css"><span class="box">' + lamps + '</span><span class="pole"></span><span class="base"></span>' +
-        '<span class="tag g' + g + '"><span>' + esc(g ? DUST_WORDS[g] : '정보 없음') + '</span></span></span>');
+        '<span class="tag g' + g + (off ? ' wait' : '') + '"><span>' + esc(off ? offWord : g ? DUST_WORDS[g] : '정보 없음') + '</span></span></span>');
     }
-    $('dustSig').setAttribute('aria-label', '미세먼지 신호등: 미세먼지 ' + d.pm10.word + ', 초미세먼지 ' + d.pm25.word + '. 누르면 자세히 보여 줘요');
+    $('dustSig').classList.toggle('wait', off);
+    $('dustSig').setAttribute('aria-label', wait ? '미세먼지 신호등: 날씨를 받는 중이에요. 조금만 기다려요' : fake ? '미세먼지 신호등: 미세먼지를 못 받았어요. 누르면 예시(연습용)가 열려요' : '미세먼지 신호등: 미세먼지 ' + d.pm10.word + ', 초미세먼지 ' + d.pm25.word + '. 누르면 자세히 보여 줘요');
   }
   function chipKey(s) { return [s.label, s.icon, s.temp, s.pop != null && s.pop >= 30 ? s.pop : '', s.missing ? 1 : 0, s.word, s.hour].join('|'); }
   function renderChips() {
@@ -571,7 +579,31 @@
     if (opts.autoClose) S.modalTimer = setTimeout(closeModal, opts.autoClose);
     pauseBarTimer();
   }
-  function closeModal() { closeDustVideo(); $('modal').hidden = true; S.modal = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); vcSoon(); }
+  function closeModal() { closeDustVideo(); $('modal').hidden = true; S.modal = null; S.wxPending = null; clearTimeout(S.modalTimer); if (S.barOpen) armBarTimer(); vcSoon(); }
+  // ===== 날씨를 아직 못 받았을 때(첫 응답이 늦거나 끊김): 누른 단추가 조용히 멈추지 않게 쉬운 말 안내 창 → 자료가 오면 누른 창이 저절로 열려요 =====
+  function wxReady() { return !!(S.board && S.board.today && S.board.today[0] && S.board.dust); }
+  function wxWait(then) {
+    if (wxReady()) return false;
+    S.wxPending = typeof then === 'function' ? then : null;
+    if (S.modal !== 'wxwait') {
+      openModal(head('날씨') + '<div class="wx-wait" role="status" aria-live="polite"><img src="' + esc(bubbleImg()) + '" alt=""><span class="ww-tx"><b>날씨를 받는 중이에요</b><span>조금만 기다려요</span></span><span class="ww-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>',
+        { name: 'wxwait', cls: 'wxwait-box', width: 980, label: '날씨를 받는 중이에요. 조금만 기다려요' });
+      speak('날씨를 받는 중이에요. 조금만 기다려요.');
+    }
+    return true;
+  }
+  function wxArrived() { // 첫 자료가 왔을 때: 안내 창이 아직 떠 있으면 닫고, 기다리던 창을 열어요
+    var f = S.wxPending; S.wxPending = null;
+    if (S.modal !== 'wxwait') return;
+    closeModal();
+    if (f && wxReady()) { try { f(); } catch (e) { console.warn('[상황판] 기다리던 날씨 창을 열지 못했어요:', e && e.message); } }
+  }
+  // 미세먼지 값이 진짜가 아닐 때(날씨·공기를 못 받아 지어낸 예시뿐) — 신호등 불을 진짜처럼 켜지 않아요. 둘러보기(?tour)·시험(?mock)은 예시 그대로.
+  function dustFake() {
+    if (!S.board || sampleOk()) return false;
+    var B = S.board.board;
+    return B ? B.dustSource === 'mock' : (S.board.source !== 'live' && S.board.source !== 'partial');
+  }
   function head(title, extra) { return '<div class="m-head">' + (extra || '') + '<span class="m-title">' + title + '</span><button type="button" class="m-x" data-close aria-label="닫기">' + X_SVG + '</button></div>'; }
   function v(x, unit) { return x == null ? '<span class="v">-</span>' : '<span class="v">' + esc(x) + (unit || '') + '</span>'; }
 
@@ -588,8 +620,9 @@
       sunrise: isNow() ? hm(more.sunrise || sun.sunrise) : null, sunset: isNow() ? hm(more.sunset || sun.sunset) : null };
   }
   function openDetail(tab) {
-    var slot = curSlot(); if (!slot) return;
     tab = typeof tab === 'string' ? tab : 'now';
+    if (wxWait(function () { openDetail(tab); })) return;
+    var slot = curSlot(); if (!slot) return;
     var D = S.board.detail[isNow() ? 'today' : S.day] || {};
     var pop = slot.pop != null ? slot.pop : D.pop;
     var o = outfitFor(slot), OP = outfitPlan(slot);
@@ -629,11 +662,13 @@
   }
 
   function openDust(fromBar) {
+    if (wxWait(function () { openDust(fromBar); })) return;
     var d = S.board.dust, g1 = d.pm10.grade || 0, g2 = d.pm25.grade || 0, bad = Math.max(g1, g2) >= ((S.people && S.people.rules.dustBadGrade) || 3);
     function card(k, x, g) { return '<div class="dust-card" style="background:' + DUST_BG[g] + '"><span class="k">' + k + '</span><img src="' + DUST_FACE[g] + '" alt=""><span class="grade g' + g + '">' + esc(x.word) + '</span></div>'; }
     var DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
     var PR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
     var html = head('미세먼지 · 오늘 공기') + '<div class="dust2">' + card('미세먼지', d.pm10, g1) + card('초미세먼지', d.pm25, g2) + '</div>' +
+      (dustFake() ? '<div class="dust-fake" role="note">연습 · 진짜 오늘 공기가 아니에요 (미세먼지를 못 받았어요)</div>' : '') +
       '<div class="tip-row">' + (bad ? '<img src="' + V('img/icons/dust_kma/dust_mask.png') + '" alt="">' : '') + (bad ? '마스크를 써요. 바깥 놀이는 줄여요.' : '바깥 활동을 해도 좋아요.') + '</div>' +
       '<div class="dws-row" id="dwsRow" data-mode="dl"><span class="dws-k"><b class="m-dl">학습지</b><b class="m-pr">인쇄할 것</b></span>' +
       '<button type="button" class="dws-b easy" data-lv="easy">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(쉬움)</em></span></button>' +
@@ -747,6 +782,7 @@
   }
 
   function openOutfit() {
+    if (wxWait(openOutfit)) return;
     var slot = S.board.today[0], keepDay = S.day, keepSel = S.sel;
     S.day = 'today'; S.sel = 0; var o = outfitFor(slot); S.day = keepDay; S.sel = keepSel;
     var P = outfitPlan(slot); if (P) return openOutfitPlan(slot, P, o);
@@ -770,7 +806,7 @@
     return WQL;
   }
   function openWxQuiz(from) {
-    if (!S.board || !S.board.today || !S.board.today[0]) return;
+    if (wxWait(function () { openWxQuiz(from); })) return;
     try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxquiz_' + (from || 'go') } })); } catch (e) {}
     wqLoad().then(function () {
       var slot = S.board.today[0], det = (S.board.detail && S.board.detail.today) || {}, OP = outfitPlan(slot);
@@ -1092,7 +1128,7 @@
     if (sayLabel) speak(VL('bar', b) || b.speak || b.label);
     var a = b.action || {}, icon = base + b.icon;
     setTimeout(function () {
-      if (a.type === 'strip') { if (weatherBarOpens() === 'detail') { toggleStrip(false); if (S.board && S.board.today) { if (S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); } openDetail(); } else toggleStrip(!S.stripOpen); return; } toggleStrip(!S.stripOpen); return; }  // 바 「날씨」 = 해·달과 같은 「날씨 자세히」(config.weatherBarOpens: 'detail' 기본 | 'strip' 옛 시간별 띠)
+      if (a.type === 'strip') { if (weatherBarOpens() === 'detail') { toggleStrip(false); if (S.board && S.board.today) { if (S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); } } openDetail(); return; } if (!S.stripOpen && wxWait(function () { toggleStrip(true); })) return; toggleStrip(!S.stripOpen); return; }  // 바 「날씨」 = 해·달과 같은 「날씨 자세히」(config.weatherBarOpens: 'detail' 기본 | 'strip' 옛 시간별 띠)
       if (a.type === 'credits') { openCredits(); return; }
       if (a.type === 'install') { if (window.JMInstall) JMInstall.open(); else openSoon({ label: b.label, icon: icon }); return; } // 앱 설치(js/app-install.js)
       if (a.type === 'dayopen') { if (window.JMDayOpen) JMDayOpen.open(); else openSoon({ label: b.label, icon: icon }); return; } // 하루 열기(js/dayopen.js): 고른 프로그램을 차례대로
@@ -1236,6 +1272,7 @@
       S.board = b;
       if (first) { var rs = window.JMSmooth && JMSmooth.restored(); S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : (rs && (rs.day === 'today' || rs.day === 'tomorrow') ? rs.day : autoDay()); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
+      if (first) wxArrived();
       if (first && Q.get('dressup')) setTimeout(function () { openDressUp(); }, 600); // 점검·바로가기: ?dressup=1(&mockweather=rain)
     });
   }
@@ -1288,7 +1325,7 @@
       });
     });
     document.querySelector('.modal-back').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if ($('vidOv')) closeDustVideo(); else if (S.modal) closeModal(); else if (S.barOpen) toggleBar(false); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.body.classList.contains('adm-open')) { if ($('vidOv')) closeDustVideo(); else if (S.modal) closeModal(); else if ($('sndMenu') && !$('sndMenu').hidden) { openSndMenu(false); try { $('spk').focus({ preventScroll: true }); } catch (x) {} } else if (S.barOpen) toggleBar(false); } });   // 설정 창도 ESC 로 닫혀요
     // 바를 아래로 밀어 닫기
     var y0 = null;
     $('bar').addEventListener('pointerdown', function (e) { y0 = e.clientY; });
@@ -1301,6 +1338,8 @@
   // ===== 날씨 학습 묶음(js/bundle.js 'weather'): 안의 카드가 열어 주는 기능 =====
   function wxNow() { var sl = S.board && S.board.today && S.board.today[0]; return sl ? '지금 ' + sl.word + (sl.temp == null ? '' : ' ' + sl.temp + '°') : '오늘 날씨'; }
   function wxGo(id) {
+    if (id === 'sound') { closeModal(); openSndMenu(true); return; } if (id === 'credits') { openCredits(); return; }   // 날씨 자료가 없어도 되는 것
+    if (id !== 'worksheet' && id !== 'of_dress' && wxWait(function () { wxGo(id); })) return;
     if (!S.board || !S.board.today) return;
     if (S.sel !== 0) { S.sel = 0; renderChips(); renderSky(); applyScene(); } // 늘 '지금' 날씨 기준
     var ofClick = function (k) { openOutfit(); setTimeout(function () { var b = $('modalBox') && $('modalBox').querySelector('[data-of="' + k + '"]'); if (b) b.click(); }, 500); };
@@ -1599,7 +1638,7 @@
     });
     placeMascot();
     if (window.JMEnv && JMEnv.update) { try { JMEnv.update(); } catch (e) {} } // 교표 그림 경로가 늦게 와도 반영
-    $('skyArt').dataset.key = ''; if (S.board) { S.lastPhase = null; applyScene(); renderSky(); renderSignal(); }
+    $('skyArt').dataset.key = ''; if (S.board) { S.lastPhase = null; applyScene(); renderSky(); renderSignal(); } else renderSignal();   // 날씨가 아직 없으면 신호등은 회색 「받는 중」
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

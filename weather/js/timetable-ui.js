@@ -40,14 +40,14 @@ function css() {
 .ttu-top .tip{font-family:'Gowun Dodum','Jua',sans-serif;font-size:22px;background:#fff;border:4px solid #00B0F0;border-radius:24px;padding:16px 24px;max-width:520px;line-height:1.45}
 .ttu-body{display:flex;gap:28px;position:relative;flex:1;min-height:0}
 .ttu-card{background:#fff;border-radius:40px;padding:34px 40px;box-shadow:0 10px 0 #CBEAF7;display:flex;flex-direction:column;gap:20px;box-sizing:border-box}
-.ttu-step{display:flex;align-items:center;gap:16px;font-size:38px}.ttu-step i{font-style:normal;width:52px;height:52px;border-radius:50%;background:#00B0F0;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center}
+.ttu-step{display:flex;align-items:center;gap:16px;font-size:38px}.ttu-step i{font-style:normal;width:52px;height:52px;border-radius:50%;background:#0878A8;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center}
 .ttu-courses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
 .ttu-course{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 12px;border-radius:36px;color:#404040;background:#fff;border:4px solid #D5DEE3}
 .ttu-course svg{width:120px;height:120px}.ttu-course b{font-weight:400;font-size:52px}.ttu-course small{font-family:'Gowun Dodum','Jua',sans-serif;font-size:20px;color:#5A5A5A}
 .ttu-course.on{background:#E5F7FE;border:8px solid #00B0F0;box-shadow:0 0 0 8px #BDEBFC;padding:22px 8px}
 .ttu-pills{display:flex;gap:12px;flex-wrap:wrap}
 .ttu-pill{width:92px;height:92px;border-radius:28px;font-size:44px;color:#404040;background:#fff;border:4px solid #D5DEE3}
-.ttu-pill.on{color:#fff;background:#00B0F0;border:6px solid #00B0F0}
+.ttu-pill.on{color:#fff;background:#0878A8;border:6px solid #0878A8}
 .ttu-row2{display:flex;gap:44px}
 .ttu-helper{margin-top:auto;display:flex;align-items:flex-end;gap:16px}.ttu-helper img{width:150px;height:150px;object-fit:contain}
 .ttu-helper div{font-size:30px;background:#FFF8D9;border:4px solid #F2C94C;border-radius:28px 28px 28px 6px;padding:16px 24px;margin-bottom:50px}
@@ -56,7 +56,7 @@ function css() {
 .ttu-side .line{font-family:'Gowun Dodum','Jua',sans-serif;font-size:22px;line-height:1.4}
 .ttu-side label{font-size:28px;margin-top:6px}.ttu-side label small{font-family:'Gowun Dodum','Jua',sans-serif;font-size:20px;color:#5A5A5A}
 .ttu-side input{font-family:'Jua',sans-serif;font-size:32px;color:#404040;border:4px solid #00B0F0;border-radius:20px;padding:14px 20px}
-.ttu-save{margin-top:auto;font-size:40px;color:#fff;background:#00B0F0;border:0;border-radius:28px;padding:26px 20px;box-shadow:0 8px 0 #0089BC}
+.ttu-save{margin-top:auto;font-size:40px;color:#fff;background:#0878A8;border:0;border-radius:28px;padding:26px 20px;box-shadow:0 8px 0 #0089BC}
 .ttu-save:disabled{background:#9FD8EE;box-shadow:0 8px 0 #7FB8CE}
 .ttu-later{font-size:24px;background:none;border:0;color:#007FAF;text-decoration:underline;padding:6px}
 .ttu-ok{font-size:26px;color:#1F7A4A;background:#E3F6EA;border-radius:18px;padding:14px 18px;text-align:center}
@@ -69,7 +69,7 @@ function css() {
 .cu-tabs-sp{flex:1}
 .cu-tab{display:inline-flex;align-items:center;gap:10px;font-size:32px;padding:10px 30px;border-radius:999px;border:4px solid #CFE6F5;background:#fff;color:#404040}
 .cu-tab small{font-size:22px;color:#5A5A5A}
-.cu-tab.on{background:#00B0F0;border-color:#00B0F0;color:#fff;box-shadow:0 6px 0 #0089BC}.cu-tab.on small{color:#E5F7FE}
+.cu-tab.on{background:#0878A8;border-color:#0878A8;color:#fff;box-shadow:0 6px 0 #065A80}.cu-tab.on small{color:#fff}
 .cu-tab.dev{font-size:20px;padding:6px 16px;border-width:3px;border-color:#DDE4E8;color:#5A5A5A}
 .cu-tab.dev.on{background:#404040;border-color:#404040;color:#fff;box-shadow:0 4px 0 #222}
 .cu-now{font-style:normal;font-size:17px;line-height:1;padding:4px 10px;border-radius:999px;background:#FFF1C2;color:#7A5A00;border:2px solid #F2C94C}
@@ -85,7 +85,7 @@ function css() {
 .cu-scard{gap:14px!important;padding:26px 34px!important}
 .cu-subjs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .cu-subj{display:inline-flex;align-items:center;gap:8px;font-size:27px;padding:8px 20px;border-radius:18px;border:4px solid #D5DEE3;background:#fff;color:#404040}
-.cu-subj.on{background:#00B0F0;border-color:#00B0F0;color:#fff}.cu-subj.on .cu-dot{background:#fff}
+.cu-subj.on{background:#0878A8;border-color:#0878A8;color:#fff}.cu-subj.on .cu-dot{background:#fff}
 .cu-subj.add{font-size:24px;padding:8px 16px;border-color:#00B0F0;color:#007FAF}
 .cu-custom{display:inline-flex;gap:8px;align-items:center}
 .cu-custom input{font-family:'Jua',sans-serif;font-size:26px;width:200px;border:4px solid #CFE6F5;border-radius:18px;padding:8px 14px;color:#404040}
@@ -152,7 +152,7 @@ function css() {
 .ttu-man{display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:8px}
 .ttu-man input{font-family:'Jua',sans-serif;font-size:24px;border:3px solid #CFE6F5;border-radius:14px;padding:8px 10px;min-width:0;color:#404040}
 .ttu-foot{display:flex;align-items:center;gap:16px;justify-content:flex-end}
-.ttu-btn{font-size:30px;color:#fff;background:#00B0F0;border:0;border-radius:22px;padding:14px 34px;box-shadow:0 6px 0 #0089BC}
+.ttu-btn{font-size:30px;color:#fff;background:#0878A8;border:0;border-radius:22px;padding:14px 34px;box-shadow:0 6px 0 #0089BC}
 .ttu-btn.gray{background:#F2F6F8;color:#404040;box-shadow:0 6px 0 #DDE4E8}
 .ttu-msg{font-size:24px;color:#1F7A4A}
 `;

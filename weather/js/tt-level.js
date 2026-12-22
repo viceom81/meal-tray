@@ -14,6 +14,7 @@ const HERE = new URL(import.meta.url);
 const B = () => window.JMBoard || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RAINBOW = { 1: '#FF3B3B', 2: '#FF8A00', 3: '#D9A400', 4: '#2FA84F', 5: '#2E8BE6', 6: '#7B4FD6', 7: '#C2185B', 8: '#5A5A5A' };
+const RB_INK = { 1: '#1A1A1A', 2: '#1A1A1A', 3: '#1A1A1A', 4: '#1A1A1A', 5: '#1A1A1A' };   // 교시 색 딱지 위 글자: 밝은 색(1~5교시)은 짙은 글자, 나머지는 흰 글자 — 대비 4.5:1 이상
 const KL = () => (window.JMLevelKit && window.JMLevelKit.logic) || null;
 
 let S = null, KIT = null, INST = null, cssP = null;
@@ -40,7 +41,7 @@ function saveMat() { const K = KL(); if (!K) return; const r = K.loadRec(Q.KIT_I
 // ───────── 그림 ─────────
 function iconImg(b) { return b.icon ? '<img src="' + esc(b.icon.src) + '" data-alt="' + esc(b.icon.alt || '') + '" data-fallback="' + esc(b.icon.fallback) + '" alt="">' : '<span class="lka-noimg"></span>'; }
 function noTag(b) {
-  return b.kind === 'class' ? '<span class="lka-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + '">' + b.period + '교시</span>'
+  return b.kind === 'class' ? '<span class="lka-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + ';color:' + (RB_INK[b.period] || '#FFF') + '">' + b.period + '교시</span>'
     : '<span class="lka-no kind">' + (b.kind === 'lunch' ? '점심' : b.kind === 'leave' ? '하교' : '등교') + '</span>';
 }
 function subjectOf(b) { return b.kind === 'class' ? (b.subject || (b.period + '교시')) : b.name; }
@@ -78,7 +79,7 @@ function stageFor(q) {
 // ───────── 틀 ─────────
 function spec() {
   return {
-    id: Q.KIT_ID, name: '시간표 활동',   // group 을 빼서 틀이 스스로 등록하지 않아요(등록은 timetable-board.js 한 곳)
+    id: Q.KIT_ID, name: '시간표 활동', rememberPick: true, pickLabel: '단계 바꾸기',   // 고른 단계를 기억해 다음부터 바로 시작 · group 을 빼서 틀이 스스로 등록하지 않아요(등록은 timetable-board.js 한 곳)
     levels: Q.LEVELS.map((l) => ({ id: l.id, name: l.name, icon: l.icon })),
     today() { const d = TT.now(); return { date: KL() ? KL().ymd(d) : TT.ymd(d), dateText: L.dateText(d) }; },
     stimulus() {
