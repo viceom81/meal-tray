@@ -27,7 +27,7 @@
   (function () { var k = global.WEATHER_CONFIG && global.WEATHER_CONFIG.kma; if (k && typeof k.lat === 'number' && typeof k.lon === 'number') { LAT = k.lat; LON = k.lon; } })(); // 학교 프로필 좌표(js/school.js → config.js)
   // 닫힌 실패(2026-12-08): 정문이 아닌 학교의 좌표가 없으면 정문 좌표(위 값)로 해·달 위치를 계산하지 않아요 → 환경 엔진을 켜지 않아요(?env=off 와 같은 모드, 시간대는 간단 계산으로)
   if (global.JMSchool && global.JMSchool.strict && !(global.WEATHER_CONFIG && global.WEATHER_CONFIG.kma && typeof global.WEATHER_CONFIG.kma.lat === 'number' && typeof global.WEATHER_CONFIG.kma.lon === 'number')) return;
-  var REFRESH_MIN = 12, CACHE_KEY = 'jm-env.v1', CACHE_MAX_H = 6, MIN = 60000, HOUR = 3600000;
+  var REFRESH_MIN = 12, CACHE_KEY = 'jm-env.v1', CACHE_MAX_H = 6, QUICK_MAX_H = 24, MIN = 60000, HOUR = 3600000;   // QUICK_MAX_H: 첫 화면을 보관 자료로 먼저 그릴 때의 한도(새 자료를 못 받으면 6시간 규칙으로 돌아가요)
   var HOURLY = ['temperature_2m', 'relative_humidity_2m', 'precipitation', 'rain', 'showers', 'snowfall', 'weather_code',
     'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'visibility',
     'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'shortwave_radiation', 'direct_radiation', 'diffuse_radiation', 'is_day'];
@@ -102,11 +102,17 @@
     if (j.current && j.current.time) { out.cur = { t: ms(j.current.time) }; CURRENT.forEach(function (k) { out.cur[k] = num(j.current[k]); }); }
     return out;
   }
-  var cacheAt = 0;
+  var cacheAt = 0, quickPending = false;   // quickPending: 보관 자료로 먼저 그려 두고 첫 새 자료를 기다리는 중
   function saveCache(j) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), j: j })); } catch (e) {} }
-  function loadCache() {
-    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && Date.now() - c.at < CACHE_MAX_H * HOUR) { cacheAt = c.at; return c.j; } } catch (e) {}
+  function loadCache(maxH) {
+    try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && Date.now() - c.at < (maxH || CACHE_MAX_H) * HOUR) { cacheAt = c.at; return c.j; } } catch (e) {}
     return null;
+  }
+  // 첫 화면: 새 자료를 기다리지 않고 보관 자료(시간별 예보를 지금 시각으로 보간)로 먼저 그려요. 알약 옆에는 「저장된 날씨 · … 기준」이 붙어요(app.js wxAge)
+  function quickStart() {
+    if (data || Q.get('envmock') || Q.get('quick') === 'off') return;
+    var c = loadCache(QUICK_MAX_H); if (!c) return;
+    try { data = parse(c); source = 'cache'; dataAt = cacheAt; quickPending = true; } catch (e) { data = null; source = 'none'; dataAt = 0; }
   }
   function fetchJSON(url) {
     var ctl = global.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, 12000);
@@ -137,8 +143,10 @@
         data = parse(j, Math.round((today - d0) / 86400000) - 1); source = 'mock'; update(true);
       }).catch(function (e) { console.warn('[환경] 연습 자료를 못 읽었어요:', e.message); });
     }
-    return liveJSON().then(function (j) { data = parse(j); source = 'live'; dataAt = Date.now(); saveCache(j); update(true); })
+    return liveJSON().then(function (j) { quickPending = false; data = parse(j); source = 'live'; dataAt = Date.now(); saveCache(j); update(true); })
       .catch(function (e) {
+        quickPending = false;
+        if (source === 'cache' && Date.now() - dataAt >= CACHE_MAX_H * HOUR) { data = null; source = 'none'; dataAt = 0; }   // 먼저 그려 둔 보관 자료가 6시간을 넘었으면 더 쓰지 않아요
         if (!data) { var c = loadCache(); if (c) { try { data = parse(c); source = 'cache'; dataAt = cacheAt; } catch (x) {} } }
         console.warn('[환경] Open-Meteo 자료를 못 받았어요' + (data ? '(앞서 받은 자료로 계속)' : '(날씨 상태로 대신)') + ':', e.message);
         update(true);
@@ -575,12 +583,13 @@
     },
     at: function (date) { return compute(date, inputsFor(date, false), PLATE[sceneState()] || 'clear', false); },
     refresh: refresh, update: function () { update(true); }, tune: TUNE,
-    get data() { return data; }, get dataAt() { return dataAt; }, get state() { return global.JM_ENV; }
+    get data() { return data; }, get dataAt() { return dataAt; }, get pending() { return quickPending; }, get state() { return global.JM_ENV; }
   };
   global.JMEnv = API;
 
   function start() {
     build();
+    quickStart();
     update(true);
     refresh();
     setInterval(function () { if (!document.hidden) update(false); }, MIN);         // 1분마다 빛·색(보간)

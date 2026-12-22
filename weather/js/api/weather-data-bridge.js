@@ -10,7 +10,7 @@
  *              ?mock=1  (예시 자료 강제)   ?fresh=1 (캐시 무시)
  */
 import CONFIG from './config.js';
-import { getBoardData, toLegacyBoard, condition, iconPath, mockSeries, buildBoard, dustInfo } from './weather-data.js?v=20261222-40'; // ?v= : 자료 층이 바뀌면 함께 올려요(브라우저 캐시)
+import { getBoardData, peekCachedBoard, toLegacyBoard, condition, iconPath, mockSeries, buildBoard, dustInfo } from './weather-data.js?v=20261222-40'; // ?v= : 자료 층이 바뀌면 함께 올려요(브라우저 캐시)
 
 const STATE_KMA = { clear: [1, 0, false], mostly_cloudy: [3, 0, false], cloudy: [4, 0, false], rain: [4, 1, false], shower: [3, 4, false], snow: [4, 3, false], thunder: [4, 4, true], dust_bad: [1, 0, false] };
 
@@ -38,5 +38,17 @@ async function load() {
   return toLegacyBoard(board, CONFIG);          // app.js 가 쓰는 모양
 }
 
+// 첫 화면용(바로 돌아와요, 네트워크 안 씀): 30분이 지난 보관 날씨가 있으면 그것으로 먼저 그릴 판. 없으면 null
+//   (30분 안의 보관 값은 load() 가 어차피 바로 돌려주니 여기서는 다루지 않아요). app.js 가 이 판을 먼저 그리고 load() 로 새 값을 받아 조용히 바꿔요.
+function quick() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('mock') === '1' || q.get('fresh') === '1' || q.get('quick') === 'off') return null;
+  let board = peekCachedBoard();
+  if (!board || !board.stale) return null;
+  board = applyOverride(board, q);
+  window.WEATHER_BOARD = board;
+  return toLegacyBoard(board, CONFIG);
+}
+
 const old = window.WeatherData || {};
-window.WeatherData = Object.assign({}, old, { load, legacyLoad: old.load, getBoardData, CONFIG });
+window.WeatherData = Object.assign({}, old, { load, quick, legacyLoad: old.load, getBoardData, peekCachedBoard, CONFIG });

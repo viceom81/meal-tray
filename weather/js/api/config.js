@@ -57,6 +57,7 @@ const CONFIG = {
   retryDelays429Ms: [5000, 20000],   // 429(요청 한도)면 더 천천히
   retryBudgetMs: 30000,              // 재시도에 쓰는 전체 시간 한도
   staleMaxHours: 6,                  // 새로 못 받으면 마지막으로 성공한 날씨를 이 시간까지 더 씀(화면에 「저장된 날씨 · 오전 7:30 기준」 표시)
+  quickMaxHours: 24,                 // 첫 화면: 이 시간 안의 보관 날씨가 있으면 그것으로 먼저 그리고 새 값을 뒤에서 받아 바꿔요(어제 오후에 받은 값 → 오늘 아침 첫 화면). 새 값을 못 받으면 위 6시간 규칙대로
   dustStaleMaxHours: 3,              // 먼지는 3시간
   // 구글 서버 대체 경로(Apps Script 웹 앱 주소 …/exec). 비어 있으면 안 씀. 직접 호출이 막힌 학교용(docs/weather-proxy.md)
   weatherProxyUrl: (typeof window !== 'undefined' && window.WEATHER_CONFIG && window.WEATHER_CONFIG.weatherProxyUrl) || '',
