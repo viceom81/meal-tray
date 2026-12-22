@@ -39,7 +39,7 @@ WINS = [
  ('출처', BAR('btn_credits'), '.modal-box .m-x', '.modal-box', 'x'),
  ('메시지함', "document.querySelector('.sg-box-btn').click()", '.sg-x', '.sg-box', 'x'),
  ('설정', "document.getElementById('spk').click()", '#sndClose', '#sndMenu', 'snd'),
- ('네온 간판 묶음(시간표 모음)', "document.getElementById('neon2').click()", '.modal-box .m-x', '.modal-box', 'x'),
+ ('네온 간판 묶음(시간표 모음)', "JMBundle.open('time')", '.modal-box .m-x', '.modal-box', 'x'),
  ('달력 활동', "JMBoard.act.calActivity()", '.lk-x', '', 'lk'),
  ('옷 입혀 봐요(활동)', "JMBoard.feature('dress')", '.du-x', '', 'own'),
  ('온도계(활동, 날씨 틀)', "document.getElementById('skyTh').dispatchEvent(new MouseEvent('click',{bubbles:true}))", '.sf-bar .sf-x', '.sf-bar', 'bar'),

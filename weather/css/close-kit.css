@@ -68,6 +68,9 @@ html.ms-big #stage .modal-box { top: calc(50% - 44px); max-height: 976px; }
 html.ms-big #stage .modal-box.bun-box { top: 8px; max-height: 976px; }
 html.ms-big #stage .modal-box.day-box { top: 12px; max-height: 972px; }
 html.ms-big #stage .modal-box.tt-box { top: 12px; max-height: 972px; }
+/* 시간표: 아래 「닫기」 자리만큼 줄어든 높이에도 1~6교시+점심이 스크롤 없이 들어가게 사이 여백만 줄여요(줄 높이·글자는 그대로) */
+html.ms-big #stage .modal-box.tt-box.tt-fit { gap: 6px; padding-top: 14px; padding-bottom: 16px; }
+html.ms-big .tt-fit .tt-links .tt-change { min-height: 42px; padding: 5px 8px; }
 html.ms-big #stage .modal-box.cb-box { height: 976px; max-height: 976px; }
 html.ms-big #stage .modal-box.dust-box { gap: 8px; padding-top: 14px; padding-bottom: 14px; }   /* 내용이 1000px 에 꼭 맞던 창: 사이를 조금 줄여요 */
 html.ms-big .gl-box { top: 8px; height: 976px; }
