@@ -140,6 +140,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .td-stage{flex:0 1 auto;min-width:0;width:min(100%,calc((100dvh - 236px)*10.833/7.5));display:grid;place-items:center}
 .td-stage .tray{width:100%;border-radius:24px;box-shadow:0 10px 28px -12px #0006}
 .td-stage .tray .ph.name{color:#2b2f33;font-family:Jua,sans-serif;line-height:1.15;background:#ffffffd9;border:.45cqw dashed #9aa3ab;border-radius:2cqw;padding:0 .6cqw;word-break:keep-all;overflow-wrap:anywhere}
+.td-stage .tray .lab{color:#2b2f33;-webkit-text-stroke:0}   /* 오늘 보기는 읽는 화면: 꽉 찬 짙은 글자(속 빈 글자는 학습지 따라 쓰기용) */
 .td-card{width:min(100%,1300px);background:#fff;border:6px solid #FE91A1;border-radius:44px;padding:38px 48px;text-align:center}
 .td-card .t1{font-size:clamp(48px,4.4vw,76px);line-height:1.2;margin:0}
 .td-card .t2{font-size:clamp(32px,2.6vw,44px);line-height:1.35;margin:18px 0 0;color:#5a4a4e}
@@ -303,15 +304,15 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261223a";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261223b";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script src="vendor/pptxgen.bundle.js"></script>
 <script>if(!window.PptxGenJS){document.write('<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"><\/script>')}</script>
-<script src="ws/match.js?v=20261223a"></script>
-<script src="ws/matchpic.js?v=20261223a"></script>
-<script src="ws/trace.js?v=20261223a"></script>
-<script src="ws/sets.js?v=20261223a"></script>
-<script src="ws/cutpaste.js?v=20261223a"></script>
+<script src="ws/match.js?v=20261223b"></script>
+<script src="ws/matchpic.js?v=20261223b"></script>
+<script src="ws/trace.js?v=20261223b"></script>
+<script src="ws/sets.js?v=20261223b"></script>
+<script src="ws/cutpaste.js?v=20261223b"></script>
 <script>
 {
 const $ = s => document.querySelector(s);

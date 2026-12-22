@@ -27,7 +27,7 @@
 
   // ---- 새 판 미리 받기 ----
   function preload(text, ver) {
-    var urls = [], seen = {}, m, re = /(?:src|href)=["']([^"']+\?v=[^"']+)["']/g;
+    var urls = [], seen = {}, m, re = /(?:src=|href=|":)["']([^"']+\?v=[^"']+)["']/g; // ": 는 모듈 주소표(importmap)
     while ((m = re.exec(text || ''))) { if (!seen[m[1]] && !/^https?:/.test(m[1])) { seen[m[1]] = 1; urls.push(m[1]); } }
     ['img/scene/scene.json', 'bar/bar_spec.json', 'img/mascot/mascot_rect.json', 'img/people/people.json'].forEach(function (u) { urls.push(u + '?v=' + ver); });
     var base = global.location.pathname.replace(/[^\/]*$/, ''), i = 0, ok = 0, run = function () {

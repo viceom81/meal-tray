@@ -1,0 +1,68 @@
+/* student-mode.css — 「학생 모드」(js/student-mode.js) · 무대 좌표 1920×1080
+   꺼져 있으면 아래 규칙은 하나도 걸리지 않아요(모두 .sm-… · html.jm-student 가 있어야 해요). */
+.sm-root { display: none; }
+.sm-cards > .sm-root { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; justify-content: center; gap: 26px; padding: 10px 8px 4px; box-sizing: border-box; }
+/* 카드 보기: 머리 줄(제목·✕)과 카드 판만 */
+.sm-cards > *:not(.sm-root):not(.dsc-main):not(.m-head):not(.cb-head):not(.dsc-head):not(.gl-head):not(.pop-foot) { display: none !important; }
+:is(.sm-cards, .sm-focus) :is(.cb-head > :not(.cb-ico):not(.cb-nav):not(.cb-sp):not(.m-x), .cb-nav > button, .dsc-teach, .hh-slot) { display: none !important; }
+.sm-cards > .pop-foot { order: 9; } :is(.sm-cards, .sm-focus) > .pop-foot a { pointer-events: none; text-decoration: none; color: inherit; }
+#stage .modal-box.sm-cards:not(.sf-box) { height: 760px; }
+#stage .modal-box.sm-cards:not(.sf-box):not([data-sm-k="daily"]) { width: 1720px !important; }
+/* 하루 일과: 「지금」 표시 자리를 재는 코드(js/day-schedule.js)가 있어서 없애지 않고 안 보이게만(폭 그대로) */
+.sm-cards[data-sm-k="daily"] > .dsc-main { display: flex !important; visibility: hidden; position: absolute; left: 26px; right: 26px; top: 170px; pointer-events: none; }
+
+.sm-grid { display: flex; justify-content: center; align-items: stretch; gap: 32px; flex: 1 1 auto; min-height: 0; max-height: 620px; }
+.sm-card { position: relative; flex: 1 1 0; min-width: 240px; max-width: 520px; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 18px; box-sizing: border-box;
+  border: 6px solid #8FD3F2; border-radius: 40px; background: #FFF; color: #2B2B2B; font: inherit; cursor: pointer; box-shadow: 0 10px 0 rgba(10, 127, 176, .16); overflow: hidden;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .14s ease; animation: smIn .28s ease-out; }
+.sm-card:nth-child(1) { border-color: #6FC3EE; background: #F1FAFF; } .sm-card:nth-child(2) { border-color: #F2B33D; background: #FFFAEC; }
+.sm-card:nth-child(3) { border-color: #6CC04A; background: #F3FBEF; } .sm-card:nth-child(4) { border-color: #EE8FA8; background: #FFF4F7; }
+.sm-card:active { transform: scale(.96); }
+.sm-card:focus-visible, .sm-more:focus-visible, .sm-tag:focus-visible, .sm-ask button:focus-visible { outline: 6px solid #FFB000; outline-offset: 3px; }
+.sm-pic { width: 240px; height: 240px; flex: 0 1 auto; min-height: 90px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.sm-pic > img { width: 100%; height: 100%; object-fit: contain; }
+.sm-card b { font-weight: 400; font-size: 50px; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; }
+.sm-sub { font-size: 38px; line-height: 1.15; color: #0A5F86; word-break: keep-all; flex: none; }
+.sm-ear { position: absolute; right: 18px; top: 16px; font-style: normal; font-size: 40px; line-height: 1; }
+.sm-card.said { animation: smSaid .5s ease; }
+.sm-more { align-self: flex-end; flex: none; height: 64px; padding: 0 28px; border: 3px solid #B9C6D2; border-radius: 999px; background: #FFF; color: #4A5560; font: inherit; font-size: 26px; cursor: pointer; }
+/* 오늘 날짜 한 장(달력 「오늘 듣기」) */
+.sm-leaf { width: 210px; height: 220px; display: flex; flex-direction: column; border: 6px solid #E8463B; border-radius: 28px; overflow: hidden; background: #FFF; text-align: center; box-sizing: border-box; }
+.sm-leaf i { font-style: normal; background: #D93A30; color: #FFF; font-size: 42px; line-height: 62px; } .sm-card .sm-leaf b { display: block; font-size: 116px; line-height: 144px; }
+/* 교시 숫자 크게(하루 일과 「지금」·「다음」, 반을 고르지 않았을 때) */
+.sm-num { width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 150px; line-height: 1; }
+/* 에이랩 카드: 작품 그림을 카드 폭에 꽉 차게 */
+.gl-box .sm-pic { width: 100%; height: 300px; } .gl-box .sm-pic > .gl-art { width: 100%; height: 100%; aspect-ratio: auto; }
+
+/* 한 부분만 보기: 지금 날씨 */
+.sm-focus[data-sm-k="weather"] :is(.wxt-tabs, .wxg-tiles, .grid3, .wx-golist) { display: none !important; }
+.sm-focus[data-sm-k="weather"] .wxg { grid-template-columns: minmax(0, 1fr); }
+.sm-focus[data-sm-k="weather"] .wxg-hero { min-height: 340px; gap: 10px 44px; }
+.sm-focus[data-sm-k="weather"] .wxg-pic { width: 260px; height: 260px; } .sm-focus[data-sm-k="weather"] .wxg-pic img { width: 230px; height: 230px; }
+.sm-focus[data-sm-k="weather"] .wxg-temp { font-size: 210px; } .sm-focus[data-sm-k="weather"] .wxg-temp i { font-size: 120px; } .sm-focus[data-sm-k="weather"] .wxg-word { font-size: 120px; }
+/* 한 부분만 보기: 이번 달 달력 — 칸을 누르면 그날을 골라요 */
+.sm-focus[data-sm-k="calendar"] .cb-side { display: none; }
+/* 한 부분만 보기: 하루 */
+.sm-focus[data-sm-k="daily"] :is(.ttb-tabs, .dsc-print) { display: none !important; }
+/* 「◀ 뒤로」(왼쪽 위 고정)가 제목을 덮지 않게: 화면 폭에 꽉 차는 창만 머리 줄을 비켜요 */
+:is(.sm-focus, .sm-full):is([data-sm-k="calendar"], [data-sm-k="daily"]) > :is(.cb-head, .dsc-head) { padding-left: 104px; }
+html:is([data-sm-wx="focus"], [data-sm-wx="full"]) .sf-bar[data-view="weather"] { padding-left: 150px; }
+html:is([data-sm-wx="cards"], [data-sm-wx="focus"]) .sf-bar[data-view="weather"] .hh-slot { display: none; }
+
+/* 전체 메뉴 바 */
+html.jm-student #bar:not(.sm-teach) :is([data-id="btn_stats"], [data-id="btn_install"], [data-id="btn_credits"], [data-id="btn_admin"], [data-id="btn_sm_back"], [data-id="btn_sm_off"], .mvb-col) { display: none; }
+html.jm-student #bar.sm-teach .bar-btns > .bar-btn:not([data-id="btn_stats"]):not([data-id="btn_install"]):not([data-id="btn_credits"]):not([data-id="btn_admin"]):not([data-id="btn_sm_back"]):not([data-id="btn_sm_off"]) { display: none; }
+.bar-btn.sm-bar { width: auto; flex: 0 0 auto; padding: 0 12px; color: #4A5560; } .bar-btn.sm-bar svg { width: 46px; height: 46px; } .bar-btn[data-id="btn_sm_off"] { color: #B3261E; } .bar-btn[data-id="btn_sm_off"] span { color: #B3261E; }
+
+/* 켜져 있다는 표시(위 가운데) · 끄기 물음 */
+.sm-tag { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 4; height: 60px; padding: 0 26px; border: 3px solid #6CC04A; border-radius: 999px; background: rgba(255, 255, 255, .94); color: #2F6B1B; font: inherit; font-size: 26px; cursor: pointer; }
+.sm-ask { position: absolute; left: 50%; top: 86px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 20px; padding: 22px 28px; border: 4px solid #6CC04A; border-radius: 30px; background: #FFF; box-shadow: 0 16px 40px rgba(20, 40, 70, .3); }
+.sm-ask[hidden] { display: none; }
+.sm-ask p { margin: 0; font-size: 36px; white-space: nowrap; color: #2B2B2B; }
+.sm-ask button { min-width: 150px; height: 76px; padding: 0 24px; border: 4px solid #B9C6D2; border-radius: 22px; background: #FFF; color: #2B2B2B; font: inherit; font-size: 32px; white-space: nowrap; cursor: pointer; } .sm-ask [data-v="off"] { border-color: #B3261E; color: #B3261E; }
+
+@keyframes smIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes smSaid { 40% { transform: scale(1.05); } }
+body.calm .sm-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sm-card, .sm-card.said { animation: none; transition: none; } .sm-card:active { transform: none; } }
+@media print { .sm-tag, .sm-ask, .sm-root { display: none !important; } }

@@ -1274,7 +1274,7 @@
     $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); S.bellKey = null; renderNeon(false); vcPlan(); var cv = $('nvCourse').value; renderNoticeView('과정: ' + (cv === '전체' || !window.Bell ? cv : Bell.courseName(cv))); buildLed(); });
     renderNoticeView();
   }
-  function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
+  function openAdmin(askUrl) { if (!window.NoticeAdmin && window.JMLate && !JMLate.done) { JMLate.need(function () { openAdmin(askUrl); }); return; } /* 관리 코드는 첫 화면 뒤에 와요(js/late-load.js) */ if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
 
   // ===== 시작 =====
   function showBoard(b) {
@@ -1390,7 +1390,7 @@
 
   if (window.JMSunFlow) JMSunFlow.attach({ detail: openDetail, thermo: openThermo, quiz: openWxQuiz, dress: openDressUp });   // 해 → 날씨 자세히·활동 한 틀(js/sun-flow.js)
   window.JMBoard = {
-    now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, modalName: function () { return S.modal; },
+    now: now, openModal: function (h, o) { openModal(h, o); }, closeModal: function () { closeModal(); }, checkVersion: function () { VC.last = 0; checkNewVersion('mixed'); }, busy: function () { return vcBusy(); }, idle: function () { return Date.now() - VC.touch; }, modalName: function () { return S.modal; },
     speak: function (t) { speak(t); }, sayOn: function () { return sayOn(); }, chime: function () { chime(); },
     voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } var E = EP(); return !!(E.master && E.voice); },
     ctlReload: function (kind, n) { ctlReload(kind, n); }, // 폰 관리자 앱의 새로고침·강제 재시작 신호(js/remote-ctl.js) // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요

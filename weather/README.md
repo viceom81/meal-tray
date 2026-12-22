@@ -6,7 +6,17 @@
 - 시간 칩: 16시부터는 저절로 '내일' 9~15시로 바뀌고, 그 전에는 '오늘'을 보여 줘요(`js/config.js`의 `tomorrowFromHour`). 점검할 때는 `?day=today|tomorrow`.
 - 그림이나 코드를 바꾸면 `index.html`의 `APP_V` 값과 `?v=` 값을 함께 올려 주세요. 켜 둔 전자칠판은 30분마다 `index.html`을 확인하고, 값이 바뀌었으면 저절로 새로고침해요.
 - **캐시 번호 한꺼번에 올리기**: `weather` 폴더에서 `node tools/bump-version.mjs` (오늘 날짜-다음 번호로 `APP_V`와 모든 `?v=`를 한 값으로 맞춤 · `--check` 는 섞였는지만 보기 · `--admin` 은 폰 관리자 앱도). 상황판 엔진을 같이 쓰는 **글자 짝꿍 단독 앱 `../hangul/index.html` 의 `../weather/…?v=` 줄도 같은 번호로 함께 올리고 `--check` 에도 들어가요**(손으로 올릴 때도 hangul/index.html 을 같이).
-- **인터넷이 끊겨도 열리기(2026-12-05)**: `sw.js`(서비스 워커)가 화면 껍데기(html·css·js·그림·글꼴)만 보관해요. 항상 인터넷 최신을 먼저 받고 안 될 때만 보관본을 쓰며, 날씨·소식 자료는 보관하지 않아요. 끄기: `js/config.js`의 `offlineShell: false`, 기기 하나만은 주소 뒤 `?sw=off`(되돌리기 `?sw=on`).
+- **지문표(2026-12-23)**: 번호를 올리면 `asset-map.json`(파일마다 내용 지문)도 새로 써져요. **꼭 같이 commit** 해요. 이제 교실 기기는 같은 번호의 파일을 다시 묻지 않으니, 코드·그림·글꼴을 고치고 번호를 안 올리면 **옛 파일이 계속 나와요**. `node tools/bump-version.mjs --check` 가 그런 파일을 찾아 줘요. (`data/*.json` 처럼 번호 없는 자료는 번호를 안 올려도 바로 바뀌어요.)
+- **인터넷이 끊겨도 열리기 · 다시 열 때 빠르게(2026-12-05, 2026-12-23 고침)**: `sw.js`(서비스 워커)가 화면 껍데기(html·css·js·그림·글꼴)만 보관해요.
+  - 첫 화면(`index.html`)과 자료(json)는 **늘 인터넷 먼저**, 안 될 때만 보관본이에요. 그래서 새 판은 바로 알아채요. 날씨·소식 자료는 보관하지 않아요.
+  - 판 번호가 붙은 코드·그림은 **보관본 먼저**예요. 새 판이 올라와도 내용이 바뀐 파일만 새로 받고, 지문이 다른 파일·404·잘린 응답은 보관하지 않아요. 한 벌이 다 모인 판만 끊겼을 때 열려서 옛 것과 새 것이 섞이지 않아요.
+  - 끄기: `js/config.js`의 `offlineShell: false`(번호도 올려요). 보관 우선과 끊겨도 열리기가 함께 꺼져요. 기기 하나만은 주소 뒤 `?sw=off`(되돌리기 `?sw=on`).
+- **첫 화면 먼저, 나머지는 나중에(2026-12-23)**: `index.html` 의 `<template id="jmLate">` 안에 적은 스크립트는 첫 화면이 보인 뒤 `js/late-load.js` 가 적힌 순서대로 받아요. 그 전에 누른 것은 붙잡아 두었다가(「여는 중…」) 다 온 뒤 열어 줘요.
+  - 끄기: `js/config.js`의 `lateLoad: false`(번호도 올려요). 기기 하나만 잠깐은 주소 뒤 `?late=off`.
+  - **새 스크립트는 어디에?** ① 첫 화면에 바로 보이거나, 창·누름을 처음부터 지켜야 하거나(잠금·뒤로 가기 등), 「핵심」 파일이 읽자마자 쓰는 것 → template **위**(「핵심」). ② 누르면 열리는 창·관리 탭·통계·학습 활동 → template **안**, 자기가 쓰는 파일보다 아래. ③ 헷갈리면 「핵심」이 안전해요(조금 느릴 뿐이에요).
+  - 「나중」 파일은 `DOMContentLoaded`·`load` 만 기다리면 안 돼요(이미 지나갔어요). `document.readyState` 를 보고, 지났으면 바로 시작하게 해요. 「핵심」에서 「나중」 것을 부를 때는 `JMLate.need(function () { … })` 로 감싸요.
+  - 모듈(`import './…'`)을 새로 만들면 `index.html` 위쪽 주소표(`importmap`)에도 한 줄 넣어요.
+  - 시험: `weather/test/lateload/lateload.pw.py`, `weather/test/sw/sw-cache.pw.py`(둘 다 `--school baebong` 가능).
 - 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`
 
 ## 화면 구성 (2026-12-01 개편)
@@ -133,13 +143,28 @@
 - 파일을 안 쓰게 하려면 `config.js` 의 `news.scheduleJson: false`.
 - 시험(가짜 나이스): `node tools/schedule-json/test/build.test.mjs`
 
+## 학생 모드 — 창마다 큰 카드 3~4장 (2026-12-23)
+
+- **무엇(`js/student-mode.js` + `css/student-mode.css`)**: 켜면 달력·날씨·하루 일과·학습지·에이랩 창이 **큰 그림 카드 3~4장 + 「선생님 메뉴 더 보기」**로 시작해요. 「더 보기」를 누르면 지금까지의 전체 화면, 「◀ 뒤로」를 누르면 다시 카드예요. 급식·시간표·미세먼지·옷차림 창은 그대로예요.
+- **켜기**: 설정 「화면」 → **「학생 모드」**(기본 꺼짐, 기기별 `jm-weather.student` = `'1'`, 「이 교실 설정 옮기기」 파일에도 담겨요). **끄기**: 위 가운데 「학생 모드」 표시 · 전체 메뉴 바 「선생님 메뉴」 → 「학생 모드 끄기」 · 설정. 비상용 `?student=off`, 미리 보기 `?student=on`(둘 다 저장 안 함)
+- **카드**: 날씨 = 지금 날씨·온도계·옷 입기·날씨 고르기(빠지면 미세먼지·바람) / 달력 = 오늘 달력 활동·달력 보기·오늘 듣기 / 하루 일과 = 지금·다음·하루 보기·시간표 활동 / 학습지 = 날씨 고르기·오늘 뭐 입을까?·급식판 차리기·달력 활동(빠지면 시간표 활동·옷 입혀 봐요) / 에이랩 = 최근에 올라온 작품 3개. 새 기능은 없고 창 안의 단추를 대신 눌러요. 학교 프로필에서 꺼진 기능은 빠지고 다음 카드가 채워요. 차례를 바꾸려면 파일 안 `WX_ORDER`·`WS_ORDER`.
+- **전체 메뉴 바**: 통계·앱 설치·출처·안내 멘트·관리는 「선생님 메뉴」 단추 뒤로 가요(네온 간판 3초 꾹도 그대로 돼요).
+- 화면 시험: `python3 weather/test/student/student.pw.py [폴더] [baebong]` (견줄 옛 화면이 있으면 `BASE=옛저장소폴더`)
+
 ## 화면 구조 손보기 — 아래 메뉴 · 닫기 한 벌 · 「▶ 눌러요」 · 큰 글자 (2026-12-22)
 
 - **아래 메뉴(`js/dock.js` + `css/dock.css`)**: 화면 맨 아래에 늘 보이는 얇은 줄(높이 80px) — 날씨·급식·시간표·달력·**더보기**(= 정이·무니를 누른 것과 같은 전체 메뉴 바)·**소리 끄기/켜기**. 단추는 전체 메뉴 바(`#barBtns`)의 같은 단추를 대신 눌러서, 학교 프로필에서 꺼진 기능은 여기서도 빠지고 다음 차례(하루 일과·미세먼지·옷차림·학습지)가 채워요. 전체 메뉴 바가 올라오거나 창이 열리면 숨어요. 끄기: 설정 「화면」 → **「아래 메뉴 항상 보이기」**(기본 켜짐, 기기별 `jm-weather.dock`) — 끄면 예전과 똑같은 화면이에요. 점검: `?dock=off`
 - **닫기 한 벌(`css/close-kit.css` + `js/modal-safe.js`)**
   - 오른쪽 위 ✕: 지름 72px 원 · 흰 바탕 · 짙은 하늘색 테두리 4px · 창 모서리에서 24px(변수 `--jm-x-size`·`--jm-x-gap`·`--jm-x-line`). 새 창은 닫기 단추에 `class="jm-x"`만 달면 돼요. 뜻이 다른 글자 단추(급식 「상황판으로」, 에이랩 실행 「닫기 ×」)는 글자를 두고 높이 72px만 맞췄어요.
   - 아래 가운데 **「✕ 닫기」**: 큰 화면(전자칠판)에서도 모든 창에(72×260px, 세로 92% 자리, 늘 같은 자리). 창은 그만큼 아래 88px을 비워요(`html.ms-big` 규칙 — 창 종류마다 한 줄). 안 나오는 곳: 관리 화면·선생님 전용 큰 창(하루 묶음 고치기·개발자 노트·에이랩 심사)·전체 화면 영상·에이랩 전체 화면 실행·의견 보내기 작은 창. 끄기: `config.js`에 `bottomClose: false` 또는 `?bottomclose=off`(예전처럼 작은 터치 화면에서만).
-  - 새 창을 만들면: 맨 위 창은 `js/back-nav.js`의 `LAYER`가 알려 주니 거기에 한 줄 보태고, 창이 화면 아래(992px 아래)를 쓰면 `css/close-kit.css`의 「자리 비우기」에 한 줄 보태요.
+  - **새 창 만드는 법(5줄, `js/win.js`)**
+    1. 바깥 상자에 이름을 붙여요: `<div class="my-win">…</div>` (숨길 때 `hidden`을 쓰면 고르개는 `.my-win:not([hidden])`)
+    2. 닫기 단추에 `class="jm-x my-x"`를 달고, 누르면 닫히게 해요(ESC도 창이 스스로 처리).
+    3. 등록 한 줄: `JMWin.register({ name: '내 창', root: '.my-win', close: '.my-x' });` → 기기 뒤로 가기·아래 가운데 「닫기」·겹친 창 순서·닫은 뒤 원래 단추로 포커스가 저절로 돼요.
+    4. 창 안에 하위 화면이 있으면 `up: function (el) { return 위로_단추_또는_null; }`, 아래 「닫기」가 필요 없으면 `bottom: false`.
+    5. 창이 화면 아래(992px 아래)를 쓰면 `css/close-kit.css`의 「자리 비우기」에 한 줄 보태요.
+- **보안 정책(CSP) — 지금은 꺼 둠(2026-12-23)**: 나눠 받기를 끈 상태(`?late=off`)와 함께 쓰면 화면 시험이 멈춰서 `index.html`에서 meta 를 뺐어요. 원인을 찾은 뒤 다시 넣어요(정책 글은 커밋 5b6fa59). 넣었을 때의 규칙: 바깥에서 가져오는 **코드**(script-src)와 바깥으로 보내는 **연결**(connect-src: fetch·sendBeacon)은 적어 둔 주소만 돼요 — Apps Script(`script.google.com` → `script.googleusercontent.com`), Open-Meteo, 나이스, 공공데이터포털, 우리 GitHub Pages, 유튜브 재생기. **새 서버 주소(예: `proxyUrl`)를 붙이면 여기에도 보태야** 하고, 빠뜨리면 콘솔에 「Refused to …」가 떠요. 그림·영상·창(iframe)은 선생님이 아무 https 주소나 넣을 수 있어서 막지 않아요. 시험: `python3 weather/test/csp/csp.pw.py [폴더] [baebong]`
+- **공용 함수(`js/util.js`)**: 새 코드는 `JMUtil.esc`(`& < > " '`)·`pad`·`ymd`를 써요. `esc`를 또 만들면 `weather/test/util/util.test.mjs`가 실패해요.
 - **「▶ 눌러요」 한 가지 모양(`css/tap-hint.css`)**: 온도 알약·반 명패·PBS 게시판·날씨 칸·전광판의 누르기 표시를 같은 알약으로(크기만 `--tap-fs`). 새로 쓸 때 `<span class="jm-tap" aria-hidden="true">눌러요</span>`. 말풍선 「우리 반을 고르면 시간표가 나와요」가 떠 있는 동안 명패의 「눌러요」는 숨어요.
 - **첫 화면 큰 글자(`css/big-text.css`)**: 정보를 전하는 글자는 22px 이상 — 신호등 등급 딱지 28px, 방문자 수·「설정」 22px, 에이랩 문패 24px, 우체통 아래 「메시지함」 이름표 22px. 그림 속이라 못 키우는 글자(PBS 작은 화면의 약속 글, 「말하기」)는 빼고 누르면 크게 보이게 했고, 우체통 새김 글자·신호등 등 이름·성탄 이정표는 장식으로 뒀어요(판단 표는 그 파일 머리말). 통계 창: 제목 한 줄, 「기록 지우기」는 닫기 ✕ 에서 멀리.
 - 화면 시험(playwright, 1920×1080, 정문·배봉초): `python3 weather/test/dock/dock.pw.py` · `python3 weather/test/closekit/closekit.pw.py [폴더] [baebong]` · `python3 weather/test/bigtext/bigtext.pw.py`
