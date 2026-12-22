@@ -1,0 +1,45 @@
+/* big-text.css — 첫 화면의 작은 글자 키우기(전자칠판 1920×1080 에서 교실 뒤쪽까지 읽히게) · 정문학교 상황판
+ *
+ * 기준: 정보를 전하는 글자는 22px 이상. 그림 속 작은 물체라 못 넣는 글자는 (가) 물체·딱지를 키우거나 (나) 글자를 빼고 누르면 크게 보이게 하거나 (다) 장식으로 두어요(aria-hidden).
+ *   · 미세먼지 신호등 아래 등급 딱지(「보통」 등)        18 → 28px  (가)   ※ 등 이름 4개·머리판 「미세먼지」는 그림의 일부(다) — 지금 등급은 딱지와 누르면 열리는 큰 창이 알려 줘요
+ *   · 방문자 수(왼쪽 아래)                               13 → 22px  (가)
+ *   · 오른쪽 위 「설정」                                  18 → 22px  (가)
+ *   · 에이랩 문패                                         19 → 24px  (가)
+ *   · 우체통 「메시지함」                                  8px 새김 글자는 그대로(다) + 아래에 22px 이름표를 하나 더(가)
+ *   · PBS 게시판(기둥 벽 작은 화면)                        9px 제목·약속 글은 빼고(나) 그림만 크게 + 「PBS」 20px 머리판 + 「▶ 눌러요」 22px. 글은 누르면 큰 창에서 읽어요
+ *   · 정이·무니 옆 「말하기」 스위치                       11px 글자는 빼고(나) 스피커 그림을 키워요 — 이름은 aria-label·누를 때 말풍선이 알려 줘요
+ *   · 우체통 「To. …」                                     장식(다) — 그대로
+ *   · 성탄 이정표(12/16~12/25 한정)                        장식(다) — 그대로(누르면 큰 놀이터 창)
+ */
+/* 미세먼지 신호등: 지금 등급 딱지 */
+.ds-word { left: -70px; right: -70px; }
+.ds-word span { padding: 1px 14px 2px; border-width: 3px; font-size: 28px; line-height: 1.2; }
+.ds-css .tag span { font-size: 28px; }
+/* 방문자 수 */
+#ui > .vis-pill, .vis-pill { gap: 7px; padding: 4px 14px 4px 10px; font-size: 22px; bottom: 12px; background: rgba(20, 32, 48, 0.66); }
+.vis-pill svg { width: 22px; height: 22px; }
+/* 오른쪽 위 「설정」 */
+.spk { font-size: 22px; }
+.spk svg { width: 30px; height: 30px; }
+/* 에이랩 문패 */
+.ge .nm { font-size: 24px; }
+/* 우체통 이름표 */
+.sg-box-btn::after { content: '메시지함'; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; padding: 2px 12px 3px; border-radius: 999px;
+  background: rgba(255,255,255,0.94); border: 2px solid #C9382E; color: #8E1F18; font: 400 22px/1.15 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.2); pointer-events: none; }
+/* PBS 게시판: 작은 글은 빼고 그림을 크게 */
+.pbsb .pb-rule { display: none; }
+.pbsb .pb-head { order: -1; margin: 0; padding: 2px 0 3px; border-radius: 0; font-size: 20px; line-height: 1.1; letter-spacing: 1px; }
+.pbsb .pb-slides { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+.pbsb .pb-s { object-fit: cover; object-position: center top; }
+/* 정이·무니 옆 말하기 스위치: 글자 대신 큰 스피커 그림 */
+.mv-tg .mv-tx { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mv-tg .mv-ic { width: 32px; height: 32px; margin-top: 4px; }
+.mv-tg .mv-sw { margin-bottom: 4px; }
+
+/* ── 통계 창 머리 줄 ── 제목 「통계」가 「통」「계」 두 줄로 쪼개지지 않게, 「기록 지우기」(되돌릴 수 없음)는 닫기 ✕ 에서 멀리(단추 줄 맨 왼쪽) */
+.st-head h2 { flex: none; white-space: nowrap; }
+.st-head .st-masc { flex: none; }
+.st-head .st-cls { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-head .st-acts { flex: none; }
+.st-acts .st-btn { white-space: nowrap; }
+.st-acts .st-btn[data-a="clear"] { order: -1; margin-right: 36px; }
