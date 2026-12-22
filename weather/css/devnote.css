@@ -14,7 +14,7 @@
 .dn-tab i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; background: #E4F4FB; color: #0A7FB0; line-height: 40px; text-align: center; font-size: 24px; }
 .dn-tt { max-width: 390px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dn-tab.on { border-color: #00B0F0; background: #E4F4FB; color: #12507A; }
-.dn-tab.on i { background: #00B0F0; color: #FFF; }
+.dn-tab.on i { background: #0878A8; color: #FFF; }
 .dn-cols { display: flex; gap: 24px; min-height: 0; flex: 1; }
 .dn-edit { width: 640px; flex: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding-right: 6px; }
 .dn-lab { font-size: 28px; color: #12507A; margin-top: 6px; }

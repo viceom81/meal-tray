@@ -56,7 +56,7 @@
     rise: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FFB547"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 2l4.5 4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     set: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FF8A5B"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 11l4.5-4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
-  var DUST_COL = { 1: '#1F7BD8', 2: '#14A048', 3: '#E0761F', 4: '#E03B3B' };
+  var DUST_COL = { 1: '#1F6FB8', 2: '#157A3A', 3: '#A85200', 4: '#C42626' };   // 옅은 칸 바탕에서 대비 4.5:1 이상
   var DUST_BG = { 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   function rainText(r, pop) {

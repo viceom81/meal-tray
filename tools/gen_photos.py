@@ -4,7 +4,7 @@
   GEMINI_API_KEY  : Google AI Studio에서 만든 API 키 (저장소 Settings > Secrets 에 저장)
   GEMINI_MODEL    : 이미지 모델 (기본 gemini-2.5-flash-image)
   WEEKS_AHEAD     : 오늘부터 몇 주 앞까지 볼지 (기본 3)
-  UNTIL           : 이 날짜(YYYYMMDD) 이후는 무시 (기본 20270108)
+  UNTIL           : 이 날짜(YYYYMMDD) 이후는 무시 (기본: weather/schools/jeongmun.json 의 schoolYear.mealUntil)
   MAX_IMAGES      : 한 번 실행에 만들 최대 장수 (기본 60)
 """
 import base64, datetime as dt, io, json, os, sys, time, urllib.request, urllib.parse
@@ -17,7 +17,22 @@ PHOTOS = os.path.join(ROOT, "photos")
 KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-image").strip()
 WEEKS = int(os.environ.get("WEEKS_AHEAD", "3"))
-UNTIL = os.environ.get("UNTIL", "20270108")
+
+
+def _meal_until():
+    """끝 날짜 한 곳: weather/schools/jeongmun.json 의 schoolYear.mealUntil (docs/new-school-year.md).
+    환경 변수 UNTIL 이 있으면 그 값이 먼저(손으로 돌릴 때). 둘 다 못 읽으면 아무것도 만들지 않아요(끝 날짜를 모르는 채로 계속 만들면 안 되니까)."""
+    v = os.environ.get("UNTIL", "").strip()
+    if not v:
+        try:
+            with open(os.path.join(ROOT, "weather", "schools", "jeongmun.json"), encoding="utf-8") as f:
+                v = str((json.load(f).get("schoolYear") or {}).get("mealUntil") or "")
+        except Exception:
+            v = ""
+    return v if len(v) == 8 and v.isdigit() else "00000000"
+
+
+UNTIL = _meal_until()
 MAX = int(os.environ.get("MAX_IMAGES", "60"))
 NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=B10&SD_SCHUL_CODE=7010457"
 KST = dt.timezone(dt.timedelta(hours=9))

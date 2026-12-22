@@ -383,7 +383,7 @@
   var CSS = [
     '.vc-box{display:flex;flex-direction:column}',
     '.vc-open{height:60px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 10px;border:0;border-bottom:2px solid #EEF3F7;background:none;font:inherit;font-size:22px;color:#404040;cursor:pointer;text-align:left}',
-    '.vc-open small{font-size:17px;color:#0A7FB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
+    '.vc-open small{font-size:17px;color:#066A96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
     '.vc-open i{font-style:normal;color:#8AA0B4;font-size:24px}',
     '.vc-pane{position:absolute;right:calc(100% + 12px);top:0;width:440px;max-height:900px;overflow:auto;padding:14px 16px;border-radius:22px;background:rgba(255,255,255,0.98);border:3px solid #CFE6F5;box-shadow:0 16px 40px rgba(20,40,70,0.3);display:flex;flex-direction:column;gap:8px}',
     '.vc-pane[hidden]{display:none}',

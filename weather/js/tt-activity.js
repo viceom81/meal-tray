@@ -18,6 +18,7 @@ const B = () => window.JMBoard || {};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RAINBOW = { 1: '#FF3B3B', 2: '#FF8A00', 3: '#D9A400', 4: '#2FA84F', 5: '#2E8BE6', 6: '#7B4FD6', 7: '#C2185B', 8: '#5A5A5A' };
+const RB_INK = { 1: '#1A1A1A', 2: '#1A1A1A', 3: '#1A1A1A', 4: '#1A1A1A', 5: '#1A1A1A' };   // 교시 색 딱지 위 글자: 밝은 색(1~5교시)은 짙은 글자, 나머지는 흰 글자 — 대비 4.5:1 이상
 const X_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#404040" stroke-width="3.4" stroke-linecap="round"/></svg>';
 export const LEVEL_KEY = 'jm.level.timetable';
 const NAME = 'ttactivity';
@@ -93,7 +94,7 @@ function endDemo() { if (!A.demo) return; A.demo = false; render(); const rd = c
 const nm = (b) => (b.kind === 'class' ? (b.subject || (b.period + '교시')) : b.name);
 function cardHTML(i, o) {
   o = o || {}; const b = A.list[i];
-  const no = b.kind === 'class' ? '<span class="tta-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + '">' + b.period + '교시</span>' : '<span class="tta-no kind">' + (b.kind === 'lunch' ? '점심' : b.kind === 'leave' ? '하교' : '등교') + '</span>';
+  const no = b.kind === 'class' ? '<span class="tta-no" style="background:' + (RAINBOW[b.period] || '#5A5A5A') + ';color:' + (RB_INK[b.period] || '#FFF') + '">' + b.period + '교시</span>' : '<span class="tta-no kind">' + (b.kind === 'lunch' ? '점심' : b.kind === 'leave' ? '하교' : '등교') + '</span>';
   const ic = b.icon ? '<img src="' + esc(b.icon.src) + '" data-alt="' + esc(b.icon.alt || '') + '" data-fallback="' + esc(b.icon.fallback) + '" alt="">' : '<span class="tta-noimg"></span>';
   const tag = o.tag ? '<em class="tta-tag">' + esc(o.tag) + '</em>' : '';
   return '<button type="button" class="tta-card k-' + b.kind + (o.cls ? ' ' + o.cls : '') + '" data-i="' + i + '"' + (o.dis ? ' disabled' : '') + ' aria-label="' + esc(L.spokenOf(b)) + '">' + no + ic + '<b>' + esc(nm(b)) + '</b>' + tag + '</button>';

@@ -77,10 +77,12 @@ node tools/privacy-audit/audit.mjs --school all          # 개인정보 점검 (
 node special/test/core.test.js                           # 특수학급 시간표
 node tray/test/core.test.js                              # 급식판
 node --test hub/test/*.test.mjs                          # 허브
+node tools/run-tests.mjs                                 # 인터넷 없이 도는 node 시험 전부(약 75개 파일, 10초쯤)
 ```
 
 - 화면 시험(`*.pw.py`)은 Playwright가 필요해요. 바꾼 부분에 해당하는 것만 돌려요.
 - GitHub에서도 push·PR마다 「학교별 보호 검사」와 「개인정보 점검」이 자동으로 돌아요. 빨간불이면 합치지 않아요.
+- 「자동 시험」(`.github/workflows/tests.yml`)도 main push·PR마다 `node tools/run-tests.mjs`를 돌려요. 새 시험은 `*.test.mjs`로 만들면 저절로 들어가요. 단, Pages는 main을 그대로 게시하므로 빨간불이 배포를 막아 주지는 않아요 — PR에서 빨간불을 보고 합치지 않는 것이 목적이에요.
 - **캐시 번호**: 상황판 코드·그림을 바꾸면 `weather` 폴더에서 `node tools/bump-version.mjs`로 `APP_V`와 `?v=`를 함께 올려요(폰 관리자 앱도 바꿨으면 `--admin`). 급식 학습지는 `index.html`의 `MEAL_V`와 `ws/*.js?v=`를 같이 올려요. 안 올리면 교실 기기가 옛 화면을 계속 써요.
 - 상황판·에이랩 화면 흐름 점검(와이어플로)은 주 1회 해 달라는 요청이 있어요(`weather/docs/wireflow*.md`).
 

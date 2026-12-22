@@ -4,6 +4,7 @@
  * 맨 위 「한 줄 자극」(오늘 12월 5일 토요일 …)+음성, 시범(≤5초)→「이제 해 봐요」→해 보기, 틀려도 감점 없이 도움 사다리(전부→일부→없음),
  * 통과 규칙(5일 중 4일)이면 「다음 단계」 제안, 선생님 톱니(꾹 누르기) 설정. 이 기기에만 저장(jm.level.<활동>), 이름·사진은 저장하지 않아요.
  *
+ * 단계 기억(선택): spec.rememberPick=true 면 단계 고르는 창에서 고른 단계를 저장(jm.level.<활동>.level) → 다음부터 바로 그 단계 · spec.pickLabel='단계 바꾸기' 면 가운데 단추에 그 이름을 같이 보여 줘요.
  * 만들기:  var act = JMLevelKit.create({ id, name, icon, group, levels:[{id,name,icon}], today(), stimulus(level,today), buildQuestion(level,today,help), check?(q,id) });
  *          act.open(); // 열기. id·name·icon·group 이 있으면 하루 열기(window.JMActivities)에 자동 등록돼요(없으면 건너뜀).
  * 자세한 쓰는 법: docs/level-kit.md
@@ -116,7 +117,7 @@
       '<div class="lk-go" hidden><button type="button" class="lk-big" data-a="go">이제 해 봐요 ▶</button></div>' +
       '<div class="lk-nav" role="group" aria-label="단계 이동"><button type="button" class="lk-gear" data-a="gear" aria-label="선생님 설정(꾹 누르기)">⚙</button>' +
       '<button type="button" class="lk-b prev" data-a="prev">◀<span>앞 단계</span></button>' +
-      '<button type="button" class="lk-b name" data-a="pick" aria-haspopup="dialog"><span class="lk-nm"></span> ▾</button>' +
+      '<button type="button" class="lk-b name' + (spec.pickLabel ? ' has-pl' : '') + '" data-a="pick" aria-haspopup="dialog"><span class="lk-nm"></span> ▾' + (spec.pickLabel ? '<small class="lk-pl">' + esc(spec.pickLabel) + '</small>' : '') + '</button>' +
       '<button type="button" class="lk-b replay" data-a="replay">▶<span>다시 보기</span></button>' +
       '<button type="button" class="lk-b next" data-a="next"><span class="lk-nx">다음 단계</span>▶</button></div>' +
       '<div class="lk-sheet lk-picker" hidden></div><div class="lk-sheet lk-panel" hidden></div>';
@@ -138,6 +139,7 @@
 
     function renderNav() {
       $('.lk-nm').textContent = (lv().icon ? lv().icon + ' ' : '') + lv().name;
+      if (spec.pickLabel) $('.lk-b.name').setAttribute('aria-label', spec.pickLabel + ' (지금 ' + lv().name + ')');
       $('.lk-b.prev').disabled = !neighbor(st.level, -1, count);
       var last = !neighbor(st.level, 1, count); $('.lk-nx').textContent = last ? (spec.endLabel || '끝 ✔') : '다음 단계';
       $('.lk-b.next').classList.toggle('end', last);
@@ -254,7 +256,11 @@
       else if (a === 'prev') { var p = neighbor(st.level, -1, count); if (p) goTo(p); }
       else if (a === 'next') { var nx = neighbor(st.level, 1, count); if (nx) goTo(nx); else { if (spec.onNext) { try { spec.onNext(); } catch (er) {} } close(); } }
       else if (a === 'pick') openPicker();
-      else if (a === 'gopick') goTo(b.dataset.v);
+      else if (a === 'gopick') {   // spec.rememberPick: 고른 단계를 이 기기에 기억 → 다음에 열면 고르는 창 없이 바로 그 단계로(바꾸기는 아래 줄 「단계 바꾸기」)
+        var gp = clampLevel(b.dataset.v, count);
+        if (gp && spec.rememberPick) { home = gp; rec = loadRec(spec.id, ls); rec.level = gp; saveRec(spec.id, rec, ls); }
+        goTo(b.dataset.v);
+      }
       else if (a === 'sheetclose') closeSheets();
       else if (a === 'say') speak($('.lk-stim')._say);
       else if (a === 'replay') { st.seen[st.level] = 0; st.force = true; restart(); }

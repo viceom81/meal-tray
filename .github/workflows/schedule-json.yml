@@ -1,0 +1,39 @@
+name: 학사일정 미리 받기
+
+# 매일 오전 5시 41분(한국시간) = 전날 20:41 UTC, 그리고 손으로 실행.
+# tools/schedule-json/build.mjs 가 학교별 나이스 학사일정(공개 자료, 키 없음)을 대신 나눠 받아 weather/data/schedule/<학교 id>.json 에 써요.
+# 교실 화면(weather/js/news.js)은 이 파일 하나만 받고, 파일이 없거나 3일 넘게 낡았을 때만 예전처럼 나이스를 직접 불러요.
+# 그래서 이 워크플로가 멈추거나 실패해도 화면은 깨지지 않아요(조금 느린 예전 방식으로 돌아갈 뿐).
+# 비밀 키는 쓰지 않아요. 올리는 곳은 weather/data/schedule/ 하나뿐이에요.
+on:
+  schedule:
+    - cron: "41 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: schedule-json
+  cancel-in-progress: false
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 학사일정 파일 만들기(못 받은 학교는 옛 파일 그대로)
+        run: node tools/schedule-json/build.mjs
+      - name: 저장소에 올리기
+        run: |
+          git config user.name "meal-tray-bot"
+          git config user.email "meal-tray-bot@users.noreply.github.com"
+          git add weather/data/schedule
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "학사일정 파일 갱신 ($(TZ=Asia/Seoul date +%m/%d))"
+          git pull --rebase origin main
+          git push origin main

@@ -267,7 +267,8 @@ window.MTStats = (function(){
 {
 const $ = s => document.querySelector(s);
 const WEEKDAY = "일월화수목금토";
-const FIRST = "20261130", LAST = "20270108";
+// 마지막 날(급식 학습지를 만드는 끝 날짜): 학교 프로필 schoolYear.mealUntil 에서 읽어요(weather/schools/jeongmun.js·.json — docs/new-school-year.md). 못 읽으면 아래 기본값.
+const FIRST = "20261130", LAST = (() => { try { const v = window.JMSchool && JMSchool.get && JMSchool.get("schoolYear.mealUntil", ""); if (/^\d{8}$/.test(v) && v >= FIRST) return v; } catch (e) {} return "20270108"; })();
 // 원래 양식(10.833×7.5in) 기준 칸 위치: 사진, 이름표
 const SLOTS = {
   s1:{p:[0.58,1.19,2.6,2.27], l:[0.67,3.21,2.51,0.65], base:32},
