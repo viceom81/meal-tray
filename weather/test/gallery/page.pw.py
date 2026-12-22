@@ -35,7 +35,7 @@ def ext(route):
         return route.fulfill(status=404, headers=CORS, body='')
     if p.startswith('https://script.google.com/') and route.request.method == 'POST':
         b = json.loads(route.request.post_data or '{}')
-        if b.get('action') == 'galleryBlocklist': return route.fulfill(status=200, headers=CORS, content_type='application/json', body='{"ok":true,"ids":[]}')
+        if b.get('action') == 'galleryBlocklist': return route.fulfill(status=200, headers=CORS, content_type='application/json', body='{"ok":true,"ids":[],"likes":{"g-html-01":3,"g-more-00":0,"g-more-01":"<b>x"}}')
         if b.get('action') == 'galleryUpload':
             state['posts'].append(b)
             if state['mode'] == 'err': r = {'ok': False, 'error': 'server', 'message': '서버에서 문제가 생겼어요(시험).'}
@@ -99,6 +99,7 @@ with sync_playwright() as p:
             own = [r for r in reqs if '127.0.0.1' in r.url]; by = sum(len(r.body()) for r in own if r.status == 200)
             print('info 전시관 첫 화면: 우리 파일 %d개 %dKB(압축 전), 바깥 요청 %d개' % (len(own), by // 1024, len(reqs) - len(own)))
             for r in own: print('     ', r.url.split('/weather/')[1].split('?')[0], len(r.body()) // 1024, 'KB', r.status)
+        check(pg.locator('.gl-like').count() == 1 and '3' in pg.locator('.gl-card[data-id=g-html-01] .gl-like').inner_text(), tg + ' 유용해요 수: 받은 카드에만 보이고 0·이상한 값은 안 보임')
         check(all(fit(pg)), tg + ' 가로 넘침 없음'); check(all(r.status < 400 for r in reqs), tg + ' 못 찾은 파일 없음 ' + str([r.url for r in reqs if r.status >= 400]))
         pg.keyboard.press('Escape'); check(pg.locator('.gl-card').first.is_visible(), tg + ' Esc 를 눌러도 빈 화면이 되지 않음')
         pg.goto(LAB + '?tab=upload'); flow(pg, pg, tg); check(all(fit(pg)), tg + ' 올리기 가로 넘침 없음')
@@ -134,6 +135,7 @@ with sync_playwright() as p:
     # 배봉초·모르는 학교
     c, pg, errs, reqs = new(b, 1366, 768); pg.goto(LAB + '?school=baebong&tab=upload'); pg.locator('.gl-state').wait_for()
     check('준비하고' in pg.locator('.gl-state').inner_text() and pg.evaluate('JMSchool.id') == 'baebong', '배봉초: 프로필대로 올리기는 준비 중'); pg.locator('[data-t=shelf]').click(); pg.locator('.gl-card').first.wait_for()
+    pg.wait_for_timeout(700); check(pg.locator('.gl-like').count() == 0, '배봉초: 정문 업무 홈의 유용해요 수는 안 보임')
     check(errs == [], '배봉초 콘솔 오류 0 ' + str(errs)); c.close()
     # ⑤ 상황판 안의 에이랩
     c, pg, errs, reqs = new(b, 1920, 1080, sw='block'); pg.goto(BOARD); pg.wait_for_function('window.JMGallery&&window.JMBoard'); pg.wait_for_timeout(2500)

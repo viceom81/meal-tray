@@ -323,6 +323,19 @@ r = post({ action: 'galleryHide', atk, id: up1.id, hide: true });
 ok(r.ok && r.status === '비공개' && readIdx().apps.find(a => a.id === up1.id).status === 'hidden' && gh.files['apps/' + up1.id + '/app.html.txt'], '비공개 전환(index status=hidden, 파일은 남김)');
 r = post({ action: 'galleryBlocklist' });
 ok(r.ok && r.ids.indexOf(up1.id) >= 0 && r.ids.indexOf(up2.id) < 0, '차단 목록(POST galleryBlocklist)에 비공개 id');
+// 「유용해요」 수(2026-12-23): 업무 홈 서버만 보낼 수 있고, 숫자만 나가요
+{
+  const key = 'k'.repeat(44), realHash = E.ctx.GAL_LIKES_KEY_HASH; ok(/^[0-9a-f]{64}$/.test(realHash), '유용해요: 열쇠 지문이 채워져 있어요(64자)');
+  ok(JSON.stringify(r.likes) === '{}', '유용해요: 처음에는 빈 목록');
+  for (const bad of [undefined, '', key, 'x'.repeat(44), { a: 1 }, realHash]) eq(post({ action: 'galleryLikesPut', key: bad, likes: { 'l-math': 9 } }).error, 'key', '유용해요: 열쇠가 틀리면 거절(' + String(bad).slice(0, 6) + ')');
+  E.ctx.GAL_LIKES_KEY_HASH = E.ctx.msgHash_(key);
+  let q = post({ action: 'galleryLikesPut', key, likes: { 'l-math': 3, 'g-20261205-001': '2', 'l-zero': 0, 'l-neg': -4, '<b>': 5, 'l-nan': 'x', 'l-big': 1e9, note: { t: '댓글' } } });
+  ok(q.ok && q.n === 2, '유용해요: 이상한 값은 버리고 2개만 저장'); q = post({ action: 'galleryBlocklist' });
+  ok(JSON.stringify(q.likes) === JSON.stringify({ 'g-20261205-001': 2, 'l-math': 3 }) && q.ids.indexOf(up1.id) >= 0, '유용해요: 숨김 목록 답에 숫자가 함께 와요');
+  const many = {}; for (let i = 0; i < 900; i++) many['g-20261205-' + i + '-aaaaaaaaaaaa'] = 9999;
+  q = post({ action: 'galleryLikesPut', key, likes: many }); ok(q.n === 200 && JSON.stringify(post({ action: 'galleryBlocklist' }).likes).length < 9000, '유용해요: 저장 칸 크기(9KB)를 넘지 않아요');
+  ok(post({ action: 'galleryLikesPut', key, likes: {} }).n === 0 && JSON.stringify(post({ action: 'galleryBlocklist' }).likes) === '{}', '유용해요: 통째로 바꿔 적어요'); E.ctx.GAL_LIKES_KEY_HASH = realHash;
+}
 eq(post({ action: 'galleryHide', atk, id: up1.id, hide: true }).error, 'state', '이미 비공개인 것을 또 비공개 → 안내');
 ok(post({ action: 'galleryHide', atk, id: up1.id, hide: false }).status === '게시' && post({ action: 'galleryBlocklist' }).ids.indexOf(up1.id) < 0, '다시 공개하면 차단 목록에서 빠져요');
 r = post({ action: 'galleryDelete', atk, id: up1.id });

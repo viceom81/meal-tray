@@ -25,7 +25,7 @@
  *     html:'<파일 바이트 base64>', bytes, sha256,
  *     rulesVersion, rulesHash(받은 rules.json 원문의 sha256), agreed:['R-priv',…], checks:{block:[],warn:[],detail:[…]} }
  *   ← { ok:true, id, status:'pending', message? } | { ok:false, error:'name|agree|rules|block|size|limit|bad|server…', message }
- *   목록 숨김 확인: { action:'galleryBlocklist' } ← { ok:true, ids:[…] } (없거나 실패해도 조용히 넘어가요)
+ *   목록 숨김 확인: { action:'galleryBlocklist' } ← { ok:true, ids:[…], likes:{id:수} } (없거나 실패해도 조용히 넘어가요. likes = 업무 홈의 「유용해요」 수, 정문에서만 보여요)
  * 둘러보기(?tour=1): 올리기는 막고 구경(열람)만 돼요.
  * 단독 페이지(gallery/index.html, js/gallery-page.js): window.JMGalleryPage 가 있으면 창을 닫지 않아요(뒤에 상황판이 없어요). 올리기가 끝나면 'jm-gallery-uploaded' 이벤트(detail.status 만)를 내요.
  */
@@ -46,7 +46,7 @@
 
   var S = {
     root: null, open: false, tab: 'shelf', view: 'list', sel: null, f: { subj: 'all', grade: 'all', q: '' },
-    idx: { apps: [], loaded: false, updated: '' }, links: { items: [], loaded: false }, err: '', loading: null, block: {}, newIds: {}, stale: false,
+    idx: { apps: [], loaded: false, updated: '' }, links: { items: [], loaded: false }, err: '', loading: null, block: {}, likes: {}, newIds: {}, stale: false,
     rules: null, rulesHash: '', rulesSrc: '', rulesErr: '', rulesLoading: null,
     U: null, run: null, cap: null, capT: 0, lastFocus: null, idleT: 0, runT: 0, listeners: [], mockP: null, sampleOn: false
   };
@@ -157,9 +157,12 @@
     }).then(function () { return loadLinks(); }).then(function () { return loadBlock(); }).then(function () { S.loading = null; changed(); return state(); }, function () { S.loading = null; });
     return S.loading;
   }
+  var LIKES_ON = !global.JMSchool || global.JMSchool.isDefault === true; // 정문 업무 홈의 숫자라 다른 학교에는 보이지 않아요
+  function likeN(a) { var n = Object.prototype.hasOwnProperty.call(S.likes, a.id) ? Math.floor(Number(S.likes[a.id])) : 0; return n > 0 && n < 10000 ? n : 0; }
+  function likeHtml(a) { var n = likeN(a); return n ? '<span class="gl-like"><span aria-hidden="true">💡</span> 유용해요 ' + n + '</span>' : ''; }
   function loadBlock() {
     if (!backendUrl() || mode() === 'sample') return Promise.resolve();
-    return post({ action: ACT.blocklist }, 12000).then(function (j) { if (j && j.ok && Array.isArray(j.ids)) { var b = {}; j.ids.forEach(function (i) { b[String(i)] = 1; }); S.block = b; } }, function () {});
+    return post({ action: ACT.blocklist }, 12000).then(function (j) { if (j && j.ok && Array.isArray(j.ids)) { var b = {}; j.ids.forEach(function (i) { b[String(i)] = 1; }); S.block = b; if (LIKES_ON && j.likes && typeof j.likes === 'object') S.likes = j.likes; } }, function () {});
   }
   /* 바깥 프로그램 카드: 갤러리 저장소의 links.json(서버가 쓰지 않는 파일) + 상황판 쪽 data/gallery_links.json(폴백·시험) 을 합쳐요.
      카드는 index.json 의 작품과 따로 모아 둬요(S.links) — 새 작품 수·JMGallery.apps()(하루 열기)에는 섞이지 않아요. url 화이트리스트 등은 gallery-core.js. */
@@ -333,7 +336,7 @@
   }
   function cardHtml(a) {
     return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : isUserLink(a) ? '<span class="gl-ext gl-lnk">🔗 링크</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + (a.manualUrl ? '<span class="gl-vidmark gl-manmark' + (a.videoUrl ? ' two' : '') + '" title="설명서(PDF)가 있어요" role="img" aria-label="설명서 PDF 있음">📄</span>' : '') + '</div>' +
-      '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span><div class="gl-meta">' + tagsHtml(a) + '</div></button>';
+      '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span><div class="gl-meta">' + tagsHtml(a) + likeHtml(a) + '</div></button>';
   }
   function shelfInner() {
     var list = filterApps();
@@ -368,7 +371,7 @@
     var steps = a.how ? a.how.split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean).slice(0, 8) : [];
     var date = a.updated || a.created, md = /^\d{4}-(\d\d)-(\d\d)$/.exec(date || '');
     return '<div class="gl-detail"><div class="gl-dleft">' + artBox(a, 'gl-dart') +
-      '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small></div></div>' +
+      '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small>' + likeHtml(a) + '</div></div>' +
       (isUserLink(a) ? '<div class="gl-safe gl-extsafe gl-leave" role="note"><span aria-hidden="true">↗</span><span><b>' + esc(L.LEAVE_TEXT) + '</b> · ' + esc(L.hostOf(a.url)) + '<small>' + esc(L.LEAVE_DETAIL) + '</small></span></div></div>' : a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
       '<div class="gl-dtext"><div class="gl-dbody"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' + mediaHtml(a) +
       (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
