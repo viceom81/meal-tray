@@ -14,7 +14,21 @@
  */
 (function (global) {
   'use strict';
-  var TERM = { from: '20260820', to: '20270108' }; // 2026학년도 2학기(개학~종업식)
+  // 학기 범위(개학~종업식): 학교 프로필 schoolYear.term 에서 읽어요(weather/schools/<id>.js·.json — 새 학기마다 거기만 고쳐요, docs/new-school-year.md).
+  // 프로필에 없거나 낡았으면(끝난 지 45일이 넘었거나 시작이 60일보다 더 남음) 오늘 날짜로 어림해요: 1학기 3/1~8/15 · 2학기 8/16~다음 해 2월 말.
+  function termOf(today, t) {
+    var re = /^\d{8}$/, y = +String(today).slice(0, 4), md = String(today).slice(4);
+    function shift(k, n) { var d = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) + n); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); }
+    if (t && re.test(t.from) && re.test(t.to) && t.from <= t.to && today >= shift(t.from, -60) && today <= shift(t.to, 45)) return { from: t.from, to: t.to, src: 'profile' };
+    if (md >= '0301' && md <= '0815') return { from: y + '0301', to: y + '0815', src: 'guess' };
+    var y0 = md < '0301' ? y - 1 : y, leap = ((y0 + 1) % 4 === 0 && (y0 + 1) % 100 !== 0) || (y0 + 1) % 400 === 0;
+    return { from: y0 + '0816', to: (y0 + 1) + (leap ? '0229' : '0228'), src: 'guess' };
+  }
+  var TERM = (function () {
+    var n = new Date(), today = n.getFullYear() + ('0' + (n.getMonth() + 1)).slice(-2) + ('0' + n.getDate()).slice(-2), t = null;
+    try { t = global.JMSchool && global.JMSchool.get ? global.JMSchool.get('schoolYear.term', null) : null; } catch (e) { t = null; }
+    return termOf(today, t);
+  })();
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var SEQ = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
   var PERIODS = [['today', '오늘'], ['week', '이번 주'], ['month', '이번 달'], ['term', '학기 전체']];
@@ -698,7 +712,7 @@
   function onClose() { lock(false); S.onCancel = null; if (S.leave) S.leave(); }
   function active() { return !!(S.root && S.root.getAttribute('data-state') && S.root.getAttribute('data-state') !== 'none' && S.root.offsetParent !== null); }
 
-  global.JMClassStats = {
+  global.JMClassStats = { _termOf: termOf, _term: TERM,
     attach: attach, enter: enter, mount: mount, lock: lock, onClose: onClose, active: active, LOCK_SVG: LOCK_SVG,
     _state: function () { return { pin: !!S.pin, data: !!S.data, state: S.root && S.root.getAttribute('data-state'), period: S.period, mode: S.mode, metric: S.metric, view: S.view, tot: S.tot, hide: Object.keys(S.hide), shide: Object.keys(S.shide), rhide: Object.keys(S.rhide), cls: S.cls }; },
     _png: savePng,

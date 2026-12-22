@@ -85,5 +85,6 @@
   "openchatUrl": "https://open.kakao.com/o/sm3JMk0i",
   "pbsBoard": {"name": "정문 PBS 게시판", "manifest": "pbs/manifest.json", "rect": {"x": 456, "y": 752, "w": 76, "h": 152}},
   "msgboxSchool": "",
+  "schoolYear": {"year": 2026, "term": {"name": "2학기", "from": "20260820", "to": "20270108"}, "mealUntil": "20270108"},
   "check": []
 };
