@@ -66,6 +66,8 @@ with sync_playwright() as p:
         ok(3 <= len(cs) <= 4, name + ': 카드 3~4장 (%d)' % len(cs))
         ok(all(c['w'] >= 240 and c['h'] >= 200 and c['fs'] >= 32 and not c['cut'] for c in cs), name + ': 카드 240x200·글자 32px 이상·잘림 없음')
         ok(all(cs[i + 1]['x'] - cs[i]['r'] >= 24 for i in range(len(cs) - 1)), name + ': 카드 사이 24px 이상')
+        if k == 'daily':   # 반을 고르지 않으면 「지금」「다음」 그림이 같아서 교시 숫자로 구별해요
+            nums = pg.evaluate("[...document.querySelectorAll('#modalBox .sm-num')].map(e => e.textContent + getComputedStyle(e).backgroundColor)"); ok(len(nums) == 2 and nums[0] != nums[1], '하루 일과: 지금·다음이 서로 다른 교시 숫자 ' + ' / '.join(nums))
         rows.append((name, off[name + '#'], pg.evaluate(COUNT, sel), ' · '.join(c['t'] for c in cs)))
         pg.screenshot(path='%s/%s_cards.png' % (OUT, k)); close(pg)
         # ③ 카드마다

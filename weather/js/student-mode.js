@@ -83,7 +83,11 @@
     },
     daily: function (b) {
       var out = [], off = !!b.querySelector('.dsc-banner'), now = b.querySelector('.dsc-card.now'), next = off ? null : b.querySelector('.dsc-card.later');
-      var one = function (id, c, t) { return { id: id, img: src(c.querySelector('.dsc-ic')), t: t, s: txt(c.querySelector('.dsc-nm')), say: 1, run: function () { click(box().querySelector('.dsc-card[data-i="' + c.getAttribute('data-i') + '"]')); } }; };
+      var num = function (c) {   // 반을 고르지 않으면 교시마다 그림이 같아요(연필) → 교시 숫자를 크게, 색은 그 칸의 「N교시」 표 색 그대로
+        var m = /^(\d+)교시$/.exec(txt(c.querySelector('.dsc-nm'))), n = c.querySelector('.dsc-no');
+        return m ? '<span class="sm-num" style="' + esc(n && n.getAttribute('style')) + '">' + m[1] + '</span>' : '';
+      };
+      var one = function (id, c, t) { return { id: id, img: src(c.querySelector('.dsc-ic')), art: num(c), t: t, s: txt(c.querySelector('.dsc-nm')), say: 1, run: function () { click(box().querySelector('.dsc-card[data-i="' + c.getAttribute('data-i') + '"]')); } }; };
       if (now) out.push(one('now', now, '지금'));
       if (next) out.push(one('next', next, '다음'));
       out.push({ id: 'day', img: icon('bar/icons/btn_daily.png'), t: '하루 보기', run: toView('daily', 'focus') });
