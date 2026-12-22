@@ -204,6 +204,7 @@ function doPost(e) {
   REQ_DEV_ = devKey_(body.dev);
   try {
     if (body.action === 'feedback') body.action = 'msgFeedback'; // 앱 의견의 다른 이름(2026-12-07) — PIN 확인으로 흘러가지 않게 맨 앞에서 바꿔요
+    if (body.action === 'msgFeedback' && body.app === ERR_APP) return out_(errReport_(body)); // 코드 오류 자동 수집(2026-12-22): 「오류수집」 탭에 따로(파일 끝)
     if (/^(msg|note|gallery)/.test(String(body.action || ''))) return out_(msgRoute_(body));
     if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
     if (/^hub/.test(String(body.action || ''))) return out_(hubRoute_(body)); // 통합 관리 허브(2026-12-07): 관리자 열쇠(atk) 필수
@@ -3330,6 +3331,37 @@ function hubRoute_(b) {
     if (a === 'hubSet') return hubSet_(b);
     if (a === 'hubSend') return hubSend_(b);
     throw userErr_('action', '모르는 동작이에요.');
+  } catch (err) {
+    return { ok: false, error: err.code || 'server', message: String(err.message || err) };
+  }
+}
+
+/* ───────────── 코드 오류 자동 수집(2026-12-22 추가) ─────────────
+ * 교실 화면(weather/js/error-report.js)이 잡은 코드 오류를 시트 탭 「오류수집」에 한 줄씩 쌓아요.
+ *   보내는 모양은 앱 의견(msgFeedback)과 같고 app 이 '오류수집' 이에요. 이 절이 없는 옛 서버에서는 「앱의견」 탭에 쌓였어요(그 줄들은 그대로 둬요).
+ * 받는 것: 오류 글 · 파일:줄 · 판 번호 · 학교 id · 화면 크기 · 기기 종류. 이름·반·주소 뒤 값은 받지 않아요(와도 버려요).
+ * 막기: 같은 기기 하루 10건 · 모두 합쳐 하루 200건 · 같은 기기 같은 오류는 6시간에 1번(화면 쪽은 하루 1번). 넘으면 조용히 ok 로 답해요(화면이 다시 보내지 않게).
+ * 메일 알림·메시지함 숫자는 건드리지 않아요. 보는 법: 소식 시트의 「오류수집」 탭(최근 것이 아래). */
+var ERR_APP = '오류수집', ERR_SHEET = '오류수집';
+var ERR_HEADERS = ['받은때', '학교', '판', '위치', '오류', '화면', '기기종류', '기기'];
+var ERR_DEV_DAY = 10, ERR_ALL_DAY = 200;
+function errReport_(b) {
+  try {
+    if (String(b.website == null ? '' : b.website).trim()) return { ok: true, id: '' }; // 허니팟
+    var e = b.err && typeof b.err === 'object' ? b.err : {};
+    var m = fbLine_(e.m, 160), f = String(e.f == null ? '' : e.f), l = Math.floor(Number(e.l)) || 0;
+    if (!m || !/^\/[A-Za-z0-9._~\/%-]{1,160}$/.test(f) || /\.\./.test(f)) return { ok: false, error: 'shape', message: '오류 기록 모양이 맞지 않아요.' };
+    var ver = /^[0-9A-Za-z._-]{1,24}$/.test(String(e.v)) ? String(e.v) : '', scr = /^\d{1,5}x\d{1,5}$/.test(String(e.s)) ? String(e.s) : '', kind = /^(phone|tablet|pc|unknown)$/.test(String(e.k)) ? String(e.k) : 'unknown';
+    var school = HUB_SCHOOL_RE.test(String(b.school == null ? '' : b.school)) ? String(b.school) : HUB_DEFAULT;
+    var dh = msgHash_('err:' + (REQ_DEV_ || devKey_(b.dev))).slice(0, 10), day = msgBucket_('yyyyMMdd'), cache = CacheService.getScriptCache();
+    var dk = 'er:dup:' + dh + ':' + day + ':' + msgHash_(f + ':' + l + '|' + m).slice(0, 12);
+    if (cache.get(dk)) return { ok: true, id: '', dup: true };
+    if (msgOver_('er:ad:' + day, ERR_ALL_DAY, 90000) || msgOver_('er:dd:' + dh + ':' + day, ERR_DEV_DAY, 90000)) return { ok: true, id: '', capped: true };
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try { msgSheet_(ERR_SHEET, ERR_HEADERS, [2, 3, 4, 5, 6, 7, 8]).appendRow([msgNow_(), school, ver, f + ':' + l, m, scr, kind, dh]); }
+    finally { lock.releaseLock(); }
+    try { cache.put(dk, '1', 21600); } catch (x) {}
+    return { ok: true, id: 'E' + day };
   } catch (err) {
     return { ok: false, error: err.code || 'server', message: String(err.message || err) };
   }
