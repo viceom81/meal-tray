@@ -42,15 +42,20 @@ def env_json():
     return {'utc_offset_seconds': 32400, 'hourly': H, 'current': c}
 def air_json():
     t = hours(0, 2); return {'hourly': {'time': t, 'pm10': [30] * len(t), 'pm2_5': [12] * len(t)}, 'current': {'time': t[0], 'pm10': 30, 'pm2_5': 12}}
+ONCE = [False]; CFGOFF = [0]; GONE = ['']
 MISS = ['']   # 이 글자가 든 나중 파일은 404 로
 async def serve(route):
     u = unquote(route.request.url.split('?')[0].replace('http://wt.test', ''))
     fp = ROOT + u
     if os.path.isdir(fp): fp = os.path.join(fp, 'index.html')
     rel = u.replace('/weather/', '', 1)
+    if GONE[0] and rel == GONE[0]: await route.fulfill(status=404, body='nf'); return
+    if CFGOFF[0] and rel == 'js/config.js': await route.fulfill(status=200, content_type='application/javascript', body=open(fp, encoding='utf-8').read().replace('lateLoad: true', 'lateLoad: false')); return
     if rel in LATE:
         await asyncio.sleep(DELAY)
-        if MISS[0] and MISS[0] in rel: await route.fulfill(status=404, body='nf'); return
+        if MISS[0] and MISS[0] in rel:
+            if ONCE[0]: MISS[0] = ''
+            await route.fulfill(status=404, body='nf'); return
     if not os.path.isfile(fp): await route.fulfill(status=404, body='nf'); return
     try: await route.fulfill(status=200, body=open(fp, 'rb').read(), content_type=mimetypes.guess_type(fp)[0] or 'application/octet-stream')
     except Exception: pass
@@ -71,7 +76,7 @@ async def outside(route):
 INIT = "(()=>{ window.__ll = { t: null }; const iv = setInterval(() => { const h = document.documentElement; if (!h) return; if (h.classList.contains('jm-boot') || h.classList.contains('jm-soft-vt')) window.__ll.seen = 1; else if (window.__ll.seen && document.body) { window.__ll.t = Math.round(performance.now()); clearInterval(iv); } }, 5); })();"
 # 큰 창이 새로 떴는지: 화면의 20% 넘게 덮는, 전에는 안 보이던 것
 BIG = """()=>{ const out = []; const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width * r.height > 1920 * 1080 * 0.12 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.5; };
-  for (const e of document.querySelectorAll('body > *, #stage > *, #sceneLayer > *, #modal, [role=dialog]')) { if (e.id === 'stage' || e.id === 'sceneLayer' || e.id === 'app' || e.tagName === 'SCRIPT' || e.tagName === 'TEMPLATE') continue; if (!e.hidden && vis(e)) out.push(e.tagName + '#' + e.id + '.' + String(e.className).split(' ')[0]); }
+  for (const e of document.querySelectorAll('body > *, #stage > *, #sceneLayer > *, #modal, [role=dialog]')) { if (e.id === 'stage' || e.id === 'xmasLayer' || e.id === 'sceneLayer' || e.id === 'app' || e.tagName === 'SCRIPT' || e.tagName === 'TEMPLATE') continue; if (!e.hidden && vis(e)) out.push(e.tagName + '#' + e.id + '.' + String(e.className).split(' ')[0]); }
   return out; }"""
 async def page(p, q):
     b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-networking'])
@@ -84,7 +89,7 @@ async def page(p, q):
     await pg.goto('http://wt.test/weather/?' + ('lt=1' if 'admin=' in q else 'admin=off') + SQ + q, wait_until='commit')
     await pg.wait_for_function('window.__ll && window.__ll.t != null', timeout=30000)
     return b, pg, errs
-async def tap(p, name, q, sel, expect=None, pre=None):
+async def tap(p, name, q, sel, expect=None, pre=None, instant=False):   # instant: 「핵심」만으로 되는 단추(기다리지 않고 바로)
     if ONLY and ONLY not in name: return
     b, pg, errs = await page(p, q)
     try:
@@ -96,6 +101,8 @@ async def tap(p, name, q, sel, expect=None, pre=None):
         bx = await el.bounding_box()
         await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
         held = await pg.evaluate(BIG)
+        if instant:
+            await pg.wait_for_timeout(200); check(early and await pg.evaluate(expect) and await pg.evaluate('!JMLate.done'), name + ': 나중 코드를 기다리지 않고 바로 열림'); check(not errs, name + ': 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else '')); return
         await pg.wait_for_timeout(450); tip = await pg.evaluate("!!document.getElementById('jmLateTip')")
         await pg.wait_for_function('JMLate.done', timeout=20000)
         ok = False; after = []
@@ -143,7 +150,10 @@ async def main():
         await tap(p, '(나) 우체통', '', '#sgBox')
         await tap(p, '(나) 에이랩 입구', '', '#geEntry .hit')
         await tap(p, '(나) 반 명패', '', '#classPlate')
-        await tap(p, '(나) 설정(소리)', '', '#spk', expect="!document.getElementById('sndMenu').hidden")
+        await tap(p, '(나) 설정(소리)', '', '#spk', expect="!document.getElementById('sndMenu').hidden", instant=True)
+        await tap(p, '(나) 정이·무니(메뉴 펴기)', '', '#mascot', expect="document.getElementById('bar').classList.contains('open')", instant=True)
+        await tap(p, '(나) 아래 메뉴 더보기', '', '.dk-more', expect="document.getElementById('bar').classList.contains('open')", instant=True)
+        for bid in ['btn_weather', 'btn_meal', 'btn_timetable', 'btn_calendar']: await tap(p, '(나) 아래 메뉴 ' + bid, '', '.dk-btn[data-dk="%s"]' % bid)
         await tap(p, '(나) 해(지금 날씨)', '', '#skyObj')
         await tap(p, '(나) 신호등', '', '#dustSig')
         # (다) 주소 시작
@@ -158,18 +168,25 @@ async def main():
                 if ok: break
             check(ok, '(다) 주소 시작 ' + name + ' → 열림'); check(not errs, '(다) ' + name + ' 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
             await b.close()
-        # (라) 나중 파일 하나가 404
-        if not ONLY:
-            MISS[0] = 'js/xmas-play.js'
+        # (라) 나중 파일이 404: 한 번만 실패(다시 받아 회복) / 끝내 실패(나머지는 되고 안내가 뜸)
+        for once in ([True, False] if not ONLY or '(라)' in ONLY else []):
+            MISS[0] = 'js/xmas-play.js'; ONCE[0] = once
             b, pg, errs = await page(p, '&bar=open')
             await pg.wait_for_timeout(300)
             el = pg.locator('.bar-btn[data-id="btn_calendar"]').first; bx = await el.bounding_box(); await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
-            await pg.wait_for_function('JMLate.done', timeout=30000); await pg.wait_for_timeout(1200)
-            s = await pg.evaluate("({ info: JMLate.info(), cal: !!window.JMCalBoard, modal: !!(window.JMBoard && JMBoard.modalName()) || !!document.querySelector('.cb-root, [class*=\"calb\"]') })")
-            check(s['info']['state'] == 2 and s['info']['failed'] == ['js/xmas-play.js' + re.search(r'js/xmas-play\.js(\?v=[^"]*)', HTML).group(1)], '(라) 못 받은 파일만 적히고 끝남: ' + json.dumps(s['info'], ensure_ascii=False))
-            check(s['cal'], '(라) 나머지 나중 코드는 옴(달력 창 코드 있음)')
-            MISS[0] = ''
-            await b.close()
+            await pg.wait_for_function('JMLate.done', timeout=40000); await pg.wait_for_timeout(1200)
+            s = await pg.evaluate("({ f: JMLate.info().failed.map(x => x.split('?')[0]), xmas: !!window.JMXmasPlay, opened: !!(window.JMBoard && JMBoard.modalName()) || !!document.querySelector('.cb-root, [class*=\"calb\"]'), note: !!document.getElementById('jmLateFail') })")
+            if once: check(not s['f'] and s['xmas'] and s['opened'] and not s['note'], '(라) 한 번 실패 → 다시 받아 모두 옴 · 붙잡은 누름(달력)도 열림 ' + json.dumps(s))
+            else: check(s['f'] == ['js/xmas-play.js'] and s['opened'] and s['note'], '(라) 끝내 실패 → 그 파일만 빼고 나머지는 됨(달력 열림) · 「다시 열기」 안내 ' + json.dumps(s))
+            MISS[0] = ''; await b.close()
+        # (마) 되돌리기 스위치: ?late=off · config lateLoad:false · late-load.js 를 못 받음
+        for name, q, cfg, miss in [('?late=off', '&late=off', 0, ''), ('config lateLoad:false', '', 1, ''), ('late-load.js 404', '', 0, 'js/late-load.js')] if not ONLY or '(마)' in ONLY else []:
+            CFGOFF[0] = cfg; GONE[0] = miss; b, pg, errs = await page(p, '&bar=open' + q)
+            s = await pg.evaluate("({ n: document.querySelectorAll('script[src]').length, g: ['NoticeAdmin','JMDayOpen','JMGallery','JMBundle','JMCalBoard'].filter(k => !window[k]), done: !window.JMLate || JMLate.done })")
+            await pg.locator('.bar-btn[data-id="btn_calendar"]').first.click(); await pg.wait_for_timeout(600); o = await pg.evaluate(BIG)
+            bad = [x for x in errs if not miss or '404' not in x]
+            check(not s['g'] and s['done'] and s['n'] >= len(LATE) + len(CORE) - 1 and o, '(마) %s → 첫 화면 때 이미 모두 받음(script %d개), 바로 열림' % (name, s['n'])); check(not bad, '(마) ' + name + ' 콘솔 오류 0건' + (' ← ' + ' | '.join(bad)[:300] if bad else ''))
+            CFGOFF[0] = 0; GONE[0] = ''; await b.close()
     print('\n' + ('모두 통과' if not fails else '실패 %d건' % len(fails)))
     sys.exit(1 if fails else 0)
 asyncio.run(main())

@@ -1,11 +1,14 @@
-# 서비스 워커 보관함 시험(playwright + 로컬 서버): python3 weather/test/sw/sw-cache.pw.py [--school baebong] [--keep]
+# 서비스 워커 보관함 · 새 판 갱신 시험(playwright + 로컬 서버): python3 weather/test/sw/sw-cache.pw.py [--school baebong] [--old 커밋] [--only 번호글자] [--keep]
 #  저장소를 임시 폴더에 복사해 그 안에서만 번호를 올려요(저장소의 ?v= 는 건드리지 않아요).
-#  (1) 예전 모양(판 번호만, 지문표 없음) 그대로: 두 번째 방문에서 ?v= 붙은 코드·그림을 서버에 다시 묻지 않음 · 인터넷이 끊겨도 첫 화면과 창 3개
-#  (2) node tools/bump-version.mjs → 내용 지문 + 지문표: 첫 방문 → 두 번째 방문(서버 요청 수) → 오프라인
-#  (3) 파일 2개(코드 1 · 그림 1)만 고치고 다시 bump → 새 판으로 건너가면 「바뀐 파일만」 새로 받음 → 1분 뒤 정리(여기서는 바로)에서 옛 것만 지워짐
-#  (4) 번호를 안 올리고 파일만 고친 경우: 지문이 달라 보관하지 않음(새 내용이 그대로 옴) · --check 가 잡아냄
-#  (5) 강제 재시작 방식(cache:'reload')은 보관본을 건너뛰고 서버에서 받음 · ?sw=off 는 보관함을 비움
-import os, sys, re, json, time, shutil, hashlib, tempfile, threading, mimetypes, subprocess, asyncio
+#  (0) 지문표가 빈 상태: 늘 인터넷 먼저(보관본 먼저로 주지 않음) · 인터넷이 끊겨도 열림
+#  (1) 판 N: 두 번째 방문에서 ?v= 붙은 코드·그림을 서버에 묻지 않음 · 오프라인으로 다시 열기 + 창 3개
+#  (2) 판 N → N+1: 켜 둔 화면이 저절로 새 판으로 · 바뀐 파일만 새로 받음 · 다섯 가지 파일(핵심·나중·모듈·css·그림)이 모두 새 판 · 옛 보관본 정리
+#  (3) 새 판의 첫 화면만 받고 끊김: 오프라인으로 열면 「한 벌이 다 있는」 옛 판이 통째로 열림(섞이지 않음)
+#  (4) 배포 틈(첫 화면은 새 판, 파일은 아직 옛 내용): 보관하지 않음 → 다음에 새 내용
+#  (5) 켜는 도중에 새 판이 올라옴: 화면이 알아채고 새 판으로
+#  (6) 첫 화면이 아주 느림: 4초쯤 뒤 보관본으로 열림   (7) 404·206 은 보관하지 않음 · 강제 새로 받기 · ?sw=off
+#  (8) --old 커밋(예: 지금 실제 주소의 판)을 쓰던 기기가 이 판으로 저절로 넘어옴
+import atexit, socket, os, sys, re, json, time, shutil, hashlib, tempfile, threading, mimetypes, subprocess, asyncio
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -23,6 +26,7 @@ mimetypes.add_type('application/javascript', '.js'); mimetypes.add_type('font/wo
 
 # ── 임시 복사본(시험·문서·큰 사진 폴더는 빼요) ──
 TMP = tempfile.mkdtemp(prefix='jm-sw-')
+if '--keep' not in A: atexit.register(shutil.rmtree, TMP, ignore_errors=True)   # 시험이 중간에 죽어도 임시 폴더를 지워요
 def copy_repo():
     skip = shutil.ignore_patterns('.git', 'photos', 'photos_food', 'design', 'node_modules', 'test', 'docs', 'devnotes', '*.md')
     for name in os.listdir(SRC):
@@ -38,19 +42,23 @@ def bump(*a):
 def app_v(): return re.search(r"window\.APP_V = '([^']+)'", open(os.path.join(W, 'index.html'), encoding='utf-8').read()).group(1)
 
 # ── 로컬 서버(GitHub Pages 처럼 max-age=600 · ETag) + 요청 기록 + 끊기 ──
+SLOW = [None, 0]   # (주소 글자, 초): 이 글자가 든 요청을 늦게
+STALE = {}         # 파일 → 옛 내용(배포 틈 흉내)
 LOG = []; LOCK = threading.Lock(); DOWN = [False]
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
     def do_GET(self):
         if DOWN[0]:
-            try: self.connection.close()
+            self.close_connection = True
+            try: self.connection.shutdown(socket.SHUT_RDWR)   # 연결을 바로 끊어요(닫기만 하면 화면이 끝없이 기다려요)
             except Exception: pass
             return
         u = urlsplit(self.path); p = unquote(u.path); fp = os.path.normpath(TMP + p)
         if os.path.isdir(fp): fp = os.path.join(fp, 'index.html')
         if not fp.startswith(TMP) or not os.path.isfile(fp): return self.out(404, b'nf', 'text/plain', None)
-        b = open(fp, 'rb').read(); et = '"' + hashlib.md5(b).hexdigest()[:16] + '"'
+        if SLOW[0] and SLOW[0] in self.path: time.sleep(SLOW[1])
+        b = STALE.get(os.path.relpath(fp, W)) or open(fp, 'rb').read(); et = '"' + hashlib.md5(b).hexdigest()[:16] + '"'
         if self.headers.get('If-None-Match') == et:
             with LOCK: LOG.append((self.path, 304))
             self.send_response(304); self.send_header('ETag', et); self.send_header('Cache-Control', 'max-age=600'); self.send_header('Content-Length', '0'); self.end_headers(); return
@@ -70,7 +78,7 @@ def reset():
 def log():
     with LOCK: return list(LOG)
 FIRST = re.compile(r'\.(?:css|m?js|png|jpe?g|webp|gif|svg|ico|woff2?)$', re.I)
-def versioned(L): return [p for p, c in L if '?v=' in p and FIRST.search(p.split('?')[0]) and '/sw.js' not in p]
+def versioned(L): return [p for p, c in L if re.search(r'\?v=\d{8}-\d+$', p) and FIRST.search(p.split('?')[0]) and '/sw.js' not in p]
 
 # ── 바깥 서버 가짜 응답 ──
 KST = ZoneInfo('Asia/Seoul')
@@ -92,28 +100,16 @@ def env_json():
     return {'utc_offset_seconds': 32400, 'hourly': H2, 'current': c}
 def air_json():
     t = hours(0, 2); return {'hourly': {'time': t, 'pm10': [30] * len(t), 'pm2_5': [12] * len(t)}, 'current': {'time': t[0], 'pm10': 30, 'pm2_5': 12}}
-async def outside(route):
-    u = route.request.url
-    if u.startswith('http://127.0.0.1'): await route.fallback(); return
-    try:
-        if DOWN[0]: await route.abort(); return
-        if 'air-quality' in u: body = air_json()
-        elif 'open-meteo' in u: body = env_json() if 'past_days' in u else forecast_json()
-        elif 'open.neis.go.kr' in u: body = {'RESULT': {'CODE': 'INFO-200', 'MESSAGE': '해당하는 데이터가 없습니다.'}}
-        elif 'jm-gallery' in u: body = {'items': []}
-        else:
-            m = re.search(r'[?&]callback=([^&]+)', u)
-            if m: await route.fulfill(status=200, content_type='application/javascript', body=m.group(1) + '({"ok":true,"items":[],"count":0})'); return
-            if 'script.google' in u: body = {'ok': True, 'items': []}
-            else: await route.fulfill(status=204, body=''); return
-        await route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(body))
-    except Exception: pass
+# route() 를 쓰면 크롬이 캐시를 꺼 버려서(요청이 모두 「캐시 없이」로 바뀜) 보관함을 시험할 수 없어요 → 화면의 fetch 만 바꿔 주고, 바깥 주소는 크롬 옵션으로 막아요
+FAKE = """(()=>{ const D = %s, F = window.fetch; window.fetch = function (r, o) { const u = String(r && r.url || r); if (!/^https?:/.test(u) || u.indexOf(location.origin) === 0) return F.apply(this, arguments);
+  let b = null; if (u.includes('air-quality')) b = D.air; else if (u.includes('open-meteo')) b = u.includes('past_days') ? D.env : D.fc; else if (u.includes('neis.go.kr')) b = { RESULT: { CODE: 'INFO-200', MESSAGE: '없음' } }; else b = { ok: true, items: [] };
+  if (window.__down) return Promise.reject(new TypeError('Failed to fetch')); return Promise.resolve(new Response(JSON.stringify(b), { status: 200, headers: { 'Content-Type': 'application/json' } })); }; })();""" % json.dumps({'air': air_json(), 'env': env_json(), 'fc': forecast_json()})
 INIT = "(()=>{ window.__ll = { t: null }; const iv = setInterval(() => { const h = document.documentElement; if (!h) return; if (h.classList.contains('jm-boot') || h.classList.contains('jm-soft-vt')) window.__ll.seen = 1; else if (window.__ll.seen && document.body) { window.__ll.t = Math.round(performance.now()); clearInterval(iv); } }, 5); })();"
 KEYS = "async()=>{ const out = []; for (const k of await caches.keys()) { if (k.indexOf('jm-board-shell-') !== 0) continue; const c = await caches.open(k); for (const r of await c.keys()) out.push(r.url.replace(location.origin + '/weather/', '')); } return out; }"
 async def visit(c, q='', wait_sw=True, errs=None):
     pg = await c.new_page()
     if errs is not None:
-        pg.on('console', lambda m: errs.append(m.text + ' @' + str(m.location.get('url'))[-60:]) if m.type == 'error' and 'gallery_links' not in str(m.location.get('url')) else None)
+        pg.on('console', lambda m: errs.append(m.text + ' @' + str(m.location.get('url'))[-60:]) if m.type == 'error' and 'net::ERR_NAME_NOT_RESOLVED' not in m.text and 'gallery_links' not in str(m.location.get('url')) else None)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
     await pg.goto(BASE + (Q or '?') + ('&' if Q else '') + q.lstrip('&'), wait_until='commit')
     await pg.wait_for_function('window.__ll && window.__ll.t != null', timeout=40000)
@@ -123,9 +119,8 @@ async def visit(c, q='', wait_sw=True, errs=None):
         await pg.wait_for_function('navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL.indexOf("v=" + window.APP_V) > 0', timeout=30000)
     return pg
 async def warm(pg, prune=False):   # 화면이 4초·60초 뒤에 하는 일을 바로 시켜요
-    await pg.wait_for_timeout(2500)
-    await pg.evaluate("""(prune)=>new Promise(ok => { let n = -1, same = 0; if (prune) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'jm-pruned') { window.__pruned = e.data.n; ok(); } });
-      JMOffline.warm(prune); if (!prune) { const iv = setInterval(async () => { const c = await caches.open('jm-board-shell-k1'); const k = (await c.keys()).length; if (k === n) { if (++same >= 4) { clearInterval(iv); ok(); } } else { same = 0; n = k; } }, 500); } setTimeout(ok, 30000); })""", prune)
+    await pg.wait_for_timeout(1500)
+    await pg.evaluate("""(prune)=>new Promise(ok => { navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'jm-warmed' && (!prune || e.data.pruned >= 0)) ok(); }); JMOffline.warm(prune); setTimeout(ok, 40000); })""", prune)
 async def offline_windows(c, tag):
     DOWN[0] = True; errs = []
     try:
@@ -152,76 +147,121 @@ async def offline_windows(c, tag):
         await pg.close()
     finally: DOWN[0] = False
 
+
+FILES = {'core': 'js/recess.js', 'late': 'js/calendar-board.js', 'mod': 'js/timetable-ui.js', 'css': 'css/recess.css', 'img': 'bar/icons/btn_weather.svg'}
+BASE_TXT = {}
+def mark(n, only=None):   # 파일마다 「몇 번째 판」인지 적어 둬요
+    for k, f in FILES.items():
+        if only and k not in only: continue
+        fp = os.path.join(W, f); BASE_TXT.setdefault(f, open(fp, encoding='utf-8').read()); s = BASE_TXT[f]
+        if k == 'css': s += '\n:root{--jmk:"%s"}\n' % n
+        elif k == 'img': s += '\n<!-- %s -->\n' % n
+        else: s += '\n;(globalThis.__mk = globalThis.__mk || {}).%s = "%s";\n' % (k, n)
+        open(fp, 'w', encoding='utf-8').write(s)
+MARKS = "async()=>{ const m = Object.assign({}, window.__mk); m.css = getComputedStyle(document.documentElement).getPropertyValue('--jmk').replace(/[\"' ]/g, ''); try { const t = await (await fetch('bar/icons/btn_weather.svg?v=' + APP_V)).text(); m.img = (/<!-- (\\w+) -->/.exec(t) || [])[1]; } catch (e) { m.img = '' } m.v = APP_V; return m; }"
+def same(m, n, v): return m.get('v') == v and all(m.get(k) == n for k in FILES)
+def files_of(L): return sorted(set(re.sub(r'^/weather/|\?.*', '', p) for p in versioned(L)))
+async def moved(pg, v, secs=60):   # 저절로 새 판으로 넘어갈 때까지
+    for i in range(secs * 2):
+        try:
+            if await pg.evaluate("window.APP_V") == v and await pg.evaluate("!!(window.JMLate ? JMLate.done : document.readyState === 'complete')"): return True
+        except Exception: pass
+        await asyncio.sleep(.5)
+    return False
+def noerr(errs, m): check(not errs, m + ' 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:400] if errs else ''))
+ONLY = opt('--only', ''); on = lambda n: not ONLY or n in ONLY
 async def main():
-    copy_repo()
+    copy_repo(); OLD = opt('--old')
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-networking'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'])
         async def ctx():
             c = await b.new_context(viewport={'width': 1920, 'height': 1080}, locale='ko-KR', timezone_id='Asia/Seoul')
-            await c.route('**/*', outside); await c.add_init_script(INIT); return c
-        # ───── (1) 예전 모양 그대로 ─────
-        c = await ctx(); v0 = app_v(); errs = []
-        reset(); pg = await visit(c, errs=errs); await warm(pg); n1 = len(log())
-        check(not errs, '(1) 첫 방문 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
-        await pg.close(); reset(); errs = []
-        pg = await visit(c, errs=errs); await pg.wait_for_timeout(2500); L = log(); vq = versioned(L)
-        check(len(vq) == 0, '(1) 예전 모양(판 %s · 지문표 없음) 두 번째 방문: ?v= 코드·그림을 서버에 다시 묻지 않음(서버 요청 %d → %d건, 그중 ?v= 코드·그림 %d건)' % (v0, n1, len(L), len(vq)) + (' ← ' + ', '.join(vq[:5]) if vq else ''))
-        check(not errs, '(1) 두 번째 방문 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
-        await pg.close(); await offline_windows(c, '(1)'); await c.close()
-
-        # ───── (2) 내용 지문 + 지문표 ─────
-        code, out = bump(); v1 = app_v()
-        html = open(os.path.join(W, 'index.html'), encoding='utf-8').read()
-        nh = len(re.findall(r'\?v=h[0-9a-f]{8}"', html)); nv = len(re.findall(r'\?v=\d{8}-\d+"', html))
-        check(code == 0 and nh > 100 and os.path.isfile(os.path.join(W, 'asset-map.json')), '(2) bump: index.html 내용 지문 %d곳 · 판 번호 %d곳 · 지문표 생김 (%s → %s)' % (nh, nv, v0, v1))
-        check(bump('--check')[0] == 0, '(2) --check 통과')
-        c = await ctx(); errs = []
-        reset(); pg = await visit(c, errs=errs); await warm(pg, True); n1 = len(log())
-        keys = await pg.evaluate(KEYS)
-        check(not errs, '(2) 첫 방문 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
-        check(any(k.startswith('asset-map.json?v=' + v1) for k in keys) and not any(re.search(r'\.(png|js|css)\?v=\d{8}-', k) for k in keys), '(2) 보관함 %d칸: 지문표 있음 · 코드·그림은 모두 지문 열쇠(?v=h…)' % len(keys))
-        await pg.close(); reset(); errs = []
-        pg = await visit(c, errs=errs); await pg.wait_for_timeout(2500); L = log(); vq = versioned(L)
-        check(len(vq) == 0, '(2) 두 번째 방문: 서버 요청 %d → %d건(?v= 코드·그림 %d건)' % (n1, len(L), len(vq)) + (' ← ' + ', '.join(vq[:5]) if vq else ''))
-        print('     두 번째 방문에 서버로 간 것: ' + ', '.join(sorted(set(re.sub(r'\?.*', '', p).replace('/weather/', '') or '(첫 화면)' for p, _ in L)))[:600])
-        check(not errs, '(2) 두 번째 방문 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
+            await c.add_init_script(FAKE); await c.add_init_script(INIT); return c
+        if on('8') and OLD:   # 지금 실제 주소에 있는 판 → 이 판
+            keep = os.path.join(TMP, '_new'); os.rename(W, keep)
+            subprocess.run('git archive %s weather | tar -x -C %s' % (OLD, TMP), shell=True, cwd=SRC, check=True); vo = app_v()
+            c = await ctx(); pg = await c.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
+            await pg.goto(BASE + Q); await pg.wait_for_function('navigator.serviceWorker.controller', timeout=30000); await pg.wait_for_timeout(16000)   # 켜진 뒤 5초의 자동 확인이 지나고 10초 넘게
+            shutil.rmtree(W); os.rename(keep, W); mark('A'); bump(); vn = app_v()
+            await pg.evaluate("window.dispatchEvent(new Event('online'))")
+            ok = await moved(pg, vn); m = await pg.evaluate(MARKS) if ok else {}
+            mm = dict(m, mod='A')   # ?v= 없는 모듈은 「예전」 워커가 브라우저 10분 캐시를 그대로 줘서 이번 한 번은 늦을 수 있어요(예전부터 그랬고, 새 워커는 늘 확인해요)
+            check(ok and same(mm, 'A', vn), '(8) 예전 방식 판 %s 를 쓰던 기기: 저절로 새 판 %s, ?v= 붙은 네 파일 모두 새 것 %s' % (vo, vn, m))
+            for i in range(30):
+                st = await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => ['installing', 'waiting', 'active'].map(k => r[k] ? r[k].scriptURL.split('?')[1] + ' ' + r[k].state : ''))")
+                if vn in st[2] and 'activated' in st[2]: break
+                await pg.wait_for_timeout(1000)
+            print('     새 워커로 바뀌는 데 %d초' % i, st)
+            if vn not in st[2]: await pg.close(); await asyncio.sleep(3); pg = await visit(c)   # 예전 워커가 하던 일을 붙잡고 있으면: 다음에 열 때 바뀜
+            check(same(await pg.evaluate(MARKS), 'A', vn), '(8) 새 워커에서 다섯 파일 모두 새 것'); await warm(pg, True)
+            ks = await pg.evaluate("caches.keys()"); check([k for k in ks if k.startswith('jm-board-shell-')] == ['jm-board-shell-k1'], '(8) 예전 보관함은 지워지고 한 칸만 남음 ' + str(ks))
+            ks = await pg.evaluate(KEYS); check('index.html' in ks, '(8) 새 판 한 벌이 다 모임(보관 %d칸)' % len(ks) + ('' if 'index.html' in ks else ' ← ' + str([k for k in ks if 'index' in k or '29' in k][:5])))
+            noerr(errs, '(8)'); await pg.close(); await offline_windows(c, '(8)'); await c.close()
+            shutil.rmtree(W); shutil.copytree(os.path.join(SRC, 'weather'), W, ignore=shutil.ignore_patterns('test', 'docs', 'devnotes', '*.md')); BASE_TXT.clear()
+        if on('0'):
+            c = await ctx(); errs = []; pg = await visit(c, errs=errs); await warm(pg); await pg.close(); reset()
+            pg = await visit(c, errs=errs); await pg.wait_for_timeout(1500); keys = await pg.evaluate(KEYS)
+            check(not any('js/app.js?v=h' in k for k in keys) and any('js/app.js?v=' in k for k in keys), '(0) 지문표가 비어 있으면 주소 그대로 보관하고 인터넷 먼저')
+            noerr(errs, '(0)'); await pg.close(); await offline_windows(c, '(0)'); await c.close()
+        mark('A'); check(bump()[0] == 0 and bump('--check')[0] == 0, '판 N 만들기 · --check 통과'); v1 = app_v()
+        c = await ctx(); errs = []; reset()
+        pg = await visit(c, errs=errs); await warm(pg, True); n1 = len(log()); keys = await pg.evaluate(KEYS); await pg.close()
+        check('index.html' in keys and not any('jm-next' in k for k in keys), '(1) 한 벌이 다 모여 첫 화면이 「쓰는」 칸에 있음(보관 %d칸)' % len(keys))
+        reset(); pg = await visit(c, errs=errs); await pg.wait_for_timeout(2500); L = log(); vq = versioned(L)
+        check(not vq, '(1) 두 번째 방문: ?v= 코드·그림을 서버에 묻지 않음(서버 요청 %d → %d건)' % (n1, len(L)) + (' ← ' + ', '.join(vq[:5]) if vq else ''))
+        bares = sorted(set(re.sub(r'^/weather/|\?.*', '', q) for q, _ in L if re.search(r'\.(js|css)$', q)))
+        print('     ?v= 없는 코드 요청(늘 서버에 확인): ' + ', '.join(bares))
+        check(same(await pg.evaluate(MARKS), 'A', v1), '(1) 다섯 파일 모두 판 N'); noerr(errs, '(1)')
+        await pg.close(); await offline_windows(c, '(1)')
+        # (2)
+        pg = await visit(c, errs=errs); await warm(pg)
+        mark('B'); check(bump('--check')[0] == 1, '(2) 고치고 번호를 안 올리면 --check 가 잡음'); bump(); v2 = app_v(); reset(); errs.clear()
+        t0 = time.time(); await pg.evaluate('JMBoard.checkVersion()'); ok = await moved(pg, v2)
+        check(ok, '(2) 켜 둔 화면이 저절로 %s → %s (%.0f초, 손댄 지 20초 규칙 포함)' % (v1, v2, time.time() - t0))
+        m = await pg.evaluate(MARKS); check(same(m, 'B', v2), '(2) 다섯 파일 모두 판 N+1 ' + str(m))
+        got = [f for f in files_of(log()) if not f.startswith('img/mascot/')]   # 캐릭터 움직임 그림은 그 순간 처음 필요해진 것일 수 있어요; want = sorted([f for k, f in FILES.items() ] + ['js/api/weather-data.js', 'js/api/weather-data-bridge.js'])
+        check(got == want, '(2) 새로 받은 ?v= 파일은 바뀐 것뿐 %d개: %s' % (len(got), ', '.join(got))); noerr(errs, '(2)')
+        await pg.wait_for_function('navigator.serviceWorker.controller.scriptURL.indexOf(APP_V) > 0', timeout=40000); await warm(pg, True); keys = await pg.evaluate(KEYS)
+        old = [k for k in keys if v1 in k]; one = [k for k in keys if k.startswith(FILES['core'] + '?')]
+        check(not old and len(one) == 1, '(2) 정리: 옛 판 것 0칸 · 고친 파일은 새 것 1칸만(보관 %d칸)' % len(keys) + (' ← ' + str(old[:3] + one) if old or len(one) != 1 else ''))
         await pg.close(); await offline_windows(c, '(2)')
-
-        # ───── (3) 파일 2개만 고치고 새 판 ─────
-        js_f, img_f = 'js/bell.js', 'bar/icons/btn_calendar.png'
-        open(os.path.join(W, js_f), 'a', encoding='utf-8').write('\n/* 시험: 한 줄 고침 */\n')
-        open(os.path.join(W, img_f), 'ab').write(b'\x00')   # PNG 끝 뒤의 군더더기(그림은 그대로 보여요)
-        old_keys = await (await visit(c)).evaluate(KEYS)
-        check(bump('--check')[0] == 1, '(3) 고치고 번호를 안 올리면 --check 가 잡음(종료 코드 1)')
-        code, out = bump(); v2 = app_v(); check(code == 0 and v2 != v1 and bump('--check')[0] == 0, '(3) 다시 bump: %s → %s · --check 통과' % (v1, v2))
-        for pg0 in c.pages: await pg0.close()
-        reset(); errs = []
-        pg = await visit(c, errs=errs); await pg.wait_for_timeout(1500); L = log(); vq = sorted(set(re.sub(r'^/weather/', '', p) for p in versioned(L)))
-        names = sorted(set(re.sub(r'\?.*', '', x) for x in vq))
-        want = sorted([js_f, img_f, 'js/api/weather-data.js', 'js/api/weather-data-bridge.js'])   # 뒤의 둘은 안에 판 번호가 적혀 있어 내용이 바뀌어요
-        check(names == want, '(3) 새 판 %s 로 건너감: 새로 받은 ?v= 코드·그림은 바뀐 것뿐(%d개: %s) · 서버 요청 모두 %d건' % (v2, len(names), ', '.join(names), len(L)))
-        check(not errs, '(3) 새 판 첫 화면 콘솔 오류 0건' + (' ← ' + ' | '.join(errs)[:300] if errs else ''))
-        await warm(pg, True); keys = await pg.evaluate(KEYS); pr = await pg.evaluate('window.__pruned')
-        oldv = [k for k in keys if ('?v=' + v1) in k]; bell = [k for k in keys if k.startswith(js_f + '?')]
-        check(not oldv and len(bell) == 1 and len(keys) <= len(old_keys) + 3, '(3) 정리: 옛 판 %s 것 0칸 · %s 는 새 지문 1칸만 · 보관함 %d → %d칸(지운 것 %s칸)' % (v1, js_f, len(old_keys), len(keys), pr))
-        await pg.close(); await offline_windows(c, '(3)')
-
-        # ───── (4) 번호를 안 올리고 파일만 고친 경우 ─────
-        open(os.path.join(W, 'js/recess.js'), 'a', encoding='utf-8').write('\nwindow.__jmEdited = 1;\n')
-        c2 = await ctx(); pg = await visit(c2); await warm(pg)
-        keys = await pg.evaluate(KEYS)
-        check(await pg.evaluate('window.__jmEdited === 1') and not any(k.startswith('js/recess.js?') for k in keys), '(4) 번호 없이 고친 파일: 새 기기는 새 내용을 받고, 지문이 달라 보관하지 않음(다음에도 서버에서 받아요)')
-        check(bump('--check')[0] == 1, '(4) --check 가 잡음')
-        await c2.close()
-
-        # ───── (5) 강제 재시작 방식 · ?sw=off ─────
-        pg = await visit(c); reset()
-        await pg.evaluate("fetch(document.querySelector('script[src*=\"js/app.js\"]').src, { cache: 'reload' }).then(r => r.text())")
-        check(any('js/app.js' in p for p, _ in log()), "(5) cache:'reload' 요청은 보관본을 건너뛰고 서버에서 받음(강제 재시작)")
-        await pg.close()
-        pg = await c.new_page(); await pg.goto(BASE + (Q or '?') + ('&' if Q else '') + 'sw=off'); await pg.wait_for_function('window.JMLate && JMLate.done'); await pg.wait_for_timeout(7000)
-        left = await pg.evaluate(KEYS); regs = await pg.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)")
-        check(not left and regs == 0, '(5) ?sw=off: 등록 풀림 · 보관함 비움(남은 칸 %d)' % len(left))
+        # (3) 새 첫 화면만 받고 끊김
+        if on('3'):
+            pg = await visit(c); await pg.wait_for_timeout(500); mark('C'); bump(); v3 = app_v()
+            await pg.evaluate("fetch(location.pathname + '?vc=1', { cache: 'no-store' }).then(r => r.text())"); await pg.wait_for_timeout(500)
+            keys = await pg.evaluate(KEYS); await pg.close(); DOWN[0] = True
+            pg = await visit(c, wait_sw=False); m = await pg.evaluate(MARKS); await pg.close(); DOWN[0] = False
+            check(any('jm-next' in k for k in keys) and same(m, 'B', v2), '(3) 새 첫 화면(%s)만 받고 끊김 → 옛 판이 통째로 열림 %s' % (v3, m))
+            pg = await visit(c); m = await pg.evaluate(MARKS); check(same(m, 'C', v3), '(3) 다시 연결 → 바로 새 판 ' + str(m)); await warm(pg, True); await pg.close()
+        # (4) 배포 틈
+        if on('4'):
+            f = FILES['core']; STALE[f] = open(os.path.join(W, f), 'rb').read(); mark('D'); bump(); v4 = app_v()
+            pg = await visit(c); m = await pg.evaluate(MARKS); await warm(pg); keys = await pg.evaluate(KEYS)
+            h = json.load(open(os.path.join(W, 'asset-map.json'), encoding='utf-8'))['files'][f]
+            check(m['core'] == 'C' and (f + '?v=h' + h) not in keys and any('jm-next' in k for k in keys), '(4) 배포 틈의 옛 내용은 새 판 칸에 보관하지 않고, 첫 화면도 아직 「대기」 칸')
+            await pg.close(); STALE.clear(); pg = await visit(c); m = await pg.evaluate(MARKS); check(same(m, 'D', v4), '(4) 다음에 열면 새 내용 ' + str(m)); await warm(pg, True); await pg.close()
+        # (5) 켜는 도중에 새 판
+        if on('5'):
+            c5 = await ctx(); pg = await visit(c5); await warm(pg, True)
+            await pg.evaluate("(async()=>{ const c = await caches.open('jm-board-shell-k1'); for (const r of await c.keys()) if (r.url.includes('calendar-board.js')) await c.delete(r); })()"); await pg.close()
+            pg = await c5.new_page(); SLOW[:] = ['js/calendar-board.js', 3]; await pg.goto(BASE + (Q or '?'), wait_until='commit'); await pg.wait_for_function('window.JMLate && JMLate.info().state >= 1', timeout=30000)
+            mark('E'); bump(); v5 = app_v(); SLOW[0] = None
+            ok = await moved(pg, v5, 90); m = await pg.evaluate(MARKS); check(ok and same(m, 'E', v5), '(5) 켜는 도중 새 판이 올라옴 → 스스로 알아채고 한 벌 모두 새 판 ' + str(m)); await c5.close()
+        # (6) 아주 느린 첫 화면
+        if on('6'):
+            pg = await visit(c); await warm(pg, True); await pg.close(); SLOW[:] = ['/weather/?', 15]; t0 = time.time(); pg = await c.new_page()
+            await pg.goto(BASE + (Q or '?'), wait_until='commit'); dt = time.time() - t0; SLOW[0] = None; check(3 < dt < 7, '(6) 첫 화면 응답이 15초 걸려도 %.1f초 만에 보관본으로 열림' % dt); await pg.close()
+        # (7)
+        if on('7'):
+            pg = await visit(c); n0 = set(await pg.evaluate(KEYS)); reset()
+            await pg.evaluate("Promise.all([fetch('img/none.png?v=' + APP_V), fetch('js/none.js'), fetch('css/style.css?v=' + APP_V, { headers: { Range: 'bytes=0-9' } })].map(p => p.then(r => r.text(), () => 0)))"); await pg.wait_for_timeout(500)
+            new = set(await pg.evaluate(KEYS)) - n0; check(not any('none' in k for k in new), '(7) 404 는 보관하지 않음')
+            await pg.evaluate("fetch(document.querySelector('script[src*=\"js/app.js\"]').src, { cache: 'reload' }).then(r => r.text())")
+            check(any('js/app.js' in q for q, _ in log()), "(7) cache:'reload'(강제 재시작)는 보관본을 건너뛰고 서버에서 받음"); await pg.close()
+            pg = await c.new_page(); await pg.goto(BASE + (Q or '?') + ('&' if Q else '') + 'sw=off'); await pg.wait_for_function('window.JMLate && JMLate.done'); await pg.wait_for_timeout(7000)
+            left = await pg.evaluate(KEYS); regs = await pg.evaluate("navigator.serviceWorker.getRegistrations().then(r => r.length)")
+            check(not left and regs == 0, '(7) ?sw=off: 등록 풀림 · 보관함 비움(남은 칸 %d)' % len(left))
         await b.close()
     SRV.shutdown()
     if '--keep' not in A: shutil.rmtree(TMP, ignore_errors=True)

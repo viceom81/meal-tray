@@ -34,7 +34,6 @@ for f in pages+js:
     for o in re.findall(r'meal-tray/(?:weather|timetable|calendar)?[^"\' ]*',t):
         if 'github.io' not in t: pass
 for p,s in vs.items():
-    s={x for x in s if not re.fullmatch(r'h[0-9a-f]{8}',x)}   # 내용 지문(weather/index.html 의 ?v=h…)은 판 번호와 같이 있어도 돼요
     if len(s)>1: bad.append((p,sorted(s),'같은 파일에 다른 ?v= 문자열'))
 # --- APP_V 형식 점검: 옛 판 상황판의 새 판 감지 정규식은 작은따옴표만 읽어요. 큰따옴표로 바뀌면 자동 갱신이 멈춰요(2026-12-02 사고).
 try:

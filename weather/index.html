@@ -22,6 +22,7 @@
 (function(){var h=document.documentElement,r=null,vt=!!(window.CSSViewTransitionRule||(window.PageRevealEvent&&window.PageSwapEvent));try{r=JSON.parse(sessionStorage.getItem('jm_soft')||'null');if(r&&Date.now()-r.t>30000)r=null}catch(e){}
 addEventListener('pagereveal',function(e){window.__jmvt=e.viewTransition||null});
 if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm-boot');if(r)h.classList.add('jm-soft');var c=r&&r.bg;try{c=c||localStorage.getItem('jm_bg')}catch(e){}h.style.background=c||'#cfe3ee'}})();</script>
+<script type="importmap">{"imports":{"./js/timetable-core.js":"./js/timetable-core.js?v=20261223-41","./js/timetable-ui.js":"./js/timetable-ui.js?v=20261223-41","./js/tt-tabs.js":"./js/tt-tabs.js?v=20261223-41","./js/tt-activity.js":"./js/tt-activity.js?v=20261223-41","./js/tt-activity-logic.js":"./js/tt-activity-logic.js?v=20261223-41","./js/tt-level-logic.js":"./js/tt-level-logic.js?v=20261223-41","./js/api/config.js":"./js/api/config.js?v=20261223-41"}}</script><!-- js 모듈끼리 ?v= 없이 부르는 파일(import './timetable-core.js' 등)에도 판 번호를 붙여요 → 새 판 화면에 옛 모듈이 섞이지 않게. 모듈끼리 부르는 파일을 새로 만들면 여기에 한 칸 더해요(모듈 스크립트보다 앞에 있어야 해요) -->
 <link rel="stylesheet" href="css/smooth.css?v=20261223-41">
 <script src="js/smooth.js?v=20261223-41"></script>
 <script src="js/late-load.js?v=20261223-41"></script><!-- 「나중」 스크립트 받기(아래 template#jmLate) · 오기 전 누름 붙잡기 · JMLate.need/ready -->
@@ -288,6 +289,8 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/gallery-core.js?v=20261223-41"></script><script src="js/gallery-link.js?v=20261223-41"></script><script src="js/gallery.js?v=20261223-41"></script><!-- 「에이랩」 갤러리: JMGallery.open(tab?) · newCount() · refresh() · onChange(cb) (입구가 불러요) -->
 <script src="js/settings-transfer.js?v=20261223-41"></script><!-- 「이 교실 설정 옮기기」: 이 기기의 상황판 설정을 파일로 내보내기·가져오기·처음 상태로(허용 목록 방식, 열쇠·기기 식별 값은 담지 않아요) -->
 </template>
+<script>/* 되돌리기: js/config.js lateLoad:false(또는 ?late=off)이거나 late-load.js 를 못 받았으면 「나중」 묶음도 이 자리에서 예전처럼 모두 받아요 */
+if(!window.JMLate||JMLate.off()){if(window.JMLate)JMLate.plain();document.write(document.getElementById('jmLate').innerHTML)}</script>
 <!-- ▲ 「나중」 끝 -->
 <script src="js/sw-register.js?v=20261223-41"></script><!-- 인터넷이 끊겨도 화면이 뜨게: 서비스 워커(sw.js) 등록 · 끄기는 config offlineShell:false 또는 ?sw=off -->
 <script type="module" src="js/timetable-board.js?v=20261223-41"></script>

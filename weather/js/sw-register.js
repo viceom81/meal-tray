@@ -32,12 +32,16 @@
   }
   function turnOn() {
     var v = global.APP_V || '0';
-    navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(v), { scope: './', updateViaCache: 'none' }).then(function () {
+    navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(v), { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      // 새 워커가 가끔 「기다림」에 멈춰 있어요(크롬: skipWaiting 을 한 번에 못 받는 때가 있음) → 몇 초 뒤 다시 말해 줘요
+      [3000, 12000, 30000, 50000].forEach(function (ms) { setTimeout(function () { if (reg.waiting) reg.waiting.postMessage({ type: 'jm-skip' }); }, ms); });
       setTimeout(warm, 4000);   // 첫 화면 그림까지 받은 뒤에
       setTimeout(function () { warm(true); }, 60000);  // 조금 뒤 한 번 더(늦게 받은 그림·「나중」 코드) + 옛 판 보관본 정리
     }).catch(function () {});
   }
   global.JMOffline = { on: !off, off: function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} turnOff(); }, warm: function (prune) { warm(prune === true); } };
+  // 워커가 「이 판의 것이 아닌 파일이 왔어요」(jm-mixed: 켜져 있는 사이 새 판이 올라옴) 하면 새 판을 바로 확인해요 → js/app.js 가 조용한 순간에 새 판으로
+  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'jm-mixed') { try { if (global.JMBoard && JMBoard.checkVersion) JMBoard.checkVersion(); } catch (x) {} } });
   function go() { if (off) turnOff(); else turnOn(); }
   if (document.readyState === 'complete') go(); else global.addEventListener('load', go);
 })(window);

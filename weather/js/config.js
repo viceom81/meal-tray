@@ -18,6 +18,7 @@ window.WEATHER_CONFIG = {
   adminGate: true,            // 교사 전용 기능(하루 열기 「바꾸기」·학습지 모음 선생님 카드·설정의 「모두 끄기」「과정」)은 선생님 기기(관리 키패드로 저장)에서만 보여요(js/admin-gate.js). 예전처럼 모두 보이려면 false (기기 하나만: 주소 뒤 ?admin=off)
   meal: { frame: true },       // 「오늘의 급식」을 상황판 안 창으로(js/meal-link.js). false 면 새 창 + 안내 (기기 하나만: 주소 뒤 ?mealframe=off)
   offlineShell: true,          // 인터넷이 끊겨도 화면이 뜨게 화면 껍데기를 보관(sw.js). 문제가 생기면 false 로 → 다음에 열 때 보관을 풀고 지워요(기기 하나만: 주소 뒤 ?sw=off)
+  lateLoad: true,              // 첫 화면에 필요 없는 코드는 화면이 뜬 뒤에 받아요(js/late-load.js). 문제가 생기면 false 로 → 예전처럼 처음에 모두 받아요(기기 하나만 잠깐: 주소 뒤 ?late=off)
   school: '서울정문학교',
   weatherProxyUrl: '',         // 날씨 서버 대체 경로(Apps Script …/exec). 비어 있으면 안 씀 — 직접 호출이 막힌 학교용, 배포 뒤 주소만 넣으면 켜져요(docs/weather-proxy.md)
 
