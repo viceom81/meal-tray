@@ -1198,9 +1198,40 @@
     var st = $('stage'); if (st) st.classList.toggle('do-card', card);
   }
   function runList() { var ex = todayExtra(); return (ex ? [ex] : []).concat(ST.slots.map(progOf).filter(function (p) { return p && !availOf(p); })); }
-  function start() {
+  // 반이 없는데 시간표 칸이 있으면: 시작하기 전에 한 번만 물어요(반 고르기 → 저장하면 이어서 시작 · 「나중에」면 시간표 칸을 빼고 시작).
+  // 예전에는 진행 띠·「시간표 활동」 단추가 반 고르기 화면의 「나중에 할게요」·저장 단추를 덮었어요(2026-12-22).
+  function hasClass() {
+    try {
+      var T = global.JMTT; if (!T || !T.core || !T.core.getClass) return true; // 시간표 모듈이 없으면 묻지 않아요
+      if (T.core.getClass()) return true;
+      if (global.JMClassUser && JMClassUser.isSubject && JMClassUser.isSubject()) return true; // 교과 선생님: 「오늘 내 수업」
+      if (global.JMFlag && JMFlag.room && JMFlag.room()) return true; // 교실을 고른 기기
+    } catch (e) { return true; }
+    return false;
+  }
+  function isTT(p) { return !!p && p.id === 'timetable'; }
+  function start(o) {
+    o = o || {};
     ST = load(ST && ST.id); // 지금 고른 묶음 그대로(다른 탭에서 바뀐 것까지 다시 읽어요)
     var list = runList(); if (!list.length) return;
+    if (list.some(isTT) && !hasClass()) {
+      var rooms = false; try { rooms = !!(global.JMFlag && JMFlag.rooms && JMFlag.rooms().length); } catch (e) {}
+      if (!o.asked && !rooms && global.JMTT && JMTT.openSetup) { // 교실 고르기(깃발)를 쓰는 학교는 묻지 않고 시간표 칸만 건너뛰어요
+        try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
+        try { if (B().closeBar) B().closeBar(); } catch (e) {}
+        log('btn', 'dayopen_askclass');
+        var want = { ts: ST.ts || '', name: ST.name || '' }; // 반을 저장하면 그 반의 묶음으로 바뀌어요(id 가 달라요) → 같은 시간대·이름의 묶음을 다시 골라 이어가요
+        var again = function () {
+          ST = load();
+          var m = BK.sets.filter(function (x) { return (want.ts && x.ts === want.ts) || (!want.ts && x.name === want.name); })[0];
+          if (m) selectSet(m.id);
+          start({ asked: true });
+        };
+        JMTT.openSetup({ then: again, onSkip: again });
+        return;
+      }
+      list = list.filter(function (p) { return !isTT(p); }); if (!list.length) return;
+    }
     try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     try { if (B().closeBar) B().closeBar(); } catch (e) {}
     hideChip(); markChip(ST.id);
