@@ -50,6 +50,7 @@
 .gl-meta { display: flex; gap: 6px; flex-wrap: wrap; }
 .gl-tag { font-size: 22px; border-radius: 14px; padding: 0 12px; line-height: 34px; background: var(--gl); color: #14554B; }
 .gl-tag.y { background: #FFF0C9; color: #6B4200; }
+.gl-like { font-size: 22px; line-height: 34px; padding: 0 8px; color: #6B4200; white-space: nowrap; }
 .gl-new { position: absolute; left: 16px; top: 16px; background: #C9382E; color: #fff; border-radius: 30px; padding: 0 16px; line-height: 44px; font-size: 26px; z-index: 1; }
 /* 상태 안내(준비 중·비었음·오류) */
 .gl-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; background: #FFF8F0; border: 4px dashed #F0C9A0; border-radius: 28px; padding: 26px 30px; }

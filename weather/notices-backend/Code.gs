@@ -1512,7 +1512,8 @@ function noteList_(b) {
  *   galleryMine   {token}                     내가 올린 것의 상태(반려 사유 포함)
  *   ※ 2026-12-05: 올리기·내 작품 조회는 교사 비밀번호(PIN)를 받지 않아요(누구나 이름을 적어 올려요). 스팸은 기기·하루 한도, 같은 이름 대기 한도, 크기 제한, 자동점검, 동의 검사로 막고 승인은 관리자만 해요.
  *      「내 작품」은 기기 열쇠(token) 기준이라 이름이 남의 것과 같아도 본인 확인은 되지 않아요(이름은 적은 대로 기록돼요).
- *   galleryBlocklist {}                       누구나: 비공개·삭제된 id 목록 → {ok,ids:[…]}
+ *   galleryBlocklist {}                       누구나: 비공개·삭제된 id 목록 → {ok,ids:[…],likes:{id:수}}  likes = 학교 업무 홈의 「유용해요」 수(숫자만)
+ *   galleryLikesPut {key,likes:{id:수}}       학교 업무 홈 서버만(2026-12-23): 「유용해요」 수를 통째로 바꿔 적어요. 누가 눌렀는지·댓글은 받지 않아요
  *   galleryList   {atk,rev?} · galleryGet {atk,id} · galleryApprove {atk,id} · galleryReject {atk,id,reason} · galleryHide {atk,id,hide} · galleryDelete {atk,id}   (관리자)
  *   관리자 수정(2026-12-05): galleryManageList/GetCode/History/EditMeta/EditCode/Restore/EditLink/Hide/Delete — 아래 「에이랩 관리자 수정」 절.
  * 저장소 모양: apps/<id>/app.html.txt(글자 파일로 저장 → 주소를 직접 열어도 실행 안 돼요) · apps/<id>/thumb.jpg|png|webp(선택) · index.json(마지막에 갱신) · rules.json
@@ -2089,6 +2090,7 @@ function galRoute_(b) {
   if (a === 'galleryUpload') return galUpload_(b);
   if (a === 'galleryMine') return galMine_(b);
   if (a === 'galleryBlocklist') return galBlocklist_();
+  if (a === 'galleryLikesPut') return galLikesPut_(b);
   if (a === 'galleryList') return galList_(b);
   if (a === 'galleryGet') return galGet_(b);
   if (a === 'galleryApprove') return galApprove_(b);
@@ -2332,11 +2334,30 @@ function galMine_(b) {
 }
 function galBlocklist_() {
   var cache = CacheService.getScriptCache(), hit = cache.get('gal:block');
-  if (hit) return { ok: true, ids: JSON.parse(hit) };
+  if (hit) return { ok: true, ids: JSON.parse(hit), likes: galLikes_() };
   var ids = galRows_().filter(function (o) { return o.status === GAL_ST.hide || o.status === GAL_ST.del; }).map(function (o) { return o.id; });
   galmHideIds_().forEach(function (i) { if (ids.indexOf(i) < 0) ids.push(i); }); // 관리자가 숨긴·삭제한 카드(바깥 카드 포함)도 바로 안 보이게
   try { cache.put('gal:block', JSON.stringify(ids), 60); } catch (e) {}
-  return { ok: true, ids: ids };
+  return { ok: true, ids: ids, likes: galLikes_() };
+}
+/* 「유용해요」 수(2026-12-23): 학교 업무 홈 서버가 숫자만 보내요. 보낸 쪽 확인은 열쇠의 지문(sha256)으로 해요 —
+   열쇠는 업무 홈 안에서 무작위로 만들어져 여기에는 없고, 지문만으로는 열쇠를 되찾을 수 없어요. */
+var GAL_LIKES_KEY_HASH = '148776ffd4ddb870fb6942559e917bf9464bf737a649c2406c153e27acedaa35';
+function galLikes_() { return galLikesClean_(galJson_(PropertiesService.getScriptProperties().getProperty('GAL_LIKES') || '', {})); }
+function galLikesClean_(o) {
+  var out = {}, n = 0;
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  Object.keys(o).sort().forEach(function (k) {
+    var v = Math.floor(Number(o[k]));
+    if (n < 200 && /^[A-Za-z0-9_-]{3,32}$/.test(k) && k !== '__proto__' && v > 0 && v < 10000) { out[k] = v; n++; } // 스크립트 속성 한 칸(9KB)을 넘지 않게 200개까지
+  });
+  return out;
+}
+function galLikesPut_(b) {
+  if (typeof b.key !== 'string' || b.key.length < 40 || b.key.length > 100 || msgHash_(b.key) !== GAL_LIKES_KEY_HASH) return { ok: false, error: 'key', message: '업무 홈에서 온 것이 아니에요.' };
+  var likes = galLikesClean_(b.likes);
+  PropertiesService.getScriptProperties().setProperty('GAL_LIKES', JSON.stringify(likes));
+  return { ok: true, n: Object.keys(likes).length };
 }
 
 /* ── 관리자 ── */
