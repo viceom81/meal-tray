@@ -2,7 +2,7 @@
    ① 아래 가운데 「닫기」 — 오른쪽 위 ✕ 에 손이 닿지 않아도(키 작은 학생·휠체어) 닫을 수 있는 두 번째 길이에요. 늘 같은 자리에 나와요.
       · 큰 화면(전자칠판·노트북): 창이 열려 있는 동안 화면 맨 아래 가운데에 큰 「✕ 닫기」(무대 기준 높이 72px · 폭 260px, 세로 92% 자리).
         창은 그만큼(무대 기준 88px, css/close-kit.css 의 html.ms-big 규칙) 위로 줄어서 단추가 내용을 가리지 않아요.
-        맨 위 창은 js/back-nav.js(JMBack.top / JMBack.close)가 알려 줘요. 설정 창(#sndMenu)도 같은 단추로 닫아요.
+        맨 위 창은 js/win.js(창 등록부)와 js/back-nav.js(JMBack.top / JMBack.close)가 알려 줘요. 설정 창(#sndMenu)도 같은 단추로 닫아요.
         나오지 않는 곳: 관리 화면(선생님 전용), 전체 화면 영상(영상 조작 줄을 가리지 않게).
         끄기: config.js 에 bottomClose: false 또는 주소 뒤 ?bottomclose=off (예전처럼 작은 터치 화면에서만 나와요)
       · 폰·태블릿처럼 작은 터치 화면: 예전 그대로 큰 창(온도계 활동·옷 입기·갤러리 …)에서만 작은 「닫기」.
@@ -40,25 +40,23 @@
   // ── 큰 화면: 모든 창에 같은 자리의 큰 「닫기」 ──
   var BIG_OFF = false;
   try { BIG_OFF = (window.WEATHER_CONFIG || {}).bottomClose === false || /[?&]bottomclose=off(&|$)/.test(location.search); } catch (e) {}
-  var NO_BIG = '#adm, .vid-ov, .evt-v, #songFs, #lunchFs';   // 관리 화면 · 전체 화면 영상에는 안 나와요
+  function winSel(f) { return (window.JMWin && JMWin.sel(f)) || '.jm-none'; }   // 창 목록은 js/win.js 한 곳에(bottom:false = 아래 「닫기」 없음, back:false = 화면에 붙는 활동 창)
   var NO_BIG_ANY = '.dse-ov, .dn-ov, .ga-ov, .gl-run.fs, #adm:not([hidden]), .jfb-ov';   // 선생님 전용 큰 창(하루 묶음 고치기·개발자 노트·에이랩 심사)·에이랩 전체 화면 실행·의견 보내기 작은 창(안에 「닫기」가 있어요)이 떠 있는 동안에도 안 나와요
-  var EXTRA = '.lk-root, .wa-root, .da-pick, .fsu-wrap';                 // 뒤로가기 목록(back-nav LAYER)에 없는, 화면에 붙는 활동 창·특수학급 교실 정하기 창
-  var EXTRA_X = '.lk-x, .wa-x, .fsu-x, [data-a="close"], [data-act="close"]';
   function bigMode() { return !BIG_OFF && !smallTouch(); }
   function sndOpen() { var m = document.getElementById('sndMenu'); return !!m && !m.hidden && visible(m); }
   function anyVisible(sel) { var l = document.querySelectorAll(sel), i; for (i = l.length - 1; i >= 0; i--) if (!l[i].hidden && visible(l[i])) return l[i]; return null; }
   function sfX() { return document.documentElement.classList.contains('sf-on') ? anyVisible('.sf-bar .sf-x') : null; }   // 날씨·활동 틀: 위쪽 바의 ✕(모두 닫기)와 같은 동작
   function bigTarget() {   // 'snd' | 창 요소 | null
     if (anyVisible(NO_BIG_ANY)) return null;
-    var x = anyVisible(EXTRA); if (x) return x;
+    var x = anyVisible(winSel({ back: false })); if (x) return x;
     var t = null; try { t = window.JMBack && JMBack.top ? JMBack.top() : null; } catch (e) { t = null; }
-    if (t) { try { if (t.matches(NO_BIG)) return null; } catch (e) {} return t; }
+    if (t) { try { if (t.matches(winSel({ bottom: false }))) return null; } catch (e) {} return t; }
     return sndOpen() ? 'snd' : null;
   }
   function closeBig(t) {
     if (t === 'snd') { var sc = document.getElementById('sndClose'); if (sc) sc.click(); return; }
     var sx = sfX(); if (sx) { sx.click(); return; }
-    try { if (t.matches(EXTRA)) { var l = t.querySelectorAll(EXTRA_X), i; for (i = 0; i < l.length; i++) if (visible(l[i])) { l[i].click(); return; } } } catch (e) {}
+    try { if (t.matches(winSel({ back: false }))) { JMWin.closeEl(t); return; } } catch (e) {}
     try { JMBack.close(); } catch (e) {}
   }
   function placeBig() {    // 무대(1920×1080을 줄인 것)의 아래 가운데 — 무대 배율만큼 같이 줄고 늘어요
