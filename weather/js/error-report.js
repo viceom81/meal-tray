@@ -6,7 +6,7 @@
  *   새 서버(Code.gs errReport_)는 app 이 '오류수집' 인 글을 시트 탭 「오류수집」에 따로 쌓아요(메일 알림 없음). 옛 서버는 「앱의견」 탭에 쌓아요(메시지함 관리자 화면 「앱 의견」에 보여요).
  * 보내는 것(이것뿐): 오류 글 · 파일:줄 · 판 번호(APP_V) · 학교 id · 화면 크기 · 기기 종류(phone/tablet/pc).
  * 안 보내는 것: 반 이름 · 별칭 · 주소 뒤 물음표 값 · localStorage 내용 · 호출 순서 전체(stack) · 브라우저 정보 원문.
- * 폭주 막기: 같은 오류는 기기당 하루 1번 · 기기당 하루 10건 · 한 번 연 화면(세션)당 5건 · 서버 규칙(같은 기기 1분 1번)에 맞춰 61초 간격.
+ * 폭주 막기: 같은 오류는 기기당 하루 1번 · 기기당 하루 3건 · 한 번 연 화면(세션)당 2건 · 서버 규칙(같은 기기 1분 1번)에 맞춰 61초 간격.
  * 버리는 것: 다른 출처 스크립트의 「Script error.」 · 확장 프로그램 · 우리 사이트 파일이 아닌 곳에서 난 오류 · 인터넷 끊김류(Failed to fetch 등).
  * 끄기: 설정의 「반별 사용 통계 보내기」를 끄면 오류도 보내지 않아요. 둘러보기(?tour) · 점검용 주소(?date= ?time= ?state= …) · 자동 조작 브라우저에서도 안 보내요.
  * 실패해도 조용히: 보내기가 안 되면 아무 표시 없이 넘어가요(화면 동작에 영향 없음).
@@ -14,7 +14,7 @@
  */
 (function (root) {
   'use strict';
-  var APP = '오류수집', DAY_CAP = 10, SESSION_CAP = 5, GAP = 61000, KEY = 'jm.err.thr', DEV_KEY = 'jm.fail.dev', STAT_KEY = 'jm-weather.cstat.v1';
+  var APP = '오류수집', DAY_CAP = 3, SESSION_CAP = 2, GAP = 61000, KEY = 'jm.err.thr', DEV_KEY = 'jm.fail.dev', STAT_KEY = 'jm-weather.cstat.v1';
   var TEST_KEYS = ['date', 'time', 'envmock', 'state', 'phase', 'env', 'admin', 'day', 'tour', 'guest', 'stats', 'mockgallery'];
   var NOISE = /Failed to fetch|NetworkError|Load failed|network error|AbortError|The operation was aborted|ResizeObserver loop|Loading chunk|인터넷/i;
 

@@ -31,7 +31,7 @@ ok(C.cleanMsg('가'.repeat(500)).length === 160, '160자까지');
   r = C.allow(thr, 'a', '2026-12-22'); ok(r.ok, '처음은 보냄'); thr = r.thr;
   r = C.allow(thr, 'a', '2026-12-22'); eq([r.ok, r.why], [false, 'same'], '같은 오류는 하루 1번');
   for (let i = 0; i < 20; i++) { r = C.allow(thr, 'k' + i, '2026-12-22'); thr = r.thr; if (r.ok) sentN++; }
-  eq(sentN, C.DAY_CAP - 1, '기기당 하루 10건까지'); eq(r.why, 'day-cap', '넘으면 day-cap');
+  eq(sentN, C.DAY_CAP - 1, '기기당 하루 3건까지'); eq(r.why, 'day-cap', '넘으면 day-cap');
   r = C.allow(thr, 'a', '2026-12-23'); ok(r.ok && r.thr.n === 1, '날이 바뀌면 다시');
 }
 // ── 보내지 않는 까닭
@@ -80,18 +80,18 @@ const ev = (i, file) => ({ type: 'error', message: 'Uncaught Error: e' + i, file
   ok(/^[a-z0-9]{24}$/.test(F.posts[0].body.dev) && F.ls['jm.fail.dev'] === F.posts[0].body.dev, '기기 표시는 고장 신고와 같은 칸(난수)');
   eq(F.win.JMErrorReport._handle(ev(1)), 'same', '같은 오류 다시 → 안 보냄');
   for (let i = 2; i < 12; i++) F.win.JMErrorReport._handle(ev(i));
-  eq(F.win.JMErrorReport._handle(ev(50)), 'session-cap', '한 화면에서 5건까지');
-  eq(JSON.parse(F.ls['jm.err.thr']).n, 5, '기기 기록 5건');
+  eq(F.win.JMErrorReport._handle(ev(50)), 'session-cap', '한 화면에서 2건까지');
+  eq(JSON.parse(F.ls['jm.err.thr']).n, 2, '기기 기록 2건');
   eq(F.posts.length, 1, '나머지는 61초 간격으로 줄 서요(서버 1분 1번 규칙)');
 }
 eq(fakeWin({ ls: { 'jm-weather.cstat.v1': '{"off":1}' } }).win.JMErrorReport._handle(ev(1)), 'off', '통계 보내기 꺼짐 → 안 보냄');
 eq(fakeWin({ search: '?state=rain' }).win.JMErrorReport._handle(ev(1)), 'test', '점검용 주소 → 안 보냄');
 eq(fakeWin({ api: '' }).win.JMErrorReport._handle(ev(1)), 'noapi', '서버 주소 없음 → 안 보냄');
 { const F = fakeWin({ fetchFail: true }); eq(F.win.JMErrorReport._handle(ev(1)), '', '서버가 실패해도 예외 없이 조용히'); }
-{ // 하루 10건: 화면을 다시 열어도(세션 새로) 기기 기록으로 막아요
+{ // 하루 3건: 화면을 다시 열어도(세션 새로) 기기 기록으로 막아요
   let ls = {}, total = 0;
   for (let s = 0; s < 4; s++) { const F = fakeWin({ ls }); for (let i = 0; i < 5; i++) if (F.win.JMErrorReport._handle(ev(s * 10 + i)) === '') total++; ls = F.ls; }
-  eq(total, 10, '화면을 4번 다시 열어도 하루 10건');
+  eq(total, 3, '화면을 4번 다시 열어도 하루 3건');
 }
 
 // ── 서버: 새 서버는 「오류수집」 탭에 따로 · 옛 경로(앱의견)는 그대로
