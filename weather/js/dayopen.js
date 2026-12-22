@@ -1410,7 +1410,7 @@
     addEventListener('jm-tt-class', classChanged); addEventListener('jm-class-change', classChanged); document.addEventListener('jm-class-change', classChanged); addEventListener('jm-flag-student', classChanged);
     addEventListener('storage', onStorage);
     var q = Q.get('dayopen');
-    if (q === 'open' || q === 'edit' || q === 'run') setTimeout(function () { if (q === 'run') start(); else open(q); }, 1600);
+    if (q === 'open' || q === 'edit' || q === 'run') setTimeout(function () { if (q === 'run') start({ asked: true }); /* 주소로 바로 시작(점검·자동): 반이 없으면 묻지 않고 시간표 칸만 빼요 */ else open(q); }, 1600);
     if (Q.get('dayopenchip') === '1') setTimeout(function () { ST.remind.on = true; var d = nowD(); ST.remind.time = pad(d.getHours()) + ':' + pad(Math.floor(d.getMinutes() / 5) * 5); dbSave(); try { localStorage.removeItem(CHIP); } catch (e) {} chipCheck(); }, 1800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

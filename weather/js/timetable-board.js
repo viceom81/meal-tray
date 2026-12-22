@@ -275,7 +275,8 @@ async function openDaySchedule(o) {
 }
 // 오른쪽 네온 간판(시각·교시): 한 번에 오늘 시간표. 반이 없으면 고르기 → 저장하면 바로 시간표(「나중에」면 시간표 모음 — 급식·하루 일과는 반 없이도 열려요)
 function openNeon() {
-  if (TT.getClass() || subj() || (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup)) { openPopup(); return; }
+  if (window.JMFlag && JMFlag.rooms().length && window.JMFlagSetup) { if (window.JMBundle) JMBundle.open('time'); else openPopup(); return; }   // 교실 고르기(깃발)를 쓰는 학교는 예전 그대로 시간표 모음
+  if (TT.getClass() || subj()) { openPopup(); return; }
   openSetup({ then: openPopup, onSkip: () => { if (window.JMBundle) JMBundle.open('time'); } });
 }
 const openView = (o) => openPopup(o);
