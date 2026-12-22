@@ -97,7 +97,7 @@ async def tap(p, name, q, sel, expect=None, pre=None, instant=False):   # instan
         if pre: await pg.evaluate(pre)
         before = await pg.evaluate(BIG); early = await pg.evaluate('!JMLate.done')
         el = pg.locator(sel).first
-        if not await el.count(): check(SCHOOL != '' , name + ': 누를 것이 화면에 없음(' + sel + ')' + (' — 이 학교에는 없는 물건' if SCHOOL else '')); return
+        if not await el.count() or not await el.bounding_box(): check(SCHOOL != '' , name + ': 누를 것이 화면에 없음(' + sel + ')' + (' — 이 학교에는 없는 물건' if SCHOOL else '')); return
         bx = await el.bounding_box()
         await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
         held = await pg.evaluate(BIG)

@@ -131,7 +131,7 @@ async def offline_windows(c, tag):
         opened = []
         for bid, js in [('btn_calendar', "!!(window.JMBoard && JMBoard.modalName()) || !!document.querySelector('[class*=\"cb-\"]')"), ('btn_dayopen', "!!document.querySelector('[class*=\"do-\"]')"), ('btn_stats', "!!(window.JMStats && JMStats.isOpen())")]:
             if not await pg.evaluate("document.getElementById('bar').classList.contains('open')"): await pg.evaluate("document.getElementById('barHandle') && 0"); 
-            el = pg.locator('.bar-btn[data-id="%s"]' % bid).first
+            if SCHOOL and not await pg.locator('.bar-btn[data-id="%s"]' % bid).count(): continue   # 이 학교에는 없는 단추
             await pg.evaluate("(id)=>document.querySelector('.bar-btn[data-id=\"' + id + '\"]').click()", bid)
             ok = False
             for i in range(25):
@@ -220,7 +220,8 @@ async def main():
         t0 = time.time(); await pg.evaluate('JMBoard.checkVersion()'); ok = await moved(pg, v2)
         check(ok, '(2) 켜 둔 화면이 저절로 %s → %s (%.0f초, 손댄 지 20초 규칙 포함)' % (v1, v2, time.time() - t0))
         m = await pg.evaluate(MARKS); check(same(m, 'B', v2), '(2) 다섯 파일 모두 판 N+1 ' + str(m))
-        got = [f for f in files_of(log()) if not f.startswith('img/mascot/')]   # 캐릭터 움직임 그림은 그 순간 처음 필요해진 것일 수 있어요; want = sorted([f for k, f in FILES.items() ] + ['js/api/weather-data.js', 'js/api/weather-data-bridge.js'])
+        got = [f for f in files_of(log()) if not f.startswith('img/mascot/')]   # 캐릭터 움직임 그림은 그 순간 처음 필요해진 것일 수 있어요
+        want = sorted([f for k, f in FILES.items() ] + ['js/api/weather-data.js', 'js/api/weather-data-bridge.js'])
         check(got == want, '(2) 새로 받은 ?v= 파일은 바뀐 것뿐 %d개: %s' % (len(got), ', '.join(got))); noerr(errs, '(2)')
         await pg.wait_for_function('navigator.serviceWorker.controller.scriptURL.indexOf(APP_V) > 0', timeout=40000); await warm(pg, True); keys = await pg.evaluate(KEYS)
         old = [k for k in keys if v1 in k]; one = [k for k in keys if k.startswith(FILES['core'] + '?')]

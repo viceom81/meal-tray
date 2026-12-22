@@ -21,6 +21,7 @@
 
   function wipe() { if (global.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf(PREFIX) === 0) caches.delete(k); }); }).catch(function () {}); }
   function turnOff() {
+    try { if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'jm-off' }); } catch (e) {}
     navigator.serviceWorker.getRegistrations().then(function (rs) {
       return Promise.all(rs.filter(function (r) { return r.scope === scope; }).map(function (r) { return r.unregister(); }));
     }).catch(function () {}).then(function () { wipe(); setTimeout(wipe, 5000); }); // 풀리는 사이 담긴 것까지 한 번 더 지워요

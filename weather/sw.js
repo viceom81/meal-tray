@@ -27,6 +27,7 @@ var FIRST = /\.(?:css|m?js|png|jpe?g|webp|gif|svg|ico|woff2?)$/i; // 「보관�
 var RE_HASH = /^h[0-9a-f]{8}$/, RE_VER = /^(\d{8})-(\d+)$/;
 var MAP_FILE = 'asset-map.json';
 var INDEX = SCOPE.href + 'index.html', NEXT = SCOPE.href + 'index.html?jm-next'; // 첫 화면 「쓰는」 칸 · 「대기」 칸(③)
+var OFF = false;
 var CODE = /\.(?:css|m?js)$/i;
 var NAV_WAIT = 4000; // 첫 화면: 응답이 이만큼 늦으면(무선이 느림) 보관본을 먼저 보여요. 새 판은 켜진 뒤 자동 확인이 받아요.
 var MAP_WAIT = 2500; // 지문표를 이만큼 기다려도 안 오면 이번 요청은 표 없이
@@ -155,7 +156,7 @@ function bypass(req) { return req.cache === 'reload' || req.cache === 'no-store'
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
-  if (req.method !== 'GET' || req.headers.has('range')) return;
+  if (OFF || req.method !== 'GET' || req.headers.has('range')) return;
   var url; try { url = new URL(req.url); } catch (x) { return; }
   if (!mine(url) || !isShell(url)) return;
   var key = keyFor(req, url), nav = req.mode === 'navigate';
@@ -247,6 +248,7 @@ function prune(c, used) {
 self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.type === 'jm-skip') { self.skipWaiting(); return; } // 기다리고 있는 새 워커에게: 지금 바꿔요
+  if (d.type === 'jm-off') { OFF = true; return; }         // 끄는 중: 이 화면이 닫힐 때까지 더 보관하지 않아요
   if (d.type !== 'jm-warm' || !Array.isArray(d.urls)) return;
   hold(e, open().then(function (c) {
     var used = {}, first = d.urls.slice(0, 800);
