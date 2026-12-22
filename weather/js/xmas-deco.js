@@ -92,7 +92,7 @@
     // 칸 좌표(이정표 SVG 145×213 기준): 제목 x14 y30 w116 h46 · 알약 x42 y78 w77 h20 · 「크리스마스까지」 x13 y127 w118 h18 · 「D-」 x17 y147 w42 h24 · 숫자 x61 y145 w58 h28
     function slot(c, x, y, w, h, fs, txt, id) { return '<span class="t ' + c + '"' + (id ? ' id="' + id + '"' : '') + ' style="left:' + (x / 1.45) + '%;top:' + (y / 2.13) + '%;width:' + (w / 1.45) + '%;height:' + (h / 2.13) + '%;font-size:' + (fs * 0.5).toFixed(1) + 'px">' + txt + '</span>'; }
     sg.innerHTML = '<img alt="" decoding="async" src="' + BASE + 'signpost.svg?v=' + V + '">' +
-      slot('a', 14, 30, 116, 46, 17.5, '크리스마스<br>놀이터') + slot('b', 42, 78, 77, 20, 12, '눌러 보세요') +
+      slot('a', 14, 30, 116, 46, 17.5, '크리스마스<br>놀이터') + slot('b', 42, 78, 77, 20, 12, '▶ 눌러요') +
       slot('c', 13, 127, 118, 18, 12.5, '크리스마스까지') + slot('d', 17, 147, 42, 24, 23, 'D-', 'xmasDm') + slot('e', 61, 145, 58, 28, 27, '', 'xmasDn') +
       '<button class="go" type="button" aria-label="크리스마스 놀이터 열기"></button>';
     sg.querySelector('.go').addEventListener('click', function (e) { e.stopPropagation(); if (global.JMXmasPlay) global.JMXmasPlay.open(); });

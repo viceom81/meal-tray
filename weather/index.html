@@ -67,6 +67,10 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <link rel="stylesheet" href="css/tour.css?v=20261222-40"><!-- 둘러보기 모드 띠·안내 · 개발자 탭 둘러보기 주소 -->
 <link rel="stylesheet" href="css/feedback.css?v=20261222-40"><!-- 「개발자에게 의견 보내기」 창(설정 맨 아래) -->
 <link rel="stylesheet" href="css/settings-transfer.css?v=20261222-40"><!-- 「이 교실 설정 옮기기」 창(설정 맨 아래: 내보내기·가져오기·처음 상태로) -->
+<link rel="stylesheet" href="css/dock.css?v=20261222-40"><!-- 화면 맨 아래 「아래 메뉴」(늘 보이는 얇은 줄) -->
+<link rel="stylesheet" href="css/big-text.css?v=20261222-40"><!-- 첫 화면 작은 글자 키우기 · 통계 창 머리 줄 -->
+<link rel="stylesheet" href="css/tap-hint.css?v=20261222-40"><!-- 「▶ 눌러요」 표시 한 가지 모양 -->
+<link rel="stylesheet" href="css/close-kit.css?v=20261222-40"><!-- 「닫기」 한 벌: 오른쪽 위 ✕ 72px·같은 자리 + 큰 화면 아래 가운데 「닫기」 자리 비우기(맨 뒤에 불러요) -->
 </head>
 <body>
 <div id="stage">
@@ -83,7 +87,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
   <div class="layer" id="sceneLayer">
     <button type="button" id="skyObj" class="sky-obj" aria-haspopup="dialog">
       <span id="skyArt" class="sky-art" aria-hidden="true"></span>
-      <span class="sky-hint" aria-hidden="true"><svg class="sky-th" id="skyTh" viewBox="0 0 40 100" aria-hidden="true"></svg><b id="skyTemp" class="sky-temp">–°</b><span class="sky-tap">눌러 보세요</span></span>
+      <span class="sky-hint" aria-hidden="true"><svg class="sky-th" id="skyTh" viewBox="0 0 40 100" aria-hidden="true"></svg><b id="skyTemp" class="sky-temp">–°</b><span class="sky-tap">눌러요</span></span>
     </button>
 
     <button type="button" id="neon" class="neon">
@@ -130,6 +134,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
       <button type="button" class="snd-row" role="switch" data-k="chime"><span>버튼 소리</span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row" role="switch" data-k="bell"><span>수업 종 <small>(딩동)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="visRow" role="switch" aria-checked="true"><span>방문자 수 보이기 <small>(왼쪽 아래)</small></span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="snd-row on" id="dkRow" role="switch" aria-checked="true"><span>아래 메뉴 항상 보이기 <small>(날씨·급식·시간표·달력)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="sgRow" role="switch" aria-checked="true"><span>메시지함 보이기 <small>(기둥 우체통)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="ecRow" role="switch" aria-checked="true"><span>행사 방송 연출 <small>(캐릭터가 안내판 설치)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="rcRow" role="switch" aria-checked="true"><span>쉬는 시간 안내창 <small>(쉬는 시간마다)</small></span><i class="sw" aria-hidden="true"></i></button>
@@ -166,7 +171,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
       <span id="ledEx" class="led-ex">예시</span>
       <span id="ledMode" class="led-mode" hidden>교사용</span>
       <span class="led-win" aria-hidden="true"><span id="ledTrack" class="led-track"></span></span>
-      <span class="led-hint" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8F1FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.8-2.4L3.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg>달력</span>
+      <span class="led-hint" aria-hidden="true">달력<span class="lh-more">&nbsp;눌러요</span></span>
     </button>
 
     <!-- 시간별 날씨 띠: 하단 바의 '날씨' 버튼으로 열어요 -->
@@ -243,6 +248,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/recess.js?v=20261222-40"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
 <script src="js/visitors.js?v=20261222-40"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
 <script src="js/class-stats-sync.js?v=20261222-40"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
+<script src="js/dock.js?v=20261222-40"></script><!-- 화면 맨 아래 「아래 메뉴」: 날씨·급식·시간표·달력·더보기·소리(설정 「아래 메뉴 항상 보이기」) -->
 <script src="js/modal-safe.js?v=20261222-40"></script><!-- 큰 창이 열리면 아래 가운데 「닫기」 -->
 <script src="js/back-nav.js?v=20261222-40"></script><!-- 왼쪽 위 「◀ 뒤로」 + 기기 뒤로 가기 연동(modal-safe 뒤) -->
 <script src="js/touch-min.js?v=20261222-40"></script><!-- 작은 화면 단추 크기 -->

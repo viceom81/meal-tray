@@ -44,7 +44,7 @@ with sync_playwright() as p:
     settle(pg)
     bd = pg.evaluate(BOARD)
     check(bd is not None and bd['thumb'] == 240, '① 벽걸이 세로 모니터 + 1쪽 작은 그림(240px webp)이 보임')
-    check(bd and bd['head'] == '정문 PBS · 12월' and bd['rule'] == '식사도구로 스스로(바르게) 먹어요' and bd['dots'] == 4 and bd['chip'] == '눌러서 보기', '① 헤더·이달의 학교규칙·쪽 점 4개·「눌러서 보기」: %s' % str(bd and (bd['head'], bd['rule'])))
+    check(bd and bd['head'] == 'PBS' and bd['rule'] == '식사도구로 스스로(바르게) 먹어요' and bd['dots'] == 4 and bd['chip'] == '눌러요', '① 큰 머리판 「PBS」·이달의 학교규칙(작은 화면에서는 숨김, 큰 창에서 읽어요)·쪽 점 4개·「▶ 눌러요」: %s' % str(bd and (bd['head'], bd['rule'])))
     check(bd and '정문 PBS 게시판' in bd['aria'] and '눌러서' in bd['aria'], '① 이름 붙이기(aria-label): ' + (bd['aria'] if bd else ''))
     check(bd and bd['w'] >= 70 and bd['h'] >= 140 and bd['w'] <= 80 and bd['h'] <= 160 and 0 < bd['x'] and bd['x'] + bd['w'] < 1920 and bd['y'] + bd['h'] < 1080, '① 누르는 영역 큼·화면 안: %s' % ({k: round(bd[k]) for k in 'xywh'} if bd else None))
     check(not any(re.search(r'/pbs/[^/]+/(p\d+\.webp|pbs\.pdf)', u) for u in REQ), '① 쪽 이미지·PDF 는 창 열기 전에 받지 않음(지연 로딩)')

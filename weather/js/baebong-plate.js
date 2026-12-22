@@ -226,7 +226,7 @@
         btn.classList.remove('bb-set');
         board.removeAttribute('data-bb');
         var uim = board.querySelector('.cp-img');
-        if (uim && /classplate\/unset\.png/.test(uim.getAttribute('src') || '')) board.innerHTML = '<span class="np np--fluid"><span class="cp-ask">우리 반을<br>입력해요</span><span class="cp-tap">' + HAND + '눌러요</span></span>'; // 정문 모양 그림(unset.png) 대신 글씨 명패
+        if (uim && /classplate\/unset\.png/.test(uim.getAttribute('src') || '')) board.innerHTML = '<span class="np np--fluid"><span class="cp-ask">우리 반을<br>입력해요</span><span class="cp-tap">눌러요</span></span>'; // 정문 모양 그림(unset.png) 대신 글씨 명패
         var np = board.querySelector('.np');
         if (np && !np.querySelector(':scope > .bb-frame')) np.insertAdjacentHTML('afterbegin', frameSvg());
       }

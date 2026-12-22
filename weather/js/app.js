@@ -1395,6 +1395,7 @@
     voicePref: function (on) { if (on != null) { if (on && !P.master) { P.master = true; SP_KINDS.forEach(function (k) { P[k] = k === 'voice'; }); } P.voice = !!on; savePrefs(); applySoundPrefs(); renderSpk(); } var E = EP(); return !!(E.master && E.voice); },
     ctlReload: function (kind, n) { ctlReload(kind, n); }, // 폰 관리자 앱의 새로고침·강제 재시작 신호(js/remote-ctl.js) // 안내 멘트 켜기·끄기(js/mascot-voice-toggle.js 하단 바 스위치) — 모두 꺼져 있었으면 멘트만 켜요
     offDay: function (d) { return offDay(d); },
+    soundAll: function () { if (WS && !WS.isReady()) initSound(); return toggleAllSound(true); }, soundState: function () { return { level: soundLevel(), fixed: !!ctlFixed('master') }; }, // 아래 메뉴(js/dock.js)의 소리 단추
     duck: function (on) { try { if (on) { if (ready()) WS.mute(true); if (window.speechSynthesis) speechSynthesis.cancel(); } else applySoundPrefs(); } catch (e) {} }, // 전체 화면 동요 재생 중 배경 소리·음성 안내를 잠시 끄고(true) 끝나면 되돌려요(false)
     refreshNeon: function () { S.bellKey = null; renderNeon(false); },
     feature: function (id) { // 반 명패 창(js/class-plate.js)의 바로가기: 하단 바 버튼과 같은 창을 열어요
@@ -1448,6 +1449,16 @@
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
   }
 
+  // 「소리 모두 끄기 / 다시 켜기」 한 곳: 설정 창의 큰 단추(#sndAll)와 아래 메뉴(js/dock.js)의 소리 단추가 같이 써요.
+  // byLevel = true(아래 메뉴): 지금 아무 소리도 안 나는 상태면 한 번에 켜요(전체는 켜져 있는데 종류가 모두 꺼진 때도).
+  function toggleAllSound(byLevel) {
+    if (ctlFixed('master')) { renderSpk(); return false; } // 폰 관리자 앱이 정한 동안은 이 기기에서 못 바꿔요
+    if (byLevel) P.master = soundLevel() === 'off'; else P.master = !P.master;
+    if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
+    savePrefs(); applySoundPrefs();
+    if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
+    return true;
+  }
   function bindSndMenu() {
     var m = $('sndMenu');
     m.addEventListener('pointerdown', armSnd);
@@ -1461,13 +1472,7 @@
         if (k === 'voice' && P.voice) speak(VL('voiceOn') || '음성 안내를 켰어요');
       });
     });
-    $('sndAll').addEventListener('click', function () {
-      if (ctlFixed('master')) { renderSpk(); return; } // 폰 관리자 앱이 정한 동안은 이 기기에서 못 바꿔요
-      P.master = !P.master;
-      if (P.master && soundLevel() === 'off') SP_KINDS.forEach(function (k) { P[k] = true; }); // 하나도 안 켜져 있으면 모두 켜기
-      savePrefs(); applySoundPrefs();
-      if (P.master) { chime(); speak(VL('soundOn') || '소리를 켰어요'); }
-    });
+    $('sndAll').addEventListener('click', function () { toggleAllSound(); });
     var vol = $('sndVol');
     vol.addEventListener('input', function () { if (ctlFixed('volume')) { renderSpk(); return; } P.volume = Math.max(0, Math.min(1, vol.value / 100)); $('sndVolTxt').textContent = vol.value; if (ready()) WS.setVolume(EP().volume); armSnd(); });
     vol.addEventListener('change', function () { savePrefs(); chime(); });

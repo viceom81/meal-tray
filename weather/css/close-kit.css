@@ -1,0 +1,85 @@
+/* close-kit.css — 「닫기」 한 벌(모든 창에서 같은 모양·같은 자리) · 정문학교 상황판
+ *
+ * ① 오른쪽 위 ✕ : 지름 72px 원 · 흰 바탕 · 짙은 하늘색 테두리 4px · 짙은 회색 ✕ · 창 모서리에서 안쪽으로 24px.
+ *    창마다 달랐던 크기(58·64·72px)·테두리 색(8가지)·자리(13~150px)를 아래 변수 하나로 맞춰요.
+ *    새 창을 만들 때는 닫기 단추에 class="jm-x" 만 달면 같은 모양이 돼요(자리는 창 상자에 position 이 있어야 해요).
+ *    뜻이 다른 글자 단추(급식 「상황판으로」·급식판 「닫기」·에이랩 실행 「닫기 ×」)는 글자를 그대로 두고 높이 72px·같은 거리만 맞춰요.
+ * ② 아래 가운데 「✕ 닫기」(js/modal-safe.js) : 큰 화면에서 모든 창에. 높이 72px · 폭 260px(무대 기준) · 화면 세로 92% 자리.
+ *    html.ms-big 인 동안 창은 아래 88px(--ms-room)을 비워요 — 창 종류마다 한 줄씩(아래 「자리 비우기」).
+ * 끄기: ②만 config.js bottomClose: false 또는 ?bottomclose=off (그러면 html.ms-big 이 안 붙어 창 크기도 예전 그대로).
+ */
+:root { --jm-x-size: 72px; --jm-x-gap: 24px; --jm-x-line: #0A7FB0; --jm-x-ink: #333B45; --ms-room: 88px;
+  --jm-x-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333B45' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
+
+/* ── ① 오른쪽 위 ✕ : 모양 ── */
+.jm-x,
+:is(#stage .modal-box .m-x, .gl-x, .st-x, .sg-x, .ttu-x, .snd-x, .jfb-x, .lk-x, .wa-x, .fsu-x, .btd-x),
+.sf-bar .sf-x {
+  width: var(--jm-x-size); height: var(--jm-x-size); min-width: var(--jm-x-size); flex: none; box-sizing: border-box; padding: 0;
+  border: 4px solid var(--jm-x-line); border-radius: 50%; background: #FFF var(--jm-x-glyph) center / 36px 36px no-repeat; box-shadow: none;
+  color: transparent; font-size: 0; line-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.jm-x > *,
+:is(#stage .modal-box .m-x, .gl-x, .st-x, .sg-x, .ttu-x, .snd-x, .jfb-x, .lk-x, .wa-x, .fsu-x, .btd-x) > *,
+.sf-bar .sf-x > * { display: none !important; }
+.jm-x:active, :is(#stage .modal-box .m-x, .gl-x, .st-x, .sg-x, .ttu-x, .snd-x, .jfb-x, .lk-x, .wa-x, .fsu-x, .btd-x):active, .sf-bar .sf-x:active { transform: scale(.94); }
+.jm-x:focus-visible, :is(#stage .modal-box .m-x, .gl-x, .st-x, .sg-x, .ttu-x, .snd-x, .jfb-x, .lk-x, .wa-x, .fsu-x, .btd-x):focus-visible, .sf-bar .sf-x:focus-visible { outline: 5px solid #FFB000; outline-offset: 3px; }
+
+/* ── ① 오른쪽 위 ✕ : 자리(창 모서리에서 24px) — 머리 줄에서 꺼내 창 상자 기준으로 놓고, 머리 줄은 그만큼 오른쪽을 비워요 ── */
+#stage .modal-box .m-x, .gl-box .gl-head > .gl-x, .st > .st-head .st-x, .sg-box > .sg-head > .sg-x {
+  position: absolute; right: var(--jm-x-gap); top: var(--jm-x-gap); margin: 0; z-index: 6; }
+#stage .modal-box :is(.m-head, .cb-head, .dsc-head, .do-head), .gl-box .gl-head, .sg-box > .sg-head { min-height: var(--jm-x-size); padding-right: 86px; box-sizing: border-box; }
+.st > .st-head .st-acts { padding-right: 78px; }
+/* 그 밖의 창(머리 줄 이름이 다른 것: PBS 게시판 등): ✕ 를 품은 줄이면 같은 규칙 */
+#stage .modal-box :has(> .m-x) { min-height: var(--jm-x-size); padding-right: 86px; box-sizing: border-box; }
+/* 에이랩: 프로그램 실행 창(.gl-run, 위 층)이 뜨면 그 창의 「닫기 ×」가 대신해요 — ✕ 는 실행 창 아래 층에 */
+.gl-box .gl-head > .gl-x { z-index: 1; }
+/* 하루 열기: 안쪽 상자(.do-wrap)가 기준이라 창 안쪽 여백(위 26 · 옆 36)만큼 빼 줘요 */
+#stage .modal-box.do-box .m-x { right: calc(var(--jm-x-gap) - 36px); top: calc(var(--jm-x-gap) - 26px); }
+/* 활동 창(온도계·옷차림·날씨 고르기·옷 입히기·달력 활동)의 ✕: 활동마다 크기는 그대로(더 커요) 두고 테두리·✕ 모양만 같게 */
+:is(.jmth .th-round, .jmof .of-round, .jmwq .wq-round, .jmdu .du-round, .jmcal .jc-round)[data-act="close"] { border-color: var(--jm-x-line); background: #FFF var(--jm-x-glyph) center / 50% 50% no-repeat; }
+:is(.jmth .th-round, .jmof .of-round, .jmwq .wq-round, .jmdu .du-round, .jmcal .jc-round)[data-act="close"] > * { display: none !important; }
+/* 날씨·활동 틀(위쪽 바): ✕ 가 바의 오른쪽 끝 둥근 자리를 꽉 채워요(왼쪽 끝 「◀ 뒤로」와 짝) */
+.sf-bar .sf-x { margin: -5px -13px -5px 4px; }
+/* 설정 창: 머리 줄 안에서 */
+#stage .snd-x { margin: -4px -4px -4px 0; }
+/* 글자 단추(뜻이 달라 글자는 그대로): 높이만 72px */
+.tl-x, .gl-runbar [data-act="runclose"] { height: var(--jm-x-size); min-height: var(--jm-x-size); box-sizing: border-box; }
+
+/* ── ② 아래 가운데 큰 「✕ 닫기」 ── */
+.ms-close.big { --ms-s: 1; left: 50%; bottom: 8px; transform: translateX(-50%);
+  height: max(46px, calc(72px * var(--ms-s))); min-width: max(150px, calc(260px * var(--ms-s))); padding: 0 calc(30px * var(--ms-s));
+  border: max(3px, calc(4px * var(--ms-s))) solid var(--jm-x-line); background: #FFF; color: var(--jm-x-ink);
+  font: 400 max(20px, calc(36px * var(--ms-s)))/1 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; letter-spacing: 1px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+html.ms-big .ms-close.big { height: max(46px, calc(72px * var(--ms-s))); min-width: max(150px, calc(260px * var(--ms-s))); }
+.ms-close.big:active { transform: translateX(-50%) scale(.96); }
+.ms-close.big:focus-visible { outline: 5px solid #FFB000; outline-offset: 3px; }
+@media (hover: hover) { .ms-close.big:hover { background: #EAF7FD; } }
+@media print { .ms-close { display: none !important; } }
+
+/* 활동 창처럼 화면 아래까지 덮지 않는 창: 「닫기」 뒤 띠(아래 88px)를 창 바탕색으로 채우고, 그 아래 장면이 눌리지 않게 막아요(js/modal-safe.js 가 색을 정해요) */
+.ms-strip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147481999; background: transparent; }
+.ms-strip[hidden] { display: none; }
+/* 창이 열린 동안 아래 메뉴(css/dock.css)는 숨어요 — 「닫기」와 같은 자리라서요 */
+html.ms-on .dock { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
+
+/* ── ② 자리 비우기: 큰 화면에서는 창이 아래 88px 을 쓰지 않아요(무대 1080 → 창은 992 까지) ── */
+html.ms-big #stage .modal-box { top: calc(50% - 44px); max-height: 976px; }
+html.ms-big #stage .modal-box.bun-box { top: 8px; max-height: 976px; }
+html.ms-big #stage .modal-box.day-box { top: 12px; max-height: 972px; }
+html.ms-big #stage .modal-box.tt-box { top: 12px; max-height: 972px; }
+html.ms-big #stage .modal-box.cb-box { height: 976px; max-height: 976px; }
+html.ms-big #stage .modal-box.dust-box { gap: 8px; padding-top: 14px; padding-bottom: 14px; }   /* 내용이 1000px 에 꼭 맞던 창: 사이를 조금 줄여요 */
+html.ms-big .gl-box { top: 8px; height: 976px; }
+html.ms-big .st { padding-bottom: calc(var(--ms-room) + 8px); }
+html.ms-big .tl-box { top: calc(50% - 44px); height: 968px; }
+html.ms-big .sg-box { top: calc(50% - 44px); max-height: 976px; }
+html.ms-big .ttu-wiz { padding-bottom: calc(var(--ms-room) + 16px); }
+html.ms-big .fsu-wrap { padding-bottom: calc(var(--ms-room) + 10px); }   /* 특수학급 교실 정하기(프로필에 specialClass 가 있는 학교) */
+html.ms-big #stage .jmcal, html.ms-big:not(.sf-on) #stage :is(.jmth, .jmof, .jmwq, .jmdu) { bottom: var(--ms-room); }
+html.ms-big .gl-run:not(.fs) { top: 8px; height: 976px; }
+html.ms-big .ttu-panel { top: calc(50% - 44px); max-height: 976px; }
+/* 화면에 붙는(position: fixed) 활동 창: 화면 좌표로 그만큼(--ms-room-v = 88px × 무대 배율) 비워요. 날씨 틀(sf-on) 안에서는 틀이 이미 줄여 줘요 */
+html.ms-big:not(.sf-on) :is(.lk-root, .wa-root, .da-pick) { padding-bottom: calc(var(--ms-room-v, 88px) + env(safe-area-inset-bottom, 0px)); }
+/* 반 고르기 마법사: ✕ 를 창 오른쪽 모서리에서 24px 로(위쪽은 사용자 탭 줄 아래 그대로) */
+.ttu-wiz .ttu-top > .ttu-x { margin-right: -48px; }

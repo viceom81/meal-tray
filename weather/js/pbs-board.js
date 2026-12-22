@@ -50,7 +50,7 @@
       '<span class="pb-bezel"><i class="pb-screw a" aria-hidden="true"></i><i class="pb-screw b" aria-hidden="true"></i>' +
       '<span class="pb-screen"><span class="pb-slides"><img class="pb-s on" alt="" decoding="async" draggable="false"><img class="pb-s" alt="" decoding="async" draggable="false"></span>' +
       '<span class="pb-head" aria-hidden="true"><i></i></span><span class="pb-rule" aria-hidden="true"></span>' +
-      '<span class="pb-dots" aria-hidden="true"></span><span class="pb-chip" aria-hidden="true">눌러서 보기</span></span></span></button>';
+      '<span class="pb-dots" aria-hidden="true"></span></span></span><span class="pb-chip" aria-hidden="true">눌러요</span></button>';   // 「▶ 눌러요」는 화면 밖(아래)에 걸쳐요 — 글자 22px(css/tap-hint.css)
     host.appendChild(root);
     var hit = root.querySelector('.hit');
     hit.addEventListener('click', function () { log('btn', 'pbs_open'); open(); });
@@ -60,7 +60,7 @@
   function show() {
     if (!root || !man) return;
     var hit = root.querySelector('.hit'), im = root.querySelectorAll('.pb-s'), n = man.pages, d = '';
-    root.querySelector('.pb-head i').textContent = '정문 PBS · ' + (man.label || '');
+    root.querySelector('.pb-head i').textContent = 'PBS';   // 작은 화면에는 큰 글자 「PBS」만(예전 「정문 PBS · 12월」 9px 는 읽을 수 없었어요) — 달·약속 글은 누르면 큰 창에서
     root.querySelector('.pb-rule').textContent = man.rule || man.title || '';
     for (var k = 0; k < n; k++) d += '<b' + (k ? '' : ' class="on"') + '></b>';
     root.querySelector('.pb-dots').innerHTML = d;
