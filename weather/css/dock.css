@@ -1,0 +1,39 @@
+/* dock.css — 화면 맨 아래 「아래 메뉴」(js/dock.js): 늘 보이는 얇은 반투명 줄 하나
+   · 무대 좌표(1920×1080) 안. 높이 80px(단추 72px) — 쉬는 시간 안내창(아래 82px)·화분·신호등 받침보다 아래, 방문자 수(왼쪽)·정이무니(오른쪽) 사이 가운데.
+   · 단추: 72px 이상 × 150px 이상, 사이 12px, 글자 24px(짙은 회색 #2B2B2B, 흰 판 위 대비 12:1 이상).
+   · 전체 메뉴 바(#bar.open)가 올라오면 숨고, 창(#modal 등)은 이 줄보다 위 층이라 창 뒤로 가요. */
+.dock { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; height: 80px; padding: 4px 14px; border-radius: 22px 22px 0 0;
+  background: rgba(255,255,255,0.86); box-shadow: 0 -3px 14px rgba(30,50,80,0.14), inset 0 0 0 2px rgba(255,255,255,0.9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  transition: opacity .3s ease, transform .3s ease, visibility 0s; }
+.dock[hidden] { display: none; }
+/* 전체 메뉴 바가 올라와 있는 동안은 숨어요(바가 같은 자리를 써요) */
+#bar.open ~ .dock { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-50%) translateY(30px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
+.dk-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
+  min-width: 150px; height: 72px; margin: 0; padding: 0 16px 0 12px; border: 0; border-radius: 18px; background: transparent; color: #2B2B2B; cursor: pointer;
+  font: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s, background .2s; }
+.dk-btn img, .dk-btn svg { width: 46px; height: 46px; flex: none; display: block; pointer-events: none; }
+.dk-btn span { font-size: 24px; line-height: 1; white-space: nowrap; color: #2B2B2B; pointer-events: none; }
+.dk-btn.press, .dk-btn:active { transform: scale(.95); background: rgba(0,176,240,0.14); }
+.dk-btn:focus-visible { outline: 4px solid #FFB000; outline-offset: -2px; }
+@media (hover: hover) { .dk-btn:hover { background: rgba(0,176,240,0.10); } }
+.dk-more { color: #0A6C97; }
+.dk-more svg { width: 38px; height: 38px; margin: 0 4px; }
+.dk-gap { flex: none; width: 2px; height: 44px; border-radius: 2px; background: rgba(60,80,110,0.16); }
+/* 소리 단추: 켜짐 = 파란 스피커(오른쪽 위 설정 단추와 같은 색) · 꺼짐 = 회색 판 + ✕ 스피커 */
+.dk-snd { color: #0A5F86; }
+.dk-snd svg { width: 40px; height: 40px; }
+.dk-snd .dk-soff, .dk-snd.off .dk-son { display: none; }
+.dk-snd.off .dk-soff { display: block; }
+.dk-snd.off { background: #E9EDF1; color: #4A5560; box-shadow: inset 0 0 0 2px #C6CED6; }
+.dk-snd.off span { color: #3C4650; }
+body.calm .dock, body.calm #bar.open ~ .dock { transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .dock, .dk-btn { transition: none; } #bar.open ~ .dock { transform: translateX(-50%); } }
+/* 폰·폴드 작은 화면: 다른 단추와 같은 최소 터치 크기(css/touch-min.css 의 --jm-need) — 아래쪽 기준이라 위로 자라요 */
+@media (max-width: 1100px), (max-height: 620px) {
+  html:not([data-touchmin="off"]) .dock { height: calc(max(72px, var(--jm-need, 0px)) + 8px); }
+  html:not([data-touchmin="off"]) .dk-btn { height: max(72px, var(--jm-need, 0px)); }
+}
+@media print { .dock { display: none !important; } }

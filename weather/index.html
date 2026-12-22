@@ -66,6 +66,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <link rel="stylesheet" href="css/anim-cards.css?v=20261222-40"><link rel="stylesheet" href="css/thermo-diff.css?v=20261222-40"><link rel="stylesheet" href="css/hangul-flip.css?v=20261222-40"><link rel="stylesheet" href="css/hangul-dial.css?v=20261222-40"><link rel="stylesheet" href="css/dust-activity.css?v=20261222-40"><!-- 미세먼지 고르기 -->
 <link rel="stylesheet" href="css/tour.css?v=20261222-40"><!-- 둘러보기 모드 띠·안내 · 개발자 탭 둘러보기 주소 -->
 <link rel="stylesheet" href="css/feedback.css?v=20261222-40"><!-- 「개발자에게 의견 보내기」 창(설정 맨 아래) -->
+<link rel="stylesheet" href="css/dock.css?v=20261222-40"><!-- 화면 맨 아래 「아래 메뉴」(늘 보이는 얇은 줄) -->
 </head>
 <body>
 <div id="stage">
@@ -129,6 +130,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
       <button type="button" class="snd-row" role="switch" data-k="chime"><span>버튼 소리</span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row" role="switch" data-k="bell"><span>수업 종 <small>(딩동)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="visRow" role="switch" aria-checked="true"><span>방문자 수 보이기 <small>(왼쪽 아래)</small></span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="snd-row on" id="dkRow" role="switch" aria-checked="true"><span>아래 메뉴 항상 보이기 <small>(날씨·급식·시간표·달력)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="sgRow" role="switch" aria-checked="true"><span>메시지함 보이기 <small>(기둥 우체통)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="ecRow" role="switch" aria-checked="true"><span>행사 방송 연출 <small>(캐릭터가 안내판 설치)</small></span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="snd-row on" id="rcRow" role="switch" aria-checked="true"><span>쉬는 시간 안내창 <small>(쉬는 시간마다)</small></span><i class="sw" aria-hidden="true"></i></button>
@@ -241,6 +243,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/recess.js?v=20261222-40"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
 <script src="js/visitors.js?v=20261222-40"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
 <script src="js/class-stats-sync.js?v=20261222-40"></script><!-- 반별 사용 통계 보내기(숫자만, 설정에서 끌 수 있어요) -->
+<script src="js/dock.js?v=20261222-40"></script><!-- 화면 맨 아래 「아래 메뉴」: 날씨·급식·시간표·달력·더보기·소리(설정 「아래 메뉴 항상 보이기」) -->
 <script src="js/modal-safe.js?v=20261222-40"></script><!-- 큰 창이 열리면 아래 가운데 「닫기」 -->
 <script src="js/back-nav.js?v=20261222-40"></script><!-- 왼쪽 위 「◀ 뒤로」 + 기기 뒤로 가기 연동(modal-safe 뒤) -->
 <script src="js/touch-min.js?v=20261222-40"></script><!-- 작은 화면 단추 크기 -->
