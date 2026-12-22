@@ -58,6 +58,7 @@
   var TTL = (CFG.cacheMinutes || 30) * 60000, DAYS = CFG.days || 40;
 
   // ── 웹 앱 부르기: fetch(Apps Script 는 googleusercontent 로 넘겨 주고 CORS 를 허용해요) → 안 되면 JSONP ──
+  //    비밀번호가 없는 읽기(학생용 소식 등)는 예전 그대로 GET 이에요. 비밀번호가 있는 읽기만 아래 pinGet 으로 가요.
   function qs(o) { return Object.keys(o).filter(function (k) { return o[k] != null && o[k] !== ''; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
   function jsonp(url, ms) {
     return new Promise(function (ok, no) {
@@ -71,22 +72,53 @@
     });
   }
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
-  function get(params, base) {
-    var u = validUrl(base) || apiUrl();
-    if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
-    if (params && params.pin && !params.dev) params = Object.assign({}, params, { dev: devId() });
+  function urlGet(u, params) {
     var url = u + (u.indexOf('?') < 0 ? '?' : '&') + qs(params);
     return withTimeout(fetch(url, { cache: 'no-store', redirect: 'follow' }), 15000)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .catch(function (e) { if (e && e.code) throw e; return jsonp(url, 15000); });
   }
+  // 본문으로 보내기: text/plain → 브라우저 사전 확인(preflight) 없이 보내져요. Apps Script 는 e.postData.contents 로 받아요.
+  //   Apps Script 웹 앱은 302 로 googleusercontent 에 넘겨 주고 거기서 CORS 를 허용해서(redirect:'follow') 답을 읽을 수 있어요
+  //   (시트 저장·메시지함이 이미 이 방식으로 답을 읽어요. 답을 못 읽는 no-cors 는 쓰지 않아요).
+  function rawPost(u, body, ms) {
+    return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), ms || 30000)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  /* 비밀번호가 들어가는 읽기는 주소(GET) 대신 본문(POST)으로(2026-12-22) — 주소에 실으면 방문 기록·서버 기록에 번호가 남을 수 있어요.
+     ① 먼저 번호 없이 「이 서버가 본문 읽기(read)를 아는지」 물어요: POST { action:'msgCaps' } (주소마다 한 번, 6시간 기억 · 이 탭의 기억에만).
+     ② 안다 → POST { action:'read', q:{…}, dev }.  ③ 모른다(다시 배포하기 전의 옛 서버)·물어보기가 실패했다 → 예전처럼 GET 한 번.
+     옛 서버는 read 를 몰라서 「비밀번호가 틀렸다」로 세어 버리기 때문에, 번호를 실은 POST 를 무턱대고 먼저 보내지 않아요(잠금이 걸릴 수 있어서). */
+  var CAPS = {}, CAPS_MS = 6 * 3600000;
+  function readCaps(u) {
+    var c = CAPS[u];
+    if (c && Date.now() - c.at < CAPS_MS) return c.p;
+    c = CAPS[u] = { at: Date.now(), p: null };
+    c.p = rawPost(u, { action: 'msgCaps' }, 8000).then(function (j) { return !!(j && j.ok === true && j.caps && j.caps.read); },
+      function () { if (CAPS[u] === c) delete CAPS[u]; return false; }); // 연결 실패는 기억하지 않아요(다음에 다시 물어요)
+    return c.p;
+  }
+  function pinGet(u, params) {
+    return readCaps(u).then(function (ok) {
+      if (!ok) return urlGet(u, params);
+      return rawPost(u, { action: 'read', q: params, dev: params.dev }, 20000).then(function (j) {
+        if (j && j.ok === false && j.error === 'action') { delete CAPS[u]; return urlGet(u, params); } // 서버가 옛 판으로 되돌아갔을 때
+        return j; // 답이 왔으면(맞든 틀리든) 그대로 — 틀렸다고 GET 으로 한 번 더 보내면 틀린 횟수가 두 번 세어져요
+      }, function () { return urlGet(u, params); });
+    });
+  }
+  function get(params, base) {
+    var u = validUrl(base) || apiUrl();
+    if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
+    if (params && params.pin && !params.dev) params = Object.assign({}, params, { dev: devId() });
+    if (params && params.pin) return pinGet(u, params);
+    return urlGet(u, params);
+  }
   function post(body, base) {
     var u = validUrl(base) || apiUrl();
     if (!u) return Promise.reject(Object.assign(new Error('소식 웹 앱 주소가 아직 없어요.'), { code: 'noapi' }));
     if (body && body.pin && !body.dev) body = Object.assign({}, body, { dev: devId() });
-    // text/plain → 브라우저 사전 확인(preflight) 없이 보내져요. Apps Script 는 e.postData.contents 로 받아요.
-    return withTimeout(fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }), 30000)
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    return rawPost(u, body, 30000);
   }
 
   // ── 받은 안내 보관(30분) ──

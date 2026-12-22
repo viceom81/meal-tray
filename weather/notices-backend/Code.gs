@@ -13,6 +13,8 @@
  *   ?mode=teacher&pin=교사PIN                    + 교사 대상(교사문구·제목·장소·시간)
  *   ?mode=admin&pin=관리자PIN                     모든 줄, 모든 칸 + 시트 주소
  *   &callback=함수이름                             JSONP(선택)
+ *   ※ 비밀번호가 들어가는 읽기는 주소 대신 본문으로도 받아요(2026-12-22): POST { action:'read', q:{ 위 GET 과 같은 칸들 }, dev }
+ *     → 비밀번호가 주소·방문 기록에 남지 않아요. 화면은 POST { action:'msgCaps' } 로 「이 서버가 read 를 아는지」 먼저 묻고, 모르면 예전처럼 GET 으로 보내요.
  * 쓰기 (POST …/exec, 본문은 JSON 문자열, Content-Type: text/plain)
  * 우리 반 시간표 고치기 함께 쓰기(2026-12-02 추가, 예전 동작은 그대로) — 탭 「시간표수정」(저절로 만들어요)
  *   GET  ?action=ttGet&cls=초등-6-1&pin=교사또는관리자PIN   → { ok, cls, data:{overrides,places,manual}|null, at }
@@ -53,6 +55,7 @@ var MAX_TEXT = 300;
 var DEFAULT_DAYS = 40, MAX_DAYS = 120;
 var FAIL_LIMIT = 15, FAIL_WINDOW_SEC = 900; // 한 기기가 15분 동안 PIN을 15번 틀리면 그 기기만 15분 잠금
 var FAIL_GLOBAL_LIMIT = 200; // 모든 기기를 합쳐 15분에 200번 틀리면(기계로 마구 넣는 경우) 잠깐 모두 막아요. 최근에 맞게 넣은 기기는 계속 돼요
+var PIN_NEW_MIN = 8, PIN_NEW_MAX = 32; // 새로 정하거나 바꾸는 관리자 번호의 길이(2026-12-22). 이미 정해 둔 짧은 번호로 들어오는 것은 그대로 받아요(checkPin_ 은 길이를 보지 않아요)
 var REQ_DEV_ = ''; // 이번 요청을 보낸 기기 표시(난수, doGet·doPost 가 채움). 틀린 횟수를 기기별로 세는 데만 써요
 
 /* ───────────── 시트 메뉴 · 처음 설정 ───────────── */
@@ -78,7 +81,7 @@ function setup() {
   }
   var t = askPin_(ui, '교사용 비밀번호', '교실 상황판에서 「교사용」 소식을 볼 때 쓰는 비밀번호예요.\n숫자 4~12자리(6자리 이상 권장).', 4);
   if (t === null) return;
-  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n상황판 「관리」 화면에 들어갈 때 넣는 숫자예요(서버가 확인해요).\n숫자 8~12자리로 정해 주세요. 교사용과는 달라야 해요.', 8);
+  var a = askPin_(ui, '관리자 비밀번호', '안내를 추가·고치·지울 때 쓰는 비밀번호예요.\n상황판 「관리」 화면에 들어갈 때 넣는 번호예요(서버가 확인해요).\n' + PIN_NEW_MIN + '~' + PIN_NEW_MAX + '자리로 정해 주세요. 숫자만 써도 되고 영어 글자를 섞어도 돼요(대문자·소문자를 구별해요).\n숫자만 쓰면 교실 화면의 숫자판으로 누를 수 있어요. 교사용과는 달라야 해요.', PIN_NEW_MIN, true);
   if (a === null) return;
   if (a === t) { ui.alert('관리자 비밀번호는 교사용과 달라야 해요. 다시 실행해 주세요.'); return; }
   PropertiesService.getScriptProperties().setProperties({ TEACHER_PIN: t, ADMIN_PIN: a });
@@ -87,15 +90,20 @@ function setup() {
   ui.alert('저장했어요.\n이제 [배포 → 새 배포 → 웹 앱]으로 배포하고, 나온 주소(…/exec)를 상황판 관리자 화면에 붙여 넣으세요.');
 }
 
-function askPin_(ui, title, msg, min) {
+function askPin_(ui, title, msg, min, alnum) {
   min = min || 4;
   while (true) {
     var r = ui.prompt(title, msg, ui.ButtonSet.OK_CANCEL);
     if (r.getSelectedButton() !== ui.Button.OK) return null;
     var v = String(r.getResponseText() || '').trim();
-    if (/^\d{4,12}$/.test(v) && v.length >= min) return v;
-    ui.alert('숫자 ' + min + '~12자리로 넣어 주세요.');
+    if (alnum ? pinNewOk_(v, min) : (/^\d{4,12}$/.test(v) && v.length >= min)) return v;
+    ui.alert(alnum ? '숫자나 영어 글자로 ' + min + '~' + PIN_NEW_MAX + '자리를 넣어 주세요(띄어쓰기·기호는 안 돼요).' : '숫자 ' + min + '~12자리로 넣어 주세요.');
   }
+}
+/** 새로 정하는 관리자 번호 검사: 숫자·영어 글자만, min(기본 8)~32자리. 번호 자체는 어디에도 기록하지 않아요. */
+function pinNewOk_(v, min) {
+  v = String(v == null ? '' : v);
+  return /^[A-Za-z0-9]+$/.test(v) && v.length >= (min || PIN_NEW_MIN) && v.length <= PIN_NEW_MAX;
 }
 
 /** 안내 탭과 제목 줄이 있는지 확인하고, 빠진 제목은 오른쪽 끝에 붙여요. */
@@ -118,31 +126,36 @@ function doGet(e) {
   var cb = p.callback;
   REQ_DEV_ = devKey_(p.dev);
   try {
-    if (p.action === 'ttGet') return out_(ttGet_(p), cb);
-    if (p.action === 'evtGet') return out_(evtGet_(p), cb);
-    if (p.action === 'visitHit') return out_(visitHit_(p), cb);
-    if (p.action === 'visitGet') return out_(visitGet_(), cb);
-    if (p.action === 'ctlGet') return out_(ctlRoute_({ action: 'ctlGet', rev: p.rev, school: p.school, srev: p.srev }), cb); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만). school·srev 는 허브(2026-12-07)
-    var mode = String(p.mode || 'student');
-    var conf = readSettings_();
-    var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
-    if (mode === 'student') return out_(cachedList_('student', opts), cb);
-    if (mode === 'teacher') {
-      var who = checkPin_(p.pin, ['TEACHER_PIN', 'ADMIN_PIN']);
-      if (!who) return out_({ ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' }, cb);
-      return out_(cachedList_('teacher', opts), cb);
-    }
-    if (mode === 'admin') {
-      if (!checkPin_(p.pin, ['ADMIN_PIN'])) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' }, cb);
-      var res = buildList_('admin', opts);
-      res.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + getSheet_().getSheetId();
-      res.courses = COURSES; res.kinds = KINDS;
-      return out_(res, cb);
-    }
-    return out_({ ok: false, error: 'mode', message: 'mode 는 student, teacher, admin 중 하나예요.' }, cb);
+    return out_(getRoute_(p), cb);
   } catch (err) {
     return out_({ ok: false, error: err.code || 'server', message: String(err.message || err) }, cb);
   }
+}
+
+/** 읽기 한 곳(2026-12-22): 주소로 온 것(doGet)과 본문으로 온 것(doPost 의 action:'read')이 같은 길을 가요. 돌려주는 값은 예전 doGet 과 똑같아요. */
+function getRoute_(p) {
+  if (p.action === 'ttGet') return ttGet_(p);
+  if (p.action === 'evtGet') return evtGet_(p);
+  if (p.action === 'visitHit') return visitHit_(p);
+  if (p.action === 'visitGet') return visitGet_();
+  if (p.action === 'ctlGet') return ctlRoute_({ action: 'ctlGet', rev: p.rev, school: p.school, srev: p.srev }); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만). school·srev 는 허브(2026-12-07)
+  var mode = String(p.mode || 'student');
+  var conf = readSettings_();
+  var opts = { course: normCourseList_(p.course || conf['학교과정필터'] || '전체')[0] || '전체', days: clampDays_(p.days || conf['표시일수']) };
+  if (mode === 'student') return cachedList_('student', opts);
+  if (mode === 'teacher') {
+    var who = checkPin_(p.pin, ['TEACHER_PIN', 'ADMIN_PIN']);
+    if (!who) return { ok: false, error: 'pin', message: '비밀번호가 맞지 않아요.' };
+    return cachedList_('teacher', opts);
+  }
+  if (mode === 'admin') {
+    if (!checkPin_(p.pin, ['ADMIN_PIN'])) return { ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' };
+    var res = buildList_('admin', opts);
+    res.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl() + '#gid=' + getSheet_().getSheetId();
+    res.courses = COURSES; res.kinds = KINDS;
+    return res;
+  }
+  return { ok: false, error: 'mode', message: 'mode 는 student, teacher, admin 중 하나예요.' };
 }
 
 function cachedList_(mode, opts) {
@@ -209,6 +222,11 @@ function doPost(e) {
     if (/^ctl/.test(String(body.action || ''))) return out_(ctlRoute_(body)); // 상황판 원격 제어·메일 알림(2026-12-05)
     if (/^hub/.test(String(body.action || ''))) return out_(hubRoute_(body)); // 통합 관리 허브(2026-12-07): 관리자 열쇠(atk) 필수
     if (body.action === 'ttSet') return out_(ttSet_(body));
+    if (body.action === 'read') { // 비밀번호가 들어가는 읽기를 본문으로(2026-12-22): q 는 GET 주소에 붙이던 칸 그대로. 비밀번호 확인·틀린 횟수 세기는 getRoute_ 안에서 예전과 똑같이 해요
+      var q = {}, src = body.q && typeof body.q === 'object' && !Array.isArray(body.q) ? body.q : {};
+      Object.keys(src).slice(0, 20).forEach(function (k) { if (k !== 'callback' && src[k] != null && typeof src[k] !== 'object') q[k] = String(src[k]).slice(0, 200); });
+      return out_(getRoute_(q));
+    }
     if (!adminAuth_(body)) return out_({ ok: false, error: 'pin', message: '관리자 비밀번호가 맞지 않아요.' });
     if (body.action === 'adminList') return out_(adminListRes_()); // 폰 관리자 앱: 정문소식 전체 목록(atk 또는 PIN, 본문으로만)
     if (body.action === 'evtList') return out_(evtAdminRes_()); // 폰 관리자 앱: 행사 자료 전체 목록(atk 또는 PIN, 본문으로만, 2026-12-05)
@@ -514,12 +532,44 @@ function failGate_(ns, limit) {
   var got = cache.getAll([ns + 'fail:' + dev, ns + 'fail:all', ns + 'ok:' + dev]);
   var mine = +(got[ns + 'fail:' + dev] || 0), all = +(got[ns + 'fail:all'] || 0), trusted = !!got[ns + 'ok:' + dev];
   if (mine >= limit) throw userErr_('locked', '이 기기에서 비밀번호를 여러 번 틀려서 15분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요.');
+  if (all >= FAIL_GLOBAL_LIMIT) failAlert_(cache); // 전체 한도에 닿았어요 → 관리자에게 메일(하루 한 통, 실패해도 조용히)
   if (all >= FAIL_GLOBAL_LIMIT && !trusted) throw userErr_('locked', '비밀번호를 틀린 요청이 너무 많아서 잠깐 막았어요. 15분 뒤에 다시 해 주세요.');
   return { cache: cache, dev: dev, mine: mine, all: all, ns: ns };
 }
 function failMiss_(g) {
   try { g.cache.put(g.ns + 'fail:' + g.dev, String(g.mine + 1), FAIL_WINDOW_SEC); g.cache.put(g.ns + 'fail:all', String(g.all + 1), FAIL_WINDOW_SEC); } catch (e) {}
+  if (g.all + 1 >= FAIL_GLOBAL_LIMIT) failAlert_(g.cache);
   try { Utilities.sleep(Math.min(3000, 300 * (g.mine + 1))); } catch (e) {}
+}
+/** 전체 한도(15분에 FAIL_GLOBAL_LIMIT 번 틀림)에 닿으면 관리자에게 알림 메일 한 통(2026-12-22).
+ *  - 하루(한국 날짜)에 한 통만: 캐시 표시(6시간)로 먼저 거르고, 잠금 안에서 스크립트 속성 FAIL_ALERT_DAY 를 확인해요.
+ *  - 받는 주소: 스크립트 속성 NOTIFY_EMAIL, 없으면 이 웹 앱을 배포한 계정(ntfTo_). 주소는 코드에 적지 않아요.
+ *  - 메일에는 시각과 「틀린 요청이 많았다」는 사실만 넣어요. 넣은 번호·기기 표시·IP 는 넣지 않아요(서버도 번호를 기록하지 않아요).
+ *  - 메일 알림 켜기/끄기(NOTIFY_ON)와 상관없이 보내요(보안 알림). 메일이 실패해도 비밀번호 확인은 그대로 돼요. */
+function failAlert_(cache) {
+  try {
+    cache = cache || CacheService.getScriptCache();
+    if (cache.get('failalert')) return;
+    var day = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'), props = PropertiesService.getScriptProperties();
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(2000)) return;
+    try {
+      if (props.getProperty('FAIL_ALERT_DAY') === day) { try { cache.put('failalert', '1', 21600); } catch (e) {} return; }
+      props.setProperty('FAIL_ALERT_DAY', day); // 먼저 적어요: 메일이 실패해도 같은 날 되풀이하지 않게
+      try { cache.put('failalert', '1', 21600); } catch (e) {}
+    } finally { lock.releaseLock(); }
+    var to = ntfTo_(); if (!to) return;
+    MailApp.sendEmail({
+      to: to, name: '정문 상황판',
+      subject: '[정문 상황판] 비밀번호를 틀린 요청이 너무 많아요(자동 잠금 작동)',
+      body: ['선생님, 상황판 서버가 알려 드려요.', '',
+        Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') + ' 무렵, 15분 동안 비밀번호를 틀린 요청이 ' + FAIL_GLOBAL_LIMIT + '번을 넘었어요.',
+        '누군가 번호를 마구 넣어 보고 있을 수 있어요. 서버가 15분 동안 새 기기의 시도를 막았고, 최근에 맞게 들어온 선생님 기기는 그대로 쓸 수 있어요.', '',
+        '해 두면 좋은 일', '· 관리자 번호가 8자리보다 짧으면 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서 8자리 이상으로 바꿔요.',
+        '· 걱정되면 시트 메뉴 [정문소식 → 메시지 관리자 로그인 모두 끊기]를 눌러 로그인된 기기를 모두 끊어요.', '',
+        '(이 메일은 하루에 한 통만 보내요. 넣은 번호나 기기 정보는 서버에 남기지 않아서 메일에도 없어요.)'].join('\n')
+    });
+  } catch (e) {}
 }
 function failHit_(g) {
   try { if (g.mine) g.cache.remove(g.ns + 'fail:' + g.dev); if (g.dev !== 'old') g.cache.put(g.ns + 'ok:' + g.dev, '1', 21600); } catch (e) {}
@@ -907,29 +957,29 @@ function msgAdminStats_(b) {
  *     msgSend  {token,text}                        관리자에게 건의·메시지 보내기(한도 있음)
  *     msgMine  {token,rev?}                        내 대화만(내 글 + 관리자 답장 + 전체 공지). rev 가 같으면 {same:true}
  *     msgRead  {token}                             내 건의함을 열어 봤다고 표시(관리자에게 「읽음」)
- *   관리자: msgLogin {pin,label} → 서버가 만든 로그인 열쇠(atk, 30일)를 줘요. PIN 은 저장되지 않아요.
+ *   관리자: msgLogin {pin,label} → 서버가 만든 로그인 열쇠(atk, 7일 · 2026-12-22 에 30일에서 줄임)를 줘요. PIN 은 저장되지 않아요.
  *     msgLogout {atk} · msgAdminPoll {atk,rev?} · msgAdminList {atk}
  *     msgAdminAct {atk,op:'read'|'unread'|'ack'|'archive'|'unarchive'|'delete',ids:[…]}
  *     msgAdminSend {atk,to:'uid'|'*',text,re?}     특정 사용자 또는 전체 공지
- * 관리자 PIN: 스크립트 속성 MSG_PIN(메뉴 「메시지 관리자 PIN 설정」, 6자리 이상 권장)이 있으면 그것, 없으면 ADMIN_PIN. */
+ * 관리자 PIN: 스크립트 속성 MSG_PIN(메뉴 「메시지 관리자 PIN 설정」, 새로 정할 때는 8자리 이상)이 있으면 그것, 없으면 ADMIN_PIN. */
 var MSG_SHEET = '메시지', MSGU_SHEET = '메시지사용자', MSGS_SHEET = '메시지세션';
 var MSG_HEADERS = ['id', 'uid', '방향', '시각', '내용', '관리자읽음', '확인', '사용자읽음', '보관', '삭제', '답장대상', '공지', '학교']; // 학교(13열, 2026-12-07 허브): 비면 jeongmun
 var MSGU_HEADERS = ['uid', '해시', '이름', '종류', '만든때', '마지막', '학교']; // 학교(7열, 2026-12-07 허브): 비면 jeongmun
 var MSGS_HEADERS = ['해시', '만든때', '만료', '기기이름'];
 var MSG_MAX_USER = 500, MSG_MAX_ADMIN = 1000, MSG_NAME_MAX = 20;
 var MSG_HOUR_CAP = 6, MSG_DAY_CAP = 20, MSG_MIN_CAP = 30, MSG_HELLO_HOUR = 10, MSG_HELLO_MIN = 20, MSG_USERS_CAP = 400;
-var MSG_SESSION_DAYS = 30, MSG_LIST_CAP = 400, MSG_SCAN_CAP = 3000;
+var MSG_SESSION_DAYS = 7, MSG_LIST_CAP = 400, MSG_SCAN_CAP = 3000;
 var MSG_LOGIN_FAIL_LIMIT = 8, MSG_LOGIN_FAIL_SEC = 900;
 var MSG_BAD = ['시발', '씨발', '씨바', '시바', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '개새끼', '새끼야', '좆', '존나', '지랄', '꺼져', '섹스', '야동', '니애미', '느금마', '엿먹어'];
 
 
 function msgSetup() { // 시트 메뉴: 메시지 관리자 PIN
   var ui = SpreadsheetApp.getUi();
-  var r = ui.prompt('메시지 관리자 PIN', '메시지함(예전 이름 건의함) 메시지를 읽고 답장하고 개발자 노트를 보내는 관리자 PIN이에요(숫자 6~12자리).\n상황판 「관리」 4자리 비밀번호와 다르게 하세요(공개 저장소의 잠금은 4자리라 알아낼 수 있어요).\n비우고 확인하면 PIN을 지우고 관리자 비밀번호(ADMIN_PIN)를 써요.', ui.ButtonSet.OK_CANCEL);
+  var r = ui.prompt('메시지 관리자 PIN', '메시지함(예전 이름 건의함) 메시지를 읽고 답장하고 개발자 노트를 보내는 관리자 PIN이에요(' + PIN_NEW_MIN + '~' + PIN_NEW_MAX + '자리, 숫자만 써도 되고 영어 글자를 섞어도 돼요).\n상황판 「관리」 비밀번호와 다르게 하세요.\n비우고 확인하면 PIN을 지우고 관리자 비밀번호(ADMIN_PIN)를 써요.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   var v = String(r.getResponseText() || '').trim(), props = PropertiesService.getScriptProperties();
   if (!v) { props.deleteProperty('MSG_PIN'); msgRevokeAll(); ui.alert('MSG_PIN 을 지웠어요. 이제 관리자 비밀번호(ADMIN_PIN)로 로그인해요. 로그인 기기는 모두 끊었어요.'); return; }
-  if (!/^\d{6,12}$/.test(v)) { ui.alert('숫자 6~12자리로 넣어 주세요.'); return; }
+  if (!pinNewOk_(v)) { ui.alert('숫자나 영어 글자로 ' + PIN_NEW_MIN + '~' + PIN_NEW_MAX + '자리를 넣어 주세요(띄어쓰기·기호는 안 돼요).'); return; }
   props.setProperty('MSG_PIN', v);
   msgRevokeAll();
   ui.alert('저장했어요. 로그인되어 있던 기기는 모두 끊었어요(다시 PIN으로 로그인).');
@@ -1019,6 +1069,7 @@ function msgUserIn_(b) {
 function msgRoute0_(b) {
   try {
     var a = String(b.action);
+    if (a === 'msgCaps') return { ok: true, caps: { read: 1, pinMin: PIN_NEW_MIN, sessDays: MSG_SESSION_DAYS } }; // 이 서버가 아는 것(비밀 없음, 누구나). 화면이 「read 를 본문으로 보내도 되나」 확인하는 데 써요(2026-12-22)
     if (a === 'msgHello') return msgHello_(b);
     if (a === 'msgSend') return msgSend_(b);
     if (a === 'msgMine') return msgMine_(b);
@@ -1187,7 +1238,7 @@ function msgLogout_(b) {
 }
 function msgAdminPoll_(b) {
   var h = msgAdmin_(b.atk);
-  var exp = msgRenew_(h); // 쓸 때마다 열쇠 기간을 30일로 늘려요(하루에 한 번만 시트에 써요). 비밀번호 확인은 로그인 때만 해요.
+  var exp = msgRenew_(h); // 쓸 때마다 열쇠 기간을 MSG_SESSION_DAYS(7일)로 늘려요(하루에 한 번만 시트에 써요). 비밀번호 확인은 로그인 때만 해요.
   var rev = msgRev_(), out;
   if (b.rev && String(b.rev) === rev) out = { ok: true, same: true, rev: rev };
   else out = msgAdminList_(b);
