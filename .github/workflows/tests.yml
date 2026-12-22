@@ -1,0 +1,40 @@
+name: 자동 시험
+
+# push(main)·PR 때마다 인터넷 없이 도는 node 시험을 전부 돌려요(tools/run-tests.mjs 하나가 목록을 모아요). 의존성 없음(node 만).
+#
+# 꼭 알아 둘 한계: GitHub Pages 는 main 을 그대로 게시해요. 그래서 이 시험이 빨간불이어도 main 에 이미 올라간 것은 교실에 그대로 나가요
+# (이 워크플로가 배포를 막지는 못해요). 목적은 「PR 화면에서 합치기 전에 빨간불이 보이게」 하는 것이에요. 빨간불이면 합치지 않아요.
+#
+# 여기서 돌리지 않는 것
+#  · 화면 시험(*.pw.py · *.pw.mjs · *.e2e.mjs): 크롬이 필요하고 오래 걸리고 가끔 흔들려서 손으로 돌려요.
+#  · hub/test/health.test.mjs · hub/test/structure.test.mjs: 정문 보호 파일의 「승인값」(hub/data/approved.json)과 매주 봇이 쓰는 점검 자료에 기대요.
+#    정문 파일을 고친 뒤 주인이 승인하기 전에는 코드가 맞아도 실패해서 뺐어요(같은 보호는 「학교별 보호 검사」가 해요). 손으로는 node tools/run-tests.mjs --all
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: node 시험 전부 (실패가 있으면 빨간불)
+        run: node tools/run-tests.mjs | tee tests-report.txt
+        shell: bash -o pipefail {0}
+      - name: 결과를 요약 화면에 붙이기
+        if: always()
+        run: |
+          if [ -f tests-report.txt ]; then { echo '```'; grep -v '^통과 ' tests-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
