@@ -66,6 +66,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <link rel="stylesheet" href="css/anim-cards.css?v=20261222-40"><link rel="stylesheet" href="css/thermo-diff.css?v=20261222-40"><link rel="stylesheet" href="css/hangul-flip.css?v=20261222-40"><link rel="stylesheet" href="css/hangul-dial.css?v=20261222-40"><link rel="stylesheet" href="css/dust-activity.css?v=20261222-40"><!-- 미세먼지 고르기 -->
 <link rel="stylesheet" href="css/tour.css?v=20261222-40"><!-- 둘러보기 모드 띠·안내 · 개발자 탭 둘러보기 주소 -->
 <link rel="stylesheet" href="css/feedback.css?v=20261222-40"><!-- 「개발자에게 의견 보내기」 창(설정 맨 아래) -->
+<link rel="stylesheet" href="css/settings-transfer.css?v=20261222-40"><!-- 「이 교실 설정 옮기기」 창(설정 맨 아래: 내보내기·가져오기·처음 상태로) -->
 </head>
 <body>
 <div id="stage">
@@ -157,6 +158,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
         <option value="전체">전체</option><option value="초등">초등</option><option value="초저">초저</option><option value="중학">중학</option><option value="고등">고등</option><option value="전공">전공과</option>
       </select></label>
       <button type="button" class="snd-row jfb-entry-row" data-jm-feedback="정문학교 상황판" data-jm-feedback-title="설정"><span>💬 개발자에게 의견 보내기 <small>(고장·바라는 기능)</small></span><i aria-hidden="true">›</i></button>
+      <button type="button" class="snd-row st-row" id="stRow" aria-haspopup="dialog"><span>📦 이 교실 설정 옮기기 <small>(내보내기·가져오기)</small></span><i aria-hidden="true">›</i></button>
     </div>
 
     <button type="button" id="led" class="led" aria-haspopup="dialog">
@@ -271,6 +273,7 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/dayset-logic.js?v=20261222-40"></script><script src="js/dayopen.js?v=20261222-40"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) --><script src="js/dayset-edit.js?v=20261222-40"></script>
 <script src="js/gallery-core.js?v=20261222-40"></script><script src="js/gallery-link.js?v=20261222-40"></script><script src="js/gallery.js?v=20261222-40"></script><!-- 「에이랩」 갤러리: JMGallery.open(tab?) · newCount() · refresh() · onChange(cb) (입구가 불러요) -->
 <script src="js/outfit-kit.js?v=20261222-40"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
+<script src="js/settings-transfer.js?v=20261222-40"></script><!-- 「이 교실 설정 옮기기」: 이 기기의 상황판 설정을 파일로 내보내기·가져오기·처음 상태로(허용 목록 방식, 열쇠·기기 식별 값은 담지 않아요) -->
 <script src="js/sw-register.js?v=20261222-40"></script><!-- 인터넷이 끊겨도 화면이 뜨게: 서비스 워커(sw.js) 등록 · 끄기는 config offlineShell:false 또는 ?sw=off -->
 <script type="module" src="js/timetable-board.js?v=20261222-40"></script>
 </body>

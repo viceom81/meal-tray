@@ -1,0 +1,32 @@
+/* 「이 교실 설정 옮기기」 창(js/settings-transfer.js) — 설정 메뉴 맨 아래 줄 → 내보내기 · 가져오기 · 처음 상태로 */
+.snd-row.st-row i { font-style: normal; font-size: 28px; line-height: 1; color: #7A8A9A; padding-right: 6px; }
+.snd-row.st-row.st-nudge small { color: #B0432A; }
+.st-ov { position: absolute; inset: 0; z-index: 89; display: flex; align-items: center; justify-content: center; background: rgba(25, 45, 75, .55); font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+.st-box { width: 1040px; max-height: 1000px; overflow: auto; box-sizing: border-box; padding: 40px 48px 36px; border-radius: 34px; background: #FFFDFC; border: 6px solid #2F6F9F; box-shadow: 0 26px 64px rgba(20, 40, 70, .5); display: flex; flex-direction: column; gap: 16px; color: #404040; }
+.st-title { font-weight: 400; font-size: 50px; color: #1F5C88; text-align: center; }
+.st-title.st-red { color: #B0432A; }
+.st-lead { margin: 0; font-size: 28px; line-height: 1.45; text-align: center; }
+.st-now { margin: 0; font-size: 26px; text-align: center; color: #4A5A6C; }
+.st-now b, .st-lead b, .st-warn b { font-weight: 400; color: #1F5C88; }
+.st-msg { margin: 0; padding: 14px 20px; border-radius: 18px; background: #E8F4FB; border: 3px solid #9CCBE6; font-size: 26px; line-height: 1.4; color: #1F4E70; text-align: center; }
+.st-acts { display: flex; gap: 18px; justify-content: center; margin: 6px 0; }
+.st-act { flex: 1; min-height: 150px; padding: 16px 14px; border-radius: 26px; border: 4px solid #2F6F9F; background: #FFF; color: #1F5C88; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 6px 0 #B9D3E4; touch-action: manipulation; }
+.st-act i { font-style: normal; font-size: 40px; line-height: 1; }
+.st-act span { display: flex; flex-direction: column; gap: 4px; }
+.st-act b { font-weight: 400; font-size: 36px; }
+.st-act small { font-size: 21px; color: #4A5A6C; }
+.st-act.st-reset { border-color: #C95B3D; color: #B0432A; box-shadow: 0 6px 0 #F0C0B0; }
+.st-warn { margin: 0; padding: 14px 20px; border-radius: 18px; background: #FFF4C2; border: 3px solid #E9CF6A; font-size: 26px; line-height: 1.4; color: #5C4B0E; text-align: center; }
+.st-warn b { color: #8A3B12; }
+.st-fine { margin: 0; font-size: 21px; line-height: 1.4; color: #55657A; text-align: center; }
+.st-sum { border-collapse: collapse; margin: 4px auto; font-size: 30px; }
+.st-sum th { font-weight: 400; text-align: right; padding: 8px 22px 8px 0; color: #55657A; white-space: nowrap; }
+.st-sum td { padding: 8px 0; }
+.st-sum td b { font-weight: 400; color: #1F5C88; font-size: 36px; }
+.st-btns { display: flex; gap: 22px; justify-content: center; margin-top: 8px; }
+.st-btns button { height: 92px; min-width: 250px; padding: 0 34px; border-radius: 999px; border: 4px solid #2F6F9F; background: #FFF; color: #1F5C88; font: inherit; font-size: 36px; cursor: pointer; box-shadow: 0 6px 0 #B9D3E4; touch-action: manipulation; }
+.st-btns .st-go { background: #1F6FA5; color: #FFF; box-shadow: 0 6px 0 #174F76; }
+.st-btns .st-go.st-warnbtn { background: #FFF; color: #B0432A; border-color: #C95B3D; box-shadow: 0 6px 0 #F0C0B0; }
+.st-btns .st-go.st-danger { background: #B0432A; border-color: #8E3520; color: #FFF; box-shadow: 0 6px 0 #6E2817; }
+.st-act:active, .st-btns button:active { transform: translateY(3px); box-shadow: none; }
+.st-act:focus-visible, .st-btns button:focus-visible { outline: 5px solid #1B8FC6; outline-offset: 3px; }
