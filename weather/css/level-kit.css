@@ -50,6 +50,8 @@
 .lk-b { min-height: 76px; padding: 4px 8px; border-radius: 22px; border: 4px solid var(--lk-blue); background: #FFF; color: #0A7FB0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: clamp(18px, 3.2vmin, 38px); line-height: 1.1; min-width: 0; text-align: center; }
 .lk-b span { overflow-wrap: anywhere; }
 .lk-b.name { background: #E7F6FD; }
+.lk-b.name.has-pl { flex-wrap: wrap; align-content: center; row-gap: 0; }
+.lk-pl { flex-basis: 100%; font-size: .68em; line-height: 1.1; color: #0A5F86; } /* 「단계 바꾸기」 작은 이름(spec.pickLabel) */
 .lk-b.next { background: var(--lk-blue); color: #FFF; }
 .lk-b.next.end { background: var(--lk-ok); border-color: var(--lk-ok); }
 .lk-b.next.sug { animation: lk-glow 1s ease-in-out infinite alternate; border-color: var(--lk-warn); }

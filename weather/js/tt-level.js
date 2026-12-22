@@ -78,7 +78,7 @@ function stageFor(q) {
 // ───────── 틀 ─────────
 function spec() {
   return {
-    id: Q.KIT_ID, name: '시간표 활동',   // group 을 빼서 틀이 스스로 등록하지 않아요(등록은 timetable-board.js 한 곳)
+    id: Q.KIT_ID, name: '시간표 활동', rememberPick: true, pickLabel: '단계 바꾸기',   // 고른 단계를 기억해 다음부터 바로 시작 · group 을 빼서 틀이 스스로 등록하지 않아요(등록은 timetable-board.js 한 곳)
     levels: Q.LEVELS.map((l) => ({ id: l.id, name: l.name, icon: l.icon })),
     today() { const d = TT.now(); return { date: KL() ? KL().ymd(d) : TT.ymd(d), dateText: L.dateText(d) }; },
     stimulus() {

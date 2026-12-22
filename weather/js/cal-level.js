@@ -4,7 +4,8 @@
  *   예전 「오늘의 달력 활동」 창(calendar/js/activity.js)의 open() 맨 앞에서 이 파일이 있으면 이쪽으로 넘겨요 → 달력판·묶음 창·하루 열기·메인 단추가 모두 같은 수준 활동을 열어요.
  *   예전 6단계 창은 JMCalLevel.openLegacy(container, options) (= JMCalActivity.open(…, {legacy:true})).
  *   문항·정답은 js/cal-level-logic.js 한 곳. 달력 자료(달력판 data.js 의 load)·그림(art.js)은 이미 있는 것만 써요(새 외부 호출 없음).
- *   첫 사용(저장된 수준이 없을 때)에는 큰 그림 단추로 수준 고르는 창이 먼저 떠요.
+ *   첫 사용(저장된 수준이 없을 때)에만 큰 그림 단추로 수준 고르는 창이 먼저 떠요. 거기서 고른 수준은 이 기기에 기억돼서(jm.level.calact) 다음부터는 바로 그 수준으로 시작해요.
+ *   바꾸고 싶으면 활동 화면 아래 줄 가운데 「단계 바꾸기」 단추.
  */
 (function (global) {
   'use strict';
@@ -57,7 +58,7 @@
   // ───────── 틀 ─────────
   function spec() {
     return {
-      id: Q.KIT_ID, name: '달력 활동',   // group 을 빼서 틀이 스스로 등록하지 않아요(등록은 이 파일의 register 한 곳)
+      id: Q.KIT_ID, name: '달력 활동', rememberPick: true, pickLabel: '단계 바꾸기',   // 고른 단계를 기억해 다음부터 바로 시작(바꾸기는 아래 줄 가운데 단추) · group 을 빼서 틀이 스스로 등록하지 않아요(등록은 이 파일의 register 한 곳)
       levels: Q.LEVELS.map(function (l) { return { id: l.id, name: l.name, icon: l.icon }; }),
       today: function () { var d = S.today; return { date: KL() ? KL().ymd(d) : Q.ymd(d), dateText: '오늘 ' + Q.md(d) + ' ' + Q.DAYS[d.getDay()] + '요일' }; },
       stimulus: function () { var d = S.today, t = '오늘 ' + Q.md(d) + ' ' + Q.DAYS[d.getDay()] + '요일'; return { text: t, say: '오늘은 ' + Q.iy(Q.md(d) + ' ' + Q.DAYS[d.getDay()] + '요일') + '.' }; },
