@@ -1,13 +1,15 @@
 /*
  * admin.js — '정문 소식' 관리자 화면 (선생님용, 숨은 입구)
  * ------------------------------------------------------------
- * 여는 법: 하단 바 '관리' 버튼 또는 네온 간판 3초 꾹 → 관리자 비밀번호(숫자 4~12자리)를 넣어요.
+ * 여는 법: 하단 바 '관리' 버튼 또는 네온 간판 3초 꾹 → 관리자 비밀번호를 넣어요(숫자, 또는 숫자+영어 글자).
+ *   새로 정하거나 바꾸는 번호는 8자리 이상만 돼요. 예전에 정한 짧은 번호로도 들어갈 수는 있고, 들어간 뒤 「번호가 짧아요」 안내가 한 번 떠요(2026-12-22).
  * - 비밀번호 확인: 이 파일에는 비밀번호도, 비밀번호의 해시도 없어요(공개 저장소라서, 2026-12-05).
  *   넣은 숫자를 웹 앱(Apps Script)에 보내 스크립트 속성 ADMIN_PIN 과 맞는지 서버가 확인해요.
  *   확인 주소 = 이 기기에 넣은 「소식 웹 앱 주소」, 없으면 config.js suggestBox.msgApiUrl(같은 Code.gs 웹 앱).
  * - 인터넷이 없을 때: 비밀번호를 확인할 수 없어서 들어갈 수 없어요. 「이 기기를 내 관리자 기기로 저장」해 둔 기기는
  *   비밀번호 화면 없이 열려서 PDF → CSV 는 그대로 쓸 수 있어요(시트로 저장은 원래 인터넷이 있어야 해요).
- * - 비밀번호를 바꾸려면: 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서만 바꿔요(8자리 이상 권장). 이 파일은 고칠 것이 없어요.
+ * - 비밀번호를 바꾸려면: 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]에서만 바꿔요(8자리 이상). 이 파일은 고칠 것이 없어요.
+ * - 비밀번호는 주소(GET)가 아니라 본문(POST)으로 보내요. 서버가 아직 옛 판이면 예전처럼 주소로 보내요(js/notices.js pinGet).
  * - 맞으면 sessionStorage 에 '열림' 표시(시각)만 남겨요. 비밀번호와 해시 결과는 localStorage·sessionStorage 어디에도 저장하지 않아요.
  *   10분 동안 손대지 않으면 닫고 잠가요. 「닫기」로 닫으면 3분 안에 다시 열 때만 안 물어요.
  * - 웹 앱 주소(…/exec)는 관리 화면 안 「소식 웹 앱 주소」에서 넣어요(이 기기 localStorage 에만 저장).
@@ -26,7 +28,9 @@
   var TNAME = { student: '학생', teacher: '교사', both: '모두' };
   var IDLE_MS = 10 * 60000; // 10분 동안 손대지 않으면 닫고 비밀번호를 잊어요
   var REOPEN_MS = 3 * 60000; // 「닫기」 뒤 3분 안에 다시 열면 비밀번호를 묻지 않아요
-  var PIN_MIN = 4, PIN_MAX = 12; // 서버(ADMIN_PIN)가 받는 길이. 8자리 이상을 권해요
+  var PIN_MIN = 4, PIN_MAX = 32; // 들어갈 때 받는 길이(예전에 정한 짧은 번호도 들어갈 수 있게 4부터)
+  var PIN_NEW_MIN = 8;           // 새로 정하거나 바꾸는 번호는 8자리 이상(서버 Code.gs 의 PIN_NEW_MIN 과 같아요)
+  function pinClean(t) { return String(t == null ? '' : t).replace(/[^A-Za-z0-9]/g, '').slice(0, PIN_MAX); } // 숫자·영어 글자만
   var SS_OPEN = 'jm-weather.adm.until'; // sessionStorage: '열림' 표시가 끝나는 시각(숫자)만
 
   var A = { el: null, pin: '', items: [], sheetUrl: '', edit: null, drafts: [], tab: 'form', idle: 0, onChange: null, fails: 0, waitUntil: 0, checking: false, offline: true, conn: '' };
@@ -110,11 +114,16 @@
       '<a id="admSheet" class="adm-link" target="_blank" rel="noopener" hidden>구글 시트에서 직접 편집 ↗</a>' +
       '<button type="button" id="admReload" class="adm-btn ghost" hidden>새로 고침</button>' +
       '<button type="button" id="admModeOff" class="adm-btn ghost" hidden>관리자 모드 끄기</button>' +
+      '<button type="button" id="admSignOut" class="adm-btn ghost" hidden title="이 기기에 남은 관리자 로그인(열쇠)과 관리자 모드를 모두 지워요">이 기기에서 로그아웃</button>' +
       '<button type="button" id="admClose" class="adm-btn ghost" aria-label="관리자 화면 닫기">닫기 ✕</button></div>' +
+      // 0) 번호가 짧을 때 안내(들어온 뒤 한 번, 「알겠어요」를 누르면 사라져요). 번호나 길이는 화면·저장소·서버 어디에도 남기지 않아요.
+      '<div id="admWeak" role="alert" hidden style="flex:none;display:none;align-items:center;gap:14px;padding:12px 18px;border:3px solid #B3261E;border-radius:14px;background:#FFF1EF;color:#7A1A14;font-size:21px;line-height:1.4">' +
+      '<b style="flex:none;font-size:24px">⚠ 번호가 짧아요</b><span id="admWeakText" style="flex:1;min-width:0"></span>' +
+      '<button type="button" id="admWeakChange" class="adm-btn main" hidden>지금 바꾸기</button><button type="button" id="admWeakOk" class="adm-btn soft">알겠어요</button></div>' +
       // 1) 들어가기: 관리자 비밀번호(서버가 확인)
       '<form id="admLogin" class="adm-login gate" autocomplete="off">' +
       '<p class="gate-note">선생님만 들어갈 수 있어요.<br>관리자 비밀번호를 넣고 「들어가기」를 눌러 주세요.</p>' +
-      '<input id="admPin" class="gate-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off" spellcheck="false" aria-label="관리자 비밀번호">' +
+      '<input id="admPin" class="gate-pin" type="password" maxlength="' + PIN_MAX + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="관리자 비밀번호">' +
       '<div class="gate-pad" role="group" aria-label="숫자 누르기">' +
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(function (k) {
         return k === 'del' ? '<button type="button" class="gate-key soft" data-k="del" aria-label="한 자리 지우기">⌫</button>' :
@@ -253,6 +262,10 @@
     $('.adm-back').addEventListener('click', function () {});
     $('#admClose').addEventListener('click', close);
     $('#admModeOff').addEventListener('click', function () { if (global.JMAdminMode) JMAdminMode.off(); close(true); }); // 관리자 모드 끄기: 이 기기 표시를 지우고 잠가요
+    $('#admSignOut').addEventListener('click', signOut);
+    $('#admWeakOk').addEventListener('click', function () { weak(false); });
+    $('#admWeakChange').addEventListener('click', function () { weak(false); A.lpinChange = true; A.newPin = ''; lock(); showGate('새 관리 번호(' + PIN_NEW_MIN + '자리 이상)를 정해 주세요.'); });
+    global.addEventListener('jm-msg-admin', modeUi);
     $('#admNeedPin').addEventListener('click', function () { var u = A.askUrl; lock(); showGate('시트로 저장하려면 관리자 비밀번호를 넣어 주세요.'); A.askUrl = u; });
     global.addEventListener('jm-admin-mode', modeUi); modeUi();
     $('#admReload').addEventListener('click', function () { if (A.offline) connect(); else refresh(); });
@@ -260,7 +273,7 @@
     A.el.addEventListener('keydown', function (e) { poke(); if (e.key === 'Escape') { e.stopPropagation(); close(); } });
     $('#admLogin').addEventListener('submit', function (e) { e.preventDefault(); login(); });
     $('#admPin').addEventListener('input', function () {
-      var v = this.value.replace(/\D/g, '').slice(0, PIN_MAX);
+      var v = pinClean(this.value);
       if (v !== this.value) this.value = v; // 길이가 정해져 있지 않아서 저절로 들어가지 않아요 → 「들어가기」
     });
     $$('.gate-key').forEach(function (b) {
@@ -315,7 +328,25 @@
   function amode() { return !!(global.JMAdminMode && JMAdminMode.on()); }
   // 관리자 모드(이 기기가 선생님 기기)이면 화면 잠금 키패드는 건너뛰어요. 서버(시트) 비밀번호는 따로 서버가 확인해요.
   function unlocked() { return amode() || (ssOpen() > Date.now() && (!!A.pin || !NV.apiUrl())); }
-  function lock() { A.pin = ''; markOpen(0); clearTimeout(A.relock); }
+  function lock() { A.pin = ''; markOpen(0); clearTimeout(A.relock); weak(false); }
+  /* 「번호가 짧아요」 안내: 방금 넣은 번호가 8자리보다 짧을 때만, 들어온 직후 한 번. 이 탭의 기억(A.weak)에만 두고 저장하지 않아요. */
+  function weak(on) {
+    A.weak = !!on; if (!A.el) return;
+    var w = $('#admWeak'); if (!w) return;
+    w.hidden = !A.weak; w.style.display = A.weak ? 'flex' : 'none';
+    if (!A.weak) return;
+    $('#admWeakChange').hidden = !LOCAL_PIN;
+    $('#admWeakText').textContent = LOCAL_PIN
+      ? '지금 쓰는 관리 번호가 ' + PIN_NEW_MIN + '자리보다 짧아요. 「지금 바꾸기」를 눌러 ' + PIN_NEW_MIN + '자리 이상으로 바꿔 주세요.'
+      : '지금 쓰는 관리자 번호가 ' + PIN_NEW_MIN + '자리보다 짧아요. ' + PIN_NEW_MIN + '자리 이상으로 바꿔 주세요(숫자만 써도 되고 영어 글자를 섞어도 돼요). 바꾸는 곳: 구글 시트 메뉴 [정문소식 → 비밀번호(PIN) 설정]';
+  }
+  /* 이 기기에서 로그아웃: 메시지함 관리자 열쇠(서버에서도 지움) + 관리자 모드 표시 + 이 탭이 기억하던 번호를 모두 지우고 잠가요. */
+  function signOut() {
+    if (!confirm('이 기기에서 관리자 로그아웃을 할까요?\n관리자 로그인(열쇠)과 관리자 모드를 지워요. 다시 쓰려면 번호를 넣어야 해요.')) return;
+    try { if (global.MsgBox && MsgBox.signOut) MsgBox.signOut(); } catch (e) {}
+    try { if (global.JMAdminMode) JMAdminMode.off(); } catch (e) {}
+    close(true);
+  }
 
   // 비밀번호를 확인할 웹 앱 주소: 이 기기의 소식 웹 앱 주소 → 없으면 메시지함 웹 앱(같은 Code.gs, ADMIN_PIN 을 같이 써요)
   function verifyUrl() {
@@ -345,13 +376,17 @@
     A.items = []; A.drafts = []; A.pdfDoc = null; A.pdf = null; A.seq = (A.seq || 0) + 1; // 교사용 내용·PDF 를 화면과 기억에서 지워요
     $('#xTable').innerHTML = ''; $('#xFilters').hidden = true; $('#xRe').disabled = true; msg('#xMsg', ''); msg('#xSaveMsg', '');
     $('#admRows').innerHTML = ''; $('#pDrafts').innerHTML = ''; $('#admPin').value = '';
-    var inside = A.inside; A.inside = false;
+    var inside = A.inside; A.inside = false; A.lpinChange = false; A.newPin = '';
     A.el.hidden = true; document.body.classList.remove('adm-open');
     if (lockNow === true || !inside) lock();
     else { markOpen(Date.now() + REOPEN_MS); clearTimeout(A.relock); A.relock = setTimeout(lock, REOPEN_MS); }
   }
 
-  function modeUi() { if (!A.el) return; syncAdminExt(); var on = amode(); $('#admModeOff').hidden = !on; var r = $('#admKeepRow'); if (r) r.hidden = on; }
+  function modeUi() {
+    if (!A.el) return; syncAdminExt(); var on = amode(); $('#admModeOff').hidden = !on; var r = $('#admKeepRow'); if (r) r.hidden = on;
+    var key = false; try { key = !!(global.MsgBox && MsgBox.isAdmin && MsgBox.isAdmin()); } catch (e) {}
+    $('#admSignOut').hidden = !(on || key); // 관리자 모드이거나 메시지함 관리자 열쇠가 남아 있을 때만 보여요
+  }
   function showGate(text, kind) {
     A.inside = false; modeUi();
     $('#admLogin').hidden = false; $('#admMain').hidden = true; $('#admSheet').hidden = true; $('#admReload').hidden = true;
@@ -369,10 +404,12 @@
     if (!(global.crypto && crypto.subtle && global.TextEncoder)) return Promise.reject(new Error('nocrypto'));
     return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); });
   }
-  function lpinNote() { if (!LOCAL_PIN || !A.el) return; var n = A.el.querySelector('.gate-note'); if (n) n.innerHTML = lpinGet() ? '선생님만 들어갈 수 있어요.<br>이 기기의 관리 번호를 넣고 「들어가기」를 눌러 주세요.' : (A.newPin ? '확인을 위해 같은 번호를 한 번 더 넣어 주세요.' : '처음 설정이에요.<br>이 기기에서 쓸 관리 번호(숫자 ' + PIN_MIN + '~' + PIN_MAX + '자리)를 정해 주세요.'); }
+  function lpinNote() { if (!LOCAL_PIN || !A.el) return; var n = A.el.querySelector('.gate-note'); if (n) n.innerHTML = lpinGet() && !A.lpinChange ? '선생님만 들어갈 수 있어요.<br>이 기기의 관리 번호를 넣고 「들어가기」를 눌러 주세요.' : (A.newPin ? '확인을 위해 같은 번호를 한 번 더 넣어 주세요.' : (A.lpinChange ? '관리 번호 바꾸기예요.' : '처음 설정이에요.') + '<br>이 기기에서 쓸 관리 번호를 정해 주세요.<br>' + PIN_NEW_MIN + '자리 이상(숫자, 영어 글자도 돼요)'); }
   function localLogin(v) {
-    var inp = $('#admPin'), cur = lpinGet();
-    var ok = function () { A.fails = 0; A.newPin = ''; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(''); };
+    var inp = $('#admPin'), cur = A.lpinChange ? null : lpinGet(); // lpinChange: 들어온 뒤 「지금 바꾸기」를 눌렀을 때(예전 번호는 새 번호를 두 번 맞게 넣은 뒤에만 덮어써요)
+    var ok = function () { A.fails = 0; A.newPin = ''; A.lpinChange = false; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(''); weak(short); };
+    var short = !!cur && v.length < PIN_NEW_MIN; // 예전에 정한 짧은 번호로 들어왔어요 → 들어간 뒤 안내
+    if (!cur && v.length < PIN_NEW_MIN) { A.newPin = ''; inp.value = ''; lpinNote(); msg('#admLoginMsg', '새 번호는 ' + PIN_NEW_MIN + '자리 이상으로 정해 주세요.', 'bad'); inp.focus(); return Promise.resolve(); }
     A.checking = true;
     var done = function () { A.checking = false; };
     if (cur) return sha(cur.s + ':' + v).then(function (h) { done(); if (h === cur.h) ok(); else wrong(); }, function () { done(); msg('#admLoginMsg', '이 브라우저에서는 관리 번호를 확인할 수 없어요.', 'bad'); });
@@ -382,10 +419,10 @@
     return sha(salt + ':' + v).then(function (h) { done(); try { localStorage.setItem(K_LPIN, JSON.stringify({ s: salt, h: h, at: Date.now() })); } catch (e) {} msg('#admLoginMsg', '관리 번호를 정했어요.', 'ok'); ok(); }, function () { done(); msg('#admLoginMsg', '이 브라우저에서는 관리 번호를 정할 수 없어요.', 'bad'); });
   }
   function login() {
-    var inp = $('#admPin'), v = inp.value.replace(/\D/g, '');
+    var inp = $('#admPin'), v = pinClean(inp.value);
     if (A.checking || inp.disabled) return;
     if (A.waitUntil > Date.now()) { inp.value = ''; gateWait(); return; }
-    if (v.length < PIN_MIN || v.length > PIN_MAX) { msg('#admLoginMsg', '숫자 ' + PIN_MIN + '~' + PIN_MAX + '자리를 넣어 주세요.', 'bad'); inp.focus(); return; }
+    if (v.length < PIN_MIN || v.length > PIN_MAX) { msg('#admLoginMsg', '번호를 ' + PIN_MIN + '자리 이상 넣어 주세요.', 'bad'); inp.focus(); return; }
     if (LOCAL_PIN) { localLogin(v); return; }
     var url = verifyUrl();
     if (!url) { inp.value = ''; msg('#admLoginMsg', '비밀번호를 확인할 웹 앱 주소가 없어요. 담당 선생님께 알려 주세요.', 'bad'); return; }
@@ -394,7 +431,7 @@
     NV.get({ mode: 'admin', pin: v }, url).then(function (j) {
       A.checking = false;
       if (!A.el || A.el.hidden || $('#admLogin').hidden) return; // 기다리는 사이 창을 닫았어요
-      if (j && j.ok) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(v); }
+      if (j && j.ok) { A.fails = 0; inp.value = ''; msg('#admLoginMsg', ''); var kp = $('#admKeep'); if (kp && kp.checked && !amode() && global.JMAdminMode) JMAdminMode.set(true, 'pin'); enter(v); weak(v.length < PIN_NEW_MIN); }
       else if (j && j.error === 'pin') wrong();
       else { inp.value = ''; msg('#admLoginMsg', (j && j.message) || '웹 앱이 비밀번호를 확인해 주지 않았어요. 잠시 뒤에 다시 해 주세요.', 'bad'); }
     }).catch(function () {

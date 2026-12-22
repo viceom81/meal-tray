@@ -4,8 +4,8 @@
  * ------------------------------------------------------------
  * 사용자(교직원·학급): 이름(또는 반)을 한 번 정하면 이 기기의 무작위 열쇠(token)로 구분돼요(이름은 서버에서 열쇠와 짝지음).
  *   건의·메시지를 보내고, 관리자 답장은 「내 메시지함」에만 쌓여요. 내 대화만 볼 수 있어요(열쇠가 있는 기기만).
- * 관리자: 메시지함 창 아래쪽 작은 「관리자」 → 서버 PIN(시트 메뉴로 정한 비밀번호)으로 로그인 → 서버가 로그인 열쇠(atk, 30일)를 줘요.
- *   · 이 기기에는 PIN 을 저장하지 않아요(열쇠만 localStorage). 「로그아웃」하면 서버에서도 열쇠를 지워요. 키패드(7189 같은 화면 잠금)는 서버와 상관없어요.
+ * 관리자: 메시지함 창 아래쪽 작은 「관리자」 → 서버 PIN(시트 메뉴로 정한 비밀번호)으로 로그인 → 서버가 로그인 열쇠(atk)를 줘요. 이 기기는 그 열쇠를 받은 지 7일까지만 써요.
+ *   · 이 기기에는 PIN 을 저장하지 않아요(열쇠만 localStorage, 받은 지 7일이 지나면 스스로 지워요). 「로그아웃」하면 서버에서도 열쇠를 지워요. 키패드(7189 같은 화면 잠금)는 서버와 상관없어요.
  *   · 관리자 화면은 서버가 열쇠를 확인해 줄 때만 자료가 와요. 열쇠가 없으면 서버는 아무 글도 주지 않아요.
  * 서버: Apps Script 웹 앱(weather/notices-backend/Code.gs 의 msg… 동작). 주소 = config.js suggestBox.msgApiUrl(공개돼도 되는 주소).
  *   주소가 없으면(배포 전) 「새 메시지함 준비 중」으로 보이고 패들렛 건의는 그대로 써요.
@@ -51,10 +51,24 @@
   function lsSet(k, v) { try { if (v == null || v === '') localStorage.removeItem(P + k); else localStorage.setItem(P + k, v); } catch (e) {} }
   function rnd(n) { var a = new Uint8Array(n), s = ''; (global.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); }); var cs = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (var i = 0; i < n; i++) s += cs[a[i] % cs.length]; return s; }
   function token() { var t = lsGet('tok'); if (!/^[a-z0-9]{24,64}$/.test(t || '')) { t = rnd(32); lsSet('tok', t); } return t; }
+  /* 관리자 로그인 열쇠(atk)는 이 기기에 7일만 둬요(2026-12-22, 예전 30일). 같은 주소(viceom81.github.io)의 다른 앱도 이 저장소를 볼 수 있어서 오래 두지 않아요.
+     - 받은 시각(atkAt)을 같이 적고, 받은 지 7일이 지나면 스스로 지워요(서버에도 「지워 달라」고 알려요) → 다시 로그인.
+     - 서버가 기간을 늘려 줘도(atkExp) 받은 지 7일을 넘기지 않아요.
+     - 예전에 저장된 열쇠(받은 시각 없음)는 처음 본 지금을 받은 시각으로 적어요 → 그대로 쓰다가 늦어도 7일 뒤에 끝나요. */
+  var ATK_DAYS = 7, ATK_MS = ATK_DAYS * 86400000;
   function loadAdmin() {
-    var a = lsGet('atk'), exp = +lsGet('atkExp') || 0;
-    if (a && exp > Date.now()) { S.atk = a; S.admin = true; } else { S.atk = ''; S.admin = false; if (a) { lsSet('atk', ''); lsSet('atkExp', ''); } }
+    var a = lsGet('atk'), exp = +lsGet('atkExp') || 0, at = +lsGet('atkAt') || 0, t = Date.now();
+    if (a && (!at || at > t)) { at = t; lsSet('atkAt', String(at)); }
+    if (a && exp > t && t - at < ATK_MS) { S.atk = a; S.admin = true; return; }
+    var had = S.admin;
+    S.atk = ''; S.admin = false;
+    if (a) {
+      lsSet('atk', ''); lsSet('atkExp', ''); lsSet('atkAt', '');
+      if (exp > t) { S.adminErr = '로그인한 지 ' + ATK_DAYS + '일이 지나서 로그아웃했어요. 비밀번호를 다시 넣어 주세요.'; try { call({ action: 'msgLogout', atk: a }).catch(function () {}); } catch (e) {} } // 서버에 남은 열쇠도 지워요
+    }
+    if (had) { dropAdmin(); if (S.root) render(); }
   }
+  function adminEvt() { try { global.dispatchEvent(new CustomEvent('jm-msg-admin', { detail: { on: S.admin } })); } catch (e) {} }
   function loadMy() { S.my.name = lsGet('name') || ''; S.my.kind = lsGet('kind') === 'class' ? 'class' : 'staff'; S.my.registered = !!S.my.name; }
 
   /* ───── 상황판 반(반 명패)을 메시지함 반으로 자동 정하기 ─────
@@ -220,10 +234,11 @@
   }
 
   /* ───── 관리자 로그인·로그아웃 ───── */
-  function dropAdmin() { S.admin = false; S.atk = ''; lsSet('atk', ''); lsSet('atkExp', ''); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.fb = []; S.fbUnread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
+  function dropAdmin() { S.admin = false; S.atk = ''; S.weak = false; lsSet('atk', ''); lsSet('atkExp', ''); lsSet('atkAt', ''); adminEvt(); S.users = {}; S.msgs = []; S.rev = ''; S.unread = 0; S.fb = []; S.fbUnread = 0; S.sel = null; S.compose = false; if (S.view === 'admin') S.view = 'adminLogin'; setBadge(); }
   function adminLogin(pin) {
     return api({ action: 'msgLogin', pin: pin, label: '상황판', dev: (global.Notices && Notices.devId) ? Notices.devId() : '' }).then(function (j) {
-      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); loadAdmin(); S.rev = '';
+      lsSet('atk', j.atk); lsSet('atkExp', String(j.expires)); lsSet('atkAt', String(Date.now())); loadAdmin(); S.rev = '';
+      S.weak = String(pin == null ? '' : pin).length < 8; adminEvt(); // 번호가 8자리보다 짧으면 받은편지함 위에 안내 한 번(이 탭의 기억에만, 번호·길이는 저장하지 않아요)
       try { if (global.JMAdminMode) JMAdminMode.set(true, 'msg'); } catch (e) {} // 서버 로그인 성공 = 선생님 기기(표시용)
       return refreshAdmin(true).catch(function () {}); // (같은 줄 주석에 가려져 빠져 있던 첫 목록 가져오기를 되살림)
     });
@@ -246,7 +261,7 @@
   function refreshAdmin(force) {
     if (!S.admin) return Promise.resolve();
     return api({ action: 'msgAdminPoll', atk: S.atk, rev: force ? '' : S.rev }).then(function (j) {
-      if (j && +j.expires > Date.now()) lsSet('atkExp', String(j.expires)); // 서버가 열쇠 기간을 늘려 주면(쓸 때마다 30일) 따라가요 — 안 늘려 줘도 그대로 써요
+      if (j && +j.expires > Date.now()) lsSet('atkExp', String(j.expires)); // 서버가 열쇠 기간을 늘려 주면 따라가요 — 그래도 이 기기는 받은 지 7일(loadAdmin)을 넘기지 않아요
       var ch = applyAdmin(j); setBadge(); if (ch) updateAdminView();
     });
   }
@@ -329,6 +344,7 @@
   function poll(force) {
     var t = now();
     if (S.polling || (!force && t - S.lastPoll < 5000)) return;
+    if (S.admin) loadAdmin(); // 켜 둔 채로 7일이 지났으면 여기서 로그아웃돼요
     S.polling = 1; S.lastPoll = t;
     Promise.all([(S.admin ? refreshAdmin(false) : refreshMine(false)).catch(function () {}), refreshNotes(force).catch(function () {})]).then(function () { S.polling = 0; });
   }
@@ -509,8 +525,8 @@
   /* ───── 화면: 관리자 로그인 ───── */
   function loginHtml() {
     var h = '<div class="mb-login"><p class="mb-big">관리자 로그인</p>' +
-      '<p class="mb-sub">시트 메뉴 「정문소식 → 메시지 관리자 PIN 설정」으로 정한 비밀번호예요. 이 기기에는 저장하지 않고, 서버가 준 로그인 열쇠만 30일 동안 기억해요.' + (MOCK ? '<br><b>(시험용 서버 · PIN ' + esc(global.JMMsgMock ? JMMsgMock.PIN : '246810') + ')</b>' : '') + '</p>' +
-      (available() ? '<input id="mbPin" class="mb-in pin" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="12" aria-label="관리자 PIN" data-focus>' +
+      '<p class="mb-sub">시트 메뉴 「정문소식 → 메시지 관리자 PIN 설정」으로 정한 비밀번호예요. 이 기기에는 저장하지 않고, 서버가 준 로그인 열쇠만 ' + ATK_DAYS + '일 동안 기억해요(그 뒤에는 다시 로그인). 새로 정하는 비밀번호는 8자리 이상이에요.' + (MOCK ? '<br><b>(시험용 서버 · PIN ' + esc(global.JMMsgMock ? JMMsgMock.PIN : '246810') + ')</b>' : '') + '</p>' +
+      (available() ? '<input id="mbPin" class="mb-in pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" aria-label="관리자 PIN" data-focus>' +
         '<div class="mb-row"><span id="mbNote" class="mb-note" role="status" aria-live="polite">' + esc(S.adminErr) + '</span><button type="button" class="mb-btn ghost" data-act="toHome">취소</button><button type="button" id="mbLogin" class="mb-btn main xl" data-act="login">로그인</button></div>'
         : '<p class="mb-note err">메시지함 서버가 아직 없어요(배포 전). DEPLOY.md 를 따라 주세요.</p><div class="mb-row"><button type="button" class="mb-btn ghost" data-act="toHome">돌아가기</button></div>') + '</div>';
     return h;
@@ -521,7 +537,8 @@
   function adminShell() {
     return '<div class="mb-adm"><div class="mb-adm-top"><div class="mb-tabs" role="tablist" id="mbTabs"></div>' +
       '<button type="button" class="mb-btn main" data-act="compose">✏️ 새 메시지</button><span id="mbConn" class="mb-conn"></span>' +
-      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" id="mbPhoneBtn" class="mb-btn ghost" data-act="phoneApp" aria-expanded="' + (S.phoneOpen ? 'true' : 'false') + '" aria-label="폰 관리자 앱 QR 보기">📱 폰 앱</button><button type="button" class="mb-btn ghost" data-act="logout">로그아웃</button></div>' +
+      '<button type="button" id="mbNoteBtn" class="mb-btn ghost" data-act="toNotes"></button><button type="button" id="mbNotif" class="mb-btn ghost" data-act="notify"></button><button type="button" class="mb-btn ghost" data-act="reload" aria-label="새로 고침">⟳</button><button type="button" id="mbPhoneBtn" class="mb-btn ghost" data-act="phoneApp" aria-expanded="' + (S.phoneOpen ? 'true' : 'false') + '" aria-label="폰 관리자 앱 QR 보기">📱 폰 앱</button><button type="button" class="mb-btn ghost" data-act="logout" title="이 기기에 남은 관리자 로그인(열쇠)을 지워요">이 기기에서 로그아웃</button></div>' +
+      (S.weak ? '<div id="mbWeak" role="alert" style="display:flex;align-items:center;gap:12px;margin:8px 0;padding:10px 16px;border:3px solid #B3261E;border-radius:14px;background:#FFF1EF;color:#7A1A14;line-height:1.4"><b style="flex:none">⚠ 번호가 짧아요</b><span style="flex:1;min-width:0">지금 쓰는 관리자 비밀번호가 8자리보다 짧아요. 8자리 이상으로 바꿔 주세요(숫자만 써도 되고 영어 글자를 섞어도 돼요). 바꾸는 곳: 구글 시트 메뉴 [정문소식 → 메시지 관리자 PIN 설정] 또는 [비밀번호(PIN) 설정]</span><button type="button" class="mb-btn main" data-act="weakOk">알겠어요</button></div>' : '') +
       '<div id="mbPhoneRow" class="mb-phone-row"' + (S.phoneOpen ? '' : ' hidden') + '>' + (S.phoneOpen ? phoneHtml() : '') + '</div>' +
       '<div id="mbGalChip" class="mb-dchip-row mb-gal-row"></div>' +
       '<div id="mbDraftChip" class="mb-dchip-row"></div>' +
@@ -760,6 +777,7 @@
       try { var r = Notification.requestPermission(function () { updateAdminView(); }); if (r && r.then) r.then(function () { updateAdminView(); }); } catch (e) {}
     },
     logout: function () { adminLogout(); schedule(); },
+    weakOk: function () { S.weak = false; var w = $('#mbWeak'); if (w && w.parentNode) w.parentNode.removeChild(w); },
     reload: function () { S.rev = ''; refreshAdmin(true).catch(function (e) { note(friendly(e), 'err'); }); },
     filter: function (el) { var f = el.getAttribute('data-f'); if ((f === 'fb') !== (S.filter === 'fb')) S.sel = null; S.filter = f; S.compose = false; updateAdminView(); },
     fbApp: function (el) { S.fbApp = el.getAttribute('data-app') || ''; S.sel = null; updateAdminView(); },
@@ -845,6 +863,7 @@
 
   global.MsgBox = {
     mount: mount, unmount: unmount, available: available, forgetAuto: forgetAuto, isAdmin: function () { return S.admin; },
+    signOut: function () { loadAdmin(); if (S.admin) { adminLogout(); schedule(); } }, // 관리 화면 「이 기기에서 로그아웃」(admin.js): 열쇠를 이 기기와 서버에서 지워요
     badge: function () { return (S.admin ? S.unread + (S.fbUnread || 0) : newReplies().length) + unreadNotes().length; }, poll: function () { poll(true); },
     diag: function () { return { api: base() === 'mock' ? 'mock' : (base() ? 'server' : ''), admin: S.admin, atkExp: +lsGet('atkExp') || 0, registered: S.my.registered, lastPoll: S.lastPoll, nextPoll: S.nextPoll || 0, every: S.every || 0, offline: S.offline, noteOld: S.noteOld }; },
     // 개발자 노트: 승인 팝업(devnote-admin.js)이 쓰는 문
