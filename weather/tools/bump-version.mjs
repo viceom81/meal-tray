@@ -24,7 +24,7 @@ const given = args.find(a => /^\d{8}-\d+$/.test(a));
 const bad = args.find(a => !a.startsWith('--') && a !== given);
 if (bad) { console.error('번호는 20261205-138 모양이어야 해요: ' + bad); process.exit(2); }
 
-const FILES = ['index.html', 'js/api/weather-data.js', 'js/api/weather-data-bridge.js', 'worksheet/worksheet.html'];
+const FILES = ['index.html', 'gallery/index.html', 'js/api/weather-data.js', 'js/api/weather-data-bridge.js', 'worksheet/worksheet.html'];
 if (ADMIN) FILES.push('admin/index.html', 'admin/sw.js');
 if (HUB) FILES.splice(0, FILES.length, '../hub/index.html', '../hub/sw.js', '../hub/js/ver.js');   // 허브는 상황판과 번호가 따로예요
 const RE_Q = /\?v=\d{8}-\d+/g;
