@@ -66,6 +66,7 @@ var inst = JMHangulFlip.open(document.body, {
   level: 1,                   // 1 쉬움 · 2 보통 · 3 어려움 (또는 'easy'…). 없으면 수준 고르기 화면부터
   scope: 'all',               // 만들 범위 'level'(수준대로) · 'chunks'(덩어리 전부) · 'all'(모든 글자). 없으면 선생님 설정(jm.level.hangul.scope) → 'level'
   input: 'dial',              // 조작 'tap'(조각 눌러서 붙이기, 기본) · 'dial'(다이얼 돌리기 — 3-1). 없으면 선생님 설정(jm.level.hangul.input) → 'tap'
+  pace: 'normal',            // 넘어가는 빠르기 'normal'(기본) · 'slow'(2026-12-22 이전 빠르기). 없으면 선생님 설정(jm.level.hangul 의 pace). 도움 기다리는 시간은 바뀌지 않아요
   peekSec: 2.5, peekFrame: true, showToggle: true, startShown: false, peekCountsHelp: true,   // 글자 보기 힌트(3-2). 없으면 선생님 설정 → 기본값
   speak: function (t) {}, chime: function () {}, onClose: function () {}
 });

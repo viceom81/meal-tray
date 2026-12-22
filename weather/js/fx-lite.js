@@ -107,12 +107,15 @@
     return true;
   }
   window.JMFxLite.check = check;
+  window.JMFxLite.sync = function () { sync(); };
 
   var open = false, timer = 0, st0 = '', t1 = 0, t2 = 0, t3 = 0;
   function sync(force) {
     timer = 0;
     var o = anyOpen(), nar = isNarrow(), opened = o && !open;
-    var zm = o && nar && zooming(), key = [o, nar, zm, lite].join(), changed = key !== st0;
+    if (!o) root.classList.remove('hf-behind');   // 창 속 글자 짝꿍(급식판)이 창과 함께 사라졌을 때
+    var rest = root.classList.contains('hf-cover') || root.classList.contains('hf-behind');   // 글자 짝꿍이 열려 있는 동안(js/hangul-flip.js restBoard)
+    var zm = o && nar && zooming(), key = [o, nar, zm, lite, rest].join(), changed = key !== st0;
     window.JMFxLite.narrow = nar; window.JMFxLite.zoom = zm;
     if (changed || force === true) {
       st0 = key;
@@ -120,7 +123,7 @@
       root.classList.toggle('mg-open', o && nar);
       root.classList.toggle('mg-zoom', zm);
       root.classList.toggle('modal-open', o && (lite || nar));
-      window.JMFxLite.paused = o && (lite || nar);
+      window.JMFxLite.paused = rest || (o && (lite || nar));
       if (!window.JMFxLite.paused) resumeHeld();
     }
     if (o !== open) {

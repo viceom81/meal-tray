@@ -10,6 +10,7 @@
  *     scope   : 만들 범위 'level'(수준대로) · 'chunks'(긴 낱말 덩어리 전부) · 'all'(모든 글자) — 없으면 선생님 설정(jm.level.hangul.scope) → 'level'. JMHangulLogic.planWord 가 처리,
  *     input   : 조작 'tap'(조각 눌러서 붙이기, 기본) · 'dial'(다이얼 돌리기 — js/hangul-dial.js 가 있을 때) — 없으면 선생님 설정(jm.level.hangul.input) → 'tap',
  *     peekSec(1~6초, 기본 2.5) · peekFrame(true) · showToggle(true) · startShown(false) · peekCountsHelp(true) — 글자 보기 힌트(아래). 없으면 선생님 설정(jm.level.hangul) → 기본값,
+ *     pace    : 넘어가는 빠르기 'normal'(기본) · 'slow'(천천히, 2026-12 이전 빠르기) — 없으면 선생님 설정(jm.level.hangul.pace). 도움 기다리는 시간(hintSec)은 그대로예요,
  *     speak(text), chime(), soundOn(), onClose(), tempo(1, 시험용: 작을수록 빨라요)
  *   }) → { close, root, state, openTeacher, setLevel, setInput, ready(Promise: 낱말을 다 불러오면) }
  *   JMHangulFlip.mount(el, {word|item, size:'s'|'m', level?, onDone?, openFull?:true|false|function(r)}) → {destroy()}   어디에든 끼우는 작은 위젯(아래 「위젯」)
@@ -55,6 +56,15 @@
   /** 조작 방식: 'dial'(다이얼 돌리기, js/hangul-dial.js 가 있을 때만) · 그 밖은 'tap'(눌러서 붙이기) */
   function inputOf(x) { return x === 'dial' ? 'dial' : 'tap'; }
   function Dl() { return global.JMHangulDial || null; }
+  /** 넘어가는 빠르기: 조각이 날아가는 시간·글자가 합쳐진 뒤 쉬는 시간에 곱해요 */
+  var PACE = { normal: 0.5, slow: 1 };
+  function paceOf(x) { return x === 'slow' ? 'slow' : 'normal'; }
+  /** 글자 짝꿍이 화면을 다 덮는 동안 뒤 상황판은 쉬어요(hf-cover: 안 보이는 장면을 안 그림). 급식판처럼 상황판 창 속(iframe)에서 열리면 바깥 상황판의 움직임만 멈춰요(hf-behind) */
+  function restBoard(on, full) {
+    function put(w, cls) { try { w.document.documentElement.classList.toggle(cls, on); if (w.JMFxLite && w.JMFxLite.sync) w.JMFxLite.sync(); } catch (e) {} }
+    if (full) put(global, 'hf-cover');
+    try { if (global.parent && global.parent !== global) put(global.parent, 'hf-behind'); } catch (e) {}
+  }
   function reduced() {
     try { var cl = global.document && global.document.documentElement.classList; if (cl && (cl.contains('fx-lite') || cl.contains('mg-zoom'))) return true; return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
@@ -120,6 +130,7 @@
     var rec0 = loadRec();
     st.scope = L.clampScope(options.scope || rec0.scope);   // 부르는 곳(위치별 설정)이 주면 그것, 아니면 선생님 기본 범위
     st.input = inputOf(options.input || rec0.input);       // 조작: 'tap' 눌러서 붙이기(기본) · 'dial' 다이얼 돌리기(js/hangul-dial.js, 없으면 tap)
+    st.pace = paceOf(options.pace || rec0.pace);
     st.home = L.clampLevel(rec0.level) || 1; st.hintSec = L.clampHint(rec0.hintSec != null ? rec0.hintSec : L.HINT_BASE);
     st.po = L.peekOpts(rec0, options); st.show = false; st.showBase = false; st.peekT = 0;   // 글자 보기 힌트: 설정 · 고정 토글 상태 · 기본 조건(쉬움·처음부터 보이기) · 잠깐 보기 타이머
     var root = doc.createElement('div');
@@ -134,7 +145,9 @@
       '<button type="button" class="hf-rb hf-gear" data-a="gear" aria-label="선생님 설정(꾹 누르기)">⚙</button>' +
       '<button type="button" class="hf-rb hf-x" data-a="close" aria-label="닫기">✕</button></div>' +
       '<div class="hf-hero"></div><div class="hf-work"></div></section><div class="hf-layer"></div></div>';
-    host.appendChild(root);
+    root.style.setProperty('--pace', PACE[st.pace]);
+    host.appendChild(root); restBoard(true, host === doc.body); global.addEventListener('pagehide', restOff);
+    function restOff() { global.removeEventListener('pagehide', restOff); if (!doc.querySelector('.hf-root')) restBoard(false, true); }
     var stage = root.querySelector('.hf-stage'), layer = root.querySelector('.hf-layer'), hero = root.querySelector('.hf-hero'), work = root.querySelector('.hf-work');
     function $(s, r) { return (r || root).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || root).querySelectorAll(s)); }
@@ -142,6 +155,8 @@
     function later(fn, ms) {
       var t = setTimeout(function () { if (st.closed) return; if (!root.isConnected) { close(true); return; } fn(); }, Math.max(0, ms * tempo)); st.timers.push(t); return t;
     }
+    /** 넘어가는 빠르기를 곱한 기다림(도움 사다리처럼 학생을 기다려 주는 시간에는 later 를 그대로 써요) */
+    function paced(fn, ms) { return later(fn, ms * PACE[st.pace]); }
     function clearTimers() { st.timers.forEach(clearTimeout); st.timers = []; }
     function soundOn() { return st.sound && (options.soundOn ? !!options.soundOn() : true); }
     function say(t) {
@@ -185,19 +200,29 @@
     // ── 레이어 위 조각: 칸·트레이에 놓기(날아가기) ──
     var PCS = [], followT = 0;
     function rectIn(el) { var A = layer.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - A.left, y: r.top - A.top, w: r.width, h: r.height }; }
-    function trans(dur) { return dur && !still() ? ['left', 'top', 'width', 'height', 'font-size'].map(function (p) { return p + ' ' + (dur * tempo) + 'ms ease-in-out'; }).join(',') : 'none'; }
+    /** 조각이 날아가는 움직임: 자리는 바로 바꾸고 transform 만 움직여요(매 장면 배치를 다시 계산하지 않아 느린 기기에서도 부드러워요) */
+    function fly(pc, from, dur) {
+      if (pc._fly) { pc._fly.cancel(); pc._fly = null; }
+      if (!dur || still() || !pc.animate) return;
+      var to = pc.getBoundingClientRect(), k = Math.min(from.width, from.height) / Math.max(1, Math.min(to.width, to.height));
+      var dx = from.left + from.width / 2 - to.left - to.width / 2, dy = from.top + from.height / 2 - to.top - to.height / 2;
+      pc._fly = pc.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }, { transform: 'none' }], { duration: dur * PACE[st.pace] * tempo, easing: 'ease-in-out' });
+    }
     function place(pc, tg, dur) {
       if (!tg || !tg.isConnected) return;
+      var from = dur ? pc.getBoundingClientRect() : null;
       var r = rectIn(tg), k = +(tg.dataset.k || 0.88), sz = Math.min(r.w, r.h) * k;
       if (pc._tg && pc._tg !== tg && pc._tg.classList) pc._tg.classList.remove('hf-filled');
       pc._tg = tg;
       if (tg.classList.contains('hf-slot')) {   // 글자 틀 칸: 칸을 꽉 채우는 조각
         tg.classList.add('hf-filled');
-        var w = r.w * 0.9, h = r.h * 0.9; pc.classList.add('hf-inslot'); pc.style.transition = trans(dur);
-        pc.style.left = (r.x + (r.w - w) / 2) + 'px'; pc.style.top = (r.y + (r.h - h) / 2) + 'px'; pc.style.width = w + 'px'; pc.style.height = h + 'px'; pc.style.fontSize = Math.min(h * 0.98, w * 0.88) + 'px'; return;
+        var w = r.w * 0.9, h = r.h * 0.9; pc.classList.add('hf-inslot');
+        pc.style.left = (r.x + (r.w - w) / 2) + 'px'; pc.style.top = (r.y + (r.h - h) / 2) + 'px'; pc.style.width = w + 'px'; pc.style.height = h + 'px'; pc.style.fontSize = Math.min(h * 0.98, w * 0.88) + 'px';
+      } else {
+        pc.classList.remove('hf-inslot');
+        pc.style.left = (r.x + (r.w - sz) / 2) + 'px'; pc.style.top = (r.y + (r.h - sz) / 2) + 'px'; pc.style.width = sz + 'px'; pc.style.height = sz + 'px'; pc.style.fontSize = (sz * 0.55) + 'px';
       }
-      pc.classList.remove('hf-inslot'); pc.style.transition = trans(dur);
-      pc.style.left = (r.x + (r.w - sz) / 2) + 'px'; pc.style.top = (r.y + (r.h - sz) / 2) + 'px'; pc.style.width = sz + 'px'; pc.style.height = sz + 'px'; pc.style.fontSize = (sz * 0.55) + 'px';
+      if (dur) fly(pc, from, dur);
     }
     function relayout() { PCS.forEach(function (p) { place(p, p._tg, 0); }); }
     function follow(ms) { var t0 = global.performance.now(); global.cancelAnimationFrame(followT); (function f(now) { relayout(); if (now - t0 < ms) followT = global.requestAnimationFrame(f); })(t0); }
@@ -394,9 +419,9 @@
         $('.hf-ok').disabled = true;
         dingSay(L.sndOf(t.j, t.r));   // 딩 + 자모 소리 (칸 배치는 처음부터 목표 글자 그대로 — 모음을 정해도 바뀌지 않아요)
         if (r === 'f' && t.j === NONE && lvId() === 'hard') later(function () { closeF(); pc.classList.add('hf-fade'); pc.style.opacity = 0; }, 800);
-        PCS.filter(function (p) { return !p.classList.contains('hf-lock'); }).forEach(function (p) { p.classList.add('hf-gone'); later(function () { rmPiece(p); }, 800); });
-        if (!pk.todo.length) { msg('모두 붙었어요', 'ok'); later(pk.onDone, 1100); }
-        else later(function () { if (st.phase === 'build') pkPool(); }, 1000);
+        PCS.filter(function (p) { return !p.classList.contains('hf-lock'); }).forEach(function (p) { p.classList.add('hf-gone'); paced(function () { rmPiece(p); }, 800); });
+        if (!pk.todo.length) { msg('모두 붙었어요', 'ok'); paced(pk.onDone, 1100); }
+        else paced(function () { if (st.phase === 'build') pkPool(); }, 1000);
       } else {
         pk.rec.wrong++; usage('hf-wrong', lvId()); pkRelease(pc);   // 틀림: 소리·빨강·X 없이 조각이 부드럽게 돌아감
         msg('다시 골라 봐요. 소리를 들어 보세요', 'soft'); pkArm(true);
@@ -557,11 +582,11 @@
     }
     function mergeSyl(onNext) {
       var s = st.syls[st.ci], fr = activeFr(), last = isLastFor(st.ci);
-      later(function () {
+      paced(function () {
         fr.classList.add('hf-glyphon'); PCS.forEach(function (p) { p.classList.add('hf-fade'); p.style.opacity = 0; }); say(s.ch);   // 글자 완성 = 글자 소리
         if (last) fillWrow(st.ci); msg('<b>' + esc(s.ch) + '</b> 글자가 됐어요', 'ok'); usage('hf-merge', lvId());
       }, 900);
-      later(onNext || nextStep, 3000);
+      paced(onNext || nextStep, 3000);
     }
 
     // ── 채우기(쉬움 순서대로 · 보통 빈칸 하나 · 어려움 순서대로/빈칸 둘) ──
@@ -636,17 +661,17 @@
       var t0 = 900;
       roles.forEach(function (r, k) {
         var j = L.answerOf(s, r), start = t0 + k * 4200;
-        later(function () {
+        paced(function () {
           var cell = $('.hf-tc'), pc = pcs[r] = mkPiece(j, r, cell, 'hf-att'); msg(esc(ROLE_NM[r]) + ' 조각 ' + (j === 'ㅇ' ? 'ㅇ (소리 없음)' : esc(j)));
           global.requestAnimationFrame(function () { place(pc, slotEl(r), 1600); });
         }, start);
-        later(function () { say(L.sndOf(j, r)); }, start + 1700);
-        later(function () {
+        paced(function () { say(L.sndOf(j, r)); }, start + 1700);
+        paced(function () {
           var sl = slotEl(r), pc = pcs[r]; if (!pc) return;
           pc.classList.remove('hf-att'); pc.classList.add('hf-lock'); sl.dataset.lock = '1'; sl.classList.add('hf-on'); dingSay(L.sndOf(j, r));   // 「정해요」가 눌리는 장면: 딩 + 소리
         }, start + 2700);
       });
-      later(function () { if (!done) { done = true; mergeSyl(); } }, t0 + roles.length * 4200 - 600);
+      paced(function () { if (!done) { done = true; mergeSyl(); } }, t0 + roles.length * 4200 - 600);
     }
 
     // ── 시범(보통 첫 낱말): 쪼개요 → 붙여요 ──
@@ -665,16 +690,16 @@
           var b = $('.hf-split'); b.disabled = true; b.classList.remove('hf-hint'); splitDone = true; msg('소리 하나, 칸 하나로 쪼개져요'); fr.classList.remove('hf-glyphon');
           pcs.forEach(function (p) { p.classList.remove('hf-hid'); });
           pcs.forEach(function (p, i) {
-            later(function () { place(p, cells[i], 1500); cells[i].classList.add('hf-hasp'); }, 900 + i * 2600);
-            later(function () { var r = roles[i]; if (s[r] === 'ㅇ' && r === 'c') msg('ㅇ은 소리가 없는 칸이에요', 'soft'); else { say(L.sndOf(L.answerOf(s, r), r)); msg('소리 ' + (i + 1) + ': ' + esc(L.sndOf(L.answerOf(s, r), r)), ''); } cells[i].classList.add('hf-lit'); }, 900 + i * 2600 + 1600);
+            paced(function () { place(p, cells[i], 1500); cells[i].classList.add('hf-hasp'); }, 900 + i * 2600);
+            paced(function () { var r = roles[i]; if (s[r] === 'ㅇ' && r === 'c') msg('ㅇ은 소리가 없는 칸이에요', 'soft'); else { say(L.sndOf(L.answerOf(s, r), r)); msg('소리 ' + (i + 1) + ': ' + esc(L.sndOf(L.answerOf(s, r), r)), ''); } cells[i].classList.add('hf-lit'); }, 900 + i * 2600 + 1600);
           });
-          later(function () { var j = $('.hf-join'); if (!j) return; j.disabled = false; j.classList.add('hf-hint'); msg('「붙여요」를 눌러요'); }, 900 + pcs.length * 2600);
+          paced(function () { var j = $('.hf-join'); if (!j) return; j.disabled = false; j.classList.add('hf-hint'); msg('「붙여요」를 눌러요'); }, 900 + pcs.length * 2600);
         },
         join: function () {
           var b = $('.hf-join'); b.disabled = true; b.classList.remove('hf-hint'); msg('다시 붙어요');
           pcs.forEach(function (p, i) { place(p, slotEl(roles[i]), 1500); });
-          later(function () { fr.classList.add('hf-glyphon'); pcs.forEach(function (p) { p.classList.add('hf-fade'); p.style.opacity = 0; }); say(s.ch); msg('<b>' + esc(s.ch) + '</b> 글자가 됐어요', 'ok'); }, 1600);
-          later(nextStep, 3600);
+          paced(function () { fr.classList.add('hf-glyphon'); pcs.forEach(function (p) { p.classList.add('hf-fade'); p.style.opacity = 0; }); say(s.ch); msg('<b>' + esc(s.ch) + '</b> 글자가 됐어요', 'ok'); }, 1600);
+          paced(nextStep, 3600);
         }
       };
     }
@@ -751,6 +776,8 @@
         '<div class="hf-t-sec"><h3>만들 범위 <span class="hf-stat">(곳곳의 「가+」 단추로 열 때도 이 값 · 관리 화면에서 위치별로 다르게 정할 수 있어요)</span></h3><div class="hf-seg hf-tsc">' + L.SCOPES.map(function (x) { return '<button type="button" class="' + (st.scope === x.id ? 'hf-on' : '') + '" data-a="tsc" data-v="' + x.id + '" aria-pressed="' + (st.scope === x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '</div><div class="hf-stat">' + esc(L.scopeInfo(st.scope).desc) + '</div></div>' +
         (Dl() ? '<div class="hf-t-sec"><h3>조작 <span class="hf-stat">(조각을 눌러 붙일지, 자물쇠처럼 다이얼을 돌려 고를지 · 수준 고르기 화면 아래 단추를 꾹 눌러도 바뀌어요)</span></h3><div class="hf-seg hf-tin">' +
           [['tap', '눌러서 붙이기'], ['dial', '다이얼 돌리기']].map(function (x) { return '<button type="button" class="' + (st.input === x[0] ? 'hf-on' : '') + '" data-a="tin" data-v="' + x[0] + '" aria-pressed="' + (st.input === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') +
+        '<div class="hf-t-sec"><h3>넘어가는 빠르기 <span class="hf-stat">(조각이 날아가고 다음 글자로 넘어가는 시간 · 학생을 기다려 주는 시간은 그대로예요)</span></h3><div class="hf-seg hf-tpace">' +
+          [['normal', '보통'], ['slow', '천천히']].map(function (x) { return '<button type="button" class="' + (st.pace === x[0] ? 'hf-on' : '') + '" data-a="tpace" data-v="' + x[0] + '" aria-pressed="' + (st.pace === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
         '<div class="hf-t-sec"><h3>도움이 올라오기까지 기다리는 시간 <b class="hf-hv">' + st.hintSec + '</b>초</h3><input type="range" class="hf-hr-in" min="' + L.HINT_MIN + '" max="' + L.HINT_MAX + '" step="1" value="' + st.hintSec + '" aria-label="힌트 대기 시간(초)">' +
         '<div class="hf-stat hf-lad"></div><div class="hf-stat">쉬움 ×0.6 · 보통 ×1 · 어려움 ×1.5 · 틀려도 감점·빨강·X 없음 · ①부터 그림 테두리가 은은하게(그림을 누르면 글자가 보여요)</div></div>' +
         '<div class="hf-t-sec hf-tpk"><h3>글자 보기 힌트 <span class="hf-stat">(만드는 중 그림을 누르면 낱말이 잠깐 보였다 사라져요 · 「👁 글자 보기」를 켜면 계속 보여요)</span></h3>' +
@@ -819,6 +846,7 @@
       else if (a === 'levelup') { var nl = L.level(st.lv.no + 1); if (nl) setLevel(nl.no); }
       else if (a === 'tclose') closeTeacher();
       else if (a === 'tin') { setInput(b.dataset.v, true); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
+      else if (a === 'tpace') { st.pace = paceOf(b.dataset.v); saveRec({ pace: st.pace }); root.style.setProperty('--pace', PACE[st.pace]); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); }
       else if (a === 'tsc') { st.scope = L.clampScope(b.dataset.v); saveRec({ scope: st.scope }); usage('hf-scope', st.scope); openTeacher($('.hf-t-words') && $('.hf-t-words').dataset.lid); if (st.phase === 'pick') { var pk0 = $('.hf-scope'); if (pk0) pk0.textContent = L.scopeInfo(st.scope).label; } }
       else if (a === 'cont') contBreak();
       else if (a === 'enough') stopHere();
@@ -848,6 +876,7 @@
       try { if (global.speechSynthesis) global.speechSynthesis.cancel(); } catch (e) {}
       doc.removeEventListener('keydown', onKey); global.removeEventListener('resize', onResize); if (ro) ro.disconnect(); if (Strip.ro) Strip.ro.disconnect();
       if (root.parentNode) root.parentNode.removeChild(root);
+      restOff();
       if (!silent && options.onClose) { try { options.onClose(); } catch (e) {} }
     }
     try {
