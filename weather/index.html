@@ -24,8 +24,10 @@
 (function(){var h=document.documentElement,r=null,vt=!!(window.CSSViewTransitionRule||(window.PageRevealEvent&&window.PageSwapEvent));try{r=JSON.parse(sessionStorage.getItem('jm_soft')||'null');if(r&&Date.now()-r.t>30000)r=null}catch(e){}
 addEventListener('pagereveal',function(e){window.__jmvt=e.viewTransition||null});
 if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm-boot');if(r)h.classList.add('jm-soft');var c=r&&r.bg;try{c=c||localStorage.getItem('jm_bg')}catch(e){}h.style.background=c||'#cfe3ee'}})();</script>
+<script type="importmap">{"imports":{"./js/timetable-core.js":"./js/timetable-core.js?v=20261223-41","./js/timetable-ui.js":"./js/timetable-ui.js?v=20261223-41","./js/tt-tabs.js":"./js/tt-tabs.js?v=20261223-41","./js/tt-activity.js":"./js/tt-activity.js?v=20261223-41","./js/tt-activity-logic.js":"./js/tt-activity-logic.js?v=20261223-41","./js/tt-level-logic.js":"./js/tt-level-logic.js?v=20261223-41","./js/api/config.js":"./js/api/config.js?v=20261223-41"}}</script><!-- js 모듈끼리 ?v= 없이 부르는 파일(import './timetable-core.js' 등)에도 판 번호를 붙여요 → 새 판 화면에 옛 모듈이 섞이지 않게. 모듈끼리 부르는 파일을 새로 만들면 여기에 한 칸 더해요(모듈 스크립트보다 앞에 있어야 해요) -->
 <link rel="stylesheet" href="css/smooth.css?v=20261223-41">
 <script src="js/smooth.js?v=20261223-41"></script>
+<script src="js/late-load.js?v=20261223-41"></script><!-- 「나중」 스크립트 받기(아래 template#jmLate) · 오기 전 누름 붙잡기 · JMLate.need/ready -->
 <link rel="stylesheet" href="css/style.css?v=20261223-41">
 <link rel="stylesheet" href="css/wx-glance.css?v=20261223-41">
 <link rel="stylesheet" href="css/weather-tabs.css?v=20261223-41">
@@ -203,9 +205,10 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 </div>
 <noscript><p style="font:24px sans-serif;padding:24px">이 상황판은 자바스크립트가 켜져 있어야 움직여요.</p></noscript>
 
+<!-- ▼ 「핵심」 스크립트: 첫 화면 전에 차례대로 받아요. 첫 화면에 보이는 것(장면·하늘·시계 간판·전광판·날씨·신호등·캐릭터·하단 바·도크·종·쉬는 시간 안내)을 그리는 파일은 반드시 이 묶음(아래 template 위)에 둬요. -->
 <script src="js/config.js?v=20261223-41"></script>
 <script src="js/fx-lite.js?v=20261223-41"></script>
-<script src="js/temp-bands.js?v=20261223-41"></script><script src="js/thermo-diff-logic.js?v=20261223-41"></script><script src="js/thermo-diff.js?v=20261223-41"></script><!-- 기온 구간 한 곳: 체감온도 8구간 → 학생 4칸(더워요·따뜻해요·쌀쌀해요·추워요). 옷차림·학습지·날씨 고르기·음성이 모두 이것을 봐요 -->
+<script src="js/temp-bands.js?v=20261223-41"></script><script src="js/thermo-diff-logic.js?v=20261223-41"></script><!-- 기온 구간 한 곳: 체감온도 8구간 → 학생 4칸(더워요·따뜻해요·쌀쌀해요·추워요). 옷차림·학습지·날씨 고르기·음성이 모두 이것을 봐요 -->
 <script src="js/poll-plan.js?v=20261223-41"></script><!-- 서버 확인 시각표(종 시각·화면 만질 때·밤 60분, config pollPlan) -->
 <script src="js/remote-ctl.js?v=20261223-41"></script><!-- 폰 관리자 앱 원격 제어(새로고침 신호·소리·쉬는 시간 창, 서버 ctlGet 을 종 시각·화면 만질 때(js/poll-plan.js) · ?mockctl 시험) -->
 <script src="js/app-install.js?v=20261223-41"></script><!-- 앱 설치 신호를 일찍 붙잡아 둬요(정이·무니 바 → 앱 설치) -->
@@ -226,28 +229,18 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/admin-mode.js?v=20261223-41"></script><!-- 관리자 모드(이 기기가 선생님 기기, 표시용) -->
 <script src="js/admin-gate.js?v=20261223-41"></script><!-- 교사 전용 기능은 선생님 기기에서만(?admin=off로 해제) -->
 <script src="js/class-user.js?v=20261223-41"></script><!-- 사용자 한 곳(담임·교과 선생님·개발자) · 바뀌면 jm-class-change 하나로 -->
-<script src="js/admin.js?v=20261223-41"></script>
-<script src="js/admin-evt.js?v=20261223-41"></script><!-- 관리 화면 「행사 자료」 탭 -->
-<script src="js/event-broadcast-admin.js?v=20261223-41"></script><!-- 관리 화면 「행사 방송」 탭 -->
-<script src="js/events-admin.js?v=20261223-41"></script><!-- 관리 화면 「일정 관리」 탭(전광판·달력·행사 방송 한 곳에서, 숨김 포함) -->
 <script src="js/sun-position.js?v=20261223-41"></script>
 <script src="js/env-engine.js?v=20261223-41"></script>
 <script src="js/scene.js?v=20261223-41"></script>
 <script src="js/xmas-deco.js?v=20261223-41"></script><!-- 크리스마스 꾸미기(12/16~12/25, 왼쪽 겨울나무·눈사람·산타) · 끄기 ?xmas=off -->
-<script src="js/xmas-play.js?v=20261223-41"></script><!-- 크리스마스 놀이터(나무를 누르면 계기교육·동요·게임, 날짜마다 하나씩 열림) -->
-<script src="js/dust-worksheet.js?v=20261223-41"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
 <script src="js/mobile.js?v=20261223-41"></script><script src="js/refresh.js?v=20261223-41"></script><!-- 지금 새로 고침(설정 맨 위)·왼쪽 위 모서리 꾹 누르기 --><!-- 휴대폰 안전 영역·세로 안내·화면 항상 켜기 -->
 <script src="js/wx-glance.js?v=20261223-41"></script>
-<script src="js/weather-tabs.js?v=20261223-41"></script><script src="js/sun-flow.js?v=20261223-41"></script><!-- 「지금 날씨」 창 탭 -->
+<script src="js/sun-flow.js?v=20261223-41"></script><!-- 「지금 날씨」 창 탭 -->
 <script src="js/app.js?v=20261223-41"></script>
-<script src="lib/qrcode.js?v=20261223-41"></script><script src="js/app-badge.js?v=20261223-41"></script><!-- 앱 아이콘 숫자(작업 표시줄 배지·파비콘·제목, ?badgedebug) --><script src="js/msgbox.js?v=20261223-41"></script><script src="js/suggest.js?v=20261223-41"></script><script src="js/feedback.js?v=20261223-41"></script><!-- 기둥 메시지함(패들렛, QR) -->
+<script src="js/app-badge.js?v=20261223-41"></script><script src="js/msgbox.js?v=20261223-41"></script><!-- 기둥 메시지함(우체통이 첫 화면에 보이려면 「핵심」) --><script src="js/suggest.js?v=20261223-41"></script><!-- (같은 줄에 있던 다른 파일은 아래 「나중」 묶음) -->
 <script src="js/news-board.js?v=20261223-41"></script><!-- 학교 소식 띠를 뉴스 방송 화면 모양으로(프로필 newsBoard 가 있는 학교만, 정문은 그대로) -->
-<script src="js/calendar-board.js?v=20261223-41"></script><!-- 「달력」 큰 창: 달·주 보기, 우리 반 일정(이 기기에만 저장) -->
 <script src="js/flag-unset.js?v=20261223-41"></script><!-- 깃발에서 반 나가기(확인) · 특수학급 방 고르기·학생 원반 (docs/flag-unset.md) -->
 <script src="js/class-plate.js?v=20261223-41"></script><!-- 반 명패(깃발 자리): 반 입력 안내 → 반 이름표 → 우리 반 학습·활동 -->
-<script src="js/meal-link.js?v=20261223-41"></script><!-- 급식 앱을 상황판 안 창으로 -->
-<script src="js/tray-link.js?v=20261223-41"></script><!-- 「급식판 차리기」 창 열기(학습 모음의 급식 카드) + 관리 「급식판 차리기」 탭 -->
-<script src="js/bundle.js?v=20261223-41"></script><!-- 네온 간판 묶음 창 -->
 <script src="js/event-broadcast.js?v=20261223-41"></script><!-- 행사 방송 입장 안내판(캐릭터가 설치·철거) -->
 <script src="js/recess.js?v=20261223-41"></script><!-- 쉬는 시간 안내창(쉬는 시간마다 「2교시 전」+남은 시간) -->
 <script src="js/visitors.js?v=20261223-41"></script><!-- 방문자 수(왼쪽 아래 작게, 입장 1번=1) -->
@@ -258,10 +251,29 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/student-mode.js?v=20261223-41"></script><!-- 「학생 모드」: 창마다 큰 카드 3~4장부터(설정 「화면」, 기본 꺼짐) -->
 <script src="js/touch-min.js?v=20261223-41"></script><!-- 작은 화면 단추 크기 -->
 <script src="js/tour.js?v=20261223-41"></script><!-- 둘러보기 모드: 위쪽 띠 · 막힌 곳 안내 · 외부인 방문 1회(반별 통계 「외부인 둘러보기」) -->
+<script src="js/mascot-daily.js?v=20261223-41"></script><!-- 정이·무니 매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓 -->
+<script src="js/gallery-entry.js?v=20261223-41"></script><!-- 갤러리 입구 「에이랩」: 왼쪽 문 위 문패·새 작품 배지·말풍선(JMGallery.newCount/open) -->
+<script src="js/mascot-outfit.js?v=20261223-41"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
+<script src="js/mascot-voice-toggle.js?v=20261223-41"></script><!-- 정이·무니 옆 「말하기」(옷차림 멘트만) · 하단 바 「관리」 위 「안내 멘트」(전체 멘트) 스위치 -->
+<script src="js/outfit-kit.js?v=20261223-41"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
+<!-- ▼ 「나중」 스크립트: template 안의 줄은 브라우저가 받지 않고 두었다가, 첫 화면이 보인 바로 뒤 js/late-load.js 가 적힌 순서 그대로 넣어요(누르면 열리는 창·관리·통계·학습 활동). 규칙은 README 「첫 화면 빨리 띄우기」. -->
+<template id="jmLate">
+<script src="js/thermo-diff.js?v=20261223-41"></script><!-- 온도 차이 공부(온도계 창에서 열어요) -->
+<script src="js/admin.js?v=20261223-41"></script>
+<script src="js/admin-evt.js?v=20261223-41"></script><!-- 관리 화면 「행사 자료」 탭 -->
+<script src="js/event-broadcast-admin.js?v=20261223-41"></script><!-- 관리 화면 「행사 방송」 탭 -->
+<script src="js/events-admin.js?v=20261223-41"></script><!-- 관리 화면 「일정 관리」 탭(전광판·달력·행사 방송 한 곳에서, 숨김 포함) -->
+<script src="js/xmas-play.js?v=20261223-41"></script><!-- 크리스마스 놀이터(나무를 누르면 계기교육·동요·게임, 날짜마다 하나씩 열림) -->
+<script src="js/dust-worksheet.js?v=20261223-41"></script><!-- 오늘의 공기 학습지(PDF 바로 내려받기) -->
+<script src="js/weather-tabs.js?v=20261223-41"></script><!-- 「지금 날씨」 창 탭 -->
+<script src="lib/qrcode.js?v=20261223-41"></script><script src="js/feedback.js?v=20261223-41"></script><!-- QR 그리기 · 의견 보내기 창 -->
+<script src="js/calendar-board.js?v=20261223-41"></script><!-- 「달력」 큰 창: 달·주 보기, 우리 반 일정(이 기기에만 저장) -->
+<script src="js/meal-link.js?v=20261223-41"></script><!-- 급식 앱을 상황판 안 창으로 -->
+<script src="js/tray-link.js?v=20261223-41"></script><!-- 「급식판 차리기」 창 열기(학습 모음의 급식 카드) + 관리 「급식판 차리기」 탭 -->
+<script src="js/bundle.js?v=20261223-41"></script><!-- 네온 간판 묶음 창 -->
 <script src="js/class-stats-chart.js?v=20261223-41"></script><!-- 반별 통계 그래프(꺾은선·막대·쌓은 막대·반 비교, SVG 직접 그리기) -->
 <script src="js/class-stats-view.js?v=20261223-41"></script><!-- 관리자 「통계」 확장 보기(반별 매일·누적) -->
 <script src="js/stats-view.js?v=20261223-41"></script><!-- 통계 화면(정이·무니 바 → 통계) -->
-<script src="js/mascot-daily.js?v=20261223-41"></script><!-- 정이·무니 매일 바뀌는 모습 · 특별한 날 옷 · ○○날 피켓 -->
 <script src="js/char-admin.js?v=20261223-41"></script><!-- 관리 화면 「캐릭터」 탭(자동/고정 · 정이/무니 고르기) -->
 <script src="js/song-break.js?v=20261223-41"></script><!-- 쉬는 시간 동요 준비 창(쉬는 시간 끝 2분 전 → 누르면 전체 화면 재생) -->
 <script src="js/study-ready.js?v=20261223-41"></script><!-- 공부 시간 준비 창(쉬는 시간 끝 1분 전 → 「공부 시간에 해야 할 일」 카드 3장, 눌러서 O · 엉덩이 쿵 창과 함께) -->
@@ -271,20 +283,20 @@ if(r&&r.vt&&vt){h.classList.add('jm-soft','jm-soft-vt')}else{h.classList.add('jm
 <script src="js/song-admin.js?v=20261223-41"></script><!-- 관리 화면 「쉬는 시간 동요」 탭(켜기·시간·영상 주소/파일) -->
 <script src="js/study-ready-admin.js?v=20261223-41"></script><!-- 관리 화면 「공부 시간 준비」 탭(켜기·시간·카드 글씨·그림/영상 주소·미리보기) -->
 <script src="js/break-todo-admin.js?v=20261223-41"></script><!-- 관리 화면 「쉬는 시간 할 일」 탭(켜기·끄는 때·카드 글씨·말할 문장·그림/영상 주소·미리보기) -->
-<script src="js/gallery-entry.js?v=20261223-41"></script><!-- 갤러리 입구 「에이랩」: 왼쪽 문 위 문패·새 작품 배지·말풍선(JMGallery.newCount/open) -->
 <script src="js/pbs-board.js?v=20261223-41"></script><!-- 「정문 PBS 게시판」: 기둥 벽 코르크 게시판 → 누르면 카드뉴스 쪽 보기(프로필 pbsBoard 가 있는 학교만, pbs/manifest.json) -->
-<script src="js/mascot-outfit.js?v=20261223-41"></script><!-- 정이·무니 옷차림(실시간 날씨) -->
-<script src="js/mascot-voice-toggle.js?v=20261223-41"></script><!-- 정이·무니 옆 「말하기」(옷차림 멘트만) · 하단 바 「관리」 위 「안내 멘트」(전체 멘트) 스위치 -->
 <script src="js/level-kit.js?v=20261223-41"></script><!-- 공통 단계 틀(활동 자동 등록) -->
 <script src="js/wind-logic.js?v=20261223-41"></script><script src="js/wind-art.js?v=20261223-41"></script><script src="js/wind-activity.js?v=20261223-41"></script><!-- 바람 공부 -->
 <script src="js/anim-cards.js?v=20261223-41"></script><script src="js/dust-activity.js?v=20261223-41"></script><!-- 미세먼지 고르기 -->
 <script src="js/hangul-logic.js?v=20261223-41"></script><script src="js/hangul-words.js?v=20261223-41"></script><script src="js/hangul-dial.js?v=20261223-41"></script><script src="js/hangul-flip.js?v=20261223-41"></script><script src="js/activities.js?v=20261223-41"></script><script src="js/cal-level-logic.js?v=20261223-41"></script><script src="js/cal-level.js?v=20261223-41"></script><!-- 달력 수준 활동 --><!-- 활동 등록부: 하루 열기·단계 창이 읽음 -->
 <script src="js/hangul-domains.js?v=20261223-41"></script><script src="js/hangul-hooks.js?v=20261223-41"></script><!-- 글자 짝꿍 곳곳에: 낱말 공급자(날씨·요일·과목·급식·학교·계절) + 창 제목 옆 「가+」 연결(config hangulHooks) -->
 <script src="js/hangul-hooks-admin.js?v=20261223-41"></script><!-- 관리 화면 「글자 짝꿍」 탭(전체·위치별 켜기/끄기 · 기본 수준 · 힌트 시간, 이 기기 jm.hangul.hooks) -->
-<script src="js/dayset-logic.js?v=20261223-41"></script><script src="js/dayopen.js?v=20261223-41"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) --><script src="js/dayset-edit.js?v=20261223-41"></script>
+<script src="js/dayset-logic.js?v=20261223-41"></script><script src="js/dayopen.js?v=20261223-41"></script><script src="js/dayset-edit.js?v=20261223-41"></script><!-- 하루 열기: 하단 바 → 고른 프로그램을 차례대로 열기(칸 수·순서는 이 기기에 저장) -->
 <script src="js/gallery-core.js?v=20261223-41"></script><script src="js/gallery-link.js?v=20261223-41"></script><script src="js/gallery.js?v=20261223-41"></script><!-- 「에이랩」 갤러리: JMGallery.open(tab?) · newCount() · refresh() · onChange(cb) (입구가 불러요) -->
-<script src="js/outfit-kit.js?v=20261223-41"></script><!-- 오늘의 옷차림 공통 도구(활동·학습지·PPT 코드는 누를 때만 불러와요) -->
 <script src="js/settings-transfer.js?v=20261223-41"></script><!-- 「이 교실 설정 옮기기」: 이 기기의 상황판 설정을 파일로 내보내기·가져오기·처음 상태로(허용 목록 방식, 열쇠·기기 식별 값은 담지 않아요) -->
+</template>
+<script>/* 되돌리기: js/config.js lateLoad:false(또는 ?late=off)이거나 late-load.js 를 못 받았으면 「나중」 묶음도 이 자리에서 예전처럼 모두 받아요 */
+if(!window.JMLate||JMLate.off()){if(window.JMLate)JMLate.plain();document.write(document.getElementById('jmLate').innerHTML)}</script>
+<!-- ▲ 「나중」 끝 -->
 <script src="js/sw-register.js?v=20261223-41"></script><!-- 인터넷이 끊겨도 화면이 뜨게: 서비스 워커(sw.js) 등록 · 끄기는 config offlineShell:false 또는 ?sw=off -->
 <script type="module" src="js/timetable-board.js?v=20261223-41"></script>
 </body>

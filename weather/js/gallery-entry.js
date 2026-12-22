@@ -55,6 +55,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
     setInterval(function () { if (!document.hidden) render(); }, 30000);
     setTimeout(render, 1500); setTimeout(render, 6000); // JMGallery 가 늦게 올라오는 경우
+    try { if (global.JMLate && JMLate.ready) JMLate.ready.then(function () { last = -1; render(); }); } catch (e) {} // 에이랩 코드는 첫 화면 뒤에 와요(js/late-load.js)
   }
   global.JMGalleryEntry = { refresh: function () { last = -1; if (root) render(); }, open: open };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
