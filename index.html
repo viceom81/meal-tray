@@ -130,6 +130,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .td-chip.other{background:#E4E8EC;color:#3a4148}
 .td-sp{flex:1}
 .td-btn{font:inherit;font-size:30px;line-height:1.1;min-height:76px;padding:0 30px;border-radius:999px;border:4px solid #C9CFD3;background:#fff;color:#3a4148;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;touch-action:manipulation}
+.td-btn[hidden]{display:none}
 .td-btn:focus-visible,.td-nav:focus-visible{outline:5px solid #1B8FC6;outline-offset:3px}
 .td-mid{display:flex;align-items:center;justify-content:center;gap:24px;min-height:0}
 .td-nav{flex:none;width:176px;height:240px;border-radius:36px;border:5px solid #E8463B;background:#fff;color:#C2334F;font:inherit;font-size:44px;line-height:1.15;cursor:pointer;box-shadow:0 7px 0 #C7352B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
@@ -477,7 +478,7 @@ function renderAll(){ if (VIEW_TODAY){ renderToday(); return; } renderWeeks(); r
 // ---------- 오늘 급식 한 장(?view=today) ----------
 // 상황판 「급식」을 누르면 먼저 뜨는 학생용 화면. 위의 식판 그리기(SLOTS·slotsOf·photoURL)를 그대로 쓰고, 그날이 든 한 주만 나이스에서 받아요.
 let VIEW_TODAY = document.documentElement.classList.contains("v-today");
-const TD_NOW = ymd(new Date());
+const TD_NOW = (() => { try { const v = new URLSearchParams(location.search).get("date"); if (VIEW_TODAY && /^\d{8}$/.test(v || "") && !isNaN(toDate(v))) return v; } catch (e) {} return ymd(new Date()); })();   // ?date=YYYYMMDD: 상황판 점검용 날짜(?date=)와 맞추기
 let tdCur = TD_NOW, tdNext = null, tdSeek = 0;
 const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate()+n); return ymd(d); };
 const mondayOf = s => { const d = toDate(s); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return ymd(d); };

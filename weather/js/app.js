@@ -921,6 +921,7 @@
   }
   function openWxWorksheet() {
     if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
+    if (window.JMSheetFrame && JMSheetFrame.open()) return; // 새 탭 대신 상황판 안 창(js/meal-link.js) + 큰 「인쇄」·닫기. 못 열면 아래 예전처럼 새 탭
     var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
     if (!w) location.href = (window.JMSchool ? JMSchool.url('worksheet/worksheet.html') : 'worksheet/worksheet.html');
   }
