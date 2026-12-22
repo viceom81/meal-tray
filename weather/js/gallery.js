@@ -167,7 +167,7 @@
   function loadLinks() {
     var live = mode() === 'live';
     var remote = live ? fetchJson(base() + 'links.json').then(function (j) { var l = linkList(j); if (l) lsSet(K.linkcache, JSON.stringify({ t: Date.now(), links: l.slice(0, 200) })); return l; }, function () { var c = jget(K.linkcache); return c && Array.isArray(c.links) ? c.links : null; }) : Promise.resolve(null);
-    var local = fetchJson(V('data/gallery_links.json')).then(linkList, function () { return null; });
+    var local = PAGE && live ? Promise.resolve(null) : fetchJson(V('data/gallery_links.json')).then(linkList, function () { return null; });
     return Promise.all([remote, local]).then(function (r) {
       S.links = { items: C.mergeLinks(r, S.idx.apps.map(function (a) { return a.id; })), loaded: true };
     }, function () {});
@@ -260,6 +260,7 @@
   }
   function bump() { if (!S.open) return; clearTimeout(S.idleT); S.idleT = setTimeout(idleClose, IDLE_MS); }
   function idleClose() { if (S.open && !(S.U && S.U.busy) && !S.run) close(); else bump(); }
+  function mayFocus() { return !(PAGE && PAGE.embed && global.navigator.userActivation && !navigator.userActivation.hasBeenActive); } // 다른 사이트 iframe 안에서는 누르기 전에 커서를 가져오지 않아요
   function normTab(t) { t = String(t || '').toLowerCase(); return /^(upload|up|submit|올리기)$/.test(t) ? 'upload' : 'shelf'; }
 
   function open(tab) {
@@ -274,7 +275,7 @@
     try { if (global.JMGalleryAdmin && JMGalleryAdmin.peek) JMGalleryAdmin.peek(false); } catch (e) {} // 관리자 모드면 「승인 대기 N건」 단추의 건수를 가볍게 확인
     loadIndex().then(function () { if (S.open) { if (!S.snapDone && S.idx.loaded) snap(); if (S.tab === 'shelf') markSeen(); renderIfList(); } });
     if (S.idx.loaded && tab === 'shelf') markSeen();
-    var x = $('.gl-x'); if (x) try { x.focus({ preventScroll: true }); } catch (e) {}
+    var x = $('.gl-x'); if (x && mayFocus()) try { x.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
   function snap() { S.newIds = {}; newIdsNow().forEach(function (i) { S.newIds[i] = 1; }); S.snapDone = true; } // 「새로 왔어요」 표시는 이번에 연 순간 기준
@@ -745,7 +746,7 @@
       n.innerHTML = '<img src="' + esc(mascot()) + '" alt=""><h2>잘 안 열려요</h2><p>이 프로그램은 안 창에서 열리지 않을 수 있어요. 새 창에서 열어 보세요.</p><a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>';
       body.appendChild(n);
     }, LINK_WAIT_MS);
-    var fc = el.querySelector('[data-act="runclose"]'); if (fc) try { fc.focus({ preventScroll: true }); } catch (e) {}
+    var fc = el.querySelector('[data-act="runclose"]'); if (fc && mayFocus()) try { fc.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
   // 하루 열기 등 바깥에서 쓰는 한 줄 열기: JMGallery.openLink(id) → Promise<'frame'|'window'|'detail'|false>
@@ -788,7 +789,7 @@
     S.root.appendChild(el);
     var run = S.run = { el: el, a: a }; log('btn', 'gallery_run');
     S.runT = setTimeout(closeRun, RUN_MAX_MS);
-    var focus = el.querySelector('[data-act="runclose"]'); if (focus) try { focus.focus({ preventScroll: true }); } catch (e) {}
+    var focus = el.querySelector('[data-act="runclose"]'); if (focus && mayFocus()) try { focus.focus({ preventScroll: true }); } catch (e) {}
     function fail(h, p) { if (S.run !== run) return; var b = el.querySelector('.gl-runbody'); b.innerHTML = '<div class="gl-state err"><img src="' + esc(mascot()) + '" alt=""><h2>' + h + '</h2><p>' + p + '</p><button type="button" class="gl-btn xl" data-act="runclose">닫기</button></div>'; }
     function show(html) {
       if (S.run !== run) return;

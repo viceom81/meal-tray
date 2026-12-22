@@ -44,5 +44,5 @@ body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; 
   .gl-choices { gap: 20px; } .gl-choice { flex: 1 1 100%; min-height: 200px; }
   .gl-typebar { flex-wrap: wrap; }
   .gl-runbar { flex-wrap: wrap; gap: 10px; } .gl-runbar img, .gl-runbar .gl-iso, .gl-runfoot { display: none; } .gl-capmsg { flex: 1 1 100%; order: 9; }
-  .gl-state p br, .gl-wait p br { display: none; }
+  .gl-wait { padding: 20px 16px; } .gl-wait > div { flex-wrap: wrap; justify-content: center; }
 }
