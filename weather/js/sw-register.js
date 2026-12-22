@@ -42,7 +42,7 @@
   }
   global.JMOffline = { on: !off, mixedWait: 11 * 60000, off: function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} turnOff(); }, warm: function (prune) { warm(prune === true); } };
   // 새 판이 따로 없는데도 옛 내용이 섞였으면(배포가 퍼지는 몇 분 사이에 연 화면): 중간 캐시 10분이 지난 뒤, 아무도 안 쓰는 순간에 한 번만 다시 열어요(판마다 한 번 — 되풀이 막기)
-  var healT = 0;
+  var healT = 0, mixed = {};
   function heal() {
     var K = 'jm_sw_mixed', v = String(global.APP_V || '0');
     try { if (healT || sessionStorage.getItem(K) === v) return; } catch (e) { return; }
@@ -50,11 +50,12 @@
       var B = global.JMBoard;
       if (document.hidden || navigator.onLine === false || !B || !B.busy || B.busy() || B.idle() < 20000) { healT = setTimeout(again, 5000); return; }
       try { sessionStorage.setItem(K, v); } catch (e) { return; }
-      location.reload();
+      // 그냥 다시 열면 브라우저가 기억해 둔 옛 내용을 또 써요 → 섞였던 파일을 먼저 새로 받아 두고 열어요
+      Promise.all(Object.keys(mixed).map(function (u) { return fetch(u, { cache: 'reload' }).then(function (x) { return x.arrayBuffer(); }).catch(function () {}); })).then(function () { location.reload(); });
     }, global.JMOffline.mixedWait);
   }
   // 워커가 「이 판의 것이 아닌 파일이 왔어요」(jm-mixed: 켜져 있는 사이 새 판이 올라옴) 하면 새 판을 바로 확인해요 → js/app.js 가 조용한 순간에 새 판으로
-  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'jm-mixed') { try { if (global.JMBoard && JMBoard.checkVersion) JMBoard.checkVersion(); } catch (x) {} heal(); } });
+  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'jm-mixed') { if (e.data.url) mixed[e.data.url] = 1; try { if (global.JMBoard && JMBoard.checkVersion) JMBoard.checkVersion(); } catch (x) {} heal(); } });
   function go() { if (off) turnOff(); else turnOn(); }
   if (document.readyState === 'complete') go(); else global.addEventListener('load', go);
 })(window);

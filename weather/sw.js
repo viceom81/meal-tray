@@ -146,12 +146,12 @@ function netVersioned(e, req, ck) {
   return fetch(req).then(function (res) {
     return take(res, function (out) {
       return fetch(new Request(req.url, { cache: 'reload', credentials: 'same-origin' })).then(function (r2) {
-        return good(r2) ? take(r2, function (o2) { tellMixed(e.clientId); return o2; }) : out;
+        return good(r2) ? take(r2, function (o2) { tellMixed(e.clientId, req.url); return o2; }) : out;
       }, function () { return out; });
     });
   });
 }
-function tellMixed(id) { if (id) self.clients.get(id).then(function (c) { if (c) c.postMessage({ type: 'jm-mixed' }); }).catch(function () {}); }
+function tellMixed(id, url) { if (id) self.clients.get(id).then(function (c) { if (c) c.postMessage({ type: 'jm-mixed', url: url }); }).catch(function () {}); }
 function bypass(req) { return req.cache === 'reload' || req.cache === 'no-store' || req.cache === 'no-cache'; }
 
 self.addEventListener('fetch', function (e) {
