@@ -34,6 +34,7 @@
   function turnOn() {
     var v = global.APP_V || '0';
     navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(v), { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      if (!reg) return;   // 등록이 막힌 브라우저
       // 새 워커가 가끔 「기다림」에 멈춰 있어요(크롬: skipWaiting 을 한 번에 못 받는 때가 있음) → 몇 초 뒤 다시 말해 줘요
       [3000, 12000, 30000, 50000].forEach(function (ms) { setTimeout(function () { if (reg.waiting) reg.waiting.postMessage({ type: 'jm-skip' }); }, ms); });
       setTimeout(warm, 4000);   // 첫 화면 그림까지 받은 뒤에

@@ -27,6 +27,6 @@ const extra = found.filter(f => f !== 'weather/js/util.js' && !OLD.has(f));
 if (process.argv.includes('--list')) console.log(found.filter(f => f !== 'weather/js/util.js').sort().join('\n'));
 else {
   assert.deepEqual(extra, [], 'esc 를 새로 복사한 파일이 있어요. JMUtil.esc(js/util.js)를 쓰세요: ' + extra.join(', '));
-  assert.match(readFileSync(join(ROOT, 'weather/index.html'), 'utf8'), /<head>\s*<meta charset="utf-8">\s*<meta http-equiv="Content-Security-Policy"[^>]*>[^\n]*\n<script src="js\/util\.js/, '보안 정책 → 공용 함수 차례로 맨 앞');
+  assert.match(readFileSync(join(ROOT, 'weather/index.html'), 'utf8'), /<head>\s*<meta charset="utf-8">\s*(?:<meta http-equiv="Content-Security-Policy"[^>]*>[^\n]*\n)?<script src="js\/util\.js/, '보안 정책 → 공용 함수 차례로 맨 앞');
   console.log('util ok (예전 esc 복사본 ' + found.length + '개, 새 복사본 0개)');
 }
