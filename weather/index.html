@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; worker-src 'self' blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://script.google.com https://script.googleusercontent.com https://www.youtube.com https://s.ytimg.com; connect-src 'self' data: blob: https://script.google.com https://script.googleusercontent.com https://*.open-meteo.com https://open.neis.go.kr https://apis.data.go.kr https://viceom81.github.io"><!-- 바깥 코드·바깥 연결은 이 주소만(막힌 것은 콘솔 Refused to). 새 서버 주소를 붙이면 connect-src 에 보태요 → README 「보안 정책」 -->
+<script src="js/util.js?v=20261223-41"></script><script src="js/win.js?v=20261223-41"></script><!-- 공용 함수 JMUtil(esc·pad·ymd) · 창 등록부 JMWin(새 창은 등록 한 줄) -->
 <script src="js/tour-guard.js?v=20261223-41"></script><!-- 둘러보기 모드(?tour=1): 이 탭에서는 저장소를 둘러보기 보관함으로(다른 스크립트보다 먼저) -->
 <script>if(!window.JMTour)try{if((/[?&](tour|guest)(=|&|$)/.test(location.search)&&!/[?&]tour=(done|0|off)(&|$)/.test(location.search))||sessionStorage.getItem('jm-tour')==='1'){document.write('<p style="font:22px sans-serif;padding:24px">둘러보기를 준비하지 못했어요. 잠시 뒤 새로고침해 주세요.</p><plaintext style="display:none">')}}catch(e){}</script>
 <script src="schools/jeongmun.js?v=20261223-41"></script><script src="schools/baebong.js?v=20261223-41"></script><script src="js/school.js?v=20261223-41"></script><!-- 여러 학교: 학교 고르기(?school= > 기억 > 정문) · 프로필 · 학교별 저장 앞말 (docs/multischool-api.md) -->

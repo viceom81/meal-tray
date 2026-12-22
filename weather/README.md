@@ -147,7 +147,14 @@
 - **닫기 한 벌(`css/close-kit.css` + `js/modal-safe.js`)**
   - 오른쪽 위 ✕: 지름 72px 원 · 흰 바탕 · 짙은 하늘색 테두리 4px · 창 모서리에서 24px(변수 `--jm-x-size`·`--jm-x-gap`·`--jm-x-line`). 새 창은 닫기 단추에 `class="jm-x"`만 달면 돼요. 뜻이 다른 글자 단추(급식 「상황판으로」, 에이랩 실행 「닫기 ×」)는 글자를 두고 높이 72px만 맞췄어요.
   - 아래 가운데 **「✕ 닫기」**: 큰 화면(전자칠판)에서도 모든 창에(72×260px, 세로 92% 자리, 늘 같은 자리). 창은 그만큼 아래 88px을 비워요(`html.ms-big` 규칙 — 창 종류마다 한 줄). 안 나오는 곳: 관리 화면·선생님 전용 큰 창(하루 묶음 고치기·개발자 노트·에이랩 심사)·전체 화면 영상·에이랩 전체 화면 실행·의견 보내기 작은 창. 끄기: `config.js`에 `bottomClose: false` 또는 `?bottomclose=off`(예전처럼 작은 터치 화면에서만).
-  - 새 창을 만들면: 맨 위 창은 `js/back-nav.js`의 `LAYER`가 알려 주니 거기에 한 줄 보태고, 창이 화면 아래(992px 아래)를 쓰면 `css/close-kit.css`의 「자리 비우기」에 한 줄 보태요.
+  - **새 창 만드는 법(5줄, `js/win.js`)**
+    1. 바깥 상자에 이름을 붙여요: `<div class="my-win">…</div>` (숨길 때 `hidden`을 쓰면 고르개는 `.my-win:not([hidden])`)
+    2. 닫기 단추에 `class="jm-x my-x"`를 달고, 누르면 닫히게 해요(ESC도 창이 스스로 처리).
+    3. 등록 한 줄: `JMWin.register({ name: '내 창', root: '.my-win', close: '.my-x' });` → 기기 뒤로 가기·아래 가운데 「닫기」·겹친 창 순서·닫은 뒤 원래 단추로 포커스가 저절로 돼요.
+    4. 창 안에 하위 화면이 있으면 `up: function (el) { return 위로_단추_또는_null; }`, 아래 「닫기」가 필요 없으면 `bottom: false`.
+    5. 창이 화면 아래(992px 아래)를 쓰면 `css/close-kit.css`의 「자리 비우기」에 한 줄 보태요.
+- **보안 정책(CSP, `index.html` 맨 위 meta)**: 바깥에서 가져오는 **코드**(script-src)와 바깥으로 보내는 **연결**(connect-src: fetch·sendBeacon)은 적어 둔 주소만 돼요 — Apps Script(`script.google.com` → `script.googleusercontent.com`), Open-Meteo, 나이스, 공공데이터포털, 우리 GitHub Pages, 유튜브 재생기. **새 서버 주소(예: `proxyUrl`)를 붙이면 여기에도 보태야** 하고, 빠뜨리면 콘솔에 「Refused to …」가 떠요. 그림·영상·창(iframe)은 선생님이 아무 https 주소나 넣을 수 있어서 막지 않아요. 시험: `python3 weather/test/csp/csp.pw.py [폴더] [baebong]`
+- **공용 함수(`js/util.js`)**: 새 코드는 `JMUtil.esc`(`& < > " '`)·`pad`·`ymd`를 써요. `esc`를 또 만들면 `weather/test/util/util.test.mjs`가 실패해요.
 - **「▶ 눌러요」 한 가지 모양(`css/tap-hint.css`)**: 온도 알약·반 명패·PBS 게시판·날씨 칸·전광판의 누르기 표시를 같은 알약으로(크기만 `--tap-fs`). 새로 쓸 때 `<span class="jm-tap" aria-hidden="true">눌러요</span>`. 말풍선 「우리 반을 고르면 시간표가 나와요」가 떠 있는 동안 명패의 「눌러요」는 숨어요.
 - **첫 화면 큰 글자(`css/big-text.css`)**: 정보를 전하는 글자는 22px 이상 — 신호등 등급 딱지 28px, 방문자 수·「설정」 22px, 에이랩 문패 24px, 우체통 아래 「메시지함」 이름표 22px. 그림 속이라 못 키우는 글자(PBS 작은 화면의 약속 글, 「말하기」)는 빼고 누르면 크게 보이게 했고, 우체통 새김 글자·신호등 등 이름·성탄 이정표는 장식으로 뒀어요(판단 표는 그 파일 머리말). 통계 창: 제목 한 줄, 「기록 지우기」는 닫기 ✕ 에서 멀리.
 - 화면 시험(playwright, 1920×1080, 정문·배봉초): `python3 weather/test/dock/dock.pw.py` · `python3 weather/test/closekit/closekit.pw.py [폴더] [baebong]` · `python3 weather/test/bigtext/bigtext.pw.py`
