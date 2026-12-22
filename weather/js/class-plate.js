@@ -35,13 +35,14 @@
   var HAND = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.8-2.4L3.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg>';
   // 그림이 없거나 못 불러올 때 쓰는 글씨 명패(같은 모양: 흰 판 + 초록 띠, css/nameplate.css 의 .np)
   function htmlSet(c, lab) { return '<span class="cp-board"><span class="np np--fluid" data-len="' + lab.length + '"><span class="np__label">' + esc(lab) + '</span></span>' + (c.nickname ? '<span class="cp-nick">' + esc(c.nickname) + '</span>' : '') + '</span>'; }
-  function htmlUnset() { return '<span class="cp-board"><span class="np np--fluid"><span class="cp-ask">우리 반을<br>입력해요</span><span class="cp-tap">' + HAND + '눌러요</span></span></span>'; }
+  function htmlUnset() { return '<span class="cp-board"><span class="np np--fluid"><span class="cp-ask">우리 반을<br>입력해요</span><span class="cp-tap">눌러요</span></span></span>'; }
   // 그림 명패(PNG)가 있으면 그림으로, 없거나 못 불러오면 글씨 명패로(폴백)
   function useImage(src, fallbackHtml, nick) {
     var key = src + '|' + (nick || '');
     if (btn.getAttribute('data-key') === key) return; // 같은 모양이면 다시 안 그려요(깜빡임 방지)
     btn.setAttribute('data-key', key);
-    btn.innerHTML = '<span class="cp-board"><img class="cp-img" alt="" draggable="false" src="' + esc(src) + '">' + (nick ? '<span class="cp-nick">' + esc(nick) + '</span>' : '') + '</span>';
+    btn.innerHTML = '<span class="cp-board"><img class="cp-img" alt="" draggable="false" src="' + esc(src) + '">' + (nick ? '<span class="cp-nick">' + esc(nick) + '</span>' : '') +
+      (/classplate\/unset\.png/.test(src) ? '<span class="cp-tap cp-tap-over" aria-hidden="true">눌러요</span>' : '') + '</span>';   // 그림에 박힌 옛 「눌러요」 위에 한 가지 모양 알약(css/tap-hint.css)을 덮어요
     var im = btn.querySelector('.cp-img');
     im.addEventListener('error', function () { btn.setAttribute('data-key', 'html'); btn.innerHTML = fallbackHtml; });
   }
