@@ -52,7 +52,8 @@ with sync_playwright() as p:
     pg.click('#dock .dk-snd'); pg.wait_for_timeout(300); pg.click('#spk'); pg.wait_for_timeout(400)
     ok(pg.inner_text('#sndAll').strip() == '소리 다시 켜기' and pg.get_attribute('#dock .dk-snd', 'aria-pressed') == 'true', '아래 메뉴에서 끄면 설정 창도 「소리 다시 켜기」')
     pg.click('#sndAll'); pg.wait_for_timeout(300)
-    ok(pg.inner_text('#dock .dk-snd span') == '소리 끄기', '설정 창에서 다시 켜면 아래 메뉴도 「소리 끄기」')
+    ok(pg.text_content('#dock .dk-snd span') == '소리 끄기', '설정 창에서 다시 켜면 아래 메뉴도 「소리 끄기」')   # 설정 창이 열린 동안 아래 메뉴는 숨어 있어요(글자는 바뀌어 있음)
+    ok(pg.evaluate("getComputedStyle(document.getElementById('dock')).visibility") == 'hidden', '설정 창이 열린 동안 아래 메뉴는 숨음(아래 가운데 「닫기」 자리)')
     # 설정 스위치
     ok(pg.evaluate("(()=>{var r=document.getElementById('dkRow'),p=r.previousElementSibling;while(p&&!p.classList.contains('snd-sec'))p=p.previousElementSibling;return !!p&&p.textContent==='화면'&&r.getAttribute('aria-checked')==='true'})()"), '설정 「화면」 구역에 「아래 메뉴 항상 보이기」(기본 켜짐)')
     pg.evaluate("document.getElementById('dkRow').click()"); pg.wait_for_timeout(200)
