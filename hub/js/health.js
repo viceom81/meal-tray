@@ -106,11 +106,11 @@
 
   /* ───── 정문 파일 해시: 승인값(approved) · 지금 게시된 값(live) · 점검 자료의 저장소 값(snap) ───── */
   /** 캐시 번호만 바뀐 것은 「정문 파일 바뀜」으로 세지 않아요(2026-12-10): 배포마다 APP_V·?v= 가 올라가서 정문 파일이 늘 「고장」으로 보였어요.
-   *  ?v=20261210-11 → ?v=#, APP_V/MEAL_V = '20261210-11' → '#', 줄바꿈 CRLF → LF. 나머지 글자는 한 글자라도 다르면 「바뀜」이에요.
+   *  ?v=20261210-11 → ?v=#, ?v=h1a2b3c4d(파일 내용 지문, weather/tools/bump-version.mjs) → ?v=#, APP_V/MEAL_V = '20261210-11' → '#', 줄바꿈 CRLF → LF. 나머지 글자는 한 글자라도 다르면 「바뀜」이에요.
    *  허브 화면(지금 게시본)·tools/hub-health/approve.mjs·collect.mjs 가 모두 이 함수로 같은 값을 만들어요(HASH_NORM 1). */
   var HASH_NORM = 1;
   function normText(t) {
-    return str(t).replace(/\r\n/g, '\n').replace(/([?&]v=)\d{8}-\d{1,4}/g, '$1#').replace(/\b((?:APP|MEAL)_V\s*=\s*['"])\d{8}-\d{1,4}(['"])/g, '$1#$2');
+    return str(t).replace(/\r\n/g, '\n').replace(/([?&]v=)(?:\d{8}-\d{1,4}|h[0-9a-f]{8}(?![0-9a-zA-Z_-]))/g, '$1#').replace(/\b((?:APP|MEAL)_V\s*=\s*['"])\d{8}-\d{1,4}(['"])/g, '$1#$2');
   }
   function utf8(t) { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(t); var b = unescape(encodeURIComponent(t)), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   /** 정문 보호 파일 해시(캐시 번호 무시): 글자(text) → 64자리 16진수 */

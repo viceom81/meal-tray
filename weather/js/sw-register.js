@@ -1,6 +1,7 @@
 /*
  * sw-register.js — 상황판 서비스 워커(sw.js) 등록·끄기
  *   켜짐(기본): 화면이 다 뜬 뒤 「sw.js?v=APP_V」를 등록하고, 이미 받은 파일 목록을 워커에 알려 보관함을 채워요.
+ *              1분 뒤 한 번 더 알리면서, 지금 판이 더는 쓰지 않는 보관본을 지우게 해요(보관함은 판이 바뀌어도 한 칸 jm-board-shell-k1).
  *   끄기: js/config.js 의 offlineShell: false, 또는 주소 뒤 ?sw=off (이 기기에 기억 · ?sw=on 으로 되돌리기)
  *         → 등록을 풀고 보관함(jm-board-shell-*)을 지워요. 폰 관리자 앱(admin/)의 워커·보관함은 건드리지 않아요.
  *   둘러보기 모드(?tour)·파일로 연 화면(file:)·http(로컬 제외)에서는 아무것도 하지 않아요.
@@ -24,19 +25,19 @@
       return Promise.all(rs.filter(function (r) { return r.scope === scope; }).map(function (r) { return r.unregister(); }));
     }).catch(function () {}).then(function () { wipe(); setTimeout(wipe, 5000); }); // 풀리는 사이 담긴 것까지 한 번 더 지워요
   }
-  function warm() {
+  function warm(prune) { // prune: 지금 판이 더는 쓰지 않는 보관본 지우기(sw.js ⑤) — 화면이 켜진 지 1분 뒤에만
     var urls = [location.origin + location.pathname];
     try { performance.getEntriesByType('resource').forEach(function (r) { if (r.name && r.name.indexOf(scope) === 0) urls.push(r.name); }); } catch (e) {}
-    navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: 'jm-warm', urls: urls }); }).catch(function () {});
+    navigator.serviceWorker.ready.then(function (reg) { if (reg.active) reg.active.postMessage({ type: 'jm-warm', urls: urls, v: global.APP_V || '0', prune: prune === true }); }).catch(function () {});
   }
   function turnOn() {
     var v = global.APP_V || '0';
     navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(v), { scope: './', updateViaCache: 'none' }).then(function () {
       setTimeout(warm, 4000);   // 첫 화면 그림까지 받은 뒤에
-      setTimeout(warm, 60000);  // 조금 뒤 한 번 더(늦게 받은 그림)
+      setTimeout(function () { warm(true); }, 60000);  // 조금 뒤 한 번 더(늦게 받은 그림·「나중」 코드) + 옛 판 보관본 정리
     }).catch(function () {});
   }
-  global.JMOffline = { on: !off, off: function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} turnOff(); }, warm: warm };
+  global.JMOffline = { on: !off, off: function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} turnOff(); }, warm: function (prune) { warm(prune === true); } };
   function go() { if (off) turnOff(); else turnOn(); }
   if (document.readyState === 'complete') go(); else global.addEventListener('load', go);
 })(window);

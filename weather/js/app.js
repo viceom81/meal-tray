@@ -1274,7 +1274,7 @@
     $('nvCourse').addEventListener('change', function () { armSnd(); NV.setCourse($('nvCourse').value); S.bellKey = null; renderNeon(false); vcPlan(); var cv = $('nvCourse').value; renderNoticeView('과정: ' + (cv === '전체' || !window.Bell ? cv : Bell.courseName(cv))); buildLed(); });
     renderNoticeView();
   }
-  function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
+  function openAdmin(askUrl) { if (!window.NoticeAdmin && window.JMLate && !JMLate.done) { JMLate.need(function () { openAdmin(askUrl); }); return; } /* 관리 코드는 첫 화면 뒤에 와요(js/late-load.js) */ if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
 
   // ===== 시작 =====
   function showBoard(b) {

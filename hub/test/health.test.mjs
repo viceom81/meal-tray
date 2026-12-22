@@ -58,6 +58,7 @@ section('정문 파일 해시 비교');
 {
   const A = 'a'.repeat(64), B = 'b'.repeat(64);
   // 캐시 번호만 바뀐 것은 같은 파일로 봐요(norm 1)
+  eq(H.normText('<script src="js/app.js?v=h1a2b3c4d"></script><link href="a.css?v=hffffffff"> b.js?v=hello'), '<script src="js/app.js?v=#"></script><link href="a.css?v=#"> b.js?v=hello', '내용 지문(?v=h+8글자)도 캐시 번호로 봐요');
   eq(H.normText("a.js?v=20261210-11&x=1\r\nwindow.APP_V = '20261210-11'; const MEAL_V=\"20261201-3\""), "a.js?v=#&x=1\nwindow.APP_V = '#'; const MEAL_V=\"#\"", '캐시 번호·줄바꿈 정리');
   ok(H.protectHash('<script src="a.js?v=20261209-1">') === H.protectHash('<script src="a.js?v=20261210-11">'), '?v= 만 다르면 같은 해시');
   ok(H.protectHash('<script src="a.js?v=20261209-1">') !== H.protectHash('<script src="b.js?v=20261209-1">'), '다른 글자가 바뀌면 다른 해시');
