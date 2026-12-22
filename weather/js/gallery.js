@@ -27,6 +27,7 @@
  *   ← { ok:true, id, status:'pending', message? } | { ok:false, error:'name|agree|rules|block|size|limit|bad|server…', message }
  *   목록 숨김 확인: { action:'galleryBlocklist' } ← { ok:true, ids:[…] } (없거나 실패해도 조용히 넘어가요)
  * 둘러보기(?tour=1): 올리기는 막고 구경(열람)만 돼요.
+ * 단독 페이지(gallery/index.html, js/gallery-page.js): window.JMGalleryPage 가 있으면 창을 닫지 않아요(뒤에 상황판이 없어요). 올리기가 끝나면 'jm-gallery-uploaded' 이벤트(detail.status 만)를 내요.
  */
 (function (global) {
   'use strict';
@@ -35,6 +36,7 @@
   var CFG = (global.WEATHER_CONFIG && WEATHER_CONFIG.gallery) || {};
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mockgallery');
+  var PAGE = global.JMGalleryPage || null; // 에이랩만 여는 단독 페이지(상황판에서는 없음)
   var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
   var ACT = { upload: 'galleryUpload', blocklist: 'galleryBlocklist' };
   var K = { seen: 'jm-gallery.seen', cache: 'jm-gallery.cache', linkcache: 'jm-gallery.linkcache', name: 'jm-gallery.name', tok: 'jm-gallery.tok', mine: 'jm-gallery.mine', linklog: 'jm-gallery.linklog' };
@@ -165,7 +167,7 @@
   function loadLinks() {
     var live = mode() === 'live';
     var remote = live ? fetchJson(base() + 'links.json').then(function (j) { var l = linkList(j); if (l) lsSet(K.linkcache, JSON.stringify({ t: Date.now(), links: l.slice(0, 200) })); return l; }, function () { var c = jget(K.linkcache); return c && Array.isArray(c.links) ? c.links : null; }) : Promise.resolve(null);
-    var local = fetchJson(V('data/gallery_links.json')).then(linkList, function () { return null; });
+    var local = PAGE && live ? Promise.resolve(null) : fetchJson(V('data/gallery_links.json')).then(linkList, function () { return null; });
     return Promise.all([remote, local]).then(function (r) {
       S.links = { items: C.mergeLinks(r, S.idx.apps.map(function (a) { return a.id; })), loaded: true };
     }, function () {});
@@ -258,6 +260,7 @@
   }
   function bump() { if (!S.open) return; clearTimeout(S.idleT); S.idleT = setTimeout(idleClose, IDLE_MS); }
   function idleClose() { if (S.open && !(S.U && S.U.busy) && !S.run) close(); else bump(); }
+  function mayFocus() { return !(PAGE && PAGE.embed && global.navigator.userActivation && !navigator.userActivation.hasBeenActive); } // 다른 사이트 iframe 안에서는 누르기 전에 커서를 가져오지 않아요
   function normTab(t) { t = String(t || '').toLowerCase(); return /^(upload|up|submit|올리기)$/.test(t) ? 'upload' : 'shelf'; }
 
   function open(tab) {
@@ -272,12 +275,13 @@
     try { if (global.JMGalleryAdmin && JMGalleryAdmin.peek) JMGalleryAdmin.peek(false); } catch (e) {} // 관리자 모드면 「승인 대기 N건」 단추의 건수를 가볍게 확인
     loadIndex().then(function () { if (S.open) { if (!S.snapDone && S.idx.loaded) snap(); if (S.tab === 'shelf') markSeen(); renderIfList(); } });
     if (S.idx.loaded && tab === 'shelf') markSeen();
-    var x = $('.gl-x'); if (x) try { x.focus({ preventScroll: true }); } catch (e) {}
+    var x = $('.gl-x'); if (x && mayFocus()) try { x.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
   function snap() { S.newIds = {}; newIdsNow().forEach(function (i) { S.newIds[i] = 1; }); S.snapDone = true; } // 「새로 왔어요」 표시는 이번에 연 순간 기준
   function close() {
     if (!S.open) return;
+    if (PAGE) { closeRun(); return; } // 단독 페이지: 실행 창만 닫고 갤러리는 그대로
     closeRun(); S.open = false; S.root.hidden = true; clearTimeout(S.idleT);
     document.removeEventListener('keydown', onKey, true);
     try { if (S.lastFocus && S.lastFocus.focus) S.lastFocus.focus({ preventScroll: true }); } catch (e) {}
@@ -612,7 +616,7 @@
     }).catch(function () { U.file = null; U.chk = null; U.fileErr = '파일을 읽지 못했어요. 다시 골라 주세요.'; }).then(function () { U.reading = false; render(); });
   }
   function agreedIds() { return mustItems().filter(function (it) { return S.U.agreed[it.id]; }).map(function (it) { return it.id; }); }
-  function token() { var t = lsGet('jm-weather.msg.tok'); if (/^[a-z0-9]{24,64}$/.test(t || '')) return t; t = lsGet(K.tok); if (!/^[a-z0-9]{24,64}$/.test(t || '')) { t = rnd(32); lsSet(K.tok, t); } return t; }
+  function token() { var t = lsGet('jm-weather.msg.tok'); if (/^[a-z0-9]{24,64}$/.test(t || '')) return t; t = lsGet(K.tok); if (!/^[a-z0-9]{24,64}$/.test(t || '')) { t = S.tok || rnd(32); S.tok = t; lsSet(K.tok, t); } return t; } // S.tok: 저장이 막힌 창에서도 열려 있는 동안은 같은 열쇠
   function sendUpload() {
     var U = S.U, m = U.meta;
     if (U.busy) return;
@@ -637,7 +641,7 @@
     log('btn', 'gallery_upload');
     post(body, 90000).then(function (j) {
       U.busy = false;
-      if (j && j.ok) { U.done = { id: String(j.id || ''), message: String(j.message || '') }; rememberMine(m.title.trim(), U.done.id); U.file = null; U.chk = null; }
+      if (j && j.ok) { U.done = { id: String(j.id || ''), message: String(j.message || '') }; rememberMine(m.title.trim(), U.done.id); tellUploaded(j); U.file = null; U.chk = null; }
       else U.err = friendly(j && j.error, j && j.message);
       if (j && !j.ok && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); }
       render();
@@ -662,7 +666,7 @@
     var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, type: 'link', meta: Object.assign({ type: 'link', url: url, thumb: null }, cm), bytes: 0, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: { block: [], warn: [] } };
     U.busy = true; render();
     log('btn', 'gallery_upload_link');
-    function fin(j, compat, cut) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat, cut: !!cut, published: /^(?:published|live)$/.test(String(j.status || "")) }; rememberMine(title, U.done.id); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
+    function fin(j, compat, cut) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat, cut: !!cut, published: /^(?:published|live)$/.test(String(j.status || "")) }; rememberMine(title, U.done.id); tellUploaded(j); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
     function fail(j) { U.busy = false; U.err = friendly(j && j.error, j && j.message); if (j && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); } render(); }
     function oldServer(j) { return !!j && !j.ok && ((j.error === 'bad' && /올릴 파일이 없어요/.test(j.message || '')) || (j.error === 'agree' && /R-(?:send|size|media|font)\b/.test(j.message || ''))); }
     function compat() {
@@ -684,6 +688,7 @@
       fail(j);
     }).catch(function (e) { U.busy = false; U.err = friendly(e && e.code || 'net'); render(); });
   }
+  function tellUploaded(j) { try { global.dispatchEvent(new CustomEvent('jm-gallery-uploaded', { detail: { status: /^(?:published|live)$/.test(String(j && j.status || '')) ? 'published' : 'pending' } })); } catch (e) {} } // 제목·이름·번호는 싣지 않아요
   function rememberMine(title, id) { var l = jget(K.mine) || []; if (!Array.isArray(l)) l = []; l.unshift({ id: id, t: title.slice(0, 40), at: Date.now() }); lsSet(K.mine, JSON.stringify(l.slice(0, 10))); }
   function friendly(code, msg) {
     var M = { rules: '주의사항이 새로 바뀌었어요. 다시 확인해 주세요.', noapi: '갤러리 서버가 아직 준비되지 않았어요.',
@@ -741,7 +746,7 @@
       n.innerHTML = '<img src="' + esc(mascot()) + '" alt=""><h2>잘 안 열려요</h2><p>이 프로그램은 안 창에서 열리지 않을 수 있어요. 새 창에서 열어 보세요.</p><a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>';
       body.appendChild(n);
     }, LINK_WAIT_MS);
-    var fc = el.querySelector('[data-act="runclose"]'); if (fc) try { fc.focus({ preventScroll: true }); } catch (e) {}
+    var fc = el.querySelector('[data-act="runclose"]'); if (fc && mayFocus()) try { fc.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
   // 하루 열기 등 바깥에서 쓰는 한 줄 열기: JMGallery.openLink(id) → Promise<'frame'|'window'|'detail'|false>
@@ -760,6 +765,20 @@
     if (S.links.loaded) return Promise.resolve(go());
     return loadIndex().then(function () { return go(); }, function () { return false; });
   }
+  // 단독 페이지 ?app=<작품 id>: 눌러서 여는 것과 같은 길로 바로 열어요 → Promise<'run'|'frame'|'detail'|false>. 새 탭으로만 여는 링크는 상세 화면까지만(눌러야 새 탭이 막히지 않아요)
+  function openAppById(id) {
+    id = String(id == null ? '' : id);
+    if (!APP_RE.id.test(id)) return Promise.resolve(false);
+    if (!S.open) open('shelf');
+    return loadIndex().then(function () {
+      var a = null; shelfApps().forEach(function (x) { if (x.id === id) a = x; });
+      if (!a) return false;
+      S.tab = 'shelf'; S.sel = id; S.view = 'detail'; render();
+      if (a.isLink) return a.openMode !== 'window' && openLinkFrame(a) ? 'frame' : 'detail';
+      if (isUserLink(a)) return 'detail';
+      openRun(a); return 'run';
+    });
+  }
   function openRun(a) { // a: 목록의 작품 | { local:true, title, html }
     closeRun();
     var el = document.createElement('div'); el.className = 'gl-run'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', a.title + ' 실행 창');
@@ -770,7 +789,7 @@
     S.root.appendChild(el);
     var run = S.run = { el: el, a: a }; log('btn', 'gallery_run');
     S.runT = setTimeout(closeRun, RUN_MAX_MS);
-    var focus = el.querySelector('[data-act="runclose"]'); if (focus) try { focus.focus({ preventScroll: true }); } catch (e) {}
+    var focus = el.querySelector('[data-act="runclose"]'); if (focus && mayFocus()) try { focus.focus({ preventScroll: true }); } catch (e) {}
     function fail(h, p) { if (S.run !== run) return; var b = el.querySelector('.gl-runbody'); b.innerHTML = '<div class="gl-state err"><img src="' + esc(mascot()) + '" alt=""><h2>' + h + '</h2><p>' + p + '</p><button type="button" class="gl-btn xl" data-act="runclose">닫기</button></div>'; }
     function show(html) {
       if (S.run !== run) return;
@@ -911,7 +930,7 @@
   /* ───── 시작 ───── */
   function refresh() { return loadIndex().then(function () { return state(); }); }
   function boot() {
-    if (mode() !== 'none') setTimeout(function () { loadIndex(); }, 3000);
+    if (mode() !== 'none' && !PAGE) setTimeout(function () { loadIndex(); }, 3000);
     // 목록 다시 받기: 서버 확인 시각표(js/poll-plan.js)가 있으면 열 때 + 수업일 아침·점심·하교(config pollPlan.galleryTimes), 없으면 예전처럼 15분마다
     var pollT = 0;
     function loop() {
@@ -932,7 +951,7 @@
     open: open, close: close, isOpen: function () { return S.open; }, busy: function () { return S.open; }, mode: mode,
     newCount: newCount, refresh: refresh,
     apps: function () { return loadIndex().then(function () { return visibleApps().filter(function (a) { return !isUserLink(a); }).map(function (a) { return { id: a.id, title: a.title, desc: a.desc, author: a.author, authorShown: a.authorShown, file: a.file, sha256: a.sha256 }; }); }, function () { return []; }); },
-    loadHtml: fetchAppHtml, openLink: openLinkById,
+    loadHtml: fetchAppHtml, openLink: openLinkById, openApp: openAppById,
     onChange: function (cb) { if (typeof cb !== 'function') return function () {}; S.listeners.push(cb); return function () { var i = S.listeners.indexOf(cb); if (i >= 0) S.listeners.splice(i, 1); }; },
     _state: S, _videoBox: videoBoxHtml, _manualBox: manualBoxHtml, _media: mediaHtml
   };
