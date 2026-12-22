@@ -4,7 +4,7 @@
  * ① 새 버전 미리 받기: JMSmooth.preload(새 index.html 글, 판 번호) — 새 판의 js·css 를 브라우저 캐시에 먼저 받아 둬요(전환이 빨라져 빈 화면이 안 생겨요).
  * ② 부드러운 전환: JMSmooth.go(주소) — 크롬·엣지의 '문서 간 보기 전환'(View Transition)이 되면 옛 화면 그림을 새 화면이 다 준비될 때까지 붙잡아 두었다가
  *    0.3초 겹쳐 바꿔요(깜빡임 없음). 안 되는 브라우저는 0.3초 사라졌다 같은 배경색에서 0.3초 나타나요. 열린 창·시간 시험 주소(?time 등)는 주소 그대로 이어져요.
- * ③ 앱이 준비되면 app.js 가 JMSmooth.ready() 를 불러요(못 불러도 6초 뒤 스스로 풀어요).
+ * ③ 앱이 준비되면 app.js 가 JMSmooth.ready() 를 불러요(못 불러도 2.5초 — 새 판으로 건너온 직후는 6.5초 — 뒤 스스로 풀어요).
  * 첫 화면(F5·처음 켤 때)도 같은 방법으로, 마지막 장면 평균 색 위에서 0.4초 부드럽게 나타나요.
  */
 (function (global) {
@@ -84,6 +84,7 @@
       var im = doc.querySelector('#envPlates img, #bgLayer img');
       if ((im && im.complete && im.naturalWidth) || ++n > 25) requestAnimationFrame(function () { requestAnimationFrame(release); }); else setTimeout(w, 80);
     })(); }
-  setTimeout(release, 6500); // 안전장치
+  // 안전장치: 앱이 준비 신호를 못 보내도 스스로 풀어요. 첫 화면은 2.5초(날씨를 기다리지 않게 됐어요 — app.js reveal), 새 판으로 건너온 직후는 옛 화면 그림을 붙잡고 있으니 6.5초
+  setTimeout(release, restored() ? 6500 : 2500);
   global.JMSmooth = { preload: preload, go: go, restored: restored, clearRestored: clearRestored, ready: ready, release: release, canVT: canVT, sceneColor: sceneColor };
 })(window);

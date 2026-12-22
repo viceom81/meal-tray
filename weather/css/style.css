@@ -238,6 +238,7 @@ body.sky-hint-on .sky-tap { max-width: 120px; opacity: 1; margin-left: 4px; }
 /* 날씨를 못 받아 예시(연습용) 값뿐일 때: 숫자 대신 「못 받았어요」(js/app.js renderSkyTemp) */
 .sky-hint[data-sample] { background: rgba(255,244,194,0.96); color: #6B5A16; border-color: #E9CF6A; }
 .sky-hint[data-sample] .sky-temp.word { font-size: 26px; }
+.sky-hint[data-wait] .sky-temp.word { font-size: 26px; }   /* 날씨를 아직 못 받았을 때 「받는 중」 */
 body.night .sky-hint[data-sample] { background: rgba(70,60,20,0.92); color: #FFE9A0; }
 /* 받은 지 2시간이 넘은 자료: 알약 왼쪽에 「오전 9시 기준」 · 다른 날 자료면 노란 딱지로 더 분명히 */
 .sky-age { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 10px; white-space: nowrap; font-size: 18px; line-height: 1.2; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,0.85); color: #4A5A68; font-weight: normal; pointer-events: none; }

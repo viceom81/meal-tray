@@ -345,8 +345,8 @@
     });
   }
   function renderSky() {
-    var slot = curSlot(); if (!slot) return;
-    var ph = phaseOfSlot(slot), st = sceneStateOf(slot), SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
+    var slot = curSlot(); if (!slot && S.board) return;   // 날씨가 아직 없으면(첫 화면) 해·달만 지금 시각으로 그려요
+    var ph = phaseOfSlot(slot), st = slot ? sceneStateOf(slot) : 'clear', SA = S.sceneArt.sunmoon, art = $('skyArt'), key = ph + (ph === 'night' ? Math.round(moonPhase(now()) * 16) : '');
     var mp = moonPhase(now()), spr = null, flip = false;
     if (SA) {
       if (ph === 'night' && SA.moon) {
@@ -359,6 +359,7 @@
       art.dataset.key = key;
       xfade(art, spr ? '<img src="' + esc(V(spr)) + '" alt=""' + (flip ? ' style="transform:scaleX(-1)"' : '') + '>' : (ph === 'night' ? moonSVG(mp) : sunSVG(ph !== 'day')));
     }
+    if (!slot) { $('skyObj').classList.remove('veiled'); renderSkyTemp(); return; }
     $('skyObj').classList.toggle('veiled', !(st === 'clear' || st === 'mostly_cloudy' || st === 'dust_bad'));
     $('skyObj').setAttribute('aria-label', (ph === 'night' ? '달' : '해') + ' — ' + slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '도') + ', 누르면 날씨를 자세히 보여 줘요');
     renderSkyTemp();
@@ -425,6 +426,7 @@
     var real = Date.now(), age = real - at;
     // 새로 못 받아서 보관해 둔 값을 쓰는 중이면(보관 날씨 · 환경 엔진 보관) 나이와 상관없이 시각을 솔직하게: 「저장된 날씨 · 오전 7:30 기준」
     var saved = envReal() ? window.JM_ENV.source === 'cache' : !!S.board.stale;
+    if (saved && age < 30 * 60000 && envReal() && window.JMEnv && window.JMEnv.pending) return null;   // 첫 화면에 먼저 그린 30분 안의 보관 값(새 값을 받는 중)은 딱지 없이
     if (saved) {
       var sd = new Date(at), sh = sd.getHours(), sm = sd.getMinutes(), nn = new Date(real);
       var sameDay = sd.getFullYear() === nn.getFullYear() && sd.getMonth() === nn.getMonth() && sd.getDate() === nn.getDate();
@@ -451,6 +453,14 @@
       return;
     }
     pill.removeAttribute('data-sample');
+    if (!S.board && !envReal()) {   // 날씨를 아직 못 받았어요(첫 화면): 숫자 대신 「받는 중」 — 신호등의 회색 「받는 중」과 같은 말
+      el.textContent = '받는 중'; el.classList.add('word'); el.setAttribute('data-num', '');
+      if (window.JMTempBands && window.JMTempBands.setThermo) window.JMTempBands.setThermo($('skyTh'), null);
+      pill.setAttribute('data-empty', ''); pill.setAttribute('data-band', ''); pill.setAttribute('data-wait', ''); ag.hidden = true;
+      btn.setAttribute('aria-label', '날씨를 받는 중이에요. 조금만 기다려요');
+      return;
+    }
+    pill.removeAttribute('data-wait');
     var A = wxAge(); ag.hidden = !A; if (A) { if (ag.textContent !== A.text) ag.textContent = A.text; ag.classList.toggle('old', A.old); }
     var t = curTemp();
     var num = t == null ? '–°' : (t < 0 ? '\u2212' + Math.abs(t) : String(t)) + '°', wd = pillWord(t);
@@ -1267,15 +1277,34 @@
   function openAdmin(askUrl) { if (window.NoticeAdmin) { openSndMenu(false); if (S.barOpen) toggleBar(false); NoticeAdmin.open({ onChange: buildLed, askUrl: askUrl }); } }
 
   // ===== 시작 =====
-  function load() {
-    return WeatherData.load().then(function (b) {
+  function showBoard(b) {
       var keepDay = S.day, keepSel = S.sel, first = !S.board;
       S.board = b;
       if (first) { var rs = window.JMSmooth && JMSmooth.restored(); S.day = Q.get('day') === 'today' || Q.get('day') === 'tomorrow' ? Q.get('day') : (rs && (rs.day === 'today' || rs.day === 'tomorrow') ? rs.day : autoDay()); S.lastAuto = autoDay(); S.sel = 0; } else { S.day = keepDay; S.sel = Math.min(keepSel, b[keepDay].length - 1); }
       renderAll();
+      if (!first) renderSkyTemp();   // 「저장된 날씨 · … 기준」 딱지는 새 값이 오면 바로 지워요
       if (first) wxArrived();
       if (first && Q.get('dressup')) setTimeout(function () { openDressUp(); }, 600); // 점검·바로가기: ?dressup=1(&mockweather=rain)
-    });
+  }
+  // 첫 화면을 날씨 응답에 묶지 않아요: 보관해 둔 날씨가 있으면 그것으로 먼저 그리고(알약 옆 「저장된 날씨 · … 기준」), 새 값은 뒤에서 받아 조용히 바꿔요.
+  // 보관 값이 없으면 start() 가 건물·간판을 먼저 보여 주고(showEarly) 날씨 자리는 「받는 중」으로 둬요.
+  function load() {
+    var q = null;
+    if (!S.board && WeatherData.quick) { try { q = WeatherData.quick(); } catch (e) { q = null; } }
+    if (q) {
+      try { showBoard(q); } catch (e) { S.board = null; q = null; console.warn('[상황판] 보관 날씨로 먼저 그리지 못했어요:', e && e.message); }
+    }
+    var p = WeatherData.load().then(showBoard);
+    if (!q) return p;
+    p.catch(function (e) { console.warn('[상황판] 새 날씨를 못 받았어요(보관 날씨로 계속):', e && e.message); });
+    return Promise.resolve();
+  }
+  // 날씨가 아직 없을 때의 첫 화면: 날씨와 상관없는 것(건물·나무·시계 간판·전광판)은 먼저, 하늘은 지금 시각의 밤낮으로, 날씨 자리(알약·신호등)는 「받는 중」
+  function showEarly() {
+    if (S.board) return;
+    try { Scene.set('clear', S.season, phaseAt(now())); } catch (e) {}
+    S.lastPhase = phaseAt(now());
+    try { renderSignal(); renderSky(); } catch (e) {}
   }
 
   function bind() {
@@ -1383,6 +1412,12 @@
     var ms = window.JMPollPlan ? JMPollPlan.next('notices', 30 * 60000) : 30 * 60000;
     if (ms != null) S.ledT = setTimeout(function () { if (!document.hidden) { S.ledAt = Date.now(); buildLed(); } ledLoop(); }, Math.max(1000, ms));
   }
+  // 가림 풀기(js/smooth.js): 첫 그림이 자리 잡은 뒤 부드럽게 보여 줘요. 한 번만.
+  function reveal() {
+    if (S.revealed) return; S.revealed = true;
+    document.body.classList.add('ready');
+    if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, S.board ? 500 : 150); }
+  }
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();
     renderSpk(); bindSndMenu(); bindNoticeView();
@@ -1402,12 +1437,13 @@
       S.mascot = r[0]; S.people = r[1]; S.bar = r[2]; S.bar.bar = S.bar.bar || {};
       if (NO_MASCOT) { var ma = schoolMenuArt(), ms = ma && +ma.menuScale > 1 ? +ma.menuScale : 1, mw = S.mascot.w * ms, mh = S.mascot.h * ms; S.mascot = { x: S.mascot.x - (mw - S.mascot.w), y: S.mascot.y - 6 - (mh - S.mascot.h), w: mw, h: mh, frames: ['menu.svg'], accessories: {} }; S.people = null; var mb = $('mascot'); mb.setAttribute('aria-label', '메뉴 — 누르면 아래 메뉴가 열려요'); mb.classList.add('neutral'); }
       placeMascot(); mascotLoop(); buildBar();
-      return load();
+      var lp = load();
+      if (!S.board) { showEarly(); reveal(); return lp.catch(function (e) { console.warn('[상황판] 첫 날씨를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); }); }   // 날씨가 늦어도 화면은 먼저 보여요
+      return lp;
     }).catch(function (e) { console.warn('[상황판] 첫 자료를 못 받았어요(잠시 뒤 다시 받아요):', e && e.message); if (!S.board) setTimeout(function () { load().catch(function () {}); }, 20000); })
     .then(function () {   // 첫 받기가 실패해도 준비 표시·주기적 다시 받기는 시작해요
       setInterval(function () { load().catch(function (e) { console.warn('[상황판] 날씨 다시 받기 실패:', e && e.message); }); }, Math.max(5, CFG.refreshMinutes || 10) * 60000);
-      document.body.classList.add('ready');
-      if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, 500); } // 첫 자료·그림이 자리 잡은 뒤 부드럽게 보여 줘요
+      reveal();
     });
     if (Q.get('bar') === 'open') setTimeout(function () { toggleBar(true); if (Q.get('strip') === 'open') setTimeout(function () { toggleStrip(true); }, 200); }, 300); // 점검용
   }
