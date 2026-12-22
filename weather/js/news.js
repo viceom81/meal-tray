@@ -3,8 +3,9 @@
  * ------------------------------------------------------------
  * - 인증키 없이(샘플 모드) 부르면 한 번에 5줄까지만 와요. 그래서 기간을 반으로 나눠 가며
  *   5줄 이하가 될 때까지 다시 불러요(급식판과 같은 open.neis.go.kr 직접 호출, 브라우저 CORS 허용).
- * - 나중에 키를 쓰려면: GitHub Actions 가 Secrets 의 키로 data/schedule.json 을 만들고,
- *   config.js 의 news.scheduleJsonUrl 에 그 경로를 적어요(저장소에 키를 적지 않음).
+ * - 먼저 미리 만든 파일 data/schedule/<학교 id>.json 을 봐요(GitHub Actions 가 하루 한 번 만들어요 — tools/schedule-json).
+ *   파일이 없거나 3일 넘게 낡았거나 기간·과정이 안 맞으면 위의 직접 호출로 넘어가요(config news.scheduleJson: false 면 파일을 안 봐요).
+ * - config.js 의 news.scheduleJsonUrl 에 경로를 적으면(옛 방식) 그 파일만 써요.
  * - 결과는 localStorage 에 6시간 보관해요.
  * News.load(today) → Promise<{ live:boolean, items:[문장...], events:[{ymd,name,kind}] }>
  */
@@ -100,6 +101,30 @@
     return null;
   }
 
+  // 미리 만든 학사일정 파일(data/schedule/<학교 id>.json): GitHub Actions(tools/schedule-json/build.mjs)가 하루 한 번 나이스를 대신 나눠 불러 만들어요.
+  // 이 파일 하나면 첫 화면에서 나이스를 수십 번 부르지 않아도 돼요. 아래 중 하나라도 아니면 null → 예전 방식(직접 나눠 부르기)으로 넘어가요.
+  //   · 같은 학교(교육청·학교 코드가 같음) · 만든 지 3일 안 · 필요한 기간(오늘~DAYS일 뒤)을 다 덮음 · 그 과정 줄이 들어 있음
+  var SJ_MAX_AGE = 3 * 86400000;
+  function pickJson(j, o) {
+    if (!j || j.v !== 1 || !j.generatedAt || !j.byCourse || typeof j.byCourse !== 'object') return null;
+    if (!o.atpt || j.atpt !== o.atpt || j.code !== o.code) return null;
+    var at = Date.parse(j.generatedAt);
+    if (!(at > 0) || o.now - at > SJ_MAX_AGE || at - o.now > 86400000) return null;
+    if (!/^\d{8}$/.test(j.from || '') || !/^\d{8}$/.test(j.to || '') || j.from > o.from || j.to < o.to) return null;
+    var rows = Object.prototype.hasOwnProperty.call(j.byCourse, o.course) ? j.byCourse[o.course] : null;
+    return Array.isArray(rows) ? rows.filter(function (r) { return r && /^\d{8}$/.test(r.AA_YMD || ''); }) : null;
+  }
+  function fromJson(from, to, course) {
+    try {
+      var id = SCX && SCX.id;
+      if (!/^[a-z][a-z0-9_-]{0,23}$/.test(id || '') || CFG.scheduleJson === false) return Promise.resolve(null);
+      return timeout(fetch('data/schedule/' + id + '.json', { cache: 'no-cache' }), 6000)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return pickJson(j, { atpt: ATPT, code: SCHUL, from: from, to: to, course: course || '', now: Date.now() }); })
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
   // opts.course: 나이스 학교급 이름(초등학교·중학교·고등학교·전공과, '' = 전체). 없으면 config.js 의 값
   function load(today, opts) {
     today = today || new Date();
@@ -110,7 +135,7 @@
     if (cached) return Promise.resolve({ live: true, cached: true, events: cached.events, items: lines(cached.events, today) });
     var src = CFG.scheduleJsonUrl
       ? timeout(fetch(CFG.scheduleJsonUrl, { cache: 'no-cache' }), 15000).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return j.rows || j; })
-      : fetchRange(from, to, key, 0, course);
+      : fromJson(from, to, course).then(function (rows) { return rows || fetchRange(from, to, key, 0, course); }); // 미리 만든 파일 먼저, 없거나 낡았으면 예전처럼 직접
     return src.then(function (rows) {
       var ev = normalize(rows.filter(function (r) { return r.AA_YMD >= from && r.AA_YMD <= to; }));
       try { localStorage.setItem(LS, JSON.stringify({ at: Date.now(), from: from, days: DAYS, course: course, events: ev })); } catch (e) {}
@@ -123,5 +148,5 @@
     });
   }
 
-  global.News = { load: load, lineFor: lineFor, nextMon: nextMon, todayLine: todayLine, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo, ymd: ymd, dayDiff: dayDiff };
+  global.News = { _pickJson: pickJson, load: load, lineFor: lineFor, nextMon: nextMon, todayLine: todayLine, _lines: lines, _normalize: normalize, iga: iga, ieyo: ieyo, ymd: ymd, dayDiff: dayDiff };
 })(window);
