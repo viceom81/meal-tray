@@ -126,6 +126,8 @@ document.querySelectorAll('.tog').forEach(b => b.addEventListener('click', () =>
 document.getElementById('printBtn').addEventListener('click', () => whenImagesReady(sheet).then(() => window.print()));
 { // 닫기: 새 창이면 창을 닫고, 같은 창으로 열렸으면 상황판으로 돌아가요
   const c = document.getElementById('closeBtn'); c.hidden = false;
+  // 상황판 안 창(js/meal-link.js JMSheetFrame)으로 열렸으면: 창 틀의 큰 「인쇄」·닫기를 써요(여기 작은 단추는 숨겨요 — 인쇄 단추는 창 틀이 대신 눌러요)
+  try { if (window.parent !== window && /\/weather\/(index\.html)?$/.test(window.parent.location.pathname)) { c.hidden = true; c.style.display = 'none'; document.getElementById('printBtn').style.display = 'none'; document.querySelector('.bar .hint').textContent = 'PDF로 저장: 위의 [인쇄] → 인쇄 창의 ‘대상(프린터)’에서 PDF로 저장을 고르세요. 용지 A4 · 배율 100%(기본).'; } } catch (e) {}
   c.addEventListener('click', () => {
     if (window.opener) { window.close(); return; }
     if (window.parent !== window) { window.parent.postMessage({ type: 'worksheet:close' }, '*'); return; }

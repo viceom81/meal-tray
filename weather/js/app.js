@@ -188,7 +188,7 @@
     S.bellKey = b.key;
     if (S.bellEmit !== b.key) { S.bellEmit = b.key; try { document.dispatchEvent(new CustomEvent('jm-bell', { detail: { key: b.key, kind: b.kind } })); } catch (e) {} } // 쉬는 시간 안내창(js/recess.js) 등이 정각에 맞춰 바로 알도록
     $('neon').setAttribute('aria-label', '네온 간판(날짜): ' + dateText(d) + '. 누르면 읽어 줘요');
-    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 이 교실의 반을 고르는 화면이 열려요');
+    if ($('neon2')) $('neon2').setAttribute('aria-label', '네온 간판(시각·교시): ' + timeText(d) + (rText ? ', ' + rText : '') + '. 누르면 오늘 시간표가 열려요');
   }
 
   // ===== 소리 =====
@@ -921,6 +921,7 @@
   }
   function openWxWorksheet() {
     if (!window.WEATHER_BOARD && S.board) window.WS_BOARD = S.board;
+    if (window.JMSheetFrame && JMSheetFrame.open()) return; // 새 탭 대신 상황판 안 창(js/meal-link.js) + 큰 「인쇄」·닫기. 못 열면 아래 예전처럼 새 탭
     var w = null; try { w = window.open('worksheet/worksheet.html', 'jm-worksheet'); } catch (e) {}
     if (!w) location.href = (window.JMSchool ? JMSchool.url('worksheet/worksheet.html') : 'worksheet/worksheet.html');
   }
@@ -1304,7 +1305,7 @@
     $('dustSig').addEventListener('click', function () { openDust(false); });
     $('neon').addEventListener('click', function () { if (S.neonLP) { S.neonLP = false; return; } chime(); speak(dateSay()); if (window.JMBundle) JMBundle.open('date'); }); // 날짜 간판 → 달력 묶음
     // 오른쪽 간판: 이 기기의 과정·반 고르기(첫 설정과 같은 화면) — 바뀌면 교시 간판·시간표·정문 소식에 바로 반영
-    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMBundle) JMBundle.open('time'); else if (window.JMTT) JMTT.openSetup(); }); // 시각·교시 간판 → 시간표 묶음(반 바꾸기는 묶음 안)
+    if ($('neon2')) $('neon2').addEventListener('click', function () { chime(); var nd = now(), b = bellNow(); speak(VL('neon', nd, b, SEASON_WORD[S.season], (b.kind === 'class' && neonSubject(nd)) || voiceSubject(nd)) || neonSay()); if (window.JMTT && JMTT.openNeon) JMTT.openNeon(); else if (window.JMBundle) JMBundle.open('time'); else if (window.JMTT) JMTT.openSetup(); }); // 시각·교시 간판 → 바로 오늘 시간표(창 안에 「시간표 모음」 단추 · 반이 없으면 고르기부터, js/timetable-board.js openNeon)
     // 숨은 관리자 입구: 네온 간판을 3초 동안 꾹 누르기
     var lpT = 0, lpEnd = function () { clearTimeout(lpT); };
     $('neon').addEventListener('pointerdown', function () { S.neonLP = false; clearTimeout(lpT); lpT = setTimeout(function () { S.neonLP = true; openAdmin(false); }, 3000); });
