@@ -619,15 +619,31 @@
 
   // 날씨 자세히 창(해·달 / 하단 바 「날씨」 / 하루 열기 날씨 단계). tab: 'now'(기본)|'hours'|'week'|'more' — 문자열일 때만(해·달 눌림의 이벤트는 무시)
   var GW = window.JMWxGlance;
+  var WIND_OV = /^\d{1,2}(\.\d)?$/.test(Q.get('wind') || '') ? +Q.get('wind') : null;   // 점검용: ?wind=10 (날씨 창에서만 그 풍속으로 보여요)
   function glanceInfo(slot, D, pop) {
     var B = S.board.board || null, dust = S.board.dust, g = dust ? Math.max((dust.pm10 && dust.pm10.grade) || 0, (dust.pm25 && dust.pm25.grade) || 0) : 0;
     var dp = dust && g >= 1 ? (((dust.pm10 && dust.pm10.grade || 0) >= ((dust.pm25 && dust.pm25.grade) || 0)) ? dust.pm10 : dust.pm25) : null;
     var hm = function (iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ''); return m ? +m[1] + ':' + m[2] : null; };
     var more = B && B.more || {}, sun = (B && B.sun) || {};
-    return { temp: slot.temp, feels: isNow() ? (D.feels != null ? D.feels : null) : null, hi: D.tmx, lo: D.tmn, pop: pop, icon: slot.icon, state: slot.state, isNow: isNow(), dayLabel: slotTitle(slot),
+    return { sky: slot.word, temp: slot.temp, feels: isNow() ? (D.feels != null ? D.feels : null) : null, hi: D.tmx, lo: D.tmn, pop: pop, icon: slot.icon, state: slot.state, isNow: isNow(), dayLabel: slotTitle(slot),
       rain: isNow() && GW ? GW.rainOf(B, now(), B && B.timeline) : null,
+      wind: !isNow() ? null : WIND_OV != null ? WIND_OV : D.wsd != null && isFinite(+D.wsd) ? +D.wsd : null,
       dust: isNow() && dp ? { grade: g, word: dp.word, face: V(DUST_FACE[g]) } : null,
       sunrise: isNow() ? hm(more.sunrise || sun.sunrise) : null, sunset: isNow() ? hm(more.sunset || sun.sunset) : null };
+  }
+  // 큰 날씨 장면(js/wx-scene.js·css/wx-scene.css): 첫 화면에서는 받지 않고, 날씨 창을 처음 열 때 한 번만 받아요. 못 받으면 글자 칸만으로도 창은 그대로 쓸 수 있어요.
+  var sceneP = null;
+  function sceneLoad() {
+    if (sceneP) return sceneP;
+    var css = new Promise(function (ok) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = V('css/wx-scene.css'); l.onload = l.onerror = ok; document.head.appendChild(l); });
+    sceneP = Promise.all([css, loadJs('js/wx-scene.js')]); sceneP.catch(function () { sceneP = null; });
+    return sceneP;
+  }
+  window.JMWxSceneLoad = function () { return sceneLoad().then(function () { return S.season; }); };   // 바람 공부(js/wind-activity.js)도 같은 장면을 써요
+  function wxScene(slot, GI) {
+    var mark = $('modalBox').querySelector('.wxg'); if (!mark) return;
+    var ph = phaseOfSlot(slot), spec = { season: S.season, state: slot.state, ms: GI.wind, temp: GI.temp, night: ph === 'night', dusty: !!(GI.dust && GI.dust.grade >= 3) };
+    sceneLoad().then(function () { if (mark.isConnected && S.modal === 'detail') JMWxScene.mount($('modalBox'), spec); }).catch(function (e) { console.warn('[날씨 장면]', e); });
   }
   function openDetail(tab) {
     tab = typeof tab === 'string' ? tab : 'now';
@@ -637,18 +653,18 @@
     var pop = slot.pop != null ? slot.pop : D.pop;
     var o = outfitFor(slot), OP = outfitPlan(slot);
     var GI = GW ? glanceInfo(slot, D, pop) : null;
-    var nowHtml = (GW ? GW.html(GI) : '') + '<div class="grid3' + (GW ? ' few' : '') + '">' + (GW ? '' : 
+    var ofHtml = (OP ? '<div class="outfit-row wxg-t" data-of="1"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(OP.say) + '</span></span><span class="items"><span class="ofp">' + JMOutfitKit.figureHtml(OP.layers, {}) + '</span>' +
+        OP.shown.slice(0, 3).map(function (k) { return '<span class="circ"><img src="' + esc(JMOutfitKit.iconUrl(k, 'j')) + '" alt=""></span>'; }).join('') + '</span></div>' :
+      o ? '<div class="outfit-row wxg-t"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
+        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '');
+    var nowHtml = GW ? GW.html(GI, ofHtml) : '<div class="grid3">' +
       '<div class="cell" style="background:#FDEEEE"><svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최고</span>' + v(D.tmx, '°') + '</span></div>' +
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최저</span>' + v(D.tmn, '°') + '</span></div>' +
-      '<div class="cell" style="background:#FFF4E3"><svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg><span class="col"><span class="k">체감온도</span>' + v(isNow() ? D.feels : null, '°') + '</span></div>' ) +
+      '<div class="cell" style="background:#FFF4E3"><svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg><span class="col"><span class="k">체감온도</span>' + v(isNow() ? D.feels : null, '°') + '</span></div>' +
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#00B0F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span class="col"><span class="k">습도</span>' + v(D.reh, '%') + '</span></div>' +
-      '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span></span>') + '</span></div>' +
-      (GW ? '' : '<div class="cell" style="background:#FDEFF4"><img src="img/icons/item_umbrella.png" alt=""><span class="col"><span class="k">비 올 확률</span>' + v(pop, '%') + '</span></div>') +
-      '</div>' +
-      (OP ? '<div class="outfit-row" data-of="1"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(OP.say) + '</span></span><span class="items"><span class="ofp">' + JMOutfitKit.figureHtml(OP.layers, {}) + '</span>' +
-        OP.shown.slice(0, 3).map(function (k) { return '<span class="circ"><img src="' + esc(JMOutfitKit.iconUrl(k, 'j')) + '" alt=""></span>'; }).join('') + '</span></div>' :
-      o ? '<div class="outfit-row"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(o.say) + '</span></span><span class="items"><span class="circ person"><img src="' + esc(o.pick) + '" alt=""></span>' +
-        o.items.map(function (s) { return '<span class="circ"><img src="' + esc(s) + '" alt=""></span>'; }).join('') + '</span></div>' : '');
+      '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span>' + '</span>') + '</span></div>' +
+      '<div class="cell" style="background:#FDEFF4"><img src="img/icons/item_umbrella.png" alt=""><span class="col"><span class="k">비 올 확률</span>' + v(pop, '%') + '</span></div>' +
+      '</div>' + ofHtml;
     // 탭(js/weather-tabs.js, 2026-12-04): 지금 · 시간별 · 이번 주 · 자세히 — 열 때마다 「지금」부터
     var TB = window.JMWxTabs;
     var html = head(esc(slotTitle(slot) + ' ' + slot.word + ' ' + (slot.temp == null ? '' : slot.temp + '°')), '<span class="kma-tile mid"><img class="kma-ico" src="' + esc(slot.icon) + '" alt=""></span>') +
@@ -659,12 +675,13 @@
     var SF = window.JMSunFlow && JMSunFlow.on();   // 해 → 날씨 자세히·학습 활동이 한 틀(js/sun-flow.js · config.sunFlow)
     openModal(html, { name: 'detail', cls: (TB ? 'wxt-box' : '') + (SF ? ' sf-box' : ''), width: 1400, label: slotTitle(slot) + ' 날씨 자세히' });
     if (TB) try {
-      TB.bind($('modalBox'), { board: S.board.board || null, now: now(), offDay: offDay, V: V, esc: esc, chime: chime, dustFace: DUST_FACE,
+      TB.bind($('modalBox'), { board: S.board.board || null, now: now(), offDay: offDay, V: V, esc: esc, chime: chime, dustFace: DUST_FACE, humidity: D.reh,
         setSrc: function (t) { var e = $('modalBox').querySelector('.wxt-src'); if (e) e.textContent = t ? ' · ' + t : ''; } });
     } catch (e) { console.warn('[날씨 탭]', e); }
     var orow = $('modalBox').querySelector('.outfit-row[data-of]'); if (orow && isNow()) { orow.style.cursor = 'pointer'; orow.addEventListener('click', function () { openOutfit(); }); }
     var wqb = $('modalBox').querySelector('[data-wq]'); if (wqb) wqb.addEventListener('click', function () { chime(); openWxQuiz('detail'); });
     var wsb = $('modalBox').querySelector('[data-wxstudy]'); if (wsb) wsb.addEventListener('click', function () { chime(); try { document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'btn', detail: 'wxbundle_detail' } })); } catch (e) {} if (window.JMBundle) JMBundle.open('weather'); else openWxQuiz('detail'); }); // 날씨 학습 모음(온도계 공부·날씨 고르기) — 학습 칩과 같은 곳
+    if (GW) { GW.markWind(); wxScene(slot, GI); }
     var gh = $('modalBox').querySelector('.wxg-hero'); if (gh) gh.addEventListener('click', function () { chime(); speak(gh.getAttribute('data-say') || ''); }); // 큰 그림을 누르면 읽어 줘요
     if (tab !== 'now') { var tb = $('modalBox').querySelector('.wxt-tab[data-wxt="' + tab + '"]'); if (tb) tb.click(); }
     if (SF) JMSunFlow.detailOpened({ tab: tab, title: slotTitle(slot) + ' ' + slot.word + (slot.temp == null ? '' : ' ' + slot.temp + '°'), icon: slot.icon, say: GW && GI ? GW.sayOf(GI) : '', info: GI });

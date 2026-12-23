@@ -289,6 +289,12 @@
   var PEN_WIDTHS = [{ k: 1, n: '아주 굵게' }, { k: 0.72, n: '굵게' }, { k: 0.5, n: '보통' }, { k: 0.3, n: '가늘게' }];
   function parsePenW(str) { var v = parseInt(str, 10); return (String(v) === String(str).trim() && v >= 0 && v < PEN_WIDTHS.length) ? v : 0; }
   function penWidth(L, idx) { var w = PEN_WIDTHS[idx] || PEN_WIDTHS[0]; return +(L.pen * w.k).toFixed(2); }
+  // 점선 글씨·칸 안내선 굵기 3단계(0 굵게=예전 굵기 · 1 보통=기본 · 2 가늘게). 마지막 선택은 localStorage 'jm-tray.dotw'(0~2)에 기억한다.
+  var DOTW_KEY = 'jm-tray.dotw', DOTW_DEFAULT = 1;
+  var DOT_WIDTHS = [{ k: 1, n: '굵게' }, { k: 0.6, n: '보통' }, { k: 0.35, n: '가늘게' }];
+  function parseDotW(str) { var v = parseInt(str, 10); return (String(v) === String(str).trim() && v >= 0 && v < DOT_WIDTHS.length) ? v : DOTW_DEFAULT; }
+  // 획 하나 되돌리기: 마지막 획만 뺀 새 목록
+  function undoStroke(strokes) { return (strokes || []).slice(0, -1); }
   // 따라 쓰기 차례: 칸 순서대로, 놓았고 아직 안 쓴 칸
   function traceQueue(slotKeys, placed, traced) {
     return slotKeys.filter(function (k) { return placed && placed[k] != null && !(traced && traced[k]); });
@@ -321,6 +327,7 @@
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
+    DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, undoStroke: undoStroke,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, resolvePhoto: resolvePhoto, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });

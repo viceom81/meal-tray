@@ -36,10 +36,10 @@
 
 /* 한 부분만 보기: 지금 날씨 */
 .sm-focus[data-sm-k="weather"] :is(.wxt-tabs, .wxg-tiles, .grid3, .wx-golist) { display: none !important; }
-.sm-focus[data-sm-k="weather"] .wxg { grid-template-columns: minmax(0, 1fr); }
-.sm-focus[data-sm-k="weather"] .wxg-hero { min-height: 340px; gap: 10px 44px; }
-.sm-focus[data-sm-k="weather"] .wxg-pic { width: 260px; height: 260px; } .sm-focus[data-sm-k="weather"] .wxg-pic img { width: 230px; height: 230px; }
-.sm-focus[data-sm-k="weather"] .wxg-temp { font-size: 210px; } .sm-focus[data-sm-k="weather"] .wxg-temp i { font-size: 120px; } .sm-focus[data-sm-k="weather"] .wxg-word { font-size: 120px; }
+.sm-focus[data-sm-k="weather"] .wxg { grid-template-rows: minmax(0, 1fr); }
+.sm-focus[data-sm-k="weather"] .wxg-hero { align-self: center; gap: 20px; }
+.sm-focus[data-sm-k="weather"] .wxg-pic { width: 130px; height: 130px; } .sm-focus[data-sm-k="weather"] .wxg-sky { font-size: 72px; }
+.sm-focus[data-sm-k="weather"] .wxg-temp { font-size: 230px; } .sm-focus[data-sm-k="weather"] .wxg-temp i { font-size: 120px; } .sm-focus[data-sm-k="weather"] .wxg-word { font-size: 92px; } .sm-focus[data-sm-k="weather"] .wxg-hl { display: none; }
 /* 한 부분만 보기: 이번 달 달력 — 칸을 누르면 그날을 골라요 */
 .sm-focus[data-sm-k="calendar"] .cb-side { display: none; }
 /* 한 부분만 보기: 하루 */

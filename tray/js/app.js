@@ -264,16 +264,16 @@
   }
   var PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg>';
   var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.strokes: 아이가 쓴 획
+  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.dotk: 점선·안내선 굵기 비율(판에서만), o.strokes: 아이가 쓴 획
   function traceSVG(L, o) {
-    o = o || {};
-    var h = '<svg viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    o = o || {}; var k = o.dotk || 1;
+    var h = '<svg style="--dotk:' + k + '" viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
     if (o.guides) L.cells.forEach(function (c) {
       var x = c.x - c.w / 2 + 5, y = c.y - c.h / 2 + 6, w = c.w - 10, hh = c.h - 12;
       h += '<rect class="gcell" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10"/>' +
         '<path class="gx" d="M' + c.x + ' ' + y.toFixed(1) + 'V' + (y + hh).toFixed(1) + 'M' + x.toFixed(1) + ' ' + c.y + 'H' + (x + w).toFixed(1) + '"/>';
     });
-    h += '<g class="dots" font-size="' + L.fs + '" stroke-width="' + L.stroke.toFixed(1) + '" stroke-dasharray="' + L.dash.map(function (v) { return v.toFixed(1); }).join(' ') + '">';
+    h += '<g class="dots" font-size="' + L.fs + '" stroke-width="' + (L.stroke * k).toFixed(1) + '" stroke-dasharray="' + L.dash.map(function (v) { return v.toFixed(1); }).join(' ') + '">';
     L.cells.forEach(function (c) { h += '<text x="' + c.x + '" y="' + (c.y + L.fs * 0.36).toFixed(1) + '" text-anchor="middle">' + esc(c.ch) + '</text>'; });
     h += '</g>';
     if (o.strokes && o.strokes.length) {
@@ -512,7 +512,7 @@
   // 놓기(끌기)와 겹치지 않도록, 쓰기는 화면 가운데 큰 판(겹침 창)에서 한 칸씩 한다. 채점은 하지 않고 쓴 흔적(획)만 이름표에 남긴다.
   var askTimer = 0;
   var PENS = [{ c: '#2a2622', n: '검정' }, { c: '#2f62c9', n: '파랑' }, { c: '#e0485e', n: '빨강' }];
-  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), pid: null, cur: null, scale: 1, dpr: 1, warned: false };
+  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), dotw: C.parseDotW(lsGet(C.DOTW_KEY)), pid: null, cur: null, scale: 1, dpr: 1, warned: false };
   var cv = $('#trCanvas'), cx = cv.getContext('2d');
   function paintTraceSw() {
     var b = $('#traceSw'), on = traceOn();
@@ -554,6 +554,15 @@
   }
   $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; paintPens(); sfx('pick'); });
   $('#trWidths').addEventListener('click', function (e) { var b = e.target.closest('.pw'); if (!b) return; T.penw = +b.dataset.penw; lsSet(C.PENW_KEY, String(T.penw)); paintPens(); sfx('pick'); });   // 새 획부터 적용(이미 쓴 획은 그대로)
+  function paintGuide() {   // 판의 점선 글씨 + 굵기 단추
+    var w = C.DOT_WIDTHS[T.dotw];
+    if (T.L) $('#trSvg').outerHTML = traceSVG(T.L, { guides: true, dotk: w.k }).replace('<svg ', '<svg id="trSvg" ');
+    $('#trDotsText').textContent = '점선 ' + w.n;
+    $('#trDotsLine').setAttribute('stroke-width', (4.6 * w.k).toFixed(1));
+    $('#trDots').setAttribute('aria-label', '점선 굵기: ' + w.n + ', 누르면 바꿔요');
+  }
+  $('#trDots').addEventListener('click', function () { T.dotw = (T.dotw + 1) % C.DOT_WIDTHS.length; lsSet(C.DOTW_KEY, String(T.dotw)); paintGuide(); sfx('pick'); });   // 굵게 → 보통 → 가늘게 → 굵게
+  function paintUndo() { var none = !T.strokes.length; $('#trUndo').disabled = none; $('#trClear').disabled = none; }
   function openTrace(key, seq) {
     var s = slotOf(key); if (!s) return;
     var idx = S.round.slots.indexOf(s);
@@ -566,8 +575,7 @@
     $('#trTitle').textContent = s.name;
     $('#trCloseText').textContent = seq ? '그만 쓰기' : '닫기';
     $('#trDone').lastChild.textContent = seq && C.traceQueue(order(), S.placed, S.traced).filter(function (k) { return k !== key; }).length ? '다 썼어요 · 다음' : '다 썼어요';
-    var svg = $('#trSvg'); svg.outerHTML = traceSVG(T.L, { guides: true }).replace('<svg ', '<svg id="trSvg" ');
-    hint(''); paintPens();
+    paintGuide(); hint(''); paintPens(); paintUndo();
     $('#trace').hidden = false; layoutBoard();
     if ($('#trace').classList.contains('next')) { $('#trace').classList.remove('next'); void $('#trace').offsetWidth; }
     $('#trace').classList.add('next');
@@ -608,7 +616,7 @@
     if (T.pid != null || !T.L) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: C.penWidth(T.L, T.penw), p: [ptOf(e)] }; T.strokes.push(T.cur);
+    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: C.penWidth(T.L, T.penw), p: [ptOf(e)] }; T.strokes.push(T.cur); paintUndo();
     setT(); drawStroke(T.cur); hint('');
   });
   cv.addEventListener('pointermove', function (e) {
@@ -625,7 +633,8 @@
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { cv.addEventListener(n, penUp); });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   $('#trace').addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   // 쓰는 동안 화면이 밀리거나 확대되지 않게
-  $('#trClear').addEventListener('click', function () { T.strokes = []; T.pid = null; T.cur = null; redraw(); sfx('pick'); hint('깨끗해졌어요. 다시 써 봐요.'); });
+  $('#trUndo').addEventListener('click', function () { T.strokes = C.undoStroke(T.strokes); T.pid = null; T.cur = null; redraw(); paintUndo(); sfx('pick'); hint(''); });   // 마지막에 쓴 획 하나만
+  $('#trClear').addEventListener('click', function () { T.strokes = []; T.pid = null; T.cur = null; redraw(); paintUndo(); sfx('pick'); hint('깨끗해졌어요. 다시 써 봐요.'); });
   $('#trSay').addEventListener('click', function () { var s = slotOf(T.key); if (s) speak(s.name); });
   $('#trClose').addEventListener('click', traceClose);
   $('#trDone').addEventListener('click', function () {

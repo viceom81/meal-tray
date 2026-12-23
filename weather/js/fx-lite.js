@@ -114,7 +114,7 @@
     timer = 0;
     var o = anyOpen(), nar = isNarrow(), opened = o && !open;
     if (!o) root.classList.remove('hf-behind');   // 창 속 글자 짝꿍(급식판)이 창과 함께 사라졌을 때
-    var rest = root.classList.contains('hf-cover') || root.classList.contains('hf-behind');   // 글자 짝꿍이 열려 있는 동안(js/hangul-flip.js restBoard)
+    var rest = root.classList.contains('hf-cover') || root.classList.contains('hf-behind') || root.classList.contains('sf-on');   // 글자 짝꿍(js/hangul-flip.js restBoard)이나 날씨 창·날씨 학습(js/sun-flow.js)이 화면을 덮은 동안: 어떤 기기에서도 뒤 상황판은 쉬어요
     var zm = o && nar && zooming(), key = [o, nar, zm, lite, rest].join(), changed = key !== st0;
     window.JMFxLite.narrow = nar; window.JMFxLite.zoom = zm;
     if (changed || force === true) {

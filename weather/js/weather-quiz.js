@@ -12,7 +12,7 @@
  *   }) → { close, restart, state }
  *
  * * 문제: ① 오늘 날씨는 어때요?(맑음·구름 많음·흐림·비·눈)  ② 오늘 기온은 어때요?(더워요·따뜻해요·쌀쌀해요·추워요 — js/temp-bands.js 4칸)
- *       ③ 오늘 바람은 어때요?(바람 없어요·살랑살랑·씽씽·휙휙 위험 — js/wind-logic.js, 어려움에서만·오늘 풍속이 있을 때)
+ *       ③ 오늘 바람은 어때요?(바람 없어요·살랑살랑·씽씽·휙휙 위험 — js/wind-logic.js, 어려움은 늘·쉬움과 보통은 바람이 많이 부는 날(4 m/s 이상)에만·오늘 풍속이 있을 때)
  * 수준(2026-12-06 공통 단계 틀 방식): 열면 먼저 큰 그림 단추 3개로 고르고(쉬움=그림 2장 · 보통=3장 · 어려움=4장+기온·바람 낱말) 이 기기에 기억해요.
  *   저장 키 jm.level.wquiz = { level:1|2|3 }(공통 틀 jm.level.<id> 와 같은 모양). options.level(1~3 또는 'easy'|'normal'|'hard')이 있으면 고르기 없이 바로 시작.
  *   보기·정답·낱말은 planQs() 한 곳에서 정해요(낱말은 JMTempBands 4칸 · JMWindLogic 단계 그대로 → 보기와 정답이 어긋날 수 없어요).
@@ -112,6 +112,7 @@
    *  쉬움 2장 · 보통 3장 · 어려움 4장(날씨 그림 4장 + 기온 4칸 낱말 + 바람 4단계 낱말). 보기는 늘 정답을 품어요. */
   function planQs(level, topic, T, T2) {
     var L = LEVELS[(levelNum(level) || 2) - 1], kinds = L.kinds ? L.kinds.slice() : topic === 'temp' ? ['tp'] : topic === 'both' ? ['wx', 'tp'] : ['wx'];
+    if (!L.kinds && T && T.windy && kinds.indexOf('wx') >= 0) kinds.push('wd');   // 바람이 많이 부는 날(씽씽·휙휙)은 쉬움·보통에도 바람 문제
     var qs = [];
     kinds.forEach(function (k) {
       var list = k === 'wx' ? WX : k === 'tp' ? TP : windList(), ans = T && T[k];
@@ -173,7 +174,7 @@
       var t = options.feels != null ? options.feels : s.temp;
       var tp = options.tp && TPI[options.tp] ? options.tp : tempCat(t);   // options.tp = 옷차림 창이 고른 4칸(있으면 그대로)
       var ms = options.wind != null && windId(+options.wind) ? +options.wind : (WL ? WL.readWind(global) : null);   // 상황판이 이미 가진 풍속만 읽어요(새 호출 없음)
-      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tp || 'cool', wd: windId(ms), ms: ms };
+      return { wx: wx, temp: s.temp == null ? null : s.temp, feels: options.feels == null ? null : options.feels, tp: tp || 'cool', wd: windId(ms), ms: ms, windy: !!(WL && ms != null && WL.bandOf(ms) && WL.bandOf(ms).stage >= 2) };
     }
     function target() {
       var T = today();

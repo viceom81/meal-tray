@@ -72,7 +72,7 @@ with sync_playwright() as p:
         check('thermo' in marks and 'dress' in marks, f'{tag}: 기온·옷차림 칸 눌림 표시')
         # 칸이 창 밖으로 안 나감
         r = pg.evaluate("""()=>{var m=document.getElementById('modalBox'),mr=m.getBoundingClientRect(),out=[];
-          m.querySelectorAll('.wxg, .wxg *, .grid3 .cell, .outfit-row').forEach(function(e){var r=e.getBoundingClientRect();if(!r.width)return;if(r.right>mr.right+1||r.left<mr.left-1)out.push(e.className&&e.className.baseVal===undefined?e.className:e.tagName)});return {out:out.slice(0,5)}}""")
+          m.querySelectorAll('.wxg, .wxg *, .wxg-tiles > *, .outfit-row').forEach(function(e){var r=e.getBoundingClientRect();if(!r.width)return;if(r.right>mr.right+1||r.left<mr.left-1)out.push(e.className&&e.className.baseVal===undefined?e.className:e.tagName)});return {out:out.slice(0,5)}}""")
         check(not r['out'], f'{tag}: 날씨 칸이 창 밖으로 안 나감 {r["out"]}')
         pg.screenshot(path=f'{OUT}/{tag}_1weather.png')
         # 공부 탭
@@ -104,7 +104,7 @@ with sync_playwright() as p:
         check(pg.evaluate("document.querySelector('.wxt').getAttribute('data-tab')") == 'now', f'{tag}: 「지금」 탭으로')
         # 5) 바람 칸 → 바람 활동
         if pg.evaluate("!!document.querySelector('[data-sf=wind]')"):
-            pg.evaluate("document.querySelector('.cell[data-sf=wind]').click()"); wait(pg, 1200)
+            pg.evaluate("document.querySelector('.wxg-t[data-sf=wind]').click()"); wait(pg, 1200)
             check(st(pg)['act'] == 'wind' and pg.evaluate("!!document.querySelector('.wa-root')"), f'{tag}: 바람 칸 → 바람 {st(pg)}')
             region_same(pg, tag, '바람', '.wa-root'); bar_ok(pg, tag, '바람')
             pg.screenshot(path=f'{OUT}/{tag}_4wind.png')

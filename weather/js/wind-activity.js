@@ -117,10 +117,18 @@
     function clearTimers() { st.timers.forEach(clearTimeout); st.timers = []; }
 
     // ── 바람 보기 ──
+    // 큰 그림: 날씨 창과 같은 장면(js/wx-scene.js, 오늘 계절). 아직 못 받았거나 이 화면만 따로 열었으면 예전 그림(wind-art.js)
+    var season = null;
+    function hero(b, ms) {
+      var h = $('.wa-hero'); h.setAttribute('aria-label', '바람 그림 ' + b.word + ' · 누르면 읽어 줘요');
+      if (season && global.JMWxScene && global.JMWxScene.card) { global.JMWxScene.card(h, { season: season, state: 'clear', ms: ms }); return; }
+      h.innerHTML = ART({ kind: 'scene', stage: st.sel, ms: ms }, { anim: anim(), label: '바람 그림 ' + b.word });
+      if (season === null && typeof global.JMWxSceneLoad === 'function') { season = ''; global.JMWxSceneLoad().then(function (s) { season = s || 'spring'; if (!st.closed) render(); }).catch(function () {}); }
+    }
     function render() {
       var b = L.BANDS[st.sel], isToday = today && today.stage === st.sel, ms = isToday ? today.ms : b.rep;
       root.setAttribute('data-s', st.sel);
-      $('.wa-hero').innerHTML = ART({ kind: 'scene', stage: st.sel, ms: ms }, { anim: anim(), label: '바람 그림 ' + b.word });
+      hero(b, ms);
       var w = $('.wa-word'); w.textContent = b.word; w.style.color = b.color; w.setAttribute('aria-label', b.word + ' · 누르면 읽어 줘요');
       $('.wa-badge').hidden = !isToday;
       $('.wa-ms').innerHTML = isToday ? '<b>' + esc(L.fmtMs(today.ms)) + '</b> m/s <small>오늘 바람</small>' : '<b>' + esc(b.range) + '</b> m/s';

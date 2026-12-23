@@ -104,6 +104,10 @@ const LW = C.traceLayout('흑미밥');
 ok(C.penWidth(LW, 0) === LW.pen, '가장 굵게 = 예전 굵기');
 ok([0, 1, 2].every(i => C.penWidth(LW, i) > C.penWidth(LW, i + 1)) && C.penWidth(LW, 3) > 0, '단계마다 가늘어짐');
 ok(C.penWidth(C.traceLayout('임연수카레구이'), 2) === C.penWidth(LW, 2), '굵기는 글자 칸(가상 단위) 기준이라 이름·판 크기와 무관한 비율');
+// 점선 굵기 3단계(배봉초 의견 2026-12-23): 기본=보통(예전보다 가늘게), 저장값 읽기 · 한 획 지우기
+ok(C.DOTW_KEY === 'jm-tray.dotw' && C.DOT_WIDTHS.length === 3 && C.DOT_WIDTHS[0].k === 1 && C.DOT_WIDTHS[1].k > C.DOT_WIDTHS[2].k && C.DOT_WIDTHS[1].k < 1, '점선 굵기 3단계');
+ok([null, '', '3', '-1', '1.5', 'x'].every(v => C.parseDotW(v) === 1) && C.parseDotW('0') === 0 && C.parseDotW('2') === 2, '점선 굵기 저장값');
+const st3 = [{ p: 1 }, { p: 2 }, { p: 3 }]; ok(C.undoStroke(st3).length === 2 && C.undoStroke(st3)[1] === st3[1] && st3.length === 3 && C.undoStroke([]).length === 0 && C.undoStroke(null).length === 0, '한 획 지우기(원본은 그대로)');
 // 이름 줄 나누기: 낱말 가운데서 끊지 않기(2026-12 배봉초 식판 연계)
 [['임연수카레구이', ['임연수', '카레구이']], ['목화솜등심탕수육', ['목화솜', '등심탕수육']], ['중국식치킨양상추샐러드', ['중국식치킨', '양상추샐러드']], ['액상요구르트', ['액상', '요구르트']], ['소시지회오리감자', ['소시지', '회오리감자']], ['곤약면골뱅이무침', ['곤약면', '골뱅이무침']], ['크림치즈꽈배기', ['크림치즈', '꽈배기']]].forEach(([n, want]) => {
   assert.deepStrictEqual(C.breakName(n, 2), want, '줄 나누기 ' + n);
