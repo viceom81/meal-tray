@@ -1,548 +1,1269 @@
 /*
- * app.js — 「글자 짝꿍」 단독 앱 화면 (서울정문학교 · https://viceom81.github.io/meal-tray/hangul/)
- * ------------------------------------------------------------
- * 화면: 첫 화면(설정 줄 · 꾸러미 목록) · 꾸러미 고치기 · 낱말 만들기(사진 → 자르기 → 이름) · 교사용 기록 · 설정
- *   주소 꼬리(#)로 화면을 나눠 폰 「뒤로」 키가 한 단계씩 돌아가요: #pack=ID · #add · #add=ID · #edit=꾸러미/낱말 · #log · #set · #learn(활동 중)
- * 엔진: 상황판 글자 짝꿍(../weather/js/hangul-*.js)을 그대로 불러 써요 — JMHangulFlip.open(document.body, {words:[{id, word, say, pic, source:'custom'}], title, level, scope, input})
- *   설정(수준·만들 범위·조작)은 엔진의 저장값 'jm.level.hangul' 을 그대로 읽고 써요(JMHangulFlip.saveRec — 다른 칸은 지우지 않고 합쳐요).
- * 저장(이 기기에만, 서버 전송 없음): 꾸러미 목록 localStorage 'jm-hangul-app.packs' · 사진 Blob IndexedDB 'jm-hangul-app'/'photos'(열쇠 = 낱말 id) · 앱 설정 'jm-hangul-app.prefs'
- * 의견 보내기: 상황판 공용 모듈 ../weather/js/feedback.js 의 JMFeedback.open({app:'글자 짝꿍', title:지금 화면 이름}) — 모듈이 없으면 단추를 숨겨요.
- *   받는 곳은 config.js feedback(지금은 카카오톡 1:1 오픈채팅 「지구별 LAB」, config 를 못 받아도 feedback.js 기본 링크). 첫 화면 아래·설정 카드에 안내 멘트(JMFeedback.guideText).
- * 시험용: ?tempo=0.4(활동 빠르게) · window.__hg(상태 보기)
+ * app.js — 「글자 짝꿍 v2」 메인 애플리케이션 컨트롤러
+ * - 홈(2축 설정 · 프리셋 · 1~6학년 꾸러미)
+ * - 원터치 자석 조립 학습(동적 짜임 · 실시간 합성 · 선택형 시범 · AAC 확장)
+ * - 자모 바꾸기 놀이(최소대립쌍) & 자유 자석판 탐구
+ * - 교사용 낱말 관리(빠른 일괄 입력 · 교육과정 낱말 은행 · 드래그 정렬 · 사진 교체 · 인쇄)
  */
 (function (global) {
   'use strict';
-  var doc = global.document, S = global.JMHangulStore, F = global.JMHangulFlip, L = global.JMHangulLogic, Wd = global.JMHangulWords;
-  var LS_PACKS = 'jm-hangul-app.packs', LS_PREFS = 'jm-hangul-app.prefs', DB = 'jm-hangul-app', OS = 'photos';
-  var Q = new URLSearchParams(location.search), TEMPO = +Q.get('tempo') || 0;
-  var BV = (function () { var s = doc.querySelector('script[src*="hangul-flip.js"]'); var m = s && /[?&]v=([\w-]+)/.exec(s.getAttribute('src')); return m ? m[1] : ''; })();
-  var MASCOT = '../weather/img/mascot/versions/';
-  var BUILTIN = [
-    { id: 'b-basic', builtin: 'basic', name: '기본 낱말', desc: '수준마다 엔진 기본 낱말', thumbs: ['아기', '고구마', '자동차', '곰'] },
-    { id: 'b-jm', builtin: 'jm', name: '정이·무니', desc: '우리 학교 친구들', words: [
-      { word: '정이', pic: MASCOT + 'v_hi_j.png' }, { word: '무니', pic: MASCOT + 'v_hi_m.png' }, { word: '친구', pic: MASCOT + 'v_jjak.png' },
-      { word: '약속', pic: MASCOT + 'v_promise.png' }, { word: '포옹', pic: MASCOT + 'v_hug.png' }, { word: '산책', pic: MASCOT + 'v_walk.png' }, { word: '응원', pic: MASCOT + 'v_self.png' }] }
+
+  const HE = global.HangulEngine;
+  const CW = global.CurriculumWords;
+  const ST = global.HangulStore;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let settings = ST.getSettings();
+  HE.Audio.setEnabled(settings.soundOn);
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2800);
+  }
+
+  function showView(name) {
+    stopLearnTimers();
+    document.querySelectorAll('.view').forEach(v => {
+      v.hidden = v.dataset.view !== name;
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function visualHtml(item) {
+    if (item && item.photo) return `<img src="${esc(item.photo)}" alt="${esc(item.word)}">`;
+    return esc((item && item.emoji) || CW.emojiFor(item && item.word));
+  }
+
+  /* ═══════════════════════════════════════════
+     1. 홈 화면
+     ═══════════════════════════════════════════ */
+  const SUPPORT_OPTS = [
+    [1, '① 따라 조립'],
+    [2, '② 빈칸 채우기'],
+    [3, '③ 스스로 조합'],
+    [4, '④ 자유 자석판']
   ];
-  var LV_OPTS = [['1', '쉬움'], ['2', '보통'], ['3', '어려움'], ['pick', '시작할 때 고르기']];
-  var IN_OPTS = [['tap', '눌러서 붙이기'], ['dial', '다이얼 돌리기']];
+  const INPUT_OPTS = [
+    ['tile', '원터치 조립'],
+    ['pad', '미니 자모판']
+  ];
+  const COUNT_OPTS = [
+    [3, '3개'],
+    [5, '5개'],
+    [10, '10개'],
+    [0, '전체']
+  ];
 
-  function $(id) { return doc.getElementById(id); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function lsGet(k) { try { return global.localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { global.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
-  function prefs() { try { return JSON.parse(lsGet(LS_PREFS) || '{}') || {}; } catch (e) { return {}; } }
-  function setPref(k, v) { var p = prefs(); p[k] = v; lsSet(LS_PREFS, JSON.stringify(p)); }
-
-  /* ═════ 꾸러미 목록(localStorage) ═════ */
-  var list = S.load(lsGet(LS_PACKS));
-  function save() { if (!lsSet(LS_PACKS, S.dump(list))) toast('저장 공간이 모자라요. 쓰지 않는 꾸러미를 지워 주세요', true); }
-
-  /* ═════ 사진(IndexedDB) ═════ */
-  var dbp = null;
-  function db() {
-    if (dbp) return dbp;
-    dbp = new Promise(function (ok, no) {
-      if (!global.indexedDB) { no(new Error('no idb')); return; }
-      var r = global.indexedDB.open(DB, 1);
-      r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains(OS)) r.result.createObjectStore(OS); };
-      r.onsuccess = function () { ok(r.result); };
-      r.onerror = function () { no(r.error); };
-      r.onblocked = function () { no(new Error('blocked')); };
-    });
-    dbp.catch(function () { dbp = null; });
-    return dbp;
-  }
-  function tx(mode, fn) {
-    return db().then(function (d) {
-      return new Promise(function (ok, no) {
-        var t = d.transaction(OS, mode), st = t.objectStore(OS), out; var r = fn(st);
-        if (r) r.onsuccess = function () { out = r.result; };
-        t.oncomplete = function () { ok(out); }; t.onerror = function () { no(t.error); }; t.onabort = function () { no(t.error || new Error('abort')); };
-      });
-    });
-  }
-  function photoPut(id, blob) { thumbDrop(id); return tx('readwrite', function (st) { return st.put(blob, id); }); }
-  function photoGet(id) { return tx('readonly', function (st) { return st.get(id); }).catch(function () { return null; }); }
-  function photoDel(ids) { (ids || []).forEach(thumbDrop); if (!ids || !ids.length) return Promise.resolve(); return tx('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); return null; }).catch(function () {}); }
-  function photoClear() { thumbs.forEach(function (u) { URL.revokeObjectURL(u); }); thumbs.clear(); return tx('readwrite', function (st) { return st.clear(); }).catch(function () {}); }
-  var thumbs = new Map();   // 낱말 id → objectURL(화면에 보이는 동안 재사용)
-  function thumbDrop(id) { var u = thumbs.get(id); if (u) { URL.revokeObjectURL(u); thumbs.delete(id); } }
-  function thumbUrl(id) {
-    if (thumbs.has(id)) return Promise.resolve(thumbs.get(id));
-    return photoGet(id).then(function (b) { if (!b) return null; if (thumbs.has(id)) return thumbs.get(id); var u = URL.createObjectURL(b); thumbs.set(id, u); return u; });
-  }
-  function fillThumbs(root) {
-    Array.prototype.forEach.call(root.querySelectorAll('[data-wid]'), function (el) {
-      thumbUrl(el.dataset.wid).then(function (u) { if (u && el.isConnected) { el.innerHTML = '<img src="' + esc(u) + '" alt="' + esc(el.dataset.alt || '') + '">'; el.classList.add('has'); } });
-    });
-  }
-  function persist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {} }
-
-  /* ═════ 작은 도구: 알림·묻기·소리 ═════ */
-  var toastT = 0;
-  function toast(t, warn) { var el = $('toast'); el.textContent = t; el.className = 'toast' + (warn ? ' warn' : ''); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, warn ? 5200 : 3200); }
-  function ask(o) {
-    return new Promise(function (done) {
-      var d = $('dlg'), inp = $('dlgIn'), prev = doc.activeElement;
-      $('dlgT').textContent = o.title || ''; $('dlgP').textContent = o.text || ''; $('dlgP').hidden = !o.text;
-      inp.hidden = o.input == null; inp.value = o.input || ''; $('dlgOk').textContent = o.ok || '확인'; $('dlgNo').textContent = o.cancel || '취소';
-      $('dlgOk').className = 'btn big ' + (o.danger ? 'warn' : 'pri'); $('dlgNo').hidden = o.cancel === false;
-      d.hidden = false; (o.input != null ? inp : $('dlgOk')).focus(); if (o.input != null) inp.select();
-      function end(v) { d.hidden = true; $('dlgOk').onclick = $('dlgNo').onclick = null; inp.onkeydown = null; doc.removeEventListener('keydown', key, true); try { prev && prev.focus && prev.focus(); } catch (e) {} done(v); }
-      function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(o.input != null ? null : false); } }
-      doc.addEventListener('keydown', key, true);
-      $('dlgOk').onclick = function () { end(o.input != null ? inp.value : true); };
-      $('dlgNo').onclick = function () { end(o.input != null ? null : false); };
-      inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); end(inp.value); } };
-    });
-  }
-  function say(t) {
-    try {
-      if (!global.speechSynthesis || !t) return false;
-      global.speechSynthesis.cancel(); var u = new global.SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 0.8; global.speechSynthesis.speak(u); return true;
-    } catch (e) { return false; }
-  }
-  function ymd(d) { d = d || new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
-  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
-
-  /* ═════ 설정 줄(엔진 저장값 jm.level.hangul 그대로) ═════ */
-  function seg(el, opts, cur, onPick) {
-    el.innerHTML = opts.map(function (o) { var on = String(o[0]) === String(cur); return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('');
-    el.onclick = function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; onPick(b.dataset.v); };
-  }
-  function drawOpts() {
-    var rec = F.loadRec(), p = prefs();
-    var lv = p.lv === 'pick' ? 'pick' : String(L.clampLevel(rec.level) || 1);
-    seg($('segLv'), LV_OPTS, lv, function (v) { if (v === 'pick') setPref('lv', 'pick'); else { setPref('lv', v); F.saveRec({ level: +v }); } drawOpts(); });
-    seg($('segSc'), L.SCOPES.map(function (s) { return [s.id, s.name]; }), L.clampScope(rec.scope), function (v) { F.saveRec({ scope: L.clampScope(v) }); drawOpts(); });
-    var hasDial = !!global.JMHangulDial; $('optIn').hidden = !hasDial;
-    if (hasDial) seg($('segIn'), IN_OPTS, rec.input === 'dial' ? 'dial' : 'tap', function (v) { F.saveRec({ input: v === 'dial' ? 'dial' : 'tap' }); drawOpts(); });
-  }
-  function learnOpts() {
-    var rec = F.loadRec(), p = prefs();
-    return { level: p.lv === 'pick' ? undefined : (L.clampLevel(rec.level) || 1), scope: L.clampScope(rec.scope), input: rec.input === 'dial' ? 'dial' : 'tap' };
+  function renderSeg(host, opts, current, onSelect) {
+    host.innerHTML = opts.map(([val, label]) =>
+      `<button type="button" class="seg-btn${String(val) === String(current) ? ' active' : ''}" data-val="${esc(val)}">${esc(label)}</button>`
+    ).join('');
+    host.onclick = e => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      onSelect(btn.dataset.val);
+    };
   }
 
-  /* ═════ 첫 화면: 꾸러미 목록 ═════ */
-  function picHtml(word, pic) { return Wd.pic(pic ? { word: word, pic: pic } : Wd.item(word) || word); }
-  function thumbCell(w) { return w.photo ? '<span class="th" data-wid="' + esc(w.id) + '" data-alt="' + esc(w.word) + '">' + picHtml(w.word) + '</span>' : '<span class="th">' + picHtml(w.word) + '</span>'; }
-  function drawHome() {
-    drawOpts();
-    var h = BUILTIN.map(function (b) {
-      var th = b.thumbs ? b.thumbs.map(function (w) { return '<span class="th">' + picHtml(w) + '</span>'; }) : b.words.slice(0, 4).map(function (w) { return '<span class="th">' + picHtml(w.word, w.pic) + '</span>'; });
-      var n = b.words ? b.words.length + '개' : '수준마다 5~9개';
-      return '<article class="pk pk-b" data-id="' + b.id + '"><div class="pk-th">' + th.join('') + '</div><div class="pk-t"><b>' + esc(b.name) + '</b><small>' + esc(n) + ' · 기본 꾸러미</small></div>' +
-        '<div class="pk-bt"><button type="button" class="btn pri" data-start="' + b.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>시작</button>' +
-        '<button type="button" class="btn" data-sheet="' + b.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>학습지</button></div></article>';
-    });
-    list.packs.forEach(function (p) {
-      var th = p.words.slice(0, 4).map(thumbCell); while (th.length < 4) th.push('<span class="th empty"></span>');
-      h.push('<article class="pk" data-id="' + esc(p.id) + '"><div class="pk-th">' + th.join('') + '</div><div class="pk-t"><b>' + esc(p.name) + '</b><small>' + p.words.length + '개 · 내가 만든 꾸러미</small></div>' +
-        '<div class="pk-bt"><button type="button" class="btn pri" data-start="' + esc(p.id) + '"' + (p.words.length ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>시작</button>' +
-        '<button type="button" class="btn" data-edit="' + esc(p.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8z"/></svg>고치기</button></div></article>');
-    });
-    h.push('<button type="button" class="pk pk-new" id="btnNewPack"><span class="pk-plus" aria-hidden="true">＋</span><b>새 꾸러미 만들기</b><small>사진·그림에 이름을 붙여요</small></button>');
-    var el = $('packs'); el.innerHTML = h.join(''); fillThumbs(el);
-  }
-  $('packs').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'btnNewPack') return newPack();
-    if (b.dataset.start) return startPack(b.dataset.start);
-    if (b.dataset.edit) return go('pack=' + b.dataset.edit);
-    if (b.dataset.sheet) return openSheet(b.dataset.sheet);
-  });
-  function newPack(then) {
-    return ask({ title: '새 꾸러미 이름', text: '예: 우리 반 물건, 과일, 가족', input: '', ok: '만들기' }).then(function (v) {
-      if (v == null) return null;
-      var p = S.addPack(list, S.cleanName(v)); if (!p) { toast('꾸러미가 너무 많아요', true); return null; }
-      save(); if (then) return then(p); go('pack=' + p.id); return p;
-    });
+  function renderPresets() {
+    const presets = ST.getPresets();
+    const host = $('presetBar');
+    host.innerHTML = presets.map(p =>
+      `<button type="button" class="preset-pill${settings.activePresetId === p.id ? ' active' : ''}" data-pid="${esc(p.id)}">● ${esc(p.name)}</button>`
+    ).join('') + `<button type="button" class="preset-pill add" id="btnAddPreset">＋ 프리셋</button>`;
+
+    host.onclick = e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.id === 'btnAddPreset') {
+        const name = window.prompt('새 학생 프리셋 이름을 입력하세요 (예: 민수, 1반 A조):', '');
+        if (!name || !name.trim()) return;
+        const created = ST.addPreset(name, settings);
+        settings = ST.saveSettings({ activePresetId: created.id });
+        renderHome();
+        showToast(`「${created.name}」 프리셋을 저장했어요`);
+        return;
+      }
+      const p = presets.find(x => x.id === btn.dataset.pid);
+      if (!p) return;
+      settings = ST.saveSettings(Object.assign({}, p.settings, { activePresetId: p.id }));
+      renderHome();
+      showToast(`「${p.name}」 설정으로 바꿨어요`);
+    };
   }
 
-  /* ═════ 꾸러미 고치기 ═════ */
-  var curPack = null;
-  function drawPack(id) {
-    var p = S.findPack(list, id); if (!p) { go(''); return; }
-    curPack = p; $('packTitle').textContent = p.name;
-    var i = list.packs.indexOf(p); $('btnPackUp').disabled = i <= 0; $('btnPackDown').disabled = i >= list.packs.length - 1;
-    $('btnPackStart').disabled = !p.words.length; $('btnPackSheet').disabled = !p.words.length; $('btnPackExport').disabled = !p.words.length;
-    $('packHint').textContent = p.words.length ? '낱말 ' + p.words.length + '개 · 활동은 한 번에 3개씩 차례로 나와요 · 그림을 누르면 읽어 줘요' : '아직 낱말이 없어요. 「낱말 넣기」로 사진과 이름을 넣어 주세요.';
-    var h = p.words.map(function (w, k) {
-      return '<div class="wd" data-w="' + esc(w.id) + '"><button type="button" class="wd-pic" data-say="' + esc(w.say || w.word) + '" aria-label="' + esc(w.word) + ' 읽어 주기">' + (w.photo ? '<span class="th" data-wid="' + esc(w.id) + '" data-alt="' + esc(w.word) + '">' + picHtml(w.word) + '</span>' : '<span class="th">' + picHtml(w.word) + '</span>') + '</button>' +
-        '<b class="wd-t"' + (w.word.length >= 11 ? ' data-l="xl"' : w.word.length >= 7 ? ' data-l="l"' : '') + '>' + esc(w.word) + '</b><small>' + w.word.length + '글자' + (w.photo ? '' : ' · 글자 카드') + '</small><div class="wd-bt">' +
-        '<button type="button" class="btn sq" data-wup="' + esc(w.id) + '" aria-label="' + esc(w.word) + ' 앞으로"' + (k ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-        '<button type="button" class="btn sq" data-wed="' + esc(w.id) + '" aria-label="' + esc(w.word) + ' 고치기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8z"/></svg></button>' +
-        '<button type="button" class="btn sq warn" data-wdel="' + esc(w.id) + '" aria-label="' + esc(w.word) + ' 지우기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>' +
-        '<button type="button" class="btn sq" data-wdn="' + esc(w.id) + '" aria-label="' + esc(w.word) + ' 뒤로"' + (k < p.words.length - 1 ? '' : ' disabled') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>';
-    });
-    h.push('<button type="button" class="wd wd-new" id="btnWordNew"><span class="pk-plus" aria-hidden="true">＋</span><b>낱말 넣기</b></button>');
-    var el = $('words'); el.innerHTML = h.join(''); fillThumbs(el);
-  }
-  $('words').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b || !curPack) return; var p = curPack;
-    if (b.id === 'btnWordNew') return go('add=' + p.id);
-    if (b.dataset.say) { if (!say(b.dataset.say)) toast('이 기기는 읽어 주기를 못 해요'); return; }
-    if (b.dataset.wed) return go('edit=' + p.id + '/' + b.dataset.wed);
-    if (b.dataset.wup || b.dataset.wdn) { S.moveWord(list, p.id, b.dataset.wup || b.dataset.wdn, b.dataset.wup ? -1 : 1); save(); drawPack(p.id); var f = doc.querySelector('[data-' + (b.dataset.wup ? 'wup' : 'wdn') + '="' + (b.dataset.wup || b.dataset.wdn) + '"]'); if (f && !f.disabled) f.focus(); return; }
-    if (b.dataset.wdel) {
-      var w = p.words.filter(function (x) { return x.id === b.dataset.wdel; })[0]; if (!w) return;
-      ask({ title: '「' + w.word + '」 낱말을 지울까요?', text: '사진도 함께 지워져요. 되돌릴 수 없어요.', ok: '지우기', danger: true }).then(function (y) {
-        if (!y) return; S.removeWord(list, p.id, w.id); save(); if (w.photo) photoDel([w.id]); drawPack(p.id); toast('「' + w.word + '」 낱말을 지웠어요');
-      });
-    }
-  });
-  $('btnPackStart').onclick = function () { if (curPack) startPack(curPack.id); };
-  $('btnPackAdd').onclick = function () { if (curPack) go('add=' + curPack.id); };
-  $('btnPackSheet').onclick = function () { if (curPack) openSheet(curPack.id); };
-  $('btnPackExport').onclick = function () { if (curPack) exportPacks([curPack.id]); };
-  $('btnPackUp').onclick = function () { if (curPack && S.movePack(list, curPack.id, -1)) { save(); drawPack(curPack.id); toast('앞으로 옮겼어요'); } };
-  $('btnPackDown').onclick = function () { if (curPack && S.movePack(list, curPack.id, 1)) { save(); drawPack(curPack.id); toast('뒤로 옮겼어요'); } };
-  $('btnRename').onclick = function () {
-    if (!curPack) return; var p = curPack;
-    ask({ title: '꾸러미 이름 바꾸기', input: p.name, ok: '바꾸기' }).then(function (v) { if (v == null || !v.trim()) return; S.renamePack(list, p.id, v); save(); drawPack(p.id); });
-  };
-  $('btnPackDel').onclick = function () {
-    if (!curPack) return; var p = curPack;
-    ask({ title: '「' + p.name + '」 꾸러미를 지울까요?', text: '낱말 ' + p.words.length + '개와 사진이 모두 지워져요. 되돌릴 수 없어요. 필요하면 먼저 「내보내기」로 파일을 남겨 두세요.', ok: '꾸러미 지우기', danger: true }).then(function (y) {
-      if (!y) return; var ids = S.removePack(list, p.id); save(); photoDel(ids); toast('「' + p.name + '」 꾸러미를 지웠어요'); go('', true);
-    });
-  };
-
-  /* ═════ 낱말 만들기: 사진 → 자르기 → 이름 ═════ */
-  var A = { packId: null, wordId: null, step: 1, crop: null, blob: null, keepPhoto: false, noPhoto: false, url: '' };
-  function addReset() { if (A.crop) { A.crop.destroy(); A.crop = null; } if (A.url) { URL.revokeObjectURL(A.url); A.url = ''; } A.blob = null; A.keepPhoto = false; A.noPhoto = false; }
-  function showStep(n) {
-    A.step = n; [1, 2, 3].forEach(function (k) { $('s' + k).hidden = k !== n; });
-    Array.prototype.forEach.call(doc.querySelectorAll('.steps li'), function (li) { var s = +li.dataset.s; li.className = s === n ? 'on' : s < n ? 'done' : ''; if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
-  }
-  function drawAdd(packId, wordId) {
-    addReset(); A.packId = packId || null; A.wordId = wordId || null;
-    var p = packId ? S.findPack(list, packId) : null, w = p && wordId ? p.words.filter(function (x) { return x.id === wordId; })[0] : null;
-    if (wordId && !w) { go(packId ? 'pack=' + packId : ''); return; }
-    $('addTitle').textContent = w ? '「' + w.word + '」 고치기' : p ? '「' + p.name + '」에 낱말 넣기' : '내 낱말 만들기';
-    // 넣을 꾸러미 고르기(첫 화면에서 왔을 때만)
-    $('addPackRow').hidden = !!p;
-    if (!p) {
-      var last = prefs().lastPack, opts = list.packs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === last ? ' selected' : '') + '>' + esc(x.name) + ' (' + x.words.length + '개)</option>'; });
-      opts.push('<option value="__new"' + (list.packs.length ? '' : ' selected') + '>＋ 새 꾸러미' + (list.packs.length ? ' 만들기' : ': 내 꾸러미') + '</option>');
-      $('addPack').innerHTML = opts.join('');
-    }
-    $('inName').value = w ? (w.say || w.word) : ''; nameCheck();
-    if (w) { A.keepPhoto = !!w.photo; A.noPhoto = !w.photo; setNamePic(w); showStep(3); }
-    else showStep(1);
-  }
-  function setNamePic(w) {
-    var el = $('namePic');
-    if (A.url) { el.innerHTML = '<img src="' + esc(A.url) + '" alt="자른 사진">'; return; }
-    if (w && w.photo) { el.innerHTML = '<span class="th" data-wid="' + esc(w.id) + '" data-alt="' + esc(w.word) + '"></span>'; fillThumbs(el); return; }
-    var c = S.checkWord($('inName').value); el.innerHTML = '<span class="th">' + picHtml(c.word || '가') + '</span><small>글자 카드</small>';
-  }
-  function takeFile(f) {
-    if (!f) return;
-    if (!/^image\//.test(f.type || '') && !/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || '')) { toast('사진·그림 파일만 쓸 수 있어요', true); return; }
-    if (f.size > 40 * 1024 * 1024) { toast('파일이 너무 커요(40MB 넘음)', true); return; }
-    toast('사진을 여는 중이에요…');
-    global.JMCrop.load(f).then(function (img) {
-      addReset(); showStep(2); $('zRange').value = 1;
-      A.crop = global.JMCrop.open($('crop'), img, { onChange: function (s) { $('zRange').value = s.s; } });
-      $('toast').hidden = true;
-    }, function () { toast('이 사진 형식은 열 수 없어요. JPG·PNG 로 바꿔 주세요', true); });
-  }
-  $('inCam').onchange = function () { takeFile(this.files[0]); this.value = ''; };
-  $('inFile').onchange = function () { takeFile(this.files[0]); this.value = ''; };
-  $('btnPaste').onclick = function () {
-    if (!navigator.clipboard || !navigator.clipboard.read) { toast('Ctrl+V(길게 눌러 붙여넣기)로 붙여 넣어 주세요'); return; }
-    navigator.clipboard.read().then(function (items) {
-      for (var i = 0; i < items.length; i++) { var t = items[i].types.filter(function (x) { return /^image\//.test(x); })[0]; if (t) return items[i].getType(t).then(function (b) { takeFile(new File([b], 'paste.' + t.split('/')[1], { type: t })); }); }
-      toast('복사한 그림이 없어요. 그림을 복사한 뒤 다시 눌러 주세요');
-    }).catch(function () { toast('붙여넣기를 허락하지 않았어요. Ctrl+V 로 붙여 넣어 주세요'); });
-  };
-  doc.addEventListener('paste', function (e) {
-    if (curView !== 'add' || A.step === 3 && doc.activeElement === $('inName')) return;
-    var it = e.clipboardData && Array.prototype.filter.call(e.clipboardData.items || [], function (x) { return x.kind === 'file' && /^image\//.test(x.type); })[0];
-    if (it) { e.preventDefault(); takeFile(it.getAsFile()); }
-  });
-  var drop = $('vAdd');
-  drop.addEventListener('dragover', function (e) { if (A.step !== 1) return; e.preventDefault(); $('drop').classList.add('over'); });
-  drop.addEventListener('dragleave', function () { $('drop').classList.remove('over'); });
-  drop.addEventListener('drop', function (e) { if (A.step !== 1) return; e.preventDefault(); $('drop').classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files[0]; takeFile(f); });
-  $('btnNoPhoto').onclick = function () { addReset(); A.noPhoto = true; setNamePic(null); showStep(3); $('inName').focus(); };
-  $('zRange').oninput = function () { if (A.crop) A.crop.zoom(+this.value); };
-  $('zIn').onclick = function () { if (A.crop) A.crop.zoomBy(1.25); };
-  $('zOut').onclick = function () { if (A.crop) A.crop.zoomBy(0.8); };
-  $('zRot').onclick = function () { if (A.crop) A.crop.rotate(); };
-  $('btnRepick').onclick = function () { addReset(); showStep(1); };
-  $('btnCropOk').onclick = function () {
-    if (!A.crop) return; var b = this; b.disabled = true;
-    A.crop.toBlob(512).then(function (blob) {
-      b.disabled = false; if (!blob) { toast('사진을 줄이지 못했어요. 다른 사진으로 해 주세요', true); return; }
-      A.crop.destroy(); A.crop = null; A.blob = blob; A.noPhoto = false; A.keepPhoto = false; if (A.url) URL.revokeObjectURL(A.url); A.url = URL.createObjectURL(blob);
-      setNamePic(null); showStep(3); $('nameMsg').dataset.size = kb(blob.size); nameCheck(); $('inName').focus();
-    }, function () { b.disabled = false; toast('사진을 줄이지 못했어요', true); });
-  };
-  $('btnPhotoAgain').onclick = function () { addReset(); showStep(1); };
-  function havesFor() {
-    var pid = A.packId || $('addPack').value, p = S.findPack(list, pid); if (!p) return { have: [] };
-    var self = A.wordId ? (p.words.filter(function (x) { return x.id === A.wordId; })[0] || {}).word : undefined;
-    return { have: p.words.map(function (w) { return w.word; }), self: self };
-  }
-  function nameCheck() {
-    var v = $('inName').value, c = S.checkWord(v, havesFor()), m = $('nameMsg');
-    if (!v.trim()) { m.textContent = '한글로 1~15글자 · 띄어쓰기는 빼고 만들어요'; m.className = 'name-msg'; }
-    else { m.textContent = c.ok ? (c.msg || '좋아요! 「' + c.word + '」 ' + c.word.length + '글자') : c.msg; m.className = 'name-msg ' + (c.ok ? (c.fixed ? 'fix' : 'ok') : 'bad'); }
-    var sp = $('nameSplit');
-    if (c.word && c.word.length >= L.LONG_MIN) sp.textContent = '긴 낱말은 덩어리로 나눠 만들어요: ' + L.splitWord(c.word).map(function (x) { return x.text; }).join(' · ');
-    else sp.textContent = '';
-    $('btnSave').disabled = $('btnSaveMore').disabled = !c.ok;
-    if (A.noPhoto && !A.url) setNamePic(null);
-    return c;
-  }
-  $('inName').addEventListener('input', nameCheck);
-  $('inName').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!$('btnSave').disabled) $('btnSave').click(); } });
-  $('addPack').addEventListener('change', nameCheck);
-  $('btnSay').onclick = function () { var c = S.checkWord($('inName').value); if (!c.word) { toast('먼저 이름을 써 주세요'); return; } if (!say(c.say || c.word)) toast('이 기기는 읽어 주기를 못 해요'); };
-  function saveWord(more) {
-    var c = nameCheck(); if (!c.ok) { $('inName').focus(); return; }
-    var pid = A.packId || $('addPack').value;
-    var ready = pid === '__new' || !S.findPack(list, pid) ? (function () {
-      var nm = list.packs.length ? null : '내 꾸러미';
-      if (nm) { var p0 = S.addPack(list, nm); return Promise.resolve(p0); }
-      return ask({ title: '새 꾸러미 이름', text: '예: 우리 반 물건, 과일, 가족', input: '', ok: '만들기' }).then(function (v) { return v == null ? null : S.addPack(list, S.cleanName(v)); });
-    })() : Promise.resolve(S.findPack(list, pid));
-    $('btnSave').disabled = $('btnSaveMore').disabled = true;
-    ready.then(function (p) {
-      if (!p) { nameCheck(); return; }
-      setPref('lastPack', p.id);
-      var r, hasPhoto = !!A.blob || (A.keepPhoto && !A.noPhoto);
-      if (A.wordId) r = S.updateWord(list, p.id, A.wordId, $('inName').value, { photo: hasPhoto });
-      else r = S.addWord(list, p.id, $('inName').value, { photo: !!A.blob });
-      if (!r.ok) { save(); toast(r.msg, true); nameCheck(); return; }
-      var wid = r.word.id, job = Promise.resolve();
-      if (A.blob) { persist(); job = photoPut(wid, A.blob).catch(function () { r.word.photo = false; toast('사진을 저장하지 못했어요(이 브라우저 저장 공간). 글자 카드로 저장했어요', true); }); }
-      else if (A.wordId && !hasPhoto) job = photoDel([wid]);
-      return job.then(function () {
-        save(); toast('「' + r.word.word + '」 저장했어요 · ' + p.name);
-        if (more) { A.packId = A.packId || p.id; addReset(); $('inName').value = ''; A.wordId = null; nameCheck(); $('addPackRow').hidden = true; $('addTitle').textContent = '「' + p.name + '」에 낱말 넣기'; showStep(1); }
-        else if (prevHash === 'pack=' + p.id && history.state && history.state.hg) history.back(); else go('pack=' + p.id, true);
-      });
-    }).catch(function () { nameCheck(); toast('저장하지 못했어요', true); });
-  }
-  $('btnSave').onclick = function () { saveWord(false); };
-  $('btnSaveMore').onclick = function () { saveWord(true); };
-
-  /* ═════ 학습(엔진 열기) ═════ */
-  var learn = null;   // {api, urls}
-  function wordsOfBuiltin(b) { return b.words ? b.words.map(function (w, i) { return { id: b.id + '-' + i, word: w.word, pic: w.pic, source: 'school' }; }) : null; }
-  function startPack(id) {
-    if (learn) return;
-    var b = BUILTIN.filter(function (x) { return x.id === id; })[0], p = b ? null : S.findPack(list, id);
-    if (!b && !p) return;
-    if (p && !p.words.length) { toast('낱말을 먼저 넣어 주세요'); go('pack=' + p.id); return; }
-    var urls = [];
-    var load = b ? Promise.resolve(wordsOfBuiltin(b)) : Promise.all(p.words.map(function (w) {
-      var it = { id: w.id, word: w.word, say: w.say || w.word, source: 'custom' };
-      if (!w.photo) return it;
-      return photoGet(w.id).then(function (blob) { if (blob) { var u = URL.createObjectURL(blob); urls.push(u); it.pic = u; } return it; });
-    }));
-    load.then(function (words) {
-      var o = learnOpts(), name = b ? b.name : p.name;
-      var opt = { title: name, level: o.level, scope: o.scope, input: o.input, onClose: function () { endLearn(true); } };
-      if (words && words.length) opt.words = words;
-      if (TEMPO) opt.tempo = TEMPO;
-      learn = { urls: urls, id: id };
-      if (location.hash !== '#learn') history.pushState({ hg: 1, learn: 1 }, '', location.pathname + location.search + '#learn');
-      learn.api = F.open(doc.body, opt);
-      doc.documentElement.classList.add('learning');
-    });
-  }
-  function endLearn(fromEngine) {
-    if (!learn) return; var l = learn; learn = null;
-    doc.documentElement.classList.remove('learning');
-    if (!fromEngine) try { l.api.close(true); } catch (e) {}
-    setTimeout(function () { l.urls.forEach(function (u) { URL.revokeObjectURL(u); }); }, 500);
-    if (fromEngine) { if (location.hash === '#learn') history.back(); else route(); }
+  function packCardHtml(pack) {
+    const thumbs = pack.thumbs
+      ? pack.thumbs.map(t => `<div class="thumb-tile">${esc(t)}</div>`)
+      : pack.words.slice(0, 4).map(w => `<div class="thumb-tile">${visualHtml(w)}</div>`);
+    while (thumbs.length < 4) thumbs.push('<div class="thumb-tile"></div>');
+    const badgeHtml = pack.badge
+      ? `<span class="grade-badge" style="background:${esc(pack.badgeColor || '#F0805F')}">${esc(pack.badge)}</span>`
+      : `<span class="grade-badge" style="background:#F0805F">내 꾸러미</span>`;
+    const secondBtn = pack.builtin
+      ? `<button type="button" class="btn soft" data-clone="${esc(pack.id)}">복제</button>`
+      : `<button type="button" class="btn soft" data-manage="${esc(pack.id)}">관리</button>`;
+    return `
+      <article class="pack-card">
+        <div class="pack-card-head">
+          ${badgeHtml}
+          <h3 class="pack-name">${esc(pack.name)}</h3>
+          <span class="pack-count">${pack.words.length}개</span>
+        </div>
+        <p class="pack-desc">${esc(pack.desc || '')}</p>
+        <div class="pack-thumbs">${thumbs.join('')}</div>
+        <div class="pack-btns">
+          <button type="button" class="btn primary" data-start="${esc(pack.id)}" ${pack.words.length ? '' : 'disabled'}>시작</button>
+          ${secondBtn}
+        </div>
+      </article>`;
   }
 
-  /* ═════ 학습지(상황판 학습지 세트) ═════ */
-  function openSheet(id) {
-    var b = BUILTIN.filter(function (x) { return x.id === id; })[0], p = b ? null : S.findPack(list, id), words;
-    if (b && b.builtin === 'basic') words = null; else words = (b ? b.words : p ? p.words : []).map(function (w) { return w.word; });
-    var o = learnOpts(), tier = ['easy', 'normal', 'hard'][(o.level || 1) - 1];
-    var u = '../weather/worksheet/hangul-sheets.html?tier=' + tier + '&scope=' + o.scope + (words && words.length ? '&words=' + encodeURIComponent(words.slice(0, 40).join(',')) : '&src=basic');
-    var w = global.open(u, '_blank'); if (!w) location.href = u;
-    if (p && p.words.some(function (x) { return x.photo; })) toast('학습지에는 낱말만 넘어가요(내 사진은 학습지에 나오지 않고 글자 카드·급식 사진으로 나와요)');
+  function renderHome() {
+    settings = ST.getSettings();
+    renderPresets();
+    renderSeg($('segSupport'), SUPPORT_OPTS, settings.supportLevel, v => {
+      const lv = Number(v);
+      settings = ST.saveSettings({ supportLevel: lv, activePresetId: '' });
+      renderHome();
+      if (lv === 4) openFreeBoard();
+    });
+    renderSeg($('segInput'), INPUT_OPTS, settings.inputMode, v => {
+      settings = ST.saveSettings({ inputMode: v, activePresetId: '' });
+      renderHome();
+    });
+    renderSeg($('segCount'), COUNT_OPTS, settings.roundSize, v => {
+      settings = ST.saveSettings({ roundSize: Number(v), activePresetId: '' });
+      renderHome();
+    });
+
+    $('curriculumGrid').innerHTML = CW.CURRICULUM_PACKS.map(packCardHtml).join('');
+    const myPacks = ST.getMyPacks();
+    $('myPacksGrid').innerHTML = myPacks.length
+      ? myPacks.map(packCardHtml).join('')
+      : `<div class="card"><p class="helper-text">아직 만든 꾸러미가 없어요. 「빠른 낱말 만들기」나 교육과정 꾸러미의 「복제」를 눌러 보세요.</p></div>`;
   }
 
-  /* ═════ 내보내기·가져오기 ═════ */
-  function blobToData(b) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { ok(null); }; r.readAsDataURL(b); }); }
-  function exportPacks(ids) {
-    var packs = ids && ids.length ? ids.map(function (id) { return S.findPack(list, id); }).filter(Boolean) : list.packs;
-    if (!packs.length || !packs.some(function (p) { return p.words.length; })) { toast('내보낼 낱말이 없어요'); return; }
-    var map = {}, jobs = [];
-    packs.forEach(function (p) { p.words.forEach(function (w) { if (w.photo) jobs.push(photoGet(w.id).then(function (b) { return b ? blobToData(b) : null; }).then(function (d) { if (d) map[w.id] = d; })); }); });
-    toast('파일을 만드는 중이에요…');
-    Promise.all(jobs).then(function () {
-      var text = JSON.stringify(S.exportDoc(list, packs.map(function (p) { return p.id; }), function (id) { return map[id] || null; }));
-      var size = text.length, name = '글자짝꿍-' + (packs.length === 1 ? packs[0].name.replace(/[\\/:*?"<>|\s]+/g, '_') : '꾸러미' + packs.length + '개') + '-' + ymd() + '.json';
-      var go2 = size > S.WARN_BYTES ? ask({ title: '파일이 커요(' + kb(size) + ')', text: '사진이 많아 파일이 커요. 메신저로 보내기 어려울 수 있어요. 그래도 저장할까요?', ok: '저장' }) : Promise.resolve(true);
-      return go2.then(function (y) { if (y) download(text, name, size); });
-    });
-  }
-  function download(text, name, size) {
-    var blob = new Blob([text], { type: 'application/json' }), file = null;
-    try { file = new File([blob], name, { type: 'application/json' }); } catch (e) {}
-    var mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (mobile && file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: '글자 짝꿍 꾸러미' }).then(function () { toast('꾸러미 파일을 보냈어요(' + kb(size) + ')'); }, function (e) { if (!e || e.name !== 'AbortError') saveAs(blob, name, size); });
+  document.addEventListener('click', e => {
+    const startBtn = e.target.closest('[data-start]');
+    if (startBtn) {
+      const pack = ST.findPackById(startBtn.dataset.start);
+      if (pack) startLearningSession(pack, pack.words);
       return;
     }
-    saveAs(blob, name, size);
-  }
-  function saveAs(blob, name, size) {
-    var u = URL.createObjectURL(blob), a = doc.createElement('a'); a.href = u; a.download = name; doc.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(u); }, 4000); toast('「' + name + '」 파일로 저장했어요(' + kb(size) + ')');
-  }
-  $('btnImport').onclick = function () { $('fileImport').click(); };
-  $('fileImport').onchange = function () {
-    var f = this.files[0]; this.value = ''; if (!f) return;
-    if (f.size > 80 * 1024 * 1024) { toast('파일이 너무 커요(80MB 넘음)', true); return; }
-    f.text().then(importText, function () { toast('파일을 읽지 못했어요', true); });
-  };
-  function importText(text) {
-    var r = S.importDoc(text, list);
-    if (r.error) { toast(r.error, true); return Promise.resolve(r); }
-    var jobs = [], nw = 0;
-    r.added.forEach(function (a) { nw += a.pack.words.length; a.photos.forEach(function (ph) { jobs.push(global.fetch(ph.dataUrl).then(function (res) { return res.blob(); }).then(function (b) { return photoPut(ph.id, b); }).catch(function () { var w = a.pack.words.filter(function (x) { return x.id === ph.id; })[0]; if (w) w.photo = false; })); }); });
-    if (jobs.length) persist();
-    return Promise.all(jobs).then(function () {
-      save(); drawHome();
-      toast('꾸러미 ' + r.added.length + '개(낱말 ' + nw + '개)를 가져왔어요' + (r.skipped.length ? ' · 빠진 것 ' + r.skipped.length + '개: ' + r.skipped.slice(0, 3).map(function (s) { return (s.word || '?') + '(' + s.why + ')'; }).join(', ') : ''), !!r.skipped.length);
-      return r;
-    });
-  }
-
-  /* ═════ 교사용 기록 ═════ */
-  function drawLog() {
-    var log = []; try { log = JSON.parse(lsGet(F.LOGK) || '[]') || []; } catch (e) {}
-    if (!Array.isArray(log) || !log.length) { $('logBox').innerHTML = '<p class="empty-t">아직 기록이 없어요. 꾸러미로 활동을 끝까지 하면 여기에 남아요.</p>'; $('btnLogClear').disabled = true; return; }
-    $('btnLogClear').disabled = false;
-    var wrong = {}, sum = 0; log.forEach(function (r) { sum += +r.stars || 0; Object.keys(r.wrong || {}).forEach(function (k) { wrong[k] = (wrong[k] || 0) + (+r.wrong[k] || 0); }); });
-    var top = Object.keys(wrong).sort(function (a, b) { return wrong[b] - wrong[a]; }).slice(0, 6);
-    var rows = log.slice().reverse().map(function (r) {
-      var l = L.level(r.lv), st = +r.stars || 0, wk = Object.keys(r.wrong || {});
-      return '<tr><td>' + esc((r.d || '').replace(/^\d{4}-/, '').replace('-', '/')) + '</td><td>' + esc(l ? l.name : '-') + '</td><td class="stars" aria-label="별 ' + st + '개">' + '★★★'.slice(0, st) + '<i>' + '★★★'.slice(st) + '</i></td><td>' + (+r.ind || 0) + ' / ' + (+r.n || 0) + '</td><td>' + (wk.length ? esc(wk.slice(0, 5).join(' ')) : '-') + '</td></tr>';
-    }).join('');
-    $('logBox').innerHTML = '<div class="log-sum"><span><b>' + log.length + '</b>회</span><span>평균 별 <b>' + (sum / log.length).toFixed(1) + '</b></span>' + (top.length ? '<span>자주 놓친 조각 <b>' + top.map(function (k) { return esc(k) + '(' + wrong[k] + ')'; }).join(' ') + '</b></span>' : '') + '</div>' +
-      '<div class="log-tw"><table><thead><tr><th>날짜</th><th>수준</th><th>별</th><th>혼자 한 칸</th><th>놓친 조각</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-  }
-  $('btnLogClear').onclick = function () {
-    ask({ title: '기록을 지울까요?', text: '이 기기의 글자 짝꿍 기록(상황판 글자 짝꿍 기록 포함)이 모두 지워져요.', ok: '지우기', danger: true }).then(function (y) {
-      if (!y) return; lsSet(F.LOGK, '[]'); F.saveRec({ days: {} }); drawLog(); toast('기록을 지웠어요');
-    });
-  };
-
-  /* ═════ 설정 ═════ */
-  var instEvt = null;
-  global.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); instEvt = e; drawInstall(); });
-  global.addEventListener('appinstalled', function () { instEvt = null; drawInstall(); toast('앱으로 설치했어요'); });
-  function standalone() { try { return global.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
-  function drawInstall() {
-    var b = $('btnInstall'), t = $('instText'), ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    b.hidden = !instEvt;
-    if (standalone()) t.textContent = '이미 앱으로 열려 있어요. 인터넷이 없어도 열려요.';
-    else if (instEvt) t.textContent = '「앱으로 설치」를 누르면 홈 화면·바탕화면에 「글자 짝꿍」 아이콘이 생겨요.';
-    else if (ios) t.textContent = '사파리 아래쪽 공유 단추(□↑) → 「홈 화면에 추가」를 누르면 「글자 짝꿍」 아이콘이 생겨요.';
-    else t.textContent = '크롬·엣지 주소 줄 오른쪽 끝 ⋮ → 「앱 설치」(또는 「홈 화면에 추가」)를 누르면 아이콘이 생겨요.';
-  }
-  $('btnInstall').onclick = function () { if (!instEvt) return; instEvt.prompt(); instEvt.userChoice.then(function () { instEvt = null; drawInstall(); }, function () {}); };
-  function drawSet() {
-    drawInstall(); $('verText').textContent = global.HG_V + ' (엔진 ' + (BV || '-') + ')';
-    var nw = 0, np = 0; list.packs.forEach(function (p) { nw += p.words.length; p.words.forEach(function (w) { if (w.photo) np++; }); });
-    var info = '내 꾸러미 ' + list.packs.length + '개 · 낱말 ' + nw + '개 · 사진 ' + np + '장';
-    $('storeInfo').textContent = info;
-    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { if (e && e.usage != null) $('storeInfo').textContent = info + ' · 이 사이트가 쓰는 공간 약 ' + kb(e.usage); }).catch(function () {});
-    $('btnExportAll').disabled = !nw;
-  }
-  (function () {   // 설정: 「모든 내 꾸러미 내보내기」 단추(개인정보 카드 안)
-    var b = doc.createElement('button'); b.type = 'button'; b.className = 'btn big'; b.id = 'btnExportAll'; b.textContent = '모든 내 꾸러미 내보내기';
-    b.onclick = function () { exportPacks(null); }; $('storeInfo').parentNode.appendChild(b);
-  })();
-  $('btnWipe').onclick = function () {
-    if (!list.packs.length) { toast('지울 꾸러미가 없어요'); return; }
-    ask({ title: '내 꾸러미를 모두 지울까요?', text: '꾸러미 ' + list.packs.length + '개와 사진이 모두 지워져요. 되돌릴 수 없어요.', ok: '모두 지우기', danger: true }).then(function (y) {
-      if (!y) return; list = S.empty(); save(); photoClear(); drawSet(); toast('내 꾸러미를 모두 지웠어요');
-    });
-  };
-
-  /* ═════ 개발자에게 의견 보내기(상황판 공용 모듈) ═════ */
-  function fbReady() { return !!(global.JMFeedback && typeof global.JMFeedback.open === 'function'); }
-  function fbShow() {
-    var on = fbReady(); Array.prototype.forEach.call(doc.querySelectorAll('[data-fb]'), function (b) { b.hidden = !on; }); $('fbNone').hidden = on;
-    // 안내 멘트: 오픈채팅(카카오톡 1:1 「지구별 LAB」)으로 받을 때만. 서버로 받는 설정이면 첫 화면 줄은 숨기고 설정 카드는 원래 글
-    var oc = ''; try { oc = on && global.JMFeedback.openchatUrl ? global.JMFeedback.openchatUrl() : ''; } catch (x) { oc = ''; }
-    var g = oc && global.JMFeedback.guideText ? global.JMFeedback.guideText('글자 짝꿍') : '';
-    Array.prototype.forEach.call(doc.querySelectorAll('[data-fb-guide]'), function (p) {
-      if (p.classList.contains('fb-guide')) { p.textContent = g; p.hidden = !g; } else p.textContent = g || '불편한 점이나 바라는 점을 보내 주세요.';
-    });
-  }
-  doc.addEventListener('click', function (e) { var b = e.target.closest('[data-fb]'); if (b && fbReady()) { try { global.JMFeedback.open({ app: '글자 짝꿍', title: VIEW_NM[curView] || '글자 짝꿍' }); } catch (x) { toast('의견 창을 열지 못했어요', true); } } });
-  var VIEW_NM = { home: '첫 화면', pack: '꾸러미 고치기', add: '낱말 만들기', log: '교사용 기록', set: '설정' };
-  function fbLoad() { fbShow(); if (!fbReady()) global.addEventListener('load', fbShow); }   // 모듈은 index.html 의 ../weather/js/feedback.js 줄이 불러요(없거나 못 받으면 단추 숨김)
-
-  /* ═════ 화면 나누기(#) ═════ */
-  var curView = 'home', curHash = '', prevHash = '';
-  function show(v) {
-    curView = v;
-    Array.prototype.forEach.call(doc.querySelectorAll('.view'), function (s) { s.hidden = s.dataset.view !== v; });
-    global.scrollTo(0, 0);
-  }
-  /** 화면 옮기기: 앱 안에서 넣은 기록에는 state.hg 표시 → 「뒤로」 단추가 history.back() 을 써도 앱 밖으로 나가지 않아요 */
-  function go(h, replace) {
-    var url = location.pathname + location.search + (h ? '#' + h : '');
-    if (replace) history.replaceState(history.state, '', url); else if (decodeURIComponent(location.hash.replace(/^#/, '')) !== h) history.pushState({ hg: 1 }, '', url);
-    route();
-  }
-  function parentOf(h) { var m = /^(?:add|edit)=([^/]+)/.exec(h); return m && S.findPack(list, m[1]) ? 'pack=' + m[1] : ''; }
-  function back() { if (history.state && history.state.hg) history.back(); else go(parentOf(curHash), true); }
-  function route() {
-    var h = decodeURIComponent(location.hash.replace(/^#/, '')), m;
-    if (learn && h !== 'learn') endLearn(false);
-    if (h === 'learn') { if (!learn) go('', true); return; }
-    if (h !== curHash) { prevHash = curHash; curHash = h; }
-    if (A.crop && !/^(add|edit)/.test(h)) addReset();
-    if ((m = /^pack=(.+)$/.exec(h))) { show('pack'); drawPack(m[1]); }
-    else if ((m = /^add(?:=(.+))?$/.exec(h))) { show('add'); drawAdd(m[1] && S.findPack(list, m[1]) ? m[1] : null); }
-    else if ((m = /^edit=([^/]+)\/(.+)$/.exec(h))) { show('add'); drawAdd(m[1], m[2]); }
-    else if (h === 'log') { show('log'); drawLog(); }
-    else if (h === 'set') { show('set'); drawSet(); }
-    else { show('home'); drawHome(); }
-  }
-  global.addEventListener('popstate', route);   // 폰 「뒤로」 키·주소 꼬리 바꾸기(같은 문서 안 이동은 popstate 한 번)
-  doc.addEventListener('click', function (e) {
-    var g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
-    if (e.target.closest('[data-back]')) back();
+    const cloneBtn = e.target.closest('[data-clone]');
+    if (cloneBtn) {
+      const src = ST.findPackById(cloneBtn.dataset.clone);
+      if (!src) return;
+      const cloned = ST.clonePack(src);
+      showToast(`「${cloned.name}」 꾸러미로 복제했어요`);
+      openManageView(cloned.id);
+      return;
+    }
+    const manageBtn = e.target.closest('[data-manage]');
+    if (manageBtn) {
+      openManageView(manageBtn.dataset.manage);
+    }
   });
-  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !learn && $('dlg').hidden && curView !== 'home') back(); });
-  // 다른 탭(같은 기기)에서 꾸러미를 고치면 이 화면도 맞춰요
-  global.addEventListener('storage', function (e) { if (e.key === LS_PACKS) { list = S.load(e.newValue); if (!learn) route(); } });
 
-  /* ═════ 서비스 워커(인터넷 없이 다시 열기) ═════ */
-  function swReg() {
-    if (!('serviceWorker' in navigator) || Q.get('sw') === 'off' || location.protocol === 'file:') return;
-    navigator.serviceWorker.register('sw.js?v=' + encodeURIComponent(global.HG_V || '0')).then(function (reg) {
-      function warm() {
-        var w = reg.active || navigator.serviceWorker.controller; if (!w) return;
-        var urls = [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (r) { return r.name; }));
-        w.postMessage({ type: 'hg-warm', urls: urls });
-      }
-      if (reg.active) warm(); else navigator.serviceWorker.ready.then(warm);
-      global.addEventListener('load', function () { setTimeout(warm, 1500); });
-    }).catch(function () {});
+  $('btnNewPackHome').onclick = () => {
+    const name = window.prompt('새 꾸러미 이름을 입력하세요 (예: 3월 우리 반 생활 낱말):', '');
+    if (!name || !name.trim()) return;
+    const p = ST.createPack(name, []);
+    openManageView(p.id);
+  };
+  $('btnGoQuickAdd').onclick = () => openManageView();
+  $('btnGoBank').onclick = () => openManageView();
+  $('btnGoLogs').onclick = () => openLogsView();
+  $('btnStartSwap').onclick = () => openSwapView();
+  $('btnStartFree').onclick = () => openFreeBoard();
+
+  /* ═══════════════════════════════════════════
+     2. 원터치 자석 조립 학습 화면
+     ═══════════════════════════════════════════ */
+  const L = {
+    pack: null,
+    words: [],
+    wi: 0,
+    syls: [],
+    si: 0,
+    todo: [],        // 현재 음절에서 채울 역할 배열 ['c','v'] 또는 ['c','v','f'] 또는 빈칸 1개
+    filled: {},      // { c: 'ㅂ', v: 'ㅏ', f: '' }
+    pending: null,   // 2단계 확인 모드일 때 임시 선택 자모
+    showGhost: true,
+    busy: false,
+    timers: [],
+    totalSlots: 0,
+    firstTryRight: 0,
+    slotWrongCount: 0,
+    missedJamos: {},
+    padShowDouble: false,
+    padShowExtVow: false,
+    padShowExtFin: false
+  };
+
+  function stopLearnTimers() {
+    L.timers.forEach(clearTimeout);
+    L.timers = [];
+  }
+  function later(fn, ms) {
+    const t = setTimeout(fn, ms);
+    L.timers.push(t);
+    return t;
   }
 
-  /* ═════ 시작 ═════ */
-  if (!F || !L || !Wd || !S) { doc.body.innerHTML = '<p style="font:24px sans-serif;padding:32px">글자 짝꿍을 불러오지 못했어요. 인터넷에 연결한 뒤 새로고침해 주세요.</p>'; return; }
-  if (location.hash === '#learn') history.replaceState(null, '', location.pathname + location.search);
-  route(); fbLoad(); swReg();
-  global.__hg = { list: function () { return list; }, learn: function () { return learn; }, store: S, importText: importText, photoGet: photoGet, view: function () { return curView; } };
+  function startLearningSession(pack, wordList) {
+    if (settings.supportLevel === 4) {
+      openFreeBoard();
+      return;
+    }
+    const pool = (wordList || []).filter(w => w && w.word && HE.syllables(w.word).length > 0);
+    if (!pool.length) {
+      showToast('학습할 낱말이 없어요');
+      return;
+    }
+    const limit = settings.roundSize > 0 ? Math.min(settings.roundSize, pool.length) : pool.length;
+    L.pack = pack;
+    L.words = pool.slice(0, limit);
+    L.wi = 0;
+    L.totalSlots = 0;
+    L.firstTryRight = 0;
+    L.missedJamos = {};
+    L.showGhost = settings.supportLevel === 1;
+
+    showView('learn');
+    updateSoundBtn();
+    loadCurrentWord();
+  }
+
+  function updateSoundBtn() {
+    $('btnLearnSound').textContent = HE.Audio.isEnabled() ? '🔊' : '🔇';
+    $('btnSwapSound').textContent = HE.Audio.isEnabled() ? '🔊' : '🔇';
+  }
+
+  function loadCurrentWord() {
+    stopLearnTimers();
+    L.busy = false;
+    const item = L.words[L.wi];
+    L.syls = HE.syllables(item.word);
+    L.si = 0;
+    $('wordCompleteBar').hidden = true;
+    $('learnVisual').innerHTML = visualHtml(item);
+    $('learnMetaPill').textContent = `${L.pack.badge || L.pack.name} · ${L.wi + 1}/${L.words.length}`;
+    $('btnToggleGhost').textContent = L.showGhost ? '👁️ 글자 숨기기' : '👁️ 글자 보기';
+    renderSyllableProgress();
+
+    // 화면 진입 즉시 낱말 음성 자동 재생 (강제 대기 없음!)
+    HE.Audio.speak(item.word);
+    startSyllableStep();
+  }
+
+  function renderSyllableProgress() {
+    const host = $('learnSyllables');
+    host.innerHTML = L.syls.map((s, idx) => {
+      const done = idx < L.si || (idx === L.si && !$('wordCompleteBar').hidden);
+      const active = idx === L.si && $('wordCompleteBar').hidden;
+      const cls = ['syl-chip'];
+      if (done) cls.push('done');
+      if (active) cls.push('active');
+      if (!L.showGhost && !done) cls.push('ghost-off');
+      return `<button type="button" class="${cls.join(' ')}" data-syl-speak="${esc(s.ch)}" aria-label="${esc(s.ch)} 소리 듣기">${esc(s.ch)}</button>`;
+    }).join('');
+    host.onclick = e => {
+      const b = e.target.closest('[data-syl-speak]');
+      if (b) HE.Audio.speak(b.dataset.sylSpeak);
+    };
+  }
+
+  function startSyllableStep() {
+    stopLearnTimers();
+    const s = L.syls[L.si];
+    L.filled = { c: '', v: '', f: '' };
+    L.pending = null;
+    L.slotWrongCount = 0;
+    L.padShowDouble = HE.CONS_DOUBLE.indexOf(s.c) >= 0;
+    L.padShowExtVow = HE.VOW_VERT_BASIC.indexOf(s.v) < 0 && HE.VOW_HORZ_BASIC.indexOf(s.v) < 0;
+    L.padShowExtFin = s.f && HE.BATCHIM_7.indexOf(s.f) < 0;
+
+    // 지원 단계별 채울 칸 결정 (받침 없는 글자에 '없음' 강요 X!)
+    if (settings.supportLevel === 2) {
+      // ② 빈칸 채우기: 받침이 있으면 받침만 비우고(열린 음절 미리 채움), 없으면 초성/중성 번갈아 1칸만 비움
+      if (s.f) {
+        L.filled.c = s.c;
+        L.filled.v = s.v;
+        L.todo = ['f'];
+      } else if (L.si % 2 === 0) {
+        L.filled.c = s.c;
+        L.todo = ['v'];
+      } else {
+        L.filled.v = s.v;
+        L.todo = ['c'];
+      }
+    } else {
+      // ① 따라 조립 & ③ 스스로 조합: c → v (→ f if batchim)
+      L.todo = s.f ? ['c', 'v', 'f'] : ['c', 'v'];
+    }
+
+    renderSyllableProgress();
+    renderMagnetBoard();
+    renderPicker();
+    armHintTimer();
+  }
+
+  function currentRole() { return L.todo[0] || null; }
+  function currentAnswer() {
+    const r = currentRole();
+    return r ? L.syls[L.si][r] : '';
+  }
+
+  function renderMagnetBoard(justSnappedRole, showMergedGlyph) {
+    const s = L.syls[L.si];
+    const frame = $('magnetFrame');
+    const banner = $('blendBanner');
+    const role = currentRole();
+
+    if (showMergedGlyph) {
+      frame.className = 'magnet-frame';
+      frame.style.display = 'flex';
+      frame.style.justifyContent = 'center';
+      frame.innerHTML = `<div class="merged-glyph">${esc(s.ch)}</div>`;
+      banner.textContent = `✨ ${HE.blendText(s.c, s.v, s.f)}`;
+      return;
+    }
+
+    frame.style.display = 'grid';
+    // 모음이 채워지기 전에는 목표 방향(세로/가로)을 보여주되, 자유 탐색 느낌 유지
+    const orient = L.filled.v ? HE.orientOf(L.filled.v) : s.o;
+    frame.className = `magnet-frame orient-${orient}`;
+
+    const showF = s.hasF && (L.filled.c && L.filled.v || role === 'f' || L.filled.f);
+    const slotHtml = (r, val) => {
+      const isNow = role === r;
+      const isGhost = !val && L.showGhost;
+      const shown = val || (isGhost ? s[r] : (r === 'c' ? '자음' : r === 'v' ? '모음' : '받침'));
+      const cls = ['m-slot', `role-${r}`];
+      if (!val) cls.push('empty');
+      if (isNow) cls.push('target-now');
+      if (justSnappedRole === r) cls.push('snapped');
+      const fontStyle = (!val && !isGhost) ? 'style="font-size:20px;"' : '';
+      return `<div class="${cls.join(' ')}" ${fontStyle}>${esc(shown)}</div>`;
+    };
+
+    let html = slotHtml('c', L.filled.c) + slotHtml('v', L.filled.v);
+    if (showF) html += slotHtml('f', L.filled.f);
+    frame.innerHTML = html;
+
+    // 실시간 합성 안내 배너
+    if (L.filled.c && L.filled.v && !L.filled.f && s.hasF) {
+      const openSyl = HE.compose(L.filled.c, L.filled.v, '');
+      banner.textContent = `🔊 ${openSyl} + 받침(${HE.soundOf(s.f, 'f')}) → ?`;
+    } else if (L.filled.c && L.filled.v) {
+      banner.textContent = `🔊 ${HE.blendText(L.filled.c, L.filled.v, L.filled.f)}`;
+    } else if (L.filled.c) {
+      banner.textContent = `🔊 ${HE.blendText(L.filled.c, '', '')}`;
+    } else {
+      banner.textContent = `🔊 「${L.words[L.wi].word}」의 ${L.si + 1}번째 글자`;
+    }
+  }
+
+  function renderPicker() {
+    const role = currentRole();
+    const ans = currentAnswer();
+    const prompt = $('pickerPrompt');
+    const area = $('tileArea');
+    const confirmRow = $('confirmRow');
+
+    if (!role) {
+      area.innerHTML = '';
+      confirmRow.hidden = true;
+      return;
+    }
+
+    const roleLabels = { c: '자음을 톡 눌러 붙여요', v: '모음을 톡 눌러 붙여요', f: '받침을 톡 눌러 붙여요' };
+    prompt.textContent = roleLabels[role];
+    $('learnInstruction').textContent = settings.requireConfirm
+      ? `${role === 'c' ? '자음' : role === 'v' ? '모음' : '받침'}을 고르고 「정해요」를 눌러요`
+      : '그림을 보고 글자를 합쳐 보아요';
+
+    confirmRow.hidden = !settings.requireConfirm;
+    $('btnConfirmJamo').disabled = !L.pending;
+
+    if (settings.inputMode === 'pad') {
+      renderMiniPadInLearner(area, role);
+      return;
+    }
+
+    // 원터치 큰 타일 (지원 1: 3~4개, 지원 2~3: 4개)
+    const tileCount = settings.supportLevel === 1 ? 4 : 4;
+    const pool = HE.makeTilePool(role, ans, tileCount);
+    area.innerHTML = `<div class="tile-grid-2x2">${pool.map(j =>
+      `<button type="button" class="jamo-tile role-${role}" data-jamo="${esc(j)}">${esc(j)}</button>`
+    ).join('')}</div>`;
+
+    area.onclick = e => {
+      const btn = e.target.closest('.jamo-tile');
+      if (!btn || L.busy) return;
+      handleJamoTap(btn.dataset.jamo, btn);
+    };
+  }
+
+  function renderMiniPadInLearner(host, role) {
+    if (role === 'c') {
+      const list = L.padShowDouble ? HE.CONS_BASIC.concat(HE.CONS_DOUBLE) : HE.CONS_BASIC;
+      host.innerHTML = `
+        <div class="mini-pad-card">
+          <div>
+            <div class="pad-section-head">
+              <span class="pad-badge c">자음</span>
+              <button type="button" class="btn ghost xs" id="btnPadDbl">${L.padShowDouble ? '기본만' : '+ 쌍자음'}</button>
+            </div>
+            <div class="pad-grid-cons">${list.map(j => `<button type="button" class="pad-key c" data-jamo="${esc(j)}">${esc(j)}</button>`).join('')}</div>
+          </div>
+        </div>`;
+      $('btnPadDbl').onclick = () => { L.padShowDouble = !L.padShowDouble; renderMiniPadInLearner(host, role); };
+    } else if (role === 'v') {
+      const vVert = L.padShowExtVow ? HE.VOW_VERT_BASIC.concat(HE.VOW_VERT_EXT) : HE.VOW_VERT_BASIC;
+      const vHorz = L.padShowExtVow ? HE.VOW_HORZ_BASIC.concat(HE.VOW_HORZ_EXT) : HE.VOW_HORZ_BASIC;
+      host.innerHTML = `
+        <div class="mini-pad-card">
+          <div>
+            <div class="pad-section-head">
+              <span class="pad-badge v">모음</span>
+              <button type="button" class="btn ghost xs" id="btnPadExtV">${L.padShowExtVow ? '기본 6개' : '+ 이중모음'}</button>
+            </div>
+            <div class="pad-vow-rows">
+              <div class="pad-vow-row"><span class="pad-vow-dir">옆에(세로)</span><div class="pad-vow-btns">${vVert.map(j => `<button type="button" class="pad-key v" data-jamo="${esc(j)}">${esc(j)}</button>`).join('')}</div></div>
+              <div class="pad-vow-row"><span class="pad-vow-dir">아래(가로)</span><div class="pad-vow-btns">${vHorz.map(j => `<button type="button" class="pad-key v" data-jamo="${esc(j)}">${esc(j)}</button>`).join('')}</div></div>
+              ${L.padShowExtVow ? `<div class="pad-vow-row"><span class="pad-vow-dir">합성모음</span><div class="pad-vow-btns">${HE.VOW_COMP.map(j => `<button type="button" class="pad-key v" data-jamo="${esc(j)}">${esc(j)}</button>`).join('')}</div></div>` : ''}
+            </div>
+          </div>
+        </div>`;
+      $('btnPadExtV').onclick = () => { L.padShowExtVow = !L.padShowExtVow; renderMiniPadInLearner(host, role); };
+    } else {
+      const fins = L.padShowExtFin ? HE.BATCHIM_7.concat(HE.BATCHIM_EXT.slice(0, 9)) : HE.BATCHIM_7;
+      host.innerHTML = `
+        <div class="mini-pad-card">
+          <div>
+            <div class="pad-section-head">
+              <span class="pad-badge f">7대표 받침</span>
+              <button type="button" class="btn ghost xs" id="btnPadExtF">${L.padShowExtFin ? '7개만' : '+ 더 보기'}</button>
+            </div>
+            <div class="pad-grid-cons">${fins.map(j => `<button type="button" class="pad-key f" data-jamo="${esc(j)}">${esc(j)}</button>`).join('')}</div>
+          </div>
+        </div>`;
+      $('btnPadExtF').onclick = () => { L.padShowExtFin = !L.padShowExtFin; renderMiniPadInLearner(host, role); };
+    }
+
+    host.onclick = e => {
+      const btn = e.target.closest('.pad-key[data-jamo]');
+      if (!btn || L.busy) return;
+      handleJamoTap(btn.dataset.jamo, btn);
+    };
+  }
+
+  function clearHintClasses() {
+    document.querySelectorAll('#tileArea .hint-glow, #tileArea .hint-dim').forEach(el => {
+      el.classList.remove('hint-glow', 'hint-dim');
+    });
+  }
+
+  function armHintTimer() {
+    stopLearnTimers();
+    clearHintClasses();
+    const ans = currentAnswer();
+    if (!ans) return;
+    const ms = Math.max(3, settings.hintSec || 6) * 1000;
+    later(() => {
+      const target = document.querySelector(`#tileArea [data-jamo="${ans}"]`);
+      if (target) target.classList.add('hint-glow');
+    }, ms);
+    later(() => {
+      document.querySelectorAll('#tileArea [data-jamo]').forEach(el => {
+        if (el.dataset.jamo !== ans) el.classList.add('hint-dim');
+      });
+    }, ms + 3500);
+  }
+
+  function handleJamoTap(jamo, btnEl) {
+    const role = currentRole();
+    if (!role) return;
+    HE.Audio.speak(HE.soundOf(jamo, role) || jamo, 0.9);
+
+    if (settings.requireConfirm) {
+      L.pending = jamo;
+      document.querySelectorAll('#tileArea [data-jamo]').forEach(b => b.classList.toggle('selected', b === btnEl));
+      $('btnConfirmJamo').disabled = false;
+      return;
+    }
+    evaluateJamo(jamo, btnEl);
+  }
+
+  $('btnConfirmJamo').onclick = () => {
+    if (!L.pending || L.busy) return;
+    const btn = document.querySelector(`#tileArea [data-jamo="${L.pending}"]`);
+    evaluateJamo(L.pending, btn);
+  };
+
+  function evaluateJamo(jamo, btnEl) {
+    const role = currentRole();
+    const ans = currentAnswer();
+    if (!role) return;
+
+    if (jamo === ans) {
+      stopLearnTimers();
+      L.busy = true;
+      L.totalSlots++;
+      if (L.slotWrongCount === 0) L.firstTryRight++;
+      L.filled[role] = jamo;
+      L.todo.shift();
+      L.pending = null;
+      L.slotWrongCount = 0;
+
+      HE.Audio.ding();
+      renderMagnetBoard(role, false);
+
+      // 방금 c+v가 합쳐졌거나 f까지 완성되었으면 합성 소리 읽어주기!
+      if (L.filled.c && L.filled.v && !L.filled.f) {
+        const openSyl = HE.compose(L.filled.c, L.filled.v, '');
+        later(() => HE.Audio.speak(openSyl), 180);
+      } else if (L.filled.c && L.filled.v && L.filled.f) {
+        later(() => HE.Audio.speak(L.syls[L.si].ch), 180);
+      }
+
+      if (L.todo.length === 0) {
+        // 음절 완성!
+        later(() => {
+          renderMagnetBoard(null, true);
+          HE.Audio.speak(L.syls[L.si].ch);
+        }, 420);
+        later(() => {
+          L.busy = false;
+          if (L.si + 1 < L.syls.length) {
+            L.si++;
+            startSyllableStep();
+          } else {
+            onWordCompleted();
+          }
+        }, 1250);
+      } else {
+        later(() => {
+          L.busy = false;
+          renderMagnetBoard();
+          renderPicker();
+          armHintTimer();
+        }, 550);
+      }
+    } else {
+      // 무오류 학습: 빨강·X 없이 부드럽게 흔들리며 소리 단서 제공
+      L.slotWrongCount++;
+      L.missedJamos[ans] = (L.missedJamos[ans] || 0) + 1;
+      HE.Audio.softBump();
+      if (btnEl) {
+        btnEl.classList.remove('wrong-shake');
+        void btnEl.offsetWidth;
+        btnEl.classList.add('wrong-shake');
+      }
+      const snd = HE.soundOf(ans, role);
+      $('learnInstruction').textContent = snd
+        ? `소리를 들어 봐요: 「${snd}」 조각을 찾아볼까요?`
+        : `다시 한번 찾아볼까요?`;
+    }
+  }
+
+  function onWordCompleted() {
+    const item = L.words[L.wi];
+    HE.Audio.praise();
+    renderSyllableProgress();
+    $('completeWordText').textContent = `「${item.word}」`;
+    const aacBtn = $('btnAacSpeak');
+    if (item.aac) {
+      aacBtn.hidden = false;
+      aacBtn.textContent = `💬 "${item.aac}"`;
+      aacBtn.onclick = () => HE.Audio.speak(item.aac);
+    } else {
+      aacBtn.hidden = true;
+    }
+    $('btnNextWord').textContent = L.wi + 1 < L.words.length ? '다음 낱말 →' : '결과 보기 🎉';
+    $('wordCompleteBar').hidden = false;
+    $('tileArea').innerHTML = '';
+    $('pickerPrompt').textContent = '완성했어요!';
+    $('confirmRow').hidden = true;
+    later(() => HE.Audio.speak(item.word), 450);
+  }
+
+  $('btnNextWord').onclick = () => {
+    if (L.wi + 1 < L.words.length) {
+      L.wi++;
+      loadCurrentWord();
+    } else {
+      finishSession();
+    }
+  };
+
+  function finishSession() {
+    const acc = L.totalSlots ? Math.round((L.firstTryRight / L.totalSlots) * 100) : 100;
+    const stars = acc >= 85 ? 3 : acc >= 60 ? 2 : 1;
+    ST.addLog({
+      packName: L.pack.name,
+      supportLevel: settings.supportLevel,
+      totalWords: L.words.length,
+      accuracy: acc,
+      stars,
+      missed: L.missedJamos
+    });
+    $('resultTitle').textContent = `「${L.pack.name}」 완료!`;
+    $('resultDesc').textContent = `낱말 ${L.words.length}개를 완성했어요 · 스스로 맞힌 비율 ${acc}%`;
+    $('resultStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('resultWords').innerHTML = L.words.map(w => `<span class="result-word-pill">${esc(w.emoji || '')} ${esc(w.word)}</span>`).join('');
+    $('resultModal').hidden = false;
+    HE.Audio.praise();
+  }
+
+  // 선택형 시범 보기 (학생이 필요할 때만 교사가 1탭!)
+  $('btnLearnDemo').onclick = () => {
+    if (L.busy || !currentRole()) return;
+    const s = L.syls[L.si];
+    stopLearnTimers();
+    L.busy = true;
+    $('learnInstruction').textContent = `👀 시범: 「${s.ch}」 글자가 만들어지는 걸 보아요`;
+    L.filled = { c: '', v: '', f: '' };
+    renderMagnetBoard();
+    later(() => { L.filled.c = s.c; renderMagnetBoard('c'); HE.Audio.speak(HE.soundOf(s.c, 'c') || s.c); }, 350);
+    later(() => { L.filled.v = s.v; renderMagnetBoard('v'); HE.Audio.speak(HE.compose(s.c, s.v, '')); }, 1150);
+    if (s.hasF) {
+      later(() => { L.filled.f = s.f; renderMagnetBoard('f'); HE.Audio.speak(s.ch); }, 1950);
+      later(() => { L.busy = false; startSyllableStep(); }, 2900);
+    } else {
+      later(() => { L.busy = false; startSyllableStep(); }, 2150);
+    }
+  };
+
+  $('btnPicSpeak').onclick = () => {
+    const item = L.words[L.wi];
+    if (item) HE.Audio.speak(item.word);
+  };
+  $('btnToggleGhost').onclick = () => {
+    L.showGhost = !L.showGhost;
+    $('btnToggleGhost').textContent = L.showGhost ? '👁️ 글자 숨기기' : '👁️ 글자 보기';
+    renderSyllableProgress();
+    renderMagnetBoard();
+  };
+  $('btnLearnBack').onclick = () => { showView('home'); renderHome(); };
+  $('btnLearnSound').onclick = () => {
+    settings = ST.saveSettings({ soundOn: !HE.Audio.isEnabled() });
+    HE.Audio.setEnabled(settings.soundOn);
+    updateSoundBtn();
+  };
+  $('btnLearnGear').onclick = () => openSettingsModal();
+  $('btnResultHome').onclick = () => { $('resultModal').hidden = true; showView('home'); renderHome(); };
+  $('btnResultAgain').onclick = () => { $('resultModal').hidden = true; startLearningSession(L.pack, L.words); };
+
+  /* ═══════════════════════════════════════════
+     3A. 자모 바꾸기 놀이 (최소대립쌍 + 색깔 미니 자모판)
+     ═══════════════════════════════════════════ */
+  let swapIdx = 0;
+  let swapSolved = false;
+
+  function openSwapView() {
+    swapIdx = 0;
+    showView('swap');
+    updateSoundBtn();
+    renderSwapItem();
+  }
+
+  function renderSwapItem() {
+    swapSolved = false;
+    const sw = HE.PHONEME_SWAPS[swapIdx % HE.PHONEME_SWAPS.length];
+    $('swapHeaderPill').textContent = `자음·모음 바꾸기 놀이 (${sw.unit})`;
+    $('swapProgress').textContent = `${(swapIdx % HE.PHONEME_SWAPS.length) + 1} / ${HE.PHONEME_SWAPS.length}`;
+    $('swapFromEmoji').textContent = sw.fromEmoji;
+    $('swapToEmoji').textContent = sw.toEmoji;
+    $('swapArrowPill').textContent = `${sw.fromJ} → ${sw.toJ} 바꾸기!`;
+    $('swapToCard').classList.remove('solved');
+    $('swapNextRow').hidden = true;
+
+    const hlWord = (word, sylIdx, cls) => word.split('').map((ch, i) => i === sylIdx ? `<span class="${cls}">${esc(ch)}</span>` : esc(ch)).join('');
+    $('swapFromWord').innerHTML = hlWord(sw.from, sw.sylIdx, `hl-${sw.role}`);
+    $('swapToWord').innerHTML = hlWord(sw.from.slice(0, sw.sylIdx) + '?' + sw.from.slice(sw.sylIdx + 1), sw.sylIdx, `hl-${sw.role}`);
+
+    $('swapFromCard').onclick = () => HE.Audio.speak(sw.from);
+    $('swapToCard').onclick = () => HE.Audio.speak(sw.to);
+
+    renderSwapMiniPad(sw);
+    HE.Audio.speak(`${sw.from}에서 ${sw.to}로 바꾸어 볼까요?`);
+  }
+
+  function renderSwapMiniPad(sw) {
+    const host = $('swapPadHost');
+    const vowVert = HE.VOW_VERT_BASIC.concat(sw.role === 'v' && HE.VOW_VERT_EXT.indexOf(sw.toJ) >= 0 ? [sw.toJ] : []);
+    const vowHorz = HE.VOW_HORZ_BASIC.concat(sw.role === 'v' && HE.VOW_HORZ_EXT.indexOf(sw.toJ) >= 0 ? [sw.toJ] : []);
+
+    host.innerHTML = `
+      <div>
+        <div class="pad-section-head"><span class="pad-badge ${sw.role === 'f' ? 'f' : 'c'}">${sw.role === 'f' ? '받침 자음' : '자음'}</span></div>
+        <div class="pad-grid-cons">${HE.CONS_BASIC.map(j =>
+          `<button type="button" class="pad-key ${sw.role === 'f' ? 'f' : 'c'}${j === sw.fromJ && sw.role !== 'v' ? ' active' : ''}" data-srole="${sw.role === 'f' ? 'f' : 'c'}" data-sj="${esc(j)}">${esc(j)}</button>`
+        ).join('')}</div>
+      </div>
+      <div>
+        <div class="pad-section-head"><span class="pad-badge v">모음</span></div>
+        <div class="pad-vow-rows">
+          <div class="pad-vow-row"><span class="pad-vow-dir">옆에 (세로)</span><div class="pad-vow-btns">${vowVert.map(j =>
+            `<button type="button" class="pad-key v${j === sw.fromJ && sw.role === 'v' ? ' active' : ''}" data-srole="v" data-sj="${esc(j)}">${esc(j)}</button>`
+          ).join('')}</div></div>
+          <div class="pad-vow-row"><span class="pad-vow-dir">아래 (가로)</span><div class="pad-vow-btns">${vowHorz.map(j =>
+            `<button type="button" class="pad-key v${j === sw.fromJ && sw.role === 'v' ? ' active' : ''}" data-srole="v" data-sj="${esc(j)}">${esc(j)}</button>`
+          ).join('')}</div></div>
+        </div>
+      </div>`;
+
+    host.onclick = e => {
+      const btn = e.target.closest('.pad-key[data-sj]');
+      if (!btn || swapSolved) return;
+      const picked = btn.dataset.sj;
+      const pickedRole = btn.dataset.srole;
+      HE.Audio.speak(HE.soundOf(picked, pickedRole) || picked);
+
+      if (picked === sw.toJ && pickedRole === sw.role) {
+        swapSolved = true;
+        btn.classList.add('active');
+        $('swapToCard').classList.add('solved');
+        $('swapToWord').innerHTML = sw.to.split('').map((ch, i) => i === sw.sylIdx ? `<span class="hl-${sw.role}">${esc(ch)}</span>` : esc(ch)).join('') + ' 🔊';
+        $('swapNextRow').hidden = false;
+        HE.Audio.praise();
+        setTimeout(() => HE.Audio.speak(`${sw.to}! 잘했어요!`), 350);
+      } else {
+        HE.Audio.softBump();
+        btn.classList.add('wrong-shake');
+        setTimeout(() => btn.classList.remove('wrong-shake'), 400);
+        // 힌트 반짝
+        const ansBtn = host.querySelector(`.pad-key[data-srole="${sw.role}"][data-sj="${sw.toJ}"]`);
+        if (ansBtn) ansBtn.classList.add('hint-glow');
+      }
+    };
+  }
+
+  $('btnSwapBack').onclick = () => { showView('home'); renderHome(); };
+  $('btnSwapNext').onclick = () => { swapIdx++; renderSwapItem(); };
+  $('btnSwapSound').onclick = () => {
+    settings = ST.saveSettings({ soundOn: !HE.Audio.isEnabled() });
+    HE.Audio.setEnabled(settings.soundOn);
+    updateSoundBtn();
+  };
+
+  /* ═══════════════════════════════════════════
+     3B. 자유 한글 자석판 탐구 모드
+     ═══════════════════════════════════════════ */
+  const Free = { c: 'ㄱ', v: 'ㅏ', f: '', built: [] };
+
+  function openFreeBoard() {
+    showView('free');
+    renderFreeBoard();
+  }
+
+  function renderFreeBoard() {
+    const orient = HE.orientOf(Free.v);
+    const frame = $('freeFrame');
+    frame.className = `magnet-frame orient-${orient}`;
+    const syl = HE.compose(Free.c, Free.v, Free.f);
+    frame.innerHTML =
+      `<div class="m-slot role-c">${esc(Free.c || '자음')}</div>` +
+      `<div class="m-slot role-v">${esc(Free.v || '모음')}</div>` +
+      (Free.f ? `<div class="m-slot role-f">${esc(Free.f)}</div>` : '');
+    $('freeResultText').textContent = syl ? `${HE.blendText(Free.c, Free.v, Free.f)}` : '자음과 모음을 눌러 글자를 만들어 보세요';
+    $('freeBuiltWords').textContent = Free.built.join('') || '글자를 담아 보세요';
+
+    const host = $('freePadHost');
+    host.innerHTML = `
+      <div>
+        <div class="pad-section-head"><span class="pad-badge c">초성 (자음)</span></div>
+        <div class="pad-grid-cons">${HE.CONS_BASIC.concat(HE.CONS_DOUBLE).map(j =>
+          `<button type="button" class="pad-key c${Free.c === j ? ' active' : ''}" data-fr="c" data-fj="${esc(j)}">${esc(j)}</button>`
+        ).join('')}</div>
+        <div class="pad-section-head" style="margin-top:12px"><span class="pad-badge f">받침 (선택 · 다시 누르면 해제)</span></div>
+        <div class="pad-grid-cons">${HE.BATCHIM_7.map(j =>
+          `<button type="button" class="pad-key f${Free.f === j ? ' active' : ''}" data-fr="f" data-fj="${esc(j)}">${esc(j)}</button>`
+        ).join('')}</div>
+      </div>
+      <div>
+        <div class="pad-section-head"><span class="pad-badge v">중성 (모음)</span></div>
+        <div class="pad-vow-rows">
+          <div class="pad-vow-row"><span class="pad-vow-dir">옆에(세로)</span><div class="pad-vow-btns">${HE.VOW_VERT_BASIC.concat(['ㅑ','ㅕ','ㅐ','ㅔ']).map(j =>
+            `<button type="button" class="pad-key v${Free.v === j ? ' active' : ''}" data-fr="v" data-fj="${esc(j)}">${esc(j)}</button>`
+          ).join('')}</div></div>
+          <div class="pad-vow-row"><span class="pad-vow-dir">아래(가로)</span><div class="pad-vow-btns">${HE.VOW_HORZ_BASIC.concat(['ㅛ','ㅠ']).map(j =>
+            `<button type="button" class="pad-key v${Free.v === j ? ' active' : ''}" data-fr="v" data-fj="${esc(j)}">${esc(j)}</button>`
+          ).join('')}</div></div>
+          <div class="pad-vow-row"><span class="pad-vow-dir">합성모음</span><div class="pad-vow-btns">${HE.VOW_COMP.map(j =>
+            `<button type="button" class="pad-key v${Free.v === j ? ' active' : ''}" data-fr="v" data-fj="${esc(j)}">${esc(j)}</button>`
+          ).join('')}</div></div>
+        </div>
+      </div>`;
+
+    host.onclick = e => {
+      const btn = e.target.closest('.pad-key[data-fj]');
+      if (!btn) return;
+      const r = btn.dataset.fr, j = btn.dataset.fj;
+      if (r === 'f') Free.f = Free.f === j ? '' : j;
+      else Free[r] = j;
+      HE.Audio.pop();
+      renderFreeBoard();
+      const s = HE.compose(Free.c, Free.v, Free.f);
+      if (s) HE.Audio.speak(s);
+    };
+  }
+
+  $('btnFreeBack').onclick = () => {
+    if (settings.supportLevel === 4) settings = ST.saveSettings({ supportLevel: 1 });
+    showView('home');
+    renderHome();
+  };
+  $('btnFreeClear').onclick = () => { Free.f = ''; Free.built = []; renderFreeBoard(); };
+  $('btnFreeSpeak').onclick = () => { const s = HE.compose(Free.c, Free.v, Free.f); if (s) HE.Audio.speak(s); };
+  $('btnFreeAddSyl').onclick = () => {
+    const s = HE.compose(Free.c, Free.v, Free.f);
+    if (!s || Free.built.length >= 10) return;
+    Free.built.push(s);
+    Free.f = '';
+    HE.Audio.ding();
+    renderFreeBoard();
+  };
+  $('btnFreeReadWord').onclick = () => {
+    const w = Free.built.join('');
+    if (w) HE.Audio.speak(w);
+  };
+
+  /* ═══════════════════════════════════════════
+     4. 교사용 낱말 관리 & 빠른 일괄 입력 · 낱말 은행
+     ═══════════════════════════════════════════ */
+  const M = {
+    packId: null,
+    bankGrade: 5,
+    bankTopic: '전체',
+    bankNoBatchim: false,
+    bankSelected: new Set(),
+    packSelected: new Set(),
+    photoTargetWordId: null,
+    dragFromIdx: -1
+  };
+
+  function openManageView(packId) {
+    const packs = ST.getMyPacks();
+    if (!packs.length) ST.createPack('우리 반 꾸러미', []);
+    const list = ST.getMyPacks();
+    M.packId = (packId && list.some(p => p.id === packId)) ? packId : list[0].id;
+    M.bankSelected.clear();
+    M.packSelected.clear();
+    showView('manage');
+    renderManageView();
+  }
+
+  function currentManagedPack() {
+    return ST.getMyPacks().find(p => p.id === M.packId) || ST.getMyPacks()[0];
+  }
+
+  function renderManageView() {
+    const packs = ST.getMyPacks();
+    const sel = $('managePackSelect');
+    sel.innerHTML = packs.map(p => `<option value="${esc(p.id)}"${p.id === M.packId ? ' selected' : ''}>${esc(p.name)} (${p.words.length}개)</option>`).join('');
+    renderBankPanel();
+    renderPackPanel();
+  }
+
+  $('managePackSelect').onchange = e => {
+    M.packId = e.target.value;
+    M.packSelected.clear();
+    renderPackPanel();
+  };
+
+  $('btnManageNewPack').onclick = () => {
+    const name = window.prompt('새 꾸러미 이름:', '');
+    if (!name || !name.trim()) return;
+    const p = ST.createPack(name, []);
+    M.packId = p.id;
+    M.packSelected.clear();
+    renderManageView();
+    showToast(`「${p.name}」 꾸러미를 만들었어요`);
+  };
+
+  $('btnManageRenamePack').onclick = () => {
+    const p = currentManagedPack();
+    if (!p) return;
+    const next = window.prompt('꾸러미 새 이름:', p.name);
+    if (!next || !next.trim()) return;
+    ST.renamePack(p.id, next);
+    renderManageView();
+    showToast('꾸러미 이름을 바꿨어요');
+  };
+
+  $('btnManageDeletePack').onclick = () => {
+    const p = currentManagedPack();
+    if (!p) return;
+    if (!window.confirm(`「${p.name}」 꾸러미를 지울까요?`)) return;
+    const rest = ST.deletePack(p.id);
+    if (!rest.length) ST.createPack('우리 반 꾸러미', []);
+    M.packId = ST.getMyPacks()[0].id;
+    renderManageView();
+    showToast('꾸러미를 지웠어요');
+  };
+
+  // ⚡ 빠른 일괄 입력
+  $('btnBulkAdd').onclick = () => {
+    const raw = $('bulkWordInput').value;
+    const words = ST.parseBulkWords(raw);
+    if (!words.length) {
+      showToast('한글 낱말을 입력해 주세요 (예: 사과, 바나나, 우유)');
+      return;
+    }
+    const res = ST.addWordsToPack(M.packId, words);
+    $('bulkWordInput').value = '';
+    renderManageView();
+    showToast(`낱말 ${res.added}개를 한 번에 추가했어요${res.skipped ? ` (중복 ${res.skipped}개 제외)` : ''}`);
+  };
+  $('bulkWordInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      $('btnBulkAdd').click();
+    }
+  });
+
+  // 📚 교육과정 낱말 은행
+  function renderBankPanel() {
+    $('bankGradeTabs').innerHTML = [1, 2, 3, 4, 5, 6].map(g =>
+      `<button type="button" class="grade-tab${M.bankGrade === g ? ' active' : ''}" data-bg="${g}">${g}학년</button>`
+    ).join('');
+    $('bankGradeTabs').onclick = e => {
+      const b = e.target.closest('[data-bg]');
+      if (!b) return;
+      M.bankGrade = Number(b.dataset.bg);
+      renderBankPanel();
+    };
+
+    const chips = [
+      `<button type="button" class="chip-btn${M.bankNoBatchim ? ' active' : ''}" data-bfilt="nobat">받침 없음</button>`
+    ].concat(CW.TOPICS.map(t =>
+      `<button type="button" class="chip-btn${M.bankTopic === t ? ' active' : ''}" data-btopic="${esc(t)}">${esc(t)}</button>`
+    ));
+    $('bankFilterChips').innerHTML = chips.join('');
+    $('bankFilterChips').onclick = e => {
+      const f = e.target.closest('[data-bfilt]');
+      if (f) { M.bankNoBatchim = !M.bankNoBatchim; renderBankPanel(); return; }
+      const t = e.target.closest('[data-btopic]');
+      if (t) { M.bankTopic = t.dataset.btopic; renderBankPanel(); }
+    };
+
+    const q = ($('bankSearch').value || '').trim();
+    const list = CW.ALL_CURRICULUM_WORDS.filter(w => {
+      if (q) return w.word.indexOf(q) >= 0;
+      if (w.grade !== M.bankGrade) return false;
+      if (M.bankNoBatchim && w.hasBatchim) return false;
+      if (M.bankTopic !== '전체' && w.topic !== M.bankTopic) return false;
+      return true;
+    });
+
+    $('bankWordList').innerHTML = list.length ? list.map(w => {
+      const checked = M.bankSelected.has(w.word);
+      return `<label class="bank-chip${checked ? ' checked' : ''}"><input type="checkbox" data-bw="${esc(w.word)}"${checked ? ' checked' : ''}><span>${esc(w.emoji)}</span><span>${esc(w.word)}</span></label>`;
+    }).join('') : `<p class="helper-text" style="grid-column:1/-1">조건에 맞는 낱말이 없어요.</p>`;
+
+    $('bankWordList').onchange = e => {
+      const cb = e.target.closest('input[data-bw]');
+      if (!cb) return;
+      if (cb.checked) M.bankSelected.add(cb.dataset.bw);
+      else M.bankSelected.delete(cb.dataset.bw);
+      cb.closest('.bank-chip').classList.toggle('checked', cb.checked);
+      updateBankSelectedBtn();
+    };
+    updateBankSelectedBtn();
+  }
+
+  function updateBankSelectedBtn() {
+    const n = M.bankSelected.size;
+    $('bankSelectedCount').textContent = `${n}개 선택됨`;
+    $('btnBankAddSelected').disabled = n === 0;
+  }
+
+  $('bankSearch').oninput = () => renderBankPanel();
+  $('btnBankAddSelected').onclick = () => {
+    const words = Array.from(M.bankSelected);
+    const res = ST.addWordsToPack(M.packId, words);
+    M.bankSelected.clear();
+    renderManageView();
+    showToast(`교육과정 낱말 ${res.added}개를 꾸러미에 담았어요`);
+  };
+
+  // 오른쪽: 꾸러미 낱말 카드 (드래그 정렬 + 다중 선택 + 사진 교체)
+  function renderPackPanel() {
+    const pack = currentManagedPack();
+    if (!pack) return;
+    $('currentPackTitle').textContent = pack.name;
+    $('currentPackCount').textContent = `${pack.words.length}개`;
+    $('btnDeleteSelectedWords').hidden = M.packSelected.size === 0;
+    $('btnStartSelectedPack').disabled = pack.words.length === 0;
+    $('btnStartSelectedPack').textContent = M.packSelected.size > 0 ? `▶ 선택한 ${M.packSelected.size}개 시작` : '▶ 바로 시작';
+
+    const grid = $('packWordGrid');
+    if (!pack.words.length) {
+      grid.innerHTML = `<p class="helper-text" style="grid-column:1/-1">아직 낱말이 없어요. 위 입력창에 여러 낱말을 넣거나 왼쪽 낱말 은행에서 담아 보세요.</p>`;
+      return;
+    }
+
+    grid.innerHTML = pack.words.map((w, idx) => `
+      <div class="word-card" draggable="true" data-idx="${idx}" data-wid="${esc(w.id)}">
+        <div class="word-card-top">
+          <span class="drag-handle" title="끌어서 순서 바꾸기">⋮⋮</span>
+          <input type="checkbox" class="word-card-check" data-pcheck="${esc(w.id)}"${M.packSelected.has(w.id) ? ' checked' : ''}>
+        </div>
+        <div class="word-card-pic">${visualHtml(w)}</div>
+        <div class="word-card-label">${esc(w.word)}</div>
+        <div class="word-card-acts">
+          <button type="button" class="mini-act-btn" data-pphoto="${esc(w.id)}" title="사진 바꾸기">📷</button>
+          <button type="button" class="mini-act-btn" data-pspeak="${esc(w.word)}" title="소리 듣기">🔊</button>
+          <button type="button" class="mini-act-btn" data-pdel="${esc(w.id)}" title="지우기">🗑️</button>
+        </div>
+      </div>`).join('');
+
+    // 클릭 이벤트
+    grid.onclick = e => {
+      const sp = e.target.closest('[data-pspeak]');
+      if (sp) { HE.Audio.speak(sp.dataset.pspeak); return; }
+      const ph = e.target.closest('[data-pphoto]');
+      if (ph) { M.photoTargetWordId = ph.dataset.pphoto; $('fileWordPhoto').click(); return; }
+      const dl = e.target.closest('[data-pdel]');
+      if (dl) {
+        ST.removeWordsFromPack(pack.id, [dl.dataset.pdel]);
+        M.packSelected.delete(dl.dataset.pdel);
+        renderManageView();
+        showToast('낱말을 지웠어요');
+      }
+    };
+    grid.onchange = e => {
+      const cb = e.target.closest('[data-pcheck]');
+      if (!cb) return;
+      if (cb.checked) M.packSelected.add(cb.dataset.pcheck);
+      else M.packSelected.delete(cb.dataset.pcheck);
+      $('btnDeleteSelectedWords').hidden = M.packSelected.size === 0;
+      $('btnStartSelectedPack').textContent = M.packSelected.size > 0 ? `▶ 선택한 ${M.packSelected.size}개 시작` : '▶ 바로 시작';
+    };
+
+    // 드래그 앤 드롭 정렬
+    grid.ondragstart = e => {
+      const card = e.target.closest('.word-card');
+      if (!card) return;
+      M.dragFromIdx = Number(card.dataset.idx);
+      card.classList.add('dragging');
+    };
+    grid.ondragend = e => {
+      const card = e.target.closest('.word-card');
+      if (card) card.classList.remove('dragging');
+      grid.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over'));
+    };
+    grid.ondragover = e => {
+      const card = e.target.closest('.word-card');
+      if (!card) return;
+      e.preventDefault();
+      card.classList.add('drag-over');
+    };
+    grid.ondragleave = e => {
+      const card = e.target.closest('.word-card');
+      if (card) card.classList.remove('drag-over');
+    };
+    grid.ondrop = e => {
+      const card = e.target.closest('.word-card');
+      if (!card || M.dragFromIdx < 0) return;
+      e.preventDefault();
+      const toIdx = Number(card.dataset.idx);
+      ST.reorderPackWord(pack.id, M.dragFromIdx, toIdx);
+      M.dragFromIdx = -1;
+      renderPackPanel();
+    };
+  }
+
+  $('fileWordPhoto').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !M.photoTargetWordId) return;
+    try {
+      const dataUrl = await ST.resizeImageToDataUrl(file, 360);
+      ST.updateWordPhoto(M.packId, M.photoTargetWordId, dataUrl);
+      renderPackPanel();
+      showToast('사진을 바꿨어요 (이 기기에만 저장돼요)');
+    } catch (err) {
+      showToast('사진을 열지 못했어요');
+    }
+  };
+
+  $('btnDeleteSelectedWords').onclick = () => {
+    const ids = Array.from(M.packSelected);
+    if (!ids.length) return;
+    ST.removeWordsFromPack(M.packId, ids);
+    M.packSelected.clear();
+    renderManageView();
+    showToast(`선택한 낱말 ${ids.length}개를 지웠어요`);
+  };
+
+  $('btnStartSelectedPack').onclick = () => {
+    const pack = currentManagedPack();
+    if (!pack || !pack.words.length) return;
+    const chosen = M.packSelected.size > 0
+      ? pack.words.filter(w => M.packSelected.has(w.id))
+      : pack.words;
+    startLearningSession(pack, chosen);
+  };
+
+  $('btnManageExport').onclick = () => {
+    const pack = currentManagedPack();
+    if (!pack || !pack.words.length) { showToast('내보낼 낱말이 없어요'); return; }
+    const json = ST.exportPackJson(pack);
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `글자짝꿍-${pack.name}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    showToast('꾸러미 JSON 파일을 저장했어요');
+  };
+
+  $('btnManageImport').onclick = () => $('fileImportJson').click();
+  $('fileImportJson').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const text = await file.text();
+    const res = ST.importPackJson(text);
+    if (!res.ok) { showToast(res.msg); return; }
+    M.packId = res.pack.id;
+    renderManageView();
+    showToast(`「${res.pack.name}」 꾸러미를 가져왔어요`);
+  };
+
+  $('btnManageBack').onclick = () => { showView('home'); renderHome(); };
+
+  /* ═══════════════════════════════════════════
+     5. 인쇄 미리보기 (낱말 카드 · 자모 조합 학습지 · AAC 의사소통판)
+     ═══════════════════════════════════════════ */
+  let printMode = 'cards';
+  $('btnManagePrint').onclick = () => {
+    const pack = currentManagedPack();
+    if (!pack || !pack.words.length) { showToast('인쇄할 낱말이 없어요'); return; }
+    $('printModal').hidden = false;
+    renderPrintPreview(pack);
+  };
+
+  $('printModeTabs').onclick = e => {
+    const btn = e.target.closest('[data-pm]');
+    if (!btn) return;
+    printMode = btn.dataset.pm;
+    $('printModeTabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderPrintPreview(currentManagedPack());
+  };
+
+  function renderPrintPreview(pack) {
+    const body = $('printSheetBody');
+    if (printMode === 'cards') {
+      body.innerHTML = `<h3 style="margin:0 0 12px">✂️ ${esc(pack.name)} — 뜯어 쓰는 낱말 카드</h3>
+        <div class="print-grid-cards">${pack.words.map(w =>
+          `<div class="print-card"><div class="print-card-pic">${visualHtml(w)}</div><div class="print-card-word">${esc(w.word)}</div></div>`
+        ).join('')}</div>`;
+    } else if (printMode === 'sheet') {
+      body.innerHTML = `<h3 style="margin:0 0 12px">✏️ ${esc(pack.name)} — 자모 조합 학습지</h3>
+        <div class="print-sheet-rows">${pack.words.map(w => {
+          const syls = HE.syllables(w.word);
+          const jamoList = [];
+          syls.forEach(s => { jamoList.push(s.c, s.v); if (s.f) jamoList.push(s.f); });
+          return `<div class="print-sheet-row">
+            <div class="print-card-pic" style="width:64px;height:64px;font-size:44px">${visualHtml(w)}</div>
+            <div><b style="font-size:24px">${esc(w.word)}</b><div style="font-size:13px;color:#6B7280">자모: ${jamoList.join(' + ')}</div></div>
+            <div class="print-jamo-boxes">${syls.map(s => `<div class="print-jamo-box">${esc(s.ch)}</div>`).join('')}</div>
+          </div>`;
+        }).join('')}</div>`;
+    } else {
+      body.innerHTML = `<h3 style="margin:0 0 12px">💬 ${esc(pack.name)} — AAC 의사소통판</h3>
+        <div class="aac-board">
+          <div class="aac-sentence-bar">
+            <span class="aac-frame-pill">⭕ 예</span>
+            <span class="aac-frame-pill">❌ 아니요</span>
+            <span class="aac-frame-pill">🙋 도와주세요</span>
+            <span class="aac-frame-pill">🤲 ○○ 주세요</span>
+            <span class="aac-frame-pill">🚶 ○○ 가고 싶어요</span>
+          </div>
+          <div class="print-grid-cards">${pack.words.slice(0, 12).map(w =>
+            `<div class="print-card" style="border-style:solid;border-color:#93C5FD"><div class="print-card-pic">${visualHtml(w)}</div><div class="print-card-word" style="font-size:22px">${esc(w.word)}</div></div>`
+          ).join('')}</div>
+        </div>`;
+    }
+  }
+
+  $('btnDoPrint').onclick = () => window.print();
+  $('btnClosePrint').onclick = () => { $('printModal').hidden = true; };
+
+  /* ═══════════════════════════════════════════
+     6. 기록 보기 & 교사 세부 설정 모달
+     ═══════════════════════════════════════════ */
+  function openLogsView() {
+    showView('logs');
+    const logs = ST.getLogs();
+    if (!logs.length) {
+      $('logsSummary').innerHTML = '';
+      $('logsTableWrap').innerHTML = '<p class="helper-text">아직 학습 기록이 없어요. 낱말 꾸러미를 끝까지 해 보면 여기에 저장돼요.</p>';
+      return;
+    }
+    const avgAcc = Math.round(logs.reduce((s, r) => s + (r.accuracy || 0), 0) / logs.length);
+    const missedTotal = {};
+    logs.forEach(r => Object.keys(r.missed || {}).forEach(k => { missedTotal[k] = (missedTotal[k] || 0) + r.missed[k]; }));
+    const topMissed = Object.keys(missedTotal).sort((a, b) => missedTotal[b] - missedTotal[a]).slice(0, 5);
+
+    $('logsSummary').innerHTML = `
+      <div class="log-stat">총 학습 <b>${logs.length}회</b></div>
+      <div class="log-stat">평균 스스로 해결 <b>${avgAcc}%</b></div>
+      <div class="log-stat">자주 놓친 자모 <b>${topMissed.length ? topMissed.join(', ') : '없음'}</b></div>`;
+
+    $('logsTableWrap').innerHTML = `<table class="logs-table">
+      <thead><tr><th>날짜</th><th>꾸러미</th><th>지원 단계</th><th>낱말 수</th><th>별</th><th>정확도</th></tr></thead>
+      <tbody>${logs.map(r => {
+        const d = new Date(r.date);
+        const ds = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return `<tr><td>${ds}</td><td>${esc(r.packName)}</td><td>${r.supportLevel}단계</td><td>${r.totalWords}개</td><td style="color:#F59E0B">${'★'.repeat(r.stars || 1)}</td><td>${r.accuracy}%</td></tr>`;
+      }).join('')}</tbody></table>`;
+  }
+
+  $('btnLogsBack').onclick = () => { showView('home'); renderHome(); };
+  $('btnClearLogs').onclick = () => {
+    if (!window.confirm('이 기기의 학습 기록을 모두 지울까요?')) return;
+    ST.clearLogs();
+    openLogsView();
+    showToast('기록을 지웠어요');
+  };
+
+  function openSettingsModal() {
+    settings = ST.getSettings();
+    $('chkRequireConfirm').checked = !!settings.requireConfirm;
+    $('selHintSec').value = String(settings.hintSec || 6);
+    $('chkSoundOn').checked = !!settings.soundOn;
+    $('settingsModal').hidden = false;
+  }
+
+  $('btnOpenSettings').onclick = openSettingsModal;
+  $('btnCloseSettings').onclick = () => { $('settingsModal').hidden = true; };
+  $('btnSaveSettings').onclick = () => {
+    settings = ST.saveSettings({
+      requireConfirm: $('chkRequireConfirm').checked,
+      hintSec: Number($('selHintSec').value) || 6,
+      soundOn: $('chkSoundOn').checked
+    });
+    HE.Audio.setEnabled(settings.soundOn);
+    updateSoundBtn();
+    $('settingsModal').hidden = true;
+    showToast('교사 설정을 저장했어요');
+    if (!$('viewLearn').hidden && currentRole()) renderPicker();
+  };
+
+  // 초기 렌더링
+  renderHome();
 })(window);
