@@ -94,6 +94,7 @@
   .lk-gear { width: 32px; height: 32px; font-size: 16px; }
   .lk-b { flex-direction: column; gap: 0; font-size: 16px; padding: 2px 4px; }
   .lk-b.name { font-size: 15px; }
+  .lk-b.name.has-pl { flex-wrap: nowrap; justify-content: center; } .lk-b.name .lk-pl { flex-basis: auto; font-size: 12px; } /* 세로로 쌓을 때 줄바꿈이 켜져 있으면 「단계 바꾸기」가 옆 단추 위로 넘쳤어요 */
 }
 /* 낮은 화면(폰 가로): 가운데를 넉넉히 */
 @media (max-height: 520px) {

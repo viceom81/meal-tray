@@ -11,7 +11,9 @@
 (function () {
   'use strict';
   var ROOTS = '.jmth, .jmof, .jmdu, .gl-ov, .ga-ov';
-  var CLOSERS = '[data-act="close"], .gl-x, [data-ga="close"]';
+  var CLOSERS = '[data-act="close"], .gl-x, [data-ga="close"], .m-x';
+  var BOXES = '#modal:not([hidden]) > #modalBox';   // 세로로 든 폰: 달력·날씨 같은 보통 창에도 아래에 「닫기」를 띄우고, 창의 ✕ 는 머리 줄을 가리지 않게 작게(html.ms-pill)
+  function upright() { return window.innerWidth < 760 && window.innerHeight > window.innerWidth; }
   var TEXT_CLOSE = '[data-act="panelclose"], [data-act="setclose"], [data-act="settings-close"]';   // 글자 「닫기」가 이미 있는 속 창
   var btn = null;
   function smallTouch() {
@@ -23,7 +25,7 @@
   }
   function visible(el) { return !!el && el.getClientRects().length > 0; }
   function openRoot() {
-    var list = document.querySelectorAll(ROOTS), i, r;
+    var list = document.querySelectorAll(smallTouch() && upright() && !document.documentElement.classList.contains('sf-on') ? ROOTS + ', ' + BOXES : ROOTS), i, r;
     for (i = list.length - 1; i >= 0; i--) {
       r = list[i];
       if (!r.hidden && r.getClientRects().length && r.querySelector(CLOSERS)) return r;
@@ -102,6 +104,7 @@
     raf = 0;
     var big = bigMode();
     document.documentElement.classList.toggle('ms-big', big);
+    if (big) document.documentElement.classList.remove('ms-pill');
     if (big) { var st0 = document.getElementById('stage'), r0 = st0 && st0.getBoundingClientRect(), s0 = r0 && r0.width ? r0.width / (st0.offsetWidth || 1920) : 1, v = Math.round(88 * s0) + 'px'; if (document.documentElement.style.getPropertyValue('--ms-room-v') !== v) document.documentElement.style.setProperty('--ms-room-v', v); }
     if (big) {
       var t = bigTarget(), show = !!t;
@@ -113,29 +116,55 @@
     if (strip) strip.hidden = true;
     if (btn && btn.classList.contains('big')) btn.classList.remove('big');
     var r = smallTouch() ? openRoot() : null, on = !!r && !hasTextClose(r);
-    if (on || btn) ensure().hidden = !on;
-    if (btn && on) lift();
+    var list = r ? boxes(r) : [], hint = hintUnder(r, list);
+    if (!on) document.documentElement.classList.remove('ms-pill');
+    if (!on && !btn) return;
+    ensure();
+    if (on) { if (btn.hidden) btn.hidden = false; if (!lift(r, list, hint) && seenX(r)) on = false; }   // 크기를 재려면 먼저 보여야 해요
+    if (btn.hidden === on) btn.hidden = !on;
+    document.documentElement.classList.toggle('ms-pill', on && r.id === 'modalBox');
   }
-  // 폰 세로 화면 아래의 안내 띠(#mobHint)가 보이면 「닫기」는 그 띠 바로 위로 올려요(띠를 가리지 않게).
-  // 가로로 든 폰: 아래 줄 단추(앞 단계·다음 단계 …)와 겹치지 않는 빈 자리를 골라요(왼쪽 아래 → 왼쪽 가운데 → 오른쪽 가운데 → 아래 가운데)
-  function lift() {
-    var h = document.getElementById('mobHint'), r = h && !h.hidden && h.getClientRects().length ? h.getBoundingClientRect() : null;
-    btn.style.bottom = r && r.height ? Math.round(window.innerHeight - r.top + 8) + 'px' : '';
-    btn.style.left = btn.style.top = btn.style.transform = '';
-    if (!(window.matchMedia && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)) return;
-    var root = openRoot(); if (!root) return;
-    var w = btn.offsetWidth || 84, hh = btn.offsetHeight || 36, W = window.innerWidth, H = window.innerHeight, m = 6;
-    var cand = [[m, H - hh - m], [m, (H - hh) / 2], [W - w - m, (H - hh) / 2], [(W - w) / 2, H - hh - m]];
-    var things = root.querySelectorAll('button, .th-flag, .th-banner, .th-card, .th-wrap, .th-zoomcol, .th-q, .th-demo, .th-target');
-    function free(x, y) {
-      for (var i = 0; i < things.length; i++) {
-        var t = things[i]; if (t === btn || !t.getClientRects().length) continue;
-        var q = t.getBoundingClientRect(); if (!q.width || !q.height) continue;
-        if (x < q.right && q.left < x + w && y < q.bottom && q.top < y + hh) return false;
-      }
-      return true;
+  // 작은 터치 화면에서 떠 있는 두 가지(「가로로 돌리면」 안내 띠 #mobHint · 「닫기」)는 활동 창의 단추·그림을 가리지 않아요(2026-12-23).
+  //  · 안내 띠: 창의 단추를 덮게 되면 그 창이 열려 있는 동안만 숨겨요(.mh-under). 빈 자리면 그대로 보여요.
+  //  · 「닫기」: 비어 있는 자리에만 놓아요. 빈 자리가 하나도 없으면 숨겨요 — 창 오른쪽 위 ✕ 가 보일 때만요(닫을 길은 늘 하나 이상).
+  var THINGS = 'button, a[href], [role="button"], .th-flag, .th-banner, .th-card, .th-wrap, .th-zoomcol, .th-q, .th-demo, .th-target';
+  function boxes(root) {   // 창 밖으로 잘려 안 보이는 부분(굴려야 나오는 카드)은 세지 않아요
+    var l = root.querySelectorAll(THINGS), out = [], i, q, c = root.id === 'modalBox' ? root.getBoundingClientRect() : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    for (i = 0; i < l.length; i++) {
+      if (l[i] === btn || !l[i].getClientRects().length) continue;
+      q = l[i].getBoundingClientRect(); q = { left: Math.max(q.left, c.left), top: Math.max(q.top, c.top), right: Math.min(q.right, c.right), bottom: Math.min(q.bottom, c.bottom) };
+      if (q.right - q.left > 0 && q.bottom - q.top > 0 && getComputedStyle(l[i]).visibility !== 'hidden') out.push(q);
     }
-    for (var k = 0; k < cand.length; k++) if (free(cand[k][0], cand[k][1])) { btn.style.left = Math.round(cand[k][0]) + 'px'; btn.style.top = Math.round(cand[k][1]) + 'px'; btn.style.bottom = 'auto'; btn.style.transform = 'none'; return; }
+    return out;
+  }
+  function clear(list, x, y, w, h) {
+    for (var i = 0; i < list.length; i++) { var q = list[i]; if (x < q.right && q.left < x + w && y < q.bottom && q.top < y + h) return false; }
+    return true;
+  }
+  function hintUnder(root, list) {
+    var h = document.getElementById('mobHint'); if (!h) return null;
+    var was = h.classList.contains('mh-under'), r, hide = false;
+    if (root && !h.hidden) {
+      if (was) h.classList.remove('mh-under');
+      r = h.getBoundingClientRect(); hide = !!r.height && !clear(list, r.left, r.top, r.width, r.height);
+      if (was || hide) h.classList.toggle('mh-under', hide);
+    } else if (was) h.classList.remove('mh-under');
+    return root && !hide && r && r.height ? r : null;
+  }
+  function lift(root, list, hint) {   // 놓을 자리가 있으면 true
+    var W = window.innerWidth, H = window.innerHeight, m = 6, w = btn.offsetWidth || 96, hh = btn.offsetHeight || 40;
+    var low = hint ? hint.top - 8 : H - m, land = W > H;
+    var cand = land ? [[m, low - hh], [m, (H - hh) / 2], [W - w - m, (H - hh) / 2], [(W - w) / 2, low - hh]] : [[(W - w) / 2, low - hh], [m, low - hh], [W - w - m, low - hh]];
+    for (var k = 0; k < cand.length; k++) if (clear(list, cand[k][0], cand[k][1], w, hh)) {
+      btn.style.left = Math.round(cand[k][0]) + 'px'; btn.style.top = Math.round(cand[k][1]) + 'px'; btn.style.bottom = 'auto'; btn.style.transform = 'none'; return true;
+    }
+    btn.style.left = btn.style.top = btn.style.bottom = btn.style.transform = '';
+    return false;
+  }
+  function seenX(root) {   // 창의 ✕ 가 화면 안에 눌리는 크기로 보이나
+    var l = root.querySelectorAll(CLOSERS), i, q;
+    for (i = 0; i < l.length; i++) { q = l[i].getBoundingClientRect(); if (q.width >= 24 && q.height >= 24 && q.top >= 0 && q.left >= 0 && q.right <= window.innerWidth + 1 && q.bottom <= window.innerHeight + 1) return true; }
+    return false;
   }
   function sched() { if (!raf) raf = requestAnimationFrame(sync); }
   new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });

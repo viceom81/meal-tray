@@ -18,6 +18,10 @@
     ) { min-width: var(--jm-need, 0px); min-height: var(--jm-need, 0px); }
   /* 작은 둥근 ✕ 는 정사각을 지켜요 */
   html:not([data-touchmin="off"]) #stage :is(.m-x, .gl-x, .st-x, .tl-x, .ttu-x, .lk-x, .btd-x, .snd-x, .do-cx) { flex: none; }
+  /* 커진 ✕ 만큼 머리 줄 오른쪽도 비워요(가로로 든 폰의 달력 톱니가 ✕ 밑에 깔리지 않게) */
+  html:not(.ms-pill):not([data-touchmin="off"]) #stage .modal-box .cb-head { padding-right: max(86px, calc(var(--jm-need, 0px) + 14px)); }
+  /* 세로로 든 폰에서 아래 「✕ 닫기」(js/modal-safe.js)가 나와 있으면 창의 ✕ 는 머리 줄 높이만큼만(제목·단추를 가리지 않게) */
+  html.ms-pill:not([data-touchmin="off"]) #stage #modalBox .m-x { min-width: 0; min-height: 0; }
   /* 하단 바: 단추가 커진 만큼 바도 커져요(아래쪽 기준이라 위로 자라요) */
   html:not([data-touchmin="off"]) #bar { height: max(92px, calc(var(--jm-need, 0px) + 10px)); }
   html:not([data-touchmin="off"]) #bar .bar-btn { height: max(84px, var(--jm-need, 0px)); }
