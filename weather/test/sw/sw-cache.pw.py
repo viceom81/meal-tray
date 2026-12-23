@@ -200,6 +200,9 @@ async def main():
             noerr(errs, '(8)'); await pg.close(); await offline_windows(c, '(8)'); await c.close()
             shutil.rmtree(W); shutil.copytree(os.path.join(SRC, 'weather'), W, ignore=shutil.ignore_patterns('test', 'docs', 'devnotes', '*.md')); BASE_TXT.clear()
         if on('0'):
+            # 저장소의 지문표는 이제 늘 채워져 있어요 → 임시 복사본의 표만 비워서 「표가 빈 상태」를 만들어요(뒤의 bump 가 다시 채워요)
+            mp = os.path.join(W, 'asset-map.json'); j = json.load(open(mp, encoding='utf-8')); check(len(j['files']) > 100, '(0) 저장소의 지문표가 채워져 있음(%d개)' % len(j['files']))
+            j['files'] = {}; json.dump(j, open(mp, 'w', encoding='utf-8'), ensure_ascii=False)
             c = await ctx(); errs = []; pg = await visit(c, errs=errs); await warm(pg); await pg.close(); reset()
             pg = await visit(c, errs=errs); await pg.wait_for_timeout(1500); keys = await pg.evaluate(KEYS)
             check(not any('js/app.js?v=h' in k for k in keys) and any('js/app.js?v=' in k for k in keys), '(0) 지문표가 비어 있으면 주소 그대로 보관하고 인터넷 먼저')

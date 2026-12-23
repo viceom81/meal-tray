@@ -30,6 +30,7 @@ NO_SCHED = {'v': False}
 def serve(route):
     u = unquote(route.request.url.split('?')[0].replace('http://wt.test', '')); fp = ROOT + u
     if os.path.isdir(fp): fp = os.path.join(fp, 'index.html')
+    if NO_SCHED['v'] and '/data/schedule/' in u: route.fulfill(status=404, body='nf'); return   # 「소식 없음」: 미리 만든 학사일정 파일도 없는 것으로(화면은 이 파일을 나이스보다 먼저 봐요)
     if not os.path.isfile(fp): route.fulfill(status=404, body='nf'); return
     route.fulfill(status=200, body=open(fp, 'rb').read(), content_type=mimetypes.guess_type(fp)[0] or 'application/octet-stream')
 def gas(route): route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'rev': 'r1', 'c': {}, 'notes': [], 'msgs': [], 'registered': False}))

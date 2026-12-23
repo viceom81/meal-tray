@@ -95,10 +95,11 @@ with sync_playwright() as p:
             if a['n']:
                 stub = pg.evaluate("!!JMHangulFlip.button.__stub")
                 pg.evaluate("window.__hh=[]")
-                if sel == '.hh-mount' and not stub: pg.locator(sel + ' [data-m=big]:not([hidden]):visible').first.click()  # 펼친 줄·접힌 줄 두 개 중 보이는 것
+                if sel == '.hh-mount' and not stub: pg.click(sel + ' .hfw-go')  # v2 작은 위젯의 「가+ 만들기」 단추
+                elif a['ov']: pg.evaluate("s=>document.querySelector(s).click()", sel + ' button')  # 가려진 것은 위에서 FAIL 로 알렸어요 → 나머지 점검은 이어서
                 else: pg.click(sel + ' button')
                 pg.wait_for_timeout(200 if stub else 1200)
-                if stub or sel == '.hh-mount':  # 위젯의 ⤢ 크게 = 우리 openWords(시험에서는 open 을 기록)
+                if stub or sel == '.hh-mount':  # 위젯의 「가+ 만들기」 = 우리 openWords(시험에서는 open 을 기록)
                     got = pg.evaluate("window.__hh.slice(-1)[0]||null")
                     if sel == '.hh-mount': check(got and got.get('startWord') == '월요일', '%s %s 크게 하면 그 요일부터 %s' % (tg, nm, got))
                     check(got and got['words'] == prov, '%s %s 누르면 「%s」 낱말로 열림 %s' % (tg, nm, prov, got))
