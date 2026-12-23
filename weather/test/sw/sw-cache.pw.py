@@ -182,7 +182,7 @@ async def main():
             subprocess.run('git archive %s weather | tar -x -C %s' % (OLD, TMP), shell=True, cwd=SRC, check=True); vo = app_v()
             c = await ctx(); pg = await c.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
-            await pg.goto(BASE + Q); await pg.wait_for_function('navigator.serviceWorker.controller', timeout=30000); await pg.wait_for_timeout(16000)   # 켜진 뒤 5초의 자동 확인이 지나고 10초 넘게
+            await pg.goto(BASE + Q); await pg.wait_for_function('navigator.serviceWorker.controller', timeout=30000); await pg.wait_for_timeout(21000)   # 켜진 뒤 10초의 자동 확인이 지나고 10초 넘게
             shutil.rmtree(W); os.rename(keep, W); mark('A'); bump(); vn = app_v()
             await pg.evaluate("window.dispatchEvent(new Event('online'))")
             ok = await moved(pg, vn); m = await pg.evaluate(MARKS) if ok else {}

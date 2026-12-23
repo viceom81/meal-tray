@@ -828,6 +828,7 @@
       S.suspendTimer = setTimeout(() => { if (allOff() && S.ctx && S.ctx.state === 'running') S.ctx.suspend().catch(() => {}); }, 450);
     } else {
       resumeCtx().then(syncAmbient);
+      schedulePreload(); // 꺼 둔 채 시작했다가 켜면 그때 미리 받아요(이미 받은 것은 다시 받지 않아요)
     }
   }
   function configure(p) {
