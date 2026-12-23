@@ -14,3 +14,11 @@ test('상황판·급식판은 앱 모양(styles.css)을 그대로 부르지 않�
   const js = fs.readFileSync(new URL('../../weather/js/hangul-flip.js', import.meta.url), 'utf8');
   assert.ok(js.includes('css/embed.css') && !js.includes("'css/styles.css"));
 });
+test('교실에 켜 둔 옛 화면(esc 없는 hangul-flip.js)에서도 새 hangul-embed.js 가 돌아요', () => {
+  const src = fs.readFileSync(new URL('../js/hangul-embed.js', import.meta.url), 'utf8');
+  for (const flip of [undefined, {}, { esc: () => 'E' }]) {
+    const doc = { createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/</g, '&lt;'); } }), getElementById: () => null };
+    const w = { JMHangulFlip: flip }; new Function('window', 'document', src.replace(/\}\)\(window\);\s*$/, 'window.__esc = esc; })(window);'))(w, doc);
+    assert.equal(typeof w.__esc, 'function'); assert.ok(!w.__esc('<b>"').includes('<b'));
+  }
+});

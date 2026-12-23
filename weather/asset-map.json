@@ -1,6 +1,6 @@
 {
 "_": "상황판 파일 지문표 — 손으로 고치지 않아요(tools/bump-version.mjs 가 새로 쓰고 sw.js 가 읽어요)",
-"v": "20261223-48",
+"v": "20261223-49",
 "files": {
 "bar/icons/btn_break.svg":"b7eb4a8a",
 "bar/icons/btn_brush.svg":"4ad03739",
@@ -839,8 +839,8 @@
 "js/admin.js":"b3336637",
 "js/anim-cards.js":"3fffd2d0",
 "js/api/config.js":"c481d36a",
-"js/api/weather-data-bridge.js":"08f90b2f",
-"js/api/weather-data.js":"fdd58c9b",
+"js/api/weather-data-bridge.js":"48fa6dd3",
+"js/api/weather-data.js":"b3aedcff",
 "js/app-badge.js":"4226ee06",
 "js/app-install.js":"e5703e35",
 "js/app.js":"5a3ce513",

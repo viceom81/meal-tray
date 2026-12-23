@@ -7,7 +7,9 @@
 (function (global) {
   'use strict';
 
-  const esc = global.JMHangulFlip.esc; // 이 파일은 weather/js/hangul-flip.js 가 불러요(같은 함수를 두 벌 두지 않아요)
+  // 이 파일은 weather/js/hangul-flip.js 가 불러요. 교실에 켜 둔 옛 화면(esc 를 안 내주는 옛 hangul-flip.js)이 이 새 파일을 받아도 열리게 대신할 것을 둬요
+  const esc = (global.JMHangulFlip && global.JMHangulFlip.esc) || (global.JMUtil && global.JMUtil.esc) ||
+    (s => { const i = document.createElement('i'); i.textContent = s == null ? '' : s; return i.innerHTML.replace(/"/g, '&quot;'); });
 
   function injectEmbedCss() {
     if (document.getElementById('hgv2-embed-css')) return;
