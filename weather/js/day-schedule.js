@@ -38,7 +38,7 @@ function courseId(cls) { return cls ? cls.course : (SHARED_TO_COURSE[TT.sharedCo
 function ic(name) { try { return TT.subjectIcon(name); } catch (e) { return null; } }
 const KIND_NAME = { arrive: '등교·조회', lunch: '점심', leave: '하교' };
 async function loadDay(at) {
-  const cls = TT.getClass(), course = courseId(cls), bell = TT.bellTable(course);
+  const cls = TT.getClass(), course = courseId(cls), bell = TT.bellTable(course, at);
   const off = B().offDay ? B().offDay(at) : (at.getDay() % 6 === 0 ? '주말' : '');
   let day = null;
   if (cls) { try { day = await TT.getDay(cls, at, { isOffDay: (d) => (B().offDay ? B().offDay(d) : (d.getDay() % 6 === 0 ? '주말' : '')) }); } catch (e) { day = null; } }
@@ -119,7 +119,8 @@ function cardHTML(b, i, times) {
     (tb ? '<span class="dsc-tbgo" role="link" tabindex="0" data-tblink="' + esc(tb.link) + '">' + esc(tb.btnText) + '</span>' : '') +
     '<span class="dsc-tm"' + (times ? '' : ' hidden') + '>' + esc(ampm(b.startMin)) + '</span></button>';
 }
-let cur = null; // { D, timer, S }
+let cur = null; // { D, S }
+let tick = 0;   // 15초마다 「지금」 옮기기(늘 하나만)
 async function open(_opts) {
   document.dispatchEvent(new CustomEvent('jm-usage', { detail: { type: 'day_schedule', detail: 'open' } }));
   const b = B(); if (!b.openModal) return;
@@ -153,8 +154,8 @@ async function open(_opts) {
   cur = { D, S: null, times, layout, lastSay: '' };
   bindBox(box, D);
   update(true);
-  clearInterval(cur.timer);
-  cur.timer = setInterval(() => { if (!b.modalName || b.modalName() !== 'dayschedule' || !$('modalBox') || !$('modalBox').querySelector('.dsc-cards')) { clearInterval(cur && cur.timer); cur = null; return; } update(false); }, 15000);
+  clearInterval(tick);
+  tick = setInterval(() => { if (!b.modalName || b.modalName() !== 'dayschedule' || !$('modalBox') || !$('modalBox').querySelector('.dsc-cards')) { clearInterval(tick); tick = 0; cur = null; return; } update(false); }, 15000);
   if (b.chime) b.chime();
   setTimeout(() => { if (cur && b.sayOn && b.sayOn() && cur.lastSay) b.speak(cur.lastSay); }, 800);
 }

@@ -267,7 +267,8 @@
       key(e);
     }
     if (!box.classList.contains('sf-box')) TABS.forEach(function (t) { draw(t.id); }); // 창 높이가 내용에 따라 달라지는 옛 틀에서만 한꺼번에 그려요. 한 틀(sf-box)은 창 크기가 정해져 있어서 누른 탭만 그려요(더 빨리 열려요)
-    box.addEventListener('keydown', key);
+    if (box._wxtKey) box.removeEventListener('keydown', box._wxtKey); // 늘 같은 칸이라 앞 창의 것이 쌓이지 않게
+    box._wxtKey = key; box.addEventListener('keydown', key);
     document.addEventListener('keydown', docKey);
     show('now', false); // 늘 「지금」부터
   }

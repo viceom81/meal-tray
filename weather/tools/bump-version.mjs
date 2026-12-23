@@ -39,6 +39,8 @@ const RE_OUT = /(\.\.\/weather\/[^"'\s?#]+\?v=)\d{8}-\d+/g;
 // 지문표에 넣는 것: 서비스 워커(sw.js)의 FIRST 와 같은 종류. 빼는 폴더: 화면이 받지 않는 것 · 자기 워커가 따로 있는 관리자 앱 · 번호 없이도 바뀔 수 있는 자료 그림(pbs)
 const MAP = 'asset-map.json', HASHABLE = /\.(?:css|m?js|png|jpe?g|webp|gif|svg|ico|woff2?)$/i;
 const MAP_SKIP = new Set(['test', 'tools', 'docs', 'notices-backend', 'mockup', 'admin', 'devnotes', 'pbs', 'node_modules']);
+// 상황판 안에서 늦게 받는 글자 짝꿍 파일(js/hangul-flip.js 가 불러요 · sw.js 의 isHangul 과 같은 목록). 고치고 번호를 안 올리면 --check 가 알려 줘요
+const HANGUL = ['css/embed.css', 'js/curriculum-words.js', 'js/hangul-embed.js', 'js/hangul-engine.js', 'js/store.js'].map(f => '../hangul/' + f).filter(f => existsSync(join(ROOT, f)));
 function buildMap() {
   const files = {}, list = [];
   (function walk(dir) {
@@ -48,7 +50,7 @@ function buildMap() {
       if (e.isDirectory()) { if (dir || !MAP_SKIP.has(e.name)) walk(rel); } else if (HASHABLE.test(e.name) && rel !== 'sw.js') list.push(rel);
     }
   })('');
-  for (const f of list.sort()) files[f] = createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
+  for (const f of HANGUL.concat(list).sort()) files[f] = createHash('sha1').update(readFileSync(join(ROOT, f))).digest('hex').slice(0, 8);
   return files;
 }
 

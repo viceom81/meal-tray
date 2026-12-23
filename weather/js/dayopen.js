@@ -1133,6 +1133,7 @@
     try { if (B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     ['.jmof [data-act="close"]', '.jmwq [data-act="close"]', '.jmcal [data-act="close"]', '.jmth [data-act="close"]', '#songFs .sng-fx', '#lunchFs .lnc-fx'].forEach(click);
     try { if (global.JMTray && JMTray.isOpen && JMTray.isOpen()) JMTray.close(); } catch (e) {}
+    try { if (global.JMHangulFlip && JMHangulFlip.cancel) JMHangulFlip.cancel(); } catch (e) {} // 받는 중이던 글자 짝꿍이 다음 활동 위로 뒤늦게 뜨지 않게
     closeMeal(); try { if (global.JMMeal && JMMeal.isOpen()) JMMeal.close(); } catch (e) {} closeSite(); closeGal();
     try { if (global.JMGallery && JMGallery.isOpen && JMGallery.isOpen()) JMGallery.close(); } catch (e) {}
     click('.jmdu [data-act="close"]');

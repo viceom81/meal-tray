@@ -16,6 +16,8 @@
     const s = document.createElement('style');
     s.id = 'hgv2-embed-css';
     s.textContent = `
+      html.hf-cover #stage, html.hf-cover #stage *, html.hf-cover #stage *::before, html.hf-cover #stage *::after { visibility: hidden !important; animation-play-state: paused !important; }
+      @media (min-width: 1700px) and (min-height: 900px) { .hgv2-overlay .hgv2-inner { zoom: 1.45; } }
       .hf-root.hgv2-overlay {
         position: fixed; inset: 0; z-index: 99990;
         background: #FFF8EE; color: #3B2F26;
@@ -128,8 +130,11 @@
     return Promise.resolve(normArr(CW.CURRICULUM_PACKS[4].words.slice(0, 8), 'basic'));
   }
 
+  let current = null; // 지금 열린 창(두 번 열리면 앞의 것을 소리·시계·키 듣기까지 깨끗이 닫아요)
+
   function open(host, options) {
     options = options || {};
+    if (current) current.close(true);
     injectEmbedCss();
 
     const HE = global.HangulEngine;
@@ -141,7 +146,12 @@
     document.querySelectorAll('.hf-root.hgv2-overlay').forEach(el => el.remove());
 
     let settings = ST.getSettings();
-    let soundOn = options.soundOn ? !!options.soundOn() : settings.soundOn !== false;
+    // 상황판 관리 화면에서 정한 수준·도움 시간(jm.level.hangul)을 따라요. 창 안에서 바꾸면 거기에도 같이 적어요
+    const rec = (global.JMHangulFlip && global.JMHangulFlip.loadRec && global.JMHangulFlip.loadRec()) || {};
+    const lv0 = Math.round(+options.level || +rec.level || 0);
+    if (lv0 >= 1 && lv0 <= 3) settings = Object.assign({}, settings, { supportLevel: lv0 });
+    if (+rec.hintSec >= 3 && +rec.hintSec <= 60) settings = Object.assign({}, settings, { hintSec: +rec.hintSec });
+    let soundOn = options.soundOn ? !!options.soundOn() : true; // 🔊 단추는 이번에 연 동안만(한 번 끈 것이 계속 남지 않게)
     HE.Audio.setEnabled(soundOn);
 
     const say = text => {
@@ -468,7 +478,7 @@
       } else {
         state.slotWrong++;
         state.missed[ans] = (state.missed[ans] || 0) + 1;
-        HE.Audio.softBump();
+        if (soundOn && typeof options.chime !== 'function') HE.Audio.softBump(); // 상황판이 소리를 맡으면(음소거 포함) 따로 내지 않아요
         if (btn) { btn.classList.remove('wrong-shake'); void btn.offsetWidth; btn.classList.add('wrong-shake'); }
       }
     }
@@ -481,7 +491,7 @@
       const collected = ST.recordBoardWords([item], options.source || '상황판');
       updateCollectBadge();
 
-      HE.Audio.praise();
+      if (typeof options.chime === 'function') ding(); else if (soundOn) HE.Audio.praise();
       renderWordStrip();
       renderSyls();
 
@@ -504,6 +514,7 @@
     function close(silent) {
       if (state.closed) return;
       state.closed = true;
+      if (current && current.root === root) current = null;
       clearTimers();
       try { global.speechSynthesis && global.speechSynthesis.cancel(); } catch (e) {}
       if (state.doneSet.size > 0) {
@@ -532,7 +543,9 @@
       const lvBtn = e.target.closest('[data-lv]');
       if (lvBtn && !state.busy) {
         const lv = Number(lvBtn.dataset.lv);
-        settings = ST.saveSettings({ supportLevel: lv });
+        ST.saveSettings({ supportLevel: lv });
+        settings = Object.assign({}, settings, { supportLevel: lv });
+        try { global.JMHangulFlip.saveRec({ level: lv }); } catch (x) {}
         state.showGhost = lv === 1;
         syncQuickBtns();
         startSyl();
@@ -540,7 +553,8 @@
       }
       const inBtn = e.target.closest('[data-in]');
       if (inBtn && !state.busy) {
-        settings = ST.saveSettings({ inputMode: inBtn.dataset.in });
+        ST.saveSettings({ inputMode: inBtn.dataset.in });
+        settings = Object.assign({}, settings, { inputMode: inBtn.dataset.in });
         syncQuickBtns();
         renderTiles();
         return;
@@ -551,7 +565,6 @@
       if (a === 'close') close();
       else if (a === 'snd') {
         soundOn = !soundOn;
-        settings = ST.saveSettings({ soundOn });
         HE.Audio.setEnabled(soundOn);
         act.textContent = soundOn ? '🔊' : '🔇';
       } else if (a === 'pic') {
@@ -596,7 +609,8 @@
       loadWord();
     });
 
-    return { close, root, state, ready };
+    current = { close, root, state, ready };
+    return current;
   }
 
   global.HangulV2Embed = { open };

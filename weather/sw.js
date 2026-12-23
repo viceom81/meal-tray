@@ -39,9 +39,13 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+// 상황판이 처음 가+ 를 누를 때 받는 글자 짝꿍 파일(../hangul/ 의 다섯 개)도 같이 보관해요. 지문표에는 「../hangul/…」로 적혀 있어요(tools/bump-version.mjs 의 HANGUL 과 같은 목록)
+var HANGUL = SCOPE.pathname.replace(/[^/]+\/$/, 'hangul/');
+function isHangul(p) { return p.indexOf(HANGUL) === 0 && /^(?:css\/embed\.css|js\/(?:hangul-engine|curriculum-words|store|hangul-embed)\.js)$/.test(p.slice(HANGUL.length)); }
 function mine(url) {
   if (url.origin !== self.location.origin) return false;
   var p = url.pathname;
+  if (isHangul(p)) return true;
   if (p.indexOf(SCOPE.pathname) !== 0) return false;
   if (p.indexOf(SCOPE.pathname + 'admin/') === 0) return false;
   return true;
@@ -86,7 +90,7 @@ function bareKept(c, url) {
   });
 }
 function vnum(v) { var m = RE_VER.exec(v || ''); return m ? +m[1] * 100000 + +m[2] : 0; }
-function rel(url) { try { return decodeURIComponent(url.pathname.slice(SCOPE.pathname.length)); } catch (e) { return url.pathname.slice(SCOPE.pathname.length); } }
+function rel(url) { if (isHangul(url.pathname)) return '../hangul/' + url.pathname.slice(HANGUL.length); try { return decodeURIComponent(url.pathname.slice(SCOPE.pathname.length)); } catch (e) { return url.pathname.slice(SCOPE.pathname.length); } }
 
 /* ───── 지문표(asset-map.json): { v: 판 번호, files: { 'js/app.js': 'a1b2c3d4', … } } ───── */
 var MAPS = {}; // 판 번호 → { p: Promise<files|null>, at, ok }

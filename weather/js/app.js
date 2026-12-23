@@ -871,6 +871,7 @@
   function ofData(slot, P) { return { plan: P, date: now(), slot: slot && slot.word ? { word: slot.word, icon: V(slot.icon) } : null, sample: S.board.source !== 'live' }; }
   // 「정이만」「무니만」이면 날씨에 맞는 그 친구 한 명의 그림(img/people)을 보여 줘요. 둘 다면 옷 층 그림(정이·무니 한 쌍).
   function planFigure(K, P, o) {
+    if (window.JMSchool && !JMSchool.has('mascot')) return ''; // 정이·무니가 없는 학교: 빈 그림 칸을 두지 않아요
     var cw = castWho();
     if (cw !== 'both' && o) {
       var src = cw === 'm' ? (o.srcAlt || o.src) : o.src;
@@ -892,12 +893,13 @@
     var DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
     var PR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>';
     var B = function (k, img, t, sub) { return '<button type="button" class="ofm-btn ofm-' + k + '" data-of="' + k + '"><img src="' + V('img/outfit/' + img) + '" alt=""><span><b>' + t + '</b><small>' + sub + '</small></span></button>'; };
-    var html = head('오늘 옷차림') + '<div class="outfit-big"><div class="persons">' + planFigure(K, P, o) + '</div>' +
+    var figs = planFigure(K, P, o);
+    var html = head('오늘 옷차림') + '<div class="outfit-big">' + (figs ? '<div class="persons">' + figs + '</div>' : '') +
       '<div class="ot"><div class="say">' + esc(P.say) + '</div><div class="sub">지금 ' + esc(K.wxOf(P, slot).word) + ' ' + (K.temp(P) == null ? slot.temp : K.temp(P)) + '° · ' + esc(P.names.join(', ')) + '</div>' +
-      (P.special && window.JMDaily && JMDaily.sayFor(P.special) ? '<div class="sub md-sp">' + esc(JMDaily.sayFor(P.special)) + '</div>' : '') +
+      (figs && P.special && window.JMDaily && JMDaily.sayFor(P.special) ? '<div class="sub md-sp">' + esc(JMDaily.sayFor(P.special)) + '</div>' : '') +
       '<div class="extra">' + P.shown.map(function (k) { return '<span class="circ"><img src="' + esc(K.iconUrl(k, 'j')) + '" alt="' + esc(K.labelOf(k)) + '"></span>'; }).join('') + '</div>' +
       '<div class="why">' + K.whyChips(P).map(function (c) { return '<span class="' + c.k + '">' + esc(c.text) + '</span>'; }).join('') + '</div></div></div>' +
-      '<div class="ofm-grid">' + B('dress', 'menu_dress.svg', '오늘 뭐 입을까?', '창밖 보고 · 골라 입고 · 나가 봐요') + B('act', 'menu_activity.svg', '옷 입혀 봐요', '정이·무니에게 옷 입히기') + B('sheet', 'menu_sheet.svg', '옷차림 학습지', '미리 보고 · 인쇄') + B('ppt', 'menu_ppt.svg', '옷차림 PPT', '오늘 수업용 · 내려받기') + '</div>' +
+      '<div class="ofm-grid">' + B('dress', 'menu_dress.svg', '오늘 뭐 입을까?', '창밖 보고 · 골라 입고 · 나가 봐요') + (figs ? B('act', 'menu_activity.svg', '옷 입혀 봐요', '정이·무니에게 옷 입히기') : '') + B('sheet', 'menu_sheet.svg', '옷차림 학습지', '미리 보고 · 인쇄') + B('ppt', 'menu_ppt.svg', '옷차림 PPT', '오늘 수업용 · 내려받기') + '</div>' +
       '<div class="dws-row" id="owsRow" data-mode="dl"><span class="dws-k"><b class="m-dl">학습지</b><b class="m-pr">인쇄할 것</b></span>' +
       '<button type="button" class="dws-b easy" data-lv="easy">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(쉬움)</em></span></button>' +
       '<button type="button" class="dws-b normal" data-lv="normal">' + DL + PR + '<span><span class="m-dl">학습지 내려받기</span><span class="m-pr">학습지 인쇄</span> <em>(보통)</em></span></button>' +
@@ -1434,7 +1436,7 @@
   function reveal() {
     if (S.revealed) return; S.revealed = true;
     document.body.classList.add('ready');
-    if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, S.board ? 500 : 150); }
+    if (window.JMSmooth) { JMSmooth.clearRestored(); setTimeout(JMSmooth.ready, 150); }
   }
   function start() {
     Scene.init(); fit(); tick(); buildLed(); bind();

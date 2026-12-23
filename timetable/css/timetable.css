@@ -80,7 +80,7 @@ h1 b{font-weight:400;color:#00A0DC}
 .foot{padding:4px max(3vw,14px) 40px;color:var(--soft);font-size:15px;max-width:1000px}
 .foot li{margin:3px 0}
 @media(prefers-reduced-motion:reduce){.cell.now,.chip.need{animation:none}}
-@media(max-width:900px){.row{grid-template-columns:84px repeat(5,minmax(120px,1fr))}.cell img{width:40px;height:40px}.cell .nm b{font-size:24px}}
+@media(max-width:900px){.row{grid-template-columns:84px repeat(5,minmax(120px,1fr))}.cell img{width:40px;height:40px}.cell{padding:6px 8px;gap:6px}.cell .nm b{font-size:22px}.cell .nm b.long{font-size:17px}.cell .nm b.xlong{font-size:15px}}
 
 /* ---------- 인쇄(학습지·과목 카드) ---------- */
 #printArea{display:none}

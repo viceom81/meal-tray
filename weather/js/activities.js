@@ -62,7 +62,7 @@
     avail: function () { var c = global.WEATHER_CONFIG && WEATHER_CONFIG.thermoAct; return c && c.enabled === false ? '관리 화면에서 꺼져 있어요' : ''; },
     open: function () { return typeof global.openThermoActivity === 'function' ? global.openThermoActivity('dayopen') !== false : false; } });
   R({ id: 'wquiz', name: '오늘 날씨 고르기', short: '날씨 고르기', sub: '날씨 낱말 퀴즈', icon: 'btn_weather.svg', group: '날씨', order: 32, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('quiz'); return true; } });
-  R({ id: 'ofact', name: '옷 입혀 봐요', sub: '옷차림 활동', icon: 'btn_outfit.png', group: '옷', order: 41, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('of_act'); return true; } });
+  if (!global.JMSchool || JMSchool.has('mascot')) R({ id: 'ofact', name: '옷 입혀 봐요', sub: '옷차림 활동', icon: 'btn_outfit.png', group: '옷', order: 41, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('of_act'); return true; } });
   R({ id: 'dress', name: '오늘 뭐 입을까?', sub: '창밖 보고 골라 입기', icon: '../../img/outfit/menu_dress.svg', group: '옷', order: 42, open: feat('dress') });
   R({ id: 'ofsheet', name: '옷차림 학습지', short: '옷 학습지', sub: '인쇄·풀기', icon: 'btn_worksheet.png', group: '옷', order: 43, open: function () { var a = B().act; if (!a || !a.wx) return false; a.wx('of_sheet'); return true; } });
   R({ id: 'ofsheets', name: '옷차림 학습지 모음', short: '옷 학습지 모음', sub: '12종 · 0~5단계', icon: 'btn_worksheet.png', group: '옷', order: 44, open: function () { var w = null; try { w = window.open('worksheet/outfit-sheets.html', 'jm-worksheet'); } catch (e) {} if (!w) location.href = 'worksheet/outfit-sheets.html'; return true; } });

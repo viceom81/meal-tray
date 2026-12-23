@@ -111,7 +111,7 @@
     s = s.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
     // 완성형 한글만 추출
     const w = s.replace(/[^가-힣]/g, '').trim();
-    if (!w || w.length > 10) return '';
+    if (!w || w.length > 16) return '';
     return w;
   }
 

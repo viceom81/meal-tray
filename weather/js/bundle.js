@@ -80,7 +80,7 @@
     { id: 'wx_hours', img: BAR + 'btn_weather.svg', t: '시간별 날씨', s: '하루 날씨를 띠로 봐요', run: function () { A().wx('hours'); } },
     { id: 'wx_sheet', img: BAR + 'btn_worksheet.png', t: '오늘의 날씨 학습지', s: '보고 · 그리고 · 인쇄', run: function () { A().wx('worksheet'); } },
     { sec: '날씨에 맞게 입어요', id: 'of_dress', img: OFT + 'menu_dress.svg', t: '오늘 뭐 입을까?', s: '창밖 보고 · 골라 입고 · 나가 봐요', run: function () { A().wx('of_dress'); } },
-    { id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', run: function () { A().wx('of_act'); } },
+    { id: 'of_act', img: OFT + 'menu_activity.svg', t: '옷 입혀 봐요', s: '정이·무니에게 옷 입히기', when: function () { return !global.JMSchool || JMSchool.has('mascot'); }, run: function () { A().wx('of_act'); } },
     { id: 'of_sheet', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지', s: '미리 보고 · 인쇄', run: function () { A().wx('of_sheet'); } },
     { id: 'of_sheets', img: OFT + 'menu_sheet.svg', t: '옷차림 학습지 모음', s: '12종 · 0~5단계 · 인쇄', run: function () { go('worksheet/outfit-sheets.html'); } },
     { id: 'of_ppt', img: OFT + 'menu_ppt.svg', t: '옷차림 PPT', s: '오늘 수업용 · 내려받기', run: function () { A().wx('of_ppt'); } },
@@ -173,7 +173,9 @@
     log('popup', 'bundle_' + k);
     var cards = cardsOf(k), byId = {};
     cards.forEach(function (c) { byId[c.id] = c; });
-    box.addEventListener('click', function (e) {
+    if (box._bunClick) box.removeEventListener('click', box._bunClick); // #modalBox 는 늘 같은 칸: 앞서 붙인 것을 떼야 한 번 눌러 여러 번 열리지 않아요
+    box.addEventListener('click', box._bunClick = function (e) {
+      if (B().modalName && B().modalName() !== 'bundle') return;
       var lv = e.target.closest('[data-bun-lv]');
       if (lv) { var lk = lv.dataset.bunLvk === 'cal' ? 'cal' : 'tt'; log('btn', 'bundle:' + (lk === 'cal' ? 'cal_act_L' : 'tt_act_L') + lv.dataset.bunLv); if (B().chime) B().chime(); if (lk === 'cal') startCalAct(+lv.dataset.bunLv); else startAct(+lv.dataset.bunLv); return; }
       var b = e.target.closest('[data-bun]'); if (!b) return;

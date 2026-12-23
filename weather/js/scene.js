@@ -346,11 +346,12 @@
     }
     systems.forEach(function (s) { ctx.save(); s.draw(s.a); ctx.restore(); });
     ctx.globalAlpha = 1;
+    if (!systems.length) cv.style.visibility = 'hidden';
     if (!systems.length) { running = false; return; } // 그릴 것이 없으면(흐림·맑음 등) 쉬어요: 빈 판을 매번 지우기만 해도 화면 전체를 다시 합쳐서 느려져요. 날씨가 바뀌면 set() 이 다시 시작해요
     if (OFF && systems.every(function (s) { return s.a === s.target; })) { running = false; return; } // 멈춤 모드: 한 장만 그림
     raf = requestAnimationFrame(frame);
   }
-  function start() { if (running || document.hidden) return; running = true; last = 0; raf = requestAnimationFrame(frame); }
+  function start() { if (running || document.hidden) return; running = true; last = 0; cv.style.visibility = ''; raf = requestAnimationFrame(frame); }
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   function resize(scale) {

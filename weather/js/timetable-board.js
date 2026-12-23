@@ -115,7 +115,8 @@ function bindBox() {
   box.querySelector('[data-tt="bundle"]').addEventListener('click', () => { if (window.JMBundle) JMBundle.open('time'); });
   box.querySelector('[data-tt="change"]').addEventListener('click', () => { B().closeModal(); openSetup({ then: openPopup }); });
   bindTabs(box, 'view');
-  box.addEventListener('click', (e) => { if (e.target.closest('[data-tt="practice"]')) { if (B().chime) B().chime(); openActivity(); } });   // 쉬는 날: 다음 학교 가는 날 시간표로 바로 활동
+  if (box._ttClick) box.removeEventListener('click', box._ttClick); // 늘 같은 칸이라 열 때마다 쌓이지 않게
+  box.addEventListener('click', box._ttClick = (e) => { if (e.target.closest('[data-tt="practice"]')) { if (B().chime) B().chime(); openActivity(); } });   // 쉬는 날: 다음 학교 가는 날 시간표로 바로 활동
 }
 
 // ───────── 교과 선생님: 오늘 내 수업 ─────────

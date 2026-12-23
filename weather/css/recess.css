@@ -12,7 +12,7 @@
 .rc-card .rc-mas { position: relative; flex: 0 0 196px; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .rc-card .rc-img { width: 196px; height: 172px; object-fit: contain; transform-origin: 50% 100%; animation: rc-bounce 2.4s ease-in-out infinite; }
 @keyframes rc-bounce { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.03, .96); } 60% { transform: translateY(-4%) scale(.98, 1.03); } 80% { transform: rotate(-2deg); } }
-.rc-card .rc-bub { position: absolute; left: 2px; top: 10px; max-width: 196px; padding: 6px 14px; border-radius: 22px; background: #FFF; border: 4px solid #FFB45C; color: #8A4B00; font-size: 23px; line-height: 1.15; text-align: center; box-shadow: 0 4px 10px rgba(0, 0, 0, .15); white-space: nowrap; }
+.rc-card .rc-bub { position: absolute; left: 2px; top: 10px; max-width: 196px; padding: 6px 10px; border-radius: 22px; background: #FFF; border: 4px solid #FFB45C; color: #8A4B00; font-size: 20px; line-height: 1.15; text-align: center; box-shadow: 0 4px 10px rgba(0, 0, 0, .15); white-space: nowrap; }
 .rc-card .rc-bub::after { content: ''; position: absolute; left: 44px; bottom: -14px; width: 18px; height: 18px; background: #FFF; border-right: 4px solid #FFB45C; border-bottom: 4px solid #FFB45C; transform: rotate(45deg); }
 .rc-card .rc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .rc-card .rc-head { display: flex; align-items: center; gap: 18px; }

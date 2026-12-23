@@ -334,20 +334,26 @@ const BELL_FALLBACK = {
   mid: [['08:40', '09:00', '등교·조회', 'arrive'], ['09:00', '09:40', '1교시'], ['09:50', '10:30', '2교시'], ['10:40', '11:20', '3교시'], ['11:30', '12:10', '4교시'], ['12:10', '13:00', '점심시간', 'lunch'], ['13:00', '13:40', '5교시'], ['13:50', '14:30', '6교시'], ['14:30', '14:40', '하교 지도', 'leave']]
 };
 /** 과정의 시정표 → [{ kind:'arrive'|'class'|'lunch'|'leave', period, label, start:'9:00', end:'9:40', startMin, endMin }] */
-export function bellTable(course) {
+export function bellTable(course, date) { // date 를 주면 요일마다 마지막 교시가 다른 학교(bell.dayLast · special)는 그날 하교까지만(js/bell.js 의 cutDay 와 같은 규칙)
   const ci = courseInfo(course) || COURSES[0];
   const B = globalThis.WEATHER_CONFIG && globalThis.WEATHER_CONFIG.bell;
-  let src;
+  let src, t = '';
   if (B && B.tables) {
-    let t = (B.courseTable || {})[ci.shared] || ci.bell;
+    t = (B.courseTable || {})[ci.shared] || ci.bell;
     if (B.gradeGroup) { const c = getClass(); if (c && c.course === ci.id && B.gradeGroup[c.grade]) t = B.gradeGroup[c.grade]; } // 학년군마다 점심 자리가 다른 학교(배봉초): 우리 반 학년으로
     src = (B.tables[t] || []).map((r) => [r.from, r.to, r.label, r.kind]);
   }
   if (!src || !src.length) src = BELL_FALLBACK[ci.bell];
-  return src.map(([f, t, label, kind]) => {
+  const rows = src.map(([f, t, label, kind]) => {
     const s = toMin(f), e = toMin(t), m = /^(\d+)교시$/.exec(label || '');
     return { kind: kind || 'class', period: m ? +m[1] : null, label, startMin: s, endMin: e, start: fromMin(s), end: fromMin(e) };
   }).filter((r) => r.startMin != null && r.endMin > r.startMin).sort((a, b) => a.startMin - b.startMin);
+  if (!date || !B || !B.dayLast) return rows;
+  const sp = (B.special || {})[ymd(date).replace(/-/g, '')], last = sp && sp.last ? sp.last : ((B.dayLast[t] || {})[date.getDay()] || 0);
+  const endR = last && rows.find((r) => r.kind === 'class' && r.period === last); if (!endR) return rows;
+  const out = rows.filter((r) => r.kind !== 'leave' && (r.endMin <= endR.endMin || (r.kind === 'lunch' && r.startMin === endR.endMin)));
+  const s = Math.max(...out.map((r) => r.endMin)), e = s + ((B.leave || {}).min || 10);
+  return out.concat({ kind: 'leave', period: null, label: (B.leave || {}).label || '하교', startMin: s, endMin: e, start: fromMin(s), end: fromMin(e) });
 }
 
 // ───────────────────────── 5) 과목 → 그림 ─────────────────────────

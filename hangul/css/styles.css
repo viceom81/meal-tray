@@ -943,6 +943,9 @@ button, input, select {
 .aac-frame-pill { padding: 10px 18px; border-radius: 12px; background: #EFF6FF; border: 2px solid #93C5FD; font-weight: 900; font-size: 18px; }
 
 /* ── 반응형 ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 @media (max-width: 960px) {
   .pack-grid { grid-template-columns: repeat(2, 1fr); }
   .learn-grid { grid-template-columns: 1fr; }

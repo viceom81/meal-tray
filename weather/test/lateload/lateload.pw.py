@@ -89,6 +89,14 @@ async def page(p, q):
     await pg.goto('http://wt.test/weather/?' + ('lt=1' if 'admin=' in q else 'admin=off') + SQ + q, wait_until='commit')
     await pg.wait_for_function('window.__ll && window.__ll.t != null', timeout=30000)
     return b, pg, errs
+async def still(pg, el, bx):   # 메뉴가 미끄러져 올라오는 중이면 화면 안에서 멈출 때까지(움직이는 중에 재면 빈 곳을 눌러요)
+    same = 0
+    for i in range(60):
+        await pg.wait_for_timeout(50); b2 = await el.bounding_box() or bx
+        same = same + 1 if abs(b2['x'] - bx['x']) < 0.5 and abs(b2['y'] - bx['y']) < 0.5 and b2['y'] + b2['height'] / 2 < 1080 else 0
+        bx = b2
+        if same >= 2: break
+    return bx
 async def tap(p, name, q, sel, expect=None, pre=None, instant=False):   # instant: 「핵심」만으로 되는 단추(기다리지 않고 바로)
     if ONLY and ONLY not in name: return
     b, pg, errs = await page(p, q)
@@ -99,6 +107,7 @@ async def tap(p, name, q, sel, expect=None, pre=None, instant=False):   # instan
         el = pg.locator(sel).first
         if not await el.count() or not await el.bounding_box(): check(SCHOOL != '' , name + ': 누를 것이 화면에 없음(' + sel + ')' + (' — 이 학교에는 없는 물건' if SCHOOL else '')); return
         bx = await el.bounding_box()
+        bx = await still(pg, el, bx)
         await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
         held = await pg.evaluate(BIG)
         if instant:
@@ -173,7 +182,7 @@ async def main():
             MISS[0] = 'js/xmas-play.js'; ONCE[0] = once
             b, pg, errs = await page(p, '&bar=open')
             await pg.wait_for_timeout(300)
-            el = pg.locator('.bar-btn[data-id="btn_calendar"]').first; bx = await el.bounding_box(); await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
+            el = pg.locator('.bar-btn[data-id="btn_calendar"]').first; bx = await still(pg, el, await el.bounding_box()); await pg.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + bx['height'] / 2)
             await pg.wait_for_function('JMLate.done', timeout=40000); await pg.wait_for_timeout(1200)
             s = await pg.evaluate("({ f: JMLate.info().failed.map(x => x.split('?')[0]), xmas: !!window.JMXmasPlay, opened: !!(window.JMBoard && JMBoard.modalName()) || !!document.querySelector('.cb-root, [class*=\"calb\"]'), note: !!document.getElementById('jmLateFail') })")
             if once: check(not s['f'] and s['xmas'] and s['opened'] and not s['note'], '(라) 한 번 실패 → 다시 받아 모두 옴 · 붙잡은 누름(달력)도 열림 ' + json.dumps(s))

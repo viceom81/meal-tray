@@ -245,6 +245,9 @@
 :where(.hgv2-overlay) .aac-board { border: 2px solid #3B82F6; border-radius: 16px; padding: 16px; }
 :where(.hgv2-overlay) .aac-sentence-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 :where(.hgv2-overlay) .aac-frame-pill { padding: 10px 18px; border-radius: 12px; background: #EFF6FF; border: 2px solid #93C5FD; font-weight: 900; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) {
+:where(.hgv2-overlay) *, :where(.hgv2-overlay) *::before, :where(.hgv2-overlay) *::after { animation: none !important; transition: none !important; }
+}
 @media (max-width: 960px) {
 :where(.hgv2-overlay) .pack-grid { grid-template-columns: repeat(2, 1fr); }
 :where(.hgv2-overlay) .learn-grid { grid-template-columns: 1fr; }
