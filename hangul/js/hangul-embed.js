@@ -7,7 +7,7 @@
 (function (global) {
   'use strict';
 
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = global.JMHangulFlip.esc; // 이 파일은 weather/js/hangul-flip.js 가 불러요(같은 함수를 두 벌 두지 않아요)
 
   function injectEmbedCss() {
     if (document.getElementById('hgv2-embed-css')) return;
