@@ -3,7 +3,7 @@
 #  ① 그 위치의 낱말로 열리고 ② 수준 1(따라)에서 첫 낱말의 모든 글자·모든 자모가 만들 것(미리 채움 0)인지 — 긴 급식 이름(9글자)도 자르지 않고 통째로
 #  ③ 1920x1080 은 끝까지 눌러 낱말 완성 → 모은 낱말에 담김 → 「다음 낱말」 ④ 844x390 은 첫 글자 뒤 ✕ 로 그만하기 → 상황판·급식판이 원래대로, 담긴 낱말 없음
 #  ⑤ 콘솔 오류 0. 스크린샷은 출력폴더에.
-# ※ v2 에는 「만들 범위」(scope) 고르기·덩어리 쉬기 화면이 없어요. 관리 화면의 위치별 범위 값은 저장만 되고 v2 창은 쓰지 않아요 → 여기서는 수준 1 이 늘 모든 글자를 만드는지로 지켜요.
+# ※ v2 에는 「만들 범위」(scope) 고르기·덩어리 쉬기 화면이 없어요. 예전에 저장한 범위 값이 있어도 v2 창은 쓰지 않아요(관리 화면에서도 뺐어요) → 여기서는 수준 1 이 늘 모든 글자를 만드는지로 지켜요.
 import os, sys, mimetypes, json
 from playwright.sync_api import sync_playwright
 OUT = next((a for a in sys.argv[1:] if not a.startswith('--')), '/tmp/hf-scope-shots')
@@ -58,8 +58,7 @@ def flow(pg, tg, W, first=None):
         check(sorted(start) == list(range(s['n'])) and all(f == [] and k == s['all'][i] for i, (f, k) in start.items()), tg + ' 모든 글자를 처음부터 만들어요(미리 채움 0) ' + json.dumps(start, ensure_ascii=False)[:160])
         check([len(taps.get(i, [])) for i in range(s['n'])] == s['all'], tg + ' 누른 자모 = 낱말의 모든 자모 %d개' % sum(s['all']))
         d = pg.evaluate("[document.querySelectorAll('#hgv2Syls .syl-chip.done').length, document.querySelector('#hgv2DoneWord').textContent]")
-        check(s['word'] in d[1] and d[0] >= s['n'] - 1, tg + ' 칭찬에 낱말 · 글자 줄 「됨」 표시 %d/%d' % (d[0], s['n']))
-        if d[0] < s['n']: print('     참고: 낱말을 다 만들어도 마지막 글자 칸이 「됨」으로 안 바뀌어요(hangul-embed.js onWordDone 이 완성 줄을 보이기 전에 글자 줄을 그려요)')
+        check(s['word'] in d[1] and d[0] == s['n'], tg + ' 칭찬에 낱말 · 글자 줄이 마지막까지 모두 「됨」 %d/%d' % (d[0], s['n']))
         pk = pg.evaluate(PACK); check(s['word'] in pk and len(pk) == len(set(pk)), tg + ' 모은 낱말에 한 번만 담김 ' + ' '.join(pk)); pg.screenshot(path='%s/%s_3done.png' % (OUT, tg))
         pg.click('.hgv2-overlay [data-a="next"]'); pg.wait_for_timeout(300); s2 = pg.evaluate(ST) if s['wi'] + 1 < len(s['words']) else None
         if s2: check(s2['wi'] == s['wi'] + 1 and not s2['done'] and s2['si'] == 0, tg + ' 「다음 낱말」 → 「%s」' % s2['word'])
@@ -95,6 +94,16 @@ with sync_playwright() as p:
             if app == 'tray':   # 다 차린 뒤 메뉴별 「가+」와 같은 길(openWords + startWord)
                 pg.evaluate("JMHangulHooks.openWords('meal', {title:'급식 글자', startWord:'돼지고기김치볶음밥', scope: JMHangulHooks.scopeFor('tray')})")
                 flow(pg, tg + '_long', W, '돼지고기김치볶음밥')
+                # 메뉴 이름에 구분 글자가 있어도 누른 메뉴의 낱말이 열려요(말없이 다른 낱말이 열리지 않게)
+                pg.evaluate("()=>{ const A=JMTrayApp; A.allPlaced=()=>true; A.menus=()=>['요구르트/바나나','김치·깍두기','우유(백색)2.','사과&배','감귤 1/2','쌀밥, 보리밥','없던메뉴'].map(name=>({name})); JMHangulHooks.scan(); }"); pg.wait_for_timeout(300)
+                L = pg.evaluate("[...document.querySelectorAll('.hh-mb')].map(e=>[e.querySelector('.hh-mn').textContent, e.dataset.word, e.getAttribute('aria-label')])")
+                check([x[1] for x in L] == ['요구르트', '김치', '우유', '사과', '감귤', '쌀밥', '없던메뉴'] and all(x[2].startswith(x[0]) for x in L), tg + ' 메뉴 단추: 이름표는 메뉴 그대로, 낱말은 맨 앞 것 ' + str([x[:2] for x in L]))
+                for i, x in enumerate(L):
+                    pg.evaluate("i=>document.querySelectorAll('.hh-mb')[i].click()", i); pg.wait_for_function("window.__inst && __inst.state.syls.length", timeout=20000); w = pg.evaluate(ST)['word']
+                    check(w == x[1], tg + ' 「%s」 단추 → 「%s」 열림' % (x[0], w)); pg.evaluate("__inst.close(); window.__inst = null"); pg.wait_for_timeout(150)
+                for sw, want in (('요구르트/바나나', '요구르트'), ('목록에없는낱말', '목록에없는낱말')):   # 엔진에 바로 줘도
+                    pg.evaluate("w=>JMHangulHooks.openWords('meal', {startWord: w})", sw); pg.wait_for_function("window.__inst && __inst.state.syls.length", timeout=20000); w = pg.evaluate(ST)['word']
+                    check(w == want, tg + ' startWord 「%s」 → 「%s」' % (sw, w)); pg.evaluate("__inst.close(); window.__inst = null"); pg.wait_for_timeout(150)
             e2 = real_errs(errs)
             check(not e2, tg + ' 콘솔 오류 0 ' + str(e2[:3]))
             ctx.close()

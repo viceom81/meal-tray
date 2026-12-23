@@ -4,7 +4,7 @@
 #  · 배치의 정답은 상황판 쪽 계산(js/hangul-logic.js jamoOf)으로 따로 구해 견줘요 — 첫 화면, 틀린 조각을 눌렀을 때, 칸을 채울 때마다
 #  · 틀린 조각은 칸에 들어가지 않고(틀·채운 칸 그대로) 부드럽게 흔들리기만 해요. 맞는 조각은 자기 칸에 그 자모로 들어가고, 다 채우면 완성 글자
 #  · 수준대로: 1 = 모든 칸 비움 + 견본 연하게 · 2 = 빈칸 하나만(나머지는 미리 채움) · 3 = 모든 칸 비움, 견본 없음
-#  · 조각 단추 56px 이상(원터치) · 조각끼리·틀과 안 겹침 · 가로로 넘치지 않음 · 콘솔 오류 0
+#  · 조각 단추 56px 이상(원터치) · 조각끼리·틀과 안 겹침 · 가로로 넘치지 않음 · 첫 화면에서 조각이 모두 보임(폰을 눕혀도) · 위쪽 단추 56px(1920x1080) · 콘솔 오류 0
 # HF_ONLY=big|land|port 로 한 크기만. 예전 v1(끌어 붙이기·다이얼) 판은 2026-12 v2 로 바뀌어 없어졌어요.
 import os, sys, json, mimetypes
 from playwright.sync_api import sync_playwright
@@ -44,7 +44,7 @@ AUDIT = """(()=>{const R=e=>e.getBoundingClientRect(), root=document.querySelect
  const ov=[]; ts.forEach((a,i)=>{ if(hit(R(a),f)) ov.push('틀/'+a.dataset.j); ts.slice(i+1).forEach(b=>{ if(hit(R(a),R(b))) ov.push(a.dataset.j+'/'+b.dataset.j); }); });
  return {n:ts.length, min:Math.round(Math.min(...ts.map(e=>Math.min(R(e).width,R(e).height)))), ov, hs:root.scrollWidth>root.clientWidth+1||ts.some(e=>R(e).right>innerWidth+1||R(e).left<-1), below:ts.filter(e=>R(e).bottom>innerHeight+1).length}})()"""
 NOTE = {}
-def run(pg, tag, shot, mode, lv, first_only):
+def run(pg, tag, shot, mode, lv, first_only, W, H, vt):
     first = True; sig = None; made = []; n_syl = pg.evaluate("__inst.state.syls.length"); wrong = set()
     for _ in range(400):
         r = pg.evaluate(FR)
@@ -61,6 +61,10 @@ def run(pg, tag, shot, mode, lv, first_only):
         if first:
             a = pg.evaluate(AUDIT); first = False
             check(a['n'] >= (4 if mode == 'tile' else 6) and (mode != 'tile' or a['min'] >= 56), tag + ' 조각 %d개·가장 작은 것 %dpx' % (a['n'], a['min']))
+            check(a['below'] == 0, tag + ' 첫 화면에서 조각이 모두 보임(아래로 안 내려가도) %d/%d개 밖' % (a['below'], a['n']))
+            ui = pg.evaluate("[...document.querySelectorAll('.hgv2-bar button, .hgv2-bar a')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [e.textContent.trim().slice(0,6),Math.round(r.height),r.left>=-1&&r.right<=innerWidth+1,e.scrollWidth<=e.clientWidth+2]})")
+            check(all(x[1] >= (56 if W == 1920 else 38) and x[2] and x[3] for x in ui) and len(ui) >= 9, tag + ' 위쪽 단추 크기·안 잘림 ' + str(ui if any(x[1] < 56 for x in ui) and W == 1920 else min(x[1] for x in ui)))
+            check(mode == 'tile' or a['min'] >= {'land': 50, 'low': 40}.get(vt, 56), tag + ' 자모판 단추 %dpx' % a['min'])
             check(not a['ov'] and not a['hs'], tag + ' 겹침·가로 넘침 없음 ' + str(a['ov'][:3]))
             NOTE.setdefault((tag.split()[0], mode), [a['min'], a['below'], a['n']]); pg.screenshot(path='%s/%s-1first.png' % (OUT, shot))
         if key not in wrong:   # 틀린 조각 먼저
@@ -79,9 +83,13 @@ def run(pg, tag, shot, mode, lv, first_only):
             check(g == r['ch'], tag + ' 다 채우면 완성 글자 「%s」' % g)
     else: check(False, tag + ' 낱말이 끝나지 않음 ' + json.dumps(pg.evaluate(FR), ensure_ascii=False))
     check(len(made) == (1 if first_only else n_syl), tag + ' 만든 글자 ' + ''.join(made))
+    if not first_only:
+        pg.wait_for_function("!document.querySelector('#hgv2DoneBar').hidden", timeout=5000); pg.wait_for_timeout(250)
+        e = pg.evaluate("(()=>{const r=document.querySelector('.hgv2-overlay [data-a=next]').getBoundingClientRect();return [document.querySelectorAll('#hgv2Syls .syl-chip.done').length,document.querySelectorAll('#hgv2Syls .syl-chip').length,r.top>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1]})()")
+        check(e[0] == e[1] == n_syl, tag + ' 마지막 글자까지 「됨」 %d/%d' % (e[0], e[1])); check(e[2], tag + ' 「다음 낱말」 단추가 화면 안')
     if not first_only: pg.screenshot(path='%s/%s-3done.png' % (OUT, shot))
 WORDS = ['홍합무국', '감', '우유', '뷔페']
-VPS = [('big', 1920, 1080), ('land', 844, 390), ('port', 540, 1200)]
+VPS = [('big', 1920, 1080), ('land', 844, 390), ('port', 540, 1200), ('small', 390, 844), ('low', 667, 375)]
 only = os.environ.get('HF_ONLY')
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -95,7 +103,7 @@ with sync_playwright() as p:
                 for w in WORDS:
                     tag = '%s %s 수준%d %s' % (vt, mode, lv, w)
                     pg.goto('http://wt.test/weather/test/hangul/demo.html?in=%s&level=%d&w=%s' % (mode, lv, w)); pg.wait_for_function('window.__ready', timeout=20000)
-                    run(pg, tag, '%s-%s-%d-%s' % (vt, mode, lv, w), mode, lv, first_only=len(w) > 2 and lv > 1)
+                    run(pg, tag, '%s-%s-%d-%s' % (vt, mode, lv, w), mode, lv, len(w) > 2 and lv > 1, W, H, vt)
         check(not errs, vt + ' 콘솔 오류 0 ' + str(errs[:3]))
         ctx.close()
     b.close()

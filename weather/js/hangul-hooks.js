@@ -228,9 +228,9 @@
   //   차리는 동안 그림 카드는 끌어 놓는 대상이고, 다 차린 뒤 칸을 누르면 따라 쓰기가 열려서 → 칸·카드에는 안 달고, 카드가 다 쓰인 뒤 카드 자리를 메뉴 목록으로 바꿔요.
   var TRAY = { p: 'meal', label: '급식 글자', key: 'tray' };
   var GA = '<i class="hh-ga" aria-hidden="true">가<b>+</b></i>';
-  function trayWord(name) { // 메뉴 이름 → 글자 짝꿍 낱말(한글만, 16글자까지)
+  function trayWord(name) { // 메뉴 이름 → 글자 짝꿍 낱말(한글만, 16글자까지). 「요구르트/바나나」처럼 둘이면 앞의 것 — 낱말 목록(meal)도 같은 규칙으로 나눠서 다음 낱말이 뒤의 것이에요
     var d = Dm(), w = '';
-    try { w = d && d.cleanMenu ? d.cleanMenu(name).join('') : ''; } catch (e) {}
+    try { w = d && d.cleanMenu ? d.cleanMenu(name)[0] || '' : ''; } catch (e) {}
     if (!w) w = String(name || '').replace(/[^가-힣]/g, '');
     return w.slice(0, 16);
   }

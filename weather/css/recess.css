@@ -39,6 +39,10 @@
 .rc-banner .rc-cd { font-weight: 400; font-size: 36px; line-height: 1; color: #E8463B; font-variant-numeric: tabular-nums; min-width: 66px; text-align: right; }
 .rc-banner .rc-pg { position: absolute; left: 22px; right: 22px; bottom: 5px; height: 6px; border-radius: 999px; background: rgba(27, 143, 198, .2); overflow: hidden; }
 .rc-banner .rc-pg u { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #5CE1FF, #7CFFB2); transition: width .9s linear; text-decoration: none; }
+/* 창이 열려 자리가 좁을 때: 시계 + 남은 시간만 · 빈자리가 없으면 창이 닫힐 때까지 숨어요(js/recess.js place) */
+#recess.rc-banner.rc-mini { padding: 0 20px 0 14px; gap: 8px; }
+.rc-mini .rc-t, .rc-mini .rc-n, .rc-mini .rc-pg { display: none; }
+#recess.rc-banner.rc-tuck { visibility: hidden; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .rc-card .rc-img { animation: none; }

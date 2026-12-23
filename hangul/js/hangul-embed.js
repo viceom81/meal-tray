@@ -25,6 +25,35 @@
         display: flex; flex-direction: column; overflow-y: auto;
         padding: 14px 18px 24px; box-sizing: border-box;
       }
+      @media (min-width: 1700px) and (min-height: 900px) { /* 전자칠판(1.45배로 보임): 39px × 1.45 = 56px */
+        .hgv2-overlay .hgv2-bar :is(.hgv2-qbtn, .btn, .hgv2-app-link) { min-height: 39px; }
+        .hgv2-overlay .hgv2-bar .circle-btn.sm { width: 39px; height: 39px; }
+      }
+      @media (max-width: 960px) and (orientation: portrait) {
+        .hf-root.hgv2-overlay { padding: 8px 12px 14px; }
+        .hgv2-overlay .hgv2-inner { gap: 8px; }
+        .hgv2-overlay .hgv2-bar { padding-bottom: 6px; }
+        .hgv2-overlay .hgv2-collect-pill, .hgv2-overlay .mini-brand { display: none; }
+        .hgv2-overlay .hgv2-bar :is(.hgv2-qbtn, .btn, .hgv2-app-link) { min-height: 44px; }
+        .hgv2-overlay .hgv2-bar .circle-btn.sm { width: 44px; height: 44px; }
+      }
+      @media (max-width: 480px) and (orientation: portrait) {
+        .hgv2-overlay .hgv2-title-pill { display: none; }
+        .hgv2-overlay .hgv2-qbtn { padding: 6px 8px; white-space: nowrap; }
+        .hgv2-overlay .hgv2-word-strip { padding: 0; }
+      }
+      @media (orientation: landscape) and (max-height: 500px) { /* 눕힌 폰: 위쪽 줄은 한 줄로, 조각이 바로 보이게 */
+        .hf-root.hgv2-overlay { padding: 6px 12px; }
+        .hgv2-overlay .hgv2-inner { gap: 6px; max-width: none; }
+        .hgv2-overlay .hgv2-bar, .hgv2-overlay .hgv2-bar-l, .hgv2-overlay .hgv2-bar-r { flex-wrap: nowrap; gap: 6px; }
+        .hgv2-overlay .hgv2-bar { padding-bottom: 4px; }
+        .hgv2-overlay .hgv2-collect-pill, .hgv2-overlay .mini-brand, .hgv2-overlay .hgv2-title-pill { display: none; }
+        .hgv2-overlay .hgv2-qbtn { min-height: 38px; padding: 4px 9px; white-space: nowrap; }
+        .hgv2-overlay .hgv2-bar :is(.btn, .hgv2-app-link) { min-height: 44px; padding: 4px 9px; white-space: nowrap; }
+        .hgv2-overlay .hgv2-bar .circle-btn.sm { width: 44px; height: 44px; flex: none; }
+        .hgv2-overlay .hgv2-word-strip { padding: 0; }
+        .hgv2-overlay .hgv2-wtab { padding: 4px 12px; }
+      }
       .hgv2-overlay * { box-sizing: border-box; }
       .hgv2-inner { max-width: 1120px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; flex: 1; }
       .hgv2-bar {
@@ -493,7 +522,6 @@
 
       if (typeof options.chime === 'function') ding(); else if (soundOn) HE.Audio.praise();
       renderWordStrip();
-      renderSyls();
 
       q('#hgv2DoneWord').textContent = `「${item.word}」` + (collected.added > 0 ? ' · 글자 짝꿍에 새로 담겼어요!' : '');
       const aacBtn = q('#hgv2Aac');
@@ -506,6 +534,7 @@
       }
       q('[data-a="next"]').textContent = state.wi + 1 < state.words.length ? '다음 낱말 →' : '다 했어요! 닫기';
       q('#hgv2DoneBar').hidden = false;
+      renderSyls(); // 완성 줄을 보인 뒤에 그려야 마지막 글자까지 「됨」이 돼요
       q('#hgv2Tiles').innerHTML = '';
       q('#hgv2Prompt').textContent = '완성했어요!';
       later(() => say(item.say || item.word), 400);
@@ -602,9 +631,12 @@
       if (state.closed) return;
       state.words = words;
       if (options.startWord) {
-        const cleanStart = ST.cleanWordText(options.startWord);
-        const idx = state.words.findIndex(w => w.word === cleanStart);
+        // 누른 낱말부터. 「요구르트/바나나」처럼 둘이 적힌 메뉴는 앞의 것부터. 목록에 없으면 맨 앞에 넣어요(말없이 다른 낱말이 열리지 않게)
+        const raw = String(options.startWord);
+        const first = raw.replace(/[(（\[][^)）\]]*[)）\]]/g, ' ').split(/[\n\r\/,，、&＆+＋·・|;]+/).map(ST.cleanWordText).filter(Boolean)[0] || ST.cleanWordText(raw);
+        const idx = state.words.findIndex(w => w.word === first);
         if (idx >= 0) state.wi = idx;
+        else if (first) state.words = [{ word: first, say: first, pic: '', emoji: CW.emojiFor(first), aac: CW.aacFor(first), source: options.source || 'board' }].concat(state.words);
       }
       loadWord();
     });
