@@ -31,27 +31,31 @@ ok(W.rainFromTimeline([], now).status === 'unknown', '자료 없음');
 // html: 값 없는 칸 숨김 · 큰 낱말
 const full = W.html({ temp: 7, feels: 5, hi: 9, lo: 1, pop: 10, icon: 'x.png', isNow: true, rain: { status: 'none' }, dust: { grade: 3, word: '나쁨', face: 'f.png' }, sunrise: '7:30', sunset: '17:20' });
 ok(/쌀쌀해요|추워요/.test(full) && full.includes('wxg-hero'), '큰 낱말');
-ok(full.includes('비가 안 와요') && full.includes('나쁨') && full.includes('7:30') && full.includes('17:20') && full.includes('체감'), '칸 모두');
+ok(full.includes('비가 안 와요') && full.includes('나쁨') && full.includes('체감 5°') && full.includes('최고 9°') && full.includes('최저 1°') && full.includes('class="wxg-view"'), '칸 모두 + 장면 자리');
+ok(W.html({ temp: 7, isNow: true }, '<div class="outfit-row wxg-t">옷</div>').includes('wxg-tiles n1'), '옷차림 칸은 네 칸 안에');
 const bare = W.html({ temp: 7, isNow: true });
-ok(!bare.includes('wxg-tiles') && !bare.includes('미세먼지') && !bare.includes('해 뜸'), '없는 값은 숨김');
+ok(!bare.includes('wxg-tiles') && !bare.includes('미세먼지') && !bare.includes('체감'), '없는 값은 숨김');
 const tomo = W.html({ temp: 7, hi: 9, lo: 1, pop: 60, isNow: false, dayLabel: '내일', dust: { grade: 3, word: '나쁨' }, sunrise: '7:30' });
-ok(!tomo.includes('미세먼지') && !tomo.includes('해 뜸') && tomo.includes('최고'), '내일은 먼지·해 숨김');
+ok(!tomo.includes('미세먼지') && tomo.includes('최고'), '내일은 먼지 숨김');
 ok(W.sayOf({ temp: 7, isNow: true, rain: { status: 'need', when: 'now' }, dust: { word: '나쁨' } }).includes('비가 와요'), '읽기 문장');
-// 바람: 많이 부는 날(4 m/s 이상)만 한눈에 칸 + 읽기 문장, 약한 날·내일·모르는 날은 없음(낱말은 wind-logic 단계 그대로)
+// 바람: 지금 풍속을 알면 늘 칸이 있어요(세기 네 칸 + wind-logic 낱말). 읽기 문장은 많이 부는 날(4 m/s 이상)만
 run('wind-logic.js');
 const wi = (ms, now = true) => ({ temp: 7, isNow: now, wind: ms });
-for (const [ms, word] of [[4, '씽씽'], [6, '씽씽'], [9, '휙휙 위험']]) ok(W.windy(wi(ms)) && W.html(wi(ms)).includes(word) && W.html(wi(ms)).includes('data-sf="wind"') && W.sayOf(wi(ms)).includes('바람이에요'), '센 바람 ' + ms);
-for (const i of [wi(0), wi(3.9), wi(null), wi(6, false)]) ok(!W.windy(i) && !W.html(i).includes('wxg-t wind') && !W.sayOf(i).includes('바람'), '바람 칸 없음 ' + JSON.stringify(i));
+for (const [ms, word, bars] of [[0, '바람 없어요', 1], [2, '살랑살랑', 2], [4, '씽씽', 3], [6, '씽씽', 3], [9, '휙휙 위험', 4]]) {
+  const h = W.html(wi(ms)); ok(h.includes('wxg-t wind') && h.includes(word) && h.includes('data-sf="wind"') && h.split('<i class="on"').length - 1 === bars, '바람 칸 ' + ms);
+  ok(W.windy(wi(ms)) === ms >= 4 && W.sayOf(wi(ms)).includes('바람') === ms >= 4, '바람 문장 ' + ms);
+}
+for (const i of [wi(null), wi(6, false)]) ok(!W.windy(i) && !W.html(i).includes('wxg-t wind') && !W.sayOf(i).includes('바람'), '바람 칸 없음 ' + JSON.stringify(i));
 ok(W.windOf(wi(2)).word === '살랑살랑', '약한 바람 낱말');
 // 바람 칸: JMWindAct 없으면 아무것도 안 붙이고, 있으면 속성·▶·클릭 훅(가짜 DOM)
 function fakeCell(label, val) {
   const attrs = {}, cl = new Set(), kids = [];
   const cell = { attrs, kids, textContent: label + val, classList: { add: (c) => cl.add(c), has: (c) => cl.has(c) }, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; }, appendChild: (n) => { kids.push(n); },
-    querySelector: (s) => s === '.k' ? { textContent: label } : s === '.v' ? { textContent: val } : null, isConnected: true, focus() {} };
+    querySelector: (s) => s === 'small' ? { textContent: val } : null, isConnected: true, focus() {} };
   return cell;
 }
-const wind = fakeCell('바람', '4m/s'), hum = fakeCell('습도', '93%');
-const box = { querySelectorAll: () => [hum, wind] };
+const wind = fakeCell('바람', '4 m/s'), hum = fakeCell('비', '확률 10%');
+const box = { querySelector: (s) => s === '.wxg-t.wind' ? wind : hum };
 G.document = { createElement: () => ({ setAttribute() {}, set className(v) {}, set innerHTML(v) {} }), getElementById: () => null };
 delete G.JMWindAct;
 ok(W.markWind(box) === null && !wind.attrs['data-wx-cell'], 'JMWindAct 없으면 보통 칸');

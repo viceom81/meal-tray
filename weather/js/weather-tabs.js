@@ -29,7 +29,7 @@
     now: '',
     hours: '시간별 예보: Open-Meteo',
     week: '이번 주 예보: Open-Meteo',
-    more: '자외선·해 뜨고 지는 시각·비 양·바람·기압·가시거리·구름: Open-Meteo · 미세먼지: CAMS(Open-Meteo)',
+    more: '자세히: Open-Meteo · 미세먼지: CAMS',
     study: ''
   };
   var IC = {
@@ -188,6 +188,8 @@
       out.push(card('바람', M.windDir == null ? '<img src="' + esc(ctx.V('img/icons/weather_06_wind.png')) + '" alt="">' : arrowSvg(M.windDir + 180), ws,
         esc((from ? from + ' ' : '') + (M.windMs == null ? '' : Math.round(w) + 'm/s')) + (M.gust != null ? '<br>돌풍 ' + Math.round(M.gust) + 'm/s' : ''), { bg: '#EEF8F3', color: w >= 9 ? '#C2410C' : null, sf: 'wind' }));
     } else out.push(card('바람', '<img src="' + esc(ctx.V('img/icons/weather_06_wind.png')) + '" alt="">', NA, '', { na: true }));
+    // 습도(「지금」 탭에서 옮겨 왔어요)
+    if (ctx.humidity != null && isFinite(+ctx.humidity)) { var hu = Math.round(+ctx.humidity); out.push(card('습도', dropSvg(hu >= 60 ? '#3A8FD9' : '#9CCBEE'), hu >= 70 ? '축축해요' : hu <= 40 ? '건조해요' : '알맞아요', hu + '%', { bg: '#EAF7FD' })); }
     // 6. 기압
     if (M.pressure != null) { var pr = Math.round(M.pressure); out.push(card('기압', gaugeSvg(pr), pr >= 1020 ? '높아요' : pr <= 1005 ? '낮아요' : '보통이에요', pr + 'hPa', { bg: '#F2F5FA' })); }
     else out.push(card('기압', gaugeSvg(1013), NA, '', { na: true }));
@@ -227,6 +229,7 @@
       catch (e) { console.warn('[날씨 탭]', e); h = soft('날씨 정보를 보여 주지 못했어요', FAIL_SUB); }
       pan.innerHTML = h; drawn[id] = true;
       if (id === 'hours') bindHours(pan);
+      try { var F = global.JMSunFlow; if (F && F.mark) F.mark(); } catch (x) {}
     }
     function show(id, focus) {
       if (!TABS.some(function (t) { return t.id === id; })) return;
@@ -263,7 +266,7 @@
       if (document.querySelector('.jmwq, .vid-ov, #adm:not([hidden])')) return;
       key(e);
     }
-    TABS.forEach(function (t) { draw(t.id); }); // 네 칸을 한꺼번에 그려 두어 탭을 바꿔도 창 높이가 그대로예요
+    if (!box.classList.contains('sf-box')) TABS.forEach(function (t) { draw(t.id); }); // 창 높이가 내용에 따라 달라지는 옛 틀에서만 한꺼번에 그려요. 한 틀(sf-box)은 창 크기가 정해져 있어서 누른 탭만 그려요(더 빨리 열려요)
     box.addEventListener('keydown', key);
     document.addEventListener('keydown', docKey);
     show('now', false); // 늘 「지금」부터

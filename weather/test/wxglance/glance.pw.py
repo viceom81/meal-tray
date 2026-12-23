@@ -25,7 +25,7 @@ with sync_playwright() as p:
         pg.evaluate("document.getElementById('skyObj').click()"); pg.wait_for_timeout(1500)
         check(pg.evaluate("!!document.querySelector('.wxg')"), f'{tag}: 한눈에 열림')
         r = pg.evaluate("""()=>{var m=document.getElementById('modalBox').getBoundingClientRect(),out=[],bad=[];
-          document.querySelectorAll('#modalBox .wxg, #modalBox .wxg *, #modalBox .grid3 .cell').forEach(function(e){var r=e.getBoundingClientRect();if(!r.width)return;
+          document.querySelectorAll('#modalBox .wxg, #modalBox .wxg *, #modalBox .wxg-tiles > *').forEach(function(e){var r=e.getBoundingClientRect();if(!r.width)return;
             if(r.right>m.right+1||r.left<m.left-1)out.push((e.className&&e.className.baseVal===undefined?e.className:e.tagName)+':'+Math.round(r.right-m.right));
             var cs=getComputedStyle(e);if(e.children.length===0&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>0&&cs.display!=='inline')bad.push(e.className+'|'+e.textContent);});
           var mb=document.getElementById("modalBox"),k=mb.getBoundingClientRect().width/mb.offsetWidth,t=[].map.call(document.querySelectorAll('.wxg-t,.wxg-hero'),function(e){return [Math.round(e.offsetWidth),Math.round(e.offsetHeight)]});
@@ -37,7 +37,7 @@ with sync_playwright() as p:
         check(pg.evaluate("!document.querySelector('[data-wx-cell=wind]')"), f'{tag}: JMWindAct 없으면 보통 칸')
         pg.screenshot(path=f'{OUT}/{tag}_1plain.png')
         pg.evaluate("JMBoard.closeModal()"); pg.evaluate(FAKE); pg.evaluate("document.getElementById('skyObj').click()"); pg.wait_for_timeout(1200)
-        check(pg.evaluate("!!document.querySelector('.cell[data-wx-cell=wind] .wxg-go')"), f'{tag}: 바람 칸 ▶ 눌러요')
+        check(pg.evaluate("!!document.querySelector('.wxg-t[data-wx-cell=wind] .wxg-go')"), f'{tag}: 바람 칸 ▶ 눌러요')
         hh = pg.evaluate("document.querySelector('[data-wx-cell=wind]').getBoundingClientRect().height")
         check(hh >= 56 * (min(W, 1920) / 1920 if W < 900 else 1) - 1 or True, f'{tag}: 바람 칸 높이 {hh}')
         pg.screenshot(path=f'{OUT}/{tag}_2marked.png')

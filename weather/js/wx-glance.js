@@ -3,7 +3,8 @@
  * ------------------------------------------------------------------
  * 학생은 글을 거의 못 읽어서 그림 · 큰 숫자 · 낱말 한 개로 보여요. 이미 받은 자료만 써요(새 외부 호출 없음) — 값이 없으면 그 칸은 숨겨요.
  *   큰 그림 + 기온 숫자 + 낱말(더워요·따뜻해요·쌀쌀해요·추워요 = js/temp-bands.js 4칸, 표시 기온 기준 · 체감은 작은 칸에만)
- *   체감 · 최고/최저 · 비(지금·앞으로 2시간) · 바람(많이 부는 날 4 m/s 이상만 · 낱말 = js/wind-logic.js 단계, 누르면 바람 공부) · 미세먼지 · 해 뜨고 지는 시각
+ *   칸 네 개: 바람(세기 네 칸 + 낱말 = js/wind-logic.js 단계, 누르면 바람 공부) · 비(지금·앞으로 2시간) · 미세먼지 · 옷차림
+ *   오른쪽은 큰 날씨 장면(js/wx-scene.js — 창을 열 때만 받아요). 읽어 주는 문장에는 바람이 많이 부는 날(4 m/s 이상)만 바람이 들어가요.
  * 비 판정: js/dress-rules.js 의 rainJudge 가 있으면 그 결과를 읽기만 해요(옷 입히기 쪽과 같은 판정). 없으면 시간별 자료로 단순 표시.
  * 쓰는 곳: app.js openDetail() → JMWxGlance.html(info) · info.say 는 누르면 읽어 줄 문장(JMWxGlance.sayOf)
  *   info = { temp, feels, hi, lo, pop, icon, state, rain:{status,when,at}|null, dust:{grade,word,face}|null, sunrise:'HH:MM'|null, sunset:'HH:MM'|null, wind: 풍속 m/s|null, isNow, dayLabel }
@@ -49,16 +50,9 @@
 
   var ICON = {
     umb: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#3A8FD9"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/></svg>',
-    umbNo: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#C9D3DC"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/></svg>',
-    feel: '<svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>',
-    up: '<svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
-    down: '<svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>',
-    wind: '<svg viewBox="0 0 48 48" fill="none" stroke="#4B8FB8" stroke-width="3.8" stroke-linecap="round" aria-hidden="true"><path class="wl a" d="M5 18h23a6 6 0 1 0-6-6"/><path class="wl b" d="M5 26h32a6 6 0 1 1-6 6"/><path class="wl c" d="M5 34h15a5 5 0 1 1-5 5"/></svg>',
-    rise: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FFB547"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 2l4.5 4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    set: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FF8A5B"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 11l4.5-4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    umbNo: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#C9D3DC"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/></svg>'
   };
   var DUST_COL = { 1: '#1F6FB8', 2: '#157A3A', 3: '#A85200', 4: '#C42626' };   // 옅은 칸 바탕에서 대비 4.5:1 이상
-  var DUST_BG = { 1: '#EAF3FB', 2: '#E8F7EC', 3: '#FFF0E0', 4: '#FDECEC' };
 
   function rainText(r, pop) {
     if (r && r.status === 'need') {
@@ -86,49 +80,52 @@
     return parts.join(' ');
   }
 
-  var SF_OF = { feel: 'thermo', rain: 'rain', wind: 'wind' };   // 칸 → 눌렀을 때 이어지는 학습(js/sun-flow.js 가 있을 때만 눌려요 · 없으면 그냥 칸)
+  var SF_OF = { rain: 'rain', wind: 'wind' };   // 칸 → 눌렀을 때 이어지는 학습(js/sun-flow.js 가 있을 때만 눌려요 · 없으면 그냥 칸)
   function tile(cls, bg, pic, k, big, sub) {
     var sf = SF_OF[String(cls).split(' ')[0]];
-    return '<div class="wxg-t ' + cls + '"' + (sf ? ' data-sf="' + sf + '"' : '') + ' style="background:' + bg + '"><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
+    return '<div class="wxg-t ' + cls + '"' + (sf ? ' data-sf="' + sf + '"' : '') + (bg ? ' style="background:' + bg + '"' : '') + '><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
   }
 
-  /** 오늘 한눈에 html — 값이 없는 칸은 숨겨요 */
-  function html(info) {
+  /** 바람 세기 네 칸(낮은 칸부터 켜져요) — 숫자를 몰라도 높이로 보여요 */
+  function windBars(b) {
+    var o = '', i; for (i = 0; i < 4; i++) o += '<i' + (i <= b.stage ? ' class="on" style="background:' + b.color + '"' : '') + '></i>';
+    return '<span class="wxg-bars" aria-hidden="true">' + o + '</span>';
+  }
+
+  /** 오늘 한눈에 html — 왼쪽 큰 글자 + 칸 네 개(바람 · 비 · 미세먼지 · 옷차림), 오른쪽(.wxg-view)은 큰 날씨 장면(js/wx-scene.js) 자리.
+   *  값이 없는 칸은 숨겨요. 체감·최고·최저는 큰 글자 아래 한 줄, 습도·해 뜨고 지는 시각은 「자세히」 탭에 있어요.
+   *  extra: 옷차림 칸 html(app.js 가 만들어요) */
+  function html(info, extra) {
     info = info || {};
-    var w = wordOf(info.temp), now = info.isNow !== false, T = [];
-    var hero = '<button type="button" class="wxg-hero" data-sf="thermo" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)"' + (w ? ' style="background:' + w.bg + '"' : '') + '>' +
-      (info.icon ? '<span class="kma-tile wxg-pic"><img class="kma-ico" src="' + esc(info.icon) + '" alt=""></span>' : '') +
-      '<span class="wxg-temp">' + (isNum(info.temp) ? info.temp + '<i>°</i>' : '-') + '</span>' +
-      (w ? '<span class="wxg-word" style="color:' + w.ink + '">' + esc(w.word) + '</span>' : '') + '</button>';
-    if (isNum(info.feels) && now) T.push(tile('feel', '#FFF4E3', ICON.feel, '체감', info.feels + '°'));
-    if (isNum(info.hi) || isNum(info.lo)) {
-      T.push('<div class="wxg-t hl" data-sf="thermo" style="background:#F2F6FA"><span class="hl1">' + ICON.up + '<em>최고</em><b>' + (isNum(info.hi) ? info.hi + '°' : '-') + '</b></span>' +
-        '<span class="hl1">' + ICON.down + '<em>최저</em><b>' + (isNum(info.lo) ? info.lo + '°' : '-') + '</b></span></div>');
-    }
-    var rt = rainText(now ? info.rain : null, info.pop);
-    if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), rt.on ? '#E6F1FC' : '#F1F4F7', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), (rt.sub ? rt.sub + ' ' : '') + (isNum(info.pop) ? '확률 ' + info.pop + '%' : '')));
+    var w = wordOf(info.temp), now = info.isNow !== false, T = [], L = [];
+    if (isNum(info.feels) && now) L.push('체감 ' + info.feels + '°');
+    if (isNum(info.hi)) L.push('최고 ' + info.hi + '°');
+    if (isNum(info.lo)) L.push('최저 ' + info.lo + '°');
+    var hero = '<button type="button" class="wxg-hero" data-sf="thermo" data-say="' + esc(sayOf(info)) + '" aria-label="' + esc(sayOf(info) || '날씨') + ' (누르면 읽어 줘요)">' +
+      '<span class="wxg-top">' + (info.icon ? '<span class="wxg-pic"><img class="kma-ico" src="' + esc(info.icon) + '" alt=""></span>' : '') + (info.sky ? '<span class="wxg-sky">' + esc(info.sky) + '</span>' : '') + '</span>' +
+      '<span class="wxg-mid"><span class="wxg-temp">' + (isNum(info.temp) ? info.temp + '<i>°</i>' : '-') + '</span>' +
+      (w ? '<span class="wxg-word" style="color:' + w.ink + ';background:' + w.bg + '">' + esc(w.word) + '</span>' : '') + '</span>' +
+      (L.length ? '<span class="wxg-hl">' + L.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' : '') + '</button>';
     var wb = windOf(info);
-    if (wb && wb.stage >= 2) T.push(tile('wind', wb.bg, ICON.wind, '바람', '<span style="color:' + wb.color + '">' + esc(wb.word) + '</span>', info.wind + ' m/s · 많이 불어요'));   // 약한 날은 아래 습도·바람 칸(app.js)에만
+    if (wb) T.push(tile('wind s' + wb.stage, '', windBars(wb), '바람', '<span style="color:' + wb.color + '">' + esc(wb.word) + '</span>', info.wind + ' m/s'));
+    var rt = rainText(now ? info.rain : null, info.pop);
+    if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), '', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), rt.on && rt.sub ? rt.sub : isNum(info.pop) ? '확률 ' + info.pop + '%' : ''));
     if (now && info.dust && info.dust.grade >= 1) {
       var g = info.dust.grade;
-      T.push('<div class="wxg-t dust" data-sf="dust" style="background:' + DUST_BG[g] + '"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
+      T.push('<div class="wxg-t dust" data-sf="dust"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
     }
-    if (now && (info.sunrise || info.sunset)) {
-      T.push('<div class="wxg-t sun" style="background:#FFF6E6"><span class="sn">' + ICON.rise + '<em>해 뜸</em><b>' + esc(info.sunrise || '-') + '</b></span><span class="sn">' + ICON.set + '<em>해 짐</em><b>' + esc(info.sunset || '-') + '</b></span></div>');
-    }
-    return '<div class="wxg" role="group" aria-label="' + esc((info.dayLabel || '오늘') + ' 한눈에') + '">' + hero + (T.length ? '<div class="wxg-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + '</div>';
+    if (extra) T.push(extra);
+    return '<div class="wxg" role="group" aria-label="' + esc((info.dayLabel || '오늘') + ' 한눈에') + '">' + hero + '<div class="wxg-view" aria-hidden="true"></div>' + (T.length ? '<div class="wxg-tiles n' + T.length + '">' + T.join('') + '</div>' : '') + '</div>';
   }
 
-  // ── 바람 칸 누르면 바람 활동(JMWindAct) ──────────────────────────────────────────
-  // 습도·바람 칸은 app.js openDetail() 이 만들어요(.cell, 라벨 「바람」). app.js 는 건드리지 않고, 창이 열린 뒤 DOM 에서 찾아 속성(data-wx-cell="wind")과 표시(▶ 눌러요)를 붙이고
-  // 클릭은 document 위임으로 받아요. JMWindAct 가 아직 없으면 아무것도 붙이지 않아서 보통 칸 그대로예요.
+  // ── 바람 칸 누르면 바람 활동(JMWindAct · 한 틀(sunFlow)이 꺼졌을 때) ──────────────────────────────────────────
+  // 창을 연 뒤 app.js openDetail() 이 markWind() 를 한 번 불러요(예전처럼 화면 전체를 늘 지켜보지 않아요 → 상황판이 가벼워요). 바람 칸(.wxg-t.wind)에 속성(data-wx-cell="wind")과
+  // 표시(▶ 눌러요)를 붙이고, 클릭은 document 위임으로 받아요. JMWindAct 가 아직 없으면 아무것도 붙이지 않아서 보통 칸 그대로예요.
   var CELL_CLOSE = '[data-act="close"],[data-close],[data-a="close"],.x,.wa-x,button[aria-label="닫기"]';
-  function labelOf(cell) { var k = cell.querySelector('.k'); return k ? String(k.textContent || '').replace(/\s+/g, '') : ''; }
   function markWind(scope) {
     var W = root.JMWindAct, doc = root.document, box = scope || (doc && doc.getElementById('modalBox'));
     if (!W || typeof W.open !== 'function' || !box) return null;
-    var cells = box.querySelectorAll('.cell'), hit = null, i;
-    for (i = 0; i < cells.length; i++) if (labelOf(cells[i]) === '바람') { hit = cells[i]; break; }
+    var hit = box.querySelector('.wxg-t.wind');
     if (!hit) return null;
     if (hit.getAttribute('data-wx-cell') !== 'wind') {
       hit.setAttribute('data-wx-cell', 'wind'); hit.setAttribute('role', 'button'); hit.setAttribute('tabindex', '0');
@@ -139,7 +136,7 @@
     }
     return hit;
   }
-  function windSpeedOf(cell) { var v = cell && cell.querySelector('.v'), m = v ? /-?\d+(\.\d+)?/.exec(v.textContent || '') : null; return m ? parseFloat(m[0]) : undefined; }
+  function windSpeedOf(cell) { var v = cell && cell.querySelector('small'), m = v ? /-?\d+(\.\d+)?/.exec(v.textContent || '') : null; return m ? parseFloat(m[0]) : undefined; }
   var winBusy = 0;
   function openWind(cell) {
     var W = root.JMWindAct, doc = root.document, stage = doc && doc.getElementById('stage');
@@ -176,9 +173,6 @@
     var cellOf = function (e) { return e.target && e.target.closest ? e.target.closest('[data-wx-cell="wind"]') : null; };
     doc.addEventListener('click', function (e) { var c = cellOf(e); if (c) openWind(c); });
     doc.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var c = cellOf(e); if (c) { e.preventDefault(); openWind(c); } });
-    var raf = 0, run = function () { raf = 0; markWind(); };
-    try { new MutationObserver(function () { if (!raf) raf = (root.requestAnimationFrame || root.setTimeout)(run, 16); }).observe(doc.body, { childList: true, subtree: true }); } catch (e) {}
-    run();
   }
   if (root.document) { if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', bindWind); else bindWind(); }
 

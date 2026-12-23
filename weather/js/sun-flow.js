@@ -395,6 +395,7 @@
     go: go, back: back, close: close,
     state: function () { return { view: F.s.view, tab: F.s.tab, act: F.s.act, ret: F.s.ret, from: F.s.from }; },
     studyItems: studyItems,
+    mark: markBox,   // 탭을 눌러 새로 그린 칸에도 「눌러요」 표시를 붙여요(js/weather-tabs.js)
     _test: { send: send, fit: fit, markBox: markBox, rainText: rainText }
   };
   root.JMSunFlow = API;

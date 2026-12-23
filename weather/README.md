@@ -17,7 +17,7 @@
   - 「나중」 파일은 `DOMContentLoaded`·`load` 만 기다리면 안 돼요(이미 지나갔어요). `document.readyState` 를 보고, 지났으면 바로 시작하게 해요. 「핵심」에서 「나중」 것을 부를 때는 `JMLate.need(function () { … })` 로 감싸요.
   - 모듈(`import './…'`)을 새로 만들면 `index.html` 위쪽 주소표(`importmap`)에도 한 줄 넣어요.
   - 시험: `weather/test/lateload/lateload.pw.py`, `weather/test/sw/sw-cache.pw.py`(둘 다 `--school baebong` 가능).
-- 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`
+- 점검용 주소: `?state=clear|mostly_cloudy|cloudy|rain|shower|snow|dust_bad`, `?season=spring|summer|autumn|winter`, `?motion=calm|off`, `?bar=open`, `?wind=10`(날씨 창만 그 풍속으로)
 
 ## 화면 구성 (2026-12-01 개편)
 - **하늘은 시간대를 따라가요**: 해 뜨는 시각과 지는 시각(Open-Meteo 자료, 없으면 계산값)을 기준으로 새벽(해 뜨기 앞뒤 40분), 낮, 노을(해 지기 앞뒤 40분), 밤으로 나눠요. 시간대마다 배경 그림이 부드럽게 바뀌어요(`img/plates_tod/`). 밤에는 창문 불빛과 별이 켜지고 움직임도 느려져요. 9~15시 칩을 고르면 낮 하늘로 보여요.
@@ -37,6 +37,13 @@
 - **정이·무니 하단 바**(9개): 날씨(시간별 날씨 띠와 출처 한 줄 열기), 옷차림, 미세먼지, 급식, 시간표, 달력, 하루 일과, 학습지, 출처. 바와 띠는 30초 동안 아무것도 누르지 않으면 저절로 내려가요.
 - 장면 그림 목록: `img/scene/scene.json`. 여기에 적힌 파일만 불러요.
 - 점검용 주소: `?time=22:00`(그 시각처럼 보기), `?phase=dawn|day|sunset|night`, `?bar=open&strip=open`, `?neon=0|1|2`
+
+## 날씨 창의 큰 장면 (2026-12-23, `js/wx-scene.js` + `css/wx-scene.css`)
+- 해·달이나 「날씨」를 누르면 창 전체가 **오늘 날씨 그림**이에요. 계절(봄 벚꽃·여름 해바라기·가을 단풍·겨울나무), 하늘(맑음·흐림·비·눈·천둥·밤), 바람 세기를 나무·친구·바람개비·깃발·바람 줄로 보여요. 왼쪽에는 큰 기온과 칸 네 개(바람·비·미세먼지·옷차림)만 있어요. 습도·기압 같은 것은 「자세히」 탭이에요.
+- 바람은 풍속 하나로 이어져요: 셀수록 나무가 눕고, 깃발·목도리가 펴지고, 바람개비가 빨라지고, 9 m/s 이상이면 친구가 눈을 꼭 감고 모자가 날아가요. 「바람 공부」의 큰 그림도 같은 장면이에요.
+- **가볍게 하는 약속**: ① 첫 화면에서는 받지 않고 날씨 창을 처음 열 때만 받아요(`app.js` `sceneLoad`). ② 움직임은 `transform`·`opacity`만(그린 그림을 옮기기만 해요). SVG 안쪽 요소·흐림 필터·캔버스·SMIL 은 쓰지 않아요. ③ 다른 탭·활동으로 가면 움직이는 것을 안 그리고, 창이 열려 있는 동안 뒤 상황판 움직임은 쉬어요(`html.sf-on`, `js/fx-lite.js`). ④ 「지금」 말고 다른 탭은 눌렀을 때만 그려요.
+- 움직임 줄이기(`prefers-reduced-motion`, `?motion=calm`)에서는 멈춘 그림이고, 서 있는 모양만으로도 바람 세기가 보여요.
+- 시험: `node --test weather/test/wxglance/scene.test.mjs`
 
 ## 음성 안내 — 목소리 고르기·자연스러운 말투 (2026-12-02, `js/voice.js`)
 - **목소리 순위(저절로 고름)**: 엣지 `Microsoft SunHi Online (Natural)` → `InJoon Online (Natural)` → 다른 `Online (Natural)` → 크롬 `Google 한국의`(인터넷 필요) → 삼성·안드로이드 신경망 목소리 → 애플 고급 목소리 → 그 밖 → `Microsoft Heami` 같은 옛 목소리(기계음)는 맨 뒤.
