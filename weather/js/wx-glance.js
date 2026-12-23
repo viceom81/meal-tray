@@ -3,11 +3,11 @@
  * ------------------------------------------------------------------
  * 학생은 글을 거의 못 읽어서 그림 · 큰 숫자 · 낱말 한 개로 보여요. 이미 받은 자료만 써요(새 외부 호출 없음) — 값이 없으면 그 칸은 숨겨요.
  *   큰 그림 + 기온 숫자 + 낱말(더워요·따뜻해요·쌀쌀해요·추워요 = js/temp-bands.js 4칸, 표시 기온 기준 · 체감은 작은 칸에만)
- *   체감 · 최고/최저 · 비(지금·앞으로 2시간) · 미세먼지 · 해 뜨고 지는 시각
+ *   체감 · 최고/최저 · 비(지금·앞으로 2시간) · 바람(많이 부는 날 4 m/s 이상만 · 낱말 = js/wind-logic.js 단계, 누르면 바람 공부) · 미세먼지 · 해 뜨고 지는 시각
  * 비 판정: js/dress-rules.js 의 rainJudge 가 있으면 그 결과를 읽기만 해요(옷 입히기 쪽과 같은 판정). 없으면 시간별 자료로 단순 표시.
  * 쓰는 곳: app.js openDetail() → JMWxGlance.html(info) · info.say 는 누르면 읽어 줄 문장(JMWxGlance.sayOf)
- *   info = { temp, feels, hi, lo, pop, icon, state, rain:{status,when,at}|null, dust:{grade,word,face}|null, sunrise:'HH:MM'|null, sunset:'HH:MM'|null, isNow, dayLabel }
- * 공개: window.JMWxGlance = { html, wordOf, rainOf, rainFromTimeline, sayOf }  (node 에서도 globalThis 로 생겨요)
+ *   info = { temp, feels, hi, lo, pop, icon, state, rain:{status,when,at}|null, dust:{grade,word,face}|null, sunrise:'HH:MM'|null, sunset:'HH:MM'|null, wind: 풍속 m/s|null, isNow, dayLabel }
+ * 공개: window.JMWxGlance = { html, windOf, windy, wordOf, rainOf, rainFromTimeline, sayOf }  (node 에서도 globalThis 로 생겨요)
  */
 (function (root) {
   'use strict';
@@ -53,6 +53,7 @@
     feel: '<svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="#E0342B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>',
+    wind: '<svg viewBox="0 0 48 48" fill="none" stroke="#4B8FB8" stroke-width="3.8" stroke-linecap="round" aria-hidden="true"><path class="wl a" d="M5 18h23a6 6 0 1 0-6-6"/><path class="wl b" d="M5 26h32a6 6 0 1 1-6 6"/><path class="wl c" d="M5 34h15a5 5 0 1 1-5 5"/></svg>',
     rise: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FFB547"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 2l4.5 4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     set: '<svg viewBox="0 0 48 32" aria-hidden="true"><path d="M10 24a14 14 0 0 1 28 0z" fill="#FF8A5B"/><path d="M3 25h42" stroke="#5B7083" stroke-width="3" stroke-linecap="round"/><path d="M24 2v9M19.5 6.5L24 11l4.5-4.5" fill="none" stroke="#5B7083" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
@@ -69,17 +70,23 @@
     return null;
   }
 
+  /** 바람 낱말 한 개 + 색(js/wind-logic.js 단계 그대로). 풍속을 모르거나 지금이 아니면 null */
+  function windOf(info) { var L = root.JMWindLogic; return L && info && info.isNow !== false && isNum(info.wind) ? L.bandOf(info.wind) : null; }
+  /** 바람이 많이 부는 날(씽씽·휙휙 = 4 m/s 이상)인가 */
+  function windy(info) { var b = windOf(info); return !!b && b.stage >= 2; }
+
   /** 읽어 줄 문장(음성) */
   function sayOf(info) {
     var w = wordOf(info.temp), parts = [];
     if (isNum(info.temp)) parts.push((info.isNow === false ? (info.dayLabel || '') + ' ' : '지금 ') + info.temp + '도' + (w ? ', ' + w.word : '') + '.');
     var rt = info.isNow === false ? null : rainText(info.rain, info.pop);
     if (rt) parts.push(rt.word + '.');
+    if (windy(info)) parts.push(windOf(info).say + '.');
     if (info.isNow !== false && info.dust && info.dust.word) parts.push('미세먼지는 ' + info.dust.word + '.');
     return parts.join(' ');
   }
 
-  var SF_OF = { feel: 'thermo', rain: 'rain' };   // 칸 → 눌렀을 때 이어지는 학습(js/sun-flow.js 가 있을 때만 눌려요 · 없으면 그냥 칸)
+  var SF_OF = { feel: 'thermo', rain: 'rain', wind: 'wind' };   // 칸 → 눌렀을 때 이어지는 학습(js/sun-flow.js 가 있을 때만 눌려요 · 없으면 그냥 칸)
   function tile(cls, bg, pic, k, big, sub) {
     var sf = SF_OF[String(cls).split(' ')[0]];
     return '<div class="wxg-t ' + cls + '"' + (sf ? ' data-sf="' + sf + '"' : '') + ' style="background:' + bg + '"><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
@@ -100,6 +107,8 @@
     }
     var rt = rainText(now ? info.rain : null, info.pop);
     if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), rt.on ? '#E6F1FC' : '#F1F4F7', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), (rt.sub ? rt.sub + ' ' : '') + (isNum(info.pop) ? '확률 ' + info.pop + '%' : '')));
+    var wb = windOf(info);
+    if (wb && wb.stage >= 2) T.push(tile('wind', wb.bg, ICON.wind, '바람', '<span style="color:' + wb.color + '">' + esc(wb.word) + '</span>', info.wind + ' m/s · 많이 불어요'));   // 약한 날은 아래 습도·바람 칸(app.js)에만
     if (now && info.dust && info.dust.grade >= 1) {
       var g = info.dust.grade;
       T.push('<div class="wxg-t dust" data-sf="dust" style="background:' + DUST_BG[g] + '"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
@@ -173,5 +182,5 @@
   }
   if (root.document) { if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', bindWind); else bindWind(); }
 
-  root.JMWxGlance = { html: html, wordOf: wordOf, rainOf: rainOf, rainFromTimeline: rainFromTimeline, sayOf: sayOf, markWind: markWind, openWind: openWind };
+  root.JMWxGlance = { html: html, windOf: windOf, windy: windy, wordOf: wordOf, rainOf: rainOf, rainFromTimeline: rainFromTimeline, sayOf: sayOf, markWind: markWind, openWind: openWind };
 })(typeof window !== 'undefined' ? window : globalThis);

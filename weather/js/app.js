@@ -619,6 +619,7 @@
 
   // 날씨 자세히 창(해·달 / 하단 바 「날씨」 / 하루 열기 날씨 단계). tab: 'now'(기본)|'hours'|'week'|'more' — 문자열일 때만(해·달 눌림의 이벤트는 무시)
   var GW = window.JMWxGlance;
+  function windWord(ms) { var b = GW && GW.windOf && GW.windOf({ wind: +ms }); return b ? '<span class="wxw" style="color:' + b.color + '">' + esc(b.word) + '</span>' : ''; }   // 풍속 옆 바람 낱말(살랑살랑·씽씽 …)
   function glanceInfo(slot, D, pop) {
     var B = S.board.board || null, dust = S.board.dust, g = dust ? Math.max((dust.pm10 && dust.pm10.grade) || 0, (dust.pm25 && dust.pm25.grade) || 0) : 0;
     var dp = dust && g >= 1 ? (((dust.pm10 && dust.pm10.grade || 0) >= ((dust.pm25 && dust.pm25.grade) || 0)) ? dust.pm10 : dust.pm25) : null;
@@ -626,6 +627,7 @@
     var more = B && B.more || {}, sun = (B && B.sun) || {};
     return { temp: slot.temp, feels: isNow() ? (D.feels != null ? D.feels : null) : null, hi: D.tmx, lo: D.tmn, pop: pop, icon: slot.icon, state: slot.state, isNow: isNow(), dayLabel: slotTitle(slot),
       rain: isNow() && GW ? GW.rainOf(B, now(), B && B.timeline) : null,
+      wind: isNow() && D.wsd != null && isFinite(+D.wsd) ? +D.wsd : null,
       dust: isNow() && dp ? { grade: g, word: dp.word, face: V(DUST_FACE[g]) } : null,
       sunrise: isNow() ? hm(more.sunrise || sun.sunrise) : null, sunset: isNow() ? hm(more.sunset || sun.sunset) : null };
   }
@@ -642,7 +644,7 @@
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#0A7FB0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg><span class="col"><span class="k">' + (!isNow() && S.day === 'tomorrow' ? '내일 ' : '') + '최저</span>' + v(D.tmn, '°') + '</span></div>' +
       '<div class="cell" style="background:#FFF4E3"><svg viewBox="0 0 24 24" fill="none" stroke="#F05E5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg><span class="col"><span class="k">체감온도</span>' + v(isNow() ? D.feels : null, '°') + '</span></div>' ) +
       '<div class="cell" style="background:#EAF7FD"><svg viewBox="0 0 24 24" fill="none" stroke="#00B0F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg><span class="col"><span class="k">습도</span>' + v(D.reh, '%') + '</span></div>' +
-      '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span></span>') + '</span></div>' +
+      '<div class="cell" style="background:#EEF8F3"><img src="img/icons/weather_06_wind.png" alt=""><span class="col"><span class="k">바람</span>' + (D.wsd == null ? v(null) : '<span class="v">' + esc(D.wsd) + '<span class="u">m/s</span>' + windWord(D.wsd) + '</span>') + '</span></div>' +
       (GW ? '' : '<div class="cell" style="background:#FDEFF4"><img src="img/icons/item_umbrella.png" alt=""><span class="col"><span class="k">비 올 확률</span>' + v(pop, '%') + '</span></div>') +
       '</div>' +
       (OP ? '<div class="outfit-row" data-of="1"><span class="col"><span class="k">옷차림</span><span class="v">' + esc(OP.say) + '</span></span><span class="items"><span class="ofp">' + JMOutfitKit.figureHtml(OP.layers, {}) + '</span>' +

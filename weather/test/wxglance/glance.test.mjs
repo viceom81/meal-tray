@@ -37,6 +37,12 @@ ok(!bare.includes('wxg-tiles') && !bare.includes('미세먼지') && !bare.includ
 const tomo = W.html({ temp: 7, hi: 9, lo: 1, pop: 60, isNow: false, dayLabel: '내일', dust: { grade: 3, word: '나쁨' }, sunrise: '7:30' });
 ok(!tomo.includes('미세먼지') && !tomo.includes('해 뜸') && tomo.includes('최고'), '내일은 먼지·해 숨김');
 ok(W.sayOf({ temp: 7, isNow: true, rain: { status: 'need', when: 'now' }, dust: { word: '나쁨' } }).includes('비가 와요'), '읽기 문장');
+// 바람: 많이 부는 날(4 m/s 이상)만 한눈에 칸 + 읽기 문장, 약한 날·내일·모르는 날은 없음(낱말은 wind-logic 단계 그대로)
+run('wind-logic.js');
+const wi = (ms, now = true) => ({ temp: 7, isNow: now, wind: ms });
+for (const [ms, word] of [[4, '씽씽'], [6, '씽씽'], [9, '휙휙 위험']]) ok(W.windy(wi(ms)) && W.html(wi(ms)).includes(word) && W.html(wi(ms)).includes('data-sf="wind"') && W.sayOf(wi(ms)).includes('바람이에요'), '센 바람 ' + ms);
+for (const i of [wi(0), wi(3.9), wi(null), wi(6, false)]) ok(!W.windy(i) && !W.html(i).includes('wxg-t wind') && !W.sayOf(i).includes('바람'), '바람 칸 없음 ' + JSON.stringify(i));
+ok(W.windOf(wi(2)).word === '살랑살랑', '약한 바람 낱말');
 // 바람 칸: JMWindAct 없으면 아무것도 안 붙이고, 있으면 속성·▶·클릭 훅(가짜 DOM)
 function fakeCell(label, val) {
   const attrs = {}, cl = new Set(), kids = [];

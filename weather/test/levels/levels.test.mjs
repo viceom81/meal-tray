@@ -50,6 +50,9 @@ for (let lv = 1; lv <= 3; lv++) {
 ok(JSON.stringify(Q.planQs(3, 'weather', { wx: 'clear', tp: 'hot', wd: null }).map((q) => q.kind)) === '["wx","tp"]', '풍속 모르면 어려움은 날씨+기온');
 ok(Q.windId(0.5) === 'none' && Q.windId(2) === 'soft' && Q.windId(5) === 'strong' && Q.windId(10) === 'gale' && Q.windId(null) === null, '풍속 → 바람 단계 = JMWindLogic');
 // 쉬움 2장: 기온 보기에서 정답과 가장 다른 낱말이 함께 나와요
+// 바람이 많이 부는 날(windy)은 쉬움·보통에도 바람 문제가 붙어요(기온만 고른 날은 빼고)
+{ const W = { wx: 'clear', tp: 'cold', wd: 'strong', windy: true }, k = (l, t) => Q.planQs(l, t, W).map((q) => q.kind).join();
+  ok(k(1, 'weather') === 'wx,wd' && k(2, 'both') === 'wx,tp,wd' && k(1, 'temp') === 'tp' && k(3, 'weather') === 'wx,tp,wd', '바람 부는 날 문제 종류'); }
 for (const id of ['hot', 'warm', 'cool', 'cold']) { const q = Q.planQs(1, 'temp', { tp: id })[0]; ok(q.choices.length === 2 && q.choices.some((c) => c.id === id), '쉬움 기온 ' + id); }
 
 // ── 미세먼지 고르기 ──
