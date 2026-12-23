@@ -26,8 +26,8 @@
 - 「꾸러미 가져오기」는 늘 **새 꾸러미로 더해요**(같은 이름이면 「(2)」). 이미지 dataURL 이 아닌 사진·한글이 아닌 낱말은 빼고 알려 줘요.
 
 ## 파일
-- `index.html` · `css/app.css` · `js/store.js`(낱말 검증·꾸러미·내보내기 규칙, node 시험 가능) · `js/crop.js`(자르기·줄이기) · `js/app.js`(화면) · `sw.js` · `manifest.webmanifest` · `img/`(아이콘)
-- 엔진은 상황판 것을 상대 경로로 그대로 불러요: `../weather/js/hangul-logic.js · hangul-words.js · hangul-dial.js · hangul-flip.js`, `../weather/css/hangul-flip.css · hangul-dial.css` (상황판에서 엔진을 고치면 여기도 바로 반영). 상황판 의존(JMBack 등)은 엔진이 없으면 건너뛰어서 따로 대체 파일이 필요 없어요.
+- `index.html` · `css/styles.css` · `js/store.js`(낱말 검증·꾸러미·내보내기 규칙, node 시험 가능) · `js/app.js`(화면) · `sw.js` · `manifest.webmanifest` · `img/`(아이콘)
+- 엔진은 상황판 것을 상대 경로로 그대로 불러요: `../weather/js/hangul-logic.js · hangul-words.js · hangul-flip.js` (상황판에서 엔진을 고치면 여기도 바로 반영). 상황판 의존(JMBack 등)은 엔진이 없으면 건너뛰어서 따로 대체 파일이 필요 없어요.
 
 ## 캐시 번호
 - `../weather/…?v=20261207-NNN` 줄 = 상황판 번호. **상황판 번호를 올릴 때 이 파일도 같이** — `weather` 폴더에서 `node tools/bump-version.mjs` 가 함께 올리고 `--check` 도 이 줄을 봐요.
@@ -35,5 +35,4 @@
 
 ## 시험
 - `node hangul/test/store.test.mjs` — 낱말 검증 · 꾸러미 저장/불러오기 · 내보내기 형식 · 가져오기(나쁜 파일) · 엔진이 사진 주소를 pic 로 받는지
-- `python3 hangul/test/app.pw.py [출력폴더]` — 1920x1080 · 1820x2048 · 540x1200 · 844x390 · 390x844 에서 사진 올리기→자르기→「사과」·「돼지고기김치볶음밥」→저장→학습(쉬움 누르기·어려움 다이얼 끝까지)→새로고침 유지→내보내기→지우기→가져오기→오프라인 다시 열기 · 56px·넘침·콘솔 오류 0 (`HG_ONLY=big` 으로 한 크기만)
 - 시험용 주소: `?tempo=0.3`(활동 빠르게) · `?sw=off`(서비스 워커 끔) · `?mockfb`(의견 창 시험 모드)

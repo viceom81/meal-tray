@@ -96,7 +96,6 @@ with sync_playwright() as p:
                 stub = pg.evaluate("!!JMHangulFlip.button.__stub")
                 pg.evaluate("window.__hh=[]")
                 if sel == '.hh-mount' and not stub: pg.click(sel + ' .hfw-go')  # v2 작은 위젯의 「가+ 만들기」 단추
-                elif a['ov']: pg.evaluate("s=>document.querySelector(s).click()", sel + ' button')  # 가려진 것은 위에서 FAIL 로 알렸어요 → 나머지 점검은 이어서
                 else: pg.click(sel + ' button')
                 pg.wait_for_timeout(200 if stub else 1200)
                 if stub or sel == '.hh-mount':  # 위젯의 「가+ 만들기」 = 우리 openWords(시험에서는 open 을 기록)

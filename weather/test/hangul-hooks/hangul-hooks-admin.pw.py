@@ -61,17 +61,19 @@ with sync_playwright() as p:
         check(tab['tab'] and tab['on'] and tab['pane'], tg + ' 「글자 짝꿍」 탭이 보이고 열림')
         check(len(tab['keys']) == 9, tg + ' 위치 스위치 9곳 ' + ','.join(tab['keys']))
         check(all(h >= 56 for (w, h) in tab['sws']) and len(tab['sws']) == 10, tg + ' 토글 10개(전체+9) 모두 56px 이상 ' + json.dumps(tab['sws'][:2]))
-        check(len(tab['pks']) == 4 and all(x[1] >= 56 for x in tab['pks']) and tab['pkv'] == '2.5초', tg + ' 글자 보기 힌트: 스위치 4개 56px↑ · 시간 2.5초 ' + json.dumps(tab['pks'], ensure_ascii=False) + ' ' + tab['pkv'])
+        gone = pg.evaluate("document.querySelectorAll('.adm-hha :is([data-hh-pkb],[data-hh-pk],[data-hh-sc],[data-hh-scd],[data-hh-in],select)').length"); txt = pg.evaluate("document.querySelector('.adm-hha').textContent")
+        check(gone == 0 and not any(t in txt for t in ('만들 범위', '다이얼', '글자 보기')), tg + ' v2 가 읽지 않는 설정(만들 범위·조작·글자 보기 힌트)은 안 보임')
         check(tab['lv'] == 3 and tab['hint'], tg + ' 기본 수준 3개 · 힌트 시간 밀대')
         pg.screenshot(path=os.path.join(OUT, tg + '-1-tab.png'))
-        # 글자 보기 힌트: 스위치·시간 → jm.level.hangul 에 합쳐 저장(다른 칸 그대로)
-        pg.evaluate("localStorage.setItem('jm.level.hangul', JSON.stringify({level:2, scope:'all', input:'dial', hintSec:6}))")
-        pg.evaluate("document.querySelector('.adm-hha [data-hh-pkb=\"peekFrame\"]').click()"); pg.wait_for_timeout(150)
-        pg.evaluate("document.querySelector('.adm-hha [data-hh-pk=\"0.5\"]').click()"); pg.wait_for_timeout(150)
-        lr = pg.evaluate("JSON.parse(localStorage.getItem('jm.level.hangul'))")
-        check(lr == {'level': 2, 'scope': 'all', 'input': 'dial', 'hintSec': 6, 'peekFrame': False, 'peekSec': 3}, tg + ' 글자 보기 힌트 저장 병합 ' + json.dumps(lr))
-        check(pg.evaluate("document.querySelector('.adm-hha [data-hh-pkb=\"peekFrame\"]').getAttribute('aria-checked')") == 'false' and pg.evaluate("document.querySelector('#hhaPkV').textContent") == '3초', tg + ' 스위치·시간 표시 바뀜')
-        pg.evaluate("localStorage.removeItem('jm.level.hangul')"); pg.evaluate("NoticeAdmin.open({tab:'hangulhooks'})"); pg.wait_for_timeout(200)
+        # 예전에 저장한 값(지금은 화면에 없는 것)은 무엇을 눌러 저장해도 그대로
+        OLD = {'level': 1, 'scope': 'all', 'input': 'dial', 'hintSec': 6, 'peekSec': 3, 'peekFrame': False}
+        pg.evaluate("o=>{ localStorage.setItem('jm.level.hangul', JSON.stringify(o)); localStorage.setItem('jm.hangul.hooks', JSON.stringify({scope:{tray:'chunks'}})) }", OLD); pg.evaluate("NoticeAdmin.open({tab:'hangulhooks'})"); pg.wait_for_timeout(300)
+        pg.click('.adm-hha [data-hh-lv="3"]'); pg.click('.adm-hha [data-hh-step="1"]'); pg.click('.adm-hha [data-hh-key="dust"]'); pg.wait_for_timeout(150)
+        lr = pg.evaluate("[JSON.parse(localStorage.getItem('jm.level.hangul')), JSON.parse(localStorage.getItem('jm.hangul.hooks'))]")
+        check(lr == [dict(OLD, level=3, hintSec=7), {'off': ['dust'], 'scope': {'tray': 'chunks'}}], tg + ' 저장해도 예전 값 그대로 ' + json.dumps(lr))
+        pg.evaluate("window.confirm=()=>true; document.getElementById('hhaReset').click()"); pg.wait_for_timeout(150)
+        check(pg.evaluate("JSON.parse(localStorage.getItem('jm.hangul.hooks'))") == {'scope': {'tray': 'chunks'}}, tg + ' 「처음 설정으로」도 안 보이는 값은 남김')
+        pg.evaluate("localStorage.removeItem('jm.level.hangul'); localStorage.removeItem('jm.hangul.hooks')"); pg.evaluate("NoticeAdmin.open({tab:'hangulhooks'}); JMHangulHooks.scan()"); pg.wait_for_timeout(300)
         # 날씨 자세히 끄기 → 즉시 사라짐
         pg.click('.adm-hha [data-hh-key="weather"]'); pg.wait_for_timeout(250)
         st = pg.evaluate("JSON.parse(localStorage.getItem('jm.hangul.hooks'))")
@@ -91,28 +93,13 @@ with sync_playwright() as p:
         # 기본 수준 · 힌트
         pg.click('.adm-hha [data-hh-lv="2"]'); pg.click('.adm-hha [data-hh-step="1"]'); pg.wait_for_timeout(150)
         rec = pg.evaluate("JSON.parse(localStorage.getItem('jm.level.hangul')||'{}')")
-        check(rec.get('level') == 2 and rec.get('hintSec') == 5, tg + ' 기본 수준·힌트 저장 ' + json.dumps(rec))
+        check(rec.get('level') == 2 and rec.get('hintSec') == 7, tg + ' 기본 수준·힌트 저장 ' + json.dumps(rec))
         check(pg.evaluate("document.querySelector('.adm-hha [data-hh-lv=\"2\"]').getAttribute('aria-pressed')") == 'true', tg + ' 「보통」 눌림 표시')
         pg.screenshot(path=os.path.join(OUT, tg + '-4-level.png'))
         # 화면 밖으로 안 나가는지(탭 줄·전체 스위치)
         pg.evaluate("document.getElementById('hhaAll').scrollIntoView({block:'nearest'})"); pg.wait_for_timeout(200)   # 설정 칸이 늘어 아래로 내려가 있을 수 있어요(범위·조작) — 세로는 스크롤, 가로 넘침만 봐요
         ob = pg.evaluate("""()=>{ const vw=innerWidth, vh=innerHeight; return [...document.querySelectorAll('.adm-tab[data-tab="hangulhooks"], #hhaAll')].map(e=>{const r=e.getBoundingClientRect(); return r.left>=-1&&r.right<=vw+1&&r.top>=-1&&r.bottom<=vh+1}) }""")
         check(all(ob), tg + ' 탭·전체 스위치가 화면 안 ' + json.dumps(ob))
-        # 만들 범위: 기본(jm.level.hangul.scope, input 등 다른 칸 그대로) · 위치별(jm.hangul.hooks.scope) — 2026-12-07
-        pg.evaluate("localStorage.setItem('jm.level.hangul', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('jm.level.hangul')||'{}'),{input:'dial'})))")
-        pg.click('.adm-hha [data-hh-scd="all"]'); pg.wait_for_timeout(200)
-        rec = pg.evaluate("JSON.parse(localStorage.getItem('jm.level.hangul')||'{}')")
-        check(rec.get('scope') == 'all' and rec.get('input') == 'dial' and rec.get('level') == 2, tg + ' 기본 만들 범위 저장(다른 칸 그대로) ' + json.dumps(rec))
-        pg.select_option('.adm-hha select[data-hh-sc="tray"]', 'chunks'); pg.wait_for_timeout(200)
-        hk = pg.evaluate("JSON.parse(localStorage.getItem('jm.hangul.hooks')||'{}')")
-        check((hk.get('scope') or {}).get('tray') == 'chunks' and pg.evaluate("JMHangulHooks.scopeFor('tray')") == 'chunks', tg + ' 위치별 범위(급식판 앱 = 덩어리 전부) ' + json.dumps(hk))
-        sw = pg.evaluate("(()=>{const e=document.querySelector('.adm-hha select[data-hh-sc=\"tray\"]'), t=e.closest('.hha-row').querySelector('b'); return [e.offsetHeight, t.offsetWidth, t.offsetHeight]})()")   # 무대 축소(transform) 전 CSS 크기
-        check(sw[0] >= 48 and sw[1] > sw[2], tg + ' 범위 칸 48px 이상·위치 이름이 눌리지 않음 ' + json.dumps(sw))
-        pg.evaluate("document.querySelector('.adm-hha select[data-hh-sc=\"tray\"]').scrollIntoView({block:'center'})"); pg.wait_for_timeout(200)
-        pg.screenshot(path=os.path.join(OUT, tg + '-5-scope.png'))
-        pg.select_option('.adm-hha select[data-hh-sc="tray"]', ''); pg.wait_for_timeout(200)
-        check(pg.evaluate("JMHangulHooks.scopeFor('tray')") is None, tg + ' 「기본 따름」으로 되돌림')
-        pg.click('.adm-hha [data-hh-scd="level"]'); pg.wait_for_timeout(100)
         pg.evaluate("NoticeAdmin.close()"); pg.evaluate("JMBoard.closeModal&&JMBoard.closeModal()"); pg.wait_for_timeout(300)
         # ⑤ 하루 열기 편집창 「가+ 글자 칸 넣기」
         if W == 1920:

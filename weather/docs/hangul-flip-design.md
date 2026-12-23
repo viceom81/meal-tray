@@ -254,4 +254,4 @@
 5. 토글 상태는 한 창 안에서 다음 낱말로 이어지고(학생이 고른 도움 유지), 수준을 고를 때 기본 조건으로 돌아간다. 토글 단추는 낱말 칸 옆, 자리가 모자라면(가로 폰 긴 낱말) 낱말 줄 아래.
 6. 위젯은 별이 없으므로 기록하지 않고, 낱말 자리를 누르면 잠깐 보기만. 「👁」 는 위젯 폭 280px↑·글자 칸 24px↑일 때만.
 - 설정: `jm.level.hangul` 의 `peekSec`(1~6초, 기본 2.5) · `peekFrame` · `showToggle` · `startShown` · `peekCountsHelp` — 톱니 「글자 보기 힌트」·관리 화면 「글자 짝꿍」 탭, 저장은 합쳐서. 약속 API 3-2.
-- 시험: `test/hangul/hangul-peek.test.mjs` · `test/hangul/hangul-peek.pw.py`.
+- 시험: `test/hangul/hangul-peek.test.mjs`.
