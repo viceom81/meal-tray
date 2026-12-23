@@ -11,7 +11,7 @@
 #classPlate .cp-ask { position: absolute; left: 44.5%; top: 38%; transform: translate(-50%, -50%); text-align: center; font-weight: 700; font-size: 15.6cqw; line-height: 1.18; white-space: nowrap; }
 #classPlate .cp-tap { position: absolute; left: 44.5%; top: 72%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: .25em; padding: .1em .7em .12em .5em; border-radius: 99px; background: #64A048; color: #fff; font-weight: 700; font-size: 11cqw; line-height: 1.2; white-space: nowrap; }
 /* 아직 안 정했을 때: 반짝이는 테두리로 눌러 보라고 알려요 */
-#classPlate.unset .cp-board { animation: cpglow 2.6s ease-in-out infinite; }
+#classPlate.unset .cp-board { animation: cpglow 2.6s steps(13) infinite; }
 @keyframes cpglow { 0%, 100% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 0 rgba(255,214,102,0); } 50% { box-shadow: 0 5px 0 rgba(60,35,20,.45), 0 8px 14px rgba(40,25,15,.28), 0 0 0 9px rgba(255,214,102,.55); } }
 @media (prefers-reduced-motion: reduce) { #classPlate.unset .cp-board { animation: none; } }
 /* 시간대에 맞게 살짝 어둡게(그림이 어두워질 때 혼자 튀지 않게) */

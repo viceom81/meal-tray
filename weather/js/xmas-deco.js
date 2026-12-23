@@ -82,7 +82,7 @@
       '#xmasLayer .xmas-sign .go:focus-visible{outline:4px solid #c0392b;border-radius:14px}' +
       // 나무 꼭대기 별 두 개 — 왼쪽=크리스마스 노래 영상, 오른쪽=이야기·율동·만들기 영상(그림 좌표 2400×1000 → 무대 좌표 ×1.2, 왼쪽 -480, 위 -60)
       '#xmasLayer .xmas-star{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:opacity 1s ease}' +
-      '#xmasLayer .xmas-star::after{content:"";position:absolute;inset:6px;border-radius:50%;box-shadow:0 0 0 0 #ffe27a;animation:xmStar 2.8s ease-in-out infinite}' +
+      '#xmasLayer .xmas-star::after{content:"";position:absolute;inset:6px;border-radius:50%;box-shadow:0 0 0 0 #ffe27a;animation:xmStar 2.8s steps(14) infinite}' +
       '@keyframes xmStar{0%,100%{box-shadow:0 0 6px 2px #ffe27a66}50%{box-shadow:0 0 18px 8px #ffe27acc}}' +
       '#xmasLayer .xmas-star:focus-visible{outline:4px solid #c0392b}' +
       '@media (prefers-reduced-motion:reduce){#xmasLayer .xmas-star::after{animation:none;box-shadow:0 0 12px 4px #ffe27a99}}html.fx-lite #xmasLayer .xmas-star::after{animation:none;box-shadow:0 0 12px 4px #ffe27a99}' +

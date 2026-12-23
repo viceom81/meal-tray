@@ -326,12 +326,14 @@
   }
 
   // ===== 그리기 고리 =====
+  var SLOW = { dust: 1 / 16, season: 1 / 31, cloud: 1 / 31, sun: 1 / 31, stars: 1 / 31 }; // 아주 천천히 움직이는 것: 초당 15~30장이면 눈으로는 같아요
   function frame(now) {
     raf = 0;
     if (!running) return;
     var gap = last ? (now - last) / 1000 : 1; // 첫 장은 바로(예전엔 0.016 < 1/61 이라 영영 멈춰 있었어요)
     var minGap = CALM ? 1 / 31 : 1 / 61;
-    if (gap < minGap) { raf = requestAnimationFrame(frame); return; } // 30~60fps
+    if (!CALM && systems.length) minGap = systems.reduce(function (m, s) { return Math.min(m, SLOW[s.kind] || 1 / 61); }, 1); // 느리게 떠다니는 것만 있으면 덜 자주(비·눈은 그대로)
+    if (gap < minGap) { raf = requestAnimationFrame(frame); return; }
     var dt = Math.min(0.1, gap);
     last = now; t += dt;
     ctx.setTransform(q2, 0, 0, q2, 0, 0);
@@ -344,6 +346,7 @@
     }
     systems.forEach(function (s) { ctx.save(); s.draw(s.a); ctx.restore(); });
     ctx.globalAlpha = 1;
+    if (!systems.length) { running = false; return; } // 그릴 것이 없으면(흐림·맑음 등) 쉬어요: 빈 판을 매번 지우기만 해도 화면 전체를 다시 합쳐서 느려져요. 날씨가 바뀌면 set() 이 다시 시작해요
     if (OFF && systems.every(function (s) { return s.a === s.target; })) { running = false; return; } // 멈춤 모드: 한 장만 그림
     raf = requestAnimationFrame(frame);
   }

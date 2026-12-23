@@ -43,3 +43,9 @@ html.mg-zoom #ui > :not(#modal) { -webkit-backdrop-filter: none !important; back
 html.mg-zoom .bar, html.mg-zoom .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(255,255,255,.92); }
 html.mg-zoom #stage::after { display: none; }
 html.mg-zoom .modal-box, html.mg-zoom .gl-box { box-shadow: 0 6px 14px rgba(0,0,0,.28); }
+
+/* ── 모든 기기: 큰 창이나 영상이 떠 있는 동안 뒤 장면의 끝없는 움직임을 멈춰요(js/fx-lite.js bg-rest). 닫으면 이어서 움직여요 ── */
+html.bg-rest #sceneLayer *, html.bg-rest #todLayer *, html.bg-rest #envTint *, html.bg-rest #xmasLayer *, html.bg-rest .led-track,
+html.bg-rest .neon-board .glow, html.bg-rest .neon-text, html.bg-rest .mascot, html.bg-rest .mascot * { animation-play-state: paused !important; }
+/* 화면을 꽉 덮는 영상 뒤 무대는 그리지 않아요(하루 열기 진행 띠가 보일 때는 그대로) */
+html.vid-full:not(.do-running) #stage { visibility: hidden; }

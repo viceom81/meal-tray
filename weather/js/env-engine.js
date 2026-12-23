@@ -491,7 +491,7 @@
     el.haze.style.opacity = (TUNE.hazeMax * F.haze).toFixed(3);
     el.fog.style.background = 'linear-gradient(180deg,' + rgba(F.fogC, 1) + ' ' + py(0) + ',' + rgba(F.fogC, 0.95) + ' ' + py(0.16) + ',' + rgba(F.fogC, 0.6) + ' ' + py(0.45) + ',' + rgba(F.fogC, 0.5) + ' ' + py(0.75) + ',' + rgba(F.fogC, 0.7) + ' ' + py(1) + ')'; // 먼 하늘이 가장 하얗고, 가까운 건물은 덜, 땅 가까이 다시 짙게
     el.fog.style.opacity = (TUNE.fogMax * F.fogV).toFixed(3);
-    [el.fogtex, el.fogtexb].forEach(function (d, i) { d.style.opacity = (F.fogV * (i ? 0.55 : 0.75)).toFixed(3); d.style.filter = F.fogC[0] < 150 ? 'brightness(0.35)' : ''; }); // 움직이는 안개 무늬(밤에는 어둡게)
+    [el.fogtex, el.fogtexb].forEach(function (d, i) { d.style.opacity = (F.fogV * (i ? 0.55 : 0.75)).toFixed(3); d.style.display = F.fogV > 0.002 ? '' : 'none'; /* 안개가 없는 날엔 안 보이는 무늬를 계속 그리지 않아요 */ d.style.filter = F.fogC[0] < 150 ? 'brightness(0.35)' : ''; }); // 움직이는 안개 무늬(밤에는 어둡게)
     // 창문·차양 불빛, 별 그림(원래 장면 요소) — 인라인 값이 시간대 class 보다 앞서요
     var nl = document.getElementById('nightLights');
     if (nl) {

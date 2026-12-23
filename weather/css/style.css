@@ -261,11 +261,12 @@ body.calm .sky-hint { animation: none; }
   box-shadow: inset 0 0 18px rgba(0,0,0,0.7), 0 6px 14px rgba(0,0,0,0.35); }
 .neon-board.art { background: none; border: 0; box-shadow: none; }
 .neon-board img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.neon-board .glow { animation: neonbreathe 4s ease-in-out infinite; }
+.neon-board .glow { animation: neonbreathe 4s steps(12) infinite; }
 .neon-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 48px; line-height: 1; color: #FFF;
-  --nc: #5CE1FF; text-shadow: 0 0 4px #FFF, 0 0 10px var(--nc), 0 0 22px var(--nc), 0 0 38px var(--nc); transition: opacity .6s ease; animation: neonbreathe 4s ease-in-out infinite; white-space: nowrap; }
+  --nc: #5CE1FF; text-shadow: 0 0 4px #FFF, 0 0 10px var(--nc), 0 0 22px var(--nc), 0 0 38px var(--nc); transition: opacity .6s ease; animation: neonbreathe 4s steps(12) infinite; white-space: nowrap; }
 .neon-text.fade { opacity: 0; }
 .neon-text svg { width: 46px; height: 46px; filter: drop-shadow(0 0 4px #FFF) drop-shadow(0 0 10px var(--nc)); }
+/* steps: 8% 밝기 차이를 2초에 12칸으로 — 눈에는 똑같고, 화면을 초당 60번 다시 합치지 않아요 */
 @keyframes neonbreathe { 0%, 100% { opacity: 0.92; } 50% { opacity: 1; } }
 body.calm .neon-text, body.calm .neon-board .glow { animation: none; }
 
