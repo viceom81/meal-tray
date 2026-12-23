@@ -1506,8 +1506,14 @@
   // 언제: 30분마다 + 시정표의 시작 시각마다(2분 전·정각 — 종이 울리기 전에 새 판을 받아 두게) + 화면이 다시 보일 때·창에 돌아올 때·인터넷이 다시 될 때.
   // 팝업·메뉴 바·설정 창·관리자 화면이 열려 있거나 음성 안내 중이면 '기다림'으로 기억했다가 닫히는 대로(손을 3분 안 대면 그때) 새로고침.
   var NV_KEY = 'jm_board_reload_to', VC = { QUIET: 20000, preOk: null, preAt: 0, pre: null, pending: null, timer: 0, wait: 0, plan: 0, fails: 0, last: 0, busyFetch: false, touch: Date.now(), speak: 0, ev: [] };
+  function videoOn() {
+    if (document.querySelector('#lunchFs, #songFs, .vid-ov, .xp-root')) return true;
+    return [].some.call(document.querySelectorAll('iframe[src*="youtube"], .evt-v, .sg-ov:not([hidden]):not(.dn-ov):not(#doMark)'), function (e) { return e.getClientRects().length > 0; });
+  }
   function vcBusy() { // 지금 새로고침하면 안 되는 까닭(없으면 '')
     if (document.body.classList.contains('adm-open')) return 'admin';
+    // 영상(점심 양치·쉬는 시간 동요·크리스마스 등)이 나오는 중: 보기만 하면 손을 안 대서 「한가함」으로 보여요 → 새 판이 올라오면 영상이 도중에 끊겼어요
+    if (videoOn()) return 'video';
     if (S.modal) return 'modal';
     if (S.barOpen) return 'bar';
     if ($('sndMenu') && !$('sndMenu').hidden) return 'snd';

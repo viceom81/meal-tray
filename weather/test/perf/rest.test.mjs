@@ -28,3 +28,8 @@ test('영상·큰 창이 떠 있으면 뒤 장면이 쉬어요', () => {
   assert.match(css, /html\.bg-rest .*animation-play-state: paused|html\.bg-rest[\s\S]*animation-play-state: paused/);
   assert.match(css, /html\.vid-full:not\(\.do-running\) #stage \{ visibility: hidden/);
 });
+test('영상을 보는 중에는 새 판 자동 새로 고침을 미뤄요', () => {
+  const js = read('js/app.js');
+  assert.match(js, /if \(videoOn\(\)\) return 'video';/);
+  for (const id of ['#lunchFs', '#songFs', '.xp-root', 'iframe[src*="youtube"]']) assert.ok(js.slice(js.indexOf('function videoOn')).slice(0, 400).includes(id), id);
+});
