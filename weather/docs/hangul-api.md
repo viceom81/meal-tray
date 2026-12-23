@@ -1,7 +1,7 @@
 # 글자 짝꿍 약속 API (A팀 → B·C팀)
 
-작성 2026-12-06 · 파일: `js/hangul-logic.js`(JMHangulLogic) · `js/hangul-words.js`(JMHangulWords) · `js/hangul-flip.js`(JMHangulFlip) · `css/hangul-flip.css`
-불러오는 순서: logic → words → dial → flip (index.html 에 이미 있음 · `js/hangul-dial.js`·`css/hangul-dial.css` 는 다이얼 조작용, 없으면 누르기 방식만). 모두 `window` 전역이고, logic·words 는 node `require` 로도 돼요(UMD).
+작성 2026-12-06 · 파일: `js/hangul-logic.js`(JMHangulLogic) · `js/hangul-words.js`(JMHangulWords) · `js/hangul-flip.js`(JMHangulFlip) · 꾸밈 `../hangul/css/embed.css`
+불러오는 순서: logic → words → flip (index.html 에 이미 있음). 모두 `window` 전역이고, logic·words 는 node `require` 로도 돼요(UMD).
 이름·인자는 이 문서가 약속이에요. A팀은 더하기만 하고 바꾸지 않아요.
 
 ## 0. 한눈에
@@ -89,28 +89,8 @@ inst.ready.then(function () { /* 공급자 낱말을 다 불러옴 */ });   inst
   - 수준 고르기 화면 아래에 지금 범위를 작은 글로(예: 「모든 글자 만들기」).
   - 설정 위치: ① 글자 짝꿍 톱니(꾹) 「만들 범위」 ② 관리 화면 「글자 짝꿍」 탭 「기본 만들 범위」 — 둘 다 `jm.level.hangul` 의 `scope`(다른 칸 input·level·hintSec·words·days 는 지우지 않고 합쳐 저장) ③ 관리 탭 위치 목록 각 줄의 범위 칸 — `jm.hangul.hooks` 의 `scope:{위치 id: 값}`(「기본 따름」이면 칸을 지움). `js/hangul-hooks.js` 가 위치마다 `open`·`mount`·`button` 에 `scope` 를 넘겨요(정하지 않은 위치는 넘기지 않음 → 기본 범위).
 
-## 3-1. 조작: 다이얼 돌리기(input 'dial', 2026-12-07) — `js/hangul-dial.js` · `css/hangul-dial.css`
-목업 `mockup/hangul-flip.html`(다이얼 시안)을 실제 활동에 넣은 것. **조작 방식만** 바뀌고, 만들 글자·미리 채운 글자·긴 낱말 덩어리·단계(구경·빈칸 하나·빈칸 둘)는 `planWord` 그대로예요.
-- 조각 트레이 자리에 **다이얼 판**: 목표 글자의 정석 틀 모양(세로형·합성형 = 윗줄 자음·모음 / 가로형 ㅗㅛㅜㅠㅡ = 자음 위·모음 그 아래, 받침 다이얼은 맨 아래 — 받침 있는 글자·어려움. `JMHangulDial.boardOrient(목표 글자)`, 돌리는 후보와 상관없이 그대로) + 오른쪽(세로 화면은 아래) ▲ · ✓ 정해요 · ▼(56px↑).
-- 다이얼: ㄱ에서 위로 밀면 ㄴㄷㄹㅁㅂㅅㅇ… (끝 → 처음 순환), 위아래 이웃 글자 흐리게. 지날 때마다 소리값(그·느·드 · 아 · 윽/은, 소리 없는 ㅇ 은 조용히). 놓으면 가장 가까운 글자에 스냅.
-  끌기(마우스·터치 pointer events, `touch-action:none`) · 가볍게 쓸기(한 칸) · 세게 쓸기(관성) · 이웃 글자 톡(한 칸) · 마우스 휠 · 키보드 ↑↓ · ▲▼. `role="spinbutton"` · `aria-valuetext`(예 「ㄷ (드)」) · Enter/Space = 정해요.
-- 가운데 틀에 멈춘 자모는 **후보**(글자 틀 칸에 점선 조각으로 미리 보임)일 뿐 — 자동 고정 없음. 「✓ 정해요」: 맞으면 딩+자모 소리·초록 고정·다음 다이얼 열림 / 틀리면 빨강·X 없이 「다시 돌려 봐요 ▲」 + 방향 단추 반짝.
-  시간 지연 도움(`hintDelays`): ① 방향 단추(후보가 정답이면 「정해요」) 반짝 → ② 다이얼 방향 화살표·정답 자리 점선 → ③ 다이얼이 천천히 정답까지(정하는 건 학생). 기록(`recs`)·별 계산은 누르기 방식과 같아요(r = 'c'|'v'|'f').
-- 수준별 목록: 쉬움 = 짧은 후보(정답 + 헷갈리는 3개, 가나다 순) · 정답 바로 아래에서 시작 · 자석 .78 / 보통 = 자음 14+쌍자음 5 · 모음 10+ㅐㅒㅔㅖ · ㄱ(ㅏ)부터 · 약한 자석 .4 / 어려움 = 자음 19 · 모음 21 · 받침 「없음」+27 · 자석 없음. **합성 모음(ㅘ 등)·겹받침(ㄺ 등)은 다이얼에서 한 항목**(조각 2개 합치기는 누르기 방식 전용). 정답이 수준 목록 밖이면(범위 'all') 제자리 순서에 끼워요.
-- 쉬움 첫 낱말 「구경」 = 다이얼이 저절로 정답까지 돌고 「정해요」가 눌리는 장면(「해 봐요」로 건너뛰기). 보통 「쪼개요·붙여요」 시범·「들어요」는 그대로.
-- `?fx=lite` · 움직임 줄이기 · `html.mg-zoom`: 관성·스냅 애니메이션 없이 즉시.
-- 설정 위치(모두 `jm.level.hangul.input`, 다른 칸은 지우지 않고 합쳐 저장): ① 글자 짝꿍 톱니(꾹) 「조작: 눌러서 붙이기 / 다이얼 돌리기」 ② 수준 고르기 화면 아래 작은 단추(0.7초 **꾹** 눌러야 바뀜 — 학생이 실수로 안 바꾸게, 짧게 누르면 안내만) ③ 관리 화면 「글자 짝꿍」 탭 「기본 조작」.
-
-```js
-// 다이얼 판의 도움 단계 알림(2026-12-07): onHint(l) — l = 1·2·3 도움이 올라옴, 0 = 도움 표시 지움(활동은 이걸로 그림 「글자 보기」 안내를 켜고 꺼요)
-// 다이얼 하나(다른 화면에서 써도 돼요)
-var d = JMHangulDial.render(hostEl, { list: JMHangulDial.listFor('hard', 'c', 'ㄷ'), answer: 'ㄷ', role: 'c', start: 0, magnet: 0,
-  onPick: function (j) {}, onSettle: function (j) {}, onConfirm: function () {} });
-d.step(1); d.goto(2, 600); d.value(); d.index(); d.lock(); d.destroy();
-// 글자 하나 다이얼 판(활동이 쓰는 것)
-JMHangulDial.board(hostEl, { syl: JMHangulLogic.jamoOf('닭'), level: 'hard', todo: ['c','v','f'], speak, ding, msg, onPreview(r, j, state), onRight(r, j, rec), onWrong, onDone });
-// 순수 계산(node): listFor · fullList · startFor · magnetFor · snapIndex · dirTo · rolesFor · boardOrient · answerFor · mapRoles · passSound
-```
+## 3-1. 조작: 다이얼 돌리기 — 없어짐
+글자 짝꿍 v2(2026-12-22)에서 다이얼 조작을 없앴고, 쓰지 않는 파일(`hangul-dial.js·css`, `hangul-flip.css`, 다이얼 목업·시험)은 2026-12-23 에 지웠어요. 필요하면 git 기록에 있어요.
 
 ## 3-2. 글자 보기 힌트(2026-12-07) — 그림 누르면 잠깐 보기 · 「👁 글자 보기」 고정 토글
 선생님 요청(보통 「비」 화면): 「우산(그림)을 누르면 비가 보이고 사라져야 해 · 고정으로 보이게 하는 토글키도 · 모든 글자 만들기에」. 누르기·다이얼, 쉬움·보통·어려움, 만들 범위 3가지, 긴 낱말, 위젯, 쉬움 구경·보통 시범, 평가 모두 같은 방식이에요.
@@ -210,9 +190,5 @@ L.pickKeyChunks(L.splitWord('돼지고기김치볶음밥'), 'normal') // [0, 1] 
 ## 8. 시험
 - `node test/hangul/hangul-logic.test.mjs` · `node test/hangul/hangul-ext.test.mjs` (11172자 왕복, 겹받침·쌍자음·합성 모음, splitWord, normalizeMenu, isBuildable)
 - `node test/hangul/hangul-scope.test.mjs` (만들 범위 3 × 수준 3 × 낱말, 학습지 대체 코드 일치, 설정 병합이 input 등 다른 칸을 지우지 않음)
-- `python3 test/hangul/hangul-ext.pw.py` (4개 화면 × 낱말 5개 × 수준 3, 위젯 240×140·400×220)
 - `node test/hangul/hangul-peek.test.mjs` (글자 보기: 설정 합치기·값 다듬기·기본 조건·도움 기록 규칙·별 계산·저장 병합)
-- `python3 test/hangul/hangul-peek.pw.py [출력폴더] [대표 스크린샷 폴더]` (4개 화면 × 보통 「비」 누르기·다이얼 · 어려움 「닭갈비」 · 긴 낱말 all: 그림 누르기 → 보였다 사라짐(시간차 두 장) · 토글 켬/끔 · 겹침·56px · 키보드 · ?fx=lite · 사다리 1단계 그림 안내 · 쉬움 기본 · 톱니 병합 · 위젯)
-- `node test/hangul/hangul-dial.test.mjs` (다이얼 목록 수준별·순환·스냅·방향·정답 판정·합성 모음/겹받침 한 항목)
 - `python3 test/hangul/hangul-frame.pw.py [출력폴더] [대표 스크린샷]` (틀 정석 배치: 1920x1080·844x390·540x1200 × 수준 3 × 누르기·다이얼 × 홍합무국·감·우유·뷔페 — 첫 화면·틀린 후보·칸 정할 때마다 frameFor 와 같음, 다이얼 판 가로형 = 자음 위·모음 아래)
-- `python3 test/hangul/hangul-dial.pw.py [출력폴더] [대표 스크린샷]` (다이얼 모드 4개 화면 × 아기·감·곰·닭갈비, 끌기·터치·▲▼·↑↓·휠, 정해요 없이 확정 안 됨·틀릴 때 힌트, 꾹 눌러 바꾸기·저장 병합, 위젯, ?fx=lite) — 시험 쪽 `test/hangul/dial.html`

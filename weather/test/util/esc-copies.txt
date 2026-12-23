@@ -51,7 +51,6 @@ weather/js/gallery-admin.js
 weather/js/gallery-core.js
 weather/js/gallery-link.js
 weather/js/gallery-manage.js
-weather/js/hangul-dial.js
 weather/js/hangul-flip.js
 weather/js/hangul-hooks.js
 weather/js/hangul-words.js

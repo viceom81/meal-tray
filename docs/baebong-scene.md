@@ -3,7 +3,6 @@
 - 원본 출처: **「서울배봉초등학교 홈페이지 상단 사진」**(가로 배너 약 950×213, 선생님이 보내 주심) → `weather/schools/baebong/img/src/baebong_homepage_banner.png`
 - ⚠️ **사용 허락 확인 필요**: 학교 홈페이지 사진이에요. 배봉초(학교·특수학급 담당 선생님)에게 상황판 배경으로 써도 되는지 먼저 확인해 주세요(연동 계획서 `docs/baebong-plan.md` 질문 8번 「학교 정면 그림·교표 사용 허락」과 같은 건). 허락 전에는 공개 주소(GitHub Pages)에 걸어 두지 않는 편이 안전해요.
 - 만든 방법(다시 만들기): `python3 weather/test/baebong-scene/make_scene.py` (원본·출력 폴더를 인자로 바꿀 수 있음, `--debug 폴더` 로 마스크 확인 그림)
-- 미리보기(시험 페이지, 상황판 본 코드는 안 고침): `weather/test/baebong-scene/preview.html?v=clear|cloudy|night|snow|day|illust` — 정문 상황판을 띄우고 배경과 요소 자리만 덮어써요. 스크린샷: `python3 weather/test/baebong-scene/shot.pw.py [폴더]`
 
 ## 1. 구도·손질
 
@@ -24,6 +23,8 @@
 - 사진은 봄(신록·등나무꽃) 사진이라 겨울에도 나무가 푸르러요. 눈은 정문처럼 캔버스 효과로 얹어요(눈 버전은 하늘·톤만 차갑게).
 
 ## 2. 파일 (`weather/schools/baebong/img/`)
+
+> 2026-12-23: 상황판이 쓰지 않는 `scene_*` · `960/` · `fg_*` · `portrait/` 는 저장소에서 지웠어요(상황판은 `engine/` 만 써요). 다시 필요하면 `weather/test/baebong-scene/make_scene.py` 로 만들어요.
 
 변형: `day`(사진 원본 하늘, 뿌연 흰 하늘) · `clear`(맑은 파란 하늘 + 살짝 맑게 보정) · `cloudy`(흐림·비: 채도 0.6·밝기 0.82, 회색 하늘) · `night`(어둡게 + 창문 불빛·탑 유리벽 불빛) · `snow`(차가운 흐린 하늘, 옅은 톤) · `illust`(정문 그림 톤에 가깝게: 색 덩어리 단순화·윤곽 부드럽게, 맑은 하늘)
 

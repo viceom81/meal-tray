@@ -48,7 +48,6 @@ eq(L.layoutOf('v', true, true).f, [0, 60, 50, 40]); eq(L.layoutOf('v', true, tru
 
 // ①-2 글자 틀 배치는 목표 글자(정답 음절)로 처음부터 정해요(2026-12-07): frameFor(글자, 수준) — 11172자 × 수준 3
 //      학생이 고르는 조각은 인자에 없어요(같은 글자·수준이면 늘 같은 결과). 방향 = 모음 종류, 받침 칸 = 받침 유무, 겹받침 = f/f2, 「없음」 덧칸 = 어려움 + 받침 없음
-const Dl = require('../../js/hangul-dial.js');
 let fb = 0, fcnt = { v: 0, h: 0, m: 0 }, gcnt = 0;
 for (let c = 0xAC00; c <= 0xD7A3; c++) {
   const ch = String.fromCharCode(c), j = L.jamoOf(ch), want = VV.includes(j.v) ? 'v' : HV.includes(j.v) ? 'h' : 'm';
@@ -62,9 +61,8 @@ for (let c = 0xAC00; c <= 0xD7A3; c++) {
     const area = keys.reduce((a, k) => a + t[k][2] * t[k][3], 0); if (area !== 10000) fb++;   // 틀을 꽉 채움(배치표 격자 시험과 같은 칸)
     if (lv === 'hard') fcnt[t.o]++;
   });
-  if (Dl.boardOrient(j) !== (want === 'h' ? 'h' : 'v')) fb++;                              // 다이얼 판도 목표 글자로(가로형 = 자음 위·모음 아래)
 }
-eq(fb, 0, '11172자 × 3수준: 틀 배치 = 목표 글자(방향·받침·겹받침·「없음」 덧칸) · 다이얼 판 배치'); eq(fcnt.v + fcnt.h + fcnt.m, 11172); eq(fcnt.h, 19 * 5 * 28, '가로형 글자 수'); eq(gcnt, 19 * 21, '「없음」 덧칸 = 어려움 받침 없는 글자');
+eq(fb, 0, '11172자 × 3수준: 틀 배치 = 목표 글자(방향·받침·겹받침·「없음」 덧칸)'); eq(fcnt.v + fcnt.h + fcnt.m, 11172); eq(fcnt.h, 19 * 5 * 28, '가로형 글자 수'); eq(gcnt, 19 * 21, '「없음」 덧칸 = 어려움 받침 없는 글자');
 // 예시: 홍 = 가로형+받침(위 초성 38% · 가운데 중성 28% · 아래 받침 34%), 감 = 세로형+받침, 아기 = 세로형 받침 없음, 우유 = 가로형 받침 없음, 뷔 = 합성형
 eq(L.frameFor('홍', 'easy'), { c: [0, 0, 100, 38], v: [0, 38, 100, 28], f: [0, 66, 100, 34], hasF: true, o: 'h', ghostF: false }, '홍 = 가로형 + 받침');
 eq([L.frameFor('감').o, L.frameFor('감').hasF], ['v', true]); eq([L.frameFor('아').o, L.frameFor('기').hasF], ['v', false]); eq([L.frameFor('우').o, L.frameFor('유').hasF], ['h', false]);
