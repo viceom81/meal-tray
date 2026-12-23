@@ -399,7 +399,8 @@
   function frame(now) {
     raf = 0; if (!running) return;
     var gap = last ? (now - last) / 1000 : 1; // 첫 장은 바로 그려요
-    if (gap < (CALM ? 1 / 31 : 1 / 61)) { raf = requestAnimationFrame(frame); return; }
+    if (gap < 1 / 31) { // 구름·햇무리는 느려서 초당 30장이면 충분해요(60장은 그림 칩만 바빠져요)
+      raf = requestAnimationFrame(frame); return; }
     var dt = Math.min(0.1, gap); last = now; t += dt;
     if (fpsLog) { fpsLog.n++; if (!fpsLog.t0) fpsLog.t0 = now; if (now - fpsLog.t0 > 5000) { var f = fpsLog.n * 1000 / (now - fpsLog.t0); global.__skyFps = Math.round(f * 10) / 10; console.log('[sky] fps ' + global.__skyFps + ' worlds ' + worlds.length); fpsLog.n = 0; fpsLog.t0 = now; } }
     // 바람(실시간 엔진이 있으면 방향·세기를 부드럽게 따라가요)

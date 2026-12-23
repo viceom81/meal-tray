@@ -44,7 +44,7 @@
     release();
     if (failed.length) sorry();
   }
-  // 하나씩 차례로 실행해요(받기는 미리 나란히). 못 받으면 1·3초 뒤 두 번 더 받아 보고, 그래도 안 되면 적어 두고 다음 파일로 가요 → 하나 때문에 모두 멈추지 않아요.
+  // 차례로 실행해요(받기는 미리 나란히). 못 받으면 1·3초 뒤 두 번 더 받아 보고, 그래도 안 되면 적어 두고 다음 파일로 가요 → 하나 때문에 모두 멈추지 않아요.
   var WAITS = [1000, 3000];
   function start() {
     if (state) return;
@@ -52,10 +52,24 @@
     state = 1; t0 = Date.now();
     var list = tags(), host = doc.body || doc.head, i = 0;
     total = list.length;
-    list.forEach(function (from) { // 미리 받기(실행은 아래에서 차례로)
-      var l = doc.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = from.getAttribute('src'); doc.head.appendChild(l);
+    // 미리 받기: 모두 무사히 오면 한꺼번에 넣어요(async=false 라 적힌 순서대로 돌아요). 하나라도 못 받으면 예전처럼 하나씩(다시 받기 포함)
+    // 하나씩 넣으면 파일마다 화면 한 장을 그릴 때까지 기다려서, 느린 PC 에서는 50개에 수십 초가 걸렸어요
+    var left = list.length, bad = false, gone = false;
+    function got() { if (gone) return; if (bad || !left) { gone = true; if (bad) oneByOne(); else together(); } }
+    list.forEach(function (from) {
+      var l = doc.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = from.getAttribute('src');
+      l.onload = function () { left--; got(); }; l.onerror = function () { bad = true; got(); };
+      doc.head.appendChild(l);
     });
-    (function next() {
+    if (!list.length) got();
+    setTimeout(function () { if (!gone) { bad = true; got(); } }, 15000); // 신호가 안 오는 브라우저·아주 느린 무선
+    function together() {
+      var n = list.length; if (!n) { finish(); return; }
+      var f = doc.createDocumentFragment(), one = function () { if (!--n) finish(); };
+      list.forEach(function (from) { var s = make(from); s.onload = one; s.onerror = function () { failed.push(from.getAttribute('src')); one(); }; f.appendChild(s); });
+      host.appendChild(f);
+    }
+    function oneByOne() { (function next() {
       if (i >= list.length) { finish(); return; }
       var from = list[i++], n = 0;
       (function go() {
@@ -68,7 +82,7 @@
         };
         host.appendChild(s);
       })();
-    })();
+    })(); }
   }
   // 되돌리기 스위치(js/config.js lateLoad:false · 주소 뒤 ?late=off): index.html 의 template 바로 아래 줄이 물어봐요. true 면 그 자리에서 예전처럼 모두 받아요
   function off() {

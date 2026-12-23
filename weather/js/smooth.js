@@ -78,7 +78,7 @@
         return;
       } catch (e) { try { vt.skipTransition(); } catch (e2) {} }
     }
-    html.classList.remove('jm-boot', 'jm-soft'); // body 투명도 transition 으로 0.4초 나타나요
+    html.classList.remove('jm-boot', 'jm-soft', 'jm-soft-vt'); // 보기 전환이 건너뛰어진 때(vt 없음)도 꼭 풀어요 — 남아 있으면 js/late-load.js 가 「아직 가려짐」으로 알고 나중 코드를 8초 넘게 미뤄요 · body 투명도 transition 으로 0.4초 나타나요
   }
   function ready() { if (done) return; var n = 0; (function w() { // 배경판 그림이 풀리고 두 프레임 지난 뒤
       var im = doc.querySelector('#envPlates img, #bgLayer img');

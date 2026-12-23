@@ -3,6 +3,7 @@
    원인 추정: 폭이 좁은 화면(세로 폰·폴드 펼침, 가로/세로 1.5 미만)은 창이 열리면 무대(1920×1080, 장면 그림 2880×1200 · 2592 높이 · 흐림 필터 · 섞기 · 끝없는 애니메이션 여러 장)를 1.5배 안팎으로 확대해요(js/mobile.js zoomBox → app.js fit()).
    확대된 무대를 통째로 다시 그리다 GPU 타일이 모자라면 창 아래쪽 조각이 비어요 → 확대된 동안엔 뒤 장면을 아예 그리지 않아요(창이 화면을 가득 채우니 어차피 안 보여요).
    · mg-narrow(폭 좁은 화면) · mg-open(큰 창 열림) · mg-zoom(창에 맞춰 무대 확대 중: 장면 층 숨김·흐림 필터 끔·창 열림 애니메이션은 opacity 만) — 켜짐/꺼짐은 자동이고 전자칠판·PC(가로로 넓은 화면)에는 아무 영향이 없어요.
+   · bg-rest(큰 창이나 영상이 떠 있음) · vid-full(화면을 꽉 덮는 영상) — 모든 기기: 뒤 장면의 움직임을 멈추고, 꽉 덮인 동안엔 그리지 않아요(2026-12-23, 영상 끊김).
    · 켜지면 <html class="fx-lite"> — css/fx-lite.css 가 흐림 필터·will-change·거대한 그림자·창 열림 애니메이션을 가볍게 바꿔요.
    · 큰 창이 열려 있는 동안 <html class="modal-open"> — 뒤 장면의 끝없는 CSS 애니메이션을 멈추고, 하늘·비·눈 캔버스 그리기 고리(requestAnimationFrame)도 쉬어요. 닫으면 이어서 움직여요.
    · 자동 감지: 창이 열리고 2프레임 뒤(와 0.7초 뒤) 창 상자가 화면 안에서 의도한 높이의 90% 미만이거나 잘려 있으면 fx-lite 를 자동으로 켜고 다시 그려요(한 번만). 이 기기(localStorage jm.fx)에 'lite'로 기억해요.
@@ -55,7 +56,10 @@
   function resumeHeld() { var k, h = held; held = {}; for (k in h) rAF(h[k]); }
 
   /* ── 큰 창이 열려 있나 ── */
-  var SEL = '.gl-ov, .ga-ov, .jmth, .jmof, .jmdu, .jmwq, .sg-ov, .vid-ov, .evt-v, .tl-ov, .dn-ov, .cb-ov, #modal, #adm';
+  var SEL = '.gl-ov, .ga-ov, .jmth, .jmof, .jmdu, .jmwq, .sg-ov, .vid-ov, .evt-v, .tl-ov, .dn-ov, .cb-ov, .xp-root, #modal, #adm';
+  // 영상이 나오는 동안: 어떤 기기에서도 뒤 상황판은 쉬어요(영상 풀기와 뒤 장면 그리기가 그림 칩을 나눠 써서 영상이 끊겼어요). FULL 은 화면을 꽉 덮는 영상 → 뒤 무대를 아예 안 그려요
+  var FULL = '#lunchFs, #songFs', VID = FULL + ', .vid-ov, iframe[src*="youtube"], .pv-frame video';
+  function shown(sel) { var l = document.querySelectorAll(sel), i; for (i = 0; i < l.length; i++) if (!l[i].hidden && l[i].getClientRects().length) return true; return false; }
   var BOXES = '#modal > #modalBox, .sg-ov > .gl-box, #adm > .adm-box';
   function anyOpen() {
     var l = document.querySelectorAll(SEL), i, e;
@@ -115,7 +119,8 @@
     var o = anyOpen(), nar = isNarrow(), opened = o && !open;
     if (!o) root.classList.remove('hf-behind');   // 창 속 글자 짝꿍(급식판)이 창과 함께 사라졌을 때
     var rest = root.classList.contains('hf-cover') || root.classList.contains('hf-behind') || root.classList.contains('sf-on');   // 글자 짝꿍(js/hangul-flip.js restBoard)이나 날씨 창·날씨 학습(js/sun-flow.js)이 화면을 덮은 동안: 어떤 기기에서도 뒤 상황판은 쉬어요
-    var zm = o && nar && zooming(), key = [o, nar, zm, lite, rest].join(), changed = key !== st0;
+    var vid = shown(VID), full = vid && shown(FULL);
+    var zm = o && nar && zooming(), key = [o, nar, zm, lite, rest, vid, full].join(), changed = key !== st0;
     window.JMFxLite.narrow = nar; window.JMFxLite.zoom = zm;
     if (changed || force === true) {
       st0 = key;
@@ -123,7 +128,9 @@
       root.classList.toggle('mg-open', o && nar);
       root.classList.toggle('mg-zoom', zm);
       root.classList.toggle('modal-open', o && (lite || nar));
-      window.JMFxLite.paused = rest || (o && (lite || nar));
+      root.classList.toggle('bg-rest', o || vid);      // 큰 창·영상 뒤 장면은 잠깐 멈춰요(PC·전자칠판도 — 창 여닫기와 영상이 부드러워져요). 모양은 그대로예요
+      root.classList.toggle('vid-full', full);
+      window.JMFxLite.paused = rest || o || vid;
       if (!window.JMFxLite.paused) resumeHeld();
     }
     if (o !== open) {

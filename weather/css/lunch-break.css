@@ -32,13 +32,13 @@
 .lnc-last .lnc-pg u { background: linear-gradient(90deg, #FFB45C, #E8463B); }
 
 /* ---------- 영상 창(후반) ---------- */
-.lnc-win { position: absolute; left: 28px; top: 752px; z-index: 6; padding: 14px 18px 16px; border-radius: 34px; background: rgba(255, 255, 255, .95); border: 5px solid #5CE1FF; box-shadow: 0 12px 28px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .75);
+.lnc-win { position: absolute; left: 28px; bottom: 86px; /* 아래 메뉴(높이 80px)를 덮지 않게 그 바로 위에 */ z-index: 6; padding: 8px 18px 8px; border-radius: 34px; background: rgba(255, 255, 255, .95); border: 5px solid #5CE1FF; box-shadow: 0 12px 28px rgba(18, 55, 95, .34), inset 0 0 0 3px rgba(255, 255, 255, .75);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transform: translateX(-24px); max-width: 1120px; }
 .lnc-win.in { animation: lnc-in .36s ease-out forwards; }
 .lnc-win.out { opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .3s; }
 @keyframes lnc-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
-.lnc-head { display: flex; align-items: center; gap: 14px; height: 54px; margin: 0 4px 8px 0; position: relative; }
-.lnc-mas { width: 64px; height: 54px; object-fit: contain; }
+.lnc-head { display: flex; align-items: center; gap: 14px; height: 46px; margin: 0 4px 5px 0; position: relative; }
+.lnc-mas { width: 58px; height: 46px; object-fit: contain; }
 .lnc-wt { font-weight: 400; font-size: 40px; line-height: 1; color: #1B8FC6; letter-spacing: -.5px; }
 .lnc-wh { font-size: 21px; color: #4A6A86; padding-top: 6px; }
 .lnc-x { position: absolute; right: 0; top: 4px; width: 42px; height: 42px; padding: 0; margin: 0; border: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(18, 80, 122, .08); color: #5E7C96; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -47,7 +47,7 @@
 .lnc-row { display: flex; gap: 12px; align-items: flex-start; }
 .lnc-card { flex: 0 0 166px; width: 166px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; border-radius: 16px; }
 .lnc-card:active { transform: scale(.97); }
-.lnc-th { position: relative; display: block; width: 166px; height: 93px; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #E6F8FF 0%, #FFF1DC 100%); box-shadow: 0 0 0 3px #FFF, 0 0 0 5px rgba(27, 143, 198, .25); margin: 3px 0 5px 3px; width: 160px; }
+.lnc-th { position: relative; display: block; width: 166px; height: 84px; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #E6F8FF 0%, #FFF1DC 100%); box-shadow: 0 0 0 3px #FFF, 0 0 0 5px rgba(27, 143, 198, .25); margin: 3px 0 5px 3px; width: 160px; }
 .lnc-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .lnc-pl { position: absolute; right: 7px; bottom: 7px; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #E8463B; color: #FFF; box-shadow: 0 0 0 3px #FFF, 0 3px 8px rgba(120, 30, 20, .35); }
 .lnc-pl svg { margin-left: 2px; }
