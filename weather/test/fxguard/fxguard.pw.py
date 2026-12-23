@@ -1,5 +1,6 @@
 # 큰 창 그리기 지킴이 점검(playwright): python3 weather/test/fxguard/fxguard.pw.py [출력폴더]
-# 하단 바 「날씨」 → 날씨 자세히 창 → 탭 4개(지금·시간별·이번 주·자세히) 이동 때마다 창 상자가 화면 안에서 잘리지 않는지, 「오늘 날씨 고르기」 단추가 보이는지,
+# 하단 바 「날씨」 → 날씨 자세히 창 → 탭 5개(지금·시간별·이번 주·자세히·공부) 이동 때마다 창 상자가 화면 안에서 잘리지 않는지, 「공부」 탭의 학습 카드가 안 잘리는지,
+# (날씨를 못 받으면 창이 「날씨를 받는 중」으로 떠요 → 이 시험은 바깥을 막으므로 mock=1 견본 날씨로 열어요)
 # 창이 확대된 동안(mg-zoom) 장면 층이 숨고 닫으면 돌아오는지, 전자칠판 크기(1920×1080)에서는 mg-* 가 안 붙는지, ?fx=lite/full/auto · jm.fx 기억을 확인해요.
 import os, sys, mimetypes
 from playwright.sync_api import sync_playwright
@@ -25,7 +26,7 @@ def inside(r): return r and r[0] >= -1 and r[1] >= -1 and r[2] <= r[4] + 1 and r
 with sync_playwright() as p:
     for tag, W, H, touch in [('big', 1820, 2048, True), ('land', 844, 390, True), ('port', 540, 1200, True), ('wide', 1920, 1080, False)]:
         b, pg, errs = mk(p, W, H, touch)
-        pg.goto(BASE + '?mockweather=clear&sw=off&time=10:30&date=2026-12-04'); pg.wait_for_timeout(4500)
+        pg.goto(BASE + '?mock=1&mockweather=clear&sw=off&time=10:30&date=2026-12-04'); pg.wait_for_timeout(4500)
         pg.evaluate("document.getElementById('barHandle').click()"); pg.wait_for_timeout(600)
         pg.evaluate("document.querySelector('.bar-btn[data-id=btn_weather]').click()"); pg.wait_for_timeout(1500)
         check(pg.evaluate("!document.getElementById('modal').hidden"), f'{tag}: 날씨 창 열림')
@@ -37,14 +38,14 @@ with sync_playwright() as p:
             check(pg.evaluate("getComputedStyle(document.getElementById('modalBox')).visibility") == 'visible', f'{tag}: 창은 보임')
         else:
             check(pg.evaluate("getComputedStyle(document.getElementById('sceneLayer')).visibility") == 'visible', f'{tag}: 장면 층 그대로')
-        for tab in ['now', 'hours', 'week', 'more']:
+        for tab in ['now', 'hours', 'week', 'more', 'study']:
             pg.evaluate("t=>document.querySelector('.wxt-tab[data-wxt='+t+']').click()", tab); pg.wait_for_timeout(500)
             r = pg.evaluate(RECT, '#modalBox')
             check(inside(r), f'{tag}/{tab}: 창 상자가 화면 안 {[round(x) for x in r]}')
             check(pg.evaluate("window.JMFxLite.check && !window.JMFxLite.check()"), f'{tag}/{tab}: 지킴이 점검 통과 ({pg.evaluate("JMFxLite.lastProblem")})')
-            if tab == 'now':
-                g = pg.evaluate(RECT, '.wx-golist .wq-go, .wq-go')
-                check(g and inside(g) and (g[3] - g[1]) > 20, f'{tag}: 「날씨 학습」 단추가 안 잘림 {g and [round(x) for x in g]}')
+            if tab == 'study':   # 예전 「날씨 학습」 단추 자리(sunFlow unified 부터 「공부」 탭의 카드)
+                g = pg.evaluate("[...document.querySelectorAll('#modalBox .sf-card')].map(e=>{var r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom,innerWidth,innerHeight]})")
+                check(len(g) >= 3 and all(inside(x) and (x[3] - x[1]) > 20 for x in g), f'{tag}: 「공부」 탭 학습 카드 {len(g)}개가 안 잘림 {[[round(v) for v in x[:4]] for x in g if not inside(x)]}')
             pg.screenshot(path=f'{OUT}/{tag}_{tab}.png')
         pg.evaluate("document.querySelector('#modalBox [data-close]').click()"); pg.wait_for_timeout(900)
         cls = pg.evaluate("document.documentElement.className")
@@ -68,8 +69,8 @@ with sync_playwright() as p:
     b.close()
     # 자동 감지: 창 상자 높이를 일부러 눌러서(보이는 높이 < 90%) 켜지는지 — 일반 PC 화면이라 lite 가 꺼진 상태에서 시작
     b, pg, errs = mk(p, 1920, 1080, False)
-    pg.goto(BASE + '?fx=full&sw=off&mockweather=clear'); pg.wait_for_timeout(4000)
-    pg.goto(BASE + '?sw=off&mockweather=clear'); pg.wait_for_timeout(4000)   # fx=full 은 기억돼요 → 지우고 다시
+    pg.goto(BASE + '?mock=1&fx=full&sw=off&mockweather=clear'); pg.wait_for_timeout(4000)
+    pg.goto(BASE + '?mock=1&sw=off&mockweather=clear'); pg.wait_for_timeout(4000)   # fx=full 은 기억돼요 → 지우고 다시
     pg.evaluate("localStorage.removeItem('jm-fx')")
     pg.reload(); pg.wait_for_timeout(4000)
     pg.evaluate("document.getElementById('barHandle').click()"); pg.wait_for_timeout(500)

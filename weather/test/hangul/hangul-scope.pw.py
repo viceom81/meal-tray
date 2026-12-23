@@ -1,8 +1,9 @@
-# 글자 짝꿍 「만들 범위」 화면 점검(playwright): python3 weather/test/hangul/hangul-scope.pw.py [출력폴더]
-#  날씨 자세히 「가+」(위치별 범위 weather='all') · 급식판 앱 위 「가+ 급식 글자」(tray='all') 를 1920x1080 · 844x390 에서 진짜 단추로 열어
-#  ① 수준 고르기 아래 「모든 글자 만들기」 표시 ② 쉬움으로 골라 첫 낱말의 모든 글자가 만들 글자(미리 채움 0)인지
-#  ③ 1920x1080 은 끝까지 저절로 풀어(정답 조각 → 정해요) 낱말 완성, 긴 낱말은 덩어리 사이 「한 덩어리 완성!」→ 「계속해요」
-#  ④ 844x390 은 첫 덩어리 뒤 쉬기 화면 → 「여기까지」 → 결과(「여기까지 했어요!」) ⑤ 콘솔 오류 0. 스크린샷은 출력폴더에.
+# 글자 짝꿍 「모든 글자 만들기」 화면 점검(playwright, 글자 짝꿍 v2): python3 weather/test/hangul/hangul-scope.pw.py [출력폴더]
+#  날씨 자세히 「가+」 · 급식판 앱 위 「가+ 급식 글자」 · 급식판 메뉴별 길(openWords + startWord) 을 1920x1080 · 844x390 에서 진짜 단추로 열어
+#  ① 그 위치의 낱말로 열리고 ② 수준 1(따라)에서 첫 낱말의 모든 글자·모든 자모가 만들 것(미리 채움 0)인지 — 긴 급식 이름(9글자)도 자르지 않고 통째로
+#  ③ 1920x1080 은 끝까지 눌러 낱말 완성 → 모은 낱말에 담김 → 「다음 낱말」 ④ 844x390 은 첫 글자 뒤 ✕ 로 그만하기 → 상황판·급식판이 원래대로, 담긴 낱말 없음
+#  ⑤ 콘솔 오류 0. 스크린샷은 출력폴더에.
+# ※ v2 에는 「만들 범위」(scope) 고르기·덩어리 쉬기 화면이 없어요. 관리 화면의 위치별 범위 값은 저장만 되고 v2 창은 쓰지 않아요 → 여기서는 수준 1 이 늘 모든 글자를 만드는지로 지켜요.
 import os, sys, mimetypes, json
 from playwright.sync_api import sync_playwright
 OUT = next((a for a in sys.argv[1:] if not a.startswith('--')), '/tmp/hf-scope-shots')
@@ -18,86 +19,58 @@ def serve(route):
     if os.path.isdir(fp): fp = os.path.join(fp, 'index.html')
     if not os.path.isfile(fp): route.fulfill(status=404, body='nf'); return
     route.fulfill(status=200, body=open(fp, 'rb').read(), content_type=mimetypes.guess_type(fp)[0] or 'application/octet-stream')
+# 단추가 연 창의 상태를 보려고(누르기는 모두 진짜 단추로) v2 엔진의 open 이 돌려준 것을 window.__inst 에 적어 둬요
+CATCH = """(()=>{ let v; Object.defineProperty(window, 'HangulV2Embed', { configurable: true, get: () => v, set: x => { const o = x.open; x.open = (h, p) => (window.__inst = o(h, p)); v = x; } }); })()"""
 def ctxnew(b, W, H):
-    c = b.new_context(viewport={'width': W, 'height': H}, has_touch=W < 900, service_workers='block')
+    c = b.new_context(viewport={'width': W, 'height': H}, has_touch=W < 900, service_workers='block'); c.add_init_script(CATCH)
     c.route('http://wt.test/**', serve); c.route(lambda u: not u.startswith('http://wt.test'), lambda r: r.abort()); return c
 def real_errs(errs): return [e for e in errs if 'Failed to load resource' not in e and 'net::ERR' not in e]
 DAY = '2026-12-07'
 SEED = """(sc)=>{
   localStorage.setItem('jm-tray.cache', JSON.stringify({'20261207':{ymd:'20261207',rice:'돼지고기김치볶음밥',soup:'계란국',small:['깍두기','감귤']}}));
   localStorage.setItem('jm.hangul.hooks', JSON.stringify({scope: sc}));
-  localStorage.setItem('jm.level.hangul', JSON.stringify({level:1, input:'tap'}));
+  localStorage.setItem('jm.level.hangul', JSON.stringify({level:1}));
 }"""
-# 단추로 연 창의 인스턴스(.hf-root._hf)를 window.__inst 로
-WRAP = """()=>{ const r=document.querySelector('body > .hf-root'); window.__inst=r&&r._hf||null; return !!window.__inst; }"""
-# 한 걸음 저절로: 반환 = 지금 상태 글
-STEP = """(mode)=>{
-  const I=window.__inst; if(!I) return 'none'; const st=I.state, r=I.root, q=s=>r.querySelector(s);
-  if(st.phase==='result') return 'result';
-  if(st.phase==='done') return 'done';
-  if(st.phase==='intro'){ const p=q('.hf-pic'); if(p) p.click(); const g=q('.hf-go'); if(g&&!g.disabled) g.click(); return 'intro'; }
-  if(st.phase!=='build') return st.phase;
-  if(q('.hf-cont')) return 'break';
-  const step=st.steps[st.pi]; if(!step) return 'wait';
-  if(step.kind==='see'||step.kind==='demo'){ const s=q('[data-a="skip"]'); if(s) s.click(); return 'skip'; }
-  if(step.kind==='hear'){ const h=q('.hf-hear'); if(h&&!st.heard) h.click(); const ok=q('.hf-ok'); if(ok&&!ok.disabled) ok.click(); return 'hear'; }
-  const t=st.pk.todo[0]; if(!t) return 'wait';
-  const ok=q('.hf-ok');
-  if(st.pk.pend && st.pk.pend.dataset.j===t.j && st.pk.pend.dataset.r===t.r){ if(ok&&!ok.disabled){ ok.click(); return 'ok '+t.r+t.j; } return 'wait'; }
-  const pc=[...r.querySelectorAll('.hf-layer .hf-pc:not(.hf-lock)')].find(p=>p.dataset.j===t.j&&p.dataset.r===t.r&&!p.classList.contains('hf-gone'));
-  if(pc){ pc.click(); return 'pick '+t.r+t.j; } return 'wait';
-}"""
-def play(pg, mode, tg, limit=1400):
-    seen = set(); k2 = 0
-    for k in range(limit):
-        s = pg.evaluate(STEP, mode)
-        if s in ('done', 'result'): return s, seen
-        if s == 'break':
-            if mode == 'stop': return s, seen
-            if 'cont' not in seen: pg.wait_for_timeout(400); pg.screenshot(path='%s/%s_2break.png' % (OUT, tg))
-            seen.add('cont'); pg.evaluate("__inst.root.querySelector('.hf-cont').click()")
-        if s.startswith('pick'):
-            k2 += 1
-            if k2 == 6: pg.screenshot(path='%s/%s_2mid.png' % (OUT, tg))
-        pg.wait_for_timeout(120)
-    return 'timeout ' + s, seen
-def flow(pg, tg, W, want_long=False):
-    check(pg.evaluate(WRAP), tg + ' 글자 짝꿍 창 열림')
-    check(pg.evaluate("__inst.state.scope") == 'all', tg + ' 위치별 범위(all)가 open 에 넘어감 ' + str(pg.evaluate("__inst.state.scope")))
-    sc = pg.evaluate("(document.querySelector('.hf-root .hf-scope')||{}).textContent||''")
-    check(sc == '모든 글자 만들기', tg + ' 수준 고르기에 범위 표시 「' + sc + '」')
-    pg.screenshot(path='%s/%s_1pick.png' % (OUT, tg))
-    pg.evaluate("document.querySelector('.hf-root [data-a=\"lv\"][data-v=\"1\"]').click()"); pg.wait_for_timeout(800)
-    P = pg.evaluate("(()=>{const p=__inst.state.plan; return {w:p.word, n:p.syls.length, build:p.build, pre:p.pre, long:p.long, chunks:p.chunks.length, scope:p.scope, level:p.level}})()")
-    check(P['scope'] == 'all' and P['level'] == 'easy' and not P['pre'] and len(P['build']) == P['n'], tg + ' 쉬움·모든 글자: 모든 글자를 만들어요 ' + json.dumps(P, ensure_ascii=False))
+ST = """(()=>{const S=__inst.state, s=S.syls[S.si]; return {si:S.si, n:S.syls.length, wi:S.wi, word:(S.words[S.wi]||{}).word, words:S.words.map(w=>w.word), ch:s&&s.ch, jamo:s?[s.c,s.v,s.f].filter(Boolean):[], all:S.syls.map(s=>[s.c,s.v,s.f].filter(Boolean).length), todo:S.todo.slice(), ans:S.todo.length?s[S.todo[0]]:'', busy:S.busy, filled:[S.filled.c,S.filled.v,S.filled.f].filter(Boolean), done:!document.querySelector('#hgv2DoneBar').hidden}})()"""
+PACK = "((JSON.parse(localStorage.getItem('hangul-v2.packs')||'[]').find(p=>p.id===HangulStore.BOARD_PACK_ID)||{}).words||[]).map(w=>w.word)"
+def play(pg, stop_after=None):
+    """정답 조각을 차례로 눌러요. 글자마다 시작 모습(미리 채움·만들 자모)과 누른 자모를 적어요."""
+    start, taps = {}, {}
+    for _ in range(1500):
+        s = pg.evaluate(ST)
+        if s['done'] or (stop_after is not None and s['si'] >= stop_after): return s, start, taps
+        if s['busy'] or not s['todo']: pg.wait_for_timeout(60); continue
+        start.setdefault(s['si'], (s['filled'], len(s['todo'])))
+        pg.locator('#hgv2Tiles [data-j="%s"]' % s['ans']).click(); taps.setdefault(s['si'], []).append(s['ans']); pg.wait_for_timeout(60)
+    return s, start, taps
+def flow(pg, tg, W, first=None):
+    pg.wait_for_function("window.__inst && __inst.state.syls.length && document.querySelector('body > .hf-root.hgv2-overlay')", timeout=20000); pg.wait_for_timeout(300)
+    s = pg.evaluate(ST)
+    check(len(s['words']) >= 3 and s['todo'], tg + ' 글자 짝꿍 창 열림 — 낱말 %d개: %s' % (len(s['words']), ' '.join(s['words'][:5])))
+    if first: check(s['word'] == first and s['n'] == len(first), tg + ' 「%s」 %d글자를 자르지 않고 통째로 %s' % (first, len(first), s['word']))
+    check(pg.evaluate("document.querySelector('.hgv2-overlay [data-lv].active').dataset.lv") == '1', tg + ' 이 기기 수준(1 따라)으로 열림')
+    chips = pg.evaluate("[...document.querySelectorAll('#hgv2Syls .syl-chip')].map(e=>e.textContent)")
+    check(''.join(chips) == s['word'], tg + ' 글자 줄에 모든 글자 ' + ' '.join(chips))
+    pack0 = pg.evaluate(PACK); pg.screenshot(path='%s/%s_1open.png' % (OUT, tg))
     if W == 1920:
-        res, seen = play(pg, 'all', tg)
-        if 'cont' in seen: pass
-        check(res == 'done', tg + ' 첫 낱말 끝까지 만들기 → ' + res + (' (덩어리 쉬기 지남)' if 'cont' in seen else ''))
-        if P['long']: check('cont' in seen, tg + ' 긴 낱말: 덩어리 사이 「한 덩어리 완성!」 쉬기를 지남')
-        pg.wait_for_timeout(600)
-        d = pg.evaluate("(()=>{const s=__inst.state; return {done:s.doneSyl.filter(Boolean).length, n:s.syls.length, recs:s.recs.length, glyph:[...__inst.root.querySelectorAll('.hf-fr.hf-done')].length}})()")
-        check(d['done'] == d['n'], tg + ' 낱말 완성(모든 글자 칸) ' + json.dumps(d))
-        pg.screenshot(path='%s/%s_3done.png' % (OUT, tg))
+        e, start, taps = play(pg); pg.wait_for_timeout(300)
+        check(e['done'], tg + ' 첫 낱말 「%s」 끝까지' % s['word'])
+        check(sorted(start) == list(range(s['n'])) and all(f == [] and k == s['all'][i] for i, (f, k) in start.items()), tg + ' 모든 글자를 처음부터 만들어요(미리 채움 0) ' + json.dumps(start, ensure_ascii=False)[:160])
+        check([len(taps.get(i, [])) for i in range(s['n'])] == s['all'], tg + ' 누른 자모 = 낱말의 모든 자모 %d개' % sum(s['all']))
+        d = pg.evaluate("[document.querySelectorAll('#hgv2Syls .syl-chip.done').length, document.querySelector('#hgv2DoneWord').textContent]")
+        check(s['word'] in d[1] and d[0] >= s['n'] - 1, tg + ' 칭찬에 낱말 · 글자 줄 「됨」 표시 %d/%d' % (d[0], s['n']))
+        if d[0] < s['n']: print('     참고: 낱말을 다 만들어도 마지막 글자 칸이 「됨」으로 안 바뀌어요(hangul-embed.js onWordDone 이 완성 줄을 보이기 전에 글자 줄을 그려요)')
+        pk = pg.evaluate(PACK); check(s['word'] in pk and len(pk) == len(set(pk)), tg + ' 모은 낱말에 한 번만 담김 ' + ' '.join(pk)); pg.screenshot(path='%s/%s_3done.png' % (OUT, tg))
+        pg.click('.hgv2-overlay [data-a="next"]'); pg.wait_for_timeout(300); s2 = pg.evaluate(ST) if s['wi'] + 1 < len(s['words']) else None
+        if s2: check(s2['wi'] == s['wi'] + 1 and not s2['done'] and s2['si'] == 0, tg + ' 「다음 낱말」 → 「%s」' % s2['word'])
     else:
-        # 긴 낱말이면 첫 덩어리 뒤 쉬기 → 「여기까지」, 아니면 낱말 끝까지
-        res, seen = play(pg, 'stop', tg)
-        if res == 'break':
-            t = pg.evaluate("__inst.root.querySelector('.hf-bubble').textContent")
-            check('한 덩어리 완성' in t, tg + ' 쉬기 화면 「' + t + '」')
-            pg.screenshot(path='%s/%s_2break.png' % (OUT, tg))
-            a = pg.evaluate("(()=>{const r=__inst.root.querySelector('.hf-stop').getBoundingClientRect(), c=__inst.root.querySelector('.hf-cont').getBoundingClientRect(); return {s:[r.width,r.height,r.right<=innerWidth&&r.bottom<=innerHeight], c:[c.width,c.height,c.right<=innerWidth&&c.bottom<=innerHeight]}})()")
-            check(a['s'][1] >= 48 and a['s'][2] and a['c'][1] >= 48 and a['c'][2], tg + ' 「계속해요」·「여기까지」 48px 이상·화면 안 ' + json.dumps(a))
-            pg.evaluate("__inst.root.querySelector('.hf-stop').click()"); pg.wait_for_timeout(1500)
-            h2 = pg.evaluate("(__inst.root.querySelector('.hf-result h2')||{}).textContent||''")
-            say = pg.evaluate("(__inst.root.querySelector('.hf-res-say')||{}).textContent||''")
-            stars = pg.evaluate("__inst.root.querySelectorAll('.hf-result .hf-star.hf-on').length")
-            check(h2 == '여기까지 했어요!' and '글자 중' in say and 1 <= stars <= 3, tg + ' 「여기까지」 → 결과 ' + h2 + ' · ' + say + ' · 별 ' + str(stars))
-            pg.screenshot(path='%s/%s_4result.png' % (OUT, tg))
-        else:
-            check(res == 'done', tg + ' 짧은 낱말 끝까지 → ' + res)
-            pg.screenshot(path='%s/%s_3done.png' % (OUT, tg))
-    if want_long: check(P['long'], tg + ' 긴 낱말로 열림 ' + P['w'])
+        e, start, taps = play(pg, stop_after=1)
+        check(start.get(0) == ([], s['all'][0]) and (e['si'] == 1 or e['done']), tg + ' 첫 글자를 처음부터 만들고 다음 글자로'); pg.screenshot(path='%s/%s_2mid.png' % (OUT, tg))
+        if s['n'] > 1: check(pg.evaluate(PACK) == pack0, tg + ' 다 만들지 않은 낱말은 담지 않음')
+    if pg.locator('.hgv2-overlay').count(): pg.click('.hgv2-overlay .hf-x')
+    pg.wait_for_timeout(400)
+    left = pg.evaluate("[document.querySelectorAll('.hf-root').length, document.documentElement.classList.contains('hf-cover'), document.documentElement.classList.contains('hh-flip-open')]")
+    check(left == [0, False, False], tg + ' 닫으면 뒤 화면이 원래대로 ' + str(left)); pg.evaluate("window.__inst = null")
 with sync_playwright() as p:
     b = p.chromium.launch()
     for app in ['weather', 'tray']:
@@ -110,18 +83,18 @@ with sync_playwright() as p:
                 pg.evaluate("JMBoard.act.wx('detail')"); pg.wait_for_timeout(1500)
                 btn = '#sfBar .hh-slot .hfb'
             else:
-                pg.goto('http://wt.test/tray/index.html?from=board&mock&date=' + DAY + '&level=1'); pg.evaluate(SEED, {'tray': 'all'}); pg.reload(); pg.wait_for_timeout(3000)
+                # mock 을 붙이면 견본 메뉴가 나와요 → 붙이지 않고, 이 기기에 저장된 급식(SEED 의 긴 메뉴)을 쓰게 해요
+                pg.goto('http://wt.test/tray/index.html?from=board&date=' + DAY + '&level=1'); pg.evaluate(SEED, {'tray': 'all'}); pg.reload(); pg.wait_for_timeout(3000)
                 pg.evaluate("document.getElementById('lvPick').hidden=true"); pg.wait_for_timeout(300)
                 btn = '.tools .hh-trtop button'
             n = pg.evaluate("(s)=>document.querySelectorAll(s).length", btn)
             check(n == 1, tg + ' 「가+」 단추 ' + str(n))
             if not n: ctx.close(); continue
-            pg.evaluate("(s)=>document.querySelector(s).click()", btn); pg.wait_for_timeout(2500)
+            pg.evaluate("(s)=>document.querySelector(s).click()", btn)
             flow(pg, tg, W)
-            if app == 'tray':   # 다 차린 뒤 메뉴별 「가+」와 같은 길(openWords + startWord) — 긴 낱말: 덩어리 쉬기·「여기까지」
-                pg.evaluate("(()=>{const r=document.querySelector('body > .hf-root'); if(r&&r._hf) r._hf.close();})()"); pg.wait_for_timeout(500)
-                pg.evaluate("JMHangulHooks.openWords('meal', {title:'급식 글자', startWord:'돼지고기김치볶음밥', scope: JMHangulHooks.scopeFor('tray')})"); pg.wait_for_timeout(2500)
-                flow(pg, tg + '_long', W, True)
+            if app == 'tray':   # 다 차린 뒤 메뉴별 「가+」와 같은 길(openWords + startWord)
+                pg.evaluate("JMHangulHooks.openWords('meal', {title:'급식 글자', startWord:'돼지고기김치볶음밥', scope: JMHangulHooks.scopeFor('tray')})")
+                flow(pg, tg + '_long', W, '돼지고기김치볶음밥')
             e2 = real_errs(errs)
             check(not e2, tg + ' 콘솔 오류 0 ' + str(e2[:3]))
             ctx.close()

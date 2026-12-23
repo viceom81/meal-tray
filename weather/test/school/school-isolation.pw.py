@@ -46,6 +46,9 @@ BBLEAK = """()=>{
   const mf = (document.querySelector('link[rel=manifest]') || {}).href || '';
   return { imgs, bgs, words, keys, mf, cls: document.documentElement.className };
 }"""
+def move(pg, js):   # 다른 화면으로 넘어가는 누름: 넘어간 화면이 다 열린 뒤에 재요(시간만 기다리면 느린 기기에서 넘어가는 도중에 재서 멈춰요)
+    with pg.expect_navigation(wait_until='load', timeout=30000): pg.evaluate(js)
+    pg.wait_for_timeout(2500)
 with sync_playwright() as p:
     b = p.chromium.launch()
     # ── (a) 정문 주소 → 정문
@@ -97,7 +100,7 @@ with sync_playwright() as p:
     d.click('#tl'); d.wait_for_timeout(3000)
     check('school=baebong' in d.url and d.evaluate("JMSchool.id") == 'baebong', '(d) 내부 링크(시간표) 이동 후에도 배봉, 주소에 school 이어 붙음: ' + d.url)
     d.goto(BB); d.wait_for_timeout(2500)
-    d.evaluate("location.href='../tray/?from=board'"); d.wait_for_timeout(3000)
+    move(d, "location.href='../tray/?from=board'")
     check(d.evaluate("JMSchool.id") == 'baebong', '(d) location.href(school 없는 주소) 이동 → 같은 탭 규칙으로 배봉 유지: ' + d.url)
     d.goto(BB); d.wait_for_timeout(2500)
     with d.expect_popup() as pop:
@@ -109,10 +112,10 @@ with sync_playwright() as p:
     fid = d.evaluate("document.getElementById('fr').contentWindow.JMSchool && document.getElementById('fr').contentWindow.JMSchool.id")
     check(fid == 'baebong', '(d) 상황판 안 창(iframe)은 부모 학교(배봉)')
     # 정문 단추로 복귀 + 복귀 뒤 이어서 정문
-    d.evaluate("document.getElementById('jmSchoolBack').click()"); d.wait_for_timeout(3000); d.wait_for_load_state('load')
+    move(d, "document.getElementById('jmSchoolBack').click()")
     i = d.evaluate(INFO)
     check(i['id'] == 'jeongmun' and i['tab'] is None, '(d) 정문 단추 → 정문, 탭 이어짐 해제 ' + str(i))
-    d.evaluate("location.href='../tray/?from=board'"); d.wait_for_timeout(3000)
+    move(d, "location.href='../tray/?from=board'")
     check(d.evaluate("JMSchool.id") == 'jeongmun', '(d) 정문으로 돌아온 뒤 다른 페이지 이동도 정문')
     # ── (e) 저장소 분리
     e1 = ctx.new_page(); e1.goto(BB); e1.wait_for_timeout(2500)
