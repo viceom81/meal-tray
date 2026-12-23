@@ -347,6 +347,7 @@
       pack.words.unshift(item);
       added++;
     });
+    if (pack.words.length > 300) pack.words.length = 300; // 전자칠판에서 1년 내내 써도 저장 칸이 차지 않게 최근 300낱말까지만
     if (added > 0) saveMyPacks(packs);
     return { added, total: pack.words.length, pack };
   }

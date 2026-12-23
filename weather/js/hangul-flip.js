@@ -12,7 +12,7 @@
   var doc = global.document;
   var LSK = 'jm.level.hangul';
   var LOGK = 'hangul-v2.logs';
-  var VER = 'hg4';
+  var VER = (function () { try { return (/[?&]v=([\w.-]+)/.exec(doc.currentScript.src) || [])[1] || 'hg5'; } catch (e) { return 'hg5'; } })(); // 이 파일의 판 번호를 따라가요(판 올리기 도구가 함께 올려요)
   var BASE = (function () {
     try {
       var s = doc && doc.currentScript && doc.currentScript.src;
@@ -87,7 +87,7 @@
     if (global.HangulV2Embed && global.HangulEngine && global.HangulStore) return Promise.resolve();
     if (loadPromise) return loadPromise;
     loadPromise = Promise.all([
-      loadCss(BASE + 'css/styles.css?v=' + VER),
+      loadCss(BASE + 'css/embed.css?v=' + VER) /* 글자 짝꿍 창 안에서만 통하는 모양(hangul/tools/scope-css.mjs) */,
       loadScript(BASE + 'js/hangul-engine.js?v=' + VER)
         .then(function () { return loadScript(BASE + 'js/curriculum-words.js?v=' + VER); })
         .then(function () { return loadScript(BASE + 'js/store.js?v=' + VER); })
@@ -177,6 +177,7 @@
   };
 
   global.JMHangulFlip = {
+    esc: esc,
     open: open,
     button: button,
     mount: mount,
