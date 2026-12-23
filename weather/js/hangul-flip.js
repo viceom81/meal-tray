@@ -60,13 +60,14 @@
   // 지연 로더 (처음 글자 짝꿍 열 때 딱 1번만 실행!)
   var loadPromise = null;
   function loadCss(href) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       if (doc.querySelector('link[data-hgv2="' + href + '"]')) { resolve(); return; }
       var l = doc.createElement('link');
       l.rel = 'stylesheet';
       l.href = href;
       l.setAttribute('data-hgv2', href);
-      l.onload = l.onerror = function () { resolve(); };
+      l.onload = function () { resolve(); };
+      l.onerror = function () { l.remove(); reject(new Error('load fail: ' + href)); };
       (doc.head || doc.documentElement).appendChild(l);
     });
   }
@@ -78,7 +79,7 @@
       sc.src = src;
       sc.setAttribute('data-hgv2', src);
       sc.onload = function () { resolve(); };
-      sc.onerror = function () { reject(new Error('load fail: ' + src)); };
+      sc.onerror = function () { sc.remove(); /* 남겨 두면 다시 눌러도 「이미 받음」으로 알아요 */ reject(new Error('load fail: ' + src)); };
       (doc.head || doc.documentElement).appendChild(sc);
     });
   }
@@ -99,15 +100,38 @@
     return loadPromise;
   }
 
+  // 처음 열 때 받는 동안의 안내(늦거나 못 받으면 조용히 멈춘 것처럼 보이지 않게)
+  function tip(msg, ms) {
+    var t = doc.getElementById('hgv2Tip');
+    if (!msg) { if (t) t.remove(); return; }
+    if (!t) { t = doc.createElement('div'); t.id = 'hgv2Tip'; t.setAttribute('role', 'status'); (doc.body || doc.documentElement).appendChild(t); }
+    t.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99991;padding:20px 30px;border-radius:22px;background:#FFF8EE;border:3px solid #EBDAC5;color:#3B2F26;font-size:26px;font-weight:800;box-shadow:0 12px 34px rgba(0,0,0,.25)';
+    t.textContent = msg;
+    if (ms) setTimeout(function () { if (t.textContent === msg) t.remove(); }, ms);
+  }
+  var pending = null;
+  function cancel() { if (pending) { pending.cancelled = true; pending = null; tip(''); } }
+
   function open(host, options) {
     options = options || {};
-    var handle = { close: function () {}, root: null, state: null, ready: null };
+    cancel();
+    var handle = { close: null, root: null, state: null, ready: null, cancelled: false };
+    handle.close = function () { handle.cancelled = true; if (pending === handle) cancel(); };
+    pending = handle;
+    var slow = setTimeout(function () { if (pending === handle) tip('글자 짝꿍을 준비하고 있어요…'); }, 500);
     handle.ready = ensureV2Loaded().then(function () {
+      clearTimeout(slow);
+      if (pending === handle) { pending = null; tip(''); }
+      if (handle.cancelled) return;
       var inst = global.HangulV2Embed.open(host || doc.body, options);
       handle.close = inst.close;
       handle.root = inst.root;
       handle.state = inst.state;
       return inst.ready;
+    }, function () {
+      clearTimeout(slow);
+      if (pending === handle) pending = null;
+      if (!handle.cancelled) tip('글자 짝꿍을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 5000);
     });
     return handle;
   }
@@ -179,6 +203,7 @@
   global.JMHangulFlip = {
     esc: esc,
     open: open,
+    cancel: cancel,
     button: button,
     mount: mount,
     loadRec: loadRec,

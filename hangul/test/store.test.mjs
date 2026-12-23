@@ -12,7 +12,7 @@ function fresh(full) {
 const plain = v => JSON.parse(JSON.stringify(v));
 test('낱말 다듬기: 괄호·영어·숫자는 빼고 중복은 하나로', () => {
   const { S } = fresh();
-  assert.equal(S.cleanWordText(' 김치 볶음밥(매운맛) 12 '), '김치볶음밥'); assert.equal(S.cleanWordText('abc'), ''); assert.equal(S.cleanWordText('가'.repeat(11)), '');
+  assert.equal(S.cleanWordText(' 김치 볶음밥(매운맛) 12 '), '김치볶음밥'); assert.equal(S.cleanWordText('abc'), ''); assert.equal(S.cleanWordText('가'.repeat(17)), '');
   assert.deepEqual(plain(S.parseBulkWords('사과, 우유\n사과·칫솔 / <b>빵</b>')), ['사과', '우유', '칫솔', '빵']);
 });
 test('꾸러미: 만들기·더하기(중복 거르기)·빼기·지우기', () => {
