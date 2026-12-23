@@ -105,13 +105,13 @@
     if (big) { var st0 = document.getElementById('stage'), r0 = st0 && st0.getBoundingClientRect(), s0 = r0 && r0.width ? r0.width / (st0.offsetWidth || 1920) : 1, v = Math.round(88 * s0) + 'px'; if (document.documentElement.style.getPropertyValue('--ms-room-v') !== v) document.documentElement.style.setProperty('--ms-room-v', v); }
     if (big) {
       var t = bigTarget(), show = !!t;
-      if (show || btn) { ensure(); btn.classList.add('big'); if (btn.hidden === show) btn.hidden = !show; if (show) placeBig(); paintStrip(show ? t : null); }
+      if (show || btn) { ensure(); if (!btn.classList.contains('big')) btn.classList.add('big'); /* 이미 있는 이름을 또 넣어도 감시자가 불려서 매 순간 다시 도는 일이 있었어요(2026-12-23) */ if (btn.hidden === show) btn.hidden = !show; if (show) placeBig(); paintStrip(show ? t : null); }
       document.documentElement.classList.toggle('ms-on', show);
       return;
     }
     document.documentElement.classList.remove('ms-on');
     if (strip) strip.hidden = true;
-    if (btn) btn.classList.remove('big');
+    if (btn && btn.classList.contains('big')) btn.classList.remove('big');
     var r = smallTouch() ? openRoot() : null, on = !!r && !hasTextClose(r);
     if (on || btn) ensure().hidden = !on;
     if (btn && on) lift();

@@ -59,6 +59,7 @@
     var body = ov.querySelector('.tl-body');
     var im = ov.querySelector('.tl-mas'), s = mascot(); if (im && im.getAttribute('src') !== s) im.setAttribute('src', s);
     var f = document.createElement('iframe'); f.className = 'tl-frame'; f.title = '오늘의 급식판 차리기'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = SRC;
+    f.addEventListener('load', function () { try { f.contentWindow.addEventListener('keydown', onKey); } catch (e) {} }); // 급식판 안을 누른 뒤에도 Esc 로 닫혀요
     body.appendChild(f);
     ov.hidden = false;
     log('popup', 'tray');

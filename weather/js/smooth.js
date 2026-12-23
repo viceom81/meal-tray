@@ -65,8 +65,8 @@
   // ---- 새 화면에서: 준비되면 풀기 ----
   function release() {
     if (done) return; done = true;
-    var vt = global.__jmvt, bg = sceneColor();
-    if (bg) try { localStorage.setItem(BG, bg); } catch (e) {}
+    var vt = global.__jmvt;
+    setTimeout(function () { var bg = sceneColor(); if (bg) try { localStorage.setItem(BG, bg); } catch (e) {} }, 5000); // 다음에 켤 때 쓸 바탕색은 화면이 뜬 뒤 한가할 때 재요
     var fin = function () { html.classList.remove('jm-soft', 'jm-soft-vt', 'jm-boot'); };
     if (vt && html.classList.contains('jm-soft-vt')) {
       try {

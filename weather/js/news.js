@@ -114,12 +114,16 @@
     var rows = Object.prototype.hasOwnProperty.call(j.byCourse, o.course) ? j.byCourse[o.course] : null;
     return Array.isArray(rows) ? rows.filter(function (r) { return r && /^\d{8}$/.test(r.AA_YMD || ''); }) : null;
   }
+  var sjP = null;
   function fromJson(from, to, course) {
     try {
       var id = SCX && SCX.id;
       if (!/^[a-z][a-z0-9_-]{0,23}$/.test(id || '') || CFG.scheduleJson === false) return Promise.resolve(null);
-      return timeout(fetch('data/schedule/' + id + '.json', { cache: 'no-cache' }), 6000)
-        .then(function (r) { return r.ok ? r.json() : null; })
+      if (!sjP) { // 거의 같은 때 두 곳에서 물으면 한 번만 받아 나눠 써요
+        sjP = timeout(fetch('data/schedule/' + id + '.json', { cache: 'no-cache' }), 6000).then(function (r) { return r.ok ? r.json() : null; });
+        var clr = function () { sjP = null; }; sjP.then(clr, clr);
+      }
+      return sjP
         .then(function (j) { return pickJson(j, { atpt: ATPT, code: SCHUL, from: from, to: to, course: course || '', now: Date.now() }); })
         .catch(function () { return null; });
     } catch (e) { return Promise.resolve(null); }
