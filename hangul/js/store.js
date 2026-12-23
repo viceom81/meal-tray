@@ -1,168 +1,344 @@
 /*
- * store.js — 「글자 짝꿍」 단독 앱의 낱말·꾸러미 규칙 한 곳 (서울정문학교) · 바닐라 JS · UMD(node 시험 가능)
- * ------------------------------------------------------------
- *   JMHangulStore.checkWord(글, {have:[이미 있는 낱말]}) → {ok, word, say, msg, fixed}
- *       한글 완성 글자만 · 1~15글자 · 괄호·숫자·기호·영어는 지우고(normalizeMenu 같은 정리) 띄어쓰기는 뺀 낱말 · 「ㅅㅏ」 같은 낱자는 고쳐 달라고 해요
- *   JMHangulStore.empty() / load(문자열) / dump(목록)      꾸러미 목록(localStorage 'jm-hangul-app.packs' 의 내용) — 깨진 값도 안전하게 정리
- *   JMHangulStore.addPack(목록, 이름) / renamePack / movePack / removePack / addWord / updateWord / removeWord / moveWord
- *   JMHangulStore.exportDoc(목록, [꾸러미 id], photoOf(낱말 id) → dataURL|null) → 내보내기 문서(객체, JSON.stringify 해서 .json 파일로)
- *   JMHangulStore.importDoc(문서|문자열, 목록) → {list, added:[{pack, photos:[{id, dataUrl}]}], skipped:[{word, why}], error?}
- *   JMHangulStore.sizeOf(문자열) · FORMAT · MAX_LEN · MAX_PHOTO_BYTES · WARN_BYTES
- * 사진 Blob 은 이 파일이 다루지 않아요(브라우저 IndexedDB 는 js/app.js). 여기서는 낱말 항목의 photo:true 표시만.
- * 사진·이름은 이 기기에만 저장해요(서버로 보내지 않아요).
+ * store.js — 「글자 짝꿍 v2」 로컬 저장소 · 학생 프리셋 · 빠른 일괄 낱말 관리 · JSON 내보내기/가져오기
+ * 모든 데이터(꾸러미·사진·기록)는 이 기기의 브라우저(localStorage)에만 저장됩니다.
  */
-(function (root, factory) {
-  var api = factory();
-  if (typeof module === 'object' && module.exports) module.exports = api; else root.JMHangulStore = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+(function (global) {
   'use strict';
-  var FORMAT = 'jm-hangul-pack', VERSION = 1, MAX_LEN = 15, MAX_NAME = 20, MAX_PACKS = 60, MAX_WORDS = 80;
-  var MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;   // 가져올 때 사진 하나(dataURL 글자 수) 한도
-  var WARN_BYTES = 8 * 1024 * 1024;           // 내보내기 파일이 이보다 크면 경고
 
-  function now() { return Date.now(); }
-  var seq = 0;
-  function uid(p) { seq = (seq + 1) % 1e6; return (p || 'x') + '-' + now().toString(36) + '-' + seq.toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+  const LS_PACKS = 'hangul-v2.packs';
+  const LS_SETTINGS = 'hangul-v2.settings';
+  const LS_PRESETS = 'hangul-v2.presets';
+  const LS_LOGS = 'hangul-v2.logs';
 
-  /* ───── 낱말 검증 ───── */
-  /** 괄호 안 글 지우기(겹괄호 포함) — 「사과(국내산)」 → 「사과」 */
-  function dropBrackets(s) {
-    for (var g = 0; g < 4; g++) s = s.replace(/[(（\[［{〔〈<《【][^()（）\[\]［］{}〔〕〈〉<>《》【】]*[)）\]］}〕〉>》】]/g, ' ');
-    return s.replace(/[(（\[［{〔〈《【].*$/g, ' ');
-  }
-  function checkWord(raw, o) {
-    o = o || {};
-    var s = String(raw == null ? '' : raw); if (s.normalize) s = s.normalize('NFC');   // 맥·아이폰에서 붙여 넣은 풀어 쓴 한글(NFD)도 완성 글자로
-    var t = s.trim();
-    if (!t) return { ok: false, word: '', say: '', msg: '낱말(이름)을 써 주세요', fixed: false };
-    if (/[ㄱ-ㆎ]/.test(t)) return { ok: false, word: '', say: '', msg: '「ㄱ」「ㅏ」 같은 낱자가 있어요. 다 완성된 글자로 써 주세요', fixed: false };
-    var noBr = dropBrackets(t);
-    var say = noBr.replace(/[^가-힣\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    var word = say.replace(/\s+/g, '');
-    if (!word) return { ok: false, word: '', say: '', msg: '한글 글자만 쓸 수 있어요', fixed: false };
-    if (word.length > MAX_LEN) return { ok: false, word: word, say: say, msg: MAX_LEN + '글자까지 쓸 수 있어요(지금 ' + word.length + '글자)', fixed: false };
-    var have = (o.have || []).filter(function (w) { return w !== o.self; });
-    if (have.indexOf(word) >= 0) return { ok: false, word: word, say: say, msg: '「' + word + '」는 이 꾸러미에 벌써 있어요', fixed: false };
-    var fixed = word !== t;
-    return { ok: true, word: word, say: say === word ? word : say, msg: fixed ? '한글만 남겨 「' + word + '」(으)로 저장해요' : '', fixed: fixed };
-  }
-  function cleanName(n, def) {
-    var s = String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
-    return s || def || '내 꾸러미';
+  const DEFAULT_SETTINGS = {
+    supportLevel: 1,       // 1: 따라 조립, 2: 빈칸 채우기, 3: 스스로 조합, 4: 자유 자석판
+    inputMode: 'tile',     // 'tile': 원터치 자석 타일, 'pad': 색깔 미니 자모판
+    roundSize: 5,          // 3, 5, 10, 0(전체)
+    requireConfirm: false, // 기본값 false = 원터치 즉시 결합 (충동 터치 학생용 2단계 확인 옵션)
+    hintSec: 6,            // 시간 지연 도움(초)
+    soundOn: true,
+    activePresetId: 'preset-a'
+  };
+
+  const DEFAULT_PRESETS = [
+    {
+      id: 'preset-a',
+      name: '학생 A',
+      settings: { supportLevel: 1, inputMode: 'tile', roundSize: 5, requireConfirm: false, hintSec: 5 }
+    },
+    {
+      id: 'preset-b',
+      name: '학생 B',
+      settings: { supportLevel: 2, inputMode: 'pad', roundSize: 5, requireConfirm: false, hintSec: 8 }
+    }
+  ];
+
+  function uid(prefix) {
+    return `${prefix || 'id'}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  /* ───── 꾸러미 목록 ───── */
-  function empty() { return { v: VERSION, packs: [] }; }
-  function cleanWord(w) {
-    if (!w || typeof w !== 'object') return null;
-    var c = checkWord(w.word); if (!c.ok) return null;
-    return { id: typeof w.id === 'string' && w.id ? w.id.slice(0, 60) : uid('w'), word: c.word, say: typeof w.say === 'string' && checkWord(w.say).word === c.word ? w.say.trim() : c.say, photo: !!w.photo, t: +w.t || now() };
+  function loadJson(key, fallback) {
+    try {
+      const raw = global.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed != null ? parsed : fallback;
+    } catch (e) {
+      return fallback;
+    }
   }
-  function cleanPack(p) {
-    if (!p || typeof p !== 'object') return null;
-    var seen = {}, words = [];
-    (Array.isArray(p.words) ? p.words : []).forEach(function (w) { var c = cleanWord(w); if (c && !seen[c.word] && words.length < MAX_WORDS) { seen[c.word] = 1; words.push(c); } });
-    return { id: typeof p.id === 'string' && p.id ? p.id.slice(0, 60) : uid('p'), name: cleanName(p.name), words: words, t: +p.t || now() };
+
+  function saveJson(key, value) {
+    try {
+      global.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
-  /** 저장된 글(JSON) → 목록. 깨졌으면 빈 목록 */
-  function load(text) {
-    var d; try { d = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { d = null; }
-    var out = empty(); if (!d || typeof d !== 'object' || !Array.isArray(d.packs)) return out;
-    var ids = {};
-    d.packs.forEach(function (p) { var c = cleanPack(p); if (c && !ids[c.id] && out.packs.length < MAX_PACKS) { ids[c.id] = 1; out.packs.push(c); } });
+
+  // ── 설정 ──
+  function getSettings() {
+    return Object.assign({}, DEFAULT_SETTINGS, loadJson(LS_SETTINGS, {}));
+  }
+
+  function saveSettings(patch) {
+    const next = Object.assign(getSettings(), patch || {});
+    saveJson(LS_SETTINGS, next);
+    return next;
+  }
+
+  // ── 학생 프리셋 ──
+  function getPresets() {
+    const arr = loadJson(LS_PRESETS, null);
+    return Array.isArray(arr) && arr.length ? arr : DEFAULT_PRESETS.slice();
+  }
+
+  function savePresets(list) {
+    saveJson(LS_PRESETS, list);
+  }
+
+  function addPreset(name, settings) {
+    const list = getPresets();
+    const clean = String(name || '').trim().slice(0, 12) || `학생 ${list.length + 1}`;
+    const p = {
+      id: uid('preset'),
+      name: clean,
+      settings: {
+        supportLevel: settings.supportLevel,
+        inputMode: settings.inputMode,
+        roundSize: settings.roundSize,
+        requireConfirm: !!settings.requireConfirm,
+        hintSec: settings.hintSec || 6
+      }
+    };
+    list.push(p);
+    savePresets(list);
+    return p;
+  }
+
+  function deletePreset(id) {
+    const list = getPresets().filter(p => p.id !== id);
+    if (list.length) savePresets(list);
+    return list;
+  }
+
+  // ── 낱말 파싱 & 일괄 생성 ──
+  function cleanWordText(raw) {
+    let s = String(raw == null ? '' : raw);
+    if (s.normalize) s = s.normalize('NFC');
+    // 괄호 안 제거
+    s = s.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+    // 완성형 한글만 추출
+    const w = s.replace(/[^가-힣]/g, '').trim();
+    if (!w || w.length > 10) return '';
+    return w;
+  }
+
+  function parseBulkWords(rawText) {
+    const parts = String(rawText || '').split(/[\n\r,，、·/|;]+/);
+    const seen = new Set();
+    const out = [];
+    parts.forEach(part => {
+      const w = cleanWordText(part);
+      if (w && !seen.has(w)) {
+        seen.add(w);
+        out.push(w);
+      }
+    });
     return out;
   }
-  function dump(list) { return JSON.stringify(list || empty()); }
-  function findPack(list, id) { for (var i = 0; i < list.packs.length; i++) if (list.packs[i].id === id) return list.packs[i]; return null; }
-  function uniqueName(list, name, selfId) {
-    var base = cleanName(name), n = base, k = 2;
-    function taken(x) { return list.packs.some(function (p) { return p.name === x && p.id !== selfId; }); }
-    while (taken(n)) n = base.slice(0, MAX_NAME - 4) + ' (' + (k++) + ')';
-    return n;
-  }
-  function addPack(list, name) {
-    if (list.packs.length >= MAX_PACKS) return null;
-    var p = { id: uid('p'), name: uniqueName(list, name || '내 꾸러미'), words: [], t: now() };
-    list.packs.push(p); return p;
-  }
-  function renamePack(list, id, name) { var p = findPack(list, id); if (!p) return null; p.name = uniqueName(list, name, id); p.t = now(); return p; }
-  function movePack(list, id, d) {
-    var i = list.packs.findIndex(function (p) { return p.id === id; }), j = i + d;
-    if (i < 0 || j < 0 || j >= list.packs.length) return false;
-    var t = list.packs[i]; list.packs[i] = list.packs[j]; list.packs[j] = t; return true;
-  }
-  /** 꾸러미 지우기 → 지운 꾸러미의 사진 낱말 id 목록(IndexedDB 에서 함께 지울 것) */
-  function removePack(list, id) {
-    var i = list.packs.findIndex(function (p) { return p.id === id; }); if (i < 0) return [];
-    var p = list.packs.splice(i, 1)[0];
-    return p.words.filter(function (w) { return w.photo; }).map(function (w) { return w.id; });
-  }
-  function addWord(list, packId, raw, o) {
-    o = o || {};
-    var p = findPack(list, packId); if (!p) return { ok: false, msg: '꾸러미가 없어요' };
-    if (p.words.length >= MAX_WORDS) return { ok: false, msg: '한 꾸러미에는 낱말을 ' + MAX_WORDS + '개까지 넣어요' };
-    var c = checkWord(raw, { have: p.words.map(function (w) { return w.word; }) }); if (!c.ok) return c;
-    var w = { id: o.id || uid('w'), word: c.word, say: c.say, photo: !!o.photo, t: now() };
-    p.words.push(w); p.t = now(); return { ok: true, word: w, msg: c.msg };
-  }
-  function updateWord(list, packId, wordId, raw, o) {
-    o = o || {};
-    var p = findPack(list, packId); if (!p) return { ok: false, msg: '꾸러미가 없어요' };
-    var w = p.words.filter(function (x) { return x.id === wordId; })[0]; if (!w) return { ok: false, msg: '낱말이 없어요' };
-    var c = checkWord(raw, { have: p.words.map(function (x) { return x.word; }), self: w.word }); if (!c.ok) return c;
-    w.word = c.word; w.say = c.say; if (o.photo != null) w.photo = !!o.photo; w.t = now(); p.t = now();
-    return { ok: true, word: w, msg: c.msg };
-  }
-  function removeWord(list, packId, wordId) {
-    var p = findPack(list, packId); if (!p) return false;
-    var i = p.words.findIndex(function (w) { return w.id === wordId; }); if (i < 0) return false;
-    p.words.splice(i, 1); p.t = now(); return true;
-  }
-  function moveWord(list, packId, wordId, d) {
-    var p = findPack(list, packId); if (!p) return false;
-    var i = p.words.findIndex(function (w) { return w.id === wordId; }), j = i + d;
-    if (i < 0 || j < 0 || j >= p.words.length) return false;
-    var t = p.words[i]; p.words[i] = p.words[j]; p.words[j] = t; return true;
-  }
 
-  /* ───── 내보내기·가져오기(사진은 dataURL 로 같은 파일 안에) ───── */
-  function sizeOf(s) { return typeof s === 'string' ? s.length : 0; }
-  function exportDoc(list, ids, photoOf) {
-    var packs = (ids && ids.length ? ids.map(function (id) { return findPack(list, id); }) : list.packs).filter(Boolean);
+  function buildWordItem(word, opts) {
+    opts = opts || {};
+    const CW = global.CurriculumWords;
+    const HE = global.HangulEngine;
+    const cls = HE ? HE.classifyWord(word) : { tag: 'cv_basic', hasBatchim: false };
     return {
-      format: FORMAT, v: VERSION, app: '글자 짝꿍', school: '서울정문학교', exported: new Date().toISOString(),
-      note: '글자 짝꿍(https://viceom81.github.io/meal-tray/hangul/)의 「꾸러미 가져오기」로 여는 파일이에요. 사진이 들어 있으니 나눌 때 조심해 주세요.',
-      packs: packs.map(function (p) {
-        return { name: p.name, words: p.words.map(function (w) { var d = w.photo && photoOf ? photoOf(w.id) : null; var o = { word: w.word }; if (w.say && w.say !== w.word) o.say = w.say; if (d) o.photo = d; return o; }) };
-      })
+      id: opts.id || uid('w'),
+      word,
+      emoji: opts.emoji || (CW ? CW.emojiFor(word) : '🔤'),
+      photo: opts.photo || '',
+      aac: opts.aac != null ? opts.aac : (CW ? CW.aacFor(word, opts.topic) : ''),
+      diffTag: cls.tag,
+      hasBatchim: !!cls.hasBatchim
     };
   }
-  var DATA_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-  function importDoc(doc, list) {
-    var d = doc; if (typeof doc === 'string') { try { d = JSON.parse(doc); } catch (e) { return { list: list, added: [], skipped: [], error: '파일을 읽지 못했어요(JSON 이 아니에요)' }; } }
-    if (!d || typeof d !== 'object' || d.format !== FORMAT || !Array.isArray(d.packs)) return { list: list, added: [], skipped: [], error: '글자 짝꿍 꾸러미 파일이 아니에요' };
-    if (+d.v > VERSION) return { list: list, added: [], skipped: [], error: '더 새 판에서 만든 파일이에요. 앱을 새로고침한 뒤 다시 해 주세요' };
-    var added = [], skipped = [];
-    d.packs.forEach(function (sp) {
-      if (!sp || typeof sp !== 'object') return;
-      var p = addPack(list, cleanName(sp.name, '가져온 꾸러미')); if (!p) { skipped.push({ word: String(sp.name || ''), why: '꾸러미가 너무 많아요' }); return; }
-      var photos = [];
-      (Array.isArray(sp.words) ? sp.words : []).forEach(function (sw) {
-        var raw = sw && typeof sw === 'object' ? sw.word : sw;
-        var ph = sw && typeof sw.photo === 'string' ? sw.photo : '';
-        var okPhoto = ph && DATA_RE.test(ph) && ph.length <= MAX_PHOTO_BYTES * 1.37;
-        if (ph && !okPhoto) skipped.push({ word: String(raw || ''), why: '사진이 맞지 않아 낱말만 가져왔어요' });
-        var r = addWord(list, p.id, raw, { photo: !!okPhoto });
-        if (!r.ok) { skipped.push({ word: String(raw == null ? '' : raw).slice(0, 20), why: r.msg }); return; }
-        if (sw && typeof sw.say === 'string' && checkWord(sw.say).word === r.word.word) r.word.say = sw.say.trim().slice(0, 40);
-        if (okPhoto) photos.push({ id: r.word.id, dataUrl: ph });
-      });
-      added.push({ pack: p, photos: photos });
-    });
-    return { list: list, added: added, skipped: skipped };
+
+  // ── 내 꾸러미 ──
+  function getMyPacks() {
+    const arr = loadJson(LS_PACKS, null);
+    if (Array.isArray(arr)) return arr;
+    // 최초 방문 시 예시 "우리 반 꾸러미" 1개 자동 생성
+    const initial = [{
+      id: 'my-class-default',
+      name: '우리 반 꾸러미',
+      desc: '자주 쓰는 생활 낱말을 모아 두었어요',
+      builtin: false,
+      createdAt: Date.now(),
+      words: ['사과', '바나나', '우유', '칫솔', '수건', '비누'].map(w => buildWordItem(w))
+    }];
+    saveJson(LS_PACKS, initial);
+    return initial;
   }
 
-  return { FORMAT: FORMAT, VERSION: VERSION, MAX_LEN: MAX_LEN, MAX_WORDS: MAX_WORDS, MAX_PACKS: MAX_PACKS, MAX_PHOTO_BYTES: MAX_PHOTO_BYTES, WARN_BYTES: WARN_BYTES,
-    checkWord: checkWord, cleanName: cleanName, empty: empty, load: load, dump: dump, findPack: findPack, addPack: addPack, renamePack: renamePack, movePack: movePack, removePack: removePack,
-    addWord: addWord, updateWord: updateWord, removeWord: removeWord, moveWord: moveWord, exportDoc: exportDoc, importDoc: importDoc, sizeOf: sizeOf, uid: uid };
-});
+  function saveMyPacks(packs) {
+    return saveJson(LS_PACKS, packs);
+  }
+
+  function findPackById(id) {
+    const builtin = (global.CurriculumWords ? global.CurriculumWords.CURRICULUM_PACKS : []).find(p => p.id === id);
+    if (builtin) return builtin;
+    return getMyPacks().find(p => p.id === id) || null;
+  }
+
+  function createPack(name, words) {
+    const packs = getMyPacks();
+    const pack = {
+      id: uid('pack'),
+      name: String(name || '새 꾸러미').trim().slice(0, 24) || '새 꾸러미',
+      desc: '내가 만든 꾸러미',
+      builtin: false,
+      createdAt: Date.now(),
+      words: Array.isArray(words) ? words.map(w => typeof w === 'string' ? buildWordItem(w) : buildWordItem(w.word, w)) : []
+    };
+    packs.unshift(pack);
+    saveMyPacks(packs);
+    return pack;
+  }
+
+  function clonePack(sourcePack) {
+    const words = (sourcePack.words || []).map(w => buildWordItem(w.word, { emoji: w.emoji, photo: w.photo, aac: w.aac }));
+    return createPack(`${sourcePack.name} (복사)`, words);
+  }
+
+  function renamePack(packId, newName) {
+    const packs = getMyPacks();
+    const p = packs.find(x => x.id === packId);
+    if (!p) return null;
+    p.name = String(newName || '').trim().slice(0, 24) || p.name;
+    saveMyPacks(packs);
+    return p;
+  }
+
+  function deletePack(packId) {
+    const packs = getMyPacks().filter(x => x.id !== packId);
+    saveMyPacks(packs);
+    return packs;
+  }
+
+  function addWordsToPack(packId, wordInputs) {
+    const packs = getMyPacks();
+    const p = packs.find(x => x.id === packId);
+    if (!p) return { added: 0, skipped: 0, pack: null };
+    const existing = new Set(p.words.map(w => w.word));
+    let added = 0, skipped = 0;
+    wordInputs.forEach(item => {
+      const rawWord = typeof item === 'string' ? item : item.word;
+      const w = cleanWordText(rawWord);
+      if (!w || existing.has(w)) { skipped++; return; }
+      existing.add(w);
+      p.words.push(buildWordItem(w, typeof item === 'object' ? item : {}));
+      added++;
+    });
+    saveMyPacks(packs);
+    return { added, skipped, pack: p };
+  }
+
+  function removeWordsFromPack(packId, wordIds) {
+    const idSet = new Set(wordIds);
+    const packs = getMyPacks();
+    const p = packs.find(x => x.id === packId);
+    if (!p) return null;
+    p.words = p.words.filter(w => !idSet.has(w.id));
+    saveMyPacks(packs);
+    return p;
+  }
+
+  function reorderPackWord(packId, fromIdx, toIdx) {
+    const packs = getMyPacks();
+    const p = packs.find(x => x.id === packId);
+    if (!p || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= p.words.length || toIdx >= p.words.length) return p;
+    const [moved] = p.words.splice(fromIdx, 1);
+    p.words.splice(toIdx, 0, moved);
+    saveMyPacks(packs);
+    return p;
+  }
+
+  function updateWordPhoto(packId, wordId, dataUrl) {
+    const packs = getMyPacks();
+    const p = packs.find(x => x.id === packId);
+    if (!p) return null;
+    const w = p.words.find(x => x.id === wordId);
+    if (!w) return null;
+    w.photo = dataUrl || '';
+    saveMyPacks(packs);
+    return p;
+  }
+
+  // ── 이미지 리사이즈 (로컬 저장 최적화 & 인쇄 선명도 확보) ──
+  function resizeImageToDataUrl(file, maxSize) {
+    maxSize = maxSize || 360;
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('파일을 읽지 못했어요'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('그림 형식을 열 수 없어요'));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width - side) / 2;
+          const sy = (img.height - side) / 2;
+          canvas.width = maxSize;
+          canvas.height = maxSize;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, maxSize, maxSize);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ── 내보내기 / 가져오기 ──
+  function exportPackJson(pack) {
+    return JSON.stringify({
+      format: 'hangul-jjakgung-v2',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      pack: {
+        name: pack.name,
+        words: pack.words.map(w => ({ word: w.word, emoji: w.emoji, photo: w.photo || '', aac: w.aac || '' }))
+      }
+    }, null, 2);
+  }
+
+  function importPackJson(rawText) {
+    let data;
+    try { data = JSON.parse(rawText); } catch (e) { return { ok: false, msg: 'JSON 파일 형식이 올바르지 않아요.' }; }
+    // v2 포맷 또는 v1(jm-hangul-pack) 포맷 모두 호환!
+    if (data && data.format === 'hangul-jjakgung-v2' && data.pack) {
+      const created = createPack(data.pack.name || '가져온 꾸러미', data.pack.words || []);
+      return { ok: true, pack: created };
+    }
+    if (data && data.format === 'jm-hangul-pack' && Array.isArray(data.packs) && data.packs.length) {
+      const first = data.packs[0];
+      const created = createPack(first.name || '가져온 꾸러미', first.words || []);
+      return { ok: true, pack: created };
+    }
+    return { ok: false, msg: '글자 짝꿍 꾸러미 파일이 아니에요.' };
+  }
+
+  // ── 학습 기록 (최근 30회) ──
+  function getLogs() {
+    const arr = loadJson(LS_LOGS, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function addLog(entry) {
+    const logs = getLogs();
+    logs.unshift(Object.assign({ id: uid('log'), date: new Date().toISOString() }, entry));
+    saveJson(LS_LOGS, logs.slice(0, 30));
+    return logs;
+  }
+
+  function clearLogs() {
+    saveJson(LS_LOGS, []);
+  }
+
+  global.HangulStore = {
+    getSettings, saveSettings,
+    getPresets, addPreset, deletePreset,
+    parseBulkWords, cleanWordText, buildWordItem,
+    getMyPacks, saveMyPacks, findPackById,
+    createPack, clonePack, renamePack, deletePack,
+    addWordsToPack, removeWordsFromPack, reorderPackWord, updateWordPhoto,
+    resizeImageToDataUrl,
+    exportPackJson, importPackJson,
+    getLogs, addLog, clearLogs
+  };
+})(window);
