@@ -313,6 +313,44 @@
     return { ok: false, msg: '글자 짝꿍 꾸러미 파일이 아니에요.' };
   }
 
+  // ── 상황판·급식판 활동 낱말 자동 수집 (중복 절대 불가) ──
+  const BOARD_PACK_ID = 'board-collected';
+
+  function recordBoardWords(items, sourceLabel) {
+    if (!Array.isArray(items) || !items.length) return { added: 0, total: 0 };
+    const packs = getMyPacks();
+    let pack = packs.find(p => p.id === BOARD_PACK_ID);
+    if (!pack) {
+      pack = {
+        id: BOARD_PACK_ID,
+        name: '🌟 상황판에서 모은 낱말',
+        desc: '정문·배봉 상황판과 급식판에서 활동한 낱말이 자동으로 모여요 (중복 제외)',
+        builtin: false,
+        isBoardPack: true,
+        createdAt: Date.now(),
+        words: []
+      };
+      packs.unshift(pack);
+    }
+    const existing = new Set(pack.words.map(w => w.word));
+    let added = 0;
+    items.forEach(raw => {
+      const rawWord = typeof raw === 'string' ? raw : (raw && raw.word);
+      const w = cleanWordText(rawWord);
+      if (!w || existing.has(w)) return;
+      existing.add(w);
+      const pic = (raw && typeof raw === 'object' && (raw.photo || (raw.pic && !/^\s*</.test(raw.pic) ? raw.pic : ''))) || '';
+      const emoji = (raw && typeof raw === 'object' && raw.emoji) || '';
+      const aac = (raw && typeof raw === 'object' && raw.aac != null) ? raw.aac : undefined;
+      const item = buildWordItem(w, { emoji, photo: pic, aac });
+      if (sourceLabel) item.sourceLabel = sourceLabel;
+      pack.words.unshift(item);
+      added++;
+    });
+    if (added > 0) saveMyPacks(packs);
+    return { added, total: pack.words.length, pack };
+  }
+
   // ── 학습 기록 (최근 30회) ──
   function getLogs() {
     const arr = loadJson(LS_LOGS, []);
@@ -339,6 +377,7 @@
     addWordsToPack, removeWordsFromPack, reorderPackWord, updateWordPhoto,
     resizeImageToDataUrl,
     exportPackJson, importPackJson,
+    BOARD_PACK_ID, recordBoardWords,
     getLogs, addLog, clearLogs
   };
 })(window);

@@ -105,7 +105,9 @@
     while (thumbs.length < 4) thumbs.push('<div class="thumb-tile"></div>');
     const badgeHtml = pack.badge
       ? `<span class="grade-badge" style="background:${esc(pack.badgeColor || '#F0805F')}">${esc(pack.badge)}</span>`
-      : `<span class="grade-badge" style="background:#F0805F">내 꾸러미</span>`;
+      : pack.id === ST.BOARD_PACK_ID
+        ? `<span class="grade-badge" style="background:#0284C7">상황판 자동수집</span>`
+        : `<span class="grade-badge" style="background:#F0805F">내 꾸러미</span>`;
     const secondBtn = pack.builtin
       ? `<button type="button" class="btn soft" data-clone="${esc(pack.id)}">복제</button>`
       : `<button type="button" class="btn soft" data-manage="${esc(pack.id)}">관리</button>`;
@@ -1263,6 +1265,15 @@
     showToast('교사 설정을 저장했어요');
     if (!$('viewLearn').hidden && currentRole()) renderPicker();
   };
+
+  // 다른 탭(상황판·급식판)에서 활동한 낱말이 자동 수집되면 즉시 반영
+  window.addEventListener('storage', e => {
+    if (e.key === 'hangul-v2.packs' || e.key === 'hangul-v2.settings') {
+      settings = ST.getSettings();
+      if (!$('viewHome').hidden) renderHome();
+      else if (!$('viewManage').hidden) renderManageView();
+    }
+  });
 
   // 초기 렌더링
   renderHome();
