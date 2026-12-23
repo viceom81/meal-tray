@@ -6,6 +6,8 @@
  *   · 점심시간·수업 중·등교 전·하교 뒤·쉬는 날에는 나오지 않아요(점심은 시정표에 '점심시간'으로 이미 있어요).
  *   · 누르면 닫혀요(그 쉬는 시간 동안은 다시 안 떠요). 다음 수업이 시작되면 저절로 닫혀요.
  *   · 다른 창(학습 창·설정·영상·관리 화면)이 열려 있거나 하단 바가 올라와 있으면 방해하지 않게 위쪽 작은 배너로만 보여 줘요.
+ *   · 배너 자리: 창이 열려 있으면 창의 글·그림·단추를 가리지 않는 빈자리를 찾아 옮겨요(아래 「닫기」 옆 → 아래 → 네 모서리 → 위, 자리가 좁으면 시계와 남은 시간만). 빈자리가 없으면
+ *     창이 열려 있는 동안 잠깐 숨고, 창을 닫으면 원래 자리(위 가운데)로 돌아와요.
  *   · 정각 감지: app.js 의 네온 간판(시정표에 맞춰 1초마다 확인)이 보내는 'jm-bell' 신호 + 10초마다 한 번 더 확인.
  *   · 소리: 쉬는 시간이 시작될 때의 딩동·'쉬는 시간이에요' 음성은 네온 간판 쪽(설정의 수업 종·음성 안내)이 이미 해요 — 여기서는 소리를 더 내지 않아요.
  *   · 점검: 주소 뒤에 ?time=09:42&date=2026-12-02 (지금 시각 흉내) · ?recess=card|banner|off (이번에만 모양/끄기) · ?recess_subject=1 (다음 과목 보이기)
@@ -151,6 +153,7 @@
       if (shownLogged !== key) { shownLogged = key; log('popup', 'recess_' + want); }
     }
     paint(info);
+    if (want === 'card') { slotNow = ''; setPos('', ''); } else place();
     if (!tickT) tickT = setInterval(function () { update(); }, 1000);
   }
   function hide() {
@@ -164,6 +167,60 @@
     if (user && lastInfo) doneSet(lastInfo.id);
     if (user) log('btn', 'recess_close');
     hide();
+  }
+
+  // ----- 배너 자리 -----
+  var COVER = 'button, a, input, select, textarea, label, img, svg, canvas, video, iframe, [role="button"], [role="tab"], .wxg', slotNow = '';
+  function winOpen() {   // 화면을 덮는 창(js/fx-lite.js 가 창이 열리면 html 에 bg-rest 를 붙여요)
+    try { var c = document.documentElement.classList; return c.contains('bg-rest') || c.contains('sf-on') || !!(global.JMBoard && JMBoard.modalName && JMBoard.modalName()); } catch (e) { return false; }
+  }
+  // .wxg = 날씨 창의 그림 장면(누름을 받지 않는 그림이라 img·svg 로는 안 잡혀요)
+  function covers(e) {   // 이 자리에 창의 내용(글·그림·단추)이 있나
+    if (!e || e === document.body || e === document.documentElement) return false;
+    if (e.closest(COVER)) return true;
+    for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) return true;
+    return false;
+  }
+  function freeAt(x, y, w, h) {   // 화면 px. 촘촘히 짚어 봐요(8px 여유)
+    var nx = Math.max(6, Math.ceil(w / 24)), ny = Math.max(3, Math.ceil(h / 14)), i, j;
+    for (i = 0; i <= nx; i++) for (j = 0; j <= ny; j++) {
+      var l = document.elementsFromPoint(Math.max(1, Math.min(innerWidth - 2, x - 6 + (w + 12) * i / nx)), Math.max(1, Math.min(innerHeight - 2, y - 6 + (h + 12) * j / ny)));
+      if (covers(l[0] === el || el.contains(l[0]) ? l.filter(function (e) { return e !== el && !el.contains(e); })[0] : l[0])) return false;
+    }
+    return true;
+  }
+  function setPos(l, t) { el.style.left = l; el.style.top = t; }
+  function place() {
+    if (!el || el.hidden || mode !== 'banner') return;
+    if (!winOpen()) { if (slotNow) { slotNow = ''; setPos('', ''); el.classList.remove('rc-mini', 'rc-tuck'); } return; }
+    var host = el.offsetParent; if (!host) return;
+    var H = host.getBoundingClientRect(), k = H.width / host.offsetWidth; if (!(k > 0)) return;
+    var L = Math.max(0, H.left), T = Math.max(0, H.top), R = Math.min(innerWidth, H.right), B = Math.min(innerHeight, H.bottom), g = 12 * k;
+    var NAMES = ['nr', 'nl', 'bottom', 'bl', 'br', 'tl', 'tr', 'top'];   // nr·nl = 아래 가운데 「닫기」(js/modal-safe.js, 폭 260) 오른쪽·왼쪽
+    for (var m = 0; m < 2; m++) {
+      el.classList.toggle('rc-mini', m === 1);
+      var w = el.offsetWidth * k, h = el.offsetHeight * k; if (w + 2 * g > R - L) continue;
+      var cx = (L + R) / 2 - w / 2, lx = L + g, rx = R - g - w, ty = T + g, by = B - g - h;
+      var P2 = { nr: [Math.min(rx, (L + R) / 2 + 160 * k), by], nl: [Math.max(lx, (L + R) / 2 - 160 * k - w), by], top: [cx, ty], bottom: [cx, by], tl: [lx, ty], tr: [rx, ty], bl: [lx, by], br: [rx, by] };
+      var order = slotNow && slotNow.split(':')[1] === String(m) ? [slotNow.split(':')[0]].concat(NAMES) : NAMES;   // 있던 자리가 비어 있으면 그대로(이리저리 옮겨 다니지 않게)
+      for (var i = 0; i < order.length; i++) { var p = P2[order[i]]; if (!freeAt(p[0], p[1], w, h)) continue;
+        slotNow = order[i] + ':' + m; el.classList.remove('rc-tuck'); setPos(((p[0] + w / 2 - H.left) / k) + 'px', ((p[1] - H.top) / k) + 'px'); return; }
+    }
+    slotNow = 'none:2'; el.classList.add('rc-tuck');
+  }
+  var placeT = 0;
+  function placeSoon() {   // 창이 열리거나 닫히거나 속이 바뀌면 곧바로, 그리고 열리는 움직임이 끝난 뒤 한 번 더
+    if (!el || el.hidden) return;
+    if (mode && (mode === 'card') === (P.style !== 'banner' && busy())) update(); else place();
+    clearTimeout(placeT); placeT = setTimeout(place, 420);
+  }
+  function watchWin() {
+    if (!global.MutationObserver) return;
+    var q = 0, soon = function () { if (!q) q = requestAnimationFrame(function () { q = 0; placeSoon(); }); }, mo = new MutationObserver(soon), m = $('modal'), b = $('modalBox');
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    if (m) mo.observe(m, { attributes: true, attributeFilter: ['hidden'] });
+    if (b) mo.observe(b, { childList: true, subtree: true });
+    global.addEventListener('resize', soon);
   }
 
   // ----- 판단 -----
@@ -191,7 +248,7 @@
   var paintMenu2 = function () {};
 
   function init() {
-    bindMenu();
+    bindMenu(); watchWin();
     document.addEventListener('jm-bell', function () { update(); });         // 네온 간판이 시정표에 맞춰 바뀔 때(정각)
     document.addEventListener('visibilitychange', function () { if (!document.hidden) update(); });
     global.addEventListener('focus', update);
