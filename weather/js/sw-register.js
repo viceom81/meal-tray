@@ -37,7 +37,10 @@
       if (!reg) return;   // 등록이 막힌 브라우저
       // 새 워커가 가끔 「기다림」에 멈춰 있어요(크롬: skipWaiting 을 한 번에 못 받는 때가 있음) → 몇 초 뒤 다시 말해 줘요
       [3000, 12000, 30000, 50000].forEach(function (ms) { setTimeout(function () { if (reg.waiting) reg.waiting.postMessage({ type: 'jm-skip' }); }, ms); });
-      setTimeout(warm, 4000);   // 첫 화면 그림까지 받은 뒤에
+      setTimeout(function () {
+        if (global.requestIdleCallback) global.requestIdleCallback(function () { warm(); }, { timeout: 3000 });
+        else warm();
+      }, 12000);   // 첫 화면·초기 로딩이 끝난 뒤 한가할 때 보관함 채우기
       setTimeout(function () { warm(true); }, 60000);  // 조금 뒤 한 번 더(늦게 받은 그림·「나중」 코드) + 옛 판 보관본 정리
     }).catch(function () {});
   }
