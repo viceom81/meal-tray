@@ -34,12 +34,15 @@ def forecast_json(cur, hr):
             'current': {'time': NOW15(), 'temperature_2m': cur, 'apparent_temperature': cur, 'relative_humidity_2m': 50, 'weather_code': 3, 'cloud_cover': 80, 'wind_speed_10m': 2, 'precipitation': 0, 'snowfall': 0},
             'daily': {'time': days, 'temperature_2m_max': [20 if d < TODAY else hr + 2 for d in days], 'temperature_2m_min': [12 if d < TODAY else hr - 4 for d in days]}}
 ENV_H = ['temperature_2m','relative_humidity_2m','precipitation','rain','showers','snowfall','weather_code','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','visibility','wind_speed_10m','wind_direction_10m','wind_gusts_10m','shortwave_radiation','direct_radiation','diffuse_radiation','is_day']
-def env_json(cur, hr):
-    t = hours(1, 3); H = {'time': t}
+def env_json(cur, hr, days=3):
+    t = hours(1, days); H = {'time': t}
     for k in ENV_H: H[k] = [(18 if x[:10] < TODAY else hr) if k == 'temperature_2m' else (3 if k == 'weather_code' else (80 if k.startswith('cloud') else (1 if k == 'is_day' else (20000 if k == 'visibility' else 0)))) for x in t]
     c = {'time': NOW15()}
     for k in ['temperature_2m','relative_humidity_2m','weather_code','cloud_cover','wind_speed_10m','wind_direction_10m','wind_gusts_10m','is_day']: c[k] = cur if k == 'temperature_2m' else 1
     return {'utc_offset_seconds': 32400, 'hourly': H, 'current': c}
+def both_json(cur, hr):   # 예보 두 가지를 한 번에 받는 모양(js/wx-net.js NET.shared): 어제부터 8일, 항목은 모두
+    a, b = env_json(cur, hr, 7), forecast_json(cur, hr)
+    return {**b, 'hourly': {**a['hourly'], **b['hourly']}, 'current': {**a['current'], **b['current']}}
 def air_json():
     t = hours(0, 2); return {'hourly': {'time': t, 'pm10': [30] * len(t), 'pm2_5': [12] * len(t)}, 'current': {'time': t[0], 'pm10': 30, 'pm2_5': 12}}
 async def serve(route):
@@ -51,11 +54,11 @@ async def serve(route):
 MODE = ['seed']
 async def om(route):
     url = route.request.url
-    k = 'air' if 'air-quality' in url else ('env' if 'past_days' in url else 'forecast')
-    if MODE[0] == 'seed': body = {'forecast': forecast_json(15, 7), 'env': env_json(15, 7), 'air': air_json()}[k]
+    k = 'air' if 'air-quality' in url else ('both' if 'past_days' in url and 'forecast_days=7' in url else 'env' if 'past_days' in url else 'forecast')
+    if MODE[0] == 'seed': body = {'forecast': forecast_json(15, 7), 'env': env_json(15, 7), 'both': both_json(15, 7), 'air': air_json()}[k]
     else:
         await asyncio.sleep(DELAY)   # 느린 망: 8초 뒤에야 대답(다른 요청은 막지 않아요)
-        body = {'forecast': forecast_json(4, 4), 'env': env_json(4, 4), 'air': air_json()}[k]
+        body = {'forecast': forecast_json(4, 4), 'env': env_json(4, 4), 'both': both_json(4, 4), 'air': air_json()}[k]
     try: await route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(body))
     except Exception: pass
 INIT = """(()=>{ window.__qb = { t: null };
