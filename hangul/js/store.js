@@ -89,7 +89,8 @@
         inputMode: settings.inputMode,
         roundSize: settings.roundSize,
         requireConfirm: !!settings.requireConfirm,
-        hintSec: settings.hintSec || 6
+        hintSec: settings.hintSec || 6,
+        help: settings.help || null
       }
     };
     list.push(p);

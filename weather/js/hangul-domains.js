@@ -152,7 +152,7 @@
     if (g >= 1 && g <= 4) out.push(item(DUST[g - 1], 'dust', { today: true, tag: '공기' }));
     out.push(item('미세먼지', 'dust', { pic: BASE + 'bar/icons/btn_dust.png', tag: '공기' }));
     DUST.forEach(function (w) { out.push(item(w, 'dust', { tag: '공기' })); });
-    ['마스크', '공기', '창문', '환기'].forEach(function (w) { out.push(item(w, 'dust', { pic: w === '마스크' ? BASE + 'img/people/person_dust.png' : null, tag: '공기' })); });
+    ['마스크', '공기', '창문', '환기'].forEach(function (w) { out.push(item(w, 'dust', { pic: w === '마스크' ? BASE + 'img/icons/item_mask.png' : null, tag: '공기' })); });
     return uniq(out);
   }
 
@@ -209,7 +209,7 @@
     var tw = '', s4 = [];
     try { if (T) { var s = T.simple4(feels); tw = s ? s.word : ''; s4 = (T.S4 || []).map(function (x) { return x.word; }); } } catch (e) {}
     var clothes = [];
-    if (withClothes) try { var K = global.JMOutfitKit, p = K && K.today(); if (p) { (p.shown || []).forEach(function (k) { clothes.push({ word: K.labelOf(k), pic: K.iconUrl(k) }); }); if (!tw && p.s4word) tw = p.s4word; } } catch (e) {}
+    if (withClothes) try { var K = global.JMOutfitKit, p = K && K.today(); if (p) { (p.shown || []).forEach(function (k) { clothes.push({ word: K.labelOf(k), pic: BASE + K.iconUrl(k) }); }); if (!tw && p.s4word) tw = p.s4word; } } catch (e) {}
     var o = { state: st === 'dust_bad' ? 'cloudy' : st, tempWord: tw, windy: +wind >= 4, s4words: s4, clothes: clothes };
     var list = weatherWords(o);
     if (withClothes) { var cw = {}; clothes.forEach(function (c) { cw[c.word] = 1; }); list.sort(function (a, b) { return (cw[b.word] ? 1 : 0) - (cw[a.word] ? 1 : 0); }); }

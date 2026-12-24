@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>낱말·그림 점검 · 글자 짝꿍</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<!-- 글자 짝꿍에 나오는 모든 낱말과 그림을 나란히 보는 선생님용 점검 페이지. 목록은 실제 코드(상황판 낱말 공급자·교과서 낱말·급식 사진)에서 바로 만들어요. 표시는 이 기기에만 저장돼요. -->
+<style>
+:root { --ink: #3B2F26; --sub: #6B5A4C; --line: #EBDAC5; --paper: #FFF8EE; --coral: #B84220; --green: #1E7A45; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.5 "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
+header, main { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 18px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+h1 { margin: 0; font-size: 26px; font-weight: 900; }
+header p { margin: 6px 0 12px; color: var(--sub); max-width: 62em; }
+a { color: var(--coral); font-weight: 800; }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 2px solid var(--line); }
+.bar > div { max-width: 1280px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, input, select { font: inherit; color: inherit; }
+button { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 4px 14px; font-weight: 800; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #17597F; outline-offset: 2px; }
+.bar button[aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: #fff; }
+.bar select, .bar input { min-height: 44px; border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 4px 12px; min-width: 0; }
+.bar input { width: 9em; }
+#copy { margin-left: auto; background: var(--ink); border-color: var(--ink); color: #fff; }
+#copy:disabled { opacity: .45; cursor: default; }
+h2 { font-size: 20px; font-weight: 900; margin: 26px 0 10px; }
+h2 small { font-size: 15px; font-weight: 700; color: var(--sub); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.card { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 6px; content-visibility: auto; contain-intrinsic-size: 168px 300px; }
+.card.ok { border-color: #5DB37E; }
+.card.no { border-color: var(--coral); background: #FFF3EE; }
+.pic { height: 130px; display: flex; align-items: center; justify-content: center; font-size: 88px; line-height: 1; }
+.pic img { width: 100%; height: 100%; object-fit: contain; }
+.pic.broken::after { content: "그림을 못 불러왔어요"; font-size: 14px; color: var(--coral); font-weight: 800; }
+.word { font-size: 22px; font-weight: 900; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.note { font-size: 13px; line-height: 1.4; color: var(--sub); text-align: center; flex: 1; }
+.note b { color: var(--coral); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.btns button { padding: 4px 2px; font-size: 14px; }
+.btns [data-m="ok"][aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.btns [data-m="no"][aria-pressed="true"] { background: var(--coral); border-color: var(--coral); color: #fff; }
+.card input { width: 100%; min-height: 40px; border: 2px solid var(--line); border-radius: 10px; padding: 4px 8px; font-size: 14px; }
+#empty { padding: 40px 0; text-align: center; color: var(--sub); font-weight: 800; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 14px; font-weight: 800; z-index: 9; max-width: 92vw; }
+main { padding-bottom: 60px; }
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } #copy { margin-left: 0; } h1 { font-size: 22px; } .bar { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>낱말·그림 점검</h1><a href="../">글자 짝꿍으로 가기</a></div>
+  <p>글자 짝꿍에 나오는 낱말과 그림이에요. 그림이 낱말과 안 맞으면 「안 맞아요」를 누르고, 다 본 뒤 「안 맞는 목록 복사」로 알려 주세요. 표시는 이 기기에만 저장돼요.</p>
+</header>
+<div class="bar"><div>
+  <span id="filters" role="group" aria-label="보기" style="display:contents"></span>
+  <select id="group" aria-label="묶음 고르기"></select>
+  <input id="find" type="search" placeholder="낱말 찾기" aria-label="낱말 찾기">
+  <button type="button" id="copy" disabled>안 맞는 목록 복사</button>
+</div></div>
+<main id="list"></main>
+<div id="toast" role="status" hidden></div>
+
+<script src="../../weather/js/util.js?v=20261224-218"></script>
+<script src="../../weather/js/hangul-logic.js?v=20261224-218"></script>
+<script src="../../weather/js/hangul-words.js?v=20261224-218"></script>
+<script src="../../weather/js/hangul-domains.js?v=20261224-218"></script>
+<script src="../../weather/js/outfit-kit.js?v=20261224-218"></script>
+<script src="../js/hangul-engine.js?v=hg6"></script>
+<script src="../js/curriculum-words.js?v=hg6"></script>
+<script src="../js/word-pics.js?v=hg6"></script>
+<script src="../js/store.js?v=hg6"></script>
+<script src="check.js?v=hg6"></script>
+</body>
+</html>
