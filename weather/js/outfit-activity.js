@@ -26,8 +26,8 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function loadSet() { try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); return { level: [1, 2, 3].indexOf(o.level) >= 0 ? o.level : 1, who: o.who === 'm' ? 'm' : 'j', wx: K.PRACTICE.some(function (p) { return p.id === o.wx; }) ? o.wx : 'real' }; } catch (e) { return { level: 1, who: 'j', wx: 'real' }; } }
-  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify(s)); } catch (e) {} }
+  function loadSet() { try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); return { level: [1, 2, 3].indexOf(o.level) >= 0 ? o.level : 1, who: o.who === 'm' ? 'm' : 'j', wx: 'real' }; } catch (e) { return { level: 1, who: 'j', wx: 'real' }; } }
+  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify({ level: s.level, who: s.who })); /* 연습 날씨는 저장하지 않아요: 다시 열면 늘 오늘 날씨 */ } catch (e) {} }
 
   var AC = null;
   function ownChime() {
@@ -55,6 +55,7 @@
       '<header class="of-head">' +
       '<button type="button" class="of-gear" data-act="settings" aria-label="교사 설정"><img src="' + V('img/outfit/menu_activity.svg') + '" alt=""></button>' +
       '<div class="of-title"><span class="of-q" aria-live="polite"></span><span class="of-dots"></span></div>' +
+      '<button type="button" class="of-small of-wxbtn" data-act="settings"><img src="' + V('img/kma/kma_02_mostly_cloudy.png') + '" alt="">날씨 바꾸기</button>' +
       '<button type="button" class="of-round" data-act="say" aria-label="다시 듣기">' + SAY_SVG + '</button>' +
       '<button type="button" class="of-round" data-act="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</header>' +

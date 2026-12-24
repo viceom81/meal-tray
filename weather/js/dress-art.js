@@ -19,7 +19,7 @@
   var SKY = {
     clear: ['#5FB4E8', '#BFE3F6'], cloudy: ['#78B4DA', '#D3E7F1'], overcast: ['#9AA8B4', '#D5DCE1'], rain: ['#6F7E8C', '#AEB9C2'],
     heavy: ['#55626F', '#8E9AA5'], thunder: ['#3E4656', '#727C8C'], snow: ['#AEB9C6', '#E7ECF1'], fog: ['#C9CFD3', '#E9ECEC'],
-    dust: ['#B9AE97', '#DCD2BC'], yellowdust: ['#D2B270', '#EDDCAE'], heat: ['#3FA5E6', '#FFE6A8'], coldwave: ['#8FC4EA', '#E6F3FB']
+    dust: ['#B9AE97', '#DCD2BC'], wind: ['#7FB2D2', '#D9E8F0'], yellowdust: ['#D2B270', '#EDDCAE'], heat: ['#3FA5E6', '#FFE6A8'], coldwave: ['#8FC4EA', '#E6F3FB']
   };
   var NIGHT = ['#1C2A4A', '#3E5379'];
   function skyGrad(id, kind, night) { var c = night ? NIGHT : (SKY[kind] || SKY.clear); return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient>'; }
@@ -57,7 +57,7 @@
     else if (k === 'clear' || k === 'heat' || k === 'coldwave') o += sun(830, 140, k === 'heat' ? 70 : 56, k === 'heat');
     else if (k === 'cloudy') o += sun(860, 120, 50, false);
     // 구름
-    var cl = { clear: [], heat: [], coldwave: [[200, 120, .7, '#FFF', .9]], cloudy: [[220, 130, 1, '#FFF', 1], [600, 90, .8, '#FFF', .95], [980, 210, .7, '#F4F7FA', 1]],
+    var cl = { clear: [], wind: [[180, 110, 1.1, '#FFF', 1], [520, 80, .9, '#F2F6F9', .95], [880, 150, 1, '#FFF', .95]], heat: [], coldwave: [[200, 120, .7, '#FFF', .9]], cloudy: [[220, 130, 1, '#FFF', 1], [600, 90, .8, '#FFF', .95], [980, 210, .7, '#F4F7FA', 1]],
       overcast: [[160, 110, 1.3, '#E3E7EA', 1], [520, 80, 1.5, '#D6DBDF', 1], [900, 120, 1.3, '#E0E4E7', 1], [340, 190, 1.1, '#CDD3D8', 1], [760, 210, 1.2, '#C8CED3', 1]],
       rain: [[160, 100, 1.4, '#9BA6B0', 1], [520, 70, 1.6, '#8D98A3', 1], [900, 110, 1.4, '#95A0AA', 1], [340, 180, 1.2, '#848F9A', 1], [760, 200, 1.3, '#7F8A95', 1]],
       heavy: [[160, 100, 1.5, '#7D8893', 1], [520, 70, 1.7, '#6E7984', 1], [900, 110, 1.5, '#76818C', 1], [340, 180, 1.3, '#66717C', 1], [760, 200, 1.4, '#616C77', 1]],
@@ -166,6 +166,12 @@
     if (kind === 'rain' || kind === 'heavy' || kind === 'thunder') h += '<div class="du-rain' + (kind !== 'rain' ? ' heavy' : '') + '">' + streaks(kind === 'rain' ? 70 : 120, 'r', kind === 'rain' ? 0.9 : 0.6) + '</div>';
     if (kind === 'thunder') h += '<div class="du-flash"></div><svg class="du-bolt" viewBox="0 0 100 200" aria-hidden="true"><path d="M58,0 L22,96 L48,96 L30,200 L80,80 L52,80 L72,0Z" fill="#FFE66B" stroke="#F2B728" stroke-width="4" stroke-linejoin="round"/></svg>';
     if (kind === 'snow' || (kind === 'coldwave' && opts.flurry)) { n = kind === 'snow' ? 70 : 18; var s = ''; for (i = 0; i < n; i++) { var z = 8 + R() * 14; s += '<i class="s" style="left:' + (R() * 100).toFixed(1) + '%;top:' + (R() * 100).toFixed(1) + '%;width:' + z.toFixed(0) + 'px;height:' + z.toFixed(0) + 'px;animation-delay:-' + (R() * 8).toFixed(2) + 's;animation-duration:' + (6 + R() * 5).toFixed(2) + 's"></i>'; } h += '<div class="du-snow">' + s + '</div>'; }
+    if (kind === 'wind') {   // 바람: 굵은 바람 줄 + 날아가는 나뭇잎(transform 만 움직여요)
+      var wv = '', lc = ['#E08A3C', '#D9A441', '#7DAA57', '#C8643C'];
+      for (i = 0; i < 6; i++) wv += '<svg class="g" style="top:' + (6 + i * 15 + R() * 6).toFixed(0) + '%;animation-delay:-' + (i * .62 + R() * .3).toFixed(2) + 's" viewBox="0 0 420 70" aria-hidden="true"><path d="M4,40 H300 C350,40 352,8 324,8 C304,8 302,30 320,30 M60,58 H236" fill="none" stroke="#FFF" stroke-width="9" stroke-linecap="round" opacity=".88"/></svg>';
+      for (i = 0; i < 12; i++) wv += '<i class="l" style="top:' + (8 + R() * 84).toFixed(0) + '%;--l:' + lc[i % 4] + ';animation-delay:-' + (R() * 3.4).toFixed(2) + 's;animation-duration:' + (2.6 + R() * 1.6).toFixed(2) + 's"></i>';
+      h += '<div class="du-wind">' + wv + '</div>';
+    }
     if (kind === 'fog') h += '<div class="du-fog"><i></i><i></i><i></i></div>';
     if (kind === 'dust' || kind === 'yellowdust') { var d = ''; for (i = 0; i < 70; i++) d += '<i style="left:' + (R() * 100).toFixed(1) + '%;top:' + (R() * 100).toFixed(1) + '%;animation-delay:-' + (R() * 9).toFixed(2) + 's;width:' + (4 + R() * 7).toFixed(0) + 'px;height:' + (4 + R() * 7).toFixed(0) + 'px"></i>'; h += '<div class="du-dust' + (kind === 'yellowdust' ? ' yellow' : '') + '">' + d + '</div>'; }
     if (kind === 'heat') h += '<div class="du-heat"><i></i><i></i><i></i><i></i><i></i></div>';

@@ -137,3 +137,5 @@
 @media (prefers-reduced-motion: reduce) { .of-card.shake, .of-char.hop .of-in, .of-big.glow, .of-char .of-in img.land, .of-char .of-in img.ghost { animation: none; } }
 
 .of-sum.tight { gap: 6px; } .of-sum.tight .of-sum-row { font-size: 28px; padding: 0 14px; } .of-sum.tight .of-sum-row img { width: 44px; height: 44px; }
+.of-wxbtn { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.of-wxbtn img { width: 48px; height: 48px; object-fit: contain; }
