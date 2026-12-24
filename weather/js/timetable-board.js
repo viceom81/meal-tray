@@ -12,6 +12,7 @@
  *   JMTimetable.openDaySchedule()                    하루 일과 창   JMTimetable.openView()  시간표 보기
  * 사용자(담임·교과·개발자)는 js/class-user.js(JMClassUser) — 바뀌면 'jm-class-change' 하나로 설정 줄·열린 시간표 창을 바로 새로 그려요.
  */
+import * as SL from './tt-steps-logic.js';
 import * as TT from './timetable-core.js';
 import * as UI from './timetable-ui.js';
 import { tabsHTML, bindTabs, cssReady } from './tt-tabs.js';
@@ -263,13 +264,20 @@ const vq = SELF_V ? '?v=' + SELF_V : '';
 let actP = null, lvP = null;
 const loadAct = () => actP || (actP = import('./tt-activity.js' + vq));
 const loadLevel = () => lvP || (lvP = import('./tt-level.js' + vq));
+// 정문은 8단계(씨앗·새싹·풀잎·나무, js/tt-steps.js). 다른 학교와 학교 정보가 없는 화면은 아래 3수준 그대로
+let stP = null;
+const loadSteps = () => stP || (stP = import('./tt-steps.js' + vq));
+const stepsOn = () => !!(window.JMSchool && window.JMSchool.isDefault && window.JMLevelKit && window.JMCalSteps && window.JMCalSteps.Run);
+const STEPS_API = { GROUPS: SL.GROUPS, STEPS: SL.STEPS, current: () => SL.clampStep(SL.load().level),
+  /** 묶음 단추(시간표 창): 시작할 단계를 기억해 두어요 */
+  chooseGroup: (g) => { const n = SL.stepForGroup(g, SL.clampStep(SL.load().level)); if (n) SL.save({ level: n }); return n; } };
 // 시간표 활동 = 공통 수준 틀(쉬움·보통·어려움, js/tt-level.js). 틀(JMLevelKit)이 없거나 {legacy:true} 면 예전 4단계 창(js/tt-activity.js)
 async function openActivity(o) {
   o = o || {};
   try {
-    if (!o.legacy && window.JMLevelKit && window.JMLevelKit.create) { const jb = window.JMBoard || {}; if (jb.closeModal && jb.modalName && jb.modalName()) jb.closeModal(); const m = await loadLevel(); const r = await m.openLevelActivity(o); if (r) return r; }
+    if (!o.legacy && window.JMLevelKit && window.JMLevelKit.create) { const jb = window.JMBoard || {}; if (jb.closeModal && jb.modalName && jb.modalName()) jb.closeModal(); const on = stepsOn(), m = await (on ? loadSteps() : loadLevel()); const r = await (on ? m.openSteps(o) : m.openLevelActivity(o)); if (r) return r; }
     const m = await loadAct(); return m.openActivity(o);
-  } catch (e) { console.warn('[시간표 활동]', e); actP = null; lvP = null; return false; }
+  } catch (e) { console.warn('[시간표 활동]', e); actP = null; lvP = null; stP = null; return false; }
 }
 async function openDaySchedule(o) {
   try { if (!window.JMDay) await import('./day-schedule.js' + vq); return window.JMDay.open(o || {}); } catch (e) { console.warn('[하루 일과]', e); return false; }
@@ -282,14 +290,14 @@ function openNeon() {
 }
 const openView = (o) => openPopup(o);
 function openTab(id, o) { return id === 'activity' ? openActivity(o) : id === 'day' ? openDaySchedule(o) : openView(o); }
-window.JMTimetable = { open: openTab, openView, openActivity, openDaySchedule, _state: async () => { const m = await loadAct(); return m._state(); }, _levelState: async () => { const m = await loadLevel(); return m._state(); } };   // _state 는 점검용
+window.JMTimetable = { steps: () => (stepsOn() ? STEPS_API : null), open: openTab, openView, openActivity, openDaySchedule, _state: async () => { const m = await loadAct(); return m._state(); }, _levelState: async () => { const m = await loadLevel(); return m._state(); } };   // _state 는 점검용
 // 하루 열기가 쓰는 활동 목록(window.JMActivities)이 있으면 올려요 — 없으면 건너뛰어요(나중에 생기면 jm-activities-ready 로 다시)
 let regDone = false;
 function registerActs() {
   const R = window.JMActivities; if (regDone || !R || typeof R.register !== 'function') return;
   try {
     // 활동 등록부(js/activities.js)에 미리 자리만 잡혀 있던 'ttact'(시간표 활동)를 진짜 여는 함수로 바꿔요 — 'timetable'(시간표 보기 칸)은 건드리지 않아요
-    R.register({ id: 'ttact', name: '시간표 활동', sub: '지금 수업·순서·다음 수업', icon: 'btn_timetable.png', group: '시간표', order: 21, levelKey: 'jm.level.ttact', open: () => { openActivity(); return true; } });
+    R.register({ id: 'ttact', name: '시간표 활동', sub: stepsOn() ? '씨앗 · 새싹 · 풀잎 · 나무 8단계' : '지금 수업·순서·다음 수업', icon: 'btn_timetable.png', group: '시간표', order: 21, levelKey: 'jm.level.ttact', open: () => { openActivity(); return true; } });
     regDone = true;
   } catch (e) { /* 등록이 안 돼도 활동은 그대로 열려요 */ }
 }
