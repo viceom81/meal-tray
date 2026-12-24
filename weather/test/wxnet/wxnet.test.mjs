@@ -6,12 +6,13 @@ let pass = 0; const t = async (name, fn) => { try { await fn(); pass++; console.
 
 const NOW = new Date('2026-12-08T07:30:00+09:00');
 const pad = n => String(n).padStart(2, '0');
+const DAYS = ['07', '08', '09', '10', '11', '12', '13', '14'].map(d => '2026-12-' + d);   // 합쳐 받는 모양: 어제부터 8일
 function omJson(temp = 6) {
-  const time = []; for (const d of ['2026-12-08', '2026-12-09', '2026-12-10']) for (let h = 0; h < 24; h++) time.push(`${d}T${pad(h)}:00`);
+  const time = []; for (const d of DAYS) for (let h = 0; h < 24; h++) time.push(`${d}T${pad(h)}:00`);
   const f = v => time.map(() => v);
   return { hourly: { time, temperature_2m: f(temp), apparent_temperature: f(temp), relative_humidity_2m: f(50), precipitation_probability: f(10), precipitation: f(0), weather_code: f(3), cloud_cover: f(80), wind_speed_10m: f(2), snowfall: f(0) },
     current: { time: '2026-12-08T07:30', temperature_2m: temp, apparent_temperature: temp, relative_humidity_2m: 50, weather_code: 3, cloud_cover: 80, wind_speed_10m: 2, precipitation: 0, snowfall: 0 },
-    daily: { time: ['2026-12-08'], temperature_2m_max: [temp + 3], temperature_2m_min: [temp - 2] } };
+    daily: { time: DAYS, temperature_2m_max: DAYS.map(() => temp + 3), temperature_2m_min: DAYS.map(() => temp - 2) } };
 }
 const airJson = () => ({ hourly: { time: ['2026-12-08T07:00'], pm10: [30], pm2_5: [12] }, current: { time: '2026-12-08T07:30', pm10: 30, pm2_5: 12 } });
 const store = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };

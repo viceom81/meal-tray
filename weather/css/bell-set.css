@@ -1,0 +1,87 @@
+/* bell-set.css — 「시정표 설정」 창(js/bell-set.js). 정문이 아닌 초등학교에서만 불러와요. 모든 이름은 bst- 로 시작해요. */
+html.jm-bell-set #sndMenu .nv-course { display: none !important; }
+.bst-wrap {
+  position: absolute; inset: 0; z-index: 64; box-sizing: border-box; padding: 22px 40px; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  background: linear-gradient(180deg, #DFF2FF 0%, #F0F9FF 52%, #FFF9EE 100%); color: #1C3554; font-family: 'Jua', sans-serif;
+}
+.bst-wrap * { box-sizing: border-box; }
+.bst-wrap button, .bst-wrap select, .bst-wrap input { font-family: inherit; color: inherit; }
+.bst-wrap button { cursor: pointer; touch-action: manipulation; }
+.bst-wrap button:disabled { opacity: .4; cursor: default; }
+.bst-wrap :focus-visible { outline: 4px solid #FFB72B; outline-offset: 2px; }
+.bst-top { display: flex; align-items: center; gap: 18px; flex: none; }
+.bst-title { flex: 1; display: flex; align-items: baseline; gap: 14px; }
+.bst-title b { font-weight: 400; font-size: 42px; }
+.bst-title span { font-size: 24px; color: #4D6680; }
+.bst-stat { padding: 8px 20px; border-radius: 999px; background: #FFF5D9; border: 2px solid #FFB72B; color: #8A4B00; font-size: 22px; }
+.bst-stat.bst-ok { background: #E5F7EB; border-color: #2FA85A; color: #166832; }
+.bst-x { width: 60px; height: 60px; flex: none; border-radius: 50%; border: 4px solid #D2E3F0; background: #fff; display: flex; align-items: center; justify-content: center; }
+.bst-intro { margin: 0; flex: none; font-size: 23px; color: #4D6680; }
+.bst-body { flex: 1; min-height: 0; display: flex; gap: 20px; }
+.bst-left { width: 900px; flex: none; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.bst-card { background: #fff; border-radius: 26px; padding: 16px 22px; box-shadow: 0 5px 0 #C5E0F3; }
+.bst-card h3 { margin: 0 0 10px; font-weight: 400; font-size: 25px; display: flex; align-items: center; gap: 10px; }
+.bst-card h3 i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #1EA7E1; color: #fff; font-style: normal; font-size: 21px; display: flex; align-items: center; justify-content: center; }
+.bst-card h3.bst-h2 { margin-top: 16px; }
+.bst-gs { display: flex; flex-wrap: wrap; gap: 12px; }
+.bst-g { flex: 1 1 260px; max-width: 420px; border: 4px solid #D2E3F0; border-radius: 20px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.bst-g.bst-on { border-color: #1EA7E1; background: #F0FAFF; }
+.bst-gsel { border: 0; background: none; text-align: left; padding: 2px 6px; display: flex; flex-direction: column; gap: 2px; }
+.bst-gsel b { font-weight: 400; font-size: 29px; }
+.bst-gsel span { font-size: 20px; color: #4D6680; }
+.bst-b { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 3px solid #B4D3E9; background: #fff; font-size: 21px; }
+.bst-b.bst-use { width: 100%; }
+.bst-my .bst-use { background: #239047; border-color: #166832; color: #fff; }
+.bst-b.bst-add { flex: 0 0 170px; border-style: dashed; color: #0B6A96; }
+.bst-qs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; }
+.bst-q { display: flex; flex-direction: column; gap: 4px; font-size: 19px; color: #4D6680; }
+.bst-step { display: flex; align-items: center; justify-content: space-between; border: 3px solid #D2E3F0; border-radius: 16px; padding: 3px; color: #1C3554; }
+.bst-step .bst-b { width: 50px; padding: 0; border-color: transparent; background: #E3F5FD; font-size: 28px; line-height: 1; }
+.bst-step b { font-weight: 400; font-size: 27px; }
+.bst-step small { font-size: 18px; margin-left: 2px; }
+.bst-wrap select { min-height: 60px; border: 3px solid #D2E3F0; border-radius: 16px; background: #fff; font-size: 23px; padding: 0 10px; color: #1C3554; }
+.bst-grs { display: flex; gap: 10px; flex-wrap: wrap; }
+.bst-pill { border-radius: 999px; min-width: 100px; }
+.bst-pill.bst-on { background: #1577A8; border-color: #0E5F88; color: #fff; }
+.bst-days { display: flex; gap: 10px; }
+.bst-day { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 23px; }
+.bst-wrap .bst-day select { flex: 1; min-width: 0; min-height: 50px; font-size: 21px; padding: 0 6px; }
+.bst-right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bst-th { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.bst-th h3 { flex: 1; margin: 0; }
+.bst-push { display: flex; align-items: center; gap: 8px; font-size: 20px; min-height: 48px; cursor: pointer; }
+.bst-push input { width: 26px; height: 26px; accent-color: #1577A8; }
+.bst-tw { flex: 1; min-height: 0; overflow: auto; }
+.bst-t { width: 100%; border-collapse: collapse; font-size: 23px; text-align: center; }
+.bst-t thead th { position: sticky; top: 0; z-index: 1; background: #92CDDC; font-weight: 400; padding: 7px; }
+.bst-t tbody th { font-weight: 400; }
+.bst-t td, .bst-t th { border: 1px solid #B9CAD8; padding: 3px 8px; }
+.bst-t tbody th { width: 26%; }
+.bst-t td:last-child { width: 16%; }
+.bst-cls { background: #E9E5F3; }
+.bst-lunch { background: #FCD5B4; }
+.bst-gap td, .bst-gap th { font-size: 19px; color: #4D6680; padding: 4px 8px; }
+.bst-bad { background: #FEE4E2; box-shadow: inset 0 0 0 4px #D93829; }
+.bst-hm { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bst-hm b { font-weight: 400; }
+.bst-wrap .bst-hm select { min-height: 44px; width: 82px; border: 2px solid #B4D3E9; border-radius: 10px; font-size: 23px; padding: 0 6px; }
+.bst-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 18px; } /* 가운데는 공용 「닫기」 단추 자리라 비워 둬요 */
+.bst-msg { flex: none; margin: 10px 0 0; text-align: center; font-size: 25px; }
+.bst-msg b { font-weight: 400; color: #166832; }
+.bst-msg.bst-err { color: #B42318; }
+.bst-foot .bst-b { min-height: 62px; padding: 0 24px; border-radius: 18px; }
+.bst-b.bst-main { background: #1577A8; border-color: #0E5F88; color: #fff; font-size: 27px; }
+.bst-quiet { color: #4D6680; }
+.bst-ov { position: absolute; inset: 0; z-index: 2; background: rgba(25, 45, 75, .55); display: flex; align-items: center; justify-content: center; }
+.bst-box { background: #fff; border-radius: 28px; padding: 32px 40px; text-align: center; }
+.bst-box b { font-weight: 400; font-size: 32px; }
+.bst-box p { font-size: 22px; color: #4D6680; }
+.bst-box div { display: flex; gap: 14px; justify-content: center; }
+.bst-box .bst-b { min-height: 60px; padding: 0 24px; }
+@media (max-width: 900px) {
+  .bst-wrap { padding: 14px; overflow: auto; }
+  .bst-body { flex: none; flex-direction: column; }
+  .bst-left { width: auto; overflow: visible; }
+  .bst-top, .bst-foot, .bst-days, .bst-th { flex-wrap: wrap; }
+  .bst-qs { grid-template-columns: repeat(2, 1fr); }
+}
