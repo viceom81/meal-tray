@@ -7,7 +7,9 @@
 <!-- 상황판 공용 한글 모듈(있으면 써요 — 없으면 hangul-sheets.js 의 대체 코드): 논리(덩어리·급식 정리·만들 수 있는 글자·ㄱ자 틀) · 낱말 · 낱말 공급자 -->
 <script src="../js/hangul-logic.js?v=20261207-175" onerror="void 0"></script>
 <script src="../js/hangul-words.js?v=20261207-175" onerror="void 0"></script>
-<script src="../js/hangul-domains.js?v=20261207-175" onerror="void 0"></script>
+<script src="../js/util.js?v=20261224-217"></script>
+<script src="../../hangul/js/word-pics.js?v=hg6" onerror="void 0"></script>
+<script src="../js/hangul-domains.js?v=20261224-217" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../img/icon/favicon-32.png">
@@ -101,7 +103,7 @@
 
 <script type="module">
 import { renderSet, whenImagesReady, SHEETS, LEVELS, TIERS, SCOPES, cleanScope, WORD_TIERS, allWords, wordInfo, picOf, setPics, planWord, canBuild, wordAny,
-  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261207-175';
+  parseWordList, normalizeMenu, mealsFromCache, fromProvider, SOURCES, FALLBACK_WORDS, DAY_WORDS } from './hangul-sheets.js?v=20261224-217';
 const q = new URLSearchParams(location.search), LS = 'jm-hangul-sheets.opts';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
 const bool = v => v === '1' || v === 'true';

@@ -20,8 +20,8 @@
   function HL() { return global.JMHangulLogic; }
   function $(s) { return root && root.querySelector(s); }
   function lvList() { var l = HL(); return l && l.LEVELS ? l.LEVELS : LV_FALLBACK; }
-  function hintRange() { var l = HL(); return { min: Math.max(3, l ? l.HINT_MIN : 3), max: l ? l.HINT_MAX : 10, base: 6 }; }   // 6 = 정하지 않았을 때 글자 짝꿍 v2 가 쓰는 시간
-  function clampHint(v) { var l = HL(), r = hintRange(); if (l && l.clampHint) return Math.max(r.min, l.clampHint(v)); v = Math.round(+v); return isFinite(v) ? Math.max(r.min, Math.min(r.max, v)) : r.base; }
+  function hintRange() { var l = HL(); return { min: Math.max(3, l ? l.HINT_MIN : 3), max: 20, base: 6 }; }   // 6 = 정하지 않았을 때 글자 짝꿍 v2 가 쓰는 시간
+  function clampHint(v) { var r = hintRange(); v = Math.round(+v); return isFinite(v) ? Math.max(r.min, Math.min(r.max, v)) : r.base; }
   function readRec() { try { var v = JSON.parse(localStorage.getItem(LSK) || 'null'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
   function writeRec(patch) { var r = readRec(); Object.keys(patch).forEach(function (k) { r[k] = patch[k]; }); try { localStorage.setItem(LSK, JSON.stringify(r)); } catch (e) {} }
   function msg(t, k) { var m = $('#hhaMsg'); if (m) { m.textContent = t || ''; m.className = 'adm-msg' + (k ? ' ' + k : ''); } }
@@ -68,6 +68,7 @@
     '<input type="range" id="hhaHint" step="1" aria-label="힌트 대기 시간(초)"><button type="button" class="hha-step" data-hh-step="1" aria-label="1초 늘리기">＋</button>' +
     '<output id="hhaHintV" for="hhaHint"></output></div>' +
     '<p class="adm-note small" id="hhaHintNote"></p>' +
+    '<p class="adm-note">도움(촉구)의 종류와 정도는 글자 짝꿍 창 위쪽 <b>「도움」</b> 단추에서 골라요. 낱말과 그림이 맞는지는 <a href="../hangul/check/" target="_blank" rel="noopener">낱말·그림 점검</a>에서 봐요.</p>' +
     '<div class="adm-actions"><button type="button" class="adm-btn ghost" id="hhaReset">처음 설정(config)으로</button><span id="hhaMsg" class="adm-msg" role="status" aria-live="polite"></span></div>' +
     '<div class="hha-state" id="hhaState" role="status"></div>' +
     '</div>';

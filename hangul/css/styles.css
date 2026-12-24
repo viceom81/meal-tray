@@ -1031,3 +1031,33 @@ button, input, select {
   .modal-backdrop { position: static; background: none; padding: 0; display: block !important; }
   .modal-box { box-shadow: none; max-width: 100%; max-height: none; padding: 0; }
 }
+
+/* ── 도움(촉구) 정하기 판: 상황판 창·단독 앱 공용(js/help.js) ── */
+.hp-back { position: fixed; inset: 0; z-index: 30; background: rgba(59,47,38,0.45); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.hp-back[hidden] { display: none; }
+.hp-box { width: min(720px, 100%); max-height: 100%; overflow-y: auto; background: #FFFFFF; border-radius: 22px; padding: 16px 20px 18px; box-shadow: 0 16px 40px rgba(59,47,38,0.3); }
+.hp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.hp-head h2 { margin: 0; font-size: 21px; font-weight: 900; }
+.hp-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hp-preset { min-height: 64px; border-radius: 14px; border: 2px solid #EBDAC5; background: #FFF8EE; color: #3B2F26; cursor: pointer; padding: 6px 4px; font-family: inherit; }
+.hp-preset b { display: block; font-size: 18px; font-weight: 900; }
+.hp-preset small { font-size: 13px; font-weight: 700; color: #6B5A4C; word-break: keep-all; }
+.hp-preset.active { background: #B84220; border-color: #B84220; color: #FFFFFF; }
+.hp-preset.active small { color: #FFFFFF; }
+.hp-now { margin: 10px 2px; font-size: 15px; font-weight: 800; color: #B84220; min-height: 1.4em; }
+.hp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid #F0E2CF; }
+.hp-row.off { opacity: 0.45; }
+.hp-name { font-size: 16px; font-weight: 800; word-break: keep-all; }
+.hp-opts { display: flex; align-items: center; gap: 6px; flex: none; }
+.hp-opt { min-height: 44px; min-width: 48px; padding: 4px 12px; border-radius: 11px; border: 2px solid #EBDAC5; background: #FFFFFF; color: #3B2F26; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.hp-opt.active { background: #B84220; border-color: #B84220; color: #FFFFFF; }
+.hp-sec { min-width: 56px; text-align: center; font-size: 17px; font-weight: 900; }
+@media (max-width: 560px) {
+  .hp-box { padding: 12px; }
+  .hp-presets { grid-template-columns: repeat(2, 1fr); }
+  .hp-row { flex-wrap: wrap; }
+  .hp-opt { padding: 4px 10px; }
+}
+.pic-visual .wp-em { line-height: 1; }
+.bank-pic, .pill-pic { display: inline-flex; width: 34px; height: 34px; font-size: 26px; align-items: center; justify-content: center; vertical-align: middle; }
+.bank-pic img, .pill-pic img { width: 100%; height: 100%; }
