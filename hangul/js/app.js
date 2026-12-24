@@ -35,10 +35,8 @@
     window.scrollTo(0, 0);
   }
 
-  function visualHtml(item) {
-    if (item && item.photo) return `<img src="${esc(item.photo)}" alt="${esc(item.word)}">`;
-    return esc((item && item.emoji) || CW.emojiFor(item && item.word));
-  }
+  const HH = window.HangulHelp;
+  function visualHtml(item) { return window.HangulWordPics.html(item || {}); } // 낱말에 맞는 그림은 js/word-pics.js 한 곳(점검: check/)
 
   /* ═══════════════════════════════════════════
      1. 홈 화면
@@ -92,7 +90,7 @@
       }
       const p = presets.find(x => x.id === btn.dataset.pid);
       if (!p) return;
-      settings = ST.saveSettings(Object.assign({}, p.settings, { activePresetId: p.id }));
+      settings = ST.saveSettings(Object.assign({}, p.settings, { help: p.settings.help || null, activePresetId: p.id }));
       renderHome();
       showToast(`「${p.name}」 설정으로 바꿨어요`);
     };
@@ -237,7 +235,7 @@
     L.totalSlots = 0;
     L.firstTryRight = 0;
     L.missedJamos = {};
-    L.showGhost = settings.supportLevel === 1;
+    L.showGhost = HH.ghostOn(settings.help, settings.supportLevel);
 
     showView('learn');
     updateSoundBtn();
@@ -370,7 +368,7 @@
     } else if (L.filled.c) {
       banner.textContent = `🔊 ${HE.blendText(L.filled.c, '', '')}`;
     } else {
-      banner.textContent = `🔊 「${L.words[L.wi].word}」의 ${L.si + 1}번째 글자`;
+      banner.textContent = !L.showGhost && HH.clean(settings.help).ghost === 'off' ? `🔊 ${L.si + 1}번째 글자` : `🔊 「${L.words[L.wi].word}」의 ${L.si + 1}번째 글자`;
     }
   }
 
@@ -401,8 +399,7 @@
       return;
     }
 
-    // 원터치 큰 타일 (지원 1: 3~4개, 지원 2~3: 4개)
-    const tileCount = settings.supportLevel === 1 ? 4 : 4;
+    const tileCount = HH.clean(settings.help).tiles;
     const pool = HE.makeTilePool(role, ans, tileCount);
     area.innerHTML = `<div class="tile-grid-2x2">${pool.map(j =>
       `<button type="button" class="jamo-tile role-${role}" data-jamo="${esc(j)}">${esc(j)}</button>`
@@ -480,16 +477,17 @@
     clearHintClasses();
     const ans = currentAnswer();
     if (!ans) return;
-    const ms = Math.max(3, settings.hintSec || 6) * 1000;
-    later(() => {
+    const p = HH.plan(settings.help, settings.hintSec, L.slotWrongCount);
+    if (p.glow != null) later(() => {
       const target = document.querySelector(`#tileArea [data-jamo="${ans}"]`);
       if (target) target.classList.add('hint-glow');
-    }, ms);
-    later(() => {
+    }, p.glow);
+    if (p.say) later(() => HE.Audio.speak(HE.soundOf(ans, currentRole()) || ans), Math.max(1300, p.glow));
+    if (p.dim != null) later(() => {
       document.querySelectorAll('#tileArea [data-jamo]').forEach(el => {
         if (el.dataset.jamo !== ans) el.classList.add('hint-dim');
       });
-    }, ms + 3500);
+    }, p.dim);
   }
 
   function handleJamoTap(jamo, btnEl) {
@@ -575,6 +573,7 @@
       $('learnInstruction').textContent = snd
         ? `소리를 들어 봐요: 「${snd}」 조각을 찾아볼까요?`
         : `다시 한번 찾아볼까요?`;
+      if (HH.clean(settings.help).wrong === L.slotWrongCount) armHintTimer(); // 정한 만큼 틀리면 바로 도와요
     }
   }
 
@@ -622,7 +621,7 @@
     $('resultTitle').textContent = `「${L.pack.name}」 완료!`;
     $('resultDesc').textContent = `낱말 ${L.words.length}개를 완성했어요 · 스스로 맞힌 비율 ${acc}%`;
     $('resultStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-    $('resultWords').innerHTML = L.words.map(w => `<span class="result-word-pill">${esc(w.emoji || '')} ${esc(w.word)}</span>`).join('');
+    $('resultWords').innerHTML = L.words.map(w => `<span class="result-word-pill"><span class="pill-pic">${visualHtml(w)}</span> ${esc(w.word)}</span>`).join('');
     $('resultModal').hidden = false;
     HE.Audio.praise();
   }
@@ -684,8 +683,8 @@
     const sw = HE.PHONEME_SWAPS[swapIdx % HE.PHONEME_SWAPS.length];
     $('swapHeaderPill').textContent = `자음·모음 바꾸기 놀이 (${sw.unit})`;
     $('swapProgress').textContent = `${(swapIdx % HE.PHONEME_SWAPS.length) + 1} / ${HE.PHONEME_SWAPS.length}`;
-    $('swapFromEmoji').textContent = sw.fromEmoji;
-    $('swapToEmoji').textContent = sw.toEmoji;
+    $('swapFromEmoji').innerHTML = visualHtml({ word: sw.from });
+    $('swapToEmoji').innerHTML = visualHtml({ word: sw.to });
     $('swapArrowPill').textContent = `${sw.fromJ} → ${sw.toJ} 바꾸기!`;
     $('swapToCard').classList.remove('solved');
     $('swapNextRow').hidden = true;
@@ -971,7 +970,7 @@
 
     $('bankWordList').innerHTML = list.length ? list.map(w => {
       const checked = M.bankSelected.has(w.word);
-      return `<label class="bank-chip${checked ? ' checked' : ''}"><input type="checkbox" data-bw="${esc(w.word)}"${checked ? ' checked' : ''}><span>${esc(w.emoji)}</span><span>${esc(w.word)}</span></label>`;
+      return `<label class="bank-chip${checked ? ' checked' : ''}"><input type="checkbox" data-bw="${esc(w.word)}"${checked ? ' checked' : ''}><span class="bank-pic">${visualHtml(w)}</span><span>${esc(w.word)}</span></label>`;
     }).join('') : `<p class="helper-text" style="grid-column:1/-1">조건에 맞는 낱말이 없어요.</p>`;
 
     $('bankWordList').onchange = e => {
@@ -1243,10 +1242,12 @@
     showToast('기록을 지웠어요');
   };
 
+  let M_help = {};
   function openSettingsModal() {
     settings = ST.getSettings();
     $('chkRequireConfirm').checked = !!settings.requireConfirm;
-    $('selHintSec').value = String(settings.hintSec || 6);
+    M_help = { help: settings.help, sec: settings.hintSec || 6 };
+    HH.panel($('helpPanel'), { help: M_help.help, sec: M_help.sec, onChange: (help, sec) => { M_help = { help, sec }; } });
     $('chkSoundOn').checked = !!settings.soundOn;
     $('settingsModal').hidden = false;
   }
@@ -1256,14 +1257,15 @@
   $('btnSaveSettings').onclick = () => {
     settings = ST.saveSettings({
       requireConfirm: $('chkRequireConfirm').checked,
-      hintSec: Number($('selHintSec').value) || 6,
+      hintSec: M_help.sec,
+      help: M_help.help || null,
       soundOn: $('chkSoundOn').checked
     });
     HE.Audio.setEnabled(settings.soundOn);
     updateSoundBtn();
     $('settingsModal').hidden = true;
     showToast('교사 설정을 저장했어요');
-    if (!$('viewLearn').hidden && currentRole()) renderPicker();
+    if (!$('viewLearn').hidden && currentRole() && !L.busy) { L.showGhost = HH.ghostOn(settings.help, settings.supportLevel); $('btnToggleGhost').textContent = L.showGhost ? '👁️ 글자 숨기기' : '👁️ 글자 보기'; startSyllableStep(); }
   };
 
   // 다른 탭(상황판·급식판)에서 활동한 낱말이 자동 수집되면 즉시 반영

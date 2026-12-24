@@ -6,13 +6,13 @@
   <title>글자 짝꿍 · 서울정문학교</title>
   <meta name="description" content="2022 개정 특수교육 국어 연계 원터치 한글 자석판 · 서울정문학교">
   <meta name="theme-color" content="#F0805F">
-  <link rel="manifest" href="manifest.webmanifest?v=hg5">
-  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=hg5">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=hg5">
+  <link rel="manifest" href="manifest.webmanifest?v=hg6">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=hg6">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=hg6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=hg5">
+  <link rel="stylesheet" href="css/styles.css?v=hg6">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -317,18 +317,11 @@
           </div>
           <input type="checkbox" id="chkRequireConfirm">
         </label>
-        <label class="toggle-row">
-          <div>
-            <b>시간 지연 도움(힌트) 기다리는 시간</b>
-            <small>학생이 반응하지 않을 때 정답 테두리가 빛나기까지 기다리는 시간이에요.</small>
-          </div>
-          <select id="selHintSec" class="select-input">
-            <option value="4">4초 (빠르게)</option>
-            <option value="6">6초 (보통)</option>
-            <option value="10">10초 (천천히)</option>
-            <option value="15">15초 (아주 천천히)</option>
-          </select>
-        </label>
+        <div class="help-block">
+          <b>🙋 도움(촉구) 정하기</b>
+          <div id="helpPanel"></div>
+        </div>
+        <p class="helper-text">그림이 낱말과 맞는지는 <a href="check/">낱말·그림 점검</a>에서 볼 수 있어요.</p>
         <label class="toggle-row">
           <div>
             <b>음성 안내(소리) 켜기</b>
@@ -380,13 +373,16 @@
   <!-- 토스트 알림 -->
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="js/hangul-engine.js?v=hg5"></script>
-  <script src="js/curriculum-words.js?v=hg5"></script>
-  <script src="js/store.js?v=hg5"></script>
-  <script src="js/app.js?v=hg5"></script>
+  <script src="../weather/js/util.js?v=20261224-220"></script>
+  <script src="js/hangul-engine.js?v=hg6"></script>
+  <script src="js/curriculum-words.js?v=hg6"></script>
+  <script src="js/word-pics.js?v=hg6"></script>
+  <script src="js/help.js?v=hg6"></script>
+  <script src="js/store.js?v=hg6"></script>
+  <script src="js/app.js?v=hg6"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js?v=hg5').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=hg6').catch(function () {});
     }
   </script>
 </body>

@@ -12,7 +12,7 @@
   var doc = global.document;
   var LSK = 'jm.level.hangul';
   var LOGK = 'hangul-v2.logs';
-  var VER = (function () { try { return (/[?&]v=([\w.-]+)/.exec(doc.currentScript.src) || [])[1] || 'hg5'; } catch (e) { return 'hg5'; } })(); // 이 파일의 판 번호를 따라가요(판 올리기 도구가 함께 올려요)
+  var VER = (function () { try { return (/[?&]v=([\w.-]+)/.exec(doc.currentScript.src) || [])[1] || 'hg6'; } catch (e) { return 'hg6'; } })(); // 이 파일의 판 번호를 따라가요(판 올리기 도구가 함께 올려요)
   var BASE = (function () {
     try {
       var s = doc && doc.currentScript && doc.currentScript.src;
@@ -91,6 +91,8 @@
       loadCss(BASE + 'css/embed.css?v=' + VER) /* 글자 짝꿍 창 안에서만 통하는 모양(hangul/tools/scope-css.mjs) */,
       loadScript(BASE + 'js/hangul-engine.js?v=' + VER)
         .then(function () { return loadScript(BASE + 'js/curriculum-words.js?v=' + VER); })
+        .then(function () { return loadScript(BASE + 'js/word-pics.js?v=' + VER).catch(function () {}); }) // 낱말 그림(못 받아도 예전 그림으로 열려요)
+        .then(function () { return loadScript(BASE + 'js/help.js?v=' + VER).catch(function () {}); }) // 도움(촉구) 정하기
         .then(function () { return loadScript(BASE + 'js/store.js?v=' + VER); })
         .then(function () { return loadScript(BASE + 'js/hangul-embed.js?v=' + VER); })
     ]).catch(function (err) {
