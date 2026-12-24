@@ -17,7 +17,7 @@ public static class Shots
         WindowsFormsSynchronizationContext.AutoInstall = false;
         System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
         StartForm s = new StartForm(); s.Show(); Snap(s, "0-시작"); s.Close();
-        MainForm f = new MainForm(true); f.Show(); Wait(f);
+        MainForm f = new MainForm(true); Log("made"); f.Show(); Log("shown"); Wait(f); Log(f.Busy ? "still busy" : "scanned");
         Snap(f, "1-떼어내기");
         f.PassGateForTest(); Snap(f, "2-준비끝");
         f.Tabs.SelectedIndex = 1; f.CheckAll(true); Snap(f, "3-골라서모으기");
@@ -31,15 +31,19 @@ public static class Shots
         System.Threading.SynchronizationContext.SetSynchronizationContext(null);
         MainForm g = new MainForm(false);
         Timer t = new Timer(); t.Interval = 500;
-        t.Tick += delegate { if (g.Busy) return; t.Stop(); g.Tabs.SelectedIndex = 1; Snap(g, "7-살펴보기"); g.Close(); };
+        int ticks = 0;
+        t.Tick += delegate { if (g.Busy && ++ticks < 60) return; Log(g.Busy ? "still busy" : "scanned"); t.Stop(); g.Tabs.SelectedIndex = 1; Snap(g, "7-살펴보기"); g.Close(); };
         g.Load += delegate { t.Start(); };
         Application.Run(g);
         Console.WriteLine("moved " + r.Moved + " failed " + r.Failed.Count + " stopped " + (r.Stopped != null));
         return r.Moved > 10 && r.Failed.Count == 0 && r.Stopped == null ? 0 : 1;
     }
     static void Wait(MainForm f) { DateTime end = DateTime.Now.AddSeconds(40); do { Application.DoEvents(); System.Threading.Thread.Sleep(50); } while (f.Busy && DateTime.Now < end); Application.DoEvents(); }
+    static readonly DateTime began = DateTime.Now;
+    static void Log(string s) { Console.WriteLine((DateTime.Now - began).TotalSeconds.ToString("0.0") + "s " + s); }
     static void Snap(Form f, string name)
     {
+        Log(name.Substring(0, 1));
         for (int i = 0; i < 10; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(30); }
         using (Bitmap b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(Point.Empty, f.Size)); b.Save(Path.Combine(dir, name + ".png")); }
     }

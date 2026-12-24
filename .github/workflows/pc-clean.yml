@@ -31,6 +31,14 @@ jobs:
         timeout-minutes: 2
         shell: cmd
         run: tools\pc-clean\out\Shots.exe tools\pc-clean\out\shots
+      - name: 결과를 기록에도 남기기 (작은 그림과 프로그램)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem tools/pc-clean/out/shots/*.png, tools/pc-clean/out/PcClean.exe -ErrorAction SilentlyContinue | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); $n = $_.Name.Substring(0,1)
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { "@@$n@" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i)) }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
