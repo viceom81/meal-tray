@@ -60,9 +60,24 @@ for(const lv of L.LEVELS)for(let u=1;u<=6;u++)for(let seed=1;seed<=200;seed++){
   });
 }
 // 힌트 내용 예
-ok(/6을 가리켜요. 30분/.test(L.hintLines({type:'read',h:3,m:30})[0]),'hint 30');
-ok(/12를 가리켜요. 정각/.test(L.hintLines({type:'read',h:3,m:0})[0]),'hint 0');
-ok(/짧은바늘은 2 영역에 있어요/.test(L.hintLines({type:'read',h:2,m:50})[1]),'hint depart');
+const hint=q=>L.hintLines(q).join(' ');
+ok(/30분/.test(hint({type:'read',h:3,m:30})),'hint 30 '+hint({type:'read',h:3,m:30}));
+ok(/12/.test(hint({type:'read',h:3,m:0}))&&/3시/.test(hint({type:'read',h:3,m:0})),'hint 0');
+ok(/2/.test(hint({type:'read',h:2,m:50}))&&/50분/.test(hint({type:'read',h:2,m:50})),'hint depart');
 ok(/8시 5분 전/.test(L.hintLines({type:'readBefore',h:7,m:55})[1]),'hint before');
+// 바늘 색은 교과서와 같게: 짧은바늘 빨강, 긴바늘 파랑
+for(const w of ['hour','minute']){const s=hint({type:'tapHand',which:w});ok(w==='hour'?/빨간 짧은바늘/.test(s):/파란 긴바늘/.test(s),'색 '+w);}
+ok(!/빨간 (긴|분)|파란 (짧은|시바)/.test(html),'바늘 색 말이 뒤바뀐 곳 없음');
+// 「몇 시」·「몇 시 30분」 나누기
+ok(L.minutesPool('easy',2,'half').join()==='30'&&L.minutesPool('easy',2,'oclock').join()==='0','쉬움 묶음 나누기');
+// 「몇 시 30분」 묶음은 네 번째 문제만 정각(되짚기)이에요
+for(let s=1;s<=100;s++)for(const g of ['oclock','half'])L.makeRound(2,'easy',s,{grp:g}).forEach((q,i)=>ok(q.m===(g==='half'&&i!==3?30:0),'묶음 '+g+i));
+// 바늘 맞추기는 오른쪽으로만: 시작이 목표 분을 지나 있지 않아요
+for(const lv of L.LEVELS)for(let s=1;s<=100;s++)L.makeRound(3,lv,s).forEach(q=>{if(q.type==='set')ok(q.start.m<=q.m,'시작 분 '+lv+' '+q.start.m+'>'+q.m);});
+// 틀린 까닭 나누기
+const dg=(h,m,a,b)=>L.diagnose({type:'read',h:h,m:m},{h:a,m:b});
+ok(dg(3,0,3,0)==='','맞음');ok(dg(3,0,3,12)==='min12','12분');ok(dg(3,30,3,6)==='num','숫자 그대로');ok(dg(3,30,6,15)==='swap','바늘 바꿈');
+ok(dg(3,30,4,30)==='next','다음 시');ok(dg(3,0,3,30)==='minute','분');ok(dg(3,0,5,0)==='hour','시');ok(dg(3,0,5,30)==='both','둘 다');
+for(const k of ['min12','num','swap','next','minute','hour','both'])ok(L.whyLine(k,{type:'read',h:3,m:30}).length>5,'까닭 말 '+k);
 console.log('문제 수 '+nq+' · 통과 '+pass+' · 실패 '+fail);
 process.exit(fail?1:0);
