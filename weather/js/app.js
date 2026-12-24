@@ -1082,14 +1082,37 @@
     var freeM = 1920 - p.x + 8; // 시간 띠는 지금~24시(17칸 안팎)라 정이·무니 앞까지 넓게(열려 있는 동안만 신호등 아래쪽을 덮어요)
     $('hours').style.right = freeM + 'px'; $('credLine').style.maxWidth = (1920 - 24 - freeM) + 'px'; // 출처 줄은 글자 길이만큼
   }
-  var mTimer = 0, mBusy = false;
+  var mTimer = 0, mBusy = false, mPreload = {};
+  function preloadMascotFrames(list, maxMs) {
+    var ps = (list || []).map(function (name) {
+      var u = V('img/mascot/' + name);
+      if (mPreload[u]) return mPreload[u];
+      var im = new Image();
+      var p = new Promise(function (ok) {
+        var settled = false;
+        var fin = function () { if (settled) return; settled = true; ok(); };
+        var onReady = function () { if (im.decode) im.decode().then(fin, fin); else fin(); };
+        im.onload = onReady;
+        im.onerror = fin;
+        im.src = u;
+        if (im.complete && im.naturalWidth) onReady();
+      });
+      mPreload[u] = p;
+      return p;
+    });
+    if (!ps.length) return Promise.resolve();
+    return Promise.race([Promise.all(ps), new Promise(function (ok) { setTimeout(ok, maxMs || 1500); })]);
+  }
   function mascotFrames(list, ms, done) { // ms: 숫자 하나 또는 그림마다 시간 목록
     if (NO_MASCOT) { if (done) done(); return; } // 메뉴 표지판은 움직이지 않아요
     var img = $('mascot').querySelector('.m-body'), i = 0; mBusy = true;
-    (function step() {
-      if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; }
-      var d = Array.isArray(ms) ? (ms[i] || 200) : ms; img.src = V('img/mascot/' + list[i++]); setTimeout(step, d);
-    })();
+    function play() {
+      (function step() {
+        if (i >= list.length) { mBusy = false; img.src = mascotImg(); if (done) done(); return; }
+        var d = Array.isArray(ms) ? (ms[i] || 200) : ms; img.src = V('img/mascot/' + list[i++]); setTimeout(step, d);
+      })();
+    }
+    preloadMascotFrames(list, 1500).then(play, play);
   }
   function mascotLoop() {
     clearTimeout(mTimer);
@@ -1612,7 +1635,7 @@
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (k) { document.addEventListener(k, function () { VC.touch = Date.now(); }, { capture: true, passive: true }); });
     // 관리자 화면(js/admin.js)이 닫힐 때도 바로
     try { new MutationObserver(function () { if (!document.body.classList.contains('adm-open')) vcSoon(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
-    setTimeout(function () { checkNewVersion('start'); }, 5000); // 켜진 뒤 한 번(옛 index.html 을 캐시에서 열었을 때)
+    setTimeout(function () { checkNewVersion('start'); }, 10000); // 켜진 뒤 한 번(옛 index.html 을 캐시에서 열었을 때)
   }
 
   // ===== 폰 관리자 앱의 새로고침 신호(js/remote-ctl.js) =====
