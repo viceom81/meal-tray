@@ -39,9 +39,9 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// 상황판이 처음 가+ 를 누를 때 받는 글자 짝꿍 파일(../hangul/ 의 다섯 개)도 같이 보관해요. 지문표에는 「../hangul/…」로 적혀 있어요(tools/bump-version.mjs 의 HANGUL 과 같은 목록)
+// 상황판이 처음 가+ 를 누를 때 받는 글자 짝꿍 파일(../hangul/ 의 일곱 개)도 같이 보관해요. 지문표에는 「../hangul/…」로 적혀 있어요(tools/bump-version.mjs 의 HANGUL 과 같은 목록)
 var HANGUL = SCOPE.pathname.replace(/[^/]+\/$/, 'hangul/');
-function isHangul(p) { return p.indexOf(HANGUL) === 0 && /^(?:css\/embed\.css|js\/(?:hangul-engine|curriculum-words|store|hangul-embed)\.js)$/.test(p.slice(HANGUL.length)); }
+function isHangul(p) { return p.indexOf(HANGUL) === 0 && /^(?:css\/embed\.css|js\/(?:hangul-engine|curriculum-words|word-pics|help|store|hangul-embed)\.js)$/.test(p.slice(HANGUL.length)); }
 function mine(url) {
   if (url.origin !== self.location.origin) return false;
   var p = url.pathname;

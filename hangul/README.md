@@ -29,10 +29,16 @@
 - `index.html` · `css/styles.css` · `js/store.js`(낱말 검증·꾸러미·내보내기 규칙, node 시험 가능) · `js/app.js`(화면) · `sw.js` · `manifest.webmanifest` · `img/`(아이콘)
 - 엔진은 상황판 것을 상대 경로로 그대로 불러요: `../weather/js/hangul-logic.js · hangul-words.js · hangul-flip.js` (상황판에서 엔진을 고치면 여기도 바로 반영). 상황판 의존(JMBack 등)은 엔진이 없으면 건너뛰어서 따로 대체 파일이 필요 없어요.
 
+- `js/word-pics.js` — **낱말에 맞는 그림 고르기**(상황판 창·단독 앱·학습지·점검 화면이 모두 이것만 써요). 직접 그린 그림(PICS) · 이미 있는 그림 파일(IMGS) → 상황판 그림 → 이모지 차례로 찾고, 맞는 그림이 없으면 엉뚱한 그림 대신 「소리를 들어요」 카드가 나와요. 그림을 바꾸거나 더할 때는 이 파일만 고쳐요.
+- `js/help.js` — **도움(촉구) 정하기**: 많이·보통·조금·없음 + 하나씩 고르기(글자 비추기 · 맞는 조각 반짝이기 · 기다리는 시간 · 다른 조각 흐리게 · 소리로 알려 주기 · 틀리면 바로 돕기 · 고를 조각 수). 안 정하면 「보통」(예전과 같음). 저장은 `hangul-v2.settings.help` 와 `hintSec`.
+- `check/` — **낱말·그림 점검 화면**(https://viceom81.github.io/meal-tray/hangul/check/). 낱말과 그림을 나란히 보고 「맞아요/안 맞아요」를 눌러요. 표시는 그 기기에만(`jm.hangul.piccheck`) 남고, 그림이 바뀐 낱말은 다시 「아직 안 본 것」이 돼요.
+- `css/embed.css` 는 손으로 고치지 않아요 — `styles.css` 를 고친 뒤 `node hangul/tools/scope-css.mjs`.
+
 ## 캐시 번호
 - `../weather/…?v=20261207-NNN` 줄 = 상황판 번호. **상황판 번호를 올릴 때 이 파일도 같이** — `weather` 폴더에서 `node tools/bump-version.mjs` 가 함께 올리고 `--check` 도 이 줄을 봐요.
-- 이 앱 자체 파일은 `?v=hg2` · `window.HG_V`(서비스 워커 등록 번호). hangul/ 안 파일을 고치면 hg 번호를 함께 올려요.
+- 이 앱 자체 파일은 `?v=hg6` · `window.HG_V`(서비스 워커 등록 번호). hangul/ 안 파일을 고치면 hg 번호를 함께 올려요.
 
 ## 시험
 - `node hangul/test/store.test.mjs` — 낱말 검증 · 꾸러미 저장/불러오기 · 내보내기 형식 · 가져오기(나쁜 파일) · 엔진이 사진 주소를 pic 로 받는지
+- `node hangul/test/word-pics.test.mjs` — 낱말과 그림이 맞는지(계절·온도·음식) · 도움 정하기 규칙
 - 시험용 주소: `?tempo=0.3`(활동 빠르게) · `?sw=off`(서비스 워커 끔) · `?mockfb`(의견 창 시험 모드)
