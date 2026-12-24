@@ -33,7 +33,9 @@
     if (t.type === 'sat') return img('subjects/home'); if (t.type === 'mon') return img('subjects/study');
     var I = art().ICONS; return I ? '<span class="cst-pic" aria-hidden="true">' + (I[t.type] || I.event) + '</span>' : img('places/outing');
   }
-  var DOING = [['subjects/korean', '공부해요'], ['subjects/lunch', '급식 먹어요'], ['subjects/home', '집에 가요']];
+  var STAR = '<svg class="cst-pic" viewBox="0 0 100 80" aria-hidden="true"><rect x="4" y="4" width="92" height="72" rx="14" fill="#33427F"/><path d="m50 12 8 17 19 2-14 13 4 19-17-9-17 9 4-19-14-13 19-2Z" fill="#FFE27A"/><circle cx="18" cy="22" r="3" fill="#FFF"/><circle cx="84" cy="60" r="3" fill="#FFF"/></svg>';
+  // 낮과 밤에 하는 일: [그림(img 폴더 안 이름이나 svg), 말, 밤이면 1]
+  var DAYNIGHT = [['subjects/after', '학교에 가요'], ['subjects/pe', '운동해요'], ['subjects/lunch', '급식을 먹어요'], [BED, '잠을 자요', 1], [STAR, '별을 봐요', 1]];
   var PLAN = [['places/gym', '체육'], ['subjects/art', '그림'], ['places/music_room', '음악'], ['places/outing', '나들이']];
   var WEEK_BG = ['#FBD0CC', '#FFF0A8', '#FFD2BD', '#C9ECFA', '#CFEEC5', '#FFE39A', '#CFE2FB'];
   var SKY = [
@@ -113,20 +115,25 @@
 
   // ───────── 8단계 ─────────
   var PLAY = {
-    // 1 지금 · 다음: 하는 일을 끝내면 「끝」으로 가고 다음 일이 지금이 돼요(틀리는 일이 없어요)
-    nownext: async function (r) {
-      var q = DOING.slice(), end = [];
-      var card = function (c, on) { var t = on ? 'button' : 'div'; return '<' + t + (on ? ' type="button"' : '') + ' class="cst-card' + (on ? ' hint' : '') + '">' + img(c[0]) + c[1] + '</' + t + '>'; };
-      var draw = function () {
-        r.area.innerHTML = [['지금', '#FFD45C', q[0] ? card(q[0], true) : ''], ['다음', '#C9ECFA', q[1] ? card(q[1]) : ''], ['끝', '#DCD3E8', end.map(function (c) { return card(c); }).join('')]].map(function (b, i) {
-          return '<div class="cst-box' + (i === 2 ? ' end' : '') + '" style="--c:' + b[1] + '">' + b[0] + '<div class="in">' + b[2] + '</div></div>';
-        }).join('');
+    // 1 낮과 밤: 낮에 하는 일을 고르고, 해를 눌러 밤을 만들고, 달을 눌러 새 아침을 맞아요
+    daynight: async function (r) {
+      r.area.innerHTML = '<div class="cst-dn"><svg class="stars" viewBox="0 0 300 100" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g fill="#FFF"><circle cx="24" cy="20" r="1.6"/><circle cx="68" cy="42" r="1.2"/><circle cx="104" cy="14" r="1.8"/><circle cx="196" cy="24" r="1.4"/><circle cx="238" cy="46" r="1.8"/><circle cx="280" cy="16" r="1.4"/></g></svg>' +
+        '<button type="button" class="orb sun" aria-label="해" disabled><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#FFB020" stroke-width="7" stroke-linecap="round"><path d="M50 4v10M50 86v10M4 50h10M86 50h10M18 18l7 7M75 75l7 7M82 18l-7 7M25 75l-7 7"/></g><circle cx="50" cy="50" r="28" fill="#FFC93C"/></svg></button>' +
+        '<button type="button" class="orb moon" aria-label="달" disabled><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M58 10a40 40 0 1 0 32 58 34 34 0 0 1-32-58Z" fill="#FFE27A"/></svg></button>' +
+        '<svg class="hill" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22Q80 0 160 18T300 12V60H0Z"/></svg><div class="did"></div></div>';
+      var dn = r.$('.cst-dn'), did = r.$('.did'), face = function (d) { return (d[0].charAt(0) === '<' ? d[0] : img(d[0])) + d[1]; };
+      var turn = async function (sel, ask) {
+        var b = r.$(sel); r.tray.innerHTML = ''; r.ask(ask); b.disabled = false; b.classList.add('hint'); await r.tap(b); b.disabled = true; b.classList.remove('hint');
+        did.innerHTML = ''; dn.classList.toggle('night'); await r.wait(2000);
       };
-      while (q.length) {
-        draw(); r.ask('지금은 ' + q[0][1] + '. 끝나면 눌러요');
-        var b = r.$('.cst-area button'); await r.tap(b); await r.fly(b, r.$('.end .in')); end.push(q.shift());
-      }
-      draw(); r.done('모두 끝났어요');
+      var quiz = async function (night) {
+        var same = DAYNIGHT.filter(function (d) { return !!d[2] === night; }), a = L.shuffle(same)[0], pool = [a].concat(DAYNIGHT.filter(function (d) { return !!d[2] !== night; })).map(function (d, i) { return { id: i, html: face(d) }; });
+        r.ask((night ? '깜깜한 밤' : '환한 낮') + '이에요. ' + (night ? '밤' : '낮') + '에는 무엇을 할까요?');
+        await r.pick(pool, 0, function () { return did; }); did.innerHTML = '<div class="cst-card pop">' + face(a) + '</div>'; r.tray.innerHTML = '';
+        r.ask((night ? '밤' : '낮') + '에는 ' + a[1]); await r.wait(1600);
+      };
+      await quiz(false); await turn('.sun', '해를 눌러요. 해가 져요'); await quiz(true); await turn('.moon', '달을 눌러요. 아침이 와요');
+      r.done('낮이 가고 밤이 가고, 새날이 왔어요');
     },
     // 2 아침 · 점심 · 밤: 하는 일을 알맞은 하늘에 놓아요
     daytime: async function (r) {

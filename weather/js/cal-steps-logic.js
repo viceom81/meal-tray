@@ -15,7 +15,7 @@
   ];
   // free: 틀리는 일이 없는 단계(맞힌 수를 세지 않아요)
   var STEPS = [
-    { n: 1, id: 'nownext', name: '지금 · 다음', free: true },
+    { n: 1, id: 'daynight', name: '낮과 밤' },
     { n: 2, id: 'daytime', name: '아침 · 점심 · 밤' },
     { n: 3, id: 'today', name: '오늘은 며칠' },
     { n: 4, id: 'train3', name: '어제 · 오늘 · 내일' },

@@ -38,7 +38,15 @@
 .cst-big.night { background: #33427F; }
 .cst-q { padding: 0 .22em; border-radius: .2em; background: #FFF3C4; color: #8A5A00; }
 
-/* 1 지금 · 다음 */
+/* 1 낮과 밤: 하늘이 2초 동안 천천히 바뀌어요 */
+.cst-dn { position: relative; width: 100%; height: 100%; min-height: 190px; overflow: hidden; border-radius: 26px; background: #33427F; }
+.cst-dn::before { content: ''; position: absolute; inset: 0; background: #AEE4FB; transition: opacity 2s ease; } .cst-dn.night::before { opacity: 0; }
+.cst-dn .stars { position: absolute; inset: 0; width: 100%; height: 70%; opacity: 0; transition: opacity 2s ease; } .cst-dn.night .stars { opacity: 1; }
+.cst-dn .orb { position: absolute; top: 5%; height: 46%; max-width: 40%; aspect-ratio: 1; padding: 0; border: 0 solid; border-radius: 50%; background: none; transition: transform 2s ease-in-out; } .cst-dn .orb svg { display: block; width: 100%; height: 100%; } .cst-dn .orb:disabled { cursor: default; }
+.cst-dn .sun { left: 12%; } .cst-dn .moon { right: 12%; transform: translateY(260%); } .cst-dn.night .sun { transform: translateY(260%); } .cst-dn.night .moon { transform: none; }
+.cst-dn .hill { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; fill: #7CC96A; transition: fill 2s ease; } .cst-dn.night .hill { fill: #23325F; }
+.cst-dn .did { position: absolute; left: 50%; bottom: 6%; min-width: 60px; min-height: 60px; transform: translateX(-50%); }
+/* 지금·다음 칸(시간표 활동 js/tt-steps.js 가 써요) */
 .cst-box { flex: 1 1 0; min-width: 0; max-width: 46vmin; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 26px; background: var(--c); font-size: clamp(22px, 4vmin, 52px); line-height: 1.15; }
 .cst-box .in { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .cst-box .cst-pic { width: clamp(60px, 15vmin, 200px); }
@@ -97,7 +105,7 @@
 @keyframes cst-glow { 50% { box-shadow: 0 0 0 9px #FFB400; } }
 @keyframes cst-no { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes cst-pop { 40% { transform: scale(1.14); } }
-@media (prefers-reduced-motion: reduce) { .cst *, .cst-mu { animation: none !important; transition: none !important; } .cst .hint { box-shadow: 0 0 0 7px #FFB400; } }
+@media (prefers-reduced-motion: reduce) { .cst *, .cst *::before, .cst-mu { animation: none !important; transition: none !important; } .cst .hint { box-shadow: 0 0 0 7px #FFB400; } }
 
 /* 세로 폰 */
 @media (max-width: 640px) {
