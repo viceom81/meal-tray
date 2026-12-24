@@ -95,7 +95,11 @@
   function evtCount() { try { return global.EvtMedia ? EvtMedia.visible(B().now()).length : 0; } catch (e) { return 0; } }
   function evtSub() { try { var it = EvtMedia.visible(B().now()); return it.length ? (it[0].title || it[0].ref || '오늘의 자료') + (it.length > 1 ? ' 외 ' + (it.length - 1) + '개' : '') : ''; } catch (e) { return ''; } }
   function kitLog() { return global.JMLevelKit && global.JMLevelKit.logic || null; }
+  // 정문의 달력 활동은 8단계(js/cal-steps.js): 단추는 씨앗·새싹·풀잎·나무 네 묶음. 다른 학교와 시간표 활동은 위 3수준 그대로
+  function calSteps(kind) { return kind === 'cal' && global.JMCalSteps && JMCalSteps.enabled() ? JMCalSteps : null; }
+  function levelsOf(kind) { var C = calSteps(kind); return C ? C.GROUPS.map(function (g, i) { return { n: i + 1, name: g.name, pic: g.icon, sub: g.steps.map(function (n) { return C.STEPS[n - 1].name; }) }; }) : LEVELS; }
   function curLevel(kind) { // 저장된 수준(없으면 0 = 아직 안 골랐어요)
+    var C = calSteps(kind); if (C) return Math.ceil(C.current() / 2);
     try { var s = JSON.parse(localStorage.getItem('jm.level.' + LVKEY[kind]) || 'null') || {}; var n = Math.round(+s.level); return n >= 1 && n <= 3 ? n : 0; } catch (e) { return 0; }
   }
   function setLevel(kind, n) { var K = kitLog(); if (!K) return; try { var r = K.loadRec(LVKEY[kind], localStorage); r.level = n; K.saveRec(LVKEY[kind], r, localStorage); } catch (e) {} }
@@ -105,7 +109,7 @@
     needClass(function () { go(ttUrl('&activity=1')); });
   }
   // 달력 활동: 수준을 저장해 두고 메인 화면 단추와 같은 A().calActivity() (달력 활동 id calact 와 같은 함수) — 열릴 때 저장된 수준으로 시작해요
-  function startCalAct(level) { if (level) setLevel('cal', level); A().calActivity(); }
+  function startCalAct(level) { var C = calSteps('cal'); if (level) { if (C) C.chooseGroup(level); else setLevel('cal', level); } A().calActivity(); }
 
   function tagHtml(c) { return c.tags && c.tags.length ? '<span class="bun-tags">' + c.tags.map(function (g) { return '<em class="bun-tag t-' + (g === '인쇄' ? 'print' : g === 'PPT' ? 'ppt' : g === 'PDF' ? 'pdf' : g === '활동' ? 'act' : 'etc') + '">' + esc(g) + '</em>'; }).join('') + '</span>' : ''; }
   function cardHtml(c, d) {
@@ -113,8 +117,8 @@
     var h = '<button type="button" class="bun-card' + (c.cls ? ' ' + c.cls : '') + (c.teacher ? ' tch' : '') + '" data-bun="' + c.id + '"><img src="' + esc(V(c.img)) + '" alt=""><span class="bun-tx"><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span>' + tagHtml(c) + '</button>';
     if (c.levels) {
       var cur = curLevel(c.levels);
-      h = '<div class="bun-card wide act" data-bun-wrap="' + c.id + '"><img src="' + esc(V(c.img)) + '" alt=""><span class="bun-tx"><b>' + esc(t) + '</b><small>' + esc(s) + ' · 수준을 골라 시작해요</small></span>' + tagHtml(c) + '<span class="bun-lv">' +
-        LEVELS.map(function (l) { return '<button type="button" data-bun-lv="' + l.n + '" data-bun-lvk="' + c.levels + '" aria-pressed="' + (l.n === cur) + '" aria-label="' + esc(l.name) + '"><i aria-hidden="true">' + l.pic + '</i>' + esc(l.name) + '</button>'; }).join('') + '</span></div>';
+      h = '<div class="bun-card wide act" data-bun-wrap="' + c.id + '"><img src="' + esc(V(c.img)) + '" alt=""><span class="bun-tx"><b>' + esc(t) + '</b><small>' + esc(s) + ' · 수준을 골라 시작해요</small></span>' + tagHtml(c) + '<span class="bun-lv' + (calSteps(c.levels) ? ' steps' : '') + '">' +
+        levelsOf(c.levels).map(function (l) { return '<button type="button" data-bun-lv="' + l.n + '" data-bun-lvk="' + c.levels + '" aria-pressed="' + (l.n === cur) + '" aria-label="' + esc(l.name) + '"><i aria-hidden="true">' + l.pic + '</i>' + esc(l.name) + (l.sub ? '<small>' + l.sub.map(esc).join('<br>') + '</small>' : '') + '</button>'; }).join('') + '</span></div>';
     }
     return h;
   }
@@ -177,7 +181,7 @@
     box.addEventListener('click', box._bunClick = function (e) {
       if (B().modalName && B().modalName() !== 'bundle') return;
       var lv = e.target.closest('[data-bun-lv]');
-      if (lv) { var lk = lv.dataset.bunLvk === 'cal' ? 'cal' : 'tt'; log('btn', 'bundle:' + (lk === 'cal' ? 'cal_act_L' : 'tt_act_L') + lv.dataset.bunLv); if (B().chime) B().chime(); if (lk === 'cal') startCalAct(+lv.dataset.bunLv); else startAct(+lv.dataset.bunLv); return; }
+      if (lv) { var lk = lv.dataset.bunLvk === 'cal' ? 'cal' : 'tt'; log('btn', 'bundle:' + (lk === 'cal' ? (calSteps('cal') ? 'cal_act_G' : 'cal_act_L') : 'tt_act_L') + lv.dataset.bunLv); if (B().chime) B().chime(); if (lk === 'cal') startCalAct(+lv.dataset.bunLv); else startAct(+lv.dataset.bunLv); return; }
       var b = e.target.closest('[data-bun]'); if (!b) return;
       var c = byId[b.dataset.bun]; if (!c) return;
       log('btn', 'bundle:' + c.id); if (B().chime) B().chime();

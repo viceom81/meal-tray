@@ -14,6 +14,7 @@
   function B() { return global.JMBoard || {}; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function KL() { return global.JMLevelKit && global.JMLevelKit.logic || null; }
+  function steps() { return !!(global.JMCalSteps && global.JMCalSteps.enabled()); }
   function art() { return global.JMCalArt || null; }
 
   function ensureCss() {
@@ -81,6 +82,7 @@
   /** options: { level:1~3, date:Date, speak, chime, onClose } — 반환: 틀의 { close, goTo, state, root } */
   function open(container, options) {
     options = options || {};
+    if (steps()) return global.JMCalSteps.open(container, options);   // 정문은 8단계(js/cal-steps.js), 다른 학교는 아래 3수준 그대로
     var K = global.JMLevelKit; if (!K || !K.create) return null;
     ensureCss();
     var today = options.date ? new Date(options.date.getFullYear(), options.date.getMonth(), options.date.getDate()) : new Date(); today.setHours(0, 0, 0, 0);
@@ -103,7 +105,7 @@
   var regDone = false;
   function register() {
     var R = global.JMActivities; if (regDone || !R || typeof R.register !== 'function') return;
-    try { R.register({ id: 'calact', name: '달력 활동', sub: '오늘 날짜 · 어제 오늘 내일 · 이번 주', icon: 'btn_calendar.png', group: '달력', order: 11, levelKey: 'jm.level.calact',
+    try { R.register({ id: 'calact', name: '달력 활동', sub: steps() ? '씨앗 · 새싹 · 풀잎 · 나무 8단계' : '오늘 날짜 · 어제 오늘 내일 · 이번 주', icon: 'btn_calendar.png', group: '달력', order: 11, levelKey: 'jm.level.calact',
       open: function () { var a = B().act; if (!a || !a.calActivity) return false; a.calActivity(); return true; } }); regDone = true; } catch (e) {}
   }
   if (global.document) { global.document.addEventListener('jm-activities-ready', register); global.addEventListener('load', register); }
