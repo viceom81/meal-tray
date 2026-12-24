@@ -362,7 +362,7 @@
   function writeKit(raw, n) { var r = readKit(raw); r.level = n; return JSON.stringify(r); }   // days 등 다른 칸은 그대로 둔다
 
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
-    TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
+    TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, segment: segment, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
     DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, FONT_KEY: FONT_KEY, FONTS: FONTS, parseFont: parseFont, undoStroke: undoStroke, ERASER_R: ERASER_R, eraseStrokes: eraseStrokes,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, resolvePhoto: resolvePhoto, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
