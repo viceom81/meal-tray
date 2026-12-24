@@ -13,6 +13,9 @@ public static class Shots
     {
         dir = a[0]; Directory.CreateDirectory(dir);
         Application.EnableVisualStyles();
+        // DoEvents 로 돌리는 동안에도 뒤에서 한 일이 화면 쪽으로 돌아오게 해요.
+        WindowsFormsSynchronizationContext.AutoInstall = false;
+        System.Threading.SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
         StartForm s = new StartForm(); s.Show(); Snap(s, "0-시작"); s.Close();
         MainForm f = new MainForm(true); f.Show(); Wait(f);
         Snap(f, "1-떼어내기");
@@ -23,11 +26,18 @@ public static class Shots
         f.Tabs.SelectedIndex = 3; Snap(f, "5-프로그램");
         f.Tabs.SelectedIndex = 4; Snap(f, "6-직접할일");
         f.Close();
-        MainForm g = new MainForm(false); g.Show(); Wait(g); g.Tabs.SelectedIndex = 1; Snap(g, "7-살펴보기"); g.Close();
+        // 진짜 컴퓨터(찾기만)는 실제 프로그램처럼 Application.Run 으로 열어요.
+        WindowsFormsSynchronizationContext.AutoInstall = true;
+        System.Threading.SynchronizationContext.SetSynchronizationContext(null);
+        MainForm g = new MainForm(false);
+        Timer t = new Timer(); t.Interval = 500;
+        t.Tick += delegate { if (g.Busy) return; t.Stop(); g.Tabs.SelectedIndex = 1; Snap(g, "7-살펴보기"); g.Close(); };
+        g.Load += delegate { t.Start(); };
+        Application.Run(g);
         Console.WriteLine("moved " + r.Moved + " failed " + r.Failed.Count + " stopped " + (r.Stopped != null));
         return r.Moved > 10 && r.Failed.Count == 0 && r.Stopped == null ? 0 : 1;
     }
-    static void Wait(MainForm f) { DateTime end = DateTime.Now.AddMinutes(3); do { Application.DoEvents(); System.Threading.Thread.Sleep(50); } while (f.Busy && DateTime.Now < end); Application.DoEvents(); }
+    static void Wait(MainForm f) { DateTime end = DateTime.Now.AddSeconds(40); do { Application.DoEvents(); System.Threading.Thread.Sleep(50); } while (f.Busy && DateTime.Now < end); Application.DoEvents(); }
     static void Snap(Form f, string name)
     {
         for (int i = 0; i < 10; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(30); }

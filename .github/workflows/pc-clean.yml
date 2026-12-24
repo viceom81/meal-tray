@@ -28,6 +28,7 @@ jobs:
           subst X: C:\fake
           tools\pc-clean\out\SelfTest.exe | findstr "X:" || exit /b 1
       - name: 화면 그림
+        timeout-minutes: 2
         shell: cmd
         run: tools\pc-clean\out\Shots.exe tools\pc-clean\out\shots
       - uses: actions/upload-artifact@v4
