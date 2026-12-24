@@ -259,23 +259,25 @@ button[disabled]{opacity:.36;cursor:default;pointer-events:none}
 
 /* === 애플 돋보기 도슨트 오버레이 (시·분 벡터 확대 + 음성 자막 캡슐) === */
 .clock-stage{position:relative}
-.loupe-bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;
-  display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
-  background:rgba(255,255,255,.92);backdrop-filter:blur(18px);
+.loupe-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:12;
+  display:flex;align-items:center;gap:3px;padding:4px;border-radius:999px;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(18px);
   border:1px solid var(--hair-strong);box-shadow:0 8px 24px rgba(0,0,0,.12)}
-.lbtn{height:30px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:800;color:var(--ink-2);
+.lbtn{height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;color:var(--ink-2);
   display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .lbtn:hover{background:var(--surface-2);color:var(--ink)}
 .lbtn.on-h{background:var(--blue);color:#fff}
 .lbtn.on-m{background:var(--red);color:#fff}
+.lbtn.on-p{background:var(--teal);color:#fff}
 .lbtn.on-a{background:#1D1D1F;color:#fff}
+.lbtn.on-v{background:var(--blue-tint);color:var(--blue-deep);border:1px solid rgba(0,122,255,.28)}
 .loupe-cap{position:absolute;left:12px;right:12px;bottom:10px;z-index:12;
   background:rgba(29,29,31,.90);backdrop-filter:blur(16px);color:#fff;
-  border-radius:16px;padding:9px 14px;display:flex;align-items:center;gap:10px;
+  border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:9px;
   box-shadow:0 12px 28px rgba(0,0,0,.22);animation:loupeIn .24s cubic-bezier(.22,1,.36,1) both}
 @keyframes loupeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .loupe-badge{flex:none;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff}
-.loupe-badge.h{background:var(--blue)}.loupe-badge.m{background:var(--red)}.loupe-badge.s{background:var(--green-deep)}
+.loupe-badge.h{background:var(--blue)}.loupe-badge.m{background:var(--red)}.loupe-badge.s{background:var(--green-deep)}.loupe-badge.p{background:var(--teal)}
 .loupe-msg{flex:1;font-size:clamp(12px,1.65vh,15px);font-weight:700;line-height:1.35;text-align:left}
 .loupe-x{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;
   font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
@@ -750,7 +752,7 @@ function renderIntro(){
     '<h2>'+u.t+'</h2><p>'+unitTip(u)+'</p>'+
     '<div class="demo-pair"><div class="demo-clock clock-stage" style="padding:10px;box-shadow:none;background:transparent">'+clockSVG({id:'introSvg',h:demo.h,m:demo.m,labels:true,ring:S.level!=='easy',sector:true,mArc:demo.m>0})+'</div>'+
     digitalHTML(demo.h,demo.m,'xl',L.hangul(demo.h,demo.m)+' ('+L.say(demo.h,demo.m)+')')+'</div>'+
-    '<div class="acts"><button class="btn" data-act="loupe" data-v="auto">'+IC.zoom+'<span>돋보기 해설</span></button><button class="btn" data-act="sayintro">'+IC.speak+'<span>설명 듣기</span></button>'+
+    '<div class="acts"><button class="btn" data-act="loupe" data-v="hour">'+IC.zoom+'<span>돋보기</span></button><button class="btn" data-act="sayintro">'+IC.speak+'<span>설명 듣기</span></button>'+
     '<button class="btn green" data-act="start"><span>시작하기</span>'+IC.next+'</button></div></div></main>'+footHTML('긴 빨간 바늘(분) 먼저, 짧은 파란 바늘(시) 다음');
   app.innerHTML=h;
   speak(unitTip(u));
@@ -772,7 +774,7 @@ function renderLab(){
       '<div class="jog-box"><div class="jog-hd m"><span>긴바늘 (분)</span><span>빨강</span></div><div class="jog-btns"><button class="btn soft-m" data-act="labM" data-v="-5">−5분</button><button class="btn soft-m" data-act="labM" data-v="-1">−1분</button><button class="btn soft-m" data-act="labM" data-v="1">+1분</button><button class="btn soft-m" data-act="labM" data-v="5">+5분</button></div></div>'+
     '</div>'+
     '<div class="acts" style="justify-content:center">'+
-      '<button class="pill-btn" data-act="loupe" data-v="auto">'+IC.zoom+'<span>시·분 돋보기 해설</span></button>'+
+      '<button class="pill-btn" data-act="loupe" data-v="hour">'+IC.zoom+'<span>시·분 돋보기</span></button>'+
       '<button class="pill-btn" data-act="labGear" aria-pressed="'+lb.gear+'">톱니 연동 '+(lb.gear?'켬':'끔')+'</button>'+
       '<button class="pill-btn" data-act="labHide" aria-pressed="'+lb.hideDigi+'">'+IC.eye+'<span>'+(lb.hideDigi?'전자시계 보이기':'전자시계 가리기')+'</span></button>'+
       '<button class="pill-btn" data-act="labGuide" aria-pressed="'+lb.guide+'">구역·분 안내 '+(lb.guide?'켬':'끔')+'</button>'+
@@ -817,7 +819,7 @@ function qHead(txt){return '<div class="q-head"><div class="q-txt">'+txt+'</div>
 function fbBox(cls,txt){return '<div class="fb '+cls+'" id="fb" role="status" aria-live="polite">'+txt+'</div>';}
 function actRow(extra,withLoupe){
   return '<div class="acts">'+(extra||'')+
-    (withLoupe?'<button class="btn" data-act="loupe" data-v="auto">'+IC.zoom+'<span>돋보기</span></button>':'')+
+    (withLoupe?'<button class="btn" data-act="loupe" data-v="hour">'+IC.zoom+'<span>돋보기</span></button>':'')+
     '<button class="btn" data-act="hint">'+IC.hint+'<span>힌트</span></button>'+
     '<button class="btn" data-act="helpcycle">도움: '+helpName()+'</button>'+
     '<span class="sp"></span>'+
@@ -1094,8 +1096,8 @@ function rerenderClockOnly(){
   if(q.type==='tapHand')bindTapHand(wrap.querySelector('svg.clock'));
 }
 
-/* === 애플 돋보기 도슨트 엔진 (60fps SVG viewBox 줌 애니메이션 + 음성·자막 해설) === */
-var LOUPE={on:false,mode:null,raf:0,timers:[],vb:[-204,-204,408,408]};
+/* === 애플 돋보기 도슨트 엔진 (고정 확대 · 원하는 곳 탭 확대 · 음성 힌트 선택 · 자동 해설) === */
+var LOUPE={on:false,mode:null,raf:0,timers:[],voiceHint:true,lastMsg:'',spotPt:null};
 function loupeTargetClock(){
   var stage=document.querySelector('.clock-stage');
   if(!stage)return null;
@@ -1132,12 +1134,13 @@ function animateVB(svg,tx,ty,tw,th,dur){
 function clearLoupeTimers(){while(LOUPE.timers.length)clearTimeout(LOUPE.timers.pop());}
 function closeLoupe(silent){
   clearLoupeTimers();cancelAnimationFrame(LOUPE.raf);
-  LOUPE.on=false;LOUPE.mode=null;
+  LOUPE.on=false;LOUPE.mode=null;LOUPE.spotPt=null;
   var stage=document.querySelector('.clock-stage');
   if(stage){
     stage.querySelectorAll('.loupe-bar,.loupe-cap').forEach(function(el){el.remove();});
     var svg=stage.querySelector('svg.clock');
     if(svg){
+      svg.style.cursor='';
       animateVB(svg,-204,-204,408,408,silent?0:360);
       var lf=svg.querySelector('[data-part="loupeFocus"]');if(lf)lf.style.display='none';
     }
@@ -1162,40 +1165,77 @@ function showLoupeUI(stage,mode,badgeCls,badgeTxt,msg){
   var bar=stage.querySelector('.loupe-bar');
   if(!bar){
     bar=document.createElement('div');bar.className='loupe-bar';
-    bar.innerHTML='<button class="lbtn" data-act="loupe" data-v="hour">파란 시 확대</button>'+
-      '<button class="lbtn" data-act="loupe" data-v="minute">빨간 분 확대</button>'+
-      '<button class="lbtn" data-act="loupe" data-v="auto">차례대로 해설</button>'+
-      '<button class="lbtn" data-act="loupeClose">전체 보기</button>';
+    bar.innerHTML='<button class="lbtn" data-act="loupe" data-v="hour">파란 시</button>'+
+      '<button class="lbtn" data-act="loupe" data-v="minute">빨간 분</button>'+
+      '<button class="lbtn" data-act="loupe" data-v="spot">콕 찍어 확대</button>'+
+      '<button class="lbtn" data-act="loupe" data-v="auto">자동 해설 ▶</button>'+
+      '<button class="lbtn" data-act="loupeVoice" id="lvBtn"></button>'+
+      '<button class="lbtn" data-act="loupeClose">전체</button>';
     stage.appendChild(bar);
   }
-  bar.querySelectorAll('.lbtn').forEach(function(b){
+  bar.querySelectorAll('.lbtn[data-v]').forEach(function(b){
     b.className='lbtn';
     if(b.dataset.v==='hour'&&mode==='hour')b.classList.add('on-h');
     if(b.dataset.v==='minute'&&mode==='minute')b.classList.add('on-m');
+    if(b.dataset.v==='spot'&&mode==='spot')b.classList.add('on-p');
     if(b.dataset.v==='auto'&&mode==='auto')b.classList.add('on-a');
   });
+  var vb=bar.querySelector('#lvBtn');
+  if(vb){vb.className='lbtn'+(LOUPE.voiceHint?' on-v':'');vb.textContent=LOUPE.voiceHint?'음성 힌트 켬':'음성 힌트 끔';}
   var cap=stage.querySelector('.loupe-cap');
   if(!cap){cap=document.createElement('div');cap.className='loupe-cap';stage.appendChild(cap);}
-  cap.innerHTML='<span class="loupe-badge '+badgeCls+'">'+badgeTxt+'</span><span class="loupe-msg">'+msg+'</span><button class="loupe-x" data-act="loupeClose" aria-label="돋보기 닫기">✕</button>';
+  LOUPE.lastMsg=msg;
+  var speakBtn=LOUPE.voiceHint?'<button class="loupe-x" data-act="loupeReplay" aria-label="해설 다시 듣기" title="다시 듣기">🔊</button>':'';
+  cap.innerHTML='<span class="loupe-badge '+badgeCls+'">'+badgeTxt+'</span><span class="loupe-msg">'+msg+'</span>'+speakBtn+'<button class="loupe-x" data-act="loupeClose" aria-label="돋보기 닫기">✕</button>';
+}
+function focusLoupeSpot(svgX,svgY){
+  var info=loupeTargetClock();if(!info)return;
+  clearLoupeTimers();
+  LOUPE.on=true;LOUPE.mode='spot';LOUPE.spotPt=[svgX,svgY];
+  var svg=info.svg,lf=svg.querySelector('[data-part="loupeFocus"]');
+  var zw=176,zh=176;
+  var cx=Math.max(-116,Math.min(116,svgX)),cy=Math.max(-116,Math.min(116,svgY));
+  animateVB(svg,cx-zw/2,cy-zh/2,zw,zh,420);
+  if(lf){
+    lf.style.display='';lf.setAttribute('transform','translate('+svgX.toFixed(1)+','+svgY.toFixed(1)+')');
+    var cs=lf.querySelectorAll('circle');
+    if(cs[0])cs[0].setAttribute('stroke','#00A3A3');if(cs[1])cs[1].setAttribute('fill','#00A3A3');
+  }
+  var ang=(Math.atan2(svgX,-svgY)*180/Math.PI+360)%360;
+  var mm=L.minuteFromAngle(ang,1),hh=L.norm12(Math.round(ang/30));
+  var msg=LOUPE.voiceHint
+    ?'선택한 곳을 확대해서 멈췄어요. 숫자 '+hh+' 부근 · '+L.pad(mm)+'분 눈금이에요. 다른 곳을 누르면 거기로 이동해요.'
+    :'선택한 범위를 확대해서 멈췄어요. 시계의 다른 곳을 누르면 그 부위로 바로 이동해요.';
+  showLoupeUI(info.stage,'spot','p','고정 확대',msg);
+  chimeTick(true);
+  if(LOUPE.voiceHint)speak('선택한 부분을 크게 확대했어요. 숫자 '+hh+' 부근, '+mm+'분 눈금이에요.');
 }
 function focusLoupePart(part,isAuto){
   var info=loupeTargetClock();if(!info)return;
   LOUPE.on=true;LOUPE.mode=isAuto?'auto':part;
   var svg=info.svg,h=info.h,m=info.m,lf=svg.querySelector('[data-part="loupeFocus"]');
+  svg.style.cursor='zoom-in';
+  if(part==='spot'){
+    animateVB(svg,-204,-204,408,408,360);
+    if(lf)lf.style.display='none';
+    showLoupeUI(info.stage,'spot','p','콕 찍어 확대','시계판에서 크게 보고 싶은 숫자나 눈금을 손으로 콕 눌러 주세요.');
+    chimeTick(true);
+    return;
+  }
   if(part==='summary'){
     animateVB(svg,-204,-204,408,408,520);
     if(lf)lf.style.display='none';
     var smsg=info.reveal?loupeExplain(h,m,'summary'):'이제 파란 시와 빨간 분을 합쳐서 시각을 골라 보세요!';
     showLoupeUI(info.stage,'auto','s','전체 정리',smsg);
-    speak(smsg);
+    if(LOUPE.voiceHint)speak(smsg);
     return;
   }
   var isH=part==='hour';
   var ang=isH?L.hourAngle(h,m):L.minuteAngle(m);
   var pt=polar(isH?86:138,ang);
-  var zw=196,zh=196;
+  var zw=192,zh=192;
   var cx=Math.max(-108,Math.min(108,pt[0]*0.86)),cy=Math.max(-108,Math.min(108,pt[1]*0.86));
-  animateVB(svg,cx-zw/2,cy-zh/2,zw,zh,520);
+  animateVB(svg,cx-zw/2,cy-zh/2,zw,zh,500);
   if(lf){
     lf.style.display='';
     lf.setAttribute('transform','translate('+pt[0]+','+pt[1]+')');
@@ -1204,27 +1244,53 @@ function focusLoupePart(part,isAuto){
     if(cs[0])cs[0].setAttribute('stroke',col);
     if(cs[1])cs[1].setAttribute('fill',col);
   }
-  var txt=loupeExplain(h,m,part);
-  showLoupeUI(info.stage,isAuto?'auto':part,isH?'h':'m',isH?'① 파란 시 확대':'② 빨간 분 확대',txt);
+  var quietMsg=isH
+    ?'파란 짧은바늘을 크게 확대해서 멈췄어요. 시계의 다른 곳을 눌러도 확대할 수 있어요.'
+    :'빨간 긴바늘을 크게 확대해서 멈췄어요. 시계의 다른 곳을 눌러도 확대할 수 있어요.';
+  var txt=LOUPE.voiceHint?loupeExplain(h,m,part):quietMsg;
+  showLoupeUI(info.stage,isAuto?'auto':part,isH?'h':'m',isH?'① 파란 시 고정':'② 빨간 분 고정',txt);
   chimeTick(true);
-  speak(txt);
+  if(LOUPE.voiceHint)speak(txt);
 }
 function startLoupe(mode){
   clearLoupeTimers();
-  if(mode==='hour'||mode==='minute'){focusLoupePart(mode,false);return;}
+  if(mode==='hour'||mode==='minute'||mode==='spot'){focusLoupePart(mode,false);return;}
   focusLoupePart('hour',true);
-  LOUPE.timers.push(setTimeout(function(){if(LOUPE.on)focusLoupePart('minute',true);},3800));
-  LOUPE.timers.push(setTimeout(function(){if(LOUPE.on)focusLoupePart('summary',true);},7800));
+  LOUPE.timers.push(setTimeout(function(){if(LOUPE.on&&LOUPE.mode==='auto')focusLoupePart('minute',true);},4200));
+  LOUPE.timers.push(setTimeout(function(){if(LOUPE.on&&LOUPE.mode==='auto')focusLoupePart('summary',true);},8600));
 }
+/* 돋보기 켜진 상태에서 시계판 아무 곳이나 누르면 그 특정 부위로 즉시 확대·고정 */
+document.addEventListener('pointerdown',function(e){
+  if(!LOUPE.on)return;
+  if(e.target.closest&&e.target.closest('.loupe-bar,.loupe-cap'))return;
+  var svg=e.target.closest&&e.target.closest('.clock-stage svg.clock');
+  if(!svg)return;
+  var rect=svg.getBoundingClientRect();
+  if(rect.width<10||rect.height<10)return;
+  var vb=parseVB(svg);
+  var sx=vb[0]+((e.clientX-rect.left)/rect.width)*vb[2];
+  var sy=vb[1]+((e.clientY-rect.top)/rect.height)*vb[3];
+  e.preventDefault();e.stopPropagation();
+  focusLoupeSpot(sx,sy);
+},true);
 
 /* === 통합 클릭 핸들러 === */
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.disabled)return;
   var a=b.dataset.act,v=b.dataset.v;audio();
-  if(a!=='loupe'&&a!=='loupeClose'&&a!=='snd'&&a!=='voice')closeLoupe(true);
+  if(a!=='loupe'&&a!=='loupeClose'&&a!=='loupeVoice'&&a!=='loupeReplay'&&a!=='snd'&&a!=='voice')closeLoupe(true);
   switch(a){
-    case 'loupe':startLoupe(v||'auto');break;
+    case 'loupe':startLoupe(v||'hour');break;
     case 'loupeClose':closeLoupe(false);stopSpeak();break;
+    case 'loupeVoice':
+      LOUPE.voiceHint=!LOUPE.voiceHint;
+      if(!LOUPE.voiceHint)stopSpeak();
+      if(LOUPE.on){
+        if(LOUPE.mode==='spot'&&LOUPE.spotPt)focusLoupeSpot(LOUPE.spotPt[0],LOUPE.spotPt[1]);
+        else focusLoupePart(LOUPE.mode==='minute'?'minute':'hour',false);
+      }
+      break;
+    case 'loupeReplay':if(LOUPE.lastMsg){var wL=S.voice;S.voice=true;speak(LOUPE.lastMsg);S.voice=wL;}break;
     case 'home':stopSpeak();S.screen='home';renderHome();break;
     case 'map':stopSpeak();S.screen='map';renderMap();break;
     case 'lab':stopSpeak();S.prevScreen=S.screen;S.screen='lab';S.sel='minute';renderLab();break;
