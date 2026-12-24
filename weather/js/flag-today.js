@@ -110,7 +110,7 @@
       if (!isDone(r, no)) need.push(no);
       if (school && isOff(r, no)) offs.push(no);
     }
-    for (var p = 1; p <= 6; p++) {
+    for (var p = 1, pN = G.JMBellSet && G.JMBellSet.maxPeriod ? G.JMBellSet.maxPeriod() : 6; p <= pN; p++) {
       var list = [];
       if (school) for (var k = 1; k <= n; k++) { if (offs.indexOf(k) >= 0) continue; var v = visit(r, k); if ((v[dow] || v[String(dow)] || []).indexOf(p) >= 0) list.push(k); }
       anyToday += list.length;
@@ -151,6 +151,13 @@
     var offH = !st.offEdit && school && offs.length
       ? '<p class="ftd-offline">' + (moved() ? '이날' : '오늘') + ' 안 와요: ' + offs.map(function (x) { return esc(label(r, x)); }).join(', ') + '</p>' : '';
 
+    // 시정표를 아직 확인하지 않은 학교: 선생님께만 필요한 안내(꾹 눌러야 열려요, js/bell-set.js)
+    var bs = !st.offEdit && G.JMBellSet ? G.JMBellSet.status() : '';
+    var bellH = bs === 'none' || bs === 'stale'
+      ? '<section class="ftd-need" aria-label="시정표 확인"><span class="ftd-need-t">' + (bs === 'none' ? '시정표를 아직 확인하지 않았어요' : '학교 시정표가 바뀌었어요') + '</span>' +
+        '<button type="button" class="ftd-needchip" data-hold="bell" aria-label="시정표 확인하기, 선생님이 꾹 누르면 열려요"><span class="ftd-nm">시정표 확인하기</span><i class="ftd-fill" aria-hidden="true"></i></button>' +
+        '<span class="ftd-need-hint">선생님이 꾹 눌러요</span></section>' : '';
+
     root.innerHTML =
       '<div class="ftd-top">' +
         '<div class="ftd-title"><b>오늘 우리 교실</b>' + dateBar(at, dateTxt, r) + '</div>' +
@@ -161,7 +168,7 @@
         '<button type="button" class="ftd-x" data-ftd="close" aria-label="닫기">' + X_SVG + '</button>' +
       '</div>' +
       (st.holdMsg ? '<p class="ftd-holdmsg" role="status">' + esc(st.holdMsg) + '</p>' : '') +
-      body + offH + needH;
+      body + offH + needH + bellH;
     st.flash = '';
     var foc = root.querySelector('[data-focus]');
     if (foc) try { foc.focus({ preventScroll: true }); } catch (e) {}
@@ -188,6 +195,7 @@
   }
   function holdDone(k) {
     var m;
+    if (k === 'bell') { if (G.JMBellSet) G.JMBellSet.open(); return; }
     if (k === 'setup') { close(); if (SU()) SU().open({ setup: true, tab: 'room' }); return; }
     if ((m = /^need-(\d+)$/.exec(k))) { close(); if (SU()) SU().open({ setup: true, tab: 'student', no: +m[1] }); return; }
   }
@@ -226,7 +234,7 @@
       var h = e.target.closest && e.target.closest('[data-hold]');
       if (h) {
         if (held) { held = false; return; }
-        st.holdMsg = h.getAttribute('data-hold') === 'setup' ? '선생님 단추는 꾹(1초 넘게) 눌러야 열려요' : '친구를 꾹 누르면 설정 창이 열려요';
+        st.holdMsg = h.getAttribute('data-hold') === 'setup' ? '선생님 단추는 꾹(1초 넘게) 눌러야 열려요' : h.getAttribute('data-hold') === 'bell' ? '시정표 단추는 꾹(1초 넘게) 눌러야 열려요' : '친구를 꾹 누르면 설정 창이 열려요';
         render(); return;
       }
       var dl = e.target.closest && e.target.closest('.ftd-dtxt');
@@ -254,6 +262,8 @@
     if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
+
+  G.addEventListener('jm-bell-set', function () { if (root && st) { st.flash = '시정표를 저장했어요'; render(); } });
 
   G.JMFlagToday = { open: open, close: close };
 })(window);

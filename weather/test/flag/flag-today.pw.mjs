@@ -70,7 +70,7 @@ await click(pg, '.fsu-done-box [data-fsu="go"]');
 check(await pg.locator('.fsu-wrap').count() === 0 && await pg.locator('.ftd-wrap').count() === 1, '(b) 「오늘 우리 교실 보기」 → 오늘 우리 교실 화면');
 const rowTxt = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
 check(rowTxt === '0,1,1,0,0,0', '(b) 월요일 2·3교시에 1번 친구 (' + rowTxt + ')');
-check(await pg.locator('.ftd-needchip').count() === 2, '(b) 설정이 덜 된 친구 2명이 아래 점선 줄에');
+check(await pg.locator('[data-hold^="need-"]').count() === 2, '(b) 설정이 덜 된 친구 2명이 아래 점선 줄에');
 await pg.screenshot({ path: OUT + '/3-오늘우리교실.png' });
 // 다시 들어오기: 옵션 없이 열면 오늘 우리 교실
 await pg.evaluate(() => { window.JMFlagToday.close(); window.JMFlagSetup.open(); });

@@ -96,6 +96,12 @@ function bellFor(grade) {
   }
   return TT.bellTable('초등'); // 학교 시정표가 없으면 상황판 기본표
 }
+// 같은 시정표를 쓰는 학년끼리 묶기 → [{ name:'1~3학년', grades, rows }] (선생님이 「시정표 설정」에서 바꾼 묶음도 그대로 따라가요)
+function bellGroups() {
+  const m = new Map();
+  [1, 2, 3, 4, 5, 6].forEach((g) => { const k = groupOf(g); if (!m.has(k)) m.set(k, []); m.get(k).push(g); });
+  return [...m.values()].map((gs) => ({ grades: gs, rows: bellFor(gs[0]), name: gs.length > 1 && gs[gs.length - 1] - gs[0] === gs.length - 1 ? `${gs[0]}~${gs[gs.length - 1]}학년` : gs.join('·') + '학년' }));
+}
 function lastPeriodOf(grade, wd) { const B = bellCfg(), g = groupOf(grade); return B && B.dayLast && g && B.dayLast[g] ? +B.dayLast[g][wd] || 0 : 0; }
 function periodTime(grade, p) { const r = bellFor(grade).find((x) => x.kind === 'class' && x.period === p); return r ? r.start + '~' + r.end : ''; }
 
@@ -234,13 +240,13 @@ function viewSummary() {
   h += `<p class="status ${st.cls}" role="status">${esc(st.text)}</p>`;
   h += W.length ? `<p class="alert" role="alert"><span class="alert-ic" aria-hidden="true">!</span>정원을 넘은 시간이 ${W.length}칸 있어요 — ${esc(W.slice(0, 4).map((x) => `${x.name} ${DAYN[x.day - 1]} ${x.period}교시(${x.count}명/${x.cap}명)`).join(', '))}${W.length > 4 ? ' …' : ''}</p>` : '<p class="okline">정원을 넘은 시간은 없어요.</p>';
   if (!S.students.length) h += '<p class="empty-msg">아직 학생 카드가 없어요. 「학생 카드」에서 먼저 학생을 만들어요.</p>';
-  const low = bellFor(1), high = bellFor(6);
+  const bells = bellGroups();
   S.classes.forEach((c) => {
     const sm = C.summary(S, c.id);
     h += `<section class="sumblock ${whereCls(c.id)}"><h2>${shapeI(c.id)}${esc(c.name)} <small>정원 ${sm.cap}명 · 학생 카드 ${C.studentsOf(S, c.id).length}명</small></h2><div class="gridwrap"><table class="grid sum"><thead><tr><th class="corner">교시</th>${C.DAYS.map((d) => `<th scope="col">${DAYN[d - 1]}</th>`).join('')}</tr></thead><tbody>`;
     for (let p = 1; p <= S.periods; p++) {
-      const a = low.find((r) => r.period === p), b = high.find((r) => r.period === p);
-      const tm = !a ? '' : (b && (a.start !== b.start || a.end !== b.end) ? `<small>1~3학년 ${a.start}</small><small>4~6학년 ${b.start}</small>` : `<small>${a.start}~${a.end}</small>`);
+      const ts = bells.map((b) => ({ name: b.name, r: b.rows.find((r) => r.period === p) })).filter((x) => x.r);
+      const tm = !ts.length ? '' : (ts.some((x) => x.r.start !== ts[0].r.start || x.r.end !== ts[0].r.end) ? ts.map((x) => `<small>${esc(x.name)} ${x.r.start}</small>`).join('') : `<small>${ts[0].r.start}~${ts[0].r.end}</small>`);
       h += `<tr><th scope="row" class="rowh">${p}교시${tm}</th>`;
       C.DAYS.forEach((d) => {
         const x = sm.cells[d - 1][p - 1];
@@ -365,7 +371,8 @@ function buildPrint() {
     }
     h += '</tbody></table>';
   });
-  h += '<p class="pr-foot">4교시부터 시간은 학년군(1~3 / 4~6학년)마다 달라서 위 시간은 4~6학년 기준이에요.</p>';
+  const pb = bellGroups();
+  if (pb.length > 1) h += `<p class="pr-foot">시정표가 학년마다 달라서(${pb.map((b) => esc(b.name)).join(' / ')}) 위 시간은 ${esc(pb.find((b) => b.grades.includes(6)).name)} 기준이에요.</p>`;
   $('#printArea').innerHTML = h;
 }
 window.addEventListener('beforeprint', buildPrint);

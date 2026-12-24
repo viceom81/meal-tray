@@ -136,6 +136,14 @@
     return c;
   }
   var ARROW = '<span class="fsu-next-arrow" aria-hidden="true">→</span>';
+  // 「시정표」 단추: 학교 기본 시정표를 선생님이 확인·고치는 창(js/bell-set.js — 정문이 아닌 초등학교만)
+  function renderBellBtn() {
+    var bs = G.JMBellSet, s = bs ? bs.status() : ''; if (!s) return '';
+    var ok = s === 'ok', txt = ok ? '✓ 시정표' : (s === 'stale' ? '시정표 다시 확인하기' : '시정표 확인하기');
+    return '<button type="button" class="fsu-alt' + (ok ? '' : ' fsu-bell-no') + '" data-fsu="bell" aria-label="' + txt + ', 지금 ' + esc(bs.summary()) + '">' + txt + '</button>';
+  }
+  // 하루 교시 수(시정표를 따라가요, 모르면 6)
+  function dayPeriods() { var bs = G.JMBellSet; return bs && bs.maxPeriod ? bs.maxPeriod() : 6; }
   function renderNextCard(r) {
     var f = F(); if (!f || !r) return '';
     var pg = progress(r);
@@ -248,7 +256,7 @@
       h += '<th scope="col" class="' + (x.today ? 'fsu-today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>';
     });
     h += '</tr></thead><tbody>';
-    for (var p = 1; p <= 6; p++) {
+    for (var p = 1, pN = dayPeriods(); p <= pN; p++) {
       h += '<tr><th scope="row" class="fsu-rowh">' + p + '교시</th>';
       cols.forEach(function (x) {
         var list = [];
@@ -318,7 +326,7 @@
   }
 
   function renderStudentTimetable(r, no) {
-    var f = F(), s = f.stu(r, no), t = T(), cols = weekCols(st.wk), days = (st.week && st.week.days) || {}, vis = stuVisit(r, no), maxP = 6;
+    var f = F(), s = f.stu(r, no), t = T(), cols = weekCols(st.wk), days = (st.week && st.week.days) || {}, vis = stuVisit(r, no), maxP = dayPeriods();
     var merged = {};
     cols.forEach(function (x) {
       var base = days[x.ymd] || [];
@@ -607,6 +615,7 @@
         '</div>' +
         '<div class="fsu-top-sp">' + (st.flash ? '<span class="fsu-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
         (F() && F().room() && F().count(F().room()) ? '<button type="button" class="fsu-go" data-fsu="go" aria-label="지금은 여기까지 하고 오늘 우리 교실로 가서 수업 시작하기">지금은 여기까지 · 수업 시작 ' + ARROW + '</button>' : '') +
+        renderBellBtn() +
         (F() && F().room() ? '<button type="button" class="fsu-alt" data-fsu="roomwin" aria-label="친구 창 열기(친구별 하루 열기, 반에서 나가기)">친구 창</button>' : '') +
         '<button type="button" class="fsu-alt" data-fsu="cls" aria-label="학년·반으로 정하기">학년·반으로 정하기</button>' +
         '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
@@ -657,6 +666,7 @@
       if (nl) { st.no = nl; syncStudentDraft(); st.flash = '다음 친구로 넘어왔어요'; }
       maybeDone(r); render(); return;
     }
+    if (k === 'bell') { if (G.JMBellSet) G.JMBellSet.open(); return; }
     if (k === 'done-sum') { st.doneShow = false; st.tab = 'room'; render(); return; }
     if (k === 'close') { close(); return; }
     if (k === 'roomwin') { close(); if (F() && F().openRoom) F().openRoom(true); return; }
@@ -841,7 +851,7 @@
 
     if (k === 'vall') {
       if (!r || !fs || !fs.putVisit) return;
-      var days = (st.week && st.week.days) || {}, cols = weekCols(), maxP = 6;
+      var days = (st.week && st.week.days) || {}, cols = weekCols(), maxP = dayPeriods();
       cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
       var all = {};
       for (var dd = 1; dd <= 5; dd++) {
@@ -931,6 +941,8 @@
     if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }
+
+  G.addEventListener('jm-bell-set', function () { if (root && st) { st.flash = '시정표를 저장했어요'; render(); } });
 
   G.JMFlagSetup = {
     open: open, close: close,

@@ -21,6 +21,7 @@
   var TAB = 'jm.school.tab';             // 이 탭(sessionStorage)에서 이어 온 학교 — 새 탭·새 창·앱 재실행에는 안 이어져요
   var REMOTE = 'jm.school.remote';       // 원격 덮어쓰기 보관(학교 앞말 안)
   var SHARED = { 'jm.school': 1 };
+  var BELLSET = 'jm-weather.bell.set';   // 선생님이 「시정표 설정」 창(js/bell-set.js)에서 확인하고 저장한 시정표 — 정문이 아닌 학교만, 이 기기에만(학교 앞말 안)
   // 정문 전용 기능: 정문 캐릭터 학교가 아니면 프로필에 없을 때 끔
   var JM_ONLY = { jmNews: 1, eventBroadcast: 1, suggest: 1, mascot: 1, busPhrase: 1, devnote: 1 };
   // 서비스 스위치 표(코드에 내장한 최소 정보 — 네트워크로 카탈로그를 불러오지 않아요). services/catalog.json 과 같아야 해요(시험·검사 도구가 확인).
@@ -274,6 +275,46 @@
       }
       return cfg;
     },
+    /* ───── 선생님이 확인한 시정표(docs/bell-set.md) ─────
+     * set = { v:1, at:저장한 때(ms), base:그때의 학교 기본값 표시, room:이 교실이 쓰는 시정표 id,
+     *         groups:[{ id, grades:[1,2,3], rows:[{from,to,label,kind?}], last:{1:5,…,5:5} }] }  (last = 요일별 마지막 교시) */
+    /** 모양 확인: 하나라도 틀리면 null(= 학교 기본값을 써요) */
+    cleanBellSet: function (s) {
+      if (!s || typeof s !== 'object' || s.v !== 1 || !Array.isArray(s.groups) || !s.groups.length || s.groups.length > 4) return null;
+      var HM = /^([01]\d|2[0-3]):[0-5]\d$/, ids = {}, used = {}, out = [];
+      for (var i = 0; i < s.groups.length; i++) {
+        var g = s.groups[i];
+        if (!g || !/^[a-z][a-z0-9_]{0,15}$/.test(g.id) || ids[g.id] || !Array.isArray(g.grades) || !Array.isArray(g.rows) || !g.rows.length || g.rows.length > 16) return null;
+        ids[g.id] = 1;
+        var n = 0, prev = '', rows = [], last = {}, d, k;
+        for (k = 0; k < g.grades.length; k++) { var gr = g.grades[k]; if (!(gr >= 1 && gr <= 6 && gr % 1 === 0) || used[gr]) return null; used[gr] = 1; }
+        for (k = 0; k < g.rows.length; k++) {
+          var r = g.rows[k];
+          if (!r || !HM.test(r.from) || !HM.test(r.to) || r.to <= r.from || r.from < prev || typeof r.label !== 'string' || !r.label) return null;
+          prev = r.to;
+          var o = { from: r.from, to: r.to, label: r.label.slice(0, 20) };
+          if (r.kind === 'arrive' || r.kind === 'lunch') o.kind = r.kind;
+          else { n++; if (o.label !== n + '교시') return null; }
+          rows.push(o);
+        }
+        if (!n) return null;
+        for (d = 1; d <= 5; d++) { var l = g.last && +g.last[d]; last[d] = l >= 1 && l <= n && l % 1 === 0 ? l : n; }
+        out.push({ id: g.id, grades: g.grades.slice().sort(), rows: rows, last: last });
+      }
+      if (!ids[s.room]) return null;
+      return { v: 1, at: +s.at || 0, base: String(s.base || ''), room: s.room, groups: out };
+    },
+    /** 상황판 시정표(cfg.bell)에 선생님이 확인한 시정표를 덮어써요(특별일 special·하교 leave 는 학교 값 그대로) */
+    applyBellSet: function (bell, set) {
+      if (!bell || !set) return bell;
+      bell.tables = {}; bell.gradeGroup = {}; bell.dayLast = {}; bell.room = set.room;
+      set.groups.forEach(function (g) {
+        bell.tables[g.id] = JSON.parse(JSON.stringify(g.rows)); bell.dayLast[g.id] = Object.assign({}, g.last);
+        g.grades.forEach(function (x) { bell.gradeGroup[x] = g.id; });
+      });
+      bell.courseTable = Object.assign({}, bell.courseTable); ['전체', '초등', '초저'].forEach(function (c) { bell.courseTable[c] = set.room; });
+      return bell;
+    },
     /** 앞말 붙인 보관함(진짜 Storage 를 감싸요) */
     makePrefixedStorage: function (real, P) {
       function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -453,11 +494,21 @@
   function recompute() {
     profile.features = Core.mergeFeatures(base.features, remote && remote.features, urlF);
     ['bell', 'offDays', 'notice'].forEach(function (k) { var v = remote && remote[k] != null ? remote[k] : base[k]; profile[k] = v == null ? null : JSON.parse(JSON.stringify(v)); });
+    if (remote && remote.bell && base.bell) profile.bell = Object.assign(JSON.parse(JSON.stringify(base.bell)), profile.bell); // 허브는 표(tables)만 보내요 → 학년군·과정 연결·요일별 교시는 프로필 값 그대로(없으면 종이 멈춰요)
     if (!profile.notice) delete profile.notice;
   }
   recompute();
 
   var svcWarned = {};
+  function readBellSet() { if (isDefault) return null; try { return Core.cleanBellSet(JSON.parse((ls() && ls().getItem(BELLSET)) || 'null')); } catch (e) { return null; } }
+  // 지금 창의 시정표(WEATHER_CONFIG.bell)를 다시 만들어요: config.js + 학교 프로필(+허브) + 선생님이 확인한 시정표. 같은 객체를 고쳐서 bell.js 가 바로 따라와요
+  function rebuildBell() {
+    var C = W.WEATHER_CONFIG; if (!C || !C.bell || !base0.bell) return;
+    var tmp = Core.patchConfig(JSON.parse(JSON.stringify({ bell: base0.bell })), profile, api.has);
+    Core.applyBellSet(tmp.bell, readBellSet());
+    Object.keys(C.bell).forEach(function (k) { delete C.bell[k]; }); Object.assign(C.bell, tmp.bell);
+  }
+  function bellChanged() { rebuildBell(); try { W.dispatchEvent(new CustomEvent('jm-school-change', { detail: { features: profile.features, changed: ['bell'] } })); } catch (e) {} }
   var base0 = { bell: null }; // config.js 의 처음 시정표(허브 시정표를 지우면 이것 + 프로필로 돌아가요)
   var api = {
     id: id, from: pick.from, isDefault: isDefault, profile: profile,
@@ -478,8 +529,8 @@
       try {
         var C = W.WEATHER_CONFIG;
         if (C && (r.changed.indexOf('bell') >= 0 || r.changed.indexOf('offDays') >= 0)) {
-          var tmp = Core.patchConfig(JSON.parse(JSON.stringify({ bell: base0.bell, pollPlan: { offDays: [] } })), profile, api.has);
-          if (C.bell && tmp.bell) { Object.keys(C.bell).forEach(function (k) { delete C.bell[k]; }); Object.assign(C.bell, tmp.bell); }
+          var tmp = Core.patchConfig({ pollPlan: { offDays: [] } }, profile, api.has);
+          rebuildBell();
           if (C.pollPlan && tmp.pollPlan) C.pollPlan.offDays = tmp.pollPlan.offDays;
         }
       } catch (e) {}
@@ -495,7 +546,22 @@
     patchConfig: function (cfg) {
       try { base0.bell = cfg && cfg.bell ? JSON.parse(JSON.stringify(cfg.bell)) : null; } catch (e) {}
       try { var u0 = cfg && cfg.suggestBox && cfg.suggestBox.msgApiUrl; if (u0) { fRO.url = u0; setTimeout(fFlush, 0); } } catch (e) {} // 관리자 서버 주소(config.js 의 값)를 신고 길로 기억 — 정문 프로필을 못 읽은 때도 신고가 갈 수 있게(값은 덮어쓰기 전에 읽어요)
-      return Core.patchConfig(cfg, profile, api.has, !isDefault);
+      Core.patchConfig(cfg, profile, api.has, !isDefault);
+      if (!isDefault && cfg && cfg.bell) Core.applyBellSet(cfg.bell, readBellSet());
+      return cfg;
+    },
+    // 「시정표 설정」 창(js/bell-set.js)이 써요: base = 학교 기본 시정표(프로필+허브), set = 선생님이 저장한 것(없으면 null)
+    bellInfo: function () {
+      if (isDefault || !base0.bell) return null;
+      var t = Core.patchConfig(JSON.parse(JSON.stringify({ bell: base0.bell })), profile, api.has).bell;
+      return { base: t, own: !!(profile.bell && profile.bell.tables), set: readBellSet() };
+    },
+    // 저장(null 이면 학교 기본값으로) → 종·지금 교시·쉬는 시간 창·시간표가 바로 따라와요. 모양이 틀리면 저장하지 않고 false
+    saveBell: function (s) {
+      if (isDefault) return false;
+      var c = s == null ? null : Core.cleanBellSet(s); if (s != null && !c) return false;
+      try { if (c) ls().setItem(BELLSET, JSON.stringify(c)); else ls().removeItem(BELLSET); } catch (e) { return false; }
+      bellChanged(); return true;
     },
     // 닫힌 실패(docs/school-isolation.md): 나이스 학교 지정 — 정문은 기본값 허용, 다른 학교는 값이 없으면 ok:false(쓰지 않고 그 칸은 「확인 못 함」)
     strict: !isDefault,
@@ -586,6 +652,19 @@
           var bs = W.document.createElement('script'); bs.src = new URL('baebong-plate.js?v=20261209-1', bcs.src).href; bs.async = false;
           (W.document.head || W.document.documentElement).appendChild(bs);
         }
+      } catch (e) {}
+      // 「시정표 설정」 창(정문이 아닌 초등학교만 · 상황판 화면에서만): css/bell-set.css · js/bell-set.js — 정문은 이 파일을 받지 않아요
+      try {
+        var scs = W.document.currentScript;
+        if (profile.level === 'els' && scs && scs.src && /\/weather\/(?:index\.html)?$/.test(W.location.pathname)) {
+          var vq = (/\?v=[^"'&]+/.exec(scs.getAttribute('src') || '') || [''])[0];
+          var sl = W.document.createElement('link'); sl.rel = 'stylesheet'; sl.href = new URL('../css/bell-set.css' + vq, scs.src).href;
+          (W.document.head || W.document.documentElement).appendChild(sl);
+          var ssc = W.document.createElement('script'); ssc.src = new URL('bell-set.js' + vq, scs.src).href; ssc.async = false;
+          (W.document.head || W.document.documentElement).appendChild(ssc);
+        }
+        // 다른 창(탭)에서 시정표를 저장하면 이 창도 따라가요
+        W.addEventListener('storage', function (e) { if (e.key === BELLSET) bellChanged(); });
       } catch (e) {}
       // 학교 값 이어 붙이기(정문은 아무것도 안 해요): 같은 사이트 안 링크·window.open 에 ?school=<id> 를 붙여서, 새 탭·가운데 클릭·주소 복사로 가도 이 학교가 유지돼요
       try {
