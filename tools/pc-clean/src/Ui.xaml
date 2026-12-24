@@ -283,7 +283,7 @@
                 <TextBlock Text="연습하기" FontSize="20" FontWeight="Bold" Foreground="#1D1D1F"/>
                 <Border CornerRadius="9" Background="#E4F6E9" Padding="8,2" Margin="10,2,0,0" VerticalAlignment="Center"><TextBlock Text="처음이라면" FontSize="12" FontWeight="SemiBold" Foreground="#1D7A36"/></Border>
               </StackPanel>
-              <TextBlock Text="가짜 파일로 처음부터 끝까지 해 봐요. 내 컴퓨터에는 아무 일도 일어나지 않아요." Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22"/>
+              <TextBlock Text="가짜 파일로 처음부터 끝까지 해 봐요.&#x0a;내 컴퓨터에는 아무 일도 일어나지 않아요." Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="22"/>
             </StackPanel>
           </Button>
           <Button x:Name="GoReal" Grid.Column="2" Style="{StaticResource Choice}">
@@ -301,7 +301,7 @@
     <ScrollViewer x:Name="P1" Visibility="Collapsed" Margin="0,40,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel Margin="40,12,40,24" MaxWidth="820">
         <TextBlock Style="{StaticResource H}" Text="바깥 저장소를 모두 떼어 주세요"/>
-        <TextBlock Style="{StaticResource Sub}" Text="구글 드라이브, 원드라이브, USB, 외장 디스크가 하나라도 이어져 있으면 정리를 시작하지 않아요. 이 프로그램은 떼는 일을 대신 하지 않고, 떼어졌는지만 확인해요."/>
+        <TextBlock Style="{StaticResource Sub}" Text="구글 드라이브, 원드라이브, USB, 외장 디스크가 하나라도 이어져 있으면 정리를 시작하지 않아요.&#x0a;이 프로그램은 떼는 일을 대신 하지 않고, 떼어졌는지만 확인해요."/>
         <Border Style="{StaticResource Card}" Padding="22,20">
           <DockPanel>
             <Button x:Name="RecheckBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="다시 확인" Margin="16,0,0,0" VerticalAlignment="Center"/>
@@ -408,10 +408,10 @@
     <ScrollViewer x:Name="P3" Visibility="Collapsed" Margin="0,40,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel Margin="40,12,40,24" MaxWidth="820">
         <TextBlock Style="{StaticResource H}" Text="모아 둔 폴더를 어떻게 할까요?"/>
-        <TextBlock Style="{StaticResource Sub}" Text="USB에 복사해서 가져가거나, 제자리로 되돌리거나, 완전히 지울 수 있어요. 복사할 때는 USB를 다시 꽂아도 돼요."/>
+        <TextBlock Style="{StaticResource Sub}" Text="USB에 복사해서 가져가거나, 제자리로 되돌리거나, 완전히 지울 수 있어요.&#x0a;복사할 때는 USB를 다시 꽂아도 돼요."/>
         <Border x:Name="NoBox" Style="{StaticResource Card}" Padding="24,40">
           <StackPanel HorizontalAlignment="Center">
-            <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource Icons}" FontSize="34" Foreground="#C7C7CC" HorizontalAlignment="Center"/>
+            <Path Data="M2,6 a2.5,2.5 0 0 1 2.5,-2.5 h5.2 l2.3,2.6 h9.5 a2.5,2.5 0 0 1 2.5,2.5 v9.9 a2.5,2.5 0 0 1 -2.5,2.5 h-17 a2.5,2.5 0 0 1 -2.5,-2.5 z" Fill="#C7C7CC" Width="44" Height="34" Stretch="Uniform" HorizontalAlignment="Center"/>
             <TextBlock Text="아직 모아 둔 것이 없어요" FontSize="16" FontWeight="SemiBold" Foreground="#6E6E73" HorizontalAlignment="Center" Margin="0,12,0,0"/>
           </StackPanel>
         </Border>
@@ -422,7 +422,7 @@
                 <StackPanel>
                   <DockPanel>
                     <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="11" Background="#E6F1FD" Margin="0,0,16,0">
-                      <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#0071E3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Path Data="M2,6 a2.5,2.5 0 0 1 2.5,-2.5 h5.2 l2.3,2.6 h9.5 a2.5,2.5 0 0 1 2.5,2.5 v9.9 a2.5,2.5 0 0 1 -2.5,2.5 h-17 a2.5,2.5 0 0 1 -2.5,-2.5 z" Fill="#0071E3" Width="24" Height="19" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="Bold"/>
@@ -442,7 +442,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Foreground="#6E6E73" FontSize="13" TextWrapping="Wrap" LineHeight="20" Margin="14,0,14,0"
-                   Text="모음 폴더에는 인증서와 로그인 정보도 들어 있어요. 다른 사람에게 주지 마세요. 완전히 지우면 휴지통에도 남지 않아 되돌릴 수 없지만, 전문 복구 프로그램까지 막아 주지는 못해요."/>
+                   Text="모음 폴더에는 인증서와 로그인 정보도 들어 있어요. 다른 사람에게 주지 마세요.&#x0a;완전히 지우면 휴지통에도 남지 않아 되돌릴 수 없어요. 다만 전문 복구 프로그램까지 막아 주지는 못해요."/>
       </StackPanel>
     </ScrollViewer>
 
@@ -450,7 +450,7 @@
     <ScrollViewer x:Name="P4" Visibility="Collapsed" Margin="0,40,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel Margin="40,12,40,24" MaxWidth="820">
         <TextBlock Style="{StaticResource H}" Text="내가 따로 깐 프로그램"/>
-        <TextBlock Style="{StaticResource Sub}" Text="프로그램은 자동으로 지우지 않아요. 아래 목록을 보고, 윈도우의 「앱」 화면에서 내가 깐 것만 하나씩 지워 주세요. 표시는 이름으로 짐작한 것이라 틀릴 수 있어요."/>
+        <TextBlock Style="{StaticResource Sub}" Text="프로그램은 자동으로 지우지 않아요. 윈도우의 「앱」 화면에서 내가 깐 것만 하나씩 지워 주세요.&#x0a;표시는 이름으로 짐작한 것이라 틀릴 수 있어요."/>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
           <Button x:Name="OpenApps" Style="{StaticResource Primary}" Content="윈도우 「앱」 화면 열기"/>
         </StackPanel>

@@ -169,8 +169,8 @@ namespace PcClean
             El<TextBlock>("VersionText").Text = "버전 " + Build.Version;
             El<TextBlock>("RealTitle").Text = Build.AllowRealClean ? "내 컴퓨터 정리하기" : "내 컴퓨터 살펴보기";
             El<TextBlock>("RealText").Text = Build.AllowRealClean
-                ? "내 파일과 로그인을 한 폴더로 모아요. 모은 뒤에도 지우기 전까지는 되돌릴 수 있어요."
-                : "무엇이 있는지 찾아서 보여 주기만 해요. 파일을 옮기거나 지우지 않아요.";
+                ? "내 파일과 로그인을 한 폴더로 모아요.\n지우기 전까지는 되돌릴 수 있어요."
+                : "무엇이 있는지 찾아서 보여 주기만 해요.\n파일을 옮기거나 지우지 않아요.";
             El<Button>("GoPractice").Click += delegate { Choose(true); };
             El<Button>("GoReal").Click += delegate { Choose(false); };
 
@@ -218,7 +218,7 @@ namespace PcClean
                 : Env.Real();
             if (!practiceMode && Outside.RunsFromOutside(e))
             {
-                Tell("바탕화면에 복사해서 열어 주세요", "지금은 이 프로그램을 드라이브나 USB에서 바로 열었어요. 드라이브를 떼는 순간 프로그램도 함께 사라져요.\n\n프로그램 파일을 바탕화면에 복사한 다음, 바탕화면에 있는 것을 다시 열어 주세요.");
+                Tell("바탕화면에 복사해서 열어 주세요", "지금은 이 프로그램을 드라이브나 USB에서 바로 열었어요.\n드라이브를 떼는 순간 프로그램도 함께 사라져요.\n\n프로그램 파일을 바탕화면에 복사한 다음,\n바탕화면에 있는 것을 다시 열어 주세요.");
                 return;
             }
             env = e; practice = practiceMode; vault = new Vault(env);
@@ -236,7 +236,7 @@ namespace PcClean
             box.Background = practice ? B("#E4F6E9") : B("#E6F1FD");
             mt.Foreground = mx.Foreground = practice ? B("#1D7A36") : B("#0058B0");
             mt.Text = practice ? "연습 모드" : look ? "살펴보기" : "내 컴퓨터";
-            mx.Text = practice ? "가짜 파일이에요. 마음껏 눌러 보세요." : look ? "찾아서 보여 주기만 해요. 옮기거나 지우지 않아요." : "모은 것은 지우기 전까지 되돌릴 수 있어요.";
+            mx.Text = practice ? "가짜 파일이에요.\n마음껏 눌러 보세요." : look ? "찾아서 보여 주기만 해요.\n옮기거나 지우지 않아요." : "모은 것은 지우기 전까지\n되돌릴 수 있어요.";
 
             string[][] todo = {
                 new[] { "윈도우에서 내 계정 연결 끊기", "설정 → 계정에서 내 이메일·학교 계정을 지워요." },
@@ -432,7 +432,7 @@ namespace PcClean
             if (!Ready) { Show(1); return; }
             List<Target> c = Chosen();
             if (c.Count == 0) return;
-            Ask(c.Count + "가지를 한 폴더로 모을까요?", "아직 지우지는 않아요. 다음 화면에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
+            Ask(c.Count + "가지를 한 폴더로 모을까요?", "아직 지우지는 않아요.\n다음 화면에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
             {
                 Work("모으는 중이에요", delegate { return vault.Move(c, null); }, delegate(object o)
                 {
@@ -515,7 +515,7 @@ namespace PcClean
 
         public void RestoreBox(string session)
         {
-            Ask("모두 제자리로 되돌릴까요?", "모아 둔 파일이 원래 있던 곳으로 돌아가요. 같은 이름이 이미 있으면 덮어쓰지 않고 이름 뒤에 「되돌림」을 붙여요.", "되돌리기", false, null, delegate
+            Ask("모두 제자리로 되돌릴까요?", "모아 둔 파일이 원래 있던 곳으로 돌아가요.\n같은 이름이 이미 있으면 덮어쓰지 않고,\n이름 뒤에 「되돌림」을 붙여요.", "되돌리기", false, null, delegate
             {
                 Work("되돌리는 중이에요", delegate { return vault.Restore(session); }, delegate(object o)
                 {
@@ -528,7 +528,7 @@ namespace PcClean
 
         public void PurgeBox(string session)
         {
-            Ask("완전히 지울까요?", "휴지통에도 남지 않아서 되돌릴 수 없어요. 필요한 파일은 먼저 USB에 복사해 주세요.", "완전히 지우기", true, "지우기", delegate
+            Ask("완전히 지울까요?", "휴지통에도 남지 않아서 되돌릴 수 없어요.\n필요한 파일은 먼저 USB에 복사해 주세요.", "완전히 지우기", true, "지우기", delegate
             {
                 Work("지우는 중이에요", delegate { return vault.Purge(session); }, delegate(object o)
                 {

@@ -15,6 +15,7 @@ public static class Shots
     static int bad = 0, good = 0;
     static readonly List<Action> script = new List<Action>();
     static readonly DateTime began = DateTime.Now;
+    static readonly List<string> planted = new List<string>();
 
     static void Ok(bool c, string what) { if (c) good++; else { bad++; Console.WriteLine("실패: " + what); } }
     static void Snap(string name) { w.Snap(Path.Combine(dir, name + ".png")); Console.WriteLine((DateTime.Now - began).TotalSeconds.ToString("0.0") + "s " + name); }
@@ -62,17 +63,27 @@ public static class Shots
         Do(delegate { Snap("13-직접할일"); string root = w.TestEnv.PracticeRoot; w.Close(); Ok(!Directory.Exists(root), "닫으면 연습 폴더가 사라진다"); });
 
         // 진짜 컴퓨터
-        Do(delegate { w = new MainWindow(); w.Show(); w.Choose(false); });
+        Do(delegate
+        {
+            if (Build.AllowRealClean && ci)
+            {
+                // 시험용 컴퓨터의 진짜 바탕화면·문서에 시험 파일을 놓아요.
+                Env real = Env.Real();
+                foreach (string f in new[] { Path.Combine(real.Desktop, "화면시험", "활동지.hwp"), Path.Combine(real.Documents, "화면시험.xlsx") })
+                { Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllBytes(f, new byte[4096]); planted.Add(f); }
+            }
+            w = new MainWindow(); w.Show(); w.Choose(false);
+        });
         Do(delegate { Ok(w.Page == 1, "내 컴퓨터로 들어감: " + (w.SheetOpen ? w.SheetText : "")); Snap("14-내컴퓨터-떼어내기"); w.Promise(); w.GoTo(2); });
         Do(delegate { Snap("15-내컴퓨터-골라서모으기"); Ok(w.NextEnabled == (Build.AllowRealClean && w.RowCount > 0), "살펴보기판은 모으기 단추가 꺼져 있다"); });
         if (Build.AllowRealClean && ci)
         {
             Do(delegate { w.PressNext(); });
             Do(delegate { w.PressOk(); });
-            Do(delegate { Ok(w.Page == 3 && w.BoxPaths().Count == 1, "진짜로 모음: " + w.SheetText); Console.WriteLine(w.SheetText); Snap("16-내컴퓨터-모았어요"); w.PressOk(); });
+            Do(delegate { Ok(w.Page == 3 && w.BoxPaths().Count == 1 && planted.All(f => !File.Exists(f)), "진짜로 모음: " + w.SheetText); Console.WriteLine(w.SheetText); Snap("16-내컴퓨터-모았어요"); w.PressOk(); });
             Do(delegate { w.RestoreBox(w.BoxPaths()[0]); });
             Do(delegate { w.PressOk(); });
-            Do(delegate { Ok(w.BoxPaths().Count == 0, "진짜로 되돌림: " + w.SheetText); Console.WriteLine(w.SheetText); w.PressOk(); });
+            Do(delegate { Ok(w.BoxPaths().Count == 0 && planted.All(File.Exists), "진짜로 되돌림: " + w.SheetText); Console.WriteLine(w.SheetText); w.PressOk(); });
         }
         Do(delegate { w.Close(); });
 
