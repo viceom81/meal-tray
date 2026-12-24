@@ -300,6 +300,7 @@ let XPICS = {};
 export function setPics(p) { XPICS = p && typeof p === 'object' ? { ...p } : {}; }
 export function picOf(word) {
   const x = XPICS[word];
+  try { const o = globalThis.HangulWordPics.resolve({ word, pic: typeof x === 'string' ? x : '' }); if (o.by === 'draw') return o.val; if (o.by === 'file') return `<img src="${esc(o.val)}" alt="${esc(word)}" loading="eager" decoding="sync">`; } catch (e) { /* 활동과 같은 그림(hangul/js/word-pics.js)이 없으면 아래 예전 그림 */ }
   if (typeof x === 'string' && x) return x.includes('<') ? x : `<img src="${esc(x)}" alt="${esc(word)}" loading="eager" decoding="sync">`;
   try { const E = globalThis.JMHangulWords; if (E && typeof E.pic === 'function') { const h = E.pic(word); if (typeof h === 'string' && h.includes('<') && !/글자 동그라미|data-fallback/.test(h)) return h; } } catch (e) { /* 아래 기본 그림 */ }
   if (PICS[word]) return PICS[word];
