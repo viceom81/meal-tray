@@ -95,8 +95,8 @@
       .hgv2-pic-wrap {
         width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
       }
-      .hgv2-pic-wrap img { width: 100%; height: 100%; object-fit: cover; }
-      .hgv2-pic-wrap svg { width: 82%; height: 82%; }
+      .hgv2-pic-wrap img { width: 100%; height: 100%; object-fit: contain; }
+      .hgv2-pic-wrap svg:not(.wp) { width: 82%; height: 82%; }
     `;
     (document.head || document.documentElement).appendChild(s);
   }
@@ -131,6 +131,9 @@
           word: w,
           say: obj.say || w,
           pic: obj.pic || obj.img || '',
+          photo: obj.photo || '',
+          tag: obj.tag || '',
+          sourceLabel: obj.sourceLabel || '',
           emoji: obj.emoji || CW.emojiFor(w),
           aac: obj.aac || CW.aacFor(w),
           source: obj.source || src || options.source || 'board'
@@ -180,6 +183,10 @@
     const lv0 = Math.round(+options.level || +rec.level || 0);
     if (lv0 >= 1 && lv0 <= 3) settings = Object.assign({}, settings, { supportLevel: lv0 });
     if (+rec.hintSec >= 3 && +rec.hintSec <= 60) settings = Object.assign({}, settings, { hintSec: +rec.hintSec });
+    // 도움(촉구) 정도(js/help.js). 옛 hangul-flip.js 가 이 파일만 새로 받은 화면이면 예전과 똑같이 움직여요
+    const HH = global.HangulHelp;
+    const helpPlan = wrongs => HH ? HH.plan(settings.help, settings.hintSec, wrongs) : { glow: Math.max(3, settings.hintSec || 6) * 1000, dim: Math.max(3, settings.hintSec || 6) * 1000 + 3500, say: false };
+    const ghostFor = lv => HH ? HH.ghostOn(settings.help, lv) : lv === 1;
     let soundOn = options.soundOn ? !!options.soundOn() : true; // 🔊 단추는 이번에 연 동안만(한 번 끈 것이 계속 남지 않게)
     HE.Audio.setEnabled(soundOn);
 
@@ -225,6 +232,7 @@
           </div>
           <div class="hgv2-bar-r">
             <span class="hgv2-collect-pill" id="hgv2CollectBadge">🌟 모은 낱말 0개</span>
+            ${HH ? '<button type="button" class="btn outline-coral sm" data-a="help">🙋 도움</button>' : ''}
             <button type="button" class="btn outline-coral sm" data-a="demo">👀 시범</button>
             <a class="hgv2-app-link" href="${esc(hangulAppUrl)}" target="_blank" rel="noopener">📖 전체 앱</a>
             <button type="button" class="circle-btn sm" data-a="snd" aria-label="소리 켜기 끄기">${soundOn ? '🔊' : '🔇'}</button>
@@ -267,6 +275,12 @@
           </aside>
         </main>
       </div>
+      <div class="hp-back" id="hgv2Help" role="dialog" aria-modal="true" aria-label="도움 정하기" hidden>
+        <div class="hp-box">
+          <div class="hp-head"><h2>🙋 도움 정하기</h2><button type="button" class="btn primary" data-a="helpclose">다 됐어요</button></div>
+          <div id="hgv2HelpBody"></div>
+        </div>
+      </div>
     `;
 
     host.appendChild(root);
@@ -282,7 +296,7 @@
       si: 0,
       todo: [],
       filled: { c: '', v: '', f: '' },
-      showGhost: (settings.supportLevel || 1) === 1,
+      showGhost: ghostFor(settings.supportLevel || 1),
       busy: false,
       timers: [],
       totalSlots: 0,
@@ -308,10 +322,13 @@
       root.querySelectorAll('[data-in]').forEach(b => b.classList.toggle('active', b.dataset.in === (settings.inputMode || 'tile')));
     }
 
+    // 「글자 안 비추기」로 정했으면 답이 되는 낱말 글도 가려요(👁️ 보기를 누르면 보여요)
+    function hideWord() { return !state.showGhost && !!HH && HH.clean(settings.help).ghost === 'off'; }
+
     function renderWordStrip() {
       const strip = q('#hgv2WordStrip');
       strip.innerHTML = state.words.map((w, i) =>
-        `<button type="button" class="hgv2-wtab${i === state.wi ? ' active' : ''}${state.doneSet.has(i) ? ' done' : ''}" data-wi="${i}">${state.doneSet.has(i) ? '✓ ' : ''}${esc(w.word)}</button>`
+        `<button type="button" class="hgv2-wtab${i === state.wi ? ' active' : ''}${state.doneSet.has(i) ? ' done' : ''}" data-wi="${i}">${state.doneSet.has(i) ? '✓ ' : ''}${esc(hideWord() && !state.doneSet.has(i) ? `${i + 1}번` : w.word)}</button>`
       ).join('');
       strip.onclick = e => {
         const b = e.target.closest('[data-wi]');
@@ -322,6 +339,7 @@
     }
 
     function picMarkup(item) {
+      if (global.HangulWordPics) return global.HangulWordPics.html(item); // 낱말에 맞는 그림은 js/word-pics.js 한 곳에서 정해요(점검: hangul/check/)
       if (item.pic) {
         if (/^\s*</.test(item.pic)) return item.pic;
         return `<img src="${esc(item.pic)}" alt="${esc(item.word)}">`;
@@ -336,6 +354,7 @@
       if (!item) return;
       state.syls = HE.syllables(item.word);
       state.si = 0;
+      if (HH && HH.clean(settings.help).ghost !== 'auto') state.showGhost = ghostFor(settings.supportLevel || 1); // 「보기」로 잠깐 연 것은 그 낱말까지만
       q('#hgv2DoneBar').hidden = true;
       q('#hgv2Pic').innerHTML = picMarkup(item);
       q('#hgv2Meta').textContent = `${state.wi + 1} / ${state.words.length}번째`;
@@ -419,7 +438,7 @@
       } else if (state.filled.c) {
         banner.textContent = `🔊 ${HE.blendText(state.filled.c, '', '')}`;
       } else {
-        banner.textContent = `🔊 「${state.words[state.wi].word}」의 ${state.si + 1}번째 글자`;
+        banner.textContent = hideWord() ? `🔊 ${state.si + 1}번째 글자` : `🔊 「${state.words[state.wi].word}」의 ${state.si + 1}번째 글자`;
       }
     }
 
@@ -441,7 +460,7 @@
           `<button type="button" class="pad-key ${role}" data-j="${esc(j)}">${esc(j)}</button>`
         ).join('')}</div></div>`;
       } else {
-        const pool = HE.makeTilePool(role, ans, 4);
+        const pool = HE.makeTilePool(role, ans, HH ? HH.clean(settings.help).tiles : 4);
         host.innerHTML = `<div class="tile-grid-2x2">${pool.map(j =>
           `<button type="button" class="jamo-tile role-${role}" data-j="${esc(j)}">${esc(j)}</button>`
         ).join('')}</div>`;
@@ -458,16 +477,17 @@
       clearTimers();
       const ans = curAns();
       if (!ans) return;
-      const ms = Math.max(3, settings.hintSec || 6) * 1000;
-      later(() => {
+      const p = helpPlan(state.slotWrong);
+      if (p.glow != null) later(() => {
         const t = root.querySelector(`#hgv2Tiles [data-j="${ans}"]`);
         if (t) t.classList.add('hint-glow');
-      }, ms);
-      later(() => {
+      }, p.glow);
+      if (p.say) later(() => say(HE.soundOf(ans, curRole()) || ans), Math.max(1300, p.glow));
+      if (p.dim != null) later(() => {
         root.querySelectorAll('#hgv2Tiles [data-j]').forEach(el => {
           if (el.dataset.j !== ans) el.classList.add('hint-dim');
         });
-      }, ms + 3500);
+      }, p.dim);
     }
 
     function onTap(jamo, btn) {
@@ -509,6 +529,7 @@
         state.missed[ans] = (state.missed[ans] || 0) + 1;
         if (soundOn && typeof options.chime !== 'function') HE.Audio.softBump(); // 상황판이 소리를 맡으면(음소거 포함) 따로 내지 않아요
         if (btn) { btn.classList.remove('wrong-shake'); void btn.offsetWidth; btn.classList.add('wrong-shake'); }
+        if (HH && HH.clean(settings.help).wrong === state.slotWrong) armHint(); // 정한 만큼 틀리면 기다리지 않고 바로 도와요
       }
     }
 
@@ -565,7 +586,26 @@
       }
     }
 
-    function onKey(e) { if (e.key === 'Escape') close(); }
+    function openHelp() {
+      if (state.busy || !HH) return;
+      clearTimers();
+      q('#hgv2Help').hidden = false;
+      HH.panel(q('#hgv2HelpBody'), { help: settings.help, sec: settings.hintSec, onChange: (help, sec) => {
+        ST.saveSettings({ help, hintSec: sec });
+        settings = Object.assign({}, settings, { help, hintSec: sec });
+        try { global.JMHangulFlip.saveRec({ hintSec: sec }); } catch (x) {} // 관리 화면 「힌트 대기 시간」과 같은 값
+      } });
+      q('[data-a="helpclose"]').focus();
+    }
+    function closeHelp() {
+      q('#hgv2Help').hidden = true;
+      if (!state.words.length || !q('#hgv2DoneBar').hidden) return; // 낱말을 다 만든 뒤면 다음 낱말부터 바뀌어요
+      state.showGhost = ghostFor(settings.supportLevel || 1);
+      syncGhost(); startSyl();
+    }
+    function syncGhost() { q('[data-a="ghost"]').textContent = state.showGhost ? '👁️ 숨기기' : '👁️ 보기'; renderWordStrip(); }
+
+    function onKey(e) { if (e.key !== 'Escape') return; if (!q('#hgv2Help').hidden) closeHelp(); else close(); }
     document.addEventListener('keydown', onKey);
 
     root.addEventListener('click', e => {
@@ -575,8 +615,9 @@
         ST.saveSettings({ supportLevel: lv });
         settings = Object.assign({}, settings, { supportLevel: lv });
         try { global.JMHangulFlip.saveRec({ level: lv }); } catch (x) {}
-        state.showGhost = lv === 1;
+        state.showGhost = ghostFor(lv);
         syncQuickBtns();
+        syncGhost();
         startSyl();
         return;
       }
@@ -591,7 +632,9 @@
       const act = e.target.closest('[data-a]');
       if (!act) return;
       const a = act.dataset.a;
-      if (a === 'close') close();
+      if (a === 'help') openHelp();
+      else if (a === 'helpclose') closeHelp();
+      else if (a === 'close') close();
       else if (a === 'snd') {
         soundOn = !soundOn;
         HE.Audio.setEnabled(soundOn);
@@ -601,7 +644,7 @@
         if (it) say(it.say || it.word);
       } else if (a === 'ghost') {
         state.showGhost = !state.showGhost;
-        act.textContent = state.showGhost ? '👁️ 숨기기' : '👁️ 보기';
+        syncGhost();
         renderSyls();
         renderFrame();
       } else if (a === 'next') {
