@@ -340,7 +340,8 @@ export function bellTable(course, date) { // date 를 주면 요일마다 마지
   let src, t = '';
   if (B && B.tables) {
     t = (B.courseTable || {})[ci.shared] || ci.bell;
-    if (B.gradeGroup) { const c = getClass(); if (c && c.course === ci.id && B.gradeGroup[c.grade]) t = B.gradeGroup[c.grade]; } // 학년군마다 점심 자리가 다른 학교(배봉초): 우리 반 학년으로
+    if (B.room && B.tables[B.room]) t = B.room; // 선생님이 「시정표 설정」에서 이 교실 시정표를 골랐으면 그것(정문이 아닌 학교만, docs/bell-set.md)
+    else if (B.gradeGroup) { const c = getClass(); if (c && c.course === ci.id && B.gradeGroup[c.grade]) t = B.gradeGroup[c.grade]; } // 학년군마다 점심 자리가 다른 학교(배봉초): 우리 반 학년으로
     src = (B.tables[t] || []).map((r) => [r.from, r.to, r.label, r.kind]);
   }
   if (!src || !src.length) src = BELL_FALLBACK[ci.bell];
