@@ -62,7 +62,7 @@ for(const lv of L.LEVELS)for(let u=1;u<=6;u++)for(let seed=1;seed<=200;seed++){
 // 힌트 내용 예
 ok(/6을 가리켜요. 30분/.test(L.hintLines({type:'read',h:3,m:30})[0]),'hint 30');
 ok(/12를 가리켜요. 정각/.test(L.hintLines({type:'read',h:3,m:0})[0]),'hint 0');
-ok(/2에서 출발했어요/.test(L.hintLines({type:'read',h:2,m:50})[1]),'hint depart');
+ok(/짧은바늘은 2 영역에 있어요/.test(L.hintLines({type:'read',h:2,m:50})[1]),'hint depart');
 ok(/8시 5분 전/.test(L.hintLines({type:'readBefore',h:7,m:55})[1]),'hint before');
 console.log('문제 수 '+nq+' · 통과 '+pass+' · 실패 '+fail);
 process.exit(fail?1:0);
