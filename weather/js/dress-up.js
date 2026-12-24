@@ -5,9 +5,11 @@
  *   ② 누가 나갈까요  정이 · 무니 (+ 남학생 율이 · 여학생 별이: config.js dressUp.kids) (선생님 설정에서 이 단계를 건너뛸 수 있어요)
  *   ③ 현관에서 고르기  옷걸이 · 옷 서랍 · 신발장 · 우산꽂이 · 소품 바구니에서 눌러(또는 끌어) 입혀요. 다시 누르면 벗어요.
  *   ④ 밖으로 나가요  벌점·X 없이 장면으로: 추우면 덜덜, 비에 젖으면 물방울, 알맞으면 웃으며 「딱 좋아요!」 + 칭찬 소리
- *   선생님(왼쪽 위 톱니): 한 번에 보일 옷 4개 / 8개 / 전체 · 연습 날씨(비·눈·폭염·한파·미세먼지·천둥번개·안개·황사) · 고르기 단계 · 정답 보기
+ *   ③-2 순서대로 입어요(선택)  창밖 보기에서 「순서대로 입어요」를 누르면 옷 입는 순서를 배워요 — js/dress-order.js(누를 때만 받아요)
+ *   날씨 바꾸기(오른쪽 위 날씨 이름표 · 창밖 보기 단추): 날씨와 기온을 골라 연습해요. 연습 날씨는 저장하지 않아요 — 다시 열면 늘 오늘 날씨예요.
+ *   선생님(왼쪽 위 톱니): 한 번에 보일 옷 4개 / 8개 / 전체 · 연습 날씨(비·눈·폭염·한파·미세먼지·천둥번개·안개·황사·바람) · 고르기 단계 · 정답 보기
  * 정답은 늘 마스코트 규칙(JMOutfitKit.plan → JMOutfit.compute, config.js mascotOutfit) — 판단은 js/dress-rules.js.
- * 결과는 저장하지 않아요(개인정보 없음). 설정(수준·연습 날씨·캐릭터)만 이 기기에 저장해요.
+ * 결과는 저장하지 않아요(개인정보 없음). 설정(수준·캐릭터·순서 활동)만 이 기기에 저장해요.
  * 점검: ?dressup=1(바로 열기) · ?mockweather=clear|rain|snow|heat|coldwave|dust|thunder|fog|yellowdust · ?dresschar=boy|girl|j|m · ?dresslevel=4|8|all
  *
  *   JMDressUp.open(container, { speak(text), chime(), onClose }) → { close, state, go(phase) }
@@ -32,13 +34,13 @@
   var WXICON = {
     clear: 'img/kma/kma_01_clear.png', cloudy: 'img/kma/kma_02_mostly_cloudy.png', overcast: 'img/kma/kma_03_cloudy.png', rain: 'img/kma/kma_04_rain.png', heavy: 'img/kma/kma_08_shower.png',
     snow: 'img/kma/kma_07_snow.png', thunder: 'img/dressup/wx_thunder.svg', fog: 'img/dressup/wx_fog.svg', dust: 'img/dressup/wx_finedust.svg', yellowdust: 'img/dressup/wx_yellowdust.svg',
-    heat: 'img/dressup/wx_heatwave.svg', coldwave: 'img/dressup/wx_coldwave.svg'
+    heat: 'img/dressup/wx_heatwave.svg', coldwave: 'img/dressup/wx_coldwave.svg', wind: 'img/icons/weather_06_wind.png'
   };
-  var MOCKICON = { clear: 'clear', rain: 'rain', snow: 'snow', heat: 'heat', coldwave: 'coldwave', dust: 'dust', thunder: 'thunder', fog: 'fog', yellowdust: 'yellowdust' };
+  var MOCKICON = { clear: 'clear', rain: 'rain', snow: 'snow', heat: 'heat', coldwave: 'coldwave', dust: 'dust', thunder: 'thunder', fog: 'fog', yellowdust: 'yellowdust', wind: 'wind' };
   // 말: 옷마다 다른 입는 동사(국어 3~4 나 14단원) — 옷은 입어요, 신발·양말·장화·샌들은 신어요, 모자·털모자·우산·마스크·선글라스는 써요,
   //   장갑은 껴요, 목도리·스카프는 둘러요. 벗길 때는 모두 「벗어요」(장갑·모자도), 우산만 「접어요」. 부채·음료수·핫팩은 들어요/내려놓아요.
   var VERB = { wear: ['입어요', '벗어요'], shoe: ['신어요', '벗어요'], hat: ['써요', '벗어요'], umb: ['써요', '접어요'], glove: ['껴요', '벗어요'], wrap: ['둘러요', '벗어요'], put: ['해요', '벗어요'], hold: ['들어요', '내려놓아요'] };
-  var VKIND = { boots: 'shoe', winterboots: 'shoe', sandals: 'shoe', socks: 'shoe', gloves: 'glove', sunhat: 'hat', beanie: 'hat', mask: 'hat', sunglasses: 'hat', umbrella: 'umb', scarf: 'wrap', scarf_thin: 'wrap', earmuffs: 'put', fan: 'hold', drink: 'hold', handwarmer: 'hold',
+  var VKIND = { boots: 'shoe', winterboots: 'shoe', sandals: 'shoe', socks: 'shoe', sneakers: 'shoe', gloves: 'glove', sunhat: 'hat', beanie: 'hat', mask: 'hat', sunglasses: 'hat', umbrella: 'umb', scarf: 'wrap', scarf_thin: 'wrap', earmuffs: 'put', fan: 'hold', drink: 'hold', handwarmer: 'hold',
     hairband_flower_pink: 'put', hairband_flower_yellow: 'put', hairband_ribbon: 'put' };   // 머리띠는 해요 · 벗어요
   // 이름 + 조사: 율이가/율이는/율이를, 별이가/별이는/별이를, 정이가, 무니가 (받침 있는 이름이면 「이」를 붙여 불러요)
   function jong(w) { var c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; }
@@ -85,15 +87,16 @@
   ];
   // 입히는 동작: 윗옷·겉옷은 위에서 아래로, 바지는 아래에서 위로, 신발은 발밑에서, 모자는 위에서, 장갑은 손에, 목도리는 감기고, 우산은 손에 쥐어요
   var MOTION = { tshirt: 'top', longsleeve: 'top', knit: 'top', jacket: 'top', cardigan: 'top', windbreaker: 'top', jumper: 'top', trench: 'top', coat: 'top', padding: 'top', raincoat: 'top', vest: 'top',
-    pants: 'bottom', shorts: 'bottom', skirt: 'bottom', boots: 'feet', winterboots: 'feet', sandals: 'feet', socks: 'feet',
+    pants: 'bottom', shorts: 'bottom', skirt: 'bottom', boots: 'feet', winterboots: 'feet', sandals: 'feet', socks: 'feet', sneakers: 'feet',
     sunhat: 'hat', beanie: 'hat', earmuffs: 'hat', hairband_flower_pink: 'hat', hairband_flower_yellow: 'hat', hairband_ribbon: 'hat', mask: 'face', sunglasses: 'face', gloves: 'hand', fan: 'hand', drink: 'hand', handwarmer: 'hand', scarf: 'wrap', scarf_thin: 'wrap', umbrella: 'umb' };
   var SPLIT_ICON = ['gloves'];
   var ON_BODY = ['sandals'];     // 끈만 있는 옷(샌들)은 맨발 위에 얹어 보여 줘요(기본 몸 그림을 함께 잘라서)
   function cardSvg(M, k, Cd, crop, cls) {
     var v = Cd.vb, vb = M.vb.split(/[\s,]+/).map(Number);
     return '<svg class="' + cls + '" viewBox="' + crop.map(function (n) { return (+n).toFixed(1); }).join(' ') + '" aria-hidden="true">' +
+      (Cd.sheet ? '<image href="' + Cd.src + '" x="0" y="0" width="' + vb[2] + '" height="' + vb[3] + '"/></svg>' :   // 입는 그림을 그대로 쓰는 카드(다시 받지 않아요)
       (ON_BODY.indexOf(k) >= 0 && M.base ? '<image href="' + M.base + '" x="0" y="0" width="' + vb[2] + '" height="' + vb[3] + '"/>' : '') +
-      '<image href="' + Cd.src + '" x="' + v[0] + '" y="' + v[1] + '" width="' + v[2] + '" height="' + v[3] + '"/></svg>';
+      '<image href="' + Cd.src + '" x="' + v[0] + '" y="' + v[1] + '" width="' + v[2] + '" height="' + v[3] + '"/></svg>');
   }   // 율이·별이 옷 칸: 양손에 떨어져 있는 옷은 한 짝만 크게
   var SMALL_ICON = ['gloves', 'sunglasses', 'fan', 'drink', 'handwarmer', 'earmuffs', 'sunhat'];   // 손에 드는 것·작은 소품은 그림 아이콘이 더 잘 보여요
   function iyeyo(w) { return w + (jong(w) ? '이에요' : '예요'); }
@@ -113,14 +116,14 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function loadSet() {
-    var d = { level: 8, wx: 'real', who: CHARS[0].id, pick: true, card: true, order: true };
-    try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); if ([4, 8, 'all'].indexOf(o.level) >= 0) d.level = o.level; if (o.wx === 'real' || R.mockOf(o.wx)) d.wx = o.wx; if (CHARS.some(function (c) { return c.id === o.who; })) d.who = o.who; if (o.pick === false) d.pick = false; if (o.card === false) d.card = false; if (o.order === false) d.order = false; } catch (e) {}
+    var d = { level: 8, wx: 'real', who: CHARS[0].id, pick: true, card: true, order: true, wt: '', olv: 1, how: true };
+    try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); if ([4, 8, 'all'].indexOf(o.level) >= 0) d.level = o.level; if (CHARS.some(function (c) { return c.id === o.who; })) d.who = o.who; if (o.pick === false) d.pick = false; if (o.card === false) d.card = false; if (o.order === false) d.order = false; if ([1, 2, 3].indexOf(o.olv) >= 0) d.olv = o.olv; if (o.how === false) d.how = false; } catch (e) {}
     var mw = Q.get('mockweather'); if (mw && R.mockOf(mw)) { d.wx = mw; d.mockQ = true; }
     var dc = Q.get('dresschar'); if (dc && CHARS.some(function (c) { return c.id === dc; })) d.who = dc;
     var dl = Q.get('dresslevel'); if (dl) d.level = dl === 'all' ? 'all' : +dl === 4 ? 4 : 8;
     return d;
   }
-  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify({ level: s.level, wx: s.mockQ ? 'real' : s.wx, who: s.who, pick: s.pick, card: s.card, order: s.order })); } catch (e) {} }
+  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify({ level: s.level, who: s.who, pick: s.pick, card: s.card, order: s.order, olv: s.olv, how: s.how })); } catch (e) {} }
 
   // ── 캐릭터 그림(manifest) ──
   //   img/dressup/chars/manifest.json (율이·별이 레이어 SVG). 못 읽으면 임시 실루엣(ART.PLACEHOLDER).
@@ -147,7 +150,7 @@
       o.over = (c.overlays || []).filter(function (v) { return v && v.file && v.always !== false; }).map(function (v) { return { id: v.id, src: srcOf(v.file, base), z: +v.z || 0 }; });
       // 크게 보기 카드(몸 없이 옷만 · 몸과 같은 좌표의 viewBox): manifest.cards.{yul|byeol}.{옷} = { file, vb }
       var CK = m.cards && (m.cards[key] || m.cards[c.aliasOf] || m.cards[KEYS[id][1]]); o.cards = {};
-      if (CK) Object.keys(CK).forEach(function (k) { var e = CK[k]; if (e && e.file && e.vb && e.vb.length === 4) o.cards[k] = { src: srcOf(e.file, base), vb: e.vb.map(Number) }; });
+      if (CK) Object.keys(CK).forEach(function (k) { var e = CK[k]; if (e && e.file && e.vb && e.vb.length === 4) o.cards[k] = { src: srcOf(e.file, base), vb: e.vb.map(Number), sheet: !!e.sheet }; });
       res[id] = o;
     });
     return res;
@@ -211,7 +214,7 @@
       '<header class="du-head">' +
       '<button type="button" class="du-round du-gear" data-act="settings" data-say="선생님 설정" aria-label="선생님 설정">' + GEAR_SVG + '</button>' +
       '<div class="du-title"><b class="du-ttl" aria-live="polite"></b><span class="du-steps" aria-hidden="true"></span></div>' +
-      '<span class="du-badge" role="status"></span>' +
+      '<button type="button" class="du-badge" data-act="wxpick"></button>' +
       '<button type="button" class="du-round" data-act="say" data-say="" aria-label="다시 듣기">' + SAY_SVG + '</button>' +
       '<button type="button" class="du-round du-x" data-act="close" data-say="닫기" aria-label="닫기">' + X_SVG + '</button>' +
       '</header><main class="du-body"></main><div class="du-panel" hidden></div></div>';
@@ -230,7 +233,7 @@
 
     // ── 오늘 날씨(또는 연습 날씨) ──
     function computePlan() {
-      var p = set.wx === 'real' ? K.plan(global.JM_ENV, null, true) : R.mockPlan(set.wx);
+      var p = set.wx === 'real' ? K.plan(global.JM_ENV, null, true) : R.mockPlan(set.wx, set.wt);
       if (set.wx === 'real') p.env = global.JM_ENV || p.env || {};
       st.plan = p; st.sky = R.sky(p); st.cat = R.cat4(p);
       st.season = (p.info && p.info.season) || 'winter';
@@ -239,7 +242,8 @@
     function badge() {
       var b = $('.du-badge'), M = R.mockOf(set.wx);
       b.className = 'du-badge ' + (M ? 'practice' : 'today');
-      b.innerHTML = M ? '<img src="' + V(WXICON[MOCKICON[M.id]]) + '" alt="">연습 날씨 · ' + esc(M.label) : '<img src="' + V(WXICON[st.sky.kind] || WXICON.clear) + '" alt="">오늘 날씨';
+      b.innerHTML = M ? '<img src="' + V(WXICON[MOCKICON[M.id]]) + '" alt=""><span>연습 날씨 · ' + esc(M.label) + '</span><em>바꾸기</em>' : '<img src="' + V(WXICON[st.sky.kind] || WXICON.clear) + '" alt=""><span>오늘 날씨</span><em>바꾸기</em>';
+      b.dataset.say = '날씨 바꾸기'; b.setAttribute('aria-label', (M ? '연습 날씨 ' + M.label : '오늘 날씨') + ' · 날씨 바꾸기');
     }
     function title(t, n) {
       $('.du-ttl').textContent = t;
@@ -256,7 +260,7 @@
       var face = mood === 'cold' || mood === 'wet' || mood === 'dust' || mood === 'fog' ? 'cold' : mood === 'hot' ? 'hot' : 'smile';
       if (M.faces[face] || M.faces.smile) list.push({ z: M.faceZ, s: M.faces[face] || M.faces.smile, cls: 'du-face' });
       var shoes = !items.some(function (k) { return R.SHOES.indexOf(k) >= 0; });
-      if (shoes) ['socks', 'sneakers'].forEach(function (l) { if (M.layer[l]) list.push({ z: M.layer[l].z, s: M.layer[l].src, k: l }); });   // 기본: 양말 + 운동화
+      if (shoes && st.phase !== 'order' && worn.indexOf('sneakers') < 0) ['socks', 'sneakers'].forEach(function (l) { if (M.layer[l]) list.push({ z: M.layer[l].z, s: M.layer[l].src, k: l }); });   // 기본: 양말 + 운동화
       var v3 = !!(M.over && M.over.length) || !!(M.cards && Object.keys(M.cards).length);   // v3 그림: 모자·털모자는 우비 후드 위에(z 순서 그대로)
       var hatZ = -1; if (!v3) items.forEach(function (k) { if (HATS.indexOf(k) >= 0 && M.layer[k]) hatZ = Math.max(hatZ, M.layer[k].z); });
       var covered = items.some(function (k) { return COVER_HAIR.indexOf(k) >= 0; });   // 모자·털모자·우비 후드가 머리띠를 덮어요
@@ -266,7 +270,7 @@
         if (L) list.push({ z: k === 'raincoat' && hatZ >= L.z ? hatZ + 0.5 : L.z, s: L.src, k: k });
         else if (k !== R.BASE.top && k !== R.BASE.bottom && R.DECO.indexOf(k) < 0) props.push(k);
       });
-      (M.over || []).forEach(function (o) { list.push({ z: o.z, s: o.src, cls: 'du-over' }); });
+      if (worn.indexOf('raincoat') < 0) (M.over || []).forEach(function (o) { list.push({ z: o.z, s: o.src, cls: 'du-over' }); });
       list.sort(function (a, b) { return a.z - b.z; });
       var keepA = Object.assign({}, ART.anchors); if (M.anchors) ART.setAnchors(M.anchors);
       var loading = M.base && !BASE_OK[M.base] && !(MAN && MAN.placeholder);   // 기본 몸(약 210KB)을 다 받기 전에는 자리 표시
@@ -328,7 +332,8 @@
         '<p class="du-sent">오늘은 <b style="color:' + c4.color + '">' + c4.word + '</b></p>' +
         '<ol class="du-thermo" aria-label="오늘 기온: ' + c4.word + '">' + thermo + '</ol>' +
         '<div class="du-chips">' + chips.join('') + '</div>' +
-        '<button type="button" class="du-big du-go" data-act="next" data-say="옷 입으러 가요">옷 입으러 가요 ' + ARROW + '</button>' +
+        '<div class="du-goes"><button type="button" class="du-big du-go" data-act="next" data-say="옷 입으러 가요">옷 입으러 가요 ' + ARROW + '</button>' +
+        '<button type="button" class="du-big du-goord" data-act="nextorder" data-say="순서대로 입어요"><i aria-hidden="true">1·2·3</i>순서대로 입어요</button></div>' +
         '</aside></section>';
       var line = S.sentence + '. 오늘은 ' + c4.say + '.';
       $('[data-act="say"]').dataset.say = line;
@@ -348,7 +353,7 @@
       $('[data-act="say"]').dataset.say = '누가 밖에 나갈까요? ' + CHARS.map(function (c) { return c.name; }).join(', ') + ' 중에서 골라요.';
       later(function () { speak('누가 밖에 나갈까요?'); }, 300);
       body.querySelectorAll('.du-pc').forEach(function (b) {
-        b.addEventListener('click', function () { set.who = b.dataset.who; saveSet(set); chime(); speak(nameGa(b.dataset.say) + ' 나가요. 현관으로 가요.'); later(function () { startCloset(true); }, 700); });
+        b.addEventListener('click', function () { set.who = b.dataset.who; saveSet(set); chime(); speak(nameGa(b.dataset.say) + ' 나가요. 현관으로 가요.'); later(function () { startDress(true); }, 700); });
       });
       focusFirst('.du-pc.sel');
     }
@@ -367,6 +372,22 @@
       if (kindOf(set.who) === 'mascot' && k === 'umbrella') return artOf('umbrella').html.replace('class="du-art-svg"', 'class="du-ic"');   // 정이·무니가 쓰는 우산과 같은 색
       if (kindOf(set.who) === 'mascot' && CARDS && CARDS[k] && CARDS[k][set.who] && SMALL_ICON.indexOf(k) < 0) return '<img class="du-ic du-ic-card" src="' + V(CARD_DIR + k + '_' + set.who + '.webp') + '" alt="" draggable="false">';
       var E = R.EXTRA[k]; return '<img class="du-ic" src="' + (E ? V(E.icon.replace('{w}', whoIc)) : K.iconUrl(k, whoIc)) + '" alt="" draggable="false">';
+    }
+    function startDress(fresh) { if (st.mode === 'order') startOrder(); else startCloset(fresh); }
+    // 「순서대로 입어요」(js/dress-order.js): 누를 때만 받아요. 못 받으면 골라 입기로 이어 가요
+    var ORD_P = null;
+    function loadOrder() {
+      if (global.JMDressOrder) return Promise.resolve();
+      return ORD_P || (ORD_P = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = V('js/dress-order.js'); s.onload = ok; s.onerror = function () { ORD_P = null; s.remove(); no(new Error('dress-order')); }; document.head.appendChild(s); }));
+    }
+    function startOrder() {
+      loadOrder().then(function () {
+        if (st.closed) return;
+        st.cplan = R.forChar(st.plan, kindOf(set.who));
+        global.JMDressOrder.render({ st: st, set: set, body: body, R: R, K: K, ART: ART, ARROW: ARROW, still: still, kids: kindOf(set.who) === 'svg', esc: esc, title: title, save: function () { saveSet(set); },
+          charHtml: function (w, m, cls) { return charHtml(set.who, w, m, cls); }, icon: icon, artOf: artOf, rectOf: rectOf, targetOf: targetOf, fly: fly, reveal: reveal, sparkle: sparkle, done: doneNote,
+          speak: speak, chime: chime, usage: usage, verbOf: verbOf, pastOf: pastOf, focus: focusFirst, setSay: function (t) { $('[data-act="say"]').dataset.say = t; } });
+      }, function () { if (!st.closed) { st.mode = 'free'; startCloset(true); } });
     }
     function startCloset(fresh) {
       st.cplan = R.forChar(st.plan, kindOf(set.who));
@@ -762,13 +783,31 @@
     }
 
     // ── 선생님 설정 ──
-    function openPanel(focusWx) {
+    // ── 날씨 바꾸기 ── 날씨와 기온을 골라요. 이 창을 닫으면 잊어요(다음에 열면 늘 오늘 날씨 — 예전 연습 날씨가 남아 있지 않게)
+    function openWx(sel) {
+      if (st.busy) return;
+      closeCard(true); closeAsk();
+      sel = sel || { wx: set.wx, wt: set.wt };
+      var temps = sel.wx === 'real' ? [] : R.mockTemps(sel.wx), M = R.mockOf(sel.wx), natural = M ? R.cat4(R.mockPlan(sel.wx)).id : '', cur = temps.some(function (t) { return t.id === sel.wt; }) ? sel.wt : natural, S4 = {};
+      R.S4().forEach(function (s) { S4[s.id] = s; });
+      var cell = function (id, ic, lab) { var on = sel.wx === id; return '<button type="button" class="du-wxc' + (on ? ' on' : '') + (id === 'real' ? ' real' : '') + '" data-wx="' + id + '" data-say="' + lab + '" aria-pressed="' + on + '"><img src="' + V(ic) + '" alt=""><b>' + lab + '</b></button>'; };
+      var realK = set.wx === 'real' && st.sky ? st.sky.kind : R.sky(Object.assign({}, K.plan(global.JM_ENV, null, true), { env: global.JM_ENV || {} })).kind;
+      panel.innerHTML = '<div class="du-pbox du-wxbox" role="dialog" aria-label="날씨 바꾸기"><div class="du-ph"><b>어떤 날씨로 할까요?</b><button type="button" class="du-round" data-act="pclose" data-say="닫기" aria-label="날씨 바꾸기 닫기">' + X_SVG + '</button></div>' +
+        '<div class="du-wxs">' + cell('real', WXICON[realK] || WXICON.clear, '오늘 날씨') + R.MOCK.map(function (m) { return cell(m.id, WXICON[MOCKICON[m.id]], m.label); }).join('') + '</div>' +
+        '<div class="du-wxt">' + (temps.length > 1 ? '<span>얼마나 추울까요?</span>' + temps.map(function (t) { var on = t.id === cur; return '<button type="button" class="du-opt' + (on ? ' on' : '') + '" data-wt="' + t.id + '" data-say="' + S4[t.id].word + '" aria-pressed="' + on + '" style="--c:' + S4[t.id].color + '"><i></i>' + S4[t.id].word + '</button>'; }).join('') : '<span class="off">' + (sel.wx === 'real' ? '상황판이 받은 진짜 날씨예요' : esc(M.label) + '일 때는 늘 「' + S4[natural].word + '」예요') + '</span>') + '</div>' +
+        '<div class="du-wxf"><p>연습 날씨는 이 창을 닫으면 오늘 날씨로 돌아와요.</p><button type="button" class="du-big" data-act="wxgo" data-say="이 날씨로 해요">이 날씨로 해요 ' + ARROW + '</button></div></div>';
+      panel.hidden = false;
+      panel.querySelectorAll('[data-wx]').forEach(function (b) { b.addEventListener('click', function () { var m = R.mockOf(b.dataset.wx); openWx({ wx: b.dataset.wx, wt: '' }); speak(m ? m.label : '오늘 날씨'); }); });
+      panel.querySelectorAll('[data-wt]').forEach(function (b) { b.addEventListener('click', function () { var w = b.dataset.wt; openWx({ wx: sel.wx, wt: w === natural ? '' : w }); speak(S4[w].word); }); });
+      panel.querySelector('[data-act="wxgo"]').addEventListener('click', function () { set.wx = sel.wx; set.wt = sel.wt || ''; set.mockQ = false; st.choice = null; panel.hidden = true; usage('wx-' + set.wx + (set.wt ? '-' + set.wt : '')); restart(); });
+      var f = panel.querySelector('.du-wxc.on'); if (f) f.focus({ preventScroll: true });
+    }
+    function openPanel() {
       var lv = LEVELS.map(function (l) { return '<button type="button" class="du-opt' + (set.level === l.v ? ' on' : '') + '" data-lv="' + l.v + '" data-say="옷 ' + l.t + '" aria-pressed="' + (set.level === l.v) + '">' + l.t + '</button>'; }).join('');
-      var wx = '<button type="button" class="du-opt wx' + (set.wx === 'real' ? ' on' : '') + '" data-wx="real" data-say="오늘 날씨" aria-pressed="' + (set.wx === 'real') + '"><img src="' + V(WXICON.clear) + '" alt="">오늘 날씨</button>' +
-        R.MOCK.map(function (M) { return '<button type="button" class="du-opt wx' + (set.wx === M.id ? ' on' : '') + '" data-wx="' + M.id + '" data-say="' + M.label + '" aria-pressed="' + (set.wx === M.id) + '"><img src="' + V(WXICON[MOCKICON[M.id]]) + '" alt="">' + M.label + '</button>'; }).join('');
       panel.innerHTML = '<div class="du-pbox" role="dialog" aria-label="선생님 설정"><div class="du-ph"><b>선생님 설정</b><button type="button" class="du-round" data-act="pclose" data-say="설정 닫기" aria-label="설정 닫기">' + X_SVG + '</button></div>' +
         '<h3>한 번에 보일 옷</h3><div class="du-opts">' + lv + '</div>' +
-        '<h3>날씨 <small>연습 날씨는 「연습」 표시가 붙어요</small></h3><div class="du-opts wxs">' + wx + '</div>' +
+        '<h3>날씨</h3><div class="du-opts"><button type="button" class="du-opt" data-act="wxpick" data-say="날씨 바꾸기"><img src="' + V(WXICON[MOCKICON[set.wx]] || WXICON.clear) + '" alt="">날씨 바꾸기</button></div>' +
+        '<h3>순서대로 입어요: 입는 방법 보여 주기 <small>「머리를 쏙 → 한쪽 팔 → 다른 쪽 팔」을 한 동작씩</small></h3><div class="du-opts"><button type="button" class="du-opt' + (set.how ? ' on' : '') + '" data-how="1" data-say="보여 줘요" aria-pressed="' + set.how + '">보여 줘요</button><button type="button" class="du-opt' + (!set.how ? ' on' : '') + '" data-how="0" data-say="바로 입어요" aria-pressed="' + !set.how + '">바로 입어요</button></div>' +
         '<h3>「누가 나갈까요?」 단계</h3><div class="du-opts"><button type="button" class="du-opt' + (set.pick ? ' on' : '') + '" data-pick="1" data-say="보여요" aria-pressed="' + set.pick + '">보여요</button><button type="button" class="du-opt' + (!set.pick ? ' on' : '') + '" data-pick="0" data-say="건너뛰어요" aria-pressed="' + !set.pick + '">건너뛰어요</button></div>' +
         '<h3>옷 크게 보여 주기 <small>누르면 먼저 크게 보고 「입혀 줄래요」</small></h3><div class="du-opts"><button type="button" class="du-opt' + (set.card ? ' on' : '') + '" data-card="1" data-say="크게 보여 주기" aria-pressed="' + set.card + '">크게 보여 주기</button><button type="button" class="du-opt' + (!set.card ? ' on' : '') + '" data-card="0" data-say="크게 보여 주기 끄기, 바로 입히기" aria-pressed="' + !set.card + '">끄기(바로 입히기)</button></div>' +
         '<h3>겹친 옷 순서 지키기 <small>안쪽 옷은 바깥 옷을 먼저 벗어야 해요</small></h3><div class="du-opts"><button type="button" class="du-opt' + (set.order ? ' on' : '') + '" data-order="1" data-say="겹친 옷 순서 지키기" aria-pressed="' + set.order + '">지켜요</button><button type="button" class="du-opt' + (!set.order ? ' on' : '') + '" data-order="0" data-say="안쪽 옷도 바로 벗어요" aria-pressed="' + !set.order + '">안쪽 옷도 바로 벗기</button></div>' +
@@ -776,35 +815,37 @@
         '<p class="du-pnote">결과는 저장하지 않아요. 설정만 이 기기에 남아요.</p></div>';
       panel.hidden = false;
       panel.querySelectorAll('[data-lv]').forEach(function (b) { b.addEventListener('click', function () { set.level = b.dataset.lv === 'all' ? 'all' : +b.dataset.lv; saveSet(set); st.choice = null; openPanel(); }); });
-      panel.querySelectorAll('[data-wx]').forEach(function (b) { b.addEventListener('click', function () { set.wx = b.dataset.wx; set.mockQ = false; saveSet(set); st.choice = null; panel.hidden = true; usage('wx-' + set.wx); restart(); }); });
+      panel.querySelectorAll('[data-how]').forEach(function (b) { b.addEventListener('click', function () { set.how = b.dataset.how === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-pick]').forEach(function (b) { b.addEventListener('click', function () { set.pick = b.dataset.pick === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-order]').forEach(function (b) { b.addEventListener('click', function () { set.order = b.dataset.order === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-card]').forEach(function (b) { b.addEventListener('click', function () { set.card = b.dataset.card === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-ans]').forEach(function (b) { b.addEventListener('click', function () { st.showAns = !st.showAns; openPanel(); if (st.phase === 'closet') renderCloset(); }); });
-      var f = panel.querySelector(focusWx ? '.du-opt.wx.on' : '.du-opt.on') || panel.querySelector('button'); if (f) f.focus({ preventScroll: true });
+      var f = panel.querySelector('.du-opt.on') || panel.querySelector('button'); if (f) f.focus({ preventScroll: true });
     }
     function closePanel() { panel.hidden = true; if (st.phase === 'closet' && st.choice && st.choice.level !== set.level) { /* 수준이 바뀌면 현관을 새로 */ } if (st.phase === 'closet' && !st.choice) startCloset(true); }
 
     // ── 공통 ──
     function focusFirst(sel) { later(function () { var e = root.querySelector(sel); if (e) try { e.focus({ preventScroll: true }); } catch (x) {} }, 60); }
-    function restart() { clearTimers(); closeCard(true); closeAsk(); st.busy = false; st.choice = null; st.worn = []; st.ev = null; renderWindow(); }
-    function next() { if (set.pick) renderPick(); else startCloset(true); }
+    function restart() { clearTimers(); closeCard(true); closeAsk(); st.busy = false; st.choice = null; st.order = null; st.worn = []; st.ev = null; renderWindow(); }
+    function next() { if (set.pick) renderPick(); else startDress(true); }
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !root.contains(b)) return;
       var a = b.dataset.act;
-      if (b.dataset.say && a !== 'say' && !b.classList.contains('du-item') && !b.classList.contains('du-pc') && ['next', 'out', 'retry'].indexOf(a) < 0) speak(b.dataset.say);
+      if (b.dataset.say && a !== 'say' && !b.classList.contains('du-item') && !b.classList.contains('du-pc') && ['next', 'nextorder', 'out', 'retry'].indexOf(a) < 0) speak(b.dataset.say);
       if (a === 'close') close();
       else if (a === 'say') speak(b.dataset.say || st.lastSay);
       else if (a === 'settings') openPanel();
       else if (a === 'pclose') closePanel();
-      else if (a === 'next') { chime(); next(); }
+      else if (a === 'next' || a === 'nextorder') { st.mode = a === 'nextorder' ? 'order' : 'free'; if (st.mode === 'order') loadOrder().catch(function () {}); chime(); next(); }
       else if (a === 'swap') renderPick();
       else if (a === 'out') { chime(); renderOutside(); }
+      else if (a === 'retry' && st.mode === 'order') { clearTimers(); startOrder(); }
       else if (a === 'retry') { clearTimers(); renderCloset(); speak(nameReul(whoName()) + ' 도와줘요. 다시 입어 봐요. ' + (st.ev && st.ev.off ? '입은 옷을 누르면 벗을 수 있어요.' : st.ev && st.ev.item ? K.ga(R.label(st.ev.item)) + ' 어디 있을까요?' : '')); }   // 「율이를 도와줘요.」
       else if (a === 'again') restart();
       else if (a === 'alloff') allOff();
+      else if (a === 'offnow' && st.mode === 'order') { clearTimers(); startOrder(); }
       else if (a === 'offnow') { var ko = st.ev && st.ev.off; clearTimers(); if (ko) st.pendingOff = ko; renderCloset(); }
-      else if (a === 'wxpick') openPanel(true);
+      else if (a === 'wxpick') openWx();
     });
     function onKey(e) {
       if (e.key === 'Escape') { e.stopPropagation(); if (st.ask) closeAsk(); else if (st.card) closeCard(); else if (!panel.hidden) closePanel(); else close(); }
@@ -830,7 +871,7 @@
     body.innerHTML = '<p class="du-loading">준비하고 있어요…</p>';
     var api = {
       close: close, state: function () { return { phase: st.phase, worn: st.worn.slice(), plan: st.plan, cplan: st.cplan, sky: st.sky, cat: st.cat, ev: st.ev, set: Object.assign({}, set), choice: st.choice, said: st.said.slice(), placeholder: !!(MAN && MAN.placeholder), card: st.card ? st.card.k : null, busy: !!st.busy }; },
-      go: function (ph) { if (ph === 'window') renderWindow(); else if (ph === 'pick') renderPick(); else if (ph === 'closet') startCloset(!st.choice); else if (ph === 'outside') renderOutside(); },
+      go: function (ph) { if (ph === 'window') renderWindow(); else if (ph === 'pick') renderPick(); else if (ph === 'closet') startCloset(!st.choice); else if (ph === 'order') { st.mode = 'order'; computePlan(); badge(); startOrder(); } else if (ph === 'outside') renderOutside(); },
       wear: function (k) { wearNow(k); }, openCard: function (k) { openCard(k); }, busy: function () { return !!st.busy; }, card: function () { return st.card ? st.card.k : null; }, ask: function () { return st.ask ? st.ask.k : null; }, hitRect: function (k) { return hitRect(k); }
     };
     global.JMDressUp.current = api;   // 점검용(헤드리스 시험): 지금 열린 활동

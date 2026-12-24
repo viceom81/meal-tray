@@ -127,7 +127,7 @@
       }
       S.manifest = m || {};
       try { S.baseUrl = new URL(S.manifest.baseUrl || S.manifest.basePath || './', from || undefined).href; } catch (e) { S.baseUrl = S.manifest.baseUrl || ''; }
-      if (S.ready) preload();
+      if (S.ready) schedulePreload();
       return S.manifest;
     })().catch((err) => {
       console.warn('[WeatherSound] 매니페스트를 불러오지 못해 합성음만 사용합니다:', err && err.message);
@@ -266,25 +266,34 @@
     return (entryGain == null ? 1 : entryGain) * k;
   }
 
-  // 백그라운드 미리 불러오기: 딩동 → 지금 날씨·계절 → 나머지 (하나씩 차례로)
+  // 백그라운드 미리 불러오기: 첫 터치 직후 몰리지 않게 잠시 뒤, 지금 필요한 소리(딩동·현재 날씨·현재 계절)만 차례로
+  let preloadTimer = 0;
+  function schedulePreload() {
+    clearTimeout(preloadTimer);
+    if (!S.manifest || !S.ctx || allOff()) return;
+    preloadTimer = setTimeout(() => { preloadTimer = 0; preload(); }, 5000);
+    if (preloadTimer && preloadTimer.unref) preloadTimer.unref();
+  }
   async function preload() {
-    if (!S.manifest || !S.ctx) return;
-    const jobs = [];
-    const add = (group, key, first) => {
+    if (!S.manifest || !S.ctx || allOff()) return;
+    const jobs = [], seen = new Set();
+    const add = (group, key) => {
       const e = getEntry(group, key);
       if (!e) return;
       const list = [{ url: resolveUrl(e.src), loop: e.loop, seamless: e.seamless }];
       if (e.signature) list.push({ url: resolveUrl(e.signature.src), loop: false });
-      list.forEach((j) => (first ? jobs.unshift(j) : jobs.push(j)));
+      list.forEach((j) => {
+        if (!j.url || seen.has(j.url)) return;
+        seen.add(j.url);
+        jobs.push(j);
+      });
     };
-    STATES.forEach((s) => add('weather', s));
-    SEASONS.forEach((s) => add('season', s));
-    if (S.season) add('season', S.season, true);
-    if (S.state) add('weather', S.state, true);
-    add('ui', 'chime', true);
+    add('ui', 'chime');
+    if (S.state) add('weather', S.state);
+    if (S.season) add('season', S.season);
     let count = 0;
     for (const j of jobs) {
-      if (count >= CACHE_LIMIT) break; // 메모리 보호: 나머지는 필요할 때 불러옴
+      if (count >= CACHE_LIMIT || allOff()) break;
       await loadBuffer(j.url, j);
       count++;
     }
@@ -819,6 +828,7 @@
       S.suspendTimer = setTimeout(() => { if (allOff() && S.ctx && S.ctx.state === 'running') S.ctx.suspend().catch(() => {}); }, 450);
     } else {
       resumeCtx().then(syncAmbient);
+      schedulePreload(); // 꺼 둔 채 시작했다가 켜면 그때 미리 받아요(이미 받은 것은 다시 받지 않아요)
     }
   }
   function configure(p) {
@@ -1027,7 +1037,7 @@
     if (opts.prefs) configure(opts.prefs);      // 설정을 먼저(꺼져 있으면 처음부터 아무 소리도 시작하지 않게)
     S.ready = true;
     applyMaster(1.5); // 켤 때도 서서히(꺼져 있으면 0)
-    if (S.manifest) preload();
+    if (S.manifest) schedulePreload();
     if (S.season === null && S.seasonAuto) S.season = seasonFromDate(new Date());
     if (S.ctx) {
       startSeason();                            // 배경 소리가 꺼져 있으면 안에서 멈춰요

@@ -90,6 +90,7 @@
 .ftd-needchip { overflow: hidden; border-style: dashed; border-color: var(--t-sun); user-select: none; -webkit-user-select: none; }
 .ftd-needchip .ftd-ch, .ftd-needchip .ftd-nm { position: relative; z-index: 1; }
 .ftd-needchip .ftd-ch { opacity: .6; }
+.ftd-needchip[data-hold="bell"] { padding: 6px 22px; min-height: 48px; }
 .ftd-need-hint { font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 17px; color: var(--t-sun-dk); }
 .ftd-offline { margin: 0; flex: none; font-family: 'Gowun Dodum', 'Jua', sans-serif; font-weight: 700; font-size: 19px; color: var(--t-ink-2); }
 .ftd-offcard { flex: 1; display: flex; flex-direction: column; gap: 12px; }

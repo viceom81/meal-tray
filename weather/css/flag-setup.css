@@ -1486,3 +1486,6 @@ table.fsu-tt {
   .fsu-flash { animation: none; }
   .fsu-done-ch { animation: none; }
 }
+
+/* ── 시정표를 아직 확인하지 않았을 때(js/bell-set.js 창을 여는 단추) ── */
+.fsu-alt.fsu-bell-no { background: var(--f-sun-soft); border-color: var(--f-sun); color: #8A4B00; }

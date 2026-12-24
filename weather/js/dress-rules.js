@@ -25,11 +25,18 @@
     { id: 'dust', label: '미세먼지', env: { temp: 14, cloud: 0.5, sunAlt: 30, plate: 'dust_bad', windSpeed: 1, humidity: 45, visibility: 6000 }, dust: 3 },
     { id: 'thunder', label: '천둥번개', env: { temp: 24, cloud: 1, sunAlt: 30, plate: 'thunder', rainRate: 9, wmo: 95, windSpeed: 6, gust: 11, humidity: 92, visibility: 5000 }, dust: 1 },
     { id: 'fog', label: '안개', env: { temp: 9, cloud: 0.8, sunAlt: 12, plate: 'fog', windSpeed: 0.5, humidity: 97, visibility: 300 }, dust: 2 },
-    { id: 'yellowdust', label: '황사', env: { temp: 16, cloud: 0.4, sunAlt: 35, plate: 'dust_bad', windSpeed: 4, humidity: 30, visibility: 3000 }, dust: 4, yellow: true }
+    { id: 'yellowdust', label: '황사', env: { temp: 16, cloud: 0.4, sunAlt: 35, plate: 'dust_bad', windSpeed: 4, humidity: 30, visibility: 3000 }, dust: 4, yellow: true },
+    { id: 'wind', label: '바람', env: { temp: 9, cloud: 0.5, sunAlt: 30, plate: 'clear', windSpeed: 11, windDir: 270, gust: 14, humidity: 40, visibility: 20000 }, dust: 1 }
   ];
+  // 연습 날씨의 기온(선생님이 골라요 — 학생 4칸과 같은 이름). 그 날씨에 어울리지 않는 기온(눈 + 더워요)은 고를 수 없어요.
+  var MOCK_T = [{ id: 'hot', label: '더워요', temp: 30 }, { id: 'warm', label: '따뜻해요', temp: 21 }, { id: 'cool', label: '쌀쌀해요', temp: 12 }, { id: 'cold', label: '추워요', temp: -1 }];
+  var MOCK_T_OK = { snow: ['cold'], heat: ['hot'], coldwave: ['cold'], fog: ['warm', 'cool', 'cold'], yellowdust: ['warm', 'cool', 'cold'], thunder: ['hot', 'warm', 'cool'] };
+  function mockTemps(id) { var ok = MOCK_T_OK[id]; return MOCK_T.filter(function (t) { return !ok || ok.indexOf(t.id) >= 0; }); }
   function mockOf(id) { for (var i = 0; i < MOCK.length; i++) if (MOCK[i].id === id) return MOCK[i]; return null; }
-  function mockPlan(id) {
+  function mockPlan(id, tid) {
     var M = mockOf(id); if (!M || !K()) return null;
+    var T = tid && mockTemps(id).length > 1 && mockTemps(id).filter(function (t) { return t.id === tid; })[0];
+    if (T) M = Object.assign({}, M, { env: Object.assign({}, M.env, { temp: T.temp }) });
     var p = K().plan(M.env, M.dust, true); p.practice = M.id; p.mock = M; p.env = M.env; return p;
   }
 
@@ -60,6 +67,7 @@
     else if (i.heatwave) k = 'heat';
     else if (i.coldwave) k = 'coldwave';
     else { var c = env.cloud; k = c == null || c < 0.3 ? 'clear' : c < 0.7 ? 'cloudy' : 'overcast'; }
+    if (M && M.id === 'wind') return { kind: 'wind', word: '바람', sentence: '바람이 세게 불어요', night: night, wind: true, dust: +i.dust || 0 };
     var word = { thunder: '천둥 번개', snow: '눈', heavy: '비가 많이 와요', rain: '비', fog: '안개', dust: '미세먼지', yellowdust: '황사', heat: '폭염', coldwave: '한파', clear: '맑음', cloudy: '구름 많음', overcast: '흐림' }[k];
     var sent = { thunder: '천둥 번개가 쳐요', snow: '눈이 와요', heavy: '비가 많이 와요', rain: '비가 와요', fog: '안개가 꼈어요', dust: '미세먼지가 나빠요', yellowdust: '황사가 왔어요', heat: '아주 더운 폭염이에요', coldwave: '아주 추운 한파예요', clear: '하늘이 맑아요', cloudy: '구름이 많아요', overcast: '하늘이 흐려요' }[k];
     return { kind: k, word: word, sentence: sent, night: night, wind: !!i.windy, dust: +i.dust || 0 };
@@ -86,6 +94,7 @@
   var SPAN_OF = { jacket: ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat'], beanie: ['earmuffs'] };
   // EXTRA: 율이·별이 그림에만 있는 옷(정이·무니 칸에는 안 나와요)
   var EXTRA = { jacket: { label: '얇은 겉옷', icon: 'img/outfit/icon_windbreaker_{w}.png' }, beanie: { label: '털모자', icon: 'img/outfit/icon_earmuffs_{w}.png' }, sandals: { label: '샌들', icon: 'img/outfit/icon_sunhat_{w}.png' },
+    socks: { label: '양말', icon: 'img/outfit/icon_winterboots_{w}.png' }, sneakers: { label: '운동화', icon: 'img/outfit/icon_winterboots_{w}.png' },   // 「순서대로 입어요」(js/dress-order.js)에서만
     knit: { label: '니트', icon: 'img/outfit/icon_longsleeve_{w}.png' }, skirt: { label: '치마', icon: 'img/outfit/icon_shorts.png' },
     hairband_flower_pink: { label: '분홍 꽃 머리띠', icon: 'img/outfit/icon_earmuffs_{w}.png' }, hairband_flower_yellow: { label: '노랑 꽃 머리띠', icon: 'img/outfit/icon_earmuffs_{w}.png' }, hairband_ribbon: { label: '리본 머리띠', icon: 'img/outfit/icon_earmuffs_{w}.png' } };
   // 꾸미기(별이 머리띠 3종): 날씨와 상관없는 소품 — 소품 바구니의 「꾸미기」 칸에 늘 있고, 셋 중 하나만, 밖에 나갔을 때 판정에서 빠져요(ALL 에 없어요)
@@ -341,6 +350,6 @@
     return res;
   }
 
-  global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, S4: S4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE, SHOES: SHOES,
+  global.JMDressRules = { MOCK: MOCK, mockOf: mockOf, mockPlan: mockPlan, MOCK_T: MOCK_T, mockTemps: mockTemps, S4: S4, cat4: cat4, sky: sky, ZONES: ZONES, ALL: ALL, CAT: CAT, BASE: BASE, SHOES: SHOES,
     classify: classify, choices: choices, DECO: DECO, forChar: forChar, availFor: availFor, label: label, EXTRA: EXTRA, SUB: SUB, startWorn: startWorn, toggle: toggle, evaluate: evaluate, unfitOf: unfitOf, rainJudge: rainJudge, rainInput: rainInput, rainCfg: rainCfg, seoulNowKey: seoulNowKey, RAIN_GEAR: RAIN_GEAR, unfitGroup: unfitGroup, blockerOf: blockerOf, UNFIT: UNFIT, wearSpan: wearSpan, bandIdx: bandIdx };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -164,15 +164,14 @@
     if (!backendUrl() || mode() === 'sample') return Promise.resolve();
     return post({ action: ACT.blocklist }, 12000).then(function (j) { if (j && j.ok && Array.isArray(j.ids)) { var b = {}; j.ids.forEach(function (i) { b[String(i)] = 1; }); S.block = b; if (LIKES_ON && j.likes && typeof j.likes === 'object') S.likes = j.likes; } }, function () {});
   }
-  /* 바깥 프로그램 카드: 갤러리 저장소의 links.json(서버가 쓰지 않는 파일) + 상황판 쪽 data/gallery_links.json(폴백·시험) 을 합쳐요.
+  /* 바깥 프로그램 카드: 갤러리 저장소의 links.json(서버가 쓰지 않는 파일)을 읽고, 못 받으면 저장해 둔 링크 캐시를 써요.
      카드는 index.json 의 작품과 따로 모아 둬요(S.links) — 새 작품 수·JMGallery.apps()(하루 열기)에는 섞이지 않아요. url 화이트리스트 등은 gallery-core.js. */
   function linkList(j) { return j && Array.isArray(j.links) ? j.links : null; }
   function loadLinks() {
     var live = mode() === 'live';
     var remote = live ? fetchJson(base() + 'links.json').then(function (j) { var l = linkList(j); if (l) lsSet(K.linkcache, JSON.stringify({ t: Date.now(), links: l.slice(0, 200) })); return l; }, function () { var c = jget(K.linkcache); return c && Array.isArray(c.links) ? c.links : null; }) : Promise.resolve(null);
-    var local = PAGE && live ? Promise.resolve(null) : fetchJson(V('data/gallery_links.json')).then(linkList, function () { return null; });
-    return Promise.all([remote, local]).then(function (r) {
-      S.links = { items: C.mergeLinks(r, S.idx.apps.map(function (a) { return a.id; })), loaded: true };
+    return remote.then(function (l) {
+      S.links = { items: C.mergeLinks([l], S.idx.apps.map(function (a) { return a.id; })), loaded: true };
     }, function () {});
   }
   function shelfApps() { return visibleApps().concat(S.links.items.filter(function (a) { return !S.block[a.id]; })); } // 전시관 칸에 보이는 것 전부(작품 + 바깥 프로그램)
@@ -933,7 +932,10 @@
   /* ───── 시작 ───── */
   function refresh() { return loadIndex().then(function () { return state(); }); }
   function boot() {
-    if (mode() !== 'none' && !PAGE) setTimeout(function () { loadIndex(); }, 3000);
+    if (mode() !== 'none' && !PAGE) {
+      var bootT = setTimeout(function () { if (!S.idx.loaded) loadIndex(); }, 15000);
+      if (bootT && bootT.unref) bootT.unref();
+    }
     // 목록 다시 받기: 서버 확인 시각표(js/poll-plan.js)가 있으면 열 때 + 수업일 아침·점심·하교(config pollPlan.galleryTimes), 없으면 예전처럼 15분마다
     var pollT = 0;
     function loop() {
