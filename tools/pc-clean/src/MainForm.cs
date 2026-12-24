@@ -262,9 +262,10 @@ namespace PcClean
             ShowSum();
         }
 
+        // 윈도우는 목록 창을 처음 만드는 동안에도 「표시됨」 신호를 보내요. 그때는 줄이 아직 비어(null) 있을 수 있어요.
         List<Target> Chosen()
         {
-            return picks.Items.Cast<ListViewItem>().Where(delegate(ListViewItem i) { return i.Checked; }).Select(delegate(ListViewItem i) { return (Target)i.Tag; }).ToList();
+            return picks.Items.Cast<ListViewItem>().Where(delegate(ListViewItem i) { return i != null && i.Checked && i.Tag is Target; }).Select(delegate(ListViewItem i) { return (Target)i.Tag; }).ToList();
         }
 
         void ShowSum()
