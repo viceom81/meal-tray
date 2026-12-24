@@ -1,0 +1,37 @@
+name: 학기말 정리 도우미 만들기
+
+# tools/pc-clean 을 고쳤을 때만 윈도우에서 프로그램을 만들고 시험해요. 시험은 가짜 파일로만 해요.
+on:
+  push:
+    paths: ["tools/pc-clean/**", ".github/workflows/pc-clean.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 만들기
+        shell: cmd
+        run: tools\pc-clean\build.cmd
+      - name: 가짜 파일로 시험
+        shell: cmd
+        run: tools\pc-clean\out\SelfTest.exe
+      - name: 드라이브 문자로 붙은 폴더도 바깥 것으로 보는지
+        shell: cmd
+        run: |
+          mkdir C:\fake
+          subst X: C:\fake
+          tools\pc-clean\out\SelfTest.exe | findstr "X:" || exit /b 1
+      - name: 화면 그림
+        shell: cmd
+        run: tools\pc-clean\out\Shots.exe tools\pc-clean\out\shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pc-clean
+          path: tools/pc-clean/out/
