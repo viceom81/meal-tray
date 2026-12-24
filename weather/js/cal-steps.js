@@ -43,13 +43,15 @@
   ];
 
   // ───────── 한 번 하기(run): 단계를 옮기거나 닫으면 dead 가 되고, 기다리던 일은 다시 이어지지 않아요 ─────────
-  function Run(host, step) {
-    var r = this; r.dead = false; r.step = step; r.miss = 0; r.helped = false; r.n = L.clampCards(load().cards); r.timers = [];
+  // cx = { id, steps, load, save, goTo, again, day } 활동마다 다른 것(시간표 활동 js/tt-steps.js 도 이 틀을 같이 써요)
+  var CX = { id: L.KIT_ID, steps: L.STEPS, load: load, save: save, goTo: function (n) { if (INST) INST.goTo(n); }, again: function () { S.round++; }, day: function () { return Q.ymd(S.today).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3'); } };
+  function Run(host, step, cx) {
+    var r = this; r.cx = cx || CX; r.dead = false; r.step = step; r.miss = 0; r.helped = false; r.n = L.clampCards(r.cx.load().cards); r.timers = [];
     host.innerHTML = '<div class="cst"><div class="cst-top"><img class="cst-face" src="' + esc(V('img/mascot/mascot_idle.png')) + '" alt=""><p class="cst-ask" aria-live="polite"></p>' +
-      (L.STEPS[step - 1].free ? '' : '<div class="cst-n" role="group" aria-label="보기 수"><span>보기</span>' + [1, 2, 3].map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="' + (n === r.n) + '" aria-label="보기 ' + n + '장">' + n + '</button>'; }).join('') + '</div>') +
+      (r.cx.steps[step - 1].free ? '' : '<div class="cst-n" role="group" aria-label="보기 수"><span>보기</span>' + [1, 2, 3].map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="' + (n === r.n) + '" aria-label="보기 ' + n + '장">' + n + '</button>'; }).join('') + '</div>') +
       '</div><div class="cst-area"></div><div class="cst-tray"></div><div class="cst-night" aria-hidden="true">잘 자요</div></div>';
     r.root = host.firstChild; r.area = r.$('.cst-area'); r.tray = r.$('.cst-tray');
-    r.all('.cst-n button').forEach(function (b) { b.onclick = function () { save({ cards: +b.dataset.n }); if (INST) INST.goTo(step); }; });
+    r.all('.cst-n button').forEach(function (b) { b.onclick = function () { r.cx.save({ cards: +b.dataset.n }); r.cx.goTo(step); }; });
   }
   Run.prototype = {
     $: function (s) { return this.root.querySelector(s); },
@@ -93,13 +95,13 @@
     },
     /** 한 판 끝: 칭찬하고 「한 번 더 · 다음 단계」 */
     done: function (text) {
-      var r = this, free = L.STEPS[r.step - 1].free; r.ask(text); r.$('.cst-face').classList.add('pop');
+      var r = this, cx = r.cx, free = cx.steps[r.step - 1].free; r.ask(text); r.$('.cst-face').classList.add('pop');
       var ind = !r.miss && !r.helped;
-      if (!free) save({ days: kl().addResult(load(), ind, Q.ymd(S.today).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')).days });
-      usage(ind || free ? 'lk-right' : 'lk-assist', L.KIT_ID + '-L' + r.step);
+      if (!free) cx.save({ days: kl().addResult(cx.load(), ind, cx.day()).days });
+      usage(ind || free ? 'lk-right' : 'lk-assist', cx.id + '-L' + r.step);
       if (free) chime();
-      r.tray.innerHTML = '<button type="button" class="cst-big" data-go="again">한 번 더</button>' + (r.step < L.COUNT ? '<button type="button" class="cst-big next" data-go="next">다음 단계</button>' : '');
-      r.all('[data-go]').forEach(function (b) { b.onclick = function () { if (b.dataset.go === 'again') S.round++; INST.goTo(r.step + (b.dataset.go === 'next' ? 1 : 0)); }; });
+      r.tray.innerHTML = '<button type="button" class="cst-big" data-go="again">한 번 더</button>' + (r.step < cx.steps.length ? '<button type="button" class="cst-big next" data-go="next">다음 단계</button>' : '');
+      r.all('[data-go]').forEach(function (b) { b.onclick = function () { if (b.dataset.go === 'again') cx.again(); cx.goTo(r.step + (b.dataset.go === 'next' ? 1 : 0)); }; });
     }
   };
   function speak(t) { if (!t || !t.trim()) return; try { if (S && S.opts.speak) S.opts.speak(t); else if (B().speak) B().speak(t); } catch (e) {} }
@@ -277,7 +279,7 @@
     return INST;
   }
 
-  global.JMCalSteps = { enabled: enabled, open: open, GROUPS: L.GROUPS, STEPS: L.STEPS, current: current,
+  global.JMCalSteps = { enabled: enabled, open: open, Run: Run, GROUPS: L.GROUPS, STEPS: L.STEPS, current: current,
     /** 묶음 단추(달력 창): 시작할 단계를 기억해 두어요 */
     chooseGroup: function (g) { var n = L.stepForGroup(g, current()); if (n) save({ level: n }); return n; } };
 })(window);
