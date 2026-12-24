@@ -187,6 +187,39 @@ public static class SelfTest
         Console.WriteLine("진짜 컴퓨터 찾기만: " + rl.Count + "가지, 프로그램 " + Apps.List(real).Count + "개");
         Ok(rl.SelectMany(t => t.Paths).All(p => Guard.WhyNot(real, p) == null), "진짜 목록에 위험한 길이 없다");
 
+        // 12-2. 프로그램 이름은 똑같을 때만
+        Ok(Env.NameMatches("msedge", "msedge") && !Env.NameMatches("msedgewebview2", "msedge") && Env.NameMatches("CoolMessenger64", "CoolMessenger*") && Env.NameMatches("CHROME", "chrome"), "프로그램 이름 맞추기");
+
+        // 12-3. 원드라이브: 로그인된 폴더만 막아요
+        e = Fresh(b);
+        Ok(T(Scanner.Scan(e, null).Targets, "desktop").Blocked == null, "로그인 안 된 원드라이브는 막지 않는다");
+
+        // 12-4. 옮기다 꺼져서 목록에만 적힌 줄이 있어도 되돌리기가 된다
+        e = Fresh(b); v = new Vault(e);
+        before = Snapshot(e.PracticeRoot);
+        v.Move(Scanner.Scan(e, null).Targets, null);
+        File.AppendAllText(J(v.Sessions()[0], "목록.tsv"), "desktop\t" + J(v.Sessions()[0], "바탕화면", "없는파일.txt") + "\t" + J(e.Desktop, "없는파일.txt") + "\r\n깨진 줄\r\n" + "x\t" + J(e.Windows, "System32") + "\t" + J(e.Desktop, "훔친것") + "\r\n");
+        back = v.Restore(v.Sessions()[0]);
+        Ok(back.Failed.Count == 0 && before.SequenceEqual(Snapshot(e.PracticeRoot)) && Directory.Exists(J(e.Windows, "System32")), "깨진 목록에도 안전하게 되돌린다");
+
+        // 12-5. 같은 이름이 두 곳에서 와도 섞이지 않는다 (바탕화면과 더한 폴더)
+        e = Fresh(b); v = new Vault(e);
+        string m2 = J(e.PracticeRoot, "자료"); Directory.CreateDirectory(J(m2)); File.WriteAllText(J(m2, "a.txt"), "1");
+        string m3 = J(e.PracticeRoot, "다른곳", "자료"); Directory.CreateDirectory(m3); File.WriteAllText(J(m3, "a.txt"), "2");
+        before = Snapshot(e.PracticeRoot);
+        r = v.Move(Scanner.Scan(e, new[] { m2, m3 }).Targets, null);
+        Ok(r.Failed.Count == 0 && !Directory.Exists(m2) && !Directory.Exists(m3), "같은 이름 폴더 둘을 모은다");
+        v.Restore(v.Sessions()[0]);
+        Ok(before.SequenceEqual(Snapshot(e.PracticeRoot)) && File.ReadAllText(J(m3, "a.txt")) == "2", "같은 이름 폴더 둘을 제자리로 되돌린다");
+
+        // 12-6. 두 번 모아도 모음 폴더가 따로 생긴다
+        e = Fresh(b); v = new Vault(e);
+        v.Move(Scanner.Scan(e, null).Targets.Where(t => t.Id == "desktop"), null);
+        System.Threading.Thread.Sleep(5);
+        v.Move(Scanner.Scan(e, null).Targets.Where(t => t.Id == "documents"), null);
+        Ok(v.Sessions().Count == 2, "두 번 모으면 둘");
+        Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(p => !p.Contains("학기말정리_모음")), "모음 폴더는 다시 찾지 않는다");
+
         // 13. 프로그램 분류
         Ok(Apps.WhyKeep("AhnLab V3 Internet Security", "") != null && Apps.WhyKeep("한컴오피스 2022", "") != null, "보안·한글은 남긴다");
         Ok(Apps.WhyKeep("CapCut", "Bytedance Pte. Ltd.") == null, "개인 프로그램은 고를 수 있다");

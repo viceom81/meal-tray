@@ -1,0 +1,663 @@
+// 학기말 정리 도우미 — 화면 (WPF). 모양은 Ui.xaml, 움직임은 여기 있어요.
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Shell;
+
+namespace PcClean
+{
+    public static class Program
+    {
+        [STAThread]
+        public static void Main()
+        {
+            Application app = new Application();
+            app.Run(new MainWindow());
+        }
+    }
+
+    public class Bindable : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        protected void Raise(string name) { if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(name)); }
+    }
+
+    public class OutsideRow
+    {
+        public string Name { get; set; }
+        public string HowTo { get; set; }
+        public string Glyph { get; set; }
+        public Thickness Sep { get; set; }
+    }
+
+    public class PickRow : Bindable
+    {
+        public Target T;
+        public Action Changed;
+        public string Title { get; set; }
+        public string Note { get; set; }
+        public string SizeText { get; set; }
+        public bool CanPick { get; set; }
+        public Brush NoteBrush { get; set; }
+        public Thickness Sep { get; set; }
+        bool on;
+        public bool On
+        {
+            get { return on; }
+            set { on = value && CanPick; Raise("On"); if (Changed != null) Changed(); }
+        }
+    }
+
+    public class PickGroup
+    {
+        public string Name { get; set; }
+        public List<PickRow> Rows { get; set; }
+    }
+
+    public class BoxRow
+    {
+        public string Title { get; set; }
+        public string Info { get; set; }
+        public string Where { get; set; }
+    }
+
+    public class AppRow
+    {
+        public string Name { get; set; }
+        public string Info { get; set; }
+        public string Tag { get; set; }
+        public Brush TagBack { get; set; }
+        public Brush TagFore { get; set; }
+        public Brush NameFore { get; set; }
+        public Thickness Sep { get; set; }
+    }
+
+    public class TodoRow : Bindable
+    {
+        public Action Changed;
+        public string Title { get; set; }
+        public string Note { get; set; }
+        public Thickness Sep { get; set; }
+        bool on;
+        public bool On
+        {
+            get { return on; }
+            set { on = value; Raise("On"); if (Changed != null) Changed(); }
+        }
+    }
+
+    public class MainWindow : Window
+    {
+        Env env;
+        Vault vault;
+        bool practice;
+        readonly List<string> custom = new List<string>();
+        List<Attached> attached = new List<Attached>();
+        List<Attached> fake;
+        List<PickRow> rows = new List<PickRow>();
+        List<TodoRow> todos = new List<TodoRow>();
+        int page;
+        bool switching;
+        Action sheetOk;
+        string sheetMustType;
+        readonly bool motion = SystemParameters.ClientAreaAnimation;
+        readonly Grid root;
+        readonly FrameworkElement[] pages;
+        readonly RadioButton[] steps;
+        readonly BackgroundWorker scanner = new BackgroundWorker(), worker = new BackgroundWorker();
+        readonly IEasingFunction ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        static Brush B(string hex) { Brush b = (Brush)new BrushConverter().ConvertFromString(hex); b.Freeze(); return b; }
+        static readonly Brush Soft = B("#6E6E73"), Ink = B("#1D1D1F"), Warn = B("#C93400"), Faint = B("#8E8E93");
+        static readonly Thickness Line = new Thickness(0, 1, 0, 0), NoLine = new Thickness(0);
+
+        T El<T>(string name) where T : class
+        {
+            T e = root.FindName(name) as T;
+            if (e == null) throw new InvalidOperationException("화면에서 찾지 못했어요: " + name);
+            return e;
+        }
+
+        public MainWindow()
+        {
+            Title = "학기말 정리 도우미";
+            Width = 1080; Height = 740; MinWidth = 940; MinHeight = 620;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Background = B("#F5F5F7");
+            using (Stream ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
+                if (ico != null) Icon = BitmapFrame.Create(ico, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            WindowChrome chrome = new WindowChrome();
+            chrome.CaptionHeight = 40; chrome.GlassFrameThickness = new Thickness(1); chrome.CornerRadius = new CornerRadius(0);
+            chrome.ResizeBorderThickness = new Thickness(6); chrome.UseAeroCaptionButtons = false;
+            WindowChrome.SetWindowChrome(this, chrome);
+
+            string xaml;
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Ui.xaml"))
+            using (StreamReader r = new StreamReader(s, Encoding.UTF8)) xaml = r.ReadToEnd();
+            // 움직임을 줄이도록 설정한 컴퓨터에서는 움직이지 않고 바로 바뀌어요.
+            if (!motion) xaml = xaml.Replace("Duration=\"0:0:0.18\"", "Duration=\"0:0:0\"");
+            root = (Grid)XamlReader.Parse(xaml);
+            Content = root;
+            StateChanged += delegate { root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); };
+
+            pages = new[] { "P0", "P1", "P2", "P3", "P4", "P5" }.Select(delegate(string n) { return El<FrameworkElement>(n); }).ToArray();
+            steps = new[] { "S1", "S2", "S3", "S4", "S5" }.Select(delegate(string n) { return El<RadioButton>(n); }).ToArray();
+            for (int i = 0; i < steps.Length; i++)
+            {
+                int n = i + 1;
+                steps[i].Checked += delegate { if (!switching) Show(n); };
+            }
+            foreach (string n in new[] { "MinBtn", "CloseBtn" }) WindowChrome.SetIsHitTestVisibleInChrome(El<Button>(n), true);
+            El<Button>("MinBtn").Click += delegate { WindowState = WindowState.Minimized; };
+            El<Button>("CloseBtn").Click += delegate { Close(); };
+            KeyboardNavigation.SetTabNavigation(El<Grid>("Sheet"), KeyboardNavigationMode.Cycle);
+
+            El<TextBlock>("VersionText").Text = "버전 " + Build.Version;
+            El<TextBlock>("RealTitle").Text = Build.AllowRealClean ? "내 컴퓨터 정리하기" : "내 컴퓨터 살펴보기";
+            El<TextBlock>("RealText").Text = Build.AllowRealClean
+                ? "내 파일과 로그인을 한 폴더로 모아요. 모은 뒤에도 지우기 전까지는 되돌릴 수 있어요."
+                : "무엇이 있는지 찾아서 보여 주기만 해요. 파일을 옮기거나 지우지 않아요.";
+            El<Button>("GoPractice").Click += delegate { Choose(true); };
+            El<Button>("GoReal").Click += delegate { Choose(false); };
+
+            El<Button>("RecheckBtn").Click += delegate { Recheck(); Rescan(); };
+            El<Button>("PracticeDetach").Click += delegate { if (fake != null) { fake.Clear(); Recheck(); } };
+            El<Button>("DetailBtn").Click += delegate { Tell("이 컴퓨터가 이렇게 보여요", Report.Describe(env)); };
+            foreach (string n in new[] { "C1", "C2", "C3" })
+            {
+                El<CheckBox>(n).Checked += delegate { ShowGate(); };
+                El<CheckBox>(n).Unchecked += delegate { ShowGate(); };
+            }
+            El<Button>("PickRec").Click += delegate { CheckRecommended(true); };
+            El<Button>("PickNone").Click += delegate { CheckRecommended(false); };
+            El<Button>("AddFolderBtn").Click += delegate { AddFolder(); };
+            El<Button>("RescanBtn").Click += delegate { Rescan(); };
+            El<ItemsControl>("Groups").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(RowClick));
+            El<ItemsControl>("Boxes").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(BoxClick));
+            El<Button>("OpenApps").Click += delegate { Open("ms-settings:appsfeatures"); };
+            El<Button>("BackBtn").Click += delegate { if (page > 1) Show(page - 1); };
+            El<Button>("NextBtn").Click += delegate { Next(); };
+            El<Button>("SheetOk").Click += delegate { PressOk(); };
+            El<Button>("SheetCancel").Click += delegate { HideSheet(); };
+            El<TextBox>("SheetInput").TextChanged += delegate { El<Button>("SheetOk").IsEnabled = SheetInputOk(); };
+            PreviewKeyDown += delegate(object o, KeyEventArgs a)
+            {
+                if (El<Grid>("Sheet").Visibility != Visibility.Visible) return;
+                if (a.Key == Key.Escape) { HideSheet(); a.Handled = true; }
+            };
+
+            scanner.DoWork += delegate(object o, DoWorkEventArgs a) { a.Result = Scanner.Scan(env, (string[])a.Argument); };
+            scanner.RunWorkerCompleted += Scanned;
+            worker.DoWork += delegate(object o, DoWorkEventArgs a) { a.Result = ((Func<object>)a.Argument)(); };
+            Closing += delegate(object o, CancelEventArgs a)
+            {
+                if (worker.IsBusy) { a.Cancel = true; Tell("아직 일하고 있어요", "끝난 뒤에 닫아 주세요."); }
+            };
+            Closed += delegate { if (env != null && env.IsPractice) Fs.DeleteForever(env.PracticeRoot, new List<string>()); };
+        }
+
+        // ── 시작 ──
+        public void Choose(bool practiceMode)
+        {
+            Env e = practiceMode
+                ? PracticeKit.Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "학기말정리_연습_" + DateTime.Now.ToString("HHmmssfff")))
+                : Env.Real();
+            if (!practiceMode && Outside.RunsFromOutside(e))
+            {
+                Tell("바탕화면에 복사해서 열어 주세요", "지금은 이 프로그램을 드라이브나 USB에서 바로 열었어요. 드라이브를 떼는 순간 프로그램도 함께 사라져요.\n\n프로그램 파일을 바탕화면에 복사한 다음, 바탕화면에 있는 것을 다시 열어 주세요.");
+                return;
+            }
+            env = e; practice = practiceMode; vault = new Vault(env);
+            if (practice)
+            {
+                fake = new List<Attached>();
+                fake.Add(new Attached("구글 드라이브가 켜져 있어요 (연습)", "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요"));
+                fake.Add(new Attached("E: 바깥 저장소가 이어져 있어요 (연습)", "USB·외장 디스크는 「안전하게 제거」한 뒤 뽑아 주세요"));
+                env.FindAttached = delegate { return fake; };
+            }
+            El<Button>("PracticeDetach").Visibility = practice ? Visibility.Visible : Visibility.Collapsed;
+            bool look = !practice && !Build.AllowRealClean;
+            Border box = El<Border>("ModeBox");
+            TextBlock mt = El<TextBlock>("ModeTitle"), mx = El<TextBlock>("ModeText");
+            box.Background = practice ? B("#E4F6E9") : B("#E6F1FD");
+            mt.Foreground = mx.Foreground = practice ? B("#1D7A36") : B("#0058B0");
+            mt.Text = practice ? "연습 모드" : look ? "살펴보기" : "내 컴퓨터";
+            mx.Text = practice ? "가짜 파일이에요. 마음껏 눌러 보세요." : look ? "찾아서 보여 주기만 해요. 옮기거나 지우지 않아요." : "모은 것은 지우기 전까지 되돌릴 수 있어요.";
+
+            string[][] todo = {
+                new[] { "윈도우에서 내 계정 연결 끊기", "설정 → 계정에서 내 이메일·학교 계정을 지워요." },
+                new[] { "한글·오피스에서 로그아웃하기", "프로그램을 열고 오른쪽 위 내 이름을 눌러요." },
+                new[] { "휴지통 비우기", "정리하기 전에 지운 파일이 아직 남아 있어요." },
+                new[] { "D: 드라이브에 둔 자료 확인하기", "있으면 「골라서 모으기」의 「다른 폴더 더하기」로 더해요." },
+                new[] { "윈도우 비밀번호 정리하기", "학교 규칙대로 바꾸거나 없애요." },
+                new[] { "다른 윈도우 사용자가 있는지 보기", "있으면 그 사용자로 들어가 한 번 더 해요." } };
+            todos = todo.Select(delegate(string[] t) { TodoRow r = new TodoRow(); r.Title = t[0]; r.Note = t[1]; r.Sep = Line; r.Changed = ShowDone; return r; }).ToList();
+            todos[0].Sep = NoLine;
+            El<ItemsControl>("TodoList").ItemsSource = todos;
+
+            Recheck(); Rescan(); FillBoxes(); FillApps();
+            Show(1);
+        }
+
+        void Show(int n)
+        {
+            switching = true;
+            page = n;
+            for (int i = 0; i < pages.Length; i++) pages[i].Visibility = i == n ? Visibility.Visible : Visibility.Collapsed;
+            El<Border>("Side").Visibility = El<Border>("Bar").Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (n > 0) steps[n - 1].IsChecked = true;
+            switching = false;
+            if (n == 3) FillBoxes();
+            ScrollViewer sv = pages[n] as ScrollViewer;
+            if (sv != null) sv.ScrollToTop();
+            FadeIn(pages[n], 10);
+            UpdateBar();
+        }
+
+        Duration Ms(int ms) { return new Duration(TimeSpan.FromMilliseconds(motion ? ms : 0)); }
+
+        void FadeIn(FrameworkElement e, double from)
+        {
+            if (!motion) { e.Opacity = 1; return; }
+            TranslateTransform t = new TranslateTransform(0, from);
+            e.RenderTransform = t;
+            e.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(240)) { EasingFunction = ease });
+            t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(from, 0, Ms(320)) { EasingFunction = ease });
+        }
+
+        void Next()
+        {
+            if (page == 2) Gather();
+            else if (page == 5) Close();
+            else Show(page + 1);
+        }
+
+        void UpdateBar()
+        {
+            if (page == 0) return;
+            Button next = El<Button>("NextBtn"), back = El<Button>("BackBtn");
+            TextBlock text = El<TextBlock>("BarText");
+            back.Visibility = page > 1 ? Visibility.Visible : Visibility.Collapsed;
+            next.Content = page == 2 ? "한 폴더로 모으기" : page == 5 ? "마치기" : "다음";
+            next.IsEnabled = true; text.Text = "";
+            if (page == 1)
+            {
+                next.IsEnabled = Ready;
+                text.Text = attached.Count > 0 ? "이어진 것을 모두 떼면 다음으로 갈 수 있어요." : Ready ? "" : "세 가지를 확인하고 표시해 주세요.";
+            }
+            else if (page == 2)
+            {
+                List<Target> c = Chosen();
+                bool can = practice || Build.AllowRealClean;
+                next.IsEnabled = can && Ready && c.Count > 0 && !Busy;
+                text.Text = !can ? "살펴보기판이라 모으기는 연습 모드에서만 돼요."
+                    : !Ready ? "먼저 「떼어 내기」를 마쳐 주세요."
+                    : c.Count == 0 ? "모을 것을 하나 이상 켜 주세요."
+                    : c.Count + "가지 · " + Fs.Pretty(c.Sum(delegate(Target t) { return t.Size; })) + "를 모아요. 아직 지우지는 않아요.";
+            }
+        }
+
+        // ── ① 떼어 내기 ──
+        bool Ready
+        {
+            get { return attached.Count == 0 && new[] { "C1", "C2", "C3" }.All(delegate(string n) { return El<CheckBox>(n).IsChecked == true; }); }
+        }
+
+        void Recheck()
+        {
+            attached = env.FindAttached();
+            List<OutsideRow> list = attached.Select(delegate(Attached a)
+            {
+                OutsideRow r = new OutsideRow();
+                r.Name = a.Name; r.HowTo = a.HowTo; r.Sep = Line; r.Glyph = a.Name.Contains("저장소") ? "\uE88E" : "\uE753";
+                return r;
+            }).ToList();
+            if (list.Count > 0) list[0].Sep = NoLine;
+            El<ItemsControl>("OutsideList").ItemsSource = list;
+            El<StackPanel>("OutsideBox").Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowGate();
+        }
+
+        void ShowGate()
+        {
+            bool clear = attached.Count == 0;
+            El<Ellipse>("GateDot").Fill = clear ? B("#34C759") : B("#FF9F0A");
+            El<TextBlock>("GateGlyph").Text = clear ? "\uE73E" : "\uE7BA";
+            El<TextBlock>("GateTitle").Text = clear ? "모두 떼어졌어요" : attached.Count + "가지가 아직 이어져 있어요";
+            El<TextBlock>("GateText").Text = clear ? (Ready ? "준비가 끝났어요. 다음으로 가세요." : "아래 세 가지를 확인하고 표시해 주세요.") : "아래 방법대로 뗀 다음 「다시 확인」을 눌러 주세요.";
+            UpdateBar();
+        }
+
+        // ── ② 골라서 모으기 ──
+        void Rescan()
+        {
+            if (scanner.IsBusy || worker.IsBusy) return;
+            El<TextBlock>("ScanText").Text = "찾는 중이에요. 파일이 많으면 몇 분 걸려요.";
+            rows = new List<PickRow>();
+            El<ItemsControl>("Groups").ItemsSource = null;
+            El<StackPanel>("KeptBox").Visibility = Visibility.Collapsed;
+            UpdateBar();
+            scanner.RunWorkerAsync(custom.ToArray());
+        }
+
+        void Scanned(object o, RunWorkerCompletedEventArgs a)
+        {
+            if (a.Error != null) { El<TextBlock>("ScanText").Text = "찾다가 멈췄어요: " + a.Error.Message; return; }
+            ScanResult res = (ScanResult)a.Result;
+            rows = new List<PickRow>();
+            List<PickGroup> groups = new List<PickGroup>();
+            foreach (IGrouping<string, Target> g in res.Targets.GroupBy(delegate(Target t) { return t.Group; }))
+            {
+                PickGroup pg = new PickGroup();
+                pg.Name = g.Key.Substring(g.Key.IndexOf(' ') + 1);
+                pg.Rows = new List<PickRow>();
+                foreach (Target t in g)
+                {
+                    PickRow r = new PickRow();
+                    r.T = t; r.Title = t.Title; r.CanPick = t.Blocked == null;
+                    r.Note = t.Blocked ?? t.Note; r.NoteBrush = t.Blocked == null ? Soft : Warn;
+                    r.SizeText = Fs.Pretty(t.Size);
+                    r.Sep = pg.Rows.Count == 0 ? NoLine : Line;
+                    r.On = t.Recommended;
+                    r.Changed = UpdateBar;
+                    pg.Rows.Add(r); rows.Add(r);
+                }
+                groups.Add(pg);
+            }
+            El<ItemsControl>("Groups").ItemsSource = groups;
+            El<ItemsControl>("KeptList").ItemsSource = res.Skipped;
+            El<StackPanel>("KeptBox").Visibility = res.Skipped.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            El<TextBlock>("ScanText").Text = rows.Count == 0 ? "모을 것을 찾지 못했어요. 이미 깨끗해요."
+                : rows.Count + "가지를 찾았어요. 켜 둔 것만 모아요. 오른쪽 화살표를 누르면 안에 든 것이 보여요.";
+            UpdateBar();
+        }
+
+        List<Target> Chosen()
+        {
+            return rows.Where(delegate(PickRow r) { return r.On; }).Select(delegate(PickRow r) { return r.T; }).ToList();
+        }
+
+        public void CheckRecommended(bool on)
+        {
+            foreach (PickRow r in rows) r.On = on && r.T.Recommended;
+        }
+
+        void RowClick(object o, RoutedEventArgs a)
+        {
+            Button b = a.OriginalSource as Button;
+            if (b == null || (b.Tag as string) != "inside") return;
+            PickRow r = b.DataContext as PickRow;
+            if (r == null) return;
+            const int max = 200;
+            string body = string.Join("\n", r.T.Paths.Take(max).ToArray());
+            if (r.T.Paths.Count > max) body += "\n… 그리고 " + (r.T.Paths.Count - max) + "개 더";
+            Tell(r.Title, body);
+        }
+
+        void AddFolder()
+        {
+            using (System.Windows.Forms.FolderBrowserDialog d = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                d.Description = "함께 모을 폴더를 골라 주세요"; d.ShowNewFolderButton = false;
+                if (d.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                AddFolderPath(d.SelectedPath);
+            }
+        }
+
+        public void AddFolderPath(string path)
+        {
+            string no = Guard.WhyNotCustom(env, path);
+            if (no != null) { Tell("이 폴더는 더할 수 없어요", no); return; }
+            if (!custom.Contains(path)) custom.Add(path);
+            Rescan();
+        }
+
+        void Gather()
+        {
+            Recheck();
+            if (!Ready) { Show(1); return; }
+            List<Target> c = Chosen();
+            if (c.Count == 0) return;
+            Ask(c.Count + "가지를 한 폴더로 모을까요?", "아직 지우지는 않아요. 다음 화면에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
+            {
+                Work("모으는 중이에요", delegate { return vault.Move(c, null); }, delegate(object o)
+                {
+                    MoveResult r = (MoveResult)o;
+                    Rescan(); Show(3);
+                    Tell(r.Stopped != null ? "도중에 멈췄어요" : r.Failed.Count > 0 ? "모았지만 못 한 것이 있어요" : "모두 모았어요", Summary(r.Moved + "개를 모음 폴더로 옮겼어요.", r));
+                });
+            });
+        }
+
+        static string Summary(string head, MoveResult r)
+        {
+            StringBuilder b = new StringBuilder();
+            if (r.Stopped != null) b.AppendLine(r.Stopped).AppendLine();
+            b.Append(head);
+            if (r.Failed.Count > 0)
+            {
+                b.AppendLine().AppendLine().AppendLine("못 한 것 " + r.Failed.Count + "개");
+                foreach (string f in r.Failed.Take(12)) b.AppendLine("· " + f);
+                if (r.Failed.Count > 12) b.AppendLine("… 그리고 " + (r.Failed.Count - 12) + "개 더");
+            }
+            return b.ToString();
+        }
+
+        // ── ③ 옮기기 · 지우기 ──
+        void FillBoxes()
+        {
+            List<BoxRow> list = new List<BoxRow>();
+            foreach (string s in vault.Sessions())
+            {
+                long size = 0; int n = 0;
+                Fs.Measure(s, ref size, ref n);
+                BoxRow r = new BoxRow();
+                r.Where = s; r.Title = When(System.IO.Path.GetFileName(s)) + "에 모은 것";
+                r.Info = Fs.Pretty(size) + " · 파일 " + Math.Max(0, n - 1).ToString("#,0") + "개";
+                list.Add(r);
+            }
+            list.Reverse();
+            El<ItemsControl>("Boxes").ItemsSource = list;
+            El<Border>("NoBox").Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // 20261224-203011-123 → 12월 24일 오후 8:30
+        static string When(string stamp)
+        {
+            DateTime d;
+            if (stamp.Length < 15 || !DateTime.TryParseExact(stamp.Substring(0, 15), "yyyyMMdd-HHmmss", null, System.Globalization.DateTimeStyles.None, out d)) return stamp;
+            return d.Month + "월 " + d.Day + "일 " + (d.Hour < 12 ? "오전 " : "오후 ") + (d.Hour % 12 == 0 ? 12 : d.Hour % 12) + ":" + d.Minute.ToString("00");
+        }
+
+        void BoxClick(object o, RoutedEventArgs a)
+        {
+            Button b = a.OriginalSource as Button;
+            BoxRow r = b == null ? null : b.DataContext as BoxRow;
+            if (r == null) return;
+            string what = b.Tag as string;
+            if (what == "open") Open(r.Where);
+            else if (what == "copy")
+            {
+                using (System.Windows.Forms.FolderBrowserDialog d = new System.Windows.Forms.FolderBrowserDialog())
+                {
+                    d.Description = "어디에 복사할까요? (USB, 외장 디스크 등)";
+                    if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) CopyBox(r.Where, d.SelectedPath);
+                }
+            }
+            else if (what == "restore") RestoreBox(r.Where);
+            else if (what == "purge") PurgeBox(r.Where);
+        }
+
+        public void CopyBox(string session, string to)
+        {
+            Work("복사하는 중이에요", delegate { return vault.CopyOut(session, to); }, delegate(object o)
+            {
+                MoveResult r = (MoveResult)o;
+                bool ok = r.Failed.Count == 0 && r.Stopped == null;
+                Tell(ok ? "복사했어요" : "복사가 다 되지 않았어요",
+                    ok ? "파일 " + r.Moved + "개를 복사했고, 크기와 개수가 같은지 확인했어요.\n\n" + r.Sessions[0] + "\n\n원래 모음 폴더는 그대로 있어요." : Summary("아직 지우지 마세요.", r));
+            });
+        }
+
+        public void RestoreBox(string session)
+        {
+            Ask("모두 제자리로 되돌릴까요?", "모아 둔 파일이 원래 있던 곳으로 돌아가요. 같은 이름이 이미 있으면 덮어쓰지 않고 이름 뒤에 「되돌림」을 붙여요.", "되돌리기", false, null, delegate
+            {
+                Work("되돌리는 중이에요", delegate { return vault.Restore(session); }, delegate(object o)
+                {
+                    MoveResult r = (MoveResult)o;
+                    FillBoxes(); Rescan();
+                    Tell(r.Failed.Count == 0 ? "되돌렸어요" : "되돌리지 못한 것이 있어요", Summary(r.Moved + "개를 제자리로 되돌렸어요.", r));
+                });
+            });
+        }
+
+        public void PurgeBox(string session)
+        {
+            Ask("완전히 지울까요?", "휴지통에도 남지 않아서 되돌릴 수 없어요. 필요한 파일은 먼저 USB에 복사해 주세요.", "완전히 지우기", true, "지우기", delegate
+            {
+                Work("지우는 중이에요", delegate { return vault.Purge(session); }, delegate(object o)
+                {
+                    List<string> bad = (List<string>)o;
+                    FillBoxes();
+                    Tell(bad.Count == 0 ? "완전히 지웠어요" : "지우지 못한 것이 " + bad.Count + "개 있어요", bad.Count == 0 ? "모음 폴더가 사라졌어요." : string.Join("\n", bad.Take(10).ToArray()));
+                });
+            });
+        }
+
+        void Open(string what)
+        {
+            try { Process.Start(what); }
+            catch (Win32Exception x) { Tell("열지 못했어요", x.Message); }
+            catch (FileNotFoundException x) { Tell("열지 못했어요", x.Message); }
+        }
+
+        // ── ④ 프로그램 ──
+        void FillApps()
+        {
+            List<AppRow> list = new List<AppRow>();
+            foreach (InstalledApp a in Apps.List(env))
+            {
+                AppRow r = new AppRow();
+                r.Name = a.Name;
+                r.Info = string.Join(" · ", new[] { a.Publisher, a.Date }.Where(delegate(string s) { return !string.IsNullOrEmpty(s); }).ToArray());
+                if (a.Keep != null) { r.Tag = "남겨요 · " + a.Keep; r.TagBack = B("#F0F0F3"); r.TagFore = Faint; r.NameFore = Faint; }
+                else if (a.JustMe) { r.Tag = "내 계정에만 깐 것"; r.TagBack = B("#E6F1FD"); r.TagFore = B("#0058B0"); r.NameFore = Ink; }
+                else { r.Tag = "살펴봐요"; r.TagBack = B("#FFF1DB"); r.TagFore = B("#9A5200"); r.NameFore = Ink; }
+                r.Sep = list.Count == 0 ? NoLine : Line;
+                list.Add(r);
+            }
+            El<ItemsControl>("AppList").ItemsSource = list;
+        }
+
+        // ── ⑤ 직접 할 일 ──
+        void ShowDone()
+        {
+            bool all = todos.All(delegate(TodoRow t) { return t.On; });
+            Border box = El<Border>("DoneBox");
+            box.BeginAnimation(OpacityProperty, new DoubleAnimation(all ? 1 : 0, Ms(300)));
+        }
+
+        // ── 묻는 창 · 일하는 중 ──
+        void Tell(string title, string body) { Ask(title, body, "확인", false, null, null); }
+
+        void Ask(string title, string body, string ok, bool danger, string mustType, Action onOk)
+        {
+            sheetOk = onOk; sheetMustType = mustType;
+            El<TextBlock>("SheetTitle").Text = title;
+            El<TextBlock>("SheetBody").Text = body;
+            Button okBtn = El<Button>("SheetOk");
+            okBtn.Content = ok; okBtn.Background = danger ? B("#E30000") : B("#0071E3");
+            El<Button>("SheetCancel").Visibility = onOk == null ? Visibility.Collapsed : Visibility.Visible;
+            TextBox input = El<TextBox>("SheetInput");
+            input.Text = "";
+            El<StackPanel>("SheetInputBox").Visibility = mustType == null ? Visibility.Collapsed : Visibility.Visible;
+            El<TextBlock>("SheetInputHint").Text = mustType == null ? "" : "정말 지우려면 아래 칸에 「" + mustType + "」라고 써 주세요.";
+            okBtn.IsEnabled = SheetInputOk();
+            Grid sheet = El<Grid>("Sheet");
+            sheet.Visibility = Visibility.Visible;
+            if (motion)
+            {
+                sheet.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(160)));
+                ScaleTransform st = (ScaleTransform)El<Border>("SheetCard").RenderTransform;
+                st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, 1, Ms(240)) { EasingFunction = ease });
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.94, 1, Ms(240)) { EasingFunction = ease });
+            }
+            if (mustType != null) input.Focus(); else okBtn.Focus();
+        }
+
+        bool SheetInputOk() { return sheetMustType == null || El<TextBox>("SheetInput").Text.Trim() == sheetMustType; }
+
+        void HideSheet() { El<Grid>("Sheet").Visibility = Visibility.Collapsed; sheetOk = null; }
+
+        public void PressOk()
+        {
+            if (!SheetInputOk()) return;
+            Action a = sheetOk;
+            HideSheet();
+            if (a != null) a();
+        }
+
+        void Work(string text, Func<object> job, Action<object> done)
+        {
+            if (Busy) { Tell("잠시만요", "아직 다른 일을 하고 있어요. 조금 뒤에 다시 눌러 주세요."); return; }
+            Grid layer = El<Grid>("BusyLayer");
+            RotateTransform spin = (RotateTransform)El<System.Windows.Shapes.Path>("Spin").RenderTransform;
+            RunWorkerCompletedEventHandler h = null;
+            h = delegate(object o, RunWorkerCompletedEventArgs a)
+            {
+                worker.RunWorkerCompleted -= h;
+                layer.Visibility = Visibility.Collapsed;
+                spin.BeginAnimation(RotateTransform.AngleProperty, null);
+                if (a.Error != null) Tell("하다가 멈췄어요", a.Error.Message);
+                else done(a.Result);
+                UpdateBar();
+            };
+            worker.RunWorkerCompleted += h;
+            El<TextBlock>("BusyText").Text = text;
+            layer.Visibility = Visibility.Visible;
+            if (motion) spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(1))) { RepeatBehavior = RepeatBehavior.Forever });
+            worker.RunWorkerAsync(job);
+        }
+
+        // ── 시험에서 쓰는 것 ──
+        public bool Busy { get { return scanner.IsBusy || worker.IsBusy; } }
+        public int Page { get { return page; } }
+        public void GoTo(int n) { Show(n); }
+        public void PressNext() { if (El<Button>("NextBtn").IsEnabled) Next(); }
+        public bool NextEnabled { get { return El<Button>("NextBtn").IsEnabled; } }
+        public bool SheetOpen { get { return El<Grid>("Sheet").Visibility == Visibility.Visible; } }
+        public string SheetText { get { return El<TextBlock>("SheetTitle").Text + " | " + El<TextBlock>("SheetBody").Text; } }
+        public void TypeInSheet(string s) { El<TextBox>("SheetInput").Text = s; }
+        public void Detach() { if (fake != null) fake.Clear(); Recheck(); }
+        public void Promise() { foreach (string n in new[] { "C1", "C2", "C3" }) El<CheckBox>(n).IsChecked = true; }
+        public void TickTodos() { foreach (TodoRow t in todos) t.On = true; }
+        public List<string> BoxPaths() { return vault.Sessions(); }
+        public Env TestEnv { get { return env; } }
+        public int RowCount { get { return rows.Count; } }
+
+        public void Snap(string file)
+        {
+            int w = (int)root.ActualWidth, h = (int)root.ActualHeight;
+            RenderTargetBitmap bmp = new RenderTargetBitmap(w * 2, h * 2, 192, 192, PixelFormats.Pbgra32);
+            bmp.Render(root);
+            PngBitmapEncoder enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(bmp));
+            using (FileStream f = File.Create(file)) enc.Save(f);
+        }
+    }
+}

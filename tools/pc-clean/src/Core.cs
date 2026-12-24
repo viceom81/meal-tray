@@ -15,9 +15,15 @@ namespace PcClean
 {
     public static class Build
     {
-        public const string Version = "0.1 시험판";
-        // 시험판에서는 진짜 컴퓨터의 파일을 옮기거나 지우지 않아요. 연습 모드에서만 끝까지 돌아가요.
+        // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기거나 지우지 않아요(연습 모드에서만 끝까지 돌아가요).
+        // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
+#if REAL
+        public const string Version = "1.0";
+        public const bool AllowRealClean = true;
+#else
+        public const string Version = "1.0 살펴보기판";
         public const bool AllowRealClean = false;
+#endif
     }
 
     // 폴더가 어디 있는지 모아 둔 것. 연습 모드는 가짜 폴더를 가리켜요.
@@ -28,7 +34,8 @@ namespace PcClean
         public string Home, Desktop, Documents, Downloads, Pictures, Videos, Music;
         public string Local, LocalLow, Roaming, Windows, ProgramData, ProgramFiles, ProgramFilesX86, SystemRoot;
         public string ExePath;
-        public List<string> CloudRoots = new List<string>();
+        public List<string> CloudRoots = new List<string>();   // 로그인된 원드라이브 폴더
+        public Action RefreshCloud = delegate { };
         public Func<string, bool> IsRunning = RealIsRunning;
 
         // 지금 붙어 있는 바깥 저장소(드라이브·USB 따위). 하나라도 있으면 정리를 시작하지 않아요.
@@ -38,11 +45,19 @@ namespace PcClean
 
         public string VaultHome { get { return Path.Combine(Home, "학기말정리_모음"); } }
 
-        static bool RealIsRunning(string part)
+        // 프로그램 이름이 똑같을 때만 켜진 것으로 봐요. 끝에 * 를 붙이면 그 글자로 시작하는 것을 모두 봐요.
+        // (「msedge」로 찾을 때 다른 앱이 쓰는 「msedgewebview2」까지 잡히면 엣지를 영영 못 고르게 돼요.)
+        public static bool NameMatches(string processName, string want)
+        {
+            if (want.EndsWith("*")) return processName.StartsWith(want.Substring(0, want.Length - 1), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(processName, want, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool RealIsRunning(string want)
         {
             foreach (Process p in Process.GetProcesses())
             {
-                try { if (p.ProcessName.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0) return true; }
+                try { if (NameMatches(p.ProcessName, want)) return true; }
                 catch (InvalidOperationException) { }
                 finally { p.Dispose(); }
             }
@@ -70,16 +85,30 @@ namespace PcClean
             e.FindAttached = delegate { return Outside.Find(e); };
             e.IsExternal = Outside.IsExternal;
             e.ExePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
-            foreach (string v in new[] { "OneDrive", "OneDriveCommercial", "OneDriveConsumer" })
-                AddCloud(e, Environment.GetEnvironmentVariable(v));
+            e.RefreshCloud = delegate { ReadOneDrive(e); };
+            e.RefreshCloud();
+            return e;
+        }
+
+        // 원드라이브에 로그인되어 있을 때만 그 폴더를 「이어진 곳」으로 봐요.
+        // (로그인하지 않아도 윈도우에는 원드라이브 프로그램과 빈 폴더가 기본으로 있어요.)
+        static void ReadOneDrive(Env e)
+        {
+            e.CloudRoots.Clear();
             using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\OneDrive\Accounts"))
             {
-                if (k != null)
-                    foreach (string n in k.GetSubKeyNames())
-                        using (RegistryKey a = k.OpenSubKey(n))
-                            if (a != null) AddCloud(e, a.GetValue("UserFolder") as string);
+                if (k == null) return;
+                foreach (string n in k.GetSubKeyNames())
+                    using (RegistryKey a = k.OpenSubKey(n))
+                    {
+                        if (a == null || string.IsNullOrEmpty(a.GetValue("UserEmail") as string)) continue;
+                        string dir = a.GetValue("UserFolder") as string;
+                        if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) AddCloud(e, dir);
+                    }
             }
-            return e;
+            if (e.CloudRoots.Count == 0) return;
+            foreach (string v in new[] { "OneDrive", "OneDriveCommercial", "OneDriveConsumer" })
+                AddCloud(e, Environment.GetEnvironmentVariable(v));
         }
 
         static void AddCloud(Env e, string p)
@@ -169,15 +198,26 @@ namespace PcClean
             return !Inside.Contains(BusType(root));
         }
 
+        // 프로그램을 드라이브나 USB 에서 바로 열었나요? 그러면 떼는 순간 프로그램도 사라져요.
+        public static bool RunsFromOutside(Env e)
+        {
+            if (e.IsPractice || string.IsNullOrEmpty(e.ExePath)) return false;
+            if (e.IsExternal(e.ExePath)) return true;
+            foreach (string part in e.ExePath.Split(Path.DirectorySeparatorChar))
+                if (DriveMarks.LooksLikeName(part)) return true;
+            return false;
+        }
+
         public static List<Attached> Find(Env e)
         {
             List<Attached> found = new List<Attached>();
+            e.RefreshCloud();
             string gHow = "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요";
             if (e.IsRunning("GoogleDriveFS")) found.Add(new Attached("구글 드라이브가 켜져 있어요", gHow));
             else if (DriveMarks.HasAccount(e)) found.Add(new Attached("구글 드라이브 로그인이 남아 있어요", "드라이브를 다시 열어 " + gHow));
-            if (e.IsRunning("OneDrive")) found.Add(new Attached("원드라이브가 켜져 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요"));
-            foreach (string s in new[] { "Dropbox", "MYBOX", "NaverCloud" })
-                if (e.IsRunning(s)) found.Add(new Attached(s + " 가 켜져 있어요", "로그아웃하고 종료해 주세요"));
+            if (e.CloudRoots.Count > 0) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요"));
+            foreach (string s in new[] { "Dropbox", "MYBOX*", "NaverCloud*", "NDrive*" })
+                if (e.IsRunning(s)) found.Add(new Attached(s.TrimEnd('*') + " 가 켜져 있어요", "로그아웃하고 종료해 주세요"));
             if (Path.DirectorySeparatorChar != '\\') return found;
             foreach (DriveInfo d in DriveInfo.GetDrives())
             {
@@ -189,6 +229,30 @@ namespace PcClean
             }
             return found;
         }
+    }
+
+    public static class Report
+    {
+        // 이 컴퓨터가 프로그램 눈에 어떻게 보이는지. 잘못 알아볼 때 까닭을 찾는 데 써요. 파일 이름은 넣지 않아요.
+        public static string Describe(Env e)
+        {
+            StringBuilder b = new StringBuilder();
+            b.AppendLine("버전 " + Build.Version + (e.IsPractice ? " · 연습 모드" : ""));
+            if (Path.DirectorySeparatorChar == '\\' && !e.IsPractice)
+                foreach (DriveInfo d in DriveInfo.GetDrives())
+                {
+                    string label = "";
+                    try { if (d.IsReady) label = d.VolumeLabel; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    b.AppendLine(d.Name + "  종류 " + d.DriveType + "  이름 「" + label + "」  " + (d.DriveType == DriveType.CDRom ? "CD" : Outside.IsExternal(d.Name) ? "바깥 저장소로 봄" : "컴퓨터 안 디스크로 봄"));
+                }
+            b.AppendLine("구글 드라이브 켜짐: " + YesNo(e.IsRunning("GoogleDriveFS")) + " · 로그인 남음: " + YesNo(DriveMarks.HasAccount(e))
+                + " · 설정 기록: " + (DriveMarks.Records(e) == null ? "못 읽음" : DriveMarks.Records(e).Count + "개"));
+            b.AppendLine("원드라이브 로그인: " + YesNo(e.CloudRoots.Count > 0));
+            b.AppendLine("프로그램 위치: " + (Outside.RunsFromOutside(e) ? "바깥 저장소나 드라이브 폴더" : "컴퓨터 안"));
+            return b.ToString();
+        }
+
+        static string YesNo(bool v) { return v ? "예" : "아니요"; }
     }
 
     // 일반 폴더처럼 보이는 구글 드라이브 알아보기
@@ -469,14 +533,14 @@ namespace PcClean
             if (FolderIsFree(e, res, records, "카카오톡 받은 파일", kakaoFiles)) AddIf(kakao, kakaoFiles);
             kakao.Folder = "카카오톡";
             kakao.CloseApps = new[] { "KakaoTalk" };
-            kakao.CloseHint = "카카오톡을 완전히 종료해 주세요";
+            kakao.CloseHint = "카카오톡에서 로그아웃한 다음 완전히 종료해 주세요";
 
             Target cool = New(all, "cool", "2. 메신저", "쿨메신저 쪽지·받은 파일", true, "쪽지가 이 컴퓨터에만 있을 수 있어요. 필요한 쪽지는 먼저 옮겨요.");
             AddIf(cool, Path.Combine(e.Local, "CoolMessenger", "Memo"));
             if (FolderIsFree(e, res, records, "쿨메신저 받은 파일", coolFiles)) AddIf(cool, coolFiles);
             cool.Folder = "쿨메신저";
-            cool.CloseApps = new[] { "CoolMessenger", "CoolMsg" };
-            cool.CloseHint = "쿨메신저를 완전히 종료해 주세요";
+            cool.CloseApps = new[] { "CoolMessenger*", "CoolMsg*" };
+            cool.CloseHint = "쿨메신저에서 로그아웃한 다음 완전히 종료해 주세요";
 
             string[] apart = { kakaoFiles, coolFiles };
             Target desk = New(all, "desktop", "3. 내 파일", "바탕화면 파일·폴더", true, "바로가기 아이콘은 아래에 따로 있어요.");
@@ -499,10 +563,16 @@ namespace PcClean
             Browser(all, "whale", "웨일", Path.Combine(e.Local, "Naver", "Naver Whale", "User Data"), "whale");
 
             Target recent = New(all, "recent", "5. 사용 흔적", "최근에 연 파일 목록", true, "파일 이름이 남아 있는 목록이에요.");
-            foreach (string p in Children(Path.Combine(e.Roaming, "Microsoft", "Windows", "Recent"))) AddIf(recent, p);
+            // 폴더째 옮기면 윈도우 탐색기가 붙잡고 있어서 실패해요. 안에 든 파일만 하나씩 골라요.
+            string recentDir = Path.Combine(e.Roaming, "Microsoft", "Windows", "Recent");
+            foreach (string p in Children(recentDir))
+            {
+                if (File.Exists(p)) { if (!Path.GetFileName(p).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) recent.Paths.Add(p); }
+                else if (!Fs.IsLink(p)) foreach (string f in Children(p)) if (File.Exists(f)) recent.Paths.Add(f);
+            }
             Target sticky = New(all, "sticky", "5. 사용 흔적", "스티커 메모", false, "바탕화면에 붙여 둔 노란 메모예요.");
             AddIf(sticky, Path.Combine(e.Local, "Packages", "Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe", "LocalState"));
-            sticky.CloseApps = new[] { "Microsoft.Notes", "StickyNot" };
+            sticky.CloseApps = new[] { "Microsoft.Notes", "StickyNot*" };
             sticky.CloseHint = "스티커 메모를 닫아 주세요";
 
             int n = 0;
@@ -706,7 +776,7 @@ namespace PcClean
             roots.Add(env.VaultHome);
             if (!env.IsPractice)
                 foreach (DriveInfo d in DriveInfo.GetDrives())
-                    if (d.DriveType == DriveType.Fixed) roots.Add(Path.Combine(d.RootDirectory.FullName, SideName));
+                    if (d.DriveType == DriveType.Fixed && !env.IsExternal(d.Name)) roots.Add(Path.Combine(d.RootDirectory.FullName, SideName));
             List<string> found = new List<string>();
             foreach (string r in roots)
                 if (Directory.Exists(r))
