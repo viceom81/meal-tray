@@ -1,0 +1,75 @@
+/* tt-steps.css — 정문 「시간표 활동」 8단계(js/tt-steps.js) 가운데 놀이. 접두사 tts-. 카드·단추·반짝 도움은 cal-steps.css(cst-)를 같이 써요 */
+.tts-root.cst-root { background: #FFD76A; }
+.tts-root .lk-picker .lk-lv { position: relative; }
+.tts-tip { display: block; margin-top: 4px; padding: 2px 10px; border-radius: 99px; background: #1E7D43; color: #FFF; font-style: normal; font-size: clamp(14px, 2.2vmin, 24px); }
+/* 놀이 칸의 크기에 맞춰 그림·글자가 커지고 작아져요(cqh = 놀이 칸 높이의 1%). 상황판 아래 「닫기」 단추가 있어도 잘리지 않아요 */
+.tts-root .cst-area { container-type: size; align-items: safe center; padding: 6px 10px; }
+.tts-note { flex: none; margin: 0; text-align: center; font-size: clamp(15px, 2.2vmin, 26px); color: #6B5A3A; }
+.tts-root .cst-tray .cst-card { min-height: clamp(70px, 13vmin, 170px); }
+.tts-w { max-width: 8em; overflow-wrap: anywhere; } .tts-w.long { font-size: .82em; }
+.tts-q { display: grid; place-items: center; width: clamp(38px, 22cqh, 110px); aspect-ratio: 1; border: 4px dashed #C98A00; border-radius: 18px; background: #FFF3C4; color: #8A5A00; font-size: clamp(22px, 14cqh, 74px); line-height: 1; }
+.tts-col { width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 4cqh, 26px); }
+.tts-row { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: clamp(8px, 2cqw, 28px); }
+.tts-row.mid { align-items: center; gap: clamp(12px, 4cqw, 80px); }
+.tts-row .cst-card { min-height: 0; font-size: clamp(16px, 9cqh, 40px); } .tts-row .cst-card .cst-pic { width: clamp(44px, 32cqh, 170px); }
+.tts-root .cst-box { max-width: 34cqw; min-height: 82cqh; font-size: clamp(18px, 11cqh, 52px); }
+.tts-root .cst-box.end .cst-card { font-size: clamp(13px, 5cqh, 24px); } .tts-root .cst-box.end .cst-pic { width: clamp(34px, 16cqh, 84px); }
+.tts-col .cst-box { min-height: 0; padding: 4px 10px 6px; gap: 2px; font-size: clamp(15px, 7cqh, 40px); }
+.tts-col .cst-box .cst-card { padding: 2px 14px; font-size: clamp(14px, 6.4cqh, 34px); } .tts-col .cst-box .cst-pic { width: clamp(32px, 18cqh, 120px); } .tts-col .cst-box .tts-q { width: clamp(38px, 24cqh, 120px); }
+
+/* 하루 띠 */
+.tts-strip { width: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(3px, .6cqw, 12px); }
+.tts-cell { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px 6px; border: 5px solid transparent; border-radius: 18px; background: #EEF3F5; font-size: clamp(13px, min(7.6cqh, 1.8cqw), 38px); line-height: 1.1; text-align: center; }
+.tts-cell small, .tts-root .cst-card small { padding: 1px 10px; border-radius: 99px; background: var(--c); color: var(--t); font-size: clamp(13px, 6cqh, 26px); white-space: nowrap; }
+.tts-cell .cst-pic { width: min(76%, 20cqh); }
+.tts-cell .tts-q { width: min(76%, 20cqh); border-width: 3px; font-size: clamp(18px, 12cqh, 60px); }
+.tts-cell.now { background: #FFF3C4; border-color: #F0A000; } .tts-cell.past { opacity: .45; }
+.tts-model { width: min(100%, 64cqw); opacity: .85; } .tts-model .tts-cell { font-size: clamp(12px, min(5cqh, 1.2cqw), 22px); gap: 1px; padding: 2px 1px 3px; border-width: 2px; } .tts-model .cst-pic { width: min(66%, 11cqh); } .tts-model .tts-cell small { font-size: clamp(12px, 4.4cqh, 20px); }
+.tts-mine { width: 100%; }
+
+/* 2 먼저 · 다음 */
+.tts-bar { width: 100%; height: clamp(14px, 6cqh, 30px); overflow: hidden; border-radius: 99px; background: #FFF; }
+.tts-bar i { display: block; height: 100%; background: var(--cst-red); transform-origin: 0 0; }
+/* 4 어디로 갈까 */
+.tts-hall { --floor: 24cqh; position: relative; width: 100%; height: 100%; display: flex; justify-content: center; gap: clamp(8px, 3cqw, 64px); padding: 8px 10px var(--floor); border-radius: 22px; background: linear-gradient(#D9F0E4 0 calc(100% - var(--floor) - 6px), #D9A86C calc(100% - var(--floor) - 6px)); }
+.tts-door { flex: 1 1 0; min-width: 0; max-width: 62cqh; display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0 solid; border-radius: 14px; background: none; font-size: clamp(16px, 9cqh, 46px); line-height: 1.15; }
+.tts-door > span { padding: 2px; border-radius: 10px; background: #FFF; box-shadow: 0 3px 0 #9CC4B1; }
+.tts-door > i { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; border: 8px solid #8D5529; border-bottom: 0; border-radius: 12px 12px 0 0; background: #C98148; font-style: normal; transition: background .4s; }
+.tts-door > i::after { content: ''; position: absolute; right: 6px; top: 52%; width: clamp(10px, 4cqh, 24px); aspect-ratio: 1; border-radius: 50%; background: #FFD45C; }
+.tts-door .cst-pic { width: auto; max-width: 74%; height: auto; max-height: calc(100% - 12px); object-fit: contain; padding: 4px; border-radius: 14px; background: #FFF; }
+.tts-door.open > i { background: #FFF3C4; } .tts-door.open > i::after { display: none; }
+.tts-mu { position: absolute; left: 0; bottom: 2px; width: clamp(54px, 28cqh, 170px); pointer-events: none; transition: transform 1.1s ease-in-out; }
+/* 5 무엇을 챙길까 */
+.tts-bag { position: relative; flex: none; width: min(96cqh, 50cqw); aspect-ratio: 1.08; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 6px; padding: min(34cqh, 18cqw) 6% 0; }
+.tts-bag > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; } .tts-bag .cst-pic { position: relative; width: 34%; }
+.tts-edit { align-self: flex-end; min-height: 44px; padding: 0 14px; border: 2px solid #C9B27A; border-radius: 14px; background: #FFFAF0; color: #6B5A3A; font-size: clamp(15px, 2vmin, 24px); }
+.tts-items { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 3cqh, 18px); } .tts-items .cst-card { min-width: 0; min-height: 44cqh; font-size: clamp(16px, 8cqh, 36px); } .tts-items .cst-pic { width: clamp(34px, 24cqh, 110px); }
+/* 6 시간표가 바뀌었어요 */
+.tts-sw { position: absolute; inset: -4px; padding: 0; border: 0 solid; border-radius: 16px; background: #FFCF3D; box-shadow: 0 5px 0 #D79F00; font-size: clamp(17px, 10cqh, 46px); }
+.tts-later { min-height: 32cqh; display: flex; align-items: center; gap: 16px; padding: 6px 22px; border-radius: 20px; background: #E4DCF1; font-size: clamp(16px, 8cqh, 38px); }
+.tts-later span { min-width: 80px; display: flex; align-items: center; gap: 8px; } .tts-later .cst-pic { width: clamp(38px, 22cqh, 110px); }
+/* 7 시계와 시간표 */
+.tts-clock { flex: none; width: min(94cqh, 40cqw); height: auto; } .tts-clock line { transform-origin: 100px 100px; transition: transform .5s ease-out; }
+.tts-list { display: grid; gap: .8cqh; font-size: clamp(13px, calc(66cqh / var(--n)), 38px); line-height: 1.1; }
+.tts-list div { display: grid; grid-template-columns: 2.6em auto 1fr; gap: 10px; align-items: center; padding: 0 16px 0 10px; border-radius: 12px; background: #EEF3F5; } .tts-list div > span:first-child { text-align: right; }
+.tts-list .cst-pic { width: calc(82cqh / var(--n)); max-width: 58px; } .tts-list .now { background: var(--cst-sun); }
+/* 8 내 하루 계획 */
+.tts-plan { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 1.4cqw, 20px); }
+.tts-plan button { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; padding: 4px 2px; border: 4px dashed #BFA97F; border-radius: 22px; background: #FFF; font-size: clamp(16px, min(12cqh, 3.4cqw), 52px); line-height: 1.15; }
+.tts-plan .has { border-style: solid; border-color: var(--cst-ok); } .tts-plan button:disabled { opacity: .4; cursor: default; } .tts-plan .cst-pic { width: min(64%, 42cqh); }
+.tts-stamp { position: absolute; right: 6px; bottom: 8px; rotate: -12deg; padding: 2px 10px; border: 4px solid var(--cst-red); border-radius: 12px; background: #FFF; color: #C8322A; font-size: clamp(16px, 9cqh, 44px); }
+
+@media (prefers-reduced-motion: reduce) { .tts-mu, .tts-clock line { transition: none; } }
+/* 세로 폰 */
+@media (max-width: 640px) {
+  .tts-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } .tts-cell { border-width: 3px; font-size: 13px; } .tts-cell .cst-pic, .tts-cell .tts-q { width: min(60%, 11cqh); } .tts-cell small { padding: 1px 6px; }
+  .tts-model { width: 100%; } .tts-model .tts-strip { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .tts-model .tts-cell { padding: 3px 0; } .tts-model .tts-cell small, .tts-model .tts-w { display: none; } .tts-model .cst-pic { width: 90%; }
+  .tts-root .cst-box { min-height: 50cqh; } .tts-col .cst-box { min-height: 0; max-width: 48cqw; } .tts-row .cst-card .cst-pic { width: 60px; } .tts-col .cst-box .cst-pic, .tts-col .cst-box .tts-q { width: 38px; }
+  .tts-col > .tts-strip .tts-cell { padding: 2px 1px 3px; gap: 1px; } .tts-col > .tts-strip .cst-pic { width: 24px; } .tts-col { gap: 6px; }
+  .tts-row.ck { flex-direction: column; gap: 6px; } .tts-clock { width: 38cqh; } .tts-list { font-size: 14px; gap: 1px; } .tts-list .cst-pic { width: calc(50cqh / var(--n)); max-width: 24px; }
+  .tts-hall { --floor: 60px; } .tts-door { font-size: 17px; }
+  .tts-plan { grid-template-columns: 1fr 1fr; } .tts-plan .cst-pic { width: 22cqh; } .tts-plan button { font-size: 18px; gap: 2px; } .tts-items { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tts-items .cst-card { min-height: 0; font-size: 16px; } .tts-items .cst-pic { width: 15cqh; } .tts-stamp { font-size: 16px; }
+  .tts-root .cst-tray .cst-card { min-width: 27vw; }
+}
+/* 낮은 화면(폰 가로) */
+@media (max-height: 520px) { .tts-note, .tts-model { display: none; } .tts-root .cst-tray .cst-card { min-height: 44px; } .tts-cell { border-width: 3px; } }
