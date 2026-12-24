@@ -1096,8 +1096,8 @@ function rerenderClockOnly(){
   if(q.type==='tapHand')bindTapHand(wrap.querySelector('svg.clock'));
 }
 
-/* === 애플 돋보기 도슨트 엔진 (고정 확대 · 원하는 곳 탭 확대 · 음성 힌트 선택 · 자동 해설) === */
-var LOUPE={on:false,mode:null,raf:0,timers:[],voiceHint:true,lastMsg:'',spotPt:null};
+/* === 애플 돋보기 도슨트 엔진 (고정 확대 · 시/분 설명 기준 선택 · 원하는 곳 탭 확대 · 음성 힌트 선택) === */
+var LOUPE={on:false,mode:null,unit:'hour',raf:0,timers:[],voiceHint:true,lastMsg:'',spotPt:null};
 function loupeTargetClock(){
   var stage=document.querySelector('.clock-stage');
   if(!stage)return null;
@@ -1167,9 +1167,9 @@ function showLoupeUI(stage,mode,badgeCls,badgeTxt,msg){
     bar=document.createElement('div');bar.className='loupe-bar';
     bar.innerHTML='<button class="lbtn" data-act="loupe" data-v="hour">파란 시</button>'+
       '<button class="lbtn" data-act="loupe" data-v="minute">빨간 분</button>'+
-      '<button class="lbtn" data-act="loupe" data-v="spot">콕 찍어 확대</button>'+
-      '<button class="lbtn" data-act="loupe" data-v="auto">자동 해설 ▶</button>'+
+      '<button class="lbtn" data-act="loupeUnit" id="luBtn"></button>'+
       '<button class="lbtn" data-act="loupeVoice" id="lvBtn"></button>'+
+      '<button class="lbtn" data-act="loupe" data-v="auto">자동 해설 ▶</button>'+
       '<button class="lbtn" data-act="loupeClose">전체</button>';
     stage.appendChild(bar);
   }
@@ -1177,9 +1177,14 @@ function showLoupeUI(stage,mode,badgeCls,badgeTxt,msg){
     b.className='lbtn';
     if(b.dataset.v==='hour'&&mode==='hour')b.classList.add('on-h');
     if(b.dataset.v==='minute'&&mode==='minute')b.classList.add('on-m');
-    if(b.dataset.v==='spot'&&mode==='spot')b.classList.add('on-p');
     if(b.dataset.v==='auto'&&mode==='auto')b.classList.add('on-a');
   });
+  var ub=bar.querySelector('#luBtn');
+  if(ub){
+    ub.className='lbtn '+(LOUPE.unit==='hour'?'on-h':'on-m');
+    ub.textContent=LOUPE.unit==='hour'?'콕 설명: 시':'콕 설명: 분';
+    ub.title='시계판을 콕 눌러 확대할 때 시로 설명할지 분으로 설명할지 바꿔요';
+  }
   var vb=bar.querySelector('#lvBtn');
   if(vb){vb.className='lbtn'+(LOUPE.voiceHint?' on-v':'');vb.textContent=LOUPE.voiceHint?'음성 힌트 켬':'음성 힌트 끔';}
   var cap=stage.querySelector('.loupe-cap');
@@ -1193,35 +1198,42 @@ function focusLoupeSpot(svgX,svgY){
   clearLoupeTimers();
   LOUPE.on=true;LOUPE.mode='spot';LOUPE.spotPt=[svgX,svgY];
   var svg=info.svg,lf=svg.querySelector('[data-part="loupeFocus"]');
+  var isH=LOUPE.unit==='hour';
   var zw=176,zh=176;
   var cx=Math.max(-116,Math.min(116,svgX)),cy=Math.max(-116,Math.min(116,svgY));
   animateVB(svg,cx-zw/2,cy-zh/2,zw,zh,420);
   if(lf){
     lf.style.display='';lf.setAttribute('transform','translate('+svgX.toFixed(1)+','+svgY.toFixed(1)+')');
+    var col=isH?'#007AFF':'#FF3B30';
     var cs=lf.querySelectorAll('circle');
-    if(cs[0])cs[0].setAttribute('stroke','#00A3A3');if(cs[1])cs[1].setAttribute('fill','#00A3A3');
+    if(cs[0])cs[0].setAttribute('stroke',col);if(cs[1])cs[1].setAttribute('fill',col);
   }
   var ang=(Math.atan2(svgX,-svgY)*180/Math.PI+360)%360;
-  var mm=L.minuteFromAngle(ang,1),hh=L.norm12(Math.round(ang/30));
-  var msg=LOUPE.voiceHint
-    ?'선택한 곳을 확대해서 멈췄어요. 숫자 '+hh+' 부근 · '+L.pad(mm)+'분 눈금이에요. 다른 곳을 누르면 거기로 이동해요.'
-    :'선택한 범위를 확대해서 멈췄어요. 시계의 다른 곳을 누르면 그 부위로 바로 이동해요.';
-  showLoupeUI(info.stage,'spot','p','고정 확대',msg);
+  var msg='';
+  if(LOUPE.voiceHint){
+    if(isH){
+      var hZone=L.norm12(Math.floor(ang/30));
+      var hNext=L.norm12(hZone+1),wZ=numBat(hZone)?'과':'와';
+      msg='시(짧은바늘) 기준이에요. '+hZone+wZ+' '+hNext+' 사이 파란 '+hZone+'시 방이에요!';
+    }else{
+      var mm=L.minuteFromAngle(ang,1);
+      if(mm===0)msg='분(긴바늘) 기준이에요. 맨 위 12 위치, 00분(정각) 눈금이에요!';
+      else if(mm%5===0){var n5=mm/5,e5=numBat(n5)?'을':'를';msg='분(긴바늘) 기준이에요. 숫자 '+n5+' 위치, '+mm+'분 눈금이에요! (5씩 '+n5+'번)';}
+      else{var b5=Math.floor(mm/5),ex=mm%5,bn=b5===0?12:b5;msg='분(긴바늘) 기준이에요. 숫자 '+bn+'('+(b5*5)+'분)에서 작은 눈금 '+ex+'칸 더 간 '+mm+'분이에요!';}
+    }
+  }else{
+    msg=(isH?'시 구역을':'분 눈금을')+' 확대해서 멈췄어요. 다른 곳을 누르면 거기로 이동해요.';
+  }
+  showLoupeUI(info.stage,'spot',isH?'h':'m',isH?'시 고정 확대':'분 고정 확대',msg);
   chimeTick(true);
-  if(LOUPE.voiceHint)speak('선택한 부분을 크게 확대했어요. 숫자 '+hh+' 부근, '+mm+'분 눈금이에요.');
+  if(LOUPE.voiceHint)speak(msg);
 }
 function focusLoupePart(part,isAuto){
   var info=loupeTargetClock();if(!info)return;
   LOUPE.on=true;LOUPE.mode=isAuto?'auto':part;
+  if(part==='hour'||part==='minute')LOUPE.unit=part;
   var svg=info.svg,h=info.h,m=info.m,lf=svg.querySelector('[data-part="loupeFocus"]');
   svg.style.cursor='zoom-in';
-  if(part==='spot'){
-    animateVB(svg,-204,-204,408,408,360);
-    if(lf)lf.style.display='none';
-    showLoupeUI(info.stage,'spot','p','콕 찍어 확대','시계판에서 크게 보고 싶은 숫자나 눈금을 손으로 콕 눌러 주세요.');
-    chimeTick(true);
-    return;
-  }
   if(part==='summary'){
     animateVB(svg,-204,-204,408,408,520);
     if(lf)lf.style.display='none';
@@ -1254,12 +1266,12 @@ function focusLoupePart(part,isAuto){
 }
 function startLoupe(mode){
   clearLoupeTimers();
-  if(mode==='hour'||mode==='minute'||mode==='spot'){focusLoupePart(mode,false);return;}
+  if(mode==='hour'||mode==='minute'){focusLoupePart(mode,false);return;}
   focusLoupePart('hour',true);
   LOUPE.timers.push(setTimeout(function(){if(LOUPE.on&&LOUPE.mode==='auto')focusLoupePart('minute',true);},4200));
   LOUPE.timers.push(setTimeout(function(){if(LOUPE.on&&LOUPE.mode==='auto')focusLoupePart('summary',true);},8600));
 }
-/* 돋보기 켜진 상태에서 시계판 아무 곳이나 누르면 그 특정 부위로 즉시 확대·고정 */
+/* 돋보기 켜진 상태에서 시계판 아무 곳이나 누르면 선택한 기준(시/분)으로 즉시 확대·고정 */
 document.addEventListener('pointerdown',function(e){
   if(!LOUPE.on)return;
   if(e.target.closest&&e.target.closest('.loupe-bar,.loupe-cap'))return;
@@ -1278,16 +1290,23 @@ document.addEventListener('pointerdown',function(e){
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.disabled)return;
   var a=b.dataset.act,v=b.dataset.v;audio();
-  if(a!=='loupe'&&a!=='loupeClose'&&a!=='loupeVoice'&&a!=='loupeReplay'&&a!=='snd'&&a!=='voice')closeLoupe(true);
+  if(a!=='loupe'&&a!=='loupeClose'&&a!=='loupeVoice'&&a!=='loupeUnit'&&a!=='loupeReplay'&&a!=='snd'&&a!=='voice')closeLoupe(true);
   switch(a){
     case 'loupe':startLoupe(v||'hour');break;
     case 'loupeClose':closeLoupe(false);stopSpeak();break;
+    case 'loupeUnit':
+      LOUPE.unit=LOUPE.unit==='hour'?'minute':'hour';
+      if(LOUPE.on){
+        if(LOUPE.mode==='spot'&&LOUPE.spotPt)focusLoupeSpot(LOUPE.spotPt[0],LOUPE.spotPt[1]);
+        else focusLoupePart(LOUPE.unit,false);
+      }
+      break;
     case 'loupeVoice':
       LOUPE.voiceHint=!LOUPE.voiceHint;
       if(!LOUPE.voiceHint)stopSpeak();
       if(LOUPE.on){
         if(LOUPE.mode==='spot'&&LOUPE.spotPt)focusLoupeSpot(LOUPE.spotPt[0],LOUPE.spotPt[1]);
-        else focusLoupePart(LOUPE.mode==='minute'?'minute':'hour',false);
+        else focusLoupePart(LOUPE.unit,false);
       }
       break;
     case 'loupeReplay':if(LOUPE.lastMsg){var wL=S.voice;S.voice=true;speak(LOUPE.lastMsg);S.voice=wL;}break;
