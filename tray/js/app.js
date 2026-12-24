@@ -1,7 +1,7 @@
 /* 오늘의 급식판 차리기 — 화면·소리·입력. 사용 기록은 단계별 완료 횟수만 이 기기에 저장(서버 전송 없음). */
 (function () {
   'use strict';
-  var C = window.JMTrayCore, $ = function (s) { return document.querySelector(s); };
+  var C = window.JMTrayCore, W = window.JMTrayWord, $ = function (s) { return document.querySelector(s); };
   var Q = new URLSearchParams(location.search);
   var MOCK = Q.has('mock') ? (Q.get('mock') || '') : null;
   var WEEKDAY = '일월화수목금토';
@@ -22,7 +22,8 @@
 
   // ---------- 상태 ----------
   var S = { today: todayOf(), ymd: todayOf(), follow: !fixed, level: 1, status: 'loading', day: null, offline: false,
-    round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0, traced: {} };
+    round: null, placed: {}, selected: null, wrong: 0, attempt: 0, finished: false, token: 0, traced: {},
+    group: 'tray', act: W.parseAct(lsGet(W.ACT_KEY)) };   // group: 'tray' 차리기 · 'word' 낱말 만들기 · 'play' 칠판 놀이(board.js). act: 묶음마다 마지막에 한 활동
   // 단계 개편(2026-12): 옛 1→1, 옛 2(이름 보고)→3, 옛 3(기억, 삭제)→3, 옛 4→4. 저장 형식 표시는 jm-tray.levelv=2
   (function migrate() {
     if (lsGet('jm-tray.levelv') === '2') return;
@@ -200,6 +201,7 @@
   function newRound() {
     $('#done').hidden = true; $('#traceAsk').hidden = true; closeTrace();
     S.placed = {}; S.selected = null; S.wrong = 0; S.traced = {}; S.finished = false; clearTimeout(askTimer);
+    JMTrayBoard.stop();
     if (S.status === 'ok' && S.day) {
       var r = null, att = S.attempt;
       for (var i = 0; i < 6; i++) {
@@ -221,10 +223,10 @@
   // ---------- 그리기 ----------
   function pct(v, o, t) { return ((v - o) / t * 100).toFixed(3) + '%'; }
   function fit(name, wIn, base) {
-    var ch = [].concat(Array.from(name)), n = ch.length, one = wIn * 72 / (n * 1.05);
+    var ch = [].concat(Array.from(name)), n = ch.length, one = wIn * 72 / (n * 1.12);
     if (one >= 28 || n <= 4) return { lines: [name], pt: Math.min(base, one) };
     var ls = C.breakName(name, 2), mx = Math.max.apply(null, ls.map(function (l) { return Array.from(l).length; }));   // 낱말 가운데서 안 끊김(core.breakName)
-    return { lines: ls, pt: Math.min(base, wIn * 72 / (mx * 1.05)) };
+    return { lines: ls, pt: Math.min(base, wIn * 72 / (mx * 1.12)) };
   }
   function stageHTML(round, o) {   // o: {filled:all, placed:{}, sample, labels, interactive}
     var h = '';
@@ -292,13 +294,41 @@
     4: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="23" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="43" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="13" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="33" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><path d="M38 35l4 4 7-8" fill="none" stroke="#2f8f61" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   var LV_SUB = { 1: '컬러 견본과 같은 그림', 2: '흑백 견본을 보고', 3: '이름을 보고', 4: '오늘 것만 골라서' };
+  // 위 줄: 왼쪽에서 묶음(차리기·낱말 만들기·칠판 놀이)을 고르면 오른쪽에 그 묶음의 단계·활동이 나와요
+  var GROUPS = [
+    { id: 'tray', name: '차리기', icon: '<rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M3 12h18M10 5v7M15 12v7"/>' },
+    { id: 'word', name: '낱말 만들기', icon: '<rect x="3" y="8" width="8" height="8" rx="2.2"/><rect x="13" y="8" width="8" height="8" rx="2.2"/><path d="M7 4.5h10M7 19.5h10"/>' },
+    { id: 'play', name: '칠판 놀이', icon: '<rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21l2-4M16 21l-2-4M8 12c1.5-3 3-3 4-1s2.5 1.5 4-1.5"/>' }
+  ];
   function renderLevels() {
     var done = stats().done;
+    $('#groups').dataset.on = S.group;
+    $('#groups').innerHTML = '<i class="thumb" aria-hidden="true"></i>' + GROUPS.map(function (g) {
+      return '<button type="button" class="gp" role="radio" aria-checked="' + (g.id === S.group) + '" data-group="' + g.id + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg><span>' + g.name + '</span></button>';
+    }).join('');
+    $('#levels').classList.toggle('acts', S.group !== 'tray');
+    $('#traceSw').hidden = S.group !== 'tray';
+    if (S.group !== 'tray') {
+      $('#levels').innerHTML = W.ACTS[S.group].map(function (a, i) {
+        var d = done[a.id];
+        return '<button type="button" class="lv act" role="radio" aria-checked="' + (a.id === S.act[S.group]) + '" data-act="' + a.id + '" aria-label="' + (i + 1) + ' ' + a.name + (d ? ', 완료 ' + d + '번' : '') + '"><span class="no' + (d ? ' did' : '') + '">' + (i + 1) + '</span><span class="m">' + a.name + '</span></button>';
+      }).join('');
+      return;
+    }
     $('#levels').innerHTML = [1, 2, 3, 4].map(function (n) {
       var L = C.LEVELS[n], on = n === S.level;
       return '<button type="button" class="lv" role="radio" aria-checked="' + on + '" data-lv="' + n + '" aria-label="' + n + '단계 ' + L.name + (done[n] ? ', 완료 ' + done[n] + '번' : '') + '">' + LV_ICON[n] +
         '<span class="t"><span class="n">' + n + '단계</span><span class="m">' + L.name + '</span><span class="c">' + (done[n] ? '완료 ' + done[n] + '번' : LV_SUB[n]) + '</span></span></button>';
     }).join('');
+  }
+  // 묶음·활동 바꾸기. 차리던 급식판은 그대로 두었다가 「차리기」로 돌아오면 이어서 해요
+  function setGroup(g, act) {
+    if (g !== S.group) {
+      $('#done').hidden = true; $('#traceAsk').hidden = true; clearTimeout(askTimer); closeTrace(); S.selected = null;
+      Object.keys(S.traced).forEach(function (k) { if (S.placed[k] == null) delete S.traced[k]; });   // 낱말 만들기에서 써 본 이름은 아직 안 차린 칸에 남기지 않아요
+    }
+    S.group = g; if (act) { S.act[g] = act; lsSet(W.ACT_KEY, S.act.word + ',' + S.act.play); }
+    render();
   }
   var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '흑백 그림을 보고 같은 그림을 찾아 올려요.', 3: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
   var INSTR_TRACE = ' 다 놓으면 이름을 따라 써요.';
@@ -321,11 +351,12 @@
     banner.hidden = !(S.offline || S.noList); if (S.offline) banner.textContent = '급식을 새로 받지 못해서, 저장해 둔 급식을 보여 줘요.'; else if (S.noList) banner.textContent = '음식 그림 목록을 못 받았어요. 그림이 비어 보이면 선생님과 함께 새로고침해 봐요.';
     var play = $('#play'), notice = $('#notice');
     if (S.status === 'ok' && S.round) {
-      notice.hidden = true; play.hidden = false;
+      notice.hidden = true; play.hidden = S.group !== 'tray';
+      if (S.group !== 'tray') JMTrayBoard.show(S.act[S.group]); else JMTrayBoard.stop();
       $('#stage').innerHTML = stageHTML(S.round, { placed: S.placed, sample: !!S.round.cfg.sample, labels: S.round.cfg.labels, trace: traceOn(), traced: S.traced });
       renderShelf(); renderProgress(); say(baseMsg(), '', true);
     } else {
-      play.hidden = true; notice.hidden = false; renderNotice();
+      play.hidden = true; JMTrayBoard.stop(); notice.hidden = false; renderNotice();
       if (S.status !== 'loading') { var nh = notice.querySelector('h2'), np = notice.querySelector('p'); if (nh && np) speak(nh.textContent + '. ' + np.textContent); }   // 글을 못 읽는 친구도 알 수 있게(첫 터치 뒤·소리 켜짐일 때만)
     }
     wireImages(); changed();
@@ -442,6 +473,9 @@
       st.appendChild(s); setTimeout(function (x) { x.remove(); }, 1000, s);
     }
   }
+  function confetti() {
+    if (!reduceMotion) for (var i = 0; i < 14; i++) { var s = document.createElement('i'); s.style.left = (8 + Math.random() * 84) + '%'; s.style.top = (70 + Math.random() * 25) + '%'; s.style.animationDelay = (Math.random() * .8) + 's'; var w = document.createElement('span'); w.className = 'stars'; w.appendChild(s); document.body.appendChild(w); setTimeout(function (x) { x.remove(); }, 3400, w); }
+  }
   function complete() {
     if (!S.round || S.finished) return;
     S.finished = true; clearTimeout(askTimer); $('#traceAsk').hidden = true;
@@ -451,7 +485,7 @@
     $('#doneFriend').hidden = !friend; $('#doneAgain').hidden = friend;   // 따라 쓰기 켬: 아이가 한 명씩 돌아가며 하므로 「다음 친구」(처음부터 다시)를 크게
     $('#doneText').textContent = S.round.level + '단계 「' + S.round.cfg.name + '」를 해냈어요! ' + dayText(S.ymd) + ' 급식판이 완성됐어요.' + (wroteAny ? ' 이름도 따라 썼어요!' : '');
     $('#done').hidden = false; (friend ? $('#doneFriend') : $('#doneNext').hidden ? $('#doneAgain') : $('#doneNext')).focus();
-    if (!reduceMotion) for (var i = 0; i < 14; i++) { var s = document.createElement('i'); s.style.left = (8 + Math.random() * 84) + '%'; s.style.top = (70 + Math.random() * 25) + '%'; s.style.animationDelay = (Math.random() * .8) + 's'; var w = document.createElement('span'); w.className = 'stars'; w.appendChild(s); document.body.appendChild(w); setTimeout(function (x) { x.remove(); }, 3400, w); }
+    confetti();
     speak('참 잘했어요!');
   }
 
@@ -502,6 +536,13 @@
     var show = el.classList.contains('filled') || S.round.cfg.labels;
     if (show) { speak(slot.name); say(slot.name, '', false); } else say('먼저 그림을 눌러요. 그다음 놓을 칸을 눌러요.', '');
   });
+  // 「낱말 만들기」·「칠판 놀이」를 마쳤을 때의 칭찬 화면(차리기와 같은 창)
+  function praise(actId, text) {
+    bumpDone(actId); renderLevels(); sfx('done');
+    var list = W.ACTS[S.group];
+    $('#doneFriend').hidden = false; $('#doneAgain').hidden = true; $('#doneNext').hidden = list[list.length - 1].id === actId;
+    $('#doneText').textContent = text; $('#done').hidden = false; $('#doneFriend').focus(); confetti(); speak('참 잘했어요!');
+  }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('#trace').hidden) { traceClose(); return; }
@@ -689,7 +730,7 @@
     var n = C.simpleOfStep(S.level); if (n) lsSet(C.KIT_KEY, C.writeKit(lsGet(C.KIT_KEY), n));
   }
   function lastSimple() { var n = C.simpleNum(C.readKit(lsGet(C.KIT_KEY)).level); return n || (lsGet(LS_LEVEL) ? C.simpleOfStep(parseInt(lsGet(LS_LEVEL), 10)) : 0); }
-  var PICK_SAY = '어떤 수준으로 할까요? 쉬움 보통 어려움 중에 눌러요.';
+  var PICK_SAY = '오늘은 무엇을 할까요? 급식판 차리기, 낱말 만들기, 칠판 놀이 중에 골라요.';
   function openPick() {
     var last = lastSimple();
     $('#lpRow').innerHTML = C.SIMPLE.map(function (l, i) {
@@ -703,9 +744,10 @@
   function closePick() { $('#lvPick').hidden = true; }
   function choose(n) {
     var step = C.stepOfSimple(n); if (!step) return;
-    S.level = step; saveLevel(); S.attempt = 0; closePick(); newRound();
+    S.level = step; saveLevel(); S.attempt = 0; S.group = 'tray'; closePick(); newRound();
   }
   $('#lpRow').addEventListener('click', function (e) { var b = e.target.closest('.lpb'); if (b) choose(+b.dataset.n); });
+  $('#lpMore').addEventListener('click', function (e) { var b = e.target.closest('[data-group]'); if (b) { closePick(); sfx('pick'); setGroup(b.dataset.group); } });
   $('#lpSkip').addEventListener('click', closePick);
   $('#lpSay').addEventListener('click', function () { speak(PICK_SAY); });
   $('#lvOpen').addEventListener('click', openPick);
@@ -714,8 +756,11 @@
 
   // ---------- 위 띠 단추 ----------
   $('#levels').addEventListener('click', function (e) {
-    var b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.lv; saveLevel(); S.attempt = 0; newRound();
+    var b = e.target.closest('.lv'); if (!b) return;
+    if (b.dataset.act) { sfx('pick'); setGroup(S.group, b.dataset.act); JMTrayBoard.restart(); return; }
+    S.level = +b.dataset.lv; saveLevel(); S.attempt = 0; newRound();
   });
+  $('#groups').addEventListener('click', function (e) { var b = e.target.closest('.gp'); if (b && b.dataset.group !== S.group) { sfx('pick'); setGroup(b.dataset.group); } });
   function go(n, skipWeekend) {   // skipWeekend: 쉬는 날 안내에서는 토·일을 건너뛰어 가까운 평일로
     S.follow = false; var d = C.addDays(S.ymd, n), g = 0;
     while (skipWeekend && C.isWeekend(d) && g++ < 3) d = C.addDays(d, n);
@@ -728,8 +773,10 @@
   function menuSentence() { return '오늘 급식은 ' + C.SLOT_ORDER.map(function (k) { return C.slotsOf(S.day)[k]; }).filter(Boolean).join(', ') + ' 입니다.'; }
   $('#readAll').addEventListener('click', function () { if (S.day) { speak((S.ymd === S.today ? '' : dayText(S.ymd) + ' ') + menuSentence().replace(/^오늘 급식은/, S.ymd === S.today ? '오늘 급식은' : '급식은')); } });
   $('#doneAgain').addEventListener('click', function () { S.attempt++; newRound(); });
-  $('#doneFriend').addEventListener('click', function () { S.attempt++; newRound(); say('다음 친구 차례예요! ' + baseMsg(), '', false); speak('다음 친구 차례예요!'); });
-  $('#doneNext').addEventListener('click', function () { S.level = Math.min(4, S.level + 1); saveLevel(); S.attempt = 0; newRound(); });
+  $('#doneFriend').addEventListener('click', function () { if (S.group !== 'tray') { $('#done').hidden = true; JMTrayBoard.restart(); speak('다음 친구 차례예요!'); return; } S.attempt++; newRound(); say('다음 친구 차례예요! ' + baseMsg(), '', false); speak('다음 친구 차례예요!'); });
+  $('#doneNext').addEventListener('click', function () {
+    if (S.group !== 'tray') { var l = W.ACTS[S.group], i = l.findIndex(function (a) { return a.id === S.act[S.group]; }); $('#done').hidden = true; setGroup(S.group, l[Math.min(l.length - 1, i + 1)].id); JMTrayBoard.restart(); return; }
+    S.level = Math.min(4, S.level + 1); saveLevel(); S.attempt = 0; newRound(); });
   $('#doneClose').addEventListener('click', function () { $('#done').hidden = true; });
 
   // ---------- 자정 자동 전환 ----------
@@ -738,6 +785,10 @@
     if (t !== S.today) { var viewingToday = S.ymd === S.today; S.today = t; if (viewingToday) loadDay(t); else render(); }
   }, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.follow && kstToday() !== S.today) { var v = S.ymd === S.today; S.today = kstToday(); if (v) loadDay(S.today); } });
+
+  // ---------- 낱말 만들기·칠판 놀이(board.js)에 빌려주는 것 ----------
+  JMTrayBoard.init({ S: S, C: C, W: W, $: $, esc: esc, sfx: sfx, speak: speak, praise: praise, wireImages: wireImages, lsGet: lsGet, lsSet: lsSet, reduceMotion: reduceMotion,
+    photoOf: photoOf, allNames: function () { return allNames; }, trace: function (key) { openTrace(key, false); } });
 
   // ---------- 시작 ----------
   async function init() {
@@ -753,9 +804,10 @@
       } catch (e) { schoolPhotos = null; }
       if (tp.alias) { try { var al = await fetch(tp.alias, { cache: 'no-cache' }).then(function (r) { return r.json(); }); schoolAlias = al && al.aliases && typeof al.aliases === 'object' ? al.aliases : null; } catch (e) { schoolAlias = null; } }
     }
-    window.__tray = { S: S, C: C, T: T };
+    window.__tray = { S: S, C: C, T: T, W: W };
+    if (W.actOf(Q.get('act'))) { S.group = Q.get('act')[0] === 'w' ? 'word' : 'play'; S.act[S.group] = Q.get('act'); }   // ?act=w4 처럼 바로 열기
     loadDay(S.today);
-    if (!Q.has('level') && Q.get('pick') !== '0') openPick();   // 시작 화면: 수준 고르기(?level= 로 열면 건너뜀, 「그대로 시작」·바깥·Esc 로도 건너뜀)
+    if (!Q.has('act') && !Q.has('level') && Q.get('pick') !== '0') openPick();   // 시작 화면: 수준 고르기(?level= 로 열면 건너뜀, 「그대로 시작」·바깥·Esc 로도 건너뜀)
   }
   init();
 })();
