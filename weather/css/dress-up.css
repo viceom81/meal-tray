@@ -59,8 +59,8 @@
 .du-sent { margin: 0; font-size: 66px; line-height: 1.1; }
 .du-sent b { font-weight: normal; }
 .du-thermo { list-style: none; margin: 0; padding: 0 0 0 10px; display: flex; flex-direction: column; gap: 0; position: relative; }
-.du-thermo li { display: flex; align-items: center; gap: 22px; height: 74px; opacity: .38; font-size: 40px; position: relative; }
-.du-thermo li .seg { flex: 0 0 64px; width: 64px; height: 74px; background: var(--c); border-left: 5px solid #5A5048; border-right: 5px solid #5A5048; }
+.du-thermo li { display: flex; align-items: center; gap: 22px; height: 58px; opacity: .38; font-size: 40px; position: relative; }
+.du-thermo li .seg { flex: 0 0 64px; width: 64px; height: 58px; background: var(--c); border-left: 5px solid #5A5048; border-right: 5px solid #5A5048; }
 .du-thermo li:first-child .seg { border-radius: 28px 28px 0 0; border-top: 5px solid #5A5048; }
 .du-thermo li:last-child .seg { border-radius: 0 0 28px 28px; border-bottom: 5px solid #5A5048; }
 .du-thermo li b { font-weight: normal; }
@@ -71,7 +71,14 @@
 .du-chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .du-chip { font-size: 30px; padding: 6px 18px; border-radius: 999px; background: #F2EEE6; color: #5A5048; }
 .du-chip b { font-weight: normal; color: #33302C; }
-.du-go { margin-top: auto; }
+.du-goes { margin-top: auto; display: flex; flex-direction: column; gap: 22px; }
+.du-goes .du-big { min-height: 104px; padding: 0 24px; font-size: 50px; white-space: nowrap; }
+.du-goes .du-big svg { width: 50px; height: 50px; }
+.du-goord { background: #3F74C9; box-shadow: 0 10px 0 #2A5296; }
+.du-goord i { font-style: normal; font-size: 32px; padding: 4px 14px; border-radius: 999px; background: #FFF; color: #2A5296; }
+.du-badge em { font-style: normal; font-size: 28px; padding: 6px 18px; margin-left: 4px; border-radius: 999px; background: #FFF; border: 3px solid currentColor; }
+.du-badge { box-shadow: 0 6px 0 rgba(0, 0, 0, .1); }
+.du-badge:active { transform: scale(.96); }
 
 /* ② 누가 나갈까요 */
 .du-pick { background: linear-gradient(#F7F0E4 0 70%, #D8B587 70%); display: flex; align-items: center; justify-content: center; }
@@ -352,3 +359,78 @@
 .du-bubble .du-need.off + .du-need.off { margin-top: -6px; }
 .du-rain-note { font-size: 30px; }
 .du-say { word-break: keep-all; }
+
+/* ── 날씨 바꾸기 ── */
+.du-wxbox { width: 1560px; padding: 30px 48px 40px; }
+.du-wxs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin: 22px 0 0; }
+.du-wxc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 208px; border-radius: 34px; border: 6px solid #D9E3EA; background: #FFF; padding: 8px; }
+.du-wxc img { width: 122px; height: 122px; object-fit: contain; }
+.du-wxc b { font-weight: normal; font-size: 40px; line-height: 1; white-space: nowrap; }
+.du-wxc.real { grid-column: span 2; background: #EAF7F1; border-color: #A6D8C8; }
+.du-wxc.on { border-color: #F08A24; background: #FFF3DE; color: #A04E00; box-shadow: 0 0 0 5px rgba(240, 138, 36, .25); }
+.du-wxc.real.on { border-color: #2F9C8A; background: #D9F2E9; color: #1F6E61; box-shadow: 0 0 0 5px rgba(47, 156, 138, .25); }
+.du-wxt { display: flex; align-items: center; gap: 16px; min-height: 92px; margin: 26px 0 0; font-size: 38px; color: #4A5A68; }
+.du-wxt .du-opt i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); }
+.du-wxt .du-opt.on { border-color: var(--c); background: #FFF; color: #33302C; box-shadow: 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent); }
+.du-wxt .off { color: #7C8892; }
+.du-wxf { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 26px; }
+.du-wxf p { margin: 0; font-size: 28px; color: #7C8892; }
+.du-wxf .du-big { min-height: 108px; }
+
+/* 바람 */
+.du-wind svg.g { position: absolute; left: 0; width: 34%; animation: du-gust 3.6s cubic-bezier(.4, .1, .6, 1) infinite; }
+@keyframes du-gust { 0% { transform: translate3d(-110%, 0, 0); opacity: 0; } 18% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translate3d(320%, 0, 0); opacity: 0; } }
+.du-wind i.l { position: absolute; left: 0; width: 100%; height: 0; animation: du-leaf 3s linear infinite; background: none !important; }
+.du-wind i.l::before { content: ''; position: absolute; left: 0; top: 0; width: 34px; height: 20px; border-radius: 100% 0; background: var(--l, #D98B3C); }
+@keyframes du-leaf { 0% { transform: translate3d(-8%, 0, 0); } 50% { transform: translate3d(48%, -46px, 0); } 100% { transform: translate3d(106%, 30px, 0); } }
+.jmdu.still .du-wind svg.g { left: 30%; } .jmdu.still .du-wind i.l:nth-of-type(2n) { left: 40%; } .jmdu.still .du-wind i.l { left: 12%; }
+
+/* ── 순서대로 입어요(js/dress-order.js) ── */
+.du-order .du-stand-wrap { left: 24px; }
+.dor-panel { position: absolute; left: 590px; top: 130px; width: 1290px; height: 790px; border-radius: 44px; background: rgba(255, 253, 248, .97); border: 6px solid #E6D9C3; box-shadow: 0 12px 24px rgba(80, 60, 30, .15); padding: 26px 34px; display: flex; flex-direction: column; gap: 18px; }
+.dor-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; justify-content: center; }
+.dor-strip li { position: relative; flex: 0 1 164px; height: 176px; border-radius: 26px; border: 5px dashed #D3C8B6; background: #FBF7EE; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; padding: 8px 4px 10px; min-width: 0; }
+.dor-strip li .du-ic { width: 102px; height: 102px; object-fit: contain; opacity: .42; }
+.dor-strip li b { font-weight: normal; font-size: 27px; line-height: 1.05; white-space: nowrap; color: #6E665A; }
+.dor-strip li em { position: absolute; left: 8px; top: 6px; font-style: normal; font-size: 28px; width: 42px; height: 42px; line-height: 42px; text-align: center; border-radius: 50%; background: #E4DAC8; color: #5A5048; z-index: 1; }
+.dor-strip li.cur { border: 6px solid #F2B728; background: #FFF6D8; } .dor-strip li.cur em { background: #FFD45C; } .dor-strip li.cur .du-ic { opacity: 1; }
+.dor-strip li.done { border: 5px solid #2F9C8A; background: #E3F6EF; } .dor-strip li.done .du-ic { opacity: 1; } .dor-strip li.done b { color: #1F6E61; } .dor-strip li.done em { background: #2F9C8A; color: #FFF; }
+.dor-strip li > i { position: absolute; right: -10px; top: -12px; width: 46px; height: 46px; line-height: 46px; text-align: center; font-style: normal; font-size: 30px; border-radius: 50%; background: #2F9C8A; color: #FFF; }
+.dor-q { flex: 1; display: flex; align-items: center; font-size: 84px; color: #C9BCA6; }
+.dor-ask { margin: 0; min-height: 84px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 62px; line-height: 1.15; color: #33302C; word-break: keep-all; }
+.dor-ask.soft { font-size: 46px; color: #A04E00; }
+.dor-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.dor-cards { display: flex; flex-wrap: wrap; gap: 24px 30px; justify-content: center; align-content: center; }
+.dor-card { width: 430px; height: 420px; border-radius: 44px; border: 7px solid #8EB6CF; background: #FFF; box-shadow: 0 12px 0 rgba(60, 100, 130, .18); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; transition: opacity .2s; }
+.dor-card .du-ic { width: 290px; height: 290px; object-fit: contain; } .dor-card b { font-weight: normal; font-size: 58px; line-height: 1; white-space: nowrap; }
+.dor-card:active { transform: scale(.97); }
+.dor-card.off { opacity: .25; }
+.dor-card.hint { border-color: #F2B728; background: #FFF6D8; box-shadow: 0 0 0 8px rgba(242, 183, 40, .4); }
+.dor-cards.n1 .dor-card { border-color: #F2B728; animation: dor-nudge 1.8s ease-in-out infinite; }
+@keyframes dor-nudge { 50% { transform: translateY(-10px); } }
+.dor-cards.n3 .dor-card { width: 360px; height: 380px; } .dor-cards.n3 .dor-card .du-ic { width: 240px; height: 240px; }
+.dor-cards.n4 .dor-card, .dor-cards.n5 .dor-card, .dor-cards.n6 .dor-card, .dor-cards.n7 .dor-card { width: 272px; height: 206px; border-radius: 32px; gap: 2px; }
+.dor-cards.n4 .dor-card .du-ic, .dor-cards.n5 .dor-card .du-ic, .dor-cards.n6 .dor-card .du-ic, .dor-cards.n7 .dor-card .du-ic { width: 128px; height: 128px; }
+.dor-cards.n4 .dor-card b, .dor-cards.n5 .dor-card b, .dor-cards.n6 .dor-card b, .dor-cards.n7 .dor-card b { font-size: 42px; }
+.dor-how { display: flex; align-items: center; gap: 44px; width: 100%; }
+.dor-how-art { flex: 0 0 400px; height: 400px; border-radius: 40px; background: radial-gradient(circle, #FFF, #FFF4DF); border: 5px solid #EBDDC4; padding: 20px; }
+.dor-how ol { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.dor-how li { display: flex; align-items: center; gap: 22px; min-height: 108px; padding: 0 28px 0 18px; border-radius: 32px; border: 5px solid #E4DAC8; background: #FFF; font-size: 52px; color: #9A9184; white-space: nowrap; }
+.dor-how li em { font-style: normal; width: 66px; height: 66px; line-height: 66px; text-align: center; border-radius: 50%; background: #E4DAC8; color: #5A5048; font-size: 42px; flex: none; }
+.dor-how li.on { border-color: #F2B728; background: #FFF6D8; color: #33302C; transform: scale(1.02); } .dor-how li.on em { background: #FFD45C; }
+.dor-how li.done { border-color: #A6D8C8; color: #1F6E61; } .dor-how li.done em { background: #2F9C8A; color: #FFF; }
+.dor-end { display: flex; flex-direction: column; align-items: center; gap: 44px; }
+.dor-end ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 16px; font-size: 46px; color: #1F6E61; } .dor-end li span { margin-right: 16px; color: #C9BCA6; }
+.du-order .du-foot { left: 590px; right: 40px; }
+.dor-lv { display: flex; gap: 14px; }
+.dor-lvb { height: 100px; padding: 0 26px; border-radius: 30px; border: 5px solid #D2DCE4; background: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.dor-lvb b { font-weight: normal; font-size: 38px; line-height: 1.1; } .dor-lvb small { font-size: 23px; color: #7C8892; }
+.dor-lvb.on { border-color: #3F74C9; background: #E8F0FD; color: #2A5296; }
+.du-order .du-done { left: 0; top: 0; font-size: 48px; padding: 8px 28px; }
+/* 예시 날씨 딱지가 순서 줄을 가리지 않게, 순서 화면에서는 친구 발밑으로 옮겨요 */
+body.wx-sample .jmdu:has(.du-order)::after { left: 300px; top: auto; bottom: 22px; padding: 4px 18px; font-size: 28px; }
+/* 소품이 6개 넘는 날, 둘째 줄이 아래 「모두 벗기」 단추에 닿지 않게 살짝 줄여요 */
+.du-zones.hasdeco:not(.many) .z-basket .du-its { padding-top: 20px; row-gap: 6px; }
+.du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) { padding-top: 18px; gap: 6px 10px; align-content: flex-start; }
+.du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) .du-item { width: 176px; height: 98px; padding: 4px 8px; }
+.du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) .du-ic { width: 74px; height: 74px; }

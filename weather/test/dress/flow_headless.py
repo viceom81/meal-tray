@@ -195,7 +195,7 @@ async def motion_tests(b):
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
     ok(not await pg.query_selector('.du-card') and await pg.query_selector('.jmdu'), f'{tag} Escape 는 카드만 닫아요')
     # 8) 선생님 설정: 크게 보여 주기 끄기(바로 입히기)
-    await pg.click('[data-act="settings"]', force=True); await pg.click('[data-card="0"]', force=True); await pg.click('[data-act="pclose"]', force=True)
+    await pg.click('[data-act="settings"]', force=True, delay=1600); await pg.click('[data-card="0"]', force=True); await pg.click('[data-act="pclose"]', force=True)
     await pg.click('.du-item[data-k="gloves"]', force=True); await pg.wait_for_timeout(150)
     nocard = not await pg.query_selector('.du-card')
     await wait_idle(pg); s = await state(pg)
@@ -264,7 +264,7 @@ async def undress_tests(b, who):
     ok('longsleeve' not in s['worn'] and 'tshirt' in s['worn'] and s['said'][-1] == '긴팔을 벗어요', f'{tag} 키보드 ✕ 긴팔 {s["worn"]}')
     # 설정 「겹친 옷 순서 지키기」 끄면 안쪽 옷도 바로
     await pg.evaluate("() => { for (const k of ['longsleeve', 'padding']) JMDressUp.current.wear(k) }"); await pg.wait_for_timeout(200)
-    await pg.click('[data-act="settings"]', force=True); await pg.click('[data-order="0"]', force=True); await pg.click('[data-act="pclose"]', force=True)
+    await pg.click('[data-act="settings"]', force=True, delay=1600); await pg.click('[data-order="0"]', force=True); await pg.click('[data-act="pclose"]', force=True)
     await pg.click('.du-wx[data-off="longsleeve"]'); await wait_idle(pg); s = await state(pg)
     ok('longsleeve' not in s['worn'] and 'padding' in s['worn'], f'{tag} 순서 끄기 → 안쪽 긴팔만 {s["worn"]}')
     # 모두 벗기
@@ -291,7 +291,7 @@ async def undress_tests(b, who):
 async def kids_tests(b):
     """율이·별이(v3 그림): 앞머리 겹치기 · 옷 칸(니트·치마·귀마개·안전 조끼) · 꾸미기 머리띠(하나만 · 판정 제외 · 모자가 덮음) · v3 카드 · 표정 · 미리 불러오기/자리 표시 · 이름 조사"""
     # 1) 기본 몸을 받는 동안 자리 표시(.du-char.loading) → 다 받으면 사라져요
-    ctx = await b.new_context(viewport={'width': 1920, 'height': 1080}); pg = await ctx.new_page(); errs = []
+    ctx = await b.new_context(viewport={'width': 1920, 'height': 1080}, service_workers='block'); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     gate = asyncio.Event()
     async def hold(route):
@@ -323,10 +323,10 @@ async def kids_tests(b):
       return { out: its.filter(r => r.bottom > f.top + 4 || r.right > z.right + 4).length } }""")
     ok(ov['out'] == 0, f'kids 옷 칸이 아래 단추·화면 밖으로 넘치지 않아요 {ov}')
     icon = await pg.get_attribute('.du-item[data-k="padding"] image', 'href')
-    ok(icon and 'cards/byeol/padding.svg' in icon, f'kids 옷 칸 그림 = v3 카드 {icon}')
+    ok(icon and 'chars/byeol/padding.svg' in icon, f'kids 옷 칸 그림 = 입는 그림 그대로 {icon}')
     await pg.click('.du-item[data-k="padding"]', force=True); await pg.wait_for_selector('.du-card')
     card = await pg.get_attribute('.du-card .du-art image', 'href')
-    ok(card and 'cards/byeol/padding.svg' in card, f'kids 크게 보기 = v3 카드 {card}')
+    ok(card and 'chars/byeol/padding.svg' in card, f'kids 크게 보기 = 입는 그림 그대로 {card}')
     await pg.click('.du-card [data-act="wearit"]', force=True); await wait_idle(pg)
     zs = await pg.evaluate("() => [...document.querySelectorAll('.du-char-slot .du-ci > img')].map(e => (e.dataset.k || e.className) + ':' + e.getAttribute('src').split('/').pop().split('?')[0])")
     ok(zs.index('du-over:hair_front.svg') > zs.index('padding:padding.svg'), f'kids 앞머리가 패딩 위 {zs}')
