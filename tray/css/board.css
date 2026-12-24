@@ -24,7 +24,7 @@
 .used{visibility:hidden}
 .held{opacity:.25}
 .board .sel{transform:translateY(-6px) scale(1.05);box-shadow:0 0 0 5px var(--sun),0 16px 26px -12px #0006!important}
-.fly{position:fixed!important;z-index:50;margin:0!important;pointer-events:none;transition:none!important;visibility:visible;opacity:1!important;box-shadow:0 24px 40px -14px #0000006b!important}
+.fly{position:fixed!important;z-index:50;margin:0!important;pointer-events:none;transition:none!important;animation:none!important;visibility:visible;opacity:1!important;box-shadow:0 24px 40px -14px #0000006b!important}
 .glow{animation:bdglow .85s ease-in-out 3}
 .no{animation:bdno .5s ease}
 @keyframes bdglow{50%{box-shadow:0 0 0 8px var(--sun);transform:scale(1.05)}}

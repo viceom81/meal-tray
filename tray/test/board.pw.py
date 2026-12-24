@@ -38,6 +38,7 @@ with sync_playwright() as p:
     w = pg.evaluate("__tray.W.wordItems(__tray.S.round.slots)[0].word")
     for _ in range(2): drag('.wtile[data-t="%s"]' % w[1], '.wslot[data-i="0"]'); pg.wait_for_timeout(420)
     check(pg.locator('.wslot.full').count() == 0, '틀리면 돌아옴'); pg.wait_for_timeout(400); check(pg.locator('.glow').count() >= 2, '두 번 틀리면 도움')
+    x, y = mid('.wtile[data-t="%s"]' % w[0]); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 60, y - 90, steps=3); fx, fy = mid('.fly'); check(abs(fx - x - 60) < 6 and abs(fy - y + 90) < 6, '끄는 글자가 손가락을 바로 따라옴'); pg.mouse.move(5, 5); pg.mouse.up(); pg.wait_for_timeout(450)
     for i, t in enumerate(w): drag('.wtile:not(.used)[data-t="%s"]' % t, '.wslot[data-i="%d"]' % i)
     pg.wait_for_selector('[data-do=next]', timeout=3000); check(pg.locator('.wslots.joined').count() == 1, '「%s」 한 낱말로 합쳐짐' % w)
     pg.click('.gp[data-group=play]'); pg.wait_for_timeout(400); r = pg.locator('#scrCv').bounding_box(); pg.mouse.move(r['x'] + 5, r['y'] + 20); pg.mouse.down()
