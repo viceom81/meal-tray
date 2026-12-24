@@ -12,6 +12,8 @@ public static class Shots
     public static int Main(string[] a)
     {
         dir = a[0]; Directory.CreateDirectory(dir);
+        // 오류 창이 떠서 멈추지 않고, 오류를 기록에 남기고 끝나게 해요.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         Application.EnableVisualStyles();
         // DoEvents 로 돌리는 동안에도 뒤에서 한 일이 화면 쪽으로 돌아오게 해요.
         WindowsFormsSynchronizationContext.AutoInstall = false;
@@ -45,6 +47,8 @@ public static class Shots
     {
         Log(name.Substring(0, 1));
         for (int i = 0; i < 10; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(30); }
-        using (Bitmap b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(Point.Empty, f.Size)); b.Save(Path.Combine(dir, name + ".png")); }
+        f.TopMost = true; f.Location = new Point(0, 0); Application.DoEvents(); f.Refresh(); System.Threading.Thread.Sleep(150); Application.DoEvents();
+        using (Bitmap b = new Bitmap(f.Width, f.Height))
+        using (Graphics g = Graphics.FromImage(b)) { g.CopyFromScreen(f.Location, Point.Empty, f.Size); b.Save(Path.Combine(dir, name + ".png")); }
     }
 }
