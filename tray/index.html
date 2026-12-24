@@ -31,7 +31,7 @@
 <title>오늘의 급식판 차리기 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../weather/img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tray.css?v=20261223a">
+<link rel="stylesheet" href="css/tray.css?v=20261224a">
 <link rel="stylesheet" href="../weather/css/feedback.css?v=20261224-208"><!-- 「개발자에게 의견 보내기」(수준 고르기 창 맨 아래) -->
 <!-- 글자 짝꿍 v2 (초경량 지연-로더): 위 도구 줄 「가+ 급식 글자」·다 차린 뒤 메뉴별·칭찬 화면 -->
 </head>
@@ -115,25 +115,28 @@
     <div class="thead">
       <div class="tthumb" id="trThumb"></div>
       <div class="tname"><span id="trStep"></span><h2 id="trTitle"></h2></div>
+      <p class="thint" id="trHint" role="status" aria-live="polite"></p>
       <button class="tbtn" id="trDots" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="trDotsLine" d="M2.5 16Q8 4 12 12t9.5-4" stroke-dasharray="4 3.6"/></svg><span id="trDotsText">점선</span></button>
+      <div class="fontpick"><button class="tbtn" id="trFont" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="trFonts" aria-label="글자체 고르기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4.5h16V7M12 4.5v15M8.5 19.5h7"/></svg><span>글자체</span></button>
+        <div class="fontlist" id="trFonts" role="radiogroup" aria-label="점선 글씨 글자체" hidden></div></div>
       <button class="tbtn" id="trSay" type="button" aria-label="이름 읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>읽어 주기</span></button>
       <button class="tbtn" id="trClose" type="button" aria-label="따라 쓰기 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span id="trCloseText">닫기</span></button>
     </div>
-    <div class="tpad" id="trPad"><div class="tbox" id="trBox"><svg id="trSvg" aria-hidden="true"></svg><canvas id="trCanvas" aria-label="따라 쓰는 곳: 손가락이나 펜으로 점선 글씨 위를 따라 써요" role="img"></canvas></div></div>
+    <div class="tpad" id="trPad"><div class="tbox" id="trBox"><svg id="trSvg" aria-hidden="true"></svg><canvas id="trCanvas" aria-label="따라 쓰는 곳: 손가락이나 펜으로 점선 글씨 위를 따라 써요" role="img"></canvas><i class="rub" id="trRub" aria-hidden="true" hidden></i></div></div>
     <div class="tfoot">
       <div class="pens" id="trPens" role="radiogroup" aria-label="펜 색"></div>
       <div class="pens widths" id="trWidths" role="radiogroup" aria-label="펜 굵기"></div>
-      <p class="thint" id="trHint" role="status" aria-live="polite"></p>
+      <button class="big ghost" id="trErase" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h12"/><path d="M5.5 15.5l8.8-8.8a2 2 0 012.8 0l1.2 1.2a2 2 0 010 2.8L11 18H8z"/></svg>지우개</button>
       <button class="big ghost" id="trUndo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a4.5 4.5 0 010 9h-3"/></svg>한 획 지우기</button>
-      <button class="big ghost" id="trClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h12"/><path d="M5.5 15.5l8.8-8.8a2 2 0 012.8 0l1.2 1.2a2 2 0 010 2.8L11 18H8z"/></svg>모두 지우기</button>
+      <button class="big ghost" id="trClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.5 10.5v5.5"/></svg>모두 지우기</button>
       <button class="big" id="trDone" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>다 썼어요</button>
     </div>
   </div>
 </div>
 
-<script src="js/core.js?v=20261223a"></script>
+<script src="js/core.js?v=20261224a"></script>
 <script src="js/bw.js?v=20261208b"></script>
-<script src="js/app.js?v=20261223a"></script><script src="js/pbs-link.js?v=20261208b"></script><script src="js/utensil-mark.js?v=20261208b"></script>
+<script src="js/app.js?v=20261224a"></script><script src="js/pbs-link.js?v=20261208b"></script><script src="js/utensil-mark.js?v=20261208b"></script>
 <script src="../weather/js/config.js?v=20261224-208"></script><script src="../weather/js/feedback.js?v=20261224-208"></script><script src="../weather/js/hangul-logic.js?v=20261224-208"></script><script src="../weather/js/hangul-words.js?v=20261224-208"></script><script src="../weather/js/hangul-flip.js?v=20261224-208"></script><script src="../weather/js/hangul-domains.js?v=20261224-208"></script><script src="../weather/js/hangul-hooks.js?v=20261224-208"></script><!-- 글자 짝꿍 곳곳에(상황판 js/hangul-hooks.js): 위 도구 줄 「가+ 급식 글자」(늘) · 다 차린 뒤 메뉴별 「가+」 · 칭찬 화면 「가+」 · 관리 tray 끄기·config hangulHooks:false 면 안 보여요 -->
 </body>
 </html>

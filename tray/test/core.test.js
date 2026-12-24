@@ -108,6 +108,18 @@ ok(C.penWidth(C.traceLayout('임연수카레구이'), 2) === C.penWidth(LW, 2), 
 ok(C.DOTW_KEY === 'jm-tray.dotw' && C.DOT_WIDTHS.length === 3 && C.DOT_WIDTHS[0].k === 1 && C.DOT_WIDTHS[1].k > C.DOT_WIDTHS[2].k && C.DOT_WIDTHS[1].k < 1, '점선 굵기 3단계');
 ok([null, '', '3', '-1', '1.5', 'x'].every(v => C.parseDotW(v) === 1) && C.parseDotW('0') === 0 && C.parseDotW('2') === 2, '점선 굵기 저장값');
 const st3 = [{ p: 1 }, { p: 2 }, { p: 3 }]; ok(C.undoStroke(st3).length === 2 && C.undoStroke(st3)[1] === st3[1] && st3.length === 3 && C.undoStroke([]).length === 0 && C.undoStroke(null).length === 0, '한 획 지우기(원본은 그대로)');
+ok(C.parseFont(null) === 0 && C.parseFont('x') === 0 && C.FONTS[C.parseFont('batang')].n === '바탕', '글자체: 기본 바른펜, 저장값 읽기');
+// 지우개: 문지른 자리만 지우고 남은 부분은 조각으로(원본은 그대로) · 조각은 한 획으로 되돌리기
+{
+  const line = { c: '#000', w: 4, g: 1, p: [[0, 50], [100, 50]] }, far = { c: '#000', w: 4, g: 2, p: [[0, 90], [100, 90]] }, src = [line, far];
+  const cut = C.eraseStrokes(src, [50, 40], [50, 60], 10);
+  ok(cut.length === 3 && cut[2] === far && cut[0].g === 1 && cut[1].g === 1 && src.length === 2 && line.p.length === 2, '지우개: 가운데만 지우면 두 조각, 다른 획은 그대로');
+  ok(cut[0].p.every((p) => p[0] <= 38) && cut[1].p.every((p) => p[0] >= 62), '지우개: 문지른 폭만 지움');
+  ok(C.eraseStrokes(src, [50, 0], [60, 0], 10) === src, '지우개: 닿지 않으면 그대로');
+  ok(C.eraseStrokes([{ c: '#000', w: 4, p: [[5, 5]] }], [5, 5], [5, 5], 10).length === 0, '지우개: 점도 지움');
+  ok(C.eraseStrokes([line], [0, 50], [100, 50], 10).length === 0, '지우개: 빨리 문질러도 지나간 길을 다 지움');
+  ok(C.undoStroke([far, cut[0], cut[1]]).length === 1, '한 획 지우기: 지우개로 나뉜 조각은 같이');
+}
 // 이름 줄 나누기: 낱말 가운데서 끊지 않기(2026-12 배봉초 식판 연계)
 [['임연수카레구이', ['임연수', '카레구이']], ['목화솜등심탕수육', ['목화솜', '등심탕수육']], ['중국식치킨양상추샐러드', ['중국식치킨', '양상추샐러드']], ['액상요구르트', ['액상', '요구르트']], ['소시지회오리감자', ['소시지', '회오리감자']], ['곤약면골뱅이무침', ['곤약면', '골뱅이무침']], ['크림치즈꽈배기', ['크림치즈', '꽈배기']]].forEach(([n, want]) => {
   assert.deepStrictEqual(C.breakName(n, 2), want, '줄 나누기 ' + n);

@@ -293,8 +293,45 @@
   var DOTW_KEY = 'jm-tray.dotw', DOTW_DEFAULT = 1;
   var DOT_WIDTHS = [{ k: 1, n: '굵게' }, { k: 0.6, n: '보통' }, { k: 0.35, n: '가늘게' }];
   function parseDotW(str) { var v = parseInt(str, 10); return (String(v) === String(str).trim() && v >= 0 && v < DOT_WIDTHS.length) ? v : DOTW_DEFAULT; }
-  // 획 하나 되돌리기: 마지막 획만 뺀 새 목록
-  function undoStroke(strokes) { return (strokes || []).slice(0, -1); }
+  // 점선 글씨 글자체 4가지(0 바른펜=기본). f 는 tray.css 의 @font-face 이름. 마지막 선택은 localStorage 'jm-tray.font'(id)에 기억한다.
+  var FONT_KEY = 'jm-tray.font';
+  var FONTS = [{ id: 'pen', n: '바른펜', f: 'JM Trace Pen' }, { id: 'gothic', n: '고딕', f: 'JM Trace Gothic' }, { id: 'batang', n: '바탕', f: 'JM Trace Batang' }, { id: 'round', n: '둥근', f: 'Jua' }];
+  function parseFont(str) { for (var i = 0; i < FONTS.length; i++) if (FONTS[i].id === str) return i; return 0; }
+  // 획 하나 되돌리기: 마지막 획만 뺀 새 목록. 지우개로 나뉜 조각(같은 번호 g)은 한 획이므로 같이 뺀다.
+  function undoStroke(strokes) {
+    var a = (strokes || []).slice(), last = a.pop();
+    while (last && last.g != null && a.length && a[a.length - 1].g === last.g) a.pop();
+    return a;
+  }
+  // 지우개: 반지름 ERASER_R(가상 단위, 글자 크기 100)로 a→b 를 문지른 자리에 닿은 획 부분만 지우고, 남은 부분은 조각으로 나눈 새 목록을 돌려준다.
+  // 닿은 획이 없으면 받은 목록을 그대로 돌려준다(다시 그릴 필요가 없다는 뜻). 원본 획은 바꾸지 않는다.
+  var ERASER_R = 13;
+  function segDist(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    var t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }
+  function densePts(pts) {   // 빨리 그은 획은 점 사이가 멀어서, 3단위보다 촘촘하게 채운 뒤 자른다
+    var out = [pts[0]];
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
+      for (var k = 1; k < n; k++) out.push([+(a[0] + (b[0] - a[0]) * k / n).toFixed(1), +(a[1] + (b[1] - a[1]) * k / n).toFixed(1)]);
+      out.push(b);
+    }
+    return out;
+  }
+  function eraseStrokes(strokes, a, b, r) {
+    var out = [], changed = false;
+    (strokes || []).forEach(function (s) {
+      var reach = r + s.w / 2, pts = densePts(s.p);
+      if (!pts.some(function (p) { return segDist(p, a, b) < reach; })) { out.push(s); return; }
+      changed = true;
+      var run = [], flush = function () { if (run.length > 1) out.push({ c: s.c, w: s.w, g: s.g, p: run }); run = []; };
+      pts.forEach(function (p) { if (segDist(p, a, b) < reach) flush(); else run.push(p); });
+      flush();
+    });
+    return changed ? out : strokes;
+  }
   // 따라 쓰기 차례: 칸 순서대로, 놓았고 아직 안 쓴 칸
   function traceQueue(slotKeys, placed, traced) {
     return slotKeys.filter(function (k) { return placed && placed[k] != null && !(traced && traced[k]); });
@@ -327,7 +364,7 @@
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
-    DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, undoStroke: undoStroke,
+    DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, FONT_KEY: FONT_KEY, FONTS: FONTS, parseFont: parseFont, undoStroke: undoStroke, ERASER_R: ERASER_R, eraseStrokes: eraseStrokes,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, resolvePhoto: resolvePhoto, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });

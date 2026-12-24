@@ -250,7 +250,7 @@
       if (showLab && tr) {   // 따라 쓰기: 놓은 칸의 이름표가 점선 글씨로 바뀌고(쓴 뒤에는 아이가 쓴 획이 그 위에 남음), 칸을 누르면 따라 쓰기 판이 열린다
         var TL = C.traceLayout(s.name), tl = s.l.slice();
         if (TL.lines.length > 1) { var tg = tl[3] * 0.75 * (TL.lines.length - 1); tl[1] -= tg; tl[3] += tg; }
-        inner += '<span class="lab tr' + (wrote ? ' wrote' : '') + '" style="' + labBox(tl) + '">' + traceSVG(TL, { strokes: wrote ? wrote.strokes : null }) + '</span>';
+        inner += '<span class="lab tr' + (wrote ? ' wrote' : '') + '" style="' + labBox(tl) + '">' + traceSVG(TL, { strokes: wrote ? wrote.strokes : null, font: wrote && wrote.font != null ? wrote.font : C.parseFont(lsGet(C.FONT_KEY)) }) + '</span>';
         inner += '<span class="tpill' + (wrote ? ' done' : '') + '">' + (wrote ? CHECK_SVG + '다시 쓰기' : PENCIL_SVG + '따라 쓰기') + '</span>';
       } else if (showLab) {
         var l = s.l.slice(), f = fit(s.name, l[2], s.base);
@@ -264,10 +264,10 @@
   }
   var PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg>';
   var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.dotk: 점선·안내선 굵기 비율(판에서만), o.strokes: 아이가 쓴 획
+  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.dotk: 점선·안내선 굵기 비율(판에서만), o.font: 글자체 번호(C.FONTS), o.strokes: 아이가 쓴 획
   function traceSVG(L, o) {
     o = o || {}; var k = o.dotk || 1;
-    var h = '<svg style="--dotk:' + k + '" viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    var h = '<svg style="--dotk:' + k + ';--tf:\'' + C.FONTS[o.font || 0].f + '\'" viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
     if (o.guides) L.cells.forEach(function (c) {
       var x = c.x - c.w / 2 + 5, y = c.y - c.h / 2 + 6, w = c.w - 10, hh = c.h - 12;
       h += '<rect class="gcell" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10"/>' +
@@ -512,7 +512,7 @@
   // 놓기(끌기)와 겹치지 않도록, 쓰기는 화면 가운데 큰 판(겹침 창)에서 한 칸씩 한다. 채점은 하지 않고 쓴 흔적(획)만 이름표에 남긴다.
   var askTimer = 0;
   var PENS = [{ c: '#2a2622', n: '검정' }, { c: '#2f62c9', n: '파랑' }, { c: '#e0485e', n: '빨강' }];
-  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), dotw: C.parseDotW(lsGet(C.DOTW_KEY)), pid: null, cur: null, scale: 1, dpr: 1, warned: false };
+  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), font: C.parseFont(lsGet(C.FONT_KEY)), dotw: C.parseDotW(lsGet(C.DOTW_KEY)), pid: null, cur: null, erase: false, rub: null, gid: 0, scale: 1, dpr: 1, warned: false };
   var cv = $('#trCanvas'), cx = cv.getContext('2d');
   function paintTraceSw() {
     var b = $('#traceSw'), on = traceOn();
@@ -544,30 +544,51 @@
   function hint(text) { $('#trHint').textContent = text || ''; }
   function paintPens() {
     $('#trPens').innerHTML = PENS.map(function (p, i) {
-      return '<button type="button" class="pen" role="radio" aria-checked="' + (i === T.pen) + '" aria-label="' + p.n + ' 펜" data-pen="' + i + '" style="--pc:' + p.c + '"><i></i></button>';
+      return '<button type="button" class="pen" role="radio" aria-checked="' + (!T.erase && i === T.pen) + '" aria-label="' + p.n + ' 펜" data-pen="' + i + '" style="--pc:' + p.c + '"><i></i></button>';
     }).join('');
     // 굵기 단추: 지금 펜 색으로, 그 굵기의 짧은 선 그림(글자 없이 알아보게)
     $('#trWidths').innerHTML = C.PEN_WIDTHS.map(function (w, i) {
-      return '<button type="button" class="pen pw" role="radio" aria-checked="' + (i === T.penw) + '" aria-label="펜 굵기 ' + w.n + '" data-penw="' + i + '" style="--pc:' + PENS[T.pen].c + '">' +
+      return '<button type="button" class="pen pw" role="radio" aria-checked="' + (!T.erase && i === T.penw) + '" aria-label="펜 굵기 ' + w.n + '" data-penw="' + i + '" style="--pc:' + PENS[T.pen].c + '">' +
         '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 30 Q24 14 36 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="' + (16 * w.k).toFixed(1) + '"/></svg></button>';
     }).join('');
+    $('#trErase').setAttribute('aria-pressed', String(T.erase));
+    $('#trBox').classList.toggle('erasing', T.erase);
+    if (!T.erase) $('#trRub').hidden = true;
   }
-  $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; paintPens(); sfx('pick'); });
-  $('#trWidths').addEventListener('click', function (e) { var b = e.target.closest('.pw'); if (!b) return; T.penw = +b.dataset.penw; lsSet(C.PENW_KEY, String(T.penw)); paintPens(); sfx('pick'); });   // 새 획부터 적용(이미 쓴 획은 그대로)
+  // 지우개: 켜면 문지른 자리만 지운다. 펜 색·굵기를 고르거나 다시 누르면 펜으로 돌아온다.
+  function setErase(on) { T.erase = on; T.rub = null; T.pid = null; T.cur = null; paintPens(); }
+  $('#trErase').addEventListener('click', function () { setErase(!T.erase); sfx('pick'); hint(T.erase ? '지우고 싶은 곳을 문질러요.' : ''); });
+  $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; setErase(false); sfx('pick'); hint(''); });
+  $('#trWidths').addEventListener('click', function (e) { var b = e.target.closest('.pw'); if (!b) return; T.penw = +b.dataset.penw; lsSet(C.PENW_KEY, String(T.penw)); setErase(false); sfx('pick'); hint(''); });   // 새 획부터 적용(이미 쓴 획은 그대로)
   function paintGuide() {   // 판의 점선 글씨 + 굵기 단추
     var w = C.DOT_WIDTHS[T.dotw];
-    if (T.L) $('#trSvg').outerHTML = traceSVG(T.L, { guides: true, dotk: w.k }).replace('<svg ', '<svg id="trSvg" ');
+    if (T.L) $('#trSvg').outerHTML = traceSVG(T.L, { guides: true, dotk: w.k, font: T.font }).replace('<svg ', '<svg id="trSvg" ');
     $('#trDotsText').textContent = '점선 ' + w.n;
     $('#trDotsLine').setAttribute('stroke-width', (4.6 * w.k).toFixed(1));
     $('#trDots').setAttribute('aria-label', '점선 굵기: ' + w.n + ', 누르면 바꿔요');
   }
   $('#trDots').addEventListener('click', function () { T.dotw = (T.dotw + 1) % C.DOT_WIDTHS.length; lsSet(C.DOTW_KEY, String(T.dotw)); paintGuide(); sfx('pick'); });   // 굵게 → 보통 → 가늘게 → 굵게
-  function paintUndo() { var none = !T.strokes.length; $('#trUndo').disabled = none; $('#trClear').disabled = none; }
+  // 글자체 고르기: 단추를 누르면 네 가지 견본이 나오고, 고르면 점선 글씨만 바뀐다(쓴 획은 그대로). 견본을 열 때 비로소 다른 글꼴을 받는다.
+  function closeFonts() { $('#trFonts').hidden = true; $('#trFont').setAttribute('aria-expanded', 'false'); }
+  $('#trFont').addEventListener('click', function () {
+    if (!$('#trFonts').hidden) { closeFonts(); return; }
+    $('#trFonts').innerHTML = C.FONTS.map(function (f, i) {
+      return '<button type="button" role="radio" aria-checked="' + (i === T.font) + '" data-font="' + i + '"><b style="font-family:\'' + f.f + '\'">자차</b><span>' + f.n + '</span></button>';
+    }).join('');
+    $('#trFonts').hidden = false; this.setAttribute('aria-expanded', 'true'); sfx('pick');
+  });
+  $('#trFonts').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-font]'); if (!b) return;
+    T.font = +b.dataset.font; lsSet(C.FONT_KEY, C.FONTS[T.font].id); closeFonts(); paintGuide(); sfx('pick');
+  });
+  $('#trace').addEventListener('pointerdown', function (e) { if (!e.target.closest('#trFonts,#trFont')) closeFonts(); }, true);
+  function paintUndo() { var none = !T.strokes.length; $('#trUndo').disabled = none; $('#trClear').disabled = none; $('#trErase').disabled = none; }
   function openTrace(key, seq) {
     var s = slotOf(key); if (!s) return;
     var idx = S.round.slots.indexOf(s);
-    T.key = key; T.seq = seq; T.L = C.traceLayout(s.name); T.warned = false; T.pid = null; T.cur = null;
-    T.strokes = S.traced[key] ? S.traced[key].strokes.map(function (k) { return { c: k.c, w: k.w, p: k.p.slice() }; }) : [];
+    T.key = key; T.seq = seq; T.L = C.traceLayout(s.name); T.warned = false; T.pid = null; T.cur = null; T.erase = false; T.rub = null; closeFonts();
+    T.font = S.traced[key] ? S.traced[key].font : C.parseFont(lsGet(C.FONT_KEY));
+    T.strokes = S.traced[key] ? S.traced[key].strokes.map(function (k) { return { c: k.c, w: k.w, g: k.g, p: k.p.slice() }; }) : [];
     var card = S.round.cards.find(function (c) { return c.today && c.name === s.name; }), ph = card && card.photo;
     $('#trThumb').innerHTML = ph ? '<img src="' + esc(ph) + '" alt="">' : '<span class="ph">사진<br>준비 중</span>';
     var im = $('#trThumb img'); if (im) im.addEventListener('error', function () { $('#trThumb').innerHTML = '<span class="ph">사진<br>준비 중</span>'; }, { once: true });
@@ -616,10 +637,22 @@
     if (T.pid != null || !T.L) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-    T.pid = e.pointerId; T.cur = { c: PENS[T.pen].c, w: C.penWidth(T.L, T.penw), p: [ptOf(e)] }; T.strokes.push(T.cur); paintUndo();
+    T.pid = e.pointerId;
+    if (T.erase) { T.rub = ptOf(e); rubTo(T.rub); hint(''); return; }
+    T.cur = { c: PENS[T.pen].c, w: C.penWidth(T.L, T.penw), g: ++T.gid, p: [ptOf(e)] }; T.strokes.push(T.cur); paintUndo();
     setT(); drawStroke(T.cur); hint('');
   });
+  function rubTo(q) {   // 앞 자리(T.rub)에서 q 까지 문지르기 + 지우개 동그라미 옮기기
+    var next = C.eraseStrokes(T.strokes, T.rub, q, C.ERASER_R), m = $('#trRub'), d = 2 * C.ERASER_R * T.scale; T.rub = q;
+    m.hidden = false; m.style.width = m.style.height = d + 'px'; m.style.transform = 'translate(' + (q[0] * T.scale - d / 2) + 'px,' + (q[1] * T.scale - d / 2) + 'px)';
+    if (next !== T.strokes) { T.strokes = next; redraw(); }
+  }
+  function rubEnd() {   // 다 지웠으면 저절로 펜으로 돌아와 바로 다시 쓸 수 있게
+    T.rub = null; $('#trRub').hidden = true; paintUndo();
+    if (!T.strokes.length) { setErase(false); hint('깨끗해졌어요. 다시 써 봐요.'); }
+  }
   cv.addEventListener('pointermove', function (e) {
+    if (e.pointerId === T.pid && T.rub) { e.preventDefault(); rubTo(ptOf(e)); return; }
     if (e.pointerId !== T.pid || !T.cur) return; e.preventDefault();
     var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || []; if (!evs.length) evs = [e];
     setT(); cx.strokeStyle = T.cur.c; cx.lineWidth = T.cur.w;
@@ -629,18 +662,18 @@
       T.cur.p.push(q); cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(q[0], q[1]); cx.stroke();
     });
   });
-  function penUp(e) { if (e.pointerId !== T.pid) return; T.pid = null; T.cur = null; redraw(); }
+  function penUp(e) { if (e.pointerId !== T.pid) return; T.pid = null; T.cur = null; if (T.rub) rubEnd(); else redraw(); }
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { cv.addEventListener(n, penUp); });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   $('#trace').addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });   // 쓰는 동안 화면이 밀리거나 확대되지 않게
-  $('#trUndo').addEventListener('click', function () { T.strokes = C.undoStroke(T.strokes); T.pid = null; T.cur = null; redraw(); paintUndo(); sfx('pick'); hint(''); });   // 마지막에 쓴 획 하나만
-  $('#trClear').addEventListener('click', function () { T.strokes = []; T.pid = null; T.cur = null; redraw(); paintUndo(); sfx('pick'); hint('깨끗해졌어요. 다시 써 봐요.'); });
+  $('#trUndo').addEventListener('click', function () { T.strokes = C.undoStroke(T.strokes); setErase(T.erase && !!T.strokes.length); redraw(); paintUndo(); sfx('pick'); hint(''); });   // 마지막에 쓴 획 하나만
+  $('#trClear').addEventListener('click', function () { T.strokes = []; setErase(false); redraw(); paintUndo(); sfx('pick'); hint('깨끗해졌어요. 다시 써 봐요.'); });
   $('#trSay').addEventListener('click', function () { var s = slotOf(T.key); if (s) speak(s.name); });
   $('#trClose').addEventListener('click', traceClose);
   $('#trDone').addEventListener('click', function () {
     if (!T.key) return;
     if (!T.strokes.length && !T.warned) { T.warned = true; hint('점선 글씨 위를 손가락이나 펜으로 따라 써 봐요.'); return; }   // 채점은 안 함: 한 번 더 누르면 그냥 넘어가요
-    var key = T.key; S.traced[key] = { strokes: T.strokes.map(function (k) { return { c: k.c, w: k.w, p: k.p }; }) };
+    var key = T.key; S.traced[key] = { font: T.font, strokes: T.strokes.map(function (k) { return { c: k.c, w: k.w, g: k.g, p: k.p }; }) };
     updateSlot(key, true); sfx('ok');
     var s = slotOf(key); say('잘 썼어요! ' + s.name, 'good');
     if (T.seq) {
