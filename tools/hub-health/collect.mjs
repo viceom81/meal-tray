@@ -5,11 +5,12 @@
 // · 저장소 파일은 읽기만 하고, 쓰는 곳은 --out 하나뿐이에요.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { HOUSES } from '../store/schools.mjs';
 import { trackedFiles, under, sumBy, kstDay, readJson, protectHashFile, HASH_NORM } from './lib.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const OUT = path.resolve(ROOT, opt('--out', 'hub/data/health.json'));

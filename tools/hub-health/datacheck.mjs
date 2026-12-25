@@ -6,11 +6,12 @@
 // · 도구 함수와 시험: tools/hub-health/datacheck-lib.mjs · node hub/test/datacheck.test.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { runAll } from './datacheck-lib.mjs';
 import { readJson } from './lib.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const OUT = path.resolve(ROOT, opt('--out', 'hub/data/datacheck.json'));

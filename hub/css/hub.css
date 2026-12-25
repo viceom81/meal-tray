@@ -434,7 +434,7 @@ small { color: var(--ink2); }
 .ln.strong { stroke-width: 3; } .lna { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .lna-ok { stroke: #5DB68A; } .lna-warn { stroke: #D79A22; } .lna-bad { stroke: var(--bad); } .lna-unknown { stroke: #8E86A6; } .lna-plan { stroke: #B5A796; }
 .dim { opacity: .22; }
 /* 연결표 */
-.mxs { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.mxs { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
 .mxt { border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .mxt th, .mxt td { padding: 0; border-bottom: 1px solid #F1E6D3; border-right: 1px solid #F6EEDF; }
 .mxt thead th { position: sticky; top: 0; z-index: 2; background: var(--cream2); vertical-align: bottom; }
@@ -450,7 +450,7 @@ small { color: var(--ink2); }
 .dch3 { margin: 0 0 8px; font-size: 20px; } .dch3 b { font-weight: 400; color: var(--sky-d); } .dch3 small { font-size: 14px; }
 .sumu { color: var(--ink2); font-size: 14px; margin-left: 4px; }
 .dcsel .in { width: auto; min-width: 150px; min-height: 48px; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); font: 400 16px var(--h); color: var(--ink); }
-.dcs { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); margin-bottom: 12px; }
+.dcs { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); margin-bottom: 12px; }
 .dct { border-collapse: separate; border-spacing: 0; font-size: 14px; width: 100%; }
 .dct th, .dct td { padding: 0; border-bottom: 1px solid #F1E6D3; border-right: 1px solid #F6EEDF; }
 .dct thead th { position: sticky; top: 0; z-index: 2; background: var(--cream2); vertical-align: bottom; }

@@ -12,7 +12,11 @@
   var HV = g.JMHubHealthView, ST = g.JMHubStructure, H = g.JMHubHealth, FX = g.JMHubFix;
   var D = null;
   var V = { f: 'all', q: '', sel: null, expand: null, jump: 0, model: null, at: 0 };
-  var bound = false, ro = null;
+  var bound = false, ro = null, lineRaf = 0;
+  function scheduleLines() {
+    if (lineRaf) return;
+    lineRaf = (g.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(function () { lineRaf = 0; drawLines(); });
+  }
   var LIM = { schoolsAll: 12, schoolsCards: 24, unitsAll: 8, serversAll: 6 };
 
   function esc(s) { return D && D.esc ? D.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -247,7 +251,7 @@
   function afterPaint() {
     applySel();
     var map = $('st-map');
-    if (g.ResizeObserver && map) { if (ro) ro.disconnect(); ro = new g.ResizeObserver(function () { drawLines(); }); ro.observe(map); }
+    if (g.ResizeObserver && map) { if (ro) ro.disconnect(); ro = new g.ResizeObserver(function () { scheduleLines(); }); ro.observe(map); }
   }
 
   function select(k, scroll) {
@@ -291,7 +295,7 @@
     document.addEventListener('input', function (e) {
       if (e.target && e.target.id === 'st-q') { V.q = e.target.value; var m = model(); if (m) { var el = $('st-main'); if (el) { el.innerHTML = mode() === 'map' ? mapHtml(m) : matrixHtml(m); afterPaint(); } } }
     });
-    g.addEventListener('resize', function () { if ($('st-map')) drawLines(); });
+    g.addEventListener('resize', function () { if ($('st-map')) scheduleLines(); });
   }
 
   g.JMHubStructureView = {

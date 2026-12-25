@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
-const HERE = path.dirname(new URL(import.meta.url).pathname), HUB = path.resolve(HERE, '..'), ROOT = path.resolve(HUB, '..');
+const HERE = path.dirname(fileURLToPath(import.meta.url)), HUB = path.resolve(HERE, '..'), ROOT = path.resolve(HUB, '..');
 const H = require('../js/health.js'), C = require('../js/core.js'), S = require('../js/structure.js');
 let n = 0, fail = 0;
 const ok = (c, m) => { n++; if (!c) { fail++; console.log('  X 실패: ' + m); } };

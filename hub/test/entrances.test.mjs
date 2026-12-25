@@ -1,11 +1,13 @@
 // 학교별 입구 순수 함수 시험: node hub/test/entrances.test.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const E = require('../js/entrances.js');
-const root = new URL('../../', import.meta.url).pathname;
-const rd = (p) => JSON.parse(fs.readFileSync(root + p, 'utf8'));
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const rd = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const ix = rd('weather/schools/index.json');
 const ss = E.schools(ix);

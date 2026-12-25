@@ -28,7 +28,40 @@ write('index.html', html.replace(mark, '<link rel="manifest" href="manifest.webm
 // 공동 창고를 쓰는 학교 명단. tools/store/schools.mjs 에 학교를 더하면 첫 화면·구조도·연결표에 저절로 나와요
 write('data/houses.json', JSON.stringify({ v: 1, houses: HOUSES.map((h) => ({ id: h.id, name: h.name, short: h.short, model: h.model, modelLabel: h.modelLabel, practice: !!h.practice, url: 'https://' + h.site + '.pages.dev/', ring: RINGS[h.id] || 'now',
   pic: fs.existsSync(path.join(OUT, 'img', h.scene.tpl + '.svg')) ? h.scene.tpl : '', p: Object.fromEntries(['id', 'name', 'short', 'boardName', 'level', 'model', 'features', 'servers', 'storagePrefix', 'check'].map((k) => [k, h[k]])) })) }));
-// 다른 사이트가 이 화면을 창으로 띄우지 못하게, 검색에도 안 나오게
-write('_headers', "/*\n  X-Robots-Tag: noindex, nofollow\n  X-Frame-Options: DENY\n  Content-Security-Policy: frame-ancestors 'none'\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n");
+// 다른 사이트가 이 화면을 창으로 띄우지 못하게, 검색에도 안 나오게 + 정적 자산은 캐시 활용(HTML·data JSON 은 항상 최신 확인)
+write('_headers', [
+  '/*',
+  '  X-Robots-Tag: noindex, nofollow',
+  '  X-Frame-Options: DENY',
+  "  Content-Security-Policy: frame-ancestors 'none'",
+  '  Referrer-Policy: no-referrer',
+  '  X-Content-Type-Options: nosniff',
+  '  Cache-Control: no-cache',
+  '',
+  '/js/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/css/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/weather/fonts/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
+  '',
+  '/weather/js/*',
+  '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+  '',
+  '/img/*',
+  '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+  '',
+  '/icons/*',
+  '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+  '',
+  '/weather/img/*',
+  '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+  '',
+  '/data/*',
+  '  Cache-Control: no-cache',
+  ''
+].join('\n'));
 write('404.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>없는 화면</title><p style="font:20px sans-serif;padding:32px">없는 화면이에요. <a href="/">통합 관리로 가기</a></p></html>');
 console.log('통합 관리 집을 만들었어요 → ' + OUT);

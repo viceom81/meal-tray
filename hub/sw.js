@@ -5,10 +5,10 @@
  * ③ 인터넷이 되면 최신 먼저, 안 되면 보관본. VER 을 올리면 옛 보관함은 지워요(index.html ?v= · js/ver.js 와 같은 값)
  */
 'use strict';
-var VER = '20261225-3';
+var VER = '20261225-4';
 var CACHE = 'jm-hub-shell-' + VER;
 var SHELL = ['./', 'index.html', 'offline.html', 'manifest.webmanifest', 'css/hub.css?v=' + VER, 'js/place.js?v=' + VER, 'js/ver.js?v=' + VER, 'js/core.js?v=' + VER, 'js/install.js?v=' + VER, 'js/fix.js?v=' + VER, 'js/health.js?v=' + VER, 'js/health-view.js?v=' + VER, 'js/structure.js?v=' + VER, 'js/structure-view.js?v=' + VER, 'js/datacheck.js?v=' + VER, 'js/datacheck-view.js?v=' + VER, 'js/api.js?v=' + VER, 'js/app.js?v=' + VER,
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', '../weather/js/config.js', '../weather/fonts/Jua-Regular.woff2', '../weather/img/mascot/mascot_idle.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', '../weather/js/config.js?v=' + VER, '../weather/fonts/Jua-Regular.woff2', '../weather/img/mascot/mascot_idle.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); })); }).then(function () { return self.skipWaiting(); }));
 });
@@ -26,6 +26,18 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (!inShell(url) || /\.json$/.test(url.pathname)) return;
+  // 판 번호가 붙은 JS·CSS 와 글꼴·그림은 보관본 우선(VER 을 올리면 activate 때 옛 보관함이 지워져요)
+  var isStatic = url.search === '?v=' + VER || /\.(woff2|png|svg)$/.test(url.pathname);
+  if (isStatic) {
+    e.respondWith(caches.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && res.ok && res.type === 'basic') { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+        return res;
+      });
+    }));
+    return;
+  }
   e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) {
     if (res && res.ok && res.type === 'basic') { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
     return res;

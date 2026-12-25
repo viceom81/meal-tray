@@ -54,10 +54,11 @@
   var PROFILE_OK = /^weather\/schools\/[a-z0-9-]+\.json$/;
   var MANIFEST_OK = /^schools\/[a-z0-9-]+\/manifest\.webmanifest$/;
 
-  function load() {
+  function load(force) {
     if (S.loading) return Promise.resolve();
     S.loading = true; S.started = true; if (D) D.render();
-    var cfgP = jget(DATA + 'health-config.json'), snapP = jget(DATA + 'health.json'), unitsP = jget(DATA + 'units.json'), apprP = jget(DATA + 'approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget(DATA + 'datacheck.json'), hsP = g.JMHubPlace.own ? jget(DATA + 'houses.json') : Promise.resolve({ ok: false });
+    var cachedHouses = !force && g.JMHubPlace.own && D && D.houses ? D.houses() : null;
+    var cfgP = jget(DATA + 'health-config.json'), snapP = jget(DATA + 'health.json'), unitsP = jget(DATA + 'units.json'), apprP = jget(DATA + 'approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget(DATA + 'datacheck.json'), hsP = cachedHouses ? Promise.resolve({ ok: true, data: { houses: cachedHouses } }) : (g.JMHubPlace.own ? jget(DATA + 'houses.json') : Promise.resolve({ ok: false }));
     return Promise.all([cfgP, snapP, unitsP, apprP, idxP, dcP, hsP]).then(function (r) {
       S.cfg = r[0].ok ? r[0].data : null; S.snap = r[1].ok && r[1].data && r[1].data.v === 1 ? r[1].data : null; S.units = r[2].ok ? r[2].data : null; S.approved = r[3].ok ? r[3].data : null;
       S.datacheck = r[5].ok && r[5].data && r[5].data.v === 1 ? r[5].data : null; // 공공데이터 점검 자료(없어도 화면은 설정 점검만으로 동작)
@@ -204,7 +205,7 @@
       if (!el || el.disabled) return;
       e.preventDefault();
       var a = el.getAttribute('data-hact');
-      if (a === 'reload') { S.at = 0; load(); }
+      if (a === 'reload') { S.at = 0; load(true); }
       else if (a === 'goto') { var t = document.getElementById('hs-' + el.getAttribute('data-to')); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
   }
@@ -219,7 +220,7 @@
       return { entries: S.entries, houses: S.houses, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, unitLive: S.unitLive, datacheck: S.datacheck, net: S.net,
         effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() };
     },
-    reload: function () { S.at = 0; return load(); },
+    reload: function () { S.at = 0; return load(true); },
     loading: function () { return S.loading || !S.started; }
   };
 })(window);
