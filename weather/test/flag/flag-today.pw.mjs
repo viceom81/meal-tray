@@ -68,6 +68,8 @@ check(await pg.locator('.fsu-done-box').count() === 1, '(a) 모두 끝/나중에
 await pg.screenshot({ path: OUT + '/2-설정완료.png' });
 await click(pg, '.fsu-done-box [data-fsu="go"]');
 check(await pg.locator('.fsu-wrap').count() === 0 && await pg.locator('.ftd-wrap').count() === 1, '(b) 「오늘 우리 교실 보기」 → 오늘 우리 교실 화면');
+check(await pg.locator('.ftd-p-here').count() === 1 && /11:20까지/.test(await pg.locator('.ftd-p-here').innerText()), '(b) 첫 화면 「지금 여기」에 1번 친구 · 11:20까지');
+await click(pg, '[data-ftd="view-rows"]');
 const rowTxt = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
 check(rowTxt === '0,1,1,0,0,0', '(b) 월요일 2·3교시에 1번 친구 (' + rowTxt + ')');
 check(await pg.locator('[data-hold^="need-"]').count() === 2, '(b) 설정이 덜 된 친구 2명이 아래 점선 줄에');
@@ -97,13 +99,14 @@ check(await pg.locator('.fsu-savestat.fsu-save-ok').count() === 1, '(c) 1번 친
 await click(pg, '.fsu-go');
 check(await pg.locator('.ftd-wrap').count() === 1, '(c) 「지금은 여기까지 · 수업 시작」 → 오늘 우리 교실');
 // 오늘 안 오는 친구
-await click(pg, '[data-ftd="off-edit"]');
+await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="off-edit"]');
 await click(pg, '[data-ftd="off-1"]');
 await pg.screenshot({ path: OUT + '/4-오늘안와요.png' });
 await click(pg, '[data-ftd="off-done"]');
+await click(pg, '[data-ftd="view-rows"]');
 const rowTxt2 = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
 check(rowTxt2 === '0,0,0,0,0,0' && await pg.locator('.ftd-offline').count() === 1, '(d) 「오늘 안 와요」 친구는 교시 줄에서 빠짐');
-await click(pg, '[data-ftd="off-edit"]'); await click(pg, '[data-ftd="off-1"]'); await click(pg, '[data-ftd="off-done"]');
+await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="off-edit"]'); await click(pg, '[data-ftd="off-1"]'); await click(pg, '[data-ftd="off-done"]');
 // 친구 누르면 학습 화면
 await click(pg, '.ftd-chip');
 check(await pg.locator('.ftd-wrap').count() === 0 && await pg.evaluate(() => !!document.querySelector('.frt-wrap, .fhb-wrap')), '(b) 친구를 누르면 오늘 일과(이미 했으면 학습 화면)');
