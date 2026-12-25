@@ -46,7 +46,7 @@ if (mode === 'house') {
 
 // 상황판이 쓰는 폴더만. 관리자 앱·허브·배봉초 자료·글자 짝꿍 단독 화면(저장 칸에 학교 구분이 없음)은 넣지 않아요.
 const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services'];
-const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
+const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
 const drop = (rel) => DROP.some((re) => re.test(rel));
 let html = 0;
 const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')

@@ -31,7 +31,7 @@ test('모든 화면에서 문지기가 첫 스크립트이고 배봉초 설정�
   }
 });
 test('창고에는 관리자 앱·서버 코드·다른 학교 자료·학교 설정 카드가 없다', () => {
-  assert.deepEqual(files.filter((f) => /^weather\/(admin|notices-backend|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f)), []);
+  assert.deepEqual(files.filter((f) => /^weather\/(admin|notices-backend|install|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f)), []);
   for (const h of HOUSES) assert.ok(!rd('next/store.js').includes(h.id));
 });
 test('클라우드플레어 한도: 두 판을 같이 담아도 파일 2만 개·25MiB 아래', () => {
