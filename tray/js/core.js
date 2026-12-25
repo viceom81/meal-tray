@@ -293,6 +293,9 @@
   var DOTW_KEY = 'jm-tray.dotw', DOTW_DEFAULT = 1;
   var DOT_WIDTHS = [{ k: 1, n: '굵게' }, { k: 0.6, n: '보통' }, { k: 0.35, n: '가늘게' }];
   function parseDotW(str) { var v = parseInt(str, 10); return (String(v) === String(str).trim() && v >= 0 && v < DOT_WIDTHS.length) ? v : DOTW_DEFAULT; }
+  // 글자 테두리 모양(0 점선=기본 · 1 실선). 굵기 3단계와 따로 기억한다: localStorage 'jm-tray.line'(id)
+  var LINE_KEY = 'jm-tray.line', LINES = [{ id: 'dash', n: '점선' }, { id: 'solid', n: '실선' }];
+  function parseLine(str) { return str === 'solid' ? 1 : 0; }
   // 점선 글씨 글자체 4가지(0 바른펜=기본). f 는 tray.css 의 @font-face 이름. 마지막 선택은 localStorage 'jm-tray.font'(id)에 기억한다.
   var FONT_KEY = 'jm-tray.font';
   var FONTS = [{ id: 'pen', n: '바른펜', f: 'JM Trace Pen' }, { id: 'gothic', n: '고딕', f: 'JM Trace Gothic' }, { id: 'batang', n: '바탕', f: 'JM Trace Batang' }, { id: 'round', n: '둥근', f: 'Jua' }];
@@ -364,7 +367,7 @@
   return { KIT_KEY: KIT_KEY, SIMPLE: SIMPLE, simpleNum: simpleNum, stepOfSimple: stepOfSimple, simpleOfStep: simpleOfStep, readKit: readKit, writeKit: writeKit, W: W, H: H, SLOTS: SLOTS, ZONES: ZONES, CROP_Y: CROP_Y, STAGE_H: STAGE_H, SLOT_ORDER: SLOT_ORDER, LEVELS: LEVELS, NEIS: NEIS,
     TRACE_KEY: TRACE_KEY, TRACE_DEFAULT: TRACE_DEFAULT, parseTrace: parseTrace, setTrace: setTrace, traceLines: traceLines, breakName: breakName, segment: segment, traceLayout: traceLayout, traceQueue: traceQueue, strokePath: strokePath,
     PENW_KEY: PENW_KEY, PEN_WIDTHS: PEN_WIDTHS, parsePenW: parsePenW, penWidth: penWidth,
-    DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, FONT_KEY: FONT_KEY, FONTS: FONTS, parseFont: parseFont, undoStroke: undoStroke, ERASER_R: ERASER_R, eraseStrokes: eraseStrokes,
+    DOTW_KEY: DOTW_KEY, DOT_WIDTHS: DOT_WIDTHS, parseDotW: parseDotW, LINE_KEY: LINE_KEY, LINES: LINES, parseLine: parseLine, FONT_KEY: FONT_KEY, FONTS: FONTS, parseFont: parseFont, undoStroke: undoStroke, ERASER_R: ERASER_R, eraseStrokes: eraseStrokes,
     clean: clean, classify: classify, slotsOf: slotsOf, parseNeis: parseNeis, photoPath: photoPath, resolvePhoto: resolvePhoto, ymdOf: ymdOf, toDate: toDate, addDays: addDays,
     isWeekend: isWeekend, rng: rng, hash: hash, shuffle: shuffle, buildRound: buildRound, validateRound: validateRound, mockDay: mockDay, similar: similar, MOCK_DDISH: MOCK_DDISH };
 });

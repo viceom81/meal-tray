@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API 도감 · 지구별 LAB</title>
+<meta name="description" content="우리 앱이 쓰는 API를 모아 무료인지, 어디에 썼는지, 어떻게 쓰는지 알려 줘요.">
+<meta property="og:title" content="API 도감 · 지구별 LAB">
+<meta property="og:description" content="우리 앱이 쓰는 API를 모아 무료인지, 어디에 썼는지, 어떻게 쓰는지 알려 줘요.">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" type="image/webp" href="img/1f4da.webp">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="img/1f4da.webp" alt="" width="64" height="64">
+    <div>
+      <h1>API 도감</h1>
+      <p>API는 다른 곳의 자료나 기능을 우리 앱으로 가져오는 길이에요. 열쇠(인증키)는 그 길을 쓰게 해 주는 출입증이에요.</p>
+    </div>
+  </header>
+  <p class="sum" id="sum" aria-live="polite">자료를 불러오고 있어요.</p>
+  <div class="tabs" role="tablist" aria-label="보기 고르기">
+    <button role="tab" id="t-api" data-view="api" aria-controls="view">API로 보기</button>
+    <button role="tab" id="t-app" data-view="app" aria-controls="view">앱으로 보기</button>
+    <button role="tab" id="t-log" data-view="log" aria-controls="view">날짜와 기록</button>
+  </div>
+  <div class="tools" id="tools">
+    <div class="chips" id="groups" role="group" aria-label="갈래"></div>
+    <div class="right">
+      <label class="ck"><input type="checkbox" id="nokey"> 열쇠 없이 되는 것만</label>
+      <input type="search" id="q" placeholder="이름이나 쓰임 찾기" aria-label="이름이나 쓰임 찾기" autocomplete="off">
+    </div>
+  </div>
+  <main id="view" role="tabpanel" tabindex="-1"></main>
+</div>
+<dialog id="dlg" aria-labelledby="dTtl"></dialog>
+<script src="../weather/js/util.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

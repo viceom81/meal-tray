@@ -252,7 +252,7 @@
       if (showLab && tr) {   // 따라 쓰기: 놓은 칸의 이름표가 점선 글씨로 바뀌고(쓴 뒤에는 아이가 쓴 획이 그 위에 남음), 칸을 누르면 따라 쓰기 판이 열린다
         var TL = C.traceLayout(s.name), tl = s.l.slice();
         if (TL.lines.length > 1) { var tg = tl[3] * 0.75 * (TL.lines.length - 1); tl[1] -= tg; tl[3] += tg; }
-        inner += '<span class="lab tr' + (wrote ? ' wrote' : '') + '" style="' + labBox(tl) + '">' + traceSVG(TL, { strokes: wrote ? wrote.strokes : null, font: wrote && wrote.font != null ? wrote.font : C.parseFont(lsGet(C.FONT_KEY)) }) + '</span>';
+        inner += '<span class="lab tr' + (wrote ? ' wrote' : '') + '" style="' + labBox(tl) + '">' + traceSVG(TL, { solid: C.parseLine(lsGet(C.LINE_KEY)) === 1, strokes: wrote ? wrote.strokes : null, font: wrote && wrote.font != null ? wrote.font : C.parseFont(lsGet(C.FONT_KEY)) }) + '</span>';
         inner += '<span class="tpill' + (wrote ? ' done' : '') + '">' + (wrote ? CHECK_SVG + '다시 쓰기' : PENCIL_SVG + '따라 쓰기') + '</span>';
       } else if (showLab) {
         var l = s.l.slice(), f = fit(s.name, l[2], s.base);
@@ -266,7 +266,7 @@
   }
   var PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2.2 2.2 0 013.1 0l.3.3a2.2 2.2 0 010 3.1L8.6 18.8 4 20z"/><path d="M14 6.6l3.4 3.4"/></svg>';
   var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.dotk: 점선·안내선 굵기 비율(판에서만), o.font: 글자체 번호(C.FONTS), o.strokes: 아이가 쓴 획
+  // 점선 글씨(윤곽선만, 회색 점선) SVG. 판과 이름표가 같은 viewBox(C.traceLayout)를 쓴다. o.guides: 칸 안내선(판에서만), o.dotk: 점선·안내선 굵기 비율(판에서만), o.solid: 점선 대신 실선, o.font: 글자체 번호(C.FONTS), o.strokes: 아이가 쓴 획
   function traceSVG(L, o) {
     o = o || {}; var k = o.dotk || 1;
     var h = '<svg style="--dotk:' + k + ';--tf:\'' + C.FONTS[o.font || 0].f + '\'" viewBox="0 0 ' + L.vbW + ' ' + L.vbH + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
@@ -275,7 +275,7 @@
       h += '<rect class="gcell" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="10"/>' +
         '<path class="gx" d="M' + c.x + ' ' + y.toFixed(1) + 'V' + (y + hh).toFixed(1) + 'M' + x.toFixed(1) + ' ' + c.y + 'H' + (x + w).toFixed(1) + '"/>';
     });
-    h += '<g class="dots" font-size="' + L.fs + '" stroke-width="' + (L.stroke * k).toFixed(1) + '" stroke-dasharray="' + L.dash.map(function (v) { return v.toFixed(1); }).join(' ') + '">';
+    h += '<g class="dots' + (o.solid ? ' solid' : '') + '" font-size="' + L.fs + '" stroke-width="' + (L.stroke * k).toFixed(1) + '"' + (o.solid ? '' : ' stroke-dasharray="' + L.dash.map(function (v) { return v.toFixed(1); }).join(' ') + '"') + '>';
     L.cells.forEach(function (c) { h += '<text x="' + c.x + '" y="' + (c.y + L.fs * 0.36).toFixed(1) + '" text-anchor="middle">' + esc(c.ch) + '</text>'; });
     h += '</g>';
     if (o.strokes && o.strokes.length) {
@@ -553,7 +553,7 @@
   // 놓기(끌기)와 겹치지 않도록, 쓰기는 화면 가운데 큰 판(겹침 창)에서 한 칸씩 한다. 채점은 하지 않고 쓴 흔적(획)만 이름표에 남긴다.
   var askTimer = 0;
   var PENS = [{ c: '#2a2622', n: '검정' }, { c: '#2f62c9', n: '파랑' }, { c: '#e0485e', n: '빨강' }];
-  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), font: C.parseFont(lsGet(C.FONT_KEY)), dotw: C.parseDotW(lsGet(C.DOTW_KEY)), pid: null, cur: null, erase: false, rub: null, gid: 0, scale: 1, dpr: 1, warned: false };
+  var T = { key: null, seq: false, L: null, strokes: [], pen: 0, penw: C.parsePenW(lsGet(C.PENW_KEY)), font: C.parseFont(lsGet(C.FONT_KEY)), line: C.parseLine(lsGet(C.LINE_KEY)), dotw: C.parseDotW(lsGet(C.DOTW_KEY)), pid: null, cur: null, erase: false, rub: null, gid: 0, scale: 1, dpr: 1, warned: false };
   var cv = $('#trCanvas'), cx = cv.getContext('2d');
   function paintTraceSw() {
     var b = $('#traceSw'), on = traceOn();
@@ -601,14 +601,31 @@
   $('#trErase').addEventListener('click', function () { setErase(!T.erase); sfx('pick'); hint(T.erase ? '지우고 싶은 곳을 문질러요.' : ''); });
   $('#trPens').addEventListener('click', function (e) { var b = e.target.closest('.pen'); if (!b) return; T.pen = +b.dataset.pen; setErase(false); sfx('pick'); hint(''); });
   $('#trWidths').addEventListener('click', function (e) { var b = e.target.closest('.pw'); if (!b) return; T.penw = +b.dataset.penw; lsSet(C.PENW_KEY, String(T.penw)); setErase(false); sfx('pick'); hint(''); });   // 새 획부터 적용(이미 쓴 획은 그대로)
-  function paintGuide() {   // 판의 점선 글씨 + 굵기 단추
-    var w = C.DOT_WIDTHS[T.dotw];
-    if (T.L) $('#trSvg').outerHTML = traceSVG(T.L, { guides: true, dotk: w.k, font: T.font }).replace('<svg ', '<svg id="trSvg" ');
-    $('#trDotsText').textContent = '점선 ' + w.n;
+  function paintGuide() {   // 판의 테두리 글씨 + 테두리 단추
+    var w = C.DOT_WIDTHS[T.dotw], ln = C.LINES[T.line].n;
+    if (T.L) $('#trSvg').outerHTML = traceSVG(T.L, { guides: true, dotk: w.k, solid: T.line === 1, font: T.font }).replace('<svg ', '<svg id="trSvg" ');
+    $('#trDotsText').textContent = ln + ' ' + w.n;
     $('#trDotsLine').setAttribute('stroke-width', (4.6 * w.k).toFixed(1));
-    $('#trDots').setAttribute('aria-label', '점선 굵기: ' + w.n + ', 누르면 바꿔요');
+    if (T.line) $('#trDotsLine').removeAttribute('stroke-dasharray'); else $('#trDotsLine').setAttribute('stroke-dasharray', '4 3.6');
+    $('#trDots').setAttribute('aria-label', '글자 테두리: ' + ln + ' ' + w.n + ', 누르면 고르는 창이 나와요');
   }
-  $('#trDots').addEventListener('click', function () { T.dotw = (T.dotw + 1) % C.DOT_WIDTHS.length; lsSet(C.DOTW_KEY, String(T.dotw)); paintGuide(); sfx('pick'); });   // 굵게 → 보통 → 가늘게 → 굵게
+  // 글자 테두리 고르기: 점선·실선 × 굵게·보통·가늘게 여섯 견본 가운데 하나를 누르면 바로 바뀐다(쓴 획은 그대로).
+  function closeLines() { $('#trLines').hidden = true; $('#trDots').setAttribute('aria-expanded', 'false'); }
+  $('#trDots').addEventListener('click', function () {
+    if (!$('#trLines').hidden) { closeLines(); return; }
+    $('#trLines').innerHTML = C.LINES.map(function (l, i) {
+      return C.DOT_WIDTHS.map(function (w, j) {
+        return '<button type="button" role="radio" aria-checked="' + (i === T.line && j === T.dotw) + '" data-line="' + i + '" data-dotw="' + j + '"><svg viewBox="0 0 90 40" aria-hidden="true"><rect x="8" y="8" width="74" height="24" rx="12" stroke-width="' + (6 * w.k).toFixed(1) + '"' + (i ? '' : ' stroke-dasharray="10 7"') + '/></svg><span>' + l.n + ' ' + w.n + '</span></button>';
+      }).join('');
+    }).join('');
+    closeFonts(); $('#trLines').hidden = false; this.setAttribute('aria-expanded', 'true'); sfx('pick');
+  });
+  $('#trLines').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-line]'); if (!b) return;
+    T.line = +b.dataset.line; T.dotw = +b.dataset.dotw; lsSet(C.LINE_KEY, C.LINES[T.line].id); lsSet(C.DOTW_KEY, String(T.dotw));
+    closeLines(); paintGuide(); sfx('pick');
+    document.querySelectorAll('.slot .lab .dots').forEach(function (g) { g.classList.toggle('solid', T.line === 1); });   // 판 뒤 식판의 이름표도 같은 모양으로
+  });
   // 글자체 고르기: 단추를 누르면 네 가지 견본이 나오고, 고르면 점선 글씨만 바뀐다(쓴 획은 그대로). 견본을 열 때 비로소 다른 글꼴을 받는다.
   function closeFonts() { $('#trFonts').hidden = true; $('#trFont').setAttribute('aria-expanded', 'false'); }
   $('#trFont').addEventListener('click', function () {
@@ -616,18 +633,18 @@
     $('#trFonts').innerHTML = C.FONTS.map(function (f, i) {
       return '<button type="button" role="radio" aria-checked="' + (i === T.font) + '" data-font="' + i + '"><b style="font-family:\'' + f.f + '\'">자차</b><span>' + f.n + '</span></button>';
     }).join('');
-    $('#trFonts').hidden = false; this.setAttribute('aria-expanded', 'true'); sfx('pick');
+    closeLines(); $('#trFonts').hidden = false; this.setAttribute('aria-expanded', 'true'); sfx('pick');
   });
   $('#trFonts').addEventListener('click', function (e) {
     var b = e.target.closest('[data-font]'); if (!b) return;
     T.font = +b.dataset.font; lsSet(C.FONT_KEY, C.FONTS[T.font].id); closeFonts(); paintGuide(); sfx('pick');
   });
-  $('#trace').addEventListener('pointerdown', function (e) { if (!e.target.closest('#trFonts,#trFont')) closeFonts(); }, true);
+  $('#trace').addEventListener('pointerdown', function (e) { if (!e.target.closest('#trFonts,#trFont')) closeFonts(); if (!e.target.closest('#trLines,#trDots')) closeLines(); }, true);
   function paintUndo() { var none = !T.strokes.length; $('#trUndo').disabled = none; $('#trClear').disabled = none; $('#trErase').disabled = none; }
   function openTrace(key, seq) {
     var s = slotOf(key); if (!s) return;
     var idx = S.round.slots.indexOf(s);
-    T.key = key; T.seq = seq; T.L = C.traceLayout(s.name); T.warned = false; T.pid = null; T.cur = null; T.erase = false; T.rub = null; closeFonts();
+    T.key = key; T.seq = seq; T.L = C.traceLayout(s.name); T.warned = false; T.pid = null; T.cur = null; T.erase = false; T.rub = null; closeFonts(); closeLines();
     T.font = S.traced[key] ? S.traced[key].font : C.parseFont(lsGet(C.FONT_KEY));
     T.strokes = S.traced[key] ? S.traced[key].strokes.map(function (k) { return { c: k.c, w: k.w, g: k.g, p: k.p.slice() }; }) : [];
     var card = S.round.cards.find(function (c) { return c.today && c.name === s.name; }), ph = card && card.photo;
