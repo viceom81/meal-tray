@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# .github/workflows/store.yml 이 불러요. 창고(now + next 한 묶음) 또는 학교 집들을 클라우드플레어 Pages 에 올려요.
+set -euo pipefail
+API=https://api.cloudflare.com/client/v4
+[ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::비밀값 CLOUDFLARE_API_TOKEN 이 없어요."; exit 1; }
+cf() { curl -sS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
+if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  CLOUDFLARE_ACCOUNT_ID=$(cf "$API/accounts" | jq -r 'if (.result|length)==1 then .result[0].id else "" end')
+  [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::계정 번호를 찾지 못했어요. CLOUDFLARE_ACCOUNT_ID 를 넣어 주세요."; exit 1; }
+fi
+export CLOUDFLARE_ACCOUNT_ID
+P="$API/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+WORK=$(mktemp -d)
+
+# 프로젝트가 없으면 만들고, 그 정보를 INFO 에 담아요
+project() {
+  INFO=$(cf "$P/$1")
+  if [ "$(jq -r .success <<<"$INFO")" != true ]; then
+    [ "$(jq -r '.errors[0].code' <<<"$INFO")" = 8000007 ] || { echo "::error::$1 확인 실패: $(jq -c .errors <<<"$INFO")"; exit 1; } # 8000007 = 없는 프로젝트
+    INFO=$(cf -X POST "$P" -d "{\"name\":\"$1\",\"production_branch\":\"main\"}")
+    [ "$(jq -r .success <<<"$INFO")" = true ] || { echo "::error::$1 만들기 실패: $(jq -c .errors <<<"$INFO")"; exit 1; }
+  fi
+  HOST=$(jq -r .result.subdomain <<<"$INFO")
+}
+upload() { npx --yes wrangler@4 pages deploy "$1" --project-name "$2" --branch main --commit-dirty=true; }
+
+project "$STORE"; STORE_URL="https://$HOST"
+FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
+
+if [ "$WHAT" = "학교 집 올리기" ]; then
+  for id in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id).join(' ')))"); do
+    project "jigu-$id"
+    node tools/store/build.mjs house "$id" "$WORK/$id" --store "$STORE_URL"
+    upload "$WORK/$id" "jigu-$id"
+    echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
+  done
+  exit 0
+fi
+
+# 지금 창고에 어떤 판이 있는지는 창고의 version.json 이 알려 줘요. 못 읽으면 멈춰요(모르는 채로 덮어쓰지 않아요).
+if [ "$FRESH" = true ]; then
+  [ "$WHAT" = "시범에 보내기" ] || { echo "::error::창고가 비어 있어요. 먼저 시범에 보내 주세요."; exit 1; }
+  NOW=$GITHUB_SHA; NEXT=$GITHUB_SHA; PREV=$GITHUB_SHA
+else
+  V=$(curl -fsS --retry 5 --retry-all-errors "$STORE_URL/version.json?$GITHUB_RUN_ID")
+  NOW=$(jq -er .now <<<"$V"); NEXT=$(jq -er .next <<<"$V"); PREV=$(jq -er .prev <<<"$V")
+  case "$WHAT" in
+    "시범에 보내기") NEXT=$GITHUB_SHA ;;
+    "모두에게 보내기") [ "$NOW" = "$NEXT" ] && { echo "::error::시범과 모두 쓰는 판이 이미 같아요."; exit 1; }; PREV=$NOW; NOW=$NEXT ;;
+    "모두를 이전 판으로 되돌리기") [ "$NOW" = "$PREV" ] && { echo "::error::되돌릴 이전 판이 없어요."; exit 1; }; NOW=$PREV ;;
+    *) echo "::error::모르는 일이에요: $WHAT"; exit 1 ;;
+  esac
+fi
+make() { # 커밋 → 창고 한 판
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::커밋 번호가 이상해요."; exit 1; }
+  [ -d "$WORK/src-$1" ] || { git fetch -q --depth 1 origin "$1"; git worktree add -q --detach "$WORK/src-$1" "$1"; }
+  node "$WORK/src-$1/tools/store/build.mjs" program "$WORK/site/$2" --label "${1:0:7}"
+}
+make "$NOW" now; make "$NEXT" next
+node tools/store/build.mjs front "$WORK/site" --now "$NOW" --next "$NEXT" --prev "$PREV"
+upload "$WORK/site" "$STORE"
+echo "- 창고: $STORE_URL · 모두 ${NOW:0:7} · 시범 ${NEXT:0:7}" >> "$GITHUB_STEP_SUMMARY"
