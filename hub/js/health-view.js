@@ -10,7 +10,7 @@
 (function (g) {
   'use strict';
   var H = g.JMHubHealth, C = g.JMHubCore;
-  var BASE = '../weather/';
+  var FAR = g.JMHubPlace.FAR, DATA = g.JMHubPlace.DATA, BASE = FAR + 'weather/'; // 상황판 파일이 있는 곳(js/place.js)
   var D = null; // 앱이 넘겨 주는 도우미 { esc, render, schools }
   var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {} };
   var bound = false;
@@ -30,34 +30,34 @@
       } catch (e) { if (!done) { done = true; clearTimeout(t); ok({ ok: false, err: 'net' }); } }
     });
   }
-  /** 창고 사이트가 이 허브와 같은 사이트(github.io 같은 주인)면 지금 직접 열어 봐요 → true(열림)·false(안 열림)·null(확인 안 함: 다른 사이트·주소 없음).
+  /** 창고 사이트가 상황판과 같은 사이트(github.io 같은 주인)면 지금 직접 열어 봐요 → true(열림)·false(안 열림)·null(확인 안 함: 다른 사이트·주소 없음).
    *  다른 사이트로는 요청을 보내지 않아요. 점검 자료(data/health.json)가 오래됐거나 비어 있어도 「확인 못 함」 대신 지금 상태가 보여요. */
   function siteCheck(u) {
     var url = null; try { url = u && u.site ? new URL(String(u.site)) : null; } catch (e) { url = null; }
-    if (!url || url.origin !== location.origin) return Promise.resolve(null);
+    if (!url || url.origin !== new URL(FAR, location.href).origin) return Promise.resolve(null);
     return new Promise(function (ok) {
       var done = false, t = setTimeout(function () { if (!done) { done = true; ok(null); } }, 10000);
-      fetch(url.pathname, { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!done) { done = true; clearTimeout(t); ok(!!r.ok); } }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
+      fetch(url.href, { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!done) { done = true; clearTimeout(t); ok(!!r.ok); } }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
     });
   }
   function liveHash(rel) {
     return new Promise(function (ok) {
       var done = false, t = setTimeout(function () { if (!done) { done = true; ok(null); } }, 12000);
       try {
-        fetch('../' + rel, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }, function () { return null; }).then(function (b) {
+        fetch(FAR + rel, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; }, function () { return null; }).then(function (b) {
           if (done) return; done = true; clearTimeout(t);
           ok(b != null ? H.protectHash(b) : null); // 캐시 번호(?v=·APP_V)는 빼고 비교(health.js normText)
         }, function () { if (!done) { done = true; clearTimeout(t); ok(null); } });
       } catch (e) { if (!done) { done = true; clearTimeout(t); ok(null); } }
     });
   }
-  var PROFILE_OK = /^\.\.\/weather\/schools\/[a-z0-9-]+\.json$/;
+  var PROFILE_OK = /^weather\/schools\/[a-z0-9-]+\.json$/;
   var MANIFEST_OK = /^schools\/[a-z0-9-]+\/manifest\.webmanifest$/;
 
   function load() {
     if (S.loading) return Promise.resolve();
     S.loading = true; S.started = true; if (D) D.render();
-    var cfgP = jget('data/health-config.json'), snapP = jget('data/health.json'), unitsP = jget('data/units.json'), apprP = jget('data/approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget('data/datacheck.json');
+    var cfgP = jget(DATA + 'health-config.json'), snapP = jget(DATA + 'health.json'), unitsP = jget(DATA + 'units.json'), apprP = jget(DATA + 'approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget(DATA + 'datacheck.json');
     return Promise.all([cfgP, snapP, unitsP, apprP, idxP, dcP]).then(function (r) {
       S.cfg = r[0].ok ? r[0].data : null; S.snap = r[1].ok && r[1].data && r[1].data.v === 1 ? r[1].data : null; S.units = r[2].ok ? r[2].data : null; S.approved = r[3].ok ? r[3].data : null;
       S.datacheck = r[5].ok && r[5].data && r[5].data.v === 1 ? r[5].data : null; // 공공데이터 점검 자료(없어도 화면은 설정 점검만으로 동작)
@@ -68,9 +68,9 @@
       S.sharedUrl = (g.WEATHER_CONFIG && g.WEATHER_CONFIG.suggestBox && g.WEATHER_CONFIG.suggestBox.msgApiUrl) || '';
       var protect = (S.cfg && S.cfg.protect) || [];
       var prof = Promise.all(list.map(function (s) {
-        var path = s.profile ? '../' + String(s.profile).replace(/^\/+/, '') : BASE + 'schools/' + s.id + '.json';
-        if (!PROFILE_OK.test(path)) path = BASE + 'schools/' + s.id + '.json';
-        return jget(path).then(function (x) { return { id: s.id, name: s.name, short: s.short, p: x.ok && x.data && typeof x.data === 'object' ? x.data : null, err: x.ok ? '' : x.err }; });
+        var path = String(s.profile || '').replace(/^\/+/, '');
+        if (!PROFILE_OK.test(path)) path = 'weather/schools/' + s.id + '.json';
+        return jget(FAR + path).then(function (x) { return { id: s.id, name: s.name, short: s.short, p: x.ok && x.data && typeof x.data === 'object' ? x.data : null, err: x.ok ? '' : x.err }; });
       }));
       var hashes = Promise.all(protect.map(function (rel) { return liveHash(rel).then(function (h) { return [rel, h]; }); }));
       S.unitLive = {};
