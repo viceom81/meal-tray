@@ -1,0 +1,4 @@
+{
+  "_설명": "API가 아니라 눌러서 여는 링크이거나 설명에 적힌 주소예요. 자료를 불러오는 주소는 여기 말고 data/apis.json 에 적어요.",
+  "hosts": ["example.com", "freesound.org", "github.com", "jigu-lab.pages.dev", "map.kakao.com", "map.naver.com", "open.kakao.com", "open-meteo.com", "topis.seoul.go.kr", "www.airkorea.or.kr", "www.data.go.kr", "www.its.go.kr", "www.utic.go.kr", "www.weather.go.kr"]
+}
