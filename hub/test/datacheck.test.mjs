@@ -348,7 +348,7 @@ section('읽기 전용 · 외부 요청 없음 · CSP 그대로 · 비밀 없음
     ok(!/\bPIN\b|secret|token|serviceKey|Authorization|<form|type="password"|<script/i.test(strip(s)), nm + ': 비밀·쓰기 흔적 없음');
   });
   const hv = rd('hub/js/health-view.js'); ok((hv.match(/fetch\(([^)]*)/g) || []).every((f) => !/POST|body/.test(f)), '불러오기는 읽기(GET)만');
-  ok(/data\/datacheck\.json/.test(hv), '종합 점검 화면이 datacheck.json 을 같은 사이트 파일로 읽음');
+  ok(/DATA \+ 'datacheck\.json'/.test(hv), '종합 점검 화면이 datacheck.json 을 공개 자료 폴더(place.js 의 DATA)에서 읽음');
   const html = rd('hub/index.html'), sw = rd('hub/sw.js'), csp = /Content-Security-Policy" content="([^"]*)"/.exec(html)[1];
   ok(/connect-src 'self' https:\/\/script\.google\.com https:\/\/script\.googleusercontent\.com https:\/\/open\.neis\.go\.kr;/.test(csp) && !/openmeteo|open-meteo|nominatim/.test(csp), 'CSP 그대로(연결 허용 주소를 더하지 않았어요)');
   ok(/datacheck\.js\?v=/.test(html) && /datacheck-view\.js\?v=/.test(html) && /datacheck\.js\?v=' \+ VER/.test(sw) && /datacheck-view\.js\?v=' \+ VER/.test(sw), 'index.html · sw.js 에 새 파일 등록(같은 판 번호)');

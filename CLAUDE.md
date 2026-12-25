@@ -21,13 +21,13 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 |---|---|
 | 정문 상황판 | https://viceom81.github.io/meal-tray/weather/ |
 | 배봉초 상황판 | https://viceom81.github.io/meal-tray/weather/?school=baebong |
-| 지구별 LAB 통합 관리(허브, 관리자 전용) | 설치·사용: https://viceom81.github.io/lab-hub/ (앱 틀, 저장소 `viceom81/lab-hub`) · 화면 코드: `hub/` |
+| 지구별 LAB 통합 관리(허브, 관리자 전용) | https://jigu-lab.pages.dev/ (정문과 앞 주소가 다른 새 집) · 화면 코드: `hub/` · 옮겨 담기: `tools/lab-home/` |
 | 특수학급 시간표 | https://viceom81.github.io/meal-tray/special/?school=baebong |
 | 급식 식판 학습지 | https://viceom81.github.io/meal-tray/ |
 
 "지구별 LAB 링크"라고 하면 카카오 오픈채팅이 아니라 **허브**(`hub/`)를 뜻해요.
 
-허브 앱은 `/meal-tray/` 안에서 설치하지 않아요. 정문 상황판 앱 구역(scope `/meal-tray/`)과 겹쳐서 허브 앱이 정문 화면으로 열리는 일이 생겼기 때문이에요(2026-12-09). 설치는 `viceom81/lab-hub`의 앱 틀(`/lab-hub/`)에서 하고, 그 틀이 `hub/` 화면을 창(iframe)에 띄워요.
+허브는 정문 상황판과 같은 주소(`viceom81.github.io`)에 두지 않아요. 정문 앱이 허브를 가로채 정문 화면으로 열리는 일이 되풀이됐기 때문이에요(2026-12-09, 12-17, 12-25). `hub/` 를 고쳐 합친 뒤에는 Actions → 「상황판 창고 보내기」 → 「통합 관리 집 올리기」를 눌러야 새 집이 바뀌어요.
 
 ## 3. 폴더 지도
 
