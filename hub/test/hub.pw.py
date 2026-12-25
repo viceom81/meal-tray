@@ -1,7 +1,7 @@
 # 통합 관리 허브 화면 시험(playwright): python3 hub/test/hub.pw.py [출력폴더]
 # 가짜 서버 = 진짜 Code.gs 를 node 가짜 구글 서비스로 돌리는 hub/test/serve.cjs (Apps Script 주소 요청을 가로채 넘겨요).
 # 나이스 학교 검색도 가로채 시험 자료(neis_schoolinfo_baebong.json)로 답해요. 그 밖의 바깥 주소는 막아요.
-# 1920x1080 · 390x844(아이폰) · 844x390 — 로그인 전(자료 없음) · 로그인 · 학교 목록 · 배봉 상세 · 기능 저장 · 모아서 보내기 · 새 학교 마법사 · 옛 서버(읽기 전용) · 콘솔 오류 0
+# 1920x1080 · 390x844(아이폰) · 844x390 — 로그인 전(자료 없음) · 로그인 · 학교 목록 · 배봉 상세 · 기능 저장 · 공지 보내기 · 새 학교 마법사 · 옛 서버(읽기 전용) · 콘솔 오류 0
 import os, sys, json, mimetypes, subprocess, time, urllib.request
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hub-pw'
@@ -98,13 +98,13 @@ with sync_playwright() as p:
     check(pg.locator('#pin').input_value() == '', 'PIN 칸은 비워져요')
     ls = pg.evaluate("JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage))")
     check(PIN not in ls and 'jm-hub.atk' in ls, '기기에는 열쇠만(PIN 없음), 기억 켜면 localStorage')
-    t = pg.inner_text('.cards')
-    check('서울정문학교' in t and '서울배봉초등학교' in t, '학교 카드 2개(정문·배봉)')
+    t = pg.inner_text('.lane.school .cards') + pg.inner_text('.lane.class .cards')
+    check('서울정문학교' in pg.inner_text('.lane.school') and '서울배봉초등학교' in pg.inner_text('.lane.class') and '서울배봉초등학교' not in pg.inner_text('.lane.school'), '학교 카드 2개: 정문은 특수학교용, 배봉은 특수학급용')
     check('기기 2대' in pg.inner_text('.card.sc[data-school=baebong]') and '기기 6대' in pg.inner_text('.card.sc[data-school=jeongmun]'), '최근 확인 기기 수(배봉 2·정문 6)')
     check('12월 24일은 겨울방학식이에요' in pg.inner_text('.card.sc[data-school=baebong]'), '배봉 카드: 공지')
-    check(pg.locator('.card.sc[data-school=jeongmun] img.mas').count() == 1 and pg.locator('.card.sc[data-school=baebong] img.mas').count() == 0, '정이·무니는 정문 카드에만')
+    check(pg.locator('.card.sc img.pic').evaluate_all('a => a.every(i => i.naturalWidth > 0)'), '학교 그림이 보여요')
     href = pg.locator('.card.sc[data-school=baebong] .card-acts a').nth(1).get_attribute('href')
-    check(href == '../weather/?school=baebong&tour=1', '둘러보기 주소 ?school=baebong&tour=1')
+    check(href == '../weather/?school=baebong', '상황판 열기 주소 ?school=baebong')
     shot(pg, 'pc-1-home.png'); shot(pg, 'hub-home.png')
     # 배봉 상세 · 개요
     pg.click('.card.sc[data-school=baebong] .btn.main'); pg.wait_for_selector('.kv'); pg.wait_for_timeout(200)

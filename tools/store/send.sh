@@ -32,6 +32,16 @@ project() {
 }
 upload() { npx --yes wrangler@4 pages deploy "$1" --project-name "$2" --branch main --commit-dirty=true; }
 
+# 선생님 혼자 쓰는 통합 관리 화면. 창고·학교 집은 건드리지 않아요
+if [ "$WHAT" = "통합 관리 집 올리기" ]; then
+  node tools/lab-home/build.mjs "$WORK/lab"
+  project jigu-lab
+  [ "$HOST" = jigu-lab.pages.dev ] || { echo "::error::주소가 jigu-lab.pages.dev 가 아니에요($HOST). hub/js/place.js 를 이 주소로 고쳐 주세요."; exit 1; }
+  upload "$WORK/lab" jigu-lab
+  echo "- 통합 관리: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
+
 project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 

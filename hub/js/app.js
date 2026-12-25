@@ -1,5 +1,5 @@
 /*
- * app.js — 「지구별 LAB 통합 관리」 화면(학교 목록 · 학교 상세 · 모아서 보내기 · 메시지함 · 새 학교 추가 · 정보)
+ * app.js — 「지구별 LAB 통합 관리」 화면(학교 · 새 기능 보내기 · 학교 상세 · 공지 보내기 · 의견·메시지 · 학교 더하기 · 점검 · 정보)
  * ------------------------------------------------------------------------------------------------
  * 같은 코드가 넓은 화면(PC·전자칠판: 왼쪽 메뉴 + 본문)과 폰(아래 탭, 설치형 앱)으로 바뀌어요(css/hub.css).
  * 로그인 전에는 학교 목록·프로필도 불러오지 않아요(잠금 화면만). 서버 자료는 저장하지 않아요(메모리에만).
@@ -10,11 +10,12 @@
   'use strict';
   var A = g.JMHubApi, C = g.JMHubCore;
   var $ = function (id) { return document.getElementById(id); };
-  var BOARD = '../weather/';
+  var PLACE = g.JMHubPlace, BOARD = PLACE.FAR + 'weather/', MASCOT = '../weather/img/mascot/mascot_idle.png'; // js/place.js
+  var PIC = { jeongmun: 's2', baebong: 'c2' }; // 학교 그림(img/). 없으면 갈래별 기본 그림
   var FALLBACK = [{ id: 'jeongmun', name: '서울정문학교', short: '정문', boardName: '정문학교 상황판' }, { id: 'baebong', name: '서울배봉초등학교', short: '배봉초', boardName: '배봉초 상황판' }];
   var TABS = [['info', '개요'], ['feat', '기능'], ['bell', '시정표·방학'], ['send', '보내기'], ['inbox', '메시지함'], ['stats', '통계'], ['ver', '버전']];
   var S = {
-    route: { name: 'home' }, index: null, schools: [], profiles: {}, list: {}, listAt: 0, old: false, srvV: 0, loading: false, err: '',
+    route: { name: 'home' }, index: null, schools: [], pilots: [], profiles: {}, list: {}, listAt: 0, old: false, srvV: 0, loading: false, err: '',
     detail: {}, inbox: {}, stats: null, appV: '', edit: {}, send: null, wiz: null, installEv: null, busy: false
   };
 
@@ -42,6 +43,7 @@
     var h = String(location.hash || '').replace(/^#\/?/, ''), p = h.split('/');
     if (p[0] === 's' && C.SCHOOL_RE.test(p[1] || '')) return { name: 'school', id: p[1], tab: TABS.some(function (t) { return t[0] === p[2]; }) ? p[2] : 'info' };
     if (p[0] === 'send') return { name: 'send' };
+    if (p[0] === 'new') return { name: 'new' };
     if (p[0] === 'inbox') return { name: 'inbox' };
     if (p[0] === 'add') return { name: 'add' };
     if (p[0] === 'health') return { name: 'health' };
@@ -74,11 +76,15 @@
       S.index = ix; S.schools = (ix.schools || []).filter(function (s) { return s && C.SCHOOL_RE.test(s.id); });
     }, function () { S.index = null; S.schools = FALLBACK.slice(); }).then(function () {
       return Promise.all(S.schools.map(function (s) {
-        var path = s.profile ? '../' + String(s.profile).replace(/^\/+/, '') : BOARD + 'schools/' + s.id + '.json';
-        if (!/^\.\.\/weather\/schools\/[a-z0-9-]+\.json$/.test(path)) path = BOARD + 'schools/' + s.id + '.json';
-        return getJson(path).then(function (p) { if (p && p.id === s.id) S.profiles[s.id] = p; }, function () {});
+        var path = String(s.profile || '').replace(/^\/+/, '');
+        if (!/^weather\/schools\/[a-z0-9-]+\.json$/.test(path)) path = 'weather/schools/' + s.id + '.json';
+        return getJson(PLACE.FAR + path).then(function (p) { if (p && p.id === s.id) S.profiles[s.id] = p; }, function () {});
       }));
     });
+  }
+  function loadPilots() { // 연습용 학교(공동 창고). 새 집을 만들 때 tools/store/schools.mjs 에서 나와요. 없으면 안 보여요
+    if (!PLACE.own) return Promise.resolve();
+    return getJson('pilots.json').then(function (j) { S.pilots = (Array.isArray(j) ? j : []).filter(function (x) { return x && /^https:\/\/jigu-(school|class)-[a-z0-9-]+\.pages\.dev\/$/.test(x.url); }); }, function () { S.pilots = []; });
   }
   function loadAppV() {
     return fetch(BOARD + 'index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = /APP_V\s*=\s*'([0-9]{8}-[0-9]{1,4})'/.exec(t); S.appV = m ? m[1] : ''; }, function () { S.appV = ''; });
@@ -102,7 +108,7 @@
   }
   function loadAll() {
     S.loading = true; render();
-    return Promise.all([loadRegistry(), loadAppV()]).then(refreshList).then(function () { S.loading = false; render(); }, function (e) {
+    return Promise.all([loadRegistry(), loadAppV(), loadPilots()]).then(refreshList).then(function () { S.loading = false; render(); }, function (e) {
       S.loading = false;
       if (e && e.code === 'auth') { showLock(A.friendly(e)); return; }
       S.err = A.friendly(e); render();
@@ -137,6 +143,7 @@
     if (r.name === 'home') html = viewHome();
     else if (r.name === 'school') html = viewSchool(r.id, r.tab);
     else if (r.name === 'send') html = viewSend();
+    else if (r.name === 'new') html = viewNew();
     else if (r.name === 'inbox') html = viewInbox('');
     else if (r.name === 'add') html = viewAdd();
     else if (r.name === 'health') html = g.JMHubHealthView ? g.JMHubHealthView.html(healthDeps()) : '';
@@ -178,43 +185,58 @@
   }
   function head(title, sub, acts) {
     return '<div class="page-head"><div><h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>' +
-      (g.JMInstall && g.JMInstall.movedHtml ? g.JMInstall.movedHtml() : '') +
       (S.old ? '<div class="banner warn" role="status"><b>서버 업데이트 필요</b> — Apps Script 에 새 코드가 아직 배포되지 않았어요. 지금은 <b>읽기 전용</b>이에요(메시지·통계·정문 원격 값 보기). <a href="#/about">배포 방법 보기</a></div>' : '') +
       (S.err && !S.old ? '<div class="banner bad" role="status">' + esc(S.err) + ' <button type="button" class="btn sm" data-act="reload">다시 시도</button></div>' : '');
   }
   function loadingBox(t) { return '<div class="empty"><span class="spin" aria-hidden="true"></span> ' + esc(t || '불러오는 중…') + '</div>'; }
 
-  /* ── 학교 목록 ── */
+  /* ── 학교 목록: 특수학교용 · 특수학급용 두 갈래 ── */
+  var LANES = [['school', '특수학교용', '정문 상황판을 본으로 해요. 초등부터 전공과까지 있어요.', 't4'], ['class', '특수학급용', '배봉초 상황판을 본으로 해요. 초등 1~6학년에 맞춰요.', 't3']];
+  function laneOf(id) { var p = prof(id); return p ? (p.level === 'sps' ? 'school' : 'class') : (id === 'jeongmun' ? 'school' : 'class'); }
   function viewHome() {
     var list = ids();
-    var h = head('학교 목록', list.length + '개 학교 · 상황판 상태와 바로 열기', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">➕ 새 학교 추가</a><a class="btn main" href="#/send">📣 모아서 보내기</a>');
+    var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">학교 더하기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
-    return h + '<div class="cards">' + list.map(card).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
+    return h + '<div class="lanes">' + LANES.map(function (l) {
+      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.pilots.filter(function (x) { return x.model === l[0]; }).map(pilotCard).join('') + '</div></section>';
+    }).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
+  function pic(k) { return '<img class="pic" src="img/' + k + '.svg" alt="" width="320" height="214">'; }
   function card(id) {
-    var p = prof(id) || {}, L = S.list[id] || {}, lv = C.seenLevel(L.seen), checks = (p.check || []).length;
-    var mas = p.character === 'jeongmun' ? '<img class="mas" src="../weather/img/mascot/mascot_idle.png" alt="정이·무니" width="64" height="60">' : '<span class="mas emo" aria-hidden="true">🏫</span>';
+    var p = prof(id) || {}, L = S.list[id] || {}, lv = C.seenLevel(L.seen), checks = (p.check || []).length, lane = laneOf(id);
     var un = (L.msg || {}).unread || 0, fu = (L.fb || {}).unread || 0;
-    return '<article class="card sc" data-school="' + esc(id) + '">' +
-      '<div class="card-top">' + mas + '<div class="ttl"><h3>' + esc(p.name || schoolName(id)) + '</h3><p class="sub">' + esc(shortOf(id)) + (p.atpt ? ' · ' + esc(p.atpt) + '/' + esc(p.code) : '') + ' · <code>' + esc(id) + '</code></p>' +
-      '<span class="state ' + lv + '" title="' + esc(C.seenText(L.seen)) + '">' + (lv === 'ok' ? '● 켜져 있음' : lv === 'old' ? '● 오늘 확인' : S.old ? '기록 없음' : '확인 없음') + '</span></div></div>' +
+    return '<article class="card sc" data-school="' + esc(id) + '">' + pic(PIC[id] || LANES[lane === 'school' ? 0 : 1][3]) + '<div class="card-in">' +
+      '<h4>' + esc(p.name || schoolName(id)) + '</h4>' +
       '<ul class="facts">' +
-      '<li><span aria-hidden="true">📡</span> ' + (S.old ? '서버 업데이트 뒤에 보여요' : esc(C.seenText(L.seen))) + '</li>' +
-      '<li><span aria-hidden="true">💬</span> 메시지 ' + (un ? '<b class="hot">안 읽음 ' + un + '</b>' : '새 글 없음') + ' · 의견 ' + (fu ? '<b class="hot">' + fu + '</b>' : '0') + '</li>' +
-      '<li><span aria-hidden="true">📢</span> ' + (L.notice ? esc(L.notice.text) + (L.notice.until ? ' <small>(~' + esc(L.notice.until) + ')</small>' : '') : '공지 없음') + '</li>' +
-      '<li><span aria-hidden="true">🏷️</span> ' + (L.stable && L.stable.ver ? '안정판 ' + esc(L.stable.ver) + (S.appV && S.appV === L.stable.ver ? ' ✅' : S.appV ? ' · 지금 ' + esc(S.appV) : '') : '안정판 메모 없음') + '</li>' +
-      (checks ? '<li class="chk"><span aria-hidden="true">⚠️</span> 확인 필요 ' + checks + '가지</li>' : '') +
+      '<li><i class="dot ' + lv + '" aria-hidden="true"></i>' + (S.old ? '켜진 기록은 서버 업데이트 뒤에 보여요' : esc(C.seenText(L.seen))) + '</li>' +
+      '<li>메시지 ' + (un ? '<b class="hot">안 읽음 ' + un + '</b>' : '새 글 없음') + ' · 의견 ' + (fu ? '<b class="hot">새 글 ' + fu + '</b>' : '새 글 없음') + '</li>' +
+      (L.notice ? '<li>공지: ' + esc(L.notice.text) + (L.notice.until ? ' (~' + esc(L.notice.until) + ')' : '') + '</li>' : '') +
+      (checks ? '<li class="chk">확인할 설정 ' + checks + '가지</li>' : '') +
       '</ul><div class="card-acts">' +
-      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판 열기</a>' +
-      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>' +
-      shareBtn(id) +
-      '<a class="btn main" href="#/s/' + esc(id) + '">⚙️ 관리</a></div></article>';
+      '<a class="btn main" href="#/s/' + esc(id) + '">관리</a>' +
+      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
+  }
+  function pilotCard(x) {
+    return '<article class="card pilot">' + pic(x.model === 'school' ? 's1' : 'c1') + '<div class="card-in"><h4>' + esc(x.name) + '</h4><ul class="facts"><li>새 기능을 먼저 보는 연습용 학교예요.</li></ul>' +
+      '<div class="card-acts"><a class="btn main" href="#/new">새 기능 보내기</a><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
+  }
+
+  /* ── 새 기능 보내기: 시범학교에서 보고 → GitHub 에서 보내요(보내는 열쇠는 GitHub 에만 있어요) ── */
+  var SEND_URL = 'https://github.com/viceom81/meal-tray/actions/workflows/store.yml';
+  function viewNew() {
+    var how = function (t) { return '<li>아래 단추로 GitHub 를 열어요.</li><li>오른쪽 <b>Run workflow</b> 를 눌러요.</li><li>「무엇을 할까요」에서 <b>' + t + '</b>를 고르고 초록 단추를 눌러요.</li>'; };
+    var btn = function (t) { return '<a class="btn main" href="' + SEND_URL + '" target="_blank" rel="noopener">GitHub 에서 ' + t + '</a>'; };
+    return head('새 기능 보내기', '학교 마크, 건물, 종 시간, 급식, 날씨는 학교마다 따로 있어서 새 기능을 보내도 그대로예요.') +
+      '<section class="panel"><h3>먼저 시범학교에서 봐요</h3><div class="card-acts">' + S.pilots.map(function (x) { return '<a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.short) + ' 열기</a>'; }).join('') + '</div></section>' +
+      '<div class="grid2 gap"><section class="panel"><h3>괜찮으면 모든 학교에 보내요</h3><ol class="todo">' + how('모두에게 보내기') + '</ol>' + btn('보내기') + '</section>' +
+      '<section class="panel"><h3>문제가 있으면 되돌려요</h3><ol class="todo">' + how('모두를 이전 판으로 되돌리기') + '</ol>' + btn('되돌리기') + '</section></div>' +
+      '<p class="note">정문과 배봉초는 아직 지금 자리에서 따로 써요. 여기서 보내도 바뀌지 않아요.</p>';
   }
 
   /** 카톡 공유 주소 복사 단추(링크 미리보기에 이 학교 이름이 나오는 주소). 입구 페이지가 없는 학교는 단추 없음. */
   function shareUrlOf(id) {
     var e = S.schools.filter(function (x) { return x.id === id; })[0] || { id: id }, root = '';
-    try { root = new URL('../', location.href).href; } catch (er) { root = ''; }
+    try { root = new URL(PLACE.FAR, location.href).href; } catch (er) { root = ''; }
     return C.shareUrl(e, root, (S.index && S.index['default']) || 'jeongmun');
   }
   function shareBtn(id) {
@@ -225,7 +247,7 @@
   /* ── 학교 상세 ── */
   function viewSchool(id, tab) {
     var p = prof(id) || {};
-    var h = head(esc(p.name || schoolName(id)), '<code>' + esc(id) + '</code> · ' + esc(p.boardName || ''), '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판</a><a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>');
+    var h = head(esc(p.name || schoolName(id)), '<code>' + esc(id) + '</code> · ' + esc(p.boardName || ''), '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">🖥️ 상황판</a><a class="btn" href="' + esc(C.boardUrl(BOARD, id, true)) + '" target="_blank" rel="noopener">👀 둘러보기</a>' + shareBtn(id));
     var tabs = '<nav class="chips" aria-label="학교 관리 칸">' + TABS.map(function (t) {
       var L = S.list[id] || {}, n = t[0] === 'inbox' ? ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0) : 0;
       return '<a class="chip' + (t[0] === tab ? ' on' : '') + '" href="#/s/' + esc(id) + '/' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + (n ? ' <b class="bdg">' + n + '</b>' : '') + '</a>';
@@ -249,7 +271,7 @@
       ['나이스 교육청 / 학교코드', esc(p.atpt) + ' / ' + esc(p.code)], ['학교급(시간표)', esc({ els: '초등학교(elsTimetable)', mis: '중학교', his: '고등학교', sps: '특수학교(spsTimetable)' }[p.level] || p.level || '—')],
       ['과정', esc((p.courses || []).join(' · ') || '—')], ['주소', esc(p.address || '—')], ['학습지 장소 글자', esc(p.place || '—') + chk(p, 'place')],
       ['날씨 좌표', (p.lat != null ? esc(p.lat) + ', ' + esc(p.lon) : '—') + chk(p, 'lat')], ['미세먼지 측정소', esc(p.airStation || '—') + chk(p, 'airStation')],
-      ['캐릭터', p.character === 'jeongmun' ? '<span class="mas-row"><img src="../weather/img/mascot/mascot_idle.png" alt="" width="48" height="45"> 정이·무니</span>' : '중립(정이·무니 숨김)'],
+      ['캐릭터', p.character === 'jeongmun' ? '<span class="mas-row"><img src="' + MASCOT + '" alt="" width="48" height="45"> 정이·무니</span>' : '중립(정이·무니 숨김)'],
       ['메시지함 학교 값', p.msgboxSchool ? '<code>' + esc(p.msgboxSchool) + '</code>' : '(정문 기본 — 안 붙임)'],
       ['서버(메시지함·원격)', p.servers && p.servers.msgApiUrl ? '있음' : '<span class="tag">없음</span>'],
       ['특수학급', p.specialClass ? esc(p.specialClass.name || '—') + (p.specialClass.note ? ' <small>' + esc(p.specialClass.note) + '</small>' : '') + chk(p, 'specialClass') : '—'],
@@ -366,13 +388,13 @@
       '<div class="row-end"><button type="button" class="btn main" data-act="stbSave" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>💾 안정판 메모 저장</button></div>' + roNote() + '</section></div>';
   }
 
-  /* ── 모아서 보내기 ── */
+  /* ── 공지 보내기 ── */
   function sendState(pre) {
     if (!S.send || (pre && S.send.pre !== pre)) S.send = { pre: pre || '', schools: pre ? [pre] : [], notice: 'keep', text: '', until: '', reload: 'none', master: 'keep', voice: 'keep', volume: 'keep', wins: {}, msgOn: false, msg: '', result: null };
     return S.send;
   }
   function viewSend() {
-    return head('📣 모아서 보내기', '여러 학교 상황판에 공지·새로고침·소리·쉬는 시간 창 설정을 한 번에 보내요') + composer('');
+    return head('📣 공지 보내기', '여러 학교 상황판에 공지·새로고침·소리·쉬는 시간 창 설정을 한 번에 보내요') + composer('');
   }
   function segs(name, cur, opts) {
     return '<span class="segs" role="group">' + opts.map(function (o) { return '<button type="button" class="seg' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="sseg" data-k="' + name + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '"' + (ro() ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</span>';
@@ -403,7 +425,7 @@
       '</section><section class="panel sticky"><h3>보낼 내용</h3>' +
       (s.schools.length ? '<p><b>받는 학교:</b> ' + esc(s.schools.map(shortOf).join(', ')) + '</p>' : '<p class="err">받는 학교를 골라 주세요.</p>') +
       (sum.length ? '<ul class="sum">' + sum.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p class="sub">아직 고른 것이 없어요(「그대로」는 안 보내요).</p>') +
-      '<button type="button" class="btn main big" data-act="sendGo"' + (can ? '' : ' disabled') + '>📣 모아서 보내기</button>' +
+      '<button type="button" class="btn main big" data-act="sendGo"' + (can ? '' : ' disabled') + '>📣 공지 보내기</button>' +
       '<p class="sub">학교마다 한 번에 처리돼요. 하나라도 틀리면 아무 학교에도 보내지 않아요.</p>' + roNote() + '</section></div>';
   }
 
@@ -505,7 +527,7 @@
       '<button type="button" class="btn danger big" data-act="logout">🔒 로그아웃(이 기기 열쇠 지우기)</button>' +
       '<h3>앱으로 설치</h3><p class="sub">폰 홈 화면에 「LAB 관리」 아이콘으로 설치하면 앱처럼 열려요. 인터넷이 없어도 화면 틀은 열려요(자료는 보관하지 않아요).</p>' +
       (g.JMInstall && g.JMInstall.standalone() ? '<p class="sub">✅ 이미 앱으로 열었어요.</p>' : '<button type="button" class="btn main" data-act="install">📲 앱으로 설치</button>' + (g.JMInstall ? g.JMInstall.noteHtml() : '') + '<p class="sub">PC는 바탕화면, 폰은 홈 화면에 「LAB 관리」 아이콘이 생겨요. 단추가 안 되면 안내가 떠요.</p>') +
-      '<h3>다른 관리 화면</h3><p><a class="btn" href="../weather/admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
+      '<h3>다른 관리 화면</h3><p><a class="btn" href="' + BOARD + 'admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
       '<section class="panel"><h3>서버 <small>' + (S.old ? '⚠️ 업데이트 필요' : '✅ 허브 v' + esc(S.srvV)) + '</small></h3>' +
       '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음). 처음 한 번, 저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해야 허브 기능이 켜져요.</p>' +
       '<ol class="todo"><li>메시지함 시트 → 확장 프로그램 → Apps Script 열기</li><li><code>Code.gs</code> 내용을 저장소 최신 파일로 통째로 바꾸고 저장</li><li>배포 → 배포 관리 → 연필(수정) → 버전 「새 버전」 → 배포 <small>(웹 앱 주소는 그대로)</small></li><li>이 화면 새로고침 → 위에 「✅ 서버 연결」이 보이면 끝</li></ol>' +
@@ -603,7 +625,7 @@
     ask(s.schools.map(shortOf).join(', ') + ' 에 보낼까요?', function () {
       A.call(body).then(function (j) {
         s.result = j.sent || []; s.notice = 'keep'; s.text = ''; s.until = ''; s.reload = 'none'; s.msgOn = false; s.msg = '';
-        S.detail = {}; toast('모아서 보냈어요'); return refreshList();
+        S.detail = {}; toast('보냈어요'); return refreshList();
       }).then(render, fail);
     }, '보내기');
   }
@@ -624,7 +646,16 @@
   }
 
   /* ───── 시작 ───── */
+  function showMoved() { // 옛 집(정문과 같은 주소): 이사 안내만. 옛 화면 보관함도 지워요
+    $('main').hidden = true; $('lock').hidden = false; $('lockForm').hidden = true;
+    document.querySelector('.lock-sub').textContent = '정문 상황판과 섞이지 않게 새 주소로 이사했어요.';
+    var a = document.createElement('a'); a.className = 'btn main big'; a.href = PLACE.HOME; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '새 주소로 가기';
+    var p = document.createElement('p'); p.className = 'sub'; p.textContent = '예전에 설치한 「LAB 관리」 앱은 지우고, 새 주소에서 다시 설치해 주세요.';
+    $('lockForm').after(a, p);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (x) { if (/\/hub\/$/.test(x.scope)) x.unregister(); }); }, function () {});
+  }
   function start() {
+    if (PLACE.moved) { showMoved(); return; }
     $('lockForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var pin = $('pin').value; $('pin').value = '';

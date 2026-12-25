@@ -1,11 +1,11 @@
-/* hub.css — 「지구별 LAB 통합 관리」 모양. 상황판 톤(크림·주황·하늘색, Jua). 큰 단추 48px 이상.
+/* hub.css — 「지구별 LAB 통합 관리」 모양. 차분한 톤(남회색·모래색, Jua). 큰 단추 48px 이상.
  * 넓은 화면(1024px~): 위 띠 + 왼쪽 메뉴 + 본문 · 폰 세로: 위 띠 + 본문 + 아래 탭 · 폰 가로(높이 낮음): 왼쪽 좁은 아이콘 줄 */
 @font-face { font-family: 'Jua'; src: url('../../weather/fonts/Jua-Regular.woff2') format('woff2'); font-display: swap; }
 :root {
-  --cream: #FFF7E8; --cream2: #FFEFD3; --paper: #FFFFFF; --orange: #F08A24; --orange-d: #B85F10; --orange-l: #FFE1C2;
-  --sky: #58B4E6; --sky-d: #1F6FA5; --sky-l: #DDF0FB; --ink: #3A3330; --ink2: #6E625B; --line: #EEDCC0;
+  --cream: #F6F8F8; --cream2: #E9EFF2; --paper: #FFFFFF; --orange: #3F6478; --orange-d: #2F5063; --orange-l: #DBE7ED; /* 이름은 예전 그대로, 색은 차분한 남회색(2026-12-25) */
+  --sky: #7FA6B8; --sky-d: #3F6478; --sky-l: #DBE7ED; --sand: #EFE6D6; --ink: #2D353C; --ink2: #59646D; --line: #D6DCDF;
   --ok: #2E8B57; --ok-l: #DDF3E6; --warn: #A86400; --warn-l: #FFF0C9; --bad: #C0392B; --bad-l: #FDE3E0;
-  --r: 18px; --shadow: 0 2px 0 rgba(184, 95, 16, .08), 0 6px 18px rgba(120, 80, 30, .08);
+  --r: 18px; --shadow: 0 2px 0 rgba(45, 53, 60, .05), 0 6px 18px rgba(45, 53, 60, .06);
   --h: 'Jua', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --b: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   --top: 64px; --tabs: 68px;
@@ -95,19 +95,23 @@ small { color: var(--ink2); }
 .spin { display: inline-block; width: 20px; height: 20px; border: 3px solid var(--orange-l); border-top-color: var(--orange); border-radius: 50%; animation: sp 1s linear infinite; vertical-align: -4px; }
 @keyframes sp { to { transform: rotate(360deg); } }
 
-/* ── 학교 카드 ── */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; }
-.card { background: var(--paper); border-radius: 24px; border: 2px solid var(--line); box-shadow: var(--shadow); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
-.card-top { display: flex; align-items: center; gap: 14px; }
-.mas { width: 64px; height: 60px; object-fit: contain; flex: none; }
-.mas.emo { font-size: 44px; display: grid; place-items: center; background: var(--sky-l); border-radius: 18px; }
-.ttl { min-width: 0; flex: 1; }
-.ttl h3 { margin: 0; font-size: 24px; line-height: 1.25; }
-.ttl .sub { margin: 2px 0 0; }
-.state { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-size: 15px; background: #EFE6DA; color: var(--ink2); }
+/* ── 학교 카드(두 갈래) ── */
+.lanes { margin: 0 -28px; display: grid; grid-template-columns: 1fr 1fr; }
+.lane { padding: 20px 28px 24px; min-width: 0; background: var(--sky-l); }
+.lane.class { background: var(--sand); }
+.lane > h3 { margin: 0; font-size: 26px; } .lane > p { margin: 0 0 14px; }
+.foot { margin-left: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--paper); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.pic { display: block; width: 100%; height: auto; }
+.card-in { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.card h4 { margin: 0; font-size: 22px; line-height: 1.25; }
+.gap { margin-top: 18px; }
+.state { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-size: 15px; background: #E9EDEF; color: var(--ink2); }
 .state.ok { background: var(--ok-l); color: var(--ok); } .state.old { background: var(--warn-l); color: var(--warn); }
 .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 16px; }
 .facts li { display: flex; gap: 8px; align-items: baseline; }
+.card .facts li { display: block; word-break: keep-all; } .card .dot { margin-right: 8px; }
 .facts.big { font-size: 17px; gap: 10px; }
 .facts .chk { color: var(--warn); }
 .hot { color: var(--bad); }
@@ -132,7 +136,7 @@ small { color: var(--ink2); }
 .kv { width: 100%; border-collapse: collapse; font-size: 16px; }
 .kv th { text-align: left; color: var(--ink2); font-weight: 400; padding: 8px 10px 8px 0; width: 38%; vertical-align: top; border-bottom: 1px dashed var(--line); }
 .kv td { padding: 8px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
-.tag { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #EFE6DA; color: var(--ink2); font-size: 13px; white-space: nowrap; }
+.tag { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #E9EDEF; color: var(--ink2); font-size: 13px; white-space: nowrap; }
 .tag.warn { background: var(--warn-l); color: var(--warn); font-weight: 700; }
 .tag.sc { background: var(--sky-l); color: var(--sky-d); }
 .mas-row { display: inline-flex; align-items: center; gap: 8px; }
@@ -164,7 +168,7 @@ small { color: var(--ink2); }
 .seg.on { background: var(--sky-d); color: #fff; }
 .seg[disabled] { cursor: not-allowed; opacity: .5; }
 .eff { font-size: 13px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
-.eff.on { background: var(--ok-l); color: var(--ok); } .eff.off { background: #EFE6DA; color: var(--ink2); }
+.eff.on { background: var(--ok-l); color: var(--ok); } .eff.off { background: #E9EDEF; color: var(--ink2); }
 
 /* 시정표 */
 .bt { margin-bottom: 14px; }
@@ -189,7 +193,7 @@ small { color: var(--ink2); }
 /* 메시지 */
 .msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .msg { padding: 12px 14px; border-radius: 14px; background: var(--cream); border: 2px solid transparent; }
-.msg.un { border-color: var(--orange); background: #FFF3E4; }
+.msg.un { border-color: var(--orange); background: var(--sky-l); }
 .msg.out { background: var(--sky-l); }
 .mh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 15px; }
 .mh time { margin-left: auto; color: var(--ink2); font-size: 13px; }
@@ -264,7 +268,9 @@ small { color: var(--ink2); }
   .brand img { width: 34px; height: 34px; }
   .lockbtn b { display: none; }
   .page-head h2 { font-size: 26px; }
-  .cards { grid-template-columns: 1fr; }
+  .lanes { margin: 0 -14px; grid-template-columns: 1fr; }
+  .lane { padding: 16px 14px 20px; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
   .bt-head { display: none; }
   .bt-row { grid-template-columns: 1fr 1fr 48px; grid-template-areas: 'f t x' 'l l k' 's s s'; padding: 8px; background: var(--cream); border-radius: 12px; }
   .bt-row > :nth-child(1) { grid-area: f; } .bt-row > :nth-child(2) { grid-area: t; } .bt-row > :nth-child(3) { grid-area: l; } .bt-row > :nth-child(4) { grid-area: k; } .bt-row > :nth-child(5) { grid-area: s; } .bt-row > :nth-child(6) { grid-area: x; }
@@ -284,6 +290,7 @@ small { color: var(--ink2); }
   .fl code { display: none; }
   .ctl-grid { grid-template-columns: 1fr; gap: 4px; }
   .ctl-grid > span:not(.segs) { margin-top: 8px; font-weight: 700; }
+  .pic { height: 150px; object-fit: cover; object-position: bottom; }
   .card-acts .btn { flex: 1 1 40%; padding: 8px 10px; font-size: 16px; }
   .kv th { width: 42%; }
 }
@@ -295,6 +302,7 @@ small { color: var(--ink2); }
   .tabs a { min-height: 48px; font-size: 12px; }
   .tabs .ni { font-size: 20px; }
   .view { padding: 12px 16px 24px; }
+  .lanes { margin: 0 -16px; }
   .cards { grid-template-columns: 1fr 1fr; }
   .toast { bottom: 16px; }
 }
@@ -310,7 +318,7 @@ small { color: var(--ink2); }
 .inst-btn { border-color: var(--sky-d); color: var(--sky-d); }
 
 /* ── 종합 점검(읽기 전용) ── */
-.hs { display: inline-block; padding: 2px 11px; border-radius: 999px; font: 400 14px/1.5 var(--h); white-space: nowrap; background: #EFE6DA; color: var(--ink2); vertical-align: middle; }
+.hs { display: inline-block; padding: 2px 11px; border-radius: 999px; font: 400 14px/1.5 var(--h); white-space: nowrap; background: #E9EDEF; color: var(--ink2); vertical-align: middle; }
 .hs-ok { background: var(--ok-l); color: var(--ok); } .hs-warn { background: var(--warn-l); color: var(--warn); } .hs-bad { background: var(--bad-l); color: var(--bad); }
 .hs-unknown { background: #ECE7F5; color: #5A4A86; } .hs-manual { background: var(--sky-l); color: var(--sky-d); }
 .hd { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; background: #CBBBA6; }
