@@ -31,7 +31,7 @@
 <title>오늘의 급식판 차리기 · 서울정문학교</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../weather/img/icon/favicon-32.png">
 <link rel="apple-touch-icon" href="../weather/img/icon/apple-touch-icon.png">
-<link rel="stylesheet" href="css/tray.css?v=20261224b">
+<link rel="stylesheet" href="css/tray.css?v=20261225a">
 <link rel="stylesheet" href="css/board.css?v=20261224b">
 <link rel="stylesheet" href="../weather/css/feedback.css?v=20261225-228"><!-- 「개발자에게 의견 보내기」(수준 고르기 창 맨 아래) -->
 <!-- 글자 짝꿍 v2 (초경량 지연-로더): 위 도구 줄 「가+ 급식 글자」·다 차린 뒤 메뉴별·칭찬 화면 -->
@@ -124,7 +124,8 @@
       <div class="tthumb" id="trThumb"></div>
       <div class="tname"><span id="trStep"></span><h2 id="trTitle"></h2></div>
       <p class="thint" id="trHint" role="status" aria-live="polite"></p>
-      <button class="tbtn" id="trDots" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="trDotsLine" d="M2.5 16Q8 4 12 12t9.5-4" stroke-dasharray="4 3.6"/></svg><span id="trDotsText">점선</span></button>
+      <div class="fontpick"><button class="tbtn" id="trDots" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="trLines"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="trDotsLine" d="M2.5 16Q8 4 12 12t9.5-4" stroke-dasharray="4 3.6"/></svg><span id="trDotsText">점선</span></button>
+        <div class="fontlist lines" id="trLines" role="radiogroup" aria-label="글자 테두리 모양과 굵기" hidden></div></div>
       <div class="fontpick"><button class="tbtn" id="trFont" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="trFonts" aria-label="글자체 고르기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4.5h16V7M12 4.5v15M8.5 19.5h7"/></svg><span>글자체</span></button>
         <div class="fontlist" id="trFonts" role="radiogroup" aria-label="점선 글씨 글자체" hidden></div></div>
       <button class="tbtn" id="trSay" type="button" aria-label="이름 읽어 주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>읽어 주기</span></button>
@@ -142,11 +143,11 @@
   </div>
 </div>
 
-<script src="js/core.js?v=20261224b"></script>
+<script src="js/core.js?v=20261225a"></script>
 <script src="js/word-core.js?v=20261224b"></script>
 <script src="js/board.js?v=20261224b"></script>
 <script src="js/bw.js?v=20261208b"></script>
-<script src="js/app.js?v=20261224b"></script><script src="js/pbs-link.js?v=20261208b"></script><script src="js/utensil-mark.js?v=20261208b"></script>
+<script src="js/app.js?v=20261225a"></script><script src="js/pbs-link.js?v=20261208b"></script><script src="js/utensil-mark.js?v=20261208b"></script>
 <script src="../weather/js/config.js?v=20261225-228"></script><script src="../weather/js/feedback.js?v=20261225-228"></script><script src="../weather/js/hangul-logic.js?v=20261225-228"></script><script src="../weather/js/hangul-words.js?v=20261225-228"></script><script src="../weather/js/hangul-flip.js?v=20261225-228"></script><script src="../weather/js/hangul-domains.js?v=20261225-228"></script><script src="../weather/js/hangul-hooks.js?v=20261225-228"></script><!-- 글자 짝꿍 곳곳에(상황판 js/hangul-hooks.js): 위 도구 줄 「가+ 급식 글자」(늘) · 다 차린 뒤 메뉴별 「가+」 · 칭찬 화면 「가+」 · 관리 tray 끄기·config hangulHooks:false 면 안 보여요 -->
 </body>
 </html>
