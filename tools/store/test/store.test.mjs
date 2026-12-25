@@ -85,3 +85,11 @@ test('특수학교용과 특수학급용이 이름·주소·설정에서 구분�
   }
   assert.deepEqual([...new Set(HOUSES.map((h) => h.model))].sort(), Object.keys(MODELS).sort());
 });
+test('정문만의 말과 그림이 다른 학교 화면으로 가지 않는다', () => {
+  assert.ok(!files.some((f) => /jeongmuni/.test(f)));
+  assert.ok(!/정이·무니를 누르고/.test(rd('next/weather/js/tray-link.js')));
+  assert.ok(!/item\('(정이|무니|서울정문학교)'/.test(rd('next/weather/js/hangul-domains.js')));
+  assert.ok(!/<img src="\$\{MASCOT\}/.test(rd('next/timetable/js/sheets.js')));
+  assert.match(rd('next/weather/js/app.js'), /제작: [^<]*서울정문\\u2060학교/); // 만든 곳은 바뀌지 않아요
+  for (const f of ['weather/js/app.js', 'weather/js/hangul-domains.js', 'weather/js/tray-link.js', 'weather/js/dayopen.js', 'timetable/js/sheets.js']) assert.equal(spawnSync(process.execPath, ['--check', path.join(TMP, 'next', f)]).status, 0, f);
+});
