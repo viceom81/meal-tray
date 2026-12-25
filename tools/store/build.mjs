@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
+import { TEMPLATES } from './scenes/draw.mjs';
+import { sceneCard, sceneJson } from './scenes/scene.mjs';
 import { HOUSES, MODELS, RINGS } from './schools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
@@ -37,7 +39,7 @@ if (mode === 'house') {
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   write('index.html', fs.readFileSync(path.join(HERE, 'house.html'), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
-    .replace('/*__CARD__*/null', () => js(c)).replace("/*__STORE__*/''", () => js(store)));
+    .replace('/*__CARD__*/null', () => js(c)).replace('/*__PICS__*/null', () => js(c.practice ? Object.fromEntries(Object.keys(TEMPLATES).filter((k) => TEMPLATES[k].model === c.model).map((k) => [k, sceneCard(k)])) : null)).replace("/*__STORE__*/''", () => js(store)));
   write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
   write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
@@ -80,5 +82,11 @@ function copy(rel) {
   fs.writeFileSync(to, n); html++;
 }
 TAKE.forEach(copy);
+// 학교 그림 틀: 창고에 한 벌만 두고, 학교 카드가 어느 틀을 쓸지 골라요
+for (const id of Object.keys(TEMPLATES)) {
+  const dir = path.join(OUT, 'weather/schools/tpl', id); fs.mkdirSync(dir, { recursive: true });
+  fs.cpSync(path.join(HERE, 'scenes/img', id), dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify(sceneJson(id)));
+}
 fs.writeFileSync(path.join(OUT, 'store.js'), guard);
 console.log(`창고 한 판을 만들었어요: 화면 ${html}개 → ${OUT}`);

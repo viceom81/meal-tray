@@ -7,6 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { TEMPLATES } from '../scenes/draw.mjs';
 import { HOUSES, MODELS, RINGS } from '../schools.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), OUT = path.join(TMP, 'next');
@@ -43,7 +44,7 @@ test('학교 집: 자기 카드만 있고, 연습용은 서버 주소가 비어 
   for (const h of HOUSES) {
     assert.equal(run('house', h.id, path.join(TMP, h.id), '--store', 'https://s.pages.dev').status, 0);
     const s = rd(h.id + '/index.html');
-    assert.ok(s.includes('"id":"' + h.id + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__/.test(s));
+    assert.ok(s.includes('"id":"' + h.id + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__|__PICS__/.test(s));
     for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
     assert.ok(!real.includes(h.id) && h.practice);
     assert.deepEqual([h.servers.msgApiUrl, h.servers.statsUrl, h.servers.visitorsUrl, h.servers.controlUrl, h.servers.galleryBackend], ['', '', '', '', '']);
@@ -92,4 +93,13 @@ test('정문만의 말과 그림이 다른 학교 화면으로 가지 않는다'
   assert.ok(!/<img src="\$\{MASCOT\}/.test(rd('next/timetable/js/sheets.js')));
   assert.match(rd('next/weather/js/app.js'), /제작: [^<]*서울정문\\u2060학교/); // 만든 곳은 바뀌지 않아요
   for (const f of ['weather/js/app.js', 'weather/js/hangul-domains.js', 'weather/js/tray-link.js', 'weather/js/dayopen.js', 'timetable/js/sheets.js']) assert.equal(spawnSync(process.execPath, ['--check', path.join(TMP, 'next', f)]).status, 0, f);
+});
+test('학교 그림 틀: 학교는 자기 갈래의 틀을 쓰고, 그림 파일이 모두 있다', () => {
+  for (const h of HOUSES) assert.equal(TEMPLATES[h.scene.tpl].model, h.model);
+  for (const id of Object.keys(TEMPLATES)) {
+    const j = JSON.parse(rd('next/weather/schools/tpl/' + id + '/scene.json'));
+    const all = [j.todPlates.night, ...Object.values(j.plateMap).map((k) => j.todPlates.day.replace('{plate}', k))];
+    for (const f of all) for (const n of ['plate', 'wide', 'tall']) assert.ok(files.includes('weather/' + f.replace('engine/plate_', 'engine/' + n + '_')), f + ' ' + n);
+    const r = TEMPLATES[id].roofline; assert.ok(r[0][0] === 0 && r.at(-1)[0] === 1600 && r.every((p, i) => !i || p[0] > r[i - 1][0]), id);
+  }
 });

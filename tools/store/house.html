@@ -17,6 +17,9 @@
  * 창고의 ring.json 이 이 학교가 쓸 판(now 모두 쓰는 것 · next 시범)을 알려 줘요. 못 읽으면 now 를 써요. */
 (function () {
   var CARD = /*__CARD__*/null, STORE = /*__STORE__*/'', $ = function (i) { return document.getElementById(i); }, timer = 0;
+  // 연습용 학교만: 주소에 ?pic=<틀> 을 붙이면 그 학교 그림으로 미리 봐요(저장하지 않아요)
+  var PICS = /*__PICS__*/null, pic = new URLSearchParams(location.search).get('pic');
+  if (PICS && Object.prototype.hasOwnProperty.call(PICS, pic)) CARD.scene = PICS[pic];
   function show(ring) {
     var old = document.querySelector('iframe'); if (old) old.remove();
     var f = document.createElement('iframe');
