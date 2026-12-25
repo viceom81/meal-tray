@@ -7,6 +7,7 @@
 <meta name="description" content="{{name}} 교실 상황판">
 <meta property="og:type" content="website"><meta property="og:site_name" content="지구별 LAB"><meta property="og:title" content="{{title}}"><meta property="og:description" content="{{name}} 교실 상황판">
 <meta name="theme-color" content="{{color}}">
+<link rel="preconnect" href="{{store}}" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:{{bg}}}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}#wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;font:24px/1.5 sans-serif;color:#17263a;text-align:center}button{font:inherit;padding:10px 22px;border:0;border-radius:12px;background:#17263a;color:#fff}#set{position:fixed;left:10px;bottom:10px;padding:9px 16px;border-radius:999px;background:#fff;color:#2f3a44;font:700 16px/1.3 sans-serif;text-decoration:none;box-shadow:0 1px 5px #0005}#set[hidden]{display:none}#set:focus-visible{outline:3px solid #1b5fc1}</style>
 </head>
@@ -17,7 +18,7 @@
 /* 학교 집: 이 학교의 설정 카드만 갖고 있어요. 상황판 프로그램은 창고에서 불러와요.
  * 창고의 ring.json 이 이 학교가 쓸 판(now 모두 쓰는 것 · next 시범)을 알려 줘요. 못 읽으면 now 를 써요. */
 (function () {
-  var CARD = /*__CARD__*/null, STORE = /*__STORE__*/'', $ = function (i) { return document.getElementById(i); }, timer = 0;
+  var CARD = /*__CARD__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'' || 'now', $ = function (i) { return document.getElementById(i); }, timer = 0;
   // 연습용 학교만: 학교 설정 창(setup/)에서 이 기기에 저장한 값을 카드에 겹쳐 써요. 주소에 ?pic=<틀> 을 붙이면 그 건물로 미리 봐요(저장하지 않아요)
   var KIT = /*__KIT__*/null, saved = null;
   if (KIT) {
@@ -39,9 +40,9 @@
   function start() {
     $('say').textContent = '상황판을 가져오고 있어요…'; $('again').hidden = true;
     var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 5000);
-    fetch(STORE + '/ring.json', { cache: 'no-cache', signal: ac.signal }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch(STORE + '/ring.json', { cache: 'no-cache', signal: ac.signal }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
       var r = j.schools && j.schools[CARD.id] || j.default; return r === 'next' ? 'next' : 'now';
-    }).catch(function () { return 'now'; }).then(function (r) { clearTimeout(t); show(r); });
+    }).catch(function () { return RING; }).then(function (r) { clearTimeout(t); show(r); });
   }
   addEventListener('message', function (e) {
     var f = document.querySelector('iframe');

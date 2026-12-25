@@ -29,7 +29,68 @@ if (mode === 'front') {
   if (![now, next].every((v) => /^[0-9a-f]{40}$/.test(v)) || (prev && !/^[0-9a-f]{40}$/.test(prev))) die('--now 와 --next 에 커밋 번호 40자를 적어 주세요.');
   write('ring.json', JSON.stringify({ v: 1, default: 'now', schools: RINGS }));
   write('version.json', JSON.stringify({ now, next, prev: prev || now }));
-  write('_headers', '/*\n  X-Robots-Tag: noindex\n  Content-Security-Policy: frame-ancestors \'self\' https://*.pages.dev\n/ring.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
+  write('_headers', [
+    '/*',
+    '  X-Robots-Tag: noindex',
+    '  X-Content-Type-Options: nosniff',
+    "  Content-Security-Policy: frame-ancestors 'self' https://*.pages.dev",
+    '',
+    '/ring.json',
+    '  Access-Control-Allow-Origin: *',
+    '  Cache-Control: no-cache',
+    '',
+    '/version.json',
+    '  Cache-Control: no-cache',
+    '',
+    '/now/weather/index.html',
+    '  Cache-Control: no-cache',
+    '',
+    '/next/weather/index.html',
+    '  Cache-Control: no-cache',
+    '',
+    '/now/weather/js/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/next/weather/js/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/now/weather/css/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/next/weather/css/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/now/weather/fonts/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/next/weather/fonts/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/now/weather/img/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/next/weather/img/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/now/weather/schools/tpl/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/next/weather/schools/tpl/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/now/photos/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/next/photos/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/now/photos_food/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/next/photos_food/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    ''
+  ].join('\n'));
   write('index.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>상황판 창고</title><p style="font:22px sans-serif;padding:32px">여기는 상황판 창고예요. 우리 학교 상황판 주소로 들어와 주세요.</p></html>');
   process.exit(0);
 }
@@ -39,10 +100,23 @@ if (mode === 'house') {
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const kit = c.practice ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 연습용 학교만: 학교 설정 창
-  const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
+  const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
     .replace('{{core}}', () => (kit ? '<script src="setup-core.js"></script>\n' : '')).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
   write('index.html', fill('house.html'));
   if (kit) { fs.mkdirSync(path.join(OUT, 'setup')); write('setup/index.html', fill('setup.html')); fs.copyFileSync(path.join(HERE, 'setup-core.js'), path.join(OUT, 'setup-core.js')); }
+  write('_headers', [
+    '/*',
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: no-referrer',
+    '  Cache-Control: no-cache',
+    '',
+    '/icon.svg',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/setup-core.js',
+    '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    ''
+  ].join('\n'));
   write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
   write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
@@ -62,7 +136,7 @@ const PATCH = {
   // 학교 설정에서 올린 마크(학교 카드의 scene.emblem)를 건물 동그라미에 보여 줘요. 밤에는 밤 그림을 써요
   'weather/js/env-engine.js': [["function V(u) { return global.APP_V ?", "function V(u) { return global.APP_V && !/^data:/.test(u) ?"], ["V(e.tinted.replace(", "V((ph === 'night' && e.night || e.tinted).replace("]],
   'weather/js/scene.js': [["function V(u) { return global.APP_V ?", "function V(u) { return global.APP_V && !/^data:/.test(u) ?"], ["V(e.tinted.replace(", "V((phase === 'night' && e.night || e.tinted).replace("]],
-  'weather/js/app.js': [['      A.noSeason = true;\n      return A;', '      A.noSeason = true; if (SC.emblem) A.emblem = SC.emblem;\n      return A;'], [/'<h3>그림·글꼴<\/h3>[\s\S]*?제작: [^']*'/, (m) => m.replaceAll('서울정문학교', '서울정문\\u2060학교')]]
+  'weather/js/app.js': [[/      A\.noSeason = true;\r?\n      return A;/, '      A.noSeason = true; if (SC.emblem) A.emblem = SC.emblem;\n      return A;'], [/'<h3>그림·글꼴<\/h3>[\s\S]*?제작: [^']*'/, (m) => m.replaceAll('서울정문학교', '서울정문\\u2060학교')]]
 };
 function patch(rel, s) {
   for (const [a, b] of PATCH[rel]) { const n = s.replace(a, b); if (n === s) throw new Error('창고로 옮길 때 바꿀 곳을 찾지 못했어요: ' + rel); s = n; }

@@ -37,7 +37,7 @@
   var SUBJ = ['국어', '수학', '사회', '과학', '음악', '미술', '체육'];
   var toD = function (s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); };
   var toS = function (d) { return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
-  function days(a, b) { var out = [], d = toD(a), e = toD(b || a); while (d <= e && out.length < 400) { if (d.getDay() % 6) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
+  function days(a, b) { if (!a || a.length < 8) return []; var out = [], d = toD(a), e = toD(b && b.length >= 8 ? b : a); while (d <= e && out.length < 400) { if (d.getDay() % 6) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
   function neis(u) {
     var p = u.searchParams, ep = u.pathname.split('/').pop(), rows = [];
     if (ep === 'mealServiceDietInfo') days(p.get('MLSV_FROM_YMD') || p.get('MLSV_YMD'), p.get('MLSV_TO_YMD')).forEach(function (d) {
