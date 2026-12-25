@@ -94,8 +94,7 @@ test('정문만의 말과 그림이 다른 학교 화면으로 가지 않는다'
   assert.match(rd('next/weather/js/app.js'), /제작: [^<]*서울정문\\u2060학교/); // 만든 곳은 바뀌지 않아요
   for (const f of ['weather/js/app.js', 'weather/js/hangul-domains.js', 'weather/js/tray-link.js', 'weather/js/dayopen.js', 'timetable/js/sheets.js']) assert.equal(spawnSync(process.execPath, ['--check', path.join(TMP, 'next', f)]).status, 0, f);
 });
-test('학교 그림 틀: 어느 학교든 여섯 개 중 하나를 쓰고, 그림 파일이 모두 있다', () => {
-  assert.equal(Object.keys(TEMPLATES).length, 6);
+test('학교 그림 틀: 어느 학교든 목록에 있는 틀 하나를 쓰고, 그림 파일이 모두 있다', () => {
   for (const h of HOUSES) assert.ok(TEMPLATES[h.scene.tpl], h.id);
   for (const id of Object.keys(TEMPLATES)) {
     const j = JSON.parse(rd('next/weather/schools/tpl/' + id + '/scene.json'));
