@@ -235,7 +235,7 @@ section('이상 사유 글: 전문용어 없이 · 정문 비상값 안내 · �
 section('수집 도구(가짜 응답): 실제 연결 점검 · 실패·차단·빈 자료 · 오프라인 · 비밀 없음');
 {
   const WORLD = { info: { 'B10/7010457': { n: '서울정문학교', a: '서울특별시 관악구 난향3길 31 (남현동)', k: '특수학교' }, 'B10/7021095': { n: '서울배봉초등학교', a: '서울특별시 동대문구 사가정로 193', k: '초등학교' }, 'B10/7100001': { n: '다른학교', a: '서울특별시 강남구 테헤란로 1', k: '초등학교' } },
-    geo: { '서울특별시 관악구 난향3길 31 (남현동)': { lat: '37.4617', lon: '126.9165' }, '서울특별시 동대문구 사가정로 193': { lat: '37.5781', lon: '127.0626' }, '서울특별시 강남구 테헤란로 1': { lat: '37.50', lon: '127.03' } }, mode: {} };
+    geo: { '서울특별시 관악구 난향3길 31 (남현동)': { lat: '37.4617', lon: '126.9165' }, '서울특별시 동대문구 사가정로 193': { lat: '37.5800', lon: '127.0669' }, '서울특별시 강남구 테헤란로 1': { lat: '37.50', lon: '127.03' } }, mode: {} };
   const neisBody = (ep, rows) => ({ [ep]: [{ head: [{ list_total_count: rows.length }, { RESULT: { CODE: 'INFO-000', MESSAGE: '정상 처리되었습니다.' } }] }, { row: rows }] });
   const mkFetch = (world, log) => async (url) => {
     log.push(url);
@@ -287,9 +287,9 @@ section('수집 도구(가짜 응답): 실제 연결 점검 · 실패·차단·�
   m = DC.build({ entries: bad, defaultId: 'jeongmun', dc: doc, cfg: { staleDays: 10 }, now: NOW });
   ok(['s4'].every((id) => m.schools.find((s) => s.id === id).cells.meal.issues.some((i) => i.code === 'same-as-default')) && m.schools.find((s) => s.id === 's1').cells.meal.issues.some((i) => i.layer === 'live' && i.code === 'name-differs'), '두 층이 한 칸에서 만나요: 정문과 같음(설정) + 이름 다름(인터넷)');
   // 좌표
-  const wx = await run(entries0, Object.assign({}, WORLD, { wxShift: true })); r = rec(wx.doc, 'baebong', 'weather'); eq([r.state, r.items[0].code, r.items[0].facts.echoLat], ['bad', 'coord-echo', 40.578], '날씨 서버가 다른 좌표를 돌려주면 이상(coord-echo)');
+  const wx = await run(entries0, Object.assign({}, WORLD, { wxShift: true })); r = rec(wx.doc, 'baebong', 'weather'); eq([r.state, r.items[0].code, r.items[0].facts.echoLat], ['bad', 'coord-echo', 40.58], '날씨 서버가 다른 좌표를 돌려주면 이상(coord-echo)');
   const far = clone(entries0); far[1].p.lat = 37.40; far[1].p.lon = 127.2; const fr = await run(far, WORLD); r = rec(fr.doc, 'baebong', 'weather'); eq([r.state, r.items.map((i) => i.code)], ['bad', ['far-from-address']], '주소(지도 검색)에서 멀면 이상'); ok(r.items[0].facts.km > 10, '거리 기록 ' + r.items[0].facts.km + 'km');
-  const mid = clone(entries0); mid[1].p.lat = 37.578; mid[1].p.lon = 127.10; const mr = await run(mid, WORLD); eq(rec(mr.doc, 'baebong', 'weather').state, 'warn', '3~10km = 주의');
+  const mid = clone(entries0); mid[1].p.lat = 37.58; mid[1].p.lon = 127.11; const mr = await run(mid, WORLD); eq(rec(mr.doc, 'baebong', 'weather').state, 'warn', '3~10km = 주의');
   const ad = clone(entries0); ad[1].p.address = '서울특별시 강남구 테헤란로 1'; const ar = await run(ad, WORLD); eq(rec(ar.doc, 'baebong', 'weather').items.map((i) => i.code), ['address-differs'], '설정 주소와 나이스 주소가 다르면 주의(address-differs)'); eq(rec(ar.doc, 'baebong', 'weather').state, 'warn', '주의');
   // 비어 있는 자료
   const em = await run(entries0, Object.assign({}, WORLD, { empty: ['mealServiceDietInfo', 'spsTimetable', 'SchoolSchedule'], wxNull: true, airNull: true }));

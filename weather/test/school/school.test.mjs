@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const require = createRequire(import.meta.url);
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const J = (x) => (x && typeof x === "object" ? JSON.parse(JSON.stringify(x)) : x); // vm 창의 배열·객체도 같은 모양이면 같게
 const eq = (a, b, m) => { assert.deepEqual(J(a), J(b), m); n++; };
 
@@ -84,7 +85,7 @@ eq(JSON.parse(JSON.stringify(afterJ)), before, '정문 프로필을 덮어써도
 // ⑥ 배봉초 설정
 const B = Core.patchConfig(freshConfig(), BB, (k) => Core.has(BB, fB, k));
 eq(B.school, '서울배봉초등학교', '학교명'); eq([B.news.atpt, B.news.school, B.news.course], ['B10', '7021095', ''], '학사일정 코드');
-eq([B.kma.lat, B.kma.lon, B.kma.nx, B.kma.ny], [37.578, 127.0625, null, null], '좌표·격자 자동'); eq(B.air.stationName, '동대문구', '측정소');
+eq([B.kma.lat, B.kma.lon, B.kma.nx, B.kma.ny], [37.58, 127.0669, null, null], '좌표·격자 자동'); eq(B.air.stationName, '동대문구', '측정소');
 eq([B.visitApiUrl, B.statApiUrl], ['', ''], '방문자·통계 끔'); eq(B.notices.staticItems, [], '정문 행사 문구 없음');
 ok(!B.eventBroadcast.enabled && !B.eventBroadcast.events.length && !B.todayBoard.enabled, '행사 방송·특별 안내판 끔');
 ok(B.suggestBox.msgApiUrl === JM.servers.msgApiUrl && B.suggestBox.school === 'baebong' && !B.suggestBox.url, '메시지함은 같은 서버 + school, 패들렛 없음');

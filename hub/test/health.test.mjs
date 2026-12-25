@@ -95,7 +95,7 @@ section('학교 프로필 · 서버 공유 · 섞임 검사(진짜 프로필)');
   const idx = readJson('weather/schools/index.json');
   const entries = idx.schools.map((s) => ({ id: s.id, p: readJson(s.profile), err: '' }));
   const def = idx.default;
-  eq(entries.map((e) => H.profileHealth(e, def).status), ['ok', 'warn'], '정문 정상 · 배봉 정상(확인 필요 항목 있음)');
+  eq(entries.map((e) => H.profileHealth(e, def).status), ['ok', 'ok'], '정문 정상 · 배봉 정상');
   const bad = H.profileHealth({ id: 'baebong', p: Object.assign({}, entries[1].p, { storagePrefix: 'jm.sch.other:' }), err: '' }, def);
   ok(bad.status === 'bad' && /저장 접두어/.test(bad.problems[0]), '접두어 틀림 → 문제: ' + bad.problems);
   ok(H.profileHealth({ id: 'jeongmun', p: Object.assign({}, entries[0].p, { msgboxSchool: 'jeongmun' }), err: '' }, def).status === 'bad', '정문에 msgboxSchool 이 들어가면 문제(기존 동작 유지)');
