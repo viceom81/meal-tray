@@ -28,12 +28,9 @@
 .wq-card { position: relative; width: 392px; height: 560px; border-radius: 48px; border: 8px solid #BFE3F5; background: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 10px;
   box-shadow: 0 12px 0 rgba(60, 110, 150, .15); transition: transform .12s, background .2s, border-color .2s, opacity .3s; }
 .wq-card img { width: 280px; height: 280px; object-fit: contain; flex: none; }
-.wq-card .wq-svg { width: 240px; height: 300px; display: flex; align-items: center; justify-content: center; flex: none; }
-.wq-card .wq-svg svg { width: 100%; height: 100%; }
 .wq-w { font-size: 66px; line-height: 1.05; white-space: nowrap; }
 .wq-cards.n2 .wq-card { width: 560px; height: 600px; }
 .wq-cards.n2 .wq-card img { width: 340px; height: 340px; }
-.wq-cards.n2 .wq-card .wq-svg { width: 280px; height: 360px; }
 .wq-cards.n2 .wq-w { font-size: 78px; }
 .wq-card.right { background: #FFF7D6; border-color: #FFB800; transform: scale(1.04); }
 .wq-card.right::after { content: '○'; position: absolute; right: 16px; top: 0; font-size: 90px; line-height: 1; color: #E5484D; }
@@ -95,16 +92,23 @@
 .wq-lvp.n3 img { width: 140px; height: 140px; }
 .wq-lvp.n4 img { width: 104px; height: 104px; }
 .wq-lvx { display: flex; gap: 14px; align-items: center; justify-content: center; }
-.wq-lvxs { width: 88px; height: 112px; display: flex; align-items: center; justify-content: center; }
-.wq-lvxs svg { width: 100%; height: 100%; }
-.wq-lvxs.wq-wind { width: 150px; height: 90px; }
+.wq-lvxs { width: 176px; height: 128px; }
 .wq-lvn { font-size: 110px; line-height: 1; color: #1B6E94; }
 .wq-lvs { font-size: 40px; line-height: 1.15; color: #5A6A78; text-align: center; }
 .wq-cards.n3 .wq-card { width: 520px; height: 580px; }
 .wq-cards.n3 .wq-card img { width: 300px; height: 300px; }
-.wq-cards.n3 .wq-card .wq-svg { width: 260px; height: 330px; }
 .wq-cards.n3 .wq-w { font-size: 72px; }
-.wq-card .wq-svg.wq-wind { width: 300px; height: 200px; }
+/* 기온·바람 그림 칸: 움직이는 날씨 장면(js/wx-scene.js). .on 이 붙기 전에는 멈춘 작은 그림 */
+.wq-scn { position: relative; display: block; flex: none; border-radius: 30px; overflow: hidden; background: #EAF5FB; }
+.wq-scnb { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.wq-scnb > svg { width: 100%; height: 100%; }
+.wq-scn .wxs-card { border-radius: inherit; }
+.wq-th { display: none; position: absolute; left: 10px; top: 10px; width: 78px; height: 108px; padding: 6px; border-radius: 20px; background: rgba(255, 255, 255, .93); }
+.wq-scn.on > .wq-th { display: block; } .wq-th svg { width: 100%; height: 100%; display: block; }
+.wq-lvxs .wq-th { width: 42px; height: 58px; padding: 4px; left: 5px; top: 5px; border-radius: 12px; }
+.wq-card .wq-scn { width: 356px; height: 330px; }
+.wq-cards.n2 .wq-card .wq-scn { width: 516px; height: 400px; }
+.wq-cards.n3 .wq-card .wq-scn { width: 476px; height: 380px; }
 .wq-lvbtn { min-width: 320px; justify-content: center; }
 .wq-lvt { font-size: 38px; color: #0A6E96; }
 .wq-opt[data-act="lvl"] { font-size: 28px; }
@@ -124,8 +128,8 @@
 .wq-compact .wq-cards.n3, .wq-compact .wq-cards.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wq-compact .wq-cards .wq-card, .wq-compact .wq-cards.n2 .wq-card, .wq-compact .wq-cards.n3 .wq-card { width: 100%; height: auto; min-height: 120px; border-width: 5px; border-radius: 26px; flex-direction: row; gap: 10px; padding: 6px 8px; justify-content: center; }
 .wq-compact .wq-card img, .wq-compact .wq-cards.n2 .wq-card img, .wq-compact .wq-cards.n3 .wq-card img { width: clamp(64px, 20vmin, 160px); height: clamp(64px, 20vmin, 160px); }
-.wq-compact .wq-card .wq-svg, .wq-compact .wq-cards.n2 .wq-card .wq-svg, .wq-compact .wq-cards.n3 .wq-card .wq-svg { width: clamp(44px, 12vmin, 110px); height: clamp(64px, 20vmin, 160px); }
-.wq-compact .wq-card .wq-svg.wq-wind { width: clamp(64px, 20vmin, 140px); height: clamp(48px, 14vmin, 100px); }
+.wq-compact .wq-card .wq-scn, .wq-compact .wq-cards.n2 .wq-card .wq-scn, .wq-compact .wq-cards.n3 .wq-card .wq-scn { width: clamp(110px, 34vmin, 260px); max-width: 100%; height: clamp(84px, 26vmin, 200px); border-radius: 18px; }
+.wq-compact .wq-th { width: 32px; height: 44px; padding: 3px; left: 5px; top: 5px; border-radius: 10px; }
 .wq-compact .wq-w, .wq-compact .wq-cards.n2 .wq-w { font-size: clamp(24px, 6vmin, 48px); white-space: normal; text-align: center; line-height: 1.1; }
 .wq-compact .wq-cards.n3 .wq-card, .wq-compact .wq-cards.n4 .wq-card { flex-direction: column; }
 .wq-compact .wq-card.right::after { font-size: 44px; right: 8px; }
@@ -145,8 +149,8 @@
 .wq-compact .wq-lvl.last { box-shadow: 0 0 0 7px rgba(255, 184, 0, .5), 0 6px 0 rgba(60, 110, 150, .16); }
 .wq-compact .wq-mark { top: -16px; font-size: 20px; padding: 5px 16px; }
 .wq-compact .wq-lvp.n2 img, .wq-compact .wq-lvp.n3 img, .wq-compact .wq-lvp.n4 img { width: clamp(40px, 11vmin, 76px); height: clamp(40px, 11vmin, 76px); }
-.wq-compact .wq-lvxs { width: 40px; height: 56px; }
-.wq-compact .wq-lvxs.wq-wind { width: 64px; height: 40px; }
+.wq-compact .wq-lvxs { width: 78px; height: 56px; border-radius: 14px; }
+.wq-compact .wq-lvxs .wq-th { width: 24px; height: 33px; padding: 2px; left: 3px; top: 3px; border-radius: 7px; }
 .wq-compact .wq-lvn { font-size: clamp(40px, 9vmin, 64px); }
 .wq-compact .wq-lvs { font-size: clamp(18px, 3.4vmin, 26px); flex-basis: 100%; }
 .wq-compact .wq-panel-box { width: 94%; max-height: 94%; overflow: auto; padding: 14px 16px; border-width: 5px; gap: 12px; }
@@ -158,8 +162,7 @@
   .wq-compact .wq-cards, .wq-compact .wq-cards.n3, .wq-compact .wq-cards.n4 { display: flex; flex-wrap: nowrap; }
   .wq-compact .wq-cards .wq-card, .wq-compact .wq-cards.n3 .wq-card, .wq-compact .wq-cards.n4 .wq-card, .wq-compact .wq-cards.n2 .wq-card { flex: 1 1 0; min-height: 0; height: 100%; max-height: 100%; flex-direction: column; gap: 2px; padding: 4px; }
   .wq-compact .wq-card img, .wq-compact .wq-cards.n2 .wq-card img, .wq-compact .wq-cards.n3 .wq-card img { width: auto; height: auto; max-width: 100%; max-height: 52%; aspect-ratio: 1; }
-  .wq-compact .wq-card .wq-svg, .wq-compact .wq-cards.n2 .wq-card .wq-svg, .wq-compact .wq-cards.n3 .wq-card .wq-svg { height: 52%; width: auto; max-width: 100%; }
-  .wq-compact .wq-card .wq-svg.wq-wind { height: 44%; width: 70%; }
+  .wq-compact .wq-card .wq-scn, .wq-compact .wq-cards.n2 .wq-card .wq-scn, .wq-compact .wq-cards.n3 .wq-card .wq-scn { height: 58%; width: 94%; }
   .wq-compact .wq-w, .wq-compact .wq-cards.n2 .wq-w { font-size: clamp(20px, 6.4vh, 30px); }
   .wq-compact .wq-q { font-size: clamp(22px, 7vh, 32px); }
   .wq-compact .wq-pick-row { flex-direction: row; gap: 14px; padding-top: 18px; }

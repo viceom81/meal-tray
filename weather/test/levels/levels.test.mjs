@@ -55,6 +55,11 @@ ok(Q.windId(0.5) === 'none' && Q.windId(2) === 'soft' && Q.windId(5) === 'strong
   ok(k(1, 'weather') === 'wx,wd' && k(2, 'both') === 'wx,tp,wd' && k(1, 'temp') === 'tp' && k(3, 'weather') === 'wx,tp,wd', '바람 부는 날 문제 종류'); }
 for (const id of ['hot', 'warm', 'cool', 'cold']) { const q = Q.planQs(1, 'temp', { tp: id })[0]; ok(q.choices.length === 2 && q.choices.some((c) => c.id === id), '쉬움 기온 ' + id); }
 
+// 기온·바람 보기는 줄·기호가 아니라 날씨 장면(js/wx-scene.js): 보기마다 장면이 다르고, 바람 장면의 풍속은 그 단계 안에 있어요
+{ const tp = Q.TP.map((t) => Q.sceneSpec('tp', t.id, 'winter')), wd = WL.BANDS.map((b) => Q.sceneSpec('wd', b.id, 'autumn'));
+  ok(new Set(tp.map((s) => s.season)).size === 4 && tp.every((s) => Q.windId(s.ms) === 'none'), '기온 장면 4장: 계절이 모두 다르고 바람은 없어요');
+  WL.BANDS.forEach((b, i) => ok(wd[i].season === 'autumn' && Q.windId(wd[i].ms) === b.id, '바람 장면 ' + b.id)); ok(Q.sceneSpec('wd', 'x') === null && Q.sceneSpec('tp', 'x') === null, '모르는 보기는 장면 없음'); }
+
 // ── 미세먼지 고르기 ──
 ok(D.LEVELS.length === 3 && D.LEVELS.map((l) => l.name).join() === '쉬움,보통,어려움', '수준 3개');
 ok(D.BAD_GRADE === 3 && JSON.stringify(D.WORD) === '{"1":"좋음","2":"보통","3":"나쁨","4":"매우나쁨"}', '등급 낱말 = 상황판(좋음·보통·나쁨·매우나쁨)');

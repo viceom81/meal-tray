@@ -5,7 +5,8 @@
  *   JMWxScene.mount(box, spec)  → 창(#modalBox) 맨 뒤에 장면을 깔아요. 창이 닫히면(숨으면) 움직임도 저절로 멈춰요.
  *   JMWxScene.card(칸, spec)    → 정해진 크기의 칸에 같은 장면(바람 공부 js/wind-activity.js 의 큰 그림)
  *   JMWxScene.html(spec)        → 장면 글자열(시험용, 화면 없이도 돌아요)
- *     spec = { season: spring|summer|autumn|winter, state: 하늘 상태, ms: 풍속|null, temp, night: 밤인가, dusty: 미세먼지 나쁨 }
+ *     spec = { season: spring|summer|autumn|winter, state: 하늘 상태, ms: 풍속|null, temp, night: 밤인가, dusty: 미세먼지 나쁨,
+ *              few: 작은 카드 여러 장을 한꺼번에 보일 때 true(구름·날리는 것·바람 줄 수를 줄여요 · 날씨 고르기 js/weather-quiz.js) }
  * 가볍게 하는 방법(고칠 때 지켜 주세요):
  *   1) 움직이는 것마다 그림 한 장(.wxs-mv)이고, 움직임은 transform·opacity 만 써요 → 처음 한 번 그린 그림을 그래픽 카드가 옮기기만 해요(다시 그리지 않아요).
  *      그래서 SVG 「안쪽」 요소에는 애니메이션을 걸지 않아요. 흐림 필터·캔버스·SMIL·타이머도 쓰지 않아요.
@@ -168,8 +169,9 @@
 
   function html(sp) {
     sp = sp || {}; var season = LAND[sp.season] && sp.season !== 'snow' ? sp.season : 'winter';
-    sp = { season: season, state: sp.state || 'clear', ms: sp.ms == null ? 0 : sp.ms, night: !!sp.night, dusty: !!sp.dusty };
-    var W = wind(sp.ms), T = theme(sp), L = T.land, o = '', i, p, y, d, n;
+    sp = { season: season, state: sp.state || 'clear', ms: sp.ms == null ? 0 : sp.ms, night: !!sp.night, dusty: !!sp.dusty, few: !!sp.few };
+    var W = wind(sp.ms); if (sp.few) { W.gust = Math.min(W.gust, 1 + W.stage); W.bits = Math.min(W.bits, 2 + 2 * W.stage); }
+    var T = theme(sp), L = T.land, o = '', i, p, y, d, n;
     var sun = !T.wet && !T.snow && sp.state !== 'cloudy';
     // 1) 멈춰 있는 뒤 그림(한 번만 그려요)
     o += '<div class="wxs-sky" style="background:linear-gradient(' + T.sky[0] + ',' + T.sky[1] + ')"></div>';
@@ -177,7 +179,7 @@
     if (sun && sp.night) o += '<div class="wxs-sun">' + svg(220, 220, '<circle cx="110" cy="110" r="100" fill="#FFF3C4" opacity=".12"/><path d="M128 44A68 68 0 1 0 176 134A56 56 0 0 1 128 44Z" fill="#FFE9A6"/>') + '</div>';
     else if (sun) o += '<div class="wxs-sun"><div class="wxs-mv wxs-glow">' + svg(220, 220, '<defs><radialGradient id="wxsg"><stop offset=".35" stop-color="#FFE08A" stop-opacity=".85"/><stop offset="1" stop-color="#FFE08A" stop-opacity="0"/></radialGradient></defs><circle cx="110" cy="110" r="110" fill="url(#wxsg)"/>') + '</div>' + svg(220, 220, '<circle cx="110" cy="110" r="54" fill="#FFCB3D"/><circle cx="110" cy="110" r="44" fill="#FFDA66"/>') + '</div>';
     // 2) 구름
-    n = sp.state === 'clear' ? 2 : sp.state === 'mostly_cloudy' || sp.state === 'dust_bad' ? 4 : 6;
+    n = sp.state === 'clear' ? 2 : sp.state === 'mostly_cloudy' || sp.state === 'dust_bad' ? 4 : 6; if (sp.few) n = Math.min(n, 2);
     for (i = 0; i < n; i++) { p = frac(0.18 + i * 0.382); d = r1(W.cloud * (0.8 + 0.5 * frac(i * 0.7))); o += '<div class="wxs-mv wxs-cloud" style="top:' + r1(12 + frac(i * 0.618) * 16) + '%;--p:' + r1(p * 100) + '%;--z:' + r1((n > 4 ? 1.3 : 0.9) + 0.5 * frac(i * 0.45)) + ';animation-duration:' + d + 's;animation-delay:-' + r1(d * p) + 's">' + svg(300, 140, cloudArt(T.wet || sp.night)) + '</div>'; }
     // 3) 산·언덕·땅
     var pine = '';
@@ -197,7 +199,7 @@
       for (i = 0; i < 4; i++) o += '<i class="wxs-mv wxs-ring" style="left:' + (34 + i * 17) + '%;margin-top:' + (70 + (i % 2) * 46) + 'px;animation-delay:-' + r1(i * 0.45) + 's"></i>';
       if (sp.state === 'thunder') o += '<div class="wxs-mv wxs-bolt">' + svg(120, 220, '<path d="M70 0L12 118H52L34 220L112 84H68L96 0Z" fill="#FFD94A"/><path d="M70 0L12 118H52L34 220L60 104H30Z" fill="#FFF0A8"/>') + '</div>';
     } else if (T.snow) {
-      for (n = 0; n < 3; n++) { var fl = ''; for (i = 0; i < 8 - n; i++) fl += '<circle cx="' + r1(14 + frac(i * 0.618 + n * 0.3) * 212) + '" cy="' + r1(14 + frac(i * 0.382 + n * 0.2) * 212) + '" r="' + [4, 6.5, 9.5][n] + '" fill="#FFF"/>'; o += '<div class="wxs-fall"><i class="wxs-mv wxs-snow" style="background-image:' + data(240, 240, fl) + ';--x:' + 240 * W.stage + 'px;animation-duration:' + r1((11 - n * 2.6) / (1 + W.stage * 0.45)) + 's"></i></div>'; }
+      for (n = sp.few ? 1 : 0; n < 3; n++) { var fl = ''; for (i = 0; i < 8 - n; i++) fl += '<circle cx="' + r1(14 + frac(i * 0.618 + n * 0.3) * 212) + '" cy="' + r1(14 + frac(i * 0.382 + n * 0.2) * 212) + '" r="' + [4, 6.5, 9.5][n] + '" fill="#FFF"/>'; o += '<div class="wxs-fall"><i class="wxs-mv wxs-snow" style="background-image:' + data(240, 240, fl) + ';--x:' + 240 * W.stage + 'px;animation-duration:' + r1((11 - n * 2.6) / (1 + W.stage * 0.45)) + 's"></i></div>'; }
     }
     if (!T.wet && !T.snow) {
       var B = BIT[season], flying = W.stage > 0; n = season === 'winter' ? Math.max(0, W.bits - 4) : W.bits;

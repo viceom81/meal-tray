@@ -39,7 +39,7 @@
     hot:      { feel: '아주 더워요', so: '아주 더워서', because: '아주 더우니까' }
   };
 
-  // ── 4칸(학생 표시) ── 색·이름·옷차림 한마디·people 그림·온도계 그림
+  // ── 4칸(학생 표시) ── 색·이름·옷차림 한마디·people 그림·온도계 그림(svg = 옆에 작은 기호 있음 · plain = 온도계만)
   function therm(color, fill, extra) {
     return '<svg viewBox="0 0 120 160" aria-hidden="true"><rect x="46" y="8" width="28" height="104" rx="14" fill="#FFF" stroke="#8A97A3" stroke-width="5"/>' +
       '<circle cx="60" cy="126" r="26" fill="' + color + '" stroke="#8A97A3" stroke-width="5"/>' +
@@ -47,13 +47,13 @@
   }
   var S4 = [
     { id: 'hot', word: '더워요', say: '시원하게 입어요', bands: ['warm', 'hot'], color: '#E5484D', bg: '#FFE8D6', ink: '#C2300A', level: 1, people: 'hot',
-      svg: therm('#E5484D', 22, '<g stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M96 22v12M108 28l-8 9M84 28l8 9"/></g><path d="M100 70q6 9 0 14q-6-5 0-14z" fill="#5BC0F0"/>') },
+      plain: therm('#E5484D', 22), svg: therm('#E5484D', 22, '<g stroke="#F6A623" stroke-width="5" stroke-linecap="round"><path d="M96 22v12M108 28l-8 9M84 28l8 9"/></g><path d="M100 70q6 9 0 14q-6-5 0-14z" fill="#5BC0F0"/>') },
     { id: 'warm', word: '따뜻해요', say: '가볍게 입어요', bands: ['mild'], color: '#F08A3C', bg: '#FFF0DE', ink: '#B5470A', level: 0.72, people: 'mild',
-      svg: therm('#F08A3C', 52, '<circle cx="98" cy="30" r="12" fill="#FFD45C"/>') },
+      plain: therm('#F08A3C', 52), svg: therm('#F08A3C', 52, '<circle cx="98" cy="30" r="12" fill="#FFD45C"/>') },
     { id: 'cool', word: '쌀쌀해요', say: '겉옷을 입어요', bands: ['brisk', 'cool'], color: '#4FA6DE', bg: '#E8F7FC', ink: '#0A6E9C', level: 0.45, people: 'cool',
-      svg: therm('#4FA6DE', 84, '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M86 34q8-6 16 0t16 0"/><path d="M86 48q8-6 16 0t16 0"/></g>') },
+      plain: therm('#4FA6DE', 84), svg: therm('#4FA6DE', 84, '<g stroke="#7FD0F0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M86 34q8-6 16 0t16 0"/><path d="M86 48q8-6 16 0t16 0"/></g>') },
     { id: 'cold', word: '추워요', say: '따뜻하게 입어요', bands: ['chilly', 'cold', 'freezing'], color: '#2A5FC4', bg: '#E4F4FF', ink: '#0B5FA5', level: 0.2, people: 'cold',
-      svg: therm('#2A5FC4', 108, '<g stroke="#2A5FC4" stroke-width="5" stroke-linecap="round"><path d="M100 22v28M88 36h24M91 27l18 18M109 27l-18 18"/></g>') }
+      plain: therm('#2A5FC4', 108), svg: therm('#2A5FC4', 108, '<g stroke="#2A5FC4" stroke-width="5" stroke-linecap="round"><path d="M100 22v28M88 36h24M91 27l18 18M109 27l-18 18"/></g>') }
   ];
   var S4I = {}; S4.forEach(function (s) { S4I[s.id] = s; });
   var BAND2S4 = {}; S4.forEach(function (s) { s.bands.forEach(function (b) { BAND2S4[b] = s.id; }); });
