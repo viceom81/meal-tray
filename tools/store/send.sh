@@ -2,7 +2,7 @@
 # .github/workflows/store.yml 이 불러요. 창고(now + next 한 묶음) 또는 학교 집들을 클라우드플레어 Pages 에 올려요.
 set -euo pipefail
 API=https://api.cloudflare.com/client/v4
-[ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::비밀값 CLOUDFLARE_API_TOKEN 이 없어요."; exit 1; }
+[ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::비밀값 CF 가 없어요."; exit 1; }
 cf() { curl -sS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
 if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   CLOUDFLARE_ACCOUNT_ID=$(cf "$API/accounts" | jq -r 'if (.result|length)==1 then .result[0].id else "" end')

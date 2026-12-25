@@ -1,6 +1,6 @@
 name: 상황판 창고 보내기
 # 손으로 누를 때만 돌아요(Actions → 상황판 창고 보내기 → Run workflow). 정문·배봉초의 지금 주소(GitHub Pages)는 건드리지 않아요. 설명: docs/school-store.md
-# 필요한 비밀값(저장소 Settings → Secrets): CLOUDFLARE_API_TOKEN(권한은 「Cloudflare Pages 편집」 하나만). 계정 번호를 못 찾으면 CLOUDFLARE_ACCOUNT_ID 도.
+# 필요한 비밀값(저장소 Settings → Secrets): CF = 클라우드플레어 열쇠(권한은 「Cloudflare Pages 편집」 하나만). 계정 번호를 못 찾으면 CLOUDFLARE_ACCOUNT_ID 도.
 on:
   workflow_dispatch:
     inputs:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF || secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WHAT: ${{ inputs.what }}
       STORE: jigu-store
