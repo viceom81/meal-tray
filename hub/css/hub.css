@@ -478,3 +478,6 @@ small { color: var(--ink2); }
 .dcwt { border-collapse: collapse; font-size: 13px; min-width: 640px; width: 100%; } .dcwt th, .dcwt td { padding: 8px 10px; border-bottom: 1px solid #F1E6D3; text-align: left; vertical-align: top; }
 .dcwt thead th { background: var(--cream2); font: 400 13px var(--h); color: var(--ink2); } .dcwt tbody th { font: 400 14px var(--h); white-space: nowrap; } .dcwt tbody th small { display: block; font: 400 11px var(--b); color: var(--ink2); white-space: normal; max-width: 130px; }
 @media (max-width: 1023px) { .dct .corner, .dct .dcr { min-width: 112px; max-width: 112px; } .dcr button { font-size: 14px; } .dch, .dcc { min-width: 84px; } }
+
+/* 「Claude에게 맡기기」 */
+.fixb { margin-top: 12px; } .sumbar .fixb { margin-top: 0; } .st-panel .fixn { margin-top: 6px; font-size: 14px; color: var(--ink2); }

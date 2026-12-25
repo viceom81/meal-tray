@@ -27,5 +27,5 @@ test('다른 사이트 창에 안 뜨고 검색에 안 나와요', () => {
   assert.match(read('_headers'), /noindex/);
 });
 test('시범학교 두 곳이 갈래와 함께 들어가요', () => {
-  assert.deepEqual(JSON.parse(read('pilots.json')).map((x) => [x.model, x.url]), [['school', 'https://jigu-school-pilot.pages.dev/'], ['class', 'https://jigu-class-pilot.pages.dev/']]);
+  assert.deepEqual(JSON.parse(read('data/houses.json')).houses.map((x) => [x.model, x.url]), [['school', 'https://jigu-school-pilot.pages.dev/'], ['class', 'https://jigu-class-pilot.pages.dev/']]);
 });

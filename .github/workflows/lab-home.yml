@@ -1,0 +1,37 @@
+name: 통합 관리 최신으로
+# 통합 관리(https://jigu-lab.pages.dev)를 저절로 최신으로 맞춰요. main 에는 아무것도 올리지 않아요. 설명: docs/hub.md 0장
+#  · PR 이 합쳐질 때마다 · 창고로 새 기능을 보내거나 학교 집을 올린 뒤 · 날마다 아침 5시 40분(한국시간) · 손으로 누를 때
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: [상황판 창고 보내기]
+    types: [completed]
+  schedule:
+    - cron: "40 20 * * *"
+  workflow_dispatch:
+permissions: { contents: read, pull-requests: read }
+concurrency: { group: lab-home, cancel-in-progress: true }
+jobs:
+  lab:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GITHUB_TOKEN: ${{ github.token }}
+      WHAT: 통합 관리 집 올리기
+      STORE: jigu-store
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: 올리기 전 검사
+        run: |
+          node hub/test/core.test.mjs
+          node --test tools/lab-home/test/lab-home.test.mjs
+      - name: 만들어서 올리기
+        shell: bash
+        run: bash tools/store/send.sh

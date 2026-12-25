@@ -238,7 +238,7 @@
 
     add({ id: 'hash', title: '정문 파일이 승인값과 같음', status: hash.status,
       detail: hash.changed ? hash.changed + '개 파일이 승인값과 달라요 — 의도한 변경인지 확인' : hash.unknown ? hash.unknown + '개는 비교할 값이 없어요(확인 못 함)' : hash.rows.length ? hash.same + '/' + hash.rows.length + '개 같음' : '검사할 파일 목록이 없어요',
-      how: '화면이 지금 게시된 파일의 SHA-256 을 읽어 hub/data/approved.json 과 비교(승인 갱신은 손으로: node tools/hub-health/approve.mjs)' });
+      how: '화면이 지금 게시된 파일의 SHA-256 을 읽어 hub/data/approved.json 과 비교(선생님이 합친 PR 은 저절로 승인, PR 없이 바뀐 것은 손으로: node tools/hub-health/approve.mjs)' });
 
     var pfx = entries.filter(function (e) { return e.p && e.id !== def; });
     var pfxBad = pfx.filter(function (e) { return str(e.p.storagePrefix) !== 'jm.sch.' + e.id + ':'; });
@@ -294,7 +294,7 @@
       if (s && num(s.repoSizeKB) != null) { size = s.repoSizeKB * 1000; sizeNote = '저장소 전체'; }
       else if (s && num(s.pathBytes) != null) { size = s.pathBytes; sizeNote = '이 저장소 안 폴더(' + (u.paths || []).join(', ') + ')'; }
       var site = !u.site ? 'none' : !s || s.siteOk == null ? 'unknown' : s.siteOk ? 'ok' : 'fail';
-      var st = u.status === 'planned' ? 'manual' : u.status === 'live' ? (site === 'fail' ? 'warn' : site === 'unknown' || size == null ? 'unknown' : 'ok') : (size == null ? 'unknown' : 'ok');
+      var st = u.status === 'planned' ? 'manual' : u.status === 'live' ? (site === 'fail' ? 'warn' : site === 'unknown' || (size == null && !u.program) ? 'unknown' : 'ok') : (size == null ? 'unknown' : 'ok');
       return { id: str(u.id), name: str(u.name || u.id), repo: str(u.repo), site: str(u.site), statusKey: str(u.status), statusLabel: UNIT_STATUS[u.status] || str(u.status), size: size, sizeNote: sizeNote, siteState: site, status: st, note: str(u.note) };
     });
   }

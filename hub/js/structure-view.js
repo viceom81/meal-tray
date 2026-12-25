@@ -9,7 +9,7 @@
  */
 (function (g) {
   'use strict';
-  var HV = g.JMHubHealthView, ST = g.JMHubStructure, H = g.JMHubHealth;
+  var HV = g.JMHubHealthView, ST = g.JMHubStructure, H = g.JMHubHealth, FX = g.JMHubFix;
   var D = null;
   var V = { f: 'all', q: '', sel: null, expand: null, jump: 0, model: null, at: 0 };
   var bound = false, ro = null;
@@ -65,7 +65,7 @@
       return '<button type="button" class="cell lkc st-' + l.state + (l.link === 'unknown' ? ' lku' : '') + '" data-k="school:' + esc(s.id) + ':link:' + esc(u.id) + '" data-lk="' + esc(s.id) + '|' + esc(u.id) + '" data-st="' + l.state + '" aria-label="' + esc(u.name + ' 연결 ' + (l.link === 'unknown' ? '확인 못 함' : ST.LABEL[l.state])) + '">' + icon(l.state, 15) + '<span>' + esc(u.short) + (l.link === 'unknown' ? ' <small>연결 확인 못 함</small>' : '') + '</span></button>';
     }).join('');
     return '<article class="nd sc st-' + s.state + '" id="n-school-' + esc(s.id) + '" data-k="school:' + esc(s.id) + '" data-sid="' + esc(s.id) + '">' +
-      '<header><button type="button" class="nh" data-k="school:' + esc(s.id) + '">' + icon(s.state, 20) + '<b>' + esc(s.name) + '</b></button><small>' + esc(s.id) + (s.isDefault ? ' · 기본' : '') + '</small>' + tag(s.state) + '</header>' +
+      '<header><button type="button" class="nh" data-k="school:' + esc(s.id) + '">' + icon(s.state, 20) + '<b>' + esc(s.name) + '</b></button><small>' + esc(s.id) + (s.isDefault ? ' · 기본' : '') + (s.tagline ? ' · ' + esc(s.tagline) : '') + '</small>' + tag(s.state) + '</header>' +
       '<div class="cells" aria-label="이 학교 칸">' + parts + '</div>' +
       '<div class="lkh">창고 연결 <small>(읽기만)</small></div><div class="cells lks">' + (lk || '<span class="nolk">연결된 창고가 없어요</span>') + '</div>' +
       (s.mix.length ? '<p class="mixw">' + icon('bad', 13) + ' 섞일 수 있는 설정: ' + esc(s.mix[0]) + '</p>' : '') + '</article>';
@@ -76,7 +76,7 @@
     var rd = u.readers.map(function (id) { var s = m.schools.filter(function (x) { return x.id === id; })[0]; return s ? s.short : id; });
     return '<article class="nd un st-' + u.state + '" id="n-unit-' + esc(u.id) + '" data-k="unit:' + esc(u.id) + '" data-uid="' + esc(u.id) + '">' +
       '<header><button type="button" class="nh" data-k="unit:' + esc(u.id) + '">' + icon(u.state, 20) + '<b>' + esc(u.name) + '</b></button>' + tag(u.state) + '</header>' +
-      '<p class="us">' + (u.repo ? '<code>' + esc(u.repo) + '</code>' : '<small>별도 저장소 없음(' + esc(u.statusLabel) + ')</small>') + '</p>' +
+      '<p class="us">' + (u.program ? '여러 학교가 같이 쓰는 상황판 프로그램' : u.repo ? '<code>' + esc(u.repo) + '</code>' : '<small>별도 저장소 없음(' + esc(u.statusLabel) + ')</small>') + '</p>' +
       '<div class="cells">' + (u.parts.map(function (p) { return cell('unit:' + u.id + ':' + p.key, p.state, p.label); }).join('') || (u.planned ? '<span class="nolk">아직 준비 중</span>' : '')) + '</div>' +
       '<p class="rd">연결한 학교 <b>' + rd.length + '</b>곳' + (rd.length && rd.length <= 4 ? ': ' + esc(rd.join(', ')) : '') + '</p></article>';
   }
@@ -97,8 +97,8 @@
     var opt = { state: V.f, q: V.q }, sc = ST.sortNodes(ST.filterNodes(m.schools, opt)), un = ST.sortNodes(ST.filterNodes(m.units, opt)), sv = ST.sortNodes(ST.filterNodes(m.servers, opt));
     var showRule = ST.filterNodes([m.rule], opt).length, showRepo = ST.filterNodes([m.repo], opt).length, showLab = ST.filterNodes([m.lab], opt).length;
     var fs = fold(sc, schoolCard, schoolChip, LIM.schoolsAll, LIM.schoolsCards), fu = fold(un, unitCard, unitChip, LIM.unitsAll), fv = fold(sv, serverCard, chip, LIM.serversAll);
-    var mixN = m.checklist.mix.length;
-    var top = '<section class="zone z-top" aria-label="지구별 LAB과 서버"><div class="zbox z-lab">' + (showLab ? '<div class="nd lab st-plan" id="n-lab" data-k="lab:lab"><header><button type="button" class="nh" data-k="lab:lab">' + icon('plan', 20) + '<b>지구별 LAB</b></button>' + tag('plan') + '</header><p class="us">반영 신호 보내기 <small>— 아직 안 만들었어요</small></p></div><p class="arrow dim" aria-hidden="true">┄┄ 학교마다 따로 ▼ ┄┄</p>' : '<p class="empty sm">필터에 맞는 칸이 없어요</p>') + '</div>' +
+    var mixN = m.mixCount;
+    var top = '<section class="zone z-top" aria-label="지구별 LAB과 서버"><div class="zbox z-lab">' + (showLab ? '<div class="nd lab st-' + m.lab.state + '" id="n-lab" data-k="lab:lab"><header><button type="button" class="nh" data-k="lab:lab">' + icon(m.lab.state, 20) + '<b>새 기능 보내기</b></button>' + tag(m.lab.state) + '</header><p class="us">' + (m.lab.now ? esc(m.lab.now) + (m.lab.wait ? '<br>' + esc(m.lab.wait) : '') : m.lab.state === 'plan' ? '아직 안 만들었어요' : '창고의 판을 읽지 못했어요') + '</p></div>' : '<p class="empty sm">필터에 맞는 칸이 없어요</p>') + '</div>' +
       '<div class="zbox z-srv"><h3>🖥️ 서버 <small>메시지 서버 등</small></h3>' + (sv.length ? '<div class="nds">' + fv.cards.map(function (n) { return serverCard(n, m); }).join('') + '</div>' + (fv.chips.length > 6 && V.f !== 'ok' ? '<p class="foot sm">' + icon('ok', 14) + ' 전용 서버 ' + fv.chips.length + '곳도 정상이에요(정상 필터로 보면 모두 나와요)</p>' : fv.chips.length ? '<div class="chips2">' + fv.chips.map(function (n) { return chip(n, 'data-members="' + esc(n.members.join(' ')) + '"'); }).join('') + '</div>' : '') : '<p class="empty sm">' + (m.servers.length ? '필터에 맞는 서버가 없어요' : '서버 연결을 확인한 학교가 없어요(확인 못 함)') + '</p>') + '</div></section>';
     var sch = '<section class="zone z-sch" aria-label="학교"><h3>🏫 학교 <b>' + sc.length + '</b>' + (sc.length !== m.schools.length ? '<small> / ' + m.schools.length + '곳</small>' : '곳') + '</h3>' +
       '<p class="iso ' + (mixN ? 'bad' : 'ok') + '">' + icon(mixN ? 'bad' : 'ok', 15) + (mixN ? ' 학교끼리 섞일 수 있는 설정이 ' + mixN + '건 있어요(해당 학교 칸에 표시)' : ' 학교끼리는 이어진 선이 없어요 — 섞일 길이 없어요(각 학교는 자기 설정·자기 저장칸만 써요)') + '</p>' +
@@ -114,7 +114,7 @@
       (fu.chips.length ? '<div class="un-chips">' + fu.chips.map(unitChip).join('') + '</div>' : '') +
       (!un.length ? '<p class="empty sm">' + (m.units.length ? '필터에 맞는 창고가 없어요' : '창고 목록(data/units.json)을 읽지 못했거나 비어 있어요') + '</p>' : '') +
       (showRepo ? '<div class="repo">' + chip(m.repo) + '<small>저장소 전체 용량</small></div>' : '') +
-      '<p class="foot sm">새 창고는 <code>hub/data/units.json</code> 에 한 줄 더하면 여기에 새 칸이 생겨요.</p></section>';
+      '<p class="foot sm">학교나 창고를 더해서 합치면 여기에도 저절로 나와요.</p></section>';
     return '<div class="st-map" id="st-map">' + top + '<div class="cols">' + '<div class="col-s">' + sch + '</div>' + '<div class="col-g">' + bus + '</div>' + '<div class="col-u">' + uns + '</div></div>' +
       '<svg class="st-lines" id="st-lines" aria-hidden="true"></svg></div>';
   }
@@ -137,12 +137,18 @@
       '<p class="foot">표시 중인 칸: 연결됨 ' + n.linked + ' · 연결 안 함 ' + n.none + ' · 연결 확인 못 함 ' + n.unknown + '</p></div>';
   }
 
+  /** 맡길 글: 학교 칸이면 문제 조각의 까닭까지 */
+  function fixItem(m, x, p) {
+    var n = p && p.kind === 'school' ? find(m, 'school:' + p.id) : null, now = n ? n.parts.filter(function (y) { return (y.state === 'bad' || y.state === 'warn') && y.rollup !== false; }).map(function (y) { return y.label + ': ' + y.now; }).join(' / ') : '';
+    return { title: x.title, state: ST.LABEL[x.state], now: now || x.now, todo: now ? '' : x.todo };
+  }
+
   /* ───── 위쪽: 요약줄 · 문제 바로가기 · 필터 ───── */
   function summaryHtml(m) {
     var c = m.counts, pr = m.problems, jumps = pr.slice(0, 6).map(function (p) { return '<button type="button" class="jb st-' + p.state + '" data-sact="jump" data-k="' + p.kind + ':' + esc(p.id) + '">' + icon(p.state, 14) + '<span>' + esc(p.name) + '</span></button>'; }).join('');
         return '<div class="sumbar ' + (c.bad ? 'has-bad' : c.warn ? 'has-warn' : 'all-ok') + '" role="status" aria-live="polite"><div class="sumtxt"><span class="sc bad">' + icon('bad', 20) + '<b>고장 ' + c.bad + '</b></span><span class="dotsep">·</span><span class="sc warn">' + icon('warn', 20) + '<b>주의 ' + c.warn + '</b></span><span class="dotsep">·</span><span class="sc ok">' + icon('ok', 20) + '<b>정상 ' + c.ok + '</b></span>' +
       (c.unknown ? '<span class="dotsep">·</span><span class="sc unknown">' + icon('unknown', 18) + '확인 못 함 ' + c.unknown + '</span>' : '') + (c.plan ? '<span class="dotsep">·</span><span class="sc plan">' + icon('plan', 18) + '준비 중 ' + c.plan + '</span>' : '') + '</div>' +
-      (pr.length ? '<div class="jumps"><button type="button" class="btn sm main" data-sact="next">문제 칸으로 ▶</button>' + jumps + (pr.length > 6 ? '<small>외 ' + (pr.length - 6) + '곳</small>' : '') + '</div>' : '<p class="sumok">고장·주의가 없어요. 모두 제자리예요.</p>') + '</div>';
+      (pr.length ? '<div class="jumps"><button type="button" class="btn sm main" data-sact="next">문제 칸으로 ▶</button>' + jumps + (pr.length > 6 ? '<small>외 ' + (pr.length - 6) + '곳</small>' : '') + '</div>' : '<p class="sumok">고장·주의가 없어요. 모두 제자리예요.</p>') + FX.button(pr.map(function (p) { return fixItem(m, ST.explain(m, { kind: p.kind, id: p.id }), p); }), 'Claude에게 모두 맡기기', true) + '</div>';
   }
   function toolbarHtml(m) {
     var c = m.counts, tot = c.bad + c.warn + c.ok + c.unknown + c.plan;
@@ -166,6 +172,7 @@
     var tg = st === 'none' ? '<span class="stg stg-none">연결 안 함</span>' : tag(st);
     return '<div class="pn-h">' + tg + '<h4>' + esc(x.title) + '</h4><button type="button" class="pn-x" data-sact="close" aria-label="설명 닫기">✕</button></div>' +
       '<h5>무슨 뜻인가요</h5><p>' + esc(x.meaning) + '</p><h5>지금 무엇이 문제인가요</h5><p class="pn-now st-' + st + '">' + esc(x.now) + '</p><h5>어떻게 하면 되나요</h5><p>' + esc(x.todo) + '</p>' +
+      (st === 'bad' || st === 'warn' ? FX.button([fixItem(m, x, sel.part ? null : sel)]) + FX.NOTE : '') +
       (x.mix && x.mix.length ? '<h5>섞일 수 있는 설정</h5><ul>' + x.mix.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + rel;
   }
 

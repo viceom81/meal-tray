@@ -31,6 +31,8 @@ def serve(route):
     body = open(fp, 'rb').read()
     ct = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
     if fp.endswith('.webmanifest'): ct = 'application/manifest+json'
+    if u == '/hub/data/health.json':   # 저장소의 점검 자료는 묵었을 수 있어 정문 해시·시험 결과를 정상으로 채워요
+        h = json.loads(body); h['hashes'] = json.load(open(ROOT + '/hub/data/approved.json', encoding='utf-8'))['files']; [t.update(status='pass') for t in h['tests']]; body = json.dumps(h).encode()
     if v == 'warn':
         if u == '/hub/data/health.json':
             h = json.loads(body)
@@ -93,7 +95,7 @@ with sync_playwright() as p:
     check('weather/js/school.js' in t and '같음' in t, '정문 파일 해시 줄: 같음')
     check(pg.locator('#view button').evaluate_all("els => els.filter(e => !['reload','goto'].includes(e.getAttribute('data-hact'))).length") == 0, '화면 안 단추는 「다시 확인」·바로가기뿐(쓰기·반영 단추 없음)')
     check(pg.locator('#view .hs-ok').count() >= 8, '정상 칩 여러 개')
-    check(not pg.locator('#view .hs-bad').count(), '문제 칩 없음(정상 장면)')
+    check(not pg.locator('#view .hs-bad').count(), '문제 칩 없음(정상 장면)' + ' '.join(pg.locator('#view .hs-bad').evaluate_all("els => els.map(e => e.parentElement.innerText.slice(0, 80))")))
     pg.screenshot(path=os.path.join(OUT, 'pc-1-normal-top.png'))
     shot(pg, 'pc-1-normal-full.png')
     check(pg.locator('a[data-nav=health].on').count() >= 1, '메뉴 「종합 점검」 켜짐')

@@ -21,6 +21,9 @@ const manifests0 = {}; entries0.forEach((e) => { if (e.id !== 'jeongmun' && e.p.
 const NOW = Date.parse(snap0.generatedAt) + 3600e3;
 // 실제 점검에서는 사이트 응답을 받아 와요(수집 환경에 인터넷이 없어 null 로 남은 값만 시험용으로 채움)
 const snapOk = JSON.parse(JSON.stringify(snap0)); snapOk.units.forEach((u) => { if (u.id === 'alab') { u.siteOk = true; u.siteHttp = 200; } });
+// 점검 자료는 새 집을 올릴 때 새로 만들어요. 여기서는 정문 해시·창고 판을 지금 값으로 채워 둬요(저장소의 health.json 은 일주일 전 것일 수 있어요)
+snapOk.hashes = Object.assign({}, approved.files); snapOk.units = snapOk.units.filter((u) => u.id !== 'store').concat([{ id: 'store', siteOk: true, siteHttp: 200 }]);
+const V1 = 'a'.repeat(40), V2 = 'b'.repeat(40); snapOk.store = { now: V1, next: V2, prev: V1, nowAt: '2026-12-24T01:05:00Z', nextAt: '2026-12-25T05:33:59Z', waiting: 3 };
 const base = (o) => Object.assign({ entries: entries0, defaultId: 'jeongmun', snap: snapOk, approved, live: live0, cfg, manifests: manifests0, sharedUrl: '', unitsDoc: units, net: { approved: true }, effFn: C.effectiveFeatures, jmIds: jm, now: NOW }, o || {});
 const school = (m, id) => m.schools.find((s) => s.id === id), unit = (m, id) => m.units.find((u) => u.id === id), part = (s, k) => s.parts.find((p) => p.key === k);
 
@@ -28,10 +31,11 @@ section('지금 실제 자료(정문·배봉초 + 에이랩·급식 사진)');
 {
   const m = S.build(base());
   eq(m.schools.map((s) => s.id), ['jeongmun', 'baebong'], '학교 목록은 학교 프로필 목록에서');
-  eq(m.units.map((u) => u.id), ['alab', 'meal-photos'], '창고 목록은 units.json 에서');
+  eq(m.units.map((u) => u.id), ['alab', 'meal-photos', 'store'], '창고 목록은 units.json 에서');
   eq(m.schools.map((s) => s.state), ['ok', 'ok'], '두 학교 모두 정상(공유 서버 주의는 서버 칸에서 한 번만)');
   eq(m.servers.length, 1, '서버 칸 1개'); eq([m.servers[0].shared, m.servers[0].state], [true, 'warn'], '공유 서버 = 주의');
-  eq(m.lab.state, 'plan', '지구별 LAB 반영 신호 = 준비 중');
+  eq([m.lab.state, m.lab.now, m.lab.wait], ['ok', '시범 판 12월 25일 14:33 · 모두 쓰는 판 12월 24일 10:05', '시범에 아직 안 보낸 변경이 3번 있어요'], '새 기능 보내기 = 창고 판 날짜(한국시간)');
+  eq([school(m, 'jeongmun').links.store.link, school(m, 'baebong').links.store.link], ['none', 'none'], '정문·배봉초는 아직 공동 창고에 연결 안 함');
   eq(part(school(m, 'baebong'), 'server').state, 'warn', '학교 칸의 서버 연결 조각도 주의 모양으로 보임');
   eq(school(m, 'jeongmun').links.alab.link, 'linked', '정문 × 에이랩 = 연결됨(servers.galleryBase)');
   eq(school(m, 'baebong').links.alab.link, 'linked', '배봉 × 에이랩 = 연결됨');
@@ -79,12 +83,49 @@ section('매핑표: 점검 결과 → 칸 상태');
   m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 50e6; }) })); eq(unit(m, 'meal-photos').state, 'warn', '창고 폴더 경고선 넘음 → 주의');
   m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 90e6; }) })); eq(unit(m, 'meal-photos').state, 'bad', '창고 폴더 한도 넘음 → 고장');
   const planned = { units: units.units.concat([{ id: 'future', name: '앞으로 올 창고', repo: '', site: '', status: 'planned', paths: [] }]) };
-  m = S.build(base({ unitsDoc: planned })); eq(unit(m, 'future').state, 'plan', '계획 단계 창고 → 준비 중'); ok(m.units.length === 3, '창고 한 줄 더하면 칸이 하나 더 생김(units.json 에서 생성)');
+  m = S.build(base({ unitsDoc: planned })); eq(unit(m, 'future').state, 'plan', '계획 단계 창고 → 준비 중'); ok(m.units.length === 4, '창고 한 줄 더하면 칸이 하나 더 생김(units.json 에서 생성)');
   // 점검 자료가 오래됨 / 없음
   const old = Object.assign({}, snapOk, { generatedAt: '2026-11-01T00:00:00Z' });
   m = S.build(base({ snap: old })); eq([unit(m, 'alab').state, m.rule.state, m.repo.state], ['warn', 'warn', 'warn'], '오래된 점검 자료 → 마지막 성공 내용 표시 중(주의)'); ok(/마지막 성공 내용/.test(m.rule.now), '그 이유가 글로 나옴');
   m = S.build(base({ snap: null })); eq([unit(m, 'alab').state, m.rule.state, m.repo.state], ['unknown', 'unknown', 'unknown'], '점검 자료 없음 → 확인 못 함');
   m = S.build(base({ snap: Object.assign({}, snapOk, { tests: [{ id: 'school', status: 'fail', summary: '3개 실패' }] }) })); eq(m.rule.state, 'bad', '학교 구분 시험 실패 → 고장');
+}
+
+section('공동 창고를 쓰는 학교(tools/store/schools.mjs 에 더하면 저절로)');
+{
+  const os = await import('node:os'), { execFileSync } = await import('node:child_process'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'st-'));
+  execFileSync('node', [path.join(ROOT, 'tools/lab-home/build.mjs'), dir]);
+  const houses = JSON.parse(fs.readFileSync(path.join(dir, 'data/houses.json'), 'utf8')).houses; fs.rmSync(dir, { recursive: true, force: true });
+  const withSite = (hs, v) => Object.assign({}, snapOk, { houses: hs.map((h) => ({ id: h.id, siteOk: v })) });
+  let m = S.build(base({ houses, snap: withSite(houses, true) }));
+  eq(m.schools.map((s) => [s.id, s.state]), [['jeongmun', 'ok'], ['baebong', 'ok'], ['pilotschool', 'ok'], ['pilotclass', 'ok']], '시범학교 두 곳까지 네 학교, 모두 정상');
+  eq([m.counts.bad, m.counts.unknown, m.mixCount], [0, 0, 0], '고장·확인 못 함·섞임 없음');
+  eq(unit(m, 'store').readers, ['pilotschool', 'pilotclass'], '공동 창고에는 시범학교 두 곳이 이어짐');
+  eq(S.explain(m, { kind: 'school', id: 'pilotclass', part: 'ring' }).now, '새 기능을 먼저 보는 시범 판이에요(12월 25일 14:33)', '쓰는 판 설명');
+  const real = JSON.parse(JSON.stringify(houses[0])); Object.assign(real, { id: 'newone', name: '새로운학교', short: '새로운', practice: false, ring: 'now' }); Object.assign(real.p, { id: 'newone', storagePrefix: 'jm.sch.newone:' });
+  let more = houses.concat([real]); m = S.build(base({ houses: more, snap: withSite(more, true) }));
+  eq([m.schools.length, school(m, 'newone').state, school(m, 'newone').tagline], [5, 'ok', '특수학교용'], '학교를 하나 더하면 칸이 하나 늘어남');
+  m = S.build(base({ houses, snap: withSite(houses, false) })); eq([school(m, 'pilotschool').state, school(m, 'jeongmun').state], ['bad', 'ok'], '학교 집이 안 열리면 그 학교만 고장');
+  m = S.build(base({ houses, snap: Object.assign({}, snapOk, { store: null }) })); eq([school(m, 'pilotschool').state, unit(m, 'store').state, m.lab.state], ['unknown', 'unknown', 'unknown'], '못 읽은 것은 확인 못 함');
+  real.p.storagePrefix = 'jm.sch.baebong:'; m = S.build(base({ houses: more, snap: withSite(more, true) })); eq([part(school(m, 'newone'), 'storage').state, m.mixCount], ['bad', 1], '저장칸이 다른 학교와 겹치면 고장');
+  real.p.storagePrefix = 'jm.sch.newone:'; real.p.servers.statsUrl = entries0[0].p.servers.statsUrl; m = S.build(base({ houses: more, snap: withSite(more, true) })); eq(part(school(m, 'newone'), 'server').state, 'bad', '정문 서버를 빌려 쓰면 고장');
+}
+
+section('Claude에게 맡기기 단추');
+{
+  const F = require('../js/fix.js'), u = new URL(F.url([{ title: '정문 & "파일"', state: '고장', now: '가나다', todo: '라마' }]));
+  eq([u.origin + u.pathname, u.searchParams.get('repositories')], ['https://claude.ai/code', 'viceom81/meal-tray'], '내 Claude 새 작업 화면 · 저장소 미리 고름');
+  ok(/정문 & "파일" \(고장\)/.test(u.searchParams.get('prompt')) && /합치기는 제가 확인한 뒤에/.test(u.searchParams.get('prompt')), '고장 내용과 부탁이 미리 적힘');
+  ok(F.url(Array(200).fill({ title: '가'.repeat(50), state: '고장', now: '나'.repeat(50) })).length < 24000, '문제가 많아도 주소가 너무 길어지지 않음');
+  const b = F.button([{ title: '<img src=x>', state: '고장', now: '' }]); ok(!/<img/.test(b) && /rel="noopener noreferrer"/.test(b) && /target="_blank"/.test(b), '새 창 · 글자 그대로'); eq(F.button([]), '', '문제가 없으면 단추 없음');
+}
+
+section('정문 승인값: 선생님이 합친 PR 만 저절로');
+{
+  const { decide } = await import('../../tools/hub-health/auto-approve.mjs');
+  const run = (m) => decide({ approved: { files: { a: '1', b: '1' } }, protect: ['a', 'b'], owner: 'o', today: 'T', hashOf: (f) => (f === 'a' ? '2' : '1'), commitsOf: () => ['x', 'y'], mergedBy: (c) => m[c] });
+  eq(run({ x: { pr: 1, by: 'o' }, y: { pr: 2, by: 'o' } }).doc.files, { a: '2', b: '1' }, '모두 선생님이 합쳤으면 승인');
+  eq([run({ x: { pr: 1, by: 'o' }, y: null }), run({ x: { pr: 1, by: 'o' }, y: { pr: 2, by: '남' } })].map((r) => [r.doc.files.a, r.held[0].sha]), [['1', 'y'], ['1', 'y']], 'PR 없이 바뀌었거나 다른 사람이 합쳤으면 그대로 고장');
 }
 
 section('학교 × 창고 연결 규칙(읽기만)');
@@ -143,10 +184,10 @@ section('학교 3곳 · 100곳(성능·정렬·필터·검색)');
   const sorted = S.sortNodes(m.schools); ok(S.ORD[sorted[0].state] >= S.ORD[sorted[99].state] && sorted[0].state === 'bad' && sorted[99].state === 'ok', '정렬: 고장 → … → 정상');
   eq(S.filterNodes(m.schools, { state: 'bad' }).length, cnt.bad, '고장만 보기'); eq(S.filterNodes(m.schools, { q: '가짜7' }).map((s) => s.id).sort(), ['s007', 's070', 's071', 's072', 's073', 's074', 's075', 's076', 's077', 's078', 's079'].sort(), '이름 검색(가짜7…)');
   eq(S.filterNodes(m.schools, { q: 's042' }).length, 1, 'id 검색'); eq(S.filterNodes(m.schools, { q: '없는학교' }).length, 0, '없는 이름 = 0'); eq(S.filterNodes(m.schools, { state: 'ok', q: '정문' })[0].id, 'jeongmun', '상태+이름 같이');
-  ok(m.schools.every((s) => Object.keys(s.links).length === 2), '모든 학교가 창고 칸마다 연결 정보를 가짐');
+  ok(m.schools.every((s) => Object.keys(s.links).length === 3), '모든 학교가 창고 칸마다 연결 정보를 가짐');
   ok(m.counts.bad >= 4 && m.problems.length >= 4, '요약 고장 ' + m.counts.bad + ' · 문제 목록 ' + m.problems.length);
   // 창고 20개
-  const ud = { units: units.units.slice() }; for (let i = 0; i < 18; i++) ud.units.push({ id: 'w' + i, name: '창고' + i, repo: 'x/w' + i, site: 'https://x.example/w' + i + '/', status: i % 5 === 0 ? 'planned' : 'live', paths: [], linkedBy: [{ profile: 'servers.galleryBase', sameAs: 'site' }] });
+  const ud = { units: units.units.slice() }; for (let i = 0; i < 17; i++) ud.units.push({ id: 'w' + i, name: '창고' + i, repo: 'x/w' + i, site: 'https://x.example/w' + i + '/', status: i % 5 === 0 ? 'planned' : 'live', paths: [], linkedBy: [{ profile: 'servers.galleryBase', sameAs: 'site' }] });
   const t1 = Date.now(); const m2 = S.build(base({ entries: f.es, manifests: f.mf, unitsDoc: ud })); ok(Date.now() - t1 < 800, '학교 100 × 창고 20 계산 ' + (Date.now() - t1) + 'ms'); eq(m2.units.length, 20, '창고 20개');
   eq(m2.linkCount.linked + m2.linkCount.none + m2.linkCount.unknown, 2000, '연결표 칸 2000개');
   // 서로 같은 서버 100곳 공유 → 서버 칸 1개, 주의 1
