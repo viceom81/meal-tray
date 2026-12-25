@@ -12,4 +12,4 @@ export const sceneJson = (id) => {
   };
 };
 /** 학교 카드의 scene 칸 */
-export const sceneCard = (id) => ({ tpl: id, json: dir(id) + 'scene.json', img: {}, horizon: 0.18, sky: null, ground: null, roof: TEMPLATES[id].roofline, layout: { hideGalleryDoor: true }, credit: '학교 그림: 지구별 LAB 그림 틀 「' + TEMPLATES[id].name + '」' });
+export const sceneCard = (id) => ({ tpl: id, name: TEMPLATES[id].name, markAt: TEMPLATES[id].emblem, json: dir(id) + 'scene.json', img: {}, horizon: 0.18, sky: null, ground: null, roof: TEMPLATES[id].roofline, layout: { hideGalleryDoor: true }, credit: '학교 그림: 지구별 LAB 그림 틀 「' + TEMPLATES[id].name + '」' });

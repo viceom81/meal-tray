@@ -31,6 +31,7 @@
   if (q.get('school') !== card.id) { q.set('school', card.id); W.history.replaceState(W.history.state, '', W.location.pathname + '?' + q.toString() + W.location.hash); }
 
   // ② 연습용 학교: 바깥 요청
+  //    학교 설정 창에서 학교를 골랐으면(realNeis) 급식·시간표·학사일정만 나이스에서 진짜로 받아요. 교실 서버는 그래도 막아요.
   if (card.practice) (function () {
   var LUNCH = ['쌀밥<br/>미역국<br/>불고기<br/>시금치나물<br/>배추김치<br/>사과', '보리밥<br/>된장국<br/>생선구이<br/>콩나물무침<br/>깍두기<br/>귤', '카레라이스<br/>달걀국<br/>돈가스<br/>오이무침<br/>배추김치<br/>요구르트', '잡곡밥<br/>콩나물국<br/>닭갈비<br/>감자조림<br/>배추김치<br/>바나나', '비빔밥<br/>유부장국<br/>떡볶이<br/>단무지<br/>배추김치<br/>우유'];
   var SUBJ = ['국어', '수학', '사회', '과학', '음악', '미술', '체육'];
@@ -58,12 +59,12 @@
   var real = W.fetch.bind(W), hostOf = function (x) { try { return new URL(x && x.url || x, W.location.href); } catch (e) { return null; } };
   W.fetch = function (x, o) {
     var u = hostOf(x);
-    if (u && u.hostname === 'open.neis.go.kr') return Promise.resolve(new Response(JSON.stringify(neis(u)), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    if (u && u.hostname === 'open.neis.go.kr' && !card.realNeis) return Promise.resolve(new Response(JSON.stringify(neis(u)), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     if (u && CLOSED.test(u.hostname)) return Promise.reject(new TypeError('연습용 학교는 교실 서버에 연결하지 않아요'));
     return real(x, o);
   };
   var xo = W.XMLHttpRequest.prototype.open;
-  W.XMLHttpRequest.prototype.open = function (m, u) { var h = hostOf(u); if (h && (CLOSED.test(h.hostname) || h.hostname === 'open.neis.go.kr')) throw new TypeError('연습용 학교는 교실 서버에 연결하지 않아요'); return xo.apply(this, arguments); };
+  W.XMLHttpRequest.prototype.open = function (m, u) { var h = hostOf(u); if (h && (CLOSED.test(h.hostname) || h.hostname === 'open.neis.go.kr' && !card.realNeis)) throw new TypeError('연습용 학교는 교실 서버에 연결하지 않아요'); return xo.apply(this, arguments); };
   if (W.navigator.sendBeacon) { var sb = W.navigator.sendBeacon.bind(W.navigator); W.navigator.sendBeacon = function (u, d) { var h = hostOf(u); return h && CLOSED.test(h.hostname) ? false : sb(u, d); }; }
 
   })();
