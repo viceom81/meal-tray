@@ -122,7 +122,9 @@
   function periodInfo() {
     var out = { p: 0, np: 0 };
     try {
-      var t = T(), at = nowD(), rows = t.bellTable(course());
+      var t = T(), at = nowD(), KT = G.JMFlagKit; // 친구 학년의 종
+      if (KT) { var q = KT.periodOf(rt.r, rt.no, at); if (q.cur) out = { p: q.cur, np: q.next }; else if (q.next) out = { p: q.next, np: KT.rows(rt.r, rt.no, at).some(function (x) { return x.period === q.next + 1; }) ? q.next + 1 : 0 }; return out; }
+      var rows = t.bellTable(course());
       var c = t.currentPeriod(rows, at), n = t.nextPeriod(rows, at);
       if (c && c.kind === 'class') out.p = c.period;
       if (n && n.period) out.np = n.period;
@@ -207,7 +209,7 @@
       '<span class="frt-pic" aria-hidden="true">' + (sp
         ? '<svg viewBox="0 0 80 60"><rect x="6" y="14" width="68" height="40" rx="8" fill="#E5F7EB" stroke="#239047" stroke-width="4"/><path d="M6 24h68" stroke="#239047" stroke-width="4"/><circle cx="40" cy="38" r="8" fill="#239047"/></svg>'
         : '<svg viewBox="0 0 80 60"><rect x="6" y="14" width="68" height="40" rx="8" fill="#EAF3FD" stroke="#286EC7" stroke-width="4"/><path d="M6 24h68" stroke="#286EC7" stroke-width="4"/><rect x="30" y="30" width="20" height="16" fill="#286EC7"/></svg>') + '</span>' +
-      '<b>' + (sp ? esc(rt.r) : '우리 반(원반)') + '</b></div>';
+      '<b>' + (sp ? esc(rt.r) : '우리 반') + '</b></div>';
   }
   function vWhen() {
     var pi = periodInfo(), lv = rt.lvl;
@@ -219,7 +221,7 @@
     var ans = rt.whenAns, ok = ans === nk;
     return '<section class="frt-body"><h2 class="frt-q">다음 ' + pi.np + '교시에는 어디에서 공부해요?</h2><div class="frt-when">' + now + '<span class="frt-arrow" aria-hidden="true">→</span>' +
       '<div class="frt-quiz"><button type="button" class="frt-card frt-pq' + (ans === 'sp' ? (ok ? ' frt-yes' : ' frt-no') : '') + '" data-frt="when-sp">' + esc(rt.r) + '</button>' +
-      '<button type="button" class="frt-card frt-pq' + (ans === 'gn' ? (ok ? ' frt-yes' : ' frt-no') : '') + '" data-frt="when-gn">우리 반(원반)</button></div></div></section>' + navBar(ok);
+      '<button type="button" class="frt-card frt-pq' + (ans === 'gn' ? (ok ? ' frt-yes' : ' frt-no') : '') + '" data-frt="when-gn">우리 반</button></div></div></section>' + navBar(ok);
   }
   function vTodo() {
     var t = todos(rt.r, rt.no), dn = todoDone(rt.r, rt.no);
@@ -241,7 +243,7 @@
     }
     return '<section class="frt-body"><h2 class="frt-q">오늘 일과를 다 했어요! 정말 잘했어요</h2><div class="frt-stars" aria-label="칭찬 별 ' + (full ? STAR_N : n) + '개">' + slots + '</div>' + prize +
       '<div class="frt-endbtns">' +
-        (toGen ? '<button type="button" class="frt-btn frt-go" data-frt="away">' + (isAway(rt.r, rt.no) ? '원반에 가 있어요 ✓' : '원반 다녀올게요') + '</button>' : '') +
+        (toGen ? '<button type="button" class="frt-btn frt-go" data-frt="away">' + (isAway(rt.r, rt.no) ? '우리 반에 가 있어요 ✓' : '우리 반 다녀올게요') + '</button>' : '') +
         '<button type="button" class="frt-btn" data-frt="hub">학습 화면으로</button>' +
         '<button type="button" class="frt-btn frt-teach" data-hold="rec" aria-label="선생님 기록, 꾹 누르면 열려요">선생님 기록 <small>꾹</small><i class="frt-fill" aria-hidden="true"></i></button>' +
       '</div></section>' + (rt.msg ? '<div class="frt-nav"><span></span><p class="frt-msg" role="status">' + rt.msg + '</p><span></span></div>' : '');

@@ -21,6 +21,11 @@
     try {
       var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
       var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
+      // 공용 도구·수업 활동·종이 한 장: 공용 도구(flag-kit)를 가장 먼저
+      ['flag-kit', 'flag-acts', 'flag-lesson', 'flag-paper'].forEach(function (n) {
+        var lk = D.createElement('link'); lk.rel = 'stylesheet'; lk.href = new URL('../css/' + n + '.css' + q, me.src).href; D.head.appendChild(lk);
+        var sk = D.createElement('script'); sk.async = false; sk.src = new URL(n + '.js' + q, me.src).href; D.head.appendChild(sk);
+      });
       var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);
       var sc = D.createElement('script'); sc.async = false; sc.src = new URL('flag-textbook.js' + q, me.src).href; D.head.appendChild(sc);
       var l2 = D.createElement('link'); l2.rel = 'stylesheet'; l2.href = new URL('../css/flag-hub.css' + q, me.src).href; D.head.appendChild(l2);
@@ -31,6 +36,7 @@
       var sc4 = D.createElement('script'); sc4.async = false; sc4.src = new URL('flag-routine.js' + q, me.src).href; D.head.appendChild(sc4);
       var l5 = D.createElement('link'); l5.rel = 'stylesheet'; l5.href = new URL('../css/flag-tools.css' + q, me.src).href; D.head.appendChild(l5);
       var sc5 = D.createElement('script'); sc5.async = false; sc5.src = new URL('flag-tools.js' + q, me.src).href; D.head.appendChild(sc5);
+      var l6 = D.createElement('link'); l6.rel = 'stylesheet'; l6.href = new URL('../css/flag-look.css' + q, me.src).href; D.head.appendChild(l6); // 차분한 겉모습(색·글꼴·그림자) — 다른 flag-*.css 뒤에 와야 해요
     } catch (e) {}
   })();
   var DAYS = ['월', '화', '수', '목', '금'];

@@ -60,7 +60,7 @@ await pg.evaluate(() => {
   window.JMFlagHub.open(r, 1);
 });
 await pg.waitForTimeout(500);
-check(await pg.locator('.fhb-tool').count() === 3, '(a) 학습 화면 아래 도구 줄 3개');
+check(await pg.locator('.fhb-tool').count() === 5, '(a) 학습 화면 아래 수업·도구 줄 5개');
 await pg.screenshot({ path: OUT + '/1-학습화면_도구줄.png' });
 await click(pg, '[data-fhb="tool-choice"]');
 check(await pg.locator('.ftl-wrap').count() === 1 && await pg.locator('.fhb-wrap').count() === 0, '(a) 고르기판이 열리고 학습 화면은 닫혀요');
@@ -138,11 +138,11 @@ check(await pg.locator('.ftl-cc').count() === 5 && !(await pg.evaluate(() => loc
 // 오늘 우리 교실에서 열고 닫으면 돌아오기
 await pg.evaluate(() => { window.JMFlagTools.close(); window.JMFlagToday.open(); });
 await pg.waitForTimeout(400);
-await click(pg, '[data-ftd="tools"]');
+await click(pg, '[data-ftd="lesson"]'); await click(pg, '[data-k="a-choice"]'); await click(pg, '[data-ftl="menu"]');
 check(await pg.locator('.ftl-wrap').count() === 1 && await pg.locator('.ftl-card').count() === 3, '(a) 오늘 우리 교실 → 「수업 도구」 목록');
 await pg.screenshot({ path: OUT + '/11-오늘교실_도구목록.png' });
 await click(pg, '[data-ftl="close"]');
-check(await pg.locator('.ftl-wrap').count() === 0 && await pg.locator('.ftd-wrap').count() === 1, '(a) 닫으면 오늘 우리 교실로 돌아와요');
+check(await pg.locator('.ftl-wrap').count() === 0 && await pg.locator('.jml-home').count() === 1, '(a) 닫으면 수업으로 돌아와요');
 await pg.keyboard.press('Escape');
 check(errs.length === 0, '(e) 배봉 콘솔 오류 0 ' + errs.join(' | '));
 

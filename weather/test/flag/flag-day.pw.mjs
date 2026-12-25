@@ -59,10 +59,10 @@ check(await pg.locator('.ftd-rest').count() === 1 && /12일 토요일/.test(awai
 await pg.screenshot({ path: OUT + '/1-토요일.png' });
 await click(pg, '[data-ftd="day-mon"]');
 check(/14일 월요일/.test(await pg.locator('.ftd-dtxt').innerText()), '「다음 월요일 시간표로 보기」 → 14일 월요일');
-check(await pg.locator('.ftd-chip').count() === 1 && await pg.locator('.ftd-dnote').count() === 1 && await pg.locator('[data-ftd="day-today"]').count() === 1, '월요일에 오는 친구 1명 · 「바꿔서 보는 중」 표시 · 「오늘로」 단추');
+check(await pg.locator('.ftd-p').count() === 1 && await pg.locator('.ftd-dnote').count() === 1 && await pg.locator('[data-ftd="day-today"]').count() === 1, '월요일에 오는 친구 1명 · 「바꿔서 보는 중」 표시 · 「오늘로」 단추');
 await pg.screenshot({ path: OUT + '/2-월요일로.png' });
 await click(pg, '[data-ftd="day-next"]');
-check(/15일 화요일/.test(await pg.locator('.ftd-dtxt').innerText()) && await pg.locator('.ftd-chip').count() === 1, '▶ → 15일 화요일, 화요일 친구');
+check(/15일 화요일/.test(await pg.locator('.ftd-dtxt').innerText()) && await pg.locator('.ftd-p').count() === 1, '▶ → 15일 화요일, 화요일 친구');
 await click(pg, '[data-ftd="day-prev"]'); await click(pg, '[data-ftd="day-prev"]');
 check(/11일 금요일/.test(await pg.locator('.ftd-dtxt').innerText()), '◀ 두 번 → 토·일 건너뛰고 11일 금요일');
 await pg.locator('.ftd-dpick').evaluate((el) => { el.value = '2026-12-16'; el.dispatchEvent(new Event('change', { bubbles: true })); });

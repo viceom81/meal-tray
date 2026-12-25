@@ -2,8 +2,8 @@
  * flag-hub.js — 특수학급이 있는 학교 전용 「학생 학습 화면」(친구 캐릭터를 누르면 열려요)
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 함께 불러와요(정문은 받지 않아요). js/flag-student.js 의 tap() 이 이 화면을 먼저 열어요.
- * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 원반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js) · (아래) 수업 도구 줄(js/flag-tools.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
- * 저장(이 기기에만): jm-weather.flag.hub = { s:{"교실|번호":{todo:[글…], lvl:1|2|3}}, done:{"YYYYMMDD|교실|번호":[번호…]} }
+ * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 우리 반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js) · (아래) 수업 도구 줄(js/flag-tools.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
+ * 저장(이 기기에만): jm-weather.flag.hub = { s:{"교실|번호":{todo:[글…], lvl:1|2|3, sub?:{kor,math}}}, done:{"YYYYMMDD|교실|번호":[번호…]} }
  *   학생 이름은 어디에도 쓰지 않아요(캐릭터·별칭은 기존 저장을 그대로 읽어요). 인터넷 요청은 새로 없어요(기존 JMTT.core.getWeek 만).
  * 수준: 1 함께해요(단추 3) · 2 골라요(단추 5) · 3 스스로 해요(단추 6, 기본) — docs/special-level-design.md
  * 움직임: 아바타가 천천히 살랑거리는 정도만(1초에 3번 넘게 바뀌지 않아요, prefers-reduced-motion 이면 멈춰요).
@@ -123,10 +123,12 @@
     wr(K_HUB, empty ? null : h);
   }
   function skey(r, no) { return r + '|' + no; }
-  function sset(r, no) { var o = hubData().s[skey(r, no)] || {}; return { todo: (o.todo || []).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 8), lvl: o.lvl >= 1 && o.lvl <= 3 ? o.lvl : 3 }; }
+  function sset(r, no) { var o = hubData().s[skey(r, no)] || {}; return { todo: (o.todo || []).filter(function (x) { return typeof x === 'string' && x; }).slice(0, 8), lvl: o.lvl >= 1 && o.lvl <= 3 ? o.lvl : 3, sub: { kor: (o.sub || {}).kor || 0, math: (o.sub || {}).math || 0 } }; } // sub: 과목별 수준(0 = 위와 같게)
   function putSet(r, no, v) {
-    var h = hubData(); h.s[skey(r, no)] = { todo: v.todo.slice(0, 8), lvl: v.lvl };
-    if (!v.todo.length && v.lvl === 3) delete h.s[skey(r, no)];
+    var h = hubData(); var sb = v.sub || {}, o = { todo: v.todo.slice(0, 8), lvl: v.lvl };
+    if (sb.kor || sb.math) o.sub = { kor: sb.kor || 0, math: sb.math || 0 };
+    h.s[skey(r, no)] = o;
+    if (!v.todo.length && v.lvl === 3 && !o.sub) delete h.s[skey(r, no)];
     putHub(h);
   }
   function doneList(r, no) { var d = hubData().done[ymd(nowD()) + '|' + skey(r, no)]; return Array.isArray(d) ? d : []; }
@@ -143,7 +145,10 @@
 
   function clsObj(s) { return { course: course(), grade: s.g, classNo: s.c, nickname: '' }; }
   function periodNow() {
-    try { var t = T(), rows = t.bellTable(course()), at = nowD(); return { rows: rows, cur: t.currentPeriod(rows, at), next: t.nextPeriod(rows, at), phase: t.dayPhase(rows, at) }; }
+    try { // 친구 학년의 종(js/flag-kit.js) — 같은 시각이라도 학년이 다르면 교시·점심이 달라요
+      var t = T(), at = nowD(), KT = G.JMFlagKit;
+      var rows = KT ? KT.rows(hub.r, hub.no, at).map(function (x) { return { kind: x.kind, period: x.period || null, startMin: x.s, endMin: x.e, start: KT.hm(x.s), end: KT.hm(x.e) }; }) : t.bellTable(course());
+      return { rows: rows, cur: t.currentPeriod(rows, at), next: t.nextPeriod(rows, at), phase: t.dayPhase(rows, at) }; }
     catch (e) { return { rows: [], cur: null, next: null, phase: 'empty' }; }
   }
   function isSchoolDay(d) { return d.getDay() >= 1 && d.getDay() <= 5; }
@@ -180,19 +185,19 @@
     var v = fs && fs.visit ? fs.visit(hub.r, hub.no) : {}, dow = nowD().getDay();
     return { sp: (v[dow] || []).indexOf(p) >= 0 };
   }
-  function badge(sp) { return sp ? '<span class="fhb-bd fhb-sp"><i aria-hidden="true">●</i> 특수학급</span>' : '<span class="fhb-bd fhb-gn"><i aria-hidden="true">■</i> 우리 반</span>'; }
+  function badge(sp) { return sp ? '<span class="fhb-bd fhb-sp"><i aria-hidden="true">●</i> 이 교실</span>' : '<span class="fhb-bd fhb-gn"><i aria-hidden="true">■</i> 우리 반</span>'; }
 
   // ───── 화면 ─────
   function header(f, fs) {
     var nm = fs.label(hub.r, hub.no), s = f.stu(hub.r, hub.no), d = nowD();
     return '<div class="fhb-top"><div class="fhb-av">' + fs.charHtml(hub.r, hub.no) + '</div>' +
-      '<div class="fhb-hi"><div class="fhb-hello">안녕, ' + esc(nm) + '!</div><div class="fhb-sub">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일' + (s ? ' · 원반 ' + s.g + '학년 ' + s.c + '반' : '') + '</div></div>' +
+      '<div class="fhb-hi"><div class="fhb-hello">안녕, ' + esc(nm) + '!</div><div class="fhb-sub">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일' + (s ? ' · ' + s.g + '학년 ' + s.c + '반' : '') + '</div></div>' +
       (G.JMFlagRoutine ? '<button type="button" class="fhb-rt" data-fhb="routine" aria-label="오늘 일과 하기">' + IC.cheer + '<span>오늘 일과' + (G.JMFlagRoutine.doneToday(hub.r, hub.no) ? ' ✓' : '') + '</span></button>' : '') +
       '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div>';
   }
 
   function heroHtml(f, s) {
-    if (!s) return '<div class="fhb-now fhb-now-empty"><b>원반이 아직 없어요</b><span>선생님께 원반을 정해 달라고 말해요.</span></div>';
+    if (!s) return '<div class="fhb-now fhb-now-empty"><b>우리 반이 아직 없어요</b><span>선생님께 우리 반을 정해 달라고 말해요.</span></div>';
     if (!hub.day) return '<div class="fhb-now fhb-now-empty"><b>시간표를 불러오고 있어요…</b></div>';
     if (hub.day.off) return '<div class="fhb-now fhb-now-empty"><b>오늘은 학교 가는 날이 아니에요</b><span>이번 주 시간표를 볼 수 있어요.</span></div>';
     var cells = hub.day.cells || [], pn = periodNow(), cp = pn.cur && pn.cur.kind === 'class' ? pn.cur.period : 0;
@@ -217,8 +222,8 @@
 
   function todoPreview(f) {
     var set = sset(hub.r, hub.no), dn = doneList(hub.r, hub.no);
-    if (!set.todo.length) return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 특수학급에서 할 일</span></div><p class="fhb-none">선생님이 할 일을 정하면 여기에 나와요.</p></div>';
-    return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 특수학급에서 할 일</span><span class="fhb-cnt">' + dn.length + ' / ' + set.todo.length + ' 완료</span></div>' +
+    if (!set.todo.length) return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 이 교실에서 할 일</span></div><p class="fhb-none">선생님이 할 일을 정하면 여기에 나와요.</p></div>';
+    return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 이 교실에서 할 일</span><span class="fhb-cnt">' + dn.length + ' / ' + set.todo.length + ' 완료</span></div>' +
       '<div class="fhb-todo-list">' +
       set.todo.slice(0, 2).map(function (t, i) {
         var on = dn.indexOf(i) >= 0;
@@ -236,7 +241,7 @@
       ['meal', IC.meal, '급식', '#F29487', '#FFF0EE', 1],
       ['v-week', IC.week, '이번 주 시간표', '#6BC98D', '#E8F9EE', 2],
       ['dayopen', IC.dayopen, '하루 열기', '#B094EB', '#F4EEFF', 2],
-      ['away', aw ? IC.awayIn : IC.awayOut, aw ? '원반에서 돌아왔어요' : '원반 다녀올게요', aw ? '#6BC98D' : '#9EB4C8', aw ? '#E8F9EE' : '#EEF4F9', 3]
+      ['away', aw ? IC.awayIn : IC.awayOut, aw ? '우리 반에서 돌아왔어요' : '우리 반 다녀올게요', aw ? '#6BC98D' : '#9EB4C8', aw ? '#E8F9EE' : '#EEF4F9', 3]
     ];
     var btns = all.filter(function (b) { return lvl >= 3 || (lvl === 2 && b[5] <= 2) || (lvl === 1 && b[5] <= 1); });
     var grid = btns.map(function (b) {
@@ -266,7 +271,7 @@
       for (var p = 1; p <= maxP; p++) {
         h += '<tr><th>' + p + '</th>' + w.cols.map(function (c) {
           var sub = cellSub(c.cells[p - 1]), sp = (vis[c.d] || []).indexOf(p) >= 0;
-          return '<td class="' + (sp ? 'fhb-wsp' : '') + '">' + (sub ? cardOf(sub, s ? s.g : 0, 'sm') + (sp ? '<span class="fhb-wtag">● 특수</span>' : '') : '') + '</td>';
+          return '<td class="' + (sp ? 'fhb-wsp' : '') + '">' + (sub ? cardOf(sub, s ? s.g : 0, 'sm') + (sp ? '<span class="fhb-wtag">● 이 교실</span>' : '') : '') + '</td>';
         }).join('') + '</tr>';
       }
       h += '</tbody></table></div>';
@@ -281,7 +286,7 @@
       var on = dn.indexOf(i) >= 0;
       return '<button type="button" class="fhb-item fhb-bigitem' + (on ? ' fhb-on' : '') + '" data-fhb="td-' + i + '" aria-pressed="' + on + '"><span class="fhb-ck" aria-hidden="true">' + (on ? IC.check : '') + '</span><span class="fhb-itxt">' + esc(t) + '</span></button>';
     }).join('');
-    return sub2('오늘 특수학급에서 할 일', (items || '<p class="fhb-none">선생님이 할 일을 정하면 여기에 나와요.</p>') + (all ? '<div class="fhb-cheer" role="status">' + IC.cheer + '<span>모두 했어요! 정말 잘했어요</span></div>' : ''));
+    return sub2('오늘 이 교실에서 할 일', (items || '<p class="fhb-none">선생님이 할 일을 정하면 여기에 나와요.</p>') + (all ? '<div class="fhb-cheer" role="status">' + IC.cheer + '<span>모두 했어요! 정말 잘했어요</span></div>' : ''));
   }
 
   function teacherView(f) {
@@ -289,7 +294,11 @@
     var list = set.todo.map(function (t, i) { return '<div class="fhb-trow"><input class="fhb-tin" data-i="' + i + '" type="text" maxlength="24" value="' + esc(t) + '" aria-label="할 일 ' + (i + 1) + '"><button type="button" class="fhb-del" data-fhb="tdel-' + i + '" aria-label="할 일 ' + (i + 1) + ' 지우기">×</button></div>'; }).join('');
     var pre = PRESETS.map(function (t, i) { return '<button type="button" class="fhb-chip" data-fhb="tpre-' + i + '">' + esc(t) + '</button>'; }).join('');
     var lv = [1, 2, 3].map(function (n) { return '<button type="button" class="fhb-chip' + (set.lvl === n ? ' fhb-on' : '') + '" data-fhb="lvl-' + n + '" aria-pressed="' + (set.lvl === n) + '">' + n + ' ' + LVL[n] + '</button>'; }).join('');
+    var subj = [['kor', '국어'], ['math', '수학']].map(function (x) {
+      return '<div class="fhb-wk"><b>' + x[1] + '</b>' + [0, 1, 2, 3].map(function (n) { var on = (set.sub[x[0]] || 0) === n; return '<button type="button" class="fhb-chip' + (on ? ' fhb-on' : '') + '" data-fhb="slv-' + x[0] + '-' + n + '" aria-pressed="' + on + '">' + (n ? n + ' ' + LVL[n] : '위와 같게') + '</button>'; }).join('') + '</div>';
+    }).join('');
     return sub2('선생님 설정', '<div class="fhb-tcard"><b>수준</b> <small>단추 수가 달라져요(1: 3개 · 2: 5개 · 3: 6개)</small><div class="fhb-wk">' + lv + '</div></div>' +
+      '<div class="fhb-tcard"><b>과목별 수준</b> <small>「수업」의 낱말·수 활동에 쓰여요</small>' + subj + '</div>' +
       '<div class="fhb-tcard"><b>오늘 할 일</b> <small>(최대 8개 · 실명은 쓰지 마세요)</small>' + list +
       '<div class="fhb-trow"><input id="fhbNew" class="fhb-tin" type="text" maxlength="24" placeholder="할 일 쓰기" aria-label="새 할 일"><button type="button" class="fhb-chip fhb-on" data-fhb="tadd">더하기</button></div>' +
       '<div class="fhb-wk">' + pre + '</div></div>' +
@@ -301,13 +310,13 @@
       '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div><div class="fhb-subbody">' + body + '</div>';
   }
 
-  // 수업 도구 줄(js/flag-tools.js) — 고르기판 · 먼저-다음 · 단계 카드
+  // 수업 줄 — 우리 반 갈 준비 · 수업 활동(js/flag-lesson.js) · 고르기판 · 먼저-다음 · 단계 카드(js/flag-tools.js)
   function toolsRow() {
     if (!G.JMFlagTools) return '';
     return '<div class="fhb-tools" role="group" aria-label="수업 도구">' +
-      '<button type="button" class="fhb-tool" data-fhb="tool-choice"><span aria-hidden="true">🗂️</span>고르기판</button>' +
-      '<button type="button" class="fhb-tool" data-fhb="tool-ft"><span aria-hidden="true">⏳</span>먼저-다음</button>' +
-      '<button type="button" class="fhb-tool" data-fhb="tool-steps"><span aria-hidden="true">🪜</span>단계 카드</button></div>';
+      [['go-ready', 'ready', '우리 반 갈 준비'], ['go-lesson', 'split', '수업 활동'], ['tool-choice', 'choice', '고르기판'], ['tool-ft', 'ft', '먼저-다음'], ['tool-steps', 'steps', '단계 카드']].map(function (x) {
+        return '<button type="button" class="fhb-tool" data-fhb="' + x[0] + '">' + (G.JMFlagActs ? G.JMFlagActs.icon(x[1]) : '') + x[2] + '</button>';
+      }).join('') + '</div>';
   }
 
   function others(f, fs) {
@@ -364,15 +373,17 @@
     if (k === 'away') { setAway(!awayOn()); render(); return; }
     if (k === 'routine' && G.JMFlagRoutine) { var rr = hub.r, rn = hub.no; close(); G.JMFlagRoutine.open(rr, rn); return; } // 오늘 일과(js/flag-routine.js)
     if ((m = /^tool-(choice|ft|steps)$/.exec(k)) && G.JMFlagTools) { var tr = hub.r, tn = hub.no; close(); G.JMFlagTools.open(m[1], tr, tn); return; } // 수업 도구(js/flag-tools.js)
+    if ((k === 'go-ready' || k === 'go-lesson') && G.JMFlagLesson) { var gr = hub.r, gn = hub.no, bk = function () { G.JMFlagHub.open(gr, gn); }; close(); if (k === 'go-ready') G.JMFlagLesson.act('ready', { no: gn, back: bk }); else G.JMFlagLesson.open({ no: gn, back: bk }); return; }
     if (k === 'meal') { close(); setTimeout(function () { try { if (G.JMMeal) G.JMMeal.open(); } catch (e) {} }, 60); return; }
     if (k === 'dayopen') { fs.select(hub.r, hub.no); close(); setTimeout(function () { try { if (G.JMDayOpen) G.JMDayOpen.open(); } catch (e) {} }, 60); return; }
     // 선생님 설정
-    if (/^(tdel-\d+|tadd|tpre-\d+|lvl-\d|tsave|tsetup)$/.test(k) && hub.view === 'teacher') {
+    if (/^(tdel-\d+|tadd|tpre-\d+|lvl-\d|slv-\w+-\d|tsave|tsetup)$/.test(k) && hub.view === 'teacher') {
       var set = readDraft();
       if ((m = /^tdel-(\d+)$/.exec(k))) { set.todo.splice(+m[1], 1); render(); return; }
       if (k === 'tadd') { var ni = root.querySelector('#fhbNew'), v = ni ? ni.value.trim() : ''; if (v && set.todo.length < 8) set.todo.push(v.slice(0, 24)); render(); return; }
       if ((m = /^tpre-(\d+)$/.exec(k))) { if (set.todo.length < 8) set.todo.push(PRESETS[+m[1]]); render(); return; }
       if ((m = /^lvl-(\d)$/.exec(k))) { set.lvl = +m[1]; render(); return; }
+      if ((m = /^slv-(kor|math)-(\d)$/.exec(k))) { set.sub[m[1]] = +m[2]; render(); return; }
       if (k === 'tsave' || k === 'tsetup') {
         set.todo = set.todo.filter(Boolean); putSet(hub.r, hub.no, set); hub.tdraft = null;
         if (k === 'tsetup' && G.JMFlagSetup) { var n0 = hub.no; close(); G.JMFlagSetup.open({ tab: 'student', no: n0 }); return; }
