@@ -279,6 +279,16 @@
     }
     return out;
   }
+  /** 작은 친구(날씨 장면 js/wx-scene.js 의 친구와 같은 모습) — 발밑 가운데가 (0, 0), 키 74. 한 팔을 들고 놀아요 */
+  function kidIn(coat, coat2) {
+    coat = coat || '#FFC94D'; coat2 = coat2 || '#EFB02E';
+    return '<path d="M-10 -22H-1V-3H-10ZM1 -22H10V-3H1Z" fill="#5C86C4"/><path d="M-13 -5H-1V0H-13ZM1 -5H13V0H1Z" fill="#7A4E36"/>' +
+      '<path d="M-11 -38L-19 -27M11 -38L20 -48" stroke="' + coat2 + '" stroke-width="7" stroke-linecap="round"/><path d="M-20 -25h.1M21 -50h.1" stroke="#F8D3B4" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M-10 -43Q0 -47 10 -43Q14 -38 14 -18Q0 -14 -14 -18Q-14 -38 -10 -43Z" fill="' + coat + '"/>' +
+      '<path d="M-17 -54C-19 -80 19 -80 17 -54C17 -46 13 -43 10 -42H-10C-13 -43 -17 -46 -17 -54Z" fill="#4A3429"/><circle cy="-55" r="14.5" fill="#F8D3B4"/>' +
+      '<path d="M-14.5 -57C-14 -76 14 -76 14.5 -57C9 -59 7 -62 6 -66C2 -61 -7 -58 -14.5 -57Z" fill="#4A3429"/>' +
+      '<path d="M-9.5 -49.5h.1M9.4 -49.5h.1" stroke="#F39A8F" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M-6 -54v.6M6 -54v.6" stroke="#33241C" stroke-width="3.6" stroke-linecap="round"/><path d="M-3.6 -48Q0 -44.4 3.6 -48" fill="none" stroke="#A8483F" stroke-width="2" stroke-linecap="round"/>';
+  }
   var ITEMS = {
     hat: '<ellipse cx="50" cy="68" rx="42" ry="11" fill="#E0A53A"/><path d="M26 68 Q26 24 50 24 Q74 24 74 68Z" fill="#F2B93B"/><rect x="27" y="54" width="46" height="9" fill="#E5484D"/>',
     paper: '<g transform="rotate(-12 50 50)"><path d="M24 14 H64 L76 26 V86 H24Z" fill="#fff" stroke="#8D99A6" stroke-width="3" stroke-linejoin="round"/><path d="M64 14 V26 H76" fill="#E4E9EE" stroke="#8D99A6" stroke-width="3" stroke-linejoin="round"/><path d="M34 42 H66 M34 54 H66 M34 66 H56" stroke="#B8C2CC" stroke-width="3" stroke-linecap="round"/></g>',
@@ -287,7 +297,7 @@
     bench: '<rect x="10" y="22" width="80" height="12" rx="3" fill="#C38B52"/><rect x="10" y="44" width="80" height="12" rx="3" fill="#B07A45"/><rect x="18" y="34" width="8" height="10" fill="#6B4A2B"/><rect x="74" y="34" width="8" height="10" fill="#6B4A2B"/><rect x="18" y="56" width="8" height="32" fill="#6B4A2B"/><rect x="74" y="56" width="8" height="32" fill="#6B4A2B"/>',
     house: '<rect x="20" y="46" width="60" height="44" fill="#F6D58E" stroke="#B88A2C" stroke-width="3"/><path d="M10 48 L50 12 L90 48Z" fill="#E5484D" stroke="#B3262B" stroke-width="3" stroke-linejoin="round"/><rect x="42" y="62" width="16" height="28" fill="#8B6B4A"/><rect x="26" y="56" width="12" height="12" fill="#CDEBFA" stroke="#B88A2C" stroke-width="2"/><rect x="62" y="56" width="12" height="12" fill="#CDEBFA" stroke="#B88A2C" stroke-width="2"/>',
     treeunder: '<rect x="30" y="52" width="12" height="40" rx="3" fill="#8B6B4A"/><circle cx="36" cy="34" r="26" fill="#4FAE5B"/><circle cx="64" cy="76" r="6" fill="#F2C9A0"/><path d="M64 82 V94 M56 88 H72" stroke="#404040" stroke-width="4" stroke-linecap="round"/>',
-    play: '<circle cx="36" cy="22" r="10" fill="#F2C9A0"/><path d="M36 32 V58 M36 40 L18 50 M36 40 L54 32 M36 58 L24 84 M36 58 L50 82" stroke="#404040" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="76" cy="78" r="13" fill="#F2B93B" stroke="#C48A12" stroke-width="3"/><path d="M66 74 Q76 70 86 74" stroke="#C48A12" stroke-width="2.5" fill="none"/>'
+    play: '<g transform="translate(36 88)">' + kidIn() + '</g><circle cx="76" cy="78" r="13" fill="#F2B93B" stroke="#C48A12" stroke-width="3"/><path d="M66 74 Q76 70 86 74" stroke="#C48A12" stroke-width="2.5" fill="none"/>'
   };
 
 
@@ -359,7 +369,7 @@
       case 'house': c += '<g transform="translate(24 14) scale(.7)">' + S + '</g>'; break;
       case 'treeunder': c += '<g transform="translate(26 8) scale(.72)"><g' + (an ? ' class="wm-sw" style="' + mSway(16, 1.3, 1, 0, 36, 92) + '"' : ' transform="rotate(10 36 92)"') + '>' + S + '</g></g>'; break;
       case 'umbopen': c += '<g transform="translate(34 14) scale(.55)"><g' + (an ? ' class="wm-sw" style="' + mSway(26, 1.1, 1, 0, 60, 100) + '"' : '') + '>' + umbrellaIn(3, ms) + '</g></g>'; break;
-      case 'play': c += '<g transform="translate(14 16) scale(.7)"><g' + (an ? ' class="wm-sw" style="' + mSway(14, 1.2, 1, 0, 36, 84) + '"' : ' transform="rotate(-10 36 84)"') + '><circle cx="36" cy="22" r="10" fill="#F2C9A0"/><path d="M36 32 V58 M36 40 L18 50 M36 40 L54 32 M36 58 L24 84 M36 58 L50 82" stroke="#404040" stroke-width="5" stroke-linecap="round" fill="none"/></g></g>' +
+      case 'play': c += '<g transform="translate(14 16) scale(.7)"><g' + (an ? ' class="wm-sw" style="' + mSway(14, 1.2, 1, 0, 36, 84) + '"' : ' transform="rotate(-10 36 84)"') + '><g transform="translate(36 84)">' + kidIn() + '</g></g></g>' +
         g('translate(64 62)', '<circle r="8" fill="#F2B93B" stroke="#C48A12" stroke-width="2"/><path d="M-6 -2 Q0 -5 6 -2" stroke="#C48A12" stroke-width="1.5" fill="none"/>', an ? 'wm-pr' : '', 'animation-duration:' + f(d * 1.4) + 's;--py:4px;--px:14px'); break;
     }
     return c + mStreaks(P, ns, an) + (item === 'house' ? mLeaves(P, Math.min(2, P.nLeaf), an) : '');
@@ -404,7 +414,7 @@
     }
     throw new Error('모르는 그림 ' + k);
   }
-  var API = { art: art, mini: mini, MINI_ITEMS: Object.keys(MITEM), params: params, VB: VB, COL: COL, WORD: WORD, REP: REP, KINDS: Object.keys(VB) };
+  var API = { art: art, mini: mini, kid: kidIn, MINI_ITEMS: Object.keys(MITEM), params: params, VB: VB, COL: COL, WORD: WORD, REP: REP, KINDS: Object.keys(VB) };
   root.JMWindArt = API;
   if (typeof module === 'object' && module && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

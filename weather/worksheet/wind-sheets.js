@@ -32,7 +32,7 @@ const how = (...ks) => ks.map(k => `<span class="how"><svg class="hi" viewBox="0
 const art = (spec, o, cls = '') => `<span class="wd-pic ${cls}">${WA().art(spec, { anim: false })}</span>`;
 const ring = (on, o) => (on && o.answer ? '<i class="wd-ring"></i>' : '');
 const card = (spec, o, { ok = false, word = '', cls = '' } = {}) => `<div class="wd-card ${cls}"><div class="pic">${art(spec, o)}${ring(ok, o)}</div>${word ? `<div class="w">${esc(word)}</div>` : ''}</div>`;
-const wordCard = (c, o) => card({ kind: 'lines', stage: c.stage }, o, { ok: c.ok, word: c.word, cls: 'wc' });
+const wordCard = (c, o) => card({ kind: 'mini', stage: c.stage }, o, { ok: c.ok, word: c.word, cls: 'wc' });
 const slot = (inner = '', label = '붙여요', cls = '') => `<div class="wd-slot ${cls}">${inner || `<span>${label}</span>`}</div>`;
 const sec = (lv, title, body, extra = '', hows = '') => {
   const c = LV_COLOR[lv];
@@ -64,14 +64,14 @@ const R = {
     const n = m.left.length, y = i => ((i + .5) / n * 100).toFixed(2);
     const lines = o.answer ? `<svg class="wd-links" viewBox="0 0 100 100" preserveAspectRatio="none">${m.links.map(l => `<line x1="0" y1="${y(l.from)}" x2="100" y2="${y(l.to)}" stroke="var(--ans)" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
     return sec(1, '깃발과 바람 낱말을 이어요', `<div class="wd-line n${n}"><div class="col L">${m.left.map(l => `<div class="wd-card side">${card({ kind: 'flag', stage: l.stage }, o, { cls: 'in' })}<i class="dot"></i></div>`).join('')}</div>
-      <div class="col R">${m.right.map(r => `<div class="wd-card side r"><i class="dot"></i>${card({ kind: 'lines', stage: r.stage }, o, { word: r.word, cls: 'in wc' })}</div>`).join('')}</div>${lines}</div>`, 'grow', how('line'));
+      <div class="col R">${m.right.map(r => `<div class="wd-card side r"><i class="dot"></i>${card({ kind: 'mini', stage: r.stage }, o, { word: r.word, cls: 'in wc' })}</div>`).join('')}</div>${lines}</div>`, 'grow', how('line'));
   },
   order(m, o) {
     return sec(2, '약한 바람부터 센 바람까지 번호를 써요', `<div class="wd-orderhint"><span>약해요</span><svg viewBox="0 0 120 20" aria-hidden="true"><path d="M4 10h104M96 3l12 7-12 7" fill="none" stroke="#6B6B6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>세요</span></div>
       <div class="wd-ord n${m.items.length}">${m.items.map(it => `<div class="oc">${card({ kind: 'tree', stage: it.stage }, o, { cls: 'in' })}<span class="ws-box wd-num"><span class="ans">${o.answer ? it.rank : ''}</span></span></div>`).join('')}</div>`, 'grow', how('num'));
   },
   sort2(m, o) {
-    const zs = m.zones.map(z => `<div class="wd-zone"><div class="zh">${art({ kind: 'lines', stage: z.stage }, o)}<span class="zw">${esc(z.word)}</span></div>
+    const zs = m.zones.map(z => `<div class="wd-zone"><div class="zh">${art({ kind: 'mini', stage: z.stage }, o)}<span class="zw">${esc(z.word)}</span></div>
       <div class="zs">${z.items.map(it => slot(o.answer ? art({ kind: it.kind, stage: it.stage }, o) : '', '붙여요', o.answer ? 'filled' : '')).join('')}</div></div>`).join('');
     return sec(2, '살랑살랑? 휙휙 위험? 맞는 칸에 붙여요', `<div class="wd-zones">${zs}</div>`, 'grow', how('stick')) + cutStrip(m.cards, o);
   },

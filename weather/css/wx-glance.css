@@ -27,9 +27,9 @@
 .wxg-t b, .wxg-t.outfit-row .v { font-weight: normal; font-size: 35px; line-height: 1.08; }
 .wxg-t small { font-size: 21px; color: #56677A; line-height: 1.15; }
 .wxg-t.rain.on b { color: #1F6FC0; }
-/* 바람 세기 네 칸 */
-.wxg-bars { width: 100%; height: 100%; display: flex; align-items: flex-end; gap: 6px; }
-.wxg-bars i { flex: 1; border-radius: 6px; background: #D5DEE7; height: 28%; } .wxg-bars i:nth-child(2) { height: 50%; } .wxg-bars i:nth-child(3) { height: 74%; } .wxg-bars i:nth-child(4) { height: 100%; }
+/* 바람 칸: 작은 풍경 · 비 칸: 비가 안 오면 우산을 흐리게 */
+.wxg-t.wind .pic { width: 100px; height: 75px; } .wxg-t.wind .pic svg { border-radius: 16px; }
+.wxg-t.rain:not(.on) .pic { filter: grayscale(1); opacity: .5; }
 /* 옷차림 칸: 그림 + 짧은 말 */
 .wxg-t.outfit-row .items { order: -1; margin: 0; flex: none; }
 .wxg-t.outfit-row .col { min-width: 0; flex: 1 1 0; gap: 3px; } .wxg-t.outfit-row .v { font-size: 25px; }

@@ -72,13 +72,32 @@
   }
 
   // ───────── 그림 ─────────
+  // 행동 그림(창문·놀이)은 색을 채운 작은 장면이에요(120×90). 친구는 바람 그림(js/wind-art.js kid)과 같은 친구. 움직임은 css/anim-cards.css 의 ac-* 클래스
+  var UID = 0;
+  function pic(inner) { return '<svg viewBox="0 0 120 90" class="da-svg" aria-hidden="true">' + inner + '</svg>'; }
+  function kid(a, b) { var A = global.JMWindArt; return A && A.kid ? A.kid(a, b) : ''; }
+  function room(sill) { return '<path d="M0 0H120V90H0Z" fill="#FFF1D8"/><path d="M0 72H120V90H0Z" fill="#DDB483"/>' + (sill ? '<path d="M0 71H120V74H0Z" fill="#FFF"/>' : ''); }
+  function win(top, bottom, view) { // 창틀과 창밖
+    var id = 'daw' + (++UID);
+    return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + top + '"/><stop offset="1" stop-color="' + bottom + '"/></linearGradient></defs><path d="M30 12H90V60H30Z" fill="url(#' + id + ')"/>' + view + '<path d="M30 12H90V60H30Z" fill="none" stroke="#FFF" stroke-width="5"/>';
+  }
+  function hazeIn() { return '<path d="M33 60V42H43V34H55V46H65V38H77V48H87V60Z" fill="#A79C88"/><g class="ac-wd" fill="#9A7440"><circle cx="40" cy="24" r="2.4"/><circle cx="52" cy="28" r="1.8"/><circle cx="68" cy="22" r="2.6"/><circle cx="80" cy="30" r="2"/><circle cx="46" cy="40" r="2"/><circle cx="72" cy="36" r="1.8"/></g>'; }
+  function hillIn() { return '<circle cx="78" cy="22" r="6" fill="#FFD45C"/><path d="M30 50C44 40 62 42 90 48V60H30Z" fill="#8FCB7C"/>'; }
+  function sash(x) { return '<path d="M' + x + ' 12h4v48h-4Z" fill="#FFF"/>' + (x < 60 ? '<path d="M36 26L46 16M36 33L53 16" stroke="#FFF" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>' : ''); }
+  function curtain(blow) { return '<path d="M16 7H104" stroke="#A5764B" stroke-width="3.5" stroke-linecap="round"/><g class="' + (blow ? 'ac-crown' : 'ac-still') + '">' + (blow ? '<path d="M18 8H32C32 26 40 44 34 66C28 60 22 62 14 66C17 46 18 26 18 8ZM102 8H88C88 26 96 44 92 66C98 60 104 62 110 66C104 46 102 26 102 8Z" fill="#F5A3B5"/>' : '<path d="M17 8H33C33 28 30 48 32 68H17ZM103 8H87C87 28 90 48 88 68H103Z" fill="#F5A3B5"/>') + '<path d="M' + (blow ? '24 9C25 28 28 46 23 62M96 9C96 28 102 46 101 62' : '25 9V67M95 9V67') + '" fill="none" stroke="#E27F96" stroke-width="2"/></g>'; }
   var ART = {
     nomask: function () { return '<span class="da-ic">' + img(FACE[1]) + '</span>'; },
     mask: function () { return '<span class="da-ic">' + img(MASK) + '</span>'; },
-    winshut: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="16" y="10" width="68" height="80" rx="6" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path d="M50 10v80M16 50h68" stroke="#4A5A68" stroke-width="5"/><path class="ac-wv" d="M26 66q8-8 16 0M58 24q8-8 16 0" stroke="#F08A3C" stroke-width="4" fill="none" stroke-linecap="round"/><g class="ac-wd"><circle cx="34" cy="28" r="3" fill="#C98A4B"/><circle cx="70" cy="72" r="3" fill="#C98A4B"/></g></svg>'; },
-    winopen: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><rect x="30" y="12" width="40" height="76" fill="#DDF1FB" stroke="#4A5A68" stroke-width="5"/><path class="ac-sashl" d="M30 12L10 22v56l20 10" fill="#FFFFFF" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><path class="ac-sashr" d="M70 12l20 10v56L70 88" fill="#FFFFFF" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><path class="ac-br" d="M36 38h28M36 54h22" stroke="#4C9BE8" stroke-width="5" stroke-linecap="round"/></svg>'; },
-    inside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><path class="ac-roof" d="M12 48L50 14l38 34" fill="#E5484D" stroke="#4A5A68" stroke-width="5" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="42" fill="#FFF3D6" stroke="#4A5A68" stroke-width="5"/><rect class="ac-door" x="43" y="62" width="14" height="28" fill="#C98A4B" stroke="#4A5A68" stroke-width="4"/></svg>'; },
-    outside: function () { return '<svg viewBox="0 0 100 100" class="da-svg" aria-hidden="true"><circle class="ac-sun" cx="78" cy="22" r="12" fill="#FFD45C"/><rect x="30" y="58" width="9" height="30" fill="#A66A3A"/><circle class="ac-crown" cx="35" cy="42" r="22" fill="#3FB06A" stroke="#2C7B49" stroke-width="4"/><path d="M8 90h84" stroke="#2C7B49" stroke-width="5" stroke-linecap="round"/><g class="ac-kid"><circle cx="68" cy="62" r="6" fill="#F4B58A"/><path d="M68 68v14M68 74l-9 6M68 74l9 6M68 82l-6 8M68 82l6 8" stroke="#4A5A68" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg>'; }
+    winshut: function () { return pic(room(true) + win('#D9C6A0', '#EFE3C8', hazeIn()) + sash(56) + sash(60) + '<path d="M56 32h8v6h-8Z" fill="#8C6A48"/>' + curtain(false) + '<path d="M24 60H96V65H24Z" fill="#E9DCC6"/>'); },
+    winopen: function () { return pic(room(true) + win('#6DBDF0', '#D8F0FC', hillIn()) + '<path d="M30 12L13 17V65L30 60ZM90 12L107 17V65L90 60Z" fill="#E4F5FE" stroke="#FFF" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<g class="ac-br" fill="none" stroke-linecap="round"><path d="M34 34q10-7 20 0t20 0M42 50q9-6 18 0t18 0" stroke="#4C9BE8" stroke-width="5"/><path d="M34 34q10-7 20 0t20 0M42 50q9-6 18 0t18 0" stroke="#FFF" stroke-width="2.6"/></g>' + curtain(true) + '<path d="M24 60H96V65H24Z" fill="#E9DCC6"/>'); },
+    inside: function () { return pic(room(false) + '<g transform="translate(46 -3) scale(.62)">' + win('#D9C6A0', '#EFE3C8', hazeIn()) + sash(56) + '</g>' +
+      '<ellipse cx="60" cy="80" rx="48" ry="8" fill="#8ED1C0"/><g class="ac-kid"><g transform="translate(36 85) scale(.86)">' + kid('#F58CAB', '#DB6C8E') + '</g></g>' +
+      '<path d="M62 68H76V82H62Z" fill="#3D8FE8"/><path d="M77 68H91V82H77Z" fill="#FFC531"/><path d="M69 54H83V68H69Z" fill="#E5484D"/><path d="M68 53L76 43L84 53Z" fill="#36B37E"/>'); },
+    outside: function () { return pic('<path d="M0 0H120V60H0Z" fill="#8CCBF2"/><circle class="ac-sun" style="transform-box:fill-box" cx="100" cy="16" r="10" fill="#FFD45C"/><path d="M40 24a7 7 0 0 1 4-13a11 11 0 0 1 20 1a7 7 0 0 1 3 12Z" fill="#FFF"/>' +
+      '<path d="M0 58C24 44 44 46 64 54S100 46 120 52V90H0Z" fill="#A9D59A"/><path d="M0 68C40 60 80 66 120 62V90H0Z" fill="#7FC06B"/><path d="M17 76C19 62 19 54 19 46H25C25 54 26 64 28 76Z" fill="#8A6244"/>' +
+      '<g class="ac-crown"><circle cx="13" cy="42" r="11" fill="#2F8F4C"/><circle cx="31" cy="42" r="11" fill="#2F8F4C"/><circle cx="22" cy="31" r="14" fill="#46AC5B"/><circle cx="18" cy="27" r="6" fill="#7CCB74"/></g>' +
+      '<g class="ac-kid"><g transform="translate(62 82) scale(.82)">' + kid() + '</g><circle cx="96" cy="50" r="8" fill="#E5484D"/><path d="M88.5 48Q96 53 103.5 48" fill="none" stroke="#FFF" stroke-width="2.4"/></g>'); }
   };
   function face(g) { return '<span class="da-ic">' + img(FACE[g]) + '</span>'; }
   // 보기 카드 그림: 움직이는 그림(JMAnimCards)이 있으면 그것으로, 없으면 기존 정지 그림 그대로
@@ -183,6 +202,6 @@
     return inst;
   }
 
-  global.JMDustAct = { open: open, read: read, plan: plan, actionQ: actionQ, LEVELS: LEVELS, WORD: WORD, FACE: FACE, BAD_GRADE: BAD_GRADE, isBad: isBad, scene: scene, kit: getKit };
+  global.JMDustAct = { open: open, read: read, plan: plan, actionQ: actionQ, LEVELS: LEVELS, WORD: WORD, FACE: FACE, BAD_GRADE: BAD_GRADE, isBad: isBad, scene: scene, picOf: picOf, kit: getKit };
   if (typeof module === 'object' && module && module.exports) module.exports = global.JMDustAct;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

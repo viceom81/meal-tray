@@ -38,11 +38,11 @@ ok(!bare.includes('wxg-tiles') && !bare.includes('미세먼지') && !bare.includ
 const tomo = W.html({ temp: 7, hi: 9, lo: 1, pop: 60, isNow: false, dayLabel: '내일', dust: { grade: 3, word: '나쁨' }, sunrise: '7:30' });
 ok(!tomo.includes('미세먼지') && tomo.includes('최고'), '내일은 먼지 숨김');
 ok(W.sayOf({ temp: 7, isNow: true, rain: { status: 'need', when: 'now' }, dust: { word: '나쁨' } }).includes('비가 와요'), '읽기 문장');
-// 바람: 지금 풍속을 알면 늘 칸이 있어요(세기 네 칸 + wind-logic 낱말). 읽기 문장은 많이 부는 날(4 m/s 이상)만
-run('wind-logic.js');
+// 바람: 지금 풍속을 알면 늘 칸이 있어요(그 단계의 작은 풍경 js/wind-art.js mini + wind-logic 낱말). 읽기 문장은 많이 부는 날(4 m/s 이상)만
+run('wind-logic.js'); run('wind-art.js');
 const wi = (ms, now = true) => ({ temp: 7, isNow: now, wind: ms });
-for (const [ms, word, bars] of [[0, '바람 없어요', 1], [2, '살랑살랑', 2], [4, '씽씽', 3], [6, '씽씽', 3], [9, '휙휙 위험', 4]]) {
-  const h = W.html(wi(ms)); ok(h.includes('wxg-t wind') && h.includes(word) && h.includes('data-sf="wind"') && h.split('<i class="on"').length - 1 === bars, '바람 칸 ' + ms);
+for (const [ms, word, stage] of [[0, '바람 없어요', 0], [2, '살랑살랑', 1], [4, '씽씽', 2], [6, '씽씽', 2], [9, '휙휙 위험', 3]]) {
+  const h = W.html(wi(ms)); ok(h.includes('wxg-t wind') && h.includes(word) && h.includes('data-sf="wind"') && /wa-mini/.test(h) && h.includes('data-s="' + stage + '"'), '바람 칸 ' + ms);
   ok(W.windy(wi(ms)) === ms >= 4 && W.sayOf(wi(ms)).includes('바람') === ms >= 4, '바람 문장 ' + ms);
 }
 for (const i of [wi(null), wi(6, false)]) ok(!W.windy(i) && !W.html(i).includes('wxg-t wind') && !W.sayOf(i).includes('바람'), '바람 칸 없음 ' + JSON.stringify(i));

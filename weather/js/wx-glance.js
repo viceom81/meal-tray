@@ -48,10 +48,7 @@
     return rainFromTimeline(timeline || (board && board.timeline), now);
   }
 
-  var ICON = {
-    umb: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#3A8FD9"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#5B7083" stroke-width="3.4" stroke-linecap="round"/></svg>',
-    umbNo: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 25a19 19 0 0 1 38 0z" fill="#C9D3DC"/><path d="M24 25v13a4.5 4.5 0 0 1-9 0" fill="none" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4v3" stroke="#9AA8B5" stroke-width="3.4" stroke-linecap="round"/></svg>'
-  };
+  var UMB = '<img src="img/icons/item_umbrella.png" alt="">';   // 비 칸 그림(비가 안 오면 css 가 흐리게 — .wxg-t.rain:not(.on))
   var DUST_COL = { 1: '#1F6FB8', 2: '#157A3A', 3: '#A85200', 4: '#C42626' };   // 옅은 칸 바탕에서 대비 4.5:1 이상
 
   function rainText(r, pop) {
@@ -86,11 +83,8 @@
     return '<div class="wxg-t ' + cls + '"' + (sf ? ' data-sf="' + sf + '"' : '') + (bg ? ' style="background:' + bg + '"' : '') + '><span class="pic">' + pic + '</span><span class="tx"><em>' + esc(k) + '</em><b>' + big + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></div>';
   }
 
-  /** 바람 세기 네 칸(낮은 칸부터 켜져요) — 숫자를 몰라도 높이로 보여요 */
-  function windBars(b) {
-    var o = '', i; for (i = 0; i < 4; i++) o += '<i' + (i <= b.stage ? ' class="on" style="background:' + b.color + '"' : '') + '></i>';
-    return '<span class="wxg-bars" aria-hidden="true">' + o + '</span>';
-  }
+  /** 바람 칸 그림: 나무·빨래·깃발이 그 세기만큼 날리는 작은 풍경(js/wind-art.js mini · 옆에 큰 장면이 움직이니 여기는 멈춘 그림) */
+  function windPic(b) { var A = root.JMWindArt; return A && A.mini ? A.mini({ stage: b.stage }, { animated: false }) : '<img src="img/icons/weather_06_wind.png" alt="">'; }
 
   /** 오늘 한눈에 html — 왼쪽 큰 글자 + 칸 네 개(바람 · 비 · 미세먼지 · 옷차림), 오른쪽(.wxg-view)은 큰 날씨 장면(js/wx-scene.js) 자리.
    *  값이 없는 칸은 숨겨요. 체감·최고·최저는 큰 글자 아래 한 줄, 습도·해 뜨고 지는 시각은 「자세히」 탭에 있어요.
@@ -107,9 +101,9 @@
       (w ? '<span class="wxg-word" style="color:' + w.ink + ';background:' + w.bg + '">' + esc(w.word) + '</span>' : '') + '</span>' +
       (L.length ? '<span class="wxg-hl">' + L.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' : '') + '</button>';
     var wb = windOf(info);
-    if (wb) T.push(tile('wind s' + wb.stage, '', windBars(wb), '바람', '<span style="color:' + wb.color + '">' + esc(wb.word) + '</span>', info.wind + ' m/s'));
+    if (wb) T.push(tile('wind s' + wb.stage, '', windPic(wb), '바람', '<span style="color:' + wb.color + '">' + esc(wb.word) + '</span>', info.wind + ' m/s'));
     var rt = rainText(now ? info.rain : null, info.pop);
-    if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), '', rt.on ? ICON.umb : ICON.umbNo, '비', esc(rt.word), rt.on && rt.sub ? rt.sub : isNum(info.pop) ? '확률 ' + info.pop + '%' : ''));
+    if (rt) T.push(tile('rain' + (rt.on ? ' on' : ''), '', UMB, '비', esc(rt.word), rt.on && rt.sub ? rt.sub : isNum(info.pop) ? '확률 ' + info.pop + '%' : ''));
     if (now && info.dust && info.dust.grade >= 1) {
       var g = info.dust.grade;
       T.push('<div class="wxg-t dust" data-sf="dust"><span class="pic">' + (info.dust.face ? '<img src="' + esc(info.dust.face) + '" alt="">' : '') + '</span><span class="tx"><em>미세먼지</em><b style="color:' + DUST_COL[g] + '">' + esc(info.dust.word || '') + '</b></span></div>');
