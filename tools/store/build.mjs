@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
-import { HOUSES, RINGS } from './schools.mjs';
+import { HOUSES, MODELS, RINGS } from './schools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -39,7 +39,7 @@ if (mode === 'house') {
   write('index.html', fs.readFileSync(path.join(HERE, 'house.html'), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
     .replace('/*__CARD__*/null', () => js(c)).replace("/*__STORE__*/''", () => js(store)));
   write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
-  write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 92L96 36l68 56z" fill="#fff"/><path d="M44 92h104v64H44z" fill="#ffd84d"/><path d="M82 112h28v44H82z" fill="${c.theme.accent}"/></svg>`);
+  write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
   process.exit(0);
 }

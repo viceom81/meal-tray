@@ -73,10 +73,10 @@
 
   // 화면 표시: 「정문 화면으로」 단추 숨기기 · 연습용 이름표 · 학교 집에 「열렸어요」 알리기
   W.document.addEventListener('DOMContentLoaded', function () {
-    var css = W.document.createElement('style'); css.textContent = '#jmSchoolBack{display:none!important}#pilotTag{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:2147483000;background:#d9381e;color:#fff;font:700 15px/1.3 sans-serif;padding:3px 14px 5px;border-radius:0 0 10px 10px;pointer-events:none}@media print{#pilotTag{display:none}}';
+    var css = W.document.createElement('style'); css.textContent = '#jmSchoolBack{display:none!important}#pilotTag{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:2147483000;background:' + (card.model === 'class' ? '#c2410c' : '#1b5fc1') + ';color:#fff;font:700 15px/1.3 sans-serif;padding:3px 14px 5px;border-radius:0 0 10px 10px;pointer-events:none}@media print{#pilotTag{display:none}}';
     W.document.head.appendChild(css);
     if (read(W.parent)) return;
-    if (card.practice) { var t = W.document.createElement('div'); t.id = 'pilotTag'; t.textContent = '연습용 · ' + card.short + (BUILD ? ' · ' + BUILD : ''); W.document.body.appendChild(t); }
+    if (card.practice) { var t = W.document.createElement('div'); t.id = 'pilotTag'; t.textContent = '연습용 · ' + card.modelLabel + ' · ' + card.short + (BUILD ? ' · ' + BUILD : ''); W.document.body.appendChild(t); }
     if (W.parent !== W) W.parent.postMessage({ type: 'jm-store-ready', build: BUILD }, '*');
   });
 })(window);

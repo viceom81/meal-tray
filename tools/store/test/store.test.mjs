@@ -7,7 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { HOUSES, RINGS } from '../schools.mjs';
+import { HOUSES, MODELS, RINGS } from '../schools.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), OUT = path.join(TMP, 'next');
 const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'tools/store/build.mjs'), ...a], { encoding: 'utf8' });
@@ -69,10 +69,19 @@ test('문지기: 카드가 없으면 안내만, 카드가 있으면 그 학교�
   const card = (o) => 'jmhouse:' + JSON.stringify({ ...HOUSES[0], ...o });
   for (const n of ['', 'jmhouse:{', card({ id: 'jeongmun' }), card({ id: '../x' })]) { const r = open(n, '?school=jeongmun'); assert.match(r.wrote, /어느 학교인지/); assert.ok(!r.W.JM_HOUSE); }
   const r = open(card({ storagePrefix: '' }), '?school=jeongmun');
-  assert.match(r.url, /school=pilotsps/); assert.equal(r.W.JM_SCHOOLS.pilotsps.storagePrefix, 'jm.sch.pilotsps:');
+  assert.match(r.url, /school=pilotschool/); assert.equal(r.W.JM_SCHOOLS.pilotschool.storagePrefix, 'jm.sch.pilotschool:');
   const neis = 'https://open.neis.go.kr/hub/mealServiceDietInfo?MLSV_FROM_YMD=20261221&MLSV_TO_YMD=20261227';
   assert.equal((await (await r.W.fetch(neis)).json()).mealServiceDietInfo[1].row.length, 5);
   await assert.rejects(r.W.fetch('https://script.google.com/macros/s/x/exec'));
   assert.deepEqual(r.sent, []);
   assert.equal(await open(card({ practice: false }), '').W.fetch(neis), 'real');
+});
+test('특수학교용과 특수학급용이 이름·주소·설정에서 구분된다', () => {
+  assert.equal(new Set(HOUSES.map((h) => h.site)).size, HOUSES.length);
+  for (const h of HOUSES) {
+    const m = MODELS[h.model];
+    assert.ok(m && h.site.startsWith('jigu-' + h.model + '-') && h.modelLabel === m.label && h.level === m.level && h.short.includes('특수' + m.mark), h.id);
+    assert.equal(!!h.specialClass, h.model === 'class');
+  }
+  assert.deepEqual([...new Set(HOUSES.map((h) => h.model))].sort(), Object.keys(MODELS).sort());
 });

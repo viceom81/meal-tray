@@ -6,8 +6,11 @@ const lunchEarly = [...lunchLate.slice(0, 4), row('11:20', '12:10', '점심시�
 const same = (last) => ({ 1: last, 2: last, 3: last, 4: last, 5: last });
 const grades = (n, k) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, Array.from({ length: k }, (_, j) => j + 1)]));
 
-const base = (id, name, short, code, more) => ({
-  id, v: 1, practice: true, name, short, boardName: short + ' 상황판', appShort: short + ' 상황판',
+/** 두 가지 틀. 특수학교용은 정문 상황판, 특수학급용은 배봉초 상황판이 본이에요. 주소는 jigu-<틀>-<이름> 이에요. */
+export const MODELS = { school: { label: '특수학교용', mark: '학교', level: 'sps' }, class: { label: '특수학급용', mark: '학급', level: 'els' } };
+
+const base = (id, model, site, name, short, code, more) => ({
+  id, v: 1, practice: true, model, modelLabel: MODELS[model].label, level: MODELS[model].level, site: 'jigu-' + model + '-' + site, name, short, boardName: short + ' 상황판', appShort: short + ' 상황판',
   atpt: 'Z99', code, // 없는 학교 번호예요. 나이스에 묻지 않고 guard.js 가 연습용 답을 줘요.
   address: '연습용 학교', place: '서울 중구', lat: 37.5665, lon: 126.978, kma: { nx: null, ny: null }, airStation: '중구',
   offDays: [], character: 'neutral',
@@ -25,8 +28,8 @@ const base = (id, name, short, code, more) => ({
 });
 
 export const HOUSES = [
-  base('pilotsps', '지구별 시범 특수학교', '시범 특수학교', '9999901', {
-    level: 'sps', courses: ['초등', '중학', '고등', '전공과'], theme: { accent: '#1b5fc1', boardBg: '#dbe9ff' },
+  base('pilotschool', 'school', 'pilot', '지구별 시범 특수학교', '시범 특수학교', '9999901', {
+    courses: ['초등', '중학', '고등', '전공과'], theme: { accent: '#1b5fc1', boardBg: '#dbe9ff' },
     classFallback: { 초등: grades(6, 2), 중학: grades(3, 2), 고등: grades(3, 2), 전공과: grades(2, 2) },
     bell: {
       courseTable: { 전체: 'low', 초등: 'low', 초저: 'low', 전공: 'low', 중학: 'high', 고등: 'high' },
@@ -35,10 +38,10 @@ export const HOUSES = [
       leave: { min: 10, label: '하교', say: '오늘 수업이 끝났어요. 집에 갈 준비를 해요' }
     }
   }),
-  base('pilotels', '지구별 시범 초등학교', '시범 초등학교', '9999902', {
-    level: 'els', courses: ['초등'], theme: { accent: '#c2410c', boardBg: '#ffe8d6' },
+  base('pilotclass', 'class', 'pilot', '지구별 시범초등학교 특수학급', '시범 특수학급', '9999902', {
+    courses: ['초등'], theme: { accent: '#c2410c', boardBg: '#ffe8d6' },
     classFallback: { 초등: grades(6, 3) },
-    specialClass: { name: '시범 특수학급', rooms: ['시범 특수학급'], slots: { default: 6, max: 8 }, note: '연습용' },
+    specialClass: { name: '우리 특수학급', rooms: ['우리 특수학급'], slots: { default: 6, max: 8 }, note: '연습용' },
     bell: {
       courseTable: { 전체: 'high', 초등: 'high', 초저: 'low' }, courseLabel: { 전체: '', 초등: '', 초저: '' },
       courseOptions: [{ v: '초등', t: '4~6학년' }, { v: '초저', t: '1~3학년' }],
@@ -50,4 +53,4 @@ export const HOUSES = [
 ];
 
 /** 학교 → 쓰는 판. 여기를 고쳐 창고를 한 번 올리면 몇 학교만 먼저 새 판을 써요. */
-export const RINGS = { pilotsps: 'next', pilotels: 'next' };
+export const RINGS = { pilotschool: 'next', pilotclass: 'next' };

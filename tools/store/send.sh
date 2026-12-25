@@ -36,10 +36,11 @@ project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 
 if [ "$WHAT" = "학교 집 올리기" ]; then
-  for id in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id).join(' ')))"); do
-    project "jigu-$id"
+  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site).join(' ')))"); do
+    id=${h%%:*}; site=${h#*:}
+    project "$site"
     node tools/store/build.mjs house "$id" "$WORK/$id" --store "$STORE_URL"
-    upload "$WORK/$id" "jigu-$id"
+    upload "$WORK/$id" "$site"
     echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
   done
   exit 0
