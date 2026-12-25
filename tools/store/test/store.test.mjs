@@ -78,6 +78,9 @@ test('문지기: 카드가 없으면 안내만, 카드가 있으면 그 학교�
   await assert.rejects(r.W.fetch('https://script.google.com/macros/s/x/exec'));
   assert.deepEqual(r.sent, []);
   assert.equal(await open(card({ practice: false }), '').W.fetch(neis), 'real');
+  const p = open(card({ realNeis: true, code: '7000001' }), '');
+  assert.equal(p.W.JM_SCHOOLS.pilotschool.storagePrefix, 'jm.sch.pilotschool:7000001:'); assert.equal(await p.W.fetch(neis), 'real');
+  await assert.rejects(p.W.fetch('https://script.google.com/macros/s/x/exec'));
 });
 test('특수학교용과 특수학급용이 이름·주소·설정에서 구분된다', () => {
   assert.equal(new Set(HOUSES.map((h) => h.site)).size, HOUSES.length);

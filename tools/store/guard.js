@@ -9,7 +9,7 @@
   function read(w) { try { return w && w !== W && w.JM_HOUSE ? w.JM_HOUSE : null; } catch (e) { return null; } } // 다른 주소의 창은 못 읽어요
   function clean(c) {
     if (!c || typeof c !== 'object' || !/^[a-z][a-z0-9]{1,23}$/.test(c.id || '') || c.id === 'jeongmun' || !c.name) return null;
-    c.storagePrefix = 'jm.sch.' + c.id + ':'; return c; // 저장 칸 이름은 카드가 정하지 못해요
+    c.storagePrefix = 'jm.sch.' + c.id + ':' + (c.practice && c.realNeis && /^\d{7}$/.test(c.code) ? c.code + ':' : ''); return c; // 저장 칸 이름은 카드가 정하지 못해요. 연습용 학교에서 진짜 학교를 고르면 칸도 나눠요(연습용 급식·소식이 남아 섞이지 않게)
   }
   var card = null, from = read(W.parent) || read(W.opener);
   try { if (String(W.name).indexOf(MARK) === 0) card = clean(JSON.parse(W.name.slice(MARK.length))); } catch (e) {}
