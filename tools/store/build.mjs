@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
-import { HOUSES, RINGS } from './schools.mjs';
+import { TEMPLATES } from './scenes/draw.mjs';
+import { sceneCard, sceneJson } from './scenes/scene.mjs';
+import { HOUSES, MODELS, RINGS } from './schools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -37,16 +39,29 @@ if (mode === 'house') {
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   write('index.html', fs.readFileSync(path.join(HERE, 'house.html'), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
-    .replace('/*__CARD__*/null', () => js(c)).replace("/*__STORE__*/''", () => js(store)));
+    .replace('/*__CARD__*/null', () => js(c)).replace('/*__PICS__*/null', () => js(c.practice ? Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) : null)).replace("/*__STORE__*/''", () => js(store)));
   write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
-  write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 92L96 36l68 56z" fill="#fff"/><path d="M44 92h104v64H44z" fill="#ffd84d"/><path d="M82 112h28v44H82z" fill="${c.theme.accent}"/></svg>`);
+  write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
   process.exit(0);
 }
 
 // 상황판이 쓰는 폴더만. 관리자 앱·허브·배봉초 자료·글자 짝꿍 단독 화면(저장 칸에 학교 구분이 없음)은 넣지 않아요.
 const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services'];
-const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
+const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /jeongmuni\.png$/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
+// 창고는 정문이 아닌 학교만 써요(guard.js 가 정문을 막아요). 정문만의 말·그림은 원본을 두고 창고로 옮길 때만 바꿔요. 원본이 달라져 못 찾으면 멈춰요.
+const PATCH = {
+  'weather/js/tray-link.js': [["'<span>정이·무니를 누르고", "'<span>「메뉴」를 누르고"]],
+  'weather/js/hangul-domains.js': [[/item\('정이', 'school'.*?item\('무니', 'school', \{.*?\}\),/s, ''], [/,\s*item\('서울정문학교', 'school', \{.*?\}\)/s, '']],
+  'weather/js/dayopen.js': [['그 시각에 정이·무니 위', '그 시각에 「메뉴」 위']],
+  'timetable/js/sheets.js': [[/\$\{level === 'easy' \? `<img src="\$\{MASCOT\}"[^`]*` : ''\}/, '']],
+  // 만든 사람·출처의 「서울정문학교」는 사실이라 그대로 둬요(school.js 가 이 학교 이름으로 바꾸지 못하게 안 보이는 글자를 넣어요)
+  'weather/js/app.js': [[/'<h3>그림·글꼴<\/h3>[\s\S]*?제작: [^']*'/, (m) => m.replaceAll('서울정문학교', '서울정문\\u2060학교')]]
+};
+function patch(rel, s) {
+  for (const [a, b] of PATCH[rel]) { const n = s.replace(a, b); if (n === s) throw new Error('창고로 옮길 때 바꿀 곳을 찾지 못했어요: ' + rel); s = n; }
+  return s;
+}
 const drop = (rel) => DROP.some((re) => re.test(rel));
 let html = 0;
 const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')
@@ -57,6 +72,7 @@ function copy(rel) {
   const from = path.join(ROOT, rel), to = path.join(OUT, rel);
   if (fs.statSync(from).isDirectory()) { for (const n of fs.readdirSync(from).sort()) copy(rel + '/' + n); return; }
   fs.mkdirSync(path.dirname(to), { recursive: true });
+  if (PATCH[rel]) { fs.writeFileSync(to, patch(rel, fs.readFileSync(from, 'utf8'))); return; }
   if (!/\.html$/.test(rel)) { fs.copyFileSync(from, to); return; }
   let s = fs.readFileSync(from, 'utf8');
   s = s.replace(/<script src="[^"]*schools\/baebong\.js[^"]*"><\/script>/g, '');
@@ -66,5 +82,11 @@ function copy(rel) {
   fs.writeFileSync(to, n); html++;
 }
 TAKE.forEach(copy);
+// 학교 그림 틀: 창고에 한 벌만 두고, 학교 카드가 어느 틀을 쓸지 골라요
+for (const id of Object.keys(TEMPLATES)) {
+  const dir = path.join(OUT, 'weather/schools/tpl', id); fs.mkdirSync(dir, { recursive: true });
+  fs.cpSync(path.join(HERE, 'scenes/img', id), dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify(sceneJson(id)));
+}
 fs.writeFileSync(path.join(OUT, 'store.js'), guard);
 console.log(`창고 한 판을 만들었어요: 화면 ${html}개 → ${OUT}`);

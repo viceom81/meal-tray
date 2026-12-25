@@ -4,10 +4,18 @@ set -euo pipefail
 API=https://api.cloudflare.com/client/v4
 [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::비밀값 CF 가 없어요."; exit 1; }
 cf() { curl -sS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
-if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-  CLOUDFLARE_ACCOUNT_ID=$(cf "$API/accounts" | jq -r 'if (.result|length)==1 then .result[0].id else "" end')
-  [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::계정 번호를 찾지 못했어요. CLOUDFLARE_ACCOUNT_ID 를 넣어 주세요."; exit 1; }
+TOKEN_OK=$(cf "$API/user/tokens/verify")
+[ "$(jq -r '.result.status // empty' <<<"$TOKEN_OK")" = active ] || { echo "::error::열쇠가 맞지 않아요. 새로 만들어 CF 에 다시 넣어 주세요. $(jq -c .errors <<<"$TOKEN_OK")"; exit 1; }
+if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then # 계정 번호는 이 열쇠로 볼 수 있는 계정이 하나일 때만 저절로 찾아요
+  for q in 'accounts|.result[]?.id' 'memberships|.result[]?.account.id'; do
+    R=$(cf "$API/${q%%|*}")
+    IDS=$(jq -r "${q#*|}" <<<"$R" | sort -u)
+    [ "$(grep -c . <<<"$IDS")" = 1 ] && { CLOUDFLARE_ACCOUNT_ID=$IDS; break; }
+    echo "${q%%|*}: $(grep -c . <<<"$IDS" || true)개 $(jq -c .errors <<<"$R")"
+  done
+  [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || { echo "::error::열쇠는 맞지만 계정 번호를 찾지 못했어요. CLOUDFLARE_ACCOUNT_ID 를 넣어 주세요."; exit 1; }
 fi
+echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
 export CLOUDFLARE_ACCOUNT_ID
 P="$API/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
 WORK=$(mktemp -d)
@@ -28,10 +36,11 @@ project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 
 if [ "$WHAT" = "학교 집 올리기" ]; then
-  for id in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id).join(' ')))"); do
-    project "jigu-$id"
+  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site).join(' ')))"); do
+    id=${h%%:*}; site=${h#*:}
+    project "$site"
     node tools/store/build.mjs house "$id" "$WORK/$id" --store "$STORE_URL"
-    upload "$WORK/$id" "jigu-$id"
+    upload "$WORK/$id" "$site"
     echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
   done
   exit 0
