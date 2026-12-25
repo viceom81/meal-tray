@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// 창고 한 판 만들기:   node tools/store/build.mjs program <빈 폴더> [--label 글자]
+// 창고 첫머리 만들기:  node tools/store/build.mjs front <폴더> --now <커밋> --next <커밋> [--prev <커밋>]
+// 학교 집 만들기:      node tools/store/build.mjs house <학교 id> <빈 폴더> --store https://창고주소
+// 원본 파일은 고치지 않아요.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import '../../weather/js/util.js';
+import { HOUSES, RINGS } from './schools.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
+const args = process.argv.slice(2);
+const opt = (k) => { const i = args.indexOf('--' + k); return i >= 0 ? String(args.splice(i, 2)[1] || '') : ''; };
+const die = (m) => { console.error(m); process.exit(1); };
+const label = opt('label'), now = opt('now'), next = opt('next'), prev = opt('prev'), store = opt('store').replace(/\/+$/, '');
+const mode = args.shift(), houseId = mode === 'house' ? args.shift() : '';
+if (!['program', 'front', 'house'].includes(mode) || !args[0]) die('무엇을 어디에 만들지 적어 주세요(이 파일 맨 위 설명).');
+const OUT = path.resolve(args[0]);
+if (OUT === ROOT || ROOT.startsWith(OUT + path.sep)) die('저장소 폴더에는 만들 수 없어요: ' + OUT);
+if (mode !== 'front' && fs.existsSync(OUT) && fs.readdirSync(OUT).length) die('빈 폴더여야 해요: ' + OUT);
+fs.mkdirSync(OUT, { recursive: true });
+const write = (f, s) => fs.writeFileSync(path.join(OUT, f), s);
+const { esc } = globalThis.JMUtil;
+
+if (mode === 'front') {
+  if (![now, next].every((v) => /^[0-9a-f]{40}$/.test(v)) || (prev && !/^[0-9a-f]{40}$/.test(prev))) die('--now 와 --next 에 커밋 번호 40자를 적어 주세요.');
+  write('ring.json', JSON.stringify({ v: 1, default: 'now', schools: RINGS }));
+  write('version.json', JSON.stringify({ now, next, prev: prev || now }));
+  write('_headers', '/*\n  X-Robots-Tag: noindex\n  Content-Security-Policy: frame-ancestors \'self\' https://*.pages.dev\n/ring.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
+  write('index.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>상황판 창고</title><p style="font:22px sans-serif;padding:32px">여기는 상황판 창고예요. 우리 학교 상황판 주소로 들어와 주세요.</p></html>');
+  process.exit(0);
+}
+if (mode === 'house') {
+  const c = HOUSES.find((h) => h.id === houseId);
+  if (!c) die('설정 카드가 없는 학교예요: ' + houseId);
+  if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
+  const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+  write('index.html', fs.readFileSync(path.join(HERE, 'house.html'), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
+    .replace('/*__CARD__*/null', () => js(c)).replace("/*__STORE__*/''", () => js(store)));
+  write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
+  write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 92L96 36l68 56z" fill="#fff"/><path d="M44 92h104v64H44z" fill="#ffd84d"/><path d="M82 112h28v44H82z" fill="${c.theme.accent}"/></svg>`);
+  console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
+  process.exit(0);
+}
+
+// 상황판이 쓰는 폴더만. 관리자 앱·허브·배봉초 자료·글자 짝꿍 단독 화면(저장 칸에 학교 구분이 없음)은 넣지 않아요.
+const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services'];
+const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
+const drop = (rel) => DROP.some((re) => re.test(rel));
+let html = 0;
+const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')
+  .replace("/*__BUILD__*/''", () => JSON.stringify(label));
+
+function copy(rel) {
+  if (drop(rel)) return;
+  const from = path.join(ROOT, rel), to = path.join(OUT, rel);
+  if (fs.statSync(from).isDirectory()) { for (const n of fs.readdirSync(from).sort()) copy(rel + '/' + n); return; }
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  if (!/\.html$/.test(rel)) { fs.copyFileSync(from, to); return; }
+  let s = fs.readFileSync(from, 'utf8');
+  s = s.replace(/<script src="[^"]*schools\/baebong\.js[^"]*"><\/script>/g, '');
+  const tag = '<script src="' + '../'.repeat(rel.split('/').length - 1) + 'store.js"></script><meta name="robots" content="noindex">';
+  const n = s.replace(/<head[^>]*>\s*(<meta charset[^>]*>)?/i, (m) => m + tag);
+  if (n === s) throw new Error('<head> 를 찾지 못했어요: ' + rel);
+  fs.writeFileSync(to, n); html++;
+}
+TAKE.forEach(copy);
+fs.writeFileSync(path.join(OUT, 'store.js'), guard);
+console.log(`창고 한 판을 만들었어요: 화면 ${html}개 → ${OUT}`);

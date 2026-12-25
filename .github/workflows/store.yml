@@ -1,0 +1,33 @@
+name: 상황판 창고 보내기
+# 손으로 누를 때만 돌아요(Actions → 상황판 창고 보내기 → Run workflow). 정문·배봉초의 지금 주소(GitHub Pages)는 건드리지 않아요. 설명: docs/school-store.md
+# 필요한 비밀값(저장소 Settings → Secrets): CF = 클라우드플레어 열쇠(권한은 「Cloudflare Pages 편집」 하나만). 계정 번호를 못 찾으면 CLOUDFLARE_ACCOUNT_ID 도.
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 무엇을 할까요
+        type: choice
+        default: 시범에 보내기
+        options: [시범에 보내기, 모두에게 보내기, 모두를 이전 판으로 되돌리기, 학교 집 올리기]
+permissions: { contents: read }
+concurrency: { group: store, cancel-in-progress: false }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WHAT: ${{ inputs.what }}
+      STORE: jigu-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: 보내기 전 검사
+        run: |
+          node tools/school-guard/guard.mjs --school all
+          node --test tools/store/test/store.test.mjs
+      - name: 만들어서 올리기
+        shell: bash
+        run: bash tools/store/send.sh
