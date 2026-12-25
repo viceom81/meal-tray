@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
+import { HOUSES } from '../store/schools.mjs';
 import { trackedFiles, under, sumBy, kstDay, readJson, protectHashFile, HASH_NORM } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -74,6 +75,17 @@ for (const u of unitsDoc.units || []) {
   units.push(o);
 }
 
+/* ── 공동 창고를 쓰는 학교 집과 창고 판(tools/store) ── */
+const STORE_URL = 'https://jigu-store.pages.dev';
+const houses = await Promise.all(HOUSES.map(async (h) => { const s = NO_NET ? { ok: null, http: 0 } : await siteStatus('https://' + h.site + '.pages.dev/'); return { id: h.id, siteOk: s.ok, siteHttp: s.http }; }));
+let store = null;
+const ver = NO_NET ? null : await getJson(STORE_URL + '/version.json');
+if (ver && ['now', 'next', 'prev'].every((k) => /^[0-9a-f]{40}$/.test(ver[k]))) {
+  const g = (...a) => { try { return execFileSync('git', ['-C', ROOT, ...a], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null; } catch (e) { return null; } };
+  const n = g('rev-list', '--count', '--first-parent', ver.next + '..HEAD', '--', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services', 'tools/store');
+  store = { now: ver.now, next: ver.next, prev: ver.prev, nowAt: g('log', '-1', '--format=%cI', ver.now), nextAt: g('log', '-1', '--format=%cI', ver.next), waiting: n == null ? null : +n };
+}
+
 /* ── 시험 ── */
 const tests = [];
 for (const t of cfg.tests || []) {
@@ -96,7 +108,7 @@ try { sha = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short=10', 'HEAD'])
 const out = {
   v: 1, generatedAt: now.toISOString(), source: { repo: repoName, sha },
   repo: { sizeKB: repoKB, publishBytes: total.bytes, trackedFiles: total.files },
-  folders, schools, topFiles, history, hashNorm: HASH_NORM, hashes, tests, units
+  folders, schools, topFiles, history, hashNorm: HASH_NORM, hashes, tests, units, houses, store
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');

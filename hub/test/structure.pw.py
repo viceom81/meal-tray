@@ -50,6 +50,10 @@ def serve(route):
     if fp.endswith('.webmanifest'): ct = 'application/manifest+json'
     if u == '/hub/data/health.json' and v != 'raw':
         h = json.loads(body)
+        # 점검 자료는 새 집을 올릴 때마다 새로 만들어요. 저장소의 것은 묵었을 수 있어 정문 해시·창고 판을 지금 값으로 채워요
+        h['hashes'] = json.load(open(ROOT + '/hub/data/approved.json', encoding='utf-8'))['files']
+        h['units'] = [x for x in h['units'] if x['id'] != 'store'] + [{'id': 'store', 'siteOk': True, 'siteHttp': 200}]
+        h['store'] = {'now': 'a' * 40, 'next': 'b' * 40, 'prev': 'a' * 40, 'nowAt': '2026-12-24T01:05:00Z', 'nextAt': '2026-12-25T05:33:59Z', 'waiting': 3}
         for x in h['units']:
             if x['id'] == 'alab': x['siteOk'] = True; x['siteHttp'] = 200   # 수집 환경엔 인터넷이 없어 비어 있던 값(실제 점검에선 채워져요)
         if v == 'mixed':
@@ -106,13 +110,13 @@ with sync_playwright() as p:
     enter(pg); open_st(pg)
     t = pg.inner_text('#view')
     check('구조도' in t and '읽기 전용' in t, '제목·읽기 전용')
-    check('서울정문학교' in t and '서울배봉초등학교' in t and '에이랩 갤러리' in t and '급식 사진 보관' in t and '지구별 LAB' in t, '학교 2 · 창고 2 · LAB 칸')
+    check('서울정문학교' in t and '서울배봉초등학교' in t and '에이랩 갤러리' in t and '급식 사진 보관' in t and '공동 창고' in t and '새 기능 보내기' in t, '학교 2 · 창고 3 · 새 기능 보내기 칸')
     check('고장 0' in sumtxt(pg) and '주의 1' in sumtxt(pg) and '정상' in sumtxt(pg), '요약줄: ' + sumtxt(pg))
     check('섞일 길이 없어요' in t, '학교끼리는 선이 없다는 안내')
     check(pg.locator('#st-lines path.ln-ok').count() == 4 and pg.locator('#st-lines path.ln-unknown').count() == 0 and pg.locator('#st-lines path.ln').count() == 4, '연결선: 정상 4(정문→에이랩, 배봉→에이랩, 정문→급식(공용 photos/), 배봉→급식) — 확인 못 함 없음')
     check(pg.locator('#st-lines path.ln-bad').count() == 0, '고장 선 없음(정상 장면)')
-    check('공유 서버' in t and '준비 중' in t, '공유 서버(주의) · 반영 신호(준비 중)')
-    check(pg.locator('.nd.sv.st-warn').count() == 1 and pg.locator('.nd.lab.st-plan').count() == 1, '서버 칸=주의 · LAB 칸=준비 중')
+    check('공유 서버' in t and '시범에 아직 안 보낸 변경이 3번' in t, '공유 서버(주의) · 새 기능 보내기(판 날짜·남은 변경)')
+    check(pg.locator('.nd.sv.st-warn').count() == 1 and pg.locator('.nd.lab.st-ok').count() == 1, '서버 칸=주의 · 새 기능 보내기 칸=정상')
     check(not [r for r in REQ if r[0] != 'GET'], '읽기만: GET 이외 요청 없음')
     pg.click('#n-school-jeongmun [data-k="school:jeongmun:link:meal-photos"]'); pg.wait_for_timeout(200)
     pn = pg.inner_text('#st-panel'); check('무슨 뜻' in pn and '지금 무엇이' in pn and '어떻게 하면' in pn and '알아내지 못했' not in pn, '칸 누르면 설명 3칸(정문×급식=연결됨)')
@@ -126,8 +130,8 @@ with sync_playwright() as p:
     # 연결표
     open_st(pg, 'structure/matrix')
     t = pg.inner_text('#view')
-    check('연결표' in t and pg.locator('.mxt tbody tr').count() == 2 and pg.locator('.mxt thead th.mxh').count() == 2, '연결표 2행 × 2열')
-    check(pg.locator('.mxc.none').count() == 0 and pg.locator('.mxc button[data-uid]').count() == 4, '연결표 칸: 연결됨/확인 못 함 4칸(연결 안 함 0)')
+    check('연결표' in t and pg.locator('.mxt tbody tr').count() == 2 and pg.locator('.mxt thead th.mxh').count() == 3, '연결표 2행 × 3열')
+    check(pg.locator('.mxc.none').count() == 2 and pg.locator('.mxc button[data-uid]').count() == 4, '연결표 칸: 연결됨 4칸 · 공동 창고는 아직 연결 안 함 2칸')
     shot(pg, 'pc-1b-matrix-normal.png')
     # 목록 화면에 보기 전환
     pg.evaluate("() => { location.hash = '#/health'; }"); pg.wait_for_selector('#hs-cap'); wait_js(pg, "!document.querySelector('#view .spin')")
@@ -207,7 +211,7 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, 'pc-5-many-top.png'))
     # 연결표 100 × 20
     t1 = time.time(); open_st(pg, 'structure/matrix')
-    check(pg.locator('.mxt tbody tr').count() == 100 and pg.locator('.mxt thead th.mxh').count() == 20, '연결표 100행 × 20열 (%.1f초)' % (time.time() - t1))
+    check(pg.locator('.mxt tbody tr').count() == 100 and pg.locator('.mxt thead th.mxh').count() == 21, '연결표 100행 × 21열 (%.1f초)' % (time.time() - t1))
     check(pg.locator('.mxc.none').count() > 300 and pg.locator('.mxc button[data-uid]').count() > 300, '연결됨·연결 안 함 모두 있음(학교마다 다르게 연결)')
     wd = pg.evaluate("() => { const s = document.getElementById('mxs'); return [s.scrollWidth, s.clientWidth, s.scrollHeight, s.clientHeight] }"); print('   연결표 크기:', wd)
     check(wd[0] <= wd[1] + 2, '연결표 20열이 가로 스크롤 없이 들어감')

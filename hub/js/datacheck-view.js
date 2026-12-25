@@ -96,6 +96,7 @@
     return head + '<h5>무슨 점검인가요</h5><p>' + esc(x.meaning) + '</p><h5>' + (x.issues.length ? '어떻게 잘못 연결됐나요' : '지금 상태') + '</h5>' + iss +
       (x.notes.length ? '<ul class="dcnote">' + x.notes.map(function (n) { return '<li>' + esc(n.text) + '</li>'; }).join('') + '</ul>' : '') +
       '<h5>어떻게 하면 되나요</h5>' + (todos.length > 1 ? '<ul>' + todos.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p>' + esc(todos[0] || x.todo) + '</p>') +
+      (x.state === 'bad' || x.state === 'warn' ? g.JMHubFix.button([{ title: x.title, state: DC.LABEL[x.state], now: x.issues.map(function (i) { return i.text; }).join(' / ') || x.now, todo: todos.join(' / ') }]) + g.JMHubFix.NOTE : '') +
       (x.when.length ? '<h5>점검한 때</h5><ul class="dcwhen">' + x.when.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
       (x.fallback ? '<h5>' + (emptyFb ? '정문 값으로 되돌아가는 길(지금 열려 있어요)' : '참고: 코드 안 정문 비상 기본값') + '</h5><p class="' + (emptyFb ? 'pn-now st-bad' : 'dcfb') + '">' + esc(x.fallback) + '</p>' : '') +
       '<details class="dchow"><summary>이 칸은 무엇을 검사하나요</summary><p><b>설정 점검</b> — ' + esc(x.cfgCheck) + '</p><p><b>실제 연결 점검</b> — ' + esc(x.liveCheck) + '</p></details>';

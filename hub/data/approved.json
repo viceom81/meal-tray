@@ -1,16 +1,17 @@
 {
   "v": 1,
   "norm": 1,
-  "approvedAt": "2026-12-10",
-  "note": "캐시 번호를 빼는 새 방식(norm 1)으로 다시 계산 · 12-08 뒤 합쳐진 PR(닫힌 실패·배봉초 작업) 기준 · 선생님이 PR을 합치면 정문 정상 확인으로 봐요",
+  "sha": "5dc1e1ed0739010494658f2146c09ac2b1b4f136",
+  "approvedAt": "2026-12-25",
+  "note": "12-10 뒤 선생님이 합친 PR(#36~#73)과 12-23 글자 짝꿍 v2 를 확인하고 갱신 · 이 뒤로는 합친 PR 이 저절로 승인돼요",
   "files": {
-    "index.html": "7667c938de8c67497c75cc12afc37777f696e32aae31182a74607994bc346e60",
-    "weather/index.html": "a88ace87af0d58385f3fc3b5cf6f3bf1cf5a3f368ce9d6e766c7e37fc3689da7",
-    "weather/sw.js": "4f95af4ffe0054006a75dcc98cf1d03abdb24fc94fad72578a1b57eee4a5322a",
-    "weather/js/school.js": "e2fa7dcca66b99ad462bee276a16545751a58b7a25848602877eae58adf7f6a9",
-    "weather/js/config.js": "12fc3e923bc2b7f621cc9b0aa4bee40a014089f5c81bf78c23a97b35c268dccf",
+    "index.html": "c8ae67a2fdd76198fcf31f41c1922b9cf29cf44733bf5240f78c147f83583fc6",
+    "weather/index.html": "441a55cc4eca8db67d36ae7a759c1415a913172a33f66da7c1f3b3b85fb50fd2",
+    "weather/sw.js": "b664ac83f8061a6f1961cf7716a7c98cab77bf11a5132a65b06f0b2800f418dd",
+    "weather/js/school.js": "427871371c0483bdcde1787126ae07cc0a49214d81ca75a4aaae9d4d345be1d6",
+    "weather/js/config.js": "bebe7d46bdbb43ea409d558956a0bb818c6d033f031927aa067df44377ea6699",
     "weather/manifest.webmanifest": "3f1c32d1321a72fa03bb3e0cb7ea0ab7bae24a1b664f8ed956c55bc4f66f4041",
-    "weather/schools/jeongmun.js": "2facf6d821e407a51c707ee965ba4614fa528c6e07d80d8a15834144034c4d26",
-    "weather/schools/jeongmun.json": "d112ba9e5c5ec542958168f2272e6cd9d8455ce4edf7566567d1816e7cde6b33"
+    "weather/schools/jeongmun.js": "9c44b86f8905183e95e9f69cc41b223100e99f370c60b94b12d77432f270372f",
+    "weather/schools/jeongmun.json": "16d56c5315bc4a649b67d5aa31fd16d63d45ad096087458e05f1f765030b15ac"
   }
 }

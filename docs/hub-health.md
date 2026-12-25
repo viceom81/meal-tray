@@ -2,9 +2,9 @@
 
 읽기 전용 화면. 학교·단위가 한계에 닿거나 섞이기 전에 한눈에 보려는 용도(쓰기·반영 단추 없음, 반영 신호는 별도 단계).
 
-- 자료: `hub/data/health.json` (GitHub Actions `.github/workflows/hub-health.yml` 이 매주 `tools/hub-health/collect.mjs` 로 생성·커밋. 토큰·키를 화면/파일에 넣지 않음)
+- 자료: `hub/data/health.json` (새 집을 올릴 때마다 `tools/lab-home/fresh.sh` 가 `tools/hub-health/collect.mjs` 로 새로 만들어 새 집에만 담아요. 저장소에 있는 것은 `hub-health.yml` 이 매주 올리는 예비본이에요. 토큰·키를 화면/파일에 넣지 않음)
 - 설정: `hub/data/health-config.json`(경고선·한도·정문 보호 파일·시험 목록) · `hub/data/units.json`(별도 저장소 「단위」 등록) · `hub/data/approved.json`(정문 파일 해시 승인값)
-- 정문 해시 승인 갱신은 손으로: `node tools/hub-health/approve.mjs --note "이유"` 후 커밋(PIN 로그인한 관리자가 변경을 확인한 뒤에만)
+- 정문 해시 승인: 선생님이 합친 PR 로 바뀐 파일은 새 집을 올릴 때 저절로 승인돼요(`tools/hub-health/auto-approve.mjs`, 기준은 `approved.json` 의 `sha`). PR 없이 바로 올라간 변경은 「고장」으로 남고, 확인한 뒤 손으로 승인해요: `node tools/hub-health/approve.mjs --note "이유"` 후 커밋(PIN 로그인한 관리자가 변경을 확인한 뒤에만)
 - 시험: `node hub/test/health.test.mjs` · `python3 hub/test/health.pw.py [폴더]`
 - 못 읽은 값은 모두 「확인 못 함」으로 표시(오프라인·파일 없음에서도 화면 유지)
 - 학교별 공공데이터(급식·시간표·날씨 등) 연결 점검은 별도 화면: `docs/hub-datacheck.md` (`hub/#/datacheck`, 자료 `hub/data/datacheck.json`)
