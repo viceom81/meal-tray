@@ -1,13 +1,14 @@
-// 그림 틀 → 상황판 장면 설정. 물건 자리(신호등·간판)는 모든 틀이 같아요.
+// 그림 틀 → 상황판 장면 설정. 전광판·신호등 자리는 모든 틀이 같고, 날짜·시계 간판과 마크 자리는 틀마다 달라요.
 import { TEMPLATES } from './draw.mjs';
 const dir = (id) => 'schools/tpl/' + id + '/';
 export const sceneJson = (id) => {
+  const [x, y, x2] = TEMPLATES[id].neon;
   const u = dir(id) + 'engine/plate_{plate}.webp';
   return {
     todPlates: { dawn: u, day: u, sunset: u, night: dir(id) + 'engine/plate_night.webp' },
     plateMap: { clear: 'clear', mostly_cloudy: 'clear', dust_bad: 'clear', cloudy: 'cloudy', rain: 'cloudy', shower: 'cloudy', snow: 'snow' },
     nightLights: null,
-    neon: { pngBox: { x: 52, y: 164.5, w: 388, h: 103 }, textRect: { x: 92.5, y: 200, w: 307, h: 32.3 }, emblemCx: 466 } // 날짜·시계 간판 두 개가 왼쪽 벽 위에 나란히(마크를 가리지 않게)
+    neon: { pngBox: { x: x - 194, y, w: 388, h: 103 }, textRect: { x: x - 153.5, y: y + 35.5, w: 307, h: 32.3 }, emblemCx: (x + x2) / 2 } // 두 간판이 emblemCx 를 가운데로 마주 봐요
   };
 };
 /** 학교 카드의 scene 칸 */

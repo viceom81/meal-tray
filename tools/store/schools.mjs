@@ -29,7 +29,7 @@ const base = (id, model, tpl, site, name, short, code, more) => ({
 });
 
 export const HOUSES = [
-  base('pilotschool', 'school', 's1', 'pilot', '지구별 시범 특수학교', '시범 특수학교', '9999901', {
+  base('pilotschool', 'school', 't1', 'pilot', '지구별 시범 특수학교', '시범 특수학교', '9999901', {
     courses: ['초등', '중학', '고등', '전공과'], theme: { accent: '#1b5fc1', boardBg: '#dbe9ff' },
     classFallback: { 초등: grades(6, 2), 중학: grades(3, 2), 고등: grades(3, 2), 전공과: grades(2, 2) },
     bell: {
@@ -39,7 +39,7 @@ export const HOUSES = [
       leave: { min: 10, label: '하교', say: '오늘 수업이 끝났어요. 집에 갈 준비를 해요' }
     }
   }),
-  base('pilotclass', 'class', 'c1', 'pilot', '지구별 시범초등학교 특수학급', '시범 특수학급', '9999902', {
+  base('pilotclass', 'class', 't4', 'pilot', '지구별 시범초등학교 특수학급', '시범 특수학급', '9999902', {
     courses: ['초등'], theme: { accent: '#c2410c', boardBg: '#ffe8d6' },
     classFallback: { 초등: grades(6, 3) },
     specialClass: { name: '우리 특수학급', rooms: ['우리 특수학급'], slots: { default: 6, max: 8 }, note: '연습용' },

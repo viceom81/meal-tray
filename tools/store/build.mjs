@@ -39,7 +39,7 @@ if (mode === 'house') {
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   write('index.html', fs.readFileSync(path.join(HERE, 'house.html'), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg))
-    .replace('/*__CARD__*/null', () => js(c)).replace('/*__PICS__*/null', () => js(c.practice ? Object.fromEntries(Object.keys(TEMPLATES).filter((k) => TEMPLATES[k].model === c.model).map((k) => [k, sceneCard(k)])) : null)).replace("/*__STORE__*/''", () => js(store)));
+    .replace('/*__CARD__*/null', () => js(c)).replace('/*__PICS__*/null', () => js(c.practice ? Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) : null)).replace("/*__STORE__*/''", () => js(store)));
   write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
   write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
