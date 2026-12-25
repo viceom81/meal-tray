@@ -8,7 +8,9 @@ import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TEMPLATES } from '../scenes/draw.mjs';
-import { HOUSES, MODELS, RINGS } from '../schools.mjs';
+import '../setup-core.js';
+import { HOUSES, MODELS, MODEL_PARTS, RINGS } from '../schools.mjs';
+import { sceneCard } from '../scenes/scene.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), OUT = path.join(TMP, 'next');
 const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'tools/store/build.mjs'), ...a], { encoding: 'utf8' });
@@ -76,6 +78,9 @@ test('문지기: 카드가 없으면 안내만, 카드가 있으면 그 학교�
   await assert.rejects(r.W.fetch('https://script.google.com/macros/s/x/exec'));
   assert.deepEqual(r.sent, []);
   assert.equal(await open(card({ practice: false }), '').W.fetch(neis), 'real');
+  const p = open(card({ realNeis: true, code: '7000001' }), '');
+  assert.equal(p.W.JM_SCHOOLS.pilotschool.storagePrefix, 'jm.sch.pilotschool:7000001:'); assert.equal(await p.W.fetch(neis), 'real');
+  await assert.rejects(p.W.fetch('https://script.google.com/macros/s/x/exec'));
 });
 test('특수학교용과 특수학급용이 이름·주소·설정에서 구분된다', () => {
   assert.equal(new Set(HOUSES.map((h) => h.site)).size, HOUSES.length);
@@ -102,4 +107,43 @@ test('학교 그림 틀: 어느 학교든 목록에 있는 틀 하나를 쓰고,
     for (const f of all) for (const n of ['plate', 'wide', 'tall']) assert.ok(files.includes('weather/' + f.replace('engine/plate_', 'engine/' + n + '_')), f + ' ' + n);
     const r = TEMPLATES[id].roofline; assert.ok(r[0][0] === 0 && r.at(-1)[0] === 1600 && r.every((p, i) => !i || p[0] > r[i - 1][0]), id);
   }
+});
+const J = globalThis.JMSetup, KIT = { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) };
+const REG = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/store/regions.json'), 'utf8'));
+test('학교 설정: 종 시간 처음 값은 학교 카드의 시정표와 같고, 틀린 값은 알려 준다', () => {
+  for (const h of HOUSES) for (const k of ['low', 'high']) {
+    const b = J.bellDefault(h.model)[k];
+    assert.equal(J.bellProblem(b), ''); assert.deepEqual(b.last, h.bell.dayLast[k]);
+    assert.deepEqual(J.bellRows(b), h.bell.tables[k].slice(0, J.bellRows(b).length));
+  }
+  const b = J.bellDefault('class').low;
+  for (const bad of [{ start: '' }, { arrive: '09:30' }, { len: null }, { rest: 0 }, { lunch: 1.5 }, { after: 0 }, { last: { 1: 5 } }, { start: '20:00' }]) assert.notEqual(J.bellProblem({ ...b, ...bad }), '', JSON.stringify(bad));
+});
+test('학교 설정: 카드에 겹쳐 쓰고, 저장 칸·서버·id 와 원본 카드는 바꾸지 못한다', () => {
+  const card = HOUSES[0], before = JSON.stringify(card), png = 'data:image/png;base64,AAAA';
+  const c = J.apply(card, { v: 1, id: 'jeongmun', storagePrefix: 'x', servers: { msgApiUrl: 'https://x' }, model: 'class', tpl: 't5', mark: { day: png, night: png }, name: '지구별<초>', neis: { atpt: 'J10', code: '7000001', name: '지구별초등학교' }, place: { sido: '경기', gu: '수원시 장안구', lat: 37.314, lon: 127.003 }, bell: J.bellDefault('class') }, KIT);
+  assert.equal(JSON.stringify(card), before);
+  assert.deepEqual([c.id, c.storagePrefix, c.servers, c.site], [card.id, card.storagePrefix, card.servers, card.site]);
+  assert.deepEqual([c.model, c.level, c.scene.tpl, c.code, c.lat, c.airStation, c.realNeis, c.practice], ['class', 'els', 't5', '7000001', 37.314, '장안구', true, true]);
+  assert.ok(!/[<>]/.test(c.name) && c.scene.emblem.rect.x === TEMPLATES.t5.emblem[0] - 48);
+  for (const junk of [null, 1, {}, { v: 2, tpl: 't1' }]) assert.deepEqual(J.apply(card, junk, KIT), card);
+  const d = J.apply(card, { v: 1, model: '__proto__', tpl: 'constructor', mark: { day: 'https://x/a.png', night: png }, neis: { atpt: 'x', code: '1', name: 'a' }, place: { gu: 'a', lat: 0, lon: 0 }, bell: { low: {} } }, KIT);
+  assert.deepEqual(d, card);
+});
+test('학교 설정: 주소에서 시·군·구를 찾고, 하나로 못 정하면 비워 둔다', () => {
+  const at = (a) => { const p = J.placeOf(a, REG); return p && p.sido + ' ' + p.gu; };
+  assert.deepEqual(['서울특별시 동대문구 시험로 1', '경기도 수원시 장안구 시험로', '강원특별자치도 고성군 길', '경상남도 고성군 길', '전북특별자치도 전주시 덕진구 길', '세종특별자치시 시험로 1', '대구광역시 군위군 길'].map(at), ['서울 동대문구', '경기 수원시 장안구', '강원 고성군', '경남 고성군', '전북 전주시 덕진구', '세종 세종시', '대구 군위군']);
+  assert.equal(at('모름특별시 중구 길'), null); assert.equal(at(''), null);
+  for (const [k, v] of Object.entries(REG)) for (const r of v) assert.ok(r[1] > 33 && r[1] < 38.7 && r[2] > 124 && r[2] < 131.5, k + r);
+  assert.ok(J.fits('school', '특수학교') && !J.fits('school', '초등학교') && J.fits('class', '초등학교') && !J.fits('class', '중학교'));
+  assert.deepEqual(J.schools({ RESULT: { CODE: 'INFO-200' } }), []); assert.equal(J.schools({}), null);
+});
+test('학교 설정 창: 연습용 학교 집에만 있고, 고른 학교가 있을 때만 나이스에 묻는다', () => {
+  for (const h of HOUSES) {
+    const s = rd(h.id + '/setup/index.html'); assert.ok(!/\{\{|__[A-Z]+__/.test(s) && s.includes('setup-core.js'));
+    assert.ok(fs.existsSync(path.join(TMP, h.id, 'setup-core.js')));
+    for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
+  }
+  assert.match(rd('next/store.js'), /open\.neis\.go\.kr' && !card\.realNeis/);
+  assert.match(rd('next/weather/js/app.js'), /if \(SC\.emblem\) A\.emblem = SC\.emblem/);
 });

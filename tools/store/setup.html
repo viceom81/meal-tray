@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>학교 설정 · {{name}}</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#2f3a44;--sub:#5b6670;--line:#cfd6da;--bg:#f3f5f5;--main:#3f6f8a;--soft:#e4edf1;--bad:#a13d2b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(20px,calc(50vw - 640px));background:#fff;border-bottom:1px solid var(--line)}
+h1{font-size:23px;margin:0}h2{font-size:27px;line-height:1.3;margin:0 0 4px}p{margin:0 0 18px;color:var(--sub)}a{color:var(--main)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+nav{display:flex;gap:6px;padding:14px max(20px,calc(50vw - 640px)) 0;overflow-x:auto}
+nav button{flex:1 0 auto;padding:9px 12px;border:0;border-bottom:4px solid var(--line);background:none;color:var(--sub);font-weight:700}nav button[aria-current]{border-color:var(--main);color:var(--ink)}nav button.done::after{content:' ✓';color:var(--main)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;max-width:1320px;margin:auto;padding:26px 20px 120px;align-items:start}
+#view{position:sticky;top:20px}#stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#dfe8ec}#stage img{position:absolute;display:block}#plate{width:100%;left:0;top:-5.556%}
+#led{position:absolute;left:6.25%;width:87.5%;top:62.2%;height:5.4%;display:grid;place-items:center;line-height:1;color:#ffd75e;font-size:clamp(10px,1.25vw,17px);font-weight:700;white-space:nowrap;overflow:hidden}
+#view .row{margin-top:10px}ul{list-style:none;margin:0;padding:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pick{display:block;width:100%;text-align:left;padding:18px 20px;border:2px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px}.pick b{display:block;font-size:21px}.pick span{color:var(--sub)}
+[aria-pressed=true]{border-color:var(--main)!important;background:var(--soft)!important;box-shadow:inset 0 0 0 1px var(--main)}
+#pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#pics button{padding:5px 5px 8px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:16px;font-weight:700}#pics img{display:block;width:100%;aspect-ratio:16/10;border-radius:7px;margin-bottom:5px;background:#dfe8ec}
+.btn{padding:10px 18px;border:2px solid var(--line);border-radius:12px;background:#fff;font-weight:700}.go{border-color:var(--main);background:var(--main);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=time],input[type=number],select{padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:#fff;min-width:0}input[type=text]{flex:1 1 220px}input[type=number]{width:84px}input[type=range]{width:220px;accent-color:var(--main)}
+label.f{display:inline-flex;flex-direction:column;gap:3px;font-size:16px;font-weight:700}
+#drop{display:grid;place-items:center;gap:8px;padding:26px;border:3px dashed var(--line);border-radius:16px;background:#fff;text-align:center}#drop.on{border-color:var(--main);background:var(--soft)}
+.say{min-height:28px;margin:10px 0 0;color:var(--main);font-weight:700}.bad{color:var(--bad)}.block{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}h3{font-size:20px;margin:0 0 10px}
+table{border-collapse:collapse;width:100%;margin-top:14px;background:#fff;border-radius:12px;overflow:hidden}td{padding:6px 14px;border-bottom:1px solid #e8ecee}td:last-child{text-align:right;font-variant-numeric:tabular-nums}tr.lunch{background:#f6efdc}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin:0 0 20px;padding:18px 20px;border-radius:14px;background:#fff}dt{color:var(--sub)}dd{margin:0;font-weight:700}
+footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;gap:12px;padding:12px max(20px,calc(50vw - 640px));background:#fff;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid #1b5fc1;outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);gap:20px}#view{position:static;order:-1}#led{font-size:2.2vw}#pics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>학교 설정</h1><a href="../">상황판으로 돌아가기</a></header>
+<nav id="nav" aria-label="설정 순서"></nav>
+<main><section id="step" aria-live="polite"></section>
+<aside id="view"><div id="stage"><img id="plate" alt=""><img id="mark" alt="" hidden><div id="led"></div></div><div class="row"><button class="btn" id="day" aria-pressed="true">낮</button><button class="btn" id="night" aria-pressed="false">밤</button><span id="cap"></span></div></aside></main>
+<footer><button class="btn" id="back">이전</button><button class="btn go" id="next">다음</button></footer>
+<script src="../setup-core.js"></script>
+<script>
+/* 학교 설정 창(연습용 학교에서 눌러 보는 것). 저장은 이 기기에만 해요. 인터넷으로 나가는 것은 학교 이름 검색(나이스)과 건물 그림(창고)뿐이에요. */
+(function () {
+  'use strict';
+  var CARD = /*__CARD__*/null, KIT = /*__KIT__*/null, REG = /*__REGIONS__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'';
+  var J = globalThis.JMSetup, KEY = J.KEY(CARD.id), $ = function (i) { return document.getElementById(i); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var saved = null; try { saved = J.clean(JSON.parse(localStorage.getItem(KEY)), KIT); } catch (e) {}
+  var D = saved || { v: 1, model: null, tpl: null, mark: null, neis: null, name: '', place: null, bell: null };
+  D.model = D.model || CARD.model; D.tpl = D.tpl || CARD.scene.tpl; D.bell = D.bell || J.bellDefault(D.model);
+  var at = 0, night = false, src = null, zoom = 100, group = 'low', found = null, asked = 0, dirty = false;
+  var plate = function (id, n) { return STORE + '/' + RING + '/weather/schools/tpl/' + id + '/engine/plate_' + (n ? 'night' : 'clear') + '.webp'; };
+  var shown = function () { return D.name || KIT.models[D.model].short; };
+  function put(html) { $('step').innerHTML = html; }
+  function each(sel, ev, fn) { [].forEach.call($('step').querySelectorAll(sel), function (el) { el.addEventListener(ev, function (e) { fn(el, e); }); }); }
+  function say(t, bad) { var s = $('step').querySelector('.say'); if (s) { s.textContent = t; s.className = 'say' + (bad ? ' bad' : ''); } }
+
+  function preview() {
+    var p = KIT.pics[D.tpl], m = $('mark');
+    $('plate').src = plate(D.tpl, night); $('plate').alt = p.name + ' 그림'; $('cap').textContent = p.name;
+    m.hidden = !D.mark; if (D.mark) { m.src = night ? D.mark.night : D.mark.day; m.alt = '학교 마크'; m.style.cssText = 'width:6%;left:' + (p.markAt[0] - 48) / 16 + '%;top:' + (p.markAt[1] - 98) / 9 + '%'; }
+    $('led').textContent = shown() + ' 상황판';
+    $('day').setAttribute('aria-pressed', !night); $('night').setAttribute('aria-pressed', night);
+  }
+
+  /* 마크: 고른 그림을 이 기기 안에서 동그랗게 줄여요(어디에도 올리지 않아요) */
+  function drawMark() {
+    if (!src) return;
+    var N = 288, make = function (dark) {
+      var c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d');
+      g.beginPath(); g.arc(N / 2, N / 2, N / 2 - 6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip();
+      var k = (N - 60) / Math.max(src.width, src.height) * zoom / 100, w = src.width * k, h = src.height * k; g.imageSmoothingQuality = 'high'; g.drawImage(src, (N - w) / 2, (N - h) / 2, w, h);
+      if (dark) { g.fillStyle = 'rgba(26,36,80,.55)'; g.fillRect(0, 0, N, N); }
+      g.restore(); g.lineWidth = 7; g.strokeStyle = dark ? '#333c58' : '#59626c'; g.stroke();
+      var u = c.toDataURL('image/webp', 0.9); return u.indexOf('data:image/webp') === 0 && u.length < 200000 ? u : c.toDataURL('image/png');
+    };
+    D.mark = { day: make(false), night: make(true) }; dirty = true; preview();
+  }
+  function readMark(file) {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return say('사진이나 그림 파일(PNG, JPG)을 골라 주세요.', true);
+    if (file.size > 15e6) return say('파일이 너무 커요. 15MB보다 작은 그림을 골라 주세요.', true);
+    var im = new Image(), u = URL.createObjectURL(file);
+    im.onload = function () { // 큰 그림은 먼저 줄여 둬요
+      var k = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); src = c; zoom = 100; drawMark(); show(); say('마크를 넣었어요. 크기를 맞춰 보세요.');
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); say('그림을 열지 못했어요. 다른 파일로 해 주세요.', true); };
+    im.src = u;
+  }
+
+  var STEPS = [
+    ['종류', function () {
+      put('<h2>어떤 학교인가요?</h2><p>쓰는 기능과 학년이 달라져요.</p>' + [['school', '특수학교', '초등부터 전공과까지 있는 특수학교예요.'], ['class', '초등학교 특수학급', '초등학교 안에 있는 특수학급이에요.']].map(function (m) { return '<button class="pick" data-m="' + m[0] + '" aria-pressed="' + (D.model === m[0]) + '"><b>' + m[1] + '</b><span>' + m[2] + '</span></button>'; }).join(''));
+      each('.pick', 'click', function (el) { if (D.model !== el.dataset.m) { D.model = el.dataset.m; D.bell = J.bellDefault(D.model); if (D.neis) { D.neis = null; D.name = ''; D.place = null; } found = null; dirty = true; preview(); } show(); });
+    }],
+    ['건물', function () {
+      put('<h2>우리 학교와 닮은 건물을 골라요</h2><p>오른쪽 그림에서 바로 볼 수 있어요.</p><div id="pics">' + Object.keys(KIT.pics).map(function (k) { return '<button data-k="' + k + '" aria-pressed="' + (D.tpl === k) + '"><img loading="lazy" alt="" src="' + plate(k) + '">' + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>');
+      each('#pics button', 'click', function (el) { D.tpl = el.dataset.k; dirty = true; preview(); [].forEach.call($('pics').children, function (b) { b.setAttribute('aria-pressed', b === el); }); });
+    }],
+    ['마크', function () {
+      put('<h2>학교 마크를 넣어요</h2><p>건물 동그라미에 들어가요. 마크가 없으면 건너뛰어도 돼요.</p><div id="drop"><b>여기에 그림을 끌어다 놓거나</b><button class="btn" id="choose">그림 고르기</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>' +
+        (src ? '<div class="row block"><label for="zoom"><b>마크 크기</b></label><input type="range" id="zoom" min="50" max="180" value="' + zoom + '"></div>' : '') + (D.mark ? '<div class="row block"><button class="btn" id="clear">마크 빼기</button></div>' : '') + '<p class="say" role="status"></p>');
+      var d = $('drop'); $('choose').onclick = function () { $('file').click(); }; $('file').onchange = function () { readMark(this.files[0]); };
+      ['dragover', 'dragleave', 'drop'].forEach(function (n) { d.addEventListener(n, function (e) { e.preventDefault(); d.classList.toggle('on', n === 'dragover'); if (n === 'drop') readMark(e.dataTransfer.files[0]); }); });
+      if ($('zoom')) $('zoom').oninput = function () { zoom = +this.value; drawMark(); };
+      if ($('clear')) $('clear').onclick = function () { D.mark = null; src = null; dirty = true; preview(); show(); };
+    }],
+    ['종 시간', function () {
+      var G = J.GROUPS[D.model], b = D.bell[group], num = function (k, t, u) { return '<label class="f">' + t + '<span><input type="number" data-n="' + k + '" value="' + b[k] + '"> ' + u + '</span></label>'; };
+      put('<h2>종 치는 시간을 맞춰요</h2><p>학년마다 점심이 다르면 따로 정할 수 있어요.</p><div class="row" style="margin-bottom:18px">' + ['low', 'high'].map(function (k) { return '<button class="btn" data-g="' + k + '" aria-pressed="' + (group === k) + '">' + G[k] + '</button>'; }).join('') + '</div><div class="row" style="gap:16px">' +
+        '<label class="f">등교<input type="time" data-t="arrive" value="' + b.arrive + '"></label><label class="f">1교시 시작<input type="time" data-t="start" value="' + b.start + '"></label>' + num('len', '수업', '분') + num('rest', '쉬는 시간', '분') + num('lunch', '점심', '분') +
+        '<label class="f">점심은<select data-n="after">' + [2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (+b.after === n ? ' selected' : '') + '>' + n + '교시 뒤</option>'; }).join('') + '</select></label></div>' +
+        '<div class="block"><h3>마지막 교시</h3><div class="row">' + '월화수목금'.split('').map(function (d, i) { return '<label class="f">' + d + '<select data-d="' + (i + 1) + '">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return '<option' + (+b.last[i + 1] === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div></div><p class="say" role="status"></p><div id="rows"></div>');
+      var rows = function () { var p = J.bellProblem(b); say(p, true); $('rows').innerHTML = p ? '' : '<table>' + J.bellRows(b).map(function (r) { return '<tr' + (r.kind === 'lunch' ? ' class="lunch"' : '') + '><td>' + r.label + '</td><td>' + r.from + ' ~ ' + r.to + '</td></tr>'; }).join('') + '</table>'; dirtyNav(); };
+      each('[data-g]', 'click', function (el) { group = el.dataset.g; show(); });
+      each('[data-t]', 'input', function (el) { b[el.dataset.t] = el.value; dirty = true; rows(); });
+      each('[data-n]', 'input', function (el) { b[el.dataset.n] = el.value === '' ? null : +el.value; dirty = true; rows(); });
+      each('[data-d]', 'change', function (el) { b.last[el.dataset.d] = +el.value; dirty = true; rows(); }); rows();
+    }],
+    ['급식·날씨', function () {
+      put('<h2>학교를 찾으면 급식과 날씨가 맞춰져요</h2><p>급식은 나이스에서, 날씨는 학교가 있는 시·군·구로 받아요.</p><form class="row" id="find"><input type="text" id="q" maxlength="30" placeholder="학교 이름" aria-label="학교 이름" value="' + esc(D.neis ? D.neis.name : '') + '"><button class="btn go">찾기</button></form><p class="say" role="status"></p><div id="list"></div>' +
+        '<div class="block"><h3>상황판에 쓸 이름</h3><div class="row"><input type="text" id="name" maxlength="14" aria-label="상황판에 쓸 이름" value="' + esc(shown()) + '"></div></div>' +
+        '<div class="block"><h3>날씨 위치</h3><div class="row"><select id="sido" aria-label="시·도"><option value="">시·도</option>' + Object.keys(REG).map(function (k) { return '<option' + (D.place && D.place.sido === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><select id="gu" aria-label="시·군·구"></select></div></div>');
+      var list = function () {
+        if (!found) return; var ok = found.filter(function (r) { return J.fits(D.model, r.kind); });
+        $('list').innerHTML = ok.map(function (r) { return '<button class="pick" data-c="' + r.code + '" aria-pressed="' + !!(D.neis && D.neis.code === r.code) + '"><b>' + esc(r.name) + '</b><span>' + esc(r.addr) + '</span></button>'; }).join('');
+        each('#list .pick', 'click', function (el) {
+          var r = ok.filter(function (x) { return x.code === el.dataset.c; })[0], p = J.placeOf(r.addr, REG);
+          D.neis = { atpt: r.atpt, code: r.code, name: r.name }; D.name = J.shortName(r.name); D.place = p; dirty = true; preview(); show();
+          say(p ? r.name + '로 맞췄어요. 날씨는 ' + p.sido + ' ' + p.gu + '예요.' : r.name + '로 맞췄어요. 날씨 위치는 아래에서 골라 주세요.');
+        });
+      };
+      var gus = function () { var k = $('sido').value; $('gu').innerHTML = '<option value="">시·군·구</option>' + (REG[k] || []).map(function (r) { return '<option' + (D.place && D.place.sido === k && D.place.gu === r[0] ? ' selected' : '') + '>' + r[0] + '</option>'; }).join(''); };
+      $('find').onsubmit = function (e) {
+        e.preventDefault(); var q = $('q').value.trim(), me = ++asked; if (q.length < 2) return say('학교 이름을 두 글자 넘게 적어 주세요.', true);
+        say('찾고 있어요…'); $('list').innerHTML = '';
+        fetch(J.searchUrl(q)).then(function (r) { return r.json(); }).then(J.schools).catch(function () { return null; }).then(function (rs) {
+          if (me !== asked || !$('list')) return; if (!rs) return say('나이스에 물어보지 못했어요. 잠시 뒤 다시 해 주세요.', true);
+          found = rs; list(); var n = $('list').children.length;
+          say(n ? '우리 학교를 눌러 주세요. 다섯 곳까지만 나와요.' : rs.length ? '찾은 학교가 ' + (D.model === 'school' ? '특수학교' : '초등학교') + '가 아니에요. 이름을 더 길게 적거나 처음 단계에서 종류를 바꿔 주세요.' : '그런 이름의 학교가 없어요. 이름을 다시 봐 주세요.', !n);
+        });
+      };
+      $('name').oninput = function () { D.name = this.value.trim(); dirty = true; preview(); };
+      $('sido').onchange = function () { D.place = null; dirty = true; gus(); if ($('gu').options.length === 2) { $('gu').selectedIndex = 1; $('gu').onchange(); } };
+      $('gu').onchange = function () { var k = $('sido').value, g = this.value, r = (REG[k] || []).filter(function (x) { return x[0] === g; })[0]; D.place = r ? { sido: k, gu: r[0], lat: r[1], lon: r[2] } : null; dirty = true; };
+      gus(); list();
+    }],
+    ['저장', function () {
+      var c = J.apply(CARD, D, KIT), G = J.GROUPS[D.model], bad = badBell();
+      var bell = function (k) { var r = J.bellRows(D.bell[k]).filter(function (x) { return x.kind === 'lunch'; })[0]; return G[k] + ': 1교시 ' + D.bell[k].start + (r ? ', 점심 ' + r.from : ''); };
+      put('<h2>이대로 저장할까요?</h2><p>이 기기에만 저장돼요. 다른 기기와 다른 학교는 바뀌지 않아요.</p><dl><dt>종류</dt><dd>' + c.modelLabel + '</dd><dt>이름</dt><dd>' + esc(c.boardName) + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd><dt>종 시간</dt><dd>' + (bad ? '다시 봐 주세요' : bell('low') + '<br>' + bell('high')) + '</dd><dt>급식</dt><dd>' + (D.neis ? esc(D.neis.name) : '연습용 급식') + '</dd><dt>날씨</dt><dd>' + esc(c.place) + '</dd></dl><div class="row"><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하고 상황판 보기</button><button class="btn" id="reset">처음으로 되돌리기</button></div><p class="say" role="status"></p>');
+      $('save').onclick = function () { try { localStorage.setItem(KEY, JSON.stringify(D)); dirty = false; location.href = '../'; } catch (e) { say('이 기기에 저장하지 못했어요. 브라우저가 저장을 막았는지 봐 주세요.', true); } };
+      $('reset').onclick = function () { if (this.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} dirty = false; location.reload(); } else { this.dataset.sure = 1; this.textContent = '정말 되돌릴까요? 한 번 더 누르기'; } };
+      if (bad) say('종 시간에 고칠 곳이 있어요. 「종 시간」을 눌러 주세요.', true);
+    }]
+  ];
+  function badBell() { return J.bellProblem(D.bell.low) || J.bellProblem(D.bell.high); }
+  function dirtyNav() { [].forEach.call($('nav').children, function (b, i) { b.classList.toggle('done', i < at && !(i === 3 && badBell())); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
+  function show() { STEPS[at][1](); dirtyNav(); $('back').style.visibility = at ? '' : 'hidden'; $('next').style.visibility = at < STEPS.length - 1 ? '' : 'hidden'; }
+  function go(i) { at = i; show(); scrollTo(0, 0); }
+  $('nav').innerHTML = STEPS.map(function (s, i) { return '<button>' + (i + 1) + '. ' + s[0] + '</button>'; }).join('');
+  [].forEach.call($('nav').children, function (b, i) { b.onclick = function () { go(i); }; });
+  $('back').onclick = function () { go(at - 1); }; $('next').onclick = function () { go(at + 1); };
+  $('day').onclick = function () { night = false; preview(); }; $('night').onclick = function () { night = true; preview(); };
+  addEventListener('beforeunload', function (e) { if (dirty) e.preventDefault(); });
+  preview(); show();
+})();
+</script>
+</body>
+</html>

@@ -55,3 +55,9 @@ export const HOUSES = [
 
 /** 학교 → 쓰는 판. 여기를 고쳐 창고를 한 번 올리면 몇 학교만 먼저 새 판을 써요. */
 export const RINGS = { pilotschool: 'next', pilotclass: 'next' };
+
+/** 학교 설정 창에서 「특수학교용 · 특수학급용」을 바꿀 때 카드에 덮는 칸(주소·저장 칸은 그대로) */
+export const MODEL_PARTS = Object.fromEntries(Object.keys(MODELS).map((m) => {
+  const h = HOUSES.find((x) => x.model === m), pick = ['name', 'short', 'boardName', 'appShort', 'model', 'modelLabel', 'level', 'courses', 'theme', 'classFallback', 'specialClass', 'bell'];
+  return [m, Object.fromEntries(pick.filter((k) => h[k] !== undefined).map((k) => [k, h[k]]))];
+}));
