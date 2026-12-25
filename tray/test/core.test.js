@@ -108,6 +108,7 @@ ok(C.penWidth(C.traceLayout('임연수카레구이'), 2) === C.penWidth(LW, 2), 
 ok(C.DOTW_KEY === 'jm-tray.dotw' && C.DOT_WIDTHS.length === 3 && C.DOT_WIDTHS[0].k === 1 && C.DOT_WIDTHS[1].k > C.DOT_WIDTHS[2].k && C.DOT_WIDTHS[1].k < 1, '점선 굵기 3단계');
 ok([null, '', '3', '-1', '1.5', 'x'].every(v => C.parseDotW(v) === 1) && C.parseDotW('0') === 0 && C.parseDotW('2') === 2, '점선 굵기 저장값');
 const st3 = [{ p: 1 }, { p: 2 }, { p: 3 }]; ok(C.undoStroke(st3).length === 2 && C.undoStroke(st3)[1] === st3[1] && st3.length === 3 && C.undoStroke([]).length === 0 && C.undoStroke(null).length === 0, '한 획 지우기(원본은 그대로)');
+ok(C.parseLine(null) === 0 && C.parseLine('x') === 0 && C.parseLine('solid') === 1, '글자 테두리: 기본 점선, 실선 기억');
 ok(C.parseFont(null) === 0 && C.parseFont('x') === 0 && C.FONTS[C.parseFont('batang')].n === '바탕', '글자체: 기본 바른펜, 저장값 읽기');
 // 지우개: 문지른 자리만 지우고 남은 부분은 조각으로(원본은 그대로) · 조각은 한 획으로 되돌리기
 {
