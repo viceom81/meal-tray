@@ -1,7 +1,10 @@
 name: 상황판 창고 보내기
-# 손으로 누를 때만 돌아요(Actions → 상황판 창고 보내기 → Run workflow). 정문·배봉초의 지금 주소(GitHub Pages)는 건드리지 않아요. 설명: docs/school-store.md
+# main 에 합쳐질 때마다 시범학교에 저절로 보내요(배봉초에서 고친 특수학급 화면이 시범 특수학급에 빠지지 않게). 모두에게 보내기·되돌리기는 손으로 누를 때만(Actions → 상황판 창고 보내기 → Run workflow). 정문·배봉초의 지금 주소(GitHub Pages)는 건드리지 않아요. 설명: docs/school-store.md
 # 필요한 비밀값(저장소 Settings → Secrets): CF = 클라우드플레어 열쇠(권한은 「Cloudflare Pages 편집」 하나만). 계정 번호를 못 찾으면 CLOUDFLARE_ACCOUNT_ID 도.
 on:
+  push:
+    branches: [main]
+    paths: [weather/**, tray/**, calendar/**, timetable/**, special/**, hangul/**, clock/**, services/**, ws/**, vendor/**, photos/**, photos_food/**, index.html, photos*.json, tools/store/**]
   workflow_dispatch:
     inputs:
       what:
@@ -19,7 +22,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF || secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GITHUB_TOKEN: ${{ github.token }}
-      WHAT: ${{ inputs.what }}
+      WHAT: ${{ inputs.what || '시범에 저절로 보내기' }}
       STORE: jigu-store
     steps:
       - uses: actions/checkout@v4
