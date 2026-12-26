@@ -41,5 +41,3 @@ html[data-school="baebong"] #classPlate .cp-tap { background: #FFF; }
 /* ④ 전광판 오른쪽 끝: 「달력 눌러요」 */
 .led-hint { --tap-fs: 22px; height: 36px; }
 .led-hint svg { display: none; }
-html.jm-newsboard .led-hint { --tap-fs: 19px; height: 28px; background: #FFF; color: var(--tap-ink); box-shadow: none; padding: .16em .5em .16em .2em; }
-html.jm-newsboard .led-hint .lh-more { display: none; }
