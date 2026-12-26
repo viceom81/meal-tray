@@ -62,7 +62,7 @@ await pg.tap(F('w-1')); await pg.tap('[data-s="mood"]'); check(await pg.n('.fbd-
 await pg.tap(F('w-1')); await pg.tap('[data-s="lvl"]'); check(await pg.n('.fhb-tcard') === 3, '(g) 수준과 할 일'); await pg.tap('[data-fhb="tsave"]'); check(await pg.n('.fst-bar') === 1, '(g) 저장 → 이어서 고치기');
 await pg.tap(F('w-1')); await pg.tap('[data-s="hub"]'); check(await pg.n('.fbd-mine.fbd-edit') === 1, '(g) 시간표와 칸'); await pg.tap('[data-fhb="ed-off"]'); check(await pg.n('.fst-bar') === 1, '(g) 다 고쳤어요 → 이어서 고치기');
 await pg.tap(F('w-5')); await pg.tap('[data-s="off"]'); check(await pg.n('.fst-ln') === 4, '(g) 오늘 안 와요');
-await pg.tap('[data-ftd="view-day"]'); check(await pg.n('.ftd-phe') === 6 && await pg.n('.fbd-chg') === 6, '(h) 오늘 하루에도 연필'); await pg.tap('[data-ftd="stu-1-3"]'); check(/3교시/.test(await pg.txt('.fst-ps .fbd-on')) && await pg.n('.fst-mine .fst-plus') === 1, '(h) 교시의 친구를 누르면 그 교시 공부 정하기'); await pg.tap('[data-fhb="ed-off"]'); await pg.tap('[data-ftd="view-now"]');
+await pg.tap('[data-ftd="view-day"]'); check(await pg.n('.ftd-phe') === 6 && await pg.n('.fbd-chg') === 4, '(h) 오늘 하루에도 연필'); await pg.tap('[data-ftd="stu-1-3"]'); check(/3교시/.test(await pg.txt('.fst-ps .fbd-on')) && await pg.n('.fst-mine .fst-plus') === 1, '(h) 교시의 친구를 누르면 그 교시 공부 정하기'); await pg.tap('[data-fhb="ed-off"]'); await pg.tap('[data-ftd="view-now"]');
 check(await pg.evaluate(() => !Object.values(JSON.parse(localStorage.getItem('jm-weather.flag.start')).d).some((v) => v.c)), '(j) 고치는 동안 ✓ 는 안 바뀜');
 await pg.tap('[data-ftd="ed-off"]'); check(await pg.n('.fst-bar') === 0 && await pg.n('.fst-e') === 0, '(a) 다 고쳤어요');
 await pg.evaluate(() => { JMFlagToday.close(); JMFlagKit.unlock(); JMFlagHub.open(JMFlag.room(), 2); }); await pg.waitForTimeout(700); await pg.tap('[data-hold="edit"]');
@@ -71,7 +71,18 @@ check(await pg.evaluate(() => !/우주별/.test(localStorage.getItem('jm-weather
 // (k) 수업이 끝난 뒤나 다른 날: 우리 교실 칸의 「공부 정하기」, 친구를 누르면 그 교시 공부
 await pg.go('18:30'); await pg.evaluate(() => { const r = JMFlag.room(), s = JSON.parse(localStorage.getItem('jm-weather.flag.slots') || '{"s":{},"ok":{}}'); s.s[r + '|0'] = [{ p: 'plan' }, { p: 'meal' }, null, null, null, null]; localStorage.setItem('jm-weather.flag.slots', JSON.stringify(s)); }); await pg.today();
 check(/공부 정하기/.test(await pg.txt('.ftd-slots')) && !/활동 이어/.test(await pg.txt('.ftd-slots')), '(k) 「활동 이어 하기」 자리에 「공부 정하기」'); await pg.screenshot({ path: OUT + '/3-끝난뒤.png' });
-await pg.tap('.ftd-slots [data-hold]'); check(await pg.n('.fst-set') === 0, '(k) 짧게 누르면 안 열림'); await pg.locator('.ftd-slots [data-hold]').hover(); await pg.mouse.down(); await pg.waitForTimeout(1150); await pg.mouse.up(); await pg.waitForTimeout(700); check(await pg.n('.fst-set') === 1 && await pg.n('.fbd-donebar:visible') === 0, '(k) 꾹 → 공부 정하기'); await pg.tap('[data-k="__back"]'); check(await pg.n('.ftd-wrap') === 1, '(k) 뒤로 → 우리 교실');
+await pg.evaluate(() => JMFlagKit.lock()); await pg.tap('[data-ftd="slot-0"]'); check(await pg.n('.fst-set') === 1 && await pg.n('.fbd-donebar:visible') === 0, '(k) 공부 정하기: 한 번 누르면 바로'); await pg.tap('[data-k="__back"]'); check(await pg.n('.ftd-wrap') === 1, '(k) 뒤로 → 우리 교실');
 await pg.evaluate(() => JMFlagKit.lock()); await pg.tap('[data-ftd="stu-2-3"]'); check(/3교시/.test(await pg.txt('.fst-ps .fbd-on')) && await pg.n('.fst-look button.fst-s') === 0 && await pg.n('.fst-set1') === 1, '(k) 친구를 누르면 그 교시 공부와 「공부 정하기」'); await pg.screenshot({ path: OUT + '/4-친구.png' });
 await pg.evaluate(() => JMFlagKit.unlock()); await pg.tap('.fst-set1'); await pg.tap('[data-fhb="fse-s-2-3-0"]'); await pg.tap('[data-s="n6"]'); await pg.tap('[data-fhb="ed-off"]'); check(/만들기/.test(await pg.txt('.fst-look')), '(k) 바로 정해짐');
+// (l) 우리 교실 칸을 선생님이 넣고 빼고 바꿔요
+const S = '.ftd-slots ', names = () => pg.locator(S + '.fbd-s b').allInnerTexts(), put0 = (a) => pg.evaluate((v) => { const o = { s: {}, ok: {} }; if (v) o.s[JMFlag.room() + '|0'] = v; localStorage.setItem('jm-weather.flag.slots', JSON.stringify(o)); JMFlagKit.lock(); }, a);
+await put0(null); await pg.today(); check((await names()).join() === '공부 정하기,하루 열기,급식,오늘 날짜,날씨', '(l) 처음 칸: 엉덩이 쿵 없이 다섯 ' + await names());
+const hb = pg.locator(S + '[data-hold="edit"]'); await hb.hover(); await pg.mouse.down(); await pg.waitForTimeout(1150); await pg.mouse.up(); await pg.waitForTimeout(700);
+check(await pg.n(S + '.fbd-del') === 4 && await pg.n(S + '.fbd-chg') === 4 && await pg.n(S + '.fbd-add') === 1, '(l) 「칸 바꾸기」 → 네 칸에 빼기·연필, 빈칸 하나'); await pg.screenshot({ path: OUT + '/5-칸바꾸기.png' });
+await pg.tap('[data-ftd="slot-0"]'); check(await pg.n('.fbd-ov') === 0 && await pg.n(S + '[data-ftd="slotx-0"]') === 0, '(l) 공부 정하기는 뺄 수 없음');
+await pg.tap('[data-ftd="slotx-2"]'); check(!/급식/.test((await names()).join()) && await pg.n(S + '.fbd-add') === 2, '(l) 급식 빼기');
+await pg.tap('[data-ftd="slot-5"]'); check(await pg.n('.fbd-ov [data-p="p:study"]') === 0, '(l) 고르는 목록에 공부 정하기는 없음'); await pg.tap('[data-p="p:move"]'); await pg.tap('[data-ftd="slot-1"]'); await pg.tap('[data-p="p:calm"]'); await pg.tap('[data-ftd="ed-off"]');
+check((await names()).join() === '공부 정하기,쉬어 가기,오늘 날짜,날씨,몸 풀기', '(l) 넣기와 바꾸기 ' + await names()); await pg.screenshot({ path: OUT + '/6-바꾼뒤.png' });
+await put0(['move', 'meal', 'calm', 'plan', 'weather', 'song'].map((p) => ({ p }))); await pg.today(); check((await names()).join() === '공부 정하기,몸 풀기,급식,쉬어 가기,날씨,엉덩이 쿵', '(l) 예전에 바꿔 둔 칸은 그대로 두고 공부 정하기만 맨 앞 ' + await names());
+await put0(['move', 'meal', 'calm', 'words', 'weather', 'song'].map((p) => ({ p }))); await pg.today(); check((await names())[0] === '공부 정하기' && (await names()).length === 6, '(l) 공부 정하기가 없던 판에도 생김');
 await b.close(); console.log(fails.length ? '\n실패 ' + fails.length + '개' : '\n모두 통과'); process.exit(fails.length ? 1 : 0);

@@ -223,9 +223,9 @@
     if (k === 'ed-off') { if (hub.from) { act('back'); return; } hub.ed = false; render(); return; }
     if ((m = /^tt-(\d+)$/.exec(k))) { G.JMFlagDayTT.edit({ r: hub.r, no: hub.no, p: +m[1] }); return; }
     if ((m = /^wt-(\d)-(\d+)$/.exec(k))) { var wd = nowD(); G.JMFlagDayTT.edit({ r: hub.r, no: hub.no, p: +m[2], d: new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() - ((wd.getDay() + 6) % 7) + 7 * (hub.wk || 0) + +m[1]) }); return; } // 저장하면 'jm-flag-tt' 로 다시 그려요
+    if (hub.ed && /^slotx?-/.test(k)) { G.JMFlagSlots.tapEd({ r: hub.r, no: hub.no, done: render }, k); return; }
     if ((m = /^slot-(\d+)$/.exec(k))) {
-      var sr = hub.r, sn = hub.no, o = { r: sr, no: sn, i: +m[1], done: render };
-      if (hub.ed) { G.JMFlagSlots.pick(o); return; }
+      var sr = hub.r, sn = hub.no, o = { r: sr, no: sn, i: +m[1] };
       o.back = function () { G.JMFlagHub.open(sr, sn); }; o.todo = function () { G.JMFlagHub.open(sr, sn, 'todo'); };
       close(); G.JMFlagSlots.run(o); return;
     }

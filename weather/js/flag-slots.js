@@ -7,7 +7,7 @@
  *   프로그램 id: 아래 OWN(특수학급 활동) 또는 등록부(js/activities.js JMActivities)
  * 인터넷 주소: 하루 열기와 같은 검사(JMDayOpen.parseSite)·같은 안전한 창(ds.progOf). 주소에 학생 정보를 붙이지 않아요.
  * ✓: 「다 했어요」를 누르면 붙어요(그날만).
- * API: window.JMFlagSlots { html({ r, no, n, sub, ed, attr }), run({ r, no, i, back, todo }), pick({ r, no, i, done }), watch(back), forget(r, no) }
+ * API: window.JMFlagSlots { html({ r, no, n, sub, ed, attr }), run({ r, no, i, back, todo }), pick({ r, no, i, done }), tapEd({ r, no, done }, 열쇠), watch(back), forget(r, no) }
  */
 (function (G) {
   'use strict';
@@ -26,7 +26,7 @@
   function tool(id) { return function (o, back) { return G.JMFlagTools.open(id, o.no ? o.r : null, o.no, { back: back }); }; }
   var OWN = {
     todo: { n: '내 할 일', ic: 'todo', solo: 1, f: function (o) { o.todo(); return true; } },
-    study: { n: '공부 정하기', ic: 'steps', all: 1, hold: 1, f: function (o, back) { return G.JMFlagStart.setup({ back: back }); } }, // 선생님이 꾹 눌러 열어요
+    study: { n: '공부 정하기', ic: 'steps', all: 1, fix: 1, f: function (o, back) { return G.JMFlagStart.setup({ back: back }); } }, // 한 번 누르면 바로 열려요. 우리 교실 첫 칸에 늘 있어요(뺄 수 없어요)
     plan: { n: '활동 이어 하기', ic: 'steps', all: 1, f: function (o, back) { return G.JMFlagPlan.open({ back: back }); } },
     lesson: { n: '활동 모음', ic: 'split', f: function (o, back) { return G.JMFlagLesson.open({ no: o.no, back: back }); } },
     words: { n: '배울 말', ic: 'words', sub: '국어', f: act('words') }, count: { n: '수 놀이', ic: 'count', sub: '수학', f: act('count') },
@@ -40,7 +40,7 @@
   };
   // 공부를 다 하고 하는 것(js/flag-start.js 보상 칸에만 보여요) — 화면 밖에서 하는 활동이라 그림만 있어요
   [['rmusic', '음악 듣기'], ['rdraw', '그림 그리기'], ['rblock', '블록 놀이'], ['rwalk', '산책하기'], ['rrest', '쉬기'], ['rtoy', '좋아하는 놀이']].forEach(function (x) { OWN[x[0]] = { n: x[1], ic: x[0], rw: 1, f: function () { return false; } }; });
-  var DEF = { R: ['rmusic', 'rdraw', 'rblock', 'rwalk', 'rrest', 'rtoy'], me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['study', 'dayopen', 'meal', 'calendar', 'weather', 'song'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 활동 이어 하기(js/flag-plan.js)
+  var DEF = { R: ['rmusic', 'rdraw', 'rblock', 'rwalk', 'rrest', 'rtoy'], me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['study', 'dayopen', 'meal', 'calendar', 'weather'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 활동 이어 하기(js/flag-plan.js)
   function reg() { return G.JMActivities ? G.JMActivities.list().filter(function (e) { return !OWN[e.id] && !G.JMActivities.why(e); }) : []; }
   function regIcon(f) { var ds = DO() && DO().ds; return ds ? '<img src="' + esc(ds.V(ds.ic + f)) + '" alt="" draggable="false">' : LINK; }
   /** 칸 → { n, ic, sub, open(o, back) } | null(지금 쓸 수 없는 칸) */
@@ -51,7 +51,7 @@
       return { n: v.n || p.name, ic: v.t === 'gal' ? regIcon('btn_gallery.svg') : LINK, sub: v.sub || '', net: 1, open: function () { return p.open() !== false; } };
     }
     var w = OWN[v.p], sub = v.sub == null ? (w && w.sub) || '' : v.sub;
-    if (w) return { n: w.n, ic: w.img ? regIcon(w.img) : A.icon(w.ic), sub: sub, own: !w.out, rw: w.rw, hold: w.hold, todo: v.p === 'todo', open: w.f };
+    if (w) return { n: w.n, ic: w.img ? regIcon(w.img) : A.icon(w.ic), sub: sub, own: !w.out, rw: w.rw, fix: w.fix, todo: v.p === 'todo', open: w.f };
     var e = G.JMActivities && G.JMActivities.get(v.p); if (!e || G.JMActivities.why(e)) return null;
     return { n: e.short || e.name, ic: regIcon(e.icon), sub: sub, card: e.card, closeSel: e.closeSel, open: function () { return e.open() !== false; } };
   }
@@ -65,10 +65,17 @@
   function day() { return KT.ymd(KT.realNow()).replace(/-/g, ''); }
   function slots(r, no) {
     var a = data().s[r + '|' + no]; if (!Array.isArray(a)) a = (DEF[no] || (no ? DEF.me : DEF.all)).map(function (p) { return { p: p }; });
-    if (!no) a = a.map(function (v) { return v && v.p === 'plan' ? { p: 'study' } : v; }); // 우리 교실 칸의 「활동 이어 하기」 자리는 「공부 정하기」가 대신해요(활동 이어 하기는 활동 모음과 「선생님」 서랍에 있어요)
+    if (!no) a = withStudy(a);
     a = a.slice(0, N); while (a.length < N) a.push(null); return a;
   }
+  /** 우리 교실 칸: 「공부 정하기」는 늘 첫 칸이에요. 예전에 넣어 둔 「활동 이어 하기」 자리도 이것이 대신해요(활동 이어 하기는 활동 모음과 「선생님」 서랍에 있어요) */
+  function withStudy(a) {
+    var had = 0; a = a.slice(0, N).filter(function (v) { var y = v && (v.p === 'study' || v.p === 'plan'); if (y) had++; return !y; });
+    if (!had && a.length >= N) { var e = a.indexOf(null); a.splice(e < 0 ? N - 1 : e, 1); } // 여섯 칸이 다 찼으면 빈칸부터, 없으면 마지막 칸이 자리를 내줘요
+    return [{ p: 'study' }].concat(a);
+  }
   function setSlot(r, no, i, v) {
+    if (!no && !i) return; // 「공부 정하기」 자리는 바꾸지 않아요
     var o = data(), a = slots(r, no); a[i] = v; o.s[r + '|' + no] = a;
     var k = day() + '|' + r + '|' + no; if (o.ok[k]) o.ok[k] = o.ok[k].filter(function (x) { return x !== i; });
     put(o);
@@ -82,14 +89,15 @@
 
   // ───── 칸 그리기 ─────
   function match(a, b) { var t = T(); return !!(a && b && (a === b || (t && t.subjectMatch && t.subjectMatch(a, b)))); }
-  function html(o) { // o = { r, no, n:칸 수, sub:지금 과목, ed:바꾸는 중, attr:'data-fhb' }
+  function html(o) { // o = { r, no, n:칸 수, sub:지금 과목, ed:바꾸는 중, del:「빼기」 단추도(slotx-번호), attr:'data-fhb' }
     var a = slots(o.r, keyOf(o)), ok = o.ed || (KT.view().guest && !o.key) ? [] : done(o.r, keyOf(o)), h = '', nth = 0;
     for (var i = 0; i < o.n; i++) {
       var x = info(a[i]);
       if (!x) { if (o.ed) h += '<button type="button" class="fbd-s fbd-add" ' + o.attr + '="slot-' + i + '">' + (o.num ? (i + 1) + '번 채우기' : '칸 채우기') + '</button>'; continue; } // 빈 칸은 학생에게 보이지 않아요
-      nth++; var hot = o.num ? o.next === i : !o.ed && match(x.sub, o.sub), tag = o.num ? (hot ? '지금 할 것' : '') : hot ? '지금 ' + o.sub + ' 시간' : x.sub, on = ok.indexOf(i) >= 0;
-      h += '<button type="button" class="fbd-s' + ' fbd-k' + i + (hot ? ' fbd-hot' : '') + '" ' + (x.hold && !o.ed ? 'data-hold="slot-' + i + '"' : o.attr + '="slot-' + i + '"') + ' aria-label="' + esc(x.n) + (hot ? ', ' + esc(tag) : '') + (on ? ', 했어요' : '') + (o.ed ? ', 누르면 바꿔요' : '') + '" style="--i:' + i + '"><span class="fbd-stx">' + (o.num ? '<i class="fbd-num">' + (o.ed ? i + 1 : nth) + '</i>' : '') + '<b>' + esc(x.n) + '</b>' + (x.hold && !o.ed ? '<small class="fbd-hk">' + G.JMFlagTeacher.LOCK + '꾹</small>' : '') + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</span>' +
-        '<span class="fbd-ic">' + x.ic + '</span>' + (hot && o.no ? '<span class="fbd-peek" aria-hidden="true">' + KT.charH(o.r, o.no) + '</span>' : '') + (on ? '<span class="fbd-stamp" aria-hidden="true">' + STAR + '</span>' : '') + (o.ed ? '<i class="fbd-chg">' + KT.PEN + '</i>' : '') + '</button>';
+      nth++; var at = h.length, fix = x.fix && !o.key, hot = o.num ? o.next === i : !o.ed && match(x.sub, o.sub), tag = o.num ? (hot ? '지금 할 것' : '') : hot ? '지금 ' + o.sub + ' 시간' : x.sub, on = ok.indexOf(i) >= 0;
+      h += '<button type="button" class="fbd-s' + ' fbd-k' + i + (hot ? ' fbd-hot' : '') + '" ' + o.attr + '="slot-' + i + '"' + ' aria-label="' + esc(x.n) + (hot ? ', ' + esc(tag) : '') + (on ? ', 했어요' : '') + (!o.ed ? '' : fix ? ', 늘 있는 칸이에요' : ', 누르면 바꿔요') + '" style="--i:' + i + '"><span class="fbd-stx">' + (o.num ? '<i class="fbd-num">' + (o.ed ? i + 1 : nth) + '</i>' : '') + '<b>' + esc(x.n) + '</b>' + (fix && o.ed ? '<small>늘 있어요</small>' : '') + (tag ? '<small>' + esc(tag) + '</small>' : '') + '</span>' +
+        '<span class="fbd-ic">' + x.ic + '</span>' + (hot && o.no ? '<span class="fbd-peek" aria-hidden="true">' + KT.charH(o.r, o.no) + '</span>' : '') + (on ? '<span class="fbd-stamp" aria-hidden="true">' + STAR + '</span>' : '') + (o.ed && !fix ? '<i class="fbd-chg">' + KT.PEN + '</i>' : '') + '</button>';
+      if (o.ed && o.del) h = h.slice(0, at) + '<div class="fbd-sw">' + h.slice(at) + (fix ? '' : '<button type="button" class="fbd-del" ' + o.attr + '="slotx-' + i + '" aria-label="' + esc(x.n) + ' 빼기">빼기</button>') + '</div>';
     }
     return '<div class="fbd-sl fbd-n' + o.n + '">' + (h || '<p class="fbd-none">선생님이 칸을 채우면 여기에 나와요.</p>') + '</div>';
   }
@@ -152,6 +160,11 @@
   // ───── 칸 채우기(선생님) ─────
   var ov = null, onKey = null;
   function closePick() { if (!ov) return; ov.remove(); ov = null; D.removeEventListener('keydown', onKey, true); }
+  function tapEd(o, k) { // 고치는 동안 칸을 눌렀을 때: slot-번호 = 바꾸기, slotx-번호 = 바로 빼기
+    var m = /^slot(x?)-(\d+)$/.exec(k); if (!m) return false; o.i = +m[2];
+    if (!o.no && !o.i) KT.toast('공부 정하기는 늘 있는 칸이에요'); else if (m[1]) { setSlot(o.r, o.no, o.i, null); o.done(); } else pick(o);
+    return true;
+  }
   function pick(o) {
     closePick();
     var cur = slots(o.r, keyOf(o))[o.i], x = info(cur), sub = x ? x.sub : null, tab = cur && cur.t === 'site' ? 'net' : 'our', lab = null, err = '';
@@ -162,7 +175,7 @@
     function paint() {
       var h;
       if (tab === 'our') {
-        h = '<h4>특수학급 활동</h4><div class="fbd-pks">' + Object.keys(OWN).filter(function (k) { return k !== 'plan' && (o.no || !OWN[k].solo) && !(OWN[k].all && (o.no || o.key)) && (!OWN[k].rw || o.key === 'R'); }).sort(function (a, b) { return (OWN[b].rw || 0) - (OWN[a].rw || 0); }).map(function (k) { return tile('p:' + k, info({ p: k }).ic, OWN[k].n, cur && cur.p === k); }).join('') + '</div>' +
+        h = '<h4>특수학급 활동</h4><div class="fbd-pks">' + Object.keys(OWN).filter(function (k) { return k !== 'plan' && !OWN[k].fix && (o.no || !OWN[k].solo) && !(OWN[k].all && (o.no || o.key)) && (!OWN[k].rw || o.key === 'R'); }).sort(function (a, b) { return (OWN[b].rw || 0) - (OWN[a].rw || 0); }).map(function (k) { return tile('p:' + k, info({ p: k }).ic, OWN[k].n, cur && cur.p === k); }).join('') + '</div>' +
           '<h4>상황판 프로그램</h4><div class="fbd-pks">' + reg().map(function (e) { return tile('p:' + e.id, regIcon(e.icon), e.short || e.name, cur && cur.p === e.id); }).join('') + '</div>';
       } else if (tab === 'lab') {
         h = !lab ? '<p>불러오는 중이에요…</p>' : lab.length ? '<div class="fbd-pks">' + lab.map(function (e, i) { return tile('l:' + i, e.v.t === 'gal' ? regIcon('btn_gallery.svg') : LINK, e.n); }).join('') + '</div>' : '<p>지금은 에이랩 목록을 받을 수 없어요.</p>';
@@ -200,5 +213,5 @@
     paint(); var f = ov.querySelector('[data-p="x"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  G.JMFlagSlots = { N: N, info: function (r, key, i) { return info(slots(r, key)[i]); }, html: html, run: run, pick: pick, watch: watch, usable: usable, done: done, resetDone: resetDone, forget: forget };
+  G.JMFlagSlots = { N: N, info: function (r, key, i) { return info(slots(r, key)[i]); }, html: html, run: run, pick: pick, tapEd: tapEd, watch: watch, usable: usable, done: done, resetDone: resetDone, forget: forget };
 })(window);
