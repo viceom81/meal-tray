@@ -19,10 +19,10 @@ eq(C.decorate([{ text: '오늘 체육대회가 있어요' }], '안내').length, 
 eq(C.decorate(date, ''), date, '안내 없으면 그대로');
 ok(C.decorate(null, 'x') === null, 'null 안전');
 eq([C.fitFont(38, 20, s => s > 30), C.fitFont(38, 20, () => false), C.fitFont(38, 20, () => true)], [30, 38, 20], '글자 크기 줄이기');
-eq(C.dateShort(new Date(2026, 11, 8)), '12/8(화)', '좁은 판 날짜'); eq(C.clockLines(new Date(2026, 11, 8, 12, 0)), ['오후', '12:00'], '좁은 판 시계');
+eq([C.copies(1000, 900), C.copies(500, 900), C.copies(10, 900), C.copies(0, 900)], [1, 2, 12, 1], '짧은 소식 이어 붙이기'); eq([C.flowSec(700), C.flowSec(3500)], [20, 50], '흐르는 시간');
 eq([C.next(0, 3), C.next(2, 3), C.next(0, 0)], [1, 0, 0], '다음 칸');
 // 학교 프로필: 배봉만 newsBoard, 정문은 없음
 const load = (id) => { const c = { window: {} }; vm.runInNewContext(readFileSync(ROOT + 'schools/' + id + '.js', 'utf8'), c); return c.window.JM_SCHOOLS[id]; };
-eq(load('baebong').newsBoard, { name: '배봉 소식', style: 'wall', rect: { x: 8, y: 386, w: 100, h: 356 }, hideNeon: true, mode: 'flow' }, '배봉 프로필 newsBoard');
+eq(load('baebong').newsBoard, { name: '배봉 소식', hideNeon: true, mode: 'flow' }, '배봉 프로필 newsBoard');
 ok(load('jeongmun').newsBoard === undefined, '정문 프로필에는 newsBoard 없음');
 console.log('news-board: ' + n + ' 통과');
