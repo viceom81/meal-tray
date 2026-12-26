@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   var KT = G.JMFlagKit; if (!KT) return;
-  var D = G.document, esc = KT.esc;
+  var D = G.document, esc = KT.esc, A = G.JMFlagActs;
   function RT() { return G.JMFlagRoutine; }
   function need(r) { var su = G.JMFlagSetup, a = []; if (su && su.isDone) for (var i = 1; i <= KT.count(r); i++) if (!su.isDone(r, i)) a.push(i); return a; }
   function bell() { var s = G.JMBellSet ? G.JMBellSet.status() : ''; return s === 'none' || s === 'stale' ? s : ''; }
@@ -22,15 +22,18 @@
     function end() { ov.remove(); D.removeEventListener('keydown', key, true); }
     function key(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); end(); } }
     function b(k, t, s) { return '<button type="button" class="fbd-di" data-d="' + k + '"><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</button>'; }
+    function top(k, ic, t, s) { return '<button type="button" class="fbd-dt" data-d="' + k + '"><span>' + A.icon(ic) + '</span><b>' + t + '</b><small>' + s + '</small></button>'; }
     function sw(k, t, s, on) { return '<button type="button" class="fbd-di" data-d="v-' + k + '" role="switch" aria-checked="' + on + '"><b>' + t + '</b><small>' + s + '</small><i class="ftd-sw' + (on ? ' ftd-on' : '') + '" aria-hidden="true"></i></button>'; }
-    function paint() {
+    function sec(t, h) { return '<h4>' + t + '</h4><div class="fbd-dg">' + h + '</div>'; }
+    function paint() { // 위: 지금 쓸 것 세 가지를 크게 · 아래: 가끔 쓰는 것
       var v = KT.view(), nd = need(r), bl = bell(), nm = o.no ? esc(KT.label(r, o.no)) : '';
-      ov.innerHTML = '<div class="fbd-dr"><header><h3>선생님</h3><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-d="lock">' + LOCK + '잠그기</button><button type="button" class="fbd-pill" data-back data-d="x">닫기</button></header><div class="fbd-scroll">' +
+      ov.innerHTML = '<div class="fbd-dr' + (o.no ? ' fbd-dmini' : '') + '"><header><h3>선생님</h3><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-d="lock">' + LOCK + '잠그기</button><button type="button" class="fbd-pill" data-back data-d="x">닫기</button></header><div class="fbd-scroll">' +
         (nd.length || bl ? '<h4>아직 안 한 일</h4><div class="fbd-dj">' + nd.map(function (i) { return '<button type="button" data-d="need-' + i + '"><span>' + KT.charH(r, i) + '</span>' + esc(KT.label(r, i)) + ' 정하기</button>'; }).join('') + (bl ? '<button type="button" data-d="bell">' + (bl === 'none' ? '시정표 확인하기' : '바뀐 시정표 확인하기') + '</button>' : '') + '</div>' : '') +
-        (o.no ? '<h4>' + nm + '</h4><div class="fbd-dg">' + b('lvl', '수준과 할 일', '칸 수, 오늘 할 일') + b('mood', '마음 기록', '일주일, 한 달, 모아 보기') + b('stu', '캐릭터와 반', '별칭, 일주일 시간표') + b('slots', '칸 바꾸기', '프로그램, 인터넷 주소') + '</div>' : '') +
-        '<h4>오늘</h4><div class="fbd-dg">' + b('board', '시간표 고치기', '누르면 바로 바뀌어요') + b('off', '오늘 안 오는 친구', '결석, 행사') + b('stars', '칭찬 별 주기', '누르면 별 하나') + b('pick', '친구 뽑기', '모두 한 번씩') + '</div>' +
-        '<h4>수업 준비</h4><div class="fbd-dg">' + b('start', '단계 정하기', '공부 단계 수, 보상') + b('plan', '수업 순서', '활동을 차례대로') + (o.no ? '' : b('slots', '칸 바꾸기', '프로그램, 인터넷 주소')) + b('paper', '담임께 드리는 한 장', '시간표, 들고 다니는 카드') + b('note', '알림장', '인쇄해서 나눠요') + '</div>' +
-        '<h4>화면</h4><div class="fbd-dg">' + sw('nomood', '마음 보이기', '첫 화면에 기분과 이유', !v.nomood) + sw('guest', '손님 화면', '별칭과 기록을 가려요', v.guest) + sw('calm', '차분한 화면', '움직임과 소리를 줄여요', v.calm) + b('room', '교실 설정', '교실, 친구 수, 종합표') + '</div></div></div>';
+        '<h4>지금 쓸 것</h4><div class="fbd-dts">' + top('start', 'steps', '이 시간 공부 정하기', '단계와 보상') + top('stars', 'star', '칭찬 별 주기', '누르면 별 하나') + top('off', 'home', '오늘 안 오는 친구', '결석, 행사') + '</div>' +
+        (o.no ? sec(nm, b('lvl', '수준과 내 할 일') + b('slots', '칸 바꾸기') + b('mood', '마음 기록') + b('stu', '캐릭터와 반')).replace('fbd-dg', 'fbd-dg fbd-d4') : '') +
+        sec('수업', b('plan', '활동 이어 하기', '차례대로 하나씩') + b('pick', '친구 뽑기', '모두 한 번씩') + b('board', '시간표 고치기', '바로 바뀌어요') + (o.no ? '' : b('slots', '우리 교실 칸', '프로그램, 주소')) + b('note', '알림장', '인쇄해서 나눠요') + b('paper', '담임께 한 장', '시간표, 카드')) +
+        sec('화면', sw('nomood', '마음 보이기', '첫 화면에 기분', !v.nomood) + sw('guest', '손님 화면', '별칭을 가려요', v.guest) + sw('calm', '차분한 화면', '움직임과 소리', v.calm) + b('room', '교실 설정', '교실, 친구 수') + b('file', '설정 파일', '보관하기, 불러오기')) +
+        '</div>' + KT.footClose('data-d="x"') + '</div>';
     }
     function out(fn) { end(); o.leave(); fn(); }
     ov.addEventListener('click', function (e) {
@@ -51,6 +54,7 @@
       else if (k === 'stars') out(function () { stars({ back: o.back }); });
       else if (k === 'pick') out(function () { pick({ back: o.back }); });
       else if (k === 'start') out(function () { G.JMFlagStart.setup({ back: o.back }); });
+      else if (k === 'file') { end(); G.JMFlagFile.open(); }
       else if (k === 'plan') out(function () { G.JMFlagPlan.open({ back: o.back }); });
       else if (k === 'paper') out(function () { G.JMFlagPaper.open({ back: o.back }); });
       else if (k === 'note') out(function () { G.JMFlagPaper.note({ back: o.back, no: 0 }); });

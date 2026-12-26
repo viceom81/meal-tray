@@ -7,9 +7,9 @@
  *      수준 1·2·3에 따라 2·4·6장. 누르면 크게 보여 주고 낱말로 소리 내요(별칭은 소리에 넣지 않아요).
  *   2) 먼저-다음(ft): 「먼저 ○○ → 다음 ○○」 두 카드와 줄어드는 그림 시계(1·3·5·10분).
  *      시계는 1초마다 조금씩 줄기만 해요(깜빡임 없음). 끝나면 종소리 한 번과 「다 됐어요! 이제 ○○」.
- *   3) 단계 카드(steps): 할 일을 작은 그림 단계로(손 씻기·수업 준비·정리하기·화장실·급식 준비 + 선생님이 만든 것).
+ *   3) 순서 그림 카드(steps): 할 일을 작은 그림 단계로(손 씻기·수업 준비·정리하기·화장실·급식 준비 + 선생님이 만든 것).
  *      한 번에 한 단계만 크게 보여 주고 「했어요」를 누르면 다음 단계. 위에 단계 점이 보여요.
- * 저장(이 기기에만): jm-weather.flag.tools = { mine: [ { t: 이름, s: [단계…] } ] } — 선생님이 만든 단계 카드만(이름 없음).
+ * 저장(이 기기에만): jm-weather.flag.tools = { mine: [ { t: 이름, s: [단계…] } ] } — 선생님이 만든 순서 그림 카드만(이름 없음).
  * 인터넷 요청 없음. 움직임은 지금 카드가 천천히 커졌다 작아지는 정도(3초에 한 번) · prefers-reduced-motion 이면 멈춰요.
  * API: window.JMFlagTools { open(kind, r, no, {back}) → true, close() } — back 은 닫을 때 부를 함수(오늘 우리 교실로 돌아가기)   kind = 'choice' | 'ft' | 'steps' | 'menu'
  */
@@ -43,7 +43,7 @@
   var FIRST = [['✏️', '공부'], ['📘', '국어'], ['🔢', '수학'], ['🧹', '정리'], ['🍽️', '급식'], ['🧼', '손 씻기'], ['🏫', '우리 반 수업'], ['📝', '할 일']];
   var THEN = WANT.concat([['🍪', '간식'], ['💻', '컴퓨터'], ['⭐', '칭찬 별']]);
   var MINS = [1, 3, 5, 10];
-  // 단계 카드 기본 묶음(새로 쓴 낱말과 그림 문자)
+  // 순서 그림 카드 기본 묶음(새로 쓴 낱말과 그림 문자)
   var TASKS = [
     { ic: '🧼', t: '손 씻기', s: [['🚰', '물을 틀어요'], ['🧴', '비누를 묻혀요'], ['👐', '손을 문질러요'], ['💧', '물로 헹궈요'], ['🧻', '손을 닦아요']] },
     { ic: '🎒', t: '수업 준비', s: [['📘', '책을 꺼내요'], ['✏️', '필통을 꺼내요'], ['🪑', '자리에 앉아요'], ['👀', '선생님을 봐요']] },
@@ -65,7 +65,7 @@
     return head('수업 도구') + '<div class="ftl-body"><div class="ftl-grid ftl-n3">' +
       '<button type="button" class="ftl-card" data-ftl="k-choice"><span class="ftl-ic">🗂️</span><span class="ftl-t">고르기판</span><small>말하고 싶은 것·하고 싶은 것</small></button>' +
       '<button type="button" class="ftl-card" data-ftl="k-ft"><span class="ftl-ic">⏳</span><span class="ftl-t">먼저-다음</span><small>그림 시계로 남은 시간</small></button>' +
-      '<button type="button" class="ftl-card" data-ftl="k-steps"><span class="ftl-ic">🪜</span><span class="ftl-t">단계 카드</span><small>한 단계씩 따라 해요</small></button>' +
+      '<button type="button" class="ftl-card" data-ftl="k-steps"><span class="ftl-ic">🪜</span><span class="ftl-t">순서 그림 카드</span><small>한 단계씩 따라 해요</small></button>' +
       '</div></div>';
   }
   function vChoice() {
@@ -109,10 +109,10 @@
   function vSteps() {
     var all = allTasks();
     if (ts.task == null) {
-      return head('단계 카드') + '<div class="ftl-body"><div class="ftl-grid ftl-n6">' + all.map(function (x, i) {
+      return head('순서 그림 카드') + '<div class="ftl-body"><div class="ftl-grid ftl-n6">' + all.map(function (x, i) {
         return '<button type="button" class="ftl-card ftl-cc" data-ftl="task-' + i + '"><span class="ftl-ic">' + x.ic + '</span><span class="ftl-t">' + esc(x.t) + '</span><small>' + x.s.length + '단계</small></button>';
       }).join('') + '</div>' +
-      (ts.make ? mkForm() : '<button type="button" class="ftl-chip ftl-make" data-hold="make">선생님: 새 단계 카드 만들기 <small>꾹</small><i class="ftl-fill" aria-hidden="true"></i></button>') + '</div>';
+      (ts.make ? mkForm() : '<button type="button" class="ftl-chip ftl-make" data-hold="make">선생님: 새 순서 그림 카드 만들기 <small>꾹</small><i class="ftl-fill" aria-hidden="true"></i></button>') + '</div>';
     }
     var tk = all[ts.task], i = ts.si || 0, fin = i >= tk.s.length;
     var dots = tk.s.map(function (_, k) { return '<i class="ftl-dot' + (k < i ? ' ftl-ok' : (k === i ? ' ftl-cur' : '')) + '" aria-hidden="true">' + (k < i ? '✓' : k + 1) + '</i>'; }).join('');
@@ -128,7 +128,7 @@
   }
   function mkForm() {
     var rows = ''; for (var i = 0; i < 6; i++) rows += '<input class="ftl-in" data-si="' + i + '" type="text" maxlength="14" placeholder="' + (i + 1) + '단계' + (i < 2 ? '' : ' (빈칸이면 빼요)') + '" aria-label="' + (i + 1) + '단계">';
-    return '<div class="ftl-mk" role="group" aria-label="새 단계 카드 만들기"><b>새 단계 카드 · 실명은 쓰지 마세요</b><input class="ftl-in ftl-mkt" id="ftlMkT" type="text" maxlength="10" placeholder="이름(예: 양치하기)" aria-label="카드 이름">' +
+    return '<div class="ftl-mk" role="group" aria-label="새 순서 그림 카드 만들기"><b>새 순서 그림 카드 · 실명은 쓰지 마세요</b><input class="ftl-in ftl-mkt" id="ftlMkT" type="text" maxlength="10" placeholder="이름(예: 양치하기)" aria-label="카드 이름">' +
       '<div class="ftl-mkrows">' + rows + '</div><div class="ftl-row"><button type="button" class="ftl-go" data-ftl="msave">저장</button><button type="button" class="ftl-chip" data-ftl="mcancel">닫기</button></div></div>';
   }
 
@@ -165,7 +165,7 @@
     if ((m = /^min-(\d+)$/.exec(k))) { ts.mins = +m[1]; ts.end = 0; clearInterval(tick); render(); return; }
     if (k === 'start') { ts.end = Date.now() + (ts.mins || 3) * 60000; say('먼저 ' + FIRST[ts.f || 0][1]); render(); startTick(); return; }
     if (k === 'stop') { ts.end = 0; clearInterval(tick); render(); return; }
-    // 단계 카드
+    // 순서 그림 카드
     if ((m = /^task-(\d+)$/.exec(k))) { ts.task = +m[1]; ts.si = 0; var t0 = allTasks()[ts.task]; if (t0) say(t0.s[0][1]); render(); return; }
     if (k === 'snext') { ts.si = (ts.si || 0) + 1; var tk = allTasks()[ts.task]; if (tk && ts.si < tk.s.length) say(tk.s[ts.si][1]); else say('다 했어요'); render(); return; }
     if (k === 'sback') { ts.si = Math.max(0, (ts.si || 0) - 1); render(); return; }

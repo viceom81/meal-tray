@@ -6,8 +6,8 @@
  *   - 지금 여기: 지금 이 교실에 있는 친구와 끝나는 시각. 친구마다 자기 학년 종(js/flag-kit.js)으로 정해요. 5분 전이 되면 걸어가는 그림과 짧은 소리. 옆의 반 명패는 끝나고 갈 우리 반이에요.
  *   - 오늘 누가 와요: 교시마다 이 교실에 오는 친구와 과목. 우리 교실 마음: 오늘 고른 표정만(누구 것인지 안 써요). 우리 교실 칸: 다 같이 쓰는 6칸(js/flag-slots.js).
  *   - 상황판 첫 화면을 보고 있어도 5분 전에 위쪽에 작은 알림이 떠요(방학·주말·날짜를 바꿔 볼 때는 안 떠요).
- *   - 「선생님」(꾹) 서랍(js/flag-teacher.js): 시간표 고치기(js/flag-board.js) · 칸 바꾸기 · 칭찬 별 · 친구 뽑기 · 수업 순서 · 오늘 안 오는 친구 · 담임 선생님께 드리는 한 장(js/flag-paper.js) · 우리 교실 마음 보이기 · 손님 화면 · 차분한 화면
- *   - 친구를 누르면 그 친구 화면(js/flag-hub.js)이 열려요. 오늘 일과를 한 친구는 ★가 보여요.
+ *   - 「선생님」(꾹) 서랍(js/flag-teacher.js): 시간표 고치기(js/flag-board.js) · 칸 바꾸기 · 칭찬 별 · 친구 뽑기 · 활동 이어 하기 · 오늘 안 오는 친구 · 담임 선생님께 드리는 한 장(js/flag-paper.js) · 우리 교실 마음 보이기 · 손님 화면 · 차분한 화면
+ *   - 친구를 누르면 그 친구 화면(js/flag-hub.js)이 열려요. 「교실 들어오기」를 다 한 친구는 ★가 보여요.
  *   - 「우리 반 다녀올게요」를 누른 친구는 흐리게 보여요(기존 저장 jm-weather.flag.away 를 읽기만 해요).
  *   - 설정이 덜 된 친구와 시정표 확인은 「선생님」 단추에 「할 일 n」으로 보이고, 서랍에서 바로 열어요.
  *   - 「오늘 안 오는 친구」: 행사·결석 날 오늘만 빼요. 주간 시간표는 그대로예요.
@@ -81,10 +81,7 @@
   }
 
   // ───── 지금 여기(곧 가요 포함) · 오늘 누가 와요 · 우리 교실 마음 · 우리 교실 칸 ─────
-  function ring(left, total) { // 남은 시간 동그라미(1분에 한 번 줄어요)
-    var c = 2 * Math.PI * 26, f = Math.max(0, Math.min(1, left / Math.max(1, total)));
-    return '<span class="ftd-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="ftd-ring-b"/><circle cx="32" cy="32" r="26" class="ftd-ring-f" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><b>' + left + '</b><small>분</small></span>';
-  }
+  function ring(left, total) { return KT().ring(left, total); } // 남은 시간 동그라미(js/flag-kit.js)
   function person(r, x, cls, sub) {
     var nm = label(r, x.no), aw = isAway(r, x.no) && (cls === 'here' || cls === 'go');
     return '<button type="button" class="ftd-p ftd-p-' + cls + (aw ? ' ftd-away' : '') + (cls === 'here' && !aw ? ' ftd-bob' : '') + '" data-ftd="stu-' + x.no + '" style="--i:' + x.no + '" aria-label="' + esc(nm) + (aw ? ', 지금 우리 반에 있어요' : '') + ', 누르면 화면이 열려요">' +
@@ -170,8 +167,8 @@
         '<div class="ftd-title"><b>오늘 우리 교실</b>' + dateBar(at, dateTxt, r) + '</div>' +
         '<div class="ftd-sp fbd">' + (ppl.length ? '<div class="fbd-seg ftd-seg" role="group" aria-label="무엇을 볼까요">' + [['now', ppl[0].soon ? '다음 시간' : '이 시간'], ['day', '오늘 하루']].map(function (x) { return '<button type="button" class="fbd-gb' + ((now1 ? 'now' : 'day') === x[0] ? ' fbd-on' : '') + '" data-ftd="view-' + x[0] + '" aria-pressed="' + ((now1 ? 'now' : 'day') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + (st.flash ? '<span class="ftd-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
         (st.slots ? '<button type="button" class="ftd-alt ftd-main" data-ftd="ed-off">다 바꿨어요</button>' : '') +
-        (!st.offEdit && !st.slots && G.JMFlagLesson ? '<button type="button" class="ftd-alt ftd-main" data-ftd="lesson" aria-label="수업 활동 열기">수업</button>' : '') +
-        '<span class="fbd">' + (now1 ? '<button type="button" class="fbd-pill fbd-lock fst-lk" data-hold="steps" aria-label="단계 정하기, 꾹 눌러서 열어요">단계 정하기</button> ' : '') + G.JMFlagTeacher.btn(r) + '</span>' +
+        (!st.offEdit && !st.slots && G.JMFlagLesson ? '<button type="button" class="ftd-alt ftd-main" data-ftd="lesson" aria-label="활동 모음 열기">활동 모음</button>' : '') +
+        '<span class="fbd">' + (now1 ? '<button type="button" class="fbd-pill fbd-lock fst-lk" data-hold="steps" aria-label="이 시간 공부 정하기, 꾹 눌러서 열어요">' + G.JMFlagTeacher.LOCK + '<span>공부 정하기</span></button> ' : '') + G.JMFlagTeacher.btn(r) + '</span>' +
         KT().homeBtn('data-ftd="close"') +
       '</div>' +
       body + offH;
@@ -193,7 +190,7 @@
       if (st.slots) { G.JMFlagSlots.pick({ r: r, no: 0, i: +m[1], done: render }); return; }
       close(); G.JMFlagSlots.run({ r: r, no: 0, i: +m[1], back: reopen }); return;
     }
-    if (k === 'lesson' && G.JMFlagLesson) { close(); G.JMFlagLesson.open({ back: reopen }); return; } // 수업 활동(js/flag-lesson.js), 닫으면 이 화면으로
+    if (k === 'lesson' && G.JMFlagLesson) { close(); G.JMFlagLesson.open({ back: reopen }); return; } // 활동 모음(js/flag-lesson.js), 닫으면 이 화면으로
     if (k === 'day-prev') { goDay(stepDay(-1)); return; }
     if (k === 'day-next' || k === 'day-mon') { goDay(stepDay(1)); return; }
     if (k === 'day-fri') { goDay(stepDay(-1)); return; }
@@ -207,7 +204,8 @@
     }
   }
   function holdDone(k) { // 「선생님」(js/flag-teacher.js 서랍)
-    var r = F().room(); KT().unlock(); st.slots = false; render();
+    var r = F().room(); if (k.slice(0, 4) === 'fst-') { G.JMFlagStart.act(k, { r: r, paint: render, leave: close, back: reopen, held: true }); return; } // 함께 쓰는 판을 덮는 보상은 선생님이 열어 줘요
+    KT().unlock(); st.slots = false; render();
     if (k === 'steps') { close(); G.JMFlagStart.setup({ back: reopen }); return; }
     if (k === 'teacher') G.JMFlagTeacher.open({ r: r, no: 0, leave: close, back: reopen, paint: render, slots: function () { st.slots = true; render(); } });
   }
@@ -250,7 +248,7 @@
       var h = e.target.closest && e.target.closest('[data-hold]');
       if (h) {
         if (held) { held = false; return; }
-        if (KT().unlocked()) { chime(); holdDone(h.getAttribute('data-hold')); } else KT().toast('선생님 단추예요. 꾹(1초 넘게) 눌러야 열려요');
+        if (KT().unlocked()) { chime(); holdDone(h.getAttribute('data-hold')); } else KT().toast(h.getAttribute('data-msg') || '선생님 단추예요. 꾹(1초 넘게) 눌러야 열려요');
         return;
       }
       var dl = e.target.closest && e.target.closest('.ftd-dtxt');
@@ -273,7 +271,7 @@
     (D.getElementById('ui') || D.body).appendChild(root);
     onKey = function (e) { if (e.key === 'Escape' && !D.querySelector('.fbd-ov')) { e.stopPropagation(); act('back'); } };
     D.addEventListener('keydown', onKey, true);
-    render();
+    render(); KT().hush();
     var first = root.querySelector('.fst-turn, .ftd-p, .ftd-chip') || root.querySelector('[data-ftd="lesson"]') || root.querySelector('button');
     if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
     return true;
@@ -281,7 +279,7 @@
 
   G.addEventListener('jm-bell-set', function () { if (root && st) { st.flash = '시정표를 저장했어요'; render(); } });
 
-  G.addEventListener('jm-flag-tt', function () { if (root && st && !st.offEdit && !holdT) render(); });
+  ['jm-flag-tt', 'jm-flag-start'].forEach(function (ev) { G.addEventListener(ev, function () { if (root && st && !st.offEdit && !holdT) render(); }); });
 
   // ───── 시간이 흐르면: 1분마다 다시 그리고, 5분 전에 한 번 알려요 ─────
   var lastMin = '', told = {};

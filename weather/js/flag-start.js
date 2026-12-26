@@ -3,14 +3,20 @@
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js (정문은 받지 않아요). 그리는 곳: 「오늘 우리 교실」(js/flag-today.js)의 첫 화면.
  * 친구마다 한 줄(1~3명은 큰 카드): 누가 왔나 → 오늘 기분과 이유 → 이 시간 공부(단계) → 끝나면 하고 싶은 것.
- *   단계를 누르면 ✓ 하나, ✓ 를 누르면 하나 취소. 모두 ✓ 면 고른 보상을 보여 주고, 바로 열거나(프로그램·주소) 남은 시간 그림과 함께 놀아요.
- * 선생님(꾹): 「단계 정하기」에서 교시마다 친구별 단계 수(1~8)·단계 이름·보상 6칸·보상 시간을 정해요.
+ *   지금 할 단계를 누르면 ✓ 하나, ✓ 를 누르면 하나 취소. 뒤 단계를 먼저 누르면 지금 할 단계가 흔들려서 알려 줘요.
+ *   같은 자리를 잇달아 눌러도 한 번만 세요(js/flag-kit.js hush). 네 명부터는 누른 친구 줄이 커져요.
+ * 모두 ✓ 면 고른 보상: 여럿이 쓰는 중이면 그 친구 줄 안에서 남은 시간 그림이 줄어들고, 혼자이거나 다 같이면 크게 보여요.
+ *   판을 덮는 프로그램·주소 보상은 다른 친구가 있으면 선생님이 꾹 눌러 열어요. 노는 시간은 남은 수업 시간을 넘지 않아요.
+ *   끝나는 때를 저장해서 새로고침해도 이어져요. 하던 공부가 남은 친구 줄은 쉬는 시간까지 남아요.
+ * 선생님(꾹): 「이 시간 공부 정하기」에서 교시마다 친구별 단계 수(1~8)·단계 이름·보상 6칸·보상 시간을 정해요. 안 정하면 과목에 맞는 그림 단계 3개예요.
  *   교시마다 「친구마다 따로 / 다 같이」를 골라요. 「다 같이」는 주제 하나와 단계 한 벌을 함께 쓰고, 보상은 같이 하나 또는 각자 골라요.
  * 저장(이 기기에만): jm-weather.flag.start = { m: 보상 분, s: { "방|번호|과목": { n: 단계 수, t: [단계 이름] },
  *     "방|0|요일-교시": { on: 다 같이 1, h: 주제, n, t, own: 보상 각자 1 } }, (친구 번호 0 = 다 같이)
- *   d: { "YYYYMMDD|방|번호|교시": { c: ✓ 수, z: 보상 칸, got: 1 } } } — d 는 그날만. 별칭은 저장하지 않아요. 보상 칸은 jm-weather.flag.slots 의 「방|R」.
+ *   d: { "YYYYMMDD|방|번호|교시": { c: ✓ 수, z: 보상 칸, e: 노는 시간이 끝나는 때, a: 노는 시간(밀리초), got: 1 } } } — d 는 그날만. 별칭은 저장하지 않아요. 보상 칸은 jm-weather.flag.slots 의 「방|R」.
  *   마음·이유는 js/flag-routine.js 와 같은 자리. 인터넷 요청은 새로 없어요.
- * API: window.JMFlagStart { people(r), html(r, 목록), act(열쇠, ctx), setup({ back }), forget(r, no) }
+ * 소리: 물음과 단계 이름만 읽어요(소리를 끄면 안 읽어요). 별칭은 말하지 않아요. 고른 기분 이름은 전처럼 js/flag-routine.js 가 읽어요.
+ * API: window.JMFlagStart { people(r), html(r, 목록), strip(r, no) 친구 화면용 한 줄, act(열쇠, ctx), setup({ back }), forget(r, no), sheet(…) }
+ *   이벤트 'jm-flag-start': 노는 시간이 시작되거나 끝나서 다시 그려야 할 때
  */
 (function (G) {
   'use strict';
@@ -18,6 +24,8 @@
   var D = G.document, esc = KT.esc, K = 'jm-weather.flag.start', MAX = 8, DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   function RT() { return G.JMFlagRoutine; }
   var NAMES = [['듣기', 'listen'], ['읽기', 'story'], ['쓰기', 'write'], ['말하기', 'talk'], ['세기', 'count'], ['문제 풀기', 'math'], ['만들기', 'rblock'], ['그리기', 'rdraw'], ['몸으로 하기', 'move'], ['같이 하기', 'pair'], ['놀이', 'rtoy'], ['정리하기', 'tidy']];
+  var DEFS = [[/국어|한글/, ['듣기', '읽기', '쓰기']], [/수학/, ['듣기', '세기', '문제 풀기']], [/영어/, ['듣기', '말하기', '같이 하기']], [/미술/, ['듣기', '그리기', '정리하기']], [/체육|건강|안전/, ['듣기', '몸으로 하기', '정리하기']], [/음악/, ['듣기', '말하기', '같이 하기']], [/실과|창의|창체|동아리/, ['듣기', '만들기', '정리하기']], [/생활/, ['듣기', '같이 하기', '정리하기']], [/사회|과학|도덕/, ['듣기', '읽기', '같이 하기']]]; // 선생님이 아직 안 정한 과목의 단계
+  function defs(sub) { var x = DEFS.filter(function (q) { return q[0].test(sub || ''); })[0]; return (x ? x[1] : ['듣기', '같이 하기', '정리하기']).slice(); }
   var TOPICS = ['만들기', '요리', '주제 공부', '놀이', '몸 놀이', '생일잔치'];
   var WHY_IC = ['pair', 'story', 'body', 'home', 'dots'];
   var CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -30,7 +38,7 @@
     var t = y8(KT.realNow()), v = y8(KT.now()); Object.keys(o.d).forEach(function (k) { var y = k.slice(0, 8); if (y !== t && y !== v) delete o.d[k]; });
     KT.wr(K, Object.keys(o.s).length || Object.keys(o.d).length || o.m !== 5 ? o : null);
   }
-  function plan(r, no, sub) { var v = data().s[r + '|' + no + '|' + (sub || '')] || {}, n = v.n >= 1 && v.n <= MAX ? v.n : 3; return { n: n, t: (v.t || []).slice(0, n) }; }
+  function plan(r, no, sub) { var v = data().s[r + '|' + no + '|' + (sub || '')] || {}, n = v.n >= 1 && v.n <= MAX ? v.n : 3; return { n: n, t: (v.t || (v.n ? [] : defs(no ? sub : ''))).slice(0, n) }; }
   function putPlan(r, no, sub, v) { var o = data(); o.s[r + '|' + no + '|' + (sub || '')] = v; put(o); }
   function rkey(r, no, p) { return y8(KT.now()) + '|' + r + '|' + no + '|' + p; }
   function rec(r, no, p) { return data().d[rkey(r, no, p)] || {}; }
@@ -43,13 +51,21 @@
   function chars(r, no, p) { return no ? KT.charH(r, no) : '<span class="fst-all">' + who0(r, p).slice(0, 6).map(function (i) { return '<span>' + KT.charH(r, i) + '</span>'; }).join('') + '</span>'; }
   function subj(r, no, p) { return G.JMFlagDayTT.subject(r, no, p); }
 
-  /** 지금 이 교실에 있는 친구, 없으면 바로 다음에 오는 친구 [{ no, p, s, soon }] · 오늘 올 친구가 없으면 [] */
+  /** 하던 공부나 노는 시간이 남았나요(쉬는 시간에도 줄을 남길지) */
+  function unfinished(r, no, p) {
+    var g = group(r, p), c = rec(r, g.on ? 0 : no, p).c || 0, q = rec(r, g.on && !g.own ? 0 : no, p);
+    return (c > 0 || q.z != null || !!q.e) && !(c >= planAt(r, g.on ? 0 : no, p).n && q.got);
+  }
+  /** 지금 이 교실에 있는 친구, 없으면 바로 다음에 오는 친구 [{ no, p, s, soon, over }] · 오늘 올 친구가 없으면 []. over: 쉬는 시간인데 하던 것이 남은 친구 */
   function people(r) {
     var at = KT.now(), now = KT.mins(at), here = [], come = [];
     for (var no = 1; no <= KT.count(r); no++) {
       if (KT.off(r, no)) continue;
-      var s = KT.stateOf(r, no, at); if (['here', 'go', 'soon', 'later'].indexOf(s.k) < 0) continue;
-      var v = KT.visitsOn(r, no, at), row = KT.rows(r, no, at).filter(function (x) { return x.period && v.indexOf(x.period) >= 0 && x.e > now; })[0]; if (!row) continue;
+      var s = KT.stateOf(r, no, at), v = KT.visitsOn(r, no, at), all = KT.rows(r, no, at), mine = all.filter(function (x) { return x.period && v.indexOf(x.period) >= 0; });
+      var last = mine.filter(function (x) { return x.e <= now; }).pop();
+      if (s.k !== 'none' && last && now < KT.core.span(all, last.period).n && unfinished(r, no, last.period)) { here.push({ no: no, p: last.period, s: s, over: true }); continue; }
+      if (['here', 'go', 'soon', 'later'].indexOf(s.k) < 0) continue;
+      var row = mine.filter(function (x) { return x.e > now; })[0]; if (!row) continue;
       (s.k === 'here' || s.k === 'go' ? here : come).push({ no: no, p: row.period, s: s, soon: !(s.k === 'here' || s.k === 'go') });
     }
     if (here.length) return here;
@@ -57,129 +73,183 @@
     return come.filter(function (x) { return x.s.stay.s === first; });
   }
 
+  // ───── 노는 시간(끝나는 때를 저장해서 새로고침해도 이어져요) ─────
+  function playing(q) { return !!q.e && !q.got && Date.now() < q.e; }
+  function pie(f) { var a = 2 * Math.PI * Math.max(.0001, Math.min(.9999, f)), x = 50 + 44 * Math.sin(a), y = 50 - 44 * Math.cos(a); return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#E3E6EC" stroke-width="4"/><path d="M50 50V6A44 44 0 ' + (f > .5 ? 1 : 0) + ' 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + 'z" fill="#FF8FA8"/></svg>'; }
+  function pieH(q) { var left = Math.max(0, q.e - Date.now()); return pie(left / q.a) + '<b>' + (left > 60000 ? Math.ceil(left / 60000) + '분' : Math.ceil(left / 1000) + '초') + '</b>'; }
+  /** 놀 수 있는 시간(밀리초): 남은 수업 시간까지, 쉬는 시간이면 쉬는 시간이 끝날 때까지 */
+  function room(r, no, p) {
+    var d = KT.now(), t = KT.mins(d) * 60 + d.getSeconds(), l = no ? [no] : who0(r, p), out = Infinity;
+    l.forEach(function (x) { var sp = KT.core.span(KT.rows(r, x), p); if (sp) out = Math.min(out, (t < sp.e * 60 ? sp.e : sp.n) * 60 - t); });
+    return out * 1000;
+  }
+  function start(r, no, p) {
+    var want = data().m * 60000, all = Math.min(want, room(r, no, p));
+    if (all < 60000) { KT.toast('이제 갈 시간이에요. 다음 시간에 놀아요'); return false; }
+    putRec(r, no, p, function (v) { v.e = Date.now() + all; v.a = all; delete v.got; });
+    if (all < want) KT.toast('수업이 끝날 때까지 ' + Math.floor(all / 60000) + '분 놀아요');
+    beat(); redraw(); return true;
+  }
+  function finish(r, no, p) { putRec(r, no, p, function (v) { v.got = 1; delete v.e; delete v.a; }); }
+  function redraw() { try { G.dispatchEvent(new Event('jm-flag-start')); } catch (e) {} }
+  var tick = 0, big = null; // big: 크게 열어 둔 보상 창
+  function beat() { if (!tick) tick = setInterval(second, 1000); }
+  function second() {
+    var o = data(), n = 0, end = [], hit = false;
+    Object.keys(o.d).forEach(function (k) { var v = o.d[k]; if (!v.e || v.got) return; if (Date.now() < v.e) { n++; return; } if (Date.now() - v.e < 60000) end.push(k); v.got = 1; delete v.e; delete v.a; hit = true; });
+    if (hit) { put(o); if (big) big.end(); redraw(); }
+    if (end.length) { KT.chime(); KT.say('시간이 다 됐어요'); KT.toast(end.map(function (k) { var no = +k.split('|').slice(-2)[0]; return no ? esc(KT.label(KT.room(), no)) : '우리 교실'; }).join(', ') + ' · 노는 시간이 끝났어요'); }
+    D.querySelectorAll('[data-pie]').forEach(function (el) { var v = o.d[el.getAttribute('data-pie')]; if (v && v.e) el.innerHTML = pieH(v); });
+    if (!n) { clearInterval(tick); tick = 0; }
+  }
+
   // ───── 판 그리기 ─────
+  var hot = '', wig = { id: '', t: 0 }, yay = {}; // hot: 마지막에 누른 친구 줄 · wig: 지금 할 단계 흔들기 · yay: 방금 다 한 친구
   function face(k) { return '<span class="fbd-face">' + RT().face(k) + '</span>'; }
   function stepIc(t) { var x = NAMES.filter(function (q) { return q[0] === t; })[0]; return x ? A.icon(x[1]) : ''; }
-  function stepsH(nm, id, pl, c, hot) {
-    var st = '';
+  function stepsH(nm, id, pl, c, on1) {
+    var st = '', w = wig.id === id && Date.now() - wig.t < 900;
     for (var i = 0; i < pl.n; i++) {
       var on = i < c, t = pl.t[i] || '', ic = t ? stepIc(t) : '';
-      st += '<button type="button" class="fst-s' + (on ? ' fst-ok' : '') + (i === c && hot ? ' fst-nx' : '') + '" data-ftd="fst-s-' + id + '-' + i + '" aria-pressed="' + on + '" aria-label="' + esc(nm) + ' ' + (i + 1) + '단계' + (t ? ' ' + esc(t) : '') + (on ? ', 했어요' : '') + '"><span class="fst-c">' + (ic || '<b>' + (i + 1) + '</b>') + (on ? '<i>' + CK + '</i>' : '') + '</span>' + (t ? '<small>' + esc(t) + '</small>' : '') + '</button>';
+      st += '<button type="button" class="fst-s' + (on ? ' fst-ok' : '') + (i === c && on1 ? ' fst-nx' : '') + (i === c && w ? ' fst-wig' : '') + '" data-ftd="fst-s-' + id + '-' + i + '" aria-pressed="' + on + '" aria-label="' + esc(nm) + ' ' + (i + 1) + '단계' + (t ? ' ' + esc(t) : '') + (on ? ', 했어요' : '') + '"><span class="fst-c">' + (ic || '<b>' + (i + 1) + '</b>') + (on ? '<i>' + CK + '</i>' : '') + '</span>' + (t ? '<small>' + esc(t) + '</small>' : '') + '</button>';
     }
     return '<div class="fst-steps" style="--n:' + pl.n + '">' + st + '</div>';
   }
   function workH(p, title, ic, pl, c, steps) { return '<div class="fst-work"><em>' + p + '교시 공부</em><h3>' + ic + '<span>' + esc(title) + '</span><small>' + (c >= pl.n ? '모두 했어요!' : pl.n + '개 중 ' + c + '개 했어요') + '</small></h3>' + steps + '</div>'; }
+  /** 끝나는 때: 줄어드는 동그라미. 곧 갈 때는 가는 반 명패도 */
+  function endH(r, x) {
+    if (x.soon) return '<small>' + KT.hm(x.s.stay.s) + '에 와요</small>';
+    if (x.over) return '<small>쉬는 시간</small>';
+    var sp = KT.core.span(KT.rows(r, x.no), x.p), m = KT.mins(KT.now()); if (!sp || m < sp.s) return '<small>쉬는 시간</small>';
+    return '<small class="fst-end">' + KT.ring(sp.e - m, sp.e - sp.s) + (x.s.k === 'go' ? KT.plate(r, x.no, false) : '<i>' + KT.hm(sp.e) + '까지</i>') + '</small>';
+  }
   function whoH(r, x) {
-    var nm = KT.label(r, x.no);
-    return '<button type="button" class="fst-who" data-ftd="stu-' + x.no + '" aria-label="' + esc(nm) + ' 화면 열기"><span class="fst-ch">' + KT.charH(r, x.no) + '</span><span class="fst-nm">' + (KT.view().guest ? '' : '<b>' + esc(nm) + '</b>') + '<small>' + (x.soon ? KT.hm(x.s.stay.s) + '에 와요' : KT.hm(x.s.stay.e) + '까지') + '</small></span></button>';
+    var nm = KT.label(r, x.no), go = !x.over && x.s.k === 'go';
+    return '<button type="button" class="fst-who' + (go ? ' fst-leave' : '') + '" data-ftd="stu-' + x.no + '" aria-label="' + esc(nm) + (go ? ', 곧 우리 반에 가요' : '') + ', 화면 열기"><span class="fst-ch">' + KT.charH(r, x.no) + '</span><span class="fst-nm">' + (KT.view().guest ? '' : '<b>' + esc(nm) + '</b>') + endH(r, x) + '</span></button>';
   }
   function moodH(r, x) {
     var no = x.no, v = KT.view(), hide = v.guest || v.nomood, m = RT().mood(r, no), y = RT().why(r, no);
     return '<button type="button" class="fst-mood' + (m ? '' : ' fst-turn') + '" data-ftd="fst-m-' + no + '-' + x.p + '" aria-label="' + esc(KT.label(r, no)) + ' 오늘 기분' + (m && !hide ? ', ' + RT().moodName(m) : m ? ', 골랐어요' : ', 눌러서 골라요') + '"><em>오늘 기분</em>' +
       (!m ? '<span class="fbd-face fbd-nof"></span><b>눌러서 골라요</b>' : hide ? '<span class="fst-hid">' + CK + '</span><b>골랐어요</b>' : face(m) + '<b>' + RT().moodName(m) + (y != null ? '<small><span class="fst-yi">' + A.icon(WHY_IC[y]) + '</span>' + esc(RT().WHY[y]) + '</small>' : '') + '</b>') + '</button>';
   }
-  function prizeH(r, no, p, full, ready) { // ready: 마음을 골랐으면 보상 고를 차례
-    var q = rec(r, no, p), z = q.z == null ? null : SL.info(r, 'R', q.z);
-    return '<button type="button" class="fst-prize' + ((!z && ready) || (full && !q.got) ? ' fst-turn' : '') + (full && z ? ' fst-open' : '') + '" data-ftd="fst-z-' + no + '-' + p + '" aria-label="' + (no ? esc(KT.label(r, no)) + ' ' : '다 같이 ') + '끝나면 ' + (z ? esc(z.n) : '하고 싶은 것 고르기') + '"><em>끝나면</em><span class="fst-zi">' + (z ? z.ic : GIFT) + '</span><b>' + (z ? esc(z.n) : '무엇을 할까요?') + (z && full ? '<small>' + (play[r + '|' + no] ? '노는 중' : q.got ? '다 했어요 ★' : '눌러서 시작') + '</small>' : '') + '</b></button>';
+  /** 끝나면 할 것. ready: 마음을 골랐으면 보상 고를 차례 · alone: 이 화면을 혼자 쓰는 중(프로그램도 바로 열어요) */
+  function prizeH(r, no, p, full, ready, alone) {
+    var q = rec(r, no, p), x = q.z == null ? null : SL.info(r, 'R', q.z), on = playing(q), key = 'fst-z-' + no + '-' + p, lock = full && x && !x.rw && !q.got && !alone && !KT.unlocked();
+    return '<button type="button" class="fst-prize' + ((!x && ready) || (full && !q.got && !on) ? ' fst-turn' : '') + (full && x ? ' fst-open' : '') + (on ? ' fst-on' : '') + '" ' + (lock ? 'data-hold="' + key + '" data-msg="친구들이 함께 쓰고 있어요. 선생님이 꾹 눌러 열어 줘요"' : 'data-ftd="' + key + '"') + ' aria-label="' + (no ? esc(KT.label(r, no)) + ' ' : '다 같이 ') + '끝나면 ' + (x ? esc(x.n) : '하고 싶은 것 고르기') + (on ? ', 노는 중' : '') + '"><em>끝나면</em>' +
+      (on ? '<span class="fst-pie" data-pie="' + esc(rkey(r, no, p)) + '">' + pieH(q) + '</span>' : '') + '<span class="fst-zi">' + (x ? x.ic : GIFT) + '</span><b><span class="fst-zn">' + (x ? esc(x.n) : '무엇을 할까요?') + '</span>' + (x && full ? '<small' + (on || q.got ? '' : ' class="fst-st"') + '>' + (on ? '노는 중' : q.got ? '다 했어요 ★' : lock ? G.JMFlagTeacher.LOCK + '선생님께' : '시작하기') + '</small>' : '') + '</b></button>';
   }
-  function lane(r, x) {
-    var no = x.no, sub = subj(r, no, x.p), pl = planAt(r, no, x.p), q = rec(r, no, x.p), c = Math.min(q.c || 0, pl.n), m = !!RT().mood(r, no);
-    return '<section class="fst-ln fbd-t' + KT.theme(r, no) + '" aria-label="' + esc(KT.label(r, no)) + '">' + whoH(r, x) + moodH(r, x) +
-      workH(x.p, sub || '공부', sub ? G.JMFlagDayTT.icon(sub) : '', pl, c, stepsH(KT.label(r, no), no + '-' + x.p, pl, c, m && q.z != null)) + prizeH(r, no, x.p, c >= pl.n, m) + '</section>';
+  function parts(r, x, alone) { // 한 친구의 단계와 보상(다 같이 하는 시간이면 ✓ 는 함께 세요)
+    var no = x.no, g = group(r, x.p), src = g.on ? 0 : no, sub = g.on ? '' : subj(r, no, x.p), pl = planAt(r, src, x.p), q = rec(r, src, x.p), c = Math.min(q.c || 0, pl.n), m = !!RT().mood(r, no), z = g.on && !g.own ? 0 : no;
+    return workH(x.p, g.on ? g.h || '다 같이 공부' : sub || '공부', sub ? G.JMFlagDayTT.icon(sub) : '', pl, c, stepsH(KT.label(r, no), no + '-' + x.p, pl, c, alone || (m && rec(r, z, x.p).z != null))) + prizeH(r, z, x.p, c >= pl.n, m, alone);
   }
+  function lane(r, x, alone) {
+    var no = x.no, id = r + '|' + no, y = yay[id] > Date.now();
+    return '<section class="fst-ln fbd-t' + KT.theme(r, no) + (hot === id ? ' fst-hot' : '') + (y ? ' fst-yay' : '') + '" aria-label="' + esc(KT.label(r, no)) + '">' + whoH(r, x) + moodH(r, x) + parts(r, x, alone) + (y ? fallH() : '') + '</section>';
+  }
+  function fallH() { var st = ''; for (var i = 0; i < 9; i++) st += '<i style="left:' + (4 + i * 11.5) + '%;animation-delay:' + (i * .37 % 2).toFixed(2) + 's">★</i>'; return '<div class="fst-fall" aria-hidden="true">' + st + '</div>'; }
   function together(r, l, g) { // 다 같이: 위에 주제와 단계 한 벌, 아래에 친구마다 마음(과 보상)
     var p = l[0].p, q = rec(r, 0, p), c = Math.min(q.c || 0, g.n), full = c >= g.n, moods = l.every(function (x) { return RT().mood(r, x.no); });
-    return '<div class="fbd fst fst-tg fst-t' + Math.min(l.length, 8) + (g.own ? ' fst-own' : '') + '" style="--l:' + l.length + '"><section class="fst-top">' + workH(p, g.h || '다 같이 공부', '', g, c, stepsH('다 같이', '0-' + p, g, c, true)) + (g.own ? '' : prizeH(r, 0, p, full, moods)) + '</section>' +
-      '<div class="fst-kids">' + l.map(function (x) { return '<section class="fst-kid fbd-t' + KT.theme(r, x.no) + '" aria-label="' + esc(KT.label(r, x.no)) + '">' + whoH(r, x) + moodH(r, x) + (g.own ? prizeH(r, x.no, p, full, !!RT().mood(r, x.no)) : '') + '</section>'; }).join('') + '</div></div>';
+    return '<div class="fbd fst fst-tg fst-t' + Math.min(l.length, 8) + (g.own ? ' fst-own' : '') + '" style="--l:' + l.length + '"><section class="fst-top">' + workH(p, g.h || '다 같이 공부', '', g, c, stepsH('다 같이', '0-' + p, g, c, true)) + (g.own ? '' : prizeH(r, 0, p, full, moods, true)) + '</section>' +
+      '<div class="fst-kids">' + l.map(function (x) { return '<section class="fst-kid fbd-t' + KT.theme(r, x.no) + '" aria-label="' + esc(KT.label(r, x.no)) + '">' + whoH(r, x) + moodH(r, x) + (g.own ? prizeH(r, x.no, p, full, !!RT().mood(r, x.no), l.length < 2) : '') + '</section>'; }).join('') + '</div></div>';
   }
   function html(r, l) {
-    var g = group(r, l[0].p); if (g.on) return together(r, l, g);
-    return '<div class="fbd fst fst-n' + Math.min(l.length, 8) + (l.length > 3 ? ' fst-rows' : l.length > 1 ? ' fst-cols' : '') + '" style="--l:' + l.length + '">' + l.map(function (x) { return lane(r, x); }).join('') + '</div>';
+    var g = group(r, l[0].p), one = l.every(function (x) { return x.p === l[0].p; }); if (g.on && one) return together(r, l, g);
+    var rows = l.length > 3, lit = rows && l.some(function (x) { return hot === r + '|' + x.no; });
+    return '<div class="fbd fst fst-n' + Math.min(l.length, 8) + (rows ? ' fst-rows' : l.length > 1 ? ' fst-cols' : '') + '" style="--l:' + l.length + (lit ? ';grid-template-rows:' + l.map(function (x) { return 'minmax(0,' + (hot === r + '|' + x.no ? '1.7' : '1') + 'fr)'; }).join(' ') : '') + '">' + l.map(function (x) { return lane(r, x, l.length < 2); }).join('') + '</div>';
+  }
+  /** 친구 화면(js/flag-hub.js) 맨 위에 넣는 「이 시간 공부」 한 줄. 지금 이 교실 시간이 아니면 '' */
+  function strip(r, no) {
+    var x = people(r).filter(function (q) { return q.no === no && (!q.soon || q.s.k === 'soon'); })[0]; if (!x) return '';
+    var y = yay[r + '|' + no] > Date.now();
+    return '<section class="fbd-c fst fst-mine' + (y ? ' fst-yay' : '') + '" aria-label="이 시간 공부"><span class="fst-tm">' + endH(r, x) + '</span>' + parts(r, x, true).replace(/data-ftd=/g, 'data-fhb=') + (y ? fallH() : '') + '</section>';
   }
 
   // ───── 작은 창 ─────
   function sheet(cls, name, draw, act) {
     var ov = D.createElement('div'); ov.className = 'fbd fbd-ov fst-ov ' + cls; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', name);
-    var S = { el: ov, end: function () { ov.remove(); D.removeEventListener('keydown', key, true); if (S.onEnd) S.onEnd(); }, paint: function () { ov.innerHTML = '<div class="fbd-dl">' + draw() + '</div>'; } };
+    var S = { el: ov, end: function () { if (!ov.isConnected) return; ov.remove(); D.removeEventListener('keydown', key, true); KT.hush(); if (S.onEnd) S.onEnd(); }, paint: function () { ov.innerHTML = '<div class="fbd-dl">' + draw() + (/fst-rw/.test(cls) ? '' : KT.footClose('data-s="x"')) + '</div>'; } };
     function key(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); S.end(); } }
     ov.addEventListener('click', function (e) { if (e.target === ov) { S.end(); return; } var b = e.target.closest('[data-s]'); if (!b) return; KT.chime(); var k = b.getAttribute('data-s'); if (k === 'x') S.end(); else act(k); });
-    D.addEventListener('keydown', key, true); (D.getElementById('ui') || D.body).appendChild(ov); S.paint();
+    D.addEventListener('keydown', key, true); (D.getElementById('ui') || D.body).appendChild(ov); S.paint(); KT.hush();
     var f = ov.querySelector('[data-s]:not([data-back])'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     return S;
   }
   function head(r, no, t) { return '<header>' + (no ? '<span class="fst-hc">' + KT.charH(r, no) + '</span>' : '') + '<h3>' + t + '</h3><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-back data-s="x">닫기</button></header>'; }
-  function big(k, on, ic, t) { return '<button type="button" class="fst-b' + (on ? ' fbd-on' : '') + '" data-s="' + k + '" aria-pressed="' + !!on + '"><span>' + ic + '</span><b>' + esc(t) + '</b></button>'; }
+  function tile(k, on, ic, t) { return '<button type="button" class="fst-b' + (on ? ' fbd-on' : '') + '" data-s="' + k + '" aria-pressed="' + !!on + '"><span>' + ic + '</span><b>' + esc(t) + '</b></button>'; }
+  function ask(t) { if (!KT.view().calm) KT.say(t); } // 글자를 못 읽어도 무엇을 고르는지 알게
 
   function moodSheet(r, no, paint) {
     var why = false, guest = KT.view().guest, S = sheet('fst-mo', '오늘 기분', function () {
       var cur = RT().mood(r, no), y = RT().why(r, no);
-      if (why) return head(r, no, '왜 그런 기분이에요?') + '<div class="fst-pick">' + '<span class="fst-now">' + face(cur) + '<b>' + RT().moodName(cur) + '</b></span>' + RT().WHY.map(function (w, i) { return KT.level(r, no) === 1 && i % 2 ? '' : big('y' + i, y === i, A.icon(WHY_IC[i]), w); }).join('') + '</div>';
-      return head(r, no, '오늘 기분은 어때요?') + '<div class="fst-pick">' + RT().moodSet(r, no).map(function (k) { return big('m' + k, !guest && k === cur, RT().face(k), RT().moodName(k)); }).join('') + '</div>';
+      if (why) return head(r, no, '왜 그런 기분이에요?') + '<div class="fst-pick">' + '<span class="fst-now">' + face(cur) + '<b>' + RT().moodName(cur) + '</b></span>' + RT().WHY.map(function (w, i) { return KT.level(r, no) === 1 && i % 2 ? '' : tile('y' + i, y === i, A.icon(WHY_IC[i]), w); }).join('') + '</div>';
+      return head(r, no, '오늘 기분은 어때요?') + '<div class="fst-pick">' + RT().moodSet(r, no).map(function (k) { return tile('m' + k, !guest && k === cur, RT().face(k), RT().moodName(k)); }).join('') + '</div>';
     }, function (k) {
-      if (k[0] === 'm') { RT().setMood(r, no, k.slice(1)); why = true; S.paint(); paint(); return; }
+      if (k[0] === 'm') { RT().setMood(r, no, k.slice(1)); why = true; S.paint(); KT.hush(); ask('왜 그런 기분이에요?'); paint(); return; }
       var i = +k.slice(1); if (RT().why(r, no) !== i) RT().setWhy(r, no, i); S.end(); paint();
     });
+    ask('오늘 기분은 어때요?');
   }
   function prizeSheet(r, no, p, paint, then) {
     var lv = no ? KT.level(r, no) : 3, l = []; for (var i = 0; i < SL.N; i++) if (SL.info(r, 'R', i)) l.push(i); l = l.slice(0, lv === 1 ? 2 : lv === 2 ? 4 : 6);
-    if (!l.length) { KT.toast('「단계 정하기」에서 보상을 먼저 넣어 주세요'); return; }
+    if (!l.length) { KT.toast('「이 시간 공부 정하기」에서 보상을 먼저 넣어 주세요'); return; }
     var S = sheet('fst-pz', '끝나고 하고 싶은 것', function () {
-      var z = rec(r, no, p).z; return head(r, no, '공부를 다 하면 무엇을 할까요?') + '<div class="fst-pick">' + l.map(function (i) { var x = SL.info(r, 'R', i); return big('z' + i, z === i, x.ic, x.n); }).join('') + '</div>';
+      var z = rec(r, no, p).z; return head(r, no, '공부를 다 하면 무엇을 할까요?') + '<div class="fst-pick">' + l.map(function (i) { var x = SL.info(r, 'R', i); return tile('z' + i, z === i, x.ic, x.n); }).join('') + '</div>';
     }, function (k) { putRec(r, no, p, function (v) { v.z = +k.slice(1); }); S.end(); paint(); if (then) then(); });
+    ask('공부를 다 하면 무엇을 할까요?');
   }
 
   // ───── 다 했어요 → 보상 ─────
-  var play = {}, tick = 0; // 노는 중: "방|번호" → { end, all, p }
-  function beat(paint) {
-    if (tick) return;
-    tick = setInterval(function () {
-      Object.keys(play).forEach(function (k) {
-        var w = play[k]; if (w.sheet) w.sheet.paint(); if (Date.now() < w.end) return;
-        var a = k.split('|'); delete play[k]; putRec(a[0], +a[1], w.p, function (v) { v.got = 1; });
-        KT.chime(); KT.say('시간이 다 됐어요'); if (w.sheet) w.sheet.end(); KT.toast((!+a[1] ? '우리 교실' : esc(KT.label(a[0], +a[1]))) + ' · 노는 시간이 끝났어요'); paint();
-      });
-      if (!Object.keys(play).length) { clearInterval(tick); tick = 0; }
-    }, 1000);
-  }
-  function pie(f) { var a = 2 * Math.PI * Math.max(.0001, Math.min(.9999, f)), x = 50 + 44 * Math.sin(a), y = 50 - 44 * Math.cos(a); return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#E3E6EC" stroke-width="4"/><path d="M50 50V6A44 44 0 ' + (f > .5 ? 1 : 0) + ' 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + 'z" fill="#FF8FA8"/></svg>'; }
+  function run(r, no, p, ctx) { finish(r, no, p); ctx.leave(); SL.run({ r: r, no: no, key: 'R', i: rec(r, no, p).z, back: ctx.back, todo: ctx.back }); } // 프로그램·주소
+  /** 크게 보기: 혼자이거나 다 같이 할 때, 또는 노는 중인 칸을 눌렀을 때 */
   function reward(r, no, p, ctx) {
-    var id = r + '|' + no, z = rec(r, no, p).z, x = SL.info(r, 'R', z); if (!x) { prizeSheet(r, no, p, ctx.paint, function () { reward(r, no, p, ctx); }); return; }
-    var S = sheet('fst-rw', '보상', function () {
-      var w = play[id], left = w ? Math.max(0, w.end - Date.now()) : 0, st = '';
-      if (!w) for (var i = 0; i < 9; i++) st += '<i style="left:' + (4 + i * 11.5) + '%;animation-delay:' + (i * .37 % 2).toFixed(2) + 's">★</i>';
-      return '<div class="fst-fall" aria-hidden="true">' + st + '</div>' + head(r, no, w ? esc(x.n) : '모두 했어요! 정말 잘했어요') +
-        '<div class="fst-show">' + (w ? '<span class="fst-pie">' + pie(left / w.all) + '<b>' + (left > 60000 ? Math.ceil(left / 60000) + '분' : Math.ceil(left / 1000) + '초') + '</b></span>' : '<span class="fst-hop">' + chars(r, no, p) + '</span>') + '<span class="fst-gift">' + x.ic + '<b>' + esc(x.n) + '</b></span></div>' +
-        '<footer class="fbd-pf">' + (w ? '<button type="button" class="fbd-pill fst-go" data-s="stop">그만할래요</button>' : '<button type="button" class="fbd-pill" data-s="other">다른 것 고르기</button><button type="button" class="fbd-pill fbd-on fst-go" data-s="go">시작하기</button>') + '</footer>';
+    var x = SL.info(r, 'R', rec(r, no, p).z); if (!x) { prizeSheet(r, no, p, ctx.paint, function () { reward(r, no, p, ctx); }); return; }
+    var S = big = sheet('fst-rw', '보상', function () {
+      var q = rec(r, no, p), w = playing(q);
+      return (w ? '' : fallH()) + head(r, no, w ? esc(x.n) : '모두 했어요! 정말 잘했어요') +
+        '<div class="fst-show">' + (w ? '<span class="fst-pie" data-pie="' + esc(rkey(r, no, p)) + '">' + pieH(q) + '</span>' : '<span class="fst-hop">' + chars(r, no, p) + '</span>') + '<span class="fst-gift">' + x.ic + '<b>' + esc(x.n) + '</b></span></div>' +
+        '<footer class="fbd-pf"><button type="button" class="fbd-pill" data-s="other">다른 것 고르기</button>' + (w ? '<button type="button" class="fbd-pill" data-s="stop">그만할래요</button><button type="button" class="fbd-pill fbd-on fst-go" data-s="x">더 놀래요</button>' : '<button type="button" class="fbd-pill" data-s="x">닫기</button><button type="button" class="fbd-pill fbd-on fst-go" data-s="go">시작하기</button>') + '</footer>';
     }, function (k) {
-      if (k === 'other') { S.end(); prizeSheet(r, no, p, ctx.paint, function () { reward(r, no, p, ctx); }); return; }
-      if (k === 'stop') { delete play[id]; putRec(r, no, p, function (v) { v.got = 1; }); S.end(); ctx.paint(); return; }
-      if (!x.rw) { putRec(r, no, p, function (v) { v.got = 1; }); S.end(); ctx.leave(); SL.run({ r: r, no: no, key: 'R', i: z, back: ctx.back, todo: ctx.back }); return; } // 프로그램·주소는 바로 열어요
-      var all = data().m * 60000; play[id] = { end: Date.now() + all, all: all, p: p, sheet: S }; S.paint(); ctx.paint(); beat(function () { if (D.querySelector('.ftd-wrap')) ctx.paint(); });
+      if (k === 'other') { var w = playing(rec(r, no, p)); S.end(); prizeSheet(r, no, p, ctx.paint, function () { var y = SL.info(r, 'R', rec(r, no, p).z); if (w && y && y.rw) return; if (w) putRec(r, no, p, function (v) { delete v.e; delete v.a; }); reward(r, no, p, ctx); }); return; } // 노는 중에 그림 활동끼리 바꾸면 남은 시간은 그대로
+      if (k === 'stop') { finish(r, no, p); S.end(); ctx.paint(); return; }
+      if (!x.rw) { S.end(); run(r, no, p, ctx); return; }
+      if (start(r, no, p)) { S.paint(); KT.hush(); }
     });
-    if (play[id]) play[id].sheet = S;
-    S.onEnd = function () { if (play[id]) play[id].sheet = null; };
+    S.onEnd = function () { if (big === S) big = null; };
   }
 
-  /** 판에서 누른 것. ctx = { r, paint(), leave(), back() } */
+  /** 판에서 누른 것. ctx = { r, paint(), leave(), back(), solo: 친구 화면, held: 선생님이 꾹 누름 } */
+  var lastK = '', lastT = 0;
   function act(k, ctx) {
     var m = /^fst-([msz])-(\d+)-(\d+)(?:-(\d+))?$/.exec(k); if (!m) return;
-    var r = ctx.r, no = +m[2], p = +m[3], g = group(r, p), src = g.on && no ? 0 : no, n = planAt(r, src, p).n, q = rec(r, no, p), c = Math.min(rec(r, src, p).c || 0, n); // 다 같이 하면 ✓ 는 함께 세요
-    if (m[1] === 'm') moodSheet(r, no, ctx.paint);
-    else if (m[1] === 'z') { if (c >= n && q.z != null) reward(r, no, p, ctx); else prizeSheet(r, no, p, ctx.paint, c >= n ? function () { reward(r, no, p, ctx); } : null); }
-    else {
-      var up = +m[4] >= c; putRec(r, no, p, function (v) { v.c = c + (up ? 1 : -1); if (!up) delete v.got; }); if (!up) delete play[r + '|' + no]; ctx.paint();
-      if (up && c + 1 >= n) { KT.say('모두 했어요! 정말 잘했어요'); if (g.on && g.own) KT.toast('모두 했어요! 친구마다 고른 것을 눌러요'); else reward(r, no, p, ctx); }
+    if (k === lastK && Date.now() - lastT < KT.HUSH) return; lastK = k; lastT = Date.now(); // 두 번 눌러도 한 번만
+    var r = ctx.r, no = +m[2], p = +m[3], g = group(r, p), src = g.on && no ? 0 : no, pl = planAt(r, src, p), n = pl.n, q = rec(r, no, p), c = Math.min(rec(r, src, p).c || 0, n); // 다 같이 하면 ✓ 는 함께 세요
+    var alone = ctx.solo || !no || people(r).length < 2; if (no) hot = r + '|' + no;
+    if (m[1] === 'm') { ctx.paint(); moodSheet(r, no, ctx.paint); return; }
+    if (m[1] === 'z') {
+      if (c < n || q.z == null) { ctx.paint(); prizeSheet(r, no, p, ctx.paint, c >= n && alone ? function () { reward(r, no, p, ctx); } : null); return; }
+      var x = SL.info(r, 'R', q.z);
+      if (playing(q) || !x || alone) { reward(r, no, p, ctx); return; }
+      if (q.got && !KT.unlocked()) { KT.toast('이번 시간에는 다 놀았어요. 다음에 또 해요'); return; }
+      if (x.rw) { if (!start(r, no, p)) ctx.paint(); } else if (ctx.held || KT.unlocked()) run(r, no, p, ctx);
+      return;
     }
+    var i = +m[4], up = i === c, nm = pl.t[i] || (i + 1) + '단계';
+    if (i > c) { wig = { id: no + '-' + p, t: Date.now() }; ctx.paint(); ask((pl.t[c] || (c + 1) + '단계') + ' 먼저 해요'); return; } // 차례가 아니면 지금 할 단계를 알려 줘요
+    putRec(r, src, p, function (v) { v.c = c + (up ? 1 : -1); if (!up && !(g.on && g.own)) { delete v.got; delete v.e; delete v.a; } });
+    if (!up || c + 1 < n) { ctx.paint(); if (up) ask(nm); return; }
+    var zn = g.on && !g.own ? 0 : no; yay[r + '|' + no] = Date.now() + 5000; ctx.paint();
+    KT.say('모두 했어요! 정말 잘했어요');
+    if (g.on && g.own && !ctx.solo) KT.toast('모두 했어요! 친구마다 고른 것을 눌러요'); else if (alone) reward(r, zn, p, ctx);
   }
 
-  // ───── 단계 정하기(선생님) ─────
+  // ───── 이 시간 공부 정하기(선생님) ─────
   function setup(o) {
     var r = KT.room(), at = KT.now(), P = G.JMBellSet && G.JMBellSet.maxPeriod ? G.JMBellSet.maxPeriod() : 6, l0 = people(r), p = l0[0] ? l0[0].p : 0;
     function who(q) { return who0(r, q); }
     function sk(no) { return no ? subj(r, no, p) : gkey(p); }
-    function save(no, fn) { var o = data(), k = r + '|' + no + '|' + sk(no), v = o.s[k] || { n: 3, t: [] }; fn(v); o.s[k] = v; put(o); }
+    function save(no, fn) { var o = data(), q = planAt(r, no, p), k = r + '|' + no + '|' + sk(no), v = o.s[k] || {}; if (!v.n) { v.n = q.n; v.t = q.t; } fn(v); o.s[k] = v; put(o); }
     for (var i = 1; !p && i <= P; i++) if (who(i).length) p = i; p = p || 1;
-    var S = KT.screen({ title: '단계 정하기', back: o.back, cls: 'fbd fst-set', onAct: function (k) {
+    var S = KT.screen({ title: '이 시간 공부 정하기', back: o.back, cls: 'fbd fst-set', onAct: function (k) {
       var m, no, v;
       if ((m = /^p-(\d+)$/.exec(k))) p = +m[1];
       else if ((m = /^min-(\d+)$/.exec(k))) { v = data(); v.m = +m[1]; put(v); }
@@ -198,7 +268,7 @@
       var v = planAt(r, no, p);
       function set(t) { for (var q = 0; q < v.n; q++) v.t[q] = v.t[q] || ''; v.t[i] = t; save(no, function (w) { w.t = v.t; }); N.end(); paint(); }
       var N = sheet('fst-name', '단계 이름', function () {
-        return head(r, no, (i + 1) + '단계에서 무엇을 하나요?') + '<div class="fst-pick">' + NAMES.map(function (x, q) { return big('n' + q, v.t[i] === x[0], A.icon(x[1]), x[0]); }).join('') + '</div><form class="fbd-own"><input maxlength="10" autocomplete="off" placeholder="직접 쓰기" aria-label="단계 이름 직접 쓰기"><button type="submit" class="fbd-pill">쓰기</button><button type="button" class="fbd-pill" data-s="none">숫자만 보이기</button></form>';
+        return head(r, no, (i + 1) + '단계에서 무엇을 하나요?') + '<div class="fst-pick">' + NAMES.map(function (x, q) { return tile('n' + q, v.t[i] === x[0], A.icon(x[1]), x[0]); }).join('') + '</div><form class="fbd-own"><input maxlength="10" autocomplete="off" placeholder="직접 쓰기" aria-label="단계 이름 직접 쓰기"><button type="submit" class="fbd-pill">쓰기</button><button type="button" class="fbd-pill" data-s="none">숫자만 보이기</button></form>';
       }, function (k) { set(k === 'none' ? '' : NAMES[+k.slice(1)][0]); });
       N.el.addEventListener('submit', function (e) { e.preventDefault(); var t = N.el.querySelector('input').value.replace(/[<>]/g, '').trim().slice(0, 10); if (t) set(t); });
     }
@@ -216,11 +286,12 @@
       var all = '<div class="fst-gp"><label><b>주제</b><input class="fst-h" maxlength="14" autocomplete="off" placeholder="예: 겨울 카드 만들기" value="' + esc(g.h) + '"></label><div class="fst-tns">' + TOPICS.map(function (t, i) { return '<button type="button" class="fst-tn fst-tp" data-k="h-' + i + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div class="fst-gl"><b>단계</b>' + num(0, g) + '</div>' + names(0, g) + '<div class="fst-gl"><b>끝나면 하는 것</b>' + seg([['one', '같이 하나', !g.own], ['own', '각자 고르기', g.own]]) + '</div></div>';
       S.body.innerHTML = '<div class="fst-sg"><section class="fst-list"><div class="fst-how"><b>' + p + '교시는 어떻게 해요?</b>' + seg([['solo', '친구마다 따로', !g.on], ['all', '다 같이', g.on]]) + '</div>' + (!l.length ? '<p class="fbd-none">' + DAYS[at.getDay()] + '요일 ' + p + '교시에는 오는 친구가 없어요.</p>' : g.on ? all : solo) + '<p class="fst-tip">' + (g.on ? '다음 주 같은 시간에도 이대로 나와요.' : '같은 과목 시간에는 다음에도 이대로 나와요.') + '</p></section>' +
-        '<section class="fbd-c fst-rwd"><h3>끝나면 할 수 있는 것</h3><div class="fbd-mine fbd-edit">' + SL.html({ r: r, no: 0, key: 'R', n: SL.N, sub: '', ed: true, attr: 'data-k' }) + '</div><div class="fst-min"><b>노는 시간</b><div class="fbd-seg" role="group" aria-label="노는 시간">' + [3, 5, 10].map(function (x) { return '<button type="button" class="fbd-gb' + (min === x ? ' fbd-on' : '') + '" data-k="min-' + x + '" aria-pressed="' + (min === x) + '">' + x + '분</button>'; }).join('') + '</div></div></section></div>';
+        '<section class="fbd-c fst-rwd"><h3>끝나면 할 수 있는 것</h3><div class="fbd-mine fbd-edit">' + SL.html({ r: r, no: 0, key: 'R', n: SL.N, sub: '', ed: true, attr: 'data-k' }) + '</div><div class="fst-min"><b>노는 시간<small>수업이 끝나면 함께 끝나요</small></b><div class="fbd-seg" role="group" aria-label="노는 시간">' + [3, 5, 10].map(function (x) { return '<button type="button" class="fbd-gb' + (min === x ? ' fbd-on' : '') + '" data-k="min-' + x + '" aria-pressed="' + (min === x) + '">' + x + '분</button>'; }).join('') + '</div></div></section></div>';
       var f = focus && S.el.querySelector('[data-k="' + focus + '"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     }
     S.el.addEventListener('change', function (e) { if (e.target.classList.contains('fst-h')) { var t = e.target.value.replace(/[<>]/g, '').trim().slice(0, 14); save(0, function (w) { w.h = t; }); } });
     paint(); return true;
   }
-  G.JMFlagStart = { people: people, html: html, act: act, setup: setup, forget: forget };
+  beat(); // 새로고침 전에 놀고 있었으면 이어서 세요
+  G.JMFlagStart = { people: people, html: html, act: act, strip: strip, setup: setup, forget: forget, sheet: sheet };
 })(window);

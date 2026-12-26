@@ -1,7 +1,7 @@
 /*
  * flag-lesson.js — 특수학급이 있는 학교 전용 「수업」(활동 고르기 · 한 화면 활동 · 따로 또 같이)
  * ------------------------------------------------------------------------------------
- * 불러오는 곳: js/flag-setup.js (정문은 받지 않아요). 여는 곳: 「오늘 우리 교실」의 「수업」, 학습 화면의 「수업 활동」.
+ * 불러오는 곳: js/flag-setup.js (정문은 받지 않아요). 여는 곳: 「오늘 우리 교실」의 「활동 모음」, 학습 화면의 「활동 모음」.
  * 따로 또 같이: 화면을 2~3칸으로 나눠 친구마다 다른 활동·다른 시간을 써요. 활동 조각은 js/flag-acts.js.
  * 수준: 낱말은 국어, 수 놀이는 수학 수준(학습 화면 선생님 설정의 「과목별 수준」). 화면 위 1·2·3은 지금만 바꿔요(저장 안 해요).
  * 저장(이 기기에만): jm-weather.flag.lesson 의 words(선생님이 적은 배울 말) · split(마지막 칸 모양: 친구 번호·활동·분)
@@ -16,7 +16,7 @@
     ['같이 배워요', [['split', '따로 또 같이'], ['words', '배울 말'], ['count', '수 놀이'], ['pair', '둘이 함께']]],
     ['우리 반에서', [['ready', '우리 반 갈 준비'], ['story', '상황 이야기'], ['talk', '말 연습'], ['voice', '목소리 크기']]],
     ['몸과 마음', [['move', '몸 풀기'], ['calm', '쉬어 가기']]],
-    ['도구', [['choice', '고르기판'], ['ft', '먼저-다음'], ['steps', '단계 카드'], ['note', '알림장']]]
+    ['도구', [['choice', '고르기판'], ['ft', '먼저-다음'], ['steps', '순서 그림 카드'], ['note', '알림장']]]
   ];
   var MIN = [5, 10, 15, 20, 30];
   function people(r) { var a = []; for (var i = 1; i <= KT.count(r); i++) a.push(i); return a; }
@@ -30,7 +30,7 @@
     o = o || {}; var r = KT.room(); if (!r) return false;
     var no = o.no || 0, mine = no && !o.ask; // 친구 화면에서 열면 그 친구로 바로 해요(누구인지 다시 묻지 않아요)
     function again() { open({ back: o.back, no: no, ask: !mine }); }
-    var S = KT.screen({ title: mine && !KT.view().guest ? KT.label(r, no) + '의 수업' : '수업', back: o.back, cls: 'jml-home', onAct: function (k) {
+    var S = KT.screen({ title: mine && !KT.view().guest ? KT.label(r, no) + '의 활동 모음' : '활동 모음', back: o.back, cls: 'jml-home', onAct: function (k) {
       if (k[0] === 'w') { no = +k.slice(1); paint(); return; }
       if (k === 'plan') { S.close(); G.JMFlagPlan.open({ back: again }); return; }
       var id = k.slice(2);
@@ -39,7 +39,7 @@
       else if (id === 'choice' || id === 'ft' || id === 'steps') G.JMFlagTools.open(id, no ? r : null, no, { back: again });
       else act(id, { no: no, back: again });
     } });
-    if (!mine) S.tools('<button type="button" class="jmf-pill jmf-main" data-k="plan">수업 순서대로 하기</button>');
+    if (!mine) S.tools('<button type="button" class="jmf-pill jmf-main" data-k="plan">활동 이어 하기</button>');
     function paint() {
       S.body.innerHTML = (mine ? '' : whoBar(r, no, 'w')) + '<div class="jml-groups">' + HOME.map(function (g) {
         return '<section class="jml-g jml-g' + g[1].length + '"><h3>' + g[0] + '</h3><div>' + g[1].filter(function (x) { return !mine || x[0] !== 'split'; }).map(function (x) { return '<button type="button" class="jmf-card jml-tile" data-k="a-' + x[0] + '">' + A.icon(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>';

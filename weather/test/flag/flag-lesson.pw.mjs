@@ -86,7 +86,7 @@ check(await pg.evaluate(() => { const g = JMFlagKit.data().goal[JMFlag.room() + 
 // 친구 화면에서 열면 누구인지 다시 묻지 않아요
 check(await n('.jml-who') === 0, '(d) 친구로 연 갈 준비에는 고르는 줄이 없음');
 await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.open({ no: 2 }); });
-check(await n('.jml-who') === 0 && /의 수업/.test(await pg.locator('.jml-home').innerText()), '(d) 친구 화면의 수업: 바로 그 친구의 수업');
+check(await n('.jml-who') === 0 && /의 활동 모음/.test(await pg.locator('.jml-home').innerText()), '(d) 친구 화면의 수업: 바로 그 친구의 수업');
 check(await n('[data-k="a-split"]') === 0, '(d) 여럿이 하는 따로 또 같이는 학급 수업에만');
 await click(pg, '[data-k="a-words"]'); await click(pg, '[data-k="__back"]'); check(await n('.jml-who') === 0 && await n('.jml-home') === 1, '(d) 돌아와도 그 친구의 수업');
 await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.split({ no: 2 }); });

@@ -1,7 +1,7 @@
 /*
- * flag-plan.js — 특수학급이 있는 학교 전용 「수업 순서」: 한 시간에 할 활동을 차례대로 놓고, 하나씩 이어서 해요
+ * flag-plan.js — 특수학급이 있는 학교 전용 「활동 이어 하기」: 한 시간에 할 활동을 차례대로 놓고, 하나씩 이어서 해요
  * ------------------------------------------------------------------------------------
- * 불러오는 곳: js/flag-setup.js (정문은 받지 않아요). 여는 곳: 「선생님」 서랍, 「수업」, 우리 교실 칸.
+ * 불러오는 곳: js/flag-setup.js (정문은 받지 않아요). 여는 곳: 「선생님」 서랍, 「활동 모음」, 우리 교실 칸.
  * 순서 3벌(국어 · 수학 · 같이), 한 벌에 6개까지. 넣는 창과 여는 법은 칸(js/flag-slots.js)과 같아요. 지금 과목에 맞는 벌이 먼저 열려요.
  * 저장(이 기기에만): 칸과 같은 자리 jm-weather.flag.slots 의 「방|P1~P3」. 인터넷 요청은 새로 없어요.
  * API: window.JMFlagPlan { open({ back, i }) }
@@ -16,7 +16,7 @@
   }
   function open(o) {
     var r = KT.room(), i = o.i || guess(r), ed = false; if (!r) return false;
-    var S = KT.screen({ title: '수업 순서', back: o.back, cls: 'fbd fbd-plan', onAct: function (k) {
+    var S = KT.screen({ title: '활동 이어 하기', back: o.back, cls: 'fbd fbd-plan', onAct: function (k) {
       var m;
       if ((m = /^p-(\d)$/.exec(k))) i = +m[1];
       else if (k === 'edit') ed = true; else if (k === 'ed-off') ed = false;

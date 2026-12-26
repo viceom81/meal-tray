@@ -40,6 +40,7 @@
     tidy: '<path d="M14 48h72l-7 38H21z" fill="#79AEEB"/><rect x="8" y="38" width="84" height="14" rx="7" fill="#3B6FB6"/><circle cx="34" cy="26" r="12" fill="#F28BA6"/><rect x="52" y="14" width="22" height="22" rx="5" fill="#FFC94D"/>',
     body: '<rect x="8" y="34" width="84" height="32" rx="16" fill="#FFCFA6" stroke="#C98B57" stroke-width="4" transform="rotate(-35 50 50)"/><rect x="34" y="34" width="32" height="32" rx="6" fill="#FFE9D3" transform="rotate(-35 50 50)"/><path d="M46 46h.1M54 46h.1M46 54h.1M54 54h.1" stroke="#C98B57" stroke-width="6" stroke-linecap="round"/>',
     home: '<path d="M20 46v40h60V46" fill="#FFE3A6"/><path d="M8 50L50 14l42 36" fill="none" stroke="#E0705E" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><rect x="42" y="58" width="18" height="28" rx="4" fill="#A4694A"/>',
+    star: '<path d="M50 10l12 25 28 4-20 19 5 28-25-13-25 13 5-28-20-19 28-4z" fill="#FFC93C" stroke="#E8A51E" stroke-width="4" stroke-linejoin="round"/>',
     dots: '<path d="M50 14c24 0 40 14 40 33S74 80 50 80c-5 0-9 0-13-2L18 88l4-18C14 64 10 56 10 47c0-19 16-33 40-33z" fill="#D9DEE7"/><path d="M32 47h.1M50 47h.1M68 47h.1" stroke="#5F6067" stroke-width="11" stroke-linecap="round"/>',
     rmusic: '<path d="M20 58V48a30 30 0 0 1 60 0v10" fill="none" stroke="#5F6FC4" stroke-width="8"/><rect x="10" y="52" width="20" height="32" rx="9" fill="#F28BA6"/><rect x="70" y="52" width="20" height="32" rx="9" fill="#F28BA6"/><path d="M44 72V50l18-5v22" fill="none" stroke="#5F6FC4" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="72" r="6" fill="#5F6FC4"/><circle cx="58" cy="67" r="6" fill="#5F6FC4"/>',
     rdraw: '<path d="M50 14c24 0 40 15 40 34 0 14-10 18-20 16-9-1-13 4-9 12 3 8-3 12-11 12C26 88 10 72 10 51s16-37 40-37z" fill="#E9C79B"/><circle cx="34" cy="36" r="8" fill="#F28BA6"/><circle cx="58" cy="30" r="8" fill="#FFD34D"/><circle cx="74" cy="46" r="8" fill="#72C795"/><circle cx="28" cy="58" r="8" fill="#79AEEB"/>',
@@ -334,7 +335,7 @@
     function dn() { var h = KT.rd(K) || {}; return (h.done || {})[dk] || []; }
     var R = run(host, function () {
       var a = l(), d = dn();
-      return big('오늘 할 일') + (a.length ? '<div class="jma-todo">' + a.map(function (x, k) { var on = d.indexOf(k) >= 0; return '<button type="button" data-a="t' + k + '" class="' + (on ? 'jma-ok' : '') + '" aria-pressed="' + on + '"><i>' + (on ? '✓' : '') + '</i><span>' + esc(x) + '</span></button>'; }).join('') + '</div>' : '<p class="jma-tip">친구 화면의 「선생님」에서 할 일을 적으면 여기에 나와요.</p>');
+      return big('내 할 일') + (a.length ? '<div class="jma-todo">' + a.map(function (x, k) { var on = d.indexOf(k) >= 0; return '<button type="button" data-a="t' + k + '" class="' + (on ? 'jma-ok' : '') + '" aria-pressed="' + on + '"><i>' + (on ? '✓' : '') + '</i><span>' + esc(x) + '</span></button>'; }).join('') + '</div>' : '<p class="jma-tip">친구 화면의 「선생님」에서 할 일을 적으면 여기에 나와요.</p>');
     }, function (k) {
       var h = KT.rd(K) || {}, n = +k.slice(1), d = dn().slice(), j = d.indexOf(n); if (j >= 0) d.splice(j, 1); else d.push(n);
       h.s = h.s || {}; h.done = h.done || {}; if (d.length) h.done[dk] = d; else delete h.done[dk]; KT.wr(K, h); R.paint();

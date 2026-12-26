@@ -38,3 +38,11 @@ test('학년을 아직 안 정한 친구는 교실 종을 따라요', () => {
   assert.equal(K.rowsFor(bell, 0, MON).find((r) => r.period === 4).s, K.toMin('11:30'));
   assert.deepEqual(K.rowsFor(null, 3, null), []);
 });
+test('쉬는 시간이 끝나는 때: 다음 수업까지, 바로 점심이면 5분, 마지막이면 10분', () => {
+  const low = K.rowsFor(bell, 1, MON), sp = (p) => { const x = K.span(low, p); return x && [x.s, x.e, x.n].map(K.hm).join(' '); };
+  assert.equal(sp(2), '9:50 10:30 10:40');
+  assert.equal(sp(3), '10:40 11:20 11:25');
+  const last = Math.max(...low.map((r) => r.period)), x = K.span(low, last);
+  assert.equal(x.n, x.e + 10);
+  assert.equal(K.span(low, 9), null);
+});
