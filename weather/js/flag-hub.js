@@ -113,8 +113,8 @@
     var cells = G.JMFlagDayTT.cells(r, no, d); if (s && !cells) return '시간표를 불러오고 있어요…';
     var vis = KT.visitsOn(r, no, d), last = 0, rows = KT.rows(r, no, d).filter(function (x) { return x.period || x.kind === 'lunch'; });
     rows.forEach(function (x) { if (x.period && (ed || cells[x.period - 1] || vis.indexOf(x.period) >= 0)) last = Math.max(last, x.period); });
-    if (!last) return s ? '시간표가 비어 있어요.' : '몇 학년 몇 반인지 아직 안 정했어요.<button type="button" class="fbd-pill" data-hold="cls">' + IC.lock + '우리 반 정하기</button>';
-    return rows.filter(function (x) { return x.period <= last; }).map(function (x) { return { p: x.period, s: x.s, e: x.e, lunch: !x.period, sub: x.period ? cells[x.period - 1] || '' : '', sp: vis.indexOf(x.period) >= 0 }; });
+    if (!last) return s ? (G.JMFlagDayTT.none(r, no, 1, d) ? '수업이 없는 날이에요.' : '시간표가 비어 있어요.') : '몇 학년 몇 반인지 아직 안 정했어요.<button type="button" class="fbd-pill" data-hold="cls">' + IC.lock + '우리 반 정하기</button>';
+    return rows.filter(function (x) { return x.period <= last; }).map(function (x) { return { p: x.period, s: x.s, e: x.e, lunch: !x.period, sub: x.period ? cells[x.period - 1] || '' : '', sp: vis.indexOf(x.period) >= 0, no: !!x.period && G.JMFlagDayTT.none(r, no, x.period, d) }; });
   }
   function pathHtml(r, no, d) {
     var ed = hub.ed, TT = G.JMFlagDayTT, a = dayPlan(r, no, d, ed), m = KT.mins(d);
@@ -124,8 +124,8 @@
     var pct = function (p) { return Math.max(0, Math.min(100, (p - .5) * 100 / n)); };
     return '<div class="fbd-path" style="--n:' + n + '"><i class="fbd-line"></i><i class="fbd-line fbd-went" style="width:' + pct(pos) + '%"></i>' + a.map(function (x) {
       var now = m >= x.s && m < x.e, past = m >= x.e, tag = ed && x.p ? 'button type="button" data-fhb="tt-' + x.p + '"' : 'div role="group"';
-      return '<' + tag + ' class="fbd-st' + (x.lunch ? ' fbd-lun' : x.sp ? ' fbd-here' : '') + (now ? ' fbd-now' : past ? ' fbd-past' : '') + '" aria-label="' + (x.lunch ? '점심' : x.p + '교시 ' + esc(x.sub || '비어 있어요') + ', ' + (x.sp ? '이 교실' : '우리 반')) + (now ? ', 지금' : '') + (ed && x.p ? ', 누르면 고쳐요' : '') + '"' + (now ? ' aria-current="time"' : '') + '>' +
-        '<span class="fbd-dot">' + (x.lunch ? TT.icon('점심') : x.sub ? TT.icon(x.sub) : '') + (x.lunch ? '' : KT.plate(r, no, x.sp)) + '</span><b>' + (x.lunch ? '점심' : esc(x.sub || '비어 있어요')) + '</b><small>' + (x.lunch ? '' : x.p + '교시 ') + KT.hm(x.s) + '</small></' + (ed && x.p ? 'button' : 'div') + '>';
+      return '<' + tag + ' class="fbd-st' + (x.lunch ? ' fbd-lun' : x.sp ? ' fbd-here' : '') + (now ? ' fbd-now' : past ? ' fbd-past' : '') + '" aria-label="' + (x.lunch ? '점심' : x.p + '교시 ' + esc(x.sub || (x.no ? '수업 없음' : '비어 있어요')) + (x.no ? '' : ', ' + (x.sp ? '이 교실' : '우리 반'))) + (now ? ', 지금' : '') + (ed && x.p ? ', 누르면 고쳐요' : '') + '"' + (now ? ' aria-current="time"' : '') + '>' +
+        '<span class="fbd-dot">' + (x.lunch ? TT.icon('점심') : x.sub ? TT.icon(x.sub) : '') + (x.lunch || x.no ? '' : KT.plate(r, no, x.sp)) + '</span><b>' + (x.lunch ? '점심' : esc(x.sub || (x.no ? '수업 없음' : '비어 있어요'))) + '</b><small>' + (x.lunch ? '' : x.p + '교시 ') + KT.hm(x.s) + '</small></' + (ed && x.p ? 'button' : 'div') + '>';
     }).join('') + '<span class="fbd-walk" aria-hidden="true" style="left:' + pct(pos) + '%">' + FS().charHtml(r, no) + '</span></div>';
   }
 
@@ -141,7 +141,7 @@
     h = '<div class="fbd-wt" style="--p:' + maxP + '"><span></span>' + cols.map(function (c) { return '<span class="fbd-wh' + (c.today ? ' fbd-td' : '') + '">' + DAYS[c.d.getDay()] + ' <small>' + (c.d.getMonth() + 1) + '/' + c.d.getDate() + '</small></span>'; }).join('');
     for (p = 1; p <= maxP; p++) h += '<span class="fbd-wp">' + p + '교시</span>' + cols.map(function (c, i2) {
       var s = c.c[p - 1] || '', sp = c.v.indexOf(p) >= 0, tag = ed ? 'button type="button" data-fhb="wt-' + i2 + '-' + p + '"' : 'div role="group"';
-      return '<' + tag + ' class="fbd-wc' + (sp ? ' fbd-here' : '') + (c.today ? ' fbd-td' : '') + (c.today && p === cur ? ' fbd-now' : '') + (s || sp ? '' : ' fbd-emp') + '" aria-label="' + DAYS[c.d.getDay()] + '요일 ' + p + '교시 ' + esc(s || '비어 있어요') + (sp ? ', 이 교실' : '') + (ed ? ', 누르면 고쳐요' : '') + '">' + (s ? G.JMFlagDayTT.icon(s) + '<b>' + esc(s) + '</b>' : c.wait ? '…' : '') + (sp ? KT.plate(r, no, true) : '') + '</' + (ed ? 'button' : 'div') + '>';
+      return '<' + tag + ' class="fbd-wc' + (sp ? ' fbd-here' : '') + (c.today ? ' fbd-td' : '') + (c.today && p === cur ? ' fbd-now' : '') + (s || sp ? '' : ' fbd-emp') + '" aria-label="' + DAYS[c.d.getDay()] + '요일 ' + p + '교시 ' + esc(s || (G.JMFlagDayTT.none(r, no, p, c.d) ? '수업 없음' : '비어 있어요')) + (sp ? ', 이 교실' : '') + (ed ? ', 누르면 고쳐요' : '') + '">' + (s ? G.JMFlagDayTT.icon(s) + '<b>' + esc(s) + '</b>' : c.wait ? '…' : '') + (sp ? KT.plate(r, no, true) : '') + '</' + (ed ? 'button' : 'div') + '>';
     }).join('');
     return '<section class="fbd-c fbd-wkc' + (ed ? ' fbd-edit' : '') + '" aria-label="이번 주 시간표">' + ttHead('시간표', nav) + h + '</div></section>';
   }

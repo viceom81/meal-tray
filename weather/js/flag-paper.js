@@ -28,8 +28,8 @@
   }
   function plan(r, no) { // 요일마다 { 이 교실 교시, 머무는 시간, 있는 교시 }
     return DAYS.map(function (_, i) {
-      var d = dayRows(r, no, i), rows = KT.rows(r, no, d).filter(function (x) { return x.period; }), v = KT.visits(r, no, i + 1);
-      return { on: v, stays: KT.staysOf(r, no, d), has: rows.map(function (x) { return x.period; }), rows: rows };
+      var d = dayRows(r, no, i), rows = KT.rows(r, no, d).filter(function (x) { return x.period; }), v = KT.visitsOn(r, no, d);
+      return { on: v, stays: KT.staysOf(r, no, d), has: KT.keep(r, no, d, rows.map(function (x) { return x.period; })), rows: rows };
     });
   }
   function grid(P, wk, small) {
@@ -86,7 +86,7 @@
       f = frame(S, kind === 'home' ? list.map(function (n) { return homePage(r, n, wks[n]); }).join('') : cardPages(r, list, wks));
     }
     paint();
-    Promise.all(people(r).map(function (n) { return KT.week(r, n).then(function (w) { wks[n] = w; }); })).then(function () { if (S.el.isConnected) paint(); }); // 과목 이름이 오면 다시
+    Promise.all(people(r).map(function (n) { return Promise.all([KT.week(r, n), G.JMFlagDayTT.ready(r, n)]).then(function (w) { wks[n] = w[0]; }); })).then(function () { if (S.el.isConnected) paint(); }); // 과목 이름이 오면 다시
     return true;
   }
 

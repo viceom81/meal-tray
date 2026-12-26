@@ -28,7 +28,10 @@
       TT.fire();
     }
     function change(nos, p) {
-      if (brush === 'go') { var on = !nos.every(function (x) { return has(x, p); }); run(nos.map(function (x) { return { no: x, p: p, sp: on }; })); return; }
+      if (brush === 'go') {
+        nos = nos.filter(function (x) { return !TT.none(r, x, p, d); }); if (!nos.length) { KT.toast('수업이 없는 칸이에요. 과목을 먼저 넣어 주세요'); return; }
+        var on = !nos.every(function (x) { return has(x, p); }); run(nos.map(function (x) { return { no: x, p: p, sp: on }; })); return;
+      }
       var ok = nos.filter(function (x) { return TT.cls(r, x); });
       if (!ok.length) { KT.toast('과목을 바꾸려면 먼저 몇 학년 몇 반인지 정해 주세요'); return; }
       var seen = {}; ok = ok.filter(function (x) { var c = TT.cls(r, x), k = c.grade + '-' + c.classNo; if (seen[k]) return false; seen[k] = 1; return true; }); // 같은 반은 한 번만
@@ -58,8 +61,8 @@
         var cs = TT.cells(r, i, d), c = TT.cls(r, i), nm = esc(KT.label(r, i));
         h += '<div class="fbd-tn"><span class="fbd-tch">' + KT.charH(r, i) + '</span><span><b>' + nm + '</b><button type="button" class="' + (c ? 'fbd-tc' : 'fbd-tc fbd-tno') + '" data-k="cls-' + i + '">' + (c ? c.grade + '학년 ' + c.classNo + '반' : '반 정하기') + '</button></span></div>';
         for (p = 1; p <= P; p++) {
-          var sp = has(i, p), s = (cs && cs[p - 1]) || '';
-          h += '<button type="button" class="fbd-tcell' + (sp ? ' fbd-here' : '') + '" data-k="c-' + i + '-' + p + '" aria-label="' + nm + ' ' + p + '교시 ' + esc(s || '과목 없음') + ', ' + (sp ? '이 교실' : '우리 반') + '">' + (s ? TT.icon(s) + '<b>' + esc(s) + '</b>' : cs === null ? '…' : '') + (sp ? '<i>이 교실</i>' : '') + '</button>';
+          var sp = has(i, p), no0 = TT.none(r, i, p, d), s = (cs && cs[p - 1]) || '';
+          h += '<button type="button" class="fbd-tcell' + (sp ? ' fbd-here' : '') + '" data-k="c-' + i + '-' + p + '" aria-label="' + nm + ' ' + p + '교시 ' + esc(s || (no0 ? '수업 없음' : '과목 없음')) + (no0 ? '' : ', ' + (sp ? '이 교실' : '우리 반')) + '">' + (s ? TT.icon(s) + '<b>' + esc(s) + '</b>' : cs === null ? '…' : no0 ? '<small class="fbd-nocls">수업 없음</small>' : '') + (sp ? '<i>이 교실</i>' : '') + '</button>';
         }
       }
       h += '</div></div><aside class="fbd-tb-side"><h3>무엇을 바꿀까요?</h3>' + b('b-go', brush === 'go', '<span class="fbd-swap" aria-hidden="true"><i></i><i></i></span><span>이 교실에 와요 / 안 와요</span>', 'fbd-brush') +

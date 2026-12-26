@@ -319,10 +319,11 @@
   }
   function comeSheet(r, p) { // 그 교시에 이 교실에 오는 친구
     var wk = false, d = KT.now(), S = sheet('fst-cm', '오는 친구', function () {
-      var h = ''; for (var i = 1; i <= KT.count(r); i++) h += tile('c' + i, KT.visitsOn(r, i, d).indexOf(p) >= 0, KT.charH(r, i), KT.label(r, i));
+      var h = ''; for (var i = 1; i <= KT.count(r); i++) h += tile('c' + i, KT.visitsOn(r, i, d).indexOf(p) >= 0, KT.charH(r, i), KT.label(r, i) + (G.JMFlagDayTT.none(r, i, p, d) ? ' · 수업 없음' : ''));
       return head(r, 0, p + '교시에 누가 와요?') + '<div class="fst-pr"><span class="fst-pl">' + segS([['day', '이날만', !wk], ['week', '매주 ' + DAYS[d.getDay()] + '요일', wk]], '언제까지 바꿀까요') + '</span></div><div class="fst-pick">' + h + '</div>';
     }, function (k) {
       if (k === 'day' || k === 'week') wk = k === 'week';
+      else if (G.JMFlagDayTT.none(r, +k.slice(1), p, d)) KT.toast('수업이 없는 칸이에요. 과목을 먼저 넣어 주세요');
       else { var no = +k.slice(1); G.JMFlagDayTT.apply({ r: r, no: no, p: p, d: d, wk: wk, sp: KT.visitsOn(r, no, d).indexOf(p) < 0 }); G.JMFlagDayTT.fire(); }
       S.paint();
     });

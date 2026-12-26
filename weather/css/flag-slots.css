@@ -119,3 +119,7 @@ html.jmf-calm .fbd *, html.jmf-calm .fbd-cloud { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .fbd * { animation: none !important; } .fbd [data-hold].fbd-holding::before { transition: none; } }
 
 @media (prefers-reduced-motion: reduce) { .fbd-cloud { animation: none; } }
+
+/* 다른 날 수업 가져오기(js/flag-move.js) */
+.fmv .fmv-dl { height: 984px; } .fmv .fbd-wc:disabled { cursor: default; } .fmv .fbd-wc.fmv-me { background: #FFF3CF; box-shadow: inset 0 0 0 4px #E0A100; } .fmv .fbd-wc.fmv-on { box-shadow: inset 0 0 0 7px var(--ja-blue); }
+.fmv footer .fbd-pill:disabled { opacity: .4; } .fmv-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

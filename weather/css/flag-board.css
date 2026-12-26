@@ -51,3 +51,6 @@
 /* 짧은 안내는 「선생님」 단추 바로 아래에 */
 .jmf-toast { left: auto; right: 56px; top: 122px; transform: none; animation: fbdDraw .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .fbd-dr, .fbd-pop, .fbd-party .fbd-pch, .jmf-toast { animation: none !important; } }
+
+/* 과목이 없는 칸은 「수업 없음」 */
+.fbd-tcell .fbd-nocls { font-size: 19px; color: #5F6067; } .fbd .fbd-wb:disabled { opacity: .45; cursor: default; }
