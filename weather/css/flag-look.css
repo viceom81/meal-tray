@@ -35,7 +35,7 @@
 
 /* ───── 오늘 우리 교실 ───── */
 .ftd-wrap { padding: 34px 56px 30px; gap: 18px; }
-.ftd-top { gap: 12px; position: relative; z-index: 3; }
+.ftd-top { gap: 14px; position: relative; z-index: 3; height: 100px; flex: none; flex-wrap: nowrap; } .ftd-top button { white-space: nowrap; flex: none; } .ftd-title, .ftd-date { flex-wrap: nowrap; white-space: nowrap; } .ftd-title { width: 560px; } .ftd-title .ftd-dnote { position: absolute; left: 226px; top: 100px; margin: 0; padding: 4px 14px; font-size: 20px; border-radius: 99px; }
 .ftd-title { gap: 8px; } .ftd-title b { font-size: 48px; }
 .ftd-date, .ftd-title span { font-size: 22px; font-weight: 500; }
 .ftd-darr, .ftd-dtxt { border: 0; background: transparent; padding: 0 6px; } .ftd-darr { width: 44px; height: 44px; background: var(--ja-fill); color: var(--ja-ink2); font-size: 13px; }
@@ -44,19 +44,13 @@
 .ftd-main { background: var(--ja-blue); color: #fff; padding: 0 38px; font-weight: 700; }
 .ftd-teach small { background: var(--ja-fill); color: var(--ja-ink2); }
 .ftd-fill { background: rgba(59,111,182,.22); }
-.ftd-morebox { position: relative; }
-.ftd-more { position: absolute; right: 0; top: 76px; width: 400px; padding: 12px; border-radius: 28px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
-.ftd-more button { width: 100%; min-height: 66px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 18px; background: none; font-size: 24px; color: inherit; text-align: left; }
-.ftd-more button:active { background: var(--ja-fill); }
-.ftd-more p { margin: 6px 18px 10px; font-size: 18px; line-height: 1.45; color: var(--ja-ink2); }
 .ftd-sw { width: 62px; height: 38px; border-radius: 19px; background: #D5D7DC; position: relative; flex: none; } .ftd-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: transform .2s ease; }
 .ftd-sw.ftd-on { background: var(--ja-green); } .ftd-sw.ftd-on::after { transform: translateX(24px); }
-.ftd-need { border: 0; background: var(--ja-amber-s); border-radius: 26px; padding: 8px 22px; } .ftd-need-t { font-size: 20px; } .ftd-needchip { border: 0; box-shadow: none; } .ftd-need .ftd-nm { font-size: 20px; } .ftd-need .ftd-ch, .ftd-need .ftd-ch img { height: 46px; } .ftd-need-hint { font-weight: 500; }
 
 .ftd-wrap { overflow: hidden; background: linear-gradient(180deg, #EAF4FF, #F3F8F1); }
-.ftd-nowgrid { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) 312px / 820px minmax(0, 1fr); gap: 22px 40px; --g1: #A9D8A0; --g2: #82C28A; }
+.ftd-nowgrid { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) 372px / 820px minmax(0, 1fr); gap: 22px 40px; --g1: #A9D8A0; --g2: #82C28A; }
 /* 지금 여기: 언덕 위에 서 있는 친구들 */
-.ftd-here { position: relative; margin: -180px 0 0 -56px; padding: 180px 40px 22px 56px; border-radius: 0 0 72px 0; overflow: hidden; background: linear-gradient(180deg, #9CD0F5, #D9F0FB); display: flex; flex-direction: column; min-height: 0; }
+.ftd-here { position: relative; margin: -152px 0 0 -56px; padding: 152px 40px 22px 56px; border-radius: 0 0 72px 0; overflow: hidden; background: linear-gradient(180deg, #9CD0F5, #D9F0FB); display: flex; flex-direction: column; min-height: 0; }
 .ftd-here > :not(.fbd-scene) { position: relative; } .ftd-here > h3 { margin: 0 0 4px; font-size: 36px; letter-spacing: -.03em; }
 .ftd-ps { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 8px; }
 .ftd-p { position: relative; border: 0; color: inherit; background: none; padding: 0; min-width: 0; }
@@ -73,9 +67,8 @@
 .ftd-p-go .ftd-ch { animation: ftdWalk 4s ease-in-out infinite; } @keyframes ftdWalk { 0%, 100% { transform: translateX(-5px) rotate(-3deg); } 50% { transform: translateX(7px) rotate(3deg); } }
 .ftd-p.ftd-away .ftd-ch { opacity: .45; }
 .ftd-moods { flex: none; margin-top: 14px; min-height: 84px; border: 0; border-radius: 30px; background: rgba(255,255,255,.9); padding: 8px 24px; display: flex; align-items: center; gap: 16px; font-size: 25px; color: inherit; } .ftd-moods > span { display: flex; gap: 8px; margin-left: auto; } .ftd-moods .fbd-face { width: 58px; height: 58px; } .ftd-moods i { font-style: normal; font-size: 40px; line-height: 1; color: var(--ja-ink2); }
-.ftd-more button[data-hold] { position: relative; overflow: hidden; } .ftd-more button small { font-size: 17px; color: var(--ja-ink2); }
 /* 오늘 누가 와요: 교시 길 */
-.ftd-wrap .ftd-rows { grid-column: 1 / 3; padding: 20px 30px 22px; border-radius: 40px; display: flex; flex-direction: column; gap: 10px; min-height: 0; } .ftd-rows h3 { margin: 0; font-size: 32px; letter-spacing: -.03em; }
+.ftd-wrap .ftd-rows { grid-column: 1 / 3; padding: 20px 30px 22px; border-radius: 40px; display: flex; flex-direction: column; gap: 10px; min-height: 0; } .ftd-rows h3 { margin: 0; font-size: 32px; letter-spacing: -.03em; display: flex; align-items: center; justify-content: space-between; } .ftd-rows .fbd-w { width: 64px; height: 64px; background: #F1F3F6; }
 .ftd-path { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .ftd-path .ftd-row { background: #F4F6F8; border: 0; border-radius: 28px; padding: 10px 12px; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .ftd-path .ftd-row.ftd-now { background: #CBEBD3; box-shadow: inset 0 0 0 5px var(--ja-green); } .ftd-path .ftd-row.ftd-next { background: #DCE9FA; } .ftd-path .ftd-empty { background: none; box-shadow: inset 0 0 0 3px #E8EAEE; }
@@ -83,7 +76,6 @@
 .ftd-path .ftd-chips { flex: 1; min-height: 0; display: flex; flex-wrap: nowrap; justify-content: center; align-items: stretch; gap: 6px; }
 .ftd-path .ftd-chip { position: relative; flex: 0 1 110px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 20px; background: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; }
 .ftd-path .ftd-chip .ftd-ch { flex: 1; width: 100%; height: auto; min-height: 0; } .ftd-path .ftd-ch img, .ftd-path .ftd-ch svg { width: 100%; height: 100%; object-fit: contain; } .ftd-path .ftd-chip .ftd-nm { font-size: 21px; font-weight: 700; white-space: nowrap; } .ftd-path .ftd-chip > img { position: absolute; right: 0; top: 0; width: 46px; height: 46px; object-fit: contain; padding: 4px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
-.ftd-editing .ftd-rows { box-shadow: 0 0 0 5px var(--ja-blue), var(--ja-sh); } .ftd-chip.ftd-out { opacity: .35; }
 .ftd-path .ftd-none { margin: auto; font-size: 21px; font-weight: 500; text-align: center; }
 .ftd-offbtn { border: 0; box-shadow: none; background: #F3F4F6; }
 .ftd-done { color: #D9A441; }

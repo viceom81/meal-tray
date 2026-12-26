@@ -44,6 +44,7 @@ async function openPage(c, url) {
   return { pg, errs };
 }
 const click = async (pg, sel) => { await pg.locator(sel).first().click(); await pg.waitForTimeout(300); };
+const teach = async (pg, k) => { const t = pg.locator('.ftd-wrap [data-hold="teacher"], .fhb-wrap [data-hold="teacher"]').first(); if (!(await pg.locator('.fbd-draw').count())) { await t.hover(); await pg.mouse.down(); await pg.waitForTimeout(1250); await pg.mouse.up(); await pg.waitForTimeout(250); } if (k) await click(pg, '.fbd-draw [data-d="' + k + '"]'); }; // 「선생님」 서랍 열고 고르기
 
 const c = await ctxnew();
 const { pg, errs } = await openPage(c, BB);
@@ -71,18 +72,18 @@ check(await pg.locator('.fsu-wrap').count() === 0 && await pg.locator('.ftd-wrap
 check(await pg.locator('.ftd-p-here').count() === 1 && /11:20까지/.test(await pg.locator('.ftd-p-here').innerText()), '(b) 첫 화면 「지금 여기」에 1번 친구 · 11:20까지');
 const rowTxt = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
 check(rowTxt === '0,1,1,0,0,0', '(b) 월요일 2·3교시에 1번 친구 (' + rowTxt + ')');
-check(await pg.locator('[data-hold^="need-"]').count() === 2, '(b) 설정이 덜 된 친구 2명이 아래 점선 줄에');
+check(/할 일 [23]/.test(await pg.locator('.ftd-wrap [data-hold="teacher"]').innerText()), '(b) 설정이 덜 된 친구가 「선생님」 단추에 할 일로');
 await pg.screenshot({ path: OUT + '/3-오늘우리교실.png' });
 // 다시 들어오기: 옵션 없이 열면 오늘 우리 교실
 await pg.evaluate(() => { window.JMFlagToday.close(); window.JMFlagSetup.open(); });
 await pg.waitForTimeout(300);
 check(await pg.locator('.ftd-wrap').count() === 1 && await pg.locator('.fsu-wrap').count() === 0, '(b) 다시 들어오면 「오늘 우리 교실」이 먼저 열림');
 // 선생님 단추: 짧게 → 안내, 꾹 → 설정
-await click(pg, '.ftd-teach');
-check(await pg.locator('.ftd-holdmsg').count() === 1 && await pg.locator('.fsu-wrap').count() === 0, '(c) 「선생님」 짧게 누르면 안내 글만');
-const bb = await pg.locator('.ftd-teach').boundingBox();
-await pg.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await pg.mouse.down(); await pg.waitForTimeout(1800); await pg.mouse.up(); await pg.waitForTimeout(400);
-check(await pg.locator('.fsu-wrap').count() === 1, '(c) 「선생님」 꾹 누르면 설정 창');
+await click(pg, '.ftd-wrap [data-hold="teacher"]');
+check(await pg.locator('.jmf-toast').count() === 1 && await pg.locator('.fbd-draw').count() === 0, '(c) 「선생님」 짧게 누르면 안내 글만');
+await teach(pg); check(await pg.locator('.fbd-draw [data-d^="need-"]').count() === 2, '(c) 「선생님」 꾹 → 서랍, 설정이 덜 된 친구 2명');
+await click(pg, '.fbd-draw [data-d="need-2"]');
+check(await pg.locator('.fsu-wrap').count() === 1, '(c) 「정하기」 → 그 친구 설정');
 // 자동 저장: 1번 친구 칸을 고친 뒤 다른 친구로
 await pg.evaluate(() => window.JMFlagSetup.open({ tab: 'student', no: 1, setup: true }));
 await pg.waitForTimeout(500);
@@ -98,13 +99,13 @@ check(await pg.locator('.fsu-savestat.fsu-save-ok').count() === 1, '(c) 1번 친
 await click(pg, '.fsu-go');
 check(await pg.locator('.ftd-wrap').count() === 1, '(c) 「지금은 여기까지 · 수업 시작」 → 오늘 우리 교실');
 // 오늘 안 오는 친구
-await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="off-edit"]');
+await teach(pg, 'off');
 await click(pg, '[data-ftd="off-1"]');
 await pg.screenshot({ path: OUT + '/4-오늘안와요.png' });
 await click(pg, '[data-ftd="off-done"]');
 const rowTxt2 = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
 check(rowTxt2 === '0,0,0,0,0,0' && await pg.locator('.ftd-offline').count() === 1, '(d) 「오늘 안 와요」 친구는 교시 줄에서 빠짐');
-await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="off-edit"]'); await click(pg, '[data-ftd="off-1"]'); await click(pg, '[data-ftd="off-done"]');
+await teach(pg, 'off'); await click(pg, '[data-ftd="off-1"]'); await click(pg, '[data-ftd="off-done"]');
 // 친구 누르면 학습 화면
 await click(pg, '.ftd-chip');
 check(await pg.locator('.ftd-wrap').count() === 0 && await pg.evaluate(() => !!document.querySelector('.fhb-wrap')), '(b) 친구를 누르면 그 친구 화면');

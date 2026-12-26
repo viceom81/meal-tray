@@ -42,6 +42,7 @@ async function openPage(c, url) {
   return { pg, errs };
 }
 const click = async (pg, sel) => { await pg.locator(sel).first().click(); await pg.waitForTimeout(250); };
+const teach = async (pg, k) => { const t = pg.locator('.ftd-wrap [data-hold="teacher"], .fhb-wrap [data-hold="teacher"]').first(); if (!(await pg.locator('.fbd-draw').count())) { await t.hover(); await pg.mouse.down(); await pg.waitForTimeout(1250); await pg.mouse.up(); await pg.waitForTimeout(250); } if (k) await click(pg, '.fbd-draw [data-d="' + k + '"]'); }; // 「선생님」 서랍 열고 고르기
 const hold = async (pg, sel) => { await pg.locator(sel).first().hover(); await pg.mouse.down(); await pg.waitForTimeout(1100); await pg.mouse.up(); await pg.waitForTimeout(250); };
 const c = await ctxnew(), { pg, errs } = await openPage(c, BB), n = (s) => pg.locator(s).count(), txt = (s) => pg.locator(s).first().innerText();
 // 준비: 친구 3명(1·2번은 같은 1학년 1반) · 1번 시간표 · 지난 마음 기록
@@ -100,10 +101,9 @@ await click(pg, '[data-fhb="routine"]'); await pg.evaluate(() => history.back())
 await pg.evaluate(() => history.back()); await pg.waitForTimeout(500); check(await n('.ftd-wrap') === 1, '(f) 한 번 더 → 오늘 우리 교실');
 await click(pg, '[data-ftd="moods"]'); check(await n('.fbd-moodb') === 1 && !/보리|다솜|새싹/.test(await txt('.fbd-moodb')), '(f) 우리 교실 마음 판에는 별칭이 없음'); await click(pg, '[data-k="__back"]'); check(await n('.ftd-wrap') === 1, '(f) 「뒤로」 → 오늘 우리 교실');
 await click(pg, '[data-ftd="lesson"]'); await click(pg, '[data-k="__back"]'); check(await n('.ftd-wrap') === 1, '(f) 수업에서 「뒤로」 → 오늘 우리 교실');
-await hold(pg, '[data-hold="setup"]'); await pg.waitForTimeout(100); if (!(await n('.fsu-wrap'))) { await pg.locator('[data-hold="setup"]').hover(); await pg.mouse.down(); await pg.waitForTimeout(1700); await pg.mouse.up(); await pg.waitForTimeout(300); }
-check(await n('.fsu-wrap') === 1, '(f) 선생님 설정'); await click(pg, '[data-fsu="back"]'); check(await n('.ftd-wrap') === 1, '(f) 설정에서 「뒤로」 → 오늘 우리 교실');
+await teach(pg, 'room'); check(await n('.fsu-wrap') === 1, '(f) 선생님 설정'); await click(pg, '[data-fsu="back"]'); check(await n('.ftd-wrap') === 1, '(f) 설정에서 「뒤로」 → 오늘 우리 교실');
 // (g) 손님 화면
-await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="vw-guest"]'); check(await n('.ftd-moods') === 0, '(g) 손님 화면에는 마음이 안 보임');
+await teach(pg, 'v-guest'); await teach(pg, 'x'); check(await n('.ftd-moods') === 0, '(g) 손님 화면에는 마음이 안 보임');
 await pg.evaluate(() => { JMFlagToday.close(); JMFlagHub.open(JMFlag.rooms()[0], 1); }); await pg.waitForTimeout(400);
 check(await n('.fbd-wk') === 0 && !/보리|피곤/.test(await txt('.fhb-wrap')), '(g) 손님 화면의 학생 화면: 별칭·마음 기록이 안 보임');
 await click(pg, '[data-fhb="mood-today"]'); await pg.screenshot({ path: OUT + '/4-손님마음.png' }); check(!/보리/.test(await txt('.fbd-moodb')) && await n('[data-k="t-stat"]') === 0, '(g) 손님 화면의 마음 판은 「오늘」만');

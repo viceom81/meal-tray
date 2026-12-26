@@ -7,7 +7,7 @@
 .fbd button:active { transform: scale(.97); }
 .fbd :focus-visible, .fbd-donebar:focus-visible { outline: 4px solid #8FB4E3 !important; outline-offset: 3px; }
 .fbd .fbd-sp { flex: 1; }
-.fbd-none { margin: auto; text-align: center; color: var(--ja-ink2); font-size: 1.15em; }
+.fbd-none .fbd-pill { margin: 18px auto 0; display: flex; } .fbd-none { margin: auto; text-align: center; color: var(--ja-ink2); font-size: 1.15em; }
 .fbd .fbd-pill { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 2.9em; padding: 0 1.2em; border-radius: 9em; background: #fff; box-shadow: var(--ja-sh); white-space: nowrap; flex: none; }
 .fbd .fbd-pill.fbd-on { background: var(--ja-blue); color: #fff; font-weight: 700; }
 
@@ -25,8 +25,7 @@
 .fbd .fbd-w { width: 72px; height: 72px; border-radius: 50%; background: #fff; overflow: hidden; flex: none; }
 .fbd .fbd-w[aria-current=true] { box-shadow: inset 0 0 0 5px var(--ja-blue); }
 .fbd-w img, .fbd-w svg { width: 100%; height: 92%; margin: 4% auto; object-fit: contain; display: block; }
-.fbd .fbd-lock, .fbd .fbd-edq { position: relative; overflow: hidden; }
-.fbd .fbd-lock { gap: 8px; background: rgba(0,0,0,.05); box-shadow: none; color: var(--ja-ink2); padding: 0 22px; }
+.fbd .fbd-edq { position: relative; overflow: hidden; }
 .fbd [data-hold]::before { content: ''; position: absolute; inset: 0; background: rgba(59,111,182,.22); transform: scaleX(0); transform-origin: 0 50%; }
 .fbd [data-hold].fbd-holding::before { transform: scaleX(1); transition: transform .9s linear; }
 .fbd-g { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) 336px / 560px minmax(0, 1fr); gap: 24px 44px; }
@@ -91,11 +90,10 @@
 .fbd-k0 { --k: #FFB59C; } .fbd-k1 { --k: #FFD45E; } .fbd-k2 { --k: #97DBA9; } .fbd-k3 { --k: #93C8F7; } .fbd-k4 { --k: #C3B2F6; } .fbd-k5 { --k: #FAAECB; }
 .fbd .fbd-s { position: relative; border-radius: 48px; background: var(--k); overflow: hidden; text-align: left; }
 .fbd-s::before { content: ''; position: absolute; right: -9%; bottom: -26%; width: 74%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.62); }
-.fbd-stx { position: absolute; left: 30px; top: 26px; right: 24px; z-index: 1; } .fbd-s b { display: block; font-size: 38px; line-height: 1.12; letter-spacing: -.035em; } .fbd-s small { display: block; margin-top: 4px; font-size: 23px; }
+.fbd-stx { position: absolute; left: 30px; top: 24px; right: 20px; z-index: 1; } .fbd-n6 .fbd-stx b { max-width: 78%; } .fbd-s b { display: block; font-size: 38px; line-height: 1.12; letter-spacing: -.035em; } .fbd-s small { display: block; margin-top: 4px; font-size: 23px; }
 .fbd-ic { display: grid; place-items: center; flex: none; } .fbd-ic svg, .fbd-ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.fbd-s .fbd-ic { position: absolute; right: 20px; bottom: 14px; width: 58%; height: 62%; grid-template: 100% / 100%; animation: fbdSway 5s ease-in-out infinite; animation-delay: calc(var(--i) * -.8s); } .fbd-s .fbd-ic svg, .fbd-s .fbd-ic img { object-position: 100% 100%; } @keyframes fbdSway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+.fbd-s .fbd-ic { position: absolute; right: 18px; bottom: 14px; width: 46%; height: 58%; grid-template: 100% / 100%; animation: fbdSway 5s ease-in-out infinite; animation-delay: calc(var(--i) * -.8s); } .fbd-s .fbd-ic svg, .fbd-s .fbd-ic img { object-position: 100% 100%; } @keyframes fbdSway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
 
-.fbd-s .fbd-ic > svg { transform: scale(1.08); transform-origin: 85% 100%; }
 .fbd-n2 .fbd-s b { font-size: 60px; } .fbd-n4 .fbd-s b { font-size: 46px; }
 .fbd .fbd-s.fbd-hot { box-shadow: 0 0 0 8px #fff, 0 0 0 16px var(--ja-green), 0 18px 40px rgba(0,0,0,.18); z-index: 1; } .fbd-hot small { display: inline-block; padding: 3px 14px; border-radius: 99px; background: var(--ja-green); color: #fff; font-weight: 700; }
 .fbd-peek { position: absolute; left: 22px; bottom: -34px; width: 96px; height: 140px; } .fbd-peek img, .fbd-peek svg { width: 100%; height: 100%; object-fit: contain; }

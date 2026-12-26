@@ -1,0 +1,47 @@
+/* flag-board.css — 시간표 판(js/flag-board.js) · 「선생님」 서랍·칭찬 별·친구 뽑기(js/flag-teacher.js) · 수업 순서(js/flag-plan.js). 클래스는 fbd- 로 시작해요. 정문은 받지 않아요. */
+/* 시간표 판 */
+.jmf.fbd-tb { padding-bottom: 34px; }
+.fbd-tb-in { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 28px; }
+.fbd-tbl { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.fbd-tdays { display: flex; align-items: center; gap: 12px; } .fbd .fbd-tday { flex: 1; min-height: 66px; border-radius: 22px; background: #fff; font-size: 28px; font-weight: 700; } .fbd-tday small { font-size: 21px; font-weight: 500; } .fbd .fbd-tday.fbd-on { background: var(--ja-ink); color: #fff; }
+.fbd-tgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px repeat(var(--p), minmax(0, 1fr)); grid-template-rows: 60px repeat(var(--n), minmax(0, 150px)); gap: 10px; }
+.fbd-th0 { align-self: center; font-size: 20px; color: var(--ja-ink2); text-align: center; } .fbd .fbd-th { border-radius: 18px; background: var(--ja-blue-s); font-size: 25px; font-weight: 700; color: #2D568F; }
+.fbd-tn { display: flex; align-items: center; gap: 12px; } .fbd-tch { width: 74px; height: 100%; flex: none; } .fbd-tch img, .fbd-tch svg { width: 100%; height: 100%; object-fit: contain; display: block; } .fbd-tn b { display: block; font-size: 28px; line-height: 1.15; }
+.fbd .fbd-tc { min-height: 44px; margin-left: -10px; padding: 0 12px; border-radius: 99px; font-size: 21px; color: var(--ja-ink2); } .fbd .fbd-tc.fbd-tno { background: var(--ja-amber-s); color: #7A5210; font-weight: 700; margin: 4px 0 0; }
+.fbd .fbd-tcell { position: relative; border-radius: 24px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 0; overflow: hidden; box-shadow: inset 0 0 0 2px var(--ja-line); }
+.fbd-tcell img { width: 46px; height: 46px; object-fit: contain; min-height: 0; } .fbd-tcell b { font-size: 24px; line-height: 1.1; } .fbd-tcell i { font-style: normal; font-size: 19px; font-weight: 700; color: #fff; background: var(--ja-green); padding: 2px 12px; border-radius: 99px; }
+.fbd .fbd-tcell.fbd-here { background: #CBEBD3; box-shadow: inset 0 0 0 4px var(--ja-green); }
+.fbd-tb-side { background: #fff; border-radius: 40px; box-shadow: var(--ja-sh); padding: 24px 24px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 0; } .fbd-tb-side h3 { margin: 0; font-size: 28px; } .fbd-tb-side p { margin: 0; font-size: 21px; color: var(--ja-ink2); }
+.fbd .fbd-brush { min-height: 92px; border-radius: 28px; background: #F1F3F6; display: flex; align-items: center; gap: 18px; padding: 0 22px; font-size: 26px; font-weight: 700; text-align: left; } .fbd .fbd-brush.fbd-on { background: var(--ja-green); color: #fff; }
+.fbd-swap { display: flex; gap: 6px; } .fbd-swap i { width: 34px; height: 44px; border-radius: 10px; background: #CBEBD3; box-shadow: inset 0 0 0 3px var(--ja-green); } .fbd-swap i + i { background: #fff; box-shadow: inset 0 0 0 3px #B9BDC6; }
+.fbd-tb-side .fbd-subj { flex: 1; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; } .fbd .fbd-tb-side .fbd-sb { min-height: 100px; font-size: 20px; padding: 6px 2px; } .fbd-tb-side .fbd-sb img { width: 48px; height: 48px; }
+.fbd-own, .fbd-tb2 { display: flex; gap: 10px; } .fbd-own input { flex: 1; } .fbd .fbd-own .fbd-pill, .fbd .fbd-tb2 .fbd-pill { min-height: 60px; background: #F1F3F6; box-shadow: none; } .fbd-tb2 .fbd-pill { flex: 1 !important; } .fbd .fbd-tb2 .fbd-pill.fbd-on { background: var(--ja-blue); }
+.fbd-cls { width: 1100px; } .fbd-cr { display: flex; flex-wrap: wrap; gap: 14px; } .fbd .fbd-cr .fbd-pill { min-height: 88px; min-width: 150px; font-size: 32px; background: #F1F3F6; box-shadow: none; } .fbd .fbd-cr .fbd-pill.fbd-on { background: var(--ja-blue); }
+
+/* 선생님 단추와 서랍 */
+.fbd .fbd-lock { position: relative; overflow: hidden; gap: 8px; min-height: 72px; font-size: 25px; } .fbd-lock em { font-style: normal; font-size: 20px; font-weight: 700; background: #C2410C; color: #fff; padding: 4px 12px; border-radius: 99px; } .fbd .fbd-lock.fbd-un { background: var(--ja-green-s); color: #2F6347; box-shadow: inset 0 0 0 3px var(--ja-green); } .fbd-un .fbd-shk { transform: translate(6px, -1px); }
+.fbd-draw { place-items: stretch end; padding: 0; } .fbd-dr { width: 760px; height: 100%; background: #F5F6F8; padding: 34px 36px 0; display: flex; flex-direction: column; gap: 14px; border-radius: 48px 0 0 48px; animation: fbdDraw .22s ease-out; } @keyframes fbdDraw { from { transform: translateX(60px); opacity: 0; } }
+.fbd-dr header { display: flex; align-items: center; gap: 14px; } .fbd-dr h3 { margin: 0; font-size: 44px; letter-spacing: -.03em; } .fbd-dr h4 { margin: 8px 0 -6px; font-size: 24px; color: var(--ja-ink2); font-weight: 700; } .fbd-dr .fbd-scroll { padding-bottom: 30px; }
+.fbd-dg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .fbd .fbd-di { position: relative; min-height: 88px; border-radius: 26px; background: #fff; box-shadow: var(--ja-sh); padding: 10px 22px; text-align: left; } .fbd-di b { display: block; font-size: 27px; line-height: 1.2; } .fbd-di small { font-size: 20px; color: var(--ja-ink2); } .fbd-di .ftd-sw { position: absolute; right: 18px; top: 26px; }
+.fbd-dj { display: flex; flex-wrap: wrap; gap: 10px; } .fbd .fbd-dj button { display: inline-flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 22px 0 12px; border-radius: 99px; background: #FFE2C2; font-weight: 700; } .fbd-dj button:last-child:not(:has(span)) { padding-left: 22px; } .fbd-dj span { width: 40px; height: 52px; } .fbd-dj img, .fbd-dj svg { width: 100%; height: 100%; object-fit: contain; }
+
+/* 칭찬 별 · 친구 뽑기 */
+.jmf.fbd-ppl, .jmf.fbd-plan { background: linear-gradient(180deg, #DDF1FC, #EEF8F1); }
+.fbd-pg { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 24px; } .fbd-pg1, .fbd-pg2, .fbd-pg3 { grid-template-columns: repeat(3, 1fr); } .fbd-pg5, .fbd-pg6 { grid-template-columns: repeat(3, 1fr); }
+.fbd-pc { position: relative; min-height: 0; } .fbd .fbd-pb { width: 100%; height: 100%; border-radius: 44px; background: #fff; box-shadow: var(--ja-sh); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; } .fbd-pch { flex: 1; min-height: 0; width: 100%; } .fbd-pch img, .fbd-pch svg { width: 100%; height: 100%; object-fit: contain; display: block; } .fbd-pb b { font-size: 36px; } .fbd-pb small { font-size: 22px; min-height: 28px; color: var(--ja-ink2); } .fbd-pb em { font-style: normal; font-weight: 700; font-size: 25px; }
+.fbd-stars i { font-style: normal; font-size: 50px; line-height: 1.1; color: #D9DCE2; } .fbd-stars .fbd-got { color: #F5A800; } .fbd-pop { display: inline-block; animation: fbdPop .5s ease-out; } @keyframes fbdPop { 0% { transform: scale(.2) rotate(-40deg); } 70% { transform: scale(1.4); } }
+.fbd .fbd-min { position: absolute; right: 18px; top: 18px; width: 64px; height: 64px; border-radius: 50%; background: #F1F3F6; font-size: 36px; }
+.fbd-party .fbd-pb { background: #FFE9A8 !important; box-shadow: 0 0 0 9px #F5A800 !important; } .fbd-party .fbd-pch { animation: fbdHop 1.2s ease-in-out 3; } .fbd-lit .fbd-pb { box-shadow: 0 0 0 9px var(--ja-blue) !important; } .fbd-dim .fbd-pch { opacity: .3; }
+.fbd-pf { flex: none; display: flex; align-items: center; justify-content: center; gap: 20px; padding-top: 24px; } .jmf .fbd-pf .fbd-big { min-height: 100px; padding: 0 90px; font-size: 40px; font-weight: 700; } .fbd-fin { font-size: 48px; }
+
+/* 수업 순서 */
+.fbd-plan .fbd-mine { flex: 1; } .fbd-ph2 { margin: 0 0 14px; font-size: 26px; } .fbd-num { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 10px; border-radius: 50%; background: #1D1D1F; color: #fff; font-style: normal; font-weight: 700; font-size: 32px; } .fbd-plan .fbd-s b { font-size: 48px; }
+
+/* 쉬는 날에도 우리 교실 칸은 쓸 수 있게 */
+.ftd-restgrid { grid-template-rows: minmax(0, 1fr) !important; } .ftd-restgrid .ftd-rest { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; } .ftd-restgrid .ftd-rest b { font-size: 52px; } .ftd-restgrid .ftd-rest p { max-width: 560px; margin: 0 0 20px; font-size: 26px; word-break: keep-all; } .ftd-restgrid .ftd-btns { display: flex; flex-direction: column; gap: 16px; } .ftd-restgrid .ftd-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; } .ftd-restgrid .fbd-w { width: 150px; height: 150px; background: #F1F3F6; } .ftd-restgrid .fbd-ic { width: 72%; height: 62%; } .ftd-restgrid .ftd-btns { margin: 0; } .ftd-restgrid .ftd-btn { min-height: 84px; min-width: 440px; border-radius: 99px; margin: 0; }
+/* 수업 첫 화면: 묶음마다 색으로 구분해요 */
+.jmf .jml-g:nth-child(1) .jml-tile { background: #DCEBFF; } .jmf .jml-g:nth-child(2) .jml-tile { background: #D9F3E1; } .jmf .jml-g:nth-child(3) .jml-tile { background: #FFE1E8; } .jmf .jml-g:nth-child(4) .jml-tile { background: #FFF0C7; } .jml-g h3 { color: var(--ja-ink) !important; font-weight: 700 !important; }
+.jml-g .jml-tile svg { width: 150px; height: 150px; }
+/* 짧은 안내는 「선생님」 단추 바로 아래에 */
+.jmf-toast { left: auto; right: 56px; top: 122px; transform: none; animation: fbdDraw .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .fbd-dr, .fbd-pop, .fbd-party .fbd-pch, .jmf-toast { animation: none !important; } }
