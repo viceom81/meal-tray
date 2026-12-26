@@ -328,16 +328,36 @@
       S.paint();
     });
   }
+  /** 이름(별칭)과 캐릭터: 고르면 바로 바뀌어요. 저장은 js/flag-student.js 의 prof 하나라서 모든 화면이 같은 것을 보여 줘요. 별칭은 이 기기에만 있어요 */
+  function nameSheet(r, no, ctx) {
+    var fs = KT.FS(), guest = KT.view().guest, draft = null; if (!fs) return;
+    function keep(ch, nick) { nick = fs.cleanNick(nick || ''); fs.putProf(r, no, { ch: ch, nick: nick && nick !== fs.NICK[(ch || fs.chOf(r, no)) - 1] ? nick : undefined }); fs.repaint(); ctx.paint(); }
+    function name(t) { // 비워 두면 캐릭터의 처음 이름으로
+      draft = null; keep(fs.prof(r, no).ch, t);
+      if (fs.prof(r, no).nick && fs.looksReal(fs.prof(r, no).nick)) KT.toast('실명처럼 보여요. 별칭으로 바꾸기를 권해요');
+    }
+    var S = sheet('fst-ch30', '이름과 캐릭터 바꾸기', function () {
+      var c = fs.chOf(r, no), h = '';
+      for (var i = 1; i <= fs.IMG_N; i++) h += tile('c' + i, i === c, fs.charOnly(i), fs.NICK[i - 1]);
+      return head(r, no, '이름과 캐릭터') + (guest ? '' : '<form class="fbd-own"><input maxlength="' + fs.NICK_MAX + '" autocomplete="off" spellcheck="false" aria-label="이름(별칭)" value="' + esc(draft == null ? fs.label(r, no) : draft) + '"><button type="submit" class="fbd-pill fbd-on">이름 바꾸기</button>' + (fs.prof(r, no).nick ? '<button type="button" class="fbd-pill" data-s="def">처음 이름(' + esc(fs.NICK[c - 1]) + ')으로</button>' : '') + '</form><p>진짜 이름 말고 별칭을 써 주세요. 이 기기에만 남아요.</p>') + '<div class="fst-pick">' + h + '</div>';
+    }, function (k) {
+      if (k === 'def') name(''); else keep(+k.slice(1), fs.prof(r, no).nick); // 이름을 따로 안 지었으면 캐릭터의 이름도 함께 바뀌어요
+      S.paint();
+    });
+    S.el.addEventListener('input', function (e) { draft = e.target.value; });
+    S.el.addEventListener('submit', function (e) { e.preventDefault(); name(S.el.querySelector('input').value); S.end(); });
+    S.onEnd = function () { if (draft != null) name(draft); }; // 「이름 바꾸기」를 안 누르고 닫아도 쓴 이름은 남아요
+  }
   function whoSheet(r, no, ctx) { // 친구에 딸린 것
     var S = sheet('fst-wh', '친구 고치기', function () {
-      return head(r, no, esc(KT.label(r, no)) + ' 고치기') + '<div class="fst-pick">' + tile('cfg', 0, KT.charH(r, no), '캐릭터와 별칭') + tile('cls', 0, KT.plate(r, no, false), '몇 학년 몇 반') + tile('lvl', 0, A.icon('todo'), '수준과 할 일') + (ctx.solo ? '' : tile('hub', 0, A.icon('dots'), '시간표와 칸')) + tile('mood', 0, A.icon('note'), '마음 기록') + (ctx.solo ? '' : tile('off', 0, A.icon('home'), '오늘 안 와요')) + '</div>';
+      return head(r, no, esc(KT.label(r, no)) + ' 고치기') + '<div class="fst-pick">' + tile('cfg', 0, KT.charH(r, no), '이름과 캐릭터') + tile('cls', 0, KT.plate(r, no, false), '몇 학년 몇 반') + tile('lvl', 0, A.icon('todo'), '수준과 할 일') + (ctx.solo ? '' : tile('hub', 0, A.icon('dots'), '시간표와 칸')) + tile('mood', 0, A.icon('note'), '마음 기록') + (ctx.solo ? '' : tile('off', 0, A.icon('home'), '오늘 안 와요')) + '</div>';
     }, function (k) {
       S.end();
       if (k === 'cls') { G.JMFlagBoard.cls({ r: r, no: no, done: ctx.paint }); return; }
       if (k === 'off') { G.JMFlagToday.setOff(r, no, true); KT.toast('오늘은 안 와요. 「선생님」의 「오늘 안 오는 친구」에서 되돌려요'); ctx.paint(); return; }
+      if (k === 'cfg') { nameSheet(r, no, ctx); return; }
       ctx.leave();
-      if (k === 'cfg') G.JMFlagSetup.open({ setup: true, tab: 'student', no: no, back: ctx.back });
-      else if (k === 'mood') G.JMFlagMood.open({ r: r, no: no, tab: 'stat', back: ctx.back });
+      if (k === 'mood') G.JMFlagMood.open({ r: r, no: no, tab: 'stat', back: ctx.back });
       else G.JMFlagHub.open(r, no, k === 'lvl' ? 'teacher' : 'edit', ctx.back);
     });
   }
@@ -346,6 +366,7 @@
     var r = ctx.r, m; if ((m = /^fse-p-(\d+)-(\d+)$/.exec(k))) { focus(r, +m[1], +m[2]); ctx.paint(); return; }
     KT.unlock();
     if (k === 'fse-more') { ctx.leave(); setup({ back: ctx.back }); return; }
+    if ((m = /^fse-n-(\d+)$/.exec(k))) { nameSheet(r, +m[1], ctx); return; }
     if ((m = /^fse-w-(\d+)$/.exec(k))) { whoSheet(r, +m[1], ctx); return; }
     if ((m = /^fse-c-(\d+)$/.exec(k))) { comeSheet(r, +m[1]); return; }
     if ((m = /^fse-g-(\d+)-(\d)$/.exec(k))) { save(r, 0, +m[1], function (w) { if (m[2] === '1') w.on = 1; else delete w.on; }); ctx.paint(); return; }

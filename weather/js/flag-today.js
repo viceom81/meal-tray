@@ -137,7 +137,7 @@
     var dateTxt = (at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + DAYS[dow] + '요일';
     var body;
     var whoH = '<span class="ftd-who fbd" role="group" aria-label="친구 화면 열기">' + all(n, []).map(function (x) { return '<button type="button" class="fbd-w" data-ftd="stu-' + x + '" aria-label="' + esc(label(r, x)) + ' 화면 열기">' + charH(r, x) + '</button>'; }).join('') + '</span>';
-    var slotsH = '<section class="fbd-mine ftd-slots fbd' + (st.ed ? ' fbd-edit' : '') + '" aria-label="우리 교실 칸"><h3>우리 교실 칸' + (st.ed ? '<small>누르면 바꿔요</small>' : '<button type="button" class="fbd-pill fbd-lock fst-lk" data-hold="edit" aria-label="칸 바꾸기, 꾹 눌러서 켜요">' + (KT().unlocked() ? KT().PEN : G.JMFlagTeacher.LOCK) + '<span>칸 바꾸기</span></button>') + '</h3>' + G.JMFlagSlots.html({ r: r, no: 0, n: G.JMFlagSlots.N, sub: '', ed: st.ed, del: 1, attr: 'data-ftd' }) + '</section>';
+    var slotsH = '<section class="fbd-mine ftd-slots fbd' + (st.ed ? ' fbd-edit' : '') + '" aria-label="우리 교실 칸"><h3>우리 교실 칸' + (st.ed ? '<small>누르면 바꿔요</small>' : '') + '</h3>' + G.JMFlagSlots.html({ r: r, no: 0, n: G.JMFlagSlots.N, sub: '', ed: st.ed, del: 1, attr: 'data-ftd' }) + '</section>';
     var ppl = school && !st.offEdit && G.JMFlagStart ? G.JMFlagStart.people(r) : [], now1 = ppl.length && mode === 'now';
     if (now1) body = G.JMFlagStart.html(r, ppl, st.ed);
     else if (st.offEdit) {
