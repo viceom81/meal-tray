@@ -128,9 +128,9 @@
     return '<button type="button" class="fst-who' + (go ? ' fst-leave' : '') + '" data-ftd="stu-' + x.no + '" aria-label="' + esc(nm) + (go ? ', 곧 우리 반에 가요' : '') + ', 화면 열기"><span class="fst-ch">' + KT.charH(r, x.no) + '</span><span class="fst-nm">' + (KT.view().guest ? '' : '<b>' + esc(nm) + '</b>') + endH(r, x) + '</span></button>';
   }
   function moodH(r, x) {
-    var no = x.no, v = KT.view(), hide = v.guest || v.nomood, m = RT().mood(r, no), y = RT().why(r, no);
+    var no = x.no, v = KT.view(), hide = v.guest || v.nomood, m = RT().mood(r, no); // 이유는 판에 보이지 않아요(고를 때와 마음 기록에서만)
     return '<button type="button" class="fst-mood' + (m ? '' : ' fst-turn') + '" data-ftd="fst-m-' + no + '-' + x.p + '" aria-label="' + esc(KT.label(r, no)) + ' 오늘 기분' + (m && !hide ? ', ' + RT().moodName(m) : m ? ', 골랐어요' : ', 눌러서 골라요') + '"><em>오늘 기분</em>' +
-      (!m ? '<span class="fbd-face fbd-nof"></span><b>눌러서 골라요</b>' : hide ? '<span class="fst-hid">' + CK + '</span><b>골랐어요</b>' : face(m) + '<b>' + RT().moodName(m) + (y != null ? '<small><span class="fst-yi">' + A.icon(WHY_IC[y]) + '</span>' + esc(RT().WHY[y]) + '</small>' : '') + '</b>') + '</button>';
+      (!m ? '<span class="fbd-face fbd-nof"></span><b>눌러서 골라요</b>' : hide ? '<span class="fst-hid">' + CK + '</span><b>골랐어요</b>' : face(m) + '<b>' + RT().moodName(m) + '</b>') + '</button>';
   }
   /** 끝나면 할 것. ready: 마음을 골랐으면 보상 고를 차례 · alone: 이 화면을 혼자 쓰는 중(프로그램도 바로 열어요) */
   function prizeH(r, no, p, full, ready, alone) {
