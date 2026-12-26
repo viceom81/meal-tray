@@ -85,4 +85,15 @@ await pg.tap('[data-ftd="slot-5"]'); check(await pg.n('.fbd-ov [data-p="p:study"
 check((await names()).join() === '공부 정하기,쉬어 가기,오늘 날짜,날씨,몸 풀기', '(l) 넣기와 바꾸기 ' + await names()); await pg.screenshot({ path: OUT + '/6-바꾼뒤.png' });
 await put0(['move', 'meal', 'calm', 'plan', 'weather', 'song'].map((p) => ({ p }))); await pg.today(); check((await names()).join() === '공부 정하기,몸 풀기,급식,쉬어 가기,날씨,엉덩이 쿵', '(l) 예전에 바꿔 둔 칸은 그대로 두고 공부 정하기만 맨 앞 ' + await names());
 await put0(['move', 'meal', 'calm', 'words', 'weather', 'song'].map((p) => ({ p }))); await pg.today(); check((await names())[0] === '공부 정하기' && (await names()).length === 6, '(l) 공부 정하기가 없던 판에도 생김');
+// (m) 친구 화면에서 이름과 캐릭터 바꾸기 → 모든 화면에 같은 이름과 캐릭터
+await pg.go('10:05'); await seed(pg); await pg.today(); await pg.evaluate(() => { JMFlagHub.open(JMFlag.room(), 1); }); await pg.waitForTimeout(700);
+check(await pg.n('[data-fhb="fse-n-1"]') === 0, '(m) 고치기 전에는 안 보임'); await pg.evaluate(() => { JMFlagHub.open(JMFlag.room(), 1, 'edit'); }); await pg.waitForTimeout(700);
+check(await pg.n('[data-fhb="fse-n-1"]') === 2, '(m) 고치기 → 이름 옆과 캐릭터 옆'); await pg.screenshot({ path: OUT + '/7-친구고치기.png' });
+await pg.tap('.fbd-men'); check(await pg.n('.fst-ch30 .fst-b') === 30, '(m) 캐릭터 30'); await pg.screenshot({ path: OUT + '/8-이름과캐릭터.png' });
+await pg.tap('[data-s="c12"]'); check(/꿀벌의 하루/.test(await pg.txt('.fhb-wrap h2')) && await pg.n('.fbd-body img[data-ch="12"]') === 1, '(m) 캐릭터를 고르면 바로 바뀌고 이름도 따라감');
+await pg.locator('.fst-ch30 input').fill('초코별'); await pg.tap(X); check(/초코별의 하루/.test(await pg.txt('.fhb-wrap h2')), '(m) 쓰고 닫기만 해도 이름이 남음');
+await pg.evaluate(() => JMFlagHub.close && JMFlagHub.close()); await pg.today(); check(/초코별/.test(await pg.txt('.ftd-wrap')) && await pg.n('.ftd-wrap img[data-ch="12"]') > 0 && !/보리/.test(await pg.txt('.ftd-wrap')), '(m) 오늘 우리 교실에도');
+check(await pg.evaluate(() => { const r = JMFlag.room(), w = () => document.querySelector('#flagWho'); JMFlagStudent.select(r, 1); return /초코별/.test(w().innerText) && !!w().querySelector('[data-ch="12"]') && JMFlagKit.label(r, 1) === '초코별' && /student_12/.test(JMFlagKit.charH(r, 1)); }), '(m) 상황판의 「지금 보는 친구」에도');
+await pg.evaluate(() => { JMFlagHub.open(JMFlag.room(), 1, 'edit'); }); await pg.waitForTimeout(600); await pg.tap('.fbd-hpen'); await pg.tap('[data-s="def"]'); await pg.tap(X); check(/꿀벌의 하루/.test(await pg.txt('.fhb-wrap h2')), '(m) 처음 이름으로');
+check(await pg.evaluate(() => Object.keys(localStorage).filter((k) => /초코별/.test(localStorage.getItem(k))).length === 0), '(m) 되돌리면 별칭이 남지 않음'); check(errs.length === 0, '(m) 화면 오류 0 ' + errs.slice(0, 2).join('|'));
 await b.close(); console.log(fails.length ? '\n실패 ' + fails.length + '개' : '\n모두 통과'); process.exit(fails.length ? 1 : 0);

@@ -80,7 +80,7 @@
     var r = hub.r, no = hub.no, d = nowD(), g = KT.view().guest, nm = KT.label(r, no), aw = awayOn(), lvl = sset(r, no).lvl, cur = KT.periodOf(r, no, d).cur;
     var n = f.count(r), who = '', own = g ? '친구의 칸' : esc(nm) + '의 칸', slot = !!hub.ed, wk = hub.tab === 'week', now1 = !wk && G.JMFlagStart ? G.JMFlagStart.strip(r, no, hub.ed) : ''; // 이 교실에 오는 날이면 공부가 맨 위에(지금이면 ✓, 아니면 보기와 「공부 정하기」)(js/flag-start.js)
     for (var i = 1; i <= n; i++) who += '<button type="button" class="fbd-w" data-fhb="who-' + i + '" aria-label="' + esc(KT.label(r, i)) + (i === no ? ', 지금 화면' : ' 화면으로 바꾸기') + '"' + (i === no ? ' aria-current="true"' : '') + '>' + fs.charHtml(r, i) + '</button>';
-    return '<div class="fbd-hd">' + KT.backBtn('data-fhb="back"') + '<h2>' + (g ? '친구' : esc(nm)) + '의 하루<small>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일</small></h2><span class="fbd-sp"></span>' +
+    return '<div class="fbd-hd">' + KT.backBtn('data-fhb="back"') + '<h2>' + (g ? '친구' : esc(nm)) + '의 하루<small>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일</small></h2>' + (hub.ed && !g ? '<button type="button" class="fbd-hpen" data-fhb="fse-n-' + no + '" aria-label="이름 고치기">' + KT.PEN + '</button>' : '') + '<span class="fbd-sp"></span>' +
         (hub.ed ? '<div class="fbd-who" role="group" aria-label="다른 친구">' + who + '</div>' : '') + // 선생님이 고치는 동안만: 아이 화면에서는 누구인지 다시 묻지 않아요
         KT.editBtn(hub.ed, 'data-fhb') + G.JMFlagTeacher.btn(r) + KT.homeBtn('data-fhb="close"') + '</div>' +
       '<div class="fbd-g' + (wk ? ' fbd-week' : '') + (now1 ? ' fbd-has' : '') + '">' + meHtml(r, no, d, g, aw, fs) + now1 +
@@ -101,7 +101,7 @@
     }
     return '<section class="fbd-me" aria-label="나와 오늘 마음">' + SCENE +
       (RT ? '<button type="button" class="fbd-bub" data-fhb="mood-today">' + (m ? '<span class="fbd-face fbd-bob">' + RT.face(m) + '</span>' : '<span class="fbd-face fbd-nof"></span>') + '<span><b>' + (m ? RT.moodName(m) : '오늘 마음은?') + '</b><small>' + (m ? '눌러서 바꿔요' : '눌러서 골라요') + '</small></span></button>' : '') +
-      '<div class="fbd-body' + (aw ? ' fbd-out' : ' fbd-bob') + '">' + fs.charHtml(r, no) + '</div>' + (hub.ed ? '<button type="button" class="fbd-pill fst-e fbd-mee" data-fhb="fse-w-' + no + '">' + KT.PEN + '<span>친구 고치기</span></button>' : '') +
+      '<div class="fbd-body' + (aw ? ' fbd-out' : ' fbd-bob') + '">' + fs.charHtml(r, no) + '</div>' + (hub.ed ? '<button type="button" class="fbd-pill fst-e fbd-mee" data-fhb="fse-w-' + no + '">' + KT.PEN + '<span>친구 고치기</span></button><button type="button" class="fbd-pill fst-e fbd-mee fbd-men" data-fhb="fse-n-' + no + '">' + KT.PEN + '<span>이름과 캐릭터</span></button>' : '') +
       '<button type="button" class="fbd-pill fbd-away" data-fhb="away">' + KT.plate(r, no, aw) + '<span>' + (aw ? '돌아왔어요' : '다녀올게요') + '</span></button>' +
       (RT ? '<button type="button" class="fbd-pill fbd-rt" data-fhb="routine">' + IC.cheer + '<span>교실 들어오기' + (RT.doneToday(r, no) ? ' ✓' : '') + '</span></button>' : '') +
       (wk ? '<button type="button" class="fbd-wk" data-fhb="mood-week" aria-label="마음 모아 보기: 일주일, 한 달, 통계">' + wk + '<i aria-hidden="true">›</i></button>' : '') + '</section>';
