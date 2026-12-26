@@ -18,6 +18,23 @@
     W.document.write('<body style="margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#f4f4f2;color:#17263a;font:26px/1.6 sans-serif"><p>어느 학교인지 모르겠어요.<br>우리 학교 상황판 주소로 들어와 주세요.</p><plaintext style="display:none">');
     return;
   }
+  // 상황판이 뜨는 중에 파일을 못 받았으면(새 판이 퍼지는 몇 초, 끊긴 인터넷) 그 파일만 새로 받아 두고 다시 열어요. 5분에 두 번까지만
+  var top1 = W.parent !== W && !read(W.parent), lost = [], tell = function (t) { if (top1) W.parent.postMessage({ type: t, build: BUILD }, '*'); };
+  tell('jm-store-alive');
+  if (top1) W.document.addEventListener('error', function (e) {
+    var t = e.target, u = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '');
+    if (u && u.indexOf(W.location.origin + '/') === 0 && lost.indexOf(u) < 0) lost.push(u);
+  }, true);
+  function heal(giveUp) { // 다시 받아 보니 정말 없는 파일뿐이면 다시 열지 않아요
+    var K = 'jm.store.heal', now = Date.now(), r = [];
+    try { r = (JSON.parse(W.sessionStorage.getItem(K)) || []).filter(function (t) { return now - t < 300000; }); } catch (e) {}
+    if (r.length >= 2) { giveUp(); return; }
+    Promise.all(lost.map(function (u) { return W.fetch(u, { cache: 'reload' }).then(function (x) { return x.arrayBuffer().then(function () { return x.ok; }); }).catch(function () { return false; }); })).then(function (ok) {
+      if (ok.indexOf(true) < 0) { giveUp(); return; }
+      try { W.sessionStorage.setItem(K, JSON.stringify(r.concat(now))); } catch (e) { giveUp(); return; } // 셀 수 없으면 되풀이될 수 있어서 다시 열지 않아요
+      W.setTimeout(function () { W.location.reload(); }, 1000 * r.length);
+    });
+  }
   var raw = {}; ['localStorage', 'sessionStorage'].forEach(function (k) {
     try { raw[k] = from && !(W.parent !== W && read(W.parent)) ? from.raw[k] : W[k]; if (raw[k] !== W[k]) { var v = raw[k]; Object.defineProperty(W, k, { configurable: true, enumerable: true, get: function () { return v; } }); } } catch (e) { var m = {}; // 브라우저가 다른 사이트 저장을 막으면(쿠키 차단 설정): 화면은 열리고, 고른 반은 창을 닫으면 잊어요
       raw[k] = { getItem: function (x) { return Object.prototype.hasOwnProperty.call(m, x) ? m[x] : null; }, setItem: function (x, y) { m[x] = String(y); }, removeItem: function (x) { delete m[x]; }, clear: function () { m = {}; }, key: function (i) { return Object.keys(m)[i] || null; }, get length() { return Object.keys(m).length; } };
@@ -78,6 +95,7 @@
     W.document.head.appendChild(css);
     if (read(W.parent)) return;
     if (card.practice) { var t = W.document.createElement('div'); t.id = 'pilotTag'; t.textContent = '연습용 · ' + card.modelLabel + ' · ' + card.short + (BUILD ? ' · ' + BUILD : ''); W.document.body.appendChild(t); }
-    if (W.parent !== W) W.parent.postMessage({ type: 'jm-store-ready', build: BUILD }, '*');
+    var ready = function () { tell('jm-store-ready'); };
+    if (lost.length) heal(ready); else ready(); // 고치고 다시 여는 동안은 「가져오고 있어요」를 그대로 둬요
   });
 })(window);
