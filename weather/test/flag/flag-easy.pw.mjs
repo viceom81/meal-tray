@@ -71,7 +71,7 @@ const A = (async () => {
   const top = await pg.locator('.fst-mine').boundingBox(), mine = await pg.locator('.fbd-mine').boundingBox(); check(top.y < mine.y && await pg.n('.fst-mine .fst-s') === 3, '(4) 친구 화면 맨 위에 이 시간 공부'); await pg.tap('.fst-mine .fst-s'); await pg.screenshot({ path: OUT + '/2-친구화면.png' });
   check(/내 할 일/.test(await pg.txt('.fbd-sl')) && /활동 모음/.test(await pg.txt('.fbd-sl')) && /교실 들어오기/.test(await pg.txt('.fbd-rt')), '(10) 서로 다른 이름');
   await pg.evaluate(() => JMFlagKit.unlock()); await pg.tap('.fhb-wrap [data-hold="teacher"]'); check(await pg.locator('.fbd-dr .fbd-scroll').evaluate((e) => e.scrollHeight <= e.clientHeight + 1) && await pg.n('.fbd-dt') === 3, '(11) 친구 화면 서랍도 한눈에, 지금 쓸 것 세 가지'); await pg.screenshot({ path: OUT + '/3-서랍.png' }); await pg.tap('.fbd-dr .fbd-ftc button');
-  await pg.evaluate(() => JMFlagHub.close()); await pg.today(); check(await pg.n(L(2) + '.fst-ok') === 1, '(4) 친구 화면에서 한 ✓ 가 판에도'); check(await pg.n('.fst-lk svg') === 1, '(11) 「공부 정하기」에 자물쇠');
+  await pg.evaluate(() => JMFlagHub.close()); await pg.today(); check(await pg.n(L(2) + '.fst-ok') === 1, '(4) 친구 화면에서 한 ✓ 가 판에도'); check(await pg.n('.fst-lk svg') === 1, '(11) 「고치기」에 자물쇠');
 })();
 
 const B = (async () => {

@@ -258,7 +258,11 @@
     toastT = setTimeout(function () { el.remove(); }, onTap ? 12000 : 2600);
   }
 
+  var PEN = '<i class="jmf-pen" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 19.5l1-4.2L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.7 18.5z"/></svg></i>';
+  /** 「고치기」(꾹) ↔ 「다 고쳤어요」: 어느 화면에서나 같은 이름, 같은 자리(「선생님」 옆) */
+  function editBtn(on, attr) { return on ? '<button type="button" class="fbd-pill fbd-on" ' + attr + '="ed-off">다 고쳤어요</button> ' : '<button type="button" class="fbd-pill fbd-lock fst-lk" data-hold="edit" aria-label="고치기, 꾹 눌러서 켜요">' + (unlocked() ? PEN : G.JMFlagTeacher.LOCK) + '<span>고치기</span></button> '; }
   G.JMFlagKit = {
+    PEN: PEN, editBtn: editBtn,
     core: core, F: F, FS: FS, rd: rd, wr: wr, esc: esc, now: now, realNow: realNow, ymd: ymd, mins: mins, hm: hm,
     data: data, put: put, view: view, setView: setView, paintView: paintView,
     room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,

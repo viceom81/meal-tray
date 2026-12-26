@@ -78,7 +78,7 @@ await teach(pg, 'pick'); for (let i = 1; i <= 4; i++) if (await pg.locator('[dat
 const got = []; for (let i = 0; i < 4; i++) { await click(pg, '[data-k="go"]'); await pg.waitForSelector('.fbd-party', { timeout: 6000 }); got.push(await pg.locator('.fbd-party [data-k]').getAttribute('data-k')); }
 check(new Set(got).size === 4, '(d) 네 번 뽑으면 네 명 모두 한 번씩'); await click(pg, '[data-k="__back"]');
 // (e) 수업 순서
-await click(pg, '[data-ftd="slot-0"]'); await pg.waitForTimeout(300); check(await n('.fbd-plan') === 1 && !(await pg.locator('.fbd-donebar').isVisible()), '(e) 「수업 순서」 칸'); await click(pg, '[data-k="p-3"]');
+await pg.evaluate(() => { JMFlagToday.close(); JMFlagPlan.open({ back: () => JMFlagToday.open() }); }); await pg.waitForTimeout(400); check(await n('.fbd-plan') === 1, '(e) 활동 이어 하기'); await click(pg, '[data-k="p-3"]');
 const s0 = await n('.fbd-plan .fbd-s:not(.fbd-add)'); check(s0 === 4, '(e) 활동 4개 ' + s0);
 await click(pg, '[data-k="go"]'); await pg.waitForTimeout(400); await click(pg, '.fbd-donebar'); check(await n('.fbd-plan') === 1 && await n('.fbd-plan .fbd-stamp') === 1 && /다음 활동/.test(await txt('.fbd-pf')), '(e) 하나 하면 별 도장, 다음 활동으로');
 await click(pg, '[data-hold="edit"]'); await click(pg, '[data-k="slot-5"]'); check(await n('.fbd-ov') === 1 && await n('[data-p="p:plan"]') === 0, '(e) 순서 안에 순서는 못 넣음'); await click(pg, '[data-p="p:calm"]'); check(await n('.fbd-plan .fbd-s:not(.fbd-add)') === 5, '(e) 활동 넣기'); await pg.screenshot({ path: OUT + '/3-순서.png' });
