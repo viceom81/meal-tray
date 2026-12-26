@@ -85,7 +85,8 @@ await click(pg, '[data-k="t-month"]'); check(await n('.fbd-mc') === 23 && await 
 await click(pg, '[data-k="t-stat"]'); check(await n('.fbd-bars > div') === 2, '(d) 이번 달 2가지'); await click(pg, '[data-k="s-term"]'); check(await n('.fbd-bars > div') === 3, '(d) 이번 학기 3가지'); await pg.screenshot({ path: OUT + '/2-모아보기.png' });
 await click(pg, '[data-k="__back"]'); check(await n('.fhb-wrap') === 1 && /피곤/.test(await txt('.fbd-bub')), '(d) 「뒤로」 → 학생 화면, 말풍선에 피곤해요');
 // (e) 칸 바꾸기: 인터넷 주소
-await hold(pg, '[data-hold="slot"]'); await click(pg, '[data-fhb="slot-2"]'); await click(pg, '[data-p="t:net"]');
+check(await n('.fbd-who') === 0, '(e) 아이 화면에는 다른 친구 얼굴 줄이 없음');
+await hold(pg, '[data-hold="slot"]'); check(await n('.fbd-who') === 1, '(e) 선생님이 고치는 동안에만 친구 바꾸기'); await click(pg, '[data-fhb="slot-2"]'); await click(pg, '[data-p="t:net"]');
 await pg.screenshot({ path: OUT + '/3-칸고르기.png' });
 await pg.fill('.fbd-net [name="n"]', '동요 영상'); await pg.fill('.fbd-net [name="u"]', 'https://example.org/song'); await click(pg, '.fbd-net button');
 check(/동요 영상/.test(await txt('[data-fhb="slot-2"]')), '(e) 3번 칸에 인터넷 주소'); await click(pg, '[data-fhb="ed-off"]');

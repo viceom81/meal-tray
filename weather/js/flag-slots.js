@@ -31,7 +31,7 @@
     words: { n: '배울 말', ic: 'words', sub: '국어', f: act('words') }, count: { n: '수 놀이', ic: 'count', sub: '수학', f: act('count') },
     story: { n: '상황 이야기', ic: 'story', f: act('story') }, talk: { n: '말 연습', ic: 'talk', f: act('talk') },
     ready: { n: '우리 반 갈 준비', ic: 'ready', f: act('ready') }, pair: { n: '둘이 함께', ic: 'pair', f: act('pair') },
-    split: { n: '따로 또 같이', ic: 'split', f: function (o, back) { return G.JMFlagLesson.split({ back: back }); } },
+    split: { n: '따로 또 같이', ic: 'split', f: function (o, back) { return G.JMFlagLesson.split({ no: o.no, back: back }); } },
     move: { n: '몸 풀기', ic: 'move', f: act('move') }, calm: { n: '쉬어 가기', ic: 'calm', f: act('calm') }, voice: { n: '목소리 크기', ic: 'voice', f: act('voice') },
     choice: { n: '고르기판', ic: 'choice', f: tool('choice') }, ft: { n: '먼저-다음', ic: 'ft', f: tool('ft') }, steps: { n: '단계 카드', ic: 'steps', f: tool('steps') },
     meal: { n: '급식', img: 'btn_meal.png', out: 1, f: function () { return G.JMMeal ? G.JMMeal.open() !== false : false; } },

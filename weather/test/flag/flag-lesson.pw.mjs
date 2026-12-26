@@ -83,6 +83,17 @@ for (const s of ['[data-a="n"]', '[data-a="g1"]', '[data-a="go"]']) await click(
 check(await pg.evaluate(() => JMFlagKit.away(JMFlag.room(), 1)), '(d) 다녀올게요 → 우리 반에 있어요');
 for (const s of ['[data-a="back"]', '[data-a="h0"]']) await click(pg, s);
 check(await pg.evaluate(() => { const g = JMFlagKit.data().goal[JMFlag.room() + '|1']; return !JMFlagKit.away(JMFlag.room(), 1) && g.g === 1 && g.r === 0; }), '(d) 돌아와서 스스로 점검');
+// 친구 화면에서 열면 누구인지 다시 묻지 않아요
+check(await n('.jml-who') === 0, '(d) 친구로 연 갈 준비에는 고르는 줄이 없음');
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.open({ no: 2 }); });
+check(await n('.jml-who') === 0 && /의 수업/.test(await pg.locator('.jml-home').innerText()), '(d) 친구 화면의 수업: 바로 그 친구의 수업');
+check(await n('[data-k="a-split"]') === 0, '(d) 여럿이 하는 따로 또 같이는 학급 수업에만');
+await click(pg, '[data-k="a-words"]'); await click(pg, '[data-k="__back"]'); check(await n('.jml-who') === 0 && await n('.jml-home') === 1, '(d) 돌아와도 그 친구의 수업');
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.split({ no: 2 }); });
+check(await pg.locator('[data-k="p0w2"]').getAttribute('aria-pressed') === 'true', '(d) 칸에 넣은 따로 또 같이는 첫 칸이 그 친구');
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.open({}); });
+await click(pg, '[data-k="w1"]'); await click(pg, '[data-k="a-ready"]'); check(await n('.jml-who') === 0, '(d) 수업에서 고른 뒤에는 다시 묻지 않음');
+await click(pg, '[data-k="__back"]'); check(await n('.jml-who') === 1, '(d) 학급 수업으로 돌아오면 고르는 줄이 그대로');
 // 따로 또 같이
 await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.split({}); });
 await click(pg, '[data-k="n3"]'); await click(pg, '[data-k="p1acount"]'); await click(pg, '[data-k="p1m5"]'); await click(pg, '[data-k="go"]');

@@ -5,7 +5,7 @@
  * 여는 곳: 「오늘 우리 교실」(js/flag-today.js)에서 친구를 누르면 — 오늘 일과를 아직 안 했으면 이 화면, 했으면 학습 화면(js/flag-hub.js).
  *          학습 화면의 「오늘 일과」 단추로도 다시 열 수 있어요.
  * 순서(시각 일과표 — 위쪽 그림 줄에 지금 단계가 보여요, docs/flag-routine.md)
- *   1 나 찾기 → 2 마음 표정 → 3 친구 인사 → 4 지금·다음 → 5 할 일(선생님이 정한 것이 있을 때만) → 6 칭찬 별
+ *   1 마음 표정 → 2 친구 인사 → 3 지금·다음 → 4 할 일(선생님이 정한 것이 있을 때만) → 5 칭찬 별 (그 친구 화면에서 열어서 「나 찾기」는 없어요)
  * 수준(학습 화면 선생님 설정의 1·2·3을 그대로 읽어요, docs/special-level-design.md)
  *   1 함께해요: 고르는 것 2개 · 소리 안내   2 골라요: 3~4개   3 스스로 해요: 6개 · 글자만 보고 찾기 · 문장틀
  * 칭찬 별: 일과를 끝내면 별 1개(하루 1번). 5개가 모이면 「보상 고르기」(고르기판)를 하고 새 판으로 시작해요.
@@ -104,7 +104,6 @@
 
   // ───── 단계 ─────
   var STEPS = [
-    { id: 'find', t: '나 찾기', ic: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="12" fill="#E3F5FD" stroke="#1EA7E1" stroke-width="4"/><path d="M30 30l10 10" stroke="#1EA7E1" stroke-width="5" stroke-linecap="round"/></svg>' },
     { id: 'mood', t: '마음 표정', ic: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#FFD34D" stroke="#D97706" stroke-width="3"/><circle cx="18" cy="21" r="2.5"/><circle cx="30" cy="21" r="2.5"/><path d="M16 29q8 8 16 0" fill="none" stroke="#2B2B2B" stroke-width="3" stroke-linecap="round"/></svg>' },
     { id: 'hi', t: '친구 인사', ic: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 30V16a3 3 0 0 1 6 0v10M20 24V12a3 3 0 0 1 6 0v12M26 24V14a3 3 0 0 1 6 0v12M32 26v-6a3 3 0 0 1 6 0v10c0 8-6 13-13 13s-11-4-13-9l-4-8a3 3 0 0 1 5-3l3 5" fill="#FFE2CC" stroke="#C0563B" stroke-width="2.6" stroke-linejoin="round"/></svg>' },
     { id: 'when', t: '지금·다음', ic: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#fff" stroke="#239047" stroke-width="4"/><path d="M24 14v10l7 5" fill="none" stroke="#166832" stroke-width="4" stroke-linecap="round"/></svg>' },
@@ -163,22 +162,6 @@
       (canNext ? '<button type="button" class="frt-btn frt-go" data-frt="next" data-focus aria-label="다음 단계로">다음 →</button>' : '<span></span>') + '</div>';
   }
 
-  function vFind() {
-    var lv = rt.lvl, n = F().count(rt.r), others = [];
-    for (var i = 1; i <= n; i++) if (i !== rt.no) others.push(i);
-    var want = lv === 1 ? 1 : (lv === 2 ? 3 : 5);
-    var pick = seeded(others, rt.no * 31 + +ymd(nowD()) % 997).slice(0, want).concat([rt.no]);
-    pick = seeded(pick, rt.no * 7 + 3);
-    var textOnly = lv === 3, ok = rt.found;
-    var cards = pick.map(function (k) {
-      var me = k === rt.no, wrong = rt.wrong && rt.wrong.indexOf(k) >= 0;
-      return '<button type="button" class="frt-card frt-find' + (ok && me ? ' frt-yes' : '') + (wrong ? ' frt-no' : '') + (textOnly ? ' frt-txt' : '') + '" data-frt="find-' + k + '"' + (ok ? ' disabled' : '') + ' aria-label="' + (textOnly ? esc(label(rt.r, k)) : (k + '번 캐릭터')) + '">' +
-        (textOnly ? '<span class="frt-nick">' + esc(label(rt.r, k)) + '</span>' : '<span class="frt-ch">' + charH(rt.r, k) + '</span>') + '</button>';
-    }).join('');
-    return '<section class="frt-body"><h2 class="frt-q">' + (textOnly ? '내 이름 카드를 찾아 눌러요' : '나는 어디 있을까요? 나를 찾아 눌러요') + '</h2>' +
-      '<div class="frt-grid frt-n' + pick.length + '">' + cards + '</div>' +
-      (ok ? '<div class="frt-cheer" role="status">왔어요! 반가워요</div>' : '') + '</section>' + navBar(ok);
-  }
   function vMood() {
     var set = MOOD_SET[rt.lvl], m = day(rt.r, rt.no).m;
     var cards = set.map(function (k) {
@@ -237,7 +220,7 @@
   }
   function vStar() {
     var n = stars(rt.r, rt.no), full = rt.prizeTime, slots = '';
-    for (var i = 0; i < STAR_N; i++) slots += '<span class="frt-slot' + (full || i < n ? ' frt-got' : '') + (rt.newStar && (full ? i === STAR_N - 1 : i === n - 1) ? ' frt-pop' : '') + '">' + STEPS[5].ic + '</span>';
+    for (var i = 0; i < STAR_N; i++) slots += '<span class="frt-slot' + (full || i < n ? ' frt-got' : '') + (rt.newStar && (full ? i === STAR_N - 1 : i === n - 1) ? ' frt-pop' : '') + '">' + STEPS[STEPS.length - 1].ic + '</span>';
     var pi = periodInfo(), toGen = pi.np && placeAt(pi.np) === 'gn';
     var prize = '';
     if (full) {
@@ -281,7 +264,7 @@
     var f = F(); if (!f || f.room() !== rt.r) { close(); return; }
     var ss = steps(); if (rt.step >= ss.length) rt.step = ss.length - 1;
     var id = rt.rec ? 'rec' : ss[rt.step].id;
-    var body = id === 'rec' ? vRec() : id === 'find' ? vFind() : id === 'mood' ? vMood() : id === 'hi' ? vHi() : id === 'when' ? vWhen() : id === 'todo' ? vTodo() : vStar();
+    var body = id === 'rec' ? vRec() : id === 'mood' ? vMood() : id === 'hi' ? vHi() : id === 'when' ? vWhen() : id === 'todo' ? vTodo() : vStar();
     root.innerHTML = '<div class="frt-in frt-lv' + rt.lvl + '">' + topBar() + body + '</div>';
     rt.newStar = false;
     var foc = root.querySelector('[data-focus]'); if (foc) try { foc.focus({ preventScroll: true }); } catch (e) {}
@@ -306,12 +289,6 @@
     if (k === 'prev') { if (rt.step > 0) rt.step--; render(); return; }
     if (k === 'next') {
       if (rt.step < ss.length - 1) { rt.step++; if (ss[rt.step].id === 'star') finish(); }
-      render(); return;
-    }
-    if ((m = /^find-(\d+)$/.exec(k))) {
-      var who = +m[1];
-      if (who === rt.no) { rt.found = true; markTry('find'); say('왔어요!'); }
-      else { rt.wrong = (rt.wrong || []).concat([who]); bump('find'); rt.msg = '다시 찾아봐요'; say('다시 찾아봐요'); }
       render(); return;
     }
     if ((m = /^mood-(\w+)$/.exec(k)) && MOODS[m[1]]) { var mk = m[1]; putDay(rt.r, rt.no, function (v) { v.m = mk; delete v.y; }); rt.why = null; say(MOODS[mk].t); render(); return; }
@@ -345,9 +322,9 @@
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     try { fs.select(r, no); f.renderStrip(); } catch (e) {}
     var dd = day(r, no);
-    rt = { r: r, no: no, lvl: level(r, no), step: 0, found: false, wrong: [], hi: 0, hiw: 0, msg: '', why: null, whenAns: '', rec: false };
+    rt = { r: r, no: no, lvl: level(r, no), step: 0, hi: 0, hiw: 0, msg: '', why: null, whenAns: '', rec: false };
     if (dd.y != null) rt.why = dd.y;
-    if (dd.done) { rt.found = true; rt.step = steps().length - 1; } // 오늘 이미 했으면 별 화면부터(다시 하려면 「앞으로」)
+    if (dd.done) { rt.step = steps().length - 1; } // 오늘 이미 했으면 별 화면부터(다시 하려면 「앞으로」)
     root = D.createElement('div'); root.className = 'frt-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '오늘 일과');
     root.addEventListener('click', function (e) {
       if (!rt) return;
