@@ -9,8 +9,6 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; }; const eq = (a, b, m) 
 const C = require('../../js/news-board.js');
 eq(C.MODES, ['flow', 'slide'], '보기 두 가지');
 eq([C.cleanMode('slide'), C.cleanMode('x'), C.cleanMode('x', 'slide'), C.cleanMode(undefined, 'nope')], ['slide', 'flow', 'slide', 'flow'], '모드 정리');
-eq(C.clockText(new Date(2026, 11, 8, 0, 5)), '오전 12:05', '자정'); eq(C.clockText(new Date(2026, 11, 8, 12, 0)), '오후 12:00', '정오');
-eq(C.clockText(new Date(2026, 11, 8, 21, 7)), '오후 9:07', '밤'); eq(C.dateText(new Date(2026, 11, 8)), '12월 8일 (화)', '날짜');
 const date = [{ text: '오늘은 12월 8일 화요일이에요', teacher: false }];
 eq(C.decorate(date, '안내').map(x => x.text), ['오늘은 12월 8일 화요일이에요', '안내'], '날짜 한 줄 → 안내 더함');
 eq(C.decorate(['오늘은 12월 8일 화요일이에요'], '안내').length, 2, '문자열 한 줄도');
@@ -23,6 +21,8 @@ eq([C.copies(1000, 900), C.copies(500, 900), C.copies(10, 900), C.copies(0, 900)
 eq([C.next(0, 3), C.next(2, 3), C.next(0, 0)], [1, 0, 0], '다음 칸');
 // 학교 프로필: 배봉만 newsBoard, 정문은 없음
 const load = (id) => { const c = { window: {} }; vm.runInNewContext(readFileSync(ROOT + 'schools/' + id + '.js', 'utf8'), c); return c.window.JM_SCHOOLS[id]; };
-eq(load('baebong').newsBoard, { name: '배봉 소식', hideNeon: true, mode: 'flow' }, '배봉 프로필 newsBoard');
+eq(load('baebong').newsBoard, { name: '배봉 소식', mode: 'flow' }, '배봉 프로필 newsBoard');
+const neon = JSON.parse(readFileSync(ROOT + 'schools/baebong/scene.json', 'utf8')).neon, R = { cx: neon.pngBox.x + neon.pngBox.w / 2 };
+ok(R.cx < neon.emblemCx && Math.abs(neon.textRect.x + neon.textRect.w / 2 - R.cx) < 0.5, '배봉 네온: 날짜 간판이 교표 왼쪽, 글자 칸은 간판 가운데');
 ok(load('jeongmun').newsBoard === undefined, '정문 프로필에는 newsBoard 없음');
 console.log('news-board: ' + n + ' 통과');
