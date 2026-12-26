@@ -2,15 +2,18 @@
  * flag-hub.js — 특수학급이 있는 학교 전용 「학생 학습 화면」(친구 캐릭터를 누르면 열려요)
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 함께 불러와요(정문은 받지 않아요). js/flag-student.js 의 tap() 이 이 화면을 먼저 열어요.
- * 메뉴: 오늘 시간표 · 이번 주 시간표 · 급식 · 오늘 할 일 · 하루 열기 · 우리 반 다녀올게요 · (위) 오늘 일과(js/flag-routine.js) · (아래) 수업 도구 줄(js/flag-tools.js). 설정은 「선생님」 단추를 꾹 눌러야 열려요.
+ * 첫 화면: 왼쪽 무대(캐릭터 · 마음 말풍선 · 다녀올게요) · 이 친구의 칸(js/flag-slots.js: 프로그램·인터넷 주소) · 오늘 시간표 길. 「오늘 / 이번 주」 단추로 왔다 갔다 해요.
+ *   말풍선과 일주일 표정을 누르면 마음 판(js/flag-mood.js: 오늘·일주일·한 달·모아 보기). 「뒤로」는 우리 교실로.
+ *   시간표 고치기(js/flag-daytt.js)·칸 바꾸기·「선생님」은 꾹 눌러야 열려요. 「우리 반」·「이 교실」은 반 명패(js/flag-kit.js plate)로 보여요.
  * 저장(이 기기에만): jm-weather.flag.hub = { s:{"교실|번호":{todo:[글…], lvl:1|2|3, sub?:{kor,math}}}, done:{"YYYYMMDD|교실|번호":[번호…]} }
- *   학생 이름은 어디에도 쓰지 않아요(캐릭터·별칭은 기존 저장을 그대로 읽어요). 인터넷 요청은 새로 없어요(기존 JMTT.core.getWeek 만).
- * 수준: 1 함께해요(단추 3) · 2 골라요(단추 5) · 3 스스로 해요(단추 6, 기본) — docs/special-level-design.md
+ *   학생 이름은 어디에도 쓰지 않아요(캐릭터·별칭은 기존 저장을 그대로 읽어요). 인터넷 요청은 새로 없어요(js/flag-daytt.js 가 기존 JMTT.core.getWeek 만).
+ * 수준: 1 함께해요(칸 2) · 2 골라요(칸 4) · 3 스스로 해요(칸 6, 기본) — docs/special-level-design.md
  * 움직임: 아바타가 천천히 살랑거리는 정도만(1초에 3번 넘게 바뀌지 않아요, prefers-reduced-motion 이면 멈춰요).
- * API: window.JMFlagHub { open(room, no) → true|false, close() }
+ * API: window.JMFlagHub { open(room, no, 'todo'?) → true|false, close() }
  */
 (function (G) {
   'use strict';
+  var KT = G.JMFlagKit; if (!KT) return;
   var D = G.document;
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var K_HUB = 'jm-weather.flag.hub';
@@ -19,80 +22,11 @@
 
   // 통일된 손그림 느낌 SVG 아이콘 세트 (이모지 대신 일관된 선과 색으로 그려요)
   var IC = {
-    day:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="7" y="11" width="42" height="38" rx="10" fill="#fff" stroke="#286EC7" stroke-width="3.2"/>' +
-      '<path d="M7 21a10 10 0 0 1 10-10h22a10 10 0 0 1 10 10v3H7z" fill="#4DA6FF"/>' +
-      '<path d="M18 7v9M38 7v9" stroke="#1A4D8F" stroke-width="3.6" stroke-linecap="round"/>' +
-      '<circle cx="28" cy="36" r="9.5" fill="#FFF3CC" stroke="#E59A00" stroke-width="2.6"/>' +
-      '<path d="M28 31v5l3.5 2" fill="none" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-
-    todo:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="10" y="10" width="36" height="40" rx="9" fill="#fff" stroke="#D97706" stroke-width="3.2"/>' +
-      '<rect x="20" y="6" width="16" height="8" rx="4" fill="#FFB72B" stroke="#D97706" stroke-width="2.6"/>' +
-      '<path d="M18 25l3.5 3.5L28 21.5" fill="none" stroke="#239047" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M32 25h8M18 37h22" stroke="#F0B44C" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<path d="M40 33l2 4.2 4.6.7-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.7z" fill="#FFB72B" stroke="#D97706" stroke-width="1.6" stroke-linejoin="round"/></svg>',
-
-    meal:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="5" y="12" width="46" height="34" rx="9" fill="#FFF4F2" stroke="#E25A4B" stroke-width="3.2"/>' +
-      '<rect x="10" y="17" width="10" height="10" rx="3.5" fill="#FFE082"/>' +
-      '<rect x="23" y="17" width="10" height="10" rx="3.5" fill="#A5E6B8"/>' +
-      '<rect x="36" y="17" width="10" height="10" rx="3.5" fill="#FFB8A8"/>' +
-      '<rect x="10" y="30" width="16" height="11" rx="4.5" fill="#fff" stroke="#F0A39A" stroke-width="2"/>' +
-      '<rect x="29" y="30" width="17" height="11" rx="4.5" fill="#FFD09B" stroke="#E89A58" stroke-width="2"/>' +
-      '<path d="M18 7c0-2 2-2 2-4M28 7c0-2 2-2 2-4M38 7c0-2 2-2 2-4" fill="none" stroke="#F28C7E" stroke-width="2.4" stroke-linecap="round"/></svg>',
-
-    week:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="6" y="11" width="44" height="36" rx="10" fill="#fff" stroke="#239047" stroke-width="3.2"/>' +
-      '<path d="M6 21a10 10 0 0 1 10-10h24a10 10 0 0 1 10 10v2H6z" fill="#43C57E"/>' +
-      '<rect x="11" y="27" width="6.5" height="14" rx="3" fill="#B8EBD0"/>' +
-      '<rect x="20.5" y="27" width="6.5" height="14" rx="3" fill="#FFE082"/>' +
-      '<rect x="30" y="27" width="6.5" height="14" rx="3" fill="#239047"/>' +
-      '<rect x="39.5" y="27" width="6.5" height="14" rx="3" fill="#9BD0FF"/></svg>',
-
-    dayopen:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<g stroke="#FFB72B" stroke-width="3.2" stroke-linecap="round"><path d="M33 7v5M46 12l-3.5 3.5M50 24h-5M20 12l3.5 3.5"/></g>' +
-      '<circle cx="33" cy="24" r="11" fill="#FFD94A" stroke="#E59A00" stroke-width="2.6"/>' +
-      '<path d="M14 45h27a9 9 0 0 0 1-17.9A12 12 0 0 0 19 25a9 9 0 0 0-5 20z" fill="#fff" stroke="#7C5CE0" stroke-width="3.2" stroke-linejoin="round"/></svg>',
-
-    awayOut:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="10" y="9" width="24" height="39" rx="5" fill="#FFF3D6" stroke="#5A728A" stroke-width="3.2"/>' +
-      '<circle cx="28" cy="29" r="2.6" fill="#5A728A"/>' +
-      '<path d="M31 28h17M42 21l7 7-7 7" fill="none" stroke="#1EA7E1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-
-    awayIn:
-      '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
-      '<rect x="10" y="9" width="24" height="39" rx="5" fill="#E5F7EB" stroke="#239047" stroke-width="3.2"/>' +
-      '<circle cx="28" cy="29" r="2.6" fill="#239047"/>' +
-      '<path d="M49 28H32M38 21l-7 7 7 7" fill="none" stroke="#239047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-
-    lunch:
-      '<svg viewBox="0 0 96 72" aria-hidden="true" focusable="false">' +
-      '<rect x="8" y="16" width="80" height="48" rx="14" fill="#FFF4F2" stroke="#E25A4B" stroke-width="3.6"/>' +
-      '<rect x="16" y="24" width="18" height="14" rx="5" fill="#FFE082"/>' +
-      '<rect x="39" y="24" width="18" height="14" rx="5" fill="#A5E6B8"/>' +
-      '<rect x="62" y="24" width="18" height="14" rx="5" fill="#FFB8A8"/>' +
-      '<rect x="16" y="42" width="28" height="15" rx="6" fill="#fff" stroke="#F0A39A" stroke-width="2.4"/>' +
-      '<rect x="49" y="42" width="31" height="15" rx="6" fill="#FFD09B" stroke="#E89A58" stroke-width="2.4"/>' +
-      '<path d="M30 11c0-3 3-3 3-6M48 11c0-3 3-3 3-6M66 11c0-3 3-3 3-6" fill="none" stroke="#F28C7E" stroke-width="3" stroke-linecap="round"/></svg>',
-
     lock:
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
 
     check:
       '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-
-    close:
-      '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-
-    back:
-      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
 
     cheer:
       '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false">' +
@@ -104,13 +38,11 @@
   function FS() { return G.JMFlagStudent || null; }
   function T() { return G.JMTT && G.JMTT.core; }
   function B() { return G.JMBoard || {}; }
-  function TB() { return G.JMFlagTextbook || null; }
   function chime() { try { if (B().chime) B().chime(); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function nowD() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} if (!d) d = B().now ? B().now() : new Date(); return G.JMFlagDay ? G.JMFlagDay.apply(d) : d; } // 선생님이 바꾼 「보는 날」(js/flag-student.js JMFlagDay)
   function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
-  function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
   function rd(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function wr(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -143,141 +75,76 @@
   var root = null, onKey = null, hub = null; // hub = { r, no, view, wk, day:null|{cells,off}, week:null, tdraft }
   var lpTimer = 0;
 
-  function clsObj(s) { return { course: course(), grade: s.g, classNo: s.c, nickname: '' }; }
-  function periodNow() {
-    try { // 친구 학년의 종(js/flag-kit.js) — 같은 시각이라도 학년이 다르면 교시·점심이 달라요
-      var t = T(), at = nowD(), KT = G.JMFlagKit;
-      var rows = KT ? KT.rows(hub.r, hub.no, at).map(function (x) { return { kind: x.kind, period: x.period || null, startMin: x.s, endMin: x.e, start: KT.hm(x.s), end: KT.hm(x.e) }; }) : t.bellTable(course());
-      return { rows: rows, cur: t.currentPeriod(rows, at), next: t.nextPeriod(rows, at), phase: t.dayPhase(rows, at) }; }
-    catch (e) { return { rows: [], cur: null, next: null, phase: 'empty' }; }
-  }
-  function isSchoolDay(d) { return d.getDay() >= 1 && d.getDay() <= 5; }
-
-  function load(kind) {
-    var f = F(), t = T(); if (!hub || !f || !t) return;
-    var s = f.stu(hub.r, hub.no); if (!s || !t.getWeek || !t.mergeCells) { hub.day = hub.day || { cells: null }; render(); return; }
-    var key = hub.r + hub.no + kind + (hub.wk || 0); hub.lkey = key;
-    var base = nowD(), anchor = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 7 * (kind === 'week' ? (hub.wk || 0) : 0));
-    t.getWeek(clsObj(s), anchor, {}).then(function (w) {
-      if (!hub || hub.lkey !== key) return;
-      var days = (w && w.days) || {}, cs = clsObj(s);
-      if (kind === 'day') {
-        hub.day = { cells: isSchoolDay(base) ? t.mergeCells(cs, base, days[ymd(base)] || [], 'neis') : [], off: !isSchoolDay(base) };
-      } else {
-        var dow = anchor.getDay(), mon = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - ((dow + 6) % 7)), cols = [];
-        for (var i = 0; i < 5; i++) {
-          var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
-          cols.push({ d: i + 1, date: d, md: (d.getMonth() + 1) + '/' + d.getDate(), today: ymd(d) === ymd(base), cells: t.mergeCells(cs, d, days[ymd(d)] || [], 'neis') });
-        }
-        hub.week = { cols: cols };
-      }
-      render();
-    }, function () { if (hub && hub.lkey === key) { if (kind === 'day') hub.day = { cells: [], err: true }; render(); } });
-  }
-
-  function cardOf(sub, g, size) {
-    var tb = TB(); if (!tb || !sub) return '<span class="fhb-plain">' + esc(sub || '') + '</span>';
-    return tb.card(sub, g, { size: size || 'sm' });
-  }
-  function cellSub(c) { return !c || c.removed ? '' : (typeof c === 'string' ? c : (c.subject || '')); }
-  function placeOf(p) {
-    var fs = FS(); if (!hub) return { sp: false };
-    var v = fs && fs.visit ? fs.visit(hub.r, hub.no) : {}, dow = nowD().getDay();
-    return { sp: (v[dow] || []).indexOf(p) >= 0 };
-  }
-  function badge(sp) { return sp ? '<span class="fhb-bd fhb-sp"><i aria-hidden="true">●</i> 이 교실</span>' : '<span class="fhb-bd fhb-gn"><i aria-hidden="true">■</i> 우리 반</span>'; }
-
   // ───── 화면 ─────
-  function header(f, fs) {
-    var nm = fs.label(hub.r, hub.no), s = f.stu(hub.r, hub.no), d = nowD();
-    return '<div class="fhb-top"><div class="fhb-av">' + fs.charHtml(hub.r, hub.no) + '</div>' +
-      '<div class="fhb-hi"><div class="fhb-hello">안녕, ' + esc(nm) + '!</div><div class="fhb-sub">' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일' + (s ? ' · ' + s.g + '학년 ' + s.c + '반' : '') + '</div></div>' +
-      (G.JMFlagRoutine ? '<button type="button" class="fhb-rt" data-fhb="routine" aria-label="오늘 일과 하기">' + IC.cheer + '<span>오늘 일과' + (G.JMFlagRoutine.doneToday(hub.r, hub.no) ? ' ✓' : '') + '</span></button>' : '') +
-      '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div>';
-  }
-
-  function heroHtml(f, s) {
-    if (!s) return '<div class="fhb-now fhb-now-empty"><b>우리 반이 아직 없어요</b><span>선생님께 우리 반을 정해 달라고 말해요.</span></div>';
-    if (!hub.day) return '<div class="fhb-now fhb-now-empty"><b>시간표를 불러오고 있어요…</b></div>';
-    if (hub.day.off) return '<div class="fhb-now fhb-now-empty"><b>오늘은 학교 가는 날이 아니에요</b><span>이번 주 시간표를 볼 수 있어요.</span></div>';
-    var cells = hub.day.cells || [], pn = periodNow(), cp = pn.cur && pn.cur.kind === 'class' ? pn.cur.period : 0;
-    var np = pn.next ? pn.next.period : 0, g = s.g;
-    if (!cells.some(cellSub)) return '<div class="fhb-now fhb-now-empty"><b>오늘 시간표가 비어 있어요</b><span>선생님께 알려요.</span></div>';
-    var label, p = cp;
-    if (cp) label = '지금 · ' + cp + '교시';
-    else if (pn.cur && pn.cur.kind === 'lunch') { label = '점심시간'; p = 0; }
-    else if (pn.phase === 'after') { label = '오늘 수업이 끝났어요'; p = 0; }
-    else { label = pn.phase === 'before' ? '곧 시작해요' : '쉬는 시간'; p = np; if (p) label += ' · 다음 ' + p + '교시'; }
-    var sub = p ? cellSub(cells[p - 1]) : '', sp = p ? placeOf(p).sp : false;
-    var nextCell = cp && np ? cellSub(cells[np - 1]) : '';
-    var pct = (pn.cur && pn.cur.kind === 'class') ? Math.max(4, Math.min(100, Math.round((nowD().getHours() * 60 + nowD().getMinutes() - pn.cur.startMin) * 100 / Math.max(1, pn.cur.endMin - pn.cur.startMin)))) : 0;
-    var cardBox = sub ? cardOf(sub, g, 'lg') : (label === '점심시간' ? '<span class="fhb-lunch-illu">' + IC.lunch + '</span>' : '<span class="fhb-plain"></span>');
-    return '<div class="fhb-now"><div class="fhb-nowcard">' + cardBox + '</div>' +
-      '<div class="fhb-nowtx"><div class="fhb-lab-pill">' + esc(label) + '</div>' +
-      '<div class="fhb-big">' + esc(sub || (label === '점심시간' ? '맛있게 먹어요' : '')) + '</div>' +
-      (sub ? '<div class="fhb-meta">' + badge(sp) + (sp ? '<span class="fhb-room">' + esc(hub.r) + '</span>' : '') + '</div>' : '') +
-      (pct ? '<div class="fhb-prog"><div class="fhb-bar" role="img" aria-label="수업 진행 ' + pct + '퍼센트"><b style="width:' + pct + '%"></b></div><span class="fhb-pct">' + pct + '%</span></div>' : '') +
-      (nextCell ? '<div class="fhb-next"><span class="fhb-next-tag">다음</span> ' + np + '교시 ' + esc(nextCell) + '</div>' : '') + '</div></div>';
-  }
-
-  function todoPreview(f) {
-    var set = sset(hub.r, hub.no), dn = doneList(hub.r, hub.no);
-    if (!set.todo.length) return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 이 교실에서 할 일</span></div><p class="fhb-none">선생님이 할 일을 정하면 여기에 나와요.</p></div>';
-    return '<div class="fhb-todo"><div class="fhb-todo-head"><span class="fhb-lab">오늘 이 교실에서 할 일</span><span class="fhb-cnt">' + dn.length + ' / ' + set.todo.length + ' 완료</span></div>' +
-      '<div class="fhb-todo-list">' +
-      set.todo.slice(0, 2).map(function (t, i) {
-        var on = dn.indexOf(i) >= 0;
-        return '<button type="button" class="fhb-item' + (on ? ' fhb-on' : '') + '" data-fhb="td-' + i + '" aria-pressed="' + on + '" aria-label="' + esc(t) + (on ? ', 했어요' : ', 누르면 했어요 표시') + '"><span class="fhb-ck" aria-hidden="true">' + (on ? IC.check : '') + '</span><span class="fhb-itxt">' + esc(t) + '</span></button>';
-      }).join('') +
-      '</div>' +
-      (set.todo.length > 2 ? '<button type="button" class="fhb-more" data-fhb="v-todo">모두 보기 (' + set.todo.length + ')</button>' : '') + '</div>';
-  }
-
   function homeHtml(f, fs) {
-    var s = f.stu(hub.r, hub.no), lvl = sset(hub.r, hub.no).lvl, aw = awayOn();
-    var all = [
-      ['v-day', IC.day, '오늘 시간표', '#7BB8F2', '#EBF5FF', 1],
-      ['v-todo', IC.todo, '오늘 할 일', '#F2BE54', '#FFF7E0', 1],
-      ['meal', IC.meal, '급식', '#F29487', '#FFF0EE', 1],
-      ['v-week', IC.week, '이번 주 시간표', '#6BC98D', '#E8F9EE', 2],
-      ['dayopen', IC.dayopen, '하루 열기', '#B094EB', '#F4EEFF', 2],
-      ['away', aw ? IC.awayIn : IC.awayOut, aw ? '우리 반에서 돌아왔어요' : '우리 반 다녀올게요', aw ? '#6BC98D' : '#9EB4C8', aw ? '#E8F9EE' : '#EEF4F9', 3]
-    ];
-    var btns = all.filter(function (b) { return lvl >= 3 || (lvl === 2 && b[5] <= 2) || (lvl === 1 && b[5] <= 1); });
-    var grid = btns.map(function (b) {
-      return '<button type="button" class="fhb-btn" style="--s:' + b[3] + ';--bg:' + b[4] + '" data-fhb="' + b[0] + '" aria-label="' + esc(b[2]) + '"><span class="fhb-ic" aria-hidden="true">' + b[1] + '</span><span class="fhb-bt">' + esc(b[2]) + '</span></button>';
+    var r = hub.r, no = hub.no, d = nowD(), g = KT.view().guest, nm = KT.label(r, no), aw = awayOn(), lvl = sset(r, no).lvl, cur = KT.periodOf(r, no, d).cur;
+    var n = f.count(r), who = '', own = g ? '친구의 칸' : esc(nm) + '의 칸', slot = hub.ed === 'slot', wk = hub.tab === 'week';
+    for (var i = 1; i <= n; i++) who += '<button type="button" class="fbd-w" data-fhb="who-' + i + '" aria-label="' + esc(KT.label(r, i)) + (i === no ? ', 지금 화면' : ' 화면으로 바꾸기') + '"' + (i === no ? ' aria-current="true"' : '') + '>' + fs.charHtml(r, i) + '</button>';
+    return '<div class="fbd-hd">' + KT.backBtn('data-fhb="back"') + '<h2>' + (g ? '친구' : esc(nm)) + '의 하루<small>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일</small></h2><span class="fbd-sp"></span>' +
+        '<div class="fbd-who" role="group" aria-label="다른 친구">' + who + '</div>' +
+        '<button type="button" class="fbd-pill fbd-lock" data-hold="lock" aria-label="선생님 설정, 꾹 눌러서 열어요">' + IC.lock + '<span>선생님</span></button>' + KT.homeBtn('data-fhb="close"') + '</div>' +
+      '<div class="fbd-g' + (wk ? ' fbd-week' : '') + '">' + meHtml(r, no, d, g, aw, fs) +
+        (wk ? weekHtml(r, no, d) : '<section class="fbd-mine' + (slot ? ' fbd-edit' : '') + '" aria-label="' + own + '"><h3>' + own + edBtn('slot', slot) + '</h3>' + G.JMFlagSlots.html({ r: r, no: no, n: { 1: 2, 2: 4, 3: 6 }[lvl], sub: cur ? G.JMFlagDayTT.subject(r, no, cur, d) : '', ed: slot, attr: 'data-fhb' }) + '</section>' +
+          '<section class="fbd-c fbd-pathc' + (hub.ed === 'tt' ? ' fbd-edit' : '') + '" aria-label="오늘 시간표">' + ttHead('오늘 시간표') + pathHtml(r, no, d) + '</section>') + '</div>';
+  }
+  function edBtn(k, on) { return on ? '<button type="button" class="fbd-pill fbd-on fbd-edb" data-fhb="ed-off">다 고쳤어요</button>' : '<button type="button" class="fbd-edb fbd-edq" data-hold="' + k + '" aria-label="' + (k === 'tt' ? '시간표 고치기' : '칸 바꾸기') + ', 선생님이 꾹 눌러요">' + IC.lock + '<span>' + (k === 'tt' ? '고치기' : '바꾸기') + '</span></button>'; }
+  function ttHead(t, mid) { // 오늘 ↔ 이번 주: 늘 같은 단추로 왔다 갔다 해요
+    return '<h3>' + t + '<span class="fbd-seg" role="group" aria-label="시간표 보기">' + [['today', '오늘'], ['week', '이번 주']].map(function (x) { var on = hub.tab === x[0]; return '<button type="button" class="fbd-gb' + (on ? ' fbd-on' : '') + '" data-fhb="tab-' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</span>' + (mid || '') + '<span class="fbd-sp"></span>' + edBtn('tt', hub.ed === 'tt') + '</h3>';
+  }
+
+  // ───── 왼쪽 무대: 캐릭터 · 마음 말풍선 · 다녀올게요 ─────
+  var SCENE = KT.SCENE = '<svg class="fbd-scene" viewBox="0 0 520 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="fbd-cloud" fill="#fff" opacity=".75"><path d="M330 250a26 26 0 0 1 48-12a22 22 0 0 1 36 14a18 18 0 0 1-2 36h-78a20 20 0 0 1-4-38z"/></g><g class="fbd-cloud fbd-cl2" fill="#fff" opacity=".6"><path d="M40 330a18 18 0 0 1 34-8a16 16 0 0 1 26 10a13 13 0 0 1-2 26H44a14 14 0 0 1-4-28z"/></g><path d="M0 470q130-60 270-22t250-26v178H0z" fill="var(--g1)"/><path d="M0 520q160-44 300-14t220-20v114H0z" fill="var(--g2)"/><ellipse cx="260" cy="556" rx="120" ry="17" fill="rgba(0,0,0,.13)"/></svg>';
+  function meHtml(r, no, d, g, aw, fs) {
+    var RT = G.JMFlagRoutine, m = RT && !g ? RT.mood(r, no) : '', wk = '', w = d.getDay();
+    if (RT && !g && w >= 1 && w <= 5) for (var i = 1; i <= 5; i++) {
+      var k = i > w ? '' : RT.mood(r, no, new Date(d.getFullYear(), d.getMonth(), d.getDate() - w + i));
+      wk += '<span class="' + (i === w ? 'fbd-td' : '') + '">' + (k ? '<span class="fbd-face">' + RT.face(k) + '</span>' : '<span class="fbd-face fbd-nof"></span>') + DAYS[i] + '</span>';
+    }
+    return '<section class="fbd-me" aria-label="나와 오늘 마음">' + SCENE +
+      (RT ? '<button type="button" class="fbd-bub" data-fhb="mood-today">' + (m ? '<span class="fbd-face fbd-bob">' + RT.face(m) + '</span>' : '<span class="fbd-face fbd-nof"></span>') + '<span><b>' + (m ? RT.moodName(m) : '오늘 마음은?') + '</b><small>' + (m ? '눌러서 바꿔요' : '눌러서 골라요') + '</small></span></button>' : '') +
+      '<div class="fbd-body' + (aw ? ' fbd-out' : ' fbd-bob') + '">' + fs.charHtml(r, no) + '</div>' +
+      '<button type="button" class="fbd-pill fbd-away" data-fhb="away">' + KT.plate(r, no, aw) + '<span>' + (aw ? '돌아왔어요' : '다녀올게요') + '</span></button>' +
+      (RT ? '<button type="button" class="fbd-pill fbd-rt" data-fhb="routine">' + IC.cheer + '<span>오늘 일과' + (RT.doneToday(r, no) ? ' ✓' : '') + '</span></button>' : '') +
+      (wk ? '<button type="button" class="fbd-wk" data-fhb="mood-week" aria-label="마음 모아 보기: 일주일, 한 달, 통계">' + wk + '<i aria-hidden="true">›</i></button>' : '') + '</section>';
+  }
+
+  // ───── 오늘 시간표: 길을 따라 걸어요 ─────
+  function dayPlan(r, no, d, ed) { // 그날 줄 [{ p, s, e, sub, sp, lunch }] 또는 안내 글
+    var w = d.getDay(), s = F().stu(r, no); if (w < 1 || w > 5) return '학교 가는 날이 아니에요';
+    var cells = G.JMFlagDayTT.cells(r, no, d); if (s && !cells) return '시간표를 불러오고 있어요…';
+    var vis = KT.visitsOn(r, no, d), last = 0, rows = KT.rows(r, no, d).filter(function (x) { return x.period || x.kind === 'lunch'; });
+    rows.forEach(function (x) { if (x.period && (ed || cells[x.period - 1] || vis.indexOf(x.period) >= 0)) last = Math.max(last, x.period); });
+    if (!last) return s ? '시간표가 비어 있어요. 선생님께 알려요' : '우리 반이 아직 없어요. 선생님께 알려요';
+    return rows.filter(function (x) { return x.period <= last; }).map(function (x) { return { p: x.period, s: x.s, e: x.e, lunch: !x.period, sub: x.period ? cells[x.period - 1] || '' : '', sp: vis.indexOf(x.period) >= 0 }; });
+  }
+  function pathHtml(r, no, d) {
+    var ed = hub.ed === 'tt', TT = G.JMFlagDayTT, a = dayPlan(r, no, d, ed), m = KT.mins(d);
+    if (typeof a === 'string') return '<p class="fbd-none">' + a + '</p>';
+    var n = a.length, pos = 0, i; // pos: 길 위의 자리(0 = 첫 칸 앞, 1 = 첫 칸 … )
+    for (i = 0; i < n; i++) { if (m >= a[i].s && m < a[i].e) { pos = i + 1; break; } if (m >= a[i].e) pos = i + 1.5; }
+    var pct = function (p) { return Math.max(0, Math.min(100, (p - .5) * 100 / n)); };
+    return '<div class="fbd-path" style="--n:' + n + '"><i class="fbd-line"></i><i class="fbd-line fbd-went" style="width:' + pct(pos) + '%"></i>' + a.map(function (x) {
+      var now = m >= x.s && m < x.e, past = m >= x.e, tag = ed && x.p ? 'button type="button" data-fhb="tt-' + x.p + '"' : 'div role="group"';
+      return '<' + tag + ' class="fbd-st' + (x.lunch ? ' fbd-lun' : x.sp ? ' fbd-here' : '') + (now ? ' fbd-now' : past ? ' fbd-past' : '') + '" aria-label="' + (x.lunch ? '점심' : x.p + '교시 ' + esc(x.sub || '비어 있어요') + ', ' + (x.sp ? '이 교실' : '우리 반')) + (now ? ', 지금' : '') + (ed && x.p ? ', 누르면 고쳐요' : '') + '"' + (now ? ' aria-current="time"' : '') + '>' +
+        '<span class="fbd-dot">' + (x.lunch ? TT.icon('점심') : x.sub ? TT.icon(x.sub) : '') + (x.lunch ? '' : KT.plate(r, no, x.sp)) + '</span><b>' + (x.lunch ? '점심' : esc(x.sub || '비어 있어요')) + '</b><small>' + (x.lunch ? '' : x.p + '교시 ') + KT.hm(x.s) + '</small></' + (ed && x.p ? 'button' : 'div') + '>';
+    }).join('') + '<span class="fbd-walk" aria-hidden="true" style="left:' + pct(pos) + '%">' + FS().charHtml(r, no) + '</span></div>';
+  }
+
+  // ───── 이번 주 시간표 ─────
+  function weekHtml(r, no, d) {
+    var ed = hub.ed === 'tt', wk = hub.wk || 0, mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + 7 * wk), cols = [], maxP = 5, i, p, h;
+    for (i = 0; i < 5; i++) {
+      var x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), c = G.JMFlagDayTT.cells(r, no, x), v = KT.visitsOn(r, no, x);
+      cols.push({ d: x, c: c || [], v: v, wait: !c, today: KT.ymd(x) === KT.ymd(d) }); maxP = Math.max(maxP, (c || []).reduce(function (q, s, k) { return s ? k + 1 : q; }, 0), Math.max.apply(null, v.concat(0)));
+    }
+    if (ed) maxP = Math.max(maxP, 6);
+    var cur = wk ? 0 : KT.periodOf(r, no, d).cur, nav = '<span class="fbd-wnav"><button type="button" class="fbd-ar" data-fhb="wk-prev" aria-label="앞 주">‹</button><b>' + (wk === 0 ? '이번 주' : wk === 1 ? '다음 주' : wk === -1 ? '지난주' : (mon.getMonth() + 1) + '/' + mon.getDate() + ' 주') + '</b><button type="button" class="fbd-ar" data-fhb="wk-next" aria-label="뒤 주">›</button></span>';
+    h = '<div class="fbd-wt" style="--p:' + maxP + '"><span></span>' + cols.map(function (c) { return '<span class="fbd-wh' + (c.today ? ' fbd-td' : '') + '">' + DAYS[c.d.getDay()] + ' <small>' + (c.d.getMonth() + 1) + '/' + c.d.getDate() + '</small></span>'; }).join('');
+    for (p = 1; p <= maxP; p++) h += '<span class="fbd-wp">' + p + '교시</span>' + cols.map(function (c, i2) {
+      var s = c.c[p - 1] || '', sp = c.v.indexOf(p) >= 0, tag = ed ? 'button type="button" data-fhb="wt-' + i2 + '-' + p + '"' : 'div role="group"';
+      return '<' + tag + ' class="fbd-wc' + (sp ? ' fbd-here' : '') + (c.today ? ' fbd-td' : '') + (c.today && p === cur ? ' fbd-now' : '') + (s || sp ? '' : ' fbd-emp') + '" aria-label="' + DAYS[c.d.getDay()] + '요일 ' + p + '교시 ' + esc(s || '비어 있어요') + (sp ? ', 이 교실' : '') + (ed ? ', 누르면 고쳐요' : '') + '">' + (s ? G.JMFlagDayTT.icon(s) + '<b>' + esc(s) + '</b>' : c.wait ? '…' : '') + (sp ? KT.plate(r, no, true) : '') + '</' + (ed ? 'button' : 'div') + '>';
     }).join('');
-    return header(f, fs) + heroHtml(f, s) + '<div class="fhb-grid fhb-g' + btns.length + '">' + grid + '</div>' + todoPreview(f);
-  }
-
-  function dayView(f, fs) {
-    var s = f.stu(hub.r, hub.no), cells = (hub.day && hub.day.cells) || [], pn = periodNow(), cp = pn.cur && pn.cur.kind === 'class' ? pn.cur.period : 0, rows = '';
-    var n = Math.max(6, cells.length);
-    for (var p = 1; p <= n; p++) {
-      var sub = cellSub(cells[p - 1]); if (!sub && p > 6) continue;
-      rows += '<div class="fhb-row' + (p === cp ? ' fhb-cur' : '') + '"><span class="fhb-pn">' + p + '교시</span>' +
-        '<span class="fhb-rc">' + (sub ? cardOf(sub, s ? s.g : 0, 'sm') : '<span class="fhb-plain fhb-emp">수업이 없어요</span>') + '</span>' + (sub ? badge(placeOf(p).sp) : '') + (p === cp ? '<span class="fhb-nowtag">지금</span>' : '') + '</div>';
-    }
-    return sub2('오늘 시간표', (hub.day && hub.day.off) ? '<p class="fhb-none">오늘은 학교 가는 날이 아니에요.</p>' : (hub.day ? '<div class="fhb-list">' + rows + '</div>' : '<p class="fhb-none">불러오고 있어요…</p>'));
-  }
-
-  function weekView(f, fs) {
-    var s = f.stu(hub.r, hub.no), w = hub.week, h = '';
-    if (!w) h = '<p class="fhb-none">불러오고 있어요…</p>';
-    else {
-      var maxP = 6; w.cols.forEach(function (c) { if (c.cells.length > maxP) maxP = Math.min(9, c.cells.length); });
-      var vis = FS().visit(hub.r, hub.no);
-      h = '<div class="fhb-wtw"><table class="fhb-wt"><thead><tr><th></th>' + w.cols.map(function (c) { return '<th class="' + (c.today ? 'fhb-today' : '') + '">' + DAYS[c.d] + '<small>' + c.md + '</small></th>'; }).join('') + '</tr></thead><tbody>';
-      for (var p = 1; p <= maxP; p++) {
-        h += '<tr><th>' + p + '</th>' + w.cols.map(function (c) {
-          var sub = cellSub(c.cells[p - 1]), sp = (vis[c.d] || []).indexOf(p) >= 0;
-          return '<td class="' + (sp ? 'fhb-wsp' : '') + '">' + (sub ? cardOf(sub, s ? s.g : 0, 'sm') + (sp ? '<span class="fhb-wtag">● 이 교실</span>' : '') : '') + '</td>';
-        }).join('') + '</tr>';
-      }
-      h += '</tbody></table></div>';
-    }
-    var wk = hub.wk || 0;
-    return sub2('이번 주 시간표', '<div class="fhb-wk"><button type="button" class="fhb-chip' + (wk === 0 ? ' fhb-on' : '') + '" data-fhb="wk-0">이번 주</button><button type="button" class="fhb-chip' + (wk === 1 ? ' fhb-on' : '') + '" data-fhb="wk-1">다음 주</button></div>' + h);
+    return '<section class="fbd-c fbd-wkc' + (ed ? ' fbd-edit' : '') + '" aria-label="이번 주 시간표">' + ttHead('시간표', nav) + h + '</div></section>';
   }
 
   function todoView(f) {
@@ -297,50 +164,26 @@
     var subj = [['kor', '국어'], ['math', '수학']].map(function (x) {
       return '<div class="fhb-wk"><b>' + x[1] + '</b>' + [0, 1, 2, 3].map(function (n) { var on = (set.sub[x[0]] || 0) === n; return '<button type="button" class="fhb-chip' + (on ? ' fhb-on' : '') + '" data-fhb="slv-' + x[0] + '-' + n + '" aria-pressed="' + on + '">' + (n ? n + ' ' + LVL[n] : '위와 같게') + '</button>'; }).join('') + '</div>';
     }).join('');
-    return sub2('선생님 설정', '<div class="fhb-tcard"><b>수준</b> <small>단추 수가 달라져요(1: 3개 · 2: 5개 · 3: 6개)</small><div class="fhb-wk">' + lv + '</div></div>' +
+    return sub2('선생님 설정', '<div class="fhb-tcard"><b>수준</b> <small>칸과 표정 수가 달라져요(1: 2개 · 2: 4개 · 3: 6개)</small><div class="fhb-wk">' + lv + '</div></div>' +
       '<div class="fhb-tcard"><b>과목별 수준</b> <small>「수업」의 낱말·수 활동에 쓰여요</small>' + subj + '</div>' +
       '<div class="fhb-tcard"><b>오늘 할 일</b> <small>(최대 8개 · 실명은 쓰지 마세요)</small>' + list +
       '<div class="fhb-trow"><input id="fhbNew" class="fhb-tin" type="text" maxlength="24" placeholder="할 일 쓰기" aria-label="새 할 일"><button type="button" class="fhb-chip fhb-on" data-fhb="tadd">더하기</button></div>' +
       '<div class="fhb-wk">' + pre + '</div></div>' +
-      '<div class="fhb-tbtns"><button type="button" class="fhb-chip fhb-on" data-fhb="tsave">저장하고 돌아가기</button><button type="button" class="fhb-chip" data-fhb="tsetup">캐릭터·별칭·원반 설정 열기</button></div>');
+      '<div class="fhb-tbtns"><button type="button" class="fhb-chip fhb-on" data-fhb="tsave">저장하고 돌아가기</button><button type="button" class="fhb-chip" data-fhb="tmood">마음 기록 보기</button><button type="button" class="fhb-chip" data-fhb="tsetup">캐릭터·별칭·우리 반 설정 열기</button></div>');
   }
 
   function sub2(title, body) {
-    return '<div class="fhb-subhead"><button type="button" class="fhb-back" data-fhb="home" aria-label="처음 화면으로">' + IC.back + '<span>처음으로</span></button><b>' + esc(title) + '</b>' +
-      '<button type="button" class="fhb-x" data-fhb="close" aria-label="닫기">' + IC.close + '</button></div><div class="fhb-subbody">' + body + '</div>';
-  }
-
-  // 수업 줄 — 우리 반 갈 준비 · 수업 활동(js/flag-lesson.js) · 고르기판 · 먼저-다음 · 단계 카드(js/flag-tools.js)
-  function toolsRow() {
-    if (!G.JMFlagTools) return '';
-    return '<div class="fhb-tools" role="group" aria-label="수업 도구">' +
-      [['go-ready', 'ready', '우리 반 갈 준비'], ['go-lesson', 'split', '수업 활동'], ['tool-choice', 'choice', '고르기판'], ['tool-ft', 'ft', '먼저-다음'], ['tool-steps', 'steps', '단계 카드']].map(function (x) {
-        return '<button type="button" class="fhb-tool" data-fhb="' + x[0] + '">' + (G.JMFlagActs ? G.JMFlagActs.icon(x[1]) : '') + x[2] + '</button>';
-      }).join('') + '</div>';
-  }
-
-  function others(f, fs) {
-    var n = f.count(hub.r), h = '';
-    for (var i = 1; i <= n; i++) h += '<button type="button" class="fhb-oth' + (i === hub.no ? ' fhb-on' : '') + '" data-fhb="who-' + i + '" aria-label="' + esc(fs.label(hub.r, i)) + (i === hub.no ? ', 지금 화면' : '로 바꾸기') + '"' + (i === hub.no ? ' aria-current="true"' : '') + '>' + fs.charHtml(hub.r, i) + '</button>';
-    return '<div class="fhb-foot"><div class="fhb-others" role="group" aria-label="다른 친구">' + h + '</div>' +
-      '<button type="button" class="fhb-lock" data-fhb="lock" aria-label="선생님 설정, 꾹 눌러서 열어요">' + IC.lock + '<span>선생님</span><small>(꾹 누르기)</small></button></div>';
+    return '<div class="fhb-subhead">' + KT.backBtn('data-fhb="home"') + '<b>' + esc(title) + '</b>' + KT.homeBtn('data-fhb="close"') + '</div><div class="fhb-subbody">' + body + '</div>';
   }
 
   function render() {
     var f = F(), fs = FS(); if (!root || !hub || !f || !fs) return;
     if (!f.room() || f.room() !== hub.r) { close(); return; }
-    var body = hub.view === 'day' ? dayView(f, fs) : hub.view === 'week' ? weekView(f, fs) : hub.view === 'todo' ? todoView(f) : hub.view === 'teacher' ? teacherView(f) : homeHtml(f, fs);
-    root.innerHTML = '<div class="fhb-in">' + body + (hub.view === 'home' ? toolsRow() + others(f, fs) : '') + '</div>';
-    var lock = root.querySelector('[data-fhb="lock"]');
-    if (lock) {
-      var start = function () { clearTimeout(lpTimer); lpTimer = setTimeout(function () { hub.view = 'teacher'; hub.tdraft = null; render(); }, 900); };
-      var stop = function () { clearTimeout(lpTimer); };
-      ['pointerdown'].forEach(function (ev) { lock.addEventListener(ev, start); });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { lock.addEventListener(ev, stop); });
-      lock.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hub.view = 'teacher'; hub.tdraft = null; render(); } });
-    }
+    var home = hub.view === 'home', foc = root.contains(D.activeElement) ? D.activeElement.getAttribute('data-fhb') : '';
+    root.className = 'fhb-wrap' + (home ? ' fbd fbd-t' + KT.theme(hub.r, hub.no) : '');
+    root.innerHTML = home ? homeHtml(f, fs) : '<div class="fhb-in">' + (hub.view === 'todo' ? todoView(f) : teacherView(f)) + '</div>';
     var ni = root.querySelector('#fhbNew'); if (ni) ni.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act('tadd'); } });
-    var first = root.querySelector('.fhb-back, .fhb-btn'); if (first && hub.focus !== false) try { first.focus({ preventScroll: true }); } catch (e) {}
+    var first = (foc && root.querySelector('[data-fhb="' + foc + '"]')) || root.querySelector('.jmf-nback'); if (first && hub.focus !== false) try { first.focus({ preventScroll: true }); } catch (e) {}
   }
 
   function awayOn() {
@@ -364,18 +207,25 @@
     var f = F(), fs = FS(), m; if (!hub || !f) return;
     if (k === 'close') { close(); return; }
     if (k === 'home') { hub.view = 'home'; hub.tdraft = null; render(); return; }
-    if (k === 'v-day') { hub.view = 'day'; render(); return; }
     if (k === 'v-todo') { hub.view = 'todo'; render(); return; }
-    if (k === 'v-week') { hub.view = 'week'; hub.wk = 0; hub.week = null; render(); load('week'); return; }
-    if ((m = /^wk-(\d)$/.exec(k))) { hub.wk = +m[1]; hub.week = null; render(); load('week'); return; }
+    if ((m = /^tab-(today|week)$/.exec(k))) { hub.tab = m[1]; hub.wk = 0; if (hub.ed === 'slot') hub.ed = ''; render(); return; } // 오늘 ↔ 이번 주
+    if (k === 'back') { if (hub.ed) { hub.ed = ''; render(); return; } k = 'class'; } // 고치는 중이면 고치기 끝, 아니면 우리 교실로
+    if (k === 'wk-prev' || k === 'wk-next') { hub.wk = Math.max(-4, Math.min(4, (hub.wk || 0) + (k === 'wk-next' ? 1 : -1))); render(); return; }
     if ((m = /^td-(\d+)$/.exec(k))) { toggleDone(hub.r, hub.no, +m[1]); hub.focus = false; render(); hub.focus = true; return; }
-    if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', wk: 0, day: null, week: null }; render(); load('day'); } return; }
+    if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', tab: hub.tab, wk: hub.wk, ed: '' }; render(); } return; }
     if (k === 'away') { setAway(!awayOn()); render(); return; }
     if (k === 'routine' && G.JMFlagRoutine) { var rr = hub.r, rn = hub.no; close(); G.JMFlagRoutine.open(rr, rn); return; } // 오늘 일과(js/flag-routine.js)
-    if ((m = /^tool-(choice|ft|steps)$/.exec(k)) && G.JMFlagTools) { var tr = hub.r, tn = hub.no; close(); G.JMFlagTools.open(m[1], tr, tn); return; } // 수업 도구(js/flag-tools.js)
-    if ((k === 'go-ready' || k === 'go-lesson') && G.JMFlagLesson) { var gr = hub.r, gn = hub.no, bk = function () { G.JMFlagHub.open(gr, gn); }; close(); if (k === 'go-ready') G.JMFlagLesson.act('ready', { no: gn, back: bk }); else G.JMFlagLesson.open({ no: gn, back: bk }); return; }
-    if (k === 'meal') { close(); setTimeout(function () { try { if (G.JMMeal) G.JMMeal.open(); } catch (e) {} }, 60); return; }
-    if (k === 'dayopen') { fs.select(hub.r, hub.no); close(); setTimeout(function () { try { if (G.JMDayOpen) G.JMDayOpen.open(); } catch (e) {} }, 60); return; }
+    if (k === 'class') { close(); if (G.JMFlagToday) G.JMFlagToday.open(); return; }
+    if ((m = /^mood-(today|week)$/.exec(k)) || k === 'tmood') { var mr = hub.r, mn = hub.no; if (k === 'tmood') { putSet(mr, mn, readDraft()); } close(); G.JMFlagMood.open({ r: mr, no: mn, tab: m ? m[1] : 'stat', back: function () { G.JMFlagHub.open(mr, mn); } }); return; } // 마음 판(js/flag-mood.js)
+    if (k === 'ed-off') { hub.ed = ''; render(); return; }
+    if ((m = /^tt-(\d+)$/.exec(k))) { G.JMFlagDayTT.edit({ r: hub.r, no: hub.no, p: +m[1] }); return; }
+    if ((m = /^wt-(\d)-(\d+)$/.exec(k))) { var wd = nowD(); G.JMFlagDayTT.edit({ r: hub.r, no: hub.no, p: +m[2], d: new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() - ((wd.getDay() + 6) % 7) + 7 * (hub.wk || 0) + +m[1]) }); return; } // 저장하면 'jm-flag-tt' 로 다시 그려요
+    if ((m = /^slot-(\d+)$/.exec(k))) {
+      var sr = hub.r, sn = hub.no, o = { r: sr, no: sn, i: +m[1], done: render };
+      if (hub.ed === 'slot') { G.JMFlagSlots.pick(o); return; }
+      o.back = function () { G.JMFlagHub.open(sr, sn); }; o.todo = function () { G.JMFlagHub.open(sr, sn, 'todo'); };
+      close(); G.JMFlagSlots.run(o); return;
+    }
     // 선생님 설정
     if (/^(tdel-\d+|tadd|tpre-\d+|lvl-\d|slv-\w+-\d|tsave|tsetup)$/.test(k) && hub.view === 'teacher') {
       var set = readDraft();
@@ -386,11 +236,14 @@
       if ((m = /^slv-(kor|math)-(\d)$/.exec(k))) { set.sub[m[1]] = +m[2]; render(); return; }
       if (k === 'tsave' || k === 'tsetup') {
         set.todo = set.todo.filter(Boolean); putSet(hub.r, hub.no, set); hub.tdraft = null;
-        if (k === 'tsetup' && G.JMFlagSetup) { var n0 = hub.no; close(); G.JMFlagSetup.open({ tab: 'student', no: n0 }); return; }
+        if (k === 'tsetup' && G.JMFlagSetup) { var n0 = hub.no, r0 = hub.r; close(); G.JMFlagSetup.open({ tab: 'student', no: n0, back: function () { G.JMFlagHub.open(r0, n0); } }); return; }
         hub.view = 'home'; render(); return;
       }
     }
   }
+
+  // 꾹 눌러야 열리는 선생님 단추(0.9초). 짧게 누르면 안내만 나와요
+  function hold(k) { if (!hub) return; if (k === 'lock') { hub.view = 'teacher'; hub.tdraft = null; hub.ed = ''; } else hub.ed = k; chime(); render(); }
 
   function close() {
     clearTimeout(lpTimer);
@@ -399,19 +252,38 @@
     hub = null;
   }
 
-  function open(r, no) {
+  function open(r, no, view) {
     var f = F(), fs = FS(); if (!f || !fs || !r || !f.rooms().length) return false;
     close();
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
-    hub = { r: r, no: no, view: 'home', wk: 0, day: null, week: null, tdraft: null, focus: true };
+    hub = { r: r, no: no, view: view === 'todo' ? 'todo' : 'home', tab: 'today', wk: 0, tdraft: null, focus: true, ed: '' };
+    G.JMFlagDayTT.refresh();
     root = D.createElement('div'); root.className = 'fhb-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '학생 학습 화면');
-    root.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fhb]'); if (!b) return; var key = b.getAttribute('data-fhb'); if (key === 'lock') return; chime(); act(key); });
+    var held = false;
+    root.addEventListener('click', function (e) {
+      if (!hub || !e.target.closest) return;
+      if (e.target.closest('[data-hold]')) { if (held) held = false; else KT.toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
+      var b = e.target.closest('[data-fhb]'); if (!b) return;
+      chime(); act(b.getAttribute('data-fhb'));
+    });
+    root.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest && e.target.closest('[data-hold]'); if (!b) return;
+      clearTimeout(lpTimer); held = false; b.classList.add('fbd-holding');
+      lpTimer = setTimeout(function () { held = true; setTimeout(function () { held = false; }, 700); hold(b.getAttribute('data-hold')); }, 900);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { root.addEventListener(ev, function () { clearTimeout(lpTimer); var h = root && root.querySelector('.fbd-holding'); if (h) h.classList.remove('fbd-holding'); }); });
+    root.addEventListener('keydown', function (e) { var b = e.target.closest && e.target.closest('[data-hold]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); hold(b.getAttribute('data-hold')); } });
     (D.getElementById('ui') || D.body).appendChild(root);
-    onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); if (hub && hub.view !== 'home') { hub.view = 'home'; hub.tdraft = null; render(); } else close(); } };
+    onKey = function (e) { if (e.key === 'Escape' && !D.querySelector('.fbd-ov')) { e.stopPropagation(); act(hub && hub.view !== 'home' ? 'home' : 'back'); } };
     D.addEventListener('keydown', onKey, true);
-    render(); load('day');
+    render();
     return true;
   }
+
+  G.addEventListener('jm-flag-tt', function () { if (root && hub && hub.view === 'home') render(); });
+  var lastMin = -1; // 1분마다: 지금 교시와 과목 칸 테두리를 다시 그려요
+  setInterval(function () { var m = KT.mins(nowD()); if (m === lastMin) return; lastMin = m; if (root && hub && hub.view === 'home' && !lpTimerOn()) { hub.focus = false; render(); hub.focus = true; } }, 5000);
+  function lpTimerOn() { return !!(root && root.querySelector('.fbd-holding')); }
 
   G.JMFlagHub = { open: open, close: close };
 })(window);

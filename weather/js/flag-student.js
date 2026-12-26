@@ -22,7 +22,7 @@
   'use strict';
   var D = G.document;
   var F = G.JMFlag; if (!F) return;
-  var K_SEL = 'jm-weather.flag.sel', K_PROF = 'jm-weather.flag.prof', K_VISIT = 'jm-weather.flag.visit';
+  var K_SEL = 'jm-weather.flag.sel', K_PROF = 'jm-weather.flag.prof', K_VISIT = 'jm-weather.flag.visit', K_VISIT1 = 'jm-weather.flag.visit1';
   // 캐릭터 30종(1~15 남자아이, 16~30 여자아이)의 기본 별칭 — 실명처럼 보이지 않는 낱말만(성씨 글자로 시작하는 세 글자 이름 꼴은 피했어요)
   var NICK = ['보리', '다솜', '새싹', '꽃잎', '바람', '햇살', '솜사탕', '콩떡', '별빛', '무지개', '꿀단지', '꿀벌', '구름', '새봄', '풀잎',
     '이슬', '몽실', '뭉치', '토끼풀', '딸기', '사과', '초롱', '반디', '꼬마별', '단풍', '알콩', '달콩', '방울', '해님', '달님'];
@@ -67,6 +67,20 @@
     if (Object.keys(rs).length) v[r] = rs; else delete v[r];
     wr(K_VISIT, Object.keys(v).length ? v : null);
   }
+  // 오늘만 바꾼 자리(이 교실에 오는 교시): { "방|번호": { "YYYY-MM-DD": [교시…] } } — 매주 정한 것(K_VISIT)은 그대로 두고 그날만 이것을 써요. 7일 지난 것은 지워요
+  function dash(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function visitOn(r, no, d) {
+    var o = (rd(K_VISIT1) || {})[r + '|' + no], a = o && o[dash(d)], v = visit(r, no), w = d.getDay();
+    return Array.isArray(a) ? a : (v[w] || v[String(w)] || []);
+  }
+  function putVisitOne(r, no) { var all = rd(K_VISIT1) || {}; delete all[r + '|' + no]; wr(K_VISIT1, Object.keys(all).length ? all : null); if (G.JMFlagSlots) G.JMFlagSlots.forget(r, no); if (G.JMFlagRoutine && G.JMFlagRoutine.forget) G.JMFlagRoutine.forget(r, no); } // 자리를 비울 때: 그날만 바꾼 자리·칸·마음 기록도 함께
+  function putVisitOn(r, no, d, list) { // list 가 null 이면 매주 정한 대로 되돌려요
+    var all = rd(K_VISIT1) || {}, k = r + '|' + no, o = all[k] || {}, t = nowD(), lim = dash(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 7));
+    if (list) o[dash(d)] = list.slice().sort(function (a, b) { return a - b; }); else delete o[dash(d)];
+    all[k] = o;
+    Object.keys(all).forEach(function (q) { Object.keys(all[q]).forEach(function (y) { if (y < lim) delete all[q][y]; }); if (!Object.keys(all[q]).length) delete all[q]; });
+    wr(K_VISIT1, Object.keys(all).length ? all : null);
+  }
   /** 지금 보는 친구 → { r, no } | null (교실이 바뀌었거나 인원 밖이면 null) */
   function sel() {
     var s = rd(K_SEL), r = F.room();
@@ -86,7 +100,7 @@
   function drop() {
     var had = !!rd(K_SEL);
     wr(K_SEL, null); wr(K_PROF, null); wr(K_VISIT, null);
-    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
+    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); wr(K_VISIT1, null); wr('jm-weather.flag.slots', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
     try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-'); } catch (e) {}
     paint(); if (had) fire();
   }
@@ -250,7 +264,7 @@
     if (k === 'teacher') { clear(); try { F.renderStrip(); } catch (x) {} if (B().closeModal) B().closeModal(); cur = null; return; }
     if (k === 'empty') { c.mode = 'empty'; render(); return; }
     if (k === 'empty2') {
-      putProf(c.r, c.no, null); putVisit(c.r, c.no, null);
+      putProf(c.r, c.no, null); putVisit(c.r, c.no, null); putVisitOne(c.r, c.no);
       try { var st = rd(F.KEYS.students) || {}; if (st[c.r]) { delete st[c.r][c.no]; if (!Object.keys(st[c.r]).length) delete st[c.r]; } wr(F.KEYS.students, Object.keys(st).length ? st : null); } catch (x) {}
       try { var aw = rd(F.KEYS.away) || {}; if (aw[c.r]) { delete aw[c.r][c.no]; if (!Object.keys(aw[c.r]).length) delete aw[c.r]; } wr(F.KEYS.away, Object.keys(aw).length ? aw : null); } catch (x) {}
       try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-' + rIdx(c.r) + '-' + c.no); } catch (x) {}
@@ -281,7 +295,7 @@
   function daySet(to) { var real = ymdS(realNow()); wr(K_DAY, to && to !== real ? { at: real, to: to } : null); }
   G.JMFlagDay = { apply: dayApply, get: dayTo, set: daySet, real: realNow, ymd: ymdS };
 
-  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
+  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, visitOn: visitOn, putVisitOn: putVisitOn, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };
   paint();
   if (dayKey()) fire(); // 새로고침 뒤에도 고른 친구 묶음으로(하루 열기가 먼저 읽었을 수 있어요)

@@ -16,7 +16,6 @@
 .ftl-title { font-weight: 400; font-size: 34px; }
 .ftl-sp { flex: 1; }
 .ftl-back { min-height: 54px; padding: 4px 18px; border-radius: 27px; border: 3px solid var(--t-line); background: #fff; font-size: 21px; }
-.ftl-x { width: 62px; height: 62px; border-radius: 50%; border: 4px solid var(--t-line); background: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
 .ftl-body { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; background: #fff; border-radius: 30px; border: 3px solid var(--t-line); box-shadow: 0 7px 0 #C5E0F3; padding: 22px 24px; }
 .ftl-body.ftl-big { justify-content: center; }
 

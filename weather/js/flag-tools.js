@@ -17,7 +17,6 @@
   'use strict';
   var D = G.document;
   var K = 'jm-weather.flag.tools', K_HUB = 'jm-weather.flag.hub';
-  var X_SVG = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1C3554" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
 
   function F() { return G.JMFlag || null; }
   function FS() { return G.JMFlagStudent || null; }
@@ -57,10 +56,10 @@
 
   function head(title) {
     var who = ts.r && ts.no ? '<span class="ftl-who">' + (FS() && FS().charHtml ? FS().charHtml(ts.r, ts.no) : '') + '<b>' + esc(FS() ? FS().label(ts.r, ts.no) : '') + '</b></span>' : '';
-    return '<div class="ftl-top">' + who +
-      (ts.kind !== 'menu' ? '<button type="button" class="ftl-back" data-ftl="menu" aria-label="도구 목록으로">← 도구</button>' : '') +
+    return '<div class="ftl-top">' + G.JMFlagKit.backBtn('data-ftl="close"') + who +
+      (ts.kind !== 'menu' ? '<button type="button" class="ftl-back" data-ftl="menu" aria-label="다른 도구 고르기">다른 도구</button>' : '') +
       '<b class="ftl-title">' + esc(title) + '</b><span class="ftl-sp"></span>' +
-      '<button type="button" class="ftl-x" data-ftl="close" aria-label="닫기">' + X_SVG + '</button></div>';
+      G.JMFlagKit.homeBtn('data-ftl="board"') + '</div>';
   }
   function vMenu() {
     return head('수업 도구') + '<div class="ftl-body"><div class="ftl-grid ftl-n3">' +
@@ -152,7 +151,8 @@
 
   function act(k) {
     var m; if (!ts) return;
-    if (k === 'close') { close(); return; }
+    if (k === 'close') { close(); return; } // 뒤로: 부른 화면(없으면 그 친구 화면·오늘 우리 교실)으로
+    if (k === 'board') { ts.back = null; close(); return; }
     if (k === 'menu') { clearInterval(tick); ts = { kind: 'menu', r: ts.r, no: ts.no, lvl: ts.lvl, back: ts.back }; render(); return; }
     if ((m = /^k-(\w+)$/.exec(k))) { ts.kind = m[1]; render(); return; }
     // 고르기판
@@ -192,7 +192,7 @@
   function open(kind, r, no, o) {
     if (ts) { ts.back = null; close(); }
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
-    ts = { kind: kind || 'menu', r: r || null, no: no || 0, lvl: level(r, no), tab: 'say', pick: null, f: 0, t: 0, mins: 3, end: 0, back: o && typeof o.back === 'function' ? o.back : null };
+    ts = { kind: kind || 'menu', r: r || null, no: no || 0, lvl: level(r, no), tab: 'say', pick: null, f: 0, t: 0, mins: 3, end: 0, back: o && typeof o.back === 'function' ? o.back : function () { if (r && no && G.JMFlagHub) G.JMFlagHub.open(r, no); else if (G.JMFlagToday) G.JMFlagToday.open(); } };
     root = D.createElement('div'); root.className = 'ftl-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '수업 도구');
     root.addEventListener('click', function (e) {
       if (!ts) return;

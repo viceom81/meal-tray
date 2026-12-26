@@ -67,10 +67,6 @@
 .ftd-ch { width: 52px; height: 60px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .ftd-ch img, .ftd-ch svg { width: 50px; height: 58px; object-fit: contain; display: block; }
 .ftd-nm { font-size: 24px; white-space: nowrap; }
-.ftd-row.ftd-now .ftd-chip { border-color: var(--t-sun); }
-.ftd-row.ftd-now .ftd-ch { width: 66px; height: 76px; }
-.ftd-row.ftd-now .ftd-ch img, .ftd-row.ftd-now .ftd-ch svg { width: 64px; height: 74px; }
-.ftd-row.ftd-now .ftd-nm { font-size: 28px; }
 .ftd-chip.ftd-away { background: #EEF2F6; border-style: dashed; }
 .ftd-chip.ftd-away .ftd-ch { opacity: .5; }
 .ftd-tag { font-size: 15px; padding: 2px 8px; border-radius: 999px; background: #9EB4C8; color: #fff; white-space: nowrap; }

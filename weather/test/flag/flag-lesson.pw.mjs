@@ -53,8 +53,8 @@ await pg.evaluate(() => {
   JMFlagToday.open();
 });
 const n = (s) => pg.locator(s).count();
-check(await n('.ftd-p-here') === 1 && await n('.ftd-p-go') === 1 && await n('.ftd-p-later') === 1, '(a) 지금 1 · 곧 가요 1 · 곧 와요 1');
-check(/3분 뒤/.test(await pg.locator('.ftd-p-go').innerText()) && /11:30/.test(await pg.locator('.ftd-p-later').innerText()), '(a) 3분 뒤 · 5학년 4교시는 11:30');
+check(await n('.ftd-p-here') === 1 && await n('.ftd-p-go') === 1 && await n('.ftd-row.ftd-next .ftd-chip') === 1, '(a) 지금 1 · 곧 가요 1 · 다음 교시 1');
+check(/3\s*분/.test(await pg.locator('.ftd-p-go').innerText()), '(a) 3분 뒤 가요');
 await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="vw-guest"]');
 check(!(await pg.locator('.ftd-wrap').innerText()).match(/보리|다솜|새싹/), '(b) 손님 화면에는 별칭이 없음');
 await click(pg, '[data-ftd="vw-guest"]'); await click(pg, '[data-ftd="more"]');
@@ -68,7 +68,7 @@ for (const t of tiles) {
   check(await n('.jml-home') === 1, '(c) ' + t + ' 뒤로 → 수업');
 }
 // 모든 상황 이야기·말 연습을 끝까지
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagLesson.act('story', { no: 1 }); });
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.act('story', { no: 1 }); });
 const ran = await pg.evaluate(async () => {
   const q = (s) => document.querySelector('.jml-stage ' + s), N = document.querySelectorAll('.jma-item').length; let ok = 0;
   for (let i = 0; i < N; i++) { document.querySelectorAll('.jma-item')[i].click(); while (q('[data-a="next"]')) q('[data-a="next"]').click(); if (document.querySelectorAll('.jma-opt').length !== 1) return 'lvl'; q('[data-a="o0"]').click(); if (/undefined/.test(q('.jma-text').textContent)) return 'undef'; q('[data-a="list"]').click(); ok++; }
@@ -77,20 +77,20 @@ const ran = await pg.evaluate(async () => {
 check(ran === '12/12', '(c) 상황 이야기 12편 끝까지(수준 1은 방법 1개) ' + ran);
 check(await pg.evaluate(() => JMFlagKit.level(JMFlag.room(), 1, 'kor') === 2 && JMFlagKit.level(JMFlag.room(), 1, 'math') === 1), '(c) 과목별 수준: 국어 2 · 수학은 친구 수준 1');
 // 갈 준비
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagLesson.act('ready', { no: 1 }); });
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.act('ready', { no: 1 }); });
 for (const s of ['[data-a="n"]', '[data-a="g1"]', '[data-a="go"]']) await click(pg, s);
 check(await pg.evaluate(() => JMFlagKit.away(JMFlag.room(), 1)), '(d) 다녀올게요 → 우리 반에 있어요');
 for (const s of ['[data-a="back"]', '[data-a="h0"]']) await click(pg, s);
 check(await pg.evaluate(() => { const g = JMFlagKit.data().goal[JMFlag.room() + '|1']; return !JMFlagKit.away(JMFlag.room(), 1) && g.g === 1 && g.r === 0; }), '(d) 돌아와서 스스로 점검');
 // 따로 또 같이
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagLesson.split({}); });
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.split({}); });
 await click(pg, '[data-k="n3"]'); await click(pg, '[data-k="p1acount"]'); await click(pg, '[data-k="p1m5"]'); await click(pg, '[data-k="go"]');
 check(await n('.jml-pane') === 3 && await pg.locator('.jml-ring b').nth(1).innerText() === '5', '(e) 3칸 · 둘째 칸 5분');
 check(await pg.evaluate(() => [...document.querySelectorAll('.jml-pb')].every((x) => x.children.length && x.scrollWidth <= x.clientWidth + 1)), '(e) 칸마다 활동이 있고 옆으로 넘치지 않음');
 await click(pg, '[data-k="rest1"]'); check(await n('.jma-calm') === 1, '(e) 쉬어 가기는 그 칸만');
 await pg.screenshot({ path: OUT + '/split.png' });
 // 인쇄
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagKit.week = () => Promise.resolve([0, 1, 2, 3, 4].map(() => ['국어', '수학', '과학', '영어', '체육', '음악'])); JMFlagPaper.open({}); });
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagKit.week = () => Promise.resolve([0, 1, 2, 3, 4].map(() => ['국어', '수학', '과학', '영어', '체육', '음악'])); JMFlagPaper.open({}); });
 await pg.waitForTimeout(900);
 const fr = () => pg.frames().find((f) => f !== pg.mainFrame() && f.url().startsWith('about:srcdoc'));
 const paper = async (name) => { const html = await fr().content(), p2 = await pg.context().newPage(); await p2.setContent(html); await p2.waitForTimeout(500); const pdf = await p2.pdf({ path: OUT + '/' + name + '.pdf', preferCSSPageSize: true, printBackground: true }); const over = await p2.evaluate(() => [...document.querySelectorAll('.pg')].some((x) => x.scrollHeight > x.clientHeight + 2)); await p2.close(); return { html, over, pages: (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length }; };
@@ -99,13 +99,13 @@ check(P.pages === 3 && !P.over, '(f) 담임께: 3명 = 3쪽, 안 넘침 (' + P.p
 check(/수학/.test(P.html) && /9:50 ~ 11:20/.test(P.html) && /11:30 ~ 12:10/.test(P.html), '(f) 과목과 갈 때·올 때');
 check(!/보리|다솜|새싹/.test(P.html), '(f) 종이에 별칭 없음');
 await click(pg, '[data-k="card"]'); await pg.waitForTimeout(400); P = await paper('카드'); check(P.pages === 1 && !P.over, '(f) 카드 1쪽 (' + P.pages + ')');
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagPaper.note({}); }); await pg.fill('textarea', '<b>체험 학습</b>\n도시락'); await pg.waitForTimeout(800); P = await paper('알림장');
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagPaper.note({}); }); await pg.fill('textarea', '<b>체험 학습</b>\n도시락'); await pg.waitForTimeout(800); P = await paper('알림장');
 check(P.pages === 1 && !P.over && /&lt;b&gt;체험 학습/.test(P.html), '(f) 알림장 1쪽 · 적은 글은 글자 그대로');
 // 배울 말
-await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlagLesson.act('words', {}); });
+await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.act('words', {}); });
 await pg.locator('[data-hold="edit"]').press('Enter'); await pg.fill('[data-w="0"]', '<i>광합성'); await click(pg, '[data-k="esave"]');
 check(await n('.jml-stage i i, .jma-flip b i') === 0 && /<i>광합성/.test(await pg.locator('.jml-stage').innerText()), '(g) 배울 말 저장 · 태그는 글자로');
-check(await pg.evaluate(() => { document.querySelector('.jmf-x').click(); JMFlag.setRoom(JMFlag.rooms()[1]); return localStorage.getItem('jm-weather.flag.lesson'); }) === null, '(h) 교실을 바꾸면 지워짐');
+check(await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlag.setRoom(JMFlag.rooms()[1]); return localStorage.getItem('jm-weather.flag.lesson'); }) === null, '(h) 교실을 바꾸면 지워짐');
 check(errs.length === 0, '배봉 콘솔 오류 0 ' + errs.slice(0, 3).join(' | '));
 check(await jm.pg.evaluate(() => !window.JMFlagKit && ![...document.querySelectorAll('script[src],link[href]')].some((x) => /flag-(kit|acts|lesson|paper|look)/.test(x.src || x.href)) && !performance.getEntriesByType('resource').some((x) => /pretendard/i.test(x.name))), '(h) 정문은 새 파일·글꼴을 받지 않음');
 check(jm.errs.length === 0, '정문 콘솔 오류 0');

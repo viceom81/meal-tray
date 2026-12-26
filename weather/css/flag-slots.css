@@ -1,0 +1,123 @@
+/* flag-slots.css — 학생 화면(js/flag-hub.js 첫 화면) · 칸(js/flag-slots.js) · 시간표 고치기 창(js/flag-daytt.js). 클래스는 fbd- 로 시작해요. 정문은 받지 않아요.
+   무대(#ui)는 늘 1920×1080 으로 그려 통째로 줄여요 — 1em = 24px 로 재요. 색 이름표는 css/flag-kit.css */
+.fbd { font-family: var(--jf); font-weight: 500; font-size: 24px; line-height: 1.3; letter-spacing: -.02em; color: var(--ja-ink); word-break: keep-all; box-sizing: border-box; }
+.fbd * { box-sizing: border-box; min-width: 0; font-family: var(--jf) !important; }
+.fbd button, .fbd input, .fbd select, .fbd-donebar { font: inherit; letter-spacing: inherit; color: inherit; }
+.fbd button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; transition: transform .15s; -webkit-tap-highlight-color: transparent; }
+.fbd button:active { transform: scale(.97); }
+.fbd :focus-visible, .fbd-donebar:focus-visible { outline: 4px solid #8FB4E3 !important; outline-offset: 3px; }
+.fbd .fbd-sp { flex: 1; }
+.fbd-none { margin: auto; text-align: center; color: var(--ja-ink2); font-size: 1.15em; }
+.fbd .fbd-pill { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 2.9em; padding: 0 1.2em; border-radius: 9em; background: #fff; box-shadow: var(--ja-sh); white-space: nowrap; flex: none; }
+.fbd .fbd-pill.fbd-on { background: var(--ja-blue); color: #fff; font-weight: 700; }
+
+/* 학생 화면: 친구마다 자기 색(fbd-t0~5) · 왼쪽 무대 + 색 타일 칸 + 시간표 길 */
+.fbd-t0 { --sky1: #9CD0F5; --sky2: #DDF1FC; --g1: #A9D8A0; --g2: #82C28A; --pg: #EEF6FC; }
+.fbd-t1 { --sky1: #FFC3A8; --sky2: #FFE9DE; --g1: #F2A88E; --g2: #E38B75; --pg: #FDF3EF; }
+.fbd-t2 { --sky1: #9FDCCB; --sky2: #DFF5EE; --g1: #7FC7A9; --g2: #5FB08F; --pg: #EEF8F5; }
+.fbd-t3 { --sky1: #C5BBF2; --sky2: #ECE8FD; --g1: #A79BE0; --g2: #8E80D2; --pg: #F4F2FD; }
+.fbd-t4 { --sky1: #8FD6E3; --sky2: #DCF4F8; --g1: #F4CF6E; --g2: #EDBB4C; --pg: #EEF8FA; }
+.fbd-t5 { --sky1: #F6B6CE; --sky2: #FDE6EF; --g1: #EE97B6; --g2: #DF7C9F; --pg: #FDF2F6; }
+.fhb-wrap.fbd { display: flex; flex-direction: column; gap: 22px; padding: 34px 48px 34px; overflow: hidden; background: var(--pg); }
+.fbd-hd { display: flex; align-items: center; gap: 18px; flex: none; position: relative; z-index: 2; }
+.fbd-hd h2 { margin: 0; font-size: 46px; line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; } .fbd-hd h2 small { display: block; margin-top: 6px; font-size: 23px; font-weight: 500; letter-spacing: -.02em; }
+.fbd-who, .ftd-who { display: flex; gap: 10px; }
+.fbd .fbd-w { width: 72px; height: 72px; border-radius: 50%; background: #fff; overflow: hidden; flex: none; }
+.fbd .fbd-w[aria-current=true] { box-shadow: inset 0 0 0 5px var(--ja-blue); }
+.fbd-w img, .fbd-w svg { width: 100%; height: 92%; margin: 4% auto; object-fit: contain; display: block; }
+.fbd .fbd-lock, .fbd .fbd-edq { position: relative; overflow: hidden; }
+.fbd .fbd-lock { gap: 8px; background: rgba(0,0,0,.05); box-shadow: none; color: var(--ja-ink2); padding: 0 22px; }
+.fbd [data-hold]::before { content: ''; position: absolute; inset: 0; background: rgba(59,111,182,.22); transform: scaleX(0); transform-origin: 0 50%; }
+.fbd [data-hold].fbd-holding::before { transform: scaleX(1); transition: transform .9s linear; }
+.fbd-g { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) 336px / 560px minmax(0, 1fr); gap: 24px 44px; }
+.fbd-c { background: #fff; border-radius: 40px; box-shadow: var(--ja-sh); padding: 20px 28px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.fbd-c > h3, .fbd-mine > h3 { margin: 0; min-height: 56px; font-size: 32px; letter-spacing: -.03em; display: flex; align-items: center; gap: 18px; flex: none; } .fbd-mine > h3 { justify-content: space-between; font-size: 36px; }
+.fbd .fbd-edb { font-size: 22px; min-height: 48px; } .fbd .fbd-edq { display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 99px; color: var(--ja-ink2); font-weight: 500; }
+.fbd-c.fbd-edit { box-shadow: 0 0 0 5px var(--ja-blue), var(--ja-sh); }
+/* 무대 */
+.fbd-me { grid-row: 1 / 3; position: relative; margin: -142px 0 -34px -48px; padding: 160px 34px 30px 48px; border-radius: 0 72px 72px 0; overflow: hidden; background: linear-gradient(180deg, var(--sky1), var(--sky2) 70%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fbd-scene { position: absolute; inset: 0; width: 100%; height: 100%; } .fbd-me > :not(.fbd-scene) { position: relative; }
+.fbd-cloud { animation: fbdDrift 24s ease-in-out infinite alternate; } .fbd-cl2 { animation-duration: 31s; } @keyframes fbdDrift { to { transform: translateX(46px); } }
+.fbd .fbd-bub { display: flex; align-items: center; gap: 18px; padding: 14px 34px 14px 18px; border-radius: 44px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.1); text-align: left; flex: none; } .fbd-bub::after { content: ''; position: absolute; left: 50%; bottom: -17px; border: 12px solid transparent; border-top: 18px solid #fff; border-bottom: 0; }
+.fbd-bub .fbd-face { width: 104px; height: 104px; } .fbd-bub b { display: block; font-size: 38px; line-height: 1.15; } .fbd-bub small { font-size: 22px; color: var(--ja-ink2); }
+.fbd-body { flex: 1; min-height: 0; width: 100%; transform-origin: 50% 100%; } .fbd-body img, .fbd-body svg { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; display: block; } .fbd-out { opacity: .4; }
+.fbd .fbd-away { min-height: 88px; width: 100%; padding: 0 26px 0 12px; font-size: 30px; font-weight: 700; } .fbd-away .jmf-plate { font-size: 25px; }
+.fbd .fbd-rt { width: 100%; font-size: 28px; font-weight: 700; min-height: 78px; } .fbd-rt svg { width: 46px; height: 46px; }
+.fbd .fbd-wk { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 18px 10px; border-radius: 32px; background: rgba(255,255,255,.86); flex: none; } .fbd-wk > span { display: grid; justify-items: center; gap: 2px; font-size: 21px; } .fbd-wk .fbd-face { width: 62px; height: 62px; } .fbd-wk .fbd-td { font-weight: 700; } .fbd-wk > i { font-style: normal; font-size: 44px; line-height: 1; color: var(--ja-ink2); }
+.fbd-face { display: inline-block; flex: none; } .fbd-face svg { width: 100%; height: 100%; display: block; }
+.fbd-nof { border-radius: 50%; border: 4px dashed #A9AEB8; }
+.fbd-bob { animation: fbdBob 3s ease-in-out infinite; } @keyframes fbdBob { 50% { transform: translateY(-5px) rotate(1.5deg); } }
+.fbd-seg { display: inline-flex; padding: 5px; border-radius: 99px; background: #E6E7EB; } .fbd .fbd-gb { min-height: 52px; padding: 0 28px; border-radius: 99px; font-size: 25px; font-weight: 500; color: var(--ja-ink2); } .fbd .fbd-gb.fbd-on { background: #fff; color: var(--ja-ink); font-weight: 700; box-shadow: 0 1px 6px rgba(0,0,0,.14); }
+/* 시간표 길 */
+.fbd-path { flex: 1; min-height: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.fbd-line { position: absolute; left: calc(50% / var(--n)); right: calc(50% / var(--n)); top: 103px; height: 14px; border-radius: 9px; background: repeating-linear-gradient(90deg, #D9DCE2 0 18px, transparent 18px 30px); } .fbd-line.fbd-went { left: 0; right: auto; background: #A8D5B6; }
+.fbd .fbd-st { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding-top: 58px; text-align: center; }
+.fbd-dot { position: relative; width: 104px; height: 104px; border-radius: 50%; background: #F1F3F6; display: grid; place-items: center; flex: none; margin-bottom: 4px; } .fbd-dot > img { width: 68px; height: 68px; object-fit: contain; } .fbd-dot .jmf-plate { position: absolute; right: -26px; bottom: -8px; font-size: 21px; }
+.fbd-here .fbd-dot { background: #CBEBD3; } .fbd-lun .fbd-dot { background: #FFE3A6; } .fbd-now .fbd-dot { box-shadow: 0 0 0 7px var(--ja-green); background: #fff; } .fbd-past .fbd-dot > img { opacity: .45; }
+.fbd-st b { font-size: 27px; line-height: 1.1; white-space: nowrap; } .fbd-st small { font-size: 21px; color: var(--ja-ink2); }
+.fbd-edit .fbd-st[data-fhb] .fbd-dot { box-shadow: 0 0 0 4px #8FB4E3; }
+.fbd-walk { position: absolute; top: -14px; width: 74px; height: 92px; margin-left: -37px; z-index: 1; animation: fbdHop 2.4s ease-in-out infinite; pointer-events: none; } .fbd-walk img, .fbd-walk svg { width: 100%; height: 100%; object-fit: contain; } @keyframes fbdHop { 0%, 100% { transform: rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+/* 이번 주 */
+.fbd-week { grid-template-rows: minmax(0, 1fr); } .fbd-week .fbd-me { grid-row: 1; }
+.fbd-wnav { display: inline-flex; align-items: center; justify-content: center; gap: 14px; font-size: 28px; } .fbd-wnav b { min-width: 130px; text-align: center; } .fbd .fbd-ar { width: 60px; height: 60px; border-radius: 50%; background: var(--ja-fill); font-size: 38px; line-height: 1; padding-bottom: 5px; } .fbd .fbd-ar[disabled] { opacity: .3; }
+.fbd-wt { flex: 1; min-height: 0; display: grid; grid-template-columns: 96px repeat(5, minmax(0, 1fr)); grid-template-rows: 58px repeat(var(--p), minmax(0, 1fr)); gap: 12px; }
+.fbd-wh { display: grid; place-content: center; grid-auto-flow: column; gap: 10px; align-items: baseline; border-radius: 20px; font-size: 32px; font-weight: 700; } .fbd-wh small { font-size: 21px; font-weight: 500; } .fbd-wh.fbd-td { background: var(--ja-ink); color: #fff; } .fbd-wp { align-self: center; font-size: 26px; font-weight: 700; color: var(--ja-ink2); }
+.fbd .fbd-wc { position: relative; border-radius: 26px; background: #F1F3F6; display: flex; align-items: center; gap: 12px; padding: 6px 14px; text-align: left; } .fbd-wc > img { width: 64px; height: 64px; object-fit: contain; flex: none; } .fbd-wc b { font-size: 28px; line-height: 1.1; flex: 1; } .fbd-wc .jmf-plate { font-size: 21px; position: absolute; right: 8px; top: 8px; }
+.fbd .fbd-wc.fbd-here { background: #CBEBD3; } .fbd .fbd-wc.fbd-emp { background: none; box-shadow: inset 0 0 0 3px #EBEDF0; } .fbd .fbd-wc.fbd-now { box-shadow: inset 0 0 0 6px var(--ja-green); } .fbd-edit .fbd-wc { outline: 3px dashed #8FB4E3; outline-offset: -3px; }
+.fbd-ov { position: absolute; inset: 0; z-index: 68; background: rgba(29,29,31,.4); display: grid; place-items: center; padding: 48px; }
+.fbd-dl { background: #fff; border-radius: 48px; width: 1560px; max-width: 100%; max-height: 984px; padding: 36px 44px; display: flex; flex-direction: column; gap: 20px; }
+.fbd-dl header { display: flex; align-items: center; gap: 16px; } .fbd-dl header small { color: var(--ja-ink2); }
+.fbd-dl h3 { margin: 0; font-size: 42px; letter-spacing: -.03em; } .fbd-dl h4 { margin: 4px 0 -6px; font-size: 26px; } .fbd-dl p { margin: 0; color: var(--ja-ink2); }
+
+/* 마음 판(js/flag-mood.js) */
+.jmf.fbd-moodb { background: linear-gradient(180deg, var(--sky2), var(--pg)); } .fbd-tabs { margin-right: 10px; }
+.fbd-mb { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 26px; } .fbd-ask { margin: 6px 0 0; font-size: 44px; letter-spacing: -.03em; }
+.fbd-fs { flex: 1; min-height: 0; width: 100%; display: grid; gap: 24px; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); } .fbd-f2, .fbd-f4 { grid-template-columns: repeat(2, 1fr); } .fbd-f6 { grid-template-columns: repeat(3, 1fr); } .fbd-f7, .fbd-f8 { grid-template-columns: repeat(4, 1fr); }
+.fbd .fbd-fs button { border-radius: 48px; background: #fff; box-shadow: var(--ja-sh); padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 40px; font-weight: 700; min-height: 0; } .fbd .fbd-fs .fbd-on { box-shadow: 0 0 0 9px var(--ja-green); } .fbd-fs .fbd-face { flex: 1; min-height: 0; max-height: 300px; aspect-ratio: 1; }
+.fbd-why { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 26px; } .fbd-mb .fbd-wnav { font-size: 38px; } .fbd-mb .fbd-wnav b { min-width: 300px; } .fbd-mb .fbd-ar { width: 76px; height: 76px; background: #fff; box-shadow: var(--ja-sh); font-size: 46px; }
+.fbd-days { flex: 1; min-height: 0; max-height: 720px; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; } .fbd-dcol { border-radius: 48px; background: #fff; box-shadow: var(--ja-sh); padding: 30px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 38px; font-weight: 700; } .fbd-dcol > b { font-size: 48px; line-height: 1; } .fbd-dcol small { font-size: 24px; font-weight: 500; color: var(--ja-ink2); } .fbd-dcol.fbd-td { box-shadow: 0 0 0 8px var(--ja-ink); }
+.fbd-dfs { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; } .fbd-dfs .fbd-face { width: 230px; height: 230px; } .fbd-many .fbd-dfs .fbd-face { width: 112px; height: 112px; }
+.fbd-cal { flex: 1; min-height: 0; width: 100%; max-width: 1500px; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 44px; grid-auto-rows: minmax(0, 1fr); gap: 14px; } .fbd-cal > b { text-align: center; font-size: 30px; }
+.fbd-mc { position: relative; border-radius: 28px; background: #fff; box-shadow: var(--ja-sh); display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 4px 8px 4px 48px; } .fbd-mc small { position: absolute; left: 18px; top: 12px; font-size: 24px; font-weight: 700; color: var(--ja-ink2); } .fbd-mc.fbd-td { box-shadow: 0 0 0 6px var(--ja-ink); } .fbd-mc .fbd-face { width: 96px; height: 96px; } .fbd-many .fbd-mc .fbd-face { width: 50px; height: 50px; }
+.fbd-stat { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: auto minmax(0, 1fr) / 440px minmax(0, 1fr) 560px; gap: 24px; } .fbd-stat h4 { margin: 0; font-size: 30px; }
+.fbd-stat > section:nth-child(2) { grid-row: 1 / 3; } .fbd-hero { grid-row: 1 / 3; align-items: center; justify-content: center; text-align: center; } .fbd-hero .fbd-face { width: 240px; height: 240px; } .fbd-hero .fbd-face:not(:only-child) { width: 120px; height: 120px; } .fbd-hero > b { font-size: 54px; } .fbd-hero small { font-size: 26px; color: var(--ja-ink2); }
+.fbd-bars { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; } .fbd-bars > div { display: grid; grid-template-columns: 72px 150px 1fr 90px; align-items: center; gap: 16px; font-size: 28px; } .fbd-bars .fbd-face { width: 68px; height: 68px; } .fbd-bars i { display: block; height: 26px; } .fbd-bars u { display: block; height: 100%; min-width: 10px; border-radius: 0 6px 6px 0; background: #3B6FB6; }
+.fbd-wds { display: flex; justify-content: space-around; } .fbd-wds > div { display: grid; justify-items: center; font-size: 28px; line-height: 1.2; } .fbd-wds .fbd-face { width: 96px; height: 96px; } .fbd-wds small { font-size: 22px; min-height: 28px; color: var(--ja-ink2); }
+.fbd-ys { margin: 0; display: grid; gap: 10px; font-size: 28px; } .fbd-ys span { display: flex; justify-content: space-between; }
+
+/* 칸: 색 타일. 색은 자리마다 늘 같아요(자리로 찾는 친구를 위해) */
+.fbd-mine { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.fbd-sl { flex: 1; min-height: 0; display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(0, 1fr); } .fbd-n6 { grid-template-columns: repeat(3, 1fr); }
+.fbd-k0 { --k: #FFB59C; } .fbd-k1 { --k: #FFD45E; } .fbd-k2 { --k: #97DBA9; } .fbd-k3 { --k: #93C8F7; } .fbd-k4 { --k: #C3B2F6; } .fbd-k5 { --k: #FAAECB; }
+.fbd .fbd-s { position: relative; border-radius: 48px; background: var(--k); overflow: hidden; text-align: left; }
+.fbd-s::before { content: ''; position: absolute; right: -9%; bottom: -26%; width: 74%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.62); }
+.fbd-stx { position: absolute; left: 30px; top: 26px; right: 24px; z-index: 1; } .fbd-s b { display: block; font-size: 38px; line-height: 1.12; letter-spacing: -.035em; } .fbd-s small { display: block; margin-top: 4px; font-size: 23px; }
+.fbd-ic { display: grid; place-items: center; flex: none; } .fbd-ic svg, .fbd-ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fbd-s .fbd-ic { position: absolute; right: 20px; bottom: 14px; width: 58%; height: 62%; grid-template: 100% / 100%; animation: fbdSway 5s ease-in-out infinite; animation-delay: calc(var(--i) * -.8s); } .fbd-s .fbd-ic svg, .fbd-s .fbd-ic img { object-position: 100% 100%; } @keyframes fbdSway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+
+.fbd-s .fbd-ic > svg { transform: scale(1.08); transform-origin: 85% 100%; }
+.fbd-n2 .fbd-s b { font-size: 60px; } .fbd-n4 .fbd-s b { font-size: 46px; }
+.fbd .fbd-s.fbd-hot { box-shadow: 0 0 0 8px #fff, 0 0 0 16px var(--ja-green), 0 18px 40px rgba(0,0,0,.18); z-index: 1; } .fbd-hot small { display: inline-block; padding: 3px 14px; border-radius: 99px; background: var(--ja-green); color: #fff; font-weight: 700; }
+.fbd-peek { position: absolute; left: 22px; bottom: -34px; width: 96px; height: 140px; } .fbd-peek img, .fbd-peek svg { width: 100%; height: 100%; object-fit: contain; }
+.fbd-stamp { position: absolute; left: 22px; bottom: 14px; width: 92px; height: 92px; transform: rotate(-10deg); } .fbd-stamp svg { width: 100%; height: 100%; } .fbd-peek + .fbd-stamp { left: 110px; }
+.fbd-ok { width: 50px; height: 50px; border-radius: 50%; background: var(--ja-green); color: #fff; display: grid; place-items: center; flex: none; } .fbd-ok svg { width: 30px; }
+.fbd .fbd-add { border: 5px dashed #A9AEB8; background: none; color: var(--ja-ink2); font-size: 28px; text-align: center; } .fbd .fbd-add::before { content: '+'; position: static; display: block; width: auto; aspect-ratio: auto; background: none; font-size: 64px; line-height: 1; }
+.fbd-chg { position: absolute; top: 12px; right: 12px; padding: 3px 16px; border-radius: 99px; background: var(--ja-blue); color: #fff; font-style: normal; font-size: 21px; }
+.fbd-edit .fbd-s:not(.fbd-add) { box-shadow: 0 0 0 5px var(--ja-blue); }
+.fbd-donebar { position: absolute; z-index: 90; right: 24px; bottom: 20px; min-height: 76px; padding: 0 34px 0 14px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 0 0 4px var(--ja-green), 0 12px 34px rgba(0,0,0,.28); display: flex; align-items: center; gap: 14px; cursor: pointer; font-family: var(--jf); font-size: 32px; font-weight: 700; color: #1D1D1F; }
+.fbd-donebar[hidden] { display: none; }
+
+/* 고르는 창(선생님) */
+.fbd-bar, .fbd-dl footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.fbd input, .fbd select { min-height: 60px; border-radius: 18px; border: 2px solid #B9BDC6; padding: 0 18px; background: #fff; }
+.fbd-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 6px; }
+.fbd-pks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; } .fbd .fbd-pk { border-radius: 24px; background: #F8F8FA; padding: 14px 6px; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: 21px; line-height: 1.2; text-align: center; } .fbd-pk .fbd-ic { width: 70px; height: 70px; } .fbd .fbd-pk.fbd-on, .fbd .fbd-sb.fbd-on, .fbd .fbd-wb.fbd-on { background: var(--ja-blue-s); box-shadow: inset 0 0 0 4px var(--ja-blue); font-weight: 700; }
+.fbd-net { display: flex; align-items: flex-end; gap: 16px; } .fbd-net label { display: grid; gap: 6px; flex: 1; } .fbd-net label + label { flex: 2.2; }
+.fbd-dl .fbd-err { color: var(--ja-rose); font-weight: 700; }
+.fbd-where { display: flex; gap: 16px; } .fbd .fbd-wb { flex: 1; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 14px; border-radius: 28px; background: #F8F8FA; font-size: 32px; } .fbd-wb .jmf-plate { font-size: 38px; }
+.fbd-subj { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; overflow: auto; padding: 4px; min-height: 0; } .fbd .fbd-sb { min-height: 116px; border-radius: 24px; background: #F8F8FA; padding: 10px 6px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 22px; line-height: 1.15; text-align: center; } .fbd-sb img { width: 62px; height: 62px; object-fit: contain; }
+.fbd-url { display: flex; gap: 12px; } .fbd-url input { flex: 1; }
+html.jmf-calm .fbd *, html.jmf-calm .fbd-cloud { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .fbd * { animation: none !important; } .fbd [data-hold].fbd-holding::before { transition: none; } }
+
+@media (prefers-reduced-motion: reduce) { .fbd-cloud { animation: none; } }

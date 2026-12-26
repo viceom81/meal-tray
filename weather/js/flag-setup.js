@@ -22,8 +22,8 @@
       var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
       var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
       // 공용 도구·수업 활동·종이 한 장: 공용 도구(flag-kit)를 가장 먼저
-      ['flag-kit', 'flag-acts', 'flag-lesson', 'flag-paper'].forEach(function (n) {
-        var lk = D.createElement('link'); lk.rel = 'stylesheet'; lk.href = new URL('../css/' + n + '.css' + q, me.src).href; D.head.appendChild(lk);
+      ['flag-kit', 'flag-daytt', 'flag-acts', 'flag-lesson', 'flag-paper', 'flag-slots', 'flag-mood'].forEach(function (n) {
+        if (n !== 'flag-daytt') { var lk = D.createElement('link'); lk.rel = 'stylesheet'; lk.href = new URL('../css/' + n + '.css' + q, me.src).href; D.head.appendChild(lk); } // flag-daytt 의 모양은 flag-slots.css 에 있어요
         var sk = D.createElement('script'); sk.async = false; sk.src = new URL(n + '.js' + q, me.src).href; D.head.appendChild(sk);
       });
       var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);
@@ -41,7 +41,6 @@
   })();
   var DAYS = ['월', '화', '수', '목', '금'];
   var CAP_LIMIT = 6;
-  var X_SVG = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1C3554" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   var PEN_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16l-4 1 1-4z"/></svg>';
 
   function F() { return G.JMFlag || null; }
@@ -614,7 +613,7 @@
     var scList = root.querySelector('.fsu-slist'), lsScroll = scList ? scList.scrollTop : 0;
     var isRoom = st.tab !== 'student';
     root.innerHTML =
-      '<div class="fsu-top">' +
+      '<div class="fsu-top">' + (F() && F().room() && F().count(F().room()) ? G.JMFlagKit.backBtn('data-fsu="back"') : '') +
         '<div class="fsu-tabs" role="tablist" aria-label="설정 화면 탭">' +
           '<button type="button" class="fsu-tab' + (isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + isRoom + '" data-fsu="tab-room" aria-label="특수학급 탭">특수학급</button>' +
           '<button type="button" class="fsu-tab' + (!isRoom ? ' fsu-on' : '') + '" role="tab" aria-selected="' + (!isRoom) + '" data-fsu="tab-student" aria-label="학생별 탭">학생별</button>' +
@@ -624,7 +623,7 @@
         renderBellBtn() +
         (F() && F().room() ? '<button type="button" class="fsu-alt" data-fsu="roomwin" aria-label="친구 창 열기(친구별 하루 열기, 반에서 나가기)">친구 창</button>' : '') +
         '<button type="button" class="fsu-alt" data-fsu="cls" aria-label="학년·반으로 정하기">학년·반으로 정하기</button>' +
-        '<button type="button" class="fsu-x" data-fsu="close" aria-label="닫기">' + X_SVG + '</button>' +
+        G.JMFlagKit.homeBtn('data-fsu="close"') +
       '</div>' +
       (isRoom ? renderRoomTab() : renderStudentTab()) +
       renderConfirm() + renderPicker() + renderDone();
@@ -655,7 +654,7 @@
       if (r) { putSavedAt(r, st.no, Date.now()); st.dirty = false; st.snap = null; st.flash = '저장했어요'; maybeDone(r); render(); }
       return;
     }
-    if (st.dirty && (k === 'close' || k === 'go' || k === 'roomwin' || k === 'cls' || k === 'tab-room' || /^(stu|sel)-\d+$/.test(k))) {
+    if (st.dirty && (k === 'close' || k === 'back' || k === 'go' || k === 'roomwin' || k === 'cls' || k === 'tab-room' || /^(stu|sel)-\d+$/.test(k))) {
       if (!(/^sel-(\d+)$/.test(k) && clampNo(r, +/^sel-(\d+)$/.exec(k)[1]) === st.no)) autoSave();
     }
     if (k === 'go') {
@@ -675,9 +674,10 @@
     if (k === 'bell') { if (G.JMBellSet) G.JMBellSet.open(); return; }
     if (k === 'done-sum') { st.doneShow = false; st.tab = 'room'; render(); return; }
     if (k === 'close') { close(); return; }
-    if (k === 'roomwin') { close(); if (F() && F().openRoom) F().openRoom(true); return; }
+    if (k === 'back') { var bk = st.back; close(); if (bk) bk(); else if (G.JMFlagToday) G.JMFlagToday.open(); return; } // 바로 앞 화면으로
+    if (k === 'roomwin') { var rw = st.no; close(); again(rw, 'room'); if (F() && F().openRoom) F().openRoom(true); return; }
     if (k === 'cls') {
-      close();
+      var cn = st.no, ct = st.tab; close(); again(cn, ct);
       if (G.JMTT && G.JMTT.openSetup) G.JMTT.openSetup({ skipRoom: true });
       return;
     }
@@ -878,6 +878,9 @@
   }
 
   var last = { tab: 'room', no: 1 }; // 직전에 보던 탭·친구(이 화면이 열려 있는 동안만 기억, 저장하지 않아요)
+  /** 다른 창(친구 창·학년·반 정하기)을 닫으면 설정으로 돌아와요. 교실이 바뀌었으면 그대로 둬요 */
+  function again(no, tab) { var r = F().room(); if (G.JMFlagSlots) G.JMFlagSlots.watch(function () { if (F().room() === r) open({ setup: true, tab: tab, no: tab === 'student' ? no : 0 }); }); }
+
   function close() {
     if (st) last = { tab: st.tab === 'student' ? 'student' : 'room', no: st.no || 1 };
     if (root) { root.remove(); root = null; }
@@ -914,7 +917,8 @@
       confirmRoom: null,
       wk: 0,
       edit: false,
-      pick: null
+      pick: null,
+      back: typeof opts.back === 'function' ? opts.back : null
     };
 
     root = D.createElement('div');
@@ -936,7 +940,7 @@
         if (st && st.pick) { st.pick = null; render(); }
         else if (st && st.confirmRoom) { st.confirmRoom = null; render(); }
         else if (st && st.doneShow) { st.doneShow = false; render(); }
-        else act('close');
+        else act('back');
       }
     };
     D.addEventListener('keydown', onKey, true);
