@@ -49,7 +49,7 @@ const c = await ctxnew(), { pg, errs } = await openPage(c, BB), n = (s) => pg.lo
 await pg.evaluate(() => {
   const F = JMFlag, FS = JMFlagStudent, r = F.rooms()[0], T = JMTT.core; JMFlagSetup.close(); F.setRoom(r); F.setCount(r, 4);
   for (let i = 1; i <= 3; i++) { F.putStu(r, i, { g: i, c: 1 }); FS.putVisit(r, i, { 1: [2] }); for (let d = 1; d <= 5; d++) ['국어', '수학', '체육'].forEach((s, p) => T.setOverride({ classKey: { course: '초등', grade: i, classNo: 1, nickname: '' }, scope: 'weekly', weekday: d, period: p + 1, subject: s })); }
-  JMFlagToday.open();
+  JMFlagToday.open({ view: 'day' });
 });
 await pg.waitForTimeout(400);
 const here = () => n('.fbd-tcell.fbd-here'), visit = (no, wd) => pg.evaluate(([a, w]) => (JMFlagStudent.visit(JMFlag.rooms()[0], a)[w] || []).join(), [no, wd]);
@@ -83,7 +83,7 @@ const s0 = await n('.fbd-plan .fbd-s:not(.fbd-add)'); check(s0 === 4, '(e) 활�
 await click(pg, '[data-k="go"]'); await pg.waitForTimeout(400); await click(pg, '.fbd-donebar'); check(await n('.fbd-plan') === 1 && await n('.fbd-plan .fbd-stamp') === 1 && /다음 활동/.test(await txt('.fbd-pf')), '(e) 하나 하면 별 도장, 다음 활동으로');
 await click(pg, '[data-hold="edit"]'); await click(pg, '[data-k="slot-5"]'); check(await n('.fbd-ov') === 1 && await n('[data-p="p:plan"]') === 0, '(e) 순서 안에 순서는 못 넣음'); await click(pg, '[data-p="p:calm"]'); check(await n('.fbd-plan .fbd-s:not(.fbd-add)') === 5, '(e) 활동 넣기'); await pg.screenshot({ path: OUT + '/3-순서.png' });
 await click(pg, '[data-k="ed-off"]'); await click(pg, '[data-k="__back"]'); check(await n('.ftd-wrap') === 1, '(e) 「뒤로」 → 우리 교실');
-await click(pg, '[data-ftd="close"]'); await pg.evaluate(() => JMFlagToday.open()); await pg.waitForTimeout(300); await click(pg, '.ftd-wrap [data-hold="teacher"]'); check(await n('.fbd-draw') === 0, '(b) 상황판으로 나가면 잠김');
+await click(pg, '[data-ftd="close"]'); await pg.evaluate(() => JMFlagToday.open({ view: 'day' })); await pg.waitForTimeout(300); await click(pg, '.ftd-wrap [data-hold="teacher"]'); check(await n('.fbd-draw') === 0, '(b) 상황판으로 나가면 잠김');
 // (f) 반을 안 정한 친구 화면
 await pg.evaluate(() => { JMFlag.putStu(JMFlag.rooms()[0], 4, null); JMFlagToday.close(); JMFlagHub.open(JMFlag.rooms()[0], 4); }); await pg.waitForTimeout(400);
 await pg.screenshot({ path: OUT + '/4-반없음.png' }); await hold(pg, '[data-hold="cls"]'); check(await n('.fbd-cls') === 1, '(f) 학생 화면에서 바로 반 정하기'); await click(pg, '.fbd-cls [data-c="x"]');

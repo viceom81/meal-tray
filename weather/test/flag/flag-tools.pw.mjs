@@ -136,7 +136,7 @@ await click(pg, '[data-ftl="mdel"]');
 check(await pg.locator('.ftl-cc').count() === 5 && !(await pg.evaluate(() => localStorage.getItem('jm-weather.flag.tools'))), '(d) 지우면 저장값도 사라져요');
 
 // 오늘 우리 교실에서 열고 닫으면 돌아오기
-await pg.evaluate(() => { window.JMFlagTools.close(); window.JMFlagToday.open(); });
+await pg.evaluate(() => { window.JMFlagTools.close(); window.JMFlagToday.open({ view: 'day' }); });
 await pg.waitForTimeout(400);
 await click(pg, '[data-ftd="lesson"]'); await click(pg, '[data-k="a-choice"]'); await click(pg, '[data-ftl="menu"]');
 check(await pg.locator('.ftl-wrap').count() === 1 && await pg.locator('.ftl-card').count() === 3, '(a) 오늘 우리 교실 → 「수업 도구」 목록');

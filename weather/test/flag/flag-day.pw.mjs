@@ -52,7 +52,7 @@ await pg.evaluate(() => {
   window.JMFlagSetup.close(); F.setRoom(r); F.setCount(r, 2);
   F.putStu(r, 1, { g: 1, c: 1 }); F.putStu(r, 2, { g: 2, c: 1 });
   FS.putVisit(r, 1, { 1: [2] }); FS.putVisit(r, 2, { 2: [3] });
-  window.JMFlagToday.open();
+  window.JMFlagToday.open({ view: 'day' });
 });
 await pg.waitForTimeout(400);
 check(await pg.locator('.ftd-rest').count() === 1 && /12일 토요일/.test(await pg.locator('.ftd-dtxt').innerText()), '토요일: 쉬는 날 + 날짜 12일 토요일');
@@ -71,12 +71,12 @@ check(/16일 수요일/.test(await pg.locator('.ftd-dtxt').innerText()), '달력
 await pg.evaluate(() => { const r = window.JMFlag.rooms()[0]; window.JMFlagToday.close(); window.JMFlagHub.open(r, 1); });
 await pg.waitForTimeout(800);
 check(/12월 16일 수요일/.test(await pg.locator('.fbd-hd h2 small').innerText()), '학습 화면도 16일 수요일');
-await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open(); });
+await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open({ view: 'day' }); });
 await click(pg, '[data-ftd="day-today"]');
 check(/12일 토요일/.test(await pg.locator('.ftd-dtxt').innerText()) && await pg.locator('.ftd-dnote').count() === 0 && !(await pg.evaluate(() => localStorage.getItem('jm-weather.flag.day'))), '「오늘로」 → 토요일, 저장값 지움');
 // 다음 날이 되면 저절로 돌아와요
 await pg.evaluate(() => localStorage.setItem('jm-weather.flag.day', JSON.stringify({ at: '2026-12-11', to: '2026-12-14' })));
-await pg.evaluate(() => { window.JMFlagToday.close(); window.JMFlagToday.open(); });
+await pg.evaluate(() => { window.JMFlagToday.close(); window.JMFlagToday.open({ view: 'day' }); });
 check(/12일 토요일/.test(await pg.locator('.ftd-dtxt').innerText()), '어제 바꾼 날짜는 오늘 저절로 풀려요');
 check(errs.length === 0, '배봉 콘솔 오류 0 ' + errs.join(' | '));
 

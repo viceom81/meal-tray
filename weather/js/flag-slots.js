@@ -37,7 +37,9 @@
     meal: { n: '급식', img: 'btn_meal.png', out: 1, f: function () { return G.JMMeal ? G.JMMeal.open() !== false : false; } },
     dayopen: { n: '하루 열기', img: 'btn_dayopen.svg', out: 1, f: function (o) { if (!DO()) return false; if (o.no && KT.FS()) KT.FS().select(o.r, o.no); DO().open(); return true; } }
   };
-  var DEF = { me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['plan', 'dayopen', 'meal', 'calendar', 'weather', 'song'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 수업 순서(js/flag-plan.js)
+  // 공부를 다 하고 하는 것(js/flag-start.js 보상 칸에만 보여요) — 화면 밖에서 하는 활동이라 그림만 있어요
+  [['rmusic', '음악 듣기'], ['rdraw', '그림 그리기'], ['rblock', '블록 놀이'], ['rwalk', '산책하기'], ['rrest', '쉬기'], ['rtoy', '좋아하는 놀이']].forEach(function (x) { OWN[x[0]] = { n: x[1], ic: x[0], rw: 1, f: function () { return false; } }; });
+  var DEF = { R: ['rmusic', 'rdraw', 'rblock', 'rwalk', 'rrest', 'rtoy'], me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['plan', 'dayopen', 'meal', 'calendar', 'weather', 'song'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 수업 순서(js/flag-plan.js)
   function reg() { return G.JMActivities ? G.JMActivities.list().filter(function (e) { return !OWN[e.id] && !G.JMActivities.why(e); }) : []; }
   function regIcon(f) { var ds = DO() && DO().ds; return ds ? '<img src="' + esc(ds.V(ds.ic + f)) + '" alt="" draggable="false">' : LINK; }
   /** 칸 → { n, ic, sub, open(o, back) } | null(지금 쓸 수 없는 칸) */
@@ -48,7 +50,7 @@
       return { n: v.n || p.name, ic: v.t === 'gal' ? regIcon('btn_gallery.svg') : LINK, sub: v.sub || '', net: 1, open: function () { return p.open() !== false; } };
     }
     var w = OWN[v.p], sub = v.sub == null ? (w && w.sub) || '' : v.sub;
-    if (w) return { n: w.n, ic: w.img ? regIcon(w.img) : A.icon(w.ic), sub: sub, own: !w.out, todo: v.p === 'todo', open: w.f };
+    if (w) return { n: w.n, ic: w.img ? regIcon(w.img) : A.icon(w.ic), sub: sub, own: !w.out, rw: w.rw, todo: v.p === 'todo', open: w.f };
     var e = G.JMActivities && G.JMActivities.get(v.p); if (!e || G.JMActivities.why(e)) return null;
     return { n: e.short || e.name, ic: regIcon(e.icon), sub: sub, card: e.card, closeSel: e.closeSel, open: function () { return e.open() !== false; } };
   }
@@ -158,7 +160,7 @@
     function paint() {
       var h;
       if (tab === 'our') {
-        h = '<h4>특수학급 활동</h4><div class="fbd-pks">' + Object.keys(OWN).filter(function (k) { return (o.no || !OWN[k].solo) && !(OWN[k].all && (o.no || o.key)); }).map(function (k) { return tile('p:' + k, info({ p: k }).ic, OWN[k].n, cur && cur.p === k); }).join('') + '</div>' +
+        h = '<h4>특수학급 활동</h4><div class="fbd-pks">' + Object.keys(OWN).filter(function (k) { return (o.no || !OWN[k].solo) && !(OWN[k].all && (o.no || o.key)) && (!OWN[k].rw || o.key === 'R'); }).sort(function (a, b) { return (OWN[b].rw || 0) - (OWN[a].rw || 0); }).map(function (k) { return tile('p:' + k, info({ p: k }).ic, OWN[k].n, cur && cur.p === k); }).join('') + '</div>' +
           '<h4>상황판 프로그램</h4><div class="fbd-pks">' + reg().map(function (e) { return tile('p:' + e.id, regIcon(e.icon), e.short || e.name, cur && cur.p === e.id); }).join('') + '</div>';
       } else if (tab === 'lab') {
         h = !lab ? '<p>불러오는 중이에요…</p>' : lab.length ? '<div class="fbd-pks">' + lab.map(function (e, i) { return tile('l:' + i, e.v.t === 'gal' ? regIcon('btn_gallery.svg') : LINK, e.n); }).join('') + '</div>' : '<p>지금은 에이랩 목록을 받을 수 없어요.</p>';
@@ -196,5 +198,5 @@
     paint(); var f = ov.querySelector('[data-p="x"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  G.JMFlagSlots = { N: N, html: html, run: run, pick: pick, watch: watch, usable: usable, done: done, resetDone: resetDone, forget: forget };
+  G.JMFlagSlots = { N: N, info: function (r, key, i) { return info(slots(r, key)[i]); }, html: html, run: run, pick: pick, watch: watch, usable: usable, done: done, resetDone: resetDone, forget: forget };
 })(window);
