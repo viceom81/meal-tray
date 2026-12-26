@@ -41,3 +41,16 @@ html[data-school="baebong"] #sgRow small::after { content: "(벽 우체통)"; vi
   html[data-school="baebong"]:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn { min-width: 0; min-height: 0; }
   html[data-school="baebong"]:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn::before { inset: calc(-1 * max(16px, var(--jm-need, 0px) - 89px)) calc(-1 * max(22px, (var(--jm-need, 0px) - 67px) / 2)) -2px; }
 }
+/* 「에이랩」 입구(2026-12-26): 정문과 같은 자리의 왼쪽 유리문(x228~312, y768~948). 배봉초는 벽이 밝아서 네온 글씨 대신 파란 문패로, 문 전체가 눌려요.
+   LED 판(y680~735) 바로 아래라 문패는 y738 부터. 유리문에는 빛 한 줄이 7초에 한 번 천천히 지나가요(움직임 줄이기·차분한 화면에서는 멈춤) */
+html[data-school="baebong"] #geEntry .hit { left: 204px; top: 738px; width: 132px; height: 212px; }
+html[data-school="baebong"] #geEntry .hit::after { inset: 0; }
+html[data-school="baebong"] #geEntry .nm { left: 206px; top: 738px; width: 128px; height: 32px; border: 2px solid #FFF; border-radius: 8px; background: #2F58AA; color: #FFF; text-shadow: none; box-shadow: 0 2px 4px rgba(40,25,15,.35); }
+html[data-school="baebong"] #geEntry:hover .nm { background: #24478C; color: #FFF; text-shadow: none; }
+html[data-school="baebong"] #geEntry .bd { left: 322px; top: 742px; }
+html[data-school="baebong"] #geEntry .jm-tap { position: absolute; left: 270px; top: 874px; transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+html[data-school="baebong"] #geEntry .dr { position: absolute; left: 236px; top: 777px; width: 68px; height: 168px; overflow: hidden; }
+html[data-school="baebong"] #geEntry .dr::before { content: ""; position: absolute; left: 0; top: -20px; width: 26px; height: 210px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0)); transform: translateX(-60px) rotate(14deg); animation: bbdoor 7s ease-in-out infinite; }
+@keyframes bbdoor { 0%, 60% { transform: translateX(-60px) rotate(14deg); } 100% { transform: translateX(110px) rotate(14deg); } }
+html[data-school="baebong"] body.calm #geEntry .dr::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { html[data-school="baebong"] #geEntry .dr::before { animation: none; } }
