@@ -44,6 +44,10 @@
     root.innerHTML = '<button type="button" class="hit" aria-label="' + NAME + '"></button><div class="nm" aria-hidden="true">' + NAME + '</div>' +
       '<span class="bd" hidden></span>' +
       '<div class="tip" hidden><div class="r">' + av(105, 125) + '<span class="tt"></span></div><div class="r">' + av(275, 125) + '<span>눌러서 구경해요!</span></div><u></u></div>';
+    if (global.JMSchool && !JMSchool.isDefault) { // 다른 학교(그림에 유리문이 있는 배봉초): 정이·무니 얼굴은 빼고, 유리문에 빛 한 줄 + 「눌러요」 — 모양은 그 학교 css(baebong-plate.css)
+      if (!JMSchool.has('mascot')) [].forEach.call(root.querySelectorAll('.av'), function (a) { a.parentNode.removeChild(a); });
+      root.insertAdjacentHTML('beforeend', '<span class="dr" aria-hidden="true"></span><span class="jm-tap" aria-hidden="true">눌러요</span>');
+    }
     host.appendChild(root);
     bd = root.querySelector('.bd'); tip = root.querySelector('.tip'); tipTxt = root.querySelector('.tt');
     var hit = root.querySelector('.hit');

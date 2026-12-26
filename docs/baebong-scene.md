@@ -85,3 +85,11 @@
 - 학교 프로필(`schools/baebong.json` scene 칸) 예: `{"todPlates": {"day": "schools/baebong/img/engine/plate_{plate}.webp", …}}` 처럼 쓰려면 엔진의 날씨 이름(clear·mostly_cloudy·cloudy·rain·snow·dust_bad) → 이 판 4장(clear·cloudy·night·snow)으로 짝지어 주세요: clear·mostly_cloudy·dust_bad → `clear`, cloudy·rain → `cloudy`, snow → `snow`, 시간대 night → `night`(날씨 무관).
 - scene-fill.js 의 넓은/높은 그림 바꾸기는 `img/plates_tod/…png` 경로만 알아봐요 → 배봉 경로(`schools/baebong/img/engine/plate_…webp` → `wide_…`/`tall_…`)를 쓰려면 정규식 한 줄을 넓혀야 해요(A팀 판단).
 - 하늘을 따로 칠하려면 `fg_day`/`fg_night`(투명) 아래에 하늘 그라데이션을 두고, 하늘 띠 clip 은 위 지붕선 꺾은선을 쓰세요.
+
+## 「에이랩」 입구 (2026-12-26)
+
+- 자리: LED 판 아래 왼쪽 유리문(무대 x228~312, y768~948). 정문과 같은 자리라 두 학교에서 똑같이 찾을 수 있어요.
+- 모양: 문 위 파란 문패 「에이랩」 + 문 가운데 「▶ 눌러요」. 문 전체가 눌려요. 유리문에 빛 한 줄이 7초에 한 번 지나가요(움직임 줄이기·차분한 화면에서는 멈춤).
+- 코드: 모양은 `weather/css/baebong-plate.css` 맨 아래, 동작은 `weather/js/gallery-entry.js`(정문과 같은 코드).
+- 다시 숨기려면 `weather/schools/baebong.js`·`.json` 의 `scene.layout` 에 `"hideGalleryDoor": true` 를 넣어요(하단 메뉴의 「에이랩」은 그대로 있어요).
+- 시범학교는 건물 그림에 이 문이 없어서 메뉴의 「에이랩」으로 열어요.
