@@ -56,7 +56,7 @@ await pg.evaluate(() => {
   window.JMFlagToday.open({ view: 'day' });
 });
 await pg.waitForTimeout(500);
-await click(pg, '.ftd-path [data-ftd="stu-1"]');
+await click(pg, '.ftd-path [data-ftd^="stu-1-"]');
 check(await n('.fbd-s') === 6 && await n('.fbd-st') === 5 && await n('.fbd-walk') === 1, '(a) 칸 6개 · 시간표 길 5곳(점심 포함) · 걷는 캐릭터');
 check(await n('.fbd-st .jmf-plate') === 4 && await n('.fbd-st .jmf-pl-sp') === 1, '(a) 우리 반·이 교실은 반 명패');
 // (b) 오늘 ↔ 이번 주
@@ -64,8 +64,8 @@ await click(pg, '[data-fhb="tab-week"]'); check(await n('.fbd-wt') === 1 && awai
 await click(pg, '[data-fhb="wk-next"]'); check(/다음 주/.test(await txt('.fbd-wnav')), '(b) ▶ 다음 주'); await pg.screenshot({ path: OUT + '/1-이번주.png' });
 await click(pg, '[data-fhb="tab-today"]'); check(await n('.fbd-path') === 1 && await n('.fbd-s') === 6, '(b) 「오늘」 → 다시 오늘 시간표');
 // (c) 시간표 바로 고치기
-await click(pg, '[data-hold="tt"]'); check(await n('button.fbd-st') === 0, '(c) 짧게 누르면 고치기가 안 열림');
-await hold(pg, '[data-hold="tt"]'); await click(pg, '[data-fhb="tt-2"]');
+await click(pg, '[data-hold="edit"]'); check(await n('button.fbd-st') === 0, '(c) 짧게 누르면 고치기가 안 열림');
+await hold(pg, '[data-hold="edit"]'); await click(pg, '[data-fhb="tt-2"]');
 check(await n('.fbd-ov') === 1 && /같은 반/.test(await txt('.fbd-ov')), '(c) 고치기 창 · 같은 반 친구도 바뀐다고 알려 줌');
 await pg.locator('.fbd-sb', { hasText: '음악' }).click(); await click(pg, '[data-t="save"]');
 check(/음악/.test(await txt('[data-fhb="tt-2"]')), '(c) 저장하면 바로 음악');
@@ -77,7 +77,7 @@ await click(pg, '[data-fhb="back"]');
 check(await n('.ftd-wrap') === 1 && await n('.ftd-path .ftd-row:nth-child(3) .ftd-chip') === 2, '(c) 「뒤로」 → 오늘 우리 교실, 3교시에 두 친구');
 check(await pg.evaluate(() => !JMFlagStudent.visit(JMFlag.rooms()[0], 1)[1].includes(3)), '(c) 매주 시간표는 그대로');
 // (d) 마음 판
-await click(pg, '.ftd-path [data-ftd="stu-1"]'); await click(pg, '[data-fhb="mood-today"]');
+await click(pg, '.ftd-path [data-ftd^="stu-1-"]'); await click(pg, '[data-fhb="mood-today"]');
 await click(pg, '[data-k="pick-tired"]'); await click(pg, '[data-k="why-2"]');
 check(await pg.evaluate(() => { const v = JSON.parse(localStorage.getItem('jm-weather.flag.routine')).d, r = JMFlag.rooms()[0]; return v['20261207|' + r + '|1'].m === 'tired' && v['20261207|' + r + '|1'].y === 2 && !!v['20261103|' + r + '|1'] && !v['20260520|' + r + '|1']; }), '(d) 마음·까닭 저장 · 이번 학기 기록은 남고 지난 학기는 지움');
 await click(pg, '[data-k="t-week"]'); check(await n('.fbd-dcol') === 5 && await n('.fbd-dcol .fbd-face svg') === 1, '(d) 일주일'); await click(pg, '[data-k="w-"]'); check(await n('.fbd-dcol .fbd-face svg') === 1, '(d) 지난주 금요일 마음');
@@ -86,7 +86,7 @@ await click(pg, '[data-k="t-stat"]'); check(await n('.fbd-bars > div') === 2, '(
 await click(pg, '[data-k="__back"]'); check(await n('.fhb-wrap') === 1 && /피곤/.test(await txt('.fbd-bub')), '(d) 「뒤로」 → 학생 화면, 말풍선에 피곤해요');
 // (e) 칸 바꾸기: 인터넷 주소
 check(await n('.fbd-who') === 0, '(e) 아이 화면에는 다른 친구 얼굴 줄이 없음');
-await hold(pg, '[data-hold="slot"]'); check(await n('.fbd-who') === 1, '(e) 선생님이 고치는 동안에만 친구 바꾸기'); await click(pg, '[data-fhb="slot-2"]'); await click(pg, '[data-p="t:net"]');
+await hold(pg, '[data-hold="edit"]'); check(await n('.fbd-who') === 1, '(e) 선생님이 고치는 동안에만 친구 바꾸기'); await click(pg, '[data-fhb="slot-2"]'); await click(pg, '[data-p="t:net"]');
 await pg.screenshot({ path: OUT + '/3-칸고르기.png' });
 await pg.fill('.fbd-net [name="n"]', '동요 영상'); await pg.fill('.fbd-net [name="u"]', 'https://example.org/song'); await click(pg, '.fbd-net button');
 check(/동요 영상/.test(await txt('[data-fhb="slot-2"]')), '(e) 3번 칸에 인터넷 주소'); await click(pg, '[data-fhb="ed-off"]');

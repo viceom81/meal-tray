@@ -79,7 +79,7 @@ check(ran === '12/12', '(c) 상황 이야기 12편 끝까지(수준 1은 방법 
 check(await pg.evaluate(() => JMFlagKit.level(JMFlag.room(), 1, 'kor') === 2 && JMFlagKit.level(JMFlag.room(), 1, 'math') === 1), '(c) 과목별 수준: 국어 2 · 수학은 친구 수준 1');
 // 갈 준비
 await pg.evaluate(() => { document.querySelector('[data-k="__close"]').click(); JMFlagLesson.act('ready', { no: 1 }); });
-for (const s of ['[data-a="n"]', '[data-a="g1"]', '[data-a="go"]']) await click(pg, s);
+await pg.waitForTimeout(700); for (const s of ['[data-a="n"]', '[data-a="g1"]', '[data-a="go"]']) { await pg.locator(s).first().evaluate((e) => e.click()); await pg.waitForTimeout(300); } // 단추가 살랑살랑 움직여서 자리로 누르면 빗나갈 때가 있어요
 check(await pg.evaluate(() => JMFlagKit.away(JMFlag.room(), 1)), '(d) 다녀올게요 → 우리 반에 있어요');
 for (const s of ['[data-a="back"]', '[data-a="h0"]']) await click(pg, s);
 check(await pg.evaluate(() => { const g = JMFlagKit.data().goal[JMFlag.room() + '|1']; return !JMFlagKit.away(JMFlag.room(), 1) && g.g === 1 && g.r === 0; }), '(d) 돌아와서 스스로 점검');
