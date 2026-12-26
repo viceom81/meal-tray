@@ -68,6 +68,7 @@ await click(pg, '[data-fsu="later"]');
 check(await pg.locator('.fsu-done-box').count() === 1, '(a) 모두 끝/나중에 → 「설정 완료」 창');
 await pg.screenshot({ path: OUT + '/2-설정완료.png' });
 await click(pg, '.fsu-done-box [data-fsu="go"]');
+check(await pg.locator('.fst-ln').count() === 1, '(b) 처음에는 「이 시간 공부」 판'); await click(pg, '[data-ftd="view-day"]');
 check(await pg.locator('.fsu-wrap').count() === 0 && await pg.locator('.ftd-wrap').count() === 1, '(b) 「오늘 우리 교실 보기」 → 오늘 우리 교실 화면');
 check(await pg.locator('.ftd-p-here').count() === 1 && /11:20까지/.test(await pg.locator('.ftd-p-here').innerText()), '(b) 첫 화면 「지금 여기」에 1번 친구 · 11:20까지');
 const rowTxt = await pg.evaluate(() => [...document.querySelectorAll('.ftd-row')].map((r) => r.querySelectorAll('.ftd-chip').length).join(','));
@@ -115,7 +116,7 @@ check(errs.length === 0, '(d) 배봉 콘솔 오류 0 ' + errs.slice(0, 3).join('
 // 폰 크기 한 장
 const c2 = await ctxnew(412, 915);
 const p2 = await openPage(c2, BB);
-await p2.pg.evaluate(() => { const F = window.JMFlag, FS = window.JMFlagStudent, r = F.rooms()[0]; window.JMFlagSetup.close(); F.setRoom(r); F.setCount(r, 2); FS.putVisit(r, 1, { 1: [2] }); window.JMFlagToday.open(); });
+await p2.pg.evaluate(() => { const F = window.JMFlag, FS = window.JMFlagStudent, r = F.rooms()[0]; window.JMFlagSetup.close(); F.setRoom(r); F.setCount(r, 2); FS.putVisit(r, 1, { 1: [2] }); window.JMFlagToday.open({ view: 'day' }); });
 await p2.pg.waitForTimeout(400);
 await p2.pg.screenshot({ path: OUT + '/5-폰.png' });
 // 정문

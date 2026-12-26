@@ -55,7 +55,7 @@ await pg.evaluate(() => {
   FS.putVisit(r, 1, { 1: [2] }); FS.putVisit(r, 2, { 1: [2, 3] }); FS.putVisit(r, 3, null);
   const h = { s: {}, done: {} }; h.s[r + '|1'] = { todo: ['인사하기', '정리하기'], lvl: 2 }; h.s[r + '|2'] = { todo: [], lvl: 3 };
   localStorage.setItem('jm-weather.flag.hub', JSON.stringify(h));
-  window.JMFlagToday.open();
+  window.JMFlagToday.open({ view: 'day' });
 });
 await pg.waitForTimeout(400);
 await click(pg, '[data-ftd="stu-1"]'); await click(pg, '[data-fhb="routine"]');
@@ -101,7 +101,7 @@ await click(pg, '[data-frt="back"]');
 check(await pg.locator('.frt-ht').count() === 0 && await pg.locator('.frt-wrap').count() === 1, '(a) 기록에서 「뒤로」 → 일과');
 await click(pg, '[data-frt="back"]');
 check(await pg.locator('.fbd-rt').count() === 1, '(a) 학습 화면에 「오늘 일과」 단추');
-await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open(); });
+await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open({ view: 'day' }); });
 await pg.waitForTimeout(300);
 check(await pg.locator('[data-ftd="stu-1"] .ftd-done').count() >= 1, '(a) 오늘 우리 교실 칩에 ★와 마음 표정');
 await pg.screenshot({ path: OUT + '/7-오늘교실_별.png' });

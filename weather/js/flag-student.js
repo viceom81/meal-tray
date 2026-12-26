@@ -75,7 +75,7 @@
   }
   /** 그날만 바꾼 것(없으면 null) */
   function visitOne(r, no, d) { var o = (rd(K_VISIT1) || {})[r + '|' + no], a = o && o[dash(d)]; return Array.isArray(a) ? a.slice() : null; }
-  function putVisitOne(r, no) { var all = rd(K_VISIT1) || {}; delete all[r + '|' + no]; wr(K_VISIT1, Object.keys(all).length ? all : null); if (G.JMFlagSlots) G.JMFlagSlots.forget(r, no); if (G.JMFlagRoutine && G.JMFlagRoutine.forget) G.JMFlagRoutine.forget(r, no); } // 자리를 비울 때: 그날만 바꾼 자리·칸·마음 기록도 함께
+  function putVisitOne(r, no) { var all = rd(K_VISIT1) || {}; delete all[r + '|' + no]; wr(K_VISIT1, Object.keys(all).length ? all : null); if (G.JMFlagSlots) G.JMFlagSlots.forget(r, no); if (G.JMFlagStart) G.JMFlagStart.forget(r, no); if (G.JMFlagRoutine && G.JMFlagRoutine.forget) G.JMFlagRoutine.forget(r, no); } // 자리를 비울 때: 그날만 바꾼 자리·칸·마음 기록도 함께
   function putVisitOn(r, no, d, list) { // list 가 null 이면 매주 정한 대로 되돌려요
     var all = rd(K_VISIT1) || {}, k = r + '|' + no, o = all[k] || {}, t = nowD(), lim = dash(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 7));
     if (list) o[dash(d)] = list.slice().sort(function (a, b) { return a - b; }); else delete o[dash(d)];
@@ -102,7 +102,7 @@
   function drop() {
     var had = !!rd(K_SEL);
     wr(K_SEL, null); wr(K_PROF, null); wr(K_VISIT, null);
-    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); wr(K_VISIT1, null); wr('jm-weather.flag.slots', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
+    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.start', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); wr(K_VISIT1, null); wr('jm-weather.flag.slots', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
     try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-'); } catch (e) {}
     paint(); if (had) fire();
   }

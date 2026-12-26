@@ -29,8 +29,8 @@
         (nd.length || bl ? '<h4>아직 안 한 일</h4><div class="fbd-dj">' + nd.map(function (i) { return '<button type="button" data-d="need-' + i + '"><span>' + KT.charH(r, i) + '</span>' + esc(KT.label(r, i)) + ' 정하기</button>'; }).join('') + (bl ? '<button type="button" data-d="bell">' + (bl === 'none' ? '시정표 확인하기' : '바뀐 시정표 확인하기') + '</button>' : '') + '</div>' : '') +
         (o.no ? '<h4>' + nm + '</h4><div class="fbd-dg">' + b('lvl', '수준과 할 일', '칸 수, 오늘 할 일') + b('mood', '마음 기록', '일주일, 한 달, 모아 보기') + b('stu', '캐릭터와 반', '별칭, 일주일 시간표') + b('slots', '칸 바꾸기', '프로그램, 인터넷 주소') + '</div>' : '') +
         '<h4>오늘</h4><div class="fbd-dg">' + b('board', '시간표 고치기', '누르면 바로 바뀌어요') + b('off', '오늘 안 오는 친구', '결석, 행사') + b('stars', '칭찬 별 주기', '누르면 별 하나') + b('pick', '친구 뽑기', '모두 한 번씩') + '</div>' +
-        '<h4>수업 준비</h4><div class="fbd-dg">' + b('plan', '수업 순서', '활동을 차례대로') + (o.no ? '' : b('slots', '칸 바꾸기', '프로그램, 인터넷 주소')) + b('paper', '담임께 드리는 한 장', '시간표, 들고 다니는 카드') + b('note', '알림장', '인쇄해서 나눠요') + '</div>' +
-        '<h4>화면</h4><div class="fbd-dg">' + sw('nomood', '우리 교실 마음', '표정만 보여요', !v.nomood) + sw('guest', '손님 화면', '별칭과 기록을 가려요', v.guest) + sw('calm', '차분한 화면', '움직임과 소리를 줄여요', v.calm) + b('room', '교실 설정', '교실, 친구 수, 종합표') + '</div></div></div>';
+        '<h4>수업 준비</h4><div class="fbd-dg">' + b('start', '단계 정하기', '공부 단계 수, 보상') + b('plan', '수업 순서', '활동을 차례대로') + (o.no ? '' : b('slots', '칸 바꾸기', '프로그램, 인터넷 주소')) + b('paper', '담임께 드리는 한 장', '시간표, 들고 다니는 카드') + b('note', '알림장', '인쇄해서 나눠요') + '</div>' +
+        '<h4>화면</h4><div class="fbd-dg">' + sw('nomood', '마음 보이기', '첫 화면에 기분과 이유', !v.nomood) + sw('guest', '손님 화면', '별칭과 기록을 가려요', v.guest) + sw('calm', '차분한 화면', '움직임과 소리를 줄여요', v.calm) + b('room', '교실 설정', '교실, 친구 수, 종합표') + '</div></div></div>';
     }
     function out(fn) { end(); o.leave(); fn(); }
     ov.addEventListener('click', function (e) {
@@ -50,6 +50,7 @@
       else if (k === 'off') out(function () { G.JMFlagToday.open({ off: true, back: o.back }); });
       else if (k === 'stars') out(function () { stars({ back: o.back }); });
       else if (k === 'pick') out(function () { pick({ back: o.back }); });
+      else if (k === 'start') out(function () { G.JMFlagStart.setup({ back: o.back }); });
       else if (k === 'plan') out(function () { G.JMFlagPlan.open({ back: o.back }); });
       else if (k === 'paper') out(function () { G.JMFlagPaper.open({ back: o.back }); });
       else if (k === 'note') out(function () { G.JMFlagPaper.note({ back: o.back, no: 0 }); });

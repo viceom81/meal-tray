@@ -53,7 +53,7 @@ await pg.evaluate(() => {
   FS.putVisit(r, 1, { 1: [2] }); FS.putVisit(r, 2, { 1: [3] }); FS.putVisit(r, 3, { 2: [2] });
   for (let d = 1; d <= 5; d++) ['국어', '수학', '체육', '과학'].forEach((s, i) => T.setOverride({ classKey: { course: '초등', grade: 1, classNo: 1, nickname: '' }, scope: 'weekly', weekday: d, period: i + 1, subject: s }));
   localStorage.setItem('jm-weather.flag.routine', JSON.stringify({ d: { ['20261204|' + r + '|1']: { m: 'happy', y: 0 }, ['20261103|' + r + '|1']: { m: 'sad' }, ['20260520|' + r + '|1']: { m: 'sad' } }, star: {}, prize: {} }));
-  window.JMFlagToday.open();
+  window.JMFlagToday.open({ view: 'day' });
 });
 await pg.waitForTimeout(500);
 await click(pg, '.ftd-path [data-ftd="stu-1"]');

@@ -51,7 +51,7 @@ await pg.evaluate(() => {
   const F = JMFlag, S = JMFlagStudent, r = F.rooms()[0]; JMFlagSetup.close(); F.setRoom(r); F.setCount(r, 3);
   F.putStu(r, 1, { g: 1, c: 1 }); S.putVisit(r, 1, { 1: [2, 3] }); F.putStu(r, 2, { g: 5, c: 1 }); S.putVisit(r, 2, { 1: [2] }); F.putStu(r, 3, { g: 5, c: 2 }); S.putVisit(r, 3, { 1: [4] });
   localStorage.setItem('jm-weather.flag.hub', JSON.stringify({ s: { [r + '|1']: { todo: ['책 읽기'], lvl: 1, sub: { kor: 2, math: 0 } } }, done: {} }));
-  JMFlagToday.open();
+  JMFlagToday.open({ view: 'day' });
 });
 const n = (s) => pg.locator(s).count();
 check(await n('.ftd-p-here') === 1 && await n('.ftd-p-go') === 1 && await n('.ftd-row.ftd-next .ftd-chip') === 1, '(a) 지금 1 · 곧 가요 1 · 다음 교시 1');
