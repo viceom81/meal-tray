@@ -1,24 +1,9 @@
 /* news-board.css — 「배봉 소식」 입구 위 가로 LED 판 (js/news-board.js · docs/baebong-news.md)
    html.jm-newsboard 가 있을 때(학교 프로필에 newsBoard 가 있는 학교)만 적용돼요. 정문은 표시가 없어서 그대로예요.
-   자리·크기·글자색은 정문 띠(style.css .led)를 그대로 쓰고, 날짜·시계·교시 칸과 「한 건씩」 보기만 더해요. */
+   자리·크기·글자색은 정문 띠(style.css .led)를 그대로 쓰고, 「한 건씩」 보기만 더해요. 날짜·시각·교시는 건물 위 네온 간판에 있어요. */
 html.jm-newsboard .led-track { animation-duration: var(--nb-dur, 46s); }
 @media (prefers-reduced-motion: reduce) { html.jm-newsboard .led-track { animation-duration: calc(var(--nb-dur, 46s) * 1.75); } }
 html.jm-newsboard body.calm .led-track { animation-duration: calc(var(--nb-dur, 46s) * 1.75); }
-/* 정문식 네온 간판 감춤(프로필 newsBoard.hideNeon): 날짜·시계·교시는 LED 판 안에 있어요 */
-html.jm-no-neon #neon, html.jm-no-neon #neon2 { display: none !important; }
-/* 날짜·시계·교시 */
-.nb-side { flex: none; display: flex; align-items: center; gap: 14px; height: 36px; padding-left: 14px; border-left: 2px solid #3A414C; white-space: nowrap; line-height: 1; }
-.nb-date { font-size: 25px; color: #CFE0F0; }
-.nb-dot { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: #FF3B50; box-shadow: 0 0 6px #FF3B50; animation: nblive 1.6s ease-in-out infinite; vertical-align: 3px; }
-@keyframes nblive { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-body.calm .nb-dot { animation: none; }
-@media (prefers-reduced-motion: reduce) { .nb-dot { animation: none; } }
-.nb-clock { font-size: 30px; color: #FFF; font-variant-numeric: tabular-nums; }
-.nb-period { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 8px; background: #2A5BC0; color: #FFF; font-size: 24px; }
-.nb-period[hidden] { display: none; }
-.nb-period[data-kind="class"] { background: #1B7F46; }
-.nb-period[data-kind="recess"], .nb-period[data-kind="break"] { background: #A85F00; }
-.nb-period[data-kind="lunch"] { background: #C24A20; }
 /* 쉬움: 한 건씩 크게 넘김 */
 .nb-slide { display: none; }
 html.jm-newsboard[data-nb-mode="slide"] .led-track { display: none; }
@@ -31,6 +16,6 @@ html.jm-newsboard[data-nb-mode="slide"] .led-win { -webkit-mask-image: none; mas
 .nb-b { flex: 1; height: 56px; border-radius: 14px; border: 3px solid #CFE6F5; background: #FFF; font-size: 21px; color: #404040; cursor: pointer; }
 .nb-b small { font-size: 15px; color: #7A8A9A; }
 .nb-b.on { border-color: #00B0F0; background: #E4F6FD; color: #0A5F86; }
-/* 네온 2번(시각·교시)을 가리키던 「우리 반을 고르면 시간표가 나와요」 말풍선: 네온이 없으니 「우리 반을 입력해요」 명패 바로 아래로, 꼬리는 명패를 가리켜요 */
-html.jm-no-neon .tt-nudge { left: 1890px !important; top: 342px !important; transform: translateX(-100%); }
-html.jm-no-neon .tt-nudge::before { left: auto; right: 104px; margin-left: 0; }
+/* 「우리 반을 고르면 시간표가 나와요」 말풍선: 간판 바로 아래에 두면 「우리 반을 입력해요」 명패를 가려서, 명패 아래에서 명패를 가리켜요 */
+html.jm-newsboard .tt-nudge { left: 1890px !important; top: 342px !important; transform: translateX(-100%); }
+html.jm-newsboard .tt-nudge::before { left: auto; right: 104px; margin-left: 0; }

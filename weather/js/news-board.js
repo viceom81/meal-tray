@@ -1,14 +1,14 @@
 /*
- * news-board.js — 학교 소식 전광판에 이름·날짜·시계·교시를 더해요 (서울배봉초 「배봉 소식」) · docs/baebong-news.md
+ * news-board.js — 학교 소식 전광판에 학교 이름과 「한 건씩」 보기를 더해요 (서울배봉초 「배봉 소식」) · docs/baebong-news.md
  * ------------------------------------------------------------------------
  * 정문의 「학교 소식」 띠(#led)와 같은 코드·같은 자료(나이스 학사일정 + 선생님 안내 + 일정 관리 + 허브 공지)·같은 달력 창을 그대로 쓰고,
- * 학교 프로필(schools/<id>.js)에 newsBoard 가 있을 때만 이름을 바꾸고 날짜·시계·교시 칸을 더해요. 정문(프로필에 newsBoard 없음)에서는 아무것도 하지 않아요.
- *   newsBoard: { name: '배봉 소식', hideNeon: true, mode: 'flow' | 'slide' }
- *   hideNeon: 정문식 네온 간판 2개 감춤. 날짜·시계·교시는 이 판 안에 보여 줘요(교시는 감춰진 네온 오른쪽 칸의 글자를 그대로 따옴).
+ * 학교 프로필(schools/<id>.js)에 newsBoard 가 있을 때만 이름을 바꾸고 보기 두 가지를 더해요. 정문(프로필에 newsBoard 없음)에서는 아무것도 하지 않아요.
+ *   newsBoard: { name: '배봉 소식', mode: 'flow' | 'slide' }
+ *   날짜와 시각·교시는 정문처럼 건물 위 교표 양옆 네온 간판(#neon·#neon2, 자리는 schools/<id>/scene.json neon)에 나와요(2026-12-26).
  *   자리·크기는 정문과 같은 입구 위 가로 LED 띠(css/style.css .led). 왼쪽 벽의 세로 안내판은 2026-12-26 에 철거했어요.
  * 하는 일
  *   - html 에 jm-newsboard 표시(css/news-board.css 가 이 표시가 있을 때만 모양을 바꿔요)
- *   - 왼쪽 이름표 글자 → name, 날짜 앞 깜빡이는 빨간 「●」(오늘 표시), 날짜·시계(달력 단추는 그대로)
+ *   - 왼쪽 이름표 글자 → name (달력 단추는 그대로)
  *   - 보기 두 가지(설정 메뉴 「소식 판」): 쉬움 = 한 건씩 크게 넘김(slide) · 보통 = 옆으로 천천히 흐름(flow, 기본)
  *   - 소식이 날짜 한 줄뿐일 때(아직 소식 없음) 안내 한 줄 더: 「달력을 누르면 학교 일정을 볼 수 있어요」 (decorate, app.js setLed 가 불러요)
  * 저장: localStorage 'jm-weather.newsboard.mode' (학교 앞말 보관함 안, 이 기기에만) · 시험용 주소 ?nb=slide|flow
@@ -17,19 +17,11 @@
 (function (root) {
   'use strict';
   var MODES = ['flow', 'slide'], MODE_KEY = 'jm-weather.newsboard.mode';
-  var WD = ['일', '월', '화', '수', '목', '금', '토'];
 
   /* ───────── 순수 함수(node 시험) ───────── */
   var Core = {
     MODES: MODES,
     cleanMode: function (m, fb) { return MODES.indexOf(m) >= 0 ? m : (MODES.indexOf(fb) >= 0 ? fb : 'flow'); },
-    /** 12시간 시계 글자: 「오후 12:05」 */
-    clockText: function (d) {
-      var h = d.getHours(), m = d.getMinutes();
-      return (h < 12 ? '오전 ' : '오후 ') + (h % 12 === 0 ? 12 : h % 12) + ':' + (m < 10 ? '0' : '') + m;
-    },
-    /** 짧은 날짜: 「12월 8일 (화)」 */
-    dateText: function (d) { return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD[d.getDay()] + ')'; },
     /** 소식이 날짜 한 줄뿐이면 안내 한 줄을 더해요(소식이 있으면 그대로) */
     decorate: function (items, hint) {
       if (!Array.isArray(items) || items.length !== 1 || !hint) return items;
@@ -57,22 +49,13 @@
   var HINT = '달력을 누르면 학교 일정을 볼 수 있어요';
   W.JMNewsBoard = { name: NAME, decorate: function (items) { return Core.decorate(items, HINT); }, mode: function () { return mode; }, setMode: setMode };
   doc.documentElement.classList.add('jm-newsboard');
-  if (CFG.hideNeon) doc.documentElement.classList.add('jm-no-neon'); // 정문식 네온 간판 두 개(날짜·시각/교시)를 감춰요(css/news-board.css). 코드는 그대로 돌아서 교시 종·음성 안내는 그대로예요
 
   function lsGet(k) { try { return W.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { W.localStorage.setItem(k, v); } catch (e) {} }
   var q = null; try { q = new URLSearchParams(W.location.search).get('nb'); } catch (e) {}
   var mode = Core.cleanMode(q || lsGet(MODE_KEY), CFG.mode);
 
-  // 시험용 날짜·시각 덮어쓰기(?date=2026-12-08&time=12:00) — app.js 의 now() 와 같게
-  function now() {
-    var d = new Date(), s = W.location.search, a = /[?&]date=(\d{4})-(\d{2})-(\d{2})/.exec(s), t = /[?&]time=(\d{1,2}):(\d{2})/.exec(s);
-    if (a) d.setFullYear(+a[1], +a[2] - 1, +a[3]);
-    if (t) d.setHours(+t[1], +t[2], 0, 0);
-    return d;
-  }
-
-  var led, win, track, clockEl, dateEl, periodEl, slideEl, slideTxt, slideNo, mo = null, items = [], idx = 0, timer = 0;
+  var led, win, track, slideEl, slideTxt, slideNo, mo = null, items = [], idx = 0, timer = 0;
 
   function build() {
     led = doc.getElementById('led'); if (!led) return false;
@@ -89,25 +72,7 @@
     slideTxt = doc.createElement('span'); slideTxt.className = 'nb-slide-txt';
     slideNo = doc.createElement('span'); slideNo.className = 'nb-slide-no';
     slideEl.appendChild(slideTxt); slideEl.appendChild(slideNo); win.appendChild(slideEl);
-    // 오른쪽 날짜·시계(달력 단추 앞)
-    var side = doc.createElement('span'); side.className = 'nb-side'; side.setAttribute('aria-hidden', 'true');
-    dateEl = doc.createElement('span'); dateEl.className = 'nb-date';
-    clockEl = doc.createElement('span'); clockEl.className = 'nb-clock';
-    periodEl = doc.createElement('span'); periodEl.className = 'nb-period';
-    side.appendChild(dateEl); side.appendChild(clockEl); side.appendChild(periodEl);
-    var hint = led.querySelector('.led-hint'); if (hint) led.insertBefore(side, hint); else led.appendChild(side);
     return true;
-  }
-
-  function tick() {
-    var d = now(), c = Core.clockText(d);
-    if (dateEl) { dateEl.innerHTML = '<i class="nb-dot"></i>' + Core.dateText(d); }
-    if (periodEl) { // 지금 교시: 감춰진 네온 오른쪽 칸(app.js renderNeon)이 만든 글자 · 종류(수업·쉬는 시간·점심…)
-      var pz = doc.querySelector('#neonText2 .nz-r'), pt = pz && pz.querySelector('.nz-t'), ps = pt ? pt.textContent.trim() : '';
-      if (periodEl.textContent !== ps) periodEl.textContent = ps;
-      periodEl.setAttribute('data-kind', pz ? pz.dataset.kind || '' : ''); periodEl.hidden = !ps;
-    }
-    if (clockEl) { clockEl.textContent = c; clockEl.setAttribute('data-t', c); }
   }
 
   // 흐르는 줄(#ledTrack, 한 벌 = dataset.sig)에서 한 건씩 뽑아요
@@ -181,7 +146,6 @@
 
   function start() {
     if (!build()) return;
-    tick(); setInterval(tick, 5000); doc.addEventListener('jm-bell', tick);
     mo = new W.MutationObserver(function () { resync(); }); mo.observe(track, { childList: true });
     addMenu();
     setMode(mode, false);
