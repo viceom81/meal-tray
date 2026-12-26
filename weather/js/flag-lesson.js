@@ -32,12 +32,14 @@
     function again() { open({ back: o.back, no: no }); }
     var S = KT.screen({ title: '수업', back: o.back, cls: 'jml-home', onAct: function (k) {
       if (k[0] === 'w') { no = +k.slice(1); paint(); return; }
+      if (k === 'plan') { S.close(); G.JMFlagPlan.open({ back: again }); return; }
       var id = k.slice(2);
       S.close();
       if (id === 'split') split({ back: again }); else if (id === 'note') G.JMFlagPaper.note({ back: again, no: no });
       else if (id === 'choice' || id === 'ft' || id === 'steps') G.JMFlagTools.open(id, no ? r : null, no, { back: again });
       else act(id, { no: no, back: again });
     } });
+    S.tools('<button type="button" class="jmf-pill jmf-main" data-k="plan">수업 순서대로 하기</button>');
     function paint() {
       S.body.innerHTML = whoBar(r, no, 'w') + '<div class="jml-groups">' + HOME.map(function (g) {
         return '<section class="jml-g jml-g' + g[1].length + '"><h3>' + g[0] + '</h3><div>' + g[1].map(function (x) { return '<button type="button" class="jmf-card jml-tile" data-k="a-' + x[0] + '">' + A.icon(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>';

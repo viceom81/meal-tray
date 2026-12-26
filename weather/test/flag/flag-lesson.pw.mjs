@@ -42,6 +42,7 @@ async function openPage(c, url) {
   return { pg, errs };
 }
 const click = async (pg, sel) => { await pg.locator(sel).first().click({ force: true }); await pg.waitForTimeout(300); };
+const teach = async (pg, k) => { const t = pg.locator('.ftd-wrap [data-hold="teacher"], .fhb-wrap [data-hold="teacher"]').first(); if (!(await pg.locator('.fbd-draw').count())) { await t.hover(); await pg.mouse.down(); await pg.waitForTimeout(1250); await pg.mouse.up(); await pg.waitForTimeout(250); } if (k) await click(pg, '.fbd-draw [data-d="' + k + '"]'); }; // 「선생님」 서랍 열고 고르기
 
 const TWO = await Promise.all([ctxnew().then((c) => openPage(c, BB)), ctxnew().then((c) => openPage(c, JM))]);
 const { pg, errs } = TWO[0], jm = TWO[1];
@@ -55,9 +56,9 @@ await pg.evaluate(() => {
 const n = (s) => pg.locator(s).count();
 check(await n('.ftd-p-here') === 1 && await n('.ftd-p-go') === 1 && await n('.ftd-row.ftd-next .ftd-chip') === 1, '(a) 지금 1 · 곧 가요 1 · 다음 교시 1');
 check(/3\s*분/.test(await pg.locator('.ftd-p-go').innerText()), '(a) 3분 뒤 가요');
-await click(pg, '[data-ftd="more"]'); await click(pg, '[data-ftd="vw-guest"]');
+await teach(pg, 'v-guest');
 check(!(await pg.locator('.ftd-wrap').innerText()).match(/보리|다솜|새싹/), '(b) 손님 화면에는 별칭이 없음');
-await click(pg, '[data-ftd="vw-guest"]'); await click(pg, '[data-ftd="more"]');
+await teach(pg, 'v-guest'); await teach(pg, 'x');
 await click(pg, '[data-ftd="lesson"]');
 const tiles = await pg.evaluate(() => [...document.querySelectorAll('.jml-tile')].map((x) => x.dataset.k));
 check(tiles.length === 14, '(c) 수업 그림 단추 ' + tiles.length + '개');

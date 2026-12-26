@@ -37,13 +37,38 @@
     return i ? '<img src="' + esc(i.src) + '" alt="" draggable="false">' : '';
   }
 
+  // ───── 저장(고치기 창과 시간표 판이 함께 써요) ─────
+  /** 한 칸 저장 → 되돌리는 함수. o = { r, no, p, d, wk(매주), sp?(이 교실에 오나), sub?(과목, ''이면 수업 없음), reset?(처음 시간표로) } */
+  function apply(o) {
+    var fs = KT.FS(), t = T(), c = cls(o.r, o.no), dow = o.d.getDay(), y = ymd8(o.d), back = [];
+    if (c && (o.reset || o.sub != null)) {
+      var old = t.listOverrides(c).filter(function (x) { return x.period === o.p && (x.scope === 'weekly' ? x.weekday === dow : x.date === y); });
+      back.push(function () { t.clearOverride({ classKey: c, date: y, weekday: dow, period: o.p }); old.forEach(function (x) { t.setOverride(Object.assign({ classKey: c }, x)); }); });
+      if (o.reset) t.clearOverride({ classKey: c, date: y, weekday: dow, period: o.p }); // 이날만·매주 둘 다 지우고 나이스대로
+      else {
+        if (o.wk) t.clearOverride({ classKey: c, scope: 'date', date: y, period: o.p }); // 매주로 정하면 이날만 바꾼 것은 지워요
+        var w = { classKey: c, scope: o.wk ? 'weekly' : 'date', date: y, weekday: dow, period: o.p }; if (o.sub) w.subject = o.sub; else w.remove = true;
+        t.setOverride(w);
+      }
+    }
+    if (o.sp != null) {
+      var v0 = fs.visit(o.r, o.no), one = fs.visitOne(o.r, o.no, o.d), put = function (a) { a = (a || []).filter(function (x) { return x !== o.p; }); if (o.sp) a.push(o.p); return a.sort(function (x, z) { return x - z; }); };
+      back.push(function () { fs.putVisit(o.r, o.no, v0); fs.putVisitOn(o.r, o.no, o.d, one); });
+      if (o.wk) { var n = {}; Object.keys(v0).forEach(function (k) { n[k] = v0[k].slice(); }); n[dow] = put(n[dow]); fs.putVisit(o.r, o.no, n); if (one) fs.putVisitOn(o.r, o.no, o.d, put(one)); }
+      else fs.putVisitOn(o.r, o.no, o.d, put(fs.visitOn(o.r, o.no, o.d)));
+      try { KT.F().renderStrip(); } catch (e) {}
+    }
+    return function () { back.forEach(function (f) { f(); }); try { KT.F().renderStrip(); } catch (e) {} };
+  }
+  function addMine(n) { if (SUBJ.indexOf(n) < 0 && mine().indexOf(n) < 0) KT.wr(K_MINE, [n].concat(mine()).slice(0, 30)); }
+
   // ───── 고치기 창(선생님) ─────
   var ov = null, onKey = null, prev = null;
   function mine() { var v = KT.rd(K_MINE); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 30) : []; }
   function close() { if (!ov) return; ov.remove(); ov = null; D.removeEventListener('keydown', onKey, true); try { if (prev && prev.isConnected) prev.focus({ preventScroll: true }); } catch (e) {} }
   function edit(o) {
-    var r = o.r, no = o.no, p = o.p, d = o.d || KT.now(), dow = d.getDay(), c = cls(r, no), t = T(), fs = KT.FS();
-    if (!fs || dow < 1 || dow > 5) return false;
+    var r = o.r, no = o.no, p = o.p, d = o.d || KT.now(), dow = d.getDay(), c = cls(r, no);
+    if (!KT.FS() || dow < 1 || dow > 5) return false;
     close();
     var cur = subject(r, no, p, d), st = { sub: cur, sp: KT.visitsOn(r, no, d).indexOf(p) >= 0, wk: false, reset: false }, sp0 = st.sp;
     var same = []; // 같은 반 친구: 과목은 반마다 저장하니 함께 바뀌어요
@@ -65,24 +90,11 @@
       var f = ov.querySelector(focus ? '[data-t="' + focus + '"]' : '[data-t="save"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     }
     function save() {
-      try {
-        if (c && (st.reset || st.sub !== cur || (st.wk && st.sub))) {
-          if (st.reset) t.clearOverride({ classKey: c, date: ymd8(d), weekday: dow, period: p }); // 이날만·매주 둘 다 지우고 나이스대로
-          else {
-            var w = { classKey: c, scope: st.wk ? 'weekly' : 'date', date: ymd8(d), weekday: dow, period: p };
-            if (st.sub) w.subject = st.sub; else w.remove = true;
-            if (st.wk) t.clearOverride({ classKey: c, scope: 'date', date: ymd8(d), period: p }); // 매주로 정하면 이날만 바꾼 것은 지워요
-            t.setOverride(w);
-            if (st.sub && SUBJ.indexOf(st.sub) < 0 && mine().indexOf(st.sub) < 0 && st.typed === st.sub) KT.wr(K_MINE, [st.sub].concat(mine()).slice(0, 30));
-          }
-        }
-        var put = function (a) { a = a.filter(function (x) { return x !== p; }); if (st.sp) a.push(p); return a.sort(function (x, y) { return x - y; }); };
-        if (st.wk) {
-          var v = fs.visit(r, no), n = {}; Object.keys(v).forEach(function (k) { n[k] = v[k].slice(); }); n[dow] = put(n[dow] || []); fs.putVisit(r, no, n);
-          if (st.sp !== sp0 || fs.visitOn(r, no, d).indexOf(p) >= 0 !== st.sp) fs.putVisitOn(r, no, d, null);
-        } else if (st.sp !== sp0) fs.putVisitOn(r, no, d, put(KT.visitsOn(r, no, d)));
-        try { KT.F().renderStrip(); } catch (e) {}
-      } catch (e) { console.warn('[시간표 고치기]', e); KT.toast('저장하지 못했어요'); return; }
+      var x = { r: r, no: no, p: p, d: d, wk: st.wk };
+      if (st.sp !== sp0 || st.wk) x.sp = st.sp;
+      if (c && st.reset) x.reset = true; else if (c && (st.sub !== cur || (st.wk && st.sub))) x.sub = st.sub;
+      try { apply(x); if (st.typed && st.typed === st.sub) addMine(st.sub); }
+      catch (e) { console.warn('[시간표 고치기]', e); KT.toast('저장하지 못했어요'); return; }
       close(); KT.toast('시간표를 바꿨어요'); fire(); if (o.done) o.done();
     }
     ov.addEventListener('submit', function (e) { e.preventDefault(); var v = ov.querySelector('input').value.replace(/[<>]/g, '').trim().slice(0, 10); if (!v) return; st.sub = st.typed = v; st.reset = false; ov.querySelector('input').value = ''; paint(); });
@@ -103,5 +115,5 @@
   }
 
   G.addEventListener('jm-timetable-changed', function (e) { if (e.detail && e.detail.overrides) fire(); }); // 설정 창에서 고친 것도 바로 보이게
-  G.JMFlagDayTT = { cells: cells, subject: subject, icon: icon, edit: edit, close: close, refresh: function () { Object.keys(base).forEach(function (k) { if (base[k] && !Object.keys(base[k]).length) delete base[k]; }); } }; // refresh: 못 받은 주는 화면을 열 때 다시 물어요
+  G.JMFlagDayTT = { cls: cls, apply: apply, fire: fire, addMine: addMine, list: function () { return SUBJ.concat(mine()); }, cells: cells, subject: subject, icon: icon, edit: edit, close: close, refresh: function () { Object.keys(base).forEach(function (k) { if (base[k] && !Object.keys(base[k]).length) delete base[k]; }); } }; // refresh: 못 받은 주는 화면을 열 때 다시 물어요
 })(window);

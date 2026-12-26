@@ -381,6 +381,8 @@
     moodSet: function (r, no) { return MOOD_SET[level(r, no)]; },
     /** 이번 학기에 고른 마음 { 'YYYYMMDD': { m: 표정, y: 까닭 번호 } } */
     moodLog: function (r, no) { var d = data().d, out = {}, end = '|' + r + '|' + no, sem = semStart(nowD()); Object.keys(d).forEach(function (k) { if (k.slice(8) === end && k.slice(0, 8) >= sem && d[k].m) out[k.slice(0, 8)] = { m: d[k].m, y: d[k].y }; }); return out; },
+    /** 칭찬 별 더하기·빼기(js/flag-teacher.js) → 5개가 되면 true, 0부터 다시 모아요 */
+    addStar: function (r, no, n) { var o = data(), k = r + '|' + no, v = Math.max(0, stars(r, no) + n), full = v >= STAR_N; if (full || !v) delete o.star[k]; else o.star[k] = v; put(o); return full; },
     forget: function (r, no) { var o = data(), end = '|' + r + '|' + no; Object.keys(o.d).forEach(function (k) { if (k.slice(8) === end) delete o.d[k]; }); delete o.star[r + '|' + no]; delete o.prize[r + '|' + no]; put(o); },
     face: face,
     stars: stars

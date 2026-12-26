@@ -73,6 +73,8 @@
     var o = (rd(K_VISIT1) || {})[r + '|' + no], a = o && o[dash(d)], v = visit(r, no), w = d.getDay();
     return Array.isArray(a) ? a : (v[w] || v[String(w)] || []);
   }
+  /** 그날만 바꾼 것(없으면 null) */
+  function visitOne(r, no, d) { var o = (rd(K_VISIT1) || {})[r + '|' + no], a = o && o[dash(d)]; return Array.isArray(a) ? a.slice() : null; }
   function putVisitOne(r, no) { var all = rd(K_VISIT1) || {}; delete all[r + '|' + no]; wr(K_VISIT1, Object.keys(all).length ? all : null); if (G.JMFlagSlots) G.JMFlagSlots.forget(r, no); if (G.JMFlagRoutine && G.JMFlagRoutine.forget) G.JMFlagRoutine.forget(r, no); } // 자리를 비울 때: 그날만 바꾼 자리·칸·마음 기록도 함께
   function putVisitOn(r, no, d, list) { // list 가 null 이면 매주 정한 대로 되돌려요
     var all = rd(K_VISIT1) || {}, k = r + '|' + no, o = all[k] || {}, t = nowD(), lim = dash(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 7));
@@ -295,7 +297,7 @@
   function daySet(to) { var real = ymdS(realNow()); wr(K_DAY, to && to !== real ? { at: real, to: to } : null); }
   G.JMFlagDay = { apply: dayApply, get: dayTo, set: daySet, real: realNow, ymd: ymdS };
 
-  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, visitOn: visitOn, putVisitOn: putVisitOn, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
+  G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, visitOn: visitOn, visitOne: visitOne, putVisitOn: putVisitOn, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };
   paint();
   if (dayKey()) fire(); // 새로고침 뒤에도 고른 친구 묶음으로(하루 열기가 먼저 읽었을 수 있어요)

@@ -82,7 +82,7 @@
     for (var i = 1; i <= n; i++) who += '<button type="button" class="fbd-w" data-fhb="who-' + i + '" aria-label="' + esc(KT.label(r, i)) + (i === no ? ', 지금 화면' : ' 화면으로 바꾸기') + '"' + (i === no ? ' aria-current="true"' : '') + '>' + fs.charHtml(r, i) + '</button>';
     return '<div class="fbd-hd">' + KT.backBtn('data-fhb="back"') + '<h2>' + (g ? '친구' : esc(nm)) + '의 하루<small>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일</small></h2><span class="fbd-sp"></span>' +
         '<div class="fbd-who" role="group" aria-label="다른 친구">' + who + '</div>' +
-        '<button type="button" class="fbd-pill fbd-lock" data-hold="lock" aria-label="선생님 설정, 꾹 눌러서 열어요">' + IC.lock + '<span>선생님</span></button>' + KT.homeBtn('data-fhb="close"') + '</div>' +
+        G.JMFlagTeacher.btn(r) + KT.homeBtn('data-fhb="close"') + '</div>' +
       '<div class="fbd-g' + (wk ? ' fbd-week' : '') + '">' + meHtml(r, no, d, g, aw, fs) +
         (wk ? weekHtml(r, no, d) : '<section class="fbd-mine' + (slot ? ' fbd-edit' : '') + '" aria-label="' + own + '"><h3>' + own + edBtn('slot', slot) + '</h3>' + G.JMFlagSlots.html({ r: r, no: no, n: { 1: 2, 2: 4, 3: 6 }[lvl], sub: cur ? G.JMFlagDayTT.subject(r, no, cur, d) : '', ed: slot, attr: 'data-fhb' }) + '</section>' +
           '<section class="fbd-c fbd-pathc' + (hub.ed === 'tt' ? ' fbd-edit' : '') + '" aria-label="오늘 시간표">' + ttHead('오늘 시간표') + pathHtml(r, no, d) + '</section>') + '</div>';
@@ -114,12 +114,12 @@
     var cells = G.JMFlagDayTT.cells(r, no, d); if (s && !cells) return '시간표를 불러오고 있어요…';
     var vis = KT.visitsOn(r, no, d), last = 0, rows = KT.rows(r, no, d).filter(function (x) { return x.period || x.kind === 'lunch'; });
     rows.forEach(function (x) { if (x.period && (ed || cells[x.period - 1] || vis.indexOf(x.period) >= 0)) last = Math.max(last, x.period); });
-    if (!last) return s ? '시간표가 비어 있어요. 선생님께 알려요' : '우리 반이 아직 없어요. 선생님께 알려요';
+    if (!last) return s ? '시간표가 비어 있어요.' : '몇 학년 몇 반인지 아직 안 정했어요.<button type="button" class="fbd-pill" data-hold="cls">' + IC.lock + '우리 반 정하기</button>';
     return rows.filter(function (x) { return x.period <= last; }).map(function (x) { return { p: x.period, s: x.s, e: x.e, lunch: !x.period, sub: x.period ? cells[x.period - 1] || '' : '', sp: vis.indexOf(x.period) >= 0 }; });
   }
   function pathHtml(r, no, d) {
     var ed = hub.ed === 'tt', TT = G.JMFlagDayTT, a = dayPlan(r, no, d, ed), m = KT.mins(d);
-    if (typeof a === 'string') return '<p class="fbd-none">' + a + '</p>';
+    if (typeof a === 'string') return '<div class="fbd-none">' + a + '</div>';
     var n = a.length, pos = 0, i; // pos: 길 위의 자리(0 = 첫 칸 앞, 1 = 첫 칸 … )
     for (i = 0; i < n; i++) { if (m >= a[i].s && m < a[i].e) { pos = i + 1; break; } if (m >= a[i].e) pos = i + 1.5; }
     var pct = function (p) { return Math.max(0, Math.min(100, (p - .5) * 100 / n)); };
@@ -205,7 +205,7 @@
 
   function act(k) {
     var f = F(), fs = FS(), m; if (!hub || !f) return;
-    if (k === 'close') { close(); return; }
+    if (k === 'close') { KT.lock(); close(); return; }
     if (k === 'home') { hub.view = 'home'; hub.tdraft = null; render(); return; }
     if (k === 'v-todo') { hub.view = 'todo'; render(); return; }
     if ((m = /^tab-(today|week)$/.exec(k))) { hub.tab = m[1]; hub.wk = 0; if (hub.ed === 'slot') hub.ed = ''; render(); return; } // 오늘 ↔ 이번 주
@@ -243,7 +243,13 @@
   }
 
   // 꾹 눌러야 열리는 선생님 단추(0.9초). 짧게 누르면 안내만 나와요
-  function hold(k) { if (!hub) return; if (k === 'lock') { hub.view = 'teacher'; hub.tdraft = null; hub.ed = ''; } else hub.ed = k; chime(); render(); }
+  function hold(k) {
+    if (!hub) return; KT.unlock(); chime();
+    var r = hub.r, no = hub.no, back = function () { G.JMFlagHub.open(r, no); };
+    if (k === 'teacher') { hub.ed = ''; render(); G.JMFlagTeacher.open({ r: r, no: no, leave: close, back: back, paint: render, slots: function () { hub.tab = 'today'; hub.ed = 'slot'; render(); }, lvl: function () { hub.view = 'teacher'; hub.tdraft = null; render(); } }); return; }
+    if (k === 'cls') { G.JMFlagBoard.cls({ r: r, no: no, done: render }); return; }
+    hub.ed = k; render();
+  }
 
   function close() {
     clearTimeout(lpTimer);
@@ -262,12 +268,12 @@
     var held = false;
     root.addEventListener('click', function (e) {
       if (!hub || !e.target.closest) return;
-      if (e.target.closest('[data-hold]')) { if (held) held = false; else KT.toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
+      var hb = e.target.closest('[data-hold]'); if (hb) { if (held) held = false; else if (KT.unlocked()) hold(hb.getAttribute('data-hold')); else KT.toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
       var b = e.target.closest('[data-fhb]'); if (!b) return;
       chime(); act(b.getAttribute('data-fhb'));
     });
     root.addEventListener('pointerdown', function (e) {
-      var b = e.target.closest && e.target.closest('[data-hold]'); if (!b) return;
+      var b = e.target.closest && e.target.closest('[data-hold]'); held = false; if (!b || KT.unlocked()) return;
       clearTimeout(lpTimer); held = false; b.classList.add('fbd-holding');
       lpTimer = setTimeout(function () { held = true; setTimeout(function () { held = false; }, 700); hold(b.getAttribute('data-hold')); }, 900);
     });

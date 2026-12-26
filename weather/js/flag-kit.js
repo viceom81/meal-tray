@@ -193,21 +193,21 @@
       try { if (prev && prev.isConnected) prev.focus({ preventScroll: true }); } catch (e) {}
     }
     function run(k, b) {
-      if (k === '__close') { close(); return; }
+      if (k === '__close') { lock(); close(); return; }
       if (k === '__back') { close(); (o.back || today)(); return; }
       if (o.onAct) o.onAct(k, b);
     }
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); run('__back'); } }
     el.addEventListener('click', function (e) {
       var h = e.target.closest('[data-hold]');
-      if (h) { if (held) held = false; else toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
+      if (h) { if (held) held = false; else if (unlocked()) { unlock(); chime(); run(h.getAttribute('data-hold'), h); } else toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
       var b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
       chime(); run(b.getAttribute('data-k'), b);
     });
     el.addEventListener('pointerdown', function (e) {
-      var b = e.target.closest('[data-hold]'); if (!b) return;
+      var b = e.target.closest('[data-hold]'); held = false; if (!b || unlocked()) return;
       cancel(); held = false; b.classList.add('jmf-holding');
-      holdT = setTimeout(function () { held = true; cancel(); chime(); run(b.getAttribute('data-hold'), b); }, 1200);
+      holdT = setTimeout(function () { held = true; unlock(); cancel(); chime(); run(b.getAttribute('data-hold'), b); }, 1200);
     });
     ['pointerup', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, cancel); });
     el.addEventListener('keydown', function (e) { var b = e.target.closest && e.target.closest('[data-hold]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); run(b.getAttribute('data-hold'), b); } });
@@ -216,6 +216,12 @@
     D.addEventListener('keydown', onKey, true);
     return S;
   }
+  // 선생님 잠금: 한 번 꾹 누르면 3분 동안(누를 때마다 다시 3분) 그냥 눌러도 돼요. 「상황판」으로 나가면 바로 잠겨요
+  var openTill = 0;
+  function unlocked() { return Date.now() < openTill; }
+  function unlock() { openTill = Date.now() + 180000; }
+  function lock() { openTill = 0; }
+
   var toastT = 0;
   function toast(t, onTap) {
     var o = D.querySelector('.jmf-toast'); if (o) o.remove(); clearTimeout(toastT);
@@ -229,7 +235,7 @@
     core: core, F: F, FS: FS, rd: rd, wr: wr, esc: esc, now: now, realNow: realNow, ymd: ymd, mins: mins, hm: hm,
     data: data, put: put, view: view, setView: setView, paintView: paintView,
     room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
-    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, toast: toast
+    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, unlocked: unlocked, unlock: unlock, lock: lock, toast: toast
   };
   paintView();
   G.addEventListener('jm-class-change', paintView);
