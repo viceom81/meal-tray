@@ -126,7 +126,7 @@
     var out = { p: 0, np: 0 };
     try {
       var t = T(), at = nowD(), KT = G.JMFlagKit; // 친구 학년의 종
-      if (KT) { var q = KT.periodOf(rt.r, rt.no, at); if (q.cur) out = { p: q.cur, np: q.next }; else if (q.next) out = { p: q.next, np: KT.rows(rt.r, rt.no, at).some(function (x) { return x.period === q.next + 1; }) ? q.next + 1 : 0 }; return out; }
+      if (KT) { var q = KT.periodOf(rt.r, rt.no, at); if (q.cur) out = { p: q.cur, np: q.next }; else if (q.next) out = { p: q.next, np: KT.keep(rt.r, rt.no, at, KT.rows(rt.r, rt.no, at).map(function (x) { return x.period; })).indexOf(q.next + 1) >= 0 ? q.next + 1 : 0 }; return out; }
       var rows = t.bellTable(course());
       var c = t.currentPeriod(rows, at), n = t.nextPeriod(rows, at);
       if (c && c.kind === 'class') out.p = c.period;

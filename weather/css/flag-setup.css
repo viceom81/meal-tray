@@ -1489,3 +1489,7 @@ table.fsu-tt {
 
 /* ── 시정표를 아직 확인하지 않았을 때(js/bell-set.js 창을 여는 단추) ── */
 .fsu-alt.fsu-bell-no { background: var(--f-sun-soft); border-color: var(--f-sun); color: #8A4B00; }
+
+/* 과목이 없는 칸: 일반도 특수도 아닌 「수업 없음」(딱지 없음, 누르면 과목 넣기) */
+.fsu-tcell.fsu-nocls { border: 2px dashed #C9D1DA; background: #F6F7F9; box-shadow: none; }
+.fsu-tcell.fsu-nocls .fsu-sub { font-size: 16px; font-weight: 500; color: #5F6B78; }

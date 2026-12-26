@@ -102,7 +102,7 @@
   function drop() {
     var had = !!rd(K_SEL);
     wr(K_SEL, null); wr(K_PROF, null); wr(K_VISIT, null);
-    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.start', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); wr(K_VISIT1, null); wr('jm-weather.flag.slots', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
+    wr('jm-weather.flag.setup', null); wr('jm-weather.flag.start', null); wr('jm-weather.flag.off', null); wr('jm-weather.flag.routine', null); wr('jm-weather.flag.tools', null); wr('jm-weather.flag.lesson', null); wr('jm-weather.flag.day', null); wr(K_VISIT1, null); wr('jm-weather.flag.slots', null); wr('jm-weather.flag.move', null); // 설정 마무리 표시·오늘 안 와요(js/flag-setup.js · js/flag-today.js)
     try { if (G.JMDayOpen && G.JMDayOpen.dropKeys) G.JMDayOpen.dropKeys('flag-'); } catch (e) {}
     paint(); if (had) fire();
   }
@@ -161,21 +161,21 @@
   function weekCols() { // 이번 주 월~금 날짜 → [{ ymd, d(1~5), today }]
     var t = nowD(), dow = t.getDay(), mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((dow + 6) % 7)), out = [];
     var ty = t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate());
-    for (var i = 0; i < 5; i++) { var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), y = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); out.push({ ymd: y, d: i + 1, today: y === ty, md: (d.getMonth() + 1) + '/' + d.getDate() }); }
+    for (var i = 0; i < 5; i++) { var d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), y = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); out.push({ ymd: y, d: i + 1, today: y === ty, md: (d.getMonth() + 1) + '/' + d.getDate(), date: d }); }
     return out;
   }
   function tableHtml(c) {
     // 모양은 special/(특수학급 시간표)의 「칸 표」(.grid/.cell/.rowh)를 그대로 가져왔어요 — 오늘은 파란 머리글, 이 교실 오는 교시는 초록 칸(특수학급 색 약속)
-    var cols = weekCols(), days = (c.week && c.week.days) || {}, vis = visit(c.r, c.no), maxP = 6, edit = c.mode === 'visit';
+    var cols = weekCols(), days = (c.week && c.week.days) || {}, vis = visit(c.r, c.no), maxP = 6, edit = c.mode === 'visit', TTD = G.JMFlagDayTT; // 과목이 없는 칸은 수업 없음(js/flag-daytt.js)
     cols.forEach(function (x) { var a = days[x.ymd]; if (a && a.length > maxP) maxP = Math.min(a.length, 9); });
     var h = '<table class="fs-tt' + (edit ? ' edit' : '') + '"><thead><tr><th class="corner"></th>' + cols.map(function (x) { return '<th class="' + (x.today ? 'today' : '') + '">' + DAYS[x.d - 1] + '<small>' + x.md + '</small></th>'; }).join('') + '</tr></thead><tbody>';
     for (var p = 1; p <= maxP; p++) {
       h += '<tr><th class="rowh">' + p + '교시</th>';
       cols.forEach(function (x) {
-        var sub = (days[x.ymd] || [])[p - 1] || '', on = (vis[x.d] || []).indexOf(p) >= 0;
+        var sub = (days[x.ymd] || [])[p - 1] || '', off = !!TTD && TTD.none(c.r, c.no, p, x.date), on = !off && (vis[x.d] || []).indexOf(p) >= 0;
         var cls = 'fs-cell' + (x.today ? ' today' : '') + (on ? ' come' : (sub || !c.week ? '' : ' empty'));
-        var inner = (on ? '<b class="fs-come">이 교실</b>' : '') + '<span>' + esc(sub || (c.week ? '' : '…')) + '</span>';
-        h += edit ? '<td><button type="button" class="' + cls + '" data-fs="v' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + esc(sub) : '') + (on ? ', 이 교실에 와요' : '') + '">' + inner + '</button></td>' : '<td><div class="' + cls + '">' + inner + '</div></td>';
+        var inner = (on ? '<b class="fs-come">이 교실</b>' : '') + '<span>' + esc(sub || (off ? '수업 없음' : c.week ? '' : '…')) + '</span>';
+        h += edit && !off ? '<td><button type="button" class="' + cls + '" data-fs="v' + x.d + '-' + p + '" aria-pressed="' + on + '" aria-label="' + DAYS[x.d - 1] + '요일 ' + p + '교시' + (sub ? ' ' + esc(sub) : '') + (on ? ', 이 교실에 와요' : '') + '">' + inner + '</button></td>' : '<td><div class="' + cls + '">' + inner + '</div></td>';
       });
       h += '</tr>';
     }

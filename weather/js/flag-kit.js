@@ -19,7 +19,7 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function toMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
   function hm(m) { return Math.floor(m / 60) + ':' + pad(m % 60); }
-  function rowsFor(bell, grade, date) {
+  function rowsFor(bell, grade, date, least) { // least: 그날 다른 날 수업을 가져와 늘어난 마지막 교시(js/flag-move.js)
     var tables = (bell && bell.tables) || {}, id = (bell && bell.gradeGroup || {})[grade] || (bell && bell.room) || (bell && bell.courseTable || {})['초등'];
     var src = tables[id] || tables[Object.keys(tables)[0]] || [];
     var out = src.map(function (r) {
@@ -29,6 +29,7 @@
     if (!date) return out;
     var sp = (bell.special || {})[date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate())];
     var last = sp && sp.last ? sp.last : ((bell.dayLast || {})[id] || {})[date.getDay()] || 0;
+    if (last && least > last) last = least;
     return last ? out.filter(function (r) { return r.kind !== 'class' || r.period <= last; }) : out;
   }
   function stays(rows, periods) {
@@ -92,17 +93,21 @@
   function theme(r, no) { var fs = FS(); return no ? ((fs && fs.chOf ? fs.chOf(r, no) : no) - 1) % 6 : 2; }
   function grade(r, no) { var f = F(), s = f && f.stu ? f.stu(r, no) : null; return s ? s.g : 0; }
   function visits(r, no, dow) { var fs = FS(), v = fs && fs.visit ? fs.visit(r, no) || {} : {}; return v[dow] || v[String(dow)] || []; }
-  /** 그날 이 교실에 오는 교시(「오늘만」 바꾼 것이 있으면 그것) */
-  function visitsOn(r, no, d) { var fs = FS(); return fs && fs.visitOn ? fs.visitOn(r, no, d) : visits(r, no, d.getDay()); }
+  /** 과목이 없는 칸은 수업 없음이라 빼요(js/flag-daytt.js keep) */
+  function keep(r, no, d, list) { return G.JMFlagDayTT ? G.JMFlagDayTT.keep(r, no, d, list) : list; }
+  /** 그날 이 교실에 오는 교시(「오늘만」 바꾼 것이 있으면 그것). 빈칸은 표시가 있어도 안 오는 것으로 봐요 */
+  function visitsOn(r, no, d) { var fs = FS(); return keep(r, no, d, fs && fs.visitOn ? fs.visitOn(r, no, d) : visits(r, no, d.getDay())); }
   function bell() { return (G.WEATHER_CONFIG && G.WEATHER_CONFIG.bell) || {}; }
-  function rows(r, no, d) { return rowsFor(bell(), grade(r, no), d || now()); }
+  function rows(r, no, d) { d = d || now(); return rowsFor(bell(), grade(r, no), d, G.JMFlagDayTT ? G.JMFlagDayTT.added(r, no, d) : 0); }
   function staysOf(r, no, d) { d = d || now(); var w = d.getDay(); return w < 1 || w > 5 ? [] : stays(rows(r, no, d), visitsOn(r, no, d)); }
   function stateOf(r, no, d) { d = d || now(); return state(staysOf(r, no, d), mins(d)); }
   /** 이 친구의 종으로 본 지금 교시·다음 교시·점심 */
   function periodOf(r, no, d) {
     d = d || now(); var w = d.getDay(), m = mins(d), out = { cur: 0, next: 0, lunch: false };
     if (w < 1 || w > 5) return out;
-    rows(r, no, d).forEach(function (x) {
+    var rs = rows(r, no, d), has = keep(r, no, d, rs.map(function (x) { return x.period; }).filter(Boolean)); // 수업 없는 교시는 지금·다음으로 치지 않아요
+    rs.forEach(function (x) {
+      if (x.period && has.indexOf(x.period) < 0) return;
       if (m >= x.s && m < x.e) { if (x.kind === 'lunch') out.lunch = true; else out.cur = x.period; }
       if (!out.next && x.period && x.s > m) out.next = x.period;
     });
@@ -265,7 +270,7 @@
     PEN: PEN, editBtn: editBtn,
     core: core, F: F, FS: FS, rd: rd, wr: wr, esc: esc, now: now, realNow: realNow, ymd: ymd, mins: mins, hm: hm,
     data: data, put: put, view: view, setView: setView, paintView: paintView,
-    room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
+    room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, keep: keep, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
     level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, unlocked: unlocked, unlock: unlock, lock: lock, toast: toast, hush: hush, HUSH: HUSH, ring: ring, footClose: footClose
   };
   paintView();

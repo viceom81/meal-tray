@@ -12,7 +12,7 @@
   'use strict';
   var KT = G.JMFlagKit; if (!KT) return;
   var D = G.document, esc = KT.esc, P = 'jm-weather.flag.', OVR = 'jm-weather.tt.ovr.', APP = 'jigu-special-class', V = 1;
-  var KEYS = ['room', 'counts', 'students', 'prof', 'visit', 'hub', 'slots', 'start', 'lesson', 'tools', 'tt.custom', 'setup'];
+  var KEYS = ['room', 'counts', 'students', 'prof', 'visit', 'hub', 'slots', 'start', 'lesson', 'tools', 'tt.custom', 'setup', 'move', 'visit1'];
   function school() { return (G.JMSchool && G.JMSchool.id) || ''; }
   function raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -27,6 +27,7 @@
     if (k === 'hub') delete v.done;
     if (k === 'slots') delete v.ok;
     if (k === 'start') delete v.d;
+    if (k === 'visit1') Object.keys(v).forEach(function (id) { if (isObj(v[id])) Object.keys(v[id]).forEach(function (y) { if (y <= KT.ymd(KT.realNow())) delete v[id][y]; }); }); // 앞날 것만(다른 날 수업을 가져온 날, js/flag-move.js)
     if (k === 'lesson') delete v.goal;
     return v;
   }
