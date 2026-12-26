@@ -18,7 +18,7 @@
 /* 학교 집: 이 학교의 설정 카드만 갖고 있어요. 상황판 프로그램은 창고에서 불러와요.
  * 창고의 ring.json 이 이 학교가 쓸 판(now 모두 쓰는 것 · next 시범)을 알려 줘요. 못 읽으면 now 를 써요. */
 (function () {
-  var CARD = /*__CARD__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'' || 'now', $ = function (i) { return document.getElementById(i); }, timer = 0;
+  var CARD = /*__CARD__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'' || 'now', $ = function (i) { return document.getElementById(i); }, timer = 0, shown = false;
   // 연습용 학교만: 학교 설정 창(setup/)에서 이 기기에 저장한 값을 카드에 겹쳐 써요. 주소에 ?pic=<틀> 을 붙이면 그 건물로 미리 봐요(저장하지 않아요)
   var KIT = /*__KIT__*/null, saved = null;
   if (KIT) {
@@ -28,17 +28,28 @@
     CARD = JMSetup.apply(CARD, saved, KIT); document.title = CARD.boardName; $('set').hidden = false;
   }
   function show(ring) {
-    var old = document.querySelector('iframe'); if (old) old.remove();
+    var old = document.querySelector('iframe'); if (old) old.remove(); shown = false;
     var f = document.createElement('iframe');
     f.name = 'jmhouse:' + JSON.stringify(CARD);
     f.title = CARD.boardName; f.allow = 'fullscreen; autoplay; clipboard-write; screen-wake-lock';
     var q = new URLSearchParams(location.search); q.set('school', CARD.id);
     f.src = STORE + '/' + ring + '/weather/?' + q; f.style.visibility = 'hidden';
     document.body.insertBefore(f, $('set'));
-    clearTimeout(timer); timer = setTimeout(function () { $('say').textContent = '상황판을 가져오지 못했어요. 인터넷을 확인해 주세요.'; $('again').hidden = false; }, 20000);
+    wait(15000);
   }
-  function start() {
-    $('say').textContent = '상황판을 가져오고 있어요…'; $('again').hidden = true;
+  // 창고가 대답했으면(alive) 파일을 받는 중이라 끊지 않고 기다려요. 15초 동안 대답이 없으면 스스로 다시 해요. 단추는 언제든 누를 수 있어요
+  var tries = 0;
+  function wait(ms) {
+    clearTimeout(timer); timer = setTimeout(function () {
+      $('again').hidden = false;
+      if (tries++ < 2) { $('say').textContent = '인터넷이 느려요. 다시 가져오고 있어요…'; go(); } else $('say').textContent = '상황판을 가져오지 못했어요. 인터넷을 확인해 주세요.';
+    }, ms);
+  }
+  function alive() {
+    clearTimeout(timer); timer = setTimeout(function () { $('say').textContent = '인터넷이 느려서 조금 더 걸려요. 계속 받고 있어요…'; $('again').hidden = false; wait(50000); }, 10000);
+  }
+  function start() { tries = 0; $('say').textContent = '상황판을 가져오고 있어요…'; $('again').hidden = true; go(); }
+  function go() {
     var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 5000);
     fetch(STORE + '/ring.json', { cache: 'no-cache', signal: ac.signal }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
       var r = j.schools && j.schools[CARD.id] || j.default; return r === 'next' ? 'next' : 'now';
@@ -46,8 +57,10 @@
   }
   addEventListener('message', function (e) {
     var f = document.querySelector('iframe');
-    if (e.origin !== STORE || !f || e.source !== f.contentWindow || !e.data || e.data.type !== 'jm-store-ready') return;
-    clearTimeout(timer); f.style.visibility = ''; f.focus();
+    if (e.origin !== STORE || !f || e.source !== f.contentWindow || !e.data) return;
+    if (e.data.type === 'jm-store-alive' && !shown) { alive(); return; }
+    if (e.data.type !== 'jm-store-ready') return;
+    clearTimeout(timer); shown = true; f.style.visibility = ''; f.focus();
   });
   $('again').onclick = start; start();
 })();

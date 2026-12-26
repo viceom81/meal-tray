@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { TEMPLATES } from '../scenes/draw.mjs';
 import '../setup-core.js';
 import { HOUSES, MODELS, MODEL_PARTS, RINGS } from '../schools.mjs';
+import { look } from '../check-live.mjs';
 import { sceneCard } from '../scenes/scene.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), OUT = path.join(TMP, 'next');
@@ -146,4 +147,29 @@ test('학교 설정 창: 연습용 학교 집에만 있고, 고른 학교가 있
   }
   assert.match(rd('next/store.js'), /open\.neis\.go\.kr' && !card\.realNeis/);
   assert.match(rd('next/weather/js/app.js'), /if \(SC\.emblem\) A\.emblem = SC\.emblem/);
+});
+test('첫 화면 묶음: 빠진 파일 없이 적힌 순서대로, 이름은 내용으로, 판 번호에 커밋', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'weather/index.html'), 'utf8'), out = rd('next/weather/index.html');
+  const names = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
+  const want = names(src, /<script src="([^"?]+)\?[^"]*"/g).filter((f) => !/schools\/baebong|sw-register/.test(f));
+  const packs = names(out, /<script src="(js\/pack-[^"?]+)/g);
+  assert.equal(packs.length, 3);
+  const got = packs.flatMap((f) => { const s = rd('next/weather/' + f); return JSON.parse(s.slice(s.lastIndexOf('})([') + 3, s.lastIndexOf(')'))).map((x) => x[0].split('?')[0]).filter(Boolean); });
+  assert.deepEqual(got, want);
+  assert.equal(names(out, /<link rel="stylesheet" href="([^"]+)"/g).length, 1);
+  assert.deepEqual(names(out, /<link rel="packed" href="([^"?]+)/g), names(src, /<link rel="stylesheet" href="([^"?]+)/g));
+});
+test('창고 첫머리에 404 화면이 있다', () => {
+  assert.equal(run('front', TMP, '--now', 'a'.repeat(40), '--next', 'b'.repeat(40)).status, 0);
+  assert.ok(rd('404.html') && !/immutable/.test(rd('_headers')));
+});
+test('올린 뒤 확인: 파일 하나라도 다른 것이 오면 알아챈다', async () => {
+  const html = '<script src="../store.js"></script><script src="js/a.js?v=1"></script>', want = { now: 'a', next: 'b' };
+  const web = (broken) => async (u) => { const p = new URL(u).pathname, js = { headers: { 'content-type': 'application/javascript' } };
+    if (p === '/version.json') return Response.json(want);
+    if (/no-such/.test(p)) return new Response('', { status: 404 });
+    if (p.endsWith('/')) return new Response(html);
+    return broken && p.endsWith('a.js') ? new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }) : new Response('1', js); };
+  assert.deepEqual(await look('https://s.test', want, { get: web(false), tries: 1 }), []);
+  assert.equal((await look('https://s.test', want, { get: web(true), tries: 1 })).length, 2);
 });

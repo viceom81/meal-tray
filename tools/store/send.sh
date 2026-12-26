@@ -30,7 +30,9 @@ project() {
   fi
   HOST=$(jq -r .result.subdomain <<<"$INFO")
 }
-upload() { npx --yes wrangler@4 pages deploy "$1" --project-name "$2" --branch main --commit-dirty=true; }
+npx --yes wrangler@4 --version >/dev/null 2>&1 & # 올리는 도구를 미리 받아 둬요(판을 만드는 동안)
+TOOL=$!
+upload() { wait "$TOOL" 2>/dev/null || true; npx --yes wrangler@4 pages deploy "$1" --project-name "$2" --branch main --commit-dirty=true; }
 
 # 선생님 혼자 쓰는 통합 관리 화면. 창고·학교 집은 건드리지 않아요
 if [ "$WHAT" = "통합 관리 집 올리기" ]; then
@@ -46,16 +48,26 @@ fi
 project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 
-if [ "$WHAT" = "학교 집 올리기" ]; then
-  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site).join(' ')))"); do
-    id=${h%%:*}; site=${h#*:}
+# 학교 집: 올라가 있는 것과 다를 때만 올려요. houses <all|next>
+houses() {
+  local h id rest site ring
+  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site+':'+(m.RINGS[h.id]||'now')).join(' ')))"); do
+    id=${h%%:*}; rest=${h#*:}; site=${rest%%:*}; ring=${rest#*:}
+    [ "$1" = all ] || [ "$ring" = "$1" ] || continue
     project "$site"
     node tools/store/build.mjs house "$id" "$WORK/$id" --store "$STORE_URL"
-    upload "$WORK/$id" "$site"
+    if [ "$1" != all ] && same "$WORK/$id" "https://$HOST"; then echo "$id: 학교 집은 그대로예요"; else upload "$WORK/$id" "$site"; fi
     echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
   done
-  exit 0
-fi
+}
+same() { # 만든 폴더의 파일이 올라가 있는 것과 모두 같은지(_headers 는 주소로 볼 수 없어서 빼요)
+  local f u
+  while read -r f; do
+    u=${f#"$1"/}; u=${u%index.html}
+    curl -fsS --retry 2 --max-time 20 "$2/$u" 2>/dev/null | cmp -s - "$f" || return 1
+  done < <(find "$1" -type f ! -name _headers)
+}
+if [ "$WHAT" = "학교 집 올리기" ]; then houses all; exit 0; fi
 
 # 지금 창고에 어떤 판이 있는지는 창고의 version.json 이 알려 줘요. 못 읽으면 멈춰요(모르는 채로 덮어쓰지 않아요).
 if [ "$FRESH" = true ]; then
@@ -76,7 +88,10 @@ make() { # 커밋 → 창고 한 판
   [ -d "$WORK/src-$1" ] || { git fetch -q --depth 1 origin "$1"; git worktree add -q --detach "$WORK/src-$1" "$1"; }
   node "$WORK/src-$1/tools/store/build.mjs" program "$WORK/site/$2" --label "${1:0:7}"
 }
-make "$NOW" now; make "$NEXT" next
+make "$NOW" now
+make "$NEXT" next
 node tools/store/build.mjs front "$WORK/site" --now "$NOW" --next "$NEXT" --prev "$PREV"
 upload "$WORK/site" "$STORE"
+node tools/store/check-live.mjs "$STORE_URL" --now "$NOW" --next "$NEXT" # 올라간 주소를 진짜로 열어 봐요. 안 맞으면 빨간불
+[ "$WHAT" = "시범에 보내기" ] && houses next
 echo "- 창고: $STORE_URL · 모두 ${NOW:0:7} · 시범 ${NEXT:0:7}" >> "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,7 @@
 // 학교 집 만들기:      node tools/store/build.mjs house <학교 id> <빈 폴더> --store https://창고주소
 // 원본 파일은 고치지 않아요.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
@@ -49,22 +50,22 @@ if (mode === 'front') {
     '  Cache-Control: no-cache',
     '',
     '/now/weather/js/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/next/weather/js/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/now/weather/css/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/next/weather/css/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/now/weather/fonts/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/next/weather/fonts/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=604800',
     '',
     '/now/weather/img/*',
     '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
@@ -91,6 +92,8 @@ if (mode === 'front') {
     '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
     ''
   ].join('\n'));
+  // 이 파일이 있어야 없는 주소가 404 로 답해요. 없으면 클라우드플레어가 첫 화면을 200 으로 내줘서, 브라우저가 그것을 코드 파일로 알고 오래 기억해요
+  write('404.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>없는 주소</title><p style="font:22px sans-serif;padding:32px">없는 주소예요.</p></html>');
   write('index.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>상황판 창고</title><p style="font:22px sans-serif;padding:32px">여기는 상황판 창고예요. 우리 학교 상황판 주소로 들어와 주세요.</p></html>');
   process.exit(0);
 }
@@ -142,6 +145,47 @@ function patch(rel, s) {
   for (const [a, b] of PATCH[rel]) { const n = s.replace(a, b); if (n === s) throw new Error('창고로 옮길 때 바꿀 곳을 찾지 못했어요: ' + rel); s = n; }
   return s;
 }
+// 상황판 첫 화면의 js·css 묶기. 느린 인터넷에서는 크기보다 「개수」가 시간을 잡아먹어요(2026-12-26 교실 PC: 174개 12~26초, 360KB 한 개 0.6초).
+// 파일마다 따로 돌리던 그대로 하나씩 돌려요(한 파일이 틀려도 다음 파일은 돌고, 오류에 파일 이름이 나와요). 정문·배봉초의 지금 주소는 묶지 않아요.
+function runPack(list) {
+  var D = document, at = D.currentScript;
+  list.forEach(function (x) {
+    var s = D.createElement('script');
+    if (x[0]) { // 파일이 자기 주소(currentScript.src)를 읽는 곳이 있어서 원래 주소를 알려 줘요. 돌고 난 뒤에 붙이는 src 는 다시 받지 않아요
+      var full = new URL(x[0], D.baseURI).href, get = s.getAttribute;
+      Object.defineProperty(s, 'src', { configurable: true, value: full });
+      s.getAttribute = function (k) { return k === 'src' ? x[0] : get.call(s, k); };
+      s.text = x[1] + '\n//# sourceURL=' + full;
+    } else s.text = x[1];
+    at.parentNode.insertBefore(s, at);
+    if (x[0]) { delete s.src; delete s.getAttribute; s.setAttribute('src', x[0]); }
+  });
+}
+function packBoard(dir, v) {
+  const file = path.join(dir, 'index.html');
+  let html = fs.readFileSync(file, 'utf8'), from = 0, to = 0;
+  const read = (u) => { from++; return fs.readFileSync(path.join(dir, u.split('?')[0]), 'utf8'); };
+  const save = (name, body) => { to++; const f = `${name}-${crypto.createHash('sha256').update(body).digest('hex').slice(0, 10)}.${name.split('/')[0]}`; fs.writeFileSync(path.join(dir, f), body); return f + '?v=' + v; };
+  // 모양(css): 적힌 순서대로 한 장. 어떤 코드는 「이 css 가 이미 있나」를 link 로 물어봐서, 받지 않는 이름표(rel=packed)를 남겨요
+  const LINK = /<link rel="stylesheet" href="(css\/[^"\/]+)">/g, css = [...html.matchAll(LINK)].map((m) => m[1]);
+  const sheet = save('css/pack', css.map((u) => { const s = read(u); if (/@import|@charset/.test(s)) throw new Error('묶을 수 없는 css: ' + u); return `/* ${u.split('?')[0]} */\n${s}\n`; }).join(''));
+  let first = true;
+  html = html.replace(LINK, (m, u) => { const mark = `<link rel="packed" href="${u}">`; if (!first) return mark; first = false; return `<link rel="stylesheet" href="${sheet}">${mark}`; });
+  // 코드(js): 머리·본문·나중 묶음. 묶음은 그 구역의 마지막 자리에 둬요(앞의 태그가 모두 있는 뒤에 돌게). 모듈과 store.js 는 그대로예요
+  const pack = (part, name) => {
+    const TAG = /<script( src="([^"]+)")?>([\s\S]*?)<\/script>/g, all = [...part.matchAll(TAG)].filter((m) => m[2] !== '../store.js');
+    if (all.length < 2) return part;
+    const list = all.map((m) => (m[2] ? [m[2], read(m[2])] : ['', m[3]])), last = all.at(-1).index;
+    const f = save('js/' + name, `(${runPack})(${JSON.stringify(list)});\n`);
+    return part.replace(TAG, (m, a, u, b, i) => (u === '../store.js' ? m : i === last ? `<script src="${f}"></script>` : ''));
+  };
+  html = html.replace(/ charset="utf-8"><\/script>/g, '></script>');
+  const cut = [html.indexOf('</head>'), html.indexOf('<template id="jmLate">'), html.indexOf('</template>', html.indexOf('<template id="jmLate">'))];
+  if (cut.some((n) => n < 0) || cut[0] > cut[1]) throw new Error('상황판 화면의 구역을 찾지 못했어요');
+  html = pack(html.slice(0, cut[0]), 'pack-head') + pack(html.slice(cut[0], cut[1]), 'pack-body') + pack(html.slice(cut[1], cut[2]), 'pack-late') + html.slice(cut[2]);
+  fs.writeFileSync(file, html);
+  return { from, to };
+}
 const drop = (rel) => DROP.some((re) => re.test(rel));
 let html = 0;
 const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')
@@ -169,4 +213,16 @@ for (const id of Object.keys(TEMPLATES)) {
   fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify(sceneJson(id)));
 }
 fs.writeFileSync(path.join(OUT, 'store.js'), guard);
+
+// 판 번호에 커밋을 붙여요. 상황판 번호(APP_V)를 안 올리고 보내도 교실 기기가 새 파일을 받고, 켜 둔 화면도 새 판을 알아봐요
+const APP_V = /window\.APP_V = '([^']+)'/.exec(fs.readFileSync(path.join(OUT, 'weather/index.html'), 'utf8'))?.[1];
+if (!APP_V) throw new Error('판 번호(APP_V)를 찾지 못했어요');
+const STAMP = /^[\w-]+$/.test(label) ? APP_V + '-' + label : APP_V;
+for (const n of fs.readdirSync(path.join(OUT, 'weather'), { recursive: true })) {
+  if (!/\.(html|js|mjs|css)$/.test(n)) continue;
+  const f = path.join(OUT, 'weather', n), s = fs.readFileSync(f, 'utf8');
+  if (s.includes(APP_V)) fs.writeFileSync(f, s.replaceAll(APP_V, STAMP));
+}
+const small = packBoard(path.join(OUT, 'weather'), STAMP);
+console.log(`상황판 첫 화면 파일을 ${small.from}개에서 ${small.to}개로 묶었어요`);
 console.log(`창고 한 판을 만들었어요: 화면 ${html}개 → ${OUT}`);
