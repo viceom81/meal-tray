@@ -123,3 +123,8 @@ html.jmf-calm .fbd *, html.jmf-calm .fbd-cloud { animation: none !important; }
 /* 다른 날 수업 가져오기(js/flag-move.js) */
 .fmv .fmv-dl { height: 984px; } .fmv .fbd-wc:disabled { cursor: default; } .fmv .fbd-wc.fmv-me { background: #FFF3CF; box-shadow: inset 0 0 0 4px #E0A100; } .fmv .fbd-wc.fmv-on { box-shadow: inset 0 0 0 7px var(--ja-blue); }
 .fmv footer .fbd-pill:disabled { opacity: .4; } .fmv-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* 칸 빼기(고치는 동안만) */
+.fbd-sw { position: relative; display: grid; min-height: 0; } .fbd-sw > .fbd-s { min-width: 0; } .fbd .fbd-del { position: absolute; left: 14px; bottom: 14px; z-index: 2; min-height: 64px; padding: 0 24px; border-radius: 99px; background: #fff; color: #A3261B; box-shadow: 0 0 0 3px #E3A7A1; font-size: 24px; font-weight: 700; }
+.fbd-mine > h3 > small { font-size: 24px; font-weight: 500; color: var(--ja-blue); }
+.ftd-slots > h3 { min-height: 72px; }
