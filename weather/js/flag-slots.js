@@ -25,21 +25,21 @@
   function act(id) { return function (o, back) { return G.JMFlagLesson.act(id, { no: o.no, back: back }); }; }
   function tool(id) { return function (o, back) { return G.JMFlagTools.open(id, o.no ? o.r : null, o.no, { back: back }); }; }
   var OWN = {
-    todo: { n: '오늘 할 일', ic: 'todo', solo: 1, f: function (o) { o.todo(); return true; } },
-    plan: { n: '수업 순서', ic: 'steps', all: 1, f: function (o, back) { return G.JMFlagPlan.open({ back: back }); } },
-    lesson: { n: '수업 활동', ic: 'split', f: function (o, back) { return G.JMFlagLesson.open({ no: o.no, back: back }); } },
+    todo: { n: '내 할 일', ic: 'todo', solo: 1, f: function (o) { o.todo(); return true; } },
+    plan: { n: '활동 이어 하기', ic: 'steps', all: 1, f: function (o, back) { return G.JMFlagPlan.open({ back: back }); } },
+    lesson: { n: '활동 모음', ic: 'split', f: function (o, back) { return G.JMFlagLesson.open({ no: o.no, back: back }); } },
     words: { n: '배울 말', ic: 'words', sub: '국어', f: act('words') }, count: { n: '수 놀이', ic: 'count', sub: '수학', f: act('count') },
     story: { n: '상황 이야기', ic: 'story', f: act('story') }, talk: { n: '말 연습', ic: 'talk', f: act('talk') },
     ready: { n: '우리 반 갈 준비', ic: 'ready', f: act('ready') }, pair: { n: '둘이 함께', ic: 'pair', f: act('pair') },
     split: { n: '따로 또 같이', ic: 'split', f: function (o, back) { return G.JMFlagLesson.split({ no: o.no, back: back }); } },
     move: { n: '몸 풀기', ic: 'move', f: act('move') }, calm: { n: '쉬어 가기', ic: 'calm', f: act('calm') }, voice: { n: '목소리 크기', ic: 'voice', f: act('voice') },
-    choice: { n: '고르기판', ic: 'choice', f: tool('choice') }, ft: { n: '먼저-다음', ic: 'ft', f: tool('ft') }, steps: { n: '단계 카드', ic: 'steps', f: tool('steps') },
+    choice: { n: '고르기판', ic: 'choice', f: tool('choice') }, ft: { n: '먼저-다음', ic: 'ft', f: tool('ft') }, steps: { n: '순서 그림 카드', ic: 'steps', f: tool('steps') },
     meal: { n: '급식', img: 'btn_meal.png', out: 1, f: function () { return G.JMMeal ? G.JMMeal.open() !== false : false; } },
     dayopen: { n: '하루 열기', img: 'btn_dayopen.svg', out: 1, f: function (o) { if (!DO()) return false; if (o.no && KT.FS()) KT.FS().select(o.r, o.no); DO().open(); return true; } }
   };
   // 공부를 다 하고 하는 것(js/flag-start.js 보상 칸에만 보여요) — 화면 밖에서 하는 활동이라 그림만 있어요
   [['rmusic', '음악 듣기'], ['rdraw', '그림 그리기'], ['rblock', '블록 놀이'], ['rwalk', '산책하기'], ['rrest', '쉬기'], ['rtoy', '좋아하는 놀이']].forEach(function (x) { OWN[x[0]] = { n: x[1], ic: x[0], rw: 1, f: function () { return false; } }; });
-  var DEF = { R: ['rmusic', 'rdraw', 'rblock', 'rwalk', 'rrest', 'rtoy'], me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['plan', 'dayopen', 'meal', 'calendar', 'weather', 'song'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 수업 순서(js/flag-plan.js)
+  var DEF = { R: ['rmusic', 'rdraw', 'rblock', 'rwalk', 'rrest', 'rtoy'], me: ['todo', 'meal', 'dayopen', 'lesson', 'ready', 'choice'], all: ['plan', 'dayopen', 'meal', 'calendar', 'weather', 'song'], P1: ['move', 'words', 'talk', 'pair', 'calm'], P2: ['move', 'count', 'pair', 'choice', 'calm'], P3: ['voice', 'story', 'talk', 'move'] }; // P1~P3: 활동 이어 하기(js/flag-plan.js)
   function reg() { return G.JMActivities ? G.JMActivities.list().filter(function (e) { return !OWN[e.id] && !G.JMActivities.why(e); }) : []; }
   function regIcon(f) { var ds = DO() && DO().ds; return ds ? '<img src="' + esc(ds.V(ds.ic + f)) + '" alt="" draggable="false">' : LINK; }
   /** 칸 → { n, ic, sub, open(o, back) } | null(지금 쓸 수 없는 칸) */
@@ -71,7 +71,7 @@
     var k = day() + '|' + r + '|' + no; if (o.ok[k]) o.ok[k] = o.ok[k].filter(function (x) { return x !== i; });
     put(o);
   }
-  function keyOf(o) { return o.key || o.no; } // 수업 순서는 key 로, 칸은 친구 번호로 저장해요
+  function keyOf(o) { return o.key || o.no; } // 활동 이어 하기는 key 로, 칸은 친구 번호로 저장해요
   function usable(r, no) { var a = []; slots(r, no).forEach(function (v, i) { if (info(v)) a.push(i); }); return a; }
   function resetDone(r, no) { var o = data(); delete o.ok[day() + '|' + r + '|' + no]; put(o); }
   function done(r, no) { return data().ok[day() + '|' + r + '|' + no] || []; }
@@ -115,7 +115,7 @@
     var x = info(slots(o.r, keyOf(o))[o.i]); if (!x) { o.back(); return; }
     if (x.todo) { o.todo(); return; }
     stop();
-    var opened = false, quiet = 0, ended = false, plan = (slots(o.r, keyOf(o))[o.i] || {}).p === 'plan'; // 수업 순서는 안에서 하나씩 ✓ 해요
+    var opened = false, quiet = 0, ended = false, plan = (slots(o.r, keyOf(o))[o.i] || {}).p === 'plan'; // 활동 이어 하기는 안에서 하나씩 ✓ 해요
     function end(ok) {
       if (ended) return; ended = true; stop(); var un = KT.unlocked();
       if (ok) { setDone(o.r, keyOf(o), o.i); KT.chime(); }
@@ -170,7 +170,7 @@
       }
       ov.innerHTML = '<div class="fbd-dl"><header><h3>' + (o.name ? esc(o.name) : o.no ? esc(KT.label(o.r, o.no)) + '의 ' : '우리 교실 ') + (o.i + 1) + '번 칸</h3><span class="fbd-sp"></span>' + (cur ? '<button type="button" class="fbd-pill" data-p="clr">비우기</button>' : '') + '<button type="button" class="fbd-pill" data-back data-p="x">닫기</button></header>' +
         '<div class="fbd-bar"><div class="fbd-seg" role="group" aria-label="무엇을 넣을까요">' + [['our', '우리 프로그램'], ['lab', '에이랩'], ['net', '인터넷 주소']].map(function (t) { return '<button type="button" class="fbd-gb' + (tab === t[0] ? ' fbd-on' : '') + '" data-p="t:' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        '<label class="fbd-when">언제 쓰나요 <select><option value="">언제나</option>' + SUBS.map(function (s) { return '<option' + (sub === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label></div><div class="fbd-scroll">' + h + '</div></div>';
+        '<label class="fbd-when">언제 쓰나요 <select><option value="">언제나</option>' + SUBS.map(function (s) { return '<option' + (sub === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label></div><div class="fbd-scroll">' + h + '</div>' + KT.footClose('data-p="x"') + '</div>';
     }
     function loadLab() {
       if (lab || !DO()) { lab = lab || []; return; }

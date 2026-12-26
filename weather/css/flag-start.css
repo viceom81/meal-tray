@@ -54,3 +54,37 @@ html.jmf-calm .fst *, html.jmf-calm .fst-ov * { animation: none !important; } ht
 .fst-all { display: flex; width: 100%; height: 100%; justify-content: center; } .fst-all > span { flex: 0 1 160px; min-width: 0; height: 100%; } .fst-hop:has(.fst-all) { width: 760px; }
 .fst-how { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 4px; font-size: 32px; } .fst-gp { background: #fff; border-radius: 40px; box-shadow: var(--ja-sh); padding: 30px 34px; display: flex; flex-direction: column; gap: 24px; } .fst-gp > label, .fst-gl { display: flex; align-items: center; gap: 24px; font-size: 32px; } .fst-gp .fst-tns { flex: none; } .fst-gp .fst-tn { min-height: 66px; font-size: 25px; } .fst-gp .fst-tp { padding: 0 22px; } .fbd .fst-h { flex: 1; min-height: 80px; border-radius: 24px; border: 3px solid #C9CDD4; padding: 0 24px; font-size: 34px; }
 .ftd-top > span.fbd { display: flex; align-items: center; gap: 14px; }
+/* 끝나는 때: 줄어드는 동그라미 · 5분 전부터 주황, 캐릭터가 걸어 나가요 */
+.fst .fst-end { display: inline-flex; align-items: center; gap: 12px; } .fst-end i { font-style: normal; } .fst-end .ftd-ring { width: 72px; height: 72px; flex: none; color: var(--ja-ink); } .fst-end .ftd-ring b { font-size: 28px; } .fst-end .ftd-ring small { font-size: 15px; } .fst-end .jmf-plate { font-size: 26px; }
+.ftd-ring-go .ftd-ring-f { stroke: #E8792B; } .ftd-ring-go .ftd-ring-b { stroke: rgba(232,121,43,.2); }
+.fst-leave .fst-ch { animation: fstWalk 3.2s ease-in-out infinite; } @keyframes fstWalk { 0%, 100% { transform: translateX(-14%) rotate(-3deg); } 25% { transform: translate(-5%, -8px) rotate(3deg); } 50% { transform: translateX(4%) rotate(-3deg); } 75% { transform: translate(12%, -8px) rotate(3deg); } }
+.fst-cols .fst-nm { align-items: center; padding: 8px 20px; } .fst-n3 .fst-nm { gap: 4px; }
+/* 줄 안에서 노는 시간 */
+.fst .fst-prize { position: relative; overflow: hidden; } .fst .fst-prize::before { content: ''; position: absolute; inset: 0; background: rgba(59,111,182,.22); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; } .fst .fst-prize.ftd-holding::before { transform: scaleX(1); transition: transform 1s linear; }
+.fst-prize .fst-pie { width: 190px; height: 190px; flex: none; } .fst-prize .fst-pie b { bottom: 14%; font-size: 34px; } .fst .fst-prize.fst-on { background: #FFE3EA; } .fst-on .fst-zi { animation: none !important; }
+.fst-prize small.fst-st { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 20px; border-radius: 99px; background: var(--ja-blue); color: #fff; font-weight: 700; } .fst-st svg { width: 22px; height: 22px; flex: none; }
+.fst-ln, .fst-mine { position: relative; } .fst-ln > .fst-fall, .fst-mine > .fst-fall { overflow: hidden; } .fst-ln > .fst-fall i, .fst-mine > .fst-fall i { animation-iteration-count: 1; animation-fill-mode: both; }
+.fst-yay .fst-ch { animation: fbdHop 1.2s ease-in-out 4; }
+/* 차례가 아닌 단계를 누르면 지금 할 단계가 살짝 흔들려요 */
+.fst .fst-wig .fst-c { animation: fstWig .9s ease-in-out 1; box-shadow: inset 0 0 0 10px var(--ja-blue); } @keyframes fstWig { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-12px) scale(1.08); } 40%, 80% { transform: translateX(12px) scale(1.08); } }
+/* 네 명부터: 누른 친구 줄만 크게, 파란 테두리도 거기에만 */
+.fst-rows .fst-ln:not(.fst-hot) .fst-turn { box-shadow: none; animation: none; } .fst-rows .fst-ln:not(.fst-hot) .fst-nx .fst-c { animation: none; }
+.fst-rows .fst-ln.fst-hot { box-shadow: 0 0 0 6px var(--ja-blue), var(--ja-sh); } .fst-rows .fst-hot { --c: 104px; } .fst-rows .fst-hot .fst-mood .fbd-face, .fst-rows .fst-hot .fst-zi { width: 120px !important; height: 120px !important; flex-basis: 120px !important; } .fst-rows .fst-hot .fst-mood b, .fst-rows .fst-hot .fst-prize b { font-size: 30px; }
+.fst-rows .fst-nm { gap: 2px; } .fst-rows .fst-end { gap: 8px; } .fst-rows .fst-end .ftd-ring { width: 56px; height: 56px; } .fst-rows .fst-end .ftd-ring b { font-size: 22px; } .fst-rows .fst-end .ftd-ring small { font-size: 12px; margin-top: -2px; } .fst-rows .fst-end .jmf-plate { font-size: 20px; }
+.fst-rows .fst-prize .fst-pie { width: 84px; height: 84px; } .fst-rows .fst-prize .fst-pie b { font-size: 19px; text-align: center; bottom: 10%; } .fst-rows .fst-on .fst-zi { flex: 0 0 56px !important; width: 56px !important; height: 56px !important; } .fst-rows .fst-hot .fst-prize .fst-pie { width: 124px; height: 124px; } .fst-rows .fst-hot .fst-pie b { font-size: 26px; } .fst-rows .fst-prize small.fst-st { padding: 3px 12px; }
+.fst-prize small { white-space: nowrap; }
+/* 친구 화면 맨 위 한 줄(js/flag-hub.js) */
+.fbd-g.fbd-has { grid-template-rows: 262px minmax(0, 1fr) 282px; gap: 20px 44px; } .fbd-has .fbd-me { grid-row: 1 / 4; }
+.fbd-has .fst-mine { --c: 104px; display: grid; grid-template: minmax(0, 1fr) / 92px minmax(0, 1fr) 330px; align-items: center; gap: 20px; padding: 14px 16px 14px 24px; box-shadow: 0 0 0 6px var(--ja-blue), var(--ja-sh); overflow: hidden; }
+.fst-mine .fst-end { flex-direction: column; } .fst-mine .fst-end .ftd-ring { width: 92px; height: 92px; } .fst-mine .fst-end .ftd-ring b { font-size: 36px; } .fst-mine .fst-end i { font-size: 20px; white-space: nowrap; } .fst-mine .fst-work { gap: 8px; } .fst-mine .fst-work em { display: none; } .fst-mine .fst-work h3 { font-size: 36px; } .fst-mine .fst-work h3 img { width: 52px; height: 52px; } .fst-mine .fst-s { gap: 4px; }
+.fst-mine .fst-prize { height: 100%; flex-direction: row; gap: 14px; padding: 10px; } .fst-mine .fst-prize em { position: absolute; left: 20px; top: 12px; } .fst-mine .fst-zi { flex: 0 0 110px; height: 110px; } .fst-mine .fst-prize b { font-size: 30px; } .fst-mine .fst-pie { width: 120px; height: 120px; } .fst-mine .fst-pie b { font-size: 25px; } .fst-mine .fst-on .fst-zi { flex-basis: 70px; height: 70px; }
+.fbd-has .fbd-pathc { padding: 12px 28px; gap: 4px; } .fbd-has .fbd-pathc > h3 { min-height: 48px; } .fbd-has .fbd-path .fbd-st { padding-top: 44px; } .fbd-has .fbd-line { top: 82px; } .fbd-has .fbd-dot { width: 88px; height: 88px; } .fbd-has .fbd-dot > img { width: 58px; height: 58px; } .fbd-has .fbd-walk { width: 62px; height: 76px; margin-left: -31px; } .fbd-has .fbd-mine > h3 { min-height: 48px; }
+.fst-min b small { display: block; font-size: 20px; font-weight: 500; color: var(--ja-ink2); }
+/* 창 아래쪽 닫기 */
+.fbd .fbd-ftc { flex: none; display: flex; justify-content: center; padding-top: 4px; } .fbd .fbd-ftc .fbd-pill { min-width: 320px; min-height: 84px; font-size: 32px; font-weight: 700; background: #F1F3F6; box-shadow: none; }
+.fst-rw .fbd-pf .fbd-pill:not(.fst-go) { min-height: 100px; padding: 0 44px; font-size: 32px; }
+.fst-rows .fst-end i, .fst-tg .fst-end i { display: none; } .fst-rows .fst-on .fst-zn { display: none; } .fst-rows .fst-on .fst-zi { flex-basis: 64px !important; width: 64px !important; height: 64px !important; }
+.fbd-has .fbd-s .fbd-ic { width: 32%; height: 84%; bottom: 8%; } .fbd-has .fbd-n6 .fbd-stx b { max-width: 68%; }
+/* 설정 파일(js/flag-file.js) */
+.fff .fbd-dl { width: 1100px; } .fff-g { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; } .fbd .fff-b { min-height: 170px; padding: 24px 32px; background: #F1F3F6; box-shadow: none; } .fbd .fff-b b { font-size: 40px; } .fbd .fff-b small { font-size: 25px; } .fbd .fff-b.fbd-on { background: var(--ja-blue); color: #fff; } .fff-b.fbd-on small { color: #E4EFFD; } .fff .fff-p { font-size: 27px; line-height: 1.5; } .fff-p b { color: var(--ja-ink); }
+@media (prefers-reduced-motion: reduce) { .fst .fst-prize.ftd-holding::before { transition: none; } }

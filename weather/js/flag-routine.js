@@ -1,9 +1,9 @@
 /*
- * flag-routine.js — 특수학급이 있는 학교 전용 「오늘 일과」(친구가 특수학급에 올 때마다 하는 짧은 학습 순서)
+ * flag-routine.js — 특수학급이 있는 학교 전용 「교실 들어오기」(친구가 특수학급에 올 때마다 하는 짧은 학습 순서)
  * ------------------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 css/flag-routine.css 와 함께 불러와요(정문은 받지 않아요).
- * 여는 곳: 「오늘 우리 교실」(js/flag-today.js)에서 친구를 누르면 — 오늘 일과를 아직 안 했으면 이 화면, 했으면 학습 화면(js/flag-hub.js).
- *          학습 화면의 「오늘 일과」 단추로도 다시 열 수 있어요.
+ * 여는 곳: 「오늘 우리 교실」(js/flag-today.js)에서 친구를 누르면 — 교실 들어오기를 아직 안 했으면 이 화면, 했으면 학습 화면(js/flag-hub.js).
+ *          학습 화면의 「교실 들어오기」 단추로도 다시 열 수 있어요.
  * 순서(시각 일과표 — 위쪽 그림 줄에 지금 단계가 보여요, docs/flag-routine.md)
  *   1 마음 표정 → 2 친구 인사 → 3 지금·다음 → 4 할 일(선생님이 정한 것이 있을 때만) → 5 칭찬 별 (그 친구 화면에서 열어서 「나 찾기」는 없어요)
  * 수준(학습 화면 선생님 설정의 1·2·3을 그대로 읽어요, docs/special-level-design.md)
@@ -152,7 +152,7 @@
       h += '<li class="frt-st' + st + '" aria-current="' + (i === cur ? 'step' : 'false') + '"><span class="frt-sti">' + s.ic + (i < cur ? '<i class="frt-ck" aria-hidden="true">✓</i>' : '') + '</span><span class="frt-stt">' + s.t + '</span></li>';
     });
     return '<div class="frt-top">' + G.JMFlagKit.backBtn('data-frt="back"') + '<div class="frt-me">' + charH(rt.r, rt.no) + '<b>' + esc(label(rt.r, rt.no)) + '</b></div>' +
-      '<ol class="frt-steps" aria-label="오늘 일과 순서">' + h + '</ol>' +
+      '<ol class="frt-steps" aria-label="교실 들어오기 순서">' + h + '</ol>' +
       G.JMFlagKit.homeBtn('data-frt="close"') + '</div>';
   }
   function navBar(canNext) {
@@ -216,7 +216,7 @@
       var on = dn.indexOf(i) >= 0;
       return '<button type="button" class="frt-todo' + (on ? ' frt-on' : '') + '" data-frt="td-' + i + '" aria-pressed="' + on + '"><span class="frt-box" aria-hidden="true">' + (on ? '✓' : '') + '</span><span>' + esc(x) + '</span></button>';
     }).join('');
-    return '<section class="frt-body"><h2 class="frt-q">오늘 할 일 · 다 하면 눌러요</h2><div class="frt-todos">' + items + '</div></section>' + navBar(true);
+    return '<section class="frt-body"><h2 class="frt-q">내 할 일 · 다 하면 눌러요</h2><div class="frt-todos">' + items + '</div></section>' + navBar(true);
   }
   function vStar() {
     var n = stars(rt.r, rt.no), full = rt.prizeTime, slots = '';
@@ -228,7 +228,7 @@
       prize = '<div class="frt-prize"><b>별 ' + STAR_N + '개를 모았어요! 무엇을 할까요?</b><div class="frt-grid frt-n' + cnt + '">' +
         PRIZES.slice(0, cnt).map(function (p, i) { return '<button type="button" class="frt-card frt-pz' + (pz === i ? ' frt-yes' : '') + '" data-frt="pz-' + i + '"><span class="frt-pzi" aria-hidden="true">' + PRIZE_IC[i] + '</span><span class="frt-ml">' + p + '</span></button>'; }).join('') + '</div></div>';
     }
-    return '<section class="frt-body"><h2 class="frt-q">오늘 일과를 다 했어요! 정말 잘했어요</h2><div class="frt-stars" aria-label="칭찬 별 ' + (full ? STAR_N : n) + '개">' + slots + '</div>' + prize +
+    return '<section class="frt-body"><h2 class="frt-q">교실 들어오기를 다 했어요! 정말 잘했어요</h2><div class="frt-stars" aria-label="칭찬 별 ' + (full ? STAR_N : n) + '개">' + slots + '</div>' + prize +
       '<div class="frt-endbtns">' +
         (toGen ? '<button type="button" class="frt-btn frt-go" data-frt="away">' + (isAway(rt.r, rt.no) ? '우리 반에 가 있어요 ✓' : '우리 반 다녀올게요') + '</button>' : '') +
         '<button type="button" class="frt-btn" data-frt="hub">학습 화면으로</button>' +
@@ -325,7 +325,7 @@
     rt = { r: r, no: no, lvl: level(r, no), step: 0, hi: 0, hiw: 0, msg: '', why: null, whenAns: '', rec: false };
     if (dd.y != null) rt.why = dd.y;
     if (dd.done) { rt.step = steps().length - 1; } // 오늘 이미 했으면 별 화면부터(다시 하려면 「앞으로」)
-    root = D.createElement('div'); root.className = 'frt-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '오늘 일과');
+    root = D.createElement('div'); root.className = 'frt-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '교실 들어오기');
     root.addEventListener('click', function (e) {
       if (!rt) return;
       var h = e.target.closest && e.target.closest('[data-hold]');

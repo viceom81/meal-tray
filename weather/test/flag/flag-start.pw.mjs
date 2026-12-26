@@ -41,7 +41,7 @@ async function openPage(c, url) {
   await pg.waitForTimeout(3000);
   return { pg, errs };
 }
-const click = async (pg, sel) => { await pg.locator(sel).first().click(); await pg.waitForTimeout(250); };
+const click = async (pg, sel) => { await pg.locator(sel).first().click(); await pg.waitForTimeout(650); }; // 같은 자리는 0.6초 뒤부터 다시 세요
 const teach = async (pg, k) => { const t = pg.locator('.ftd-wrap [data-hold="teacher"], .fhb-wrap [data-hold="teacher"]').first(); if (!(await pg.locator('.fbd-draw').count())) { await t.hover(); await pg.mouse.down(); await pg.waitForTimeout(1250); await pg.mouse.up(); await pg.waitForTimeout(250); } if (k) await click(pg, '.fbd-draw [data-d="' + k + '"]'); }; // 「선생님」 서랍 열고 고르기
 const hold = async (pg, sel) => { await pg.locator(sel).first().hover(); await pg.mouse.down(); await pg.waitForTimeout(1100); await pg.mouse.up(); await pg.waitForTimeout(250); };
 const c = await ctxnew(), { pg, errs } = await openPage(c, BB), n = (s) => pg.locator(s).count(), txt = (s) => pg.locator(s).first().innerText();
@@ -58,9 +58,9 @@ await click(pg, lane(1) + '.fst-mood'); await click(pg, '[data-s="mhappy"]'); ch
 check(/기뻐요/.test(await txt(lane(1) + '.fst-mood')) && /친구 때문에/.test(await txt(lane(1) + '.fst-mood')), '(b) 기분과 이유가 판에');
 await click(pg, lane(1) + '.fst-prize'); await click(pg, '[data-s="z1"]'); check(/그림 그리기/.test(await txt(lane(1) + '.fst-prize')), '(c) 끝나면 할 것');
 await click(pg, lane(1) + '.fst-s'); check(await n(lane(1) + '.fst-ok') === 1 && await n(lane(2) + '.fst-ok') === 0, '(d) 단계 ✓ 는 그 친구만'); await click(pg, lane(1) + '.fst-ok'); check(await n('.fst-ok') === 0, '(d) 다시 누르면 취소');
-for (let i = 1; i <= 3; i++) await click(pg, lane(1) + '.fst-s:nth-child(' + i + ')'); check(await n('.fst-rw') === 1 && /그림 그리기/.test(await txt('.fst-rw')), '(d) 모두 ✓ → 고른 보상'); await pg.screenshot({ path: OUT + '/1-보상.png' });
-await click(pg, '[data-s="go"]'); await pg.waitForTimeout(1200); check(await n('.fst-pie') === 1, '(d) 남은 시간 그림'); await click(pg, '[data-s="x"]'); check(/노는 중/.test(await txt(lane(1) + '.fst-prize')), '(d) 창을 닫아도 노는 중'); await click(pg, lane(1) + '.fst-prize'); await click(pg, '[data-s="stop"]'); check(/다 했어요/.test(await txt(lane(1) + '.fst-prize')), '(d) 그만하면 끝');
-for (let i = 1; i <= 3; i++) await click(pg, lane(2) + '.fst-s:nth-child(' + i + ')'); check(await n('.fst-pz') === 1, '(d) 보상을 안 골랐으면 먼저 고름'); await click(pg, '[data-s="z0"]'); check(await n('.fst-rw') === 1, '(d) 고르면 바로 보상'); await click(pg, '[data-s="x"]');
+for (let i = 1; i <= 3; i++) await click(pg, lane(1) + '.fst-s:nth-child(' + i + ')'); check(await n('.fst-rw') === 0 && await n(lane(1) + '.fst-open') === 1 && /시작하기/.test(await txt(lane(1) + '.fst-prize')), '(d) 모두 ✓ → 여럿이면 칠판을 덮지 않고 그 친구 줄에서 시작'); await pg.screenshot({ path: OUT + '/1-보상.png' });
+await click(pg, lane(1) + '.fst-prize'); await pg.waitForTimeout(600); check(await n('.fbd-ov') === 0 && await n(lane(1) + '.fst-pie') === 1 && /노는 중/.test(await txt(lane(1) + '.fst-prize')), '(d) 줄 안에 남은 시간 그림'); await click(pg, lane(1) + '.fst-prize'); await click(pg, '[data-s="stop"]'); check(/다 했어요/.test(await txt(lane(1) + '.fst-prize')), '(d) 그만하면 끝');
+for (let i = 1; i <= 3; i++) await click(pg, lane(2) + '.fst-s:nth-child(' + i + ')'); check(await n('.fbd-ov') === 0, '(d) 보상을 안 골랐어도 창이 저절로 뜨지 않음'); await click(pg, lane(2) + '.fst-prize'); await click(pg, '[data-s="z0"]'); check(/시작하기/.test(await txt(lane(2) + '.fst-prize')), '(d) 고르면 시작할 수 있음');
 // (e) 단계 정하기
 await click(pg, '[data-hold="steps"]'); check(await n('.fst-set') === 0, '(e) 짧게 누르면 안 열림'); await hold(pg, '[data-hold="steps"]'); check(await n('.fst-row') === 3, '(e) 꾹 → 단계 정하기');
 await click(pg, '[data-k="+3"]'); await click(pg, '[data-k="t3-0"]'); await click(pg, '[data-s="n1"]'); await click(pg, '[data-k="t3-1"]'); await pg.fill('.fst-name input', '<i>발표'); await click(pg, '.fst-name form [type="submit"]');

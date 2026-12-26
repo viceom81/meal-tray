@@ -85,7 +85,7 @@
         '<h4>무엇을 해요?</h4>' + (c ? '<div class="fbd-subj">' + L.map(function (s, i2) { return b('s' + i2, st.sub === s && !st.reset, icon(s) + '<span>' + esc(s) + '</span>', 'fbd-sb'); }).join('') + b('none', !st.sub && !st.reset, '<span>수업 없음</span>', 'fbd-sb') + '</div>' +
           '<form class="fbd-url"><input maxlength="10" autocomplete="off" placeholder="목록에 없으면 직접 써요" aria-label="활동 이름 직접 쓰기"><button type="submit" class="fbd-pill">쓴 이름으로</button>' + b('reset', st.reset, '처음 시간표로') + '</form>' +
           (same.length ? '<p>같은 반 친구 ' + same.map(esc).join(', ') + '의 과목도 함께 바뀌어요.</p>' : '') : '<p>아직 우리 반을 정하지 않아서 과목은 바꿀 수 없어요. 「선생님」 설정에서 반을 정해 주세요.</p>') +
-        '<footer><div class="fbd-seg" role="group" aria-label="언제까지 바꿀까요">' + b('day', !st.wk, (KT.ymd(d) === KT.ymd(KT.realNow()) ? '오늘만' : '이날만'), 'fbd-gb') + b('week', st.wk, '매주 ' + DAYS[dow] + '요일', 'fbd-gb') + '</div>' + b('save', true, '저장하기') + '</footer></div>';
+        '<footer><div class="fbd-seg" role="group" aria-label="언제까지 바꿀까요">' + b('day', !st.wk, (KT.ymd(d) === KT.ymd(KT.realNow()) ? '오늘만' : '이날만'), 'fbd-gb') + b('week', st.wk, '매주 ' + DAYS[dow] + '요일', 'fbd-gb') + '</div><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-t="x">닫기</button>' + b('save', true, '저장하기') + '</footer></div>';
       if (val) ov.querySelector('input').value = val;
       var f = ov.querySelector(focus ? '[data-t="' + focus + '"]' : '[data-t="save"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     }

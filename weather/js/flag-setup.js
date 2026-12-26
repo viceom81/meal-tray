@@ -22,8 +22,8 @@
       var me = D.currentScript; if (!me || G.JMFlagTextbook) return;
       var q = (/\?v=[^"'&]+/.exec(me.getAttribute('src') || '') || [''])[0];
       // 공용 도구·수업 활동·종이 한 장: 공용 도구(flag-kit)를 가장 먼저
-      ['flag-kit', 'flag-daytt', 'flag-acts', 'flag-lesson', 'flag-paper', 'flag-slots', 'flag-mood', 'flag-board', 'flag-teacher', 'flag-plan', 'flag-start'].forEach(function (n) {
-        if (!/daytt|mood|teacher|plan|acts/.test(n)) { var lk = D.createElement('link'); lk.rel = 'stylesheet'; lk.href = new URL('../css/' + n + '.css' + q, me.src).href; D.head.appendChild(lk); } // 시간표 고치기 창·마음 판은 flag-slots.css, 선생님 서랍·수업 순서는 flag-board.css 에 있어요
+      ['flag-kit', 'flag-daytt', 'flag-acts', 'flag-lesson', 'flag-paper', 'flag-slots', 'flag-mood', 'flag-board', 'flag-teacher', 'flag-plan', 'flag-start', 'flag-file'].forEach(function (n) {
+        if (!/daytt|mood|teacher|plan|acts|file/.test(n)) { var lk = D.createElement('link'); lk.rel = 'stylesheet'; lk.href = new URL('../css/' + n + '.css' + q, me.src).href; D.head.appendChild(lk); } // 시간표 고치기 창·마음 판은 flag-slots.css, 선생님 서랍·수업 순서는 flag-board.css 에 있어요
         var sk = D.createElement('script'); sk.async = false; sk.src = new URL(n + '.js' + q, me.src).href; D.head.appendChild(sk);
       });
       var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/flag-textbook.css' + q, me.src).href; D.head.appendChild(l);

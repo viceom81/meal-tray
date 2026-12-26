@@ -88,7 +88,7 @@
       for (var i = 1; i <= 6; i++) h += b('g' + i, g === i, i + '학년');
       h = '<div class="fbd-dl fbd-cls"><header><h3>' + esc(KT.label(o.r, o.no)) + '의 우리 반</h3><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-back data-c="x">닫기</button></header><div class="fbd-cr">' + h + '</div>';
       if (g) { h += '<div class="fbd-cr">'; L.forEach(function (x) { h += b('c' + x, !!s && s.g === g && c === x, x + '반'); }); h += '</div>'; } else h += '<p>학년을 먼저 골라요.</p>';
-      ov.innerHTML = h + '</div>';
+      ov.innerHTML = h + KT.footClose('data-c="x"') + '</div>';
     }
     function end() { ov.remove(); D.removeEventListener('keydown', key, true); }
     function key(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); end(); } }

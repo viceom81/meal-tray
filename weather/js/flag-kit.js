@@ -7,6 +7,7 @@
  * 핵심(순수 함수, node 시험 weather/test/flag/flag-kit.test.mjs): JMFlagKit.core
  *   rowsFor(bell, grade, date)  그 학년의 그날 종 시간표   [{ kind, period, s, e }] (분)
  *   stays(rows, periods)        이 교실에 있는 시간 묶음     [{ s, e, ps:[교시] }] (이어진 교시는 하나로, 사이에 점심이 있으면 나눠요)
+ *   span(rows, p)               한 교시와 그 뒤 쉬는 시간      { s, e, n }
  *   state(stays, m, soon)       지금 상태                    { k:'here'|'go'|'soon'|'later'|'done'|'none', stay, left }
  * 저장(이 기기에만): jm-weather.flag.lesson = { view:{ guest, calm }, words:[[낱말,뜻]…], split:{…}, goal:{ "방|번호": { d, g, r } } } — 번호만, 이름 없음
  */
@@ -50,7 +51,13 @@
     }
     return { k: 'done', stay: list[list.length - 1], left: 0 };
   }
-  var core = { SOON: SOON, toMin: toMin, hm: hm, rowsFor: rowsFor, stays: stays, state: state };
+  /** 한 교시 { s, e, n } — n: 쉬는 시간이 끝나는 때(다음 수업·점심). 바로 점심이면 5분, 마지막 교시면 10분을 쉬는 시간으로 봐요 */
+  function span(rows, p) {
+    var i = 0; while (i < rows.length && rows[i].period !== p) i++;
+    var a = rows[i], b = rows[i + 1]; if (!a) return null;
+    return { s: a.s, e: a.e, n: !b ? a.e + 10 : b.kind === 'lunch' ? Math.max(b.s, a.e + 5) : b.s };
+  }
+  var core = { SOON: SOON, toMin: toMin, hm: hm, rowsFor: rowsFor, stays: stays, state: state, span: span };
   if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
   // ───── 화면 쪽 ─────
@@ -165,6 +172,25 @@
   } });
   function today() { if (G.JMFlagToday) G.JMFlagToday.open(); }
 
+  /** 창 아래쪽 「닫기」: 키가 작은 친구도 손이 닿게 */
+  function footClose(attr) { return '<footer class="fbd-ftc"><button type="button" class="fbd-pill" ' + attr + '>닫기</button></footer>'; }
+  /** 남은 시간 동그라미(분). 1분에 한 번 줄어요 */
+  function ring(left, total) {
+    var c = 2 * Math.PI * 26, f = Math.max(0, Math.min(1, left / Math.max(1, total)));
+    return '<span class="ftd-ring' + (left <= SOON ? ' ftd-ring-go' : '') + '"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="ftd-ring-b"/><circle cx="32" cy="32" r="26" class="ftd-ring-f" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><b>' + left + '</b><small>분</small></span>';
+  }
+
+  // ───── 두 번 누름 막기 ─────
+  // 화면이 바뀐 바로 뒤(0.6초)에 같은 자리를 또 누르면 세지 않아요. 새로 열린 작은 창은 어디를 눌러도 0.6초 기다려요.
+  // 다른 친구가 칠판의 다른 자리를 누르는 것은 그대로 돼요. 키보드(detail 0)도 그대로예요.
+  var HUSH = 600, still = 0, tapX = -9999, tapY = -9999;
+  function hush() { still = Date.now() + HUSH; }
+  D.addEventListener('click', function (e) {
+    var box = e.detail && e.target.closest && e.target.closest('.fbd-ov, .ftd-wrap, .fhb-wrap, .jmf'); if (!box) return;
+    if (Date.now() < still && (box.classList.contains('fbd-ov') || Math.max(Math.abs(e.clientX - tapX), Math.abs(e.clientY - tapY)) < G.innerHeight * .08)) { e.stopPropagation(); e.preventDefault(); return; }
+    tapX = e.clientX; tapY = e.clientY;
+  }, true);
+
   // ───── 한 화면 틀 ─────
   // 크기 단위 --u: 1920×1080 칠판에서 1px. 칸(따로 또 같이)·폰에서는 그 칸 크기에 맞게 줄어요.
   function fit(el, w, h) {
@@ -184,6 +210,7 @@
     el.className = 'jmf ' + (o.cls || ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.name || o.title);
     el.innerHTML = '<header class="jmf-top">' + backBtn('data-k="__back"') +
       '<h2 class="jmf-title"></h2><div class="jmf-tools">' + (o.tools || '') + '</div>' + homeBtn('data-k="__close"') + '</header><main class="jmf-body"></main>';
+    hush();
     var S = { el: el, body: el.lastElementChild, title: function (t) { el.querySelector('.jmf-title').textContent = t; }, tools: function (h) { el.querySelector('.jmf-tools').innerHTML = h; }, close: close };
     S.title(o.title);
     function cancel() { clearTimeout(holdT); var h = el.querySelector('.jmf-holding'); if (h) h.classList.remove('jmf-holding'); }
@@ -235,7 +262,7 @@
     core: core, F: F, FS: FS, rd: rd, wr: wr, esc: esc, now: now, realNow: realNow, ymd: ymd, mins: mins, hm: hm,
     data: data, put: put, view: view, setView: setView, paintView: paintView,
     room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
-    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, unlocked: unlocked, unlock: unlock, lock: lock, toast: toast
+    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, unlocked: unlocked, unlock: unlock, lock: lock, toast: toast, hush: hush, HUSH: HUSH, ring: ring, footClose: footClose
   };
   paintView();
   G.addEventListener('jm-class-change', paintView);
