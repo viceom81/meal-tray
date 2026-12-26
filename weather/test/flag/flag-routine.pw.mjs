@@ -95,9 +95,9 @@ await click(pg, '[data-frt="back"]');
 check(await pg.locator('.frt-ht').count() === 0 && await pg.locator('.frt-wrap').count() === 1, '(a) 기록에서 「뒤로」 → 일과');
 await click(pg, '[data-frt="back"]');
 check(await pg.locator('.fbd-rt').count() === 1, '(a) 학습 화면에 「오늘 일과」 단추');
-await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open({ view: 'day' }); });
+await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagToday.open({ view: 'now' }); });
 await pg.waitForTimeout(300);
-check(await pg.locator('[data-ftd="stu-1"] .ftd-done').count() >= 1, '(a) 오늘 우리 교실 칩에 ★와 마음 표정');
+check(await pg.locator('[data-ftd="stu-1"] .ftd-done').count() >= 1, '(a) 오늘 우리 교실 이름 옆에 ★');
 await pg.screenshot({ path: OUT + '/7-오늘교실_별.png' });
 // 수준 3 + 별 5개
 await pg.evaluate(() => { const r = window.JMFlag.rooms()[0], o = JSON.parse(localStorage.getItem('jm-weather.flag.routine')); o.star[r + '|2'] = 4; localStorage.setItem('jm-weather.flag.routine', JSON.stringify(o)); window.JMFlagToday.close(); window.JMFlagRoutine.open(r, 2); });
