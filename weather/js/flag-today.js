@@ -3,8 +3,10 @@
  * ------------------------------------------------------------------------------------
  * 불러오는 곳: js/flag-setup.js 가 같은 폴더에서 css/flag-today.css 와 함께 불러와요(정문은 받지 않아요).
  * 하는 일(docs/flag-today.md)
- *   - 지금 여기: 지금 이 교실에 있는 친구와 끝나는 시각. 친구마다 자기 학년 종(js/flag-kit.js)으로 정해요. 5분 전이 되면 걸어가는 그림과 짧은 소리. 옆의 반 명패는 끝나고 갈 우리 반이에요.
- *   - 오늘 누가 와요: 교시마다 이 교실에 오는 친구와 과목. 우리 교실 마음: 오늘 고른 표정만(누구 것인지 안 써요). 우리 교실 칸: 다 같이 쓰는 6칸(js/flag-slots.js).
+ *   - 탭 두 개(학교 가는 날이면 수업 전·끝난 뒤·다른 날도 같은 모양)
+ *     「지금 교시」: 그 교시에 오는 친구 모두의 할 일·✓·보상(js/flag-start.js). 위쪽 띠에서 교시와 「친구마다 따로 / 다 같이」를 골라요.
+ *     「1~6교시 모두」: 교시마다 오는 친구와 과목, 몇 단계 했는지. 교시를 누르면 그 교시로. 우리 교실 마음: 오늘 고른 표정만(누구 것인지 안 써요).
+ *   - 우리 교실 칸(수업에 쓰는 단추 6칸, js/flag-slots.js)은 두 탭의 오른쪽 같은 자리에 늘 있어요.
  *   - 상황판 첫 화면을 보고 있어도 5분 전에 위쪽에 작은 알림이 떠요(방학·주말·날짜를 바꿔 볼 때는 안 떠요).
  *   - 「선생님」(꾹) 서랍(js/flag-teacher.js): 시간표 고치기(js/flag-board.js) · 칭찬 별 · 친구 뽑기 · 활동 이어 하기 · 오늘 안 오는 친구 · 담임 선생님께 드리는 한 장(js/flag-paper.js) · 우리 교실 마음 보이기 · 손님 화면 · 차분한 화면
  *   - 친구를 누르면 그 친구 화면(js/flag-hub.js)이 열려요. 「교실 들어오기」를 다 한 친구는 ★가 보여요.
@@ -13,7 +15,7 @@
  *   - 「오늘 안 오는 친구」: 행사·결석 날 오늘만 빼요. 주간 시간표는 그대로예요.
  * 저장(이 기기에만): jm-weather.flag.off = { 방: { 번호: 'YYYY-MM-DD' } } — 오늘 날짜가 아니면 무시해요(번호만, 이름 없음).
  * 인터넷 요청: 새 요청은 없어요(과목 그림은 기존 시간표 받기 JMTT.core.getWeek). 학생 실명: 없어요(캐릭터·별칭은 js/flag-student.js 가 기기에서 읽어 줘요).
- * 움직임: 지금 있는 친구만 천천히 살랑(3초에 한 번), 곧 가는 친구는 천천히 걸어요 · prefers-reduced-motion 이면 멈춰요.
+ * 움직임: 지금 교시 친구만 천천히 살랑(3초에 한 번) · prefers-reduced-motion 이면 멈춰요.
  * API: window.JMFlagToday { open(opts) → true|false, close() }   opts = { flash: '알림 글' }
  */
 (function (G) {
@@ -47,7 +49,7 @@
       '<button type="button" class="ftd-darr" data-ftd="day-next" aria-label="다음 날(학교 가는 날)">▶</button>' +
       (mv ? '<button type="button" class="ftd-dtoday" data-ftd="day-today" aria-label="진짜 오늘로 돌아가기">오늘로</button>' : '') +
       '<span class="ftd-droom">' + esc(r) + '</span></span>' +
-      (mv ? '<em class="ftd-dnote">다른 날을 보는 중(오늘은 ' + (real.getMonth() + 1) + '/' + real.getDate() + ')</em>' : '');
+      (mv ? '<em class="ftd-dnote">오늘은 ' + (real.getMonth() + 1) + '/' + real.getDate() + '</em>' : '');
   }
   function stepDay(n) { // 학교 가는 날(월~금)만 건너뛰어요
     var d = nowD(), x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -69,42 +71,22 @@
   }
   function guest() { return KT().view().guest; }
 
-  var root = null, onKey = null, st = null, holdT = 0, mode = 'now'; // mode: 이 시간(js/flag-start.js) | 오늘 하루 — 마지막에 본 것을 기억해요(새로 열면 이 시간부터)
+  var root = null, onKey = null, st = null, holdT = 0, mode = 'now'; // mode: 지금 교시(js/flag-start.js) | 1~6교시 모두 — 마지막에 본 것을 기억해요(새로 열면 이 시간부터)
 
   function RT() { return G.JMFlagRoutine || null; }
-  function doneMark(r, no) { return !guest() && RT() && RT().doneToday(r, no) ? '<span class="ftd-done" aria-hidden="true">★</span>' : ''; } // 마음 표정은 누구 것인지 보이지 않게 아래 「우리 교실 마음」에만
   function chip(r, no, p, opt) {
     var aw = isAway(r, no), nm = label(r, no), sub = G.JMFlagDayTT.subject(r, no, p);
     if (st.ed) return '<button type="button" class="ftd-chip fst-e" data-ftd="stu-' + no + '-' + p + '" aria-label="' + esc(nm) + ' ' + p + '교시 ' + esc(sub || '과목 없음') + ', 누르면 고쳐요"><span class="ftd-ch">' + charH(r, no) + '</span>' + (guest() ? '' : '<span class="ftd-nm">' + esc(nm) + '</span>') + (sub ? G.JMFlagDayTT.icon(sub) : '') + '</button>';
     return '<button type="button" class="ftd-chip' + (aw && opt.now ? ' ftd-away' : '') + (opt.now && !aw ? ' ftd-bob' : '') + '" data-ftd="stu-' + no + '-' + p + '" style="--i:' + no + '" aria-label="' +
       esc(nm) + (sub ? ', ' + esc(sub) : '') + (aw && opt.now ? ', 지금 우리 반에 있어요' : '') + ', 누르면 화면이 열려요">' +
-      '<span class="ftd-ch">' + charH(r, no) + '</span>' + (guest() ? '' : '<span class="ftd-nm">' + esc(nm) + '</span>') + (sub ? G.JMFlagDayTT.icon(sub) : '') + '</button>';
+      '<span class="ftd-ch">' + charH(r, no) + '</span>' + (guest() ? '' : '<span class="ftd-nm">' + esc(nm) + '</span>') + (sub ? G.JMFlagDayTT.icon(sub) : '') + progH(r, no, p) + '</button>';
+  }
+  function progH(r, no, p) { // 그 교시 공부를 몇 단계 했나: 동그라미가 하나씩 차고, 다 하면 별
+    var q = G.JMFlagStart.prog(r, no, p), h = ''; if (q.c >= q.n) return '<span class="ftd-pg ftd-full" role="img" aria-label="공부를 다 했어요">★</span>';
+    for (var i = 0; i < q.n; i++) h += '<i' + (i < q.c ? ' class="ftd-on"' : '') + '></i>'; return '<span class="ftd-pg" role="img" aria-label="' + q.n + '개 중 ' + q.c + '개 했어요">' + h + '</span>';
   }
 
-  // ───── 지금 여기(곧 가요 포함) · 오늘 누가 와요 · 우리 교실 마음 · 우리 교실 칸 ─────
-  function ring(left, total) { return KT().ring(left, total); } // 남은 시간 동그라미(js/flag-kit.js)
-  function person(r, x, cls, sub) {
-    var nm = label(r, x.no), aw = isAway(r, x.no) && (cls === 'here' || cls === 'go');
-    return '<button type="button" class="ftd-p ftd-p-' + cls + (aw ? ' ftd-away' : '') + (st.ed ? ' fst-e' : cls === 'here' && !aw ? ' ftd-bob' : '') + '" data-ftd="' + (st.ed ? 'fse-w-' : 'stu-') + x.no + '" style="--i:' + x.no + '" aria-label="' + esc(nm) + (aw ? ', 지금 우리 반에 있어요' : '') + ', 누르면 ' + (st.ed ? '고쳐요' : '화면이 열려요') + '">' + (st.ed ? KT().PEN : '') +
-      '<span class="ftd-ch">' + charH(r, x.no) + '</span><span class="ftd-ptx"><span class="ftd-nm">' + (guest() ? '' : esc(nm)) + doneMark(r, x.no) + '</span>' + (aw ? '<span class="ftd-until">' + KT().plate(r, x.no, false) + '<em>에 갔어요</em></span>' : sub) + '</span></button>';
-  }
-  function nowHtml(r, n, offs) {
-    var hm = KT().hm, here = [], come = [], done = 0, any = 0;
-    for (var no = 1; no <= n; no++) {
-      if (offs.indexOf(no) >= 0) continue;
-      var s = KT().stateOf(r, no); s.no = no;
-      if (s.k !== 'none') any++;
-      if (s.k === 'here' || s.k === 'go') here.push(s); else if (s.k === 'soon' || s.k === 'later') come.push(s); else if (s.k === 'done') done++;
-    }
-    come.sort(function (a, b) { return a.left - b.left; });
-    var first = come[0], empty = !any ? '오늘은 이 교실에 오는 친구가 없어요' : (!come.length && done ? '오늘 수업이 모두 끝났어요' : '지금은 아무도 없어요');
-    var hereH = here.length
-      ? '<div class="ftd-ps ftd-ps' + Math.min(here.length, 8) + '">' + here.map(function (s) {
-        return person(r, s, s.k, '<span class="ftd-until">' + ring(s.left, s.stay.e - s.stay.s) + (s.k === 'go' ? '<em>곧</em>' : '<em>' + hm(s.stay.e) + '까지</em>') + KT().plate(r, s.no, false) + '</span>'); // 끝나면 가는 곳: 우리 반 명패
-      }).join('') + '</div>'
-      : '<div class="ftd-nobody"><b>' + empty + '</b>' + (first ? '<span>다음은 ' + (first.k === 'soon' ? first.left + '분 뒤' : hm(first.stay.s)) + '</span>' : '') + '</div>';
-    return '<section class="ftd-here" aria-label="지금 여기 있는 친구 ' + here.length + '명">' + (KT().SCENE || '') + '<h3>지금 여기</h3>' + hereH + moodsHtml(r, n, offs) + '</section>';
-  }
+  // ───── 우리 교실 마음 ─────
   function moodsHtml(r, n, offs) { // 표정만(누구 것인지 쓰지 않고, 늘 같은 차례로 섞어 놓아요)
     var rt = RT(); if (!rt || guest() || KT().view().nomood) return '';
     var l = [], left = 0;
@@ -131,15 +113,15 @@
       var who = list.length ? list : [0]; if (!list.length) pr[0] = KT().periodOf(r, 0, at); // 오는 친구가 없는 줄은 교실 종으로
       var isNow = who.some(function (x) { return pr[x].cur === p; }), isNext = !isNow && who.some(function (x) { return pr[x].next === p; });
       rowsH += '<div class="ftd-row' + (isNow ? ' ftd-now' : '') + (isNext ? ' ftd-next' : '') + (list.length ? '' : ' ftd-empty') + '" role="group" aria-label="' + p + '교시' + (isNow ? ', 지금' : (isNext ? ', 다음' : '')) + ', 오는 친구 ' + list.length + '명">' +
-        '<div class="ftd-ph">' + (st.ed && school ? '<button type="button" class="ftd-phe" data-ftd="fse-c-' + p + '" aria-label="' + p + '교시에 오는 친구 고치기"><b>' + p + '교시</b>' + KT().PEN + '</button>' : '<b>' + p + '교시</b>') + (isNow ? '<i class="ftd-ptag">지금</i>' : (isNext ? '<i class="ftd-ptag ftd-ptag-next">다음</i>' : '')) + '</div>' +
-        '<div class="ftd-chips">' + (list.length ? list.map(function (x) { return chip(r, x, p, { now: pr[x].cur === p }); }).join('') : '<span class="ftd-none">오는 친구 없어요</span>') + '</div></div>';
+        '<div class="ftd-ph">' + (st.ed && school ? '<button type="button" class="ftd-phe" data-ftd="fse-c-' + p + '" aria-label="' + p + '교시에 오는 친구 고치기"><b>' + p + '교시</b>' + KT().PEN + '</button>' : '<button type="button" class="ftd-pgo" data-ftd="go-' + p + '" aria-label="' + p + '교시 공부 보기"><b>' + p + '교시</b><i aria-hidden="true">›</i></button>') + (isNow ? '<i class="ftd-ptag">지금</i>' : (isNext ? '<i class="ftd-ptag ftd-ptag-next">다음</i>' : '')) + '</div>' + (list.length && G.JMFlagStart.prog(r, list[0], p).h ? '<span class="ftd-tgh">' + esc(G.JMFlagStart.prog(r, list[0], p).h) + '</span>' : '') +
+        '<div class="ftd-chips' + (list.length > 2 ? ' ftd-c2' : '') + (list.length > 6 ? ' ftd-c3' : '') + '">' + (list.length ? list.map(function (x) { return chip(r, x, p, { now: pr[x].cur === p }); }).join('') : '<span class="ftd-none">오는 친구 없어요</span>') + '</div></div>';
     }
     var dateTxt = (at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + DAYS[dow] + '요일';
     var body;
     var whoH = '<span class="ftd-who fbd" role="group" aria-label="친구 화면 열기">' + all(n, []).map(function (x) { return '<button type="button" class="fbd-w" data-ftd="stu-' + x + '" aria-label="' + esc(label(r, x)) + ' 화면 열기">' + charH(r, x) + '</button>'; }).join('') + '</span>';
     var slotsH = '<section class="fbd-mine ftd-slots fbd' + (st.ed ? ' fbd-edit' : '') + '" aria-label="우리 교실 칸"><h3>우리 교실 칸' + (st.ed ? '<small>누르면 바꿔요</small>' : '') + '</h3>' + G.JMFlagSlots.html({ r: r, no: 0, n: G.JMFlagSlots.N, sub: '', ed: st.ed, del: 1, attr: 'data-ftd' }) + '</section>';
-    var ppl = school && !st.offEdit && G.JMFlagStart ? G.JMFlagStart.people(r) : [], now1 = ppl.length && mode === 'now';
-    if (now1) body = G.JMFlagStart.html(r, ppl, st.ed);
+    var vw = school && !st.offEdit ? G.JMFlagStart.view(r) : null, now1 = vw && mode === 'now'; // 탭 두 개: 지금 교시(고른 교시 하나) | 1~6교시 모두
+    if (now1) body = G.JMFlagStart.html(r, vw, st.ed, slotsH);
     else if (st.offEdit) {
       var eh = '';
       for (var q = 1; q <= n; q++) {
@@ -156,9 +138,7 @@
         (G.JMFlagDay ? '<div class="ftd-btns"><button type="button" class="ftd-btn ftd-btn-main" data-ftd="day-mon" data-focus>' + (dow === 6 ? '다음 월요일' : '내일 월요일') + ' 시간표로 보기</button>' +
           (dow === 0 || dow === 6 ? '<button type="button" class="ftd-btn" data-ftd="day-fri">지난 금요일 보기</button>' : '') + '</div>' : '') + '</section>' + slotsH + '</div>';
     } else {
-      body = '<div class="ftd-nowgrid">' + nowHtml(r, n, offs) +
-        slotsH +
-        '<section class="ftd-card ftd-rows" aria-label="오늘 교시별로 오는 친구"><h3>' + (moved() ? '이날' : '오늘') + ' 누가 와요' + whoH + '</h3><div class="ftd-path">' + rowsH + '</div></section></div>';
+      body = '<div class="ftd-two"><section class="ftd-card ftd-rows" aria-label="오늘 교시별로 오는 친구"><h3>' + (moved() ? '이날' : '오늘') + ' 누가 와요' + whoH + '</h3><div class="ftd-path">' + rowsH + '</div>' + moodsHtml(r, n, offs) + '</section>' + slotsH + '</div>';
     }
     var offH = !st.offEdit && school && offs.length && !guest()
       ? '<p class="ftd-offline">' + (moved() ? '이날' : '오늘') + ' 안 와요: ' + offs.map(function (x) { return esc(label(r, x)); }).join(', ') + '</p>' : '';
@@ -166,7 +146,7 @@
     root.innerHTML =
       '<div class="ftd-top">' + KT().backBtn('data-ftd="back"') +
         '<div class="ftd-title"><b>오늘 우리 교실</b>' + dateBar(at, dateTxt, r) + '</div>' +
-        '<div class="ftd-sp fbd">' + (ppl.length ? '<div class="fbd-seg ftd-seg" role="group" aria-label="무엇을 볼까요">' + [['now', ppl[0].soon ? '다음 시간' : '이 시간'], ['day', '오늘 하루']].map(function (x) { return '<button type="button" class="fbd-gb' + ((now1 ? 'now' : 'day') === x[0] ? ' fbd-on' : '') + '" data-ftd="view-' + x[0] + '" aria-pressed="' + ((now1 ? 'now' : 'day') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + (st.flash ? '<span class="ftd-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
+        '<div class="ftd-sp fbd">' + (vw ? '<div class="fbd-seg ftd-seg" role="group" aria-label="무엇을 볼까요">' + [['now', !vw.live ? '교시마다' : vw.l[0].soon ? '다음 시간' : '지금 교시'], ['day', '1~' + pN + '교시 모두']].map(function (x) { return '<button type="button" class="fbd-gb' + ((now1 ? 'now' : 'day') === x[0] ? ' fbd-on' : '') + '" data-ftd="view-' + x[0] + '" aria-pressed="' + ((now1 ? 'now' : 'day') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + (st.flash ? '<span class="ftd-flash" role="status">✓ ' + esc(st.flash) + '</span>' : '') + '</div>' +
         (!st.offEdit && !st.ed && G.JMFlagLesson ? '<button type="button" class="ftd-alt ftd-main" data-ftd="lesson" aria-label="활동 모음 열기">활동 모음</button>' : '') +
         '<span class="fbd">' + (st.offEdit ? '' : KT().editBtn(st.ed, 'data-ftd')) + G.JMFlagTeacher.btn(r) + '</span>' +
         KT().homeBtn('data-ftd="close"') +
@@ -183,6 +163,8 @@
     if (k === 'back') { if (st.offEdit && st.back) { var bk = st.back; close(); bk(); } else if (st.offEdit || st.ed) { st.offEdit = st.ed = false; render(); } else { KT().lock(); close(); } return; } // 고치는 중이면 고치기만 끝, 아니면 상황판으로
     if (k === 'close') { KT().lock(); close(); return; }
     if (k === 'view-now' || k === 'view-day') { mode = k.slice(5); render(); return; }
+    if ((m = /^(per|go)-(\d+)$/.exec(k))) { G.JMFlagStart.pick(r, +m[2]); mode = 'now'; render(); return; }
+    if ((m = /^grp-(\d+)-(\d)$/.exec(k))) { G.JMFlagStart.setGroup(r, +m[1], m[2] === '1'); render(); return; } // 친구마다 따로 / 다 같이
     if (k.slice(0, 4) === 'fst-') { G.JMFlagStart.act(k, { r: r, paint: render, leave: close, back: reopen }); return; }
     if (k.slice(0, 4) === 'fse-') { G.JMFlagStart.edit(k, { r: r, paint: render, leave: close, back: reEdit }); return; } // 보이는 자리에서 바로 고치기
     if (k === 'moods') { close(); G.JMFlagMood.open({ r: r, no: 0, back: reopen }); return; } // 우리 교실 마음 판(js/flag-mood.js)
@@ -209,7 +191,7 @@
     var r = F().room(); if (k.slice(0, 4) === 'fst-') { G.JMFlagStart.act(k, { r: r, paint: render, leave: close, back: reopen, held: true }); return; } // 함께 쓰는 판을 덮는 보상은 선생님이 열어 줘요
     KT().unlock(); st.ed = k === 'edit';
     render();
-    if (k === 'teacher') G.JMFlagTeacher.open({ r: r, no: 0, leave: close, back: reopen, paint: render, slots: function () { mode = 'day'; st.ed = true; render(); } });
+    if (k === 'teacher') G.JMFlagTeacher.open({ r: r, no: 0, leave: close, back: reopen, paint: render, slots: function () { st.ed = true; render(); } });
   }
 
   // 꾹 누르기: 누르는 동안 단추 안이 차오르고(1초), 다 차면 열려요. 짧게 누르면 안내 글만 보여요
@@ -275,7 +257,7 @@
     onKey = function (e) { if (e.key === 'Escape' && !D.querySelector('.fbd-ov')) { e.stopPropagation(); act('back'); } };
     D.addEventListener('keydown', onKey, true);
     render(); KT().hush();
-    var first = root.querySelector('.fst-turn, .ftd-p, .ftd-chip') || root.querySelector('[data-ftd="lesson"]') || root.querySelector('button');
+    var first = root.querySelector('.fst-turn, .ftd-chip') || root.querySelector('[data-ftd="lesson"]') || root.querySelector('button');
     if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
     return true;
   }

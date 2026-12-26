@@ -54,8 +54,8 @@ await pg.evaluate(() => {
   JMFlagToday.open({ view: 'day' });
 });
 const n = (s) => pg.locator(s).count();
-check(await n('.ftd-p-here') === 1 && await n('.ftd-p-go') === 1 && await n('.ftd-row.ftd-next .ftd-chip') === 1, '(a) 지금 1 · 곧 가요 1 · 다음 교시 1');
-check(/3\s*분/.test(await pg.locator('.ftd-p-go').innerText()), '(a) 3분 뒤 가요');
+check(await n('.ftd-row.ftd-next .ftd-chip') === 1, '(a) 다음 교시 1'); await click(pg, '[data-ftd="view-now"]'); await pg.waitForTimeout(500); check(await n('.fst-ln') === 2 && await n('.fst-leave') === 1, '(a) 지금 2 · 그중 곧 가요 1');
+check(/3\s*분/.test(await pg.locator('.fst-leave').innerText()), '(a) 3분 뒤 가요');
 await teach(pg, 'v-guest');
 check(!(await pg.locator('.ftd-wrap').innerText()).match(/보리|다솜|새싹/), '(b) 손님 화면에는 별칭이 없음');
 await teach(pg, 'v-guest'); await teach(pg, 'x');

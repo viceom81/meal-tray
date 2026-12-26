@@ -34,8 +34,8 @@
 .frt-card { min-height: 260px; border-radius: 36px; } .frt-grid { grid-template-columns: repeat(3, minmax(200px, 400px)); gap: 24px; } .frt-nick { font-size: 48px; font-weight: 700; } .frt-q { font-size: 48px; }
 
 /* ───── 오늘 우리 교실 ───── */
-.ftd-wrap { padding: 34px 56px 30px; gap: 18px; }
-.ftd-top { gap: 14px; position: relative; z-index: 3; height: 100px; flex: none; flex-wrap: nowrap; } .ftd-top button { white-space: nowrap; flex: none; } .ftd-title, .ftd-date { flex-wrap: nowrap; white-space: nowrap; } .ftd-title { width: 560px; } .ftd-title .ftd-dnote { position: absolute; left: 226px; top: 100px; margin: 0; padding: 4px 14px; font-size: 20px; border-radius: 99px; }
+.ftd-wrap { padding: 30px 44px 26px; gap: 16px; }
+.ftd-top { gap: 14px; position: relative; z-index: 3; height: 100px; flex: none; flex-wrap: nowrap; } .ftd-top button { white-space: nowrap; flex: none; } .ftd-title, .ftd-date { flex-wrap: nowrap; white-space: nowrap; } .ftd-title { width: 560px; } .ftd-title { position: relative; } .ftd-title .ftd-dnote { position: absolute; left: 330px; top: 8px; margin: 0; padding: 4px 14px; font-size: 20px; border-radius: 99px; }
 .ftd-title { gap: 8px; } .ftd-title b { font-size: 48px; }
 .ftd-date, .ftd-title span { font-size: 22px; font-weight: 500; }
 .ftd-darr, .ftd-dtxt { border: 0; background: transparent; padding: 0 6px; } .ftd-darr { width: 44px; height: 44px; background: var(--ja-fill); color: var(--ja-ink2); font-size: 13px; }
@@ -49,26 +49,12 @@
 
 .ftd-wrap { overflow: hidden; background: linear-gradient(180deg, #EAF4FF, #F3F8F1); }
 .ftd-nowgrid { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) 372px / 820px minmax(0, 1fr); gap: 22px 40px; --g1: #A9D8A0; --g2: #82C28A; }
-/* 지금 여기: 언덕 위에 서 있는 친구들 */
-.ftd-here { position: relative; margin: -152px 0 0 -56px; padding: 152px 40px 22px 56px; border-radius: 0 0 72px 0; overflow: hidden; background: linear-gradient(180deg, #9CD0F5, #D9F0FB); display: flex; flex-direction: column; min-height: 0; }
-.ftd-here > :not(.fbd-scene) { position: relative; } .ftd-here > h3 { margin: 0 0 4px; font-size: 36px; letter-spacing: -.03em; }
-.ftd-ps { flex: 1; min-height: 0; display: flex; justify-content: center; gap: 8px; }
-.ftd-p { position: relative; border: 0; color: inherit; background: none; padding: 0; min-width: 0; }
-.ftd-p-here, .ftd-p-go { flex: 0 1 380px; display: flex; flex-direction: column; min-height: 0; }
-.ftd-p .ftd-ch { flex: 1; width: 100%; height: auto; min-height: 0; } .ftd-p .ftd-ch img, .ftd-p .ftd-ch svg { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-.ftd-ptx { flex: none; align-self: center; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: -6px; padding: 8px 20px; border-radius: 30px; background: #fff; box-shadow: var(--ja-sh); }
-.ftd-p .ftd-nm { font-size: 32px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; } .ftd-ps1 .ftd-nm { font-size: 42px; }
-.ftd-until { display: inline-flex; align-items: center; gap: 10px; } .ftd-until em { font-style: normal; font-size: 23px; color: var(--ja-ink2); } .ftd-until .jmf-plate { font-size: 25px; }
 .ftd-ring { position: relative; width: 66px; height: 66px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .ftd-ring svg { position: absolute; inset: 0; } .ftd-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; } .ftd-ring-b { stroke: rgba(63,127,92,.18); } .ftd-ring-f { stroke: var(--ja-green); }
 .ftd-ring b { font-size: 25px; } .ftd-ring small { font-size: 14px; color: var(--ja-ink2); }
-.ftd-ps3 .ftd-until em, .ftd-ps4 .ftd-until em, .ftd-ps5 .ftd-until em, .ftd-ps6 .ftd-until em, .ftd-ps7 .ftd-until em, .ftd-ps8 .ftd-until em { display: none; } .ftd-ps5 .ftd-ptx, .ftd-ps6 .ftd-ptx, .ftd-ps7 .ftd-ptx, .ftd-ps8 .ftd-ptx { padding: 6px 8px; } .ftd-ps5 .jmf-plate, .ftd-ps6 .jmf-plate, .ftd-ps7 .jmf-plate, .ftd-ps8 .jmf-plate { display: none; }
-.ftd-nobody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; } .ftd-nobody b { font-size: 44px; letter-spacing: -.035em; } .ftd-nobody span { font-size: 32px; }
-.ftd-p-go .ftd-ch { animation: ftdWalk 4s ease-in-out infinite; } @keyframes ftdWalk { 0%, 100% { transform: translateX(-5px) rotate(-3deg); } 50% { transform: translateX(7px) rotate(3deg); } }
-.ftd-p.ftd-away .ftd-ch { opacity: .45; }
-.ftd-moods { flex: none; margin-top: 14px; min-height: 84px; border: 0; border-radius: 30px; background: rgba(255,255,255,.9); padding: 8px 24px; display: flex; align-items: center; gap: 16px; font-size: 25px; color: inherit; } .ftd-moods > span { display: flex; gap: 8px; margin-left: auto; } .ftd-moods .fbd-face { width: 58px; height: 58px; } .ftd-moods i { font-style: normal; font-size: 40px; line-height: 1; color: var(--ja-ink2); }
+.ftd-moods { flex: none; margin-top: 4px; min-height: 76px; border: 0; border-radius: 30px; background: #F4F6F8; padding: 8px 24px; display: flex; align-items: center; gap: 16px; font-size: 25px; color: inherit; } .ftd-moods > span { display: flex; gap: 8px; margin-left: auto; } .ftd-moods .fbd-face { width: 58px; height: 58px; } .ftd-moods i { font-style: normal; font-size: 40px; line-height: 1; color: var(--ja-ink2); }
 /* 오늘 누가 와요: 교시 길 */
-.ftd-wrap .ftd-rows { grid-column: 1 / 3; padding: 20px 30px 22px; border-radius: 40px; display: flex; flex-direction: column; gap: 10px; min-height: 0; } .ftd-rows h3 { margin: 0; font-size: 32px; letter-spacing: -.03em; display: flex; align-items: center; justify-content: space-between; } .ftd-rows .fbd-w { width: 64px; height: 64px; background: #F1F3F6; }
+.ftd-wrap .ftd-rows { padding: 20px 30px 22px; border-radius: 40px; display: flex; flex-direction: column; gap: 10px; min-height: 0; } .ftd-rows h3 { margin: 0; font-size: 32px; letter-spacing: -.03em; display: flex; align-items: center; justify-content: space-between; } .ftd-rows .fbd-w { width: 64px; height: 64px; background: #F1F3F6; }
 .ftd-path { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
 .ftd-path .ftd-row { background: #F4F6F8; border: 0; border-radius: 28px; padding: 10px 12px; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .ftd-path .ftd-row.ftd-now { background: #CBEBD3; box-shadow: inset 0 0 0 5px var(--ja-green); } .ftd-path .ftd-row.ftd-next { background: #DCE9FA; } .ftd-path .ftd-empty { background: none; box-shadow: inset 0 0 0 3px #E8EAEE; }
@@ -79,8 +65,20 @@
 .ftd-path .ftd-none { margin: auto; font-size: 21px; font-weight: 500; text-align: center; }
 .ftd-offbtn { border: 0; box-shadow: none; background: #F3F4F6; }
 .ftd-done { color: #D9A441; }
-@media (prefers-reduced-motion: reduce) { .ftd-p-go .ftd-ch { animation: none; } }
 /* 무대(#ui)는 폰에서도 1920×1080 그대로 그려 통째로 줄여요 — flag-today.css 의 좁은 화면 규칙을 되돌려요 */
 .ftd-wrap .ftd-date, .ftd-wrap .ftd-title span, .ftd-wrap .ftd-dnote, .ftd-wrap .ftd-dtoday { font-family: var(--jf) !important; }
 /* 설정 창에 「뒤로」가 있으면 아래 큰 「닫기」는 겹치니 숨겨요(처음 설정하는 교실은 그대로 보여요) */
 html:has(.fsu-wrap .jmf-nback) .ms-close { display: none !important; }
+
+/* 두 탭이 함께 쓰는 틀: 왼쪽은 공부, 오른쪽은 늘 같은 자리에 우리 교실 칸(js/flag-today.js) */
+.ftd-two { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 236px; gap: 22px; } .ftd-two > .fst, .ftd-two > .ftd-card { min-height: 0; min-width: 0; }
+.ftd-two .ftd-slots { display: flex; flex-direction: column; gap: 10px; min-height: 0; } .ftd-two .ftd-slots > h3 { flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; font-size: 26px; text-align: center; } .ftd-two .ftd-slots > h3 small { font-size: 21px; font-weight: 500; } .ftd-two .ftd-slots > h3 .fbd-pill { min-height: 56px; font-size: 22px; }
+.ftd-two .fbd-sl { grid-template: repeat(6, minmax(0, 1fr)) / minmax(0, 1fr); grid-auto-rows: 0; gap: 12px; } .ftd-two .fbd-s { border-radius: 30px !important; } .ftd-two .fbd-stx { left: 20px; top: 0; bottom: 0; right: 92px; display: flex; flex-direction: column; justify-content: center; } .ftd-two .fbd-stx b { max-width: none !important; font-size: 27px; } .ftd-two .fbd-s small { font-size: 18px; } .ftd-two .fbd-s .fbd-ic { right: 12px; bottom: 16%; width: 74px; height: 68%; }
+.ftd-two .fbd-s.fbd-add { font-size: 22px; } .ftd-two .fbd-s.fbd-add::before { font-size: 36px; }
+.ftd-two .fbd-edit .fbd-stx { top: 12px; bottom: auto; right: 56px; } .ftd-two .fbd-edit .fbd-s .fbd-ic { right: 14px; bottom: 8px; width: 60px; height: 44%; } .ftd-two .fbd-edit .fbd-chg { top: 8px; right: 8px; width: 38px; height: 38px; } .ftd-two .fbd-edit .fbd-stx b { font-size: 24px; } .ftd-two .fbd-del { left: 12px !important; bottom: 10px !important; min-height: 48px !important; padding: 0 18px !important; font-size: 21px !important; }
+/* 1~6교시 모두: 교시가 세로 칸, 친구마다 몇 단계 했는지 */
+.ftd-two .ftd-path .ftd-row { padding: 14px 10px 12px; gap: 10px; } .ftd-two .ftd-chips { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 8px; } .ftd-two .ftd-chips.ftd-c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ftd-two .ftd-chips.ftd-c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ftd-two .ftd-path .ftd-chip { gap: 4px; padding: 6px 2px; } .ftd-two .ftd-path .ftd-chip .ftd-ch { max-height: 300px; } .ftd-two .ftd-path .ftd-chip > img { width: 52px; height: 52px; } .ftd-two .ftd-path .ftd-c2 .ftd-chip > img { width: 40px; height: 40px; top: -4px; right: -2px; }
+.ftd-wrap .ftd-pgo { display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 20px 0 24px; border: 0; border-radius: 99px; background: #fff; color: inherit; box-shadow: var(--f-sh-sm); } .ftd-pgo i { font-style: normal; font-size: 34px; line-height: 1; margin-top: -4px; color: var(--ja-ink2); }
+.ftd-pg { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 30px; align-items: center; } .ftd-pg i { width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #B9BFCA; } .ftd-pg i.ftd-on { background: var(--ja-green); box-shadow: none; } .ftd-full { color: #D9A441; font-size: 32px; line-height: 1; }
+.ftd-tgh { align-self: center; max-width: 100%; padding: 2px 14px; border-radius: 99px; background: #FFF3D1; font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
