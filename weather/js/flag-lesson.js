@@ -28,9 +28,9 @@
 
   function open(o) {
     o = o || {}; var r = KT.room(); if (!r) return false;
-    var no = o.no || 0;
-    function again() { open({ back: o.back, no: no }); }
-    var S = KT.screen({ title: '수업', back: o.back, cls: 'jml-home', onAct: function (k) {
+    var no = o.no || 0, mine = no && !o.ask; // 친구 화면에서 열면 그 친구로 바로 해요(누구인지 다시 묻지 않아요)
+    function again() { open({ back: o.back, no: no, ask: !mine }); }
+    var S = KT.screen({ title: mine && !KT.view().guest ? KT.label(r, no) + '의 수업' : '수업', back: o.back, cls: 'jml-home', onAct: function (k) {
       if (k[0] === 'w') { no = +k.slice(1); paint(); return; }
       if (k === 'plan') { S.close(); G.JMFlagPlan.open({ back: again }); return; }
       var id = k.slice(2);
@@ -39,10 +39,10 @@
       else if (id === 'choice' || id === 'ft' || id === 'steps') G.JMFlagTools.open(id, no ? r : null, no, { back: again });
       else act(id, { no: no, back: again });
     } });
-    S.tools('<button type="button" class="jmf-pill jmf-main" data-k="plan">수업 순서대로 하기</button>');
+    if (!mine) S.tools('<button type="button" class="jmf-pill jmf-main" data-k="plan">수업 순서대로 하기</button>');
     function paint() {
-      S.body.innerHTML = whoBar(r, no, 'w') + '<div class="jml-groups">' + HOME.map(function (g) {
-        return '<section class="jml-g jml-g' + g[1].length + '"><h3>' + g[0] + '</h3><div>' + g[1].map(function (x) { return '<button type="button" class="jmf-card jml-tile" data-k="a-' + x[0] + '">' + A.icon(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>';
+      S.body.innerHTML = (mine ? '' : whoBar(r, no, 'w')) + '<div class="jml-groups">' + HOME.map(function (g) {
+        return '<section class="jml-g jml-g' + g[1].length + '"><h3>' + g[0] + '</h3><div>' + g[1].filter(function (x) { return !mine || x[0] !== 'split'; }).map(function (x) { return '<button type="button" class="jmf-card jml-tile" data-k="a-' + x[0] + '">' + A.icon(x[0]) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div></section>';
       }).join('') + '</div>';
     }
     paint(); return true;
@@ -66,7 +66,7 @@
     }
     function go() {
       if (end) end(); tools();
-      S.body.innerHTML = (id === 'ready' ? whoBar(r, no, 'w') : '') + '<div class="jmf-card jml-stage"></div>';
+      S.body.innerHTML = (id === 'ready' && !o.no ? whoBar(r, no, 'w') : '') + '<div class="jmf-card jml-stage"></div>';
       end = A.mount(id, S.body.lastElementChild, { r: r, no: no, lvl: lvl });
     }
     function editor() {
@@ -89,9 +89,10 @@
     var sv = KT.data().split || {}, n = sv.n === 3 ? 3 : 2, p = [], live = [], timer = 0, on = false, S;
     // 지금 여기 있는 친구부터 칸에 앉혀요
     var here = people(r).filter(function (i) { var k = KT.stateOf(r, i).k; return (k === 'here' || k === 'go') && !KT.off(r, i) && !KT.away(r, i); });
+    if (o.no) here = [o.no].concat(here.filter(function (i) { return i !== o.no; })); // 친구 화면에서 열면 첫 칸은 그 친구
     for (var i = 0; i < 3; i++) {
       var q = (sv.p || [])[i] || {};
-      p.push({ no: here[i] || (q.no <= KT.count(r) ? q.no : 0) || 0, a: SPLIT_ACTS.indexOf(q.a) >= 0 ? q.a : ['teach', 'words', 'count'][i], m: MIN.indexOf(q.m) >= 0 ? q.m : 10 });
+      p.push({ no: here[i] || (q.no <= KT.count(r) && !(i && q.no === o.no) ? q.no : 0) || 0, a: SPLIT_ACTS.indexOf(q.a) >= 0 ? q.a : ['teach', 'words', 'count'][i], m: MIN.indexOf(q.m) >= 0 ? q.m : 10 });
     }
     S = KT.screen({ title: '따로 또 같이', back: o.back, cls: 'jml-split', onAct: onAct, onClose: stop });
     function stop() { clearInterval(timer); live.forEach(function (x) { if (x.end) x.end(); }); live = []; on = false; }

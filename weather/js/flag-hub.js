@@ -81,7 +81,8 @@
     var n = f.count(r), who = '', own = g ? '친구의 칸' : esc(nm) + '의 칸', slot = hub.ed === 'slot', wk = hub.tab === 'week';
     for (var i = 1; i <= n; i++) who += '<button type="button" class="fbd-w" data-fhb="who-' + i + '" aria-label="' + esc(KT.label(r, i)) + (i === no ? ', 지금 화면' : ' 화면으로 바꾸기') + '"' + (i === no ? ' aria-current="true"' : '') + '>' + fs.charHtml(r, i) + '</button>';
     return '<div class="fbd-hd">' + KT.backBtn('data-fhb="back"') + '<h2>' + (g ? '친구' : esc(nm)) + '의 하루<small>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + DAYS[d.getDay()] + '요일</small></h2><span class="fbd-sp"></span>' +
-        '<div class="fbd-who" role="group" aria-label="다른 친구">' + who + '</div>' +
+        (hub.ed ? '<div class="fbd-who" role="group" aria-label="다른 친구">' + who + '</div>' : '') + // 선생님이 고치는 동안만: 아이 화면에서는 누구인지 다시 묻지 않아요
+        
         G.JMFlagTeacher.btn(r) + KT.homeBtn('data-fhb="close"') + '</div>' +
       '<div class="fbd-g' + (wk ? ' fbd-week' : '') + '">' + meHtml(r, no, d, g, aw, fs) +
         (wk ? weekHtml(r, no, d) : '<section class="fbd-mine' + (slot ? ' fbd-edit' : '') + '" aria-label="' + own + '"><h3>' + own + edBtn('slot', slot) + '</h3>' + G.JMFlagSlots.html({ r: r, no: no, n: { 1: 2, 2: 4, 3: 6 }[lvl], sub: cur ? G.JMFlagDayTT.subject(r, no, cur, d) : '', ed: slot, attr: 'data-fhb' }) + '</section>' +
@@ -212,7 +213,7 @@
     if (k === 'back') { if (hub.ed) { hub.ed = ''; render(); return; } k = 'class'; } // 고치는 중이면 고치기 끝, 아니면 우리 교실로
     if (k === 'wk-prev' || k === 'wk-next') { hub.wk = Math.max(-4, Math.min(4, (hub.wk || 0) + (k === 'wk-next' ? 1 : -1))); render(); return; }
     if ((m = /^td-(\d+)$/.exec(k))) { toggleDone(hub.r, hub.no, +m[1]); hub.focus = false; render(); hub.focus = true; return; }
-    if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', tab: hub.tab, wk: hub.wk, ed: '' }; render(); } return; }
+    if ((m = /^who-(\d+)$/.exec(k))) { var no = +m[1]; if (no !== hub.no) { fs.select(hub.r, no); try { f.renderStrip(); } catch (e) {} hub = { r: hub.r, no: no, view: 'home', tab: hub.tab, wk: hub.wk, ed: hub.ed }; render(); } return; }
     if (k === 'away') { setAway(!awayOn()); render(); return; }
     if (k === 'routine' && G.JMFlagRoutine) { var rr = hub.r, rn = hub.no; close(); G.JMFlagRoutine.open(rr, rn); return; } // 오늘 일과(js/flag-routine.js)
     if (k === 'class') { close(); if (G.JMFlagToday) G.JMFlagToday.open(); return; }
