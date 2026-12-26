@@ -127,4 +127,3 @@ html.jmf-calm .fbd *, html.jmf-calm .fbd-cloud { animation: none !important; }
 /* 칸 빼기(고치는 동안만) */
 .fbd-sw { position: relative; display: grid; min-height: 0; } .fbd-sw > .fbd-s { min-width: 0; } .fbd .fbd-del { position: absolute; left: 14px; bottom: 14px; z-index: 2; min-height: 64px; padding: 0 24px; border-radius: 99px; background: #fff; color: #A3261B; box-shadow: 0 0 0 3px #E3A7A1; font-size: 24px; font-weight: 700; }
 .fbd-mine > h3 > small { font-size: 24px; font-weight: 500; color: var(--ja-blue); }
-.ftd-slots > h3 { min-height: 72px; }

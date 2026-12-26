@@ -107,3 +107,8 @@ html.jmf-calm .fst *, html.jmf-calm .fst-ov * { animation: none !important; } ht
 /* 친구 화면: 지금이 아닌 교시의 공부 · 교시 고르기 */
 .fbd-has .fst-look { grid-template-columns: auto minmax(0, 1fr) 330px; } .fst-ps { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 8px; } .fbd .fst-ps .fbd-pill { min-height: 62px; padding: 0 20px; font-size: 25px; background: #F1F3F6; box-shadow: none; } .fbd .fst-ps .fbd-pill.fbd-on { background: #1D1D1F; }
 .fbd .fst-set1 { min-height: 120px; font-size: 32px; position: relative; overflow: hidden; }
+
+/* 이름과 캐릭터 바꾸기 */
+.fbd .fbd-mee:has(+ .fbd-men) { top: calc(46% + 86px); } .fbd .fbd-hpen { width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; background: none; display: grid; place-items: center; } .fbd-hpen > .jmf-pen { width: 46px; height: 46px; padding: 9px; border-radius: 50%; background: var(--ja-blue); color: #fff; }
+.fst-ch30 .fst-pick { display: grid; grid-template-columns: repeat(10, 1fr); gap: 12px; padding: 4px 0; } .fst-ch30 .fst-b { width: auto; padding: 10px 4px; border-radius: 26px; gap: 4px; } .fst-ch30 .fst-b span { width: 100px; height: 124px; } .fst-ch30 .fst-b b { font-size: 24px; white-space: nowrap; } .fbd .fst-ch30 .fst-b.fbd-on, .fbd.fst-ch30 .fst-b.fbd-on { box-shadow: inset 0 0 0 5px var(--ja-blue); }
+.fst-ch30 .fbd-own input { font-size: 34px; min-height: 76px; } .fbd.fst-ch30 .fbd-own .fbd-pill { min-height: 76px; } .fbd.fst-ch30 .fbd-own .fbd-pill.fbd-on { background: var(--ja-blue); color: #fff; } .fst-ch30 p { font-size: 24px; }
