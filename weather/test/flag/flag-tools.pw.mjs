@@ -60,9 +60,9 @@ await pg.evaluate(() => {
   window.JMFlagHub.open(r, 1);
 });
 await pg.waitForTimeout(500);
-check(await pg.locator('.fhb-tool').count() === 5, '(a) 학습 화면 아래 수업·도구 줄 5개');
-await pg.screenshot({ path: OUT + '/1-학습화면_도구줄.png' });
-await click(pg, '[data-fhb="tool-choice"]');
+check(await pg.locator('.fbd-s').count() === 2, '(a) 수준 1 학생 화면의 칸 2개');
+await pg.screenshot({ path: OUT + '/1-학생화면.png' });
+await pg.evaluate(() => { window.JMFlagHub.close(); window.JMFlagTools.open('choice', window.JMFlag.rooms()[0], 1); }); await pg.waitForTimeout(300);
 check(await pg.locator('.ftl-wrap').count() === 1 && await pg.locator('.fhb-wrap').count() === 0, '(a) 고르기판이 열리고 학습 화면은 닫혀요');
 check(await pg.locator('.ftl-cc').count() === 2, '(b) 수준 1: 카드 2장');
 await pg.screenshot({ path: OUT + '/2-고르기판_수준1.png' });

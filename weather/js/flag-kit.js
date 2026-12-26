@@ -69,7 +69,7 @@
 
   function data() { var o = rd(K); return o && typeof o === 'object' ? o : {}; }
   function put(fn) { var o = data(); fn(o); wr(K, Object.keys(o).length ? o : null); }
-  function view() { var v = data().view || {}; return { guest: !!v.guest, calm: !!v.calm }; }
+  function view() { var v = data().view || {}; return { guest: !!v.guest, calm: !!v.calm, nomood: !!v.nomood }; }
   function setView(k, on) {
     put(function (o) { var v = o.view || {}; if (on) v[k] = 1; else delete v[k]; if (Object.keys(v).length) o.view = v; else delete o.view; });
     paintView();
@@ -81,11 +81,15 @@
   /** 화면에 보일 이름. 손님 화면이면 별칭 대신 「친구」 */
   function label(r, no) { if (view().guest) return '친구'; var fs = FS(); return fs && fs.label ? fs.label(r, no) : no + '번 친구'; }
   function charH(r, no) { var fs = FS(), f = F(); return fs && fs.charHtml ? fs.charHtml(r, no) : (f && f.charSvg ? f.charSvg(no) : ''); }
+  /** 친구마다 자기 색(캐릭터 번호로 정해요) — 화면 바탕 0~5 */
+  function theme(r, no) { var fs = FS(); return no ? ((fs && fs.chOf ? fs.chOf(r, no) : no) - 1) % 6 : 2; }
   function grade(r, no) { var f = F(), s = f && f.stu ? f.stu(r, no) : null; return s ? s.g : 0; }
   function visits(r, no, dow) { var fs = FS(), v = fs && fs.visit ? fs.visit(r, no) || {} : {}; return v[dow] || v[String(dow)] || []; }
+  /** 그날 이 교실에 오는 교시(「오늘만」 바꾼 것이 있으면 그것) */
+  function visitsOn(r, no, d) { var fs = FS(); return fs && fs.visitOn ? fs.visitOn(r, no, d) : visits(r, no, d.getDay()); }
   function bell() { return (G.WEATHER_CONFIG && G.WEATHER_CONFIG.bell) || {}; }
   function rows(r, no, d) { return rowsFor(bell(), grade(r, no), d || now()); }
-  function staysOf(r, no, d) { d = d || now(); var w = d.getDay(); return w < 1 || w > 5 ? [] : stays(rows(r, no, d), visits(r, no, w)); }
+  function staysOf(r, no, d) { d = d || now(); var w = d.getDay(); return w < 1 || w > 5 ? [] : stays(rows(r, no, d), visitsOn(r, no, d)); }
   function stateOf(r, no, d) { d = d || now(); return state(staysOf(r, no, d), mins(d)); }
   /** 이 친구의 종으로 본 지금 교시·다음 교시·점심 */
   function periodOf(r, no, d) {
@@ -133,6 +137,34 @@
     }, function () { return null; });
   }
 
+  // ───── 반 명패(「우리 반」·「이 교실」 표시) ─────
+  // 배봉초는 복도 명판(js/baebong-plate.js), 다른 학교는 흰 판 + 초록 띠 글씨 명패. sp: 이 교실이면 교실 이름, 아니면 그 친구 반 이름
+  var plates = {};
+  function plateName(r, no, sp) { var f = F(), s = f && f.stu ? f.stu(r, no) : null; return sp ? r : (s ? s.g + '학년 ' + s.c + '반' : '우리 반'); }
+  function plate(r, no, sp) {
+    var t = plateName(r, no, sp), BP = G.JMBaebongPlate, k = (BP ? 'b|' : 'n|') + t;
+    if (!plates[k]) {
+      if (BP) plates[k] = BP.svg(t, 'jmf-plsvg');
+      else {
+        var w = t.split(' '), l = w.length > 1 ? [w[0], w.slice(1).join(' ')] : t.length > 4 ? [t.slice(0, Math.ceil(t.length / 2)), t.slice(Math.ceil(t.length / 2))] : [t], fs = Math.min(64, 172 / Math.max(l[0].length, (l[1] || '').length));
+        plates[k] = '<svg class="jmf-plsvg" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><rect width="200" height="200" fill="#64A048"/><path d="M0 0H176V186H0z" fill="#fff"/>' +
+          l.map(function (x, i) { return '<text x="88" y="' + (l.length > 1 ? 80 + i * 70 : 115) + '" text-anchor="middle" font-size="' + fs.toFixed(0) + '" font-weight="700" fill="#1A1A1A">' + esc(x) + '</text>'; }).join('') + '</svg>';
+      }
+    }
+    return '<span class="jmf-plate ' + (sp ? 'jmf-pl-sp' : 'jmf-pl-gn') + '" role="img" aria-label="' + (sp ? '이 교실' : '우리 반') + ', ' + esc(t) + '">' + plates[k] + '</span>';
+  }
+
+  // ───── 「뒤로」·「상황판」 단추(모든 특수학급 화면 같은 자리·같은 모양) ─────
+  // 뒤로 = 바로 앞 화면. 상황판 = 처음 화면(집 그림). data-back 은 기기 뒤로 가기(js/back-nav.js)도 눌러 줘요
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var HOUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v9.5h12V10M10 19.5v-5h4v5"/></svg>';
+  function backBtn(attr) { return '<button type="button" class="jmf-nav jmf-nback" data-back ' + attr + ' aria-label="뒤로, 바로 앞 화면으로">' + CHEV + '<span>뒤로</span></button>'; }
+  function homeBtn(attr) { return '<button type="button" class="jmf-nav jmf-nhome" ' + attr + ' aria-label="상황판 처음 화면으로">' + HOUSE + '<span>상황판</span></button>'; }
+  if (G.JMWin) JMWin.register({ name: '특수학급 화면', root: '.fhb-wrap, .ftd-wrap, .frt-wrap, .ftl-wrap, .jmf, .fbd-ov, .fsu-wrap', bottom: false, close: function (el) {
+    var b = el.querySelector('[data-back]') || el.querySelector('.jmf-nhome, .fsu-x'); if (!b) return false; b.click(); return true;
+  } });
+  function today() { if (G.JMFlagToday) G.JMFlagToday.open(); }
+
   // ───── 한 화면 틀 ─────
   // 크기 단위 --u: 1920×1080 칠판에서 1px. 칸(따로 또 같이)·폰에서는 그 칸 크기에 맞게 줄어요.
   function fit(el, w, h) {
@@ -141,18 +173,17 @@
     if (G.ResizeObserver) { ro = new G.ResizeObserver(m); ro.observe(el); }
     return function () { if (ro) ro.disconnect(); };
   }
-  var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   /**
    * 화면 하나 열기 → { el, body, title(t), close() }
-   *   o = { title, name(읽어 주는 이름), cls, tools(오른쪽 단추 html), back(뒤로 갈 때), onAct(key, el), onClose }
+   *   o = { title, name(읽어 주는 이름), cls, tools(오른쪽 단추 html), back(뒤로 갈 때 · 없으면 「오늘 우리 교실」로), onAct(key, el), onClose }
    *   단추: data-k="…" 는 누르면, data-hold="…" 는 꾹(1.2초) 눌러야 onAct 로 와요. 키보드는 Enter 로 바로 돼요.
    */
   function screen(o) {
     try { if (B().closeModal && B().modalName && B().modalName()) B().closeModal(); } catch (e) {}
     var el = D.createElement('div'), prev = D.activeElement, holdT = 0, held = false, dead = false;
     el.className = 'jmf ' + (o.cls || ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.name || o.title);
-    el.innerHTML = '<header class="jmf-top">' + (o.back ? '<button type="button" class="jmf-pill jmf-back" data-k="__back" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>뒤로</span></button>' : '') +
-      '<h2 class="jmf-title"></h2><div class="jmf-tools">' + (o.tools || '') + '</div><button type="button" class="jmf-x" data-k="__close" aria-label="닫기">' + X + '</button></header><main class="jmf-body"></main>';
+    el.innerHTML = '<header class="jmf-top">' + backBtn('data-k="__back"') +
+      '<h2 class="jmf-title"></h2><div class="jmf-tools">' + (o.tools || '') + '</div>' + homeBtn('data-k="__close"') + '</header><main class="jmf-body"></main>';
     var S = { el: el, body: el.lastElementChild, title: function (t) { el.querySelector('.jmf-title').textContent = t; }, tools: function (h) { el.querySelector('.jmf-tools').innerHTML = h; }, close: close };
     S.title(o.title);
     function cancel() { clearTimeout(holdT); var h = el.querySelector('.jmf-holding'); if (h) h.classList.remove('jmf-holding'); }
@@ -163,10 +194,10 @@
     }
     function run(k, b) {
       if (k === '__close') { close(); return; }
-      if (k === '__back') { var bk = o.back; close(); bk(); return; }
+      if (k === '__back') { close(); (o.back || today)(); return; }
       if (o.onAct) o.onAct(k, b);
     }
-    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); run(o.back ? '__back' : '__close'); } }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); run('__back'); } }
     el.addEventListener('click', function (e) {
       var h = e.target.closest('[data-hold]');
       if (h) { if (held) held = false; else toast('선생님 단추예요. 꾹 눌러 주세요'); return; }
@@ -197,8 +228,8 @@
   G.JMFlagKit = {
     core: core, F: F, FS: FS, rd: rd, wr: wr, esc: esc, now: now, realNow: realNow, ymd: ymd, mins: mins, hm: hm,
     data: data, put: put, view: view, setView: setView, paintView: paintView,
-    room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
-    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, fit: fit, screen: screen, toast: toast
+    room: room, count: count, label: label, charH: charH, grade: grade, visits: visits, visitsOn: visitsOn, plate: plate, plateName: plateName, rows: rows, staysOf: staysOf, stateOf: stateOf, periodOf: periodOf,
+    level: level, away: away, setAway: setAway, off: off, week: week, chime: chime, say: say, backBtn: backBtn, homeBtn: homeBtn, theme: theme, fit: fit, screen: screen, toast: toast
   };
   paintView();
   G.addEventListener('jm-class-change', paintView);

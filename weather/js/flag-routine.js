@@ -12,7 +12,7 @@
  * 선생님 기록: 마지막 화면의 「선생님 기록」을 꾹 누르면 단계마다 도움 정도 5점(5 지시만 ~ 1 대부분 오답)을 누르고 1주 표를 봐요.
  *   틀린 횟수로 점수를 미리 골라 두지만(0번→5, 1번→3, 2번 넘게→2), 선생님이 눌러야 저장돼요.
  * 저장(이 기기에만): jm-weather.flag.routine = { d: { "YYYYMMDD|방|번호": { m: 마음, done: 1, err: {단계: 횟수}, help: {단계: 1~5} } },
- *                                               star: { "방|번호": 0~4 }, prize: { "방|번호": 보상 번호 } }  — 14일 지난 기록은 지워요.
+ *                                               star: { "방|번호": 0~4 }, prize: { "방|번호": 보상 번호 } }  — 14일 지난 기록은 지우고, 마음(m)만 한 학기 두어요.
  *   이름·별칭은 저장하지 않아요(번호만). 소리 안내에는 별칭을 넣지 않아요(「안녕!」, 「기뻐요」처럼 낱말만). 인터넷 요청은 없어요.
  * 움직임: 지금 단계 그림만 천천히 살랑(3초에 한 번), 별은 한 번 톡 · prefers-reduced-motion 이면 멈춰요. 깜빡임 없음.
  * API: window.JMFlagRoutine { open(r, no) → true|false, close(), doneToday(r, no), mood(r, no), stars(r, no) }
@@ -23,7 +23,6 @@
   var K = 'jm-weather.flag.routine', K_HUB = 'jm-weather.flag.hub';
   var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var HOLD = 1200, STAR_N = 5;
-  var X_SVG = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#1C3554" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
 
   function F() { return G.JMFlag || null; }
   function FS() { return G.JMFlagStudent || null; }
@@ -41,13 +40,18 @@
   function course() { try { var t = T(); return (t.COURSES && t.COURSES[0] && t.COURSES[0].id) || '초등'; } catch (e) { return '초등'; } }
   function label(r, no) { var fs = FS(); return fs && fs.label ? fs.label(r, no) : (no + '번 친구'); }
   function charH(r, no) { var fs = FS(), f = F(); return fs && fs.charHtml ? fs.charHtml(r, no) : (f && f.charSvg ? f.charSvg(no) : ''); }
-  function visit(r, no) { var fs = FS(); return fs && fs.visit ? (fs.visit(r, no) || {}) : {}; }
+  function visitOn(r, no) { return G.JMFlagKit ? G.JMFlagKit.visitsOn(r, no, nowD()) : []; }
 
   // ───── 저장 ─────
+  function semStart(t) { var y = t.getFullYear(), md = (t.getMonth() + 1) * 100 + t.getDate(); return md >= 816 ? y + '0816' : md >= 301 ? y + '0301' : (y - 1) + '0816'; }
   function data() { var o = rd(K) || {}; return { d: o.d || {}, star: o.star || {}, prize: o.prize || {} }; }
   function put(o) {
-    var lim = ymd(new Date(nowD().getFullYear(), nowD().getMonth(), nowD().getDate() - 14));
-    Object.keys(o.d).forEach(function (k) { if (k.slice(0, 8) < lim) delete o.d[k]; });
+    // 일과 기록은 14일, 마음은 한 학기(1학기 3/1~ · 2학기 8/16~) 동안 두고 지워요. 「보는 날」을 바꿔도 진짜 오늘로 셈해요
+    var t = G.JMFlagKit ? G.JMFlagKit.realNow() : nowD(), lim = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 14)), sem = semStart(t);
+    Object.keys(o.d).forEach(function (k) {
+      var y = k.slice(0, 8), v = o.d[k]; if (y >= lim) return;
+      if (y < sem || !v.m) delete o.d[k]; else { o.d[k] = { m: v.m }; if (v.y != null) o.d[k].y = v.y; }
+    });
     var empty = !Object.keys(o.d).length && !Object.keys(o.star).length && !Object.keys(o.prize).length;
     wr(K, empty ? null : o);
   }
@@ -132,12 +136,12 @@
     } catch (e) {}
     return out;
   }
-  function placeAt(p) { var v = visit(rt.r, rt.no), d = nowD().getDay(); return (v[d] || v[String(d)] || []).indexOf(p) >= 0 ? 'sp' : 'gn'; }
+  function placeAt(p) { return visitOn(rt.r, rt.no).indexOf(p) >= 0 ? 'sp' : 'gn'; }
   function friendsHere() { // 오늘 같은 교시에 이 교실에 오는 다른 친구(없으면 이 교실 친구 모두)
-    var f = F(), n = f.count(rt.r), p = periodInfo().p, d = nowD().getDay(), same = [], all = [];
+    var f = F(), n = f.count(rt.r), p = periodInfo().p, same = [], all = [];
     for (var i = 1; i <= n; i++) {
       if (i === rt.no) continue; all.push(i);
-      var v = visit(rt.r, i); if (p && (v[d] || v[String(d)] || []).indexOf(p) >= 0) same.push(i);
+      if (p && visitOn(rt.r, i).indexOf(p) >= 0) same.push(i);
     }
     return same.length ? same : all;
   }
@@ -148,9 +152,9 @@
       var st = i < cur ? ' frt-done' : (i === cur ? ' frt-cur' : '');
       h += '<li class="frt-st' + st + '" aria-current="' + (i === cur ? 'step' : 'false') + '"><span class="frt-sti">' + s.ic + (i < cur ? '<i class="frt-ck" aria-hidden="true">✓</i>' : '') + '</span><span class="frt-stt">' + s.t + '</span></li>';
     });
-    return '<div class="frt-top"><div class="frt-me">' + charH(rt.r, rt.no) + '<b>' + esc(label(rt.r, rt.no)) + '</b></div>' +
+    return '<div class="frt-top">' + G.JMFlagKit.backBtn('data-frt="back"') + '<div class="frt-me">' + charH(rt.r, rt.no) + '<b>' + esc(label(rt.r, rt.no)) + '</b></div>' +
       '<ol class="frt-steps" aria-label="오늘 일과 순서">' + h + '</ol>' +
-      '<button type="button" class="frt-x" data-frt="close" aria-label="닫기">' + X_SVG + '</button></div>';
+      G.JMFlagKit.homeBtn('data-frt="close"') + '</div>';
   }
   function navBar(canNext) {
     return '<div class="frt-nav">' +
@@ -298,6 +302,7 @@
     var ss = steps();
     rt.msg = '';
     if (k === 'close') { close(); return; }
+    if (k === 'back') { if (rt.rec) { rt.rec = false; render(); return; } k = 'hub'; } // 뒤로: 기록 화면이면 일과로, 아니면 그 친구 화면으로
     if (k === 'prev') { if (rt.step > 0) rt.step--; render(); return; }
     if (k === 'next') {
       if (rt.step < ss.length - 1) { rt.step++; if (ss[rt.step].id === 'star') finish(); }
@@ -309,8 +314,8 @@
       else { rt.wrong = (rt.wrong || []).concat([who]); bump('find'); rt.msg = '다시 찾아봐요'; say('다시 찾아봐요'); }
       render(); return;
     }
-    if ((m = /^mood-(\w+)$/.exec(k)) && MOODS[m[1]]) { var mk = m[1]; putDay(rt.r, rt.no, function (v) { v.m = mk; }); rt.why = null; say(MOODS[mk].t); render(); return; }
-    if ((m = /^why-(\d)$/.exec(k))) { rt.why = +m[1]; render(); return; }
+    if ((m = /^mood-(\w+)$/.exec(k)) && MOODS[m[1]]) { var mk = m[1]; putDay(rt.r, rt.no, function (v) { v.m = mk; delete v.y; }); rt.why = null; say(MOODS[mk].t); render(); return; }
+    if ((m = /^why-(\d)$/.exec(k))) { rt.why = +m[1]; putDay(rt.r, rt.no, function (v) { v.y = rt.why; }); render(); return; }
     if ((m = /^hi-(\d+|t)$/.exec(k))) { rt.hi = m[1] === 't' ? -1 : +m[1]; markTry('hi'); say(HI_WORDS[rt.hiw || 0]); render(); return; }
     if ((m = /^hiw-(\d)$/.exec(k))) { rt.hiw = +m[1]; say(HI_WORDS[rt.hiw]); render(); return; }
     if ((m = /^when-(sp|gn)$/.exec(k))) {
@@ -341,6 +346,7 @@
     try { fs.select(r, no); f.renderStrip(); } catch (e) {}
     var dd = day(r, no);
     rt = { r: r, no: no, lvl: level(r, no), step: 0, found: false, wrong: [], hi: 0, hiw: 0, msg: '', why: null, whenAns: '', rec: false };
+    if (dd.y != null) rt.why = dd.y;
     if (dd.done) { rt.found = true; rt.step = steps().length - 1; } // 오늘 이미 했으면 별 화면부터(다시 하려면 「앞으로」)
     root = D.createElement('div'); root.className = 'frt-wrap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '오늘 일과');
     root.addEventListener('click', function (e) {
@@ -358,7 +364,7 @@
     ['pointerup', 'pointercancel'].forEach(function (ev) { root.addEventListener(ev, cancelHold); });
     root.addEventListener('keydown', function (e) { var b = e.target.closest && e.target.closest('[data-hold]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (rt) { rt.rec = true; render(); } } });
     (D.getElementById('ui') || D.body).appendChild(root);
-    onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); if (rt && rt.rec) { rt.rec = false; render(); } else close(); } };
+    onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); if (rt) act('back'); } };
     D.addEventListener('keydown', onKey, true);
     render();
     return true;
@@ -367,7 +373,15 @@
   G.JMFlagRoutine = {
     open: open, close: close,
     doneToday: function (r, no) { return !!day(r, no).done; },
-    mood: function (r, no) { return day(r, no).m || ''; },
+    mood: function (r, no, d) { return day(r, no, d).m || ''; },
+    setMood: function (r, no, k) { if (MOODS[k]) { putDay(r, no, function (v) { if (v.m !== k) delete v.y; v.m = k; }); say(MOODS[k].t); } },
+    WHY: WHY, why: function (r, no) { return day(r, no).y; }, setWhy: function (r, no, i) { putDay(r, no, function (v) { if (v.y === i) delete v.y; else v.y = i; }); },
+    MOODS: Object.keys(MOODS),
+    moodName: function (k) { return MOODS[k] ? MOODS[k].t : ''; },
+    moodSet: function (r, no) { return MOOD_SET[level(r, no)]; },
+    /** 이번 학기에 고른 마음 { 'YYYYMMDD': { m: 표정, y: 까닭 번호 } } */
+    moodLog: function (r, no) { var d = data().d, out = {}, end = '|' + r + '|' + no, sem = semStart(nowD()); Object.keys(d).forEach(function (k) { if (k.slice(8) === end && k.slice(0, 8) >= sem && d[k].m) out[k.slice(0, 8)] = { m: d[k].m, y: d[k].y }; }); return out; },
+    forget: function (r, no) { var o = data(), end = '|' + r + '|' + no; Object.keys(o.d).forEach(function (k) { if (k.slice(8) === end) delete o.d[k]; }); delete o.star[r + '|' + no]; delete o.prize[r + '|' + no]; put(o); },
     face: face,
     stars: stars
   };
