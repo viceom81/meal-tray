@@ -76,6 +76,13 @@ if [ "$FRESH" = true ]; then
 else
   V=$(curl -fsS --retry 5 --retry-all-errors "$STORE_URL/version.json?$GITHUB_RUN_ID")
   NOW=$(jq -er .now <<<"$V"); NEXT=$(jq -er .next <<<"$V"); PREV=$(jq -er .prev <<<"$V")
+  if [ "$WHAT" = "시범에 저절로 보내기" ]; then # 합치기 전에 미리 보라고 올려 둔 판은 덮지 않아요. 그 작업이 합쳐지면 그때 저절로 맞춰져요
+    HOW=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$NEXT" --jq .status)
+    case "$HOW" in
+      behind) WHAT="시범에 보내기" ;;
+      *) echo "::notice::시범학교에 아직 안 합친 판(${NEXT:0:7}, $HOW)이 있거나 이미 같아서 그대로 뒀어요."; echo "- 시범학교는 그대로(${NEXT:0:7}, $HOW)" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+    esac
+  fi
   case "$WHAT" in
     "시범에 보내기") NEXT=$GITHUB_SHA ;;
     "모두에게 보내기") [ "$NOW" = "$NEXT" ] && { echo "::error::시범과 모두 쓰는 판이 이미 같아요."; exit 1; }; PREV=$NOW; NOW=$NEXT ;;
