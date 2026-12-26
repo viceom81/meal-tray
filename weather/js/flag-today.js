@@ -137,7 +137,7 @@
     var dateTxt = (at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + DAYS[dow] + '요일';
     var body;
     var whoH = '<span class="ftd-who fbd" role="group" aria-label="친구 화면 열기">' + all(n, []).map(function (x) { return '<button type="button" class="fbd-w" data-ftd="stu-' + x + '" aria-label="' + esc(label(r, x)) + ' 화면 열기">' + charH(r, x) + '</button>'; }).join('') + '</span>';
-    var slotsH = '<section class="fbd-mine ftd-slots fbd' + (st.ed ? ' fbd-edit' : '') + '" aria-label="우리 교실 칸"><h3>우리 교실 칸</h3>' + G.JMFlagSlots.html({ r: r, no: 0, n: G.JMFlagSlots.N, sub: '', ed: st.ed, attr: 'data-ftd' }) + '</section>';
+    var slotsH = '<section class="fbd-mine ftd-slots fbd' + (st.ed ? ' fbd-edit' : '') + '" aria-label="우리 교실 칸"><h3>우리 교실 칸' + (st.ed ? '<small>누르면 바꿔요</small>' : '<button type="button" class="fbd-pill fbd-lock fst-lk" data-hold="edit" aria-label="칸 바꾸기, 꾹 눌러서 켜요">' + (KT().unlocked() ? KT().PEN : G.JMFlagTeacher.LOCK) + '<span>칸 바꾸기</span></button>') + '</h3>' + G.JMFlagSlots.html({ r: r, no: 0, n: G.JMFlagSlots.N, sub: '', ed: st.ed, del: 1, attr: 'data-ftd' }) + '</section>';
     var ppl = school && !st.offEdit && G.JMFlagStart ? G.JMFlagStart.people(r) : [], now1 = ppl.length && mode === 'now';
     if (now1) body = G.JMFlagStart.html(r, ppl, st.ed);
     else if (st.offEdit) {
@@ -187,8 +187,8 @@
     if (k.slice(0, 4) === 'fse-') { G.JMFlagStart.edit(k, { r: r, paint: render, leave: close, back: reEdit }); return; } // 보이는 자리에서 바로 고치기
     if (k === 'moods') { close(); G.JMFlagMood.open({ r: r, no: 0, back: reopen }); return; } // 우리 교실 마음 판(js/flag-mood.js)
     if (k === 'ed-off') { st.ed = false; render(); return; }
+    if (st.ed && /^slotx?-/.test(k)) { KT().unlock(); G.JMFlagSlots.tapEd({ r: r, no: 0, done: render }, k); return; }
     if ((m = /^slot-(\d+)$/.exec(k))) {
-      if (st.ed) { KT().unlock(); G.JMFlagSlots.pick({ r: r, no: 0, i: +m[1], done: render }); return; }
       close(); G.JMFlagSlots.run({ r: r, no: 0, i: +m[1], back: reopen }); return;
     }
     if (k === 'lesson' && G.JMFlagLesson) { close(); G.JMFlagLesson.open({ back: reopen }); return; } // 활동 모음(js/flag-lesson.js), 닫으면 이 화면으로
@@ -208,7 +208,6 @@
   function holdDone(k) { // 「선생님」(js/flag-teacher.js 서랍)
     var r = F().room(); if (k.slice(0, 4) === 'fst-') { G.JMFlagStart.act(k, { r: r, paint: render, leave: close, back: reopen, held: true }); return; } // 함께 쓰는 판을 덮는 보상은 선생님이 열어 줘요
     KT().unlock(); st.ed = k === 'edit';
-    if (k.slice(0, 5) === 'slot-') { act(k); return; } // 우리 교실 칸의 「공부 정하기」
     render();
     if (k === 'teacher') G.JMFlagTeacher.open({ r: r, no: 0, leave: close, back: reopen, paint: render, slots: function () { mode = 'day'; st.ed = true; render(); } });
   }
