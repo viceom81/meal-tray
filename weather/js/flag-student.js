@@ -25,7 +25,7 @@
   var K_SEL = 'jm-weather.flag.sel', K_PROF = 'jm-weather.flag.prof', K_VISIT = 'jm-weather.flag.visit', K_VISIT1 = 'jm-weather.flag.visit1';
   // 캐릭터 30종(1~15 남자아이, 16~30 여자아이)의 기본 별칭 — 실명처럼 보이지 않는 낱말만(성씨 글자로 시작하는 세 글자 이름 꼴은 피했어요)
   var NICK = ['보리', '다솜', '새싹', '꽃잎', '바람', '햇살', '솜사탕', '콩떡', '별빛', '무지개', '꿀단지', '꿀벌', '구름', '새봄', '풀잎',
-    '이슬', '몽실', '뭉치', '토끼풀', '딸기', '사과', '초롱', '반디', '꼬마별', '단풍', '알콩', '달콩', '방울', '해님', '달님'];
+    '나비', '연두', '체리', '노을', '소라', '라임', '포도', '앵두', '별꽃', '산들', '꽃샘', '은하', '열매', '물결', '눈꽃'];
   var IMG_N = NICK.length, NICK_MAX = 6;
   var me = D.currentScript || D.querySelector('script[src*="flag-student.js"]');
   var VQ = me ? (/\?v=[^"'&]+/.exec(me.getAttribute('src')) || [''])[0] : '';
