@@ -292,10 +292,11 @@
   var K_DAY = 'jm-weather.flag.day';
   function ymdS(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function realNow() { var d; try { var t = T(); if (t && t.now) d = t.now(); } catch (e) {} return d || (B().now ? B().now() : new Date()); }
-  function dayTo() { var o = rd(K_DAY); if (!o || !o.to || o.at !== ymdS(realNow())) return ''; return /^\d{4}-\d\d-\d\d$/.test(o.to) ? o.to : ''; }
+  var peek = null; // 「교시마다 공부 정하기」에서만 잠깐 보는 날(저장하지 않아요. 닫으면 보던 날로)
+  function dayTo() { if (peek) return peek === ymdS(realNow()) ? '' : peek; var o = rd(K_DAY); if (!o || !o.to || o.at !== ymdS(realNow())) return ''; return /^\d{4}-\d\d-\d\d$/.test(o.to) ? o.to : ''; }
   function dayApply(d) { var to = dayTo(); if (!to) return d; var x = new Date(d.getTime()); x.setFullYear(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)); return x; }
   function daySet(to) { var real = ymdS(realNow()); wr(K_DAY, to && to !== real ? { at: real, to: to } : null); }
-  G.JMFlagDay = { apply: dayApply, get: dayTo, set: daySet, real: realNow, ymd: ymdS };
+  G.JMFlagDay = { peek: function (to) { peek = to || null; }, apply: dayApply, get: dayTo, set: daySet, real: realNow, ymd: ymdS };
 
   G.JMFlagStudent = { tap: tap, open: open, select: select, clear: clear, sel: sel, isSel: isSel, label: label, charHtml: charHtml, charOnly: charOnly, chOf: chOf, prof: prof, putProf: putProf, visit: visit, putVisit: putVisit, visitOn: visitOn, visitOne: visitOne, putVisitOn: putVisitOn, repaint: repaint, dayKey: dayKey, drop: drop, NICK: NICK.slice(), IMG_N: IMG_N, NICK_MAX: NICK_MAX, looksReal: looksReal, cleanNick: cleanNick, _imgErr: imgErr,
     KEYS: { sel: K_SEL, prof: K_PROF, visit: K_VISIT } };
