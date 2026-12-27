@@ -42,14 +42,14 @@ test('클라우드플레어 한도: 두 판을 같이 담아도 파일 2만 개�
   const list = files.map((f) => fs.statSync(path.join(OUT, f))).filter((s) => s.isFile());
   assert.ok(list.length * 2 < 19000 && Math.max(...list.map((s) => s.size)) < 25 * 1024 * 1024);
 });
-test('학교 집: 자기 카드만 있고, 연습용은 서버 주소가 비어 있다', () => {
+test('학교 집: 자기 카드만 있고, 서버 주소가 비어 있다', () => {
   const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/index.json'), 'utf8')).schools.map((s) => s.id);
   for (const h of HOUSES) {
     assert.equal(run('house', h.id, path.join(TMP, h.id), '--store', 'https://s.pages.dev').status, 0);
     const s = rd(h.id + '/index.html');
     assert.ok(s.includes('"id":"' + h.id + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__|__PICS__/.test(s));
     for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
-    assert.ok(!real.includes(h.id) && h.practice);
+    assert.ok(!real.includes(h.id) && h.practice !== !!h.open); // 연습용이거나, 여러 학교가 같이 쓰는 집이거나
     assert.deepEqual([h.servers.msgApiUrl, h.servers.statsUrl, h.servers.visitorsUrl, h.servers.controlUrl, h.servers.galleryBackend], ['', '', '', '', '']);
     assert.ok(['now', 'next'].includes(RINGS[h.id]));
   }
@@ -87,7 +87,7 @@ test('특수학교용과 특수학급용이 이름·주소·설정에서 구분�
   assert.equal(new Set(HOUSES.map((h) => h.site)).size, HOUSES.length);
   for (const h of HOUSES) {
     const m = MODELS[h.model];
-    assert.ok(m && h.site.startsWith('jigu-' + h.model + '-') && h.modelLabel === m.label && h.level === m.level && h.short.includes('특수' + m.mark), h.id);
+    assert.ok(m && h.site.startsWith('jigu-' + h.model + '-') && h.modelLabel === m.label && h.level === m.level && (h.open || h.short.includes('특수' + m.mark)), h.id);
     assert.equal(!!h.specialClass, h.model === 'class');
   }
   assert.deepEqual([...new Set(HOUSES.map((h) => h.model))].sort(), Object.keys(MODELS).sort());

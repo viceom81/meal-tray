@@ -235,6 +235,13 @@ small { color: var(--ink2); }
 .todo { padding-left: 22px; margin: 6px 0; }
 .todo li { margin: 6px 0; }
 
+/* 학교 더하기: 건물 고르기 */
+.tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 18px; }
+.tpl { padding: 0 0 8px; border: 3px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+.tpl .pic { height: auto; margin-bottom: 6px; }
+.tpl[aria-pressed=true] { border-color: var(--sky-d); background: var(--sky-l); }
+.two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+
 /* 토스트·대화 */
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 90; background: #2F2925; color: #fff; padding: 12px 22px; border-radius: 14px; font-size: 17px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .toast.bad { background: var(--bad); }

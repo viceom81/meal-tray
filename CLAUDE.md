@@ -65,6 +65,7 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 - `docs/baebong-plan.md` — 서울배봉초 특수학급 연동 계획서. 같은 코드 하나를 학교 프로필로 나눠 쓰고, 학생 정보는 기기 안에만 두며, 1단계(기본 연동) → 2단계(특수학급 맞춤) → 3단계(정문 기능 보내기)로 가요.
 - `docs/special-level-design.md` — 특수학급 수준별 활용 설계안. 수준 1 함께해요 / 2 골라요 / 3 스스로 해요, 모든 활동은 On(탐색) → In(앱 연습) → Off(실제 맥락).
 - `docs/special-timetable.md` — 특수학급 시간표 설계. 나이스에는 원적학급 학년·반만 묻고, 학생 이름은 네트워크로 나가지 않아요.
+- `docs/new-school.md` — 새 초등 특수학급을 주소 하나로 연결하는 법(통합 관리 「학교 더하기」 → 선생님 처음 설정).
 - `docs/school-isolation.md`, `docs/school-protection.md`, `docs/school-services.md` — 학교 구분·보호·서비스 켜고 끄기.
 - `docs/hub*.md` — 허브 구조와 점검. `docs/alab-*.md` — 에이랩.
 - `docs/claude-code-guide.md` — 주인을 위한 Claude Code 쉬운 사용 안내.

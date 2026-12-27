@@ -2,7 +2,9 @@
  * setup-core.js — 학교 설정의 순수 함수(화면 없이 node 에서 시험): globalThis.JMSetup
  * 학교 설정 창(setup.html)과 학교 집(house.html)이 같이 써요. 설정은 이 기기에만 저장해요(학생·교사 정보 없음).
  * 설정 모양: { v:1, model:'school|class', tpl:'s1', mark:{day,night}|null, neis:{atpt,code,name}|null, name:'상황판에 쓸 이름',
- *             place:{sido,gu,lat,lon}|null, bell:{low:{…},high:{…}}|null }  — 없는 칸은 학교 카드의 처음 값을 써요.
+ *             place:{sido,gu,lat,lon}|null, bell:{low:{…},high:{…}}|null,
+ *             room:'low|high'|null(우리 교실이 따르는 종), rooms:['교실 이름',…]|null, done:선생님이 확인했나, at:고친 때(분) }  — 없는 칸은 학교 카드의 처음 값을 써요.
+ * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 서버에 저장하지 않아요.
  */
 (function (root) {
   'use strict';
@@ -50,13 +52,54 @@
     /** 저장된 설정 읽기: 틀린 칸은 버리고 맞는 칸만 남겨요. kit = { models, pics } */
     clean: function (set, kit) {
       if (!set || typeof set !== 'object' || set.v !== 1) return null;
-      var out = { v: 1, model: has(kit.models, set.model) ? set.model : null, tpl: has(kit.pics, set.tpl) ? set.tpl : null, mark: null, neis: null, name: line(set.name, 14), place: null, bell: null };
+      var out = { v: 1, model: has(kit.models, set.model) ? set.model : null, tpl: has(kit.pics, set.tpl) ? set.tpl : null, mark: null, neis: null, name: line(set.name, 14), place: null, bell: null, room: set.room === 'low' || set.room === 'high' ? set.room : null, rooms: S.roomNames(set.rooms), done: set.done === true, at: int(set.at, 0, 1e9) ? +set.at : 0 };
       var img = function (u) { return typeof u === 'string' && u.length < MARK_MAX && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(u); };
       if (set.mark && img(set.mark.day) && img(set.mark.night)) out.mark = { day: set.mark.day, night: set.mark.night };
       var n = set.neis; if (n && /^[A-Z]\d{2}$/.test(n.atpt) && /^\d{7}$/.test(n.code) && line(n.name, 40)) out.neis = { atpt: n.atpt, code: n.code, name: line(n.name, 40) };
       var p = set.place; if (p && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat > 32 && p.lat < 39.5 && p.lon > 123 && p.lon < 132.5 && line(p.gu, 20)) out.place = { sido: line(p.sido, 6), gu: line(p.gu, 20), lat: p.lat, lon: p.lon };
       if (set.bell && !S.bellProblem(set.bell.low) && !S.bellProblem(set.bell.high)) out.bell = clone({ low: set.bell.low, high: set.bell.high });
       return out;
+    },
+    /** 교실 이름 1~8개(12자까지, 겹치지 않게). 하나도 없으면 null */
+    roomNames: function (a) {
+      var out = []; (Array.isArray(a) ? a : []).forEach(function (r) { r = Array.from(line(String(r == null ? '' : r).replace(/[&~]/g, ' '), 40)).slice(0, 12).join('').trim(); if (r && out.indexOf(r) < 0 && out.length < 8) out.push(r); });
+      return out.length ? out : null;
+    },
+    /** 고른 학교 → 학교 id(저장 칸이 학교마다 나뉘어요) */
+    idOf: function (n) { return n ? 's' + n.atpt.toLowerCase() + n.code : ''; },
+    /** 설정 → 주소 뒤에 붙일 글(학교·이름·건물·날씨 위치·종 시간·교실 이름). 마크 그림은 너무 커서 안 들어가요 */
+    toLink: function (set, kit) {
+      var s = S.clean(set, kit); if (!s || !s.neis) return '';
+      var q = ['s=' + s.neis.atpt + s.neis.code], add = function (k, v) { if (v) q.push(k + '=' + encodeURIComponent(v)); };
+      var bell = function (b) { return [b.arrive.replace(':', ''), b.start.replace(':', ''), b.len, b.rest, b.after, b.lunch, DAYS.map(function (d) { return b.last[d]; }).join('')].join('.'); };
+      add('f', s.neis.name); if (s.name && s.name !== S.shortName(s.neis.name)) add('n', s.name);
+      if (s.place) add('p', s.place.sido + '.' + s.place.gu); add('t', s.tpl);
+      if (s.bell) { add('l', bell(s.bell.low)); add('h', bell(s.bell.high)); } add('c', s.room); if (s.rooms) add('r', s.rooms.join('~'));
+      if (s.done) add('d', '1'); add('v', s.at ? s.at.toString(36) : '');
+      return q.join('&');
+    },
+    /** 주소 뒤 글 → 설정(틀린 칸은 버려요). 학교를 모르면 null */
+    fromLink: function (text, regions, kit) {
+      var q; try { q = new URLSearchParams(String(text || '').replace(/^[#?]/, '')); } catch (e) { return null; }
+      var m = /^([A-Z]\d{2})(\d{7})$/.exec(q.get('s') || ''); if (!m || !line(q.get('f'), 40)) return null;
+      var bell = function (v) { var b = /^(\d\d)(\d\d)\.(\d\d)(\d\d)\.(\d+)\.(\d+)\.(\d)\.(\d+)\.(\d{5})$/.exec(v || ''); return b && { arrive: b[1] + ':' + b[2], start: b[3] + ':' + b[4], len: +b[5], rest: +b[6], after: +b[7], lunch: +b[8], last: { 1: +b[9][0], 2: +b[9][1], 3: +b[9][2], 4: +b[9][3], 5: +b[9][4] } }; };
+      var p = (q.get('p') || '').split('.'), r = has(regions, p[0]) && regions[p[0]].filter(function (x) { return x[0] === p[1]; })[0], f = line(q.get('f'), 40);
+      return S.clean({ v: 1, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bell: { low: bell(q.get('l')), high: bell(q.get('h')) },
+        room: q.get('c'), rooms: (q.get('r') || '').split('~'), done: q.get('d') === '1', at: parseInt(q.get('v'), 36) || 0 }, kit);
+    },
+    /** 여러 학교가 같이 쓰는 집: 주소(#s=…)와 이 기기의 값을 합쳐 지금 학교의 설정을 정하고, 이 기기에 적어 둬요. 학교마다 칸이 따로예요 */
+    current: function (card, regions, kit) {
+      var L = root.localStorage, AT = 'jm.open', read = function (id) { try { return S.clean(JSON.parse(L.getItem(S.KEY(id))), kit); } catch (e) { return null; } };
+      var link = S.fromLink(root.location.hash, regions, kit), id = ''; try { id = link ? S.idOf(link.neis) : L.getItem(AT) || ''; } catch (e) {}
+      var set = S.merge(id ? read(id) : null, link);
+      if (link && S.keep(set)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
+      return set;
+    },
+    keep: function (set) { try { root.localStorage.setItem(S.KEY(S.idOf(set.neis)), JSON.stringify(set)); root.localStorage.setItem('jm.open', S.idOf(set.neis)); return true; } catch (e) { return false; } },
+    /** 이 기기에 있던 설정 + 주소로 온 설정. 주소가 더 새것일 때만 주소에 적힌 칸을 덮고, 선생님이 정한 나머지 칸(종 시간·마크)은 그대로 둬요 */
+    merge: function (saved, link) {
+      if (!link) return saved; if (!saved || !saved.neis || S.idOf(saved.neis) !== S.idOf(link.neis)) return link; if (link.at <= (saved.at || 0)) return saved;
+      var o = clone(saved); ['tpl', 'neis', 'name', 'place', 'bell', 'room', 'rooms', 'at'].forEach(function (k) { if (link[k]) o[k] = clone(link[k]); }); o.done = !!(saved.done || link.done); return o;
     },
     /** 학교 카드 + 설정 → 상황판에 줄 카드(원본 카드는 그대로) */
     apply: function (card, set, kit) {
@@ -65,9 +108,13 @@
       if (s.tpl) c.scene = clone(kit.pics[s.tpl]);
       if (s.mark && c.scene.markAt) c.scene.emblem = { rect: { x: c.scene.markAt[0] - 48, y: c.scene.markAt[1] - 48, w: 96, h: 96 }, tinted: s.mark.day, night: s.mark.night };
       if (s.name) { c.name = c.short = s.name; c.boardName = c.appShort = s.name + ' 상황판'; }
+      if (c.open && s.neis) { c.id = S.idOf(s.neis); c.storagePrefix = 'jm.sch.' + c.id + ':'; c.name = s.neis.name; }
+      if (c.specialClass && s.rooms) { c.specialClass.rooms = s.rooms.slice(); c.specialClass.name = s.rooms.join(' · '); }
       if (s.neis) { c.atpt = s.neis.atpt; c.code = s.neis.code; c.realNeis = true; } // 연습용 학교도 고른 학교의 급식·시간표·학사일정을 나이스에서 받아요
       if (s.place) { c.lat = s.place.lat; c.lon = s.place.lon; c.kma = { nx: null, ny: null }; c.place = (s.place.sido + ' ' + s.place.gu).trim(); c.airStation = s.place.gu.split(' ').pop(); }
       if (s.bell) ['low', 'high'].forEach(function (k) { c.bell.tables[k] = S.bellRows(s.bell[k]); c.bell.dayLast[k] = clone(s.bell[k].last); });
+      if (s.room && c.model === 'class') { c.bell.room = c.bell.suggest = s.room; ['전체', '초등', '초저'].forEach(function (k) { c.bell.courseTable[k] = s.room; }); }
+      if (s.bell && s.done) c.bell.checked = true; // 선생님이 처음 설정에서 확인했으니 상황판이 「시정표 확인하기」를 또 묻지 않아요
       return c;
     },
     searchUrl: function (name) { return 'https://open.neis.go.kr/hub/schoolInfo?Type=json&pIndex=1&pSize=5&SCHUL_NM=' + encodeURIComponent(line(name, 30)); },
