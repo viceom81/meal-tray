@@ -127,6 +127,7 @@ with sync_playwright() as p:
     pg.goto(H + '/weather/index.html?mockstats&sw=off&nodayopen=1'); pg.wait_for_timeout(3000)
     pg.evaluate("""()=>{var h=document.createElement('div');h.id='csT';h.style.cssText='position:fixed;inset:0;z-index:99;background:#fff;overflow:auto';document.body.appendChild(h);return JMClassStatsApi.loadMock().then(function(){JMClassStats.mount(h,{pin:JMClassStatsMock.PIN});});}""")
     pg.wait_for_timeout(1500)
+    pg.locator('#csT .cs-vbar [data-v=heat]').click(); pg.wait_for_timeout(300)   # 첫 화면은 「날마다」 막대, 표는 단추를 눌러요
     btn = pg.locator('#csT .cs-cb').first
     check(btn.count() > 0, '관리자 통계(가짜 서버) 열림')
     if btn.count():

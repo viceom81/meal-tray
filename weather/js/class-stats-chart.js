@@ -148,11 +148,11 @@
   }
   /**
    * 막대 · 쌓은 막대. o = { w, h, cols, series:[{name,color,shape,vals}], stack, unit, fmt, label, totalName }
-   * 쌓은 막대: 반 순서대로 아래부터, 칸 사이 2px 흰 틈. 막대 위 숫자는 가장 큰 날·오늘(마지막 날)만.
+   * colorOf(칸): 막대 색을 칸마다 다르게(오늘만 진하게). 쌓은 막대: 반 순서대로 아래부터, 칸 사이 2px 흰 틈. 막대 위 숫자는 가장 큰 날·오늘(마지막 날)만.
    */
   function bars(o) {
     var w = o.w, h = o.h, cols = o.cols, n = cols.length, L = 96, R = 34, T = 44, B = 64;
-    var pw = w - L - R, ph = h - T - B, slot = pw / Math.max(1, n), bw = Math.max(8, Math.min(36, slot * 0.62));
+    var pw = w - L - R, ph = h - T - B, slot = pw / Math.max(1, n), bw = Math.max(8, Math.min(o.stack ? 36 : 56, slot * 0.62));
     var xs = cols.map(function (c, i) { return L + slot * (i + 0.5); });
     var tot = cols.map(function (c, i) { var t = null; o.series.forEach(function (sr) { var v = sr.vals[i]; if (v != null) t = (t || 0) + v; }); return t; });
     var max = 0; tot.forEach(function (v) { if (v != null && v > max) max = v; });
@@ -166,7 +166,7 @@
     cols.forEach(function (c, i) {
       if (tot[i] == null) return;
       var x = xs[i] - bw / 2;
-      if (!o.stack) { var v = tot[i], hh = v / sc.top * ph; s += '<path d="' + barPath(x, Y(v), bw, hh, true) + '" fill="' + o.series[0].color + '"/>'; }
+      if (!o.stack) { var v = tot[i], hh = v / sc.top * ph; s += '<path d="' + barPath(x, Y(v), bw, hh, true) + '" fill="' + (o.colorOf ? o.colorOf(c) : o.series[0].color) + '"/>'; }
       else {
         var acc = 0, segs = [];
         o.series.forEach(function (sr) { var v = sr.vals[i] || 0; if (v > 0) segs.push([sr, acc, v]); acc += v; });
@@ -186,7 +186,7 @@
    * 반 비교(가로 막대 순위) — 두 지표를 나란히(각자 눈금, 같은 줄 순서). o = { w, rows:[{name,color,shape,vals:[a,b]}], panels:[{title,unit,fmt}], label, rowH }
    */
   function rank(o) {
-    var rows = o.rows, rowH = o.rowH || 50, T = 58, NAMEW = 176, GAP = 70, w = o.w, n = rows.length, h = T + n * rowH + 16;
+    var rows = o.rows, rowH = o.rowH || 50, T = 58, NAMEW = 230, GAP = 70, w = o.w, n = rows.length, h = T + n * rowH + 16;
     var np = o.panels.length, pw = (w - NAMEW - GAP * (np - 1) - 30) / np, bh = Math.min(24, rowH - 18);
     var s = svgOpen(w, h, o.label) + '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="' + SURF + '"/>';
     s += '<rect class="csx-band" x="0" y="' + T + '" width="' + w + '" height="' + rowH + '" fill="#eef4fb" visibility="hidden"/>';
