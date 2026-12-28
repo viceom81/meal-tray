@@ -416,9 +416,14 @@ button.scene{border-color:rgba(0,122,255,.4);box-shadow:0 5px 0 rgba(0,82,204,.1
 .scene-sub{flex-wrap:nowrap}.scene-pic{width:clamp(54px,11vh,112px);height:clamp(54px,11vh,112px);background:var(--surface-2);border-radius:18px;padding:4px}
 .bigsky{position:relative;border-radius:22px;overflow:hidden;display:block;width:100%;height:100%;flex:1;min-height:0;padding:0;touch-action:none}.bigsky .sky{width:100%;height:100%;display:block}
 .sky-t{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.92);color:#172033;border-radius:16px;padding:5px 24px;font-size:clamp(20px,3.6vh,38px);font-weight:900;white-space:nowrap}
-.room{width:100%;height:100%;display:block;border-radius:18px}.find{cursor:pointer}.find>rect:first-child{fill:transparent;stroke:transparent;stroke-width:6}.find.glow>rect:first-child,.find.glow circle{stroke:#F59E0B;stroke-width:7;fill:rgba(251,191,36,.3);animation:goldF 1.2s ease-in-out infinite}.find.got>rect:first-child{stroke:#10B981;fill:rgba(16,185,129,.16)}
+.fr{display:flex;gap:clamp(8px,1.4vw,20px);height:100%;min-height:0;align-items:stretch}.frs{flex:0 0 clamp(96px,14vw,190px);display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center;min-height:0}.frs>b{font-size:clamp(14px,2.2vh,22px);font-weight:900}
+.frs span{position:relative;flex:0 1 190px;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;background:#fff;border:4px solid #C3CEDD;border-radius:20px;padding:6px}.frs .pic{width:100%;height:100%;min-height:0}.frs .now{border-color:var(--blue);box-shadow:0 0 0 5px rgba(0,122,255,.2)}.frs .y{border-color:var(--green-deep);background:#ECFDF5}.frs i{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:50%;background:var(--green-deep);color:#fff;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center}
+.fr>.room{flex:1;min-width:0}.room{width:100%;height:100%;display:block;border-radius:18px}.find{cursor:pointer;outline:none}.find>rect:first-child{fill:transparent;stroke:transparent;stroke-width:8}.find:focus-visible>rect:first-child{stroke:#007AFF}.fobj{transform-box:fill-box;transform-origin:50% 60%;transition:opacity .4s}
+.room.h2 .noc .fobj{opacity:.6;filter:saturate(.45)}.room.h1 .noc .fobj{filter:saturate(.7)}.room .noc.off .fobj,.room.dimmed .noc .fobj{opacity:.16}
+.find.glow>rect:first-child{stroke:#F59E0B;fill:#fff}.find.glow .fobj,.act .bigp.hintring .pic{animation:shk 1s ease-in-out infinite}.find.got>rect:first-child{stroke:#059669;fill:#ECFDF5}.fok,.fpt{display:none;pointer-events:none}.find.got .fok{display:block}.find.point .fpt{display:block;animation:ptr 1.1s ease-in-out infinite}@keyframes ptr{50%{transform:translateX(10px)}}
+@media (max-width:780px){.fr{flex-direction:column}.frs{flex:none;flex-direction:row}.frs span{flex:none;width:68px;height:68px}}
+.sechand{animation:sech 60s steps(60) -22s infinite}@keyframes sech{to{transform:rotate(360deg)}}.colon{animation:goldF 2s steps(2) infinite}.cho.bigp>.pic{max-height:none}.cho.bigp .cap{font-size:clamp(20px,3.6vh,38px)}
 @keyframes goldF{50%{opacity:.55}}
-.tally{flex:none!important;display:flex;justify-content:center;gap:10px;padding-top:8px}.tally span{display:flex;align-items:center;gap:6px;min-width:64px;justify-content:center;height:clamp(38px,5.6vh,52px);border-radius:14px;background:var(--surface-2);border:2px dashed #9FB3D1;font-weight:900;font-size:clamp(13px,1.9vh,18px);padding:2px 12px}.tally .y{border-style:solid;border-color:var(--green-deep);background:var(--green-tint)}.tally .pic{width:34px;height:34px}
 .glassbox{display:flex;align-items:center;justify-content:center;min-height:0;height:100%;width:100%}.glass{height:100%;max-width:100%}.glassbox.sm{height:80%}
 .bigdig{display:flex;align-items:center;justify-content:center;gap:14px;background:#0F172A;border-radius:28px;padding:clamp(12px,3vh,30px) clamp(14px,2.4vw,36px);max-width:100%;max-height:60vh;margin:auto;flex:none!important}
 .bigdig button{border-radius:20px;padding:12px 16px;background:#1E293B;border:3px solid #475569}.bigdig .seg{height:clamp(56px,16vh,170px);max-width:100%;display:block;margin:0 auto}.bigdig b{display:block;font-size:clamp(18px,3.4vh,34px);font-weight:900;margin-top:6px;background:#fff;border-radius:12px}.bigdig i{font-style:normal;font-weight:900;font-size:clamp(40px,10vh,100px);color:#94A3B8}
@@ -2224,25 +2229,85 @@ ACTS.a3={t:'먼저와 나중',d:'시간이 흐르는 것 느끼기',ic:'hourglas
 }};
 /* 4 시계 찾기 */
 var CLN={wallclock:'벽시계',alarm:'알람 시계',watch:'손목시계',phone:'휴대전화 시계',digiclock:'전자시계',frame:'액자',plant:'화분',cup:'컵',book:'책',apple:'사과',shoes:'신발',ball:'공'};
-ACTS.a4={t:'시계는 어디에?',d:'방에서 시계 찾기',ic:'wallclock',n:[2,1,1],run:function(i,h,g){
-  if(i===1){
-    ask('<b>늦지 않으려면</b> 언제 시계를 볼까요?','그림을 골라요.');
-    choose(g,L.shuffle(A.r,[{h:picCard('school'),ok:1,say:'맞아요. 학교에 갈 때 시계를 봐요.'},{h:picCard('apple','사과를 먹을 때'),why:'사과는 아무 때나 먹어도 돼요. 늦으면 안 되는 일을 찾아요.'},{h:picCard('ball','공을 찰 때'),why:'늦으면 안 되는 일을 찾아봐요.'}]));return;
-  }
-  var it=[['wallclock',395,18,112],['frame',120,38,112],['alarm',92,236,96],['book',214,262,74],['plant',745,196,120],['watch',478,240,78],['phone',566,226,92],['cup',662,254,66]],ck=['wallclock','alarm','watch','phone'],got={};
-  ask('방에서 <b>시계 네 개</b>를 찾아요.','시계를 찾으면 눌러요.');
-  g.innerHTML='<svg class="room" viewBox="0 0 900 430"><rect width="900" height="330" fill="#FFF3DC"/><rect y="322" width="900" height="108" fill="#E8C79B"/><rect y="318" width="900" height="10" fill="#D9B27F"/><rect x="600" y="30" width="180" height="130" rx="8" fill="#BFE3FF" stroke="#fff" stroke-width="10"/><path d="M690 30v130M600 95h180" stroke="#fff" stroke-width="7"/>'+
-    '<rect x="70" y="330" width="250" height="18" rx="6" fill="#B07A4B"/><rect x="88" y="346" width="16" height="70" fill="#8B5E3C"/><rect x="286" y="346" width="16" height="70" fill="#8B5E3C"/><rect x="440" y="316" width="430" height="20" rx="6" fill="#C98B4F"/><rect x="462" y="334" width="18" height="90" fill="#8B5E3C"/><rect x="832" y="334" width="18" height="90" fill="#8B5E3C"/>'+
-    it.map(function(t){return '<g class="find" data-k="'+t[0]+'" role="button" aria-label="'+CLN[t[0]]+'"><rect x="'+(t[1]-6)+'" y="'+(t[2]-6)+'" width="'+(t[3]+12)+'" height="'+(t[3]+12)+'" rx="18"/><svg x="'+t[1]+'" y="'+t[2]+'" width="'+t[3]+'" height="'+t[3]+'" viewBox="0 0 100 100">'+PIC[t[0]]()+'</svg></g>';}).join('')+'</svg><div class="tally" id="ty"></div>';
-  function glow(){for(var k=0;k<4;k++)if(!got[ck[k]]){g.querySelector('[data-k='+ck[k]+']').classList.add('glow');return;}}
-  function tl(){$('ty').innerHTML=ck.map(function(k){return '<span class="'+(got[k]?'y':'')+'">'+(got[k]?P(k)+CLN[k]:'?')+'</span>';}).join('');}
-  A.hint=glow;tl();if(h===2)glow();
-  on(g,'.find',function(b,k){
+/* 시계 찾기 전용 큰 시계 그림: 테두리가 진하고 숫자가 있고 초바늘이 똑딱똑딱 움직여요 */
+function faceBig(x,y,r,h,m){
+  var s=gC(x,y,r,'#fff'),i,p;
+  for(i=0;i<12;i++)if(i%3){p=polar(r*.84,i*30);s+=gC(x+p[0],y+p[1],r*.045,'#4B5972');}
+  [12,3,6,9].forEach(function(n){p=polar(r*.76,n*30);s+='<text x="'+(x+p[0])+'" y="'+(y+p[1]+r*.12)+'" text-anchor="middle" font-size="'+r*.34+'" font-weight="900" fill="#172033">'+n+'</text>';});
+  p=polar(r*.4,h*30+m/2);s+=gL('M'+x+' '+y+'l'+p,'#FF3B5C',r*.15);
+  p=polar(r*.58,m*6);s+=gL('M'+x+' '+y+'l'+p,'#007AFF',r*.1);
+  return s+'<g class="sechand" style="transform-origin:'+x+'px '+y+'px">'+gL('M'+x+' '+y+'v'+(-r*.62),'#172033',r*.035)+'</g>'+gC(x,y,r*.09,'#172033');
+}
+var BIGP={
+ wallclock:function(){return gC(50,50,46,'#17427F')+gC(50,50,42,'#2E7DE1')+faceBig(50,50,36,10,10);},
+ alarm:function(){return gC(24,18,13,'#A61430')+gC(76,18,13,'#A61430')+gL('M27 84l-7 10M73 84l7 10','#A61430',7)+gC(50,53,39,'#A61430')+gC(50,53,36,'#E2574C')+faceBig(50,53,30,7,0);},
+ watch:function(){return gR(33,0,34,100,9,'#6B4226')+gL('M50 6v8M50 86v8','#C98B4F',3)+gR(81,45,8,10,3,'#24344B')+gC(50,50,34,'#24344B')+faceBig(50,50,29,9,0);},
+ phone:function(){return gR(20,1,60,98,11,'#24344B')+gR(26,9,48,80,4,'#fff')+'<text x="50" y="56" text-anchor="middle" font-size="21" font-weight="900" fill="#172033">8<tspan class="colon">:</tspan>30</text>';}
+};
+function PB(k){return '<svg class="pic" viewBox="0 0 100 100" aria-hidden="true">'+(BIGP[k]||PIC[k])()+'</svg>';}
+/* 한동안 안 누르면 힌트를 스스로 보여 줘요(혼자 할 때는 안 해요) */
+function idleHint(g,ms){
+  var last=Date.now();g.addEventListener('pointerdown',function(){last=Date.now();});
+  every(500,function(){if(!A.done&&A.hint&&Date.now()-last>ms){last=Date.now();A.hint();}});
+}
+function tickTock(){tone(1150,0,.05,.09,'square');tone(820,.45,.05,.09,'square');tone(1150,.9,.05,.09,'square');tone(820,1.35,.05,.09,'square');}
+/* 고르기 카드: 시계 하나와 시계가 아닌 것 */
+function clockCards(g,h,keys){
+  choose(g,L.shuffle(A.r,keys).map(function(k){var c=!!BIGP[k];return {h:PB(k)+'<span class="cap">'+(c?(k==='phone'?'휴대전화':'시계'):CLN[k])+'</span>',ok:c,say:k==='phone'?'휴대전화에도 시계가 있어요!':'시계예요! '+CLN[k]+'.',why:jo(CLN[k],'이에요','예요')+'. 시계를 찾아요.'};}),{cls:'bigp'});
+  var hint=A.hint;A.hint=function(){hint();tickTock();};
+  if(h)idleHint(g,h===2?6000:12000);
+}
+/* 방에서 찾기. 자리는 여섯 곳: 벽 둘(w1 w2), 탁자 위 넷(t1~t4) */
+var SPOT={w1:[365,14,176],w2:[90,24,150],t1:[50,212,158],t2:[262,212,158],t3:[474,212,158],t4:[686,212,158]};
+function findRoom(g,h,o){
+  var ck=o.find,got={},step=0,its=ck.map(function(k){return [k,o.at[k]];}).concat(o.other);
+  /* 시계가 아닌 것을 먼저 그려서 시계가 가려지지 않아요 */
+  its.sort(function(a,b){return (BIGP[a[0]]?1:0)-(BIGP[b[0]]?1:0);});
+  g.innerHTML='<div class="fr"><div class="frs" id="ty"></div><svg class="room h'+h+'" viewBox="0 0 900 430"><rect width="900" height="430" fill="#EEF2F7"/><rect y="352" width="900" height="78" fill="#DCE3EC"/><rect x="24" y="366" width="852" height="20" rx="8" fill="#B9C4D3"/><rect x="70" y="386" width="20" height="44" fill="#A7B4C6"/><rect x="810" y="386" width="20" height="44" fill="#A7B4C6"/>'+
+    its.map(function(t){var c=BIGP[t[0]],p=SPOT[t[1]],z=p[2];return '<g class="find '+(c?'isc':'noc')+'" data-k="'+t[0]+'" role="button" tabindex="0" aria-label="'+CLN[t[0]]+'"><rect x="'+(p[0]-8)+'" y="'+(p[1]-8)+'" width="'+(z+16)+'" height="'+(z+16)+'" rx="26"/><g class="fobj"><svg x="'+p[0]+'" y="'+p[1]+'" width="'+z+'" height="'+z+'" viewBox="0 0 100 100">'+(c||PIC[t[0]])()+'</svg></g>'+
+      (c?'<g class="fok">'+gC(p[0]+z-8,p[1]+18,24,'#059669')+gL('M'+(p[0]+z-19)+' '+(p[1]+18)+'l8 9 15-17','#fff',7)+'</g><g class="fpt"><path d="M'+(p[0]+z+34)+' '+(p[1]+z*.5)+'l-42-26v15h-34v22h34v15z" transform="rotate(180 '+(p[0]+z+4)+' '+(p[1]+z*.5)+')" fill="#F59E0B" stroke="#172033" stroke-width="4" stroke-linejoin="round"/></g>':'')+'</g>';}).join('')+'</svg></div>';
+  var rm=g.querySelector('.room');
+  function now(){for(var k=0;k<ck.length;k++)if(!got[ck[k]])return ck[k];return null;}
+  function el(k){return g.querySelector('.find[data-k='+k+']');}
+  function clear(){step=0;rm.classList.remove('dimmed');g.querySelectorAll('.find').forEach(function(e){e.classList.remove('glow','point');});}
+  function tl(){var n=now();$('ty').innerHTML='<b>'+(ck.length>1?'찾을 시계':'이 시계')+'</b>'+ck.map(function(k){return '<span class="'+(got[k]?'y':(k===n&&h?'now':''))+'">'+PB(k)+(got[k]?'<i>✓</i>':'')+'</span>';}).join('');}
+  function tell(){var n=now();ask(ck.length===1?'<b>시계</b>를 찾아요.':(h?'<b>'+CLN[n]+'</b>를 찾아요.':'<b>시계 '+['','한','두','세','네'][ck.length]+' 개</b>를 찾아요.'),h?'보기 그림과 같은 것을 눌러요.':'시계를 찾으면 눌러요.');}
+  /* 힌트 세 걸음: ① 시계가 흔들려요 ② 다른 것이 흐려져요 ③ 화살표가 가리켜요 */
+  A.hint=function(){var n=now();if(!n)return;step=Math.min(3,step+1);var e=el(n);e.classList.add('glow');tickTock();
+    if(step>=2)rm.classList.add('dimmed');if(step>=3)e.classList.add('point');
+    note(['똑딱똑딱! 흔들리는 것을 봐요.','밝게 보이는 것을 눌러요.','화살표가 가리키는 것을 눌러요.'][step-1],step===1);};
+  tl();tell();if(h)idleHint(g,h===2?6000:12000);
+  function tap(b,k){
     if(A.done||got[k])return;
-    if(ck.indexOf(k)<0){bad(jo(CLN[k],'이에요','예요')+'. 시각을 알려 주지 않아요.');return;}
-    got[k]=1;b.classList.remove('glow');b.classList.add('got');chimeTick(true);tl();
-    if(Object.keys(got).length===4)good('시계 네 개를 모두 찾았어요!');else{note(CLN[k]+'!',true);if(h===2)glow();}
-  });
+    if(!BIGP[k]){b.classList.add('off');bad(jo(CLN[k],'이에요','예요')+'. 시계를 찾아요.');return;}
+    got[k]=1;clear();b.classList.add('got');tickTock();tl();
+    if(!now())good(ck.length>1?'시계를 모두 찾았어요!':'시계를 찾았어요!');
+    else{var s=CLN[k]+'! 찾았어요.';if(h)later(1300,function(){if(!A.done&&!got[now()])tell();});note(s,true);}
+  }
+  on(g,'.find',tap);
+  g.querySelectorAll('.find').forEach(function(b){b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});});
+}
+/* 많이: 만나기 → 둘 중 하나 → 셋 중 하나 → 방에서 하나 → 방에서 둘 / 조금: 셋 중 하나 → 방에서 둘 → 방에서 셋 → 휴대전화 / 혼자: 방에서 넷 → 비슷한 모양 → 언제 볼까 */
+ACTS.a4={t:'시계는 어디에?',d:'시계 만나고 찾기',ic:'wallclock',n:[3,4,5],run:function(i,h,g){
+  if(h===2){
+    if(i===0){
+      ask('이것은 <b>시계</b>예요. 눌러 봐요.','똑딱똑딱, 시각을 알려 줘요.');
+      choose(g,[{h:PB('wallclock')+'<span class="cap">시계</span>',ok:1,say:'시계! 똑딱똑딱.'}],{cls:'bigp',done:function(){tickTock();good('시계! 똑딱똑딱.');}});idleHint(g,6000);return;
+    }
+    if(i<3){ask('<b>시계</b>를 눌러요.','똑딱똑딱 움직이는 것이 시계예요.');clockCards(g,h,i===1?['wallclock','book']:['alarm','cup','shoes']);return;}
+    if(i===3)return findRoom(g,h,{find:['wallclock'],at:{wallclock:'w1'},other:[['book','t1'],['plant','t4']]});
+    return findRoom(g,h,{find:['wallclock','alarm'],at:{wallclock:'w1',alarm:'t2'},other:[['plant','t4']]});
+  }
+  if(h===1){
+    if(i===0){ask('<b>시계</b>를 눌러요.','손목에 차는 시계도 있어요.');clockCards(g,h,['watch','apple','book']);return;}
+    if(i===1)return findRoom(g,h,{find:['wallclock','alarm'],at:{wallclock:'w1',alarm:'t1'},other:[['cup','t3'],['plant','t4']]});
+    if(i===2)return findRoom(g,h,{find:['wallclock','alarm','watch'],at:{wallclock:'w1',alarm:'t4',watch:'t2'},other:[['frame','w2'],['book','t1']]});
+    ask('숫자로 시각을 알려 주는 <b>시계</b>를 찾아요.','숫자 8:30이 보여요.');clockCards(g,h,['phone','cup','book']);return;
+  }
+  if(i===0)return findRoom(g,h,{find:['wallclock','alarm','watch','phone'],at:{wallclock:'w1',alarm:'t1',watch:'t3',phone:'t4'},other:[['frame','w2'],['plant','t2']]});
+  if(i===1){ask('동그란 것 가운데 <b>시계</b>를 찾아요.','바늘과 숫자가 있어요.');clockCards(g,h,['wallclock','ball','apple']);return;}
+  ask('<b>늦지 않으려면</b> 언제 시계를 볼까요?','그림을 골라요.');
+  choose(g,L.shuffle(A.r,[{h:picCard('school'),ok:1,say:'맞아요. 학교에 갈 때 시계를 봐요.'},{h:picCard('apple','사과를 먹을 때'),why:'사과는 아무 때나 먹어도 돼요. 늦으면 안 되는 일을 찾아요.'},{h:picCard('ball','공을 찰 때'),why:'늦으면 안 되는 일을 찾아봐요.'}]));
 }};
 /* 5 숫자 넣기 */
 ACTS.a5={t:'시계에 숫자 넣기',d:'1부터 12까지 자리 찾기',ic:'math',n:[1,1,3],run:function(i,h,g){
