@@ -238,11 +238,11 @@ namespace PcClean
                 if (!scanner.IsBusy) return;
                 El<TextBlock>("ScanWhere").Text = (string)a.UserState;
                 if (a.ProgressPercentage > 0) El<TextBlock>("ScanCount").Text = a.ProgressPercentage.ToString("#,0");
-                int steps = Scanner.Steps, step = Scanner.Step;
-                El<TextBlock>("ScanTitle").Text = steps == 0 ? "어디에 무엇이 있는지 살펴보는 중" : "크기를 세는 중";
-                El<TextBlock>("ScanStep").Text = steps == 0 ? "1단계" : "2단계 · " + (step + 1) + " / " + steps;
+                int all = Scanner.Steps, at = Scanner.Step;
+                El<TextBlock>("ScanTitle").Text = all == 0 ? "어디에 무엇이 있는지 살펴보는 중" : "크기를 세는 중";
+                El<TextBlock>("ScanStep").Text = all == 0 ? "1단계" : "2단계 · " + Math.Min(at + 1, all) + " / " + all;
                 double track = ((FrameworkElement)El<Border>("ScanBar").Parent).ActualWidth;
-                double to = steps == 0 ? track * 0.06 : track * (0.1 + 0.9 * step / Math.Max(1, steps));
+                double to = all == 0 ? track * 0.06 : track * (0.1 + 0.9 * at / Math.Max(1, all));
                 El<Border>("ScanBar").BeginAnimation(WidthProperty, new DoubleAnimation(to, Ms(300)) { EasingFunction = ease });
             };
             scanner.RunWorkerCompleted += Scanned;
@@ -467,6 +467,7 @@ namespace PcClean
         {
             if (scanAgain) { scanAgain = false; Rescan(); return; }
             ShowScanning(false);
+            Action prune = delegate { PruneVault(); };
             if (a.Error != null) { El<TextBlock>("ScanText").Text = "찾다가 멈췄어요: " + a.Error.Message; return; }
             ScanResult res = (ScanResult)a.Result;
             rows = new List<PickRow>();
@@ -490,6 +491,7 @@ namespace PcClean
                 }
                 groups.Add(pg);
             }
+            prune();
             El<ItemsControl>("Groups").ItemsSource = groups;
             El<ItemsControl>("KeptList").ItemsSource = res.Skipped;
             El<StackPanel>("KeptBox").Visibility = res.Skipped.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -611,7 +613,26 @@ namespace PcClean
             if (worker.IsBusy) return;
             string no = env.SetVault(folder, true);
             if (no != null) { Tell("여기에는 모을 수 없어요", no + "\n\n" + folder); return; }
-            ShowVault(); FillBoxes(); Rescan();
+            // 다시 찾지 않아요. 이미 찾은 목록은 그대로 두고 모을 곳만 바꿔요.
+            ShowVault(); FillBoxes();
+            List<string> skipped = PruneVault();
+            if (skipped.Count > 0) Tell("모을 폴더를 바꿨어요", "모을 폴더가 들어 있는 것은 모으지 않아요.\n" + string.Join("\n", skipped.Select(delegate(string x) { return "· " + x; }).ToArray()));
+            UpdateBar();
+        }
+
+        // 찾은 목록에서 모음 폴더 자신과, 모음 폴더를 품은 폴더를 빼요(자기 안으로 옮겨지지 않게).
+        List<string> PruneVault()
+        {
+            List<string> gone = new List<string>();
+            foreach (PickRow r in rows)
+                r.T.Paths.RemoveAll(delegate(string p)
+                {
+                    bool hit = false;
+                    foreach (string v in env.AllVaults()) if (Fs.IsUnder(v, p) || Fs.IsUnder(System.IO.Path.GetDirectoryName(v), p)) hit = true;
+                    if (hit) gone.Add(p);
+                    return hit;
+                });
+            return gone;
         }
 
         void ShowVault()
