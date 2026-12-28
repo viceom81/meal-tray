@@ -362,6 +362,18 @@
         "이유": "식판 활동 급식: 다른 학교는 코드가 없으면 나이스를 부르지 않음."
       },
       {
+        "file": "tray/js/meal-fix.js",
+        "ids": [
+          "neis-code"
+        ],
+        "evidence": [
+          {
+            "includes": "row.SD_SCHUL_CODE !== f.code"
+          }
+        ],
+        "이유": "급식 메뉴 바뀜 목록: 나이스를 부르는 값이 아니라, 받은 줄의 학교 코드가 정문일 때만 바꾸려고 견주는 값. 다른 학교 급식은 그대로."
+      },
+      {
         "file": "index.html",
         "ids": [
           "neis-code",
