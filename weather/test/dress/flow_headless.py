@@ -316,8 +316,8 @@ async def kids_tests(b):
     # 2) 별이 현관(전체): 칸 · 꾸미기 · 카드 · 겹치기
     ctx, pg, errs = await open_closet(b, 'snow', 'girl')
     ks = await pg.eval_on_selector_all('.du-item:not(.deco)', 'els => els.map(e => e.dataset.k)')
-    want = ['cardigan', 'windbreaker', 'padding', 'longpadding', 'hoodie', 'socks', 'longsocks', 'sneakers', 'fingergloves', 'raincoat', 'longsleeve', 'tshirt', 'knit', 'pants', 'shorts', 'skirt', 'boots', 'winterboots', 'sandals', 'umbrella', 'mask', 'scarf', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'vest']
-    ok(all(k in ks for k in want), f'kids 별이 옷 29종 모두 {[k for k in want if k not in ks]}')
+    want = ['cardigan', 'windbreaker', 'padding', 'longpadding', 'coat', 'sweatshirt', 'hoodie', 'socks', 'longsocks', 'sneakers', 'fingergloves', 'raincoat', 'longsleeve', 'tshirt', 'knit', 'pants', 'shorts', 'skirt', 'boots', 'winterboots', 'sandals', 'umbrella', 'mask', 'scarf', 'gloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'vest']
+    ok(all(k in ks for k in want), f'kids 별이 옷 31종 모두 {[k for k in want if k not in ks]}')
     deco = await pg.eval_on_selector_all('.du-deco .du-item', 'els => els.map(e => e.dataset.k)')
     ok(deco == ['hairband_flower_pink', 'hairband_flower_yellow', 'hairband_ribbon'], f'kids 꾸미기 머리띠 3종 {deco}')
     ov = await pg.evaluate("""() => { const z = document.querySelector('.du-zones').getBoundingClientRect(), f = document.querySelector('.du-foot').getBoundingClientRect(); const its = [...document.querySelectorAll('.du-item')].map(e => e.getBoundingClientRect());

@@ -58,7 +58,7 @@
   function endDot(t) { return /[?!.]$/.test(t) ? t : t + '.'; }
   function pastOf(k, on) { return PAST[VKIND[k] || 'wear'][on ? 0 : 1]; }
   // 옷 크게 보기 카드: 한 줄 설명(날씨 단서 + 입는 동사). 「패딩이에요. 아주 추운 날 입어요.」
-  var CLUE = { tshirt: '더운 날', longsleeve: '선선한 날', pants: '쌀쌀하거나 추운 날', shorts: '더운 날', skirt: '따뜻한 날', hoodie: '쌀쌀한 날', knit: '추운 날', socks: '신발을 신기 전에', longsocks: '추운 날 종아리까지', sneakers: '밖에 나갈 때',
+  var CLUE = { tshirt: '더운 날', longsleeve: '선선한 날', pants: '쌀쌀하거나 추운 날', shorts: '더운 날', skirt: '따뜻한 날', sweatshirt: '쌀쌀한 날', hoodie: '쌀쌀한 날', knit: '추운 날', socks: '신발을 신기 전에', longsocks: '추운 날 종아리까지', sneakers: '밖에 나갈 때',
     cardigan: '조금 쌀쌀한 날 가볍게', windbreaker: '바람이 부는 쌀쌀한 날', jumper: '쌀쌀한 날', trench: '쌀쌀한 봄과 가을에', coat: '추운 날', padding: '아주 추운 날', longpadding: '아주 추운 날 다리까지 따뜻하게',
     raincoat: '비가 많이 오는 날', vest: '안개 낀 날 눈에 잘 띄게', boots: '비가 많이 오는 날', winterboots: '눈 오는 추운 날', sandals: '아주 더운 날',
     umbrella: '비나 눈이 오는 날', mask: '미세먼지가 나쁜 날', scarf: '추운 날 목에', scarf_thin: '조금 쌀쌀한 날 목에', gloves: '추운 날 손에', fingergloves: '추운 날 손에', earmuffs: '추운 날 귀에',
@@ -71,6 +71,8 @@
     ['cardigan', 'windbreaker', '카디건은 털실로 짜서 포근해요. 바람막이는 얇지만 바람을 막아 줘요.'],
     ['gloves', 'fingergloves', '손모아장갑은 손가락이 함께 모여 더 따뜻해요. 손가락장갑은 물건을 잡기 쉬워요.'],
     ['socks', 'longsocks', '짧은 양말은 발목까지 와요. 긴 양말은 종아리까지 와서 더 따뜻해요.'],
+    ['sweatshirt', 'hoodie', '후드티는 모자가 달려 있어요. 맨투맨은 모자가 없고 목이 둥글어요.'],
+    ['longsleeve', 'sweatshirt', '맨투맨은 긴소매 티셔츠보다 두껍고, 소매와 밑단이 꼭 조여요.'],
     ['hoodie', 'longsleeve', '후드티는 모자가 달려 있고 더 두꺼워요.'],
     ['longsleeve', 'knit', '니트는 털실로 짜서 긴소매 티셔츠보다 더 따뜻해요.'],
     ['longsleeve', 'tshirt', '긴소매는 팔을 다 덮어서 덜 추워요. 반소매는 팔이 보여서 시원해요.'],
@@ -91,15 +93,16 @@
     ['gloves', 'handwarmer', '장갑은 손에 끼고, 핫팩은 손에 쥐어요.']
   ];
   // 입히는 동작: 윗옷·겉옷은 위에서 아래로, 바지는 아래에서 위로, 신발은 발밑에서, 모자는 위에서, 장갑은 손에, 목도리는 감기고, 우산은 손에 쥐어요
-  var MOTION = { tshirt: 'top', longsleeve: 'top', hoodie: 'top', knit: 'top', cardigan: 'top', windbreaker: 'top', jumper: 'top', trench: 'top', coat: 'top', padding: 'top', longpadding: 'top', raincoat: 'top', vest: 'top',
+  var MOTION = { tshirt: 'top', longsleeve: 'top', sweatshirt: 'top', hoodie: 'top', knit: 'top', cardigan: 'top', windbreaker: 'top', jumper: 'top', trench: 'top', coat: 'top', padding: 'top', longpadding: 'top', raincoat: 'top', vest: 'top',
     pants: 'bottom', shorts: 'bottom', skirt: 'bottom', boots: 'feet', winterboots: 'feet', sandals: 'feet', socks: 'feet', longsocks: 'feet', sneakers: 'feet',
     sunhat: 'hat', beanie: 'hat', earmuffs: 'hat', hairband_flower_pink: 'hat', hairband_flower_yellow: 'hat', hairband_ribbon: 'hat', mask: 'face', sunglasses: 'face', gloves: 'hand', fingergloves: 'hand', fan: 'hand', drink: 'hand', handwarmer: 'hand', scarf: 'wrap', scarf_thin: 'wrap', umbrella: 'umb' };
   var PAIR_ART = ['gloves', 'fingergloves', 'socks', 'sneakers'];   // 양손·양발에 떨어져 있는 옷: 두 짝을 가까이 모아 보여 줘요
   var CLOSED_OUTER = ['windbreaker', 'padding', 'longpadding', 'raincoat'];   // 앞을 잠근 겉옷 안의 후드티는 모자가 비어져 나오지 않게 가려요
+  var LONG_OUTER = ['coat', 'longpadding'];   // 긴 겉옷 안의 치마는 옆으로 비어져 나오지 않게 가려요
   // 옷 색 고르기(율이·별이): [꾸미는 말, 색 이름, 색]. 그림의 밝고 어두운 자리는 그대로 두고 색만 바꿔요
   var COLORS = [['빨간', '빨간색', '#E0423D'], ['노란', '노란색', '#F6C931'], ['파란', '파란색', '#3B76D6'], ['초록색', '초록색', '#3FA45B'], ['주황색', '주황색', '#F08A35'],
     ['분홍색', '분홍색', '#F08BB0'], ['보라색', '보라색', '#8A63C9'], ['하얀', '하얀색', '#F4F4F2'], ['까만', '까만색', '#35363C'], ['회색', '회색', '#9A9CA2']];
-  var DYE = ['tshirt', 'longsleeve', 'hoodie', 'knit', 'cardigan', 'windbreaker', 'padding', 'longpadding', 'raincoat', 'pants', 'shorts', 'skirt', 'socks', 'longsocks', 'sneakers', 'boots', 'winterboots', 'sandals', 'gloves', 'fingergloves', 'beanie', 'sunhat', 'scarf'];
+  var DYE = ['tshirt', 'longsleeve', 'sweatshirt', 'hoodie', 'knit', 'cardigan', 'windbreaker', 'coat', 'padding', 'longpadding', 'raincoat', 'pants', 'shorts', 'skirt', 'socks', 'longsocks', 'sneakers', 'boots', 'winterboots', 'sandals', 'gloves', 'fingergloves', 'beanie', 'sunhat', 'scarf'];
   var DYED = {};   // 「그림 주소|색」 → 물들인 그림(한 번 만든 것은 다시 써요)
   function dyePixels(q, hex) {
     var h = new Uint32Array(256), n = 0, s = 0, m = 0, i, j, v = [1, 3, 5].map(function (x) { return parseInt(hex.slice(x, x + 2), 16); });
@@ -321,7 +324,7 @@
       items.forEach(function (k) {
         if (covered && R.DECO.indexOf(k) >= 0) return;
         var L = who === set.who ? layerOf(M, k) : M.layer[LAYER_OF[k] || k];
-        if (L) list.push({ z: k === 'raincoat' && hatZ >= L.z ? hatZ + 0.5 : L.z, s: L.src, k: k, hide: k === 'hoodie' && items.some(function (x) { return CLOSED_OUTER.indexOf(x) >= 0; }) });
+        if (L) list.push({ z: k === 'raincoat' && hatZ >= L.z ? hatZ + 0.5 : L.z, s: L.src, k: k, hide: items.some(function (x) { return (k === 'hoodie' ? CLOSED_OUTER : k === 'skirt' ? LONG_OUTER : []).indexOf(x) >= 0; }) });
         else if (k !== R.BASE.top && k !== R.BASE.bottom && R.DECO.indexOf(k) < 0) props.push(k);
       });
       if (worn.indexOf('raincoat') < 0) (M.over || []).forEach(function (o) { list.push({ z: o.z, s: o.src, cls: 'du-over' }); });

@@ -1,4 +1,4 @@
-// 율이·별이 옷 그림 더 만들기: 후드티 · 롱패딩 · 긴 양말 · 손가락장갑
+// 율이·별이 옷 그림 더 만들기: 맨투맨 · 코트 · 후드티 · 롱패딩 · 긴 양말 · 손가락장갑
 //   이미 있는 층(긴소매 티셔츠 · 짧은 패딩 · 짧은 양말 · 기본 몸)을 바탕으로 모자·주머니·긴 자락을 더 그려서 몸에 꼭 맞아요.
 //   결과는 다른 층과 같은 580x960 판의 SVG(안에 webp, 1칸 = 2픽셀). manifest.json 의 bbox·cards 도 함께 고쳐요.
 // 쓰는 법: Playwright 가 있는 곳에서  node weather/tools/dress-tops/more.mjs   (build.py 로 윗옷을 바꿨으면 그다음에)
@@ -6,10 +6,10 @@ import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const DIR = new URL('../../img/dressup/chars/', import.meta.url);
-const TITLE = { hoodie: '후드티', longpadding: '롱패딩', longsocks: '긴 양말', fingergloves: '손가락장갑' };
+const TITLE = { sweatshirt: '맨투맨', coat: '코트', hoodie: '후드티', longpadding: '롱패딩', longsocks: '긴 양말', fingergloves: '손가락장갑' };
 const COLOR = {
-  yul: { hoodie: '#EE8E3C', longpadding: '#4A5468', longsocks: '#4E86D8', fingergloves: '#D9473F' },
-  byeol: { hoodie: '#9A7BD0', longpadding: '#D9698F', longsocks: '#F08BB0', fingergloves: '#6C9FDE' },
+  yul: { sweatshirt: '#4FA3A5', coat: '#B98A5A', hoodie: '#EE8E3C', longpadding: '#4A5468', longsocks: '#4E86D8', fingergloves: '#D9473F' },
+  byeol: { sweatshirt: '#F2A65A', coat: '#C9605C', hoodie: '#9A7BD0', longpadding: '#D9698F', longsocks: '#F08BB0', fingergloves: '#6C9FDE' },
 };
 const src = {};
 for (const w of ['yul', 'byeol']) for (const n of ['base', 'longsleeve', 'padding', 'socks']) src[w + '/' + n] = 'data:image/svg+xml;base64,' + readFileSync(new URL(w + '/' + n + '.svg', DIR)).toString('base64');
@@ -51,12 +51,32 @@ const out = await p.evaluate(async ({ src, COLOR }) => {
     <path d="M244 222C246 246 268 264 292 264C316 264 338 246 340 222" fill="none" stroke="#777" stroke-width="3"/><path d="M292 266V300" stroke="#777" stroke-width="2"/>
     <path d="M268 284C266 306 270 322 266 344M316 284C318 306 314 322 318 344" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
     <path d="M240 424H344L364 474V500H220V474Z" fill="url(#k)" stroke="#747474" stroke-width="2.5" stroke-linejoin="round"/><path d="M246 430L227 476M338 430L357 476" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="5 4"/>`);
+  // 맨투맨: 둥근 고무뜨기 목·밑단·소매단 + 가슴의 하얀 별
+  const ribs = (x0, x1, y0, y1, d = 6) => { let p = ''; for (let i = x0 + d; i < x1 - 2; i += d) p += `M${i} ${y0}V${y1}`; return p; };
+  const sweat = await svg(`<path d="M244 222C250 262 334 262 340 222L349 230C340 282 244 282 235 230Z" fill="#9c9c9c" stroke="#666" stroke-width="2.2" stroke-linejoin="round"/><path d="M256 247l-7 11M270 254l-4 13M284 257l-1 14M300 257l1 14M314 254l4 13M328 247l7 11" stroke="#7b7b7b" stroke-width="1.8"/>
+    <path d="M282 276L292 293L302 276" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M199 484H386L385 515Q292 521 200 515Z" fill="#a0a0a0" stroke="#666" stroke-width="2.2" stroke-linejoin="round"/><path d="${ribs(199, 386, 488, 513)}" stroke="#808080" stroke-width="1.8"/>
+    <path d="M292 330L305 358L336 362L313 383L319 414L292 399L265 414L271 383L248 362L279 358Z" fill="#fff" stroke="#e6e6e6" stroke-width="3" stroke-linejoin="round"/>`);
+  // 코트: 넓은 깃 · 두 줄 단추 · 주머니 · 무릎까지 오는 자락
+  const btn = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#5a5a5a" stroke="#3c3c3c" stroke-width="1.6"/><path d="M${x - 2.6} ${y}h.1M${x + 2.6} ${y}h.1" stroke="#ddd" stroke-width="2.6" stroke-linecap="round"/>`;
+  const tail = await svg(`<defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#858585"/><stop offset=".2" stop-color="#a8a8a8"/><stop offset=".75" stop-color="#a3a3a3"/><stop offset="1" stop-color="#828282"/></linearGradient></defs>
+    <path d="M194 478H391L406 690Q292 704 179 690Z" fill="url(#t)" stroke="#5f5f5f" stroke-width="2.4" stroke-linejoin="round"/><path d="M182 677Q292 690 403 677" fill="none" stroke="#858585" stroke-width="1.6" stroke-dasharray="6 5"/>
+    <path d="M226 560C222 610 220 650 217 688M352 560C358 610 361 650 366 688" fill="none" stroke="#8b8b8b" stroke-width="3" stroke-linecap="round"/>`);
+  const front = await svg(`<path d="M292 338C300 344 304 356 304 372V694" fill="none" stroke="#5f5f5f" stroke-width="2.4"/><path d="M298 372V692" stroke="#8b8b8b" stroke-width="1.4" stroke-dasharray="6 5" fill="none"/>
+    <path d="M246 212C232 218 224 228 220 240L238 268L226 282L292 344C286 300 268 262 254 236Z" fill="#aeaeae" stroke="#5f5f5f" stroke-width="2.4" stroke-linejoin="round"/><path d="M338 212C352 218 360 228 364 240L346 268L358 282L292 344C298 300 316 262 330 236Z" fill="#aeaeae" stroke="#5f5f5f" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M238 268L262 262M346 268L322 262" stroke="#6d6d6d" stroke-width="2"/>
+    <path d="M206 520L256 512L258 528L208 537ZM378 520L334 512L332 528L376 537Z" fill="#a2a2a2" stroke="#5f5f5f" stroke-width="2.2" stroke-linejoin="round"/>
+    ${[378, 436, 494].map((y) => btn(272, y) + btn(322, y)).join('')}`);
   let rolls = '';
   for (let i = 0; i < 11; i++) { const y = 500 + i * 25, l = 197 - i * 1.4, r = 389 + i * 1.4; rolls += `<path d="M${l} ${y}H${r}Q${r + 5} ${y + 12} ${r} ${y + 25}H${l}Q${l - 5} ${y + 12} ${l} ${y}Z" fill="url(#r)" stroke="#5f5f5f" stroke-width="1.6"/>`; }
   const skirt = await svg(`<defs><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d8d8d"/><stop offset=".35" stop-color="#b8b8b8"/><stop offset="1" stop-color="#7b7b7b"/></linearGradient><linearGradient id="v"><stop offset="0" stop-opacity=".22"/><stop offset=".25" stop-opacity="0"/><stop offset=".8" stop-opacity="0"/><stop offset="1" stop-opacity=".25"/></linearGradient></defs>${rolls}<path d="M197 500H389L404 775H182Z" fill="url(#v)"/><path d="M293 500V775" stroke="#e9e9e9" stroke-width="4"/><path d="M289 500V775M297 500V775" stroke="#666" stroke-width="1.2"/>`);
   // 기본 몸의 손·종아리를 2칸 두껍게 겹쳐 옷감처럼
   const skin = (w, rects) => { const [c, x] = sheet(); x.save(); x.beginPath(); rects.forEach((r) => x.rect(...r)); x.clip(); for (const [dx, dy] of [[-2, 0], [2, 0], [0, 2], [0, 0]]) x.drawImage(im[w + '/base'], dx, dy, W, H); x.restore(); return [c, x]; };
   for (const w of ['yul', 'byeol']) {
+    { const [c, x] = sheet(); for (const [dx, dy] of [[-2, 0], [2, 0], [0, 0]]) x.drawImage(im[w + '/longsleeve'], dx, dy, W, H); flat(c, 160); x.save(); fit(w, x); x.drawImage(sweat, 0, 0, W, H); x.restore(); save(w, 'sweatshirt', c, 160); }
+    { const [q, y] = sheet(); for (const [dx, dy] of [[-3, 0], [3, 0], [0, 2], [0, 0]]) y.drawImage(im[w + '/longsleeve'], dx, dy, W, H); flat(q, 160);
+      y.save(); fit(w, y); y.clearRect(192, 492, 202, 40); y.globalCompositeOperation = 'destination-out'; y.beginPath(); y.moveTo(238, 200); y.lineTo(346, 200); y.lineTo(332, 236); y.lineTo(292, 342); y.lineTo(252, 236); y.fill(); y.restore();   // 깃 사이로 안쪽 옷이 보여요
+      const [c, x] = sheet(); x.save(); fit(w, x); x.drawImage(tail, 0, 0, W, H); x.clearRect(186, 470, 212, 22); x.restore(); x.drawImage(q, 0, 0, W, H); x.save(); fit(w, x); x.drawImage(front, 0, 0, W, H); x.restore(); save(w, 'coat', c, 160); }
     { const [c, x] = sheet(); x.drawImage(im[w + '/longsleeve'], 0, 0, W, H); flat(c, 165); x.save(); fit(w, x); x.drawImage(hood, 0, 0, W, H); x.restore(); save(w, 'hoodie', c, 165); }
     { const [q, y] = sheet(); y.drawImage(im[w + '/padding'], 0, 0, W, H); flat(q, 158); y.save(); fit(w, y); y.clearRect(199, 502, 188, 60); y.restore();   // 밑단 고무줄은 지우고 긴 자락을 이어요
       const [c, x] = sheet(); x.save(); fit(w, x); x.drawImage(skirt, 0, 0, W, H); x.restore(); x.drawImage(q, 0, 0, W, H); save(w, 'longpadding', c, 156); }

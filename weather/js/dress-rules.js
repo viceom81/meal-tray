@@ -77,26 +77,26 @@
   //   drawer(옷 서랍) 윗옷·바지 · rack(옷걸이) 겉옷 · basket(소품 바구니) · shoes(신발장) · stand(우산꽂이)
   var ZONES = [
     { id: 'rack', name: '옷걸이', items: ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'longpadding', 'raincoat'] },
-    { id: 'drawer', name: '옷 서랍', items: ['tshirt', 'longsleeve', 'hoodie', 'knit', 'pants', 'shorts', 'skirt', 'socks', 'longsocks'] },
+    { id: 'drawer', name: '옷 서랍', items: ['tshirt', 'longsleeve', 'sweatshirt', 'hoodie', 'knit', 'pants', 'shorts', 'skirt', 'socks', 'longsocks'] },
     { id: 'shoes', name: '신발장', items: ['sneakers', 'boots', 'winterboots', 'sandals'] },
     { id: 'stand', name: '우산꽂이', items: ['umbrella'] },
     { id: 'basket', name: '소품 바구니', items: ['mask', 'scarf', 'scarf_thin', 'gloves', 'fingergloves', 'earmuffs', 'beanie', 'sunhat', 'sunglasses', 'fan', 'drink', 'handwarmer', 'vest'] }
   ];
   var ALL = []; ZONES.forEach(function (z) { ALL = ALL.concat(z.items); });
-  var CAT = { tshirt: 'top', longsleeve: 'top', hoodie: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom' };
+  var CAT = { tshirt: 'top', longsleeve: 'top', sweatshirt: 'top', hoodie: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom' };
   ZONES[0].items.forEach(function (k) { CAT[k] = 'outer'; });
   var BASE = { top: 'tshirt', bottom: 'shorts' };       // 집에서 입고 있는 옷(늘 입고 있어요 — 바꾸면 그 자리에 들어가요)
   var MUST_KINDS = ['top', 'bottom', 'outer'];
   var MUST_ITEMS = ['umbrella', 'raincoat', 'mask', 'vest'];
   var WARM_GEAR = { scarf: ['scarf'], scarf_thin: ['scarf_thin'], gloves: ['gloves'], fingergloves: ['gloves'], earmuffs: ['earmuffs'], beanie: ['earmuffs'] };
-  // 율이·별이 그림(레이어 SVG)에 있는 옷으로 바꿔 읽기: 잠바·트렌치코트는 바람막이로, 코트는 짧은 패딩으로, 스카프는 목도리로 읽어요. 목도리가 스카프를 대신해요(v3 그림에는 귀마개가 있어요)
-  var SUB = { jumper: 'windbreaker', trench: 'windbreaker', coat: 'padding', scarf_thin: 'scarf' };
+  // 율이·별이 그림(레이어 SVG)에 있는 옷으로 바꿔 읽기: 잠바·트렌치코트는 바람막이로, 스카프는 목도리로 읽어요. 목도리가 스카프를 대신해요(v3 그림에는 귀마개가 있어요)
+  var SUB = { jumper: 'windbreaker', trench: 'windbreaker', scarf_thin: 'scarf' };
   // 같은 일을 하는 옷: 하나를 입었으면 다른 하나도 된 것으로 봐요
-  var ALT = { gloves: ['fingergloves'], padding: ['longpadding'], longsleeve: ['hoodie', 'knit'], socks: ['longsocks'] };
+  var ALT = { gloves: ['fingergloves'], padding: ['longpadding'], coat: ['padding', 'longpadding'], longsleeve: ['sweatshirt', 'hoodie', 'knit'], socks: ['longsocks'] };
   var SPAN_OF = { longpadding: ['padding'], beanie: ['earmuffs'] };
   var SPAN_KID = { windbreaker: ['windbreaker', 'jumper', 'trench'], padding: ['padding', 'coat'], longpadding: ['padding', 'coat'] };   // 율이·별이는 옷 한 벌이 여러 겉옷을 대신해요(SUB)
   // EXTRA: 율이·별이 그림에만 있는 옷(정이·무니 칸에는 안 나와요)
-  var EXTRA = { hoodie: { label: '후드티', icon: 'img/outfit/icon_longsleeve_{w}.png' }, longpadding: { label: '롱패딩', icon: 'img/icons/item_padding.png' }, longsocks: { label: '긴 양말', icon: 'img/outfit/icon_winterboots_{w}.png' }, fingergloves: { label: '손가락장갑', icon: 'img/icons/item_gloves.png' },
+  var EXTRA = { sweatshirt: { label: '맨투맨', icon: 'img/outfit/icon_longsleeve_{w}.png' }, hoodie: { label: '후드티', icon: 'img/outfit/icon_longsleeve_{w}.png' }, longpadding: { label: '롱패딩', icon: 'img/icons/item_padding.png' }, longsocks: { label: '긴 양말', icon: 'img/outfit/icon_winterboots_{w}.png' }, fingergloves: { label: '손가락장갑', icon: 'img/icons/item_gloves.png' },
     beanie: { label: '털모자', icon: 'img/outfit/icon_earmuffs_{w}.png' }, sandals: { label: '샌들', icon: 'img/outfit/icon_sunhat_{w}.png' },
     socks: { label: '짧은 양말', icon: 'img/outfit/icon_winterboots_{w}.png' }, sneakers: { label: '운동화', icon: 'img/outfit/icon_winterboots_{w}.png' },
     knit: { label: '니트', icon: 'img/outfit/icon_longsleeve_{w}.png' }, skirt: { label: '치마', icon: 'img/outfit/icon_shorts.png' },
@@ -106,7 +106,7 @@
   var SHOES = ['sneakers', 'boots', 'winterboots', 'sandals'];
   var SOCKS = ['socks', 'longsocks'], GLOVES = ['gloves', 'fingergloves'], FOOT = ['socks', 'sneakers'];   // FOOT: 율이·별이가 집에서 신고 있는 것
   // 함께 보여 줄 비슷한 옷(「8개」에서 종류를 견주어 고르게)
-  var KIN = { padding: 'longpadding', longpadding: 'padding', gloves: 'fingergloves', cardigan: 'windbreaker', windbreaker: 'cardigan', longsleeve: 'hoodie' };
+  var KIN = { coat: ['padding'], padding: ['longpadding'], longpadding: ['padding'], gloves: ['fingergloves'], cardigan: ['windbreaker'], windbreaker: ['cardigan'], longsleeve: ['sweatshirt', 'hoodie'] };
   var AVAIL = { svg: null, mascot: null };
   function availFor(kind) {
     if (kind === 'svg') return ALL.filter(function (k) { return !SUB[k]; });
@@ -193,7 +193,7 @@
     var items = pick.concat(pool).slice(0, n);
     if (items.length < n) AV.forEach(function (k) { if (items.length < n && items.indexOf(k) < 0 && start.indexOf(k) < 0) items.push(k); });
     if (foot) {   // 비슷한 옷 짝과 양말·운동화를 더해요
-      items.slice().forEach(function (k) { if (KIN[k] && AV.indexOf(KIN[k]) >= 0 && items.indexOf(KIN[k]) < 0) items.push(KIN[k]); });
+      items.slice().forEach(function (k) { (KIN[k] || []).forEach(function (x) { if (AV.indexOf(x) >= 0 && items.indexOf(x) < 0) items.push(x); }); });
       items = items.concat('socks', 'longsocks', 'sneakers'); start = start.concat(FOOT);
     }
     items.sort(function (a, b) { return ALL.indexOf(a) - ALL.indexOf(b); });
@@ -354,6 +354,7 @@
     if (cls.vest === 'must' && !has('vest') && inScope('vest')) return issue('fog', 'vest', '안개 때문에 잘 안 보여요. 눈에 잘 띄는 조끼가 있으면 좋겠어요', 'fog');
     // 5) 더위 — 긴소매·목도리·장갑·귀마개
     if (nTop === 'tshirt' && has('knit')) return issue('hot', 'knit', '더워요. 니트를 벗어 볼까요?', 'hot');   // 니트는 긴소매 티셔츠보다 더 따뜻해요
+    if (nTop === 'tshirt' && has('sweatshirt')) return issue('hot', 'sweatshirt', '더워요. 맨투맨을 벗어 볼까요?', 'hot');
     if (nTop === 'tshirt' && has('hoodie')) return issue('hot', 'hoodie', '더워요. 후드티를 벗어 볼까요?', 'hot');
     if (nTop === 'tshirt' && has('longsleeve') && bi != null) { var sl = wearSpan(['longsleeve']); if (sl && bi > sl.hi + 1) return issue('hot', 'longsleeve', '더워요. ' + eul(K_('longsleeve')) + ' 벗어 볼까요?', 'hot'); }
     if (bi != null) {

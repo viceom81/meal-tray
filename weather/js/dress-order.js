@@ -10,7 +10,7 @@
  */
 (function (global) {
   'use strict';
-  var KIND = { tshirt: 'top', longsleeve: 'top', hoodie: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', socks: 'socks', longsocks: 'socks', vest: 'vest', scarf: 'neck', scarf_thin: 'neck',
+  var KIND = { tshirt: 'top', longsleeve: 'top', sweatshirt: 'top', hoodie: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', socks: 'socks', longsocks: 'socks', vest: 'vest', scarf: 'neck', scarf_thin: 'neck',
     beanie: 'head', earmuffs: 'head', sunhat: 'head', mask: 'face', sunglasses: 'face', boots: 'shoes', winterboots: 'shoes', sandals: 'shoes', sneakers: 'shoes', gloves: 'gloves', fingergloves: 'gloves',
     handwarmer: 'hold', drink: 'hold', fan: 'hold', umbrella: 'umb' };
   ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'longpadding', 'raincoat'].forEach(function (k) { KIND[k] = 'outer'; });

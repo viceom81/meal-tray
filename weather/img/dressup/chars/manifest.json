@@ -684,6 +684,54 @@
    }
   },
   {
+   "id": "sweatshirt",
+   "name": "맨투맨",
+   "kind": "상의",
+   "z": 32,
+   "files": {
+    "yul": "yul/sweatshirt.svg",
+    "byeol": "byeol/sweatshirt.svg",
+    "boy": "yul/sweatshirt.svg",
+    "girl": "byeol/sweatshirt.svg"
+   },
+   "tags": {
+    "bands": [
+     3,
+     4,
+     5
+    ],
+    "weather": [
+     "cold"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     123,
+     220,
+     338,
+     304
+    ],
+    "yul": [
+     123,
+     220,
+     338,
+     304
+    ],
+    "girl": [
+     137,
+     242,
+     308,
+     292
+    ],
+    "byeol": [
+     137,
+     242,
+     308,
+     292
+    ]
+   }
+  },
+  {
    "id": "hoodie",
    "name": "후드티",
    "kind": "상의",
@@ -990,6 +1038,54 @@
      226,
      318,
      318
+    ]
+   }
+  },
+  {
+   "id": "coat",
+   "name": "코트",
+   "kind": "겉옷",
+   "z": 42,
+   "files": {
+    "yul": "yul/coat.svg",
+    "byeol": "byeol/coat.svg",
+    "boy": "yul/coat.svg",
+    "girl": "byeol/coat.svg"
+   },
+   "tags": {
+    "bands": [
+     2,
+     3
+    ],
+    "weather": [
+     "cold",
+     "snow"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     122,
+     210,
+     340,
+     489
+    ],
+    "yul": [
+     122,
+     210,
+     340,
+     489
+    ],
+    "girl": [
+     136,
+     232,
+     310,
+     472
+    ],
+    "byeol": [
+     136,
+     232,
+     310,
+     472
     ]
    }
   },
@@ -1602,8 +1698,10 @@
   "vest": "안전 조끼(형광 + 반사띠). 겉옷 위(z46)에 입어요.",
   "earmuffs": "귀마개(z55). 털모자와 같이 골라도 돼요.",
   "cardigan": "앞이 V로 열려 안쪽 옷이 보여요",
-  "hoodie": "후드티·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요.",
-  "longpadding": "후드티·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요."
+  "hoodie": "맨투맨·후드티·코트·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요.",
+  "longpadding": "맨투맨·후드티·코트·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요.",
+  "sweatshirt": "맨투맨·후드티·코트·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요.",
+  "coat": "맨투맨·후드티·코트·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요."
  },
  "names": {
   "yul": "율이(남학생)",
@@ -1627,12 +1725,14 @@
   "tshirt(30)",
   "longsleeve(31)",
   "knit(32)",
+  "sweatshirt(32)",
   "hoodie(33)",
   "hairband_flower_pink(38)",
   "hairband_flower_yellow(38)",
   "hairband_ribbon(38)",
   "cardigan(40)",
   "windbreaker(41)",
+  "coat(42)",
   "padding(42)",
   "longpadding(43)",
   "raincoat(44)",
@@ -1940,6 +2040,26 @@
      73
     ],
     "sheet": true
+   },
+   "sweatshirt": {
+    "file": "yul/sweatshirt.svg",
+    "vb": [
+     119,
+     216,
+     345.5,
+     311.5
+    ],
+    "sheet": true
+   },
+   "coat": {
+    "file": "yul/coat.svg",
+    "vb": [
+     118,
+     206,
+     347.5,
+     496.5
+    ],
+    "sheet": true
    }
   },
   "byeol": {
@@ -2232,6 +2352,26 @@
      520,
      330.5,
      72
+    ],
+    "sheet": true
+   },
+   "sweatshirt": {
+    "file": "byeol/sweatshirt.svg",
+    "vb": [
+     133,
+     238,
+     315.5,
+     299.5
+    ],
+    "sheet": true
+   },
+   "coat": {
+    "file": "byeol/coat.svg",
+    "vb": [
+     132,
+     228,
+     317.5,
+     479.5
     ],
     "sheet": true
    }

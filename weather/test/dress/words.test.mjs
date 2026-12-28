@@ -15,7 +15,7 @@ for (const f of ['config.js', 'temp-bands.js', 'mascot-outfit.js', 'outfit-kit.j
 const U = win.JMDressUp, R = win.JMDressRules;
 let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 // 1) 입는 동사
-const ON = { longsleeve: '입어요', tshirt: '입어요', pants: '입어요', shorts: '입어요', cardigan: '입어요', windbreaker: '입어요', hoodie: '입어요', longpadding: '입어요', padding: '입어요', raincoat: '입어요', vest: '입어요',
+const ON = { longsleeve: '입어요', tshirt: '입어요', pants: '입어요', shorts: '입어요', cardigan: '입어요', windbreaker: '입어요', hoodie: '입어요', sweatshirt: '입어요', coat: '입어요', longpadding: '입어요', padding: '입어요', raincoat: '입어요', vest: '입어요',
   boots: '신어요', winterboots: '신어요', sandals: '신어요', socks: '신어요', longsocks: '신어요', sneakers: '신어요', fingergloves: '껴요',
   sunhat: '써요', beanie: '써요', umbrella: '써요', mask: '써요', sunglasses: '써요', gloves: '껴요', scarf: '둘러요', scarf_thin: '둘러요' };
 for (const [k, v] of Object.entries(ON)) ok(U.verbOf(k, true) === v, k + ' 입기 ' + U.verbOf(k, true) + ' ≠ ' + v);
