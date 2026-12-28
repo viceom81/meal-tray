@@ -19,10 +19,10 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.4";
+        public const string Version = "2.5";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.4 살펴보기판";
+        public const string Version = "2.5 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -661,6 +661,35 @@ namespace PcClean
         }
     }
 
+    // 파일 종류 → 모음 폴더 안의 폴더 이름.
+    public static class Kinds
+    {
+        public const string FolderSlot = "폴더";
+        public const string Other = "그 밖의 파일";
+        static readonly string[][] Table =
+        {
+            new[] { "한글 문서", ".hwp", ".hwpx", ".hwt", ".hml", ".hwtx" },
+            new[] { "엑셀", ".xlsx", ".xls", ".xlsm", ".xlsb", ".csv", ".cell", ".ods" },
+            new[] { "파워포인트", ".pptx", ".ppt", ".ppsx", ".pps", ".show", ".odp" },
+            new[] { "워드·글", ".docx", ".doc", ".rtf", ".txt", ".odt", ".md" },
+            new[] { "PDF", ".pdf" },
+            new[] { "사진·그림", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".tif", ".tiff", ".svg", ".psd", ".ai", ".ico" },
+            new[] { "동영상", ".mp4", ".mov", ".avi", ".mkv", ".wmv", ".webm", ".m4v", ".flv" },
+            new[] { "음악·소리", ".mp3", ".wav", ".m4a", ".wma", ".flac", ".ogg", ".aac", ".mid" },
+            new[] { "압축 파일", ".zip", ".7z", ".rar", ".egg", ".alz", ".tar", ".gz", ".iso" },
+            new[] { "설치 파일·프로그램", ".exe", ".msi", ".bat", ".cmd", ".apk" },
+            new[] { "바로가기", ".lnk", ".url" },
+        };
+
+        public static string Of(string path)
+        {
+            string x = (Path.GetExtension(path) ?? "").ToLowerInvariant();
+            foreach (string[] row in Table)
+                for (int i = 1; i < row.Length; i++) if (row[i] == x) return row[0];
+            return Other;
+        }
+    }
+
     public static class Guard
     {
         // 옮겨도 되는 길인지 마지막으로 한 번 더 봐요. null 이면 괜찮아요.
@@ -1125,7 +1154,10 @@ namespace PcClean
                     if (bad != null) { r.Failed.Add(p + " — " + bad); if (!env.IsPractice) Log.Write("  남김: " + bad); continue; }
                     if (!Fs.Exists(p)) continue;
                     string session = Path.Combine(RootFor(p), stamp);
-                    string slot = Path.Combine(session, t.Folder);
+                    // 내 파일은 종류별 폴더(한글 문서, 엑셀, 사진 …)에, 폴더째인 것은 「폴더」 아래 원래 자리 이름으로 모아요.
+                    string slot = !t.Personal ? Path.Combine(session, t.Folder)
+                        : Directory.Exists(p) ? Path.Combine(session, Kinds.FolderSlot, t.Folder)
+                        : Path.Combine(session, Kinds.Of(p));
                     string to = FreeName(Path.Combine(slot, Path.GetFileName(Fs.Norm(p))), "");
                     try
                     {

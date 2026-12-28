@@ -54,7 +54,9 @@ public static class SelfTest
         Ok(File.Exists(J(e.LocalLow, "NPKI", "yessign", "ca.der")), "발급기관 파일은 남는다");
         Ok(File.Exists(J(e.Windows, "System32", "kernel.txt")) && File.Exists(J(e.ProgramFiles, "Hnc", "hwp.txt")), "윈도우·프로그램은 남는다");
         Ok(v.Sessions().Count == 1, "보관함이 하나 생긴다");
-        Ok(File.Exists(J(v.Sessions()[0], "바탕화면", "회의록.hwpx")), "모음 폴더 안이 알아보기 쉽다");
+        Ok(File.Exists(J(v.Sessions()[0], "한글 문서", "회의록.hwpx")), "모음 폴더 안이 알아보기 쉽다");
+        Ok(Kinds.Of("a.HWP") == "한글 문서" && Kinds.Of("b.xlsm") == "엑셀" && Kinds.Of("c.mp4") == "동영상" && Kinds.Of("d") == Kinds.Other && Kinds.Of("e.gs") == Kinds.Other, "파일 종류를 알아본다");
+        Ok(Directory.Exists(J(v.Sessions()[0], Kinds.FolderSlot)) || !Directory.GetDirectories(v.Sessions()[0]).Any(d => Path.GetFileName(d) == "바탕화면"), "내 파일은 종류별 폴더로 모인다");
 
         // 3. 되돌리면 처음과 똑같아요
         MoveResult back = v.Restore(v.Sessions()[0]);
@@ -140,7 +142,7 @@ public static class SelfTest
         Ok(e.SetVault(J(e.Home, "내 드라이브"), true) != null && e.SetVault(J(b, "없는곳"), true) != null && e.SetVault(e.Windows, true) != null, "모을 수 없는 폴더는 거절한다");
         Ok(e.SetVault(myBox, true) == null && e.VaultHome == J(myBox, Env.VaultName), "모을 폴더를 바꾼다: " + e.SetVault(myBox, true));
         r = v.Move(Scanner.Scan(e, null).Targets.Where(t => t.Id == "documents"), null);
-        Ok(r.Failed.Count == 0 && v.Sessions().Count == 1 && File.Exists(J(v.Sessions()[0], "문서", "평가 계획.xlsx")) && Fs.IsUnder(v.Sessions()[0], myBox), "바꾼 폴더에 모은다");
+        Ok(r.Failed.Count == 0 && v.Sessions().Count == 1 && File.Exists(J(v.Sessions()[0], "엑셀", "평가 계획.xlsx")) && Fs.IsUnder(v.Sessions()[0], myBox), "바꾼 폴더에 모은다");
         Ok(File.Exists(J(e.Desktop, "회의록.hwpx")), "고른 기능만 돌아간다(바탕화면은 그대로)");
         Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, myBox) && !Fs.IsUnder(myBox, x)), "모음 폴더가 든 폴더는 다시 모으지 않는다");
         Env again = Env.Practice(e.PracticeRoot); again.LoadVault();

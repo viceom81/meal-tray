@@ -103,7 +103,7 @@ public static class RealRun
         }
         Ok(v.Sessions().Count == 1, "모음 폴더 하나");
         string session = v.Sessions()[0];
-        Ok(File.Exists(J(session, "바탕화면", "회의록.hwpx")) && File.Exists(J(session, "GPKI 인증서", "시험_sig.cer")), "모음 폴더 안이 알아보기 쉽다");
+        Ok(File.Exists(J(session, "한글 문서", "회의록.hwpx")) && File.Exists(J(session, "GPKI 인증서", "시험_sig.cer")), "모음 폴더 안이 알아보기 쉽다");
         Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(x => !x.Contains("학기말정리_모음")), "모음 폴더는 다시 찾지 않는다");
 
         MoveResult back = v.Restore(session);
@@ -132,7 +132,7 @@ public static class RealRun
         res = Scanner.Scan(e, null);
         MoveResult one = v.Move(res.Targets.Where(t => t.Id == "desktop"), null);
         Ok(one.Failed.Count == 0 && !File.Exists(J(e.Desktop, "회의록.hwpx")) && File.Exists(J(e.Documents, "평가 계획.xlsx")), "바탕화면만 모은다: " + string.Join(" / ", one.Failed.ToArray()));
-        Ok(v.Sessions().Count == 1 && Fs.IsUnder(v.Sessions()[0], box) && File.Exists(J(v.Sessions()[0], "바탕화면", "회의록.hwpx")), "바꾼 폴더에 모인다");
+        Ok(v.Sessions().Count == 1 && Fs.IsUnder(v.Sessions()[0], box) && File.Exists(J(v.Sessions()[0], "한글 문서", "회의록.hwpx")), "바꾼 폴더에 모인다");
         // 다시 찾아서 남은 것을 묶음으로
         res = Scanner.Scan(e, null);
         Ok(res.Targets.All(t => t.Id != "desktop" || t.Paths.All(x => !x.Contains("회의록"))) && res.Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, box) && !Fs.IsUnder(box, x)), "다시 찾으면 모은 것과 모음 폴더는 안 나온다");
