@@ -321,7 +321,7 @@
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="한 번에 모두 로그아웃·종료하기" FontSize="16" FontWeight="Bold"/>
               <TextBlock Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="21"
-                         Text="구글 드라이브를 로그아웃하고, 원드라이브·메신저·브라우저를 꺼요.&#x0a;끌 수 없는 것(USB 등)은 그대로 두고, 그 안의 파일은 모으지 않아요."/>
+                         Text="구글 드라이브와 원드라이브를 로그아웃하고, 메신저·브라우저를 꺼요.&#x0a;끌 수 없는 것(USB 등)은 그대로 두고, 그 안의 파일은 모으지 않아요."/>
             </StackPanel>
           </DockPanel>
         </Border>

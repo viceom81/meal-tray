@@ -35,7 +35,11 @@ namespace PcClean
         public string Home, Desktop, Documents, Downloads, Pictures, Videos, Music;
         public string Local, LocalLow, Roaming, Windows, ProgramData, ProgramFiles, ProgramFilesX86, SystemRoot;
         public string ExePath;
-        public List<string> CloudRoots = new List<string>();   // 로그인된 원드라이브 폴더
+        public List<string> CloudRoots = new List<string>();   // 원드라이브 폴더(지금 로그인된 것 + 이 프로그램으로 로그아웃한 것). 이 안은 모으지 않아요
+        public bool CloudLive;                                  // 지금 원드라이브에 로그인되어 있나요?
+        public const string OneDriveKey = @"Software\Microsoft\OneDrive\Accounts";
+        public string OneDriveNote { get { return Path.Combine(Local, "학기말정리도우미", "원드라이브폴더.txt"); } }
+        public string OneDriveSettings { get { return Path.Combine(Local, "Microsoft", "OneDrive", "settings"); } }
         public Action RefreshCloud = delegate { };
         public Func<string, bool> IsRunning = RealIsRunning;
         // 켜져 있는 프로그램을 닫아요. 먼저 창을 닫아 달라고 하고, 3초 안에 안 꺼지면 끝내요. 파일은 건드리지 않아요.
@@ -188,7 +192,12 @@ namespace PcClean
         static void ReadOneDrive(Env e)
         {
             e.CloudRoots.Clear();
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\OneDrive\Accounts"))
+            e.CloudLive = false;
+            // 이 프로그램으로 로그아웃한 원드라이브 폴더도 계속 남겨요(구름에만 있는 파일이 들어 있을 수 있어요).
+            try { if (File.Exists(e.OneDriveNote)) foreach (string l in File.ReadAllLines(e.OneDriveNote, Encoding.UTF8)) if (l.Trim().Length > 0) AddCloud(e, l.Trim()); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(OneDriveKey))
             {
                 if (k == null) return;
                 foreach (string n in k.GetSubKeyNames())
@@ -196,10 +205,11 @@ namespace PcClean
                     {
                         if (a == null || string.IsNullOrEmpty(a.GetValue("UserEmail") as string)) continue;
                         string dir = a.GetValue("UserFolder") as string;
+                        e.CloudLive = true;
                         if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) AddCloud(e, dir);
                     }
             }
-            if (e.CloudRoots.Count == 0) return;
+            if (!e.CloudLive) return;
             foreach (string v in new[] { "OneDrive", "OneDriveCommercial", "OneDriveConsumer" })
                 AddCloud(e, Environment.GetEnvironmentVariable(v));
         }
@@ -313,7 +323,7 @@ namespace PcClean
             string gHow = "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요";
             if (e.IsRunning("GoogleDriveFS")) found.Add(new Attached("구글 드라이브가 켜져 있어요", gHow, "gdrive"));
             else if (DriveMarks.HasAccount(e)) found.Add(new Attached("구글 드라이브 로그인이 남아 있어요", "드라이브를 다시 열어 " + gHow, "gdrive"));
-            if (e.CloudRoots.Count > 0) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요", "onedrive"));
+            if (e.CloudLive) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요", "onedrive"));
             foreach (string s in CloudApps)
                 if (e.IsRunning(s)) found.Add(new Attached(s.TrimEnd('*') + " 가 켜져 있어요", "로그아웃하고 종료해 주세요", "app"));
             if (Path.DirectorySeparatorChar != '\\') return found;
@@ -770,7 +780,7 @@ namespace PcClean
             if (!t.Personal) return null;
             foreach (string c in e.CloudRoots)
                 foreach (string p in t.Paths)
-                    if (Fs.IsUnder(p, c)) return "원드라이브와 이어진 폴더예요. 원드라이브 연결을 먼저 끊어 주세요";
+                    if (Fs.IsUnder(p, c)) return "원드라이브 폴더 안이라서 모으지 않아요";
             return null;
         }
 
@@ -1033,6 +1043,49 @@ namespace PcClean
             return r;
         }
 
+        // 원드라이브 로그아웃: 원드라이브를 끄고, 계정 기록(레지스트리)을 파일로 떠서 모음 폴더에 두고, 설정 폴더도 모음 폴더로 옮긴 뒤 계정 기록을 비워요.
+        // 원드라이브 폴더 안의 파일은 건드리지 않아요. 그 폴더는 로그아웃한 뒤에도 계속 모으지 않아요.
+        public const string OneSlot = "원드라이브 로그인";
+        public MoveResult SignOutOneDrive()
+        {
+            CheckAllowed();
+            MoveResult r = new MoveResult();
+            if (env.IsPractice) return r;
+            env.RefreshCloud();
+            if (!env.CloudLive) return r;
+            string session = Path.Combine(env.VaultHome, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            string slot = Path.Combine(session, OneSlot);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(env.OneDriveNote));
+                File.WriteAllLines(env.OneDriveNote, env.CloudRoots.ToArray(), new UTF8Encoding(false));
+                if (env.IsRunning("OneDrive")) env.Close("OneDrive");
+                if (env.IsRunning("OneDrive")) { r.Failed.Add("원드라이브가 꺼지지 않았어요"); return r; }
+                Directory.CreateDirectory(slot);
+                r.Sessions.Add(session);
+                File.AppendAllText(Path.Combine(session, ListName), "", new UTF8Encoding(false));
+                string reg = Path.Combine(slot, "원드라이브 계정 기록.reg");
+                ProcessStartInfo si = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "reg.exe"), "export \"HKCU\\" + Env.OneDriveKey + "\" \"" + reg + "\" /y");
+                si.UseShellExecute = false; si.CreateNoWindow = true;
+                using (Process p = Process.Start(si)) { p.WaitForExit(15000); }
+                if (!File.Exists(reg) || new FileInfo(reg).Length < 50) { r.Failed.Add("계정 기록을 따로 떠 두지 못해서 그만뒀어요"); return r; }
+                if (Directory.Exists(env.OneDriveSettings))
+                {
+                    string to = Path.Combine(slot, "settings");
+                    File.AppendAllText(Path.Combine(session, ListName), "onedrive\t" + to + "\t" + env.OneDriveSettings + "\r\n", new UTF8Encoding(false));
+                    Directory.Move(env.OneDriveSettings, to);
+                    r.Moved++;
+                }
+                Registry.CurrentUser.DeleteSubKeyTree(Env.OneDriveKey, false);
+                r.Moved++;
+                env.RefreshCloud();
+            }
+            catch (IOException x) { r.Failed.Add("원드라이브 — " + x.Message); }
+            catch (UnauthorizedAccessException) { r.Failed.Add("원드라이브 — 권한이 없어요"); }
+            catch (System.ComponentModel.Win32Exception x) { r.Failed.Add("원드라이브 — " + x.Message); }
+            return r;
+        }
+
         // 「모두 끄고 넘어가기」: 구글 드라이브는 로그아웃하고, 원드라이브·다른 클라우드·메신저·브라우저는 꺼요.
         // 끌 수 없는 것(USB 따위)은 건너뛰어요. 그 안의 파일은 모으지 않아요. 한 일을 한 줄씩 돌려줘요.
         static readonly string[][] ToClose = {
@@ -1049,8 +1102,12 @@ namespace PcClean
                 did.Add(r.Failed.Count == 0 ? "구글 드라이브를 끄고 로그아웃했어요." : "구글 드라이브: " + string.Join(" / ", r.Failed.ToArray()));
             }
             env.RefreshCloud();
-            if (env.IsRunning("OneDrive")) { env.Close("OneDrive"); did.Add("원드라이브를 껐어요."); }
-            if (env.CloudRoots.Count > 0) did.Add("원드라이브 로그인은 남아 있어요. 원드라이브 폴더 안의 것은 모으지 않아요.");
+            if (env.CloudLive)
+            {
+                MoveResult r = SignOutOneDrive();
+                did.Add(r.Failed.Count == 0 ? "원드라이브를 끄고 로그아웃했어요." : "원드라이브: " + string.Join(" / ", r.Failed.ToArray()));
+            }
+            else if (env.IsRunning("OneDrive")) { env.Close("OneDrive"); did.Add("원드라이브를 껐어요."); }
             foreach (string a in Outside.CloudApps)
                 if (env.IsRunning(a)) { env.Close(a); did.Add(a.TrimEnd('*') + (env.IsRunning(a) ? " 를 끄지 못했어요." : " 를 껐어요.")); }
             foreach (string[] c in ToClose)
@@ -1112,8 +1169,22 @@ namespace PcClean
                 catch (IOException x) { r.Failed.Add(orig + " — " + x.Message); left.Add(line); }
                 catch (UnauthorizedAccessException) { r.Failed.Add(orig + " — 권한이 없어요"); left.Add(line); }
             }
+            // 원드라이브 로그아웃을 되돌릴 때는 떠 두었던 계정 기록도 다시 넣어요.
+            string reg = Path.Combine(session, OneSlot, "원드라이브 계정 기록.reg");
+            if (left.Count == 0 && !env.IsPractice && File.Exists(reg))
+            {
+                try
+                {
+                    ProcessStartInfo si = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "reg.exe"), "import \"" + reg + "\"");
+                    si.UseShellExecute = false; si.CreateNoWindow = true;
+                    using (Process p = Process.Start(si)) { p.WaitForExit(15000); if (p.ExitCode != 0) { r.Failed.Add("원드라이브 계정 기록을 되돌리지 못했어요"); left.Add(""); } else r.Moved++; }
+                    env.RefreshCloud();
+                }
+                catch (System.ComponentModel.Win32Exception x) { r.Failed.Add("원드라이브 계정 기록 — " + x.Message); left.Add(""); }
+                catch (InvalidOperationException x) { r.Failed.Add("원드라이브 계정 기록 — " + x.Message); left.Add(""); }
+            }
             if (left.Count == 0) Fs.DeleteForever(session, new List<string>());
-            else File.WriteAllLines(listFile, left.ToArray(), new UTF8Encoding(false));
+            else File.WriteAllLines(listFile, left.Where(delegate(string l) { return l.Length > 0; }).ToArray(), new UTF8Encoding(false));
             return r;
         }
     }

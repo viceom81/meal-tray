@@ -136,6 +136,33 @@ public static class RealRun
         }
         Ok(mine.All(File.Exists) && v.Sessions().Count == 0, "모두 제자리로 돌아온다");
         e.SetVault(null, false);
+
+        // 원드라이브 로그아웃: 시험용 컴퓨터에 가짜 계정 기록을 만들어 놓고 해 봐요.
+        string odDir = J(e.Home, "OneDriveTest-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+        Put(J(odDir, "Desktop", "구름 파일.hwp")); Put(J(e.OneDriveSettings, "Personal", "global.ini"));
+        using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Env.OneDriveKey + @"\Personal"))
+        { k.SetValue("UserEmail", "test@example.com"); k.SetValue("UserFolder", odDir); }
+        e.RefreshCloud();
+        Ok(e.CloudLive && e.FindAttached().Any(a => a.Kind == "onedrive"), "원드라이브 로그인을 알아본다");
+        MoveResult od = v.SignOutOneDrive();
+        foreach (string f in od.Failed) Console.WriteLine("  원드라이브 못 함: " + f);
+        Ok(od.Failed.Count == 0 && !e.CloudLive && e.FindAttached().All(a => a.Kind != "onedrive") && Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Env.OneDriveKey) == null, "원드라이브를 로그아웃한다");
+        string odSession = v.Sessions().FirstOrDefault(x => Directory.Exists(J(x, Vault.OneSlot)));
+        Ok(odSession != null && new FileInfo(J(odSession, Vault.OneSlot, "원드라이브 계정 기록.reg")).Length > 50 && File.Exists(J(odSession, Vault.OneSlot, "settings", "Personal", "global.ini")), "계정 기록과 설정은 모음 폴더에 남는다");
+        Target cloudy = new Target(); cloudy.Id = "x"; cloudy.Title = "x"; cloudy.Personal = true; cloudy.Paths.Add(J(odDir, "Desktop", "구름 파일.hwp"));
+        MoveResult cm = v.Move(new[] { cloudy }, null);
+        Ok(cm.Moved == 0 && File.Exists(J(odDir, "Desktop", "구름 파일.hwp")), "로그아웃한 뒤에도 원드라이브 폴더 안은 모으지 않는다");
+        if (odSession != null)
+        {
+            MoveResult ob = v.Restore(odSession);
+            e.RefreshCloud();
+            Ok(ob.Failed.Count == 0 && e.CloudLive && File.Exists(J(e.OneDriveSettings, "Personal", "global.ini")), "원드라이브 로그아웃을 되돌린다: " + string.Join(" / ", ob.Failed.ToArray()));
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(Env.OneDriveKey, false);
+            Directory.Delete(J(e.OneDriveSettings, "Personal"), true);
+        }
+        if (File.Exists(e.OneDriveNote)) File.Delete(e.OneDriveNote);
+        Directory.Delete(odDir, true);
+        e.RefreshCloud();
         Ok(typeof(Vault).GetMethods().All(x => x.Name != "Purge" && x.Name != "CopyOut"), "지우는 기능이 없다");
         // 시험이 놓은 파일 치우기(시험 도구가 하는 일이에요. 프로그램에는 지우는 기능이 없어요.)
         foreach (string f in mine.Concat(new[] { hidden }))

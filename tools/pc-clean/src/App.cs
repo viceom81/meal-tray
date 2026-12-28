@@ -43,6 +43,7 @@ namespace PcClean
         public string Glyph { get; set; }
         public Thickness Sep { get; set; }
         public Visibility SignOut { get; set; }
+        public string Kind { get; set; }
     }
 
     public class PickRow : Bindable
@@ -206,7 +207,9 @@ namespace PcClean
             El<ItemsControl>("OutsideList").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate(object o, RoutedEventArgs a)
             {
                 Button b = a.OriginalSource as Button;
-                if (b != null && (b.Tag as string) == "signout") SignOutDrive();
+                OutsideRow row = b == null ? null : b.DataContext as OutsideRow;
+                if (row == null || (b.Tag as string) != "signout") return;
+                if (row.Kind == "onedrive") SignOutOneDrive(); else SignOutDrive();
             }));
             El<Button>("BackBtn").Click += delegate { if (page > 1) Show(page - 1); };
             El<Button>("NextBtn").Click += delegate { Next(); };
@@ -361,7 +364,8 @@ namespace PcClean
             {
                 OutsideRow r = new OutsideRow();
                 r.Name = a.Name; r.HowTo = a.HowTo; r.Sep = Line; r.Glyph = a.Name.Contains("저장소") ? "\uE88E" : "\uE753";
-                r.SignOut = a.Kind == "gdrive" && CanGather ? Visibility.Visible : Visibility.Collapsed;
+                r.Kind = a.Kind;
+                r.SignOut = (a.Kind == "gdrive" || (a.Kind == "onedrive" && !practice)) && CanGather ? Visibility.Visible : Visibility.Collapsed;
                 return r;
             }).ToList();
             if (list.Count > 0) list[0].Sep = NoLine;
@@ -389,11 +393,27 @@ namespace PcClean
             });
         }
 
+        public void SignOutOneDrive()
+        {
+            Ask("원드라이브를 로그아웃할까요?",
+                "먼저 확인해 주세요. 원드라이브에 올라가는 중인 파일이 없어야 해요.\n\n하는 일\n· 원드라이브 프로그램을 꺼요.\n· 계정 기록과 설정 폴더를 모음 폴더로 옮기고, 이 컴퓨터의 원드라이브 계정 기록을 비워요.\n\n원드라이브 폴더 안의 파일은 건드리지 않아요. 로그아웃한 뒤에도 그 폴더는 모으지 않아요.",
+                "로그아웃하기", false, null, delegate
+            {
+                Work("로그아웃하는 중이에요", delegate { return vault.SignOutOneDrive(); }, delegate(object o)
+                {
+                    MoveResult r = (MoveResult)o;
+                    Recheck(); FillBoxes(); Rescan();
+                    Tell(r.Failed.Count == 0 ? "원드라이브를 로그아웃했어요" : "로그아웃하지 못했어요",
+                        r.Failed.Count == 0 ? "원드라이브를 끄고 계정 기록을 모음 폴더로 옮겼어요.\n다시 켜면 원드라이브가 로그인 화면으로 열려요." : string.Join("\n", r.Failed.ToArray()) + "\n\n원드라이브 설정 → 계정 → 「이 PC 연결 해제」로 직접 해 주세요. 그대로 두어도 원드라이브 폴더 안은 모으지 않아요.");
+                });
+            });
+        }
+
         // 한 번에 모두 로그아웃·종료하고 넘어가기
         public void ForceAll()
         {
             Ask("모두 끄고 로그아웃할까요?",
-                "한 번만 확인해 주세요.\n· 구글 드라이브에 올라가는 중인 파일이 없어야 해요. 드라이브 그림을 눌러 「모두 동기화됨」인지 봐 주세요.\n· 쓰던 글이 있으면 먼저 저장해 주세요.\n\n하는 일\n· 구글 드라이브를 끄고 로그아웃해요(로그인 폴더를 모음 폴더로 옮겨요).\n· 원드라이브, 카카오톡, 쿨메신저, 크롬, 엣지, 웨일을 꺼요.\n· USB처럼 끌 수 없는 것은 건너뛰어요.\n\n드라이브, 원드라이브, USB 안의 파일은 건드리지 않고 모으지도 않아요.",
+                "한 번만 확인해 주세요.\n· 구글 드라이브에 올라가는 중인 파일이 없어야 해요. 드라이브 그림을 눌러 「모두 동기화됨」인지 봐 주세요.\n· 쓰던 글이 있으면 먼저 저장해 주세요.\n\n하는 일\n· 구글 드라이브를 끄고 로그아웃해요(로그인 폴더를 모음 폴더로 옮겨요).\n· 원드라이브를 끄고 로그아웃해요(계정 기록을 모음 폴더로 옮겨요).\n· 카카오톡, 쿨메신저, 크롬, 엣지, 웨일을 꺼요.\n· USB처럼 끌 수 없는 것은 건너뛰어요.\n\n드라이브, 원드라이브, USB 안의 파일은 건드리지 않고 모으지도 않아요.",
                 "모두 끄고 로그아웃", false, null, delegate
             {
                 Work("끄는 중이에요", delegate { return vault.ForceDetach(); }, delegate(object o)
