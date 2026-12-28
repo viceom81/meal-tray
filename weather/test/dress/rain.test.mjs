@@ -65,17 +65,17 @@ ok(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(R.seoulNowKey(new Date('2026-12-06T15:30:0
 // 6) 화면 글(evaluate)
 const P = R.mockPlan('clear'); const wear = (...ks) => { let w = ['tshirt', 'shorts']; for (const k of P.items.concat(ks)) if (!w.includes(k)) w = R.toggle(w, k).worn; return w; };
 const none = { status: 'none', when: null }, need = { status: 'need', when: 'soon' }, nowN = { status: 'need', when: 'now' }, unk = { status: 'unknown' };
-let e = R.evaluate(P, wear('raincoat', 'boots'), null, none); ok(!e.ok && e.say === '오늘은 비가 안 와요. 우비와 장화는 필요 없어요' && e.rainGear.join() === 'raincoat,boots' && e.off === 'raincoat', '필요 없음 + 우비·장화 ' + e.say);
+let e = R.evaluate(P, wear('raincoat', 'boots'), null, none); ok(!e.ok && e.say === '오늘은 비가 안 와요. 비옷과 장화는 필요 없어요' && e.rainGear.join() === 'raincoat,boots' && e.off === 'raincoat', '필요 없음 + 우비·장화 ' + e.say);
 e = R.evaluate(P, wear('umbrella'), null, none); ok(!e.ok && e.say === '오늘은 비가 안 와요. 우산은 필요 없어요' && e.rainGear.join() === 'umbrella', '우산 ' + e.say);
-e = R.evaluate(P, wear('raincoat', 'boots', 'umbrella'), null, none); ok(e.say === '오늘은 비가 안 와요. 우비, 장화, 우산은 필요 없어요', '셋 ' + e.say);
+e = R.evaluate(P, wear('raincoat', 'boots', 'umbrella'), null, none); ok(e.say === '오늘은 비가 안 와요. 비옷, 장화, 우산은 필요 없어요', '셋 ' + e.say);
 e = R.evaluate(P, wear(), null, none); ok(e.ok, '필요 없음 · 안 입음 → 딱 좋아요');
 e = R.evaluate(P, wear('raincoat', 'boots'), null, need); ok(e.ok, '곧 비 · 우비 입음 → 알맞아요(「필요 없어요」 안 나와요) ' + e.say);
-e = R.evaluate(P, wear('boots'), null, need); ok(!e.ok && e.say === '곧 비가 와요. 우산이나 우비가 필요해요' && e.item === 'umbrella', '곧 비 · 장화만 → ' + e.say);
-e = R.evaluate(P, wear(), null, need); ok(!e.ok && e.say === '곧 비가 와요. 우산이나 우비가 필요해요', '곧 비 · 안 입음 ' + e.say);
-e = R.evaluate(P, wear(), null, nowN); ok(!e.ok && e.say === '비가 와요. 우산이나 우비가 필요해요', '지금 비 · 안 입음 ' + e.say);
+e = R.evaluate(P, wear('boots'), null, need); ok(!e.ok && e.say === '곧 비가 와요. 우산이나 비옷이 필요해요' && e.item === 'umbrella', '곧 비 · 장화만 → ' + e.say);
+e = R.evaluate(P, wear(), null, need); ok(!e.ok && e.say === '곧 비가 와요. 우산이나 비옷이 필요해요', '곧 비 · 안 입음 ' + e.say);
+e = R.evaluate(P, wear(), null, nowN); ok(!e.ok && e.say === '비가 와요. 우산이나 비옷이 필요해요', '지금 비 · 안 입음 ' + e.say);
 e = R.evaluate(P, wear('umbrella'), null, need); ok(e.ok, '곧 비 · 우산 입음 알맞아요');
 e = R.evaluate(P, wear('raincoat', 'boots'), null, unk); ok(e.ok && e.note === '예보를 못 받았어요' && !e.rainGear, '자료 없음 → 단정 안 해요(빼라고 하지 않고 안내만) ' + e.say);
-e = R.evaluate(P, wear('raincoat', 'boots')); ok(!e.ok && /비가 안 와요\. 우비를 벗어 볼까요\?/.test(e.say), 'rj 없으면(연습) 예전 규칙 그대로');
+e = R.evaluate(P, wear('raincoat', 'boots')); ok(!e.ok && /비가 안 와요\. 비옷을 벗어 볼까요\?/.test(e.say), 'rj 없으면(연습) 예전 규칙 그대로');
 // 7) 같은 낱말 규칙: 지금 비가 오는 연습 날씨는 규칙이 우비·우산을 정해요(rj 없음)
 const PR = R.mockPlan('rain'); e = R.evaluate(PR, ['longsleeve', 'pants', 'cardigan']); ok(e.kind === 'wet' && /우산이 필요해요/.test(e.say), '연습 비 날씨는 그대로');
 

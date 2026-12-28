@@ -434,3 +434,38 @@ body.wx-sample .jmdu:has(.du-order)::after { left: 300px; top: auto; bottom: 22p
 .du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) { padding-top: 18px; gap: 6px 10px; align-content: flex-start; }
 .du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) .du-item { width: 176px; height: 98px; padding: 4px 8px; }
 .du-zones:not(.many):not(.hasdeco) .z-basket .du-its:has(> .du-item:nth-child(6)) .du-ic { width: 74px; height: 74px; }
+
+/* ── 새 옷장(율이·별이): 옷 종류가 늘어난 칸 · 옷 색 고르기 ── */
+.du-item b, .dor-card b, .du-cmp-it b, .du-wi b, .dor-strip li b { word-break: keep-all; text-align: center; }
+.du-zones.kids { grid-template-columns: 200px 1fr 440px; grid-template-rows: 226px 186px 1fr; grid-template-areas: 'rack rack shoes' 'drawer drawer drawer' 'stand basket basket'; gap: 18px 16px; }
+.du-zones.kids .z-rack .du-its { gap: 7px; }
+.du-zones.kids .z-rack .du-item { width: 128px; flex: 0 1 128px; min-width: 0; }
+.du-zones.kids .z-drawer .du-its, .du-zones.kids .z-shoes .du-its { flex-wrap: nowrap; gap: 7px; padding: 4px 6px; }
+.du-zones.kids .z-drawer .du-item { width: 124px; flex: 0 1 124px; min-width: 0; height: 148px; justify-content: space-evenly; gap: 0; }
+.du-zones.kids .z-drawer .du-item .du-ic { width: 84px; height: 84px; }
+.du-zones.kids .z-shoes .du-item { width: 100px; }
+.du-zones.kids .z-stand { align-self: start; height: 230px; }
+.du-zones.kids .z-drawer .du-item b, .du-zones.kids .z-shoes .du-item b, .du-zones.kids .z-rack .du-item b { font-size: 25px; line-height: 1; white-space: normal; }
+.du-zones .z-basket .du-item b, .du-zones:not(.kids) .du-item b { white-space: normal; }
+.du-card.dye .du-card-txt { gap: 14px; }
+.du-card.dye .du-card-name { font-size: 92px; }
+.du-card.dye .du-card-desc { font-size: 46px; }
+.du-card.dye .du-cmp { margin-top: 0; padding: 12px 20px; gap: 8px; }
+.du-card.dye .du-diff { font-size: 32px; line-height: 1.25; }
+.du-card.dye .du-cmp-it { width: 210px; padding: 6px; }
+.du-card.dye .du-cmp-art { height: 112px; }
+.du-card.dye .du-cmp-it b { font-size: 30px; line-height: 1.05; }
+.du-card.dye .du-card-btns .du-big, .du-card.dye .du-card-btns .du-mid { min-height: 112px; }
+.du-cols b { display: block; font-weight: normal; font-size: 36px; color: #4A5A68; margin-bottom: 8px; }
+.du-cols > div { display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 4px 6px; }
+.du-col { width: 92px; height: 92px; border-radius: 50%; border: 5px solid #8A7660; background: var(--c); padding: 0; }
+.du-col[aria-pressed="true"] { box-shadow: 0 0 0 5px #FFFDF8, 0 0 0 12px #2F9C8A; }
+.du-col:focus-visible { outline: 6px solid #2F6FD0; outline-offset: 12px; }
+.du-cols.n10 > div { gap: 12px; }
+.du-cols.n10 .du-col { width: 56px; height: 56px; border-width: 4px; }
+.du-zones.kids .z-basket .du-item:not(.deco) { height: 96px; }
+.du-zones.kids .z-basket .du-item:not(.deco) .du-ic { width: 70px; height: 70px; }
+/* 흰 양말·운동화·마스크가 흰 칸에서도 또렷하게 */
+:is(.du-item, .du-wi)[data-k="socks"] .du-ic, :is(.du-item, .du-wi)[data-k="sneakers"] .du-ic, .du-cmp-it:is([data-cmp="socks"], [data-cmp="sneakers"]) .du-cmp-art, .dor-card:is([data-ok="socks"], [data-ok="sneakers"]) .du-ic { background: #BBD6E8; border-radius: 18px; }
+.du-card:is([data-k="socks"], [data-k="sneakers"]) .du-card-art { background: #CFE3F0; }
+.dor-strip li b { white-space: normal; line-height: 1; }

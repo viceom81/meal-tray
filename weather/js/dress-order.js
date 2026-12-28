@@ -10,10 +10,10 @@
  */
 (function (global) {
   'use strict';
-  var KIND = { tshirt: 'top', longsleeve: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', socks: 'socks', vest: 'vest', scarf: 'neck', scarf_thin: 'neck',
-    beanie: 'head', earmuffs: 'head', sunhat: 'head', mask: 'face', sunglasses: 'face', boots: 'shoes', winterboots: 'shoes', sandals: 'shoes', sneakers: 'shoes', gloves: 'gloves',
+  var KIND = { tshirt: 'top', longsleeve: 'top', sweatshirt: 'top', hoodie: 'top', knit: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom', socks: 'socks', longsocks: 'socks', vest: 'vest', scarf: 'neck', scarf_thin: 'neck',
+    beanie: 'head', earmuffs: 'head', sunhat: 'head', mask: 'face', sunglasses: 'face', boots: 'shoes', winterboots: 'shoes', sandals: 'shoes', sneakers: 'shoes', gloves: 'gloves', fingergloves: 'gloves',
     handwarmer: 'hold', drink: 'hold', fan: 'hold', umbrella: 'umb' };
-  ['jacket', 'cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'raincoat'].forEach(function (k) { KIND[k] = 'outer'; });
+  ['cardigan', 'windbreaker', 'jumper', 'trench', 'coat', 'padding', 'longpadding', 'raincoat'].forEach(function (k) { KIND[k] = 'outer'; });
   var RANK = ['top', 'bottom', 'socks', 'outer', 'vest', 'neck', 'head', 'face', 'shoes', 'gloves', 'hold', 'umb'];
   // 이 옷을 입기 전에 먼저 있어야 하는 옷 갈래(오늘 입을 옷에 있을 때만 따져요)
   var BODY = ['top', 'bottom', 'socks', 'outer', 'vest', 'neck', 'head', 'face', 'shoes', 'gloves'];
