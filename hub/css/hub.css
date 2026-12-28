@@ -484,3 +484,20 @@ small { color: var(--ink2); }
 /* 「Claude에게 맡기기」 */
 .fixb { margin-top: 12px; } .sumbar .fixb { margin-top: 0; } .st-panel .fixn { margin-top: 6px; font-size: 14px; color: var(--ink2); }
 #main > .panel + .panel { margin-top: 16px; }
+
+/* 어디에 있나 (#/where) */
+.vsw { flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+.wh { display: grid; gap: 14px; }
+.wh-row { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 16px; }
+.wh-row h3 { margin: 0 0 10px; font: 400 20px var(--h); }
+.wh-flow { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.3fr); gap: 8px; align-items: center; }
+.wh-stores { display: grid; gap: 6px; }
+.wh-box { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; }
+.wh-box small { color: var(--ink2); font-size: 12px; }
+.wh-github { border-color: #3F6478; background: #DBE7ED; }
+.wh-script { border-color: #A86400; background: #FFF0C9; }
+.wh-sheet, .wh-drive { border-color: #2E8B57; background: #DDF3E6; }
+.wh-neis, .wh-out, .wh-device { background: #EFE6D6; }
+.wh-none { border-style: dashed; }
+.wh-ar { font-style: normal; color: var(--ink2); text-align: center; }
+@media (max-width: 700px) { .wh-flow { grid-template-columns: minmax(0,1fr); } .wh-ar { transform: rotate(90deg); } }
