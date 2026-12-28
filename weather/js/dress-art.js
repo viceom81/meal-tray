@@ -252,7 +252,7 @@
     { id: 'shorts', z: 20, d: svgDoc('<path d="M232,536 L348,536 L352,640 L296,640 L290,600 L284,640 L228,640Z" fill="#6C7FA0" stroke="#43291D" stroke-width="3"/>') },
     { id: 'pants', z: 21, d: svgDoc('<path d="M230,536 L350,536 L344,872 L300,872 L290,620 L280,872 L236,872Z" fill="#4F6487" stroke="#43291D" stroke-width="3"/>') },
     { id: 'tshirt', z: 30, d: phTorso('#F3EFE6', false) }, { id: 'longsleeve', z: 31, d: phTorso('#F3EFE6', true) },
-    { id: 'jacket', z: 40, d: phTorso('#8FD06A', true, true) }, { id: 'padding', z: 42, d: phTorso('#2E3A57', true, true) }, { id: 'raincoat', z: 44, d: phTorso('#F7D34A', true, true) }
+    { id: 'cardigan', z: 40, d: phTorso('#F6BCD0', true, true) }, { id: 'windbreaker', z: 41, d: phTorso('#8FD06A', true, true) }, { id: 'padding', z: 42, d: phTorso('#2E3A57', true, true) }, { id: 'raincoat', z: 44, d: phTorso('#F7D34A', true, true) }
   ];
   var PLACEHOLDER = {
     placeholder: true, viewBox: '0 0 580 920',

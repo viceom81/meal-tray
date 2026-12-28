@@ -91,7 +91,7 @@
  "layers": [
   {
    "id": "socks",
-   "name": "양말",
+   "name": "짧은 양말",
    "kind": "신발",
    "z": 10,
    "files": {
@@ -139,6 +139,55 @@
      833,
      192,
      93
+    ]
+   }
+  },
+  {
+   "id": "longsocks",
+   "name": "긴 양말",
+   "kind": "양말",
+   "z": 11,
+   "files": {
+    "yul": "yul/longsocks.svg",
+    "byeol": "byeol/longsocks.svg",
+    "boy": "yul/longsocks.svg",
+    "girl": "byeol/longsocks.svg"
+   },
+   "tags": {
+    "bands": [
+     1,
+     2,
+     3
+    ],
+    "weather": [
+     "cold",
+     "snow"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     176,
+     700,
+     227,
+     226
+    ],
+    "yul": [
+     176,
+     700,
+     227,
+     226
+    ],
+    "girl": [
+     190,
+     712,
+     192,
+     214
+    ],
+    "byeol": [
+     190,
+     712,
+     192,
+     214
     ]
    }
   },
@@ -436,7 +485,7 @@
   },
   {
    "id": "furboots",
-   "name": "털장화",
+   "name": "털부츠",
    "kind": "신발",
    "z": 25,
    "files": {
@@ -484,7 +533,7 @@
   },
   {
    "id": "tshirt",
-   "name": "반팔티",
+   "name": "반소매 티셔츠",
    "kind": "상의",
    "z": 30,
    "files": {
@@ -533,7 +582,7 @@
   },
   {
    "id": "longsleeve",
-   "name": "긴팔티",
+   "name": "긴소매 티셔츠",
    "kind": "상의",
    "z": 31,
    "files": {
@@ -631,6 +680,54 @@
      246,
      306,
      288
+    ]
+   }
+  },
+  {
+   "id": "hoodie",
+   "name": "후드티",
+   "kind": "상의",
+   "z": 33,
+   "files": {
+    "yul": "yul/hoodie.svg",
+    "byeol": "byeol/hoodie.svg",
+    "boy": "yul/hoodie.svg",
+    "girl": "byeol/hoodie.svg"
+   },
+   "tags": {
+    "bands": [
+     3,
+     4,
+     5
+    ],
+    "weather": [
+     "cold"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     125,
+     212,
+     334,
+     312
+    ],
+    "yul": [
+     125,
+     212,
+     334,
+     312
+    ],
+    "girl": [
+     139,
+     234,
+     304,
+     300
+    ],
+    "byeol": [
+     139,
+     234,
+     304,
+     300
     ]
    }
   },
@@ -752,15 +849,62 @@
    }
   },
   {
-   "id": "jacket",
-   "name": "얇은 겉옷",
+   "id": "cardigan",
+   "name": "카디건",
    "kind": "겉옷",
    "z": 40,
    "files": {
-    "yul": "yul/jacket.svg",
-    "byeol": "byeol/jacket.svg",
-    "boy": "yul/jacket.svg",
-    "girl": "byeol/jacket.svg"
+    "yul": "yul/cardigan.svg",
+    "byeol": "byeol/cardigan.svg",
+    "boy": "yul/cardigan.svg",
+    "girl": "byeol/cardigan.svg"
+   },
+   "tags": {
+    "bands": [
+     4,
+     5
+    ],
+    "weather": [
+     "cold"
+    ]
+   },
+   "bbox": {
+    "yul": [
+     122,
+     225,
+     340,
+     302
+    ],
+    "boy": [
+     122,
+     225,
+     340,
+     302
+    ],
+    "byeol": [
+     136,
+     251,
+     310,
+     286
+    ],
+    "girl": [
+     136,
+     251,
+     310,
+     286
+    ]
+   }
+  },
+  {
+   "id": "windbreaker",
+   "name": "바람막이",
+   "kind": "겉옷",
+   "z": 41,
+   "files": {
+    "yul": "yul/windbreaker.svg",
+    "byeol": "byeol/windbreaker.svg",
+    "boy": "yul/windbreaker.svg",
+    "girl": "byeol/windbreaker.svg"
    },
    "tags": {
     "bands": [
@@ -780,29 +924,29 @@
      342,
      322
     ],
-    "byeol": [
-     136,
-     251,
-     310,
-     286
-    ],
     "boy": [
      121,
      206,
      342,
      322
     ],
+    "byeol": [
+     135,
+     232,
+     312,
+     308
+    ],
     "girl": [
-     136,
-     251,
-     310,
-     286
+     135,
+     232,
+     312,
+     308
     ]
    }
   },
   {
    "id": "padding",
-   "name": "패딩",
+   "name": "짧은 패딩",
    "kind": "겉옷",
    "z": 42,
    "files": {
@@ -850,8 +994,56 @@
    }
   },
   {
+   "id": "longpadding",
+   "name": "롱패딩",
+   "kind": "겉옷",
+   "z": 43,
+   "files": {
+    "yul": "yul/longpadding.svg",
+    "byeol": "byeol/longpadding.svg",
+    "boy": "yul/longpadding.svg",
+    "girl": "byeol/longpadding.svg"
+   },
+   "tags": {
+    "bands": [
+     1,
+     2
+    ],
+    "weather": [
+     "cold",
+     "snow"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     118,
+     200,
+     349,
+     576
+    ],
+    "yul": [
+     118,
+     200,
+     349,
+     576
+    ],
+    "girl": [
+     132,
+     226,
+     319,
+     553
+    ],
+    "byeol": [
+     132,
+     226,
+     319,
+     553
+    ]
+   }
+  },
+  {
    "id": "raincoat",
-   "name": "우비",
+   "name": "비옷",
    "kind": "겉옷",
    "z": 44,
    "files": {
@@ -1305,7 +1497,7 @@
   },
   {
    "id": "gloves",
-   "name": "장갑",
+   "name": "손모아장갑",
    "kind": "손",
    "z": 62,
    "files": {
@@ -1350,10 +1542,57 @@
      67
     ]
    }
+  },
+  {
+   "id": "fingergloves",
+   "name": "손가락장갑",
+   "kind": "손",
+   "z": 63,
+   "files": {
+    "yul": "yul/fingergloves.svg",
+    "byeol": "byeol/fingergloves.svg",
+    "boy": "yul/fingergloves.svg",
+    "girl": "byeol/fingergloves.svg"
+   },
+   "tags": {
+    "bands": [
+     1,
+     2,
+     3
+    ],
+    "weather": [
+     "cold"
+    ]
+   },
+   "bbox": {
+    "boy": [
+     119,
+     516,
+     344,
+     65
+    ],
+    "yul": [
+     119,
+     516,
+     344,
+     65
+    ],
+    "girl": [
+     129,
+     524,
+     323,
+     64
+    ],
+    "byeol": [
+     129,
+     524,
+     323,
+     64
+    ]
+   }
   }
  ],
  "layerNotes": {
-  "jacket": "율이=바람막이(지퍼), 별이=가디건(앞이 V로 열려 안쪽 옷이 보여요)",
   "umbrella": "우산을 쥔 주먹(손가락)이 그림에 들어 있어요(화면 왼쪽 손). 장갑(z62)을 같이 고르면 장갑이 위에 그려져요.",
   "raincoat": "후드를 쓴 모양이에요. 머리띠는 후드 아래로 가려지고, 햇빛 모자·털모자는 후드 위에 그려져요.",
   "pants": "긴바지가 기본 몸의 반바지를 완전히 덮어요. 치마·반바지와 같이 고르지 않는 것을 권해요.",
@@ -1361,7 +1600,10 @@
   "hairband": "별이 전용 꾸미기 소품(날씨 태그 없음). 셋 중 하나만 고르는 것을 권해요(exclusiveGroup). z38: 머리 위, 겉옷·모자 아래 — 햇빛 모자·털모자·우비 후드를 고르면 가려져요.",
   "hair_front": "별이의 앞으로 내려온 머리카락(characters.byeol.overlays, z47). 항상 겹치면 패딩·우비 위로 머리가 자연스럽게 내려와요.",
   "vest": "안전 조끼(형광 + 반사띠). 겉옷 위(z46)에 입어요.",
-  "earmuffs": "귀마개(z55). 털모자와 같이 골라도 돼요."
+  "earmuffs": "귀마개(z55). 털모자와 같이 골라도 돼요.",
+  "cardigan": "앞이 V로 열려 안쪽 옷이 보여요",
+  "hoodie": "후드티·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요.",
+  "longpadding": "후드티·롱패딩·긴 양말·손가락장갑은 tools/dress-tops/more.mjs 가 다른 층을 바탕으로 만들어요."
  },
  "names": {
   "yul": "율이(남학생)",
@@ -1374,6 +1616,7 @@
   "base(0)",
   "face(2)",
   "socks(10)",
+  "longsocks(11)",
   "sneakers(12)",
   "sandals(13)",
   "shorts(20)",
@@ -1384,11 +1627,14 @@
   "tshirt(30)",
   "longsleeve(31)",
   "knit(32)",
+  "hoodie(33)",
   "hairband_flower_pink(38)",
   "hairband_flower_yellow(38)",
   "hairband_ribbon(38)",
-  "jacket(40)",
+  "cardigan(40)",
+  "windbreaker(41)",
   "padding(42)",
+  "longpadding(43)",
   "raincoat(44)",
   "vest(46)",
   "hair_front(47, 별이 overlay)",
@@ -1399,7 +1645,8 @@
   "sunhat(56)",
   "beanie(57)",
   "umbrella(60)",
-  "gloves(62)"
+  "gloves(62)",
+  "fingergloves(63)"
  ],
  "anchors": {
   "head": [
@@ -1444,16 +1691,16 @@
      199.5,
      0.5,
      188.5,
-     148.0
+     148
     ]
    },
    "earmuffs": {
     "file": "cards/yul/earmuffs.svg",
     "vb": [
      206.5,
-     10.0,
-     173.0,
-     174.0
+     10,
+     173,
+     174
     ]
    },
    "furboots": {
@@ -1469,27 +1716,17 @@
     "file": "cards/yul/gloves.svg",
     "vb": [
      111.5,
-     504.0,
-     358.0,
-     83.0
+     504,
+     358,
+     83
     ]
-   },
-   "jacket": {
-    "file": "yul/jacket.svg",
-    "vb": [
-     117.0,
-     202.0,
-     349.5,
-     329.5
-    ],
-    "sheet": true
    },
    "knit": {
     "file": "yul/knit.svg",
     "vb": [
-     120.0,
-     221.0,
-     344.0,
+     120,
+     221,
+     344,
      306.5
     ],
     "sheet": true
@@ -1497,8 +1734,8 @@
    "longsleeve": {
     "file": "yul/longsleeve.svg",
     "vb": [
-     121.0,
-     221.0,
+     121,
+     221,
      341.5,
      306.5
     ],
@@ -1507,8 +1744,8 @@
    "mask": {
     "file": "cards/yul/mask.svg",
     "vb": [
-     225.0,
-     143.0,
+     225,
+     143,
      135.5,
      73.5
     ]
@@ -1516,8 +1753,8 @@
    "padding": {
     "file": "yul/padding.svg",
     "vb": [
-     114.0,
-     196.0,
+     114,
+     196,
      356.5,
      339.5
     ],
@@ -1544,8 +1781,8 @@
    "raincoat": {
     "file": "yul/raincoat.svg",
     "vb": [
-     114.0,
-     3.0,
+     114,
+     3,
      355.5,
      698.5
     ],
@@ -1554,8 +1791,8 @@
    "sandals": {
     "file": "cards/yul/sandals.svg",
     "vb": [
-     172.0,
-     844.0,
+     172,
+     844,
      234.5,
      90.5
     ]
@@ -1563,9 +1800,9 @@
    "scarf": {
     "file": "yul/scarf.svg",
     "vb": [
-     235.0,
-     197.0,
-     114.0,
+     235,
+     197,
+     114,
      159.5
     ],
     "sheet": true
@@ -1591,7 +1828,7 @@
    "socks": {
     "file": "cards/yul/socks.svg",
     "vb": [
-     168.0,
+     168,
      819.5,
      242.5,
      113.5
@@ -1600,27 +1837,27 @@
    "sunglasses": {
     "file": "cards/yul/sunglasses.svg",
     "vb": [
-     226.0,
+     226,
      119.5,
      133.5,
-     45.0
+     45
     ]
    },
    "sunhat": {
     "file": "cards/yul/sunhat.svg",
     "vb": [
-     190.0,
-     11.0,
-     208.0,
-     145.0
+     190,
+     11,
+     208,
+     145
     ]
    },
    "tshirt": {
     "file": "yul/tshirt.svg",
     "vb": [
-     146.0,
-     221.0,
-     292.0,
+     146,
+     221,
+     292,
      304.5
     ],
     "sheet": true
@@ -1629,7 +1866,7 @@
     "file": "cards/yul/umbrella.svg",
     "vb": [
      97.5,
-     -8.0,
+     -8,
      240.5,
      587.5
     ]
@@ -1637,10 +1874,70 @@
    "vest": {
     "file": "yul/vest.svg",
     "vb": [
-     192.0,
-     221.0,
+     192,
+     221,
      200.5,
      299.5
+    ],
+    "sheet": true
+   },
+   "cardigan": {
+    "file": "yul/cardigan.svg",
+    "vb": [
+     118,
+     221,
+     347.5,
+     309.5
+    ],
+    "sheet": true
+   },
+   "windbreaker": {
+    "file": "yul/windbreaker.svg",
+    "vb": [
+     117,
+     202,
+     349.5,
+     329.5
+    ],
+    "sheet": true
+   },
+   "hoodie": {
+    "file": "yul/hoodie.svg",
+    "vb": [
+     121,
+     208,
+     341.5,
+     319.5
+    ],
+    "sheet": true
+   },
+   "longpadding": {
+    "file": "yul/longpadding.svg",
+    "vb": [
+     114,
+     196,
+     356.5,
+     584
+    ],
+    "sheet": true
+   },
+   "longsocks": {
+    "file": "yul/longsocks.svg",
+    "vb": [
+     172,
+     696,
+     235,
+     233.5
+    ],
+    "sheet": true
+   },
+   "fingergloves": {
+    "file": "yul/fingergloves.svg",
+    "vb": [
+     115,
+     512,
+     351.5,
+     73
     ],
     "sheet": true
    }
@@ -1649,8 +1946,8 @@
    "beanie": {
     "file": "cards/byeol/beanie.svg",
     "vb": [
-     188.0,
-     39.0,
+     188,
+     39,
      204.5,
      131.5
     ]
@@ -1659,9 +1956,9 @@
     "file": "cards/byeol/earmuffs.svg",
     "vb": [
      202.5,
-     51.0,
-     178.0,
-     159.0
+     51,
+     178,
+     159
     ]
    },
    "furboots": {
@@ -1669,7 +1966,7 @@
     "vb": [
      177.5,
      808.5,
-     217.0,
+     217,
      129.5
     ]
    },
@@ -1677,54 +1974,44 @@
     "file": "cards/byeol/gloves.svg",
     "vb": [
      122.5,
-     512.0,
+     512,
      334.5,
-     82.0
+     82
     ]
    },
    "hairband_flower_pink": {
     "file": "cards/byeol/hairband_flower_pink.svg",
     "vb": [
-     208.0,
-     60.0,
+     208,
+     60,
      163.5,
-     94.0
+     94
     ]
    },
    "hairband_flower_yellow": {
     "file": "cards/byeol/hairband_flower_yellow.svg",
     "vb": [
-     208.0,
-     60.0,
+     208,
+     60,
      163.5,
-     94.0
+     94
     ]
    },
    "hairband_ribbon": {
     "file": "cards/byeol/hairband_ribbon.svg",
     "vb": [
-     208.0,
-     67.0,
+     208,
+     67,
      163.5,
-     87.0
+     87
     ]
-   },
-   "jacket": {
-    "file": "byeol/jacket.svg",
-    "vb": [
-     132.0,
-     247.0,
-     317.5,
-     294.5
-    ],
-    "sheet": true
    },
    "knit": {
     "file": "byeol/knit.svg",
     "vb": [
-     134.0,
-     242.0,
-     314.0,
+     134,
+     242,
+     314,
      295.5
     ],
     "sheet": true
@@ -1732,8 +2019,8 @@
    "longsleeve": {
     "file": "byeol/longsleeve.svg",
     "vb": [
-     135.0,
-     242.0,
+     135,
+     242,
      311.5,
      295.5
     ],
@@ -1742,8 +2029,8 @@
    "mask": {
     "file": "cards/byeol/mask.svg",
     "vb": [
-     221.0,
-     168.0,
+     221,
+     168,
      140.5,
      77.5
     ]
@@ -1751,8 +2038,8 @@
    "padding": {
     "file": "byeol/padding.svg",
     "vb": [
-     128.0,
-     222.0,
+     128,
+     222,
      326.5,
      325.5
     ],
@@ -1770,17 +2057,17 @@
    "rainboots": {
     "file": "cards/byeol/rainboots.svg",
     "vb": [
-     178.0,
+     178,
      749.5,
-     215.0,
-     188.0
+     215,
+     188
     ]
    },
    "raincoat": {
     "file": "byeol/raincoat.svg",
     "vb": [
-     128.0,
-     39.0,
+     128,
+     39,
      325.5,
      680.5
     ],
@@ -1789,17 +2076,17 @@
    "sandals": {
     "file": "cards/byeol/sandals.svg",
     "vb": [
-     183.0,
-     849.0,
+     183,
+     849,
      205.5,
-     86.0
+     86
     ]
    },
    "scarf": {
     "file": "byeol/scarf.svg",
     "vb": [
-     238.0,
-     227.0,
+     238,
+     227,
      105.5,
      146.5
     ],
@@ -1808,16 +2095,16 @@
    "shorts": {
     "file": "cards/byeol/shorts.svg",
     "vb": [
-     190.0,
+     190,
      504.5,
-     198.0,
-     161.0
+     198,
+     161
     ]
    },
    "skirt": {
     "file": "cards/byeol/skirt.svg",
     "vb": [
-     166.0,
+     166,
      488.5,
      245.5,
      179.5
@@ -1829,25 +2116,25 @@
      179.5,
      841.5,
      211.5,
-     96.0
+     96
     ]
    },
    "socks": {
     "file": "cards/byeol/socks.svg",
     "vb": [
-     182.0,
+     182,
      824.5,
-     208.0,
-     109.0
+     208,
+     109
     ]
    },
    "sunglasses": {
     "file": "cards/byeol/sunglasses.svg",
     "vb": [
-     222.0,
+     222,
      151.5,
      138.5,
-     47.0
+     47
     ]
    },
    "sunhat": {
@@ -1855,16 +2142,16 @@
     "vb": [
      149.5,
      54.5,
-     281.0,
+     281,
      125.5
     ]
    },
    "tshirt": {
     "file": "byeol/tshirt.svg",
     "vb": [
-     157.0,
-     242.0,
-     268.0,
+     157,
+     242,
+     268,
      295.5
     ],
     "sheet": true
@@ -1875,16 +2162,76 @@
      88.5,
      8.5,
      241.5,
-     579.0
+     579
     ]
    },
    "vest": {
     "file": "byeol/vest.svg",
     "vb": [
-     200.0,
-     247.0,
+     200,
+     247,
      182.5,
      285.5
+    ],
+    "sheet": true
+   },
+   "cardigan": {
+    "file": "byeol/cardigan.svg",
+    "vb": [
+     132,
+     247,
+     317.5,
+     294.5
+    ],
+    "sheet": true
+   },
+   "windbreaker": {
+    "file": "byeol/windbreaker.svg",
+    "vb": [
+     131,
+     228,
+     319.5,
+     315.5
+    ],
+    "sheet": true
+   },
+   "hoodie": {
+    "file": "byeol/hoodie.svg",
+    "vb": [
+     135,
+     230,
+     311.5,
+     307.5
+    ],
+    "sheet": true
+   },
+   "longpadding": {
+    "file": "byeol/longpadding.svg",
+    "vb": [
+     128,
+     222,
+     326.5,
+     560.5
+    ],
+    "sheet": true
+   },
+   "longsocks": {
+    "file": "byeol/longsocks.svg",
+    "vb": [
+     186,
+     708,
+     200,
+     222
+    ],
+    "sheet": true
+   },
+   "fingergloves": {
+    "file": "byeol/fingergloves.svg",
+    "vb": [
+     125,
+     520,
+     330.5,
+     72
     ],
     "sheet": true
    }

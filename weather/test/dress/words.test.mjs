@@ -15,8 +15,8 @@ for (const f of ['config.js', 'temp-bands.js', 'mascot-outfit.js', 'outfit-kit.j
 const U = win.JMDressUp, R = win.JMDressRules;
 let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 // 1) 입는 동사
-const ON = { longsleeve: '입어요', tshirt: '입어요', pants: '입어요', shorts: '입어요', jacket: '입어요', padding: '입어요', raincoat: '입어요', vest: '입어요',
-  boots: '신어요', winterboots: '신어요', sandals: '신어요', socks: '신어요',
+const ON = { longsleeve: '입어요', tshirt: '입어요', pants: '입어요', shorts: '입어요', cardigan: '입어요', windbreaker: '입어요', hoodie: '입어요', longpadding: '입어요', padding: '입어요', raincoat: '입어요', vest: '입어요',
+  boots: '신어요', winterboots: '신어요', sandals: '신어요', socks: '신어요', longsocks: '신어요', sneakers: '신어요', fingergloves: '껴요',
   sunhat: '써요', beanie: '써요', umbrella: '써요', mask: '써요', sunglasses: '써요', gloves: '껴요', scarf: '둘러요', scarf_thin: '둘러요' };
 for (const [k, v] of Object.entries(ON)) ok(U.verbOf(k, true) === v, k + ' 입기 ' + U.verbOf(k, true) + ' ≠ ' + v);
 // 2) 벗는 동사: 모두 벗어요(장갑·모자도), 우산만 접어요
@@ -61,7 +61,7 @@ ok(U.pastOf('padding', true) === '입었어요' && U.pastOf('boots', true) === '
 for (const k of Object.keys(ON)) ok(U.pastOf(k, false) === (k === 'umbrella' ? '접었어요' : '벗었어요'), k + ' 벗은 뒤 말 ' + U.pastOf(k, false));
 // 헷갈리는 옷 짝: 선생님이 말한 다섯 짝이 있어요
 const has = (a, b) => U.PAIRS.some((P) => (P[0] === a && P[1] === b) || (P[0] === b && P[1] === a));
-ok(has('longsleeve', 'knit') && has('jacket', 'padding') && has('boots', 'winterboots') && has('sunhat', 'beanie') && has('scarf', 'scarf_thin'), '헷갈리는 옷 짝 다섯');
+ok(has('longsleeve', 'knit') && has('padding', 'longpadding') && has('gloves', 'fingergloves') && has('socks', 'longsocks') && has('cardigan', 'windbreaker') && has('boots', 'winterboots') && has('sunhat', 'beanie') && has('scarf', 'scarf_thin'), '헷갈리는 옷 짝');
 for (const P of U.PAIRS) ok(/요\.$/.test(P[2]), '다른 점 문장 ' + P[2]);
 // 입히는 동작: 칸의 모든 옷에 동작 종류가 있어요
 for (const k of R.ALL) ok(['top', 'bottom', 'feet', 'hat', 'face', 'hand', 'wrap', 'umb'].includes(U.MOTION[k]), k + ' 입히는 동작 ' + U.MOTION[k]);
@@ -70,6 +70,12 @@ for (const k of R.ALL) ok(['top', 'bottom', 'feet', 'hat', 'face', 'hand', 'wrap
   for (const k of R.availFor('mascot')) if (k !== 'umbrella') for (const w of ['j', 'm']) {
     const c = CJ[k] && CJ[k][w]; ok(c && c.crop.length === 4 && c.box.length === 4 && existsSync(new URL('../../img/dressup/cards/' + k + '_' + w + '.webp', import.meta.url)), '크게 보기 그림 ' + k + '_' + w);
   } }
+// 옷 색 고르기: 색 10가지 · 그림이 있는 옷만 · 가운데 밝기가 고른 색이 되고 어두운 자리는 더 어둡게, 투명한 자리는 그대로
+ok(U.COLORS.length === 10 && U.COLORS.every((c) => /^#[0-9A-F]{6}$/.test(c[2]) && c[1].endsWith('색')) && new Set(U.COLORS.map((c) => c[2])).size === 10, '색 10가지');
+for (const k of U.DYE) ok(R.ALL.includes(k) && man.layers.some((L) => L.id === ({ boots: 'rainboots', winterboots: 'furboots' }[k] || k)), '색 고르는 옷 그림 ' + k);
+ok(!U.DYE.includes('vest') && !U.DYE.includes('umbrella'), '안전조끼는 색을 바꾸지 않아요(눈에 띄어야 해요)');
+{ const q = new Uint8ClampedArray([100, 100, 100, 255, 100, 100, 100, 255, 50, 50, 50, 255, 9, 9, 9, 0]); U.dyePixels(q, '#3B76D6');
+  ok(q[0] === 0x3B && q[1] === 0x76 && q[2] === 0xD6 && q[8] < q[0] && q[10] < q[2] && q[12] === 9 && q[15] === 0, '물들이기 ' + [...q]); }
 // 6) 외부 그림·CDN 없음
 for (const f of ['dress-up.js', 'dress-art.js', 'dress-rules.js']) ok(!/https?:\/\//.test(readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '').replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), f + ' 외부 주소 없음');
 console.log(fails ? '실패 ' + fails + ' / ' + n : '모두 통과 (' + n + ')');

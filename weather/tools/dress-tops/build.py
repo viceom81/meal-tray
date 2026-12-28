@@ -6,6 +6,8 @@
  - 옷깃이 목에 드리우는 옅은 그림자까지 옷 그림에 들어 있어요.
  - 결과는 다른 층과 같은 580x960 판의 SVG(안에 webp)예요. manifest.json 의 bbox·cards 도 함께 고쳐요.
 
+후드티·롱패딩·긴 양말·손가락장갑은 이 그림들을 바탕으로 more.mjs 가 만들어요(이 파일을 먼저 돌려요).
+
 쓰는 법:  pip install pillow numpy scipy  →  python3 weather/tools/dress-tops/build.py [--only tshirt,padding]
 """
 import argparse, base64, io, json, re
@@ -45,8 +47,8 @@ BODY = {
         hood=dict(top=44, w=98, y=160, side=97, drape=36), face=(60, 176, 70)),
 }
 COLOR = {
-    'yul': dict(tshirt='#7DBFE9', longsleeve='#F1CF68', knit='#D98A66', jacket='#4192DB', padding='#4467A8', raincoat='#FFD23C', vest='#D2F23C', scarf='#DB4A42'),
-    'byeol': dict(tshirt='#F8B2C6', longsleeve='#C9B6EE', knit='#F4EDDF', jacket='#F6BCD0', padding='#F0A6BD', raincoat='#FFD23C', vest='#D2F23C', scarf='#86CDBB'),
+    'yul': dict(tshirt='#7DBFE9', longsleeve='#F1CF68', knit='#D98A66', cardigan='#7FA98C', windbreaker='#4192DB', padding='#4467A8', raincoat='#FFD23C', vest='#D2F23C', scarf='#DB4A42'),
+    'byeol': dict(tshirt='#F8B2C6', longsleeve='#C9B6EE', knit='#F4EDDF', cardigan='#F6BCD0', windbreaker='#F2A65A', padding='#F0A6BD', raincoat='#FFD23C', vest='#D2F23C', scarf='#86CDBB'),
 }
 
 
@@ -408,7 +410,6 @@ def draw(who, name):
         crew_top(s, c, 1.5 if name == 'tshirt' else 2.5 if name == 'longsleeve' else 4, tee=name == 'tshirt', knit=name == 'knit')
         y = b['nk_out'][2] + 72
         if name == 'tshirt': (star if who == 'yul' else heart)(s, s.cx, y, 14 if who == 'yul' else 11)
-    elif name == 'jacket': (windbreaker if who == 'yul' else cardigan)(s, c)
     else: globals()[name](s, c)
     if name not in ('vest', 'scarf'):   # 기본 몸의 흰 티셔츠가 소매 틈으로 비치지 않게 같은 천을 뒤에 대요
         u = white_shirt(who); al = u * (1 - s.a); s.rgb += c * .86 * al[..., None]; s.a += al
@@ -432,7 +433,7 @@ def base_alpha(who):
     return _BA[who]
 
 
-NAMES = dict(tshirt='반팔티', longsleeve='긴팔티', knit='니트', jacket=None, padding='패딩', raincoat='우비', vest='안전 조끼', scarf='목도리')
+NAMES = dict(tshirt='반소매 티셔츠', longsleeve='긴소매 티셔츠', knit='니트', cardigan='카디건', windbreaker='바람막이', padding='짧은 패딩', raincoat='비옷', vest='안전 조끼', scarf='목도리')
 
 
 def save(who, name, s):
@@ -441,7 +442,7 @@ def save(who, name, s):
     x0, y0, x1, y1 = im.getchannel('A').point(lambda v: 255 if v > 6 else 0).getbbox(); x0 -= x0 % 2; y0 -= y0 % 2
     im = im.crop((x0, y0, x1, y1)); buf = io.BytesIO(); im.save(buf, 'WEBP', quality=84, method=6, alpha_quality=90)
     X, Y, w, h = x0 / S, y0 / S + Y0, im.width / S, im.height / S
-    title = ('율이 ' if who == 'yul' else '별이 ') + (NAMES[name] or ('바람막이' if who == 'yul' else '가디건'))
+    title = ('율이 ' if who == 'yul' else '별이 ') + NAMES[name]
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><title>{title}</title><image x="{X:g}" y="{Y:g}" width="{w:g}" height="{h:g}" href="data:image/webp;base64,{base64.b64encode(buf.getvalue()).decode()}"/></svg>\n'
     (CHARS / who / f'{name}.svg').write_text(svg)
     old = CHARS / 'cards' / who / f'{name}.svg'
