@@ -7,18 +7,20 @@
   var cur = null;         // { id, ymd } 지금 보이는 활동
   var D = null;           // 끌기 규칙 { item, zone, judge(item,zone), commit(item,zone), miss(item,zone) }
   var G = {};             // 활동마다 쓰는 값
-  var turn = 0, lv = 1;
+  var turn = 0, lv = 1, wlv = 2;   // lv 칠판 놀이 수준 · wlv 낱말 만들기 수준(1 짧은 낱말 · 2 이름 전부, 나눠서 · 3 이름 전부, 한꺼번에)
 
   // ---------- 틀 ----------
   function init(kit) {
-    K = kit; C = K.C; W = K.W; $ = K.$; esc = K.esc; root = $('#board'); lv = W.parsePlayLv(K.lsGet(W.PLAYLV_KEY));
+    K = kit; C = K.C; W = K.W; $ = K.$; esc = K.esc; root = $('#board'); lv = W.parsePlayLv(K.lsGet(W.PLAYLV_KEY)); wlv = W.parseWordLv(K.lsGet(W.WORDLV_KEY));
     root.addEventListener('click', function (e) {
       var b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
       var a = b.dataset.do;
-      if (a === 'again') { K.sfx('pick'); restart(); }
-      else if (a === 'lv') { lv = +b.dataset.n; K.lsSet(W.PLAYLV_KEY, String(lv)); K.sfx('pick'); restart(); }
+      if (a === 'lvopen') { var open = $('#lvPanel').hidden; if (open) paintLv(); lvPanel(open); K.sfx('pick'); }
+      else if (a === 'lv') setLv(+b.dataset.n);
       else if (G[a]) G[a](b);
     });
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.lvwrap')) lvPanel(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lvPanel(false); });
     bindDrag();   // 위 단추 처리 다음에 붙여요: 하트를 골라 두고 음식을 누르면 한 표만
   }
   function stop() { gen++; cur = null; D = null; G = {}; clearFlies(); if (root) { root.hidden = true; root.innerHTML = ''; } }
@@ -32,13 +34,28 @@
   function draw() { RUN[cur.id](); }
   function later(ms, f) { var g = gen; setTimeout(function () { if (g === gen) f(); }, ms); }
   function say(text, kind) { var m = $('#bdMsg'); if (m) { m.textContent = text; m.className = 'bdmsg' + (kind ? ' ' + kind : ''); } }
-  function frame(body, o) {   // 위: 안내 말 · 수준 · 도움 · 다시 / 아래: 활동
+  function frame(body, o) {   // 위 한 줄: 안내 말 · 몇 번째 · 수준 · 도움 / 아래: 활동. 「처음부터」는 위 「더 보기」에 있어요
     o = o || {}; var a = W.actOf(cur.id);
     root.innerHTML = '<div class="bdhead"><p class="bdmsg" id="bdMsg" role="status" aria-live="polite">' + esc(o.say || a.say) + '</p>' + (o.dots || '') +
-      (a.levels ? '<div class="seg" role="radiogroup" aria-label="수준">' + ['쉬움', '보통', '어려움'].map(function (n, i) { return '<button type="button" role="radio" aria-checked="' + (lv === i + 1) + '" data-do="lv" data-n="' + (i + 1) + '">' + n + '</button>'; }).join('') + '</div>' : '') +
-      (o.help ? '<button type="button" class="bdbtn" data-do="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>도움</button>' : '') +
-      '<button type="button" class="bdbtn" data-do="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8c-2.5 0-4.7 1.1-6.2 2.9"/><path d="M5 3v4.5h4.5"/></svg>처음부터</button></div><div class="bdbody ' + cur.id + '" id="bdBody">' + body + '</div>';
+      (a.levels ? '<div class="lvwrap"><button type="button" class="bdbtn" data-do="lvopen" aria-haspopup="true" aria-expanded="false" aria-controls="lvPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-5M12 20V10M19 20V4"/></svg>' + LVN[(isWord() ? wlv : lv) - 1] + '</button><div class="lvpanel" id="lvPanel" role="radiogroup" aria-label="수준 고르기" hidden></div></div>' : '') +
+      (o.help ? '<button type="button" class="bdbtn help" data-do="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>도움</button>' : '') +
+      '</div><div class="bdbody ' + cur.id + '" id="bdBody">' + body + '</div>';
     K.wireImages();
+  }
+  // ---------- 수준(쉬움·보통·어려움): 단추 하나로 모아 두고, 누르면 무엇이 달라지는지 보기와 함께 골라요 ----------
+  var LVN = ['쉬움', '보통', '어려움'];
+  function isWord() { return cur.id[0] === 'w'; }
+  function lvPanel(on) { var p = $('#lvPanel'); if (!p) return; p.hidden = !on; p.previousElementSibling.setAttribute('aria-expanded', String(on)); }
+  function paintLv() {
+    var a = W.actOf(cur.id), now = isWord() ? wlv : lv, it = isWord() && G.items && G.items[G.i], ex = it ? [it.short, (cur.id === 'w3' ? [it.full] : it.groups).join(' + '), it.full] : [];
+    $('#lvPanel').innerHTML = LVN.map(function (n, i) {
+      return '<button type="button" class="lvo" role="radio" aria-checked="' + (now === i + 1) + '" data-do="lv" data-n="' + (i + 1) + '"><b>' + n + '</b><span>' + a.levels[i] + (ex[i] ? '<em>' + esc(ex[i]) + '</em>' : '') + '</span></button>';
+    }).join('');
+  }
+  function setLv(n) {   // 낱말 만들기는 하던 메뉴 그대로 수준만 바꿔요(처음으로 돌아가지 않아요)
+    K.sfx('pick');
+    if (isWord()) { wlv = n; K.lsSet(W.WORDLV_KEY, String(n)); turn++; wordOne(); }
+    else { lv = n; K.lsSet(W.PLAYLV_KEY, String(n)); restart(); }
   }
   function empty(text) { frame('<div class="bdempty"><p>' + esc(text) + '</p></div>'); }
   function pic(it) { return it.photo ? '<img src="' + esc(it.photo) + '" alt="" draggable="false" data-fallback="' + esc(it.name) + '">' : '<span class="nopic">' + esc(it.name) + '</span>'; }
@@ -160,43 +177,65 @@
     if (!items.length) return empty('오늘 급식에는 이 활동을 할 낱말이 없어요. 다른 활동을 골라 보세요.');
     G.items = items; G.i = 0; wordOne();
   }
+  function tileHTML(t, i) { return '<button type="button" class="wtile" data-t="' + t + '" style="--w:' + Array.from(t).length + ';--d:' + i + '" aria-pressed="false">' + t + '</button>'; }
+  function bankVars(tiles) { var rows = cur.id !== 'w6' && tiles.length > 7 ? 2 : 1; return '--m:' + Math.ceil(tiles.length / rows) + ';--r:' + rows + ';--tc:' + Array.from(tiles.join('')).length; }
   function wordOne() {
-    gen++; clearFlies();
-    var step = cur.id, items = G.items, it = items[G.i], word = step === 'w6' ? it.parts.join('') : it.word, r = rnd(), miss = 0;
-    var others = items.filter(function (x) { return x !== it; }).map(function (x) { return x.word || ''; });
-    var P = W.puzzle(step, it, others, r), chars = Array.from(word).length, need = P.parts.length - P.given.length;
-    var full = step === 'w6' ? '' : it.before + '<b>' + (P.ghost ? esc(word) : Array.from(word).map(function () { return '○'; }).join('')) + '</b>';
+    gen++; clearFlies(); root.classList.remove('picking');
+    var step = cur.id, items = G.items, it = items[G.i], r = rnd(), miss = 0;
+    var others = items.filter(function (x) { return x !== it; }).map(function (x) { return x.full || ''; });
+    var P = W.puzzle(step, it, others, r, wlv), word = P.word, round = 0, left = 0;
+    var lay = step === 'w6' ? [P.parts.map(function (_, i) { return i; })] : W.rows(word), wide = Math.max.apply(null, lay.map(function (l) { return l.length; }));
+    var given = function (i) { return P.given.indexOf(i) >= 0; }, now = function (i) { return P.rounds[round].idx.indexOf(i) >= 0; };
+    function slotHTML(i) {
+      var t = P.parts[i], g = given(i), wait = !g && !now(i);   // wait: 아직 차례가 아닌 묶음(이름은 처음부터 전부 보여요)
+      return '<button type="button" class="wslot' + (g ? ' full given' : '') + (wait ? ' wait' : '') + '" data-i="' + i + '"' + (g || wait ? ' data-lock="1"' : '') + ' style="--w:' + Array.from(t).length + '" aria-label="' + (i + 1) + '번째 칸' + (g ? ' ' + t : '') + '">' + (g ? t : P.ghost ? '<span class="ghost">' + t + '</span>' : '') + '</button>';
+    }
     frame('<div class="wpic"><button type="button" class="wphoto" data-do="hear" aria-label="이름 듣기">' + pic(it.photo ? it : { name: '사진 준비 중' }) + '<span class="hear" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7"/></svg></span></button></div>' +
-      '<div class="wside" style="--n:' + P.parts.length + ';--c:' + chars + ';--m:' + P.tiles.length + ';--tc:' + Array.from(P.tiles.join('')).length + '">' +
-      '<p class="wname">' + (it.before || P.ghost || step === 'w6' ? (step === 'w6' ? '차례대로 이어 보세요' : full) : '무슨 음식일까요?') + '</p>' +
-      '<div class="wslots" id="wSlots">' + P.parts.map(function (t, i) { var g = P.given.indexOf(i) >= 0; return '<button type="button" class="wslot' + (g ? ' full given' : '') + '" data-i="' + i + '"' + (g ? ' data-lock="1"' : '') + ' style="--w:' + Array.from(t).length + '" aria-label="' + (i + 1) + '번째 칸' + (g ? ' ' + t : '') + '">' + (g ? t : P.ghost ? '<span class="ghost">' + t + '</span>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="wbank" id="wBank">' + P.tiles.map(function (t, i) { return '<button type="button" class="wtile" data-t="' + t + '" style="--w:' + Array.from(t).length + ';--d:' + i + '" aria-pressed="false">' + t + '</button>'; }).join('') + '</div></div>',
+      '<div class="wside" style="--n:' + wide + ';--c:' + Array.from(word).length + ';--l:' + lay.length + '">' +
+      '<p class="wname">' + (P.ghost ? '<b>' + esc(word) + '</b>' : step === 'w6' ? '차례대로 이어 보세요' : '무슨 음식일까요?') + '</p>' +
+      '<div class="wslots" id="wSlots">' + lay.map(function (l) { return '<div class="wline">' + l.map(slotHTML).join('') + '</div>'; }).join('') + '</div>' +
+      '<div class="wbank" id="wBank" style="' + bankVars(P.rounds[0].tiles) + '">' + P.rounds[0].tiles.map(tileHTML).join('') + '</div></div>',
       { help: true, dots: dots(items.length, G.i) });
     var slot = function (i) { return root.querySelector('.wslot[data-i="' + i + '"]'); };
+    function count() { left = P.rounds[round].idx.filter(function (i) { return !given(i); }).length; }
+    count();
     function hint() {   // 다음 빈칸과 거기 들어갈 글자를 함께 반짝
       var z = root.querySelector('.wslot:not([data-lock])'); if (!z) return; var t = P.parts[z.dataset.i];
       glow([z, Array.from(root.querySelectorAll('.wtile:not(.used)')).filter(function (x) { return x.dataset.t === t; })[0]]); K.speak(t);
     }
     G.help = hint;
     G.hear = function () { K.speak(it.name); };
-    G.next = function () { if (G.i + 1 < items.length) { G.i++; wordOne(); } else K.praise(step, '오늘 급식 낱말 ' + items.length + '개를 만들었어요!'); };
+    G.next = function () { if (G.i + 1 < items.length) { G.i++; wordOne(); } else K.praise(step, '오늘 급식 이름 ' + items.length + '개를 만들었어요!'); };
     G.write = function () { K.trace(it.key); };
+    function nextRound() {   // 다음 묶음의 칸이 열리고 글자 카드가 새로 나와요
+      var done = P.rounds[round].idx.map(function (i) { return P.parts[i]; }).join('');
+      round++; count(); K.speak(done); say(done + '! 이제 이어서 놓아요.', 'good');
+      later(500, function () {
+        var q = P.rounds[round], bank = $('#wBank');
+        q.idx.forEach(function (i) { var z = slot(i); delete z.dataset.lock; z.classList.remove('wait'); });
+        bank.style.cssText = bankVars(q.tiles); bank.innerHTML = q.tiles.map(tileHTML).join('');
+      });
+    }
+    function finish() {   // 글자 칸이 모여 한 낱말이 돼요
+      D = null;
+      later(420, function () {
+        root.querySelector('#wSlots').classList.add('joined'); root.querySelector('.wphoto').classList.add('yay');
+        root.querySelector('.wname').innerHTML = '<b>' + esc(it.name) + '</b>';
+        say(W.josa(word, '이', '가') + ' 되었어요!', 'good'); K.sfx('done');
+        K.speak(P.parts.join(', ') + '. ' + word + '!');
+        var bank = $('#wBank'); bank.classList.add('fin');
+        bank.innerHTML = '<button type="button" class="big ghost" data-do="write">따라 써 보기</button><button type="button" class="big" data-do="next">' + (G.i + 1 < items.length ? '다음 메뉴' : '다 했어요') + '</button>';
+        root.querySelector('[data-do=next]').focus({ preventScroll: true });
+      });
+    }
     D = { item: '.wtile', zone: '.wslot', tap: function (a) { K.speak(a.dataset.t); return false; },
       judge: function (a, z) { return P.parts[z.dataset.i] === a.dataset.t; },
       commit: function (a, z) {
         a.classList.add('used'); z.textContent = a.dataset.t; z.classList.add('full', 'in'); miss = 0; K.sfx('ok');
-        if (--need) { K.speak(a.dataset.t); say('좋아요! 다음 글자도 놓아요.', 'good'); return; }
-        D = null;
-        later(420, function () {   // 글자 칸이 모여 한 낱말이 돼요
-          root.querySelector('#wSlots').classList.add('joined'); root.querySelector('.wphoto').classList.add('yay');
-          var nm = root.querySelector('.wname'); nm.innerHTML = '<b>' + esc(it.name) + '</b>';
-          say(W.josa(word, '이', '가') + ' 되었어요!', 'good'); K.sfx('done');
-          K.speak(P.parts.join(', ') + '. ' + word + '!');
-          root.querySelector('#wBank').innerHTML = '<button type="button" class="big ghost" data-do="write">따라 써 보기</button><button type="button" class="big" data-do="next">' + (G.i + 1 < items.length ? '다음 낱말' : '다 했어요') + '</button>';
-          root.querySelector('[data-do=next]').focus({ preventScroll: true });
-        });
+        if (--left) { K.speak(a.dataset.t); say('좋아요! 다음 글자도 놓아요.', 'good'); }
+        else if (round + 1 < P.rounds.length) nextRound(); else finish();
       },
-      miss: function (a, z) {
+      miss: function (a) {
         say(P.parts.indexOf(a.dataset.t) < 0 ? '이 글자는 필요 없어요. 다른 글자를 찾아봐요.' : '자리가 달라요. 다른 칸에 놓아 볼까요?', 'gentle');
         if (++miss >= 2) { miss = 0; later(700, hint); }
       } };
