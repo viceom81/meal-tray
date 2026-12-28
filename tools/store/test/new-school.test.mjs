@@ -60,12 +60,13 @@ test('학년을 어떻게 묶어도, 시각을 하나씩 고쳐도 주소·상�
   const t = (x) => J.bellRows(x).map((r) => r.from + '~' + r.to).join(' ');
   assert.equal(t(b), '08:50~09:00 09:00~09:40 09:50~10:30 10:50~11:30 11:33~12:28 12:28~13:08 13:20~14:00 14:10~14:50');
   assert.equal(t(J.bellQuick(b, 'gap', 5)), '08:50~09:00 09:00~09:40 09:45~10:25 10:45~11:25 11:28~12:23 12:23~13:03 13:15~13:55 14:00~14:40'); // 손으로 맞춘 20분·12분은 그대로
+  const c0 = J.bell('g1', [1]); assert.equal(t(J.bellShift(c0, 'l', 'from', -5)).slice(48, 71), '11:30~12:05 12:05~12:55'); assert.equal(t(J.bellShift(c0, 'p1', 'from', -15)).slice(12, 35), '09:00~09:35 09:35~10:15'); // 쉬는 시간이 없으면 앞 시간이 짧아져요
   const only = { ...J.bell('g2', [], { n: 4, after: 0 }), arrive: null }, bells = [b, J.bell('low', [2, 3, 4, 5]), only], s = { ...a, bells, room: 'g2', done: true, bellAt: 5000000000 };
   assert.deepEqual(J.fromLink(J.toLink(s, KIT), REG, KIT).bells, bells);
   const c = J.apply(CARD, s, KIT).bell;
   assert.deepEqual([Object.keys(c.tables), c.gradeGroup, c.courseTable['초등'], c.room, c.at], [['g1', 'low', 'g2'], { 1: 'g1', 2: 'low', 3: 'low', 4: 'low', 5: 'low', 6: 'g1' }, 'g2', 'g2', 5000000000]);
   for (const x of bells) assert.deepEqual(J.bellRows(J.fromRows(x.id, x.grades, J.bellRows(x), x.last)), J.bellRows(x));
-  for (const x of [bells.concat(bells[0]), [bells[0], J.bell('z', [6])], [], [J.bellShift(b, 'p1', 'from', -30)]]) assert.equal(J.clean({ ...s, bells: x }, KIT).bells, null);
+  for (const x of [bells.concat(bells[0]), [bells[0], J.bell('z', [6])], [], [J.bellShift(b, 'p1', 'from', -60)]]) assert.equal(J.clean({ ...s, bells: x }, KIT).bells, null);
 });
 test('상황판 「시정표 설정」에서 저장하면 학교 설정에도 적히고, 나중에 고친 쪽이 이긴다', () => {
   const mine = J.clean({ ...full, bellAt: 9e9, at: 100 }, KIT), g = J.bell('my1', [1, 2, 3, 4, 5, 6], { after: 5 }), set = { at: 12e9, room: 'my1', groups: [{ id: 'my1', grades: g.grades, rows: J.bellRows(g), last: g.last }] };
