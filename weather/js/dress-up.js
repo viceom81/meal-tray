@@ -100,8 +100,14 @@
   var CLOSED_OUTER = ['windbreaker', 'padding', 'longpadding', 'raincoat'];   // 앞을 잠근 겉옷 안의 후드티는 모자가 비어져 나오지 않게 가려요
   var LONG_OUTER = ['coat', 'longpadding'];   // 긴 겉옷 안의 치마는 옆으로 비어져 나오지 않게 가려요
   // 옷 색 고르기(율이·별이): [꾸미는 말, 색 이름, 색]. 그림의 밝고 어두운 자리는 그대로 두고 색만 바꿔요
+  //   앞의 4가지·8가지는 선생님 설정에서 줄여 보일 때 나오는 색이에요. 보이는 차례는 비슷한 색끼리(HUE)
   var COLORS = [['빨간', '빨간색', '#E0423D'], ['노란', '노란색', '#F6C931'], ['파란', '파란색', '#3B76D6'], ['초록색', '초록색', '#3FA45B'], ['주황색', '주황색', '#F08A35'],
-    ['분홍색', '분홍색', '#F08BB0'], ['보라색', '보라색', '#8A63C9'], ['하얀', '하얀색', '#F4F4F2'], ['까만', '까만색', '#35363C'], ['회색', '회색', '#9A9CA2']];
+    ['분홍색', '분홍색', '#F08BB0'], ['보라색', '보라색', '#8A63C9'], ['하늘색', '하늘색', '#7CC4EC'], ['하얀', '하얀색', '#F4F4F2'], ['까만', '까만색', '#35363C'], ['회색', '회색', '#9A9CA2'],
+    ['갈색', '갈색', '#8E5B3A'], ['연두색', '연두색', '#A4D04E'], ['남색', '남색', '#2C3E78'], ['베이지색', '베이지색', '#E3CDA6'], ['청록색', '청록색', '#2B9C9A']];
+  var HUE = ['빨간색', '주황색', '노란색', '연두색', '초록색', '청록색', '하늘색', '파란색', '남색', '보라색', '분홍색', '갈색', '베이지색', '하얀색', '회색', '까만색'];
+  // 무늬: [id, 이름]. 색과 따로 골라요(신발·모자처럼 작은 것은 색만)
+  var PATTERNS = [['', '민무늬'], ['stripe', '줄무늬'], ['dot', '물방울무늬'], ['check', '체크무늬']];
+  var NO_PATTERN = ['sneakers', 'boots', 'winterboots', 'sandals', 'sunhat', 'fingergloves'];
   var DYE = ['tshirt', 'longsleeve', 'sweatshirt', 'hoodie', 'knit', 'cardigan', 'windbreaker', 'coat', 'padding', 'longpadding', 'raincoat', 'pants', 'shorts', 'skirt', 'socks', 'longsocks', 'sneakers', 'boots', 'winterboots', 'sandals', 'gloves', 'fingergloves', 'beanie', 'sunhat', 'scarf'];
   var DYED = {};   // 「그림 주소|색」 → 물들인 그림(한 번 만든 것은 다시 써요)
   function dyePixels(q, hex) {
@@ -116,13 +122,32 @@
       for (j = 0; j < 3; j++) q[i + j] = t <= 1 ? v[j] * t : v[j] + (255 - v[j]) * Math.min(1, (t - 1) * m / Math.max(1, 255 - m));
     }
   }
-  // 옷 그림을 물들여 같은 자리의 그림으로. vb: 그림 판 [x,y,w,h] · box: 옷이 있는 자리(여기만 계산해요). 못 만들면 실패로 알려요(원래 색 그대로)
-  function dye(src, hex, vb, box) {
-    var key = src + '|' + hex; if (DYED[key]) return Promise.resolve(DYED[key]);
+  // 무늬 얹기: 옷이 있는 자리에만. 그림자는 그대로 두고, 진한 옷에는 하얗게 · 연한 옷에는 진하게(w: 그림 폭, 1칸 = 2픽셀)
+  function patternPixels(q, w, pat) {
+    var i, n = 0, sum = [0, 0, 0];
+    for (i = 0; i < q.length; i += 4) if (q[i + 3] > 200) { n++; sum[0] += q[i]; sum[1] += q[i + 1]; sum[2] += q[i + 2]; }
+    if (!n) return;
+    var a = sum.map(function (v) { return v / n; }), light = 0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2] > 192, gray = Math.max.apply(null, a) - Math.min.apply(null, a) < 30;
+    var mul = gray ? [0.58, 0.7, 0.92] : [0.9, 0.68, 0.6], top = Math.max.apply(null, a);
+    for (i = 0; i < q.length; i += 4) {
+      if (!q[i + 3]) continue;
+      var x = i / 4 % w, y = i / 4 / w | 0, k = 0;
+      if (pat === 'stripe') k = y % 56 < 24 ? 1 : 0;
+      else if (pat === 'dot') { var r = y / 44 | 0, dx = (x + (r % 2) * 26) % 52 - 26, dy = y % 44 - 22; k = Math.max(0, Math.min(1, 12.5 - Math.sqrt(dx * dx + dy * dy))); }
+      else if (pat === 'check') k = ((x % 64 < 28) + (y % 64 < 28)) * 0.5;
+      if (!k || (!gray && Math.min(q[i], q[i + 1], q[i + 2]) > 232)) continue;   // 하얀 별 같은 그림은 그대로
+      var sh = Math.min(1, Math.max(q[i], q[i + 1], q[i + 2]) / top);   // 그림자 정도
+      for (var j = 0; j < 3; j++) { var to = light ? q[i + j] * mul[j] : q[i + j] * 0.18 + 252 * sh * 0.82; q[i + j] += (to - q[i + j]) * k; }
+    }
+  }
+  // 옷 그림을 물들여 같은 자리의 그림으로. look: 「색|무늬」(색이 비면 원래 색) · vb: 그림 판 [x,y,w,h] · box: 옷이 있는 자리(여기만 계산해요). 못 만들면 실패로 알려요(원래 색 그대로)
+  function dye(src, look, vb, box) {
+    var hex = look.split('|')[0], pat = look.split('|')[1];
+    var key = src + '|' + look; if (DYED[key]) return Promise.resolve(DYED[key]);
     return TMO(new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error('image')); }; im.src = src; })).then(function (im) {
       var S = 2, c = document.createElement('canvas'); c.width = Math.ceil(box[2] * S); c.height = Math.ceil(box[3] * S);
       var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, (vb[0] - box[0]) * S, (vb[1] - box[1]) * S, vb[2] * S, vb[3] * S);
-      var d = x.getImageData(0, 0, c.width, c.height); dyePixels(d.data, hex); x.putImageData(d, 0, 0);
+      var d = x.getImageData(0, 0, c.width, c.height); if (hex) dyePixels(d.data, hex); if (pat) patternPixels(d.data, c.width, pat); x.putImageData(d, 0, 0);
       var t = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.join(' ') + '" width="' + vb[2] + '" height="' + vb[3] + '"><image x="' + box[0] + '" y="' + box[1] + '" width="' + c.width / S + '" height="' + c.height / S + '" href="' + c.toDataURL('image/webp', 0.88) + '"/></svg>';
       return (DYED[key] = URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })));
     });
@@ -160,14 +185,14 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function loadSet() {
-    var d = { level: 8, wx: 'real', who: CHARS[0].id, pick: true, card: true, order: true, wt: '', olv: 1, how: true, color: 4 };
-    try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); if ([4, 8, 'all'].indexOf(o.level) >= 0) d.level = o.level; if (CHARS.some(function (c) { return c.id === o.who; })) d.who = o.who; if (o.pick === false) d.pick = false; if (o.card === false) d.card = false; if (o.order === false) d.order = false; if ([1, 2, 3].indexOf(o.olv) >= 0) d.olv = o.olv; if (o.how === false) d.how = false; if ([0, 4, 10].indexOf(o.color) >= 0) d.color = o.color; } catch (e) {}
+    var d = { level: 8, wx: 'real', who: CHARS[0].id, pick: true, card: true, order: true, wt: '', olv: 1, how: true, color: 16 };
+    try { var o = JSON.parse(localStorage.getItem(LSK) || '{}'); if ([4, 8, 'all'].indexOf(o.level) >= 0) d.level = o.level; if (CHARS.some(function (c) { return c.id === o.who; })) d.who = o.who; if (o.pick === false) d.pick = false; if (o.card === false) d.card = false; if (o.order === false) d.order = false; if ([1, 2, 3].indexOf(o.olv) >= 0) d.olv = o.olv; if (o.how === false) d.how = false; if ([0, 4, 8, 16].indexOf(o.colors) >= 0) d.color = o.colors; else if (o.color === 0) d.color = 0; } catch (e) {}
     var mw = Q.get('mockweather'); if (mw && R.mockOf(mw)) { d.wx = mw; d.mockQ = true; }
     var dc = Q.get('dresschar'); if (dc && CHARS.some(function (c) { return c.id === dc; })) d.who = dc;
     var dl = Q.get('dresslevel'); if (dl) d.level = dl === 'all' ? 'all' : +dl === 4 ? 4 : 8;
     return d;
   }
-  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify({ level: s.level, who: s.who, pick: s.pick, card: s.card, order: s.order, olv: s.olv, how: s.how, color: s.color })); } catch (e) {} }
+  function saveSet(s) { try { localStorage.setItem(LSK, JSON.stringify({ level: s.level, who: s.who, pick: s.pick, card: s.card, order: s.order, olv: s.olv, how: s.how, colors: s.color })); } catch (e) {} }
 
   // ── 캐릭터 그림(manifest) ──
   //   img/dressup/chars/manifest.json (율이·별이 레이어 SVG). 못 읽으면 임시 실루엣(ART.PLACEHOLDER).
@@ -299,12 +324,15 @@
     function layerOf(M, k) { return M && shade(k, M.layer[LAYER_OF[k] || k]); }
     function cardOf(M, k) { return M && M.cards && shade(k, M.cards[LAYER_OF[k] || k]); }
     function canDye(k) { return set.color > 0 && kindOf(set.who) === 'svg' && !!MAN && !MAN.placeholder && DYE.indexOf(k) >= 0 && !!layerOf(MAN[set.who], k); }
-    function colorOf(k) { var h = st.col[k]; return (h && kindOf(set.who) === 'svg' && COLORS.filter(function (c) { return c[2] === h; })[0]) || null; }
-    function fullName(k) { var c = colorOf(k); return (c ? c[0] + ' ' : '') + R.label(k); }   // 「파란 롱패딩」
-    function paint(k, hex) {
+    function patsOf(k) { return set.color === 16 && NO_PATTERN.indexOf(k) < 0 ? PATTERNS : []; }
+    function lookOf(k) { return (st.col[k] || '|').split('|'); }   // [색, 무늬]
+    function colorOf(k) { var h = lookOf(k)[0]; return (h && kindOf(set.who) === 'svg' && COLORS.filter(function (c) { return c[2] === h; })[0]) || null; }
+    function fullName(k) { var c = colorOf(k), p = kindOf(set.who) === 'svg' && lookOf(k)[1]; return (c ? c[0] + ' ' : '') + (p ? PATTERNS.filter(function (x) { return x[0] === p; })[0][1] + ' ' : '') + R.label(k); }   // 「파란 줄무늬 롱패딩」
+    function paint(k, look, live) {   // live(): 그사이 다른 색을 누르지 않았는지
+      if (look === '|') look = '';
       var M = MAN[set.who], key = LAYER_OF[k] || k, L = M.layer[key], C = M.cards && M.cards[key], vb = M.vb.split(/[\s,]+/).map(Number), bx = L.bbox ? [L.bbox[0] - 6, L.bbox[1] - 6, L.bbox[2] + 12, L.bbox[3] + 12] : vb, S = [[L.src, vb, bx]];
       if (C && C.src !== L.src) S.push([C.src, C.vb, C.vb]);
-      return Promise.all(hex ? S.map(function (s) { return dye(s[0], hex, s[1], s[2]); }) : []).then(function () { if (hex) st.col[k] = hex; else delete st.col[k]; });
+      return Promise.all(look ? S.map(function (s) { return dye(s[0], look, s[1], s[2]); }) : []).then(function () { if (!live()) return; if (look) st.col[k] = look; else delete st.col[k]; });
     }
 
     // ── 캐릭터 그리기 ──
@@ -572,11 +600,12 @@
       closeCard(true);
       var A = artOf(k), name = R.label(k), pr = pairOf(k), rack = R.ZONES[0].items.indexOf(k) >= 0, shown = st.choice ? st.choice.items.concat(st.choice.start) : [];
       var wrap = document.createElement('div'); wrap.className = 'du-cardwrap';
-      var dyes = canDye(k) ? COLORS.slice(0, set.color) : [];
+      var dyes = canDye(k) ? COLORS.slice(0, set.color).sort(function (a, b) { return set.color < 8 ? 0 : HUE.indexOf(a[1]) - HUE.indexOf(b[1]); }) : [], pats = dyes.length ? patsOf(k) : [], look = lookOf(k);
       wrap.innerHTML = '<div class="du-card' + (dyes.length ? ' dye' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(name) + ' 크게 보기" data-k="' + k + '">' +
         '<div class="du-card-art' + (rack ? ' rack' : ' floor') + '">' + (rack ? ART.HANGER.replace('du-hanger', 'du-card-hanger') : '') + '<div class="du-art">' + A.html + '</div></div>' +
         '<div class="du-card-txt"><h2 class="du-card-name">' + esc(name) + '</h2><p class="du-card-desc">' + esc(descOf(k)) + '</p>' +
-        (dyes.length ? '<div class="du-cols n' + dyes.length + '" role="group" aria-label="옷 색 고르기"><b>무슨 색이 좋아요?</b><div>' + dyes.map(function (c) { return '<button type="button" class="du-col" data-col="' + c[2] + '" style="--c:' + c[2] + '" aria-label="' + c[1] + '" aria-pressed="' + (st.col[k] === c[2]) + '"></button>'; }).join('') + '</div></div>' : '') +
+        (dyes.length ? '<div class="du-cols n' + dyes.length + '" role="group" aria-label="옷 색 고르기">' + (dyes.length > 8 ? '' : '<b>무슨 색이 좋아요?</b>') + '<div>' + dyes.map(function (c) { return '<button type="button" class="du-col" data-col="' + c[2] + '" style="--c:' + c[2] + '" aria-label="' + c[1] + '" aria-pressed="' + (look[0] === c[2]) + '"></button>'; }).join('') + '</div></div>' : '') +
+        (pats.length ? '<div class="du-pats" role="group" aria-label="옷 무늬 고르기">' + pats.map(function (p) { return '<button type="button" class="du-pat" data-pat="' + p[0] + '" aria-label="' + p[1] + '" aria-pressed="' + (look[1] === p[0]) + '"><i class="p-' + (p[0] || 'plain') + '"></i>' + p[1].replace('방울무늬', '방울').replace('크무늬', '크') + '</button>'; }).join('') + '</div>' : '') +
         (pr ? '<div class="du-cmp"><p class="du-diff"><b>다른 점</b> ' + esc(pr.diff) + '</p><div class="du-cmp-row">' + pr.order.map(function (x, i) {
           var can = x === k || shown.indexOf(x) >= 0;
           return (i ? '<span class="du-vs" aria-hidden="true">와</span>' : '') + '<button type="button" class="du-cmp-it' + (x === k ? ' on' : '') + '" data-cmp="' + x + '"' + (can ? '' : ' disabled') + ' aria-label="' + esc(R.label(x)) + (x === k ? ' (지금 보는 옷)' : '') + '"><span class="du-cmp-art">' + artOf(x).html + '</span><b>' + esc(R.label(x)) + '</b></button>';
@@ -587,17 +616,21 @@
       var line = iyeyo(name) + '. ' + descOf(k) + (pr ? ' ' + pr.diff : '');
       speak(line); usage('card-' + k);
       wrap.querySelectorAll('[data-cmp]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.cmp !== k) openCard(b.dataset.cmp); }); });
-      wrap.querySelectorAll('[data-col]').forEach(function (b) { b.addEventListener('click', function () {   // 색을 누르면 옷 그림이 그 색으로(한 번 더 누르면 처음 색)
-        var hex = b.dataset.col === st.col[k] ? '' : b.dataset.col;
-        speak(hex ? b.getAttribute('aria-label') : '처음 색');
-        paint(k, hex).then(function () {
-          if (st.closed || !st.card || st.card.el !== wrap) return;
+      function repaint() {
+        var want = look.join('|'), live = function () { return want === look.join('|') && !st.closed && !!st.card && st.card.el === wrap; };
+        paint(k, want, live).then(function () {
+          if (!live()) return;
           A = artOf(k); wrap.querySelector('.du-art').innerHTML = A.html;
           var c2 = wrap.querySelector('.du-cmp-it.on .du-cmp-art'); if (c2) c2.innerHTML = A.html;
-          wrap.querySelectorAll('[data-col]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.col === st.col[k]); });
           var it = body.querySelector('.du-item[data-k="' + k + '"] .du-ic'); if (it) it.outerHTML = icon(k);
         }, function () {});   // 못 바꾸면 원래 색 그대로 입어요
+        wrap.querySelectorAll('[data-col]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.col === look[0]); });
+        wrap.querySelectorAll('[data-pat]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.pat === look[1]); });
+      }
+      wrap.querySelectorAll('[data-col]').forEach(function (b) { b.addEventListener('click', function () {   // 색을 누르면 옷 그림이 그 색으로(한 번 더 누르면 처음 색)
+        look[0] = b.dataset.col === look[0] ? '' : b.dataset.col; speak(look[0] ? b.getAttribute('aria-label') : '처음 색'); repaint();
       }); });
+      wrap.querySelectorAll('[data-pat]').forEach(function (b) { b.addEventListener('click', function () { look[1] = b.dataset.pat; speak(b.getAttribute('aria-label')); repaint(); }); });
       wrap.querySelector('[data-act="wearit"]').addEventListener('click', function () {
         var from = rectOf(wrap.querySelector('.du-art')); closeCard(true); wearAnim(k, from);
       });
@@ -878,7 +911,7 @@
       var lv = LEVELS.map(function (l) { return '<button type="button" class="du-opt' + (set.level === l.v ? ' on' : '') + '" data-lv="' + l.v + '" data-say="옷 ' + l.t + '" aria-pressed="' + (set.level === l.v) + '">' + l.t + '</button>'; }).join('');
       panel.innerHTML = '<div class="du-pbox" role="dialog" aria-label="선생님 설정"><div class="du-ph"><b>선생님 설정</b><button type="button" class="du-round" data-act="pclose" data-say="설정 닫기" aria-label="설정 닫기">' + X_SVG + '</button></div>' +
         '<h3>한 번에 보일 옷 <small>8개: 율이·별이는 양말·운동화와 비슷한 옷이 더 나와요</small></h3><div class="du-opts">' + lv + '</div>' +
-        '<h3>옷 색 고르기 <small>율이·별이 옷을 크게 볼 때 색을 골라요</small></h3><div class="du-opts">' + [[0, '안 골라요'], [4, '4가지'], [10, '10가지']].map(function (c) { return '<button type="button" class="du-opt' + (set.color === c[0] ? ' on' : '') + '" data-color="' + c[0] + '" data-say="옷 색 ' + c[1] + '" aria-pressed="' + (set.color === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+        '<h3>옷 색 고르기 <small>율이·별이 옷을 크게 볼 때 색과 무늬를 골라요</small></h3><div class="du-opts">' + [[0, '안 골라요'], [4, '4가지'], [8, '8가지'], [16, '16가지와 무늬']].map(function (c) { return '<button type="button" class="du-opt' + (set.color === c[0] ? ' on' : '') + '" data-color="' + c[0] + '" data-say="옷 색 ' + c[1] + '" aria-pressed="' + (set.color === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
         '<h3>날씨</h3><div class="du-opts"><button type="button" class="du-opt" data-act="wxpick" data-say="날씨 바꾸기"><img src="' + V(WXICON[MOCKICON[set.wx]] || WXICON.clear) + '" alt="">날씨 바꾸기</button></div>' +
         '<h3>순서대로 입어요: 입는 방법 보여 주기 <small>「머리를 쏙 → 한쪽 팔 → 다른 쪽 팔」을 한 동작씩</small></h3><div class="du-opts"><button type="button" class="du-opt' + (set.how ? ' on' : '') + '" data-how="1" data-say="보여 줘요" aria-pressed="' + set.how + '">보여 줘요</button><button type="button" class="du-opt' + (!set.how ? ' on' : '') + '" data-how="0" data-say="바로 입어요" aria-pressed="' + !set.how + '">바로 입어요</button></div>' +
         '<h3>「누가 나갈까요?」 단계</h3><div class="du-opts"><button type="button" class="du-opt' + (set.pick ? ' on' : '') + '" data-pick="1" data-say="보여요" aria-pressed="' + set.pick + '">보여요</button><button type="button" class="du-opt' + (!set.pick ? ' on' : '') + '" data-pick="0" data-say="건너뛰어요" aria-pressed="' + !set.pick + '">건너뛰어요</button></div>' +
@@ -888,7 +921,7 @@
         '<p class="du-pnote">결과는 저장하지 않아요. 설정만 이 기기에 남아요.</p></div>';
       panel.hidden = false;
       panel.querySelectorAll('[data-lv]').forEach(function (b) { b.addEventListener('click', function () { set.level = b.dataset.lv === 'all' ? 'all' : +b.dataset.lv; saveSet(set); st.choice = null; openPanel(); }); });
-      panel.querySelectorAll('[data-color]').forEach(function (b) { b.addEventListener('click', function () { set.color = +b.dataset.color; if (!set.color) st.col = {}; saveSet(set); openPanel(); if (st.phase === 'closet' && st.choice) renderCloset(); }); });
+      panel.querySelectorAll('[data-color]').forEach(function (b) { b.addEventListener('click', function () { set.color = +b.dataset.color; st.col = {}; saveSet(set); openPanel(); if (st.phase === 'closet' && st.choice) renderCloset(); }); });
       panel.querySelectorAll('[data-how]').forEach(function (b) { b.addEventListener('click', function () { set.how = b.dataset.how === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-pick]').forEach(function (b) { b.addEventListener('click', function () { set.pick = b.dataset.pick === '1'; saveSet(set); openPanel(); }); });
       panel.querySelectorAll('[data-order]').forEach(function (b) { b.addEventListener('click', function () { set.order = b.dataset.order === '1'; saveSet(set); openPanel(); }); });
@@ -952,5 +985,5 @@
     return api;
   }
 
-  global.JMDressUp = { open: open, loadManifest: loadManifest, normManifest: normManifest, CHARS: CHARS, VERB: VERB, VKIND: VKIND, verbOf: verbOf, pastOf: pastOf, askOf: askOf, offBtnOf: offBtnOf, descOf: descOf, PAIRS: PAIRS, COLORS: COLORS, DYE: DYE, dyePixels: dyePixels, MOTION: MOTION, CLUE: CLUE, iyeyo: iyeyo, nameGa: nameGa, nameNeun: nameNeun, nameReul: nameReul, ALL_CHARS: ALL_CHARS, KIDS_ON: KIDS_ON, availOf: availOf, decoOf: decoOf, BASE_OK: BASE_OK };
+  global.JMDressUp = { open: open, loadManifest: loadManifest, normManifest: normManifest, CHARS: CHARS, VERB: VERB, VKIND: VKIND, verbOf: verbOf, pastOf: pastOf, askOf: askOf, offBtnOf: offBtnOf, descOf: descOf, PAIRS: PAIRS, COLORS: COLORS, HUE: HUE, PATTERNS: PATTERNS, patternPixels: patternPixels, DYE: DYE, dyePixels: dyePixels, MOTION: MOTION, CLUE: CLUE, iyeyo: iyeyo, nameGa: nameGa, nameNeun: nameNeun, nameReul: nameReul, ALL_CHARS: ALL_CHARS, KIDS_ON: KIDS_ON, availOf: availOf, decoOf: decoOf, BASE_OK: BASE_OK };
 })(window);
