@@ -301,7 +301,7 @@
     <ScrollViewer x:Name="P1" Visibility="Collapsed" Margin="0,40,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel Margin="40,12,40,24" MaxWidth="820">
         <TextBlock Style="{StaticResource H}" Text="바깥 저장소를 모두 떼어 주세요"/>
-        <TextBlock Style="{StaticResource Sub}" Text="이 컴퓨터에 이어진 구글 드라이브, 원드라이브, USB, 외장 디스크를 찾아요. 하나라도 이어져 있으면 모으기를 시작하지 않아요.&#x0a;구글 드라이브는 여기서 로그아웃할 수 있어요. 드라이브 안의 파일은 건드리지 않아요."/>
+        <TextBlock Style="{StaticResource Sub}" Text="이 컴퓨터에 이어진 구글 드라이브, 원드라이브, USB, 외장 디스크를 찾아요.&#x0a;하나라도 이어져 있으면 모으기를 시작하지 않아요.&#x0a;구글 드라이브는 여기서 로그아웃할 수 있어요. 드라이브 안의 파일은 건드리지 않아요."/>
         <Border Style="{StaticResource Card}" Padding="22,20">
           <DockPanel>
             <Button x:Name="RecheckBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="다시 확인" Margin="16,0,0,0" VerticalAlignment="Center"/>

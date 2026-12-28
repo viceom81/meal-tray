@@ -424,7 +424,7 @@ namespace PcClean
             string nth = scans > 1 ? scans + "번째로 다시 찾았어요. " : "";
             El<TextBlock>("ScanText").Text = rows.Count == 0 ? nth + "모을 것을 찾지 못했어요. 이미 깨끗해요."
                 : nth + (scans > 1 ? "아직 " + rows.Count + "가지가 남아 있어요." : rows.Count + "가지를 찾았어요.")
-                  + " 하나씩 「이것만 모으기」를 누르거나, 켜 둔 것을 아래 단추로 한 번에 모아요.\n오른쪽 화살표를 누르면 안에 든 것이 보여요.";
+                  + "\n하나씩 「이것만 모으기」를 누르거나, 켜 둔 것을 아래 단추로 한 번에 모아요.";
             UpdateBar();
         }
 
