@@ -1071,6 +1071,18 @@ namespace PcClean
             }
         }
 
+        static void PutBack(string stored, string orig)
+        {
+            foreach (string k in Directory.GetFileSystemEntries(stored))
+            {
+                string dest = Path.Combine(orig, Path.GetFileName(k));
+                if (Directory.Exists(k) && Directory.Exists(dest) && !Fs.IsLink(dest)) { PutBack(k, dest); continue; }
+                dest = FreeName(dest, "되돌림 ");
+                if (Directory.Exists(k)) Directory.Move(k, dest); else File.Move(k, dest);
+            }
+            Directory.Delete(stored, false);
+        }
+
         string RootFor(string path)
         {
             if (env.IsPractice || Fs.Same(Path.GetPathRoot(Fs.Norm(path)), Path.GetPathRoot(Fs.Norm(env.VaultHome)))) return env.VaultHome;
@@ -1133,7 +1145,7 @@ namespace PcClean
                                 // 그럴 때는 폴더는 남기고 안에 든 것을 하나씩 옮겨요.
                                 if (!env.IsPractice) Log.Write("  폴더가 쓰이는 중이라 안에 든 것을 하나씩 옮겨요");
                                 int before = r.Moved;
-                                MoveInside(t.Id, session, p, FreeName(to + " 안", ""), r, 0);
+                                MoveInside(t.Id, session, p, to, r, 0);
                                 if (r.Moved == before) r.Failed.Add(p + " — 폴더가 열려 있어요. 창과 프로그램을 닫고 다시 해 주세요");
                             }
                             else r.Moved++;
@@ -1303,6 +1315,8 @@ namespace PcClean
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(to));
+                    // 폴더는 남기고 안쪽만 모았던 것이면, 남아 있는 그 폴더 안으로 다시 넣어요.
+                    if (Directory.Exists(stored) && Directory.Exists(orig) && !Fs.IsLink(orig)) { PutBack(stored, orig); r.Moved++; continue; }
                     if (Directory.Exists(stored)) Directory.Move(stored, to); else File.Move(stored, to);
                     r.Moved++;
                 }
