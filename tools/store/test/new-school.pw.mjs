@@ -49,7 +49,12 @@ check(await p.locator('.side-school').filter({ hasText: 'sd10' }).count() === 0 
 // ② 그 학교 선생님: 처음 열면 설정부터
 const T = await device(), t = T.p, next = () => t.click('#next');
 await t.goto(local(link)); await t.waitForURL(/setup/); check((await t.innerText('h2')).includes('대구지구별초등학교, 맞나요?'), '처음 열면 학교를 확인한다'); await shot(t, '3_학교확인');
-await next(); await t.click('[data-room=low]'); await t.fill('[data-t=arrive]', '08:40'); await shot(t, '4_종시간');
+await next(); check(/전 학년/.test(await t.innerText('#th')) && !(await t.isVisible('#roomq')) && !(await t.isVisible('#view')), '처음에는 전 학년이 같은 종 하나'); await shot(t, '4_종시간');
+await t.click('#w-w2'); await t.click('#s0'); await t.selectOption('#after', '3'); await t.click('#g15'); await t.click('#g15'); // 1~2학년: 3교시 뒤 점심, 2교시 뒤 20분
+await t.click('#o-a'); await t.click('#tfrom-5'); await t.click('#tfrom-5'); check((await t.innerText('#o-a')).includes('08:40') && (await t.innerText('#o-l')).includes('11:30 ~ 12:20'), '시각을 하나씩 고치면 시간표가 따라온다');
+check((await t.innerText('#s1')).includes('3~6학년') && (await t.innerText('#s1')).includes('4교시 뒤'), '다른 학년의 종은 그대로다'); await shot(t, '4_종시간_나누기');
+await t.click('#q-lenu'); await t.click('#undo'); check((await t.innerText('#o-l')).includes('11:30 ~ 12:20'), '되돌리기'); await t.click('#o-p0'); for (let i = 0; i < 3; i++) await t.click('#tto-5'); for (let i = 0; i < 3; i++) await t.click('#tto5'); await t.click('#o-p0');
+check(await t.getAttribute('[data-room=all]', 'aria-pressed') === 'true', '우리 교실 종이 골라져 있다');
 await next(); await t.fill('[data-r="0"]', '도움반1'); await t.click('#more'); await t.fill('[data-r="1"]', '도움반2'); await shot(t, '5_교실이름');
 await next(); check(await t.getAttribute('[data-k=t3]', 'aria-pressed') === 'true', '통합 관리에서 고른 건물이 골라져 있다');
 await next(); await next(); await t.click('#save'); await t.waitForSelector('#url'); const second = await t.inputValue('#url'); await shot(t, '6_저장');
@@ -68,9 +73,16 @@ check(neis.length && neis.every((u) => u.searchParams.get('SD_SCHUL_CODE') === '
 check(wx.some((u) => /air-quality/.test(u.hostname)) && wx.every((u) => Math.abs(u.searchParams.get('latitude') - 35.8) < 0.2), '날씨·미세먼지는 그 지역으로 묻는다');
 check(!T.asked.some((u) => /script\.google/.test(u.hostname)), '정문 서버에는 아무것도 보내지 않는다'); check(!T.errs.length, '오류 없음 ' + T.errs);
 
+// 상황판 「시정표 설정」에서 고치면 「학교 설정」에도 적히고, 다시 「학교 설정」에서 고치면 그것이 이긴다
+const frame = () => t.frames().find((x) => x.url().includes('/now/weather/')), first1 = () => frame().evaluate(() => { const B = WEATHER_CONFIG.bell; return B.tables[B.courseTable['초등']][1].from + ' ' + JMBellSet.status(); });
+await frame().evaluate(() => { JMBellSet.open(); document.querySelector('[data-bst=q-start-up]').click(); document.querySelector('[data-bst=save]').click(); }); check(await first1() === '09:05 ok', '상황판에서 저장한 종이 바로 바뀐다');
+await t.goto(url(home) + '/setup/'); await t.click('#nav button:nth-child(2)'); check((await t.innerText('#o-p0')).includes('09:05') && await t.getAttribute('#w-w2', 'aria-pressed') === 'true', '상황판에서 고친 종이 학교 설정에도 보인다');
+await t.goto(url(home) + '/'); await board(T); check(await first1() === '09:05 ok', '다시 열어도 그대로이고 또 묻지 않는다');
+await t.goto(url(home) + '/setup/'); await t.click('#nav button:nth-child(2)'); await t.click('#q-startd'); await t.click('#nav button:nth-child(6)'); await t.click('#save'); await t.goto(url(home) + '/'); await board(T); check(await first1() === '09:00 ok', '학교 설정에서 다시 고치면 그것이 상황판에 나온다');
+
 // ③ 다른 기기: 선생님이 복사한 주소를 열면 설정 없이 똑같이
 const O = await device(); await O.p.goto(second); check(same(await board(O)), '다른 기기에서 주소만 열면 똑같이 맞춰진다');
 // ④ 통합 관리에서 건물을 바꾼 새 주소: 건물만 바뀌고 선생님이 정한 종·교실은 그대로
-await t.goto(local(link).replace('t=t3', 't=s2').replace(/v=\w+/, 'v=zzzzz')); await t.waitForFunction(() => !location.hash); const re = await board(T); check(same(re) && await t.evaluate(() => JSON.parse(localStorage.getItem('jm.setup.sd107000001')).tpl) === 's2', '새 주소를 보내면 건물만 바뀐다');
+await t.goto(local(link).replace('t=t3', 't=s2').replace(/v=\w+/, 'v=zzzzz')); await t.waitForFunction(() => !location.hash); const re = await board(T); check(same({ ...re, bell: re.bell === '08:35' ? '08:40' : '' }) && await t.evaluate(() => JSON.parse(localStorage.getItem('jm.setup.sd107000001')).tpl) === 's2', '새 주소를 보내면 건물만 바뀐다');
 await b.close(); [store, lab, home].forEach((s) => { s.close(); s.closeAllConnections(); }); fs.rmSync(TMP, { recursive: true, force: true });
 console.log(bad ? bad + '개 실패' : '모두 통과'); process.exit(bad ? 1 : 0);

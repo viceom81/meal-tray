@@ -112,13 +112,13 @@ test('학교 그림 틀: 어느 학교든 목록에 있는 틀 하나를 쓰고,
 const J = globalThis.JMSetup, KIT = { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) };
 const REG = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/store/regions.json'), 'utf8'));
 test('학교 설정: 종 시간 처음 값은 학교 카드의 시정표와 같고, 틀린 값은 알려 준다', () => {
-  for (const h of HOUSES) for (const k of ['low', 'high']) {
-    const b = J.bellDefault(h.model)[k];
-    assert.equal(J.bellProblem(b), ''); assert.deepEqual(b.last, h.bell.dayLast[k]);
-    assert.deepEqual(J.bellRows(b), h.bell.tables[k].slice(0, J.bellRows(b).length));
+  for (const h of HOUSES) { // 학교 카드의 시정표를 읽었다가 다시 쓰면 그대로예요(교시 수는 카드의 표만큼)
+    const a = J.fromCard(h); assert.equal(J.bellsProblem(a), ''); assert.deepEqual(a.map((b) => b.id), ['low', 'high']);
+    for (const b of a) { assert.deepEqual(b.last, h.bell.dayLast[b.id]); assert.deepEqual(J.bellRows(b), h.bell.tables[b.id]); }
   }
-  const b = J.bellDefault('class').low;
-  for (const bad of [{ start: '' }, { arrive: '09:30' }, { len: null }, { rest: 0 }, { lunch: 1.5 }, { after: 0 }, { last: { 1: 5 } }, { start: '20:00' }]) assert.notEqual(J.bellProblem({ ...b, ...bad }), '', JSON.stringify(bad));
+  assert.deepEqual(J.bellDefault('class').map((b) => J.gradeName(b.grades)), ['전 학년']); assert.deepEqual(J.bellDefault('school').map((b) => b.id), ['low', 'high']);
+  const b = J.bellDefault('class')[0]; assert.equal(J.bellProblem(b), '');
+  for (const bad of [{ start: 0 }, { arrive: 560 }, { len: [40] }, { len: null }, { gap: [10, 10, -5, 10, 10] }, { lunch: 1.5 }, { after: 7 }, { last: { 1: 5 } }, { start: 1200 }, { id: '__proto__' }]) assert.notEqual(J.bellProblem({ ...b, ...bad }), '', JSON.stringify(bad));
 });
 test('학교 설정: 카드에 겹쳐 쓰고, 저장 칸·서버·id 와 원본 카드는 바꾸지 못한다', () => {
   const card = HOUSES[0], before = JSON.stringify(card), png = 'data:image/png;base64,AAAA';

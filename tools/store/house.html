@@ -65,6 +65,10 @@
     var f = document.querySelector('iframe');
     if (e.origin !== STORE || !f || e.source !== f.contentWindow || !e.data) return;
     if (e.data.type === 'jm-store-alive' && !shown) { alive(); return; }
+    if (e.data.type === 'jm-bell-set' && KIT) { // 상황판 「시정표 설정」에서 저장한 종 시간을 「학교 설정」에도 똑같이 적어요(이 기기에만)
+      try { var K = JMSetup.KEY(CARD.id), n = JMSetup.adopt(JSON.parse(localStorage.getItem(K)), e.data.set, KIT); if (n) localStorage.setItem(K, JSON.stringify(n)); } catch (x) {}
+      return;
+    }
     if (e.data.type !== 'jm-store-ready') return;
     clearTimeout(timer); shown = true; f.style.visibility = ''; f.focus();
   });
