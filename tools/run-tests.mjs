@@ -22,8 +22,7 @@ const EXTRA = [
   'tools/feedback-server-test.js',
   'tools/gallery-manage-test.js',
   'tools/gallery-server-test.js',
-  'weather/test/stats-server/run.js',
-  'clock/test/alab-check.js'
+  'weather/test/stats-server/run.js'
 ];
 
 // 기본 실행에서 빼는 시험과 그 이유

@@ -83,7 +83,7 @@ let store = null;
 const ver = NO_NET ? null : await getJson(STORE_URL + '/version.json');
 if (ver && ['now', 'next', 'prev'].every((k) => /^[0-9a-f]{40}$/.test(ver[k]))) {
   const g = (...a) => { try { return execFileSync('git', ['-C', ROOT, ...a], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || null; } catch (e) { return null; } };
-  const n = g('rev-list', '--count', '--first-parent', ver.next + '..HEAD', '--', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services', 'tools/store');
+  const n = g('rev-list', '--count', '--first-parent', ver.next + '..HEAD', '--', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'services', 'tools/store');
   store = { now: ver.now, next: ver.next, prev: ver.prev, nowAt: g('log', '-1', '--format=%cI', ver.now), nextAt: g('log', '-1', '--format=%cI', ver.next), waiting: n == null ? null : +n };
 }
 
