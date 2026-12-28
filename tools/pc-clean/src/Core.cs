@@ -19,10 +19,10 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.1";
+        public const string Version = "2.2";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.1 살펴보기판";
+        public const string Version = "2.2 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -477,6 +477,7 @@ namespace PcClean
         public List<string> Paths = new List<string>();
         public long Size;
         public int Files;
+        public bool More;                     // 파일이 아주 많아 다 세지 않았어요(크기는 「이보다 많음」)
         public string Blocked;                // 비어 있지 않으면 지금은 고를 수 없어요
         public bool Closable;                 // 막힌 까닭이 「프로그램이 켜져 있어서」뿐이면 true. 닫고 나서 모을 수 있어요
     }
@@ -519,9 +520,10 @@ namespace PcClean
         }
 
         // 다른 곳을 가리키는 폴더(연결 폴더)는 절대 따라 들어가지 않아요.
-        public static void Measure(string path, ref long size, ref int files) { Measure(path, ref size, ref files, null); }
+        public static void Measure(string path, ref long size, ref int files) { Measure(path, ref size, ref files, null, int.MaxValue); }
 
-        public static void Measure(string path, ref long size, ref int files, Action<int> tick)
+        // limit 개까지 세면 그만 세고 false 를 돌려줘요(다 세면 true).
+        public static bool Measure(string path, ref long size, ref int files, Action<int> tick, int limit)
         {
             int mine = 0;
             Stack<string> todo = new Stack<string>();
@@ -536,11 +538,17 @@ namespace PcClean
                         if (IsLink(p)) continue;
                         foreach (string c in Directory.GetFileSystemEntries(p)) todo.Push(c);
                     }
-                    else { size += new FileInfo(p).Length; files++; if (tick != null && ++mine % 500 == 0) tick(mine); }
+                    else
+                    {
+                        size += new FileInfo(p).Length; files++;
+                        if (tick != null && ++mine % 500 == 0) tick(mine);
+                        if (files >= limit) return false;
+                    }
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
+            return true;
         }
 
         public static string Pretty(long b)
@@ -673,11 +681,14 @@ namespace PcClean
         public static ScanResult Scan(Env e, IEnumerable<string> customFolders) { return Scan(e, customFolders, null); }
 
         [ThreadStatic] static Action<string, int> note;
+        public const int QuickLimit = 3000;
+        // 찾기가 어디까지 왔는지(화면의 막대용). Steps 가 0 이면 아직 살펴보는 첫 단계예요.
+        public static volatile int Step, Steps;
 
         // progress(지금 보는 곳, 지금까지 센 파일 수): 오래 걸릴 때 멈춘 것처럼 보이지 않게 알려 줘요.
         public static ScanResult Scan(Env e, IEnumerable<string> customFolders, Action<string, int> progress)
         {
-            note = progress;
+            note = progress; Steps = 0; Step = 0;
             if (progress != null) progress("바탕화면·문서를 살펴보는 중", 0);
             ScanResult res = new ScanResult();
             List<Target> all = res.Targets;
@@ -758,15 +769,21 @@ namespace PcClean
 
             all.RemoveAll(delegate(Target t) { return t.Paths.Count == 0; });
             int seen = 0;
+            Steps = all.Count; Step = 0;
             foreach (Target t in all)
             {
+                // 브라우저·메신저 폴더는 작은 파일이 수만 개라서 다 세면 몇 분이 걸려요. 통째로 옮길 것이라 어느 만큼만 세고 넘어가요.
+                int limit = t.Personal ? int.MaxValue : QuickLimit;
                 foreach (string p in t.Paths)
                 {
                     int before = t.Files;
                     Target tt = t;
-                    Fs.Measure(p, ref t.Size, ref t.Files, progress == null ? (Action<int>)null : delegate(int k) { progress(tt.Folder + " › " + Path.GetFileName(p), seen + k); });
+                    if (t.Files < limit)
+                        t.More |= !Fs.Measure(p, ref t.Size, ref t.Files, progress == null ? (Action<int>)null : delegate(int k) { progress(tt.Folder + " › " + Path.GetFileName(p), seen + k); }, limit);
+                    else t.More = true;
                     seen += t.Files - before;
                 }
+                Step++;
                 t.Blocked = WhyBlocked(e, t);
                 t.Closable = t.Blocked != null && t.Blocked == t.CloseHint;
             }

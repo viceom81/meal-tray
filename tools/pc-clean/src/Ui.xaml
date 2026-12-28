@@ -368,6 +368,33 @@
       <StackPanel Margin="40,12,40,24" MaxWidth="820">
         <TextBlock Style="{StaticResource H}" Text="찾은 것을 골라서 모아요"/>
         <TextBlock x:Name="ScanText" Style="{StaticResource Sub}" Margin="0,6,0,14" Text=""/>
+        <Border x:Name="ScanBox" CornerRadius="18" Padding="26,24" Margin="0,0,0,14" Visibility="Collapsed">
+          <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0A84FF" Offset="0"/><GradientStop Color="#0058D0" Offset="1"/></LinearGradientBrush></Border.Background>
+          <StackPanel>
+            <DockPanel>
+              <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,20,0">
+                <Ellipse Stroke="#55FFFFFF" StrokeThickness="5"/>
+                <Path x:Name="ScanSpin" Stroke="White" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 28,2.5 A 25.5,25.5 0 0 1 53.5,28" RenderTransformOrigin="0.5,0.5">
+                  <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+                </Path>
+                <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+              <TextBlock x:Name="ScanCount" DockPanel.Dock="Right" FontSize="34" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="16,0,0,0" Text="0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="ScanTitle" Text="찾는 중이에요" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                <TextBlock x:Name="ScanWhere" Foreground="#E6FFFFFF" FontSize="14" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Text=""/>
+              </StackPanel>
+            </DockPanel>
+            <Grid Height="10" Margin="0,20,0,0">
+              <Border CornerRadius="5" Background="#40FFFFFF"/>
+              <Border x:Name="ScanBar" CornerRadius="5" Background="White" HorizontalAlignment="Left" Width="0"/>
+            </Grid>
+            <DockPanel Margin="0,8,0,0">
+              <TextBlock x:Name="ScanStep" DockPanel.Dock="Right" Foreground="White" FontSize="13" FontWeight="SemiBold" Text=""/>
+              <TextBlock Foreground="#D9FFFFFF" FontSize="13" Text="파일이 많으면 몇 분 걸려요. 기다리는 동안 다른 화면을 봐도 돼요."/>
+            </DockPanel>
+          </StackPanel>
+        </Border>
         <Border Style="{StaticResource Card}" Padding="20,14" Margin="0,0,0,10">
           <DockPanel>
             <Button x:Name="VaultBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="바꾸기" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -379,6 +406,11 @@
               <TextBlock Text="여기에 모아요" FontSize="13" FontWeight="SemiBold" Foreground="#6E6E73"/>
               <TextBlock x:Name="VaultText" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
               <TextBlock x:Name="VaultNote" FontSize="12" Foreground="#8E8E93" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="Collapsed"/>
+              <Grid Height="8" Margin="0,10,0,0">
+                <Border CornerRadius="4" Background="#E5E5EA"/>
+                <Border x:Name="SpaceUsed" CornerRadius="4" Background="#8E8E93" HorizontalAlignment="Left" Width="0"/>
+              </Grid>
+              <TextBlock x:Name="SpaceText" FontSize="13" Foreground="#3A3A3C" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"/>
             </StackPanel>
           </DockPanel>
         </Border>

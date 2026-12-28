@@ -230,12 +230,20 @@ namespace PcClean
                 {
                     if ((DateTime.Now - last).TotalMilliseconds < 200) return;
                     last = DateTime.Now;
-                    scanner.ReportProgress(0, where + " · 지금까지 파일 " + files.ToString("#,0") + "개");
+                    scanner.ReportProgress(files, where);
                 });
             };
             scanner.ProgressChanged += delegate(object o, ProgressChangedEventArgs a)
             {
-                if (scanner.IsBusy) El<TextBlock>("ScanText").Text = "찾는 중이에요: " + a.UserState + "\n파일이 많으면 몇 분 걸려요. 기다리는 동안 다른 화면을 봐도 돼요.";
+                if (!scanner.IsBusy) return;
+                El<TextBlock>("ScanWhere").Text = (string)a.UserState;
+                if (a.ProgressPercentage > 0) El<TextBlock>("ScanCount").Text = a.ProgressPercentage.ToString("#,0");
+                int steps = Scanner.Steps, step = Scanner.Step;
+                El<TextBlock>("ScanTitle").Text = steps == 0 ? "어디에 무엇이 있는지 살펴보는 중" : "크기를 세는 중";
+                El<TextBlock>("ScanStep").Text = steps == 0 ? "1단계" : "2단계 · " + (step + 1) + " / " + steps;
+                double track = ((FrameworkElement)El<Border>("ScanBar").Parent).ActualWidth;
+                double to = steps == 0 ? track * 0.06 : track * (0.1 + 0.9 * step / Math.Max(1, steps));
+                El<Border>("ScanBar").BeginAnimation(WidthProperty, new DoubleAnimation(to, Ms(300)) { EasingFunction = ease });
             };
             scanner.RunWorkerCompleted += Scanned;
             worker.DoWork += delegate(object o, DoWorkEventArgs a) { a.Result = ((Func<object>)a.Argument)(); };
@@ -328,6 +336,7 @@ namespace PcClean
 
         void UpdateBar()
         {
+            if (page == 2 && env != null) ShowSpace();
             if (page == 0) return;
             Button next = El<Button>("NextBtn"), back = El<Button>("BackBtn");
             TextBlock text = El<TextBlock>("BarText");
@@ -445,7 +454,8 @@ namespace PcClean
             // 찾는 중이면 끝난 뒤에 한 번 더 찾아요(그 사이 바뀐 것을 놓치지 않게).
             if (scanner.IsBusy) { scanAgain = true; return; }
             if (worker.IsBusy) return;
-            El<TextBlock>("ScanText").Text = "찾는 중이에요. 파일이 많으면 몇 분 걸려요.";
+            El<TextBlock>("ScanText").Text = "";
+            ShowScanning(true);
             rows = new List<PickRow>();
             El<ItemsControl>("Groups").ItemsSource = null;
             El<StackPanel>("KeptBox").Visibility = Visibility.Collapsed;
@@ -456,6 +466,7 @@ namespace PcClean
         void Scanned(object o, RunWorkerCompletedEventArgs a)
         {
             if (scanAgain) { scanAgain = false; Rescan(); return; }
+            ShowScanning(false);
             if (a.Error != null) { El<TextBlock>("ScanText").Text = "찾다가 멈췄어요: " + a.Error.Message; return; }
             ScanResult res = (ScanResult)a.Result;
             rows = new List<PickRow>();
@@ -471,7 +482,7 @@ namespace PcClean
                     PickRow r = new PickRow();
                     r.T = t; r.Title = t.Title; r.CanPick = t.Blocked == null || t.Closable; r.CanRun = r.CanPick && CanGather;
                     r.Note = t.Closable ? "지금 켜져 있어요. 모을 때 닫고 나서 모아요.\n" + t.Note : t.Blocked ?? t.Note; r.NoteBrush = t.Blocked == null || t.Closable ? Soft : Warn;
-                    r.SizeText = Fs.Pretty(t.Size);
+                    r.SizeText = Fs.Pretty(t.Size) + (t.More ? " 넘게" : "");
                     r.Sep = pg.Rows.Count == 0 ? NoLine : Line;
                     r.On = t.Recommended;
                     r.Changed = UpdateBar;
@@ -488,6 +499,49 @@ namespace PcClean
                 : nth + (scans > 1 ? "아직 " + rows.Count + "가지가 남아 있어요." : rows.Count + "가지를 찾았어요.")
                   + "\n하나씩 「이것만 모으기」를 누르거나, 켜 둔 것을 아래 단추로 한 번에 모아요.";
             UpdateBar();
+        }
+
+        void ShowScanning(bool on)
+        {
+            El<Border>("ScanBox").Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            RotateTransform spin = (RotateTransform)El<System.Windows.Shapes.Path>("ScanSpin").RenderTransform;
+            if (on)
+            {
+                El<TextBlock>("ScanCount").Text = "0"; El<TextBlock>("ScanWhere").Text = ""; El<TextBlock>("ScanStep").Text = "1단계";
+                El<TextBlock>("ScanTitle").Text = "어디에 무엇이 있는지 살펴보는 중";
+                El<Border>("ScanBar").BeginAnimation(WidthProperty, null); El<Border>("ScanBar").Width = 0;
+                if (motion) spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(1.2))) { RepeatBehavior = RepeatBehavior.Forever });
+            }
+            else spin.BeginAnimation(RotateTransform.AngleProperty, null);
+            ShowSpace();
+        }
+
+        // 모을 곳의 남은 공간과 켜 둔 것의 크기. 같은 디스크 안에서 자리만 옮기므로 모아도 공간은 줄지 않아요.
+        void ShowSpace()
+        {
+            TextBlock text = El<TextBlock>("SpaceText");
+            Border used = El<Border>("SpaceUsed");
+            try
+            {
+                DriveInfo d = new DriveInfo(System.IO.Path.GetPathRoot(Fs.Norm(env.VaultHome)));
+                long free = d.AvailableFreeSpace, total = d.TotalSize;
+                List<Target> c = Chosen();
+                long pick = c.Sum(delegate(Target t) { return t.Size; });
+                bool more = c.Any(delegate(Target t) { return t.More; });
+                double track = ((FrameworkElement)used.Parent).ActualWidth;
+                used.Width = total > 0 && track > 0 ? track * (total - free) / total : 0;
+                bool low = free < 300L * 1024 * 1024;
+                used.Background = low ? Warn : B("#8E8E93");
+                string name = d.Name.TrimEnd('\\');
+                text.Foreground = low ? Warn : B("#3A3A3C");
+                text.Text = name + " 남은 공간 " + Fs.Pretty(free) + " (전체 " + Fs.Pretty(total) + ")"
+                    + (rows.Count == 0 ? "" : " · 켜 둔 것 " + Fs.Pretty(pick) + (more ? " 넘게" : ""))
+                    + (low ? "\n남은 공간이 아주 적어요. 모으기 전에 공간을 조금 비워 주세요."
+                           : "\n같은 디스크 안에서 자리만 옮겨서, 모아도 남은 공간은 줄지 않아요."
+                             + (rows.Count == 0 ? "" : " 나중에 USB로 옮길 때는 USB에 " + Fs.Pretty(pick) + (more ? " 넘게" : "") + "가 필요해요."));
+            }
+            catch (IOException) { text.Text = ""; used.Width = 0; }
+            catch (ArgumentException) { text.Text = ""; used.Width = 0; }
         }
 
         List<Target> Chosen()
@@ -563,6 +617,7 @@ namespace PcClean
         void ShowVault()
         {
             El<TextBlock>("VaultText").Text = env.VaultHome;
+            ShowSpace();
             El<Button>("VaultReset").Visibility = Fs.Same(env.VaultHome, env.DefaultVault) ? Visibility.Collapsed : Visibility.Visible;
             TextBlock note = El<TextBlock>("VaultNote");
             bool other = !practice && env.OtherDrives.Count > 0;
@@ -817,6 +872,13 @@ namespace PcClean
         public Env TestEnv { get { return env; } }
         public int RowCount { get { return rows.Count; } }
         public int Scans { get { return scans; } }
+        public void DemoScan(bool on)
+        {
+            ShowScanning(on);
+            if (!on) return;
+            El<TextBlock>("ScanTitle").Text = "크기를 세는 중"; El<TextBlock>("ScanWhere").Text = "문서 › 1학기 수업자료"; El<TextBlock>("ScanCount").Text = "12,500"; El<TextBlock>("ScanStep").Text = "2단계 · 7 / 16";
+            El<Border>("ScanBar").Width = ((FrameworkElement)El<Border>("ScanBar").Parent).ActualWidth * 0.48;
+        }
         public int AppRowCount { get { return appRows.Count; } }
         public void ToggleKept() { showKept = !showKept; FillApps(); }
         public void RemoveFirstApp() { RemoveApp(appRows[0].App); }

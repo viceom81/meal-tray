@@ -40,7 +40,8 @@ public static class Shots
         Do(delegate { Ok(w.SheetOpen && w.SheetText.Contains("동기화"), "끄기 전에 올라가는 중인지 한 번 묻는다"); Snap("03-모두끄고로그아웃"); w.PressOk(); });
         Do(delegate { Ok(w.SheetText.Contains("모두 껐어요") && !w.AttachedHas("gdrive") && w.BoxPaths().Count == 1 && w.NextEnabled, "모두 끄고 로그아웃: " + w.SheetText); w.PressOk(); });
         Do(delegate { Ok(w.AttachedHas(""), "USB는 그대로 이어져 있다"); Snap("04-준비끝"); w.PressNext(); });
-        Do(delegate { Ok(w.Page == 2 && w.RowCount >= 12 && w.HasRow("disk-D") && w.HasRow("home"), "찾은 것 목록: " + w.RowCount); Snap("05-찾은것"); w.GatherOne("desktop"); });
+        Do(delegate { Ok(w.Page == 2 && w.RowCount >= 12 && w.HasRow("disk-D") && w.HasRow("home"), "찾은 것 목록: " + w.RowCount); Snap("05-찾은것"); w.DemoScan(true); });
+        Do(delegate { Snap("05a-찾는중"); w.DemoScan(false); w.GatherOne("desktop"); });
         Do(delegate { Ok(w.SheetOpen, "모으기 전에 묻는다"); Snap("06-이것만모을까요"); w.PressOk(); });
         Do(delegate { Ok(w.Page == 2 && w.SheetText.Contains("모두 모았어요"), "하나만 모은 뒤에도 같은 화면: " + w.SheetText); w.PressOk(); });
         Do(delegate { Ok(!w.HasRow("desktop") && w.HasRow("documents") && w.Scans >= 2, "다시 찾으면 모은 것은 안 나온다"); Snap("07-다시찾음"); w.LogoutAll(); });
