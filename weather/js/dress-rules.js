@@ -106,7 +106,7 @@
   var SHOES = ['sneakers', 'boots', 'winterboots', 'sandals'];
   var SOCKS = ['socks', 'longsocks'], GLOVES = ['gloves', 'fingergloves'], FOOT = ['socks', 'sneakers'];   // FOOT: 율이·별이가 집에서 신고 있는 것
   // 함께 보여 줄 비슷한 옷(「8개」에서 종류를 견주어 고르게)
-  var KIN = { coat: ['padding'], padding: ['longpadding'], longpadding: ['padding'], gloves: ['fingergloves'], cardigan: ['windbreaker'], windbreaker: ['cardigan'], longsleeve: ['sweatshirt', 'hoodie'] };
+  var KIN = { coat: ['padding'], padding: ['longpadding', 'coat'], longpadding: ['padding', 'coat'], gloves: ['fingergloves'], cardigan: ['windbreaker'], windbreaker: ['cardigan'], longsleeve: ['sweatshirt', 'hoodie'] };
   var AVAIL = { svg: null, mascot: null };
   function availFor(kind) {
     if (kind === 'svg') return ALL.filter(function (k) { return !SUB[k]; });

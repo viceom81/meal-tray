@@ -75,7 +75,7 @@ R.useChar('svg'); ok(R.label('padding') === '짧은 패딩' && R.label('gloves')
 R.useChar('mascot'); ok(R.label('padding') === '패딩' && R.label('gloves') === '장갑', '정이·무니 옷 이름');
 // 「8개」: 양말·운동화와 비슷한 옷 짝이 함께 나오고, 양말·운동화를 신은 채 시작해요. 「4개」·정이·무니는 예전 그대로
 { const p = R.forChar(R.mockPlan('snow'), 'svg'), av = R.availFor('svg'), c = R.choices(p, 8, 3, av), c4 = R.choices(p, 4, 3, av), cm = R.choices(R.mockPlan('snow'), 8, 3);
-  ok(c.foot && ['socks', 'longsocks', 'sneakers', 'padding', 'longpadding', 'gloves', 'fingergloves'].every((k) => c.items.includes(k)) && c.start.join() === 'tshirt,shorts,socks,sneakers', '눈 8개 ' + c.items);
+  ok(c.foot && ['socks', 'longsocks', 'sneakers', 'padding', 'longpadding', 'coat', 'gloves', 'fingergloves'].every((k) => c.items.includes(k)) && c.start.join() === 'tshirt,shorts,socks,sneakers', '눈 8개 ' + c.items);
   ok(!c4.foot && c4.items.length === 4 && c4.start.length === 2 && !c4.items.includes('socks'), '4개 그대로 ' + c4.items);
   ok(!cm.foot && cm.items.length === 8, '정이·무니 8개 ' + cm.items); }
 // 같은 일을 하는 옷은 어느 쪽이든 맞아요(롱패딩 · 손가락장갑 · 후드티), 양말·장갑은 한 켤레만
