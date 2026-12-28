@@ -2,8 +2,11 @@
  * setup-core.js — 학교 설정의 순수 함수(화면 없이 node 에서 시험): globalThis.JMSetup
  * 학교 설정 창(setup.html)과 학교 집(house.html)이 같이 써요. 설정은 이 기기에만 저장해요(학생·교사 정보 없음).
  * 설정 모양: { v:1, model:'school|class', tpl:'s1', mark:{day,night}|null, neis:{atpt,code,name}|null, name:'상황판에 쓸 이름',
- *             place:{sido,gu,lat,lon}|null, bell:{low:{…},high:{…}}|null,
- *             room:'low|high'|null(우리 교실이 따르는 종), rooms:['교실 이름',…]|null, done:선생님이 확인했나, at:고친 때(분) }  — 없는 칸은 학교 카드의 처음 값을 써요.
+ *             place:{sido,gu,lat,lon}|null, bells:[종, …]|null(1~4개),
+ *             room:종 id|null(우리 교실이 따르는 종), bellAt:종을 마지막으로 고친 때(ms), rooms:['교실 이름',…]|null, done:선생님이 확인했나, at:고친 때(분) }  — 없는 칸은 학교 카드의 처음 값을 써요.
+ * 종 하나: { id, grades:[1,2](없으면 특수학급 전용), arrive:등교 시각(분, 없으면 null), wait:등교 끝~1교시 사이, start:1교시 시각(분), n:교시 수, len:[교시마다 분], gap:[교시 사이 쉬는 분],
+ *             after:점심이 몇 교시 뒤(0=없음), lunch:점심 분, pre·post:점심 앞뒤 쉬는 분, last:{1:월,…,5:금 마지막 교시} }
+ *             옛 모양 bell:{low,high} 와 옛 주소(l=·h=)는 읽을 때 저절로 이 모양으로 바꿔요.
  * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 서버에 저장하지 않아요.
  */
 (function (root) {
@@ -19,35 +22,124 @@
 
   var S = {
     KEY: function (id) { return 'jm.setup.' + id; },
-    /** 종 시간 묶음(low·high)의 이름 */
-    GROUPS: { school: { low: '초등 · 전공과', high: '중학 · 고등' }, class: { low: '1~3학년', high: '4~6학년' } },
-    /** 종 시간 처음 값: 점심이 3교시 뒤(low) · 4교시 뒤(high) */
-    bellDefault: function (model) {
-      var one = function (after, last) { return { arrive: '08:50', start: '09:00', len: 40, rest: 10, after: after, lunch: 50, last: { 1: last, 2: last, 3: last, 4: last, 5: last } }; };
-      return { low: one(3, model === 'class' ? 5 : 6), high: one(4, 6) };
+    /** 특수학교 종 두 개(low·high)의 이름 */
+    GROUPS: { school: { low: '초등 · 전공과', high: '중학 · 고등' } },
+    /** 종 하나 만들기(모든 교시가 같은 길이) */
+    bell: function (id, grades, o) {
+      o = o || {}; var n = o.n || 6, len = [], gap = [], i;
+      for (i = 0; i < n; i++) { len.push(o.len || 40); if (i) gap.push(o.rest == null ? 10 : o.rest); }
+      return { id: id, grades: grades, arrive: o.arrive == null ? 530 : o.arrive, wait: 0, start: o.start == null ? 540 : o.start, n: n, len: len, gap: gap, after: o.after == null ? 4 : o.after, lunch: o.lunch || 50, pre: 0, post: 0, last: o.last || { 1: n, 2: n, 3: n, 4: n, 5: n } };
     },
-    /** 한 묶음 → 시간표 줄. 점심은 수업이 끝나자마자 시작하고, 점심이 끝나면 바로 다음 교시예요. */
-    bellRows: function (b) {
-      var t = mins(b.start), rows = [{ from: b.arrive, to: b.start, label: '등교', kind: 'arrive' }], n = Math.max.apply(null, DAYS.map(function (d) { return +b.last[d]; }));
-      for (var i = 1; i <= n; i++) {
-        rows.push({ from: hhmm(t), to: hhmm(t + +b.len), label: i + '교시' }); t += +b.len;
-        if (i === +b.after) { rows.push({ from: hhmm(t), to: hhmm(t + +b.lunch), label: '점심시간', kind: 'lunch' }); t += +b.lunch; } else t += +b.rest;
+    /** 종 시간 처음 값: 특수학급은 전 학년이 같은 종 하나, 특수학교는 점심이 3교시 뒤(low) · 4교시 뒤(high) */
+    bellDefault: function (model) { return model === 'school' ? [S.bell('low', [], { after: 3 }), S.bell('high', [])] : [S.bell('all', [1, 2, 3, 4, 5, 6])]; },
+    /** 옛 모양({arrive:'08:50',start,len,rest,after,lunch,last}) 하나 → 종. 틀리면 null */
+    fromOld: function (id, grades, b) {
+      if (!b || typeof b !== 'object' || mins(b.arrive) < 0 || mins(b.start) < 0 || !int(b.rest, 5, 40) || !int(b.after, 1, 7) || !b.last || !DAYS.every(function (d) { return int(b.last[d], 1, 8); })) return null;
+      var last = {}; DAYS.forEach(function (d) { last[d] = +b.last[d]; }); var n = Math.max.apply(null, DAYS.map(function (d) { return last[d]; }));
+      var o = S.bell(id, grades, { arrive: mins(b.arrive), start: mins(b.start), n: n, len: +b.len, rest: +b.rest, after: +b.after > n ? 0 : +b.after, lunch: +b.lunch, last: last }); return S.bellProblem(o) ? null : o;
+    },
+    /** 상황판 시정표 줄 → 종(상황판 「시정표 설정」에서 저장한 것·학교 카드의 시정표를 읽을 때). 못 읽으면 null */
+    fromRows: function (id, grades, rows, last) {
+      var o = { id: id, grades: grades.slice(), arrive: null, wait: 0, start: 0, n: 0, len: [], gap: [], after: 0, lunch: 50, pre: 0, post: 0, last: {} }, prev = 0, ready = null, was = '';
+      for (var i = 0; i < (rows || []).length; i++) {
+        var r = rows[i], a = mins(r.from), b = mins(r.to), k = r.kind || 'class';
+        if (k === 'leave') continue; if (a < 0 || b <= a || a < prev) return null;
+        if (k === 'arrive') { if (o.n || ready != null) return null; o.arrive = a; ready = b; }
+        else if (k === 'lunch') { if (!o.n || o.after) return null; o.after = o.n; o.lunch = b - a; o.pre = a - prev; }
+        else if (k === 'class') { if (!o.n) { o.start = a; if (ready != null) o.wait = a - ready; } else if (was === 'lunch') { o.post = a - prev; o.gap.push(-1); } else o.gap.push(a - prev); o.n++; o.len.push(b - a); }
+        else return null;
+        prev = b; was = k;
       }
-      return rows;
+      var usual = S.usual(o.gap.filter(function (g) { return g >= 0; }), 10); o.gap = o.gap.map(function (g) { return g < 0 ? usual : g; }); // 점심이 든 자리: 점심을 옮기면 되살아날 쉬는 시간
+      DAYS.forEach(function (d) { o.last[d] = Math.min(o.n, +(last || {})[d] || o.n); });
+      return S.bellProblem(o) ? null : o;
     },
+    /** 학교 카드의 시정표 → 종 목록(못 읽으면 처음 값) */
+    fromCard: function (card) {
+      var B = card.bell || {}, G = B.gradeGroup || {}, out = Object.keys(B.tables || {}).map(function (k) { return S.fromRows(k, card.model === 'school' ? [] : [1, 2, 3, 4, 5, 6].filter(function (g) { return G[g] === k; }), B.tables[k], (B.dayLast || {})[k]); });
+      return S.bellsProblem(out) ? S.bellDefault(card.model) : out;
+    },
+    /** 가장 많이 나오는 값(빠르게 맞추기 칸에 보여 줄 값) */
+    usual: function (a, none) { var c = {}, top = none; a.forEach(function (x) { c[x] = (c[x] || 0) + 1; if (!(c[top] >= c[x])) top = x; }); return top; },
+    /** 종 → 화면 줄(쉬는 시간 포함, 분): { k:'a|l|p0…', label, from, to } 또는 { gap:'pre|post|0…', v } */
+    bellLines: function (b) {
+      var o = [], t = b.start, i, L, v; if (b.arrive != null) o.push({ k: 'a', label: '등교', from: b.arrive, to: b.start - b.wait });
+      for (i = 0; i < b.n; i++) {
+        o.push({ k: 'p' + i, label: (i + 1) + '교시', from: t, to: t += b.len[i] }); L = b.after === i + 1;
+        if (L) { if (b.pre) o.push({ gap: 'pre', v: b.pre }); t += b.pre; o.push({ k: 'l', label: '점심시간', from: t, to: t += b.lunch }); }
+        if (i < b.n - 1) { v = L ? b.post : b.gap[i]; if (v || !L) o.push({ gap: L ? 'post' : String(i), v: v }); t += v; }
+      }
+      return o;
+    },
+    /** 종 → 상황판 시정표 줄 */
+    bellRows: function (b) {
+      return S.bellLines(b).filter(function (r) { return r.k; }).map(function (r) { var o = { from: hhmm(r.from), to: hhmm(r.to), label: r.label }; if (r.k === 'a') o.kind = 'arrive'; if (r.k === 'l') o.kind = 'lunch'; return o; });
+    },
+    /** 시각 하나 고치기: k 줄의 from/to 를 d 분만큼. 뒤 시간도 같이 밀려요 */
+    bellShift: function (b, k, f, d) {
+      var o = clone(b), i = +k.slice(1);
+      if (k === 'a') { if (f === 'from') o.arrive += d; else o.start += d; }
+      else if (k === 'l') { if (f === 'to') o.lunch += d; else o.pre += d; }
+      else if (f === 'to') o.len[i] += d; else if (!i) o.start += d; else if (o.after === i) o.post += d; else o.gap[i - 1] += d;
+      return o;
+    },
+    /** 쉬는 시간 하나 고치기 */
+    bellGap: function (b, k, d) { var o = clone(b); if (k === 'pre' || k === 'post') o[k] += d; else o.gap[+k] += d; return o; },
+    /** 빠르게 맞추기 한 칸. 하나씩 손으로 맞춘 다른 값은 그대로 남아요 */
+    bellQuick: function (b, k, v) {
+      var o = clone(b), was = S.bellUsual(b), swap = function (a, x) { return a.map(function (y) { return y === x ? v : y; }); };
+      if (k === 'start') { if (o.arrive != null) o.arrive += v - o.start; o.start = v; }
+      else if (k === 'len') o.len = swap(o.len, was.len); else if (k === 'gap') o.gap = swap(o.gap, was.gap); else if (k === 'lunch') o.lunch = v;
+      else if (k === 'after') { o.after = v; o.pre = o.post = 0; }
+      else if (k === 'n') {
+        while (o.len.length < v) { o.len.push(was.len); o.gap.push(was.gap); }
+        o.len.length = v; o.gap.length = Math.max(0, v - 1); o.n = v; if (o.after > v) o.after = v;
+        DAYS.forEach(function (d) { o.last[d] = o.last[d] === b.n ? v : Math.min(v, o.last[d]); });
+      }
+      return o;
+    },
+    bellUsual: function (b) { return { n: b.n, start: b.start, len: S.usual(b.len, 40), gap: S.usual(b.gap.filter(function (g, i) { return i + 1 !== b.after; }), S.usual(b.gap, 10)), lunch: b.lunch, after: b.after }; },
     /** 맞지 않는 곳을 쉬운 말로. 괜찮으면 '' */
     bellProblem: function (b) {
-      if (!b || typeof b !== 'object') return '종 시간이 비어 있어요.';
-      if (mins(b.arrive) < 0 || mins(b.start) < 0) return '등교와 1교시 시각을 적어 주세요.';
-      if (mins(b.arrive) >= mins(b.start)) return '등교는 1교시보다 빨라야 해요.';
-      if (!int(b.len, 20, 90)) return '수업은 20분에서 90분 사이로 적어 주세요.';
-      if (!int(b.rest, 5, 40)) return '쉬는 시간은 5분에서 40분 사이로 적어 주세요.';
-      if (!int(b.lunch, 20, 120)) return '점심은 20분에서 120분 사이로 적어 주세요.';
-      if (!DAYS.every(function (d) { return b.last && int(b.last[d], 1, 8); })) return '요일마다 마지막 교시를 골라 주세요.';
-      if (!int(b.after, 1, 7)) return '점심이 몇 교시 뒤인지 골라 주세요.';
-      var n = Math.max.apply(null, DAYS.map(function (d) { return +b.last[d]; }));
-      if (mins(b.start) + n * (+b.len + +b.rest) + +b.lunch >= 1440) return '수업이 밤 12시를 넘어요. 시각을 다시 봐 주세요.';
+      if (!b || typeof b !== 'object' || !/^[a-z][a-z0-9_]{0,15}$/.test(b.id) || !Array.isArray(b.grades) || !Array.isArray(b.len) || !Array.isArray(b.gap)) return '종 시간이 비어 있어요.';
+      if (!int(b.n, 1, 8) || b.len.length !== b.n || b.gap.length !== b.n - 1) return '교시는 1교시에서 8교시까지 할 수 있어요.';
+      if (!int(b.start, 1, 1439)) return '1교시 시각을 다시 봐 주세요.';
+      if (!int(b.wait, 0, 600) || (b.arrive !== null && (!int(b.arrive, 0, 1439) || b.arrive >= b.start - b.wait))) return '등교는 1교시보다 빨라야 해요.';
+      if (!b.len.every(function (x) { return int(x, 5, 240); })) return '수업은 5분보다 길어야 해요.';
+      if (!b.gap.every(function (x) { return int(x, 0, 240); }) || !int(b.pre, 0, 240) || !int(b.post, 0, 240)) return '앞 시간과 겹쳐요. 앞 시간을 먼저 고쳐 주세요.';
+      if (!int(b.lunch, 5, 240)) return '점심은 5분보다 길어야 해요.';
+      if (!int(b.after, 0, b.n)) return '점심이 몇 교시 뒤인지 골라 주세요.';
+      if (!DAYS.every(function (d) { return b.last && int(b.last[d], 1, b.n); })) return '요일마다 마지막 교시를 골라 주세요.';
+      if (S.bellLines(b).some(function (r) { return r.to >= 1440; })) return '수업이 밤 12시를 넘어요. 시각을 다시 봐 주세요.';
       return '';
+    },
+    /** 종 목록 전체 확인: 1~4개, 이름·학년이 겹치지 않게 */
+    bellsProblem: function (a) {
+      if (!Array.isArray(a) || !a.length || a.length > 4) return '종 시간이 비어 있어요.';
+      var ids = {}, gs = {}, bad = '';
+      a.forEach(function (b) {
+        bad = bad || S.bellProblem(b); if (bad) return; if (ids['_' + b.id]) bad = '종이 겹쳐요.'; ids['_' + b.id] = 1;
+        b.grades.forEach(function (g) { if (!int(g, 1, 6) || typeof g !== 'number' || gs[g]) bad = '학년이 겹쳐요.'; gs[g] = 1; });
+      });
+      return bad;
+    },
+    /** [1,2,3] → 「1~3학년」, 없으면 「특수학급 전용」(상황판 「시정표 설정」과 같은 말) */
+    gradeName: function (gs) {
+      gs = gs.slice().sort(); if (!gs.length) return '특수학급 전용'; if (gs.length === 6) return '전 학년';
+      return (gs.length > 1 && gs[gs.length - 1] - gs[0] === gs.length - 1 ? gs[0] + '~' + gs[gs.length - 1] : gs.join('·')) + '학년';
+    },
+    bellName: function (model, b) { return model === 'school' ? S.GROUPS.school[b.id] || '' : S.gradeName(b.grades); },
+    /** 저장된 종 읽기(옛 모양 low·high 도). 하나라도 틀리면 null */
+    cleanBells: function (set) {
+      if (set.bells) return S.bellsProblem(set.bells) ? null : set.bells.map(function (b) { var l = {}; DAYS.forEach(function (d) { l[d] = b.last[d]; }); return { id: b.id, grades: b.grades.slice().sort(), arrive: b.arrive, wait: b.wait, start: b.start, n: b.n, len: b.len.slice(), gap: b.gap.slice(), after: b.after, lunch: b.lunch, pre: b.pre, post: b.post, last: l }; });
+      if (!set.bell) return null; var sc = set.model === 'school', l = S.fromOld('low', sc ? [] : [1, 2, 3], set.bell.low), h = S.fromOld('high', sc ? [] : [4, 5, 6], set.bell.high); return l && h ? [l, h] : null;
+    },
+    /** 상황판 「시정표 설정」에서 저장한 것을 학교 설정에도 적어요(더 새것일 때만). 바뀔 것이 없으면 null */
+    adopt: function (set, board, kit) {
+      var s = S.clean(set, kit) || S.clean({ v: 1 }, kit); if (!board || !Array.isArray(board.groups) || !int(board.at, 1, 1e14) || board.at <= s.bellAt) return null;
+      var a = board.groups.map(function (g) { return g && Array.isArray(g.grades) && Array.isArray(g.rows) ? S.fromRows(g.id, g.grades, g.rows, g.last) : null; });
+      if (S.bellsProblem(a) || !a.some(function (b) { return b.id === board.room; })) return null;
+      s.bells = a; s.room = board.room; s.bellAt = board.at; s.at = Math.max(s.at, Math.floor(board.at / 60000)); return s;
     },
     /** 그 학교만의 그림 틀(pics 의 only 가 학교 이름과 같은 것). 없으면 '' */
     ownPic: function (kit, name) { return Object.keys(kit.pics).filter(function (k) { return kit.pics[k].only && kit.pics[k].only === name; })[0] || ''; },
@@ -59,7 +151,7 @@
     /** 저장된 설정 읽기: 틀린 칸은 버리고 맞는 칸만 남겨요. kit = { models, pics } */
     clean: function (set, kit) {
       if (!set || typeof set !== 'object' || set.v !== 1) return null;
-      var out = { v: 1, model: has(kit.models, set.model) ? set.model : null, tpl: has(kit.pics, set.tpl) ? set.tpl : null, mark: null, neis: null, name: line(set.name, 14), place: null, bell: null, room: set.room === 'low' || set.room === 'high' ? set.room : null, rooms: S.roomNames(set.rooms), done: set.done === true, at: int(set.at, 0, 1e9) ? +set.at : 0 };
+      var out = { v: 1, model: has(kit.models, set.model) ? set.model : null, tpl: has(kit.pics, set.tpl) ? set.tpl : null, mark: null, neis: null, name: line(set.name, 14), place: null, bells: S.cleanBells(set), room: null, bellAt: int(set.bellAt, 1, 1e14) ? +set.bellAt : 0, rooms: S.roomNames(set.rooms), done: set.done === true, at: int(set.at, 0, 1e9) ? +set.at : 0 };
       var img = function (u) { return typeof u === 'string' && u.length < MARK_MAX && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(u); };
       if (set.mark && img(set.mark.day) && img(set.mark.night)) out.mark = { day: set.mark.day, night: set.mark.night };
       var n = set.neis; if (n && /^[A-Z]\d{2}$/.test(n.atpt) && /^\d{7}$/.test(n.code) && line(n.name, 40)) out.neis = { atpt: n.atpt, code: n.code, name: line(n.name, 40) };
@@ -69,7 +161,7 @@
         else if (out.tpl && kit.pics[out.tpl].only && out.tpl !== own) out.tpl = null;
       }
       var p = set.place; if (p && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat > 32 && p.lat < 39.5 && p.lon > 123 && p.lon < 132.5 && line(p.gu, 20)) out.place = { sido: line(p.sido, 6), gu: line(p.gu, 20), lat: p.lat, lon: p.lon };
-      if (set.bell && !S.bellProblem(set.bell.low) && !S.bellProblem(set.bell.high)) out.bell = clone({ low: set.bell.low, high: set.bell.high });
+      if (out.bells ? out.bells.some(function (b) { return b.id === set.room; }) : set.room === 'low' || set.room === 'high') out.room = set.room;
       return out;
     },
     /** 교실 이름 1~8개(12자까지, 겹치지 않게). 하나도 없으면 null */
@@ -83,10 +175,11 @@
     toLink: function (set, kit) {
       var s = S.clean(set, kit); if (!s || !s.neis) return '';
       var q = ['s=' + s.neis.atpt + s.neis.code], add = function (k, v) { if (v) q.push(k + '=' + encodeURIComponent(v)); };
-      var bell = function (b) { return [b.arrive.replace(':', ''), b.start.replace(':', ''), b.len, b.rest, b.after, b.lunch, DAYS.map(function (d) { return b.last[d]; }).join('')].join('.'); };
+      var few = function (a) { return a.length > 1 && a.every(function (x) { return x === a[0]; }) ? 'x' + a[0] : a.join('-'); }; // 모두 같으면 한 번만 적어요
+      var bell = function (b) { return [b.id, b.grades.join(''), b.arrive == null ? '' : b.arrive, b.wait, b.start, b.n, few(b.len), few(b.gap), b.after, b.lunch, b.pre, b.post, DAYS.map(function (d) { return b.last[d]; }).join('')].join('.'); };
       add('f', s.neis.name); if (s.name && s.name !== S.shortName(s.neis.name)) add('n', s.name);
       if (s.place) add('p', s.place.sido + '.' + s.place.gu); add('t', s.tpl);
-      if (s.bell) { add('l', bell(s.bell.low)); add('h', bell(s.bell.high)); } add('c', s.room); if (s.rooms) add('r', s.rooms.join('~'));
+      if (s.bells) { add('g', s.bells.map(bell).join('~')); add('b', s.bellAt ? s.bellAt.toString(36) : ''); } add('c', s.room); if (s.rooms) add('r', s.rooms.join('~'));
       if (s.done) add('d', '1'); add('v', s.at ? s.at.toString(36) : '');
       return q.join('&');
     },
@@ -94,9 +187,11 @@
     fromLink: function (text, regions, kit) {
       var q; try { q = new URLSearchParams(String(text || '').replace(/^[#?]/, '')); } catch (e) { return null; }
       var m = /^([A-Z]\d{2})(\d{7})$/.exec(q.get('s') || ''); if (!m || !line(q.get('f'), 40)) return null;
-      var bell = function (v) { var b = /^(\d\d)(\d\d)\.(\d\d)(\d\d)\.(\d+)\.(\d+)\.(\d)\.(\d+)\.(\d{5})$/.exec(v || ''); return b && { arrive: b[1] + ':' + b[2], start: b[3] + ':' + b[4], len: +b[5], rest: +b[6], after: +b[7], lunch: +b[8], last: { 1: +b[9][0], 2: +b[9][1], 3: +b[9][2], 4: +b[9][3], 5: +b[9][4] } }; };
+      var old = function (v) { var b = /^(\d\d)(\d\d)\.(\d\d)(\d\d)\.(\d+)\.(\d+)\.(\d)\.(\d+)\.(\d{5})$/.exec(v || ''); return b && { arrive: b[1] + ':' + b[2], start: b[3] + ':' + b[4], len: +b[5], rest: +b[6], after: +b[7], lunch: +b[8], last: { 1: +b[9][0], 2: +b[9][1], 3: +b[9][2], 4: +b[9][3], 5: +b[9][4] } }; };
+      var few = function (t, n) { var x = /^x(\d+)$/.exec(t); if (!x) return t === '' ? [] : t.split('-').map(Number); var a = []; while (a.length < n) a.push(+x[1]); return a; };
+      var bell = function (t) { var b = /^([a-z]\w*)\.([1-6]*)\.(\d*)\.(\d+)\.(\d+)\.([1-8])\.([\dx-]+)\.([\dx-]*)\.(\d)\.(\d+)\.(\d+)\.(\d+)\.(\d{5})$/.exec(t); return b && { id: b[1], grades: b[2].split('').map(Number), arrive: b[3] === '' ? null : +b[3], wait: +b[4], start: +b[5], n: +b[6], len: few(b[7], +b[6]), gap: few(b[8], b[6] - 1), after: +b[9], lunch: +b[10], pre: +b[11], post: +b[12], last: { 1: +b[13][0], 2: +b[13][1], 3: +b[13][2], 4: +b[13][3], 5: +b[13][4] } }; };
       var p = (q.get('p') || '').split('.'), r = has(regions, p[0]) && regions[p[0]].filter(function (x) { return x[0] === p[1]; })[0], f = line(q.get('f'), 40);
-      return S.clean({ v: 1, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bell: { low: bell(q.get('l')), high: bell(q.get('h')) },
+      return S.clean({ v: 1, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bells: q.get('g') ? q.get('g').split('~').map(bell) : null, bell: { low: old(q.get('l')), high: old(q.get('h')) }, bellAt: parseInt(q.get('b') || '', 36) || 0,
         room: q.get('c'), rooms: (q.get('r') || '').split('~'), done: q.get('d') === '1', at: parseInt(q.get('v'), 36) || 0 }, kit);
     },
     /** 여러 학교가 같이 쓰는 집: 주소(#s=…)와 이 기기의 값을 합쳐 지금 학교의 설정을 정하고, 이 기기에 적어 둬요. 학교마다 칸이 따로예요 */
@@ -111,7 +206,7 @@
     /** 이 기기에 있던 설정 + 주소로 온 설정. 주소가 더 새것일 때만 주소에 적힌 칸을 덮고, 선생님이 정한 나머지 칸(종 시간·마크)은 그대로 둬요 */
     merge: function (saved, link) {
       if (!link) return saved; if (!saved || !saved.neis || S.idOf(saved.neis) !== S.idOf(link.neis)) return link; if (link.at <= (saved.at || 0)) return saved;
-      var o = clone(saved); ['tpl', 'neis', 'name', 'place', 'bell', 'room', 'rooms', 'at'].forEach(function (k) { if (link[k]) o[k] = clone(link[k]); }); o.done = !!(saved.done || link.done); return o;
+      var o = clone(saved); ['tpl', 'neis', 'name', 'place', 'bells', 'room', 'rooms', 'at'].forEach(function (k) { if (link[k]) o[k] = clone(link[k]); }); if (link.bells) { o.bellAt = Math.max(saved.bellAt || 0, link.bellAt || 0); if (!o.bells.some(function (b) { return b.id === o.room; })) o.room = null; } o.done = !!(saved.done || link.done); return o;
     },
     /** 학교 카드 + 설정 → 상황판에 줄 카드(원본 카드는 그대로) */
     apply: function (card, set, kit) {
@@ -124,9 +219,15 @@
       if (c.specialClass && s.rooms) { c.specialClass.rooms = s.rooms.slice(); c.specialClass.name = s.rooms.join(' · '); }
       if (s.neis) { c.atpt = s.neis.atpt; c.code = s.neis.code; c.realNeis = true; } // 연습용 학교도 고른 학교의 급식·시간표·학사일정을 나이스에서 받아요
       if (s.place) { c.lat = s.place.lat; c.lon = s.place.lon; c.kma = { nx: null, ny: null }; c.place = (s.place.sido + ' ' + s.place.gu).trim(); c.airStation = s.place.gu.split(' ').pop(); }
-      if (s.bell) ['low', 'high'].forEach(function (k) { c.bell.tables[k] = S.bellRows(s.bell[k]); c.bell.dayLast[k] = clone(s.bell[k].last); });
-      if (s.room && c.model === 'class') { c.bell.room = c.bell.suggest = s.room; ['전체', '초등', '초저'].forEach(function (k) { c.bell.courseTable[k] = s.room; }); }
-      if (s.bell && s.done) c.bell.checked = true; // 선생님이 처음 설정에서 확인했으니 상황판이 「시정표 확인하기」를 또 묻지 않아요
+      var B = s.bells, sc = c.model === 'school'; if (B && sc && !(B.length === 2 && B[0].id === 'low' && B[1].id === 'high')) B = null; // 특수학교는 과정마다 정해진 두 종만
+      if (B) {
+        if (!sc) { c.bell.tables = {}; c.bell.dayLast = {}; c.bell.gradeGroup = {}; }
+        B.forEach(function (b) { c.bell.tables[b.id] = S.bellRows(b); c.bell.dayLast[b.id] = clone(b.last); if (!sc) b.grades.forEach(function (g) { c.bell.gradeGroup[g] = b.id; }); });
+      }
+      var room = !sc && c.bell && (s.room || (B && !B.some(function (b) { return b.id === 'high'; }) ? B[0].id : ''));
+      if (room) { c.bell.room = c.bell.suggest = room; ['전체', '초등', '초저'].forEach(function (k) { c.bell.courseTable[k] = room; }); }
+      if (B && (s.done || s.bellAt)) { c.bell.checked = true; c.bell.checkedAt = s.bellAt || s.at * 60000; } // 선생님이 확인했으니 상황판이 「시정표 확인하기」를 또 묻지 않아요
+      if (B && s.bellAt) c.bell.at = s.bellAt; // 상황판 「시정표 설정」에서 저장한 것보다 이쪽이 새것이면 이쪽을 써요(tools/store/build.mjs 의 PATCH)
       return c;
     },
     searchUrl: function (name) { return 'https://open.neis.go.kr/hub/schoolInfo?Type=json&pIndex=1&pSize=5&SCHUL_NM=' + encodeURIComponent(line(name, 30)); },

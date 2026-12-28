@@ -10,7 +10,7 @@ import { HOUSES, MODEL_PARTS, RINGS } from '../schools.mjs';
 const J = globalThis.JMSetup, CARD = HOUSES.find((h) => h.open), KIT = { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) };
 const REG = JSON.parse(fs.readFileSync(new URL('../regions.json', import.meta.url), 'utf8'));
 const school = (code, name) => ({ v: 1, neis: { atpt: 'D10', code, name }, name: J.shortName(name), place: J.placeOf('대구광역시 수성구 지구별로 1', REG), tpl: 't3', at: 100 });
-const a = school('7000001', '대구지구별초등학교'), full = { ...a, bell: J.bellDefault('class'), room: 'low', rooms: ['도움반 1', '도움반&2~'], done: true };
+const a = school('7000001', '대구지구별초등학교'), full = { ...a, bells: [J.bell('low', [1, 2, 3], { after: 3, last: { 1: 5, 2: 5, 3: 5, 4: 5, 5: 5 } }), J.bell('high', [4, 5, 6])], room: 'low', bellAt: 1798000000123, rooms: ['도움반 1', '도움반&2~'], done: true };
 
 test('주소에 넣었다 꺼내도 설정이 같다', () => {
   for (const s of [a, full]) assert.deepEqual(J.fromLink('#' + J.toLink(s, KIT), REG, KIT), { ...J.clean(s, KIT), model: null });
@@ -19,8 +19,8 @@ test('주소에 넣었다 꺼내도 설정이 같다', () => {
 });
 test('틀린 주소는 학교를 정하지 않고, 틀린 칸만 버린다', () => {
   for (const x of ['', '#', '#s=B10', '#s=B107021095', '#s=jeongmun&f=x', '#%']) assert.equal(J.fromLink(x, REG, KIT), null, x);
-  const s = J.fromLink('#s=D107000001&f=지구별초등학교&t=__proto__&p=constructor.x&l=9999.0900.40.10.3.50.55555&h=x&c=mid&v=!', REG, KIT);
-  assert.deepEqual([s.tpl, s.place, s.bell, s.room, s.rooms, s.done, s.at], [null, null, null, null, null, false, 0]);
+  const s = J.fromLink('#s=D107000001&f=지구별초등학교&t=__proto__&p=constructor.x&l=9999.0900.40.10.3.50.55555&h=x&g=a.1.2~b&c=mid&v=!', REG, KIT);
+  assert.deepEqual([s.tpl, s.place, s.bells, s.room, s.rooms, s.done, s.at], [null, null, null, null, null, false, 0]);
 });
 test('학교마다 id 와 저장 칸이 다르고, 진짜 자료·모두 쓰는 판을 쓴다', () => {
   const x = J.apply(CARD, full, KIT), y = J.apply(CARD, school('7000002', '대구지구별초등학교'), KIT);
@@ -44,4 +44,33 @@ test('새 주소를 다시 보내면 적힌 칸만 바뀌고, 옛 주소나 다�
   assert.deepEqual(J.merge(mine, re({ tpl: 's2', at: 300 })), { ...mine, tpl: 's2', at: 300 });
   assert.deepEqual(J.merge(mine, re({ tpl: 's2', at: 100 })), mine);
   const other = J.fromLink(J.toLink(school('7000002', '대구다른초등학교'), KIT), REG, KIT); assert.deepEqual(J.merge(mine, other), other);
+});
+
+const old = (after, o) => ({ arrive: '08:50', start: '09:00', len: 40, rest: 10, after, lunch: 50, last: { 1: 6, 2: 6, 3: 5, 4: 6, 5: 6 }, ...o });
+test('옛 모양으로 저장한 종 시간과 이미 보낸 주소를 그대로 읽는다', () => {
+  const bell = { low: old(3, { start: '09:10', len: 35 }), high: old(4) }, x = J.apply(CARD, { ...a, bell, room: 'low', done: true }, KIT);
+  assert.deepEqual(x.bell.tables.low.map((r) => r.from + r.label), ['08:50등교', '09:101교시', '09:552교시', '10:403교시', '11:15점심시간', '12:054교시', '12:505교시', '13:356교시']);
+  assert.deepEqual([x.bell.tables.high[5], x.bell.gradeGroup, x.bell.dayLast.high, x.bell.courseTable['초등'], x.bell.checked, x.bell.at], [{ from: '12:10', to: '13:00', label: '점심시간', kind: 'lunch' }, { 1: 'low', 2: 'low', 3: 'low', 4: 'high', 5: 'high', 6: 'high' }, old(4).last, 'low', true, undefined]);
+  const l = J.fromLink('#s=D107000001&f=대구지구별초등학교&l=0850.0910.35.10.3.50.66566&h=0850.0900.40.10.4.50.66566&c=low&d=1&v=2s', REG, KIT);
+  assert.deepEqual(J.apply(CARD, l, KIT).bell, x.bell.checkedAt === 6000000 ? x.bell : { ...x.bell, checkedAt: 6000000 });
+  assert.equal(J.fromOld('low', [], old(7)).after, 0); // 마지막 교시보다 뒤의 점심은 옛 화면에서도 없었어요
+});
+test('학년을 어떻게 묶어도, 시각을 하나씩 고쳐도 주소·상황판까지 똑같이 간다', () => {
+  let b = J.bell('g1', [1, 6], { after: 3 }); b = J.bellGap(b, '1', 10); b = J.bellShift(b, 'l', 'to', 5); b = J.bellShift(b, 'p4', 'from', 2); b = J.bellShift(b, 'l', 'from', 3);
+  const t = (x) => J.bellRows(x).map((r) => r.from + '~' + r.to).join(' ');
+  assert.equal(t(b), '08:50~09:00 09:00~09:40 09:50~10:30 10:50~11:30 11:33~12:28 12:28~13:08 13:20~14:00 14:10~14:50');
+  assert.equal(t(J.bellQuick(b, 'gap', 5)), '08:50~09:00 09:00~09:40 09:45~10:25 10:45~11:25 11:28~12:23 12:23~13:03 13:15~13:55 14:00~14:40'); // 손으로 맞춘 20분·12분은 그대로
+  const only = { ...J.bell('g2', [], { n: 4, after: 0 }), arrive: null }, bells = [b, J.bell('low', [2, 3, 4, 5]), only], s = { ...a, bells, room: 'g2', done: true, bellAt: 5000000000 };
+  assert.deepEqual(J.fromLink(J.toLink(s, KIT), REG, KIT).bells, bells);
+  const c = J.apply(CARD, s, KIT).bell;
+  assert.deepEqual([Object.keys(c.tables), c.gradeGroup, c.courseTable['초등'], c.room, c.at], [['g1', 'low', 'g2'], { 1: 'g1', 2: 'low', 3: 'low', 4: 'low', 5: 'low', 6: 'g1' }, 'g2', 'g2', 5000000000]);
+  for (const x of bells) assert.deepEqual(J.bellRows(J.fromRows(x.id, x.grades, J.bellRows(x), x.last)), J.bellRows(x));
+  for (const x of [bells.concat(bells[0]), [bells[0], J.bell('z', [6])], [], [J.bellShift(b, 'p1', 'from', -30)]]) assert.equal(J.clean({ ...s, bells: x }, KIT).bells, null);
+});
+test('상황판 「시정표 설정」에서 저장하면 학교 설정에도 적히고, 나중에 고친 쪽이 이긴다', () => {
+  const mine = J.clean({ ...full, bellAt: 9e9, at: 100 }, KIT), g = J.bell('my1', [1, 2, 3, 4, 5, 6], { after: 5 }), set = { at: 12e9, room: 'my1', groups: [{ id: 'my1', grades: g.grades, rows: J.bellRows(g), last: g.last }] };
+  const n = J.adopt(mine, set, KIT); assert.deepEqual(n, { ...mine, bells: [g], room: 'my1', bellAt: 12e9, at: 2e5 });
+  assert.equal(J.adopt(n, set, KIT), null); assert.equal(J.adopt({ ...mine, bellAt: 13e9 }, set, KIT), null);
+  for (const bad of [null, {}, { ...set, room: 'x' }, { ...set, groups: [null] }, { ...set, groups: [{ ...set.groups[0], rows: [{ from: '10:00', to: '09:00', label: '1교시' }] }] }]) assert.equal(J.adopt(mine, bad, KIT), null);
+  assert.equal(J.apply(CARD, n, KIT).bell.at, 12e9);
 });
