@@ -71,7 +71,9 @@ for (const k of R.ALL) ok(['top', 'bottom', 'feet', 'hat', 'face', 'hand', 'wrap
     const c = CJ[k] && CJ[k][w]; ok(c && c.crop.length === 4 && c.box.length === 4 && existsSync(new URL('../../img/dressup/cards/' + k + '_' + w + '.webp', import.meta.url)), '크게 보기 그림 ' + k + '_' + w);
   } }
 // 옷 색 고르기: 색 10가지 · 그림이 있는 옷만 · 가운데 밝기가 고른 색이 되고 어두운 자리는 더 어둡게, 투명한 자리는 그대로
-ok(U.COLORS.length === 10 && U.COLORS.every((c) => /^#[0-9A-F]{6}$/.test(c[2]) && c[1].endsWith('색')) && new Set(U.COLORS.map((c) => c[2])).size === 10, '색 10가지');
+ok(U.COLORS.length === 16 && U.HUE.length === 16 && U.COLORS.every((c) => U.HUE.includes(c[1])) && U.COLORS.every((c) => /^#[0-9A-F]{6}$/.test(c[2]) && c[1].endsWith('색')) && new Set(U.COLORS.map((c) => c[2])).size === 16, '색 16가지');
+{ const mk = (v) => { const q = new Uint8ClampedArray(120 * 120 * 4); for (let i = 0; i < q.length; i += 4) { q[i] = v[0]; q[i + 1] = v[1]; q[i + 2] = v[2]; q[i + 3] = i < 480 ? 0 : 255; } return q; };
+  for (const v of [[59, 118, 214], [244, 244, 242], [53, 54, 60], [246, 201, 49]]) for (const [p] of U.PATTERNS.slice(1)) { const q = mk(v); U.patternPixels(q, 120, p); let far = 0; for (let i = 480; i < q.length; i += 4) far = Math.max(far, Math.abs(q[i] - v[0]) + Math.abs(q[i + 1] - v[1]) + Math.abs(q[i + 2] - v[2])); ok(far > 90 && q[0] === v[0] && q[3] === 0, '무늬가 또렷해요 ' + p + ' ' + v + ' ' + far); } }
 for (const k of U.DYE) ok(R.ALL.includes(k) && man.layers.some((L) => L.id === ({ boots: 'rainboots', winterboots: 'furboots' }[k] || k)), '색 고르는 옷 그림 ' + k);
 ok(!U.DYE.includes('vest') && !U.DYE.includes('umbrella'), '안전조끼는 색을 바꾸지 않아요(눈에 띄어야 해요)');
 { const q = new Uint8ClampedArray([100, 100, 100, 255, 100, 100, 100, 255, 50, 50, 50, 255, 9, 9, 9, 0]); U.dyePixels(q, '#3B76D6');

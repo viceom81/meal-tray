@@ -461,8 +461,22 @@ body.wx-sample .jmdu:has(.du-order)::after { left: 300px; top: auto; bottom: 22p
 .du-col { width: 92px; height: 92px; border-radius: 50%; border: 5px solid #8A7660; background: var(--c); padding: 0; }
 .du-col[aria-pressed="true"] { box-shadow: 0 0 0 5px #FFFDF8, 0 0 0 12px #2F9C8A; }
 .du-col:focus-visible { outline: 6px solid #2F6FD0; outline-offset: 12px; }
-.du-cols.n10 > div { gap: 12px; }
-.du-cols.n10 .du-col { width: 56px; height: 56px; border-width: 4px; }
+.du-cols.n8 > div { gap: 14px 18px; }
+.du-cols:is(.n8, .n16) .du-col { width: 70px; height: 70px; border-width: 4px; }
+.du-cols.n16 > div { display: grid; grid-template-columns: repeat(8, 70px); justify-content: space-between; gap: 12px 0; padding: 4px 10px; }
+.du-cols.n16 .du-col[aria-pressed="true"] { box-shadow: 0 0 0 4px #FFFDF8, 0 0 0 9px #2F9C8A; }
+.du-pats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.du-pat { display: flex; align-items: center; justify-content: center; gap: 8px; height: 70px; padding: 0 4px; border-radius: 22px; border: 4px solid #D9C4A3; background: #FFFDF8; font: inherit; font-size: 32px; color: #33465A; white-space: nowrap; }
+.du-pat i { flex: 0 0 46px; height: 46px; border-radius: 10px; border: 3px solid #8A7660; background-color: #6E93C9; }
+.du-pat .p-stripe { background-image: repeating-linear-gradient(0deg, #FFF 0 7px, transparent 7px 14px); }
+.du-pat .p-dot { background-image: radial-gradient(#FFF 4.5px, transparent 5px); background-size: 15px 15px; }
+.du-pat .p-check { background-image: linear-gradient(90deg, rgba(255, 255, 255, .5) 50%, transparent 50%), linear-gradient(rgba(255, 255, 255, .5) 50%, transparent 50%); background-size: 20px 20px; }
+.du-pat[aria-pressed="true"] { border-color: #2F9C8A; background: #E3F6EF; box-shadow: 0 0 0 3px #2F9C8A; }
+.du-pat:focus-visible { outline: 6px solid #2F6FD0; outline-offset: 4px; }
+.du-card.dye:has(.n16) .du-card-name { font-size: 76px; margin: 0; }
+.du-card.dye:has(.n16) .du-card-desc { font-size: 42px; }
+.du-card.dye:has(.n16) .du-cmp { padding: 10px 18px; }
+.du-card.dye:has(.n16) .du-cmp-art { height: 76px; }
 .du-zones.kids .z-basket .du-item:not(.deco) { height: 96px; }
 .du-zones.kids .z-basket .du-item:not(.deco) .du-ic { width: 70px; height: 70px; }
 /* 흰 양말·운동화·마스크가 흰 칸에서도 또렷하게 */

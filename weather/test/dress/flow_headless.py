@@ -401,7 +401,8 @@ async def wardrobe_tests(b, who):
     for k in ('sneakers', 'socks'): await pg.click(f'.du-item[data-k="{k}"]', force=True); await wait_idle(pg)
     # 색 고르기: 고른 색으로 입고, 말에도 색 이름
     await pg.click('.du-item[data-k="longpadding"]', force=True); await pg.wait_for_selector('.du-card .du-col')
-    ok(len(await pg.query_selector_all('.du-col')) == 4, f'{tag} 처음에는 색 4가지')
+    ok(len(await pg.query_selector_all('.du-col')) == 16 and len(await pg.query_selector_all('.du-pat')) == 4, f'{tag} 처음부터 색 16가지와 무늬 4가지')
+    fit = await pg.evaluate("() => { const c = document.querySelector('.du-card-txt'); return c.scrollHeight - c.clientHeight }"); ok(fit <= 1, f'{tag} 글 칸이 넘치지 않아요 {fit}')
     plain = await pg.evaluate("() => { return document.querySelector('.du-card .du-art image').getAttribute('href') }")
     await pg.click('.du-col >> nth=0', force=True); await pg.wait_for_timeout(1200)
     dyed = await pg.evaluate("() => document.querySelector('.du-card .du-art image').getAttribute('href')")
@@ -409,6 +410,11 @@ async def wardrobe_tests(b, who):
     await pg.click('.du-card [data-act="wearit"]', force=True); await wait_idle(pg); s = await state(pg)
     ok('longpadding' in s['worn'] and s['said'][-1] == '빨간 롱패딩을 입었어요!', f'{tag} 색 이름까지 말하기 {s["said"][-1]}')
     ok(await pg.evaluate("() => document.querySelector('.du-char-slot img[data-k=\"longpadding\"]').src.startsWith('blob:')"), f'{tag} 입은 옷도 고른 색')
+    # 무늬: 색과 함께 골라요
+    await pg.click('.du-item[data-k="sweatshirt"]', force=True); await pg.wait_for_selector('.du-card .du-pat')
+    await pg.click('.du-col[aria-label="하늘색"]', force=True); await pg.click('.du-pat[data-pat="stripe"]', force=True); await pg.wait_for_timeout(1200)
+    await pg.click('.du-card [data-act="wearit"]', force=True); await wait_idle(pg); s = await state(pg)
+    ok(s['said'][-1] == '하늘색 줄무늬 맨투맨을 입었어요!', f'{tag} 무늬 이름까지 말하기 {s["said"][-1]}')
     # 겉옷은 하나만: 짧은 패딩을 입으면 롱패딩이 벗겨져요
     await wear_item(pg, 'padding'); s = await state(pg)
     ok('padding' in s['worn'] and 'longpadding' not in s['worn'], f'{tag} 겉옷은 하나만 {s["worn"]}')
