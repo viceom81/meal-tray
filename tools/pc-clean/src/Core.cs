@@ -27,6 +27,47 @@ namespace PcClean
 #endif
     }
 
+    // 무슨 일을 했는지 한 줄씩 적어 두는 기록. 갑자기 꺼져도 어디까지 했는지 알 수 있어요.
+    // 파일 이름은 적지 않고 묶음 이름(바탕화면, 크롬 …)과 오류 내용만 적어요.
+    public static class Log
+    {
+        public const string End = "끝";
+        static readonly object gate = new object();
+        public static string File_
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "학기말정리도우미", "기록.txt"); }
+        }
+
+        public static void Write(string text)
+        {
+            try
+            {
+                lock (gate)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(File_));
+                    if (File.Exists(File_) && new FileInfo(File_).Length > 300000) File.Delete(File_);
+                    File.AppendAllText(File_, DateTime.Now.ToString("MM-dd HH:mm:ss") + "  " + text.Replace("\r", " ").Replace("\n", " ") + "\r\n", new UTF8Encoding(false));
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        // 지난번에 「끝」 없이 꺼졌으면 마지막 몇 줄을 돌려줘요. 잘 끝났거나 처음이면 null.
+        public static string[] LastCrash()
+        {
+            try
+            {
+                if (!File.Exists(File_)) return null;
+                string[] lines = File.ReadAllLines(File_, Encoding.UTF8).Where(delegate(string l) { return l.Trim().Length > 0; }).ToArray();
+                if (lines.Length == 0 || lines[lines.Length - 1].EndsWith("  " + End)) return null;
+                return lines.Skip(Math.Max(0, lines.Length - 6)).ToArray();
+            }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+    }
+
     // 폴더가 어디 있는지 모아 둔 것. 연습 모드는 가짜 폴더를 가리켜요.
     public class Env
     {
@@ -1008,6 +1049,7 @@ namespace PcClean
                 }
                 if (why != null) { r.Failed.Add(t.Title + " — " + why); continue; }
                 if (progress != null) progress(t.Title);
+                if (!env.IsPractice) Log.Write("모으는 중: " + t.Folder + " (" + t.Paths.Count + "개)");
                 foreach (string p in t.Paths)
                 {
                     string bad = Guard.WhyNot(env, p);
@@ -1157,9 +1199,16 @@ namespace PcClean
                     if (d.DriveType == DriveType.Fixed && !env.IsExternal(d.Name)) roots.Add(Path.Combine(d.RootDirectory.FullName, SideName));
             List<string> found = new List<string>();
             foreach (string r in roots.Distinct(StringComparer.OrdinalIgnoreCase))
-                if (Directory.Exists(r))
-                    foreach (string s in Directory.GetDirectories(r))
-                        if (File.Exists(Path.Combine(s, ListName))) found.Add(s);
+            {
+                try
+                {
+                    if (Directory.Exists(r))
+                        foreach (string s in Directory.GetDirectories(r))
+                            if (File.Exists(Path.Combine(s, ListName))) found.Add(s);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
             found.Sort(StringComparer.Ordinal);
             return found;
         }

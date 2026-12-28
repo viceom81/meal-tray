@@ -26,7 +26,18 @@ namespace PcClean
         public static void Main()
         {
             Application app = new Application();
+            Log.Write("시작 · 버전 " + Build.Version);
+            // 생각지 못한 오류가 나도 꺼지지 않고, 까닭을 화면과 기록에 남겨요.
+            app.DispatcherUnhandledException += delegate(object o, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+            {
+                Log.Write("오류(화면): " + e.Exception);
+                e.Handled = true;
+                MainWindow w = app.MainWindow as MainWindow;
+                if (w != null) w.ShowError(e.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += delegate(object o, UnhandledExceptionEventArgs e) { Log.Write("오류(멈춤): " + e.ExceptionObject); };
             app.Run(new MainWindow());
+            Log.Write(Log.End);
         }
     }
 
@@ -72,10 +83,11 @@ namespace PcClean
         public List<PickRow> Rows { get; set; }
     }
 
-    public class BoxRow
+    public class BoxRow : Bindable
     {
         public string Title { get; set; }
-        public string Info { get; set; }
+        string info;
+        public string Info { get { return info; } set { info = value; Raise("Info"); } }
         public string Inside { get; set; }
         public string Where { get; set; }
     }
@@ -138,6 +150,18 @@ namespace PcClean
             T e = root.FindName(name) as T;
             if (e == null) throw new InvalidOperationException("화면에서 찾지 못했어요: " + name);
             return e;
+        }
+
+        string[] lastCrash = Log.LastCrash();
+
+        public void ShowError(Exception x)
+        {
+            try
+            {
+                El<Grid>("BusyLayer").Visibility = Visibility.Collapsed;
+                Tell("생각지 못한 오류가 났어요", "프로그램은 꺼지지 않았어요. 옮겨진 파일은 「모아 둔 폴더」에 그대로 있어요.\n\n" + x.GetType().Name + ": " + x.Message + "\n\n기록 파일: " + Log.File_);
+            }
+            catch (InvalidOperationException) { }
         }
 
         public MainWindow()
@@ -299,6 +323,14 @@ namespace PcClean
             scans = 0;
             Recheck(); ShowVault(); Rescan(); FillBoxes(); FillApps();
             Show(1);
+            Log.Write(practice ? "연습 모드" : "내 컴퓨터");
+            if (!practice && lastCrash != null)
+            {
+                int kept = vault.Sessions().Count;
+                Tell("지난번에 도중에 꺼졌어요", "옮겨진 파일은 없어지지 않았어요." + (kept > 0 ? " 「모아 둔 폴더」에 " + kept + "개가 그대로 있고, 거기서 제자리로 되돌릴 수 있어요." : "")
+                    + "\n남은 것은 다시 찾아서 이어서 모으면 돼요.\n\n마지막 기록\n" + string.Join("\n", lastCrash));
+                lastCrash = null;
+            }
         }
 
         void Show(int n)
@@ -667,9 +699,11 @@ namespace PcClean
             string closing = open.Length == 0 ? "" : "\n\n켜져 있는 프로그램은 닫고 나서 모아요: " + string.Join(", ", open) + "\n쓰던 글이 있으면 먼저 저장해 주세요.";
             Ask(what + "을(를) 모을까요?", "여기로 옮겨요.\n" + env.VaultHome + closing + "\n\n지우지 않아요. 「모아 둔 폴더」에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
             {
-                Work("모으는 중이에요", delegate { return vault.Move(c, null, true); }, delegate(object o)
+                if (!practice) Log.Write("모으기 시작: " + what + " → " + (Fs.Same(env.VaultHome, env.DefaultVault) ? "처음 자리" : "바꾼 자리"));
+                Work("모으는 중이에요", delegate { return vault.Move(c, delegate(string title) { Dispatcher.BeginInvoke(new Action(delegate { El<TextBlock>("BusyText").Text = "모으는 중이에요\n" + title; })); }, true); }, delegate(object o)
                 {
                     MoveResult r = (MoveResult)o;
+                    if (!practice) Log.Write("모으기 끝: 옮김 " + r.Moved + " · 못 함 " + r.Failed.Count + (r.Stopped != null ? " · 멈춤" : ""));
                     Rescan(); FillBoxes();
                     if (thenShowBoxes) Show(3);
                     Tell(r.Stopped != null ? "도중에 멈췄어요" : r.Failed.Count > 0 ? "모았지만 못 한 것이 있어요" : "모두 모았어요",
@@ -698,17 +732,28 @@ namespace PcClean
             List<BoxRow> list = new List<BoxRow>();
             foreach (string s in vault.Sessions())
             {
-                long size = 0; int n = 0;
-                Fs.Measure(s, ref size, ref n);
                 BoxRow r = new BoxRow();
                 r.Where = s; r.Title = When(System.IO.Path.GetFileName(s)) + "에 모은 것";
-                r.Info = Fs.Pretty(size) + " · 파일 " + Math.Max(0, n - 1).ToString("#,0") + "개";
+                r.Info = "크기를 세는 중이에요";
                 try { r.Inside = string.Join(" · ", Directory.GetDirectories(s).Select(delegate(string d) { return System.IO.Path.GetFileName(d); }).ToArray()); }
                 catch (IOException) { r.Inside = ""; }
+                catch (UnauthorizedAccessException) { r.Inside = ""; }
                 list.Add(r);
             }
             list.Reverse();
             El<ItemsControl>("Boxes").ItemsSource = list;
+            // 크기는 뒤에서 세요. 크롬 폴더처럼 파일이 수만 개면 화면이 한참 멈춘 것처럼 보였어요.
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                foreach (BoxRow r in list)
+                {
+                    long size = 0; int n = 0;
+                    bool all = Fs.Measure(r.Where, ref size, ref n, null, 50000);
+                    string text = Fs.Pretty(size) + (all ? "" : " 넘게") + " · 파일 " + Math.Max(0, n - 1).ToString("#,0") + "개" + (all ? "" : " 넘게");
+                    BoxRow row = r;
+                    Dispatcher.BeginInvoke(new Action(delegate { row.Info = text; }));
+                }
+            });
             El<Border>("NoBox").Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -865,7 +910,7 @@ namespace PcClean
                 worker.RunWorkerCompleted -= h;
                 layer.Visibility = Visibility.Collapsed;
                 spin.BeginAnimation(RotateTransform.AngleProperty, null);
-                if (a.Error != null) Tell("하다가 멈췄어요", a.Error.Message);
+                if (a.Error != null) { Log.Write("오류(일): " + a.Error); Tell("하다가 멈췄어요", a.Error.Message + "\n\n옮겨진 파일은 「모아 둔 폴더」에 그대로 있어요."); }
                 else done(a.Result);
                 if (!scanner.IsBusy && scanAgain) { scanAgain = false; Rescan(); }
                 UpdateBar();
