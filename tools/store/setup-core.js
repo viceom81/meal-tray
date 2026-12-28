@@ -49,6 +49,13 @@
       if (mins(b.start) + n * (+b.len + +b.rest) + +b.lunch >= 1440) return '수업이 밤 12시를 넘어요. 시각을 다시 봐 주세요.';
       return '';
     },
+    /** 그 학교만의 그림 틀(pics 의 only 가 학교 이름과 같은 것). 없으면 '' */
+    ownPic: function (kit, name) { return Object.keys(kit.pics).filter(function (k) { return kit.pics[k].only && kit.pics[k].only === name; })[0] || ''; },
+    /** 이 학교가 고를 수 있는 그림 틀: 다른 학교만의 그림은 빼고, 그 학교만의 그림은 맨 앞에(대신하는 처음 틀은 빼요) */
+    picsFor: function (kit, name) {
+      var own = S.ownPic(kit, name), all = Object.keys(kit.pics).filter(function (k) { return !kit.pics[k].only && !(own && kit.pics[own].instead === k); });
+      return own ? [own].concat(all) : all;
+    },
     /** 저장된 설정 읽기: 틀린 칸은 버리고 맞는 칸만 남겨요. kit = { models, pics } */
     clean: function (set, kit) {
       if (!set || typeof set !== 'object' || set.v !== 1) return null;
@@ -56,6 +63,11 @@
       var img = function (u) { return typeof u === 'string' && u.length < MARK_MAX && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(u); };
       if (set.mark && img(set.mark.day) && img(set.mark.night)) out.mark = { day: set.mark.day, night: set.mark.night };
       var n = set.neis; if (n && /^[A-Z]\d{2}$/.test(n.atpt) && /^\d{7}$/.test(n.code) && line(n.name, 40)) out.neis = { atpt: n.atpt, code: n.code, name: line(n.name, 40) };
+      if (out.neis) { // 학교만의 그림: 그 학교에서는 처음 틀 대신 저절로 나오고, 다른 학교에서는 쓰지 않아요
+        var own = S.ownPic(kit, out.neis.name);
+        if (own && (!out.tpl || out.tpl === kit.pics[own].instead)) out.tpl = own;
+        else if (out.tpl && kit.pics[out.tpl].only && out.tpl !== own) out.tpl = null;
+      }
       var p = set.place; if (p && typeof p.lat === 'number' && typeof p.lon === 'number' && p.lat > 32 && p.lat < 39.5 && p.lon > 123 && p.lon < 132.5 && line(p.gu, 20)) out.place = { sido: line(p.sido, 6), gu: line(p.gu, 20), lat: p.lat, lon: p.lon };
       if (set.bell && !S.bellProblem(set.bell.low) && !S.bellProblem(set.bell.high)) out.bell = clone({ low: set.bell.low, high: set.bell.high });
       return out;

@@ -11,5 +11,7 @@ export const sceneJson = (id) => {
     neon: { pngBox: { x: x - 194, y, w: 388, h: 103 }, textRect: { x: x - 153.5, y: y + 35.5, w: 307, h: 32.3 }, emblemCx: (x + x2) / 2 } // 두 간판이 emblemCx 를 가운데로 마주 봐요
   };
 };
+/** 한 학교만의 그림이면 그 학교 이름(only)과, 그 학교에서 대신할 처음 틀(instead) */
+export const ownPart = (id) => (TEMPLATES[id].only ? { only: TEMPLATES[id].only, instead: TEMPLATES[id].instead } : {});
 /** 학교 카드의 scene 칸 */
-export const sceneCard = (id) => ({ tpl: id, name: TEMPLATES[id].name, markAt: TEMPLATES[id].emblem, json: dir(id) + 'scene.json', img: {}, horizon: 0.18, sky: null, ground: null, roof: TEMPLATES[id].roofline, layout: { hideGalleryDoor: true }, credit: '학교 그림: 지구별 LAB 그림 틀 「' + TEMPLATES[id].name + '」' });
+export const sceneCard = (id) => ({ tpl: id, name: TEMPLATES[id].name, ...ownPart(id), markAt: TEMPLATES[id].emblem, json: dir(id) + 'scene.json', img: {}, horizon: 0.18, sky: null, ground: null, roof: TEMPLATES[id].roofline, layout: { hideGalleryDoor: true }, credit: '학교 그림: 지구별 LAB 그림 틀 「' + TEMPLATES[id].name + '」' });
