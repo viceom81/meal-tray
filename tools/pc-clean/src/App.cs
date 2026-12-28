@@ -117,6 +117,7 @@ namespace PcClean
         List<PickRow> rows = new List<PickRow>();
         List<TodoRow> todos = new List<TodoRow>();
         int page, scans;
+        bool scanAgain;
         bool switching;
         Action sheetOk;
         string sheetMustType;
@@ -193,6 +194,7 @@ namespace PcClean
             El<Button>("AddFolderBtn").Click += delegate { AddFolder(); };
             El<Button>("RescanBtn").Click += delegate { Rescan(); };
             El<Button>("VaultBtn").Click += delegate { PickVault(); };
+            El<Button>("ForceBtn").Click += delegate { ForceAll(); };
             El<Button>("VaultReset").Click += delegate { SetVault(null); };
             El<ItemsControl>("Groups").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(RowClick));
             El<ItemsControl>("Boxes").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(BoxClick));
@@ -217,7 +219,21 @@ namespace PcClean
                 if (a.Key == Key.Escape) { HideSheet(); a.Handled = true; }
             };
 
-            scanner.DoWork += delegate(object o, DoWorkEventArgs a) { a.Result = Scanner.Scan(env, (string[])a.Argument); };
+            scanner.WorkerReportsProgress = true;
+            scanner.DoWork += delegate(object o, DoWorkEventArgs a)
+            {
+                DateTime last = DateTime.MinValue;
+                a.Result = Scanner.Scan(env, (string[])a.Argument, delegate(string where, int files)
+                {
+                    if ((DateTime.Now - last).TotalMilliseconds < 200) return;
+                    last = DateTime.Now;
+                    scanner.ReportProgress(0, where + " · 지금까지 파일 " + files.ToString("#,0") + "개");
+                });
+            };
+            scanner.ProgressChanged += delegate(object o, ProgressChangedEventArgs a)
+            {
+                if (scanner.IsBusy) El<TextBlock>("ScanText").Text = "찾는 중이에요: " + a.UserState + "\n파일이 많으면 몇 분 걸려요. 기다리는 동안 다른 화면을 봐도 돼요.";
+            };
             scanner.RunWorkerCompleted += Scanned;
             worker.DoWork += delegate(object o, DoWorkEventArgs a) { a.Result = ((Func<object>)a.Argument)(); };
             Closing += delegate(object o, CancelEventArgs a)
@@ -239,6 +255,8 @@ namespace PcClean
                 return;
             }
             env = e; practice = practiceMode; vault = new Vault(env);
+            // 떼지 않아도 모을 수 있어요. 드라이브·USB·원드라이브 안의 길은 하나하나 다시 보고 건너뛰어요.
+            env.SkipGate = true;
             if (practice)
             {
                 fake = new List<Attached>();
@@ -316,7 +334,7 @@ namespace PcClean
             if (page == 1)
             {
                 next.IsEnabled = Ready;
-                text.Text = attached.Count > 0 ? "이어진 것을 모두 떼면 다음으로 갈 수 있어요." : Ready ? "" : "세 가지를 확인하고 표시해 주세요.";
+                text.Text = Ready ? "" : "세 가지를 확인하고 표시하면 다음으로 갈 수 있어요.";
             }
             else if (page == 2)
             {
@@ -324,7 +342,7 @@ namespace PcClean
                 bool can = practice || Build.AllowRealClean;
                 next.IsEnabled = can && Ready && c.Count > 0 && !Busy;
                 text.Text = !can ? "살펴보기판이라 모으기는 연습 모드에서만 돼요."
-                    : !Ready ? "먼저 「떼어 내기」를 마쳐 주세요."
+                    : !Ready ? "먼저 첫 화면의 세 가지를 확인하고 표시해 주세요."
                     : c.Count == 0 ? "모을 것을 하나 이상 켜 주세요."
                     : "켜 둔 " + c.Count + "가지 · " + Fs.Pretty(c.Sum(delegate(Target t) { return t.Size; })) + "를 한 번에 모아요. 지우지 않아요.";
             }
@@ -333,7 +351,7 @@ namespace PcClean
         // ── ① 떼어 내기 ──
         bool Ready
         {
-            get { return attached.Count == 0 && new[] { "C1", "C2", "C3" }.All(delegate(string n) { return El<CheckBox>(n).IsChecked == true; }); }
+            get { return new[] { "C1", "C2", "C3" }.All(delegate(string n) { return El<CheckBox>(n).IsChecked == true; }); }
         }
 
         void Recheck()
@@ -349,6 +367,7 @@ namespace PcClean
             if (list.Count > 0) list[0].Sep = NoLine;
             El<ItemsControl>("OutsideList").ItemsSource = list;
             El<StackPanel>("OutsideBox").Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            El<Border>("ForceBox").Visibility = list.Count > 0 && CanGather ? Visibility.Visible : Visibility.Collapsed;
             ShowGate();
         }
 
@@ -370,20 +389,42 @@ namespace PcClean
             });
         }
 
+        // 한 번에 모두 로그아웃·종료하고 넘어가기
+        public void ForceAll()
+        {
+            Ask("모두 끄고 로그아웃할까요?",
+                "한 번만 확인해 주세요.\n· 구글 드라이브에 올라가는 중인 파일이 없어야 해요. 드라이브 그림을 눌러 「모두 동기화됨」인지 봐 주세요.\n· 쓰던 글이 있으면 먼저 저장해 주세요.\n\n하는 일\n· 구글 드라이브를 끄고 로그아웃해요(로그인 폴더를 모음 폴더로 옮겨요).\n· 원드라이브, 카카오톡, 쿨메신저, 크롬, 엣지, 웨일을 꺼요.\n· USB처럼 끌 수 없는 것은 건너뛰어요.\n\n드라이브, 원드라이브, USB 안의 파일은 건드리지 않고 모으지도 않아요.",
+                "모두 끄고 로그아웃", false, null, delegate
+            {
+                Work("끄는 중이에요", delegate { return vault.ForceDetach(); }, delegate(object o)
+                {
+                    List<string> did = (List<string>)o;
+                    if (fake != null) fake.RemoveAll(delegate(Attached a) { return a.Kind == "gdrive"; });
+                    foreach (string n in new[] { "C1", "C2", "C3" }) El<CheckBox>(n).IsChecked = true;
+                    Recheck(); FillBoxes(); Rescan();
+                    string left = attached.Count == 0 ? "" : "\n\n아직 이어져 있는 것\n" + string.Join("\n", attached.Select(delegate(Attached a) { return "· " + a.Name; }).ToArray()) + "\n이 안의 파일은 모으지 않아요.";
+                    Tell("모두 껐어요", (did.Count == 0 ? "끌 것이 없었어요." : string.Join("\n", did.Select(delegate(string d) { return "· " + d; }).ToArray())) + left + "\n\n「다음」을 눌러 주세요.");
+                });
+            });
+        }
+
         void ShowGate()
         {
             bool clear = attached.Count == 0;
             El<Ellipse>("GateDot").Fill = clear ? B("#34C759") : B("#FF9F0A");
             El<TextBlock>("GateGlyph").Text = clear ? "\uE73E" : "\uE7BA";
-            El<TextBlock>("GateTitle").Text = clear ? "모두 떼어졌어요" : attached.Count + "가지가 아직 이어져 있어요";
-            El<TextBlock>("GateText").Text = clear ? (Ready ? "준비가 끝났어요. 다음으로 가세요." : "아래 세 가지를 확인하고 표시해 주세요.") : "아래 방법대로 뗀 다음 「다시 확인」을 눌러 주세요.";
+            El<TextBlock>("GateTitle").Text = clear ? "이어진 것이 없어요" : attached.Count + "가지가 이어져 있어요";
+            El<TextBlock>("GateText").Text = clear ? (Ready ? "준비가 끝났어요. 다음으로 가세요." : "아래 세 가지를 확인하고 표시해 주세요.")
+                : "떼지 않아도 모을 수 있어요. 이 안의 파일은 찾지도 모으지도 않아요.\n컴퓨터를 넘기기 전에는 꼭 로그아웃해 주세요.";
             UpdateBar();
         }
 
         // ── ② 골라서 모으기 ──
         void Rescan()
         {
-            if (scanner.IsBusy || worker.IsBusy) return;
+            // 찾는 중이면 끝난 뒤에 한 번 더 찾아요(그 사이 바뀐 것을 놓치지 않게).
+            if (scanner.IsBusy) { scanAgain = true; return; }
+            if (worker.IsBusy) return;
             El<TextBlock>("ScanText").Text = "찾는 중이에요. 파일이 많으면 몇 분 걸려요.";
             rows = new List<PickRow>();
             El<ItemsControl>("Groups").ItemsSource = null;
@@ -394,6 +435,7 @@ namespace PcClean
 
         void Scanned(object o, RunWorkerCompletedEventArgs a)
         {
+            if (scanAgain) { scanAgain = false; Rescan(); return; }
             if (a.Error != null) { El<TextBlock>("ScanText").Text = "찾다가 멈췄어요: " + a.Error.Message; return; }
             ScanResult res = (ScanResult)a.Result;
             rows = new List<PickRow>();
@@ -492,7 +534,7 @@ namespace PcClean
 
         public void SetVault(string folder)
         {
-            if (Busy) return;
+            if (worker.IsBusy) return;
             string no = env.SetVault(folder, true);
             if (no != null) { Tell("여기에는 모을 수 없어요", no + "\n\n" + folder); return; }
             ShowVault(); FillBoxes(); Rescan();
@@ -717,7 +759,8 @@ namespace PcClean
 
         void Work(string text, Func<object> job, Action<object> done)
         {
-            if (Busy) { Tell("잠시만요", "아직 다른 일을 하고 있어요. 조금 뒤에 다시 눌러 주세요."); return; }
+            // 파일을 찾는 중(scanner)이어도 일은 시작해요. 찾는 데 몇 분씩 걸릴 수 있어서 기다리게 하지 않아요.
+            if (worker.IsBusy) { Tell("잠시만요", "아직 앞의 일을 하고 있어요. 끝나면 다시 눌러 주세요."); return; }
             Grid layer = El<Grid>("BusyLayer");
             RotateTransform spin = (RotateTransform)El<System.Windows.Shapes.Path>("Spin").RenderTransform;
             RunWorkerCompletedEventHandler h = null;
@@ -728,6 +771,7 @@ namespace PcClean
                 spin.BeginAnimation(RotateTransform.AngleProperty, null);
                 if (a.Error != null) Tell("하다가 멈췄어요", a.Error.Message);
                 else done(a.Result);
+                if (!scanner.IsBusy && scanAgain) { scanAgain = false; Rescan(); }
                 UpdateBar();
             };
             worker.RunWorkerCompleted += h;

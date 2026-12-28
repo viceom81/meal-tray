@@ -189,6 +189,31 @@ public static class SelfTest
         Ok(Apps.WhyKeep("처음 보는 프로그램", "모르는 회사") == null && Apps.WhyRemove("처음 보는 프로그램", false) == null, "모르는 것은 확인 필요로 둔다");
         List<InstalledApp> apps = Apps.List(e);
         Ok(apps.Count(x => x.Remove != null) == 2 && apps.Count(x => x.Keep != null) == 2 && apps.Count(x => x.Keep == null && x.Remove == null) == 1 && apps[0].Remove != null, "프로그램 목록을 세 가지로 나눈다");
+
+        // 9-5. 떼지 않고도 모으기: 이어진 것이 있어도 모으되, 바깥 저장소와 드라이브 폴더는 끝까지 빠져요.
+        e = Fresh(b); v = new Vault(e);
+        string usbDir = J(e.Desktop, "USB처럼 보는 곳"); Directory.CreateDirectory(usbDir); File.WriteAllText(J(usbDir, "usb.hwp"), "1");
+        e.IsExternal = delegate(string x) { return Fs.IsUnder(x, usbDir); };
+        e.FindAttached = delegate { return new List<Attached> { new Attached("E: 바깥 저장소", "") }; };
+        int ticks = 0;
+        found = Scanner.Scan(e, null, delegate(string w, int n) { ticks++; }).Targets;
+        Ok(ticks > 0 && found.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, usbDir) && !x.Contains("드라이브")), "바깥 저장소와 드라이브 폴더는 찾지 않는다");
+        r = v.Move(found, null);
+        Ok(r.Stopped != null && r.Moved == 0, "따로 정하지 않으면 이어져 있을 때 멈춘다");
+        e.SkipGate = true;
+        r = v.Move(found, null);
+        Ok(r.Stopped == null && r.Moved > 10 && File.Exists(J(usbDir, "usb.hwp")) && File.Exists(J(e.Home, "내 드라이브", "드라이브 원본.hwp")) && File.Exists(J(e.Desktop, "공유 드라이브 자료", "내 드라이브", "건드리면 안 돼요.hwp")), "떼지 않고 모아도 바깥 저장소와 드라이브 폴더는 그대로다");
+        Target sneaky = new Target(); sneaky.Id = "x"; sneaky.Title = "x"; sneaky.Paths.Add(J(usbDir, "usb.hwp")); sneaky.Paths.Add(J(e.Home, "내 드라이브", "드라이브 원본.hwp"));
+        r = v.Move(new[] { sneaky }, null);
+        Ok(r.Moved == 0 && r.Failed.Count == 2, "목록이 잘못돼도 바깥 저장소와 드라이브 안은 못 옮긴다");
+        // 모두 끄고 로그아웃
+        e = Fresh(b); v = new Vault(e);
+        HashSet<string> on = new HashSet<string> { "GoogleDriveFS", "OneDrive", "chrome", "KakaoTalk" };
+        e.IsRunning = delegate(string n) { return on.Contains(n); };
+        e.Close = delegate(string n) { on.Remove(n); };
+        List<string> did = v.ForceDetach();
+        Ok(on.Count == 0 && !DriveMarks.HasAccount(e) && e.SkipGate && did.Count == 4, "모두 끄고 로그아웃: " + string.Join(" / ", did.ToArray()));
+        Ok(File.Exists(J(e.Desktop, "회의록.hwpx")), "끄기만 하고 파일은 그대로 둔다");
         bool threw = false;
 
         // 10. 연결 폴더 안쪽은 지우지 않아요

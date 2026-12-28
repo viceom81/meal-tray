@@ -19,10 +19,10 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.0";
+        public const string Version = "2.1";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.0 살펴보기판";
+        public const string Version = "2.1 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -68,6 +68,9 @@ namespace PcClean
 
         // 지금 붙어 있는 바깥 저장소(드라이브·USB 따위). 하나라도 있으면 정리를 시작하지 않아요.
         public Func<List<Attached>> FindAttached;
+        // 선생님이 「모두 끄고 넘어가기」를 골랐을 때만 true. 이어진 것이 남아 있어도 모으기를 시작해요.
+        // 그래도 드라이브·USB·원드라이브 안의 길은 하나하나 다시 보고 건너뛰어요(Guard, WhyBlocked).
+        public bool SkipGate;
         // 이 길이 든 디스크가 컴퓨터 안의 것이 아니면 true
         public Func<string, bool> IsExternal = delegate { return false; };
 
@@ -301,6 +304,8 @@ namespace PcClean
             return false;
         }
 
+        public static readonly string[] CloudApps = { "Dropbox", "MYBOX*", "NaverCloud*", "NDrive*" };
+
         public static List<Attached> Find(Env e)
         {
             List<Attached> found = new List<Attached>();
@@ -308,9 +313,9 @@ namespace PcClean
             string gHow = "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요";
             if (e.IsRunning("GoogleDriveFS")) found.Add(new Attached("구글 드라이브가 켜져 있어요", gHow, "gdrive"));
             else if (DriveMarks.HasAccount(e)) found.Add(new Attached("구글 드라이브 로그인이 남아 있어요", "드라이브를 다시 열어 " + gHow, "gdrive"));
-            if (e.CloudRoots.Count > 0) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요"));
-            foreach (string s in new[] { "Dropbox", "MYBOX*", "NaverCloud*", "NDrive*" })
-                if (e.IsRunning(s)) found.Add(new Attached(s.TrimEnd('*') + " 가 켜져 있어요", "로그아웃하고 종료해 주세요"));
+            if (e.CloudRoots.Count > 0) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요", "onedrive"));
+            foreach (string s in CloudApps)
+                if (e.IsRunning(s)) found.Add(new Attached(s.TrimEnd('*') + " 가 켜져 있어요", "로그아웃하고 종료해 주세요", "app"));
             if (Path.DirectorySeparatorChar != '\\') return found;
             foreach (DriveInfo d in DriveInfo.GetDrives())
             {
@@ -504,8 +509,11 @@ namespace PcClean
         }
 
         // 다른 곳을 가리키는 폴더(연결 폴더)는 절대 따라 들어가지 않아요.
-        public static void Measure(string path, ref long size, ref int files)
+        public static void Measure(string path, ref long size, ref int files) { Measure(path, ref size, ref files, null); }
+
+        public static void Measure(string path, ref long size, ref int files, Action<int> tick)
         {
+            int mine = 0;
             Stack<string> todo = new Stack<string>();
             todo.Push(Long(Path.GetFullPath(path)));
             while (todo.Count > 0)
@@ -518,7 +526,7 @@ namespace PcClean
                         if (IsLink(p)) continue;
                         foreach (string c in Directory.GetFileSystemEntries(p)) todo.Push(c);
                     }
-                    else { size += new FileInfo(p).Length; files++; }
+                    else { size += new FileInfo(p).Length; files++; if (tick != null && ++mine % 500 == 0) tick(mine); }
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
@@ -652,8 +660,15 @@ namespace PcClean
 
     public static class Scanner
     {
-        public static ScanResult Scan(Env e, IEnumerable<string> customFolders)
+        public static ScanResult Scan(Env e, IEnumerable<string> customFolders) { return Scan(e, customFolders, null); }
+
+        [ThreadStatic] static Action<string, int> note;
+
+        // progress(지금 보는 곳, 지금까지 센 파일 수): 오래 걸릴 때 멈춘 것처럼 보이지 않게 알려 줘요.
+        public static ScanResult Scan(Env e, IEnumerable<string> customFolders, Action<string, int> progress)
         {
+            note = progress;
+            if (progress != null) progress("바탕화면·문서를 살펴보는 중", 0);
             ScanResult res = new ScanResult();
             List<Target> all = res.Targets;
             List<string> records = DriveMarks.Records(e);
@@ -732,9 +747,16 @@ namespace PcClean
             }
 
             all.RemoveAll(delegate(Target t) { return t.Paths.Count == 0; });
+            int seen = 0;
             foreach (Target t in all)
             {
-                foreach (string p in t.Paths) Fs.Measure(p, ref t.Size, ref t.Files);
+                foreach (string p in t.Paths)
+                {
+                    int before = t.Files;
+                    Target tt = t;
+                    Fs.Measure(p, ref t.Size, ref t.Files, progress == null ? (Action<int>)null : delegate(int k) { progress(tt.Folder + " › " + Path.GetFileName(p), seen + k); });
+                    seen += t.Files - before;
+                }
                 t.Blocked = WhyBlocked(e, t);
                 t.Closable = t.Blocked != null && t.Blocked == t.CloseHint;
             }
@@ -874,6 +896,7 @@ namespace PcClean
             if (string.Equals(Path.GetFileName(p), "desktop.ini", StringComparison.OrdinalIgnoreCase)) return;
             foreach (string a in apart) if (Fs.Same(a, p)) return;
             string name = t.Folder + " › " + Path.GetFileName(p) + " — ";
+            if (note != null) note(t.Folder + " › " + Path.GetFileName(p) + " (드라이브와 이어졌는지 보는 중)", 0);
             if (Directory.Exists(p) && Fs.IsLink(p))
             {
                 // 「내 음악」 같은 윈도우의 숨은 연결 폴더는 말없이, 나머지 연결 폴더는 알리고 남겨요.
@@ -948,7 +971,7 @@ namespace PcClean
             foreach (Target t in chosen)
             {
                 // 도중에 USB 를 꽂거나 드라이브를 켜면 바로 멈춰요.
-                List<Attached> on = env.FindAttached();
+                List<Attached> on = env.SkipGate ? new List<Attached>() : env.FindAttached();
                 if (on.Count > 0) { r.Stopped = on[0].Name + ". 떼어 낸 다음 다시 해 주세요."; return r; }
                 string why = Scanner.WhyBlocked(env, t);
                 if (why != null && closeRunning && why == t.CloseHint)
@@ -1008,6 +1031,36 @@ namespace PcClean
             catch (IOException x) { r.Failed.Add("구글 드라이브 로그인 폴더 — " + x.Message); }
             catch (UnauthorizedAccessException) { r.Failed.Add("구글 드라이브 로그인 폴더 — 권한이 없어요"); }
             return r;
+        }
+
+        // 「모두 끄고 넘어가기」: 구글 드라이브는 로그아웃하고, 원드라이브·다른 클라우드·메신저·브라우저는 꺼요.
+        // 끌 수 없는 것(USB 따위)은 건너뛰어요. 그 안의 파일은 모으지 않아요. 한 일을 한 줄씩 돌려줘요.
+        static readonly string[][] ToClose = {
+            new[] { "카카오톡", "KakaoTalk" }, new[] { "쿨메신저", "CoolMessenger*", "CoolMsg*" },
+            new[] { "크롬", "chrome" }, new[] { "엣지", "msedge" }, new[] { "웨일", "whale" } };
+
+        public List<string> ForceDetach()
+        {
+            CheckAllowed();
+            List<string> did = new List<string>();
+            if (env.IsRunning("GoogleDriveFS") || DriveMarks.HasAccount(env))
+            {
+                MoveResult r = SignOutDrive();
+                did.Add(r.Failed.Count == 0 ? "구글 드라이브를 끄고 로그아웃했어요." : "구글 드라이브: " + string.Join(" / ", r.Failed.ToArray()));
+            }
+            env.RefreshCloud();
+            if (env.IsRunning("OneDrive")) { env.Close("OneDrive"); did.Add("원드라이브를 껐어요."); }
+            if (env.CloudRoots.Count > 0) did.Add("원드라이브 로그인은 남아 있어요. 원드라이브 폴더 안의 것은 모으지 않아요.");
+            foreach (string a in Outside.CloudApps)
+                if (env.IsRunning(a)) { env.Close(a); did.Add(a.TrimEnd('*') + (env.IsRunning(a) ? " 를 끄지 못했어요." : " 를 껐어요.")); }
+            foreach (string[] c in ToClose)
+            {
+                bool on = false;
+                foreach (string a in c.Skip(1)) if (env.IsRunning(a)) { env.Close(a); on = true; }
+                if (on) did.Add(c[0] + (c.Skip(1).Any(delegate(string a) { return env.IsRunning(a); }) ? " 을(를) 끄지 못했어요." : " 을(를) 껐어요."));
+            }
+            env.SkipGate = true;
+            return did;
         }
 
         static string FreeName(string want, string word)
