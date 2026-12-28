@@ -32,6 +32,8 @@
   var SCI = (typeof window !== 'undefined' && window.JMSchool && window.JMSchool.ident) ? window.JMSchool.ident('meal') : null;
   var NEIS = (SCI && !SCI.ok) ? '' : 'https://open.neis.go.kr/hub/mealServiceDietInfo?Type=json&pSize=100&ATPT_OFCDC_SC_CODE=' + encodeURIComponent(SCI ? SCI.atpt : (SCP.atpt || 'B10')) + '&SD_SCHUL_CODE=' + encodeURIComponent(SCI ? SCI.code : (SCP.code || '7010457'));
 
+  var FIX = (typeof window !== 'undefined' && window.JMMealFix) || null;   // 급식실 안내로 바뀐 메뉴(meal-fix.js)
+
   function clean(s) {
     s = s.replace(/<[^>]+>/g, '').trim().replace(/^[@n*#]+/, '').replace(/\([^)]*\)/g, '').replace(/\s*&.*$/, '').replace(/(.)\*.*$/, '$1').split('/')[0];
     return s.replace(/[\\:?"<>|*]/g, '').trim();
@@ -64,7 +66,7 @@
     var rows = (json && json.mealServiceDietInfo && json.mealServiceDietInfo[1] && json.mealServiceDietInfo[1].row || [])
       .filter(function (r) { return r.MMEAL_SC_NM === '중식' && r.MLSV_YMD === ymd; });
     if (!rows.length) return null;
-    var c = classify(rows[0].DDISH_NM.split('<br/>'));
+    var c = classify((FIX ? FIX.dish(rows[0]) : rows[0].DDISH_NM).split('<br/>'));
     var day = { ymd: ymd, rice: c.rice, soup: c.soup, small: c.small };
     return Object.keys(slotsOf(day)).length ? day : null;
   }

@@ -304,16 +304,17 @@ window.MTStats = (function(){
   return {dl};
 })();
 </script>
-<script>window.MEAL_V="20261223c";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
+<script>window.MEAL_V="20261229a";   // ws/*.js 주소의 ?v= 와 같은 값으로 함께 올릴 것(브라우저가 옛 파일을 쓰지 않게)
 (function(){ fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(t=>{ const m=t.match(/MEAL_V="([^"]+)"/); if(m&&m[1]!==window.MEAL_V){ const d=document.createElement("div"); d.className="stale"; d.setAttribute("role","status"); d.innerHTML="새 버전이 있어요. <button class=\"mini\" onclick=\"location.reload()\">새로고침</button>"; document.body.prepend(d); } }).catch(()=>{}); })();</script>
 <script>/* PPT 만들기 도구(461KB): 학생용 「오늘 급식 한 장」에서는 받지 않고, PPT 단추를 누를 때 받아요 */
 window.needPptx=()=>window.PptxGenJS?Promise.resolve():(window._pptxP=window._pptxP||new Promise((ok,no)=>{const go=(u,f)=>{const s=document.createElement("script");s.src=u;s.onload=()=>window.PptxGenJS?ok():f();s.onerror=f;document.head.appendChild(s)};go("vendor/pptxgen.bundle.js",()=>go("https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js",()=>{window._pptxP=null;no(new Error("PPT 도구를 받지 못했어요. 인터넷을 확인해 주세요."))}))}));
 if(!document.documentElement.classList.contains("v-today"))addEventListener("load",()=>setTimeout(()=>needPptx().catch(()=>{}),1500));</script>
-<script src="ws/match.js?v=20261223c"></script>
-<script src="ws/matchpic.js?v=20261223c"></script>
-<script src="ws/trace.js?v=20261223c"></script>
-<script src="ws/sets.js?v=20261223c"></script>
-<script src="ws/cutpaste.js?v=20261223c"></script>
+<script src="tray/js/meal-fix.js?v=20261229a"></script><!-- 급식실 안내로 바뀐 메뉴(나이스에 아직 옛 메뉴일 때) -->
+<script src="ws/match.js?v=20261229a"></script>
+<script src="ws/matchpic.js?v=20261229a"></script>
+<script src="ws/trace.js?v=20261229a"></script>
+<script src="ws/sets.js?v=20261229a"></script>
+<script src="ws/cutpaste.js?v=20261229a"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -725,7 +726,7 @@ async function loadWeek(m){
     const j = await fetch(`${NEIS}&MLSV_FROM_YMD=${m}&MLSV_TO_YMD=${ymd(fri)}`).then(r => r.json());
     if (!j.mealServiceDietInfo && j.RESULT && j.RESULT.CODE && j.RESULT.CODE !== "INFO-200") mealFail("bad-data");   // 나이스가 오류 답을 줬을 때(급식이 없는 주는 INFO-200)
     const rows = (j.mealServiceDietInfo && j.mealServiceDietInfo[1].row || []).filter(r => r.MMEAL_SC_NM === "중식");
-    weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(r.DDISH_NM.split("<br/>")), alg:algOf(r.DDISH_NM.split("<br/>"))}))} : null;
+    weeks[m] = rows.length ? {mon:m, days: rows.sort((a,b) => a.MLSV_YMD.localeCompare(b.MLSV_YMD)).map(r => ({ymd:r.MLSV_YMD, ...classify(JMMealFix.dish(r).split("<br/>")), alg:algOf(JMMealFix.dish(r).split("<br/>"))}))} : null;
   }catch(e){
     weeks[m] = undefined; $("#msg").textContent = "나이스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요."; mealFail("fetch");
   }
