@@ -19,10 +19,10 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.3";
+        public const string Version = "2.4";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.3 살펴보기판";
+        public const string Version = "2.4 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -1044,6 +1044,33 @@ namespace PcClean
         const string ListName = "목록.tsv";
         const string SideName = Env.VaultName;
 
+        // 통째로 못 옮긴 폴더의 안쪽을 하나씩 옮겨요. 연결 폴더는 따라 들어가지 않고 그대로 남겨요.
+        void MoveInside(string id, string session, string from, string to, MoveResult r, int depth)
+        {
+            string[] kids;
+            try { kids = Directory.GetFileSystemEntries(from); }
+            catch (IOException x) { r.Failed.Add(from + " — " + x.Message); return; }
+            catch (UnauthorizedAccessException) { r.Failed.Add(from + " — 권한이 없어요"); return; }
+            foreach (string k in kids)
+            {
+                string dest = FreeName(Path.Combine(to, Path.GetFileName(k)), "");
+                try
+                {
+                    bool dir = Directory.Exists(k);
+                    if (dir && Fs.IsLink(k)) continue;
+                    string bad = Guard.WhyNot(env, k);
+                    if (bad != null) { r.Failed.Add(k + " — " + bad); continue; }
+                    Directory.CreateDirectory(to);
+                    File.AppendAllText(Path.Combine(session, ListName), id + "\t" + dest + "\t" + k + "\r\n", new UTF8Encoding(false));
+                    if (!dir) { File.Move(k, dest); r.Moved++; continue; }
+                    try { Directory.Move(k, dest); r.Moved++; }
+                    catch (IOException) { if (depth < 8) MoveInside(id, session, k, dest, r, depth + 1); else r.Failed.Add(k + " — 쓰이는 중이에요"); }
+                }
+                catch (IOException x) { r.Failed.Add(k + " — " + x.Message); if (!env.IsPractice) Log.Write("  못 옮김: " + Path.GetFileName(k) + " — " + x.Message); }
+                catch (UnauthorizedAccessException) { r.Failed.Add(k + " — 권한이 없어요"); }
+            }
+        }
+
         string RootFor(string path)
         {
             if (env.IsPractice || Fs.Same(Path.GetPathRoot(Fs.Norm(path)), Path.GetPathRoot(Fs.Norm(env.VaultHome)))) return env.VaultHome;
@@ -1094,8 +1121,24 @@ namespace PcClean
                         if (!r.Sessions.Contains(session)) r.Sessions.Add(session);
                         // 옮기기 전에 먼저 적어요. 도중에 꺼져도 되돌릴 수 있어요.
                         File.AppendAllText(Path.Combine(session, ListName), t.Id + "\t" + to + "\t" + p + "\r\n", new UTF8Encoding(false));
-                        if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to);
-                        r.Moved++;
+                        if (Directory.Exists(p))
+                        {
+                            bool whole = true;
+                            try { Directory.Move(p, to); }
+                            catch (IOException) { whole = false; }
+                            catch (UnauthorizedAccessException) { whole = false; }
+                            if (!whole)
+                            {
+                                // 폴더가 열려 있거나(탐색기 창, 메신저) 쓰이는 중이면 통째로는 못 옮겨요.
+                                // 그럴 때는 폴더는 남기고 안에 든 것을 하나씩 옮겨요.
+                                if (!env.IsPractice) Log.Write("  폴더가 쓰이는 중이라 안에 든 것을 하나씩 옮겨요");
+                                int before = r.Moved;
+                                MoveInside(t.Id, session, p, FreeName(to + " 안", ""), r, 0);
+                                if (r.Moved == before) r.Failed.Add(p + " — 폴더가 열려 있어요. 창과 프로그램을 닫고 다시 해 주세요");
+                            }
+                            else r.Moved++;
+                        }
+                        else { File.Move(p, to); r.Moved++; }
                     }
                     catch (IOException x) { r.Failed.Add(p + " — " + x.Message); if (!env.IsPractice) Log.Write("  못 옮김: " + x.Message); }
                     catch (UnauthorizedAccessException) { r.Failed.Add(p + " — 권한이 없어요 (관리자에게 부탁해요)"); if (!env.IsPractice) Log.Write("  못 옮김: 권한 없음"); }

@@ -111,6 +111,19 @@ public static class RealRun
         Ok(back.Failed.Count == 0 && mine.All(File.Exists) && File.Exists(hidden) && v.Sessions().Count == 0, "모두 제자리로 되돌린다");
         Ok((File.GetAttributes(hidden) & FileAttributes.ReadOnly) != 0, "되돌린 파일의 속성이 그대로다");
 
+        // 폴더 안의 파일이 열려 있어 통째로 못 옮길 때: 폴더는 남기고 안에 든 것을 하나씩 옮겨요.
+        string busy = J(e.Documents, "받은 파일 시험-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+        string inA = J(busy, "Received Files", "하나.hwp"), inB = J(busy, "Received Files", "둘.pdf"), inC = J(busy, "Received Files", "열림.xlsx");
+        Directory.CreateDirectory(J(busy, "Received Files")); Put(inA); Put(inB); Put(inC);
+        Target bt = new Target(); bt.Id = "busy"; bt.Title = "받은 파일 시험"; bt.Folder = "받은 파일 시험"; bt.Paths.Add(busy);
+        MoveResult bm;
+        using (FileStream hold2 = new FileStream(inC, FileMode.Open, FileAccess.Read, FileShare.Read))
+            bm = v.Move(new[] { bt }, null);
+        Ok(!File.Exists(inA) && !File.Exists(inB) && File.Exists(inC) && bm.Moved == 2 && bm.Failed.Count == 1, "쓰이는 폴더는 안에 든 것을 하나씩 모은다: 옮김 " + bm.Moved + " 못 함 " + string.Join(" / ", bm.Failed.ToArray()));
+        MoveResult bb = v.Restore(v.Sessions()[0]);
+        Ok(bb.Failed.Count == 0 && File.Exists(inA) && File.Exists(inB) && v.Sessions().Count == 0 && !Directory.Exists(busy + " (되돌림 1)"), "하나씩 모은 것도 제자리로 돌아온다");
+        Directory.Delete(busy, true);
+
         // 기능을 하나씩 따로 돌리기: 바탕화면만 모으면 문서는 그대로예요. 모을 폴더도 바꿔 봐요.
         File.Delete(locked);
         string box = J(e.Home, "정리함-" + Guid.NewGuid().ToString("N").Substring(0, 6)); Directory.CreateDirectory(box);
