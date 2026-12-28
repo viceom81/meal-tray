@@ -41,6 +41,11 @@ public static class SelfTest
         Ok(T(all, "gpki").Paths.Count == 2, "GPKI 는 인증서 파일만");
         Ok(T(all, "npki").Paths.Count == 1, "NPKI 는 USER 안쪽만");
         Ok(!T(all, "documents").Paths.Any(p => p.Contains("카카오톡") || p.Contains("CoolMessenger")), "메신저 폴더는 문서와 따로");
+        Ok(all.Count(t => t.IsCert) == 3 && all.Where(t => t.IsCert).All(t => !t.Recommended && t.Note.Contains("로그인할 수 없어요")), "인증서는 처음에 꺼 두고 까닭을 알린다");
+        Ok(T(all, "certs").Paths.Count == 1 && !T(all, "documents").Paths.Any(p => p.Contains("인증서")), "문서에 둔 인증서도 문서에 딸려 가지 않는다");
+        Ok(T(all, "certs").Paths.All(Certs.Looks) && !Certs.Looks(J(e.Desktop, "발표.key")) && Certs.Looks("x/001가나다001_env.key") && Certs.Looks("a.pfx"), "따로 둔 인증서를 알아본다");
+        Ok(Certs.Owner("x/001가나다002_sig.cer") == "가나다" && Certs.Owner("x/cn=라마바()0012345,ou=ABC,o=yessign,c=kr") == "라마바" && Certs.Owner("a.pfx") == "", "인증서 주인을 알아본다");
+        Ok(Certs.Owners(new[] { "001가나다001_sig.cer", "001가나다001_sig.key", "002라마바001_env.cer" }) == "가나다, 라마바", "여러 사람 것이 섞여도 이름을 모두 보여 준다");
         Ok(!T(all, "links").Recommended, "바로가기는 추천하지 않는다");
 
         // 2. 모두 옮기면 비고, 남길 것은 남아요

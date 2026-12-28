@@ -19,10 +19,10 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.5";
+        public const string Version = "2.6";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.5 살펴보기판";
+        public const string Version = "2.6 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -542,6 +542,7 @@ namespace PcClean
         public bool Personal;                 // 바탕화면·문서처럼 클라우드와 이어질 수 있는 곳
         public string[] CloseApps = new string[0];
         public string CloseHint;
+        public bool IsCert { get { return Group == Certs.Group; } }
         public List<string> Paths = new List<string>();
         public long Size;
         public int Files;
@@ -658,6 +659,59 @@ namespace PcClean
             }
             catch (IOException) { failed.Add(p); }
             catch (UnauthorizedAccessException) { failed.Add(p); }
+        }
+    }
+
+    // 인증서. 옮기면 업무포털 같은 곳에 로그인할 수 없어서, 사람이 직접 켤 때만 모아요.
+    public static class Certs
+    {
+        public const string Group = "1. 인증서";
+        public const string LooseId = "certs";
+        public const string Warn = "처음에는 꺼 두었어요. 모으면 이 컴퓨터에서 업무포털 등에 인증서로 로그인할 수 없어요.";
+        static readonly string[] Ext = { ".cer", ".der", ".pfx", ".p12", ".cert" };
+
+        // 따로 둔 인증서로 보이나요? 폴더는 이름으로, 파일은 확장자로 봐요.
+        public static bool Looks(string p)
+        {
+            string name = Path.GetFileName(p);
+            if (Directory.Exists(p))
+                return name.IndexOf("인증서", StringComparison.Ordinal) >= 0
+                    || new[] { "GPKI", "EPKI", "NPKI" }.Contains(name, StringComparer.OrdinalIgnoreCase);
+            string x = Path.GetExtension(p).ToLowerInvariant();
+            if (Ext.Contains(x)) return true;
+            // .key 는 발표 자료(키노트)이기도 해서 인증서 이름꼴일 때만
+            return x == ".key" && (name.EndsWith("_sig.key", StringComparison.OrdinalIgnoreCase) || name.EndsWith("_env.key", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("signPri.key", StringComparison.OrdinalIgnoreCase) || name.Equals("kmPri.key", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // 이름에서 주인을 알아내요. 「123홍길동001_sig.cer」, 「cn=홍길동()0012…,ou=…」 → 홍길동. 모르면 빈 글자.
+        public static string Owner(string p)
+        {
+            string n = Path.GetFileName(p);
+            if (n.StartsWith("cn=", StringComparison.OrdinalIgnoreCase)) n = n.Substring(3).Split('(', ',')[0];
+            else
+            {
+                string x = Path.GetExtension(n).ToLowerInvariant();
+                if (x != ".cer" && x != ".key") return "";
+                n = Path.GetFileNameWithoutExtension(n);
+                if (!n.EndsWith("_sig", StringComparison.OrdinalIgnoreCase) && !n.EndsWith("_env", StringComparison.OrdinalIgnoreCase)) return "";
+                n = n.Substring(0, n.Length - 4);
+            }
+            return n.Trim("0123456789 ._-".ToCharArray());
+        }
+
+        public static string Owners(IEnumerable<string> paths)
+        {
+            string[] who = paths.Select(delegate(string p) { return Owner(p); }).Where(delegate(string w) { return w.Length > 0; }).Distinct().OrderBy(delegate(string w) { return w; }, StringComparer.Ordinal).ToArray();
+            return string.Join(", ", who.Take(8).ToArray()) + (who.Length > 8 ? " 등 " + who.Length + "명" : "");
+        }
+
+        // 모아 둔 인증서 폴더에 누구 것이 들어 있는지. 2.5까지 모은 것(사람별로 안 나뉜 것)도 알아봐요.
+        public static string OwnersIn(string dir)
+        {
+            try { return Owners(Directory.GetFileSystemEntries(dir).Concat(Directory.GetDirectories(dir).SelectMany(delegate(string d) { return Directory.GetFileSystemEntries(d); }))); }
+            catch (IOException) { return ""; }
+            catch (UnauthorizedAccessException) { return ""; }
         }
     }
 
@@ -791,15 +845,19 @@ namespace PcClean
             List<Target> all = res.Targets;
             List<string> records = DriveMarks.Records(e);
 
-            Target gpki = New(all, "gpki", "1. 인증서", "GPKI·EPKI 인증서(행정·교육)", true, "다른 곳에 옮겨 두었는지 꼭 확인해요.");
+            Target gpki = New(all, "gpki", "1. 인증서", "GPKI·EPKI 인증서(행정·교육)", false, Certs.Warn);
             gpki.Folder = "GPKI 인증서";
             foreach (string root in new[] { "GPKI", "EPKI" })
                 CollectCerts(gpki, Path.Combine(e.SystemRoot, root));
 
-            Target npki = New(all, "npki", "1. 인증서", "NPKI 공동인증서(은행 등)", true, "인증서 가운데 개인 것(USER 폴더)만 골라요.");
+            Target npki = New(all, "npki", "1. 인증서", "NPKI 공동인증서(은행 등)", false, Certs.Warn);
             npki.Folder = "NPKI 인증서";
             foreach (string b in new[] { e.LocalLow, e.ProgramFiles, e.ProgramFilesX86 })
                 CollectNpki(npki, Path.Combine(b, "NPKI"));
+
+            // 바탕화면·문서 따위에 따로 둔 인증서. 내 파일에 딸려 가지 않게 여기로 빼 놓아요(AddPersonal).
+            Target loose = New(all, Certs.LooseId, Certs.Group, "바탕화면·문서 등에 따로 둔 인증서", false, Certs.Warn);
+            loose.Personal = true; loose.Folder = "따로 둔 인증서";
 
             string kakaoFiles = Path.Combine(e.Documents, "카카오톡 받은 파일");
             string coolFiles = Path.Combine(e.Documents, "CoolMessenger Files");
@@ -865,6 +923,12 @@ namespace PcClean
             }
 
             all.RemoveAll(delegate(Target t) { return t.Paths.Count == 0; });
+            foreach (Target t in all)
+                if (t.IsCert)
+                {
+                    string who = Certs.Owners(t.Paths);
+                    if (who.Length > 0) t.Note = "누구 것: " + who + "\n" + t.Note;
+                }
             int seen = 0;
             Steps = all.Count; Step = 0;
             foreach (Target t in all)
@@ -1033,6 +1097,9 @@ namespace PcClean
             string why = Guard.WhyNot(e, p);
             if (why == null && Directory.Exists(p) && (DriveMarks.Mentioned(records, p, false) || DriveMarks.Inside(p))) why = DriveWhy;
             if (why != null) { res.Skipped.Add(name + why); return; }
+            // 인증서는 내 파일과 함께 가지 않아요. 직접 켤 때만 모으는 줄로 보내요.
+            if (Certs.Looks(p))
+                foreach (Target c in res.Targets) if (c.Id == Certs.LooseId) t = c;
             t.Paths.Add(p);
         }
 
@@ -1147,7 +1214,7 @@ namespace PcClean
                 if (!env.IsPractice) Log.Write("모으는 중: " + t.Folder + " (" + t.Paths.Count + "개)");
                 foreach (string p in t.Paths)
                 {
-                    if (!env.IsPractice) Log.Write("  옮김: " + t.Folder + " › " + Path.GetFileName(p));
+                    if (!env.IsPractice) Log.Write("  옮김: " + t.Folder + (t.IsCert ? "" : " › " + Path.GetFileName(p)));
                     string bad;
                     try { bad = Guard.WhyNot(env, p); }
                     catch (Exception x) { bad = x.Message; Log.Write("  오류: " + x); }
@@ -1155,7 +1222,9 @@ namespace PcClean
                     if (!Fs.Exists(p)) continue;
                     string session = Path.Combine(RootFor(p), stamp);
                     // 내 파일은 종류별 폴더(한글 문서, 엑셀, 사진 …)에, 폴더째인 것은 「폴더」 아래 원래 자리 이름으로 모아요.
-                    string slot = !t.Personal ? Path.Combine(session, t.Folder)
+                    // 인증서는 사람마다 폴더를 나눠서 누구 것인지 알아볼 수 있게 해요.
+                    string slot = t.IsCert ? Path.Combine(session, t.Folder, Certs.Owner(p))
+                        : !t.Personal ? Path.Combine(session, t.Folder)
                         : Directory.Exists(p) ? Path.Combine(session, Kinds.FolderSlot, t.Folder)
                         : Path.Combine(session, Kinds.Of(p));
                     string to = FreeName(Path.Combine(slot, Path.GetFileName(Fs.Norm(p))), "");
@@ -1502,6 +1571,7 @@ namespace PcClean
             Put(e.LocalLow, "NPKI/yessign/ca.der", 1100);
             Put(root, "GPKI/Certificate/class2/연습_sig.cer", 1200);
             Put(root, "GPKI/Certificate/class2/연습_sig.key", 1300);
+            Put(e.Documents, "인증서 백업/001연습선생님001_sig.cer", 1200);
             Put(root, "GPKI/gpkiapi.conf", 300);
             Put(e.Windows, "System32/kernel.txt", 100);
             Put(e.ProgramFiles, "Hnc/hwp.txt", 100);

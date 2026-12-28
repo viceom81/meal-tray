@@ -310,6 +310,7 @@ namespace PcClean
 
             string[][] todo = {
                 new[] { "모음 폴더를 옮기거나 지우기", "「모아 둔 폴더」에서 열어 보고, 가져갈 것은 옮긴 뒤 직접 지워요." },
+                new[] { "컴퓨터를 넘긴다면 인증서도 챙기기", "인증서는 저절로 모으지 않아요. USB에 복사한 뒤 「골라서 모으기」에서 직접 켜요." },
                 new[] { "윈도우에서 내 계정 연결 끊기", "설정 → 계정에서 내 이메일·학교 계정을 지워요." },
                 new[] { "한글·오피스에서 로그아웃하기", "프로그램을 열고 오른쪽 위 내 이름을 눌러요." },
                 new[] { "휴지통 비우기", "정리하기 전에 지운 파일이 아직 남아 있어요." },
@@ -518,11 +519,12 @@ namespace PcClean
                 {
                     PickRow r = new PickRow();
                     r.T = t; r.Title = t.Title; r.CanPick = t.Blocked == null || t.Closable; r.CanRun = r.CanPick && CanGather;
-                    r.Note = t.Closable ? "지금 켜져 있어요. 모을 때 닫고 나서 모아요.\n" + t.Note : t.Blocked ?? t.Note; r.NoteBrush = t.Blocked == null || t.Closable ? Soft : Warn;
+                    r.Note = t.Closable ? "지금 켜져 있어요. 모을 때 닫고 나서 모아요.\n" + t.Note : t.Blocked ?? t.Note; r.NoteBrush = t.IsCert || (t.Blocked != null && !t.Closable) ? Warn : Soft;
                     r.SizeText = Fs.Pretty(t.Size) + (t.More ? " 넘게" : "");
                     r.Sep = pg.Rows.Count == 0 ? NoLine : Line;
                     r.On = t.Recommended;
-                    r.Changed = UpdateBar;
+                    PickRow rr = r;
+                    r.Changed = delegate { if (rr.On && rr.T.IsCert) WarnCert(); UpdateBar(); };
                     pg.Rows.Add(r); rows.Add(r);
                 }
                 groups.Add(pg);
@@ -538,6 +540,19 @@ namespace PcClean
                   + "\n하나씩 「이것만 모으기」를 누르거나, 켜 둔 것을 아래 단추로 한 번에 모아요.";
             UpdateBar();
         }
+
+        // 인증서를 켜면 한 번 알려요.
+        bool certWarned;
+        void WarnCert()
+        {
+            if (certWarned) return;
+            certWarned = true;
+            Tell("인증서도 모을까요?", CertText + "\n\n이 컴퓨터를 계속 쓴다면 다시 꺼 주세요.\n컴퓨터를 넘길 때만 켜고, USB 등에 먼저 복사해 두세요.");
+        }
+        const string CertText = "인증서를 모으면 이 컴퓨터에서 업무포털 같은 곳에 인증서로 로그인할 수 없어요. 제자리로 되돌리면 다시 돼요.";
+
+        public void TurnOn(string id) { rows.First(delegate(PickRow x) { return x.T.Id == id; }).On = true; }
+        public bool IsOn(string id) { return rows.Any(delegate(PickRow x) { return x.T.Id == id && x.On; }); }
 
         void ShowScanning(bool on)
         {
@@ -701,7 +716,7 @@ namespace PcClean
             if (c.Count == 0) return;
             string[] open = c.Where(delegate(Target t) { return t.Closable; }).Select(delegate(Target t) { return t.Folder; }).ToArray();
             string closing = open.Length == 0 ? "" : "\n\n켜져 있는 프로그램은 닫고 나서 모아요: " + string.Join(", ", open) + "\n쓰던 글이 있으면 먼저 저장해 주세요.";
-            Ask(what + "을(를) 모을까요?", "여기로 옮겨요.\n" + env.VaultHome + closing + "\n\n지우지 않아요. 「모아 둔 폴더」에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
+            Ask(what + "을(를) 모을까요?", (c.Any(delegate(Target t) { return t.IsCert; }) ? CertText + "\n\n" : "") + "여기로 옮겨요.\n" + env.VaultHome + closing + "\n\n지우지 않아요. 「모아 둔 폴더」에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
             {
                 if (!practice) Log.Write("모으기 시작: " + what + " → " + (Fs.Same(env.VaultHome, env.DefaultVault) ? "처음 자리" : "바꾼 자리"));
                 Work("모으는 중이에요", delegate { return vault.Move(c, delegate(string title) { Dispatcher.BeginInvoke(new Action(delegate { El<TextBlock>("BusyText").Text = "모으는 중이에요\n" + title; })); }, true); }, delegate(object o)
@@ -739,7 +754,11 @@ namespace PcClean
                 BoxRow r = new BoxRow();
                 r.Where = s; r.Title = When(System.IO.Path.GetFileName(s)) + "에 모은 것";
                 r.Info = "크기를 세는 중이에요";
-                try { r.Inside = string.Join(" · ", Directory.GetDirectories(s).Select(delegate(string d) { return System.IO.Path.GetFileName(d); }).ToArray()); }
+                try { r.Inside = string.Join(" · ", Directory.GetDirectories(s).Select(delegate(string d)
+                {
+                    string n = System.IO.Path.GetFileName(d), who = n.EndsWith("인증서") ? Certs.OwnersIn(d) : "";
+                    return who.Length > 0 ? n + " (" + who + ")" : n;
+                }).ToArray()); }
                 catch (IOException) { r.Inside = ""; }
                 catch (UnauthorizedAccessException) { r.Inside = ""; }
                 list.Add(r);

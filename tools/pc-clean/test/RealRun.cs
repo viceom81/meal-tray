@@ -90,7 +90,8 @@ public static class RealRun
             foreach (Target t in res.Targets) Console.WriteLine("  " + t.Id + "  " + t.Paths.Count + "개  " + Fs.Pretty(t.Size) + (t.Blocked != null ? "  막힘: " + t.Blocked : ""));
             foreach (string s in res.Skipped) Console.WriteLine("  남김: " + s);
             Ok(res.Skipped.Count(s => s.Contains("드라이브")) >= 2 && res.Skipped.Any(s => s.Contains("연결 폴더")), "드라이브 폴더와 연결 폴더를 남긴다고 알려 준다");
-            List<Target> pick = res.Targets.Where(t => t.Recommended && t.Blocked == null).ToList();
+            List<Target> pick = res.Targets.Where(t => (t.Recommended || t.IsCert) && t.Blocked == null).ToList();
+            Ok(res.Targets.Where(t => t.IsCert).Count() >= 2 && res.Targets.Where(t => t.IsCert).All(t => !t.Recommended), "인증서는 처음에 꺼져 있다");
             MoveResult m = v.Move(pick, null);
             foreach (string f in m.Failed) Console.WriteLine("  못 함: " + f);
             Ok(m.Stopped == null, "멈추지 않는다: " + m.Stopped);
@@ -103,7 +104,7 @@ public static class RealRun
         }
         Ok(v.Sessions().Count == 1, "모음 폴더 하나");
         string session = v.Sessions()[0];
-        Ok(File.Exists(J(session, "한글 문서", "회의록.hwpx")) && File.Exists(J(session, "GPKI 인증서", "시험_sig.cer")), "모음 폴더 안이 알아보기 쉽다");
+        Ok(File.Exists(J(session, "한글 문서", "회의록.hwpx")) && File.Exists(J(session, "GPKI 인증서", "시험", "시험_sig.cer")), "모음 폴더 안이 알아보기 쉽다");
         Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(x => !x.Contains("학기말정리_모음")), "모음 폴더는 다시 찾지 않는다");
 
         MoveResult back = v.Restore(session);
@@ -137,7 +138,7 @@ public static class RealRun
         res = Scanner.Scan(e, null);
         Ok(res.Targets.All(t => t.Id != "desktop" || t.Paths.All(x => !x.Contains("회의록"))) && res.Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, box) && !Fs.IsUnder(box, x)), "다시 찾으면 모은 것과 모음 폴더는 안 나온다");
         System.Threading.Thread.Sleep(50);
-        MoveResult m2 = v.Move(res.Targets.Where(t => t.Recommended && t.Blocked == null), null);
+        MoveResult m2 = v.Move(res.Targets.Where(t => (t.Recommended || t.IsCert) && t.Blocked == null), null);
         foreach (string f in m2.Failed) Console.WriteLine("  못 함: " + f);
         Ok(m2.Failed.Count == 0 && mine.All(f => !File.Exists(f)) && v.Sessions().Count == 2, "남은 것을 묶음으로 모은다: 모음 " + v.Sessions().Count);
         Ok(stay.All(File.Exists) && File.Exists(J(target, "소중.txt")) && Directory.Exists(e.Windows) && Directory.Exists(e.Desktop), "남길 것은 남는다");

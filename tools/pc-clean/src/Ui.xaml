@@ -351,7 +351,7 @@
           <StackPanel>
             <CheckBox x:Name="C1" Style="{StaticResource Round}"><TextBlock TextWrapping="Wrap" FontSize="15" Text="다음 선생님께 넘길 업무 자료는 이미 넘겼어요"/></CheckBox>
             <Border Height="1" Background="#F0F0F3"/>
-            <CheckBox x:Name="C2" Style="{StaticResource Round}"><TextBlock TextWrapping="Wrap" FontSize="15" Text="인증서와 필요한 쪽지·파일은 다른 곳에 옮겨 두었어요"/></CheckBox>
+            <CheckBox x:Name="C2" Style="{StaticResource Round}"><TextBlock TextWrapping="Wrap" FontSize="15" Text="필요한 쪽지와 파일은 다른 곳에 옮겨 두었어요 (인증서는 직접 켤 때만 모아요)"/></CheckBox>
             <Border Height="1" Background="#F0F0F3"/>
             <CheckBox x:Name="C3" Style="{StaticResource Round}"><TextBlock TextWrapping="Wrap" FontSize="15" Text="구글 드라이브에 아직 올라가는 중인 파일이 없어요"/></CheckBox>
           </StackPanel>
