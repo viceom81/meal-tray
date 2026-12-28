@@ -8,6 +8,10 @@
 - 새 학교: `weather/schools/index.json` 에 학교가 늘면 자동으로 칸/칩이 생겨요(코드 수정 없음).
 - 시험: `node hub/test/structure.test.mjs` · `python3 hub/test/structure.pw.py [캡처폴더]`
 
+## 어디에 있나 (hub/#/where)
+
+자료마다 화면 · 처리하는 곳 · 저장하는 곳을 보여 주는 손으로 적은 지도예요(점검 결과 아님). 서버나 저장 위치를 바꾸면 `hub/js/where-view.js` 의 `ROWS` 를 같이 고쳐요.
+
 ## 학교 × 창고 연결 — 지금 읽는 값과 앞으로의 제안
 지금은 쓰기 없이 프로필에서 읽을 수 있는 값만 써요: `servers.galleryBase`(에이랩), `trayPhotos.base`(급식 사진). 정문 프로필에는 급식 사진 쪽 값이 없어 「확인 못 함」으로 보여요.
 제안(앞으로): 각 학교 프로필에 `"packs": ["alab", "meal-photos"]` 처럼 연결할 창고 id 목록을 적어요. packs 가 있으면 그것이 우선이라 확실해지고, 연결 안 한 창고는 「연결 안 함」(선 없음)이 돼요. 연결을 바꾸는 화면은 만들지 않았고(읽기 전용), 바꿀 때는 프로필을 고쳐 커밋해요.

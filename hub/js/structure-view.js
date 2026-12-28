@@ -38,7 +38,7 @@
 
   /* ───── 보기 전환(종합 점검 화면에서도 같이 써요) ───── */
   function switcher(cur) {
-    var it = [['list', '#/health', '목록'], ['map', '#/structure', '구조도'], ['matrix', '#/structure/matrix', '연결표'], ['data', '#/datacheck', '공공데이터']];
+    var it = [['list', '#/health', '목록'], ['map', '#/structure', '구조도'], ['matrix', '#/structure/matrix', '연결표'], ['data', '#/datacheck', '공공데이터'], ['where', '#/where', '어디에 있나']];
     return '<nav class="vsw" aria-label="보기 고르기">' + it.map(function (x) { return '<a href="' + x[1] + '" class="' + (x[0] === cur ? 'on' : '') + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[2] + '</a>'; }).join('') + '</nav>';
   }
 

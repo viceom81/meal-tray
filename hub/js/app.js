@@ -49,6 +49,7 @@
     if (p[0] === 'health') return { name: 'health' };
     if (p[0] === 'structure') return { name: 'structure', matrix: p[1] === 'matrix' };
     if (p[0] === 'datacheck') return { name: 'datacheck' };
+    if (p[0] === 'where') return { name: 'where' };
     if (p[0] === 'about') return { name: 'about' };
     return { name: 'home' };
   }
@@ -151,7 +152,7 @@
     S.route = parseRoute();
     var r = S.route;
     if (r.name === 'home' && String(location.hash || '').replace(/^#\/?/, '') && g.history && g.history.replaceState) { try { g.history.replaceState(null, '', '#/'); } catch (e) {} }
-    var nav = r.name === 'school' ? 'home' : (r.name === 'structure' || r.name === 'datacheck') ? 'health' : r.name;
+    var nav = r.name === 'school' ? 'home' : (r.name === 'structure' || r.name === 'datacheck' || r.name === 'where') ? 'health' : r.name;
     var items = document.querySelectorAll('[data-nav]');
     for (var i = 0; i < items.length; i++) { var on = items[i].getAttribute('data-nav') === nav; items[i].classList.toggle('on', on); if (on) items[i].setAttribute('aria-current', 'page'); else items[i].removeAttribute('aria-current'); }
     var pill = $('srvPill');
@@ -169,6 +170,7 @@
     else if (r.name === 'health') html = g.JMHubHealthView ? g.JMHubHealthView.html(healthDeps()) : '';
     else if (r.name === 'structure') html = g.JMHubStructureView ? g.JMHubStructureView.html(healthDeps()) : '';
     else if (r.name === 'datacheck') html = g.JMHubDataCheckView ? g.JMHubDataCheckView.html(healthDeps()) : '';
+    else if (r.name === 'where') html = g.JMHubWhereView ? g.JMHubWhereView.html() : '';
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
     document.title = (r.name === 'school' ? shortOf(r.id) + ' · ' : '') + '지구별 LAB 통합 관리';
