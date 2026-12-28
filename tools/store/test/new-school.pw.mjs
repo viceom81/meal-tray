@@ -80,6 +80,25 @@ await t.goto(url(home) + '/setup/'); await t.click('#nav button:nth-child(2)'); 
 await t.goto(url(home) + '/'); await board(T); check(await first1() === '09:05 ok', '다시 열어도 그대로이고 또 묻지 않는다');
 await t.goto(url(home) + '/setup/'); await t.click('#nav button:nth-child(2)'); await t.click('#q-startd'); await t.click('#nav button:nth-child(6)'); await t.click('#save'); await t.goto(url(home) + '/'); await board(T); check(await first1() === '09:00 ok', '학교 설정에서 다시 고치면 그것이 상황판에 나온다');
 
+// 종 시간 화면의 단추를 하나도 빠짐없이 진짜 마우스로 눌러, 누를 때마다 눈에 보이게 바뀌는지(이미 골라진 것만 빼고)
+await t.goto(url(home) + '/setup/'); await t.click('#nav button:nth-child(2)');
+const look = () => t.evaluate(() => document.getElementById('step').innerHTML + document.getElementById('bside').innerHTML + document.getElementById('nav').innerHTML);
+const on = (g, k) => t.getAttribute('#gr' + (g - 1) + (k - 1), 'aria-pressed'); let pressed = 0; const dead = [];
+for (const start of ['all', 'w2', 'w3', 'own']) {
+  await t.click('#w-' + start); if (start === 'own') await t.click('#more');
+  for (const id of await t.$$eval('#step button, #bside button', (a) => a.map((x) => x.id))) {
+    const b1 = t.locator('[id="' + id + '"]'); if (!id) dead.push(start + ' 이름 없는 단추'); if (!id || !await b1.count() || await b1.isDisabled() || (/^(w-|s\d|rm)/.test(id) && await b1.getAttribute('aria-pressed') === 'true')) continue;
+    const was = await look(); await b1.click({ timeout: 3000 }).catch(() => dead.push(start + ' ' + id + ' 못 누름')); pressed++; if (await look() === was) dead.push(start + ' ' + id);
+    if (/^o-/.test(id)) for (const x of ['tfrom-5', 'tfrom-1', 'tfrom1', 'tfrom5', 'tto-5', 'tto-1', 'tto1', 'tto5']) { const w = await look(); await t.click('#' + x); pressed++; if (await look() === w) dead.push(start + ' ' + id + ' ' + x); }
+    if (await t.locator('#w-' + start).getAttribute('aria-pressed') !== 'true') await t.click('#w-' + start);
+  }
+}
+check(pressed > 200 && !dead.length, '단추 ' + pressed + '번을 눌러 모두 바뀐다 ' + dead.join(' / '));
+await t.reload(); await t.click('#nav button:nth-child(2)'); await t.click('#w-w3'); await t.click('#w-own'); await t.click('#gr00'); check(await on(1, 1) === 'false' && await on(1, 2) === 'true', '켜진 칸을 누르면 꺼지고 다른 종이 켜진다'); await shot(t, '4_직접나누기');
+await t.click('#gr01'); check(await on(1, 1) === 'true' && await on(1, 2) === 'false', '다시 누르면 돌아온다'); await t.click('#gr31'); await t.click('#gr31'); await t.click('#gr30'); check(await on(4, 1) === 'true' && await on(4, 2) === 'false', '아무 칸이나 눌러도 켜졌다 꺼졌다 한다');
+await t.click('#more'); await t.click('#gr52'); await t.click('#nav button:nth-child(6)'); await t.click('#save'); await t.waitForSelector('#url'); await t.reload(); await t.click('#nav button:nth-child(2)'); check(await on(6, 3) === 'true' && await on(1, 1) === 'true' && await on(5, 2) === 'true', '저장하고 다시 열어도 나눈 학년이 그대로다');
+await t.click('#w-w2'); await t.click('#nav button:nth-child(6)'); await t.click('#save'); await t.goto(url(home) + '/'); await board(T);
+
 // ③ 다른 기기: 선생님이 복사한 주소를 열면 설정 없이 똑같이
 const O = await device(); await O.p.goto(second); check(same(await board(O)), '다른 기기에서 주소만 열면 똑같이 맞춰진다');
 // ④ 통합 관리에서 건물을 바꾼 새 주소: 건물만 바뀌고 선생님이 정한 종·교실은 그대로

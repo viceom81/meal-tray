@@ -75,16 +75,16 @@
     bellRows: function (b) {
       return S.bellLines(b).filter(function (r) { return r.k; }).map(function (r) { var o = { from: hhmm(r.from), to: hhmm(r.to), label: r.label }; if (r.k === 'a') o.kind = 'arrive'; if (r.k === 'l') o.kind = 'lunch'; return o; });
     },
-    /** 시각 하나 고치기: k 줄의 from/to 를 d 분만큼. 뒤 시간도 같이 밀려요 */
+    /** 시각 하나 고치기: k 줄의 from/to 를 d 분만큼. 뒤 시간도 같이 밀려요. 시작을 앞당길 때 쉬는 시간이 모자라면 바로 앞 시간이 그만큼 짧아져요 */
     bellShift: function (b, k, f, d) {
-      var o = clone(b), i = +k.slice(1);
+      var o = clone(b), i = +k.slice(1), rest = function (g) { var v = g + d, over = Math.min(0, v); if (over) { if (k !== 'l' && o.after === i) o.lunch += over; else o.len[(k === 'l' ? o.after : i) - 1] += over; } return Math.max(0, v); };
       if (k === 'a') { if (f === 'from') o.arrive += d; else o.start += d; }
-      else if (k === 'l') { if (f === 'to') o.lunch += d; else o.pre += d; }
-      else if (f === 'to') o.len[i] += d; else if (!i) o.start += d; else if (o.after === i) o.post += d; else o.gap[i - 1] += d;
+      else if (k === 'l') { if (f === 'to') o.lunch += d; else o.pre = rest(o.pre); }
+      else if (f === 'to') o.len[i] += d; else if (!i) o.start += d; else if (o.after === i) o.post = rest(o.post); else o.gap[i - 1] = rest(o.gap[i - 1]);
       return o;
     },
     /** 쉬는 시간 하나 고치기 */
-    bellGap: function (b, k, d) { var o = clone(b); if (k === 'pre' || k === 'post') o[k] += d; else o.gap[+k] += d; return o; },
+    bellGap: function (b, k, d) { var o = clone(b); if (k === 'pre' || k === 'post') o[k] = Math.max(0, o[k] + d); else o.gap[+k] = Math.max(0, o.gap[+k] + d); return o; },
     /** 빠르게 맞추기 한 칸. 하나씩 손으로 맞춘 다른 값은 그대로 남아요 */
     bellQuick: function (b, k, v) {
       var o = clone(b), was = S.bellUsual(b), swap = function (a, x) { return a.map(function (y) { return y === x ? v : y; }); };
