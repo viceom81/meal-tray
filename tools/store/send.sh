@@ -48,7 +48,7 @@ fi
 project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 
-# 학교 집: 올라가 있는 것과 다를 때만 올려요. houses <all|next>
+# 학교 집: 올라가 있는 것과 다를 때만 올려요. houses <all|next|now>
 houses() {
   local h id rest site ring
   for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site+':'+(m.RINGS[h.id]||'now')).join(' ')))"); do
@@ -101,4 +101,5 @@ node tools/store/build.mjs front "$WORK/site" --now "$NOW" --next "$NEXT" --prev
 upload "$WORK/site" "$STORE"
 node tools/store/check-live.mjs "$STORE_URL" --now "$NOW" --next "$NEXT" # 올라간 주소를 진짜로 열어 봐요. 안 맞으면 빨간불
 [ "$WHAT" = "시범에 보내기" ] && houses next
+[ "$WHAT" = "모두에게 보내기" ] && houses now # 여러 특수학급이 같이 쓰는 집도 달라졌으면 같이 올려요
 echo "- 창고: $STORE_URL · 모두 ${NOW:0:7} · 시범 ${NEXT:0:7}" >> "$GITHUB_STEP_SUMMARY"

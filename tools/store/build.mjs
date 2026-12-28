@@ -102,7 +102,7 @@ if (mode === 'house') {
   if (!c) die('설정 카드가 없는 학교예요: ' + houseId);
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
-  const kit = c.practice ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 연습용 학교만: 학교 설정 창
+  const kit = c.practice || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
   const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
     .replace('{{core}}', () => (kit ? '<script src="setup-core.js"></script>\n' : '')).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
   write('index.html', fill('house.html'));
@@ -133,6 +133,8 @@ const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|
 const PATCH = {
   'weather/js/tray-link.js': [["'<span>정이·무니를 누르고", "'<span>「메뉴」를 누르고"]],
   'weather/js/hangul-domains.js': [[/item\('정이', 'school'.*?item\('무니', 'school', \{.*?\}\),/s, ''], [/,\s*item\('서울정문학교', 'school', \{.*?\}\)/s, '']],
+  // 처음 설정에서 종 시간을 확인한 학교에는 「시정표 확인하기」를 또 묻지 않아요
+  'weather/js/bell-set.js': [["(!x.set ? 'none' :", "(!x.set ? (S.get('bell.checked', false) ? 'ok' : 'none') :"]],
   'weather/js/dayopen.js': [['그 시각에 정이·무니 위', '그 시각에 「메뉴」 위']],
   'timetable/js/sheets.js': [[/\$\{level === 'easy' \? `<img src="\$\{MASCOT\}"[^`]*` : ''\}/, '']],
   // 만든 사람·출처의 「서울정문학교」는 사실이라 그대로 둬요(school.js 가 이 학교 이름으로 바꾸지 못하게 안 보이는 글자를 넣어요)

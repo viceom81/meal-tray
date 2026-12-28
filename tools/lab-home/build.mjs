@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TEMPLATES } from '../store/scenes/draw.mjs';
 import { HOUSES, RINGS } from '../store/schools.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,8 +18,8 @@ const write = (f, s) => fs.writeFileSync(path.join(OUT, f), s);
 
 for (const f of ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'img', 'data']) copy('hub/' + f, f); // data 는 올릴 때 fresh.sh 가 지금 것으로 바꿔요
 fs.rmSync(path.join(OUT, 'js/entrances.js'), { force: true }); // 옛 입구(gate) 화면만 써요
-// 맨 위 폴더에서 「../weather/…」 는 「/weather/…」 로 열려요. 화면이 켜질 때 꼭 필요한 셋만 같이 담아요(지금 자리에서 쓰는 학교 목록은 상황판 주소에서 그때그때 읽어요).
-for (const f of ['weather/js/config.js', 'weather/fonts/Jua-Regular.woff2', 'weather/img/mascot/mascot_idle.png']) copy(f, f);
+// 맨 위 폴더에서 「../weather/…」 는 「/weather/…」 로 열려요. 화면이 켜질 때 꼭 필요한 것만 같이 담아요(지금 자리에서 쓰는 학교 목록은 상황판 주소에서 그때그때 읽어요).
+for (const f of ['weather/js/config.js', 'weather/fonts/Jua-Regular.woff2', 'weather/img/mascot/mascot_idle.png', 'tools/store/setup-core.js']) copy(f, f);
 
 const html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
 const mark = '<link rel="icon"', conn = "connect-src 'self' ";
@@ -26,7 +27,9 @@ if (!html.includes(mark) || !html.includes(conn)) die('index.html 에서 설치 
 // 학교 목록·점검 자료를 읽으려고 상황판 주소 하나만 더 허용해요
 write('index.html', html.replace(mark, '<link rel="manifest" href="manifest.webmanifest">\n' + mark).replace(conn, conn + 'https://viceom81.github.io '));
 // 공동 창고를 쓰는 학교 명단. tools/store/schools.mjs 에 학교를 더하면 첫 화면·구조도·연결표에 저절로 나와요
-write('data/houses.json', JSON.stringify({ v: 1, houses: HOUSES.map((h) => ({ id: h.id, name: h.name, short: h.short, model: h.model, modelLabel: h.modelLabel, practice: !!h.practice, url: 'https://' + h.site + '.pages.dev/', ring: RINGS[h.id] || 'now',
+// home: 여러 특수학급이 같이 쓰는 집. 「학교 더하기」가 여기에 #s=… 를 붙여 학교 주소를 만들어요
+write('data/houses.json', JSON.stringify({ v: 1, home: 'https://' + HOUSES.find((h) => h.open).site + '.pages.dev/', pics: Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { name: t.name }])), regions: JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/store/regions.json'), 'utf8')),
+  houses: HOUSES.filter((h) => !h.open).map((h) => ({ id: h.id, name: h.name, short: h.short, model: h.model, modelLabel: h.modelLabel, practice: !!h.practice, url: 'https://' + h.site + '.pages.dev/', ring: RINGS[h.id] || 'now',
   pic: fs.existsSync(path.join(OUT, 'img', h.scene.tpl + '.svg')) ? h.scene.tpl : '', p: Object.fromEntries(['id', 'name', 'short', 'boardName', 'level', 'model', 'features', 'servers', 'storagePrefix', 'check'].map((k) => [k, h[k]])) })) }));
 // 다른 사이트가 이 화면을 창으로 띄우지 못하게, 검색에도 안 나오게 + 정적 자산은 캐시 활용(HTML·data JSON 은 항상 최신 확인)
 write('_headers', [

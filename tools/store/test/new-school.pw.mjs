@@ -1,0 +1,76 @@
+// 새 학교 연결 화면 시험(Playwright): node tools/store/test/new-school.pw.mjs [그림 폴더]
+//  통합 관리 「학교 더하기」 → 보낼 주소 → 그 학교 선생님의 처음 설정 → 상황판 → 다른 기기. 나이스·날씨는 흉내 답을 쓰고, 어디에 물었는지 봐요.
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), OUT = process.argv[2] || '', TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'newschool-'));
+const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/json' };
+const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { let p = path.join(dir, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (p.endsWith('/')) p += 'index.html'; fs.readFile(p, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TYPE[p.split('.').pop()] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' }); r.end(e ? '' : b); }); }).listen(0, () => ok(s)); });
+const node = (...a) => execFileSync(process.execPath, a, { cwd: ROOT }), url = (s) => 'http://localhost:' + s.address().port, sha = 'a'.repeat(40);
+const S = path.join(TMP, 's'), H = path.join(TMP, 'h'), L = path.join(TMP, 'l');
+node('tools/store/build.mjs', 'program', S + '/now', '--label', 'test'); node('tools/store/build.mjs', 'front', S, '--now', sha, '--next', sha); node('tools/lab-home/build.mjs', L);
+const store = await serve(S), lab = await serve(L); node('tools/store/build.mjs', 'house', 'anyclass', H, '--store', url(store)); const home = await serve(H);
+const HOUSE = 'https://jigu-class-home.pages.dev/', local = (u) => u.replace(HOUSE, url(home) + '/');
+let bad = 0; const check = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+
+const b = await chromium.launch(), ROW = { ATPT_OFCDC_SC_CODE: 'D10', ATPT_OFCDC_SC_NM: '대구광역시교육청', SD_SCHUL_CODE: '7000001', SCHUL_NM: '대구지구별초등학교', SCHUL_KND_SC_NM: '초등학교', ORG_RDNMA: '대구광역시 수성구 지구별로 1', LCTN_SC_NM: '대구광역시' };
+async function device() { // 기기 한 대. 바깥 요청은 모두 적어 두고 흉내 답만 줘요
+  const c = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: OUT ? 2 : 1, locale: 'ko-KR', serviceWorkers: 'block' }), asked = [];
+  await c.route((u) => u.hostname !== 'localhost', (r) => {
+    const u = new URL(r.request().url()); asked.push(u);
+    if (u.hostname !== 'open.neis.go.kr') return r.abort();
+    const ep = u.pathname.split('/').pop(), q = u.searchParams, day = q.get('MLSV_FROM_YMD') || q.get('MLSV_YMD') || q.get('AA_FROM_YMD');
+    const rows = ep === 'schoolInfo' ? [ROW] : ep === 'classInfo' ? [{ GRADE: q.get('GRADE') || '1', CLASS_NM: '1' }] : ep === 'mealServiceDietInfo' ? [{ MLSV_YMD: day, MMEAL_SC_CODE: '2', MMEAL_SC_NM: '중식', DDISH_NM: '쌀밥<br/>미역국<br/>배추김치', CAL_INFO: '' }] : [];
+    return r.fulfill({ json: rows.length ? { [ep]: [{ head: [{ list_total_count: rows.length }, { RESULT: { CODE: 'INFO-000' } }] }, { row: rows }] } : { RESULT: { CODE: 'INFO-200' } } });
+  });
+  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); return { c, p, asked, errs };
+}
+const shot = async (p, n) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png') }); } };
+
+// ① 통합 관리: 학교를 찾아 누르면 보낼 주소가 나와요
+const A = await device(), p = A.p;
+await p.goto(url(lab) + '/?mock'); await p.fill('#pin', '246810'); await p.click('#lockGo'); await p.waitForSelector('.lanes');
+await p.goto(url(lab) + '/?mock#/add'); await p.fill('#wQ', '지구별초'); await p.click('#wForm button'); await p.click('.pickrow');
+await p.waitForSelector('#lText'); await shot(p, '1_학교더하기');
+check(await p.locator('a:has-text("바로 시작하기")').count() === 1 && /학교를 만들었어요/.test(await p.innerText('#main')), '학교를 누르면 다른 단추 없이 바로 만들어진다');
+check(await p.inputValue('[data-bind=lsido]') === '대구' && await p.inputValue('[data-bind=lgu]') === '수성구', '주소에서 날씨 위치가 저절로 정해진다');
+await p.click('[data-act=lPic][data-v=t3]'); check(await p.locator('#lText').count() === 0, '건물을 바꾸면 옛 주소를 치운다'); await p.click('[data-act=lMake]'); await p.waitForSelector('#lText');
+const text = await p.inputValue('#lText'), link = text.split('\n').pop();
+check(await p.getAttribute('a:has-text("바로 시작하기")', 'href') === link, '「바로 시작하기」와 보낼 글의 주소가 같다');
+check(link.startsWith(HOUSE + '#s=D107000001'), '보낼 주소가 나오고 목록에 들어간다');
+await p.goto(url(lab) + '/?mock#/'); await p.waitForSelector('.card.link'); check((await p.locator('.card.link').innerText()).includes('대구지구별초등학교'), '첫 화면에 학교 카드가 생긴다'); await shot(p, '2_학교목록');
+check(await p.locator('.side-school').filter({ hasText: 'sd10' }).count() === 0 && !A.errs.length, '옆 목록은 그대로, 오류 없음 ' + A.errs);
+
+// ② 그 학교 선생님: 처음 열면 설정부터
+const T = await device(), t = T.p, next = () => t.click('#next');
+await t.goto(local(link)); await t.waitForURL(/setup/); check((await t.innerText('h2')).includes('대구지구별초등학교, 맞나요?'), '처음 열면 학교를 확인한다'); await shot(t, '3_학교확인');
+await next(); await t.click('[data-room=low]'); await t.fill('[data-t=arrive]', '08:40'); await shot(t, '4_종시간');
+await next(); await t.fill('[data-r="0"]', '도움반1'); await t.click('#more'); await t.fill('[data-r="1"]', '도움반2'); await shot(t, '5_교실이름');
+await next(); check(await t.getAttribute('[data-k=t3]', 'aria-pressed') === 'true', '통합 관리에서 고른 건물이 골라져 있다');
+await next(); await next(); await t.click('#save'); await t.waitForSelector('#url'); const second = await t.inputValue('#url'); await shot(t, '6_저장');
+await t.click('text=상황판 보기');
+async function board(d) {
+  await d.p.waitForFunction(() => { const f = document.querySelector('iframe'); return f && f.style.visibility === ''; }, null, { timeout: 60000 });
+  const f = d.p.frames().find((x) => x.url().includes('/now/weather/')); await d.p.waitForTimeout(6000);
+  return f.evaluate(() => ({ id: JMSchool.id, name: JMSchool.profile.name, rooms: JMFlag.rooms(), bell: WEATHER_CONFIG.bell.tables[WEATHER_CONFIG.bell.courseTable['초등']][0].from, lunch: WEATHER_CONFIG.bell.tables[WEATHER_CONFIG.bell.courseTable['초등']].findIndex((r) => r.kind === 'lunch'), stat: JMBellSet.status(), lat: WEATHER_CONFIG.kma.lat, tag: !!document.getElementById('pilotTag') }));
+}
+const want = { id: 'sd107000001', name: '대구지구별초등학교', rooms: ['도움반1', '도움반2'], bell: '08:40', lunch: 4, stat: 'ok', tag: false };
+const same = (x) => Object.keys(want).every((k) => JSON.stringify(x[k]) === JSON.stringify(want[k])) && Math.abs(x.lat - 35.8) < 0.2;
+const one = await board(T); check(same(one), '상황판이 그 학교 이름·교실·종·날씨로 열린다 ' + JSON.stringify(one)); await shot(t, '7_상황판');
+const neis = T.asked.filter((u) => u.hostname === 'open.neis.go.kr'), wx = T.asked.filter((u) => /open-meteo/.test(u.hostname));
+const eps = [...new Set(neis.map((u) => u.pathname.split('/').pop()))]; console.log('     나이스에 물은 것:', eps.join(', '), '· 날씨:', [...new Set(wx.map((u) => u.hostname))].join(', '));
+check(neis.length && neis.every((u) => u.searchParams.get('SD_SCHUL_CODE') === '7000001' && u.searchParams.get('ATPT_OFCDC_SC_CODE') === 'D10'), '나이스에는 그 학교만 묻는다');
+check(wx.some((u) => /air-quality/.test(u.hostname)) && wx.every((u) => Math.abs(u.searchParams.get('latitude') - 35.8) < 0.2), '날씨·미세먼지는 그 지역으로 묻는다');
+check(!T.asked.some((u) => /script\.google/.test(u.hostname)), '정문 서버에는 아무것도 보내지 않는다'); check(!T.errs.length, '오류 없음 ' + T.errs);
+
+// ③ 다른 기기: 선생님이 복사한 주소를 열면 설정 없이 똑같이
+const O = await device(); await O.p.goto(second); check(same(await board(O)), '다른 기기에서 주소만 열면 똑같이 맞춰진다');
+// ④ 통합 관리에서 건물을 바꾼 새 주소: 건물만 바뀌고 선생님이 정한 종·교실은 그대로
+await t.goto(local(link).replace('t=t3', 't=s2').replace(/v=\w+/, 'v=zzzzz')); await t.waitForFunction(() => !location.hash); const re = await board(T); check(same(re) && await t.evaluate(() => JSON.parse(localStorage.getItem('jm.setup.sd107000001')).tpl) === 's2', '새 주소를 보내면 건물만 바뀐다');
+await b.close(); [store, lab, home].forEach((s) => { s.close(); s.closeAllConnections(); }); fs.rmSync(TMP, { recursive: true, force: true });
+console.log(bad ? bad + '개 실패' : '모두 통과'); process.exit(bad ? 1 : 0);

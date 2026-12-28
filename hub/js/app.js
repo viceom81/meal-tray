@@ -83,14 +83,15 @@
     });
   }
   function loadHouses() { // 공동 창고를 쓰는 학교. 새 집을 올릴 때마다 tools/store/schools.mjs 에서 나와요
-    if (!PLACE.own) { S.housesLoaded = true; return Promise.resolve(); }
+    if (!PLACE.own && !A.mock) { S.housesLoaded = true; return Promise.resolve(); }
     return getJson(PLACE.DATA + 'houses.json').then(function (j) {
+      if (/^https:\/\/jigu-class-[a-z0-9-]+\.pages\.dev\/$/.test(j.home || '') && j.pics && j.regions) { HOME = j.home; KIT.pics = j.pics; REG = j.regions; }
       S.houses = (j && Array.isArray(j.houses) ? j.houses : []).filter(function (x) { return x && /^https:\/\/jigu-(school|class)-[a-z0-9-]+\.pages\.dev\/$/.test(x.url); });
       S.housesLoaded = true;
-      if (!$('main').hidden && (S.route.name === 'new' || S.route.name === 'home')) render();
+      if (!$('main').hidden && /^(new|home|add)$/.test(S.route.name)) render();
     }, function () {
       S.houses = []; S.housesLoaded = true;
-      if (!$('main').hidden && S.route.name === 'new') render();
+      if (!$('main').hidden && /^(new|add)$/.test(S.route.name)) render();
     });
   }
   function loadAppV() {
@@ -99,7 +100,12 @@
       if (!$('main').hidden && S.route.name === 'school' && S.route.tab === 'ver') render();
     }, function () { S.appV = ''; });
   }
-  function ids() { var o = S.schools.map(function (s) { return s.id; }); Object.keys(S.list).forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); if (o.indexOf('jeongmun') < 0) o.unshift('jeongmun'); return o; }
+  /* 주소로 연결한 학교: 메모 칸(memo)에 「LAB1 」+주소 뒤 글로 남겨요(학교 이름·코드·건물뿐). 서버를 새로 배포하지 않아도 돼요 */
+  var LINK_ID = /^s[a-z]\d{9}$/, KIT = { models: {}, pics: {} }, REG = {}, HOME = '';
+  function links() { return !HOME ? [] : Object.keys(S.list).filter(function (k) { return LINK_ID.test(k) && /^LAB1 /.test(S.list[k].memo || ''); }).map(function (k) { var set = L().fromLink(S.list[k].memo.slice(5), REG, KIT); return set && L().idOf(set.neis) === k ? { id: k, set: set } : null; }).filter(Boolean); }
+  function L() { return g.JMSetup; }
+  function linkUrl(set) { return HOME + '#' + L().toLink(set, KIT); }
+  function ids() { var o = S.schools.map(function (s) { return s.id; }); Object.keys(S.list).forEach(function (k) { if (o.indexOf(k) < 0 && !LINK_ID.test(k)) o.push(k); }); if (o.indexOf('jeongmun') < 0) o.unshift('jeongmun'); return o; }
   function refreshList() {
     return A.call({ action: 'hubList', schools: S.schools.map(function (s) { return s.id; }) }).then(function (j) {
       S.old = false; S.srvV = j.v || 1; S.list = {}; (j.schools || []).forEach(function (s) { S.list[s.id] = s; }); S.listAt = Date.now(); S.err = '';
@@ -212,7 +218,7 @@
     var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">학교 더하기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="lanes">' + LANES.map(function (l) {
-      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + '</div></section>';
+      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + (l[0] === 'class' ? links().map(linkCard).join('') : '') + '</div></section>';
     }).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
   function pic(k) { return '<img class="pic" src="img/' + k + '.svg" alt="" width="320" height="214" loading="lazy" decoding="async">'; }
@@ -233,6 +239,44 @@
   function houseCard(x) {
     return '<article class="card pilot">' + pic(/^[a-z][0-9]$/.test(x.pic) ? x.pic : x.model === 'school' ? 's1' : 'c1') + '<div class="card-in"><h4>' + esc(x.name) + '</h4><ul class="facts"><li>' + (x.practice ? '새 기능을 먼저 보는 연습용 학교예요.' : '공동 창고에서 상황판을 받아 써요.') + '</li></ul>' +
       '<div class="card-acts"><a class="btn main" href="#/new">새 기능 보내기</a><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
+  }
+
+  function linkCard(x) {
+    var s = x.set, p = s.place;
+    return '<article class="card link">' + pic(s.tpl || 'c1') + '<div class="card-in"><h4>' + esc(s.neis.name) + '</h4><ul class="facts"><li>' + (p ? esc((p.sido + ' ' + p.gu).trim()) + ' 날씨' : '날씨 위치를 정해 주세요') + '</li></ul>' +
+      '<div class="card-acts"><button type="button" class="btn main" data-act="lEdit" data-id="' + esc(x.id) + '">보낼 주소</button><a class="btn" href="' + esc(linkUrl(s)) + '" target="_blank" rel="noopener">열어 보기</a></div></div></article>';
+  }
+  /* ── 만든 학교: 누르면 바로 만들어지고, 이름·건물·날씨 위치는 나중에 고쳐도 돼요 ── */
+  function linkFrom(r) { // 나이스 행 → 설정
+    return { v: 1, neis: { atpt: r.atpt, code: r.code, name: C.line(r.name, 40) }, name: L().shortName(r.name), place: L().placeOf(r.addr, REG), tpl: 't1', at: 0 };
+  }
+  function linkText(set) { return set.neis.name + ' 특수학급 상황판이에요.\n교실 전자칠판에서 아래 주소를 열어 주세요. 급식, 시간표, 학사일정, 날씨는 학교에 맞춰 두었어요. 종 시간과 교실 이름만 확인하고 저장하시면 돼요.\n' + linkUrl(set); }
+  function linkForm(h) {
+    var w = wiz(), s = w.link, p = s.place, known = links().some(function (x) { return x.id === L().idOf(s.neis); });
+    var opt = function (v, on) { return '<option' + (on ? ' selected' : '') + '>' + esc(v) + '</option>'; };
+    var top = w.making ? loadingBox('학교를 만드는 중…') : !w.made ? '<p>' + (p ? '바꾼 것이 있어요. 아래 「저장하기」를 누르면 새 주소가 나와요.' : '날씨 위치를 찾지 못했어요. 시·도와 시·군·구를 골라 주세요.') + '</p>' :
+      '<p class="banner ok">' + (w.saved ? '학교를 만들었어요. 지금 바로 쓸 수 있어요.' : esc(w.why)) + '</p><div class="card-acts"><a class="btn main big" href="' + esc(linkUrl(s)) + '" target="_blank" rel="noopener">바로 시작하기</a><button type="button" class="btn big" data-act="lCopy">선생님께 보낼 글 복사하기</button></div>' +
+      '<p>급식, 시간표, 학사일정은 나이스에서 이 학교 것을 받고, 종 시간과 교실 이름은 처음 열 때 정해요.</p><textarea class="ta" id="lText" rows="5" readonly aria-label="선생님께 보낼 글">' + esc(linkText(s)) + '</textarea>';
+    return h + '<section class="panel"><h3>' + esc(s.neis.name) + '</h3>' + top + '</section><section class="panel"><h3>바꾸고 싶을 때만</h3>' +
+      '<div class="form2"><label class="lab">상황판에 쓸 이름<input class="in" maxlength="14" data-bind="lname" value="' + esc(s.name) + '"></label><div class="lab">날씨·미세먼지 위치<div class="two"><select class="in" data-bind="lsido" aria-label="시·도">' + (p ? '' : '<option value="">시·도</option>') + Object.keys(REG).map(function (k) { return opt(k, (p ? p.sido : w.sido) === k); }).join('') + '</select><select class="in" data-bind="lgu" aria-label="시·군·구">' + (p ? '' : '<option value="">시·군·구</option>') + (REG[p ? p.sido : w.sido] || []).map(function (r) { return opt(r[0], p && p.gu === r[0]); }).join('') + '</select></div></div></div>' +
+      '<div class="lab">건물</div><div class="tpls">' + Object.keys(KIT.pics).map(function (k) { return '<button type="button" class="tpl" data-act="lPic" data-v="' + k + '" aria-pressed="' + (s.tpl === k) + '">' + pic(k) + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>' +
+      '<div class="savebar"><button type="button" class="btn" data-act="wBack">다른 학교 찾기</button>' + (known ? '<button type="button" class="btn danger" data-act="lDel">목록에서 빼기</button>' : '') +
+      (w.made || w.making ? '' : '<button type="button" class="btn main" data-act="lMake"' + (p && s.name ? '' : ' disabled') + '>저장하기</button>') + '</div></section>';
+  }
+  function linkMake() {
+    var w = wiz(), s = w.link; s.at = Math.floor(Date.now() / 60000);
+    var done = function (ok, why) { w.making = false; w.made = true; w.saved = ok; w.why = why || ''; S.busy = false; render(); }, no = '목록에는 넣지 못했어요. 주소는 그대로 쓸 수 있어요.';
+    if (ro()) return done(false, no);
+    if (S.busy) return; S.busy = w.making = true; render();
+    // 메모 칸은 300자까지라 한글을 그대로 적어요
+    A.call({ action: 'hubSet', school: L().idOf(s.neis), set: { memo: 'LAB1 ' + decodeURI(L().toLink(s, KIT)) } }).then(refreshList).then(function () { done(links().some(function (x) { return x.id === L().idOf(s.neis); }), no); }, function (e) { if (e && e.code === 'auth') { S.busy = w.making = false; fail(e); return; } done(false, no); });
+  }
+  function linkBind(b, v) {
+    var w = wiz(), s = w.link; if (!s) return false; w.made = false;
+    if (b === 'lname') s.name = C.line(v, 14);
+    if (b === 'lsido') { w.sido = v; var only = (REG[v] || []); s.place = only.length === 1 ? { sido: v, gu: only[0][0], lat: only[0][1], lon: only[0][2] } : null; }
+    if (b === 'lgu') { var k = s.place ? s.place.sido : w.sido, r = (REG[k] || []).filter(function (x) { return x[0] === v; })[0]; s.place = r ? { sido: k, gu: r[0], lat: r[1], lon: r[2] } : null; }
+    return b === 'lname' ? 'soft' : true;
   }
 
   /* ── 새 기능 보내기: 시범학교에서 보고 → GitHub 에서 보내요(보내는 열쇠는 GitHub 에만 있어요) ── */
@@ -479,51 +523,17 @@
       (S.old && !id ? '<p class="note">ℹ️ 서버 업데이트 전이라 학교 칸이 없어 모든 글이 정문으로 보여요.</p>' : '');
   }
 
-  /* ── 새 학교 추가 ── */
-  function wiz() { if (!S.wiz) S.wiz = { step: 1, q: '', atpt: 'B10', rows: null, err: '', busy: false, pick: null, opts: {}, draft: null, file: 'json', manual: false }; return S.wiz; }
+  /* ── 학교 더하기: 찾아서 누르면 바로 만들어져요(docs/new-school.md) ── */
+  function wiz() { if (!S.wiz) S.wiz = { q: '', atpt: 'B10', rows: null, err: '', busy: false, link: null }; return S.wiz; }
   function viewAdd() {
-    var w = wiz(), steps = ['학교 찾기', '확인·고치기', '파일 받기'];
-    var bar = '<ol class="steps">' + steps.map(function (t, i) { return '<li class="' + (w.step === i + 1 ? 'on' : w.step > i + 1 ? 'done' : '') + '"><b>' + (i + 1) + '</b> ' + t + '</li>'; }).join('') + '</ol>';
-    var h = head('➕ 새 학교 추가', '나이스에서 학교를 찾아 학교 프로필 초안을 만들어요. 저장소에는 직접 쓰지 않아요 — 파일 내용을 복사하거나 내려받아 넣어요.');
-    if (w.step === 1) {
-      var res = '';
-      if (w.busy) res = loadingBox('나이스에서 찾는 중…');
-      else if (w.err) res = '<div class="banner bad">' + esc(w.err) + ' <button type="button" class="btn sm" data-act="wManual">직접 입력하기</button></div>';
-      else if (w.rows) res = w.rows.length ? '<ul class="picklist">' + w.rows.map(function (r, i) { return '<li><button type="button" class="pickrow" data-act="wPick" data-i="' + i + '"><b>' + esc(r.name) + '</b><span>' + esc(r.kind) + ' · ' + esc(r.atptName) + ' · ' + esc(r.atpt) + '/' + esc(r.code) + '</span><small>' + esc(r.addr) + '</small></button></li>'; }).join('') + '</ul>' + (w.total > w.rows.length ? '<p class="sub">찾은 학교 ' + w.total + '개 중 5개만 보여요(키 없는 나이스는 5개까지). 이름을 더 길게 적어 주세요.</p>' : '') : '<div class="empty">찾은 학교가 없어요. 이름을 확인해 주세요.</div>';
-      return h + bar + '<section class="panel"><form class="srch" id="wForm" autocomplete="off"><label class="lab">시도<select class="in" id="wAtpt">' + C.ATPT.map(function (a) { return '<option value="' + a[0] + '"' + (w.atpt === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label>' +
-        '<label class="lab grow">학교 이름<input class="in" id="wQ" maxlength="30" placeholder="예: 배봉초등학교" value="' + esc(w.q) + '" enterkeyhint="search"></label><button type="submit" class="btn main">🔎 찾기</button></form>' +
-        '<p class="sub">나이스 교육정보 개방 포털(open.neis.go.kr) 학교 기본정보 — 인증키 없이 불러요(공개 정보만).</p>' + res +
-        '<p><button type="button" class="link" data-act="wManual">나이스 없이 직접 입력하기</button></p></section>';
-    }
-    if (w.step === 2) {
-      var r = w.pick || {}, o = w.opts, known = ids(), dr = C.profileDraft(r, o), errs = C.checkDraft(dr, known);
-      function inp(k, label, val, extra) { return '<label class="lab">' + label + '<input class="in" data-bind="wopt" data-f="' + k + '" value="' + esc(val) + '"' + (extra || '') + '></label>'; }
-      return h + bar + '<section class="panel"><h3>' + esc(r.name || '직접 입력') + '</h3>' +
-        (w.manual ? '<div class="form2">' + inp('name', '정식 이름', r.name || '', ' maxlength="40" data-row="1"') + inp('atpt', '교육청 코드(예: B10)', r.atpt || '', ' maxlength="3" data-row="1"') + inp('code', '학교코드(7자리)', r.code || '', ' maxlength="7" inputmode="numeric" data-row="1"') + inp('addr', '도로명 주소', r.addr || '', ' maxlength="80" data-row="1"') + inp('kind', '학교 종류(초등학교 등)', r.kind || '', ' maxlength="20" data-row="1"') + '</div>' :
-          '<table class="kv"><tr><th>교육청 / 학교코드</th><td>' + esc(r.atpt) + ' / ' + esc(r.code) + ' (' + esc(r.atptName) + ')</td></tr><tr><th>학교 종류</th><td>' + esc(r.kind) + ' · ' + esc(r.found) + '</td></tr><tr><th>주소</th><td>' + esc(r.addr) + ' <small>' + esc(r.zip) + '</small></td></tr><tr><th>관할</th><td>' + esc(r.office) + '</td></tr><tr><th>영문 이름</th><td>' + esc(r.eng) + '</td></tr></table>') +
-        '<div class="form2">' + inp('id', '학교 표시(id, 영문 소문자)', dr.id, ' maxlength="24" autocapitalize="off" spellcheck="false"') + inp('short', '짧은 이름', dr.short, ' maxlength="12"') +
-        '<label class="lab">학교급<select class="in" data-bind="wopt" data-f="level">' + [['els', '초등학교'], ['mis', '중학교'], ['his', '고등학교'], ['sps', '특수학교']].map(function (l) { return '<option value="' + l[0] + '"' + (dr.level === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></label>' +
-        inp('place', '학습지 장소 글자', dr.place, ' maxlength="20"') + inp('airStation', '미세먼지 측정소(확인 필요)', dr.airStation, ' maxlength="20"') + '</div>' +
-        (errs.length ? '<ul class="errs">' + errs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
-        '<p class="note">⚠️ 좌표·시정표·측정소·방학은 「확인 필요」로 남아요(초안 시정표는 ' + (dr.level === 'his' ? '50' : dr.level === 'mis' ? '45' : '40') + '분 수업 꼴). 기능은 1단계 약속(배봉초와 같은 모양, 메시지함·원격은 끔)으로 시작해요.</p>' +
-        '<div class="savebar"><button type="button" class="btn" data-act="wBack">← 다시 찾기</button><button type="button" class="btn main" data-act="wMake"' + (errs.length ? ' disabled' : '') + '>📄 초안 만들기</button></div></section>';
-    }
-    var dft = w.draft, files = draftFiles(dft), cur = files.filter(function (f) { return f.k === w.file; })[0] || files[0];
-    return h + bar + '<div class="grid2 wide-first"><section class="panel"><h3>저장소에 넣을 파일</h3><nav class="chips sm">' + files.map(function (f) { return '<button type="button" class="chip' + (f.k === cur.k ? ' on' : '') + '" data-act="wFile" data-v="' + f.k + '">' + esc(f.name) + '</button>'; }).join('') + '</nav>' +
-      '<p class="sub"><code>' + esc(cur.path) + '</code> ' + esc(cur.note) + '</p><textarea class="ta code" id="wOut" rows="18" readonly spellcheck="false">' + esc(cur.text) + '</textarea>' +
-      '<div class="row-end"><button type="button" class="btn" data-act="wCopy">📋 복사</button><button type="button" class="btn main" data-act="wDown">⬇️ 내려받기</button></div></section>' +
-      '<section class="panel"><h3>다음 할 일</h3><ol class="todo"><li>위 파일 4개를 저장소 경로에 넣어요(<code>index.json</code> 은 통째로 바꿔요).</li><li>상황판 페이지들의 <code>&lt;head&gt;</code> 학교 파일 차례에 <code>schools/' + esc(dft.id) + '.js</code> 를 더해요(A팀 약속 1장: <code>schools/jeongmun.js → schools/baebong.js → …</code>).</li>' +
-      '<li>「check」 값 확인: 좌표(lat·lon) · 시정표 · 측정소 · 방학 · 특수학급 이름.</li><li><code>node weather/test/school/school.test.mjs</code> 로 .js·.json 이 같은지 확인하고 올려요.</li>' +
-      '<li>허브 학교 목록에 새 카드가 생기면 「기능」에서 켜고 끌 것을 정해요. 원격 연동은 프로필 <code>features.remote</code> 를 켠 뒤부터 돼요.</li></ol>' +
-      '<div class="savebar"><button type="button" class="btn" data-act="wBack2">← 고치기</button><button type="button" class="btn" data-act="wReset">새로 시작</button></div></section></div>';
-  }
-  function draftFiles(p) {
-    return [
-      { k: 'json', name: p.id + '.json', path: 'weather/schools/' + p.id + '.json', note: '허브·도구가 읽는 JSON', text: C.profileJson(p), type: 'application/json' },
-      { k: 'js', name: p.id + '.js', path: 'weather/schools/' + p.id + '.js', note: '상황판이 <script> 로 읽는 같은 내용', text: C.profileJs(p), type: 'text/javascript' },
-      { k: 'index', name: 'index.json', path: 'weather/schools/index.json', note: '학교 목록(통째로 바꿔요)', text: JSON.stringify(C.indexWith(S.index || { v: 1, 'default': 'jeongmun', schools: FALLBACK.map(function (s) { return { id: s.id, name: s.name, short: s.short, boardName: s.boardName, profile: 'weather/schools/' + s.id + '.json', board: 'weather/?school=' + s.id }; }) }, p), null, 2) + '\n', type: 'application/json' },
-      { k: 'manifest', name: 'manifest.webmanifest', path: 'weather/schools/' + p.id + '/manifest.webmanifest', note: '학교별 설치 이름(선택 — A팀 형식 확인)', text: C.manifestFor(p), type: 'application/manifest+json' }
-    ];
+    var w = wiz(), res = ''; if (w.link && HOME) return linkForm(head('학교 더하기', ''));
+    var h = head('학교 더하기', '학교를 찾아 누르면 바로 만들어져요.');
+    if (!HOME) return h + (S.housesLoaded ? '<div class="banner bad">학교를 만드는 데 필요한 자료를 받지 못했어요. <button type="button" class="btn sm" data-act="wAgain">다시 받기</button></div>' : loadingBox());
+    if (w.busy) res = loadingBox('나이스에서 찾는 중…');
+    else if (w.err) res = '<div class="banner bad">' + esc(w.err) + '</div>';
+    else if (w.rows) res = w.rows.length ? '<ul class="picklist">' + w.rows.map(function (r, i) { var ok = L().fits('class', r.kind); return '<li><button type="button" class="pickrow" data-act="wPick" data-i="' + i + '"' + (ok ? '' : ' disabled') + '><b>' + esc(r.name) + '</b><span>' + esc(r.kind) + ' · ' + esc(r.atptName) + (ok ? '' : ' · 지금은 초등학교 특수학급만 만들 수 있어요') + '</span><small>' + esc(r.addr) + '</small></button></li>'; }).join('') + '</ul>' + (w.total > w.rows.length ? '<p class="sub">찾은 학교 ' + w.total + '곳 중 5곳만 보여요. 이름을 더 길게 적어 주세요.</p>' : '') : '<div class="empty">찾은 학교가 없어요. 이름과 시·도를 확인해 주세요.</div>';
+    return h + '<section class="panel"><form class="srch" id="wForm" autocomplete="off"><label class="lab">시·도<select class="in" id="wAtpt">' + C.ATPT.map(function (a) { return '<option value="' + a[0] + '"' + (w.atpt === a[0] ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="lab grow">학교 이름<input class="in" id="wQ" maxlength="30" placeholder="예: 배봉초등학교" value="' + esc(w.q) + '" enterkeyhint="search"></label><button type="submit" class="btn main">찾기</button></form>' + res + '</section>';
   }
   function wSearch() {
     var w = wiz(); w.q = $('wQ').value.trim(); w.atpt = $('wAtpt').value;
@@ -610,24 +620,28 @@
       ask(shortOf(id) + ' 메시지함 기기 모두에게 보낼까요?', function () { A.call({ action: 'msgAdminSend', to: '*', school: id, text: bt }).then(function () { toast('공지를 보냈어요'); return reloadInbox(id); }).then(render, fail); }, '보내기');
       return;
     }
-    // 마법사
+    // 학교 더하기
     var w = wiz();
-    if (a === 'wPick') { w.pick = w.rows[+el.getAttribute('data-i')]; w.opts = {}; w.manual = false; w.step = 2; render(); return; }
-    if (a === 'wManual') { w.pick = { atpt: 'B10', code: '', name: '', addr: '', kind: '초등학교' }; w.opts = {}; w.manual = true; w.step = 2; render(); return; }
-    if (a === 'wBack') { w.step = 1; render(); return; }
-    if (a === 'wMake') { w.draft = C.profileDraft(w.pick, w.opts); if (C.checkDraft(w.draft, ids()).length) { toast('고칠 것이 있어요.', true); return; } w.step = 3; w.file = 'json'; render(); return; }
-    if (a === 'wBack2') { w.step = 2; render(); return; }
-    if (a === 'wReset') { S.wiz = null; render(); return; }
-    if (a === 'wFile') { w.file = el.getAttribute('data-v'); render(); return; }
+    if (a === 'wAgain') { S.housesLoaded = false; render(); loadHouses(); return; }
+    if (a === 'wPick') { // 누르면 바로 만들어요. 이미 만든 학교면 그대로 열고, 날씨 위치를 못 찾았을 때만 골라 달라고 해요
+      var lr = linkFrom(w.rows[+el.getAttribute('data-i')]), old = links().filter(function (x) { return x.id === L().idOf(lr.neis); })[0];
+      w.link = old ? old.set : lr; w.made = w.saved = !!old; w.sido = '';
+      if (!old && lr.place) linkMake(); else render();
+      g.scrollTo(0, 0); return;
+    }
+    if (a === 'lEdit') { var lx = links().filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lx) { w.link = lx.set; w.made = w.saved = true; location.hash = '#/add'; } return; }
+    if (a === 'lPic') { w.link.tpl = el.getAttribute('data-v'); w.made = false; render(); return; }
+    if (a === 'lMake') { linkMake(); return; }
+    if (a === 'lDel') { ask(w.link.neis.name + '를 목록에서 뺄까요? 그 학교 상황판은 그대로 열려요.', function () { A.call({ action: 'hubSet', school: L().idOf(w.link.neis), set: { memo: null } }).then(refreshList).then(function () { S.wiz = null; location.hash = '#/'; render(); }, fail); }, '빼기'); return; }
+    if (a === 'lCopy') { a = 'share'; el.setAttribute('data-u', linkText(w.link)); }
+    if (a === 'wBack') { w.link = null; render(); return; }
     if (a === 'share') {
-      var su = el.getAttribute('data-u') || '', sdone = function () { toast('복사했어요. 카톡에 붙여 넣으면 이 학교 이름과 그림으로 미리보기가 나와요.'); };
+      var su = el.getAttribute('data-u') || '', sdone = function () { toast(el.getAttribute('data-act') === 'lCopy' ? '복사했어요. 선생님께 붙여 넣어 보내 주세요.' : '복사했어요. 카톡에 붙여 넣으면 이 학교 이름과 그림으로 미리보기가 나와요.'); };
       (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(su) : Promise.reject()).then(sdone, function () {
         try { var t3 = document.createElement('textarea'); t3.value = su; t3.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(t3); t3.select(); var ok3 = document.execCommand('copy'); t3.remove(); if (ok3) sdone(); else toast('복사가 안 돼요. 이 주소를 직접 써 주세요: ' + su, true); } catch (e3) { toast('복사가 안 돼요. 이 주소를 직접 써 주세요: ' + su, true); }
       });
       return;
     }
-    if (a === 'wCopy') { var ta = $('wOut'), txt = ta.value; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('복사했어요'); }, function () { ta.focus(); ta.select(); try { document.execCommand('copy'); toast('복사했어요'); } catch (e) { toast('복사가 안 돼요. 직접 골라 복사해 주세요.', true); } }); return; }
-    if (a === 'wDown') { var fl = draftFiles(w.draft).filter(function (x) { return x.k === w.file; })[0]; var blob = new Blob([fl.text], { type: fl.type + ';charset=utf-8' }), u = URL.createObjectURL(blob), aa = document.createElement('a'); aa.href = u; aa.download = fl.name; document.body.appendChild(aa); aa.click(); setTimeout(function () { URL.revokeObjectURL(u); aa.remove(); }, 500); toast(fl.name + ' 내려받기'); return; }
   }
   function reloadInbox(id) { delete S.inbox[id || '*']; delete S.inbox['*']; return loadInbox(id).then(function () { return refreshList(); }); }
   function sendGo() {
@@ -657,7 +671,7 @@
     if (b === 'suntil' && s) { s.until = v; return true; }
     if (b === 'smsgon' && s) { s.msgOn = el.checked; return true; }
     if (b === 'smsg' && s) { s.msg = v; return 'soft'; }
-    if (b === 'wopt') { var w = wiz(); if (el.getAttribute('data-row')) w.pick[el.getAttribute('data-f')] = v.trim(); else w.opts[el.getAttribute('data-f')] = v.trim(); return 'soft'; }
+    if (/^l(name|sido|gu)$/.test(b)) return linkBind(b, v);
     return false;
   }
 
