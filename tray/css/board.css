@@ -1,15 +1,21 @@
 /* 「낱말 만들기」·「칠판 놀이」 화면(board.js). 색·그림자·글꼴 값은 tray.css 의 :root 를 같이 써요.
    글자 카드는 어느 기기에서나 같은 모양으로 보이게 나눔고딕 부분 글꼴(JM Trace Gothic)을 써요(이 활동을 열 때만 받아요). */
 .board{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0}
-.bdhead{display:flex;align-items:center;gap:10px}
+.bdhead{position:relative;z-index:10;display:flex;align-items:center;gap:10px}
 .bdmsg{flex:1;margin:0;min-height:60px;display:flex;align-items:center;padding:6px 22px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:700;font-size:clamp(18px,1.5vw,28px);line-height:1.2;letter-spacing:-.02em;word-break:keep-all;transition:background .25s,color .25s}
 .bdmsg.good{background:var(--ok-soft);color:#17693a}.bdmsg.gentle{background:var(--gentle-soft);color:#2c4a86}
 .bdbtn{display:inline-flex;align-items:center;gap:8px;min-height:60px;padding:0 20px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:700;font-size:clamp(16px,1.25vw,22px);white-space:nowrap}
 .bdbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bdbtn:active{transform:scale(.96)}
-.seg{display:flex;padding:4px;border-radius:999px;background:#e6e6eb}
-.seg button{min-height:52px;min-width:72px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--soft);font-weight:800;font-size:clamp(16px,1.2vw,22px)}
-.seg button[aria-checked=true]{background:var(--card);color:var(--accent-d);box-shadow:0 1px 3px #0000001f}
+.bdbtn.help{background:var(--accent-soft);color:var(--accent-d)}
+/* 수준: 단추 하나, 누르면 보기와 함께 고르는 창 */
+.lvwrap{position:relative}
+.lvpanel{position:absolute;right:0;top:calc(100% + 10px);z-index:20;display:grid;gap:8px;width:max-content;min-width:380px;max-width:calc(100vw - 40px);padding:12px;border-radius:30px;background:var(--bg);box-shadow:0 24px 60px -16px #0007,0 0 0 1px var(--line);animation:drop .22s var(--spring)}
+.lvo{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px;min-height:84px;padding:10px 24px;border:0;border-radius:22px;background:var(--card);text-align:left}
+.lvo b{min-width:3.2em;font-weight:800;font-size:clamp(22px,1.7vw,32px)}
+.lvo span{display:grid;gap:3px;font-weight:600;font-size:clamp(15px,1.1vw,20px);color:var(--soft)}
+.lvo em{font-style:normal;font-weight:800;font-size:clamp(20px,1.6vw,30px);color:var(--accent-d);letter-spacing:-.02em}
+.lvo[aria-checked=true]{background:var(--accent);color:#fff}.lvo[aria-checked=true] :is(span,em){color:#fff}
 .dotsrow{display:flex;gap:9px;padding:0 8px}
 .dotsrow i{width:13px;height:13px;border-radius:99px;background:#d2d2d7;transition:width .3s,background .3s}
 .dotsrow i.on{width:32px;background:var(--accent)}.dotsrow i.did{background:var(--ok)}
@@ -30,6 +36,8 @@
 @keyframes bdglow{50%{box-shadow:0 0 0 8px var(--sun);transform:scale(1.05)}}
 @keyframes bdno{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes bdpop{from{transform:scale(.72)}to{transform:none}}
+
+.lvo:active,.lpb:active{transform:scale(.98)}
 
 /* 이름표 붙이기 */
 .bdbody.w1{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:16px}
@@ -53,18 +61,21 @@
 .hear svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .yay img{animation:bdyay .9s var(--spring)}
 @keyframes bdyay{0%{transform:scale(.9)}45%{transform:scale(1.08) rotate(-2deg)}100%{transform:none}}
-.wside{container-type:size;display:grid;grid-template-rows:auto 1fr 1fr;align-items:center;justify-items:center;min-height:0}
+.wside{container-type:size;display:grid;grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr);align-items:center;justify-items:center;min-height:0}
 .wname{margin:4px 0 0;color:var(--soft);font-weight:700;font-size:clamp(20px,6.4cqh,40px);letter-spacing:-.02em;line-height:1.2;text-align:center;word-break:keep-all}
 .wname b{color:var(--accent-d);font-weight:800;letter-spacing:.04em}
-.wslots,.wbank{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center}
-.wslots{gap:14px;transition:gap .45s var(--spring)}
-.wbank{gap:14px}
+.wslots{display:grid;gap:14px;justify-items:center}
+.wline{display:flex;align-items:center;justify-content:center;gap:14px;transition:gap .45s var(--spring)}
+.wbank{display:grid;grid-template-columns:repeat(var(--m),auto);gap:14px;align-items:center;justify-content:center}
+.wbank.fin{display:flex;gap:16px}.w6 .wbank{display:flex}
 .wslot,.wtile{display:grid;place-items:center;flex:none;padding:0;font-family:'JM Trace Gothic',var(--sans);font-weight:800;line-height:1}
-.wslot,.wtile{--s:min(34cqh,calc((94cqw - 14px*(var(--k) - 1))/var(--k)),210px);width:var(--s);height:var(--s);font-size:calc(var(--s)*.62);border-radius:calc(var(--s)*.24)}
-.wslot{--k:var(--n);border:4px dashed #b8b8c0;background:var(--bg);color:var(--ink);transition:border-radius .4s,background .4s,color .4s,width .45s var(--spring),transform .3s var(--spring)}
-.wtile{--k:var(--m);border:0;background:var(--accent);color:#fff;box-shadow:0 10px 22px -12px #0071e3b3;animation:bdpop .45s var(--spring) backwards;animation-delay:calc(var(--d)*60ms)}
+.wslot,.wtile{--s:min(calc((28cqh + 6cqh*var(--rw) - 14px*(var(--rw) - 1))/var(--rw)),calc((96cqw - 14px*(var(--k) - 1))/var(--k)),210px);width:var(--s);height:var(--s);font-size:calc(var(--s)*.62);border-radius:calc(var(--s)*.24)}
+.wslot{--k:var(--n);--rw:var(--l);border:4px dashed #b8b8c0;background:var(--bg);color:var(--ink);transition:border-radius .4s,background .4s,color .4s,width .45s var(--spring),transform .3s var(--spring)}
+.wtile{--k:var(--m);--rw:var(--r);border:0;background:var(--accent);color:#fff;box-shadow:0 10px 22px -12px #0071e3b3;animation:bdpop .45s var(--spring) backwards;animation-delay:calc(var(--d)*60ms)}
 .wtile.glow{animation:bdglow .85s ease-in-out 3}
-.wslot .ghost{color:#c3c3cb}
+.wslot .ghost{color:#b4b4bd}
+.wslot.wait{border-color:#dcdce1;opacity:.5}
+.wslot:not(.wait,.full){border-color:#6aa9ee;background:#fff}
 .wslot.full{border-style:solid;border-color:transparent;background:var(--accent-soft);color:var(--accent-d)}
 .wslot.given{background:#ececf0;color:var(--ink)}
 .wslot.in{animation:bdpop .4s var(--spring)}
@@ -72,12 +83,31 @@
 .w6 :is(.wslot,.wtile){--h:min(28cqh,150px,calc((92cqw - 14px*(var(--k) - 1))/(var(--g)*.74 + var(--k)*.4)));height:var(--h);width:calc(var(--h)*(var(--w)*.74 + .4));font-size:calc(var(--h)*.68);border-radius:calc(var(--h)*.26)}
 .w6 .wslot{--g:var(--c)}.w6 .wtile{--g:var(--tc)}
 /* 다 모으면 칸 사이가 사라지고 한 낱말이 돼요 */
-.wslots.joined{gap:0;animation:bdyay .9s .3s var(--spring)}
+.joined .wline{gap:0}
+.wslots.joined{gap:10px;animation:bdyay .9s .3s var(--spring)}
 .joined .wslot{background:var(--accent)!important;color:#fff!important;border-color:var(--accent);border-radius:0;margin-left:-1px}
 .joined .wslot:first-child{border-radius:calc(var(--s)*.24) 0 0 calc(var(--s)*.24)}.joined .wslot:last-child{border-radius:0 calc(var(--s)*.24) calc(var(--s)*.24) 0}
 .joined .wslot{width:calc(var(--s)*.7)}.joined .wslot:is(:first-child,:last-child){width:calc(var(--s)*.86)}.joined .wslot:first-child{padding-left:calc(var(--s)*.16)}.joined .wslot:last-child{padding-right:calc(var(--s)*.16)}
 .w6 .joined .wslot{width:calc(var(--h)*(var(--w)*.68 + .04));padding:0}.w6 .joined .wslot:is(:first-child,:last-child){width:calc(var(--h)*(var(--w)*.68 + .3))}.w6 .joined .wslot:first-child{padding-left:calc(var(--h)*.24);border-radius:calc(var(--h)*.26) 0 0 calc(var(--h)*.26)}.w6 .joined .wslot:last-child{padding-right:calc(var(--h)*.24);border-radius:0 calc(var(--h)*.26) calc(var(--h)*.26) 0}
 .wbank .big{min-height:84px}
+
+/* 한 줄에 한 칸뿐이면 네 귀퉁이를 모두 둥글게 */
+.joined .wslot:only-child{border-radius:calc(var(--s)*.24);width:var(--s);padding:0}
+/* 활동 고르기 카드 그림 */
+.mini{--u:clamp(46px,min(5vw,9.5vh),92px);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.14);height:100%;min-height:0}
+.mini .t{display:grid;place-items:center;height:var(--u);width:var(--u);border-radius:26%;background:var(--accent);color:#fff;font:800 calc(var(--u)*.6)/1 'JM Trace Gothic',var(--sans)}
+.mini .t.wide{width:calc(var(--u)*1.55);border-radius:calc(var(--u)*.26)}.mini .t.alt{background:#5b8def}
+.mini .t.gh{background:#fff;color:#b4b4bd;box-shadow:inset 0 0 0 3px #b8b8c0}.mini .t.gap{background:#fff4d6;color:#b07a00;box-shadow:inset 0 0 0 3px var(--sun)}.mini .t.off{background:#d5d5db}
+.mini .pl{font-style:normal;font-weight:800;font-size:calc(var(--u)*.5);color:var(--soft)}
+.mini img{width:100%;height:100%;object-fit:contain}
+.mini .mv{display:grid;justify-items:center;gap:4px}.mv img{width:calc(var(--u)*1.15);height:calc(var(--u)*1.05)}.mv .t{--h:calc(var(--u)*.56);height:var(--h);font-size:calc(var(--h)*.62)}
+.ms{position:relative;width:calc(var(--u)*1.7);height:calc(var(--u)*1.55);border-radius:18px;overflow:hidden;background:var(--bg)}
+.ms.cov::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#5ac8fa,#5e8bff);clip-path:polygon(0 0,58% 0,44% 34%,62% 62%,40% 100%,0 100%)}
+.ms.jigm::after{content:"";position:absolute;right:0;bottom:0;width:50%;height:50%;background:#fff4d6;border:3px dashed var(--sun);border-radius:0 0 16px 0;box-sizing:border-box}
+.ms .ht{position:absolute;right:4%;bottom:4%;width:44%;height:44%;fill:#ff375f;stroke:#fff;stroke-width:1.6}
+.mcard{display:grid;place-items:center;width:calc(var(--u)*1.05);height:calc(var(--u)*1.4);padding:6px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 3px var(--accent)}
+.mcard.back{background:var(--accent);color:#fff;font-weight:800;font-size:calc(var(--u)*.7)}
+.mtray{width:calc(var(--u)*2.4);aspect-ratio:10.833/6.52;border-radius:12px;background:url('../../tray_bg.jpg') 0 100%/100% auto no-repeat;position:relative}.mtray img{position:absolute;left:8%;bottom:6%;width:42%;height:52%}
 
 /* 문질러 보기 */
 .bdbody.p1{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,30%,520px);gap:16px;padding:16px}
@@ -153,7 +183,7 @@
 
 /* 세로·4:3 화면: 위아래로 */
 @media(max-aspect-ratio:3/2){
-  .bdhead{flex-wrap:wrap}.bdmsg{flex-basis:100%;border-radius:24px}.bdhead .dotsrow{margin-right:auto}
+  .bdhead{flex-wrap:wrap}.bdmsg{flex-basis:100%;border-radius:24px}.lvpanel{min-width:0}.bdhead .dotsrow{margin-right:auto}
   .bdbody:is(.w2,.w3,.w4,.w5,.w6){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38%) minmax(0,1fr)}
 }
 @media(max-aspect-ratio:1/1){
@@ -165,5 +195,5 @@
   .mem{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-aspect-ratio:3/2) and (min-aspect-ratio:1/1){.bdhead{flex-wrap:nowrap}.bdmsg{flex-basis:0}.bdbtn{padding:0 14px}.bdbody:is(.w2,.w3,.w4,.w5,.w6){grid-template-columns:minmax(0,32%) minmax(0,1fr);grid-template-rows:none}}
-@media(max-height:800px){.bdmsg,.bdbtn{min-height:52px}.seg button{min-height:46px}.bdbody:is(.w1,.w2,.w3,.w4,.w5,.w6,.p1,.p2,.p3,.p4,.p5){padding:10px;gap:10px}.heart{width:72px;height:72px}.heart svg{width:46px;height:46px}.board .big{min-height:64px}}
+@media(max-height:800px){.bdmsg,.bdbtn{min-height:52px}.bdbody:is(.w1,.w2,.w3,.w4,.w5,.w6,.p1,.p2,.p3,.p4,.p5){padding:10px;gap:10px}.heart{width:72px;height:72px}.heart svg{width:46px;height:46px}.board .big{min-height:64px}}
 @media(prefers-reduced-motion:reduce){.mi{transition:none!important}}

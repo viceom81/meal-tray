@@ -294,32 +294,40 @@
     4: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="23" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="43" y="5" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="13" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><rect x="33" y="26" width="18" height="18" rx="5" fill="#fff" stroke="currentColor" stroke-width="3"/><path d="M38 35l4 4 7-8" fill="none" stroke="#2f8f61" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   var LV_SUB = { 1: '컬러 견본과 같은 그림', 2: '흑백 견본을 보고', 3: '이름을 보고', 4: '오늘 것만 골라서' };
-  // 위 줄: 왼쪽에서 묶음(차리기·낱말 만들기·칠판 놀이)을 고르면 오른쪽에 그 묶음의 단계·활동이 나와요
+  // 활동 고르기 창: 위에서 묶음(차리기·낱말 만들기·칠판 놀이)을 고르면 아래에 그 묶음의 활동 카드가 나와요. 카드를 누르면 바로 시작해요
   var GROUPS = [
     { id: 'tray', name: '차리기', icon: '<rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M3 12h18M10 5v7M15 12v7"/>' },
     { id: 'word', name: '낱말 만들기', icon: '<rect x="3" y="8" width="8" height="8" rx="2.2"/><rect x="13" y="8" width="8" height="8" rx="2.2"/><path d="M7 4.5h10M7 19.5h10"/>' },
     { id: 'play', name: '칠판 놀이', icon: '<rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21l2-4M16 21l-2-4M8 12c1.5-3 3-3 4-1s2.5 1.5 4-1.5"/>' }
   ];
+  // 활동 카드 그림: 무엇을 하는지 글을 몰라도 보이게, 우리 급식 그림과 글자 카드로 그려요(모양은 board.css .mini)
+  var MINI = (function () {
+    var im = '<img src="../photos_food/' + encodeURIComponent('수제야채피클') + '.png" alt="" draggable="false">', t = function (x, c) { return '<i class="t' + (c ? ' ' + c : '') + '">' + x + '</i>'; };
+    return {
+      w1: '<span class="mv">' + im + t('피클', 'wide') + '</span>', w2: t('피') + t('클', 'gh'), w3: t('피') + t('?', 'gap'), w4: t('피') + '<i class="pl">+</i>' + t('클'), w5: t('피') + t('무', 'off') + t('클'), w6: t('야채', 'wide') + t('피클', 'wide alt'),
+      p1: '<span class="ms cov">' + im + '</span>', p2: '<span class="ms jigm">' + im + '</span>', p3: '<span class="mcard">' + im + '</span><span class="mcard back">?</span>', p4: '<span class="ms">' + im + '<svg class="ht" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.3 3.5 9.2A4.7 4.7 0 0112 6.5a4.7 4.7 0 018.5 2.7c0 6.1-8.5 11.3-8.5 11.3z"/></svg></span>', p5: '<span class="mtray">' + im + '</span>'
+    };
+  })();
+  var pickG = 'tray';   // 활동 고르기 창에서 보고 있는 묶음(고르기 전에는 하던 활동이 바뀌지 않아요)
+  function groupOf(id) { return GROUPS.filter(function (g) { return g.id === id; })[0]; }
+  function card(o) {
+    return '<button type="button" class="lpb lv" role="radio" aria-checked="' + o.on + '" ' + o.data + ' aria-label="' + o.no + ' ' + esc(o.name + '. ' + o.sub) + (o.did ? ', 완료 ' + o.did + '번' : '') + '"><span class="lpic">' + o.pic + '</span>' +
+      '<span class="lpt"><span class="lpn"><i class="no">' + o.no + '</i>' + esc(o.name) + '</span><span class="lps">' + esc(o.sub) + '</span></span>' + (o.did ? '<i class="did" aria-hidden="true">✓</i>' : '') + '</button>';
+  }
   function renderLevels() {
-    var done = stats().done;
-    $('#groups').dataset.on = S.group;
+    var done = stats().done, tray = S.group === 'tray', a = tray ? null : W.actOf(S.act[S.group]);
+    $('#nowIcon').innerHTML = '<svg viewBox="0 0 24 24">' + groupOf(S.group).icon + '</svg>';
+    $('#nowGroup').textContent = groupOf(S.group).name; $('#nowName').textContent = tray ? C.LEVELS[S.level].name : a.name;
+    $('#lvOpen').setAttribute('aria-label', '지금 활동: ' + groupOf(S.group).name + ', ' + $('#nowName').textContent + '. 누르면 다른 활동을 골라요');
+    $('#traceSw').hidden = !tray; $('#bdAgain').hidden = tray;
+    $('#groups').dataset.on = pickG;
     $('#groups').innerHTML = '<i class="thumb" aria-hidden="true"></i>' + GROUPS.map(function (g) {
-      return '<button type="button" class="gp" role="radio" aria-checked="' + (g.id === S.group) + '" data-group="' + g.id + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg><span>' + g.name + '</span></button>';
+      return '<button type="button" class="gp" role="radio" aria-checked="' + (g.id === pickG) + '" data-group="' + g.id + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + g.icon + '</svg><span>' + g.name + '</span></button>';
     }).join('');
-    $('#levels').classList.toggle('acts', S.group !== 'tray');
-    $('#traceSw').hidden = S.group !== 'tray';
-    if (S.group !== 'tray') {
-      $('#levels').innerHTML = W.ACTS[S.group].map(function (a, i) {
-        var d = done[a.id];
-        return '<button type="button" class="lv act" role="radio" aria-checked="' + (a.id === S.act[S.group]) + '" data-act="' + a.id + '" aria-label="' + (i + 1) + ' ' + a.name + (d ? ', 완료 ' + d + '번' : '') + '"><span class="no' + (d ? ' did' : '') + '">' + (i + 1) + '</span><span class="m">' + a.name + '</span></button>';
-      }).join('');
-      return;
-    }
-    $('#levels').innerHTML = [1, 2, 3, 4].map(function (n) {
-      var L = C.LEVELS[n], on = n === S.level;
-      return '<button type="button" class="lv" role="radio" aria-checked="' + on + '" data-lv="' + n + '" aria-label="' + n + '단계 ' + L.name + (done[n] ? ', 완료 ' + done[n] + '번' : '') + '">' + LV_ICON[n] +
-        '<span class="t"><span class="n">' + n + '단계</span><span class="m">' + L.name + '</span><span class="c">' + (done[n] ? '완료 ' + done[n] + '번' : LV_SUB[n]) + '</span></span></button>';
-    }).join('');
+    $('#levels').dataset.g = pickG;
+    $('#levels').innerHTML = pickG === 'tray'
+      ? [1, 2, 3, 4].map(function (n) { return card({ no: n, name: C.LEVELS[n].name, sub: LV_SUB[n], did: done[n], on: n === S.level && (tray || !S.round), data: 'data-lv="' + n + '"', pic: LV_ICON[n] }); }).join('')
+      : W.ACTS[pickG].map(function (x, i) { return card({ no: i + 1, name: x.name, sub: x.sub, did: done[x.id], on: S.group === pickG && x.id === S.act[pickG], data: 'data-act="' + x.id + '"', pic: '<span class="mini m-' + x.id + '">' + MINI[x.id] + '</span>' }); }).join('');
   }
   // 묶음·활동 바꾸기. 차리던 급식판은 그대로 두었다가 「차리기」로 돌아오면 이어서 해요
   function setGroup(g, act) {
@@ -327,7 +335,7 @@
       $('#done').hidden = true; $('#traceAsk').hidden = true; clearTimeout(askTimer); closeTrace(); S.selected = null;
       Object.keys(S.traced).forEach(function (k) { if (S.placed[k] == null) delete S.traced[k]; });   // 낱말 만들기에서 써 본 이름은 아직 안 차린 칸에 남기지 않아요
     }
-    S.group = g; if (act) { S.act[g] = act; lsSet(W.ACT_KEY, S.act.word + ',' + S.act.play); }
+    S.group = pickG = g; if (act) { S.act[g] = act; lsSet(W.ACT_KEY, S.act.word + ',' + S.act.play); }
     render();
   }
   var INSTR = { 1: '칸에 보이는 흐린 그림과 같은 그림을 올려요.', 2: '흑백 그림을 보고 같은 그림을 찾아 올려요.', 3: '칸에 쓰인 이름을 보고, 맞는 그림을 올려요.', 4: '오늘 급식 그림만 골라서 올려요. 다른 그림도 섞여 있어요.' };
@@ -746,38 +754,34 @@
     lsSet(LS_LEVEL, String(S.level));
     var n = C.simpleOfStep(S.level); if (n) lsSet(C.KIT_KEY, C.writeKit(lsGet(C.KIT_KEY), n));
   }
-  function lastSimple() { var n = C.simpleNum(C.readKit(lsGet(C.KIT_KEY)).level); return n || (lsGet(LS_LEVEL) ? C.simpleOfStep(parseInt(lsGet(LS_LEVEL), 10)) : 0); }
   var PICK_SAY = '오늘은 무엇을 할까요? 급식판 차리기, 낱말 만들기, 칠판 놀이 중에 골라요.';
   function openPick() {
-    var last = lastSimple();
-    $('#lpRow').innerHTML = C.SIMPLE.map(function (l, i) {
-      var n = i + 1;
-      return '<button type="button" class="lpb l' + n + (n === last ? ' last' : '') + '" data-n="' + n + '" aria-label="' + esc(l.name + '. ' + l.sub) + (n === last ? '. 지난번에 한 수준' : '') + '">' + (n === last ? '<i class="lpmark">지난번</i>' : '') +
-        '<span class="lpic">' + LV_ICON[l.step] + '</span><span class="lpt"><span class="lpn">' + esc(l.name) + '</span><span class="lps">' + esc(l.sub) + '</span></span></button>';
-    }).join('');
-    $('#lvPick').hidden = false;
-    var lb = $('#lpRow .lpb.last') || $('#lpRow .lpb'); try { lb.focus({ preventScroll: true }); } catch (e) {}
+    closeMore(); pickG = S.group; renderLevels(); $('#lvPick').hidden = false;
+    var lb = $('#levels [aria-checked=true]') || $('#levels .lpb'); try { lb.focus({ preventScroll: true }); } catch (e) {}
   }
   function closePick() { $('#lvPick').hidden = true; }
-  function choose(n) {
-    var step = C.stepOfSimple(n); if (!step) return;
-    S.level = step; saveLevel(); S.attempt = 0; S.group = 'tray'; closePick(); newRound();
-  }
-  $('#lpRow').addEventListener('click', function (e) { var b = e.target.closest('.lpb'); if (b) choose(+b.dataset.n); });
-  $('#lpMore').addEventListener('click', function (e) { var b = e.target.closest('[data-group]'); if (b) { closePick(); sfx('pick'); setGroup(b.dataset.group); } });
   $('#lpSkip').addEventListener('click', closePick);
   $('#lpSay').addEventListener('click', function () { speak(PICK_SAY); });
   $('#lvOpen').addEventListener('click', openPick);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#lvPick').hidden) closePick(); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('#lvPick').hidden) closePick(); closeMore(); });
   $('#lvPick').addEventListener('click', function (e) { if (e.target === this) closePick(); });
+
+  // 「더 보기」: 급식 글자·메뉴 읽어 주기·소리·처음부터 다시
+  function closeMore() { $('#tools').classList.remove('open'); $('#moreBtn').setAttribute('aria-expanded', 'false'); }
+  $('#moreBtn').addEventListener('click', function () { var on = $('#tools').classList.toggle('open'); this.setAttribute('aria-expanded', String(on)); });
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest && !e.target.closest('#tools,#moreBtn')) closeMore(); });
+  $('#tools').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.id !== 'mute') closeMore(); });   // 소리는 켜졌는지 보이게 그대로 둬요
+  $('#bdAgain').addEventListener('click', function () { sfx('pick'); JMTrayBoard.restart(); });
 
   // ---------- 위 띠 단추 ----------
   $('#levels').addEventListener('click', function (e) {
-    var b = e.target.closest('.lv'); if (!b) return;
-    if (b.dataset.act) { sfx('pick'); setGroup(S.group, b.dataset.act); JMTrayBoard.restart(); return; }
-    S.level = +b.dataset.lv; saveLevel(); S.attempt = 0; newRound();
+    var b = e.target.closest('.lv'); if (!b) return; closePick(); sfx('pick');
+    if (b.dataset.act) { var same = S.group === pickG && S.act[pickG] === b.dataset.act; setGroup(pickG, b.dataset.act); if (!same) JMTrayBoard.restart(); return; }
+    var n = +b.dataset.lv;
+    if (n === S.level && S.round) { saveLevel(); setGroup('tray'); return; }   // 차리던 급식판이면 이어서 해요
+    S.group = 'tray'; S.level = n; saveLevel(); S.attempt = 0; newRound();
   });
-  $('#groups').addEventListener('click', function (e) { var b = e.target.closest('.gp'); if (b && b.dataset.group !== S.group) { sfx('pick'); setGroup(b.dataset.group); } });
+  $('#groups').addEventListener('click', function (e) { var b = e.target.closest('.gp'); if (b && b.dataset.group !== pickG) { sfx('pick'); pickG = b.dataset.group; renderLevels(); $('#groups [aria-checked=true]').focus({ preventScroll: true }); } });
   function go(n, skipWeekend) {   // skipWeekend: 쉬는 날 안내에서는 토·일을 건너뛰어 가까운 평일로
     S.follow = false; var d = C.addDays(S.ymd, n), g = 0;
     while (skipWeekend && C.isWeekend(d) && g++ < 3) d = C.addDays(d, n);

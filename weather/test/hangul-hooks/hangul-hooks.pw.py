@@ -142,7 +142,8 @@ with sync_playwright() as p:
             pg.evaluate("document.getElementById('done').hidden=true"); pg.wait_for_timeout(200)
         pg.evaluate(STUB)
         pg.evaluate("document.getElementById('lvPick').hidden=true"); pg.wait_for_timeout(300)
-        # 첫 화면(차리기 전) 위 도구 줄 「가+ 급식 글자」: 늘 보임 · 56px 이상 · 누르면 meal
+        # 첫 화면(차리기 전) 위 「더 보기」 안 「가+ 급식 글자」: 56px 이상 · 누르면 meal
+        pg.click('#moreBtn'); pg.wait_for_timeout(350)
         tb = pg.evaluate("(()=>{const b=document.querySelector('.tools .hh-trtop button'); if(!b) return null; const r=b.getBoundingClientRect(); return {w:r.width,h:r.height,in:r.right<=innerWidth&&r.bottom<=innerHeight}})()")
         check(bool(tb) and tb['w'] >= 56 and tb['h'] >= 56 and tb['in'], tg + ' 첫 화면 위 도구 줄 「가+ 급식 글자」 ' + str(tb))
         if tb:
