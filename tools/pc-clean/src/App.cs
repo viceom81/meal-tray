@@ -327,8 +327,12 @@ namespace PcClean
             if (!practice && lastCrash != null)
             {
                 int kept = vault.Sessions().Count;
+                string win = Log.WindowsCrashNote(env.ExePath);
+                if (win != null) Log.Write("윈도우 오류 기록: " + win);
                 Tell("지난번에 도중에 꺼졌어요", "옮겨진 파일은 없어지지 않았어요." + (kept > 0 ? " 「모아 둔 폴더」에 " + kept + "개가 그대로 있고, 거기서 제자리로 되돌릴 수 있어요." : "")
-                    + "\n남은 것은 다시 찾아서 이어서 모으면 돼요.\n\n마지막 기록\n" + string.Join("\n", lastCrash));
+                    + "\n남은 것은 다시 찾아서 이어서 모으면 돼요.\n\n마지막 기록\n" + string.Join("\n", lastCrash)
+                    + "\n\n" + (win != null ? "윈도우 오류 기록\n" + win
+                        : "윈도우 오류 기록에는 없어요. 프로그램 오류가 아니라 바깥에서 꺼졌을 수 있어요(보안 프로그램 알림이 떴는지 봐 주세요)."));
                 lastCrash = null;
             }
         }

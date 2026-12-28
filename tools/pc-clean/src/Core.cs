@@ -19,16 +19,16 @@ namespace PcClean
         // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "2.2";
+        public const string Version = "2.3";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "2.2 살펴보기판";
+        public const string Version = "2.3 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
 
     // 무슨 일을 했는지 한 줄씩 적어 두는 기록. 갑자기 꺼져도 어디까지 했는지 알 수 있어요.
-    // 파일 이름은 적지 않고 묶음 이름(바탕화면, 크롬 …)과 오류 내용만 적어요.
+    // 묶음 이름과 옮기는 파일·폴더 이름, 오류 내용을 적어요. 이 컴퓨터 안에만 남아요.
     public static class Log
     {
         public const string End = "끝";
@@ -61,10 +61,37 @@ namespace PcClean
                 if (!File.Exists(File_)) return null;
                 string[] lines = File.ReadAllLines(File_, Encoding.UTF8).Where(delegate(string l) { return l.Trim().Length > 0; }).ToArray();
                 if (lines.Length == 0 || lines[lines.Length - 1].EndsWith("  " + End)) return null;
-                return lines.Skip(Math.Max(0, lines.Length - 6)).ToArray();
+                return lines.Skip(Math.Max(0, lines.Length - 8)).ToArray();
             }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }
+        }
+
+        // 윈도우가 적어 둔 「프로그램 오류」 기록에서 이 프로그램 것을 찾아요(지난 하루). 없으면 null.
+        // 없다면 프로그램 스스로 죽은 것이 아니라 바깥에서 꺼졌을(보안 프로그램 등) 가능성이 커요.
+        public static string WindowsCrashNote(string exePath)
+        {
+            try
+            {
+                string name = Path.GetFileName(exePath ?? "");
+                if (name.Length == 0) return null;
+                using (EventLog log = new EventLog("Application"))
+                {
+                    int n = log.Entries.Count;
+                    for (int i = n - 1; i >= 0 && i >= n - 400; i--)
+                    {
+                        EventLogEntry x = log.Entries[i];
+                        if (x.TimeGenerated < DateTime.Now.AddDays(-1)) break;
+                        if (x.Source != ".NET Runtime" && x.Source != "Application Error") continue;
+                        string m = x.Message ?? "";
+                        if (m.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        m = m.Replace("\r", " ").Replace("\n", " ");
+                        return x.TimeGenerated.ToString("MM-dd HH:mm:ss") + " " + x.Source + ": " + (m.Length > 500 ? m.Substring(0, 500) : m);
+                    }
+                }
+            }
+            catch (Exception) { }
+            return null;
         }
     }
 
@@ -1052,8 +1079,11 @@ namespace PcClean
                 if (!env.IsPractice) Log.Write("모으는 중: " + t.Folder + " (" + t.Paths.Count + "개)");
                 foreach (string p in t.Paths)
                 {
-                    string bad = Guard.WhyNot(env, p);
-                    if (bad != null) { r.Failed.Add(p + " — " + bad); continue; }
+                    if (!env.IsPractice) Log.Write("  옮김: " + t.Folder + " › " + Path.GetFileName(p));
+                    string bad;
+                    try { bad = Guard.WhyNot(env, p); }
+                    catch (Exception x) { bad = x.Message; Log.Write("  오류: " + x); }
+                    if (bad != null) { r.Failed.Add(p + " — " + bad); if (!env.IsPractice) Log.Write("  남김: " + bad); continue; }
                     if (!Fs.Exists(p)) continue;
                     string session = Path.Combine(RootFor(p), stamp);
                     string slot = Path.Combine(session, t.Folder);
@@ -1067,8 +1097,9 @@ namespace PcClean
                         if (Directory.Exists(p)) Directory.Move(p, to); else File.Move(p, to);
                         r.Moved++;
                     }
-                    catch (IOException x) { r.Failed.Add(p + " — " + x.Message); }
-                    catch (UnauthorizedAccessException) { r.Failed.Add(p + " — 권한이 없어요 (관리자에게 부탁해요)"); }
+                    catch (IOException x) { r.Failed.Add(p + " — " + x.Message); if (!env.IsPractice) Log.Write("  못 옮김: " + x.Message); }
+                    catch (UnauthorizedAccessException) { r.Failed.Add(p + " — 권한이 없어요 (관리자에게 부탁해요)"); if (!env.IsPractice) Log.Write("  못 옮김: 권한 없음"); }
+                    catch (Exception x) { r.Failed.Add(p + " — " + x.Message); Log.Write("  오류: " + x); }
                 }
             }
             return r;
