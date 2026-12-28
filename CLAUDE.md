@@ -39,7 +39,8 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 | `index.html`, `ws/`, `photos/`, `photos_food/` | 급식 식판 학습지 PPT 만들기, 급식 사진(원본·음식만 오린 것) |
 | `special/` | 특수학급 시간표(원적학급 시간표 위에 특수학급 시간 표시) |
 | `hangul/` | 글자 짝꿍(한글 자모 조립) |
-| `calendar/`, `timetable/`, `clock/` | 달력, 시간표, 시계 친구 |
+| `calendar/`, `timetable/` | 달력, 시간표 |
+| `clock/` | 옛 주소로 온 사람을 새 주소로 보내는 안내 쪽만 있어요. 시계 친구는 따로 `viceom81/clock-friend` 저장소예요(https://viceom81.github.io/clock-friend/) |
 | `baebong/` | 배봉초 입구 페이지 |
 | `api/` | API 도감. 우리 앱이 쓰는 API의 비용·한도·쓰임을 쌓아 두는 안내 화면(자료는 `api/data/apis.json`) |
 | `services/catalog.json` | 학교별로 켜고 끄는 서비스 목록 |
@@ -48,7 +49,7 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 | `docs/` | 설계 문서와 계획서(아래 5번) |
 | `design/inbox/` | 안티그래비티·제미나이에서 만든 디자인 결과물을 올려 두는 곳(7번) |
 
-관련 저장소: `viceom81/jm-gallery`(에이랩 공유 장터 자료 창고), `viceom81/handbell`(하모니 연주). 그 밖의 저장소는 학기별 단독 활동 앱이에요.
+관련 저장소: `viceom81/jm-gallery`(에이랩 공유 장터 자료 창고), `viceom81/handbell`(하모니 연주), `viceom81/clock-friend`(시계 친구). 그 밖의 저장소는 학기별 단독 활동 앱이에요.
 
 ## 4. 꼭 지킬 규칙
 

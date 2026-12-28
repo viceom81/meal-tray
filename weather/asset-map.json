@@ -1,6 +1,6 @@
 {
 "_": "상황판 파일 지문표 — 손으로 고치지 않아요(tools/bump-version.mjs 가 새로 쓰고 sw.js 가 읽어요)",
-"v": "20261227-253",
+"v": "20261229-254",
 "files": {
 "../hangul/css/embed.css":"6e9c15aa",
 "../hangul/js/curriculum-words.js":"a2076d38",
@@ -850,8 +850,8 @@
 "js/admin.js":"b3336637",
 "js/anim-cards.js":"3fffd2d0",
 "js/api/config.js":"c481d36a",
-"js/api/weather-data-bridge.js":"6a3d0393",
-"js/api/weather-data.js":"dedf94f7",
+"js/api/weather-data-bridge.js":"ff168058",
+"js/api/weather-data.js":"30e1efc9",
 "js/app-badge.js":"4226ee06",
 "js/app-install.js":"e5703e35",
 "js/app.js":"7a1d48cb",
@@ -877,7 +877,7 @@
 "js/concert-board.js":"574c2186",
 "js/config.js":"393462be",
 "js/day-schedule.js":"7c9a116c",
-"js/dayopen.js":"5c62b2fa",
+"js/dayopen.js":"6e553612",
 "js/dayset-edit.js":"471a55ce",
 "js/dayset-logic.js":"6fcc22c5",
 "js/devnote-admin.js":"fe712356",

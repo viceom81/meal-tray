@@ -128,7 +128,7 @@ if (mode === 'house') {
 }
 
 // 상황판이 쓰는 폴더만. 관리자 앱·허브·배봉초 자료·글자 짝꿍 단독 화면(저장 칸에 학교 구분이 없음)은 넣지 않아요.
-const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'clock', 'services'];
+const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'services'];
 const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /jeongmuni\.png$/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
 // 창고는 정문이 아닌 학교만 써요(guard.js 가 정문을 막아요). 정문만의 말·그림은 원본을 두고 창고로 옮길 때만 바꿔요. 원본이 달라져 못 찾으면 멈춰요.
 const PATCH = {

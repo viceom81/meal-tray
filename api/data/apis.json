@@ -1,6 +1,6 @@
 {
   "_설명": "「API 도감」 자료예요. 새 API를 쓰면 apis 에 한 덩어리를 더하고 log 맨 위에 한 줄을 적어요. 열쇠 값·시트 주소·서버 주소·사람 이름은 절대 적지 않아요. 적는 법은 api/README.md 에 있어요.",
-  "updated": "2026-12-25",
+  "updated": "2026-12-29",
   "groups": [
     { "id": "public", "name": "학교·날씨" },
     { "id": "map", "name": "지도·교통" },
@@ -23,7 +23,7 @@
     { "id": "yeonsu", "name": "연수 관리", "url": "https://viceom81.github.io/yeonsu-entry/" },
     { "id": "lab", "name": "에이랩", "url": "https://viceom81.github.io/meal-tray/weather/gallery/" },
     { "id": "hangul", "name": "글자 짝꿍", "url": "https://viceom81.github.io/meal-tray/hangul/" },
-    { "id": "clock", "name": "시계 친구", "url": "https://viceom81.github.io/meal-tray/clock/clock.html" },
+    { "id": "clock", "name": "시계 친구", "url": "https://viceom81.github.io/clock-friend/" },
     { "id": "robot", "name": "반짝마을 버튼 로봇", "url": "https://viceom81.github.io/sparkle-button-robot/" },
     { "id": "way", "name": "정문 길안내", "url": "https://viceom81.github.io/jeongmun-apps/school-3d/" },
     { "id": "hub", "name": "지구별 LAB 통합 관리" }
@@ -404,6 +404,7 @@
     { "date": "2027-04-01", "text": "구글 드라이브의 큰 등급이 유료가 돼요. 우리는 기본 등급이라 할 일이 없어요.", "api": "drive" }
   ],
   "log": [
+    { "date": "2026-12-29", "text": "시계 친구가 따로 저장소로 나가서 주소를 바꿨어요. 쓰는 API는 그대로예요." },
     { "date": "2026-12-25", "text": "도감을 처음 만들고 지금 쓰는 API 24가지와 준비해 둔 1가지를 정리했어요." }
   ]
 }

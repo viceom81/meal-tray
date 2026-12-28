@@ -1095,6 +1095,10 @@
     JMGallery.apps().then(function (list) {
       if (galCur !== tok) return;
       var a = list.filter(function (x) { return x.id === p.gal.id; })[0];
+      if (!a) { // 따로 떼어 독립한 프로그램(예: 시계 친구): 번호가 같은 바깥 카드(links.json)가 있으면 그 주소로 열어요
+        var ls = JMGallery._state && JMGallery._state.links, ln = ((ls && ls.items) || []).filter(function (x) { return x.id === p.gal.id && !x.hidden; })[0], sp = ln && siteProg({ u: ln.url, n: ln.title, ic: 'btn_gallery.svg' });
+        if (sp) { closeGal(); openSite(sp); return; }
+      }
       if (!a) { galMsg('에이랩에서 찾을 수 없어요', '이 프로그램은 내려갔거나 이름이 바뀌었어요. 「바꾸기」에서 다시 골라 주세요.'); return; }
       ov.querySelector('.tl-title').textContent = a.title || p.name;
       return JMGallery.loadHtml(a).then(function (html) {

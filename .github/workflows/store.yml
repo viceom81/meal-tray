@@ -4,7 +4,7 @@ name: 상황판 창고 보내기
 on:
   push:
     branches: [main]
-    paths: [weather/**, tray/**, calendar/**, timetable/**, special/**, hangul/**, clock/**, services/**, ws/**, vendor/**, photos/**, photos_food/**, index.html, photos*.json, tools/store/**]
+    paths: [weather/**, tray/**, calendar/**, timetable/**, special/**, hangul/**, services/**, ws/**, vendor/**, photos/**, photos_food/**, index.html, photos*.json, tools/store/**]
   workflow_dispatch:
     inputs:
       what:
