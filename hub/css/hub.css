@@ -216,12 +216,7 @@ small { color: var(--ink2); }
 .bb i { display: block; height: 100%; background: var(--orange); border-radius: 9px; }
 .bv { color: var(--ink2); font-size: 14px; white-space: nowrap; }
 
-/* 마법사 */
-.steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0 0 16px; flex-wrap: wrap; }
-.steps li { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--paper); border: 2px solid var(--line); color: var(--ink2); font: 17px var(--h); }
-.steps li b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--cream2); font-weight: 400; }
-.steps li.on { border-color: var(--orange); color: var(--ink); } .steps li.on b { background: var(--orange); color: #fff; }
-.steps li.done b { background: var(--ok); color: #fff; }
+/* 학교 더하기 */
 .srch { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .srch .lab { margin: 0; }
 .srch .grow { flex: 1 1 240px; }
@@ -488,3 +483,4 @@ small { color: var(--ink2); }
 
 /* 「Claude에게 맡기기」 */
 .fixb { margin-top: 12px; } .sumbar .fixb { margin-top: 0; } .st-panel .fixn { margin-top: 6px; font-size: 14px; color: var(--ink2); }
+#main > .panel + .panel { margin-top: 16px; }

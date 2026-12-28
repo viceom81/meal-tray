@@ -36,10 +36,13 @@ const shot = async (p, n) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true })
 const A = await device(), p = A.p;
 await p.goto(url(lab) + '/?mock'); await p.fill('#pin', '246810'); await p.click('#lockGo'); await p.waitForSelector('.lanes');
 await p.goto(url(lab) + '/?mock#/add'); await p.fill('#wQ', '지구별초'); await p.click('#wForm button'); await p.click('.pickrow');
+await p.waitForSelector('#lText'); await shot(p, '1_학교더하기');
+check(await p.locator('a:has-text("바로 시작하기")').count() === 1 && /학교를 만들었어요/.test(await p.innerText('#main')), '학교를 누르면 다른 단추 없이 바로 만들어진다');
 check(await p.inputValue('[data-bind=lsido]') === '대구' && await p.inputValue('[data-bind=lgu]') === '수성구', '주소에서 날씨 위치가 저절로 정해진다');
-await p.click('[data-act=lPic][data-v=t3]'); await p.click('[data-act=lMake]'); await p.waitForSelector('#lText'); await shot(p, '1_학교더하기');
+await p.click('[data-act=lPic][data-v=t3]'); check(await p.locator('#lText').count() === 0, '건물을 바꾸면 옛 주소를 치운다'); await p.click('[data-act=lMake]'); await p.waitForSelector('#lText');
 const text = await p.inputValue('#lText'), link = text.split('\n').pop();
-check(link.startsWith(HOUSE + '#s=D107000001') && /학교 목록에 넣었어요/.test(await p.innerText('#main')), '보낼 주소가 나오고 목록에 들어간다');
+check(await p.getAttribute('a:has-text("바로 시작하기")', 'href') === link, '「바로 시작하기」와 보낼 글의 주소가 같다');
+check(link.startsWith(HOUSE + '#s=D107000001'), '보낼 주소가 나오고 목록에 들어간다');
 await p.goto(url(lab) + '/?mock#/'); await p.waitForSelector('.card.link'); check((await p.locator('.card.link').innerText()).includes('대구지구별초등학교'), '첫 화면에 학교 카드가 생긴다'); await shot(p, '2_학교목록');
 check(await p.locator('.side-school').filter({ hasText: 'sd10' }).count() === 0 && !A.errs.length, '옆 목록은 그대로, 오류 없음 ' + A.errs);
 

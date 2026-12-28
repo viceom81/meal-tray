@@ -2,7 +2,6 @@
  * core.js — 「지구별 LAB 통합 관리」 순수 함수(화면·서버 없이 node 에서 시험): window.JMHubCore
  * ------------------------------------------------------------------------------------------------
  * · 나이스 학교 검색(schoolInfo, 키 없이) 결과 읽기 → parseSchoolInfo
- * · 새 학교 프로필 초안(docs/multischool-api.md 3장 모양) → profileDraft · profileJs · indexWith · manifestFor
  * · 기능 목록(약속 문서 4장) · 실제 켜짐 계산(프로필 < 허브 덮어쓰기) → FEATURES · effectiveFeatures
  * · 시정표·쉬는 날·공지 검사(서버 Code.gs hubClean_ 과 같은 규칙, 화면에서 먼저 알려 주기용) → checkBell · checkOffDays · checkNotice
  * · 모아서 보내기 원격 묶음 만들기 → buildCtl
@@ -74,106 +73,6 @@
       };
     }).filter(function (r) { return /^[A-Z]\d{2}$/.test(r.atpt) && /^\d{7}$/.test(r.code) && r.name; });
     return { ok: true, rows: rows, total: total || rows.length };
-  }
-
-  /* ───── 프로필 초안 ───── */
-  function levelOf(kind) { kind = str(kind); return /특수/.test(kind) ? 'sps' : /초등/.test(kind) ? 'els' : /중학/.test(kind) ? 'mis' : /고등/.test(kind) ? 'his' : 'els'; }
-  var COURSES = { els: ['초등'], mis: ['중학'], his: ['고등'], sps: ['초등', '중학', '고등', '전공과'] };
-  /** 「서울배봉초등학교」 → 「배봉초」, 「인천○○중학교」 → 「○○중」 */
-  function shortName(name) {
-    function cut(x) { return x.replace(/초등학교$/, '초').replace(/중학교$/, '중').replace(/고등학교$/, '고').replace(/특수학교$/, '학교'); }
-    var s = cut(str(name).replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)(특별시|광역시|특별자치시)?/, '')); // 특별·광역시 앞말만 떼요(「경기과학고」는 그대로)
-    return s.length >= 2 ? s : (cut(str(name)) || str(name)); // 「서울초등학교」 → 「서울초」
-  }
-  /** 영문 이름 「Seoul Baebong Elementary School」 → baebong (안 되면 'school' + 코드 끝 4자리) */
-  function suggestId(row) {
-    var e = str(row && row.eng).toLowerCase().replace(/[^a-z\s-]/g, ' ');
-    var words = e.split(/\s+/).filter(function (w) { return w && !/^(seoul|busan|daegu|incheon|gwangju|daejeon|ulsan|sejong|gyeonggi|gangwon|chungbuk|chungnam|jeonbuk|jeonnam|gyeongbuk|gyeongnam|jeju|metropolitan|special|city|elementary|middle|high|girls|boys|school|of|the|national|public|primary|for|and|arts|science)$/.test(w); });
-    var id = words.join('-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
-    if (!SCHOOL_RE.test(id)) id = 'school' + str(row && row.code).slice(-4);
-    return id;
-  }
-  /** 주소 → 학습지 장소 글자(「서울 동대문구」)와 측정소(「동대문구」) */
-  function placeOf(addr) {
-    var t = str(addr).split(/\s+/), a = t[0] || '', b = t[1] || '';
-    a = a.replace(/(특별시|광역시|특별자치시|특별자치도|도)$/, '').replace(/^(경상|전라|충청)(남|북)$/, function (_, x, y) { return { 경상: '경', 전라: '전', 충청: '충' }[x] + y; });
-    return { place: (a + ' ' + b).trim(), air: /(구|시|군)$/.test(b) ? b : '' };
-  }
-  function defaultBell(level) {
-    var len = level === 'his' ? 50 : level === 'mis' ? 45 : 40, rows = [{ from: '08:40', to: '09:00', label: '등교', kind: 'arrive' }], t = 9 * 60;
-    function f(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
-    for (var i = 1; i <= 6; i++) {
-      if (i === 5) { rows.push({ from: f(t), to: f(t + 50), label: '점심시간', kind: 'lunch' }); t += 50; }
-      rows.push({ from: f(t), to: f(t + len), label: i + '교시' }); t += len + 10;
-    }
-    t -= 10;
-    rows.push({ from: f(t), to: f(t + 10), label: '하교', kind: 'leave', say: '오늘 수업이 끝났어요. 집에 갈 준비를 해요' });
-    return { courseTable: { '전체': 'elem', '초등': 'elem' }, courseLabel: { '전체': '', '초등': '' }, tables: { elem: rows } };
-  }
-  var DRAFT_FEATURES = { weather: true, dust: true, meal: true, tray: true, trayPhotoGen: false, calendar: true, timetable: true, dayopen: true, daily: true, gallery: true, galleryUpload: false,
-    msgbox: false, remote: false, stats: false, visitors: false, jmNews: false, eventBroadcast: false, suggest: false, hangul: true, worksheets: true, mascot: false, busPhrase: false, devnote: false };
-  /** 나이스 행 + 고친 값(opts) → 프로필 초안(약속 문서 3장 순서). 좌표·시정표 등은 check 에 「확인 필요」로 남겨요. */
-  function profileDraft(row, opts) {
-    opts = opts || {}; row = row || {};
-    var level = opts.level || levelOf(row.kind), pl = placeOf(row.addr), id = opts.id || suggestId(row), short = line(opts.short, 12) || shortName(row.name);
-    var bell = defaultBell(level);
-    if (level !== 'els') { bell.courseTable = { '전체': 'elem' }; bell.courseLabel = { '전체': '' }; }
-    return {
-      id: id, v: 1, name: line(row.name, 40), short: short, boardName: short + ' 상황판', appShort: short + ' 상황판',
-      atpt: row.atpt, code: row.code, level: level, courses: (COURSES[level] || ['초등']).slice(),
-      address: line(row.addr, 80), place: line(opts.place, 20) || pl.place,
-      lat: null, lon: null, kma: { nx: null, ny: null }, airStation: line(opts.airStation, 20) || pl.air,
-      bell: bell, offDays: [], character: 'neutral',
-      scene: { json: '', img: {}, horizon: null, sky: null, ground: null, credit: '' },
-      features: clone(DRAFT_FEATURES),
-      servers: { msgApiUrl: str(opts.msgApiUrl), statsUrl: '', visitorsUrl: '', controlUrl: '', galleryBase: 'https://viceom81.github.io/jm-gallery/', galleryBackend: '' },
-      storagePrefix: 'jm.sch.' + id + ':', manifest: 'schools/' + id + '/manifest.webmanifest',
-      icon: 'img/icon/favicon-32.png', appleIcon: 'img/icon/apple-touch-icon.png', classFallback: null, // 학교 아이콘이 생기면 schools/<id>/icon/… 로
-      theme: { accent: '#2E7D32', boardBg: '#d7ead2' }, openchatUrl: str(opts.openchatUrl) || 'https://open.kakao.com/o/sm3JMk0i', msgboxSchool: id,
-      specialClass: { name: '', note: '특수학급 이름·반은 확인 필요' },
-      check: ['lat', 'lon', 'bell', 'airStation', 'offDays', 'specialClass']
-    };
-  }
-  function profileJs(p) {
-    return '/* 학교 프로필: ' + p.name + ' (' + p.id + ') — docs/multischool-api.md\n' +
-      ' * ※ 같은 내용의 JSON 사본: schools/' + p.id + '.json (허브가 읽어요). 고치면 둘 다 고쳐요(test/school/school.test.mjs 가 같은지 확인).\n' +
-      ' * ※ 공개 저장소: 학생·교사 이름, 비밀번호·PIN·관리 번호, 연락처를 적지 않아요.\n' +
-      ' * ※ 통합 관리(hub/) 「새 학교 추가」로 만든 초안이에요. 「check」 목록의 값은 확인해서 고쳐요. */\n' +
-      '(window.JM_SCHOOLS = window.JM_SCHOOLS || {})[' + JSON.stringify(p.id) + '] = ' + JSON.stringify(p, null, 2) + ';\n';
-  }
-  function profileJson(p) { return JSON.stringify(p, null, 2) + '\n'; }
-  /** index.json 에 새 학교를 더한 전체 내용(이미 있으면 바꿔 끼움) */
-  function indexWith(index, p) {
-    var ix = clone(index && typeof index === 'object' ? index : {}) || {};
-    if (!ix.v) ix.v = 1; if (!ix['default']) ix['default'] = 'jeongmun';
-    var list = Array.isArray(ix.schools) ? ix.schools.filter(function (s) { return s && s.id !== p.id; }) : [];
-    list.push({ id: p.id, name: p.name, short: p.short, boardName: p.boardName, profile: 'weather/schools/' + p.id + '.json', board: 'weather/?school=' + p.id });
-    ix.schools = list;
-    return { v: ix.v, 'default': ix['default'], schools: ix.schools };
-  }
-  /** 학교별 설치 이름(weather/schools/<id>/manifest.webmanifest 위치 기준 경로) */
-  function manifestFor(p) {
-    return JSON.stringify({
-      id: '../../?school=' + p.id, name: p.boardName, short_name: p.appShort || p.boardName, description: p.name + ' 교실 전자칠판용 상황판',
-      lang: 'ko', start_url: '../../?school=' + p.id, scope: '../../../', display: 'standalone', orientation: 'landscape',
-      background_color: '#fff6e0', theme_color: (p.theme && p.theme.accent) || '#2f6f9f',
-      icons: [
-        { src: '../../img/icon/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: '../../img/icon/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: '../../img/icon/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-        { src: '../../img/icon/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-      ]
-    }, null, 2) + '\n';
-  }
-  /** 초안 검사: 고칠 것 목록(빈 배열이면 OK) */
-  function checkDraft(p, knownIds) {
-    var e = [];
-    if (!SCHOOL_RE.test(str(p.id))) e.push('학교 표시(id)는 영문 소문자로 시작, 영문 소문자·숫자·- 2~24자예요.');
-    if ((knownIds || []).indexOf(p.id) >= 0) e.push('이미 있는 학교 표시예요: ' + p.id);
-    if (!/^[A-Z]\d{2}$/.test(str(p.atpt)) || !/^\d{7}$/.test(str(p.code))) e.push('나이스 교육청·학교 코드가 맞지 않아요.');
-    if (!line(p.name)) e.push('학교 이름이 비었어요.');
-    if (!line(p.short)) e.push('짧은 이름이 비었어요.');
-    return e;
   }
 
   /* ───── 기능·시정표 ───── */
@@ -313,11 +212,9 @@
   function boardUrl(base, id, tour) { return base + '?school=' + encodeURIComponent(id) + (tour ? '&tour=1' : ''); }
 
   return {
-    SCHOOL_RE: SCHOOL_RE, ATPT: ATPT, FEATURES: FEATURES, BREAK: BREAK, BELL_KINDS: BELL_KINDS, DRAFT_FEATURES: DRAFT_FEATURES,
+    SCHOOL_RE: SCHOOL_RE, ATPT: ATPT, FEATURES: FEATURES, BREAK: BREAK, BELL_KINDS: BELL_KINDS,
     line: line, hm: hm, ymd: ymd, clone: clone,
     searchUrl: searchUrl, parseSchoolInfo: parseSchoolInfo,
-    levelOf: levelOf, shortName: shortName, suggestId: suggestId, placeOf: placeOf, defaultBell: defaultBell,
-    profileDraft: profileDraft, profileJs: profileJs, profileJson: profileJson, indexWith: indexWith, manifestFor: manifestFor, checkDraft: checkDraft,
     featureDefault: featureDefault, featureIds: featureIds, effectiveFeatures: effectiveFeatures, featureMeta: featureMeta,
     checkBell: checkBell, cleanBell: cleanBell, checkOffDays: checkOffDays, cleanOffDays: cleanOffDays, checkNotice: checkNotice,
     buildCtl: buildCtl, describeCtl: describeCtl, ago: ago, seenText: seenText, seenLevel: seenLevel, effectiveBell: effectiveBell, boardUrl: boardUrl, shareUrl: shareUrl

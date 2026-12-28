@@ -1,5 +1,5 @@
 // 허브 순수 함수·파일 점검: node hub/test/core.test.mjs
-// 나이스 학교 검색 결과 읽기 · 프로필 초안(A팀 약속 모양) · 기능 기본값 규칙 · 시정표 검사 · 모아서 보내기 묶음 · 판 번호·검색엔진 막기·링크 안 함
+// 나이스 학교 검색 결과 읽기 · 기능 기본값 규칙 · 시정표 검사 · 모아서 보내기 묶음 · 판 번호·검색엔진 막기·링크 안 함
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,49 +31,6 @@ section('나이스 schoolInfo 읽기');
   const u = C.searchUrl('배봉 초', 'B10');
   ok(u.startsWith('https://open.neis.go.kr/hub/schoolInfo?Type=json&pIndex=1&pSize=5&SCHUL_NM=') && u.includes('ATPT_OFCDC_SC_CODE=B10') && !/KEY=/i.test(u), '검색 주소: 키 없이 5개, 시도 거르기');
   ok(!C.searchUrl('x', 'B10;DROP').includes('DROP'), '이상한 시도 코드는 안 붙여요');
-}
-
-section('프로필 초안 = A팀 약속(docs/multischool-api.md) 모양');
-{
-  const row = C.parseSchoolInfo(JSON.parse(fs.readFileSync(path.join(HERE, 'neis_schoolinfo_baebong.json'), 'utf8'))).rows[0];
-  const p = C.profileDraft(row, {});
-  eq([p.id, p.short, p.boardName, p.level, p.place, p.airStation, p.msgboxSchool, p.storagePrefix], ['baebong', '배봉초', '배봉초 상황판', 'els', '서울 동대문구', '동대문구', 'baebong', 'jm.sch.baebong:'], '자동 값(id·짧은 이름·학교급·장소·측정소)');
-  const ref = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/baebong.json'), 'utf8'));
-  const CONTRACT = ['id', 'v', 'name', 'short', 'boardName', 'atpt', 'code', 'level', 'courses', 'address', 'place', 'lat', 'lon', 'kma', 'airStation', 'bell', 'offDays', 'character', 'scene', 'features', 'servers', 'storagePrefix', 'theme', 'openchatUrl', 'msgboxSchool', 'check']; // 약속 문서 3장
-  eq(CONTRACT.filter(k => !(k in p)), [], '약속 문서 3장의 칸이 모두 있어요');
-  const missing = Object.keys(ref).filter(k => !(k in p)), extra = Object.keys(p).filter(k => !(k in ref));
-  if (missing.length || extra.length) console.log('  (참고) 배봉 프로필과 다른 칸 — 배봉에만: ' + missing.join(',') + ' / 초안에만: ' + extra.join(','));
-  eq(extra, [], '초안에 약속에 없는 칸을 만들지 않아요');
-  eq(Object.keys(p.servers).sort(), Object.keys(ref.servers).sort(), 'servers 칸');
-  eq(Object.keys(p.features).sort(), Object.keys(ref.features).sort(), 'features 이름(약속 4장)');
-  ok(p.features.remote === false && p.features.msgbox === false && p.features.mascot === false && p.features.weather === true, '1단계 기본: 원격·메시지함·정이무니 끔, 날씨 켬');
-  ok(p.lat === null && p.check.includes('lat') && p.check.includes('bell'), '좌표·시정표는 확인 필요로');
-  eq(C.checkBell(p.bell), [], '초안 시정표는 검사 통과');
-  const t = p.bell.tables.elem; ok(t[0].kind === 'arrive' && t.at(-1).kind === 'leave' && t.some(r => r.kind === 'lunch') && t.filter(r => /교시$/.test(r.label)).length === 6, '초안 시정표: 등교·6교시·점심·하교');
-  ok(!/\d{2,3}-\d{3,4}-\d{4}/.test(JSON.stringify(p)), '초안에 전화번호 모양 없음');
-  // .js 파일 = 같은 내용
-  const js = C.profileJs(p), ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(js, ctx);
-  eq(ctx.window.JM_SCHOOLS.baebong, p, '.js 를 실행하면 .json 과 같은 프로필');
-  ok(js.startsWith('/* 학교 프로필: 서울배봉초등학교 (baebong)') && js.includes('(window.JM_SCHOOLS = window.JM_SCHOOLS || {})["baebong"] = '), '.js 머리말·형식이 A팀 파일과 같아요');
-  eq(JSON.parse(C.profileJson(p)), p, '.json');
-  // index.json
-  const ix = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/index.json'), 'utf8'));
-  const p2 = C.profileDraft({ ...row, code: '7000001', name: '서울새싹초등학교', eng: 'Seoul Saessak Elementary School' }, {});
-  const ix2 = C.indexWith(ix, p2);
-  eq(ix2.schools.map(s => s.id), ix.schools.map(s => s.id).concat(['saessak']), 'index.json 끝에 새 학교');
-  eq(ix2.schools.at(-1), { id: 'saessak', name: '서울새싹초등학교', short: '새싹초', boardName: '새싹초 상황판', profile: 'weather/schools/saessak.json', board: 'weather/?school=saessak' }, '새 항목 모양(기존 항목과 같은 칸)');
-  eq(Object.keys(ix2.schools[0]).sort(), Object.keys(ix.schools[0]).sort(), '기존 항목 칸 그대로');
-  eq(C.indexWith(ix2, p2).schools.length, ix2.schools.length, '같은 id 를 또 넣으면 바꿔 끼움');
-  ok(JSON.parse(C.manifestFor(p2)).start_url === '../../?school=saessak', '학교별 설치 이름 초안');
-  // 검사
-  ok(C.checkDraft(p, ['jeongmun', 'baebong']).some(e => /이미 있는/.test(e)), '이미 있는 id 거절');
-  ok(C.checkDraft({ ...p2, id: 'Bad id' }, []).length > 0, 'id 모양 검사');
-  eq(C.checkDraft(p2, ['jeongmun', 'baebong']), [], '새 학교 초안 통과');
-  eq([C.shortName('인천가현중학교'), C.shortName('서울정문학교'), C.shortName('경기과학고등학교'), C.shortName('서울초등학교')], ['가현중', '정문학교', '경기과학고', '서울초'], '짧은 이름');
-  eq([C.levelOf('중학교'), C.levelOf('특수학교'), C.levelOf('고등학교')], ['mis', 'sps', 'his'], '학교급');
-  eq(C.suggestId({ eng: 'Seoul Jeongmun School', code: '7010457' }), 'jeongmun', '영문 이름 → id');
-  eq(C.suggestId({ eng: '', code: '7010457' }), 'school0457', '영문 이름이 없으면 school+코드');
-  eq(C.placeOf('경상남도 창원시 의창구 …').place, '경남 창원시', '도 이름 줄이기');
 }
 
 section('기능 기본값(약속 4장)·시정표·쉬는 날·모아서 보내기');
