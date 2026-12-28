@@ -100,7 +100,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
       each('.pick', 'click', function (el) { if (D.model !== el.dataset.m) { D.model = el.dataset.m; D.bell = J.bellDefault(D.model); D.room = null; if (D.neis) { D.neis = null; D.name = ''; D.place = null; } found = null; dirty = true; preview(); } show(); });
     }],
     ['건물', function () {
-      put('<h2>우리 학교와 닮은 건물을 골라요</h2><p>오른쪽 그림에서 바로 볼 수 있어요.</p><div id="pics">' + Object.keys(KIT.pics).map(function (k) { return '<button data-k="' + k + '" aria-pressed="' + (D.tpl === k) + '"><img loading="lazy" alt="" src="' + plate(k) + '">' + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>');
+      put('<h2>우리 학교와 닮은 건물을 골라요</h2><p>오른쪽 그림에서 바로 볼 수 있어요.</p><div id="pics">' + J.picsFor(KIT, D.neis && D.neis.name).map(function (k) { return '<button data-k="' + k + '" aria-pressed="' + (D.tpl === k) + '"><img loading="lazy" alt="" src="' + plate(k) + '">' + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>');
       each('#pics button', 'click', function (el) { D.tpl = el.dataset.k; dirty = true; preview(); [].forEach.call($('pics').children, function (b) { b.setAttribute('aria-pressed', b === el); }); });
     }],
     ['마크', function () {

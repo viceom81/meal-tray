@@ -30,6 +30,15 @@ test('학교마다 id 와 저장 칸이 다르고, 진짜 자료·모두 쓰는 
   assert.deepEqual([x.specialClass.rooms, x.bell.courseTable['초등'], x.bell.checked], [['도움반 1', '도움반 2'], 'low', true]);
   assert.ok(!y.bell.checked && !/시범|연습/.test(JSON.stringify(y)));
 });
+test('한 학교만의 그림은 그 학교에서만 나오고, 이미 보낸 주소에서도 저절로 나온다', () => {
+  for (const [k, t] of Object.entries(TEMPLATES).filter(([, x]) => x.only)) {
+    const link = (name, tpl) => J.fromLink('#s=D107000003&f=' + encodeURIComponent(name) + '&t=' + tpl, REG, KIT).tpl;
+    assert.ok(TEMPLATES[t.instead] && !TEMPLATES[t.instead].only);
+    assert.deepEqual([link(t.only, t.instead), link(t.only, 's2'), link('대구지구별초등학교', k), link('대구지구별초등학교', t.instead)], [k, 's2', null, t.instead]);
+    assert.equal(J.picsFor(KIT, t.only)[0], k); assert.ok(!J.picsFor(KIT, t.only).includes(t.instead));
+    for (const n of ['대구지구별초등학교', '', null, undefined]) assert.deepEqual(J.picsFor(KIT, n), Object.keys(TEMPLATES).filter((x) => !TEMPLATES[x].only));
+  }
+});
 test('새 주소를 다시 보내면 적힌 칸만 바뀌고, 옛 주소나 다른 학교는 섞이지 않는다', () => {
   const mine = J.clean({ ...full, at: 200 }, KIT), re = (o) => J.fromLink(J.toLink({ ...a, ...o }, KIT), REG, KIT);
   assert.deepEqual(J.merge(mine, re({ tpl: 's2', at: 300 })), { ...mine, tpl: 's2', at: 300 });

@@ -13,7 +13,9 @@ export const TEMPLATES = {
   t3: { name: '마당을 감싼 학교', emblem: [800, 286], neon: [560, 234, 1040], roofline: [[0, 420], [59, 420], [60, 148], [400, 230], [1200, 230], [1540, 148], [1541, 420], [1600, 420]] },
   t4: { name: '가운데가 솟은 학교', emblem: [800, 196], neon: [340, 298, 1260], roofline: [[0, 420], [59, 420], [60, 290], [619, 290], [620, 116], [980, 116], [981, 290], [1540, 290], [1541, 420], [1600, 420]] },
   t5: { name: '옆에 탑이 있는 학교', emblem: [220, 176], neon: [620, 224, 1140], roofline: [[0, 420], [89, 420], [90, 80], [350, 80], [351, 220], [1540, 220], [1541, 420], [1600, 420]] },
-  t6: { name: '버스 타는 지붕 학교', emblem: [230, 250], neon: [660, 192, 1160], roofline: [[0, 420], [59, 420], [60, 180], [1540, 180], [1541, 420], [1600, 420]] }
+  t6: { name: '버스 타는 지붕 학교', emblem: [230, 250], neon: [660, 192, 1160], roofline: [[0, 420], [59, 420], [60, 180], [1540, 180], [1541, 420], [1600, 420]] },
+  // 한 학교만의 그림. only: 이 이름의 학교에서만 고를 수 있어요 · instead: 그 학교에서는 이 틀(처음 값) 대신 저절로 나와요
+  p1: { name: '노란 테 숭인초', only: '서울숭인초등학교', instead: 't1', emblem: [652, 206], neon: [320, 206, 1180], roofline: [[0, 236], [84, 236], [85, 540], [89, 540], [90, 136], [111, 136], [112, 118], [551, 118], [552, 100], [638, 58], [828, 58], [829, 176], [889, 176], [890, 104], [1030, 104], [1031, 176], [1600, 176]] }
 };
 const INK = '#59626c';
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -66,14 +68,14 @@ export function svg(id, state, format) {
   P('M-400 640Q-210 400 10 520T420 470T900 520T1420 460T1760 500T2000 430V860H-400z', snow ? '#e6edf2' : '#cfdbca', '');
   P('M-400 720Q-140 540 120 640T700 620T1300 640T1700 580T2000 640V860H-400z', snow ? '#f3f7fa' : '#bccdb3', '');
   // ── 운동장
-  const gnd = { s1: '#e2d9c9', s2: '#d8d6cf', s3: '#d3d1ca', c1: '#e6e0d2', c2: '#e4ddcd', c3: '#d9d6cc', t1: '#e2d9c9', t2: '#e6dfcf', t3: '#d8d6cf', t4: '#e4ddcd', t5: '#d3d1ca', t6: '#d9d6cc' }[id];
+  const gnd = { s1: '#e2d9c9', s2: '#d8d6cf', s3: '#d3d1ca', c1: '#e6e0d2', c2: '#e4ddcd', c3: '#d9d6cc', t1: '#e2d9c9', t2: '#e6dfcf', t3: '#d8d6cf', t4: '#e4ddcd', t5: '#d3d1ca', t6: '#d9d6cc', p1: '#ece4d6' }[id];
   R(-400, 838, 2400, 760, snow ? '#f2f6fa' : gnd); P('M-400 838H2000', 'none', st(3));
   { let d = ''; for (let i = -14; i < 26; i++) d += `M${800 + (i - 6) * 130} 840L${800 + (i - 6) * 330} 1580`; [872, 925, 1010, 1140, 1330].forEach((y) => { d += `M-400 ${y}H2000`; }); o.push(`<path d="${d}" stroke="${c(snow ? '#d9e2ea' : mix(gnd, '#8d8470', 0.28))}" stroke-width="2" fill="none"/>`); }
   // ── 담장(넓은 화면 양쪽)
   for (const [a, b] of [[-400, 50], [1550, 2000]]) { for (let x = a + 10; x < b; x += 34) RL(x, 770, 14, 70, '#fdfaf2', 6, 2); RL(a, 786, b - a, 10, '#fdfaf2', 0, 2); RL(a, 814, b - a, 10, '#fdfaf2', 0, 2); }
 
   // ── 건물
-  const calm = id[0] !== 't';
+  const calm = !/^[tp]/.test(id);
   const flag = (x) => { RL(x, 210, 9, 640, '#c9ced4', 4, 2); E(x + 4.5, 206, 9, 9, '#dcbc7c', st(2)); };
   const lines = (d, f, w) => P(d, 'none', ` stroke="${c(f)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`);
   const top = (d) => { if (snow) P(d, '#ffffff', ''); }; // 지붕 위 눈
@@ -161,6 +163,42 @@ export function svg(id, state, format) {
     slab(340, 230, 1200, '#f5f0e6'); R(342, 322, 1196, 10, '#e0d2bb'); for (const y of [354, 488]) many(362, y, 1160, 90, 8, '#ffffff'); R(342, 460, 1196, 12, '#e0d2bb');
     slab(90, 90, 260, '#c39a86'); for (const y of [262, 378, 494]) win(166, y, 108, 78, 2, '#f3ece0');
     ground('#eae1d1', 350); R(92, 664, 256, 176, '#b58b77'); many(108, 706, 224, 86, 2, '#f3ece0'); many(380, 706, 220, 86, 2, '#ffffff'); many(1260, 706, 230, 86, 2, '#ffffff'); doors(640, 340, 4, '#c39a86'); path(640, 340); board();
+  } else if (id === 'p1') { // 숭인초: 왼쪽에 노란 테를 두른 유리 벽, 가운데 벽돌 탑, 오른쪽으로 긴 벽돌 교실
+    const Y = '#ecc850', YD = night ? '#e3bb45' : '#d3ac3a', B = '#d2a981', BD = '#b98d68';
+    const flat = (x, y, w, bw) => { // 뒤에 보이는 아파트
+      R(x, y, w, 842 - y, bw, ` stroke="${c('#a4adb4')}" stroke-width="2"`); if (x < -20 || x > 1600) R(x + w * 0.3, y - 20, w * 0.3, 20, bw, ` stroke="${c('#a4adb4')}" stroke-width="2"`);
+      for (let j = 0; j < 14; j++) for (let i = 0; i < 4; i++) { const on = night && rand(i * 5 + j * 11 + x) > 0.7; o.push(`<rect x="${x + 12 + i * (w - 20) / 4}" y="${y + 18 + j * 30}" width="${(w - 20) / 4 - 7}" height="14" fill="${on ? '#e8c97c' : c('#c3ced4')}" opacity=".8"/>`); }
+    };
+    flat(-352, 250, 130, '#e9eceb'); flat(-196, 180, 150, '#eef0ee'); flat(-20, 236, 104, '#e6e9e8'); flat(890, 104, 140, '#eceeec'); /* 해·달이 지나는 오른쪽 위는 비워 둬요 */ flat(1640, 90, 150, '#e6e9e8');
+    // 왼쪽 낮은 건물과 비스듬한 지붕
+    RL(-400, 596, 512, 246, '#dcd6ca'); for (let i = 0; i < 4; i++) glass(-388 + i * 118, 690, 104, 100); P('M-400 566L100 536V592H-400z', '#eef1f0'); for (let i = 0; i < 4; i++) P(`M${-370 + i * 112} ${574 - i * 6.7}l84 -5v20h-84z`, '#9db4c2', st(2)); top('M-400 560L100 530V544L-400 576z');
+    // 오른쪽 긴 교실: 기둥 사이로 창문
+    RL(800, 196, 1240, 646, B); RL(796, 176, 1250, 26, '#d5d6cf', 3); cap(796, 178, 1250);
+    for (const y of [414, 510]) lines(`M820 ${y}H2040`, BD, 3);
+    for (let i = 0; i < 9; i++) { const x = 842 + i * 134; for (const y of [326, 424, 520]) { win(x, y, 88, 62, 3, '#8c979e'); R(x - 8, y + 70, 104, 6, '#b0705c'); } }
+    for (let i = 0; i < 9; i++) { const x = 943 + i * 134; R(x, 204, 20, 636, '#dcb690'); lines(`M${x} 204V840M${x + 20} 204V840`, BD, 2); }
+    // 1층: 창문 둘, 지나가는 길(필로티)
+    for (const x of [842, 976]) win(x, 708, 88, 76, 3, '#8c979e');
+    for (const x of [1264, 1398, 1532, 1666, 1800, 1934]) { RL(x - 22, 700, 110, 142, night ? '#232c4e' : '#7d7a78', 0, 2.5); P(`M${x - 22} 842h110l-16 -22h-78z`, '#a9a39b', ''); }
+    // 벽돌 탑
+    P('M560 842V96L640 60H820V842z', B); P('M552 100L638 58H828V72H641L556 110z', '#a9b1b7'); top('M552 98L638 50H828V62H641L556 104z');
+    { let d = ''; for (let j = 0; j < 34; j++) for (let i = 0; i < 3; i++) if (rand(i * 7 + j * 13) > 0.5) d += `M${716 + i * 36 + (j % 2) * 10} ${96 + j * 22}h16`; lines(d, '#bf946e', 4); }
+    win(610, 84, 56, 38, 2, '#8c979e'); win(750, 96, 40, 18, 2, '#8c979e'); for (const y of [186, 336, 486]) R(708, y, 111, 8, '#ead2b4');
+    // 유리 벽
+    RL(112, 118, 450, 22, '#d5d6cf', 2); RL(112, 176, 410, 666, '#8fa6b1');
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) { const on = night && rand(i * 3 + j * 17) > 0.6; o.push(`<rect x="${116 + i * 50.5}" y="${190 + j * 64}" width="46" height="${j % 2 ? 60 : 58}" fill="${on ? '#ffdf8a' : c(['#a9c0cb', '#b9cdd6', '#9cb4c0'][(i + j * 2) % 3])}"/>`); }
+    lines('M112 254H520M112 382H520M112 510H520', '#6f858f', 5); if (!night) o.push('<path d="M150 560L330 190h70L220 560zM300 560L480 190h22L322 560z" fill="#fff" opacity=".2"/>');
+    // 노란 테: 위 띠, 두 기둥, 아래 띠
+    RL(556, 190, 42, 380, '#8fa6b1'); for (let j = 0; j < 6; j++) glass(560, 194 + j * 62, 34, 56);
+    P('M90 136L706 150V680H90V566H518V196L90 188z M556 196V566H596V196z', Y, ` fill-rule="evenodd"${st(3)}`); if (night) o.push(o.pop().replace(c(Y), '#a3873f')); // 밤에도 노란 테가 보이게
+    lines('M193 139V190M296 141V192M399 143V194M518 146V194M596 148V194M90 162L706 172M518 290H556M518 380H556M518 470H556M193 566V604M296 566V604M399 566V604M518 566V604M596 566V604', YD, 2); top('M90 130L706 144V154L90 142z');
+    o.push(`<g font-family="JmSign" font-size="37" text-anchor="middle" fill="${night ? '#fff3c4' : c('#3d4a78')}">` + [...'서울숭인초등학교'].map((ch, i) => `<text x="652" y="${292 + i * 38.5}">${ch}</text>`).join('') + '</g>');
+    // 현관: 알록달록 띠가 있는 처마와 넓은 문
+    R(112, 680, 594, 160, '#d9c2a4'); many(118, 712, 170, 80, 2, '#8c979e'); doors(300, 300, 4, '#8fa8b8', 706);
+    RL(84, 680, 634, 22, '#fafaf7', 2); ['#a9bca4', '#cf9e88', '#e3bf72', '#a9bca4', '#cf9e88'].forEach((f, i) => R(150 + i * 122, 682, 34, 18, f)); for (const x of [288, 604]) RL(x, 702, 12, 140, '#fafaf7', 2);
+    path(300, 300); board();
+    // 벽 앞 꽃 화분
+    for (let i = 0; i < 5; i++) { const x = 726 + i * 86; if (x > 1100) break; P(`M${x} 834h36l-5 20h-26z`, '#b08b78', st(2)); E(x + 18, 826, 21, 13, '#8faa88', st(2)); if (snow) E(x + 18, 817, 16, 5, '#ffffff'); else for (let k = 0; k < 4; k++) E(x + 6 + k * 8, 823 - (k % 2) * 6, 4, 4, ['#cf9e88', '#dcbc7c', '#ffffff'][(i + k) % 3]); }
   } else { // 버스 타는 지붕 학교: 1층이 뚫려 있고 큰 지붕 아래로 버스가 와요
     RL(80, 640, 1440, 202, '#98a1a7'); many(110, 700, 300, 118, 4, '#e4ebee'); doors(450, 340, 4, '#758d9d', 690);
     slab(60, 190, 1480, '#f5f0e6', 608); for (const y of [328, 468]) many(420, y, 1100, 92, 8, '#ffffff'); R(402, 440, 1136, 8, '#e0d2bb'); RL(60, 190, 340, 418, '#c9a48c'); cap(50, 180, 360); for (const y of [328, 468]) many(76, y, 308, 92, 2, '#f3ece0');
@@ -173,9 +211,16 @@ export function svg(id, state, format) {
   o.push(`<g transform="translate(${ex - 1074} ${ey - 190})"><circle cx="1074" cy="190" r="46" fill="${c('#ffffff')}"${st(3)}/><circle cx="1074" cy="190" r="38" fill="none" stroke="${c('#9db497')}" stroke-width="3"/>`);
   P('M1074 206q-14 -10 -28 -6v-24q14 -4 28 6q14 -10 28 -6v24q-14 -4 -28 6z', '#9db4c2', st(2)); P('M1074 180q-2 -12 -14 -14q0 12 14 14q0 -14 13 -17q2 14 -13 17z', '#a9bca4', st(1.6)); o.push('</g>');
   // ── 앞마당: 나무·꽃밭·깃대·놀이터
-  tree(24, 850, 1.05, 0); tree(1580, 850, 1.1, 1); tree(-170, 850, 1.3, 2); tree(-330, 850, 1, 0); tree(1770, 850, 1.25, 0); tree(1930, 850, 1, 2);
-  bush(1330, 852, 170, ['#b3a9bd', '#dcbc7c', '#cf9e88']); if (calm) bush(880, 852, 200, ['#cf9e88', '#dcbc7c', '#ffffff']); else if (id !== 't6' && id !== 't3') bush(130, 852, 200, ['#cf9e88', '#dcbc7c', '#ffffff']);
-  flag(1512);
+  if (id !== 'p1') tree(24, 850, 1.05, 0); else tree(8, 850, 1, 0); tree(1580, 850, 1.1, 1); tree(-170, 850, 1.3, 2); tree(-330, 850, 1, 0); tree(1770, 850, 1.25, 0); tree(1930, 850, 1, 2);
+  if (id !== 'p1') bush(1330, 852, 170, ['#b3a9bd', '#dcbc7c', '#cf9e88']); if (calm) bush(880, 852, 200, ['#cf9e88', '#dcbc7c', '#ffffff']); else if (!['t6', 't3', 'p1'].includes(id)) bush(130, 852, 200, ['#cf9e88', '#dcbc7c', '#ffffff']);
+  if (id !== 'p1') flag(1512);
+  else { // 태극기와 노란 학교 깃발
+    for (const x of [46, 78]) { RL(x, 300, 6, 542, '#c9ced4', 3, 2); E(x + 3, 297, 6, 6, '#dcbc7c', st(2)); }
+    o.push('<g transform="translate(-2 305) scale(.8)">'); R(0, 0, 60, 40, '#ffffff', st(2)); // 태극기: 건(왼쪽 위)·감(오른쪽 위)·리(왼쪽 아래)·곤(오른쪽 아래)
+    P('M21.7 15.4A10 10 0 0 1 38.3 24.6A5 5 0 0 1 30 20A5 5 0 0 0 21.7 15.4z', '#c0454c', ''); P('M21.7 15.4A10 10 0 0 0 38.3 24.6A5 5 0 0 1 30 20A5 5 0 0 0 21.7 15.4z', '#3d5a94', '');
+    for (const [gx, gy, a, g] of [[13, 9, -56, '111'], [47, 9, 56, '010'], [13, 31, 56, '101'], [47, 31, -56, '000']]) o.push(`<path transform="translate(${gx} ${gy}) rotate(${a})" d="${[...g].map((k, i) => (k === '1' ? `M-5 ${i * 3 - 3}h10` : `M-5 ${i * 3 - 3}h4.2m1.6 0h4.2`)).join('')}" stroke="${c('#2b2f36')}" stroke-width="1.8"/>`); o.push('</g>');
+    P('M32 350h46v31h-46q8 -15 0 -31z', '#ecc850', st(2));
+  }
   if (id[0] === 's') { // 넓은 화면에서 보이는 통학 버스
     const x = -330, y = 742; RL(x, y, 250, 104, '#e3bf72', 14); RL(x, y + 58, 250, 12, '#7c9386', 0, 2); for (let i = 0; i < 4; i++) glass(x + 14 + i * 50, y + 14, 42, 36, 5); glass(x + 214, y + 14, 30, 66, 5); for (const k of [54, 196]) { E(x + k, y + 106, 22, 22, '#4b4a55', st()); E(x + k, y + 106, 9, 9, '#d8dbe0'); } cap(x + 4, y + 2, 242, 10);
   } else if (calm) { // 놀이터

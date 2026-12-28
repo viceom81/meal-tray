@@ -28,7 +28,7 @@ if (!html.includes(mark) || !html.includes(conn)) die('index.html 에서 설치 
 write('index.html', html.replace(mark, '<link rel="manifest" href="manifest.webmanifest">\n' + mark).replace(conn, conn + 'https://viceom81.github.io '));
 // 공동 창고를 쓰는 학교 명단. tools/store/schools.mjs 에 학교를 더하면 첫 화면·구조도·연결표에 저절로 나와요
 // home: 여러 특수학급이 같이 쓰는 집. 「학교 더하기」가 여기에 #s=… 를 붙여 학교 주소를 만들어요
-write('data/houses.json', JSON.stringify({ v: 1, home: 'https://' + HOUSES.find((h) => h.open).site + '.pages.dev/', pics: Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { name: t.name }])), regions: JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/store/regions.json'), 'utf8')),
+write('data/houses.json', JSON.stringify({ v: 1, home: 'https://' + HOUSES.find((h) => h.open).site + '.pages.dev/', pics: Object.fromEntries(Object.entries(TEMPLATES).map(([k, t]) => [k, { name: t.name, ...(t.only ? { only: t.only, instead: t.instead } : {}) }])), regions: JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/store/regions.json'), 'utf8')),
   houses: HOUSES.filter((h) => !h.open).map((h) => ({ id: h.id, name: h.name, short: h.short, model: h.model, modelLabel: h.modelLabel, practice: !!h.practice, url: 'https://' + h.site + '.pages.dev/', ring: RINGS[h.id] || 'now',
   pic: fs.existsSync(path.join(OUT, 'img', h.scene.tpl + '.svg')) ? h.scene.tpl : '', p: Object.fromEntries(['id', 'name', 'short', 'boardName', 'level', 'model', 'features', 'servers', 'storagePrefix', 'check'].map((k) => [k, h[k]])) })) }));
 // 다른 사이트가 이 화면을 창으로 띄우지 못하게, 검색에도 안 나오게 + 정적 자산은 캐시 활용(HTML·data JSON 은 항상 최신 확인)

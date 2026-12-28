@@ -248,7 +248,7 @@
   }
   /* ── 만든 학교: 누르면 바로 만들어지고, 이름·건물·날씨 위치는 나중에 고쳐도 돼요 ── */
   function linkFrom(r) { // 나이스 행 → 설정
-    return { v: 1, neis: { atpt: r.atpt, code: r.code, name: C.line(r.name, 40) }, name: L().shortName(r.name), place: L().placeOf(r.addr, REG), tpl: 't1', at: 0 };
+    return { v: 1, neis: { atpt: r.atpt, code: r.code, name: C.line(r.name, 40) }, name: L().shortName(r.name), place: L().placeOf(r.addr, REG), tpl: L().ownPic(KIT, r.name) || 't1', at: 0 };
   }
   function linkText(set) { return set.neis.name + ' 특수학급 상황판이에요.\n교실 전자칠판에서 아래 주소를 열어 주세요. 급식, 시간표, 학사일정, 날씨는 학교에 맞춰 두었어요. 종 시간과 교실 이름만 확인하고 저장하시면 돼요.\n' + linkUrl(set); }
   function linkForm(h) {
@@ -259,7 +259,7 @@
       '<p>급식, 시간표, 학사일정은 나이스에서 이 학교 것을 받고, 종 시간과 교실 이름은 처음 열 때 정해요.</p><textarea class="ta" id="lText" rows="5" readonly aria-label="선생님께 보낼 글">' + esc(linkText(s)) + '</textarea>';
     return h + '<section class="panel"><h3>' + esc(s.neis.name) + '</h3>' + top + '</section><section class="panel"><h3>바꾸고 싶을 때만</h3>' +
       '<div class="form2"><label class="lab">상황판에 쓸 이름<input class="in" maxlength="14" data-bind="lname" value="' + esc(s.name) + '"></label><div class="lab">날씨·미세먼지 위치<div class="two"><select class="in" data-bind="lsido" aria-label="시·도">' + (p ? '' : '<option value="">시·도</option>') + Object.keys(REG).map(function (k) { return opt(k, (p ? p.sido : w.sido) === k); }).join('') + '</select><select class="in" data-bind="lgu" aria-label="시·군·구">' + (p ? '' : '<option value="">시·군·구</option>') + (REG[p ? p.sido : w.sido] || []).map(function (r) { return opt(r[0], p && p.gu === r[0]); }).join('') + '</select></div></div></div>' +
-      '<div class="lab">건물</div><div class="tpls">' + Object.keys(KIT.pics).map(function (k) { return '<button type="button" class="tpl" data-act="lPic" data-v="' + k + '" aria-pressed="' + (s.tpl === k) + '">' + pic(k) + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>' +
+      '<div class="lab">건물</div><div class="tpls">' + L().picsFor(KIT, s.neis.name).map(function (k) { return '<button type="button" class="tpl" data-act="lPic" data-v="' + k + '" aria-pressed="' + (s.tpl === k) + '">' + pic(k) + esc(KIT.pics[k].name.replace(/ 학교$/, '')) + '</button>'; }).join('') + '</div>' +
       '<div class="savebar"><button type="button" class="btn" data-act="wBack">다른 학교 찾기</button>' + (known ? '<button type="button" class="btn danger" data-act="lDel">목록에서 빼기</button>' : '') +
       (w.made || w.making ? '' : '<button type="button" class="btn main" data-act="lMake"' + (p && s.name ? '' : ' disabled') + '>저장하기</button>') + '</div></section>';
   }
