@@ -49,7 +49,7 @@ public static class SelfTest
         Ok(r.Stopped == null && r.Failed.Count == 0, "모두 옮긴다: " + r.Stopped + string.Join(" / ", r.Failed.ToArray()));
         Ok(Directory.GetFileSystemEntries(e.Desktop).Length == 2, "바탕화면에 desktop.ini 와 드라이브 폴더만 남는다");
         Ok(File.Exists(J(e.Home, "내 드라이브", "드라이브 원본.hwp")) && File.Exists(J(e.Desktop, "공유 드라이브 자료", "내 드라이브", "건드리면 안 돼요.hwp")), "일반 폴더처럼 보이는 드라이브는 남는다");
-        Ok(res.Skipped.Count == 1, "남긴 까닭을 알려 준다");
+        Ok(res.Skipped.Count == 2 && res.Skipped.All(x => x.Contains("드라이브")), "남긴 까닭을 알려 준다: " + string.Join(" / ", res.Skipped.ToArray()));
         Ok(File.Exists(J(e.PracticeRoot, "GPKI", "gpkiapi.conf")), "GPKI 설정 파일은 남는다");
         Ok(File.Exists(J(e.LocalLow, "NPKI", "yessign", "ca.der")), "발급기관 파일은 남는다");
         Ok(File.Exists(J(e.Windows, "System32", "kernel.txt")) && File.Exists(J(e.ProgramFiles, "Hnc", "hwp.txt")), "윈도우·프로그램은 남는다");
@@ -134,21 +134,62 @@ public static class SelfTest
         Ok(T(Scanner.Scan(e, new[] { e.Windows }).Targets, "custom0") == null, "윈도우 폴더는 더해도 빠진다");
 
         // 8-2. 다른 곳에 복사: 원래 것은 그대로
+        // 8. 모을 폴더를 바꿀 수 있어요. 드라이브처럼 보이는 곳·모음 폴더 안쪽·없는 곳은 거절해요.
         e = Fresh(b); v = new Vault(e);
-        v.Move(Scanner.Scan(e, null).Targets, null);
-        string outDir = J(b, "usb"); Directory.CreateDirectory(outDir);
-        r = v.CopyOut(v.Sessions()[0], outDir);
-        Ok(r.Failed.Count == 0 && r.Moved > 10 && File.Exists(J(r.Sessions[0], "문서", "평가 계획.xlsx")) && v.Sessions().Count == 1, "다른 곳에 복사한다");
+        string myBox = J(e.Home, "정리함"); Directory.CreateDirectory(myBox);
+        Ok(e.SetVault(J(e.Home, "내 드라이브"), true) != null && e.SetVault(J(b, "없는곳"), true) != null && e.SetVault(e.Windows, true) != null, "모을 수 없는 폴더는 거절한다");
+        Ok(e.SetVault(myBox, true) == null && e.VaultHome == J(myBox, Env.VaultName), "모을 폴더를 바꾼다: " + e.SetVault(myBox, true));
+        r = v.Move(Scanner.Scan(e, null).Targets.Where(t => t.Id == "documents"), null);
+        Ok(r.Failed.Count == 0 && v.Sessions().Count == 1 && File.Exists(J(v.Sessions()[0], "문서", "평가 계획.xlsx")) && Fs.IsUnder(v.Sessions()[0], myBox), "바꾼 폴더에 모은다");
+        Ok(File.Exists(J(e.Desktop, "회의록.hwpx")), "고른 기능만 돌아간다(바탕화면은 그대로)");
+        Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, myBox) && !Fs.IsUnder(myBox, x)), "모음 폴더가 든 폴더는 다시 모으지 않는다");
+        Env again = Env.Practice(e.PracticeRoot); again.LoadVault();
+        Ok(again.VaultHome == e.VaultHome, "정한 폴더를 기억한다");
+        Ok(e.SetVault(null, true) == null && e.VaultHome == e.DefaultVault && v.Sessions().Count == 1, "처음 자리로 돌려도 모아 둔 것을 찾는다: " + v.Sessions().Count);
+        Ok(Scanner.Scan(e, null).Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(myBox, x)), "예전 모음 폴더도 다시 모으지 않는다");
+        r = v.Restore(v.Sessions()[0]);
+        Ok(r.Failed.Count == 0 && File.Exists(J(e.Documents, "평가 계획.xlsx")), "예전 자리의 것도 되돌린다");
 
-        // 9. 완전히 지우기: 읽기 전용도 지우고, 보관함이 아닌 곳은 거절
+        // 9. 다른 곳에 둔 것도 찾아요(꺼 둔 채로). 지우는 기능은 없어요.
         e = Fresh(b); v = new Vault(e);
-        File.SetAttributes(J(e.Documents, "평가 계획.xlsx"), FileAttributes.ReadOnly);
-        v.Move(Scanner.Scan(e, null).Targets, null);
-        string s = v.Sessions()[0];
-        Ok(v.Purge(s).Count == 0 && !Directory.Exists(s), "완전히 지운다");
+        List<Target> found = Scanner.Scan(e, null).Targets;
+        Target dd = found.FirstOrDefault(t => t.Id == "disk-D"), hh = found.FirstOrDefault(t => t.Id == "home");
+        Ok(dd != null && dd.Paths.Count == 2 && !dd.Recommended && hh != null && hh.Paths.Count == 1 && !hh.Recommended, "다른 디스크와 사용자 폴더에 둔 것을 찾는다");
+        Ok(typeof(Vault).GetMethods().All(m => m.Name != "Purge" && m.Name != "Delete" && m.Name != "CopyOut"), "지우는 기능이 없다");
+
+        // 9-2. 구글 드라이브 로그아웃: 로그인 폴더를 모음 폴더로 옮기고, 이어졌던 폴더 기록은 따로 남겨요.
+        e = Fresh(b); v = new Vault(e);
+        string fs = J(e.Local, "Google", "DriveFS");
+        string mirror = J(e.Home, "학교자료"); Directory.CreateDirectory(mirror); File.WriteAllText(J(mirror, "원본.hwp"), "1");
+        File.WriteAllText(J(fs, "root_preference_sqlite.db"), "x" + mirror.Substring(Path.GetPathRoot(mirror).Length) + "\0y");
+        Ok(DriveMarks.HasAccount(e), "드라이브 로그인이 남아 있는 것을 안다");
+        r = v.SignOutDrive();
+        Ok(r.Failed.Count == 0 && r.Moved == 1 && !Directory.Exists(fs) && !DriveMarks.HasAccount(e) && Directory.Exists(J(v.Sessions()[0], Vault.DriveSlot, "DriveFS")), "드라이브를 로그아웃한다: " + string.Join(" / ", r.Failed.ToArray()));
+        found = Scanner.Scan(e, null).Targets;
+        Ok(found.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, mirror)) && File.Exists(J(mirror, "원본.hwp")), "로그아웃한 뒤에도 드라이브와 이어졌던 폴더는 남긴다");
+        r = v.Restore(v.Sessions()[0]);
+        Ok(r.Failed.Count == 0 && DriveMarks.HasAccount(e), "드라이브 로그아웃을 되돌린다");
+
+        // 9-3. 켜져 있는 프로그램: 그냥은 막고, 닫으라고 하면 닫고 모아요. 브라우저에 로그인된 계정을 읽어요.
+        e = Fresh(b); v = new Vault(e);
+        bool chromeOn = true; int closed = 0;
+        e.IsRunning = delegate(string n) { return chromeOn && n == "chrome"; };
+        e.Close = delegate(string n) { if (n == "chrome") { chromeOn = false; closed++; } };
+        Target ch = T(Scanner.Scan(e, null).Targets, "chrome");
+        Ok(ch.Blocked != null && ch.Closable && ch.Note.Contains("teacher@practice.example"), "켜진 크롬과 로그인된 계정을 안다: " + ch.Note);
+        r = v.Move(new[] { ch }, null);
+        Ok(r.Moved == 0 && closed == 0 && Directory.Exists(J(e.Local, "Google", "Chrome", "User Data")), "말없이 닫지 않는다");
+        r = v.Move(new[] { ch }, null, true);
+        Ok(r.Failed.Count == 0 && closed == 1 && !Directory.Exists(J(e.Local, "Google", "Chrome", "User Data")), "닫고 나서 로그아웃 상태로 만든다");
+        Ok(T(Scanner.Scan(e, null).Targets, "chrome") == null, "다시 찾으면 크롬 로그인은 없다");
+
+        // 9-4. 프로그램 나누기: 기본 프로그램은 남기고, 개인 것은 지우기를 권하고, 모르는 것은 확인 필요
+        Ok(Apps.WhyKeep("한컴오피스 2022", "") != null && Apps.WhyKeep("AhnLab V3 Internet Security", "") != null && Apps.WhyKeep("Samsung Printer Driver", "") != null && Apps.WhyKeep("Microsoft Edge", "") != null, "기본 프로그램은 남긴다");
+        Ok(Apps.WhyKeep("카카오톡", "Kakao") == null && Apps.WhyRemove("카카오톡", false) != null && Apps.WhyRemove("Steam", false) != null && Apps.WhyRemove("어떤 도구", true) != null, "개인 프로그램은 지우기를 권한다");
+        Ok(Apps.WhyKeep("처음 보는 프로그램", "모르는 회사") == null && Apps.WhyRemove("처음 보는 프로그램", false) == null, "모르는 것은 확인 필요로 둔다");
+        List<InstalledApp> apps = Apps.List(e);
+        Ok(apps.Count(x => x.Remove != null) == 2 && apps.Count(x => x.Keep != null) == 2 && apps.Count(x => x.Keep == null && x.Remove == null) == 1 && apps[0].Remove != null, "프로그램 목록을 세 가지로 나눈다");
         bool threw = false;
-        try { v.Purge(e.Home); } catch (InvalidOperationException) { threw = true; }
-        Ok(threw && Directory.Exists(e.Home), "보관함이 아니면 지우지 않는다");
 
         // 10. 연결 폴더 안쪽은 지우지 않아요
         string outside = J(b, "바깥"); Directory.CreateDirectory(outside); File.WriteAllText(J(outside, "소중.txt"), "1");
@@ -171,8 +212,8 @@ public static class SelfTest
         Directory.CreateDirectory(lp); File.WriteAllText(J(lp, "끝.txt"), "1");
         r = v.Move(Scanner.Scan(e, null).Targets, null);
         Ok(!Directory.Exists(deep), "긴 주소 폴더도 옮긴다: " + string.Join(" / ", r.Failed.ToArray()));
-        List<string> left = v.Purge(v.Sessions()[0]);
-        Ok(left.Count == 0, "긴 주소 폴더도 지운다: " + left.Count);
+        r = v.Restore(v.Sessions()[0]);
+        Ok(r.Failed.Count == 0 && Directory.Exists(deep), "긴 주소 폴더도 되돌린다: " + string.Join(" / ", r.Failed.ToArray()));
 
         // 12. 시험판은 진짜 컴퓨터에서 옮기지 않아요
         Env real = Env.Real();

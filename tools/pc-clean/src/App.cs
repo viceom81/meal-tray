@@ -42,6 +42,7 @@ namespace PcClean
         public string HowTo { get; set; }
         public string Glyph { get; set; }
         public Thickness Sep { get; set; }
+        public Visibility SignOut { get; set; }
     }
 
     public class PickRow : Bindable
@@ -52,6 +53,7 @@ namespace PcClean
         public string Note { get; set; }
         public string SizeText { get; set; }
         public bool CanPick { get; set; }
+        public bool CanRun { get; set; }
         public Brush NoteBrush { get; set; }
         public Thickness Sep { get; set; }
         bool on;
@@ -65,6 +67,7 @@ namespace PcClean
     public class PickGroup
     {
         public string Name { get; set; }
+        public bool CanRun { get; set; }
         public List<PickRow> Rows { get; set; }
     }
 
@@ -72,6 +75,7 @@ namespace PcClean
     {
         public string Title { get; set; }
         public string Info { get; set; }
+        public string Inside { get; set; }
         public string Where { get; set; }
     }
 
@@ -84,6 +88,8 @@ namespace PcClean
         public Brush TagFore { get; set; }
         public Brush NameFore { get; set; }
         public Thickness Sep { get; set; }
+        public Visibility CanRemove { get; set; }
+        public InstalledApp App;
     }
 
     public class TodoRow : Bindable
@@ -110,7 +116,7 @@ namespace PcClean
         List<Attached> fake;
         List<PickRow> rows = new List<PickRow>();
         List<TodoRow> todos = new List<TodoRow>();
-        int page;
+        int page, scans;
         bool switching;
         Action sheetOk;
         string sheetMustType;
@@ -169,8 +175,8 @@ namespace PcClean
             El<TextBlock>("VersionText").Text = "버전 " + Build.Version;
             El<TextBlock>("RealTitle").Text = Build.AllowRealClean ? "내 컴퓨터 정리하기" : "내 컴퓨터 살펴보기";
             El<TextBlock>("RealText").Text = Build.AllowRealClean
-                ? "내 파일과 로그인을 한 폴더로 모아요.\n지우기 전까지는 되돌릴 수 있어요."
-                : "무엇이 있는지 찾아서 보여 주기만 해요.\n파일을 옮기거나 지우지 않아요.";
+                ? "내 파일과 로그인을 찾아서 한 폴더로 모아요.\n지우지 않아요. 언제든 되돌릴 수 있어요."
+                : "무엇이 있는지 찾아서 보여 주기만 해요.\n파일을 옮기지 않아요.";
             El<Button>("GoPractice").Click += delegate { Choose(true); };
             El<Button>("GoReal").Click += delegate { Choose(false); };
 
@@ -186,9 +192,20 @@ namespace PcClean
             El<Button>("PickNone").Click += delegate { CheckRecommended(false); };
             El<Button>("AddFolderBtn").Click += delegate { AddFolder(); };
             El<Button>("RescanBtn").Click += delegate { Rescan(); };
+            El<Button>("VaultBtn").Click += delegate { PickVault(); };
+            El<Button>("VaultReset").Click += delegate { SetVault(null); };
             El<ItemsControl>("Groups").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(RowClick));
             El<ItemsControl>("Boxes").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(BoxClick));
             El<Button>("OpenApps").Click += delegate { Open("ms-settings:appsfeatures"); };
+            El<Button>("AppsRefresh").Click += delegate { FillApps(); };
+            El<Button>("AppsAll").Click += delegate { showKept = !showKept; FillApps(); };
+            El<Button>("LogoutAll").Click += delegate { LogoutAll(); };
+            El<ItemsControl>("AppList").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(AppClick));
+            El<ItemsControl>("OutsideList").AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate(object o, RoutedEventArgs a)
+            {
+                Button b = a.OriginalSource as Button;
+                if (b != null && (b.Tag as string) == "signout") SignOutDrive();
+            }));
             El<Button>("BackBtn").Click += delegate { if (page > 1) Show(page - 1); };
             El<Button>("NextBtn").Click += delegate { Next(); };
             El<Button>("SheetOk").Click += delegate { PressOk(); };
@@ -225,7 +242,7 @@ namespace PcClean
             if (practice)
             {
                 fake = new List<Attached>();
-                fake.Add(new Attached("구글 드라이브가 켜져 있어요 (연습)", "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요"));
+                fake.Add(new Attached("구글 드라이브가 켜져 있어요 (연습)", "「로그아웃하기」를 누르거나, 드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요", "gdrive"));
                 fake.Add(new Attached("E: 바깥 저장소가 이어져 있어요 (연습)", "USB·외장 디스크는 「안전하게 제거」한 뒤 뽑아 주세요"));
                 env.FindAttached = delegate { return fake; };
             }
@@ -236,20 +253,22 @@ namespace PcClean
             box.Background = practice ? B("#E4F6E9") : B("#E6F1FD");
             mt.Foreground = mx.Foreground = practice ? B("#1D7A36") : B("#0058B0");
             mt.Text = practice ? "연습 모드" : look ? "살펴보기" : "내 컴퓨터";
-            mx.Text = practice ? "가짜 파일이에요.\n마음껏 눌러 보세요." : look ? "찾아서 보여 주기만 해요.\n옮기거나 지우지 않아요." : "모은 것은 지우기 전까지\n되돌릴 수 있어요.";
+            mx.Text = practice ? "가짜 파일이에요.\n마음껏 눌러 보세요." : look ? "찾아서 보여 주기만 해요.\n옮기지 않아요." : "모으기만 해요. 지우지 않아요.\n언제든 되돌릴 수 있어요.";
 
             string[][] todo = {
+                new[] { "모음 폴더를 옮기거나 지우기", "「모아 둔 폴더」에서 열어 보고, 가져갈 것은 옮긴 뒤 직접 지워요." },
                 new[] { "윈도우에서 내 계정 연결 끊기", "설정 → 계정에서 내 이메일·학교 계정을 지워요." },
                 new[] { "한글·오피스에서 로그아웃하기", "프로그램을 열고 오른쪽 위 내 이름을 눌러요." },
                 new[] { "휴지통 비우기", "정리하기 전에 지운 파일이 아직 남아 있어요." },
-                new[] { "D: 드라이브에 둔 자료 확인하기", "있으면 「골라서 모으기」의 「다른 폴더 더하기」로 더해요." },
+                new[] { "C: 드라이브 바로 아래에 만든 폴더 확인하기", "있으면 「골라서 모으기」의 「다른 폴더 더하기」로 더해요." },
                 new[] { "윈도우 비밀번호 정리하기", "학교 규칙대로 바꾸거나 없애요." },
                 new[] { "다른 윈도우 사용자가 있는지 보기", "있으면 그 사용자로 들어가 한 번 더 해요." } };
             todos = todo.Select(delegate(string[] t) { TodoRow r = new TodoRow(); r.Title = t[0]; r.Note = t[1]; r.Sep = Line; r.Changed = ShowDone; return r; }).ToList();
             todos[0].Sep = NoLine;
             El<ItemsControl>("TodoList").ItemsSource = todos;
 
-            Recheck(); Rescan(); FillBoxes(); FillApps();
+            scans = 0;
+            Recheck(); ShowVault(); Rescan(); FillBoxes(); FillApps();
             Show(1);
         }
 
@@ -292,7 +311,7 @@ namespace PcClean
             Button next = El<Button>("NextBtn"), back = El<Button>("BackBtn");
             TextBlock text = El<TextBlock>("BarText");
             back.Visibility = page > 1 ? Visibility.Visible : Visibility.Collapsed;
-            next.Content = page == 2 ? "한 폴더로 모으기" : page == 5 ? "마치기" : "다음";
+            next.Content = page == 2 ? "켜 둔 것 모두 모으기" : page == 5 ? "마치기" : "다음";
             next.IsEnabled = true; text.Text = "";
             if (page == 1)
             {
@@ -307,7 +326,7 @@ namespace PcClean
                 text.Text = !can ? "살펴보기판이라 모으기는 연습 모드에서만 돼요."
                     : !Ready ? "먼저 「떼어 내기」를 마쳐 주세요."
                     : c.Count == 0 ? "모을 것을 하나 이상 켜 주세요."
-                    : c.Count + "가지 · " + Fs.Pretty(c.Sum(delegate(Target t) { return t.Size; })) + "를 모아요. 아직 지우지는 않아요.";
+                    : "켜 둔 " + c.Count + "가지 · " + Fs.Pretty(c.Sum(delegate(Target t) { return t.Size; })) + "를 한 번에 모아요. 지우지 않아요.";
             }
         }
 
@@ -324,12 +343,31 @@ namespace PcClean
             {
                 OutsideRow r = new OutsideRow();
                 r.Name = a.Name; r.HowTo = a.HowTo; r.Sep = Line; r.Glyph = a.Name.Contains("저장소") ? "\uE88E" : "\uE753";
+                r.SignOut = a.Kind == "gdrive" && CanGather ? Visibility.Visible : Visibility.Collapsed;
                 return r;
             }).ToList();
             if (list.Count > 0) list[0].Sep = NoLine;
             El<ItemsControl>("OutsideList").ItemsSource = list;
             El<StackPanel>("OutsideBox").Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowGate();
+        }
+
+        // 구글 드라이브 로그아웃: 프로그램을 끄고 로그인 폴더를 모음 폴더로 옮겨요. 드라이브 안의 파일은 건드리지 않아요.
+        public void SignOutDrive()
+        {
+            Ask("구글 드라이브를 로그아웃할까요?",
+                "먼저 확인해 주세요. 화면 오른쪽 아래 드라이브 그림을 눌렀을 때 「모두 동기화됨」이라고 나와야 해요. 아직 올라가는 중인 파일이 있으면 기다렸다가 해 주세요.\n\n하는 일\n· 구글 드라이브 프로그램을 꺼요.\n· 이 컴퓨터에 남은 드라이브 로그인 폴더를 모음 폴더로 옮겨요.\n\n드라이브 안의 파일은 건드리지 않아요. 「모아 둔 폴더」에서 되돌리면 다시 로그인된 상태가 돼요.",
+                "로그아웃하기", false, null, delegate
+            {
+                Work("로그아웃하는 중이에요", delegate { return vault.SignOutDrive(); }, delegate(object o)
+                {
+                    MoveResult r = (MoveResult)o;
+                    if (fake != null && r.Failed.Count == 0) fake.RemoveAll(delegate(Attached a) { return a.Kind == "gdrive"; });
+                    Recheck(); FillBoxes(); Rescan();
+                    Tell(r.Failed.Count == 0 ? "구글 드라이브를 로그아웃했어요" : "로그아웃하지 못했어요",
+                        r.Failed.Count == 0 ? "드라이브 프로그램을 끄고 로그인 폴더를 모음 폴더로 옮겼어요.\n컴퓨터를 다시 켜면 드라이브가 로그인 화면으로 열려요." : string.Join("\n", r.Failed.ToArray()));
+                });
+            });
         }
 
         void ShowGate()
@@ -364,12 +402,13 @@ namespace PcClean
             {
                 PickGroup pg = new PickGroup();
                 pg.Name = g.Key.Substring(g.Key.IndexOf(' ') + 1);
+                pg.CanRun = CanGather && g.Any(delegate(Target t) { return t.Blocked == null || t.Closable; });
                 pg.Rows = new List<PickRow>();
                 foreach (Target t in g)
                 {
                     PickRow r = new PickRow();
-                    r.T = t; r.Title = t.Title; r.CanPick = t.Blocked == null;
-                    r.Note = t.Blocked ?? t.Note; r.NoteBrush = t.Blocked == null ? Soft : Warn;
+                    r.T = t; r.Title = t.Title; r.CanPick = t.Blocked == null || t.Closable; r.CanRun = r.CanPick && CanGather;
+                    r.Note = t.Closable ? "지금 켜져 있어요. 모을 때 닫고 나서 모아요.\n" + t.Note : t.Blocked ?? t.Note; r.NoteBrush = t.Blocked == null || t.Closable ? Soft : Warn;
                     r.SizeText = Fs.Pretty(t.Size);
                     r.Sep = pg.Rows.Count == 0 ? NoLine : Line;
                     r.On = t.Recommended;
@@ -381,8 +420,11 @@ namespace PcClean
             El<ItemsControl>("Groups").ItemsSource = groups;
             El<ItemsControl>("KeptList").ItemsSource = res.Skipped;
             El<StackPanel>("KeptBox").Visibility = res.Skipped.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            El<TextBlock>("ScanText").Text = rows.Count == 0 ? "모을 것을 찾지 못했어요. 이미 깨끗해요."
-                : rows.Count + "가지를 찾았어요. 켜 둔 것만 모아요. 오른쪽 화살표를 누르면 안에 든 것이 보여요.";
+            scans++;
+            string nth = scans > 1 ? scans + "번째로 다시 찾았어요. " : "";
+            El<TextBlock>("ScanText").Text = rows.Count == 0 ? nth + "모을 것을 찾지 못했어요. 이미 깨끗해요."
+                : nth + (scans > 1 ? "아직 " + rows.Count + "가지가 남아 있어요." : rows.Count + "가지를 찾았어요.")
+                  + " 하나씩 「이것만 모으기」를 누르거나, 켜 둔 것을 아래 단추로 한 번에 모아요.\n오른쪽 화살표를 누르면 안에 든 것이 보여요.";
             UpdateBar();
         }
 
@@ -399,9 +441,18 @@ namespace PcClean
         void RowClick(object o, RoutedEventArgs a)
         {
             Button b = a.OriginalSource as Button;
-            if (b == null || (b.Tag as string) != "inside") return;
+            if (b == null) return;
+            string tag = b.Tag as string;
+            if (tag == "group")
+            {
+                PickGroup g = b.DataContext as PickGroup;
+                if (g != null) Gather(g.Rows.Where(delegate(PickRow x) { return x.CanPick; }).Select(delegate(PickRow x) { return x.T; }).ToList(), "「" + g.Name + "」 묶음", false);
+                return;
+            }
             PickRow r = b.DataContext as PickRow;
             if (r == null) return;
+            if (tag == "one") { Gather(new List<Target> { r.T }, "「" + r.Title + "」", false); return; }
+            if (tag != "inside") return;
             const int max = 200;
             string body = string.Join("\n", r.T.Paths.Take(max).ToArray());
             if (r.T.Paths.Count > max) body += "\n… 그리고 " + (r.T.Paths.Count - max) + "개 더";
@@ -426,19 +477,65 @@ namespace PcClean
             Rescan();
         }
 
-        void Gather()
+        bool CanGather { get { return practice || Build.AllowRealClean; } }
+
+        // 모을 폴더 정하기
+        void PickVault()
         {
+            using (System.Windows.Forms.FolderBrowserDialog d = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                d.Description = "어느 폴더 안에 모을까요? 그 안에 「" + Env.VaultName + "」 폴더를 만들어요."; d.ShowNewFolderButton = true;
+                d.SelectedPath = env.VaultParent;
+                if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) SetVault(d.SelectedPath);
+            }
+        }
+
+        public void SetVault(string folder)
+        {
+            if (Busy) return;
+            string no = env.SetVault(folder, true);
+            if (no != null) { Tell("여기에는 모을 수 없어요", no + "\n\n" + folder); return; }
+            ShowVault(); FillBoxes(); Rescan();
+        }
+
+        void ShowVault()
+        {
+            El<TextBlock>("VaultText").Text = env.VaultHome;
+            El<Button>("VaultReset").Visibility = Fs.Same(env.VaultHome, env.DefaultVault) ? Visibility.Collapsed : Visibility.Visible;
+            TextBlock note = El<TextBlock>("VaultNote");
+            bool other = !practice && env.OtherDrives.Count > 0;
+            note.Text = "다른 디스크에 있는 것은 그 디스크의 「" + Env.VaultName + "」 폴더에 모아요. 디스크를 건너 옮기지 않아서 빨라요.";
+            note.Visibility = other ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void Gather() { Gather(Chosen(), "켜 둔 " + Chosen().Count + "가지", true); }
+
+        // 메신저와 브라우저를 한 번에 로그아웃 상태로
+        public void LogoutAll()
+        {
+            List<Target> c = rows.Where(delegate(PickRow x) { return x.CanPick && (x.T.Group.StartsWith("2.") || x.T.Group.StartsWith("4.")); }).Select(delegate(PickRow x) { return x.T; }).ToList();
+            if (c.Count == 0) { Tell("로그아웃할 것이 없어요", "메신저와 브라우저의 로그인 흔적을 찾지 못했어요."); return; }
+            Gather(c, "메신저·브라우저 로그인 " + c.Count + "가지", false);
+        }
+
+        // 하나만, 묶음만, 켜 둔 것 모두: 어느 것이든 같은 길로 모아요.
+        void Gather(List<Target> c, string what, bool thenShowBoxes)
+        {
+            if (!CanGather) { Tell("살펴보기판이에요", "모으기는 연습 모드에서만 돼요."); return; }
             Recheck();
             if (!Ready) { Show(1); return; }
-            List<Target> c = Chosen();
             if (c.Count == 0) return;
-            Ask(c.Count + "가지를 한 폴더로 모을까요?", "아직 지우지는 않아요.\n다음 화면에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
+            string[] open = c.Where(delegate(Target t) { return t.Closable; }).Select(delegate(Target t) { return t.Folder; }).ToArray();
+            string closing = open.Length == 0 ? "" : "\n\n켜져 있는 프로그램은 닫고 나서 모아요: " + string.Join(", ", open) + "\n쓰던 글이 있으면 먼저 저장해 주세요.";
+            Ask(what + "을(를) 모을까요?", "여기로 옮겨요.\n" + env.VaultHome + closing + "\n\n지우지 않아요. 「모아 둔 폴더」에서 제자리로 되돌릴 수 있어요.", "모으기", false, null, delegate
             {
-                Work("모으는 중이에요", delegate { return vault.Move(c, null); }, delegate(object o)
+                Work("모으는 중이에요", delegate { return vault.Move(c, null, true); }, delegate(object o)
                 {
                     MoveResult r = (MoveResult)o;
-                    Rescan(); Show(3);
-                    Tell(r.Stopped != null ? "도중에 멈췄어요" : r.Failed.Count > 0 ? "모았지만 못 한 것이 있어요" : "모두 모았어요", Summary(r.Moved + "개를 모음 폴더로 옮겼어요.", r));
+                    Rescan(); FillBoxes();
+                    if (thenShowBoxes) Show(3);
+                    Tell(r.Stopped != null ? "도중에 멈췄어요" : r.Failed.Count > 0 ? "모았지만 못 한 것이 있어요" : "모두 모았어요",
+                        Summary(r.Moved + "개를 모음 폴더로 옮겼어요." + (thenShowBoxes ? "" : "\n남은 것이 있는지 다시 찾고 있어요."), r));
                 });
             });
         }
@@ -468,6 +565,8 @@ namespace PcClean
                 BoxRow r = new BoxRow();
                 r.Where = s; r.Title = When(System.IO.Path.GetFileName(s)) + "에 모은 것";
                 r.Info = Fs.Pretty(size) + " · 파일 " + Math.Max(0, n - 1).ToString("#,0") + "개";
+                try { r.Inside = string.Join(" · ", Directory.GetDirectories(s).Select(delegate(string d) { return System.IO.Path.GetFileName(d); }).ToArray()); }
+                catch (IOException) { r.Inside = ""; }
                 list.Add(r);
             }
             list.Reverse();
@@ -490,27 +589,7 @@ namespace PcClean
             if (r == null) return;
             string what = b.Tag as string;
             if (what == "open") Open(r.Where);
-            else if (what == "copy")
-            {
-                using (System.Windows.Forms.FolderBrowserDialog d = new System.Windows.Forms.FolderBrowserDialog())
-                {
-                    d.Description = "어디에 복사할까요? (USB, 외장 디스크 등)";
-                    if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK) CopyBox(r.Where, d.SelectedPath);
-                }
-            }
             else if (what == "restore") RestoreBox(r.Where);
-            else if (what == "purge") PurgeBox(r.Where);
-        }
-
-        public void CopyBox(string session, string to)
-        {
-            Work("복사하는 중이에요", delegate { return vault.CopyOut(session, to); }, delegate(object o)
-            {
-                MoveResult r = (MoveResult)o;
-                bool ok = r.Failed.Count == 0 && r.Stopped == null;
-                Tell(ok ? "복사했어요" : "복사가 다 되지 않았어요",
-                    ok ? "파일 " + r.Moved + "개를 복사했고, 크기와 개수가 같은지 확인했어요.\n\n" + r.Sessions[0] + "\n\n원래 모음 폴더는 그대로 있어요." : Summary("아직 지우지 마세요.", r));
-            });
         }
 
         public void RestoreBox(string session)
@@ -526,19 +605,6 @@ namespace PcClean
             });
         }
 
-        public void PurgeBox(string session)
-        {
-            Ask("완전히 지울까요?", "휴지통에도 남지 않아서 되돌릴 수 없어요.\n필요한 파일은 먼저 USB에 복사해 주세요.", "완전히 지우기", true, "지우기", delegate
-            {
-                Work("지우는 중이에요", delegate { return vault.Purge(session); }, delegate(object o)
-                {
-                    List<string> bad = (List<string>)o;
-                    FillBoxes();
-                    Tell(bad.Count == 0 ? "완전히 지웠어요" : "지우지 못한 것이 " + bad.Count + "개 있어요", bad.Count == 0 ? "모음 폴더가 사라졌어요." : string.Join("\n", bad.Take(10).ToArray()));
-                });
-            });
-        }
-
         void Open(string what)
         {
             try { Process.Start(what); }
@@ -547,21 +613,58 @@ namespace PcClean
         }
 
         // ── ④ 프로그램 ──
+        bool showKept;
+
         void FillApps()
         {
+            List<InstalledApp> all = Apps.List(env);
+            int remove = all.Count(delegate(InstalledApp a) { return a.Remove != null; }), keep = all.Count(delegate(InstalledApp a) { return a.Keep != null; });
+            int check = all.Count - remove - keep;
             List<AppRow> list = new List<AppRow>();
-            foreach (InstalledApp a in Apps.List(env))
+            foreach (InstalledApp a in all)
             {
+                if (a.Keep != null && !showKept) continue;
                 AppRow r = new AppRow();
-                r.Name = a.Name;
-                r.Info = string.Join(" · ", new[] { a.Publisher, a.Date }.Where(delegate(string s) { return !string.IsNullOrEmpty(s); }).ToArray());
-                if (a.Keep != null) { r.Tag = "남겨요 · " + a.Keep; r.TagBack = B("#F0F0F3"); r.TagFore = Faint; r.NameFore = Faint; }
-                else if (a.JustMe) { r.Tag = "내 계정에만 깐 것"; r.TagBack = B("#E6F1FD"); r.TagFore = B("#0058B0"); r.NameFore = Ink; }
-                else { r.Tag = "살펴봐요"; r.TagBack = B("#FFF1DB"); r.TagFore = B("#9A5200"); r.NameFore = Ink; }
+                r.App = a; r.Name = a.Name;
+                r.Info = string.Join(" · ", new[] { a.Keep ?? a.Remove, a.Publisher, a.Date }.Where(delegate(string s) { return !string.IsNullOrEmpty(s); }).ToArray());
+                if (a.Keep != null) { r.Tag = "남겨요"; r.TagBack = B("#F0F0F3"); r.TagFore = Faint; r.NameFore = Faint; }
+                else if (a.Remove != null) { r.Tag = "지워요"; r.TagBack = B("#FFE5E0"); r.TagFore = B("#B3261E"); r.NameFore = Ink; }
+                else { r.Tag = "확인 필요"; r.TagBack = B("#FFF1DB"); r.TagFore = B("#9A5200"); r.NameFore = Ink; }
+                r.CanRemove = a.Keep == null ? Visibility.Visible : Visibility.Collapsed;
                 r.Sep = list.Count == 0 ? NoLine : Line;
                 list.Add(r);
             }
+            appRows = list;
             El<ItemsControl>("AppList").ItemsSource = list;
+            El<Border>("AppCard").Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            El<Border>("NoApps").Visibility = list.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+            El<Button>("AppsAll").Content = showKept ? "남기는 것 숨기기" : "남기는 것도 보기 (" + keep + ")";
+            El<TextBlock>("AppsText").Text = "기본 프로그램(윈도우, 학교 업무, 보안, 프린터용) " + keep + "개는 남겨요.\n지우면 좋은 것 " + remove + "개, 확인이 필요한 것 " + check + "개가 있어요. 하나씩 「제거 창 열기」를 눌러 지워 주세요.";
+        }
+
+        List<AppRow> appRows = new List<AppRow>();
+
+        void AppClick(object o, RoutedEventArgs a)
+        {
+            Button b = a.OriginalSource as Button;
+            AppRow r = b == null ? null : b.DataContext as AppRow;
+            if (r == null || (b.Tag as string) != "remove") return;
+            RemoveApp(r.App);
+        }
+
+        public void RemoveApp(InstalledApp app)
+        {
+            if (practice) { Tell("연습에서는 열지 않아요", "진짜로 할 때는 「" + app.Name + "」의 제거 창이 열려요.\n그 창에서 선생님이 직접 눌러서 지워요."); return; }
+            Ask("「" + app.Name + "」 제거 창을 열까요?", "이 프로그램의 제거 창이 열려요. 지우는 것은 그 창에서 선생님이 직접 눌러요.\n\n학교에서 쓰는 프로그램인지 모르겠으면 그만두고 정보 담당 선생님께 물어봐 주세요.\n지운 뒤에는 「다시 보기」를 누르면 목록에서 사라져요.", "제거 창 열기", false, null, delegate
+            {
+                try
+                {
+                    ProcessStartInfo si = new ProcessStartInfo("cmd.exe", "/c \"" + app.Command + "\"");
+                    si.UseShellExecute = false; si.CreateNoWindow = true;
+                    Process.Start(si);
+                }
+                catch (Win32Exception) { Open("ms-settings:appsfeatures"); }
+            });
         }
 
         // ── ⑤ 직접 할 일 ──
@@ -586,7 +689,7 @@ namespace PcClean
             TextBox input = El<TextBox>("SheetInput");
             input.Text = "";
             El<StackPanel>("SheetInputBox").Visibility = mustType == null ? Visibility.Collapsed : Visibility.Visible;
-            El<TextBlock>("SheetInputHint").Text = mustType == null ? "" : "정말 지우려면 아래 칸에 「" + mustType + "」라고 써 주세요.";
+            El<TextBlock>("SheetInputHint").Text = mustType == null ? "" : "계속하려면 아래 칸에 「" + mustType + "」라고 써 주세요.";
             okBtn.IsEnabled = SheetInputOk();
             Grid sheet = El<Grid>("Sheet");
             sheet.Visibility = Visibility.Visible;
@@ -649,6 +752,14 @@ namespace PcClean
         public List<string> BoxPaths() { return vault.Sessions(); }
         public Env TestEnv { get { return env; } }
         public int RowCount { get { return rows.Count; } }
+        public int Scans { get { return scans; } }
+        public int AppRowCount { get { return appRows.Count; } }
+        public void ToggleKept() { showKept = !showKept; FillApps(); }
+        public void RemoveFirstApp() { RemoveApp(appRows[0].App); }
+        public bool AttachedHas(string kind) { return attached.Any(delegate(Attached a) { return a.Kind == kind; }); }
+        public void GatherOne(string id) { PickRow r = rows.First(delegate(PickRow x) { return x.T.Id == id; }); Gather(new List<Target> { r.T }, "「" + r.Title + "」", false); }
+        public void GatherGroupOf(string id) { string g = rows.First(delegate(PickRow x) { return x.T.Id == id; }).T.Group; Gather(rows.Where(delegate(PickRow x) { return x.T.Group == g && x.CanPick; }).Select(delegate(PickRow x) { return x.T; }).ToList(), "묶음", false); }
+        public bool HasRow(string id) { return rows.Any(delegate(PickRow x) { return x.T.Id == id; }); }
 
         public void Snap(string file)
         {

@@ -111,20 +111,35 @@ public static class RealRun
         Ok(back.Failed.Count == 0 && mine.All(File.Exists) && File.Exists(hidden) && v.Sessions().Count == 0, "모두 제자리로 되돌린다");
         Ok((File.GetAttributes(hidden) & FileAttributes.ReadOnly) != 0, "되돌린 파일의 속성이 그대로다");
 
-        // 다시 모아서 복사하고 완전히 지우기
+        // 기능을 하나씩 따로 돌리기: 바탕화면만 모으면 문서는 그대로예요. 모을 폴더도 바꿔 봐요.
         File.Delete(locked);
+        string box = J(e.Home, "정리함-" + Guid.NewGuid().ToString("N").Substring(0, 6)); Directory.CreateDirectory(box);
+        Ok(e.SetVault(J(e.Home, "내 드라이브"), false) != null && e.SetVault(e.Windows, false) != null, "모을 수 없는 폴더는 거절한다");
+        Ok(e.SetVault(box, false) == null, "모을 폴더를 바꾼다: " + e.SetVault(box, false));
         res = Scanner.Scan(e, null);
+        MoveResult one = v.Move(res.Targets.Where(t => t.Id == "desktop"), null);
+        Ok(one.Failed.Count == 0 && !File.Exists(J(e.Desktop, "회의록.hwpx")) && File.Exists(J(e.Documents, "평가 계획.xlsx")), "바탕화면만 모은다: " + string.Join(" / ", one.Failed.ToArray()));
+        Ok(v.Sessions().Count == 1 && Fs.IsUnder(v.Sessions()[0], box) && File.Exists(J(v.Sessions()[0], "바탕화면", "회의록.hwpx")), "바꾼 폴더에 모인다");
+        // 다시 찾아서 남은 것을 묶음으로
+        res = Scanner.Scan(e, null);
+        Ok(res.Targets.All(t => t.Id != "desktop" || t.Paths.All(x => !x.Contains("회의록"))) && res.Targets.SelectMany(t => t.Paths).All(x => !Fs.IsUnder(x, box) && !Fs.IsUnder(box, x)), "다시 찾으면 모은 것과 모음 폴더는 안 나온다");
+        System.Threading.Thread.Sleep(50);
         MoveResult m2 = v.Move(res.Targets.Where(t => t.Recommended && t.Blocked == null), null);
         foreach (string f in m2.Failed) Console.WriteLine("  못 함: " + f);
-        Ok(m2.Failed.Count == 0 && mine.All(f => !File.Exists(f)), "두 번째 모으기");
-        session = v.Sessions()[0];
-        string usb = J(Path.GetTempPath(), "pcclean-usb-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(usb);
-        MoveResult c = v.CopyOut(session, usb);
-        Ok(c.Failed.Count == 0 && File.Exists(J(c.Sessions[0], "문서", "평가 계획.xlsx")) && File.Exists(J(c.Sessions[0], "문서", "숨김 읽기전용.txt")), "다른 곳에 복사: " + string.Join(" / ", c.Failed.ToArray()));
-        List<string> left = v.Purge(session);
-        Ok(left.Count == 0 && !Directory.Exists(session) && v.Sessions().Count == 0, "완전히 지운다: " + string.Join(" / ", left.ToArray()));
-        Ok(stay.All(File.Exists) && File.Exists(J(target, "소중.txt")) && Directory.Exists(e.Windows) && Directory.Exists(e.Desktop), "지운 뒤에도 남길 것은 남는다");
-        Ok(Directory.GetFiles(c.Sessions[0], "*", SearchOption.AllDirectories).Length > 10, "복사본은 남는다");
+        Ok(m2.Failed.Count == 0 && mine.All(f => !File.Exists(f)) && v.Sessions().Count == 2, "남은 것을 묶음으로 모은다: 모음 " + v.Sessions().Count);
+        Ok(stay.All(File.Exists) && File.Exists(J(target, "소중.txt")) && Directory.Exists(e.Windows) && Directory.Exists(e.Desktop), "남길 것은 남는다");
+        foreach (string sdir in v.Sessions())
+        {
+            MoveResult rb = v.Restore(sdir);
+            foreach (string f in rb.Failed) Console.WriteLine("  못 되돌림: " + f);
+            Ok(rb.Failed.Count == 0, "되돌린다");
+        }
+        Ok(mine.All(File.Exists) && v.Sessions().Count == 0, "모두 제자리로 돌아온다");
+        e.SetVault(null, false);
+        Ok(typeof(Vault).GetMethods().All(x => x.Name != "Purge" && x.Name != "CopyOut"), "지우는 기능이 없다");
+        // 시험이 놓은 파일 치우기(시험 도구가 하는 일이에요. 프로그램에는 지우는 기능이 없어요.)
+        foreach (string f in mine.Concat(new[] { hidden }))
+            if (File.Exists(f)) { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); }
 
         Console.WriteLine("진짜 폴더 시험 통과 " + good + " · 실패 " + bad);
         return bad == 0 ? 0 : 1;

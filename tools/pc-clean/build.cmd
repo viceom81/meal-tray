@@ -1,6 +1,6 @@
 @echo off
 rem Builds everything with the C# compiler that ships with Windows. Nothing to install.
-rem   PcClean.exe      full version (moves and deletes)        /define:REAL
+rem   PcClean.exe      full version (gathers into one folder; never deletes)       /define:REAL
 rem   PcCleanLook.exe  look-only version (scan + practice mode)
 setlocal
 cd /d "%~dp0"

@@ -15,13 +15,14 @@ namespace PcClean
 {
     public static class Build
     {
-        // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기거나 지우지 않아요(연습 모드에서만 끝까지 돌아가요).
+        // 이 프로그램은 파일을 지우지 않아요. 한 폴더로 모으기까지만 해요.
+        // 「살펴보기판」은 진짜 컴퓨터의 파일을 옮기지도 않아요(연습 모드에서만 끝까지 돌아가요).
         // 정식판은 build.cmd 가 /define:REAL 로 만들어요.
 #if REAL
-        public const string Version = "1.0";
+        public const string Version = "2.0";
         public const bool AllowRealClean = true;
 #else
-        public const string Version = "1.0 살펴보기판";
+        public const string Version = "2.0 살펴보기판";
         public const bool AllowRealClean = false;
 #endif
     }
@@ -37,13 +38,99 @@ namespace PcClean
         public List<string> CloudRoots = new List<string>();   // 로그인된 원드라이브 폴더
         public Action RefreshCloud = delegate { };
         public Func<string, bool> IsRunning = RealIsRunning;
+        // 켜져 있는 프로그램을 닫아요. 먼저 창을 닫아 달라고 하고, 3초 안에 안 꺼지면 끝내요. 파일은 건드리지 않아요.
+        public Action<string> Close = RealClose;
+
+        static void RealClose(string want)
+        {
+            List<Process> mine = new List<Process>();
+            foreach (Process p in Process.GetProcesses())
+            {
+                bool hit = false;
+                try { hit = NameMatches(p.ProcessName, want); } catch (InvalidOperationException) { }
+                if (hit) mine.Add(p); else p.Dispose();
+            }
+            foreach (Process p in mine) { try { p.CloseMainWindow(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }
+            DateTime until = DateTime.Now.AddSeconds(3);
+            foreach (Process p in mine)
+            {
+                try
+                {
+                    int left = (int)Math.Max(0, (until - DateTime.Now).TotalMilliseconds);
+                    if (!p.WaitForExit(left)) { p.Kill(); p.WaitForExit(3000); }
+                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+                finally { p.Dispose(); }
+            }
+            System.Threading.Thread.Sleep(400);
+        }
 
         // 지금 붙어 있는 바깥 저장소(드라이브·USB 따위). 하나라도 있으면 정리를 시작하지 않아요.
         public Func<List<Attached>> FindAttached;
         // 이 길이 든 디스크가 컴퓨터 안의 것이 아니면 true
         public Func<string, bool> IsExternal = delegate { return false; };
 
-        public string VaultHome { get { return Path.Combine(Home, "학기말정리_모음"); } }
+        // 모음 폴더. 따로 정하지 않으면 내 사용자 폴더 안에 만들어요.
+        public const string VaultName = "학기말정리_모음";
+        string vaultParent;
+        public string DefaultVault { get { return Path.Combine(Home, VaultName); } }
+        public string VaultHome { get { return vaultParent == null ? DefaultVault : Path.Combine(vaultParent, VaultName); } }
+        public string VaultParent { get { return vaultParent ?? Home; } }
+        // 컴퓨터 안의 다른 디스크(D: 따위). 여기에 둔 자료도 찾아서 보여 줘요.
+        public List<string> OtherDrives = new List<string>();
+
+        string VaultNote { get { return Path.Combine(Local, "학기말정리도우미", "모음폴더.txt"); } }
+
+        // 모을 폴더를 바꿔요. null 이면 처음 자리로 돌아가요. 안 되는 까닭이 있으면 그 말을 돌려줘요.
+        public string SetVault(string folder, bool remember)
+        {
+            if (folder != null)
+            {
+                string no = Guard.WhyNotVault(this, folder);
+                if (no != null) return no;
+                if (Fs.Same(folder, Home)) folder = null;
+            }
+            vaultParent = folder == null ? null : Fs.Norm(folder);
+            if (vaultParent != null && !PastVaults.Contains(vaultParent, StringComparer.OrdinalIgnoreCase)) PastVaults.Add(vaultParent);
+            if (!remember) return null;
+            try
+            {
+                // 첫 줄은 지금 쓰는 곳(비어 있으면 처음 자리), 그 아래는 예전에 쓴 곳. 예전 곳에 모아 둔 것도 다시 찾으려고 적어 둬요.
+                Directory.CreateDirectory(Path.GetDirectoryName(VaultNote));
+                File.WriteAllLines(VaultNote, new[] { vaultParent ?? "" }.Concat(PastVaults).ToArray(), new UTF8Encoding(false));
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return null;
+        }
+
+        // 예전에 모을 폴더로 정했던 곳들.
+        public List<string> PastVaults = new List<string>();
+
+        // 모음 폴더가 있을 수 있는 모든 자리. 이 안쪽과 이것을 품은 폴더는 다시 모으지 않아요.
+        public List<string> AllVaults()
+        {
+            List<string> all = new List<string>();
+            all.Add(VaultHome); all.Add(DefaultVault);
+            foreach (string past in PastVaults) all.Add(Path.Combine(past, VaultName));
+            return all;
+        }
+
+        // 지난번에 정한 모을 폴더를 다시 읽어요. 지금은 쓸 수 없는 곳이면 처음 자리를 써요.
+        public void LoadVault()
+        {
+            try
+            {
+                if (!File.Exists(VaultNote)) return;
+                string[] lines = File.ReadAllLines(VaultNote, Encoding.UTF8);
+                foreach (string l in lines.Skip(1))
+                    if (l.Trim().Length > 0 && !PastVaults.Contains(l.Trim(), StringComparer.OrdinalIgnoreCase)) PastVaults.Add(l.Trim());
+                if (lines.Length > 0 && lines[0].Trim().Length > 0) SetVault(lines[0].Trim(), false);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
         // 프로그램 이름이 똑같을 때만 켜진 것으로 봐요. 끝에 * 를 붙이면 그 글자로 시작하는 것을 모두 봐요.
         // (「msedge」로 찾을 때 다른 앱이 쓰는 「msedgewebview2」까지 잡히면 엣지를 영영 못 고르게 돼요.)
@@ -87,6 +174,9 @@ namespace PcClean
             e.ExePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
             e.RefreshCloud = delegate { ReadOneDrive(e); };
             e.RefreshCloud();
+            foreach (DriveInfo d in DriveInfo.GetDrives())
+                if (d.DriveType == DriveType.Fixed && d.IsReady && !Fs.Same(d.Name, e.SystemRoot) && !Outside.IsExternal(d.Name)) e.OtherDrives.Add(d.RootDirectory.FullName);
+            e.LoadVault();
             return e;
         }
 
@@ -148,6 +238,7 @@ namespace PcClean
             e.ProgramFiles = Path.Combine(root, "Program Files");
             e.ProgramFilesX86 = Path.Combine(root, "Program Files (x86)");
             e.IsRunning = delegate { return false; };
+            e.Close = delegate { };
             List<Attached> none = new List<Attached>();
             e.FindAttached = delegate { return none; };
             return e;
@@ -157,7 +248,9 @@ namespace PcClean
     public class Attached
     {
         public string Name, HowTo;
+        public string Kind = "";   // "gdrive" 면 프로그램이 로그아웃을 도울 수 있어요
         public Attached(string name, string howTo) { Name = name; HowTo = howTo; }
+        public Attached(string name, string howTo, string kind) { Name = name; HowTo = howTo; Kind = kind; }
     }
 
     // 컴퓨터 바깥 저장소 찾기. 확실하지 않으면 바깥 것으로 봐요.
@@ -213,8 +306,8 @@ namespace PcClean
             List<Attached> found = new List<Attached>();
             e.RefreshCloud();
             string gHow = "드라이브 설정(톱니바퀴) → 환경설정 → 계정 「연결 해제」, 그다음 「종료」해 주세요";
-            if (e.IsRunning("GoogleDriveFS")) found.Add(new Attached("구글 드라이브가 켜져 있어요", gHow));
-            else if (DriveMarks.HasAccount(e)) found.Add(new Attached("구글 드라이브 로그인이 남아 있어요", "드라이브를 다시 열어 " + gHow));
+            if (e.IsRunning("GoogleDriveFS")) found.Add(new Attached("구글 드라이브가 켜져 있어요", gHow, "gdrive"));
+            else if (DriveMarks.HasAccount(e)) found.Add(new Attached("구글 드라이브 로그인이 남아 있어요", "드라이브를 다시 열어 " + gHow, "gdrive"));
             if (e.CloudRoots.Count > 0) found.Add(new Attached("원드라이브에 로그인되어 있어요", "원드라이브 설정 → 계정 → 「이 PC 연결 해제」, 그다음 종료해 주세요"));
             foreach (string s in new[] { "Dropbox", "MYBOX*", "NaverCloud*", "NDrive*" })
                 if (e.IsRunning(s)) found.Add(new Attached(s.TrimEnd('*') + " 가 켜져 있어요", "로그아웃하고 종료해 주세요"));
@@ -267,7 +360,23 @@ namespace PcClean
             return false;
         }
 
-        static string Dir(Env e) { return Path.Combine(e.Local, "Google", "DriveFS"); }
+        public static string Dir(Env e) { return Path.Combine(e.Local, "Google", "DriveFS"); }
+        static string Kept(Env e) { return Path.Combine(e.Local, "학기말정리도우미", "드라이브기록.txt"); }
+
+        // 로그아웃하면 드라이브가 적어 둔 기록도 함께 옮겨져요. 어느 폴더가 드라이브와 이어졌었는지 잊지 않게 따로 적어 둬요.
+        public static bool KeepRecords(Env e)
+        {
+            List<string> now = Records(e);
+            if (now == null) return false;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Kept(e)));
+                File.WriteAllText(Kept(e), string.Join("\n", now.ToArray()), new UTF8Encoding(false));
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
 
         // 계정마다 숫자로 된 폴더가 하나씩 생겨요.
         public static bool HasAccount(Env e)
@@ -290,9 +399,10 @@ namespace PcClean
         public static List<string> Records(Env e)
         {
             List<string> text = new List<string>();
-            if (!Directory.Exists(Dir(e))) return text;
             try
             {
+                if (File.Exists(Kept(e))) text.Add(File.ReadAllText(Kept(e), Encoding.UTF8));
+                if (!Directory.Exists(Dir(e))) return text;
                 foreach (string f in Directory.GetFiles(Dir(e), "root_preference*"))
                     using (FileStream s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                     using (StreamReader r = new StreamReader(s, Encoding.UTF8)) text.Add(r.ReadToEnd());
@@ -353,6 +463,7 @@ namespace PcClean
         public long Size;
         public int Files;
         public string Blocked;                // 비어 있지 않으면 지금은 고를 수 없어요
+        public bool Closable;                 // 막힌 까닭이 「프로그램이 켜져 있어서」뿐이면 true. 닫고 나서 모을 수 있어요
     }
 
     public class ScanResult
@@ -476,10 +587,13 @@ namespace PcClean
                 if (DriveMarks.LooksLikeName(part)) return "구글 드라이브 폴더로 보여요";
 
             string[] keep = { e.Home, e.Desktop, e.Documents, e.Downloads, e.Pictures, e.Videos, e.Music, e.Local, e.LocalLow,
-                e.Roaming, e.Windows, e.ProgramData, e.ProgramFiles, e.ProgramFilesX86, Path.Combine(e.SystemRoot, "GPKI"), e.VaultHome, e.ExePath };
+                e.Roaming, e.Windows, e.ProgramData, e.ProgramFiles, e.ProgramFilesX86, Path.Combine(e.SystemRoot, "GPKI"), e.ExePath };
             foreach (string k in keep)
                 if (!string.IsNullOrEmpty(k) && Fs.IsUnder(k, p)) return "윈도우나 이 프로그램이 쓰는 폴더예요";
-            if (Fs.IsUnder(p, e.VaultHome)) return "모음 폴더 안쪽이에요";
+            foreach (string part in p.Split(Path.DirectorySeparatorChar))
+                if (string.Equals(part, Env.VaultName, StringComparison.OrdinalIgnoreCase)) return "모음 폴더예요";
+            foreach (string v in e.AllVaults())
+                if (Fs.IsUnder(v, p)) return "모음 폴더가 이 안에 있어요";
             if (Fs.IsUnder(p, e.Windows) || Fs.IsUnder(p, e.ProgramData)) return "윈도우가 쓰는 폴더예요";
             foreach (string pf in new[] { e.ProgramFiles, e.ProgramFilesX86 })
                 if (Fs.IsUnder(p, pf) && !IsNpkiUser(p, pf)) return "프로그램 폴더예요";
@@ -492,6 +606,35 @@ namespace PcClean
             if (!Fs.IsUnder(p, npki) || Fs.Same(p, npki)) return false;
             string[] parts = Fs.Norm(p).Substring(Fs.Norm(npki).Length + 1).Split(Path.DirectorySeparatorChar);
             return parts.Length >= 3 && string.Equals(parts[1], "USER", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // 모음 폴더를 둘 수 있는 곳인지 봐요. 컴퓨터 안의 보통 폴더만 돼요.
+        public static string WhyNotVault(Env e, string folder)
+        {
+            string p;
+            try { p = Fs.Norm(folder); }
+            catch (ArgumentException) { return "주소를 읽을 수 없어요"; }
+            catch (NotSupportedException) { return "주소를 읽을 수 없어요"; }
+            if (p.StartsWith(@"\\")) return "네트워크 폴더에는 모을 수 없어요";
+            if (!Directory.Exists(p)) return "폴더를 찾지 못했어요";
+            if (e.IsExternal(p)) return "컴퓨터 바깥 저장소(드라이브·USB)예요. 먼저 컴퓨터 안에 모은 다음 직접 옮겨 주세요";
+            if (e.IsPractice && !Fs.IsUnder(p, e.PracticeRoot)) return "연습 폴더 바깥이에요";
+            if (Fs.IsUnder(p, Path.Combine(e.Local, "Google", "DriveFS"))) return "구글 드라이브가 쓰는 폴더예요";
+            foreach (string part in p.Split(Path.DirectorySeparatorChar))
+                if (DriveMarks.LooksLikeName(part)) return "구글 드라이브 폴더로 보여요";
+            List<string> records = DriveMarks.Records(e);
+            if (records == null) return "구글 드라이브 설정을 읽지 못해 확실하지 않아요. 처음 자리를 써 주세요";
+            for (string up = p; up != null; up = Path.GetDirectoryName(up))
+            {
+                if (Path.GetPathRoot(up) != up && DriveMarks.Mentioned(records, up, true)) return "구글 드라이브와 이어진(이어졌던) 폴더로 보여요";
+                if (Directory.Exists(Path.Combine(up, ".tmp.drivedownload")) || Directory.Exists(Path.Combine(up, ".tmp.driveupload"))) return "구글 드라이브와 이어진 폴더로 보여요";
+                if (Fs.IsLink(up)) return "다른 곳을 가리키는 연결 폴더예요";
+            }
+            foreach (string c in e.CloudRoots) if (Fs.IsUnder(p, c)) return "원드라이브와 이어진 폴더예요";
+            if (Fs.IsUnder(p, e.Windows) || Fs.IsUnder(p, e.ProgramData) || Fs.IsUnder(p, e.ProgramFiles) || Fs.IsUnder(p, e.ProgramFilesX86)) return "윈도우나 프로그램이 쓰는 폴더예요";
+            if (Fs.IsUnder(p, Path.Combine(e.Home, "AppData"))) return "프로그램들이 쓰는 숨은 폴더예요";
+            if (Fs.IsUnder(p, e.VaultHome) || Fs.IsUnder(p, e.DefaultVault)) return "모음 폴더 안쪽이에요";
+            return null;
         }
 
         // 선생님이 직접 더한 폴더는 더 엄하게 봐요.
@@ -528,14 +671,14 @@ namespace PcClean
             string kakaoFiles = Path.Combine(e.Documents, "카카오톡 받은 파일");
             string coolFiles = Path.Combine(e.Documents, "CoolMessenger Files");
 
-            Target kakao = New(all, "kakao", "2. 메신저", "카카오톡 대화·로그인·받은 파일", true, "이 컴퓨터에 저장된 것만이에요. 휴대폰 카톡은 그대로예요.");
+            Target kakao = New(all, "kakao", "2. 메신저 로그아웃", "카카오톡 대화·로그인·받은 파일", true, "이 컴퓨터에 저장된 것만이에요. 휴대폰 카톡은 그대로예요.");
             AddIf(kakao, Path.Combine(e.Local, "Kakao", "KakaoTalk", "users"));
             if (FolderIsFree(e, res, records, "카카오톡 받은 파일", kakaoFiles)) AddIf(kakao, kakaoFiles);
             kakao.Folder = "카카오톡";
             kakao.CloseApps = new[] { "KakaoTalk" };
             kakao.CloseHint = "카카오톡에서 로그아웃한 다음 완전히 종료해 주세요";
 
-            Target cool = New(all, "cool", "2. 메신저", "쿨메신저 쪽지·받은 파일", true, "쪽지가 이 컴퓨터에만 있을 수 있어요. 필요한 쪽지는 먼저 옮겨요.");
+            Target cool = New(all, "cool", "2. 메신저 로그아웃", "쿨메신저 쪽지·받은 파일", true, "쪽지가 이 컴퓨터에만 있을 수 있어요. 필요한 쪽지는 먼저 옮겨요.");
             AddIf(cool, Path.Combine(e.Local, "CoolMessenger", "Memo"));
             if (FolderIsFree(e, res, records, "쿨메신저 받은 파일", coolFiles)) AddIf(cool, coolFiles);
             cool.Folder = "쿨메신저";
@@ -575,10 +718,12 @@ namespace PcClean
             sticky.CloseApps = new[] { "Microsoft.Notes", "StickyNot*" };
             sticky.CloseHint = "스티커 메모를 닫아 주세요";
 
+            Elsewhere(e, res, records, apart);
+
             int n = 0;
             foreach (string c in customFolders ?? new string[0])
             {
-                Target t = New(all, "custom" + (n++), "6. 직접 더한 폴더", c, false, "선생님이 더한 폴더예요.");
+                Target t = New(all, "custom" + (n++), "7. 직접 더한 폴더", c, false, "선생님이 더한 폴더예요.");
                 t.Personal = true;
                 t.Folder = "더한 폴더";
                 string no = Guard.WhyNotCustom(e, c);
@@ -591,6 +736,7 @@ namespace PcClean
             {
                 foreach (string p in t.Paths) Fs.Measure(p, ref t.Size, ref t.Files);
                 t.Blocked = WhyBlocked(e, t);
+                t.Closable = t.Blocked != null && t.Blocked == t.CloseHint;
             }
             return res;
         }
@@ -604,6 +750,49 @@ namespace PcClean
                 foreach (string p in t.Paths)
                     if (Fs.IsUnder(p, c)) return "원드라이브와 이어진 폴더예요. 원드라이브 연결을 먼저 끊어 주세요";
             return null;
+        }
+
+        static readonly string[] HomeKeep = { "AppData", "Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "Favorites", "Links",
+            "Contacts", "Searches", "Saved Games", "3D Objects", "Application Data", "Local Settings", "My Documents", "Cookies", "NetHood", "PrintHood",
+            "Recent", "SendTo", "Templates", "Start Menu", "시작 메뉴", "IntelGraphicsProfiles", "MicrosoftEdgeBackups" };
+        static readonly string[] DiskKeep = { "Windows", "Program Files", "Program Files (x86)", "ProgramData", "Users", "PerfLogs", "Recovery",
+            "System Volume Information", "Documents and Settings", "MSOCache", "Config.Msi", "GPKI", "EPKI", Env.VaultName };
+
+        // 흔한 자리 말고 다른 곳에 둔 것: 내 사용자 폴더 바로 아래와, 컴퓨터 안의 다른 디스크(D: 따위).
+        // 함께 쓰는 자료일 수 있어서 처음에는 꺼 두고, 선생님이 안을 보고 골라요.
+        static void Elsewhere(Env e, ScanResult res, List<string> records, string[] apart)
+        {
+            string[] known = { e.Desktop, e.Documents, e.Downloads, e.Pictures, e.Videos, e.Music };
+            Target home = New(res.Targets, "home", "6. 다른 곳에 둔 것", "내 사용자 폴더에 따로 둔 파일·폴더", false, "흔한 자리가 아닌 곳이에요. 안에 든 것을 보고 골라요.");
+            home.Personal = true; home.Folder = "사용자 폴더";
+            if (FolderIsFree(e, res, records, "사용자 폴더", e.Home))
+                foreach (string p in Children(e.Home))
+                {
+                    string name = Path.GetFileName(p);
+                    if (Plain(p) && !name.StartsWith(".") && !name.StartsWith("ntuser", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase)
+                        && !HomeKeep.Contains(name, StringComparer.OrdinalIgnoreCase) && !known.Any(delegate(string k) { return Fs.Same(k, p); }))
+                        AddPersonal(e, res, records, home, p, apart);
+                }
+            foreach (string root in e.OtherDrives)
+            {
+                string letter = e.IsPractice ? "D:" : Fs.Norm(root).Substring(0, 2);
+                Target t = New(res.Targets, "disk-" + letter.Substring(0, 1), "6. 다른 곳에 둔 것", letter + " 드라이브에 둔 파일·폴더", false, "함께 쓰는 자료일 수 있어요. 안에 든 것을 보고 골라요.");
+                t.Personal = true; t.Folder = letter.Substring(0, 1) + " 드라이브";
+                if (!FolderIsFree(e, res, records, letter + " 드라이브", root)) continue;
+                foreach (string p in Children(root))
+                {
+                    string name = Path.GetFileName(p);
+                    if (Plain(p) && !name.StartsWith("$") && !DiskKeep.Contains(name, StringComparer.OrdinalIgnoreCase)) AddPersonal(e, res, records, t, p, apart);
+                }
+            }
+        }
+
+        // 숨김·시스템 표시가 없는 보통 파일·폴더만.
+        static bool Plain(string p)
+        {
+            try { return (File.GetAttributes(p) & (FileAttributes.Hidden | FileAttributes.System)) == 0; }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         static Target New(List<Target> all, string id, string group, string title, bool rec, string note)
@@ -645,12 +834,32 @@ namespace PcClean
 
         static void Browser(List<Target> all, string id, string name, string dir, string exe)
         {
-            Target t = New(all, id, "4. 인터넷 로그인", name + " 로그인·저장된 비밀번호·방문 기록", true,
-                "즐겨찾기도 함께 지워져요. 계정 동기화를 켜 두었는지 먼저 확인해요.");
+            Target t = New(all, id, "4. 브라우저 로그아웃", name + "을 로그아웃 상태로 (로그인·비밀번호·방문 기록)", true,
+                "즐겨찾기도 함께 모음 폴더로 가요. 지워지지 않고, 되돌리면 그대로 돌아와요.");
             AddIf(t, dir);
+            List<string> who = Accounts(Path.Combine(dir, "Local State"));
+            if (who.Count > 0) t.Note = "로그인된 계정 " + who.Count + "개: " + string.Join(", ", who.ToArray()) + "\n" + t.Note;
             t.Folder = name;
             t.CloseApps = new[] { exe };
             t.CloseHint = name + " 창을 모두 닫아 주세요 (안 닫히면 컴퓨터를 다시 켜요)";
+        }
+
+        // 브라우저에 로그인된 계정 이름. 브라우저가 적어 둔 「Local State」 파일에서 읽기만 해요.
+        public static List<string> Accounts(string localState)
+        {
+            List<string> who = new List<string>();
+            try
+            {
+                if (!File.Exists(localState)) return who;
+                string text;
+                using (FileStream f = new FileStream(localState, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (StreamReader r = new StreamReader(f, Encoding.UTF8)) text = r.ReadToEnd();
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, "\"user_name\"\\s*:\\s*\"([^\"]+)\""))
+                    if (!who.Contains(m.Groups[1].Value, StringComparer.OrdinalIgnoreCase)) who.Add(m.Groups[1].Value);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return who;
         }
 
         static string[] Children(string dir)
@@ -671,6 +880,9 @@ namespace PcClean
                 if ((File.GetAttributes(p) & FileAttributes.Hidden) == 0) res.Skipped.Add(name + "다른 곳을 가리키는 연결 폴더라서 남겨요");
                 return;
             }
+            if (string.Equals(Path.GetFileName(p), Env.VaultName, StringComparison.OrdinalIgnoreCase)) return;
+            foreach (string v in e.AllVaults())
+                if (Directory.Exists(v) && Fs.IsUnder(v, p)) { res.Skipped.Add(name + "모음 폴더가 이 안에 있어서 남겨요"); return; }
             string why = Guard.WhyNot(e, p);
             if (why == null && Directory.Exists(p) && (DriveMarks.Mentioned(records, p, false) || DriveMarks.Inside(p))) why = DriveWhy;
             if (why != null) { res.Skipped.Add(name + why); return; }
@@ -705,27 +917,30 @@ namespace PcClean
         public List<string> Sessions = new List<string>();
     }
 
-    // 바로 지우지 않고 「모음 폴더」 하나로 몰아요. 거기서 되돌리기 · 다른 곳에 복사 · 완전히 지우기를 골라요.
+    // 「모음 폴더」 하나로 몰기만 해요. 지우지 않아요. 되돌릴 수 있고, 옮기거나 지우는 것은 사람이 직접 해요.
     public class Vault
     {
         readonly Env env;
         public Vault(Env e) { env = e; }
 
         const string ListName = "목록.tsv";
-        const string SideName = "학기말정리_모음";
+        const string SideName = Env.VaultName;
 
         string RootFor(string path)
         {
-            if (env.IsPractice || Fs.Same(Path.GetPathRoot(Fs.Norm(path)), Path.GetPathRoot(Fs.Norm(env.Home)))) return env.VaultHome;
+            if (env.IsPractice || Fs.Same(Path.GetPathRoot(Fs.Norm(path)), Path.GetPathRoot(Fs.Norm(env.VaultHome)))) return env.VaultHome;
             return Path.Combine(Path.GetPathRoot(Fs.Norm(path)), SideName);
         }
 
         void CheckAllowed()
         {
-            if (!env.IsPractice && !Build.AllowRealClean) throw new InvalidOperationException("시험판은 진짜 파일을 옮기거나 지우지 않아요");
+            if (!env.IsPractice && !Build.AllowRealClean) throw new InvalidOperationException("살펴보기판은 진짜 파일을 옮기지 않아요");
         }
 
-        public MoveResult Move(IEnumerable<Target> chosen, Action<string> progress)
+        public MoveResult Move(IEnumerable<Target> chosen, Action<string> progress) { return Move(chosen, progress, false); }
+
+        // closeRunning 이 true 면 켜져 있는 프로그램(크롬·카카오톡 따위)을 닫고 나서 모아요.
+        public MoveResult Move(IEnumerable<Target> chosen, Action<string> progress, bool closeRunning)
         {
             CheckAllowed();
             MoveResult r = new MoveResult();
@@ -736,6 +951,11 @@ namespace PcClean
                 List<Attached> on = env.FindAttached();
                 if (on.Count > 0) { r.Stopped = on[0].Name + ". 떼어 낸 다음 다시 해 주세요."; return r; }
                 string why = Scanner.WhyBlocked(env, t);
+                if (why != null && closeRunning && why == t.CloseHint)
+                {
+                    foreach (string a in t.CloseApps) if (env.IsRunning(a)) env.Close(a);
+                    why = Scanner.WhyBlocked(env, t);
+                }
                 if (why != null) { r.Failed.Add(t.Title + " — " + why); continue; }
                 if (progress != null) progress(t.Title);
                 foreach (string p in t.Paths)
@@ -762,6 +982,34 @@ namespace PcClean
             return r;
         }
 
+        // 구글 드라이브 로그아웃: 드라이브 프로그램을 끄고, 이 컴퓨터에 남은 로그인 폴더를 모음 폴더로 옮겨요.
+        // 드라이브 안의 파일(구름 위의 것, G: 따위)은 건드리지 않아요. 되돌리면 다시 로그인된 상태가 돼요.
+        public const string DriveSlot = "구글 드라이브 로그인";
+        public MoveResult SignOutDrive()
+        {
+            CheckAllowed();
+            MoveResult r = new MoveResult();
+            string dir = DriveMarks.Dir(env);
+            if (!Directory.Exists(dir)) return r;
+            if (!DriveMarks.KeepRecords(env)) { r.Failed.Add("드라이브 설정을 읽지 못했어요. 드라이브 창에서 직접 「연결 해제」해 주세요"); return r; }
+            if (env.IsRunning("GoogleDriveFS")) env.Close("GoogleDriveFS");
+            if (env.IsRunning("GoogleDriveFS")) { r.Failed.Add("구글 드라이브가 꺼지지 않았어요. 드라이브 창에서 직접 「종료」해 주세요"); return r; }
+            string session = Path.Combine(RootFor(dir), DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            string slot = Path.Combine(session, DriveSlot);
+            string to = Path.Combine(slot, "DriveFS");
+            try
+            {
+                Directory.CreateDirectory(slot);
+                r.Sessions.Add(session);
+                File.AppendAllText(Path.Combine(session, ListName), "gdrive\t" + to + "\t" + dir + "\r\n", new UTF8Encoding(false));
+                Directory.Move(dir, to);
+                r.Moved++;
+            }
+            catch (IOException x) { r.Failed.Add("구글 드라이브 로그인 폴더 — " + x.Message); }
+            catch (UnauthorizedAccessException) { r.Failed.Add("구글 드라이브 로그인 폴더 — 권한이 없어요"); }
+            return r;
+        }
+
         static string FreeName(string want, string word)
         {
             string to = want;
@@ -774,11 +1022,14 @@ namespace PcClean
         {
             List<string> roots = new List<string>();
             roots.Add(env.VaultHome);
+            if (!Fs.Same(env.DefaultVault, env.VaultHome)) roots.Add(env.DefaultVault);
+            foreach (string past in env.PastVaults)
+                if (Guard.WhyNotVault(env, past) == null || Fs.Same(Path.Combine(past, SideName), env.VaultHome)) roots.Add(Path.Combine(past, SideName));
             if (!env.IsPractice)
                 foreach (DriveInfo d in DriveInfo.GetDrives())
                     if (d.DriveType == DriveType.Fixed && !env.IsExternal(d.Name)) roots.Add(Path.Combine(d.RootDirectory.FullName, SideName));
             List<string> found = new List<string>();
-            foreach (string r in roots)
+            foreach (string r in roots.Distinct(StringComparer.OrdinalIgnoreCase))
                 if (Directory.Exists(r))
                     foreach (string s in Directory.GetDirectories(r))
                         if (File.Exists(Path.Combine(s, ListName))) found.Add(s);
@@ -812,70 +1063,43 @@ namespace PcClean
             else File.WriteAllLines(listFile, left.ToArray(), new UTF8Encoding(false));
             return r;
         }
-
-        // 모음 폴더를 USB 같은 다른 곳에 복사하고, 크기와 개수가 같은지 확인해요. 원래 것은 그대로 둬요.
-        public MoveResult CopyOut(string session, string destDir)
-        {
-            CheckAllowed();
-            if (!Sessions().Contains(session)) throw new InvalidOperationException("모음 폴더가 아니에요: " + session);
-            MoveResult r = new MoveResult();
-            if (Fs.IsUnder(destDir, session) || Fs.IsUnder(destDir, env.Windows)) { r.Stopped = "다른 곳을 골라 주세요"; return r; }
-            string to = FreeName(Path.Combine(destDir, "학기말정리_" + Path.GetFileName(session)), "");
-            long a = 0, b = 0; int na = 0, nb = 0;
-            Fs.Measure(session, ref a, ref na);
-            Copy(Fs.Long(Path.GetFullPath(session)), Fs.Long(Path.GetFullPath(to)), r);
-            Fs.Measure(to, ref b, ref nb);
-            if (r.Failed.Count == 0 && (a != b || na != nb)) r.Failed.Add("복사한 크기나 개수가 달라요");
-            r.Sessions.Add(to);
-            return r;
-        }
-
-        static void Copy(string from, string to, MoveResult r)
-        {
-            try
-            {
-                if (Directory.Exists(from))
-                {
-                    if (Fs.IsLink(from)) return;
-                    Directory.CreateDirectory(to);
-                    foreach (string c in Directory.GetFileSystemEntries(from)) Copy(c, Path.Combine(to, Path.GetFileName(c)), r);
-                }
-                else { File.Copy(from, to, false); r.Moved++; }
-            }
-            catch (IOException x) { r.Failed.Add(from + " — " + x.Message); }
-            catch (UnauthorizedAccessException) { r.Failed.Add(from + " — 권한이 없어요"); }
-        }
-
-        public List<string> Purge(string session)
-        {
-            CheckAllowed();
-            List<string> failed = new List<string>();
-            if (!Sessions().Contains(session)) throw new InvalidOperationException("모음 폴더가 아니에요: " + session);
-            Fs.DeleteForever(session, failed);
-            return failed;
-        }
     }
 
     public class InstalledApp
     {
         public string Name, Publisher, Date, Command;
         public bool JustMe;       // 이 윈도우 사용자만 쓰도록 깔린 것
-        public string Keep;       // 비어 있지 않으면 남기는 까닭
+        public string Keep;       // 비어 있지 않으면 남기는 까닭(기본 프로그램)
+        public string Remove;     // 비어 있지 않으면 지우기를 권하는 까닭. 둘 다 비면 「확인 필요」
     }
 
     public static class Apps
     {
-        static readonly string[] School = { "한컴", "한글과컴퓨터", "Hancom", "Hnc", "Microsoft Office", "Microsoft 365", "CoolMessenger", "쿨메신저" };
-        static readonly string[] Safety = { "AhnLab", "V3", "nProtect", "INCA", "TouchEn", "RaonSecure", "Wizvera", "Veraport", "MarkAny", "Ksign",
-            "DreamSecurity", "SoftForum", "XecureWeb", "AnySign", "Crosscert", "IPinside", "AXGATE", "ZoneGuard", "KeySharp", "YettieSoft", "VestCert", "INISAFE", "iniLINE", "GPKI", "EPKI", "Defender" };
-        static readonly string[] Parts = { "Driver", "드라이버", "Redistributable", "Runtime", ".NET", "WebView2", "Intel", "Realtek", "NVIDIA", "EPSON", "Samsung", "Update Health", "Printer", "프린터" };
+        // 기본 프로그램: 윈도우·학교 업무·보안·부품용. 이름으로 짐작하는 초안이라 틀릴 수 있어요.
+        static readonly string[] School = { "한컴", "한글과컴퓨터", "Hancom", "Hnc", "Microsoft Office", "Microsoft 365", "Office 16", "CoolMessenger", "쿨메신저",
+            "NEIS", "나이스", "에듀파인", "edufine", "KERIS", "교육청", "업무포털", "MagicLine", "CrossEX", "ezPDF", "OZ Viewer", "OZ Report", "Crownix", "Report Designer", "RD Viewer", "UbiViewer", "UbiReport",
+            "Google Chrome", "Google Drive", "Microsoft Edge", "Whale", "웨일" };
+        static readonly string[] Safety = { "AhnLab", "V3", "nProtect", "INCA", "TouchEn", "RaonSecure", "Wizvera", "Veraport", "MarkAny", "Ksign", "KSign", "Fasoo", "SoftCamp", "Document Security",
+            "DreamSecurity", "SoftForum", "XecureWeb", "AnySign", "Crosscert", "IPinside", "AXGATE", "ZoneGuard", "KeySharp", "YettieSoft", "VestCert", "INISAFE", "iniLINE", "GPKI", "EPKI", "Defender",
+            "ALYac", "알약", "내PC지키미", "PC지키미", "Privacy-i", "PrivacyI", "SecuDrive", "TrustNet", "NetClient", "Delfino", "ezCertificate", "UniSign", "CertShare", "SSLVPN", "Secure", "보안", "백신", "Genian", "Patch" };
+        static readonly string[] Parts = { "Driver", "드라이버", "Redistributable", "Runtime", ".NET", "WebView2", "Intel", "Realtek", "NVIDIA", "AMD ", "EPSON", "Samsung", "삼성", "LG ", "Canon", "HP ", "Brother", "SINDOH", "신도", "Fuji", "Xerox", "Kyocera", "Lenovo", "Dell", "Synaptics", "Update Health", "Printer", "프린터", "Scan", "스캐너", "Windows", "Microsoft Visual C++", "Microsoft Update", "DirectX" };
+        // 개인이 깐 것으로 보이는 것: 지우기를 권해요.
+        static readonly string[] Personal = { "KakaoTalk", "카카오톡", "Discord", "Telegram", "Steam", "Epic Games", "Riot", "League of Legends", "Battle.net", "Nexon", "넥슨", "게임",
+            "Torrent", "토렌트", "Dropbox", "MYBOX", "Naver Cloud", "Spotify", "Melon", "멜론", "Genie", "지니뮤직", "iTunes", "iCloud", "Netflix", "WeChat", "Zalo", "Slack", "Notion", "Evernote", "Bandicam", "반디캠", "OBS Studio" };
 
         public static string WhyKeep(string name, string publisher)
         {
             string s = name + " " + publisher;
             if (Has(s, Safety)) return "보안·인증 프로그램";
             if (Has(s, School)) return "학교에서 함께 쓰는 프로그램";
-            if (Has(s, Parts)) return "컴퓨터 부품·프린터용";
+            if (Has(s, Parts)) return "윈도우·부품·프린터용";
+            return null;
+        }
+
+        public static string WhyRemove(string name, bool justMe)
+        {
+            if (Has(name, Personal)) return "개인이 쓰려고 깐 것으로 보여요";
+            if (justMe) return "내 계정에만 깐 것이에요";
             return null;
         }
 
@@ -894,6 +1118,7 @@ namespace PcClean
                 Sample(all, "연습용 동영상 변환기", "연습 회사", false);
                 Sample(all, "한컴오피스 (연습)", "한글과컴퓨터", false);
                 Sample(all, "AhnLab V3 (연습)", "AhnLab", false);
+                Sample(all, "카카오톡 (연습)", "Kakao", false);
                 return all;
             }
             const string sub = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -901,14 +1126,14 @@ namespace PcClean
             Read(all, RegistryHive.LocalMachine, RegistryView.Registry64, sub, false);
             Read(all, RegistryHive.LocalMachine, RegistryView.Registry32, sub, false);
             return all.GroupBy(delegate(InstalledApp a) { return a.Name; }).Select(delegate(IGrouping<string, InstalledApp> g) { return g.First(); })
-                .OrderBy(delegate(InstalledApp a) { return a.Keep == null ? 0 : 1; }).ThenByDescending(delegate(InstalledApp a) { return a.JustMe; })
+                .OrderBy(delegate(InstalledApp a) { return a.Remove != null ? 0 : a.Keep == null ? 1 : 2; })
                 .ThenBy(delegate(InstalledApp a) { return a.Name; }, StringComparer.CurrentCulture).ToList();
         }
 
         static void Sample(List<InstalledApp> all, string name, string pub, bool me)
         {
             InstalledApp a = new InstalledApp();
-            a.Name = name; a.Publisher = pub; a.JustMe = me; a.Date = ""; a.Keep = WhyKeep(name, pub);
+            a.Name = name; a.Publisher = pub; a.JustMe = me; a.Date = ""; a.Keep = WhyKeep(name, pub); a.Remove = a.Keep == null ? WhyRemove(name, me) : null;
             all.Add(a);
         }
 
@@ -932,6 +1157,7 @@ namespace PcClean
                         string d = a.GetValue("InstallDate") as string ?? "";
                         i.Date = d.Length == 8 ? d.Substring(0, 4) + "-" + d.Substring(4, 2) + "-" + d.Substring(6, 2) : "";
                         i.Keep = WhyKeep(i.Name, i.Publisher);
+                        i.Remove = i.Keep == null ? WhyRemove(i.Name, me) : null;
                         all.Add(i);
                     }
             }
@@ -958,6 +1184,8 @@ namespace PcClean
             Put(e.Local, "Kakao/KakaoTalk/users/chat.edb", 420000);
             Put(e.Local, "CoolMessenger/Memo/연습.udb", 160000);
             Put(e.Local, "Google/Chrome/User Data/Default/Login Data", 48000);
+            File.WriteAllText(Path.Combine(e.Local, "Google", "Chrome", "User Data", "Local State"), "{\"profile\":{\"info_cache\":{\"Default\":{\"user_name\":\"teacher@practice.example\"}}}}");
+            Put(e.Local, "Google/DriveFS/123456789012345678901/metadata_sqlite_db", 90000);
             Put(e.Local, "Microsoft/Edge/User Data/Default/History", 48000);
             Put(e.Roaming, "Microsoft/Windows/Recent/평가 계획.xlsx.lnk", 700);
             Put(e.LocalLow, "NPKI/yessign/USER/연습인증서/signPri.key", 1300);
@@ -967,6 +1195,11 @@ namespace PcClean
             Put(root, "GPKI/gpkiapi.conf", 300);
             Put(e.Windows, "System32/kernel.txt", 100);
             Put(e.ProgramFiles, "Hnc/hwp.txt", 100);
+            Put(e.Home, "작년 자료 모음/학급 문집.hwp", 250000);
+            string d = Path.Combine(root, "D 디스크");
+            Put(d, "수업 영상/과학 실험.mp4", 2000000);
+            Put(d, "개인 사진.zip", 800000);
+            e.OtherDrives.Add(d);
             return e;
         }
 

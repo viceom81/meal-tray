@@ -26,8 +26,6 @@ public static class Shots
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         dir = Path.GetFullPath(a[0]); Directory.CreateDirectory(dir);
-        string copyTo = Path.Combine(Path.GetTempPath(), "pcclean-usb-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(copyTo);
         bool ci = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
         Application app = new Application();
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -38,29 +36,37 @@ public static class Shots
 
         Do(delegate { w = new MainWindow(); w.Show(); });
         Do(delegate { Snap("01-시작"); w.Choose(true); });
-        Do(delegate { Ok(w.Page == 1 && !w.NextEnabled, "이어져 있으면 다음으로 못 간다"); Snap("02-떼어내기"); w.Detach(); });
+        Do(delegate { Ok(w.Page == 1 && !w.NextEnabled && w.AttachedHas("gdrive"), "이어져 있으면 다음으로 못 간다"); Snap("02-드라이브찾기"); w.SignOutDrive(); });
+        Do(delegate { Ok(w.SheetOpen && w.SheetText.Contains("동기화"), "로그아웃 전에 올라가는 중인지 묻는다"); Snap("03-드라이브로그아웃"); w.PressOk(); });
+        Do(delegate { Ok(w.SheetText.Contains("로그아웃했어요") && !w.AttachedHas("gdrive") && w.BoxPaths().Count == 1, "드라이브 로그아웃: " + w.SheetText); w.PressOk(); w.Detach(); });
         Do(delegate { Ok(!w.NextEnabled, "확인 표시 전에는 못 간다"); w.Promise(); });
-        Do(delegate { Ok(w.NextEnabled, "준비되면 갈 수 있다"); Snap("03-준비끝"); w.PressNext(); });
-        Do(delegate { Ok(w.Page == 2 && w.RowCount >= 10, "모을 것 목록: " + w.RowCount); Snap("04-골라서모으기"); w.PressNext(); });
-        Do(delegate { Ok(w.SheetOpen, "모으기 전에 묻는다"); Snap("05-모을까요"); w.PressOk(); });
-        Do(delegate { Ok(w.Page == 3 && w.SheetOpen && w.SheetText.Contains("모두 모았어요"), "모은 뒤 알림: " + w.SheetText); Snap("06-모았어요"); w.PressOk(); });
-        Do(delegate { Ok(w.BoxPaths().Count == 1, "모음 폴더 하나"); Snap("07-옮기기지우기"); w.RestoreBox(w.BoxPaths()[0]); });
-        Do(delegate { Ok(w.SheetOpen, "되돌리기 전에 묻는다"); w.PressOk(); });
-        Do(delegate { Ok(w.BoxPaths().Count == 0 && w.SheetText.Contains("되돌렸어요"), "되돌림: " + w.SheetText); w.PressOk(); w.GoTo(2); });
-        Do(delegate { Ok(w.RowCount >= 10, "되돌린 뒤 다시 찾음: " + w.RowCount); w.PressNext(); });
+        Do(delegate { Ok(w.NextEnabled, "준비되면 갈 수 있다"); Snap("04-준비끝"); w.PressNext(); });
+        Do(delegate { Ok(w.Page == 2 && w.RowCount >= 12 && w.HasRow("disk-D") && w.HasRow("home"), "찾은 것 목록: " + w.RowCount); Snap("05-찾은것"); w.GatherOne("desktop"); });
+        Do(delegate { Ok(w.SheetOpen, "모으기 전에 묻는다"); Snap("06-이것만모을까요"); w.PressOk(); });
+        Do(delegate { Ok(w.Page == 2 && w.SheetText.Contains("모두 모았어요"), "하나만 모은 뒤에도 같은 화면: " + w.SheetText); w.PressOk(); });
+        Do(delegate { Ok(!w.HasRow("desktop") && w.HasRow("documents") && w.Scans >= 2, "다시 찾으면 모은 것은 안 나온다"); Snap("07-다시찾음"); w.LogoutAll(); });
+        Do(delegate { Ok(w.SheetOpen && w.SheetText.Contains("로그인"), "로그아웃 묶음: " + w.SheetText); w.PressOk(); });
+        Do(delegate { Ok(w.SheetText.Contains("모두 모았어요"), "로그아웃만 한 번에: " + w.SheetText); w.PressOk(); });
+        Do(delegate
+        {
+            Ok(!w.HasRow("chrome") && !w.HasRow("edge") && !w.HasRow("kakao") && !w.HasRow("cool") && w.HasRow("documents"), "브라우저·메신저만 로그아웃 상태가 된다");
+            w.SetVault(Path.Combine(w.TestEnv.Home, "내 드라이브"));
+        });
+        Do(delegate { Ok(w.SheetOpen && w.SheetText.Contains("모을 수 없어요"), "드라이브 폴더에는 못 모은다: " + w.SheetText); w.PressOk(); string box = Path.Combine(w.TestEnv.Home, "정리함"); Directory.CreateDirectory(box); w.SetVault(box); });
+        Do(delegate { Ok(w.TestEnv.VaultHome.Contains("정리함") && !w.SheetOpen, "모을 폴더를 바꾼다"); Snap("08-모을폴더바꿈"); w.GatherGroupOf("gpki"); });
         Do(delegate { w.PressOk(); });
-        Do(delegate { Ok(w.SheetText.Contains("모두 모았어요"), "두 번째 모으기: " + w.SheetText); w.PressOk(); });
-        Do(delegate { w.CopyBox(w.BoxPaths()[0], copyTo); });
-        Do(delegate { Ok(w.SheetText.Contains("복사했어요") && Directory.GetDirectories(copyTo).Length == 1, "복사: " + w.SheetText); Snap("08-복사했어요"); w.PressOk(); });
-        Do(delegate { w.PurgeBox(w.BoxPaths()[0]); });
-        Do(delegate { Snap("09-완전히지울까요"); w.PressOk(); });
-        Do(delegate { Ok(w.SheetOpen && w.BoxPaths().Count == 1, "글자를 쓰기 전에는 지우지 않는다"); w.TypeInSheet("지우기"); });
-        Do(delegate { Snap("10-지우기라고씀"); w.PressOk(); });
-        Do(delegate { Ok(w.BoxPaths().Count == 0 && w.SheetText.Contains("완전히 지웠어요"), "지움: " + w.SheetText); w.PressOk(); });
-        Do(delegate { Ok(Directory.GetFiles(copyTo, "*", SearchOption.AllDirectories).Length > 10, "복사본은 남는다"); Snap("11-비었어요"); w.GoTo(4); });
-        Do(delegate { Snap("12-프로그램"); w.GoTo(5); });
+        Do(delegate { Ok(w.SheetText.Contains("모두 모았어요") && !w.HasRow("gpki") && !w.HasRow("npki"), "묶음만 모으기: " + w.SheetText); w.PressOk(); });
+        Do(delegate { w.PressNext(); });
+        Do(delegate { w.PressOk(); });
+        Do(delegate { Ok(w.Page == 3 && w.SheetText.Contains("모두 모았어요"), "켜 둔 것 모두 모으기: " + w.SheetText); w.PressOk(); });
+        Do(delegate { Ok(w.BoxPaths().Count == 5 && w.BoxPaths().Count(x => x.Contains("정리함")) == 2, "모음 폴더 다섯(처음 자리 셋, 바꾼 자리 둘): " + w.BoxPaths().Count); Snap("09-모아둔폴더"); w.RestoreBox(w.BoxPaths().First(x => x.Contains("정리함"))); });
+        Do(delegate { Ok(w.SheetOpen, "되돌리기 전에 묻는다"); w.PressOk(); });
+        Do(delegate { Ok(w.BoxPaths().Count == 4 && w.SheetText.Contains("되돌렸어요"), "되돌림: " + w.SheetText); w.PressOk(); w.GoTo(4); });
+        Do(delegate { Ok(w.AppRowCount == 3, "지울 것과 확인할 것만 먼저 보인다: " + w.AppRowCount); Snap("10-프로그램"); w.ToggleKept(); });
+        Do(delegate { Ok(w.AppRowCount == 5, "남기는 것도 볼 수 있다"); w.ToggleKept(); w.RemoveFirstApp(); });
+        Do(delegate { Ok(w.SheetOpen && w.SheetText.Contains("연습"), "연습에서는 제거 창을 열지 않는다"); w.PressOk(); w.GoTo(5); });
         Do(delegate { w.TickTodos(); });
-        Do(delegate { Snap("13-직접할일"); string root = w.TestEnv.PracticeRoot; w.Close(); Ok(!Directory.Exists(root), "닫으면 연습 폴더가 사라진다"); });
+        Do(delegate { Snap("11-직접할일"); string root = w.TestEnv.PracticeRoot; w.Close(); Ok(!Directory.Exists(root), "닫으면 연습 폴더가 사라진다"); });
 
         // 진짜 컴퓨터
         Do(delegate
@@ -83,9 +89,10 @@ public static class Shots
             Do(delegate { Ok(w.Page == 3 && w.BoxPaths().Count == 1 && planted.All(f => !File.Exists(f)), "진짜로 모음: " + w.SheetText); Console.WriteLine(w.SheetText); Snap("16-내컴퓨터-모았어요"); w.PressOk(); });
             Do(delegate { w.RestoreBox(w.BoxPaths()[0]); });
             Do(delegate { w.PressOk(); });
-            Do(delegate { Ok(w.BoxPaths().Count == 0 && planted.All(File.Exists), "진짜로 되돌림: " + w.SheetText); Console.WriteLine(w.SheetText); w.PressOk(); });
+            Do(delegate { Ok(w.BoxPaths().Count == 0 && planted.All(File.Exists), "진짜로 되돌림: " + w.SheetText); Console.WriteLine(w.SheetText); w.PressOk(); foreach (string f in planted) File.Delete(f); });
         }
-        Do(delegate { w.Close(); });
+        Do(delegate { w.GoTo(4); });
+        Do(delegate { Snap("17-내컴퓨터-프로그램"); w.Close(); });
 
         int i = 0, waited = 0;
         DispatcherTimer t = new DispatcherTimer();
@@ -99,7 +106,6 @@ public static class Shots
         };
         t.Start();
         app.Run();
-        Fs.DeleteForever(copyTo, new List<string>());
         Console.WriteLine("화면 시험 통과 " + good + " · 실패 " + bad);
         return bad == 0 ? 0 : 1;
     }
