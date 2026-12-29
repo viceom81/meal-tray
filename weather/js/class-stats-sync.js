@@ -9,7 +9,7 @@
  *   (날짜·반·기기)를 덮어쓰기 때문에 두 번 더해지지 않아요. 5~10분마다(기기마다 조금씩 다르게) 바뀐 날만 묶어서 한 번에.
  *   실패하면 서버가 받았다고 알려 줄 때까지 '안 보낸 날'로 남아(사용 기록이 이 기기에 저장돼 있어서 그게 곧 대기열) 다음 때 다시 보내고,
  *   실패가 이어지면 간격을 늘려요(최대 1시간). 기기당 하루 150번까지.
- * 끄기: 설정(소리) 메뉴 「반별 사용 통계 보내기」. 꺼 두면 아무것도 보내지 않아요.
+ * 끄기: 교실 화면에는 끄는 스위치가 없어요(2026-12-30 주인이 뺌 — 모르고 꺼져서 통계가 빠지는 일이 없게). 예전에 끈 기기의 표시(off)는 열 때 지우고 다시 보내요.
  * 주소: config.js 의 statApiUrl(반별 통계 웹 앱). 비어 있으면 아무것도 하지 않고 오류도 없어요.
  * 안 보내는 경우: 연습·점검 주소(?stats=demo ?date= ?time= ?envmock= ?state= ?phase= ?env=), 자동 점검 도구(navigator.webdriver).
  * 교과 선생님: 사용 기록의 반 이름 「교과 음악(초)」은 서버가 받는 「초6-1」 모양 자리(쓰지 않는 10~15반)로 바꿔 보내요(JMClassUser.serverCls).
@@ -52,8 +52,8 @@
   // ───────── 저장(이 기기) ─────────
   function load() { try { var j = JSON.parse(lsGet(KEY) || 'null'); if (j && typeof j === 'object') return j; } catch (e) {} return {}; }
   function save(st) { lsSet(KEY, JSON.stringify(st)); }
-  function enabled() { return load().off !== 1; }
-  function setEnabled(on) { var st = load(); if (on) delete st.off; else st.off = 1; save(st); renderRow(); schedule(true); }
+  // 예전 스위치로 꺼 둔 표시 지우기(이제 켤 곳이 없어서, 남겨 두면 영영 못 보내요)
+  function dropOff() { var st = load(); if ('off' in st) { delete st.off; save(st); } }
   function deviceId(st) {
     if (okId(st.dev)) return st.dev;
     var id = okId(lsGet('jm-weather.visit.dev'));
@@ -148,7 +148,6 @@
   function skipFor(o) {
     if (o.tour) return 'tour';   // 둘러보기: 반별 통계 보내기 없음(외부인 방문은 js/tour.js)
     if (!o.api) return 'noapi';
-    if (!o.enabled) return 'off';
     if (o.mock) return '';
     if (o.demo) return 'demo';
     var q = o.query || new URLSearchParams('');
@@ -157,13 +156,13 @@
     return '';
   }
   function skipReason() {
-    return skipFor({ tour: !!(global.JMTour && JMTour.on), api: !!apiUrl(), enabled: enabled(), mock: MOCK,
+    return skipFor({ tour: !!(global.JMTour && JMTour.on), api: !!apiUrl(), mock: MOCK,
       demo: Q.get('stats') === 'demo' || !!(global.UsageLog && UsageLog.isDemo), query: Q, webdriver: !!navigator.webdriver });
   }
   function status() {
     var st = load(), r = skipReason(), days = [];
     try { days = pending(collect(), st); } catch (e) {}
-    return { enabled: enabled(), url: !!apiUrl(), skip: r, via: via(), pendingDays: days.length, lastOk: st.lastOk || 0, fails: st.fails || 0, sentToday: (st.cap && st.cap.d === ymd(new Date())) ? st.cap.n : 0, nextIn: timer && dueAt ? Math.max(0, dueAt - Date.now()) : null };
+    return { url: !!apiUrl(), skip: r, via: via(), pendingDays: days.length, lastOk: st.lastOk || 0, fails: st.fails || 0, sentToday: (st.cap && st.cap.d === ymd(new Date())) ? st.cap.n : 0, nextIn: timer && dueAt ? Math.max(0, dueAt - Date.now()) : null };
   }
   // opt.keepalive: 숨을 때(닫혀도 요청은 끝까지) · opt.beacon: 닫힐 때 sendBeacon(답 없음, 안 되면 keepalive). 비콘은 다른 보내기가 진행 중이어도 보내요(그 요청은 닫히면 끊겨요).
   function flush(force, opt) {
@@ -214,7 +213,7 @@
   function stop() { clearTimeout(timer); timer = 0; dueAt = 0; }
   // soft = 깨우기(다시 보일 때·만질 때): 이미 잡힌 차례가 더 이르면 그대로 둬요(차례를 뒤로 미루지 않아요)
   function schedule(first, soft) {
-    var sr = skipReason(); if (sr === 'noapi' || sr === 'tour' || !enabled()) { stop(); return; }
+    var sr = skipReason(); if (sr === 'noapi' || sr === 'tour') { stop(); return; }
     // 아직 한 번도 안 보냈으면 첫 차례(연 뒤 90초)를 지켜요 — 깨우기·설정 바뀜으로 5~10분 뒤로 밀리지 않게
     var st = load(), now = Date.now(), ms = first === true && !busy ? FIRST_MS : (lastRun ? nextMs(now, lastRun, interval(st)) : nextMs(now, loadAt, FIRST_MS));
     if (first !== true && lastRun && global.JMPollPlan) { ms = JMPollPlan.next('stats', ms); if (ms == null) { if (!soft) stop(); return; } } // 밤·주말·방학 60분, 숨어 있으면 멈춤(js/poll-plan.js)
@@ -240,24 +239,8 @@
   var listeners = [];
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
 
-  // ───────── 설정(소리) 메뉴에 끄고 켜는 줄 ─────────
-  var row = null;
-  function renderRow() {
-    if (!row) return; var on = enabled();
-    row.classList.toggle('on', on); row.setAttribute('aria-checked', on ? 'true' : 'false');
-  }
-  function addRow() {
-    if (!apiUrl()) return; // 서버 주소가 없으면 보여 줄 것이 없어요
-    var anchor = document.getElementById('visRow'); if (!anchor || document.getElementById('csRow')) return;
-    row = document.createElement('button'); row.type = 'button'; row.id = 'csRow'; row.className = 'snd-row on'; row.setAttribute('role', 'switch'); row.setAttribute('aria-checked', 'true');
-    row.innerHTML = '<span>반별 사용 통계 보내기 <small>(숫자만)</small></span><i class="sw" aria-hidden="true"></i>';
-    row.addEventListener('click', function () { setEnabled(!enabled()); });
-    anchor.parentNode.insertBefore(row, anchor.nextSibling);
-    renderRow();
-  }
-
   function init() {
-    addRow();
+    dropOff();
     // 반별 통계 서버가 없는 학교(정문이 아닌 학교)만: 학교별 방문 횟수(js/school-visits.js)를 불러요. 정문은 주소가 있어서 여기로 오지 않아요
     if (!apiUrl() && global.JMSchool && !JMSchool.isDefault && !JMSchool.invalid) { var sv = document.createElement('script'); sv.src = 'js/school-visits.js' + (global.APP_V ? '?v=' + global.APP_V : ''); document.head.appendChild(sv); }
     var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') { try { var st0 = load(); noteVia(st0); save(st0); } catch (e) {} schedule(true); }
@@ -269,6 +252,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   global.JMClassStatsApi = { url: apiUrl, call: call, isMock: MOCK, loadMock: loadMock };
-  global.JMClassStatsSync = { flush: function () { return flush(true); }, status: status, collect: collect, enabled: enabled, setEnabled: setEnabled, onChange: function (f) { listeners.push(f); }, FEAT_NAMES: FEAT_NAMES, KEY: KEY,
+  global.JMClassStatsSync = { flush: function () { return flush(true); }, status: status, collect: collect, onChange: function (f) { listeners.push(f); }, FEAT_NAMES: FEAT_NAMES, KEY: KEY,
     via: via, _skipFor: skipFor, _nextMs: nextMs, _appTag: appTag, _hideAction: hideAction };
 })(window);

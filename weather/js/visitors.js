@@ -1,17 +1,16 @@
 /*
- * visitors.js — 왼쪽 아래 작은 '방문자 수'(오늘 · 전체)
+ * visitors.js — 방문자 수 세기(뒤에서만, 교실 화면에는 안 보여요)
  * ------------------------------------------------------------
+ * 2026-12-30 주인이 화면의 숫자(왼쪽 아래)와 설정 「방문자 수 보이기」를 뺐어요. 세는 일은 그대로라 통계 화면과 지구별 LAB 에서 봐요.
  * 세는 규칙(README 참고): 상황판에 '입장'한 것 1번 = 1방문(2026-12-02 바꿈: 예전엔 기기당 하루 1번).
  *   · 새 탭·새 창·브라우저를 새로 연 것(새 세션)이 입장이에요.
  *   · 같은 탭에서 새로고침(F5)·자동 새 버전 불러오기·30분/종 확인을 해도 늘지 않아요(탭에 '이미 셌음' 표시).
  *   · 같은 기기에서 30분 안에 다시 열어도 늘지 않아요(부풀지 않게). 켜 둔 채 밤을 넘긴 판은 다음 날 새로고침 때 세요.
  *   · 오늘 = 오늘 입장 수, 전체 = 세기 시작한 뒤 입장 합계.
  *   · 연습·점검 주소(?stats=demo ?date= ?time= ?envmock= ?state= ?phase= ?env=), 자동 점검 도구(navigator.webdriver),
- *     관리 화면이 열려 있을 때, 둘러보기 모드(?tour=1)일 때는 세지 않아요(숫자는 그대로 보여 줘요).
- * 저장: 방문자 수 '전용' 웹 앱 주소(config.js 의 visitApiUrl — 공개돼도 되는 주소, 숫자 읽기·1 늘리기만 해요)로
- *   visitHit / visitGet 을 불러요. 그래서 링크로만 들어온 기기(주소를 따로 안 넣은 기기)에서도 세어지고 숫자가 보여요.
- *   visitApiUrl 이 비어 있으면 예전처럼 그 기기에 넣은 소식 웹 앱 주소(Notices.apiUrl)를 쓰고, 그것도 없으면
- *   이 기기에서만 센 숫자를 「이 기기」로 분명히 달라 보여 줘요(학교 전체인 척 안 해요).
+ *     관리 화면이 열려 있을 때, 둘러보기 모드(?tour=1)일 때는 세지 않아요.
+ * 저장: 방문자 수 '전용' 웹 앱 주소(config.js 의 visitApiUrl — 공개돼도 되는 주소, 숫자 읽기·1 늘리기만 해요)로 visitHit 을 불러요.
+ *   그래서 링크로만 들어온 기기(주소를 따로 안 넣은 기기)에서도 세어져요. visitApiUrl 이 비어 있으면 그 기기에 넣은 소식 웹 앱 주소(Notices.apiUrl)를 쓰고, 그것도 없으면 세지 않아요.
  * 보내는 것: 기기 번호(무작위 글자)뿐. 이름·IP·쿠키·제3자 추적 없음. 사용 기록(UsageLog)에는 아무것도 남기지 않아요.
  * 느리거나 실패해도 상황판은 기다리지 않아요(시작 3초 뒤 따로 불러요).
  */
@@ -19,8 +18,6 @@
   'use strict';
   var P = 'jm-weather.visit.';
   var Q = new URLSearchParams(location.search);
-  var pill, txt, row, timer = null;
-  var S = { mode: 'school', today: null, total: null }; // mode: school(학교 전체) | local(이 기기)
 
   function lsGet(k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(P + k, v); } catch (e) {} }
@@ -55,35 +52,8 @@
     return false;
   }
 
-  // ── 보이기 ──
-  function showOn() { return lsGet('show') !== '0'; }
-  function fmt(n) { return typeof n === 'number' && isFinite(n) ? n.toLocaleString('ko-KR') : '–'; }
-  function render() {
-    if (!pill) return;
-    pill.hidden = !showOn();
-    var local = S.mode === 'local';
-    pill.classList.toggle('vis-local', local);
-    txt.textContent = (local ? '이 기기 ' : '') + '오늘 ' + fmt(S.today) + ' · 전체 ' + fmt(S.total);
-    pill.setAttribute('data-vis', local ? 'local' : 'school');
-  }
-  function setShow(on) { lsSet('show', on ? '1' : '0'); renderRow(); render(); }
-  function renderRow() { if (!row) return; var on = showOn(); row.classList.toggle('on', on); row.setAttribute('aria-checked', on ? 'true' : 'false'); }
-
-  // ── 이 기기에서만 세는 숫자(주소가 없을 때) ──
-  function localLoad() { try { var j = JSON.parse(lsGet('local') || 'null'); if (j && j.days) return j; } catch (e) {} return { days: {} }; }
-  function localNumbers(count) {
-    var st = localLoad(), t = seoulYmd();
-    if (count && !st.days[t]) {
-      st.days[t] = 1;
-      var ks = Object.keys(st.days).sort(); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach(function (k) { delete st.days[k]; });
-      lsSet('local', JSON.stringify(st));
-    }
-    S.mode = 'local'; S.today = st.days[t] ? 1 : 0; S.total = Object.keys(st.days).length; render();
-  }
-
   // ── 웹 앱 ──
   function valid(j) { return j && j.ok === true && j.v === 1 && typeof j.today === 'number' && typeof j.total === 'number'; }
-  function apply(j) { S.mode = 'school'; S.today = j.today; S.total = j.total; render(); }
   // 방문자 수 전용 주소(공개) → 없으면 그 기기에 넣은 소식 웹 앱 주소
   function baseUrl() {
     var c = global.WEATHER_CONFIG && WEATHER_CONFIG.visitApiUrl, u = String(c || '').trim();
@@ -115,42 +85,20 @@
         .then(fin, function () { jsonp(url, 12000).then(fin, fail); });
     });
   }
-  function unsupported(e) { return e && e.code === 'noapi'; }
-
-  // 숫자 새로 받기(읽기만, 세지 않음)
-  function refresh() {
-    if (!baseUrl()) { localNumbers(false); return; }
-    call({ action: 'visitGet' }).then(function (j) { if (valid(j)) apply(j); else localNumbers(false); }, function (e) { if (unsupported(e)) localNumbers(false); /* 연결이 안 되면 있던 숫자를 그대로 */ });
-  }
 
   // 입장 1번 세기(같은 탭 새로고침·30분 안 재입장은 제외)
   function count() {
-    var counted = !skipCount(), day = seoulYmd(), now = Date.now();
-    if (!baseUrl()) { localNumbers(counted); return; }
-    var lastAt = Number(lsGet('lastAt')) || 0;
-    var again = ssGet('day') === day || (lastAt && now - lastAt >= 0 && now - lastAt < GAP_MS);
-    if (!counted || again) { refresh(); return; } // 세지 않는 주소이거나 이미 센 입장이면 숫자만
+    if (skipCount() || !baseUrl()) return;
+    var day = seoulYmd(), now = Date.now(), lastAt = Number(lsGet('lastAt')) || 0;
+    if (ssGet('day') === day || (lastAt && now - lastAt >= 0 && now - lastAt < GAP_MS)) return; // 이미 센 입장
     call({ action: 'visitHit', dev: deviceId() }).then(function (j) {
-      if (valid(j)) { ssSet('day', day); lsSet('lastAt', String(Date.now())); apply(j); } else localNumbers(true); // 예전 웹 앱(이 기능을 모름) → 이 기기 숫자
-    }, function (e) { if (unsupported(e)) localNumbers(true); }); // 연결 실패: 표시를 남기지 않아 다음에 다시 시도
+      if (valid(j)) { ssSet('day', day); lsSet('lastAt', String(Date.now())); }
+    }, function () {}); // 연결 실패: 표시를 남기지 않아 다음에 다시 시도
   }
 
-  function init() {
-    pill = document.getElementById('visPill'); if (!pill) return;
-    txt = document.getElementById('visTxt'); row = document.getElementById('visRow');
-    if (row) { row.addEventListener('click', function () { setShow(!showOn()); }); renderRow(); }
-    render();
-    // 상황판 그리기가 끝난 뒤(3초 후) 따로 부르고, 이후 10분마다 숫자만 새로 받아요
-    // 서버 확인 시각표(js/poll-plan.js)가 있으면 수업 시간대 10분 · 밤·주말·방학 60분 · 숨어 있으면 멈춤(다시 보이면 이어서)
-    function loop() {
-      clearTimeout(timer); timer = 0;
-      var ms = global.JMPollPlan ? JMPollPlan.next('visit', 600000) : 600000;
-      if (ms != null) timer = setTimeout(function () { try { refresh(); } catch (e) {} loop(); }, Math.max(1000, ms));
-    }
-    setTimeout(function () { try { count(); } catch (e) {} loop(); }, 3000);
-    if (global.JMPollPlan) JMPollPlan.onWake('visit', function (why) { if (timer || why === 'config' || why === 'visible') loop(); });
-  }
+  // 상황판 그리기가 끝난 뒤(3초 후) 따로 한 번 불러요
+  function init() { setTimeout(function () { try { count(); } catch (e) {} }, 3000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  global.Visitors = { refresh: refresh, count: count, state: function () { return { mode: S.mode, today: S.today, total: S.total }; }, setShow: setShow };
+  global.Visitors = { count: count };
 })(window);

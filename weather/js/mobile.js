@@ -117,9 +117,9 @@
     var m = document.getElementById('sndMenu'); if (!m || m.querySelector('.snd-sec')) return;
     var put = function (before, text) { if (!before || before.parentNode !== m) return; var d = document.createElement('div'); d.className = 'nv-sec snd-sec'; d.textContent = text; m.insertBefore(d, before); };
     put(document.getElementById('sndAll'), '소리');
-    put(document.getElementById('visRow'), '화면');
+    put(document.getElementById('dkRow'), '화면');
     var nv = m.querySelector('.nv-sec:not(.snd-sec)'); if (nv && /소식/.test(nv.textContent)) nv.textContent = '우리 반 · 소식 보기';
-    var vol = m.querySelector('.snd-vol'), vc = document.getElementById('vcBox'), note = m.querySelector('.snd-note'), vis = m.querySelector('.snd-sec + #visRow') ? document.getElementById('visRow').previousSibling : null;
+    var vol = m.querySelector('.snd-vol'), vc = document.getElementById('vcBox'), note = m.querySelector('.snd-note'), vis = m.querySelector('.snd-sec + #dkRow') ? document.getElementById('dkRow').previousSibling : null;
     // 소리 크기·목소리는 「소리」 묶음 안으로(「화면」 제목 바로 앞)
     if (vis) [vol, vc, note].forEach(function (el) { if (el && el.parentNode === m) m.insertBefore(el, vis); });
   }
