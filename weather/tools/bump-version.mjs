@@ -12,7 +12,7 @@
  *   node tools/bump-version.mjs 20261206-1 → 이 값으로 맞추기
  *   node tools/bump-version.mjs --check    → 고치지 않고, 번호가 섞였는지 · 지문표가 지금 파일과 같은지(번호를 안 올리고 고친 파일 찾기) 보기(틀리면 종료 코드 1)
  *   node tools/bump-version.mjs --admin    → 폰 관리자 앱(admin/index.html · admin/sw.js VER)도 함께
- *   node tools/bump-version.mjs --hub      → 「지구별 LAB 통합 관리」(../hub/ index.html ?v= · sw.js VER · js/ver.js HUB_V)만, 허브 자기 번호로(--check 도 같이)
+ *   node tools/bump-version.mjs --hub      → 「지구별 LAB 통합 관리」(../hub/ index.html · alab/index.html ?v= · sw.js VER · js/ver.js HUB_V)만, 허브 자기 번호로(--check 도 같이)
  * 상황판 밖에서 상황판 파일을 불러 쓰는 페이지(OUTER, 예: 글자 짝꿍 단독 앱 ../hangul/index.html)는
  *   「../weather/…?v=번호」 줄만 같은 값으로 올리고 --check 에도 넣어요(그 페이지 자기 파일 번호 hg… 는 건드리지 않아요).
  */
@@ -30,7 +30,7 @@ if (bad) { console.error('번호는 20261205-138 모양이어야 해요: ' + bad
 
 const FILES = ['index.html', 'gallery/index.html', 'js/api/weather-data.js', 'js/api/weather-data-bridge.js', 'worksheet/worksheet.html'];
 if (ADMIN) FILES.push('admin/index.html', 'admin/sw.js');
-if (HUB) FILES.splice(0, FILES.length, '../hub/index.html', '../hub/sw.js', '../hub/js/ver.js');   // 허브는 상황판과 번호가 따로예요
+if (HUB) FILES.splice(0, FILES.length, '../hub/index.html', '../hub/alab/index.html', '../hub/sw.js', '../hub/js/ver.js');   // 허브는 상황판과 번호가 따로예요
 const RE_Q = /\?v=\d{8}-\d+/g;
 const RE_APP = /(window\.(?:APP_V|HUB_V)\s*=\s*)(['"])\d{8}-\d+\2/g;
 const RE_VER = /(\bvar VER\s*=\s*)(['"])\d{8}-\d+\2/g;   // admin/sw.js

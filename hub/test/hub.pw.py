@@ -155,6 +155,15 @@ with sync_playwright() as p:
     check(pg.locator('.steps, [data-act=wDown]').count() == 0, '파일 받는 옛 단계가 없음')
     # 전체 메시지함 · 정보
     pg.click('.nav a[data-nav=inbox]'); pg.wait_for_selector('.msgs .msg'); shot(pg, 'pc-10-inbox.png', True)
+    # 에이랩: 메뉴 → 목록(진짜 Code.gs) → 관리 창 → 닫으면 통합 관리로
+    pg.click('.nav a[data-nav=alab]'); wait_js(pg, "document.querySelector('#view .btn.main') && !document.querySelector('#view .spin')")
+    check('기다리는 작품이 없어요' in pg.inner_text('#view'), '에이랩: 기다리는 작품 칸')
+    pg.click('#view .btn.main'); pg.wait_for_selector('#gaOv .ga-seg')
+    check(pg.locator('.ga-pin').count() == 0, '에이랩 관리 창: 다시 로그인하지 않아도 열려요')
+    pg.click('.ga-x'); pg.wait_for_selector('.nav a[data-nav=alab].on')
+    check(pg.url.endswith('/hub/#/alab'), '에이랩 관리 창을 닫으면 통합 관리로 돌아와요')
+    pg.goto(H + '/hub/alab/?go=manage'); pg.wait_for_selector('.gm-ov:not([hidden])')
+    pg.keyboard.press('Escape'); pg.wait_for_selector('.nav a[data-nav=alab].on')
     pg.click('.nav a[data-nav=about]'); pg.wait_for_selector('.todo'); shot(pg, 'pc-11-about.png', True)
     # 앱으로 설치(PC): 이벤트 전 = 메뉴 안내(바탕화면 바로가기 한 줄) → 가짜 beforeinstallprompt → 한 번 누르면 prompt() → 결과 글 → appinstalled
     check(pg.locator('[data-inst-note=manual]').count() == 1, '설치: 설치 창 이벤트 전에는 「메뉴에서 설치」 안내 글')
@@ -200,7 +209,7 @@ with sync_playwright() as p:
     pg.goto(H + '/hub/#/s/baebong/bell'); pg.wait_for_selector('.bt-row'); shot(pg, 'phone-4-bell.png')
     ow = pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     check(ow, '폰: 가로로 넘치지 않음')
-    pg.goto(H + '/hub/#/add'); pg.wait_for_selector('#wQ'); shot(pg, 'phone-5-add.png')
+    pg.goto(H + '/hub/#/add'); pg.wait_for_selector('#wQ, .banner.bad'); shot(pg, 'phone-5-add.png')
     ctx.close()
 
     # ───── 844x390 가로 ─────

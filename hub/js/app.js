@@ -52,6 +52,7 @@
     if (p[0] === 'structure') return { name: 'structure', matrix: p[1] === 'matrix' };
     if (p[0] === 'datacheck') return { name: 'datacheck' };
     if (p[0] === 'visits') return { name: 'visits', id: C.SCHOOL_RE.test(p[1] || '') ? p[1] : '' };
+    if (p[0] === 'alab') return { name: 'alab' };
     if (p[0] === 'about') return { name: 'about' };
     return { name: 'home' };
   }
@@ -66,6 +67,7 @@
     if (g.JMHubStructureView) g.JMHubStructureView.reset();
     if (g.JMHubDataCheckView) g.JMHubDataCheckView.reset();
     if (g.JMHubVisits) g.JMHubVisits.reset();
+    g.JMHubAlab.reset();
     document.title = '지구별 LAB 통합 관리';
     setTimeout(function () { try { $('pin').focus(); } catch (e) {} }, 60);
   }
@@ -167,6 +169,7 @@
     S.loading = true; render();
     loadHouses();
     loadAppV();
+    g.JMHubAlab.ensure(alabDeps(), true);
     return loadRegistry().then(refreshAll).then(function () { S.loading = false; render(); }, function (e) {
       S.loading = false;
       if (e && e.code === 'auth') { showLock(A.friendly(e)); return; }
@@ -211,6 +214,7 @@
     else if (r.name === 'structure') html = g.JMHubStructureView ? g.JMHubStructureView.html(healthDeps()) : '';
     else if (r.name === 'datacheck') html = g.JMHubDataCheckView ? g.JMHubDataCheckView.html(healthDeps()) : '';
     else if (r.name === 'visits') html = viewVisits(r.id);
+    else if (r.name === 'alab') html = head('에이랩', '선생님들이 올린 작품을 승인하고, 전시하고, 내려요', '<a class="btn" href="' + BOARD + 'gallery/" target="_blank" rel="noopener">에이랩 보기</a>') + g.JMHubAlab.html(alabDeps());
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
     document.title = (r.name === 'school' ? (LINK_ID.test(r.id) ? (linkRow(r.id) || { set: { name: '학교' } }).set.name : shortOf(r.id)) + ' · ' : '') + '지구별 LAB 통합 관리';
@@ -225,6 +229,8 @@
     });
   }
   function linkSig() { return healthLinks().map(function (x) { return x.id + x.at + x.checked + x.place + x.short; }).join('|'); }
+  /* 에이랩(js/alab.js). 다른 화면에서는 메뉴의 숫자만 바꿔요 */
+  function alabDeps() { return { mock: A.mock, esc: esc, call: A.call, friendly: A.friendly, fail: fail, done: function () { if (S.route.name === 'alab') render(); else renderSide(); } }; }
   /* 방문 횟수(js/visits.js) */
   function visitDeps() { return { esc: esc, render: render, call: A.call, friendly: A.friendly, fail: fail, name: schoolName, known: function (id) { return LINK_ID.test(id) ? !!linkRow(id) : ids().indexOf(id) >= 0; } }; }
   function viewVisits(id) {
@@ -248,6 +254,7 @@
     if (r.name === 'structure' && g.JMHubStructureView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubStructureView.after(healthDeps()); }
     if (r.name === 'datacheck' && g.JMHubDataCheckView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubDataCheckView.after(healthDeps()); }
     if (g.JMHubVisits && (r.name === 'visits' || (r.name === 'school' && r.tab === 'stats' && r.id !== 'jeongmun' && !LINK_ID.test(r.id)))) g.JMHubVisits.ensure(visitDeps());
+    if (r.name === 'alab') g.JMHubAlab.ensure(alabDeps());
     if (r.name === 'inbox' && !S.inbox['*']) once('i:*', function () { return loadInbox(''); });
   }
   function fail(e) { if (e && e.code === 'auth') { showLock(A.friendly(e)); return; } toast(A.friendly(e), true); render(); }
@@ -263,6 +270,8 @@
     var tot = 0; inboxIds().forEach(function (id) { var u = unread(id); tot += u.msg + u.fb; });
     var b = document.querySelectorAll('[data-bdg="inbox"]');
     for (var i = 0; i < b.length; i++) { b[i].hidden = !tot; b[i].textContent = tot > 99 ? '99+' : String(tot); }
+    var aw = g.JMHubAlab.count(), ab = document.querySelectorAll('[data-bdg="alab"]');
+    for (i = 0; i < ab.length; i++) { ab[i].hidden = !aw; ab[i].textContent = String(aw); }
   }
   function head(title, sub, acts) {
     return '<div class="page-head"><div><h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>' +
@@ -279,27 +288,29 @@
     var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/visits">방문 횟수</a><a class="btn" href="#/add">학교 더하기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="lanes">' + LANES.map(function (l) {
-      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + linkRows().filter(function (x) { return laneSet(x.set) === l[0]; }).map(linkCard).join('') + '</div></section>';
+      var cs = list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).concat(linkRows().filter(function (x) { return laneSet(x.set) === l[0]; }).map(linkCard), S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard)); // 연습용은 맨 뒤
+      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + ' <small>' + cs.length + '곳</small></h3><p>' + l[2] + '</p><div class="cards">' + cs.join('') + '</div></section>';
     }).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
   function pic(k) { return '<img class="pic" src="img/' + k + '.svg" alt="" width="320" height="214" loading="lazy" decoding="async">'; }
+  /** 학교 한 칸(작게): 그림 · 이름 · 상태 한 줄 · 챙길 것만. 자세한 것은 「관리」 안에 있어요 */
+  function tile(cls, id, img, name, state, notes, acts) {
+    return '<article class="card ' + cls + '"' + (id ? ' data-school="' + esc(id) + '"' : '') + '><div class="card-top">' + pic(img) + '<div class="card-in"><h4>' + esc(name) + '</h4><p class="st1">' + state + '</p></div></div>' +
+      (notes.length ? '<ul class="notes">' + notes.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul>' : '') + '<div class="card-acts">' + acts + '</div></article>';
+  }
+  function news(msg, fb) { var t = [msg ? '메시지 안 읽음 ' + msg : '', fb ? '새 의견 ' + fb : ''].filter(Boolean).join(' · '); return t ? ['<b class="hot">' + t + '</b>'] : []; }
+  function dot(lv) { return '<i class="dot ' + lv + '" aria-hidden="true"></i>'; }
   function card(id) {
-    var p = prof(id) || {}, L = S.list[id] || {}, lv = C.seenLevel(L.seen), checks = (p.check || []).length, lane = laneOf(id);
-    var un = (L.msg || {}).unread || 0, fu = (L.fb || {}).unread || 0;
-    return '<article class="card sc" data-school="' + esc(id) + '">' + pic(PIC[id] || LANES[lane === 'school' ? 0 : 1][3]) + '<div class="card-in">' +
-      '<h4>' + esc(p.name || schoolName(id)) + '</h4>' +
-      '<ul class="facts">' +
-      '<li><i class="dot ' + lv + '" aria-hidden="true"></i>' + (S.old ? '켜진 기록은 서버 업데이트 뒤에 보여요' : esc(C.seenText(L.seen))) + '</li>' +
-      '<li>메시지 ' + (un ? '<b class="hot">안 읽음 ' + un + '</b>' : '새 글 없음') + ' · 의견 ' + (fu ? '<b class="hot">새 글 ' + fu + '</b>' : '새 글 없음') + '</li>' +
-      (L.notice ? '<li>공지: ' + esc(L.notice.text) + (L.notice.until ? ' (~' + esc(L.notice.until) + ')' : '') + '</li>' : '') +
-      (checks ? '<li class="chk">확인할 설정 ' + checks + '가지</li>' : '') +
-      '</ul><div class="card-acts">' +
-      '<a class="btn main" href="#/s/' + esc(id) + '">관리</a>' +
-      '<a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
+    var p = prof(id) || {}, L = S.list[id] || {}, checks = (p.check || []).length;
+    var notes = news((L.msg || {}).unread || 0, (L.fb || {}).unread || 0);
+    if (L.notice) notes.push('공지: ' + esc(L.notice.text) + (L.notice.until ? ' (~' + esc(L.notice.until) + ')' : ''));
+    if (checks) notes.push('<span class="chk">확인할 설정 ' + checks + '가지</span>');
+    return tile('sc', id, PIC[id] || LANES[laneOf(id) === 'school' ? 0 : 1][3], p.name || schoolName(id), dot(C.seenLevel(L.seen)) + (S.old ? '켜진 기록은 서버 업데이트 뒤에 보여요' : esc(C.seenText(L.seen))), notes,
+      '<a class="btn main" href="#/s/' + esc(id) + '">관리</a><a class="btn" href="' + esc(C.boardUrl(BOARD, id)) + '" target="_blank" rel="noopener">상황판 열기</a>');
   }
   function houseCard(x) {
-    return '<article class="card pilot">' + pic(/^[a-z][0-9]$/.test(x.pic) ? x.pic : x.model === 'school' ? 's1' : 'c1') + '<div class="card-in"><h4>' + esc(x.name) + '</h4><ul class="facts"><li>' + (x.practice ? '새 기능을 먼저 보는 연습용 학교예요.' : '공동 창고에서 상황판을 받아 써요.') + '</li></ul>' +
-      '<div class="card-acts"><a class="btn main" href="#/new">새 기능 보내기</a><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
+    return tile('pilot', '', /^[a-z][0-9]$/.test(x.pic) ? x.pic : x.model === 'school' ? 's1' : 'c1', x.name, x.practice ? '새 기능을 먼저 보는 연습용' : '공동 창고에서 받아 써요', [],
+      '<a class="btn main" href="#/new">새 기능 보내기</a><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">상황판 열기</a>');
   }
 
   /** 통합 관리에서 만든 학교 + 저장 소식만 온 학교 */
@@ -307,18 +318,12 @@
     var r = reports(), list = links().map(function (x) { var o = r[x.id]; delete r[x.id]; return { id: x.id, set: x.set, rep: o }; });
     return list.concat(Object.keys(r).map(function (k) { return { id: k, set: r[k].set, rep: r[k], only: true }; }));
   }
-  function bellText(b, s) { var m = function (t) { return Math.floor(t / 60) + ':' + pad(t % 60); }; return L().bellName(laneSet(s), b) + ' 1교시 ' + m(b.start) + ', ' + b.n + '교시까지'; }
   function linkCard(x) {
-    var s = x.rep ? x.rep.set : x.set, p = s.place, seen = (S.list[x.id] || {}).seen, lv = C.seenLevel(seen), u = unread(x.id);
-    return '<article class="card link" data-school="' + esc(x.id) + '">' + pic(s.tpl || 'c1') + '<div class="card-in"><h4>' + esc(s.neis.name) + '</h4><ul class="facts">' +
-      '<li><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i>' + (x.rep ? '설정 저장함 (' + when(x.rep.at) + ')' : '아직 설정 저장 소식이 없어요') + '</li>' +
-      (x.only ? '<li class="chk">' + (S.checked[x.id] === 'bad' ? '나이스에서 찾지 못한 학교예요. 모르는 학교면 목록에서 빼 주세요.' : '나이스에 있는 학교인지 확인하고 있어요') + '</li>' : '') +
-      '<li>' + (lv === 'none' ? '최근에 상황판을 연 기록이 없어요' : '상황판 ' + esc(C.seenText(seen))) + '</li>' +
-      '<li>메시지 ' + (u.msg ? '<b class="hot">안 읽음 ' + u.msg + '</b>' : '새 글 없음') + ' · 의견 ' + (u.fb ? '<b class="hot">새 글 ' + u.fb + '</b>' : '새 글 없음') + '</li>' +
-      (x.rep && s.bells ? s.bells.map(function (b) { return '<li>' + esc(bellText(b, s)) + '</li>'; }).join('') : '') +
-      (x.rep && s.roomCount ? '<li>특수학급 교실 ' + s.roomCount + '곳</li>' : '') +
-      '<li>' + (p ? esc((p.sido + ' ' + p.gu).trim()) + ' 날씨' : '날씨 위치를 정해 주세요') + '</li></ul>' +
-      '<div class="card-acts">' + '<a class="btn main" href="#/s/' + esc(x.id) + '">관리</a>' + (x.only ? delBtn(x) : openBtn(x)) + '</div></div></article>';
+    var s = x.rep ? x.rep.set : x.set, seen = (S.list[x.id] || {}).seen, lv = C.seenLevel(seen), u = unread(x.id), notes = news(u.msg, u.fb);
+    if (x.only) notes.push('<span class="chk">' + (S.checked[x.id] === 'bad' ? '나이스에서 찾지 못한 학교예요. 모르는 학교면 목록에서 빼 주세요.' : '나이스에 있는 학교인지 확인하고 있어요') + '</span>');
+    if (!s.place) notes.push('<span class="chk">날씨 위치를 정해 주세요</span>');
+    return tile('linked', x.id, s.tpl || 'c1', s.neis.name, dot(lv !== 'none' ? lv : x.rep ? 'ok' : 'none') + (lv !== 'none' ? esc(C.seenText(seen)) : x.rep ? '설정 저장함 (' + when(x.rep.at) + ')' : '아직 처음 설정 전'), notes,
+      '<a class="btn main" href="#/s/' + esc(x.id) + '">관리</a>' + (x.only ? delBtn(x) : openBtn(x)));
   }
   function delBtn(x) { return '<button type="button" class="btn danger" data-act="lDel" data-id="' + esc(x.id) + '">목록에서 빼기</button>'; }
   function openBtn(x) { return '<a class="btn" href="' + esc(linkUrl(x.rep ? x.rep.set : x.set) + '&w=1') + '" target="_blank" rel="noopener">상황판 열기</a>'; }
@@ -663,6 +668,7 @@
   }
   function act(el) {
     var a = el.getAttribute('data-act'), id = el.getAttribute('data-school') || '', ed = S.edit[id] || (S.edit[id] = {});
+    if (a === 'alabReload') { g.JMHubAlab.ensure(alabDeps(), true); render(); return; }
     if (a === 'reload') { S.detail = {}; S.inbox = {}; S.stats = null; tries = {}; loadAll(); return; }
     if (a === 'logout') { ask('로그아웃할까요? 이 기기에 기억한 열쇠를 지워요.', function () { A.logout().then(function () { showLock('로그아웃했어요.'); }); }, '로그아웃'); return; }
     if (a === 'install') { if (g.JMInstall) g.JMInstall.click(); return; }

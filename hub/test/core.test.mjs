@@ -66,8 +66,10 @@ section('파일: 판 번호 · 검색엔진 막기 · 링크 안 함 · 비밀 �
 {
   const ver = /HUB_V = '([^']+)'/.exec(fs.readFileSync(path.join(HUB, 'js/ver.js'), 'utf8'))[1];
   const html = fs.readFileSync(path.join(HUB, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(HUB, 'sw.js'), 'utf8');
-  const qs = [...html.matchAll(/\?v=([0-9-]+)/g)].map(m => m[1]);
-  ok(qs.length >= 5 && qs.every(v => v === ver), 'index.html ?v= 가 모두 ' + ver);
+  const alab = fs.readFileSync(path.join(HUB, 'alab/index.html'), 'utf8');
+  const qs = [...(html + alab).matchAll(/\?v=([0-9-]+)/g)].map(m => m[1]);
+  ok(qs.length >= 5 && qs.every(v => v === ver), 'index.html · alab/index.html ?v= 가 모두 ' + ver);
+  ok(/noindex, nofollow/.test(alab) && !/<script>/.test(alab) && !/unsafe-inline/.test(/script-src[^;]*/.exec(html)[0]), '에이랩 관리 창: 검색 막기 · 본 화면의 script-src 규칙은 그대로');
   ok(new RegExp("VER = '" + ver + "'").test(sw), 'sw.js VER 같음');
   ok(/<meta name="robots" content="noindex, nofollow/.test(html), 'meta robots noindex');
   ok(/Content-Security-Policy/.test(html) && /script-src 'self'/.test(html) && !/<script>(?!<\/script>)/.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/, '')), 'CSP script-src self · 인라인 스크립트 없음');
