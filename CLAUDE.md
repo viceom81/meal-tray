@@ -69,6 +69,7 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 - `docs/new-school.md` — 새 초등 특수학급을 주소 하나로 연결하는 법(통합 관리 「학교 더하기」 → 선생님 처음 설정).
 - `docs/school-own-home.md` — 학교마다 자기 집으로 나누는 구조, 주인이 정한 원칙 목록, 옮기는 순서와 되돌리는 법.
 - `docs/school-isolation.md`, `docs/school-protection.md`, `docs/school-services.md` — 학교 구분·보호·서비스 켜고 끄기.
+- `docs/alab-levels.md` — 에이랩 학교급·교과 분류표와 「수업」·「업무」 두 줄.
 - `docs/hub*.md` — 허브 구조와 점검. `docs/alab-*.md` — 에이랩.
 - `docs/claude-code-guide.md` — 주인을 위한 Claude Code 쉬운 사용 안내.
 - `weather/README.md` — 상황판 기능 전체 설명(점검용 주소 `?state=`, `?time=`, `?season=` 등 포함).

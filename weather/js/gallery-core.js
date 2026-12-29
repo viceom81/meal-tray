@@ -9,27 +9,60 @@
 (function (global) {
   'use strict';
 
-  /* ───── 교과·학년(시간표 subjectSlug 와 같은 이름) ───── */
+  /* ───── 학교급·교과(2022 개정 특수교육 기본 교육과정 편제 — 근거와 표는 docs/alab-levels.md) ─────
+     이름(k)은 시간표 subjectSlug·img/subjects 그림 이름과 같아요. st: 그 교과가 있는 학교급. 「고·전공」은 고등학교와 전공과를 한 갈래로 묶은 것이에요. */
+  var EL = '초', MI = '중', HI = '고·전공', ALL_G = '전학년', EVERY = [EL, MI, HI];
   var SUBJECTS = [
-    { k: 'korean', n: '국어' }, { k: 'math', n: '수학' }, { k: 'social', n: '사회' }, { k: 'science', n: '과학' },
-    { k: 'practical_arts', n: '실과' }, { k: 'music', n: '음악' }, { k: 'art', n: '미술' }, { k: 'pe', n: '체육' },
-    { k: 'daily_living', n: '일상생활' }, { k: 'study', n: '기타' }
+    { k: 'korean', n: '국어', st: EVERY }, { k: 'math', n: '수학', st: EVERY },
+    { k: 'right_life', n: '바른 생활', st: [EL] }, { k: 'wise_life', n: '슬기로운 생활', st: [EL] }, { k: 'joyful_life', n: '즐거운 생활', st: [EL] },
+    { k: 'social', n: '사회', st: EVERY }, { k: 'science', n: '과학', st: EVERY }, { k: 'practical_arts', n: '실과', st: [EL] }, { k: 'career', n: '진로와 직업', st: [MI, HI] },
+    { k: 'pe', n: '체육', st: EVERY }, { k: 'music', n: '음악', st: EVERY }, { k: 'art', n: '미술', st: EVERY },
+    { k: 'informatics', n: '정보통신활용', st: [MI, HI] }, { k: 'english', n: '생활영어', st: [MI, HI] }, { k: 'health', n: '보건', st: [MI, HI] },
+    { k: 'creative_activities', n: '창의적 체험활동', st: EVERY }, { k: 'daily_living', n: '일상생활 활동', st: EVERY }, { k: 'study', n: '기타', st: EVERY }
   ];
-  var GRADES = [{ k: '초1~2', n: '1~2' }, { k: '초3~4', n: '3~4' }, { k: '초5~6', n: '5~6' }, { k: '중고', n: '중·고' }, { k: '전학년', n: '전 학년' }];
-  function subjName(k) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].k === k) return SUBJECTS[i].n; return k || ''; }
-  // 'g' 하나('초6')도 띠로 바꿔서 거르기에 써요
-  function gradeBand(g) {
-    g = String(g || '');
-    var m = /^초?([1-6])$/.exec(g);
-    if (m) { var n = +m[1]; return n <= 2 ? '초1~2' : n <= 4 ? '초3~4' : '초5~6'; }
-    if (/^중|^고/.test(g)) return '중고';
-    return g;
+  // 「업무」 줄의 갈래(업무 홈 「업무·수업 모음」과 같은 이름). biz_ 로 시작하는 갈래가 하나라도 있으면 그 작품은 업무 자료예요.
+  var WORKS = [
+    { k: 'biz_training', n: '연수·복무' }, { k: 'biz_class', n: '수업 준비' }, { k: 'biz_school', n: '학교생활' }, { k: 'biz_data', n: '자료·통계' }, { k: 'biz_docs', n: '문서·자동화' }, { k: 'biz_etc', n: '그 밖의 업무' }
+  ];
+  var STAGES = [{ k: EL, n: '초' }, { k: MI, n: '중' }, { k: HI, n: '고(전공)' }];
+  var GRADES = STAGES.concat([{ k: ALL_G, n: '모두' }]);
+  function subjName(k) { var l = SUBJECTS.concat(WORKS); for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i].n; return k || ''; }
+  function isWork(a) { return !!a && (a.subjects || []).some(function (s) { return /^biz_/.test(s); }); }
+  // 학교급에 있는 교과만(stages 가 비거나 전 학년이면 모두)
+  function subjectsFor(stages) {
+    var want = stagesOf([].concat(stages || []));
+    return want.length ? SUBJECTS.filter(function (s) { return s.st.some(function (x) { return want.indexOf(x) >= 0; }); }) : SUBJECTS.slice();
   }
+  // 학년 글자 → 학교급 목록. 옛 자료의 '초1~2'·'초6'·'중고'·'고2'·'전공과' 도 읽어요. 모르는 글자는 빈 목록
+  function stageOf(g) {
+    g = String(g == null ? '' : g).trim();
+    if (g === ALL_G) return EVERY.slice();
+    if (g === '중고') return [MI, HI];
+    if (/^초|^[1-6]$/.test(g)) return [EL];
+    if (/^중/.test(g)) return [MI];
+    if (/^고|^전공/.test(g)) return [HI];
+    return [];
+  }
+  function stagesOf(list) { var on = {}; [].concat(list || []).forEach(function (g) { stageOf(g).forEach(function (x) { on[x] = 1; }); }); return EVERY.filter(function (x) { return on[x]; }); }
+  function inStage(a, st) { return !st || st === 'all' || stagesOf(a && a.grades).indexOf(st) >= 0; }
+  // 카드에 보일 글: 초등은 학년군이 적혀 있으면 같이('초 1~4학년 · 중'), 세 학교급이 모두면 '초·중·고(전공)'
   function gradeText(list) {
-    var out = [];
-    (list || []).forEach(function (g) { var b = gradeBand(g); if (b === '전학년') out.push('전 학년'); else { var f = GRADES.filter(function (x) { return x.k === b; })[0]; var t = f ? f.n + '학년' : String(g); if (f && f.k === '중고') t = '중·고'; if (out.indexOf(t) < 0) out.push(t); } });
-    return out.join(' · ');
+    var st = stagesOf(list); if (!st.length) return '';
+    if (st.length === 3) return '초·중·고(전공)';
+    var lo = 9, hi = 0, whole = false;
+    [].concat(list || []).forEach(function (g) { var m = /^초?([1-6])(?:~([1-6]))?$/.exec(String(g)); if (m) { lo = Math.min(lo, +m[1]); hi = Math.max(hi, +(m[2] || m[1])); } else if (/^초/.test(g)) whole = true; });
+    return st.map(function (x) { return x === EL ? (hi && !whole && !(lo === 1 && hi === 6) ? '초 ' + (lo === hi ? lo : lo + '~' + hi) + '학년' : '초') : x === HI ? '고(전공)' : x; }).join(' · ');
   }
+  // 학교급 단추를 눌렀을 때의 새 목록(올리기·관리자 고치기 공용). 끄면 그 학교급의 옛 글자(초1~2 등)도 같이 빼고, 켜면 새 글자로 더해요
+  function toggleStage(list, k) {
+    if (k === ALL_G) return [].concat(list || []).indexOf(ALL_G) >= 0 ? [] : [ALL_G];
+    var cur = [].concat(list || []), all = cur.indexOf(ALL_G) >= 0, on = !all && stagesOf(cur).indexOf(k) >= 0, out = [];
+    if (all) return [k];
+    if (!on) return cur.concat([k]);
+    cur.forEach(function (g) { var st = stageOf(g); if (st.indexOf(k) < 0) out.push(g); else st.forEach(function (x) { if (x !== k && out.indexOf(x) < 0) out.push(x); }); });
+    return out;
+  }
+  function stageOn(list, k) { var all = [].concat(list || []).indexOf(ALL_G) >= 0; return k === ALL_G ? all : !all && stagesOf(list).indexOf(k) >= 0; }
 
   /* ───── 대표 그림(저작권 없는 자체 도형) ───── */
   var ART = {
@@ -461,10 +494,9 @@
     if (!a || typeof a !== 'object' || !LINK_RE.id.test(a.id || '') || typeof a.title !== 'string' || !a.title.trim() || !isAllowedUrl(a.url)) return null;
     var hid = a.status === 'hidden';
     if (hid && !(opt && opt.keepHidden)) return null;
-    var sk = {}; SUBJECTS.forEach(function (s) { sk[s.k] = 1; });
-    var gk = {}; GRADES.forEach(function (g) { gk[g.k] = 1; });
-    var subs = [].concat(a.subjects || a.subject || []).map(String).filter(function (s) { return sk[s]; }).slice(0, 3);
-    var grs = [].concat(a.grades || a.grade || []).map(gradeBand).filter(function (g) { return gk[g]; }).slice(0, 4);
+    var sk = {}; SUBJECTS.concat(WORKS).forEach(function (s) { sk[s.k] = 1; });
+    var subs = [].concat(a.subjects || a.subject || []).map(String).filter(function (s) { return sk[s]; }).slice(0, 4);
+    var grs = [].concat(a.grades || a.grade || []).map(String).filter(function (g) { return stageOf(g).length; }).slice(0, 5);
     var th = String(a.thumb || '');
     return { id: a.id, title: String(a.title).trim().slice(0, 30), desc: String(a.desc || '').slice(0, 120), how: '', author: String(a.author || '').slice(0, 30), authorShown: a.authorShown !== false,
       subjects: subs.length ? subs : ['study'], grades: grs.length ? grs : ['전학년'], tags: [].concat(a.tags || []).map(String).slice(0, 8),
@@ -602,7 +634,7 @@
     var out = (apps || []).filter(function (a) {
       if (!!f.arch !== (a.status === 'archived')) return false;
       if (f.subj && f.subj !== 'all' && (a.subjects || []).indexOf(f.subj) < 0) return false;
-      if (f.grade && f.grade !== 'all') { var ok = (a.grades || []).some(function (g) { var b = gradeBand(g); return b === f.grade || b === '전학년'; }); if (!ok) return false; }
+      if (!inStage(a, f.grade)) return false;
       if (lv && levelKeys(a.level).indexOf(lv) < 0) return false;
       if (f.kind === 'file' && a.kind === 'link') return false;
       if (f.kind === 'link' && a.kind !== 'link') return false;
@@ -632,8 +664,8 @@
     VIDEO_HOSTS: VIDEO_HOSTS, cleanVideoUrl: cleanVideoUrl, cleanVideoThumb: cleanVideoThumb, cleanVideoTitle: cleanVideoTitle, videoKind: videoKind, videoEmbedUrl: videoEmbedUrl, VIDEO_SANDBOX: VIDEO_SANDBOX, videoThumbUrl: videoThumbUrl, videoUrlProblem: videoUrlProblem, videoThumbProblem: videoThumbProblem, driveId: driveId, youtubeId: youtubeId,
     MANUAL_HOSTS: MANUAL_HOSTS, cleanManualUrl: cleanManualUrl, cleanManualTitle: cleanManualTitle, manualDownloadUrl: manualDownloadUrl, manualPreviewUrl: manualPreviewUrl, manualUrlProblem: manualUrlProblem,
     LINK_PREFIX: LINK_PREFIX, isAllowedUrl: isAllowedUrl, cleanLink: cleanLink, mergeLinks: mergeLinks,
-    SUBJECTS: SUBJECTS, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
-    subjName: subjName, gradeBand: gradeBand, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,
+    SUBJECTS: SUBJECTS, WORKS: WORKS, STAGES: STAGES, GRADES: GRADES, PRESETS: PRESETS, ART: ART, SANDBOX: SANDBOX, CSP: CSP,
+    subjName: subjName, isWork: isWork, subjectsFor: subjectsFor, stagesOf: stagesOf, inStage: inStage, toggleStage: toggleStage, stageOn: stageOn, gradeText: gradeText, artSvg: artSvg, esc: esc, fmtKB: fmtKB,
     sha256Hex: sha256Hex, toBase64: toBase64, decodeUtf8: decodeUtf8,
     validateRules: validateRules, loadRules: loadRules, itemText: itemText, ruleOf: ruleOf,
     runChecks: runChecks, checkSummary: checkSummary, buildSrcdoc: buildSrcdoc, buildCaptureSrcdoc: buildCaptureSrcdoc, makeFrame: makeFrame, LINK_SANDBOX: LINK_SANDBOX, openModeOf: openModeOf, shrinkImage: shrinkImage, recompress: recompress, dataBytes: dataBytes, THUMB_GOAL: THUMB_GOAL, THUMB_CAP: THUMB_CAP, maskData: maskData

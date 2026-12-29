@@ -108,7 +108,7 @@
 | `dayopen` | 하루 열기 | true | true |
 | `daily` | 하루 일과(시간표 창의 일과) | true | true |
 | `gallery` | 에이랩 보기 | true | true |
-| `galleryUpload` | 에이랩 올리기 | true | false |
+| `galleryUpload` | 에이랩 올리기 | true | true (올린 학교 이름표를 붙여 메시지함 서버로 보내요. 정문이 아닌 학교는 「수업」·「업무」 두 줄) |
 | `msgbox` | 메시지함 | true | true (학교별 나눔, 4-2) |
 | `remote` | 원격 제어(폰 관리자 앱·허브) | true | true (허브 연동 — 서버가 `school` 을 돌려준 뒤부터 원격 값을 써요. 옛 서버의 정문 값은 쓰지 않음) |
 | `stats` | 반별 사용 통계 보내기 | true | false |

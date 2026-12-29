@@ -188,8 +188,9 @@
       url +
       videoHtml(F) +
       manualHtml(F) +
-      '<div class="gm-f"><label>교과 <small>(3개까지)</small></label><div class="gm-chips">' + chipRow(C.SUBJECTS, F.subjects, 'subjects') + '</div></div>' +
-      '<div class="gm-f"><label>학년</label><div class="gm-chips">' + chipRow(C.GRADES, F.grades, 'grades') + '</div></div>' +
+      '<div class="gm-f"><label>학교급</label><div class="gm-chips">' + chipRow(C.GRADES, C.GRADES.map(function (g) { return g.k; }).filter(function (k) { return C.stageOn(F.grades, k); }), 'grades') + '</div></div>' +
+      '<div class="gm-f"><label>교과 <small>(3개까지)</small></label><div class="gm-chips">' + chipRow(C.subjectsFor(F.grades).concat(C.SUBJECTS.filter(function (s) { return F.subjects.indexOf(s.k) >= 0 && C.subjectsFor(F.grades).indexOf(s) < 0; })), F.subjects, 'subjects') + '</div></div>' +
+      '<div class="gm-f"><label>업무 자료라면 <small>(고르면 교과 대신 업무 줄에 걸리고, 정문에서는 업무 홈에만 나와요)</small></label><div class="gm-chips">' + chipRow(C.WORKS, F.subjects, 'subjects') + '</div></div>' +
       '<div class="gm-f"><label>수준</label><div class="gm-chips">' + chipRow(lvOpts, F.level, 'level') + '</div></div>' +
       '<div class="gm-f"><label for="gmTags">태그 <small>(쉼표로 나눠요 · 8개까지)</small></label><input id="gmTags" data-f="tags" value="' + esc(F.tags) + '" autocomplete="off"></div>' +
       (isApp ? '<div class="gm-f"><label>작성자 이름</label><button type="button" class="gm-toggle' + (F.authorShown ? ' on' : '') + '" data-gm="author" aria-pressed="' + F.authorShown + '"><i>' + (F.authorShown ? '✓' : '') + '</i> 카드에 선생님 이름을 ' + (F.authorShown ? '보여 줘요' : '숨겨요(「선생님」으로만 나와요)') + '</button></div>'
@@ -230,7 +231,7 @@
     var lim = M.limits || {}, probs = C.metaProblems({ title: F.title, desc: F.desc, how: F.kind === 'app' ? F.how : null, sources: F.kind === 'app' ? F.sources : null }, lim);
     if (F.kind === 'link') { var up = C.linkUrlProblem(F.url); if (up) probs.push(up); }
     { var vp = C.videoUrlProblem(F.videoUrl) || C.videoThumbProblem(F.videoThumb); if (vp) probs.push(vp); if (String(F.videoTitle || '').length > 40) probs.push('영상 이름은 40자까지예요.'); var mpb = C.manualUrlProblem(F.manualUrl); if (mpb) probs.push(mpb); if (String(F.manualTitle || '').length > 40) probs.push('설명서 이름은 40자까지예요.'); }
-    if (!F.subjects.length) probs.push('교과를 하나 이상 골라 주세요.'); if (!F.grades.length) probs.push('학년을 하나 이상 골라 주세요.');
+    if (!F.subjects.length) probs.push('교과를 하나 이상 골라 주세요.'); if (!F.grades.length) probs.push('학교급을 하나 이상 골라 주세요.');
     if (probs.length) { setMsg(probs[0], 'err'); return; }
     var tags = C.tagList(F.tags), body = { id: F.id };
     if (F.kind === 'app') body.meta = { title: F.title.trim(), desc: F.desc.trim(), how: F.how, sources: F.sources.trim(), subjects: F.subjects, grades: F.grades, level: F.level, tags: tags, authorShown: F.authorShown, videoUrl: F.videoUrl.trim(), videoTitle: F.videoTitle.trim(), videoThumb: F.videoThumb.trim(), manualUrl: F.manualUrl.trim(), manualTitle: F.manualTitle.trim() };
@@ -243,7 +244,7 @@
       return load(true).then(function () { M.form = null; startEdit(id); M.form.touched = false; if (vOld) { setMsg('다른 글은 저장했지만 사용법 영상·설명서는 저장되지 않았어요. 서버 업데이트가 필요해요(DEPLOY.md 「에이랩 관리자 수정」).', 'err'); return; } setMsg('저장했어요.' + (r.changed && r.changed.length ? ' (바뀐 곳: ' + r.changed.map(fieldName).join(', ') + ')' : ' (바뀐 곳은 없었어요)') + ' 갤러리에는 잠시 뒤에 반영돼요.', 'ok'); });
     }, function (e) { busy(false); setMsg(explain(e), 'err'); if (e && e.code === 'action') { M.old = true; paintBanner(); } });
   }
-  function fieldName(k) { return ({ title: '제목', desc: '설명', how: '사용법', sources: '출처', subjects: '교과', grades: '학년', level: '수준', tags: '태그', author: '작성자', authorShown: '이름 표시', thumb: '대표 그림', url: '주소', videoUrl: '사용법 영상', videoTitle: '영상 이름', videoThumb: '영상 이미지', manualUrl: '설명서 PDF', manualTitle: '설명서 이름', subject: '교과', grade: '학년', status: '상태' })[k] || k; }
+  function fieldName(k) { return ({ title: '제목', desc: '설명', how: '사용법', sources: '출처', subjects: '교과', grades: '학교급', level: '수준', tags: '태그', author: '작성자', authorShown: '이름 표시', thumb: '대표 그림', url: '주소', videoUrl: '사용법 영상', videoTitle: '영상 이름', videoThumb: '영상 이미지', manualUrl: '설명서 PDF', manualTitle: '설명서 이름', subject: '교과', grade: '학교급', status: '상태' })[k] || k; }
   function busy(on, t) { M.busy = !!on; if (t) setMsg(t, ''); M.ov && M.ov.classList.toggle('gm-busy', !!on); var bs = M.ov ? M.ov.querySelectorAll('.gm-acts .gm-btn, [data-gm=codesave]') : []; for (var i = 0; i < bs.length; i++) bs[i].disabled = !!on; }
 
   /* ───── 코드 고치기 ───── */
@@ -380,7 +381,11 @@
       case 'del': del(t.getAttribute('data-id')); break;
       case 'tab': var tb = t.getAttribute('data-t'); if (tb === M.tab) break; if (M.tab === 'info') readForm(); M.tab = tb; setMsg(''); if (tb === 'code' && cur() && cur().kind === 'app' && !cur().ulink && (!M.code || M.code.id !== M.sel)) openCode(M.sel); else paintRight(); break;
       case 'chip': readForm(); var key = t.getAttribute('data-key'), v = t.getAttribute('data-v'), arr = F[key], ix = arr.indexOf(v), mx = key === 'subjects' ? 3 : 4;
-        if (ix >= 0) arr.splice(ix, 1); else { if (key === 'grades' && v === '전학년') arr.length = 0; else if (key === 'grades') { var q = arr.indexOf('전학년'); if (q >= 0) arr.splice(q, 1); } if (arr.length < mx) arr.push(v); }
+        if (key === 'grades') F.grades = C.toggleStage(arr, v); // 건드리지 않은 학교급의 옛 글자(초1~2 등)는 그대로 남아요
+        else if (ix >= 0) arr.splice(ix, 1); else {
+          if (key === 'subjects' && arr.length && /^biz_/.test(v) !== /^biz_/.test(arr[0])) arr.length = 0; // 한 작품은 수업이거나 업무예요
+          if (arr.length < mx) arr.push(v);
+        }
         F.touched = true; paintRight(); break;
       case 'author': readForm(); F.authorShown = !F.authorShown; F.touched = true; paintRight(); break;
       case 'preset': readForm(); F.thumb = { kind: 'preset', key: t.getAttribute('data-k') }; F.thumbMsg = ''; F.touched = true; paintRight(); break;

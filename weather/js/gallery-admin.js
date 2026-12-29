@@ -401,10 +401,11 @@
       (D.box !== 'wait' && D.done.length >= 40 ? '<div class="ga-empty">최근에 처리한 40개까지 보여요. 더 오래된 작품은 「더보기 → 모든 프로그램 고치기」에 있어요.</div>' : '') + '</div>';
     if (el._h !== h) { var l0 = el.querySelector('.ga-list'), st = l0 && el._b === D.box ? l0.scrollTop : 0; el._h = h; el._b = D.box; el.innerHTML = h; el.querySelector('.ga-list').scrollTop = st; }
   }
+  function gradeLine(l) { var C = global.JMGalleryCore; return C && C.gradeText ? [C.gradeText(l)].filter(Boolean) : l || []; }
   function subjText(k) { var C = global.JMGalleryCore; return C && C.subjName ? C.subjName(k) : /^[a-z_]+$/.test(k) ? '' : k; } // 과목 이름표(영어 열쇠)는 우리말로, 모르면 안 보여 줘요
   function infoHtml(r) {
     var b = D.body[r.id], th = b && b.thumb ? '<img src="data:image/' + (b.ext === 'jpg' ? 'jpeg' : esc(b.ext || 'jpeg')) + ';base64,' + esc(b.thumb) + '" alt="대표 그림">' : '';
-    var tags = [].concat((r.subjects || []).map(subjText).filter(Boolean), r.grades || [], r.level || [], r.tags || []).map(esc).join(' · ');
+    var tags = [].concat((r.subjects || []).map(subjText).filter(Boolean), gradeLine(r.grades), r.level || [], r.tags || []).map(esc).join(' · ');
     var w = r.status === '대기', more = [];
     function row(k, v) { more.push('<dt>' + k + '</dt><dd>' + v + '</dd>'); }
     row('출처', esc(r.sources) || '적지 않았어요');

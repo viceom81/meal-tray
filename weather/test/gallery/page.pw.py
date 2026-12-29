@@ -133,8 +133,8 @@ with sync_playwright() as p:
         else: f.locator('#gpNote').wait_for(); f.locator('.gl-card').first.wait_for(); check(True, 'app 없음/이상한 값(%s): 안내 + 전시관' % q)
         check(errs == [], 'app %s 콘솔 오류 0 %s' % (q, errs)); c.close()
     # 배봉초·모르는 학교
-    c, pg, errs, reqs = new(b, 1366, 768); pg.goto(LAB + '?school=baebong&tab=upload'); pg.locator('.gl-state').wait_for()
-    check('준비하고' in pg.locator('.gl-state').inner_text() and pg.evaluate('JMSchool.id') == 'baebong', '배봉초: 프로필대로 올리기는 준비 중'); pg.locator('[data-t=shelf]').click(); pg.locator('.gl-card').first.wait_for()
+    c, pg, errs, reqs = new(b, 1366, 768); pg.goto(LAB + '?school=baebong&tab=upload'); pg.locator('.gl-choice').first.wait_for()
+    check(pg.evaluate('JMSchool.id') == 'baebong', '배봉초: 올리기가 열림(수업·업무 두 줄은 levels.pw.py)'); pg.locator('[data-t=shelf]').click(); pg.locator('.gl-card').first.wait_for()
     pg.wait_for_timeout(700); check(pg.locator('.gl-like').count() == 0, '배봉초: 정문 업무 홈의 유용해요 수는 안 보임')
     check(errs == [], '배봉초 콘솔 오류 0 ' + str(errs)); c.close()
     # ⑤ 상황판 안의 에이랩
