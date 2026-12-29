@@ -173,7 +173,7 @@
       '<div class="cs-pop cs-menu" data-p="more" role="group" aria-label="더 보기" hidden><p class="cs-mt">숫자 세는 법</p>' + seg('mode', '숫자 세는 법', [['day', '날마다 따로'], ['cum', '쌓아서(누적)']]) +
       '<p class="cs-mt">자세한 그래프</p>' + seg('view', '자세한 그래프', MOREV) +
       '<p class="cs-mt">자료</p><div class="cs-mrow"><button type="button" class="cs-btn" data-a="refresh">새로 받기</button><button type="button" class="cs-btn" data-a="cs-csv">CSV로 내보내기</button><button type="button" class="cs-btn cs-png" data-a="cs-png" hidden>그림 저장(PNG)</button></div><p class="cs-info"></p></div></div></div></div>' +
-      '<div class="cs-list"><div class="cs-empty" hidden><b>서버는 정상이에요 · 자료 0건 (아직 보낸 반이 없어요)</b><span>비밀번호와 서버 연결은 맞아요. 교실 기기가 새 버전(상황판을 새로고침하거나 다시 켜기)을 받고 5~10분 지나면 이곳에 모여요. (설정의 「반별 사용 통계 보내기」가 켜져 있어야 해요)</span></div>' +
+      '<div class="cs-list"><div class="cs-empty" hidden><b>서버는 정상이에요 · 자료 0건 (아직 보낸 반이 없어요)</b><span>비밀번호와 서버 연결은 맞아요. 교실 기기가 새 버전(상황판을 새로고침하거나 다시 켜기)을 받고 5~10분 지나면 이곳에 모여요.</span></div>' +
       '<div class="cs-dhead" hidden><button type="button" class="cs-btn" data-a="back">← 모든 반</button><div class="cs-dnav"><button type="button" class="cs-btn sq" data-a="prev" aria-label="앞 반">‹</button><h2 class="cs-dtitle"></h2><button type="button" class="cs-btn sq" data-a="next" aria-label="다음 반">›</button></div></div>' +
       '<div class="cs-sum" role="radiogroup" aria-label="무엇을 볼까요">' + METRICS.map(function (m) { return '<button type="button" role="radio" class="cs-tile cs-sb" data-k="metric" data-v="' + m[0] + '" aria-checked="false"><span class="cs-tl">' + m[1] + '</span><span class="cs-tv"></span><span class="cs-ts"></span></button>'; }).join('') + '</div>' +
       '<p class="cs-brief" hidden></p>' +

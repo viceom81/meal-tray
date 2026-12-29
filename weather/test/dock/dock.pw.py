@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok(all(btns[i + 1]['x'] - btns[i]['r'] >= 12 for i in range(len(btns) - 1)), '단추 사이 12px 이상 — 최소 %d' % min(btns[i + 1]['x'] - btns[i]['r'] for i in range(len(btns) - 1)))
     ok(all(x['fs'] >= 22 for x in labs), '글자 22px 이상 — %s' % sorted(set(x['fs'] for x in labs)))
     ok(dock['b'] <= 1080.5 and dock['y'] >= 990, '맨 아래 얇은 줄(위 %d ~ 아래 %d)' % (dock['y'], dock['b']))
-    for sel, name in [('#visPill', '방문자 수'), ('#mascot', '정이·무니'), ('.mv-tg', '말하기 스위치'), ('#xmasSign', '성탄 D-day 판'), ('#dustSig', '신호등'), ('#led', '전광판')]:
+    for sel, name in [('#mascot', '정이·무니'), ('.mv-tg', '말하기 스위치'), ('#xmasSign', '성탄 D-day 판'), ('#dustSig', '신호등'), ('#led', '전광판')]:
         rs = [r for r in pg.evaluate(RECT, sel) if r['w'] and r['h']]
         ok(all(not hit(dock, r) for r in rs), '겹치지 않음: %s%s' % (name, '' if rs else ' (화면에 없음)'))
     pg.screenshot(path=OUT + '/jeongmun_main.png')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     ok(all(g in bar for g in got[:-2]) and got[-2:] == ['more', 'sound'] and len(got) >= 3, '배봉초: 아래 메뉴는 그 학교에서 켜진 기능만 — ' + ' '.join(got))
     btns = pg.evaluate(RECT, '#dock .dk-btn'); dock = pg.evaluate(RECT, '#dock')[0]
     ok(all(x['w'] >= 72 and x['h'] >= 72 for x in btns), '배봉초: 단추 72x72 이상')
-    for sel, name in [('#visPill', '방문자 수'), ('#mascot', '메뉴 표지판'), ('.mv-tg', '말하기 스위치')]:
+    for sel, name in [('#mascot', '메뉴 표지판'), ('.mv-tg', '말하기 스위치')]:
         rs = [r for r in pg.evaluate(RECT, sel) if r['w'] and r['h']]
         ok(all(not hit(dock, r) for r in rs), '배봉초 겹치지 않음: %s%s' % (name, '' if rs else ' (화면에 없음)'))
     ok(not errs, '배봉초: 코드 오류 0건' + (' — ' + '; '.join(errs[:3]) if errs else ''))

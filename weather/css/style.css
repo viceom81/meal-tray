@@ -722,12 +722,6 @@ body.calm .tt-row.now { animation: none; }
 .outfit-row .ofp { display: block; width: 150px; flex: none; }
 .outfit-row .ofp .of-fig { width: 150px; background: #FFF; border-radius: 22px; }
 
-/* 방문자 수: 왼쪽 아래 작은 알약(누를 수 없음, 장면 그림은 거의 안 가려요) */
-#ui > .vis-pill, .vis-pill { position: absolute; left: 24px; bottom: 14px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border-radius: 999px; background: rgba(20, 32, 48, 0.55); color: #FFF; font-size: 13px; line-height: 1.2; white-space: nowrap; pointer-events: none !important; user-select: none; -webkit-user-select: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
-.vis-pill[hidden] { display: none; }
-.vis-pill svg { flex: none; opacity: .9; }
-.vis-pill.vis-local { background: rgba(60, 40, 8, 0.6); box-shadow: inset 0 0 0 2px rgba(255, 214, 120, .65); }
-
 /* ── 오늘 날씨 고르기 진입(2026-12-02): 시간 띠 맨 오른쪽 작은 단추 · 오늘의 날씨 창 아래 큰 단추 ── */
 .wq-strip { flex: none; width: 84px; height: 80px; border-radius: 16px; border: 3px solid #FFB800; background: rgba(255,247,214,0.95); box-shadow: 0 6px 16px rgba(40,70,110,0.2);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; cursor: pointer; font: inherit; font-size: 18px; line-height: 1.05; color: #7A5200; }

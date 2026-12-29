@@ -37,7 +37,6 @@ ok(C.cleanMsg('가'.repeat(500)).length === 160, '160자까지');
 // ── 보내지 않는 까닭
 const Q = (s) => new URLSearchParams(s);
 eq(C.skipFor({ api: 'u', query: Q('') }), '', '보통은 보냄');
-eq(C.skipFor({ api: 'u', statsOff: true, query: Q('') }), 'off', '통계 보내기 끔 → 오류도 안 보냄');
 eq(C.skipFor({ api: '', query: Q('') }), 'noapi', '서버 주소 없음');
 eq(C.skipFor({ api: 'u', tour: true }), 'tour', '둘러보기');
 eq(C.skipFor({ api: 'u', query: Q('date=2026-12-24') }), 'test', '점검용 주소');
@@ -84,7 +83,7 @@ const ev = (i, file) => ({ type: 'error', message: 'Uncaught Error: e' + i, file
   eq(JSON.parse(F.ls['jm.err.thr']).n, 2, '기기 기록 2건');
   eq(F.posts.length, 1, '나머지는 61초 간격으로 줄 서요(서버 1분 1번 규칙)');
 }
-eq(fakeWin({ ls: { 'jm-weather.cstat.v1': '{"off":1}' } }).win.JMErrorReport._handle(ev(1)), 'off', '통계 보내기 꺼짐 → 안 보냄');
+ok(fakeWin({ ls: { 'jm-weather.cstat.v1': '{"off":1}' } }).win.JMErrorReport._handle(ev(1)) !== 'off', '예전에 통계를 꺼 둔 기기도 오류는 보냄(끄는 스위치를 뺐어요)');
 eq(fakeWin({ search: '?state=rain' }).win.JMErrorReport._handle(ev(1)), 'test', '점검용 주소 → 안 보냄');
 eq(fakeWin({ api: '' }).win.JMErrorReport._handle(ev(1)), 'noapi', '서버 주소 없음 → 안 보냄');
 { const F = fakeWin({ fetchFail: true }); eq(F.win.JMErrorReport._handle(ev(1)), '', '서버가 실패해도 예외 없이 조용히'); }

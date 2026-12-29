@@ -15,7 +15,7 @@ function ymd(d) { const p = (x) => (x < 10 ? '0' : '') + x; return d.getFullYear
 // 가짜 브라우저 하나: o = { search, app, iosStandalone, referrer, fullscreen, tour, webdriver, cls, apiUrl }
 function env(o) {
   o = o || {};
-  const store = {}, docH = {}, winH = {}, wakes = [], bodies = [], timers = [], beacons = [];
+  const store = Object.assign({}, o.store), docH = {}, winH = {}, wakes = [], bodies = [], timers = [], beacons = [];
   let clock = 1_800_000_000_000, seq = 0;
   globalThis.window = globalThis;
   globalThis.location = { search: o.search || '' };
@@ -76,9 +76,8 @@ eq(env({ webdriver: true }).S.status().skip, 'webdriver', '자동 점검 도구 
 eq(env({ apiUrl: '' }).S.status().skip, 'noapi', '서버 주소 없음 → 안 보냄');
 eq(env({ cls: '' }).S.status().skip, '', '반 없음도 보냄(반미설정으로)');
 const SF = env({}).S._skipFor;
-for (const app of [false, true]) eq(SF({ tour: false, api: true, enabled: true, mock: false, demo: false, query: new URLSearchParams(''), webdriver: false, app }), '', '순수 판단에 접속 방식이 끼지 않음 app=' + app);
-eq(SF({ tour: false, api: true, enabled: false, query: new URLSearchParams('') }), 'off', '설정에서 끈 기기 → off');
-eq(SF({ tour: false, api: true, enabled: true, mock: true, query: new URLSearchParams('admin=1') }), '', '?mockstats 는 가짜 서버로만(실제 서버로 안 감)');
+for (const app of [false, true]) eq(SF({ tour: false, api: true, mock: false, demo: false, query: new URLSearchParams(''), webdriver: false, app }), '', '순수 판단에 접속 방식이 끼지 않음 app=' + app);
+eq(SF({ tour: false, api: true, mock: true, query: new URLSearchParams('admin=1') }), '', '?mockstats 는 가짜 서버로만(실제 서버로 안 감)');
 
 // 3) 꼬리표
 eq(env({}).S._appTag('20261207-172', 'web'), '20261207-172-web', '판 번호 + -web');
@@ -182,6 +181,13 @@ async function flow() {
   const calls = e.bodies.length + e.beacons.length;
   ok(calls >= 8 && calls <= 21, '1시간 1분마다 오감: 서버 호출 ' + calls + '번(8~21)');
   ok(e.now() - t0 >= 3600000, '1시간 흉내');
+  // 4-16b) 예전 스위치로 꺼 둔 기기: 열면 꺼짐 표시가 지워지고 다시 보내요. 이미 받은 날·기기 번호 같은 다른 칸은 그대로
+  e = env({ store: { 'jm-weather.cstat.v1': JSON.stringify({ off: 1, dev: 'abcd1234efgh', acked: { 20260101: 'x' } }) } });
+  const st0 = JSON.parse(e.store['jm-weather.cstat.v1']);
+  ok(!('off' in st0) && st0.dev === 'abcd1234efgh' && st0.acked['20260101'] === 'x', '꺼 둔 표시만 지움');
+  await e.advance(95 * 1000);
+  ok(e.bodies.length === 1 && e.bodies[0].body.dev === 'abcd1234efgh', '꺼 두었던 기기도 열고 90초 뒤 같은 기기 번호로 보냄');
+  ok(!('setEnabled' in e.S) && !('enabled' in e.S), '끄는 길이 없음');
   // 4-17) 순수 판단
   const HA = env({}).S._hideAction, T = 10 * 60000;
   eq(HA({ kind: 'hidden', pending: 1, lastRun: 0, now: T }), 'fetch', '숨을 때·한 번도 안 보냄 → fetch');

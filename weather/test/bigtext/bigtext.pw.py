@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ctx, pg, errs = page(b, 'date=2026-12-22&time=10:10&admin=off&state=dust_bad&nudge=0')
     pg.screenshot(path=OUT + '/jeongmun_main.png')
     # ── 글자 크기 ──
-    for sel, name, mn in [('.ds-word span', '신호등 등급 딱지', 26), ('#visTxt', '방문자 수', 22), ('#spkText', '오른쪽 위 「설정」', 22), ('.ge .nm', '에이랩 문패', 22), ('.pbsb .pb-chip', 'PBS 「눌러요」', 22), ('.sky-tap', '온도 알약 「눌러요」', 22), ('.led-hint', '전광판 「달력 눌러요」', 22), ('#dock .dk-btn span', '아래 메뉴 글자', 22)]:
+    for sel, name, mn in [('.ds-word span', '신호등 등급 딱지', 26), ('#spkText', '오른쪽 위 「설정」', 22), ('.ge .nm', '에이랩 문패', 22), ('.pbsb .pb-chip', 'PBS 「눌러요」', 22), ('.sky-tap', '온도 알약 「눌러요」', 22), ('.led-hint', '전광판 「달력 눌러요」', 22), ('#dock .dk-btn span', '아래 메뉴 글자', 22)]:
         r = pg.evaluate(FS, sel)
         ok(bool(r) and r['fs'] >= mn, '%s %spx (기준 %d 이상)%s' % (name, r and r['fs'], mn, ' — 「' + r['t'] + '」' if r else ' — 화면에 없음'))
     r = pg.evaluate(FS, '.sg-box-btn'); ok(bool(r) and '메시지함' in r['after'] and r['afs'] >= 22, '우체통 아래 이름표 「메시지함」 %spx' % (r and r['afs']))

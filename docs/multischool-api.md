@@ -122,7 +122,7 @@
 | `busPhrase` | 하교 「버스를 타요」 문구 — 정문 전용 | true | false |
 | `devnote` | 개발자 노트(메시지함 서버) | true | false |
 
-- 학교 화면 표시: `<html data-school="baebong" class="jm-school-other jm-no-mascot jm-off-<끈 기능>… jm-scene-school|jm-scene-neutral">` — 끈 기능의 화면 조각(방문자 수 알약·행사 방송 줄·정문 소식 학생/교사 칸·통계 단추 등)은 이 표시로 숨겨요.
+- 학교 화면 표시: `<html data-school="baebong" class="jm-school-other jm-no-mascot jm-off-<끈 기능>… jm-scene-school|jm-scene-neutral">` — 끈 기능의 화면 조각(행사 방송 줄·정문 소식 학생/교사 칸·통계 단추 등)은 이 표시로 숨겨요.
 - 정이·무니 없는 학교: 장면 속 정이·무니 자리에 「메뉴」 표지판(`schools/neutral/menu.svg`), `img/mascot/`·`img/people/` 그림은 숨김, 옷 입히기는 율이·별이만.
 - 화면 글자 「서울정문학교」「정문학교 상황판」「정문 소식」은 `JMSchool.title()` 로 학교 이름·「학교 소식」으로(처음 HTML + 나중에 그려지는 창).
 
