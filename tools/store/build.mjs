@@ -200,6 +200,7 @@ function copy(rel) {
   if (!/\.html$/.test(rel)) { fs.copyFileSync(from, to); return; }
   let s = fs.readFileSync(from, 'utf8');
   s = s.replace(/<script src="[^"]*schools\/baebong\.js[^"]*"><\/script>/g, '');
+  if (rel === 'index.html') { const m = s.replace(/\(\d+년 \d+월 \d+일 종업식까지\)/, ''); if (m === s) throw new Error('창고로 옮길 때 바꿀 곳을 찾지 못했어요: ' + rel); s = m; } // 정문의 종업식 날은 다른 학교 급식 화면에 나오면 안 돼요
   const tag = '<script src="' + '../'.repeat(rel.split('/').length - 1) + 'store.js"></script><meta name="robots" content="noindex">';
   const n = s.replace(/<head[^>]*>\s*(<meta charset[^>]*>)?/i, (m) => m + tag);
   if (n === s) throw new Error('<head> 를 찾지 못했어요: ' + rel);

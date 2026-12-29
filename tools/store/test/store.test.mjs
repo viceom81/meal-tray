@@ -98,6 +98,7 @@ test('특수학교용과 특수학급용이 이름·주소·설정에서 구분�
 });
 test('정문만의 말과 그림이 다른 학교 화면으로 가지 않는다', () => {
   assert.ok(!files.some((f) => /jeongmuni/.test(f)));
+  assert.ok(!/종업식까지/.test(rd('next/index.html')) && /종업식까지/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))); // 정문 종업식 날
   assert.ok(!/정이·무니를 누르고/.test(rd('next/weather/js/tray-link.js')));
   assert.ok(!/item\('(정이|무니|서울정문학교)'/.test(rd('next/weather/js/hangul-domains.js')));
   assert.ok(!/<img src="\$\{MASCOT\}/.test(rd('next/timetable/js/sheets.js')));
