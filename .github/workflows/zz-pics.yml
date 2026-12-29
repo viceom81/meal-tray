@@ -1,0 +1,16 @@
+name: 급식 그림 화면 시험(잠깐)
+on: { push: { branches: [claude/menu-photos], paths: ['.github/workflows/zz-pics.yml'] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get install -y -q fonts-nanum >/dev/null; pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+      - run: timeout 600 python3 weather/test/pic-home/pic-home.pw.py /tmp/shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/shots, retention-days: 3 }
