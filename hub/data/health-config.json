@@ -3,7 +3,8 @@
   "note": "종합 점검 설정(공개 파일, 비밀 없음). 값을 바꾸면 tools/hub-health/collect.mjs 와 허브 「종합 점검」 화면이 함께 따라요.",
   "limits": {
     "publish": { "warn": 800000000, "limit": 1000000000, "label": "게시 파일(GitHub Pages, 저장소 추적 파일 합계)" },
-    "repo": { "warn": 800000000, "limit": 1000000000, "label": "저장소 크기(.git 포함, GitHub 권장 1GB)" }
+    "repo": { "warn": 800000000, "limit": 1000000000, "label": "저장소 크기(.git 포함, GitHub 권장 1GB)" },
+    "builds": { "warn": 400, "limit": 500, "label": "클라우드플레어가 직접 빌드한 횟수(무료 한 달 500번)" }
   },
   "watch": [
     { "path": "weather/img", "label": "상황판 그림(weather/img)", "warn": 60000000, "limit": 100000000 },

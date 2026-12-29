@@ -51,6 +51,7 @@
     if (p[0] === 'health') return { name: 'health' };
     if (p[0] === 'structure') return { name: 'structure', matrix: p[1] === 'matrix' };
     if (p[0] === 'datacheck') return { name: 'datacheck' };
+    if (p[0] === 'visits') return { name: 'visits', id: C.SCHOOL_RE.test(p[1] || '') ? p[1] : '' };
     if (p[0] === 'about') return { name: 'about' };
     return { name: 'home' };
   }
@@ -64,6 +65,7 @@
     if (g.JMHubHealthView) g.JMHubHealthView.reset();
     if (g.JMHubStructureView) g.JMHubStructureView.reset();
     if (g.JMHubDataCheckView) g.JMHubDataCheckView.reset();
+    if (g.JMHubVisits) g.JMHubVisits.reset();
     document.title = '지구별 LAB 통합 관리';
     setTimeout(function () { try { $('pin').focus(); } catch (e) {} }, 60);
   }
@@ -208,12 +210,19 @@
     else if (r.name === 'health') html = g.JMHubHealthView ? g.JMHubHealthView.html(healthDeps()) : '';
     else if (r.name === 'structure') html = g.JMHubStructureView ? g.JMHubStructureView.html(healthDeps()) : '';
     else if (r.name === 'datacheck') html = g.JMHubDataCheckView ? g.JMHubDataCheckView.html(healthDeps()) : '';
+    else if (r.name === 'visits') html = viewVisits(r.id);
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
     document.title = (r.name === 'school' ? (LINK_ID.test(r.id) ? (linkRow(r.id) || { set: { name: '학교' } }).set.name : shortOf(r.id)) + ' · ' : '') + '지구별 LAB 통합 관리';
     after(r);
   }
   function healthDeps() { return { esc: esc, render: render, schools: function () { return S.schools; }, houses: function () { return S.housesLoaded ? S.houses : null; } }; }
+  /* 방문 횟수(js/visits.js) */
+  function visitDeps() { return { esc: esc, render: render, call: A.call, friendly: A.friendly, fail: fail, name: schoolName, known: function (id) { return LINK_ID.test(id) ? !!linkRow(id) : ids().indexOf(id) >= 0; } }; }
+  function viewVisits(id) {
+    if (!id) return head('방문 횟수', '학교마다 상황판을 몇 번 열었는지 봐요') + g.JMHubVisits.overview(visitDeps());
+    return '<a class="back" href="#/visits">← 모든 학교</a>' + head(esc(schoolName(id)) + ' 방문 횟수', '', '<a class="btn" href="#/s/' + esc(id) + '">학교 관리</a>') + g.JMHubVisits.detail(visitDeps(), id);
+  }
   var tries = {};
   function once(key, fn) { // 같은 자료를 실패할 때마다 다시 부르지 않게(30초에 한 번)
     if (tries[key] && Date.now() - tries[key] < 30000) return;
@@ -230,6 +239,7 @@
     if (r.name === 'health' && g.JMHubHealthView) g.JMHubHealthView.ensure(healthDeps());
     if (r.name === 'structure' && g.JMHubStructureView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubStructureView.after(healthDeps()); }
     if (r.name === 'datacheck' && g.JMHubDataCheckView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubDataCheckView.after(healthDeps()); }
+    if (g.JMHubVisits && (r.name === 'visits' || (r.name === 'school' && r.tab === 'stats' && r.id !== 'jeongmun' && !LINK_ID.test(r.id)))) g.JMHubVisits.ensure(visitDeps());
     if (r.name === 'inbox' && !S.inbox['*']) once('i:*', function () { return loadInbox(''); });
   }
   function fail(e) { if (e && e.code === 'auth') { showLock(A.friendly(e)); return; } toast(A.friendly(e), true); render(); }
@@ -258,7 +268,7 @@
   function laneOf(id) { var p = prof(id); return p ? (p.level === 'sps' ? 'school' : 'class') : (id === 'jeongmun' ? 'school' : 'class'); }
   function viewHome() {
     var list = ids();
-    var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">학교 더하기</a>');
+    var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/visits">방문 횟수</a><a class="btn" href="#/add">학교 더하기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="lanes">' + LANES.map(function (l) {
       return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + linkRows().filter(function (x) { return laneSet(x.set) === l[0]; }).map(linkCard).join('') + '</div></section>';
@@ -311,7 +321,7 @@
     if (!x) return back + (S.loading || !S.housesLoaded ? loadingBox() : '<div class="empty">목록에 없는 학교예요.</div>');
     var devs = byDevice(id); if (devs.length < 2) devs = [];
     var un = unread(id), r = x.rep, s = r ? r.set : x.set, p = s.place, seen = (S.list[id] || {}).seen, row = function (a, b) { return '<tr><th>' + a + '</th><td>' + b + '</td></tr>'; };
-    return back + head(esc(s.neis.name), '', (x.only ? '' : openBtn(x) + '<button type="button" class="btn main" data-act="lEdit" data-id="' + esc(id) + '">보낼 주소·건물 바꾸기</button>') + delBtn(x)) +
+    return back + head(esc(s.neis.name), '', (x.only ? '' : openBtn(x) + '<a class="btn" href="#/visits/' + esc(id) + '">방문 횟수</a><button type="button" class="btn main" data-act="lEdit" data-id="' + esc(id) + '">보낼 주소·건물 바꾸기</button>') + delBtn(x)) +
       '<div class="grid2"><section class="panel"><h3>지금 상태</h3><table class="kv">' +
       row('처음 설정', r ? '저장함 (' + full(r.at) + ')' : '아직 저장 소식이 없어요') +
       row('상황판을 연 기록', C.seenLevel(seen) === 'none' ? '최근 6시간에는 없어요' : esc(C.seenText(seen))) +
@@ -493,10 +503,7 @@
     A.call({ action: 'msgAdminStats', days: days }).then(function (j) { S.stats = j; render(); }, function (e) { S.stats = { err: A.friendly(e), days: days }; if (e.code === 'auth') fail(e); else render(); });
   }
   function tabStats(id, p) {
-    if (id !== 'jeongmun') {
-      var on = C.effectiveFeatures(p, ((S.detail[id] || {}).set || {}).features).stats;
-      return '<section class="panel"><h3>사용 통계</h3><div class="empty">📊 이 학교는 아직 통계 자료가 없어요.<br><small>' + (on ? '통계(stats)가 켜져 있지만 학교별 통계 서버가 아직 없어요.' : '기능 「반별 사용 통계(stats)」가 꺼져 있어요(1단계 약속: 정문 통계 서버와 섞이지 않게).') + ' 통계는 반 이름·기기 해시만 다루고 학생 정보는 없어요.</small></div></section>';
-    }
+    if (id !== 'jeongmun') return g.JMHubVisits.detail(visitDeps(), id);
     var st = S.stats;
     var chips = '<div class="chips sm">' + [1, 7, 30].map(function (n) { return '<button type="button" class="chip' + (st && st.days === n ? ' on' : '') + '" data-act="stDays" data-v="' + n + '">' + (n === 1 ? '오늘' : n + '일') + '</button>'; }).join('') + '</div>';
     if (!st || st.loading) return '<section class="panel"><h3>사용 통계 <small>정문</small></h3>' + chips + loadingBox() + '</section>';

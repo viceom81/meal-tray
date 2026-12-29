@@ -485,3 +485,16 @@ small { color: var(--ink2); }
 .fixb { margin-top: 12px; } .sumbar .fixb { margin-top: 0; } .st-panel .fixn { margin-top: 6px; font-size: 14px; color: var(--ink2); }
 #main > .panel + .panel { margin-top: 16px; }
 .grid2 + .grid2 { margin-top: 16px; }
+
+/* 방문 횟수 · 올린 횟수 */
+.gap { margin-top: 16px; }
+.vcols { display: flex; align-items: stretch; gap: 6px; height: 170px; padding: 6px 4px 0; }
+.vc { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+.vc b { font-size: 13px; line-height: 1.3; color: var(--ink2); font-weight: 400; } .vc small { font-size: 12px; line-height: 20px; white-space: nowrap; }
+.vc i { flex: none; height: calc((100% - 42px) * var(--p, 0)); width: 100%; max-width: 44px; background: var(--sky); border-radius: 6px 6px 0 0; } .vc.dim i { opacity: .55; }
+.vc.mx i { background: var(--orange); opacity: 1; } .vc.mx b { color: var(--ink); font-weight: 700; }
+.vcols.many { gap: 2px; } .vcols.many .vc:not(.mx) b { visibility: hidden; } .vcols.many .vc:nth-child(even) small { visibility: hidden; }
+.vbars li, .vbars li > a { display: grid; grid-template-columns: minmax(84px, 150px) 1fr auto; gap: 10px; align-items: center; font-size: 16px; }
+.vbars li:has(> a) { display: block; } .vbars li > a { min-height: 48px; color: var(--ink); text-decoration: none; padding: 0 8px; border-radius: 12px; } .vbars li > a:hover { background: var(--cream2); }
+.view > .chips.sm + .kpis { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 16px; }
+@media (max-width: 560px) { .vbars li, .vbars li > a { grid-template-columns: 1fr auto; row-gap: 2px; padding-block: 6px; } .vbars .bb { grid-column: 1 / -1; order: 3; height: 12px; } .grid2.gap { grid-template-columns: 1fr; } }

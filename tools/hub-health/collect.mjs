@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { HOUSES } from '../store/schools.mjs';
+import { deploys } from './deploys.mjs';
 import { trackedFiles, under, sumBy, kstDay, readJson, protectHashFile, HASH_NORM } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -87,6 +88,9 @@ if (ver && ['now', 'next', 'prev'].every((k) => /^[0-9a-f]{40}$/.test(ver[k]))) 
   store = { now: ver.now, next: ver.next, prev: ver.prev, nowAt: g('log', '-1', '--format=%cI', ver.now), nextAt: g('log', '-1', '--format=%cI', ver.next), waiting: n == null ? null : +n };
 }
 
+/* ── 클라우드플레어에 이번 달 올린 횟수(열쇠가 있는 새 집 올리기에서만 새로 세고, 없으면 앞의 것) ── */
+const cloud = await deploys(prev && prev.deploys, NO_NET ? {} : process.env);
+
 /* ── 시험 ── */
 const tests = [];
 for (const t of cfg.tests || []) {
@@ -109,7 +113,7 @@ try { sha = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short=10', 'HEAD'])
 const out = {
   v: 1, generatedAt: now.toISOString(), source: { repo: repoName, sha },
   repo: { sizeKB: repoKB, publishBytes: total.bytes, trackedFiles: total.files },
-  folders, schools, topFiles, history, hashNorm: HASH_NORM, hashes, tests, units, houses, store
+  folders, schools, topFiles, history, hashNorm: HASH_NORM, hashes, tests, units, houses, store, deploys: cloud
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
