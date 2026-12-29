@@ -57,7 +57,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
 <footer><button class="btn" id="back">이전</button><button class="btn go" id="next">다음</button></footer>
 <script src="../setup-core.js?v={{corev}}"></script>
 <script>
-/* 학교 설정 창(연습용 학교에서 눌러 보는 것 · 여러 특수학급이 같이 쓰는 집의 처음 설정). 저장은 이 기기에만 해요. 인터넷으로 나가는 것은 학교 이름 검색(나이스)과 건물 그림(창고)뿐이에요. */
+/* 학교 설정 창(연습용 학교에서 눌러 보는 것 · 여러 특수학급·특수학교가 같이 쓰는 집의 처음 설정). 저장은 이 기기에만 해요. 인터넷으로 나가는 것은 학교 이름 검색(나이스)과 건물 그림(창고)뿐이에요. */
 (function () {
   'use strict';
   var CARD = /*__CARD__*/null, KIT = /*__KIT__*/null, REG = /*__REGIONS__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'';
@@ -66,7 +66,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   var OPEN = !!CARD.open, saved = null; // OPEN: 여러 학교가 같이 쓰는 집. 종류는 정해져 있고 선생님이 확인해야 상황판이 열려요
   if (OPEN) { saved = J.current(CARD, REG, KIT); addEventListener('hashchange', function () { location.reload(); }); } else try { saved = J.clean(JSON.parse(localStorage.getItem(KEY)), KIT); } catch (e) {}
   var D = saved || { v: 1, model: null, tpl: null, mark: null, neis: null, name: '', place: null, bells: null, room: null, rooms: null, bellAt: 0 };
-  D.model = D.model || CARD.model; D.tpl = D.tpl || CARD.scene.tpl; var bellNew = OPEN && !D.bells, way = '', moved = '', sel = 0, openRow = '', past = [];
+  D.model = OPEN ? CARD.model : D.model || CARD.model; D.tpl = D.tpl || CARD.scene.tpl; var bellNew = OPEN && !D.bells, way = '', moved = '', sel = 0, openRow = '', past = [];
   D.bells = D.bells || (OPEN || D.model !== CARD.model ? J.bellDefault(D.model) : J.fromCard(CARD)); pickRoom();
   var at = 0, night = false, src = null, zoom = 100, found = null, asked = 0, dirty = false, search = !D.neis;
   var plate = function (id, n) { return STORE + '/' + RING + '/weather/schools/tpl/' + id + '/engine/plate_' + (n ? 'night' : 'clear') + '.webp'; };
@@ -150,7 +150,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
         fetch(J.searchUrl(q)).then(function (r) { return r.json(); }).then(J.schools).catch(function () { return null; }).then(function (rs) {
           if (me !== asked || !$('list')) return; if (!rs) return say('나이스에 물어보지 못했어요. 잠시 뒤 다시 해 주세요.', true);
           found = rs; list(); var n = $('list').children.length;
-          say(n ? '우리 학교를 눌러 주세요. 다섯 곳까지만 나와요.' : rs.length ? '찾은 학교가 ' + (D.model === 'school' ? '특수학교' : '초등학교') + '가 아니에요. 이름을 더 길게 적거나 처음 단계에서 종류를 바꿔 주세요.' : '그런 이름의 학교가 없어요. 이름을 다시 봐 주세요.', !n);
+          say(n ? '우리 학교를 눌러 주세요. 다섯 곳까지만 나와요.' : rs.length ? '찾은 학교가 ' + (D.model === 'school' ? '특수학교' : '초등학교') + '가 아니에요. 이름을 더 길게 적' + (OPEN ? '어 주세요.' : '거나 처음 단계에서 종류를 바꿔 주세요.') : '그런 이름의 학교가 없어요. 이름을 다시 봐 주세요.', !n);
         });
       };
       $('name').oninput = function () { D.name = this.value.trim(); dirty = true; preview(); };
@@ -261,17 +261,18 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   /* 여러 학교가 같이 쓰는 집의 마지막 단계: 이 기기에 저장하고, 다른 기기에서 열 주소를 줘요(서버에 저장하지 않아요) */
   function finish() {
     var bad = badBell() ? '종 시간' : !D.neis ? '학교' : !D.place ? '날씨 위치' : '', rs = J.roomNames(D.rooms);
-    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd><dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
+    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd>' + (D.model === 'class' ? '<dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd>' : '') + '<dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
     if (bad) say('「' + bad + '」 칸을 먼저 정해 주세요.', true);
     $('save').onclick = function () {
       D.rooms = rs; if (bellNew) D.bellAt = Date.now(); D.done = true; D.at = Math.floor(Date.now() / 60000);
       if (!J.keep(J.clean(D, KIT))) return say('이 기기에 저장하지 못했어요. 브라우저가 저장을 막았는지 봐 주세요.', true);
       dirty = false; var url = location.origin + location.pathname.replace(/setup\/(index\.html)?$/, '') + '#' + J.toLink(D, KIT);
-      put('<h2>저장했어요</h2><p>이제 상황판에서 친구 수와 오는 시간을 정하면 돼요.</p><a class="btn go" href="../" style="display:inline-block;text-decoration:none">상황판 보기</a><div class="block"><h3>다른 전자칠판에서도 쓰려면</h3><p>아래 주소를 그 기기에서 열면 똑같이 맞춰져요.' + (D.mark ? ' 학교 마크만 그 기기에서 다시 넣어 주세요.' : '') + '</p><div class="row"><input type="text" id="url" readonly aria-label="다른 기기에서 열 주소" value="' + esc(url) + '"><button class="btn" id="cp">주소 복사</button></div><p class="say" role="status"></p></div>');
+      put('<h2>저장했어요</h2><p>이제 상황판에서 ' + (D.model === 'class' ? '친구 수와 오는 시간을 정하면' : '우리 반을 고르면') + ' 돼요.</p><a class="btn go" href="../" style="display:inline-block;text-decoration:none">상황판 보기</a><div class="block"><h3>다른 전자칠판에서도 쓰려면</h3><p>아래 주소를 그 기기에서 열면 똑같이 맞춰져요.' + (D.mark ? ' 학교 마크만 그 기기에서 다시 넣어 주세요.' : '') + '</p><div class="row"><input type="text" id="url" readonly aria-label="다른 기기에서 열 주소" value="' + esc(url) + '"><button class="btn" id="cp">주소 복사</button></div><p class="say" role="status"></p></div>');
       $('url').onfocus = function () { this.select(); }; $('cp').onclick = function () { copy(url, function () { say('복사했어요.'); }); };
     };
   }
-  if (OPEN) { var by = {}; STEPS.forEach(function (s) { by[s[0]] = s; }); by['급식·날씨'][0] = '학교'; STEPS = [by['급식·날씨'], by['종 시간'], by['교실'], by['건물'], by['마크'], by['저장']]; } else STEPS = STEPS.filter(function (s) { return s[0] !== '교실'; });
+  if (OPEN) { var by = {}; STEPS.forEach(function (s) { by[s[0]] = s; }); by['급식·날씨'][0] = '학교'; STEPS = [by['급식·날씨'], by['종 시간'], by['교실'], by['건물'], by['마크'], by['저장']]; }
+  if (!OPEN || D.model === 'school') STEPS = STEPS.filter(function (s) { return s[0] !== '교실'; }); // 교실 이름은 여러 특수학급이 쓰는 집에서만 물어요
   function badBell() { return J.bellsProblem(D.bells); }
   function dirtyNav() { [].forEach.call($('nav').children, function (b, i) { b.classList.toggle('done', i < at && !(STEPS[i][0] === '종 시간' && badBell())); if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
   function show() { var bell = STEPS[at][0] === '종 시간'; $('view').hidden = bell; $('bside').hidden = !bell; $('step').onclick = $('step').onchange = null; STEPS[at][1](); dirtyNav(); $('back').style.visibility = at ? '' : 'hidden'; $('next').style.visibility = at < STEPS.length - 1 ? '' : 'hidden'; }
