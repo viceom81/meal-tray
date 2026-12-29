@@ -2,11 +2,11 @@
  * word-pics.js — 「글자 짝꿍」 낱말 그림 한 곳(낱말과 그림이 맞는지 여기서 정해요)
  * ------------------------------------------------------------------
  * 이모지·상황판 아이콘이 낱말과 맞지 않던 것(더워요=털모자, 비=우산, 눈=눈사람, 냉장고=얼음 …)을 직접 그린 그림으로 바꿔요.
- * 그림을 고르는 차례(resolve): 선생님 사진·급식 사진 → 여기 그림(PICS)·이미 있는 그림 파일(IMGS) → 상황판이 준 그림 → 이모지 → 「소리를 들어요」 카드
+ * 그림을 고르는 차례(resolve): 선생님 사진·급식 사진 → 진짜 사진(PHOTOS, img/words/<낱말>.webp · 찍은 사람은 img/words/CREDITS.md) → 여기 그림(PICS)·이미 있는 그림 파일(IMGS) → 상황판이 준 그림 → 이모지 → 「소리를 들어요」 카드
  *   · 맞는 그림이 없으면 엉뚱한 그림 대신 「소리를 들어요」 카드가 나와요. 글자(정답)는 그림에 넣지 않아요(요일·달 숫자는 달력 모양이라 숫자·그림으로만).
  *   · 같은 글자 다른 뜻: 「눈」은 날씨·계절에서 온 것이면 내리는 눈, 아니면 얼굴의 눈이에요(SKY_SNOW).
  * 모든 낱말을 눈으로 보는 곳: hangul/check/ (낱말·그림 점검 페이지). 낱말이나 그림을 더하면 거기에도 저절로 나와요.
- * 공개: HangulWordPics = { PICS, IMGS, resolve(item), html(item), LISTEN }
+ * 공개: HangulWordPics = { PICS, IMGS, PHOTOS, resolve(item), html(item), LISTEN }
  */
 (function (global) {
   'use strict';
@@ -191,8 +191,12 @@
   // 이미 저장소에 있는 그림 가운데 낱말과 꼭 맞는 것(hangul/ 에서 본 주소)
   var FOOD = '../photos_food/', IMG = '../weather/img/';
   var IMGS = { '정이': IMG + 'mascot/versions/v_hi_j.png', '무니': IMG + 'mascot/versions/v_hi_m.png', '약속': IMG + 'mascot/versions/v_promise.png', '마스크': IMG + 'icons/item_mask.png', '화분': IMG + 'subjects/practical_arts.png',
-    '급식': IMG + 'subjects/lunch.png', '점심': IMG + 'subjects/lunch.png', '김치': FOOD + '배추김치.png', '배추김치': FOOD + '배추김치.png', '깍두기': FOOD + '깍두기.png', '반찬': FOOD + '삼색나물무침.png', '미역국': FOOD + '전복미역국.png', '된장국': FOOD + '미소왜된장국.png',
+    '밥': FOOD + '칼슘강화쌀밥.png', '쌀밥': FOOD + '칼슘강화쌀밥.png', '국': FOOD + '계란국.png', '급식': IMG + 'subjects/lunch.png', '점심': IMG + 'subjects/lunch.png', '김치': FOOD + '배추김치.png', '배추김치': FOOD + '배추김치.png', '깍두기': FOOD + '깍두기.png', '반찬': FOOD + '삼색나물무침.png', '미역국': FOOD + '전복미역국.png', '된장국': FOOD + '미소왜된장국.png',
     '불고기': FOOD + '버섯소불고기.png', '보리밥': FOOD + '찰보리밥.png', '요구르트': FOOD + '요구르트.png', '돈까스': FOOD + '수제등심돈까스.png', '돈가스': FOOD + '수제등심돈까스.png', '제육볶음': FOOD + '제육볶음.png', '잡채': FOOD + '버섯잡채.png', '비빔밥': FOOD + '나물비빔밥.png', '나물': FOOD + '삼색나물무침.png', '국수': FOOD + '잔치국수.png', '우동': FOOD + '미역우동.png', '요거트': FOOD + '요플레.png', '떡갈비': FOOD + '직화미니떡갈비.png' };
+
+  // 진짜 사진(2026-12-29 선생님 「실제적으로 보여줘」). 사진을 더하면 이 목록과 img/words/CREDITS.md 에 같이 적어요. 감정·사람·색처럼 사진으로 뜻이 흐려지는 낱말은 그림 그대로예요
+  var PHOTOS = {};
+  ('가방 가위 가지 감 감자 강 강아지 개나리 개미 거미 거실 거울 경찰차 고래 고양이 고추 곰 공 공룡 공원 공책 과자 교실 구급차 구두 구름 귤 급식실 기차 김밥 꽃 나무 나비 낙엽 냉장고 놀이공원 눈 눈사람 단풍 달 달력 도서관 도서실 도토리 돋보기 동네 돼지 두부 딸기 라디오 라면 마우스 마트 만두 모니터 모자 목도리 물 미용실 바나나 바다 바지 박물관 발 밤 밥솥 버스 벌 베개 병아리 복숭아 볼펜 부엌 부채 비누 빙수 빵 빵집 사과 사자 사진기 사탕 상어 새싹 색연필 선물 소금 소방차 소파 손 수건 수박 시계 시소 시장 식탁 신발 신호등 썰매 악어 안경 약국 양 양말 양파 연필 열쇠 영화관 오리 오이 옷장 우산 우유 의자 이불 입 자동차 장갑 전화 정류장 지우개 집 책 책상 청소기 치과 치마 치약 치즈 칠판 침대 칫솔 컵 코끼리 키보드 키위 토끼 토마토 파도 편지 포도 포크 피아노 필통 하마 해 호두 호랑이 화장실 휴지').split(' ').forEach(function (w) { PHOTOS[w] = 'img/words/' + w + '.webp'; });
 
   var SKY = { weather: 1, season: 1, outfit: 1, dust: 1 };
   var TAIL1 = { '밥': 1, '국': 1, '탕': 1, '떡': 1, '죽': 1 };   // 급식에서 한 글자로 끝나도 알 수 있는 음식
@@ -202,15 +206,16 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function out(kind, val, by) { return { kind: kind, val: val, by: by }; }
   function abs(u) { return BASE + u.split('/').map(function (s) { return /[가-힣]/.test(s) ? encodeURIComponent(s) : s; }).join('/'); }
-  function own(w) { return has(P, w) ? out('svg', P[w], 'draw') : has(IMGS, w) ? out('img', abs(IMGS[w]), 'file') : null; }
-  /** 낱말 항목 → { kind:'img'|'svg'|'emoji'|'listen', val, by }. by = photo 사진 · draw 새 그림 · file 그림 파일 · board 상황판 그림 · emoji · tail 끝말로 고른 비슷한 그림 · part 재료 그림 · none */
+  function own(w, draw) { return !draw && has(PHOTOS, w) ? out('img', abs(PHOTOS[w]), 'real') : has(P, w) ? out('svg', P[w], 'draw') : has(IMGS, w) ? out('img', abs(IMGS[w]), 'file') : null; }
+  /** 낱말 항목 → { kind:'img'|'svg'|'emoji'|'listen', val, by }. by = photo 선생님·급식 사진 · real 진짜 사진 · draw 새 그림 · file 그림 파일 · board 상황판 그림 · emoji · tail 끝말로 고른 비슷한 그림 · part 재료 그림 · none */
+  // it.draw = 1 이면 진짜 사진을 빼고 그림으로(학습지 인쇄 · 사진을 못 받았을 때)
   function resolve(it) {
     it = it || {};
     var w = String(it.word || '').replace(/\s+/g, ''), src = it.source || '', from = it.sourceLabel || src, pic = it.photo || it.pic || it.img || '';
     if (/^(?:data|blob):/.test(pic)) return out('img', pic, 'photo');
     if (/photos_food\//.test(pic) && w !== '우유') return out('img', pic, 'photo');        // 우유 사진에는 「우유」 글자가 적혀 있어 정답이 보여요
     if (w === '눈' && (SKY[from] || SKY[src] || /kma_07/.test(pic))) return out('svg', P['눈#'], 'draw');
-    var o = own(w); if (o) return o;
+    var o = own(w, it.draw); if (o) return o;
     if (/^img\//.test(pic)) pic = abs('../weather/' + pic);        // 상황판 화면 기준 주소(옷 그림)는 어느 화면에서나 열리게 바꿔요
     if (pic && !/season\/(?:spring|summer|autumn|winter)\.png/.test(pic)) return /^\s*</.test(pic) ? out('svg', pic, 'board') : out('img', pic, 'board');
     var E = emojis(), M = mealEmojis(), meal = from === 'meal' || src === 'meal';
@@ -220,26 +225,26 @@
     // 끝말이 같은 낱말(초코우유 → 우유). 가운데만 같은 말(사과자두 → 과자)은 쓰지 않아요
     for (var i = 1; i < w.length; i++) {
       var t = w.slice(i); if (t.length < 2 && !(meal && TAIL1[t])) break;
-      o = own(t); if (o) { o.by = 'tail'; return o; }
+      o = own(t, it.draw); if (o) { o.by = 'tail'; return o; }
       if (has(E, t)) return out('emoji', E[t], 'tail');
       if (meal && has(M, t)) return out('emoji', M[t], 'tail');
     }
     if (meal) { // 급식: 이름에 든 재료(두 글자 넘게) 가운데 가장 뒤의 것
       var best = null;
-      [IMGS, P, M].forEach(function (D) { Object.keys(D).forEach(function (k) { var at = k.length > 1 ? w.lastIndexOf(k) : -1; if (at >= 0 && (!best || at + k.length > best.e)) best = { k: k, e: at + k.length }; }); });
-      if (best) { o = own(best.k) || out('emoji', M[best.k], ''); o.by = 'part'; return o; }
+      [IMGS, PHOTOS, P, M].forEach(function (D) { Object.keys(D).forEach(function (k) { var at = k.length > 1 ? w.lastIndexOf(k) : -1; if (at >= 0 && (!best || at + k.length > best.e)) best = { k: k, e: at + k.length }; }); });
+      if (best) { o = own(best.k, it.draw) || out('emoji', M[best.k], ''); o.by = 'part'; return o; }
     }
     if (it.emoji && it.emoji !== '🔤' && !global.CurriculumWords) return out('emoji', it.emoji, 'emoji');
     return out('listen', LISTEN, 'none');
   }
   // 주소·이모지는 공용 함수(weather/js/util.js 의 JMUtil.esc)로 안전하게 넣어요. 그 파일이 없으면 「소리를 들어요」 그림
-  function html(it) { style(); var o = resolve(it), esc = global.JMUtil && global.JMUtil.esc; if (!esc && (o.kind === 'img' || o.kind === 'emoji')) return LISTEN; return o.kind === 'img' ? '<img class="wp-img" src="' + esc(o.val) + '" alt="">' : o.kind === 'emoji' ? '<span class="wp-em">' + esc(o.val) + '</span>' : o.val; }
+  function html(it) { style(); var o = resolve(it), esc = global.JMUtil && global.JMUtil.esc; if (!esc && (o.kind === 'img' || o.kind === 'emoji')) return LISTEN; return /words\//.test(o.val) && o.kind === 'img' && !it.draw ? '<img class="wp-img wp-real" src="' + esc(o.val) + '" data-w="' + esc(it.word) + '" alt="" loading="lazy" decoding="async">' : o.kind === 'img' ? '<img class="wp-img" src="' + esc(o.val) + '" alt="">' : o.kind === 'emoji' ? '<span class="wp-em">' + esc(o.val) + '</span>' : o.val; }
 
   // 움직임: 천천히(가장 빠른 것도 1초에 2번 아래). 「움직임 줄이기」를 켠 기기에서는 멈춰요
   function style() {
     if (!doc || doc.getElementById('wp-css')) return;
     var s = doc.createElement('style'); s.id = 'wp-css';
-    s.textContent = 'svg.wp{width:92%;height:92%;display:block;margin:auto}img.wp-img{object-fit:contain!important;padding:4%;box-sizing:border-box}' +
+    s.textContent = 'svg.wp{width:92%;height:92%;display:block;margin:auto}img.wp-img{object-fit:contain!important;padding:4%;box-sizing:border-box}img.wp-real{padding:0!important}' +
       '.wp [class]{transform-box:fill-box;transform-origin:center}.wp-fall{animation:wpFall 2.4s ease-in-out infinite}.wp-late{animation-delay:-1.2s!important}.wp-drift{animation:wpDrift 5s ease-in-out infinite}.wp-drift2{animation:wpDrift 7s ease-in-out infinite reverse}' +
       '.wp-spin{animation:wpSpin 24s linear infinite}.wp-bob{animation:wpBob 2.6s ease-in-out infinite}.wp-sway{animation:wpSway 2.6s ease-in-out infinite}.wp-shake{animation:wpShake .7s ease-in-out infinite}.wp-glow{animation:wpGlow 2.4s ease-in-out infinite}' +
       '.wp-seesaw{animation:wpSee 3s ease-in-out infinite}.wp .wp-swing{transform-origin:50% 0;animation:wpSwing 3s ease-in-out infinite}' +
@@ -248,7 +253,9 @@
       '@keyframes wpGlow{0%,100%{opacity:1}50%{opacity:.6}}@keyframes wpSee{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}@keyframes wpSwing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}' +
       '@media (prefers-reduced-motion:reduce){.wp,.wp *{animation:none!important}}';
     (doc.head || doc.documentElement).appendChild(s);
+    // 사진을 못 받으면(인터넷 끊김) 빈칸 대신 예전 그림
+    doc.addEventListener('error', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('wp-real')) t.outerHTML = html({ word: t.getAttribute('data-w'), draw: 1 }); }, true);
   }
 
-  global.HangulWordPics = { PICS: P, IMGS: IMGS, resolve: resolve, html: html, LISTEN: LISTEN, style: style };
+  global.HangulWordPics = { PICS: P, IMGS: IMGS, PHOTOS: PHOTOS, resolve: resolve, html: html, LISTEN: LISTEN, style: style };
 })(window);

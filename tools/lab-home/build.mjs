@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // 「지구별 LAB 통합 관리」 새 집 만들기: node tools/lab-home/build.mjs <빈 폴더>   (올리기: Actions → 상황판 창고 보내기 → 통합 관리 집 올리기)
 // 원본은 hub/ 예요. 정문 상황판과 주소가 다른 jigu-lab.pages.dev 에 hub/ 를 맨 위로 옮겨 담아요. 설명: docs/hub.md
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEMPLATES } from '../store/scenes/draw.mjs';
 import { HOUSES, RINGS } from '../store/schools.mjs';
 
+const GA = ['js/gallery-core.js', 'js/gallery-link.js', 'js/gallery-admin.js', 'js/gallery-manage.js', 'css/gallery-admin.css', 'css/gallery-manage.css'].map((f) => 'weather/' + f);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const die = (m) => { console.error(m); process.exit(1); };
 if (!process.argv[2]) die('만들 폴더를 적어 주세요.');
@@ -16,10 +18,15 @@ if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) die('빈 폴더여야 해�
 const copy = (from, to) => { fs.mkdirSync(path.dirname(path.join(OUT, to)), { recursive: true }); fs.cpSync(path.join(ROOT, from), path.join(OUT, to), { recursive: true }); };
 const write = (f, s) => fs.writeFileSync(path.join(OUT, f), s);
 
-for (const f of ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'img', 'data']) copy('hub/' + f, f); // data 는 올릴 때 fresh.sh 가 지금 것으로 바꿔요
+for (const f of ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'img', 'data', 'alab']) copy('hub/' + f, f); // data 는 올릴 때 fresh.sh 가 지금 것으로 바꿔요
 fs.rmSync(path.join(OUT, 'js/entrances.js'), { force: true }); // 옛 입구(gate) 화면만 써요
 // 맨 위 폴더에서 「../weather/…」 는 「/weather/…」 로 열려요. 화면이 켜질 때 꼭 필요한 것만 같이 담아요(지금 자리에서 쓰는 학교 목록은 상황판 주소에서 그때그때 읽어요).
-for (const f of ['weather/js/config.js', 'weather/fonts/Jua-Regular.woff2', 'weather/img/mascot/mascot_idle.png', 'tools/store/setup-core.js']) copy(f, f);
+for (const f of ['weather/js/config.js', 'weather/fonts/Jua-Regular.woff2', 'weather/img/mascot/mascot_idle.png', 'tools/store/setup-core.js',
+  // 에이랩 관리 창(alab/): 상황판의 것을 그대로 담아요
+  ...GA, 'weather/fonts/pretendard']) copy(f, f);
+// 에이랩 관리 창을 고치면 통합 관리 판 번호를 안 올려도 새것이 열리게, 파일 내용으로 번호를 붙여요(옆 파일도 이 번호를 이어 써요)
+const gaV = crypto.createHash('sha256').update(GA.map((f) => fs.readFileSync(path.join(ROOT, f))).join('')).digest('hex').slice(0, 12);
+write('alab/index.html', fs.readFileSync(path.join(OUT, 'alab/index.html'), 'utf8').replace(/(weather\/(?:js|css)\/gallery-[a-z]+\.(?:js|css)\?v=)[\w-]+/g, '$1' + gaV));
 
 const html = fs.readFileSync(path.join(OUT, 'index.html'), 'utf8');
 const mark = '<link rel="icon"', conn = "connect-src 'self' ";

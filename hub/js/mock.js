@@ -102,6 +102,7 @@
       var ln = Object.keys(d.set).filter(function (k) { return /^s[a-z]\d{9}$/.test(k); });
       return { ok: true, v: 1, days: vd, today: iso(now()), from: iso(now() - (vd - 1) * 86400000), now: now(), schools: [mk('jeongmun', 38, ['초6-1', '초3-1', '중1-2', '고2-1', '초6-2', '전공1-1'], true), mk('baebong', 7, [])].concat(ln.map(function (id, k) { return mk(id, 4 + k * 3, []); })) };
     }
+    if (a === 'galleryList') return { ok: true, rev: '1', wait: [{ id: 'g-20261229-901', title: '연습 작품: 색깔 찾기', name: '연습 선생님', at: '2026-12-29T09:00:00', status: '대기' }], done: [{ id: 'g-20261228-901', title: '연습 작품: 숫자 세기', name: '연습 선생님', at: '2026-12-28T09:00:00', byAt: '2026-12-28T10:00:00', status: '게시' }], gh: { token: true } };
     if (/^hub/.test(a) && OLD) return err('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList, evtList 중 하나예요.');
     if (a === 'hubList') {
       var ids = ['jeongmun']; (b.schools || []).concat(Object.keys(d.set)).forEach(function (s) { if (C.SCHOOL_RE.test(s) && ids.indexOf(s) < 0) ids.push(s); });

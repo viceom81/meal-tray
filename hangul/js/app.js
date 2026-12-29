@@ -32,6 +32,7 @@
     document.querySelectorAll('.view').forEach(v => {
       v.hidden = v.dataset.view !== name;
     });
+    $('app').classList.toggle('on-learn', name === 'learn'); // 학습 화면은 창 높이에 꼭 맞춰요
     window.scrollTo(0, 0);
   }
 

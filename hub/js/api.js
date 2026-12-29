@@ -121,7 +121,7 @@
   load();
   g.JMHubApi = {
     mock: MOCK, mockOld: MOCK && Q.get('mock') === 'old',
-    loggedIn: function () { return !!S.atk; }, expires: function () { return S.exp; }, remembered: function () { return S.remember; },
+    loggedIn: function () { return !!S.atk; }, key: function () { return S.atk; }, expires: function () { return S.exp; }, remembered: function () { return S.remember; },
     available: function () { return !!base(); }, login: login, logout: logout, call: call, pub: pub, friendly: friendly, reload: load,
     prime: function () { return MOCK ? loadMock() : Promise.resolve(); }, mockPin: function () { return MOCK && g.JMHubMock ? g.JMHubMock.PIN : ''; }
   };
