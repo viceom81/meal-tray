@@ -22,12 +22,21 @@ test('상황판이 준 어긋난 그림(털모자 더워요·우산 비)보다 �
 });
 test('「눈」: 날씨에서는 내리는 눈, 교과서에서는 얼굴의 눈', () => {
   assert.equal(W.resolve({ word: '눈', source: 'weather' }).val, W.PICS['눈#']); assert.equal(W.resolve({ word: '눈', sourceLabel: 'weather' }).val, W.PICS['눈#']);
-  assert.equal(W.resolve({ word: '눈', photo: kma('kma_07_snow.png') }).val, W.PICS['눈#']); assert.equal(W.resolve({ word: '눈' }).val, '👀');
+  assert.equal(W.resolve({ word: '눈', photo: kma('kma_07_snow.png') }).val, W.PICS['눈#']); assert.ok(decodeURIComponent(W.resolve({ word: '눈' }).val).endsWith('img/words/눈.webp'));
 });
 test('선생님 사진·급식 사진이 먼저, 가운데만 같은 말은 쓰지 않아요', () => {
   assert.equal(W.resolve({ word: '컵', photo: 'data:image/png;base64,AA' }).by, 'photo'); assert.equal(W.resolve({ word: '김치', pic: '../photos_food/x.png', source: 'meal' }).by, 'photo');
   assert.equal(W.resolve({ word: '초코우유' }).by, 'tail'); assert.equal(W.resolve({ word: '사과자두' }).kind, 'listen'); assert.equal(CW.emojiFor('사과자두'), '🔤');
   assert.equal(W.resolve({ word: '겨울방학식', source: 'event' }).val, W.PICS['행사*']);
+});
+test('진짜 사진: 목록·파일·출처(CREDITS.md)가 서로 맞고, 한 장 60KB 아래예요', () => {
+  const credits = read('hangul/img/words/CREDITS.md'), words = Object.keys(W.PHOTOS); assert.ok(words.length >= 100);
+  for (const w of words) { assert.ok(fs.statSync(new URL('hangul/' + W.PHOTOS[w], R)).size < 60000, w); assert.ok(credits.includes(`| ${w}.webp |`), w); }
+  assert.equal(credits.split('\n').filter(l => /^\| \S+\.webp/.test(l)).length, words.length);
+});
+test('진짜 사진이 그림보다 먼저, 학습지 인쇄(draw)와 사진을 못 받았을 때는 그림', () => {
+  assert.equal(W.resolve({ word: '컵' }).by, 'real'); assert.equal(W.resolve({ word: '컵', draw: 1 }).by, 'draw'); assert.equal(W.resolve({ word: '컵', photo: 'data:image/png;base64,AA' }).by, 'photo');
+  assert.equal(W.resolve({ word: '엄마' }).kind, 'emoji');
 });
 test('그림 파일이 실제로 있어요', () => { for (const u of Object.values(W.IMGS)) assert.ok(fs.existsSync(new URL('hangul/' + u, R)), u); });
 
