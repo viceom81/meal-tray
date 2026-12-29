@@ -7,7 +7,7 @@ import { sceneCard } from '../scenes/scene.mjs';
 import '../setup-core.js';
 import { HOUSES, MODEL_PARTS, RINGS } from '../schools.mjs';
 
-const J = globalThis.JMSetup, CARD = HOUSES.find((h) => h.open), KIT = { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) };
+const J = globalThis.JMSetup, CARD = HOUSES.find((h) => h.id === 'anyclass'), SCHOOL = HOUSES.find((h) => h.id === 'anyschool'), KIT = { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) };
 const REG = JSON.parse(fs.readFileSync(new URL('../regions.json', import.meta.url), 'utf8'));
 const school = (code, name) => ({ v: 1, neis: { atpt: 'D10', code, name }, name: J.shortName(name), place: J.placeOf('대구광역시 수성구 지구별로 1', REG), tpl: 't3', at: 100 });
 const a = school('7000001', '대구지구별초등학교'), full = { ...a, bells: [J.bell('low', [1, 2, 3], { after: 3, last: { 1: 5, 2: 5, 3: 5, 4: 5, 5: 5 } }), J.bell('high', [4, 5, 6])], room: 'low', bellAt: 1798000000123, rooms: ['도움반 1', '도움반&2~'], done: true };
@@ -29,6 +29,17 @@ test('학교마다 id 와 저장 칸이 다르고, 진짜 자료·모두 쓰는 
   assert.deepEqual([x.practice, x.features.msgbox, x.features.remote, x.features.stats, RINGS[CARD.id]], [false, false, false, false, 'now']);
   assert.deepEqual([x.specialClass.rooms, x.bell.courseTable['초등'], x.bell.checked], [['도움반 1', '도움반 2'], 'low', true]);
   assert.ok(!y.bell.checked && !/시범|연습/.test(JSON.stringify(y)));
+});
+test('특수학교는 시범 특수학교를 바탕으로, 집과 주소 표시만 달라요', () => {
+  const s = { v: 1, model: 'school', neis: { atpt: 'D10', code: '7000009', name: '대구지구학교' }, name: J.shortName('대구지구학교'), place: a.place, tpl: 't1', at: 100, bells: [J.bell('low', [], { after: 3 }), J.bell('high', [], { n: 7 })], bellAt: 1798000000123, done: true };
+  const link = J.toLink(s, KIT); assert.match(link, /&m=school&/); assert.ok(!/m=school/.test(J.toLink(a, KIT))); assert.deepEqual(J.fromLink('#' + link, REG, KIT), J.clean(s, KIT));
+  const x = J.apply(SCHOOL, J.fromLink(link, REG, KIT), KIT), pilot = HOUSES.find((h) => h.id === 'pilotschool');
+  assert.deepEqual([x.id, x.name, x.short, x.boardName, x.level, x.model, x.specialClass, x.practice, x.realNeis, RINGS[SCHOOL.id]], ['sd107000009', '대구지구학교', '지구학교', '지구학교 상황판', 'sps', 'school', undefined, false, true, 'now']);
+  assert.deepEqual([x.features, x.courses, x.classFallback, x.bell.courseTable], [pilot.features, pilot.courses, pilot.classFallback, pilot.bell.courseTable]);
+  assert.deepEqual([x.bell.tables.high.at(-1).label, x.bell.dayLast.high[1], x.bell.checked], ['7교시', 7, true]);
+  assert.ok(!/시범|연습/.test(JSON.stringify(x)));
+  assert.deepEqual(['서울지구학교', '서울맹학교', '서울지구초등학교'].map(J.shortName), ['지구학교', '서울맹학교', '지구초']);
+  assert.equal(J.apply(CARD, J.fromLink(link, REG, KIT), KIT).model, 'class'); // 집을 잘못 찾아온 주소가 집의 종류를 바꾸지 못해요
 });
 test('한 학교만의 그림은 그 학교에서만 나오고, 이미 보낸 주소에서도 저절로 나온다', () => {
   for (const [k, t] of Object.entries(TEMPLATES).filter(([, x]) => x.only)) {
