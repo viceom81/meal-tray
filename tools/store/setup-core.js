@@ -7,7 +7,8 @@
  * 종 하나: { id, grades:[1,2](없으면 특수학급 전용), arrive:등교 시각(분, 없으면 null), wait:등교 끝~1교시 사이, start:1교시 시각(분), n:교시 수, len:[교시마다 분], gap:[교시 사이 쉬는 분],
  *             after:점심이 몇 교시 뒤(0=없음), lunch:점심 분, pre·post:점심 앞뒤 쉬는 분, last:{1:월,…,5:금 마지막 교시} }
  *             옛 모양 bell:{low,high} 와 옛 주소(l=·h=)는 읽을 때 저절로 이 모양으로 바꿔요.
- * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 특수학교는 m=school 이 붙고 집도 달라요. 서버에 저장하지 않아요.
+ * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 특수학교는 m=school 이 붙고 집도 달라요.
+ * 저장 소식(report): 여러 학교가 같이 쓰는 집에서 저장하면 통합 관리에 알려요. 학교·날씨 위치·건물·종 시간·교실 수·저장한 때만 가고, 교실 이름·손으로 적은 이름·마크·학생 정보는 안 가요.
  */
 (function (root) {
   'use strict';
@@ -202,6 +203,42 @@
       if (link && S.keep(set)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
       return set;
     },
+    /** 저장 소식 글. 사람이 읽는 첫 줄 + 통합 관리가 읽는 LABSET 줄. 아직 저장하지 않았으면 '' */
+    report: function (set, kit) {
+      var s = S.clean(set, kit); if (!s || !s.neis || !s.done) return '';
+      var n = (s.rooms || []).length; s.rooms = null; s.name = '';
+      return '학교 설정을 저장했어요. 통합 관리의 학교 카드에서 볼 수 있어요.\nLABSET ' + S.toLink(s, kit) + (n ? '&k=' + n : '');
+    },
+    /** 저장 소식 글 → 설정(교실 수는 roomCount). 모양이 다르면 null. 서버가 & 를 ＆ 로 바꿔 적어요 */
+    readReport: function (text, regions, kit) {
+      var m = /(?:^|\n)LABSET (\S+)/.exec(String(text || '').replace(/＆/g, '&')), s = m && S.fromLink(m[1], regions, kit); if (!s || !s.done) return null;
+      var k = /&k=([1-8])(?:&|$)/.exec(m[1]); s.roomCount = k ? +k[1] : 0; return s;
+    },
+    /** 이 기기 표시(뜻 없는 글자). 같은 기기가 두 번 세어지지 않게만 써요 */
+    dev: function () {
+      var L = root.localStorage, d = ''; try { d = L.getItem('jm.dev') || ''; } catch (e) {}
+      if (!/^[a-z0-9]{20}$/.test(d)) { d = ''; while (d.length < 20) d += Math.random().toString(36).slice(2); d = d.slice(0, 20); try { L.setItem('jm.dev', d); } catch (e) {} }
+      return d;
+    },
+    /** 저장 소식 보내기. 같은 내용은 한 번만 보내요(예전에 저장한 기기도 상황판을 열면 한 번 보내요). 보냈거나 보낼 것이 없으면 true */
+    tell: function (set, kit, url) {
+      var t = S.report(set, kit), K = 'jm.told.' + S.idOf(set && set.neis), was = ''; try { was = root.localStorage.getItem(K); } catch (e) {}
+      if (!t || !url || was === t || S.quiet()) return Promise.resolve(true);
+      return root.fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'msgFeedback', app: S.APP, kind: 'etc', title: '설정 저장', message: t, school: S.idOf(set.neis), dev: S.dev() }) }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || (!j.ok && j.error !== 'dup')) return false; // dup: 같은 학교의 다른 기기가 방금 똑같이 알렸어요
+        try { root.localStorage.setItem(K, t); } catch (e) {} return true;
+      }).catch(function () { return false; });
+    },
+    APP: '학교설정',
+    /** 통합 관리의 「상황판 열기」(주소에 w=1): 주소에 적힌 그대로 보여 주기만 해요. 이 기기의 설정과 섞거나 저장하지 않고, 이 기기는 관리자 기기로 적어 두어 앞으로도 소식을 보내지 않아요 */
+    view: function (regions, kit) {
+      if (!/[#&]w=1(&|$)/.test(root.location.hash)) return null;
+      try { root.localStorage.setItem('jm.quiet', '1'); } catch (e) {}
+      var s = S.fromLink(root.location.hash, regions, kit); if (s) s.done = true; return s;
+    },
+    quiet: function () { try { return root.localStorage.getItem('jm.quiet') === '1'; } catch (e) { return false; } },
+    /** 상황판을 열었다는 표시(학교 id 와 기기 표시만). 서버는 6시간만 기억해요 */
+    ping: function (set, url) { if (url && set && set.neis && !S.quiet()) root.fetch(url + '?action=ctlGet&school=' + S.idOf(set.neis) + '&dev=' + S.dev(), { mode: 'no-cors', cache: 'no-store' }).catch(function () {}); },
     keep: function (set) { try { root.localStorage.setItem(S.KEY(S.idOf(set.neis)), JSON.stringify(set)); root.localStorage.setItem('jm.open', S.idOf(set.neis)); return true; } catch (e) { return false; } },
     /** 이 기기에 있던 설정 + 주소로 온 설정. 주소가 더 새것일 때만 주소에 적힌 칸을 덮고, 선생님이 정한 나머지 칸(종 시간·마크)은 그대로 둬요 */
     merge: function (saved, link) {

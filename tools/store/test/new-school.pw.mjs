@@ -22,15 +22,16 @@ let bad = 0; const check = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 const b = await chromium.launch(), ROW = { ATPT_OFCDC_SC_CODE: 'D10', ATPT_OFCDC_SC_NM: '대구광역시교육청', SD_SCHUL_CODE: '7000001', SCHUL_NM: '대구지구별초등학교', SCHUL_KND_SC_NM: '초등학교', ORG_RDNMA: '대구광역시 수성구 지구별로 1', LCTN_SC_NM: '대구광역시' };
 const SPS = { ...ROW, ATPT_OFCDC_SC_CODE: 'B10', ATPT_OFCDC_SC_NM: '서울특별시교육청', SD_SCHUL_CODE: '7010520', SCHUL_NM: '서울정애학교', SCHUL_KND_SC_NM: '특수학교', ORG_RDNMA: '서울특별시 강남구 봉은사로81길 16', LCTN_SC_NM: '서울특별시' };
 async function device() { // 기기 한 대. 바깥 요청은 모두 적어 두고 흉내 답만 줘요
-  const c = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: OUT ? 2 : 1, locale: 'ko-KR', serviceWorkers: 'block' }), asked = [];
+  const c = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: OUT ? 2 : 1, locale: 'ko-KR', serviceWorkers: 'block' }), asked = [], told = [];
   await c.route((u) => u.hostname !== 'localhost', (r) => {
     const u = new URL(r.request().url()); asked.push(u);
+    if (u.hostname === 'script.google.com') { const sent = r.request().method() === 'POST' ? JSON.parse(r.request().postData()) : null; if (sent && sent.app === '학교설정') told.push(sent); else if (sent) console.log('     (다른 소식)', sent.app, String(sent.message).slice(0, 200)); return r.fulfill({ json: { ok: true, id: 'F' }, headers: { 'Access-Control-Allow-Origin': '*' } }); }
     if (u.hostname !== 'open.neis.go.kr') return r.abort();
     const ep = u.pathname.split('/').pop(), q = u.searchParams, day = q.get('MLSV_FROM_YMD') || q.get('MLSV_YMD') || q.get('AA_FROM_YMD');
     const rows = ep === 'schoolInfo' ? [/정애/.test(q.get('SCHUL_NM')) ? SPS : ROW] : ep === 'classInfo' ? [{ GRADE: q.get('GRADE') || '1', CLASS_NM: '1' }] : ep === 'mealServiceDietInfo' ? [{ MLSV_YMD: day, MMEAL_SC_CODE: '2', MMEAL_SC_NM: '중식', DDISH_NM: '쌀밥<br/>미역국<br/>배추김치', CAL_INFO: '' }] : [];
     return r.fulfill({ json: rows.length ? { [ep]: [{ head: [{ list_total_count: rows.length }, { RESULT: { CODE: 'INFO-000' } }] }, { row: rows }] } : { RESULT: { CODE: 'INFO-200' } } });
   });
-  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); return { c, p, asked, errs };
+  const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); return { c, p, asked, errs, told };
 }
 const shot = async (p, n) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png') }); } };
 
@@ -39,14 +40,14 @@ const A = await device(), p = A.p;
 await p.goto(url(lab) + '/?mock'); await p.fill('#pin', '246810'); await p.click('#lockGo'); await p.waitForSelector('.lanes');
 await p.goto(url(lab) + '/?mock#/add'); await p.fill('#wQ', '지구별초'); await p.click('#wForm button'); await p.click('.pickrow');
 await p.waitForSelector('#lText'); await shot(p, '1_학교더하기');
-check(await p.locator('a:has-text("바로 시작하기")').count() === 1 && /학교를 만들었어요/.test(await p.innerText('#main')), '학교를 누르면 다른 단추 없이 바로 만들어진다');
+check(await p.locator('a:has-text("상황판 바로 열기")').count() === 1 && /학교를 만들었어요/.test(await p.innerText('#main')), '학교를 누르면 다른 단추 없이 바로 만들어진다');
 check(await p.inputValue('[data-bind=lsido]') === '대구' && await p.inputValue('[data-bind=lgu]') === '수성구', '주소에서 날씨 위치가 저절로 정해진다');
 await p.click('[data-act=lPic][data-v=t3]'); check(await p.locator('#lText').count() === 0, '건물을 바꾸면 옛 주소를 치운다'); await p.click('[data-act=lMake]'); await p.waitForSelector('#lText');
 const text = await p.inputValue('#lText'), link = text.split('\n').pop();
-check(await p.getAttribute('a:has-text("바로 시작하기")', 'href') === link, '「바로 시작하기」와 보낼 글의 주소가 같다');
+check(await p.getAttribute('a:has-text("상황판 바로 열기")', 'href') === link + '&w=1', '「상황판 바로 열기」와 보낼 글의 주소가 같다');
 check(link.startsWith(HOUSE + '#s=D107000001'), '보낼 주소가 나오고 목록에 들어간다');
 await p.goto(url(lab) + '/?mock#/'); await p.waitForSelector('.card.link'); check((await p.locator('.card.link').innerText()).includes('대구지구별초등학교'), '첫 화면에 학교 카드가 생긴다'); await shot(p, '2_학교목록');
-check(await p.locator('.side-school').filter({ hasText: 'sd10' }).count() === 0 && !A.errs.length, '옆 목록은 그대로, 오류 없음 ' + A.errs);
+check(await p.locator('.side-school', { hasText: '지구별초' }).count() === 1 && await p.locator('.side-school', { hasText: 'sd10' }).count() === 0 && !A.errs.length, '왼쪽 학교 목록에도 나온다, 오류 없음 ' + A.errs);
 
 if (PART !== 'school') {
 // ② 그 학교 선생님: 처음 열면 설정부터
@@ -74,7 +75,25 @@ const neis = T.asked.filter((u) => u.hostname === 'open.neis.go.kr'), wx = T.ask
 const eps = [...new Set(neis.map((u) => u.pathname.split('/').pop()))]; console.log('     나이스에 물은 것:', eps.join(', '), '· 날씨:', [...new Set(wx.map((u) => u.hostname))].join(', '));
 check(neis.length && neis.every((u) => u.searchParams.get('SD_SCHUL_CODE') === '7000001' && u.searchParams.get('ATPT_OFCDC_SC_CODE') === 'D10'), '나이스에는 그 학교만 묻는다');
 check(wx.some((u) => /air-quality/.test(u.hostname)) && wx.every((u) => Math.abs(u.searchParams.get('latitude') - 35.8) < 0.2), '날씨·미세먼지는 그 지역으로 묻는다');
-check(!T.asked.some((u) => /script\.google/.test(u.hostname)), '정문 서버에는 아무것도 보내지 않는다'); check(!T.errs.length, '오류 없음 ' + T.errs);
+const all = T.told.map((x) => JSON.stringify(x)).join() + T.asked.filter((u) => /script/.test(u.hostname)).join();
+check(T.told.length === 1 && T.told[0].school === 'sd107000001' && T.asked.some((u) => u.searchParams.get('action') === 'ctlGet' && u.searchParams.get('school') === 'sd107000001'), '저장하면 통합 관리에 한 번 알리고, 상황판을 연 표시를 남긴다');
+check(!decodeURIComponent(all).includes('도움반'), '교실 이름은 보내지 않는다');
+// 예전에 저장한 기기(소식을 보낸 적 없음): 다시 설정하지 않고 상황판만 열어도 알린다
+await t.evaluate(() => localStorage.removeItem('jm.told.sd107000001')); await t.reload(); await t.waitForTimeout(6500); check(T.told.length === 2 && T.told[1].message === T.told[0].message, '이미 저장해 둔 학교도 상황판을 열면 저절로 알린다');
+// 통합 관리에 그 소식이 오면 학교 카드에 나온다
+await p.evaluate((b) => JMHubMock.call(b), { ...T.told[0], school: 'sd107000001' }); await p.goto(url(lab) + '/?mock#/'); await p.reload(); await p.waitForSelector('.card.link:has-text("설정 저장함")'); const cardText = await p.locator('.card.link').innerText(); await shot(p, '8_저장소식');
+check(/1교시 \d+:\d\d, \d교시까지/.test(cardText) && /교실 2곳/.test(cardText), '통합 관리 카드에 저장한 때·종 시간·교실 수가 나온다 ' + JSON.stringify(cardText));
+await p.click('.side-school:has-text("지구별초")'); await p.waitForSelector('.kv'); const manage = await p.innerText('#view'); await shot(p, '9_관리'); check(/저장함/.test(manage) && /1교시\s+09:00 ~ 09:40/.test(manage) && await p.locator('[data-act=lEdit]').count() === 1 && !A.errs.length, '관리 화면에 저장한 종 시간이 나온다 ' + A.errs); await p.goBack(); await p.waitForSelector('.card.link');
+const V = await device(), open = local(await p.locator('.card.link a[target]').getAttribute('href')); await V.p.goto(open); const seen1 = await board(V);
+check(seen1.name === want.name && seen1.bell === '08:40' && seen1.lunch === one.lunch && !/setup/.test(V.p.url()) && await V.p.evaluate(() => !localStorage.getItem('jm.setup.sd107000001')), '통합 관리에서 열면 설정 화면 없이 그 학교가 저장한 상황판이 바로 나온다'); await shot(V.p, '11_관리자가연화면');
+await V.p.goto(local(link) + '&x=1'); await V.p.waitForURL(/setup/); for (let i = 0; i < 5; i++) await V.p.click('#next'); await V.p.click('#save'); await V.p.waitForSelector('#url'); await V.p.waitForTimeout(500);
+check(!V.told.length && !V.asked.some((u) => u.searchParams.get('action') === 'ctlGet'), '관리자 기기에서 설정을 저장해도 학교 것을 덮지 않는다'); await V.p.goto(open); check((await board(V)).bell === '08:40', '관리자 기기에 따로 저장한 것이 있어도 학교 것이 나온다');
+// 목록에서 빼기 → 미리 만들지 않은 학교가 처음 설정을 마치면 저절로 등록. 나이스에 없는 번호는 넣지 않는다
+await p.click('.card.link a:has-text("관리")'); await p.click('#view [data-act=lDel]'); await p.click('#dlgYes'); await p.waitForFunction(() => !document.querySelector('.card.link') && document.querySelector('.lanes')); check(true, '목록에서 뺄 수 있다');
+const say = (b) => p.evaluate((x) => JMHubMock.call(x), b); await say(T.told[0]); await say({ ...T.told[0], school: 'sd107999999', message: T.told[0].message.replace('D107000001', 'D107999999') });
+await p.reload(); await p.waitForFunction(() => /찾지 못한/.test(document.querySelector('#view').innerText)); await p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('jm-hub.mock.db')).set; return d.sd107000001 && /^LAB1 /.test(d.sd107000001.memo); });
+check(await p.evaluate(() => !JSON.parse(localStorage.getItem('jm-hub.mock.db')).set.sd107999999), '미리 안 만든 학교도 저절로 등록되고, 나이스에 없는 번호는 등록되지 않는다'); await shot(p, '10_저절로등록'); check(!A.errs.length, '통합 관리 오류 없음 ' + A.errs);
+check(!T.errs.length, '오류 없음 ' + T.errs);
 
 // 상황판 「시정표 설정」에서 고치면 「학교 설정」에도 적히고, 다시 「학교 설정」에서 고치면 그것이 이긴다
 const frame = () => t.frames().find((x) => x.url().includes('/now/weather/')), first1 = () => frame().evaluate(() => { const B = WEATHER_CONFIG.bell; return B.tables[B.courseTable['초등']][1].from + ' ' + JMBellSet.status(); });
@@ -133,7 +152,7 @@ await u.click('#next'); await u.click('#next'); check(!/교실/.test(await u.inn
 const sps = async (d) => { await d.p.waitForFunction(() => { const f = document.querySelector('iframe'); return f && f.style.visibility === ''; }, null, { timeout: 60000 }); await d.p.waitForTimeout(6000); return d.p.frames().find((x) => x.url().includes('/now/weather/')).evaluate(() => ({ id: JMSchool.id, name: JMSchool.profile.name, short: JMSchool.profile.short, tpl: JMSchool.profile.scene.tpl, courses: JMSchool.profile.courses.length, last: WEATHER_CONFIG.bell.tables.high.at(-1).label, set: !!window.JMFlag && !!JMFlag.rooms && !!(JMFlag.rooms() || []).length, tag: !!document.getElementById('pilotTag'), lat: Math.round(WEATHER_CONFIG.kma.lat * 10) / 10 })); };
 const wantS = JSON.stringify({ id: 'sb107010520', name: '서울정애학교', short: '정애학교', tpl: 'p3', courses: 4, last: '7교시', set: false, tag: false, lat: 37.5 });
 await u.click('text=상황판 보기'); const s1 = JSON.stringify(await sps(U)); check(s1 === wantS, '특수학교 상황판이 정애학교로 열린다 ' + s1); await shot(u, '14_특수학교_상황판');
-const n3 = U.asked.filter((x) => x.hostname === 'open.neis.go.kr'); check(n3.length && n3.every((x) => x.searchParams.get('SD_SCHUL_CODE') === '7010520') && !U.asked.some((x) => /script\.google/.test(x.hostname)) && !U.errs.length, '나이스에는 정애학교만 묻고, 정문 서버에는 안 보내고, 오류 없음 ' + U.errs);
+const n3 = U.asked.filter((x) => x.hostname === 'open.neis.go.kr'); check(n3.length && n3.every((x) => x.searchParams.get('SD_SCHUL_CODE') === '7010520') && U.told.length === 1 && U.told[0].school === 'sb107010520' && /[ &]m=school|&m=school/.test(U.told[0].message) && !U.errs.length, '나이스에는 정애학교만 묻고, 저장 소식은 한 번 보내고, 오류 없음 ' + U.errs);
 const V = await device(); await V.p.goto(second2); check(JSON.stringify(await sps(V)) === wantS, '다른 기기에서 주소만 열면 똑같다');
 }
 await b.close(); [store, lab, home, home2].forEach((s) => { s.close(); s.closeAllConnections(); }); fs.rmSync(TMP, { recursive: true, force: true });

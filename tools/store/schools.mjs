@@ -54,7 +54,7 @@ export const HOUSES = [
 ];
 
 /** 여러 학교가 같이 쓰는 집 두 곳: 특수학급들(anyclass) · 특수학교들(anyschool). 주소 뒤 #s=… 로 어느 학교인지 알아서, 학교를 더할 때 올릴 것이 없어요(docs/new-school.md).
- *  진짜 학교가 쓰니까 연습용 답을 쓰지 않고(practice: false), 모두 쓰는 판(now)만 써요. 서버는 아직 연결하지 않아요. */
+ *  진짜 학교가 쓰니까 연습용 답을 쓰지 않고(practice: false), 모두 쓰는 판(now)만 써요. 상황판은 메시지함·원격 서버에 연결하지 않고, 집(house.html·setup.html)만 저장 소식과 연 표시를 통합 관리에 알려요. */
 const PILOT = HOUSES.find((h) => h.id === 'pilotclass'), PILOT_SCHOOL = HOUSES.find((h) => h.id === 'pilotschool');
 HOUSES.push({ ...structuredClone(PILOT), id: 'anyclass', site: 'jigu-class-home', practice: false, open: true, name: '우리 학교 특수학급', short: '우리 학교', boardName: '특수학급 상황판', appShort: '특수학급 상황판',
   address: '', place: '', storagePrefix: 'jm.sch.anyclass:', specialClass: { ...PILOT.specialClass, note: '' } });

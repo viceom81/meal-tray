@@ -53,6 +53,7 @@
     if (atpt && /^[A-Z]\d{2}$/.test(atpt)) q += '&ATPT_OFCDC_SC_CODE=' + atpt;
     return NEIS + '?' + q;
   }
+  function schoolUrl(atpt, code) { return NEIS + '?Type=json&pIndex=1&pSize=5&ATPT_OFCDC_SC_CODE=' + encodeURIComponent(atpt) + '&SD_SCHUL_CODE=' + encodeURIComponent(code); }
   /** 나이스 응답 → { ok, rows:[…], total, error, message } (데이터 없음 = ok + 빈 목록) */
   function parseSchoolInfo(j) {
     if (!j || typeof j !== 'object') return { ok: false, rows: [], total: 0, error: 'shape', message: '나이스 답을 읽지 못했어요.' };
@@ -214,7 +215,7 @@
   return {
     SCHOOL_RE: SCHOOL_RE, ATPT: ATPT, FEATURES: FEATURES, BREAK: BREAK, BELL_KINDS: BELL_KINDS,
     line: line, hm: hm, ymd: ymd, clone: clone,
-    searchUrl: searchUrl, parseSchoolInfo: parseSchoolInfo,
+    searchUrl: searchUrl, schoolUrl: schoolUrl, parseSchoolInfo: parseSchoolInfo,
     featureDefault: featureDefault, featureIds: featureIds, effectiveFeatures: effectiveFeatures, featureMeta: featureMeta,
     checkBell: checkBell, cleanBell: cleanBell, checkOffDays: checkOffDays, cleanOffDays: cleanOffDays, checkNotice: checkNotice,
     buildCtl: buildCtl, describeCtl: describeCtl, ago: ago, seenText: seenText, seenLevel: seenLevel, effectiveBell: effectiveBell, boardUrl: boardUrl, shareUrl: shareUrl
