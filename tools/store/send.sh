@@ -60,12 +60,12 @@ houses() {
     echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
   done
 }
-same() { # 만든 폴더의 파일이 올라가 있는 것과 모두 같은지(_headers 는 주소로 볼 수 없어서 빼요)
+same() { # 만든 폴더의 파일이 올라가 있는 것과 모두 같은지(_ 로 시작하는 파일은 주소로 볼 수 없어서 빼요. _worker.js 가 바뀌면 첫 화면도 바뀌어요)
   local f u
   while read -r f; do
     u=${f#"$1"/}; u=${u%index.html}
     curl -fsS --retry 2 --max-time 20 "$2/$u" 2>/dev/null | cmp -s - "$f" || return 1
-  done < <(find "$1" -type f ! -name _headers)
+  done < <(find "$1" -type f ! -name '_*')
 }
 if [ "$WHAT" = "학교 집 올리기" ]; then houses all; exit 0; fi
 

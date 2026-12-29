@@ -113,8 +113,14 @@ if (mode === 'house') {
   if (c.open) c.servers.msgApiUrl = TELL; // 메시지함도 같은 곳으로(학교 표시를 붙여서)
   const kit = c.practice || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
   const corev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'setup-core.js'))).digest('hex').slice(0, 8); // 규칙이 바뀌면 주소도 바뀌어서 옛 파일과 새 화면이 섞이지 않아요
+  // 앱 설치 정보: 여러 학교가 같이 쓰는 집은 학교마다 다르게(worker.js), 연습용 집은 파일 하나로
+  fs.cpSync(path.join(HERE, 'icons'), path.join(OUT, 'icons'), { recursive: true });
+  const marks = Object.keys(TEMPLATES).filter((k) => TEMPLATES[k].mark && fs.existsSync(path.join(HERE, 'icons', k + '-192.png')));
+  const worker = c.open ? fs.readFileSync(path.join(HERE, 'worker.js'), 'utf8').replace('/*__LOOK__*/null', () => js({ icons: [c.model, ...marks], color: c.theme.accent, bg: c.theme.boardBg })) : '';
+  const appv = worker && crypto.createHash('sha256').update(worker).digest('hex').slice(0, 8); // 만드는 규칙이 바뀌면 첫 화면도 달라져서 send.sh 가 알아봐요
+  if (worker) { write('_worker.js', worker); write('_routes.json', JSON.stringify({ version: 1, include: ['/app.webmanifest'], exclude: [] })); }
   const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
-    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
+    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace('/*__APP__*/null', () => js({ v: appv, icons: marks, base: c.model })).replaceAll('{{model}}', () => c.model).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
   write('index.html', fill('house.html'));
   if (kit) { fs.mkdirSync(path.join(OUT, 'setup')); write('setup/index.html', fill('setup.html')); fs.copyFileSync(path.join(HERE, 'setup-core.js'), path.join(OUT, 'setup-core.js')); }
   write('_headers', [
@@ -130,7 +136,7 @@ if (mode === 'house') {
     '  Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
     ''
   ].join('\n'));
-  write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }] }, null, 2));
+  if (!worker) write('manifest.webmanifest', JSON.stringify({ id: '/', name: c.boardName, short_name: c.short, lang: 'ko', start_url: '/', scope: '/', display: 'standalone', background_color: c.theme.boardBg, theme_color: c.theme.accent, icons: [192, 512].map((n) => ({ src: `icons/${c.model}-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) }, null, 2));
   write('icon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="${c.theme.accent}"/><path d="M28 74L96 26l68 48z" fill="#fff"/><text x="96" y="146" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="64" fill="#fff">${MODELS[c.model].mark}</text></svg>`);
   console.log('학교 집을 만들었어요: ' + c.name + ' → ' + OUT);
   process.exit(0);
@@ -141,6 +147,8 @@ const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.js
 const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /jeongmuni\.png$/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
 // 창고는 정문이 아닌 학교만 써요(guard.js 가 정문을 막아요). 정문만의 말·그림은 원본을 두고 창고로 옮길 때만 바꿔요. 원본이 달라져 못 찾으면 멈춰요.
 const PATCH = {
+  // 「앱 설치」 창: 정문 마크·정문 안내 쪽 대신 그 학교 것으로 통째로 바꿔요
+  'weather/js/app-install.js': [[/^[\s\S]*$/, () => fs.readFileSync(path.join(HERE, 'app-install.js'), 'utf8')]],
   'weather/js/tray-link.js': [["'<span>정이·무니를 누르고", "'<span>「메뉴」를 누르고"]],
   'weather/js/hangul-domains.js': [[/item\('정이', 'school'.*?item\('무니', 'school', \{.*?\}\),/s, ''], [/,\s*item\('서울정문학교', 'school', \{.*?\}\)/s, '']],
   // 처음 설정에서 종 시간을 확인한 학교에는 「시정표 확인하기」를 또 묻지 않아요
