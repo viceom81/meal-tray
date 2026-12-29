@@ -53,7 +53,7 @@ let syn = null; try { new vm.Script(DEPLOY, { filename: 'Code.gs(통합본)' });
 ok(!syn, '통합본 문법 오류 없음' + (syn ? ': ' + syn.message : ''));
 ok(DEPLOY.indexOf('엄지현') < 0 && RULES_TEXT.indexOf('엄지현') < 0, 'Code.gs · rules.json 에 「엄지현」 이름이 없어요');
 const RJ = JSON.parse(RULES_TEXT);
-ok(RJ.version === 4 && RJ.reviewerName === '에이랩 담당', 'rules.json 판 4 · reviewerName 중립 문구(' + RJ.reviewerName + ')');
+ok(RJ.version === 5 && RJ.reviewerName === '에이랩 담당', 'rules.json 판 5 · reviewerName 중립 문구(' + RJ.reviewerName + ')');
 const pre = B.revertAll(DEPLOY);
 ok(pre.indexOf('galLinkProblem_') < 0 && pre.indexOf('galAutoPublishLink_') < 0, '링크 고침을 되돌리면 링크 코드가 모두 사라져요');
 eq(B.applyAll(pre) === DEPLOY, true, '되돌린 글에 고침을 다시 넣으면 통합본과 똑같아요');
@@ -96,10 +96,10 @@ function setup() {
   return E;
 }
 
-section('규칙 판 4 — 항목이 종류별로 나뉘어요');
+section('규칙 판 5 — 항목이 종류별로 나뉘어요');
 {
   const E = setup();
-  ok(E.rules.version === 4 && E.rules.raw === RULES_TEXT && E.rules.hash === sha256(RULES_TEXT), '서버 기본 규칙 = rules.json 글자 그대로(판 4, 해시 같음)');
+  ok(E.rules.version === 5 && E.rules.raw === RULES_TEXT && E.rules.hash === sha256(RULES_TEXT), '서버 기본 규칙 = rules.json 글자 그대로(판 5, 해시 같음)');
   ok(E.mustLink.indexOf('R-link') >= 0 && E.mustLink.indexOf('R-review') < 0 && E.mustLink.indexOf('R-send') < 0, '링크용 꼭 확인 항목: R-link 있음 · R-review·R-send 없음 → ' + E.mustLink.join(','));
   ok(E.mustHtml.indexOf('R-link') < 0 && E.mustHtml.indexOf('R-review') >= 0 && E.mustHtml.indexOf('R-send') >= 0, 'html용 꼭 확인 항목: R-link 없음 · R-review·R-send 있음 → ' + E.mustHtml.join(','));
   eq(vm.runInContext('galRulesValidate_(galDefaultRules_(), null)', E.ctx), null, '기본 규칙은 형식 검사를 통과');
@@ -291,7 +291,7 @@ try {
     ok(x.code === 0 && m && Number(m[2]) === 0, f + ' (통합본): ' + lastLine(x.out) + (x.code ? '\n' + x.out.split('\n').filter(l => /X 실패/.test(l)).slice(0, 6).join('\n') : ''));
   }
   const x = runTest(D2, 'alab-link-server-test.js'), m = /통과 (\d+) · 실패 (\d+)/.exec(x.out);
-  ok(x.code === 0 && m && Number(m[2]) === 0, 'alab-link-server-test.js (링크 고침 15개를 얹은 기본 글, 판 4 규칙): ' + lastLine(x.out) + (x.code ? '\n' + x.out.split('\n').filter(l => /X 실패/.test(l)).slice(0, 6).join('\n') : ''));
+  ok(x.code === 0 && m && Number(m[2]) === 0, 'alab-link-server-test.js (링크 고침 15개를 얹은 기본 글, 판 5 규칙): ' + lastLine(x.out) + (x.code ? '\n' + x.out.split('\n').filter(l => /X 실패/.test(l)).slice(0, 6).join('\n') : ''));
 } finally { fs.rmSync(D1, { recursive: true, force: true }); fs.rmSync(D2, { recursive: true, force: true }); }
 
 console.log('\n통과 ' + pass + ' · 실패 ' + fail);
