@@ -12,8 +12,7 @@ jobs:
         with: { node-version: "22" }
       - run: sudo apt-get install -y -q fonts-nanum >/dev/null; pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
       - run: |
-          git worktree add -q /tmp/base origin/main
-          (cd /tmp/base && timeout 90 python3 hub/test/hub.pw.py /tmp/o1 > /tmp/base.log 2>&1; tail -5 /tmp/base.log) &
-          python3 hub/test/zz5.pw.py zzshots; wait
+          for t in structure health hub zz5; do (timeout 200 python3 hub/test/$t.pw.py /tmp/o-$t > /tmp/$t.log 2>&1; echo "== $t exit $?" >> /tmp/$t.log) & done; wait
+          mkdir zzshots; cp /tmp/o-zz5/*.png zzshots/; tail -n 6 /tmp/*.log > zzshots/log.txt; grep -h FAIL /tmp/*.log >> zzshots/log.txt || true
           git config user.name shots; git config user.email shots@users.noreply.github.com
           git add zzshots && git commit -q -m shots && git push -q
