@@ -1,0 +1,29 @@
+/* 정애학교 학급명패(교실 문 옆에 튀어나온 하얀 판: 두 학생·칠판·책상 그림 + 반 이름). scene.layout.sign 이 있는 학교만 — build.mjs 가 school.js 에 넣어요. 그림: scenes/img/p3/engine/sign.svg */
+html.jm-school-other #classPlate { width: 204px; height: 258px; }
+html.jm-school-other #classPlate .cp-board { border-radius: 20px; }
+html.jm-school-other #classPlate .cp-board::before { content: ""; position: absolute; left: -17px; top: 62px; width: 20px; height: 84px; box-sizing: border-box; border: 3px solid #59626c; border-radius: 4px; background: radial-gradient(circle at 50% 18%, #7b858d 3px, transparent 3.5px), radial-gradient(circle at 50% 82%, #7b858d 3px, transparent 3.5px), #dfe3e4; }
+html.jm-school-other #classPlate .np { height: 100%; aspect-ratio: auto; }
+html.jm-school-other :is(.np, .np-tag) { --np-green: #fff; border-radius: 20px; }
+html.jm-school-other .np::before { width: 100%; height: 100%; box-sizing: border-box; clip-path: none; border: 3px solid #59626c; border-radius: inherit; background: none; }
+html.jm-school-other :is(.np__label, .cp-ask, .cp-tap, .cp-adm-name, .cp-adm-sub) { left: 50% !important; }
+html.jm-school-other .np__label { top: 50%; }
+html.jm-school-other .np-pick::after { color: #1f7a3a !important; }
+html.jm-school-other .np-tag { border-radius: .3em; padding: .2em .5em .24em; box-shadow: inset 0 0 0 .07em #59626c; }
+html.jm-school-other .np-tag::before { display: none; }
+/* 그림이 들어가는 큰 명패: 학교 앞 명패와 반 고르기 창의 미리 보기 */
+html.jm-school-other :is(#classPlate .np, .np.ttu-np-big) { background: #fff url(schools/tpl/p3/engine/sign.svg) 50% 16px / 86% auto no-repeat; }
+html.jm-school-other .np.ttu-np-big { width: 172px; aspect-ratio: 204 / 258; }
+html.jm-school-other :is(#classPlate, .ttu-np-big) .np__label { top: 78%; font-size: 25cqw; }
+html.jm-school-other :is(#classPlate .np, .np.ttu-np-big)[data-len="5"] .np__label { font-size: 21cqw; }
+html.jm-school-other :is(#classPlate .np, .np.ttu-np-big)[data-len="6"] .np__label { font-size: 18cqw; }
+html.jm-school-other #classPlate .np:has(+ .cp-nick) .np__label { top: 73%; }
+html.jm-school-other #classPlate .cp-nick { left: 8px; right: 8px; bottom: 14px; font-size: 20px; }
+html.jm-school-other #classPlate .cp-ask { top: 71%; font-size: 13.5cqw; }
+html.jm-school-other #classPlate .cp-tap { top: 90%; }
+html.jm-school-other #stage:has(.tt-nudge) #classPlate .cp-tap { visibility: hidden; }
+html.jm-school-other #classPlate .cp-adm-name { top: 72%; }
+html.jm-school-other #classPlate .cp-adm-sub { top: 88%; }
+html.jm-school-other #classPlate .nick .cp-adm-name { top: 67%; font-size: 14cqw; }
+html.jm-school-other #classPlate .nick .cp-adm-sub { top: 79%; }
+/* 「명패 이미지 저장」의 그림 파일은 정문 모양뿐이라 숨겨요 */
+html.jm-school-other .cpm-save { display: none; }

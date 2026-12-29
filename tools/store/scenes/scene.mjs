@@ -11,8 +11,8 @@ export const sceneJson = (id) => {
     neon: { pngBox: { x: x - 194, y, w: 388, h: 103 }, textRect: { x: x - 153.5, y: y + 35.5, w: 307, h: 32.3 }, emblemCx: (x + x2) / 2 } // 두 간판이 emblemCx 를 가운데로 마주 봐요
   };
 };
-/** 한 학교만의 그림이면 그 학교 이름(only)과, 그 학교에서 대신할 처음 틀(instead) */
-export const ownPart = (id) => (TEMPLATES[id].only ? { only: TEMPLATES[id].only, instead: TEMPLATES[id].instead } : {});
+/** 한 학교만의 그림이면 그 학교 이름(only)과, 그 학교에서 대신할 처음 틀(instead). 학교 마크(mark)와 학급명패(sign)는 그 학교가 다른 건물을 골라도 나와요(setup-core.js 의 apply) */
+export const ownPart = (id) => (TEMPLATES[id].only ? { only: TEMPLATES[id].only, instead: TEMPLATES[id].instead, ...(TEMPLATES[id].mark ? { mark: { day: dir(id) + 'engine/mark_day.webp', night: dir(id) + 'engine/mark_night.webp' } } : {}), ...(TEMPLATES[id].sign ? { sign: TEMPLATES[id].sign } : {}) } : {});
 // 「에이랩」 문: 그 그림의 입구 유리문 가운데 맨 왼쪽 한 짝 [x, y, 너비](그림 좌표, 아래는 y 842). 우체통은 입구 바로 오른쪽 벽 앞 [x, y].
 const S6 = { door: [450, 686, 86], box: [796, 758] };
 const SPOT = {

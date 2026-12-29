@@ -148,9 +148,11 @@ const PATCH = {
   // 종 시간은 하나: 「학교 설정」(집)과 「시정표 설정」(상황판) 가운데 나중에 고친 것을 써요. 상황판 것이 새것이면 집에 알려서 「학교 설정」에도 적게 해요(house.html)
   'weather/js/school.js': [["try { return Core.cleanBellSet(JSON.parse((ls() && ls().getItem(BELLSET)) || 'null')); }", "try { var b = Core.cleanBellSet(JSON.parse((ls() && ls().getItem(BELLSET)) || 'null')); if (b && base.bell && base.bell.at >= b.at) return null; if (b && W.parent !== W && told !== b.at) { told = b.at; W.parent.postMessage({ type: 'jm-bell-set', set: b }, '*'); } return b; }"], ['function readBellSet() {', 'var told = 0; function readBellSet() {'],
     // 「우리 반」 명패가 노란 깃발인 학교(scene.layout.flag = [왼쪽, 위]): 그 학교에만 깃발 모양을 넣어요
-    ["if (LY.hideGalleryDoor) css +=", () => 'if (LY.flag) css += "\\nhtml.jm-school-other #classPlate{left:" + (+LY.flag[0]) + "px;top:" + (+LY.flag[1]) + "px}" + ' + JSON.stringify('\n' + fs.readFileSync(path.join(HERE, 'flag-plate.css'), 'utf8')) + ';\n        if (LY.hideGalleryDoor) css +=']],
-  // 깃발에는 표지판 그림 대신 글씨로 반 이름을 써요
-  'weather/js/class-plate.js': [['function useImage(src, fallbackHtml, nick) {', "function useImage(src, fallbackHtml, nick) {\n    if (global.JMSchool && JMSchool.get('scene.layout.flag', false)) { if (btn.getAttribute('data-key') !== fallbackHtml) { btn.setAttribute('data-key', fallbackHtml); btn.innerHTML = fallbackHtml; } return; }"]],
+    ["if (LY.hideGalleryDoor) css +=", () => 'if (LY.flag) css += "\\nhtml.jm-school-other #classPlate{left:" + (+LY.flag[0]) + "px;top:" + (+LY.flag[1]) + "px}" + ' + JSON.stringify('\n' + fs.readFileSync(path.join(HERE, 'flag-plate.css'), 'utf8')) + ';\n        if (LY.hideGalleryDoor) css +='],
+    // 학급명패가 따로 있는 학교(scene.layout.sign = [왼쪽, 위] — 정애학교): 그 학교에만 그 모양을 넣어요
+    ["if (LY.hideGalleryDoor) css +=", () => 'if (LY.sign) css += "\\nhtml.jm-school-other #classPlate{left:" + (+LY.sign[0]) + "px;top:" + (+LY.sign[1]) + "px}" + ' + JSON.stringify('\n' + fs.readFileSync(path.join(HERE, 'sign-plate.css'), 'utf8')) + ';\n        if (LY.hideGalleryDoor) css +=']],
+  // 깃발·학급명패에는 정문 표지판 그림 대신 글씨로 반 이름을 써요
+  'weather/js/class-plate.js': [['function useImage(src, fallbackHtml, nick) {', "function useImage(src, fallbackHtml, nick) {\n    if (global.JMSchool && (JMSchool.get('scene.layout.flag', false) || JMSchool.get('scene.layout.sign', false))) { if (btn.getAttribute('data-key') !== fallbackHtml) { btn.setAttribute('data-key', fallbackHtml); btn.innerHTML = fallbackHtml; } return; }"]],
   'weather/js/dayopen.js': [['그 시각에 정이·무니 위', '그 시각에 「메뉴」 위']],
   'timetable/js/sheets.js': [[/\$\{level === 'easy' \? `<img src="\$\{MASCOT\}"[^`]*` : ''\}/, '']],
   // 만든 사람·출처의 「서울정문학교」는 사실이라 그대로 둬요(school.js 가 이 학교 이름으로 바꾸지 못하게 안 보이는 글자를 넣어요)
