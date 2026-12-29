@@ -37,8 +37,8 @@
       "text": "외부 사이트로 정보를 보내는 코드가 없어요.", "detail": "자동 점검에서도 확인해요.", "checks": ["C-ext-script", "C-net", "C-eval", "C-form", "C-frame", "C-nav", "C-parent", "C-obf"] },
     { "id": "R-size", "ic": "📦", "title": "용량·형식", "level": "must",
       "text": "파일 크기는 {maxKB} KB 이하의 HTML 파일 하나예요.", "detail": "그림·소리는 파일 안에 넣어 주세요.", "checks": ["C-size", "C-type"] },
-    { "id": "R-review", "ic": "⏳", "title": "승인·반려", "level": "must",
-      "text": "승인 뒤에 전시관에 등록되고, 반려될 수 있다는 걸 알아요.", "detail": "반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요." },
+    { "id": "R-review", "ic": "⏳", "title": "바로 전시·점검", "level": "must",
+      "text": "올리면 바로 전시되고, 문제가 있으면 전시가 멈추거나 내려갈 수 있다는 걸 알아요.", "detail": "반려되면 이유를 알려 드려요. 고쳐서 다시 올릴 수 있어요." },
     { "id": "R-edit", "ic": "✏", "title": "수정·삭제 요청", "level": "info",
       "text": "수정·삭제는 에이랩 담당 선생님께 직접 말씀해 주세요.", "detail": "고치거나 내리고 싶은 프로그램이 있으면 알려 주세요." }
   ],
