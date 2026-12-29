@@ -102,10 +102,12 @@ if (mode === 'house') {
   if (!c) die('설정 카드가 없는 학교예요: ' + houseId);
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+  const TELL = c.open ? (/suggestBox:\s*\{[^\n]*?msgApiUrl:\s*'(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)'/.exec(fs.readFileSync(path.join(ROOT, 'weather/js/config.js'), 'utf8')) || [])[1] : ''; // 저장 소식을 받을 메시지함 서버(통합 관리와 같은 곳)
+  if (c.open && !TELL) throw new Error('config.js 에서 메시지함 주소를 찾지 못했어요');
   const kit = c.practice || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
   const corev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'setup-core.js'))).digest('hex').slice(0, 8); // 규칙이 바뀌면 주소도 바뀌어서 옛 파일과 새 화면이 섞이지 않아요
   const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
-    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
+    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
   write('index.html', fill('house.html'));
   if (kit) { fs.mkdirSync(path.join(OUT, 'setup')); write('setup/index.html', fill('setup.html')); fs.copyFileSync(path.join(HERE, 'setup-core.js'), path.join(OUT, 'setup-core.js')); }
   write('_headers', [

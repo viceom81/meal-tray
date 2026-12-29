@@ -63,6 +63,7 @@
     if (a === 'msgLogin') { if (String(b.pin) !== PIN) return err('pin', '비밀번호가 맞지 않아요.'); var k = rnd(); d.sess[k] = now() + 30 * 86400000; return { ok: true, atk: k, expires: d.sess[k], days: 30 }; }
     if (a === 'msgLogout') { delete d.sess[String(b.atk)]; return { ok: true }; }
     if (a === 'ctlGet') { var c0 = d.ctl.jeongmun || { rev: 0, at: 0 }; return { ok: true, rev: c0.rev, at: c0.at, c: c0.c || { reloadNonce: null, hardReload: null, sound: { master: null, voice: null, volume: null }, breakWins: {} } }; }
+    if (a === 'msgFeedback') { d.fb.push({ id: 'F' + now() + d.fb.length, t: now(), app: String(b.app), kind: 'etc', title: String(b.title || ''), text: String(b.message).replace(/&/g, '＆'), read: 0, dev: String(b.dev || ''), school: b.school || 'jeongmun' }); d.rev++; return { ok: true, id: 'F' }; }
     if (!admin(d, b.atk)) return err('auth', '관리자 로그인이 필요해요.');
     var only = b.school || '';
     if (a === 'msgAdminList' || a === 'msgAdminPoll') {
