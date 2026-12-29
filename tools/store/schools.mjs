@@ -24,6 +24,7 @@ const base = (id, model, tpl, site, name, short, code, more) => ({
   services: {},
   msgboxSchool: id, msgboxQuiet: true, // 메시지함: 글을 보낸 기기만 하루 몇 번 확인해요(js/msgbox.js). 연습용 학교는 'mock' = 이 브라우저 안에서만 연습(서버에 안 보냄)
   servers: { msgApiUrl: 'mock', statsUrl: '', visitorsUrl: '', controlUrl: '', galleryBase: 'https://viceom81.github.io/jm-gallery/', galleryBackend: '' },
+  trayPhotos: { base: 'photos_shared/', ext: '.webp', names: 'data/shared/photo-names.json', alias: 'data/shared/photo-alias.json' }, // 급식 그림: 새 학교 공용 그림 → 정문 그림 → 비슷한 이름(tools/build-shared-alias.mjs)
   storagePrefix: 'jm.sch.' + id + ':',
   manifest: 'house', // 설치 정보는 학교 집에 있어요
   check: [], ...more
