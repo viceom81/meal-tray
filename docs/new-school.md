@@ -53,11 +53,17 @@
 - 시범학교 두 곳은 연습용이라 글이 서버로 가지 않고 그 브라우저 안에만 남아요.
 - **「에이랩」 문**: 건물 그림마다 입구 유리문 맨 왼쪽 한 짝이에요. 우체통은 입구 오른쪽 벽이에요. 자리는 `tools/store/scenes/scene.mjs` 의 `SPOT` 한 곳에서 고쳐요. 새 그림을 더할 때 `SPOT` 도 꼭 적어요(안 적으면 시험이 빨간불).
 
+## 급식 그림
+
+- 급식판과 식판 학습지는 ① 새 학교 공용 그림(`tray/photos_shared/`) → ② 정문 그림(`photos_food/`) → ③ 비슷한 이름 표(`tray/data/shared/photo-alias.json`) 순서로 찾아요. 이름표 글자는 늘 그 학교 메뉴 이름이에요. 학교를 더해도 따로 할 일이 없어요.
+- 배봉초 급식 사진은 배봉초에서만 써요(2026-12-29 주인이 새로 그리기로 정함). 정문과 배봉초 화면은 이 그림을 읽지 않아요.
+- 그림을 더할 때: 음식만 오린 WebP(긴 변 420px)를 `tray/photos_shared/메뉴이름.webp` 로 넣고, 같이 써도 되는 이름을 `tray/data/shared/photo-alias-manual.json` 에 적은 뒤 `node tools/build-shared-alias.mjs`. 새 학교 메뉴 이름은 `seen-menus.json` 에 더하면 저절로 견줘 봐요.
+
 ## 아직 안 되는 것
 
 - 원격·통계·원격 공지는 꺼져 있어요(정문 서버를 많이 쓰지 않게).
 - 중·고등학교 특수학급은 이 방법으로 못 해요.
 - 방학식처럼 짧은 날의 마지막 교시, 인터넷이 끊겼을 때 열기.
-- 급식 그림은 공용 사진에 있는 메뉴만 나와요.
+- 급식 그림은 모든 메뉴에 있지는 않아요. 자주 나오는 메뉴부터 채워요(아래 「급식 그림」).
 
 시험: `node --test tools/store/test/new-school.test.mjs` · 화면 `node tools/store/test/new-school.pw.mjs [그림 폴더]`

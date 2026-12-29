@@ -90,6 +90,12 @@ if (mode === 'front') {
     '',
     '/next/photos_food/*',
     '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/now/tray/photos_shared/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    '',
+    '/next/tray/photos_shared/*',
+    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
     ''
   ].join('\n'));
   // 이 파일이 있어야 없는 주소가 404 로 답해요. 없으면 클라우드플레어가 첫 화면을 200 으로 내줘서, 브라우저가 그것을 코드 파일로 알고 오래 기억해요
