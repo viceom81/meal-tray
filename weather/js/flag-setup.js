@@ -548,12 +548,13 @@
       var onG = dg === g;
       return '<button type="button" class="fsu-pill' + (onG ? ' fsu-on' : '') + '" data-fsu="g-' + g + '" aria-pressed="' + onG + '" aria-label="' + g + '학년">' + g + '학년</button>';
     }).join('');
-    var clist = dg && f.classesOf ? f.classesOf(dg) : [];
+    var clist = f.classesOf ? f.classesOf(dg || 1).slice() : []; // 학년을 고르기 전에도 불러서 반 목록을 미리 받아 둬요
+    if (s && s.g === dg && clist.indexOf(s.c) < 0) clist.push(s.c); // 이미 정한 반은 목록에 없어도 보여요
     var cBtns = dg
       ? clist.map(function (c) {
           var onB = !!(s && s.g === dg && s.c === c);
           return '<button type="button" class="fsu-pill' + (onB ? ' fsu-on' : '') + '" data-fsu="c-' + c + '" aria-pressed="' + onB + '" aria-label="' + dg + '학년 ' + c + '반">' + c + '반</button>';
-        }).join('')
+        }).join('') + (f.classMore ? f.classMore(dg, function (k) { return 'data-fsu="c' + k + '"'; }, 'fsu-pill') : '')
       : '<span class="fsu-ban-empty">학년을 먼저 골라요</span>';
 
     return '<div class="fsu-body fsu-stu-view">' +
@@ -770,6 +771,11 @@
       render(); return;
     }
 
+    if (k === 'cmore' || k === 'cless') {
+      if (f.classAdd) f.classAdd(st.draftG || (f.stu(r, st.no) || {}).g || 0, k.slice(1));
+      render(); return;
+    }
+
     if (k === 'bandel') {
       if (!r || !f.putStu) return;
       f.putStu(r, st.no, null);
@@ -983,6 +989,9 @@
   }
 
   G.addEventListener('jm-flag-tt', function () { if (root && st && st.tab !== 'student') render(); }); // 시간표를 받으면 종합표에서 빈칸을 빼고 다시 그려요
+  G.addEventListener('jm-class-list', function () { // 나이스 반 목록을 받으면 반 단추를 다시 그려요(별칭을 쓰는 중이면 그대로 두고, 다음에 그릴 때 나와요)
+    if (root && st && st.tab === 'student' && !(D.activeElement && D.activeElement.id === 'fsuNick')) render();
+  });
   G.addEventListener('jm-bell-set', function () { if (root && st) { st.flash = '시정표를 저장했어요'; render(); } });
 
   G.JMFlagSetup = {

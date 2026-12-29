@@ -87,18 +87,19 @@
     ov.className = 'fbd fbd-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '몇 학년 몇 반');
     function b(k, on, t) { return '<button type="button" class="fbd-pill' + (on ? ' fbd-on' : '') + '" data-c="' + k + '" aria-pressed="' + on + '">' + t + '</button>'; }
     function paint() {
-      var L = g ? f.classesOf(g).slice() : [], h = ''; if (s && s.g === g && L.indexOf(c) < 0) L.push(c);
+      var L = f.classesOf(g || 1).slice(), h = ''; if (s && s.g === g && L.indexOf(c) < 0) L.push(c);
       for (var i = 1; i <= 6; i++) h += b('g' + i, g === i, i + '학년');
       h = '<div class="fbd-dl fbd-cls"><header><h3>' + esc(KT.label(o.r, o.no)) + '의 우리 반</h3><span class="fbd-sp"></span><button type="button" class="fbd-pill" data-back data-c="x">닫기</button></header><div class="fbd-cr">' + h + '</div>';
-      if (g) { h += '<div class="fbd-cr">'; L.forEach(function (x) { h += b('c' + x, !!s && s.g === g && c === x, x + '반'); }); h += '</div>'; } else h += '<p>학년을 먼저 골라요.</p>';
+      if (g) { h += '<div class="fbd-cr">'; L.forEach(function (x) { h += b('c' + x, !!s && s.g === g && c === x, x + '반'); }); h += (f.classMore ? f.classMore(g, function (k) { return 'data-c="' + k + '"'; }, 'fbd-pill') : '') + '</div>'; } else h += '<p>학년을 먼저 골라요.</p>';
       ov.innerHTML = h + KT.footClose('data-c="x"') + '</div>';
     }
-    function end() { ov.remove(); D.removeEventListener('keydown', key, true); }
+    function end() { ov.remove(); D.removeEventListener('keydown', key, true); G.removeEventListener('jm-class-list', paint); }
     function key(e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); end(); } }
+    G.addEventListener('jm-class-list', paint);
     ov.addEventListener('click', function (e) {
       if (e.target === ov) { end(); return; }
       var x = e.target.closest('[data-c]'); if (!x) return; var k = x.getAttribute('data-c'), v = +k.slice(1); KT.chime();
-      if (k === 'x') end(); else if (k[0] === 'g') { g = v; paint(); }
+      if (k === 'x') end(); else if (k === 'more' || k === 'less') { f.classAdd(g, k); paint(); } else if (k[0] === 'g') { g = v; paint(); }
       else { f.putStu(o.r, o.no, { g: g, c: v }); try { f.renderStrip(); } catch (er) {} end(); TT.fire(); if (o.done) o.done(); }
     });
     D.addEventListener('keydown', key, true); (D.getElementById('ui') || D.body).appendChild(ov); paint();

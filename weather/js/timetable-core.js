@@ -41,6 +41,7 @@ const K = {
   cls: LS + 'tt.class',
   sharedCourse: LS + 'notices.course',     // 상황판 설정 메뉴 '과정'(notices.js 와 같은 열쇠) — 하나로 맞춰요
   classList: LS + 'tt.classlist',
+  classExtra: LS + 'tt.classextra',        // 선생님이 직접 더한 반 { ay, m: { '초등-1': [8] } }
   week: LS + 'tt.week.',
   ovr: LS + 'tt.ovr.',
   places: LS + 'tt.places.',
@@ -192,13 +193,47 @@ const CLASS_FALLBACK = (SP && SP.classFallback) || (!STRICT && SCHOOL.code === '
 } : { '초등': { 1: [1], 2: [1], 3: [1], 4: [1], 5: [1], 6: [1] } });
 // 전공과: 나이스 classInfo 는 GRADE 7 · 1~4반뿐 → 이름표 팀 가정(확인 필요): 1·2반 = 전공1-1·1-2, 3·4반 = 전공2-1·2-2
 export const JEONGONG_MAP = { 1: [1, 1], 2: [1, 2], 3: [2, 1], 4: [2, 2] };
+/** 나이스 줄 → 반 번호. 열쇠 없이는 앞 5줄만 오고 다음 쪽도 같은 5줄이라(2026-12-29 확인), 모두 몇 반인지(total)를 보고 뒤 번호를 채워요.
+ *  겹친 줄이나 숫자가 아닌 반 이름이 섞였으면 total 이 반 수가 아닐 수 있어서 채우지 않아요. */
+export function classNumbersOf(r) {
+  const nums = [...new Set(r.rows.map((x) => +x.CLASS_NM).filter((n) => n > 0))].sort((a, b) => a - b);
+  if (nums.length && nums.length === r.rows.length) while (nums.length < Math.min(r.total, 40)) nums.push(nums[nums.length - 1] + 1);
+  return nums;
+}
+// 예전에 저장한 목록 가운데 딱 5반인 학년이 있으면 5줄에서 잘린 것일 수 있어서 한 번 새로 받아요(v:2 는 채워 넣은 목록)
+const maybeCut = (c) => c.v !== 2 && Object.values(c.list || {}).some((m) => Object.values(m).some((a) => a.length === 5));
+// ── 선생님이 직접 더한 반(나이스를 못 받았거나 나이스에 아직 없는 반). 이 기기에만, 학년도가 바뀌면 지워져요 ──
+function extras() { const x = lsGet(K.classExtra); return x && x.ay === schoolYear(now()) && x.m ? x.m : {}; }
+const baseList = () => { const c = lsGet(K.classList); return (c && c.list) || CLASS_FALLBACK; };
+const baseNos = (course, grade) => (baseList()[course] || {})[grade] || [];
+/** 직접 더한 반 가운데 나이스 목록에는 없는 가장 큰 번호(없으면 0) — 「더한 8반 빼기」에 써요 */
+export function classExtraLast(course, grade) { const b = baseNos(course, grade); return Math.max(0, ...(extras()[course + '-' + grade] || []).filter((n) => b.indexOf(n) < 0)); }
+/** 다음 번호의 반 하나 더하기 · off 이면 더한 반 가운데 마지막 하나 빼기 */
+export function addClassNo(course, grade, off) {
+  const m = Object.assign({}, extras()), k = course + '-' + grade, L = classNumbersNow(course, grade), last = classExtraLast(course, grade);
+  const a = off ? (m[k] || []).filter((n) => n !== last) : (m[k] || []).concat(Math.min(40, (L[L.length - 1] || 0) + 1));
+  if (a.length) m[k] = a; else delete m[k];
+  lsSet(K.classExtra, Object.keys(m).length ? { ay: schoolYear(now()), m } : null);
+}
+function withExtra(list) { // 나중에 나이스에 같은 반이 생기면 하나로 합쳐져요
+  const m = extras(), out = Object.assign({}, list);
+  Object.keys(m).forEach((k) => {
+    const [c, g] = k.split('-');
+    out[c] = Object.assign({}, out[c], { [g]: [...new Set(((out[c] || {})[g] || []).concat(m[k]))].sort((a, b) => a - b) });
+  });
+  return out;
+}
+/** 지금 아는 반 번호(저장해 둔 나이스 목록 → 없으면 비상 목록) + 직접 더한 반. 인터넷을 부르지 않아요 */
+export function classNumbersNow(course, grade) {
+  return ((withExtra(baseList())[course] || {})[grade] || []).slice();
+}
 /** { 초등: {1:[1,2], …}, 중학: {...}, 고등: {...}, 전공과: {1:[…],2:[…]} , source:'neis'|'cache'|'fallback' } */
 export async function getClassList(opts) {
   const o = opts || {}, d = now(), ay = schoolYear(d);
   const c = lsGet(K.classList);
-  const fresh = c && c.ay === ay && Date.now() - c.at < ttCfg().classListDays * 864e5;
-  if (fresh && !o.force) return Object.assign({ source: 'cache' }, c.list);
-  if (o.cacheOnly || SCHOOL.closed) return Object.assign({ source: c ? 'cache' : 'fallback' }, c ? c.list : CLASS_FALLBACK);
+  const fresh = c && c.ay === ay && Date.now() - c.at < ttCfg().classListDays * 864e5 && !maybeCut(c);
+  if (fresh && !o.force) return Object.assign({ source: 'cache' }, withExtra(c.list));
+  if (o.cacheOnly || SCHOOL.closed) return Object.assign({ source: c ? 'cache' : 'fallback' }, withExtra(c ? c.list : CLASS_FALLBACK));
   try {
     const list = {};
     const jobs = [];
@@ -206,7 +241,7 @@ export async function getClassList(opts) {
       list[ci.id] = {};
       const grades = ci.neisGrade ? [ci.neisGrade] : ci.grades;
       grades.forEach((g) => jobs.push(neis('classInfo', { AY: ay, SCHUL_CRSE_SC_NM: ci.neis, GRADE: g }).then((r) => {
-        const nums = [...new Set(r.rows.map((x) => +x.CLASS_NM).filter((n) => n > 0))].sort((a, b) => a - b);
+        const nums = classNumbersOf(r);
         if (ci.neisGrade) nums.forEach((n) => { const [jg, jn] = JEONGONG_MAP[n] || [1, n]; (list[ci.id][jg] = list[ci.id][jg] || []).push(jn); });
         else list[ci.id][g] = nums;
       })));
@@ -215,11 +250,11 @@ export async function getClassList(opts) {
     const any = Object.values(list).some((m) => Object.values(m).some((a) => a.length));
     if (!any) throw new Error('반 목록이 비었어요');
     Object.keys(CLASS_FALLBACK).forEach((k) => { Object.keys(CLASS_FALLBACK[k]).forEach((g) => { if (!list[k][g] || !list[k][g].length) list[k][g] = CLASS_FALLBACK[k][g]; }); });
-    lsSet(K.classList, { ay, at: Date.now(), list });
-    return Object.assign({ source: 'neis' }, list);
+    lsSet(K.classList, { v: 2, ay, at: Date.now(), list });
+    return Object.assign({ source: 'neis' }, withExtra(list));
   } catch (e) {
     console.warn('[시간표] 반 목록', e);
-    return Object.assign({ source: c ? 'cache' : 'fallback' }, c ? c.list : CLASS_FALLBACK);
+    return Object.assign({ source: c ? 'cache' : 'fallback' }, withExtra(c ? c.list : CLASS_FALLBACK));
   }
 }
 
