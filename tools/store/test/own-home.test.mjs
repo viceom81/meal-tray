@@ -200,6 +200,14 @@ test('원칙 1: 배봉초 새 집은 늘 배봉초이고, 주소에 학교 표�
   for (const k of Object.keys(real)) if (k !== 'manifest') assert.deepEqual(c[k], real[k], k); // 지금 쓰는 설정 그대로
   assert.equal(JSON.parse(rd('baebong', 'manifest.webmanifest')).name, '배봉초 상황판'); assert.deepEqual(fs.readFileSync(path.join(homes.baebong, 'icons/class-192.png')), fs.readFileSync(path.join(ROOT, 'weather/schools/baebong/icon/icon-192.png')));
 });
+test('배봉초 새 집의 학사일정: 하루 한 번 만들어 두는 배봉초 파일을 읽는다(다른 학교 파일은 안 읽는다)', async () => {
+  fresh(); const h = open(BN + '/', rd('baebong')); await wait(); const card = board(h).card, got = []; assert.equal(card.schedule, BO + '/meal-tray/weather/data/schedule/baebong.json');
+  assert.equal(JSON.parse(src('weather/data/schedule/baebong.json')).code, card.code);
+  const W = { name: 'jmhouse:' + JSON.stringify(card), location: { search: '', pathname: '/x/', hash: '', href: STORE + '/x/', origin: STORE }, history: { state: null, replaceState() {} }, localStorage: {}, sessionStorage: {}, navigator: {}, document: { addEventListener() {}, write() {} }, XMLHttpRequest: function () {}, fetch: async (u) => { got.push(u); } };
+  W.parent = W; vm.runInNewContext(src('tools/store/guard.js'), { window: W, URL, URLSearchParams, Response, Date, Promise, TypeError, Error });
+  for (const id of ['baebong', 'jeongmun']) await W.fetch('data/schedule/' + id + '.json');
+  assert.deepEqual(got, [card.schedule, 'data/schedule/jeongmun.json']);
+});
 test('배봉초 이사: 쓰던 설정이 새 집으로 가고, 정문 것은 하나도 안 간다. 옛 주소·짧은 주소·설치한 앱은 새 집으로 간다', async () => {
   const b = usedBaebong(), o = oldBoard(); await wait(); assert.equal(o.gone, ''); assert.equal(o.btn().hidden, false); o.btn().onclick(); await wait(200);
   assert.match(o.btn().textContent, /옮겼어요/); const to = part(BN, STORE); assert.equal(to.ls.getItem(B1 + 'jm-weather.flag.room'), '"통합교육실1"'); assert.equal(to.ls.getItem(B1 + 'jm-weather.flag.students'), SECRET);

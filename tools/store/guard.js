@@ -47,6 +47,9 @@
   var q = new URLSearchParams(W.location.search);
   if (q.get('school') !== card.id) { q.set('school', card.id); W.history.replaceState(W.history.state, '', W.location.pathname + '?' + q.toString() + W.location.hash); }
 
+  // 하루 한 번 만들어 두는 학사일정 파일이 따로 있는 학교(배봉초)는 그 주소에서 받아요. 없거나 늦으면 예전처럼 나이스에서 바로 받아요
+  if (card.schedule) (function () { var f = W.fetch.bind(W), at = 'data/schedule/' + card.id + '.json'; W.fetch = function (x, o) { return f(x === at ? card.schedule : x, o); }; })();
+
   // ② 연습용 학교: 바깥 요청
   //    학교 설정 창에서 학교를 골랐으면(realNeis) 급식·시간표·학사일정만 나이스에서 진짜로 받아요. 교실 서버는 그래도 막아요.
   if (card.practice) (function () {

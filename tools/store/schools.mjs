@@ -88,7 +88,7 @@ for (const row of process.env.JM_OWN ? JSON.parse(process.env.JM_OWN) : OWN) HOU
 const BAEBONG = '';
 export const baebong = (mode, url, from) => {
   const c = JSON.parse(fs.readFileSync(new URL('../../weather/schools/baebong.json', import.meta.url), 'utf8')), test1 = mode === 'practice';
-  return { ...c, home: true, model: 'class', modelLabel: MODELS.class.label, site: 'jigu-class-baebong', url, manifest: 'house', iconDir: 'weather/schools/baebong/icon', og: 'weather/schools/baebong/img/og-share.jpg',
+  return { ...c, home: true, model: 'class', modelLabel: MODELS.class.label, site: 'jigu-class-baebong', url, manifest: 'house', schedule: 'https://viceom81.github.io/meal-tray/weather/data/schedule/baebong.json', iconDir: 'weather/schools/baebong/icon', og: 'weather/schools/baebong/img/og-share.jpg',
     ...(test1 ? { practice: true, realNeis: true, msgboxQuiet: true, features: { ...c.features, remote: false }, servers: { ...c.servers, msgApiUrl: 'mock' } } : { practice: false }),
     from: 'github', fromUrl: from || 'https://viceom81.github.io', moves: 'baebong' };
 };
