@@ -15,6 +15,13 @@ test('화면이 부르는 파일이 모두 새 집 안에 있어요', () => {
   const shell = [...read('sw.js').match(/var SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((u) => u !== './');
   for (const u of [...refs, ...shell]) assert.ok(fs.existsSync(path.join(OUT, path.posix.join('/', u.split('?')[0]))), u);
 });
+test('에이랩 관리 창이 부르는 파일도 새 집 안에 있고, 상황판 파일 내용으로 판 번호가 붙어요', () => {
+  const html = read('alab/index.html'), refs = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map((m) => m[1]);
+  assert.ok(refs.length >= 8);
+  for (const u of refs) assert.ok(fs.existsSync(path.join(OUT, path.posix.join('/alab', u.split('?')[0]))), u);
+  assert.match(html, /gallery-admin\.js\?v=[0-9a-f]{12}"/);
+  assert.ok(fs.existsSync(path.join(OUT, 'weather/js/gallery-manage.js')) && fs.existsSync(path.join(OUT, 'weather/css/gallery-manage.css'))); // 「고치기」를 누를 때 불러와요
+});
 test('설치 구역은 이 집뿐이고 정문 상황판을 가리키지 않아요', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([m.scope, m.id], ['./', './']);
