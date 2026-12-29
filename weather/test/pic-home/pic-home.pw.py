@@ -46,7 +46,7 @@ def look(pg, name, mode, need=3, home=True):
 def errs(pg):
     e = []; pg.on('pageerror', lambda x: e.append(str(x))); return e
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(channel=os.environ.get('PW_CHANNEL') or None)
     for mode in (['ok'] if LIVE else ['ok', 'nopics', 'blocked']):
         for school, base, q in [('정문', 'http://wt.test/meal-tray/', ''), ('배봉초', 'http://wt.test/meal-tray/', '&school=baebong'), ('새 학교', 'http://st.test/now/', '')]:
             tag = {'정문': 'jm', '배봉초': 'bb', '새 학교': 'new'}[school]; store = school == '새 학교'; c = ctx(b, mode, store)
