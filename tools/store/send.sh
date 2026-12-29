@@ -48,13 +48,14 @@ fi
 project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 
-# 학교 집: 올라가 있는 것과 다를 때만 올려요. houses <all|next|now>
+# 학교 집: 올라가 있는 것과 다를 때만 올려요. houses <all|next|now|now-school>. 새 주소로 옮길 집(from)을 먼저 올려요 — 새 집이 열리기 전에 옛 집이 그리로 보내지 않게
 houses() {
   local h id rest site ring
-  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log(m.HOUSES.map(h=>h.id+':'+h.site+':'+(m.RINGS[h.id]||'now')).join(' ')))"); do
+  for h in $(node -e "import('./tools/store/schools.mjs').then(m=>console.log([...m.HOUSES].sort((a,b)=>!!b.from-!!a.from).map(h=>h.id+':'+h.site+':'+m.RINGS[h.id]).join(' ')))"); do
     id=${h%%:*}; rest=${h#*:}; site=${rest%%:*}; ring=${rest#*:}
     [ "$1" = all ] || [ "$ring" = "$1" ] || continue
     project "$site"
+    [ "$HOST" = "$site.pages.dev" ] || { echo "::error::$site 주소를 다른 사람이 쓰고 있어요($HOST). tools/store/schools.mjs 에서 이름을 바꿔 주세요."; exit 1; }
     node tools/store/build.mjs house "$id" "$WORK/$id" --store "$STORE_URL"
     if [ "$1" != all ] && same "$WORK/$id" "https://$HOST"; then echo "$id: 학교 집은 그대로예요"; else upload "$WORK/$id" "$site"; fi
     echo "- $id: https://$HOST" >> "$GITHUB_STEP_SUMMARY"
@@ -72,10 +73,12 @@ if [ "$WHAT" = "학교 집 올리기" ]; then houses all; exit 0; fi
 # 지금 창고에 어떤 판이 있는지는 창고의 version.json 이 알려 줘요. 못 읽으면 멈춰요(모르는 채로 덮어쓰지 않아요).
 if [ "$FRESH" = true ]; then
   [ "$WHAT" = "시범에 보내기" ] || { echo "::error::창고가 비어 있어요. 먼저 시범에 보내 주세요."; exit 1; }
-  NOW=$GITHUB_SHA; NEXT=$GITHUB_SHA; PREV=$GITHUB_SHA
+  NOW=$GITHUB_SHA; NEXT=$GITHUB_SHA; PREV=$GITHUB_SHA; NOW_S=$GITHUB_SHA; PREV_S=$GITHUB_SHA
 else
   V=$(curl -fsS --retry 5 --retry-all-errors "$STORE_URL/version.json?$GITHUB_RUN_ID")
   NOW=$(jq -er .now <<<"$V"); NEXT=$(jq -er .next <<<"$V"); PREV=$(jq -er .prev <<<"$V")
+  NOW_S=$(jq -er '.nowSchool // .now' <<<"$V"); PREV_S=$(jq -er '.prevSchool // .prev' <<<"$V") # 갈래를 나누기 전 창고에는 없어서 그때 것을 이어받아요
+  CLASS=true; SCHOOL=true; case "$WHAT" in 특수학급*) SCHOOL=false ;; 특수학교*) CLASS=false ;; esac
   if [ "$WHAT" = "시범에 저절로 보내기" ]; then # 합치기 전에 미리 보라고 올려 둔 판은 덮지 않아요. 그 작업이 합쳐지면 그때 저절로 맞춰져요
     HOW=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$NEXT" --jq .status)
     case "$HOW" in
@@ -85,8 +88,16 @@ else
   fi
   case "$WHAT" in
     "시범에 보내기") NEXT=$GITHUB_SHA ;;
-    "모두에게 보내기") [ "$NOW" = "$NEXT" ] && { echo "::error::시범과 모두 쓰는 판이 이미 같아요."; exit 1; }; PREV=$NOW; NOW=$NEXT ;;
-    "모두를 이전 판으로 되돌리기") [ "$NOW" = "$PREV" ] && { echo "::error::되돌릴 이전 판이 없어요."; exit 1; }; NOW=$PREV ;;
+    "모두에게 보내기"|"특수학교에만 보내기"|"특수학급에만 보내기") # 고른 갈래만 시범 판으로. 이미 같은 갈래는 그대로 둬요(되돌릴 판을 잃지 않게)
+      DID=false
+      if $CLASS && [ "$NOW" != "$NEXT" ]; then PREV=$NOW; NOW=$NEXT; DID=true; fi
+      if $SCHOOL && [ "$NOW_S" != "$NEXT" ]; then PREV_S=$NOW_S; NOW_S=$NEXT; DID=true; fi
+      $DID || { echo "::error::고른 학교들은 이미 시범과 같은 판이에요."; exit 1; } ;;
+    *"이전 판으로 되돌리기")
+      DID=false
+      if $CLASS && [ "$NOW" != "$PREV" ]; then NOW=$PREV; DID=true; fi
+      if $SCHOOL && [ "$NOW_S" != "$PREV_S" ]; then NOW_S=$PREV_S; DID=true; fi
+      $DID || { echo "::error::되돌릴 이전 판이 없어요."; exit 1; } ;;
     *) echo "::error::모르는 일이에요: $WHAT"; exit 1 ;;
   esac
 fi
@@ -96,10 +107,14 @@ make() { # 커밋 → 창고 한 판
   node "$WORK/src-$1/tools/store/build.mjs" program "$WORK/site/$2" --label "${1:0:7}"
 }
 make "$NOW" now
+make "$NOW_S" now-school
 make "$NEXT" next
-node tools/store/build.mjs front "$WORK/site" --now "$NOW" --next "$NEXT" --prev "$PREV"
+node tools/store/build.mjs front "$WORK/site" --now "$NOW" --next "$NEXT" --prev "$PREV" --now-school "$NOW_S" --prev-school "$PREV_S"
 upload "$WORK/site" "$STORE"
-node tools/store/check-live.mjs "$STORE_URL" --now "$NOW" --next "$NEXT" # 올라간 주소를 진짜로 열어 봐요. 안 맞으면 빨간불
+node tools/store/check-live.mjs "$STORE_URL" --now "$NOW" --next "$NEXT" --now-school "$NOW_S" # 올라간 주소를 진짜로 열어 봐요. 안 맞으면 빨간불
 [ "$WHAT" = "시범에 보내기" ] && houses next
-[ "$WHAT" = "모두에게 보내기" ] && houses now # 여러 특수학급이 같이 쓰는 집도 달라졌으면 같이 올려요
-echo "- 창고: $STORE_URL · 모두 ${NOW:0:7} · 시범 ${NEXT:0:7}" >> "$GITHUB_STEP_SUMMARY"
+if [[ "$WHAT" = *"에게 보내기" || "$WHAT" = *"에만 보내기" ]]; then # 보낸 갈래의 집도 달라졌으면 같이 올려요
+  if $CLASS; then houses now; fi
+  if $SCHOOL; then houses now-school; fi
+fi
+echo "- 창고: $STORE_URL · 특수학급 ${NOW:0:7} · 특수학교 ${NOW_S:0:7} · 시범 ${NEXT:0:7}" >> "$GITHUB_STEP_SUMMARY"

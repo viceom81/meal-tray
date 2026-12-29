@@ -35,7 +35,7 @@ test('특수학교는 시범 특수학교를 바탕으로, 집과 주소 표시�
   const s = { v: 1, model: 'school', neis: { atpt: 'D10', code: '7000009', name: '대구지구학교' }, name: J.shortName('대구지구학교'), place: a.place, tpl: 't1', at: 100, bells: [J.bell('low', [], { after: 3 }), J.bell('high', [], { n: 7 })], bellAt: 1798000000123, done: true };
   const link = J.toLink(s, KIT); assert.match(link, /&m=school&/); assert.ok(!/m=school/.test(J.toLink(a, KIT))); assert.deepEqual(J.fromLink('#' + link, REG, KIT), J.clean(s, KIT));
   const x = J.apply(SCHOOL, J.fromLink(link, REG, KIT), KIT), pilot = HOUSES.find((h) => h.id === 'pilotschool');
-  assert.deepEqual([x.id, x.name, x.short, x.boardName, x.level, x.model, x.specialClass, x.practice, x.realNeis, RINGS[SCHOOL.id]], ['sd107000009', '대구지구학교', '지구학교', '지구학교 상황판', 'sps', 'school', undefined, false, true, 'now']);
+  assert.deepEqual([x.id, x.name, x.short, x.boardName, x.level, x.model, x.specialClass, x.practice, x.realNeis, RINGS[SCHOOL.id]], ['sd107000009', '대구지구학교', '지구학교', '지구학교 상황판', 'sps', 'school', undefined, false, true, 'now-school']);
   assert.deepEqual([x.features, x.courses, x.classFallback, x.bell.courseTable], [pilot.features, pilot.courses, pilot.classFallback, pilot.bell.courseTable]);
   assert.deepEqual([x.bell.tables.high.at(-1).label, x.bell.dayLast.high[1], x.bell.checked], ['7교시', 7, true]);
   assert.ok(!/시범|연습/.test(JSON.stringify(x)));

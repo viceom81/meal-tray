@@ -8,6 +8,7 @@
  *             after:점심이 몇 교시 뒤(0=없음), lunch:점심 분, pre·post:점심 앞뒤 쉬는 분, last:{1:월,…,5:금 마지막 교시} }
  *             옛 모양 bell:{low,high} 와 옛 주소(l=·h=)는 읽을 때 저절로 이 모양으로 바꿔요.
  * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 특수학교는 m=school 이 붙고 집도 달라요.
+ * 학교마다 따로 있는 집(card.fixed = 그 학교의 주소 뒤 글): 그 학교로만 열려요. 다른 학교 주소가 붙어 와도 열지 않아요(docs/school-own-home.md 원칙 1).
  * 저장 소식(report): 여러 학교가 같이 쓰는 집에서 저장하면 통합 관리에 알려요. 학교·날씨 위치·건물·종 시간·교실 수·저장한 때만 가고, 교실 이름·손으로 적은 이름·마크·학생 정보는 안 가요.
  */
 (function (root) {
@@ -197,14 +198,30 @@
       return S.clean({ v: 1, model: q.get('m') === 'school' ? 'school' : null, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bells: q.get('g') ? q.get('g').split('~').map(bell) : null, bell: { low: old(q.get('l')), high: old(q.get('h')) }, bellAt: parseInt(q.get('b') || '', 36) || 0,
         room: q.get('c'), rooms: (q.get('r') || '').split('~'), done: q.get('d') === '1', at: parseInt(q.get('v'), 36) || 0 }, kit);
     },
-    /** 여러 학교가 같이 쓰는 집: 주소(#s=…)와 이 기기의 값을 합쳐 지금 학교의 설정을 정하고, 이 기기에 적어 둬요. 학교마다 칸이 따로예요 */
+    /** 주소(#s=…)와 이 기기의 값을 합쳐 지금 학교의 설정을 정하고, 이 기기에 적어 둬요. 학교마다 칸이 따로예요.
+     *  어느 학교인지 하나로 정할 수 없으면 마지막에 연 학교로 짐작하지 않고 물어봐요 → { ask: [이 기기에 있는 학교 설정…] }
+     *  학교마다 따로 있는 집에 다른 학교 주소가 붙어 오면 열지 않아요 → { other: 그 학교 이름, own: 이 집 학교 이름 } */
     current: function (card, regions, kit) {
-      var L = root.localStorage, AT = 'jm.open', read = function (id) { try { return S.clean(JSON.parse(L.getItem(S.KEY(id))), kit); } catch (e) { return null; } };
-      var link = S.fromLink(root.location.hash, regions, kit), id = ''; try { id = link ? S.idOf(link.neis) : L.getItem(AT) || ''; } catch (e) {}
-      var set = S.merge(id ? read(id) : null, link);
-      if (link && S.keep(set)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
+      var L = root.localStorage, read = function (id) { try { return S.clean(JSON.parse(L.getItem(S.KEY(id))), kit); } catch (e) { return null; } };
+      var link = S.fromLink(root.location.hash, regions, kit), put = function (h) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search + h); } catch (e) {} }, set;
+      if (card.fixed) {
+        var own = S.fromLink(card.fixed, regions, kit), me = own && S.idOf(own.neis); if (!own) return null;
+        if (link && S.idOf(link.neis) !== me) return { other: link.neis.name, own: own.neis.name };
+        set = read(me); if (!set || S.idOf(set.neis) !== me) set = own; set = S.merge(set, link); if (link && S.keep(set)) put(''); return set;
+      }
+      if (!link) { var here = S.here(kit); if (here.length > 1) return { ask: here }; set = here[0] || null; }
+      else { set = read(S.idOf(link.neis)); set = S.merge(set && S.idOf(set.neis) === S.idOf(link.neis) ? set : null, link); if (!S.keep(set)) return set; } // 저장을 막은 브라우저면 받은 주소를 그대로 둬요
+      if (set) put('#' + S.tag(set, kit)); // 주소에 늘 학교를 남겨요. 즐겨찾기를 하거나 주소를 복사해도 다른 학교로 열리지 않게
       return set;
     },
+    /** 이 기기에 설정이 있는 학교들(여러 학교가 같이 쓰는 집) */
+    here: function (kit) {
+      var out = [], L; try { L = root.localStorage; for (var i = 0; i < L.length; i++) { var k = L.key(i), s = /^jm\.setup\.s[a-z]\d{9}$/.test(k) && S.clean(JSON.parse(L.getItem(k)), kit); if (s && s.neis && S.KEY(S.idOf(s.neis)) === k) out.push(s); } } catch (e) {}
+      if (out.some(function (s) { return s.done; })) out = out.filter(function (s) { return s.done; }); // 처음 설정을 마친 학교가 있으면 그 학교들만
+      return out.sort(function (a, b) { return a.neis.name < b.neis.name ? -1 : 1; });
+    },
+    /** 주소에 남기는 학교 이름표: 어느 학교·건물·날씨 위치인지만. 종 시간·교실 이름은 안 넣어요 */
+    tag: function (set, kit) { return S.toLink({ v: 1, model: set.model, tpl: set.tpl, neis: set.neis, place: set.place }, kit); },
     /** 저장 소식 글. 사람이 읽는 첫 줄 + 통합 관리가 읽는 LABSET 줄. 아직 저장하지 않았으면 '' */
     report: function (set, kit) {
       var s = S.clean(set, kit); if (!s || !s.neis || !s.done) return '';
@@ -241,7 +258,7 @@
     quiet: function () { try { return root.localStorage.getItem('jm.quiet') === '1'; } catch (e) { return false; } },
     /** 상황판을 열었다는 표시(학교 id 와 기기 표시만). 서버는 6시간만 기억해요 */
     ping: function (set, url) { if (url && set && set.neis && !S.quiet()) root.fetch(url + '?action=ctlGet&school=' + S.idOf(set.neis) + '&dev=' + S.dev(), { mode: 'no-cors', cache: 'no-store' }).catch(function () {}); },
-    keep: function (set) { try { root.localStorage.setItem(S.KEY(S.idOf(set.neis)), JSON.stringify(set)); root.localStorage.setItem('jm.open', S.idOf(set.neis)); return true; } catch (e) { return false; } },
+    keep: function (set) { try { root.localStorage.setItem(S.KEY(S.idOf(set.neis)), JSON.stringify(set)); return true; } catch (e) { return false; } },
     /** 이 기기에 있던 설정 + 주소로 온 설정. 주소가 더 새것일 때만 주소에 적힌 칸을 덮고, 선생님이 정한 나머지 칸(종 시간·마크)은 그대로 둬요 */
     merge: function (saved, link) {
       if (!link) return saved; if (!saved || !saved.neis || S.idOf(saved.neis) !== S.idOf(link.neis)) return link; if (link.at <= (saved.at || 0)) return saved;
