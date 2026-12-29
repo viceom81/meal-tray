@@ -93,6 +93,19 @@ await t('보관 값 6시간 넘으면 쓰지 않고 예시(마지막 수단)', a
   assert.equal(ok6.stale, true);
 });
 
+await t('고장 신고: 한 번 못 받은 것은 안 하고, 1분 뒤에도 못 받으면 신고', async () => {
+  reset(); const sent = []; globalThis.JMSchool = { failSoft: (...a) => sent.push(a) };
+  const at = m => new Date(+NOW + m * 60000), no = async () => { throw new TypeError('x'); };
+  const go = (m, f) => run({ now: at(m), storage: null, fetch: f });
+  const yes = async u => res(isAir(u) ? airJson() : omJson());
+  await go(300, no); assert.equal(sent.length, 0);                          // 처음
+  await go(300.1, no); assert.equal(sent.length, 0);                        // 같은 때 다른 화면이 또 불러도
+  await go(301, yes); await go(302, no); assert.equal(sent.length, 0);      // 받았으면 처음부터
+  await go(303, no); assert.deepEqual(sent, [['weather', 'no-data', ['weather', 'dust']]]);
+  sent.length = 0; await go(400, no); assert.equal(sent.length, 0);         // 잠들었다 깨면 처음부터
+  delete globalThis.JMSchool;
+});
+
 await t('먼지만 실패: 날씨는 새로, 먼지는 3시간 안 보관 값(없으면 정보 없음)', async () => {
   reset(); const st = store();
   const b0 = await run({ storage: st, fetch: async () => { throw new TypeError('x'); } });   // 보관 없음 → 예시
