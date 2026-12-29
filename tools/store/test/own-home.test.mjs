@@ -38,7 +38,7 @@ class Idb {
 const parts = new Map(), part = (top, me) => { const k = top + '|' + me; if (!parts.has(k)) parts.set(k, { ls: new Store(), idb: new Idb() }); return parts.get(k); };
 function open(url, html, { opener = null, parent = null, pages = {} } = {}) {
   const u = new URL(url), hear = [], els = {}, W = { gone: '', frames: [], popups: [] }, top = parent ? parent.top0 : u.origin, box = part(top, u.origin);
-  const el = (tag) => ({ tag, style: {}, hidden: false, textContent: '', children: [], appendChild(x) { this.children.push(x); return x; }, insertBefore(x) { return this.appendChild(x); }, remove() { W.frames = W.frames.filter((f) => f !== this); }, focus() {}, setAttribute() {} });
+  const el = (tag) => ({ tag, style: {}, hidden: false, textContent: '', children: [], appendChild(x) { this.children.push(x); return x; }, insertBefore(x) { return this.appendChild(x); }, remove() { W.frames = W.frames.filter((f) => f !== this); }, focus() {}, setAttribute() {}, getAttribute() { return this.href; } });
   const loc = { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, href: url, reload() { W.gone = 'reload'; }, replace(x) { W.gone = new URL(x, url).href; } };
   Object.assign(W, { top0: top, origin0: u.origin, location: loc, opener, localStorage: box.ls, indexedDB: box.idb, console, URL, URLSearchParams, AbortController, Math, Date, JSON, Promise, Object, Array, Number, String, Error, setTimeout: (f, ms) => { const t = setTimeout(f, ms >= 10000 ? 9e4 : Math.min(ms || 0, 5)); t.unref(); return t; }, clearTimeout, setInterval: () => 0,
     history: { replaceState: (a, b, x) => { const n = new URL(x, loc.href); loc.href = n.href; loc.hash = n.hash; loc.search = n.search; } }, addEventListener: (t, f) => { if (t === 'message') hear.push(f); }, removeEventListener: (t, f) => { const i = hear.indexOf(f); if (i >= 0) hear.splice(i, 1); },
@@ -48,7 +48,8 @@ function open(url, html, { opener = null, parent = null, pages = {} } = {}) {
   W.hear = hear; W.window = W; W.globalThis = W; W.parent = parent ? face(parent, W) : W; if (opener) W.opener = face(opener, W);
   const body = el('body'); body.insertBefore = body.appendChild = (x) => { body.children.push(x); if (x.tag === 'iframe') { W.frames.push(x); if (/move\.html$/.test(x.src)) { const c = open(x.src, fs.readFileSync(path.join(FRONT, 'move.html'), 'utf8'), { parent: W, pages }); x.contentWindow = face(c, W); } } return x; };
   for (const m of html.matchAll(/<(\w+)[^>]*? id="(\w+)"([^>]*)>/g)) { els[m[2]] = el(m[1]); els[m[2]].hidden = /\bhidden\b/.test(m[3]); }
-  W.document = { body, title: '', getElementById: (i) => els[i] || null, createElement: el, querySelector: (q) => (q === 'iframe' ? W.frames.find((f) => /weather/.test(f.src || '')) || null : null) }; W.els = els;
+  const icon = el('link'); W.matchMedia = () => ({ matches: false }); W.navigator = {};
+  W.document = { body, title: '', getElementById: (i) => els[i] || null, createElement: el, head: el('head'), querySelector: (q) => (q === 'iframe' ? W.frames.find((f) => /weather/.test(f.src || '')) || null : q === '[rel=manifest]' ? W.document.head.children.find((x) => x.rel === 'manifest') || null : /apple/.test(q) ? icon : null) }; W.els = els;
   vm.createContext(W);
   const key = Object.entries(homes).find(([id]) => rd(id) === html)?.[0];
   for (const m of html.matchAll(/<script(?: src="([^"?]+)[^"]*")?>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1] ? rd(key, m[1]) : m[2], W);
@@ -72,11 +73,19 @@ test('원칙 1: 한 기기에 두 학교가 있고 주소에 학교가 없으면
   assert.deepEqual(w.els.wait.children.map((b) => b.textContent), ['대구다라초등학교', '대구마바초등학교']); w.els.wait.children[0].onclick(); assert.match(w.gone, /#s=D107000002/);
   fresh(); const one = open(OLD + '/#' + X, rd('anyclass')); finish(one, 'sd107000004'); const app = open(OLD + '/', rd('anyclass')); await wait(); assert.equal(board(app).card.id, 'sd107000004'); // 한 학교만 쓰는 기기(설치한 앱)는 그대로 열려요
 });
+test('설치한 앱: 학교마다 따로 설치되고, 두 학교가 있는 기기에서도 자기 학교로 열린다. 옮긴 뒤에는 새 집으로 간다', async () => {
+  fresh(); finish(open(OLD + '/#' + X, rd('anyclass')), 'sd107000004'); finish(open(OLD + '/#' + B, rd('anyclass')), 'sd107000002');
+  const app = open(OLD + '/?' + X + '&d=1&v=2s', rd('anyclass')); await wait(); assert.equal(board(app).card.id, 'sd107000004');
+  const info = app.document.head.children.find((x) => x.rel === 'manifest').href; assert.match(info, /^app\.webmanifest\?s=D107000004/); assert.ok(!/r=/.test(info));
+  finish(open(OLD + '/#' + A, rd('anyclass')), 'sd107000001'); part(OLD, OLD).ls.setItem('jm.moved.sd107000001', NEW); assert.ok(open(OLD + '/?' + A + '&d=1&v=2s', rd('anyclass')).gone.startsWith(NEW + '/#s=D107000001'));
+  finish(open(NEW + '/#' + A, rd('gana')), 'sd107000001'); const own = open(NEW + '/?' + A + '&d=1&v=2s', rd('gana')); await wait(); assert.equal(board(own).card.id, 'sd107000001'); assert.match(own.document.head.children.find((x) => x.rel === 'manifest').href, /D107000001/);
+  const no = open(NEW + '/?' + B, rd('gana')); await wait(); assert.equal(board(no), undefined); assert.equal(no.document.head.children.length, 0); fresh(); // 다른 학교 주소에서는 앱 설치 정보도 달지 않아요
+});
 test('저장을 막은 브라우저에서는 받은 주소를 줄이지 않는다', () => {
   fresh(); part(OLD, OLD).ls.full = true; const w = open(OLD + '/#' + X + '&d=1&v=2s', rd('anyclass')); assert.equal(w.location.hash, '#' + X + '&d=1&v=2s'); fresh();
 });
 test('원칙 1: 학교마다 자기 집은 그 학교로만 열리고, 다른 학교 주소는 거절한다', async () => {
-  const s = rd('gana'); assert.match(s, /대구가나초등학교/); assert.ok(!/다라초|지구학교/.test(s)); assert.match(rd('gana', 'manifest.webmanifest'), /"name": "가나초 상황판"/); // 설치한 앱 이름도 학교마다
+  const s = rd('gana'); assert.match(s, /대구가나초등학교/); assert.ok(!/다라초|지구학교/.test(s)); assert.ok(fs.existsSync(path.join(homes.gana, '_worker.js')));
   fresh(); const w = open(NEW + '/', s); assert.match(w.gone, /setup/); open(NEW + '/#' + A, s); finish(open(NEW + '/#' + A, s), 'sd107000001');
   const ok = open(NEW + '/', s); await wait(); assert.equal(board(ok).card.id, 'sd107000001'); assert.equal(board(ok).ring, 'now');
   const no = open(NEW + '/#' + B, s); await wait(); assert.equal(board(no), undefined); assert.match(no.els.say.textContent, /대구가나초등학교 상황판이에요.*대구다라초등학교 것/); assert.equal(no.localStorage.getItem('jm.setup.sd107000002'), null);
