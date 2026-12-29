@@ -92,4 +92,4 @@
 - 모양: 문 위 파란 문패 「에이랩」 + 문 가운데 「▶ 눌러요」. 문 전체가 눌려요. 유리문에 빛 한 줄이 7초에 한 번 지나가요(움직임 줄이기·차분한 화면에서는 멈춤).
 - 코드: 모양은 `weather/css/baebong-plate.css` 맨 아래, 동작은 `weather/js/gallery-entry.js`(정문과 같은 코드).
 - 다시 숨기려면 `weather/schools/baebong.js`·`.json` 의 `scene.layout` 에 `"hideGalleryDoor": true` 를 넣어요(하단 메뉴의 「에이랩」은 그대로 있어요).
-- 시범학교는 건물 그림에 이 문이 없어서 메뉴의 「에이랩」으로 열어요.
+- 다른 학교(시범학교·주소로 연결한 학교)는 건물 그림마다 문 자리가 따로 있어요(`docs/new-school.md` 「메시지함과 에이랩」).

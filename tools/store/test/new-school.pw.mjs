@@ -21,11 +21,18 @@ let bad = 0; const check = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m);
 
 const b = await chromium.launch(), ROW = { ATPT_OFCDC_SC_CODE: 'D10', ATPT_OFCDC_SC_NM: '대구광역시교육청', SD_SCHUL_CODE: '7000001', SCHUL_NM: '대구지구별초등학교', SCHUL_KND_SC_NM: '초등학교', ORG_RDNMA: '대구광역시 수성구 지구별로 1', LCTN_SC_NM: '대구광역시' };
 const SPS = { ...ROW, ATPT_OFCDC_SC_CODE: 'B10', ATPT_OFCDC_SC_NM: '서울특별시교육청', SD_SCHUL_CODE: '7010520', SCHUL_NM: '서울정애학교', SCHUL_KND_SC_NM: '특수학교', ORG_RDNMA: '서울특별시 강남구 봉은사로81길 16', LCTN_SC_NM: '서울특별시' };
+const MAIL = { users: {}, msgs: [], asked: [] }; // 메시지함 서버 흉내: 받은 학교 표시를 그대로 돌려주고, 학교마다 따로 둬요
+function mail(b) {
+  if (!b || !/^msg(Hello|Send|Mine)$/.test(b.action)) return null; const k = b.school + '/' + b.token; MAIL.asked.push(b.action + ' ' + b.school);
+  if (b.action === 'msgHello') { MAIL.users[k] = b.name; return { ok: true, school: b.school, name: b.name, kind: b.kind }; }
+  if (b.action === 'msgSend') { if (!MAIL.users[k]) return { ok: false, error: 'nouser' }; MAIL.msgs.push({ k, school: b.school, text: b.text }); return { ok: true, school: b.school, id: 'M' + MAIL.msgs.length }; }
+  return { ok: true, school: b.school, rev: 'r' + MAIL.msgs.length, registered: !!MAIL.users[k], name: MAIL.users[k] || '', msgs: MAIL.msgs.filter((m) => m.k === k).map((m, i) => ({ id: 'M' + i, dir: 'in', t: Date.now(), text: m.text, ack: 0 })) };
+}
 async function device() { // 기기 한 대. 바깥 요청은 모두 적어 두고 흉내 답만 줘요
   const c = await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: OUT ? 2 : 1, locale: 'ko-KR', serviceWorkers: 'block' }), asked = [], told = [];
   await c.route((u) => u.hostname !== 'localhost', (r) => {
     const u = new URL(r.request().url()); asked.push(u);
-    if (u.hostname === 'script.google.com') { const sent = r.request().method() === 'POST' ? JSON.parse(r.request().postData()) : null; if (sent && sent.app === '학교설정') told.push(sent); else if (sent) console.log('     (다른 소식)', sent.app, String(sent.message).slice(0, 200)); return r.fulfill({ json: { ok: true, id: 'F' }, headers: { 'Access-Control-Allow-Origin': '*' } }); }
+    if (u.hostname === 'script.google.com') { const sent = r.request().method() === 'POST' ? JSON.parse(r.request().postData()) : null; if (sent && sent.app === '학교설정') told.push(sent); else if (sent) console.log('     (다른 소식)', sent.app || sent.action, String(sent.title || '').slice(0, 80)); return r.fulfill({ json: mail(sent) || { ok: true, id: 'F' }, headers: { 'Access-Control-Allow-Origin': '*' } }); }
     if (u.hostname !== 'open.neis.go.kr') return r.abort();
     const ep = u.pathname.split('/').pop(), q = u.searchParams, day = q.get('MLSV_FROM_YMD') || q.get('MLSV_YMD') || q.get('AA_FROM_YMD');
     const rows = ep === 'schoolInfo' ? [/정애/.test(q.get('SCHUL_NM')) ? SPS : ROW] : ep === 'classInfo' ? [{ GRADE: q.get('GRADE') || '1', CLASS_NM: '1' }] : ep === 'mealServiceDietInfo' ? [{ MLSV_YMD: day, MMEAL_SC_CODE: '2', MMEAL_SC_NM: '중식', DDISH_NM: '쌀밥<br/>미역국<br/>배추김치', CAL_INFO: '' }] : [];
@@ -94,6 +101,23 @@ const say = (b) => p.evaluate((x) => JMHubMock.call(x), b); await say(T.told[0])
 await p.reload(); await p.waitForFunction(() => /찾지 못한/.test(document.querySelector('#view').innerText)); await p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('jm-hub.mock.db')).set; return d.sd107000001 && /^LAB1 /.test(d.sd107000001.memo); });
 check(await p.evaluate(() => !JSON.parse(localStorage.getItem('jm-hub.mock.db')).set.sd107999999), '미리 안 만든 학교도 저절로 등록되고, 나이스에 없는 번호는 등록되지 않는다'); await shot(p, '10_저절로등록'); check(!A.errs.length, '통합 관리 오류 없음 ' + A.errs);
 check(!T.errs.length, '오류 없음 ' + T.errs);
+
+// 메시지함: 글을 보내기 전에는 서버에 묻지 않고, 보내면 학교 표시가 붙어 통합 관리에 학교 이름으로 보인다
+const fr = () => t.frames().find((x) => x.url().includes('/now/weather/'));
+check(!MAIL.asked.length, '글을 안 보낸 기기는 메시지함 서버에 묻지 않는다 ' + MAIL.asked);
+const spot = await fr().evaluate(() => { const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }, top = (q) => { const [a, b, c, d] = r(q), e = document.elementFromPoint((a + c) / 2, (b + d) / 2); return !!e && !!e.closest(q); }; return { box: top('#sgBox'), door: top('#geEntry .hit') }; });
+check(spot.box && spot.door, '첫 화면에 우체통과 「에이랩」 문이 보이고 눌린다 ' + JSON.stringify(spot));
+await fr().click('#sgBox'); if (await fr().locator('[data-act=toName]:has-text("이름 정하기")').count()) { await fr().click('[data-act=toName]'); await shot(t, '11_메시지함_이름'); await fr().fill('#mbName', '도움반'); await fr().click('[data-act=saveName]'); }
+await fr().waitForSelector('#mbText'); await fr().fill('#mbText', '급식 그림이 안 보여요'); await shot(t, '12_메시지함'); await fr().click('#mbSend'); await fr().waitForFunction(() => /보냈어요/.test(document.querySelector('#mbNote').textContent));
+check(MAIL.msgs.length === 1 && MAIL.msgs[0].school === 'sd107000001' && MAIL.asked.every((x) => / sd107000001$/.test(x)), '보낸 글에 그 학교 표시가 붙는다 ' + JSON.stringify(MAIL.asked));
+MAIL.asked.length = 0; await t.reload(); await board(T); await t.mouse.click(800, 200); await t.waitForTimeout(1500); check(MAIL.asked.join() === 'msgMine sd107000001', '한 번 보낸 기기는 상황판을 열 때 한 번만 확인한다 ' + MAIL.asked);
+await fr().click('#geEntry .hit'); check(await fr().waitForSelector('#galleryOv:not([hidden])', { timeout: 8000 }).then(() => true, () => false), '「에이랩」 문을 누르면 전시관이 열린다'); await shot(t, '13_에이랩'); await t.reload(); await board(T);
+await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('jm-hub.mock.db')), n = Date.now(); d.users.Uq = { name: '도움반', school: 'sd107000001' }; d.msgs.push({ id: 'Mq', uid: 'Uq', dir: 'in', t: n, text: '급식 그림이 안 보여요', school: 'sd107000001' }); localStorage.setItem('jm-hub.mock.db', JSON.stringify(d)); });
+await p.goto(url(lab) + '/?mock#/inbox'); await p.reload(); await p.waitForSelector('.msgs .msg:has-text("급식 그림이")'); await shot(p, '14_통합관리_메시지함');
+check((await p.locator('.msg:has-text("급식 그림이") .tag.sc').first().innerText()).includes('지구별초') && !(await p.innerText('#view')).includes('sd107') && await p.locator('.chip:has-text("지구별초")').count() === 1, '통합 관리에 학교 이름으로 보이고 학교별로 거를 수 있다');
+check(await p.locator('.side-school:has-text("지구별초") .bdg').innerText() === '1', '왼쪽 학교 목록에 안 읽은 수가 나온다(저장 소식은 세지 않는다)');
+await p.click('.side-school:has-text("지구별초")'); await p.waitForSelector('.kv'); await p.waitForSelector('.msg:has-text("급식 그림이")'); check(await p.locator('.msg.un').count() === 1, '학교 「관리」에는 그 학교 글만 나온다');
+await p.click('[data-act=mReply]'); await p.fill('#replyTxt', '고쳤어요'); await shot(p, '15_관리_답장'); await p.click('[data-act=mSend]'); await p.waitForSelector('.msg.out:has-text("고쳤어요")'); check(!await p.locator('.side-school:has-text("지구별초") .bdg').count(), '답장하면 안 읽음이 사라진다');
 
 // 상황판 「시정표 설정」에서 고치면 「학교 설정」에도 적히고, 다시 「학교 설정」에서 고치면 그것이 이긴다
 const frame = () => t.frames().find((x) => x.url().includes('/now/weather/')), first1 = () => frame().evaluate(() => { const B = WEATHER_CONFIG.bell; return B.tables[B.courseTable['초등']][1].from + ' ' + JMBellSet.status(); });

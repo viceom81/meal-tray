@@ -18,11 +18,12 @@ const base = (id, model, tpl, site, name, short, code, more) => ({
   scene: sceneCard(tpl),
   features: {
     weather: true, dust: true, meal: true, tray: true, trayPhotoGen: false, calendar: true, timetable: true, dayopen: true, daily: true,
-    gallery: true, galleryUpload: false, msgbox: false, remote: false, stats: false, visitors: false, jmNews: false, eventBroadcast: false,
+    gallery: true, galleryUpload: false, msgbox: true, remote: false, stats: false, visitors: false, jmNews: false, eventBroadcast: false,
     suggest: false, hangul: true, worksheets: true, mascot: false, busPhrase: false, devnote: false
   },
   services: {},
-  servers: { msgApiUrl: '', statsUrl: '', visitorsUrl: '', controlUrl: '', galleryBase: 'https://viceom81.github.io/jm-gallery/', galleryBackend: '' },
+  msgboxSchool: id, msgboxQuiet: true, // 메시지함: 글을 보낸 기기만 하루 몇 번 확인해요(js/msgbox.js). 연습용 학교는 'mock' = 이 브라우저 안에서만 연습(서버에 안 보냄)
+  servers: { msgApiUrl: 'mock', statsUrl: '', visitorsUrl: '', controlUrl: '', galleryBase: 'https://viceom81.github.io/jm-gallery/', galleryBackend: '' },
   storagePrefix: 'jm.sch.' + id + ':',
   manifest: 'house', // 설치 정보는 학교 집에 있어요
   check: [], ...more
@@ -54,11 +55,12 @@ export const HOUSES = [
 ];
 
 /** 여러 학교가 같이 쓰는 집 두 곳: 특수학급들(anyclass) · 특수학교들(anyschool). 주소 뒤 #s=… 로 어느 학교인지 알아서, 학교를 더할 때 올릴 것이 없어요(docs/new-school.md).
- *  진짜 학교가 쓰니까 연습용 답을 쓰지 않고(practice: false), 모두 쓰는 판(now)만 써요. 상황판은 메시지함·원격 서버에 연결하지 않고, 집(house.html·setup.html)만 저장 소식과 연 표시를 통합 관리에 알려요. */
+ *  진짜 학교가 쓰니까 연습용 답을 쓰지 않고(practice: false), 모두 쓰는 판(now)만 써요. 원격 서버에는 연결하지 않아요. 메시지함은 지구별 LAB 통합 관리로 이어지고, 서버 주소는 build.mjs 가 config.js 에서, 학교 표시(msgboxSchool)는 setup-core.js 가 학교 번호로 넣어요. */
 const PILOT = HOUSES.find((h) => h.id === 'pilotclass'), PILOT_SCHOOL = HOUSES.find((h) => h.id === 'pilotschool');
-HOUSES.push({ ...structuredClone(PILOT), id: 'anyclass', site: 'jigu-class-home', practice: false, open: true, name: '우리 학교 특수학급', short: '우리 학교', boardName: '특수학급 상황판', appShort: '특수학급 상황판',
+const OPEN_SERVERS = { ...PILOT.servers, msgApiUrl: '' };
+HOUSES.push({ ...structuredClone(PILOT), id: 'anyclass', site: 'jigu-class-home', practice: false, open: true, msgboxSchool: '', servers: OPEN_SERVERS, name: '우리 학교 특수학급', short: '우리 학교', boardName: '특수학급 상황판', appShort: '특수학급 상황판',
   address: '', place: '', storagePrefix: 'jm.sch.anyclass:', specialClass: { ...PILOT.specialClass, note: '' } });
-HOUSES.push({ ...structuredClone(PILOT_SCHOOL), id: 'anyschool', site: 'jigu-school-home', practice: false, open: true, name: '우리 학교', short: '우리 학교', boardName: '특수학교 상황판', appShort: '특수학교 상황판',
+HOUSES.push({ ...structuredClone(PILOT_SCHOOL), id: 'anyschool', site: 'jigu-school-home', practice: false, open: true, msgboxSchool: '', servers: OPEN_SERVERS, name: '우리 학교', short: '우리 학교', boardName: '특수학교 상황판', appShort: '특수학교 상황판',
   address: '', place: '', storagePrefix: 'jm.sch.anyschool:' });
 
 /** 학교 → 쓰는 판. 여기를 고쳐 창고를 한 번 올리면 몇 학교만 먼저 새 판을 써요. */

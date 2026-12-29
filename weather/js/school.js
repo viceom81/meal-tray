@@ -241,6 +241,7 @@
         if (!has('suggest')) { cfg.suggestBox.url = ''; cfg.suggestBox.embed = ''; }
         if (!has('msgbox') && !has('suggest')) cfg.suggestBox.enabled = false;
         if (p.msgboxSchool) cfg.suggestBox.school = p.msgboxSchool;
+        if (p.msgboxQuiet) cfg.suggestBox.quiet = true; // 글을 보낸 기기만 하루 몇 번 확인(js/msgbox.js)
       }
       if (cfg.feedback && p.openchatUrl) cfg.feedback.openchatUrl = p.openchatUrl;
       var LY = p.scene && p.scene.layout;
@@ -636,6 +637,8 @@
       var LY = profile.scene && profile.scene.layout;
       if (LY) {
         if (LY.led) css += '\nhtml.jm-scene-school #led{' + (LY.led.left != null ? 'left:' + (+LY.led.left) + 'px;' : '') + (LY.led.top != null ? 'top:' + (+LY.led.top) + 'px;' : '') + (LY.led.width != null ? 'width:' + (+LY.led.width) + 'px;' : '') + '}';
+        // 그림마다 다른 「에이랩」 문 자리(무대 좌표) → css/gallery-entry.css 의 문패·빛·「눌러요」
+        if (LY.alabDoor) { h.classList.add('jm-alab-door'); css += '\n#geEntry{--dx:' + (+LY.alabDoor.x) + 'px;--dy:' + (+LY.alabDoor.y) + 'px;--dw:' + (+LY.alabDoor.w) + 'px;--dh:' + (+LY.alabDoor.h) + 'px}'; }
         if (LY.hideGalleryDoor) css += '\nhtml.jm-school-other #geEntry{display:none!important}'; // 「에이랩」 문 글씨는 정문 그림 전용(에이랩은 메뉴 단추로)
       }
       var st = W.document.createElement('style'); st.id = 'jmSchoolCss'; st.textContent = css;

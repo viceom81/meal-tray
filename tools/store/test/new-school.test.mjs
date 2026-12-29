@@ -26,7 +26,8 @@ test('학교마다 id 와 저장 칸이 다르고, 진짜 자료·모두 쓰는 
   const x = J.apply(CARD, full, KIT), y = J.apply(CARD, school('7000002', '대구지구별초등학교'), KIT);
   assert.deepEqual([x.id, x.storagePrefix, x.name, x.short, x.code, x.atpt, x.airStation], ['sd107000001', 'jm.sch.sd107000001:', '대구지구별초등학교', '지구별초', '7000001', 'D10', '수성구']);
   assert.notEqual(x.storagePrefix, y.storagePrefix); assert.match(x.id, /^[a-z][a-z0-9]{1,23}$/);
-  assert.deepEqual([x.practice, x.features.msgbox, x.features.remote, x.features.stats, RINGS[CARD.id]], [false, false, false, false, 'now']);
+  assert.deepEqual([x.practice, x.features.msgbox, x.msgboxSchool, x.msgboxQuiet, x.features.remote, x.features.stats, RINGS[CARD.id]], [false, true, 'sd107000001', true, false, false, 'now']);
+  assert.deepEqual([CARD.msgboxSchool, y.msgboxSchool], ['', 'sd107000002']); // 학교를 모르면 메시지함을 열지 않고, 학교마다 표시가 달라요
   assert.deepEqual([x.specialClass.rooms, x.bell.courseTable['초등'], x.bell.checked], [['도움반 1', '도움반 2'], 'low', true]);
   assert.ok(!y.bell.checked && !/시범|연습/.test(JSON.stringify(y)));
 });

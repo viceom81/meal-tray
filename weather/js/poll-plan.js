@@ -8,6 +8,7 @@
  *     ⑤ 평일 수업 시간대(classStart~classEnd, 기본 07:30~17:00)에는 classMin(기본 10분)마다 — 교실에서 아무도 만지지 않아도 10분 안에 저절로 반영.
  *     시정표가 없으면 종 시각 대신 수업 시간대 30분 간격. 밤·주말·방학은 slowMin(기본 60분, 0 = 열 때·만질 때만).
  *   에이랩(gallery)은 열 때 + 수업일 galleryTimes(기본 아침·점심·하교 3번).
+ *   조용한 메시지함(msgq, 주소 하나로 연결한 학교들)도 같은 하루 3번이에요(js/msgbox.js).
  *   방문자 수(visit)·반별 통계(stats)·전광판 소식(notices)·개발자 노트 초안(devnote)은 수업 시간대에는 지금 간격, 밤·주말·방학은 60분.
  *   탭이 숨으면(document.hidden) 멈추고(메시지함만 hiddenKeep 60분 — 작업 표시줄 숫자), 다시 보이면 바로 한 번.
  *   mode 'legacy' = 예전처럼(원격 60초·5분, 메시지함 3분 고정). 실패가 이어질 때 늘리는 기존 동작은 각 폴러가 그대로 가져요(fails 를 넘겨 줘요).
@@ -24,7 +25,7 @@
     activeMin: 10, activeSec: 180, slowMin: 60, otherSlowMin: 60,
     galleryTimes: ['08:40', '12:20', '15:10'], hiddenStop: true, hiddenKeep: { msg: 60 }, offDays: []
   };
-  var KIND = { remote: 'bell', msg: 'bell', gallery: 'times', visit: 'interval', stats: 'interval', notices: 'interval', devnote: 'interval' };
+  var KIND = { remote: 'bell', msg: 'bell', gallery: 'times', msgq: 'times', visit: 'interval', stats: 'interval', notices: 'interval', devnote: 'interval' };
   var LOCAL_KEYS = ['mode', 'classStart', 'classEnd', 'classMin', 'slowMin', 'activeSec'];
   var T = { now: null, hidden: null, rand: null }; // 시험용 바꿔 끼우기
   var S = { lastAct: 0, wakes: {}, cache: null };
