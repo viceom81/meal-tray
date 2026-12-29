@@ -7,7 +7,7 @@
  * 종 하나: { id, grades:[1,2](없으면 특수학급 전용), arrive:등교 시각(분, 없으면 null), wait:등교 끝~1교시 사이, start:1교시 시각(분), n:교시 수, len:[교시마다 분], gap:[교시 사이 쉬는 분],
  *             after:점심이 몇 교시 뒤(0=없음), lunch:점심 분, pre·post:점심 앞뒤 쉬는 분, last:{1:월,…,5:금 마지막 교시} }
  *             옛 모양 bell:{low,high} 와 옛 주소(l=·h=)는 읽을 때 저절로 이 모양으로 바꿔요.
- * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요.
+ * 학교 주소(link): 여러 학교가 같이 쓰는 집(card.open)은 주소 뒤 #s=… 로 어느 학교인지 알아요. 특수학교는 m=school 이 붙고 집도 달라요.
  * 저장 소식(report): 여러 학교가 같이 쓰는 집에서 저장하면 통합 관리에 알려요. 학교·날씨 위치·건물·종 시간·교실 수·저장한 때만 가고, 교실 이름·손으로 적은 이름·마크·학생 정보는 안 가요.
  */
 (function (root) {
@@ -175,7 +175,7 @@
     /** 설정 → 주소 뒤에 붙일 글(학교·이름·건물·날씨 위치·종 시간·교실 이름). 마크 그림은 너무 커서 안 들어가요 */
     toLink: function (set, kit) {
       var s = S.clean(set, kit); if (!s || !s.neis) return '';
-      var q = ['s=' + s.neis.atpt + s.neis.code], add = function (k, v) { if (v) q.push(k + '=' + encodeURIComponent(v)); };
+      var q = ['s=' + s.neis.atpt + s.neis.code].concat(s.model === 'school' ? ['m=school'] : []), add = function (k, v) { if (v) q.push(k + '=' + encodeURIComponent(v)); };
       var few = function (a) { return a.length > 1 && a.every(function (x) { return x === a[0]; }) ? 'x' + a[0] : a.join('-'); }; // 모두 같으면 한 번만 적어요
       var bell = function (b) { return [b.id, b.grades.join(''), b.arrive == null ? '' : b.arrive, b.wait, b.start, b.n, few(b.len), few(b.gap), b.after, b.lunch, b.pre, b.post, DAYS.map(function (d) { return b.last[d]; }).join('')].join('.'); };
       add('f', s.neis.name); if (s.name && s.name !== S.shortName(s.neis.name)) add('n', s.name);
@@ -192,7 +192,7 @@
       var few = function (t, n) { var x = /^x(\d+)$/.exec(t); if (!x) return t === '' ? [] : t.split('-').map(Number); var a = []; while (a.length < n) a.push(+x[1]); return a; };
       var bell = function (t) { var b = /^([a-z]\w*)\.([1-6]*)\.(\d*)\.(\d+)\.(\d+)\.([1-8])\.([\dx-]+)\.([\dx-]*)\.(\d)\.(\d+)\.(\d+)\.(\d+)\.(\d{5})$/.exec(t); return b && { id: b[1], grades: b[2].split('').map(Number), arrive: b[3] === '' ? null : +b[3], wait: +b[4], start: +b[5], n: +b[6], len: few(b[7], +b[6]), gap: few(b[8], b[6] - 1), after: +b[9], lunch: +b[10], pre: +b[11], post: +b[12], last: { 1: +b[13][0], 2: +b[13][1], 3: +b[13][2], 4: +b[13][3], 5: +b[13][4] } }; };
       var p = (q.get('p') || '').split('.'), r = has(regions, p[0]) && regions[p[0]].filter(function (x) { return x[0] === p[1]; })[0], f = line(q.get('f'), 40);
-      return S.clean({ v: 1, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bells: q.get('g') ? q.get('g').split('~').map(bell) : null, bell: { low: old(q.get('l')), high: old(q.get('h')) }, bellAt: parseInt(q.get('b') || '', 36) || 0,
+      return S.clean({ v: 1, model: q.get('m') === 'school' ? 'school' : null, tpl: q.get('t'), neis: { atpt: m[1], code: m[2], name: f }, name: q.get('n') || S.shortName(f), place: r ? { sido: p[0], gu: r[0], lat: r[1], lon: r[2] } : null, bells: q.get('g') ? q.get('g').split('~').map(bell) : null, bell: { low: old(q.get('l')), high: old(q.get('h')) }, bellAt: parseInt(q.get('b') || '', 36) || 0,
         room: q.get('c'), rooms: (q.get('r') || '').split('~'), done: q.get('d') === '1', at: parseInt(q.get('v'), 36) || 0 }, kit);
     },
     /** 여러 학교가 같이 쓰는 집: 주소(#s=…)와 이 기기의 값을 합쳐 지금 학교의 설정을 정하고, 이 기기에 적어 둬요. 학교마다 칸이 따로예요 */
@@ -248,7 +248,7 @@
     /** 학교 카드 + 설정 → 상황판에 줄 카드(원본 카드는 그대로) */
     apply: function (card, set, kit) {
       var c = clone(card), s = S.clean(set, kit); if (!s) return c;
-      if (s.model && s.model !== c.model) { delete c.specialClass; Object.assign(c, clone(kit.models[s.model])); }
+      if (s.model && s.model !== c.model && !c.open) { delete c.specialClass; Object.assign(c, clone(kit.models[s.model])); }
       if (s.tpl) c.scene = clone(kit.pics[s.tpl]);
       if (s.mark && c.scene.markAt) c.scene.emblem = { rect: { x: c.scene.markAt[0] - 48, y: c.scene.markAt[1] - 48, w: 96, h: 96 }, tinted: s.mark.day, night: s.mark.night };
       if (s.name) { c.name = c.short = s.name; c.boardName = c.appShort = s.name + ' 상황판'; }
@@ -277,8 +277,8 @@
     },
     /** 이 갈래에 맞는 학교인가: 특수학교용 = 특수학교, 특수학급용 = 초등학교(중·고등은 아직) */
     fits: function (model, kind) { return model === 'school' ? /특수/.test(kind) : /초등/.test(kind); },
-    /** 「지구별초등학교」 → 「지구별초」 */
-    shortName: function (n) { return line(String(n).replace(/초등학교$/, '초').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)(?=..+초$)/, ''), 14); },
+    /** 「지구별초등학교」 → 「지구별초」, 「서울지구학교」 → 「지구학교」 */
+    shortName: function (n) { return line(String(n).replace(/초등학교$/, '초').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종)(?=..+(초|학교)$)/, ''), 14); },
     /** 도로명 주소 → 시·군·구(regions.json). 하나로 못 정하면 null */
     placeOf: function (addr, regions) {
       var t = String(addr || '').split(/\s+/), LONG = { 경상남: '경남', 경상북: '경북', 전라남: '전남', 전라북: '전북', 충청남: '충남', 충청북: '충북' }, a = t[0] || '';
