@@ -117,6 +117,8 @@ const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|
 const PATCH = {
   // 「앱 설치」 창: 정문 마크·정문 안내 쪽 대신 그 학교 것으로 통째로 바꿔요
   'weather/js/app-install.js': [[/^[\s\S]*$/, () => fs.readFileSync(path.join(HERE, 'app-install.js'), 'utf8')]],
+  // 학사일정: 새 학교는 미리 만든 파일이 없어 나이스에 수십 번 나눠 물어요. 그중 한 번 끊겼다고 모두 버리지 않게, 못 받은 것만 2초 뒤 한 번 더 물어요
+  'weather/js/news.js': [["return timeout(fetch(u, { cache: 'no-store' }), 15000).then(", "var ask = function () { return timeout(fetch(u, { cache: 'no-store' }), 15000); };\n    return ask().catch(function () { return new Promise(function (ok) { setTimeout(ok, 2000); }).then(ask); }).then("]],
   'weather/js/tray-link.js': [["'<span>정이·무니를 누르고", "'<span>「메뉴」를 누르고"]],
   'weather/js/hangul-domains.js': [[/item\('정이', 'school'.*?item\('무니', 'school', \{.*?\}\),/s, ''], [/,\s*item\('서울정문학교', 'school', \{.*?\}\)/s, '']],
   // 처음 설정에서 종 시간을 확인한 학교에는 「시정표 확인하기」를 또 묻지 않아요
@@ -182,6 +184,10 @@ function packBoard(dir, v) {
   fs.writeFileSync(file, html);
   return { from, to };
 }
+// 문지기(store.js)만 못 받으면(잠깐 끊긴 인터넷) 뒤의 코드가 「모르는 학교」로 잘못 알고 고장 신고를 보내요(2026-12-29 정애학교). 그 자리에서 한 번 더 받고,
+// 그래도 없으면 나머지를 돌리지 않고 8초 뒤 다시 열어요. data-again 이 있어서 packBoard 가 묶지 않아요
+const again = (at) => `<script data-again>window.JM_HOUSE||document.write('<scr'+'ipt src="${at}?again"></scr'+'ipt>')</script>`
+  + `<script data-again>window.JM_HOUSE||(setTimeout(function(){location.reload()},8000),document.write('<body style="margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#f4f4f2;color:#17263a;font:26px/1.6 sans-serif"><p>인터넷이 잠깐 끊겼어요.<br>다시 열고 있어요…</p><plaintext style="display:none">'))</script>`;
 const drop = (rel) => DROP.some((re) => re.test(rel));
 let html = 0;
 const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')
@@ -196,7 +202,7 @@ function copy(rel) {
   if (!/\.html$/.test(rel)) { fs.copyFileSync(from, to); return; }
   let s = fs.readFileSync(from, 'utf8');
   s = s.replace(/<script src="[^"]*schools\/baebong\.js[^"]*"><\/script>/g, '');
-  const tag = '<script src="' + '../'.repeat(rel.split('/').length - 1) + 'store.js"></script><meta name="robots" content="noindex">';
+  const at = '../'.repeat(rel.split('/').length - 1) + 'store.js', tag = '<script src="' + at + '"></script>' + again(at) + '<meta name="robots" content="noindex">';
   const n = s.replace(/<head[^>]*>\s*(<meta charset[^>]*>)?/i, (m) => m + tag);
   if (n === s) throw new Error('<head> 를 찾지 못했어요: ' + rel);
   fs.writeFileSync(to, n); html++;

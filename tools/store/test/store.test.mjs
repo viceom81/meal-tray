@@ -34,6 +34,16 @@ test('모든 화면에서 문지기가 첫 스크립트이고 배봉초 설정�
     assert.ok(!/schools\/baebong\.js/.test(s), f);
   }
 });
+test('문지기를 못 받으면 한 번 더 받고, 그래도 없으면 나머지를 돌리지 않는다', () => {
+  for (const f of files.filter((f) => f.endsWith('.html'))) {
+    const [one, two] = [...rd('next/' + f).matchAll(/<script data-again>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const go = (code, JM_HOUSE) => { let wrote = '', wait = 0; vm.runInNewContext(code, { window: { JM_HOUSE }, document: { write: (s) => { wrote = s; } }, setTimeout: (fn, ms) => { wait = ms; } }); return [wrote, wait]; };
+    assert.deepEqual([go(one, {}), go(two, {})], [['', 0], ['', 0]], f);
+    assert.equal(path.posix.join(path.posix.dirname(f), /^<script src="([^"]+)"><\/script>$/.exec(go(one)[0])[1]), 'store.js?again', f);
+    assert.ok(/<plaintext/.test(go(two)[0]) && go(two)[1] === 8000, f);
+  }
+});
+test('학사일정: 한 번 끊기면 그것만 다시 묻는다', () => { assert.match(rd('next/weather/js/news.js'), /return ask\(\)\.catch\(/); });
 test('창고에는 관리자 앱·서버 코드·다른 학교 자료·학교 설정 카드가 없다', () => {
   assert.deepEqual(files.filter((f) => /^weather\/(admin|notices-backend|install|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f)), []);
   for (const h of HOUSES) assert.ok(!rd('next/store.js').includes(h.id));
