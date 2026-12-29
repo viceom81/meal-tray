@@ -153,10 +153,11 @@ section('점검표(buildChecklist) · 확인 못 함 처리');
   // 학교 줄 · 단위 줄
   const rows = H.schoolRows(entries, 'jeongmun', H.buildChecklist(ctx), { schools: [{ id: 'baebong', bytes: 7e6, lastCommit: '2026-12-08T01:00:00+09:00' }] });
   eq([rows[1].lastCommit, rows[1].bytes, rows[0].bytes, rows[1].server.mode, rows[1].isDefault, rows[0].isDefault], ['2026-12-08T01:00:00+09:00', 7e6, null, 'shared', false, true], '학교 줄(마지막 배포·크기·서버, 자료 없는 정문은 크기 null)');
-  const u = H.unitRows(readJson('hub/data/units.json'), { units: [{ id: 'alab', repoSizeKB: 5000, siteOk: true, siteHttp: 200 }, { id: 'meal-photos', pathBytes: 31e6 }] });
-  eq([u.length, u[0].status, u[0].size, u[0].siteState, u[1].status, u[1].size, u[1].statusKey], [3, 'ok', 5e6, 'ok', 'ok', 31e6, 'shared'], '단위 줄(에이랩 정상 · 급식 사진 폴더 크기)');
+  const u = H.unitRows(readJson('hub/data/units.json'), { units: [{ id: 'alab', repoSizeKB: 5000, siteOk: true, siteHttp: 200 }, { id: 'board', repoSizeKB: 180000, siteOk: true, pathBytes: 31e6 }] });
+  eq([u.length, u[0].status, u[0].size, u[0].siteState, u[1].status, u[1].size, u[1].statusKey], [3, 'ok', 5e6, 'ok', 'ok', 180e6, 'live'], '단위 줄(에이랩 · 상황판 저장소)'); ok(/급식 사진 .*포함/.test(u[1].sizeNote), '급식 사진 크기는 상황판 저장소 안에 적힘: ' + u[1].sizeNote);
+  eq(H.unitRows(readJson('hub/data/units.json'), { source: { repo: 'viceom81/meal-tray' }, repo: { sizeKB: 1000 }, units: [] })[1].size, 1e6, '옛 점검 자료여도 이 저장소 크기는 나옴');
   eq(H.unitRows(readJson('hub/data/units.json'), null).map((x) => x.status), ['unknown', 'unknown', 'unknown'], '점검 자료가 없으면 단위도 확인 못 함');
-  eq(H.unitRows({ units: [{ id: 'x', name: 'x', repo: '', site: '', status: 'planned' }] }, null)[0].status, 'manual', '계획 단위 = 사람 확인');
+  eq(H.unitRows({ units: [{ id: 'x', name: 'x', repo: '', site: '', status: 'planned' }, { id: 'y', name: 'y', repo: '', site: '', status: 'shared' }] }, null), [], '계획이거나 다른 곳 안에 든 것은 목록에 안 나옴');
   eq(H.unitRows({ units: [{ id: 'a', name: 'a', repo: 'o/r', site: 'https://o.github.io/r/', status: 'live' }] }, { units: [{ id: 'a', repoSizeKB: 1, siteOk: false, siteHttp: 404 }] })[0].status, 'warn', '운영 중인데 사이트가 응답 없음 → 주의');
   eq(H.unitRows(null, null), [], '단위 파일이 없어도 안 죽음');
 }
@@ -169,7 +170,7 @@ section('설정·단위 파일 모양');
   ok(cfg.protect.every((p) => fs.existsSync(path.join(ROOT, p))) && cfg.protect.every((p) => !p.startsWith('hub/')), '보호 파일이 있고 hub/ 는 보호 대상 아님');
   ok(cfg.tests.every((t) => t.cmd[0] === 'node' && fs.existsSync(path.join(ROOT, t.cmd[1]))), '시험 목록의 파일이 있어요(node 만)');
   ok(un.units.every((u) => /^[a-z][a-z0-9-]{1,23}$/.test(u.id) && ['live', 'planned', 'shared'].includes(u.status) && (!u.repo || /^[\w.-]+\/[\w.-]+$/.test(u.repo)) && (!u.site || /^https:\/\//.test(u.site))), '단위 id·상태·저장소·주소 모양');
-  ok(un.units.some((u) => u.id === 'alab') && un.units.some((u) => /급식/.test(u.name)), '에이랩·급식 사진 단위 등록됨');
+  ok(un.units.some((u) => u.id === 'alab') && un.units.some((u) => u.pathsName === '급식 사진' && u.paths.every((p) => fs.existsSync(path.join(ROOT, p)))) && un.units.every((u) => u.status === 'live' && (u.repo || u.site)), '에이랩·상황판 저장소(급식 사진은 그 안) 등록됨 · 모두 실제로 있는 곳');
   const hj = path.join(ROOT, 'hub/data/health.json');
   if (fs.existsSync(hj)) { const h = JSON.parse(fs.readFileSync(hj, 'utf8')); ok(h.v === 1 && h.repo && Array.isArray(h.folders) && Array.isArray(h.history) && h.history.length >= 1 && h.hashes && Array.isArray(h.tests), 'health.json 모양'); ok(!/ghp_|github_pat_|Bearer |AKfycb|atk|PIN/i.test(fs.readFileSync(hj, 'utf8')), 'health.json 에 키·토큰·서버 주소·PIN 글자 없음'); }
 }

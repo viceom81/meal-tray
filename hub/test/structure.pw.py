@@ -21,7 +21,7 @@ def fake_schools(N):
         sid = 's%03d' % i; p = json.loads(json.dumps(tpl))
         p.update({'id': sid, 'name': '가짜%d초등학교' % i, 'short': '가짜%d' % i, 'storagePrefix': 'jm.sch.%s:' % sid, 'msgboxSchool': sid, 'manifest': 'schools/%s/manifest.webmanifest' % sid})
         p['servers'] = dict(p['servers'], msgApiUrl='https://script.google.com/macros/s/AKfycb%sx/exec' % sid, galleryBase='')
-        p['packs'] = [u for j, u in enumerate(['alab', 'meal-photos'] + ['w%d' % k for k in range(18)]) if (i * 7 + j * 3) % 5 < 2]
+        p['packs'] = [u for j, u in enumerate(['alab', 'board'] + ['w%d' % k for k in range(18)]) if (i * 7 + j * 3) % 5 < 2]
         if i == 12: p['level'] = 'zzz'
         if i == 20: p['storagePrefix'] = 'jm.sch.s021:'
         if i == 21: p['storagePrefix'] = 'jm.sch.s021:'
@@ -58,6 +58,7 @@ def serve(route):
         h['hashes'] = APPROVED['files']
         h['units'] = [x for x in h['units'] if x['id'] != 'store'] + [{'id': 'store', 'siteOk': True, 'siteHttp': 200}]
         h['store'] = {'now': 'a' * 40, 'next': 'b' * 40, 'prev': 'a' * 40, 'nowAt': '2026-12-24T01:05:00Z', 'nextAt': '2026-12-25T05:33:59Z', 'waiting': 3}
+        h['units'] = [x for x in h['units'] if x['id'] != 'board'] + [{'id': 'board', 'repoSizeKB': 180000, 'siteOk': True, 'siteHttp': 200, 'pathBytes': 56000000}]
         for x in h['units']:
             if x['id'] == 'alab': x['siteOk'] = True; x['siteHttp'] = 200   # 수집 환경엔 인터넷이 없어 비어 있던 값(실제 점검에선 채워져요)
         if v == 'mixed':
@@ -73,7 +74,7 @@ def serve(route):
     if u == '/hub/data/units.json' and v == 'many':
         d = json.loads(body)
         for k in range(18):
-            d['units'].append({'id': 'w%d' % k, 'name': '자료창고%d' % k, 'repo': 'viceom81/w%d' % k, 'site': 'https://viceom81.github.io/w%d/' % k, 'status': 'planned' if k == 5 else 'live', 'paths': [], 'linkedBy': []})
+            d['units'].append({'id': 'w%d' % k, 'name': '자료창고%d' % k, 'repo': 'viceom81/w%d' % k, 'site': 'https://viceom81.github.io/w%d/' % k, 'status': 'live', 'paths': [], 'linkedBy': []})
         body = json.dumps(d).encode()
     if v == 'mixed':
         if u == '/weather/js/school.js': body = body + b'\n// changed'
@@ -114,18 +115,18 @@ with sync_playwright() as p:
     enter(pg); open_st(pg)
     t = pg.inner_text('#view')
     check('구조도' in t and '읽기 전용' in t, '제목·읽기 전용')
-    check('정문' in t and '배봉초' in t and '에이랩 갤러리' in t and '급식 사진 보관' in t and '공동 창고' in t and '새 기능 보내기' in t, '학교 2 · 창고 3 · 새 기능 보내기 칸')
+    check('정문' in t and '배봉초' in t and '에이랩 갤러리' in t and '상황판 저장소' in t and '급식 사진 보관' not in t and '준비 중' not in t and '공동 창고' in t and '새 기능 보내기' in t, '학교 2 · 실제로 있는 곳 3 · 새 기능 보내기 칸(계획 칸 없음)')
     check('고장 0' in sumtxt(pg) and '주의 0' in sumtxt(pg) and '정상' in sumtxt(pg), '요약줄: ' + sumtxt(pg))
-    check('섞일 길이 없어요' in t, '학교끼리는 선이 없다는 안내')
-    check(pg.locator('#st-lines path.ln-ok').count() == 3 and pg.locator('#st-lines path.ln').count() == 3, '연결선: 갈래마다 하나 — 에이랩·급식 → 지금 자리 학교 → 서버 = 3')
+    check('겹치는 설정이 없어요' in t and '한 페이지를 같이 써요' in t, '겹치는 설정 없음 · 정문·배봉초가 한 페이지를 같이 쓴다는 안내')
+    check(pg.locator('#st-lines path.ln-ok').count() == 3 and pg.locator('#st-lines path.ln').count() == 3, '연결선: 갈래마다 하나 — 에이랩·상황판 저장소 → 깃허브 페이지 → 서버 = 3')
     check(pg.locator('#st-lines path.ln-bad').count() == 0, '고장 선 없음(정상 장면)')
     check('2곳이 같이 써요' in t and '시범에 아직 안 보낸 변경이 3번' in t, '같이 쓰는 서버 · 새 기능 보내기(판 날짜·남은 변경)')
     check(pg.locator('.nd.sv.st-ok').count() == 1 and pg.locator('.nd.send.st-ok').count() == 1, '서버 칸 정상 · 새 기능 보내기 칸 정상')
     check(not [r for r in REQ if r[0] != 'GET'], '읽기만: GET 이외 요청 없음')
     pg.click('#n-school-jeongmun'); pg.wait_for_timeout(200)
     check(pg.locator('#st-lines path.ln.strong').count() == 3, '학교를 누르면 그 학교가 쓰는 창고·서버로 굵은 선 3개')
-    pg.click('#st-panel [data-k="school:jeongmun:link:meal-photos"]'); pg.wait_for_timeout(200)
-    pn = pg.inner_text('#st-panel'); check('무슨 뜻' in pn and '지금 무엇이' in pn and '어떻게 하면' in pn and '알아내지 못했' not in pn, '칸 누르면 설명 3칸(정문×급식=연결됨)')
+    pg.click('#st-panel [data-k="school:jeongmun:link:board"]'); pg.wait_for_timeout(200)
+    pn = pg.inner_text('#st-panel'); check('무슨 뜻' in pn and '지금 무엇이' in pn and '어떻게 하면' in pn and '알아내지 못했' not in pn, '칸 누르면 설명 3칸(정문×상황판 저장소=연결됨)')
     pg.click('#n-server-srv0'); pg.wait_for_timeout(200)
     check('같은 서버' in pg.inner_text('#st-panel') and pg.locator('#n-school-baebong.rel').count() == 1, '서버 누르면 쓰는 학교 강조 + 설명')
     pg.click('#n-unit-alab'); pg.wait_for_timeout(200)
@@ -182,8 +183,8 @@ with sync_playwright() as p:
     check(m_ and int(m_.group(1)) >= 3 and int(m_.group(2)) >= 2, '요약줄에 고장·주의: ' + s)
     check(pg.locator('#st-lines path.ln-bad').count() == 1, '에이랩 고장 → 에이랩에서 나온 선만 빨강: %d' % pg.locator('#st-lines path.ln-bad').count())
     check(pg.locator('#st-lines .lnb svg.ic-bad').count() == 1, '막힌 선 가운데에 ✕ 표지')
-    check(pg.locator('#st-lines path.ln-warn').count() == 1, '급식 사진 선은 에이랩과 따로 주의 — 고장이 번지지 않음')
-    check(pg.locator('#n-unit-meal-photos.st-warn').count() == 1 and pg.locator('#n-unit-alab.st-bad').count() == 1, '창고마다 따로: 에이랩=고장 · 급식=주의(사진 폴더 경고선)')
+    check(pg.locator('#st-lines path.ln-warn').count() == 1, '상황판 저장소 선은 에이랩과 따로 주의 — 고장이 번지지 않음')
+    check(pg.locator('#n-unit-board.st-warn').count() == 1 and pg.locator('#n-unit-alab.st-bad').count() == 1, '창고마다 따로: 에이랩=고장 · 상황판 저장소=주의(급식 사진 폴더 경고선)')
     check(pg.locator('#n-school-baebong.st-bad').count() == 1 and pg.locator('#n-school-jeongmun.st-bad').count() == 1, '고장 학교 칸 표시')
     check(pg.locator('.jumps .jb').count() >= 3, '문제 칸 바로가기 단추들')
     pg.click('[data-sact=next]'); pg.wait_for_timeout(700)

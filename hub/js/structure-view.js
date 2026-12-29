@@ -3,7 +3,7 @@
  * ------------------------------------------------------------------------------------------------
  * 자료는 「종합 점검」(health-view.js)이 이미 읽어 둔 것을 그대로 써요(새 요청 없음 · 서버 호출 없음 · 쓰기 없음).
  * 상태 계산·매핑표는 structure.js 머리말. 이 파일은 그리기만 해요(외부 CDN·이미지 없음, 모양은 인라인 SVG).
- *  #/structure         구조도: 위(새 기능 보내기·자료 창고) → 학교 갈래(지금 자리·특수학교·특수학급) → 서버. 선은 갈래마다 하나
+ *  #/structure         구조도: 위(새 기능 보내기·자료 창고) → 학교 갈래(깃허브 페이지·특수학교 페이지·특수학급 페이지) → 서버. 선은 갈래마다 하나
  *  #/structure/matrix  연결표: 행=학교, 열=창고, 칸=연결됨(상태 모양)/연결 안 함(빈 칸)/확인 못 함
  * 학교가 늘면: 갈래 안에 칸이 저절로 생기고, 한 화면에 들어오게 칸 크기를 줄여요(fit). 고장·주의는 갈래 맨 앞. 검색·상태 필터 있음.
  */
@@ -71,7 +71,7 @@
   }
   function groupBox(gp, list, m) {
     var all = gp.members.length, bad = list.filter(function (s) { return s.state === 'bad' || s.state === 'warn'; }).length;
-    return '<section class="gp" id="n-group-' + gp.id + '" data-gid="' + gp.id + '" style="flex-grow:' + Math.max(4, Math.min(40, list.length)) + '" aria-label="' + esc(gp.name + ' ' + all + '곳') + '"><h3><span aria-hidden="true">' + LANE[gp.id] + '</span> ' + esc(gp.name) + ' <b>' + (list.length === all ? '' : list.length + '/') + all + '곳</b>' + (bad ? ' <em>확인할 곳 ' + bad + '</em>' : '') + '</h3><div class="tls">' + list.map(tile).join('') + '</div></section>';
+    return '<section class="gp" id="n-group-' + gp.id + '" data-gid="' + gp.id + '" style="flex-grow:' + Math.max(4, Math.min(40, list.length)) + '" aria-label="' + esc(gp.name + ' ' + all + '곳') + '"><h3><span aria-hidden="true">' + LANE[gp.id] + '</span> ' + esc(gp.name) + ' <b>' + (list.length === all ? ST.countText(gp.real, gp.practice) : list.length + '/' + all + '곳') + '</b>' + (bad ? ' <em>확인할 곳 ' + bad + '</em>' : '') + '</h3><p class="gpp">' + esc(gp.pages) + '</p><div class="tls">' + list.map(tile).join('') + '</div></section>';
   }
 
   /** 위에서 아래로: 프로그램·자료 → 학교 갈래 → 서버. 선은 갈래마다 하나라 학교가 늘어도 그대로예요. 학교 칸 크기는 fit() 이 화면에 맞춰요 */
@@ -81,15 +81,15 @@
     if (V.q) sc.forEach(function (s) { Object.keys(s.links).forEach(function (u) { if (s.links[u].link === 'linked') hit['unit:' + u] = 1; }); m.servers.forEach(function (v) { if (v.members.indexOf(s.id) >= 0) hit['server:' + v.id] = 1; }); }); // 학교를 찾으면 그 학교가 쓰는 창고·서버도 남겨요
     var keep = function (n) { return only(n) || (V.f === 'all' && hit[n.kind + ':' + n.id]); };
     var un = ST.sortNodes(m.units.filter(keep)), sv = ST.sortNodes(m.servers.filter(keep)), own = sv.filter(function (n) { return !n.shared && n.state === 'ok'; }), show = own.length > 6 ? sv.filter(function (n) { return own.indexOf(n) < 0; }) : sv;
-    var L = m.lab, src = (only(L) ? box(L, 'send', L.now ? esc(L.now) + (L.wait ? '<br>' + esc(L.wait) : '') : L.state === 'plan' ? '아직 안 만들었어요' : '창고의 판을 읽지 못했어요') : '') +
-      un.map(function (u) { return box(u, 'un', u.planned ? '아직 준비 중' : (u.program ? '상황판 프로그램 · ' : '자료 · ') + '학교 ' + u.readers.length + '곳이 써요', 'data-uid="' + esc(u.id) + '"'); }).join('');
+    var L = m.lab, src = (L.state !== 'plan' && only(L) ? box(L, 'send', L.now ? esc(L.now) + (L.wait ? '<br>' + esc(L.wait) : '') : '창고의 판을 읽지 못했어요') : '') +
+      un.map(function (u) { return box(u, 'un', (u.what ? esc(u.what) + '<br>' : '') + '학교 ' + ST.countText(u.real, u.practice) + '이 써요', 'data-uid="' + esc(u.id) + '"'); }).join('');
     var gps = m.groups.map(function (gp) { return { g: gp, l: sc.filter(function (s) { return s.group === gp.id; }) }; }).filter(function (x) { return x.l.length; });
     var srv = show.map(function (s) { return box(s, 'sv', s.shared ? '학교 ' + s.members.length + '곳이 같이 써요 · ' + s.max + '곳까지' : '한 학교만 써요', 'data-members="' + esc(s.members.join(' ')) + '"'); }).join('') + (show.length < sv.length ? '<p class="foot sm">' + icon('ok', 14) + ' 전용 서버 ' + own.length + '곳은 모두 정상이에요</p>' : '');
     return '<div class="stm" id="st-map">' +
       '<section class="rw rw-src" aria-label="프로그램과 자료 창고">' + (src || '<p class="empty sm">필터에 맞는 창고가 없어요</p>') + '</section>' +
       '<section class="rw rw-sch" aria-label="학교">' + (gps.map(function (x) { return groupBox(x.g, x.l, m); }).join('') || '<p class="empty">' + (m.schools.length ? '찾는 학교가 없어요. 검색어나 필터를 바꿔 보세요.' : '학교 목록을 읽지 못했어요(확인 못 함).') + '</p>') + '</section>' +
       '<section class="rw rw-srv" aria-label="서버와 점검">' + (srv || (m.servers.length ? '' : '<p class="foot sm">서버 연결을 확인한 학교가 없어요(확인 못 함)</p>')) +
-      '<div class="chk2">' + (only(m.rule) ? chip(m.rule) : '') + (only(m.repo) ? chip(m.repo) : '') + '<p class="iso ' + (m.mixCount ? 'bad' : 'ok') + '">' + icon(m.mixCount ? 'bad' : 'ok', 15) + (m.mixCount ? ' 학교끼리 섞일 수 있는 설정 ' + m.mixCount + '건' : ' 학교끼리는 선이 없어요. 섞일 길이 없어요') + '</p></div></section>' +
+      '<div class="chk2">' + (only(m.rule) ? chip(m.rule) : '') + (only(m.repo) ? chip(m.repo) : '') + '<p class="iso ' + (m.mixCount ? 'bad' : 'ok') + '">' + icon(m.mixCount ? 'bad' : 'ok', 15) + (m.mixCount ? ' 학교끼리 섞일 수 있는 설정 ' + m.mixCount + '건' : ' 학교끼리 겹치는 설정이 없어요') + '</p></div></section>' +
       '<svg class="st-lines" id="st-lines" aria-hidden="true"></svg></div>';
   }
 
@@ -122,7 +122,7 @@
     });
     var per = Math.max(1, Math.ceil(rows.length / blocks)), tables = '';
     for (var bi = 0; bi < blocks; bi++) tables += '<table class="mxt' + (un.length <= 6 ? ' few' : '') + '"><thead>' + headOf(!bi) + '</thead><tbody>' + rows.slice(bi * per, (bi + 1) * per).join('') + '</tbody></table>';
-    return '<div class="st-mx"><p class="sub">칸의 모양은 <b>그 학교가 쓰는 창고의 상태</b>예요. 점(·)은 아직 안 쓰는 창고예요.</p>' +
+    return '<div class="st-mx"><p class="sub">칸의 모양은 <b>그 학교가 쓰는 창고의 상태</b>예요. 점(·)은 안 쓰는 창고예요.</p>' +
       (un.length ? '<div class="mxs" id="mxs" tabindex="0" aria-label="학교와 창고 연결표(스크롤)">' + tables + '</div>' : '<p class="empty">창고가 없어요(data/units.json).</p>') +
       (!sc.length ? '<p class="empty">' + (m.schools.length ? '찾는 학교가 없어요. 검색어나 필터를 바꿔 보세요.' : '학교 목록을 읽지 못했어요(확인 못 함).') + '</p>' : '') +
       '<p class="foot">표시 중인 칸: 연결됨 ' + n.linked + ' · 연결 안 함 ' + n.none + ' · 연결 확인 못 함 ' + n.unknown + '</p></div>';
@@ -138,7 +138,7 @@
   function summaryHtml(m) {
     var c = m.counts, pr = m.problems, jumps = pr.slice(0, 6).map(function (p) { return '<button type="button" class="jb st-' + p.state + '" data-sact="jump" data-k="' + p.kind + ':' + esc(p.id) + '">' + icon(p.state, 14) + '<span>' + esc(p.name) + '</span></button>'; }).join('');
         return '<div class="sumbar ' + (c.bad ? 'has-bad' : c.warn ? 'has-warn' : 'all-ok') + '" role="status" aria-live="polite"><div class="sumtxt"><span class="sc bad">' + icon('bad', 20) + '<b>고장 ' + c.bad + '</b></span><span class="dotsep">·</span><span class="sc warn">' + icon('warn', 20) + '<b>주의 ' + c.warn + '</b></span><span class="dotsep">·</span><span class="sc ok">' + icon('ok', 20) + '<b>정상 ' + c.ok + '</b></span>' +
-      (c.unknown ? '<span class="dotsep">·</span><span class="sc unknown">' + icon('unknown', 18) + '확인 못 함 ' + c.unknown + '</span>' : '') + (c.plan ? '<span class="dotsep">·</span><span class="sc plan">' + icon('plan', 18) + '준비 중 ' + c.plan + '</span>' : '') + '</div>' +
+      (c.unknown ? '<span class="dotsep">·</span><span class="sc unknown">' + icon('unknown', 18) + '확인 못 함 ' + c.unknown + '</span>' : '') + (c.plan ? '<span class="dotsep">·</span><span class="sc plan">' + icon('plan', 18) + ST.LABEL.plan + ' ' + c.plan + '</span>' : '') + '</div>' +
       (pr.length ? '<div class="jumps"><button type="button" class="btn sm main" data-sact="next">문제 칸으로 ▶</button>' + jumps + (pr.length > 6 ? '<small>외 ' + (pr.length - 6) + '곳</small>' : '') + '</div>' : '<p class="sumok">고장·주의가 없어요. 모두 제자리예요.</p>') + FX.button(pr.map(function (p) { return fixItem(m, ST.explain(m, { kind: p.kind, id: p.id }), p); }), 'Claude에게 모두 맡기기', true) + '</div>';
   }
   function toolbarHtml(m) {
@@ -148,10 +148,10 @@
       '<div class="stf" role="group" aria-label="상태로 걸러 보기">' + fl.map(function (x) { return '<button type="button" class="fchip' + (V.f === x[0] ? ' on' : '') + '" data-sact="filter" data-f="' + x[0] + '" aria-pressed="' + (V.f === x[0]) + '">' + (x[0] !== 'all' ? icon(x[0], 13) : '') + x[1] + ' <b>' + x[2] + '</b></button>'; }).join('') + '</div>' +
       '</div>';
   }
-  function legendHtml(map) { return '<ul class="legend" aria-label="모양 설명">' + ['ok', 'warn', 'bad', 'unknown', 'plan'].map(function (s) { return '<li>' + icon(s, 14) + ST.LABEL[s] + '</li>'; }).join('') + (map ? '<li class="lgl"><i class="lgline" aria-hidden="true"></i>이어진 길</li>' : '') + '</ul>'; }
+  function legendHtml(map, m) { var wait = m && m.schools.some(function (s) { return s.parts.some(function (p) { return p.state === 'plan'; }); }); return '<ul class="legend" aria-label="모양 설명">' + ['ok', 'warn', 'bad', 'unknown'].concat(wait ? ['plan'] : []).map(function (s) { return '<li>' + icon(s, 14) + ST.LABEL[s] + '</li>'; }).join('') + (map ? '<li class="lgl"><i class="lgline" aria-hidden="true"></i>이어진 길</li>' : '') + '</ul>'; }
 
   function panelHtml(m) {
-    if (!V.sel) return '<div class="pn-empty"><b>칸을 눌러 보세요</b><p>무슨 뜻인지 · 지금 무엇이 문제인지 · 어떻게 하면 되는지를 쉬운 말로 알려 드려요. 학교를 누르면 그 학교가 쓰는 창고와 서버로 선이 이어져요.</p></div>' + legendHtml(mode() === 'map');
+    if (!V.sel) return '<div class="pn-empty"><b>칸을 눌러 보세요</b><p>무슨 뜻인지 · 지금 무엇이 문제인지 · 어떻게 하면 되는지를 쉬운 말로 알려 드려요. 학교를 누르면 그 학교가 쓰는 창고와 서버로 선이 이어져요.</p></div>' + legendHtml(mode() === 'map', m);
     var sel = selOf(V.sel), x = ST.explain(m, sel);
     if (!x) return '<div class="pn-empty"><b>이 칸은 지금 없어요</b><p>필터나 자료가 바뀌었어요. 다른 칸을 눌러 보세요.</p></div>';
     var st = x.state, rel = '';
@@ -170,7 +170,7 @@
 
   function html(d) {
     D = d || D; bind();
-    var md = mode(), head = '<div class="page-head"><div><h2>🗺️ ' + (md === 'map' ? '구조도' : '연결표') + '</h2><p class="sub">읽기 전용 · 누가 누구와 이어져 있고, 어느 칸이 고장인지 한눈에</p></div><div class="acts">' + switcher(md) + '<button type="button" class="btn" data-sact="reload"' + (HV.loading() ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
+    var md = mode(), head = '<div class="page-head"><div><h2>🗺️ ' + (md === 'map' ? '구조도' : '연결표') + '</h2><p class="sub">읽기 전용 · 지금 실제로 있는 것만 보여요. 계획은 나오지 않아요</p></div><div class="acts">' + switcher(md) + '<button type="button" class="btn" data-sact="reload"' + (HV.loading() ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
     var m = model();
     if (!m) return head + '<div class="empty"><span class="spin" aria-hidden="true"></span> 점검 자료를 읽는 중…</div>';
     var st = HV.state(), none = !st.snap && !st.entries.some(function (e) { return e.p; });
