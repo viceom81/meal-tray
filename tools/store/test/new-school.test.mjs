@@ -75,3 +75,12 @@ test('상황판 「시정표 설정」에서 저장하면 학교 설정에도 �
   for (const bad of [null, {}, { ...set, room: 'x' }, { ...set, groups: [null] }, { ...set, groups: [{ ...set.groups[0], rows: [{ from: '10:00', to: '09:00', label: '1교시' }] }] }]) assert.equal(J.adopt(mine, bad, KIT), null);
   assert.equal(J.apply(CARD, n, KIT).bell.at, 12e9);
 });
+
+test('저장 소식: 통합 관리가 읽을 수 있고, 교실 이름·손으로 적은 이름·마크는 안 들어간다', () => {
+  const png = 'data:image/png;base64,AAAA', s = { ...full, bells: J.bellDefault('class'), name: '비밀이름', rooms: ['가나다반', '라마바반'], mark: { day: png, night: png }, done: true, at: 29974029 };
+  const t = J.report(s, KIT); assert.ok(t && t.length < 1000);
+  for (const no of ['비밀이름', '가나다반', '라마바반', 'base64']) assert.ok(!decodeURIComponent(t).includes(no), no);
+  const r = J.readReport(t.replace(/&/g, '＆'), REG, KIT); // 서버가 바꿔 적은 모양
+  assert.deepEqual([J.idOf(r.neis), r.neis.name, r.place, r.bells, r.roomCount, r.at, r.rooms], [J.idOf(s.neis), s.neis.name, J.clean(s, KIT).place, s.bells, 2, 29974029, null]);
+  assert.equal(J.report({ ...s, done: false }, KIT), ''); for (const bad of ['', '안녕', 'LABSET x', t.replace('&d=1', '')]) assert.equal(J.readReport(bad, REG, KIT), null);
+});

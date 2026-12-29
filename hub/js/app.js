@@ -14,7 +14,7 @@
   var PIC = { jeongmun: 's2', baebong: 'c2' }; // 학교 그림(img/). 없으면 갈래별 기본 그림
   var FALLBACK = [{ id: 'jeongmun', name: '서울정문학교', short: '정문', boardName: '정문학교 상황판' }, { id: 'baebong', name: '서울배봉초등학교', short: '배봉초', boardName: '배봉초 상황판' }];
   var TABS = [['info', '개요'], ['feat', '기능'], ['bell', '시정표·방학'], ['send', '보내기'], ['inbox', '메시지함'], ['stats', '통계'], ['ver', '버전']];
-  var S = {
+  var S = { saved: [], checked: {},
     route: { name: 'home' }, index: null, schools: [], houses: [], housesLoaded: false, profiles: {}, list: {}, listAt: 0, old: false, srvV: 0, loading: false, err: '',
     detail: {}, inbox: {}, stats: null, appV: '', edit: {}, send: null, wiz: null, installEv: null, busy: false
   };
@@ -58,7 +58,7 @@
     $('lockMsg').textContent = msg || (A.available() ? '' : '서버 주소를 찾지 못했어요(config.js).'); $('lockMsg').className = 'lock-msg' + (msg ? ' bad' : '');
     var mh = $('mockHint');
     if (A.mock) { mh.hidden = false; A.prime().then(function () { mh.textContent = '시험 모드(?mock' + (A.mockOld ? '=old' : '') + ')예요 · 시험용 PIN ' + A.mockPin(); }); } else mh.hidden = true;
-    S.list = {}; S.detail = {}; S.inbox = {}; S.stats = null; S.profiles = {}; S.schools = []; S.houses = []; S.housesLoaded = false; S.index = null;
+    S.list = {}; S.detail = {}; S.inbox = {}; S.stats = null; S.profiles = {}; S.schools = []; S.houses = []; S.saved = []; S.checked = {}; S.housesLoaded = false; S.index = null;
     if (g.JMHubHealthView) g.JMHubHealthView.reset();
     if (g.JMHubStructureView) g.JMHubStructureView.reset();
     if (g.JMHubDataCheckView) g.JMHubDataCheckView.reset();
@@ -88,7 +88,8 @@
       if (/^https:\/\/jigu-class-[a-z0-9-]+\.pages\.dev\/$/.test(j.home || '') && j.pics && j.regions) { HOME = j.home; KIT.pics = j.pics; REG = j.regions; }
       S.houses = (j && Array.isArray(j.houses) ? j.houses : []).filter(function (x) { return x && /^https:\/\/jigu-(school|class)-[a-z0-9-]+\.pages\.dev\/$/.test(x.url); });
       S.housesLoaded = true;
-      if (!$('main').hidden && /^(new|home|add)$/.test(S.route.name)) render();
+      if (S.listAt) enroll();
+      if (!$('main').hidden && /^(new|home|add|school)$/.test(S.route.name)) render();
     }, function () {
       S.houses = []; S.housesLoaded = true;
       if (!$('main').hidden && /^(new|add)$/.test(S.route.name)) render();
@@ -103,6 +104,35 @@
   /* 주소로 연결한 학교: 메모 칸(memo)에 「LAB1 」+주소 뒤 글로 남겨요(학교 이름·코드·건물뿐). 서버를 새로 배포하지 않아도 돼요 */
   var LINK_ID = /^s[a-z]\d{9}$/, KIT = { models: {}, pics: {} }, REG = {}, HOME = '';
   function links() { return !HOME ? [] : Object.keys(S.list).filter(function (k) { return LINK_ID.test(k) && /^LAB1 /.test(S.list[k].memo || ''); }).map(function (k) { var set = L().fromLink(S.list[k].memo.slice(5), REG, KIT); return set && L().idOf(set.neis) === k ? { id: k, set: set } : null; }).filter(Boolean); }
+  /** 학교가 보낸 저장 소식: 학교마다 가장 새것. 누구나 보낼 수 있는 칸이라 모양과 학교 번호가 맞는 것만 읽어요 */
+  function isReport(x) { return !!x && x.app === L().APP; }
+  function reports() {
+    var o = {}; if (!HOME) return o;
+    (S.saved || []).forEach(function (x) { var s = LINK_ID.test(x.school || '') && (!o[x.school] || o[x.school].t < x.t) && L().readReport(x.text, REG, KIT); if (s && L().idOf(s.neis) === x.school) o[x.school] = { id: x.school, set: s, t: x.t, at: s.at ? Math.min(s.at * 60000, x.t) : x.t }; });
+    return o;
+  }
+  /** 저장한 기기가 둘 이상이면 기기마다 가장 새 소식(잘못 온 것을 골라 지울 수 있게) */
+  function byDevice(id) {
+    var d = {}; (S.saved || []).forEach(function (x) { if (x.school === id && (!d[x.dev || ''] || d[x.dev || ''].t < x.t)) d[x.dev || ''] = x; });
+    return Object.keys(d).map(function (k) { return d[k]; }).sort(function (a, b) { return b.t - a.t; });
+  }
+  function loadReports() { return S.old ? Promise.resolve() : A.call({ action: 'msgAdminList' }).then(function (j) { S.saved = (j.fb || []).filter(isReport); }, function () {}); }
+  function refreshAll() { return Promise.all([refreshList(), loadReports()]).then(function () { enroll(); }); }
+  /** 처음 설정을 마친 학교를 목록에 저절로 넣어요. 누구나 소식을 보낼 수 있으니, 나이스에 정말 있는 학교이고 번호·이름이 맞을 때만 넣어요 */
+  function enroll() {
+    if (S.old || !HOME) return;
+    linkRows().filter(function (x) { return x.only && !S.checked[x.id]; }).slice(0, 5).forEach(function (x) {
+      var n = x.set.neis; S.checked[x.id] = 'wait';
+      fetch(C.schoolUrl(n.atpt, n.code), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        var p = C.parseSchoolInfo(j); if (!p.ok) throw new Error('neis');
+        var hit = p.rows.filter(function (r) { return r.atpt === n.atpt && r.code === n.code && r.name === n.name && (L().fits('class', r.kind) || L().fits('school', r.kind)); })[0];
+        if (!hit) { S.checked[x.id] = 'bad'; return; }
+        S.checked[x.id] = 'ok';
+        var set = JSON.parse(JSON.stringify(x.set)); set.bells = set.rooms = set.room = null; set.done = false; set.bellAt = 0; // 목록에는 어느 학교인지만 적어요. 종 시간은 저장 소식에서 봐요
+        return A.call({ action: 'hubSet', school: x.id, set: { memo: 'LAB1 ' + decodeURI(L().toLink(set, KIT)) } }).then(refreshList).then(function () { toast(n.name + '가 설정을 마쳐서 목록에 넣었어요'); });
+      }).then(function () { if (S.route.name === 'home' || S.route.name === 'school') render(); }, function () { S.checked[x.id] = ''; });
+    });
+  }
   function L() { return g.JMSetup; }
   function linkUrl(set) { return HOME + '#' + L().toLink(set, KIT); }
   function ids() { var o = S.schools.map(function (s) { return s.id; }); Object.keys(S.list).forEach(function (k) { if (o.indexOf(k) < 0 && !LINK_ID.test(k)) o.push(k); }); if (o.indexOf('jeongmun') < 0) o.unshift('jeongmun'); return o; }
@@ -126,7 +156,7 @@
     S.loading = true; render();
     loadHouses();
     loadAppV();
-    return loadRegistry().then(refreshList).then(function () { S.loading = false; render(); }, function (e) {
+    return loadRegistry().then(refreshAll).then(function () { S.loading = false; render(); }, function (e) {
       S.loading = false;
       if (e && e.code === 'auth') { showLock(A.friendly(e)); return; }
       S.err = A.friendly(e); render();
@@ -161,7 +191,7 @@
     renderSide();
     var html = '';
     if (r.name === 'home') html = viewHome();
-    else if (r.name === 'school') html = viewSchool(r.id, r.tab);
+    else if (r.name === 'school') html = LINK_ID.test(r.id) ? viewLink(r.id) : viewSchool(r.id, r.tab);
     else if (r.name === 'send') html = viewSend();
     else if (r.name === 'new') html = viewNew();
     else if (r.name === 'inbox') html = viewInbox('');
@@ -171,7 +201,7 @@
     else if (r.name === 'datacheck') html = g.JMHubDataCheckView ? g.JMHubDataCheckView.html(healthDeps()) : '';
     else if (r.name === 'about') html = viewAbout();
     $('view').innerHTML = html;
-    document.title = (r.name === 'school' ? shortOf(r.id) + ' · ' : '') + '지구별 LAB 통합 관리';
+    document.title = (r.name === 'school' ? (LINK_ID.test(r.id) ? (linkRow(r.id) || { set: { name: '학교' } }).set.name : shortOf(r.id)) + ' · ' : '') + '지구별 LAB 통합 관리';
     after(r);
   }
   function healthDeps() { return { esc: esc, render: render, schools: function () { return S.schools; }, houses: function () { return S.housesLoaded ? S.houses : null; } }; }
@@ -182,7 +212,7 @@
     fn().then(function () { delete tries[key]; render(); }, fail);
   }
   function after(r) {
-    if (r.name === 'school') {
+    if (r.name === 'school' && !LINK_ID.test(r.id)) {
       if (!S.detail[r.id]) once('d:' + r.id, function () { return loadDetail(r.id); });
       if (r.tab === 'inbox' && !S.inbox[r.id]) once('i:' + r.id, function () { return loadInbox(r.id); });
       if (r.tab === 'stats' && r.id === 'jeongmun' && !S.stats) loadStats(7);
@@ -198,6 +228,8 @@
     el.innerHTML = ids().map(function (id) {
       var L = S.list[id] || {}, un = ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0), lv = C.seenLevel(L.seen);
       return '<a class="side-school' + (S.route.name === 'school' && S.route.id === id ? ' on' : '') + '" href="#/s/' + esc(id) + '"><i class="dot ' + lv + '" aria-hidden="true"></i><span>' + esc(shortOf(id)) + '</span>' + (un ? '<b class="bdg">' + un + '</b>' : '') + '</a>';
+    }).join('') + linkRows().map(function (x) { // 「학교 더하기」로 만든 학교
+      return '<a class="side-school' + (S.route.name === 'school' && S.route.id === x.id ? ' on' : '') + '" href="#/s/' + esc(x.id) + '"><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i><span>' + esc(x.set.name || x.set.neis.name) + '</span></a>';
     }).join('') + S.houses.map(function (h) { return '<a class="side-school" href="' + esc(h.url) + '" target="_blank" rel="noopener"><i class="dot" aria-hidden="true"></i><span>' + esc(h.short) + '</span></a>'; }).join('');
     var tot = 0; ids().forEach(function (id) { var L = S.list[id] || {}; tot += ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0); });
     var b = document.querySelectorAll('[data-bdg="inbox"]');
@@ -218,7 +250,7 @@
     var h = head('학교', '', (g.JMInstall ? g.JMInstall.btnHtml() : '') + '<a class="btn" href="#/add">학교 더하기</a>');
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="lanes">' + LANES.map(function (l) {
-      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + (l[0] === 'class' ? links().map(linkCard).join('') : '') + '</div></section>';
+      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + '</h3><p>' + l[2] + '</p><div class="cards">' + list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).join('') + S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard).join('') + (l[0] === 'class' ? linkRows().map(linkCard).join('') : '') + '</div></section>';
     }).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
   function pic(k) { return '<img class="pic" src="img/' + k + '.svg" alt="" width="320" height="214" loading="lazy" decoding="async">'; }
@@ -241,10 +273,40 @@
       '<div class="card-acts"><a class="btn main" href="#/new">새 기능 보내기</a><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">상황판 열기</a></div></div></article>';
   }
 
+  /** 통합 관리에서 만든 학교 + 저장 소식만 온 학교 */
+  function linkRows() {
+    var r = reports(), list = links().map(function (x) { var o = r[x.id]; delete r[x.id]; return { id: x.id, set: x.set, rep: o }; });
+    return list.concat(Object.keys(r).map(function (k) { return { id: k, set: r[k].set, rep: r[k], only: true }; }));
+  }
+  function bellText(b) { var m = function (t) { return Math.floor(t / 60) + ':' + pad(t % 60); }; return L().gradeName(b.grades) + ' 1교시 ' + m(b.start) + ', ' + b.n + '교시까지'; }
   function linkCard(x) {
-    var s = x.set, p = s.place;
-    return '<article class="card link">' + pic(s.tpl || 'c1') + '<div class="card-in"><h4>' + esc(s.neis.name) + '</h4><ul class="facts"><li>' + (p ? esc((p.sido + ' ' + p.gu).trim()) + ' 날씨' : '날씨 위치를 정해 주세요') + '</li></ul>' +
-      '<div class="card-acts"><button type="button" class="btn main" data-act="lEdit" data-id="' + esc(x.id) + '">보낼 주소</button><a class="btn" href="' + esc(linkUrl(s)) + '" target="_blank" rel="noopener">열어 보기</a></div></div></article>';
+    var s = x.rep ? x.rep.set : x.set, p = s.place, seen = (S.list[x.id] || {}).seen, lv = C.seenLevel(seen);
+    return '<article class="card link" data-school="' + esc(x.id) + '">' + pic(s.tpl || 'c1') + '<div class="card-in"><h4>' + esc(s.neis.name) + '</h4><ul class="facts">' +
+      '<li><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i>' + (x.rep ? '설정 저장함 (' + when(x.rep.at) + ')' : '아직 설정 저장 소식이 없어요') + '</li>' +
+      (x.only ? '<li class="chk">' + (S.checked[x.id] === 'bad' ? '나이스에서 찾지 못한 학교예요. 모르는 학교면 목록에서 빼 주세요.' : '나이스에 있는 학교인지 확인하고 있어요') + '</li>' : '') +
+      '<li>' + (lv === 'none' ? '최근에 상황판을 연 기록이 없어요' : '상황판 ' + esc(C.seenText(seen))) + '</li>' +
+      (x.rep && s.bells ? s.bells.map(function (b) { return '<li>' + esc(bellText(b)) + '</li>'; }).join('') : '') +
+      (x.rep && s.roomCount ? '<li>특수학급 교실 ' + s.roomCount + '곳</li>' : '') +
+      '<li>' + (p ? esc((p.sido + ' ' + p.gu).trim()) + ' 날씨' : '날씨 위치를 정해 주세요') + '</li></ul>' +
+      '<div class="card-acts">' + '<a class="btn main" href="#/s/' + esc(x.id) + '">관리</a>' + (x.only ? delBtn(x) : openBtn(x)) + '</div></div></article>';
+  }
+  function delBtn(x) { return '<button type="button" class="btn danger" data-act="lDel" data-id="' + esc(x.id) + '">목록에서 빼기</button>'; }
+  function openBtn(x) { return '<a class="btn" href="' + esc(linkUrl(x.rep ? x.rep.set : x.set) + '&w=1') + '" target="_blank" rel="noopener">상황판 열기</a>'; }
+  function linkRow(id) { return linkRows().filter(function (x) { return x.id === id; })[0]; }
+  /** 주소로 연결한 학교의 관리 화면: 그 학교 선생님이 저장한 설정과 상태 */
+  function viewLink(id) {
+    var back = '<a class="back" href="#/">← 학교 목록</a>', x = linkRow(id);
+    if (!x) return back + (S.loading || !S.housesLoaded ? loadingBox() : '<div class="empty">목록에 없는 학교예요.</div>');
+    var devs = byDevice(id); if (devs.length < 2) devs = [];
+    var r = x.rep, s = r ? r.set : x.set, p = s.place, seen = (S.list[id] || {}).seen, row = function (a, b) { return '<tr><th>' + a + '</th><td>' + b + '</td></tr>'; };
+    return back + head(esc(s.neis.name), '', (x.only ? '' : openBtn(x) + '<button type="button" class="btn main" data-act="lEdit" data-id="' + esc(id) + '">보낼 주소·건물 바꾸기</button>') + delBtn(x)) +
+      '<div class="grid2"><section class="panel"><h3>지금 상태</h3><table class="kv">' +
+      row('처음 설정', r ? '저장함 (' + full(r.at) + ')' : '아직 저장 소식이 없어요') +
+      row('상황판을 연 기록', C.seenLevel(seen) === 'none' ? '최근 6시간에는 없어요' : esc(C.seenText(seen))) +
+      row('날씨·미세먼지', p ? esc((p.sido + ' ' + p.gu).trim()) : '위치를 정해 주세요') + row('건물', esc((KIT.pics[s.tpl] || { name: '하얀 네모' }).name)) +
+      (r ? row('특수학급 교실', s.roomCount ? s.roomCount + '곳' : '이름을 따로 안 정했어요') : '') + devs.map(function (v, i) { return row(i ? '다른 기기' : '지금 보이는 것', when(v.t) + '에 저장 <button type="button" class="btn sm" data-act="lRep" data-id="' + esc(id) + '" data-v="' + esc(v.dev || '') + '">지우기</button>'); }).join('') + row('나이스', esc(s.neis.atpt + ' / ' + s.neis.code)) + '</table>' +
+      '<p class="sub">교실 이름과 학생 정보는 그 학교 기기에만 있어요.</p></section>' +
+      '<section class="panel"><h3>종 시간</h3>' + (r && s.bells ? s.bells.map(function (b) { return '<h4>' + esc(L().gradeName(b.grades)) + (b.id === s.room ? ' <span class="tag">우리 교실</span>' : '') + '</h4><table class="kv">' + L().bellRows(b).map(function (t) { return row(esc(t.label), t.from + ' ~ ' + t.to); }).join('') + '</table>'; }).join('') : '<p>그 학교 선생님이 저장하면 여기에 나와요.</p>') + '</section></div>';
   }
   /* ── 만든 학교: 누르면 바로 만들어지고, 이름·건물·날씨 위치는 나중에 고쳐도 돼요 ── */
   function linkFrom(r) { // 나이스 행 → 설정
@@ -255,7 +317,7 @@
     var w = wiz(), s = w.link, p = s.place, known = links().some(function (x) { return x.id === L().idOf(s.neis); });
     var opt = function (v, on) { return '<option' + (on ? ' selected' : '') + '>' + esc(v) + '</option>'; };
     var top = w.making ? loadingBox('학교를 만드는 중…') : !w.made ? '<p>' + (p ? '바꾼 것이 있어요. 아래 「저장하기」를 누르면 새 주소가 나와요.' : '날씨 위치를 찾지 못했어요. 시·도와 시·군·구를 골라 주세요.') + '</p>' :
-      '<p class="banner ok">' + (w.saved ? '학교를 만들었어요. 지금 바로 쓸 수 있어요.' : esc(w.why)) + '</p><div class="card-acts"><a class="btn main big" href="' + esc(linkUrl(s)) + '" target="_blank" rel="noopener">바로 시작하기</a><button type="button" class="btn big" data-act="lCopy">선생님께 보낼 글 복사하기</button></div>' +
+      '<p class="banner ok">' + (w.saved ? '학교를 만들었어요. 지금 바로 쓸 수 있어요.' : esc(w.why)) + '</p><div class="card-acts"><a class="btn main big" href="' + esc(linkUrl(((reports()[L().idOf(s.neis)] || {}).set) || s) + '&w=1') + '" target="_blank" rel="noopener">상황판 바로 열기</a><button type="button" class="btn big" data-act="lCopy">선생님께 보낼 글 복사하기</button></div>' +
       '<p>급식, 시간표, 학사일정은 나이스에서 이 학교 것을 받고, 종 시간과 교실 이름은 처음 열 때 정해요.</p><textarea class="ta" id="lText" rows="5" readonly aria-label="선생님께 보낼 글">' + esc(linkText(s)) + '</textarea>';
     return h + '<section class="panel"><h3>' + esc(s.neis.name) + '</h3>' + top + '</section><section class="panel"><h3>바꾸고 싶을 때만</h3>' +
       '<div class="form2"><label class="lab">상황판에 쓸 이름<input class="in" maxlength="14" data-bind="lname" value="' + esc(s.name) + '"></label><div class="lab">날씨·미세먼지 위치<div class="two"><select class="in" data-bind="lsido" aria-label="시·도">' + (p ? '' : '<option value="">시·도</option>') + Object.keys(REG).map(function (k) { return opt(k, (p ? p.sido : w.sido) === k); }).join('') + '</select><select class="in" data-bind="lgu" aria-label="시·군·구">' + (p ? '' : '<option value="">시·군·구</option>') + (REG[p ? p.sido : w.sido] || []).map(function (r) { return opt(r[0], p && p.gu === r[0]); }).join('') + '</select></div></div></div>' +
@@ -496,7 +558,7 @@
     if (!j) return loadingBox('메시지를 불러오는 중…');
     var f = (S.inboxFilter || '*'), users = j.users || {};
     var msgs = (j.msgs || []).filter(function (m) { return id || f === '*' || (m.school || 'jeongmun') === f; }).slice().sort(function (a, b) { return b.t - a.t; });
-    var fbs = (j.fb || []).filter(function (x) { return id || f === '*' || (x.school || 'jeongmun') === f; }).slice().sort(function (a, b) { return b.t - a.t; });
+    var fbs = (j.fb || []).filter(function (x) { return !isReport(x) && (id || f === '*' || (x.school || 'jeongmun') === f); }).slice().sort(function (a, b) { return b.t - a.t; });
     var chips = id ? '' : '<nav class="chips sm" aria-label="학교 거르기"><button type="button" class="chip' + (f === '*' ? ' on' : '') + '" data-act="ifilter" data-v="*">모든 학교</button>' + ids().map(function (x) { return '<button type="button" class="chip' + (f === x ? ' on' : '') + '" data-act="ifilter" data-v="' + esc(x) + '">' + esc(shortOf(x)) + '</button>'; }).join('') + '</nav>';
     var ml = msgs.length ? msgs.slice(0, 80).map(function (m) {
       var u = users[m.uid] || {}, sc = m.school || 'jeongmun', isIn = m.dir === 'in', un = isIn && !m.aRead && !m.arch;
@@ -632,7 +694,17 @@
     if (a === 'lEdit') { var lx = links().filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (lx) { w.link = lx.set; w.made = w.saved = true; location.hash = '#/add'; } return; }
     if (a === 'lPic') { w.link.tpl = el.getAttribute('data-v'); w.made = false; render(); return; }
     if (a === 'lMake') { linkMake(); return; }
-    if (a === 'lDel') { ask(w.link.neis.name + '를 목록에서 뺄까요? 그 학교 상황판은 그대로 열려요.', function () { A.call({ action: 'hubSet', school: L().idOf(w.link.neis), set: { memo: null } }).then(refreshList).then(function () { S.wiz = null; location.hash = '#/'; render(); }, fail); }, '빼기'); return; }
+    if (a === 'lRep') {
+      var rs = (S.saved || []).filter(function (x) { return x.school === el.getAttribute('data-id') && (x.dev || '') === el.getAttribute('data-v'); }).map(function (x) { return x.id; }).slice(0, 50);
+      ask('이 기기가 보낸 저장 소식을 지울까요? 남은 기기의 설정이 보여요. 그 기기의 상황판은 그대로예요.', function () { A.call({ action: 'msgAdminFbAct', op: 'delete', ids: rs }).then(refreshAll).then(render, fail); }, '지우기'); return;
+    }
+    if (a === 'lDel') { // 받은 저장 소식도 같이 지워요(안 지우면 바로 다시 등록돼요)
+      var did = el.getAttribute('data-id') || L().idOf(w.link.neis), dx = linkRow(did);
+      ask((dx ? dx.set.neis.name : '이 학교') + '를 목록에서 뺄까요? 그 학교 상황판은 그대로 열리고, 그 학교에서 설정을 다시 저장하면 다시 등록돼요.', function () {
+        var fids = (S.saved || []).filter(function (x) { return x.school === did; }).map(function (x) { return x.id; }).slice(0, 50), known = links().some(function (x) { return x.id === did; });
+        (fids.length ? A.call({ action: 'msgAdminFbAct', op: 'delete', ids: fids }) : Promise.resolve()).then(function () { return known ? A.call({ action: 'hubSet', school: did, set: { memo: null } }) : null; }).then(refreshAll).then(function () { delete S.checked[did]; S.wiz = null; location.hash = '#/'; render(); }, fail);
+      }, '빼기'); return;
+    }
     if (a === 'lCopy') { a = 'share'; el.setAttribute('data-u', linkText(w.link)); }
     if (a === 'wBack') { w.link = null; render(); return; }
     if (a === 'share') {
@@ -705,7 +777,8 @@
     g.addEventListener('hashchange', function () { S.reply = null; render(); g.scrollTo(0, 0); });
     g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });
     if (g.JMInstall) g.JMInstall.onChange(function (st) { if (st === 'installed' || st === 'accepted') toast('✅ 설치했어요. 바탕화면·홈 화면의 「LAB 관리」를 열어요'); else if (st === 'dismissed') toast('설치를 취소했어요', true); if (!$('main').hidden && (S.route.name === 'home' || S.route.name === 'about')) render(); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshList().then(render, function () {}); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshAll().then(render, function () {}); });
+    setInterval(function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && S.route.name === 'home' && !S.loading && HOME) refreshAll().then(function () { if (S.route.name === 'home') render(); }, function () {}); }, 60000); // 학교가 저장하면 켜 둔 화면에도 1분 안에 나와요
     if (A.loggedIn()) showMain(); else showLock();
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !A.mock) navigator.serviceWorker.register('sw.js?v=' + (g.HUB_V || '0')).catch(function () {});
   }

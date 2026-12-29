@@ -63,6 +63,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   var CARD = /*__CARD__*/null, KIT = /*__KIT__*/null, REG = /*__REGIONS__*/null, STORE = /*__STORE__*/'', RING = /*__RING__*/'';
   var J = globalThis.JMSetup, KEY = J.KEY(CARD.id), $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var TELL = /*__TELL__*/'';
   var OPEN = !!CARD.open, saved = null; // OPEN: 여러 학교가 같이 쓰는 집. 종류는 정해져 있고 선생님이 확인해야 상황판이 열려요
   if (OPEN) { saved = J.current(CARD, REG, KIT); addEventListener('hashchange', function () { location.reload(); }); } else try { saved = J.clean(JSON.parse(localStorage.getItem(KEY)), KIT); } catch (e) {}
   var D = saved || { v: 1, model: null, tpl: null, mark: null, neis: null, name: '', place: null, bells: null, room: null, rooms: null, bellAt: 0 };
@@ -261,13 +262,14 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   /* 여러 학교가 같이 쓰는 집의 마지막 단계: 이 기기에 저장하고, 다른 기기에서 열 주소를 줘요(서버에 저장하지 않아요) */
   function finish() {
     var bad = badBell() ? '종 시간' : !D.neis ? '학교' : !D.place ? '날씨 위치' : '', rs = J.roomNames(D.rooms);
-    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd><dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
+    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요. 저장하면 학교 이름, 날씨 위치, 종 시간, 교실 수, 건물을 지구별 LAB 관리자에게도 알려요. 교실 이름과 학생 정보는 보내지 않아요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd><dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
     if (bad) say('「' + bad + '」 칸을 먼저 정해 주세요.', true);
     $('save').onclick = function () {
       D.rooms = rs; if (bellNew) D.bellAt = Date.now(); D.done = true; D.at = Math.floor(Date.now() / 60000);
       if (!J.keep(J.clean(D, KIT))) return say('이 기기에 저장하지 못했어요. 브라우저가 저장을 막았는지 봐 주세요.', true);
       dirty = false; var url = location.origin + location.pathname.replace(/setup\/(index\.html)?$/, '') + '#' + J.toLink(D, KIT);
       put('<h2>저장했어요</h2><p>이제 상황판에서 친구 수와 오는 시간을 정하면 돼요.</p><a class="btn go" href="../" style="display:inline-block;text-decoration:none">상황판 보기</a><div class="block"><h3>다른 전자칠판에서도 쓰려면</h3><p>아래 주소를 그 기기에서 열면 똑같이 맞춰져요.' + (D.mark ? ' 학교 마크만 그 기기에서 다시 넣어 주세요.' : '') + '</p><div class="row"><input type="text" id="url" readonly aria-label="다른 기기에서 열 주소" value="' + esc(url) + '"><button class="btn" id="cp">주소 복사</button></div><p class="say" role="status"></p></div>');
+      J.tell(D, KIT, TELL).then(function (ok) { if ($('url')) say(J.quiet() ? '지구별 LAB 관리자 기기라서 이 기기에만 저장했어요.' : ok ? '지구별 LAB에도 알렸어요.' : '지구별 LAB에는 아직 알리지 못했어요. 상황판을 열면 다시 보내요.'); });
       $('url').onfocus = function () { this.select(); }; $('cp').onclick = function () { copy(url, function () { say('복사했어요.'); }); };
     };
   }
