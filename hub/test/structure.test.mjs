@@ -33,17 +33,17 @@ section('지금 실제 자료(정문·배봉초 + 에이랩·급식 사진)');
   const m = S.build(base());
   eq(m.schools.map((s) => s.id), ['jeongmun', 'baebong'], '학교 목록은 학교 프로필 목록에서');
   eq(m.units.map((u) => u.id), ['alab', 'meal-photos', 'store'], '창고 목록은 units.json 에서');
-  eq(m.schools.map((s) => s.state), ['ok', 'ok'], '두 학교 모두 정상(공유 서버 주의는 서버 칸에서 한 번만)');
-  eq(m.servers.length, 1, '서버 칸 1개'); eq([m.servers[0].shared, m.servers[0].state], [true, 'warn'], '공유 서버 = 주의');
+  eq(m.schools.map((s) => s.state), ['ok', 'ok'], '두 학교 모두 정상');
+  eq(m.servers.length, 1, '서버 칸 1개'); eq([m.servers[0].shared, m.servers[0].state], [true, 'ok'], '같이 쓰는 서버 = 한도(40곳) 가까이 가기 전까지 정상');
   eq([m.lab.state, m.lab.now, m.lab.wait], ['ok', '시범 판 12월 25일 14:33 · 모두 쓰는 판 12월 24일 10:05', '시범에 아직 안 보낸 변경이 3번 있어요'], '새 기능 보내기 = 창고 판 날짜(한국시간)');
   eq([school(m, 'jeongmun').links.store.link, school(m, 'baebong').links.store.link], ['none', 'none'], '정문·배봉초는 아직 공동 창고에 연결 안 함');
-  eq(part(school(m, 'baebong'), 'server').state, 'warn', '학교 칸의 서버 연결 조각도 주의 모양으로 보임');
+  eq(part(school(m, 'baebong'), 'server').state, 'ok', '학교 칸의 서버 연결 조각도 정상');
   eq(school(m, 'jeongmun').links.alab.link, 'linked', '정문 × 에이랩 = 연결됨(servers.galleryBase)');
   eq(school(m, 'baebong').links.alab.link, 'linked', '배봉 × 에이랩 = 연결됨');
   eq(school(m, 'baebong').links['meal-photos'].link, 'linked', '배봉 × 급식 사진 = 연결됨(trayPhotos.base)');
   eq(school(m, 'jeongmun').links['meal-photos'].link, 'linked', '정문 × 급식 사진 = 연결(trayPhotos 가 없으면 공용 photos/ — ifMissing)');
-  eq(m.counts.bad, 0, '고장 0'); ok(m.counts.warn === 1, '주의 1(공유 서버): ' + m.counts.warn);
-  eq(S.summaryText(m.counts).split(' · ').slice(0, 3), ['고장 0', '주의 1', '정상 ' + m.counts.ok], '요약줄 모양');
+  eq(m.counts.bad, 0, '고장 0'); ok(m.counts.warn === 0, '주의 0: ' + m.counts.warn);
+  eq(S.summaryText(m.counts).split(' · ').slice(0, 3), ['고장 0', '주의 0', '정상 ' + m.counts.ok], '요약줄 모양');
   eq(part(school(m, 'jeongmun'), 'hash').state, 'ok', '정문 파일 해시 정상');
   eq(unit(m, 'meal-photos').state, 'ok', '급식 사진 창고 정상(폴더 용량 한도 안)');
   const s0 = JSON.stringify(m); ok(!/https?:\/\/script\.google/.test(s0) && !/AKfy/.test(s0), '서버 주소 전체가 결과에 안 들어감(끝 6자만)');
@@ -110,6 +110,27 @@ section('공동 창고를 쓰는 학교(tools/store/schools.mjs 에 더하면 �
   m = S.build(base({ houses, snap: Object.assign({}, snapOk, { store: null }) })); eq([school(m, 'pilotschool').state, unit(m, 'store').state, m.lab.state], ['unknown', 'unknown', 'unknown'], '못 읽은 것은 확인 못 함');
   real.p.storagePrefix = 'jm.sch.baebong:'; m = S.build(base({ houses: more, snap: withSite(more, true) })); eq([part(school(m, 'newone'), 'storage').state, m.mixCount], ['bad', 1], '저장칸이 다른 학교와 겹치면 고장');
   real.p.storagePrefix = 'jm.sch.newone:'; real.p.servers.statsUrl = entries0[0].p.servers.statsUrl; m = S.build(base({ houses: more, snap: withSite(more, true) })); eq(part(school(m, 'newone'), 'server').state, 'bad', '정문 서버를 빌려 쓰면 고장');
+}
+
+section('주소로 연결한 학교: 목록에 생기면 구조도에 저절로');
+{
+  const url = entries0[0].p.servers.msgApiUrl;
+  const link = (i, o) => Object.assign({ id: 'sb10' + (7000001 + i), name: '가짜' + i + '초등학교', short: '가짜' + i, lane: i % 4 ? 'class' : 'school', atpt: 'B10', code: String(7000001 + i), place: '서울 종로구', gu: '종로구', reported: true, at: 0, checked: 'ok', url: 'https://x.example/#s' }, o || {});
+  const hs = [{ id: 'pilotschool', model: 'school', modelLabel: '특수학교용', name: '시범 특수', short: '시범', practice: true, ring: 'next', url: '', p: Object.assign(JSON.parse(JSON.stringify(entries0[1].p)), { id: 'pilotschool', storagePrefix: 'jm.sch.pilotschool:', msgboxSchool: 'pilotschool', servers: { msgApiUrl: 'mock', galleryBase: units.units[0].site }, manifest: '' }) }];
+  const snapL = Object.assign({}, snapOk, { houses: ['pilotschool', 'anyclass', 'anyschool'].map((id) => ({ id, siteOk: true })) });
+  const B = (links, h) => S.build(base({ links, houses: h || hs, sharedUrl: url, snap: snapL }));
+  const N = (n) => Array.from({ length: n }, (_, i) => link(i));
+  let m = B(N(3));
+  eq([m.schools.length, m.counts.bad, m.counts.warn], [6, 0, 0], '지금 자리 2 + 시범 1 + 연결 3 = 6곳, 고장·주의 없음');
+  eq(m.groups.map((x) => [x.id, x.members.length]), [['own', 2], ['school', 2], ['class', 2]], '갈래마다 저절로 나뉨');
+  eq(m.servers.filter((x) => x.shared).map((x) => [x.members.length, x.state]), [[5, 'ok']], '같이 쓰는 서버에 5곳(연습용은 안 셈)');
+  eq(part(school(m, 'pilotschool'), 'server').state, 'ok', '연습용 서버 = 정상');
+  eq([B([link(0, { reported: false })]).schools.find((x) => x.linked).waiting, B([link(0, { reported: false })]).schools.find((x) => x.linked).state], [true, 'ok'], '처음 설정 전 = 기다림(고장 아님)');
+  eq(B([link(0, { checked: 'bad' })]).schools.find((x) => x.linked).state, 'warn', '나이스에 없는 학교 = 주의');
+  const sv = (n) => B(N(n)).servers.find((x) => x.shared).state;
+  eq([sv(29), sv(30), sv(37), sv(38)], ['ok', 'warn', 'warn', 'bad'], '서버: 31곳까지 정상 · 32곳부터 주의 · 40곳이면 고장');
+  const moved = JSON.parse(JSON.stringify(hs[0])); Object.assign(moved, { id: 'own1', practice: false, moves: link(1).id });
+  ok(!B(N(3), hs.concat([moved])).schools.some((x) => x.id === link(1).id), '자기 집으로 옮긴 학교는 두 번 안 셈');
 }
 
 section('Claude에게 맡기기 단추');
@@ -191,8 +212,8 @@ section('학교 3곳 · 100곳(성능·정렬·필터·검색)');
   const ud = { units: units.units.slice() }; for (let i = 0; i < 17; i++) ud.units.push({ id: 'w' + i, name: '창고' + i, repo: 'x/w' + i, site: 'https://x.example/w' + i + '/', status: i % 5 === 0 ? 'planned' : 'live', paths: [], linkedBy: [{ profile: 'servers.galleryBase', sameAs: 'site' }] });
   const t1 = Date.now(); const m2 = S.build(base({ entries: f.es, manifests: f.mf, unitsDoc: ud })); ok(Date.now() - t1 < 800, '학교 100 × 창고 20 계산 ' + (Date.now() - t1) + 'ms'); eq(m2.units.length, 20, '창고 20개');
   eq(m2.linkCount.linked + m2.linkCount.none + m2.linkCount.unknown, 2000, '연결표 칸 2000개');
-  // 서로 같은 서버 100곳 공유 → 서버 칸 1개, 주의 1
-  const fs2 = fake(100, { sharedAll: true }); const m3 = S.build(base({ entries: fs2.es, manifests: fs2.mf })); eq([m3.servers.length, m3.servers[0].members.length, m3.servers[0].state], [1, 100, 'warn'], '100곳이 한 서버 공유 → 서버 칸 1개(주의)');
+  // 서로 같은 서버 100곳 공유 → 서버 칸 1개, 한도를 넘어 고장
+  const fs2 = fake(100, { sharedAll: true }); const m3 = S.build(base({ entries: fs2.es, manifests: fs2.mf })); eq([m3.servers.length, m3.servers[0].members.length, m3.servers[0].state], [1, 100, 'bad'], '100곳이 한 서버 공유 → 서버 칸 1개(목록 한도 40곳을 넘어 고장)');
 }
 
 section('빈 자료 · 오프라인');

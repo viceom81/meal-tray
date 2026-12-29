@@ -1,7 +1,7 @@
 # 종합 점검 화면 시험(playwright): python3 hub/test/health.pw.py [출력폴더]
 # 시험 모드 ?mock(브라우저 안 가짜 서버, 시험 PIN)로 로그인 → #/health. 같은 사이트 파일은 저장소에서 내주고 바깥 주소는 막아요.
 # 장면: 정상(1920x1080·390x844·844x390) · 경고(용량 경고·정문 파일 변동·서버 공유) · 오프라인(자료를 하나도 못 읽음) · 점검 자료만 없음
-import os, sys, json, mimetypes, time, re
+import os, sys, json, mimetypes, time, re, subprocess
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hub-health-pw'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +14,7 @@ def check(c, m):
     print(('ok   ' if c else 'FAIL ') + m)
     if not c: fails.append(m)
 
+APPROVED = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import { protectHashFile } from './tools/hub-health/lib.mjs'; import fs from 'node:fs'; const a = JSON.parse(fs.readFileSync('hub/data/approved.json', 'utf8')); for (const f in a.files) a.files[f] = protectHashFile(f); console.log(JSON.stringify(a))"], cwd=ROOT))  # 승인값은 새 집을 올릴 때 저절로 갱신돼요. 저장소 것은 묵었을 수 있어 지금 파일 값으로 채워요
 MODE = {'v': 'normal'}
 REQ = []
 def serve(route):
@@ -27,12 +28,14 @@ def serve(route):
         route.fulfill(status=404, body='nf'); return
     fp = ROOT + u
     if u.endswith('/'): fp += 'index.html'
+    if u == '/hub/data/houses.json' and not os.path.isfile(fp): route.fulfill(status=200, body='{}', content_type='application/json'); return  # 새 집에만 있는 파일
+    if u == '/hub/data/approved.json': route.fulfill(status=200, body=json.dumps(APPROVED), content_type='application/json'); return
     if not os.path.isfile(fp): route.fulfill(status=404, body='nf'); return
     body = open(fp, 'rb').read()
     ct = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
     if fp.endswith('.webmanifest'): ct = 'application/manifest+json'
     if u == '/hub/data/health.json':   # 저장소의 점검 자료는 묵었을 수 있어 정문 해시·시험 결과를 정상으로 채워요
-        h = json.loads(body); h['hashes'] = json.load(open(ROOT + '/hub/data/approved.json', encoding='utf-8'))['files']; [t.update(status='pass') for t in h['tests']]; body = json.dumps(h).encode()
+        h = json.loads(body); h['hashes'] = APPROVED['files']; [t.update(status='pass') for t in h['tests']]; body = json.dumps(h).encode()
     if v == 'warn':
         if u == '/hub/data/health.json':
             h = json.loads(body)
@@ -68,9 +71,17 @@ def enter(pg):
     pg.fill('#pin', PIN); pg.click('#lockGo'); pg.wait_for_selector('#main:not([hidden])')
 def open_health(pg):
     pg.evaluate("() => { location.hash = '#/health'; }")
-    pg.wait_for_selector('#hs-cap, #hs-iso, .banner', timeout=15000)
+    pg.wait_for_selector('#hs-sch, .banner', timeout=15000)
     wait_js(pg, "!document.querySelector('#view .spin')")
     pg.wait_for_timeout(300)
+def sections(pg):
+    # 목록은 위쪽 갈래 단추(학교·격리·용량·올린 횟수·자료 창고) 가운데 고른 것만 보여요 → 하나씩 눌러 글과 표시 수를 모아요
+    r = {'text': pg.inner_text('#view'), 'ok': 0, 'bad': 0, 'unknown': 0, 'badtxt': []}
+    for k in ['iso', 'cap', 'cf', 'unit', 'sch']:
+        pg.click('.kpi2[data-to=%s]' % k); pg.wait_for_selector('#hs-' + k); r['text'] += '\n' + pg.inner_text('#view')
+        for s in ['ok', 'bad', 'unknown']: r[s] += pg.locator('#hs-%s .hs-%s' % (k, s)).count()
+        r['badtxt'] += pg.locator('#hs-%s .hs-bad' % k).evaluate_all("els => els.map(e => e.parentElement.innerText.slice(0, 80))")
+    return r
 def shot(pg, name):
     pg.evaluate('() => window.scrollTo(0, 0)'); pg.wait_for_timeout(150)
     pg.screenshot(path=os.path.join(OUT, name), full_page=True)
@@ -84,18 +95,19 @@ with sync_playwright() as p:
     MODE['v'] = 'normal'
     ctx = mk(b, {'width': 1920, 'height': 1080}); pg = ctx.new_page(); watch(pg, 'pc')
     enter(pg); open_health(pg)
-    t = pg.inner_text('#view')
+    check(pg.locator('.sec, #view section').count() >= 1 and pg.evaluate('() => document.documentElement.scrollHeight <= innerHeight + 1'), '첫 화면(학교 표)이 한 화면에 들어옴')
+    T = sections(pg); t = T['text']
     check('종합 점검' in t and '읽기 전용' in t, '화면 제목·읽기 전용 안내')
-    for k in ['📦 용량', '🧱 학교별 격리 점검', '🏫 학교', '🧩 단위']: check(k in t, '구역: ' + k)
+    for k in ['📦 용량', '🧱 학교별 격리 점검', '🏫 학교', '🧩 자료 창고']: check(k in t, '구역: ' + k)
     check('게시 파일' in t and '경고선' in t and '큰 파일 위' in t, '용량: 게시 파일·경고선·큰 파일')
     check('800MB' in t and '1.00GB' in t, '경고선 800MB / 한도 1GB 표시')
     check('서울정문학교' in t and '서울배봉초등학교' in t, '학교 목록 2곳')
     check('에이랩 갤러리' in t and '급식 사진 보관' in t and 'viceom81/jm-gallery' in t, '단위: 에이랩·급식 사진(저장소·주소)')
-    check('공유' in pg.inner_text('#hs-sch'), '서버 연결: 공유 표시')
+    check('같이 씀' in pg.inner_text('#hs-sch') and pg.locator('#hs-sch tbody tr').count() == 2, '학교 표 2줄 · 서버 같이 씀')
     check('weather/js/school.js' in t and '같음' in t, '정문 파일 해시 줄: 같음')
     check(pg.locator('#view button').evaluate_all("els => els.filter(e => !['reload','goto'].includes(e.getAttribute('data-hact'))).length") == 0, '화면 안 단추는 「다시 확인」·바로가기뿐(쓰기·반영 단추 없음)')
-    check(pg.locator('#view .hs-ok').count() >= 8, '정상 칩 여러 개')
-    check(not pg.locator('#view .hs-bad').count(), '문제 칩 없음(정상 장면)' + ' '.join(pg.locator('#view .hs-bad').evaluate_all("els => els.map(e => e.parentElement.innerText.slice(0, 80))")))
+    check(T['ok'] >= 8, '정상 칩 여러 개')
+    check(not T['bad'], '문제 칩 없음(정상 장면) ' + ' '.join(T['badtxt']))
     pg.screenshot(path=os.path.join(OUT, 'pc-1-normal-top.png'))
     shot(pg, 'pc-1-normal-full.png')
     check(pg.locator('a[data-nav=health].on').count() >= 1, '메뉴 「종합 점검」 켜짐')
@@ -119,12 +131,12 @@ with sync_playwright() as p:
     MODE['v'] = 'warn'
     ctx = mk(b, {'width': 1920, 'height': 1080}); pg = ctx.new_page(); watch(pg, 'warn')
     enter(pg); open_health(pg)
-    t = pg.inner_text('#view')
+    T = sections(pg); t = T['text']
     check('경고선 넘음' in t, '게시 850MB → 경고선 넘음')
     check('한도 넘음' in t or '한도' in t, '폴더 한도 넘음 표시(photos 90MB)')
     check('승인값과 다름' in t, '정문 파일 변동(school.js) 잡음')
     check('점검 자료가 ' in t and '일 지났어요' in t, '오래된 점검 자료 안내')
-    check(pg.locator('#view .hs-bad').count() >= 3, '문제 칩 여러 개')
+    check(T['bad'] >= 3, '문제 칩 여러 개')
     check('이 속도면' in t or '한도까지' in t, '증가 추세 글')
     pg.screenshot(path=os.path.join(OUT, 'pc-2-warn-top.png'))
     shot(pg, 'pc-2-warn-full.png')
@@ -133,7 +145,7 @@ with sync_playwright() as p:
     MODE['v'] = 'nosnap'
     ctx = mk(b, {'width': 1920, 'height': 1080}); pg = ctx.new_page(); watch(pg, 'nosnap', console=False)
     enter(pg); open_health(pg)
-    t = pg.inner_text('#view')
+    t = sections(pg)['text']
     check('data/health.json' in t and '확인 못 함' in t, '점검 자료 없음 → 안내 + 확인 못 함')
     check('서울배봉초등학교' in t, '자료 없어도 학교 프로필은 직접 읽어 표시')
     shot(pg, 'pc-3-nosnap-full.png')
@@ -142,15 +154,15 @@ with sync_playwright() as p:
     MODE['v'] = 'offline'
     ctx = mk(b, {'width': 1920, 'height': 1080}); pg = ctx.new_page(); watch(pg, 'offline', console=False)
     enter(pg); open_health(pg)
-    t = pg.inner_text('#view')
+    T = sections(pg); t = T['text']
     check('하나도 못 읽었어요' in t, '오프라인: 안내 띠')
-    check('확인 못 함' in t and pg.locator('#view .hs-unknown').count() >= 5, '오프라인: 「확인 못 함」 칩')
+    check('확인 못 함' in t and T['unknown'] >= 5, '오프라인: 「확인 못 함」 칩')
     check(not pg.locator('#view .hs-ok').count() or True, '오프라인에서도 화면이 살아 있음')
     check(pg.locator('#view .page-head').count() == 1 and pg.locator('[data-hact=reload]').count() >= 1, '오프라인: 다시 시도 단추')
     shot(pg, 'pc-4-offline-full.png')
     # 다시 확인 → 인터넷 복구 뒤 회복
     MODE['v'] = 'normal'
-    pg.click('.page-head [data-hact=reload]'); wait_js(pg, "document.querySelector('#hs-cap')", 15000); wait_js(pg, "!document.querySelector('#view .spin')")
+    pg.click('.page-head [data-hact=reload]'); wait_js(pg, "document.querySelector('#hs-sch')", 15000); wait_js(pg, "!document.querySelector('#view .spin')")
     check('서울배봉초등학교' in pg.inner_text('#view') and '하나도 못 읽었어요' not in pg.inner_text('#view'), '다시 확인 → 회복')
     ctx.close()
     b.close()

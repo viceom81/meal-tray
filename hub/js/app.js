@@ -94,7 +94,7 @@
       S.houses = (j && Array.isArray(j.houses) ? j.houses : []).filter(function (x) { return x && /^https:\/\/jigu-(school|class)-[a-z0-9-]+\.pages\.dev\/$/.test(x.url); });
       S.housesLoaded = true;
       if (S.listAt) enroll();
-      if (!$('main').hidden && /^(new|home|add|school)$/.test(S.route.name)) render();
+      if (!$('main').hidden && /^(new|home|add|school|health|structure|datacheck)$/.test(S.route.name)) render(); // 점검 화면도: 연결한 학교 목록은 이 자료가 와야 나와요
     }, function () {
       S.houses = []; S.housesLoaded = true;
       if (!$('main').hidden && /^(new|add)$/.test(S.route.name)) render();
@@ -216,7 +216,15 @@
     document.title = (r.name === 'school' ? (LINK_ID.test(r.id) ? (linkRow(r.id) || { set: { name: '학교' } }).set.name : shortOf(r.id)) + ' · ' : '') + '지구별 LAB 통합 관리';
     after(r);
   }
-  function healthDeps() { return { esc: esc, render: render, schools: function () { return S.schools; }, houses: function () { return S.housesLoaded ? S.houses : null; } }; }
+  function healthDeps() { return { mock: A.mock, esc: esc, render: render, schools: function () { return S.schools; }, houses: function () { return S.housesLoaded ? S.houses : null; }, links: healthLinks }; }
+  /** 주소로 연결한 학교를 종합 점검 네 화면에 건네요. 학교가 늘면 목록·구조도·연결표·공공데이터에 저절로 나와요 */
+  function healthLinks() {
+    return linkRows().map(function (x) {
+      var s = x.rep ? x.rep.set : x.set, p = s.place;
+      return { id: x.id, name: s.neis.name, short: s.name || L().shortName(s.neis.name), lane: laneSet(s), atpt: s.neis.atpt, code: s.neis.code, place: p ? (p.sido + ' ' + p.gu).trim() : '', gu: p ? p.gu : '', lat: p ? p.lat : null, lon: p ? p.lon : null, reported: !!x.rep, at: x.rep ? x.rep.at : 0, checked: x.only ? S.checked[x.id] || 'wait' : 'ok', url: linkUrl(s) + '&w=1' };
+    });
+  }
+  function linkSig() { return healthLinks().map(function (x) { return x.id + x.at + x.checked + x.place + x.short; }).join('|'); }
   /* 방문 횟수(js/visits.js) */
   function visitDeps() { return { esc: esc, render: render, call: A.call, friendly: A.friendly, fail: fail, name: schoolName, known: function (id) { return LINK_ID.test(id) ? !!linkRow(id) : ids().indexOf(id) >= 0; } }; }
   function viewVisits(id) {
@@ -799,7 +807,7 @@
     g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });
     if (g.JMInstall) g.JMInstall.onChange(function (st) { if (st === 'installed' || st === 'accepted') toast('✅ 설치했어요. 바탕화면·홈 화면의 「LAB 관리」를 열어요'); else if (st === 'dismissed') toast('설치를 취소했어요', true); if (!$('main').hidden && (S.route.name === 'home' || S.route.name === 'about')) render(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && Date.now() - S.listAt > 60000) refreshAll().then(render, function () {}); });
-    setInterval(function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && S.route.name === 'home' && !S.loading && HOME) refreshAll().then(function () { if (S.route.name === 'home') render(); }, function () {}); }, 60000); // 학교가 저장하면 켜 둔 화면에도 1분 안에 나와요
+    setInterval(function () { if (!document.hidden && A.loggedIn() && !$('main').hidden && /^(home|health|structure|datacheck)$/.test(S.route.name) && !S.loading && HOME) { var was = linkSig(); refreshAll().then(function () { if (S.route.name === 'home' || (/^(health|structure|datacheck)$/.test(S.route.name) && linkSig() !== was)) render(); }, function () {}); } }, 60000); // 점검 화면은 학교가 바뀌었을 때만 다시 그려요 · // 학교가 저장하면 켜 둔 화면에도 1분 안에 나와요
     if (A.loggedIn()) showMain(); else showLock();
     if ('serviceWorker' in navigator && location.protocol === 'https:' && !A.mock) navigator.serviceWorker.register('sw.js?v=' + (g.HUB_V || '0')).catch(function () {});
   }

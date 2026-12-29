@@ -1,7 +1,7 @@
 # 공공데이터 점검 화면 시험(playwright): python3 hub/test/datacheck.pw.py [출력폴더]
 # 시험 모드 ?mock(브라우저 안 가짜 서버, 공개 시험 PIN)로 로그인 → #/datacheck. 같은 사이트 파일은 저장소에서 내주고 바깥 주소는 막아요.
 # 장면: 정상(점검 자료 없음=설정만 · 인터넷 점검 정상) PC·폰·가로 · 잘못 연결 섞임 · 학교 100곳 × 8종류 · 오프라인
-import os, sys, json, mimetypes, time, re
+import os, sys, json, mimetypes, time, re, subprocess, functools
 from playwright.sync_api import sync_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hub-datacheck-pw'
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -11,6 +11,7 @@ fails = []
 def check(c, m):
     print(('ok   ' if c else 'FAIL ') + m)
     if not c: fails.append(m)
+APPROVED = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import { protectHashFile } from './tools/hub-health/lib.mjs'; import fs from 'node:fs'; const a = JSON.parse(fs.readFileSync('hub/data/approved.json', 'utf8')); for (const f in a.files) a.files[f] = protectHashFile(f); console.log(JSON.stringify(a))"], cwd=ROOT))  # 승인값은 새 집을 올릴 때 저절로 갱신돼요. 저장소 것은 묵었을 수 있어 지금 파일 값으로 채워요
 MODE = {'v': 'normal'}; REQ = []
 def rd(u): return open(ROOT + u, 'rb').read()
 KINDS = ['meal', 'timetable', 'calendar', 'news', 'weather', 'dust', 'photo', 'server']
@@ -44,7 +45,8 @@ def fake_schools(N, tpl_id='baebong'):
         profs[sid] = p
         idx['schools'].append({'id': sid, 'name': p['name'], 'short': p['short'], 'boardName': '가짜상황판', 'profile': 'weather/schools/%s.json' % sid, 'board': 'weather/?school=' + sid})
     return idx, profs
-def scene(v):
+@functools.lru_cache(maxsize=None)
+def scene(v):  # 요청마다 다시 만들지 않게 한 번만
     idx = json.loads(rd('/weather/schools/index.json')); profs = {s['id']: json.loads(rd('/' + s['profile'])) for s in idx['schools']}
     over = None; age = 0; withlive = False
     if v in ('live', 'mixed'): withlive = True
@@ -89,6 +91,7 @@ def serve(route):
     REQ.append((r.method, u)); v = MODE['v']
     if v == 'offline' and (u.startswith('/hub/data/') or u.startswith('/weather/schools/') or u.startswith('/weather/js/') or u in ('/index.html', '/weather/index.html', '/weather/sw.js', '/weather/manifest.webmanifest')):
         route.abort(); return
+    if v == 'normal' and u == '/hub/data/datacheck.json': route.fulfill(status=200, body='{"v":1,"schools":{}}', content_type='application/json'); return  # 아직 한 번도 안 돈 빈 틀
     if v in ('mixed', 'many', 'live'):
         idx, profs, dc = scene(v)
         if u == '/weather/schools/index.json': route.fulfill(status=200, body=json.dumps(idx), content_type='application/json'); return
@@ -101,6 +104,8 @@ def serve(route):
         if v != 'live' and u.startswith('/weather/schools/') and u.endswith('.json') and not os.path.isfile(ROOT + u): route.fulfill(status=404, body='nf'); return
     fp = ROOT + u
     if u.endswith('/'): fp += 'index.html'
+    if u == '/hub/data/houses.json' and not os.path.isfile(fp): route.fulfill(status=200, body='{}', content_type='application/json'); return  # 새 집에만 있는 파일
+    if u == '/hub/data/approved.json': route.fulfill(status=200, body=json.dumps(APPROVED), content_type='application/json'); return
     if not os.path.isfile(fp): route.fulfill(status=404, body='nf'); return
     body = open(fp, 'rb').read(); ct = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
     if fp.endswith('.webmanifest'): ct = 'application/manifest+json'
@@ -149,12 +154,11 @@ with sync_playwright() as p:
     check('설정 점검만 반영했어요' in pg.inner_text('.banner.warn'), '점검 자료가 없으면 「설정 점검만 반영」 안내')
     check(pg.locator('.dct tbody tr').count() == 2 and pg.locator('.dct thead th.dch').count() == 8, '표 2행(학교) × 8열(종류)')
     check([x for x in pg.locator('.dct thead th.dch b').all_inner_texts()] == ['급식', '시간표', '학사일정', '학교 소식', '날씨', '미세먼지', '급식 사진', '서버'], '열 이름 8가지')
-    check(pg.locator('.dct td.st-ok').count() == 14 and pg.locator('.dct td.st-warn').count() == 2, '칸: 정상 14 · 주의 2(서버 공유)')
-    check('이상 0' in sumtxt(pg) and '주의 2' in sumtxt(pg) and '학교 2곳' in sumtxt(pg), '요약줄: ' + sumtxt(pg))
-    check('cls' and 'st-warn' in cls(pg, 'jeongmun', 'server') and 'st-warn' in cls(pg, 'baebong', 'server'), '두 학교의 서버 칸이 주의')
+    check(pg.locator('.dct td.st-ok').count() == 16 and pg.locator('.dct td.st-warn').count() == 0, '칸: 정상 16(같은 서버를 쓰는 것은 주의가 아님)')
+    check('이상 0' in sumtxt(pg) and '주의 0' in sumtxt(pg) and '학교 2곳' in sumtxt(pg), '요약줄: ' + sumtxt(pg))
+    check('st-ok' in cls(pg, 'jeongmun', 'server') and 'st-ok' in cls(pg, 'baebong', 'server'), '두 학교의 서버 칸 정상')
     cell(pg, 'baebong', 'server').locator('button').click(); pg.wait_for_timeout(200)
-    pn = pg.inner_text('#dc-panel'); check('같은 서버' in pn and '정문' in pn and '어떻게 하면' in pn and '점검한 때' in pn and 'script.google.com' not in pn, '서버 칸 설명: 같은 서버 · 할 일 · 점검한 때 · 주소 전체는 안 보임')
-    check(pg.locator('#dc-panel .dcw').first.inner_text() == '설정 점검', '이유에 어느 점검인지 표시')
+    pn = pg.inner_text('#dc-panel'); check('같은 서버' in pn and '섞이지 않아요' in pn and '어떻게 하면' in pn and '점검한 때' in pn and 'script.google.com' not in pn, '서버 칸 설명: 같은 서버(참고) · 점검한 때 · 주소 전체는 안 보임')
     cell(pg, 'baebong', 'meal').locator('button').click(); pg.wait_for_timeout(200)
     pn = pg.inner_text('#dc-panel'); check('문제 없어요' in pn and '아직 점검 전' in pn and '정문 비상 기본값' in pn, '정상 칸 설명: 문제 없음 · 실제 연결은 점검 전 · 참고 안내')
     cell(pg, 'baebong', 'meal').locator('button').click(); pg.wait_for_timeout(100)
@@ -163,7 +167,7 @@ with sync_playwright() as p:
     check(pg.locator('details.dcwhat').count() == 1, '종류별 점검 항목표(접힘)'); pg.locator('details.dcwhat summary').click(); pg.wait_for_timeout(100)
     check(pg.locator('.dcwt tbody tr').count() == 8, '점검 항목표 8줄')
     shot(pg, 'pc-1-normal-nodata.png')
-    pg.click('.vsw a:has-text("목록")'); pg.wait_for_selector('#hs-cap'); check('종합 점검' in pg.inner_text('#view .page-head'), '보기 전환: 목록으로')
+    pg.click('.vsw a:has-text("목록")'); pg.wait_for_selector('#hs-sch'); check('종합 점검' in pg.inner_text('#view .page-head'), '보기 전환: 목록으로')
     pg.click('.vsw a:has-text("공공데이터")'); pg.wait_for_selector('#dc-root'); check('공공데이터 점검' in pg.inner_text('#view .page-head'), '보기 전환: 공공데이터로')
     ctx.close()
     # ───── 인터넷 점검까지 정상 ─────
@@ -171,7 +175,7 @@ with sync_playwright() as p:
     ctx = mk(b, {'width': 1920, 'height': 1080}); pg = ctx.new_page(); watch(pg, 'live')
     enter(pg); open_dc(pg)
     check(pg.locator('.banner').count() == 0 and '실제 연결 점검 ' in pg.inner_text('.hmeta') and '(오늘)' in pg.inner_text('.hmeta'), '점검 자료가 있으면 안내 띠 없음 · 점검 날짜 표시')
-    check(pg.locator('.dct td.st-ok').count() == 14 and pg.locator('.dct td.st-warn').count() == 2, '인터넷 점검까지 정상: 정상 14 · 주의 2(서버)')
+    check(pg.locator('.dct td.st-ok').count() == 16 and pg.locator('.dct td.st-warn').count() == 0, '인터넷 점검까지 정상: 정상 16')
     cell(pg, 'baebong', 'meal').locator('button').click(); pg.wait_for_timeout(200)
     pn = pg.inner_text('#dc-panel'); check('실제 연결도 이 학교 것으로 맞아요' in pn and '실제 연결 점검: ' in pn, '정상 칸 설명: 실제 연결도 맞음 · 점검 시각')
     shot(pg, 'pc-2-live-ok.png'); ctx.close()
