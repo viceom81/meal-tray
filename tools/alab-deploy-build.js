@@ -2,7 +2,7 @@
 /* alab-deploy-build.js — 에이랩 서버 배포용 Code.gs 최종 통합본을 만들어요(라이브에 영향 0: docs/alab-deploy/ 에만 써요).
  *
  * 통합본 = 작업 폴더의 Code.gs(「여러 학교 공유」 변경 포함)
- *        + 기본 주의사항(GAL_DEFAULT_RAW)을 docs/alab-deploy/rules.json 글자 그대로로 교체(판 4, 「엄지현」 이름 없음)
+ *        + 기본 주의사항(GAL_DEFAULT_RAW)을 docs/alab-deploy/rules.json 글자 그대로로 교체(판 5, 「엄지현」 이름 없음)
  *        + docs/alab-link-server.md 의 「고침 15개」(tools/alab-link-server-test.js 의 EDITS)
  *        + 「링크 즉시 공개 + 사후 검토」 고침(이 파일의 EDITS_LIVE)
  * 실행: node tools/alab-deploy-build.js            → docs/alab-deploy/Code.gs 쓰기
