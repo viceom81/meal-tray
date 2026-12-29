@@ -46,7 +46,7 @@ function open(url, html, { opener = null, parent = null, pages = {} } = {}) {
     open: (x) => { const w = open(x, pages[new URL(x).origin], { opener: W, pages }); W.popups.push(w); return face(w, W); } });
   const face = (w, from) => w.face0 && w.face0.get(from) || (w.face0 = w.face0 || new Map(), w.face0.set(from, { postMessage: (m, o) => { if (o !== '*' && o !== w.origin0) return; const data = structuredClone(m); queueMicrotask(() => w.hear.slice().forEach((f) => f({ data, origin: from.origin0, source: face(from, w) }))); } }), w.face0.get(from));
   W.hear = hear; W.window = W; W.globalThis = W; W.parent = parent ? face(parent, W) : W; if (opener) W.opener = face(opener, W);
-  const body = el('body'); body.insertBefore = body.appendChild = (x) => { body.children.push(x); if (x.tag === 'iframe') { W.frames.push(x); if (/move\.html$/.test(x.src)) { const c = open(x.src, fs.readFileSync(path.join(FRONT, 'move.html'), 'utf8'), { parent: W, pages }); x.contentWindow = face(c, W); } } return x; };
+  const body = el('body'); body.insertBefore = body.appendChild = (x) => { body.children.push(x); if (x.tag === 'iframe') { W.frames.push(x); if (/move\.html$/.test(x.src)) { const c = open(x.src, fs.readFileSync(path.join(top.includes('baebong') ? BFRONT : FRONT, 'move.html'), 'utf8'), { parent: W, pages }); x.contentWindow = face(c, W); } } return x; };
   for (const m of html.matchAll(/<(\w+)[^>]*? id="(\w+)"([^>]*)>/g)) { els[m[2]] = el(m[1]); els[m[2]].hidden = /\bhidden\b/.test(m[3]); }
   const icon = el('link'); W.matchMedia = () => ({ matches: false }); W.navigator = {};
   W.document = { body, title: '', getElementById: (i) => els[i] || null, createElement: el, head: el('head'), querySelector: (q) => (q === 'iframe' ? W.frames.find((f) => /weather/.test(f.src || '')) || null : q === '[rel=manifest]' ? W.document.head.children.find((x) => x.rel === 'manifest') || null : /apple/.test(q) ? icon : null) }; W.els = els;
@@ -164,4 +164,55 @@ test('보내기: 특수학교에만, 특수학급에만, 모두에게. 되돌리
   assert.deepEqual(send('모두에게 보내기', s.v, a).v, { now: b, next: b, prev: a, nowSchool: b, prevSchool: a }); // 이미 받은 특수학교의 되돌릴 판을 잃지 않아요
   assert.deepEqual(send('특수학교만 이전 판으로 되돌리기', s.v, a).v, { now: a, next: b, prev: c, nowSchool: a, prevSchool: a });
   assert.notEqual(send('특수학교에만 보내기', s.v, a).code, 0); assert.notEqual(send('없는 일', at, a).code, 0);
+});
+
+/* ── 배봉초: 정문 주소에서 나와 자기 집으로(6장) ── */
+const BN = 'https://jigu-class-baebong.pages.dev', BO = 'https://viceom81.github.io', benv = { ...process.env, JM_BAEBONG: 'on' };
+execFileSync(process.execPath, [path.join(ROOT, 'tools/store/build.mjs'), 'house', 'baebong', homes.baebong = path.join(TMP, 'baebong'), '--store', STORE], { env: benv });
+const BFRONT = path.join(TMP, 'bfront'); execFileSync(process.execPath, [path.join(ROOT, 'tools/store/build.mjs'), 'front', BFRONT, '--now', 'a'.repeat(40), '--next', 'b'.repeat(40)], { env: benv });
+const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+/** 옛 주소의 상황판 흉내: 진짜 school.js 로 저장 칸을 나누고, 진짜 baebong-home.js·move.js 를 돌려요 */
+function oldBoard(q = '?school=baebong', { on = true, pages = { [BN]: rd('baebong') } } = {}) {
+  const w = open(BO + '/meal-tray/weather/' + q, '<body></body>', { pages }), late = [], els = {}, D = w.document;
+  D.readyState = 'loading'; D.addEventListener = (t, f) => { if (t === 'DOMContentLoaded') late.push(f); }; D.getElementById = (i) => els[i] || null; D.referrer = ''; D.documentElement = { setAttribute() {}, classList: { add() {} } };
+  const add = D.body.appendChild; D.body.appendChild = (x) => { if (x.id) els[x.id] = x; return add(x); };
+  const run = (f, code) => { D.currentScript = { src: BO + '/meal-tray/' + f, getAttribute: () => f }; vm.runInContext(code || src(f), w); D.currentScript = null; };
+  D.head.appendChild = (x) => { if (x.tag === 'script' && /move\.js$/.test(x.src)) { run('tools/store/move.js'); x.onload(); } return x; };
+  w.StorageEvent = class {}; w.navigator = { onLine: true };
+  run('weather/schools/jeongmun.js'); run('weather/schools/baebong.js'); run('weather/js/school.js');
+  run('weather/js/baebong-home.js', on ? src('weather/js/baebong-home.js').replace("var HOME = '';", `var HOME = '${BN}';`) : undefined);
+  D.readyState = 'complete'; late.forEach((f) => { try { f(); } catch (e) {} }); return Object.assign(w, { btn: () => els.move });
+}
+const B1 = 'jm.sch.baebong:';
+function usedBaebong() { fresh(); const b = part(BO, BO); b.ls.setItem(B1 + 'jm-weather.flag.room', '"통합교육실1"'); b.ls.setItem(B1 + 'jm-weather.flag.students', SECRET); b.ls.setItem('jm-weather.user.v1', '정문 선생님 것'); b.ls.setItem('jm-weather.flag.students', '정문 별칭');
+  const db = (n, v) => b.idb.d.set(n, { version: 1, stores: new Map([['kv', { keyPath: null, auto: false, rows: new Map([['k', v]]) }]]) }); db('meal-tray-baebong', '배봉 사진'); db('meal-tray', '정문 사진'); return b; }
+
+test('배봉초: 아직 꺼져 있다. 새 집 줄도, 옮기기 단추도 없고 정문 화면 코드는 이 파일을 부르지 않는다', async () => {
+  assert.match(src('weather/js/baebong-home.js'), /var HOME = '';/); assert.match(src('tools/store/schools.mjs'), /const BAEBONG = '';/);
+  const { HOUSES } = await import('../schools.mjs'); assert.ok(!HOUSES.some((h) => h.id === 'baebong'));
+  for (const f of ['weather/index.html', 'weather/js/school.js', 'weather/js/app.js', 'weather/js/config.js']) assert.ok(!/baebong-home/.test(src(f)), f);
+  usedBaebong(); const w = oldBoard(undefined, { on: false }); await wait(); assert.equal(w.gone, ''); assert.equal(w.btn(), undefined);
+});
+test('원칙 1: 배봉초 새 집은 늘 배봉초이고, 주소에 학교 표시가 없어도 정문이 되지 않는다', async () => {
+  const s = rd('baebong'); assert.ok(!/정문/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))); assert.ok(!fs.existsSync(path.join(homes.baebong, 'setup')));
+  for (const u of ['/', '/?school=jeongmun', '/#' + B]) { fresh(); const w = open(BN + u, s); await wait(); const b = board(w); assert.deepEqual([b.card.id, b.card.code, b.card.practice, b.ring], ['baebong', '7021095', false, 'now'], u); assert.match(w.frames[0].src, /school=baebong/); }
+  const real = JSON.parse(src('weather/schools/baebong.json')), w = open(BN + '/', s); await wait(); const c = board(w).card;
+  for (const k of Object.keys(real)) if (k !== 'manifest') assert.deepEqual(c[k], real[k], k); // 지금 쓰는 설정 그대로
+  assert.equal(JSON.parse(rd('baebong', 'manifest.webmanifest')).name, '배봉초 상황판'); assert.deepEqual(fs.readFileSync(path.join(homes.baebong, 'icons/class-192.png')), fs.readFileSync(path.join(ROOT, 'weather/schools/baebong/icon/icon-192.png')));
+});
+test('배봉초 이사: 쓰던 설정이 새 집으로 가고, 정문 것은 하나도 안 간다. 옛 주소·짧은 주소·설치한 앱은 새 집으로 간다', async () => {
+  const b = usedBaebong(), o = oldBoard(); await wait(); assert.equal(o.gone, ''); assert.equal(o.btn().hidden, false); o.btn().onclick(); await wait(200);
+  assert.match(o.btn().textContent, /옮겼어요/); const to = part(BN, STORE); assert.equal(to.ls.getItem(B1 + 'jm-weather.flag.room'), '"통합교육실1"'); assert.equal(to.ls.getItem(B1 + 'jm-weather.flag.students'), SECRET);
+  assert.deepEqual([...to.ls.m.keys()].filter((k) => !k.startsWith(B1)), []); assert.ok(![...to.ls.m.values()].some((v) => /정문/.test(v))); assert.deepEqual([...to.idb.d.keys()], ['meal-tray-baebong']); assert.equal(to.idb.d.get('meal-tray-baebong').stores.get('kv').rows.get('k'), '배봉 사진');
+  assert.equal(b.ls.getItem('jm-weather.flag.students'), '정문 별칭'); assert.equal(b.ls.getItem(B1 + 'jm-weather.flag.students'), SECRET); assert.ok(!decodeURIComponent(o.popups[0].location.href + o.popups[0].gone).includes('토끼'));
+  const start = new URL(JSON.parse(src('weather/schools/baebong/manifest.webmanifest')).start_url, BO + '/meal-tray/weather/schools/baebong/manifest.webmanifest'); assert.equal(start.pathname, '/meal-tray/weather/'); // 설치한 앱이 여는 주소
+  for (const q of [start.search, '?school=baebong&via=meal']) assert.equal(oldBoard(q).gone, BN + '/', q); assert.match(src('baebong/index.html'), /location\.replace\('\.\.\/weather\/\?school=baebong'/);
+  const jm = oldBoard(''); await wait(); assert.equal(jm.gone, ''); assert.equal(jm.btn(), undefined); assert.equal(jm.JMSchool.id, 'jeongmun'); // 같은 기기의 정문은 그대로 정문
+  const back = oldBoard('?school=baebong&old=1'); await wait(); assert.equal(back.gone, ''); assert.equal(back.btn().hidden, false); const stay = oldBoard(); await wait(); assert.equal(stay.gone, ''); // 되돌리기
+});
+test('배봉초 이사: 쓴 적 없는 기기는 바로 새 집으로. 못 옮기면 옛 상황판 그대로. 새 집에서 이미 정했으면 덮지 않는다', async () => {
+  fresh(); const n = oldBoard(); await wait(); assert.equal(n.gone, BN + '/');
+  usedBaebong(); part(BN, STORE).ls.full = true; const f = oldBoard(); await wait(); f.btn().onclick(); await wait(200); assert.match(f.btn().textContent, /못 옮겼어요/); const again = oldBoard(); await wait(); assert.equal(again.gone, '');
+  usedBaebong(); part(BN, STORE).ls.setItem(B1 + 'jm-weather.flag.room', '"통합교육실2"'); const k = oldBoard(); await wait(); k.btn().onclick(); await wait(200); assert.equal(part(BN, STORE).ls.getItem(B1 + 'jm-weather.flag.room'), '"통합교육실2"'); assert.match(k.popups[0].els.say.textContent, /이미 쓰고 있어요/);
+  fresh(); part(BO, BO).idb.d.set('meal-tray-baebong', { version: 1, stores: new Map([['kv', { keyPath: null, auto: false, rows: new Map([['k', 1]]) }]]) }); const p = oldBoard(); await wait(); assert.equal(p.gone, ''); assert.equal(p.btn().hidden, false); // 사진만 있어도 버리지 않아요
 });

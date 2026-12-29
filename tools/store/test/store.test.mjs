@@ -35,7 +35,9 @@ test('모든 화면에서 문지기가 첫 스크립트이고 배봉초 설정�
   }
 });
 test('창고에는 관리자 앱·서버 코드·다른 학교 자료·학교 설정 카드가 없다', () => {
-  assert.deepEqual(files.filter((f) => /^weather\/(admin|notices-backend|install|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f)), []);
+  const odd = files.filter((f) => /^weather\/(admin|notices-backend|install|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f));
+  assert.deepEqual(odd.filter((f) => !/^(weather\/schools\/baebong(\/scene\.json|\/img(\/(engine|char)(\/\w+\.(webp|png))?)?)?|weather\/(js|css)\/baebong-plate\.(js|css)|tray\/photos_baebong(\/[^/]+\.jpg)?|tray\/data\/baebong(\/photo-(names|alias)\.json)?)$/.test(f)), []); // 배봉초 상황판만 여는 그림·명패·급식 사진은 있어요. 설정 카드·이사 문·학사일정 사본은 없어요
+  assert.ok(odd.length > 380);
   for (const h of HOUSES) assert.ok(!rd('next/store.js').includes(h.id));
 });
 test('클라우드플레어 한도: 세 판을 같이 담아도 파일 2만 개·25MiB 아래', () => {

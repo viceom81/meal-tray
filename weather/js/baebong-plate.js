@@ -248,4 +248,7 @@
   }
   W.JMBaebongPlate = { svg: plateSvg, split: split, refresh: upgrade, missed: function () { return Object.keys(MISS); }, glyph: getGlyph };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
+  // 새 주소로 옮기기(js/baebong-home.js): 지금 주소의 상황판에서만. 새 집(공동 창고) 안에서는 부르지 않아요
+  var me = D.currentScript;
+  if (!W.JM_HOUSE && W.parent === W && me && me.src) { var h = D.createElement('script'); h.src = new URL('baebong-home.js', me.src).href; h.async = false; D.head.appendChild(h); }
 })(window);

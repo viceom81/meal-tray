@@ -18,8 +18,11 @@
       r.onsuccess = function () { ok(r.result); }; r.onerror = function (e) { if (none) { if (e && e.preventDefault) e.preventDefault(); ok(null); } else no(r.error); }; r.onblocked = function () { no(new Error('blocked')); };
     });
   }
+  var CHOSEN = ['jm-weather.user.v1', 'jm-weather.flag.room', 'jm-weather.flag.students', 'jm-weather.flag.setup', 'jm-weather.tt.class', 'jm-weather.bell.set']; // 열기만 해서는 안 생기고, 선생님이 고르거나 적어야 생기는 칸
   var M = {
     DBS: DBS,
+    /** 이 저장 칸에 선생님이 정한 것이 있나(반·교실·학생·종 시간) */
+    chosen: function (ls, id) { return CHOSEN.some(function (k) { return ls.getItem('jm.sch.' + id + ':' + k) != null; }); },
     /** 이 저장 칸에서 그 학교 것만 꺼내요 → { v, id, ls: {칸: 값}, dbs: [...] } */
     dump: function (ls, idb, id) {
       if (!ID.test(id) || id === 'jeongmun') return Promise.reject(new Error('id'));
@@ -54,7 +57,7 @@
       W.addEventListener('message', function (e) {
         var d = e.data; if (e.source !== W.parent || allow.indexOf(e.origin) < 0 || !d || !/^jm-move-(get|put)$/.test(d.type)) return;
         var say = function (o) { o.type = 'jm-move-' + (d.type === 'jm-move-get' ? 'got' : 'saved'); W.parent.postMessage(o, e.origin); };
-        Promise.resolve().then(function () { return d.type === 'jm-move-get' ? M.dump(W.localStorage, W.indexedDB, d.id) : M.fill(W.localStorage, W.indexedDB, d.id, d.data); })
+        Promise.resolve().then(function () { return d.type === 'jm-move-get' ? M.dump(W.localStorage, W.indexedDB, d.id) : d.keep && ID.test(d.id) && M.chosen(W.localStorage, d.id) ? 'kept' : M.fill(W.localStorage, W.indexedDB, d.id, d.data); })
           .then(function (r) { say({ ok: true, result: r }); }, function (x) { say({ ok: false, why: String(x && x.message || x).slice(0, 60) }); });
       });
       allow.forEach(function (o) { try { W.parent.postMessage({ type: 'jm-move-here' }, o); } catch (x) {} });
@@ -73,7 +76,8 @@
       });
     },
     /** 학교 집이 열릴 때 가장 먼저 물어봐요. true 면 상황판을 띄우지 않고 이쪽이 이어받아요.
-     *  map = { to: { 학교 id: 새 집 주소 } }(옛 집) · { from: [옛 집 주소] }(새 집) · done = 이 기기에 이 학교 설정이 있나 */
+     *  map = { to: { 학교 id: 새 집 주소 } }(옛 집) · { from: [옛 집 주소] }(새 집) · done = 이 기기에 이 학교 설정이 있나
+     *  map.get = 옛 집이 창고 화면이 아니라 상황판 자신일 때(배봉초의 옛 주소) 꺼내는 법 · map.keep = 새 집 창고 칸에 선생님이 정한 것이 있으면 덮지 않기 */
     house: function (map, id, done1, store, hash) {
       var L = W.localStorage, $ = function (i) { return W.document.getElementById(i); }, q = new URLSearchParams(W.location.search), to = map.to && Object.prototype.hasOwnProperty.call(map.to, id) ? map.to[id] : '', FLAG = 'jm.moved.' + id, b;
       if (to) { // 옛 집
@@ -87,7 +91,7 @@
           var tm = W.setTimeout(fail, 120000);
           function on(e) {
             if (e.origin !== origin || e.source !== w || !e.data) return;
-            if (e.data.type === 'jm-move-ready') M.ask(store, { type: 'jm-move-get', id: id }).then(function (data) { w.postMessage({ type: 'jm-move', id: id, setup: L.getItem('jm.setup.' + id), told: L.getItem('jm.told.' + id), quiet: L.getItem('jm.quiet'), data: data }, origin); }).catch(function () { fail(true); });
+            if (e.data.type === 'jm-move-ready') (map.get ? map.get() : M.ask(store, { type: 'jm-move-get', id: id })).then(function (data) { w.postMessage({ type: 'jm-move', id: id, setup: L.getItem('jm.setup.' + id), told: L.getItem('jm.told.' + id), quiet: L.getItem('jm.quiet'), data: data }, origin); }).catch(function () { fail(true); });
             else if (e.data.type === 'jm-move-done') { W.removeEventListener('message', on); W.clearTimeout(tm); try { L.setItem(FLAG, to); } catch (x) {} b.textContent = '새 주소로 옮겼어요. 이 창은 닫아도 돼요'; }
             else if (e.data.type === 'jm-move-fail') fail(false);
           }
@@ -103,9 +107,9 @@
           if (d.type === 'jm-move-stop') { say.textContent = '옮기지 못했어요. 이 창을 닫고 쓰던 상황판을 그대로 써 주세요.'; return; }
           if (d.type !== 'jm-move' || d.id !== id) return;
           if (done1) { back('jm-move-done'); say.textContent = '이 기기는 이미 옮겼어요. 새 주소의 설정을 그대로 써요.'; W.setTimeout(function () { W.location.replace('/'); }, 2500); return; }
-          M.ask(store, { type: 'jm-move-put', id: id, data: d.data }).then(function () { // 학교 설정은 맨 나중에 적어요. 그 앞에서 끊기면 「아직 안 옮긴 기기」로 남아요
+          M.ask(store, { type: 'jm-move-put', id: id, data: d.data, keep: !!map.keep }).then(function (r) { // 학교 설정은 맨 나중에 적어요. 그 앞에서 끊기면 「아직 안 옮긴 기기」로 남아요
             if (d.told) L.setItem('jm.told.' + id, d.told); if (d.quiet) L.setItem('jm.quiet', d.quiet); if (d.setup) L.setItem('jm.setup.' + id, d.setup);
-            back('jm-move-done'); say.textContent = '다 옮겼어요. 여기가 우리 학교 새 주소예요.'; W.setTimeout(function () { W.location.replace('/'); }, 2500);
+            back('jm-move-done'); say.textContent = r === 'kept' ? '이 기기는 새 주소에서 이미 쓰고 있어요. 새 주소의 설정을 그대로 써요.' : '다 옮겼어요. 여기가 우리 학교 새 주소예요.'; W.setTimeout(function () { W.location.replace('/'); }, 2500);
           }).catch(function () { back('jm-move-fail'); say.textContent = '옮기지 못했어요. 이 창을 닫고 쓰던 상황판을 그대로 써 주세요.'; });
         });
         map.from.forEach(function (u) { try { W.opener.postMessage({ type: 'jm-move-ready' }, u); } catch (e) {} });

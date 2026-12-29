@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{title}} · {{name}}</title>
 <meta name="description" content="{{name}} 교실 상황판">
-<meta property="og:type" content="website"><meta property="og:site_name" content="지구별 LAB"><meta property="og:title" content="{{title}}"><meta property="og:description" content="{{name}} 교실 상황판">
+<meta property="og:type" content="website"><meta property="og:site_name" content="지구별 LAB"><meta property="og:title" content="{{title}}"><meta property="og:description" content="{{name}} 교실 상황판">{{og}}
 <meta name="theme-color" content="{{color}}">
 <link rel="preconnect" href="{{store}}" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/{{model}}-192.png">
@@ -42,7 +42,7 @@
     var pic = new URLSearchParams(location.search).get('pic');
     if (Object.prototype.hasOwnProperty.call(KIT.pics, pic)) saved = Object.assign({ v: 1 }, saved, { tpl: pic });
     CARD = JMSetup.apply(CARD, saved, KIT); document.title = CARD.boardName; $('set').hidden = false;
-  }
+  } else if (MOVE && window.JMMove && JMMove.house(MOVE, CARD.id, false, STORE, '')) return; // 설정 카드가 정해진 한 학교 집(배봉초)
   // 앱 설치: 설치 정보를 이 학교 것으로 달고, 설치 신호를 붙잡아 뒀다가 상황판의 「앱 설치」 창에서 누르면 띄워요
   var ask = null, done = false, look = appLook();
   function appLook() {

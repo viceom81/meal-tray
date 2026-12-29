@@ -45,6 +45,18 @@ if [ "$WHAT" = "통합 관리 집 올리기" ]; then
   exit 0
 fi
 
+# 배봉초 이사 연습장: 시범 프로젝트 세 곳의 「미리 보기 주소」에만 올려요. 시범·실제 학교가 쓰는 주소(main)는 그대로예요
+if [ "$WHAT" = "배봉초 연습장 올리기" ]; then
+  OLD=bb-old.jigu-school-pilot; SHOP=bb-store.jigu-class-pilot; NEWH=bb.jigu-class-newpilot
+  node tools/store/practice-baebong.mjs "$WORK/bb" "https://$OLD.pages.dev" "https://$SHOP.pages.dev" "https://$NEWH.pages.dev" "$GITHUB_SHA"
+  wait "$TOOL" 2>/dev/null || true
+  for x in "store:$SHOP" "house:$NEWH" "old:$OLD"; do
+    at=${x#*:}; npx --yes wrangler@4 pages deploy "$WORK/bb/${x%%:*}" --project-name "${at#*.}" --branch "${at%%.*}" --commit-dirty=true
+    echo "- ${x%%:*}: https://$at.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+  done
+  exit 0
+fi
+
 project "$STORE"; STORE_URL="https://$HOST"
 FRESH=$(jq -r '.result.canonical_deployment == null' <<<"$INFO")
 

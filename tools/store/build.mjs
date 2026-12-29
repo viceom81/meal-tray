@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
 import { TEMPLATES } from './scenes/draw.mjs';
 import { sceneCard, sceneJson } from './scenes/scene.mjs';
-import { HOUSES, MODELS, MODEL_PARTS, RINGS, movesFrom, urlOf } from './schools.mjs';
+import { HOUSES, MODELS, MODEL_PARTS, RINGS, fromOf, movesFrom, urlOf } from './schools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
@@ -60,7 +60,7 @@ if (mode === 'front') {
     ''
   ].join('\n'));
   // 새 집으로 옮길 때 설정을 꺼내고 넣는 쪽. 옮기기로 정한 집끼리만 말을 들어줘요
-  const pairs = HOUSES.filter((h) => h.from).flatMap((h) => [urlOf(h), urlOf(HOUSES.find((o) => o.id === h.from))]);
+  const pairs = HOUSES.filter((h) => h.from).flatMap((h) => (h.fromUrl ? [urlOf(h)] : [urlOf(h), fromOf(h)])); // 배봉초의 옛 주소는 창고를 안 쓰고 자기 칸에서 바로 꺼내요
   write('move.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>설정 옮기기</title><script>' + fs.readFileSync(path.join(HERE, 'move.js'), 'utf8') + '</script><script>JMMove.store(' + JSON.stringify([...new Set(pairs)]) + ');</script></html>');
   // 이 파일이 있어야 없는 주소가 404 로 답해요. 없으면 클라우드플레어가 첫 화면을 200 으로 내줘서, 브라우저가 그것을 코드 파일로 알고 오래 기억해요
   write('404.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>없는 주소</title><p style="font:22px sans-serif;padding:32px">없는 주소예요.</p></html>');
@@ -70,23 +70,25 @@ if (mode === 'front') {
 if (mode === 'house') {
   const c = structuredClone(HOUSES.find((h) => h.id === houseId));
   if (!c) die('설정 카드가 없는 학교예요: ' + houseId);
-  const to = movesFrom(houseId), move = Object.keys(to).length ? { to } : c.from ? { from: [urlOf(HOUSES.find((h) => h.id === c.from))] } : null; // 새 주소로 옮기는 중인 집만
-  if (c.as) c.id = c.as; for (const k of ['as', 'from', 'moves']) delete c[k];
+  const to = movesFrom(houseId), move = Object.keys(to).length ? { to } : c.from ? { from: [fromOf(c)], keep: !!c.fromUrl } : null; // 새 주소로 옮기는 중인 집만
+  if (c.as) c.id = c.as; const { iconDir, og } = c; for (const k of ['as', 'from', 'moves', 'fromUrl', 'url', 'iconDir', 'og']) delete c[k];
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const TELL = c.open ? (/suggestBox:\s*\{[^\n]*?msgApiUrl:\s*'(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)'/.exec(fs.readFileSync(path.join(ROOT, 'weather/js/config.js'), 'utf8')) || [])[1] : ''; // 저장 소식을 받을 메시지함 서버(통합 관리와 같은 곳)
   if (c.open && !TELL) throw new Error('config.js 에서 메시지함 주소를 찾지 못했어요');
   if (c.open) c.servers.msgApiUrl = TELL; // 메시지함도 같은 곳으로(학교 표시를 붙여서)
-  const kit = c.practice || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
+  const kit = (c.practice && !c.home) || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
   const corev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'setup-core.js'))).digest('hex').slice(0, 8); // 규칙이 바뀌면 주소도 바뀌어서 옛 파일과 새 화면이 섞이지 않아요
   const movev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'move.js'))).digest('hex').slice(0, 8);
   // 앱 설치 정보: 여러 학교가 같이 쓰는 집은 학교마다 다르게(worker.js), 연습용 집은 파일 하나로
   fs.cpSync(path.join(HERE, 'icons'), path.join(OUT, 'icons'), { recursive: true });
+  if (iconDir) for (const n of [192, 512]) fs.copyFileSync(path.join(ROOT, iconDir, `icon-${n}.png`), path.join(OUT, 'icons', `${c.model}-${n}.png`)); // 학교 마크가 있는 학교
+  if (og) fs.copyFileSync(path.join(ROOT, og), path.join(OUT, 'og.jpg'));
   const marks = Object.keys(TEMPLATES).filter((k) => TEMPLATES[k].mark && fs.existsSync(path.join(HERE, 'icons', k + '-192.png')));
   const worker = c.open ? fs.readFileSync(path.join(HERE, 'worker.js'), 'utf8').replace('/*__LOOK__*/null', () => js({ icons: [c.model, ...marks], color: c.theme.accent, bg: c.theme.boardBg })) : '';
   const appv = worker && crypto.createHash('sha256').update(worker).digest('hex').slice(0, 8); // 만드는 규칙이 바뀌면 첫 화면도 달라져서 send.sh 가 알아봐요
   if (worker) { write('_worker.js', worker); write('_routes.json', JSON.stringify({ version: 1, include: ['/app.webmanifest'], exclude: [] })); }
-  const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
+  const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store)).replace('{{og}}', () => (og ? `<meta property="og:image" content="${urlOf(HOUSES.find((h) => h.id === houseId))}/og.jpg"><meta name="twitter:card" content="summary_large_image">` : ''))
     .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('{{move}}', () => (move && move.to ? '<button id="move" hidden>새 주소로 옮기기</button>' : '') + (move ? '<script src="move.js?v=' + movev + '"></script>' : '')).replace('/*__MOVE__*/null', () => js(move)).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace('/*__APP__*/null', () => js({ v: appv, icons: marks, base: c.model })).replaceAll('{{model}}', () => c.model).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[houseId]));
   write('index.html', fill('house.html'));
   if (move) fs.copyFileSync(path.join(HERE, 'move.js'), path.join(OUT, 'move.js'));
@@ -112,7 +114,7 @@ if (mode === 'house') {
 
 // 상황판이 쓰는 폴더만. 관리자 앱·허브·배봉초 자료·글자 짝꿍 단독 화면(저장 칸에 학교 구분이 없음)은 넣지 않아요.
 const TAKE = ['index.html', 'photos.json', 'photos_adjust.json', 'photos_food.json', 'tray_bg.jpg', 'photos', 'photos_food', 'ws', 'vendor', 'weather', 'tray', 'calendar', 'timetable', 'special', 'hangul', 'services'];
-const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/(baebong|index\.json)/, /baebong/, /jeongmuni\.png$/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
+const DROP = [/^weather\/(admin|notices-backend|mockup|devnotes|docs|test|tools|install|sw\.js)(\/|$)/, /^weather\/schools\/index\.json/, /baebong/, /jeongmuni\.png$/, /^hangul\/(index\.html|sw\.js)$/, /\/test(\/|$)/, /\.(md|py)$/];
 // 창고는 정문이 아닌 학교만 써요(guard.js 가 정문을 막아요). 정문만의 말·그림은 원본을 두고 창고로 옮길 때만 바꿔요. 원본이 달라져 못 찾으면 멈춰요.
 const PATCH = {
   // 「앱 설치」 창: 정문 마크·정문 안내 쪽 대신 그 학교 것으로 통째로 바꿔요
@@ -182,7 +184,9 @@ function packBoard(dir, v) {
   fs.writeFileSync(file, html);
   return { from, to };
 }
-const drop = (rel) => DROP.some((re) => re.test(rel));
+// 배봉초 상황판만 여는 그림·명패·급식 사진(설정 카드와 학사일정 사본은 안 넣어요 — 카드는 학교 집에만, 학사일정은 나이스에서 바로)
+const KEEP = /^(weather\/schools\/baebong(\/(scene\.json|img(\/(engine|char)(\/[^/]+)?)?))?|weather\/(js|css)\/baebong-plate\.(js|css)|tray\/photos_baebong(\/[^/]+)?|tray\/data\/baebong(\/photo-(names|alias)\.json)?)$/;
+const drop = (rel) => !KEEP.test(rel) && DROP.some((re) => re.test(rel));
 let html = 0;
 const guard = fs.readFileSync(path.join(HERE, 'guard.js'), 'utf8')
   .replace("/*__BUILD__*/''", () => JSON.stringify(label));

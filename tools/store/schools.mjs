@@ -1,5 +1,6 @@
 // 학교 집에 넣을 설정 카드. 연습용 학교 두 곳(실제 학교가 아니에요)과, 여러 특수학급이 같이 쓰는 집 하나예요.
 // 카드는 학교 집에만 들어가고 창고에는 안 들어가요. ring: 어느 빵을 쓰나 — 'next'(시범) | 'now'(모두 쓰는 것)
+import fs from 'node:fs';
 import { sceneCard } from './scenes/scene.mjs';
 import './setup-core.js';
 const row = (from, to, label, kind) => (kind ? { from, to, label, kind } : { from, to, label });
@@ -80,12 +81,26 @@ export const own = (key, model, link) => {
   return { ...structuredClone(home), id: key, site: 'jigu-' + model + '-' + key, fixed: link, from: home.id, moves: S.idOf({ atpt: n[1], code: n[2] }), name, short, boardName: short + ' 상황판', appShort: short + ' 상황판' };
 };
 for (const row of process.env.JM_OWN ? JSON.parse(process.env.JM_OWN) : OWN) HOUSES.push(own(...row)); // JM_OWN: 시험에서만 써요
+/* ── 배봉초 자기 집(docs/school-own-home.md 6장) ──
+ * 배봉초는 설정이 이미 정해진 학교라 학교 설정 창이 없어요. 카드는 지금 쓰는 weather/schools/baebong.json 그대로예요.
+ * '' 꺼짐(지금) · 'on' 진짜로 옮기기 · 'practice' 연습장(tools/store/practice-baebong.sh 가 써요. 진짜 서버에 아무것도 안 보내요).
+ * 'on' 은 주인이 좋다고 한 뒤에만 적고, 같은 때 weather/js/baebong-home.js 의 HOME 도 적어요. */
+const BAEBONG = '';
+export const baebong = (mode, url, from) => {
+  const c = JSON.parse(fs.readFileSync(new URL('../../weather/schools/baebong.json', import.meta.url), 'utf8')), test1 = mode === 'practice';
+  return { ...c, home: true, model: 'class', modelLabel: MODELS.class.label, site: 'jigu-class-baebong', url, manifest: 'house', iconDir: 'weather/schools/baebong/icon', og: 'weather/schools/baebong/img/og-share.jpg',
+    ...(test1 ? { practice: true, realNeis: true, msgboxQuiet: true, features: { ...c.features, remote: false }, servers: { ...c.servers, msgApiUrl: 'mock' } } : { practice: false }),
+    from: 'github', fromUrl: from || 'https://viceom81.github.io', moves: 'baebong' };
+};
+{ const m = process.env.JM_BAEBONG || BAEBONG; if (m) HOUSES.push(baebong(m, process.env.JM_BAEBONG_URL, process.env.JM_BAEBONG_FROM)); }
 // 이사 연습: 시범 특수학급을 새 주소로 옮겨 보는 집. 진짜 학교를 옮기기 전에 여기서 먼저 해 봐요
 HOUSES.push({ ...structuredClone(PILOT), id: 'pilotmove', as: 'pilotclass', site: 'jigu-class-newpilot', from: 'pilotclass', moves: 'pilotclass' });
 
 /** 학교 집 → 쓰는 판. 학교 하나만 다르게 하려면 학교 id(예: sb107000001)를 적어요. 여기를 고쳐 창고를 한 번 올리면 돼요. */
 export const RINGS = Object.fromEntries(HOUSES.map((h) => [h.id, h.practice ? 'next' : CHANNELS[h.model]]));
-export const urlOf = (h) => 'https://' + h.site + '.pages.dev';
+export const urlOf = (h) => h.url || 'https://' + h.site + '.pages.dev';
+/** 이 집으로 옮겨 오는 옛 집 주소(이 목록에 없는 옛 집은 fromUrl) */
+export const fromOf = (h) => h.fromUrl || urlOf(HOUSES.find((o) => o.id === h.from));
 /** 이 집에서 새 집으로 옮길 학교들 { 학교 id: 새 집 주소 } */
 export const movesFrom = (id) => Object.fromEntries(HOUSES.filter((h) => h.from === id).map((h) => [h.moves, urlOf(h)]));
 
