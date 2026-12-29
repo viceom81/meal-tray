@@ -26,6 +26,7 @@
     var REG = /*__REGIONS__*/null; VIEW = JMSetup.view(REG, KIT); saved = VIEW || JMSetup.current(CARD, REG, KIT); // VIEW: 통합 관리에서 열어 보는 중(저장하지 않아요)
     if (!saved || !saved.done) { location.replace('setup/' + location.hash); return; }
     CARD = JMSetup.apply(CARD, saved, KIT); document.title = CARD.boardName; $('set').hidden = !!VIEW;
+    if (JMSetup.quiet()) CARD.noVisit = true; // 통합 관리에서 열어 본 기기는 방문 횟수에 넣지 않아요(weather/js/school-visits.js)
     report(5000); setInterval(function () { JMSetup.ping(saved, TELL); }, 7200000);
     setTimeout(function () { $('set').hidden = true; }, 30000); // 학생이 누르지 않게 잠깐만 보여요. 다시 열면 또 나와요
   } else if (KIT) {

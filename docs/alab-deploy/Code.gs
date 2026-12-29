@@ -138,6 +138,7 @@ function getRoute_(p) {
   if (p.action === 'evtGet') return evtGet_(p);
   if (p.action === 'visitHit') return visitHit_(p);
   if (p.action === 'visitGet') return visitGet_();
+  if (p.action === 'msgVisitPush') { var vq = galJson_(String(p.q || '').slice(0, 3000), {}); return msgRoute0_({ action: 'msgVisitPush', school: vq.school, dev: vq.dev, days: vq.days }); } // 학교별 방문 횟수: 본문 보내기가 막힌 기기의 다른 길(정문은 쓰지 않아요)
   if (p.action === 'ctlGet') return ctlRoute_({ action: 'ctlGet', rev: p.rev, school: p.school, srev: p.srev }); // 상황판 원격 제어 읽기(공개, 비밀 없는 값만). school·srev 는 허브(2026-12-07)
   var mode = String(p.mode || 'student');
   var conf = readSettings_();
@@ -1081,6 +1082,7 @@ function msgRoute0_(b) {
     if (a === 'msgAdminAct') return msgAdminAct_(b);
     if (a === 'msgAdminSend') return msgAdminSend_(b);
     if (a === 'msgAdminStats') return msgAdminStats_(b);
+    if (a === 'msgVisitPush') return visPush_(b);        // 학교별 방문 횟수 보내기(누구나, 2026-12-29, 파일 끝). 정문은 쓰지 않아요
     if (a === 'msgFeedback') return msgFeedback_(b);      // 앱 의견 보내기(누구나, 2026-12-07)
     if (a === 'msgAdminFbAct') return msgAdminFbAct_(b);  // 앱 의견 읽음·지우기(관리자)
     if (a === 'noteSend') return noteSend_(b);
@@ -3402,6 +3404,7 @@ function hubRoute_(b) {
     if (a === 'hubGet') return hubGet_(b);
     if (a === 'hubSet') return hubSet_(b);
     if (a === 'hubSend') return hubSend_(b);
+    if (a === 'hubVisits') return hubVisits_(b); // 학교별 방문 횟수(파일 끝)
     throw userErr_('action', '모르는 동작이에요.');
   } catch (err) {
     return { ok: false, error: err.code || 'server', message: String(err.message || err) };
@@ -3437,4 +3440,115 @@ function errReport_(b) {
   } catch (err) {
     return { ok: false, error: err.code || 'server', message: String(err.message || err) };
   }
+}
+
+/* ───────────── 학교별 방문 횟수(2026-12-29 추가) ─────────────
+ * 정문이 아닌 학교의 상황판(weather/js/school-visits.js)이 「그날 합계」를 보내면 학교마다 따로 된 탭 「방문_<학교>」에 적어요.
+ *   한 줄 = 하루 × 기기 한 대. 같은 날·같은 기기는 덮어써서 두 번 더해지지 않아요. 학교끼리 탭이 달라 섞이지 않아요.
+ * 받는 것(숫자뿐): 연 횟수(시간대별) · 켜 둔 분 · 정해진 기능 이름별 연 횟수 · 학습 활동 수 · 반(특수학교만, 「초6-1」 모양).
+ *   특수학급은 학교 단위로만 세요: 반·교실 이름은 와도 버려요. 학생 이름·별칭·글은 받지 않아요.
+ * 목록에 있는 학교만 받아요(「학교설정」 탭에 줄이 있거나 VIS_FIXED). 정문(jeongmun)은 받지 않아요: 정문 숫자는 예전 탭(방문합계·반통계)을 읽기만 해요.
+ *   msgVisitPush {school, dev, days:[{d:'20261229', c?, h:[24], m, f:{}, a}]}   누구나 → {ok, okDays:['20261229']}
+ *   hubVisits {atk, days:1|7|30}   관리자 열쇠 → {ok, today, from, schools:[{id, since, last, tot, daily, h, hm, wd, cls, feat}]}
+ *   본문 보내기(POST)가 막힌 기기는 GET ?action=msgVisitPush&q={school,dev,days} 로도 보내요.
+ * 막기: 한 기기 1시간 20번 · 전체 1분 120번 · 학교마다 하루 새 줄 120개 · 날짜는 최근 14일~오늘. */
+var VIS_PRE = '방문_', VIS_FIXED = ['baebong'], VIS_KEEP = 14, VIS_SCAN = 6000;
+var VIS_HEADERS = ['날짜', '기기', '반', '방문', '시간대방문(0~23시)', '켜둔분', '기능열기(JSON)', '활동', '마지막기록'];
+var VIS_FEATS = ['detail', 'hours', 'outfit', 'dust', 'meal', 'timetable', 'calendar', 'daily', 'worksheet', 'stats', 'classplate', 'settings', 'credits', 'bar', 'other'];
+function visInt_(v, max) { v = Math.round(Number(v)); return isFinite(v) && v > 0 ? Math.min(v, max) : 0; }
+function visDay_(t) { return Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd'); }
+function visCls_(c) { var m = /^(초|중|고|전공)([1-6])-(\d{1,2})$/.exec(String(c == null ? '' : c).trim()); return m && (m[1] === '초' || +m[2] <= 3) && +m[3] >= 1 && +m[3] <= 15 ? m[0] : ''; }
+/** 목록에 있는 학교인지(6시간 기억해서 시트를 자주 열지 않아요) */
+function visKnown_(sc) {
+  if (sc === HUB_DEFAULT) return false;
+  if (VIS_FIXED.indexOf(sc) >= 0) return true;
+  var cache = CacheService.getScriptCache(), k = 'vis:known:' + sc, hit = cache.get(k);
+  if (hit) return hit === '1';
+  var yes = hubRowsAll_().some(function (x) { return x.school === sc; });
+  try { cache.put(k, yes ? '1' : '0', yes ? 21600 : 900); } catch (e) {}
+  return yes;
+}
+function visClean_(o, today) {
+  if (!hubObj_(o)) return null;
+  var m = /^(20\d\d)(\d\d)(\d\d)$/.exec(String(o.d)), iso = m ? hubYmd_(m[1] + '-' + m[2] + '-' + m[3]) : '';
+  if (!iso || iso > today || iso < visDay_(Date.now() - VIS_KEEP * 86400000)) return null;
+  var h = [], v = 0, f = {}, hin = Array.isArray(o.h) ? o.h : [], fin = hubObj_(o.f) ? o.f : {};
+  for (var i = 0; i < 24; i++) { var n = visInt_(hin[i], 60); h.push(n); v += n; }
+  Object.keys(fin).slice(0, 40).forEach(function (k) { var key = VIS_FEATS.indexOf(k) >= 0 ? k : 'other', x = visInt_(fin[k], 2000); if (x) f[key] = Math.min(2000, (f[key] || 0) + x); });
+  return { d: m[0], iso: iso, c: visCls_(o.c), v: v, h: h, m: visInt_(o.m, 1440), f: f, a: visInt_(o.a, 2000) };
+}
+function visPush_(b) {
+  var sc = hubSchool_(b.school), dev = String(b.dev == null ? '' : b.dev);
+  if (!/^[a-z0-9]{16,40}$/.test(dev)) throw userErr_('dev', '기기 표시 모양이 맞지 않아요.');
+  if (!visKnown_(sc)) return { ok: true, skip: 'school', okDays: [] };
+  if (msgOver_('vis:d:' + msgHash_(dev).slice(0, 12) + ':' + msgBucket_('yyyyMMddHH'), 20, 3700) || msgOver_('vis:m:' + msgBucket_('yyyyMMddHHmm'), 120, 90)) return { ok: true, limited: true, okDays: [] };
+  var today = visDay_(Date.now()), days = (Array.isArray(b.days) ? b.days.slice(0, VIS_KEEP + 1) : []).map(function (o) { return visClean_(o, today); }).filter(Boolean);
+  if (!days.length) return { ok: true, okDays: [] };
+  var dh = msgHash_('vis:' + dev).slice(0, 12), okDays = [], lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = msgSheet_(VIS_PRE + sc, VIS_HEADERS, [1, 2, 3, 5]), last = sh.getLastRow(), at = {}, news = {}, from = Math.max(2, last - VIS_SCAN + 1);
+    if (last >= 2) sh.getRange(from, 1, last - from + 1, 2).getValues().forEach(function (r, i) { var d = astatDay_(r[0]); at[d + '|' + r[1]] = from + i; news[d] = (news[d] || 0) + 1; });
+    days.forEach(function (o) {
+      var k = o.iso + '|' + dh, row = [o.iso, dh, o.c, o.v, o.h.join(','), o.m, JSON.stringify(o.f), o.a, msgNow_()];
+      if (at[k]) sh.getRange(at[k], 1, 1, row.length).setValues([row]);
+      else if ((news[o.iso] || 0) < 120) { sh.appendRow(row); at[k] = sh.getLastRow(); news[o.iso] = (news[o.iso] || 0) + 1; }
+      else return;
+      okDays.push(o.d);
+    });
+  } finally { lock.releaseLock(); }
+  return { ok: true, okDays: okDays };
+}
+function visEmpty_(id) { var z = function (n) { var a = []; while (a.length < n) a.push(0); return a; }; return { id: id, since: '', last: 0, tot: { v: 0, n: 0, min: 0, act: 0 }, daily: {}, h: z(24), hm: z(24), wd: z(7), cls: {}, feat: {} }; }
+function visAdd_(o, d, dev, c, v, min, act, fjson) {
+  o.tot.v += v; o.tot.min += min; o.tot.act += act; o.dev = o.dev || {}; o.dev[dev] = 1;
+  var y = o.daily[d] || (o.daily[d] = { d: d, v: 0, n: 0 }); y.v += v; y.n++;
+  o.wd[new Date(d + 'T12:00:00Z').getUTCDay()] += v;
+  if (c) { var k = o.cls[c] || (o.cls[c] = { c: c, v: 0, min: 0, act: 0, dev: {} }); k.v += v; k.min += min; k.act += act; k.dev[dev] = 1; }
+  var f = galJson_(String(fjson || '{}'), {}); if (hubObj_(f)) Object.keys(f).forEach(function (x) { o.feat[x] = (o.feat[x] || 0) + (Number(f[x]) || 0); });
+}
+function visDone_(o) {
+  o.tot.n = Object.keys(o.dev || {}).length; delete o.dev;
+  o.daily = Object.keys(o.daily).sort().map(function (k) { return o.daily[k]; });
+  o.cls = Object.keys(o.cls).map(function (k) { var c = o.cls[k]; return { c: c.c, v: c.v, min: c.min, act: c.act, n: Object.keys(c.dev).length }; }).sort(function (x, y) { return y.v - x.v; }).slice(0, 80);
+  return o;
+}
+function visHours_(cell, into) { String(cell == null ? '' : cell).split(',').forEach(function (x, i) { if (i < 24) into[i] += Number(x) || 0; }); }
+function visSchool_(ss, name, id, from, today) {
+  var sh = ss.getSheetByName(name), o = visEmpty_(id), last = sh ? sh.getLastRow() : 0;
+  if (last >= 2) {
+    o.since = astatDay_(sh.getRange(2, 1).getValue());
+    var r0 = Math.max(2, last - VIS_SCAN + 1);
+    sh.getRange(r0, 1, last - r0 + 1, VIS_HEADERS.length).getValues().forEach(function (r) {
+      var d = astatDay_(r[0]); o.last = Math.max(o.last, msgMs_(r[8]) || 0);
+      if (d < from || d > today) return;
+      visAdd_(o, d, String(r[1]), String(r[2] || ''), Number(r[3]) || 0, Number(r[5]) || 0, Number(r[7]) || 0, r[6]); visHours_(r[4], o.h);
+    });
+  }
+  return visDone_(o);
+}
+/** 정문: 예전 탭을 읽기만 해요. 날마다 숫자는 「방문합계」(30분 안에 다시 연 것은 안 셈), 반별·시간대는 「반통계」(연 횟수·켜 둔 분) */
+function visJeongmun_(ss, from, today) {
+  var o = visEmpty_(HUB_DEFAULT), cs = ss.getSheetByName(ASTAT_SHEET), vs = ss.getSheetByName(VISIT_SUM), last = cs ? cs.getLastRow() : 0;
+  if (last >= 2) {
+    var r0 = Math.max(2, last - ASTAT_SCAN + 1);
+    cs.getRange(r0, 1, last - r0 + 1, 10).getValues().forEach(function (r) {
+      var d = astatDay_(r[0]), c = String(r[1]).trim(); if (d < from || d > today || c === '초6-15') return; // 초6-15 = 외부인 둘러보기
+      visAdd_(o, d, String(r[2]), c, Number(r[9]) || 0, Number(r[3]) || 0, Number(r[6]) || 0, r[5]); visHours_(r[4], o.hm);
+    });
+  }
+  visDone_(o); o.old = true;
+  if (vs && vs.getLastRow() >= 5) { // 날마다·요일·합계는 방문자 수로 바꿔요(상황판 왼쪽 아래 숫자와 같게)
+    var l2 = vs.getLastRow(), f0 = Math.max(5, l2 - 59), n = {}; o.daily.forEach(function (x) { n[x.d] = x.n; });
+    o.daily = []; o.tot.v = 0; o.wd = [0, 0, 0, 0, 0, 0, 0];
+    vs.getRange(f0, 1, l2 - f0 + 1, 2).getValues().forEach(function (r) { var d = astatDay_(r[0]), v = Number(r[1]) || 0; if (!hubYmd_(d) || d < from || d > today) return; o.daily.push({ d: d, v: v, n: n[d] || 0 }); o.tot.v += v; o.wd[new Date(d + 'T12:00:00Z').getUTCDay()] += v; });
+    o.since = astatDay_(vs.getRange(5, 1).getValue());
+  }
+  return o;
+}
+function hubVisits_(b) {
+  var h = msgAdmin_(b.atk); msgRenew_(h);
+  var days = parseInt(b.days, 10); days = days >= 30 ? 30 : days >= 7 ? 7 : 1;
+  var now = Date.now(), today = visDay_(now), from = visDay_(now - (days - 1) * 86400000), ss = SpreadsheetApp.getActiveSpreadsheet(), ids = VIS_FIXED.slice();
+  hubRowsAll_().forEach(function (x) { if (x.school !== HUB_DEFAULT && ids.indexOf(x.school) < 0 && ids.length < 60) ids.push(x.school); });
+  return { ok: true, v: 1, days: days, today: today, from: from, now: now, schools: [visJeongmun_(ss, from, today)].concat(ids.map(function (id) { return visSchool_(ss, VIS_PRE + id, id, from, today); })) };
 }

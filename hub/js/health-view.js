@@ -111,7 +111,7 @@
     var cl = H.buildChecklist({ entries: S.entries, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl,
       effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() });
     var schools = H.schoolRows(S.entries, S.defaultId || 'jeongmun', cl, S.snap), units = H.unitRows(S.units, S.snap, S.unitLive);
-    return { cap: cap, cl: cl, schools: schools, units: units };
+    return { cap: cap, dep: H.deploys(S.snap, S.cfg), cl: cl, schools: schools, units: units };
   }
   function viewCap(m) {
     var c = m.cap;
@@ -129,6 +129,20 @@
       '<div><h4>큰 파일 위 ' + c.top.length + '개</h4><ol class="toplist">' + (top || '<li class="empty sm">자료 없음</li>') + '</ol></div></div>';
     return sec('cap', '📦 용량', '게시 파일 · 저장소 · 폴더 · 큰 파일 · 증가 추세', c.status, body);
   }
+  function viewDeploys(m) {
+    var c = m.dep;
+    if (!c.known) return sec('cf', '☁️ 올린 횟수', '클라우드플레어', 'unknown', '<div class="empty sm">아직 센 숫자가 없어요. 통합 관리가 다음에 저절로 올라갈 때 세어 와요.</div>');
+    var mx = Math.max.apply(null, c.days.map(function (x) { return x.n; }).concat([1])), mon = +c.month.slice(5);
+    var body = '<div class="grid2"><div class="meter-box"><div class="meter-top"><b>' + mon + '월에 올린 횟수</b></div><p class="big-num">' + c.n + '번</p>' +
+      '<div class="vcols" role="img" aria-label="날마다 올린 횟수">' + c.days.map(function (x) { return '<span class="vc' + (x.n === mx ? ' mx' : '') + '" title="' + esc(x.d + ' ' + x.n + '번') + '"><b>' + x.n + '</b><i style="--p:' + Math.max(.04, Math.round(x.n / mx * 100) / 100) + '"></i><small>' + (+x.d.slice(8)) + '일</small></span>'; }).join('') + '</div></div>' +
+      '<div class="meter-box"><div class="meter-top"><b>한도에 들어가는 횟수</b>' + chip(c.status, c.status === 'ok' ? '여유' : c.status === 'warn' ? '경고선 넘음' : '한도 넘음') + '</div><div class="meter ' + esc(c.status) + '" role="img" aria-label="' + esc(c.limit + '번 가운데 ' + c.builds + '번') + '"><i style="width:' + H.pct(c.builds, c.limit) + '%' + (c.builds ? '' : ';min-width:0') + '"></i></div>' +
+      '<p class="meter-n"><b>' + c.builds + '번</b> / 한 달 ' + c.limit + '번 <small>(' + c.left + '번 남음)</small></p>' +
+      '<p class="sub">무료 한도 ' + c.limit + '번은 클라우드플레어가 직접 만들어(빌드) 줄 때만 줄어요. ' + (c.builds ? '이번 달에는 직접 만든 것이 ' + c.builds + '번 있어요.' : '우리는 다 만든 파일을 올려서 줄지 않아요.') + '</p></div></div>' +
+      '<h4>어디에 올렸나</h4><ul class="bars vbars">' + c.sites.map(function (s) { return '<li><span class="bl">' + esc(SITE[s.id] || s.id) + '</span><span class="bb"><i style="width:' + Math.max(2, Math.round(s.n / Math.max(1, c.sites[0].n) * 100)) + '%"></i></span><span class="bv">' + s.n + '번</span></li>'; }).join('') + '</ul>' +
+      '<p class="note">' + (c.old ? '지난달 숫자예요. ' : '') + (c.at ? esc(day(c.at)) + '에 센 숫자이고, ' : '') + '이 화면을 올린 마지막 1번은 다음에 들어가요.</p>';
+    return sec('cf', '☁️ 올린 횟수', '클라우드플레어', c.status, body);
+  }
+  var SITE = { 'jigu-lab': '통합 관리', 'jigu-store': '공동 창고', 'jigu-class-home': '특수학급 집', 'jigu-school-home': '특수학교 집', 'jigu-class-pilot': '시범 특수학급', 'jigu-school-pilot': '시범 특수학교' };
   function itemRow(it) {
     return '<li class="chk-item st-' + esc(it.status) + '"><div class="ci-top">' + chip(it.status) + '<b>' + esc(it.title) + '</b>' + (it.auto ? '' : ' <span class="tag">직접 확인</span>') + '</div><p class="ci-d">' + esc(it.detail) + '</p>' +
       (it.list ? '<ul class="ci-l">' + it.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '<p class="ci-h"><small>확인 방법: ' + esc(it.how) + '</small></p>' + (it.status === 'bad' || it.status === 'warn' ? g.JMHubFix.button([{ title: it.title, state: H.LABEL[it.status], now: it.detail, todo: '확인 방법 ' + it.how }], '', true) : '') + '</li>';
@@ -190,10 +204,11 @@
     var kp = function (icon, name, st, line) { return '<button type="button" class="kpi2 st-' + esc(st) + '" data-hact="goto" data-to="' + esc(name[1]) + '"><span class="ki" aria-hidden="true">' + icon + '</span><b>' + esc(name[0]) + '</b>' + chip(st) + '<small>' + esc(line) + '</small></button>'; };
     var unitsSt = H.worst(m.units.map(function (u) { return u.status; }));
     var kpis = '<nav class="kpis2" aria-label="점검 바로가기">' + kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
+      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') +
       kp('🧱', ['격리', 'iso'], H.worst(m.cl.items.map(function (i) { return i.status; })), m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
       kp('🏫', ['학교', 'sch'], H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), (m.schools.length + S.houses.length) + '곳') + kp('🧩', ['단위', 'sch'], unitsSt, m.units.length + '개') + '</nav>';
     return head + banner + '<p class="foot hmeta">전체 ' + chip(overall) + ' · ' + meta + ' · 화면 확인 ' + esc(new Date(S.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + '</p>' + kpis +
-      viewCap(m) + viewIso(m) + sec('sch', '🏫 학교 · 🧩 단위', '프로필 · 마지막 배포 · 서버 연결 · 크기', H.worst([H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), unitsSt]), viewSchools(m) + viewUnits(m)) +
+      viewCap(m) + viewDeploys(m) + viewIso(m) + sec('sch', '🏫 학교 · 🧩 단위', '프로필 · 마지막 배포 · 서버 연결 · 크기', H.worst([H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), unitsSt]), viewSchools(m) + viewUnits(m)) +
       '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 반영 신호는 별도 단계예요. 자료 만드는 곳: <code>tools/hub-health/collect.mjs</code> · <code>.github/workflows/hub-health.yml</code></p>';
   }
 

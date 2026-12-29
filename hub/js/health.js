@@ -78,6 +78,16 @@
     return { known: true, status: worst([pub.level].concat(rp.level === 'unknown' ? [] : [rp.level]).concat(folders.map(function (f) { return f.level; }))), publish: pub, repo: rp, folders: folders, top: (snap.topFiles || []).map(function (f) { return { path: str(f.path), bytes: num(f.bytes) }; }), trends: trends };
   }
 
+  /** 이번 달 클라우드플레어에 올린 횟수(점검 자료 deploys). 한도는 「빌드」에만 있어요: 다 만든 파일을 올리는 것은 빌드가 아니에요 */
+  function deploys(snap, cfg, now) {
+    var d = snap && snap.deploys, lim = ((cfg && cfg.limits) || {}).builds || {}, t = new Date((now || Date.now()) + 9 * 3600000), month = t.toISOString().slice(0, 7);
+    if (!d || !/^\d{4}-\d{2}$/.test(str(d.month)) || !d.days) return { known: false, status: 'unknown' };
+    var days = Object.keys(d.days).sort().map(function (k) { return { d: k, n: num(d.days[k].n) || 0, b: num(d.days[k].b) || 0 }; }), n = 0, b = 0;
+    days.forEach(function (x) { n += x.n; b += x.b; });
+    var limit = num(lim.limit) || 500, warn = num(lim.warn) || 400, sites = Object.keys(d.sites || {}).map(function (k) { return { id: k, n: num(d.sites[k]) || 0 }; }).sort(function (x, y) { return y.n - x.n; });
+    return { known: true, month: d.month, old: d.month !== month, at: str(d.at), n: n, builds: b, limit: limit, warn: warn, left: Math.max(0, limit - b), status: level(b, warn, limit), days: days, sites: sites };
+  }
+
   /* ───── sha256(순수 자바스크립트: http 주소처럼 crypto.subtle 이 없는 곳에서도 되게) ───── */
   var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
     0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
@@ -301,7 +311,7 @@
 
   return {
     ORDER: ORDER, LABEL: LABEL, SERVER_LABEL: SERVER_LABEL, UNIT_STATUS: UNIT_STATUS,
-    worst: worst, fmtBytes: fmtBytes, level: level, pct: pct, trend: trend, trendText: trendText, ageDays: ageDays, capacity: capacity,
+    worst: worst, fmtBytes: fmtBytes, level: level, pct: pct, trend: trend, trendText: trendText, ageDays: ageDays, capacity: capacity, deploys: deploys,
     sha256: sha256, HASH_NORM: HASH_NORM, normText: normText, protectHash: protectHash, compareHashes: compareHashes, tail: tail, profileHealth: profileHealth, serverModes: serverModes, mixRisks: mixRisks,
     testState: testState, manifestHealth: manifestHealth, buildChecklist: buildChecklist, schoolRows: schoolRows, unitRows: unitRows
   };

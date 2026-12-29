@@ -258,6 +258,8 @@
 
   function init() {
     addRow();
+    // 반별 통계 서버가 없는 학교(정문이 아닌 학교)만: 학교별 방문 횟수(js/school-visits.js)를 불러요. 정문은 주소가 있어서 여기로 오지 않아요
+    if (!apiUrl() && global.JMSchool && !JMSchool.isDefault && !JMSchool.invalid) { var sv = document.createElement('script'); sv.src = 'js/school-visits.js' + (global.APP_V ? '?v=' + global.APP_V : ''); document.head.appendChild(sv); }
     var sr = skipReason(); if (sr !== 'noapi' && sr !== 'tour') { try { var st0 = load(); noteVia(st0); save(st0); } catch (e) {} schedule(true); }
     // 다시 보일 때·만질 때: 멈춰 있으면 다시 잡고, 잡혀 있으면 더 이를 때만 당겨요(설정이 바뀌면 새로 계산)
     if (global.JMPollPlan) JMPollPlan.onWake('stats', function (why) { if (busy) return; var r = skipReason(); if (r !== 'noapi' && r !== 'tour') schedule(false, why !== 'config'); });
