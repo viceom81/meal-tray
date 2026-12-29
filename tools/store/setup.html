@@ -65,7 +65,8 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var TELL = /*__TELL__*/'';
   var OPEN = !!CARD.open, saved = null; // OPEN: 여러 학교가 같이 쓰는 집. 종류는 정해져 있고 선생님이 확인해야 상황판이 열려요
-  if (OPEN) { saved = J.current(CARD, REG, KIT); addEventListener('hashchange', function () { location.reload(); }); } else try { saved = J.clean(JSON.parse(localStorage.getItem(KEY)), KIT); } catch (e) {}
+  if (OPEN) { saved = J.current(CARD, REG, KIT); if (saved && (saved.ask || saved.other)) { location.replace('../' + location.hash); return; } // 어느 학교인지 정할 수 없으면 집 앞에서 물어요
+    addEventListener('hashchange', function () { location.reload(); }); } else try { saved = J.clean(JSON.parse(localStorage.getItem(KEY)), KIT); } catch (e) {}
   var D = saved || { v: 1, model: null, tpl: null, mark: null, neis: null, name: '', place: null, bells: null, room: null, rooms: null, bellAt: 0 };
   D.model = OPEN ? CARD.model : D.model || CARD.model; D.tpl = D.tpl || CARD.scene.tpl; var bellNew = OPEN && !D.bells, way = '', moved = '', sel = 0, openRow = '', past = [];
   D.bells = D.bells || (OPEN || D.model !== CARD.model ? J.bellDefault(D.model) : J.fromCard(CARD)); pickRoom();
@@ -131,7 +132,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
     ['종 시간', bellStep],
     ['급식·날씨', function () {
       var sure = OPEN && D.neis && !search;
-      put((sure ? '<h2>' + esc(D.neis.name) + ', 맞나요?</h2><p>학교에 맞춰 저절로 정해졌어요.</p><dl><dt>급식·시간표·학사일정</dt><dd>나이스에서 우리 학교 것을 받아요</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아래에서 골라 주세요') + '</dd></dl><button class="btn" id="other">다른 학교예요</button>' : '<h2>학교를 찾으면 급식과 날씨가 맞춰져요</h2><p>' + (OPEN ? '급식, 시간표, 학사일정은 나이스에서' : '급식은 나이스에서') + ', 날씨는 학교가 있는 시·군·구로 받아요.</p>') + '<form class="row" id="find"' + (sure ? ' hidden' : '') + '><input type="text" id="q" maxlength="30" placeholder="학교 이름" aria-label="학교 이름" value="' + esc(D.neis ? D.neis.name : '') + '"><button class="btn go">찾기</button></form><p class="say" role="status"></p><div id="list"></div>' +
+      put((sure ? '<h2>' + esc(D.neis.name) + (CARD.fixed ? ' 설정이에요' : ', 맞나요?') + '</h2><p>학교에 맞춰 저절로 정해졌어요.</p><dl><dt>급식·시간표·학사일정</dt><dd>나이스에서 우리 학교 것을 받아요</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아래에서 골라 주세요') + '</dd></dl>' + (CARD.fixed ? '' : '<button class="btn" id="other">다른 학교예요</button>') : '<h2>학교를 찾으면 급식과 날씨가 맞춰져요</h2><p>' + (OPEN ? '급식, 시간표, 학사일정은 나이스에서' : '급식은 나이스에서') + ', 날씨는 학교가 있는 시·군·구로 받아요.</p>') + '<form class="row" id="find"' + (sure ? ' hidden' : '') + '><input type="text" id="q" maxlength="30" placeholder="학교 이름" aria-label="학교 이름" value="' + esc(D.neis ? D.neis.name : '') + '"><button class="btn go">찾기</button></form><p class="say" role="status"></p><div id="list"></div>' +
         '<div class="block"><h3>상황판에 쓸 이름</h3><div class="row"><input type="text" id="name" maxlength="14" aria-label="상황판에 쓸 이름" value="' + esc(shown()) + '"></div></div>' +
         '<div class="block"><h3>날씨 위치</h3><div class="row"><select id="sido" aria-label="시·도"><option value="">시·도</option>' + Object.keys(REG).map(function (k) { return '<option' + (D.place && D.place.sido === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><select id="gu" aria-label="시·군·구"></select></div></div>');
       var list = function () {
@@ -267,8 +268,8 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
     $('save').onclick = function () {
       D.rooms = rs; if (bellNew) D.bellAt = Date.now(); D.done = true; D.at = Math.floor(Date.now() / 60000);
       if (!J.keep(J.clean(D, KIT))) return say('이 기기에 저장하지 못했어요. 브라우저가 저장을 막았는지 봐 주세요.', true);
-      dirty = false; var url = location.origin + location.pathname.replace(/setup\/(index\.html)?$/, '') + '#' + J.toLink(D, KIT);
-      put('<h2>저장했어요</h2><p>이제 상황판에서 ' + (D.model === 'class' ? '친구 수와 오는 시간을 정하면' : '우리 반을 고르면') + ' 돼요.</p><a class="btn go" href="../" style="display:inline-block;text-decoration:none">상황판 보기</a><div class="block"><h3>다른 전자칠판에서도 쓰려면</h3><p>아래 주소를 그 기기에서 열면 똑같이 맞춰져요.' + (D.mark ? ' 학교 마크만 그 기기에서 다시 넣어 주세요.' : '') + '</p><div class="row"><input type="text" id="url" readonly aria-label="다른 기기에서 열 주소" value="' + esc(url) + '"><button class="btn" id="cp">주소 복사</button></div><p class="say" role="status"></p></div>');
+      dirty = false; var url = location.origin + location.pathname.replace(/setup\/(index\.html)?$/, '') + '#' + J.toLink(D, KIT), home = '../' + (CARD.fixed ? '' : '#' + J.tag(D, KIT)); $('out').href = home;
+      put('<h2>저장했어요</h2><p>이제 상황판에서 ' + (D.model === 'class' ? '친구 수와 오는 시간을 정하면' : '우리 반을 고르면') + ' 돼요.</p><a class="btn go" href="' + esc(home) + '" style="display:inline-block;text-decoration:none">상황판 보기</a><div class="block"><h3>다른 전자칠판에서도 쓰려면</h3><p>아래 주소를 그 기기에서 열면 똑같이 맞춰져요.' + (D.mark ? ' 학교 마크만 그 기기에서 다시 넣어 주세요.' : '') + '</p><div class="row"><input type="text" id="url" readonly aria-label="다른 기기에서 열 주소" value="' + esc(url) + '"><button class="btn" id="cp">주소 복사</button></div><p class="say" role="status"></p></div>');
       J.tell(D, KIT, TELL).then(function (ok) { if ($('url')) say(J.quiet() ? '지구별 LAB 관리자 기기라서 이 기기에만 저장했어요.' : ok ? '지구별 LAB에도 알렸어요.' : '지구별 LAB에는 아직 알리지 못했어요. 상황판을 열면 다시 보내요.'); });
       $('url').onfocus = function () { this.select(); }; $('cp').onclick = function () { copy(url, function () { say('복사했어요.'); }); };
     };
@@ -284,6 +285,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   $('back').onclick = function () { go(at - 1); }; $('next').onclick = function () { go(at + 1); };
   $('day').onclick = function () { night = false; preview(); }; $('night').onclick = function () { night = true; preview(); };
   addEventListener('beforeunload', function (e) { if (dirty) e.preventDefault(); });
+  if (OPEN && saved && saved.neis && !CARD.fixed) $('out').href = '../#' + J.tag(saved, KIT);
   if (OPEN && !(saved && saved.done)) $('out').hidden = true; // 처음에는 돌아갈 상황판이 없어요
   preview(); show();
 })();

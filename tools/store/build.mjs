@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 창고 한 판 만들기:   node tools/store/build.mjs program <빈 폴더> [--label 글자]
-// 창고 첫머리 만들기:  node tools/store/build.mjs front <폴더> --now <커밋> --next <커밋> [--prev <커밋>]
+// 창고 첫머리 만들기:  node tools/store/build.mjs front <폴더> --now <커밋> --next <커밋> [--prev <커밋>] [--now-school <커밋>] [--prev-school <커밋>]
 // 학교 집 만들기:      node tools/store/build.mjs house <학교 id> <빈 폴더> --store https://창고주소
 // 원본 파일은 고치지 않아요.
 import fs from 'node:fs';
@@ -10,13 +10,13 @@ import { fileURLToPath } from 'node:url';
 import '../../weather/js/util.js';
 import { TEMPLATES } from './scenes/draw.mjs';
 import { sceneCard, sceneJson } from './scenes/scene.mjs';
-import { HOUSES, MODELS, MODEL_PARTS, RINGS } from './schools.mjs';
+import { HOUSES, MODELS, MODEL_PARTS, RINGS, movesFrom, urlOf } from './schools.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf('--' + k); return i >= 0 ? String(args.splice(i, 2)[1] || '') : ''; };
 const die = (m) => { console.error(m); process.exit(1); };
-const label = opt('label'), now = opt('now'), next = opt('next'), prev = opt('prev'), store = opt('store').replace(/\/+$/, '');
+const label = opt('label'), now = opt('now'), next = opt('next'), prev = opt('prev'), nowSchool = opt('now-school') || now, prevSchool = opt('prev-school') || prev || nowSchool, store = opt('store').replace(/\/+$/, '');
 const mode = args.shift(), houseId = mode === 'house' ? args.shift() : '';
 if (!['program', 'front', 'house'].includes(mode) || !args[0]) die('무엇을 어디에 만들지 적어 주세요(이 파일 맨 위 설명).');
 const OUT = path.resolve(args[0]);
@@ -27,9 +27,9 @@ const write = (f, s) => fs.writeFileSync(path.join(OUT, f), s);
 const { esc } = globalThis.JMUtil;
 
 if (mode === 'front') {
-  if (![now, next].every((v) => /^[0-9a-f]{40}$/.test(v)) || (prev && !/^[0-9a-f]{40}$/.test(prev))) die('--now 와 --next 에 커밋 번호 40자를 적어 주세요.');
+  if (![now, next, nowSchool, prevSchool].every((v) => /^[0-9a-f]{40}$/.test(v)) || (prev && !/^[0-9a-f]{40}$/.test(prev))) die('--now 와 --next 에 커밋 번호 40자를 적어 주세요.');
   write('ring.json', JSON.stringify({ v: 1, default: 'now', schools: RINGS }));
-  write('version.json', JSON.stringify({ now, next, prev: prev || now }));
+  write('version.json', JSON.stringify({ now, next, prev: prev || now, nowSchool, prevSchool }));
   write('_headers', [
     '/*',
     '  X-Robots-Tag: noindex',
@@ -43,61 +43,25 @@ if (mode === 'front') {
     '/version.json',
     '  Cache-Control: no-cache',
     '',
-    '/now/weather/index.html',
+    '/move.html',
     '  Cache-Control: no-cache',
     '',
-    '/next/weather/index.html',
-    '  Cache-Control: no-cache',
-    '',
-    '/now/weather/js/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/next/weather/js/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/now/weather/css/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/next/weather/css/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/now/weather/fonts/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/next/weather/fonts/*',
-    '  Cache-Control: public, max-age=604800',
-    '',
-    '/now/weather/img/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/next/weather/img/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/now/weather/schools/tpl/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/next/weather/schools/tpl/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/now/photos/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/next/photos/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/now/photos_food/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/next/photos_food/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/now/tray/photos_shared/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
-    '',
-    '/next/tray/photos_shared/*',
-    '  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000',
+    ...['now', 'now-school', 'next'].flatMap((r) => ['/' + r + '/weather/index.html', '  Cache-Control: no-cache', '']),
+    ...[
+      ['weather/js/*', 'public, max-age=604800'],
+      ['weather/css/*', 'public, max-age=604800'],
+      ['weather/fonts/*', 'public, max-age=604800'],
+      ['weather/img/*', 'public, max-age=604800, stale-while-revalidate=2592000'],
+      ['weather/schools/tpl/*', 'public, max-age=604800, stale-while-revalidate=2592000'],
+      ['photos/*', 'public, max-age=604800, stale-while-revalidate=2592000'],
+      ['photos_food/*', 'public, max-age=604800, stale-while-revalidate=2592000'],
+      ['tray/photos_shared/*', 'public, max-age=604800, stale-while-revalidate=2592000'],
+    ].flatMap(([p, c]) => ['now', 'now-school', 'next'].flatMap((r) => ['/' + r + '/' + p, '  Cache-Control: ' + c, ''])),
     ''
   ].join('\n'));
+  // 새 집으로 옮길 때 설정을 꺼내고 넣는 쪽. 옮기기로 정한 집끼리만 말을 들어줘요
+  const pairs = HOUSES.filter((h) => h.from).flatMap((h) => [urlOf(h), urlOf(HOUSES.find((o) => o.id === h.from))]);
+  write('move.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>설정 옮기기</title><script>' + fs.readFileSync(path.join(HERE, 'move.js'), 'utf8') + '</script><script>JMMove.store(' + JSON.stringify([...new Set(pairs)]) + ');</script></html>');
   // 이 파일이 있어야 없는 주소가 404 로 답해요. 없으면 클라우드플레어가 첫 화면을 200 으로 내줘서, 브라우저가 그것을 코드 파일로 알고 오래 기억해요
   write('404.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>없는 주소</title><p style="font:22px sans-serif;padding:32px">없는 주소예요.</p></html>');
   write('index.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><title>상황판 창고</title><p style="font:22px sans-serif;padding:32px">여기는 상황판 창고예요. 우리 학교 상황판 주소로 들어와 주세요.</p></html>');
@@ -106,6 +70,8 @@ if (mode === 'front') {
 if (mode === 'house') {
   const c = structuredClone(HOUSES.find((h) => h.id === houseId));
   if (!c) die('설정 카드가 없는 학교예요: ' + houseId);
+  const to = movesFrom(houseId), move = Object.keys(to).length ? { to } : c.from ? { from: [urlOf(HOUSES.find((h) => h.id === c.from))] } : null; // 새 주소로 옮기는 중인 집만
+  if (c.as) c.id = c.as; for (const k of ['as', 'from', 'moves']) delete c[k];
   if (!/^https?:\/\/[a-z0-9.-]+(:\d+)?$/.test(store)) die('--store 에 창고 주소를 적어 주세요.');
   const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const TELL = c.open ? (/suggestBox:\s*\{[^\n]*?msgApiUrl:\s*'(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)'/.exec(fs.readFileSync(path.join(ROOT, 'weather/js/config.js'), 'utf8')) || [])[1] : ''; // 저장 소식을 받을 메시지함 서버(통합 관리와 같은 곳)
@@ -113,9 +79,11 @@ if (mode === 'house') {
   if (c.open) c.servers.msgApiUrl = TELL; // 메시지함도 같은 곳으로(학교 표시를 붙여서)
   const kit = c.practice || c.open ? { models: MODEL_PARTS, pics: Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, sceneCard(k)])) } : null; // 학교 설정 창이 있는 집: 연습용 학교 · 여러 학교가 같이 쓰는 집
   const corev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'setup-core.js'))).digest('hex').slice(0, 8); // 규칙이 바뀌면 주소도 바뀌어서 옛 파일과 새 화면이 섞이지 않아요
+  const movev = crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'move.js'))).digest('hex').slice(0, 8);
   const fill = (f) => fs.readFileSync(path.join(HERE, f), 'utf8').replaceAll('{{title}}', () => esc(c.boardName)).replaceAll('{{name}}', () => esc(c.name)).replaceAll('{{color}}', () => esc(c.theme.accent)).replaceAll('{{bg}}', () => esc(c.theme.boardBg)).replaceAll('{{store}}', () => esc(store))
-    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[c.id] || 'now'));
+    .replace('{{core}}', () => (kit ? '<script src="setup-core.js?v={{corev}}"></script>\n' : '')).replaceAll('{{corev}}', () => corev).replace('{{move}}', () => (move && move.to ? '<button id="move" hidden>새 주소로 옮기기</button>' : '') + (move ? '<script src="move.js?v=' + movev + '"></script>' : '')).replace('/*__MOVE__*/null', () => js(move)).replace('/*__CARD__*/null', () => js(c)).replace('/*__KIT__*/null', () => js(kit)).replace("/*__TELL__*/''", () => js(c.open ? TELL : '')).replace('/*__REGIONS__*/null', () => fs.readFileSync(path.join(HERE, 'regions.json'), 'utf8').trim()).replace("/*__STORE__*/''", () => js(store)).replace("/*__RING__*/''", () => js(RINGS[houseId]));
   write('index.html', fill('house.html'));
+  if (move) fs.copyFileSync(path.join(HERE, 'move.js'), path.join(OUT, 'move.js'));
   if (kit) { fs.mkdirSync(path.join(OUT, 'setup')); write('setup/index.html', fill('setup.html')); fs.copyFileSync(path.join(HERE, 'setup-core.js'), path.join(OUT, 'setup-core.js')); }
   write('_headers', [
     '/*',

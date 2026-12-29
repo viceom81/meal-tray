@@ -38,22 +38,22 @@ test('창고에는 관리자 앱·서버 코드·다른 학교 자료·학교 �
   assert.deepEqual(files.filter((f) => /^weather\/(admin|notices-backend|install|sw\.js)|baebong|^hub\/|^weather\/schools\/index\.json/.test(f)), []);
   for (const h of HOUSES) assert.ok(!rd('next/store.js').includes(h.id));
 });
-test('클라우드플레어 한도: 두 판을 같이 담아도 파일 2만 개·25MiB 아래', () => {
+test('클라우드플레어 한도: 세 판을 같이 담아도 파일 2만 개·25MiB 아래', () => {
   const list = files.map((f) => fs.statSync(path.join(OUT, f))).filter((s) => s.isFile());
-  assert.ok(list.length * 2 < 19000 && Math.max(...list.map((s) => s.size)) < 25 * 1024 * 1024);
+  assert.ok(list.length * 3 < 19000 && Math.max(...list.map((s) => s.size)) < 25 * 1024 * 1024);
 });
 test('학교 집: 자기 카드만 있고, 서버는 메시지함만(연습용 학교는 서버 없이 이 브라우저 안에서)', () => {
   const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/index.json'), 'utf8')).schools.map((s) => s.id);
   for (const h of HOUSES) {
     assert.equal(run('house', h.id, path.join(TMP, h.id), '--store', 'https://s.pages.dev').status, 0);
     const s = rd(h.id + '/index.html');
-    assert.ok(s.includes('"id":"' + h.id + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__|__PICS__/.test(s));
-    for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
+    assert.ok(s.includes('"id":"' + (h.as || h.id) + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__|__PICS__/.test(s));
+    for (const o of HOUSES) if (o !== h && o.id !== h.as) assert.ok(!s.includes('"' + o.id + '"') || h.id === o.from, h.id + ' ← ' + o.id);
     assert.ok(!real.includes(h.id) && h.practice !== !!h.open); // 연습용이거나, 여러 학교가 같이 쓰는 집이거나
     assert.deepEqual([h.servers.statsUrl, h.servers.visitorsUrl, h.servers.controlUrl, h.servers.galleryBackend], ['', '', '', '']);
     assert.deepEqual([h.features.msgbox, h.features.gallery, h.msgboxQuiet, h.scene.layout.hideGalleryDoor], [true, true, true, undefined]);
     assert.equal(/"msgApiUrl":"([^"]*)"/.exec(s)[1].replace(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, 'server'), h.open ? 'server' : 'mock');
-    assert.ok(['now', 'next'].includes(RINGS[h.id]));
+    assert.equal(RINGS[h.id], h.practice ? 'next' : { class: 'now', school: 'now-school' }[h.model]);
   }
   assert.notEqual(run('house', 'nope', path.join(TMP, 'nope'), '--store', 'https://s.pages.dev').status, 0);
 });
@@ -145,7 +145,7 @@ test('학교 설정 창: 연습용 학교 집에만 있고, 고른 학교가 있
   for (const h of HOUSES) {
     const s = rd(h.id + '/setup/index.html'); assert.ok(!/\{\{|__[A-Z]+__/.test(s) && s.includes('setup-core.js'));
     assert.ok(fs.existsSync(path.join(TMP, h.id, 'setup-core.js')));
-    for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
+    for (const o of HOUSES) if (o !== h && o.id !== h.as) assert.ok(!s.includes('"' + o.id + '"') || h.id === o.from, h.id + ' ← ' + o.id);
   }
   assert.match(rd('next/store.js'), /open\.neis\.go\.kr' && !card\.realNeis/);
   assert.match(rd('next/weather/js/app.js'), /if \(SC\.emblem\) A\.emblem = SC\.emblem/);
@@ -166,14 +166,14 @@ test('창고 첫머리에 404 화면이 있다', () => {
   assert.ok(rd('404.html') && !/immutable/.test(rd('_headers')));
 });
 test('올린 뒤 확인: 파일 하나라도 다른 것이 오면 알아챈다', async () => {
-  const html = '<script src="../store.js"></script><script src="js/a.js?v=1"></script>', want = { now: 'a', next: 'b' };
+  const html = '<script src="../store.js"></script><script src="js/a.js?v=1"></script>', want = { now: 'a', next: 'b', nowSchool: 'c' };
   const web = (broken) => async (u) => { const p = new URL(u).pathname, js = { headers: { 'content-type': 'application/javascript' } };
     if (p === '/version.json') return Response.json(want);
     if (/no-such/.test(p)) return new Response('', { status: 404 });
     if (p.endsWith('/')) return new Response(html);
     return broken && p.endsWith('a.js') ? new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }) : new Response('1', js); };
   assert.deepEqual(await look('https://s.test', want, { get: web(false), tries: 1 }), []);
-  assert.equal((await look('https://s.test', want, { get: web(true), tries: 1 })).length, 2);
+  assert.equal((await look('https://s.test', want, { get: web(true), tries: 1 })).length, 3);
 });
 test('그림 틀마다 「에이랩」 문과 우체통 자리가 있고, 전광판·신호등과 겹치지 않는다', () => {
   for (const id of Object.keys(TEMPLATES)) {

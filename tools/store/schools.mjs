@@ -1,6 +1,7 @@
 // 학교 집에 넣을 설정 카드. 연습용 학교 두 곳(실제 학교가 아니에요)과, 여러 특수학급이 같이 쓰는 집 하나예요.
 // 카드는 학교 집에만 들어가고 창고에는 안 들어가요. ring: 어느 빵을 쓰나 — 'next'(시범) | 'now'(모두 쓰는 것)
 import { sceneCard } from './scenes/scene.mjs';
+import './setup-core.js';
 const row = (from, to, label, kind) => (kind ? { from, to, label, kind } : { from, to, label });
 const lunchLate = [row('08:50', '09:00', '등교', 'arrive'), row('09:00', '09:40', '1교시'), row('09:50', '10:30', '2교시'), row('10:40', '11:20', '3교시'), row('11:30', '12:10', '4교시'), row('12:10', '13:00', '점심시간', 'lunch'), row('13:00', '13:40', '5교시'), row('13:50', '14:30', '6교시')];
 const lunchEarly = [...lunchLate.slice(0, 4), row('11:20', '12:10', '점심시간', 'lunch'), row('12:10', '12:50', '4교시'), ...lunchLate.slice(6)];
@@ -64,8 +65,29 @@ HOUSES.push({ ...structuredClone(PILOT), id: 'anyclass', site: 'jigu-class-home'
 HOUSES.push({ ...structuredClone(PILOT_SCHOOL), id: 'anyschool', site: 'jigu-school-home', practice: false, open: true, msgboxSchool: '', servers: OPEN_SERVERS, name: '우리 학교', short: '우리 학교', boardName: '특수학교 상황판', appShort: '특수학교 상황판',
   address: '', place: '', storagePrefix: 'jm.sch.anyschool:' });
 
-/** 학교 → 쓰는 판. 여기를 고쳐 창고를 한 번 올리면 몇 학교만 먼저 새 판을 써요. */
-export const RINGS = { pilotschool: 'next', pilotclass: 'next', anyclass: 'now', anyschool: 'now' };
+/** 갈래마다 따로 보내는 칸. 특수학급은 처음부터 쓰던 now, 특수학교는 now-school, 시범은 next(두 갈래가 같이 봐요). */
+export const CHANNELS = { class: 'now', school: 'now-school' };
+
+/* ── 학교마다 자기 집(docs/school-own-home.md) ──
+ * 한 줄이 학교 하나예요: [주소에 쓸 영어 이름, 갈래, 통합 관리가 만든 주소의 # 뒤 글]. 공개해도 되는 것만(학교 이름·번호·건물·시군구) 적어요.
+ * 줄을 더하고 「모두에게 보내기」를 하면 jigu-<갈래>-<이름>.pages.dev 가 생기고, 같이 쓰던 집에는 그 학교에만 「새 주소로 옮기기」가 나와요.
+ * 진짜 학교는 주인이 좋다고 한 뒤에만 적어요. */
+const OWN = [];
+export const own = (key, model, link) => {
+  const S = globalThis.JMSetup, q = new URLSearchParams(link), n = /^([A-Z]\d{2})(\d{7})$/.exec(q.get('s') || ''), name = q.get('f') || '';
+  if (!/^[a-z][a-z0-9]{2,20}$/.test(key) || !MODELS[model] || !n || !name || (q.get('m') === 'school') !== (model === 'school')) throw new Error('학교 집 줄이 맞지 않아요: ' + key);
+  const home = HOUSES.find((h) => h.open && !h.fixed && h.model === model), short = S.shortName(name);
+  return { ...structuredClone(home), id: key, site: 'jigu-' + model + '-' + key, fixed: link, from: home.id, moves: S.idOf({ atpt: n[1], code: n[2] }), name, short, boardName: short + ' 상황판', appShort: short + ' 상황판' };
+};
+for (const row of process.env.JM_OWN ? JSON.parse(process.env.JM_OWN) : OWN) HOUSES.push(own(...row)); // JM_OWN: 시험에서만 써요
+// 이사 연습: 시범 특수학급을 새 주소로 옮겨 보는 집. 진짜 학교를 옮기기 전에 여기서 먼저 해 봐요
+HOUSES.push({ ...structuredClone(PILOT), id: 'pilotmove', as: 'pilotclass', site: 'jigu-class-newpilot', from: 'pilotclass', moves: 'pilotclass' });
+
+/** 학교 집 → 쓰는 판. 학교 하나만 다르게 하려면 학교 id(예: sb107000001)를 적어요. 여기를 고쳐 창고를 한 번 올리면 돼요. */
+export const RINGS = Object.fromEntries(HOUSES.map((h) => [h.id, h.practice ? 'next' : CHANNELS[h.model]]));
+export const urlOf = (h) => 'https://' + h.site + '.pages.dev';
+/** 이 집에서 새 집으로 옮길 학교들 { 학교 id: 새 집 주소 } */
+export const movesFrom = (id) => Object.fromEntries(HOUSES.filter((h) => h.from === id).map((h) => [h.moves, urlOf(h)]));
 
 /** 학교 설정 창에서 「특수학교용 · 특수학급용」을 바꿀 때 카드에 덮는 칸(주소·저장 칸은 그대로) */
 export const MODEL_PARTS = Object.fromEntries(Object.keys(MODELS).map((m) => {
