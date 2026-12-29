@@ -222,7 +222,7 @@
     var unitsSt = H.worst(m.units.map(function (u) { return u.status; }));
     var kpis = '<nav class="kpis2" aria-label="점검 갈래 고르기">' + kp('🏫', ['학교', 'sch'], schSt, nTxt) + kp('🧱', ['격리', 'iso'], isoSt, m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
       kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
-      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') + kp('🧩', ['저장소·창고', 'unit'], unitsSt, m.units.length + '곳') + '</nav>';
+      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') + kp('🧩', ['창고', 'unit'], unitsSt, m.units.length + '곳') + '</nav>';
     // 고른 갈래 하나만 펼쳐요(학교가 늘어도 화면이 길어지지 않게)
     var body = cur === 'cap' ? viewCap(m) : cur === 'cf' ? viewDeploys(m) : cur === 'iso' ? viewIso(m) : cur === 'unit' ? sec('unit', '🧩 저장소·창고', '저장소 · 주소 · 크기', unitsSt, viewUnits(m)) :
       sec('sch', '🏫 학교 ' + nTxt, '학교를 더하면 저절로 늘어요', schSt, schoolTable(m) || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>');
