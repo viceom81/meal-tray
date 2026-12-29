@@ -1,0 +1,22 @@
+name: 정문 화면 사진(잠깐)
+on: { push: { branches: [claude/menu-photos], paths: ['.github/workflows/zz-pics.yml'] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -q playwright pillow; (timeout 60 sudo apt-get install -y -q fonts-nanum >/dev/null) || true
+      - run: PW_CHANNEL=chrome timeout 400 python3 weather/test/pic-home/pic-home.pw.py /tmp/live --live
+      - run: |
+          python3 - <<'PY'
+          import base64, io
+          from PIL import Image
+          for n in ('jm_ok_today','jm_ok_tray1'):
+              b=io.BytesIO(); Image.open(f'/tmp/live/{n}.png').convert('RGB').save(b,'JPEG',quality=82)
+              s=base64.b64encode(b.getvalue()).decode()
+              for i in range(0,len(s),4000): print('@@',n,s[i:i+4000])
+          PY
