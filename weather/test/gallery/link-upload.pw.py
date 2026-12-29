@@ -30,7 +30,7 @@ GOOD = 'https://padlet.com/example/number-play-2'
 def boot(b, W, H, extra='mockgallery=1'):
     ctx = ctxnew(b, W, H); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('PE ' + str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    pg.goto(BASE + '&' + extra); pg.wait_for_timeout(2500)
+    pg.goto(BASE + '&' + extra); pg.wait_for_function('window.JMGallery', timeout=20000)
     return ctx, pg, errs
 def open_upload(pg):
     pg.evaluate("JMGallery.open('upload')"); pg.wait_for_timeout(1500)
@@ -138,7 +138,7 @@ with sync_playwright() as p:
     ctx, pg, errs = boot(b, 1920, 1080, 'mockgallery=oldserver')
     open_upload(pg); pg.locator('.gl-choice').nth(1).click(); pg.wait_for_timeout(200)
     pg.fill('#fLinkUrl', 'https://padlet.com/example/old-1'); pg.fill('#fTitle', '옛 서버 시험 <b>'); pg.fill('#fDesc', '호환 길'); pg.fill('#fName', '시험선생')
-    pg.click('.gl-chk[data-act="final"]'); pg.click('#glNext'); pg.wait_for_timeout(2500)
+    pg.click('.gl-chk[data-act="final"]'); pg.click('#glNext'); pg.wait_for_function('window.JMGallery', timeout=20000)
     wt = pg.inner_text('.gl-wait')
     check('링크로 올렸어요' in wt and '링크」 카드' in wt and '아직 전시관에는 보이지 않아요' in wt, '옛 서버: 호환 길로 올라감(거짓 없는 안내) ' + wt.replace('\n', ' ')[:80])
     sent = pg.evaluate("JMGalleryMock.sent()")
@@ -150,7 +150,7 @@ with sync_playwright() as p:
     ctx = ctxnew(b, 1920, 1080); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('PE ' + str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.route('http://wt.test/weather/js/gallery-link.js*', lambda r: r.fulfill(status=404, body='nf'))
-    pg.goto(BASE + '&mockgallery=1'); pg.wait_for_timeout(2500); open_upload(pg)
+    pg.goto(BASE + '&mockgallery=1'); pg.wait_for_function('window.JMGallery', timeout=20000); open_upload(pg)
     check(pg.locator('.gl-choose').count() == 0 and pg.locator('#glDrop').count() == 1, '링크 모듈이 없으면 선택창 없이 기존 html 올리기')
     pg.evaluate("JMGallery.open('shelf')"); pg.wait_for_timeout(800)
     check(pg.locator('.gl-card').count() >= 8, '링크 모듈이 없어도 목록은 정상(%d장)' % pg.locator('.gl-card').count())
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     outside.clear()
     ctx = ctxnew(b, 1920, 1080); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('PE ' + str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
-    pg.goto(BASE + '&mockgallery=1&mockgalleryadmin=quiet'); pg.wait_for_timeout(2500)
+    pg.goto(BASE + '&mockgallery=1&mockgalleryadmin=quiet'); pg.wait_for_function('window.JMGallery', timeout=20000)
     pg.evaluate("JMGalleryAdmin.open()"); pg.wait_for_timeout(1500)
     row = pg.locator('[data-ga="sel"]', has_text='숫자 놀이 모음(링크)')
     if row.count() == 0: row = pg.locator('#gaOv', has_text='숫자 놀이 모음(링크)').locator('text=숫자 놀이 모음(링크)').first

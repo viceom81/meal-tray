@@ -205,7 +205,7 @@ eq(V(r => { r.items.find(i => i.id === 'R-review').text = '고친 문구예요.'
 /* ═════ 2. 전체 흐름(doPost) ═════ */
 section('올리기 → 승인 → 비공개 → 삭제');
 const E = makeEnv(), { post, props, sheets, gh } = E;
-E.props.TEACHER_PIN = '123456'; E.props.ADMIN_PIN = '987654';
+E.props.TEACHER_PIN = '123456'; E.props.ADMIN_PIN = '987654'; E.props.GAL_FILE_AUTO = 'off'; // 이 절은 승인 흐름을 봐요(바로 전시는 alab-deploy-test.js)
 const TOK = 'a'.repeat(32), TOK2 = 'b'.repeat(32);
 const rules = post({ action: 'galleryRules' }), V0 = rules.version;
 ok(rules.ok && V0 >= 1 && /^[0-9a-f]{64}$/.test(rules.hash) && rules.hash === sha256(rules.raw), '주의사항판 읽기(판 1, 해시 = 원문 sha256)');

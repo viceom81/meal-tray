@@ -1521,6 +1521,7 @@ function noteList_(b) {
  * 저장소 모양: apps/<id>/app.html.txt(글자 파일로 저장 → 주소를 직접 열어도 실행 안 돼요) · apps/<id>/thumb.jpg|png|webp(선택) · index.json(마지막에 갱신) · rules.json
  * 시트 탭(저절로 만들어요): 「갤러리접수」 · 「갤러리파일」(승인 전 파일 본문 조각, 처리 뒤 지워요) · 「갤러리동의」 · 「주의사항판」(판마다 원문 전체)
  * GitHub 토큰은 스크립트 속성 GH_TOKEN 에만 둬요(시트 메뉴 「갤러리 GitHub 토큰 넣기」). 저장소 이름은 GAL_REPO 속성으로 바꿀 수 있어요(기본 viceom81/jm-gallery).
+ * 바로 전시(2026-12-29): 자동 점검을 통과한 html 파일은 올리는 순간 저장소에 저장되고 전시돼요. 멈출 때는 스크립트 속성 GAL_FILE_AUTO 를 off 로(링크는 GAL_LINK_AUTO).
  * 이 절의 galRunChecks_·galRulesValidate_·galIndexEntry_ 는 시트·네트워크를 쓰지 않는 순수 함수예요(tools/gallery-server-test.js 가 시험해요). */
 var GAL_SHEET = '갤러리접수', GALF_SHEET = '갤러리파일', GALC_SHEET = '갤러리동의', GALR_SHEET = '주의사항판';
 var GAL_KEYS = ['id', 'at', 'name', 'dev', 'title', 'desc', 'how', 'subjects', 'grades', 'level', 'tags', 'sources', 'showName', 'bytes', 'sha', 'thumb', 'checks', 'cchecks', 'status', 'reason', 'by', 'byAt', 'commit', 'ver', 'rulesV', 'consentAt', 'video', 'manual', 'school', 'license', 'agreed', 'kind', 'url', 'repo'];
@@ -2033,20 +2034,24 @@ function galReport_(b) {
   var noteRaw = String(b.note == null ? '' : b.note).replace(/\n+/g, ' ').trim(), note = noteRaw ? noteLine_(noteRaw, 100) : ''; // 메모는 없어도 돼요
   var dev = msgHash_(msgTok_(b.token != null ? b.token : b.tok)).slice(0, 16), today = msgBucket_('yyyyMMdd');
   var sc = String(b.school == null ? '' : b.school).trim(); sc = HUB_SCHOOL_RE.test(sc) ? sc : HUB_DEFAULT;
+  var title = '', down = false;
   if (msgOver_('gal:rp:' + dev + ':' + today, GAL_REPORT_DAY, 90000)) throw userErr_('limit', '오늘은 더 신고할 수 없어요. 내일 다시 알려 주세요.');
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var o = galRowBy_(id);
     if (!o || (o.status !== GAL_ST.pub && o.status !== GAL_ST.hide)) throw userErr_('none', '이 프로그램은 신고할 수 없어요(전시 중인 작품만 신고할 수 있어요).');
-    var sh = galpSh_(), last = sh.getLastRow();
+    var sh = galpSh_(), last = sh.getLastRow(), devs = {}; devs[dev] = 1; title = o.title;
     if (last >= 2) {
       var vals = sh.getRange(2, 1, last - 1, 7).getValues();
       for (var i = 0; i < vals.length; i++) if (String(vals[i][1]) === id && String(vals[i][4]) === dev && !String(vals[i][6])) return { ok: true, dup: true, message: '이미 알려 주셨어요. 관리자가 확인해요.' };
+      vals.forEach(function (v) { if (String(v[1]) === id && !String(v[6])) devs[String(v[4])] = 1; });
     }
     sh.appendRow([galNow_(), id, kind, noteCell_(note), dev, sc, '']);
+    if (o.status === GAL_ST.pub && o.by === GAL_AUTO_BY && Object.keys(devs).length >= GAL_REPORT_HIDE) { try { galHideRow_(o, true, '자동(신고)'); down = true; } catch (e) {} } // GitHub 오류여도 신고는 남아요
     galBump_();
   } finally { lock.releaseLock(); }
-  return { ok: true, message: '알려 주셔서 고마워요. 관리자가 확인해요.' };
+  ntfEvent_('rep', title);
+  return { ok: true, hidden: down, message: down ? '알려 주셔서 고마워요. 확인할 때까지 전시를 내렸어요.' : '알려 주셔서 고마워요. 관리자가 확인해요.' };
 }
 /** 처리 안 한 신고를 작품별로 묶어요: [{id,title,school,status,n,kinds:{…},notes:[…],last}] (많은 순) */
 function galReportList_(rows) {
@@ -2279,7 +2284,7 @@ function galUpload_(b) {
   if (res.block.length) return { ok: false, error: 'block', message: '자동 점검에서 걸린 곳이 있어요. 고친 뒤 다시 올려 주세요.', checks: res };
   var th = galThumb_(b.meta && b.meta.thumb, lim);
   var cc = b.checks && typeof b.checks === 'object' ? { block: galList3_(b.checks.block, 40, 20, /^C-[a-z0-9-]+$/), warn: galList3_(b.checks.warn, 40, 20, /^C-[a-z0-9-]+$/), v: R.version } : null;
-  var id, waitN = null, pubNow = false, lock = LockService.getScriptLock();
+  var id, waitN = null, pubNow = false, hold = [], lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var rows = galRows_(), pend = rows.filter(function (o) { return o.status === GAL_ST.wait; }).length; waitN = pend + 1;
@@ -2296,14 +2301,52 @@ function galUpload_(b) {
     if (!isLink) galFilePut_(id, 'html', b64);
     if (th.b64) galFilePut_(id, 'thumb', th.b64);
     galCSh_().appendRow([at, noteCell_(name), dev, id, R.version, String(b.rulesHash || R.hash), agreed.filter(function (x) { return /^R-[a-z]{2,12}$/.test(x); }).join(',')]);
-    if (isLink) { try { pubNow = galAutoPublishLink_(galRowBy_(id), R); } catch (e) { pubNow = false; } } // 링크: 바로 전시 + 사후 검토(안 되면 기존 승인 흐름)
+    // 링크도 파일도: 바로 전시 + 사후 검토(안 되면 기존 승인 흐름)
+    try {
+      if (isLink) pubNow = galAutoPublishLink_(galRowBy_(id), R);
+      else { hold = galFileHold_(text, res, meta, rules); pubNow = !hold.length && galAutoPublishFile_(galRowBy_(id), R, b64); }
+    } catch (e) { pubNow = false; }
     galBump_();
     try { cache.put(kd, String((Number(cache.get(kd)) || 0) + 1), 90000); cache.put(ka, String((Number(cache.get(ka)) || 0) + 1), 90000); cache.put(ks, String((Number(cache.get(ks)) || 0) + 1), 90000); } catch (e) {}
   } finally { lock.releaseLock(); }
-  ntfEvent_('gal', meta.title, pubNow ? waitN - 1 : waitN); // 선생님 메일 알림(제목 앞 40자·숫자만, 10분 묶음 · 실패해도 접수는 그대로). 바로 전시한 링크는 대기 수에 안 넣어요
+  ntfEvent_(pubNow ? 'pub' : 'gal', meta.title, pubNow ? waitN - 1 : waitN); // 선생님 메일 알림(제목 앞 40자·숫자만, 10분 묶음 · 실패해도 접수는 그대로). 바로 전시한 링크는 대기 수에 안 넣어요
   if (pubNow) return { ok: true, id: id, status: 'published', school: school, message: '올렸어요. 바로 전시관에 걸렸어요. 관리자가 나중에 한 번 더 확인하고, 문제가 있으면 내려요.', checks: res, rev: galRev_() };
-  return { ok: true, id: id, status: 'pending', school: school, message: '올렸어요. 지구별 LAB 관리자가 확인한 뒤에 모든 학교 에이랩에 나와요.', checks: res, rev: galRev_() };
+  return { ok: true, id: id, status: 'pending', school: school, hold: hold, message: '올렸어요. ' + (hold.length ? '자동 점검에서 「' + hold.join('·') + '」이(가) 보여서, ' : '') + '지구별 LAB 관리자가 확인한 뒤에 모든 학교 에이랩에 나와요.', checks: res, rev: galRev_() };
 }
+/** html 파일 「즉시 공개 + 사후 검토」(2026-12-29): 바로 걸지 않고 사람이 먼저 볼 까닭 목록(빈 목록이면 바로 전시). 시트·네트워크를 쓰지 않아요.
+ *  막기(block) 점검은 이 앞에서 이미 접수를 거절했어요. 그 밖의 주의(저장·글꼴·바깥 그림 등)는 격리 창이 막아 주므로 바로 걸고 점검 결과에만 남겨요.
+ *  이름만 적힌 학생 이름이나 그림 속 얼굴은 기계가 알아보지 못해요 → 사진(JPEG·WEBP)이 든 파일은 사람이 먼저 봐요. */
+var GAL_HOLD = { 'C-pii': '개인정보처럼 보이는 글자', 'C-obf': '읽기 어려운 코드', 'C-nav': '다른 화면으로 넘어가는 코드', 'C-copy': '출처가 비어 있는 그림' };
+var GAL_PHOTO_MIN = 15000; // 이보다 작은 그림은 단추·아이콘으로 봐요
+function galHasPhoto_(text) { var re = /data:image\/(?:jpe?g|webp|heic|avif);base64,([A-Za-z0-9+\/=]+)/gi, m; while ((m = re.exec(text)) !== null) if (m[1].length * 3 / 4 >= GAL_PHOTO_MIN) return true; return false; }
+function galFileHold_(text, res, meta, rules) {
+  var out = [], add = function (t) { if (t && out.indexOf(t) < 0) out.push(t); };
+  (res.warn || []).forEach(function (x) { add(GAL_HOLD[x.id]); });
+  if (galLinkChecks_(meta, rules).warn.length) add(GAL_HOLD['C-pii']);
+  if (galHasPhoto_(text)) add('사진');
+  if ((meta.tags || []).indexOf('링크') >= 0) add('링크 안내 카드'); // 링크를 파일로 바꿔 보낸 옛 화면: 주소 검사를 건너뛰지 못하게
+  return out;
+}
+/** 접수 줄을 쓴 직후(잠금 안) 호출해요. 전시했으면 true. 스크립트 속성 GAL_FILE_AUTO 가 off 이거나 GitHub 오류면 「대기」로 남아 기존 승인 화면에서 처리해요. */
+function galAutoPublishFile_(o, R, b64) {
+  if (!o || o.kind === 'link' || o.status !== GAL_ST.wait || (o.checks.block || []).length) return false;
+  if (String(PropertiesService.getScriptProperties().getProperty('GAL_FILE_AUTO') || '').toLowerCase() === 'off') return false;
+  var tok = galToken_(), thumbPath = galThumbPath_(o), tb64 = thumbPath ? galFileGet_(o.id, 'thumb') : '';
+  // 순서: 파일 → 대표 그림 → index.json(마지막). 중간에 실패하면 전시관에는 안 보이고 「대기」로 남아요
+  galGhPut_(tok, 'apps/' + o.id + '/app.html.txt', b64, '프로그램 ' + o.id + ' 추가');
+  if (tb64) galGhPut_(tok, thumbPath, tb64, '프로그램 ' + o.id + ' 대표 그림');
+  var entry = galIndexManual_(galIndexVideo_(galIndexEntry_(o, R.rules, 'published', R.hash, tb64 ? thumbPath : ''), o), o);
+  entry.checks = { warn: (o.checks.warn || []).map(function (x) { return x.id; }), block: [] }; entry.approvedBy = '자동(바로 전시 · 사후 검토)';
+  var commit = galIndexUpdate_(tok, function (idx) {
+    idx.rulesVersion = R.version;
+    var pos = -1; idx.apps.forEach(function (a, i) { if (a.id === o.id) pos = i; });
+    if (pos >= 0) idx.apps[pos] = entry; else idx.apps.push(entry);
+  }, '프로그램 ' + o.id + ' 바로 전시(사후 검토)');
+  galSet_(o, { status: GAL_ST.pub, by: GAL_AUTO_BY, byAt: galNow_(), commit: commit, reason: '' });
+  galFileDrop_(o.id);
+  return true;
+}
+var GAL_AUTO_BY = '자동(사후 검토)', GAL_REPORT_HIDE = 2; // 바로 걸린 작품은 서로 다른 기기 2대가 신고하면 저절로 내려가요(관리자가 다시 걸면 그 뒤로는 안 내려가요)
 /** 링크 「즉시 공개 + 사후 검토」: 접수 줄을 쓴 직후(galUpload_ 의 잠금 안) 호출해요. 돌려주는 값: 지금 전시했으면 true.
  *  아래 중 하나라도 해당하면 전시하지 않고 줄을 「대기」로 그대로 둬요(화면에는 「관리자가 확인한 뒤 전시」로 안내 → 기존 승인 화면에서 처리):
  *   스크립트 속성 GAL_LINK_AUTO 가 off · 주소가 지금 규칙을 통과 못 함 · 제목·설명에 개인정보 모양(C-pii) 주의가 있음 · GitHub 토큰 없음/GitHub 오류.
@@ -2442,18 +2485,22 @@ function galReject_(b) {
   } finally { lock.releaseLock(); }
   return { ok: true, id: String(b.id), status: GAL_ST.rej, rev: galRev_() };
 }
+function galHideRow_(o, hide, by) { // 잠금 안에서 불러요
+  var commit = galIndexUpdate_(galToken_(), function (idx) {
+    var hit = false;
+    idx.apps.forEach(function (a) { if (a.id === o.id) { a.status = hide ? 'hidden' : 'published'; hit = true; } });
+    if (!hit && !hide) { var R = galRules_(); idx.apps.push(galIndexEntry_(o, R.rules, 'published', R.hash, galThumbPath_(o))); }
+  }, '프로그램 ' + o.id + (hide ? ' 비공개' : ' 다시 공개'));
+  galSet_(o, { status: hide ? GAL_ST.hide : GAL_ST.pub, by: by, byAt: galNow_(), commit: commit });
+  try { CacheService.getScriptCache().remove('gal:block'); } catch (e) {} // 내린 목록을 바로 새로 만들게
+}
 function galHide_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
   var hide = b.hide !== false;
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    var o = galFindWait_(b.id, hide ? [GAL_ST.pub] : [GAL_ST.hide]), tok = galToken_();
-    var commit = galIndexUpdate_(tok, function (idx) {
-      var hit = false;
-      idx.apps.forEach(function (a) { if (a.id === o.id) { a.status = hide ? 'hidden' : 'published'; hit = true; } });
-      if (!hit && !hide) { var R = galRules_(); idx.apps.push(galIndexEntry_(o, R.rules, 'published', R.hash, galThumbPath_(o))); }
-    }, '프로그램 ' + o.id + (hide ? ' 비공개' : ' 다시 공개'));
-    galSet_(o, { status: hide ? GAL_ST.hide : GAL_ST.pub, by: '관리자', byAt: galNow_(), commit: commit });
+    var o = galFindWait_(b.id, hide ? [GAL_ST.pub] : [GAL_ST.hide]);
+    galHideRow_(o, hide, '관리자');
     galBump_();
   } finally { lock.releaseLock(); }
   return { ok: true, id: String(b.id), status: hide ? GAL_ST.hide : GAL_ST.pub, rev: galRev_() };
@@ -3007,7 +3054,7 @@ function ntfTo_() {
 function ntfMask_(e) { var m = /^([^@]{0,2})[^@]*(@.+)$/.exec(e || ''); return m ? m[1] + '***' + m[2] : ''; }
 function ntfState_() {
   var s = galJson_(PropertiesService.getScriptProperties().getProperty('NOTIFY_STATE') || '', null) || {};
-  return { gal: Number(s.gal) || 0, msg: Number(s.msg) || 0, titles: Array.isArray(s.titles) ? s.titles.slice(0, 5) : [], wait: s.wait == null ? null : Number(s.wait) || 0,
+  return { gal: Number(s.gal) || 0, pub: Number(s.pub) || 0, rep: Number(s.rep) || 0, msg: Number(s.msg) || 0, titles: Array.isArray(s.titles) ? s.titles.slice(0, 5) : [], wait: s.wait == null ? null : Number(s.wait) || 0,
     last: Number(s.last) || 0, day: String(s.day || ''), dayN: Number(s.dayN) || 0, err: String(s.err || ''), sentAt: Number(s.sentAt) || 0 };
 }
 function ntfSave_(s) { PropertiesService.getScriptProperties().setProperty('NOTIFY_STATE', JSON.stringify(s)); }
@@ -3017,15 +3064,17 @@ function ntfBody_(s, test) {
   if (test) L.push('선생님, 정문 상황판 메일 알림 시험 메일이에요. 이 메일이 보이면 알림이 잘 켜진 거예요.', '');
   else L.push('선생님, 정문 상황판에 확인할 것이 있어요.', '');
   L.push('· 에이랩 승인 대기 ' + s.gal + '건' + (s.wait != null && s.wait > s.gal ? ' (지금 기다리는 것 모두 ' + s.wait + '건)' : ''));
+  if (s.pub) L.push('· 에이랩에 바로 걸린 새 작품 ' + s.pub + '건 (열어 보고 이상하면 관리자 앱에서 「전시 내리기」를 눌러요)');
+  if (s.rep) L.push('· 에이랩 신고 ' + s.rep + '건 (서로 다른 기기 2대가 신고한 작품은 저절로 내려가 있어요)');
   s.titles.forEach(function (t) { L.push('    - ' + t); });
   L.push('· 새 메시지 ' + s.msg + '건', '', '관리자 앱에서 확인해요: ' + NTF_ADMIN_URL, '', '(이 메일은 10분에 한 통까지만 모아서 보내요. 끄려면 관리자 앱 → 설정 → 메일 알림을 꺼요.)');
   return L.join('\n');
 }
-function ntfSubject_(s, test) { return '[정문 상황판] ' + (test ? '시험 메일 · ' : '') + '에이랩 승인 대기 ' + s.gal + '건 · 새 메시지 ' + s.msg + '건'; }
+function ntfSubject_(s, test) { return '[정문 상황판] ' + (test ? '시험 메일 · ' : '') + (s.pub ? '에이랩 새 작품 ' + s.pub + '건 · ' : '') + (s.rep ? '신고 ' + s.rep + '건 · ' : '') + '에이랩 승인 대기 ' + s.gal + '건 · 새 메시지 ' + s.msg + '건'; }
 /** 잠금 안에서 불러요. 보낼 때가 됐으면 보내고 결과('sent'|'wait'|'cap'|'noto'|'fail'|'none'|'off')를 돌려줘요. */
 function ntfTry_(s) {
   var cache = CacheService.getScriptCache(), now = Date.now();
-  if (!(s.gal || s.msg)) { try { cache.remove('ntf:due'); } catch (e) {} return 'none'; }
+  if (!(s.gal || s.msg || s.pub || s.rep)) { try { cache.remove('ntf:due'); } catch (e) {} return 'none'; }
   if (!ntfOn_()) return 'off';
   if (now - s.last < NTF_GAP_MS) { try { cache.put('ntf:due', String(s.last + NTF_GAP_MS), 21600); } catch (e) {} ntfSave_(s); return 'wait'; }
   var today = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
@@ -3038,7 +3087,7 @@ function ntfTry_(s) {
   var res = 'sent';
   try {
     MailApp.sendEmail({ to: to, subject: ntfSubject_(s, false), body: ntfBody_(s, false), name: '정문 상황판' });
-    s.gal = 0; s.msg = 0; s.titles = []; s.wait = null; s.err = ''; s.sentAt = now;
+    s.gal = 0; s.msg = 0; s.pub = 0; s.rep = 0; s.titles = []; s.wait = null; s.err = ''; s.sentAt = now;
   } catch (e) { s.err = String((e && e.message) || e).slice(0, 120); res = 'fail'; }
   ntfSave_(s);
   try { if (res === 'sent') cache.remove('ntf:due'); else cache.put('ntf:due', String(s.last + NTF_GAP_MS), 21600); } catch (e) {}
@@ -3052,7 +3101,7 @@ function ntfEvent_(kind, title, waitN) {
     if (!lock.tryLock(5000)) return 'busy';
     try {
       var s = ntfState_();
-      if (kind === 'gal') { s.gal++; var t = ntfTitle_(title); if (t && s.titles.length < 5) s.titles.push(t); if (waitN != null) s.wait = Number(waitN) || 0; }
+      if (kind === 'gal' || kind === 'pub' || kind === 'rep') { s[kind]++; var t = ntfTitle_(title); if (t && s.titles.length < 5) s.titles.push(t); if (waitN != null) s.wait = Number(waitN) || 0; }
       else s.msg++;
       ntfSave_(s);
       return ntfTry_(s);

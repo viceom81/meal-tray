@@ -121,7 +121,7 @@ with sync_playwright() as p:
     check('알렸어요' in pg.inner_text('.gl-detail') and pg.evaluate("JMGalleryMock.reports.length") == 1 and pg.locator('.gl-report[disabled]').count() == 1, '신고 전송 1번 · 다시 못 누름')
     html_card_detail = pg.evaluate("JMGallery.open('shelf')"); pg.wait_for_timeout(500)
     pg.locator('.gl-card', has_text='급식판 차려요').click(); pg.wait_for_timeout(400)
-    check(pg.locator('.gl-report').count() == 0, 'html 카드 상세에는 신고 단추 없음(기존 그대로)')
+    check(pg.locator('.gl-report').count() == 1, 'html 카드 상세에도 신고 단추(바로 전시하므로)')
     check(real_errs(errs) == [], '즉시 공개 콘솔 오류 0 ' + str(real_errs(errs)))
     ctx.close()
     # ④ 관리자 화면: 호환 줄은 링크 줄로(주소·새 탭만), 위조 줄은 html, 최근 올라온 링크 + 내리기

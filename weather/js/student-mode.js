@@ -104,7 +104,7 @@
       return out;
     },
     gallery: function (g) {   // 전시관 차례(최근에 올라온 것 먼저)의 앞 3개
-      var out = [], l = g.querySelectorAll('.gl-card'), i;
+      var out = [], l = [].slice.call(g.querySelectorAll('.gl-card')).sort(function (x, y) { return (+x.getAttribute('data-n') || 0) - (+y.getAttribute('data-n') || 0); }), i;
       for (i = 0; i < l.length && out.length < 3; i++) (function (c) {
         var art = c.querySelector('.gl-art'), id = c.getAttribute('data-id');
         out.push({ id: id, art: art ? art.outerHTML : '', t: txt(c.querySelector('b')), run: function () {
