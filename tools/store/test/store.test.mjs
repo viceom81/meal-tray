@@ -182,3 +182,24 @@ test('그림 틀마다 「에이랩」 문과 우체통 자리가 있고, 전광
     assert.ok(b.y * 1.2 - 60 >= 745 && bx + 67 < 1390 && b.y + 74 <= 842, id + ' 우체통');
   }
 });
+
+test('앱 설치 정보: 학교마다 제 이름·주소로 열리고, 교실 이름은 넣지 않는다', async () => {
+  for (const h of HOUSES) {
+    const at = (f) => path.join(TMP, h.id, f), html = rd(h.id + '/index.html');
+    assert.ok(!/rel="manifest"/.test(html) && fs.existsSync(at(`icons/${h.model}-192.png`)));
+    if (!h.open) { const m = JSON.parse(fs.readFileSync(at('manifest.webmanifest'))); assert.ok(m.icons.every((i) => fs.existsSync(at(i.src))) && !fs.existsSync(at('_worker.js'))); continue; }
+    assert.ok(!fs.existsSync(at('manifest.webmanifest')));
+    assert.deepEqual(JSON.parse(fs.readFileSync(at('_routes.json'))).include, ['/app.webmanifest']);
+    fs.copyFileSync(at('_worker.js'), at('_w.mjs')); const w = (await import(at('_w.mjs'))).default, env = { ASSETS: { fetch: () => new Response('file') } };
+    const get = (q) => w.fetch(new Request('https://x.test/app.webmanifest?' + q), env);
+    const q = 's=B107010520&m=school&f=' + encodeURIComponent('서울정애학교') + '&t=p3&d=1&v=abc&r=' + encodeURIComponent('비밀교실') + '&n=' + encodeURIComponent('정애학교') + '&i=p3';
+    const m = await (await get(q)).json();
+    assert.deepEqual([m.id, m.name, m.short_name, m.scope], ['/app/B107010520', '정애학교 상황판', '정애학교', '/']);
+    assert.ok(m.start_url.startsWith('/?s=B107010520&m=school&') && !decodeURIComponent(m.start_url).includes('비밀교실') && m.icons.every((i) => /^\/icons\/p3-/.test(i.src) && fs.existsSync(at(i.src))));
+    const back = J.fromLink(m.start_url.slice(1), REG, KIT); assert.deepEqual([back.neis.name, back.name, back.done], ['서울정애학교', '정애학교', true]);
+    assert.ok((await (await get(q.replace('i=p3', 'i=../x'))).json()).icons[0].src === `/icons/${h.model}-192.png`);
+    for (const bad of ['', q.replace('B107010520', 'x'), q.replace(/n=[^&]*/, 'n=%3Cb%3E')]) assert.equal((await get(bad)).status, 404);
+    assert.equal(await (await w.fetch(new Request('https://x.test/'), env)).text(), 'file');
+  }
+  const win = rd('next/weather/js/app-install.js'); assert.ok(!/정문|jeongmun|img\/icon/.test(win.replace(/^\/\*[\s\S]*?\*\//, '')) && win.includes('jm-app-install'));
+});
