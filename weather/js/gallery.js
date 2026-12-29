@@ -45,7 +45,7 @@
   var esc = C.esc, L = global.JMGalleryLink || null; // L: 링크 올리기 규칙(js/gallery-link.js). 없으면(옛 화면) 링크 선택창 없이 html 올리기만 보여요
 
   var S = {
-    root: null, open: false, tab: 'shelf', view: 'list', sel: null, line: 'class', f: { subj: 'all', grade: 'all', q: '' },
+    root: null, open: false, tab: 'shelf', view: 'list', sel: null, line: 'class', f: { subj: 'all', grade: 'all', q: '' }, grp: 'theme', cat: {}, catP: null,
     idx: { apps: [], loaded: false, updated: '' }, links: { items: [], loaded: false }, err: '', loading: null, block: {}, likes: {}, newIds: {}, stale: false,
     rules: null, rulesHash: '', rulesSrc: '', rulesErr: '', rulesLoading: null,
     U: null, run: null, cap: null, capT: 0, lastFocus: null, idleT: 0, runT: 0, listeners: [], mockP: null, sampleOn: false
@@ -178,6 +178,20 @@
       S.links = { items: C.mergeLinks([l], S.idx.apps.map(function (a) { return a.id; })), loaded: true };
     }, function () {});
   }
+  /* 표지 그림·자세한 소개·주제(갤러리 저장소 covers/catalog.json — 정문 업무 홈 「업무·수업 모음」과 같은 자료). 창을 열 때 한 번만 받고, 못 받아도 카드는 그대로 나와요(교과 그림 표지). */
+  function loadCatalog() {
+    if (S.catP || mode() !== 'live') return S.catP || Promise.resolve();
+    S.catP = fetchJson(base() + 'covers/catalog.json').then(function (j) {
+      var o = {}, src = j && j.items || {}; Object.keys(src).slice(0, 400).forEach(function (id) {
+        var c = src[id] || {}; if (!APP_RE.id.test(id) || typeof c !== 'object') return;
+        o[id] = { theme: String(c.theme || ''), cover: /^covers\/[a-z0-9-]{1,60}\.webp$/.test(c.cover || '') ? c.cover : '', desc: String(c.desc || '').slice(0, 400), use: String(c.use || '').slice(0, 120), points: [].concat(c.points || []).map(String).slice(0, 5) };
+      });
+      S.cat = o; if (S.open) renderIfList();
+    }, function () { S.catP = null; });
+    return S.catP;
+  }
+  function more(a) { return Object.prototype.hasOwnProperty.call(S.cat, a.id) ? S.cat[a.id] : {}; }
+  function descOf(a) { return more(a).desc || a.desc; }
   function shelfApps() { // 지금 줄에 보이는 것 전부(작품 + 바깥 프로그램)
     if (S.line === 'work' && WORK_ON) return openable().filter(C.isWork).sort(function (x, y) { return (y.updated || '').localeCompare(x.updated || '') || x.title.localeCompare(y.title); });
     return visibleApps().concat(S.links.items.filter(function (a) { return !S.block[a.id] && !C.isWork(a); }));
@@ -226,28 +240,28 @@
 
   /* ───── 그림 조각 ───── */
   function subjIcon(a) { var s = (a.subjects && a.subjects[0]) || 'study'; if (/^biz_/.test(s)) s = 'office'; return V('img/subjects/' + (/^[a-z_]+$/.test(s) ? s : 'study') + '.png'); }
-  var PASTEL = ['#E3F5F1', '#FFF0C9', '#FDE3EA', '#E8F4FD', '#F3E8FF', '#E6F6EA', '#FFE9E0'];
+  // 표지가 없는 작품의 바탕색(업무 홈 모음 판의 자동 표지와 같은 색)
+  var PASTEL = [['#9cc9ff', '#3f7fe0'], ['#a6e3c4', '#2f9f78'], ['#ffd28a', '#ee9130'], ['#d5bdff', '#8259d6'], ['#ffb9a8', '#e5674d'], ['#a9e2ee', '#2f97b8'], ['#ffc4dc', '#dc6293'], ['#c4ccff', '#5a66d6']].map(function (c) { return 'radial-gradient(75% 72% at 50% 38%,rgba(255,255,255,.62),rgba(255,255,255,0)),linear-gradient(180deg,' + c[0] + ' 30%,' + c[1] + ')'; });
   function pastel(a) { var h = 0, s = a.id || ''; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return PASTEL[Math.abs(h) % PASTEL.length]; }
+  var WORK_IC = { biz_training: '1f393', biz_class: '1f4da', biz_school: '1f3eb', biz_data: '1f4ca', biz_docs: '1f4dd', biz_etc: '1f4c1' };
   function artInner(a) { // 카드·상세의 대표 그림 속
+    var cv = more(a).cover; if (cv && base() && !S.sampleOn) return { cls: '', html: '<img class="gl-th" src="' + esc(base() + cv) + '" alt="" loading="lazy" data-fb="' + esc(subjIcon(a)) + '" data-bg="' + pastel(a) + '">' };
     if (a.thumb && a.thumb.indexOf('preset:') === 0) return { cls: '', html: C.artSvg(a.thumb.slice(7)) };
     if (a.isLink && a.thumb) { // 바깥 프로그램: 갤러리 저장소 그림 → (없으면) 상황판 쪽 그림 → 교과 그림
       var loc = V('data/program-thumbs/' + a.thumb.split('/').pop()), rem = base() && !S.sampleOn;
       return { cls: '', html: '<img class="gl-th" src="' + esc(rem ? base() + a.thumb : loc) + '" alt="" loading="lazy"' + (rem ? ' data-alt="' + esc(loc) + '"' : '') + ' data-fb="' + esc(subjIcon(a)) + '" data-bg="' + pastel(a) + '">' };
     }
     if (a.thumb && base() && !S.sampleOn) return { cls: '', html: '<img class="gl-th" src="' + esc(base() + a.thumb) + '" alt="" loading="lazy" data-fb="' + esc(subjIcon(a)) + '" data-bg="' + pastel(a) + '">' };
-    return { cls: ' def', html: '<img src="' + esc(subjIcon(a)) + '" alt="">', bg: pastel(a) };
+    var wi = C.isWork(a) && mode() === 'live' && !S.sampleOn && WORK_IC[a.subjects[0]]; // 업무는 갈래마다 다른 그림(업무 홈과 같은 그림 묶음)
+    return { cls: ' def', html: wi ? '<img src="' + esc(base() + 'covers/emoji/' + wi + '.webp') + '" alt="" data-fb="' + esc(subjIcon(a)) + '">' : '<img src="' + esc(subjIcon(a)) + '" alt="">', bg: pastel(a) };
   }
   function artBox(a, cls) {
     var x = artInner(a);
     return '<div class="' + cls + x.cls + '"' + (x.bg ? ' style="background:' + x.bg + '"' : '') + '>' + x.html + '</div>';
   }
   function byLine(a) { return a.authorShown && a.author ? esc(a.author) + (/선생님$/.test(a.author) ? '' : ' 선생님') : '선생님'; }
-  function tagsHtml(a, big) {
-    var h = '', st = big ? ' style="font-size:26px;line-height:42px"' : '';
-    (a.subjects || []).forEach(function (s) { h += '<span class="gl-tag"' + st + '>' + esc(C.subjName(s)) + '</span>'; });
-    var g = C.isWork(a) ? '' : C.gradeText(a.grades); if (g) h += '<span class="gl-tag y"' + st + '>' + esc(g) + '</span>';
-    return h;
-  }
+  function gradeCap(a) { return C.isWork(a) ? '' : C.stagesOf(a.grades).length === 3 ? '전 학년' : C.gradeText(a.grades); }
+  function capText(a) { return (a.subjects || []).map(C.subjName).filter(Boolean).slice(0, 2).concat(gradeCap(a) || []).join(' · '); } // 「국어 · 전 학년」
 
   /* ───── 창 틀 ───── */
   function ensureRoot() {
@@ -262,7 +276,7 @@
     r.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) { e.preventDefault(); d.classList.add('over'); } });
     r.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('.gl-drop, .gl-throw'); if (d) d.classList.remove('over'); });
     r.addEventListener('drop', function (e) { var th = e.target.closest && e.target.closest('.gl-throw'); if (th) { e.preventDefault(); th.classList.remove('over'); var tf = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (tf && S.U && !S.U.thumbBusy && !S.U.busy) setThumb(tf, '끌어놓은 그림으로 대표 그림을 만들었어요.'); return; } var d = e.target.closest && e.target.closest('.gl-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pickFile(f); });
-    r.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('gl-vimg')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.closest && t.closest('.def')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th') && t.getAttribute('data-alt')) { var al = t.getAttribute('data-alt'); t.removeAttribute('data-alt'); t.src = al; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th')) { var p = t.parentNode; t.outerHTML = '<img src="' + esc(t.getAttribute('data-fb')) + '" alt="">'; p.classList.add('def'); p.style.background = t.getAttribute('data-bg') || ''; } }, true);
+    r.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('gl-vimg')) { t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.closest && t.closest('.def')) { var f0 = t.getAttribute('data-fb'); if (f0) { t.removeAttribute('data-fb'); t.src = f0; return; } t.style.visibility = 'hidden'; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th') && t.getAttribute('data-alt')) { var al = t.getAttribute('data-alt'); t.removeAttribute('data-alt'); t.src = al; return; } if (t && t.tagName === 'IMG' && t.classList.contains('gl-th')) { var p = t.parentNode; t.outerHTML = '<img src="' + esc(t.getAttribute('data-fb')) + '" alt="">'; p.classList.add('def'); p.style.background = t.getAttribute('data-bg') || ''; } }, true);
     ['pointerdown', 'keydown'].forEach(function (ev) { r.addEventListener(ev, bump, true); });
     (document.getElementById('ui') || document.getElementById('stage') || document.body).appendChild(r);
     S.root = r;
@@ -280,7 +294,7 @@
     S.root.hidden = false; document.addEventListener('keydown', onKey, true); bump();
     if (tab === 'upload') ensureRules();
     S.snapDone = false; if (S.idx.loaded) snap();
-    render(); log('popup', 'gallery');
+    render(); loadCatalog(); log('popup', 'gallery');
     try { if (global.JMGalleryAdmin && JMGalleryAdmin.peek) JMGalleryAdmin.peek(false); } catch (e) {} // 관리자 모드면 「승인 대기 N건」 단추의 건수를 가볍게 확인
     loadIndex().then(function () { if (S.open) { if (!S.snapDone && S.idx.loaded) snap(); if (S.tab === 'shelf') markSeen(); renderIfList(); } });
     if (S.idx.loaded && tab === 'shelf') markSeen();
@@ -306,15 +320,21 @@
   }
 
   /* ───── 그리기 ───── */
+  var LENS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   function headHtml() {
-    return '<div class="gl-head"><img class="gl-mas" src="' + esc(mascot()) + '" alt=""><h1>에이랩</h1><small>선생님들이 만든 프로그램</small><button type="button" class="gl-x" data-act="close" aria-label="닫기">×</button></div>';
+    return '<div class="gl-head"><h1>에이랩</h1><button type="button" class="gl-x" data-act="close" aria-label="닫기">×</button></div>';
   }
+  function linesHtml(cur, act, dis, names) { return '<div class="gl-lines gl-seg" role="group" aria-label="수업과 업무">' + [['class', names[0]], ['work', names[1]]].map(function (x) { var on = x[0] === cur; return '<button type="button" class="gl-line' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+  /* 위쪽 한 줄: 전시관이면 [수업|업무](정문이 아닌 학교) · 찾기 · 올리기, 올리기면 ‹ 전시관 · 올리기 */
   function tabsHtml() {
-    var n = newCount(), t = S.tab;
-    return '<div class="gl-tabs"><button type="button" class="gl-tab' + (t === 'shelf' ? ' on' : '') + '" data-act="tab" data-t="shelf" aria-pressed="' + (t === 'shelf') + '">🖼 전시관' + (n && t !== 'shelf' ? '<i>새것 ' + n + '</i>' : '') + '</button>' +
-      '<button type="button" class="gl-tab' + (t === 'upload' ? ' on' : '') + '" data-act="tab" data-t="upload" aria-pressed="' + (t === 'upload') + '">⬆ 올리기</button>' +
-      (global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? '<span class="gl-admchip">' + JMGalleryAdmin.chipHtml('gl') + '</span>' : '') + (isAdmin() ? '<button type="button" class="gl-admbtn" data-act="gmManage">✏️ 프로그램 고치기</button>' : '') +
-      (tour() ? '<span class="gl-tour">둘러보기 · 구경만 할 수 있어요</span>' : '') + (S.sampleOn ? '<span class="gl-tour">예시 작품이에요</span>' : '') + '</div>';
+    var n = newCount(), up = S.tab === 'upload', list = !up && S.view !== 'detail' && S.idx.loaded;
+    return '<div class="gl-tabs">' +
+      (up ? '<button type="button" class="gl-tab" data-act="tab" data-t="shelf" aria-pressed="false">‹ 전시관' + (n ? '<i>새것 ' + n + '</i>' : '') + '</button><button type="button" class="gl-tab on" data-act="tab" data-t="upload" aria-pressed="true">올리기</button>' : '') +
+      (list && WORK_ON ? linesHtml(S.line === 'work' ? 'work' : 'class', 'line', false, ['수업', '업무']) : '') +
+      (list ? '<label class="gl-search">' + LENS + '<input id="glQ" type="search" placeholder="제목, ' + (S.line === 'work' && WORK_ON ? '갈래' : '교과') + ', 선생님으로 찾기" value="' + esc(S.f.q) + '" maxlength="30" autocomplete="off" aria-label="프로그램 이름이나 선생님 찾기"></label>' : '') + '<span class="sp"></span>' +
+      (tour() ? '<span class="gl-tour">둘러보기 · 구경만 할 수 있어요</span>' : '') + (S.sampleOn ? '<span class="gl-tour">예시 작품이에요</span>' : '') +
+      (global.JMGalleryAdmin && JMGalleryAdmin.chipHtml ? '<span class="gl-admchip">' + JMGalleryAdmin.chipHtml('gl') + '</span>' : '') + (isAdmin() ? '<button type="button" class="gl-admbtn" data-act="gmManage">프로그램 고치기</button>' : '') +
+      (up ? '' : '<button type="button" class="gl-tab gl-add" data-act="tab" data-t="upload" aria-pressed="false">+ 올리기</button>') + '</div>';
   }
   function render() {
     if (!S.root) return;
@@ -336,18 +356,44 @@
     return shelfApps().filter(function (a) {
       if (f.subj !== 'all' && a.subjects.indexOf(f.subj) < 0) return false;
       if (S.line !== 'work' && !C.inStage(a, f.grade)) return false;
-      if (q) { var hay = (a.title + ' ' + a.desc + ' ' + a.author + ' ' + a.tags.join(' ')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      if (q) { var hay = (a.title + ' ' + a.desc + ' ' + descOf(a) + ' ' + a.author + ' ' + a.subjects.map(C.subjName).join(' ') + ' ' + a.tags.join(' ')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
   }
-  function cardHtml(a) {
-    return '<button type="button" class="gl-card" data-act="detail" data-id="' + esc(a.id) + '"><div style="position:relative">' + artBox(a, 'gl-art') + (a.isLink ? '<span class="gl-ext">바깥 프로그램</span>' : isUserLink(a) ? '<span class="gl-ext gl-lnk">🔗 링크</span>' : S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + (a.manualUrl ? '<span class="gl-vidmark gl-manmark' + (a.videoUrl ? ' two' : '') + '" title="설명서(PDF)가 있어요" role="img" aria-label="설명서 PDF 있음">📄</span>' : '') + '</div>' +
-      '<b>' + esc(a.title) + '</b><span class="gl-by">' + byLine(a) + '</span><div class="gl-meta">' + tagsHtml(a) + likeHtml(a) + '</div></button>';
+  /* 주제(업무 홈 모음 판과 같은 이름·차례) */
+  var THEMES = [['talk', '말과 글', '읽고, 쓰고, 내 생각을 말해요'], ['think', '수와 생각', '세고, 견주고, 차근차근 풀어요'], ['heart', '마음과 관계', '내 마음을 알고 친구와 나눠요'], ['life', '생활과 안전', '학교와 동네에서 스스로 해 봐요'], ['body', '소리와 몸', '듣고, 연주하고, 움직여요'], ['etc', '그 밖의 자료', '새로 올라온 자료예요']];
+  var SUBJ_THEME = { korean: 'talk', english: 'talk', math: 'think', science: 'think', informatics: 'think', creative_activities: 'heart', social: 'life', practical_arts: 'life', career: 'life', daily_living: 'life', right_life: 'life', wise_life: 'life', health: 'life', music: 'body', art: 'body', pe: 'body', joyful_life: 'body' };
+  function themeOf(a) { var t = more(a).theme; return THEMES.some(function (x) { return x[0] === t; }) ? t : SUBJ_THEME[a.subjects[0]] || 'etc'; }
+  function openBtn(a, cls, t, card) { // 카드와 소개 화면이 같이 쓰는 「열기」. 다른 선생님이 올린 링크는 떠난다는 안내를 먼저 보여 줘야 해서 카드에서는 소개로 가요
+    var c = ' class="' + cls + '"', al = card ? ' aria-label="' + esc(a.title) + ' ' : '', id = ' data-id="' + esc(a.id) + '"', win = ' href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer"';
+    if (isUserLink(a)) return card ? '<button type="button"' + c + ' data-act="detail"' + id + al + '보기">보기</button>' : '<a' + c + ' data-act="linkopen"' + win + '>↗ 바깥 사이트 열기 (새 탭)</a>';
+    if (a.isLink && C.isAllowedUrl(a.url)) return a.openMode === 'window' ? '<a' + c + ' data-act="linkopen"' + win + (card ? al + '새 창에서 열기"' : '') + '>' + (card ? t : '열기 (새 창)') + '</a>' : '<button type="button"' + c + ' data-act="linkframe"' + id + (card ? al + '열기"' : '') + '>' + t + '</button>';
+    return '<button type="button"' + c + ' data-act="run"' + id + (card ? al + '열기"' : '') + '>' + t + '</button>';
+  }
+  function cardHtml(a, n) {
+    var work = C.isWork(a), id = esc(a.id);
+    var mk = (isUserLink(a) ? '<span class="gl-ext gl-lnk">🔗 링크</span>' : '') + (S.newIds[a.id] ? '<span class="gl-new">새로 왔어요</span>' : '') + (a.videoUrl ? '<span class="gl-vidmark" title="사용법 영상이 있어요" role="img" aria-label="사용법 영상 있음">🎬</span>' : '') + (a.manualUrl ? '<span class="gl-vidmark gl-manmark" title="설명서(PDF)가 있어요" role="img" aria-label="설명서 PDF 있음">📄</span>' : '');
+    return '<div class="gl-card' + (work ? ' is-work' : '') + '" data-act="detail" data-id="' + id + '" data-n="' + n + '"><button type="button" class="gl-hit" data-act="detail" data-id="' + id + '" aria-label="' + esc(a.title) + ' 소개 보기"></button><div class="gl-pic">' + artBox(a, 'gl-art') + '<div class="gl-marks">' + mk + '</div></div>' +
+      '<div class="gl-tx"><small class="gl-meta">' + esc(capText(a)) + '</small><b>' + esc(a.title) + '</b><p>' + esc(descOf(a)) + '</p></div>' +
+      '<div class="gl-ft"><span class="gl-by">' + byLine(a) + '</span>' + likeHtml(a) + openBtn(a, 'gl-go', '열기', true) + '</div></div>';
+  }
+  function heroHtml(list) { // 오늘의 추천: 표지가 있는 수업 작품을 날마다 하나씩(업무 홈과 같은 셈)
+    var pool = list.filter(function (a) { return more(a).cover; }); if (pool.length < 5) return '';
+    var a = pool[Math.floor((Date.now() + 324e5) / 864e5) * 7 % pool.length], m = more(a);
+    return '<section class="gl-hero" aria-label="오늘의 추천"><button type="button" class="gl-hit" data-act="detail" data-id="' + esc(a.id) + '" aria-label="' + esc(a.title) + ' 소개 보기"></button>' + artBox(a, 'gl-hart') +
+      '<div class="gl-tx"><small>오늘의 추천</small><b>' + esc(a.title) + '</b><p>' + esc(descOf(a)) + '</p>' + (m.use ? '<p class="gl-use">' + esc(m.use) + ' 써 보세요.</p>' : '') + openBtn(a, 'gl-go big', '열기', true) + '</div></section>';
   }
   function shelfInner() {
-    var list = filterApps();
-    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (shelfApps().length ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (shelfApps().length ? (S.line === 'work' ? '갈래를' : '학교급·교과를') + ' 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : S.line === 'work' ? '업무에 쓰는 프로그램이나 링크를 올리면 여기에 걸려요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p>' + (shelfApps().length ? '<button type="button" class="gl-btn green" data-act="fltclear">모두 보기</button>' : '') + '</div>';
-    return '<div class="gl-shelf" id="glShelf">' + list.map(cardHtml).join('') + '</div>';
+    var list = filterApps(), f = S.f, work = S.line === 'work' && WORK_ON, any = shelfApps().length;
+    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (any ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (any ? (work ? '갈래를' : '학교급·교과를') + ' 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : work ? '업무에 쓰는 프로그램이나 링크를 올리면 여기에 걸려요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p>' + (any ? '<button type="button" class="gl-btn green" data-act="fltclear">모두 보기</button>' : '') + '</div>';
+    var no = {}; list.forEach(function (a, i) { no[a.id] = i; }); // 원래 차례(최근 것 먼저)
+    var one = work || f.subj !== 'all' || !!f.q.trim(), bySubj = S.grp === 'subj', key = function (a) { return bySubj ? a.subjects[0] : themeOf(a); };
+    var groups = one ? [['', f.q.trim() ? '찾은 프로그램' : f.subj === 'all' ? '모든 업무 자료' : C.subjName(f.subj), '']] : bySubj ? C.SUBJECTS.map(function (s) { return [s.k, s.n, '']; }) : THEMES;
+    var html = groups.map(function (g) {
+      var l = one ? list : list.filter(function (a) { return key(a) === g[0]; }); if (!l.length) return '';
+      return '<section class="gl-sec"><div class="gl-sh"><h2>' + esc(g[1]) + ' <span>' + l.length + '</span></h2>' + (g[2] ? '<p>' + esc(g[2]) + '</p>' : '') + '</div><div class="gl-grid' + (work ? ' is-work' : '') + '">' + l.map(function (a) { return cardHtml(a, no[a.id]); }).join('') + '</div></section>';
+    }).join('');
+    return '<div class="gl-shelf" id="glShelf">' + (!work && !one && f.grade === 'all' ? heroHtml(list) : '') + html + '</div>';
   }
   function shelfHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -358,19 +404,19 @@
       return stateHtml('', '불러오는 중이에요…', '잠시만 기다려 주세요.');
     }
     if (S.view === 'detail') return detailHtml();
-    var f = S.f, work = S.line === 'work' && WORK_ON, chips = function (arr, cur, key) { return arr.map(function (x) { return '<button type="button" class="gl-chip' + (cur === x.k ? ' on' : '') + (x.none ? ' none' : '') + '" data-act="flt" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + (cur === x.k) + '"' + (x.none ? ' disabled title="아직 작품이 없어요"' : '') + '>' + esc(x.n) + '</button>'; }).join(''); };
-    var all = [{ k: 'all', n: '전체' }], subjIn = {};
-    shelfApps().forEach(function (a) { if (work || C.inStage(a, f.grade)) a.subjects.forEach(function (s) { subjIn[s] = 1; }); });
+    var f = S.f, work = S.line === 'work' && WORK_ON, apps = shelfApps(), inG = apps.filter(function (a) { return work || C.inStage(a, f.grade); }), num = {};
+    inG.forEach(function (a) { a.subjects.forEach(function (s) { num[s] = (num[s] || 0) + 1; }); });
+    var chips = function (arr, cur, key) { return arr.map(function (x) { return '<button type="button" class="gl-chip' + (cur === x.k ? ' on' : '') + (x.none ? ' none' : '') + '" data-act="flt" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + (cur === x.k) + '"' + (x.none ? ' disabled title="아직 작품이 없어요"' : '') + '>' + esc(x.n) + (x.c ? ' <span>' + x.c + '</span>' : '') + '</button>'; }).join(''); };
     // 학교급을 고르면 그 학교급의 교육과정 교과를 모두 보여 주고(작품이 아직 없는 교과는 흐리게), 「전체」면 작품이 있는 교과만 보여요
-    var mark = function (s) { return { k: s.k, n: s.n, none: !subjIn[s.k] }; }, has = function (s) { return subjIn[s.k]; };
-    var subjs = work ? C.WORKS.map(mark) : f.grade === 'all' ? C.SUBJECTS.filter(has) : C.subjectsFor(f.grade).filter(function (s) { return s.k !== 'study' || subjIn.study; }).map(mark);
-    var lines = WORK_ON ? '<div class="gl-lines" role="group" aria-label="수업과 업무">' + [['class', '📚 수업'], ['work', '🗂 업무']].map(function (x) { var on = (x[0] === 'work') === work; return '<button type="button" class="gl-line' + (on ? ' on' : '') + '" data-act="line" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' : '';
-    var search = '<label class="gl-search">🔍<input id="glQ" type="search" placeholder="이름·선생님 찾기" value="' + esc(f.q) + '" maxlength="30" autocomplete="off" aria-label="프로그램 이름이나 선생님 찾기"></label>';
-    return '<div class="gl-filters">' + lines + (work ? '' : '<span class="gl-lab">학교급</span>' + chips(all.concat(C.STAGES), f.grade, 'grade')) + search + '</div>' +
-      '<div class="gl-filters gl-subj"><span class="gl-lab">' + (work ? '갈래' : '교과') + '</span>' + chips(all.concat(subjs), f.subj, 'subj') + '</div>' +
+    var mark = function (s) { return { k: s.k, n: s.n, c: num[s.k], none: !num[s.k] }; }, has = function (s) { return num[s.k]; };
+    var subjs = work ? C.WORKS.map(mark) : f.grade === 'all' ? C.SUBJECTS.filter(has).map(mark) : C.subjectsFor(f.grade).filter(function (s) { return s.k !== 'study' || num.study; }).map(mark);
+    var stages = [{ k: 'all', n: '전체', c: apps.length }].concat(C.STAGES.map(function (s) { return { k: s.k, n: s.n, c: apps.filter(function (a) { return C.inStage(a, s.k); }).length }; }));
+    var grp = f.subj !== 'all' || f.q.trim() ? '' : '<div class="gl-seg gl-grp" role="group" aria-label="묶는 방법">' + [['theme', '주제별'], ['subj', '교과별']].map(function (x) { return '<button type="button" class="' + (S.grp === x[0] ? 'on' : '') + '" data-act="grp" data-v="' + x[0] + '" aria-pressed="' + (S.grp === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    return (work ? '' : '<div class="gl-filters gl-stage" role="group" aria-label="학교급">' + chips(stages, f.grade, 'grade') + '<span class="sp"></span>' + grp + '</div>') +
+      '<div class="gl-filters ' + (work ? 'gl-stage' : 'gl-subj') + '" role="group" aria-label="' + (work ? '갈래' : '교과') + '">' + chips([{ k: 'all', n: work ? '전체' : '모든 교과', c: work ? apps.length : 0 }].concat(subjs), f.subj, 'subj') + '</div>' +
       (S.stale ? '<div class="gl-hint">⚠ 새 목록을 받지 못해서 전에 받아 둔 목록을 보여 줘요.</div>' : '') +
       (S.adminNote && isAdmin() ? '<div class="gl-hint gl-admnote' + (S.adminNote.err ? ' err' : '') + '" role="status">' + esc(S.adminNote.t) + (S.adminNote.undo ? ' <button type="button" class="gl-btn blue" data-act="gmUnhide" data-id="' + esc(S.adminNote.id) + '">↩ 되돌리기(나타내기)</button>' : '') + '</div>' : '') +
-      '<div id="glShelfWrap" style="flex:1;min-height:0;display:flex;flex-direction:column">' + shelfInner() + '</div>';
+      '<div id="glShelfWrap">' + shelfInner() + '</div>';
   }
   function renderShelf() { var w = $('#glShelfWrap'); if (w) w.innerHTML = shelfInner(); }
   function renderIfList() { if (S.tab === 'shelf' && S.open && S.view !== 'detail' && !(document.activeElement && document.activeElement.id === 'glQ')) render(); else if (S.open && S.tab !== 'shelf') { var t = $('.gl-tabs'); if (t) t.outerHTML = tabsHtml(); } }
@@ -378,15 +424,19 @@
   function detailHtml() {
     var a = null; S.idx.apps.concat(S.links.items).forEach(function (x) { if (x.id === S.sel) a = x; });
     if (!a || S.block[a.id]) { S.view = 'list'; return shelfHtml(); }
-    var steps = a.how ? a.how.split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean).slice(0, 8) : [];
-    var date = a.updated || a.created, md = /^\d{4}-(\d\d)-(\d\d)$/.exec(date || '');
+    var m = more(a), steps = a.how ? a.how.split(/\n+/).map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean).slice(0, 8) : [];
+    var date = a.updated || a.created, md = /^\d{4}-(\d\d)-(\d\d)$/.exec(date || ''), rows = function (l) { return '<ol>' + l.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>'; };
+    var real = m.cover && a.thumb && a.thumb.indexOf('preset:') !== 0 ? artBox({ id: a.id + '~', thumb: a.thumb, isLink: a.isLink, subjects: a.subjects }, 'gl-real gl-art') : ''; // 표지가 그림이면 진짜 화면도 보여 줘요
+    var note = isUserLink(a) ? '<div class="gl-safe gl-extsafe gl-leave" role="note"><span aria-hidden="true">↗</span><span><b>' + esc(L.LEAVE_TEXT) + '</b> · ' + esc(L.hostOf(a.url)) + '<small>' + esc(L.LEAVE_DETAIL) + '</small></span></div>'
+      : a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div>';
     return '<div class="gl-detail"><div class="gl-dleft">' + artBox(a, 'gl-dart') +
-      '<div class="gl-maker"><img src="' + esc(mascot()) + '" alt=""><div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '승인됨') + '</small>' + likeHtml(a) + '</div></div>' +
-      (isUserLink(a) ? '<div class="gl-safe gl-extsafe gl-leave" role="note"><span aria-hidden="true">↗</span><span><b>' + esc(L.LEAVE_TEXT) + '</b> · ' + esc(L.hostOf(a.url)) + '<small>' + esc(L.LEAVE_DETAIL) + '</small></span></div></div>' : a.isLink ? '<div class="gl-safe gl-extsafe">' + (a.openMode === 'window' ? '↗ 카메라·마이크·저장이 필요한 프로그램이라 새 창에서 열려요. 닫으면 상황판으로 돌아와요.' : '↗ 선생님의 바깥 인터넷 페이지가 상황판 안 창에서 열려요. 위쪽 「◀ 상황판으로」로 돌아와요.') + '</div></div>' : '<div class="gl-safe">🛡 격리된 창에서 열려요. 학교 정보에는 닿지 않아요.</div></div>') +
-      '<div class="gl-dtext"><div class="gl-dbody"><div class="gl-meta" style="margin-bottom:10px">' + tagsHtml(a, true) + '</div><h2>' + esc(a.title) + '</h2><p>' + esc(a.desc) + '</p>' + mediaHtml(a) +
-      (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3><ol>' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' : '') +
+      '<div class="gl-maker">' + real + '<div><b>' + byLine(a) + '</b><small>' + (a.isLink ? '바깥 프로그램' : (md ? '올린 날 ' + (+md[1]) + '월 ' + (+md[2]) + '일 · ' : '') + '전시 중') + '</small>' + likeHtml(a) + '</div></div>' + note + '</div>' +
+      '<div class="gl-dtext"><div class="gl-dbody"><div class="gl-meta">' + esc(capText(a)) + '</div><h2>' + esc(a.title) + '</h2><p class="gl-lead">' + esc(descOf(a)) + '</p>' + mediaHtml(a) +
+      (m.points && m.points.length ? '<div class="gl-how"><h3>이런 걸 할 수 있어요</h3>' + rows(m.points) + '</div>' : '') +
+      (m.use ? '<div class="gl-how"><h3>이럴 때 좋아요</h3><p>' + esc(m.use) + '</p></div>' : '') +
+      (steps.length ? '<div class="gl-how"><h3>이렇게 써요</h3>' + rows(steps) + '</div>' : '') +
       (a.sources ? '<p class="gl-src">출처 · ' + esc(a.sources) + '</p>' : '') +
-      '</div><div class="gl-actions">' + (isUserLink(a) ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 바깥 사이트 열기 (새 탭)</a>' + reportHtml(a) : a.isLink && C.isAllowedUrl(a.url) ? (a.openMode === 'window' ? '<a class="gl-btn main xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">▶ 열기 (새 창)</a>' : '<button type="button" class="gl-btn main xl" data-act="linkframe" data-id="' + esc(a.id) + '">▶ 열기</button><a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>') : '<button type="button" class="gl-btn main xl" data-act="run" data-id="' + esc(a.id) + '">▶ 열기</button>') + '<button type="button" class="gl-btn xl" data-act="back">← 목록으로</button></div>' + adminBar(a) + '</div></div>';
+      '</div><div class="gl-actions">' + openBtn(a, 'gl-btn main xl', '열기') + (a.isLink && a.openMode !== 'window' && C.isAllowedUrl(a.url) ? '<a class="gl-btn xl" data-act="linkopen" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 창에서 열기</a>' : '') + '<button type="button" class="gl-btn xl" data-act="back">‹ 목록으로</button>' + (!a.isLink || isUserLink(a) ? reportHtml(a) : '') + '</div>' + adminBar(a) + '</div></div>';
   }
 
   /* ───── 사용법 영상 박스(카드에 videoUrl 이 있을 때만) ─────
@@ -472,7 +522,7 @@
     var U = S.U;
     if (U.done) return doneHtml();
     if (!U.type) return chooseHtml();
-    return typeBarHtml() + lineBarHtml() + (U.type === 'link' ? linkFormHtml() : oneHtml());
+    return '<div class="gl-uphead">' + typeBarHtml() + lineBarHtml() + '</div>' + (U.type === 'link' ? linkFormHtml() : oneHtml());
   }
   /* ───── 무엇을 올릴까요? (2026-12-08): ① html 파일 올리기 ② 링크(주소) 넣기 ───── */
   function chooseHtml() {
@@ -480,7 +530,7 @@
       '<div class="gl-choices">' +
       '<button type="button" class="gl-choice" data-act="utype" data-t="html"><span class="ic" aria-hidden="true">📄</span><b>① html 파일 올리기</b><small>내가 만든 프로그램 파일(.html)을 올려요</small></button>' +
       '<button type="button" class="gl-choice link" data-act="utype" data-t="link"><span class="ic" aria-hidden="true">🔗</span><b>② 링크(주소) 넣기</b><small>인터넷 페이지의 주소를 넣어요</small></button>' +
-      '</div><p class="gl-hint">링크는 보통 바로 걸리고 나중에 관리자가 살펴봐요. 파일은 관리자가 살펴본 뒤에 걸려요.</p></div>';
+      '</div><p class="gl-hint">올리면 자동 점검을 거쳐 바로 전시관에 걸려요. 사진이나 개인정보가 보이면 관리자가 먼저 살펴봐요.</p></div>';
   }
   function typeBarHtml() {
     if (!L) return '';
@@ -489,7 +539,7 @@
   }
   function lineBarHtml() { // 정문이 아닌 학교: 수업 줄과 업무 줄 가운데 어디에 걸지
     if (!WORK_ON) return '';
-    return '<div class="gl-typebar gl-upline"><span class="gl-lab2">어느 줄에 걸까요?</span><div class="gl-lines" role="group" aria-label="수업과 업무">' + [['class', '📚 수업 자료'], ['work', '🗂 업무 자료']].map(function (x) { var on = (x[0] === 'work') === upWork(); return '<button type="button" class="gl-line' + (on ? ' on' : '') + '" data-act="uline" data-v="' + x[0] + '" aria-pressed="' + on + '"' + (S.U.busy ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' + (upWork() ? '<span class="gl-hint">학생 정보가 든 문서는 올리지 마세요.</span>' : '') + '</div>';
+    return '<div class="gl-typebar gl-upline"><span class="gl-lab2">어느 줄에 걸까요?</span>' + linesHtml(upWork() ? 'work' : 'class', 'uline', S.U.busy, ['수업 자료', '업무 자료']) + (upWork() ? '<span class="gl-hint">학생 정보는 올리지 마세요.</span>' : '') + '</div>';
   }
   function linkHintText(u) { // 주소 칸 아래 한 줄: [문제 글(빨강)] 또는 [✓ + 알림]
     var v = String(u || '').trim();
@@ -546,7 +596,7 @@
     var line;
     if (!U.chk) line = '';
     else if (bl) line = '<div class="gl-one-chk no">× 자동 점검에서 걸렸어요<ul>' + U.chk.results.filter(function (r) { return r.severity === 'block'; }).map(function (r) { return '<li><b>' + esc(r.label) + '</b>' + (r.hits.length ? ' ' + r.hits.length + '곳 (' + r.hits.map(function (h) { return h.line + '번째 줄'; }).slice(0, 3).join(', ') + ')' : '') + (r.hint ? ' — ' + esc(r.hint) : '') + '</li>'; }).join('') + '</ul>고친 파일로 다시 골라 주세요.</div>';
-    else line = '<div class="gl-one-chk ok">✓ 자동 점검 통과' + (U.chk.warns ? '<small> (확인할 곳 ' + U.chk.warns + '곳은 관리자가 한 번 더 봐요)</small>' : '') + '</div>';
+    else line = '<div class="gl-one-chk ok">✓ 자동 점검 통과' + (U.chk.warns ? '<small> (살펴볼 곳 ' + U.chk.warns + '곳)</small>' : '') + '</div>';
     return '<div class="gl-file' + (bl ? ' bad' : '') + '"><span style="font-size:44px">📄</span><div>' + esc(f.name) + '<small>' + C.fmtKB(f.size) + '</small></div><button type="button" class="gl-btn sm" style="margin-left:auto" data-act="pickfile">바꾸기</button></div>' + line +
       (bl ? '' : '<div><button type="button" class="gl-btn green" data-act="preview"' + (f.text == null ? ' disabled' : '') + '>▶ 먼저 열어 보기</button></div>') + (U.fileErr ? '<div class="gl-hint" style="color:#A31515">' + esc(U.fileErr) + '</div>' : '');
   }
@@ -607,9 +657,9 @@
   function chipsMulti(arr, sel, key) { return arr.map(function (x) { var on = sel.indexOf(x.k) >= 0; return '<button type="button" class="gl-chip' + (on ? ' on' : '') + '" data-act="mchip" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + on + '">' + esc(x.n) + '</button>'; }).join(''); }
   function doneHtml() {
     var U = S.U, d = U.done;
-    if (d.type === 'link' && d.published) // 서버가 링크를 즉시 공개로 받은 경우만(응답 status 가 published/live). 관리자는 나중에 확인해서 내려요(사후 검토).
-      return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 전시관에 걸렸어요</h2><p>바로 전시돼요. 관리자 선생님이 나중에 한 번 더 살펴보고,<br>문제가 있으면 내려요.</p><div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="dn">② 전시 중</span>→<span class="on">③ 나중에 확인</span></div>' +
-        '<p style="font-size:24px;color:#6B5A52">🔗 링크로 올렸어요 · 접수 번호 ' + esc(d.id || '') + '</p><div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
+    if (d.published) // 서버가 즉시 공개로 받은 경우만(응답 status 가 published/live). 관리자는 나중에 확인해서 내려요(사후 검토).
+      return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 전시관에 걸렸어요</h2><p>1~2분 뒤면 모든 학교 에이랩에 보여요. 관리자 선생님이 나중에 살펴보고,<br>문제가 있으면 내려요.</p><div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="dn">② 전시 중</span>→<span class="on">③ 나중에 확인</span></div>' +
+        '<p style="font-size:24px;color:#6B5A52">' + (d.type === 'link' ? '🔗 링크로 올렸어요 · ' : '') + '접수 번호 ' + esc(d.id || '') + '</p><div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
     return '<div class="gl-wait" style="flex:1"><img src="' + esc(mascot()) + '" alt=""><h2>올렸어요! 승인을 기다려요</h2><p>' + esc((S.rules && S.rules.reviewerName || '관리자') + ' 선생님이 살펴본 뒤에 전시관에 걸려요.') + '<br>보통 하루에서 사흘쯤 걸려요.</p>' + (d.type === 'link' ? '<p class="gl-hint">지금은 링크도 관리자가 확인한 뒤에 전시돼요. 아직 전시관에는 보이지 않아요.</p>' : '') + '<div class="gl-track"><span class="dn">① 올렸어요</span>→<span class="on">② 살펴보는 중</span>→<span>③ 전시돼요</span></div>' +
       '<p style="font-size:24px;color:#6B5A52">' + (d.type === 'link' ? '🔗 링크로 올렸어요 · ' : '') + '접수 번호 ' + esc(d.id || '') + (d.message ? ' · ' + esc(d.message) : '') + '</p>' + (d.compat ? '<p class="gl-hint">승인되면 「🔗 링크」 카드로 나와요. 누르면 바깥 사이트가 새 탭으로 열려요.' + (d.cut ? ' (사용법이 길어서 앞부분만 실렸어요.)' : '') + '</p>' : '') +
       '<div style="display:flex;gap:16px;margin-top:10px"><button type="button" class="gl-btn xl" data-act="again">다른 프로그램 올리기</button><button type="button" class="gl-btn green xl" data-act="tab" data-t="shelf">전시관 보기</button></div></div>';
@@ -664,7 +714,7 @@
     log('btn', 'gallery_upload');
     post(body, 90000).then(function (j) {
       U.busy = false;
-      if (j && j.ok) { U.done = { id: String(j.id || ''), message: String(j.message || '') }; rememberMine(m.title.trim(), U.done.id); tellUploaded(j); U.file = null; U.chk = null; }
+      if (j && j.ok) { U.done = { id: String(j.id || ''), message: String(j.message || ''), published: /^(published|live)$/.test(j.status || '') }; rememberMine(m.title.trim(), U.done.id); tellUploaded(j); U.file = null; U.chk = null; }
       else U.err = friendly(j && j.error, j && j.message);
       if (j && !j.ok && j.error === 'rules') { ensureRules(true).then(function () { if (S.U) { S.U.agreed = {}; S.U.finalOk = false; } render(); }); }
       render();
@@ -897,6 +947,7 @@
       case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v');
         if (t.getAttribute('data-key') === 'grade' && S.f.subj !== 'all' && (!filterApps().length || S.f.grade !== 'all' && !C.subjectsFor(S.f.grade).some(function (x) { return x.k === S.f.subj; }))) S.f.subj = 'all'; // 새 학교급에 없는 교과면 「전체」로
         render(); break;
+      case 'grp': S.grp = t.getAttribute('data-v') === 'subj' ? 'subj' : 'theme'; render(); break;
       case 'line': S.line = t.getAttribute('data-v') === 'work' && WORK_ON ? 'work' : 'class'; S.f = { subj: 'all', grade: 'all', q: '' }; render(); break;
       case 'uline': if (U && !U.busy) { keepFields(); U.line = t.getAttribute('data-v') === 'work' ? 'work' : 'class'; U.meta.subjects = []; U.meta.grades = []; render(); } break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;

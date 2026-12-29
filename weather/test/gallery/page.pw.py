@@ -31,6 +31,7 @@ def ext(route):
         if n == 'index.json': return route.fulfill(status=200, headers=CORS, content_type='application/json', body=json.dumps(INDEX))
         if n == 'links.json': return route.fulfill(status=200, headers=CORS, content_type='application/json', body='{"v":1,"links":[]}')
         if n == 'rules.json': return route.fulfill(status=200, headers=CORS, content_type='application/json', body=open(ROOT + '/weather/gallery/rules.json', encoding='utf-8').read())
+        if n == 'covers/catalog.json': return route.fulfill(status=200, headers=CORS, content_type='application/json', body='{"items":{}}')
         if n.endswith('.html.txt'): return route.fulfill(status=200, headers=CORS, content_type='text/plain; charset=utf-8', body=APP_HTML)
         return route.fulfill(status=404, headers=CORS, body='')
     if p.startswith('https://script.google.com/') and route.request.method == 'POST':

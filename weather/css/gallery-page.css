@@ -1,15 +1,14 @@
 /* gallery-page.css — 「에이랩」 단독 페이지(gallery/index.html) 전용. 상황판은 이 파일을 불러오지 않아요.
    css/gallery.css 는 전자칠판(1920×1080 한 칸) 크기라서, 여기서는 zoom 으로 글자·단추를 책상용 크기로 줄이고 창을 화면에 꽉 채워요.
    zoom 은 글자가 있는 상자에만 걸고 작품 iframe 에는 걸지 않아요(작품이 작아지지 않게). */
-@font-face { font-family: 'Jua'; src: url('../fonts/Jua-Regular.woff2') format('woff2'); font-display: swap; }
 :root { --gp-z: .6; }
 @media (min-width: 1600px) { :root { --gp-z: .68; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #E3F5F1; color: #404040; font-family: 'Jua', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: #f5f5f7; color: #1d1d1f; font-family: 'JMF Pretendard', Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
 [hidden] { display: none !important; }
 .gp-top { flex: none; padding: 6px 14px; }
-.gp-top a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: 2px solid #2E9C8C; border-radius: 18px; background: #FFF; color: #14554B; font-size: 17px; text-decoration: none; }
+.gp-top a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; background: #e6e6ea; color: #1d1d1f; font-size: 15px; font-weight: 700; text-decoration: none; }
 .gp-top a:focus-visible { outline: 3px solid #1B8FC6; outline-offset: 2px; }
 .gp-note { flex: none; margin: 0; padding: 8px 16px; background: #FFF3D6; border-bottom: 2px solid #E7B84A; color: #6B4200; font-size: 16px; line-height: 1.4; }
 .gp-ui { flex: 1; min-height: 0; position: relative; }
@@ -17,12 +16,9 @@ body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; 
 
 .gl-ov { position: absolute; inset: 0; }
 .gl-back, .gl-x, .gl-lfhome { display: none !important; } /* 뒤에 상황판이 없어서 닫을 창이 아니에요 */
-.gl-box { zoom: var(--gp-z); left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; border: 0; border-top: 4px solid var(--g); border-radius: 0; box-shadow: none; animation: none; padding: 20px max(28px, calc((100% - 2200px) / 2)) 24px; }
-.gp-embed .gl-box { border-top: 0; }
-.gl-head img.gl-mas { width: 76px; height: 70px; } .gl-head h1 { font-size: 46px; }
-.gl-tab { flex: 0 1 360px; min-height: 68px; }
-.gl-shelf { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
-.gl-btn.xl { min-height: 76px; font-size: 34px; }
+.gl-box { zoom: var(--gp-z); left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; animation: none; --px: max(40px, calc((100% - 2100px) / 2)); padding: 22px var(--px) 0; }
+.gl-head { left: var(--px); right: auto; top: 22px; } .gl-tabs { padding-right: 0; } .gp-embed .gl-tabs { padding-left: 0; }
+#glShelfWrap { margin: 0 calc(var(--px) * -1) -26px; } .gl-shelf { padding-left: var(--px); padding-right: calc(var(--px) - 20px); }
 .gl-ov button, .gl-ov a { touch-action: manipulation; }
 .gl-ov button:not([disabled]):hover, .gl-ov a.gl-btn:hover { filter: brightness(.97); }
 .gl-run, .gl-run.fs { left: 0; top: 0; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none; }
@@ -32,11 +28,18 @@ body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; 
 
 @media (max-width: 760px) {
   :root { --gp-z: .62; }
-  .gl-box { padding: 16px 20px 18px; }
-  .gl-tab { flex: 1 1 0; } .gl-head small { font-size: 25px; }
+  .gl-box { --px: 24px; padding-top: 12px; gap: 14px; }
+  .gl-head { top: 12px; } .gl-head h1 { font-size: 40px; }
+  .gl-tabs { flex-wrap: wrap; gap: 12px; } .gl-seg.gl-lines button { padding: 0 20px; }
+  .gl-filters { gap: 8px; } .gl-stage .gl-chip { padding: 0 20px; } .gl-stage .sp { display: none; }
+  .gl-subj { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(var(--px) * -1); scrollbar-width: none; } .gl-subj .gl-chip { flex: none; }
   .gl-chip, .gl-btn.sm, .gl-thbtns .gl-btn, .gl-link { min-height: 68px; }
-  .gl-search { margin-left: 0; width: 100%; min-height: 68px; }
-  .gl-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .gl-search { order: 9; flex: 1 1 100%; margin-left: -156px; height: 68px; } .gp-embed .gl-search { margin-left: 0; }
+  .gl-seg button, .gl-go, .gl-tab { min-height: 68px; } .gl-go { border-radius: 34px; }
+  .gl-grid, .gl-grid.is-work { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .gl-hero { grid-template-columns: minmax(0, 1fr); } .gl-hart { aspect-ratio: 16 / 10; } .gl-hero .gl-tx { padding: 28px; } .gl-hero b { font-size: 40px; }
+  .gl-sh { flex-wrap: wrap; gap: 2px 14px; }
+  .gl-dleft { padding: 22px 22px 0; } .gl-dbody { padding: 24px 26px 10px; } .gl-dtext h2 { font-size: 42px; } .gl-actions { padding: 18px 26px 26px; } .gl-actions .gl-btn { flex: 1 1 auto; } .gl-dtext .gl-actions { position: sticky; bottom: 0; background: #fff; }
   /* 두 칸 화면은 한 줄로 이어서, 통째로 위아래로 넘겨요 */
   .gl-up, .gl-detail { display: flex; flex-direction: column; overflow-y: auto; gap: 18px; }
   .gl-pane, .gl-dleft, .gl-dtext, .gl-dbody { flex: none; overflow: visible; min-height: 0; }

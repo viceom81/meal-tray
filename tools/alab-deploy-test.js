@@ -179,6 +179,9 @@ section('사후 검토 — 신고 접수 · reports 건수 · 내리기 · 다�
   ok(!JSON.stringify(E.sheets['갤러리신고'].d).includes(TOK2) && !JSON.stringify(E.sheets['갤러리신고'].d).includes(TOK3), '신고 시트에 기기 열쇠 원문이 없어요(해시만)');
   eq([E.post({ action: 'galleryReport', id: lk, kind: 'xx', token: TOK3 }).error], ['bad'], '모르는 신고 종류는 거절');
   eq([E.post({ action: 'galleryReport', id: 'g-20990101-777', kind: 'other', token: TOK3 }).error], ['none'], '없는 작품은 신고할 수 없어요');
+  eq([E.idx().apps.find(a => a.id === lk).status, E.adm('galleryList').done.find(x => x.id === lk).status], ['hidden', '비공개'], '서로 다른 기기 2대가 신고하면 저절로 내려가요');
+  r = E.adm('galleryHide', { id: lk, hide: false }); ok(r.ok && E.idx().apps.find(a => a.id === lk).status === 'published', '관리자가 다시 걸 수 있어요');
+  r = E.post({ action: 'galleryReport', id: lk, kind: 'other', token: 'z'.repeat(32) }); ok(r.ok && !r.hidden && E.idx().apps.find(a => a.id === lk).status === 'published', '관리자가 다시 건 뒤에는 신고만으로 내려가지 않아요');
   // 내리기
   r = E.adm('galleryHide', { id: lk, hide: true });
   ok(r.ok && r.status === '비공개' && E.idx().apps.find(a => a.id === lk).status === 'hidden', '내리기(galleryHide): index status hidden');
@@ -200,9 +203,28 @@ section('사후 검토 — 신고 접수 · reports 건수 · 내리기 · 다�
   r = E.adm('galleryDelete', { id: lk }); ok(r.ok && !E.idx().apps.some(a => a.id === lk), '삭제하면 index 에서 빠져요(파일이 없어도 오류 없이)');
 }
 
+section('html 파일도 바로 전시(2026-12-29) — 점검을 통과하면 저장소에 저장, 의심되면 대기');
+{
+  const E = setup(), { gh } = E, png = n => 'data:image/png;base64,' + 'QUJD'.repeat(n), withImg = (t) => GOOD.replace('<button', '<img src="' + t + '"><button');
+  const f = (h, m, k) => E.html({ html: b64(h), bytes: Buffer.byteLength(h), sha256: sha256(h), token: (k || 'b').repeat(32), tok: (k || 'b').repeat(32) }, m);
+  let r = E.html(); const e = E.idx().apps.find(a => a.id === r.id);
+  ok(r.ok && r.status === 'published' && /바로/.test(r.message), 'html 이 올리는 순간 전시돼요: ' + (r.message || r.error));
+  ok(e && e.status === 'published' && e.type === 'html' && e.sha256 === sha256(GOOD) && gh.files[e.file] && Buffer.from(gh.files[e.file].b64, 'base64').toString('utf8') === GOOD, '저장소의 파일이 올린 것과 글자 하나까지 같아요');
+  ok(/자동/.test(e.approvedBy) && E.adm('galleryList').done.some(x => x.id === r.id && x.status === '게시') && !E.adm('galleryList').wait.length, '관리자 목록에는 「게시」로, 대기에는 없음');
+  ok(E.mail.sent.length === 1 && /새 작품 1건/.test(E.mail.sent[0].subject) && /시험 프로그램/.test(E.mail.sent[0].body), '선생님께 새 작품 메일');
+  const id = r.id; r = E.adm('galleryHide', { id, hide: true }); ok(r.ok && E.idx().apps.find(a => a.id === id).status === 'hidden' && E.post({ action: 'galleryBlocklist' }).ids.includes(id), '단추 한 번으로 내려가요');
+  const hold = (h, m, k, why, t) => { const w = E.nonGet(); r = f(h, m, k); ok(r.ok && r.status === 'pending' && r.hold.join() === why && r.message.includes(why) && E.nonGet() === w, '대기: ' + t + ' → ' + JSON.stringify(r.hold || r.error)); };
+  hold(GOOD.replace('누르기', '010-1234-5678'), null, 'c', '개인정보처럼 보이는 글자', '파일 속 전화번호');
+  hold(GOOD, { title: '문의', desc: 'a.b@c.kr', how: '', sources: '직접', subjects: ['math'], grades: ['초'], level: [], tags: [], authorShown: true, thumb: null }, 'd', '개인정보처럼 보이는 글자', '설명 속 이메일');
+  hold(withImg('data:image/jpeg;base64,' + 'QUJD'.repeat(6000)), null, 'e', '사진', '큰 사진이 든 파일');
+  r = f(withImg(png(6000)), null, 'f'); ok(r.status === 'published', '그림(PNG)은 바로 전시');
+  r = f(GOOD.replace('var n=0;', 'eval("1+1");'), null, 'g'); eq([r.ok, r.error], [false, 'block'], '위험한 코드는 접수부터 거절');
+  const c0 = E.nonGet(); delete E.props.GH_TOKEN; r = f(GOOD, null, 'h'); ok(r.ok && r.status === 'pending' && E.nonGet() === c0, '토큰이 없으면 대기로 남아요');
+}
+
 section('옛 html 흐름은 그대로 — 승인 뒤에 전시');
 {
-  const E = setup(), { gh } = E;
+  const E = setup(), { gh } = E; E.props.GAL_FILE_AUTO = 'off'; // 바로 전시를 꺼 두면 예전처럼
   const w0 = E.nonGet();
   let r = E.html();
   ok(r.ok && r.status === 'pending' && /확인한 뒤/.test(r.message), 'html 올리기는 status:pending(즉시 공개 아님)');

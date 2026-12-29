@@ -24,6 +24,7 @@ def ext(route):
     if p.endswith('/jm-gallery/index.json'): return J(INDEX)
     if p.endswith('/jm-gallery/links.json'): return J(LINKS)
     if p.endswith('/jm-gallery/rules.json'): return J(json.load(open(ROOT + '/weather/gallery/rules.json', encoding='utf-8')))
+    if p.endswith('/covers/catalog.json') and not DATA: return J({'items': {'l-all': {'theme': 'heart', 'cover': 'https://evil.example/x.webp', 'desc': '자세한 소개', 'points': ['첫째', '둘째'], 'use': '아침 시간에'}}})
     if DATA and '/jm-gallery/' in p and os.path.isfile(os.path.join(DATA, p.split('/jm-gallery/')[1])): return route.fulfill(status=200, headers=CORS, path=os.path.join(DATA, p.split('/jm-gallery/')[1]))
     if p.startswith('https://script.google.com/') and route.request.method == 'POST':
         b = json.loads(route.request.post_data or '{}'); posts.append(b)
@@ -36,13 +37,18 @@ with sync_playwright() as pw:
         c.route(lambda u: not u.startswith('http://127.0.0.1'), ext); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(LAB + q); return c, pg, errs
     shot = lambda pg, n: (pg.wait_for_timeout(500), pg.screenshot(path=OUT + '/' + n + '.png'))
-    chips = lambda pg, k: pg.locator('.gl-chip[data-key=%s]' % k).all_inner_texts()
-    ids = lambda pg: pg.locator('.gl-card').evaluate_all('l=>l.map(e=>e.dataset.id)')
+    chips = lambda pg, k: pg.locator('.gl-chip[data-key=%s]' % k).evaluate_all('l=>l.map(e=>e.firstChild.textContent.trim())')  # 옆의 작은 숫자(작품 수)는 빼고 이름만
+    ids = lambda pg: pg.locator('.gl-card').evaluate_all('l=>l.map(e=>[+e.dataset.n,e.dataset.id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])')  # 화면은 주제별로 묶여 있어서 원래 차례(data-n)로 견줘요
     flt = lambda pg, k, v: pg.locator('.gl-chip[data-key=%s][data-v="%s"]' % (k, v)).click()
     # ① 정문: 수업만
     c, pg, errs = new(); pg.locator('.gl-card').first.wait_for(); shot(pg, '1_정문_전체')
     check(chips(pg, 'grade') == ['전체', '초', '중', '고(전공)'], '정문: 학교급 단추')
     check(pg.locator('.gl-line').count() == 0 and not [i for i in ids(pg) if i.startswith('g-biz')], '정문: 업무 줄도 업무 자료도 안 보임')
+    if not DATA:
+        check(pg.locator('.gl-sh h2').all_inner_texts() == ['수와 생각 2', '마음과 관계 1', '생활과 안전 1'], '주제별 묶음(모두 국어는 표지 목록의 주제로)'); check(pg.locator('[src*=evil]').count() == 0, '표지 주소는 우리 창고 것만')
+        pg.locator('[data-act=grp][data-v=subj]').click(); check(pg.locator('.gl-sh h2').all_inner_texts() == ['국어 1', '수학 1', '과학 1', '실과 1'], '교과별 묶음')
+        pg.locator('.gl-card[data-id=l-all] .gl-hit').click(); t = pg.locator('.gl-detail').inner_text(); check('자세한 소개' in t and '이런 걸 할 수 있어요' in t and '아침 시간에' in t, '소개 화면: 할 수 있는 것·이럴 때'); pg.locator('[data-act=back]').click()
+        pg.locator('.gl-card[data-id=l-old-1] .gl-go').click(); check(pg.locator('.gl-run').count() == 1 and pg.locator('.gl-detail').count() == 0, '카드의 「열기」는 소개를 거치지 않고 바로 열림'); pg.locator('.gl-run [data-act=runclose]').first.click()
     flt(pg, 'grade', '초'); t = chips(pg, 'subj'); check(t[1:7] == ['국어', '수학', '바른 생활', '슬기로운 생활', '즐거운 생활', '사회'] and '진로와 직업' not in t, '정문 초: 초등 교과 ' + str(t)); shot(pg, '2_정문_초')
     flt(pg, 'grade', '고·전공'); t = chips(pg, 'subj'); check('진로와 직업' in t and '실과' not in t and '바른 생활' not in t, '정문 고(전공): 고등 교과 ' + str(t)); shot(pg, '3_정문_고전공')
     check(pg.locator('.gl-chip[data-key=subj][data-v=health]').is_disabled(), '작품이 없는 교과(보건)는 흐리게')
