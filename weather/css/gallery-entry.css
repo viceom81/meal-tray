@@ -27,6 +27,26 @@ body.night .ge.lit:hover .nm, body.night .ge.lit.hov .nm, body.night .ge.lit .hi
 .ge .tip b { color: #E8662A; font-weight: 400; }
 .ge .tip u { position: absolute; left: -11px; top: 8px; width: 22px; height: 22px; background: #fff; transform: rotate(45deg); box-shadow: -3px 3px 4px rgba(30,50,70,.1); }
 .ge .av { flex: none; width: 44px; height: 44px; border-radius: 50%; background-color: #fff; background-repeat: no-repeat; border: 3px solid #fff; box-shadow: 0 0 0 2px #CFE3D6; }
+/* 그림 틀을 쓰는 학교(tools/store/scenes/scene.mjs 의 layout.alabDoor → js/school.js): 문 자리만 --dx·--dy·--dw·--dh 로 받아요. 문패는 유리문 위쪽에, 문 전체가 눌려요.
+   유리문의 빛 한 줄은 7초에 한 번 천천히(움직임 줄이기·차분한 화면에서는 멈춤) */
+.jm-alab-door .ge .hit { left: calc(var(--dx) - 12px); top: var(--dy); width: calc(var(--dw) + 24px); height: var(--dh); }
+.jm-alab-door .ge .hit::after { inset: 0; }
+.jm-alab-door .ge .nm, .jm-alab-door body.night .ge .nm, .jm-alab-door body.night .ge.lit .nm { left: calc(var(--dx) + var(--dw) / 2 - 60px); top: var(--dy); width: 120px; height: 34px; padding-left: .14em; border: 2px solid #FFF; border-radius: 8px; background: #2F58AA; color: #FFF; font-size: 24px; text-shadow: none; box-shadow: 0 2px 4px rgba(40,25,15,.35); }
+.jm-alab-door .ge:hover .nm { background: #24478C; }
+.jm-alab-door .ge .bd { left: calc(var(--dx) + var(--dw) / 2 + 48px); top: calc(var(--dy) - 8px); }
+.jm-alab-door .ge .tip { left: calc(var(--dx) + var(--dw) / 2 + 84px); top: var(--dy); }
+.jm-alab-door .ge .jm-tap { position: absolute; left: calc(var(--dx) + var(--dw) / 2); top: calc(var(--dy) + var(--dh) - 62px); transform: translateX(-50%); box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+.jm-alab-door .ge .dr { position: absolute; left: calc(var(--dx) + 4px); top: calc(var(--dy) + 36px); width: calc(var(--dw) - 8px); height: calc(var(--dh) - 40px); overflow: hidden; }
+.jm-alab-door .ge .dr::before { content: ''; position: absolute; left: 0; top: -20px; width: 26px; height: 230px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6), rgba(255,255,255,0)); transform: translateX(-60px) rotate(14deg); animation: ge-door 7s ease-in-out infinite; }
+@keyframes ge-door { 0%, 60% { transform: translateX(-60px) rotate(14deg); } 100% { transform: translateX(140px) rotate(14deg); } }
+.jm-alab-door body.calm .ge .dr::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .jm-alab-door .ge .dr::before { animation: none; } }
 /* ── 문 주변 규칙 끝 ── */
 .ge-toast { position: absolute; left: 50%; top: 860px; transform: translateX(-50%); z-index: 9; padding: 12px 26px; border-radius: 999px; background: rgba(38,52,73,.94); color: #fff; font-family: 'Jua', 'Malgun Gothic', sans-serif; font-size: 28px; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
 @media (prefers-reduced-motion: reduce) { .ge .nm { transition: none; } }
+
+/* 위 학교들의 작은 화면(폰·폴드): 우체통 그림은 제 크기로 두고, 누르는 칸만 위쪽·옆으로 키워요(css/touch-min.css 가 그림까지 키우면 문·아래 단추줄과 겹쳐요. 배봉초와 같은 방법) */
+@media (max-width: 1100px), (max-height: 620px) {
+  .jm-alab-door:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn { min-width: 0; min-height: 0; }
+  .jm-alab-door:not([data-touchmin="off"]) #stage #sgBox.sg-box-btn::before { inset: calc(-1 * max(16px, var(--jm-need, 0px) - 89px)) calc(-1 * max(22px, (var(--jm-need, 0px) - 67px) / 2)) -2px; }
+}

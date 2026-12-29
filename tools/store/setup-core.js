@@ -252,7 +252,7 @@
       if (s.tpl) c.scene = clone(kit.pics[s.tpl]);
       if (s.mark && c.scene.markAt) c.scene.emblem = { rect: { x: c.scene.markAt[0] - 48, y: c.scene.markAt[1] - 48, w: 96, h: 96 }, tinted: s.mark.day, night: s.mark.night };
       if (s.name) { c.name = c.short = s.name; c.boardName = c.appShort = s.name + ' 상황판'; }
-      if (c.open && s.neis) { c.id = S.idOf(s.neis); c.storagePrefix = 'jm.sch.' + c.id + ':'; c.name = s.neis.name; }
+      if (c.open && s.neis) { c.id = S.idOf(s.neis); c.storagePrefix = 'jm.sch.' + c.id + ':'; c.name = s.neis.name; if (c.features && c.features.msgbox) c.msgboxSchool = c.id; }
       if (c.specialClass && s.rooms) { c.specialClass.rooms = s.rooms.slice(); c.specialClass.name = s.rooms.join(' · '); }
       if (s.neis) { c.atpt = s.neis.atpt; c.code = s.neis.code; c.realNeis = true; } // 연습용 학교도 고른 학교의 급식·시간표·학사일정을 나이스에서 받아요
       if (s.place) { c.lat = s.place.lat; c.lon = s.place.lon; c.kma = { nx: null, ny: null }; c.place = (s.place.sido + ' ' + s.place.gu).trim(); c.airStation = s.place.gu.split(' ').pop(); }

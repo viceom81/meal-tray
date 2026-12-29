@@ -144,4 +144,10 @@ ok(rw[2] >= 70 && rw[2] <= 95, '평일 원격 70~95번: ' + rw[2]);
 ok(rows[0][4] >= 24 && rows[0][4] <= 26, '주말 원격 약 24번: ' + rows[0][4]);
 ok(mw[2] / 2 === rw[2], '메시지함 확인 횟수 = 원격과 같음');
 ok(tot.ow > 1800 && tot.nw < 450 && tot.ne < 200, '합계 크게 줄어듦');
+// 조용한 메시지함(주소 하나로 연결한 학교): 글을 보낸 기기도 평일 하루 3번, 주말 0번. 화면이 숨으면 멈추고, 자주 확인하지 않아요
+{
+  const q = fresh(), days = (from, end) => { let t = D(from), c = 0; for (;;) { q.P._set({ now: t, hidden: false, lastAct: t }); const ms = q.P.next('msgq', 3 * 3600000); if (ms == null || (t += ms) >= D(end)) break; c++; } return c; };
+  eq(days('2026-12-07T00:00', '2026-12-08T00:00'), 3, '조용한 메시지함 평일'); eq(days('2026-12-12T00:00', '2026-12-14T00:00'), 0, '조용한 메시지함 주말');
+  q.P._set({ now: D('2026-12-07T10:00'), hidden: true }); eq(q.P.next('msgq', 3 * 3600000), null, '숨으면 기다려요');
+}
 console.log(`\n${n}개 확인 통과`);

@@ -28,7 +28,7 @@
   var MC = CFG.msg || {};
   var P = 'jm-weather.msg.';
   var Q = new URLSearchParams(location.search);
-  var MOCK = Q.has('mockmsg') || Q.has('mocknote'); // ?mocknote 도 시험 서버를 써요(개발자 노트 시험, ?mocknote=old 는 「옛 서버」 흉내)
+  var MOCK = Q.has('mockmsg') || Q.has('mocknote') || CFG.msgApiUrl === 'mock'; // ?mocknote 도 시험 서버를 써요(개발자 노트 시험, ?mocknote=old 는 「옛 서버」 흉내)
   var OK_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
   var ADMIN_POLL = (MC.adminPollSec || 60) * 1000, USER_POLL = (MC.userPollSec || 180) * 1000, FOCUS_GAP = 20000;
   var MAX_USER = 500, MAX_ADMIN = 1000;
@@ -36,6 +36,10 @@
   //   보내기·이름 등록을 하지 않고 「○○ 메시지함 준비 중」으로만 보여요(정문 받은편지함에 섞이지 않게). 정문은 SCH = '' → 예전과 똑같아요.
   var SCH = String(CFG.school || '').trim();
   var SCH_ECHO = /^msg(Hello|Send|Mine|Read|Feedback)$/;
+  // 조용한 메시지함(프로필 msgboxQuiet — 주소 하나로 연결한 학교들): 학교가 많아져도 서버 하루 한도를 넘지 않게, 글을 한 번이라도 보낸 기기만 서버에 물어요.
+  //   확인은 상황판을 열 때 · 메시지함을 열 때 · 하루 세 번(poll-plan 'msgq')뿐이에요. 반 이름은 이 기기에만 적어 두고, 글을 보낼 때 서버에 등록해요. 셈은 docs/new-school.md
+  var QUIET = !!(SCH && CFG.quiet), QUIET_GAP = 3 * 3600000;
+  function joined() { return lsGet('joined') === '1'; }
   var schOk = SCH ? null : true, schProbe = null;
   function schName() { try { return (global.JMSchool && JMSchool.profile && JMSchool.profile.short) || '우리 학교'; } catch (e) { return '우리 학교'; } }
   var S = {
@@ -97,7 +101,7 @@
     if (S.my.registered && S.my.name === lab && S.my.kind === kind && lsGet('autoSynced') === lab) return Promise.resolve();
     S.my.name = lab; S.my.kind = kind; S.my.registered = true; lsSet('name', lab); lsSet('kind', kind); lsSet('auto', '1'); setBadge();
     if (S.root && S.view === 'home') render();
-    if (!available()) return Promise.resolve();
+    if (!available() || (QUIET && !joined())) return Promise.resolve();
     autoBusy = true;
     return api({ action: 'msgHello', token: token(), name: lab, kind: kind }).then(function () { lsSet('autoSynced', lab); S.my.rev = ''; }, function () {}).then(function () { autoBusy = false; if (S.root && S.view === 'home') updateHome(); });
   }
@@ -179,6 +183,7 @@
         if (j.school !== SCH) { schOk = false; setBadge(); throw Object.assign(new Error(schName() + ' 메시지함 준비 중'), { code: 'noschool' }); }
         schOk = true;
       }
+      if (QUIET && !joined() && /^msg(Hello|Send)$/.test(body.action)) { lsSet('joined', '1'); schedule(); }
       return j;
     }, function (e) { if (e && (e.code === 'timeout' || e.code === 'http' || !e.code || e.name === 'TypeError')) S.offline = true; throw e; });
   }
@@ -275,7 +280,7 @@
     return true;
   }
   function refreshMine(force) {
-    if (S.admin || !S.my.registered || !available()) return Promise.resolve();
+    if (S.admin || !S.my.registered || !available() || (QUIET && !joined())) return Promise.resolve();
     return api({ action: 'msgMine', token: token(), rev: force ? '' : S.my.rev }).then(function (j) {
       var ch = applyMine(j); setBadge();
       if (ch && S.view === 'thread') { updateThread(); markMySeen(); } else if (ch && S.view === 'home') updateHome();
@@ -351,8 +356,9 @@
   function schedule() {
     clearTimeout(S.pollT);
     if (!available()) { S.pollT = setTimeout(schedule, 30000); S.nextPoll = 0; return; }
-    var every = S.admin ? ADMIN_POLL : USER_POLL;
-    if (global.JMPollPlan) { every = JMPollPlan.next('msg', every); if (every == null) { S.every = 0; S.nextPoll = 0; return; } } // 서버 확인 시각표(js/poll-plan.js): 수업 10분+종 시각·만질 때·밤 60분
+    var calm = QUIET && !S.admin; if (calm && !joined()) { S.every = 0; S.nextPoll = 0; return; }
+    var every = S.admin ? ADMIN_POLL : calm ? QUIET_GAP : USER_POLL;
+    if (global.JMPollPlan) { every = JMPollPlan.next(calm ? 'msgq' : 'msg', every); if (every == null) { S.every = 0; S.nextPoll = 0; return; } } // 서버 확인 시각표(js/poll-plan.js): 수업 10분+종 시각·만질 때·밤 60분
     S.every = every; S.nextPoll = now() + every;
     // 창이 최소화·뒤에 있어도 확인해요(예전에는 document.hidden 이면 건너뛰어 작업 표시줄 숫자가 멈춰 있었어요)
     S.pollT = setTimeout(function () { poll(); schedule(); }, every);
@@ -414,7 +420,7 @@
     } else if (!ready) {
       h += '<div class="mb-soon"><b>📮 새 메시지함은 곧 열려요</b><span>지금은 아래 「패들렛으로 쓰기」를 써 주세요.</span></div>';
     } else if (!reg) {
-      h += '<div class="mb-hello"><p class="mb-big">선생님께 하고 싶은 말을<br>보내 보세요!</p><p class="mb-sub">먼저 <b>이름(또는 반)</b>을 한 번만 정하면 돼요. 답장도 여기로 와요.</p>' +
+      h += '<div class="mb-hello"><p class="mb-big">' + (QUIET ? '지구별 LAB' : '선생님') + '께 하고 싶은 말을<br>보내 보세요!</p><p class="mb-sub">먼저 <b>이름(또는 반)</b>을 한 번만 정하면 돼요. 답장도 여기로 와요.</p>' +
         '<button type="button" class="mb-btn main xl" data-act="toName">이름 정하기 ✏️</button></div><div id="mbNoteBar"></div>';
     } else {
       h += '<div class="mb-me"><span class="mb-who">' + (S.my.kind === 'class' ? esc(S.my.name) + ' <small>반으로 보내요</small>' : esc(S.my.name) + ' <small>선생님</small>') + '</span>' +
@@ -424,7 +430,7 @@
         '<textarea id="mbText" class="mb-ta" rows="4" maxlength="' + MAX_USER + '" placeholder="여기에 써요 (' + MAX_USER + '자까지)" data-focus></textarea>' +
         '<div class="mb-row"><span id="mbCount" class="mb-count">0 / ' + MAX_USER + '</span><span id="mbNote" class="mb-note" role="status" aria-live="polite"></span>' +
         '<button type="button" id="mbSend" class="mb-btn main xl" data-act="send">보내기 ✉️</button></div>' +
-        '<div class="mb-priv">내가 쓴 글과 답장은 <b>이 기기의 「내 메시지함」</b>에서만 볼 수 있어요. 학생 칠판에서는 열기 전에 꼭 확인하세요.</div>';
+        '<div class="mb-priv">내가 쓴 글과 답장은 <b>이 기기의 「내 메시지함」</b>에서만 볼 수 있어요. 학생 칠판에서는 열기 전에 꼭 확인하세요.' + (QUIET ? ' 글은 상황판을 만든 지구별 LAB에게 가요. <b>학생 이름은 쓰지 마세요.</b>' : '') + '</div>';
     }
     h += '<div id="mbLegacy" class="mb-legacy">' + S.legacy + '</div>';
     h += ocHtml();
@@ -439,7 +445,7 @@
     return '<div class="mb-oc" role="group" aria-label="개발자에게 이야기하기">' +
       '<div class="mb-oc-top"><button type="button" class="mb-btn oc" data-act="openchat">💬 지구별 LAB 오픈채팅으로 개발자에게 이야기하기 ↗</button>' +
       '<button type="button" class="mb-btn ghost mb-oc-cp" data-act="ocCopy">📋 앱 정보 복사</button></div>' +
-      '<p class="mb-oc-txt">' + esc(txt) + ' <small>(학교 안 선생님께 보내는 메시지는 위에서 써요)</small></p>' +
+      '<p class="mb-oc-txt">' + esc(txt) + ' <small>' + (QUIET ? '(여기에 바로 쓰는 메시지는 위에서 써요)' : '(학교 안 선생님께 보내는 메시지는 위에서 써요)') + '</small></p>' +
       '<p id="mbOcNote" class="mb-note" role="status" aria-live="polite"></p></div>';
   }
   function ocNote(t, kind) { var n = $('#mbOcNote'); if (n) { n.textContent = t || ''; n.className = 'mb-note' + (kind ? ' ' + kind : ''); } }
@@ -723,8 +729,8 @@
     },
     ocCopy: function () {
       var F = global.JMFeedback; if (!F || !F.copyText) return;
-      var t = F.copyText({ app: '정문학교 상황판', title: '메시지함' });
-      var done = function (r) { ocNote(r ? '복사했어요. 오픈채팅방 글 칸에 붙여 넣어 주세요.' : '복사하지 못했어요. 「[정문학교 상황판] 메시지함」이라고 적어 주세요.', r ? '' : 'err'); };
+      var t = F.copyText({ app: (SCH ? schName() : '정문학교') + ' 상황판', title: '메시지함' });
+      var done = function (r) { ocNote(r ? '복사했어요. 오픈채팅방 글 칸에 붙여 넣어 주세요.' : '복사하지 못했어요. 「[' + (SCH ? schName() : '정문학교') + ' 상황판] 메시지함」이라고 적어 주세요.', r ? '' : 'err'); };
       try { if (navigator.clipboard && navigator.clipboard.writeText && global.isSecureContext !== false) { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); return; } } catch (e) {}
       done(false);
     },
@@ -759,7 +765,7 @@
         throw er;
       }).then(function () {
         ta.value = ''; var c = $('#mbCount'); if (c) c.textContent = '0 / ' + MAX_USER; busy(el, false);
-        note('보냈어요! 선생님이 확인하면 여기에 표시돼요.', 'ok'); log('btn', 'suggest_msg_send');
+        note('보냈어요! ' + (QUIET ? '지구별 LAB이' : '선생님이') + ' 확인하면 여기에 표시돼요.', 'ok'); log('btn', 'suggest_msg_send');
         S.my.rev = ''; return refreshMine(true);
       }).catch(function (er) { busy(el, false); note(friendly(er), 'err'); });
     },
@@ -847,14 +853,15 @@
   }
   function boot() {
     loadAdmin(); loadMy(); setBadge();
-    if (SCH) { if (base() && !tour()) schoolProbe().catch(function () {}).then(function () { autoClass(); if (S.root && S.view === 'home') render(); }); } else autoClass();
+    if (QUIET) autoClass(); else if (SCH) { if (base() && !tour()) schoolProbe().catch(function () {}).then(function () { autoClass(); if (S.root && S.view === 'home') render(); }); } else autoClass();
     global.addEventListener('jm-class-change', function () { setTimeout(autoClass, 200); }); // 담임·교과 저장(시간표의 jm-tt-class 도 여기로 모여요)
     if (!global.JMClassUser) global.addEventListener('jm-tt-class', function () { setTimeout(autoClass, 200); });
     // 화면이 다시 보이거나 창이 포커스를 받으면(20초 이상 지났을 때) 가볍게 확인
-    function onFocus() { if (!document.hidden && now() - S.lastPoll > FOCUS_GAP && available()) poll(true); }
+    var gap = function (ms) { return QUIET && !S.admin ? QUIET_GAP : ms; };
+    function onFocus() { if (!document.hidden && now() - S.lastPoll > gap(FOCUS_GAP) && available()) poll(true); }
     document.addEventListener('visibilitychange', onFocus); global.addEventListener('focus', onFocus);
-    if (global.JMPollPlan) JMPollPlan.onWake('msg', function (why) { if (!available()) return; if (why !== 'config' && now() - S.lastPoll > 15000) poll(true); schedule(); }); // 만질 때·다시 보일 때 바로 한 번
-    if (available()) { setTimeout(function () { poll(true); }, 4000); schedule(); }
+    if (global.JMPollPlan) JMPollPlan.onWake('msg', function (why) { if (!available()) return; if (why !== 'config' && now() - S.lastPoll > gap(15000)) poll(true); schedule(); }); // 만질 때·다시 보일 때 바로 한 번
+    if (available()) { setTimeout(function () { if (!QUIET || !S.lastPoll) poll(true); }, 4000); schedule(); }
     // 관리자 모드 기기에서만 업데이트 노트 초안 승인 팝업(js/devnote-admin.js)을 불러와요(일반 기기는 이 파일도 초안도 받지 않아요)
     loadDevNote(); global.addEventListener('jm-admin-mode', loadDevNote);
     loadGalleryAdmin(); global.addEventListener('jm-admin-mode', loadGalleryAdmin);

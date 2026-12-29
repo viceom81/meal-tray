@@ -484,3 +484,4 @@ small { color: var(--ink2); }
 /* 「Claude에게 맡기기」 */
 .fixb { margin-top: 12px; } .sumbar .fixb { margin-top: 0; } .st-panel .fixn { margin-top: 6px; font-size: 14px; color: var(--ink2); }
 #main > .panel + .panel { margin-top: 16px; }
+.grid2 + .grid2 { margin-top: 16px; }

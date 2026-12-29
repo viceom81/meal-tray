@@ -11,7 +11,7 @@ import { TEMPLATES } from '../scenes/draw.mjs';
 import '../setup-core.js';
 import { HOUSES, MODELS, MODEL_PARTS, RINGS } from '../schools.mjs';
 import { look } from '../check-live.mjs';
-import { sceneCard } from '../scenes/scene.mjs';
+import { sceneCard, spots } from '../scenes/scene.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), OUT = path.join(TMP, 'next');
 const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'tools/store/build.mjs'), ...a], { encoding: 'utf8' });
@@ -42,7 +42,7 @@ test('클라우드플레어 한도: 두 판을 같이 담아도 파일 2만 개�
   const list = files.map((f) => fs.statSync(path.join(OUT, f))).filter((s) => s.isFile());
   assert.ok(list.length * 2 < 19000 && Math.max(...list.map((s) => s.size)) < 25 * 1024 * 1024);
 });
-test('학교 집: 자기 카드만 있고, 서버 주소가 비어 있다', () => {
+test('학교 집: 자기 카드만 있고, 서버는 메시지함만(연습용 학교는 서버 없이 이 브라우저 안에서)', () => {
   const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'weather/schools/index.json'), 'utf8')).schools.map((s) => s.id);
   for (const h of HOUSES) {
     assert.equal(run('house', h.id, path.join(TMP, h.id), '--store', 'https://s.pages.dev').status, 0);
@@ -50,7 +50,9 @@ test('학교 집: 자기 카드만 있고, 서버 주소가 비어 있다', () =
     assert.ok(s.includes('"id":"' + h.id + '"') && s.includes('"https://s.pages.dev"') && !/\{\{|__CARD__|__STORE__|__PICS__/.test(s));
     for (const o of HOUSES) if (o !== h) assert.ok(!s.includes(o.id));
     assert.ok(!real.includes(h.id) && h.practice !== !!h.open); // 연습용이거나, 여러 학교가 같이 쓰는 집이거나
-    assert.deepEqual([h.servers.msgApiUrl, h.servers.statsUrl, h.servers.visitorsUrl, h.servers.controlUrl, h.servers.galleryBackend], ['', '', '', '', '']);
+    assert.deepEqual([h.servers.statsUrl, h.servers.visitorsUrl, h.servers.controlUrl, h.servers.galleryBackend], ['', '', '', '']);
+    assert.deepEqual([h.features.msgbox, h.features.gallery, h.msgboxQuiet, h.scene.layout.hideGalleryDoor], [true, true, true, undefined]);
+    assert.equal(/"msgApiUrl":"([^"]*)"/.exec(s)[1].replace(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, 'server'), h.open ? 'server' : 'mock');
     assert.ok(['now', 'next'].includes(RINGS[h.id]));
   }
   assert.notEqual(run('house', 'nope', path.join(TMP, 'nope'), '--store', 'https://s.pages.dev').status, 0);
@@ -172,4 +174,11 @@ test('올린 뒤 확인: 파일 하나라도 다른 것이 오면 알아챈다',
     return broken && p.endsWith('a.js') ? new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }) : new Response('1', js); };
   assert.deepEqual(await look('https://s.test', want, { get: web(false), tries: 1 }), []);
   assert.equal((await look('https://s.test', want, { get: web(true), tries: 1 })).length, 2);
+});
+test('그림 틀마다 「에이랩」 문과 우체통 자리가 있고, 전광판·신호등과 겹치지 않는다', () => {
+  for (const id of Object.keys(TEMPLATES)) {
+    const { alabDoor: d, suggestBox: b } = spots(id), bx = b.x * 1.2; // 무대 좌표
+    assert.ok(d.y >= 745 && d.y + d.h <= 952 && d.w >= 80 && d.x > 105 && bx > d.x + d.w + 60, id + ' 문');
+    assert.ok(b.y * 1.2 - 60 >= 745 && bx + 67 < 1390 && b.y + 74 <= 842, id + ' 우체통');
+  }
 });

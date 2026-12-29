@@ -32,8 +32,10 @@
     $('dlgYes').onclick = function () { done(true); }; $('dlgNo').onclick = function () { done(false); };
   }
   function prof(id) { return S.profiles[id] || null; }
-  function schoolName(id) { var p = prof(id); if (p) return p.name; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return s ? s.name : id; }
-  function shortOf(id) { var p = prof(id); if (p && p.short) return p.short; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return (s && s.short) || id; }
+  /** 주소로 연결한 학교의 이름(번호가 그대로 보이지 않게). 목록에서 뺀 학교면 그렇다고 알려요 */
+  function linkName(id, full) { var x = linkRow(id); return x ? (full ? x.set.neis.name : x.set.name || L().shortName(x.set.neis.name)) + (x.only ? ' (확인 전)' : '') : '목록에 없는 학교 ' + id.slice(-7); }
+  function schoolName(id) { if (LINK_ID.test(id)) return linkName(id, true); var p = prof(id); if (p) return p.name; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return s ? s.name : id; }
+  function shortOf(id) { if (LINK_ID.test(id)) return linkName(id); var p = prof(id); if (p && p.short) return p.short; var s = S.schools.filter(function (x) { return x.id === id; })[0]; return (s && s.short) || id; }
   function ro() { return S.old; }
   function roNote() { return ro() ? '<p class="ro-note">🔒 서버 업데이트 전이라 읽기만 할 수 있어요. 「정보」의 배포 방법을 따라 Apps Script 새 버전을 배포해 주세요.</p>' : ''; }
   function getJson(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
@@ -111,6 +113,11 @@
     var o = {}; if (!HOME) return o;
     (S.saved || []).forEach(function (x) { var s = LINK_ID.test(x.school || '') && (!o[x.school] || o[x.school].t < x.t) && L().readReport(x.text, REG, KIT); if (s && L().idOf(s.neis) === x.school) o[x.school] = { id: x.school, set: s, t: x.t, at: s.at ? Math.min(s.at * 60000, x.t) : x.t }; });
     return o;
+  }
+  /** 안 읽은 메시지 수와 의견 수. 학교가 저절로 보내는 저장 소식은 의견으로 세지 않아요 */
+  function unread(id) {
+    var x = S.list[id] || {}, rep = LINK_ID.test(id) ? (S.saved || []).filter(function (r) { return r.school === id && !r.read; }).length : 0;
+    return { msg: (x.msg || {}).unread || 0, fb: Math.max(0, ((x.fb || {}).unread || 0) - rep) };
   }
   /** 저장한 기기가 둘 이상이면 기기마다 가장 새 소식(잘못 온 것을 골라 지울 수 있게) */
   function byDevice(id) {
@@ -219,6 +226,7 @@
       if (r.tab === 'inbox' && !S.inbox[r.id]) once('i:' + r.id, function () { return loadInbox(r.id); });
       if (r.tab === 'stats' && r.id === 'jeongmun' && !S.stats) loadStats(7);
     }
+    if (r.name === 'school' && LINK_ID.test(r.id) && !S.inbox[r.id] && linkRow(r.id)) once('i:' + r.id, function () { return loadInbox(r.id); });
     if (r.name === 'health' && g.JMHubHealthView) g.JMHubHealthView.ensure(healthDeps());
     if (r.name === 'structure' && g.JMHubStructureView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubStructureView.after(healthDeps()); }
     if (r.name === 'datacheck' && g.JMHubDataCheckView) { g.JMHubHealthView.ensure(healthDeps()); g.JMHubDataCheckView.after(healthDeps()); }
@@ -231,9 +239,10 @@
       var L = S.list[id] || {}, un = ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0), lv = C.seenLevel(L.seen);
       return '<a class="side-school' + (S.route.name === 'school' && S.route.id === id ? ' on' : '') + '" href="#/s/' + esc(id) + '"><i class="dot ' + lv + '" aria-hidden="true"></i><span>' + esc(shortOf(id)) + '</span>' + (un ? '<b class="bdg">' + un + '</b>' : '') + '</a>';
     }).join('') + linkRows().filter(function (x) { return !x.only; }).map(function (x) { // 주소로 연결한 학교
-      return '<a class="side-school' + (S.route.name === 'school' && S.route.id === x.id ? ' on' : '') + '" href="#/s/' + esc(x.id) + '"><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i><span>' + esc(x.set.name || x.set.neis.name) + '</span></a>';
+      var u = unread(x.id), n = u.msg + u.fb;
+      return '<a class="side-school' + (S.route.name === 'school' && S.route.id === x.id ? ' on' : '') + '" href="#/s/' + esc(x.id) + '"><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i><span>' + esc(x.set.name || x.set.neis.name) + '</span>' + (n ? '<b class="bdg">' + n + '</b>' : '') + '</a>';
     }).join('') + S.houses.map(function (h) { return '<a class="side-school" href="' + esc(h.url) + '" target="_blank" rel="noopener"><i class="dot" aria-hidden="true"></i><span>' + esc(h.short) + '</span></a>'; }).join('');
-    var tot = 0; ids().forEach(function (id) { var L = S.list[id] || {}; tot += ((L.msg || {}).unread || 0) + ((L.fb || {}).unread || 0); });
+    var tot = 0; inboxIds().forEach(function (id) { var u = unread(id); tot += u.msg + u.fb; });
     var b = document.querySelectorAll('[data-bdg="inbox"]');
     for (var i = 0; i < b.length; i++) { b[i].hidden = !tot; b[i].textContent = tot > 99 ? '99+' : String(tot); }
   }
@@ -282,11 +291,12 @@
   }
   function bellText(b, s) { var m = function (t) { return Math.floor(t / 60) + ':' + pad(t % 60); }; return L().bellName(laneSet(s), b) + ' 1교시 ' + m(b.start) + ', ' + b.n + '교시까지'; }
   function linkCard(x) {
-    var s = x.rep ? x.rep.set : x.set, p = s.place, seen = (S.list[x.id] || {}).seen, lv = C.seenLevel(seen);
+    var s = x.rep ? x.rep.set : x.set, p = s.place, seen = (S.list[x.id] || {}).seen, lv = C.seenLevel(seen), u = unread(x.id);
     return '<article class="card link" data-school="' + esc(x.id) + '">' + pic(s.tpl || 'c1') + '<div class="card-in"><h4>' + esc(s.neis.name) + '</h4><ul class="facts">' +
       '<li><i class="dot ' + (x.rep ? 'ok' : 'none') + '" aria-hidden="true"></i>' + (x.rep ? '설정 저장함 (' + when(x.rep.at) + ')' : '아직 설정 저장 소식이 없어요') + '</li>' +
       (x.only ? '<li class="chk">' + (S.checked[x.id] === 'bad' ? '나이스에서 찾지 못한 학교예요. 모르는 학교면 목록에서 빼 주세요.' : '나이스에 있는 학교인지 확인하고 있어요') + '</li>' : '') +
       '<li>' + (lv === 'none' ? '최근에 상황판을 연 기록이 없어요' : '상황판 ' + esc(C.seenText(seen))) + '</li>' +
+      '<li>메시지 ' + (u.msg ? '<b class="hot">안 읽음 ' + u.msg + '</b>' : '새 글 없음') + ' · 의견 ' + (u.fb ? '<b class="hot">새 글 ' + u.fb + '</b>' : '새 글 없음') + '</li>' +
       (x.rep && s.bells ? s.bells.map(function (b) { return '<li>' + esc(bellText(b, s)) + '</li>'; }).join('') : '') +
       (x.rep && s.roomCount ? '<li>특수학급 교실 ' + s.roomCount + '곳</li>' : '') +
       '<li>' + (p ? esc((p.sido + ' ' + p.gu).trim()) + ' 날씨' : '날씨 위치를 정해 주세요') + '</li></ul>' +
@@ -300,15 +310,16 @@
     var back = '<a class="back" href="#/">← 학교 목록</a>', x = linkRow(id);
     if (!x) return back + (S.loading || !S.housesLoaded ? loadingBox() : '<div class="empty">목록에 없는 학교예요.</div>');
     var devs = byDevice(id); if (devs.length < 2) devs = [];
-    var r = x.rep, s = r ? r.set : x.set, p = s.place, seen = (S.list[id] || {}).seen, row = function (a, b) { return '<tr><th>' + a + '</th><td>' + b + '</td></tr>'; };
+    var un = unread(id), r = x.rep, s = r ? r.set : x.set, p = s.place, seen = (S.list[id] || {}).seen, row = function (a, b) { return '<tr><th>' + a + '</th><td>' + b + '</td></tr>'; };
     return back + head(esc(s.neis.name), '', (x.only ? '' : openBtn(x) + '<button type="button" class="btn main" data-act="lEdit" data-id="' + esc(id) + '">보낼 주소·건물 바꾸기</button>') + delBtn(x)) +
       '<div class="grid2"><section class="panel"><h3>지금 상태</h3><table class="kv">' +
       row('처음 설정', r ? '저장함 (' + full(r.at) + ')' : '아직 저장 소식이 없어요') +
       row('상황판을 연 기록', C.seenLevel(seen) === 'none' ? '최근 6시간에는 없어요' : esc(C.seenText(seen))) +
+      row('메시지함', un.msg + un.fb ? '<b class="hot">안 읽은 글 ' + (un.msg + un.fb) + '개</b> (아래에 있어요)' : '새 글 없음') +
       row('날씨·미세먼지', p ? esc((p.sido + ' ' + p.gu).trim()) : '위치를 정해 주세요') + row('건물', esc((KIT.pics[s.tpl] || { name: '하얀 네모' }).name)) +
       (r && laneSet(s) === 'class' ? row('특수학급 교실', s.roomCount ? s.roomCount + '곳' : '이름을 따로 안 정했어요') : '') + devs.map(function (v, i) { return row(i ? '다른 기기' : '지금 보이는 것', when(v.t) + '에 저장 <button type="button" class="btn sm" data-act="lRep" data-id="' + esc(id) + '" data-v="' + esc(v.dev || '') + '">지우기</button>'); }).join('') + row('나이스', esc(s.neis.atpt + ' / ' + s.neis.code)) + '</table>' +
       '<p class="sub">교실 이름과 학생 정보는 그 학교 기기에만 있어요.</p></section>' +
-      '<section class="panel"><h3>종 시간</h3>' + (r && s.bells ? s.bells.map(function (b) { return '<h4>' + esc(L().bellName(laneSet(s), b)) + (laneSet(s) === 'class' && b.id === s.room ? ' <span class="tag">우리 교실</span>' : '') + '</h4><table class="kv">' + L().bellRows(b).map(function (t) { return row(esc(t.label), t.from + ' ~ ' + t.to); }).join('') + '</table>'; }).join('') : '<p>그 학교 선생님이 저장하면 여기에 나와요.</p>') + '</section></div>';
+      '<section class="panel"><h3>종 시간</h3>' + (r && s.bells ? s.bells.map(function (b) { return '<h4>' + esc(L().bellName(laneSet(s), b)) + (laneSet(s) === 'class' && b.id === s.room ? ' <span class="tag">우리 교실</span>' : '') + '</h4><table class="kv">' + L().bellRows(b).map(function (t) { return row(esc(t.label), t.from + ' ~ ' + t.to); }).join('') + '</table>'; }).join('') : '<p>그 학교 선생님이 저장하면 여기에 나와요.</p>') + '</section></div>' + inboxBody(id);
   }
   /* ── 만든 학교: 누르면 바로 만들어지고, 이름·건물·날씨 위치는 나중에 고쳐도 돼요 ── */
   function linkFrom(r) { // 나이스 행 → 설정
@@ -555,13 +566,14 @@
 
   /* ── 메시지함 ── */
   function viewInbox() { return head('💬 메시지함', '학교별 받은편지함 · 앱 의견') + inboxBody(''); }
+  function inboxIds() { return ids().concat(linkRows().filter(function (x) { return !x.only; }).map(function (x) { return x.id; })); }
   function inboxBody(id) {
     var j = S.inbox[id || '*'];
     if (!j) return loadingBox('메시지를 불러오는 중…');
     var f = (S.inboxFilter || '*'), users = j.users || {};
     var msgs = (j.msgs || []).filter(function (m) { return id || f === '*' || (m.school || 'jeongmun') === f; }).slice().sort(function (a, b) { return b.t - a.t; });
     var fbs = (j.fb || []).filter(function (x) { return !isReport(x) && (id || f === '*' || (x.school || 'jeongmun') === f); }).slice().sort(function (a, b) { return b.t - a.t; });
-    var chips = id ? '' : '<nav class="chips sm" aria-label="학교 거르기"><button type="button" class="chip' + (f === '*' ? ' on' : '') + '" data-act="ifilter" data-v="*">모든 학교</button>' + ids().map(function (x) { return '<button type="button" class="chip' + (f === x ? ' on' : '') + '" data-act="ifilter" data-v="' + esc(x) + '">' + esc(shortOf(x)) + '</button>'; }).join('') + '</nav>';
+    var chips = id ? '' : '<nav class="chips sm" aria-label="학교 거르기"><button type="button" class="chip' + (f === '*' ? ' on' : '') + '" data-act="ifilter" data-v="*">모든 학교</button>' + inboxIds().map(function (x) { return '<button type="button" class="chip' + (f === x ? ' on' : '') + '" data-act="ifilter" data-v="' + esc(x) + '">' + esc(shortOf(x)) + '</button>'; }).join('') + '</nav>';
     var ml = msgs.length ? msgs.slice(0, 80).map(function (m) {
       var u = users[m.uid] || {}, sc = m.school || 'jeongmun', isIn = m.dir === 'in', un = isIn && !m.aRead && !m.arch;
       var who = m.uid === '*' ? '📢 전체 공지' : isIn ? esc(u.name || '이름 없음') : '↩️ 답장 → ' + esc(u.name || '');
@@ -581,7 +593,7 @@
       return '<li class="msg' + (x.read ? '' : ' un') + '"><div class="mh"><span class="tag sc">' + esc(shortOf(x.school || 'jeongmun')) + '</span><b>' + (isFail(x) ? '🚨 고장 신고' : esc(KIND[x.kind] || x.kind) + ' · ' + esc(x.app)) + '</b><time>' + when(x.t) + '</time></div>' + (x.title ? '<p><b>' + esc(x.title) + '</b></p>' : '') + '<p>' + esc(x.text) + '</p>' + (x.contact ? '<p class="sub">연락: ' + esc(x.contact) + '</p>' : '') +
         '<div class="ma">' + (x.read ? '<span class="sub">읽음</span>' : '<button type="button" class="btn sm" data-act="fRead" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">읽음</button>') + '<button type="button" class="btn sm" data-act="fDel" data-id="' + esc(x.id) + '" data-school="' + esc(id) + '">지우기</button></div></li>';
     }).join('') : '<li class="empty sm">앱 의견이 없어요.</li>';
-    var bcBox = id ? '<div class="bc"><h4>📢 ' + esc(shortOf(id)) + ' 메시지함 전체 공지</h4><textarea class="ta" id="bcTxt" rows="2" maxlength="1000" placeholder="이 학교 메시지함 기기 모두에게"' + (ro() ? ' disabled' : '') + '></textarea><div class="row-end"><button type="button" class="btn main" data-act="bcSend" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>보내기</button></div></div>' : '';
+    var bcBox = id ? '<div class="bc"><h4>📢 ' + esc(shortOf(id)) + ' 메시지함 전체 공지</h4>' + (LINK_ID.test(id) ? '<p class="sub">메시지함으로 글을 한 번이라도 보낸 기기에 보여요.</p>' : '') + '<textarea class="ta" id="bcTxt" rows="2" maxlength="1000" placeholder="이 학교 메시지함 기기 모두에게"' + (ro() ? ' disabled' : '') + '></textarea><div class="row-end"><button type="button" class="btn main" data-act="bcSend" data-school="' + esc(id) + '"' + (ro() ? ' disabled' : '') + '>보내기</button></div></div>' : '';
     return failBanner + chips + '<div class="grid2"><section class="panel"><h3>받은편지함 <small>' + msgs.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length + '개 안 읽음</small></h3>' + bcBox + '<ul class="msgs">' + ml + '</ul></section>' +
       '<section class="panel"><h3>앱 의견 <small>상황판·글자 짝꿍 「개발자에게 의견 보내기」</small></h3><ul class="msgs">' + fl + '</ul></section></div>' +
       (S.old && !id ? '<p class="note">ℹ️ 서버 업데이트 전이라 학교 칸이 없어 모든 글이 정문으로 보여요.</p>' : '');
