@@ -71,7 +71,7 @@ with sync_playwright() as p:
         for name, u, need in [('수저 고르기', 'weather/pbs/utensil/index.html?mock&seed=3', 1), ('생각하기', 'weather/pbs/think/index.html?mock&seed=3', 1)]:
             pg = c.new_page(); e = errs(pg); pg.goto('http://wt.test/meal-tray/' + u); pg.wait_for_timeout(3500); look(pg, name, mode, need); check(not e, name + ' 오류 0 ' + str(e[:1])); pg.close()
         c.seen.clear(); pg = c.new_page(); e = errs(pg); pg.goto('http://wt.test/meal-tray/weather/index.html?date=2026-12-03&time=11:30'); pg.wait_for_timeout(5000)
-        check(not any('pic-home' in u or u.startswith(HOME) for u in c.seen), '상황판 첫 화면은 새 저장소에 묻지 않음')
+        check(not any(u.startswith(HOME) and not u.endswith('list.json') for u in c.seen) and sum(u.endswith('menu-photos/list.json') for u in c.seen) <= 1, '상황판 첫 화면: 그림은 받지 않고 이름 목록만 많아야 한 번')
         r = pg.evaluate("""async()=>{localStorage.setItem('jm-tray.cache',JSON.stringify({'20261203':{ymd:'20261203',rice:'흑미밥',soup:'콩비지찌개',small:['배추김치','메론']}}));const l=await JMHangulWords.get('meal').catch(()=>null)||[];return l.filter(x=>x.pic).map(x=>new URL(x.pic,location.href).href)}""")
         check(len(r) >= 3 and all(x.startswith(HOME) == (mode != 'blocked') for x in r), '글자 짝꿍 급식 낱말 그림 주소 [%s] %d개' % (mode, len(r))); check(not e, '상황판 오류 0 ' + str(e[:1])); pg.close(); c.close()
     for s, v in PPT.items(): check(all(x == v[0] for x in v), '%s PPT 는 어느 쪽에서 받아도 그림 수가 같음 %s' % (s, v))

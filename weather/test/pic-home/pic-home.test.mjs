@@ -68,7 +68,7 @@ await t('급식 그림을 쓰는 화면은 모두 pic-home.js 를 먼저 불러�
   for (const [f, before] of [['index.html', 'window.JMPics'], ['tray/index.html', 'js/core.js'], ['weather/pbs/think/index.html', 'think.js?'], ['weather/pbs/utensil/index.html', 'utensil.js?'], ['weather/worksheet/hangul-sheets.html', 'hangul-domains.js'], ['hangul/index.html', 'word-pics.js']]) {
     const s = rd(f), a = s.indexOf('js/pic-home.js?v='); assert.ok(a > 0 && a < s.indexOf(before), f);
   }
-  assert.match(rd('weather/js/hangul-domains.js'), /js\/pic-home\.js\?v=/); assert.doesNotMatch(rd('weather/index.html'), /pic-home/, '상황판 첫 화면은 이 파일을 받지 않아요');
+  assert.match(rd('weather/js/hangul-domains.js'), /js\/pic-home\.js\?v=/); assert.doesNotMatch(rd('weather/index.html'), /pic-home/, '상황판 첫 화면에는 넣지 않고 급식 낱말을 쓸 때 받아요');
 });
 await t('옮기기: 세 폴더만, 배봉초 사진 없이, 있는 그림은 그대로', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-src-')), out = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-out-')), put = (d, f, s) => { fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true }); fs.writeFileSync(path.join(d, f), s); };
