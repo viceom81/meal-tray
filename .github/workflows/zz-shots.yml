@@ -1,0 +1,17 @@
+name: 화면 시험(잠깐)
+on: { push: { branches: [claude/lab-real-only-shots] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { t: [structure, health, hub] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: sudo apt-get install -y -q fonts-nanum >/dev/null; pip install -q playwright && python3 -m playwright install --with-deps chromium >/dev/null
+      - run: python3 hub/test/${{ matrix.t }}.pw.py out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.t }}", path: out, retention-days: 1 }
