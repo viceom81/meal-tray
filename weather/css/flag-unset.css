@@ -14,6 +14,8 @@
 .fl-room:active { transform: translateY(3px); box-shadow: none; }
 .fl-nums { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
 .fl-num { width: 96px; height: 96px; border-radius: 24px; border: 4px solid #CFE0EC; background: #fff; color: #234; font: inherit; font-size: 46px; cursor: pointer; touch-action: manipulation; }
+.fl-cmore.fl-num { width: auto; padding: 0 26px; font-size: 30px; }
+.fl-cmore { border-style: dashed; } .fl-cnote { flex-basis: 100%; font: inherit; font-size: 20px; color: #4A6580; }
 .fl-num.on { background: #2E86DE; border-color: #1F66B0; color: #fff; }
 .fl-lab { font-size: 34px; color: #4A5A6A; margin-top: 4px; }
 .fl-box em { font-size: 30px; color: #6B6B6B; font-style: normal; }

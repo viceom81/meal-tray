@@ -216,6 +216,12 @@ export function openWizard(opts) {
   function grades() { return TT.courseInfo(st.course).grades; }
   function classesOf(course, g) { const l = list && list[course]; const a = l && l[g]; return a && a.length ? a : [1, 2, 3, 4].slice(0, course === '전공과' ? 4 : 2); }
   function classes() { return classesOf(st.course, st.grade); }
+  // 나이스에 없거나 못 받은 반을 직접 더하기(정문이 아닌 학교만 — 정문 화면은 그대로)
+  function moreHTML() {
+    if (!(window.JMSchool && window.JMSchool.strict)) return '';
+    const L = classes(), last = TT.classExtraLast(st.course, st.grade), b = (k, x) => '<button type="button" class="ttu-later" style="flex:none" data-act="' + k + '">' + x + '</button>';
+    return b('clsmore', '＋ ' + ((L[L.length - 1] || 0) + 1) + '반 더하기') + (last ? b('clsless', '더한 ' + last + '반 빼기') : '');
+  }
   const isDev = () => !!(U && U.dev());
   const curType = () => (U ? U.type() : (TT.getClass() ? 'homeroom' : ''));
   const MB = () => window.MsgBox || null;
@@ -260,7 +266,7 @@ export function openWizard(opts) {
       '</div><div class="ttu-row2"><div style="display:flex;flex-direction:column;gap:14px"><div class="ttu-step"><i>2</i>학년</div><div class="ttu-pills">' +
       grades().map((g) => '<button type="button" class="ttu-pill' + (g === st.grade ? ' on' : '') + '" data-k="g' + g + '" data-grade="' + g + '" aria-pressed="' + (g === st.grade) + '" aria-label="' + g + '학년">' + g + '</button>').join('') +
       '</div></div><div style="display:flex;flex-direction:column;gap:14px"><div class="ttu-step"><i>3</i>반</div><div class="ttu-pills">' +
-      (st.grade ? classes().map((n) => { const lb = TT.formatClassLabel(st.course, st.grade, n); return '<button type="button" class="np np-pick ttu-np" data-len="' + [...lb].length + '" data-k="n' + n + '" data-cls="' + n + '" aria-pressed="' + (n === st.classNo) + '" aria-label="' + esc(lb) + '"><span class="np__label">' + esc(lb) + '</span></button>'; }).join('') : '<span class="ttu-note" style="font-size:24px;padding-top:30px">학년을 먼저 골라요</span>') +
+      (st.grade ? classes().map((n) => { const lb = TT.formatClassLabel(st.course, st.grade, n); return '<button type="button" class="np np-pick ttu-np" data-len="' + [...lb].length + '" data-k="n' + n + '" data-cls="' + n + '" aria-pressed="' + (n === st.classNo) + '" aria-label="' + esc(lb) + '"><span class="np__label">' + esc(lb) + '</span></button>'; }).join('') + moreHTML() : '<span class="ttu-note" style="font-size:24px;padding-top:30px">학년을 먼저 골라요</span>') +
       '</div></div></div>' +
       '<div class="ttu-helper"><img src="' + IMG('img/mascot/mascot_idle.png') + '" alt="정이와 무니"><div>' + esc(say) + '</div></div></div>' +
       '<div class="ttu-card ttu-side">' + devNote('시간표·하루 열기는 이 반: ' + (ready ? title : '(반을 골라요)')) +
@@ -396,6 +402,7 @@ export function openWizard(opts) {
     else if (b.dataset.sgrade) { const g = +b.dataset.sgrade, i = st.sGrades.indexOf(g); if (i >= 0) st.sGrades.splice(i, 1); else st.sGrades.push(g); st.done = false; o.onPick && o.onPick('grade', g); }
     else if (b.dataset.act === 'custom') { const v = TT.cleanSubject(st.sCustom).slice(0, 12); if (!v) return; st.sSubject = v; st.sCustom = ''; st.done = false; }
     else if (b.dataset.act === 'close') { m.close(); return; }
+    else if (b.dataset.act === 'clsmore' || b.dataset.act === 'clsless') { TT.addClassNo(st.course, st.grade, b.dataset.act === 'clsless'); TT.getClassList({ cacheOnly: true }).then((l) => { list = l; render(); }); return; }
     else if (b.dataset.act === 'devin') { devLogin(); return; }
     else if (b.dataset.act === 'tourcopy') { const TR = window.JMTour; if (TR && TR.copy) TR.copy().then((ok) => { st.tourCopied = !!ok; render(); setTimeout(() => { st.tourCopied = false; if (box.isConnected) render(); }, 2500); }); return; }
     else if (b.dataset.act === 'devoff') { try { if (window.JMAdminMode) JMAdminMode.off(); } catch (er) {} st.devMsg = '개발자 모드를 껐어요.'; st.devKind = 'ok'; st.tab = U && U.isSubject() ? 'subject' : 'homeroom'; }

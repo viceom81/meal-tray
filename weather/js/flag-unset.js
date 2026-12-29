@@ -304,12 +304,32 @@
   }
 
   // ───── 학생 한 명의 원반 정하기·바꾸기·지우기 ─────
+  // 반 번호는 그 학교 나이스 반 목록에서 받아요(js/timetable-core.js getClassList, 7일 보관). 학교 설정의 classFallback 은 못 받았을 때만 써요.
+  var clsSt = '', clsAt = 0; // '' 아직 · 'wait' 받는 중 · 'ok' · 'fail'
+  function TC() { return G.JMTT && G.JMTT.core; }
+  function loadClasses() {
+    var t = TC(); if (!t || !t.getClassList || clsSt === 'wait' || clsSt === 'ok' || Date.now() - clsAt < 30000) return;
+    clsSt = 'wait'; clsAt = Date.now();
+    var done = function (s) { clsSt = s; try { G.dispatchEvent(new CustomEvent('jm-class-list')); } catch (e) {} };
+    t.getClassList().then(function (l) { done(l.source === 'fallback' ? 'fail' : 'ok'); }, function () { done('fail'); });
+  }
+  /** 「＋ 8반 더하기」 단추: 나이스에 없거나 못 받은 반을 선생님이 직접 더해요. at(열쇠) = 창마다 쓰는 단추 속성 */
+  function classMore(g, at, cls) {
+    var t = TC(); if (!g || !t || !t.addClassNo) return '';
+    var L = classesOf(g), n = (L[L.length - 1] || 0) + 1, b = function (k, x) { return '<button type="button" class="' + cls + ' fl-cmore" ' + at(k) + '>' + x + '</button>'; };
+    return (n <= 40 ? b('more', '＋ ' + n + '반 더하기') : '') + (t.classExtraLast('초등', g) ? b('less', '더한 ' + t.classExtraLast('초등', g) + '반 빼기') : '') +
+      (clsSt === 'wait' ? '<em class="fl-cnote" role="status">반 목록을 받고 있어요…</em>' : clsSt === 'fail' ? '<em class="fl-cnote" role="status">반 목록을 못 받았어요. 없는 반은 ＋로 더해요.</em>' : '');
+  }
+  function classAdd(g, k) { var t = TC(); if (t && t.addClassNo && g) t.addClassNo('초등', g, k === 'less'); }
   function classesOf(g) {
-    var a = null;
+    var a = null, t = TC(); loadClasses();
+    try { a = t && t.classNumbersNow ? t.classNumbersNow('초등', g) : null; } catch (e) {}
+    if (Array.isArray(a) && a.length) return a;
     try { var S = SC(); a = S && S.get('classFallback.초등.' + g, null); } catch (e) {}
     return Array.isArray(a) && a.length ? a : [1, 2, 3, 4];
   }
   function openStudent(r, no, draft, mode) {
+    loadClasses();
     var s = stu(r, no), aw = s && away(r, no), d = draft || { g: s ? s.g : 0, c: s ? s.c : 0 };
     var head = '<div class="fl-stu-h">' + charSvg(no) + '<div><b>' + no + '번 친구</b><span>' + (s ? '원반 ' + s.g + '학년 ' + s.c + '반' : '원반을 아직 안 정했어요') + '</span></div></div>';
     var html;
@@ -317,7 +337,7 @@
       html = head + '<span>원반 ' + s.g + '-' + s.c + ' 을(를) 지울까요?</span><div class="ag-btns"><button type="button" class="ag-no" data-fl="back" data-focus>그대로 두기</button><button type="button" class="ag-yes" data-fl="del2">지우기</button></div>';
     } else if (mode === 'pick') {
       html = head + '<div class="fl-lab">몇 학년인가요?</div><div class="fl-nums">' + [1, 2, 3, 4, 5, 6].map(function (g) { return '<button type="button" class="fl-num' + (d.g === g ? ' on' : '') + '" data-fl="g' + g + '" aria-label="' + g + '학년">' + g + '</button>'; }).join('') + '</div>' +
-        '<div class="fl-lab">몇 반인가요?</div><div class="fl-nums">' + (d.g ? classesOf(d.g).map(function (c) { return '<button type="button" class="fl-num' + (d.c === c ? ' on' : '') + '" data-fl="c' + c + '" aria-label="' + c + '반">' + c + '</button>'; }).join('') : '<em>학년을 먼저 골라요</em>') + '</div>' +
+        '<div class="fl-lab">몇 반인가요?</div><div class="fl-nums">' + (d.g ? classesOf(d.g).map(function (c) { return '<button type="button" class="fl-num' + (d.c === c ? ' on' : '') + '" data-fl="c' + c + '" aria-label="' + c + '반">' + c + '</button>'; }).join('') + classMore(d.g, function (k) { return 'data-fl="' + k + '"'; }, 'fl-num') : '<em>학년을 먼저 골라요</em>') + '</div>' +
         '<div class="ag-btns"><button type="button" class="ag-no" data-fl="back">뒤로</button><button type="button" class="ag-yes" data-fl="save"' + (d.g && d.c ? '' : ' disabled') + '>' + (d.g && d.c ? d.g + '학년 ' + d.c + '반으로 정하기' : '정하기') + '</button></div>';
     } else {
       html = head + '<div class="fl-act">' +
@@ -332,6 +352,7 @@
       if (k === 'pick') { openStudent(r, no, null, 'pick'); return; }
       if ((m = /^g(\d)$/.exec(k))) { var g = +m[1]; openStudent(r, no, { g: g, c: classesOf(g).indexOf(d.c) >= 0 && d.g === g ? d.c : 0 }, 'pick'); return; }
       if ((m = /^c(\d+)$/.exec(k))) { openStudent(r, no, { g: d.g, c: +m[1] }, 'pick'); return; }
+      if (k === 'more' || k === 'less') { classAdd(d.g, k); openStudent(r, no, { g: d.g, c: classesOf(d.g).indexOf(d.c) >= 0 ? d.c : 0 }, 'pick'); return; }
       if (k === 'save') { if (d.g && d.c) { putStu(r, no, d); renderStrip(); closeDlg(); } return; }
       if (k === 'away') { putAway(r, no, !aw); renderStrip(); closeDlg(); return; }
       if (k === 'del') { openStudent(r, no, null, 'del'); return; }
@@ -353,5 +374,5 @@
   function init() { loadStudent(); renderStrip(); setTimeout(function () { loadStudent(); renderStrip(); }, 600); }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 
-  G.JMFlag = { charSvg: charSvg, stu: stu, putStu: putStu, classesOf: classesOf, openStudent: openStudent, renderStrip: renderStrip, cfg: cfg, rooms: rooms, room: room, count: count, setCount: setCount, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
+  G.JMFlag = { charSvg: charSvg, stu: stu, putStu: putStu, classesOf: classesOf, classMore: classMore, classAdd: classAdd, openStudent: openStudent, renderStrip: renderStrip, cfg: cfg, rooms: rooms, room: room, count: count, setCount: setCount, setRoom: setRoom, leave: leave, confirmLeave: confirmLeave, pickRoom: pickRoom, openRoom: openRoom, plateHtml: plateHtml, students: students, hasSetting: hasSetting, cleanProfile: cleanProfile, maxSlots: maxSlots, KEYS: { room: K_ROOM, counts: K_CNT, students: K_STU, away: K_AWAY } };
 })(window);

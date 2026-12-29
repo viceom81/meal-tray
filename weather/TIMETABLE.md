@@ -25,6 +25,7 @@ import * as TT from '../weather/js/timetable-core.js';   // /timetable/ 에서
 ## 2. 시간표 받기 · 보기
 - 나이스 `spsTimetable`(열쇠 없음, 한 번에 5줄): **교시(PERIO)마다 한 주(월~금)** 를 불러 모아요(반·주당 6~7번). `list_total_count` 가 받은 줄보다 많으면(같은 교시 겹친 줄) 빠진 날만 날짜별로 다시. `[기]` 앞말 떼기, 겹친 줄은 첫 줄만. 반·주마다 **6시간** 보관, 인터넷이 안 되면 저장본(`source:'stale'`).
 - 전공과: 나이스 자료 없음 → `getManual(cls)` / `saveManual(cls, {1:[…],…,5:[…]})` (1=월). `setManualBackend({load, save})` 자리(TODO).
+- **반 목록(classInfo)**: 열쇠 없이는 학년마다 앞 5반만 오고, 쪽 넘기기(`pIndex`)와 반 번호(`CLASS_NM`)로 물어도 같은 5줄이에요(2026-12-29 확인). 그래서 `list_total_count`(모두 몇 반)를 보고 뒤 번호를 채워요(`classNumbersOf`). 못 받은 반은 화면의 「＋ ○반 더하기」로 더하고, `jm-weather.tt.classextra` 에 학년도 동안만 남아요. 시험 `weather/test/timetable/class-list.test.mjs`, 화면 `weather/test/flag/flag-classes.pw.mjs`.
 - 열쇠가 생기면 `localStorage['jm-weather.tt.neisKey']` 또는 `WEATHER_CONFIG.timetable.neisKey` → 한 번에 받기.
 
 | 함수 | 결과 |
