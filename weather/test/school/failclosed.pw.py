@@ -283,7 +283,7 @@ with sync_playwright() as p:
     check(len(env.posts) == 1 and env.posts[0]['title'].startswith('[고장] baebong/meal/fetch'), '(f) 급식 칸 신고 1건(meal/fetch) %s' % [x['title'] for x in env.posts])
     check(not errs, '(f) 화면 오류 없음 ' + str(errs[:2])); pg.screenshot(path=os.path.join(OUT, 'baebong-neis-blocked-tray.png'))
     c.close(); env = Env(ROOT, meteo='block'); c = env.ctx(b); pg = c.new_page()   # 보내는 간격 61초 때문에 새 기기로(저장소 새로)
-    pg.goto(BOARD('baebong')); pg.wait_for_timeout(25000)
+    pg.goto(BOARD('baebong')); pg.wait_for_timeout(85000)   # 한 번 못 받은 것은 신고 안 하고 1분 뒤 또 못 받으면 신고해요
     check(leaks(env) == [], '(f) 날씨 막힘(배봉초): 정문 좌표 요청 0건')
     check([u for m, u, _ in env.ext() if 'open-meteo' in u and 'latitude=37.578' in u], '(f) 날씨 요청은 배봉 좌표(37.578)로만 나감')
     ts = sorted(x['title'] for x in env.posts)
