@@ -95,3 +95,9 @@ test('저장 소식: 통합 관리가 읽을 수 있고, 교실 이름·손으�
   assert.deepEqual([J.idOf(r.neis), r.neis.name, r.place, r.bells, r.roomCount, r.at, r.rooms], [J.idOf(s.neis), s.neis.name, J.clean(s, KIT).place, s.bells, 2, 29974029, null]);
   assert.equal(J.report({ ...s, done: false }, KIT), ''); for (const bad of ['', '안녕', 'LABSET x', t.replace('&d=1', '')]) assert.equal(J.readReport(bad, REG, KIT), null);
 });
+test('깃발 명패는 숭인초·정애학교 그림에만 있고, 보내는 코드에서 그 그림일 때만 켜진다', () => {
+  assert.ok(!sceneCard('p2').layout.flag); // 응암초는 판 모양 그대로, 봉만 그림에 있어요
+  const on = Object.keys(TEMPLATES).filter((k) => sceneCard(k).layout.flag);
+  assert.deepEqual(on, ['p1', 'p3']);
+  for (const k of on) { const [x, y] = sceneCard(k).layout.flag; assert.ok(x > 0 && x + 240 < 372 && y > 0 && y + 156 < 640, k); } // 화면 왼쪽 끝·날짜 네온(372부터)·소식 띠에 닿지 않게
+});

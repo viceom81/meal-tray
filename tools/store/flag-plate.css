@@ -1,0 +1,19 @@
+/* 「우리 반」 명패를 깃대에 걸린 노란 깃발로(그림 틀에 flag 가 있는 학교만 — 지금은 숭인초·정애학교). build.mjs 가 school.js 에 넣어요. 깃대는 그림(scenes/draw.mjs p1·p3)에 있어요 */
+html.jm-school-other #classPlate { width: 240px; height: 156px; }
+html.jm-school-other #classPlate .cp-board { box-shadow: none; border-radius: 0; transform-origin: 0 50%; animation: jmflag 5s ease-in-out infinite; }
+html.jm-school-other #classPlate .np { height: 100%; aspect-ratio: auto; overflow: visible; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 156' preserveAspectRatio='none'%3E%3Cpath d='M2 10Q60 -4 120 9T238 10V146Q180 159 120 146T2 146z' fill='%23f2cf57'/%3E%3Cpath d='M66 4Q94 4 120 9V146Q94 140 66 141z' fill='%23fff' opacity='.2'/%3E%3Cpath d='M186 15Q214 16 238 10V146Q214 151 186 151z' fill='%23b98d1f' opacity='.16'/%3E%3Cpath d='M2 10Q60 -4 120 9T238 10V146Q180 159 120 146T2 146z' fill='none' stroke='%2359626c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+html.jm-school-other #classPlate .np::before { display: none; }
+html.jm-school-other #classPlate :is(.np__label, .cp-ask, .cp-tap, .cp-adm-name, .cp-adm-sub) { left: 50%; }
+html.jm-school-other #classPlate .cp-ask { top: 36%; font-size: 14.5cqw; }
+html.jm-school-other #classPlate .cp-tap { top: 77%; }
+html.jm-school-other #stage:has(.tt-nudge) #classPlate .cp-tap { visibility: hidden; }
+html.jm-school-other #classPlate .np__label { top: 48%; }
+html.jm-school-other #classPlate .cp-nick { left: 8px; right: 8px; bottom: 18px; font-size: 20px; }
+html.jm-school-other #classPlate .np:has(+ .cp-nick) .np__label { top: 40%; }
+/* 교실 이름(12자까지): 짧으면 크게, 길면 두 줄로 */
+html.jm-school-other #classPlate .np .fl-room-label { width: 90%; margin: 0; text-align: center; white-space: normal; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; font-size: 17cqw; }
+html.jm-school-other #classPlate .np[data-len="6"] .fl-room-label { font-size: 14.5cqw; }
+html.jm-school-other #classPlate .np[data-len="7"] .fl-room-label { font-size: 13cqw; }
+html.jm-school-other #classPlate .np:is([data-len="8"], [data-len="9"], [data-len="10"], [data-len="11"], [data-len="12"]) .fl-room-label { font-size: 14cqw; }
+@keyframes jmflag { 0%, 100% { transform: skewY(-1deg); } 50% { transform: skewY(1.4deg); } }
+@media (prefers-reduced-motion: reduce) { html.jm-school-other #classPlate .cp-board { animation: none; } }
