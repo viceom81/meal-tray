@@ -55,8 +55,8 @@ eq(JM.storagePrefix, '', '정문 프로필 앞말 없음');
 // ③ features 판정
 const fJ = Core.mergeFeatures(JM.features, null, null), fB = Core.mergeFeatures(BB.features, null, null);
 for (const k of Object.keys(JM.features)) ok(Core.has(JM, fJ, k) === true, '정문 기능 모두 켬: ' + k);
-for (const k of ['weather', 'dust', 'meal', 'tray', 'calendar', 'timetable', 'dayopen', 'daily', 'gallery', 'msgbox', 'hangul', 'worksheets', 'remote']) ok(Core.has(BB, fB, k), '배봉 켬: ' + k);
-for (const k of ['jmNews', 'eventBroadcast', 'stats', 'visitors', 'suggest', 'galleryUpload', 'trayPhotoGen', 'mascot', 'busPhrase', 'devnote']) ok(!Core.has(BB, fB, k), '배봉 끔: ' + k);
+for (const k of ['weather', 'dust', 'meal', 'tray', 'calendar', 'timetable', 'dayopen', 'daily', 'gallery', 'galleryUpload', 'msgbox', 'hangul', 'worksheets', 'remote']) ok(Core.has(BB, fB, k), '배봉 켬: ' + k);
+for (const k of ['jmNews', 'eventBroadcast', 'stats', 'visitors', 'suggest', 'trayPhotoGen', 'mascot', 'busPhrase', 'devnote']) ok(!Core.has(BB, fB, k), '배봉 끔: ' + k);
 ok(Core.has(BB, {}, 'newThing'), '모르는 기능은 켬');
 ok(!Core.has(BB, {}, 'mascot'), '정문 전용(정이·무니)은 중립 학교에서 없으면 끔');
 ok(Core.has(JM, {}, 'mascot'), '정문은 없어도 켬');
@@ -89,7 +89,7 @@ eq([B.kma.lat, B.kma.lon, B.kma.nx, B.kma.ny], [37.58, 127.0669, null, null], '�
 eq([B.visitApiUrl, B.statApiUrl], ['', ''], '방문자·통계 끔'); eq(B.notices.staticItems, [], '정문 행사 문구 없음');
 ok(!B.eventBroadcast.enabled && !B.eventBroadcast.events.length && !B.todayBoard.enabled, '행사 방송·특별 안내판 끔');
 ok(B.suggestBox.msgApiUrl === JM.servers.msgApiUrl && B.suggestBox.school === 'baebong' && !B.suggestBox.url, '메시지함은 같은 서버 + school, 패들렛 없음');
-ok(B.control.enabled && B.control.apiUrl === '', '원격 제어 켬(허브 연동, 서버 = 메시지함 웹 앱)'); eq(B.gallery.backend, '', '에이랩 올리기 끔'); ok(!!B.gallery.base, '에이랩 보기');
+ok(B.control.enabled && B.control.apiUrl === '', '원격 제어 켬(허브 연동, 서버 = 메시지함 웹 앱)'); eq(B.gallery.backend, JM.servers.msgApiUrl, '에이랩 올리기 = 메시지함 서버(학교 이름표를 붙여서)'); ok(!!B.gallery.base, '에이랩 보기');
 eq(B.pollPlan.offDays, [['2026-12-25', '2027-02-01'], ['2027-02-13', '2027-02-28']], '방학');
 eq(Object.keys(B.bell.tables), ['low', 'high'], '시정표: 1~3학년·4~6학년'); ok(!JSON.stringify(B.bell).includes('버스'), '버스 문구 없음');
 eq(B.bell.tables.high.find((x) => x.label === '1교시').from, '09:00', '1교시 9:00'); eq(B.bell.tables.high.find((x) => x.kind === 'lunch').from, '12:10', '고학년 점심 12:10');

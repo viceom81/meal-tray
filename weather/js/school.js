@@ -247,7 +247,7 @@
       var LY = p.scene && p.scene.layout;
       if (LY && LY.suggestBox && cfg.suggestBox) { if (LY.suggestBox.x != null) cfg.suggestBox.x = LY.suggestBox.x; if (LY.suggestBox.y != null) cfg.suggestBox.y = LY.suggestBox.y; }
       if (cfg.control) { if (!has('remote')) cfg.control.enabled = false; set(cfg.control, 'apiUrl', S.controlUrl); }
-      if (cfg.gallery) { set(cfg.gallery, 'base', S.galleryBase); if (S.galleryBase) cfg.gallery.rulesUrl = S.galleryBase + 'rules.json'; cfg.gallery.backend = has('galleryUpload') ? (S.galleryBackend || '') : ''; if (!has('gallery')) cfg.gallery.base = ''; }
+      if (cfg.gallery) { set(cfg.gallery, 'base', S.galleryBase); if (S.galleryBase) cfg.gallery.rulesUrl = S.galleryBase + 'rules.json'; cfg.gallery.backend = has('galleryUpload') ? (S.galleryBackend || (p.msgboxSchool && S.msgApiUrl) || '') : ''; if (!has('gallery')) cfg.gallery.base = ''; }
       if (cfg.pollPlan && Array.isArray(p.offDays)) cfg.pollPlan.offDays = p.offDays.map(function (r) { return r.slice(); });
       if (p.bell && p.bell.tables && cfg.bell) {
         // 시정표 표·과정 연결·요일별 마지막 교시(dayLast)·하교(leave)·특별일(special)·학년군(gradeGroup) 모두 프로필 값으로(bell.js 가 읽어요)

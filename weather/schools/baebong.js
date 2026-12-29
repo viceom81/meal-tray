@@ -217,7 +217,7 @@
     "dayopen": true,
     "daily": true,
     "gallery": true,
-    "galleryUpload": false,
+    "galleryUpload": true,
     "msgbox": true,
     "remote": true,
     "stats": false,
