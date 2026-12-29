@@ -49,7 +49,7 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 | `docs/` | 설계 문서와 계획서(아래 5번) |
 | `design/inbox/` | 안티그래비티·제미나이에서 만든 디자인 결과물을 올려 두는 곳(7번) |
 
-관련 저장소: `viceom81/jm-gallery`(에이랩 공유 장터 자료 창고), `viceom81/handbell`(하모니 연주), `viceom81/clock-friend`(시계 친구). 그 밖의 저장소는 학기별 단독 활동 앱이에요.
+관련 저장소: `viceom81/menu-photos`(급식 그림. 모든 학교 화면이 여기서 먼저 받아요 — `docs/meal-photo-library.md` 0-1장), `viceom81/jm-gallery`(에이랩 공유 장터 자료 창고), `viceom81/handbell`(하모니 연주), `viceom81/clock-friend`(시계 친구). 그 밖의 저장소는 학기별 단독 활동 앱이에요.
 
 ## 4. 꼭 지킬 규칙
 

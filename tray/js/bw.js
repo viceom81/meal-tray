@@ -2,6 +2,7 @@
    tray 쪽에 독립 복사한 것. 투명 PNG(photos_food)를 가정하고, 작은 그림은 먼저 키워서 선이 또렷하게 나오게 한다. */
 window.JMTrayBW = (function () {
   function load(url) {
+    if (window.JMPics) return JMPics.image(url);
     return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('그림을 못 불러왔어요')); }; im.src = url; });
   }
   function blur3(L, w, h) {

@@ -71,7 +71,12 @@
       return { names: C.namesOfDay(day, T), source: day ? 'neis' : 'none' };
     } catch (e) { return { names: [], source: 'fail' }; } finally { clearTimeout(to); }
   }
-  async function loadPhotos() { try { var a = await fetch(PHOTO + '../photos_food.json').then(function (r) { return r.json(); }); var s = {}; a.forEach(function (n) { s[n] = 1; }); return s; } catch (e) { return {}; } }
+  async function loadPhotos() {
+    var a = []; try { a = await fetch(PHOTO + '../photos_food.json').then(function (r) { return r.json(); }); } catch (e) {}
+    if (window.JMPics) { await JMPics.ready(); a = JMPics.names('food', a); }
+    var s = {}; a.forEach(function (n) { s[n] = 1; }); return s;
+  }
+  function picUrl(n) { var u = PHOTO + encodeURIComponent(n) + '.png'; return window.JMPics ? JMPics.url(u) : u; }   // 그림 전용 저장소(js/pic-home.js)
 
   // ── 그리기 ──
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -98,7 +103,7 @@
     });
     round.items.forEach(function (it) {
       var has = photoSet && photoSet[it.name];
-      var f = el('button', 'food' + (has ? '' : ' noimg'), (has ? '<img alt="" src="' + PHOTO + encodeURIComponent(it.name) + '.png">' : '') + '<span class="nm"></span>');
+      var f = el('button', 'food' + (has ? '' : ' noimg'), (has ? '<img alt="" src="' + picUrl(it.name) + '">' : '') + '<span class="nm"></span>');
       f.type = 'button'; f.dataset.n = it.name; f.querySelector('.nm').textContent = it.name; f.setAttribute('aria-label', it.name);
       var im = f.querySelector('img'); if (im) im.addEventListener('error', function () { im.remove(); f.classList.add('noimg'); });
       f.addEventListener('click', function () { if (suppress) return; select(it.name, 'tap'); });

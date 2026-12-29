@@ -7,8 +7,8 @@
 <!-- 상황판 공용 한글 모듈(있으면 써요 — 없으면 hangul-sheets.js 의 대체 코드): 논리(덩어리·급식 정리·만들 수 있는 글자·ㄱ자 틀) · 낱말 · 낱말 공급자 -->
 <script src="../js/hangul-logic.js?v=20261207-175" onerror="void 0"></script>
 <script src="../js/hangul-words.js?v=20261207-175" onerror="void 0"></script>
-<script src="../js/util.js?v=20261224-217"></script>
-<script src="../../hangul/js/word-pics.js?v=hg7" onerror="void 0"></script>
+<script src="../js/util.js?v=20261224-217"></script><script src="../js/pic-home.js?v=ph1" onerror="void 0"></script>
+<script src="../../hangul/js/word-pics.js?v=hg8" onerror="void 0"></script>
 <script src="../js/hangul-domains.js?v=20261224-217" onerror="void 0"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>글자 짝꿍 학습지 세트 · 서울정문학교</title>
@@ -150,7 +150,9 @@ function ttToday() { /* 상황판 시간표 캐시(timetable-core.js 와 같은 
 let photoNames = null;
 async function foodPhotos() { /* 급식판 차리기 앱과 같은 파일(같은 서버의 ../../photos_food.json) */
   if (photoNames) return photoNames;
-  try { const r = await fetch('../../photos_food.json', { cache: 'no-cache' }); photoNames = new Set(r.ok ? await r.json() : []); } catch (e) { photoNames = new Set(); }
+  try { const r = await fetch('../../photos_food.json', { cache: 'no-cache' }); photoNames = r.ok ? await r.json() : []; } catch (e) { photoNames = []; }
+  if (window.JMPics) { await JMPics.ready(); photoNames = JMPics.names('food', photoNames); }
+  photoNames = new Set(photoNames);
   return photoNames;
 }
 async function loadSource(k) {
@@ -187,7 +189,7 @@ async function loadSource(k) {
     const ps = await foodPhotos(), names = [...ps];
     for (const w of list) if (!PICS[w]) {
       const hit = ps.has(w) ? w : names.filter(n => n.length >= 2 && (w.endsWith(n) || (n.length >= 3 && w.includes(n)))).sort((a, b) => b.length - a.length)[0];
-      if (hit) PICS[w] = '../../photos_food/' + encodeURIComponent(hit) + '.png';
+      if (hit) { PICS[w] = '../../photos_food/' + encodeURIComponent(hit) + '.png'; if (window.JMPics) PICS[w] = JMPics.url(PICS[w]); }
     }
   }
   return { list, msg };
