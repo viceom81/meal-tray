@@ -289,7 +289,8 @@
     if (S.loading && !S.listAt) return h + loadingBox('학교 목록을 불러오는 중…');
     return h + '<div class="lanes">' + LANES.map(function (l) {
       var cs = list.filter(function (id) { return laneOf(id) === l[0]; }).map(card).concat(linkRows().filter(function (x) { return laneSet(x.set) === l[0]; }).map(linkCard), S.houses.filter(function (x) { return x.model === l[0]; }).map(houseCard)); // 연습용은 맨 뒤
-      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + ' <small>' + cs.length + '곳</small></h3><p>' + l[2] + '</p><div class="cards">' + cs.join('') + '</div></section>';
+      var np = S.houses.filter(function (x) { return x.model === l[0] && x.practice; }).length;
+      return '<section class="lane ' + l[0] + '"><h3>' + l[1] + ' <small>' + g.JMHubStructure.countText(cs.length - np, np) + '</small></h3><p>' + l[2] + '</p><div class="cards">' + cs.join('') + '</div></section>';
     }).join('') + '</div>' + (S.listAt ? '<p class="foot">확인 ' + when(S.listAt) + ' · <button type="button" class="link" data-act="reload">새로고침</button></p>' : '');
   }
   function pic(k) { return '<img class="pic" src="img/' + k + '.svg" alt="" width="320" height="214" loading="lazy" decoding="async">'; }
@@ -386,9 +387,9 @@
     var pilotHtml = !S.housesLoaded && PLACE.own ? '<p class="sub">시범학교 목록을 불러오는 중…</p>' : pilots.length ? '<div class="card-acts">' + pilots.map(function (x) { return '<a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.short) + ' 열기</a>'; }).join('') + '</div>' : '<p class="sub">연결된 시범학교가 없어요.</p>';
     return head('새 기능 보내기', '학교 마크, 건물, 종 시간, 급식, 날씨는 학교마다 따로 있어서 새 기능을 보내도 그대로예요.') +
       '<section class="panel"><h3>먼저 시범학교에서 봐요</h3>' + pilotHtml + '</section>' +
-      '<div class="grid2 gap"><section class="panel"><h3>괜찮으면 모든 학교에 보내요</h3><ol class="todo">' + how('모두에게 보내기') + '</ol>' + btn('보내기') + '</section>' +
+      '<div class="grid2 gap"><section class="panel"><h3>괜찮으면 공동 창고를 쓰는 학교에 보내요</h3><ol class="todo">' + how('모두에게 보내기') + '</ol>' + btn('보내기') + '</section>' +
       '<section class="panel"><h3>문제가 있으면 되돌려요</h3><ol class="todo">' + how('모두를 이전 판으로 되돌리기') + '</ol>' + btn('되돌리기') + '</section></div>' +
-      '<p class="note">정문과 배봉초는 아직 지금 자리에서 따로 써요. 여기서 보내도 바뀌지 않아요.</p>';
+      '<p class="note">정문과 배봉초는 공동 창고를 쓰지 않아서 여기서 보내도 바뀌지 않아요. 두 학교는 깃허브의 한 페이지를 같이 쓰고, 공용 부분을 고치면 함께 바뀌어요.</p>';
   }
 
   /** 카톡 공유 주소 복사 단추(링크 미리보기에 이 학교 이름이 나오는 주소). 입구 페이지가 없는 학교는 단추 없음. */
@@ -651,9 +652,10 @@
       (g.JMInstall && g.JMInstall.standalone() ? '<p class="sub">✅ 이미 앱으로 열었어요.</p>' : '<button type="button" class="btn main" data-act="install">📲 앱으로 설치</button>' + (g.JMInstall ? g.JMInstall.noteHtml() : '') + '<p class="sub">PC는 바탕화면, 폰은 홈 화면에 「LAB 관리」 아이콘이 생겨요. 단추가 안 되면 안내가 떠요.</p>') +
       '<h3>다른 관리 화면</h3><p><a class="btn" href="' + BOARD + 'admin/" target="_blank" rel="noopener">📱 정문 관리자 앱(에이랩 승인·전광판·행사)</a></p></section>' +
       '<section class="panel"><h3>서버 <small>' + (S.old ? '⚠️ 업데이트 필요' : '✅ 허브 v' + esc(S.srvV)) + '</small></h3>' +
-      '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음). 처음 한 번, 저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해야 허브 기능이 켜져요.</p>' +
+      '<p>허브는 기존 <b>메시지함 Apps Script 웹 앱</b>을 같이 써요(새 서버·비용 없음).' + (S.old || S.err ? '' : ' 지금 연결돼 있어요.') + '</p>' + (S.old ? '' : '<details class="how"><summary>서버 코드를 새로 올리는 방법</summary>') +
+      '<p>저장소의 <code>weather/notices-backend/Code.gs</code> 를 Apps Script 에 붙여 넣고 <b>새 버전으로 배포</b>해요.</p>' +
       '<ol class="todo"><li>메시지함 시트 → 확장 프로그램 → Apps Script 열기</li><li><code>Code.gs</code> 내용을 저장소 최신 파일로 통째로 바꾸고 저장</li><li>배포 → 배포 관리 → 연필(수정) → 버전 「새 버전」 → 배포 <small>(웹 앱 주소는 그대로)</small></li><li>이 화면 새로고침 → 위에 「✅ 서버 연결」이 보이면 끝</li></ol>' +
-      '<p class="sub">시트에 탭 「학교설정」이 저절로 생기고, 메시지·메시지사용자·앱의견 탭 끝에 「학교」 칸이 덧붙어요(비면 정문). 정문 상황판·폰 관리자 앱은 그대로 동작해요.</p>' +
+      '<p class="sub">시트에 탭 「학교설정」이 저절로 생기고, 메시지·메시지사용자·앱의견 탭 끝에 「학교」 칸이 덧붙어요(비면 정문). 정문 상황판·폰 관리자 앱은 그대로 동작해요.</p>' + (S.old ? '' : '</details>') +
       '<p class="sub">허브 판 ' + esc(g.HUB_V || '') + (A.mock ? ' · 시험 모드' : '') + '</p></section></div>';
   }
 

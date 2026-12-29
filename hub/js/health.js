@@ -294,17 +294,19 @@
       return { id: e.id, name: (e.p && e.p.name) || e.name || e.id, short: (e.p && e.p.short) || e.short || e.id, isDefault: e.id === defaultId, profile: ph, lastCommit: s ? s.lastCommit : null, bytes: s ? num(s.bytes) : null, server: sv, hasSnap: !!s };
     });
   }
-  var UNIT_STATUS = { live: '운영 중', planned: '계획', shared: '이 저장소 안에서 같이 씀' };
+  var UNIT_STATUS = { live: '운영 중' }; // 실제로 있는 곳(live)만 보여 줘요. 계획(planned)이나 다른 곳 안에 든 것(shared)은 칸으로 만들지 않아요
   /** liveSite = { 창고 id: true|false } — 허브 화면이 지금 직접 열어 본 사이트 응답(같은 사이트 주소만). 있으면 점검 자료보다 먼저 써요. */
   function unitRows(unitsDoc, snap, liveSite) {
     var sm = {}; ((snap && snap.units) || []).forEach(function (u) { sm[u.id] = u; });
-    return ((unitsDoc && unitsDoc.units) || []).map(function (u) {
+    return ((unitsDoc && unitsDoc.units) || []).filter(function (u) { return u && u.status === 'live' && (u.repo || u.site); }).map(function (u) {
       var s = sm[u.id], size = null, sizeNote = '', lv = liveSite && typeof liveSite[u.id] === 'boolean' ? liveSite[u.id] : null;
       if (lv != null) s = Object.assign({}, s || {}, { siteOk: lv });
       if (s && num(s.repoSizeKB) != null) { size = s.repoSizeKB * 1000; sizeNote = '저장소 전체'; }
+      else if (snap && snap.source && snap.repo && u.repo && u.repo === snap.source.repo && num(snap.repo.sizeKB) != null) { size = snap.repo.sizeKB * 1000; sizeNote = '저장소 전체'; } // 점검 자료를 만든 바로 그 저장소
       else if (s && num(s.pathBytes) != null) { size = s.pathBytes; sizeNote = '이 저장소 안 폴더(' + (u.paths || []).join(', ') + ')'; }
       var site = !u.site ? 'none' : !s || s.siteOk == null ? 'unknown' : s.siteOk ? 'ok' : 'fail';
-      var st = u.status === 'planned' ? 'manual' : u.status === 'live' ? (site === 'fail' ? 'warn' : site === 'unknown' || (size == null && !u.program) ? 'unknown' : 'ok') : (size == null ? 'unknown' : 'ok');
+      if (u.pathsName && s && num(s.pathBytes) != null) sizeNote += (sizeNote ? ' · ' : '') + str(u.pathsName) + ' ' + fmtBytes(s.pathBytes) + ' 포함';
+      var st = site === 'fail' ? 'warn' : site === 'unknown' || (size == null && !u.program) ? 'unknown' : 'ok';
       return { id: str(u.id), name: str(u.name || u.id), repo: str(u.repo), site: str(u.site), statusKey: str(u.status), statusLabel: UNIT_STATUS[u.status] || str(u.status), size: size, sizeNote: sizeNote, siteState: site, status: st, note: str(u.note) };
     });
   }

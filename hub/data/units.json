@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "note": "별도 저장소로 나눴거나 나눌 「단위(자료 창고)」 목록(공개 파일, 비밀 없음). 새 창고는 아래에 한 줄(객체) 더하면 종합 점검·구조도·연결표에 나와요. 상태: live(운영 중) · planned(계획) · shared(지금은 이 저장소 안에서 같이 씀). linkedBy: 어느 학교가 이 창고에 연결됐는지 학교 프로필에서 알아내는 규칙(학교 프로필에 packs: [창고 id…] 가 있으면 그것이 우선). 규칙 모양은 hub/js/structure.js 머리말 참고.",
+  "note": "지금 실제로 있는 곳(저장소·창고) 목록이에요(공개 파일, 비밀 없음). 저장소나 주소가 실제로 생긴 뒤에 한 줄(객체) 더하면 종합 점검·구조도·연결표에 나와요. 계획은 적지 않아요 — status 가 live 가 아니거나 repo·site 가 둘 다 비면 화면에 안 나와요(health.js unitRows). 다른 곳 안에 들어 있는 것(예: 급식 사진)은 따로 줄을 만들지 말고 그 곳의 what·paths·pathsName 에 적어요. what: 칸 아래 한 줄, about: 눌렀을 때 설명. linkedBy: 어느 학교가 이곳을 쓰는지 학교 프로필에서 알아내는 규칙(학교 프로필에 packs: [id…] 가 있으면 그것이 우선). 규칙 모양은 hub/js/structure.js 머리말 참고.",
   "units": [
     {
       "id": "alab",
@@ -8,19 +8,24 @@
       "repo": "viceom81/jm-gallery",
       "site": "https://viceom81.github.io/jm-gallery/",
       "status": "live",
+      "what": "깃허브 jm-gallery · 전시 작품",
+      "about": "에이랩에 전시된 작품 목록이 있는 곳이에요. 상황판 저장소와 떨어진 별도 저장소예요.",
       "paths": [],
       "linkedBy": [{ "profile": "servers.galleryBase", "sameAs": "site" }],
-      "note": "학교 프로필 servers.galleryBase 가 가리키는 별도 저장소(승인 작품 공개 목록)."
+      "note": "상황판 저장소와 떨어진 별도 저장소예요. 전시 작품 목록이 있어요."
     },
     {
-      "id": "meal-photos",
-      "name": "급식 사진 보관",
-      "repo": "",
-      "site": "",
-      "status": "shared",
-      "paths": ["photos", "photos_food", "tray/photos_baebong"],
-      "linkedBy": [{ "profile": "trayPhotos.base", "startsWith": ["photos"], "ifMissing": "linked", "feature": "tray" }],
-      "note": "지금은 meal-tray 안(photos·photos_food·tray/photos_*). 학교 프로필에 trayPhotos 가 없으면 공용 photos/(정문 사진)를 써서 연결로 봐요. 한도에 가까워지면 별도 저장소로 나눌 후보."
+      "id": "board",
+      "name": "상황판 저장소",
+      "repo": "viceom81/meal-tray",
+      "site": "https://viceom81.github.io/meal-tray/weather/",
+      "status": "live",
+      "what": "깃허브 meal-tray · 상황판과 급식 사진",
+      "about": "모든 학교 상황판의 원본과 급식 사진이 같이 들어 있는 저장소예요. 급식 사진만 따로 있는 저장소는 없어요. 정문과 배봉초는 여기서 바로 열리고, 다른 학교는 공동 창고에 올린 복사본을 써요.",
+      "paths": ["photos", "photos_food", "tray/photos_baebong", "tray/photos_shared"],
+      "pathsName": "급식 사진",
+      "linkedBy": [{ "profile": "model", "ifMissing": "linked" }],
+      "note": "모든 학교 상황판의 원본과 급식 사진이 같이 들어 있어요. 정문과 배봉초는 여기서 바로 열려요."
     },
     {
       "id": "store",
@@ -28,10 +33,12 @@
       "repo": "",
       "site": "https://jigu-store.pages.dev/",
       "status": "live",
+      "what": "클라우드플레어 · 상황판과 급식 사진 복사본",
+      "about": "상황판 저장소에서 만들어 올린 복사본이 있는 곳이에요. 상황판 프로그램과 급식 사진이 들어 있고, 학교 설정은 없어요. 새 기능은 여기에 한 번 올리면 이곳을 쓰는 학교가 같이 받아요.",
       "paths": [],
       "program": true,
       "linkedBy": [{ "profile": "model", "startsWith": ["school", "class"], "ifMissing": "none" }],
-      "note": "여러 학교가 같이 쓰는 상황판 프로그램(시범 판·모두 쓰는 판). 정문과 배봉초는 아직 지금 자리에서 따로 써요. 만드는 곳: tools/store"
+      "note": "상황판 저장소에서 만들어 올린 복사본이에요(만드는 곳: tools/store). 정문과 배봉초는 쓰지 않아요."
     }
   ]
 }

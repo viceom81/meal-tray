@@ -75,7 +75,7 @@ def open_health(pg):
     wait_js(pg, "!document.querySelector('#view .spin')")
     pg.wait_for_timeout(300)
 def sections(pg):
-    # 목록은 위쪽 갈래 단추(학교·격리·용량·올린 횟수·자료 창고) 가운데 고른 것만 보여요 → 하나씩 눌러 글과 표시 수를 모아요
+    # 목록은 위쪽 갈래 단추(학교·격리·용량·올린 횟수·저장소와 창고) 가운데 고른 것만 보여요 → 하나씩 눌러 글과 표시 수를 모아요
     r = {'text': pg.inner_text('#view'), 'ok': 0, 'bad': 0, 'unknown': 0, 'badtxt': []}
     for k in ['iso', 'cap', 'cf', 'unit', 'sch']:
         pg.click('.kpi2[data-to=%s]' % k); pg.wait_for_selector('#hs-' + k); r['text'] += '\n' + pg.inner_text('#view')
@@ -98,11 +98,11 @@ with sync_playwright() as p:
     check(pg.locator('.sec, #view section').count() >= 1 and pg.evaluate('() => document.documentElement.scrollHeight <= innerHeight + 1'), '첫 화면(학교 표)이 한 화면에 들어옴')
     T = sections(pg); t = T['text']
     check('종합 점검' in t and '읽기 전용' in t, '화면 제목·읽기 전용 안내')
-    for k in ['📦 용량', '🧱 학교별 격리 점검', '🏫 학교', '🧩 자료 창고']: check(k in t, '구역: ' + k)
+    for k in ['📦 용량', '🧱 학교별 격리 점검', '🏫 학교', '🧩 저장소·창고']: check(k in t, '구역: ' + k)
     check('게시 파일' in t and '경고선' in t and '큰 파일 위' in t, '용량: 게시 파일·경고선·큰 파일')
     check('800MB' in t and '1.00GB' in t, '경고선 800MB / 한도 1GB 표시')
     check('서울정문학교' in t and '서울배봉초등학교' in t, '학교 목록 2곳')
-    check('에이랩 갤러리' in t and '급식 사진 보관' in t and 'viceom81/jm-gallery' in t, '단위: 에이랩·급식 사진(저장소·주소)')
+    check('에이랩 갤러리' in t and '상황판 저장소' in t and '급식 사진 보관' not in t and 'viceom81/jm-gallery' in t, '실제로 있는 곳: 에이랩·상황판 저장소(급식 사진은 그 안)')
     check('같이 씀' in pg.inner_text('#hs-sch') and pg.locator('#hs-sch tbody tr').count() == 2, '학교 표 2줄 · 서버 같이 씀')
     check('weather/js/school.js' in t and '같음' in t, '정문 파일 해시 줄: 같음')
     check(pg.locator('#view button').evaluate_all("els => els.filter(e => !['reload','goto'].includes(e.getAttribute('data-hact'))).length") == 0, '화면 안 단추는 「다시 확인」·바로가기뿐(쓰기·반영 단추 없음)')

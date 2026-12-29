@@ -23,16 +23,16 @@ const NOW = Date.parse(snap0.generatedAt) + 3600e3;
 // 실제 점검에서는 사이트 응답을 받아 와요(수집 환경에 인터넷이 없어 null 로 남은 값만 시험용으로 채움)
 const snapOk = JSON.parse(JSON.stringify(snap0)); snapOk.units.forEach((u) => { if (u.id === 'alab') { u.siteOk = true; u.siteHttp = 200; } });
 // 점검 자료는 새 집을 올릴 때 새로 만들어요. 여기서는 정문 해시·창고 판을 지금 값으로 채워 둬요(저장소의 health.json 은 일주일 전 것일 수 있어요)
-snapOk.hashes = Object.assign({}, approved.files); snapOk.units = snapOk.units.filter((u) => u.id !== 'store').concat([{ id: 'store', siteOk: true, siteHttp: 200 }]);
+snapOk.hashes = Object.assign({}, approved.files); snapOk.units = snapOk.units.filter((u) => u.id === 'alab').concat(['board', 'store'].map((id) => ({ id, siteOk: true, siteHttp: 200 })));
 const V1 = 'a'.repeat(40), V2 = 'b'.repeat(40); snapOk.store = { now: V1, next: V2, prev: V1, nowAt: '2026-12-24T01:05:00Z', nextAt: '2026-12-25T05:33:59Z', waiting: 3 };
 const base = (o) => Object.assign({ entries: entries0, defaultId: 'jeongmun', snap: snapOk, approved, live: live0, cfg, manifests: manifests0, sharedUrl: '', unitsDoc: units, net: { approved: true }, effFn: C.effectiveFeatures, jmIds: jm, now: NOW }, o || {});
 const school = (m, id) => m.schools.find((s) => s.id === id), unit = (m, id) => m.units.find((u) => u.id === id), part = (s, k) => s.parts.find((p) => p.key === k);
 
-section('지금 실제 자료(정문·배봉초 + 에이랩·급식 사진)');
+section('지금 실제 자료(정문·배봉초 + 에이랩·상황판 저장소·공동 창고)');
 {
   const m = S.build(base());
   eq(m.schools.map((s) => s.id), ['jeongmun', 'baebong'], '학교 목록은 학교 프로필 목록에서');
-  eq(m.units.map((u) => u.id), ['alab', 'meal-photos', 'store'], '창고 목록은 units.json 에서');
+  eq(m.units.map((u) => u.id), ['alab', 'board', 'store'], '실제로 있는 곳 목록은 units.json 에서');
   eq(m.schools.map((s) => s.state), ['ok', 'ok'], '두 학교 모두 정상');
   eq(m.servers.length, 1, '서버 칸 1개'); eq([m.servers[0].shared, m.servers[0].state], [true, 'ok'], '같이 쓰는 서버 = 한도(40곳) 가까이 가기 전까지 정상');
   eq([m.lab.state, m.lab.now, m.lab.wait], ['ok', '시범 판 12월 25일 14:33 · 모두 쓰는 판 12월 24일 10:05', '시범에 아직 안 보낸 변경이 3번 있어요'], '새 기능 보내기 = 창고 판 날짜(한국시간)');
@@ -40,12 +40,13 @@ section('지금 실제 자료(정문·배봉초 + 에이랩·급식 사진)');
   eq(part(school(m, 'baebong'), 'server').state, 'ok', '학교 칸의 서버 연결 조각도 정상');
   eq(school(m, 'jeongmun').links.alab.link, 'linked', '정문 × 에이랩 = 연결됨(servers.galleryBase)');
   eq(school(m, 'baebong').links.alab.link, 'linked', '배봉 × 에이랩 = 연결됨');
-  eq(school(m, 'baebong').links['meal-photos'].link, 'linked', '배봉 × 급식 사진 = 연결됨(trayPhotos.base)');
-  eq(school(m, 'jeongmun').links['meal-photos'].link, 'linked', '정문 × 급식 사진 = 연결(trayPhotos 가 없으면 공용 photos/ — ifMissing)');
+  eq(school(m, 'baebong').links.board.link, 'linked', '배봉 × 상황판 저장소 = 연결됨');
+  eq(school(m, 'jeongmun').links.board.link, 'linked', '정문 × 상황판 저장소 = 연결됨');
+  eq([m.groups[0].name, m.groups[0].pages], ['깃허브 페이지', '한 페이지를 같이 써요: ' + ['jeongmun', 'baebong'].map((id) => school(m, id).short).join('·')], '정문·배봉초가 한 페이지를 같이 쓰는 실제 모습이 글로 나옴');
   eq(m.counts.bad, 0, '고장 0'); ok(m.counts.warn === 0, '주의 0: ' + m.counts.warn);
   eq(S.summaryText(m.counts).split(' · ').slice(0, 3), ['고장 0', '주의 0', '정상 ' + m.counts.ok], '요약줄 모양');
   eq(part(school(m, 'jeongmun'), 'hash').state, 'ok', '정문 파일 해시 정상');
-  eq(unit(m, 'meal-photos').state, 'ok', '급식 사진 창고 정상(폴더 용량 한도 안)');
+  eq(unit(m, 'board').state, 'ok', '상황판 저장소 정상(급식 사진 폴더 용량 한도 안)'); ok(unit(m, 'board').size > 1e6 && /급식 사진/.test(unit(m, 'board').what), '급식 사진은 상황판 저장소 칸 안에 적힘');
   const s0 = JSON.stringify(m); ok(!/https?:\/\/script\.google/.test(s0) && !/AKfy/.test(s0), '서버 주소 전체가 결과에 안 들어감(끝 6자만)');
 }
 
@@ -68,7 +69,7 @@ section('매핑표: 점검 결과 → 칸 상태');
   m = S.build(base({ manifests: {} })); eq(part(school(m, 'baebong'), 'manifest').state, 'unknown', 'manifest 못 읽음 → 확인 못 함');
   // 서버 연결
   m = S.build(base({ entries: mut((e) => { e[1].p.servers.msgApiUrl = 'https://script.google.com/macros/s/AKfycbzzzzzzzzzzzzzzzzzzzzzzzz/exec'; }) })); eq([part(school(m, 'baebong'), 'server').state, m.servers.length, m.servers.every((s) => s.state === 'ok')], ['ok', 2, true], '서버를 따로 쓰면 정상(전용) · 서버 칸 2개');
-  m = S.build(base({ entries: mut((e) => { e[1].p.servers.msgApiUrl = ''; }) })); eq(part(school(m, 'baebong'), 'server').state, 'plan', '서버 연결 없음 → 준비 중(연결 안 함)');
+  m = S.build(base({ entries: mut((e) => { e[1].p.servers.msgApiUrl = ''; }) })); eq(part(school(m, 'baebong'), 'server').state, 'plan', '서버 연결 없음 → 아직 안 함(연결 안 함)');
   m = S.build(base({ entries: mut((e) => { e[1].p.servers.statsUrl = e[0].p.servers.statsUrl; }) })); eq([part(school(m, 'baebong'), 'server').state, school(m, 'baebong').state], ['bad', 'bad'], '정문 통계 서버를 빌려 씀 → 고장');
   // 정문 전용 기능
   const jid = jm[0]; m = S.build(base({ entries: mut((e) => { e[1].p.features = Object.assign({}, e[1].p.features, { [jid]: true }); }) })); ok(['ok', 'bad'].includes(part(school(m, 'baebong'), 'features').state), '정문 전용 기능 조각 있음(' + part(school(m, 'baebong'), 'features').state + ')');
@@ -81,10 +82,11 @@ section('매핑표: 점검 결과 → 칸 상태');
   const su = (f) => { const s = JSON.parse(JSON.stringify(snapOk)); f(s); return s; };
   m = S.build(base({ snap: su((s) => { s.units[0].siteOk = false; s.units[0].siteHttp = 404; }) })); eq([unit(m, 'alab').state, unit(m, 'alab').parts[0].state], ['bad', 'bad'], '창고 사이트 응답 없음 → 고장');
   m = S.build(base({ snap: su((s) => { s.units[0].siteOk = null; }) })); eq(unit(m, 'alab').state, 'unknown', '사이트 응답 못 확인 → 확인 못 함');
-  m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 50e6; }) })); eq(unit(m, 'meal-photos').state, 'warn', '창고 폴더 경고선 넘음 → 주의');
-  m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 90e6; }) })); eq(unit(m, 'meal-photos').state, 'bad', '창고 폴더 한도 넘음 → 고장');
-  const planned = { units: units.units.concat([{ id: 'future', name: '앞으로 올 창고', repo: '', site: '', status: 'planned', paths: [] }]) };
-  m = S.build(base({ unitsDoc: planned })); eq(unit(m, 'future').state, 'plan', '계획 단계 창고 → 준비 중'); ok(m.units.length === 4, '창고 한 줄 더하면 칸이 하나 더 생김(units.json 에서 생성)');
+  m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 50e6; }) })); eq(unit(m, 'board').state, 'warn', '창고 폴더 경고선 넘음 → 주의');
+  m = S.build(base({ snap: su((s) => { s.folders.find((f) => f.path === 'photos').bytes = 90e6; }) })); eq(unit(m, 'board').state, 'bad', '창고 폴더 한도 넘음 → 고장');
+  const extra = (o) => ({ units: units.units.concat([Object.assign({ id: 'future', name: '새 창고', repo: 'x/y', site: '', status: 'live', paths: [] }, o)]) });
+  m = S.build(base({ unitsDoc: extra() })); ok(m.units.length === 4, '실제로 생긴 창고를 한 줄 더하면 칸이 하나 더 생김(units.json 에서 생성)');
+  for (const [o, w] of [[{ status: 'planned' }, '계획'], [{ status: 'shared', repo: '' }, '다른 곳 안에 든 것'], [{ repo: '', site: '' }, '저장소도 주소도 없는 것']]) { m = S.build(base({ unitsDoc: extra(o) })); eq([m.units.length, m.counts.plan, m.schools.every((s) => !s.links.future)], [3, 0, true], w + '은 칸·연결표·개수 어디에도 안 나옴'); }
   // 점검 자료가 오래됨 / 없음
   const old = Object.assign({}, snapOk, { generatedAt: '2026-11-01T00:00:00Z' });
   m = S.build(base({ snap: old })); eq([unit(m, 'alab').state, m.rule.state, m.repo.state], ['warn', 'warn', 'warn'], '오래된 점검 자료 → 마지막 성공 내용 표시 중(주의)'); ok(/마지막 성공 내용/.test(m.rule.now), '그 이유가 글로 나옴');
@@ -101,7 +103,8 @@ section('공동 창고를 쓰는 학교(tools/store/schools.mjs 에 더하면 �
   let m = S.build(base({ houses, snap: withSite(houses, true) }));
   eq(m.schools.map((s) => [s.id, s.state]), [['jeongmun', 'ok'], ['baebong', 'ok'], ['pilotschool', 'ok'], ['pilotclass', 'ok']], '시범학교 두 곳까지 네 학교, 모두 정상');
   eq([m.counts.bad, m.counts.unknown, m.mixCount], [0, 0, 0], '고장·확인 못 함·섞임 없음');
-  eq(unit(m, 'store').readers, ['pilotschool', 'pilotclass'], '공동 창고에는 시범학교 두 곳이 이어짐');
+  eq(unit(m, 'store').readers, ['pilotschool', 'pilotclass'], '공동 창고에는 시범학교 두 곳이 이어짐'); eq([unit(m, 'store').real, unit(m, 'store').practice, unit(m, 'board').readers], [0, 2, ['jeongmun', 'baebong']], '연습용은 진짜 학교와 따로 셈 · 상황판 저장소에서 바로 열리는 곳은 정문·배봉초뿐');
+  eq(m.groups.map((x) => [x.real, x.practice, S.countText(x.real, x.practice)]), [[2, 0, '2곳'], [0, 1, '연습용 1곳'], [0, 1, '연습용 1곳']], '갈래마다 진짜 학교와 연습용을 나눠 셈');
   eq(S.explain(m, { kind: 'school', id: 'pilotclass', part: 'ring' }).now, '새 기능을 먼저 보는 시범 판이에요(12월 25일 14:33)', '쓰는 판 설명');
   const real = JSON.parse(JSON.stringify(houses[0])); Object.assign(real, { id: 'newone', name: '새로운학교', short: '새로운', practice: false, ring: 'now' }); Object.assign(real.p, { id: 'newone', storagePrefix: 'jm.sch.newone:' });
   let more = houses.concat([real]); m = S.build(base({ houses: more, snap: withSite(more, true) }));
@@ -123,6 +126,8 @@ section('주소로 연결한 학교: 목록에 생기면 구조도에 저절로'
   let m = B(N(3));
   eq([m.schools.length, m.counts.bad, m.counts.warn], [6, 0, 0], '지금 자리 2 + 시범 1 + 연결 3 = 6곳, 고장·주의 없음');
   eq(m.groups.map((x) => [x.id, x.members.length]), [['own', 2], ['school', 2], ['class', 2]], '갈래마다 저절로 나뉨');
+  eq(m.groups.map((x) => x.pages).slice(1), ['한 곳만 써요: 가짜0 · 연습용은 페이지가 따로예요', '한 페이지를 같이 써요: 가짜1·가짜2'], '누가 한 페이지를 같이 쓰는지 실제대로');
+  ok(/가짜1·가짜2 2곳이 한 페이지를 같이 쓰고/.test(S.explain(m, { kind: 'school', id: link(1).id }).meaning), '학교 설명에도 같은 페이지를 쓰는 학교가 나옴');
   eq(m.servers.filter((x) => x.shared).map((x) => [x.members.length, x.state]), [[5, 'ok']], '같이 쓰는 서버에 5곳(연습용은 안 셈)');
   eq(part(school(m, 'pilotschool'), 'server').state, 'ok', '연습용 서버 = 정상');
   eq([B([link(0, { reported: false })]).schools.find((x) => x.linked).waiting, B([link(0, { reported: false })]).schools.find((x) => x.linked).state], [true, 'ok'], '처음 설정 전 = 기다림(고장 아님)');
@@ -152,13 +157,13 @@ section('정문 승인값: 선생님이 합친 PR 만 저절로');
 
 section('학교 × 창고 연결 규칙(읽기만)');
 {
-  const U = units.units, alab = U[0], meal = U[1];
+  const U = units.units, alab = U[0], board = U[1], meal = { id: 'meal', linkedBy: [{ profile: 'trayPhotos.base', startsWith: ['photos'], ifMissing: 'linked', feature: 'tray' }] };
   const L = (p, u) => S.linkOf(p, u).link;
   eq([L(null, alab), L({}, alab), L({ servers: { galleryBase: '' } }, alab), L({ servers: { galleryBase: 'https://viceom81.github.io/jm-gallery' } }, alab), L({ servers: { galleryBase: 'https://other.example/x/' } }, alab)], ['unknown', 'unknown', 'none', 'linked', 'none'], '에이랩: 프로필 없음/칸 없음=확인 못 함, 빈 값·다른 주소=연결 안 함, 같은 주소(끝 / 무시)=연결됨');
   eq([L({ trayPhotos: { base: 'photos_x/' } }, meal), L({ trayPhotos: { base: 'tray/x/' } }, meal), L({}, meal)], ['linked', 'none', 'linked'], '급식 사진: startsWith 규칙 · 칸이 없으면 공용 photos/ 를 써서 연결(ifMissing)');
   eq([L({ features: { tray: false } }, meal), L({ features: { tray: true } }, meal)], ['none', 'linked'], '급식 사진: 급식판(tray)을 끈 학교는 칸이 없어도 연결 안 함');
   const realJ = rj('weather/schools/jeongmun.json'), realB = rj('weather/schools/baebong.json');
-  eq([L(realJ, alab), L(realJ, meal), L(realB, alab), L(realB, meal)], ['linked', 'linked', 'linked', 'linked'], '실제 프로필: 정문·배봉초 모두 에이랩·급식 사진에 연결(정문 파일은 고치지 않음)');
+  eq([L(realJ, alab), L(realJ, board), L(realB, alab), L(realB, board), L({ model: 'class' }, board), L({ model: 'school' }, board)], ['linked', 'linked', 'linked', 'linked', 'none', 'none'], '실제 프로필: 정문·배봉초는 에이랩·상황판 저장소에 연결, 공동 창고를 쓰는 학교는 상황판 저장소에 바로 연결 안 함');
   const um = H.unitRows(units, { units: [{ id: 'alab', siteOk: null }] }, { alab: true });
   eq(um[0].siteState, 'ok', '허브가 직접 열어 본 사이트 응답(같은 사이트)이 점검 자료의 「확인 못 함」보다 먼저');
   eq([L({ packs: ['alab'] }, alab), L({ packs: ['alab'] }, meal), L({ packs: [], servers: { galleryBase: alab.site } }, alab)], ['linked', 'none', 'none'], 'packs 가 있으면 packs 가 우선');
@@ -171,10 +176,10 @@ section('창고별로 따로: 한 창고가 고장 나도 다른 칸은 정상')
   const e = JSON.parse(JSON.stringify(entries0)); e.push({ id: 'c3', name: '세번째', short: '셋', p: Object.assign(JSON.parse(JSON.stringify(entries0[1].p)), { id: 'c3', storagePrefix: 'jm.sch.c3:', msgboxSchool: 'c3', manifest: 'schools/c3/manifest.webmanifest', servers: { msgApiUrl: 'https://script.google.com/macros/s/AKfycbxyzxyzxyzxyz/exec', galleryBase: '' }, trayPhotos: { base: 'photos_c3/' } }), err: '' });
   const mf = Object.assign({}, manifests0, { c3: { state: 'ok', start_url: './?school=c3', id: './?school=c3' } });
   const m = S.build(base({ entries: e, snap: su, manifests: mf }));
-  eq([unit(m, 'alab').state, unit(m, 'meal-photos').state], ['bad', 'ok'], '에이랩만 고장');
+  eq([unit(m, 'alab').state, unit(m, 'board').state], ['bad', 'ok'], '에이랩만 고장');
   eq([school(m, 'jeongmun').links.alab.state, school(m, 'baebong').links.alab.state], ['bad', 'bad'], '에이랩에 연결된 학교의 선은 고장');
   eq(school(m, 'c3').links.alab.link, 'none', '에이랩에 연결 안 한 학교(c3)는 선 없음'); eq(school(m, 'c3').links.alab.state, null, '… 상태도 없음');
-  eq([school(m, 'c3').state, school(m, 'c3').links['meal-photos'].state, school(m, 'baebong').links['meal-photos'].state], ['ok', 'ok', 'ok'], '급식 선·연결 안 한 학교는 정상으로 남음');
+  eq([school(m, 'c3').state, school(m, 'c3').links.board.state, school(m, 'baebong').links.board.state], ['ok', 'ok', 'ok'], '상황판 저장소 선·연결 안 한 학교는 정상으로 남음');
   eq([school(m, 'jeongmun').state, school(m, 'baebong').state], ['ok', 'ok'], '학교 칸 자체는 정상(문제는 창고 칸·선에서 한 번만 셈)'); eq([m.counts.bad, m.problems.filter((p) => p.state === 'bad').map((p) => p.id)], [1, ['alab']], '고장은 창고 1곳으로만 셈');
   eq(m.problems[0].state, 'bad', '문제 목록은 고장이 맨 앞'); ok(m.problems.some((p) => p.kind === 'unit' && p.id === 'alab'), '문제 목록에 에이랩');
   eq(unit(m, 'alab').readers, ['jeongmun', 'baebong'], '창고가 아는 연결 학교');
@@ -209,7 +214,7 @@ section('학교 3곳 · 100곳(성능·정렬·필터·검색)');
   ok(m.schools.every((s) => Object.keys(s.links).length === 3), '모든 학교가 창고 칸마다 연결 정보를 가짐');
   ok(m.counts.bad >= 4 && m.problems.length >= 4, '요약 고장 ' + m.counts.bad + ' · 문제 목록 ' + m.problems.length);
   // 창고 20개
-  const ud = { units: units.units.slice() }; for (let i = 0; i < 17; i++) ud.units.push({ id: 'w' + i, name: '창고' + i, repo: 'x/w' + i, site: 'https://x.example/w' + i + '/', status: i % 5 === 0 ? 'planned' : 'live', paths: [], linkedBy: [{ profile: 'servers.galleryBase', sameAs: 'site' }] });
+  const ud = { units: units.units.slice() }; for (let i = 0; i < 17; i++) ud.units.push({ id: 'w' + i, name: '창고' + i, repo: 'x/w' + i, site: 'https://x.example/w' + i + '/', status: 'live', paths: [], linkedBy: [{ profile: 'servers.galleryBase', sameAs: 'site' }] });
   const t1 = Date.now(); const m2 = S.build(base({ entries: f.es, manifests: f.mf, unitsDoc: ud })); ok(Date.now() - t1 < 800, '학교 100 × 창고 20 계산 ' + (Date.now() - t1) + 'ms'); eq(m2.units.length, 20, '창고 20개');
   eq(m2.linkCount.linked + m2.linkCount.none + m2.linkCount.unknown, 2000, '연결표 칸 2000개');
   // 서로 같은 서버 100곳 공유 → 서버 칸 1개, 한도를 넘어 고장
@@ -219,8 +224,8 @@ section('학교 3곳 · 100곳(성능·정렬·필터·검색)');
 section('빈 자료 · 오프라인');
 {
   let m = S.build({ entries: [], defaultId: 'jeongmun', snap: null, approved: null, live: {}, cfg: null, manifests: {}, sharedUrl: '', unitsDoc: null, net: {}, effFn: C.effectiveFeatures, jmIds: jm, now: NOW });
-  eq([m.schools.length, m.units.length, m.servers.length], [0, 0, 0], '빈 자료에서도 안 죽음'); ok(m.counts.plan === 1 && m.rule.state === 'unknown' && m.repo.state === 'unknown', '남는 칸: 반영 신호(준비 중) · 시험/용량(확인 못 함)');
-  ok(typeof S.summaryText(m.counts) === 'string', '요약줄 글'); eq(S.explain(m, { kind: 'lab', id: 'lab' }).state, 'plan', '설명도 나옴');
+  eq([m.schools.length, m.units.length, m.servers.length], [0, 0, 0], '빈 자료에서도 안 죽음'); ok(m.counts.plan === 0 && m.rule.state === 'unknown' && m.repo.state === 'unknown', '남는 칸: 시험/용량(확인 못 함). 없는 「새 기능 보내기」는 세지 않음');
+  ok(typeof S.summaryText(m.counts) === 'string', '요약줄 글'); eq(S.explain(m, { kind: 'lab', id: 'lab' }), null, '없는 칸은 설명도 없음');
   const off = entries0.map((e) => ({ id: e.id, name: e.name, short: e.short, p: null, err: 'net' }));
   m = S.build(base({ entries: off, snap: null, approved: null, live: {}, manifests: {}, net: { approved: false } }));
   ok(m.schools.every((s) => s.state === 'unknown'), '오프라인: 학교 전부 확인 못 함'); ok(m.units.every((u) => u.state === 'unknown'), '오프라인: 창고 전부 확인 못 함'); eq(m.counts.bad, 0, '오프라인이라고 고장으로 세지 않음');
@@ -235,10 +240,12 @@ section('쉬운 말 설명: 무슨 뜻 · 지금 문제 · 할 일');
 {
   const su = JSON.parse(JSON.stringify(snapOk)); su.units[0].siteOk = false;
   const m = S.build(base({ snap: su }));
-  const sels = [{ kind: 'school', id: 'baebong' }, { kind: 'school', id: 'baebong', part: 'server' }, { kind: 'school', id: 'baebong', part: 'link:alab' }, { kind: 'school', id: 'jeongmun', part: 'link:meal-photos' }, { kind: 'school', id: 'jeongmun', part: 'hash' }, { kind: 'unit', id: 'alab' }, { kind: 'unit', id: 'alab', part: 'site' }, { kind: 'server', id: m.servers[0].id }, { kind: 'rule', id: 'rule' }, { kind: 'repo', id: 'repo' }, { kind: 'lab', id: 'lab' }];
+  const sels = [{ kind: 'school', id: 'baebong' }, { kind: 'school', id: 'baebong', part: 'server' }, { kind: 'school', id: 'baebong', part: 'link:alab' }, { kind: 'school', id: 'jeongmun', part: 'link:board' }, { kind: 'school', id: 'jeongmun', part: 'hash' }, { kind: 'unit', id: 'alab' }, { kind: 'unit', id: 'alab', part: 'site' }, { kind: 'server', id: m.servers[0].id }, { kind: 'rule', id: 'rule' }, { kind: 'repo', id: 'repo' }, { kind: 'lab', id: 'lab' }];
   sels.forEach((s) => { const x = S.explain(m, s); ok(x && x.title && x.meaning.length > 10 && x.now.length > 3 && x.todo.length > 3, '설명 3칸 모두 있음: ' + JSON.stringify(s)); });
   const x = S.explain(m, { kind: 'school', id: 'baebong', part: 'link:alab' }); ok(x.state === 'bad' && /고장/.test(x.now) && /다른 창고/.test(x.now), '고장 선 설명: ' + x.now);
   const all = sels.map((s) => JSON.stringify(S.explain(m, s))).join(' '); ok(!/(JSON|SHA|CSP|manifest|storagePrefix|msgboxSchool|API|CORS)/.test(all.replace(/manifest\.webmanifest/g, '')), '전문용어(JSON·SHA·API·storagePrefix …) 없음');
+  const screens = ['js/structure.js', 'js/structure-view.js', 'js/health-view.js', 'js/app.js', 'js/health.js'].map((f) => fs.readFileSync(path.join(HUB, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, '')).join('\n') + JSON.stringify(units.units);
+  eq(['준비 중', '아직 만들지 않', '아직 안 만들', '나눌 것', '후보', '섞일 길이 없', '지금 자리', '급식 사진 보관'].filter((w) => screens.includes(w)), [], '화면 글에 계획이나 실제와 다른 말이 없음');
 }
 
 section('정적 점검: 읽기 전용 · 외부 요청 없음 · CSP 그대로 · 비밀 없음 · 매핑표');

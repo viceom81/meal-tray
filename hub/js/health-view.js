@@ -191,23 +191,23 @@
       var part = function (k) { return s.parts.filter(function (p) { return p.key === k; })[0]; }, su = part('setup'), rg = part('ring'), sv = part('server'), b = bytes[s.id], why = s.parts.filter(function (p) { return p.state === s.state; }).map(function (p) { return p.label; }).join(', ');
       return '<tr id="hs-s-' + esc(s.id) + '" class="st-' + s.state + '"><th scope="row" class="dcr"><a href="' + (s.house ? '#/new' : '#/s/' + esc(s.id)) + '"><b>' + esc(s.name) + '</b></a></th><td>' + chip(s.state) + (s.state === 'ok' ? '' : '<small>' + esc(why) + '</small>') + '</td>' +
         '<td>' + esc(GN[s.group]) + (s.practice ? '<small>연습용</small>' : '') + '</td><td>' + (su ? (su.state === 'ok' ? '저장함' : '기다리는 중') : '<small>따로 없음</small>') + '</td>' +
-        '<td>' + (rg ? (/시범/.test(rg.now) ? '시범 판' : '모두 쓰는 판') + '<small>' + esc(sr && s.house ? lastTxt(/시범/.test(rg.now) ? sr.nextAt : sr.nowAt) : '') + '</small>' : '지금 자리<small>' + esc(lastTxt(s.lastCommit)) + (b && b.bytes != null ? ' · ' + esc(H.fmtBytes(b.bytes)) : '') + '</small>') + '</td>' +
+        '<td>' + (rg ? (/시범/.test(rg.now) ? '시범 판' : '모두 쓰는 판') + '<small>' + esc(sr && s.house ? lastTxt(/시범/.test(rg.now) ? sr.nextAt : sr.nowAt) : '') + '</small>' : '깃허브 판<small>' + esc(lastTxt(s.lastCommit)) + (b && b.bytes != null ? ' · ' + esc(H.fmtBytes(b.bytes)) : '') + '</small>') + '</td>' +
         '<td>' + ({ shared: '같이 씀', own: '전용', mock: '연습용', none: '없음' }[sv && sv.mode] || '확인 못 함') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
   }
   function viewUnits(m) {
     var rows = m.units.map(function (u) {
-      return '<article class="srow"><div class="sr-h">' + dotFor(u.status) + '<b>' + esc(u.name) + '</b> <code>' + esc(u.id) + '</code> ' + chip(u.status, u.statusKey === 'planned' ? '계획' : u.status === 'ok' ? '정상' : u.status === 'warn' ? '사이트 응답 없음' : '확인 못 함') + '</div>' +
-        '<dl class="sr-d"><div><dt>저장소</dt><dd>' + (u.repo ? '<code>' + esc(u.repo) + '</code>' : '<small>아직 없음(' + esc(u.statusLabel) + ')</small>') + '</dd></div>' +
+      return '<article class="srow"><div class="sr-h">' + dotFor(u.status) + '<b>' + esc(u.name) + '</b> <code>' + esc(u.id) + '</code> ' + chip(u.status, u.status === 'ok' ? '정상' : u.status === 'warn' ? '사이트 응답 없음' : '확인 못 함') + '</div>' +
+        '<dl class="sr-d"><div><dt>저장소</dt><dd>' + (u.repo ? '<code>' + esc(u.repo) + '</code>' : '<small>따로 없음</small>') + '</dd></div>' +
         '<div><dt>사이트 주소</dt><dd>' + (u.site ? esc(u.site.replace(/^https:\/\//, '')) + '<small>' + (u.siteState === 'ok' ? '응답 정상' : u.siteState === 'fail' ? '응답 없음' : '확인 못 함') + '</small>' : '<small>없음</small>') + '</dd></div>' +
         '<div><dt>크기</dt><dd>' + esc(H.fmtBytes(u.size)) + (u.sizeNote ? '<small>' + esc(u.sizeNote) + '</small>' : '') + '</dd></div>' +
         '<div><dt>상태</dt><dd>' + esc(u.statusLabel) + (u.note ? '<small>' + esc(u.note) + '</small>' : '') + '</dd></div></dl></article>';
     }).join('');
-    return '<h4>단위 ' + m.units.length + '개 <small>별도 저장소로 나눴거나 나눌 것(에이랩·급식 사진 등)</small></h4><div class="srows">' + (rows || '<div class="empty sm">' + (S.net.units ? '등록된 단위가 없어요.' : '단위 목록(data/units.json)을 읽지 못했어요(확인 못 함).') + '</div>') + '</div>' +
-      '<details class="how"><summary>단위를 더하는 방법</summary><p class="sub"><code>hub/data/units.json</code> 의 <code>units</code> 에 <code>{ "id", "name", "repo": "소유자/저장소", "site": "https://…", "status": "live|planned|shared", "paths": [이 저장소 안 폴더], "note" }</code> 한 줄을 더하고 커밋하면 이 목록에 나와요. 크기·사이트 응답은 정기 점검이 채워요.</p></details>';
+    return '<h4>지금 실제로 있는 곳 ' + m.units.length + '곳</h4><div class="srows">' + (rows || '<div class="empty sm">' + (S.net.units ? '등록된 곳이 없어요.' : '목록(data/units.json)을 읽지 못했어요(확인 못 함).') + '</div>') + '</div>' +
+      '<details class="how"><summary>새로 생긴 곳을 더하는 방법</summary><p class="sub"><code>hub/data/units.json</code> 의 <code>units</code> 에 <code>{ "id", "name", "repo": "소유자/저장소", "site": "https://…", "status": "live", "paths": [이 저장소 안 폴더], "note" }</code> 한 줄을 더하고 커밋하면 이 목록과 구조도에 나와요. 저장소나 주소가 실제로 생긴 뒤에 적어요(계획은 적어도 안 나와요). 크기·사이트 응답은 정기 점검이 채워요.</p></details>';
   }
   function html() {
-    var head = '<div class="page-head"><div><h2>🩺 종합 점검</h2><p class="sub">읽기 전용 · 학교·단위가 한계에 닿거나 서로 섞이기 전에 한눈에</p></div><div class="acts">' + (g.JMHubStructureView ? g.JMHubStructureView.switcher('list') : '') + '<button type="button" class="btn" data-hact="reload"' + (S.loading ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
+    var head = '<div class="page-head"><div><h2>🩺 종합 점검</h2><p class="sub">읽기 전용 · 학교·저장소가 한계에 닿거나 서로 섞이기 전에 한눈에</p></div><div class="acts">' + (g.JMHubStructureView ? g.JMHubStructureView.switcher('list') : '') + '<button type="button" class="btn" data-hact="reload"' + (S.loading ? ' disabled' : '') + '>↻ 다시 확인</button></div></div>';
     if (!S.started || (S.loading && !S.at)) return head + '<div class="empty"><span class="spin" aria-hidden="true"></span> 점검 자료를 읽는 중…</div>';
     var m = model(), snap = S.snap, age = snap ? H.ageDays(snap.generatedAt) : null, stale = S.cfg && S.cfg.staleDays || 10;
     var overall = H.worst([m.cap.status, H.worst(m.cl.items.map(function (i) { return i.status; })), H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), H.worst(m.units.map(function (u) { return u.status; }))]);
@@ -217,16 +217,17 @@
       : age != null && age > stale ? '<div class="banner warn" role="status"><b>점검 자료가 ' + age + '일 지났어요</b> — 정기 실행(GitHub Actions)이 멈췄을 수 있어요. 용량·시험 결과는 옛 값이에요.</div>' : '';
     var meta = snap ? '점검 자료 ' + esc(day(snap.generatedAt)) + (age ? ' (' + age + '일 전)' : ' (오늘)') + ' · 저장소 ' + esc((snap.source && snap.source.sha) || '?') : '점검 자료 없음';
     var n = m.schools.length + S.houses.length + links().length, isoSt = H.worst(m.cl.items.map(function (i) { return i.status; })), sm = g.JMHubStructure && g.JMHubStructure.build(g.JMHubHealthView.ctx()), schSt = sm && sm.schools.length ? H.worst(sm.schools.map(function (s) { return s.state; })) : 'unknown', cur = TAB || 'sch';
+    var np = sm ? sm.schools.filter(function (s) { return s.practice; }).length : 0, nTxt = sm ? g.JMHubStructure.countText(sm.schools.length - np, np) : n + '곳';
     var kp = function (icon, name, st, line) { return '<button type="button" class="kpi2 st-' + esc(st) + (cur === name[1] ? ' on' : '') + '" aria-pressed="' + (cur === name[1]) + '" data-hact="goto" data-to="' + esc(name[1]) + '"><span class="ki" aria-hidden="true">' + icon + '</span><b>' + esc(name[0]) + '</b>' + chip(st) + '<small>' + esc(line) + '</small></button>'; };
     var unitsSt = H.worst(m.units.map(function (u) { return u.status; }));
-    var kpis = '<nav class="kpis2" aria-label="점검 갈래 고르기">' + kp('🏫', ['학교', 'sch'], schSt, n + '곳') + kp('🧱', ['격리', 'iso'], isoSt, m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
+    var kpis = '<nav class="kpis2" aria-label="점검 갈래 고르기">' + kp('🏫', ['학교', 'sch'], schSt, nTxt) + kp('🧱', ['격리', 'iso'], isoSt, m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
       kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
-      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') + kp('🧩', ['자료 창고', 'unit'], unitsSt, m.units.length + '개') + '</nav>';
+      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') + kp('🧩', ['저장소·창고', 'unit'], unitsSt, m.units.length + '곳') + '</nav>';
     // 고른 갈래 하나만 펼쳐요(학교가 늘어도 화면이 길어지지 않게)
-    var body = cur === 'cap' ? viewCap(m) : cur === 'cf' ? viewDeploys(m) : cur === 'iso' ? viewIso(m) : cur === 'unit' ? sec('unit', '🧩 자료 창고', '저장소 · 주소 · 크기', unitsSt, viewUnits(m)) :
-      sec('sch', '🏫 학교 ' + n + '곳', '학교를 더하면 저절로 늘어요', schSt, schoolTable(m) || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>');
+    var body = cur === 'cap' ? viewCap(m) : cur === 'cf' ? viewDeploys(m) : cur === 'iso' ? viewIso(m) : cur === 'unit' ? sec('unit', '🧩 저장소·창고', '저장소 · 주소 · 크기', unitsSt, viewUnits(m)) :
+      sec('sch', '🏫 학교 ' + nTxt, '학교를 더하면 저절로 늘어요', schSt, schoolTable(m) || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>');
     return head + banner + '<p class="foot hmeta">전체 ' + chip(overall) + ' · ' + meta + ' · 화면 확인 ' + esc(new Date(S.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + '</p>' + kpis + body +
-      '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 반영 신호는 별도 단계예요. 자료 만드는 곳: <code>tools/hub-health/collect.mjs</code> · <code>.github/workflows/hub-health.yml</code></p>';
+      '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 자료 만드는 곳: <code>tools/hub-health/collect.mjs</code> · <code>.github/workflows/hub-health.yml</code></p>';
   }
 
   /* ───── 앱과 이어 붙이기 ───── */
