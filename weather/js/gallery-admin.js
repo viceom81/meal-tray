@@ -6,6 +6,8 @@
  * 하는 일(시안 art_src/gallery/screens/08_admin_approve):
  *   ① 승인 대기 목록 + 최근 처리  ② 격리된 sandbox iframe 미리보기(srcdoc, allow-same-origin 없음, CSP 앞에 붙임, 올린 파일은 이 화면의 주소·저장 자료에 닿지 못해요)
  *   ③ 자동 점검 결과(서버 점검 + 올린 기기 점검, 주의사항 이름별로 묶어 통과/주의/실패를 색+아이콘으로)  ④ 승인(GitHub 커밋은 서버가 해요)/반려(사유)  ⑤ 비공개·다시 공개·삭제
+ *   ※ 화면 짜임(2026-12-29): 왼쪽 목록은 하나(기다려요·전시 중·내렸어요 세 칸으로 나눠 같은 작품이 두 번 나오지 않아요) · 자주 안 쓰는 단추는 「더보기」 안 · 통과한 점검은 한 줄로 접어요 ·
+ *      열어 볼 파일이 없는 것(링크·이미 처리한 것)은 가운데 미리보기 칸을 없애고 넓게 보여 줘요.
  *   ⑥ 「주의사항 고치기」: 문구·한도 수정 → 서버가 형식을 검사하고 판번호를 올려 보관(막기 점검·꼭 확인 항목은 지울 수 없어요)
  * 프로그램 고치기(2026-12-05): 글·코드·숨기기·삭제 화면은 js/gallery-manage.js(JMGalleryManage) — JMGalleryAdmin.openManage(id?) 로 열려요(처음 눌렀을 때 스크립트·css/gallery-manage.css 를 불러와요).
  * 열기: JMGalleryAdmin.open()  ·  관리 화면(하단 바 「관리」) 「갤러리」 탭의 단추  ·  window.JMGallery(갤러리 창)가 있으면 「갤러리 열기」 단추가 그것을 열어요.
@@ -24,7 +26,7 @@
   var SANDBOX = 'allow-scripts allow-modals';
   var CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; frame-src 'none'; base-uri 'none'";
   var D = { ov: null, shown: false, tab: 'wait', wait: [], done: [], rules: null, rev: '', sel: '', body: {}, bodyBusy: '', busy: false, needPin: false, msg: '', msgKind: '', loaded: false,
-    st: 'idle', stAt: 0, pii: {}, scan: {}, sheet: false, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
+    st: 'idle', stAt: 0, pii: {}, scan: {}, box: '', follow: '', menu: false, fold: {}, rejecting: false, reason: '', human: {}, gh: { token: true, repo: '' }, edit: null, reconsent: true, pollT: 0, tabApi: null, srvErr: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function on() { if (MOCK) return true; try { return !!(global.JMAdminMode && JMAdminMode.on()); } catch (e) { return false; } }
@@ -97,7 +99,7 @@
       D.rev = j.rev; D.wait = normRows(j.wait); D.done = normRows(j.done); D.gh = j.gh || D.gh;
       if (j.rules && D.rules && j.rules.version !== D.rules.version) D.rules = null;
       emit();
-      if (!D.sel || !findRow(D.sel)) D.sel = D.wait[0] ? D.wait[0].id : (D.done[0] ? D.done[0].id : '');
+      settle();
       paint(true); loadBody(D.sel);
       tabPaint();
     }, function (e) {
@@ -135,6 +137,23 @@
   }
   function findRow(id) { var a = D.wait.concat(D.done); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function cur() { return findRow(D.sel); }
+  /* 목록 칸: 기다려요(대기) · 전시 중(게시) · 내렸어요(비공개·반려·보관). 한 작품은 한 칸에만 있어요. */
+  var BOXES = [['wait', '기다려요'], ['live', '전시 중'], ['off', '내렸어요']];
+  function boxOf(r) { return r.status === '대기' ? 'wait' : r.status === '게시' ? 'live' : 'off'; }
+  function rowsIn(b) { return b === 'wait' ? D.wait : D.done.filter(function (r) { return boxOf(r) === b; }); }
+  /** 목록을 새로 받은 뒤 어느 칸·어느 작품을 보여 줄지 정해요. 방금 처리한 작품(D.follow)은 옮겨 간 칸까지 따라가서 바로 되돌릴 수 있게 해요(대기가 남아 있으면 다음 것을 보여 줘요). */
+  function settle() {
+    var f = D.follow && findRow(D.follow), r = cur(); D.follow = '';
+    if (f && !(D.box === 'wait' && D.wait.length)) { D.sel = f.id; D.box = boxOf(f); return; }
+    if (!D.box) D.box = D.wait.length ? 'wait' : 'live';
+    if (!r || boxOf(r) !== D.box) { var a = rowsIn(D.box); D.sel = a[0] ? a[0].id : ''; }
+  }
+  /** 가운데 미리보기 칸이 필요 없는 작품: 링크, 그리고 파일을 이미 치운(처리한) 것 */
+  function noPreview(r) { if (!r || isLinkRow(r)) return true; var b = D.body[r.id]; return b ? !!b.gone : r.status !== '대기'; }
+  function liveUrl(r) { // 전시 중인 작품을 여는 주소: 에이랩 단독 페이지(격리 창으로 열려요)
+    if (r.status !== '게시' || !SELF) return '';
+    var u = new URL(sib('../gallery/')); u.search = '?app=' + encodeURIComponent(r.id); return u.href;
+  }
 
   /* ───── 미리보기(격리) ───── */
   function b64text(b64) {
@@ -190,18 +209,23 @@
     var box = D.ov && D.ov.querySelector('#gaPv'); if (!box) return;
     var r = cur(), b = r && D.body[r.id], key = r ? r.id + '|' + (b ? (b.html ? 'h' : b.link ? 'l' : b.gone ? 'g' : 'e') : D.bodyBusy === r.id ? 'w' : '-') : 'none';
     if (box._k === key) return; box._k = key;
-    var bar = '<div class="ga-pvbar"><span>👁 미리보기</span><i>격리됨 sandbox</i><span>학교 정보 접근 없음 · 외부 연결 없음</span>' + (b && b.html ? '<button type="button" data-ga="restart">처음부터 다시</button>' : '') + '</div>';
-    if (!r) { box.innerHTML = bar + '<div class="ga-note">왼쪽에서 프로그램을 골라 주세요.</div>'; return; }
+    var bar = '<div class="ga-pvbar"><span>미리보기</span><small>학교 정보·바깥 인터넷에 닿지 않는 안전한 칸이에요</small>' + (b && b.html ? '<button type="button" class="ga-btn sm" data-ga="restart">처음부터 다시</button>' : '') + '</div>';
+    if (!r) { box.innerHTML = ''; return; }
+    if (!b && r.status !== '대기' && !isLinkRow(r)) { box.innerHTML = ''; return; }
     if (!b) { box.innerHTML = bar + '<div class="ga-note">불러오는 중…</div>'; return; }
     if (b.err) { box.innerHTML = bar + '<div class="ga-note">' + esc(b.err) + '</div>'; return; }
     if (b.link) { // 링크 작품: 이 안에서는 열지 않고 주소 글과 「새 탭으로 열어 보기」만
       var okU = linkUrlOk(b.url);
-      box.innerHTML = '<div class="ga-pvbar"><span>🔗 링크 작품</span><i>이 화면 안에서는 열지 않아요</i><span>바깥 사이트로 이동해요(새 탭)</span></div>' +
-        '<div class="ga-note"><b>' + esc(linkHost(b.url) || '주소 없음') + '</b>' + (b.compat ? '<br><small>서버가 옛 판일 때 올라온 링크예요. 안내 카드(html) 본문은 열지 않아요.</small>' : '') + '<br><span style="word-break:break-all;font-size:.8em">' + esc(b.url) + '</span><br><br>' +
-        (okU ? '<a class="ga-btn blue" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">↗ 새 탭으로 열어 보기</a>' : '<span style="color:#B71C1C">⚠ 주소가 규칙에 맞지 않아요. 반려해 주세요.</span>') + '<br><small>열어 본 뒤 개인정보·로그인·결제 요구가 없는지, 설명과 맞는지 확인해 주세요.</small></div>';
+      box.innerHTML = '<div class="ga-open"><div><b>' + esc(linkHost(b.url) || '주소 없음') + '</b><span class="ga-url">' + esc(b.url) + '</span></div>' +
+        (okU ? '<a class="ga-btn blue" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">새 탭으로 열어 보기 ↗</a>' : '<span class="ga-bad">주소가 규칙에 맞지 않아요. ' + (r.status === '대기' ? '반려해 주세요.' : '전시를 내려 주세요.') + '</span>') + '</div>' +
+        (r.status === '대기' ? '<p class="ga-hint">바깥 사이트라서 이 화면 안에서는 열지 않아요. 열어 본 뒤 개인정보·로그인·결제를 묻지 않는지 확인해 주세요.' + (b.compat ? ' 서버가 옛 판일 때 올라온 링크예요. 안내 카드(html) 본문은 열지 않아요.' : '') + '</p>' : '');
       return;
     }
-    if (b.gone) { box.innerHTML = bar + '<div class="ga-note">' + (r.status === '게시' || r.status === '비공개' ? '이미 갤러리에 올라간 프로그램이에요.<br>갤러리에서 열어 볼 수 있어요.' : '파일 자료는 처리된 뒤에 지워요.') + '</div>'; return; }
+    if (b.gone) {
+      var lu = liveUrl(r);
+      box.innerHTML = lu ? '<div class="ga-open"><div><b>에이랩에 전시하고 있어요</b><span>에이랩 화면에서 그대로 열어 볼 수 있어요.</span></div><a class="ga-btn blue" href="' + esc(lu) + '" target="_blank" rel="noopener noreferrer">새 탭으로 열어 보기 ↗</a></div>' : r.status === '대기' ? '<div class="ga-note">올라온 파일을 찾지 못했어요.</div>' : '';
+      return;
+    }
     box.innerHTML = bar;
     var fr = document.createElement('iframe');
     fr.className = 'ga-fr'; fr.title = '프로그램 미리보기(격리됨)';
@@ -320,32 +344,37 @@
     if (!stg || !stg.contains(host)) o.classList.add('ga-fit'); // 전자칠판(1920×1080 무대) 밖(폰 앱·일반 창)에서는 화면 가득 한 화면 배치(.ga-fit)
     host.appendChild(o);
     o.addEventListener('click', onClick); o.addEventListener('input', onInput);
-    o.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('ga-donebox')) D.doneOpen = e.target.open; }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && D.shown && !D.busy) close(); });
+    o.addEventListener('toggle', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-fold'); if (k) D.fold[k] = e.target.open; }, true);
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !D.shown || D.busy || (global.JMGalleryManage && JMGalleryManage.isOpen())) return; if (D.menu) { setMenu(false); return; } close(); });
     D.ov = o; return o;
   }
   function frame() {
     var masc = esc((global.JMBoard && JMBoard.bubbleImg && JMBoard.bubbleImg()) || V('img/mascot/mascot_idle.png'));
     return '<div class="ga-back"></div><div class="ga-panel" role="document">' +
-      '<div class="ga-top"><img class="ga-mas" src="' + masc + '" alt=""><span class="ga-ttl" id="gaTtl"></span><span class="ga-cnt" id="gaCnt"></span><span class="ga-sp"></span>' +
-      '<div class="ga-seg" role="tablist"><button type="button" data-ga="tab" data-t="wait" id="gaTabW">승인<span class="gx">하기</span></button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항<span class="gx"> 고치기</span></button></div>' +
-      '<button type="button" class="ga-btn sm blue" data-ga="manage" id="gaManage">✏️ 프로그램 고치기</button><button type="button" class="ga-btn sm blue" data-ga="gallery" id="gaOpenG">갤러리 열기</button>' +
-      '<button type="button" class="ga-btn sm blue" data-ga="reload" id="gaReload" aria-label="새로 고침">↻ 새로고침</button>' +
+      '<div class="ga-top"><button type="button" class="ga-btn ga-backbtn" data-ga="tab" data-t="wait" id="gaBackB">‹ 돌아가기</button><img class="ga-mas" src="' + masc + '" alt=""><span class="ga-ttl" id="gaTtl"></span><span class="ga-cnt" id="gaCnt"></span><span class="ga-sp"></span>' +
+      '<div class="ga-morewrap"><button type="button" class="ga-btn" data-ga="menu" id="gaMenuB" aria-haspopup="true" aria-expanded="false">더보기</button><div class="ga-menu" id="gaMenu" hidden>' +
+      '<button type="button" data-ga="manage" id="gaManage">모든 프로그램 고치기</button><button type="button" data-ga="tab" data-t="rules" id="gaTabR">주의사항 고치기</button>' +
+      '<button type="button" data-ga="gallery" id="gaOpenG">에이랩 열기</button><button type="button" data-ga="reload" id="gaReload">목록 새로 받기</button></div></div>' +
       '<button type="button" class="ga-x" data-ga="close" aria-label="닫기">✕</button></div>' +
       '<div class="ga-body" id="gaBody"></div></div>';
+  }
+  function setMenu(v) {
+    D.menu = !!v; var m = D.ov && D.ov.querySelector('#gaMenu'), b = D.ov && D.ov.querySelector('#gaMenuB');
+    if (m) m.hidden = !D.menu; if (b) b.setAttribute('aria-expanded', String(D.menu));
   }
   function paint(full) {
     var o = ensure();
     if (full || !o.firstChild) { o.innerHTML = frame(); }
-    var ttl = o.querySelector('#gaTtl'), cnt = o.querySelector('#gaCnt');
-    ttl.textContent = D.tab === 'rules' ? '관리자 · 주의사항' : '관리자 · 승인하기';
-    cnt.textContent = D.tab === 'rules' ? (D.rules ? '지금 판 ' + D.rules.version : '') : '대기 ' + D.wait.length + '건';
-    o.querySelector('#gaTabW').className = D.tab === 'wait' ? 'on' : ''; o.querySelector('#gaTabR').className = D.tab === 'rules' ? 'on' : '';
+    var rules = D.tab === 'rules', ttl = o.querySelector('#gaTtl'), cnt = o.querySelector('#gaCnt');
+    ttl.textContent = rules ? '주의사항 고치기' : '에이랩 관리';
+    cnt.textContent = rules ? (D.rules ? '지금 판 ' + D.rules.version : '') : '';
+    o.querySelector('#gaBackB').hidden = !rules; o.querySelector('.ga-morewrap').hidden = rules || D.needPin;
     var g = o.querySelector('#gaOpenG'); g.hidden = !(global.JMGallery && typeof JMGallery.open === 'function');
+    setMenu(D.menu);
     var body = o.querySelector('#gaBody'), k = D.tab + '|' + D.needPin + '|' + (D.srvErr ? 1 : 0);
-    body.classList.toggle('ga-b-wait', !D.needPin && D.tab === 'wait' && !D.srvErr);
-    if (full || body._k !== k) { body._k = k; body._sel = null; body.innerHTML = D.needPin ? pinHtml() : D.tab === 'rules' ? rulesHtml() : waitHtml(); body.querySelector('#gaPv') && (body.querySelector('#gaPv')._k = ''); }
-    if (!D.needPin && D.tab === 'wait') { paintLists(); paintRight(); paintPreview(); }
+    body.classList.toggle('ga-b-wait', !D.needPin && !rules && !D.srvErr);
+    if (full || body._k !== k) { body._k = k; body._sel = null; body.innerHTML = D.needPin ? pinHtml() : rules ? rulesHtml() : waitHtml(); body.querySelector('#gaPv') && (body.querySelector('#gaPv')._k = ''); }
+    if (!D.needPin && !rules) { paintLists(); paintRight(); paintPreview(); }
     msg(D.msg, D.msgKind);
   }
   function pinHtml() {
@@ -353,79 +382,93 @@
   }
   function waitHtml() {
     if (D.srvErr) return '<div class="ga-pin"><div>' + esc(D.srvErr) + '</div><button type="button" class="ga-btn blue" data-ga="reload">다시 불러오기</button></div>';
-    return '<div class="ga-col" id="gaLeft"></div><div class="ga-col"><div class="ga-pv" id="gaPv"></div></div><div class="ga-col" id="gaRight"></div>';
+    return '<div class="ga-left" id="gaLeft"></div><div class="ga-pv" id="gaPv"></div><div class="ga-right" id="gaRight"></div>';
   }
-  function itemHtml(r, done) {
-    var warn = (r.checks && r.checks.warn || []).length, blk = (r.checks && r.checks.block || []).length;
-    var sub = done ? esc(r.status) + ' · ' + md(r.byAt || r.at) : esc(r.name) + ' · ' + md(r.at) + ' · ' + (blk ? '점검 실패' : warn ? '점검 통과 ' + warn + '건 주의' : '점검 통과');
-    return '<button type="button" class="ga-qi' + (done ? ' done st-' + esc(r.status) : '') + (r.id === D.sel ? ' on' : '') + '" data-ga="pick" data-id="' + esc(r.id) + '"><b>' + (done && r.status === '게시' ? '✓ ' : done && r.status === '반려' ? '↩ ' : done && r.status === '비공개' ? '🔒 ' : '') + esc(r.title) + '</b><small>' + sub + '</small></button>';
+  function itemHtml(r) {
+    var bits = [], ck = r.checks || {}, rp = +r.reports || 0, w = boxOf(r) === 'wait';
+    if (isLinkRow(r)) bits.push('<i class="ga-tag">링크</i>');
+    if (w && (ck.block || []).length) bits.push('<i class="ga-tag no">막힘</i>'); else if (w && (ck.warn || []).length) bits.push('<i class="ga-tag wn">주의 ' + ck.warn.length + '</i>');
+    if (r.status === '반려' || r.status === '비공개' || r.status === '보관') bits.push('<i class="ga-tag">' + esc(r.status) + '</i>');
+    if (rp) bits.push('<i class="ga-tag no">신고 ' + rp + '건</i>');
+    return '<button type="button" class="ga-qi' + (r.id === D.sel ? ' on' : '') + '" data-ga="pick" data-id="' + esc(r.id) + '"' + (r.id === D.sel ? ' aria-current="true"' : '') + '><b>' + esc(r.title) + '</b><small>' + esc(r.name) + ' · ' + md(w ? r.at : (r.byAt || r.at)) + '</small>' + (bits.length ? '<span class="ga-tags">' + bits.join('') + '</span>' : '') + '</button>';
   }
+  var EMPTY = { wait: '기다리는 작품이 없어요.<br>새로 올라오면 여기에 나와요.', live: '전시 중인 작품이 없어요.', off: '내린 작품이 없어요.' };
   function paintLists() {
     var el = D.ov.querySelector('#gaLeft'); if (!el) return;
-    var recent = D.wait.concat(D.done).filter(isLinkRow).sort(function (x, y) { return String(y.at || '').localeCompare(String(x.at || '')); }).slice(0, 8);
-    var lk = '<details class="ga-donebox ga-linkbox"' + (recent.length ? ' open' : '') + '><summary class="ga-lab">🔗 최근 올라온 링크 <small>' + recent.length + '건 · 나중에 확인해요</small></summary><div class="ga-list">' + (recent.length ? recent.map(function (r) {
-      var rp = +r.reports || 0, st = r.status === '게시' ? '전시 중' : r.status === '대기' ? '아직 전시 전(서버가 즉시 공개를 모르는 판이면 승인해야 전시돼요)' : esc(r.status);
-      return '<div class="ga-qi done"><button type="button" class="ga-linkpick" data-ga="pick" data-id="' + esc(r.id) + '" style="all:unset;cursor:pointer;display:block;width:100%"><b>🔗 ' + esc(r.title) + (r.compat ? ' <small>(호환)</small>' : '') + '</b><small style="display:block;white-space:normal">' + esc(linkHost(r.url)) + ' · ' + st + (rp ? ' · ⚑ 신고 ' + rp + '건' : '') + '</small></button>' +
-        (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="linkdown" data-id="' + esc(r.id) + '"' + (D.busy ? ' disabled' : '') + '>⬇ 내리기</button>' : '') + '</div>';
-    }).join('') : '<div class="ga-empty">아직 올라온 링크가 없어요.</div>') + '</div></details>';
-    var h = lk + '<div class="ga-lab">승인을 기다리는 것 <small>' + D.wait.length + '건</small></div><div class="ga-list ga-waitlist">' + (D.wait.length ? D.wait.map(function (r) { return itemHtml(r, false); }).join('') : '<div class="ga-empty">기다리는 프로그램이 없어요. 새로 올라오면 여기에 나와요.</div>') + '</div>' +
-      '<details class="ga-donebox"' + ((D.doneOpen == null ? !D.ov.classList.contains('ga-fit') : D.doneOpen) ? ' open' : '') + '><summary class="ga-lab">최근 처리 <small>' + D.done.length + '건</small></summary><div class="ga-list">' + (D.done.length ? D.done.map(function (r) { return itemHtml(r, true); }).join('') : '<div class="ga-empty">아직 처리한 것이 없어요.</div>') + '</div></details>';
-    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    var a = rowsIn(D.box);
+    var h = '<div class="ga-seg" role="group" aria-label="작품 나눠 보기">' + BOXES.map(function (b) { var n = rowsIn(b[0]).length, on = D.box === b[0]; return '<button type="button" data-ga="box" data-b="' + b[0] + '" class="' + (on ? 'on' : '') + (b[0] === 'wait' && n ? ' hot' : '') + '" aria-pressed="' + on + '">' + b[1] + ' <i>' + n + '</i></button>'; }).join('') + '</div>' +
+      '<div class="ga-list">' + (!D.loaded ? '<div class="ga-empty">불러오는 중…</div>' : a.length ? a.map(itemHtml).join('') : '<div class="ga-empty">' + (EMPTY[D.box] || '') + '</div>') +
+      (D.box !== 'wait' && D.done.length >= 40 ? '<div class="ga-empty">최근에 처리한 40개까지 보여요. 더 오래된 작품은 「더보기 → 모든 프로그램 고치기」에 있어요.</div>' : '') + '</div>';
+    if (el._h !== h) { var l0 = el.querySelector('.ga-list'), st = l0 && el._b === D.box ? l0.scrollTop : 0; el._h = h; el._b = D.box; el.innerHTML = h; el.querySelector('.ga-list').scrollTop = st; }
   }
+  function subjText(k) { var C = global.JMGalleryCore; return C && C.subjName ? C.subjName(k) : /^[a-z_]+$/.test(k) ? '' : k; } // 과목 이름표(영어 열쇠)는 우리말로, 모르면 안 보여 줘요
   function infoHtml(r) {
     var b = D.body[r.id], th = b && b.thumb ? '<img src="data:image/' + (b.ext === 'jpg' ? 'jpeg' : esc(b.ext || 'jpeg')) + ';base64,' + esc(b.thumb) + '" alt="대표 그림">' : '';
-    var tags = [].concat(r.subjects || [], r.grades || [], r.level || [], r.tags || []).map(esc).join(' · ');
-    return '<div class="ga-info">' + th + '<div><b>' + esc(r.title) + '</b><span>' + esc(r.desc) + '</span><span>' + esc(r.name) + (r.showName ? '' : '(이름 숨김 요청)') + ' · ' + hm(r.at) + (isLinkRow(r) ? '' : ' · ' + kb(r.bytes)) + (tags ? ' · ' + tags : '') + (/^preset:/.test(r.thumb) ? ' · 대표 그림: 기본 그림(' + esc(r.thumb.slice(7)) + ')' : '') + '</span>' + (r.how ? '<span>사용법: ' + esc(String(r.how).replace(/\n+/g, ' / ')) + '</span>' : '') + (isLinkRow(r) ? '<span>🔗 링크: ' + esc(r.url || '') + '</span>' : '') + '<span>출처: ' + (esc(r.sources) || '(적지 않았어요)') + '</span>' + (r.video && r.video.url ? '<span>🎬 사용법 영상: ' + esc((r.video.title || '') + ' ' + r.video.url) + '</span>' : '') + (r.manual && r.manual.url ? '<span>📄 설명서: ' + esc((r.manual.title || '') + ' ' + r.manual.url) + '</span>' : '') + '</div></div>';
+    var tags = [].concat((r.subjects || []).map(subjText).filter(Boolean), r.grades || [], r.level || [], r.tags || []).map(esc).join(' · ');
+    var w = r.status === '대기', more = [];
+    function row(k, v) { more.push('<dt>' + k + '</dt><dd>' + v + '</dd>'); }
+    row('출처', esc(r.sources) || '적지 않았어요');
+    if (tags) row('분류', tags);
+    if (r.how) row('사용법', esc(String(r.how).replace(/\n+/g, ' / ')));
+    if (r.video && r.video.url) row('사용법 영상', esc((r.video.title || '') + ' ' + r.video.url));
+    if (r.manual && r.manual.url) row('설명서', esc((r.manual.title || '') + ' ' + r.manual.url));
+    if (/^preset:/.test(r.thumb)) row('대표 그림', '기본 그림(' + esc(r.thumb.slice(7)) + ')');
+    if (!isLinkRow(r)) row('크기', kb(r.bytes));
+    if (r.commit) row('GitHub 기록', esc(r.commit));
+    var dl = '<dl class="ga-dl">' + more.join('') + '</dl>';
+    return '<div class="ga-info">' + th + '<div><h2>' + esc(r.title) + '</h2><p>' + esc(r.desc) + '</p><small>' + esc(r.name) + (r.showName ? '' : ' (이름 숨김 요청)') + ' · ' + hm(r.at) + '에 올림</small></div></div>' + (w ? dl : fold('info', '자세한 정보', dl));
   }
+  function fold(k, label, inner) { return '<details class="ga-fold" data-fold="' + k + '"' + (D.fold[k] ? ' open' : '') + '><summary>' + label + '</summary>' + inner + '</details>'; }
   function paintInfo() { var el = D.ov && D.ov.querySelector('#gaInfo'), r = cur(); if (el && r) el.innerHTML = infoHtml(r); }
+  function crHtml(x) { return '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; }
+  /** 자동 점검: 살펴볼 것만 펼치고, 통과한 것은 한 줄로 접어요. 이미 처리한 작품은 모두 한 줄로. */
+  function checksHtml(r) {
+    var all = rowsFor(r), ok = all.filter(function (x) { return x.c === 'ok'; }), bad = all.filter(function (x) { return x.c !== 'ok'; }), join = function (a) { return '<div class="ga-res">' + a.map(crHtml).join('') + '</div>'; };
+    if (r.status !== '대기') return fold('ok', bad.length ? '자동 점검 · 살펴볼 것 ' + bad.length + '가지' : '<span class="ga-okt">✓ 자동 점검 ' + ok.length + '가지 모두 통과</span>', join(bad.concat(ok)));
+    return (bad.length ? join(bad) : '') + (ok.length ? fold('ok', '<span class="ga-okt">✓ 자동 점검 ' + ok.length + '가지 통과</span>', join(ok)) : '');
+  }
+  var PRIV = 'R-priv'; // 「개인정보」 직접 확인은 아래 「학생 이름·얼굴·연락처」 확인과 같은 뜻이라 한 칸으로 묶어요
+  function boxBtn(on, attrs, t, s) { return '<button type="button" class="ga-hum' + (on ? ' on' : '') + '" ' + attrs + ' aria-pressed="' + !!on + '"><span class="bx">' + (on ? '✓' : '') + '</span><span>' + t + (s ? '<small>' + s + '</small>' : '') + '</span></button>'; }
   function paintRight() {
     var el = D.ov.querySelector('#gaRight'); if (!el) return;
-    var r = cur(), h = '';
-    if (!r) { h = '<div class="ga-empty">처리할 프로그램을 ' + (D.ov.classList.contains('ga-fit') ? '위' : '왼') + '쪽에서 골라 주세요.</div>'; }
+    var r = cur(), h = '', off = D.busy ? ' disabled' : '', MSG = '<div class="ga-msg" id="gaMsg" role="status" aria-live="polite"></div>';
+    D.ov.querySelector('#gaBody').classList.toggle('ga-nopv', noPreview(r));
+    D.ov.querySelector('#gaBody').classList.toggle('ga-none', !r);
+    if (!r) h = D.loaded ? '<div class="ga-blank"><b>' + (D.box === 'wait' ? '모두 확인했어요' : '고른 작품이 없어요') + '</b>' + MSG + '</div>' : '';
     else {
       var isWait = r.status === '대기', sc = isWait ? scanOf(r) : null;
-      // ① 정보 줄 ② 「확인할 곳」 시트(점검 결과·직접 확인) ③ 아래 고정 작업줄. 전자칠판(무대)에서는 세 덩어리가 풀려서(display: contents) 예전처럼 한 줄로 이어져요.
-      h += '<div class="ga-r-info"><div id="gaInfo">' + infoHtml(r) + '</div>';
-      if (!D.gh.token) h += '<div class="ga-banner">GitHub 토큰이 아직 서버에 없어요. 승인해도 올라가지 않아요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요(SETUP_STEPS 2단계).</div>';
-      h += '</div>';
-      var sheet = '';
-      if (isWait) sheet += D.body[r.id] && (D.body[r.id].html || D.body[r.id].link) ? '<div class="ga-sec">확인할 곳 <small>개인정보·그림</small></div>' + piiHtml(r) : '<div class="ga-pii-wait">확인할 곳을 찾는 중…</div>';
-      sheet += '<div class="ga-sec">자동 점검 결과</div><div class="ga-res">';
-      rowsFor(r).forEach(function (x) { sheet += '<div class="ga-cr ' + x.c + '"><span class="ic" aria-hidden="true">' + (x.c === 'ok' ? '✓' : x.c === 'wn' ? '!' : x.c === 'no' ? '×' : 'i') + '</span><span>' + esc(x.t) + '<small>' + esc(x.s) + '</small></span></div>'; });
-      sheet += '</div>';
-      if (isWait) {
-        sheet += '<div class="ga-hums">';
-        humanItems(r).forEach(function (it) {
-          var on = (D.human[r.id] || {})[it.id];
-          sheet += '<button type="button" class="ga-hum' + (on ? ' on' : '') + '" data-ga="human" data-i="' + esc(it.id) + '" aria-pressed="' + (!!on) + '"><span class="bx">' + (on ? '✓' : '') + '</span><span>직접 확인했어요 — 「' + esc(it.title) + '」<small>' + esc(it.text) + '</small></span></button>';
-        });
-        sheet += '</div>';
-      }
-      var sumTxt = isWait ? (sc ? '확인할 곳 · 의심 ' + sc.total + '곳 · 그림 ' + sc.imgTotal + '장' : '확인할 곳 · 찾는 중…') : '점검 결과';
-      var hot = isWait && sc && sc.total > 0;
-      h += '<div class="ga-r-act' + (D.sheet ? ' sheet-open' : '') + '">' +
-        '<div class="ga-r-sheet" id="gaSheet" role="region" aria-label="확인할 곳">' + sheet + '</div>' +
-        '<button type="button" class="ga-sheetbtn' + (hot ? ' hot' : '') + '" data-ga="sheet" aria-expanded="' + !!D.sheet + '"><span>' + esc(sumTxt) + '</span><i>' + (D.sheet ? '▴' : '▾') + '</i></button>';
-      h += '<div class="ga-msg" id="gaMsg" role="status" aria-live="polite"></div>';
-      if (isWait) h += '<div class="ga-how"><b>승인</b>하면 전시관에 걸려요 · <b>반려</b>하면 사유를 적어요(올린 선생님이 봐요)</div>';
-      if (isWait) {
-        if (D.rejecting) {
-          h += '<div class="ga-rej"><div class="ga-chips">' + ['학생 이름·얼굴이 보여요', '저작권이 걱정돼요', '화면이 안 돌아가요', '설명을 더 적어 주세요', '용량·형식을 줄여 주세요'].map(function (t) { return '<button type="button" data-ga="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
-            '<textarea id="gaReason" maxlength="100" placeholder="반려 이유를 적어 주세요(100자까지, 올린 선생님이 봐요)">' + esc(D.reason) + '</textarea>' +
-            '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="rejcancel">취소</button><button type="button" class="ga-btn red" data-ga="rejsend"' + (D.busy ? ' disabled' : '') + '>반려하기</button></div></div>';
-        } else {
-          h += '<div class="ga-actrow"><button type="button" class="ga-hum ga-piichk' + (piiOk(r) ? ' on' : '') + '" data-ga="piiok" aria-pressed="' + piiOk(r) + '"><span class="bx">' + (piiOk(r) ? '✓' : '') + '</span><span>학생 이름·얼굴·연락처가 없는지 확인했어요</span></button>' +
-            '<div class="ga-acts"><button type="button" class="ga-btn red" data-ga="reject"' + (D.busy ? ' disabled' : '') + '>반려…</button><button type="button" class="ga-btn green" data-ga="approve"' + (D.busy || !piiOk(r) ? ' disabled' : '') + (piiOk(r) ? '' : ' title="먼저 「학생 이름·얼굴·연락처가 없는지 확인했어요」를 눌러 주세요"') + '>✓ 승인하고 전시</button></div></div>';
-        }
+      h += '<div class="ga-r-info"><div id="gaInfo">' + infoHtml(r) + '</div>' +
+        (r.status === '반려' ? '<div class="ga-banner">반려한 까닭: ' + esc(r.reason) + '</div>' : '') +
+        (+r.reports ? '<div class="ga-banner">신고가 ' + (+r.reports) + '건 있어요. 열어 보고 문제가 있으면 전시를 내려 주세요.</div>' : '') +
+        (!D.gh.token ? '<div class="ga-banner">GitHub 토큰이 아직 서버에 없어요. 승인해도 올라가지 않아요. 시트 메뉴 「정문소식 → 갤러리 GitHub 토큰 넣기」를 먼저 해 주세요(SETUP_STEPS 2단계).</div>' : '') + '</div>';
+      h += '<div class="ga-r-chk">' + (isWait ? (sc ? piiHtml(r) : '<div class="ga-pii-wait">살펴볼 곳을 찾는 중…</div>') : '') + checksHtml(r) + '</div>';
+      h += '<div class="ga-r-act">';
+      if (isWait && D.rejecting) {
+        h += '<div class="ga-rej"><div class="ga-chips">' + ['학생 이름·얼굴이 보여요', '저작권이 걱정돼요', '화면이 안 돌아가요', '설명을 더 적어 주세요', '용량·형식을 줄여 주세요'].map(function (t) { return '<button type="button" data-ga="chip" data-t="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+          '<textarea id="gaReason" maxlength="100" placeholder="돌려보내는 까닭을 적어 주세요(100자까지, 올린 선생님이 봐요)">' + esc(D.reason) + '</textarea>' + MSG +
+          '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="rejcancel">취소</button><button type="button" class="ga-btn red" data-ga="rejsend"' + off + '>반려하기</button></div></div>';
+      } else if (isWait) {
+        var ready = piiOk(r) && humanOk(r);
+        h += '<div class="ga-hums">' + boxBtn(piiOk(r), 'data-ga="piiok"', '학생 이름·얼굴·연락처가 없는지 확인했어요');
+        humanItems(r).forEach(function (it) { if (it.id !== PRIV) h += boxBtn((D.human[r.id] || {})[it.id], 'data-ga="human" data-i="' + esc(it.id) + '"', '「' + esc(it.title) + '」 직접 확인했어요', esc(it.text)); });
+        h += '</div>' + MSG + '<div class="ga-acts"><button type="button" class="ga-btn" data-ga="reject"' + off + '>반려</button><button type="button" class="ga-btn main" data-ga="approve"' + (D.busy || !ready ? ' disabled' : '') + (ready ? '' : ' title="위 확인을 모두 눌러 주세요"') + '>승인하고 전시</button></div>';
       } else {
-        h += '<div class="ga-more">' + (r.status === '게시' ? '<button type="button" class="ga-btn sm blue" data-ga="hide"' + (D.busy ? ' disabled' : '') + '>🔒 비공개로 바꾸기</button>' : '') + (r.status === '비공개' ? '<button type="button" class="ga-btn sm blue" data-ga="unhide"' + (D.busy ? ' disabled' : '') + '>다시 공개</button>' : '') +
-          ((r.status === '게시' || r.status === '비공개' || r.status === '반려') ? '<button type="button" class="ga-btn sm red" data-ga="del"' + (D.busy ? ' disabled' : '') + '>삭제</button>' : '') + '</div>' +
-          (r.status === '반려' ? '<div class="ga-empty">반려 이유: ' + esc(r.reason) + '</div>' : '') + (r.commit ? '<div class="ga-empty">GitHub 기록 ' + esc(r.commit) + '</div>' : '');
+        var live = r.status === '게시', hid = r.status === '비공개';
+        h += MSG + '<div class="ga-acts">' + (hid ? '<button type="button" class="ga-btn main" data-ga="unhide"' + off + '>다시 전시하기</button>' : '') +
+          (live || hid ? '<button type="button" class="ga-btn" data-ga="edit"' + off + '>고치기</button>' : '') +
+          (live ? '<button type="button" class="ga-btn" data-ga="hide"' + off + '>전시 내리기</button>' : '') +
+          (live || hid || r.status === '반려' ? '<span class="ga-sp"></span><button type="button" class="ga-btn text red" data-ga="del"' + off + '>삭제</button>' : '') + '</div>';
       }
       h += '</div>';
     }
     var sig = r ? r.id + '|' + h : h;
-    if (el._h !== sig) { var ta = el.querySelector('#gaReason'), keep = ta && document.activeElement === ta ? ta.selectionStart : -1, ss = el.querySelector('#gaSheet'), st = ss ? ss.scrollTop : 0; el._h = sig; el.innerHTML = h; if (keep >= 0) { var t2 = el.querySelector('#gaReason'); if (t2) { t2.focus(); t2.setSelectionRange(keep, keep); } } var s2 = el.querySelector('#gaSheet'); if (s2 && st) s2.scrollTop = st; }
+    if (el._h !== sig) {
+      var ta = el.querySelector('#gaReason'), keep = ta && document.activeElement === ta ? ta.selectionStart : -1, same = el._id === (r && r.id), c0 = el.querySelector('.ga-r-chk'), st = same && c0 ? c0.scrollTop : 0;
+      el._h = sig; el._id = r && r.id; el.innerHTML = h;
+      if (keep >= 0) { var t2 = el.querySelector('#gaReason'); if (t2) { t2.focus(); t2.setSelectionRange(keep, keep); } }
+      if (st) el.querySelector('.ga-r-chk').scrollTop = st;
+      msg(D.msg, D.msgKind);
+    }
   }
   function msg(t, kind) { D.msg = t || ''; D.msgKind = kind || ''; var m = D.ov && D.ov.querySelector('#gaMsg'); if (m) { m.textContent = D.msg; m.className = 'ga-msg' + (kind ? ' ' + kind : ''); } }
 
@@ -443,7 +486,7 @@
       '<label style="flex:1">마지막 확인 문구<input style="width:100%;font-size:24px" data-fin="1" maxlength="100" value="' + esc(E.finalCheck || '') + '"></label></div>' +
       '<div class="ga-edlist">';
     E.items.forEach(function (it, i) {
-      h += '<div class="ga-card"><h4>' + esc(it.id) + ' <em class="' + (it.level === 'must' ? '' : 'info') + '">' + (it.level === 'must' ? '꼭 확인' : '읽어 보기') + '</em></h4>' +
+      h += '<div class="ga-card"><h4>주의사항 ' + (i + 1) + ' <em class="' + (it.level === 'must' ? '' : 'info') + '">' + (it.level === 'must' ? '꼭 확인' : '읽어 보기') + '</em></h4>' +
         '<label>제목</label><input data-ed="title" data-i="' + i + '" maxlength="20" value="' + esc(it.title) + '">' +
         '<label>한 줄 문구(올리는 사람이 체크하는 말)</label><textarea data-ed="text" data-i="' + i + '" maxlength="300">' + esc(it.text) + '</textarea>' +
         '<label>자세한 안내(300자까지)</label><textarea data-ed="detail" data-i="' + i + '" maxlength="300" style="height:80px">' + esc(it.detail || '') + '</textarea>' +
@@ -477,42 +520,45 @@
     if (e.target.getAttribute && (e.target.getAttribute('data-ed') || e.target.getAttribute('data-lim') || e.target.getAttribute('data-fin'))) readEdit(e);
   }
   function onClick(e) {
-    var el = e.target.closest ? e.target.closest('[data-ga]') : null; if (!el) return;
-    var a = el.getAttribute('data-ga');
+    var el = e.target.closest ? e.target.closest('[data-ga]') : null, a = el ? el.getAttribute('data-ga') : '';
+    if (D.menu && a !== 'menu') setMenu(false); // 「더보기」는 어디를 눌러도 접혀요
+    if (!el) return;
     if (a === 'close') close();
-    else if (a === 'reload') { D.rev = ''; refresh(true); }
-    else if (a === 'gallery') { try { JMGallery.open(); } catch (x) {} }
+    else if (a === 'menu') setMenu(!D.menu);
+    else if (a === 'reload') { D.rev = ''; msg(''); refresh(true); }
+    else if (a === 'gallery') { close(); try { JMGallery.open(); } catch (x) {} } // 에이랩 창은 이 창 아래 층이라 먼저 닫아야 보여요
     else if (a === 'manage') openManage();
+    else if (a === 'edit') openManage(D.sel);
+    else if (a === 'box') { D.box = el.getAttribute('data-b'); var rb = cur(); if (!rb || boxOf(rb) !== D.box) { var fr = rowsIn(D.box)[0]; pick(fr ? fr.id : ''); } else paintLists(); }
     else if (a === 'tab') { D.tab = el.getAttribute('data-t'); D.rejecting = false; msg(''); if (D.tab === 'rules') { D.edit = null; (D.rules ? Promise.resolve() : loadRules()).then(function () { paint(true); }, function (er) { msg(friendly(er), 'err'); }); } paint(true); }
-    else if (a === 'pick') { D.sel = el.getAttribute('data-id'); D.rejecting = false; D.sheet = false; D.reason = ''; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(D.sel); }
+    else if (a === 'pick') pick(el.getAttribute('data-id'));
     else if (a === 'restart') { var box = D.ov.querySelector('#gaPv'); if (box) box._k = ''; paintPreview(); }
-    else if (a === 'sheet') { D.sheet = !D.sheet; paintRight(); }
-    else if (a === 'piiok') { var rp = cur(); if (!rp) return; D.pii[rp.id] = !D.pii[rp.id]; paintRight(); }
+    else if (a === 'piiok') { var rp = cur(); if (!rp) return; var pv = D.pii[rp.id] = !D.pii[rp.id]; (D.human[rp.id] = D.human[rp.id] || {})[PRIV] = pv; msg(''); paintRight(); }
     else if (a === 'img') showImg(+el.getAttribute('data-i'));
     else if (a === 'imgclose') { var lb = D.ov.querySelector('.ga-lb'); if (lb) lb.remove(); }
-    else if (a === 'human') { var r = cur(); if (!r) return; var m = D.human[r.id] = D.human[r.id] || {}, id = el.getAttribute('data-i'); m[id] = !m[id]; paintRight(); }
+    else if (a === 'human') { var r = cur(); if (!r) return; var m = D.human[r.id] = D.human[r.id] || {}, id = el.getAttribute('data-i'); m[id] = !m[id]; msg(''); paintRight(); }
     else if (a === 'reject') { D.rejecting = true; msg(''); paintRight(); var ta = D.ov.querySelector('#gaReason'); if (ta) ta.focus(); }
     else if (a === 'rejcancel') { D.rejecting = false; paintRight(); }
     else if (a === 'chip') { D.reason = el.getAttribute('data-t'); paintRight(); }
     else if (a === 'rejsend') act('galleryReject', { reason: (D.reason || '').trim() }, '반려했어요. 올린 선생님이 「내 프로그램」에서 이유를 봐요.', function () { return !(D.reason || '').trim() ? '반려 이유를 적어 주세요.' : ''; });
-    else if (a === 'approve') act('galleryApprove', {}, '갤러리에 올렸어요!', function (r) { return !piiOk(r) ? '「학생 이름·얼굴·연락처가 없는지 확인했어요」를 먼저 눌러 주세요.' : !humanOk(r) ? '위의 「직접 확인했어요」를 모두 눌러 확인해 주세요.' : ''; });
-    else if (a === 'linkdown') { D.sel = el.getAttribute('data-id'); act('galleryHide', { hide: true }, '링크를 내렸어요(전시관에서 안 보여요). 「최근 처리」에서 다시 공개할 수 있어요.'); }
-    else if (a === 'hide') act('galleryHide', { hide: true }, '비공개로 바꿨어요(갤러리에서 안 보여요).');
-    else if (a === 'unhide') act('galleryHide', { hide: false }, '다시 공개했어요.');
+    else if (a === 'approve') act('galleryApprove', {}, '승인했어요. 에이랩에 전시돼요.', function (r) { return !piiOk(r) ? '「학생 이름·얼굴·연락처가 없는지 확인했어요」를 먼저 눌러 주세요.' : !humanOk(r) ? '「직접 확인했어요」를 모두 눌러 주세요.' : ''; });
+    else if (a === 'hide') act('galleryHide', { hide: true }, '전시를 내렸어요(비공개). 「다시 전시하기」를 누르면 돌아와요.');
+    else if (a === 'unhide') act('galleryHide', { hide: false }, '다시 전시했어요.');
     else if (a === 'del') { if (!global.confirm('이 프로그램을 삭제할까요?\n저장소에서 파일이 지워지고 갤러리에서도 없어져요.\n(GitHub 기록에는 남아 있어요. 개인정보가 올라간 경우는 선생님과 의논해 주세요.)')) return; act('galleryDelete', {}, '삭제했어요.'); }
     else if (a === 'login') login();
     else if (a === 'edreset') { D.edit = null; paint(true); }
     else if (a === 'edsave') saveRules();
   }
+  function pick(id) { D.sel = id; D.rejecting = false; D.reason = ''; D.fold = {}; msg(''); paintLists(); paintRight(); paintPreview(); loadBody(id); }
   function act(action, extra, okMsg, pre) {
     if (D.busy) return;
     var r = cur(); if (!r) return;
-    var bad = pre && pre(r); if (bad) { if (!D.sheet) { D.sheet = true; paintRight(); } msg(bad, 'err'); return; }
+    var bad = pre && pre(r); if (bad) { msg(bad, 'err'); return; }
     D.busy = true; msg(action === 'galleryApprove' ? 'GitHub 에 올리는 중… (몇 초 걸려요)' : '처리하는 중…'); paintRight();
     var body = { action: action, id: r.id }; Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
     adminCall(body).then(function () {
-      D.busy = false; D.rejecting = false; D.sheet = false; D.reason = ''; D.rev = ''; var was = D.sel;
-      return refresh(true).then(function () { if (D.sel === was) D.sel = D.wait[0] ? D.wait[0].id : ''; paint(true); msg(okMsg, 'ok'); });
+      D.busy = false; D.rejecting = false; D.reason = ''; D.rev = ''; D.fold = {}; D.follow = r.id;
+      return refresh(true).then(function () { msg(okMsg, 'ok'); });
     }, function (e) {
       D.busy = false;
       if (e && e.code === 'auth') { D.needPin = true; paint(true); return; }
@@ -558,7 +604,7 @@
   /* ───── 열기·닫기 ───── */
   function open(tab) {
     if (!on()) return;
-    D.tab = tab === 'rules' ? 'rules' : 'wait'; D.shown = true; D.rejecting = false;
+    D.tab = tab === 'rules' ? 'rules' : 'wait'; D.shown = true; D.box = ''; D.menu = false; D.msg = ''; D.rejecting = false;
     ensure().hidden = false; ensure().style.zIndex = '60'; paint(true);
     refresh(true).then(function () { if (D.tab === 'rules') paint(true); });
     clearInterval(D.pollT); D.pollT = setInterval(function () { if (D.shown && !D.busy && !document.hidden && D.tab === 'wait' && !D.needPin && !D.rejecting) refresh(false); }, 45000);
@@ -599,6 +645,7 @@
 
   /* ───── 처음 ───── */
   function init() {
+    global.addEventListener('jm-gallery-manage-closed', function () { if (D.shown && !D.busy && D.tab === 'wait') refresh(true); }); // 고치기 화면에서 바꾼 것을 목록에도
     var id = 'gaCss';
     if (!document.getElementById(id)) { var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = V('css/gallery-admin.css'); document.head.appendChild(l); }
     global.addEventListener('jm-admin-mode', function (e) { if (!(e.detail && e.detail.on) && !MOCK) { close(); D.wait = []; D.done = []; emit(); } });

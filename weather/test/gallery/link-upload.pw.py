@@ -166,11 +166,10 @@ with sync_playwright() as p:
     if row.count() == 0: row = pg.locator('#gaOv', has_text='숫자 놀이 모음(링크)').locator('text=숫자 놀이 모음(링크)').first
     row.click(); pg.wait_for_timeout(800)
     pvt = pg.inner_text('#gaPv')
-    check('이 화면 안에서는 열지 않아요' in pvt and 'padlet.com' in pvt, '관리자: 링크 줄은 안에서 열지 않음 ' + pvt.replace('\n', ' ')[:70])
+    check('이 화면 안에서는 열지 않아요' in pvt and 'https://padlet.com/' in pvt and 'padlet.com' in pvt, '관리자: 링크 줄은 안에서 열지 않음 ' + pvt.replace('\n', ' ')[:70])
     aa = pg.locator('#gaPv a')
     check(aa.count() == 1 and aa.get_attribute('target') == '_blank' and 'noopener' in (aa.get_attribute('rel') or '') and 'noreferrer' in (aa.get_attribute('rel') or ''), '관리자: 새 탭 열기 링크(noopener noreferrer)')
     check(pg.locator('#gaPv iframe').count() == 0, '관리자: 미리보기에 iframe 없음')
-    check('🔗 링크: https://padlet.com/' in pg.inner_text('#gaInfo'), '관리자: 정보 줄에 링크 주소')
     check('학생 이름·얼굴·연락처가 없는지 확인했어요' in pg.inner_text('#gaOv'), '관리자: 승인 전 확인 칸 그대로')
     pg.screenshot(path=OUT + '/admin_link.png')
     iso = [e for e in real_errs(errs) if not re.search(r"sandboxed|Content Security Policy|Unsafe attempt|Fetch API", e)]  # 시험 서버의 「격리 시험 화면」이 일부러 일으키는 막힘 메시지는 빼요
