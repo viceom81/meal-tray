@@ -17,7 +17,7 @@
     s.id = 'hgv2-embed-css';
     s.textContent = `
       html.hf-cover #stage, html.hf-cover #stage *, html.hf-cover #stage *::before, html.hf-cover #stage *::after { visibility: hidden !important; animation-play-state: paused !important; }
-      @media (min-width: 1700px) and (min-height: 900px) { .hgv2-overlay .hgv2-inner { zoom: 1.45; } }
+      @media (min-width: 1700px) and (min-height: 900px) { .hgv2-overlay .hgv2-inner { zoom: 1.45; --u: calc(min(0.078125vw, 0.126vh) / 1.45); } }
       .hf-root.hgv2-overlay {
         position: fixed; inset: 0; z-index: 99990;
         background: #FFF8EE; color: #3B2F26;
@@ -54,6 +54,7 @@
         .hgv2-overlay .hgv2-word-strip { padding: 0; }
         .hgv2-overlay .hgv2-wtab { padding: 4px 12px; }
       }
+      @media (min-width: 961px) and (min-height: 501px) and (orientation: landscape) { .hgv2-overlay .hgv2-inner { max-width: none; } }
       .hgv2-overlay * { box-sizing: border-box; }
       .hgv2-inner { max-width: 1120px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; flex: 1; }
       .hgv2-bar {
