@@ -80,7 +80,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   function preview() {
     var p = KIT.pics[D.tpl], m = $('mark');
     $('plate').src = plate(D.tpl, night); $('plate').alt = p.name + ' 그림'; $('cap').textContent = p.name;
-    m.hidden = !D.mark; if (D.mark) { m.src = night ? D.mark.night : D.mark.day; m.alt = '학교 마크'; m.style.cssText = 'width:6%;left:' + (p.markAt[0] - 48) / 16 + '%;top:' + (p.markAt[1] - 98) / 9 + '%'; }
+    var own = J.ownKit(KIT, D).mark, mk = D.mark || own; m.hidden = !mk; if (mk) { m.src = (D.mark ? '' : STORE + '/' + RING + '/weather/') + (night ? mk.night : mk.day); m.alt = '학교 마크'; m.style.cssText = 'width:6%;left:' + (p.markAt[0] - 48) / 16 + '%;top:' + (p.markAt[1] - 98) / 9 + '%'; }
     $('led').textContent = shown() + ' 상황판';
     $('day').setAttribute('aria-pressed', !night); $('night').setAttribute('aria-pressed', night);
   }
@@ -121,7 +121,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
       each('#pics button', 'click', function (el) { D.tpl = el.dataset.k; dirty = true; preview(); [].forEach.call($('pics').children, function (b) { b.setAttribute('aria-pressed', b === el); }); });
     }],
     ['마크', function () {
-      put('<h2>학교 마크를 넣어요</h2><p>건물 동그라미에 들어가요. 마크가 없으면 건너뛰어도 돼요.</p><div id="drop"><b>여기에 그림을 끌어다 놓거나</b><button class="btn" id="choose">그림 고르기</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>' +
+      put('<h2>학교 마크를 넣어요</h2><p>' + (J.ownKit(KIT, D).mark ? '우리 학교 마크를 미리 넣어 뒀어요. 바꾸고 싶을 때만 그림을 골라 주세요.' : '건물 동그라미에 들어가요. 마크가 없으면 건너뛰어도 돼요.') + '</p><div id="drop"><b>여기에 그림을 끌어다 놓거나</b><button class="btn" id="choose">그림 고르기</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>' +
         (src ? '<div class="row block"><label for="zoom"><b>마크 크기</b></label><input type="range" id="zoom" min="50" max="180" value="' + zoom + '"></div>' : '') + (D.mark ? '<div class="row block"><button class="btn" id="clear">마크 빼기</button></div>' : '') + '<p class="say" role="status"></p>');
       var d = $('drop'); $('choose').onclick = function () { $('file').click(); }; $('file').onchange = function () { readMark(this.files[0]); };
       ['dragover', 'dragleave', 'drop'].forEach(function (n) { d.addEventListener(n, function (e) { e.preventDefault(); d.classList.toggle('on', n === 'dragover'); if (n === 'drop') readMark(e.dataTransfer.files[0]); }); });
@@ -169,7 +169,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
     ['저장', function () {
       if (OPEN) return finish();
       var c = J.apply(CARD, D, KIT), bad = badBell();
-      put('<h2>이대로 저장할까요?</h2><p>이 기기에만 저장돼요. 다른 기기와 다른 학교는 바뀌지 않아요.</p><dl><dt>종류</dt><dd>' + c.modelLabel + '</dd><dt>이름</dt><dd>' + esc(c.boardName) + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd><dt>종 시간</dt><dd>' + (bad ? '다시 봐 주세요' : bellText()) + '</dd><dt>급식</dt><dd>' + (D.neis ? esc(D.neis.name) : '연습용 급식') + '</dd><dt>날씨</dt><dd>' + esc(c.place) + '</dd></dl><div class="row"><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하고 상황판 보기</button><button class="btn" id="reset">처음으로 되돌리기</button></div><p class="say" role="status"></p>');
+      put('<h2>이대로 저장할까요?</h2><p>이 기기에만 저장돼요. 다른 기기와 다른 학교는 바뀌지 않아요.</p><dl><dt>종류</dt><dd>' + c.modelLabel + '</dd><dt>이름</dt><dd>' + esc(c.boardName) + '</dd><dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark || J.ownKit(KIT, D).mark ? '넣었어요' : '없어요') + '</dd><dt>종 시간</dt><dd>' + (bad ? '다시 봐 주세요' : bellText()) + '</dd><dt>급식</dt><dd>' + (D.neis ? esc(D.neis.name) : '연습용 급식') + '</dd><dt>날씨</dt><dd>' + esc(c.place) + '</dd></dl><div class="row"><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하고 상황판 보기</button><button class="btn" id="reset">처음으로 되돌리기</button></div><p class="say" role="status"></p>');
       $('save').onclick = function () { try { localStorage.setItem(KEY, JSON.stringify(D)); dirty = false; location.href = '../'; } catch (e) { say('이 기기에 저장하지 못했어요. 브라우저가 저장을 막았는지 봐 주세요.', true); } };
       $('reset').onclick = function () { if (this.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) {} dirty = false; location.reload(); } else { this.dataset.sure = 1; this.textContent = '정말 되돌릴까요? 한 번 더 누르기'; } };
       if (bad) say('종 시간에 고칠 곳이 있어요. 「종 시간」을 눌러 주세요.', true);
@@ -262,7 +262,7 @@ footer{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;
   /* 여러 학교가 같이 쓰는 집의 마지막 단계: 이 기기에 저장하고, 다른 기기에서 열 주소를 줘요. 저장했다는 소식은 통합 관리에 알려요 */
   function finish() {
     var bad = badBell() ? '종 시간' : !D.neis ? '학교' : !D.place ? '날씨 위치' : '', rs = J.roomNames(D.rooms);
-    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요. 저장하면 학교 이름, 날씨 위치, 종 시간, ' + (D.model === 'class' ? '교실 수, ' : '') + '건물을 지구별 LAB 관리자에게도 알려요. ' + (D.model === 'class' ? '교실 이름과 ' : '') + '학생 정보는 보내지 않아요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd>' + (D.model === 'class' ? '<dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd>' : '') + '<dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
+    put('<h2>이대로 시작할까요?</h2><p>나중에 언제든 고칠 수 있어요. 저장하면 학교 이름, 날씨 위치, 종 시간, ' + (D.model === 'class' ? '교실 수, ' : '') + '건물을 지구별 LAB 관리자에게도 알려요. ' + (D.model === 'class' ? '교실 이름과 ' : '') + '학생 정보는 보내지 않아요.</p><dl><dt>학교</dt><dd>' + (D.neis ? esc(D.neis.name) : '아직 안 골랐어요') + '</dd><dt>날씨·미세먼지</dt><dd>' + (D.place ? esc((D.place.sido + ' ' + D.place.gu).trim()) : '아직 안 골랐어요') + '</dd><dt>종 시간</dt><dd>' + (badBell() ? '다시 봐 주세요' : bellText()) + '</dd>' + (D.model === 'class' ? '<dt>교실</dt><dd>' + esc(rs ? rs.join(', ') : '우리 특수학급') + '</dd>' : '') + '<dt>건물</dt><dd>' + esc(KIT.pics[D.tpl].name) + '</dd><dt>마크</dt><dd>' + (D.mark || J.ownKit(KIT, D).mark ? '넣었어요' : '없어요') + '</dd></dl><button class="btn go" id="save"' + (bad ? ' disabled' : '') + '>저장하기</button><p class="say" role="status"></p>');
     if (bad) say('「' + bad + '」 칸을 먼저 정해 주세요.', true);
     $('save').onclick = function () {
       D.rooms = rs; if (bellNew) D.bellAt = Date.now(); D.done = true; D.at = Math.floor(Date.now() / 60000);

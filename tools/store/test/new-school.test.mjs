@@ -96,9 +96,19 @@ test('저장 소식: 통합 관리가 읽을 수 있고, 교실 이름·손으�
   assert.deepEqual([J.idOf(r.neis), r.neis.name, r.place, r.bells, r.roomCount, r.at, r.rooms], [J.idOf(s.neis), s.neis.name, J.clean(s, KIT).place, s.bells, 2, 29974029, null]);
   assert.equal(J.report({ ...s, done: false }, KIT), ''); for (const bad of ['', '안녕', 'LABSET x', t.replace('&d=1', '')]) assert.equal(J.readReport(bad, REG, KIT), null);
 });
-test('깃발 명패는 숭인초·정애학교 그림에만 있고, 보내는 코드에서 그 그림일 때만 켜진다', () => {
+test('깃발 명패는 숭인초 그림에만 있고, 보내는 코드에서 그 그림일 때만 켜진다', () => {
   assert.ok(!sceneCard('p2').layout.flag); // 응암초는 판 모양 그대로, 봉만 그림에 있어요
-  const on = Object.keys(TEMPLATES).filter((k) => sceneCard(k).layout.flag);
-  assert.deepEqual(on, ['p1', 'p3']);
-  for (const k of on) { const [x, y] = sceneCard(k).layout.flag; assert.ok(x > 0 && x + 240 < 372 && y > 0 && y + 156 < 640, k); } // 화면 왼쪽 끝·날짜 네온(372부터)·소식 띠에 닿지 않게
+  assert.deepEqual(Object.keys(TEMPLATES).filter((k) => sceneCard(k).layout.flag), ['p1']);
+  const [x, y] = sceneCard('p1').layout.flag; assert.ok(x > 0 && x + 240 < 372 && y > 0 && y + 156 < 640); // 화면 왼쪽 끝·날짜 네온(372부터)·소식 띠에 닿지 않게
+});
+test('정애학교 마크와 학급명패는 정애학교에서만, 다른 건물을 골라도 나온다', () => {
+  const set = (name, tpl, more) => ({ v: 1, model: 'school', neis: { atpt: 'B10', code: '7010520', name }, tpl, done: true, ...more }), png = 'data:image/png;base64,AAAA';
+  const at = (...a) => J.apply(SCHOOL, set(...a), KIT).scene, me = at('서울정애학교', 'p3');
+  assert.deepEqual([me.emblem.tinted, me.emblem.night], ['schools/tpl/p3/engine/mark_day.webp', 'schools/tpl/p3/engine/mark_night.webp']);
+  for (const f of ['mark_day.webp', 'mark_night.webp', 'sign.svg']) assert.ok(fs.existsSync(new URL('../scenes/img/p3/engine/' + f, import.meta.url)), f);
+  const [x, y] = me.layout.sign; assert.ok(x > 0 && x + 204 < 372 && y > 0 && y + 258 < 640);
+  const other = at('서울정애학교', 's2'); assert.ok(other.emblem && other.layout.sign && other.layout.sign[0] + 204 < 1920);
+  assert.equal(at('서울정애학교', 'p3', { mark: { day: png, night: png } }).emblem.tinted, png); // 선생님이 넣은 마크가 먼저
+  for (const n of ['서울정문학교', '서울서진학교']) { const s = at(n, 's2'); assert.ok(!s.emblem && !s.layout.sign, n); }
+  assert.ok(!J.apply(CARD, { ...a, tpl: 's1' }, KIT).scene.layout.sign);
 });

@@ -144,6 +144,8 @@
     },
     /** 그 학교만의 그림 틀(pics 의 only 가 학교 이름과 같은 것). 없으면 '' */
     ownPic: function (kit, name) { return Object.keys(kit.pics).filter(function (k) { return kit.pics[k].only && kit.pics[k].only === name; })[0] || ''; },
+    /** 그 학교에 미리 넣어 둔 것(마크 mark · 학급명패 sign). 없으면 빈 칸 */
+    ownKit: function (kit, set) { var k = set && set.neis && S.ownPic(kit, set.neis.name); return k ? kit.pics[k] : {}; },
     /** 이 학교가 고를 수 있는 그림 틀: 다른 학교만의 그림은 빼고, 그 학교만의 그림은 맨 앞에(대신하는 처음 틀은 빼요) */
     picsFor: function (kit, name) {
       var own = S.ownPic(kit, name), all = Object.keys(kit.pics).filter(function (k) { return !kit.pics[k].only && !(own && kit.pics[own].instead === k); });
@@ -250,7 +252,9 @@
       var c = clone(card), s = S.clean(set, kit); if (!s) return c;
       if (s.model && s.model !== c.model && !c.open) { delete c.specialClass; Object.assign(c, clone(kit.models[s.model])); }
       if (s.tpl) c.scene = clone(kit.pics[s.tpl]);
-      if (s.mark && c.scene.markAt) c.scene.emblem = { rect: { x: c.scene.markAt[0] - 48, y: c.scene.markAt[1] - 48, w: 96, h: 96 }, tinted: s.mark.day, night: s.mark.night };
+      var own = S.ownKit(kit, s), mk = s.mark || own.mark; // 선생님이 넣은 마크가 먼저, 없으면 미리 넣어 둔 학교 마크
+      if (mk && c.scene.markAt) c.scene.emblem = { rect: { x: c.scene.markAt[0] - 48, y: c.scene.markAt[1] - 48, w: 96, h: 96 }, tinted: mk.day, night: mk.night };
+      if (own.sign && c.scene.layout) { c.scene.layout.sign = c.scene.only ? own.sign : [1690, 193]; delete c.scene.layout.flag; } // 다른 건물에서는 명패의 처음 자리에
       if (s.name) { c.name = c.short = s.name; c.boardName = c.appShort = s.name + ' 상황판'; }
       if (c.open && s.neis) { c.id = S.idOf(s.neis); c.storagePrefix = 'jm.sch.' + c.id + ':'; c.name = s.neis.name; if (c.features && c.features.msgbox) c.msgboxSchool = c.id; }
       if (c.specialClass && s.rooms) { c.specialClass.rooms = s.rooms.slice(); c.specialClass.name = s.rooms.join(' · '); }
