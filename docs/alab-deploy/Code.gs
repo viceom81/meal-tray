@@ -1992,6 +1992,7 @@ function galSchools_() {
   return out;
 }
 function galSchoolKnown_(id) {
+  if (/^s[a-z]\d{9}$/.test(id)) return true; // 주소 하나로 연결한 학교(나이스 학교 번호로 만든 이름). 따로 등록하지 않아도 올릴 수 있어요
   if (galSchools_().indexOf(id) >= 0) return true;
   try { // 허브에서 설정을 저장한 학교도 등록된 것으로 봐요(드문 경우만 시트를 읽어요)
     var sh = hubSh_(), last = sh.getLastRow();
@@ -2489,8 +2490,10 @@ function galDelete_(b) {
  * galm…_ 중 시트·네트워크를 쓰지 않는 함수(galmUrlOk_·galmLinkClean_·galmApplyMeta_·galmHistName_·galmHistParse_)는 tools/gallery-manage-test.js 가 시험해요. */
 var GALM_SHEET = '갤러리수정기록', GALM_HEADERS = ['일시', '처리자', '동작', '대상', '요약', '커밋sha'];
 var GALM_KEEP = 30, GALM_LINK_PREFIX = 'https://viceom81.github.io/', GALM_HIDE_PROP = 'GAL_HIDE_IDS';
-var GALM_SUBJ = ['korean', 'math', 'social', 'science', 'practical_arts', 'music', 'art', 'pe', 'daily_living', 'study'];
-var GALM_GRADE = ['초1~2', '초3~4', '초5~6', '중고', '전학년'];
+// 교과·업무 갈래·학교급 이름은 상황판 js/gallery-core.js 의 SUBJECTS·WORKS·GRADES 와 같아야 해요(시험 weather/test/gallery/levels.test.mjs 가 맞춰 봐요). 뒤의 초1~2·중고 등은 옛 자료 글자
+var GALM_SUBJ = ['korean', 'math', 'right_life', 'wise_life', 'joyful_life', 'social', 'science', 'practical_arts', 'career', 'pe', 'music', 'art', 'informatics', 'english', 'health', 'creative_activities', 'daily_living', 'study',
+  'biz_training', 'biz_class', 'biz_school', 'biz_data', 'biz_docs', 'biz_etc'];
+var GALM_GRADE = ['초', '중', '고·전공', '전학년', '초1~2', '초3~4', '초5~6', '중고'];
 function galmSh_() { return msgSheet_(GALM_SHEET, GALM_HEADERS, [1, 2, 3, 4, 5, 6]); }
 function galmId_(v) {
   var id = String(v == null ? '' : v);

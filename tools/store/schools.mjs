@@ -19,7 +19,7 @@ const base = (id, model, tpl, site, name, short, code, more) => ({
   scene: sceneCard(tpl),
   features: {
     weather: true, dust: true, meal: true, tray: true, trayPhotoGen: false, calendar: true, timetable: true, dayopen: true, daily: true,
-    gallery: true, galleryUpload: false, msgbox: true, remote: false, stats: false, visitors: false, jmNews: false, eventBroadcast: false,
+    gallery: true, galleryUpload: true, msgbox: true, remote: false, stats: false, visitors: false, jmNews: false, eventBroadcast: false,
     suggest: false, hangul: true, worksheets: true, mascot: false, busPhrase: false, devnote: false
   },
   services: {},

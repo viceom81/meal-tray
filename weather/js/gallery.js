@@ -45,7 +45,7 @@
   var esc = C.esc, L = global.JMGalleryLink || null; // L: 링크 올리기 규칙(js/gallery-link.js). 없으면(옛 화면) 링크 선택창 없이 html 올리기만 보여요
 
   var S = {
-    root: null, open: false, tab: 'shelf', view: 'list', sel: null, f: { subj: 'all', grade: 'all', q: '' },
+    root: null, open: false, tab: 'shelf', view: 'list', sel: null, line: 'class', f: { subj: 'all', grade: 'all', q: '' },
     idx: { apps: [], loaded: false, updated: '' }, links: { items: [], loaded: false }, err: '', loading: null, block: {}, likes: {}, newIds: {}, stale: false,
     rules: null, rulesHash: '', rulesSrc: '', rulesErr: '', rulesLoading: null,
     U: null, run: null, cap: null, capT: 0, lastFocus: null, idleT: 0, runT: 0, listeners: [], mockP: null, sampleOn: false
@@ -132,8 +132,12 @@
   }
   function isUserLink(a) { return !!a && a.type === 'link' && !!a.url; } // 선생님이 올린 링크 작품(바깥 사이트 새 탭). links.json 의 isLink(상황판 안 창 가능)와는 달라요
   function cacheRead() { var c = jget(K.cache); return c && Array.isArray(c.apps) ? c : null; }
-  function visibleApps() {
-    var apps = S.idx.apps.filter(function (a) { return !S.block[a.id]; });
+  /* 두 줄: 「수업」(학교급·교과)과 「업무」(업무 갈래). 정문은 업무 자료를 업무 홈에서 보기 때문에 에이랩에는 수업만 보여요. 학교 정보가 없는 화면은 정문으로 봐요. */
+  var SCH = global.JMSchool, WORK_ON = !!SCH && SCH.isDefault === false;
+  function schoolTag() { return WORK_ON && SCH.get ? String(SCH.get('msgboxSchool', '') || '') || undefined : undefined; } // 올린 학교(정문은 비워요 — 서버가 정문으로 봐요)
+  function openable() { return S.idx.apps.concat(S.links.items).filter(function (a) { return !S.block[a.id]; }); } // 주소로 바로 여는 것(업무 홈 → ?app=)은 줄과 상관없이 열려요
+  function visibleApps() { // 새 작품 수·하루 열기에 쓰는 수업 작품. 업무 자료는 넣지 않아요
+    var apps = S.idx.apps.filter(function (a) { return !S.block[a.id] && !C.isWork(a); });
     apps.sort(function (x, y) { return (y.updated || '').localeCompare(x.updated || '') || x.title.localeCompare(y.title); });
     return apps;
   }
@@ -161,7 +165,7 @@
   function likeN(a) { var n = Object.prototype.hasOwnProperty.call(S.likes, a.id) ? Math.floor(Number(S.likes[a.id])) : 0; return n > 0 && n < 10000 ? n : 0; }
   function likeHtml(a) { var n = likeN(a); return n ? '<span class="gl-like"><span aria-hidden="true">💡</span> 유용해요 ' + n + '</span>' : ''; }
   function loadBlock() {
-    if (!backendUrl() || mode() === 'sample') return Promise.resolve();
+    if (!backendUrl() || mode() === 'sample' || WORK_ON && !S.open) return Promise.resolve(); // 다른 학교는 에이랩을 열었을 때만 서버에 물어요(서버 한도)
     return post({ action: ACT.blocklist }, 12000).then(function (j) { if (j && j.ok && Array.isArray(j.ids)) { var b = {}; j.ids.forEach(function (i) { b[String(i)] = 1; }); S.block = b; if (LIKES_ON && j.likes && typeof j.likes === 'object') S.likes = j.likes; } }, function () {});
   }
   /* 바깥 프로그램 카드: 갤러리 저장소의 links.json(서버가 쓰지 않는 파일)을 읽고, 못 받으면 저장해 둔 링크 캐시를 써요.
@@ -174,7 +178,10 @@
       S.links = { items: C.mergeLinks([l], S.idx.apps.map(function (a) { return a.id; })), loaded: true };
     }, function () {});
   }
-  function shelfApps() { return visibleApps().concat(S.links.items.filter(function (a) { return !S.block[a.id]; })); } // 전시관 칸에 보이는 것 전부(작품 + 바깥 프로그램)
+  function shelfApps() { // 지금 줄에 보이는 것 전부(작품 + 바깥 프로그램)
+    if (S.line === 'work' && WORK_ON) return openable().filter(C.isWork).sort(function (x, y) { return (y.updated || '').localeCompare(x.updated || '') || x.title.localeCompare(y.title); });
+    return visibleApps().concat(S.links.items.filter(function (a) { return !S.block[a.id] && !C.isWork(a); }));
+  }
   function state() { var v = visibleApps(); return { count: v.length, newCount: newCount() }; }
 
   /* ───── 새 작품 수(기기별 「마지막으로 연 뒤」) ───── */
@@ -218,7 +225,7 @@
   function mustItems(all) { var ty = !all && L ? (S.U && S.U.type === 'link' ? 'link' : 'html') : ''; return (S.rules ? S.rules.items : []).filter(function (it) { return it.level !== 'info' && (!ty || L.itemApplies(it, ty)); }); }
 
   /* ───── 그림 조각 ───── */
-  function subjIcon(a) { var s = (a.subjects && a.subjects[0]) || 'study'; return V('img/subjects/' + (/^[a-z_]+$/.test(s) ? s : 'study') + '.png'); }
+  function subjIcon(a) { var s = (a.subjects && a.subjects[0]) || 'study'; if (/^biz_/.test(s)) s = 'office'; return V('img/subjects/' + (/^[a-z_]+$/.test(s) ? s : 'study') + '.png'); }
   var PASTEL = ['#E3F5F1', '#FFF0C9', '#FDE3EA', '#E8F4FD', '#F3E8FF', '#E6F6EA', '#FFE9E0'];
   function pastel(a) { var h = 0, s = a.id || ''; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return PASTEL[Math.abs(h) % PASTEL.length]; }
   function artInner(a) { // 카드·상세의 대표 그림 속
@@ -238,7 +245,7 @@
   function tagsHtml(a, big) {
     var h = '', st = big ? ' style="font-size:26px;line-height:42px"' : '';
     (a.subjects || []).forEach(function (s) { h += '<span class="gl-tag"' + st + '>' + esc(C.subjName(s)) + '</span>'; });
-    var g = C.gradeText(a.grades); if (g) h += '<span class="gl-tag y"' + st + '>' + esc(g) + '</span>';
+    var g = C.isWork(a) ? '' : C.gradeText(a.grades); if (g) h += '<span class="gl-tag y"' + st + '>' + esc(g) + '</span>';
     return h;
   }
 
@@ -328,7 +335,7 @@
     var f = S.f, q = f.q.trim().toLowerCase();
     return shelfApps().filter(function (a) {
       if (f.subj !== 'all' && a.subjects.indexOf(f.subj) < 0) return false;
-      if (f.grade !== 'all') { var ok = a.grades.some(function (g) { var b = C.gradeBand(g); return b === f.grade || b === '전학년'; }); if (!ok) return false; }
+      if (S.line !== 'work' && !C.inStage(a, f.grade)) return false;
       if (q) { var hay = (a.title + ' ' + a.desc + ' ' + a.author + ' ' + a.tags.join(' ')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
@@ -339,7 +346,7 @@
   }
   function shelfInner() {
     var list = filterApps();
-    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (shelfApps().length ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (shelfApps().length ? '교과·학년을 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p>' + (shelfApps().length ? '<button type="button" class="gl-btn green" data-act="fltclear">모두 보기</button>' : '') + '</div>';
+    if (!list.length) return '<div class="gl-state"><img src="' + esc(mascot()) + '" alt=""><h2>' + (shelfApps().length ? '맞는 프로그램이 없어요' : '아직 전시된 프로그램이 없어요') + '</h2><p>' + (shelfApps().length ? (S.line === 'work' ? '갈래를' : '학교급·교과를') + ' 「전체」로 바꾸거나 다른 말로 찾아 보세요.' : S.line === 'work' ? '업무에 쓰는 프로그램이나 링크를 올리면 여기에 걸려요.' : '선생님이 만든 프로그램이 승인되면 여기에 걸려요.') + '</p>' + (shelfApps().length ? '<button type="button" class="gl-btn green" data-act="fltclear">모두 보기</button>' : '') + '</div>';
     return '<div class="gl-shelf" id="glShelf">' + list.map(cardHtml).join('') + '</div>';
   }
   function shelfHtml() {
@@ -351,12 +358,16 @@
       return stateHtml('', '불러오는 중이에요…', '잠시만 기다려 주세요.');
     }
     if (S.view === 'detail') return detailHtml();
-    var f = S.f, chips = function (arr, cur, key) { return arr.map(function (x) { return '<button type="button" class="gl-chip' + (cur === x.k ? ' on' : '') + '" data-act="flt" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + (cur === x.k) + '">' + esc(x.n) + '</button>'; }).join(''); };
-    var subjIn = {}; shelfApps().forEach(function (a) { a.subjects.forEach(function (s) { subjIn[s] = 1; }); });
-    var subjs = [{ k: 'all', n: '전체' }].concat(C.SUBJECTS.filter(function (s) { return subjIn[s.k]; }));
-    var grades = [{ k: 'all', n: '전체' }].concat(C.GRADES.filter(function (g) { return g.k !== '전학년'; }));
-    return '<div class="gl-filters"><span class="gl-lab">교과</span>' + chips(subjs, f.subj, 'subj') + '<span class="gl-lab" style="margin-left:18px">학년</span>' + chips(grades, f.grade, 'grade') +
-      '<label class="gl-search">🔍<input id="glQ" type="search" placeholder="이름·선생님 찾기" value="' + esc(f.q) + '" maxlength="30" autocomplete="off" aria-label="프로그램 이름이나 선생님 찾기"></label></div>' +
+    var f = S.f, work = S.line === 'work' && WORK_ON, chips = function (arr, cur, key) { return arr.map(function (x) { return '<button type="button" class="gl-chip' + (cur === x.k ? ' on' : '') + (x.none ? ' none' : '') + '" data-act="flt" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + (cur === x.k) + '"' + (x.none ? ' disabled title="아직 작품이 없어요"' : '') + '>' + esc(x.n) + '</button>'; }).join(''); };
+    var all = [{ k: 'all', n: '전체' }], subjIn = {};
+    shelfApps().forEach(function (a) { if (work || C.inStage(a, f.grade)) a.subjects.forEach(function (s) { subjIn[s] = 1; }); });
+    // 학교급을 고르면 그 학교급의 교육과정 교과를 모두 보여 주고(작품이 아직 없는 교과는 흐리게), 「전체」면 작품이 있는 교과만 보여요
+    var mark = function (s) { return { k: s.k, n: s.n, none: !subjIn[s.k] }; }, has = function (s) { return subjIn[s.k]; };
+    var subjs = work ? C.WORKS.map(mark) : f.grade === 'all' ? C.SUBJECTS.filter(has) : C.subjectsFor(f.grade).filter(function (s) { return s.k !== 'study' || subjIn.study; }).map(mark);
+    var lines = WORK_ON ? '<div class="gl-lines" role="group" aria-label="수업과 업무">' + [['class', '📚 수업'], ['work', '🗂 업무']].map(function (x) { var on = (x[0] === 'work') === work; return '<button type="button" class="gl-line' + (on ? ' on' : '') + '" data-act="line" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' : '';
+    var search = '<label class="gl-search">🔍<input id="glQ" type="search" placeholder="이름·선생님 찾기" value="' + esc(f.q) + '" maxlength="30" autocomplete="off" aria-label="프로그램 이름이나 선생님 찾기"></label>';
+    return '<div class="gl-filters">' + lines + (work ? '' : '<span class="gl-lab">학교급</span>' + chips(all.concat(C.STAGES), f.grade, 'grade')) + search + '</div>' +
+      '<div class="gl-filters gl-subj"><span class="gl-lab">' + (work ? '갈래' : '교과') + '</span>' + chips(all.concat(subjs), f.subj, 'subj') + '</div>' +
       (S.stale ? '<div class="gl-hint">⚠ 새 목록을 받지 못해서 전에 받아 둔 목록을 보여 줘요.</div>' : '') +
       (S.adminNote && isAdmin() ? '<div class="gl-hint gl-admnote' + (S.adminNote.err ? ' err' : '') + '" role="status">' + esc(S.adminNote.t) + (S.adminNote.undo ? ' <button type="button" class="gl-btn blue" data-act="gmUnhide" data-id="' + esc(S.adminNote.id) + '">↩ 되돌리기(나타내기)</button>' : '') + '</div>' : '') +
       '<div id="glShelfWrap" style="flex:1;min-height:0;display:flex;flex-direction:column">' + shelfInner() + '</div>';
@@ -449,7 +460,7 @@
   /* ───── 올리기 ───── */
   function freshU() {
     var nm = lsGet(K.name) || lsGet('jm-weather.msg.name') || '';
-    return { type: L ? null : 'html', file: null, chk: null, reading: false, meta: { linkUrl: '', title: '', desc: '', how: '', sources: '', videoUrl: '', manualUrl: '', manualTitle: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
+    return { type: L ? null : 'html', line: S.line, file: null, chk: null, reading: false, meta: { linkUrl: '', title: '', desc: '', how: '', sources: '', videoUrl: '', manualUrl: '', manualTitle: '', subjects: [], grades: [], thumb: null, authorShown: true }, agreed: {}, finalOk: false, name: nm, busy: false, err: '', msg: '', done: null, thumbBusy: false, thumbMsg: '' };
   }
   function uploadHtml() {
     if (S.rules && S.rules.killSwitch) return maintHtml();
@@ -461,7 +472,7 @@
     var U = S.U;
     if (U.done) return doneHtml();
     if (!U.type) return chooseHtml();
-    return typeBarHtml() + (U.type === 'link' ? linkFormHtml() : oneHtml());
+    return typeBarHtml() + lineBarHtml() + (U.type === 'link' ? linkFormHtml() : oneHtml());
   }
   /* ───── 무엇을 올릴까요? (2026-12-08): ① html 파일 올리기 ② 링크(주소) 넣기 ───── */
   function chooseHtml() {
@@ -476,6 +487,10 @@
     var lk = S.U.type === 'link';
     return '<div class="gl-typebar"><span class="gl-typenow">' + (lk ? '🔗 링크(주소) 넣기' : '📄 html 파일 올리기') + '</span><button type="button" class="gl-btn sm" data-act="utype" data-t="" ' + (S.U.busy ? 'disabled' : '') + '>← 종류 다시 고르기</button></div>';
   }
+  function lineBarHtml() { // 정문이 아닌 학교: 수업 줄과 업무 줄 가운데 어디에 걸지
+    if (!WORK_ON) return '';
+    return '<div class="gl-typebar gl-upline"><span class="gl-lab2">어느 줄에 걸까요?</span><div class="gl-lines" role="group" aria-label="수업과 업무">' + [['class', '📚 수업 자료'], ['work', '🗂 업무 자료']].map(function (x) { var on = (x[0] === 'work') === upWork(); return '<button type="button" class="gl-line' + (on ? ' on' : '') + '" data-act="uline" data-v="' + x[0] + '" aria-pressed="' + on + '"' + (S.U.busy ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>' + (upWork() ? '<span class="gl-hint">학생 정보가 든 문서는 올리지 마세요.</span>' : '') + '</div>';
+  }
   function linkHintText(u) { // 주소 칸 아래 한 줄: [문제 글(빨강)] 또는 [✓ + 알림]
     var v = String(u || '').trim();
     if (!v) return { t: L.HTTPS_HINT, bad: false };
@@ -489,8 +504,7 @@
     var ver = ' (판 ' + esc(rules.version) + (rules.updated ? ', ' + esc(rules.updated) : '') + ')';
     var rl = U.showRules ? '<div class="gl-rl">' + rules.items.filter(function (it) { return L.itemApplies(it, 'link'); }).map(function (it) { return '<div class="gl-rli"><span class="ic">' + esc(it.ic || '•') + '</span><span>' + esc(C.itemText(rules, it)) + (it.detail ? '<small>' + esc(it.detail) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '';
     var more = U.more ? '<div class="gl-more">' +
-      '<div class="gl-lab2">교과 <small>고르지 않으면 「기타」</small></div><div class="gl-filters">' + chipsMulti(C.SUBJECTS, m.subjects, 'subjects') + '</div>' +
-      '<div class="gl-lab2">학년 <small>고르지 않으면 「전 학년」</small></div><div class="gl-filters">' + chipsMulti(C.GRADES, m.grades, 'grades') + '</div>' +
+      groupHtml() +
       '<div class="gl-lab2">이렇게 써요 (줄마다 한 가지) <small id="cHow"></small></div><textarea class="gl-field" id="fHow" data-f="how" maxlength="' + lim('maxHow', 300) + '" rows="2" placeholder="예) 주소를 열고 첫 화면의 시작 단추를 눌러요">' + esc(m.how) + '</textarea></div>' : '';
     return '<div class="gl-up gl-one gl-linkup"><div class="gl-pane">' +
       '<div class="gl-lab2">링크(인터넷 주소) <small>https:// 로 시작해요</small></div>' +
@@ -505,12 +519,12 @@
       '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button>' +
       '<button type="button" class="gl-chk' + (U.finalOk ? ' on' : '') + '" data-act="final" role="checkbox" aria-checked="' + U.finalOk + '"><span class="bx">' + (U.finalOk ? '✓' : '') + '</span><span>링크 올리기 주의사항을 읽었고 지킬게요<small style="display:block;font-size:23px;color:#555">주의사항 ' + n + '개' + ver + '</small></span></button>' +
       '<button type="button" class="gl-link" data-act="rules" aria-expanded="' + !!U.showRules + '">' + (U.showRules ? '▲ 주의사항 접기' : '▼ 주의사항 보기') + '</button>' + rl +
-      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — 교과·학년·사용법') + '</button>' + more +
+      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — ' + (upWork() ? '업무 갈래' : '학교급·교과') + '·사용법') + '</button>' + more +
       '</div></div>' +
       '<div class="gl-foot"><span class="msg" id="glMsg" role="status">' + (U.err ? esc(U.err) : '') + '</span><span class="sp"></span><button type="button" class="gl-btn main xl" id="glNext" data-act="send" disabled>⬆ 올리기</button></div>';
   }
   /* 올리기는 한 화면이에요(2026-12-05): ① 파일 ② 프로그램 이름 ③ 한 줄 설명 ④ 올리는 선생님 이름(이 기기에 기억) ⑤ 동의 한 칸(+「주의사항 보기」 펼침) ⑥ 올리기.
-     교과·학년·사용법·출처는 「더 적기(선택)」에 접어 두고, 비워 두면 교과 「기타」·학년 「전 학년」으로 보내요. 대표 그림은 기본 그림(thumb: null)이고, 「화면으로 찍기」(격리 미리보기 창에서 한 장 찍기) · Ctrl+V 붙여넣기 · 이미지 끌어놓기/고르기로 바꿀 수 있어요.
+     학교급·교과·사용법·출처는 「더 적기(선택)」에 접어 두고, 비워 두면 교과 「기타」·학년 「전 학년」으로 보내요. 대표 그림은 기본 그림(thumb: null)이고, 「화면으로 찍기」(격리 미리보기 창에서 한 장 찍기) · Ctrl+V 붙여넣기 · 이미지 끌어놓기/고르기로 바꿀 수 있어요.
      어느 길이든 C.recompress 로 480×288 JPEG(목표 60KB·상한 80KB·서버 maxThumbBytes 이하)로 다시 그려서 U.meta.thumb = { kind:'image', data } 에 넣어요. 실패하면 기본 그림(thumb: null)으로 돌아가고 올리기는 막지 않아요. */
   var DESC_MAX = 60;
   function descMax() { return Math.min(DESC_MAX, lim('maxDesc', 120)); }
@@ -556,8 +570,7 @@
     var mprob = C.manualUrlProblem(m.manualUrl), man = '<div class="gl-lab2">설명서(PDF) 링크(있으면) <small>구글 드라이브 PDF 주소</small></div><input class="gl-field" id="fManual" data-f="manualUrl" type="url" inputmode="url" maxlength="300" value="' + esc(m.manualUrl) + '" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/file/d/…/view?usp=sharing"><small class="gl-vhint' + (mprob ? ' bad' : '') + '" id="cManual">' + esc(mprob || (m.manualUrl.trim() ? '✓ 쓸 수 있는 주소예요' : '드라이브 파일의 공유를 「링크가 있는 모든 사용자」로 해야 내려받아져요.')) + '</small>' +
       '<div class="gl-lab2">설명서 이름 <small>40자까지 · 없어도 돼요</small></div><input class="gl-field" id="fManualTitle" data-f="manualTitle" maxlength="40" value="' + esc(m.manualTitle) + '" autocomplete="off">';
     var more = U.more ? '<div class="gl-more">' +
-      '<div class="gl-lab2">교과 <small>고르지 않으면 「기타」</small></div><div class="gl-filters">' + chipsMulti(C.SUBJECTS, m.subjects, 'subjects') + '</div>' +
-      '<div class="gl-lab2">학년 <small>고르지 않으면 「전 학년」</small></div><div class="gl-filters">' + chipsMulti(C.GRADES, m.grades, 'grades') + '</div>' +
+      groupHtml() +
       '<div class="gl-lab2">이렇게 써요 (줄마다 한 가지) <small id="cHow"></small></div><textarea class="gl-field" id="fHow" data-f="how" maxlength="' + lim('maxHow', 300) + '" rows="2" placeholder="예) 열기를 눌러요">' + esc(m.how) + '</textarea>' +
       '<div class="gl-lab2">그림·소리 출처 <small>없으면 「직접 만듦」</small></div><input class="gl-field" id="fSrc" data-f="sources" maxlength="' + lim('maxSources', 100) + '" value="' + esc(m.sources) + '" autocomplete="off">' + vid + man + '</div>' : '';
     return '<div class="gl-up gl-one"><div class="gl-pane">' + fileSideHtml() + thumbRowHtml() + '<input type="file" id="glFile" accept=".html,.htm,text/html" hidden></div>' +
@@ -568,7 +581,7 @@
       '<button type="button" class="gl-chip' + (m.authorShown ? '' : ' on') + '" data-act="hide" aria-pressed="' + !m.authorShown + '" style="align-self:flex-start">' + (m.authorShown ? '☐' : '☑') + ' 이름 숨기기 (관리자는 기록을 볼 수 있어요)</button>' +
       '<button type="button" class="gl-chk' + (U.finalOk ? ' on' : '') + '" data-act="final" role="checkbox" aria-checked="' + U.finalOk + '"><span class="bx">' + (U.finalOk ? '✓' : '') + '</span><span>올리기 전 주의사항을 읽었고 지킬게요<small style="display:block;font-size:23px;color:#555">주의사항 ' + n + '개' + ver + '</small></span></button>' +
       '<button type="button" class="gl-link" data-act="rules" aria-expanded="' + !!U.showRules + '">' + (U.showRules ? '▲ 주의사항 접기' : '▼ 주의사항 보기') + '</button>' + rl +
-      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — 교과·학년·사용법·출처·영상·설명서') + '</button>' + more +
+      '<button type="button" class="gl-link" data-act="more" aria-expanded="' + !!U.more + '">' + (U.more ? '▲ 더 적기(선택) 접기' : '▼ 더 적기(선택) — ' + (upWork() ? '업무 갈래' : '학교급·교과') + '·사용법·출처·영상·설명서') + '</button>' + more +
       '</div></div>' +
       '<div class="gl-foot"><span class="msg" id="glMsg" role="status">' + (U.err ? esc(U.err) : '') + '</span><span class="sp"></span><button type="button" class="gl-btn main xl" id="glNext" data-act="send" disabled>⬆ 올리기</button></div>';
   }
@@ -583,6 +596,14 @@
     if (n) { n.disabled = !!miss.length || U.busy; n.textContent = U.busy ? '올리는 중…' : '⬆ 올리기'; }
     var g = $('#glMsg'); if (g && !U.err) g.textContent = miss.length && !U.busy ? '남은 것: ' + miss.join(' · ') : '';
   }
+  function groupHtml() { // 「더 적기」의 분류 칸. 업무 줄이면 갈래만, 수업 줄이면 학교급 → 그 학교급의 교과
+    var m = S.U.meta;
+    if (upWork()) return '<div class="gl-lab2">업무 갈래 <small>고르지 않으면 「그 밖의 업무」</small></div><div class="gl-filters">' + chipsMulti(C.WORKS, m.subjects, 'subjects') + '</div>';
+    return '<div class="gl-lab2">학교급 <small>고르지 않으면 「모두」</small></div><div class="gl-filters">' + C.GRADES.map(function (x) { var on = C.stageOn(m.grades, x.k); return '<button type="button" class="gl-chip' + (on ? ' on' : '') + '" data-act="mchip" data-key="grades" data-v="' + esc(x.k) + '" aria-pressed="' + on + '">' + esc(x.n) + '</button>'; }).join('') + '</div>' +
+      '<div class="gl-lab2">교과 <small>3개까지 · 고르지 않으면 「기타」</small></div><div class="gl-filters">' + chipsMulti(C.subjectsFor(m.grades), m.subjects, 'subjects') + '</div>';
+  }
+  function upWork() { return WORK_ON && !!S.U && S.U.line === 'work'; }
+  function groupOf(m) { var w = upWork(); return { subjects: m.subjects.length ? m.subjects : [w ? 'biz_etc' : 'study'], grades: w || !m.grades.length ? ['전학년'] : m.grades }; } // 서버에 보낼 분류
   function chipsMulti(arr, sel, key) { return arr.map(function (x) { var on = sel.indexOf(x.k) >= 0; return '<button type="button" class="gl-chip' + (on ? ' on' : '') + '" data-act="mchip" data-key="' + key + '" data-v="' + esc(x.k) + '" aria-pressed="' + on + '">' + esc(x.n) + '</button>'; }).join(''); }
   function doneHtml() {
     var U = S.U, d = U.done;
@@ -635,8 +656,8 @@
     if (!U.file || !U.file.buf || (U.chk && U.chk.blocks)) { U.err = '파일을 다시 확인해 주세요.'; return render(); }
     lsSet(K.name, name);
     var tok = token();
-    var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1,
-      meta: { title: m.title.trim(), desc: m.desc.trim(), how: (L ? L.neutralize(m.how) : m.how).trim(), sources: m.sources.trim(), subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown, videoUrl: C.cleanVideoUrl(m.videoUrl), manualUrl: C.cleanManualUrl(m.manualUrl), manualTitle: C.cleanManualTitle(m.manualTitle),
+    var body = { action: ACT.upload, name: name, school: schoolTag(), token: tok, tok: tok, clientV: 1,
+      meta: { title: m.title.trim(), desc: m.desc.trim(), how: (L ? L.neutralize(m.how) : m.how).trim(), sources: m.sources.trim(), subjects: groupOf(m).subjects, grades: groupOf(m).grades, level: ['기본교육과정'], tags: [], authorShown: m.authorShown, videoUrl: C.cleanVideoUrl(m.videoUrl), manualUrl: C.cleanManualUrl(m.manualUrl), manualTitle: C.cleanManualTitle(m.manualTitle),
         thumb: m.thumb && m.thumb.kind === 'image' && C.dataBytes(m.thumb.data) > thumbCap() ? null : m.thumb ? (m.thumb.kind === 'preset' ? { kind: 'preset', key: m.thumb.key } : { kind: 'image', data: m.thumb.data }) : null },
       html: C.toBase64(U.file.buf), bytes: U.file.size, sha256: U.file.sha, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: C.checkSummary(U.chk) };
     U.busy = true; render();
@@ -664,8 +685,8 @@
     var pii = L.piiLike(title + ' ' + desc); if (pii) return stop('제목·설명에 ' + pii + ' 개인정보는 쓰지 마세요.', '#fDesc');
     var rp = L.repeatProblem(jget(K.linklog), url); if (rp) return stop(rp);
     lsSet(K.name, name);
-    var tok = token(), cm = { title: title, desc: desc, how: L.neutralize(m.how).trim(), sources: '', subjects: m.subjects.length ? m.subjects : ['study'], grades: m.grades.length ? m.grades : ['전학년'], level: ['기본교육과정'], tags: [], authorShown: m.authorShown };
-    var body = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, type: 'link', meta: Object.assign({ type: 'link', url: url, thumb: null }, cm), bytes: 0, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: { block: [], warn: [] } };
+    var tok = token(), cm = { title: title, desc: desc, how: L.neutralize(m.how).trim(), sources: '', subjects: groupOf(m).subjects, grades: groupOf(m).grades, level: ['기본교육과정'], tags: [], authorShown: m.authorShown };
+    var body = { action: ACT.upload, name: name, school: schoolTag(), token: tok, tok: tok, clientV: 1, type: 'link', meta: Object.assign({ type: 'link', url: url, thumb: null }, cm), bytes: 0, rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: agreedIds(), checks: { block: [], warn: [] } };
     U.busy = true; render();
     log('btn', 'gallery_upload_link');
     function fin(j, compat, cut) { U.busy = false; U.done = { id: String(j.id || ''), message: String(j.message || ''), type: 'link', compat: !!compat, cut: !!cut, published: /^(?:published|live)$/.test(String(j.status || "")) }; rememberMine(title, U.done.id); tellUploaded(j); lsSet(K.linklog, JSON.stringify(L.logAdd(jget(K.linklog), url))); U.file = null; U.chk = null; render(); }
@@ -680,7 +701,7 @@
       var chk = C.runChecks(stub, buf.byteLength, { sources: src }, S.rules);
       if (chk.blocks) { U.busy = false; U.err = '지금은 링크를 올릴 수 없어요. 관리자에게 알려 주세요.'; return render(); }
       return C.sha256Hex(buf).then(function (h) {
-        var b2 = { action: ACT.upload, name: name, token: tok, tok: tok, clientV: 1, meta: Object.assign({ sources: src, thumb: null }, cm, { tags: [L.COMPAT_TAG], sources: src }), html: C.toBase64(buf), bytes: buf.byteLength, sha256: h || '', rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: mustItems(true).map(function (it) { return it.id; }), checks: C.checkSummary(chk) };
+        var b2 = { action: ACT.upload, name: name, school: schoolTag(), token: tok, tok: tok, clientV: 1, meta: Object.assign({ sources: src, thumb: null }, cm, { tags: [L.COMPAT_TAG], sources: src }), html: C.toBase64(buf), bytes: buf.byteLength, sha256: h || '', rulesVersion: S.rules.version, rulesHash: S.rulesHash, agreed: mustItems(true).map(function (it) { return it.id; }), checks: C.checkSummary(chk) };
         return post(b2, 90000).then(function (j2) { if (j2 && j2.ok) fin(j2, true, cut); else fail(j2); });
       });
     }
@@ -773,9 +794,9 @@
     if (!APP_RE.id.test(id)) return Promise.resolve(false);
     if (!S.open) open('shelf');
     return loadIndex().then(function () {
-      var a = null; shelfApps().forEach(function (x) { if (x.id === id) a = x; });
+      var a = null; openable().forEach(function (x) { if (x.id === id) a = x; });
       if (!a) return false;
-      S.tab = 'shelf'; S.sel = id; S.view = 'detail'; render();
+      S.line = C.isWork(a) && WORK_ON ? 'work' : 'class'; S.tab = 'shelf'; S.sel = id; S.view = 'detail'; render();
       if (a.isLink) return a.openMode !== 'window' && openLinkFrame(a) ? 'frame' : 'detail';
       if (isUserLink(a)) return 'detail';
       openRun(a); return 'run';
@@ -873,7 +894,11 @@
       case 'gaChip': try { JMGalleryAdmin.chipClick(); } catch (x) {} break;
       case 'tab': S.tab = t.getAttribute('data-t') === 'upload' ? 'upload' : 'shelf'; S.view = 'list'; if (S.tab === 'upload') ensureRules(); else { S.newIds = S.newIds || {}; } render(); if (S.tab === 'shelf') markSeen(); break;
       case 'fltclear': S.f = { subj: 'all', grade: 'all', q: '' }; render(); break;
-      case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v'); render(); break;
+      case 'flt': S.f[t.getAttribute('data-key')] = t.getAttribute('data-v');
+        if (t.getAttribute('data-key') === 'grade' && S.f.subj !== 'all' && (!filterApps().length || S.f.grade !== 'all' && !C.subjectsFor(S.f.grade).some(function (x) { return x.k === S.f.subj; }))) S.f.subj = 'all'; // 새 학교급에 없는 교과면 「전체」로
+        render(); break;
+      case 'line': S.line = t.getAttribute('data-v') === 'work' && WORK_ON ? 'work' : 'class'; S.f = { subj: 'all', grade: 'all', q: '' }; render(); break;
+      case 'uline': if (U && !U.busy) { keepFields(); U.line = t.getAttribute('data-v') === 'work' ? 'work' : 'class'; U.meta.subjects = []; U.meta.grades = []; render(); } break;
       case 'detail': S.sel = t.getAttribute('data-id'); S.view = 'detail'; render(); break;
       case 'back': clearTimeout(S.vidT); S.view = 'list'; render(); break;
       case 'gmEdit': if (isAdmin()) JMGalleryAdmin.openManage(t.getAttribute('data-id')); break;
@@ -898,7 +923,8 @@
       case 'pickfile': var inp = $('#glFile') || (function () { render(); return $('#glFile'); })(); if (inp) { inp.value = ''; inp.click(); } break;
       case 'preview': if (U && U.file && U.file.text != null) openRun({ local: true, title: U.meta.title || U.file.name, html: U.file.text }); break;
       case 'mchip': var key = t.getAttribute('data-key'), v = t.getAttribute('data-v'), arr = U.meta[key], ix = arr.indexOf(v);
-        if (ix >= 0) arr.splice(ix, 1); else { if (key === 'grades' && v === '전학년') arr.length = 0; else if (key === 'grades') { var a2 = arr.indexOf('전학년'); if (a2 >= 0) arr.splice(a2, 1); } if (arr.length < (key === 'subjects' ? 3 : 4)) arr.push(v); }
+        if (key === 'grades') { U.meta.grades = C.toggleStage(arr, v); var can = C.subjectsFor(U.meta.grades).map(function (s) { return s.k; }); U.meta.subjects = U.meta.subjects.filter(function (s) { return can.indexOf(s) >= 0; }); } // 고른 학교급에 없는 교과는 빼요
+        else if (ix >= 0) arr.splice(ix, 1); else if (arr.length < 3) arr.push(v);
         var fl = t.parentNode; render(); break;
       case 'thumb': var k = t.getAttribute('data-k'); U.meta.thumb = k ? { kind: 'preset', key: k } : null; render(); break;
       case 'thumbfile': var ti = $('#glThumbFile'); if (ti) { ti.value = ''; ti.click(); } break;
