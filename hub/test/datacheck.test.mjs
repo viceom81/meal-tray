@@ -376,5 +376,13 @@ section('주소로 연결한 학교: 목록에 생기면 줄도 저절로');
   m = B2([a], { [a.id]: { state: 'wait', items: [] } }); eq(cell(m, a.id, 'meal').state, 'ok', '묻는 중이면 설정 점검 결과만');
 }
 
+section('나이스에 묻는 방법: Accept 를 json 하나로 적으면 나이스가 500 오류를 내요(2026-12-29)');
+{
+  const lib = await import('../../tools/hub-health/datacheck-lib.mjs'), was = globalThis.fetch; let sent = null;
+  globalThis.fetch = async (u, o) => { sent = new Headers(o.headers).get('accept'); return new Response('{}'); };
+  try { await lib.defaultFetchJson('https://example.test/'); } finally { globalThis.fetch = was; }
+  ok(sent === null || /\*\/\*/.test(sent), '모든 형식을 받는다고 알림: ' + sent);
+}
+
 console.log(fail ? '\n실패 ' + fail + '개 / 전체 ' + n + '개' : '\n모두 통과 ' + n + '개');
 process.exit(fail ? 1 : 0);

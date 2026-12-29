@@ -24,11 +24,11 @@ const schoolYear = (d) => { const k = kst(d); return k.getUTCMonth() + 1 < 3 ? k
 const normName = (s) => str(s).replace(/\s+/g, '');
 export const nameMatch = (a, b) => { const x = normName(a), y = normName(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
 
-/** 기본 불러오기: GET 만, 15초 시간 제한. → { ok:true, json } | { ok:false, err:'net'|'http'|'json', status } */
+/** 기본 불러오기: GET 만, 15초 시간 제한. Accept 를 application/json 하나로 적으면 나이스가 500 오류를 돌려줘서 적지 않아요. → { ok:true, json } | { ok:false, err:'net'|'http'|'json', status } */
 export async function defaultFetchJson(url, o) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), (o && o.timeoutMs) || 15000);
   try {
-    const r = await fetch(url, { method: 'GET', headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: c.signal });
+    const r = await fetch(url, { method: 'GET', headers: { 'User-Agent': UA }, signal: c.signal });
     if (!r.ok) return { ok: false, err: 'http', status: r.status };
     try { return { ok: true, json: await r.json() }; } catch (e) { return { ok: false, err: 'json' }; }
   } catch (e) { return { ok: false, err: 'net' }; } finally { clearTimeout(t); }
