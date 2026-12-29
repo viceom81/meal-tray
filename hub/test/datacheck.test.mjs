@@ -37,15 +37,15 @@ section('지금 실제 자료(정문 · 배봉초)의 설정 점검');
 {
   const cc = DC.configCheck(entries0, 'jeongmun');
   const st = (id) => DC.KINDS.map((k) => cc[id][k.id].state);
-  eq(st('jeongmun'), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'warn'], '정문: 서버 칸만 주의(배봉초와 같은 서버)');
-  eq(st('baebong'), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'warn'], '배봉초: 서버 칸만 주의(정문과 같은 서버)');
-  eq(cc.jeongmun.server.issues.map((i) => i.code), ['shared'], '서버 주의 이유 = 공유');
-  ok(/배봉초/.test(cc.jeongmun.server.issues[0].text) && /…[A-Za-z0-9_-]{6}/.test(cc.jeongmun.server.issues[0].text) && !/script\.google\.com/.test(cc.jeongmun.server.issues[0].text), '서버 주소는 끝 6글자만, 전체 주소는 안 보임');
+  eq(st('jeongmun'), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'], '정문: 모두 정상(같은 서버를 쓰는 것은 문제가 아님)');
+  eq(st('baebong'), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'], '배봉초: 모두 정상');
+  eq(cc.jeongmun.server.issues.map((i) => i.sev + ':' + i.code), ['note:shared'], '같은 서버 = 참고 글만');
+  ok(!/script\.google\.com/.test(cc.jeongmun.server.issues[0].text), '서버 전체 주소는 안 보임');
   eq(cc.baebong.photo.issues.length, 0, '배봉초 사진 폴더 설정 정상'); eq(codes(cc.jeongmun.photo), ['note:shared-photos'].slice(1), '정문은 기본 사진 폴더(참고 글 없음)');
   eq([DC.JM.atpt, DC.JM.code, DC.JM.lat, DC.JM.lon, DC.JM.station], [JMP.atpt, JMP.code, JMP.lat, JMP.lon, JMP.airStation], '코드 안 정문 비상 기본값 = 정문 설정 파일 값');
   eq(DC.latLonToGrid(JMP.lat, JMP.lon), JMP.kma, '기상청 격자 계산식이 정문 값(59,124)과 같음');
   const m = DC.build({ entries: entries0, defaultId: 'jeongmun', dc: { v: 1, schools: {} } /* 빈 틀(정기 점검이 아직 한 번도 안 돈 상태). 실제 파일은 매주 봇이 채워서 시험 기준으로 못 써요 */, cfg: rj('hub/data/health-config.json'), now: NOW });
-  eq([m.counts.bad, m.counts.warn, m.counts.ok, m.counts.unknown], [0, 2, 0, 0], '빈 틀 datacheck.json = 없는 것으로 보고 설정 점검만: 학교 2곳 모두 주의(서버 공유)');
+  eq([m.counts.bad, m.counts.warn, m.counts.ok, m.counts.unknown], [0, 0, 2, 0], '빈 틀 datacheck.json = 없는 것으로 보고 설정 점검만: 학교 2곳 모두 정상');
   eq(m.hasLive, false, '실제 연결 점검 자료 없음 표시'); ok(m.schools[0].cells.meal.live === null, '급식 칸에 실제 연결 층 없음(설정만)');
 }
 
@@ -145,7 +145,7 @@ section('실제 연결 점검 결과 합치기(두 층 중 나쁜 쪽 · 확인 
   // 설정 이상 + 인터넷 확인 못 함 → 설정 이상이 앞
   m = B(dcDoc((d) => { d.schools.baebong.weather = mk('weather', BBP, 'unknown', [{ state: 'unknown', code: 'unreachable' }]); }));
   c = cell(m, 'baebong', 'weather'); eq([c.state, c.live.state], ['unknown', 'unknown'], '인터넷 확인 못 함 → 칸도 확인 못 함(고장으로 단정 안 함)'); ok(/고장이라는 뜻은 아니에요/.test(c.issues[0].text), '이유 글');
-  eq(m.schools.find((s) => s.id === 'baebong').state, 'warn', '학교 줄은 서버 주의가 더 앞(확인 못 함보다 주의)');
+  eq(m.schools.find((s) => s.id === 'baebong').state, 'unknown', '학교 줄도 확인 못 함');
   const withBad = withS('baebong', (p) => { p.lat = JMP.lat; p.lon = JMP.lon; });
   m = B(dcDoc((d) => { d.schools.baebong.weather = mk('weather', withBad[1].p, 'unknown', [{ state: 'unknown', code: 'unreachable' }]); }), withBad);
   eq(cell(m, 'baebong', 'weather').state, 'bad', '설정이 이상이면 인터넷 확인 못 함이어도 이상');
@@ -162,10 +162,10 @@ section('실제 연결 점검 결과 합치기(두 층 중 나쁜 쪽 · 확인 
   m = B(dcDoc((d) => { d.schools.baebong.meal.sig = 'B10|1111111'; })); eq(cell(m, 'baebong', 'meal').live.items[0].code, 'config-changed', '점검 뒤 설정이 바뀌면 확인 못 함(config-changed)');
   m = B(dcDoc((d) => { d.generatedAt = '2026-11-20T00:00:00Z'; Object.values(d.schools).forEach((s) => Object.values(s).forEach((r) => { r.at = '2026-11-20T00:00:00Z'; })); }));
   c = cell(m, 'baebong', 'meal'); eq([c.state, c.live.items[0].code], ['warn', 'stale'], '18일 지난 정상 → 주의(마지막 성공 내용)'); ok(/18일 전/.test(c.issues[0].text), '오래됨 이유 글'); eq(m.info.stale, true, '화면 안내 표시');
-  eq(cell(m, 'baebong', 'server').state, 'warn', '(서버 칸은 인터넷 층이 없으니 오래돼도 설정 결과 그대로 — 공유 주의)');
+  eq(cell(m, 'baebong', 'server').state, 'ok', '(서버 칸은 인터넷 층이 없으니 오래돼도 설정 결과 그대로)');
   m = B(dcDoc((d) => { d.mode = 'offline'; Object.values(d.schools).forEach((s) => Object.values(s).forEach((r) => { r.state = 'unknown'; r.items = [{ state: 'unknown', code: 'offline', facts: {} }]; })); }));
   c = cell(m, 'baebong', 'meal'); eq([c.state, c.live.items[0].code, m.info.mode], ['unknown', 'offline', 'offline'], '인터넷 없이 돌린 점검 파일 = 확인 못 함'); ok(cell(m, 'baebong', 'photo').state === 'unknown', '모든 인터넷 점검 칸이 확인 못 함');
-  eq(m.counts.unknown, 0, '학교 줄은 서버 주의가 앞서 확인 못 함이 아니라 주의로 셈'); 
+  eq(m.counts.unknown, 2, '학교 줄도 확인 못 함으로 셈(고장으로 단정 안 함)'); 
   // 설정이 문제 없을 때 인터넷 확인 못 함이 학교 줄이 됨
   const onlyUnk = B(dcDoc((d) => { d.mode = 'offline'; Object.values(d.schools).forEach((s) => Object.values(s).forEach((r) => { r.state = 'unknown'; r.items = [{ state: 'unknown', code: 'offline', facts: {} }]; })); }), withS('baebong', (p) => { p.servers.msgApiUrl = 'https://script.google.com/macros/s/AKfycbOWNOWNOWN/exec'; }));
   eq(onlyUnk.schools.map((s) => s.state), ['unknown', 'unknown'], '서버 문제가 없으면 학교 줄이 확인 못 함');
@@ -211,7 +211,7 @@ section('이상 사유 글: 전문용어 없이 · 정문 비상값 안내 · �
   eq(DC.NEIS_KINDS.map((k) => C('s1', k).issues[0].code), Array(4).fill('same-as-default'), '이유 = 정문과 같음'); eq(['weather', 'dust', 'photo', 'server'].map((k) => C('s1', k).state), ['ok', 'ok', 'ok', 'ok'], '다른 종류는 정상(칸마다 따로)');
   ok(/가짜s1|정문과 같아요/.test(C('s1', 'meal').issues[0].text) && C('s1', 'meal').issues[0].text.indexOf('7010457') > 0, '시연① 글: ' + C('s1', 'meal').issues[0].text);
   eq([C('s2', 'weather').issues[0].code, C('s2', 'dust').issues.map((i) => i.code).sort()], ['same-as-default', ['same-as-default', 'station-same']], '시연② 정문 위치·측정소 복사: 날씨 이상 · 미세먼지 이상(2가지 이유)');
-  eq(C('s3', 'server').issues.map((i) => i.code).sort(), ['borrow', 'shared'], '시연③ 정문 서버 빌림: 정문 통계 서버 빌림(이상) + 서버 공유'); eq(C('s3', 'server').state, 'bad', '서버 칸 이상');
+  eq(C('s3', 'server').issues.filter((i) => i.sev !== 'note').map((i) => i.code), ['borrow'], '시연③ 정문 서버 빌림: 정문 통계 서버 빌림(이상)'); eq(C('s3', 'server').state, 'bad', '서버 칸 이상');
   eq([C('s4', 'meal').issues[0].code, C('s4', 'weather').issues[0].code, C('s4', 'photo').issues[0].code, C('s4', 'timetable').issues.map((i) => i.code).sort()], ['empty', 'empty', 'path', ['empty', 'level']], '시연④ 비어 있는 학교: 급식·날씨 비어 있음, 사진 폴더 이상, 시간표 두 가지');
   eq(S('s4').fallback.sort(), ['calendar', 'dust', 'meal', 'news', 'timetable', 'weather'], '정문 값으로 되돌아갈 길이 열린 종류 표시');
   ok(S('s4').fallback.indexOf('photo') < 0 && S('s1').fallback.length === 0, '(사진·복사한 학교는 되돌아갈 길 표시가 아님)');
@@ -269,7 +269,7 @@ section('수집 도구(가짜 응답): 실제 연결 점검 · 실패·차단·�
   const text = JSON.stringify(doc); ok(!/script\.google\.com|\bKEY\b|serviceKey|\bPIN\b|token/i.test(text), '결과 파일에 서버 주소·키·토큰 없음');
   // 화면 모델과 이어 붙이기
   let m = DC.build({ entries: entries0, defaultId: 'jeongmun', dc: doc, cfg: { staleDays: 10 }, now: NOW });
-  eq(m.schools.map((s) => DC.KINDS.map((k) => m.schools.find((x) => x.id === s.id).cells[k.id].state).join(',')), Array(2).fill('ok,ok,ok,ok,ok,ok,ok,warn'), '수집 결과를 화면 모델에 넣으면 서버 칸만 주의');
+  eq(m.schools.map((s) => DC.KINDS.map((k) => m.schools.find((x) => x.id === s.id).cells[k.id].state).join(',')), Array(2).fill('ok,ok,ok,ok,ok,ok,ok,ok'), '수집 결과를 화면 모델에 넣으면 모두 정상');
 
   // 잘못 연결된 가짜 학교(정문 코드 복사, 정문 좌표 복사, 이름 다른 코드, 없는 코드)
   const bad = clone(entries0);
@@ -360,6 +360,20 @@ section('읽기 전용 · 외부 요청 없음 · CSP 그대로 · 비밀 없음
   // 학교 화면 파일은 한 글자도 안 바뀜(기준: 허브 구조도가 반영된 커밋)
   let touched = null; try { execFileSync('git', ['-C', ROOT, 'cat-file', '-e', '65d65d5']); touched = execFileSync('git', ['-C', ROOT, 'diff', '--name-only', '65d65d5', '--', 'weather', 'index.html', 'tray', 'calendar', 'timetable'], { encoding: 'utf8' }).trim(); } catch (e) { /* 기준 커밋이 없는 복사본이면 건너뜀 */ }
   if (touched !== null) eq(touched, '', '학교 화면 파일(weather/ · 루트 index.html · tray/ · calendar/ · timetable/)은 기준 커밋과 같음');
+}
+
+section('주소로 연결한 학교: 목록에 생기면 줄도 저절로');
+{
+  const cell = (m, id, k) => m.schools.find((s) => s.id === id).cells[k];
+  const link = (i, o) => Object.assign({ id: 'sb10' + (7000001 + i), name: '가짜' + i + '초등학교', short: '가짜' + i, lane: 'class', atpt: 'B10', code: String(7000001 + i), place: '서울 종로구', gu: '종로구', lat: 37.57, lon: 126.98, reported: true, checked: 'ok' }, o || {});
+  const url = 'https://script.google.com/macros/s/AKfycbSHARED/exec', cfgD = rj('hub/data/health-config.json');
+  const B2 = (links, linkLive) => DC.build({ entries: entries0, defaultId: 'jeongmun', dc: null, cfg: cfgD, now: NOW, sharedUrl: url, links, linkLive });
+  let m = B2([link(0), link(1), link(2, { lane: 'school' })]);
+  eq([m.schools.length, m.counts.bad, m.counts.warn], [5, 0, 0], '연결한 학교 3곳 → 줄 3개, 같은 구라도 이상·주의 아님');
+  m = B2(Array.from({ length: 38 }, (_, i) => link(i))); eq([m.schools.length, m.counts.ok], [40, 40], '38곳이어도 코드 고침 없이 40줄');
+  const a = link(0); m = B2([a], { [a.id]: { state: 'bad', at: '', items: [{ state: 'bad', code: 'name-differs', facts: { neisName: '다른학교', setName: a.name } }] } });
+  eq([cell(m, a.id, 'meal').state, cell(m, a.id, 'weather').state], ['bad', 'ok'], '나이스 이름이 다르면 급식 칸은 이상, 날씨 칸은 그대로');
+  m = B2([a], { [a.id]: { state: 'wait', items: [] } }); eq(cell(m, a.id, 'meal').state, 'ok', '묻는 중이면 설정 점검 결과만');
 }
 
 console.log(fail ? '\n실패 ' + fail + '개 / 전체 ' + n + '개' : '\n모두 통과 ' + n + '개');

@@ -13,8 +13,8 @@
  *  storage  저장칸(저장 접두어·메시지함 값) 프로필 storagePrefix · msgboxSchool, H.mixRisks(kind=storagePrefix|msgboxSchool 겹침)
  *                                      규칙(정문=비어 있음, 그 밖=jm.sch.<id>: / id)에 맞고 겹침 없음→정상 / 어긋나거나 겹침→고장 / 프로필 못 읽음→확인 못 함
  *  manifest 설치 앱(정문 제외)         H.manifestHealth(start_url·id 에 ?school=<id>), mixRisks(kind=manifest 겹침) → ok / bad / unknown
- *  server   서버 연결                  H.serverModes: own(전용)→정상 / shared(다른 학교와 같은 주소)→주의 / none→준비 중(연결 안 함) / unknown→확인 못 함
- *                                      mixRisks(kind=borrow: 정문 서버 주소를 빌려 씀)→고장.  ※ 「공유」 주의는 서버 칸에서 한 번만 세고 학교 전체 상태에는 올리지 않아요
+ *  server   서버 연결                  H.serverModes: own(전용)→정상 / shared(다른 학교와 같은 주소)→정상(글은 학교 값으로 나뉘어요) / mock(연습용, 서버에 안 보냄)→정상 / none→준비 중(연결 안 함) / unknown→확인 못 함
+ *                                      mixRisks(kind=borrow: 정문 서버 주소를 빌려 씀)→고장.  ※ 서버가 붐비는지는 서버 칸에서 한 번만 세요
  *  features 정문 전용 기능이 꺼져 있음(정문 제외) mixRisks(kind=features) → bad, 없으면 ok, 프로필 못 읽으면 unknown
  *  hash     정문 파일(정문만)          H.compareHashes: 승인값과 다름→고장 / 승인 기록 없음(approved.json 에 그 파일이 없음)→주의 / 지금 값·승인 파일을 못 읽음→확인 못 함 / 모두 같음→정상
  *  link:<창고>  학교×창고 선           아래 「연결」 규칙으로 연결됨/연결 안 함/확인 못 함을 정하고, 연결됐으면 그 창고 칸의 상태를 그대로 물려받아요(창고마다 따로)
@@ -29,13 +29,18 @@
  * 그 밖의 칸
  *  rule  학교 구분 규칙 시험   H.testState(snap,'school')(pass→정상 / fail→고장 / 결과 없음→확인 못 함)
  *  repo  게시 파일 용량        H.capacity(snap,cfg).status
- *  server(서버 칸)            그 서버를 쓰는 학교가 1곳→정상(전용) / 2곳 이상→주의(공유) / borrow→고장
+ *  server(서버 칸)            통합 관리 목록은 SCHOOL_MAX(40)곳까지. 같이 쓰는 학교가 SCHOOL_WARN(32)곳부터→주의, 40곳부터→고장, 그 아래→정상 / borrow→고장
  *  lab   지구별 LAB(새 기능 보내기)  공동 창고 판을 읽었으면 정상 / 못 읽었으면 확인 못 함 / 창고가 목록에 없으면 준비 중
  *
  * 학교 집(공동 창고를 쓰는 학교, ctx.houses = data/houses.json ← tools/store/schools.mjs)
  *  home  학교 집 주소     snap.houses[].siteOk: true→정상 / false→고장 / null→확인 못 함
  *  ring  쓰는 판          snap.store 를 읽었으면 정상(글자로 판 날짜) / 못 읽었으면 확인 못 함
  *  profile·storage·server·features 는 지금 자리 학교와 같은 뜻이고, 다른 모든 학교와 겹치는지도 함께 봐요
+ * 주소로 연결한 학교(ctx.links ← app.js 의 학교 목록. 「학교 더하기」나 처음 설정 저장으로 저절로 늘어요)
+ *  setup 처음 설정        저장 소식이 왔으면 정상 / 아직이면 준비 중(학교 전체 상태에는 안 올려요)
+ *  neis  학교 확인        날씨 위치를 못 정했거나 나이스에서 못 찾은 학교→주의 / 아니면 정상
+ *  home  은 갈래마다 같이 쓰는 집(anyclass·anyschool)의 응답, ring·server 는 위와 같은 뜻
+ * 갈래(model.groups): 학교는 own(지금 자리) · school(특수학교) · class(특수학급) 셋으로 묶어요. 구조도의 선은 갈래마다 하나라 학교가 늘어도 선이 늘지 않아요
  * 창고 칸 store 의 ver 조각과 lab 칸: snap.store(창고 version.json)를 읽었으면 정상 / 못 읽었으면 확인 못 함
  *
  * ── 연결(학교→창고) 규칙 ──────────────────────────────────────────────────────────────
@@ -58,7 +63,9 @@
   var ORD = { bad: 4, warn: 3, unknown: 2, ok: 1, plan: 0 };
   var LABEL = { ok: '정상', warn: '주의', bad: '고장', unknown: '확인 못 함', plan: '준비 중' };
   var GLYPH = { ok: '✓', warn: '!', bad: '✕', unknown: '?', plan: '…' };
-  var PART_LABEL = { profile: '설정 파일', storage: '저장칸', manifest: '설치 앱', server: '서버 연결', features: '정문 전용 기능', hash: '정문 파일', home: '학교 집', ring: '쓰는 판' };
+  var PART_LABEL = { profile: '설정 파일', storage: '저장칸', manifest: '설치 앱', server: '서버 연결', features: '정문 전용 기능', hash: '정문 파일', home: '학교 집', ring: '쓰는 판', setup: '처음 설정', neis: '학교 확인' };
+  var SCHOOL_MAX = 40, SCHOOL_WARN = 32; // 통합 관리 서버(Code.gs hubIds_)가 한 번에 보여 주는 학교 수. 여기에 가까워지면 미리 알려요
+  var GROUPS = [{ id: 'own', name: '지금 자리 학교', sub: '프로그램을 따로 써요' }, { id: 'school', name: '특수학교', sub: '공동 창고를 같이 써요' }, { id: 'class', name: '특수학급', sub: '공동 창고를 같이 써요' }];
   function str(v) { return v == null ? '' : String(v); }
   function worst(list) { var w = null; (list || []).forEach(function (s) { if (!s || s === 'none') return; if (w == null || ORD[s] > ORD[w]) w = s; }); return w || 'unknown'; }
   function worstKnown(list) { var l = (list || []).filter(function (s) { return s && s !== 'plan'; }); return l.length ? worst(l) : 'plan'; }
@@ -97,6 +104,17 @@
   function storeText(st) { return '시범 판 ' + when(st.nextAt) + (st.next === st.now ? ' (모두 쓰는 판과 같아요)' : ' · 모두 쓰는 판 ' + when(st.nowAt)); }
   function waitText(st) { return st.waiting == null ? '' : st.waiting ? '시범에 아직 안 보낸 변경이 ' + st.waiting + '번 있어요' : '새 변경을 모두 시범에 보냈어요'; }
 
+  var SRV_ST = { own: 'ok', shared: 'ok', mock: 'ok', none: 'plan' };
+  function srvText(sv) { return sv.mode === 'shared' ? '다른 ' + sv.with.length + '곳과 같은 서버를 써요(글은 학교마다 나뉘어요)' : sv.mode === 'own' ? '전용 서버' : sv.mode === 'mock' ? '연습용이라 글이 서버로 가지 않아요' : sv.mode === 'none' ? '메시지 서버를 연결하지 않았어요' : ''; }
+  /** 주소로 연결한 학교의 설정: 같은 갈래 시범학교 카드가 바탕이고(docs/new-school.md) 서버만 진짜 메시지 서버예요 */
+  function linkProfile(x, houses, url) {
+    var lane = x.lane === 'school' ? 'school' : 'class', b = houses.filter(function (h) { return h.model === lane && h.p; })[0], p = {}, k;
+    if (b) for (k in b.p) p[k] = b.p[k];
+    p.id = x.id; p.name = x.name; p.short = x.short; p.model = lane; p.storagePrefix = 'jm.sch.' + x.id + ':';
+    p.servers = { msgApiUrl: url || '', galleryBase: b && b.p.servers ? b.p.servers.galleryBase : undefined };
+    return p;
+  }
+
   var MIXK = { prefix: '저장칸 이름표', msgbox: '메시지함 학교 값', manifest: '설치 앱 설정' };
   function mixText(r, id) {
     var others = (r.ids || []).filter(function (x) { return x !== id; }).join('·');
@@ -117,8 +135,11 @@
     var entries = ctx.entries || [], def = ctx.defaultId || 'jeongmun', snap = ctx.snap, cfg = ctx.cfg, now = ctx.now;
     var ss = snapState(snap, cfg, now);
     var cl = H.buildChecklist({ entries: entries, defaultId: def, snap: snap, approved: ctx.approved, live: ctx.live, cfg: cfg, manifests: ctx.manifests, sharedUrl: ctx.sharedUrl, effFn: ctx.effFn, jmIds: ctx.jmIds, now: now });
-    var houses = ctx.houses || [], hEntries = houses.map(function (h) { return { id: h.id, name: h.name, short: h.short, p: h.p, err: '' }; }), all = entries.concat(hEntries);
-    var store = (snap && snap.store) || null, modes = houses.length ? H.serverModes(all, def, ctx.sharedUrl) : cl.servers;
+    var houses = ctx.houses || [], hEntries = houses.map(function (h) { return { id: h.id, name: h.name, short: h.short, p: h.p, err: '' }; }), moved = houses.map(function (h) { return h.moves; }).filter(Boolean);
+    var links = (ctx.links || []).filter(function (x) { return x && x.id && moved.indexOf(x.id) < 0; }); // 자기 집으로 옮긴 학교는 학교 집 칸에서만 세요
+    var lEntries = links.map(function (x) { return { id: x.id, name: x.name, short: x.short, p: linkProfile(x, houses, ctx.sharedUrl), err: '' }; }), all = entries.concat(hEntries, lEntries);
+    var store = (snap && snap.store) || null, modes = H.serverModes(all, def, ctx.sharedUrl);
+    all.forEach(function (e) { if (e.p && e.p.servers && e.p.servers.msgApiUrl === 'mock') modes[e.id] = { mode: 'mock', with: [], tail: '' }; }); // 연습용 학교는 서버에 안 보내요
     var cap = H.capacity(snap, cfg), urows = H.unitRows(ctx.unitsDoc, snap, ctx.unitLive);
     var unitDefs = {}; ((ctx.unitsDoc && ctx.unitsDoc.units) || []).forEach(function (u) { if (u && u.id) unitDefs[u.id] = u; });
 
@@ -184,8 +205,8 @@
       }
       // 서버 연결
       var sv = modes[id] || { mode: 'unknown', with: [], tail: '' }, bw = rk(id, ['borrow']);
-      var svState = bw.length ? 'bad' : sv.mode === 'own' ? 'ok' : sv.mode === 'shared' ? 'warn' : sv.mode === 'none' ? 'plan' : 'unknown';
-      add('server', svState, bw.length ? mixText(bw[0], id) : sv.mode === 'shared' ? sv.with.join('·') + ' 와 같은 서버(학교 값으로 글은 나뉘어요)' : sv.mode === 'own' ? '전용 서버' : sv.mode === 'none' ? '메시지 서버를 연결하지 않았어요' : '프로필을 읽지 못했어요', { rollup: !(svState === 'warn'), mode: sv.mode, tail: sv.tail, with: sv.with });
+      var svState = bw.length ? 'bad' : SRV_ST[sv.mode] || 'unknown';
+      add('server', svState, bw.length ? mixText(bw[0], id) : srvText(sv) || '프로필을 읽지 못했어요', { mode: sv.mode, tail: sv.tail, with: sv.with });
       // 정문 전용 기능(정문 제외)
       if (!isDef) { var fr = rk(id, ['features']); add('features', !p ? 'unknown' : fr.length ? 'bad' : 'ok', fr.length ? '정문에서만 쓰는 기능이 켜져 있어요' : '정문 전용 기능은 꺼져 있어요'); }
 
@@ -194,7 +215,7 @@
       var state = worstKnown(roll);
       if (state === 'plan') state = 'ok';
       var nm = (p && p.name) || e.name || id, shortNm = (p && p.short) || e.short || id;
-      return { kind: 'school', id: id, name: nm, short: shortNm, isDefault: isDef, state: state, parts: parts, links: links, lastCommit: r ? r.lastCommit : null, search: (nm + ' ' + shortNm + ' ' + id).toLowerCase(),
+      return { kind: 'school', group: 'own', id: id, name: nm, short: shortNm, isDefault: isDef, state: state, parts: parts, links: links, lastCommit: r ? r.lastCommit : null, search: (nm + ' ' + shortNm + ' ' + id).toLowerCase(),
         linkedCount: count(links, 'linked'), unkLinks: count(links, 'unknown'),
         mix: risks.filter(function (x) { return (x.ids || []).indexOf(id) >= 0 && x.kind !== 'features'; }).map(function (x) { return mixText(x, id); }) };
     });
@@ -217,11 +238,34 @@
       var spOk = sp === 'jm.sch.' + id + ':';
       add('storage', mix.length || !spOk ? 'bad' : 'ok', mix[0] || (spOk ? '저장 이름표 ' + sp : '저장칸 이름표가 jm.sch.' + id + ': 이 아니에요'));
       var sv = modes[id] || { mode: 'unknown', with: [], tail: '' }, bw = risk('borrow'), bt = bw ? mixText(bw, id) : ''; if (bw) mix.push(bt);
-      add('server', bw ? 'bad' : sv.mode === 'own' ? 'ok' : sv.mode === 'shared' ? 'warn' : sv.mode === 'none' ? 'plan' : 'unknown', bt || (sv.mode === 'none' ? '메시지 서버를 연결하지 않았어요' : sv.mode === 'shared' ? sv.with.join('·') + ' 와 같은 서버' : sv.mode === 'own' ? '전용 서버' : '확인하지 못했어요'), { rollup: !!bw || sv.mode !== 'shared', mode: sv.mode, tail: sv.tail, with: sv.with });
+      add('server', bw ? 'bad' : SRV_ST[sv.mode] || 'unknown', bt || srvText(sv) || '확인하지 못했어요', { mode: sv.mode, tail: sv.tail, with: sv.with });
       add('features', risk('features') ? 'bad' : 'ok', risk('features') ? '정문에서만 쓰는 기능이 켜져 있어요' : '정문 전용 기능은 꺼져 있어요');
       var links = linksOf(id, p), state = worstKnown(parts.filter(function (x) { return x.rollup !== false; }).map(function (x) { return x.state; }));
-      schools.push({ kind: 'school', house: true, id: id, name: h.name, short: h.short, url: h.url, tagline: h.modelLabel + (h.practice ? ' · 연습용' : ''), isDefault: false, state: state, parts: parts, links: links, lastCommit: null, search: (h.name + ' ' + h.short + ' ' + id).toLowerCase(), linkedCount: count(links, 'linked'), unkLinks: count(links, 'unknown'), mix: mix });
+      schools.push({ kind: 'school', house: true, group: h.model === 'school' ? 'school' : 'class', practice: !!h.practice, id: id, name: h.name, short: h.short, url: h.url, tagline: h.modelLabel + (h.practice ? ' · 연습용' : ''), isDefault: false, state: state, parts: parts, links: links, lastCommit: null, search: (h.name + ' ' + h.short + ' ' + id).toLowerCase(), linkedCount: count(links, 'linked'), unkLinks: count(links, 'unknown'), mix: mix });
     });
+
+    /* ── 주소로 연결한 학교(「학교 더하기」·처음 설정 저장) ── */
+    links.forEach(function (x, i) {
+      var id = x.id, lane = x.lane === 'school' ? 'school' : 'class', p = lEntries[i].p, parts = [], si = siteOf[lane === 'school' ? 'anyschool' : 'anyclass'];
+      function add(key, state, now_, extra) { var o = { key: key, label: PART_LABEL[key], state: state, now: now_ }; if (extra) for (var k in extra) o[k] = extra[k]; parts.push(o); }
+      add('setup', x.reported ? 'ok' : 'plan', x.reported ? '그 학교 선생님이 처음 설정을 저장했어요' + (x.at ? '(' + when(new Date(x.at).toISOString()) + ')' : '') : '아직 처음 설정을 저장했다는 소식이 없어요. 그 학교 선생님이 저장하면 저절로 바뀌어요');
+      add('neis', x.checked === 'bad' || !x.place ? 'warn' : 'ok', x.checked === 'bad' ? '나이스에서 찾지 못한 학교예요. 모르는 학교면 「학교」 화면에서 목록에서 빼 주세요' : !x.place ? '날씨 위치가 정해지지 않았어요' : x.checked === 'wait' ? '나이스에 있는 학교인지 확인하고 있어요' : '학교 번호와 날씨 위치(' + x.place + ')가 정해져 있어요');
+      var hst = !si || si.siteOk == null ? 'unknown' : si.siteOk ? (ss.stale ? 'warn' : 'ok') : 'bad';
+      add('home', hst, hst === 'bad' ? '같이 쓰는 학교 집이 열리지 않아요. 이 갈래의 학교가 모두 안 열려요' : hst === 'unknown' ? '학교 집이 열리는지 아직 확인하지 못했어요' : hst === 'warn' ? '점검 자료가 ' + ss.age + '일 지나 마지막 결과를 보여 줘요' : '같은 갈래 학교들과 같이 쓰는 집이 잘 열려요');
+      add('ring', store ? 'ok' : 'unknown', store ? '「모두에게 보내기」로 보낸 판을 써요' : '공동 창고의 판을 읽지 못했어요');
+      add('storage', 'ok', '저장칸이 학교 번호로 나뉘어 있어요');
+      var sv = modes[id] || { mode: 'unknown', with: [], tail: '' };
+      add('server', SRV_ST[sv.mode] || 'unknown', srvText(sv) || '확인하지 못했어요', { mode: sv.mode, tail: sv.tail, with: sv.with });
+      var lk = linksOf(id, p), state = worstKnown(parts.map(function (y) { return y.state; }));
+      schools.push({ kind: 'school', linked: true, group: lane, waiting: !x.reported, id: id, name: x.name, short: x.short || x.name, url: x.url, tagline: lane === 'school' ? '특수학교용' : '특수학급용', isDefault: false, state: state, parts: parts, links: lk, lastCommit: null, search: (x.name + ' ' + (x.short || '') + ' ' + id).toLowerCase(), linkedCount: count(lk, 'linked'), unkLinks: count(lk, 'unknown'), mix: [] });
+    });
+
+    /* ── 갈래 ── */
+    var groups = GROUPS.map(function (d) {
+      var ms = schools.filter(function (s) { return s.group === d.id; }), lk = {};
+      units.forEach(function (u) { var on = ms.filter(function (s) { return s.links[u.id].link === 'linked'; }); if (on.length) lk[u.id] = { n: on.length, state: u.state }; });
+      return { id: d.id, name: d.name, sub: d.sub, members: ms.map(function (s) { return s.id; }), links: lk };
+    }).filter(function (x) { return x.members.length; });
 
     /* ── 서버 칸(같은 주소를 쓰는 학교끼리 묶음) ── */
     var gm = {}, order = [];
@@ -234,8 +278,8 @@
     });
     var servers = order.map(function (k) {
       var g = gm[k], shared = g.members.length > 1;
-      g.shared = shared; g.state = worst(g.states.map(function (s) { return s === 'ok' && shared ? 'warn' : s; }));
-      g.name = shared ? '공유 서버' : '전용 서버'; g.short = shared ? '공유 서버' : '서버 ' + g.tail; delete g.states;
+      g.shared = shared; g.max = SCHOOL_MAX; g.state = worst(g.states.concat([g.members.length >= SCHOOL_MAX ? 'bad' : g.members.length >= SCHOOL_WARN ? 'warn' : 'ok']));
+      g.name = shared ? '메시지 서버' : '전용 서버'; g.short = shared ? '메시지 서버' : '서버 ' + g.tail; delete g.states;
       return g;
     });
 
@@ -253,7 +297,7 @@
     schools.concat(units, servers, [rule, repo, lab]).forEach(cnt);
     problems.sort(function (a, b) { return ORD[b.state] - ORD[a.state]; });
     var linkCount = { linked: 0, none: 0, unknown: 0 }; schools.forEach(function (s) { Object.keys(s.links).forEach(function (k) { linkCount[s.links[k].link]++; }); });
-    return { schools: schools, units: units, servers: servers, lab: lab, rule: rule, repo: repo, counts: counts, problems: problems, mixCount: cl.mix.length + schools.reduce(function (a, s) { return a + (s.house ? s.mix.length : 0); }, 0), linkCount: linkCount, checklist: cl, snapInfo: ss };
+    return { schools: schools, groups: groups, units: units, servers: servers, lab: lab, rule: rule, repo: repo, counts: counts, problems: problems, mixCount: cl.mix.length + schools.reduce(function (a, s) { return a + (s.house ? s.mix.length : 0); }, 0), linkCount: linkCount, checklist: cl, snapInfo: ss };
   }
 
   /** 정렬: 나쁜 순(고장 → 주의 → 확인 못 함 → 정상) 뒤에 이름순 */
@@ -277,14 +321,16 @@
     profile: { meaning: '학교 설정 파일(이름·학교급·저장 이름표)이 제대로 읽히고, 정한 규칙에 맞는지 봐요.', bad: 'Claude 에게 「이 학교 설정 파일 점검」을 맡겨 주세요. 고치기 전에는 이 학교 화면이 어긋날 수 있어요.' },
     storage: { meaning: '이 학교가 쓰는 「저장칸 이름표」가 학교마다 따로인지 봐요. 이름표가 같으면 두 학교의 기록이 섞여요.', bad: '이름표가 겹치거나 규칙과 달라요. 새 학교 설정을 만들 때 복사한 값일 수 있어요. Claude 에게 「저장 이름표 고치기」를 맡겨 주세요.' },
     manifest: { meaning: '폰·태블릿에 「앱으로 설치」했을 때 이 학교 화면으로 열리는지 봐요.', bad: '설치 앱 설정에 이 학교 표시(?school=…)가 빠졌어요. 그대로 두면 설치 앱이 다른 학교 화면으로 열릴 수 있어요. Claude 에게 맡겨 주세요.' },
-    server: { meaning: '메시지함·원격 제어 같은 서버를 이 학교가 전용으로 쓰는지, 다른 학교와 같이 쓰는지 보여 줘요.', warn: '지금은 두 학교 이상이 같은 서버를 써요. 글은 「학교 값」으로 나뉘어 섞이진 않지만, 서버가 멈추면 같이 멈춰요. 학교가 늘면 서버를 나누는 것을 생각해 보세요(당장 할 일은 없어요).', bad: '이 학교가 정문의 서버 주소를 빌려 쓰고 있어요. 정문 자료와 섞일 수 있으니 Claude 에게 바로 알려 주세요.' },
+    server: { meaning: '메시지함·원격 제어 같은 서버를 이 학교가 전용으로 쓰는지, 다른 학교와 같이 쓰는지 보여 줘요.', bad: '이 학교가 정문의 서버 주소를 빌려 쓰고 있어요. 정문 자료와 섞일 수 있으니 Claude 에게 바로 알려 주세요.' },
     features: { meaning: '정문에서만 쓰는 기능이 다른 학교에서 꺼져 있는지 봐요.', bad: '정문 전용 기능이 이 학교에서 켜져 있어요. Claude 에게 「이 학교 기능 끄기」를 맡겨 주세요.' },
     hash: { meaning: '정문 상황판 핵심 파일이 「승인해 둔 모양」 그대로인지 봐요. 선생님이 합친 변경은 저절로 승인돼요.', bad: '선생님이 합친 기록 없이 정문 파일이 바뀌었어요. 일부러 바꾼 게 맞다면 Claude 에게 「정문 승인값 갱신」을 맡기고, 아니라면 바로 알려 주세요.', warn: '승인 기록(approved.json)에 없는 파일이 있어요. 기록을 만들어 두면 바뀌었는지 알 수 있어요. Claude 에게 「정문 승인값 갱신」을 맡겨 주세요.' }
   };
   PART_TXT.home = { meaning: '공동 창고를 쓰는 학교는 저마다 자기 주소(학교 집)가 있어요. 그 주소가 열리는지 봐요.', bad: 'GitHub 의 「상황판 창고 보내기」에서 「학교 집 올리기」를 눌러 주세요. 그래도 안 열리면 Claude 에게 맡겨 주세요.' };
   PART_TXT.ring = { meaning: '이 학교가 상황판의 어느 판을 쓰는지 보여 줘요. 시범학교는 새 기능을 먼저 봐요.' };
+  PART_TXT.setup = { meaning: '그 학교 선생님이 종 시간과 교실을 확인하고 「저장」을 눌렀는지 봐요. 누르면 통합 관리로 소식이 저절로 와요.' };
+  PART_TXT.neis = { meaning: '나이스(교육청 자료)에 있는 학교인지, 날씨 위치가 정해졌는지 봐요.', warn: '왼쪽 메뉴 「학교」에서 이 학교의 「관리」를 눌러 확인해 주세요.' };
   var GEN = { ok: '지금 문제 없어요.', warn: '지금은 쓸 수 있지만 눈여겨볼 점이 있어요.', bad: '고쳐야 해요.', unknown: '지금은 확인하지 못했어요(인터넷이 없거나 자료가 없어요). 「고장」이라는 뜻은 아니에요.', plan: '아직 만들지 않은 기능이에요. 지금은 할 일이 없어요.' };
-  function todoFor(txt, st) { if (st === 'ok') return '할 일 없어요.'; if (st === 'unknown') return TODO_UNK; if (st === 'plan') return '아직 만들지 않았어요. 필요해지면 Claude 에게 만들어 달라고 하세요.'; return (txt && txt[st]) || (st === 'warn' ? '급하지 않아요. 알아 두고 지켜보세요.' : 'Claude 에게 이 칸 이름을 알려 주고 고쳐 달라고 하세요.'); }
+  function todoFor(txt, st) { if (st === 'ok') return '할 일 없어요.'; if (st === 'unknown') return TODO_UNK; if (st === 'plan') return txt === PART_TXT.setup ? '할 일 없어요. 저장하지 않아도 상황판은 열려요. 오래 소식이 없으면 그 학교 선생님께 물어봐 주세요.' : '아직 만들지 않았어요. 필요해지면 Claude 에게 만들어 달라고 하세요.'; return (txt && txt[st]) || (st === 'warn' ? '급하지 않아요. 알아 두고 지켜보세요.' : 'Claude 에게 이 칸 이름을 알려 주고 고쳐 달라고 하세요.'); }
 
   /** sel = { kind:'school'|'unit'|'server'|'rule'|'repo'|'lab', id, part? } → 설명 */
   function explain(model, sel) {
@@ -320,8 +366,8 @@
       n = model.servers.filter(function (x) { return x.id === sel.id; })[0]; if (!n) return null;
       var mem = n.members.map(function (id) { var s = model.schools.filter(function (x) { return x.id === id; })[0]; return s ? s.short : id; });
       return { title: n.name + ' …' + n.tail, state: n.state, meaning: '메시지함·원격 제어를 맡는 서버예요. ' + (n.shared ? '여러 학교가 같이 써요.' : '이 학교만 써요.'),
-        now: (n.shared ? '지금 ' + mem.join('·') + '이(가) 같은 서버를 써요. 글은 학교 값으로 나뉘어 섞이지 않지만, 서버가 멈추면 함께 멈춰요.' : '전용이에요.') + (n.state === 'bad' ? ' 정문 서버 주소를 빌려 쓰는 학교가 있어요.' : ''),
-        todo: n.shared ? '당장 할 일은 없어요. 학교가 늘어 느려지거나 한 학교 문제가 다른 학교에 번지면 서버를 나누는 것을 Claude 와 의논하세요.' : n.state === 'ok' ? '할 일 없어요.' : 'Claude 에게 알려 주세요.' };
+        now: (n.shared ? '지금 ' + mem.join('·') + ' 이렇게 ' + mem.length + '곳이 같은 서버를 써요. 글은 학교마다 나뉘어 섞이지 않지만, 서버가 멈추면 함께 멈춰요. 통합 관리 목록은 ' + n.max + '곳까지 돼요.' : '전용이에요.') + (n.state === 'bad' ? ' 정문 서버 주소를 빌려 쓰는 학교가 있어요.' : ''),
+        todo: n.state === 'ok' ? '할 일 없어요. ' + SCHOOL_WARN + '곳이 되면 여기에 미리 알려 드려요.' : n.members.length >= SCHOOL_WARN ? '학교가 한도에 가까워요. Claude 에게 「통합 관리 학교 수 한도 늘리기」를 맡겨 주세요(서버를 새로 배포해야 해요).' : 'Claude 에게 알려 주세요.' };
     }
     if (sel.kind === 'rule') return { title: model.rule.name, state: model.rule.state, meaning: '학교가 서로 섞이지 않는지 자동으로 확인하는 시험(학교 지정 규칙)이에요. 정기 점검이 돌릴 때 결과가 남아요.', now: model.rule.now, todo: model.rule.state === 'ok' ? '할 일 없어요.' : model.rule.state === 'unknown' ? '점검 자료가 없어요. GitHub 에서 「허브 종합 점검」을 한 번 돌려 주세요.' : model.rule.state === 'warn' ? '정기 점검이 멈췄을 수 있어요. GitHub Actions 「허브 종합 점검」을 한 번 돌려 주세요.' : '시험이 실패했어요. Claude 에게 「학교 구분 시험 실패 고치기」를 맡겨 주세요.' };
     if (sel.kind === 'repo') { var c = model.repo.cap; return { title: model.repo.name, state: model.repo.state, meaning: '상황판·사진 같은 파일이 이 저장소(GitHub)에 얼마나 쌓였는지 봐요. 한도에 닿으면 게시가 막혀요.', now: c.known ? '지금 ' + H.fmtBytes(c.publish.bytes) + ' / 한도 ' + H.fmtBytes(c.publish.limit) + '.' : '점검 자료를 읽지 못해 크기를 몰라요.', todo: model.repo.state === 'ok' ? '할 일 없어요.' : model.repo.state === 'unknown' ? TODO_UNK : '「종합 점검」 목록 화면의 용량 칸에서 큰 폴더를 확인하고, Claude 에게 별도 저장소로 나누기를 의논하세요.' }; }
@@ -329,5 +375,5 @@
     return null;
   }
 
-  return { ORD: ORD, LABEL: LABEL, GLYPH: GLYPH, PART_LABEL: PART_LABEL, worst: worst, linkOf: linkOf, build: build, sortNodes: sortNodes, filterNodes: filterNodes, summaryText: summaryText, explain: explain };
+  return { SCHOOL_MAX: SCHOOL_MAX, SCHOOL_WARN: SCHOOL_WARN, GROUPS: GROUPS, linkProfile: linkProfile, ORD: ORD, LABEL: LABEL, GLYPH: GLYPH, PART_LABEL: PART_LABEL, worst: worst, linkOf: linkOf, build: build, sortNodes: sortNodes, filterNodes: filterNodes, summaryText: summaryText, explain: explain };
 });

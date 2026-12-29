@@ -26,7 +26,7 @@
  *              기상청 격자(nx·ny)가 좌표와 맞는가 · 지역 이름이 주소와 맞는가           나이스 주소를 지도에서 찾은 곳과 좌표 거리 · 설정 주소와 나이스 주소가 같은가
  *  미세먼지    위와 같은 좌표 + 에어코리아 측정소 이름이 학교 구와 같은가              먼지 서버가 같은 좌표를 되돌려 주는가 · 값이 비어 있지 않은가
  *  급식 사진   사진 폴더(trayPhotos.base): 형식 · 다른 학교와 같은 폴더               (수집 도구가 저장소 파일을 읽어) 폴더가 있는가 · 이름 목록의 사진이 다 있는가
- *  서버        메시지함 서버 주소: 형식 · 비어 있음 · 다른 학교와 같은 서버(주의) ·     (인터넷 점검 없음 — 서버를 건드리지 않아요)
+ *  서버        메시지함 서버 주소: 형식 · 비어 있음 · 다른 학교와 같은 서버(참고만) ·     (인터넷 점검 없음 — 서버를 건드리지 않아요)
  *              정문의 통계·방문자·원격·갤러리 서버를 빌려 씀
  *
  * 시험: node hub/test/datacheck.test.mjs
@@ -84,7 +84,7 @@
       fallback: '급식판(tray/js/core.js)은 학교 사진 폴더 설정이 없으면 정문의 음식 사진(photos_food/)을 써요.' },
     { id: 'server', label: '서버', ico: '🖥️', feat: null, thing: '서버', live: false, fields: '서버 주소',
       meaning: '메시지함·통계 같은 글을 모으는 서버예요. 학교마다 따로 쓰면 좋고, 같이 쓰면 글은 학교 값으로 나뉘지만 서버가 멈출 때 같이 멈춰요.',
-      cfgCheck: '메시지함 서버 주소의 모양·비어 있음, 다른 학교와 같은 서버(주의), 정문의 통계·방문자·원격·갤러리 서버를 빌려 쓰는지',
+      cfgCheck: '메시지함 서버 주소의 모양·비어 있음, 다른 학교와 같은 서버(참고), 정문의 통계·방문자·원격·갤러리 서버를 빌려 쓰는지',
       liveCheck: '인터넷으로는 점검하지 않아요(서버를 건드리지 않으려고)',
       fallback: '' }
   ];
@@ -130,6 +130,7 @@
   function iss(sev, code, short, text, todo, facts) { return { layer: 'cfg', sev: sev, code: code, short: short, text: text, todo: todo || '', facts: facts || {} }; }
   function fixWhere(kind, e, extra) {
     var k = KIND[kind];
+    if (e.link) return '왼쪽 메뉴 「학교」에서 ' + nameOf(e) + ' 「관리」를 눌러 고쳐 주세요. 어려우면 Claude 에게 맡겨 주세요.';
     return 'Claude 에게 「' + nameOf(e) + ' ' + k.label + ' 설정 고치기」를 맡겨 주세요. 고칠 곳은 학교 설정 파일(weather/schools/' + e.id + '.json)의 ' + k.fields + ' 칸이에요.' + (extra || '');
   }
   function otherNames(ids, entriesById) { return ids.map(function (i) { return entriesById[i] ? nameOf(entriesById[i]) : i; }).join('·'); }
@@ -139,7 +140,7 @@
     entries.forEach(function (e) {
       var p = e.p; if (!p) return;
       var a = str(p.atpt), c = str(p.code); if (a && c) (ix.code[a + '/' + c] = ix.code[a + '/' + c] || []).push(e.id);
-      if (isNum(p.lat) && isNum(p.lon)) ix.coord.push({ id: e.id, lat: p.lat, lon: p.lon });
+      if (!e.link && isNum(p.lat) && isNum(p.lon)) ix.coord.push({ id: e.id, lat: p.lat, lon: p.lon });
       var b = str(p.trayPhotos && p.trayPhotos.base); if (b) (ix.photo[b] = ix.photo[b] || []).push(e.id);
       var u = str(p.servers && p.servers.msgApiUrl); if (u) (ix.msg[u] = ix.msg[u] || []).push(e.id);
     });
@@ -172,6 +173,7 @@
 
   function coordIssues(kind, e, ctx) {
     var p = e.p, k = KIND[kind], out = [], isDef = e.id === ctx.def;
+    if (e.link) return isNum(p.lat) && isNum(p.lon) ? out : [iss('warn', 'empty', '위치 없음', '날씨 위치(시·군·구)가 정해지지 않았어요.', fixWhere(kind, e), {})]; // 시·군·구 가운데 위치라 같은 구 학교끼리는 같아도 돼요
     if (!isNum(p.lat) || !isNum(p.lon)) {
       out.push(isDef
         ? iss('warn', 'empty', '비어 있음', '학교 위치(위도·경도)가 비어 있어요. 지금은 코드 안 비상값이 정문 위치라 맞게 나오지만, 비워 두면 안 돼요.', fixWhere(kind, e), {})
@@ -204,6 +206,7 @@
 
   function dustIssues(e, ctx) {
     var p = e.p, out = coordIssues('dust', e, ctx), st = str(p.airStation), where = str(p.address) + ' ' + str(p.place);
+    if (e.link) return out;
     if (!st) out.push(iss('warn', 'station-empty', '측정소 비어 있음', '에어코리아 측정소 이름이 비어 있어요. 지금은 좌표로 받아서 화면은 괜찮지만, 에어코리아 실측값으로 바꾸면 정문 측정소(' + JM.station + ')로 되돌아가요.', fixWhere('dust', e), {}));
     else if (/[구군시]$/.test(st) && where.indexOf(st) < 0) {
       if (st === JM.station && e.id !== ctx.def) out.push(iss('bad', 'station-same', '정문 측정소', '측정소 이름이 정문의 「' + st + '」 그대로예요 — 이 학교가 있는 곳(' + (str(p.place) || str(p.address)) + ')과 달라요. 지금은 좌표로 받아서 화면엔 영향이 없지만, 에어코리아 실측값으로 바꾸면 정문 동네 값이 나와요.', fixWhere('dust', e), { station: st }));
@@ -222,6 +225,7 @@
     if (!base) { out.push(iss('warn', 'empty', '비어 있음', '급식 사진 폴더 이름이 비어 있어요 — 이 학교 전용 사진을 못 찾고 정문 사진을 써요.', fixWhere('photo', e), {})); return out; }
     if (/\.\.|^[a-z][a-z0-9+.-]*:|^\//i.test(base)) out.push(iss('bad', 'path', '형식 이상', '사진 폴더 이름(' + base + ')이 저장소 밖을 가리키는 모양이에요 — 폴더 이름만 적어야 해요(예: photos_baebong/).', fixWhere('photo', e), { base: base }));
     else if (!/\/$/.test(base)) out.push(iss('warn', 'slash', '형식 이상', '사진 폴더 이름(' + base + ')이 / 로 끝나지 않아요 — 사진 파일 주소가 틀리게 이어질 수 있어요.', fixWhere('photo', e), { base: base }));
+    if (e.link) { out.push(iss('note', 'shared-photos', '', '새 학교들이 같이 쓰는 공용 음식 그림을 써요. 없는 메뉴는 정문 음식 그림에서 찾아요.', '', {})); return out; }
     var others = (ctx.ix.photo[base] || []).filter(function (i) { return i !== e.id; });
     if (others.length) out.push(iss('bad', 'dup', '다른 학교와 같음', '사진 폴더(' + base + ')가 ' + otherNames(others, ctx.byId) + wagwa(otherNames(others, ctx.byId)) + ' 같아요 — 그 학교 사진이 나올 수 있어요(복사 실수일 수 있어요).', fixWhere('photo', e), { base: base, with: others }));
     return out;
@@ -234,7 +238,7 @@
       else {
         if (!SERVER_RE.test(u)) out.push(iss('warn', 'url-format', '주소 이상', '서버 주소(' + mask(u) + ')가 보통 모양(구글 서버 주소)이 아니에요.', fixWhere('server', e), { tail: mask(u) }));
         var w = (ctx.ix.msg[u] || []).filter(function (i) { return i !== e.id; });
-        if (w.length) out.push(iss('warn', 'shared', '서버 공유', '이 학교는 ' + otherNames(w, ctx.byId) + wagwa(otherNames(w, ctx.byId)) + ' 같은 서버(' + mask(u) + ')를 써요 — 글은 학교 값으로 나뉘어 섞이지 않지만, 서버가 멈추면 같이 멈춰요. 학교가 늘면 서버를 나누는 것을 생각해 보세요.', '급하지 않아요. 당장 할 일은 없어요(서버를 나누려면 Claude 에게 「서버 분리」를 맡겨요).', { with: w, tail: mask(u) }));
+        if (w.length) out.push(iss('note', 'shared', '', '다른 학교 ' + w.length + '곳과 같은 서버(' + mask(u) + ')를 써요. 글은 학교마다 나뉘어 섞이지 않아요. 학교가 한도에 가까워지면 구조도의 「메시지 서버」 칸이 주의로 바뀌어요.', '', { with: w, tail: mask(u) }));
       }
     }
     if (!isDef && ctx.defP && ctx.defP.servers) BORROW.forEach(function (b) {
@@ -243,7 +247,11 @@
     return out;
   }
 
-  /** → { [id]: { [kind]: { state, issues } } }  (entries = [{id,p,err,...}]) */
+  /** 주소로 연결한 학교(app.js healthLinks) → 점검할 줄. 사진은 새 학교 공용 그림, 서버는 같이 쓰는 메시지 서버예요 */
+  /** configCheck → { [id]: { [kind]: { state, issues } } }  (entries = [{id,p,err,...}]) */
+  function linkEntry(x, sharedUrl) {
+    return { id: x.id, name: x.name, short: x.short, link: true, p: { id: x.id, name: x.name, short: x.short, atpt: x.atpt, code: x.code, level: x.lane === 'school' ? 'sps' : 'els', classFallback: {}, lat: x.lat, lon: x.lon, place: x.place, address: x.place, airStation: x.gu, features: {}, trayPhotos: { base: 'photos_shared/' }, servers: { msgApiUrl: sharedUrl || '' } } };
+  }
   function configCheck(entries, defaultId, opt) {
     entries = entries || []; opt = opt || {};
     var byId = {}, defE = null; entries.forEach(function (e) { byId[e.id] = e; if (e.id === defaultId) defE = e; });
@@ -316,13 +324,21 @@
     return { state: st, items: items, at: at, lastOk: rec.lastOk || null };
   }
 
+  /** 주소로 연결한 학교의 실제 연결: 화면이 나이스에 학교 번호·이름만 물어본 결과(health-view.js checkLinks). 날씨·먼지·사진은 묻지 않아요 */
+  function linkLive(r, kind) {
+    if (!r || r.state === 'wait' || NEIS_KINDS.indexOf(kind) < 0) return null;
+    var its = (r.items || []).filter(function (x) { return x.code !== 'level-differs' || kind === 'timetable'; });
+    return { state: its.length ? worst(its.map(function (x) { return x.state; })) : 'ok', items: its, at: r.at, lastOk: null };
+  }
+
   /**
+   * links·linkLive 는 주소로 연결한 학교(저절로 늘어요)
    * ctx = { entries, defaultId, dc(점검 자료 or null), cfg(health-config), now, sharedUrl, net:{datacheck:bool} }
    * → { kinds, schools:[{id,name,short,isDefault,state,cells:{kind:cell},fallback:[kind…],search}], counts, cellCounts, perKind, problems, info }
    *   cell = { state, cfg:{state,issues}, live:{state,items,at,lastOk}|null, issues:[…쉬운 말…], notes:[…], short }
    */
   function build(ctx) {
-    var entries = ctx.entries || [], def = ctx.defaultId || 'jeongmun', dc = ctx.dc && ctx.dc.v === 1 && ctx.dc.generatedAt ? ctx.dc : null, /* generatedAt 이 없는 파일 = 아직 한 번도 안 돌린 빈 틀 → 없는 것으로 봐요 */ now = ctx.now, stale = (ctx.cfg && ctx.cfg.staleDays) || 10;
+    var LV = ctx.linkLive || {}, entries = (ctx.entries || []).concat((ctx.links || []).map(function (x) { return linkEntry(x, ctx.sharedUrl); })), def = ctx.defaultId || 'jeongmun', dc = ctx.dc && ctx.dc.v === 1 && ctx.dc.generatedAt ? ctx.dc : null, /* generatedAt 이 없는 파일 = 아직 한 번도 안 돌린 빈 틀 → 없는 것으로 봐요 */ now = ctx.now, stale = (ctx.cfg && ctx.cfg.staleDays) || 10;
     var cfg = configCheck(entries, def, { sharedUrl: ctx.sharedUrl });
     var age = dc ? H.ageDays(dc.generatedAt, now) : null;
     var perKind = {}; KINDS.forEach(function (k) { perKind[k.id] = { bad: 0, warn: 0, unknown: 0, ok: 0, off: 0 }; });
@@ -330,7 +346,7 @@
     var schools = entries.map(function (e) {
       var cells = {}, fallback = [], sts = [];
       KINDS.forEach(function (k) {
-        var c = cfg[e.id][k.id], lv = c.state === 'off' ? null : liveFor(dc, e.id, k.id, e.p, now, stale);
+        var c = cfg[e.id][k.id], lv = c.state === 'off' ? null : e.link ? linkLive(LV[e.id], k.id) : liveFor(dc, e.id, k.id, e.p, now, stale);
         var all = c.issues.map(function (x) { return x; });
         if (lv) lv.items.forEach(function (it) { all.push(liveItem(it, k.id)); });
         var states = [c.state]; if (lv) states.push(lv.state);
@@ -343,7 +359,7 @@
       });
       var state = worst(sts.filter(function (s) { return s !== 'off'; })) || 'ok';
       var nm = (e.p && e.p.name) || e.name || e.id, sh = (e.p && e.p.short) || e.short || e.id;
-      return { id: e.id, name: nm, short: sh, isDefault: e.id === def, state: state, cells: cells, fallback: fallback, search: (nm + ' ' + sh + ' ' + e.id).toLowerCase() };
+      return { id: e.id, link: !!e.link, name: nm, short: sh, isDefault: e.id === def, state: state, cells: cells, fallback: fallback, search: (nm + ' ' + sh + ' ' + e.id).toLowerCase() };
     });
     var counts = { bad: 0, warn: 0, unknown: 0, ok: 0 }; schools.forEach(function (s) { counts[s.state]++; });
     var problems = schools.filter(function (s) { return s.state === 'bad' || s.state === 'warn'; }).map(function (s) { return { id: s.id, name: s.name, state: s.state, kinds: KINDS.filter(function (k) { var st = s.cells[k.id].state; return st === 'bad' || st === 'warn'; }).map(function (k) { return k.id; }) }; });
@@ -378,8 +394,10 @@
     var k = KIND[sel.kind], c = s.cells[sel.kind]; if (!k || !c) return null;
     var when = [];
     if (c.state !== 'off') {
-      when.push('설정 점검: 지금 이 화면이 읽은 학교 설정 파일 기준이에요.');
-      if (k.live) when.push(!model.hasLive ? '실제 연결 점검: 아직 점검 자료(data/datacheck.json)가 없어요. 인터넷이 있는 정기 점검이 한 번 돌면 채워져요.' : c.live && c.live.at ? '실제 연결 점검: ' + c.live.at.slice(0, 16).replace('T', ' ') + '(UTC) 기준이에요.' + (c.live.state === 'unknown' && c.live.lastOk ? ' 마지막으로 정상이던 때: ' + c.live.lastOk.slice(0, 10) + '.' : '') : '실제 연결 점검: 이 칸은 아직 점검한 적이 없어요.');
+      if (s.link) when.push('설정 점검: 통합 관리에 등록된 이 학교 정보 기준이에요.', NEIS_KINDS.indexOf(k.id) < 0 ? '실제 연결 점검: 이 칸은 인터넷으로 확인하지 않아요.' : c.live ? '실제 연결 점검: 이 화면을 열 때 나이스에서 학교 번호와 이름이 맞는지 봤어요. 자료가 비었는지는 보지 않아요.' : '실제 연결 점검: 나이스에 물어보는 중이거나 아직 묻지 않았어요.');
+      else when.push('설정 점검: 지금 이 화면이 읽은 학교 설정 파일 기준이에요.');
+      if (s.link) { /* 위에서 적었어요 */ }
+      else if (k.live) when.push(!model.hasLive ? '실제 연결 점검: 아직 점검 자료(data/datacheck.json)가 없어요. 인터넷이 있는 정기 점검이 한 번 돌면 채워져요.' : c.live && c.live.at ? '실제 연결 점검: ' + c.live.at.slice(0, 16).replace('T', ' ') + '(UTC) 기준이에요.' + (c.live.state === 'unknown' && c.live.lastOk ? ' 마지막으로 정상이던 때: ' + c.live.lastOk.slice(0, 10) + '.' : '') : '실제 연결 점검: 이 칸은 아직 점검한 적이 없어요.');
       else when.push('실제 연결 점검: 이 종류는 인터넷 점검을 하지 않아요.');
     }
     var now = c.state === 'off' ? '이 학교는 설정에서 ' + k.label + ' 기능을 꺼 두었어요. 점검하지 않아요.' : c.issues.length ? '' : c.state === 'ok' ? '문제 없어요. ' + (k.live ? (c.live ? '설정도, 실제 연결도 이 학교 것으로 맞아요.' : '설정은 맞아요. 실제 연결은 아직 점검 전이에요.') : '설정이 이 학교 것으로 맞게 적혀 있어요.') : '';

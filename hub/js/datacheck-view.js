@@ -2,7 +2,7 @@
  * datacheck-view.js — 「공공데이터 점검」 화면(읽기 전용): window.JMHubDataCheckView   (#/datacheck)
  * ------------------------------------------------------------------------------------------------
  * 자료는 「종합 점검」(health-view.js)이 이미 읽어 둔 것(학교 설정 파일 + data/datacheck.json)을 그대로 써요.
- * 이 화면은 새 요청도, 서버 호출도, 쓰기도 없어요(외부 요청은 정기 점검 도구에서만). 상태 계산·점검 항목표는 datacheck.js 머리말.
+ * 이 파일은 새 요청도, 서버 호출도, 쓰기도 없어요. 주소로 연결한 학교의 나이스 번호·이름은 health-view.js 가 확인해 줘요. 상태 계산·점검 항목표는 datacheck.js 머리말.
  * 행 = 학교, 열 = 종류 8가지. 칸을 누르면 「어떻게 잘못 연결됐는지」를 쉬운 말로 보여 줘요.
  * 학교가 많으면: 정상 학교는 작은 칩으로 접고 이상·주의·확인 못 함을 앞에 두고 펼쳐요. 검색·상태·종류 필터 있음.
  */
@@ -20,9 +20,9 @@
   function model() {
     var st = HV && HV.state && HV.state();
     if (!st || !st.at) return null;
-    if (V.model && V.at === st.at) return V.model;
+    if (V.model && V.at === HV.rev()) return V.model;
     var ctx = HV.ctx(); if (!ctx) return null;
-    try { V.model = DC.build({ entries: ctx.entries, defaultId: ctx.defaultId, dc: ctx.datacheck, cfg: ctx.cfg, now: ctx.now, sharedUrl: ctx.sharedUrl, net: ctx.net }); V.at = st.at; } catch (e) { V.model = null; }
+    try { V.model = DC.build({ entries: ctx.entries, links: ctx.links, linkLive: ctx.linkLive, defaultId: ctx.defaultId, dc: ctx.datacheck, cfg: ctx.cfg, now: ctx.now, sharedUrl: ctx.sharedUrl, net: ctx.net }); V.at = HV.rev(); } catch (e) { V.model = null; }
     return V.model;
   }
   function school(m, id) { return m.schools.filter(function (s) { return s.id === id; })[0] || null; }
@@ -62,7 +62,7 @@
     var c = m.counts, pr = m.problems;
     var jumps = pr.slice(0, 6).map(function (p) { return '<button type="button" class="jb st-' + p.state + '" data-dact="jump" data-k="' + esc(p.id) + '">' + icon(p.state, 14) + '<span>' + esc(p.name) + '</span></button>'; }).join('');
     return '<div class="sumbar ' + (c.bad ? 'has-bad' : c.warn ? 'has-warn' : 'all-ok') + '" role="status" aria-live="polite"><div class="sumtxt"><span class="sc bad">' + icon('bad', 20) + '<b>이상 ' + c.bad + '</b></span><span class="dotsep">·</span><span class="sc warn">' + icon('warn', 20) + '<b>주의 ' + c.warn + '</b></span><span class="dotsep">·</span><span class="sc ok">' + icon('ok', 20) + '<b>정상 ' + c.ok + '</b></span>' +
-      (c.unknown ? '<span class="dotsep">·</span><span class="sc unknown">' + icon('unknown', 18) + '확인 못 함 ' + c.unknown + '</span>' : '') + '<small class="sumu">학교 ' + m.schools.length + '곳 기준</small></div>' +
+      (c.unknown ? '<span class="dotsep">·</span><span class="sc unknown">' + icon('unknown', 18) + '확인 못 함 ' + c.unknown + '</span>' : '') + '<small class="sumu">학교 ' + m.schools.length + '곳 기준' + (HV.state().houses.length ? ' (연습용 시범학교는 빼고 세요)' : '') + '</small></div>' +
       (pr.length ? '<div class="jumps"><button type="button" class="btn sm main" data-dact="next">문제 칸으로 ▶</button>' + jumps + (pr.length > 6 ? '<small>외 ' + (pr.length - 6) + '곳</small>' : '') + '</div>' : '<p class="sumok">이상·주의가 없어요. 모든 학교가 제 자료에 연결돼 있어요.</p>') + '</div>';
   }
   function toolbarHtml(m) {
@@ -118,7 +118,7 @@
     var meta = inf.has ? '실제 연결 점검 ' + esc(day(inf.generatedAt)) + (inf.age ? ' (' + inf.age + '일 전)' : ' (오늘)') : '실제 연결 점검 자료 없음(설정 점검만)';
     return head + banner + '<div id="dc-root" class="st dc">' + '<div id="dc-sum">' + summaryHtml(m) + '</div><div id="dc-tb">' + toolbarHtml(m) + '</div><p class="foot hmeta">' + meta + ' · 설정 점검 ' + esc(new Date(st.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + ' 기준</p>' +
       '<div class="st-wrap"><div class="st-main" id="dc-main">' + mainHtml(m) + '</div><aside class="st-panel' + (V.sel ? ' open' : '') + '" id="dc-panel" aria-live="polite" aria-label="칸 설명">' + panelHtml(m) + '</aside></div>' + legendHtml(m) +
-      '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음, 인터넷 요청도 없어요). 점검 항목표는 <code>hub/js/datacheck.js</code> 맨 위에, 자료 만드는 곳은 <code>tools/hub-health/datacheck.mjs</code> 에 있어요.</p></div>';
+      '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 점검 항목표는 <code>hub/js/datacheck.js</code> 맨 위에, 자료 만드는 곳은 <code>tools/hub-health/datacheck.mjs</code> 에 있어요.</p></div>';
   }
 
   /* ───── 다시 그리기 ───── */

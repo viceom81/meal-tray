@@ -2,6 +2,7 @@
 
 읽기 전용 화면. 학교·단위가 한계에 닿거나 섞이기 전에 한눈에 보려는 용도(쓰기·반영 단추 없음, 반영 신호는 별도 단계).
 
+- 화면: 위쪽 다섯 단추(학교·격리·용량·올린 횟수·자료 창고) 가운데 고른 것 하나만 펼쳐요. 학교는 한 줄에 한 곳씩, 문제가 있는 학교가 맨 위예요. 학교가 늘면 줄도 저절로 늘어요
 - 자료: `hub/data/health.json` (새 집을 올릴 때마다 `tools/lab-home/fresh.sh` 가 `tools/hub-health/collect.mjs` 로 새로 만들어 새 집에만 담아요. 저장소에 있는 것은 `hub-health.yml` 이 매주 올리는 예비본이에요. 토큰·키를 화면/파일에 넣지 않음)
 - 설정: `hub/data/health-config.json`(경고선·한도·정문 보호 파일·시험 목록) · `hub/data/units.json`(별도 저장소 「단위」 등록) · `hub/data/approved.json`(정문 파일 해시 승인값)
 - 정문 해시 승인: 선생님이 합친 PR 로 바뀐 파일은 새 집을 올릴 때 저절로 승인돼요(`tools/hub-health/auto-approve.mjs`, 기준은 `approved.json` 의 `sha`). PR 없이 바로 올라간 변경은 「고장」으로 남고, 확인한 뒤 손으로 승인해요: `node tools/hub-health/approve.mjs --note "이유"` 후 커밋(PIN 로그인한 관리자가 변경을 확인한 뒤에만)

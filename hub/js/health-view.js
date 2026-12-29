@@ -5,6 +5,7 @@
  *   data/health.json(정기 실행하는 GitHub Actions 가 만든 점검 자료) · data/health-config.json · data/units.json · data/approved.json
  *   ../weather/schools/index.json · <id>.json · 학교별 manifest · 정문 보호 파일(SHA-256 을 이 화면에서 직접 계산)
  * 못 읽은 것은 모두 「확인 못 함」으로 보여요(오프라인·파일 없음에서도 화면이 죽지 않음).
+ *   주소로 연결한 학교는 앱이 넘겨 준 목록(D.links)에서 받고, 나이스 학교기본정보로 번호·이름만 한 번 맞춰 봐요(학교마다 1번)
  * 서버(Apps Script)는 부르지 않아요 → 서버가 옛 버전이어도 이 화면은 그대로 동작해요.
  */
 (function (g) {
@@ -12,8 +13,26 @@
   var H = g.JMHubHealth, C = g.JMHubCore;
   var FAR = g.JMHubPlace.FAR, DATA = g.JMHubPlace.DATA, BASE = FAR + 'weather/'; // 상황판 파일이 있는 곳(js/place.js)
   var D = null; // 앱이 넘겨 주는 도우미 { esc, render, schools }
-  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], houses: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {} };
-  var bound = false;
+  var S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], houses: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {}, linkLive: {}, linkRev: 0 };
+  var bound = false, TAB = ''; // TAB: 목록 화면에서 펼친 갈래(cap·cf·iso·sch·unit)
+  function links() { var l = D && D.links ? D.links() : []; return Array.isArray(l) ? l : []; }
+  /** 주소로 연결한 학교: 나이스에 그 번호의 학교가 있고 이름·종류가 같은지. 넷씩, 학교마다 한 번만 */
+  function checkLinks() {
+    var L = S.linkLive, todo = links().filter(function (x) { return !L[x.id] && /^[A-Z]\d{2}$/.test(x.atpt) && /^\d{7}$/.test(x.code); }); if (!todo.length) return;
+    todo.forEach(function (x) { L[x.id] = { state: 'wait' }; });
+    function next() {
+      var x = todo.shift(); if (!x) return Promise.resolve();
+      return jget(C.schoolUrl(x.atpt, x.code)).then(function (r) {
+        var p = r.ok ? C.parseSchoolInfo(r.data) : { ok: false }, it = [], row, want = x.lane === 'school' ? '특수학교' : '초등학교';
+        if (!p.ok) it.push({ state: 'unknown', code: 'unreachable' });
+        else if (!(row = p.rows.filter(function (y) { return y.atpt === x.atpt && y.code === x.code; })[0])) it.push({ state: 'bad', code: 'code-unknown', facts: { atpt: x.atpt, code: x.code } });
+        else if (row.name !== x.name) it.push({ state: 'bad', code: 'name-differs', facts: { neisName: row.name, setName: x.name } });
+        else if (row.kind && row.kind !== want) it.push({ state: 'warn', code: 'level-differs', facts: { neisKind: row.kind, setKind: want } });
+        L[x.id] = { state: it.length ? it[0].state : 'ok', items: it, at: new Date().toISOString() };
+      }).then(next);
+    }
+    Promise.all([next(), next(), next(), next()]).then(function () { S.linkRev++; if (D && S.linkLive === L) D.render(); });
+  }
 
   function esc(s) { return D && D.esc ? D.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -57,8 +76,8 @@
   function load(force) {
     if (S.loading) return Promise.resolve();
     S.loading = true; S.started = true; if (D) D.render();
-    var cachedHouses = !force && g.JMHubPlace.own && D && D.houses ? D.houses() : null;
-    var cfgP = jget(DATA + 'health-config.json'), snapP = jget(DATA + 'health.json'), unitsP = jget(DATA + 'units.json'), apprP = jget(DATA + 'approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget(DATA + 'datacheck.json'), hsP = cachedHouses ? Promise.resolve({ ok: true, data: { houses: cachedHouses } }) : (g.JMHubPlace.own ? jget(DATA + 'houses.json') : Promise.resolve({ ok: false }));
+    var cachedHouses = !force && D && D.houses ? D.houses() : null; if (cachedHouses && !cachedHouses.length) cachedHouses = null; if (force) S.linkLive = {};
+    var cfgP = jget(DATA + 'health-config.json'), snapP = jget(DATA + 'health.json'), unitsP = jget(DATA + 'units.json'), apprP = jget(DATA + 'approved.json'), idxP = jget(BASE + 'schools/index.json'), dcP = jget(DATA + 'datacheck.json'), hsP = cachedHouses ? Promise.resolve({ ok: true, data: { houses: cachedHouses } }) : (g.JMHubPlace.own || (D && D.mock) ? jget(DATA + 'houses.json') : Promise.resolve({ ok: false }));
     return Promise.all([cfgP, snapP, unitsP, apprP, idxP, dcP, hsP]).then(function (r) {
       S.cfg = r[0].ok ? r[0].data : null; S.snap = r[1].ok && r[1].data && r[1].data.v === 1 ? r[1].data : null; S.units = r[2].ok ? r[2].data : null; S.approved = r[3].ok ? r[3].data : null;
       S.datacheck = r[5].ok && r[5].data && r[5].data.v === 1 ? r[5].data : null; // 공공데이터 점검 자료(없어도 화면은 설정 점검만으로 동작)
@@ -164,21 +183,17 @@
     return sec('iso', '🧱 학교별 격리 점검', '이전 점검 항목을 자동 + 직접 확인으로', st, body + '<h4>섞일 수 있는 설정 검사</h4>' + mixes);
   }
   function lastTxt(iso) { if (!iso) return '확인 못 함'; var a = H.ageDays(iso); return day(iso) + (a != null ? ' (' + (a === 0 ? '오늘' : a + '일 전') + ')' : ''); }
-  function viewSchools(m) {
-    var rows = m.schools.map(function (s) {
-      var sv = s.server || { mode: 'unknown', with: [], tail: '' };
-      return '<article class="srow"><div class="sr-h">' + dotFor(s.profile.status) + '<b>' + esc(s.name) + '</b> <code>' + esc(s.id) + '</code>' + (s.isDefault ? ' <span class="tag sc">기본(정문)</span>' : '') + '</div>' +
-        '<dl class="sr-d"><div><dt>프로필</dt><dd>' + chip(s.profile.status, s.profile.status === 'ok' ? '정상' : s.profile.status === 'warn' ? '정상(확인 필요 있음)' : s.profile.status === 'bad' ? '문제' : '확인 못 함') + (s.profile.problems.length ? '<small class="pb">' + esc(s.profile.problems.join(' · ')) + '</small>' : '') + (s.profile.notes.length ? '<small>' + esc(s.profile.notes.join(' · ')) + '</small>' : '') + '</dd></div>' +
-        '<div><dt>마지막 배포</dt><dd>' + esc(lastTxt(s.lastCommit)) + '<small>학교 프로필 파일의 마지막 커밋 기준</small></dd></div>' +
-        '<div><dt>서버 연결</dt><dd>' + chip(sv.mode === 'own' ? 'ok' : sv.mode === 'shared' ? 'warn' : 'unknown', H.SERVER_LABEL[sv.mode]) + (sv.with.length ? '<small>' + esc(sv.with.join('·')) + ' 와 같은 서버(학교 값으로 구분)</small>' : '') + (sv.tail ? '<small>서버 ' + esc(sv.tail) + '</small>' : '') + '</dd></div>' +
-        '<div><dt>학교 자료 크기</dt><dd>' + esc(H.fmtBytes(s.bytes)) + (s.isDefault && s.bytes != null ? '<small>정문 자료 대부분은 공용 폴더에 있어요</small>' : '') + '</dd></div></dl></article>';
-    }).join('');
-    rows += S.houses.map(function (h) {
-      var si = ((S.snap && S.snap.houses) || []).filter(function (x) { return x.id === h.id; })[0], st = !si || si.siteOk == null ? 'unknown' : si.siteOk ? 'ok' : 'bad', sr = S.snap && S.snap.store;
-      return '<article class="srow"><div class="sr-h">' + dotFor(st) + '<b>' + esc(h.name) + '</b> <code>' + esc(h.id) + '</code> <span class="tag sc">' + esc(h.modelLabel + (h.practice ? ' · 연습용' : '')) + '</span></div><dl class="sr-d"><div><dt>학교 집</dt><dd>' + chip(st, st === 'ok' ? '잘 열려요' : st === 'bad' ? '안 열려요' : '') + '<small>' + esc(h.url.replace(/^https:\/\/|\/$/g, '')) + '</small></dd></div>' +
-        '<div><dt>쓰는 판</dt><dd>' + (h.ring === 'next' ? '시범 판' : '모두 쓰는 판') + '<small>' + esc(sr ? lastTxt(h.ring === 'next' ? sr.nextAt : sr.nowAt) : '확인 못 함') + '</small></dd></div></dl></article>';
-    }).join('');
-    return '<h4>학교 ' + (m.schools.length + S.houses.length) + '곳</h4><div class="srows">' + (rows || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>') + '</div>';
+  /** 학교 표: 한 학교가 한 줄. 문제 있는 학교가 맨 위, 학교가 늘면 표 안에서 넘겨 봐요 */
+  function schoolTable(m) {
+    var sm = g.JMHubStructure && g.JMHubStructure.build(g.JMHubHealthView.ctx()); if (!sm || !sm.schools.length) return '';
+    var ST = g.JMHubStructure, GN = {}, sr = S.snap && S.snap.store, bytes = {}; ST.GROUPS.forEach(function (x) { GN[x.id] = x.name; }); m.schools.forEach(function (s) { bytes[s.id] = s; });
+    return '<div class="dcs" tabindex="0" aria-label="학교 표(스크롤)"><table class="dct hst"><thead><tr><th class="corner" scope="col">학교</th>' + ['상태', '갈래', '처음 설정', '쓰는 판', '서버'].map(function (t) { return '<th scope="col">' + t + '</th>'; }).join('') + '</tr></thead><tbody>' + ST.sortNodes(sm.schools).map(function (s) {
+      var part = function (k) { return s.parts.filter(function (p) { return p.key === k; })[0]; }, su = part('setup'), rg = part('ring'), sv = part('server'), b = bytes[s.id], why = s.parts.filter(function (p) { return p.state === s.state; }).map(function (p) { return p.label; }).join(', ');
+      return '<tr id="hs-s-' + esc(s.id) + '" class="st-' + s.state + '"><th scope="row" class="dcr"><a href="' + (s.house ? '#/new' : '#/s/' + esc(s.id)) + '"><b>' + esc(s.name) + '</b></a></th><td>' + chip(s.state) + (s.state === 'ok' ? '' : '<small>' + esc(why) + '</small>') + '</td>' +
+        '<td>' + esc(GN[s.group]) + (s.practice ? '<small>연습용</small>' : '') + '</td><td>' + (su ? (su.state === 'ok' ? '저장함' : '기다리는 중') : '<small>따로 없음</small>') + '</td>' +
+        '<td>' + (rg ? (/시범/.test(rg.now) ? '시범 판' : '모두 쓰는 판') + '<small>' + esc(sr && s.house ? lastTxt(/시범/.test(rg.now) ? sr.nextAt : sr.nowAt) : '') + '</small>' : '지금 자리<small>' + esc(lastTxt(s.lastCommit)) + (b && b.bytes != null ? ' · ' + esc(H.fmtBytes(b.bytes)) : '') + '</small>') + '</td>' +
+        '<td>' + ({ shared: '같이 씀', own: '전용', mock: '연습용', none: '없음' }[sv && sv.mode] || '확인 못 함') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
   }
   function viewUnits(m) {
     var rows = m.units.map(function (u) {
@@ -201,14 +216,16 @@
       : !snap ? '<div class="banner warn" role="status"><b>정기 점검 자료(data/health.json)가 없어요</b> — 용량·시험 결과는 「확인 못 함」이에요. 학교 프로필·정문 해시는 지금 직접 읽었어요. GitHub Actions 「허브 종합 점검」을 한 번 돌려 주세요.</div>'
       : age != null && age > stale ? '<div class="banner warn" role="status"><b>점검 자료가 ' + age + '일 지났어요</b> — 정기 실행(GitHub Actions)이 멈췄을 수 있어요. 용량·시험 결과는 옛 값이에요.</div>' : '';
     var meta = snap ? '점검 자료 ' + esc(day(snap.generatedAt)) + (age ? ' (' + age + '일 전)' : ' (오늘)') + ' · 저장소 ' + esc((snap.source && snap.source.sha) || '?') : '점검 자료 없음';
-    var kp = function (icon, name, st, line) { return '<button type="button" class="kpi2 st-' + esc(st) + '" data-hact="goto" data-to="' + esc(name[1]) + '"><span class="ki" aria-hidden="true">' + icon + '</span><b>' + esc(name[0]) + '</b>' + chip(st) + '<small>' + esc(line) + '</small></button>'; };
+    var n = m.schools.length + S.houses.length + links().length, isoSt = H.worst(m.cl.items.map(function (i) { return i.status; })), sm = g.JMHubStructure && g.JMHubStructure.build(g.JMHubHealthView.ctx()), schSt = sm && sm.schools.length ? H.worst(sm.schools.map(function (s) { return s.state; })) : 'unknown', cur = TAB || 'sch';
+    var kp = function (icon, name, st, line) { return '<button type="button" class="kpi2 st-' + esc(st) + (cur === name[1] ? ' on' : '') + '" aria-pressed="' + (cur === name[1]) + '" data-hact="goto" data-to="' + esc(name[1]) + '"><span class="ki" aria-hidden="true">' + icon + '</span><b>' + esc(name[0]) + '</b>' + chip(st) + '<small>' + esc(line) + '</small></button>'; };
     var unitsSt = H.worst(m.units.map(function (u) { return u.status; }));
-    var kpis = '<nav class="kpis2" aria-label="점검 바로가기">' + kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
-      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') +
-      kp('🧱', ['격리', 'iso'], H.worst(m.cl.items.map(function (i) { return i.status; })), m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
-      kp('🏫', ['학교', 'sch'], H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), (m.schools.length + S.houses.length) + '곳') + kp('🧩', ['단위', 'sch'], unitsSt, m.units.length + '개') + '</nav>';
-    return head + banner + '<p class="foot hmeta">전체 ' + chip(overall) + ' · ' + meta + ' · 화면 확인 ' + esc(new Date(S.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + '</p>' + kpis +
-      viewCap(m) + viewDeploys(m) + viewIso(m) + sec('sch', '🏫 학교 · 🧩 단위', '프로필 · 마지막 배포 · 서버 연결 · 크기', H.worst([H.worst(m.schools.map(function (s) { return s.profile.status === 'warn' ? 'ok' : s.profile.status; })), unitsSt]), viewSchools(m) + viewUnits(m)) +
+    var kpis = '<nav class="kpis2" aria-label="점검 갈래 고르기">' + kp('🏫', ['학교', 'sch'], schSt, n + '곳') + kp('🧱', ['격리', 'iso'], isoSt, m.cl.items.filter(function (i) { return i.auto && i.status === 'ok'; }).length + '/' + m.cl.items.filter(function (i) { return i.auto; }).length + ' 자동 점검 정상') +
+      kp('📦', ['용량', 'cap'], m.cap.status, m.cap.known ? '게시 ' + H.fmtBytes(m.cap.publish.bytes) + ' / ' + H.fmtBytes(m.cap.publish.limit) : '확인 못 함') +
+      kp('☁️', ['올린 횟수', 'cf'], m.dep.status, m.dep.known ? +m.dep.month.slice(5) + '월 ' + m.dep.n + '번 · 한도 ' + m.dep.builds + '/' + m.dep.limit : '아직 센 숫자가 없어요') + kp('🧩', ['자료 창고', 'unit'], unitsSt, m.units.length + '개') + '</nav>';
+    // 고른 갈래 하나만 펼쳐요(학교가 늘어도 화면이 길어지지 않게)
+    var body = cur === 'cap' ? viewCap(m) : cur === 'cf' ? viewDeploys(m) : cur === 'iso' ? viewIso(m) : cur === 'unit' ? sec('unit', '🧩 자료 창고', '저장소 · 주소 · 크기', unitsSt, viewUnits(m)) :
+      sec('sch', '🏫 학교 ' + n + '곳', '학교를 더하면 저절로 늘어요', schSt, schoolTable(m) || '<div class="empty sm">학교 목록을 읽지 못했어요(확인 못 함).</div>');
+    return head + banner + '<p class="foot hmeta">전체 ' + chip(overall) + ' · ' + meta + ' · 화면 확인 ' + esc(new Date(S.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })) + '</p>' + kpis + body +
       '<p class="foot">이 화면은 읽기만 해요(저장·반영 단추 없음). 반영 신호는 별도 단계예요. 자료 만드는 곳: <code>tools/hub-health/collect.mjs</code> · <code>.github/workflows/hub-health.yml</code></p>';
   }
 
@@ -221,18 +238,20 @@
       e.preventDefault();
       var a = el.getAttribute('data-hact');
       if (a === 'reload') { S.at = 0; load(true); }
-      else if (a === 'goto') { var t = document.getElementById('hs-' + el.getAttribute('data-to')); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (a === 'goto') { TAB = el.getAttribute('data-to'); if (D) D.render(); }
     });
   }
   g.JMHubHealthView = {
     html: function (d) { D = d || D; bind(); return html(); },
-    ensure: function (d) { D = d || D; bind(); if (!S.started) load(); },
-    reset: function () { S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], houses: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {} }; },
+    ensure: function (d) { D = d || D; bind(); if (!S.started) load(); checkLinks(); },
+    reset: function () { TAB = ''; S = { loading: false, started: false, at: 0, snap: null, cfg: null, units: null, approved: null, datacheck: null, live: null, liveErr: false, entries: [], houses: [], manifests: {}, unitLive: {}, sharedUrl: '', net: {}, linkLive: {}, linkRev: 0 }; },
     state: function () { return S; },
     /** 구조도·연결표가 같은 자료를 쓰도록 건네요(읽기만). 아직 안 읽었으면 null */
+    /** 학교 목록이 바뀌면 값이 달라져요(구조도·공공데이터가 다시 셈할 때를 알려고) */
+    rev: function () { return S.at + '|' + S.linkRev + '|' + links().map(function (x) { return x.id + x.at + x.checked + x.place + x.short; }).join(','); },
     ctx: function () {
       if (!S.at) return null;
-      return { entries: S.entries, houses: S.houses, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, unitLive: S.unitLive, datacheck: S.datacheck, net: S.net,
+      return { entries: S.entries, houses: S.houses, links: links(), linkLive: S.linkLive, defaultId: S.defaultId || 'jeongmun', snap: S.snap, approved: S.approved, live: S.live, cfg: S.cfg, manifests: S.manifests, sharedUrl: S.sharedUrl, unitsDoc: S.units, unitLive: S.unitLive, datacheck: S.datacheck, net: S.net,
         effFn: C.effectiveFeatures, jmIds: C.FEATURES.filter(function (f) { return f.jm; }).map(function (f) { return f.id; }), now: Date.now() };
     },
     reload: function () { S.at = 0; return load(true); },

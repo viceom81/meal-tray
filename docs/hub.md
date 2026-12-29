@@ -12,7 +12,7 @@
 | 원본 코드 | 그대로 `hub/`. `tools/lab-home/build.mjs` 가 새 집 모양으로 옮겨 담아요 |
 | 올리기 | **저절로**. PR 이 합쳐질 때마다, 창고로 새 기능을 보내거나 학교 집을 올린 뒤, 날마다 아침 5시 40분쯤 「통합 관리 최신으로」(`.github/workflows/lab-home.yml`)가 돌아요. 브랜치를 미리 올려 볼 때만 「상황판 창고 보내기 → 통합 관리 집 올리기」를 써요 |
 | 어느 집인지 | `hub/js/place.js`. 옛 집에서 열면 「이사했어요」 안내만 나와요 |
-| 학교 목록 | 지금 자리 학교(정문·배봉초)는 `weather/schools/index.json`, 공동 창고 학교는 `tools/store/schools.mjs`. 어느 쪽이든 학교를 더해 합치면 첫 화면·구조도·연결표에 저절로 나와요 |
+| 학교 목록 | 지금 자리 학교(정문·배봉초)는 `weather/schools/index.json`, 공동 창고 학교는 `tools/store/schools.mjs`. 주소로 연결한 학교는 「학교 더하기」나 처음 설정 저장으로 늘어요. 어느 쪽이든 늘면 첫 화면과 종합 점검(목록·구조도·연결표·공공데이터)에 저절로 나와요 |
 | 점검 자료 | 새 집을 올릴 때 `tools/lab-home/fresh.sh` 가 새로 만들어 `data/` 에 담아요(main 에는 안 올려요) |
 | 정문 승인값 | 선생님이 합친 PR 은 저절로 승인(`tools/hub-health/auto-approve.mjs`). PR 없이 바뀐 파일은 「고장」으로 남아요 |
 | Claude에게 맡기기 | 고장·주의 칸의 단추(`hub/js/fix.js`). 내 Claude(`claude.ai/code`)가 새 창에서 열리고 점검 내용이 미리 적혀 있어요. 보내기는 선생님이 눌러요 |
