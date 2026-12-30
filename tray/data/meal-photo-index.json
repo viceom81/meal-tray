@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-12",
+ "updated": "2026-12-30",
  "about": "공용 급식 사진 창고 목록 — 학교 구분 없이 메뉴 이름(정리 규칙 적용)으로 찾음. 설계 docs/meal-photo-library.md, 찾기 tray/js/photo-library.js, 도구 tools/meal-photo-sync.py",
  "drive": {
   "account": "viceom81@gmail.com",
@@ -2921,6 +2921,356 @@
      },
      "sha256": "39a8f018e7b9a1e3f702645a07d2480a3bc0805dacc2d3faeaa5660add70acba",
      "size": 293684
+    }
+   ]
+  },
+  "검은깨온두부": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/검은깨온두부.png",
+      "food": "photos_food/검은깨온두부.png"
+     },
+     "drive": {
+      "id": "1jvW9AORgqEksJLTsbD7ZeK9yQy1UVv-p",
+      "name": "검은깨온두부.png",
+      "folder": "원본/직접_올림",
+      "size": 207674
+     },
+     "sha256": "ef9d1eab2069d649e53ab3cb629aafefc1f58c8f8efc007cdef468ccea87b1d3",
+     "size": 207674
+    }
+   ]
+  },
+  "김치돈육두루치기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/김치돈육두루치기.png",
+      "food": "photos_food/김치돈육두루치기.png"
+     },
+     "drive": {
+      "id": "140GOiilZsCQ967Epqajxl_Ntn40FPnpl",
+      "name": "김치돈육두루치기.png",
+      "folder": "원본/직접_올림",
+      "size": 202698
+     },
+     "sha256": "25e2e851f6376be8a73f486cf72eb90c329a9fc26b537dfffc0429e190e7aeda",
+     "size": 202698
+    }
+   ]
+  },
+  "꽃맛살브로콜리땅콩무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/꽃맛살브로콜리땅콩무침.png",
+      "food": "photos_food/꽃맛살브로콜리땅콩무침.png"
+     },
+     "drive": {
+      "id": "1fxt-D81phbCOXoDdefQpzoB8e4eiAbnj",
+      "name": "꽃맛살브로콜리땅콩무침.png",
+      "folder": "원본/직접_올림",
+      "size": 196226
+     },
+     "sha256": "68357b05cff5ab2d62c8769a4273325075a03921ad114cdfa63aa62f51dd0354",
+     "size": 196226
+    }
+   ]
+  },
+  "달칩톡톡": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/달칩톡톡.png",
+      "food": "photos_food/달칩톡톡.png"
+     },
+     "drive": {
+      "id": "1rfCQfTfF8N0c5OX3xoDwHyT3GMGjYWvx",
+      "name": "달칩톡톡.png",
+      "folder": "원본/직접_올림",
+      "size": 148717
+     },
+     "sha256": "e4006166219653bbe6bc9cc7729b78029b8e48d885a1b5b252a84bb907063716",
+     "size": 148717
+    }
+   ]
+  },
+  "닭살카레볶음": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/닭살카레볶음.png",
+      "food": "photos_food/닭살카레볶음.png"
+     },
+     "drive": {
+      "id": "1_FBieLD6VRbrCfCdZG8je_D4geklLT56",
+      "name": "닭살카레볶음.png",
+      "folder": "원본/직접_올림",
+      "size": 189189
+     },
+     "sha256": "c0ee5174c09d3969a664e9179e284518c4b9dee5c24e5edd6ddea5b8cfe7104d",
+     "size": 189189
+    }
+   ]
+  },
+  "봄동된장국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/봄동된장국.png",
+      "food": "photos_food/봄동된장국.png"
+     },
+     "drive": {
+      "id": "1k1r_p2UHA_LaAqRNSxwvUo_6uIsgcVAC",
+      "name": "봄동된장국.png",
+      "folder": "원본/직접_올림",
+      "size": 199041
+     },
+     "sha256": "7f4297bba80ca8b83b401d4a11cdb7a0259ca1012c38ca48d399b09c6aaa3c27",
+     "size": 199041
+    }
+   ]
+  },
+  "뼈없는우거지감자탕": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/뼈없는우거지감자탕.png",
+      "food": "photos_food/뼈없는우거지감자탕.png"
+     },
+     "drive": {
+      "id": "1NZO3618Ytnk_w_92J3ljQPo2nfFFyko_",
+      "name": "뼈없는우거지감자탕.png",
+      "folder": "원본/직접_올림",
+      "size": 203462
+     },
+     "sha256": "75b82c0879bda770a4493eb811c9bd85a45aa666690a3cca9d13202318dcdf78",
+     "size": 203462
+    }
+   ]
+  },
+  "삼치미소유자구이": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/삼치미소유자구이.png",
+      "food": "photos_food/삼치미소유자구이.png"
+     },
+     "drive": {
+      "id": "1pnOQNthyfMK8Tula-diUauRW6UwCi6nv",
+      "name": "삼치미소유자구이.png",
+      "folder": "원본/직접_올림",
+      "size": 196374
+     },
+     "sha256": "85e428fb6b9fe65d48c71c20268616f4db6d1c953187a776461d5225436ba0d2",
+     "size": 196374
+    }
+   ]
+  },
+  "소고기콩나물밥": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/소고기콩나물밥.png",
+      "food": "photos_food/소고기콩나물밥.png"
+     },
+     "drive": {
+      "id": "1VsrV-OaOjyLICtod1RJyo7Ol-IVpNqU_",
+      "name": "소고기콩나물밥.png",
+      "folder": "원본/직접_올림",
+      "size": 204942
+     },
+     "sha256": "11cf25f24860f4ca20f2926c1a4f009528b7a922125f34ce39924073f281d468",
+     "size": 204942
+    }
+   ]
+  },
+  "시금치무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/시금치무침.png",
+      "food": "photos_food/시금치무침.png"
+     },
+     "drive": {
+      "id": "1hsLho_yCLC-6eblB-tPZnYFYXvXwu4Y6",
+      "name": "시금치무침.png",
+      "folder": "원본/직접_올림",
+      "size": 208328
+     },
+     "sha256": "9a7c130ddae83e601deeb6327a19f963c0d4d59496247f9ba7e785d7cddfcbfd",
+     "size": 208328
+    }
+   ]
+  },
+  "양지떡국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/양지떡국.png",
+      "food": "photos_food/양지떡국.png"
+     },
+     "drive": {
+      "id": "1M95sXUcm_QW6nTT6ABK0OIySImmWDa8z",
+      "name": "양지떡국.png",
+      "folder": "원본/직접_올림",
+      "size": 166609
+     },
+     "sha256": "1300a5796a30c1a89959403e41e646c2d4a941a78065895fcd5a8fb52500a4db",
+     "size": 166609
+    }
+   ]
+  },
+  "올방개묵무침": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/올방개묵무침.png",
+      "food": "photos_food/올방개묵무침.png"
+     },
+     "drive": {
+      "id": "1lE336isfBRc2du4Zty2BzSBRbzoU2v79",
+      "name": "올방개묵무침.png",
+      "folder": "원본/직접_올림",
+      "size": 194349
+     },
+     "sha256": "9dc65f9a8f046d3454bcc070f35fc7c9750188f769142005e715e339d87be097",
+     "size": 194349
+    }
+   ]
+  },
+  "의성마늘짜장오리불고기": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/의성마늘짜장오리불고기.png",
+      "food": "photos_food/의성마늘짜장오리불고기.png"
+     },
+     "drive": {
+      "id": "1tkJ1pNtt1tbykRRo49DL9Hqpa8bCiCfb",
+      "name": "의성마늘짜장오리불고기.png",
+      "folder": "원본/직접_올림",
+      "size": 203718
+     },
+     "sha256": "6bd7f9a6ab54e6f5b7c131394bf608c752752ecdc5e683c69fa126b3a29d332e",
+     "size": 203718
+    }
+   ]
+  },
+  "해물짬뽕국": {
+   "aliases": [],
+   "photos": [
+    {
+     "source": "직접_올림",
+     "school": "",
+     "generated": "ai",
+     "made": "2026-12-30",
+     "status": "ok",
+     "main": true,
+     "repo": {
+      "orig": "photos/해물짬뽕국.png",
+      "food": "photos_food/해물짬뽕국.png"
+     },
+     "drive": {
+      "id": "1DX0pkjyZXppmPeFH1em9yMiO04LFYBmH",
+      "name": "해물짬뽕국.png",
+      "folder": "원본/직접_올림",
+      "size": 200619
+     },
+     "sha256": "6ec994e027b91b646dbf47df3cc1142f7f2a67af154d4771a276b078bf9ef478",
+     "size": 200619
     }
    ]
   }

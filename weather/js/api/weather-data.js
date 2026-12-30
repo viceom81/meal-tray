@@ -18,8 +18,8 @@
  *   soundState : 소리용(9가지 전부: 바람 9 m/s↑ 이고 강수 없으면 windy)
  */
 import DEFAULTS from './config.js';
-import '../temp-bands.js?v=20261230-269';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
-import '../wx-net.js?v=20261230-269';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
+import '../temp-bands.js?v=20261230-271';   // 기온 구간·체감온도 식 한 곳(globalThis.JMTempBands) — 정이·무니·옷차림 창과 같은 기준
+import '../wx-net.js?v=20261230-271';   // 날씨 받기 버티는 힘(재시도·서버 대체 경로·점검 기록) — globalThis.JMWxNet
 const TB = globalThis.JMTempBands;
 const NET = globalThis.JMWxNet;
 
@@ -611,6 +611,16 @@ async function tryProviders(kind, names, cfg, ctx, errors) {
   }
   return null;
 }
+// 고장 신고는 「이어서」 못 받을 때만(2026-12-30): 컴퓨터를 막 켰거나 잠에서 깬 순간처럼 잠깐 못 받은 것은 신고하지 않아요.
+//   처음 못 받은 때를 적어 두고, 45초 넘게 지나 다시 해도(app.js 가 1분 뒤 다시 불러요) 또 못 받으면 그때 신고. 사이가 20분 넘게 벌어지면(잠든 동안) 처음부터 다시 세요.
+const FAIL_MIN_MS = 45000, FAIL_GAP_MS = 20 * 60000;
+let failFrom = 0, failLast = 0;
+function reportNoData(t) {
+  if (!failFrom || t < failLast || t - failLast > FAIL_GAP_MS) failFrom = t;
+  failLast = t;
+  if (t - failFrom < FAIL_MIN_MS) return;
+  try { if (globalThis.JMSchool && globalThis.JMSchool.failSoft) globalThis.JMSchool.failSoft('weather', 'no-data', ['weather', 'dust']); } catch (e) { /* 신고가 안 가도 화면은 그대로 */ }
+}
 const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
 
 /**
@@ -677,6 +687,7 @@ export async function getBoardData(options = {}) {
   if (!dust && cache && cache.dust && dustAt && (now - new Date(dustAt)) < dustStaleMs) { dust = cache.dust; dustStale = true; }
 
   if (weather) {
+    failFrom = 0;
     writeCache(st, key, { v: CACHE_V, savedAt: now.toISOString(), weather, dust, dustAt: dust ? (dustStale ? dustAt : now.toISOString()) : null });
     try { return buildBoard(weather, dust, { cfg, now, errors, dustStale, net: { weather: infoW, dust: infoD } }); } catch (e) { errors.push('build ' + e.message); }
   }
@@ -693,7 +704,7 @@ export async function getBoardData(options = {}) {
     } else errors.push('cache 보관 날씨가 ' + Math.round(age / 3600000) + '시간 지나 쓰지 않아요');
   }
   if (!cfg.mockWhenOffline) throw new Error('날씨 자료를 받지 못했어요: ' + errors.join(' / '));
-  try { if (globalThis.JMSchool && globalThis.JMSchool.failSoft) globalThis.JMSchool.failSoft('weather', 'no-data', ['weather', 'dust']); } catch (e) { /* 신고가 안 가도 화면은 그대로 */ }   // 날씨 칸이 예시 자료로 대신될 때(보관 값도 없을 때) 신고
+  reportNoData(+now);   // 날씨 칸이 예시 자료로 대신될 때(보관 값도 없을 때) 신고 — 잠깐 끊긴 것은 빼고
   const m = mockSeries(now, cfg);
   if (NET) NET.usage('sample');
   return buildBoard(m.weather, dust && !dustStale ? dust : m.dust, { cfg, now, errors, net: { weather: infoW, dust: infoD } });

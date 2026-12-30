@@ -1336,11 +1336,26 @@
     if (q) {
       try { showBoard(q); } catch (e) { S.board = null; q = null; console.warn('[상황판] 보관 날씨로 먼저 그리지 못했어요:', e && e.message); }
     }
-    var p = WeatherData.load().then(showBoard);
+    var p = WeatherData.load().then(function (b) { showBoard(b); wxRetryPlan(b); });
     if (!q) return p;
     p.catch(function (e) { console.warn('[상황판] 새 날씨를 못 받았어요(보관 날씨로 계속):', e && e.message); });
     return Promise.resolve();
   }
+  // 날씨를 못 받아 「예시」로 그렸으면 30분을 기다리지 않고 1분 → 3분 → 10분(그 뒤로 10분마다) 뒤에 다시 받아요. 인터넷이 돌아오면 바로(2026-12-30).
+  // 다시 받아도 예시면 화면은 건드리지 않아요. 받으려다 실패한 때만이에요(?mock=1 · 학교 좌표가 없는 때는 안 해요).
+  var WXR = { t: 0, n: 0, busy: false };
+  function wxFailed(b) { var x = b && b.board; return !!(x && x.isSample && x.net && x.net.weather && x.net.weather.cls); }
+  function wxRetryPlan(b) {
+    clearTimeout(WXR.t); WXR.t = 0;
+    if (!wxFailed(b)) { WXR.n = 0; return; }
+    WXR.t = setTimeout(wxRetry, [60000, 180000, 600000][Math.min(WXR.n++, 2)]);
+  }
+  function wxRetry() {
+    if (WXR.busy) return;
+    clearTimeout(WXR.t); WXR.t = 0; WXR.busy = true;
+    WeatherData.load().then(function (b) { WXR.busy = false; if (!wxFailed(b)) showBoard(b); wxRetryPlan(b); }, function () { WXR.busy = false; });
+  }
+  window.addEventListener('online', function () { if (WXR.t) wxRetry(); });
   // 날씨가 아직 없을 때의 첫 화면: 날씨와 상관없는 것(건물·나무·시계 간판·전광판)은 먼저, 하늘은 지금 시각의 밤낮으로, 날씨 자리(알약·신호등)는 「받는 중」
   function showEarly() {
     if (S.board) return;

@@ -513,22 +513,27 @@
       '<button type="button" class="btn main" data-act="offSave" data-school="' + esc(id) + '"' + (ro() || oe.length ? ' disabled' : '') + '>💾 쉬는 날 저장</button></div>' + roNote() + '</section></div>';
   }
   function loadStats(days) {
-    S.stats = { loading: true, days: days };
-    A.call({ action: 'msgAdminStats', days: days }).then(function (j) { S.stats = j; render(); }, function (e) { S.stats = { err: A.friendly(e), days: days }; if (e.code === 'auth') fail(e); else render(); });
+    var V = g.JMHubVisits, day = V.isDay(days), first = S.stats && S.stats.first || ''; S.stats = { loading: true, days: days, first: first };
+    A.call(day ? { action: 'msgAdminStats', days: 1, date: days } : { action: 'msgAdminStats', days: days }).then(function (j) {
+      if (!S.stats || S.stats.days !== days) return; // 그사이 다른 날을 골랐어요
+      if (day && j.date !== days) S.stats = { err: '서버를 새 판으로 올리면 하루씩 볼 수 있어요.', days: days, first: first }; else { S.stats = j; if (day) S.stats.days = days; }
+      render();
+    }, function (e) { if (S.stats && S.stats.days === days) S.stats = { err: A.friendly(e), days: days, first: first }; if (e.code === 'auth') fail(e); else render(); });
   }
   function tabStats(id, p) {
     if (id !== 'jeongmun') return g.JMHubVisits.detail(visitDeps(), id);
     var st = S.stats;
-    var chips = '<div class="chips sm">' + [1, 7, 30].map(function (n) { return '<button type="button" class="chip' + (st && st.days === n ? ' on' : '') + '" data-act="stDays" data-v="' + n + '">' + (n === 1 ? '오늘' : n + '일') + '</button>'; }).join('') + '</div>';
+    var chips = '<div class="chips sm">' + [1, 7, 30].map(function (n) { return '<button type="button" class="chip' + (st && st.days === n ? ' on' : '') + '" data-act="stDays" data-v="' + n + '">' + (n === 1 ? '오늘' : n + '일') + '</button>'; }).join('') + '</div>' + g.JMHubVisits.dayBar(st ? st.days : 7, st && st.first, 'data-act', 'stats');
+    var day = st && g.JMHubVisits.isDay(st.days);
     if (!st || st.loading) return '<section class="panel"><h3>사용 통계 <small>정문</small></h3>' + chips + loadingBox() + '</section>';
     if (st.err) return '<section class="panel"><h3>사용 통계</h3>' + chips + '<div class="banner bad">' + esc(st.err) + '</div></section>';
     var v = st.visits || {}, t = st.tot || {}, cls = st.cls || [], mx = Math.max.apply(null, cls.map(function (c) { return c.min; }).concat([1]));
     var daily = st.daily || [], dmx = Math.max.apply(null, daily.map(function (x) { return x.min; }).concat([1]));
     return '<section class="panel"><h3>사용 통계 <small>정문 · 반 이름과 기기 수만(학생 정보 없음)</small></h3>' + chips +
-      '<div class="kpis"><div class="kpi"><b>' + (v.today || 0) + '</b><span>오늘 연 기기</span></div><div class="kpi"><b>' + (v.total || 0).toLocaleString('ko-KR') + '</b><span>전체 방문(누적)</span></div>' +
+      '<div class="kpis"><div class="kpi"><b>' + ((day ? v.sum : v.today) || 0) + '</b><span>' + (day ? '이날' : '오늘') + ' 연 기기</span></div><div class="kpi"><b>' + (v.total || 0).toLocaleString('ko-KR') + '</b><span>전체 방문(누적)</span></div>' +
       '<div class="kpi"><b>' + Math.round((t.min || 0) / 60 * 10) / 10 + '</b><span>사용 시간(시간)</span></div><div class="kpi"><b>' + (t.act || 0) + '</b><span>학습 활동 횟수</span></div></div>' +
       (daily.length > 1 ? '<h4>날마다 사용 시간(분)</h4><div class="spark" role="img" aria-label="날마다 사용 시간">' + daily.map(function (x) { return '<span style="height:' + Math.max(4, Math.round(x.min / dmx * 100)) + '%" title="' + esc(x.d + ' · ' + x.min + '분') + '"></span>'; }).join('') + '</div>' : '') +
-      '<h4>반별 사용 시간</h4>' + (cls.length ? '<ul class="bars">' + cls.map(function (c) { return '<li><span class="bl">' + esc(c.c) + '</span><span class="bb"><i style="width:' + Math.max(2, Math.round(c.min / mx * 100)) + '%"></i></span><span class="bv">' + c.min + '분 · 기기 ' + (c.v || 0) + '</span></li>'; }).join('') + '</ul>' : '<p class="empty sm">이 기간 반별 기록이 없어요.</p>') +
+      '<h4>반별 사용 시간</h4>' + (cls.length ? '<ul class="bars">' + cls.map(function (c) { return '<li><span class="bl">' + esc(c.c) + '</span><span class="bb"><i style="width:' + Math.max(2, Math.round(c.min / mx * 100)) + '%"></i></span><span class="bv">' + c.min + '분 · 기기 ' + (c.v || 0) + '</span></li>'; }).join('') + '</ul>' : '<p class="empty sm">' + (day ? '이날' : '이 기간') + ' 반별 기록이 없어요.</p>') +
       '</section>';
   }
   function tabVer(id, p, d) {
@@ -696,6 +701,7 @@
     if (a === 'offRevert') { saveSet(id, { offDays: null }, '프로필 쉬는 날로 돌아갔어요'); return; }
     if (a === 'stbNow') { ed.stable = Object.assign({ ver: '', note: '' }, ed.stable || ((S.detail[id] || {}).set || {}).stable || {}); ed.stable.ver = S.appV; render(); return; }
     if (a === 'stbSave') { var sv = ed.stable || ((S.detail[id] || {}).set || {}).stable || { ver: '', note: '' }; if (sv.ver && !/^\d{8}-\d{1,4}$/.test(sv.ver)) { toast('배포 번호는 20261207-172 모양이에요.', true); return; } saveSet(id, { stable: sv.ver || sv.note ? { ver: sv.ver, note: sv.note } : null }, '안정판 메모를 저장했어요'); return; }
+    if (a === 'day') { var dv = g.JMHubVisits.asDays(el.getAttribute('data-v')); if (dv) { loadStats(dv); render(); } return; }
     if (a === 'stDays') { loadStats(+el.getAttribute('data-v')); render(); return; }
     if (a === 'sseg') { var s = sendState(S.send && S.send.pre), key = el.getAttribute('data-k'), val = el.getAttribute('data-v'); if (/^w:/.test(key)) s.wins[key.slice(2)] = val; else s[key] = val; s.result = null; render(); return; }
     if (a === 'sall') { var s2 = sendState(S.send && S.send.pre); s2.schools = s2.schools.length === ids().length ? [] : ids(); render(); return; }
@@ -810,6 +816,7 @@
       else if (r === 'soft') { clearTimeout(softT); softT = setTimeout(function () { var ae = document.activeElement, sel = ae && ae.getAttribute ? { b: ae.getAttribute('data-bind'), f: ae.getAttribute('data-f'), i: ae.getAttribute('data-i'), t: ae.getAttribute('data-t'), p: ae.selectionStart } : null; if (e.type === 'change' || !sel) { render(); return; } render(); restoreFocus(sel); }, e.type === 'change' ? 0 : 450); }
     }
     document.addEventListener('input', function (e) { if (e.target && e.target.id === 'wQ') wiz().q = e.target.value; onBind(e); }); /* 목록이 늦게 와서 화면을 다시 그려도 적던 학교 이름이 남게 */ document.addEventListener('change', onBind);
+    g.JMHubVisits.bindPicker(); document.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-day') === 'stats') { var dv = g.JMHubVisits.asDays(e.target.value); if (dv) { loadStats(dv); render(); } } });
     document.addEventListener('submit', function (e) { if (e.target && e.target.id === 'wForm') { e.preventDefault(); wSearch(); } });
     g.addEventListener('hashchange', function () { S.reply = null; render(); g.scrollTo(0, 0); });
     g.addEventListener('jm-hub-auth', function (e) { if (!e.detail.on && !$('main').hidden) showLock('로그인이 풀렸어요. 다시 넣어 주세요.'); });

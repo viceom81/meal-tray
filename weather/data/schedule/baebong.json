@@ -3,23 +3,11 @@
  "school": "baebong",
  "atpt": "B10",
  "code": "7021095",
- "generatedAt": "2026-12-29T03:14:28.728Z",
- "from": "20261128",
- "to": "20270428",
+ "generatedAt": "2026-12-30T01:37:02.488Z",
+ "from": "20261129",
+ "to": "20270429",
  "byCourse": {
   "": [
-   {
-    "AA_YMD": "20261128",
-    "EVENT_NM": "토요휴업일",
-    "SBTR_DD_SC_NM": "휴업일",
-    "SCHUL_CRSE_SC_NM": "초등학교",
-    "ONE_GRADE_EVENT_YN": "Y",
-    "TW_GRADE_EVENT_YN": "Y",
-    "THREE_GRADE_EVENT_YN": "Y",
-    "FR_GRADE_EVENT_YN": "Y",
-    "FIV_GRADE_EVENT_YN": "Y",
-    "SIX_GRADE_EVENT_YN": "Y"
-   },
    {
     "AA_YMD": "20261205",
     "EVENT_NM": "토요휴업일",
@@ -958,18 +946,6 @@
    }
   ],
   "초등학교": [
-   {
-    "AA_YMD": "20261128",
-    "EVENT_NM": "토요휴업일",
-    "SBTR_DD_SC_NM": "휴업일",
-    "SCHUL_CRSE_SC_NM": "초등학교",
-    "ONE_GRADE_EVENT_YN": "Y",
-    "TW_GRADE_EVENT_YN": "Y",
-    "THREE_GRADE_EVENT_YN": "Y",
-    "FR_GRADE_EVENT_YN": "Y",
-    "FIV_GRADE_EVENT_YN": "Y",
-    "SIX_GRADE_EVENT_YN": "Y"
-   },
    {
     "AA_YMD": "20261205",
     "EVENT_NM": "토요휴업일",

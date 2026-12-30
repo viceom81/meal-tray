@@ -1,7 +1,8 @@
 /*
  * visits.js — 「방문 횟수」 화면(#/visits · #/visits/<학교> · 학교 관리의 「통계」 칸): window.JMHubVisits
  * ------------------------------------------------------------------------------------------------
- * 자료: 메시지함 서버의 hubVisits {days} (weather/notices-backend/Code.gs 「학교별 방문 횟수」 절). 읽기만 해요. 받은 숫자는 이 화면의 메모리에만 있어요.
+ * 기간: 오늘 · 7일 · 30일, 또는 하루(S.days 가 '2026-12-24' 같은 날짜). 하루 고르기 줄(dayBar)은 학교 관리의 정문 「통계」 칸(app.js)도 같이 써요.
+ * 자료: 메시지함 서버의 hubVisits {days, date?} (weather/notices-backend/Code.gs 「학교별 방문 횟수」 절). 읽기만 해요. 받은 숫자는 이 화면의 메모리에만 있어요.
  * 보여 주는 것: 학교별 횟수 → 학교를 누르면 날마다 · 요일별 · 시간대별 · 반별(특수학교만) · 자주 쓰는 기능.
  *   특수학급은 학교 단위로만 세요. 학생 이름·별칭·교실 이름은 서버에도 없어요.
  * 정문: 예전부터 쌓인 숫자를 읽기만 해요. 같은 기기가 30분 안에 다시 연 것은 세지 않는 예전 규칙 그대로라 그 말을 함께 보여 줘요.
@@ -14,11 +15,28 @@
   'use strict';
   var FEAT = { detail: '날씨', hours: '시간대별 날씨', outfit: '옷차림', dust: '미세먼지', meal: '급식', timetable: '시간표', calendar: '달력', daily: '하루 일과', worksheet: '학습지' };
   var WD = ['일', '월', '화', '수', '목', '금', '토'], DAYS = [[1, '오늘'], [7, '7일'], [30, '30일']];
-  var D = null, S = { days: 7, data: {}, err: {}, busy: {} };
+  var D = null, S = { days: 7, first: '', data: {}, err: {}, busy: {} };
   function num(v) { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }
   function fmt(n) { return num(n).toLocaleString('ko-KR'); }
   function mins(m) { m = Math.round(num(m)); return m < 60 ? m + '분' : Math.floor(m / 60).toLocaleString('ko-KR') + '시간' + (m % 60 ? ' ' + m % 60 + '분' : ''); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ───── 하루 고르기 ───── */
+  function isDay(v) { return /^20\d\d-\d\d-\d\d$/.test(String(v)) && !isNaN(Date.parse(v + 'T00:00:00Z')); }
+  function kst(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
+  function shift(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+  function dayName(d) { return +d.slice(5, 7) + '월 ' + +d.slice(8) + '일 (' + WD[new Date(d + 'T00:00:00Z').getUTCDay()] + ')'; }
+  /** 고른 값 다듬기: 오늘이면 1(「오늘」 단추와 같게), 오늘보다 뒤거나 날짜가 아니면 0(바꾸지 않아요) */
+  function asDays(v, today) { today = today || kst(); return !isDay(v) || v > today ? 0 : v === today ? 1 : v; }
+  /** 하루 고르기 줄. cur = 1 | 7 | 30 | 날짜, first = 처음 센 날(없으면 ''), act = 단추에 붙일 속성 이름, who = 날짜 칸을 받는 화면 */
+  function dayBar(cur, first, act, who, today) {
+    today = today || kst();
+    var d = isDay(cur) ? cur : +cur === 1 ? today : '';
+    function arrow(to, off, t, label) { return '<button type="button" class="dayarr" ' + act + '="day" data-v="' + to + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + t + '</button>'; }
+    return '<div class="dayrow" role="group" aria-label="하루 골라 보기">' + (d ? arrow(shift(d, -1), first && d <= first, '‹', '하루 앞으로') : '') +
+      '<label class="daypick' + (isDay(cur) ? ' on' : '') + '"><span aria-hidden="true">📅 ' + (d ? dayName(d) : '하루 골라 보기') + '</span><input type="date" data-day="' + who + '" value="' + d + '" max="' + today + '"' + (first ? ' min="' + first + '"' : '') + ' aria-label="볼 날짜 고르기"></label>' +
+      (d ? arrow(shift(d, 1), d >= today, '›', '하루 뒤로') : '') + '</div>';
+  }
 
   /* ───── 순수 함수 ───── */
   /** 기간의 모든 날(기록이 없는 날은 0) */
@@ -54,12 +72,12 @@
     }).join('') + '</ul>';
   }
   function kpis(list) { return '<div class="kpis">' + list.map(function (x) { return '<div class="kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>'; }
-  function chips() { return '<div class="chips sm" role="group" aria-label="기간">' + DAYS.map(function (d) { return '<button type="button" class="chip' + (S.days === d[0] ? ' on' : '') + '" data-vact="days" data-v="' + d[0] + '" aria-pressed="' + (S.days === d[0]) + '">' + d[1] + '</button>'; }).join('') + '</div>'; }
+  function chips() { return '<div class="chips sm" role="group" aria-label="기간">' + DAYS.map(function (d) { return '<button type="button" class="chip' + (S.days === d[0] ? ' on' : '') + '" data-vact="days" data-v="' + d[0] + '" aria-pressed="' + (S.days === d[0]) + '">' + d[1] + '</button>'; }).join('') + '</div>' + dayBar(S.days, S.first, 'data-vact', 'visits'); }
   function panel(t, sub, body) { return '<section class="panel"><h3>' + t + (sub ? ' <small>' + sub + '</small>' : '') + '</h3>' + body + '</section>'; }
   function wait() {
     var e = S.err[S.days];
     if (!e) return '<div class="empty"><span class="spin" aria-hidden="true"></span> 방문 횟수를 불러오는 중…</div>';
-    if (e.code === 'action') return '<div class="banner warn" role="status"><b>서버에 새 코드를 한 번 넣어야 해요.</b> 메시지함 시트의 Apps Script 를 새 버전으로 배포하면 그날부터 학교별 방문 횟수가 쌓여요. <a href="#/about">배포 방법 보기</a></div>';
+    if (e.code === 'action') return '<div class="banner warn" role="status"><b>서버에 새 코드를 한 번 넣어야 해요.</b> 메시지함 시트의 Apps Script 를 새 버전으로 배포하면 ' + (isDay(S.days) ? '지난날도 하루씩 볼 수 있어요.' : '그날부터 학교별 방문 횟수가 쌓여요.') + ' <a href="#/about">배포 방법 보기</a></div>';
     return '<div class="banner bad" role="status">' + esc(e.text) + ' <button type="button" class="btn sm" data-vact="again">다시 시도</button></div>';
   }
   function rule(s) { return s.old ? '정문은 예전 규칙 그대로예요. 같은 기기가 30분 안에 다시 연 것은 방문에 넣지 않아요. 반별은 상황판을 켠 횟수라서 합이 방문과 달라요.' : '상황판을 열 때마다 1씩 올라가요. 하루에 여러 번 열면 그만큼 세고, 새로고침은 세지 않아요.'; }
@@ -69,6 +87,7 @@
     var s = (data.schools || []).filter(function (x) { return x.id === id; })[0];
     if (!s) return chips() + '<div class="empty">이 학교는 아직 방문 횟수를 세지 않아요.</div>';
     if (!s.since && !num(s.tot.v)) return chips() + '<div class="empty">아직 들어온 숫자가 없어요. 그 학교에서 상황판을 열면 그때부터 쌓여요.</div>';
+    if (isDay(S.days) && !num(s.tot.v) && !num(s.tot.n)) return chips() + '<div class="empty">' + (s.since && S.days < s.since ? '이날은 아직 세기 전이에요. ' + esc(dayName(s.since)) + '부터 볼 수 있어요.' : '이날은 상황판을 연 기록이 없어요.') + '</div>';
     var hs = num(top(s.h) + 1) ? s.h : s.hm, byMin = hs === s.hm && s.old, r = hourRange(hs), hl = [], cl = classes(s.cls), fl = feats(s.feat), pk = top(hs);
     for (var i = r[0]; i <= r[1]; i++) hl.push({ t: i + '시', v: Math.round(num(hs[i])), tip: i + '시' });
     var wd = [1, 2, 3, 4, 5].concat(num(s.wd[6]) ? [6] : [], num(s.wd[0]) ? [0] : []);
@@ -93,20 +112,29 @@
   function load(force) {
     var n = S.days; if (S.busy[n] || (!force && (S.data[n] || S.err[n]))) return;
     S.busy[n] = 1; delete S.err[n];
-    D.call({ action: 'hubVisits', days: n }).then(function (j) { S.data[n] = j; }, function (e) { if (e && e.code === 'auth') { D.fail(e); return; } S.err[n] = { code: e && e.code, text: D.friendly(e) }; }).then(function () { S.busy[n] = 0; D.render(); });
+    D.call(isDay(n) ? { action: 'hubVisits', days: 1, date: n } : { action: 'hubVisits', days: n }).then(function (j) {
+      if (isDay(n) && j.date !== n) { S.err[n] = { code: 'action' }; return; } // 옛 서버는 날짜를 모르고 오늘 것을 줘요 → 틀린 숫자를 보여 주지 않아요
+      S.data[n] = j; (j.schools || []).forEach(function (s) { if (isDay(s.since) && (!S.first || s.since < S.first)) S.first = s.since; });
+    }, function (e) { if (e && e.code === 'auth') { D.fail(e); return; } S.err[n] = { code: e && e.code, text: D.friendly(e) }; }).then(function () { S.busy[n] = 0; D.render(); });
   }
   var bound = false;
   function use(d) {
     D = d; if (bound) return; bound = true;
     document.addEventListener('click', function (e) {
       var el = e.target.closest && e.target.closest('[data-vact]'); if (!el) return;
-      if (el.getAttribute('data-vact') === 'days') S.days = +el.getAttribute('data-v') || 7; else { delete S.data[S.days]; delete S.err[S.days]; }
+      var act = el.getAttribute('data-vact');
+      if (act === 'days') S.days = +el.getAttribute('data-v') || 7; else if (act === 'day') S.days = asDays(el.getAttribute('data-v')) || S.days; else { delete S.data[S.days]; delete S.err[S.days]; }
       load(); D.render();
     });
+    document.addEventListener('change', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-day') === 'visits') { S.days = asDays(e.target.value) || S.days; load(); D.render(); } });
+    openPicker();
   }
+  /** 컴퓨터에서는 날짜 글자 아무 데나 눌러도 달력이 열리게 해요(폰은 원래 열려요) */
+  function openPicker() { document.addEventListener('click', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-day') && e.target.showPicker) try { e.target.showPicker(); } catch (x) {} }); openPicker = function () {}; }
   return {
     overview: function (d) { use(d); return overview(); }, detail: function (d, id) { use(d); return detail(id); },
-    ensure: function (d) { use(d); load(); }, reset: function () { S = { days: 7, data: {}, err: {}, busy: {} }; },
-    _: { fill: fill, top: top, hourRange: hourRange, classes: classes, feats: feats, sum: sum, mins: mins, set: function (days, data, d) { S.days = days; S.data[days] = data; D = d; }, overview: overview, detail: detail }
+    ensure: function (d) { use(d); load(); }, reset: function () { S = { days: 7, first: '', data: {}, err: {}, busy: {} }; },
+    dayBar: dayBar, asDays: asDays, isDay: isDay, dayName: dayName, bindPicker: function () { openPicker(); },
+    _: { asDays: asDays, dayBar: dayBar, fill: fill, top: top, hourRange: hourRange, classes: classes, feats: feats, sum: sum, mins: mins, set: function (days, data, d) { S.days = days; S.data[days] = data; D = d; }, overview: overview, detail: detail }
   };
 });

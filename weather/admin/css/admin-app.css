@@ -232,6 +232,12 @@ ol.steps { margin: 6px 0 0; padding-left: 22px; font-size: .95rem; line-height: 
 /* 통계 */
 .stbar { flex: none; padding: 10px 12px 2px; }
 .stbar .chips { overflow-x: auto; } .stbar .chip { flex: 1 1 0; text-align: center; }
+.stbar .chip { justify-content: center; }
+.st-day { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; }
+.st-da { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-family: var(--head); font-size: 1.5rem; line-height: 1; color: var(--teal-d); cursor: pointer; } .st-da:disabled { opacity: .35; cursor: default; }
+.st-dp { position: relative; flex: 1 1 auto; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 24px; border: 3px solid var(--line); background: #fff; font-family: var(--head); font-size: 1.05rem; color: var(--ink); }
+.st-dp.on { background: var(--teal); border-color: var(--teal-d); color: #fff; } .st-dp input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.st-dp:focus-within, .st-da:focus-visible { outline: 4px solid #8FD3F4; outline-offset: 2px; }
 .st-per { margin: 2px 4px 10px; font-size: .82rem; color: var(--ink2); line-height: 1.4; }
 .st-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .st-tile { background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 8px 14px; min-height: 84px; display: flex; flex-direction: column; justify-content: center; }
