@@ -58,7 +58,7 @@
 
 ## 급식 그림
 
-- 급식판과 식판 학습지는 ① 새 학교 공용 그림(`tray/photos_shared/`) → ② 정문 그림(`photos_food/`) → ③ 비슷한 이름 표(`tray/data/shared/photo-alias.json`) 순서로 찾아요. 이름표 글자는 늘 그 학교 메뉴 이름이에요. 학교를 더해도 따로 할 일이 없어요.
+- 급식판과 식판 학습지는 ① 새 학교 공용 그림(`tray/photos_shared/`) → ② 정문 그림(`photos_food/`) → ③ 비슷한 이름 표(`tray/data/shared/photo-alias.json`) 순서로 찾아요. 이름표 글자는 늘 그 학교 메뉴 이름이에요. 학교를 더해도 따로 할 일이 없어요. 그림 파일은 그림 전용 저장소(`viceom81/menu-photos`)에서 먼저 받고, 못 받으면 이 폴더들에서 받아요(`docs/meal-photo-library.md` 0-1장).
 - 배봉초 급식 사진은 배봉초에서만 써요(2026-12-29 주인이 새로 그리기로 정함). 정문과 배봉초 화면은 이 그림을 읽지 않아요.
 - 그림을 더할 때: 음식만 오린 WebP(긴 변 420px)를 `tray/photos_shared/메뉴이름.webp` 로 넣고, 같이 써도 되는 이름을 `tray/data/shared/photo-alias-manual.json` 에 적은 뒤 `node tools/build-shared-alias.mjs`. 새 학교 메뉴 이름은 `seen-menus.json` 에 더하면 저절로 견줘 봐요.
 

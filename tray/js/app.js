@@ -34,7 +34,8 @@
   var foodCut = {}, allNames = [], schoolPhotos = null, schoolAlias = null;   // schoolPhotos: {한글이름: 사진주소} 학교 전용 사진(학교 프로필 trayPhotos, 배봉초) · schoolAlias: {그 학교 메뉴 이름: 정문 그림 이름} 사진 없는 비슷한 메뉴에 정문 그림 쓰기(data/baebong/photo-alias.json)
   // 사진 주소 찾기: 그 학교 전용 사진 → 없으면 공용(정문) 사진 목록. 이름은 한글만 남겨 맞춤
   // 순서: ① 그 학교 사진 ② 공용(정문) 그림 이름이 그대로 같음 ③ 학교 별칭표(비슷한 메뉴 → 정문 그림) — core.js resolvePhoto
-  function photoOf(n) { return C.resolvePhoto(n, foodCut, schoolPhotos, schoolAlias); }
+  function photoOf(n) { return picUrl(C.resolvePhoto(n, foodCut, schoolPhotos, schoolAlias)); }
+  function picUrl(u) { return u && window.JMPics ? JMPics.url(u) : u; }   // 그림 전용 저장소에 있으면 거기 주소로(../weather/js/pic-home.js)
   // 따라 쓰기 켬/끔(단계별, 기본은 3단계만 켬): localStorage 'jm-tray.trace'
   var traceMap = C.parseTrace(lsGet(C.TRACE_KEY));
   function traceOn() { return !!traceMap[S.level]; }
@@ -815,11 +816,13 @@
   async function init() {
     paintMute(); renderLevels();
     try { allNames = await fetch('../photos_food.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); } catch (e) { allNames = []; S.noList = true; }
+    if (window.JMPics) { await JMPics.ready(); allNames = JMPics.names('food', allNames); if (allNames.length) S.noList = false; }
     foodCut = {}; allNames.forEach(function (n) { foodCut[n] = true; });
     var tp = window.JMSchool && JMSchool.profile && JMSchool.profile.trayPhotos;   // 학교 전용 식판 사진(배봉초: photos_baebong/*.jpg + data/baebong/photo-names.json)
     if (tp && tp.base && tp.names) {
       try {
         var nm = await fetch(tp.names, { cache: 'no-cache' }).then(function (r) { return r.json(); });
+        if (window.JMPics && tp.base === 'photos_shared/') nm = JMPics.names('shared', nm);
         schoolPhotos = {}; nm.forEach(function (n) { schoolPhotos[n] = tp.base + encodeURIComponent(n) + (tp.ext || '.jpg'); });
         allNames = allNames.concat(nm.filter(function (n) { return !foodCut[n]; }));   // 4단계 헷갈리는 그림 후보에도 넣음
       } catch (e) { schoolPhotos = null; }

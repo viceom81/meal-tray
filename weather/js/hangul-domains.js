@@ -12,7 +12,7 @@
  *   dust     미세먼지 등급 낱말(좋음·보통·나쁨·매우나쁨, 오늘 것 먼저) + 마스크·공기·창문·환기
  *   day      요일(오늘 먼저)·오늘·어제·내일·이번 달 이름·학교 행사 이름(config notices.staticItems, 앞으로 30일)
  *   subject  오늘 우리 반 시간표 과목(이 기기에 받아 둔 시간표만) + 기본 과목 + 등교·하교·점심
- *   meal     오늘 급식 → 이번 주 급식(급식판 차리기 앱이 이 기기에 남긴 'jm-tray.cache') · 없으면 기본 급식 낱말. 사진은 ../photos_food/
+ *   meal     오늘 급식 → 이번 주 급식(급식판 차리기 앱이 이 기기에 남긴 'jm-tray.cache') · 없으면 기본 급식 낱말. 사진은 그림 전용 저장소(js/pic-home.js), 없으면 ../photos_food/
  *   school   정이·무니·서울정문학교·선생님·친구·학교·교실
  *   season   지금 계절 + 계절 낱말 + 가까운 기념일(정이·무니 특별한 날 JMDaily.special)
  *
@@ -183,10 +183,23 @@
   }
   function lsJson(k) { try { return JSON.parse(global.localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   var photoSet = null, photoP = null;
-  function loadPhotos() { // 급식 사진 이름 목록(같은 서버의 ../photos_food.json — 급식판 차리기 앱과 같은 파일, 바깥 호출 아님)
+  function picHome() { // 급식 그림 전용 저장소(js/pic-home.js) — 급식 낱말을 처음 쓸 때만 받아요. 못 받으면 예전 그림 그대로
+    if (global.JMPics) return global.JMPics.ready();
+    if (!global.document || !BASE) return Promise.resolve();
+    return new Promise(function (ok) {
+      var s = global.document.createElement('script'), end = function () { global.clearTimeout(t); if (global.JMPics) global.JMPics.ready().then(ok); else ok(); }, t = global.setTimeout(ok, 5000);
+      s.src = BASE + 'js/pic-home.js?v=' + (global.APP_V || 'ph1'); s.onload = s.onerror = end; global.document.head.appendChild(s);
+    });
+  }
+  function homePics(list) { // 새 저장소에 있는 그림이면 그 주소로
+    if (global.JMPics) list.forEach(function (it) { if (it.pic) it.pic = it.img = global.JMPics.url(it.pic); });
+    return list;
+  }
+  function loadPhotos() { // 급식 사진 이름 목록(../photos_food.json — 급식판 차리기 앱과 같은 파일) + 그림 전용 저장소의 이름
     if (photoSet) return Promise.resolve(photoSet);
-    if (!photoP) photoP = (global.fetch ? global.fetch(BASE + '../photos_food.json').then(function (r) { return r.ok ? r.json() : []; }) : Promise.resolve([])).then(function (a) {
-      photoSet = {}; (Array.isArray(a) ? a : []).forEach(function (n) { if (typeof n === 'string') photoSet[n] = 1; }); return photoSet;
+    if (!photoP) photoP = (global.fetch ? global.fetch(BASE + '../photos_food.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }) : Promise.resolve([])).then(function (a) { return picHome().then(function () { return a; }); }).then(function (a) {
+      a = Array.isArray(a) ? a : []; if (global.JMPics) a = global.JMPics.names('food', a);
+      photoSet = {}; a.forEach(function (n) { if (typeof n === 'string') photoSet[n] = 1; }); return photoSet;
     }).catch(function () { photoSet = {}; return photoSet; });
     return photoP;
   }
@@ -199,7 +212,7 @@
     return null;
   }
   function readMeal() { // 사진 목록을 이미 받았으면 바로(배열), 아직이면 Promise
-    var d = now(), go = function (ps) { return mealWords(lsJson('jm-tray.cache'), d, { photoSet: ps, photoBase: BASE + '../photos_food/', todayDay: trayToday(d) }); };
+    var d = now(), go = function (ps) { return homePics(mealWords(lsJson('jm-tray.cache'), d, { photoSet: ps, photoBase: BASE + '../photos_food/', todayDay: trayToday(d) })); };
     return photoSet ? go(photoSet) : loadPhotos().then(go);
   }
   function readWeather(withClothes) {

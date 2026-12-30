@@ -13,6 +13,23 @@
 | 맞추는 도구 | `tools/meal-photo-sync.py`(저장소 쪽 일). 드라이브 쪽 일은 Claude가 Google Drive 도구로 함 |
 | 2026-12-07 현재 | 정문 메뉴 사진 **103장**을 `원본/정문_생성`에 올림. 목록에는 메뉴 103개, 별칭 40개 |
 
+## 0-1. 그림 전용 저장소 `viceom81/menu-photos` (2026-12-30)
+
+여러 학교 화면이 급식 그림 한 벌을 같이 써요. 주소는 https://viceom81.github.io/menu-photos/ 이고 정문 상황판과 같은 깃허브 페이지예요.
+
+| 폴더 | 내용 | 이 저장소의 예전 자리 |
+|---|---|---|
+| `photos/` | 원본 그림(다시 오릴 때만 써요. 화면은 읽지 않아요) | `photos/` |
+| `photos_food/` | 음식만 오린 그림 | `photos_food/` |
+| `photos_shared/` | 새 학교 공용 그림 | `tray/photos_shared/` |
+| `list.json` | 들어 있는 그림 이름(`food`, `shared`) | — |
+
+- **배봉초 홈페이지 사진(`tray/photos_baebong/`)은 옮기지 않았어요.** 허락을 받기 전이라 배봉초 화면에서만 써요.
+- **화면이 찾는 차례**: `weather/js/pic-home.js` 가 `list.json` 을 읽고, 거기 있는 그림은 새 저장소에서 받아요. 목록에 없거나, 새 저장소가 막혔거나, 한 장이 안 열리면 예전 자리에서 받아요. 주소 뒤에 `?pics=old` 를 붙이면 예전 자리만 써요.
+- **그림을 더하는 곳은 아직 이 저장소예요**(`tools/gen_photos.py`, `tools/cutout.py`, `tools/build-shared-alias.mjs` 가 여기 폴더를 써요). 새 저장소의 「새 그림 가져오기」가 날마다 `tools/menu-photos/sync.mjs` 로 없는 그림만 가져가요. 이미 있는 그림은 덮어쓰지 않으니, 그림을 바꿀 때는 두 곳을 같이 바꿔요.
+- **예전 그림 지우기**는 주인이 새 화면을 확인하고 말한 뒤에 따로 해요. 그 전에 그림 만드는 도구를 새 저장소로 옮겨야 해요. 지워도 이 저장소의 지난 기록 크기는 줄지 않아요.
+- 시험: `node weather/test/pic-home/pic-home.test.mjs` · 화면 `python3 weather/test/pic-home/pic-home.pw.py`(진짜 저장소로 볼 때 `--live`)
+
 ## 1. 드라이브 폴더 구조
 
 ```

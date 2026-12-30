@@ -24,10 +24,15 @@
       return { names: U.namesOfDay(day, T), source: day ? 'neis' : 'none' };
     } catch (e) { return { names: [], source: 'fail' }; } finally { clearTimeout(to); }
   }
-  async function loadPhotos() { try { var a = await fetch(PHOTO + '../photos_food.json').then(function (r) { return r.json(); }); var s = {}; a.forEach(function (n) { s[n] = 1; }); return s; } catch (e) { return {}; } }
+  async function loadPhotos() {
+    var a = []; try { a = await fetch(PHOTO + '../photos_food.json').then(function (r) { return r.json(); }); } catch (e) {}
+    if (window.JMPics) { await JMPics.ready(); a = JMPics.names('food', a); }
+    var s = {}; a.forEach(function (n) { s[n] = 1; }); return s;
+  }
+  function picUrl(n) { var u = PHOTO + encodeURIComponent(n) + '.png'; return window.JMPics ? JMPics.url(u) : u; }   // 그림 전용 저장소(js/pic-home.js)
 
   function toolImg(k) { return '<img alt="" src="../utensil/img/' + k + '.webp" onerror="this.remove()">'; }
-  function foodImg(n, cls) { return photoSet && photoSet[n] ? '<img class="' + cls + '" alt="" src="' + PHOTO + encodeURIComponent(n) + '.png" onerror="this.remove()">' : ''; }
+  function foodImg(n, cls) { return photoSet && photoSet[n] ? '<img class="' + cls + '" alt="" src="' + picUrl(n) + '" onerror="this.remove()">' : ''; }
   function labelOf(s, c) { return s.kind === 'meal' ? TH.mealLabels[c] : T.labels[c]; }
 
   function renderLevels() {

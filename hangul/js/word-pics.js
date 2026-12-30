@@ -206,7 +206,8 @@
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function out(kind, val, by) { return { kind: kind, val: val, by: by }; }
   function abs(u) { return BASE + u.split('/').map(function (s) { return /[가-힣]/.test(s) ? encodeURIComponent(s) : s; }).join('/'); }
-  function own(w, draw) { return !draw && has(PHOTOS, w) ? out('img', abs(PHOTOS[w]), 'real') : has(P, w) ? out('svg', P[w], 'draw') : has(IMGS, w) ? out('img', abs(IMGS[w]), 'file') : null; }
+  function pic(u) { u = abs(u); return global.JMPics ? global.JMPics.url(u) : u; }   // 급식 그림은 그림 전용 저장소에서(../weather/js/pic-home.js 가 있을 때)
+  function own(w, draw) { return !draw && has(PHOTOS, w) ? out('img', abs(PHOTOS[w]), 'real') : has(P, w) ? out('svg', P[w], 'draw') : has(IMGS, w) ? out('img', pic(IMGS[w]), 'file') : null; }
   /** 낱말 항목 → { kind:'img'|'svg'|'emoji'|'listen', val, by }. by = photo 선생님·급식 사진 · real 진짜 사진 · draw 새 그림 · file 그림 파일 · board 상황판 그림 · emoji · tail 끝말로 고른 비슷한 그림 · part 재료 그림 · none */
   // it.draw = 1 이면 진짜 사진을 빼고 그림으로(학습지 인쇄 · 사진을 못 받았을 때)
   function resolve(it) {
