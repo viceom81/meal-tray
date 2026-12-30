@@ -899,35 +899,54 @@ function visitHit_(p) {
 
 
 /* ───────────── 폰 관리자 앱 「통계」(읽기 전용, atk) — 2026-12-05 추가 ─────────────
- * POST { action:'msgAdminStats', atk, days:1|7|30 } → 숫자만(이름·번호 단위 기록은 내보내지 않아요). 시트를 만들거나 고치지 않아요.
+ * POST { action:'msgAdminStats', atk, days:1|7|30, date?:'2026-12-24' } → 숫자만(이름·번호 단위 기록은 내보내지 않아요). 시트를 만들거나 고치지 않아요.
  *   visits : 방문합계 탭(오늘·전체·날짜별 기기 수)       cls/feat/daily : 반통계 탭(반별 사용 분·방문·활동, 기능별 열기 횟수, 날짜별)
+ *   date   : 그날 하루만(2026-12-30 추가). 응답에 date 가 함께 가요. first = 방문을 세기 시작한 날
  *   gal    : 에이랩 접수 상태별 건수(대기·게시·반려·비공개)와 기간 안에 올라온 건수
  * 반통계 탭이 이 시트에 없으면(통계 웹 앱이 다른 시트를 쓰면) cls 는 비어 있어요 → 앱이 「아직 모인 통계가 없어요」로 보여 줘요. */
 var ASTAT_SHEET = '반통계', ASTAT_SCAN = 8000;
 function astatDay_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v == null ? '' : v).trim(); }
+/** 하루 고르기: 'YYYY-MM-DD' 이고 오늘까지면 그 날짜, 비어 있으면 '' (msgAdminStats · hubVisits) */
+function dayPick_(v, today) {
+  if (v == null || v === '') return '';
+  var d = hubYmd_(v); if (!d || d > today) throw userErr_('date', '날짜를 다시 골라 주세요(오늘까지만 볼 수 있어요).');
+  return d;
+}
+/** 통계 줄 읽기: 기간은 끝에서 scan 줄, 하루(day)는 날짜 칸만 훑어 그날 줄이 있는 곳만 읽어요(오래된 날도 빠지지 않게) */
+function dayRows_(sh, scan, cols, day) {
+  var last = sh.getLastRow(), a = Math.max(2, last - scan + 1), z = last;
+  if (last < 2) return [];
+  if (day) {
+    a = 0; sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { if (astatDay_(r[0]) === day) { a = a || i + 2; z = i + 2; } });
+    if (!a) return [];
+  }
+  return sh.getRange(a, 1, z - a + 1, cols).getValues();
+}
 function msgAdminStats_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
   var days = parseInt(b.days, 10); days = days >= 30 ? 30 : days >= 7 ? 7 : 1;
   var ss = SpreadsheetApp.getActiveSpreadsheet(), now = Date.now();
   var today = Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd'), from = Utilities.formatDate(new Date(now - (days - 1) * 86400000), TZ, 'yyyy-MM-dd');
+  var day = dayPick_(b.date, today), to = day || today; if (day) { days = 1; from = day; }
   var out = { ok: true, v: 1, days: days, today: today, from: from, now: now };
+  if (day) out.date = day;
   // 방문
   var vs = ss.getSheetByName(VISIT_SUM), vis = { has: false, today: 0, total: 0, sum: 0, days: [] };
   if (vs && vs.getLastRow() >= 2 && String(vs.getRange(2, 1).getValue()) === '전체') {
     vis.has = true; vis.total = Number(vs.getRange(2, 2).getValue()) || 0;
     var last = vs.getLastRow();
     if (last >= 5) {
-      var f0 = Math.max(5, last - 59), vals = vs.getRange(f0, 1, last - f0 + 1, 2).getValues();
-      vals.forEach(function (r) { var d = astatDay_(r[0]), n = Number(r[1]) || 0; if (d === today) vis.today = n; if (d >= from && d <= today) { vis.days.push({ d: d, n: n }); vis.sum += n; } });
+      var f0 = day ? 5 : Math.max(5, last - 59), vals = vs.getRange(f0, 1, last - f0 + 1, 2).getValues();
+      out.first = astatDay_(vs.getRange(5, 1).getValue());
+      vals.forEach(function (r) { var d = astatDay_(r[0]), n = Number(r[1]) || 0; if (d === today) vis.today = n; if (d >= from && d <= to) { vis.days.push({ d: d, n: n }); vis.sum += n; } });
     }
   }
   out.visits = vis;
   // 반통계(집계만)
   var cs = ss.getSheetByName(ASTAT_SHEET), cls = {}, feat = {}, daily = {}, tot = { min: 0, v: 0, act: 0, dl: 0 }, hasCls = false;
   if (cs && cs.getLastRow() >= 2) {
-    var cl = cs.getLastRow(), c0 = Math.max(2, cl - ASTAT_SCAN + 1), cv = cs.getRange(c0, 1, cl - c0 + 1, 10).getValues();
-    cv.forEach(function (r) {
-      var d = astatDay_(r[0]); if (d < from || d > today) return;
+    dayRows_(cs, ASTAT_SCAN, 10, day).forEach(function (r) {
+      var d = astatDay_(r[0]); if (d < from || d > to) return;
       hasCls = true;
       var c = String(r[1]).trim() || '반미설정', m = Number(r[3]) || 0, v = Number(r[9]) || 0, a = Number(r[6]) || 0, dl = Number(r[8]) || 0;
       var o = cls[c] || (cls[c] = { c: c, min: 0, v: 0, act: 0 }); o.min += m; o.v += v; o.act += a;
@@ -944,7 +963,7 @@ function msgAdminStats_(b) {
   var rows = galRows_(), g = { wait: 0, pub: 0, rej: 0, hide: 0, up: 0 };
   rows.forEach(function (o) {
     if (o.status === GAL_ST.wait) g.wait++; else if (o.status === GAL_ST.pub) g.pub++; else if (o.status === GAL_ST.rej) g.rej++; else if (o.status === GAL_ST.hide) g.hide++;
-    if (o.status !== GAL_ST.del && String(o.at || '').slice(0, 10) >= from) g.up++;
+    var at = String(o.at || '').slice(0, 10); if (o.status !== GAL_ST.del && at >= from && (!day || at === day)) g.up++;
   });
   out.gal = g;
   return out;
@@ -3501,7 +3520,7 @@ function errReport_(b) {
  *   특수학급은 학교 단위로만 세요: 반·교실 이름은 와도 버려요. 학생 이름·별칭·글은 받지 않아요.
  * 목록에 있는 학교만 받아요(「학교설정」 탭에 줄이 있거나 VIS_FIXED). 정문(jeongmun)은 받지 않아요: 정문 숫자는 예전 탭(방문합계·반통계)을 읽기만 해요.
  *   msgVisitPush {school, dev, days:[{d:'20261229', c?, h:[24], m, f:{}, a}]}   누구나 → {ok, okDays:['20261229']}
- *   hubVisits {atk, days:1|7|30}   관리자 열쇠 → {ok, today, from, schools:[{id, since, last, tot, daily, h, hm, wd, cls, feat}]}
+ *   hubVisits {atk, days:1|7|30, date?:'2026-12-24'}   관리자 열쇠 → {ok, today, from, schools:[{id, since, last, tot, daily, h, hm, wd, cls, feat}]}
  *   본문 보내기(POST)가 막힌 기기는 GET ?action=msgVisitPush&q={school,dev,days} 로도 보내요.
  * 막기: 한 기기 1시간 20번 · 전체 1분 120번 · 학교마다 하루 새 줄 120개 · 날짜는 최근 14일~오늘. */
 var VIS_PRE = '방문_', VIS_FIXED = ['baebong'], VIS_KEEP = 14, VIS_SCAN = 6000;
@@ -3565,34 +3584,32 @@ function visDone_(o) {
   return o;
 }
 function visHours_(cell, into) { String(cell == null ? '' : cell).split(',').forEach(function (x, i) { if (i < 24) into[i] += Number(x) || 0; }); }
-function visSchool_(ss, name, id, from, today) {
+function visSchool_(ss, name, id, from, to, day) {
   var sh = ss.getSheetByName(name), o = visEmpty_(id), last = sh ? sh.getLastRow() : 0;
   if (last >= 2) {
     o.since = astatDay_(sh.getRange(2, 1).getValue());
-    var r0 = Math.max(2, last - VIS_SCAN + 1);
-    sh.getRange(r0, 1, last - r0 + 1, VIS_HEADERS.length).getValues().forEach(function (r) {
+    dayRows_(sh, VIS_SCAN, VIS_HEADERS.length, day).forEach(function (r) {
       var d = astatDay_(r[0]); o.last = Math.max(o.last, msgMs_(r[8]) || 0);
-      if (d < from || d > today) return;
+      if (d < from || d > to) return;
       visAdd_(o, d, String(r[1]), String(r[2] || ''), Number(r[3]) || 0, Number(r[5]) || 0, Number(r[7]) || 0, r[6]); visHours_(r[4], o.h);
     });
   }
   return visDone_(o);
 }
 /** 정문: 예전 탭을 읽기만 해요. 날마다 숫자는 「방문합계」(30분 안에 다시 연 것은 안 셈), 반별·시간대는 「반통계」(연 횟수·켜 둔 분) */
-function visJeongmun_(ss, from, today) {
+function visJeongmun_(ss, from, to, day) {
   var o = visEmpty_(HUB_DEFAULT), cs = ss.getSheetByName(ASTAT_SHEET), vs = ss.getSheetByName(VISIT_SUM), last = cs ? cs.getLastRow() : 0;
   if (last >= 2) {
-    var r0 = Math.max(2, last - ASTAT_SCAN + 1);
-    cs.getRange(r0, 1, last - r0 + 1, 10).getValues().forEach(function (r) {
-      var d = astatDay_(r[0]), c = String(r[1]).trim(); if (d < from || d > today || c === '초6-15') return; // 초6-15 = 외부인 둘러보기
+    dayRows_(cs, ASTAT_SCAN, 10, day).forEach(function (r) {
+      var d = astatDay_(r[0]), c = String(r[1]).trim(); if (d < from || d > to || c === '초6-15') return; // 초6-15 = 외부인 둘러보기
       visAdd_(o, d, String(r[2]), c, Number(r[9]) || 0, Number(r[3]) || 0, Number(r[6]) || 0, r[5]); visHours_(r[4], o.hm);
     });
   }
   visDone_(o); o.old = true;
   if (vs && vs.getLastRow() >= 5) { // 날마다·요일·합계는 방문자 수로 바꿔요(상황판 왼쪽 아래 숫자와 같게)
-    var l2 = vs.getLastRow(), f0 = Math.max(5, l2 - 59), n = {}; o.daily.forEach(function (x) { n[x.d] = x.n; });
+    var l2 = vs.getLastRow(), f0 = day ? 5 : Math.max(5, l2 - 59), n = {}; o.daily.forEach(function (x) { n[x.d] = x.n; });
     o.daily = []; o.tot.v = 0; o.wd = [0, 0, 0, 0, 0, 0, 0];
-    vs.getRange(f0, 1, l2 - f0 + 1, 2).getValues().forEach(function (r) { var d = astatDay_(r[0]), v = Number(r[1]) || 0; if (!hubYmd_(d) || d < from || d > today) return; o.daily.push({ d: d, v: v, n: n[d] || 0 }); o.tot.v += v; o.wd[new Date(d + 'T12:00:00Z').getUTCDay()] += v; });
+    vs.getRange(f0, 1, l2 - f0 + 1, 2).getValues().forEach(function (r) { var d = astatDay_(r[0]), v = Number(r[1]) || 0; if (!hubYmd_(d) || d < from || d > to) return; o.daily.push({ d: d, v: v, n: n[d] || 0 }); o.tot.v += v; o.wd[new Date(d + 'T12:00:00Z').getUTCDay()] += v; });
     o.since = astatDay_(vs.getRange(5, 1).getValue());
   }
   return o;
@@ -3601,6 +3618,9 @@ function hubVisits_(b) {
   var h = msgAdmin_(b.atk); msgRenew_(h);
   var days = parseInt(b.days, 10); days = days >= 30 ? 30 : days >= 7 ? 7 : 1;
   var now = Date.now(), today = visDay_(now), from = visDay_(now - (days - 1) * 86400000), ss = SpreadsheetApp.getActiveSpreadsheet(), ids = VIS_FIXED.slice();
+  var day = dayPick_(b.date, today), to = day || today; if (day) { days = 1; from = day; }
   hubRowsAll_().forEach(function (x) { if (x.school !== HUB_DEFAULT && ids.indexOf(x.school) < 0 && ids.length < 60) ids.push(x.school); });
-  return { ok: true, v: 1, days: days, today: today, from: from, now: now, schools: [visJeongmun_(ss, from, today)].concat(ids.map(function (id) { return visSchool_(ss, VIS_PRE + id, id, from, today); })) };
+  var out = { ok: true, v: 1, days: days, today: today, from: from, now: now, schools: [visJeongmun_(ss, from, to, day)].concat(ids.map(function (id) { return visSchool_(ss, VIS_PRE + id, id, from, to, day); })) };
+  if (day) out.date = day;
+  return out;
 }

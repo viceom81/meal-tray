@@ -4,7 +4,7 @@
  * 서버: 기존 메시지함 웹 앱(Code.gs) 하나. 로그인 열쇠(atk)는 shim.js(JMAdminAuth.api)가 본문에만 실어 보내요. PIN 은 여기서 다루지 않아요.
  *   전광판 소식(보드가 읽는 「안내」 시트): adminList(전체 목록) · add · update · delete — 필드·길이는 서버(validate_)와 같아요(문구 300자, 제목 100자).
  *     보드는 학생 화면에 「표시=Y 이고 기간 안인 줄의 학생문구」를 흘려요. 이 앱의 「문구」 한 칸이 학생문구(대상이 교사면 교사문구)예요.
- *   통계(읽기 전용, 숫자 합계만): msgAdminStats {days:1|7|30}. 이름·반·번호 단위 기록은 서버가 내보내지 않아요(반 이름은 반별 합계로만).
+ *   통계(읽기 전용, 숫자 합계만): msgAdminStats {days:1|7|30, date?:'2026-12-24'(그날 하루)}. 이름·반·번호 단위 기록은 서버가 내보내지 않아요(반 이름은 반별 합계로만).
  * 이 화면은 서버 글을 HTML 로 넣을 때 모두 esc() 를 거쳐요. 올라온 프로그램 같은 것은 실행하지 않아요.
  * 새 서버로 올리기 전(옛 서버)에는 두 동작을 몰라요 → 「서버를 새 판으로 올리면 쓸 수 있어요」 안내만 보여요(자동으로 다시 묻지 않아요: 옛 서버는 열쇠 없는 요청을 PIN 오답으로 세요).
  */
@@ -198,13 +198,29 @@
   });
 
   /* ═══════════════ 통계(읽기 전용) ═══════════════ */
-  var ST = { days: 7, data: {}, at: {}, loading: {}, err: '', old: false, sort: 'time' };
+  // ST.days = 1 | 7 | 30 | '2026-12-24'(하루 고르기, 2026-12-30)
+  var ST = { days: 7, first: '', data: {}, at: {}, loading: {}, err: '', old: false, sort: 'time' };
+  function isDay(v) { return /^20\d\d-\d\d-\d\d$/.test(String(v)); }
+  function dayLab(v) { var y = undash(v), d = pd(y); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  /** 고른 날짜 다듬기: 오늘이면 1(「오늘」과 같게), 뒷날이거나 날짜가 아니면 0 */
+  function asDays(v, now) { now = now || dash(today()); return !isDay(v) || v > now ? 0 : v === now ? 1 : v; }
+  function dayBar() {
+    var now = dash(today()), d = isDay(ST.days) ? ST.days : ST.days === 1 ? now : '';
+    function arrow(n, off, t, label) { return '<button type="button" class="st-da" data-act="stDay" data-d="' + dash(plus(undash(d), n)) + '" aria-label="' + label + '"' + (off ? ' disabled' : '') + '>' + t + '</button>'; }
+    return (d ? arrow(-1, ST.first && d <= ST.first, '‹', '하루 앞으로') : '') +
+      '<label class="st-dp' + (isDay(ST.days) ? ' on' : '') + '"><span aria-hidden="true">📅 ' + (d ? dayLab(d) + ' (' + WD.charAt(pd(undash(d)).getDay()) + ')' : '하루 골라 보기') + '</span><input type="date" id="stDate" value="' + d + '" max="' + now + '"' + (ST.first ? ' min="' + ST.first + '"' : '') + ' aria-label="볼 날짜 고르기"></label>' +
+      (d ? arrow(1, d >= now, '›', '하루 뒤로') : '');
+  }
+  function stGo(v) { v = asDays(v); if (!v || v === ST.days) return; ST.days = v; $('stScroll').scrollTop = 0; paintSt(); stLoad(v, false); }
   function stLoad(days, force) {
     if (!A.loggedIn()) return Promise.resolve();
     if (!force && ST.data[days] && Date.now() - (ST.at[days] || 0) < 60000) return Promise.resolve();
     if (ST.old && !force) return Promise.resolve();
     if (ST.loading[days]) return ST.loading[days];
-    ST.loading[days] = A.api({ action: 'msgAdminStats', days: days }).then(function (j) { ST.data[days] = j; ST.at[days] = Date.now(); ST.err = ''; ST.old = false; }, function (e) {
+    ST.loading[days] = A.api(isDay(days) ? { action: 'msgAdminStats', days: 1, date: days } : { action: 'msgAdminStats', days: days }).then(function (j) {
+      if (isDay(days) && j.date !== days) j = { needNew: true }; // 옛 서버는 날짜를 모르고 오늘 것을 줘요 → 틀린 숫자를 보여 주지 않아요
+      if (isDay(j.first)) ST.first = j.first;
+      ST.data[days] = j; ST.at[days] = Date.now(); ST.err = ''; ST.old = false; }, function (e) {
       if (e && e.code === 'auth') { E.fail(e); return; }
       ST.old = codeOld(e); ST.err = ST.old ? OLD_MSG : A.friendly(e);
     }).then(function () { delete ST.loading[days]; paintSt(); E.renderHome(); });
@@ -212,10 +228,11 @@
   }
   function fmtMin(m) { m = Math.round(+m || 0); return m >= 60 ? Math.floor(m / 60) + '시간 ' + (m % 60 ? (m % 60) + '분' : '') : m + '분'; }
   function num(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-  function msgCounts(days) { // 메시지 건수(이미 받아 둔 목록에서 숫자만 셈)
-    var from = new Date(); from.setHours(0, 0, 0, 0); from = from.getTime() - (days - 1) * 86400000;
+  function msgCounts(days, date) { // 메시지 건수(이미 받아 둔 목록에서 숫자만 셈). date 가 있으면 그날 하루만
+    var from = new Date(), to = Infinity; from.setHours(0, 0, 0, 0); from = from.getTime() - (days - 1) * 86400000;
+    if (date) { from = pd(undash(date)).getTime(); to = pd(plus(undash(date), 1)).getTime(); }
     var c = { inn: 0, out: 0, unread: S.unread || 0, ack: 0 };
-    (S.msgs || []).forEach(function (m) { if (m.t < from) return; if (m.dir === 'in') { c.inn++; if (m.ack) c.ack++; } else c.out++; });
+    (S.msgs || []).forEach(function (m) { if (m.t < from || m.t >= to) return; if (m.dir === 'in') { c.inn++; if (m.ack) c.ack++; } else c.out++; });
     return c;
   }
   function tile(label, val, sub, cls) { return '<div class="st-tile ' + (cls || '') + '"><span class="l">' + esc(label) + '</span><b>' + val + '</b>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</div>'; }
@@ -270,24 +287,28 @@
     var chEl = $('stChips'); if (!chEl) return;
     var ch = [[1, '오늘'], [7, '7일'], [30, '30일']].map(function (o) { return '<button type="button" role="tab" class="chip' + (ST.days === o[0] ? ' on' : '') + '" aria-selected="' + (ST.days === o[0]) + '" data-act="stDays" data-d="' + o[0] + '">' + o[1] + '</button>'; }).join('');
     if (chEl._h !== ch) { chEl._h = ch; chEl.innerHTML = ch; }
+    var dEl = $('stDay'), dh = dayBar(); if (dEl && dEl._h !== dh) { dEl._h = dh; dEl.innerHTML = dh; }
     var el = $('stScroll'), d = ST.data[ST.days], h = '';
     if (!d) h = '<div class="empty">' + (ST.err ? esc(ST.err) + '<br><button type="button" class="btn sm" data-act="stRetry" style="margin-top:10px">다시 확인</button>' : '불러오는 중…') + '</div>';
+    else if (d.needNew) h = '<div class="empty">서버를 새 판으로 올리면 지난날도 하루씩 볼 수 있어요.<br><button type="button" class="btn sm" data-act="stRetry" style="margin-top:10px">다시 확인</button></div>';
     else {
-      var v = d.visits || {}, hasV = !!v.has, g2 = d.gal || {}, mc = msgCounts(d.days), tot = d.tot || {};
+      var one = d.date || '', per = one ? dayLab(one) : d.days === 1 ? '오늘' : d.days + '일';
+      var v = d.visits || {}, hasV = !!v.has, g2 = d.gal || {}, mc = msgCounts(d.days, one), tot = d.tot || {};
       var gSum = (g2.wait || 0) + (g2.pub || 0) + (g2.rej || 0) + (g2.hide || 0), mSum = mc.inn + mc.out;
       var any = hasV || d.hasCls || gSum > 0 || mSum > 0;
       h += '<p class="st-per">' + (d.from ? esc(d.from) + (d.days > 1 ? ' ~ ' + esc(d.today) : '') + ' · ' : '') + '서버가 모은 숫자 합계만 보여요(이름·번호 없음)</p>';
       if (!any) h += '<div class="empty">아직 모인 통계가 없어요.</div>';
       else {
-        h += '<div class="st-tiles">' +
-          (hasV ? tile(d.days === 1 ? '오늘 방문' : d.days + '일 방문', num(v.sum) + '<small>대</small>', '기기 수 기준') + tile('오늘 방문', num(v.today) + '<small>대</small>') + tile('지금까지', num(v.total) + '<small>대</small>', '누적 방문') : tile('방문', '-', '아직 모인 숫자가 없어요', 'dim')) +
+        if (one && !v.sum && !d.hasCls) h += '<div class="empty">이날은 상황판을 연 기록이 없어요.</div>';
+        else h += '<div class="st-tiles">' +
+          (hasV ? tile(per + ' 방문', num(v.sum) + '<small>대</small>', '기기 수 기준') + (d.days > 1 ? tile('오늘 방문', num(v.today) + '<small>대</small>') : '') + tile('지금까지', num(v.total) + '<small>대</small>', '누적 방문') : tile('방문', '-', '아직 모인 숫자가 없어요', 'dim')) +
           (d.hasCls ? tile('교실 사용', fmtMin(tot.min), '반 합계') + tile('활동 완료', num(tot.act) + '<small>번</small>') : '') + '</div>';
         if (hasV && v.days && v.days.length > 1) h += '<div class="st-card"><h3>날짜별 방문</h3>' + vbars(v.days) + '</div>';
         if (d.hasCls && d.cls && d.cls.length) h += '<div class="st-card"><h3>반별 사용</h3>' + sortBar() + hbars(sortCls(d.cls.map(function (c) { return { n: c.c, v: c.min, w: c.v }; }), ST.sort), function (r) { return fmtMin(r.v) + (r.w ? ' · 방문 ' + num(r.w) : ''); }) + '</div>';
         var fk = Object.keys(d.feat || {}).filter(function (k) { return d.feat[k] > 0; }).sort(function (a, b) { return d.feat[b] - d.feat[a]; });
         if (fk.length) h += '<div class="st-card"><h3>기능별 열어 본 횟수</h3>' + hbars(fk.map(function (k) { return { n: FEAT[k] || k, v: d.feat[k] }; }), function (r) { return num(r.v) + '번'; }) + '</div>';
         else if (d.hasCls) h += '<div class="st-card"><h3>기능별 열어 본 횟수</h3><p class="st-none">기록된 횟수가 없어요.</p></div>';
-        h += '<div class="st-card"><h3>에이랩</h3><div class="st-chips">' + [['대기', g2.wait, 'hot'], ['전시 중', g2.pub], ['돌려보냄', g2.rej], ['비공개', g2.hide], [d.days === 1 ? '오늘 올림' : d.days + '일 올림', g2.up]].map(function (o) { return '<span class="st-pill ' + (o[2] || '') + '">' + esc(o[0]) + ' <b>' + num(o[1]) + '</b></span>'; }).join('') + '</div><p class="st-none">대기·전시·돌려보냄·비공개는 지금까지 합계예요.</p></div>';
+        h += '<div class="st-card"><h3>에이랩</h3><div class="st-chips">' + [['대기', g2.wait, 'hot'], ['전시 중', g2.pub], ['돌려보냄', g2.rej], ['비공개', g2.hide], [per + ' 올림', g2.up]].map(function (o) { return '<span class="st-pill ' + (o[2] || '') + '">' + esc(o[0]) + ' <b>' + num(o[1]) + '</b></span>'; }).join('') + '</div><p class="st-none">대기·전시·돌려보냄·비공개는 지금까지 합계예요.</p></div>';
         h += '<div class="st-card"><h3>메시지</h3><div class="st-chips">' + [['받은 글', mc.inn], ['보낸 글', mc.out], ['확인함', mc.ack], ['안 읽음(지금)', mc.unread, mc.unread ? 'hot' : '']].map(function (o) { return '<span class="st-pill ' + (o[2] || '') + '">' + esc(o[0]) + ' <b>' + num(o[1]) + '</b></span>'; }).join('') + '</div></div>';
       }
     }
@@ -295,6 +316,9 @@
     if (el._h !== h) { var top = el.scrollTop; el._h = h; el.innerHTML = h; el.scrollTop = top; }
   }
   ACT.stDays = function (el) { ST.days = +el.getAttribute('data-d') || 7; paintSt(); stLoad(ST.days, false); };
+  ACT.stDay = function (el) { stGo(el.getAttribute('data-d')); };
+  document.addEventListener('change', function (e) { if (e.target.id === 'stDate') stGo(e.target.value); });
+  document.addEventListener('click', function (e) { if (e.target.id === 'stDate' && e.target.showPicker) try { e.target.showPicker(); } catch (x) {} }); // 컴퓨터: 글자 아무 데나 눌러도 달력이 열려요
   ACT.stSort = function (el) { var m = el.getAttribute('data-s'); if (!sortOk(m)) return; ST.sort = m; try { localStorage.setItem(SORT_KEY, m); } catch (e) {} paintSt(); };
   ACT.stRetry = function () { ST.old = false; stLoad(ST.days, true); };
 
@@ -312,7 +336,7 @@
   }
 
   /* ───── 등록 ───── */
-  X.sortCls = sortCls; X.clsKey = clsKey;
+  X.asDays = asDays; X.sortCls = sortCls; X.clsKey = clsKey;
   X.panels = {
     homeHtml: homeHtml,
     tk: { show: function () { paintTk(); if (!T.loaded || (!T.old && Date.now() - T.at > 60000)) { if (!(T.old && T.tried)) tkLoad(false); } } },
@@ -324,6 +348,6 @@
       return Promise.all(ps).then(function () {});
     },
     back: function () { if (S.view === 'tk' && T.sel) { var had = T.opened; T.opened = false; closeEdit(); return true; } return false; },
-    reset: function () { T.items = []; T.loaded = false; T.err = ''; T.old = false; T.tried = false; T.sel = null; T.f = null; T.key = ''; ST.data = {}; ST.at = {}; ST.err = ''; ST.old = false; pvSig = ''; }
+    reset: function () { T.items = []; T.loaded = false; T.err = ''; T.old = false; T.tried = false; T.sel = null; T.f = null; T.key = ''; ST.data = {}; ST.at = {}; ST.first = ''; ST.err = ''; ST.old = false; pvSig = ''; }
   };
 })(window);

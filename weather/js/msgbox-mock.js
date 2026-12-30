@@ -62,12 +62,12 @@
   }
   var MANY = ['초6-1:851:168', '반미설정:700:90', '초4-1:420:60', '초4-2:300:140', '초1-2:260:20', '중1-1:240:33', '고1-1:200:50', '고3-3:180:44', '전공1-1:160:70', '전공2-1:150:12', '초6-15:0:5', '초1-10:90:9', '특이이름:20:2'];
   function manyCls(k) { return MANY.map(function (t) { var a = t.split(':'); return { c: a[0], min: +a[1] * k, v: +a[2] * k, act: 1 }; }).sort(function (x, y) { return y.min - x.min; }); }
-  function mockStats(days) {
-    var n = new Date(), vis = [], sum = 0, i;
+  function mockStats(days, date) {
+    var n = date ? new Date(date + 'T12:00:00') : new Date(), vis = [], sum = 0, i;
     for (i = days - 1; i >= 0; i--) { var x = new Date(n.getTime() - i * 86400000), v = 6 + ((x.getDate() * 7 + 3) % 13); vis.push({ d: x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2), n: v }); sum += v; }
     var k = days === 1 ? 1 : days === 7 ? 6 : 24;
     var many = /[?&]mockmanycls\b/.test(location.search);
-    return { ok: true, v: 1, days: days, from: vis[0].d, today: vis[vis.length - 1].d, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
+    return { ok: true, v: 1, days: days, date: date || undefined, first: '2026-12-02', from: vis[0].d, today: vis[vis.length - 1].d, visits: { has: true, today: vis[vis.length - 1].n, total: 1284, sum: sum, days: vis },
       cls: many ? manyCls(k) : [{ c: '초6-1', min: 95 * k, v: 4 * k, act: 3 * k }, { c: '초5-2', min: 70 * k, v: 3 * k, act: 2 * k }, { c: '초4-1', min: 52 * k, v: 3 * k, act: 1 * k }, { c: '중2-3', min: 33 * k, v: 2 * k, act: 4 * k }],
       feat: { meal: 31 * k, timetable: 24 * k, calendar: 17 * k, dust: 12 * k, outfit: 9 * k, daily: 6 * k, worksheet: 3 * k }, hasCls: true,
       tot: { min: 250 * k, v: 12 * k, act: 10 * k, dl: 2 * k }, daily: vis.map(function (o) { return { d: o.d, min: o.n * 20, v: o.n }; }),
@@ -236,7 +236,7 @@
       var fbo = fbx ? { fb: fbx, fbUnread: fbx.filter(function (f) { return !f.read; }).length } : {};
       return Object.assign(fbo, { ok: true, rev: d.rev, expires: ex, unread: ms.filter(function (m) { return m.dir === 'in' && !m.aRead && !m.arch; }).length, users: us, msgs: ms.map(function (m) { return { id: m.id, uid: m.uid, dir: m.dir, t: m.t, text: m.text, aRead: m.aRead || 0, ack: m.ack || 0, uRead: m.uRead || 0, arch: m.arch ? 1 : 0, re: m.re || '', bc: m.bc ? 1 : 0 }; }), now: t });
     }
-    if (a === 'msgAdminStats') { if (OLD2) return err('action', '모르는 동작이에요.'); return mockStats(+b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1); }
+    if (a === 'msgAdminStats') { if (OLD2) return err('action', '모르는 동작이에요.'); return mockStats(b.date ? 1 : +b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1, b.date); }
     if (a === 'msgAdminAct') {
       var want = {}; (b.ids || []).forEach(function (i) { want[i] = 1; }); var c = 0;
       d.msgs.forEach(function (m) {

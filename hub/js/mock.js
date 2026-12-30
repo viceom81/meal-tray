@@ -11,6 +11,7 @@
   var PUBLIC = ['features', 'bell', 'offDays', 'notice'];
   function now() { return Date.now(); }
   function err(code, message) { return { ok: false, error: code, message: message }; }
+  function iso0(t) { return new Date(t + 9 * 3600000).toISOString().slice(0, 10); }
   function rnd() { var s = ''; while (s.length < 48) s += Math.random().toString(36).slice(2); return s.slice(0, 48); }
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
   function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
@@ -84,15 +85,16 @@
     if (a === 'msgAdminStats') {
       var days = +b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1, dl = [];
       for (var i = days - 1; i >= 0; i--) { var dt = new Date(now() - i * 86400000); dl.push({ d: dt.toISOString().slice(0, 10), min: 180 + ((i * 37) % 90), v: 9 + (i % 4) }); }
-      return { ok: true, v: 1, days: days, visits: { has: true, today: 12, total: 4321, sum: 12 * days, days: dl.map(function (x) { return { d: x.d, n: x.v }; }) },
+      if (b.date) dl = [{ d: b.date, min: 150, v: 8 }];
+      return { ok: true, v: 1, days: b.date ? 1 : days, date: b.date, first: '2026-12-02', visits: { has: true, today: 12, total: 4321, sum: b.date ? 8 : 12 * days, days: dl.map(function (x) { return { d: x.d, n: x.v }; }) },
         cls: [{ c: '초6-1', min: 410, v: 3, act: 22 }, { c: '중1-2', min: 260, v: 2, act: 9 }, { c: '고2-1', min: 120, v: 1, act: 4 }, { c: '초3-1', min: 95, v: 2, act: 6 }],
         feat: { detail: 40, outfit: 22, thermo: 15, hangul: 31 }, tot: { min: 885, v: 8, act: 41, dl: 3 }, hasCls: true, daily: dl, gal: { wait: 1, pub: 12, rej: 0, hide: 1, up: 2 } };
     }
     if (a === 'hubVisits' && !OLD) { // 연습용 숫자(진짜 자료 아님)
-      var vd = +b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1, K = 9 * 3600000, iso = function (t) { return new Date(t + K).toISOString().slice(0, 10); }, z = function (n) { var r = []; while (r.length < n) r.push(0); return r; };
+      var back = b.date ? Math.round((Date.parse(iso0(now())) - Date.parse(b.date)) / 86400000) : 0, vd = b.date ? 1 : +b.days >= 30 ? 30 : +b.days >= 7 ? 7 : 1, K = 9 * 3600000, iso = function (t) { return new Date(t + K).toISOString().slice(0, 10); }, z = function (n) { var r = []; while (r.length < n) r.push(0); return r; };
       var mk = function (id, base, cls, old) {
         var o = { id: id, since: old ? '2026-12-02' : iso(now() - 12 * 86400000), last: now(), tot: { v: 0, n: Math.ceil(base / 3), min: 0, act: 0 }, daily: [], h: z(24), hm: z(24), wd: z(7), cls: [], feat: {} };
-        for (var i = vd - 1; i >= 0; i--) { var t = now() - i * 86400000, w = new Date(t + K).getUTCDay(), v = w === 0 || w === 6 || (!old && i > 12) ? 0 : base + (i * 5 + w * 3) % 6; if (v) o.daily.push({ d: iso(t), v: v, n: Math.ceil(v / 3) }); o.tot.v += v; o.wd[w] += v; }
+        for (var i = back + vd - 1; i >= back; i--) { var t = now() - i * 86400000, w = new Date(t + K).getUTCDay(), v = w === 0 || w === 6 || (!old && i > 12) ? 0 : base + (i * 5 + w * 3) % 6; if (v) o.daily.push({ d: iso(t), v: v, n: Math.ceil(v / 3) }); o.tot.v += v; o.wd[w] += v; }
         [0, 5, 3, 2, 2, 3, 2, 1].forEach(function (x, k) { (old ? o.hm : o.h)[8 + k] = Math.round(o.tot.v * x / 18 * (old ? 9 : 1)); });
         o.tot.min = o.tot.v * 34; o.tot.act = Math.round(o.tot.v / 3);
         cls.forEach(function (c, k) { var s = cls.length * (cls.length + 1) / 2, cv = Math.round(o.tot.v * (cls.length - k) / s); o.cls.push({ c: c, v: cv, min: cv * 30, act: 1, n: 1 }); });
@@ -100,7 +102,7 @@
         if (old) o.old = true; return o;
       };
       var ln = Object.keys(d.set).filter(function (k) { return /^s[a-z]\d{9}$/.test(k); });
-      return { ok: true, v: 1, days: vd, today: iso(now()), from: iso(now() - (vd - 1) * 86400000), now: now(), schools: [mk('jeongmun', 38, ['초6-1', '초3-1', '중1-2', '고2-1', '초6-2', '전공1-1'], true), mk('baebong', 7, [])].concat(ln.map(function (id, k) { return mk(id, 4 + k * 3, []); })) };
+      return { ok: true, v: 1, days: vd, date: b.date, today: iso(now()), from: b.date || iso(now() - (vd - 1) * 86400000), now: now(), schools: [mk('jeongmun', 38, ['초6-1', '초3-1', '중1-2', '고2-1', '초6-2', '전공1-1'], true), mk('baebong', 7, [])].concat(ln.map(function (id, k) { return mk(id, 4 + k * 3, []); })) };
     }
     if (a === 'galleryList') return { ok: true, rev: '1', wait: [{ id: 'g-20261229-901', title: '연습 작품: 색깔 찾기', name: '연습 선생님', at: '2026-12-29T09:00:00', status: '대기' }], done: [{ id: 'g-20261228-901', title: '연습 작품: 숫자 세기', name: '연습 선생님', at: '2026-12-28T09:00:00', byAt: '2026-12-28T10:00:00', status: '게시' }], gh: { token: true } };
     if (/^hub/.test(a) && OLD) return err('action', 'action 은 add, addMany, batchAdd, update, delete, evtSet, evtDelete, adminList, evtList 중 하나예요.');

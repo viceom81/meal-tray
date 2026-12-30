@@ -52,6 +52,24 @@ test('정문 숫자는 예전 탭을 읽기만 해요', () => {
   assert.deepEqual([s.old, s.tot.v, s.cls.length, s.cls[0].v, s.hm[10], s.h[10]], [true, 12, 1, 4, 30, 0]);
   assert.equal(JSON.stringify([E.sheets['방문합계'].d, E.sheets['반통계'].d]), snap);
 });
+test('하루만 골라 읽기: 그날 것만, 오늘보다 뒤는 안 돼요', () => {
+  const E = makeHubEnv(), atk = E.login(), D1 = 86400000, y = kst(Date.now() - D1), old = kst(Date.now() - 200 * D1);
+  push(E, { days: [DAY(), DAY({ d: ymd(Date.now() - D1), h: H({ 10: 5 }) })] });
+  const ss = E.ctx.SpreadsheetApp.getActiveSpreadsheet(), a = ss.insertSheet('방문합계');
+  [['날짜', '입장 수'], ['전체', 90], ['세기 시작', old], ['', ''], [old, 4], ...Array.from({ length: 70 }, (_, i) => [kst(Date.now() - (71 - i) * D1), 1]), [y, 9], [kst(), 12]].forEach((r) => a.appendRow(r));
+  const c = ss.insertSheet('반통계'); [['날짜', '반', '기기', '사용분', '시간대분', '기능', '활동', '단계', '내려받기', '방문'], [old, '초1-1', 'd9', 7, '', '{}', 0, 0, 0, 1], [y, '초6-1', 'd1', 30, '', '{"meal":2}', 1, 0, 0, 4], [kst(), '초6-1', 'd1', 50, '', '{"meal":1}', 2, 0, 0, 2]].forEach((r) => c.appendRow(r));
+  const j = E.post({ action: 'hubVisits', atk, date: y }); assert.deepEqual([j.date, j.from, j.today, j.days], [y, y, kst(), 1]);
+  assert.deepEqual([j.schools[0].tot.v, j.schools[0].cls[0].min, j.schools[1].tot.v, j.schools[1].h[10], j.schools[1].h[9]], [9, 30, 5, 5, 0]);
+  const s = E.post({ action: 'msgAdminStats', atk, date: y }); assert.deepEqual([s.date, s.visits.sum, s.visits.today, s.tot.min, s.feat.meal, s.cls.length, s.first], [y, 9, 12, 30, 2, 1, old]);
+  const o = E.post({ action: 'msgAdminStats', atk, date: old }); assert.deepEqual([o.visits.sum, o.cls[0].c], [4, '초1-1'], '60일보다 오래된 날도 나와요');
+  assert.equal(E.post({ action: 'hubVisits', atk, days: 1 }).date, undefined);
+  for (const d of [kst(Date.now() + D1), '2026-13-01', 'x']) for (const action of ['hubVisits', 'msgAdminStats']) assert.equal(E.post({ action, atk, date: d }).error, 'date');
+});
+test('화면: 하루 고르기 줄', () => {
+  assert.deepEqual([V.asDays('2026-12-30', '2026-12-30'), V.asDays('2026-12-31', '2026-12-30'), V.asDays('', '2026-12-30'), V.asDays('2026-12-24', '2026-12-30')], [1, 0, 0, '2026-12-24']);
+  const b = V.dayBar('2026-12-02', '2026-12-02', 'data-vact', 'visits', '2026-12-30'); assert.ok(b.includes('12월 2일 (수)') && /data-v="2026-12-01"[^>]*disabled/.test(b) && /data-v="2026-12-03"[^>]*>/.test(b) && !/data-v="2026-12-03"[^>]*disabled/.test(b));
+  assert.ok(V.dayBar(7, '', 'data-vact', 'visits', '2026-12-30').includes('하루 골라 보기</span>'));
+});
 test('화면: 모든 학교와 한 학교', () => {
   const D = { esc: (s) => String(s).replace(/</g, '&lt;'), name: (id) => ({ jeongmun: '정문', baebong: '배봉초' })[id] || id, known: (id) => id !== 'gone' };
   const mk = (id, v, o) => ({ id, since: '2026-12-29', last: 1, tot: { v, n: 2, min: 70, act: 1 }, daily: [{ d: '2026-12-29', v, n: 2 }], h: H({ 9: v }), hm: H({}), wd: [0, 0, v, 0, 0, 0, 0], cls: [], feat: { meal: 3, bar: 9 }, ...o });
