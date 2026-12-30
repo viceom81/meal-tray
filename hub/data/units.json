@@ -20,12 +20,12 @@
       "repo": "viceom81/meal-tray",
       "site": "https://viceom81.github.io/meal-tray/weather/",
       "status": "live",
-      "what": "깃허브 · 상황판과 급식 사진",
-      "about": "모든 학교 상황판의 원본과 급식 사진이 같이 들어 있는 저장소예요. 급식 사진만 따로 있는 저장소는 없어요. 정문과 배봉초는 여기서 바로 열리고, 다른 학교는 공동 창고에 올린 복사본을 써요.",
+      "what": "깃허브 · 상황판과 예전 급식 사진",
+      "about": "모든 학교 상황판의 원본이 있는 저장소예요. 새로 그린 급식 그림은 여기에 먼저 들어오고, 하루에 한 번 급식 그림 저장소로 복사돼요. 급식 그림 저장소가 안 열릴 때 쓰는 예전 그림도 여기 있어요. 정문과 배봉초는 여기서 바로 열리고, 다른 학교는 공동 창고에 올린 복사본을 써요.",
       "paths": ["photos", "photos_food", "tray/photos_baebong", "tray/photos_shared"],
       "pathsName": "급식 사진",
       "linkedBy": [{ "profile": "model", "ifMissing": "linked" }],
-      "note": "모든 학교 상황판의 원본과 급식 사진이 같이 들어 있어요. 정문과 배봉초는 여기서 바로 열려요."
+      "note": "모든 학교 상황판의 원본과 예전 급식 사진이 같이 들어 있어요. 정문과 배봉초는 여기서 바로 열려요."
     },
     {
       "id": "store",
@@ -39,6 +39,18 @@
       "program": true,
       "linkedBy": [{ "profile": "model", "startsWith": ["school", "class"], "ifMissing": "none" }],
       "note": "상황판 저장소에서 만들어 올린 복사본이에요(만드는 곳: tools/store). 정문과 배봉초는 쓰지 않아요."
+    },
+    {
+      "id": "menu",
+      "name": "급식 그림 저장소",
+      "repo": "viceom81/menu-photos",
+      "site": "https://viceom81.github.io/menu-photos/list.json",
+      "status": "live",
+      "what": "깃허브 · 모든 학교 급식 그림",
+      "about": "급식 그림만 따로 있는 저장소예요. 모든 학교 상황판과 급식판이 여기서 같은 그림을 받아요. 안 열리면 상황판에 같이 들어 있는 예전 그림이 나와요. 배봉초 급식 사진은 상황판 저장소에 있어요.",
+      "paths": [],
+      "linkedBy": [{ "profile": "model", "startsWith": ["school", "class"], "ifMissing": "linked", "feature": "tray" }],
+      "note": "모든 학교가 같이 쓰는 급식 그림이 있어요. 배봉초 급식 사진은 상황판 저장소에 있어요."
     }
   ]
 }
