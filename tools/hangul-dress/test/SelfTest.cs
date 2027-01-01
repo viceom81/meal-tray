@@ -92,7 +92,7 @@ public static class SelfTest
         f.EditMode = 0; Ok(Says(() => h.Text(Scope.Whole, font)).Contains("읽기만"), "읽기 전용 문서"); f.EditMode = 1;
         int id = h.DocId(); int was = d.Past.Count;
         List<string> log = h.Check();
-        Ok(log.Count == 9 && log.All(x => x.StartsWith("○")), "점검: " + string.Join(" | ", log));
+        Ok(log.Count == 10 && log.All(x => x.StartsWith("○")), "점검: " + string.Join(" | ", log));
         Ok(d.Past.Count == was && h.DocId() != id, "점검은 쓰던 문서를 안 건드린다");
         Ok(Says(() => h.Undo(1, id)).Contains("아까"), "다른 문서에서는 되돌리지 않는다");
         Console.WriteLine("알맹이 시험 통과 " + good + " · 실패 " + bad);
@@ -124,7 +124,7 @@ public static class SelfTest
                 Ok(Marshal.IsComObject(o), "다른 프로그램과 진짜로 이어졌다");
                 List<string> log = new Hangul(o).Check();
                 foreach (string s in log) Console.WriteLine(s);
-                Ok(log.Count == 9 && log.All(x => x.StartsWith("○")), "이어진 채로 점검");
+                Ok(log.Count == 10 && log.All(x => x.StartsWith("○")), "이어진 채로 점검");
             }
         }
         finally { p.Kill(); p.WaitForExit(); }

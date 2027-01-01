@@ -87,7 +87,7 @@ namespace HangulDress
         public MainWindow(Func<int, object> finder)
         {
             find = finder;
-            Title = Build.Name; Width = 376; Height = 748; MinHeight = 480; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.CanMinimize;
+            Title = Build.Name; Width = 376; Height = 836; MinHeight = 480; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.CanMinimize;
             Topmost = true; ShowInTaskbar = true;
             Rect wa = SystemParameters.WorkArea;
             Height = Math.Min(Height, wa.Height - 24); Left = wa.Right - Width - 16; Top = wa.Top + Math.Max(0, (wa.Height - Height) / 2);

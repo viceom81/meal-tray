@@ -180,7 +180,11 @@ namespace HangulDress
             string f = Convert.ToString((object)h.XHwpDocuments.Active_XHwpDocument.FullName);
             return string.IsNullOrEmpty(f) ? "새 문서 (아직 저장 안 함)" : Path.GetFileName(f);
         }
-        public int DocId() { return Convert.ToInt32((object)h.XHwpDocuments.Active_XHwpDocument.DocumentID); }
+        public int DocId()
+        {
+            if (Convert.ToInt32((object)h.XHwpDocuments.Count) == 0) throw new Problem("한글에 열린 문서가 없어요.");
+            return Convert.ToInt32((object)h.XHwpDocuments.Active_XHwpDocument.DocumentID);
+        }
 
         void Ready()
         {
@@ -468,6 +472,7 @@ namespace HangulDress
             test("문서 전체 글꼴·크기·줄 간격 (본문)", delegate { Text(Scope.Whole, new TextLook { Font = "맑은 고딕", Size = 13, Spacing = 180 }); return body() == "맑은 고딕/1300/180"; });
             test("문서 전체 글꼴·크기·줄 간격 (표 안)", delegate { return cells() == "맑은 고딕/1300/180"; });
             test("표 안 글자만", delegate { Text(Scope.AllTables, new TextLook { Font = "굴림", Size = 10, Spacing = 130 }); return cells() == "굴림/1000/130" && body() == "맑은 고딕/1300/180"; });
+            test("선 없애기", delegate { Table(Scope.AllTables, new TableLook { HasLines = true, Lines = Lines.None }); SelectCells(t); return ReadLine("L") == 0 && ReadLine("T") == 0; });
             test("표 선 모두", delegate { Table(Scope.AllTables, new TableLook { HasLines = true, Lines = Lines.All }); SelectCells(t); return ReadLine("L") == 1 && ReadLine("T") == 1; });
             test("양옆 트기", delegate { Table(Scope.AllTables, new TableLook { HasLines = true, Lines = Lines.OpenSides }); bool a = SelectEdge(t, false, false) && ReadLine("L") == 0; return SelectEdge(t, false, true) && ReadLine("R") == 0 && ReadLine("T") == 1 && a; });
             test("첫 줄 색", delegate { Color(Scope.AllTables, 0xDCE9F9, true); SelectEdge(t, true, false); int a = ReadFill(); SelectEdge(t, true, true); return a == Bgr(0xDCE9F9) && ReadFill() != a; });
