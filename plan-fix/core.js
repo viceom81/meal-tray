@@ -61,7 +61,7 @@
   /* ---------- 2. 글자마다 원본의 어느 자리인지 적어 두며 읽기 ---------- */
   const ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
   const unesc = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, k) => k[0] === '#' ? String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : +k.slice(1)) : (ENT[k] || m));
-  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const safe = s => root.JMUtil.esc(s); // 공용 함수(weather/js/util.js)를 먼저 불러야 해요.
   const INLINE = { tab: '\t', lineBreak: '\n', fwSpace: '\u3000', nbSpace: '\u00a0', hyphen: '-' };
 
   // 줄(문단) 하나: text=보이는 글, pos[i]=[원본 시작, 원본 끝] 또는 null(탭 같은 표시), segs=줄 자리 정보가 있는 곳
@@ -354,7 +354,7 @@
       const l = doc.lines[id];
       if (l.sec !== sec || !b.ops.length) continue;
       for (const o of b.ops) {
-        const span = l.pos.slice(o.s, o.e).filter(Boolean), now = esc(o.now.replace(/[\u0000-\u001f]/g, ' '));
+        const span = l.pos.slice(o.s, o.e).filter(Boolean), now = safe(o.now.replace(/[\u0000-\u001f]/g, ' '));
         if (span.length) span.forEach(([a, z], k) => cuts.push([a, z, k ? '' : now]));
         else {
           const before = l.pos.slice(0, o.s).filter(Boolean).pop(), after = l.pos.slice(o.s).find(Boolean), at = before ? before[1] : after ? after[0] : -1;
@@ -377,7 +377,7 @@
       let old = null, now = null;
       if (i >= 0) { old = doc.secs[i].xml; now = patchSection(doc, i, built); }
       else if (/^Preview\/PrvText\.txt$/.test(f.name)) { old = await readText(f); now = fix(old); } // 미리 보기 글과 문서 제목에도 작년이 남지 않게 해요.
-      else if (/\.hpf$/.test(f.name)) { old = await readText(f); now = old.replace(/(<opf:title>)([^<]*)(<\/opf:title>)/, (_, a, t, z) => a + esc(fix(unesc(t))) + z); }
+      else if (/\.hpf$/.test(f.name)) { old = await readText(f); now = old.replace(/(<opf:title>)([^<]*)(<\/opf:title>)/, (_, a, t, z) => a + safe(fix(unesc(t))) + z); }
       files.push(old === now ? f : await writeText(f, now));
     }
     return makeZip(files);

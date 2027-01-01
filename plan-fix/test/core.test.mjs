@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+new Function('window', readFileSync(new URL('../../weather/js/util.js', import.meta.url), 'utf8'))(globalThis);
 const need = createRequire(import.meta.url), S = need('../core.js'), SAMPLE = need('../sample.js');
 const ab = u => u.buffer.slice(u.byteOffset, u.byteOffset + u.length);
 const buf = () => ab(Buffer.from(SAMPLE, 'base64'));
