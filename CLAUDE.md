@@ -40,6 +40,7 @@ Claude Code가 이 저장소에서 일할 때 먼저 읽는 안내서예요. 저
 | `special/` | 특수학급 시간표(원적학급 시간표 위에 특수학급 시간 표시) |
 | `hangul/` | 글자 짝꿍(한글 자모 조립) |
 | `calendar/`, `timetable/` | 달력, 시간표 |
+| `plan-fix/` | 작년 계획서 고치기(한글 hwpx의 해·날짜·숫자만 바꾸기. 인터넷·AI 안 씀. `core.js` 고치는 부분, `sample.js` 지어낸 연습 문서) |
 | `clock/` | 옛 주소로 온 사람을 새 주소로 보내는 안내 쪽만 있어요. 시계 친구는 따로 `viceom81/clock-friend` 저장소예요(https://viceom81.github.io/clock-friend/) |
 | `baebong/` | 배봉초 입구 페이지 |
 | `api/` | API 도감. 우리 앱이 쓰는 API의 비용·한도·쓰임을 쌓아 두는 안내 화면(자료는 `api/data/apis.json`) |
