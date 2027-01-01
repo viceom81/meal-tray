@@ -1,0 +1,39 @@
+name: 글매무새 만들기
+
+# tools/hangul-dress 를 고쳤을 때만 윈도우에서 프로그램을 만들고 시험해요. 시험용 컴퓨터에는 한글이 없어서 가짜 한글로 시험해요.
+on:
+  push:
+    paths: ["tools/hangul-dress/**", ".github/workflows/hangul-dress.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 만들기
+        shell: cmd
+        run: tools\hangul-dress\build.cmd
+      - name: 단추마다 시험
+        shell: cmd
+        run: tools\hangul-dress\out\SelfTest.exe
+      - name: 따로 켜진 프로그램에 이어 보기
+        shell: cmd
+        timeout-minutes: 2
+        run: tools\hangul-dress\out\SelfTest.exe --com
+      - name: 화면 눌러 보기
+        shell: cmd
+        timeout-minutes: 3
+        run: tools\hangul-dress\out\Shots.exe tools\hangul-dress\out\shots
+      - name: 결과를 기록에도 남기기 (그림과 프로그램)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem tools/hangul-dress/out/shots/*.png, tools/hangul-dress/out/HangulDress.exe -ErrorAction SilentlyContinue | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); $n = $_.BaseName.Split('-')[0]
+            for ($i = 0; $i -lt $b.Length; $i += 6000) { "@@$n@" + $b.Substring($i, [Math]::Min(6000, $b.Length - $i)) }
+          }

@@ -1,0 +1,246 @@
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="#F3F4F1" BorderBrush="#C9CDC6" BorderThickness="1" TextElement.FontFamily="Malgun Gothic" TextElement.FontSize="13"
+        TextElement.Foreground="#20262E" UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <Border.Resources>
+    <FontFamily x:Key="Icons">Segoe MDL2 Assets</FontFamily>
+    <Style x:Key="Btn" TargetType="Button">
+      <Setter Property="Foreground" Value="#20262E"/><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#CDD2CA"/>
+      <Setter Property="Padding" Value="12,0"/><Setter Property="Height" Value="34"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}" TextElement.Foreground="{TemplateBinding Foreground}">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F5D50"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F5D50"/><Setter TargetName="b" Property="BorderThickness" Value="2"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource Btn}">
+      <Setter Property="Background" Value="#2F5D50"/><Setter Property="BorderBrush" Value="#2F5D50"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Height" Value="42"/>
+    </Style>
+    <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource Btn}">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Foreground" Value="#2F5D50"/><Setter Property="Padding" Value="6,0"/>
+    </Style>
+    <Style x:Key="Bar" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/><Setter Property="FontSize" Value="12"/><Setter Property="Width" Value="34"/><Setter Property="Padding" Value="0"/><Setter Property="Foreground" Value="#4B545E"/><Setter Property="IsTabStop" Value="False"/>
+    </Style>
+    <Style x:Key="Seg" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="Transparent" CornerRadius="6" Height="32" BorderThickness="1" BorderBrush="Transparent" TextElement.Foreground="#4B545E">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="TextElement.Foreground" Value="#20262E"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#2F5D50"/><Setter TargetName="b" Property="TextElement.Foreground" Value="White"/><Setter TargetName="b" Property="TextElement.FontWeight" Value="Bold"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#E0A030"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="Transparent" Height="40" BorderThickness="0,0,0,3" BorderBrush="Transparent" TextElement.Foreground="#5C6570" TextElement.FontSize="14">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="TextElement.Foreground" Value="#20262E"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#E6E9E3"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F5D50"/><Setter TargetName="b" Property="TextElement.Foreground" Value="#20262E"/><Setter TargetName="b" Property="TextElement.FontWeight" Value="Bold"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <!-- 미리 보기 그림이 들어가는 고르기 칸 -->
+    <Style x:Key="Tile" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="White" CornerRadius="7" BorderThickness="2" BorderBrush="#DDE1DA" Padding="2"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#9DB3AA"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#E0A030"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F5D50"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="H" TargetType="TextBlock"><Setter Property="FontWeight" Value="Bold"/><Setter Property="Margin" Value="0,16,0,7"/></Style>
+    <Style TargetType="TextBox"><Setter Property="Height" Value="34"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderBrush" Value="#CDD2CA"/><Setter Property="Padding" Value="6,0"/></Style>
+    <Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="10,6"/></Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ComboBox">
+          <Grid>
+            <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                <Border x:Name="b" Background="White" BorderBrush="#CDD2CA" BorderThickness="1" CornerRadius="7"><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#4B545E" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#2F5D50"/></Trigger></ControlTemplate.Triggers>
+              </ControlTemplate></ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0,30,0"/>
+            <Border x:Name="ring" BorderBrush="#2F5D50" BorderThickness="2" CornerRadius="7" IsHitTestVisible="False" Visibility="Collapsed"/>
+            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+              <Border Background="White" BorderBrush="#CDD2CA" BorderThickness="1" CornerRadius="7" Padding="3" Margin="0,3,0,0" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+          <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ring" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ScrollBar">
+          <Track x:Name="PART_Track" IsDirectionReversed="True">
+            <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"><Border Background="#B9C0B6" CornerRadius="3" Margin="2,2"/></Border></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          </Track>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+  </Border.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+    <Grid x:Name="TitleBar" Background="Transparent">
+      <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="글매무새" FontSize="15" FontWeight="Bold"/>
+        <TextBlock x:Name="Ver" FontSize="11" Foreground="#5C6570" Margin="7,4,0,0"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,4,0">
+        <Button x:Name="Dock" Style="{StaticResource Plain}" Content="나란히 놓기" FontSize="12" ToolTip="한글 창을 줄이고 그 오른쪽에 이 창을 놓아요"/>
+        <Button x:Name="Pin" Style="{StaticResource Bar}" ToolTip="늘 위에 띄우기"/>
+        <Button x:Name="Min" Style="{StaticResource Bar}" Content="&#xE921;" ToolTip="작게"/>
+        <Button x:Name="Quit" Style="{StaticResource Bar}" Content="&#xE8BB;" ToolTip="닫기"/>
+      </StackPanel>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Margin="16,2,16,0">
+      <Border Background="White" CornerRadius="8" Padding="12,9" BorderBrush="#DDE1DA" BorderThickness="1">
+        <DockPanel>
+          <Ellipse x:Name="Dot" Width="9" Height="9" Fill="#B8482F" Margin="0,0,9,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="DocText" Text="한글을 찾고 있어요" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+      <TextBlock Text="어디를 바꿀까요?" Style="{StaticResource H}" Margin="0,13,0,7"/>
+      <Border Background="#E4E7E1" CornerRadius="8" Padding="3">
+        <UniformGrid Rows="1">
+          <RadioButton x:Name="S0" GroupName="scope" Style="{StaticResource Seg}" Content="고른 곳" IsChecked="True"/>
+          <RadioButton x:Name="S1" GroupName="scope" Style="{StaticResource Seg}" Content="이 표"/>
+          <RadioButton x:Name="S2" GroupName="scope" Style="{StaticResource Seg}" Content="모든 표"/>
+          <RadioButton x:Name="S3" GroupName="scope" Style="{StaticResource Seg}" Content="문서 전체"/>
+        </UniformGrid>
+      </Border>
+      <TextBlock x:Name="ScopeHelp" FontSize="12" Foreground="#5C6570" Margin="2,7,0,0" TextWrapping="Wrap" MinHeight="17"/>
+    </StackPanel>
+
+    <Border Grid.Row="2" BorderBrush="#D5DAD2" BorderThickness="0,0,0,1" Margin="16,6,16,0">
+      <UniformGrid Rows="1">
+        <RadioButton x:Name="T0" GroupName="tab" Style="{StaticResource Tab}" Content="글자" IsChecked="True"/>
+        <RadioButton x:Name="T1" GroupName="tab" Style="{StaticResource Tab}" Content="표"/>
+        <RadioButton x:Name="T2" GroupName="tab" Style="{StaticResource Tab}" Content="한 번에"/>
+      </UniformGrid>
+    </Border>
+
+    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <Grid Margin="16,0,16,14">
+        <StackPanel x:Name="P0">
+          <TextBlock Text="글꼴" Style="{StaticResource H}"/>
+          <DockPanel>
+            <Button x:Name="FontGo" Style="{StaticResource Btn}" Content="바꾸기" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <ComboBox x:Name="FontBox" Height="34" VerticalContentAlignment="Center" Padding="8,0" MaxDropDownHeight="360"/>
+          </DockPanel>
+          <TextBlock Text="글자 크기" Style="{StaticResource H}"/>
+          <DockPanel>
+            <Button x:Name="SizeGo" Style="{StaticResource Btn}" Content="바꾸기" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <Button x:Name="SizeDown" Style="{StaticResource Btn}" Content="−" Width="36" Padding="0" AutomationProperties.Name="글자 크기 작게"/>
+            <TextBox x:Name="SizeBox" Width="54" Margin="5,0" TextAlignment="Center" MaxLength="5" AutomationProperties.Name="글자 크기"/>
+            <Button x:Name="SizeUp" Style="{StaticResource Btn}" Content="＋" Width="36" Padding="0" AutomationProperties.Name="글자 크기 크게"/>
+            <TextBlock Text="pt" Foreground="#5C6570" VerticalAlignment="Center" Margin="9,0"/>
+          </DockPanel>
+          <TextBlock Text="줄 간격" Style="{StaticResource H}"/>
+          <DockPanel>
+            <Button x:Name="GapGo" Style="{StaticResource Btn}" Content="바꾸기" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <Button x:Name="GapDown" Style="{StaticResource Btn}" Content="−" Width="36" Padding="0" AutomationProperties.Name="줄 간격 좁게"/>
+            <TextBox x:Name="GapBox" Width="54" Margin="5,0" TextAlignment="Center" MaxLength="3" AutomationProperties.Name="줄 간격"/>
+            <Button x:Name="GapUp" Style="{StaticResource Btn}" Content="＋" Width="36" Padding="0" AutomationProperties.Name="줄 간격 넓게"/>
+            <TextBlock Text="%" Foreground="#5C6570" VerticalAlignment="Center" Margin="9,0"/>
+          </DockPanel>
+          <Button x:Name="AllGo" Style="{StaticResource Main}" Content="세 가지 모두 바꾸기" Margin="0,16,0,0"/>
+          <TextBlock Text="굵기와 자리" Style="{StaticResource H}"/>
+          <UniformGrid Rows="1" Margin="0,0,-6,0">
+            <Button x:Name="Bold1" Style="{StaticResource Btn}" Content="굵게" FontWeight="Bold" Padding="0" Margin="0,0,6,0"/>
+            <Button x:Name="Bold0" Style="{StaticResource Btn}" Content="보통" Padding="0" Margin="0,0,6,0"/>
+            <Button x:Name="A1" Style="{StaticResource Btn}" Content="왼쪽" Padding="0" Margin="0,0,6,0"/>
+            <Button x:Name="A3" Style="{StaticResource Btn}" Content="가운데" Padding="0" Margin="0,0,6,0"/>
+            <Button x:Name="A0" Style="{StaticResource Btn}" Content="양쪽" Padding="0" Margin="0,0,6,0"/>
+          </UniformGrid>
+          <TextBlock Text="글자 색 (누르면 바로 바뀌어요)" Style="{StaticResource H}"/>
+          <UniformGrid x:Name="InkRow" Rows="1" Margin="0,0,-6,0"/>
+        </StackPanel>
+
+        <StackPanel x:Name="P1" Visibility="Collapsed">
+          <TextBlock Text="선 모양" Style="{StaticResource H}"/>
+          <UniformGrid x:Name="LineRow" Rows="1" Margin="0,0,-6,0"/>
+          <TextBlock x:Name="LineName" FontSize="12" Foreground="#5C6570" Margin="2,6,0,0"/>
+          <DockPanel Margin="0,12,0,0"><TextBlock Text="선 색" FontWeight="Bold" Width="62" VerticalAlignment="Center"/><UniformGrid x:Name="LineColorRow" Rows="1" Margin="0,0,-6,0"/></DockPanel>
+          <DockPanel Margin="0,9,0,0"><TextBlock Text="선 굵기" FontWeight="Bold" Width="62" VerticalAlignment="Center"/><UniformGrid x:Name="LineWidthRow" Rows="1" Margin="0,0,-6,0"/></DockPanel>
+          <Button x:Name="LineGo" Style="{StaticResource Main}" Content="선 바꾸기" Margin="0,14,0,0"/>
+          <TextBlock Text="칸 배경색" Style="{StaticResource H}"/>
+          <UniformGrid x:Name="FillRow" Rows="1" Margin="0,0,-6,0"/>
+          <UniformGrid Rows="1" Margin="0,10,-6,0">
+            <Button x:Name="FillAll" Style="{StaticResource Btn}" Content="칸 모두 칠하기" Padding="0" Margin="0,0,6,0"/>
+            <Button x:Name="FillHead" Style="{StaticResource Btn}" Content="첫 줄만 칠하기" Padding="0" Margin="0,0,6,0"/>
+          </UniformGrid>
+          <TextBlock Text="칸 안의 글자 자리" Style="{StaticResource H}"/>
+          <Button x:Name="MiddleGo" Style="{StaticResource Btn}" Content="칸 한가운데로"/>
+        </StackPanel>
+
+        <StackPanel x:Name="P2" Visibility="Collapsed">
+          <TextBlock x:Name="BundleHelp" Text="글자와 표를 한 벌로 바꿔요. 위에서 「문서 전체」나 「모든 표」를 고르면 좋아요." Foreground="#5C6570" TextWrapping="Wrap" Margin="0,14,0,4" LineHeight="20"/>
+          <StackPanel x:Name="BundleList"/>
+          <TextBlock Text="내 꾸러미로 저장" Style="{StaticResource H}"/>
+          <DockPanel>
+            <Button x:Name="SaveMine" Style="{StaticResource Btn}" Content="저장" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+            <TextBox x:Name="MineName" MaxLength="20" AutomationProperties.Name="꾸러미 이름"/>
+          </DockPanel>
+          <TextBlock Text="「글자」와 「표」에서 지금 골라 둔 모양이 이 이름으로 저장돼요. 이 컴퓨터에만 남아요." FontSize="12" Foreground="#5C6570" TextWrapping="Wrap" Margin="2,7,0,0" LineHeight="18"/>
+          <Button x:Name="CheckGo" Style="{StaticResource Plain}" Content="우리 한글에서 잘 되는지 점검하기" HorizontalAlignment="Left" Margin="-6,12,0,0"/>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+
+    <Border Grid.Row="4" Background="White" BorderBrush="#DDE1DA" BorderThickness="0,1,0,0" Padding="16,10">
+      <DockPanel MinHeight="38">
+        <Button x:Name="UndoGo" Style="{StaticResource Btn}" Content="되돌리기" DockPanel.Dock="Right" Margin="10,0,0,0" IsEnabled="False"/>
+        <Button x:Name="StopGo" Style="{StaticResource Btn}" Content="멈추기" DockPanel.Dock="Right" Margin="10,0,0,0" Visibility="Collapsed"/>
+        <TextBlock x:Name="Say" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="18" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Border>
+
+    <Grid x:Name="Sheet" Grid.RowSpan="5" Background="#66202A26" Visibility="Collapsed">
+      <Border Background="White" CornerRadius="12" Margin="20" Padding="20" VerticalAlignment="Center">
+        <StackPanel>
+          <TextBlock x:Name="SheetTitle" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="SheetText" TextWrapping="Wrap" LineHeight="21" Margin="0,10,0,0"/>
+          <UniformGrid Rows="1" Margin="0,18,-8,0">
+            <Button x:Name="SheetNo" Style="{StaticResource Btn}" Height="40" Content="그만두기" Margin="0,0,8,0"/>
+            <Button x:Name="SheetOk" Style="{StaticResource Main}" Height="40" Content="바꾸기" Margin="0,0,8,0"/>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Border>
